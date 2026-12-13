@@ -39,6 +39,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **New detail settings.** `texturefilter` adds anisotropic filtering up to 16×. `modellevel` 2 uses every car's detailed model, and the full track in split screen.
 - **Faster rendering.** Skinning runs on worker threads.
 - **Skip the intro.** `skipintro` starts the game without the logo and attract movies.
+- **Current compiler and libraries.** The original was built with Visual Studio 2010 and the DirectX SDK (June 2010). It now builds with Visual Studio 2026 alone, with no wrapper projects. Direct3D 9, DirectInput, XInput 1.4, XAudio2 2.9 and the shader compiler come from the Windows SDK, and D3DX is replaced by the game's own DDS loader and image writers. zlib is updated from 1.2.7 to 1.3.1, which brings its security fixes. The built game needs Windows 10 or 11.
 - **Automated tests.** Unit tests (`tests\run_tests.bat`) and game test runs (`tests\run_game_tests.ps1`). The game runs check frame pacing, flicker, game speed and the HUD in real races and menus. They never write your Steam save.
 
 ## Settings
