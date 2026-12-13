@@ -30,7 +30,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 ## Enhancements over the original
 
 - **Uncapped frame rate.** The original was locked to 60 fps. Frames are now drawn as fast as vsync or `maxfps` allows.
-- **Faster physics.** Physics runs at 240 Hz by default (the `physicsrate` setting, 60 to 480 Hz). The rest of the game still updates at the original 60 Hz, so races play as before. A rate of 1 gives the original physics.
+- **Faster physics.** Physics runs at 240 Hz by default (the `physicsrate` setting, 60 to 480 Hz). The rest of the game still updates at the original 60 Hz, so races play as before. A rate of 1 gives the original physics. Physics and input run on their own fixed timeline, apart from the frames, so handling stays consistent and controls stay responsive at any frame rate.
 - **Smooth motion at any frame rate.** The scene is updated for every frame the GPU draws, not only on game ticks, so motion stays smooth at any frame rate. That covers cars, cameras, animations, particles, water, trails, the HUD, menus and screen effects.
 - **Any refresh rate.** Full screen uses the desktop's refresh rate instead of a fixed 60 Hz. `maxfps` sets an optional frame limit, and `vsync` now sits in `<screenmode>`.
 - **Sharper shadows.** Shadow levels 3 to 6 sit above the original's highest level, doubling the shadow map at each step up to the most the graphics card can hold. The original stacked the shadow cascades in one column; they now sit in a grid, so each one can be up to half the card's largest texture.
