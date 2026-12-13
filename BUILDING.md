@@ -17,7 +17,7 @@ From the repository folder:
 setup.bat
 ```
 
-This downloads the public SDKs the game uses (Steamworks SDK 1.23a, zlib 1.2.7 and the Wwise SDK v2012.2), checks
+This downloads the public SDKs the game uses (Steamworks SDK 1.23a, zlib 1.3.1 and the Wwise SDK v2012.2), checks
 their hashes and unpacks them into `toolchains\sdk\`. Direct3D 9, DirectInput, XInput, XAudio2 and the shader compiler
 come from the Windows SDK that Visual Studio installs; the old DirectX SDK (June 2010) is not used. Nothing is
 installed on the system. If a download fails, run `setup.bat` again: finished steps are skipped.

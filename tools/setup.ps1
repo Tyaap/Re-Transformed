@@ -12,7 +12,7 @@
     Steamworks SDK 1.23a: the public/steam headers (github.com/42zen/steam_sdk_versions; Valve's archive needs a
       partner login); redistributable_bin steam_api.lib and steam_api.dll from the mirror github.com/rlabrecque/
       SteamworksSDK (commit "v1.23a").
-    zlib 1.2.7 (zlib.net/fossils).
+    zlib 1.3.1 (zlib.net/fossils).
     Audiokinetic Wwise SDK v2012.2 build 4419 (archive.org): include\ and Win32_vc100\Release\lib.
 
 
@@ -60,9 +60,9 @@ $STEAM_HEADER_SHA1 = @{
     'steamencryptedappticket' = '0ba476a92c735dbc4edd3b1b0fd036fe47b95c8a'; 'steamhttpenums' = '4210e951b74af376749c9ab43a9eaef73c5f1263'
     'steamps3params' = 'a7a095dbe0c8b61c0afdaabc137bd3134e91f751'; 'steamtypes' = '2b4f978fea4b6577dd8087b2d02092d51871a58e'
 }
-$ZLIB_URL = @('https://zlib.net/fossils/zlib-1.2.7.tar.gz',
-    'https://downloads.sourceforge.net/project/libpng/zlib/1.2.7/zlib-1.2.7.tar.gz')
-$ZLIB_SHA256 = 'fa9c9c8638efb8cb8ef5e4dd5453e455751e1c530b1595eed466e1be9b7e26c5'
+$ZLIB_URL = @('https://zlib.net/fossils/zlib-1.3.1.tar.gz',
+    'https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz')
+$ZLIB_SHA256 = '9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23'
 $WWISE_ZIP = 'Wwise_v2012.2_build_4419.zip'
 # each item in parentheses: in a list the comma binds before +, so 'a' + $z, 'b' + $z is ONE string 'a z b' + z
 $WWISE_URL = @(('https://www.saintsrowmods.com/files/' + $WWISE_ZIP),
@@ -244,13 +244,13 @@ function Install-Steamworks {
 }
 
 function Install-Zlib {
-    if (Test-Path -LiteralPath "$SdkRoot\zlib-1.2.7\zlib.h") { return }
-    $tgz = Test-Hash (Get-File $ZLIB_URL "$SdkDL\zlib-1.2.7.tar.gz") SHA256 $ZLIB_SHA256
+    if (Test-Path -LiteralPath "$SdkRoot\zlib-1.3.1\zlib.h") { return }
+    $tgz = Test-Hash (Get-File $ZLIB_URL "$SdkDL\zlib-1.3.1.tar.gz") SHA256 $ZLIB_SHA256
     $work = "$SdkDL\zlib_tar"
     Invoke-SevenZip @('x', '-y', "-o$work", $tgz)
-    Invoke-SevenZip @('x', '-y', "-o$SdkRoot", "$work\zlib-1.2.7.tar")
+    Invoke-SevenZip @('x', '-y', "-o$SdkRoot", "$work\zlib-1.3.1.tar")
     Remove-Tree $work
-    Write-Host "zlib 1.2.7 -> $SdkRoot\zlib-1.2.7"
+    Write-Host "zlib 1.3.1 -> $SdkRoot\zlib-1.3.1"
 }
 
 function Install-Wwise {
@@ -280,7 +280,7 @@ Install-Steamworks
 Install-Zlib
 Install-Wwise
 $missing = @("$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
-             "$SdkRoot\zlib-1.2.7\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
+             "$SdkRoot\zlib-1.3.1\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
              "$SdkRoot\wwise_v2012.2_4419\Win32_vc100\Release\lib\AkSoundEngine.lib") | Where-Object { -not (Test-Path -LiteralPath $_) }
 if ($missing) { Fail ('missing: ' + ($missing -join ', ')) }
 # the compiler: Visual Studio 2026 with the C++ workload (build.bat finds it the same way)
