@@ -324,9 +324,10 @@ void cTitleScreen::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
 		return;
 	}
-	if (m_postUpdateStep == kPostStep_MemoryCard && SartTestHooks::AutoTitle())
+	if (m_postUpdateStep == kPostStep_MemoryCard && SartTestHooks::AutoTitle() && SartTestHooks::SaveFile() == 0)
 	{
-		// test run: the profile is neither loaded nor saved, so the player's save is left alone
+		// test run: the profile is neither loaded nor saved, so the player's save is left alone (with SART_SAVEFILE
+		// it is loaded as usual, from that copy)
 		SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->m_fileSystem.m_haveSave = 0;
 		m_postUpdateStep = kPostStep_MemoryCardWait;
 		return;

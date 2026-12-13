@@ -35,7 +35,8 @@ param(
     [switch]$Cursor,  # the mouse cursor moved round a circle, three seconds a turn (SART_TESTCURSOR), not by the mouse
     [switch]$Menu,  # the main menu instead of a race (SART_AUTOMENU): the highlight steps along the entries every 1.5 s; capture with "Ns"
     [string]$MenuKeys = "",  # with -Menu: the presses instead (SART_MENUKEYS, see SartTestHooks.h), listed with their times to menu.txt
-    [switch]$Steam  # Steam on (SteamAppId set, as steam_appid.txt would): the game is started in its folder, which has none
+    [switch]$Steam,  # Steam on (SteamAppId set, as steam_appid.txt would): the game is started in its folder, which has none
+    [switch]$Save  # with Steam on: the profile from a fresh copy of the signed-in Steam account's save (build\tests\save), never the cloud's file (SART_SAVEFILE)
 )
 
 $ErrorActionPreference = "Stop"
@@ -136,7 +137,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -152,7 +153,20 @@ foreach ($mode in $Modes.Split(",")) {
         if ($MenuKeys -ne "") { [Environment]::SetEnvironmentVariable("SART_MENUKEYS", $MenuKeys, "Process") }
     }
     if ($Cursor) { [Environment]::SetEnvironmentVariable("SART_TESTCURSOR", "1", "Process") }
-    if ($Steam) { [Environment]::SetEnvironmentVariable("SteamAppId", (Get-Content (Join-Path $root "steam_appid.txt") -TotalCount 1).Trim(), "Process") }
+    if ($Steam -or $Save) { [Environment]::SetEnvironmentVariable("SteamAppId", (Get-Content (Join-Path $root "steam_appid.txt") -TotalCount 1).Trim(), "Process") }
+    if ($Save) {
+        # the cloud's file is only read: the game reads and writes the copy
+        $steamPath = (Get-ItemProperty "HKCU:\Software\Valve\Steam").SteamPath
+        $account = (Get-ItemProperty "HKCU:\Software\Valve\Steam\ActiveProcess").ActiveUser
+        $cloudSave = Join-Path $steamPath "userdata\$account\212480\remote\ast_save.bin"
+        if ($account -eq 0 -or -not (Test-Path $cloudSave)) { throw "-Save: no save for the signed-in Steam account ($cloudSave); is Steam running and signed in?" }
+        $saveDir = Join-Path $root "build\tests\save"
+        New-Item -ItemType Directory -Force $saveDir | Out-Null
+        $saveCopy = Join-Path $saveDir "ast_save.bin"
+        Copy-Item $cloudSave $saveCopy -Force
+        Set-ItemProperty $saveCopy -Name IsReadOnly -Value $false
+        [Environment]::SetEnvironmentVariable("SART_SAVEFILE", $saveCopy, "Process")
+    }
     if ($racing) {
         [Environment]::SetEnvironmentVariable("SART_AUTORACE", $Race, "Process")
         [Environment]::SetEnvironmentVariable("SART_SELFTEST_RACE", "1", "Process")

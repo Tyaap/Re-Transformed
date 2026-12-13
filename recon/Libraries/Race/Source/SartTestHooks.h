@@ -20,6 +20,9 @@
 //                    right, A accept, B back, X, Y, S start, LS / RS shoulders, LT / RT triggers, W a step without
 //                    a press, a count repeats; after "|" the rest repeats. Unset: "| R3 L3" (the main menu tour)
 //                    While a pop-up is shown its pad is read directly, so a press then goes to it (U D A B).
+//   SART_SAVEFILE    with SART_AUTOMENU or SART_AUTORACE: a copy of the save (ast_save.bin) that the profile is loaded
+//                    from and saved to in place of the Steam cloud's (which a test run never touches); needs Steam on,
+//                    as a guest has no profile
 //   SART_MENULOG     with SART_AUTOMENU: a file the presses are listed to ("<seconds since the start> <key> <scenes>")
 //   SART_RESPOT      "seconds,seconds,...": the first car is respotted 6 m back at those times after racing
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
@@ -80,6 +83,13 @@ namespace SartTestHooks
 	{
 		const char* const text = getenv("SART_MENUKEYS");
 		return text != 0 && text[0] != 0 ? text : "| R3 L3";
+	}
+
+	// SART_SAVEFILE: the test run's copy of the save (see above), or 0
+	inline const char* SaveFile()
+	{
+		const char* const text = getenv("SART_SAVEFILE");
+		return text != 0 && text[0] != 0 ? text : 0;
 	}
 
 	// SART_MENUKEYS' press for the shown pop-up (cFrontEndManager's button bits), until the pop-up reads it

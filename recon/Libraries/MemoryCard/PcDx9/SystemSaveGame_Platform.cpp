@@ -4,6 +4,45 @@
 #include "steam_api.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardBuffer.h"
 #include "Libraries/Race/Source/SartTestHooks.h"
+#include <stdio.h>
+
+namespace
+{
+	// Not in the original: a test run's copy of the save (SART_SAVEFILE, SartTestHooks.h) is read and written in
+	// place of the Steam cloud's file. The copy's whole contents, as FileRead would give them: false if short.
+	bool TestSave_Read(const char* path, void* buffer, int size)
+	{
+		FILE* const file = fopen(path, "rb");
+		if (file == 0)
+		{
+			return false;
+		}
+		const size_t read = fread(buffer, 1, static_cast<size_t>(size), file);
+		fclose(file);
+		return read == static_cast<size_t>(size);
+	}
+
+	bool TestSave_Write(const char* path, const void* buffer, int size)
+	{
+		FILE* const file = fopen(path, "wb");
+		if (file == 0)
+		{
+			return false;
+		}
+		const size_t written = fwrite(buffer, 1, static_cast<size_t>(size), file);
+		return fclose(file) == 0 && written == static_cast<size_t>(size);
+	}
+
+	bool TestSave_Exists(const char* path)
+	{
+		FILE* const file = fopen(path, "rb");
+		if (file != 0)
+		{
+			fclose(file);
+		}
+		return file != 0;
+	}
+}
 
 // the running command kept as the previous one and cleared (the argument is not used)
 void SaveGameFileSystem::SaveGame_StateWaitForDeviceSelect(int)
@@ -52,6 +91,10 @@ int SaveGameFileSystem::CheckFreeSpace()
 	int result = HASH_ERROR_OK;
 	int total = 0;
 	int available = 0;
+	if (SartTestHooks::SaveFile() != 0)
+	{
+		return result;  // a test run's copy: room enough
+	}
 	if (SteamRemoteStorage() != 0)
 	{
 		SteamRemoteStorage()->GetQuota(&total, &available);
@@ -86,7 +129,7 @@ bool SaveGameFileSystem::Command_CheckSaveFileExists()
 	{
 		const SlStringT<char> name = GetSaveDetail(SaveDetail_FileName);
 		const char* const file = name.AsChar();
-		exists = SteamRemoteStorage() != 0 && SteamRemoteStorage()->FileExists(file);
+		exists = SartTestHooks::SaveFile() != 0 ? TestSave_Exists(SartTestHooks::SaveFile()) : SteamRemoteStorage() != 0 && SteamRemoteStorage()->FileExists(file);
 	}
 	if (!exists)
 	{
@@ -105,7 +148,8 @@ bool SaveGameFileSystem::Command_CheckSaveFileExists()
 void SaveGameFileSystem::DeleteSaveFile()
 {
 	// not in the original: a test run (SartTestHooks.h) never touches the player's save in the Steam cloud
-	const bool deleted = !SartTestHooks::AutoTitle() && SteamRemoteStorage() != 0 && SteamRemoteStorage()->FileDelete(GetSaveDetail(SaveDetail_FileName).AsChar());
+	const bool deleted = SartTestHooks::SaveFile() != 0 ? remove(SartTestHooks::SaveFile()) == 0 :
+		!SartTestHooks::AutoTitle() && SteamRemoteStorage() != 0 && SteamRemoteStorage()->FileDelete(GetSaveDetail(SaveDetail_FileName).AsChar());
 	CloseDevice();
 	SetDeviceDisconnected();
 	m_errorShown = 1;
@@ -131,11 +175,16 @@ void SaveGameFileSystem::SaveGame_LoadData()
 		m_deviceOpen = 1;
 		const int size = static_cast<int>(m_pSaveBuffer->allocSize);
 		m_unknownB = 0;
-		if (SteamRemoteStorage() != 0)
+		if (SartTestHooks::SaveFile() != 0 || SteamRemoteStorage() != 0)
 		{
-			ISteamRemoteStorage* const storage = SteamRemoteStorage();
 			bool failed;
+			if (SartTestHooks::SaveFile() != 0)
 			{
+				failed = !TestSave_Read(SartTestHooks::SaveFile(), m_pSaveBuffer->memory, size);
+			}
+			else
+			{
+				ISteamRemoteStorage* const storage = SteamRemoteStorage();
 				const SlStringT<char> name = GetSaveDetail(SaveDetail_FileName);
 				failed = storage->FileRead(name.AsChar(), m_pSaveBuffer->memory, size) != size;
 			}
@@ -185,11 +234,16 @@ bool SaveGameFileSystem::SaveGame_SaveData()
 		const int size = static_cast<int>(buffer->allocSize);
 		m_unknownB = 1;
 		unsigned int message;
-		if (SteamRemoteStorage() != 0)
+		if (SartTestHooks::SaveFile() != 0 || SteamRemoteStorage() != 0)
 		{
-			ISteamRemoteStorage* const storage = SteamRemoteStorage();
 			bool written;
+			if (SartTestHooks::SaveFile() != 0)
 			{
+				written = TestSave_Write(SartTestHooks::SaveFile(), m_pSaveBuffer->memory, size);
+			}
+			else
+			{
+				ISteamRemoteStorage* const storage = SteamRemoteStorage();
 				const SlStringT<char> name = GetSaveDetail(SaveDetail_FileName);
 				// not in the original: a test run (SartTestHooks.h) never writes the player's save to the Steam cloud;
 				// the save goes on as if written
