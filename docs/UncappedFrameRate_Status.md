@@ -448,7 +448,10 @@ The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither
 ## Next
 
 - Find the per-tick input behind the residual trail-head and explosion flicker (particles born after the drawn
-  time, emitter pin), and the monkeyball water distortion.
+  time, emitter pin), and the monkeyball water distortion. Golden Axe's plane section (`-Race "3,1" -Capture
+  "43s,45s,47s"`) shows 0.1-0.6 % on the wingtip vapour heads (denser on render-only frames) and the exhaust flames;
+  drawing the vapour head at the newest point instead of pinning it to the drawn car gives the same 0.6-0.9 %, so
+  the pin is not the cause.
 - Tell texture strobing apart from frame-type flicker in the analyser (for example, compare with a burst run).
 - Render-bound seconds hold up the 60 Hz tick. A separate render thread that never blocks the tick (plan C phase 5,
   GPU isolation) would remove that.
