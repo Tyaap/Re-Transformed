@@ -28,6 +28,7 @@
 #include "TabletSetup.h"
 #include "HUDObjectNames.h"
 #include "ToolSceneManager.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include "VehicleAudioTweaks.h"
 #include <math.h>
 #include <stdio.h>
@@ -356,6 +357,7 @@ namespace HUD
 			const unsigned int marker = g_HUDObjectNames[g_HUDVersusBarMarkers[slot]].m_hashes[m_viewColumn];
 			ToolSceneManager()->SetObjectKeyframeByHash(marker, HUDHash_KEYFRAME_1, DESC_KEYFRAME_RATIO_END,
 				((value + 1.0f) * 0.5f), true);
+			SumoToolFrame_TrackHeld(marker);  // not in the original: the marker moves at the frame's time (ST_FramePositions.h)
 			if (m_blink[slot] != 0 && static_cast<float>(fmod(static_cast<double>(m_timer), 0.25)) > 0.125f)
 			{
 				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[g_HUDVersusBarMarkers[slot]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);

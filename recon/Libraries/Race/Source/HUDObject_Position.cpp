@@ -4,6 +4,7 @@
 // position changes.
 #include "CSizedStringGen.inl"
 #include "ToolSceneManager.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "GenHashTable_GameHashes.h"
@@ -221,6 +222,7 @@ namespace HUD
 		if (known)
 		{
 			ToolSceneManager()->SetObjectKeyframeByHash(object, kKeyframe_LapStart, kKeyframe_LapEnd, progress, true);
+			SumoToolFrame_TrackHeld(object);  // not in the original: the bar fills at the frame's time (ST_FramePositions.h)
 		}
 		sprintf_s(m_lapString.m_pBuffer, m_lapString.m_uSize, "%d", lap);
 	}

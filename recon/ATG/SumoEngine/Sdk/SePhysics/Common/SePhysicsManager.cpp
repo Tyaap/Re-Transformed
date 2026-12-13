@@ -101,7 +101,8 @@ void SePhysicsManager_Tick()
 void SePhysicsManager_OpenTicks()
 {
 	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
-	if (manager != 0 && manager->m_pPhysicsManager != 0)
+	// (not for a single step: the pre-update opens the ticks again, and that step would run twice)
+	if (manager != 0 && manager->m_pPhysicsManager != 0 && manager->m_pPhysicsManager->m_singleStep == 0)
 	{
 		manager->m_pPhysicsManager->m_stepLength = SeTickRate::Dt();
 		manager->m_pPhysicsManager->BeginTicks(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);

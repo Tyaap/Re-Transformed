@@ -421,7 +421,9 @@ void HUD::DisplayListNode::OnRender()
 	if ((m_viewportMask & SeWindowManager::ms_pActiveWindow->m_renderMask) != 0)
 	{
 		SiffRenderer::BeginFrame(0, false);
+		SumoToolFrame_BeginDraw();  // not in the original: the animations at the frame's time (ST_FramePositions.h)
 		ToolSceneManager()->RenderList(m_renderList, true, true);
+		SumoToolFrame_EndDraw();
 	}
 }
 

@@ -188,6 +188,12 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 			{
 				CopyMatrix(emitter->m_previousWorld, emitter->m_frameWorld);
 			}
+			else
+			{
+				// no step before this one (the system starts, or was left alone): no path, rather than a whole tick's
+				// path over the frame's short step (its spawns' inherited speed would be up to a tick / step too fast)
+				CopyMatrix(emitter->m_previousWorld, emitter->m_world);
+			}
 			CopyMatrix(emitter->m_frameWorld, emitter->m_world);
 			emitter->m_frameWorldStep = g_SeParticle_FrameSteps;
 		}

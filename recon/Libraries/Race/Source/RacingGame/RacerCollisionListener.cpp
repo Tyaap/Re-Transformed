@@ -45,8 +45,9 @@
 // Not in the original: the tick groups at a fast rate (SeTickRate). Each physics step clears the listener's hit
 // (Reset(0)), but the hit is read once a 60 Hz tick by the slow group (drift loss, shunt animations, effects, audio,
 // scoring, respots). The strongest hit of the tick's earlier steps is kept here and shown to the slow group after the
-// tick's last step (RacerCollisionListener_RestoreTickHits), as a 60 Hz step would have left it; the last step's own
-// hit is put back at the next step, before the response reads it. Never used at 60 Hz.
+// tick's last step (RacerCollisionListener_RestoreTickHits), as a 60 Hz step would have left it; at the next step
+// the last step's own hit goes back on the listener just before that step's reset, so the reset sees the listener as
+// the step left it. Never used at 60 Hz.
 namespace
 {
 	struct RacerTickHit

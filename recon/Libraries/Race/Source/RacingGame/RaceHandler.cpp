@@ -2191,7 +2191,8 @@ void RaceHandler::Update(float dt)
 		// a test run's respots (SartTestHooks.h, SART_RESPOT; not in the original game): the first car 6 m back
 		static unsigned int s_racingTicks = 0;
 		SeTickRate::g_racingTick = SeTickRate::g_simTick; // the rate ladder counts tick-cap drops while racing
-		if (SartTestHooks::RespotDue(++s_racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0)
+		if (SartTestHooks::RespotDue(++s_racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
+			m_ppCar[0]->GetPhysicsBody() != 0)
 		{
 			Racer* const racer = m_ppCar[0];
 			const SlSimdMath::SlMatrix4& world = racer->GetPhysicsBody()->m_worldTransform;
@@ -2218,7 +2219,7 @@ void RaceHandler::Update(float dt)
 		}
 		// the self-test log's feel line (not in the original game), once a second of racing: each car's speed, race
 		// distance, laps done, position and last lap time, for comparing simulation rates (tests\feel_compare.ps1)
-		if (s_racingTicks % 60 == 0 && m_ppCar != 0)
+		if (s_racingTicks % 60 == 0 && m_ppCar != 0 && SartTestHooks::SelfTestLog())
 		{
 			char* out = SeTickRate::g_statFeel;
 			const char* const end = out + sizeof(SeTickRate::g_statFeel) - 64;
@@ -2237,7 +2238,8 @@ void RaceHandler::Update(float dt)
 			// the first car's camera: "cam:<drive mode>,<camera type>,<previous type>,<blend left>,<armed>,<state>,<camera to
 			// car m>,<camera moved m since the last line>"
 			const Racer* const first = m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
-			if (first != 0 && first->m_pGameCamera != 0 && first->m_pGameCamera->m_pInfo != 0 && out < end)
+			if (first != 0 && first->m_pGameCamera != 0 && first->m_pGameCamera->m_pInfo != 0 &&
+				const_cast<Racer*>(first)->GetPhysicsBody() != 0 && out < end)
 			{
 				const GameCamera* const camera = first->m_pGameCamera;
 				const SlSimdMath::SlVector4 at = camera->m_pInfo->m_position;

@@ -7,7 +7,6 @@
 #include "SlDisplayCapture.h"
 #include "SlFrameProfile.h"
 #include "SlRenderProbe.h"
-#include "SlCore/Common/SlPreciseWait.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlRenderContext.h"
@@ -40,20 +39,13 @@ namespace
 	};
 }
 
-// Not from the original game: the shortest time between presents, in seconds (the original's 1/60;
-// 0 presents as soon as the frame is ready). The uncapped frame rate work lowers it once the
-// update no longer runs once per frame.
+// Not from the original game: the frame cap's period, in seconds (the original's present limiter waited 1/60; 0: no
+// cap). The main thread builds frames no faster (SeApp's tick groups' loop), so the present does not wait.
 double g_SlDisplay_MinPresentTime = 1.0 / 60.0;
-// Not from the original game: the full screen refresh rate asked for (the original's 60; 0 takes the
-// adapter's current desktop rate: SlDisplay_Platform_FullScreenRefresh). Settings set it (0 by default).
+// Not from the original game: the full screen refresh rate asked for (the original's 60), taken when the adapter
+// offers it, else the adapter's desktop rate (0 asks for that: SlDisplay_Platform_FullScreenRefresh). Settings set it
+// (0 by default).
 unsigned int g_SlDisplay_FullScreenRefresh = 60;
-// Not from the original game: nonzero switches the present limiter to a schedule of deadlines one period apart,
-// waking just before each one (SlPreciseWait), so a cap such as 144 is held on average (the
-// original waits a whole period after each present, in steps of the system timer, up to 15.6 ms).
-unsigned int g_SlDisplay_PreciseLimiter = 0;
-// not from the original game: the main thread keeps the frame cap (the tick groups' loop builds frames no faster), so
-// the render thread presents at once and is free for the next frame sooner
-unsigned int g_SlDisplay_MainThreadCap = 0;
 
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
@@ -69,7 +61,8 @@ SlInterlockedS32 g_SlRenderer_LockCount;  // 0x00EBFF90
 IDirect3D9* g_SlDisplay_D3D;  // 0x00E99058
 namespace
 {
-	unsigned int SlDisplay_Platform_FullScreenRefresh(unsigned int width, unsigned int height);  // below CreateDevice
+	unsigned int SlDisplay_Platform_FullScreenRefresh(unsigned int adapter, unsigned int width, unsigned int height);  // below CreateDevice
+	unsigned int g_SlDisplay_Platform_adapter = 0;  // not in the original: the device's adapter (CreateDevice)
 }
 SlSemaphore g_SlRenderer_DeviceSemaphore;  // 0x00BC1B7C held while the device is used
 IUnknown* g_SlDisplay_DeviceObject;  // 0x00E9A914
@@ -80,8 +73,6 @@ LARGE_INTEGER g_SlDisplay_Platform_counterFrequency = { 1, 0 };  // 0x00BC1338 t
 int g_SlRenderer_deferredShading = 1;  // 0x00BC1340 deferred shading: the depth target's format is 10 rather than 8
 unsigned int g_SlDisplay_Platform_resetting;  // 0x00E9A904 the device could not be reset this time
 LARGE_INTEGER g_SlDisplay_Platform_lastPresentCounter;  // 0x00E9A8E0 the counter at the last present
-// Not from the original game: when the precise limiter's next present is due (counter ticks; 0 not yet set)
-__int64 g_SlDisplay_Platform_nextPresent = 0;
 LARGE_INTEGER g_SlDisplay_Platform_counterNow;  // 0x00E9A8E8 the counter now
 
 // the GPU has caught up with the query IssueEventQuery put in the command stream
@@ -735,7 +726,7 @@ unsigned int SlDisplay_CaptureBusy()
 	return g_SlDisplayCapture_busy != 0 ? 1u : 0u;
 }
 
-// The present: without vsync it waits for a sixtieth of a second since the last one. A device that was
+// The present: the original waited, without vsync, for a sixtieth of a second since the last one. A device that was
 // lost or could not be reset gets another try, a pending window size resets it. Afterwards the back buffer
 // is taken again, the buffers of the finished frame are completed, and every sampler state is sent again
 // (the old state is compared with its complement) as the device may have lost them.
@@ -756,38 +747,8 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 		{
 			QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
 			SlFrameProfile_PresentBegin();
-			if (g_SlDisplay_MainThreadCap != 0)
-			{
-				// the main thread built the frame on the cap's schedule
-			}
-			else if (g_SlDisplay_PreciseLimiter != 0)
-			{
-				// deadline limiter: presents are due one period apart. A frame that comes in late may present at once, and
-				// so may the next while still behind, so a slow frame (one that ran the update) is made up by the quick
-				// render-only frames after it; more than a period behind, the schedule starts again from now (no burst).
-				if (g_SlDisplay_MinPresentTime > 0.0 && g_SlDisplay_Platform_presentParams.PresentationInterval == D3DPRESENT_INTERVAL_IMMEDIATE)
-				{
-					const __int64 frequency = g_SlDisplay_Platform_counterFrequency.QuadPart;
-					const __int64 period = static_cast<__int64>(g_SlDisplay_MinPresentTime * static_cast<double>(frequency));
-					if (g_SlDisplay_Platform_nextPresent == 0 || g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_nextPresent > period)
-					{
-						g_SlDisplay_Platform_nextPresent = g_SlDisplay_Platform_counterNow.QuadPart;
-					}
-					// a waitable timer to just before the deadline, then a spin (SlPreciseWait)
-					static SlPreciseWait wait;
-					wait.Until(g_SlDisplay_Platform_nextPresent, 0);
-					QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
-					g_SlDisplay_Platform_nextPresent += period;
-				}
-			}
-			else
-			{
-				while (static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_lastPresentCounter.QuadPart)) / static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterFrequency.QuadPart)) < static_cast<double>(static_cast<float>(g_SlDisplay_MinPresentTime)))
-				{
-					Sleep(1);
-					QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
-				}
-			}
+			// not in the original (a wait of 1/60 s since the last present without vsync): the main thread built the frame on
+			// the frame cap's schedule
 			SlFrameProfile_PresentLimited();
 			SlDisplayCapture_Present(g_SlDisplay_Platform_counterNow.QuadPart);
 			const HWND window = params != 0 ? static_cast<HWND>(params->m_hDestWindow) : 0;
@@ -810,7 +771,7 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 					if (g_SlDisplay_Platform_presentParams.Windowed == 0)
 					{
 						g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz =
-							SlDisplay_Platform_FullScreenRefresh(g_SlDisplay_PendingWidth, g_SlDisplay_PendingHeight);
+							SlDisplay_Platform_FullScreenRefresh(g_SlDisplay_Platform_adapter, g_SlDisplay_PendingWidth, g_SlDisplay_PendingHeight);
 					}
 					SlDisplay_Platform::ResetDevice(context);
 				}
@@ -860,32 +821,42 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 // reset that follows gives them the back buffer's surfaces.
 namespace
 {
-	// not from the original game: the full screen refresh rate for a back buffer of width x height. A rate asked for is
-	// kept; 0 is the desktop's current rate when the adapter offers it at that size, else the fastest it offers there up
-	// to the desktop's (D3D9's own default for 0 is often 60 Hz, whatever the desktop runs at).
-	unsigned int SlDisplay_Platform_FullScreenRefresh(unsigned int width, unsigned int height)
+	// not from the original game (which always asked for 60 Hz): the full screen refresh rate for a back buffer of
+	// width x height on the adapter. Only a rate the adapter offers at that size is given: the one asked for
+	// (g_SlDisplay_FullScreenRefresh), else the desktop's current rate, else the fastest offered up to the desktop's;
+	// 0 (D3D9's default) when none is offered. D3D9's own default is often 60 Hz, whatever the desktop runs at.
+	unsigned int SlDisplay_Platform_FullScreenRefresh(unsigned int adapter, unsigned int width, unsigned int height)
 	{
-		if (g_SlDisplay_FullScreenRefresh != 0 || g_SlDisplay_D3D == 0)
-		{
-			return g_SlDisplay_FullScreenRefresh;
-		}
-		D3DDISPLAYMODE desktop;
-		if (FAILED(g_SlDisplay_D3D->GetAdapterDisplayMode(0, &desktop)) || desktop.RefreshRate == 0)
+		if (g_SlDisplay_D3D == 0)
 		{
 			return 0;
 		}
+		D3DDISPLAYMODE desktop;
+		if (FAILED(g_SlDisplay_D3D->GetAdapterDisplayMode(adapter, &desktop)))
+		{
+			desktop.RefreshRate = 0;
+		}
+		unsigned int asked = 0;
 		unsigned int best = 0;
-		const UINT count = g_SlDisplay_D3D->GetAdapterModeCount(0, D3DFMT_X8R8G8B8);
+		const UINT count = g_SlDisplay_D3D->GetAdapterModeCount(adapter, D3DFMT_X8R8G8B8);
 		for (UINT i = 0; i < count; i++)
 		{
 			D3DDISPLAYMODE mode;
-			if (SUCCEEDED(g_SlDisplay_D3D->EnumAdapterModes(0, D3DFMT_X8R8G8B8, i, &mode)) && mode.Width == width &&
-				mode.Height == height && mode.RefreshRate <= desktop.RefreshRate && mode.RefreshRate > best)
+			if (FAILED(g_SlDisplay_D3D->EnumAdapterModes(adapter, D3DFMT_X8R8G8B8, i, &mode)) || mode.Width != width ||
+				mode.Height != height)
+			{
+				continue;
+			}
+			if (mode.RefreshRate == g_SlDisplay_FullScreenRefresh)
+			{
+				asked = mode.RefreshRate;
+			}
+			if ((desktop.RefreshRate == 0 || mode.RefreshRate <= desktop.RefreshRate) && mode.RefreshRate > best)
 			{
 				best = mode.RefreshRate;
 			}
 		}
-		return best;
+		return asked != 0 ? asked : best;
 	}
 }
 
@@ -921,8 +892,6 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 		if (display.m_fullScreen != 0)
 		{
 			g_SlDisplay_Platform_presentParams.hDeviceWindow = static_cast<HWND>(display.m_window);
-			g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz =
-				SlDisplay_Platform_FullScreenRefresh(display.m_width, display.m_height);
 			g_SlDisplay_Platform_presentParams.PresentationInterval = D3DPRESENT_INTERVAL_ONE;
 		}
 		else if (g_SlDisplay_Platform_presentParams.PresentationInterval > D3DPRESENT_INTERVAL_ONE)
@@ -943,12 +912,11 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 				break;
 			}
 		}
-		if (display.m_fullScreen != 0 && g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz == 0)
+		g_SlDisplay_Platform_adapter = adapter;
+		if (display.m_fullScreen != 0)
 		{
-			// the desktop's rate: a mode the monitor is known to take
-			D3DDISPLAYMODE mode;
 			g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz =
-				g_SlDisplay_D3D->GetAdapterDisplayMode(adapter, &mode) == D3D_OK ? mode.RefreshRate : 60;
+				SlDisplay_Platform_FullScreenRefresh(adapter, display.m_width, display.m_height);
 		}
 		const DWORD behaviour = (m_caps.m_devCaps & D3DDEVCAPS_PUREDEVICE) != 0
 			? D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_PUREDEVICE

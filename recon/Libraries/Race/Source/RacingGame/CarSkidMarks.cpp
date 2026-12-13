@@ -340,6 +340,13 @@ void CarSkidMarkInterface::OnSetTip(const SlSimdMath::SlVector4& inner, const Sl
 	{
 		return;
 	}
+	// the open delta holds two vertices a segment: with both taken (two accepted points since the last upload, frames
+	// slower than 60 Hz) a tip would write over the second
+	const CarSkidMarkDelta* const open = marks->m_pOpenDelta;
+	if (open != 0 && (open->m_changed[m_segment >> 5] & (1u << (m_segment & 0x1F))) != 0 && open->m_pStates[m_segment].m_added >= 2)
+	{
+		return;
+	}
 	SkidMarkVertex vertex;
 	if (!BuildWidth(inner, normal, outer, surface, strength, vertex, 1))
 	{

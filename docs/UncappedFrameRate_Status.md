@@ -12,7 +12,7 @@ as vsync allows. Three keys in `<screenmode>` of `Documents\SART\settings.xml` s
 <screenmode>
     ...
     <refresh>0</refresh>   <!-- full screen refresh rate: 0 (the default) the desktop's; 60 the original's -->
-    <maxfps>0</maxfps>     <!-- frames a second at most: 0 (the default) no limit beyond vsync; under 30 is 30 -->
+    <maxfps>0</maxfps>     <!-- frames a second at most: 0 (the default) no limit beyond vsync; under 60 is 60 -->
     <vsync>1</vsync>       <!-- 1 (the default) waits for the display; the original kept it in <options>, still read -->
 </screenmode>
 ```
@@ -171,8 +171,8 @@ AI, animation, audio, HUD) still ticks at 60 Hz, once every rate/60 fast ticks, 
 - Frames: one is built right after each slow tick (the particle hand-shake needs it before the next slow
   pre-update). Between them, a frame is built only when the render thread is free and the frame would be
   drawn before the next slow tick's frame is due (`SeApp_TickGroupBuildAt`: smoothed render and build time
-  estimates). With a frame cap the main thread builds on the cap's schedule and the render thread does not
-  sleep for it (`g_SlDisplay_MainThreadCap`). `# fast` in the self test log counts the frames held back each
+  estimates). With a frame cap the main thread builds on the cap's schedule and the render thread presents
+  at once (the original's present limiter is gone). `# fast` in the self test log counts the frames held back each
   second and why (slot busy, cap, reserve).
 - Skinned meshes (drivers, animals, animated parts) are animated at each display frame's own time
   (`SeAnimation/Common/SeAnimationSample.cpp`). The animators still evaluate in the 60 Hz tick, as in the
@@ -363,6 +363,18 @@ gp 4,0, gp 6,2) all pass. After re-judging the saved logs and bursts, about **51
 - **Burst stutter (2 cases).** gp 0,2 afterburner 2.6% and gp 8,1 goldenaxe mirrored 2.4% (uncapped144), against a
   2% limit.
 
+The final campaign (`-NoMirror`, 50 cases, both modes, after the review fixes and the HUD draw fix) passed 33 of 50,
+against 26 before. No case hung or crashed. The Versus ELIMINATED screen (wt 13, 27-45 % stutter before) passes.
+Each failing burst was looked at:
+
+- Flicker of 0.1-1.3 % in the classes above (trail heads, particle bursts, fine texture near the camera).
+- Starlight Carnival (gp 1,1 and wt 16, uncapped144: 8.6 % and 14.9 % flicker over the road). The road's mean
+  brightness moves smoothly, and the change from frame to frame follows the frame's length with no tick pattern.
+  The lit tiles of the road pattern move under the camera, and the blocks' signs mix. This is a false positive of
+  the analyser.
+- Casino Park (gp 4,2: 3.8 % and 7.5 % stutter, 2.6 % in campaign 2). The camera passes just over a rail, which
+  sweeps across the bottom of the screen in a few frames. This is continuous motion of geometry near the camera.
+
 ## Samba Studios profile (simrate 240, maxfps 0, S class)
 
 Two minutes of racing in a window at each size (racing frames, ms; fps per second):
@@ -442,6 +454,52 @@ The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither
   `-Capture` (and `run_game_tests.ps1`'s) takes items ending in `m`, a capture when the first car's race distance
   along the navigation lines reaches that many metres, the same place on the track every run (`1260m`: the coin at
   the right-hand bend of Samba Studios' first water section).
+
+## Review of the branch against master (fixes)
+
+A critical review of `master...uncapped-framerate` found these, now fixed:
+
+- HUD (SumoTool) frame slots kept a pointer to an object past a scene unload; a slot now checks its object is still
+  the one its hash names before writing (`ST_EmSumoToolNode.cpp`).
+- Track shader racer glow (Starlight Carnival): guard for a car without a physics body (`Track::FramePositions`).
+- Lights: a stationary light's data (colour, range: pulsing lights) now blends too; a second send in one tick keeps
+  the previous tick as the blend's start; a light snapped with its window (respots, cuts) is not blended across the
+  cut (`SeLight_SnapInterpolationKey`, called from `SeWindowManager_SnapTree`).
+- The windows' shown-time table replaces its least recently set entry when full (it kept the first eight).
+- Full screen refresh: the rate asked for is used only when the adapter offers it at that size, else the fastest
+  offered up to the desktop's, else the driver's default (`SlDisplay_Platform_FullScreenRefresh`).
+- Slow first (rates over 60): steps run ahead of a 60 Hz tick but owed by none are carried to the next tick (at
+  most four ticks' worth) instead of being lost; the next tick's steps are not opened when the clock stands
+  (paused, a stepped frame of 0) or in single-step mode, where they ran twice.
+- Tyre marks under 60 fps: the tip is not added when the open delta's two vertices are both taken (it wrote over
+  the second accepted point).
+- Water fill speeds: a renderable's entry is freed when it is unregistered (the 64-entry table filled across races).
+- The self-test log's `feel` line is built only when the log is written, with null checks on the physics body;
+  `SART_RESPOT` checks the body too.
+- Particle collision: the 1/120 s minimum look-ahead (the original's, never met by its 60 Hz steps) applies only to
+  a stopped clock, so short frame steps bounce at their own move.
+- A particle emitter with no step just before (a system starting, or left alone a while) starts its path at its
+  place, rather than a whole tick's path over one short frame step.
+- The original present limiter (and the precise limiter that replaced it) are gone: the main thread builds frames on
+  the cap's schedule. A minimized window is held to 60 frames a second. An unknown `SART_SIMRATE` keeps 240 Hz.
+  A frame cap under 60 is held at 60 (`maxfps`, `SART_FRAMECAP`), so a frame never covers more than one tick's
+  worth of HUD and animation offsets.
+- HUD (SumoTool) drawing at the frame's time reached only the HUD node's own scenes. The views' HUD lists
+  (`HUD::DisplayListNode`: the race HUD, the result and ELIMINATED overlays), the front end's render lists
+  (`SumoToolRenderNode`) and the Versus overlay now draw between `SumoToolFrame_BeginDraw` and `EndDraw` too
+  (nesting keeps the outer shift). The Versus ELIMINATED screen's character art swiped in a step a tick (30 % of the
+  screen stuttering in the campaign); it is now smooth.
+- HUD values the game sets as a held key frame each tick (`SetObjectKeyframeByHash`: the Versus bar's markers, the
+  lap bar's fill, the battle / timer bar) stepped a tick at a time. `SumoToolFrame_TrackHeld` marks them; the draw
+  moves a held frame on by its last tick's change times the frame's offset (not a jump over 8 frames, nor a new or
+  stale one).
+- Tests: `run_campaign.ps1` shows (does not judge) the cars check in the World Tour challenges, where the AI driving
+  the player's car fails the challenge; `run_game_tests.ps1` expects 54-61.8 fps for a cap of 60 or less, and judges
+  tick pacing over all ticks when every second reads as render-bound (the 60 fps floor waits out each tick).
+
+Left as they are (low): an entity shown again after a long gap blends from its old place for one tick; the tone
+mapping query in split screen runs once a view (cost only); screen splash spawn rates ignore time scaling as in the
+original; the rate ladder drops any steps run ahead when it changes rate between races.
 
 ## Next
 

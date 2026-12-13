@@ -20,3 +20,13 @@ enum SumoToolFrameParts
 
 // the object's state, as the HUD code has just set it this tick, follows the frame's time
 void SumoToolFrame_Track(unsigned int hash, unsigned int parts = SumoToolFrame_Position);
+
+// the frame the HUD code has just held the object at this tick (SetObjectKeyframeByHash, a bar or a marker set from a
+// value), and the frames of the objects in it, follow the frame's time
+void SumoToolFrame_TrackHeld(unsigned int hash);
+
+// around a draw of SumoTool scenes or render lists (the HUD node's, the views' HUD lists, the front end's and the
+// versus overlay's): the animations and the tracked markers shown at the frame's time, then the tick's state back.
+// A draw inside another keeps the outer one's.
+void SumoToolFrame_BeginDraw();
+void SumoToolFrame_EndDraw();

@@ -59,6 +59,7 @@ namespace
 	struct SumoToolFrameSlot
 	{
 		CObjectEntry* m_pObject;
+		unsigned int m_hash;  // the object's, looked up again before each use: a scene unload destroys its objects
 		unsigned int m_trackedTick;
 		unsigned int m_readTick;
 		unsigned int m_parts;
@@ -117,8 +118,15 @@ namespace
 		{
 			SumoToolFrameSlot& slot = g_SumoToolFrame_slots[i];
 			slot.m_moved = 0;
-			if (slot.m_pObject == 0 || slot.m_trackedTick != g_SumoToolFrame_tracked)
+			if (slot.m_pObject == 0)
 			{
+				continue;
+			}
+			// not tracked in the newest tick (the HUD stopped, or its scene went), or its object gone: freed
+			if (slot.m_trackedTick != g_SumoToolFrame_tracked || g_SumoToolFrame_tick - slot.m_trackedTick > 1 ||
+				g_object_manager.GetSmObject(slot.m_hash) != slot.m_pObject)
+			{
+				slot.m_pObject = 0;
 				continue;
 			}
 			CurrentKeyFrameState& state = slot.m_pObject->m_state;
@@ -219,6 +227,88 @@ namespace
 	unsigned int g_SumoToolFader_saved = 0;
 	unsigned int g_SumoToolFader_values[2];
 
+	// The frames the HUD code holds an object at, set again each tick from what it shows (SetObjectKeyframeByHash: the
+	// versus bar's markers by the gap, the timer and lap bars) and handed to SumoToolFrame_TrackHeld, are shown the
+	// same way, the object and the objects in it: moved on by their change over the last tick times the frame's
+	// offset from the tick. A change of more than kSumoToolHeld_Jump frames (a bar that starts again, a new value) is
+	// a jump and is held. (Only those: elsewhere a held frame that changes is a switch to another state.)
+	struct SumoToolHeldGroup
+	{
+		const CObjectEntry* m_pObject;
+		unsigned int m_hash;
+		unsigned int m_tick;
+	};
+	const unsigned int kSumoToolHeldGroups = 16;
+	SumoToolHeldGroup g_SumoToolHeld_groups[kSumoToolHeldGroups];
+	unsigned int g_SumoToolHeld_groupCount = 0;  // the groups handed over in the last two ticks (the rest are free)
+
+	// the object, or one it is in, was handed to SumoToolFrame_TrackHeld in this tick or the one before
+	bool SumoToolHeld_Tracked(const CObjectEntry* object)
+	{
+		if (g_SumoToolHeld_groupCount == 0)
+		{
+			return false;
+		}
+		for (unsigned int depth = 0; object != 0 && depth < 8; ++depth, object = object->m_pParentObject)
+		{
+			for (unsigned int i = 0; i < g_SumoToolHeld_groupCount; ++i)
+			{
+				if (g_SumoToolHeld_groups[i].m_pObject == object && g_SumoToolFrame_tick - g_SumoToolHeld_groups[i].m_tick <= 1)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	struct SumoToolHeldSlot
+	{
+		const CObjectEntry* m_pObject;
+		const void* m_pEntry;  // the object's table entry: an object made again at the same address is a new one
+		unsigned int m_tick;
+		float m_now;
+		float m_last;
+	};
+	const unsigned int kSumoToolHeldSlots = 256;
+	SumoToolHeldSlot g_SumoToolHeld_slots[kSumoToolHeldSlots];
+	const float kSumoToolHeld_Jump = 8.0f;
+
+	// the held frame's change over the last tick (0: new, not held in the tick before, or a jump)
+	float SumoToolHeld_Change(const CObjectEntry* object)
+	{
+		const unsigned int tick = g_SumoToolFrame_tick;
+		SumoToolHeldSlot* free = 0;
+		for (unsigned int i = 0; i < kSumoToolHeldSlots; ++i)
+		{
+			SumoToolHeldSlot& slot = g_SumoToolHeld_slots[i];
+			if (slot.m_pObject == object && slot.m_pEntry == object->m_pTableEntry)
+			{
+				if (slot.m_tick != tick)
+				{
+					slot.m_last = slot.m_tick + 1 == tick ? slot.m_now : object->m_animFrame;
+					slot.m_now = object->m_animFrame;
+					slot.m_tick = tick;
+				}
+				const float change = slot.m_now - slot.m_last;
+				return change <= kSumoToolHeld_Jump && change >= -kSumoToolHeld_Jump ? change : 0.0f;
+			}
+			if (free == 0 && (slot.m_pObject == 0 || tick - slot.m_tick > 1))
+			{
+				free = &slot;
+			}
+		}
+		if (free != 0)
+		{
+			free->m_pObject = object;
+			free->m_pEntry = object->m_pTableEntry;
+			free->m_tick = tick;
+			free->m_now = object->m_animFrame;
+			free->m_last = object->m_animFrame;
+		}
+		return 0.0f;
+	}
+
 	// the frame's offset from the tick, in 60 Hz frames (0: the clock stood)
 	float SumoToolAnim_Shift()
 	{
@@ -233,30 +323,49 @@ namespace
 	void SumoToolAnim_Apply(float shift)
 	{
 		g_SumoToolAnim_count = 0;
-		if (shift == 0.0f)
-		{
-			return;
-		}
 		const SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		for (CObjectEntry::ActiveListNode* node = scenes->m_activeList.m_pHead; node != 0; node = node->m_pNext)
 		{
 			CObjectEntry* const object = node->m_pObject;
 			const float start = object->m_animStart;
 			const float end = object->m_animEnd;
-			// as CObjectEntry::Update moves it; a one-frame range is left to the ticks
-			if (static_cast<unsigned char>(object->m_animating) == 0 || static_cast<unsigned char>(object->m_pScene->m_paused) != 0
-				|| static_cast<unsigned char>(object->m_locked) != 0 || object->m_paused || start == end)
+			if (static_cast<unsigned char>(object->m_pScene->m_paused) != 0 || static_cast<unsigned char>(object->m_locked) != 0
+				|| object->m_paused)
 			{
 				continue;
+			}
+			float frame;
+			if (static_cast<unsigned char>(object->m_animating) == 0)
+			{
+				// a held frame (its change is read every frame, so that the next tick knows it)
+				if (start != end || object->m_animFrame != start || !SumoToolHeld_Tracked(object))
+				{
+					continue;
+				}
+				const float change = SumoToolHeld_Change(object);
+				if (shift == 0.0f || change == 0.0f)
+				{
+					continue;
+				}
+				frame = object->m_animFrame + change * shift;
+				frame = frame < 0.0f ? 0.0f : frame;
+			}
+			else
+			{
+				// as CObjectEntry::Update moves it; a one-frame range is left to the ticks
+				if (shift == 0.0f || start == end)
+				{
+					continue;
+				}
+				const float low = start < end ? start : end;
+				const float high = start < end ? end : start;
+				frame = object->m_animFrame + (end < start ? -shift : shift);
+				frame = frame < low ? low : (frame > high ? high : frame);
 			}
 			if (g_SumoToolAnim_count == kSumoToolAnimSlots)
 			{
 				break;
 			}
-			const float low = start < end ? start : end;
-			const float high = start < end ? end : start;
-			float frame = object->m_animFrame + (end < start ? -shift : shift);
-			frame = frame < low ? low : (frame > high ? high : frame);
 			if (frame == object->m_animFrame)
 			{
 				continue;
@@ -352,10 +461,36 @@ void SumoToolFrame_Track(unsigned int hash, unsigned int parts)
 	if (free != 0)
 	{
 		free->m_pObject = object;
+		free->m_hash = hash;
 		free->m_trackedTick = g_SumoToolFrame_tick;
 		free->m_parts = parts;
 		free->m_readTick = 0;
 		free->m_moved = 0;
+	}
+}
+
+void SumoToolFrame_TrackHeld(unsigned int hash)
+{
+	CObjectEntry* const object = g_object_manager.GetSmObject(hash);
+	const unsigned int tick = g_SumoToolFrame_tick;
+	// the groups not handed over in the last two ticks, or gone, are dropped
+	unsigned int kept = 0;
+	for (unsigned int i = 0; i < g_SumoToolHeld_groupCount; ++i)
+	{
+		const SumoToolHeldGroup& group = g_SumoToolHeld_groups[i];
+		if (tick - group.m_tick <= 1 && group.m_pObject != object &&
+			g_object_manager.GetSmObject(group.m_hash) == group.m_pObject)
+		{
+			g_SumoToolHeld_groups[kept++] = group;
+		}
+	}
+	g_SumoToolHeld_groupCount = kept;
+	if (object != 0 && kept < kSumoToolHeldGroups)
+	{
+		SumoToolHeldGroup& group = g_SumoToolHeld_groups[g_SumoToolHeld_groupCount++];
+		group.m_pObject = object;
+		group.m_hash = hash;
+		group.m_tick = tick;
 	}
 }
 
@@ -566,6 +701,29 @@ int EmSumoToolNode::OnCreate()
 	return SeInstanceNode::OnCreate();
 }
 
+// a draw inside another (the HUD node's own, or a nested BeginDraw) leaves the outer one's shift in place
+static unsigned int g_SumoToolFrame_drawDepth = 0;
+
+void SumoToolFrame_BeginDraw()
+{
+	if (g_SumoToolFrame_drawDepth++ != 0)
+	{
+		return;
+	}
+	SumoToolAnim_Apply(SumoToolAnim_Shift());
+	SumoToolFrame_Apply();
+}
+
+void SumoToolFrame_EndDraw()
+{
+	if (g_SumoToolFrame_drawDepth == 0 || --g_SumoToolFrame_drawDepth != 0)
+	{
+		return;
+	}
+	SumoToolFrame_Restore();
+	SumoToolAnim_Restore();
+}
+
 void EmSumoToolNode::RenderFader(eFaderOptions fader)
 {
 	if (g_Fader_current[fader].m_bytes[3] != 0)
@@ -587,12 +745,10 @@ void EmSumoToolNode::OnRender()
 	{
 		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[1].m_value);
 	}
-	SumoToolAnim_Apply(shift);
-	SumoToolFrame_Apply();
+	SumoToolFrame_BeginDraw();
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderBGScenes();
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderScenes();
-	SumoToolFrame_Restore();
-	SumoToolAnim_Restore();
+	SumoToolFrame_EndDraw();
 	if (g_Fader_current[0].m_bytes[3] != 0)
 	{
 		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[0].m_value);

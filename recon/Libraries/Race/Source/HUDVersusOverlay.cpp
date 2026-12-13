@@ -22,6 +22,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlRender/Common/SlRendererStatics.h"
 #include "VehicleAudioTweaks.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include <new>
 #include <stdio.h>
 
@@ -278,7 +279,9 @@ namespace HUD
 			return;
 		}
 		SiffRenderer::BeginFrame(0, false);
+		SumoToolFrame_BeginDraw();  // not in the original: the overlay's animations at the frame's time, as the HUD's
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderList(m_renderList, true, true);
+		SumoToolFrame_EndDraw();
 	}
 
 	// CreateDisplayList: the render list is the hash of "<name><index>", the node is named "<name>_<index>_<hash>", the

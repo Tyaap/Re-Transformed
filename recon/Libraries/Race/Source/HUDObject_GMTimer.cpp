@@ -6,6 +6,7 @@
 // (message 0x78) that a timer is running.
 #include "CSizedStringGen.inl"
 #include "ToolSceneManager.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include "CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
@@ -109,6 +110,8 @@ namespace HUD
 			break;
 		}
 		}
+		// not in the original: the bar moves at the frame's time (ST_FramePositions.h)
+		SumoToolFrame_TrackHeld(g_HUDObjectNames[HUD::HUD_OBJ_CENTRAL].m_hashes[m_viewColumn]);
 		sprintf_s(m_text.m_pBuffer, m_text.m_uSize, text);
 		const unsigned int textObject = g_HUDObjectNames[HUD::HUD_OBJ_TIMER_COUNT_CENTRAL].m_hashes[m_viewColumn];
 		ToolSceneManager()->ChangeTextObjectString(textObject, &m_text);

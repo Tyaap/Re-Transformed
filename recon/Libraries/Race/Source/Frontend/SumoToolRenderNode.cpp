@@ -5,6 +5,7 @@
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/SeSumoTool/SumoToolEm/SiffRenderer.h"
 #include "SumoToolRenderNode.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
@@ -65,6 +66,7 @@ void SumoToolRenderNode::OnRender()
 		SiffRenderer::BeginFrame(0, false);
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->m_node.Get()->RenderFader(eFaderOptions_Under2D);
 
+		SumoToolFrame_BeginDraw();  // not in the original: the animations at the frame's time, as the HUD node's
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderList(m_renderListId, true, true);
 
 		if (m_list != 0)
@@ -80,6 +82,7 @@ void SumoToolRenderNode::OnRender()
 				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderList(cloneRenderList, true, true);
 			}
 		}
+		SumoToolFrame_EndDraw();
 
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->m_node.Get()->RenderFader(eFaderOptions_OverEverything);
 	}

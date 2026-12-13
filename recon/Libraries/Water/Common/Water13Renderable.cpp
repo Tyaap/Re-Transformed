@@ -89,6 +89,7 @@ void Water13Renderable::OnRegister(void*)
 void Water13Renderable::OnUnregister(void*)
 {
 	Water13Renderable_OnUnregisterData();
+	Water13Renderable_SetFillRate(this, 0.0f);  // not in the original: its fill speed forgotten
 }
 
 void Water13Renderable::ReleaseNode()
@@ -130,7 +131,12 @@ void Water13Renderable_SetFillRate(const void* renderable, float rate)
 		Water13FillRate& entry = g_Water13Renderable_FillRates[i];
 		if (entry.m_renderable == renderable)
 		{
+			// a still fill gives its entry up (a renderable without one draws its fill as sent)
 			entry.m_rate = rate;
+			if (rate == 0.0f)
+			{
+				entry.m_renderable = 0;
+			}
 			return;
 		}
 		if (empty == 0 && entry.m_renderable == 0)

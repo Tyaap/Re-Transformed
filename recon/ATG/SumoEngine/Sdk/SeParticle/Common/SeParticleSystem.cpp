@@ -730,7 +730,8 @@ SeInstanceParticleSystemNode::SeInstanceParticleSystemNode()
 
 namespace
 {
-	// the nodes' uncapped loop state (SeParticleSystemFrameState), asked for from the main and the render threads
+	// the nodes' uncapped loop state (SeParticleSystemFrameState), asked for by the main thread's
+	// frame steps and forgotten when a node goes (locked, as a node may be released off the main thread)
 	typedef std::map<const SeInstanceParticleSystemNode*, SeParticleSystemFrameState*> SeParticleSystemFrameStates;
 	SeParticleSystemFrameStates g_SeParticleSystem_FrameStates;
 	SlMutex g_SeParticleSystem_FrameStateLock;

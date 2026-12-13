@@ -416,6 +416,8 @@ namespace
 		unsigned int m_tick;      // g_simTick of the newest change
 		unsigned int m_span;      // fast ticks from the change before it (at most a 60 Hz tick)
 		unsigned int m_done;      // the renderer has m_curr
+		unsigned int m_snapTick;  // g_simTick of a snap (SeLight_SnapInterpolationKey)
+		unsigned int m_snapped;   // a snap is set: changes up to a 60 Hz tick after it are drawn at once
 	};
 	std::unordered_map<SeInstanceLightNode*, SeLightBlend> g_SeLight_Blends;
 
@@ -446,6 +448,8 @@ namespace
 			blend.m_tick = tick;
 			blend.m_span = 1;
 			blend.m_done = 1;
+			blend.m_snapTick = tick;
+			blend.m_snapped = 0;
 			return;
 		}
 		SeLightBlend& blend = it->second;
@@ -456,20 +460,45 @@ namespace
 		const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 		const unsigned int since = tick - blend.m_tick;
 		// the blend runs from the last send to this one, over the ticks between them (a light idle for longer than a
-		// 60 Hz tick starts moving over one)
-		memcpy(blend.m_prevWorld, blend.m_currWorld, sizeof(blend.m_prevWorld));
-		blend.m_prev = blend.m_curr;
+		// 60 Hz tick starts moving over one); a second send in the same tick replaces the newest, keeping the earlier
+		// tick's as the start
+		if (since != 0)
+		{
+			memcpy(blend.m_prevWorld, blend.m_currWorld, sizeof(blend.m_prevWorld));
+			blend.m_prev = blend.m_curr;
+			blend.m_span = since <= perBase ? since : perBase;
+			blend.m_tick = tick;
+		}
 		memcpy(blend.m_currWorld, world, sizeof(blend.m_currWorld));
 		blend.m_curr = data;
-		blend.m_span = since >= 1 && since <= perBase ? since : perBase;
-		blend.m_tick = tick;
 		blend.m_done = 0;
+		if (blend.m_snapped != 0 && tick - blend.m_snapTick <= perBase)
+		{
+			memcpy(blend.m_prevWorld, blend.m_currWorld, sizeof(blend.m_prevWorld));
+			blend.m_prev = blend.m_curr;
+		}
 	}
 
 	float SeLight_Lerp(float a, float b, float f)
 	{
 		return a + (b - a) * f;
 	}
+}
+
+// any graph node: a no-op unless it is a light that changed; its blend ends, and its changes in this 60 Hz tick are
+// drawn at once (SeWindowManager_SnapTree: a respot or a model swap)
+void SeLight_SnapInterpolationKey(void* key)
+{
+	std::unordered_map<SeInstanceLightNode*, SeLightBlend>::iterator it = g_SeLight_Blends.find(static_cast<SeInstanceLightNode*>(key));
+	if (it == g_SeLight_Blends.end())
+	{
+		return;
+	}
+	SeLightBlend& blend = it->second;
+	memcpy(blend.m_prevWorld, blend.m_currWorld, sizeof(blend.m_prevWorld));
+	blend.m_prev = blend.m_curr;
+	blend.m_snapTick = SeTickRate::g_simTick;
+	blend.m_snapped = 1;
 }
 
 // every light still between two sends: its blend for this display frame (SeWindowManager_InterpolateRenderFrame)
@@ -488,7 +517,8 @@ void SeLight_InterpolateRenderFrame(unsigned int tick, float alpha)
 		LightTaskData task;
 		task.m_4 = 0;
 		task.m_0 = 0;
-		if (f >= 1.0f || SeInterpolation::BlendWorld(blend.m_prevWorld, blend.m_currWorld, f, task.m_world) != SeInterpolation::BlendResult_Blended)
+		// the world and the light data blend apart: a light that stays put still fades its colour and intensity
+		if (f >= 1.0f || SeInterpolation::BlendWorld(blend.m_prevWorld, blend.m_currWorld, f, task.m_world) == SeInterpolation::BlendResult_Snapped)
 		{
 			memcpy(task.m_world, blend.m_currWorld, sizeof(task.m_world));
 			task.m_data = blend.m_curr;

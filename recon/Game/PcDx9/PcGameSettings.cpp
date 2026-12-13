@@ -275,18 +275,17 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_displayColourBits = Settings().m_bpp;
 	SeApp::ms_pSingleton->m_settings.m_displaySettingDC = Settings().m_vsync;
 	{
-		// not in the original: frames are not tied to the 60 Hz update, so the present limiter is at the cap (or off)
+		// not in the original: frames are not tied to the 60 Hz update, so the frames are built at the cap (or as fast as
+		// they can be); each 60 Hz tick still has its frame, so a cap under 60 is 60, the original's rate
 		const unsigned int cap = Settings().m_frameCap;
-		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 30 ? 30 : cap) : 0.0;
+		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 60 ? 60 : cap) : 0.0;
 	}
 	// not in the original (always 60 Hz, <screenmode><refresh> read but unused): the full screen refresh asked for, in
 	// every mode (0, the default: the desktop's)
 	g_SlDisplay_FullScreenRefresh = Settings().m_refresh;
-	// not in the original: the deadline limiter in every mode. The original's (vsync off) waits a period after each
-	// present ends in Sleep(1) steps of the 15.6 ms system timer, so it overshoots every frame: about 55 fps (and the
-	// game at 55/60 speed). The frame cap and the 60 Hz tick deadlines need the 1 ms timer.
+	// not in the original: the 1 ms system timer, for the frame cap's and the ticks' deadlines (the original's present
+	// limiter waited in Sleep(1) steps of the 15.6 ms timer, overshooting every frame: about 55 fps, the game at 55/60)
 	timeBeginPeriod(1);
-	g_SlDisplay_PreciseLimiter = 1;
 	switch (Settings().m_fullscreen)
 	{
 	case PcGameSettings::kScreenMode_Windowed:

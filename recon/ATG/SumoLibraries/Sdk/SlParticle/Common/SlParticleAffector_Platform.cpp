@@ -466,7 +466,10 @@ unsigned int SlParticle_AffectorTask_Collision(void* data)
 		return 1;
 	}
 	float dt = container->m_dt;
-	if (dt <= kMinCollisionStep)
+	// the original: dt <= kMinCollisionStep, which its 60 Hz steps only met when the clock stood; not in the original:
+	// the display frames' shorter steps look ahead only their own move (a 1/120 s look-ahead bounced a particle on
+	// past its own step)
+	if (dt <= 0.0f)
 	{
 		dt = kMinCollisionStep;
 	}

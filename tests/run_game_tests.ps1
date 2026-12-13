@@ -253,7 +253,8 @@ foreach ($mode in $Modes.Split(",")) {
     } elseif ($cap -eq 0) {
         Result $mode "frame rate" ($fps -gt 66.0) ("{0:F1} fps (no cap), {1:F1} updates/s" -f $fps, $ups)
     } else {
-        Result $mode "frame rate" ($fps -ge 0.9 * $cap) ("{0:F1} fps (cap {1}), {2:F1} updates/s" -f $fps, $cap, $ups)
+        # a cap under 60 is 60: each 60 Hz tick has its frame
+        Result $mode "frame rate" ($fps -ge 0.9 * 60 -and $fps -le 60 * 1.03) ("{0:F1} fps (cap {1}, held at 60), {2:F1} updates/s" -f $fps, $cap, $ups)
     }
     if ($cap -eq 0 -or $cap -gt 60) {
         Result $mode "render-only frames" ($renderOnly -gt 0) ("{0} ({1:P0} of frames)" -f $renderOnly, ($renderOnly / [math]::Max(1, $frames)))
@@ -298,13 +299,17 @@ foreach ($mode in $Modes.Split(",")) {
             $v = @(2..6 | ForEach-Object { [double]$m.Groups[$_].Value })
             if ($v[0] -gt 15 -or $v[1] -gt 12.5 -or $v[2] -gt 16.7 -or $v[3] -gt 12.5 -or $v[4] -gt 16.7) { $gpuBound[[string][math]::Floor([double]$m.Groups[1].Value)] = 1 }
         }
-        $ticks = 0; $onTime = 0; $lateSum = 0.0; $lateMax = 0.0; $allTicks = 0; $allOnTime = 0; $left = 0
+        $ticks = 0; $onTime = 0; $lateSum = 0.0; $lateMax = 0.0; $allTicks = 0; $allOnTime = 0; $left = 0; $allLateSum = 0.0; $allLateMax = 0.0
         foreach ($m in $pacing) {
             $n = [int]$m.Groups[2].Value; $allTicks += $n; $allOnTime += [int]$m.Groups[3].Value
+            $allLateSum += [double]$m.Groups[4].Value * $n; $allLateMax = [math]::Max($allLateMax, [double]$m.Groups[5].Value)
             if ($gpuBound.ContainsKey([string][math]::Floor([double]$m.Groups[1].Value))) { $left++; continue }
             $ticks += $n; $onTime += [int]$m.Groups[3].Value
             $lateSum += [double]$m.Groups[4].Value * $n; $lateMax = [math]::Max($lateMax, [double]$m.Groups[5].Value)
         }
+        # (at the 60 fps floor the main loop waits out each tick in the cap, so every second reads as render-bound:
+        # then all the ticks are judged)
+        if ($ticks -eq 0) { $ticks = $allTicks; $onTime = $allOnTime; $lateSum = $allLateSum; $lateMax = $allLateMax }
         $share = $onTime / [math]::Max(1, $ticks)
         $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most; {4} render-bound s left out (all ticks: {5:P1})" -f $share, $ticks, ($lateSum / [math]::Max(1, $ticks)), $lateMax, $left, ($allOnTime / [math]::Max(1, $allTicks))
         Result $mode "tick pacing" ($share -ge 0.99) $detail

@@ -824,6 +824,7 @@ void SeEntity_SnapInterpolationKey(void* key);
 void SeParticleSystem_SnapInterpolationKey(void* key);
 void SeParticleEmitter_SnapInterpolationKey(void* key);
 void SeParticleReference_SnapInterpolationKey(void* key);
+void SeLight_SnapInterpolationKey(void* key);
 void SeParticleManager_Frame(unsigned int tick, float alpha);
 
 void SeWindowManager_SnapTree(SeGraphNode* root)
@@ -837,6 +838,7 @@ void SeWindowManager_SnapTree(SeGraphNode* root)
 	SeParticleSystem_SnapInterpolationKey(root);
 	SeParticleEmitter_SnapInterpolationKey(root);
 	SeParticleReference_SnapInterpolationKey(root);
+	SeLight_SnapInterpolationKey(root);
 	for (SeGraphNode* child = root->m_pFirstChild.Get(); child != 0; child = child->m_pNextSibling.Get())
 	{
 		SeWindowManager_SnapTree(child);
@@ -885,6 +887,8 @@ namespace
 		float m_time;
 	};
 	SeWindowShownTime g_SeWindow_ShownTimes[8];
+	unsigned int g_SeWindow_ShownSet[8];  // when each entry was last set (g_SeWindow_ShownCount)
+	unsigned int g_SeWindow_ShownCount = 0;
 
 	class SeWindowTimeTask
 	{
@@ -892,6 +896,7 @@ namespace
 		void Set(SlRenderContext&, void* data)
 		{
 			const SeWindowShownTime* const shown = static_cast<const SeWindowShownTime*>(data);
+			// the window's entry, else the one set longest ago (windows are not told to the table when they go)
 			unsigned int slot = 0;
 			for (unsigned int i = 0; i < 8; ++i)
 			{
@@ -900,12 +905,13 @@ namespace
 					slot = i;
 					break;
 				}
-				if (g_SeWindow_ShownTimes[i].m_pWindow == 0)
+				if (g_SeWindow_ShownCount - g_SeWindow_ShownSet[i] > g_SeWindow_ShownCount - g_SeWindow_ShownSet[slot])
 				{
 					slot = i;
 				}
 			}
 			g_SeWindow_ShownTimes[slot] = *shown;
+			g_SeWindow_ShownSet[slot] = ++g_SeWindow_ShownCount;
 		}
 	};
 	SeWindowTimeTask g_SeWindowTimeTask;

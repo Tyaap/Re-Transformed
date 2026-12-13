@@ -106,9 +106,10 @@ foreach ($c in $caseList) {
     $race = $(if ($c.Kind -eq "gp") { $c.Id } else { "1" })
     $eventId = $(if ($c.Kind -eq "gp") { "" } else { "$($c.Kind),$($c.Id)" })
     # the auto race does not drive the pad-0 human car of an event; the game's takeover hands it to the AI, except in
-    # the arenas (the AI parks it) and Versus (the game type keeps it): there the cars check is shown, not judged
+    # the arenas (the AI parks it), Versus (the game type keeps it) and the World Tour challenges (the AI driving the
+    # player's car fails the challenge and the event ends, the car stopped): there the cars check is shown, not judged
     $extra.Remove("CarsCheck")
-    if (@("Versus", "CaptureTheChao", "BattleArena") -contains $c.Mode) { $extra["CarsCheck"] = "show" }
+    if (@("Versus", "CaptureTheChao", "BattleArena", "DriftChallenge", "BoostChallenge", "Overtake", "Pursuit", "HotLapWT") -contains $c.Mode) { $extra["CarsCheck"] = "show" }
     $code = Invoke-Case $name $race $eventId $Modes $Seconds $Capture ""
     $report = Join-Path (Join-Path $outRoot $name) "report.txt"
     $lines = $(if (Test-Path $report) { Get-Content $report } else { @("no report") })

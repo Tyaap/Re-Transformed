@@ -1182,9 +1182,9 @@ void Track::PostCarUpdate()
 	{
 		return;
 	}
-	// Not in the original: every display frame sends the cars' newest physics positions (FramePositions) instead of
-	// the original's render task once a 60 Hz update (PostCarUpdate_Task), so the shader's racer effects follow the
-	// cars at the physics rate
+	// Not in the original: every display frame sends the cars' positions at the frame's time (FramePositions) instead
+	// of the original's render task once a 60 Hz update (PostCarUpdate_Task), so the shader's racer effects stay
+	// under the drawn cars
 	g_Track_FrameTrack = this;
 	g_SeWindowManager_GameFrame = &Track::FramePositions;
 }
@@ -1211,7 +1211,7 @@ void Track::FramePositions(float)
 	for (int racer = 0; racer < data.m_count; ++racer)
 	{
 		Racer* const car = (RaceHandler::m_ppCar != 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;
-		if (car == 0)
+		if (car == 0 || car->GetPhysicsBody() == 0)
 		{
 			data.m_xyz[racer][0] = data.m_xyz[racer][1] = data.m_xyz[racer][2] = -10000.0f;
 			continue;

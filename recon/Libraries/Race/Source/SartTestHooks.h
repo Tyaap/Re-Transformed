@@ -67,6 +67,18 @@ namespace SartTestHooks
 		return s_value != 0;
 	}
 
+	// SART_SELFTEST_LOG: the self-test log is written (its lines that only it reads are made only then)
+	inline bool SelfTestLog()
+	{
+		static int s_value = -1;
+		if (s_value < 0)
+		{
+			const char* const text = getenv("SART_SELFTEST_LOG");
+			s_value = text != 0 && text[0] != 0 ? 1 : 0;
+		}
+		return s_value != 0;
+	}
+
 	// SART_RESPOT: whether a respot is due at racing tick 'tick' (60 a second from the racing start)
 	inline bool RespotDue(unsigned int tick)
 	{
