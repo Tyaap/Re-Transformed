@@ -29,6 +29,8 @@ param(
     [string]$Capture = "",
     [string]$Car0 = "",  # car 0's character by name (SART_CAR0), e.g. "winter"
     [int]$CaptureFrames = 48,
+    [int]$SpotChecks = 2,  # bursts added at random times (racing seconds, or seconds from the start with -Menu), judged and on the spot check sheet
+    [int]$SpotSeed = 0,  # the random times' seed (0: a new one each run, shown in the report to repeat a run)
     [string]$CarsCheck = "judge",  # "show": the cars check is shown, not judged (events whose idle human car the AI cannot take over)
     [switch]$WithIntro,
     [switch]$Hud,
@@ -43,6 +45,8 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $racing = $Race -ne "0" -and -not $Menu
+# Steam with the real profile would load (and a race save to) the account's cloud save: only with the -Save copy
+if ($Steam -and -not $Save) { Write-Host "-Steam needs -Save (the profile copy), so the cloud save is never used"; exit 2 }
 if ($Exe -eq "" -and $env:SART_TEST_EXE) { $Exe = $env:SART_TEST_EXE }
 if ($Exe -eq "") { $Exe = Join-Path $root "build\PcDx9\Release\ASN_App_PcDx9_Final.exe" }
 $outRoot = Join-Path $root "build\tests\game"
@@ -82,6 +86,8 @@ $modeTable = @{
     "sim240"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
     "sim240_144"  = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
     "sim120"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "120" }
+    "sim180"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "180" }
+    "sim300"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "300" }
 }
 
 function Save-Shot($process, $path) {
@@ -122,6 +128,10 @@ function Read-Log($path) {
 }
 
 $report = New-Object System.Collections.Generic.List[string]
+$spotFrames = New-Object System.Collections.Generic.List[object]  # a frame of each burst, for the spot check sheet
+if ($SpotSeed -eq 0) { $SpotSeed = Get-Random -Minimum 1 -Maximum 1000000 }
+$spotRandom = New-Object System.Random $SpotSeed
+$report.Add("spot check seed: $SpotSeed (-SpotSeed $SpotSeed repeats the random capture times)")
 $allPass = $true
 function Result($mode, $name, $ok, $detail) {
     $script:report.Add(("{0,-12} {1,-5} {2,-22} {3}" -f $mode, ($(if ($ok) { "PASS" } else { "FAIL" })), $name, $detail))
@@ -183,6 +193,30 @@ foreach ($mode in $Modes.Split(",")) {
     }
     # a mode can choose its own capture times (respot144)
     $modeCapture = $(if ($modeTable[$mode].SART_CAPTURE) { $modeTable[$mode].SART_CAPTURE } else { $Capture })
+    # spot checks at random times, merged in time order (the game takes the captures in list order): with plain racing
+    # seconds, or with -Menu seconds from the start ("Ns"); not with distances or menu steps, whose times are unknown.
+    # Each at least 2 s from the others, the list at most 8.
+    $spotNote = ""
+    if ($SpotChecks -gt 0) {
+        $unit = $(if ($Menu) { "s" } else { "" })
+        $items = @($modeCapture.Split(",; ".ToCharArray(), [StringSplitOptions]::RemoveEmptyEntries))
+        $plain = @($items | Where-Object { $_ -match ('^[0-9.]+' + $unit + '$') })
+        if ($plain.Count -eq $items.Count -and ($racing -or $Menu)) {
+            $times = New-Object System.Collections.Generic.List[double]
+            foreach ($item in $items) { $times.Add([double]($item.TrimEnd('s'))) }
+            # (-Seconds counts from the race's set up, about 7 s of countdown before racing)
+            $low = $(if ($Menu) { 8.0 } else { 3.0 }); $high = $(if ($Menu) { $Seconds - 3.0 } else { $Seconds - 10.0 })
+            $added = @()
+            for ($try = 0; $try -lt 50 -and $added.Count -lt $SpotChecks -and $times.Count -lt 8 -and $high -gt $low; $try++) {
+                $t = [math]::Round($low + $spotRandom.NextDouble() * ($high - $low), 2)
+                if (@($times | Where-Object { [math]::Abs($_ - $t) -lt 2.0 }).Count -eq 0) { $times.Add($t); $added += $t }
+            }
+            $modeCapture = (@($times | Sort-Object) | ForEach-Object { "{0}{1}" -f $_.ToString([Globalization.CultureInfo]::InvariantCulture), $unit }) -join ","
+            $spotNote = "random spot captures at " + (($added | Sort-Object | ForEach-Object { "{0}{1}" -f $_, $unit }) -join ", ")
+        } else {
+            $spotNote = "no random spot captures (capture list has distances or menu steps)"
+        }
+    }
     if ($modeCapture -ne "") {
         [Environment]::SetEnvironmentVariable("SART_CAPTURE", $modeCapture, "Process")
         [Environment]::SetEnvironmentVariable("SART_CAPTURE_FRAMES", "$CaptureFrames", "Process")
@@ -317,17 +351,16 @@ foreach ($mode in $Modes.Split(",")) {
             elseif ($avgOf["sync"] -lt 1.0) { "the game thread" }
             elseif ($avgOf["gpuqueue"] -ge 1.5) { "the GPU (frames queue for it)" }
             else { "the render thread" })
-        Result $mode "timing (ms a frame)" $true ("{0}; update {1:F2} ms an update; held by {2}" -f $text1, $perUpdate, $limit)
+        Result $mode "timing (ms a frame)" $true ("{0}; ticks {1:F2} ms a 60 Hz update; held by {2}" -f $text1, $perUpdate, $limit)
     }
     # how late ticks start after falling due ("# pacing time ticks onTime averageMs maxMs", one a second): ticks
     # should start within 1 ms (99% of them)
     $pacing = @([regex]::Matches($text, "# pacing ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9.]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($pacing.Count -gt 0) {
-        # render-bound seconds ("# timing t frames main avg/max ... render avg/max ... gpu avg/max"): a frame took longer
-        # than a 60 Hz tick to render on the CPU or the GPU, or three quarters of one on average, or the main loop took
-        # 90% of a tick per frame. The 60 Hz tick's frame cannot keep up, so the next tick waits for it (the documented
-        # limit; the steps are unchanged, only when they run). They are the hitches plan C's target leaves out; the share
-        # over every tick is shown too.
+        # every tick is judged: ticks run apart from frames, so a slow frame does not hold them. Render-bound seconds
+        # ("# timing t frames main avg/max ... render avg/max ... gpu avg/max": a frame took longer than a 60 Hz tick to
+        # render on the CPU or the GPU, or three quarters of one on average, or the main loop took 90% of a tick per
+        # frame) are counted, and the share without them shown, for information.
         $gpuBound = @{}
         foreach ($m in [regex]::Matches($text, "(?m)^# timing ([0-9.]+) \d+ main ([0-9.]+)/.*? render ([0-9.]+)/([0-9.]+) .*? gpu ([0-9.]+)/([0-9.]+)")) {
             $v = @(2..6 | ForEach-Object { [double]$m.Groups[$_].Value })
@@ -341,11 +374,8 @@ foreach ($mode in $Modes.Split(",")) {
             $ticks += $n; $onTime += [int]$m.Groups[3].Value
             $lateSum += [double]$m.Groups[4].Value * $n; $lateMax = [math]::Max($lateMax, [double]$m.Groups[5].Value)
         }
-        # (at the 60 fps floor the main loop waits out each tick in the cap, so every second reads as render-bound:
-        # then all the ticks are judged)
-        if ($ticks -eq 0) { $ticks = $allTicks; $onTime = $allOnTime; $lateSum = $allLateSum; $lateMax = $allLateMax }
-        $share = $onTime / [math]::Max(1, $ticks)
-        $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most; {4} render-bound s left out (all ticks: {5:P1})" -f $share, $ticks, ($lateSum / [math]::Max(1, $ticks)), $lateMax, $left, ($allOnTime / [math]::Max(1, $allTicks))
+        $share = $allOnTime / [math]::Max(1, $allTicks)
+        $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most; {4} render-bound s (without them: {5:P1})" -f $share, $allTicks, ($allLateSum / [math]::Max(1, $allTicks)), $allLateMax, $left, ($onTime / [math]::Max(1, $ticks))
         Result $mode "tick pacing" ($share -ge 0.99) $detail
     }
     # GPU isolation ("# fast ... <ring waits> <ring wait ms>", fields 11-12): the game thread waiting on a full render
@@ -368,13 +398,19 @@ foreach ($mode in $Modes.Split(",")) {
         $detail = "markers moved {0}, turned {1}, scaled {2}; animations shown {3} (object frames over {4} s)" -f $sum[0], $sum[1], $sum[2], $sum[3], $hudLines.Count
         if ($Hud -and $racing) { Result $mode "HUD at frame time" ($sum[0] -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
     }
-    # the water's waves at the frame's time ("# water <time> <views> <shifted>", once a second): water drawn while
-    # racing must have been moved back to the frame's time some of the time (a frame exactly on a step is not)
-    $waterLines = @([regex]::Matches($text, "(?m)^# water ([0-9.]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    # the water's waves at the frame's time ("# water <time> <views> <shifted> <bodies>", once a second): water drawn
+    # while racing must have been moved back to the frame's time some of the time (a frame exactly on a step is not). A
+    # race on a track with water (bodies: its water simulations) must draw it at all
+    $waterLines = @([regex]::Matches($text, "(?m)^# water ([0-9.]+) ([0-9]+) ([0-9]+)(?: ([0-9]+))?") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($waterLines.Count -gt 0) {
-        $views = 0; $shifted = 0
-        foreach ($m in $waterLines) { $views += [int]$m.Groups[2].Value; $shifted += [int]$m.Groups[3].Value }
+        $views = 0; $shifted = 0; $bodies = 0
+        foreach ($m in $waterLines) {
+            $views += [int]$m.Groups[2].Value; $shifted += [int]$m.Groups[3].Value
+            if ($m.Groups[4].Success) { $bodies = [math]::Max($bodies, [int]$m.Groups[4].Value) }
+        }
         $detail = "{0} of {1} water views moved to the frame's time over {2} s" -f $shifted, $views, $waterLines.Count
+        if ($racing -and $bodies -gt 0) { Result $mode "water drawn" ($views -gt 0) ("{0} water views over {1} s ({2} water simulations)" -f $views, $waterLines.Count, $bodies) }
+        elseif ($racing) { $report.Add("    water drawn: the track has no water ($views views over $($waterLines.Count) s)") }
         if ($racing -and $views -gt 0) { Result $mode "water at frame time" ($shifted -gt 0) $detail } else { $report.Add("    water at frame time: " + $detail) }
     }
     # entity colour fades at the frame's time and particle references blended ("# fades <time> <sends> <references>",
@@ -411,7 +447,15 @@ foreach ($mode in $Modes.Split(",")) {
     }
     if ($modeCapture -ne "") {
         $bursts = @(Get-ChildItem -Directory (Join-Path $dir "capture") -ErrorAction SilentlyContinue | Sort-Object Name)
-        Result $mode "captures" ($bursts.Count -eq $modeCapture.Split(",").Count) ("{0} of {1} bursts" -f $bursts.Count, $modeCapture.Split(",").Count)
+        # (listed as the game reads them: split on commas, semicolons and spaces, at most 8)
+        $wanted = [math]::Min(8, @($modeCapture.Split(",; ".ToCharArray(), [StringSplitOptions]::RemoveEmptyEntries)).Count)
+        Result $mode "captures" ($bursts.Count -eq $wanted) ("{0} of {1} bursts ({2})" -f $bursts.Count, $wanted, $(if ($spotNote -ne "") { $spotNote } else { "no spot checks" }))
+        # the middle frame of each burst on the spot check sheet (looked at after each run: counters miss a missing
+        # feature, such as water not drawn)
+        foreach ($burst in $bursts) {
+            $frames = @(Get-ChildItem (Join-Path $burst.FullName "frame_*.bmp") -ErrorAction SilentlyContinue | Sort-Object Name)
+            if ($frames.Count -gt 0) { $spotFrames.Add(@{ Label = "$mode $($burst.Name)"; Path = $frames[$spotRandom.Next($frames.Count)].FullName }) }
+        }
         foreach ($burst in $bursts) {
             try {
                 $a = & (Join-Path $PSScriptRoot "analyse_frames.ps1") -Folder $burst.FullName
@@ -451,6 +495,28 @@ foreach ($mode in $Modes.Split(",")) {
 
     }
     $report.Add("")
+}
+
+# the spot check sheet: a random frame of each burst, two a row at 640 wide, each labelled with its mode and burst
+if ($spotFrames.Count -gt 0) {
+    $cellW = 640; $cellH = 360; $columns = [math]::Min(2, $spotFrames.Count); $rows = [math]::Ceiling($spotFrames.Count / $columns)
+    $sheet = New-Object System.Drawing.Bitmap ($cellW * $columns), ($cellH * $rows)
+    $graphics = [System.Drawing.Graphics]::FromImage($sheet)
+    $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBilinear
+    $font = New-Object System.Drawing.Font "Arial", 14, ([System.Drawing.FontStyle]::Bold)
+    for ($i = 0; $i -lt $spotFrames.Count; $i++) {
+        $x = ($i % $columns) * $cellW; $y = [math]::Floor($i / $columns) * $cellH
+        $image = [System.Drawing.Image]::FromFile($spotFrames[$i].Path)
+        $graphics.DrawImage($image, $x, $y, $cellW, $cellH)
+        $image.Dispose()
+        $size = $graphics.MeasureString($spotFrames[$i].Label, $font)
+        $graphics.FillRectangle([System.Drawing.Brushes]::Black, $x, $y, [int]$size.Width + 8, 24)
+        $graphics.DrawString($spotFrames[$i].Label, $font, [System.Drawing.Brushes]::Yellow, $x + 4, $y + 2)
+    }
+    $spotPath = Join-Path $outRoot "spotcheck.png"
+    $sheet.Save($spotPath, [System.Drawing.Imaging.ImageFormat]::Png)
+    $graphics.Dispose(); $sheet.Dispose(); $font.Dispose()
+    $report.Add("spot check sheet: build\tests\game\spotcheck.png (look at it)")
 }
 
 $summary = $(if ($allPass) { "ALL PASSED" } else { "FAILURES" })

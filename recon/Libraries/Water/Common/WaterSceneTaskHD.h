@@ -15,6 +15,7 @@ struct WaterValueListNode;
 void WaterSceneTask_SetSettings(const WaterSceneTaskCreationParams* settings);  // 0x00460140
 void WaterSceneTask_FrameTask(SlRenderContext&, void*);  // 0x00460170
 void WaterManager_QueueFlush();  // 0x004603F0
+void WaterManager_FlushScene();  // not in the original: WaterManager_Flush's work after the tasks (render thread)
 void WaterSceneTaskHD_QueueAdd(const SlSimdMath::SlMatrix4& matrix, WaterSimulationNode* entity);  // 0x004609F0
 void WaterSceneTaskHD_QueueMove(const SlSimdMath::SlMatrix4& matrix, WaterSimulationNode* entity);  // 0x00460B20
 void WaterSceneTaskHD_QueueBegin(SlSceneObject* object);  // 0x00460BF0

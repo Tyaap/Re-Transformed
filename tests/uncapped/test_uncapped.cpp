@@ -231,7 +231,7 @@ namespace
 				}
 			}
 			const __int64 counter = Seconds(now);
-			const unsigned int due = scheduler.BeginFrame(counter);
+			const unsigned int due = scheduler.TakeDue(counter);
 			result.m_ticks += due;
 			result.m_maxPerFrame = due > result.m_maxPerFrame ? due : result.m_maxPerFrame;
 			result.m_emptyFrames += due == 0 ? 1 : 0;
@@ -258,7 +258,7 @@ namespace
 			if (displays[i] >= 120.0)
 			{
 				CHECK(r.m_maxPerFrame == 1);
-				CHECK(r.m_emptyFrames > 0);  // render-only frames happen
+				CHECK(r.m_emptyFrames > 0);  // passes with no tick due happen
 			}
 		}
 	}
@@ -298,11 +298,11 @@ namespace
 		// a 1 s stall: at most maxCatchUp ticks owed, then the timeline restarts from now
 		SeFrameScheduler scheduler;
 		scheduler.Configure(kFrequency, 60, 4);
-		CHECK(scheduler.BeginFrame(Seconds(0.0)) == 1);
-		CHECK(scheduler.BeginFrame(Seconds(1.0)) == 4);
+		CHECK(scheduler.TakeDue(Seconds(0.0)) == 1);
+		CHECK(scheduler.TakeDue(Seconds(1.0)) == 4);
 		// right after the restart nothing is owed, one period later one tick
-		CHECK(scheduler.BeginFrame(Seconds(1.0 + 0.5 / 60.0)) == 0);
-		CHECK(scheduler.BeginFrame(Seconds(1.0 + 1.0 / 60.0)) == 1);
+		CHECK(scheduler.TakeDue(Seconds(1.0 + 0.5 / 60.0)) == 0);
+		CHECK(scheduler.TakeDue(Seconds(1.0 + 1.0 / 60.0)) == 1);
 		CHECK(Near(scheduler.Alpha(Seconds(1.0 + 1.5 / 60.0)), 0.5, 1e-4));
 	}
 
@@ -311,17 +311,17 @@ namespace
 		// tick k falls due exactly at k / rate: no rounding drift over an hour
 		SeFrameScheduler scheduler;
 		scheduler.Configure(kFrequency, 60, 4);
-		scheduler.BeginFrame(0);
+		scheduler.TakeDue(0);
 		for (unsigned int k = 1; k <= 60 * 3600; ++k)
 		{
 			const __int64 deadline = (static_cast<__int64>(k) * kFrequency) / 60;
 			CHECK(scheduler.NextDeadline() == deadline);
-			if (scheduler.BeginFrame(deadline - 1) != 0)
+			if (scheduler.TakeDue(deadline - 1) != 0)
 			{
 				CHECK(false);
 				break;
 			}
-			if (scheduler.BeginFrame(deadline) != 1)
+			if (scheduler.TakeDue(deadline) != 1)
 			{
 				CHECK(false);
 				break;
@@ -338,11 +338,11 @@ namespace
 	{
 		SeFrameScheduler scheduler;
 		scheduler.Configure(kFrequency, 60, 4);
-		scheduler.BeginFrame(0);
+		scheduler.TakeDue(0);
 		CHECK(scheduler.Alpha(0) == 0.0f);
 		CHECK(Near(scheduler.Alpha(Seconds(0.25 / 60.0)), 0.25, 1e-4));
 		CHECK(scheduler.Alpha(Seconds(2.0 / 60.0)) == 1.0f);  // not yet consumed: held at 1
-		CHECK(scheduler.BeginFrame(Seconds(1.0 / 60.0)) == 1);
+		CHECK(scheduler.TakeDue(Seconds(1.0 / 60.0)) == 1);
 		CHECK(Near(scheduler.Alpha(Seconds(1.0 / 60.0)), 0.0, 1e-4));
 	}
 }

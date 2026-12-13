@@ -284,8 +284,8 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_displayColourBits = Settings().m_bpp;
 	SeApp::ms_pSingleton->m_settings.m_displaySettingDC = Settings().m_vsync;
 	{
-		// not in the original: frames are not tied to the 60 Hz update, so the frames are built at the cap (or as fast as
-		// they can be); each 60 Hz tick still has its frame, so a cap under 60 is 60, the original's rate
+		// not in the original: frames are not tied to the ticks, so the frames are built at the cap (or as fast as they
+		// can be); a cap under 60 is 60, the original's rate
 		const unsigned int cap = Settings().m_frameCap;
 		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 60 ? 60 : cap) : 0.0;
 	}

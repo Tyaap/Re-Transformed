@@ -49,8 +49,6 @@ public:
 	void RemoveSimulation(Water13Simulation*);  // 0x00455100
 	void OnPreIntergrate(float);  // 0x00455180
 	void OnPostUpdate();  // 0x00455240
-	// not in the original: OnPostUpdate's hand-over of the written tasks, also made just before a frame (SeTickRate.h)
-	void HandOverTasks();
 	void ExecuteWaterTasks();  // 0x00455330
 	void Splash(const SlSimdMath::SlVector4&, const Water13CircularSplash::Definition&, unsigned int);  // 0x00455420
 	void Splash(const SlSimdMath::SlVector4&, const Water13TidalWave::Definition&, unsigned int);  // 0x00455550

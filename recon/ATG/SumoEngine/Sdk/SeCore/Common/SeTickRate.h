@@ -1,5 +1,6 @@
 #pragma once
-// Not from the original game: the uncapped frame rate work (docs/UncappedFrameRatePlanC_240Hz.docx).
+// Not from the original game: the uncapped frame rate work (docs/UncappedFrameRate_Status.md; the first plans are
+// docs/UncappedFrameRatePlanC_240Hz.docx and the documents beside it).
 //
 // The game was written for a fixed 60 Hz update. Plan C runs the fast group (physics, vehicles,
 // control, collision, weapons, camera) at a higher fixed rate and converts its per-tick constants
@@ -10,25 +11,24 @@
 
 namespace SeTickRate
 {
-	// The rate the game was tuned for, and the fast group's highest.
+	// The rate the game was tuned for, and the highest fast rate SART_SIMRATE takes (a whole multiple of the base rate,
+	// so the 60 Hz update falls on a tick).
 	const unsigned int kBaseRate = 60;
-	const unsigned int kMaxRate = 240;
+	const unsigned int kMaxRate = 480;
 
-	// Set by the loop (SeApp::RunTickGroupFrame), for the render path. g_renderOnlyFrame: this frame renders
-	// without a simulation tick before it (the update and the synchronised update did not run).
+	// Set by the loop (SeApp::RunTickGroupFrame), for the render path. g_renderOnlyFrame: no 60 Hz update ran
+	// since the last frame (fast ticks may have).
 	// g_renderDt: the real time since the last frame rendered, in seconds. g_alpha: how far the
 	// frame is between the last tick and the next, 0 to 1 (for interpolation).
 	extern unsigned int g_renderOnlyFrame;
 	extern float g_renderDt;
 	extern float g_alpha;
 
-	// A manager's hand-over to the render thread that the original made at the end of each update, made instead just
-	// before each frame is built when an update ran since the last (the loop may run several updates between frames,
-	// and the render thread, parked at the last frame's handshake, runs nothing queued after it until the next frame
-	// is built: a hand-over that waits for the last one to be taken would wait for ever). g_handOverAtFrame: set while
-	// the loop calls g_pFrameHandOver (SeApp::RunTickGroupFrame; the closing pass's updates still hand over).
-	extern unsigned int g_handOverAtFrame;
-	extern void (*g_pFrameHandOver)();
+	// Set while the loop runs updates apart from frames (SeApp::RunTickGroupFrame; 0 in the closing pass, an update and
+	// its frame): several updates may run between two frames, and the render thread, parked at the last frame's
+	// handshake, runs nothing queued after it until the next frame is built, so an update's hand-over to the render
+	// thread must not wait for the last one to be taken (WaterManager::OnPostUpdate).
+	extern unsigned int g_tickLoop;
 
 	// The 60 Hz steps the scheduler owes the update about to run, which the clock then takes exactly
 	// (SeClockManager::OnSynchronisedUpdateClock, called just before that update); 0 (while the app closes) lets the
@@ -67,6 +67,8 @@ namespace SeTickRate
 	// self test: water views drawn (render thread), and those drawn moved back to the frame's time
 	extern unsigned int g_statWaterViews;
 	extern unsigned int g_statWaterShifted;
+	// self test: the water simulations the level has (WaterManager), so a track with no water is not judged for it
+	extern unsigned int g_statWaterBodies;
 	extern unsigned int g_slowTickSim;
 	// the tick groups: the 60 Hz updates ended (counted after each), and 1 while one runs (from the end of its
 	// physics steps to the end of its post update)

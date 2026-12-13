@@ -346,6 +346,13 @@ void WaterSceneTask::RemoveWindow(const SePtr<SeWindowNode>& window)
 void WaterManager_Flush(SlRenderContext&, void*)
 {
 	WaterManager::ms_pSE_RTTI_SINGLETON->ExecuteWaterTasks();
+	WaterManager_FlushScene();
+}
+
+// (the original's WaterManager_Flush after its tasks; not in the original as a function of its own: the loop's
+// hand-over runs it after each update's block, WaterManager_HandOverBlock)
+void WaterManager_FlushScene()
+{
 	const bool latePass = g_WaterSceneTask_LitList == 0 || g_WaterSceneTask_LitList->m_pEntity->m_passFlags == 4;
 	if (latePass != g_Water_bLatePass)
 	{

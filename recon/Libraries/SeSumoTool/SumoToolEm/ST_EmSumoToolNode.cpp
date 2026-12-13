@@ -71,7 +71,7 @@ namespace
 		unsigned int m_moved;
 	};
 	const unsigned int kSumoToolFrameValues = 5;
-	const unsigned int kSumoToolFrameSlots = 128;  // the name tags, arrows and markers, and the mini map's 26 icons
+	const unsigned int kSumoToolFrameSlots = 256;  // the name tags, arrows and markers, and the mini map's 26 icons (four views in a split screen)
 	SumoToolFrameSlot g_SumoToolFrame_slots[kSumoToolFrameSlots];
 	unsigned int g_SumoToolFrame_tick = 1;     // counts the HUD's updates (EmSumoToolNode::OnUpdate)
 	unsigned int g_SumoToolFrame_tracked = 0;  // the tick of the newest tracking
@@ -108,6 +108,39 @@ namespace
 		}
 	}
 
+	// the marker's state at its newest tracking, if not read yet (the last tick's kept as the one before)
+	void SumoToolFrame_ReadSlot(SumoToolFrameSlot& slot)
+	{
+		if (slot.m_readTick == slot.m_trackedTick)
+		{
+			return;
+		}
+		const unsigned int follows = slot.m_readTick + 1 == slot.m_trackedTick;
+		float now[kSumoToolFrameValues];
+		SumoToolFrame_Read(slot.m_pObject->m_state, now);
+		for (unsigned int v = 0; v < kSumoToolFrameValues; ++v)
+		{
+			slot.m_last[v] = follows != 0 ? slot.m_now[v] : now[v];
+			slot.m_now[v] = now[v];
+		}
+		slot.m_readTick = slot.m_trackedTick;
+	}
+
+	// At each HUD update, before it moves on: the markers tracked since the last read, read (two updates with no frame
+	// between them keep the change over the last tick)
+	void SumoToolFrame_ReadAll()
+	{
+		for (unsigned int i = 0; i < kSumoToolFrameSlots; ++i)
+		{
+			SumoToolFrameSlot& slot = g_SumoToolFrame_slots[i];
+			if (slot.m_pObject != 0 && slot.m_trackedTick == g_SumoToolFrame_tracked &&
+				g_object_manager.GetSmObject(slot.m_hash) == slot.m_pObject)
+			{
+				SumoToolFrame_ReadSlot(slot);
+			}
+		}
+	}
+
 	// Before the HUD is drawn: each marker tracked in the newest tick (its state read on the first frame after the
 	// tick) moved (turned, scaled) by its change over the last tick times the frame's offset from the tick, and its
 	// transforms remade. A part that jumped is held; a turn is taken the short way round.
@@ -131,18 +164,7 @@ namespace
 				continue;
 			}
 			CurrentKeyFrameState& state = slot.m_pObject->m_state;
-			if (slot.m_readTick != slot.m_trackedTick)
-			{
-				const unsigned int follows = slot.m_readTick + 1 == slot.m_trackedTick;
-				float now[kSumoToolFrameValues];
-				SumoToolFrame_Read(state, now);
-				for (unsigned int v = 0; v < kSumoToolFrameValues; ++v)
-				{
-					slot.m_last[v] = follows != 0 ? slot.m_now[v] : now[v];
-					slot.m_now[v] = now[v];
-				}
-				slot.m_readTick = slot.m_trackedTick;
-			}
+			SumoToolFrame_ReadSlot(slot);
 			if (shift == 0.0f)
 			{
 				continue;
@@ -699,6 +721,8 @@ void EmSumoToolNode::OnUpdate()
 		frames = time > 0.0f ? time * 60.0f : 0.0f;
 	}
 	const SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
+	// not in the original: the markers drawn at the frame's time read before the tick moves on (SumoToolFrame_ReadAll)
+	SumoToolFrame_ReadAll();
 	// not in the original: the animations that end at this update are listed (SumoToolAnim_Apply)
 	g_SumoToolAnimEnded_count = 0;
 	g_SumoToolAnimEnded_tick = g_SumoToolFrame_tick;

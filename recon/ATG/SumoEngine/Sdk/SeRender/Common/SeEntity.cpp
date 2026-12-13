@@ -423,6 +423,7 @@ namespace
 		unsigned int m_tick;     // g_simTick when the current pose came
 		unsigned int m_slot;     // the display buffer last sent
 		unsigned int m_done;     // the last send was the current pose itself: nothing more to send until it changes
+		unsigned int m_send;     // the current pose to be sent as it is (a new track, or a pose that jumped to rest)
 		float* m_pMemory;        // prev, curr, 3 display matrix sets, then prev, curr, 3 display float sets, then the turns
 
 		float* Matrices(unsigned int which) const { return m_pMemory + which * m_joints * 16; }
@@ -576,15 +577,18 @@ namespace
 		return jumped;
 	}
 
-	// the pose the tick sent (OnUpdatedWorldMatrix); a pose that differs from the last becomes the one blended to
-	void SeEntity_RecordPose(SeInstanceEntityNode* node, const SlSkeletonPose* pose, const SlSimdMath::SlMatrix4* bones, const float* floats)
+	// The pose the tick sent (OnUpdatedWorldMatrix); a pose that differs from the last becomes the one blended to.
+	// Nonzero when the track has it: the frame sends it from the track's own display buffers (SeEntity_SendPoses),
+	// as the animator's two buffers may change under a frame still being drawn when several updates run before the
+	// next frame.
+	unsigned int SeEntity_RecordPose(SeInstanceEntityNode* node, const SlSkeletonPose* pose, const SlSimdMath::SlMatrix4* bones, const float* floats)
 	{
 		const unsigned int joints = bones != 0 ? pose->m_jointCount : 0;
 		const unsigned int floatCount = floats != 0 ? (pose->m_floatCount + 3) & ~3u : 0;
 		if (joints == 0 && floatCount == 0)
 		{
 			// the model keeps the last pose sent (the task sets none): the track stays until the node goes
-			return;
+			return 0;
 		}
 		PoseTrack& track = g_SeEntity_Poses[node];
 		const size_t matrixBytes = joints * 16 * sizeof(float);
@@ -607,12 +611,13 @@ namespace
 			}
 			track.m_tick = SeTickRate::g_simTick;
 			track.m_slot = 0;
-			track.m_done = 1;  // the tick's own send shows it
-			return;
+			track.m_done = 1;
+			track.m_send = 1;  // shown as it is
+			return 1;
 		}
 		if (memcmp(track.Matrices(1), bones, matrixBytes) == 0 && memcmp(track.Floats(1), floats, floatBytes) == 0)
 		{
-			return;
+			return 1;
 		}
 		const float* const newBones = reinterpret_cast<const float*>(bones);
 		for (unsigned int j = 0; j < joints; ++j)
@@ -629,6 +634,8 @@ namespace
 		memcpy(track.Floats(1), floats, floatBytes);
 		track.m_tick = SeTickRate::g_simTick;
 		track.m_done = 0;
+		track.m_send = 0;
+		return 1;
 	}
 
 	void SeEntity_Lerp(float* out, const float* from, const float* to, unsigned int count, float f)
@@ -664,6 +671,22 @@ namespace
 		for (std::unordered_map<SeInstanceEntityNode*, PoseTrack>::iterator it = g_SeEntity_Poses.begin(); it != g_SeEntity_Poses.end(); ++it)
 		{
 			PoseTrack& track = it->second;
+			if (track.m_send != 0)
+			{
+				// the current pose as it is, from a display buffer
+				track.m_send = 0;
+				track.m_slot = (track.m_slot + 1) % 3;
+				float* const matrices = track.Matrices(2 + track.m_slot);
+				float* const floats = track.Floats(2 + track.m_slot);
+				memcpy(matrices, track.Matrices(1), track.m_joints * 16 * sizeof(float));
+				memcpy(floats, track.Floats(1), track.m_floats * sizeof(float));
+				PosePayload* const payload = SeQueueMemberRenderCommand<SeInstanceEntityNode, PosePayload>(it->first, &SeInstanceEntityNode::OnUpdatePoseTask);
+				payload->m_pBoneMatrices = track.m_joints != 0 ? reinterpret_cast<SlSimdMath::SlMatrix4*>(matrices) : 0;
+				payload->m_pUserFloats = track.m_floats != 0 ? floats : 0;
+				RenderCommand_Submit(payload);
+				++SeTickRate::g_statBlendSends;
+				continue;
+			}
 			if (track.m_done != 0)
 			{
 				continue;
@@ -778,7 +801,12 @@ void SeInstanceEntityNode::OnUpdatedWorldMatrix()
 	if (held.Get() != 0)
 	{
 		SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(held.Get());
-		SeEntity_RecordPose(this, animator->m_pAnim, payload->m_pBoneMatrices, payload->m_pUserFloats);
+		if (SeEntity_RecordPose(this, animator->m_pAnim, payload->m_pBoneMatrices, payload->m_pUserFloats) != 0 && SeTickRate::g_tickLoop != 0)
+		{
+			// the frame sends the pose (SeEntity_SendPoses)
+			payload->m_pBoneMatrices = 0;
+			payload->m_pUserFloats = 0;
+		}
 		SeAnimationSample::RecordOverrides(animator);
 	}
 	RenderCommand_Submit(payload);

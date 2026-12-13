@@ -88,46 +88,79 @@ namespace
 	// ten thousand. The quad reads the same texture the original copied, at the same point of the frame,
 	// and the newest answer is used (the original's was three frames old; the GPU is at most a frame or
 	// two behind). It draws to a target of its own, with a sampler stage the engine never uses (15), and
-	// puts back the targets, viewport, programs and render states the engine's cache says it had set.
-	enum { kLumSide = 256, kLumPixels = kLumSide * kLumSide, kLumQueries = 4, kLumStage = 15 };
-	const SlSceneTonalBloomColourGradingTask* g_SlToneMapping_owner = 0;  // the task the answers are of
+	// puts back the targets, viewport, programs and render states the engine's cache says it had set. Each
+	// task (one a window: a split screen has one a view) has queries of its own.
+	enum { kLumSide = 256, kLumPixels = kLumSide * kLumSide, kLumQueries = 4, kLumStage = 15, kLumTasks = 4 };
+	struct SlToneMappingTrack
+	{
+		const SlSceneTonalBloomColourGradingTask* m_pOwner;  // the task the answers are of (0: free)
+		IDirect3DQuery9* m_queries[kLumQueries];
+		unsigned int m_issuedAs[kLumQueries];  // the order each was issued in (0: not waiting)
+		unsigned int m_readAs;                 // the order of the answer read last
+		float m_read;
+		int m_readValid;
+		unsigned int m_used;                   // g_SlToneMapping_issues when last measured
+	};
+	SlToneMappingTrack g_SlToneMapping_tracks[kLumTasks];
 	IDirect3DSurface9* g_SlToneMapping_target = 0;
 	IDirect3DPixelShader9* g_SlToneMapping_shader = 0;
-	IDirect3DQuery9* g_SlToneMapping_queries[kLumQueries];
-	unsigned int g_SlToneMapping_issuedAs[kLumQueries];  // the order each was issued in (0: not waiting)
 	unsigned int g_SlToneMapping_issues = 0;
-	unsigned int g_SlToneMapping_readAs = 0;  // the order of the answer read last
-	float g_SlToneMapping_read = 1.0f;
-	int g_SlToneMapping_readValid = 0;
 	int g_SlToneMapping_broken = 0;  // the pass cannot be made: the original's read-back stays
 
-	void SlToneMapping_Release()
+	// a track emptied, its queries released
+	void SlToneMapping_ReleaseTrack(SlToneMappingTrack& track)
 	{
 		for (int i = 0; i < kLumQueries; ++i)
 		{
-			if (g_SlToneMapping_queries[i] != 0)
+			if (track.m_queries[i] != 0)
 			{
-				g_SlToneMapping_queries[i]->Release();
-				g_SlToneMapping_queries[i] = 0;
+				track.m_queries[i]->Release();
+				track.m_queries[i] = 0;
 			}
-			g_SlToneMapping_issuedAs[i] = 0;
+			track.m_issuedAs[i] = 0;
+		}
+		track.m_pOwner = 0;
+		track.m_readAs = 0;
+		track.m_readValid = 0;
+	}
+
+	void SlToneMapping_Release()
+	{
+		for (int t = 0; t < kLumTasks; ++t)
+		{
+			SlToneMapping_ReleaseTrack(g_SlToneMapping_tracks[t]);
 		}
 		if (g_SlToneMapping_target != 0)
 		{
 			g_SlToneMapping_target->Release();
 			g_SlToneMapping_target = 0;
 		}
-		g_SlToneMapping_owner = 0;
-		g_SlToneMapping_readValid = 0;
 	}
 
 	// the task's surfaces go (the device lost, a resize, the task gone): nothing of it is read
 	void SlToneMapping_Forget(const SlSceneTonalBloomColourGradingTask* task)
 	{
-		if (g_SlToneMapping_owner == task)
+		for (int t = 0; t < kLumTasks; ++t)
 		{
-			SlToneMapping_Release();
+			if (g_SlToneMapping_tracks[t].m_pOwner == task)
+			{
+				SlToneMapping_Release();
+				return;
+			}
 		}
+	}
+
+	// the task's track, or 0
+	SlToneMappingTrack* SlToneMapping_Find(const SlSceneTonalBloomColourGradingTask* task)
+	{
+		for (int t = 0; t < kLumTasks; ++t)
+		{
+			if (g_SlToneMapping_tracks[t].m_pOwner == task)
+			{
+				return &g_SlToneMapping_tracks[t];
+			}
+		}
+		return 0;
 	}
 
 	bool SlToneMapping_Create(IDirect3DDevice9* device)
@@ -169,39 +202,64 @@ namespace
 			g_SlToneMapping_target = 0;
 			return false;
 		}
-		for (int i = 0; i < kLumQueries; ++i)
-		{
-			if (g_SlToneMapping_queries[i] == 0 && device->CreateQuery(D3DQUERYTYPE_OCCLUSION, &g_SlToneMapping_queries[i]) != D3D_OK)
-			{
-				g_SlToneMapping_queries[i] = 0;
-				g_SlToneMapping_broken = 1;
-				SlToneMapping_Release();
-				return false;
-			}
-		}
 		return true;
 	}
 
+	// the task's track, made if it has none (a free one, or else the one measured longest ago), with its queries
+	SlToneMappingTrack* SlToneMapping_Take(IDirect3DDevice9* device, const SlSceneTonalBloomColourGradingTask* task)
+	{
+		SlToneMappingTrack* track = SlToneMapping_Find(task);
+		if (track == 0)
+		{
+			track = &g_SlToneMapping_tracks[0];
+			for (int t = 0; t < kLumTasks; ++t)
+			{
+				SlToneMappingTrack& other = g_SlToneMapping_tracks[t];
+				if (other.m_pOwner == 0 || (track->m_pOwner != 0 && other.m_used < track->m_used))
+				{
+					track = &other;
+				}
+			}
+			for (int i = 0; i < kLumQueries; ++i)
+			{
+				track->m_issuedAs[i] = 0;
+			}
+			track->m_readValid = 0;
+			track->m_pOwner = task;
+		}
+		for (int i = 0; i < kLumQueries; ++i)
+		{
+			if (track->m_queries[i] == 0 && device->CreateQuery(D3DQUERYTYPE_OCCLUSION, &track->m_queries[i]) != D3D_OK)
+			{
+				track->m_queries[i] = 0;
+				g_SlToneMapping_broken = 1;
+				SlToneMapping_Release();
+				return 0;
+			}
+		}
+		return track;
+	}
+
 	// the answers come in: the newest is kept (no flush, no wait)
-	void SlToneMapping_Poll()
+	void SlToneMapping_Poll(SlToneMappingTrack& track)
 	{
 		for (int i = 0; i < kLumQueries; ++i)
 		{
-			if (g_SlToneMapping_issuedAs[i] == 0)
+			if (track.m_issuedAs[i] == 0)
 			{
 				continue;
 			}
 			DWORD count = 0;
-			if (g_SlToneMapping_queries[i]->GetData(&count, sizeof(count), 0) == S_OK)
+			if (track.m_queries[i]->GetData(&count, sizeof(count), 0) == S_OK)
 			{
-				if (g_SlToneMapping_issuedAs[i] > g_SlToneMapping_readAs)
+				if (track.m_issuedAs[i] > track.m_readAs)
 				{
 					const float fraction = static_cast<float>(count) / static_cast<float>(kLumPixels);
-					g_SlToneMapping_read = 10.0f * fraction * fraction;
-					g_SlToneMapping_readAs = g_SlToneMapping_issuedAs[i];
-					g_SlToneMapping_readValid = 1;
+					track.m_read = 10.0f * fraction * fraction;
+					track.m_readAs = track.m_issuedAs[i];
+					track.m_readValid = 1;
 				}
-				g_SlToneMapping_issuedAs[i] = 0;
+				track.m_issuedAs[i] = 0;
 			}
 		}
 	}
@@ -234,20 +292,16 @@ namespace
 		{
 			return;
 		}
-		if (g_SlToneMapping_owner != task)
+		SlToneMappingTrack* const track = SlToneMapping_Take(device, task);
+		if (track == 0)
 		{
-			for (int i = 0; i < kLumQueries; ++i)
-			{
-				g_SlToneMapping_issuedAs[i] = 0;
-			}
-			g_SlToneMapping_readValid = 0;
-			g_SlToneMapping_owner = task;
+			return;
 		}
 		// a query not waiting, or else the oldest (its answer is given up)
 		int slot = 0;
 		for (int i = 0; i < kLumQueries; ++i)
 		{
-			if (g_SlToneMapping_issuedAs[i] < g_SlToneMapping_issuedAs[slot])
+			if (track->m_issuedAs[i] < track->m_issuedAs[slot])
 			{
 				slot = i;
 			}
@@ -304,11 +358,12 @@ namespace
 			{ side - 0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 0.0f },
 			{ -0.5f, side - 0.5f, 0.0f, 1.0f, 0.0f, 1.0f },
 			{ side - 0.5f, side - 0.5f, 0.0f, 1.0f, 1.0f, 1.0f } };
-		IDirect3DQuery9* const query = g_SlToneMapping_queries[slot];
+		IDirect3DQuery9* const query = track->m_queries[slot];
 		query->Issue(D3DISSUE_BEGIN);
 		device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(Vertex));
 		query->Issue(D3DISSUE_END);
-		g_SlToneMapping_issuedAs[slot] = ++g_SlToneMapping_issues;
+		track->m_issuedAs[slot] = ++g_SlToneMapping_issues;
+		track->m_used = g_SlToneMapping_issues;
 
 		// what the engine had (its later draws set their declaration and streams themselves)
 		device->SetTexture(kLumStage, 0);
@@ -565,10 +620,14 @@ void SlSceneTonalBloomColourGradingTask::SetInverseToneMappingValue(SlRenderCont
 		{
 			// Not from the original game: the occlusion query's answer (SlToneMapping_Measure); until there is
 			// one, the lock waits as in the original
-			SlToneMapping_Poll();
-			if (g_SlToneMapping_owner == this && g_SlToneMapping_readValid != 0)
+			SlToneMappingTrack* const track = SlToneMapping_Find(this);
+			if (track != 0)
 			{
-				luminance = g_SlToneMapping_read;
+				SlToneMapping_Poll(*track);
+			}
+			if (track != 0 && track->m_readValid != 0)
+			{
+				luminance = track->m_read;
 			}
 			else
 			{

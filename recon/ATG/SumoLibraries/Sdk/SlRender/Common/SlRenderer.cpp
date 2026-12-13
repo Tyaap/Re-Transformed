@@ -3,6 +3,7 @@
 #define UNICODE
 #define _UNICODE
 #include "SlRenderer.h"
+#include <stdio.h>
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
 #include "SlRender/PcDx9/SlFrameProfile.h"
 #include "SlTextureRegistration.h"
@@ -291,11 +292,23 @@ static void SlRenderer_WaitRing(unsigned int size)
 	}
 	LARGE_INTEGER start;
 	QueryPerformanceCounter(&start);
+	LARGE_INTEGER frequency;
+	QueryPerformanceFrequency(&frequency);
+	unsigned int told = 0;
+	LARGE_INTEGER end;
 	while (SlRenderer_RingFull(size))
 	{
 		SwitchToThread();
+		// a render thread that never frees the room (parked until a frame this thread would have to build) hangs
+		// the game: said once, so a hang shows up in the log
+		QueryPerformanceCounter(&end);
+		if (told == 0 && end.QuadPart - start.QuadPart > 2 * frequency.QuadPart)
+		{
+			told = 1;
+			OutputDebugStringA("SlRenderer: the render ring has been full for 2 s\n");
+			fputs("SlRenderer: the render ring has been full for 2 s\n", stderr);
+		}
 	}
-	LARGE_INTEGER end;
 	QueryPerformanceCounter(&end);
 	++g_SlRenderer_ringWaits;
 	g_SlRenderer_ringWaitTicks += end.QuadPart - start.QuadPart;

@@ -302,13 +302,6 @@ void WaterManager::RemoveTrail(WaterTrail* trail)
 	}
 }
 
-// Not in the original: the loop's hand-over, just before a frame that follows updates (SeTickRate.h). Waiting for
-// the other buffer at each update would wait for a render thread parked until the next frame.
-void WaterManager_FrameHandOver()
-{
-	WaterManager::ms_pSE_RTTI_SINGLETON->HandOverTasks();
-}
-
 // Opened: the app calls the manager back (kinds 1-3); the task semaphores start with no buffer
 // written and one free (each up to 2).
 int WaterManager::OnOpen()
@@ -318,7 +311,6 @@ int WaterManager::OnOpen()
 	SeApp::ms_pSingleton->AddCallback(this, 3);
 	m_tasksQueued.Create(2, 0);
 	m_tasksFree.Create(2, 1);
-	SeTickRate::g_pFrameHandOver = &WaterManager_FrameHandOver;  // not in the original (OnPostUpdate)
 	return SeManagerBase::OnOpen();
 }
 
@@ -332,7 +324,6 @@ void WaterManager::OnDeleteObjects()
 
 void WaterManager::OnDelete()
 {
-	SeTickRate::g_pFrameHandOver = 0;
 	SeManagerBase::OnDelete();
 }
 
@@ -404,23 +395,69 @@ namespace
 	}
 }
 
-// the simulations' vector members, reserve and push_back among them
-template class std::vector< Water13Simulation*>;
-
-// End of the update: the render thread may run what was written (HandOverTasks), or, in the loop, just before the
-// next frame (SeTickRate::g_handOverAtFrame, WaterManager_FrameHandOver).
-void WaterManager::OnPostUpdate()
+namespace
 {
-	if (SeTickRate::g_handOverAtFrame == 0)
+	// the water tasks from begin to end run, in order
+	void WaterManager_RunTasks(char* begin, char* end)
 	{
-		HandOverTasks();
+		for (char* task = begin; task != end; task += reinterpret_cast<const TaskHeader*>(task)->m_size & ~kTaskSize_External)
+		{
+			const TaskHeader* const header = reinterpret_cast<const TaskHeader*>(task);
+			void* const data = (header->m_size & kTaskSize_External) != 0 ? header->m_pData
+				: task + header->m_dataOffset + 16;
+			reinterpret_cast<IWaterCallback*>(const_cast<TaskHeader*>(header + 1))->ExecuteTask(data);
+		}
+	}
+
+	// Not in the original: on the render thread, a block of an update's water tasks (WaterManager_HandOverBlock): the
+	// tasks after a 32-byte head holding their size, then the block freed; then the rest of the original's flush (the
+	// pass and the windows' tasks), also when no tasks were written
+	void WaterManager_RunBlock(SlRenderContext&, void* data)
+	{
+		char* const block = static_cast<char*>(data);
+		if (block != 0)
+		{
+			WaterManager_RunTasks(block + 32, block + 32 + *reinterpret_cast<const unsigned int*>(block));
+			_aligned_free(block);
+		}
+		WaterManager_FlushScene();
+	}
+
+	// Not in the original: the loop's hand-over at the end of an update (SeTickRate::g_tickLoop). The render thread may
+	// be parked until the next frame with the other buffer not yet run, so instead of waiting for it the written tasks
+	// go to it in a block of their own, queued where the original queued its flush: they run before anything the
+	// next updates queue (a trail's or splash's destruction among them), as they did in the original.
+	void WaterManager_HandOverBlock(WaterManager* manager)
+	{
+		manager->m_instanceLock.Lock();
+		manager->m_instanceLock.Unlock();
+		WaterTaskBuffer& buffer = manager->m_taskBuffers[manager->m_taskWrite];
+		if (buffer.m_size == 0)
+		{
+			SlRenderer::QueueFunctionTask(&WaterManager_RunBlock, 0, 0);
+			return;
+		}
+		char* const block = static_cast<char*>(_aligned_malloc(buffer.m_size + 32, 32));
+		*reinterpret_cast<unsigned int*>(block) = buffer.m_size;
+		memcpy(block + 32, buffer.m_data, buffer.m_size);
+		buffer.m_size = 0;
+		SlRenderer::QueueFunctionTask(&WaterManager_RunBlock, block, 0);
 	}
 }
 
-// Taking the instance lock once waits out a walk of the instances; the writer then moves to the other buffer, once
-// it is free. A buffer that had to grow is replaced here at its new capacity.
-void WaterManager::HandOverTasks()
+// the simulations' vector members, reserve and push_back among them
+template class std::vector< Water13Simulation*>;
+
+// End of the update: the render thread may run what was written. Taking the instance lock once waits out a walk of
+// the instances; the writer then moves to the other buffer, once it is free. A buffer that had to grow is replaced
+// here at its new capacity. (Not in the original: the loop hands over without waiting, WaterManager_HandOverBlock.)
+void WaterManager::OnPostUpdate()
 {
+	if (SeTickRate::g_tickLoop != 0)
+	{
+		WaterManager_HandOverBlock(this);
+		return;
+	}
 	m_tasksQueued.Signal();
 	m_instanceLock.Lock();
 	m_instanceLock.Unlock();
@@ -556,6 +593,7 @@ void WaterManager::AddSimulation(Water13Simulation* simulation)
 	{
 		m_simulations.push_back(simulation);
 	}
+	SeTickRate::g_statWaterBodies = static_cast<unsigned int>(m_simulations.size());  // not in the original: self test
 	m_simulationLock.Unlock();
 }
 
@@ -579,6 +617,7 @@ void WaterManager::RemoveSimulation(Water13Simulation* simulation)
 	{
 		m_simulations.erase(it);
 	}
+	SeTickRate::g_statWaterBodies = static_cast<unsigned int>(m_simulations.size());  // not in the original: self test
 	m_simulationLock.Unlock();
 }
 
@@ -589,14 +628,7 @@ void WaterManager::ExecuteWaterTasks()
 	m_tasksQueued.Wait();
 	const unsigned int read = m_taskRead;
 	WaterTaskBuffer& buffer = m_taskBuffers[read];
-	char* const end = buffer.m_data + buffer.m_size;
-	for (char* task = buffer.m_data; task != end; task += reinterpret_cast<const TaskHeader*>(task)->m_size & ~kTaskSize_External)
-	{
-		const TaskHeader* const header = reinterpret_cast<const TaskHeader*>(task);
-		void* const data = (header->m_size & kTaskSize_External) != 0 ? header->m_pData
-			: task + header->m_dataOffset + 16;
-		reinterpret_cast<IWaterCallback*>(const_cast<TaskHeader*>(header + 1))->ExecuteTask(data);
-	}
+	WaterManager_RunTasks(buffer.m_data, buffer.m_data + buffer.m_size);
 	buffer.m_size = 0;
 	m_taskRead ^= 1;
 	m_tasksFree.Signal();

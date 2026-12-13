@@ -1,12 +1,11 @@
 #pragma once
-// Not from the original game: the uncapped frame rate work (docs/UncappedFrameRatePlanC_240Hz.docx).
+// Not from the original game: the uncapped frame rate work (docs/UncappedFrameRate_Status.md).
 //
-// Decides, once per display frame, how many simulation ticks are due. Ticks sit on an absolute
-// timeline, tick k due at t0 + k / rate (in performance counter units, computed exactly, so the
-// spacing does not drift however long the game runs). A frame that falls behind by more than the
-// catch-up limit drops the backlog and starts the timeline again from now, as the clock's 0.066 s
-// clamp did for a slow frame. Real time only: pause and slow motion are the clock's business, the
-// update still has to run for the menus.
+// Decides, once per pass of the loop (SeApp::RunTickGroupFrame), how many simulation ticks are due. Ticks sit on an
+// absolute timeline, tick k due at t0 + k / rate (in performance counter units, computed exactly, so the spacing
+// does not drift however long the game runs). A pass that falls behind by more than the catch-up limit drops the
+// backlog and starts the timeline again from now, as the clock's 0.066 s clamp did for a slow frame. Real time only:
+// pause and slow motion are the clock's business, the update still has to run for the menus.
 //
 // Header only and free of engine types, so the tests can build it on its own.
 
@@ -14,12 +13,12 @@ class SeFrameScheduler
 {
 public:
 	SeFrameScheduler()
-		: m_frequency(1), m_rate(60), m_maxCatchUp(4), m_start(0), m_next(1), m_lastDue(0), m_started(0)
+		: m_frequency(1), m_rate(60), m_maxCatchUp(4), m_start(0), m_next(1), m_lastDue(0), m_started(0), m_restarted(0)
 	{
 	}
 
 	// rate: ticks per second. frequency: counter units per second. maxCatchUp: the most ticks one
-	// frame may owe before the backlog is dropped.
+	// pass may owe before the backlog is dropped.
 	void Configure(__int64 frequency, unsigned int rate, unsigned int maxCatchUp)
 	{
 		m_frequency = frequency > 0 ? frequency : 1;
@@ -38,10 +37,11 @@ public:
 		m_started = 1;
 	}
 
-	// The number of ticks due at now; they count as consumed. The first call starts the timeline
-	// and owes one tick, so the first frame updates as the original did.
-	unsigned int BeginFrame(__int64 now)
+	// The number of ticks due at now (at most maxCatchUp); they count as consumed. The first call starts the
+	// timeline and owes one tick, so the game updates at once as the original did.
+	unsigned int TakeDue(__int64 now)
 	{
+		m_restarted = 0;
 		if (m_started == 0)
 		{
 			Restart(now);
@@ -56,6 +56,7 @@ public:
 			{
 				// too far behind: the backlog dropped, the timeline started again from now
 				Restart(now);
+				m_restarted = 1;
 				return m_maxCatchUp;
 			}
 		}
@@ -99,6 +100,13 @@ public:
 		return m_rate;
 	}
 
+	// Nonzero when the last TakeDue dropped a backlog: the ticks it gave are owed from before the restart, not due
+	// one period apart before LastDeadline.
+	unsigned int Restarted() const
+	{
+		return m_restarted;
+	}
+
 private:
 	// tick k's deadline: t0 + k * frequency / rate, split so that k * frequency cannot overflow
 	__int64 Deadline(unsigned __int64 k) const
@@ -115,4 +123,5 @@ private:
 	unsigned __int64 m_next;  // the first tick not yet consumed
 	__int64 m_lastDue;        // the deadline of the last tick consumed
 	unsigned int m_started;
+	unsigned int m_restarted;
 };

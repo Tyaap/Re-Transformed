@@ -51,6 +51,9 @@ function Invoke-Case($name, $race, $eventId, $modes, $seconds, $capture, $listFi
     }
     $report = Join-Path $gameOut "report.txt"
     if (Test-Path $report) { Copy-Item $report (Join-Path $dir "report.txt") }
+    # the case's spot check sheet (a random frame of each burst), moved so the next case cannot show it
+    $sheet = Join-Path $gameOut "spotcheck.png"
+    if (Test-Path $sheet) { Move-Item -Force $sheet (Join-Path $dir "spotcheck.png") }
     return $code
 }
 

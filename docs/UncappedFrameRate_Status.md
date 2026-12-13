@@ -18,7 +18,7 @@ as vsync allows. Three keys in `<screenmode>` of `Documents\SART\settings.xml` s
 ```
 
 Environment variables override the file for debugging and automated runs:
-`SART_SIMRATE` (60, 120, 240, auto: 240 stepped down between races when the PC cannot keep up), `SART_FRAMECAP`
+`SART_SIMRATE` (the physics rate: any whole multiple of 60 up to 480, 240 otherwise; 60 to 300 tested), `SART_FRAMECAP`
 (the frame limit), `SART_VSYNC`; `SART_SETTINGS` names another settings file to read instead.
 
 ## Done
@@ -79,7 +79,7 @@ Environment variables override the file for debugging and automated runs:
 
 ## What to expect at this stage
 
-The simulation still runs at 60 Hz. With `uncapped` on, entity nodes that moved (cars, items, animated scenery)
+(Written for Plan A, when the simulation ran at 60 Hz; the physics now runs at 240 Hz, see the tick groups.) With `uncapped` on, entity nodes that moved (cars, items, animated scenery)
 and the camera are drawn between the last two ticks, so motion should look smooth at high refresh rates.
 The picture is up to one tick (16.7 ms, 8 ms on average) behind the newest tick. Things to check:
 
@@ -165,8 +165,8 @@ the respot check allows one repeated frame right after the cut.
 
 ## Plan C tick groups (done)
 
-Always on (Plan A's loop has since been removed); the rate is 240 Hz, `SART_SIMRATE` overrides it (60, 120, 240 or
-auto). The physics step (the fast group) runs at the rate; everything else (the slow group: game logic,
+Always on (Plan A's loop has since been removed); the rate is 240 Hz, `SART_SIMRATE` overrides it (any whole
+multiple of 60 up to 480). The physics step (the fast group) runs at the rate; everything else (the slow group: game logic,
 AI, animation, audio, HUD) still ticks at 60 Hz, once every rate/60 fast ticks, through the original managers.
 
 - The fast group is the physics step and the listeners around it (`OnPreIntegrate`/`OnPostIntegrate`):
@@ -250,8 +250,8 @@ as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a bl
 ## Plan C rate ladder (phase 10, removed)
 
 `SART_SIMRATE=auto` (240 Hz stepping down a rate per race after tick-cap drops) is gone with the ticks apart from
-frames: the ticks no longer wait for frames, so a slow GPU no longer drops ticks. `SART_SIMRATE` 60 or 120 remain
-for debugging (the `uncapped*` and `sim*` test modes).
+frames: the ticks no longer wait for frames, so a slow GPU no longer drops ticks. `SART_SIMRATE` takes any whole
+multiple of 60 up to 480 for testing (the `uncapped*` and `sim*` test modes: 60, 120, 180, 240, 300).
 
 ## Ticks apart from frames (option 1, done)
 
@@ -267,9 +267,11 @@ while its frame waited), catch-up bundling, the render-time estimates and reserv
 - The self-test counts updates, steps and game time per update (a frame may show several updates).
 - Water handed its task buffer to the render thread at each update's end and waited for the last one to be taken.
   The render thread, parked at the last frame's handshake, runs nothing queued after it until the next frame, so a
-  second update without a frame waited for ever (a hang at start-up). The hand-over is now made just before each frame
-  that follows updates (`SeTickRate::g_pFrameHandOver`), which keeps the original's order (the tasks, then the frame);
-  the closing pass's updates still hand over themselves.
+  second update without a frame waited for ever (a hang at start-up). Each update now copies its tasks into a block of
+  their own and queues it as a render task (`WaterManager_HandOverBlock`), with no wait; the block is freed after it
+  runs. (A first fix handed the buffer over just before the next frame, but the trail and splash tasks point into
+  their owners' memory, which a second update could free first.) The closing pass, outside the loop
+  (`SeTickRate::g_tickLoop` 0), hands over and waits as the original.
 
 Measured (Samba, 1280x720, seed 1234):
 
@@ -283,6 +285,44 @@ Measured (Samba, 1280x720, seed 1234):
 The 4-player race still fails the frame rate and render-only frame checks: it is GPU-bound at about 40 fps (22 ms of
 GPU a frame), so every frame follows an update. The default, uncapped, uncapped144, respot144 and menu (default,
 uncapped144) runs pass everything.
+
+### Review of the option 1 loop and the earlier frame rate work (2026-12-13)
+
+Four reviews (core loop, render path, HUD and game code, tests) of the whole branch; fixed:
+
+- Water: the per-frame hand-over let a second update free a trail's or splash's data before the render thread ran
+  its task, and the write buffer grew without bound while no frame came. Each update now hands over a copied block
+  (above). The block also runs the rest of the original's flush (`WaterManager_FlushScene`: the water's scene task
+  added to each window, its pass): leaving it out drew no water at all, which every counter missed; the harness now
+  fails a race that draws no water (`water drawn`) and puts a frame of each burst on a spot check sheet.
+- Poses: a pose recorded at an update could be overwritten by the next update before the render thread read it (a
+  torn pose). A track whose pose is unchanged sends its newest pose to a display slot of its own.
+- Loop: the closing pass dropped a pending synchronised update; the pass before the first update busy-waited; a pass
+  with no frame opened a frame profile record of its own (the profile now has a line a frame, the pass's times
+  added to the next frame's); the pacing statistic judged a dropped backlog's ticks. Ticks that fall due while a
+  pass runs its ticks (a long 60 Hz update) now run before the frame, up to a 60 Hz tick's worth of rounds: the
+  frame no longer shows a time held at a tick already due (6.7 ms behind in a capture at 30 fps).
+- Split screen tone mapping: each view's luminance queries reset the others', so every view fell back to the
+  original's stalling read-back. Each task now has queries of its own.
+- HUD markers drawn at the frame's time are read at every update, so two updates with no frame between them keep
+  the last tick's change; the marker table holds 256 (four views).
+- `SART_SIMRATE` takes any whole multiple of 60 up to 480 (60 to 300 tested).
+- Tests: tick pacing judges every tick (render-bound seconds shown); `-Steam` needs `-Save`; captures counted as
+  the game reads them; `-SpotChecks` (2 by default) adds bursts at random times (`-SpotSeed` repeats them) and
+  `spotcheck.png` shows a random frame of each burst. The `water drawn` check is judged only on a track with
+  water (the game logs its water simulations); the campaign keeps each case's spot check sheet.
+
+Results on this build (1280x720):
+
+- Single race, 45 s: default, uncapped, uncapped144, respot144, sim180, sim300 and sim240 pass. 300 Hz tick
+  pacing is 99.2 % (98.8 % before the late-tick fix), 180 Hz 99.7 %.
+- Menu (default, uncapped144): pass.
+- 4-player split screen, modellevel 2, sim240: 50 fps, 60.0 updates/s; GPU-bound, so the frame rate check and the
+  tick pacing over all ticks (97.9 %; 100 % outside the 56 render-bound seconds) fail, as before.
+- Campaign `-Cases pp,wt -PerMode 1` (every party play and World Tour mode once), default and sim240: no hang,
+  crash or missed race, 60.0 updates/s throughout; 12 of 15 cases pass. The 3 failing are burst flicker of the
+  classes below (Starlight Carnival's road pattern 6-17 %, fine texture near the camera 0.1-0.8 % on Shinobi and
+  Skies of Arcadia), each looked at.
 
 ## Plan C fixes found in testing
 
@@ -551,9 +591,9 @@ A critical review of `master...uncapped-framerate` found these, now fixed:
   the player's car fails the challenge; `run_game_tests.ps1` expects 54-61.8 fps for a cap of 60 or less, and judges
   tick pacing over all ticks when every second reads as render-bound (the 60 fps floor waits out each tick).
 
-Left as they are (low): an entity shown again after a long gap blends from its old place for one tick; the tone
-mapping query in split screen runs once a view (cost only); screen splash spawn rates ignore time scaling as in the
-original.
+Left as they are (low): an entity shown again after a long gap blends from its old place for one tick; screen splash
+spawn rates ignore time scaling as in the original; the car lights' level and the tank tracks' scroll are set by a
+render task once a 60 Hz update (frames between keep the last value, as the original showed them).
 
 ## Next
 
@@ -569,7 +609,8 @@ original.
   the captures' tick frames the rock changes about 2.5 times as much as in the render-only ones; the buildings blend
   evenly). An island that has not slid does not, and it is the same without the kept blend history; its poses are
   sampled at the frame's time and its world blends carry no pose. Not seen at 144 or 240.
-- Remove `SART_SIMRATE` 60 and 120 and the test modes that use them (the 60 Hz fallbacks), once nothing needs them.
+- Decide whether `SART_SIMRATE` stays a choice (any multiple of 60) or the 60 and 120 Hz paths and their test modes
+  go (the 60 Hz fallbacks).
 
 ## Tests
 
@@ -579,8 +620,8 @@ original.
 game into an AI race in each mode and checks the log and captured frame bursts (`tests\analyse_frames.ps1`:
 stutter, frozen frames, jumps, lag, pacing, flicker). `respot144` respots the player twice (`SART_RESPOT`) and
 checks the snaps (one clean cut, no slide, no frozen frame except the cut held until the next tick). The `uncapped*`
-modes run the simulation at 60 Hz (`SART_SIMRATE=60`, the rate ladder's lowest); `sim240`, `sim240_144` and `sim120`
-run it at 240/120 Hz, and `default` runs the shipped defaults. The 60 Hz comparison modes and switches (`capped`,
+modes run the simulation at 60 Hz (`SART_SIMRATE=60`); `sim120`, `sim180`, `sim240`, `sim240_144` and `sim300` run
+it at 120 to 300 Hz, and `default` runs the shipped defaults. The 60 Hz comparison modes and switches (`capped`,
 `burst*`, `planA*`, `noblend144`, `noparticleblend144`, `sim240nopose` and every `SART_NO...` switch) were removed with
 the original loop once the work was complete; the negative tests' saved bursts can still be re-analysed when
 `analyse_frames.ps1` changes.

@@ -73,9 +73,9 @@ public:
 	unsigned int m_vsync; // +0x44 not in the original: read from <screenmode> (then <options>, the original's place)
 	unsigned int m_language; // +0x48 -1 keeps the platform's
 	// Not from the original game: the uncapped frame rate work. The simulation runs at 240 Hz (SART_SIMRATE overrides it
-	// for debugging: 60, 120, or auto, which steps down between races when the machine cannot keep up).
+	// for testing: any whole multiple of 60 up to 480).
 	unsigned int m_maxFps; // "maxfps" in <screenmode>: the most frames a second (0, the default: no limit but vsync;
-	//   under 60: 60, as each 60 Hz tick has its frame)
+	//   under 60: 60, the original's rate)
 	// the frame limit (m_maxFps; SART_FRAMECAP overrides it)
 	unsigned int m_frameCap;
 	// Not from the original game: "texturefilter" in <setup>, the anisotropic filtering of textures in steps (0, the
