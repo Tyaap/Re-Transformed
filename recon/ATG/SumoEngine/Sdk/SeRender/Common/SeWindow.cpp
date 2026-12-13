@@ -828,7 +828,7 @@ void SeParticleManager_Frame(unsigned int tick, float alpha);
 
 void SeWindowManager_SnapTree(SeGraphNode* root)
 {
-	if (SeTickRate::g_uncapped == 0 || root == 0)
+	if (root == 0)
 	{
 		return;
 	}
@@ -845,7 +845,7 @@ void SeWindowManager_SnapTree(SeGraphNode* root)
 
 void SeWindowManager_SnapCameraNode(const SeInstanceCameraNode* camera)
 {
-	if (SeTickRate::g_uncapped == 0 || camera == 0)
+	if (camera == 0)
 	{
 		return;
 	}
@@ -860,7 +860,7 @@ void SeWindowManager_SnapCameraNode(const SeInstanceCameraNode* camera)
 	}
 }
 
-// called by the uncapped loop before each frame renders (SeApp::RunUncappedFrame): every active window's camera and
+// called by the uncapped loop before each frame renders (SeApp::RunTickGroupFrame): every active window's camera and
 // the entities that moved, g_alpha of the way from the previous tick to the last one
 namespace
 {
@@ -911,17 +911,14 @@ namespace
 	SeWindowTimeTask g_SeWindowTimeTask;
 }
 
-// render thread: the window's clock for this frame (the uncapped loop's, else the window's own)
+// render thread: the window's clock for this frame (the loop's, else the window's own)
 float SeWindow_ShownTime(const SeWindowNode* window, float time)
 {
-	if (SeTickRate::g_uncapped != 0)
+	for (unsigned int i = 0; i < 8; ++i)
 	{
-		for (unsigned int i = 0; i < 8; ++i)
+		if (g_SeWindow_ShownTimes[i].m_pWindow == window)
 		{
-			if (g_SeWindow_ShownTimes[i].m_pWindow == window)
-			{
-				return g_SeWindow_ShownTimes[i].m_time;
-			}
+			return g_SeWindow_ShownTimes[i].m_time;
 		}
 	}
 	return time;
@@ -934,15 +931,7 @@ void (*g_SeWindowManager_GameFrame)(float offset) = 0;
 
 void SeWindowManager_InterpolateRenderFrame()
 {
-	if (SeTickRate::g_uncapped == 0)
-	{
-		return;
-	}
-	// SART_NOBLEND=1, for the frame capture tests only: every frame shows the last tick unblended, the stutter the
-	// blending removes (tests\analyse_frames.ps1 must find it)
-	static const int noBlend = getenv("SART_NOBLEND") != 0 && getenv("SART_NOBLEND")[0] == '1' ? 1 : 0;
-	// the blend spans the steps the last update took (more than one when it caught up)
-	const float alpha = noBlend != 0 ? 1.0f : SeTickRate::BlendFraction(SeTickRate::g_alpha, SeTickRate::g_blendSpan);
+	const float alpha = SeTickRate::g_alpha;
 	const unsigned int tick = SeTickRate::g_simTick;
 	for (SeWindowList::const_iterator it = SeWindowManager::ms_pActiveRenderWindows->begin(); it != SeWindowManager::ms_pActiveRenderWindows->end(); ++it)
 	{
@@ -964,24 +953,19 @@ void SeWindowManager_InterpolateRenderFrame()
 		SeWindowCamera_Send(window, camera, *blend, cameraAlpha);
 	}
 	SeInstanceEntityNode::InterpolateRenderFrame(tick, alpha);
-	// the particles stepped to the frame's time (the tick groups; a no-op otherwise), before the systems' blended
+	// the particles stepped to the frame's time, before the systems' blended
 	// matrices: its render pass sends the tick's matrix when the scene's differs, as the 60 Hz tick's did
 	SeParticleManager_Frame(tick, alpha);
 	SeInstanceParticleSystemNode::InterpolateRenderFrame(tick, alpha);
 	SeInstanceParticleReferenceNode::InterpolateRenderFrame(tick, alpha);
 	SeLight_InterpolateRenderFrame(tick, alpha);
-	// the blend runs from span 60 Hz steps back to now: the frame is (1 - alpha) of that behind the newest tick. With
-	// the tick groups the frame is between two fast ticks, and the 60 Hz tick may be behind it or ahead
-	// (and, not split by the 60 Hz tick, how far it is behind the newest physics step: the newest tick's end)
-	float times[3] = { (1.0f - alpha) * static_cast<float>(SeTickRate::g_blendSpan) * (1.0f / 60.0f), 0.0f, 0.0f };
-	times[2] = times[0];
-	if (SeTickRate::g_tickGroups != 0)
-	{
-		times[2] = (1.0f - alpha) / static_cast<float>(SeTickRate::g_rate);
-		const float past = (static_cast<float>(static_cast<int>(tick - SeTickRate::g_slowTickSim)) - 1.0f + alpha) / static_cast<float>(SeTickRate::g_rate);
-		times[0] = past < 0.0f ? -past : 0.0f;
-		times[1] = past > 0.0f ? past : 0.0f;
-	}
+	// the frame is between two fast ticks, and the 60 Hz tick may be behind it or ahead: how far behind it (times[0])
+	// or past it (times[1]), and how far behind the newest physics step (the newest tick's end: times[2])
+	float times[3];
+	times[2] = (1.0f - alpha) / static_cast<float>(SeTickRate::g_rate);
+	const float past = (static_cast<float>(static_cast<int>(tick - SeTickRate::g_slowTickSim)) - 1.0f + alpha) / static_cast<float>(SeTickRate::g_rate);
+	times[0] = past < 0.0f ? -past : 0.0f;
+	times[1] = past > 0.0f ? past : 0.0f;
 	SlRenderer::AddRenderTask(&g_SeRenderBehindTask, &SeRenderBehindTask::Set, times, sizeof(times));
 	SeTickRate::g_frameOffset = times[1] - times[0];
 	// the windows' clocks: each 60 Hz tick moved them by the clock's step (none when paused), so the frame's offset
@@ -1004,7 +988,7 @@ void SeWindowManager_InterpolateRenderFrame()
 	}
 }
 
-// Not in the original: the tick groups (SeApp::RunUncappedFrame). After a fast tick that the slow group does not
+// Not in the original: the tick groups (SeApp::RunTickGroupFrame). After a fast tick that the slow group does not
 // follow, the world matrices of the nodes the step moved (racers, the camera) are brought up to date as the window
 // manager's update does, so the step after reads them as it would after a whole update and the interpolation has
 // the tick's state; each active window records its camera.
@@ -1154,10 +1138,7 @@ void SeWindowNode::OnUpdate()
 	SeInstanceCameraNode* const camera = m_pCamera.Get();
 	camera->BuildCameraMatrices();
 	UpdateRenderThreadCamera(camera);
-	if (SeTickRate::g_uncapped != 0)
-	{
-		SeWindowCamera_Record(this, camera, false);
-	}
+	SeWindowCamera_Record(this, camera, false);
 }
 
 // Scenes and the active window list.

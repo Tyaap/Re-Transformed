@@ -268,15 +268,14 @@ void WaterTrailSegment::Attach(WaterTrailSegment* previous)
 }
 
 // the trail's material constants (the light scaled, the water time) and its ribbon
-// Not from the original game: uncapped, how far (seconds) the display frame is past the water time the trails
+// Not from the original game: how far (seconds) the display frame is past the water time the trails
 // were last given (it moves on at each 60 Hz tick). The trails are drawn at the frame's time: the ages that fade
 // and spread them use it, and the newest cross-section, still being laid by the boat, is carried on to where the
-// boat is drawn (WaterTrail_Fill). 0 when capped or with SART_NOWATERFRAME=1. Read on the render thread and on
+// boat is drawn (WaterTrail_Fill). Read on the render thread and on
 // the water thread, which builds the frame's ribbons while the render thread waits for it.
 static float WaterTrail_FrameOffset()
 {
-	static const int off = getenv("SART_NOWATERFRAME") != 0 && getenv("SART_NOWATERFRAME")[0] == '1' ? 1 : 0;
-	return off != 0 ? 0.0f : SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+	return SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
 }
 
 void WaterTrail_Render(SlRenderContext& context, WaterTrail* trail, unsigned int pass)

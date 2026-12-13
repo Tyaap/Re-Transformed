@@ -169,14 +169,13 @@ void ScreenPortalSgNode::SetMaterial(SlRenderContext& context, const void* textu
 	splash->m_portalMaterial->SetTexture(context, 0, &definition->m_normalTexture);
 	splash->m_portalMaterial->SetTexture(context, 1, texture);
 	float* const c = splash->m_portalMaterial->LockConstants(context, 0);
-	// not in the original: uncapped, the rotation and the alpha at the frame's time (the update turns it by the
-	// definition's speed, the teleport fades the alpha at its rate); SART_NOSPLASHFRAME=1 draws the update's
-	static const int noFrame = getenv("SART_NOSPLASHFRAME") != 0 && getenv("SART_NOSPLASHFRAME")[0] == '1' ? 1 : 0;
+	// not in the original: the rotation and the alpha at the frame's time (the update turns it by the definition's
+	// speed, the teleport fades the alpha at its rate)
 	float alpha = m_renderParams.m_alpha;
 	float sine = m_renderParams.m_sine;
 	float cosine = m_renderParams.m_cosine;
 	const ScreenPortalRenderTask* const task = m_renderTask.Get();
-	if (SeTickRate::g_uncapped != 0 && noFrame == 0 && task != 0)
+	if (task != 0)
 	{
 		float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
 		offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);

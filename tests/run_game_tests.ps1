@@ -3,8 +3,7 @@
 # once per mode, with the self-test log on (SART_SELFTEST_*, SeApp.cpp), and checks each log:
 #   - no crash, no hang (a frame over the hang limit, or the log going quiet), a clean quit on time;
 #   - game speed: the clock's 60 Hz steps per second and simulated seconds per second;
-#   - capped: about 60 frames a second, no render-only frames;
-#   - uncapped: render-only frames happen, more frames than updates, blended re-sends when entities are tracked.
+#   - render-only frames happen, more frames than updates, blended re-sends when entities are tracked.
 # By default each run goes straight into a single race of AI cars (SART_AUTORACE; -Race "cup,track" picks it, -Race 0 stays
 # on the title screen; -Event "pp,n" or "wt,n" races a party play or World Tour event instead, and -EventList names a file
 # the tracks and events are listed to, see SartTestHooks.h; -Hud makes the single race's car 0 an idle human car the AI
@@ -16,7 +15,7 @@ param(
     [string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\Sonic & All-Stars Racing Transformed",
     [string]$Exe = "",
     [int]$Seconds = 30,
-    [string]$Modes = "capped,uncapped,uncapped144",
+    [string]$Modes = "uncapped,uncapped144",
     [string]$Window = "640x360",
     [int]$WarmUp = 3,
     [int]$HangSeconds = 10,
@@ -61,33 +60,20 @@ public static class SartWin {
 
 # mode name -> environment
 $modeTable = @{
-    "capped"      = @{ SART_UNCAPPED = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
-    "uncapped"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
-    "uncapped144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
-    "uncapped240" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "240"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
-    "uncapped30"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "30"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
-    # burst mode: a tick waits for the next frame to start (SART_PACED=0), for comparison with paced ticks
-    "burst"       = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_PACED = "0" }
-    "burst144"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_PACED = "0" }
-    "burst240"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "240"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_PACED = "0" }
-    # blending off: must fail the frame capture's stutter check (a test of the test)
-    "noblend144"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_NOBLEND = "1" }
-    "noparticleblend144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_NOPARTICLEBLEND = "1" }
+    "uncapped"    = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
+    "uncapped144" = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
+    "uncapped240" = @{ SART_FRAMECAP = "240"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
+    "uncapped30"  = @{ SART_FRAMECAP = "30"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
     # the first car respotted 6 m back at 6 s and 10 s of racing, a burst captured across each respot
-    "respot144"   = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
-    # Plan A's loop (one update with all its steps; SART_TICKGROUPS=0), for comparison with the tick groups at 60
-    "planA"       = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_TICKGROUPS = "0" }
-    "planA144"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_TICKGROUPS = "0" }
+    "respot144"   = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
     # the shipped defaults (no SART_SIMRATE: 240 Hz, frames on their own timeline, the settings file's maxfps)
     "default"     = @{ SART_VSYNC = "0" }
     # the settings file alone (SART_SETTINGS names one; nothing overridden)
     "file"        = @{}
     # the fast group at 240 Hz (SART_SIMRATE)
-    "sim240"      = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
-    "sim240_144"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
-    "sim240nopose" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "240"; SART_NOPOSEBLEND = "1" }
-    "sim120"      = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "120" }
-    "respotburst144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_PACED = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
+    "sim240"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
+    "sim240_144"  = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
+    "sim120"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "120" }
 }
 
 function Save-Shot($process, $path) {
@@ -144,7 +130,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND", "SART_NOPARTICLEBLEND", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_PACED", "SART_TICKGROUPS", "SART_SIMRATE", "SART_NOPOSEBLEND", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -260,26 +246,19 @@ foreach ($mode in $Modes.Split(",")) {
     Result $mode "game speed (sim s/s)" ([math]::Abs($speed - 1.0) -le 0.0125) ("{0:F4}" -f $speed)
     $label = $(if ($racing) { "in the race" } else { "after warm-up" })
     Result $mode "longest frame" ($worst -lt 5000) ("{0:F0} ms overall, {1:F0} ms {2}" -f $worst, $worstSteady, $label)
-    if ($modeTable[$mode].SART_UNCAPPED -eq "0") {
-        # the original limiter sleeps in system timer steps, so without vsync it settles near 55 fps; one update a frame
-        Result $mode "one update a frame" ($updates -eq $frames -and $fps -ge 45.0 -and $fps -le 61.0) ("{0:F1} fps, {1:F1} updates/s" -f $fps, $ups)
-        Result $mode "no render-only" ($renderOnly -eq 0) "$renderOnly render-only frames"
-        Result $mode "no blending" ($sends -eq 0) "$sends blended sends"
+    $cap = [int]$modeTable[$mode].SART_FRAMECAP
+    if ($cap -gt 60) {
+        # held under the cap, and above the original's 60 Hz (a race may not reach the cap on every machine)
+        Result $mode "frame rate" ($fps -gt 66.0 -and $fps -le $cap * 1.03) ("{0:F1} fps (cap {1}), {2:F1} updates/s" -f $fps, $cap, $ups)
+    } elseif ($cap -eq 0) {
+        Result $mode "frame rate" ($fps -gt 66.0) ("{0:F1} fps (no cap), {1:F1} updates/s" -f $fps, $ups)
     } else {
-        $cap = [int]$modeTable[$mode].SART_FRAMECAP
-        if ($cap -gt 60) {
-            # held under the cap, and above the capped game's rate (a race may not reach the cap on every machine)
-            Result $mode "frame rate" ($fps -gt 66.0 -and $fps -le $cap * 1.03) ("{0:F1} fps (cap {1}), {2:F1} updates/s" -f $fps, $cap, $ups)
-        } elseif ($cap -eq 0) {
-            Result $mode "frame rate" ($fps -gt 66.0) ("{0:F1} fps (no cap), {1:F1} updates/s" -f $fps, $ups)
-        } else {
-            Result $mode "frame rate" ($fps -ge 0.9 * $cap) ("{0:F1} fps (cap {1}), {2:F1} updates/s" -f $fps, $cap, $ups)
-        }
-        if ($cap -eq 0 -or $cap -gt 60) {
-            Result $mode "render-only frames" ($renderOnly -gt 0) ("{0} ({1:P0} of frames)" -f $renderOnly, ($renderOnly / [math]::Max(1, $frames)))
-            Result $mode "updates at 60 Hz" ([math]::Abs($ups - 60.0) -le 1.5) ("{0:F2} updates/s" -f $ups)
-            Result $mode "blending" ($tracked -eq 0 -or $sends -gt 0) ("{0} sends, up to {1} entities tracked" -f $sends, $tracked)
-        }
+        Result $mode "frame rate" ($fps -ge 0.9 * $cap) ("{0:F1} fps (cap {1}), {2:F1} updates/s" -f $fps, $cap, $ups)
+    }
+    if ($cap -eq 0 -or $cap -gt 60) {
+        Result $mode "render-only frames" ($renderOnly -gt 0) ("{0} ({1:P0} of frames)" -f $renderOnly, ($renderOnly / [math]::Max(1, $frames)))
+        Result $mode "updates at 60 Hz" ([math]::Abs($ups - 60.0) -le 1.5) ("{0:F2} updates/s" -f $ups)
+        Result $mode "blending" ($tracked -eq 0 -or $sends -gt 0) ("{0} sends, up to {1} entities tracked" -f $sends, $tracked)
     }
     # where the frame time goes ("# timing" lines, one a second; averages weighted by frames), for information
     $timing = @([regex]::Matches($text, "# timing ([0-9.]+) ([0-9]+)((?: [a-z]+ -?[0-9.]+/-?[0-9.]+){12})") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
@@ -305,8 +284,8 @@ foreach ($mode in $Modes.Split(",")) {
             else { "the render thread" })
         Result $mode "timing (ms a frame)" $true ("{0}; update {1:F2} ms an update; held by {2}" -f $text1, $perUpdate, $limit)
     }
-    # how late ticks start after falling due ("# pacing time ticks onTime averageMs maxMs", one a second): paced ticks
-    # should start within 1 ms (99% of them); burst mode is shown for comparison
+    # how late ticks start after falling due ("# pacing time ticks onTime averageMs maxMs", one a second): ticks
+    # should start within 1 ms (99% of them)
     $pacing = @([regex]::Matches($text, "# pacing ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9.]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($pacing.Count -gt 0) {
         # render-bound seconds ("# timing t frames main avg/max ... render avg/max ... gpu avg/max"): a frame took longer
@@ -326,10 +305,9 @@ foreach ($mode in $Modes.Split(",")) {
             $ticks += $n; $onTime += [int]$m.Groups[3].Value
             $lateSum += [double]$m.Groups[4].Value * $n; $lateMax = [math]::Max($lateMax, [double]$m.Groups[5].Value)
         }
-        $paced = $text -match "# paced=1"
         $share = $onTime / [math]::Max(1, $ticks)
-        $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most ({4}); {5} render-bound s left out (all ticks: {6:P1})" -f $share, $ticks, ($lateSum / [math]::Max(1, $ticks)), $lateMax, $(if ($paced) { "paced" } else { "burst" }), $left, ($allOnTime / [math]::Max(1, $allTicks))
-        Result $mode "tick pacing" ((-not $paced) -or $share -ge 0.99) $detail
+        $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most; {4} render-bound s left out (all ticks: {5:P1})" -f $share, $ticks, ($lateSum / [math]::Max(1, $ticks)), $lateMax, $left, ($allOnTime / [math]::Max(1, $allTicks))
+        Result $mode "tick pacing" ($share -ge 0.99) $detail
     }
     # GPU isolation ("# fast ... <ring waits> <ring wait ms>", fields 11-12): the game thread waiting on a full render
     # command ring, i.e. a render thread stall reaching the ticks; shown, and a failure past 1 ms a second on average
@@ -392,56 +370,40 @@ foreach ($mode in $Modes.Split(",")) {
     if ($modeCapture -ne "") {
         $bursts = @(Get-ChildItem -Directory (Join-Path $dir "capture") -ErrorAction SilentlyContinue | Sort-Object Name)
         Result $mode "captures" ($bursts.Count -eq $modeCapture.Split(",").Count) ("{0} of {1} bursts" -f $bursts.Count, $modeCapture.Split(",").Count)
-        $flickerSeen = $false
         foreach ($burst in $bursts) {
             try {
                 $a = & (Join-Path $PSScriptRoot "analyse_frames.ps1") -Folder $burst.FullName
-                $uncappedMode = $modeTable[$mode].SART_UNCAPPED -ne "0"
-                if ($modeTable[$mode].SART_NOBLEND -eq "1") {
-                    # blending off: the analysis has to see the stutter, or it would miss it in the other modes too
-                    $ok = $a.Frames -ge $CaptureFrames -and $a.StutterArea -gt 0.2
-                    Result $mode ("stutter seen " + $burst.Name) $ok $a.Summary
-                } elseif ($modeTable[$mode].SART_NOPARTICLEBLEND -eq "1") {
-                    # particle blending off: the effects on the cars run a tick ahead of them; the analysis has to see
-                    # that flicker in at least one burst (an exhaust is not always in view)
-                    if ($a.FlickerArea -gt 0.001) { $flickerSeen = $true }
-                    Result $mode ("frames " + $burst.Name) ($a.Frames -ge $CaptureFrames) $a.Summary
-                } else {
-                    # no frame shows an earlier time; uncapped: the time shown keeps to real time (under 1 ms off), no
-                    # repeated frame, under 2 % of the screen moving on ticks only, under 0.1 % flickering with the frame type.
-                    # Stutter and flicker compare the two kinds of frame: with under 8 render-only frames (a slow run)
-                    # they are not judged.
-                    $judged = $a.RenderOnly -ge 8
-                    # a respot (snap) holds the new pose until the next tick, as the original showed it for a whole
-                    # tick: a frame repeating the frame of the cut is not a freeze
-                    $frozen = $a.Frozen
-                    if ($modeTable[$mode].SART_RESPOT) {
-                        $rows = @(Get-Content (Join-Path $burst.FullName "analysis.txt") | Select-Object -Skip 2)
-                        $frozen = 0
-                        for ($r = 0; $r -lt $rows.Count; $r++) {
-                            if ($rows[$r].EndsWith(",FROZEN") -and -not ($r -gt 0 -and $rows[$r - 1].EndsWith(",JUMP"))) { $frozen++ }
-                        }
+                # no frame shows an earlier time; the time shown keeps to real time (under 1 ms off), no
+                # repeated frame, under 2 % of the screen moving on ticks only, under 0.1 % flickering with the frame type.
+                # Stutter and flicker compare the two kinds of frame: with under 8 render-only frames (a slow run)
+                # they are not judged.
+                $judged = $a.RenderOnly -ge 8
+                # a respot (snap) holds the new pose until the next tick, as the original showed it for a whole
+                # tick: a frame repeating the frame of the cut is not a freeze
+                $frozen = $a.Frozen
+                if ($modeTable[$mode].SART_RESPOT) {
+                    $rows = @(Get-Content (Join-Path $burst.FullName "analysis.txt") | Select-Object -Skip 2)
+                    $frozen = 0
+                    for ($r = 0; $r -lt $rows.Count; $r++) {
+                        if ($rows[$r].EndsWith(",FROZEN") -and -not ($r -gt 0 -and $rows[$r - 1].EndsWith(",JUMP"))) { $frozen++ }
                     }
-                    $ok = $a.Frames -ge $CaptureFrames -and $a.Backwards -eq 0 -and
-                        (-not $uncappedMode -or ($a.MaxLagMs -lt 1.0 -and $frozen -eq 0 -and
-                            (-not $judged -or ($a.StutterArea -lt 0.02 -and $a.FlickerArea -le 0.001))))
-                    $detail = $a.Summary
-                    if ($uncappedMode -and -not $judged) { $detail += " (too few render-only frames to judge stutter and flicker)" }
-                    if (-not $ok) {
-                        # kept for a look at the frames (a later run writes over the capture)
-                        $kept = Join-Path $PSScriptRoot ("..\build\tests\kept\{0}_{1}_race{2}_{3}" -f (Get-Date -Format "yyyyMMdd-HHmmss"), $mode, ($Race -replace ',', '-'), $burst.Name)
-                        New-Item -ItemType Directory -Force (Split-Path $kept) | Out-Null
-                        Copy-Item -Recurse $burst.FullName $kept
-                        $detail += " (kept: build\tests\kept\" + (Split-Path -Leaf $kept) + ")"
-                    }
-                    Result $mode ("frames " + $burst.Name) $ok $detail
                 }
+                $ok = $a.Frames -ge $CaptureFrames -and $a.Backwards -eq 0 -and
+                    $a.MaxLagMs -lt 1.0 -and $frozen -eq 0 -and
+                    (-not $judged -or ($a.StutterArea -lt 0.02 -and $a.FlickerArea -le 0.001))
+                $detail = $a.Summary
+                if (-not $judged) { $detail += " (too few render-only frames to judge stutter and flicker)" }
+                if (-not $ok) {
+                    # kept for a look at the frames (a later run writes over the capture)
+                    $kept = Join-Path $PSScriptRoot ("..\build\tests\kept\{0}_{1}_race{2}_{3}" -f (Get-Date -Format "yyyyMMdd-HHmmss"), $mode, ($Race -replace ',', '-'), $burst.Name)
+                    New-Item -ItemType Directory -Force (Split-Path $kept) | Out-Null
+                    Copy-Item -Recurse $burst.FullName $kept
+                    $detail += " (kept: build\tests\kept\" + (Split-Path -Leaf $kept) + ")"
+                }
+                Result $mode ("frames " + $burst.Name) $ok $detail
             } catch {
                 Result $mode ("frames " + $burst.Name) $false "$_"
             }
-        }
-        if ($modeTable[$mode].SART_NOPARTICLEBLEND -eq "1") {
-            Result $mode "flicker seen" $flickerSeen ("over 0.1 % of the screen in {0} burst(s)" -f $(if ($flickerSeen) { "some" } else { "no" }))
         }
 
     }

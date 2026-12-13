@@ -175,11 +175,10 @@ void EntityVisibilityManager::OnSeCallback(SeCallback callback, void* data)
 		return;
 	}
 	const int view = static_cast<int>(racer->m_view);
-	// Not in the original: uncapped, a fading slot's alpha is drawn at the frame's time: the update's alpha moved on
-	// along its fade by how far the frame is past the update (the fades are linear timers), so it changes every
-	// display frame without lagging. SART_NOVISIBILITYFRAME=1 draws the updates' alphas.
-	static const int off = getenv("SART_NOVISIBILITYFRAME") != 0 && getenv("SART_NOVISIBILITYFRAME")[0] == '1' ? 1 : 0;
-	float offset = SeTickRate::g_uncapped != 0 && off == 0 ? SeTickRate::g_renderAhead - SeTickRate::g_renderBehind : 0.0f;
+	// Not in the original: a fading slot's alpha is drawn at the frame's time: the update's alpha moved on along its
+	// fade by how far the frame is past the update (the fades are linear timers), so it changes every display frame
+	// without lagging.
+	float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
 	offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
 	for (unsigned int i = 0; i != m_infos.GetSize(); ++i)
 	{

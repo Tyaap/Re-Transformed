@@ -317,12 +317,11 @@ void ScreenSplashSgNode::SetMaterial(SlRenderContext& context, const SlResPtr<Sl
 	SlConstantBuffer* const buffer = manager->m_splashMaterial->m_pConstantBuffers[kConstants_Buffer];
 	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
 	const float* params = m_renderParams.m_values;
-	// not in the original: uncapped, the values at the frame's time (the water's moved on at their rates, clamped as
-	// the update clamps them; the lava's ramps at the frame's clock); SART_NOSPLASHFRAME=1 draws the update's
-	static const int noFrame = getenv("SART_NOSPLASHFRAME") != 0 && getenv("SART_NOSPLASHFRAME")[0] == '1' ? 1 : 0;
+	// not in the original: the values at the frame's time (the water's moved on at their rates, clamped as the update
+	// clamps them; the lava's ramps at the frame's clock)
 	ScreenSplashParams framed;
 	const ScreenSplashRenderTask* const task = m_renderTask.Get();
-	if (SeTickRate::g_uncapped != 0 && noFrame == 0 && task != 0)
+	if (task != 0)
 	{
 		float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
 		offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);

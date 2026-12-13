@@ -106,10 +106,8 @@ void WaterSceneTask_AddBegin(SlRenderContext& context, WaterSceneTask* task)
 	const SlCamera* const camera = sceneCamera->m_pCamera.Get();
 	const float farPlane = camera->m_far;
 	command->m_streams.m_depthRatio = farPlane / (camera->m_near - farPlane);
-	// not in the original: the waves at the frame's time (the render thread's, set with the frame's matrices);
-	// SART_NOWAVEFRAME=1 draws the newest step's
-	static const int off = getenv("SART_NOWAVEFRAME") != 0 && getenv("SART_NOWAVEFRAME")[0] == '1' ? 1 : 0;
-	const float behind = off != 0 || SeTickRate::g_uncapped == 0 ? 0.0f : SeTickRate::g_renderStepBehind;
+	// not in the original: the waves at the frame's time (the render thread's, set with the frame's matrices)
+	const float behind = SeTickRate::g_renderStepBehind;
 	command->m_streams.m_stepBehind = behind < 0.0f ? 0.0f : (behind > 0.034f ? 0.034f : behind);
 	++SeTickRate::g_statWaterViews;
 	if (command->m_streams.m_stepBehind > 0.0f)

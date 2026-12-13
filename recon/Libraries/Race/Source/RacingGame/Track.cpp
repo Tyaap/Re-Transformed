@@ -1174,13 +1174,6 @@ namespace
 {
 	// Not in the original: the track whose racer positions the frame hook sends
 	Track* g_Track_FrameTrack = 0;
-
-	// SART_NORACERFRAME=1 keeps the original: the render thread reads the cars' positions once a 60 Hz update
-	bool Track_RacerFrameOn()
-	{
-		static const int off = getenv("SART_NORACERFRAME") != 0 && getenv("SART_NORACERFRAME")[0] == '1' ? 1 : 0;
-		return SeTickRate::g_uncapped != 0 && off == 0;
-	}
 }
 
 void Track::PostCarUpdate()
@@ -1189,13 +1182,9 @@ void Track::PostCarUpdate()
 	{
 		return;
 	}
-	if (!Track_RacerFrameOn())
-	{
-		SlRenderer::AddRenderTask(this, &Track::PostCarUpdate_Task, 0, 0);
-		return;
-	}
-	// Not in the original: every display frame sends the cars' newest physics positions instead (FramePositions), so
-	// the shader's racer effects follow the cars at the physics rate
+	// Not in the original: every display frame sends the cars' newest physics positions (FramePositions) instead of
+	// the original's render task once a 60 Hz update (PostCarUpdate_Task), so the shader's racer effects follow the
+	// cars at the physics rate
 	g_Track_FrameTrack = this;
 	g_SeWindowManager_GameFrame = &Track::FramePositions;
 }
@@ -1203,7 +1192,7 @@ void Track::PostCarUpdate()
 void Track::FramePositions(float)
 {
 	Track* const track = g_Track_FrameTrack;
-	if (track == 0 || track->m_pMaterial == 0 || !Track_RacerFrameOn())
+	if (track == 0 || track->m_pMaterial == 0)
 	{
 		return;
 	}
@@ -1214,6 +1203,11 @@ void Track::FramePositions(float)
 	} data;
 	int count = RaceHandler::m_iNumActiveRacers;
 	data.m_count = count < 0 ? 0 : (count > 10 ? 10 : count);
+	// the frame is drawn (1 - alpha) of a physics step behind the newest step (the cars are drawn blended there): each
+	// position is moved back along its velocity by that time, so the glow stays under the drawn car (at a 60 Hz rate
+	// the newest step's position moved only on the frames that ran a tick: a flicker)
+	float behind = (1.0f - SeTickRate::g_alpha) / static_cast<float>(SeTickRate::g_rate);
+	behind = behind < 0.0f ? 0.0f : (behind > 1.0f / 60.0f ? 1.0f / 60.0f : behind);
 	for (int racer = 0; racer < data.m_count; ++racer)
 	{
 		Racer* const car = (RaceHandler::m_ppCar != 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;
@@ -1223,9 +1217,10 @@ void Track::FramePositions(float)
 			continue;
 		}
 		const SlSimdMath::SlVector4 position(car->GetPhysPosition());
-		data.m_xyz[racer][0] = position.X();
-		data.m_xyz[racer][1] = position.Y();
-		data.m_xyz[racer][2] = position.Z();
+		const SlSimdMath::SlVector4 velocity(car->GetLinVelocity());
+		data.m_xyz[racer][0] = position.X() - velocity.X() * behind;
+		data.m_xyz[racer][1] = position.Y() - velocity.Y() * behind;
+		data.m_xyz[racer][2] = position.Z() - velocity.Z() * behind;
 	}
 	SlRenderer::AddRenderTask(track, &Track::FramePositions_Task, &data, sizeof(data));
 	++SeTickRate::g_statRacerFrames;

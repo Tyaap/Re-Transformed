@@ -169,18 +169,11 @@ namespace
 	}
 }
 
-int SeAnimationSample::Enabled()
-{
-	static const int off = getenv("SART_NOPOSESAMPLE") != 0 && getenv("SART_NOPOSESAMPLE")[0] == '1'
-		|| getenv("SART_NOPOSEBLEND") != 0 && getenv("SART_NOPOSEBLEND")[0] == '1' ? 1 : 0;
-	return SeTickRate::g_uncapped != 0 && off == 0 ? 1 : 0;
-}
-
 void SeAnimationSample::RecordEvaluation(SeInstanceAnimatorNode* animator, const SeAnimatorStream* streams, unsigned int streamCount,
 	unsigned int joints, const SlAnimBlendLeaf* leaves, unsigned int leafCount, const SlAnimBlendBranch* branches,
 	unsigned int branchCount)
 {
-	if (Enabled() == 0 || leaves == 0 || leafCount == 0 || (branchCount != 0 && branches == 0))
+	if (leaves == 0 || leafCount == 0 || (branchCount != 0 && branches == 0))
 	{
 		return;
 	}
@@ -242,10 +235,6 @@ void SeAnimationSample::RecordEvaluation(SeInstanceAnimatorNode* animator, const
 
 void SeAnimationSample::RecordOverrides(SeInstanceAnimatorNode* animator)
 {
-	if (Enabled() == 0)
-	{
-		return;
-	}
 	const SampleMap::iterator found = Samples().find(animator);
 	const SlSkeletonPose* const pose = animator->m_pAnim;
 	if (found == Samples().end() || pose == 0 || pose->m_jointCount == 0)
@@ -312,7 +301,7 @@ int SeAnimationSample::Evaluate(SeInstanceAnimatorNode* animator, unsigned int t
 	int* settled)
 {
 	const SampleMap::iterator found = Samples().find(animator);
-	if (Enabled() == 0 || found == Samples().end())
+	if (found == Samples().end())
 	{
 		return 0;
 	}

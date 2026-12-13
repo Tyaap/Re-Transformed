@@ -15,7 +15,6 @@ SeClockManager* SeClockManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A36C
 // Not from the original game: the uncapped frame rate work (SeTickRate.h).
 unsigned int SeTickRate::g_rate = SeTickRate::kBaseRate;
 unsigned int SeTickRate::g_fastTick = 0;
-unsigned int SeTickRate::g_tickGroups = 0;
 unsigned int SeTickRate::g_statFastRecorded = 0;
 unsigned int SeTickRate::g_statFastSkipped = 0;
 unsigned int SeTickRate::g_statFastSkipFlags = 0;
@@ -25,7 +24,6 @@ unsigned int SeTickRate::g_statCatchUp = 0;
 unsigned int SeTickRate::g_statHeldReserve = 0;
 unsigned int SeTickRate::g_statRenderEstimateUs = 0;
 unsigned int SeTickRate::g_statBuildEstimateUs = 0;
-unsigned int SeTickRate::g_uncapped = 0;
 unsigned int SeTickRate::g_renderOnlyFrame = 0;
 float SeTickRate::g_renderDt = 1.0f / 60.0f;
 float SeTickRate::g_alpha = 0.0f;
@@ -44,10 +42,8 @@ unsigned int SeTickRate::g_rateAuto = 0;
 unsigned int SeTickRate::g_raceLoaded = 0;
 unsigned int SeTickRate::g_racingTick = 0;
 unsigned int SeTickRate::g_raceCapDrops = 0;
-unsigned int SeTickRate::g_noConvert = 0;
 unsigned int SeTickRate::g_statRace = 0;
 unsigned int SeTickRate::g_clockSteps = 0;
-unsigned int SeTickRate::g_blendSpan = 1;
 float SeTickRate::g_renderBehind = 0.0f;
 float SeTickRate::g_renderAhead = 0.0f;
 float SeTickRate::g_renderStepBehind = 0.0f;

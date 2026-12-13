@@ -70,9 +70,8 @@ public:
 	// handshake (particles, the clock).
 	void RunSimulationTick();
 	void RunFrameEnd();
-	// Uncapped (SeTickRate::g_uncapped): a simulation tick and the frame end when the scheduler says
-	// one is due, else a render-only frame (RenderManagers alone).
-	void RunUncappedFrame();
+	// The running pass: the fast and 60 Hz ticks that fell due on the real-time timeline, then a frame
+	// when one may be built (SeApp.cpp).
 	void RunTickGroupFrame();
 	int ASCIISanitiseString(SlStringT<char>&);  // 0x00504DA0
 	void OnSynchronisedUpdate();  // 0x00504EB0

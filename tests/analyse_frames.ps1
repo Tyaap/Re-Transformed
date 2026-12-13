@@ -130,8 +130,7 @@ public static class SartFrames
             }
         }
 
-        // shown time in ms: the steps plus alpha, at 60 a second (the uncapped loop draws one step behind that; the
-        // capped loop shows each update whole)
+        // shown time in ms: the steps plus alpha, at 60 a second (the loop draws one step behind that)
         double[] shown = new double[n];
         for (int i = 0; i < n; i++) shown[i] = (tick[i] + alpha[i]) * 1000.0 / 60.0;
 

@@ -79,19 +79,13 @@ void SePhysicsManager::OnClose()
 
 void SePhysicsManager::OnPreUpdate()
 {
-	if (SeTickRate::g_tickGroups != 0)
-	{
-		// the tick groups: the steps run as fast ticks (SePhysicsManager_Tick), the rest at the slow tick's end
-		// (SePhysicsManager_EndTicks), each one fast tick long
-		m_pPhysicsManager->m_stepLength = SeTickRate::Dt();
-		m_pPhysicsManager->BeginTicks(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
-		return;
-	}
-	m_pPhysicsManager->OnUpdate(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameSteps);
-	SlPhysicsManager::UpdateConnection();
+	// not the original's OnUpdate(frameTime, frameSteps) and UpdateConnection: the tick groups run the steps as fast
+	// ticks (SePhysicsManager_Tick), the rest at the slow tick's end (SePhysicsManager_EndTicks), each one fast tick long
+	m_pPhysicsManager->m_stepLength = SeTickRate::Dt();
+	m_pPhysicsManager->BeginTicks(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
 }
 
-// Not in the original: the tick groups (SeApp::RunUncappedFrame). One physics step, as a fast tick.
+// Not in the original: the tick groups (SeApp::RunTickGroupFrame). One physics step, as a fast tick.
 void SePhysicsManager_Tick()
 {
 	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;

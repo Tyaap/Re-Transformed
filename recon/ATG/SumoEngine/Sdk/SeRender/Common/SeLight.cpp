@@ -428,10 +428,7 @@ namespace
 
 	void SeLight_Forget(SeInstanceLightNode* node)
 	{
-		if (SeTickRate::g_uncapped != 0)
-		{
-			g_SeLight_Blends.erase(node);
-		}
+		g_SeLight_Blends.erase(node);
 	}
 
 	// the light sent its world and data to the renderer in this tick
@@ -478,10 +475,6 @@ namespace
 // every light still between two sends: its blend for this display frame (SeWindowManager_InterpolateRenderFrame)
 void SeLight_InterpolateRenderFrame(unsigned int tick, float alpha)
 {
-	if (SeTickRate::g_uncapped == 0)
-	{
-		return;
-	}
 	for (std::unordered_map<SeInstanceLightNode*, SeLightBlend>::iterator it = g_SeLight_Blends.begin(); it != g_SeLight_Blends.end(); ++it)
 	{
 		SeInstanceLightNode* const node = it->first;
@@ -780,7 +773,7 @@ void SeInstanceLightNode::OnUpdatedWorldMatrix()
 		SlSimdMath::SlVec(m_world.row[3]).Store(&task.m_world[12]);
 		task.m_data = *static_cast<SeLightData*>(this);
 		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::UpdateTask, &task, sizeof(task));
-		if (SeTickRate::g_uncapped != 0 && (m_lightFlags & 0x80) == 0)
+		if ((m_lightFlags & 0x80) == 0)
 		{
 			SeLight_Record(this, task.m_world, task.m_data);
 		}

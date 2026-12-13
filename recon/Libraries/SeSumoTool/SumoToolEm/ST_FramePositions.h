@@ -7,7 +7,7 @@
 // moved along its screen velocity between its last two ticks by how far the frame is from the tick
 // (SeTickRate::g_frameOffset); a jump between two ticks (a new target, the view's edge) moves nothing. Markers that
 // turn or grow (the lock-on ring, the incoming weapon arrows) can have their rotation and scale follow the same way.
-// The states are put back after the HUD is drawn. SART_NOHUDFRAME=1 keeps the ticks' states.
+// The states are put back after the HUD is drawn.
 
 // what of the object's state follows the frame's time (only what the HUD code overrides: the rest is the object's
 // animation, shown at the frame's time already)

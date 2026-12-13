@@ -444,7 +444,7 @@ namespace
 	// a 60 Hz update under a ColourMotion is kept with its target and rate; each display frame of the tick after it
 	// sends the colour moved on toward the target by the frame's time past the tick, so the fade is where it would
 	// be then (no lag, never past the target). A fade the next update does not carry on is sent once more as the
-	// update left it. Other changes are drawn as the original does. SART_NOCOLOURFRAME=1 keeps the ticks' colours.
+	// update left it. Other changes are drawn as the original does.
 	struct ColourTrack
 	{
 		float m_colour[4];
@@ -457,18 +457,8 @@ namespace
 	const SeInstanceEntityNode::ColourMotion* g_SeEntity_ColourMotion = 0;
 	std::unordered_map<SeInstanceEntityNode*, ColourTrack> g_SeEntity_Colours[2];  // multiply, add
 
-	int SeEntity_ColoursOff()
-	{
-		static const int off = getenv("SART_NOCOLOURFRAME") != 0 && getenv("SART_NOCOLOURFRAME")[0] == '1' ? 1 : 0;
-		return off;
-	}
-
 	void SeEntity_TrackColour(SeInstanceEntityNode* node, const float* colour, unsigned int mask, unsigned int add)
 	{
-		if (SeTickRate::g_uncapped == 0 || SeEntity_ColoursOff() != 0)
-		{
-			return;
-		}
 		std::unordered_map<SeInstanceEntityNode*, ColourTrack>& colours = g_SeEntity_Colours[add != 0 ? 1 : 0];
 		const SeInstanceEntityNode::ColourMotion* const motion = g_SeEntity_ColourMotion;
 		if (SeTickRate::g_inSlowUpdate == 0 || motion == 0)
@@ -785,19 +775,14 @@ void SeInstanceEntityNode::OnUpdatedWorldMatrix()
 		pose = animator->m_pAnim;
 		payload->m_pUserFloats = pose != 0 ? pose->m_pWorldFloats[pose->m_current] : 0;
 	}
-	// SART_NOPOSEBLEND=1, for the tests: poses shown as the ticks left them
-	static const int noPoseBlend = getenv("SART_NOPOSEBLEND") != 0 && getenv("SART_NOPOSEBLEND")[0] == '1' ? 1 : 0;
-	if (SeTickRate::g_uncapped != 0 && held.Get() != 0 && noPoseBlend == 0)
+	if (held.Get() != 0)
 	{
 		SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(held.Get());
 		SeEntity_RecordPose(this, animator->m_pAnim, payload->m_pBoneMatrices, payload->m_pUserFloats);
 		SeAnimationSample::RecordOverrides(animator);
 	}
 	RenderCommand_Submit(payload);
-	if (SeTickRate::g_uncapped != 0)
-	{
-		g_SeEntity_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
-	}
+	g_SeEntity_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
 }
 
 // the blended world of one entity for this display frame: the same render task as a tick's, without a pose
@@ -821,21 +806,14 @@ void SeInstanceEntityNode::InterpolateRenderFrame(unsigned int tick, float alpha
 
 void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)
 {
-	if (SeTickRate::g_uncapped != 0)
-	{
-		g_SeEntity_Interpolation.Remove(node);
-		SeEntity_ForgetPose(node);
-		g_SeEntity_Colours[0].erase(node);
-		g_SeEntity_Colours[1].erase(node);
-	}
+	g_SeEntity_Interpolation.Remove(node);
+	SeEntity_ForgetPose(node);
+	g_SeEntity_Colours[0].erase(node);
+	g_SeEntity_Colours[1].erase(node);
 }
 
 void SeInstanceEntityNode::InterpolateColours(float offset)
 {
-	if (SeTickRate::g_uncapped == 0 || SeEntity_ColoursOff() != 0)
-	{
-		return;
-	}
 	// the time past the tick (not before it, at most two ticks on)
 	const float time = offset < 0.0f ? 0.0f : (offset > 0.034f ? 0.034f : offset);
 	for (unsigned int add = 0; add < 2; ++add)
@@ -903,10 +881,7 @@ void SeInstanceEntityNode::SnapInterpolation(SeInstanceEntityNode* node)
 // any graph node: a no-op unless it is an entity that moved (SeWindowManager_SnapTree)
 void SeEntity_SnapInterpolationKey(void* key)
 {
-	if (SeTickRate::g_uncapped != 0)
-	{
-		SeTickRate::g_statSnapNodes += g_SeEntity_Interpolation.Snap(key, SeTickRate::g_simTick);
-	}
+	SeTickRate::g_statSnapNodes += g_SeEntity_Interpolation.Snap(key, SeTickRate::g_simTick);
 }
 
 // render thread: an entity in the scene (graph flag 0x2) has its model's pose reset to the bind

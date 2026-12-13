@@ -764,11 +764,10 @@ void LightSetInfo::BlendWindow(SlRenderContext& context, SeWindowNode* window)
 		const LightSetWindowMap::const_iterator found = m_windows[map].find(window);
 		if (found != m_windows[map].end() && found->second.m_pPair != 0)
 		{
-			// not in the original: uncapped, the blend at the frame's time, moved on from the update's by its speed
-			// (clamped to the transition); SART_NOLIGHTSETFRAME=1 draws the update's
-			static const int off = getenv("SART_NOLIGHTSETFRAME") != 0 && getenv("SART_NOLIGHTSETFRAME")[0] == '1' ? 1 : 0;
+			// not in the original: the blend at the frame's time, moved on from the update's by its speed (clamped to
+			// the transition)
 			float blend = found->second.m_blend;
-			if (SeTickRate::g_uncapped != 0 && off == 0 && found->second.m_rate != 0.0f)
+			if (found->second.m_rate != 0.0f)
 			{
 				float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
 				offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);

@@ -74,8 +74,7 @@ public:
 	// overrides it for debugging).
 	unsigned int m_maxFps; // "maxfps" in <screenmode>: the most frames a second (0, the default: no limit but vsync;
 	//   under 30: 30)
-	// frames on their own timeline (always; SART_UNCAPPED=0 the original's loop) and their limit (SART_FRAMECAP)
-	unsigned int m_uncapped;
+	// the frame limit (m_maxFps; SART_FRAMECAP overrides it)
 	unsigned int m_frameCap;
 	// Not from the original game: "anisotropy" in <options>, the anisotropic filtering of textures in steps (0, the
 	// default and the original's: as each material asks; 1 to 4, at least 2x, 4x, 8x and 16x:

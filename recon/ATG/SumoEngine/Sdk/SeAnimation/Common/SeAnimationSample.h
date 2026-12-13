@@ -6,7 +6,7 @@
 // game sets (SetJointMatrix) between the last two values it gave them. Shown one tick behind, as the world matrices
 // are. A loop that wraps between two ticks plays on through its start, as the original did at 60 Hz. When the tick
 // changed the blend tree (a stream started or stopped), the frame falls back to blending the two poses
-// (SeEntity_SendPoses). SART_NOPOSESAMPLE=1 always blends.
+// (SeEntity_SendPoses).
 
 class SeInstanceAnimatorNode;
 struct SeAnimatorStream;
@@ -15,8 +15,6 @@ class SlAnimBlendBranch;
 
 namespace SeAnimationSample
 {
-	// on: the uncapped loop is running and SART_NOPOSESAMPLE is not set
-	int Enabled();
 
 	// the tick's blend tree (SeInstanceAnimatorNode::OnUpdate): the streams it was made from (those whose animation
 	// does not fit the skeleton made no leaf), its leaves and its branches

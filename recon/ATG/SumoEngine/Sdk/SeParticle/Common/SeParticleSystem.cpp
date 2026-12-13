@@ -755,7 +755,6 @@ SeParticleSystemFrameState& SeParticleSystem_FrameState(const SeInstanceParticle
 	if (state == 0)
 	{
 		state = static_cast<SeParticleSystemFrameState*>(_aligned_malloc(sizeof(SeParticleSystemFrameState), 16));
-		SlSimdMath::SlVec::Zero().Store(state->m_renderOffset);
 		state->m_frameSimTick = 0;
 		state->m_frameSimStep = 0.0f;
 	}
@@ -788,12 +787,6 @@ void SeInstanceParticleSystemNode::OnUpdateForSceneManagerTask(SlRenderContext& 
 		return;
 	}
 	m_sceneTask->m_passFlags = update->m_forceOpaquePass != 0 ? 1 : 4;
-	const bool offset = update->m_renderOffset[0] != 0.0f || update->m_renderOffset[1] != 0.0f || update->m_renderOffset[2] != 0.0f;
-	if (offset || SeTickRate::g_uncapped != 0)
-	{
-		SlSimdMath::SlVec(_mm_set_ps(0.0f, update->m_renderOffset[2], update->m_renderOffset[1], update->m_renderOffset[0]))
-			.Store(SeParticleSystem_FrameState(this).m_renderOffset);
-	}
 	if (update->m_hasBounds != 0)
 	{
 		if (update->m_hasMatrix != 0)
@@ -1102,7 +1095,6 @@ void SeInstanceParticleSystemNode::OnRender()
 			update->m_forceOpaquePass =
 				definition != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(definition)->m_flags & 0x40) != 0 ? 1 : 0;
 			update->m_hasMatrix = 0;
-			memset(update->m_renderOffset, 0, sizeof(update->m_renderOffset));
 			if (_mm_movemask_ps(_mm_cmpeq_ps(SlVec(m_sceneTask->m_matrix.row[3]).m, SlVec(m_world.row[3]).m)) != 0xF)
 			{
 				update->m_hasMatrix = 1;
@@ -1134,7 +1126,6 @@ void SeInstanceParticleSystemNode::OnUpdatedWorldMatrix()
 	}
 	update->m_hasMatrix = 1;
 	SlSimdMath::CopyMatrix(update->m_world, m_world);
-	memset(update->m_renderOffset, 0, sizeof(update->m_renderOffset));
 	update->m_forceOpaquePass =
 		GetDefinition() != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(GetDefinition().Get())->m_flags & 0x40) != 0 ? 1 : 0;
 	if (_mm_movemask_ps(_mm_cmple_ps(SlSimdMath::SlVec(update->m_bounds.m_min).m, SlSimdMath::SlVec(update->m_bounds.m_max).m)) != 0xF)
@@ -1142,10 +1133,7 @@ void SeInstanceParticleSystemNode::OnUpdatedWorldMatrix()
 		update->m_hasBounds = 0;
 	}
 	RenderCommand_Submit(update);
-	if (SeTickRate::g_uncapped != 0)
-	{
-		g_SeParticleSystem_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
-	}
+	g_SeParticleSystem_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
 }
 
 // the blended world of one system for this display frame, with the bounds the tick sent (the scene task only
@@ -1171,10 +1159,6 @@ void SeParticleSystem_SendInterpolatedWorld(void* key, const float* world, void*
 	update->m_bounds.m_max = bounds.m_max;
 	update->m_hasMatrix = 1;
 	memcpy(&update->m_world.row[0].X(), world, 16 * sizeof(float));
-	for (int axis = 0; axis < 3; ++axis)
-	{
-		update->m_renderOffset[axis] = world[12 + axis] - (&node->m_world.row[3].X())[axis];
-	}
 	const SeNodeBase* const definition = node->GetDefinition();
 	update->m_forceOpaquePass =
 		definition != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(definition)->m_flags & 0x40) != 0 ? 1 : 0;
@@ -1184,31 +1168,18 @@ void SeParticleSystem_SendInterpolatedWorld(void* key, const float* world, void*
 
 void SeInstanceParticleSystemNode::InterpolateRenderFrame(unsigned int tick, float alpha)
 {
-	// SART_NOPARTICLEBLEND=1, for the frame capture tests only: systems drawn where the last tick left them, ahead
-	// of the blended cars (the exhaust flicker tests\analyse_frames.ps1 must find)
-	static const int noBlend = getenv("SART_NOPARTICLEBLEND") != 0 && getenv("SART_NOPARTICLEBLEND")[0] == '1' ? 1 : 0;
-	if (noBlend != 0)
-	{
-		return;
-	}
 	g_SeParticleSystem_Interpolation.Emit(tick, alpha, &SeParticleSystem_SendInterpolatedWorld, 0);
 }
 
 // any graph node: a no-op unless it is a particle system that moved (SeWindowManager_SnapTree)
 void SeParticleSystem_SnapInterpolationKey(void* key)
 {
-	if (SeTickRate::g_uncapped != 0)
-	{
-		SeTickRate::g_statSnapNodes += g_SeParticleSystem_Interpolation.Snap(key, SeTickRate::g_simTick);
-	}
+	SeTickRate::g_statSnapNodes += g_SeParticleSystem_Interpolation.Snap(key, SeTickRate::g_simTick);
 }
 
 void SeInstanceParticleSystemNode::ForgetInterpolation(SeInstanceParticleSystemNode* node)
 {
-	if (SeTickRate::g_uncapped != 0)
-	{
-		g_SeParticleSystem_Interpolation.Remove(node);
-	}
+	g_SeParticleSystem_Interpolation.Remove(node);
 }
 
 // The billboards of a container's read buffer written into the particle manager's shared streams
@@ -1295,24 +1266,8 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 		const SlVector4* const sides = buffer.m_streams[8];
 		const SlVector4* const ups = buffer.m_streams[9];
 		const SlVec scale255 = SlVec::Splat(255.0f);
-		// uncapped frames between ticks: a world space particle is drawn where it was when the blended cars were
-		// (behind = how far the display frame is behind the last tick, in seconds). The tick moved it by its
-		// velocity times the step, so position - velocity * behind is the blend of its two tick positions; one
-		// younger than that did not exist yet at the drawn time. Local space particles ride the blended system
-		// matrix already, and the capped loop draws the tick (behind 0).
-		const SlVector4* const ages = buffer.m_streams[0];
-		// the particles stepped on each display frame (SeParticleManager_Frame) are already where the frame is
-		const int frameSim = SeParticleManager_FrameSimEnabled();
-		const float behind = frameSim != 0 ? 0.0f : SeTickRate::g_renderBehind;
-		const SlVec renderOffset(behind > 0.0f ? SlVec(SeParticleSystem_FrameState(this).m_renderOffset) : SlVec::Zero());
-		const SlVec perSecond = SlVec::Splat(behind > 0.0f ? 1.0f / behind : 0.0f);
-		const int pullBack = behind > 0.0f && ages != 0
-			&& (GetDefinitionPtr() == 0 || (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & 1) != 0)
-			? 1 : 0;
-		// the tick groups: a frame past the 60 Hz tick (the fast ticks after it moved the cars on) draws a world space
-		// particle as far further along its velocity
-		const float ahead = frameSim != 0 ? 0.0f : SeTickRate::g_renderAhead;
-		const int pushOn = ahead > 0.0f && (GetDefinitionPtr() == 0 || (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & 1) != 0) ? 1 : 0;
+		// (not in the original: the particles are stepped on each display frame, SeParticleManager_Frame, so they are
+		// already where the frame is)
 		if (buffer.m_count != count)
 		{
 			vertexStream.Get()->m_platform.Unlock(context);
@@ -1345,28 +1300,7 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 				corner2 = SlVec(corner2) + offset;
 				corner3 = SlVec(corner3) + offset;
 			}
-			SlVector4 position = positions[i];
-			if (pullBack != 0)
-			{
-				// one born after the drawn time goes back to where it was born (along the emitter's tick path), then
-				// with the emitter to its blended place: the share of the system's offset it had not yet lived
-				// (an emitter fixed to the system: born at the drawn time, it sits on the blended nozzle). Hiding
-				// them instead thins the flame most on tick frames, where behind is largest: a flicker
-				const float age = ages[i].X();
-				if (age < behind)
-				{
-					position = SlVec(position) - SlVec(velocities[i]) * SlVec::Splat(age)
-						+ renderOffset * (SlVec::Splat(behind - age) * perSecond);
-				}
-				else
-				{
-					position = SlVec(position) - SlVec(velocities[i]) * SlVec::Splat(behind);
-				}
-			}
-			else if (pushOn != 0)
-			{
-				position = SlVec(position) + SlVec(velocities[i]) * SlVec::Splat(ahead);
-			}
+			const SlVector4 position = positions[i];
 			const unsigned short first = static_cast<unsigned short>(static_cast<unsigned short>(drawn) * 4);
 			const unsigned short second = static_cast<unsigned short>(first + 1);
 			const unsigned short third = static_cast<unsigned short>(first + 2);

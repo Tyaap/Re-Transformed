@@ -6051,9 +6051,7 @@ void Racer::OnUpdateNodeTransform(float dt)
 // in the 60 Hz update.
 static int Racer_PartsPerStep()
 {
-	// SART_NOPARTSTEP=1 keeps them in the 60 Hz update (for comparison)
-	static const int off = getenv("SART_NOPARTSTEP") != 0 && getenv("SART_NOPARTSTEP")[0] == '1';
-	return off == 0 && SeTickRate::TicksPerBaseTick() > 1 && SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running != 0;
+	return SeTickRate::TicksPerBaseTick() > 1 && SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running != 0;
 }
 
 // the original's part updates for the racer's current vehicle (the car's skid marks only with skidMarks)
@@ -6071,12 +6069,8 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 			vehicle->UpdateWheelTurn(dt);
 			vehicle->UpdateWheelPosition(dt);
 			// the skid marks' points stay the 60 Hz update's; each step draws its own point past them, so the marks
-			// reach the wheels every frame (SART_NOSKIDTIP=1: not)
-			static const int noTip = getenv("SART_NOSKIDTIP") != 0 && getenv("SART_NOSKIDTIP")[0] == '1' ? 1 : 0;
-			if (noTip == 0)
-			{
-				vehicle->UpdateSkidMarks(dt, 1);
-			}
+			// reach the wheels every frame
+			vehicle->UpdateSkidMarks(dt, 1);
 		}
 		vehicle->UpdatePropPositions(dt);
 		vehicle->UpdateThrusterPositions(dt);

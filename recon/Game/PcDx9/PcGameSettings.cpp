@@ -14,7 +14,6 @@
 #include "Libraries/SumoPlatform/Common/SumoPlatformLanguage.h"
 #include "SlPhysics/Common/SlXml.h"
 #include "SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlSceneManager/Common/SlSceneSSAOTask.h"
 #include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
@@ -55,7 +54,6 @@ void PcGameSettings::SetDefaults()
 	// not the original's 60: no frame limit beyond vsync (the simulation is always 240 Hz: SeApp, SART_SIMRATE)
 	m_maxFps = 0;
 	m_anisotropy = 0;
-	m_uncapped = 1;
 	m_frameCap = 0;
 }
 
@@ -142,8 +140,6 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 	}
 
 	// not in the original: the simulation runs at 240 Hz, so frames are always off its timeline, limited to maxfps
-	// (SART_UNCAPPED=0 brings back the original's loop for debugging)
-	m_uncapped = 1;
 	m_frameCap = m_maxFps;
 	return 1;
 }
@@ -165,14 +161,13 @@ namespace
 }
 
 // Not in the original game: settings from the environment override settings.xml, so an automated run can pick the
-// frame-rate mode and a window without touching the player's file. SART_UNCAPPED (1: frames on their own timeline),
-// SART_FRAMECAP (their limit, 0 none) and SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by
-// SeApp, overrides the 240 Hz simulation); SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL,
+// frame-rate mode and a window without touching the player's file. SART_FRAMECAP (the frame limit, 0 none) and
+// SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides the 240 Hz simulation);
+// SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL,
 // SART_TEXTURELEVEL and SART_ANISOTROPY override those settings; SART_MOTIONBLUR and
 // SART_AMBIENTOCCLUSION override "motionblur" and "ambientocclusion".
 void PcGameSettings::ApplyEnvironment()
 {
-	PcGameSettings_EnvUInt("SART_UNCAPPED", m_uncapped);
 	PcGameSettings_EnvUInt("SART_FRAMECAP", m_frameCap);
 	PcGameSettings_EnvUInt("SART_VSYNC", m_vsync);
 	PcGameSettings_EnvUInt("SART_MOTIONBLUR", m_motionBlur);
@@ -279,10 +274,8 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_height = Settings().m_height;
 	SeApp::ms_pSingleton->m_settings.m_displayColourBits = Settings().m_bpp;
 	SeApp::ms_pSingleton->m_settings.m_displaySettingDC = Settings().m_vsync;
-	if (Settings().m_uncapped != 0)
 	{
-		// frames no longer tied to the 60 Hz update: the present limiter at the cap (or off)
-		SeTickRate::g_uncapped = 1;
+		// not in the original: frames are not tied to the 60 Hz update, so the present limiter is at the cap (or off)
 		const unsigned int cap = Settings().m_frameCap;
 		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 30 ? 30 : cap) : 0.0;
 	}

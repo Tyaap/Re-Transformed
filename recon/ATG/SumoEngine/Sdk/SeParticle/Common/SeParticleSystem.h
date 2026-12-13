@@ -102,9 +102,6 @@ public:
 // Not in the original: a particle system node's uncapped loop state, kept beside the node (the node keeps its size)
 struct SeParticleSystemFrameState
 {
-	// (render thread) where the blended system sits relative to its last tick: young world space particles are
-	// drawn shifted by it, at the nozzle of the blended car
-	SlSimdMath::SlVector4 m_renderOffset;
 	// (the particles stepped on each display frame: SeParticleManager_Frame) the 60 Hz tick the graph last updated
 	// the node in (SeParticleManager_SlowTick), and the time its frame step simulates
 	unsigned int m_frameSimTick;

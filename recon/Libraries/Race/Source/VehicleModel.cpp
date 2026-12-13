@@ -122,15 +122,10 @@ namespace
 		float m_rate;
 	};
 
-	// not in the original: uncapped, the render thread draws the vehicle's lights and tank tracks at the frame's time
-	// (the level or scroll moved on by its speed x the frame's offset); SART_NOVEHICLEFRAME=1 draws the update's
+	// not in the original: the render thread draws the vehicle's lights and tank tracks at the frame's time (the level
+	// or scroll moved on by its speed x the frame's offset)
 	float VehicleModel_FrameOffset()
 	{
-		static const int noFrame = getenv("SART_NOVEHICLEFRAME") != 0 && getenv("SART_NOVEHICLEFRAME")[0] == '1' ? 1 : 0;
-		if (SeTickRate::g_uncapped == 0 || noFrame != 0)
-		{
-			return 0.0f;
-		}
 		const float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
 		return offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
 	}

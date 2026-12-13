@@ -14,12 +14,7 @@ namespace SeTickRate
 	const unsigned int kBaseRate = 60;
 	const unsigned int kMaxRate = 240;
 
-	// Uncapped: the update runs on its own real-time timeline (SeFrameScheduler) and every display
-	// frame renders. 0, the default, is the original loop: one update and one render a frame, the
-	// present limited to 60 a second. Set from settings.xml (<framerate><uncapped>).
-	extern unsigned int g_uncapped;
-
-	// Set by the loop when uncapped, for the render path. g_renderOnlyFrame: this frame renders
+	// Set by the loop (SeApp::RunTickGroupFrame), for the render path. g_renderOnlyFrame: this frame renders
 	// without a simulation tick before it (the update and the synchronised update did not run).
 	// g_renderDt: the real time since the last frame rendered, in seconds. g_alpha: how far the
 	// frame is between the last tick and the next, 0 to 1 (for interpolation).
@@ -27,18 +22,13 @@ namespace SeTickRate
 	extern float g_renderDt;
 	extern float g_alpha;
 
-	// Uncapped: the 60 Hz steps the scheduler owes the update about to run, which the clock then takes exactly
-	// (SeClockManager::OnSynchronisedUpdateClock, called just before that update); 0, the original, lets the clock
-	// measure its own frame time (averaged over 10 frames, so its steps need not match the ticks the scheduler
-	// counted, and a 0- or 2-step update shows as a stall and a jump).
+	// The 60 Hz steps the scheduler owes the update about to run, which the clock then takes exactly
+	// (SeClockManager::OnSynchronisedUpdateClock, called just before that update); 0 (while the app closes) lets the
+	// clock measure its own frame time as the original did (averaged over 10 frames).
 	extern unsigned int g_clockSteps;
 
-	// Uncapped: the 60 Hz steps the last update advanced (1 to 4), which the blend from the state before it to the
-	// state after it spans.
-	extern unsigned int g_blendSpan;
-
 	// Render thread: how far (seconds) the frame being drawn is behind the newest tick, set by a render task queued
-	// with the frame's blended matrices (SeWindowManager_InterpolateRenderFrame); 0 when not uncapped. Effects
+	// with the frame's blended matrices (SeWindowManager_InterpolateRenderFrame). Effects
 	// built from world-space points at tick positions (vapour trails) pull their newest point back by it, so they
 	// stay on the blended car.
 	extern float g_renderBehind;
@@ -47,10 +37,10 @@ namespace SeTickRate
 	extern float g_renderAhead;
 	// Render thread: how far (seconds) the frame being drawn is behind the newest physics step (the fast tick with
 	// the tick groups, else the end of the last update): what steps every physics step (the water's waves) is drawn
-	// moved back by it. Set with g_renderBehind; 0 when not uncapped.
+	// moved back by it. Set with g_renderBehind.
 	extern float g_renderStepBehind;
 	// Main thread, for the frame being built (set by SeWindowManager_InterpolateRenderFrame before the render traversal):
-	// how far (seconds) the frame's time is past the last 60 Hz tick, negative when behind it; 0 when not uncapped.
+	// how far (seconds) the frame's time is past the last 60 Hz tick, negative when behind it.
 	// The HUD moves the markers it placed at the tick by it (SumoToolFrame_Track).
 	extern float g_frameOffset;
 	// self test: window camera records that started a new blend (and why: 1 new, 2 other camera, 4 skipped ticks,
@@ -95,18 +85,6 @@ namespace SeTickRate
 	// self test: window cameras drawn blended over a whole 60 Hz tick (moved only by the 60 Hz update: the intro)
 	extern unsigned int g_statCamSpans;
 
-	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
-	// advanced span steps: the frame shows the state one step behind now, so the time drawn moves on evenly
-	// whether the last update took one step or caught up several ((span - 1 + alpha) / span).
-	inline float BlendFraction(float alpha, unsigned int span)
-	{
-		if (span <= 1)
-		{
-			return alpha;
-		}
-		return (static_cast<float>(span - 1) + alpha) / static_cast<float>(span);
-	}
-
 	// Counts the simulation ticks the uncapped loop has run (wraps). The interpolation tables compare it with the
 	// tick a node last moved in.
 	extern unsigned int g_simTick;
@@ -148,11 +126,6 @@ namespace SeTickRate
 	// run on every (rate / 60)th tick). Stays 60 until the fast group is converted.
 	extern unsigned int g_rate;
 
-	// Uncapped: the tick groups (Plan C 3) are on. Each fast tick is one physics step on the g_rate timeline; the
-	// slow group (the input and the rest of the update) runs around the steps of each 60 Hz tick, at the fast
-	// ticks that begin and end it. SART_TICKGROUPS=0 keeps Plan A's loop (one update with all its steps).
-	extern unsigned int g_tickGroups;
-
 	// The rate ladder (Plan C section 10, not in the original). The rate is fixed while a race is loaded: g_rateWanted
 	// is the rate to run once none is (g_raceLoaded, set by the race library's World); SART_SIMRATE=auto (g_rateAuto)
 	// starts at 240 and, after kLadderDrops tick-cap drops (the backlog over the clock's clamp) while racing, steps the
@@ -163,10 +136,6 @@ namespace SeTickRate
 	extern unsigned int g_racingTick;
 	extern unsigned int g_raceCapDrops;
 	const unsigned int kLadderDrops = 3;
-
-	// a test switch (SART_NOCONVERT, read at start): each bit makes a helper below the identity at every rate, to find
-	// a conversion's effect: 1 PerTick, 2 Fraction, 4 FractionToTarget, 8 Factor, 16 Ticks
-	extern unsigned int g_noConvert;
 
 	inline unsigned int Rate()
 	{
@@ -202,7 +171,7 @@ namespace SeTickRate
 	// T1 (amount per tick): an amount added each 60 Hz tick, for a tick n long.
 	inline float PerTick(float perBaseTick, float n)
 	{
-		return n == 1.0f || (g_noConvert & 1u) != 0 ? perBaseTick : perBaseTick * n;
+		return n == 1.0f ? perBaseTick : perBaseTick * n;
 	}
 
 	// T2 (fraction per tick, "x += (target - x) * r"): the fraction r of a 60 Hz tick, for a tick n
@@ -210,7 +179,7 @@ namespace SeTickRate
 	// (a blend that overshoots has no compounding form).
 	inline float Fraction(float r, float n)
 	{
-		if (n == 1.0f || (g_noConvert & 2u) != 0)
+		if (n == 1.0f)
 		{
 			return r;
 		}
@@ -225,7 +194,7 @@ namespace SeTickRate
 	// 60 Hz tick) stays whole, reached in each tick.
 	inline float FractionToTarget(float r, float n)
 	{
-		if (n == 1.0f || r >= 1.0f || (g_noConvert & 4u) != 0)
+		if (n == 1.0f || r >= 1.0f)
 		{
 			return r;
 		}
@@ -237,7 +206,7 @@ namespace SeTickRate
 	// on a fast tick.
 	inline float Factor(float k, float n)
 	{
-		if (n == 1.0f || (g_noConvert & 8u) != 0)
+		if (n == 1.0f)
 		{
 			return k;
 		}
@@ -252,7 +221,7 @@ namespace SeTickRate
 	// nearest whole tick (at least one when the count was not zero).
 	inline unsigned int Ticks(unsigned int baseTicks, float n)
 	{
-		if (n == 1.0f || baseTicks == 0 || (g_noConvert & 16u) != 0)
+		if (n == 1.0f || baseTicks == 0)
 		{
 			return baseTicks;
 		}

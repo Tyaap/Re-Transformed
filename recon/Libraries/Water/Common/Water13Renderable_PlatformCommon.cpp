@@ -373,9 +373,8 @@ void Water13Quad_FillVertices(const Water13Renderable* renderable, Water13Render
 	const Water13QuadPatch* const patch = quad->m_pPatch;
 	const Water13GridCell* const cells = renderable->m_pCells;
 	// not in the original: a filling or draining level drawn at the frame's time, moved back from the newest physics
-	// step's by its speed (as the waves are); SART_NOFILLFRAME=1 draws the newest step's
-	static const int off = getenv("SART_NOFILLFRAME") != 0 && getenv("SART_NOFILLFRAME")[0] == '1' ? 1 : 0;
-	const float rate = off != 0 ? 0.0f : Water13Renderable_FillRate(renderable);
+	// step's by its speed (as the waves are)
+	const float rate = Water13Renderable_FillRate(renderable);
 	SlVector4 top(SlVec(renderable->m_fillTop));
 	if (rate != 0.0f)
 	{

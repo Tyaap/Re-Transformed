@@ -123,11 +123,8 @@ float CarDriveDifferential::GetMaxEngineTorqueForTCS(float dt, float inertia)
 	// tick (the time left in it), as the original does over its one step. Over one fast step it let the wheel spin up
 	// close to the limit every step, for more grip and quicker starts than the original; over a whole 60 Hz step every
 	// fast step it lagged, for less. Exact at 60 Hz (one step, the whole tick left)
-	if ((SeTickRate::g_noConvert & 32) == 0)
-	{
-		const unsigned int perBase = SeTickRate::TicksPerBaseTick();
-		dt = dt * static_cast<float>(perBase - SeTickRate::g_fastTick % perBase);
-	}
+	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+	dt = dt * static_cast<float>(perBase - SeTickRate::g_fastTick % perBase);
 	if (dt > 0.0f)
 	{
 		for (unsigned int i = 0; i < 2; ++i)

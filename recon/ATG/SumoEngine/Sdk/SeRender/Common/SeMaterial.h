@@ -75,9 +75,9 @@ public:
 	unsigned int m_debugUpdate; // +0xE4
 };
 
-// Not in the original (uncapped, every display frame, after the update): the material clock (water, lava and afterburner
+// Not in the original (every display frame, after the update): the material clock (water, lava and afterburner
 // flow) moves on only at each 60 Hz tick; the render thread is given it at the frame's time instead, offset (seconds,
-// SeTickRate::g_frameOffset) from the tick at the clock's rate. SART_NOMATERIALFRAME=1 keeps the tick's time.
+// SeTickRate::g_frameOffset) from the tick at the clock's rate.
 void SeMaterialManager_InterpolateRenderFrame(float offset);
 
 extern SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugMaterial;  // 0x00BC40BC  "SeDebugMaterial"

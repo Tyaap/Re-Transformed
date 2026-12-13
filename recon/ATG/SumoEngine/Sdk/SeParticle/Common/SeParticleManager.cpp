@@ -121,12 +121,6 @@ namespace
 
 void SeParticleEmitter_InterpolateFrame(unsigned int tick, float alpha);
 
-int SeParticleManager_FrameSimEnabled()
-{
-	static const int off = getenv("SART_NOPARTICLEFRAME") != 0 && getenv("SART_NOPARTICLEFRAME")[0] == '1' ? 1 : 0;
-	return off == 0 && SeTickRate::g_uncapped != 0 && SeTickRate::g_tickGroups != 0 ? 1 : 0;
-}
-
 unsigned int SeParticleManager_SlowTick()
 {
 	return g_SeParticle_SlowTicks;

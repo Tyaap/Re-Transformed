@@ -107,15 +107,11 @@ void BoatShadowRenderable::Render(SlRenderContext& context, unsigned int)
 	}
 	// not in the original: the quad is laid at the 60 Hz tick's boat and water; it is drawn moved on by its move over
 	// the last tick times how far the frame is past the tick (the scene object's matrix is the identity)
-	static const int noFrame = getenv("SART_NOSHADOWFRAME") != 0 && getenv("SART_NOSHADOWFRAME")[0] == '1' ? 1 : 0;
-	if (noFrame == 0 && SeTickRate::g_uncapped != 0)
-	{
-		const float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
-		const float shift = (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
-		SlSimdMath::SlMatrix4 world = g_SlMatrix4_Identity;
-		(SlSimdMath::SlVec(m_tickMove) * SlSimdMath::SlVec::Splat(shift) + SlSimdMath::SlVec(g_SlMatrix4_Identity.row[3])).Store(world.row[3]);
-		SlModelLibrary::SetWorldMatrix(context, world);
-	}
+	const float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+	const float shift = (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
+	SlSimdMath::SlMatrix4 world = g_SlMatrix4_Identity;
+	(SlSimdMath::SlVec(m_tickMove) * SlSimdMath::SlVec::Splat(shift) + SlSimdMath::SlVec(g_SlMatrix4_Identity.row[3])).Store(world.row[3]);
+	SlModelLibrary::SetWorldMatrix(context, world);
 	SlRenderState* const state = m_material->m_stateCount != 0 ? m_material->m_pStates : 0;
 	SlRenderStateManager::PushState(context, *state, 1);
 	m_material->Set(context, 0, 0);

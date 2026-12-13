@@ -329,30 +329,18 @@ namespace
 
 void SeInstanceParticleReferenceNode::InterpolateRenderFrame(unsigned int tick, float alpha)
 {
-	// SART_NOREFERENCEBLEND=1 draws the references where the last tick left them
-	static const int off = getenv("SART_NOREFERENCEBLEND") != 0 && getenv("SART_NOREFERENCEBLEND")[0] == '1' ? 1 : 0;
-	if (off != 0)
-	{
-		return;
-	}
 	g_SeParticleReference_Interpolation.Emit(tick, alpha, &SeParticleReference_SendInterpolatedWorld, 0);
 }
 
 void SeInstanceParticleReferenceNode::ForgetInterpolation(SeInstanceParticleReferenceNode* node)
 {
-	if (SeTickRate::g_uncapped != 0)
-	{
-		g_SeParticleReference_Interpolation.Remove(node);
-	}
+	g_SeParticleReference_Interpolation.Remove(node);
 }
 
 // any graph node: a no-op unless it is a reference that moved (SeWindowManager_SnapTree)
 void SeParticleReference_SnapInterpolationKey(void* key)
 {
-	if (SeTickRate::g_uncapped != 0)
-	{
-		SeTickRate::g_statSnapNodes += g_SeParticleReference_Interpolation.Snap(key, SeTickRate::g_simTick);
-	}
+	SeTickRate::g_statSnapNodes += g_SeParticleReference_Interpolation.Snap(key, SeTickRate::g_simTick);
 }
 
 void SeInstanceParticleReferenceNode::OnUpdate()
@@ -384,10 +372,7 @@ void SeInstanceParticleReferenceNode::OnUpdatedWorldMatrix()
 		}
 	}
 	SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnUpdateTask, &m_world, sizeof(m_world));
-	if (SeTickRate::g_uncapped != 0)
-	{
-		g_SeParticleReference_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
-	}
+	g_SeParticleReference_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
 }
 
 void SeInstanceParticleReferenceNode::OnSceneManager_Task(SlRenderContext& context, const SlSimdMath::SlMatrix4& world, unsigned int flags)

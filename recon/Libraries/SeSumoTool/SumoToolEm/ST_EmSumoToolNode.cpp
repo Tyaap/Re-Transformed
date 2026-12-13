@@ -106,12 +106,6 @@ namespace
 		}
 	}
 
-	int SumoToolFrame_Off()
-	{
-		static const int off = getenv("SART_NOHUDFRAME") != 0 && getenv("SART_NOHUDFRAME")[0] == '1' ? 1 : 0;
-		return off;
-	}
-
 	// Before the HUD is drawn: each marker tracked in the newest tick (its state read on the first frame after the
 	// tick) moved (turned, scaled) by its change over the last tick times the frame's offset from the tick, and its
 	// transforms remade. A part that jumped is held; a turn is taken the short way round.
@@ -225,10 +219,10 @@ namespace
 	unsigned int g_SumoToolFader_saved = 0;
 	unsigned int g_SumoToolFader_values[2];
 
-	// the frame's offset from the tick, in 60 Hz frames (0: not uncapped, switched off, or the clock stood)
+	// the frame's offset from the tick, in 60 Hz frames (0: the clock stood)
 	float SumoToolAnim_Shift()
 	{
-		if (SeTickRate::g_uncapped == 0 || SumoToolFrame_Off() != 0 || g_SumoToolAnim_frames <= 0.0f)
+		if (g_SumoToolAnim_frames <= 0.0f)
 		{
 			return 0.0f;
 		}
@@ -332,10 +326,6 @@ namespace
 
 void SumoToolFrame_Track(unsigned int hash, unsigned int parts)
 {
-	if (SeTickRate::g_uncapped == 0 || SumoToolFrame_Off() != 0)
-	{
-		return;
-	}
 	CObjectEntry* const object = g_object_manager.GetSmObject(hash);
 	if (object == 0)
 	{

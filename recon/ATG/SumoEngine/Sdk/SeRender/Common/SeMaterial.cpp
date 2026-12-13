@@ -64,10 +64,9 @@ void SeMaterialManager::RenderThreadSetFrameTime(SlRenderContext&, void* payload
 
 void SeMaterialManager_InterpolateRenderFrame(float offset)
 {
-	static const int noFrame = getenv("SART_NOMATERIALFRAME") != 0 && getenv("SART_NOMATERIALFRAME")[0] == '1' ? 1 : 0;
 	SeMaterialManager* const manager = SeMaterialManager::ms_pSE_RTTI_SINGLETON;
 	const SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
-	if (noFrame != 0 || manager == 0 || clock == 0)
+	if (manager == 0 || clock == 0)
 	{
 		return;
 	}

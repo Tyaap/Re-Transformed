@@ -93,21 +93,14 @@ namespace MiniMap
 namespace
 {
 	// not in the original: the mini map camera follows the player once a 60 Hz tick, so the map (and its icons) stepped
-	// against the blended cars. Uncapped, each tick sends the camera's eye, target and up (with the tick's length) to
+	// against the blended cars. Each tick sends the camera's eye, target and up (with the tick's length) to
 	// the scene task, which keeps their speeds and draws the track with the look-at moved on by the frame's offset.
-	// A move of over 5 m (or a turn of the up of over 0.5) in a tick is a jump (a respot): no speed. SART_NOMAPFRAME=1
-	// draws the tick's view.
+	// A move of over 5 m (or a turn of the up of over 0.5) in a tick is a jump (a respot): no speed.
 	struct MiniMapFrameView
 	{
 		float m_values[3][4];
 		float m_dt;
 	};
-
-	int MiniMap_FrameOff()
-	{
-		static const int off = getenv("SART_NOMAPFRAME") != 0 && getenv("SART_NOMAPFRAME")[0] == '1' ? 1 : 0;
-		return off;
-	}
 }
 
 class SlSceneManager;
@@ -239,16 +232,13 @@ void MiniMap::InstanceNode::OnUpdate()
 	{
 		m_task->m_view = RaceHandler::m_pWorld->m_pMiniMapManager->m_camera.m_view;
 		m_task->m_projection = RaceHandler::m_pWorld->m_pMiniMapManager->m_camera.m_projection;
-		if (SeTickRate::g_uncapped != 0 && MiniMap_FrameOff() == 0)
-		{
-			const SlCameraInfo& info = RaceHandler::m_pWorld->m_pMiniMapManager->m_camera.m_info;
-			MiniMapFrameView frame;
-			memcpy(frame.m_values[0], &info.m_position, sizeof(frame.m_values[0]));
-			memcpy(frame.m_values[1], &info.m_lookAt, sizeof(frame.m_values[1]));
-			memcpy(frame.m_values[2], &info.m_up, sizeof(frame.m_values[2]));
-			frame.m_dt = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
-			SlRenderer::AddRenderTask(this, &InstanceNode::RenderTask_FrameView, &frame, sizeof(frame));
-		}
+		const SlCameraInfo& info = RaceHandler::m_pWorld->m_pMiniMapManager->m_camera.m_info;
+		MiniMapFrameView frame;
+		memcpy(frame.m_values[0], &info.m_position, sizeof(frame.m_values[0]));
+		memcpy(frame.m_values[1], &info.m_lookAt, sizeof(frame.m_values[1]));
+		memcpy(frame.m_values[2], &info.m_up, sizeof(frame.m_values[2]));
+		frame.m_dt = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+		SlRenderer::AddRenderTask(this, &InstanceNode::RenderTask_FrameView, &frame, sizeof(frame));
 	}
 }
 
@@ -611,7 +601,7 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 	}
 	// not in the original: the view at the frame's time (RenderTask_FrameView)
 	m_drawView = m_view;
-	if (SeTickRate::g_uncapped != 0 && m_frameSet != 0 && MiniMap_FrameOff() == 0)
+	if (m_frameSet != 0)
 	{
 		float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
 		offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
