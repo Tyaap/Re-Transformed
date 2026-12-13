@@ -1,6 +1,7 @@
-# Plan C phase 9: does the game feel the same at a fast physics rate? Long AI races at 60 Hz (uncapped144) and at a
-# fast rate (sim240_144 by default), the same races, compared through the game's "# feel" lines (RaceHandler, once a
-# racing second: each car's speed, race distance, laps, position and last lap time).
+# Plan C phase 9: does the game feel the same at a fast physics rate? Long AI races at 60 Hz (sim60_144: one tick to
+# the update, the original's physics) and at a fast rate (uncapped144, the default 240 Hz), the same races, compared
+# through the game's "# feel" lines (RaceHandler, once a racing second: each car's speed, race distance, laps, position
+# and last lap time).
 #
 # The AI is not deterministic, so single cars differ run to run; the field's averages and the lap times are compared.
 # Target (Plan C): lap times within 0.5 %, the field's distance and speed within 1 %.
@@ -12,8 +13,8 @@ param(
     [string]$Races = "0,0",
     [int]$Seconds = 150,
     [int]$Repeats = 1,
-    [string]$Base = "uncapped144",
-    [string]$Fast = "sim240_144",
+    [string]$Base = "sim60_144",
+    [string]$Fast = "uncapped144",
     [switch]$ParseOnly
 )
 

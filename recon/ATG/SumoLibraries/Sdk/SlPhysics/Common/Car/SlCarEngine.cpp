@@ -77,9 +77,9 @@ void CarEngine::CalcCurrentTorques(float dt)
 		const float revs = m_velocity / m_maxRotations;
 		if (revs > kLimiterFraction)
 		{
-			// the cut lasts 5 steps at 60 Hz (0.07 s counted down by 1/60): at a fast rate the same time, 5 / 60 s
-			// (half a fast tick less, so the count ends on the tick that fills it)
-			m_limiterTimer = SeTickRate::N() == 1.0f ? 0.07f : 5.0f / 60.0f - 0.5f * SeTickRate::Dt();
+			// the original's cut lasts 5 steps at 60 Hz (0.07 s counted down by 1/60): at the fast rate the same time,
+			// 5 / 60 s (half a fast tick less, so the count ends on the tick that fills it)
+			m_limiterTimer = 5.0f / 60.0f - 0.5f * SeTickRate::Dt();
 		}
 		throttle = (1.0f - m_idleThrottle) * m_throttle + m_idleThrottle;
 		throttle = (throttle < 0.0f ? 0.0f : (throttle > 1.0f ? 1.0f : throttle));

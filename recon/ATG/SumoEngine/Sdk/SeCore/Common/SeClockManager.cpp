@@ -13,7 +13,7 @@ class SeMenu;
 SeClockManager* SeClockManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A36C
 
 // Not from the original game: the uncapped frame rate work (SeTickRate.h).
-unsigned int SeTickRate::g_rate = SeTickRate::kBaseRate;
+unsigned int SeTickRate::g_rate = SeTickRate::kDefaultRate;
 unsigned int SeTickRate::g_fastTick = 0;
 unsigned int SeTickRate::g_statFastRecorded = 0;
 unsigned int SeTickRate::g_statFastSkipped = 0;

@@ -1878,13 +1878,17 @@ void SeApp::RunTickGroupFrame()
 	static unsigned int rateSet = 0;
 	if (rateSet == 0)
 	{
-		// the fast rate is 240 Hz; SART_SIMRATE overrides it: any whole multiple of 60 up to SeTickRate::kMaxRate (a
-		// rate that is not keeps the 240)
+		// the fast rate: settings.xml's <physicsrate> (PcGameSettings_ApplyToEngine), else SeTickRate::kDefaultRate;
+		// SART_SIMRATE overrides it: any whole multiple of 60 from SeTickRate::kMinRate to SeTickRate::kMaxRate (a rate
+		// that is not is ignored)
 		rateSet = 1;
 		const char* const rateText = getenv("SART_SIMRATE");
-		const int rate = rateText == 0 ? 240 : atoi(rateText);
 		const int base = static_cast<int>(SeTickRate::kBaseRate);
-		SeTickRate::g_rate = rate >= base && rate <= static_cast<int>(SeTickRate::kMaxRate) && rate % base == 0 ? static_cast<unsigned int>(rate) : 240u;
+		const int rate = rateText == 0 ? 0 : atoi(rateText);
+		const int set = static_cast<int>(SeTickRate::g_rate);
+		const bool valid = rate >= static_cast<int>(SeTickRate::kMinRate) && rate <= static_cast<int>(SeTickRate::kMaxRate) && rate % base == 0;
+		const bool setValid = set >= static_cast<int>(SeTickRate::kMinRate) && set <= static_cast<int>(SeTickRate::kMaxRate) && set % base == 0;
+		SeTickRate::g_rate = valid ? static_cast<unsigned int>(rate) : (setValid ? static_cast<unsigned int>(set) : SeTickRate::kDefaultRate);
 		SeInterpolation::MaxSpan() = SeTickRate::TicksPerBaseTick();
 	}
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();

@@ -858,13 +858,9 @@ void VehicleModel::AddToWorld(SeInstanceNode* parent)
 // about x by the wheel's roll as its rotation rows, marked dirty row by row, and is told.
 // Not in the original: a blend toward a target at a rate per second, tuned as "x += (target - x) * rate * dt" at 60 Hz.
 // The parts now follow every physics step (Racer_PartsPerStep), so the blend is the 60 Hz tick's share for a step
-// dt long (SeTickRate: 1 - (1 - rate / 60)^(dt * 60)); at 60 Hz it is the original rate * dt.
+// dt long (SeTickRate: 1 - (1 - rate / 60)^(dt * 60)).
 static float VehicleModel_Blend(float rate, float dt)
 {
-	if (SeTickRate::TicksPerBaseTick() == 1)
-	{
-		return rate * dt;
-	}
 	return SeTickRate::FractionToTarget(rate / 60.0f, dt * 60.0f);
 }
 

@@ -21,6 +21,7 @@
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include "Libraries/Race/Source/Frontend/cStartup.h"
 #include "Libraries/Race/Source/GameDataLoader.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <stdio.h>
@@ -53,7 +54,9 @@ void PcGameSettings::SetDefaults()
 	m_screenSplash = 1;
 	m_vsync = 1;
 	m_language = kLanguage_Platform;
-	// not the original's 60: no frame limit beyond vsync (the simulation is always 240 Hz: SeApp, SART_SIMRATE)
+	// not in the original: the physics at 4 ticks to the 60 Hz update (240 Hz)
+	m_physicsRate = SeTickRate::kDefaultRate / SeTickRate::kBaseRate;
+	// not the original's 60: no frame limit beyond vsync
 	m_maxFps = 0;
 	m_anisotropy = 0;
 	m_frameCap = 0;
@@ -90,6 +93,8 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(settings, "language", &m_language, 0.0f, 10000.0f, 1.0f);
 		// not in the original: start without the logo and attract movies
 		Deserialise(settings, "skipintro", &m_skipIntro, 0.0f, 1.0f, 1.0f);
+		// not in the original: the physics ticks to each 60 Hz update
+		Deserialise(settings, "physicsrate", &m_physicsRate, 1.0f, static_cast<float>(SeTickRate::kMaxRate / SeTickRate::kBaseRate), 1.0f);
 	}
 
 	SlXMLAttribute* const device = root->FindChildConst("device");
@@ -148,7 +153,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(screenMode, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);
 	}
 
-	// not in the original: the simulation runs at 240 Hz, so frames are always off its timeline, limited to maxfps
+	// not in the original: frames are always off the ticks' timeline, limited to maxfps
 	m_frameCap = m_maxFps;
 	return 1;
 }
@@ -171,7 +176,7 @@ namespace
 
 // Not in the original game: settings from the environment override settings.xml, so an automated run can pick the
 // frame-rate mode and a window without touching the player's file. SART_FRAMECAP (the frame limit, 0 none) and
-// SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides the 240 Hz simulation);
+// SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides <physicsrate>);
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL,
 // SART_TEXTURELEVEL and SART_TEXTUREFILTER override those settings; SART_MOTIONBLUR and
 // SART_AMBIENTOCCLUSION override "motionblur" and "ambientocclusion".
@@ -292,6 +297,13 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	// not in the original (always 60 Hz, <screenmode><refresh> read but unused): the full screen refresh asked for, in
 	// every mode (0, the default: the desktop's)
 	g_SlDisplay_FullScreenRefresh = Settings().m_refresh;
+	// not in the original: the physics rate, the multiplier's ticks to each 60 Hz update (SART_SIMRATE may override it
+	// at the loop's first pass)
+	{
+		const unsigned int multiplier = Settings().m_physicsRate;
+		const unsigned int most = SeTickRate::kMaxRate / SeTickRate::kBaseRate;
+		SeTickRate::g_rate = SeTickRate::kBaseRate * (multiplier < 1 ? 1 : (multiplier > most ? most : multiplier));
+	}
 	// not in the original: the 1 ms system timer, for the frame cap's and the ticks' deadlines (the original's present
 	// limiter waited in Sleep(1) steps of the 15.6 ms timer, overshooting every frame: about 55 fps, the game at 55/60)
 	timeBeginPeriod(1);

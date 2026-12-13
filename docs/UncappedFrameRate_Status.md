@@ -5,8 +5,18 @@ as its first stage and Plan B (`UncappedFrameRatePlan.docx`) for the per-tick co
 
 ## Turning it on
 
-The simulation always runs at 240 Hz and frames are rendered on their own timeline, blended between ticks, as many
-as vsync allows. Three keys in `<screenmode>` of `Documents\SART\settings.xml` set the display:
+The simulation runs at 240 Hz by default and frames are rendered on their own timeline, blended between ticks, as
+many as vsync allows. `<physicsrate>` in `<settings>` of `Documents\SART\settings.xml` sets the physics rate:
+
+```xml
+<settings>
+    ...
+    <physicsrate>4</physicsrate>  <!-- physics ticks to each of the original's 60 Hz updates, 1 to 8: 4 (the
+                                       default) 240 Hz; 1 the original's physics through the same path -->
+</settings>
+```
+
+Three keys in `<screenmode>` set the display:
 
 ```xml
 <screenmode>
@@ -18,7 +28,8 @@ as vsync allows. Three keys in `<screenmode>` of `Documents\SART\settings.xml` s
 ```
 
 Environment variables override the file for debugging and automated runs:
-`SART_SIMRATE` (the physics rate: any whole multiple of 60 up to 480, 240 otherwise; 60 to 300 tested), `SART_FRAMECAP`
+`SART_SIMRATE` (the physics rate in Hz, over `<physicsrate>`: any whole multiple of 60 up to 480; 60 to 300 tested; 60 is the
+original's physics through the same path, the feel test's reference), `SART_FRAMECAP`
 (the frame limit), `SART_VSYNC`; `SART_SETTINGS` names another settings file to read instead.
 
 ## Done
@@ -242,8 +253,8 @@ as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a bl
   stable to 30 fps at the default stiffnesses.
 - The vehicle's moving parts (wheels rolled, steered and set on their rays, props, rudders, wing flaps, thrusters)
   follow every physics step (`Racer::OnPostIntegrate`), so the display blend moves them smoothly; their blends use
-  the step's share (`VehicleModel_Blend`). The skid marks and the plane near miss stay at 60 Hz. At 60 Hz, or while
-  physics is stopped, all stay in `Racer::Update`.
+  the step's share (`VehicleModel_Blend`). The skid marks and the plane near miss stay at 60 Hz. While physics is
+  stopped, all stay in `Racer::Update`.
 - The camera, weapons, traffic and game-type objects stay per step: the display records moved nodes and the camera on
   every fast tick, so anything moved at 60 Hz would step against 240 Hz cars.
 
@@ -251,7 +262,7 @@ as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a bl
 
 `SART_SIMRATE=auto` (240 Hz stepping down a rate per race after tick-cap drops) is gone with the ticks apart from
 frames: the ticks no longer wait for frames, so a slow GPU no longer drops ticks. `SART_SIMRATE` takes any whole
-multiple of 60 up to 480 for testing (the `uncapped*` and `sim*` test modes: 60, 120, 180, 240, 300).
+multiple of 60 up to 480 (the `sim*` test modes: 60, 120, 180, 300; the others run the default 240).
 
 ## Ticks apart from frames (option 1, done)
 
@@ -288,6 +299,11 @@ uncapped144) runs pass everything.
 
 ### Review of the option 1 loop and the earlier frame rate work (2026-12-13)
 
+60 Hz-only code removed: the branches that kept a 60 Hz fast rate bit-identical to the original (the rev limiter's
+cut, the camera elevation blend, the rocket turns, the vehicle part blends, the parts kept in the 60 Hz update, the
+collision hits' tick merge). A rate of 60 runs the general path: the original's physics but for rounding (the
+helpers still hand back their input at n == 1). The rate starts at 240 before the loop's first pass, not 60.
+
 Four reviews (core loop, render path, HUD and game code, tests) of the whole branch; fixed:
 
 - Water: the per-frame hand-over let a second update free a trail's or splash's data before the render thread ran
@@ -312,7 +328,7 @@ Four reviews (core loop, render path, HUD and game code, tests) of the whole bra
   `spotcheck.png` shows a random frame of each burst. The `water drawn` check is judged only on a track with
   water (the game logs its water simulations); the campaign keeps each case's spot check sheet.
 
-Results on this build (1280x720):
+Results on this build (1280x720; `uncapped*` and `respot144` still ran at 60 Hz then):
 
 - Single race, 45 s: default, uncapped, uncapped144, respot144, sim180, sim300 and sim240 pass. 300 Hz tick
   pacing is 99.2 % (98.8 % before the late-tick fix), 180 Hz 99.7 %.
@@ -609,8 +625,6 @@ render task once a 60 Hz update (frames between keep the last value, as the orig
   the captures' tick frames the rock changes about 2.5 times as much as in the render-only ones; the buildings blend
   evenly). An island that has not slid does not, and it is the same without the kept blend history; its poses are
   sampled at the frame's time and its world blends carry no pose. Not seen at 144 or 240.
-- Decide whether `SART_SIMRATE` stays a choice (any multiple of 60) or the 60 and 120 Hz paths and their test modes
-  go (the 60 Hz fallbacks).
 
 ## Tests
 
@@ -620,8 +634,11 @@ render task once a 60 Hz update (frames between keep the last value, as the orig
 game into an AI race in each mode and checks the log and captured frame bursts (`tests\analyse_frames.ps1`:
 stutter, frozen frames, jumps, lag, pacing, flicker). `respot144` respots the player twice (`SART_RESPOT`) and
 checks the snaps (one clean cut, no slide, no frozen frame except the cut held until the next tick). The `uncapped*`
-modes run the simulation at 60 Hz (`SART_SIMRATE=60`); `sim120`, `sim180`, `sim240`, `sim240_144` and `sim300` run
-it at 120 to 300 Hz, and `default` runs the shipped defaults. The 60 Hz comparison modes and switches (`capped`,
+modes and `respot144` run the default 240 Hz under their frame caps; `sim60_144`, `sim120`, `sim180` and `sim300`
+run other rates, and `default` runs the shipped defaults. `sim60_144` (one tick to the update: the original's
+physics) is the feel test's reference (`tests\feel_compare.ps1` against `uncapped144`). `physicsrate120` sets the rate
+from a settings file of its own (`<physicsrate>2</physicsrate>`); every run's report gives the logged rate,
+judged where the mode sets one. The 60 Hz comparison modes and switches (`capped`,
 `burst*`, `planA*`, `noblend144`, `noparticleblend144`, `sim240nopose` and every `SART_NO...` switch) were removed with
 the original loop once the work was complete; the negative tests' saved bursts can still be re-analysed when
 `analyse_frames.ps1` changes.
@@ -643,4 +660,4 @@ three seconds a turn by the wall clock, in place of the real mouse.
 
 `tests\run_campaign.ps1` starts a race on every Grand Prix track (and its mirror), and events of each Party Play
 and World Tour mode (`SART_AUTOEVENT`, from the event list `SART_EVENTLIST` writes), in each mode given
-(`-Modes "sim240_144,uncapped144"`), with frame captures; the summary is `build\tests\campaign\report.txt`.
+(`-Modes "default,uncapped144"` by default), with frame captures; the summary is `build\tests\campaign\report.txt`.

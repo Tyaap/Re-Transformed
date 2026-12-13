@@ -3,17 +3,21 @@
 // docs/UncappedFrameRatePlanC_240Hz.docx and the documents beside it).
 //
 // The game was written for a fixed 60 Hz update. Plan C runs the fast group (physics, vehicles,
-// control, collision, weapons, camera) at a higher fixed rate and converts its per-tick constants
-// with the helpers below. Every helper takes n, the length of one tick in 60 Hz ticks
-// (n = 60 / rate: 1 at 60 Hz, 0.5 at 120 Hz, 0.25 at 240 Hz). At n == 1 each helper returns its
-// input unchanged, without any arithmetic, so a 60 Hz build stays bit-identical to the original.
+// control, collision, weapons, camera) at a fixed multiple of it and converts its per-tick constants
+// with the helpers below. Every helper takes n, the length of one step in 60 Hz ticks
+// (n = 60 / rate for a fast tick, 0.25 at 240 Hz). At n == 1 (a step of the 60 Hz update itself) each
+// helper returns its input unchanged, without any arithmetic, so that code keeps the original's numbers.
 #include <math.h>
 
 namespace SeTickRate
 {
-	// The rate the game was tuned for, and the highest fast rate SART_SIMRATE takes (a whole multiple of the base rate,
-	// so the 60 Hz update falls on a tick).
+	// The rate the game was tuned for (the slow group's), the fast group's rate unless SART_SIMRATE names another, and
+	// the lowest and highest rates SART_SIMRATE takes (a whole multiple of the base rate, so the 60 Hz update falls on a
+	// tick; the base rate itself, one tick to the update, is the original's physics through the same path, the feel
+	// test's reference: tests\feel_compare.ps1).
 	const unsigned int kBaseRate = 60;
+	const unsigned int kDefaultRate = 240;
+	const unsigned int kMinRate = kBaseRate;
 	const unsigned int kMaxRate = 480;
 
 	// Set by the loop (SeApp::RunTickGroupFrame), for the render path. g_renderOnlyFrame: no 60 Hz update ran
@@ -134,8 +138,9 @@ namespace SeTickRate
 	// 3 after the race
 	extern unsigned int g_statRace;
 
-	// The fast group's rate: 240 (SART_SIMRATE 60 or 120 for debugging; a whole multiple of 60, so the slow group
-	// runs on every (rate / 60)th tick). Set once, at the loop's first pass (SeApp::RunTickGroupFrame).
+	// The fast group's rate: settings.xml's <physicsrate> times 60 (PcGameSettings; kDefaultRate unless set), or
+	// SART_SIMRATE's (a whole multiple of 60 from kMinRate to kMaxRate, so the slow group runs on every (rate / 60)th
+	// tick). Final at the loop's first pass (SeApp::RunTickGroupFrame).
 	extern unsigned int g_rate;
 
 	inline unsigned int Rate()
@@ -143,7 +148,7 @@ namespace SeTickRate
 		return g_rate;
 	}
 
-	// fast ticks per 60 Hz tick: 1, 2 or 4
+	// fast ticks per 60 Hz tick (4 at 240 Hz)
 	inline unsigned int TicksPerBaseTick()
 	{
 		return g_rate / kBaseRate;

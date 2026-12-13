@@ -116,10 +116,6 @@ namespace
 	// before a step clears the hit: keep it if it is the tick's strongest so far
 	void RacerTickHits_Keep(RacerCollisionListener* listener)
 	{
-		if (SeTickRate::N() == 1)
-		{
-			return;
-		}
 		std::unordered_map<RacerCollisionListener*, RacerTickHits>::iterator it = g_RacerTickHits.find(listener);
 		if (it != g_RacerTickHits.end() && it->second.m_hasOwn != 0)
 		{

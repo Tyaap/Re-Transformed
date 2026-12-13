@@ -30,14 +30,14 @@ for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
     $env:SART_BENCH = "$From,$To"
     if ($run -eq 0) { $env:SART_RENDER_PROBE = Join-Path $out "${Label}_probe.txt" }
     try {
-        $harness = @{ Modes = "sim240"; Seconds = $Seconds; Race = "0,1"; Window = $Window }
+        $harness = @{ Modes = "uncapped"; Seconds = $Seconds; Race = "0,1"; Window = $Window }
         if ($Exe -ne "") { $harness.Exe = $Exe }
         & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${Label}_run$run.log")
     } finally {
         Remove-Item Env:SART_SEED, Env:SART_BENCH -ErrorAction SilentlyContinue
         Remove-Item Env:SART_RENDER_PROBE -ErrorAction SilentlyContinue
     }
-    $rows = Import-Csv (Join-Path $root "build\tests\game\sim240\frametimes.csv") | Where-Object { $_.bench -eq "1" }
+    $rows = Import-Csv (Join-Path $root "build\tests\game\uncapped\frametimes.csv") | Where-Object { $_.bench -eq "1" }
     if ($run -eq 0) { continue }  # the probe's run: its hooks add time
     if ($rows.Count -lt 100) { $lines += "run $run`: only $($rows.Count) frames in the window"; continue }
     $text = "run $run`: $($rows.Count) frames"

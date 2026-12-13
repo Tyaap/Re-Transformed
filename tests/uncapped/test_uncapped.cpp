@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
-unsigned int SeTickRate::g_rate = SeTickRate::kBaseRate;
+unsigned int SeTickRate::g_rate = SeTickRate::kDefaultRate;
 unsigned int SeTickRate::g_fastTick = 0;
 unsigned int SeTickRate::g_renderOnlyFrame = 0;
 float SeTickRate::g_renderDt = 1.0f / 60.0f;
@@ -49,7 +49,7 @@ namespace
 
 	void TestIdentityAtBaseRate()
 	{
-		// at n == 1 every helper must hand its input back bit for bit (the 60 Hz build is the original)
+		// at n == 1 (a step of the 60 Hz update) every helper must hand its input back bit for bit (the original's numbers)
 		const float values[] = { 0.0f, -0.0f, 1.0f, 0.1f, 0.999999f, 1.5f, -0.3f, 1e-30f, 3.0e38f, 0.123456789f };
 		for (unsigned int i = 0; i < sizeof(values) / sizeof(values[0]); ++i)
 		{
@@ -66,6 +66,7 @@ namespace
 
 	void TestRateAccessors()
 	{
+		CHECK(SeTickRate::kMinRate == 60 && SeTickRate::kDefaultRate == 240);
 		SeTickRate::g_rate = 60;
 		CHECK(SeTickRate::TicksPerBaseTick() == 1);
 		CHECK(SeTickRate::N() == 1.0f);
@@ -76,7 +77,10 @@ namespace
 		CHECK(SeTickRate::TicksPerBaseTick() == 4);
 		CHECK(SeTickRate::N() == 0.25f);
 		CHECK(Near(SeTickRate::Dt(), 1.0 / 240.0, 1e-9));
-		SeTickRate::g_rate = 60;
+		SeTickRate::g_rate = 300;
+		CHECK(SeTickRate::TicksPerBaseTick() == 5);
+		CHECK(SeTickRate::N() == 0.2f);
+		SeTickRate::g_rate = SeTickRate::kDefaultRate;
 	}
 
 	void TestCompounding()
@@ -147,11 +151,18 @@ namespace
 			}
 		}
 		CHECK(baseTicks == 100);
-		SeTickRate::g_rate = 60;
-		for (SeTickRate::g_fastTick = 0; SeTickRate::g_fastTick < 10; ++SeTickRate::g_fastTick)
+		SeTickRate::g_rate = 180;
+		baseTicks = 0;
+		for (SeTickRate::g_fastTick = 0; SeTickRate::g_fastTick < 300; ++SeTickRate::g_fastTick)
 		{
-			CHECK(SeTickRate::IsBaseTick() != 0);
+			if (SeTickRate::IsBaseTick())
+			{
+				++baseTicks;
+				CHECK(SeTickRate::g_fastTick % 3 == 2);
+			}
 		}
+		CHECK(baseTicks == 100);
+		SeTickRate::g_rate = SeTickRate::kDefaultRate;
 		SeTickRate::g_fastTick = 0;
 	}
 

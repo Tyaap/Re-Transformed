@@ -72,22 +72,26 @@ public static class SartWin {
 
 # mode name -> environment
 $modeTable = @{
-    "uncapped"    = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
-    "uncapped144" = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
-    "uncapped240" = @{ SART_FRAMECAP = "240"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
-    "uncapped30"  = @{ SART_FRAMECAP = "30"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
+    # frame caps at the default rate (240 Hz)
+    "uncapped"    = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0" }
+    "uncapped144" = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0" }
+    "uncapped240" = @{ SART_FRAMECAP = "240"; SART_VSYNC = "0" }
+    "uncapped30"  = @{ SART_FRAMECAP = "30"; SART_VSYNC = "0" }
     # the first car respotted 6 m back at 6 s and 10 s of racing, a burst captured across each respot
-    "respot144"   = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
+    "respot144"   = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
     # the shipped defaults (no SART_SIMRATE: 240 Hz, frames on their own timeline, the settings file's maxfps)
     "default"     = @{ SART_VSYNC = "0" }
     # the settings file alone (SART_SETTINGS names one; nothing overridden)
     "file"        = @{}
-    # the fast group at 240 Hz (SART_SIMRATE)
-    "sim240"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
-    "sim240_144"  = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
+    # other fast group rates (SART_SIMRATE), no frame cap; sim60_144: one tick to the 60 Hz update (the original's
+    # physics), under a 144 cap, the feel test's reference (feel_compare.ps1)
+    "sim60_144"   = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
     "sim120"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "120" }
     "sim180"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "180" }
     "sim300"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "300" }
+    # the rate from a settings file's <settings><physicsrate> (PHYSICSRATE: written to <mode>\settings.xml, named
+    # by SART_SETTINGS), not SART_SIMRATE
+    "physicsrate120" = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; PHYSICSRATE = "2" }
 }
 
 function Save-Shot($process, $path) {
@@ -151,7 +155,15 @@ foreach ($mode in $Modes.Split(",")) {
     $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
-    foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
+    foreach ($entry in $modeTable[$mode].GetEnumerator()) { if ($entry.Key -like "SART_*") { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") } }
+    # a settings file of the mode's own (only the keys the run needs; the player's settings.xml is not touched)
+    $savedSettings = [Environment]::GetEnvironmentVariable("SART_SETTINGS", "Process")
+    if ($modeTable[$mode].PHYSICSRATE) {
+        $settingsPath = Join-Path $dir "settings.xml"
+        $xml = "<config>`r`n    <settings>`r`n        <skipintro>1</skipintro>`r`n        <physicsrate>{0}</physicsrate>`r`n    </settings>`r`n</config>`r`n" -f $modeTable[$mode].PHYSICSRATE
+        [System.IO.File]::WriteAllText($settingsPath, $xml)
+        [Environment]::SetEnvironmentVariable("SART_SETTINGS", $settingsPath, "Process")
+    }
     [Environment]::SetEnvironmentVariable("SART_WINDOWED", $Window, "Process")
     [Environment]::SetEnvironmentVariable("SART_SELFTEST_LOG", $logPath, "Process")
     [Environment]::SetEnvironmentVariable("SART_SELFTEST_SECONDS", "$Seconds", "Process")
@@ -233,6 +245,7 @@ foreach ($mode in $Modes.Split(",")) {
         $null = $process.Handle   # held so the exit code and time can be read later
     } finally {
         foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $saved[$name], "Process") }
+        [Environment]::SetEnvironmentVariable("SART_SETTINGS", $savedSettings, "Process")
     }
     $started = Get-Date
     $hang = $null
@@ -398,6 +411,13 @@ foreach ($mode in $Modes.Split(",")) {
         $detail = "markers moved {0}, turned {1}, scaled {2}; animations shown {3} (object frames over {4} s)" -f $sum[0], $sum[1], $sum[2], $sum[3], $hudLines.Count
         if ($Hud -and $racing) { Result $mode "HUD at frame time" ($sum[0] -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
     }
+    # the physics rate ("# rate=N"): judged when the mode sets it (SART_SIMRATE, or PHYSICSRATE's settings file);
+    # otherwise the settings file's (the player's, or SART_SETTINGS's) is only reported
+    $rateMatch = [regex]::Match($text, "(?m)^# rate=([0-9]+)")
+    $expectRate = $(if ($modeTable[$mode].SART_SIMRATE) { [int]$modeTable[$mode].SART_SIMRATE } elseif ($modeTable[$mode].PHYSICSRATE) { 60 * [int]$modeTable[$mode].PHYSICSRATE } else { 0 })
+    $rateText = $(if ($rateMatch.Success) { "$($rateMatch.Groups[1].Value) Hz" } else { "not logged" })
+    if ($expectRate -gt 0) { Result $mode "tick rate" ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -eq $expectRate) ("{0} (asked for {1} Hz)" -f $rateText, $expectRate) }
+    else { $report.Add("    tick rate: $rateText") }
     # the water's waves at the frame's time ("# water <time> <views> <shifted> <bodies>", once a second): water drawn
     # while racing must have been moved back to the frame's time some of the time (a frame exactly on a step is not). A
     # race on a track with water (bodies: its water simulations) must draw it at all

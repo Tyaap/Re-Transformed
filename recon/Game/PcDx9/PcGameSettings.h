@@ -72,8 +72,10 @@ public:
 	unsigned int m_screenSplash; // +0x40
 	unsigned int m_vsync; // +0x44 not in the original: read from <screenmode> (then <options>, the original's place)
 	unsigned int m_language; // +0x48 -1 keeps the platform's
-	// Not from the original game: the uncapped frame rate work. The simulation runs at 240 Hz (SART_SIMRATE overrides it
-	// for testing: any whole multiple of 60 up to 480).
+	// Not from the original game: the uncapped frame rate work. "physicsrate" in <settings>: the physics ticks to
+	// each of the original's 60 Hz updates, 1 to 8 (4, the default: 240 Hz; 1 the original's physics), set as
+	// SeTickRate::g_rate (SART_SIMRATE, in Hz, overrides it: SeApp::RunTickGroupFrame)
+	unsigned int m_physicsRate;
 	unsigned int m_maxFps; // "maxfps" in <screenmode>: the most frames a second (0, the default: no limit but vsync;
 	//   under 60: 60, the original's rate)
 	// the frame limit (m_maxFps; SART_FRAMECAP overrides it)

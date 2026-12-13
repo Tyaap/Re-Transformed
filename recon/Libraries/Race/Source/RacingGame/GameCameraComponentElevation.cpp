@@ -164,7 +164,7 @@ void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCam
 		sum = sum + m_history[i];
 	}
 	const float average = sum / static_cast<float>(count);
-	// a 60 Hz step's blend (SeTickRate; the original double at 60 Hz)
-	const double tenth = SeTickRate::N() == 1.0f ? kTenth : static_cast<double>(SeTickRate::Fraction(static_cast<float>(kTenth), SeTickRate::N()));
+	// a 60 Hz step's blend over the fast tick's share (SeTickRate)
+	const double tenth = static_cast<double>(SeTickRate::Fraction(static_cast<float>(kTenth), SeTickRate::N()));
 	m_elevationOffset = static_cast<float>((average - m_elevationOffset) * tenth + m_elevationOffset);
 }

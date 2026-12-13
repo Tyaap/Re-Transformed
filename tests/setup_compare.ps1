@@ -88,14 +88,14 @@ foreach ($name in $names) {
         $env:SART_BENCH = "700,t2"
         foreach ($k in $envs.Keys) { Set-Item "Env:$k" "$($envs[$k])" }
         try {
-            $harness = @{ Modes = "sim240"; Seconds = 90; Race = "0,1"; Window = $Window; Capture = $Capture; CaptureFrames = 1 }
+            $harness = @{ Modes = "uncapped"; Seconds = 90; Race = "0,1"; Window = $Window; Capture = $Capture; CaptureFrames = 1 }
             if ($Exe -ne "") { $harness.Exe = $Exe }
             & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${name}_run$run.log")
         } finally {
             Remove-Item Env:SART_SETTINGS, Env:SART_SEED, Env:SART_BENCH -ErrorAction SilentlyContinue
             foreach ($k in $envs.Keys) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
         }
-        $rows = Import-Csv (Join-Path $root "build\tests\game\sim240\frametimes.csv") | Where-Object { $_.bench -eq "1" }
+        $rows = Import-Csv (Join-Path $root "build\tests\game\uncapped\frametimes.csv") | Where-Object { $_.bench -eq "1" }
         foreach ($c in "renderCpuMs", "gpuMs", "mainMs") {
             $values = $rows | ForEach-Object { [double]$_.$c } | Where-Object { $_ -ge 0 }
             $means[$c] += @(($values | Measure-Object -Average).Average)
@@ -103,7 +103,7 @@ foreach ($name in $names) {
         if ($run -eq 1) {
             $i = 0
             foreach ($t in $Capture.Split(",")) {
-                $bmp = Join-Path $root "build\tests\game\sim240\capture\burst_$i\frame_000.bmp"
+                $bmp = Join-Path $root "build\tests\game\uncapped\capture\burst_$i\frame_000.bmp"
                 if (Test-Path $bmp) {
                     $img = [Drawing.Image]::FromFile($bmp)
                     try { $img.Save((Join-Path $out "${name}_$i.png"), [Drawing.Imaging.ImageFormat]::Png) } finally { $img.Dispose() }

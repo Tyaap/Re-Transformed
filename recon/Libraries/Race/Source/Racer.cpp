@@ -4639,7 +4639,7 @@ void Racer::UpdateCarSetup()
 	setup->m_general.m_rayCollisionFlags = 2;
 	setup->m_general.m_trackGravityMaterials = 2;
 	setup->m_general.m_integrationSubSteps = static_cast<unsigned int>(timeStep / 0.016666668f);
-	// not in the original: a step shorter than 1/60 (the tick groups at a sim rate above 60) gave no substeps, so the
+	// not in the original: a step shorter than 1/60 (a fast tick) gave no substeps, so the
 	// car was never integrated; at least one (1 at 60 Hz, as before)
 	if (setup->m_general.m_integrationSubSteps == 0)
 	{
@@ -6045,13 +6045,12 @@ void Racer::OnUpdateNodeTransform(float dt)
 	SetAlphaMul(1.0f);
 }
 
-// Not in the original: at a fast rate (SeTickRate) the vehicle's moving parts (wheels rolled, steered and placed on
-// their rays, props, rudders, wing flaps, thrusters) follow every physics step, as the body does, so the display's
-// blend between steps moves them smoothly instead of in 60 Hz steps. At 60 Hz, or while physics is stopped, they stay
-// in the 60 Hz update.
+// Not in the original: the vehicle's moving parts (wheels rolled, steered and placed on their rays, props, rudders,
+// wing flaps, thrusters) follow every physics step (SeTickRate), as the body does, so the display's blend between steps
+// moves them smoothly instead of in 60 Hz steps. While physics is stopped they stay in the 60 Hz update.
 static int Racer_PartsPerStep()
 {
-	return SeTickRate::TicksPerBaseTick() > 1 && SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running != 0;
+	return SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running != 0;
 }
 
 // the original's part updates for the racer's current vehicle (the car's skid marks only with skidMarks)
