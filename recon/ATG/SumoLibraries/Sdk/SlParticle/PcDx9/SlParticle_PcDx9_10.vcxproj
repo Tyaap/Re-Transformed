@@ -52,7 +52,7 @@
       <DisableSpecificWarnings>4996;4291;4355;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
       <PreprocessorDefinitions>NO_GZIP</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(SartRoot)recon;$(SartSdk)dxsdk_jun10\DXSDK\Include;$(SartSdk)steamworks_sdk_123a\public\steam;$(SartSdk)zlib-1.2.7;$(SartSdk)wwise_v2012.2_4419\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SartRoot)recon;$(SartSdk)steamworks_sdk_123a\public\steam;$(SartSdk)zlib-1.2.7;$(SartSdk)wwise_v2012.2_4419\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/GA %(AdditionalOptions)</AdditionalOptions>
       <DebugInformationFormat></DebugInformationFormat>
       <MinimalRebuild>false</MinimalRebuild>

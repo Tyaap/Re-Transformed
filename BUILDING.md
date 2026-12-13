@@ -5,7 +5,7 @@
 - 64-bit Windows 10 or 11 (includes Windows PowerShell 5.1 and the .NET Framework 4.x that the setup script uses).
 - Visual Studio 2026 (any edition, including the free Community edition) with the **Desktop development with C++**
   workload: the game builds with its compiler (the v145 toolset).
-- About 1 GB of free disk space for the SDKs.
+- About 700 MB of free disk space for the SDKs.
 - An internet connection for the first setup.
 - To run the built executable you will need your own copy of *Transformed* for PC (Steam).
 
@@ -17,9 +17,10 @@ From the repository folder:
 setup.bat
 ```
 
-This downloads the public SDKs the game uses (DirectX SDK June 2010, Steamworks SDK 1.23a, zlib 1.2.7 and the
-Wwise SDK v2012.2), checks their hashes and unpacks them into `toolchains\sdk\`. Nothing is installed on the system.
-If a download fails, run `setup.bat` again: finished steps are skipped.
+This downloads the public SDKs the game uses (Steamworks SDK 1.23a, zlib 1.2.7 and the Wwise SDK v2012.2), checks
+their hashes and unpacks them into `toolchains\sdk\`. Direct3D 9, DirectInput, XInput, XAudio2 and the shader compiler
+come from the Windows SDK that Visual Studio installs; the old DirectX SDK (June 2010) is not used. Nothing is
+installed on the system. If a download fails, run `setup.bat` again: finished steps are skipped.
 
 To keep the SDKs outside the repository, set the `SART_TOOLCHAINS` environment variable to a folder before you run
 `setup.bat` and before you build.
@@ -52,6 +53,9 @@ build.bat Release /t:Rebuild
 | Debug | `build\PcDx9\Debug\ASN_App_PcDx9_Debug.exe` |
 
 ## 3. Run
+
+The built game needs Windows 10 or 11 (it uses XInput 1.4, XAudio2 2.9 and the shader compiler that are part of
+Windows; the original's D3DX 9 is not used).
 
 ### Replace the game's executable
 

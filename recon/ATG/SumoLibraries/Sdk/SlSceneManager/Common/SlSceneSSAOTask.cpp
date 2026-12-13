@@ -18,13 +18,15 @@
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlRender/Common/SlTempPrimitive.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
+#include "SlRender/PcDx9/SlDdsTexture_Platform.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlSceneDeferredShadingTask.h"
+#include "SlScenePSSMTask.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
-#include <d3dx9.h>
+#include <d3dcompiler.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -90,13 +92,17 @@ namespace
 			"	}\n"
 			"	return sum / weights;\n"
 			"}\n";
-		ID3DXBuffer* vertexCode = 0;
-		ID3DXBuffer* pixelCode = 0;
-		const bool made = D3DXCompileShader(kVertexSource, sizeof(kVertexSource) - 1, 0, 0, "main", "vs_3_0", 0, &vertexCode, 0, 0) == D3D_OK &&
-			D3DXCompileShader(kPixelSource, sizeof(kPixelSource) - 1, 0, 0, "main", "ps_3_0", 0, &pixelCode, 0, 0) == D3D_OK &&
+		ID3DBlob* vertexCode = 0;
+		ID3DBlob* pixelCode = 0;
+		const bool made = D3DCompile(kVertexSource, sizeof(kVertexSource) - 1, 0, 0, 0, "main", "vs_3_0", 0, 0, &vertexCode, 0) == S_OK &&
+			D3DCompile(kPixelSource, sizeof(kPixelSource) - 1, 0, 0, 0, "main", "ps_3_0", 0, 0, &pixelCode, 0) == S_OK &&
 			vertexCode != 0 && pixelCode != 0 &&
 			device->CreateVertexShader(static_cast<const DWORD*>(vertexCode->GetBufferPointer()), &g_SlSSAOBlur_vertexShader) == D3D_OK &&
 			device->CreatePixelShader(static_cast<const DWORD*>(pixelCode->GetBufferPointer()), &g_SlSSAOBlur_pixelShader) == D3D_OK;
+		if (made)
+		{
+			g_SlSceneShaders_statMade |= 1;
+		}
 		if (vertexCode != 0)
 		{
 			vertexCode->Release();
@@ -118,6 +124,7 @@ namespace
 				g_SlSSAOBlur_pixelShader = 0;
 			}
 			g_SlSSAOBlur_broken = 1;
+			g_SlSceneShaders_statBroken |= 1;
 		}
 		return made;
 	}
@@ -168,7 +175,7 @@ namespace
 			{
 				char path[MAX_PATH];
 				sprintf_s(path, "%s\\ssao%d_%s.png", folder, index, name);
-				D3DXSaveSurfaceToFileA(path, D3DXIFF_PNG, copy, 0, 0);
+				SlDdsTexture_SaveSurface(context.m_pDevice, copy, path, kSlImageFile_Png);
 			}
 			copy->Release();
 		}

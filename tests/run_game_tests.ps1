@@ -39,6 +39,7 @@ param(
     [switch]$Menu,  # the main menu instead of a race (SART_AUTOMENU): the highlight steps along the entries every 1.5 s; capture with "Ns"
     [string]$MenuKeys = "",  # with -Menu: the presses instead (SART_MENUKEYS, see SartTestHooks.h), listed with their times to menu.txt
     [switch]$Steam,  # Steam on (SteamAppId set, as steam_appid.txt would): the game is started in its folder, which has none
+    [switch]$TexCheck,  # each texture also made by D3DX (d3dx9_43.dll from the DirectX runtime) and compared with the game's (SART_TEXCHECK, SlDdsTexture_Platform.h)
     [switch]$Save  # the profile from a fresh copy of the Steam account's save (build\tests\save), never the cloud's file (SART_SAVEFILE); Steam stays off unless -Steam, so a race with it pushes nothing
 )
 
@@ -95,6 +96,8 @@ $modeTable = @{
     # a shadow level past the original's 2 (SHADOWLEVEL: <setup><shadowlevel> in the mode's settings file): 5 asks for
     # 8192 square splits, the most a 16384 texture holds in its 2 by 2 grid
     "shadow5" = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SHADOWLEVEL = "5" }
+    # the lowest texture level (TEXTURELEVEL: <setup><texturelevel>): the files' two largest levels left out
+    "texture0" = @{ SART_VSYNC = "0"; TEXTURELEVEL = "0" }
 }
 
 function Save-Shot($process, $path) {
@@ -155,16 +158,17 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { if ($entry.Key -like "SART_*") { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") } }
     # a settings file of the mode's own (only the keys the run needs; the player's settings.xml is not touched)
     $savedSettings = [Environment]::GetEnvironmentVariable("SART_SETTINGS", "Process")
-    if ($modeTable[$mode].PHYSICSRATE -or $modeTable[$mode].SHADOWLEVEL) {
+    if ($modeTable[$mode].PHYSICSRATE -or $modeTable[$mode].SHADOWLEVEL -or $modeTable[$mode].TEXTURELEVEL) {
         $settingsPath = Join-Path $dir "settings.xml"
         $xml = "<config>`r`n    <setup>`r`n"
         if ($modeTable[$mode].SHADOWLEVEL) { $xml += "        <shadowlevel>{0}</shadowlevel>`r`n" -f $modeTable[$mode].SHADOWLEVEL }
+        if ($modeTable[$mode].TEXTURELEVEL) { $xml += "        <texturelevel>{0}</texturelevel>`r`n" -f $modeTable[$mode].TEXTURELEVEL }
         $xml += "    </setup>`r`n    <settings>`r`n        <skipintro>1</skipintro>`r`n"
         if ($modeTable[$mode].PHYSICSRATE) { $xml += "        <physicsrate>{0}</physicsrate>`r`n" -f $modeTable[$mode].PHYSICSRATE }
         $xml += "    </settings>`r`n</config>`r`n"
@@ -183,6 +187,8 @@ foreach ($mode in $Modes.Split(",")) {
         if ($MenuKeys -ne "") { [Environment]::SetEnvironmentVariable("SART_MENUKEYS", $MenuKeys, "Process") }
     }
     if ($Cursor) { [Environment]::SetEnvironmentVariable("SART_TESTCURSOR", "1", "Process") }
+    $texCheckPath = Join-Path $dir "texcheck.txt"
+    if ($TexCheck) { [Environment]::SetEnvironmentVariable("SART_TEXCHECK", $texCheckPath, "Process") }
     if ($Steam) { [Environment]::SetEnvironmentVariable("SteamAppId", (Get-Content (Join-Path $root "steam_appid.txt") -TotalCount 1).Trim(), "Process") }
     if ($Save) {
         # the cloud's file is only read: the game reads and writes the copy
@@ -435,6 +441,29 @@ foreach ($mode in $Modes.Split(",")) {
         Result $mode "shadow size" $ok ("{0} (asked for {1})" -f $shadowText, $asked)
     }
     else { $report.Add("    shadow: $shadowText") }
+    # the scene's shaders compiled at run time ("# shaders <time> <made> <broken>", once a second; bit 0 the SSAO
+    # depth-aware blur, bit 1 the tone mapping's measure): none may fail to compile, those not used are only reported
+    $shaderMatch = [regex]::Matches($text, "(?m)^# shaders [0-9.]+ ([0-9]+) ([0-9]+)") | Select-Object -Last 1
+    if ($shaderMatch) {
+        $shaderMade = [int]$shaderMatch.Groups[1].Value; $shaderBroken = [int]$shaderMatch.Groups[2].Value
+        $shaderText = (@(@("SSAO blur", 1), @("tone mapping", 2)) | ForEach-Object {
+            "{0} {1}" -f $_[0], $(if ($shaderBroken -band $_[1]) { "FAILED" } elseif ($shaderMade -band $_[1]) { "made" } else { "not used" }) }) -join ", "
+        Result $mode "run-time shaders" ($shaderBroken -eq 0) $shaderText
+    }
+    else { Result $mode "run-time shaders" $false "not logged" }
+    # -TexCheck: every texture the game made from a file matches D3DX's to the byte ("ok"), or D3DX failed on it too. A
+    # block format's levels under 4 pixels a side are the exception ("near<n>": their pixels n of 255 apart at most):
+    # D3DX decoded them and encoded them again, a little lossily, where the game now keeps the file's blocks; the
+    # largest difference is shown, not judged
+    if ($TexCheck) {
+        $checks = @((Read-Shared $texCheckPath) -split "\r?\n" | Where-Object { $_ -ne "" })
+        $verdicts = @($checks | ForEach-Object { ($_ -split " ")[0] -replace "^near[0-9]+$", "near" })
+        $bad = @($checks | Where-Object { $_ -notmatch "^(ok|BOTHFAIL|near[0-9]+) " })
+        $counts = ($verdicts | Group-Object | Sort-Object Name | ForEach-Object { "{0} {1}" -f $_.Count, $_.Name }) -join ", "
+        $nearMost = ($checks | Where-Object { $_ -match "^near([0-9]+) " } | ForEach-Object { [int]($_ -replace "^near([0-9]+) .*", '$1') } | Measure-Object -Maximum).Maximum
+        $detail = if ($checks.Count -eq 0) { "nothing compared" } else { "{0} textures: {1}{2}{3}" -f $checks.Count, $counts, $(if ($nearMost) { " (levels under 4 pixels a side: D3DX's encoding within $nearMost of 255)" } else { "" }), $(if ($bad.Count -gt 0) { "; first: " + $bad[0] } else { "" }) }
+        Result $mode "textures as D3DX made them" ($checks.Count -gt 0 -and $bad.Count -eq 0) $detail
+    }
     # the water's waves at the frame's time ("# water <time> <views> <shifted> <bodies>", once a second): water drawn
     # while racing must have been moved back to the frame's time some of the time (a frame exactly on a step is not). A
     # race on a track with water (bodies: its water simulations) must draw it at all

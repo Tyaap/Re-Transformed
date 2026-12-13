@@ -1597,6 +1597,9 @@ namespace
 		// "# shadow <time> <size> <columns> <rows> <splits>": the last shadow task made, its split size and grid
 		fprintf(test.m_pLog, "# shadow %.3f %u %u %u %u\n", elapsed, g_SlScenePSSMTask_statSize, g_SlScenePSSMTask_statColumns,
 			g_SlScenePSSMTask_statRows, g_SlScenePSSMTask_statSplits);
+		// "# shaders <time> <made> <broken>": the scene's shaders compiled at run time (bit 0 the SSAO blur, bit 1 the
+		// tone mapping's measure), made and not
+		fprintf(test.m_pLog, "# shaders %.3f %u %u\n", elapsed, g_SlSceneShaders_statMade, g_SlSceneShaders_statBroken);
 		// "# fades <time> <sends> <references> <visibility>": entity colour changes sent blended to the frame's time;
 		// particle references sent blended; race visibility colours drawn blended; frames the track's racer positions
 		// were sent at the frame's time; skid mark tips drawn for physics steps; water quads drawn with a moving fill

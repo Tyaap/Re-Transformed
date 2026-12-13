@@ -5,7 +5,7 @@
 // planes the movie's callback fills, three interleaved six-channel buffers the voice plays, the
 // lock, the feeder thread, the state and the samples played.
 #include "CriSmpMvSoundPc.h"
-#include <XAudio2.h>
+#include <xaudio2.h>
 #include <process.h>
 #include <string.h>
 #include <windows.h>
@@ -29,22 +29,11 @@ extern "C"
 unsigned int criSmpMvSoundPc_GetSamples(CriSmpMvSoundPc* self, float** planes);
 void criSmpMvSoundPc_Finalize();
 
-// an XAudio2 object, created with CoCreateInstance and initialised; it is returned only when both succeed
+// an XAudio2 object. The original made XAudio2 2.7 (the DirectX runtime's) with CoCreateInstance and Initialize;
+// this makes XAudio2 2.9, part of Windows 10, and the processor is XAudio2's default for the hardware.
 long criSmpMvSoundPc_CreateXAudio2(IXAudio2** xaudio2)
 {
-	IXAudio2* created;
-	long result = CoCreateInstance(__uuidof(XAudio2), 0, CLSCTX_INPROC_SERVER, __uuidof(IXAudio2), reinterpret_cast<void**>(&created));
-	if (result >= 0)
-	{
-		result = created->Initialize(0, XAUDIO2_DEFAULT_PROCESSOR);
-		if (result >= 0)
-		{
-			*xaudio2 = created;
-			return result;
-		}
-		created->Release();
-	}
-	return result;
+	return XAudio2Create(xaudio2, 0, XAUDIO2_USE_DEFAULT_PROCESSOR);
 }
 
 CriSmpMvSoundPc::~CriSmpMvSoundPc()

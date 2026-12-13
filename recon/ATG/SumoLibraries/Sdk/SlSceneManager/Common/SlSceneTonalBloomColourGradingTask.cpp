@@ -1,9 +1,10 @@
 #include "SlRender/PcDx9/SlFrameProfile.h"
-#include <d3dx9.h>
+#include <d3dcompiler.h>
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlResPtr.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneTonalBloomColourGradingTask.h"
+#include "SlScenePSSMTask.h"
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/PcDx9/SlRenderDevice.h"
@@ -180,8 +181,8 @@ namespace
 				"	clip(v - t);\n"
 				"	return float4(0, 0, 0, 1);\n"
 				"}\n";
-			ID3DXBuffer* code = 0;
-			if (D3DXCompileShader(kSource, sizeof(kSource) - 1, 0, 0, "main", "ps_2_0", 0, &code, 0, 0) != D3D_OK || code == 0 ||
+			ID3DBlob* code = 0;
+			if (D3DCompile(kSource, sizeof(kSource) - 1, 0, 0, 0, "main", "ps_2_0", 0, 0, &code, 0) != S_OK || code == 0 ||
 				device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &g_SlToneMapping_shader) != D3D_OK)
 			{
 				g_SlToneMapping_shader = 0;
@@ -193,8 +194,10 @@ namespace
 			}
 			if (g_SlToneMapping_broken != 0)
 			{
+				g_SlSceneShaders_statBroken |= 2;
 				return false;
 			}
+			g_SlSceneShaders_statMade |= 2;
 		}
 		if (g_SlToneMapping_target == 0 &&
 			device->CreateRenderTarget(kLumSide, kLumSide, D3DFMT_A8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &g_SlToneMapping_target, 0) != D3D_OK)

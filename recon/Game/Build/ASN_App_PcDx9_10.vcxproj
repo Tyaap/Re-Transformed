@@ -63,7 +63,7 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
       <DisableSpecificWarnings>4996;4291;4355;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
       <PreprocessorDefinitions>NO_GZIP</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(SartRoot)recon;$(SartSdk)dxsdk_jun10\DXSDK\Include;$(SartSdk)steamworks_sdk_123a\public\steam;$(SartSdk)zlib-1.2.7;$(SartSdk)wwise_v2012.2_4419\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SartRoot)recon;$(SartSdk)steamworks_sdk_123a\public\steam;$(SartSdk)zlib-1.2.7;$(SartSdk)wwise_v2012.2_4419\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/GA %(AdditionalOptions)</AdditionalOptions>
       <DebugInformationFormat></DebugInformationFormat>
       <MinimalRebuild>false</MinimalRebuild>
@@ -92,8 +92,8 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
       <!-- /IGNORE:4286: Wwise's AkMemoryMgr.lib (built for the Visual C++ 2010 CRT DLL) imports printf, which the
            Universal CRT defines inline in each file that calls it; the import binds to that definition -->
       <AdditionalOptions>/PDBALTPATH:%_PDB% /IGNORE:4286 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalLibraryDirectories>$(SartSdk)dxsdk_jun10\DXSDK\Lib\x86;$(SartSdk)steamworks_sdk_123a\redistributable_bin;$(SartSdk)wwise_v2012.2_4419\Win32_vc100\Release\lib</AdditionalLibraryDirectories>
-      <AdditionalDependencies>d3d9.lib;d3dx9.lib;dinput8.lib;XInput.lib;dxguid.lib;DxErr.lib;steam_api.lib;kernel32.lib;user32.lib;shell32.lib;gdi32.lib;advapi32.lib;ole32.lib;oleaut32.lib;shlwapi.lib;uuid.lib;sensorsapi.lib;AkSoundEngine.lib;AkMusicEngine.lib;AkMemoryMgr.lib;AkStreamMgr.lib;AkVorbisDecoder.lib;AkSilenceSource.lib;AkAudioInputSource.lib;AkParametricEQFX.lib;AkDelayFX.lib;AkPeakLimiterFX.lib;AkMatrixReverbFX.lib;AkMeterFX.lib;AkRoomVerbFX.lib;AkSoundSeedImpactFX.lib;AkMotionGenerator.lib;AkRumble.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SartSdk)steamworks_sdk_123a\redistributable_bin;$(SartSdk)wwise_v2012.2_4419\Win32_vc100\Release\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d9.lib;d3dcompiler.lib;dinput8.lib;xinput.lib;dxguid.lib;steam_api.lib;kernel32.lib;user32.lib;shell32.lib;gdi32.lib;advapi32.lib;ole32.lib;oleaut32.lib;shlwapi.lib;uuid.lib;sensorsapi.lib;AkSoundEngine.lib;AkMusicEngine.lib;AkMemoryMgr.lib;AkStreamMgr.lib;AkVorbisDecoder.lib;AkSilenceSource.lib;AkAudioInputSource.lib;AkParametricEQFX.lib;AkDelayFX.lib;AkPeakLimiterFX.lib;AkMatrixReverbFX.lib;AkMeterFX.lib;AkRoomVerbFX.lib;AkSoundSeedImpactFX.lib;AkMotionGenerator.lib;AkRumble.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">

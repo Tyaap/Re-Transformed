@@ -9,7 +9,6 @@
 
 .DESCRIPTION
   toolchains\sdk:
-    DirectX SDK (June 2010): Include, Lib\x86 and the licence files.
     Steamworks SDK 1.23a: the public/steam headers (github.com/42zen/steam_sdk_versions; Valve's archive needs a
       partner login); redistributable_bin steam_api.lib and steam_api.dll from the mirror github.com/rlabrecque/
       SteamworksSDK (commit "v1.23a").
@@ -36,9 +35,6 @@ $SdkRoot = Join-Path $Toolchains 'sdk'
 $SdkDL = Join-Path $SdkRoot 'downloads'
 
 # every download has a backup source (same file: the hash check after the download), the faster source first
-$DXSDK_URL = @('https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe',
-    'https://archive.org/download/dxsdk-jun-10_202603/DXSDK_Jun10.exe')
-$DXSDK_SHA1 = '495ad05ae5fc4ecd76b53a69a35bacb66d958608'
 $STEAM_URL = @('https://raw.githubusercontent.com/42zen/steam_sdk_versions/main/steamworks_sdk_123a/{0}',
     'https://cdn.jsdelivr.net/gh/42zen/steam_sdk_versions@main/steamworks_sdk_123a/{0}')
 $STEAM_BIN_URL = @('https://raw.githubusercontent.com/rlabrecque/SteamworksSDK/4c216e6bce2fda99204c30df34823338a3a01b41/redistributable_bin/{0}',
@@ -78,7 +74,7 @@ $SEVENZIP_SHA256 = 'ec6af1ea0367d16dde6639a89a080a524cebc4d4bedfe00ed0cac4b865a9
 function Fail([string]$Message) { Write-Host "error: $Message" -ForegroundColor Red; exit 1 }
 
 function Install-SevenZip {
-    # 7-Zip (the DirectX SDK's cabinet, zlib's tarball, the Wwise zip): its own MSI unpacked like the Wwise ones
+    # 7-Zip (zlib's tarball, the Wwise zip): its own MSI unpacked like the Wwise ones
     # (msiexec /a, nothing installed) into toolchains\7zip
     $dir = Join-Path $Toolchains '7zip'
     if (-not (Test-Path -LiteralPath "$dir\7z.exe")) {
@@ -227,17 +223,6 @@ function Remove-Tree([string]$Path) {
 
 # ---- the third-party SDKs ----
 
-function Install-DXSDK {
-    $dx = "$SdkRoot\dxsdk_jun10"
-    if (Test-Path -LiteralPath "$dx\DXSDK\Lib\x86\d3dx9.lib") { return }
-    $exe = Test-Hash (Get-File $DXSDK_URL "$SdkDL\DXSDK_Jun10.exe") SHA1 $DXSDK_SHA1
-    $work = "$SdkDL\dxsdk_cab"
-    Invoke-SevenZip @('x', '-t#', '-y', "-o$work", $exe, '2.cab')
-    Invoke-SevenZip @('x', '-y', '-r', "-o$dx", "$work\2.cab", 'DXSDK\Include\*', 'DXSDK\Lib\x86\*', 'DXSDK\Documentation\License Agreements\*')
-    Remove-Tree $work
-    Write-Host "DirectX SDK (June 2010) -> $dx\DXSDK"
-}
-
 function Install-Steamworks {
     $sw = "$SdkRoot\steamworks_sdk_123a"
     $inc = "$sw\public\steam"
@@ -291,12 +276,10 @@ function Install-Wwise {
 
 New-Item -ItemType Directory -Force -Path $DL, $SdkDL | Out-Null
 $script:SevenZip = Install-SevenZip
-Install-DXSDK
 Install-Steamworks
 Install-Zlib
 Install-Wwise
-$missing = @("$SdkRoot\dxsdk_jun10\DXSDK\Include",
-             "$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
+$missing = @("$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
              "$SdkRoot\zlib-1.2.7\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
              "$SdkRoot\wwise_v2012.2_4419\Win32_vc100\Release\lib\AkSoundEngine.lib") | Where-Object { -not (Test-Path -LiteralPath $_) }
 if ($missing) { Fail ('missing: ' + ($missing -join ', ')) }

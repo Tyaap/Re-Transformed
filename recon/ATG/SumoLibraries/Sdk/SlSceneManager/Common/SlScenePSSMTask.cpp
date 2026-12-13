@@ -43,6 +43,8 @@ unsigned int g_SlScenePSSMTask_statSize = 0;
 unsigned int g_SlScenePSSMTask_statColumns = 0;
 unsigned int g_SlScenePSSMTask_statRows = 0;
 unsigned int g_SlScenePSSMTask_statSplits = 0;
+unsigned int g_SlSceneShaders_statMade = 0;
+unsigned int g_SlSceneShaders_statBroken = 0;
 
 void SlScenePSSMTask::Invalidate()
 {

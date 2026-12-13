@@ -15,9 +15,9 @@
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlCore/Common/SlStringT.h"
-#include <d3dx9.h>
-#include <dxerr.h>
+#include "SlDdsTexture_Platform.h"
 #include <map>
+#include <stdio.h>
 
 namespace
 {
@@ -27,14 +27,36 @@ namespace
 	const unsigned int kUsageRenderTarget = D3DUSAGE_RENDERTARGET;
 	const unsigned int kUsageDepthStencil = D3DUSAGE_DEPTHSTENCIL;
 
+	// The name and description of a texture creation's error (the original asked DxErr, which the Windows SDK
+	// does not have: the errors a creation gives are listed, any other shown by its number).
+	void GetCreateError(HRESULT result, const char*& error, const char*& description)
+	{
+		static char number[16];
+		switch (static_cast<unsigned int>(result))
+		{
+		case 0x8876017Cu: error = "D3DERR_OUTOFVIDEOMEMORY"; description = "Out of video memory"; return;
+		case 0x8876086Cu: error = "D3DERR_INVALIDCALL"; description = "Invalid call"; return;
+		case 0x8876086Au: error = "D3DERR_NOTAVAILABLE"; description = "This device does not support the queried technique"; return;
+		case 0x88760868u: error = "D3DERR_DEVICELOST"; description = "The device has been lost but cannot be reset at this time"; return;
+		case 0x88760B54u: error = "D3DXERR_INVALIDDATA"; description = "Invalid data"; return;
+		case 0x8007000Eu: error = "E_OUTOFMEMORY"; description = "Ran out of memory"; return;
+		case 0x80070057u: error = "E_INVALIDARG"; description = "An invalid parameter was passed to the returning function"; return;
+		}
+		sprintf_s(number, "0x%08X", static_cast<unsigned int>(result));
+		error = number;
+		description = "Unknown error";
+	}
+
 	// A creation's result checked, a failure logged: the texture's name is an argument, the error's
 	// name read before its description.
 	inline void CheckCreateResult(HRESULT result, const char* kind, const char* name)
 	{
 		if (FAILED(result))
 		{
-			const char* const error = DXGetErrorStringA(result);
-			SlDebugPrintf(SlDebugLevel_Error, "DX Failed to create %s texture %s . Error: %s -> %s", kind, name, error, DXGetErrorDescriptionA(result));
+			const char* error;
+			const char* description;
+			GetCreateError(result, error, description);
+			SlDebugPrintf(SlDebugLevel_Error, "DX Failed to create %s texture %s . Error: %s -> %s", kind, name, error, description);
 		}
 	}
 }
@@ -57,7 +79,8 @@ void SlTexture_AdoptDeviceTexture(SlTexture* texture, const SlTexture* previous)
 }
 
 // The device texture made from the file image: a cube map for a cube texture, a volume for an image deeper than 1, a
-// plain texture otherwise; a failure is reported with the Direct3D error.
+// plain texture otherwise; a failure is reported with the Direct3D error. The original had D3DX make them
+// (D3DXCreate*TextureFromFileInMemoryEx, no filtering); SlDdsTexture makes them the same way.
 void __fastcall SlTexturePlatform_CreateFromFileInMemory(SlTexture_Platform* platform, SlRenderContext* context)
 {
 	if (platform->m_pTexture != 0)
@@ -73,7 +96,7 @@ void __fastcall SlTexturePlatform_CreateFromFileInMemory(SlTexture_Platform* pla
 	{
 		mips = 1;
 	}
-	D3DXIMAGE_INFO info;
+	const char* const name = platform->m_pOwner->m_pName;
 	HRESULT result;
 	if (platform->m_pOwner->m_cubeMap == 0)
 	{
@@ -91,20 +114,17 @@ void __fastcall SlTexturePlatform_CreateFromFileInMemory(SlTexture_Platform* pla
 					--skip;
 				}
 			}
-			result = D3DXCreateTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, D3DX_DEFAULT, mips - skip, 0, D3DFMT_UNKNOWN, pool,
-				D3DX_FILTER_NONE, skip != 0 ? D3DX_SKIP_DDS_MIP_LEVELS(skip, D3DX_FILTER_NONE) : D3DX_FILTER_NONE, 0, &info, 0, &platform->m_p2D);
+			result = SlDdsTexture_Create(device, image, size, mips - skip, skip, pool, name, &platform->m_p2D);
 		}
 		else
 		{
-			result = D3DXCreateVolumeTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, D3DX_DEFAULT, D3DX_DEFAULT, mips, 0,
-				D3DFMT_UNKNOWN, pool, D3DX_FILTER_NONE, D3DX_FILTER_NONE, 0, &info, 0, &platform->m_pVolume);
+			result = SlDdsTexture_CreateVolume(device, image, size, mips, pool, name, &platform->m_pVolume);
 		}
 		CheckCreateResult(result, "file", platform->m_pOwner->m_pName);
 	}
 	else
 	{
-		result = D3DXCreateCubeTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, mips, 0, D3DFMT_UNKNOWN, pool, D3DX_FILTER_NONE,
-			D3DX_FILTER_NONE, 0, &info, 0, &platform->m_pCube);
+		result = SlDdsTexture_CreateCube(device, image, size, mips, pool, name, &platform->m_pCube);
 		CheckCreateResult(result, "cube map file", platform->m_pOwner->m_pName);
 	}
 }
@@ -563,7 +583,8 @@ void SlTexture_Platform::Lock(SlRenderContext& context, SlTextureLock* lock, uns
 }
 
 // Writes the texture out under a lower case name. A format 1 texture goes to a .bmp, others to a .dds; a cube map
-// writes each face to a file of its own, numbered by how many cube maps were saved, then the whole map.
+// writes each face to a file of its own, numbered by how many cube maps were saved, then the whole map. (The original
+// had D3DX write them; SlDdsTexture does.)
 int SlTexture_Platform::SaveToFile(SlRenderContext& context, const char* name)
 {
 	if (m_pOwner->m_cubeMap == 0)
@@ -572,18 +593,23 @@ int SlTexture_Platform::SaveToFile(SlRenderContext& context, const char* name)
 		path.SetToLower();
 		SlTextureLock lock;
 		m_pOwner->m_platform.Lock(context, &lock, 0, 0, 1);
-		D3DXIMAGE_FILEFORMAT format;
+		HRESULT result;
 		if (m_pOwner->m_format == 1)
 		{
 			path += ".bmp";
-			format = D3DXIFF_BMP;
+			IDirect3DSurface9* surface = 0;
+			result = m_p2D->GetSurfaceLevel(0, &surface);
+			if (SUCCEEDED(result))
+			{
+				result = SlDdsTexture_SaveSurface(context.m_pDevice, surface, path.AsChar(), kSlImageFile_Bmp);
+				surface->Release();
+			}
 		}
 		else
 		{
 			path += ".dds";
-			format = D3DXIFF_DDS;
+			result = SlDdsTexture_Save(context.m_pDevice, m_pTexture, path.AsChar());
 		}
-		const HRESULT result = D3DXSaveTextureToFileA(path.AsChar(), format, m_pTexture, 0);
 		m_pOwner->m_platform.Unlock(context, &lock, 0, 0);
 		return SUCCEEDED(result);
 	}
@@ -601,24 +627,24 @@ int SlTexture_Platform::SaveToFile(SlRenderContext& context, const char* name)
 			file.Sprintf("%s_%d_%s", path.AsChar(), g_SlTexture_Platform_cubeMapsSaved, faces[i]);
 			IDirect3DSurface9* surface = 0;
 			m_pCube->GetCubeMapSurface(static_cast<D3DCUBEMAP_FACES>(i), 0, &surface);
-			D3DXIMAGE_FILEFORMAT format;
+			SlImageFileType type;
 			if (m_pOwner->m_format == 1)
 			{
 				file += ".bmp";
-				format = D3DXIFF_BMP;
+				type = kSlImageFile_Bmp;
 			}
 			else
 			{
 				file += ".dds";
-				format = D3DXIFF_DDS;
+				type = kSlImageFile_Dds;
 			}
-			result |= D3DXSaveSurfaceToFileA(file.AsChar(), format, surface, 0, 0);
+			result |= SlDdsTexture_SaveSurface(context.m_pDevice, surface, file.AsChar(), type);
 			surface->Release();
 			m_pOwner->m_platform.Unlock(context, &lock, 0, i);
 		}
 		++g_SlTexture_Platform_cubeMapsSaved;
 		path += ".dds";
-		result |= D3DXSaveTextureToFileA(path.AsChar(), D3DXIFF_DDS, m_pTexture, 0);
+		result |= SlDdsTexture_Save(context.m_pDevice, m_pTexture, path.AsChar());
 		return result == S_OK;
 	}
 }

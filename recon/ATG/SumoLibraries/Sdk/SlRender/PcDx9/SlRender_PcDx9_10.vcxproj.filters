@@ -96,6 +96,9 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlTempPrimitive_Platform.cpp">
       <Filter>PcDx9</Filter>
     </ClCompile>
+    <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlDdsTexture_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlTexture_Platform.cpp">
       <Filter>PcDx9</Filter>
     </ClCompile>
@@ -259,6 +262,9 @@
       <Filter>PcDx9</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlRenderStateManager_Platform.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlDdsTexture_Platform.h">
       <Filter>PcDx9</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlTexture_Platform.h">
