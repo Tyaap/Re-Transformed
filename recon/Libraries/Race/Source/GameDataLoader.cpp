@@ -72,6 +72,7 @@ SlStringT<char> GameDataLoader::m_NavData;  // 0x00BD6E64
 ResourceName GameDataLoader::m_carPath[100][4];  // 0x00BD6E88
 int GameDataLoader::m_bLoadingDynamicResources;  // 0x00BD6DB0
 int GameDataLoader::m_bUsingFinalLevels;  // 0x00BD6DB4
+bool GameDataLoader::ms_bestModels = false;
 
 ResourceName GameDataLoader::m_animPath[100][4];  // 0x00BDA088
 
@@ -196,7 +197,7 @@ void GameDataLoader::LoadVehicleAudio(RacerInfo* racer, int index)
 void GameDataLoader::LoadTrack(TrackInfo* track)
 {
 	int splitScreen = 1;
-	if (g_GameConfig.m_numLocal <= 1 && SeApp::ms_pSingleton->m_settings.m_splitScreen == 0)
+	if ((g_GameConfig.m_numLocal <= 1 || ms_bestModels) && SeApp::ms_pSingleton->m_settings.m_splitScreen == 0)
 	{
 		splitScreen = 0;
 	}
@@ -360,10 +361,10 @@ void GameDataLoader::LoadCharacterFromOneFile(int index, RacerInfo* racer, bool 
 {
 	bool tryLocal = g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0;
 	SlStringT<char> folder("Racers\\");
-	if (g_GameConfig.m_numLocal == 1)
+	if (g_GameConfig.m_numLocal == 1 || ms_bestModels)
 	{
 		const int kind = g_GameConfig.m_driverTypes[index];
-		if (kind != EControlType_AI && kind != EControlType_RemoteAI && kind != EControlType_Remote)
+		if ((kind != EControlType_AI && kind != EControlType_RemoteAI && kind != EControlType_Remote) || ms_bestModels)
 		{
 			tryLocal = true;
 			SlStringT<char>::IntAssign(folder, "LocalRacers\\", SlStringT<char>::IntGetLength("LocalRacers\\"));

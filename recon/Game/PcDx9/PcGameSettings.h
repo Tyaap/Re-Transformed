@@ -61,7 +61,9 @@ public:
 	//   one and two levels coarser: Water13Renderable_Platform::s_maxLodDrop)
 	unsigned int m_textureLevel; // +0x28 unused in the original; here the mip levels textures load (2 all, the original's,
 	//   1 and 0 half and quarter size: g_SlTexture_Platform_skipMips)
-	unsigned int m_modelLevel; // +0x2C
+	unsigned int m_modelLevel; // +0x2C 0 the split screen track files, else the full ones (in the original 1 and 2 were
+	//   the same); not in the original: 2 (the default) also the full track in split screen and every car's detailed
+	//   model (GameDataLoader::ms_bestModels), 1 the original's choice
 	unsigned int m_shadowLevel; // +0x30
 	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 (the default) full size,
 	//   blurred by depth (SlSceneSSAOTask::s_quality)

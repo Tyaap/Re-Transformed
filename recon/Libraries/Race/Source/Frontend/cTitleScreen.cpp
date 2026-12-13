@@ -337,7 +337,8 @@ void cTitleScreen::PostUpdate()
 		if (cFrontEndManager::m_bIsDemo == 0)
 		{
 			const SumoUser* const user = SumoPlatform::GetInstance()->m_userManager.GetMasterUser();
-			if (user->m_pImpl->m_guest)
+			// (not in the original: a test run's copy of the save loads for a guest too, Steam off: SART_SAVEFILE)
+			if (user->m_pImpl->m_guest && SartTestHooks::SaveFile() == 0)
 			{
 				// a guest: no autosave
 				SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->m_fileSystem.m_haveSave = 0;

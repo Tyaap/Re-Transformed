@@ -8,6 +8,7 @@
 #include "NovicePilotsAid.h"
 #include "Libraries/Race/Source/ControlScheme.h"
 #include "Libraries/Race/Source/GameManager.h"
+#include "Libraries/Race/Source/SartTestHooks.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/ServiceList.h"
@@ -814,12 +815,16 @@ void BehaviourHuman::UpdateControls()
 		UpdateCameras(scheme, static_cast<SlGamepad*>(pad));
 		UpdateDebugControls(scheme, static_cast<SlGamepad*>(pad));
 		const GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
-		if (game != 0 && GameManager::ms_pSE_RTTI_SINGLETON->m_takeover != 0 && (m_pRacer->m_statusController.m_activeStatusMask & status_AutoPilot) == 0)
+		// not in the original: a test run (a race from its menu presses too, split screen's every player) hands an idle
+		// car to the AI at once, so it races with the field
+		const bool testRun = SartTestHooks::AutoRace() || SartTestHooks::AutoMenu() != 0;
+		if (game != 0 && (GameManager::ms_pSE_RTTI_SINGLETON->m_takeover != 0 || testRun) &&
+			(m_pRacer->m_statusController.m_activeStatusMask & status_AutoPilot) == 0)
 		{
 			if (accel == 0.0f && brake == 0.0f && reverse == 0.0f && steer == 0.0f && handbrake == 0.0f && fireB == 0)
 			{
 				m_idleTime = m_idleTime + 0.016f;
-				if (m_idleTime > 5.0f)
+				if (m_idleTime > 5.0f || testRun)
 				{
 					m_pRacer->SwitchToAIControl();
 				}
@@ -829,6 +834,11 @@ void BehaviourHuman::UpdateControls()
 				m_idleTime = 0.0f;
 			}
 		}
+	}
+	else if (SartTestHooks::AutoRace() || SartTestHooks::AutoMenu() != 0)
+	{
+		// not in the original: a test run's player with no device (split screen's second player) goes to the AI too
+		m_pRacer->SwitchToAIControl();
 	}
 	if (RaceHandler::m_eRaceType == eRaceType_Arena)
 	{

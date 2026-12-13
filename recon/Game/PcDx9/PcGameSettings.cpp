@@ -20,6 +20,7 @@
 #include "SlRender/PcDx9/SlTexture_Platform.h"
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include "Libraries/Race/Source/Frontend/cStartup.h"
+#include "Libraries/Race/Source/GameDataLoader.h"
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <stdio.h>
@@ -320,6 +321,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_ambientOcclusion = Settings().m_ambientOcclusion != 0 ? 1 : 0;
 	SeApp::ms_pSingleton->m_settings.m_antiAliasing = Settings().m_antialias;
 	SeApp::ms_pSingleton->m_settings.m_splitScreen = Settings().m_modelLevel == 0;
+	GameDataLoader::ms_bestModels = Settings().m_modelLevel >= 2;
 	SeApp::ms_pSingleton->m_settings.m_motionBlurEnabled = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_motionBlur = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_screenSplashes = Settings().m_screenSplash;

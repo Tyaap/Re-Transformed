@@ -23,8 +23,8 @@
 //                    A leading 2 to 4 presses with the pad after the master's ("2S": player 2 presses Start and joins
 //                    the party for a local game; the party menu then polls all four pads, with or without a device)
 //   SART_SAVEFILE    with SART_AUTOMENU or SART_AUTORACE: a copy of the save (ast_save.bin) that the profile is loaded
-//                    from and saved to in place of the Steam cloud's (which a test run never touches); needs Steam on,
-//                    as a guest has no profile
+//                    from and saved to in place of the Steam cloud's (which a test run never touches); with Steam off
+//                    too (the guest loads it), so a race with the profile pushes no stats
 //   SART_MENULOG     with SART_AUTOMENU: a file the presses are listed to ("<seconds since the start> <key> <scenes>")
 //   SART_RESPOT      "seconds,seconds,...": the first car is respotted 6 m back at those times after racing
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)

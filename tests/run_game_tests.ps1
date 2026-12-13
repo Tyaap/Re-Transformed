@@ -36,7 +36,7 @@ param(
     [switch]$Menu,  # the main menu instead of a race (SART_AUTOMENU): the highlight steps along the entries every 1.5 s; capture with "Ns"
     [string]$MenuKeys = "",  # with -Menu: the presses instead (SART_MENUKEYS, see SartTestHooks.h), listed with their times to menu.txt
     [switch]$Steam,  # Steam on (SteamAppId set, as steam_appid.txt would): the game is started in its folder, which has none
-    [switch]$Save  # with Steam on: the profile from a fresh copy of the signed-in Steam account's save (build\tests\save), never the cloud's file (SART_SAVEFILE)
+    [switch]$Save  # the profile from a fresh copy of the Steam account's save (build\tests\save), never the cloud's file (SART_SAVEFILE); Steam stays off unless -Steam, so a race with it pushes nothing
 )
 
 $ErrorActionPreference = "Stop"
@@ -153,13 +153,18 @@ foreach ($mode in $Modes.Split(",")) {
         if ($MenuKeys -ne "") { [Environment]::SetEnvironmentVariable("SART_MENUKEYS", $MenuKeys, "Process") }
     }
     if ($Cursor) { [Environment]::SetEnvironmentVariable("SART_TESTCURSOR", "1", "Process") }
-    if ($Steam -or $Save) { [Environment]::SetEnvironmentVariable("SteamAppId", (Get-Content (Join-Path $root "steam_appid.txt") -TotalCount 1).Trim(), "Process") }
+    if ($Steam) { [Environment]::SetEnvironmentVariable("SteamAppId", (Get-Content (Join-Path $root "steam_appid.txt") -TotalCount 1).Trim(), "Process") }
     if ($Save) {
         # the cloud's file is only read: the game reads and writes the copy
         $steamPath = (Get-ItemProperty "HKCU:\Software\Valve\Steam").SteamPath
         $account = (Get-ItemProperty "HKCU:\Software\Valve\Steam\ActiveProcess").ActiveUser
         $cloudSave = Join-Path $steamPath "userdata\$account\212480\remote\ast_save.bin"
-        if ($account -eq 0 -or -not (Test-Path $cloudSave)) { throw "-Save: no save for the signed-in Steam account ($cloudSave); is Steam running and signed in?" }
+        if ($account -eq 0 -or -not (Test-Path $cloudSave)) {
+            # Steam not signed in: the account's save last written
+            $found = Get-ChildItem (Join-Path $steamPath "userdata\*\212480\remote\ast_save.bin") -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($found -eq $null) { throw "-Save: no Steam save found under $steamPath\userdata" }
+            $cloudSave = $found.FullName
+        }
         $saveDir = Join-Path $root "build\tests\save"
         New-Item -ItemType Directory -Force $saveDir | Out-Null
         $saveCopy = Join-Path $saveDir "ast_save.bin"
