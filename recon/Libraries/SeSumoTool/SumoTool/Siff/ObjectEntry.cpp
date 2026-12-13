@@ -2,6 +2,7 @@
 #include "SceneEntry.h"
 #include "SceneManager.h"
 #include "Libraries/Race/Source/SmoVector2.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include <string.h>
 #include <math.h>
 
@@ -381,6 +382,7 @@ bool CObjectEntry::GetNormalisedDeltaValuesFromPosition(float& dx, float& dy, un
 // An entry leaves the active list and the render queue when it goes.
 CObjectEntry::~CObjectEntry()
 {
+	SumoToolAnim_Forget(this);  // not in the original: the frame's time animation lists it no more
 	RemoveFromActiveList();
 	if (m_inRenderQueue == 1)
 	{

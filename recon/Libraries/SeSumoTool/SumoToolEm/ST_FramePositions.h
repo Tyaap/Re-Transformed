@@ -33,6 +33,9 @@ void SumoToolFrame_TrackHeld(unsigned int hash);
 // versus overlay's): the animations and the tracked markers shown at the frame's time, then the tick's state back.
 // A draw inside another keeps the outer one's.
 void SumoToolFrame_BeginDraw();
+// an object deleted: not shown at the frame's time any more
+class CObjectEntry;
+void SumoToolAnim_Forget(const CObjectEntry* object);
 void SumoToolFrame_EndDraw();
 
 // a game's own state to show at the frame's time around the same draws (the front end's mouse cursor, put where the

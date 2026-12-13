@@ -228,6 +228,23 @@ namespace
 	unsigned int g_SumoToolFader_saved = 0;
 	unsigned int g_SumoToolFader_values[2];
 
+	// The animations that ended at the last update (an object leaves the active list when its animation stops, at
+	// its last key frame): a frame drawn behind that tick shows each moved back from its end by the frame's offset,
+	// as it was shown while playing, no further back than the tick before had it. (An object deleted first is
+	// taken off: SumoToolAnim_Forget.)
+	struct SumoToolAnimEnded
+	{
+		CObjectEntry* m_pObject;
+		float m_start;
+		float m_end;
+		float m_before;  // its key frame at the tick before
+	};
+	// (an array, not a vector: objects deleted at exit, after the globals, still look in it; ends past it snap as before)
+	const unsigned int kSumoToolAnimEnded = 256;
+	SumoToolAnimEnded g_SumoToolAnimEnded[kSumoToolAnimEnded];
+	unsigned int g_SumoToolAnimEnded_count = 0;
+	unsigned int g_SumoToolAnimEnded_tick = 0;  // the update they ended at
+
 	// The frames the HUD code holds an object at, set again each tick from what it shows (SetObjectKeyframeByHash: the
 	// versus bar's markers by the gap, the timer and lap bars) and handed to SumoToolFrame_TrackHeld, are shown the
 	// same way, the object and the objects in it: moved on by their change over the last tick times the frame's
@@ -321,9 +338,63 @@ namespace
 		return (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
 	}
 
+	// the object shown at the key frame until SumoToolAnim_Restore
+	void SumoToolAnim_Show(CObjectEntry* object, float frame)
+	{
+		if (frame == object->m_animFrame)
+		{
+			return;
+		}
+		if (g_SumoToolAnim_count == g_SumoToolAnim_slots.size())
+		{
+			g_SumoToolAnim_slots.resize(g_SumoToolAnim_count + 256);
+		}
+		SumoToolAnimSlot& slot = g_SumoToolAnim_slots[g_SumoToolAnim_count++];
+		slot.m_pObject = object;
+		slot.m_state = object->m_state;
+		slot.m_frame = object->m_animFrame;
+		slot.m_layer = object->m_layer;
+		object->m_animFrame = frame;
+		object->GetKeyframeProperties();
+		if (object->m_state.m_visible != slot.m_state.m_visible)
+		{
+			// shown or hidden is a key frame's step, taken at the tick as the 60 Hz game does: a frame
+			// drawn behind the tick must not hide what the tick showed (the cloud transition's gradient
+			// is shown at the tick its wipe ends)
+			object->m_state.m_visible = slot.m_state.m_visible;
+			object->m_layer = slot.m_layer;
+			object->UpdateRenderProperties();
+		}
+		++SeTickRate::g_statHudAnimated;
+	}
+
 	void SumoToolAnim_Apply(float shift)
 	{
 		g_SumoToolAnim_count = 0;
+		if (shift < 0.0f && g_SumoToolAnimEnded_tick + 1 == g_SumoToolFrame_tick)
+		{
+			for (unsigned int i = 0; i < g_SumoToolAnimEnded_count; ++i)
+			{
+				const SumoToolAnimEnded& ended = g_SumoToolAnimEnded[i];
+				CObjectEntry* const object = ended.m_pObject;
+				if (object == 0)
+				{
+					continue;
+				}
+				const float start = ended.m_start;
+				const float end = ended.m_end;
+				// still stopped where it ended (not played again since)
+				if (static_cast<unsigned char>(object->m_animating) != 0 || object->m_animStart != start || object->m_animEnd != end
+					|| object->m_animFrame != end || static_cast<unsigned char>(object->m_pScene->m_paused) != 0
+					|| static_cast<unsigned char>(object->m_locked) != 0 || object->m_paused)
+				{
+					continue;
+				}
+				const float back = end < start ? end - shift : end + shift;
+				const float frame = end < start ? (back < ended.m_before ? back : ended.m_before) : (back > ended.m_before ? back : ended.m_before);
+				SumoToolAnim_Show(object, frame);
+			}
+		}
 		const SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		for (CObjectEntry::ActiveListNode* node = scenes->m_activeList.m_pHead; node != 0; node = node->m_pNext)
 		{
@@ -363,31 +434,7 @@ namespace
 				frame = object->m_animFrame + (end < start ? -shift : shift);
 				frame = frame < low ? low : (frame > high ? high : frame);
 			}
-			if (frame == object->m_animFrame)
-			{
-				continue;
-			}
-			if (g_SumoToolAnim_count == g_SumoToolAnim_slots.size())
-			{
-				g_SumoToolAnim_slots.resize(g_SumoToolAnim_count + 256);
-			}
-			SumoToolAnimSlot& slot = g_SumoToolAnim_slots[g_SumoToolAnim_count++];
-			slot.m_pObject = object;
-			slot.m_state = object->m_state;
-			slot.m_frame = object->m_animFrame;
-			slot.m_layer = object->m_layer;
-			object->m_animFrame = frame;
-			object->GetKeyframeProperties();
-			if (object->m_state.m_visible != slot.m_state.m_visible)
-			{
-				// shown or hidden is a key frame's step, taken at the tick as the 60 Hz game does: a frame
-				// drawn behind the tick must not hide what the tick showed (the cloud transition's gradient
-				// is shown at the tick its wipe ends)
-				object->m_state.m_visible = slot.m_state.m_visible;
-				object->m_layer = slot.m_layer;
-				object->UpdateRenderProperties();
-			}
-			++SeTickRate::g_statHudAnimated;
+			SumoToolAnim_Show(object, frame);
 		}
 	}
 
@@ -652,10 +699,24 @@ void EmSumoToolNode::OnUpdate()
 		frames = time > 0.0f ? time * 60.0f : 0.0f;
 	}
 	const SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
+	// not in the original: the animations that end at this update are listed (SumoToolAnim_Apply)
+	g_SumoToolAnimEnded_count = 0;
+	g_SumoToolAnimEnded_tick = g_SumoToolFrame_tick;
 	for (CObjectEntry::ActiveListNode* node = scenes->m_activeList.m_pHead; node != 0; )
 	{
 		CObjectEntry::ActiveListNode* const next = node->m_pNext;
-		node->m_pObject->Update(frames);
+		CObjectEntry* const object = node->m_pObject;
+		const bool playing = static_cast<unsigned char>(object->m_animating) != 0 && object->m_animStart != object->m_animEnd;
+		const float before = object->m_animFrame;
+		object->Update(frames);
+		if (playing && static_cast<unsigned char>(object->m_animating) == 0 && object->m_animFrame == object->m_animEnd && before != object->m_animEnd)
+		{
+			if (g_SumoToolAnimEnded_count < kSumoToolAnimEnded)
+			{
+				const SumoToolAnimEnded ended = { object, object->m_animStart, object->m_animEnd, before };
+				g_SumoToolAnimEnded[g_SumoToolAnimEnded_count++] = ended;
+			}
+		}
 		node = next;
 	}
 	UpdateFader(time);
@@ -734,6 +795,17 @@ static SumoToolFrame_DrawHook g_SumoToolFrame_drawHook = 0;
 void SumoToolFrame_SetDrawHook(SumoToolFrame_DrawHook hook)
 {
 	g_SumoToolFrame_drawHook = hook;
+}
+
+void SumoToolAnim_Forget(const CObjectEntry* object)
+{
+	for (unsigned int i = 0; i < g_SumoToolAnimEnded_count; ++i)
+	{
+		if (g_SumoToolAnimEnded[i].m_pObject == object)
+		{
+			g_SumoToolAnimEnded[i].m_pObject = 0;
+		}
+	}
 }
 
 void SumoToolFrame_BeginDraw()
