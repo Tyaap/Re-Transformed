@@ -5,3 +5,6 @@
 /build/
 /.vs/
 *.user
+# office editors' lock files (LibreOffice, Word)
+.~lock.*#
+~$*
