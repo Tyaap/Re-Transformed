@@ -7,7 +7,7 @@
 # By default each run goes straight into a single race of AI cars (SART_AUTORACE; -Race "cup,track" picks it, -Race 0 stays
 # on the title screen; -Event "pp,n" or "wt,n" races a party play or World Tour event instead, and -EventList names a file
 # the tracks and events are listed to, see SartTestHooks.h; -Hud makes the single race's car 0 an idle human car the AI
-# takes over, so the race has the player's HUD and camera; -Menu goes to the main menu instead and tours its entries,
+# takes over, so the race has the player's HUD and camera (-Players 2 to 4: that many, split screen); -Menu goes to the main menu instead and tours its entries,
 # -Cursor moves the mouse cursor round a circle); -Seconds counts from when the race is set up, so the countdown and the start are in the checks.
 # Screenshots of the window are saved for a look. -Capture "4,12" also saves bursts of -CaptureFrames consecutive frames
 # from the game itself that many seconds after racing starts ("350m" at a race distance, "17s" at seconds since the
@@ -32,6 +32,7 @@ param(
     [string]$CarsCheck = "judge",  # "show": the cars check is shown, not judged (events whose idle human car the AI cannot take over)
     [switch]$WithIntro,
     [switch]$Hud,
+    [int]$Players = 1,  # with -Hud: the idle human cars, 2 to 4 a split screen race (SART_AUTOHUD)
     [switch]$Cursor,  # the mouse cursor moved round a circle, three seconds a turn (SART_TESTCURSOR), not by the mouse
     [switch]$Menu,  # the main menu instead of a race (SART_AUTOMENU): the highlight steps along the entries every 1.5 s; capture with "Ns"
     [string]$MenuKeys = "",  # with -Menu: the presses instead (SART_MENUKEYS, see SartTestHooks.h), listed with their times to menu.txt
@@ -177,7 +178,7 @@ foreach ($mode in $Modes.Split(",")) {
         [Environment]::SetEnvironmentVariable("SART_SELFTEST_RACE", "1", "Process")
         if ($Event -ne "") { [Environment]::SetEnvironmentVariable("SART_AUTOEVENT", $Event, "Process") }
         if ($EventList -ne "") { [Environment]::SetEnvironmentVariable("SART_EVENTLIST", $EventList, "Process") }
-        if ($Hud) { [Environment]::SetEnvironmentVariable("SART_AUTOHUD", "1", "Process") }
+        if ($Hud) { [Environment]::SetEnvironmentVariable("SART_AUTOHUD", "$Players", "Process") }
         if ($Car0 -ne "") { [Environment]::SetEnvironmentVariable("SART_CAR0", $Car0, "Process") }
     }
     # a mode can choose its own capture times (respot144)

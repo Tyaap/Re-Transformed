@@ -359,10 +359,10 @@ void cStartGame::QuickRaceStart()
 			}
 		}
 		// not in the original: a test run with the HUD (SartTestHooks::AutoHud) has car 0 as a human car with no input,
-		// which the game's idle takeover hands to the AI
-		if (car == 0 && SartTestHooks::AutoRace() && SartTestHooks::AutoHud())
+		// which the game's idle takeover hands to the AI; with SART_AUTOHUD 2 to 4 cars 0 to N-1, on pads 0 to N-1 (split screen)
+		if (static_cast<unsigned int>(car) < SartTestHooks::AutoPlayers() && SartTestHooks::AutoRace())
 		{
-			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(0)), 0);
+			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(car)), 0);
 			GameManager::ms_pSE_RTTI_SINGLETON->m_takeover = 1;
 			RemoveCharacterFromList(&characters, racer->m_hash);
 			continue;

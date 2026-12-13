@@ -108,15 +108,21 @@ namespace SartTestHooks
 	}
 
 	// SART_AUTOHUD=1: the test run's single race has car 0 as a human car with no input (the game's idle takeover
-	// hands it to the AI, as in the events), so the race has a player's HUD and camera
-	inline bool AutoHud()
+	// hands it to the AI, as in the events), so the race has a player's HUD and camera; 2 to 4: cars 0 to N-1 are, on
+	// pads 0 to N-1, a split screen race
+	inline unsigned int AutoPlayers()
 	{
 		static int s_value = -1;
 		if (s_value < 0)
 		{
-			s_value = ReadEnv("SART_AUTOHUD", 0) != 0 ? 1 : 0;
+			const int value = ReadEnv("SART_AUTOHUD", 0);
+			s_value = value < 0 ? 0 : (value > 4 ? 4 : value);
 		}
-		return s_value != 0;
+		return static_cast<unsigned int>(s_value);
+	}
+	inline bool AutoHud()
+	{
+		return AutoPlayers() != 0;
 	}
 
 	// SART_SELFTEST_LOG: the self-test log is written (its lines that only it reads are made only then)
