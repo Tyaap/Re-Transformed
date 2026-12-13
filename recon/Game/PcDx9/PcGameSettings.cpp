@@ -355,6 +355,11 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	case 2:
 		SeApp::ms_pSingleton->m_settings.m_shadowLevel = 2;
 		break;
+	default:
+		// not in the original: 3 and up, level 2 with each step doubling the shadow texture (as far as the device and
+		// its memory allow, SlScenePSSMTask_Platform::Init)
+		SeApp::ms_pSingleton->m_settings.m_shadowLevel = Settings().m_shadowLevel > PcGameSettings::kMostShadowLevel ? static_cast<int>(PcGameSettings::kMostShadowLevel) : static_cast<int>(Settings().m_shadowLevel);
+		break;
 	}
 
 	renderer.m_listenerCount = 0x20000;

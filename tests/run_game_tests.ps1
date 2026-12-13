@@ -92,6 +92,9 @@ $modeTable = @{
     # the rate from a settings file's <settings><physicsrate> (PHYSICSRATE: written to <mode>\settings.xml, named
     # by SART_SETTINGS), not SART_SIMRATE
     "physicsrate120" = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; PHYSICSRATE = "2" }
+    # a shadow level past the original's 2 (SHADOWLEVEL: <setup><shadowlevel> in the mode's settings file): 5 asks for
+    # 8192 square splits, the most a 16384 texture holds in its 2 by 2 grid
+    "shadow5" = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SHADOWLEVEL = "5" }
 }
 
 function Save-Shot($process, $path) {
@@ -158,9 +161,13 @@ foreach ($mode in $Modes.Split(",")) {
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { if ($entry.Key -like "SART_*") { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") } }
     # a settings file of the mode's own (only the keys the run needs; the player's settings.xml is not touched)
     $savedSettings = [Environment]::GetEnvironmentVariable("SART_SETTINGS", "Process")
-    if ($modeTable[$mode].PHYSICSRATE) {
+    if ($modeTable[$mode].PHYSICSRATE -or $modeTable[$mode].SHADOWLEVEL) {
         $settingsPath = Join-Path $dir "settings.xml"
-        $xml = "<config>`r`n    <settings>`r`n        <skipintro>1</skipintro>`r`n        <physicsrate>{0}</physicsrate>`r`n    </settings>`r`n</config>`r`n" -f $modeTable[$mode].PHYSICSRATE
+        $xml = "<config>`r`n    <setup>`r`n"
+        if ($modeTable[$mode].SHADOWLEVEL) { $xml += "        <shadowlevel>{0}</shadowlevel>`r`n" -f $modeTable[$mode].SHADOWLEVEL }
+        $xml += "    </setup>`r`n    <settings>`r`n        <skipintro>1</skipintro>`r`n"
+        if ($modeTable[$mode].PHYSICSRATE) { $xml += "        <physicsrate>{0}</physicsrate>`r`n" -f $modeTable[$mode].PHYSICSRATE }
+        $xml += "    </settings>`r`n</config>`r`n"
         [System.IO.File]::WriteAllText($settingsPath, $xml)
         [Environment]::SetEnvironmentVariable("SART_SETTINGS", $settingsPath, "Process")
     }
@@ -418,6 +425,16 @@ foreach ($mode in $Modes.Split(",")) {
     $rateText = $(if ($rateMatch.Success) { "$($rateMatch.Groups[1].Value) Hz" } else { "not logged" })
     if ($expectRate -gt 0) { Result $mode "tick rate" ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -eq $expectRate) ("{0} (asked for {1} Hz)" -f $rateText, $expectRate) }
     else { $report.Add("    tick rate: $rateText") }
+    # the shadow texture ("# shadow <time> <size> <columns> <rows> <splits>", once a second): a level past 2 must make
+    # splits larger than the original's 1024 in a 2 by 2 grid of 3 splits; otherwise only reported
+    $shadowMatch = [regex]::Matches($text, "(?m)^# shadow [0-9.]+ ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Select-Object -Last 1
+    $shadowText = $(if ($shadowMatch) { "{0} square splits, {1} by {2} grid, {3} splits" -f $shadowMatch.Groups[1].Value, $shadowMatch.Groups[2].Value, $shadowMatch.Groups[3].Value, $shadowMatch.Groups[4].Value } else { "not logged" })
+    if ($modeTable[$mode].SHADOWLEVEL -and [int]$modeTable[$mode].SHADOWLEVEL -gt 2) {
+        $asked = 1024 * [math]::Pow(2, [int]$modeTable[$mode].SHADOWLEVEL - 2)
+        $ok = $shadowMatch -and [int]$shadowMatch.Groups[1].Value -gt 1024 -and $shadowMatch.Groups[2].Value -eq "2" -and $shadowMatch.Groups[3].Value -eq "2" -and $shadowMatch.Groups[4].Value -eq "3"
+        Result $mode "shadow size" $ok ("{0} (asked for {1})" -f $shadowText, $asked)
+    }
+    else { $report.Add("    shadow: $shadowText") }
     # the water's waves at the frame's time ("# water <time> <views> <shifted> <bodies>", once a second): water drawn
     # while racing must have been moved back to the frame's time some of the time (a frame exactly on a step is not). A
     # race on a track with water (bodies: its water simulations) must draw it at all

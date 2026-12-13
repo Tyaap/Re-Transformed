@@ -72,7 +72,9 @@ void SlScenePSSMMaskTask::SetupShadowConstantsAndMatrices(SlRenderContext& conte
 	const float depthScale = cameraFar / range;
 	const float depthOffset = (-cameraNear * cameraFar) / range;
 	const unsigned int splits = shadowTask->m_cascadeCount;
-	const float rows = static_cast<float>(shadowTask->m_maxCascades);
+	// not in the original (one column of m_maxCascades rows): the shadow task's grid of splits
+	const float columns = static_cast<float>(shadowTask->m_columns);
+	const float rows = static_cast<float>(shadowTask->m_rows);
 	const TexturePtr& shadow = SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget : shadowTask->m_shadowTexture;
 	const float texelX = 1.0f / static_cast<float>(shadow->m_width);
 	const float texelY = 1.0f / static_cast<float>(shadow->m_height);
@@ -84,7 +86,7 @@ void SlScenePSSMMaskTask::SetupShadowConstantsAndMatrices(SlRenderContext& conte
 	constants[30] = 0.5f / static_cast<float>(target->m_width) + 0.5f;
 	constants[31] = 0.5f / static_cast<float>(target->m_height) + 0.5f;
 	constants[32] = static_cast<float>((SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget
-		: shadowTask->m_shadowTexture)->m_width) / static_cast<float>(m_rotations->m_width);
+		: shadowTask->m_shadowTexture)->m_width) / columns / static_cast<float>(m_rotations->m_width);
 	constants[33] = (static_cast<float>((SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget
 		: shadowTask->m_shadowTexture)->m_height) / rows) / static_cast<float>(m_rotations->m_height);
 	constants[34] = 0.0f;
@@ -125,10 +127,13 @@ void SlScenePSSMMaskTask::SetupShadowConstantsAndMatrices(SlRenderContext& conte
 	{
 		SlSimdMath::SlMatrixStack::PushUnitMatrix();
 		const float band = static_cast<float>(i);
-		const SlSimdMath::SlVector4 offset(SlSimdMath::SlVec(0.5f / static_cast<float>(shadow->m_width) + 0.5f,
-			0.5f / static_cast<float>(shadow->m_height) + (band + 0.5f) / rows, 0.0f, 0.0f));
+		unsigned int column;
+		unsigned int row;
+		shadowTask->GetCell(i, column, row);
+		const SlSimdMath::SlVector4 offset(SlSimdMath::SlVec(0.5f / static_cast<float>(shadow->m_width) + (static_cast<float>(column) + 0.5f) / columns,
+			0.5f / static_cast<float>(shadow->m_height) + (static_cast<float>(row) + 0.5f) / rows, 0.0f, 0.0f));
 		SlSimdMath::SlMatrixStack::TranslateV(offset);
-		SlSimdMath::SlMatrixStack::Scale(0.5f, -0.5f / rows, 1.0f);
+		SlSimdMath::SlMatrixStack::Scale(0.5f / columns, -0.5f / rows, 1.0f);
 		SlSimdMath::SlMatrixStack::MultiMatrix(m_shadowTask.Get()->m_splitProjections[i]);
 		SlSimdMath::SlMatrixStack::MultiMatrix(m_shadowTask.Get()->m_splitViews[i]);
 		SlSimdMath::SlMatrixStack::MultiMatrix(m_sceneCamera->m_worldMatrix);

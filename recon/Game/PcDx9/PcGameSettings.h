@@ -64,7 +64,10 @@ public:
 	unsigned int m_modelLevel; // +0x2C 0 the split screen track files, else the full ones (in the original 1 and 2 were
 	//   the same); not in the original: 2 (the default) also the full track in split screen and every car's detailed
 	//   model (GameDataLoader::ms_bestModels), 1 the original's choice
+	// 0 to 2 the original's; not in the original: 3 to kMostShadowLevel, level 2's shadows from a texture twice as wide
+	// for each step past 2 (2048 for 3, up to 16384 for 6, as far as the device and its memory allow)
 	unsigned int m_shadowLevel; // +0x30
+	static const unsigned int kMostShadowLevel = 6;
 	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 (the default) full size,
 	//   blurred by depth (SlSceneSSAOTask::s_quality)
 	unsigned int m_antialias; // +0x38

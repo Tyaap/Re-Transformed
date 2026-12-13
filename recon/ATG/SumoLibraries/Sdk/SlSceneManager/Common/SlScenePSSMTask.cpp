@@ -39,6 +39,11 @@ unsigned int g_SlVector4_SignMask[4] = { 0x80000000u, 0x80000000u, 0x80000000u, 
 int g_SlScene_InstanceBatches;  // 0x00BC6A94
 unsigned int g_GameModeHash;  // 0x00BCC530
 
+unsigned int g_SlScenePSSMTask_statSize = 0;
+unsigned int g_SlScenePSSMTask_statColumns = 0;
+unsigned int g_SlScenePSSMTask_statRows = 0;
+unsigned int g_SlScenePSSMTask_statSplits = 0;
+
 void SlScenePSSMTask::Invalidate()
 {
 	for (unsigned int i = 0; i < m_cascadeCount; ++i)
@@ -112,7 +117,9 @@ void SlScenePSSMTask::Init(SlRenderContext& context, unsigned int size, unsigned
 	const unsigned int count = splits > kMaxSplits ? kMaxSplits : splits;
 	m_cascadeCount = count;
 	m_maxCascades = count;
-	m_size = size;
+	// not in the original (one column): the splits in a grid, two columns from two splits
+	m_columns = count > 1 ? 2 : 1;
+	m_rows = (count + m_columns - 1) / m_columns;
 	// no colour writes for the deferred renderer
 	const unsigned int colourWrites = SlRenderer_IsDeferredShading() != 0 ? 0 : 0xF;
 	m_renderState.m_masks[1] |= 0x3C000;
@@ -140,7 +147,12 @@ void SlScenePSSMTask::Init(SlRenderContext& context, unsigned int size, unsigned
 		m_renderMode = 10;
 	}
 	m_gatherFlags = 2;
-	m_platform.Init(context, size, splits);
+	// not in the original: the split size the device and its memory allow, up to the size asked for
+	m_size = m_platform.Init(context, size, m_columns, m_rows);
+	g_SlScenePSSMTask_statSize = m_size;
+	g_SlScenePSSMTask_statColumns = m_columns;
+	g_SlScenePSSMTask_statRows = m_rows;
+	g_SlScenePSSMTask_statSplits = count;
 }
 
 // Each split's sphere and matrices: its near and far distances (given, or blended between even
@@ -248,6 +260,8 @@ SlScenePSSMTask::SlScenePSSMTask()
 	m_farthest = 400.0f;
 	m_extent = 800.0f;
 	m_platform.m_pTask = this;
+	m_columns = 1;
+	m_rows = 1;
 	m_autoSplitDistances = 1;
 	m_lightLayerMask = 0xFFFFFFFF;
 	m_worldSphere.m_sphere = g_SlVector4_Zero;
@@ -288,17 +302,22 @@ void SlScenePSSMTask::RenderScene(SlRenderContext& context, SlSceneManager* mana
 {
 	m_renderTarget.m_depth = m_shadowTexture;
 	const int size = static_cast<int>(m_size);
-	const short band = static_cast<short>(size) * static_cast<short>(split);
-	m_viewport.m_x = 0;
-	m_viewport.m_y = band;
-	m_viewport.m_scissorY = band;
-	m_renderTarget.m_rectY = size * split;
-	m_viewport.m_width = static_cast<short>(size);
-	m_viewport.m_height = static_cast<short>(size);
-	m_viewport.m_scissorX = 0;
-	m_viewport.m_scissorWidth = static_cast<short>(size);
-	m_viewport.m_scissorHeight = static_cast<short>(size);
-	m_renderTarget.m_rectX = 0;
+	// not in the original (the split's band in one column): the split's cell in the grid
+	unsigned int column;
+	unsigned int row;
+	GetCell(split, column, row);
+	const unsigned short x = static_cast<unsigned short>(size * column);
+	const unsigned short y = static_cast<unsigned short>(size * row);
+	m_viewport.m_x = x;
+	m_viewport.m_y = y;
+	m_viewport.m_scissorY = y;
+	m_renderTarget.m_rectY = y;
+	m_viewport.m_width = static_cast<unsigned short>(size);
+	m_viewport.m_height = static_cast<unsigned short>(size);
+	m_viewport.m_scissorX = x;
+	m_viewport.m_scissorWidth = static_cast<unsigned short>(size);
+	m_viewport.m_scissorHeight = static_cast<unsigned short>(size);
+	m_renderTarget.m_rectX = x;
 	m_renderTarget.m_rectWidth = size;
 	m_renderTarget.m_rectHeight = size;
 	m_platform.PrepareRender(context, split);
@@ -440,14 +459,23 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	}
 	SlDisplay::EndScene(context, 0);
 	cb = constants->Lock(context);
+	// each split's scale and offset into the shadow texture, for the materials that read it themselves (sampler 7): not
+	// the original's band of one column, a split's height and its texel's half (the last split drawn's viewport, the
+	// split size), but the split's cell in the grid and the whole texture's half texel
+	const float columns = static_cast<float>(m_columns);
+	const float rows = static_cast<float>(m_rows);
+	const float width = static_cast<float>(m_size * m_columns);
+	const float height = static_cast<float>(m_size * m_rows);
 	for (unsigned int i = 0; i < splits; ++i)
 	{
 		float* const band = cb + 80 / 4 + i * 4;
-		const float count = static_cast<float>(m_maxCascades);
-		band[0] = 0.5f;
-		band[1] = -0.5f / count;
-		band[2] = 0.5f / static_cast<float>(m_viewport.m_width) + 0.5f;
-		band[3] = (static_cast<float>(i) + 0.5f) / count + (0.5f / static_cast<float>(m_viewport.m_height)) / count;
+		unsigned int column;
+		unsigned int row;
+		GetCell(i, column, row);
+		band[0] = 0.5f / columns;
+		band[1] = -0.5f / rows;
+		band[2] = (static_cast<float>(column) + 0.5f) / columns + 0.5f / width;
+		band[3] = (static_cast<float>(row) + 0.5f) / rows + 0.5f / height;
 		SlSimdMath::SlMatrix4 shadow;
 		SlSimdMath::SlMatrixStack::PushLoadMatrix(m_splitProjections[i]);
 		SlSimdMath::SlMatrixStack::MultiMatrix(m_splitViews[i]);

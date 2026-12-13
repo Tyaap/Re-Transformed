@@ -56,6 +56,18 @@ public:
 	SlModelWorkInstance m_instances[512]; // +0x490
 	unsigned int m_lightLayerMask; // +0x22490
 	SlCullSphere m_worldSphere; // +0x224A0
+	// Not in the original (one column of splits, so the texture's height capped a split at the most a texture can be
+	// tall over the split count): the splits in a grid in the shadow texture, two columns from two splits (SetCell),
+	// each split m_size square; the texture as large as the device and its memory allow (SlScenePSSMTask_Platform::Init).
+	unsigned int m_columns;
+	unsigned int m_rows;
+	// the split's cell: its column and row in the grid
+	void GetCell(unsigned int split, unsigned int& column, unsigned int& row) const { column = split % m_columns; row = split / m_columns; }
 };
 
 extern unsigned int g_GameModeHash;  // 0x00BCC530
+// Not in the original: the last shadow task made, for the test log (SeApp: "# shadow <size> <columns> <rows> <splits>")
+extern unsigned int g_SlScenePSSMTask_statSize;
+extern unsigned int g_SlScenePSSMTask_statColumns;
+extern unsigned int g_SlScenePSSMTask_statRows;
+extern unsigned int g_SlScenePSSMTask_statSplits;

@@ -52,6 +52,7 @@ extern unsigned int g_SlModel_skinMismatched;
 #include "SeBuildStamp.h"
 #include "SeInterpolation.h"
 #include "SlCore/Common/SlPreciseWait.h"
+#include "SlSceneManager/Common/SlScenePSSMTask.h"
 
 #pragma warning(disable : 4355)   // 'this' in a member initializer list (the constructors below)
 
@@ -1593,6 +1594,9 @@ namespace
 		fprintf(test.m_pLog, "# water %.3f %u %u %u\n", elapsed, SeTickRate::g_statWaterViews, SeTickRate::g_statWaterShifted, SeTickRate::g_statWaterBodies);
 		SeTickRate::g_statWaterViews = 0;
 		SeTickRate::g_statWaterShifted = 0;
+		// "# shadow <time> <size> <columns> <rows> <splits>": the last shadow task made, its split size and grid
+		fprintf(test.m_pLog, "# shadow %.3f %u %u %u %u\n", elapsed, g_SlScenePSSMTask_statSize, g_SlScenePSSMTask_statColumns,
+			g_SlScenePSSMTask_statRows, g_SlScenePSSMTask_statSplits);
 		// "# fades <time> <sends> <references> <visibility>": entity colour changes sent blended to the frame's time;
 		// particle references sent blended; race visibility colours drawn blended; frames the track's racer positions
 		// were sent at the frame's time; skid mark tips drawn for physics steps; water quads drawn with a moving fill

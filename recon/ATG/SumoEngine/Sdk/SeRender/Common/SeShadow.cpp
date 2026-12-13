@@ -170,6 +170,9 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 	SeShadowSettings* const settings = static_cast<SeShadowSettings*>(data);
 	const SlSceneRef<SlScenePSSMTask> task(settings->m_pWindow->m_pssmTask);
 	const SlSceneRef<SlScenePSSMMaskTask> mask(settings->m_pWindow->m_pssmMaskTask);
+	// not in the original: the filter's reach in texels of a 1024 split (the original's largest), so past that a
+	// split's larger texture keeps the shadows' softness
+	float texels = 1.0f;
 	if (task.Get() != 0)
 	{
 		task->m_autoSplitDistances = settings->m_bAutoSplitDistances;
@@ -215,6 +218,10 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 			}
 			break;
 		}
+		if (quality > 2 && task->m_size > 1024)
+		{
+			texels = static_cast<float>(task->m_size) / 1024.0f;
+		}
 		task->m_lambda = settings->m_fAutoSplitLambda;
 		task->m_farthest = settings->m_fAutoSplitMaxDist;
 		task->m_extent = settings->m_fLightDist;
@@ -222,10 +229,10 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 	if (mask.Get() != 0)
 	{
 		mask->m_fade = settings->m_fBlendFactor;
-		mask->m_filterScale[0] = settings->m_fFilterScale[0];
-		mask->m_filterScale[1] = settings->m_fFilterScale[1];
-		mask->m_filterScale[2] = settings->m_fFilterScale[2];
-		mask->m_filterScale[3] = settings->m_fFilterScale[3];
+		mask->m_filterScale[0] = settings->m_fFilterScale[0] * texels;
+		mask->m_filterScale[1] = settings->m_fFilterScale[1] * texels;
+		mask->m_filterScale[2] = settings->m_fFilterScale[2] * texels;
+		mask->m_filterScale[3] = settings->m_fFilterScale[3] * texels;
 		mask->m_softNear = settings->m_fBiasOffset;
 		mask->m_softFar = settings->m_fBiasScale;
 		mask->m_softness = settings->m_fScale58;

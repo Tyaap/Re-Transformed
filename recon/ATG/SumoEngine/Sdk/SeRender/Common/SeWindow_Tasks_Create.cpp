@@ -372,7 +372,9 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 	unsigned int cascades;
 	if (quality != 0)
 	{
-		shadowSize = 1024;
+		// not in the original: past 2, the size doubled each step (halved again by the shadow task while the device or its
+		// memory can't hold it)
+		shadowSize = quality > 2 ? 1024u << (quality - 2 > 4 ? 4 : quality - 2) : 1024u;
 		cascades = 3;
 	}
 	else
