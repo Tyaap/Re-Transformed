@@ -27,6 +27,20 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 | Tools (`Tools\`) | 0 | 1 | 5 | 19 | 232 |
 | **Total** | **49** | **1,337** | **1,769** | **19,816** | **512,023** |
 
+## Enhancements over the original
+
+- **Uncapped frame rate.** The original was locked to 60 fps. Frames are now drawn as fast as vsync or `maxfps` allows, and each one is blended between game ticks. That covers cars, cameras, animations, particles, water, trails, the HUD, menus and screen effects.
+- **Faster physics.** Physics runs at 240 Hz by default (the `physicsrate` setting, 60 to 480 Hz). The rest of the game still updates at the original 60 Hz, so races play as before. A rate of 1 gives the original physics.
+- **Steady 60 fps.** The original frame limiter overshot and ran at about 55 fps, and the game ran at 55/60 of normal speed. With a 60 fps cap it now holds 60.
+- **Any refresh rate.** Full screen uses the desktop's refresh rate instead of a fixed 60 Hz. `maxfps` sets an optional frame limit, and `vsync` now sits in `<screenmode>`.
+- **Sharper shadows.** Shadow levels 3 to 6 sit above the original's highest level, doubling the shadow map at each step up to the most the graphics card can hold. The original stacked the shadow cascades in one column; they now sit in a grid, so each one can be up to half the card's largest texture.
+- **Better ambient occlusion.** A new full-size mode is blurred by depth. Ambient occlusion is also blurred when motion blur is off; the original showed a checkerboard pattern then.
+- **Detail settings that work.** The original read `waterlevel` and `texturelevel` but ignored them. They now set water mesh and texture detail.
+- **New detail settings.** `texturefilter` adds anisotropic filtering up to 16×. `modellevel` 2 uses every car's detailed model, and the full track in split screen.
+- **Faster rendering.** Skinning runs on worker threads.
+- **Skip the intro.** `skipintro` starts the game without the logo and attract movies.
+- **Automated tests.** Unit tests (`tests\run_tests.bat`) and game test runs (`tests\run_game_tests.ps1`). The game runs check frame pacing, flicker, game speed and the HUD in real races and menus. They never write your Steam save.
+
 ## Settings
 
 The game reads `Documents\SART\settings.xml`, the same file as the original game.
