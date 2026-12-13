@@ -4,6 +4,7 @@
 # logs, screenshots and frame bursts are kept in build\tests\campaign\<case>\<mode>.
 #   -Modes     run_game_tests.ps1 modes for each case (default: 240 Hz under a 144 cap, and the 60 Hz tick groups)
 #   -Cases     gp, pp, wt or a mix ("gp,pp,wt"); -Only "gp,3,1" (or "pp,5", "wt,12") runs one case
+#   -NoMirror  grand prix tracks unmirrored only
 #   -PerMode   World Tour and party play: how many events of each mode (default 2; 0: all)
 #   -Exe       the game to run (default the build's; a copy lets the build go on during a long campaign)
 # Exit code 0 when every case passed.
@@ -12,6 +13,7 @@ param(
     [string]$Cases = "gp,pp,wt",
     [string]$Only = "",
     [int]$PerMode = 2,
+    [switch]$NoMirror,
     [int]$Seconds = 25,
     [string]$Capture = "8",
     [string]$GameDir = "",
@@ -78,6 +80,7 @@ if ($Only -ne "") {
     foreach ($e in $entries) {
         if ($kinds -notcontains $e.Kind) { continue }
         if ($e.Kind -eq "gp") {
+            if ($NoMirror -and $e.Mirrored -eq "1") { continue }
             $key = "gp|$($e.Track)|$($e.Mirrored)"
             if (-not $seen.ContainsKey($key)) { $seen[$key] = 1; $caseList.Add($e) }
             continue
