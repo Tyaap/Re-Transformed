@@ -43,6 +43,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include <stdio.h>
 #include <string.h>
 #include <new>
@@ -337,6 +338,15 @@ void cWorldTourSelectEvent::Update2dMove()
 	}
 	CObjectEntry* const entry = ToolSceneManager()->GetSumoObject(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
 	entry->UpdateRenderProperties();
+	// not in the original: the slide drawn at each display frame's time, and held on its target once there
+	if (m_moveFinished != 0)
+	{
+		SumoToolFrame_Stop(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
+	}
+	else
+	{
+		SumoToolFrame_Track(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
+	}
 }
 
 void cWorldTourSelectEvent::ClearData()

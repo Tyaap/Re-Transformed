@@ -88,6 +88,8 @@
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/GamePause.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -144,6 +146,62 @@ namespace
 	};
 
 	const float kReelRest = 0.96666664f;
+
+	// Not in the original: the mouse cursor drawn where the mouse is at each display frame, not where the last 60 Hz
+	// update read it (a SumoToolFrame draw hook: the cursor object's place set from the mouse now, then put back).
+	// Only while the update itself places it: the cursor shown, a mouse there and no platform overlay.
+	struct FrameCursor
+	{
+		CObjectEntry* m_pObject;
+		CurrentKeyFrameState* m_pState;
+		float m_x;
+		float m_y;
+	};
+	FrameCursor g_frameCursor = { 0, 0, 0.0f, 0.0f };
+
+	void cFrontEndManager_DrawCursor(bool begin)
+	{
+		if (!begin)
+		{
+			if (g_frameCursor.m_pState != 0)
+			{
+				g_frameCursor.m_pState->m_x = g_frameCursor.m_x;
+				g_frameCursor.m_pState->m_y = g_frameCursor.m_y;
+				g_frameCursor.m_pObject->UpdateRenderProperties();
+				g_frameCursor.m_pState = 0;
+			}
+			return;
+		}
+		g_frameCursor.m_pState = 0;
+		cFrontEndManager* const manager = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
+		if (manager == 0 || manager->m_pMouseCursor == 0 || g_pMouseDevices == 0 || g_pMouseDevices->empty())
+		{
+			return;
+		}
+		const cMouseCursor& cursor = *manager->m_pMouseCursor;
+		const SlInputDevice* const mouse = (*g_pMouseDevices)[0];
+		if (cursor.m_shown == 0 || cursor.m_showPending != 0 || mouse == 0 || mouse->m_present == 0 ||
+			SumoPlatform::GetInstance()->m_pPlatform->m_overlayActive != 0)
+		{
+			return;
+		}
+		const unsigned int object = cursor.GetCurrentCursor().m_object;
+		CurrentKeyFrameState* const state = ToolSceneManager()->GetObjectState(object);
+		CObjectEntry* const entry = ToolSceneManager()->GetSumoObject(object);
+		float x = 0.0f;
+		float y = 0.0f;
+		if (state == 0 || entry == 0 || (ToolSceneManager()->GetOverrideType(object) & 2) == 0 || !SlMouse_Platform_CursorNow(&x, &y))
+		{
+			return;
+		}
+		g_frameCursor.m_pObject = entry;
+		g_frameCursor.m_pState = state;
+		g_frameCursor.m_x = state->m_x;
+		g_frameCursor.m_y = state->m_y;
+		state->m_x = x / g_MouseRangeX;
+		state->m_y = y / g_MouseRangeY;
+		entry->UpdateRenderProperties();  // its transforms remade from the place, as an animation's frame does
+	}
 }
 
 SePtr<SeInstanceCameraNode> cFrontEndManager::m_MainCamera;  // 0x00BC7BC8  cFrontEndManager::m_MainCamera
@@ -1808,6 +1866,7 @@ cFrontEndManager::cFrontEndManager()
 	m_fruitMachineActive = 0;
 	m_pTouchHelperPtr = new cTouchMenuHelper;
 	m_pMouseCursor = new cMouseCursor;
+	SumoToolFrame_SetDrawHook(cFrontEndManager_DrawCursor);  // not in the original: the cursor at the frame's time
 	m_pTouchAreaList = new cTouchAreaList;
 	m_pMouseHelper = new cMouseMenuHelper;
 	m_pButtonBar = new cButtonBar;
@@ -1871,6 +1930,7 @@ cFrontEndManager::~cFrontEndManager()
 	delete m_pHeader;
 	delete m_p3dManager;
 	delete m_pTouchHelperPtr;
+	SumoToolFrame_SetDrawHook(0);
 	delete m_pMouseCursor;
 	delete m_pTouchAreaList;
 	delete m_pMouseHelper;

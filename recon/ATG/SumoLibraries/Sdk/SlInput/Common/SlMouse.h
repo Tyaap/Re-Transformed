@@ -17,3 +17,9 @@ public:
 
 	SlMousePosition* m_pMousePositions; // +0x598
 };
+
+// Not in the original: the cursor's place in the window now (0 .. screen width/height, as the update reads it, kept
+// within the window when that flag is set), for drawing the cursor at each display frame's own position; false when
+// the cursor does not show. SART_TESTCURSOR (test runs) moves it round a circle, three seconds a turn, in place of
+// the real cursor, for the update and the frames alike.
+bool SlMouse_Platform_CursorNow(float* x, float* y);

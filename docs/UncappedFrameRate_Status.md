@@ -67,6 +67,7 @@ Environment variables override the file for debugging and automated runs:
 | Flicker analysis on alternating frames | With one render-only frame to each tick frame (a 120 Hz display of 60 Hz ticks, sim240_144 at capture speed) the frame type is the frame's parity, and fine texture strobing at two frames' period (road markings) split the same way: Seaside sim240_144 failed at 0.2 % on scattered 2-3 level road blocks. A burst whose frame types alternate throughout is judged at 4 levels instead of 2 (noted in the summary); the trail flicker above still shows 0.6-0.7 % in the old bursts. |
 | Frame timing per frame (CPU and GPU) and cost per manager, for Plan C phase 1 | `SlFrameProfile.cpp`, `SeApp.cpp` (`SE_APP_PROFILED_CALL`), `SART_FRAMETIME_LOG` |
 | Unit tests | `tests\run_tests.bat` |
+| Front end at the frame's time (audit of the menus): the menus' moves are SumoTool animations (highlighters, panels, the button bar, the island camera's navigation) and fades, drawn at the frame's time already, and the islands are blended entities. Three things the code moved once a 60 Hz tick: the mouse cursor, placed where the update read the mouse (now a `SumoToolFrame` draw hook places it from the mouse at each frame, `SlMouse_Platform_CursorNow`, its transforms remade, and puts the tick's place back after the draw), and the World Tour grid's slide between events and the unlock pop-up's focus slide (`GRID_CONTROLLER_GROUP`: now tracked like the HUD markers while sliding, and let go with the new `SumoToolFrame_Stop` on the tick it lands, so it is not drawn carried past its target). The rest of the front end's frame-time uses are timers for one-off steps (idle announcer, attract movie, star count, the friends flash's 0.6 s blink). Checked by `-Menu -Cursor` captures in default, uncapped144 and uncapped30: the cursor, the highlighter and the icons change on render-only frames, stutter 0.0-0.2 %; the grid slides wait for a manual check (World Tour event select) | `cFrontEndManager.cpp`, `SlMouse_Platform.cpp`, `SlMouse.h`, `ST_EmSumoToolNode.cpp`, `ST_FramePositions.h`, `cWorldTourSelectEvent.cpp`, `cUnlockPopupHelper.cpp`, `cMainMenuScene.cpp`, `cTitleScreen.cpp`, `SartTestHooks.h`, `run_game_tests.ps1` |
 
 ## What to expect at this stage
 
@@ -533,6 +534,11 @@ hands to the AI: the race then has the player's HUD and chase camera, so HUD cha
 With the chase camera the foam behind the player's boat is large on screen. Since the boat wake fix, Samba's water
 section (`-Capture "1260m,1400m"`) shows 0.3 % flicker in the jets' spray flecks, which differ in every frame; the
 crops show no tick / render-only pattern in the jets or the foam.
+
+`-Menu` (`SART_AUTOMENU=1`) goes from the title screen to the main menu instead of a race (no Steam pop-up, save
+warning or profile) and steps the highlight along the entries and back every 1.5 s; capture with seconds since the
+start (`-Race 0 -Menu -Capture "9s,12s"`). `-Cursor` (`SART_TESTCURSOR=1`) moves the mouse cursor round a circle,
+three seconds a turn by the wall clock, in place of the real mouse.
 
 `tests\run_campaign.ps1` starts a race on every Grand Prix track (and its mirror), and events of each Party Play
 and World Tour mode (`SART_AUTOEVENT`, from the event list `SART_EVENTLIST` writes), in each mode given

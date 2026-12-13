@@ -7,7 +7,8 @@
 # By default each run goes straight into a single race of AI cars (SART_AUTORACE; -Race "cup,track" picks it, -Race 0 stays
 # on the title screen; -Event "pp,n" or "wt,n" races a party play or World Tour event instead, and -EventList names a file
 # the tracks and events are listed to, see SartTestHooks.h; -Hud makes the single race's car 0 an idle human car the AI
-# takes over, so the race has the player's HUD and camera); -Seconds counts from when the race is set up, so the countdown and the start are in the checks.
+# takes over, so the race has the player's HUD and camera; -Menu goes to the main menu instead and tours its entries,
+# -Cursor moves the mouse cursor round a circle); -Seconds counts from when the race is set up, so the countdown and the start are in the checks.
 # Screenshots of the window are saved for a look. -Capture "4,12" also saves bursts of -CaptureFrames consecutive frames
 # from the game itself that many seconds after racing starts, and checks them with analyse_frames.ps1 (contact sheets,
 # differences and a stutter map in <mode>\capture\burst_N). Results: build\tests\game\report.txt. Exit code 0 when all pass.
@@ -29,12 +30,14 @@ param(
     [int]$CaptureFrames = 48,
     [string]$CarsCheck = "judge",  # "show": the cars check is shown, not judged (events whose idle human car the AI cannot take over)
     [switch]$WithIntro,
-    [switch]$Hud
+    [switch]$Hud,
+    [switch]$Cursor,  # the mouse cursor moved round a circle, three seconds a turn (SART_TESTCURSOR), not by the mouse
+    [switch]$Menu  # the main menu instead of a race (SART_AUTOMENU): the highlight steps along the entries every 1.5 s; capture with "Ns"
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$racing = $Race -ne "0"
+$racing = $Race -ne "0" -and -not $Menu
 if ($Exe -eq "" -and $env:SART_TEST_EXE) { $Exe = $env:SART_TEST_EXE }
 if ($Exe -eq "") { $Exe = Join-Path $root "build\PcDx9\Release\ASN_App_PcDx9_Final.exe" }
 $outRoot = Join-Path $root "build\tests\game"
@@ -130,7 +133,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -140,6 +143,8 @@ foreach ($mode in $Modes.Split(",")) {
     # per-frame CPU and GPU times (SlFrameProfile.h), and the managers' costs in the log
     [Environment]::SetEnvironmentVariable("SART_FRAMETIME_LOG", (Join-Path $dir "frametimes.csv"), "Process")
     if (-not $WithIntro) { [Environment]::SetEnvironmentVariable("SART_SKIPINTRO", "1", "Process") }
+    if ($Menu) { [Environment]::SetEnvironmentVariable("SART_AUTOMENU", "1", "Process") }
+    if ($Cursor) { [Environment]::SetEnvironmentVariable("SART_TESTCURSOR", "1", "Process") }
     if ($racing) {
         [Environment]::SetEnvironmentVariable("SART_AUTORACE", $Race, "Process")
         [Environment]::SetEnvironmentVariable("SART_SELFTEST_RACE", "1", "Process")

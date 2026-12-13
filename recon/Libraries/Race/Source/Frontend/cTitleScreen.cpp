@@ -324,7 +324,7 @@ void cTitleScreen::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
 		return;
 	}
-	if (m_postUpdateStep == kPostStep_MemoryCard && SartTestHooks::AutoRace())
+	if (m_postUpdateStep == kPostStep_MemoryCard && SartTestHooks::AutoTitle())
 	{
 		// test run: the profile is neither loaded nor saved, so the player's save is left alone
 		SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->m_fileSystem.m_haveSave = 0;
@@ -537,7 +537,7 @@ void cTitleScreen::PreUpdate()
 			{
 				return;
 			}
-			if (ToolSceneManager()->IsObjectAnimFinished(Hash("LICENCESPLASH\\MAINGROUP")) == 0 && !SartTestHooks::AutoRace())
+			if (ToolSceneManager()->IsObjectAnimFinished(Hash("LICENCESPLASH\\MAINGROUP")) == 0 && !SartTestHooks::AutoTitle())
 			{
 				return;
 			}
@@ -560,7 +560,7 @@ void cTitleScreen::PreUpdate()
 	if (m_preUpdateStep == kPreStep_Opening && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
 		// a test run does not wait for the title to animate in
-		if (ToolSceneManager()->IsObjectAnimFinished(Hash("TITLE_SCREEN\\MAINGROUP")) == 0 && !SartTestHooks::AutoRace())
+		if (ToolSceneManager()->IsObjectAnimFinished(Hash("TITLE_SCREEN\\MAINGROUP")) == 0 && !SartTestHooks::AutoTitle())
 		{
 			return;
 		}
@@ -580,7 +580,7 @@ void cTitleScreen::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LogoSpindown, OutputRouting_Main);
-		if (!PartyManager::IsNetworkAvailableForAll(false) && !SartTestHooks::AutoRace())
+		if (!PartyManager::IsNetworkAvailableForAll(false) && !SartTestHooks::AutoTitle())
 		{
 			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kSTEAM_NOT_RUNNING"), 0, this, -1, 0, 0, -1, 1);
 		}
@@ -822,7 +822,7 @@ void cTitleScreen::Update()
 		chosen = Network_GetInviteAcceptedPad();
 		invitePads = Network_GetAllInvitePads() | 1 << chosen;
 	}
-	if (chosen < 0 && SartTestHooks::AutoRace())
+	if (chosen < 0 && SartTestHooks::AutoTitle())
 	{
 		// test run: the first pad presses start, and there is no save warning
 		chosen = 0;

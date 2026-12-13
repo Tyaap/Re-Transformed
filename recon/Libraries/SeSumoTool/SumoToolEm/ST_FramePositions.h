@@ -21,6 +21,10 @@ enum SumoToolFrameParts
 // the object's state, as the HUD code has just set it this tick, follows the frame's time
 void SumoToolFrame_Track(unsigned int hash, unsigned int parts = SumoToolFrame_Position);
 
+// the object's state is no longer followed: shown as the code has just set it (a slide that has reached its end,
+// which would otherwise be drawn carried on past it)
+void SumoToolFrame_Stop(unsigned int hash);
+
 // the frame the HUD code has just held the object at this tick (SetObjectKeyframeByHash, a bar or a marker set from a
 // value), and the frames of the objects in it, follow the frame's time
 void SumoToolFrame_TrackHeld(unsigned int hash);
@@ -30,3 +34,8 @@ void SumoToolFrame_TrackHeld(unsigned int hash);
 // A draw inside another keeps the outer one's.
 void SumoToolFrame_BeginDraw();
 void SumoToolFrame_EndDraw();
+
+// a game's own state to show at the frame's time around the same draws (the front end's mouse cursor, put where the
+// mouse is now): called with true after the frame's state is applied, with false before the tick's comes back
+typedef void (*SumoToolFrame_DrawHook)(bool begin);
+void SumoToolFrame_SetDrawHook(SumoToolFrame_DrawHook hook);

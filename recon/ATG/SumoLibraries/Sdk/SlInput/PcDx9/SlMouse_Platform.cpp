@@ -17,6 +17,8 @@
 #include <string.h>
 #include <vector>
 #include <windows.h>
+#include <math.h>
+#include <stdlib.h>
 
 float g_SlInput_screenWidth = 1000.0f;  // 0x00B15450
 float g_SlInput_screenHeight = 1000.0f;  // 0x00B15454
@@ -78,6 +80,68 @@ const char* SlMouse_Platform::GetClassName() const
 	return "SlMouse_Platform";
 }
 
+namespace
+{
+	// Not in the original (taken out of ProcessState, which reads it the same way): the cursor's place in the
+	// window's client area as fractions, or false when it does not show
+	bool SlMouse_Platform_ReadCursor(float* x, float* y)
+	{
+		static int s_test = -1;
+		if (s_test < 0)
+		{
+			const char* const text = getenv("SART_TESTCURSOR");
+			s_test = text != 0 && text[0] != 0 && text[0] != '0' ? 1 : 0;
+		}
+		if (s_test != 0)
+		{
+			// a test run's cursor: round a circle about the middle, three seconds a turn, by the wall clock
+			LARGE_INTEGER now;
+			LARGE_INTEGER frequency;
+			QueryPerformanceCounter(&now);
+			QueryPerformanceFrequency(&frequency);
+			const double turn = fmod(static_cast<double>(now.QuadPart) / static_cast<double>(frequency.QuadPart), 3.0) / 3.0;
+			*x = 0.5f + 0.3f * static_cast<float>(cos(turn * 6.283185307179586));
+			*y = 0.5f + 0.3f * static_cast<float>(sin(turn * 6.283185307179586));
+			return true;
+		}
+		CURSORINFO cursor;
+		cursor.flags = 0;
+		cursor.hCursor = 0;
+		cursor.ptScreenPos.x = 0;
+		cursor.ptScreenPos.y = 0;
+		cursor.cbSize = sizeof(cursor);
+		if (GetCursorInfo(&cursor) == 0 || (cursor.flags & 2) != 0)
+		{
+			return false;
+		}
+		POINT point;
+		point.x = cursor.ptScreenPos.x;
+		point.y = cursor.ptScreenPos.y;
+		ScreenToClient(g_SlInput_Platform_window, &point);
+		RECT client;
+		GetClientRect(g_SlInput_Platform_window, &client);
+		*x = static_cast<float>(point.x - client.left) / static_cast<float>(client.right - client.left);
+		*y = static_cast<float>(point.y - client.top) / static_cast<float>(client.bottom - client.top);
+		if (g_SlMouse_Platform_clipCursor != 0)
+		{
+			*x = *x < 0.0f ? 0.0f : (*x > 1.0f ? 1.0f : *x);
+			*y = *y < 0.0f ? 0.0f : (*y > 1.0f ? 1.0f : *y);
+		}
+		return true;
+	}
+}
+
+bool SlMouse_Platform_CursorNow(float* x, float* y)
+{
+	if (!SlMouse_Platform_ReadCursor(x, y))
+	{
+		return false;
+	}
+	*x *= g_SlInput_screenWidth;
+	*y *= g_SlInput_screenHeight;
+	return true;
+}
+
 // the device acquired and the touch pad emulation made
 void SlMouse_Platform::Open()
 {
@@ -109,41 +173,8 @@ void SlMouse_Platform::ProcessState()
 	memset(axes, 0, sizeof(axes));
 	if (m_present != 0)
 	{
-		CURSORINFO cursor;
-		cursor.flags = 0;
-		cursor.hCursor = 0;
-		cursor.ptScreenPos.x = 0;
-		cursor.ptScreenPos.y = 0;
-		cursor.cbSize = sizeof(cursor);
-		if (GetCursorInfo(&cursor) != 0 && (cursor.flags & 2) == 0)
+		if (SlMouse_Platform_ReadCursor(&axes[0], &axes[1]))
 		{
-			POINT point;
-			point.x = cursor.ptScreenPos.x;
-			point.y = cursor.ptScreenPos.y;
-			ScreenToClient(g_SlInput_Platform_window, &point);
-			RECT client;
-			GetClientRect(g_SlInput_Platform_window, &client);
-			axes[0] = static_cast<float>(point.x - client.left) / static_cast<float>(client.right - client.left);
-			axes[1] = static_cast<float>(point.y - client.top) / static_cast<float>(client.bottom - client.top);
-			if (g_SlMouse_Platform_clipCursor != 0)
-			{
-				if (axes[0] < 0.0f)
-				{
-					axes[0] = 0.0f;
-				}
-				else if (axes[0] > 1.0f)
-				{
-					axes[0] = 1.0f;
-				}
-				if (axes[1] < 0.0f)
-				{
-					axes[1] = 0.0f;
-				}
-				else if (axes[1] > 1.0f)
-				{
-					axes[1] = 1.0f;
-				}
-			}
 			SetChannelPosition(m_focusChannel, axes[0] * g_SlInput_screenWidth, axes[1] * g_SlInput_screenHeight);
 		}
 		axes[2] = static_cast<float>(m_mouseState.lX);

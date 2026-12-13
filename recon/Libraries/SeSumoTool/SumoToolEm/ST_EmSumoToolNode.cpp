@@ -469,6 +469,22 @@ void SumoToolFrame_Track(unsigned int hash, unsigned int parts)
 	}
 }
 
+void SumoToolFrame_Stop(unsigned int hash)
+{
+	CObjectEntry* const object = g_object_manager.GetSmObject(hash);
+	if (object == 0)
+	{
+		return;
+	}
+	for (unsigned int i = 0; i < kSumoToolFrameSlots; ++i)
+	{
+		if (g_SumoToolFrame_slots[i].m_pObject == object)
+		{
+			g_SumoToolFrame_slots[i].m_pObject = 0;
+		}
+	}
+}
+
 void SumoToolFrame_TrackHeld(unsigned int hash)
 {
 	CObjectEntry* const object = g_object_manager.GetSmObject(hash);
@@ -703,6 +719,12 @@ int EmSumoToolNode::OnCreate()
 
 // a draw inside another (the HUD node's own, or a nested BeginDraw) leaves the outer one's shift in place
 static unsigned int g_SumoToolFrame_drawDepth = 0;
+static SumoToolFrame_DrawHook g_SumoToolFrame_drawHook = 0;
+
+void SumoToolFrame_SetDrawHook(SumoToolFrame_DrawHook hook)
+{
+	g_SumoToolFrame_drawHook = hook;
+}
 
 void SumoToolFrame_BeginDraw()
 {
@@ -712,6 +734,10 @@ void SumoToolFrame_BeginDraw()
 	}
 	SumoToolAnim_Apply(SumoToolAnim_Shift());
 	SumoToolFrame_Apply();
+	if (g_SumoToolFrame_drawHook != 0)
+	{
+		g_SumoToolFrame_drawHook(true);
+	}
 }
 
 void SumoToolFrame_EndDraw()
@@ -719,6 +745,10 @@ void SumoToolFrame_EndDraw()
 	if (g_SumoToolFrame_drawDepth == 0 || --g_SumoToolFrame_drawDepth != 0)
 	{
 		return;
+	}
+	if (g_SumoToolFrame_drawHook != 0)
+	{
+		g_SumoToolFrame_drawHook(false);
 	}
 	SumoToolFrame_Restore();
 	SumoToolAnim_Restore();

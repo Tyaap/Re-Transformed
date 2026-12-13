@@ -38,6 +38,7 @@
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "cFrontEndScene.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Libraries/Race/Source/SartTestHooks.h"
 #include <new>
 
 // The main menu: career, matchmaking, party play and options on the four-icon menu helper; each entry
@@ -86,6 +87,28 @@ namespace
 	};
 	const unsigned int kLastAsset = 54;
 	const char* const kViewerLocator = "se_locator_position_01";
+
+	// Not in the original: a test run's tour of the main menu (SartTestHooks::AutoMenu): every so many updates the
+	// highlight steps right to the last entry, then left to the first, and so on. Nothing otherwise.
+	unsigned int cMainMenuScene_TourPress(unsigned int selected)
+	{
+		static unsigned int s_updates = 0;
+		static int s_right = 1;
+		const unsigned int step = SartTestHooks::AutoMenu();
+		if (step == 0 || ++s_updates % step != 0)
+		{
+			return 0;
+		}
+		if (selected >= kEntry_Options)
+		{
+			s_right = 0;
+		}
+		else if (selected == 0)
+		{
+			s_right = 1;
+		}
+		return s_right != 0 ? cFrontEndManager::Button_Right : cFrontEndManager::Button_Left;
+	}
 }
 
 unsigned int cMainMenuScene::m_uiSelectedPos;  // 0x00C51AD0
@@ -239,7 +262,8 @@ void cMainMenuScene::Update()
 		{
 			return;
 		}
-		const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
+		const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice)
+			| cMainMenuScene_TourPress(m_uiSelectedPos);  // not in the original: a test run's tour
 		SumoPlatform* const platform = SumoPlatform::GetInstance();
 		if (m_signingIn != 0 && !(platform->m_pPlatform->m_signingIn != 0))
 		{

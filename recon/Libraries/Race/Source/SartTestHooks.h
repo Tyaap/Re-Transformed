@@ -13,6 +13,9 @@
 //   SART_SEED        nonzero: the game's random numbers start from this seed (the same field and choices every
 //                    run, for benchmarks) instead of the tick count
 //   SART_CAR0        with SART_AUTORACE: car 0's character by name (e.g. "winter"); unset or not found, random as usual
+//   SART_AUTOMENU    nonzero: from the title screen to the main menu as SART_AUTORACE goes to its race (no Steam
+//                    pop-up, save warning or profile), where the highlight moves along the entries and back, one
+//                    step every SART_AUTOMENU updates (1: every 90)
 //   SART_RESPOT      "seconds,seconds,...": the first car is respotted 6 m back at those times after racing
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
 #include <stdlib.h>
@@ -53,6 +56,24 @@ namespace SartTestHooks
 			s_value = ReadEnv("SART_AUTORACE", 0) != 0 || (text != 0 && strchr(text, ',') != 0) ? 1 : 0;
 		}
 		return s_value != 0;
+	}
+
+	// SART_AUTOMENU: the main menu tour's step, in 60 Hz updates (0: no tour)
+	inline unsigned int AutoMenu()
+	{
+		static int s_value = -1;
+		if (s_value < 0)
+		{
+			const int value = ReadEnv("SART_AUTOMENU", 0);
+			s_value = value <= 0 ? 0 : (value == 1 ? 90 : value);
+		}
+		return static_cast<unsigned int>(s_value);
+	}
+
+	// a test run passes the title screen on its own (SART_AUTORACE or SART_AUTOMENU)
+	inline bool AutoTitle()
+	{
+		return AutoRace() || AutoMenu() != 0;
 	}
 
 	// SART_AUTOHUD=1: the test run's single race has car 0 as a human car with no input (the game's idle takeover

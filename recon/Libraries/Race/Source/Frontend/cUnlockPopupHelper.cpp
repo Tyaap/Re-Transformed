@@ -44,6 +44,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include <new>
 #include <stdio.h>
 #include <string.h>
@@ -215,6 +216,15 @@ void cUnlockPopupHelper::UpdateFocus()
 		grid->m_y -= m_focusStepY;
 	}
 	ToolSceneManager()->GetSumoObject(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"))->UpdateRenderProperties();
+	// not in the original: the slide drawn at each display frame's time, and held on its target once there
+	if (m_focusDone != 0)
+	{
+		SumoToolFrame_Stop(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
+	}
+	else
+	{
+		SumoToolFrame_Track(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
+	}
 }
 
 cUnlockPopupHelper::cUnlockPopupHelper()
