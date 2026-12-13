@@ -37,8 +37,8 @@ $table = [ordered]@{
     model0 = @{ modellevel = 0 }
     shadow1 = @{ shadowlevel = 1 }
     shadow0 = @{ shadowlevel = 0 }
-    aniso4 = @{ SART_ANISOTROPY = 2 }
-    aniso16 = @{ SART_ANISOTROPY = 4 }
+    aniso4 = @{ SART_TEXTUREFILTER = 2 }
+    aniso16 = @{ SART_TEXTUREFILTER = 4 }
 }
 $names = if ($Variants -ne "") { $Variants.Split(",") } else { @($table.Keys) }
 
@@ -71,7 +71,7 @@ $lines = @()
 foreach ($name in $names) {
     $levels = [ordered]@{}
     foreach ($k in $base.Keys) { $levels[$k] = $base[$k] }
-    $envs = @{ SART_ANISOTROPY = 0 }
+    $envs = @{ SART_TEXTUREFILTER = 0 }
     foreach ($k in $table[$name].Keys) {
         if ($k -like "SART_*") { $envs[$k] = $table[$name][$k] } else { $levels[$k] = $table[$name][$k] }
     }

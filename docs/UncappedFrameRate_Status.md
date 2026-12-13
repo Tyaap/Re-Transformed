@@ -437,8 +437,8 @@ counts, redundant calls, time per call, SetRenderState callers and stack samples
 
 ## Detail settings
 
-The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither; here they work, and `anisotropy` in
-`<options>` is new. Each is overridden by `SART_WATERLEVEL`, `SART_TEXTURELEVEL` and `SART_ANISOTROPY`.
+The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither; here they work, and `texturefilter` in
+`<setup>` is new. Each is overridden by `SART_WATERLEVEL`, `SART_TEXTURELEVEL` and `SART_TEXTUREFILTER`.
 
 - `waterlevel` 2 (the default) the original's water grid; 1 and 0 take one and two levels off its finest level near
   the camera (`Water13Renderable_Platform::s_maxLodDrop`). In the first Samba Studios water section the vertices a
@@ -447,7 +447,7 @@ The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither
   textures from files (half and quarter size, `g_SlTexture_Platform_skipMips`), down to no less than 32 texels on the
   shorter side. Lookup tables (under 32 on a side, such as the 256x1 colour grading) and cube and volume textures
   are left whole. At 0 the start line's floor is visibly softer; on the benchmark the frame time is within noise.
-- `anisotropy` 0 (the default) the original's: each material's own filtering; steps 1 to 4 give at least 2x, 4x, 8x
+- `texturefilter` 0 (the default) the original's: each material's own filtering; steps 1 to 4 give at least 2x, 4x, 8x
   and 16x anisotropic filtering to those same textures wherever their sampler filters linearly (limited to what the device
   can do). Within noise on the benchmark at 4x and 16x.
 - `tests\setup_compare.ps1` has variants for each (water1, water0, texture1, texture0, aniso4, aniso16). Its

@@ -76,7 +76,7 @@ public:
 	//   under 60: 60, as each 60 Hz tick has its frame)
 	// the frame limit (m_maxFps; SART_FRAMECAP overrides it)
 	unsigned int m_frameCap;
-	// Not from the original game: "anisotropy" in <options>, the anisotropic filtering of textures in steps (0, the
+	// Not from the original game: "texturefilter" in <setup>, the anisotropic filtering of textures in steps (0, the
 	// default and the original's: as each material asks; 1 to 4, at least 2x, 4x, 8x and 16x:
 	// g_SlMaterialRegistration_Platform_anisotropySetting)
 	unsigned int m_anisotropy;

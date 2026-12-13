@@ -129,9 +129,13 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(options, "antialias", &m_antialias, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
-		Deserialise(options, "anisotropy", &m_anisotropy, 0.0f, 4.0f, 1.0f);  // not in the original
 		// the original's place for it; <screenmode>, read below, wins
 		Deserialise(options, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);
+	}
+	// not in the original: the anisotropic filtering of textures, with the other detail levels in <setup>
+	if (setup != 0)
+	{
+		Deserialise(setup, "texturefilter", &m_anisotropy, 0.0f, 4.0f, 1.0f);
 	}
 	// not in the original: vsync with the other display settings, in <screenmode>
 	if (screenMode != 0)
@@ -164,7 +168,7 @@ namespace
 // frame-rate mode and a window without touching the player's file. SART_FRAMECAP (the frame limit, 0 none) and
 // SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides the 240 Hz simulation);
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL,
-// SART_TEXTURELEVEL and SART_ANISOTROPY override those settings; SART_MOTIONBLUR and
+// SART_TEXTURELEVEL and SART_TEXTUREFILTER override those settings; SART_MOTIONBLUR and
 // SART_AMBIENTOCCLUSION override "motionblur" and "ambientocclusion".
 void PcGameSettings::ApplyEnvironment()
 {
@@ -174,7 +178,7 @@ void PcGameSettings::ApplyEnvironment()
 	PcGameSettings_EnvUInt("SART_AMBIENTOCCLUSION", m_ambientOcclusion);
 	PcGameSettings_EnvUInt("SART_WATERLEVEL", m_waterLevel);
 	PcGameSettings_EnvUInt("SART_TEXTURELEVEL", m_textureLevel);
-	PcGameSettings_EnvUInt("SART_ANISOTROPY", m_anisotropy);
+	PcGameSettings_EnvUInt("SART_TEXTUREFILTER", m_anisotropy);
 	char text[32];
 	const DWORD length = GetEnvironmentVariableA("SART_WINDOWED", text, sizeof(text));
 	if (length != 0 && length < sizeof(text))
