@@ -218,7 +218,8 @@ foreach ($mode in $Modes.Split(",")) {
     $text = Read-Shared $logPath
     $rows = Read-Log $logPath
     Result $mode "no hang" ($hang -eq $null) $(if ($hang) { $hang } else { "" })
-    $shutdown = $(if ($quitAt -ne $null -and $process.HasExited) { "{0:F0} s to exit" -f (($process.ExitTime - $started).TotalSeconds - $quitAt) } else { "" })
+    # (a process Steam asserted in at exit can report no exit time: 1601, before the start)
+    $shutdown = $(if ($quitAt -ne $null -and $process.HasExited -and $process.ExitTime -gt $started) { "{0:F0} s to exit" -f (($process.ExitTime - $started).TotalSeconds - $quitAt) } else { "" })
     # the game ends through SeAppPlatform::Exit, which calls abort() as the original does: exit code 3 is a normal quit
     Result $mode "clean quit" (($text -match "# quit") -and $hang -eq $null -and ("$exitCode" -eq "3" -or "$exitCode" -eq "0")) "exit code $exitCode $shutdown"
     $crash = [regex]::Match($text, "(?ms)^# crash.*?(?=^[^#]|\z)")

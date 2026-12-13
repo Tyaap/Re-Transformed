@@ -3,6 +3,7 @@
 #include "Libraries/MemoryCard/Common/SaveGameErrorHashes.h"
 #include "steam_api.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardBuffer.h"
+#include "Libraries/Race/Source/SartTestHooks.h"
 
 // the running command kept as the previous one and cleared (the argument is not used)
 void SaveGameFileSystem::SaveGame_StateWaitForDeviceSelect(int)
@@ -103,7 +104,8 @@ bool SaveGameFileSystem::Command_CheckSaveFileExists()
 // The save file removed from the Steam cloud; the device closes and the outcome is shown as a message for 180.
 void SaveGameFileSystem::DeleteSaveFile()
 {
-	const bool deleted = SteamRemoteStorage() != 0 && SteamRemoteStorage()->FileDelete(GetSaveDetail(SaveDetail_FileName).AsChar());
+	// not in the original: a test run (SartTestHooks.h) never touches the player's save in the Steam cloud
+	const bool deleted = !SartTestHooks::AutoTitle() && SteamRemoteStorage() != 0 && SteamRemoteStorage()->FileDelete(GetSaveDetail(SaveDetail_FileName).AsChar());
 	CloseDevice();
 	SetDeviceDisconnected();
 	m_errorShown = 1;
@@ -189,7 +191,9 @@ bool SaveGameFileSystem::SaveGame_SaveData()
 			bool written;
 			{
 				const SlStringT<char> name = GetSaveDetail(SaveDetail_FileName);
-				written = storage->FileWrite(name.AsChar(), m_pSaveBuffer->memory, size);
+				// not in the original: a test run (SartTestHooks.h) never writes the player's save to the Steam cloud;
+				// the save goes on as if written
+				written = SartTestHooks::AutoTitle() || storage->FileWrite(name.AsChar(), m_pSaveBuffer->memory, size);
 			}
 			if (written)
 			{
