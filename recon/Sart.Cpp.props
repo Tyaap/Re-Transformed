@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compiler settings every project of the game shares (imported by each .vcxproj). The original game was built
+     with Visual C++ 2010; the code builds with the current toolset (v145, Visual Studio 2026) with these: -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <!-- x87 floating point, as Visual C++ 2010 compiled the game by default (no SSE2 code generation): the
+           physics depends on its precision -->
+      <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
+      <!-- /Zc:sizedDealloc-: the engine's aligned new, operator new(size_t size, size_t alignment) ("new (16) T"),
+           pairs with operator delete(void*, size_t), which C++14 would take for the sized usual delete (C2956)
+           /Zc:threadSafeInit-: function-local statics initialised as in Visual C++ 2010 (no thread-safety guard) -->
+      <AdditionalOptions>/Zc:sizedDealloc- /Zc:threadSafeInit- %(AdditionalOptions)</AdditionalOptions>
+      <!-- the float overloads of the maths functions in every file, as Visual C++ 2010's <math.h> gave them -->
+      <ForcedIncludeFiles>$(MSBuildThisFileDirectory)ATG\SumoLibraries\Sdk\SlCore\Common\SlCompat.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
+  </ItemDefinitionGroup>
+</Project>

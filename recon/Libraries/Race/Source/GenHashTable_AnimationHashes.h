@@ -1,7 +1,7 @@
 #pragma once
 // The animation name hashes: each enumerator HASH_<name> is the game hash (SumoHash) of <name>, for the animation
 // states, the animation streams and the racer reactions.
-enum GenHashTable_AnimationHashes
+enum GenHashTable_AnimationHashes : unsigned int
 {
 	HASH_AnimStateAllStar = 0xF1842D2D,
 	HASH_AnimStateAllStarAttack = 0xAA0D3DC7,

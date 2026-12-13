@@ -560,6 +560,7 @@ void Race_GameTypeTargetSmash::SetupTrackTargets()
 	m_numTargets = 0;
 	SePtr<SeInstanceNode> folder(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance("TargetSmash_InstanceData").Get());
 	CountTargets(folder);
+	#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
 	m_pTargets = new TargetSmash_Target[m_numTargets];
 	m_numTargets = 0;
 	SetupTrackTargetsByLap(folder, 0);

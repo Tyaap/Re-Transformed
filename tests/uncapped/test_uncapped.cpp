@@ -1,5 +1,5 @@
 // Not from the original game: unit tests for the uncapped frame rate work (docs/UncappedFrameRate*.docx).
-// Built and run by tests\run_tests.bat with the same Visual C++ 2010 compiler as the game.
+// Built and run by tests\run_tests.bat with the same compiler as the game (Visual Studio 2026, v145).
 #include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeFrameScheduler.h"
 #include "SeCore/Common/SeInterpolation.h"

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Release|Win32">
       <Configuration>Release</Configuration>
@@ -20,18 +20,17 @@
     <SartRecon>$(SartRoot)recon\</SartRecon>
     <SartSdk>$(SartToolchains)sdk\</SartSdk>
   </PropertyGroup>
-  <Import Project="$(SartToolchains)vc10\MSBuild\vc10.props" />
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.Default.props" />
   <PropertyGroup Label="Configuration">
     <ConfigurationType>StaticLibrary</ConfigurationType>
-    <PlatformToolset>v100</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>NotSet</CharacterSet>
     <UseOfMfc>false</UseOfMfc>
     <WholeProgramOptimization>false</WholeProgramOptimization>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.props" />
   <ImportGroup Label="PropertySheets">
-    <Import Project="$(SartToolchains)vc10\MSBuild\vc10.toolset.props" />
+    <Import Project="$(SartRecon)Sart.Cpp.props" />
     <Import Project="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\PropertySheets\SeCore_PcDx9.props" />
   </ImportGroup>
   <PropertyGroup>
@@ -50,11 +49,11 @@
       <OmitDefaultLibName>true</OmitDefaultLibName>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
       <WarningLevel>Level3</WarningLevel>
-      <DisableSpecificWarnings>4996;4291;4351;4355</DisableSpecificWarnings>
+      <DisableSpecificWarnings>4996;4291;4355;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
       <PreprocessorDefinitions>NO_GZIP</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SartRoot)recon;$(SartSdk)dxsdk_jun10\DXSDK\Include;$(SartSdk)steamworks_sdk_123a\public\steam;$(SartSdk)zlib-1.2.7;$(SartSdk)wwise_v2012.2_4419\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <AdditionalOptions>/GA /Oi-</AdditionalOptions>
+      <AdditionalOptions>/GA /Oi- %(AdditionalOptions)</AdditionalOptions>
       <DebugInformationFormat></DebugInformationFormat>
       <MinimalRebuild>false</MinimalRebuild>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -95,6 +94,16 @@
     <ClCompile Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_obj.cpp" />
     <ClCompile Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_obj_criheap.cpp" />
     <ClCompile Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_obj_heap.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriAdxDec\CriAdx.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriError\CriError.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\CriAllocator.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\CriHeap.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\CriHeapType.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\CriSjObjects.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriUsf\CriUsfHeader.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\CriUtfRtv.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
 </Project>

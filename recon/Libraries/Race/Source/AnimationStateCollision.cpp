@@ -25,7 +25,7 @@ namespace
 }
 
 // Four rows (one per variant) of four animation name hashes (one per collision flag bit, in bit order).
-int g_collisionAnimTable[4][4] = {
+unsigned int g_collisionAnimTable[4][4] = {
 	{ HASH_Anim_Shunt_Left_Soft, HASH_Anim_Shunt_Right_Soft, HASH_Anim_Shunt_Front_Soft, HASH_Anim_Shunt_Back_Soft },
 	{ HASH_Anim_Shunt_Left_Medium, HASH_Anim_Shunt_Right_Medium, HASH_Anim_Shunt_Front_Medium, HASH_Anim_Shunt_Back_Medium },
 	{ HASH_Anim_Shunt_Left_Hard, HASH_Anim_Shunt_Right_Hard, HASH_Anim_Shunt_Front_Hard, HASH_Anim_Shunt_Back_Hard },

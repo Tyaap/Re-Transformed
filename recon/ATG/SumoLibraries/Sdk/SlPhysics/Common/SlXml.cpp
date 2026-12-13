@@ -579,7 +579,7 @@ bool SlXMLFileLoader::ReadAttributeName()
 			closed = c == '<';
 			while (more && !closed)
 			{
-				const char text[2] = { c, 0 };
+				const char text[2] = { static_cast<char>(c), 0 };
 				SlStringT<char>::IntConcat(m_tag, text, 1);
 				ReadBytes(&c, 1);
 				more = m_position < m_size;

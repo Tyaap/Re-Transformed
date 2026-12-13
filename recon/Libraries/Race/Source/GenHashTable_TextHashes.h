@@ -3,7 +3,7 @@
 // Each HASH_<name> = SumoHash("<name>"), the names being exe strings.
 //
 // Guessed: enumerators (like the GenHashTable_* tables), the enum unnamed.
-enum
+enum : unsigned int
 {
 	HASH_BUTTON_BAR = 0x64448F7D,
 	HASH_HUD_1PLAYER_P1 = 0xD3C28454,
@@ -496,7 +496,7 @@ enum
 // FnvHashString("<name>"), the characters that are not identifier characters left out.
 //
 // Guessed: enumerators, the enum unnamed.
-enum
+enum : unsigned int
 {
 	FNVHASH_root = 0xA99C2DBC,    // "(root)"
 	FNVHASH_none = 0x97F6E8C2,    // "(none)"

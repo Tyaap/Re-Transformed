@@ -2,7 +2,7 @@
 // HUD animation and scene hashes (HUDObject show/hide animations, HUDInstance::Create): the SumoHash of the name;
 // HUDHash_None is the unset scene / no animation.
 // Guessed: the enumerator names, None.
-enum GenHashTable_HUDHashes
+enum GenHashTable_HUDHashes : unsigned int
 {
 	HUDHash_None = 0x2872282E,
 	HUDHash_ANIM_ON_START = 0xB2244A6D,

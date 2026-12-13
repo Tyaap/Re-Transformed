@@ -3,7 +3,7 @@
 // names being exe strings.
 //
 // Guessed: the file name, enumerators (like the GenHashTable_* tables), the enum unnamed.
-enum
+enum : unsigned int
 {
 	HASH_goldenaxe = 0xDC93F18B
 };

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Release|Win32">
       <Configuration>Release</Configuration>
@@ -20,18 +20,17 @@
     <SartRecon>$(SartRoot)recon\</SartRecon>
     <SartSdk>$(SartToolchains)sdk\</SartSdk>
   </PropertyGroup>
-  <Import Project="$(SartToolchains)vc10\MSBuild\vc10.props" />
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.Default.props" />
   <PropertyGroup Label="Configuration">
     <ConfigurationType>StaticLibrary</ConfigurationType>
-    <PlatformToolset>v100</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>NotSet</CharacterSet>
     <UseOfMfc>false</UseOfMfc>
     <WholeProgramOptimization>false</WholeProgramOptimization>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.props" />
   <ImportGroup Label="PropertySheets">
-    <Import Project="$(SartToolchains)vc10\MSBuild\vc10.toolset.props" />
+    <Import Project="$(SartRecon)Sart.Cpp.props" />
     <Import Project="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\PropertySheets\SeCore_PcDx9.props" />
   </ImportGroup>
   <PropertyGroup>
@@ -50,11 +49,11 @@
       <OmitDefaultLibName></OmitDefaultLibName>
       <RuntimeTypeInfo>false</RuntimeTypeInfo>
       <WarningLevel>Level3</WarningLevel>
-      <DisableSpecificWarnings>4996;4291;4351;4355</DisableSpecificWarnings>
+      <DisableSpecificWarnings>4996;4291;4355;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
       <PreprocessorDefinitions>NO_GZIP</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SartRoot)recon;$(SartSdk)dxsdk_jun10\DXSDK\Include;$(SartSdk)steamworks_sdk_123a\public\steam;$(SartSdk)zlib-1.2.7;$(SartSdk)wwise_v2012.2_4419\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <AdditionalOptions>/GA</AdditionalOptions>
+      <AdditionalOptions>/GA %(AdditionalOptions)</AdditionalOptions>
       <DebugInformationFormat></DebugInformationFormat>
       <MinimalRebuild>false</MinimalRebuild>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -109,6 +108,50 @@
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindow_Tasks_RenderMain.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindow_Tasks_RuntimePrims.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\PcDx9\SeWindow_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeArea.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeAreaManager.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeCamera.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeDecal.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeDecal_Attributes.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeDecalGeometry.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeDecalShaders.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeDefinitionShadowNode.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeEntity.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeEntityManager.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeEntitySceneSetup.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeEntityShadow.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeEntityShadowManager.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeInstanceAreaNode.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeInstanceTextureNode.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeLight.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeLightData.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeMaterial.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeMaterialShaders.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SePrimManager.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeSceneModel.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeShadow.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeShadow_Attributes.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeSky.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeSkyManager.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeTexture.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeTextureData.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeTextureManager.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindow.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindow_Tasks_Create.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindowCallbackData.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindowCallbackEntries.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindowCameraPayload.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindowDisplaySetup.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindowLetterboxWindowTask.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindowNodeCreationParams.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindowNodePlatform.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindowRect.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindowRenderSettings.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\PcDx9\SeWindow_Platform.h" />
+    <None Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeCameraManager.inl" />
+    <None Include="$(SartRecon)ATG\SumoEngine\Sdk\SeRender\Common\SeWindowManager.inl" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
 </Project>

@@ -4,7 +4,7 @@
 // Each HASH_<name> = SumoHash("<name>"), the names being exe strings.
 //
 // Guessed: enumerators (like the GenHashTable_* tables), the enum unnamed.
-enum
+enum : unsigned int
 {
 	HASH_alexkidd_Crushed = 0xCE91F065,
 	HASH_avatar_Crushed = 0xF6DA8F3F,

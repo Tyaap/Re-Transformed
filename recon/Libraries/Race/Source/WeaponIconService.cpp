@@ -251,7 +251,7 @@ int WeaponIconAnim::Play(WeaponType weapon)
 	}
 	m_icon = -1;
 	DisableModels();
-	if (weapon < kNumWeaponTypes)
+	if (static_cast<unsigned int>(weapon) < kNumWeaponTypes)
 	{
 		const SePtr<SeNodeBase> model(GetModelForWeapon(weapon).Get());
 		if (model.Get() != 0)

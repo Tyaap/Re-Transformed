@@ -1,7 +1,7 @@
 #pragma once
 // The save-game error / message hashes: each HASH_<name> is the game Hash (SumoHash) of <name>. They are enumerators
 // passed as the unsigned int parameter of SaveGameFileSystemCommon::SetErrorState. Guessed: one enum holds them all.
-enum
+enum : unsigned int
 {
 	HASH_ERROR_CONTENT_CREATE_FAILED = 0x1CCA8CE5,
 	HASH_ERROR_CONTENT_CREATE_FILE_CORRUPT = 0x5A9DEA69,

@@ -2393,6 +2393,7 @@ void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimS
 					link = entity->FindNodeByName(linkName);
 					if (link.Get() != 0 && *ball == 0)
 					{
+						#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
 						*ball = new BallOnChain(this, m_pRacer, entity, chain);
 					}
 				}
@@ -2414,6 +2415,7 @@ void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimS
 					link = entity->FindNodeByName(linkName);
 					if (link.Get() != 0 && *ball == 0)
 					{
+						#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
 						*ball = new BallOnChain(this, m_pRacer, entity, chain);
 					}
 				}
@@ -2435,6 +2437,7 @@ void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimS
 					link = entity->FindNodeByName(linkName);
 					if (link.Get() != 0 && *ball == 0)
 					{
+						#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
 						*ball = new BallOnChain(this, m_pRacer, entity, chain);
 					}
 				}

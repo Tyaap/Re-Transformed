@@ -39,7 +39,7 @@
 
 struct TimeTrialTrackFactor
 {
-	int m_track;
+	unsigned int m_track;
 	float m_factor;
 };
 
@@ -124,7 +124,7 @@ void GameState_PostResults::OnEnter()
 	float minimum = kDefaultMinimum;
 	for (unsigned int i = 0; i < 25; ++i)
 	{
-		if (g_TimeTrialTrackFactors[i].m_track == static_cast<int>(RaceHandler::m_pTrack->m_pInfo->m_nameHash))
+		if (g_TimeTrialTrackFactors[i].m_track == RaceHandler::m_pTrack->m_pInfo->m_nameHash)
 		{
 			minimum = (g_TimeTrialTrackFactors[i].m_factor - 1.0f) * 0.75f;
 			break;

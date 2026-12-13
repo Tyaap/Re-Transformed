@@ -4,7 +4,7 @@
 // The names Race uses too are defined again in Race's GenHashTable_GameHashes.h.
 //
 // Guessed: the file name, enumerators (like the GenHashTable_* tables), the enum unnamed.
-enum
+enum : unsigned int
 {
 	HASH_BattleRace = 0xE64B5DD8,
 	HASH_Score_AllStarMedal = 0xFA419933,
@@ -54,7 +54,7 @@ enum
 // The racer service ids the pods ask for (Race's GenHashTable_ServiceHashes).
 //
 // Guessed: enumerators, the enum unnamed.
-enum
+enum : unsigned int
 {
 	ServiceHash_ALLSTARCOINMAGNET = 0x36CBC612,  // AllStarCoinMagnet
 	ServiceHash_ALLSTARPOWER = 0xB2561018,  // AllStar::RacerAllStarPower

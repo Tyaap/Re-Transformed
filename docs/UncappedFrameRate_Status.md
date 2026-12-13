@@ -628,7 +628,7 @@ render task once a 60 Hz update (frames between keep the last value, as the orig
 
 ## Tests
 
-`tests\run_tests.bat` builds `tests\uncapped` with the VC10 toolchain and runs it (exit code 0 when all pass).
+`tests\run_tests.bat` builds `tests\uncapped` with Visual Studio 2026's compiler and runs it (exit code 0 when all pass).
 
 `tests\run_game_tests.ps1 -Modes "uncapped,uncapped144,uncapped240,respot144" -Capture "4,8,12"` runs the
 game into an AI race in each mode and checks the log and captured frame bursts (`tests\analyse_frames.ps1`:

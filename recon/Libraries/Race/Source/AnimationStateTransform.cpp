@@ -10,7 +10,7 @@ struct TransformAnimEntry
 {
 	int keyA;
 	int keyB;
-	int animHash;       // value returned by SelectAnimToPlay
+	unsigned int animHash;  // value returned by SelectAnimToPlay
 };
 
 namespace

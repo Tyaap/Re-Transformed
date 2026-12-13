@@ -2,7 +2,7 @@
 
 Unofficial C++ source code of *Transformed* for PC (Steam).
 All code was rebuilt using the bytes of the original executable file.
-Includes Visual Studio projects and the scripts to set up the compiler and build.
+Includes the Visual Studio solution (Visual Studio 2026) and the scripts to set up the SDKs and build.
 
 For setup and build instructions, see [BUILDING.md](BUILDING.md).
 This repository contains no game files or assets.
@@ -11,9 +11,9 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 | Path | What |
 |---|---|
 | `recon\` | The source: `ATG\SumoEngine`, `ATG\SumoLibraries` (the engine libraries), `Libraries\` (the game libraries), `Game\` (the game, its MSBuild project in `Game\Build`), `ExternalLibraries\` (CRI, zlib project) |
-| `setup.bat`, `tools\setup.ps1`, `tools\vc10_msbuild\` | Downloads and unpacks the toolchain and the public SDKs into `toolchains\` |
-| `build.bat` | Builds the game with MSBuild 4.0 |
-| `SART.slnx`, `vs\` | Visual Studio solution: builds through `build.bat`, runs the game under the debugger, and shows every library as a project |
+| `setup.bat`, `tools\setup.ps1` | Downloads and unpacks the public SDKs into `toolchains\` |
+| `build.bat` | Builds the game from the command line with Visual Studio 2026's MSBuild |
+| `SART.slnx`, `recon\Sart.Cpp.props` | Visual Studio solution: the game and each library as a project, with their shared compiler settings |
 
 ## Source statistics
 

@@ -2,12 +2,14 @@
 
 ## Minimum requirements
 
-- 64-bit Windows 10 or 11 (includes Windows PowerShell 5.1 and the .NET Framework 4.x that the scripts use).
-- About 5 GB of free disk space.
+- 64-bit Windows 10 or 11 (includes Windows PowerShell 5.1 and the .NET Framework 4.x that the setup script uses).
+- Visual Studio 2026 (any edition, including the free Community edition) with the **Desktop development with C++**
+  workload: the game builds with its compiler (the v145 toolset).
+- About 1 GB of free disk space for the SDKs.
 - An internet connection for the first setup.
 - To run the built executable you will need your own copy of *Transformed* for PC (Steam).
 
-## 1. Set up the toolchain (once)
+## 1. Set up the SDKs (once)
 
 From the repository folder:
 
@@ -15,14 +17,26 @@ From the repository folder:
 setup.bat
 ```
 
-This downloads the Visual C++ 2010 SP1 toolchain and the SDKs, checks their hashes and unpacks them into
-`toolchains\`. Nothing is installed on the system. If a download fails, run `setup.bat` again: finished steps are
-skipped.
+This downloads the public SDKs the game uses (DirectX SDK June 2010, Steamworks SDK 1.23a, zlib 1.2.7 and the
+Wwise SDK v2012.2), checks their hashes and unpacks them into `toolchains\sdk\`. Nothing is installed on the system.
+If a download fails, run `setup.bat` again: finished steps are skipped.
 
-To keep the toolchain outside the repository, set the `SART_TOOLCHAINS` environment variable to a folder before you
-run `setup.bat` and `build.bat`.
+To keep the SDKs outside the repository, set the `SART_TOOLCHAINS` environment variable to a folder before you run
+`setup.bat` and before you build.
 
 ## 2. Build
+
+### Visual Studio
+
+1. Open `SART.slnx` from the repository root.
+2. Choose the `Release` or `Debug` configuration and the `x86` platform.
+3. Choose **Build > Build Solution** (Ctrl+Shift+B).
+4. To run the game under the debugger, press F5.
+
+The debugger starts the game in the default Steam install folder. If the game is installed somewhere else, set the
+`SartGameDir` environment variable to its folder before you start Visual Studio.
+
+### Command line
 
 ```
 build.bat            (Release)
@@ -30,33 +44,12 @@ build.bat Debug
 build.bat Release /t:Rebuild
 ```
 
+`build.bat` finds Visual Studio 2026 and builds `SART.slnx` with its MSBuild.
+
 | Configuration | Output |
 |---|---|
 | Release | `build\PcDx9\Release\ASN_App_PcDx9_Final.exe` |
 | Debug | `build\PcDx9\Debug\ASN_App_PcDx9_Debug.exe` |
-
-Alternative: build directly with MSBuild 4.0, read `build.bat` for details.
-
-### Alternative: Visual Studio
-
-You need:
-
-- Visual Studio 2022 version 17.13 or later (any edition), with the **Desktop development with C++** workload.
-- The toolchain from step 1.
-
-Steps:
-
-1. Open `SART.slnx` from the repository root.
-2. Choose the `Release` or `Debug` configuration and the `x86` platform.
-3. Choose **Build > Build Solution** (Ctrl+Shift+B).
-4. To debug, press F5.
-
-If the game is installed somewhere other than the default Steam install location:
-
-1. In **Solution Explorer**, right-click the `ASN_App` project and choose **Properties**.
-2. Set **Configuration** to **All Configurations**.
-3. Under **Configuration Properties > Debugging**, set **Working Directory** to the game's folder.
-4. Choose **OK**.
 
 ## 3. Run
 

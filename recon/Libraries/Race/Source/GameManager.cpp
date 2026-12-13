@@ -1325,7 +1325,7 @@ void GameManager::ConfigParse()
 			RaceApp_FrontEndManager::ms_pSE_RTTI_SINGLETON->m_configuredDemo = 1;
 			m_configuredDemo = 1;
 		}
-		strstr(text, "NOTAGLINE=1");
+		static_cast<void>(strstr(text, "NOTAGLINE=1"));
 	}
 	m_showTagLine = 1;
 }

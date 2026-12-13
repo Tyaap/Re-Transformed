@@ -80,12 +80,15 @@ void RacerNetworkService::InitNetworkMethod()
 	switch (play->GetNetworkMethod())
 	{
 	case RaceNetPlay::kMethod_LinearLeastSquares:
+		#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
 		m_pMethod = new NetworkMethodLinearLeastSquares(m_pRacer, this);
 		break;
 	case RaceNetPlay::kMethod_Linear:
+		#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
 		m_pMethod = new NetworkMethodLinear(m_pRacer, this);
 		break;
 	case RaceNetPlay::kMethod_LinearNew:
+		#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
 		m_pMethod = new NetworkMethodLinearNew(m_pRacer, this);
 		break;
 	default:

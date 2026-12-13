@@ -8,7 +8,7 @@
 // audio liquid kinds, weapon names, ...): each HASH_<name> = SumoHash("<name>"), the names recovered by hashing the
 // strings of the decrypted game data and the pack TOCs. Guessed: enumerators of one unnamed enum, like the other HASH_
 // tables.
-enum
+enum : unsigned int
 {
 	HASH_AirBoost = 0x0B46508D,
 	HASH_ApprovalsViewer = 0x1D31179F,

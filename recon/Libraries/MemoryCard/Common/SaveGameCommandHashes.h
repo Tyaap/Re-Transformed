@@ -5,7 +5,7 @@
 // values: replace an entry with a HASH_ name when its real name is found.
 //
 // Guessed: enumerators, the enum unnamed.
-enum
+enum : unsigned int
 {
 	DESC_Command_CheckSaveFileExists = 0x5E216227,
 	DESC_Command_LoadProfile = 0x2D3C67E9,

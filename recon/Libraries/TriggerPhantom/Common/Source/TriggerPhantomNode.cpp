@@ -486,7 +486,7 @@ void TriggerPhantomDefinitionNode::OnRegisterAttributes(SeAttribute* attributes,
 
 struct TriggerPhantomMessageName
 {
-	int m_value;
+	unsigned int m_value;
 	const char* m_name;
 };
 TriggerPhantomMessageName g_TriggerPhantom_MessageNames[77] = {
@@ -722,6 +722,7 @@ SePtr<SeGraphNode> SeGraphNode_FindFirstEntityChild(const SeGraphNode* node)
 int TriggerPhantomInstanceNode::OnCreatedObjectFromFile()
 {
 	new (&m_listener) TriggerPhantomCollisionListener();
+	#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
 	m_pPhantom = new SlCollisionPhantom();
 	OnCreate();
 	return 1;

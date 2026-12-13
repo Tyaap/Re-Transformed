@@ -947,6 +947,7 @@ void Race_GameTypeRingRace::SetupRings()
 			delete[] m_pRings;
 		}
 		m_numRings += m_numCheckpoints + 2;
+		#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
 		m_pRings = new RingRaceRing[m_numRings];
 
 		RingRaceRing* const checkpoints = static_cast<RingRaceRing*>(_alloca(m_numCheckpoints * sizeof(RingRaceRing)));

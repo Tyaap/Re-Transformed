@@ -91,7 +91,7 @@ struct RaceAppMenuItem
 struct RaceAppGameType
 {
 	const char* m_name;
-	int m_eventId;
+	unsigned int m_eventId;
 	char m_flag;
 	char m_pad[3];
 	const char* m_track;

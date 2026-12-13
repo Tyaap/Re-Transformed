@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Release|Win32">
       <Configuration>Release</Configuration>
@@ -20,18 +20,17 @@
     <SartRecon>$(SartRoot)recon\</SartRecon>
     <SartSdk>$(SartToolchains)sdk\</SartSdk>
   </PropertyGroup>
-  <Import Project="$(SartToolchains)vc10\MSBuild\vc10.props" />
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.Default.props" />
   <PropertyGroup Label="Configuration">
     <ConfigurationType>StaticLibrary</ConfigurationType>
-    <PlatformToolset>v100</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>NotSet</CharacterSet>
     <UseOfMfc>false</UseOfMfc>
     <WholeProgramOptimization>false</WholeProgramOptimization>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.props" />
   <ImportGroup Label="PropertySheets">
-    <Import Project="$(SartToolchains)vc10\MSBuild\vc10.toolset.props" />
+    <Import Project="$(SartRecon)Sart.Cpp.props" />
     <Import Project="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\PropertySheets\SeCore_PcDx9.props" />
   </ImportGroup>
   <PropertyGroup>
@@ -50,11 +49,11 @@
       <OmitDefaultLibName></OmitDefaultLibName>
       <RuntimeTypeInfo>false</RuntimeTypeInfo>
       <WarningLevel>Level3</WarningLevel>
-      <DisableSpecificWarnings>4996;4291;4351;4355</DisableSpecificWarnings>
+      <DisableSpecificWarnings>4996;4291;4355;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
       <PreprocessorDefinitions>NO_GZIP</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SartRoot)recon;$(SartSdk)dxsdk_jun10\DXSDK\Include;$(SartSdk)steamworks_sdk_123a\public\steam;$(SartSdk)zlib-1.2.7;$(SartSdk)wwise_v2012.2_4419\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <AdditionalOptions></AdditionalOptions>
+      <AdditionalOptions>%(AdditionalOptions)</AdditionalOptions>
       <DebugInformationFormat></DebugInformationFormat>
       <MinimalRebuild>false</MinimalRebuild>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -90,6 +89,49 @@
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeRuntime_Attribute.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\SeApp_Platform.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\SeMemoryManager_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\Se_TDataArray.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\Se_TPoint.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\Se_TRect.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\Se_TSortedDataArray.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeApp.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeAppCmdLineArg.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeAppNameLess.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeAttribute.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeAttributeTypes.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeBaseClass.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeBuildStamp.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeCallback.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeClockManager.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeClockManagerTypes.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeCreateNode.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeDebugRenderManager.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeGlobalNodeStateDirtyFlags_v2.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeHashedText.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeLimbo.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeManagedNode.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeManagerBase.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeManagerBaseTypes.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeMemoryManager.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeMessageBase.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeMessageManager.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeMessageManagerTypes.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeNodeBase.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeNodeBase_ExtraData.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeNodeRefArray.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeNodeRelease.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SePerformanceTimerTick.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SePtr.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SePtrBase.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeRTTI.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeRttiTemplates.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeRttiTypes.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeTArray.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeTRefCountedPointerArray.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\SeAppPlatform.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\SeMemoryManager_Platform.h" />
+    <None Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeNodeBase.inl" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
 </Project>

@@ -2,7 +2,7 @@
 // The pooled game effects (GameEffectsManager::CreatePoolEntry, AddToPool, GetFreeFromPool): a hash per effect.
 // CreatePoolEntry instances one particle system per hash; each enumerator is named after it. None is
 // WeaponEffect_Base's "no effect" (0xB94EAAD3), which has no pool entry. Guessed: the enumerator names.
-enum GenHashTable_GameEffectHashes
+enum GenHashTable_GameEffectHashes : unsigned int
 {
 	GameEffectHash_None = 0xB94EAAD3,  // no pooled effect (WeaponEffect_Base kNoEffect)
 	GameEffectHash_PufferBubbles_01 = 0x06688841,  // System_PufferBubbles_01

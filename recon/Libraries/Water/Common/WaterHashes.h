@@ -3,7 +3,7 @@
 // NOT hash to the values: replace an entry with the real name's hash when it is found.
 //
 // Guessed: enumerators, the enum unnamed.
-enum
+enum : unsigned int
 {
 	DESC_FlowMap_None = 0xA4C77627    // the flow map name that means "none" (WaterShader4Definition)
 };

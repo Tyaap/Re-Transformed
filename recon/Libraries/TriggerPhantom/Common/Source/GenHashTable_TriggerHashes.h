@@ -4,7 +4,7 @@
 // The names Race uses too are defined again in Race's GenHashTable_GameHashes.h.
 //
 // Guessed: the file name, enumerators (like the GenHashTable_* tables), the enum unnamed.
-enum
+enum : unsigned int
 {
 	HASH_AiGenericTarget = 0x94539E55,
 	HASH_AiObstacle = 0xBCE893E4,

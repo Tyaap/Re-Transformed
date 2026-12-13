@@ -1,22 +1,13 @@
 <#
 .SYNOPSIS
-  Sets up everything the build needs (BUILDING.md), with nothing but Windows PowerShell 5.1 and the .NET Framework 4
-  (both part of Windows 10 and 11): the portable Visual C++ 2010 SP1 x86 toolset with its MSBuild targets, and the
-  public third-party SDKs the game uses. 7-Zip, which unpacks the ISOs and installers,
-  is fetched too (its MSI, unpacked into toolchains\7zip). Nothing is installed on the system: the Microsoft packages are unpacked
-  with msiexec's administrative install (msiexec /a), which only copies files. Every download is hash checked.
-  Each step is skipped when its result is already there, so the script can be rerun after a failure.
+  Sets up the public third-party SDKs the build needs (BUILDING.md), with nothing but Windows PowerShell 5.1 and the
+  .NET Framework 4 (both part of Windows 10 and 11). The compiler is Visual Studio's (2026, the v145 toolset). 7-Zip,
+  which unpacks the SDK archives, is fetched too (its MSI, unpacked into toolchains\7zip). Nothing is installed on the
+  system: the MSIs are unpacked with msiexec's administrative install (msiexec /a), which only copies files. Every
+  download is hash checked. Each step is skipped when its result is already there, so the script can be rerun after a
+  failure.
 
 .DESCRIPTION
-  toolchains\vc10:
-    Windows SDK 7.1 (GRMSDK_EN_DVD.iso): WinSDKBuild_x86.msi (Include, Lib), WinSDKWin32Tools_x86.msi (rc, mt) and
-      WinSDKTools_x86.msi (the MSBuild file tracker, Tracker.exe).
-    Visual C++ 2010 SP1 compiler update for the Windows SDK 7.1 (VC-Compiler-KB2519277.exe): vc_stdx86.msi, the
-      x86 compiler cl 16.00.40219.01 with the CRT headers and libraries, mspdb100.dll, and the SP1 MSBuild
-      Microsoft.Cpp v4.0 targets (the v100 toolset).
-    Visual Studio 2010 SP1 (VS2010SP1dvd1.iso, archive.org; the Wayback copy of Microsoft's URL as fallback): ammintrin.h,
-      which intrin.h includes and the compiler update leaves out.
-    vc10env.bat (the tools on PATH, INCLUDE, LIB) and the MSBuild property sheets of tools/vc10_msbuild.
   toolchains\sdk:
     DirectX SDK (June 2010): Include, Lib\x86 and the licence files.
     Steamworks SDK 1.23a: the public/steam headers (github.com/42zen/steam_sdk_versions; Valve's archive needs a
@@ -27,7 +18,7 @@
 
 
 .PARAMETER Toolchains
-  Where the toolchain goes: the SART_TOOLCHAINS environment variable, else toolchains\ in the repository.
+  Where the SDKs go: the SART_TOOLCHAINS environment variable, else toolchains\ in the repository.
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\setup.ps1
 #>
@@ -40,24 +31,11 @@ $ProgressPreference = 'SilentlyContinue'
 
 $Root = Split-Path -Parent $PSScriptRoot
 if (-not $Toolchains) { $Toolchains = if ($env:SART_TOOLCHAINS) { $env:SART_TOOLCHAINS } else { Join-Path $Root 'toolchains' } }
-$VC10 = Join-Path $Toolchains 'vc10'
 $DL = Join-Path $Toolchains 'downloads'
 $SdkRoot = Join-Path $Toolchains 'sdk'
 $SdkDL = Join-Path $SdkRoot 'downloads'
 
 # every download has a backup source (same file: the hash check after the download), the faster source first
-$SDK71_URL = @('https://download.microsoft.com/download/F/1/0/F10113F5-B750-4969-A255-274341AC6BCE/GRMSDK_EN_DVD.iso',
-    'https://archive.org/download/grmsdkx-en-dvd/GRMSDK_EN_DVD.iso')
-$SDK71_SHA1 = 'cde254e83677c34c8fd509d6b733c32002fe3572'
-$KB2519277_URL = @('https://download.microsoft.com/download/7/5/0/75040801-126C-4591-BCE4-4CD1FD1499AA/VC-Compiler-KB2519277.exe',
-    # the Wayback captures before 2022 hold an earlier signing of the update (another SHA-1)
-    'http://web.archive.org/web/20250908203229id_/https://download.microsoft.com/download/7/5/0/75040801-126C-4591-BCE4-4CD1FD1499AA/VC-Compiler-KB2519277.exe')
-$KB2519277_SHA1 = '387abb694df7bb3af18b3cc85e2616a70d74cc4e'
-# Microsoft no longer serves the VS2010 ISOs: archive.org items first (same SHA-1), the Wayback copy of Microsoft's
-# own download as the fallback
-$VS2010SP1_URL = @('https://archive.org/download/vs-2010-sp-1dvd-1/VS2010SP1dvd1.iso',
-    'http://web.archive.org/web/20160314091924id_/http://download.microsoft.com/download/E/B/A/EBA0A152-F426-47E6-9E3F-EFB686E3CA20/VS2010SP1dvd1.iso')
-$VS2010SP1_SHA1 = '61c2088850185ede8e18001d1ef3e6d12daa5692'     # published by Microsoft (Setup blog, 2011-03-25)
 $DXSDK_URL = @('https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe',
     'https://archive.org/download/dxsdk-jun-10_202603/DXSDK_Jun10.exe')
 $DXSDK_SHA1 = '495ad05ae5fc4ecd76b53a69a35bacb66d958608'
@@ -97,23 +75,10 @@ $WWISE_SHA1 = 'b8a9d39ef30ecf2aa2a9ba8277518de4f3eef399'
 $SEVENZIP_URL = @('https://github.com/ip7z/7zip/releases/download/24.09/7z2409-x64.msi', 'https://www.7-zip.org/a/7z2409-x64.msi')
 $SEVENZIP_SHA256 = 'ec6af1ea0367d16dde6639a89a080a524cebc4d4bedfe00ed0cac4b865a918d8'   # as downloaded 2026-12-02
 
-$VC10ENV_BAT = @'
-@echo off
-rem Environment for the portable Visual C++ 2010 SP1 x86 toolset (cl 16.00.40219.01) and Windows SDK 7.1,
-rem unpacked here by tools/setup.ps1. Paths are relative to this file; every set is quoted, so a
-rem folder name with '&' or spaces in it is fine.
-set "VC10ROOT=%~dp0"
-set "VC10ROOT=%VC10ROOT:~0,-1%"
-set "PATH=%VC10ROOT%\VC\bin;%VC10ROOT%\Common7\IDE;%VC10ROOT%\WinSDK\Bin;%PATH%"
-set "INCLUDE=%VC10ROOT%\VC\include;%VC10ROOT%\WinSDK\Include"
-set "LIB=%VC10ROOT%\VC\lib;%VC10ROOT%\WinSDK\Lib"
-set "LIBPATH=%VC10ROOT%\VC\lib"
-'@
-
 function Fail([string]$Message) { Write-Host "error: $Message" -ForegroundColor Red; exit 1 }
 
 function Install-SevenZip {
-    # 7-Zip (the ISOs, the DirectX SDK's cabinet, the SP1 patch): its own MSI unpacked like the Microsoft ones
+    # 7-Zip (the DirectX SDK's cabinet, zlib's tarball, the Wwise zip): its own MSI unpacked like the Wwise ones
     # (msiexec /a, nothing installed) into toolchains\7zip
     $dir = Join-Path $Toolchains '7zip'
     if (-not (Test-Path -LiteralPath "$dir\7z.exe")) {
@@ -260,89 +225,6 @@ function Remove-Tree([string]$Path) {
     if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Recurse -Force }   # -Force: unpacked files are read-only
 }
 
-function Invoke-VC10([string]$Exe, [string[]]$Arguments) {
-    # a tool of the portable toolset with vc10env.bat's PATH (mspdb100.dll is in Common7\IDE)
-    $saved = $env:PATH
-    $env:PATH = "$VC10\VC\bin;$VC10\Common7\IDE;$VC10\WinSDK\Bin;$saved"
-    $eap = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'                  # cl prints its banner on stderr
-    try { $out = & (Join-Path "$VC10\VC\bin" $Exe) @Arguments 2>&1 | ForEach-Object { "$_" } | Out-String }
-    finally { $env:PATH = $saved; $ErrorActionPreference = $eap }
-    return $out
-}
-
-# ---- Visual C++ 2010 SP1 ----
-
-function Install-VC10 {
-    if ((Test-Path -LiteralPath "$VC10\VC\bin\cl.exe") -and (Test-Path -LiteralPath "$VC10\vc10env.bat")) { return }
-    $iso = Test-Hash (Get-File $SDK71_URL "$DL\GRMSDK_EN_DVD.iso") SHA1 $SDK71_SHA1
-    $kb = Test-Hash (Get-File $KB2519277_URL "$DL\VC-Compiler-KB2519277.exe") SHA1 $KB2519277_SHA1
-    $work = "$DL\unpack"
-    Remove-Tree $work
-    Invoke-SevenZip @('x', '-y', "-o$work\iso", $iso, 'Setup\WinSDKBuild\*', 'Setup\WinSDKWin32Tools\*')
-    Invoke-SevenZip @('x', '-y', "-o$work\kb2519277", $kb)
-    $msi = "$work\msi"
-    Invoke-AdminInstall "$work\kb2519277\vc_stdx86.msi" "$msi\vc"
-    Invoke-AdminInstall "$work\iso\Setup\WinSDKBuild\WinSDKBuild_x86.msi" "$msi\sdk"
-    Invoke-AdminInstall "$work\iso\Setup\WinSDKWin32Tools\WinSDKWin32Tools_x86.msi" "$msi\sdktools"
-    $vs = "$msi\vc\Program Files\Microsoft Visual Studio 10.0"
-    New-Item -ItemType Directory -Force -Path "$VC10\Common7" | Out-Null
-    Move-Item -LiteralPath "$vs\VC" -Destination "$VC10\VC"
-    Move-Item -LiteralPath "$vs\Common7\IDE" -Destination "$VC10\Common7\IDE"
-    foreach ($part in @('sdk', 'sdktools', 'vc')) {
-        $src = "$msi\$part\Program Files\Microsoft SDKs\Windows\v7.1"
-        if (Test-Path -LiteralPath $src) { Copy-Tree $src "$VC10\WinSDK" }
-    }
-    [IO.File]::WriteAllText("$VC10\vc10env.bat", ($VC10ENV_BAT -replace "`r?`n", "`r`n"), [Text.Encoding]::ASCII)
-    Remove-Tree $work
-    Write-Host "Visual C++ 2010 SP1 -> $VC10"
-}
-
-function Install-Ammintrin {
-    # SP1's ammintrin.h, from the SP1 ISO's VC patch, where it is stored whole
-    $dst = @{ 'F_ammintrin.h_for_inc' = "$VC10\VC\include\ammintrin.h"; 'FL_ammintrin_h_x86_ln' = "$VC10\VC\crt\src\ammintrin.h" }
-    if (-not ($dst.Values | Where-Object { -not (Test-Path -LiteralPath $_) })) { return }
-    $iso = Test-Hash (Get-File $VS2010SP1_URL "$DL\VS2010SP1dvd1.iso") SHA1 $VS2010SP1_SHA1
-    $work = "$DL\unpack_sp1"
-    Invoke-SevenZip @('x', '-y', "-o$work", $iso, 'VC10sp1-KB983509-x86.msp')
-    Invoke-SevenZip (@('x', '-y', "-o$work", "$work\VC10sp1-KB983509-x86.msp") + @($dst.Keys))
-    foreach ($k in $dst.Keys) {
-        if (-not (Test-Path -LiteralPath $dst[$k])) { Copy-Item -LiteralPath "$work\$k" -Destination $dst[$k] }
-    }
-    Remove-Tree $work
-    Write-Host "ammintrin.h (VS2010 SP1) -> $VC10\VC\include"
-}
-
-
-function Install-MSBuildTargets {
-    # the SP1 Microsoft.Cpp v4.0 targets (v100 toolset, CL / LIB / Link tasks) from vc_stdx86.msi, the file tracker
-    # from WinSDKTools_x86.msi; the property sheets of tools/vc10_msbuild beside them (nothing in the GAC or registry)
-    $targets = "$VC10\MSBuild\Microsoft.Cpp\v4.0"
-    $tracker = "$VC10\WinSDK\Bin\NETFX 4.0 Tools"
-    if (-not ((Test-Path -LiteralPath "$targets\Microsoft.Cpp.targets") -and (Test-Path -LiteralPath "$tracker\Tracker.exe"))) {
-        $iso = Test-Hash (Get-File $SDK71_URL "$DL\GRMSDK_EN_DVD.iso") SHA1 $SDK71_SHA1
-        $kb = Test-Hash (Get-File $KB2519277_URL "$DL\VC-Compiler-KB2519277.exe") SHA1 $KB2519277_SHA1
-        $work = "$DL\unpack_msbuild"
-        Remove-Tree $work
-        Invoke-SevenZip @('x', '-y', "-o$work\kb", $kb, 'vc_stdx86.msi', 'vc_stdx86.cab')
-        Invoke-SevenZip @('x', '-y', "-o$work\iso", $iso, 'Setup\WinSDKTools\*')
-        Invoke-AdminInstall "$work\kb\vc_stdx86.msi" "$work\vc"
-        Invoke-AdminInstall "$work\iso\Setup\WinSDKTools\WinSDKTools_x86.msi" "$work\tools"
-        $src = "$work\vc\Program Files\MSBuild\Microsoft.Cpp"
-        foreach ($other in @('Itanium', 'x64')) { Remove-Tree "$src\v4.0\Platforms\$other" }   # the game is x86 only
-        Copy-Tree $src "$VC10\MSBuild\Microsoft.Cpp"
-        $bin40 = "$work\tools\Program Files\Microsoft SDKs\Windows\v7.1\Bin\NETFX 4.0 Tools"
-        New-Item -ItemType Directory -Force -Path "$tracker\1033" | Out-Null
-        Copy-Item -LiteralPath "$bin40\Tracker.exe" -Destination "$tracker\Tracker.exe" -Force
-        Copy-Item -LiteralPath "$bin40\1033\TrackerUI.dll" -Destination "$tracker\1033\TrackerUI.dll" -Force
-        Remove-Tree $work
-        Write-Host "MSBuild Microsoft.Cpp v4.0 (VS2010 SP1) + Tracker -> $VC10\MSBuild"
-    }
-    foreach ($f in @('vc10.props', 'vc10.toolset.props')) {   # kept up to date with their source
-        Copy-Item -LiteralPath "$PSScriptRoot\vc10_msbuild\$f" -Destination "$VC10\MSBuild\$f" -Force
-    }
-}
-
 # ---- the third-party SDKs ----
 
 function Install-DXSDK {
@@ -407,22 +289,21 @@ function Install-Wwise {
 
 # ---- main ----
 
-$msbuild = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe"
-if (-not (Test-Path -LiteralPath $msbuild)) { Fail '.NET Framework 4 not found (MSBuild 4.0): install the .NET Framework 4.x' }
 New-Item -ItemType Directory -Force -Path $DL, $SdkDL | Out-Null
 $script:SevenZip = Install-SevenZip
-Install-VC10
-Install-Ammintrin
-Install-MSBuildTargets
 Install-DXSDK
 Install-Steamworks
 Install-Zlib
 Install-Wwise
-$missing = @("$VC10\VC\bin\cl.exe", "$VC10\VC\include\ammintrin.h", "$VC10\MSBuild\Microsoft.Cpp\v4.0\Microsoft.Cpp.targets",
-             "$VC10\WinSDK\Bin\NETFX 4.0 Tools\Tracker.exe", "$SdkRoot\dxsdk_jun10\DXSDK\Include",
+$missing = @("$SdkRoot\dxsdk_jun10\DXSDK\Include",
              "$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
              "$SdkRoot\zlib-1.2.7\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
              "$SdkRoot\wwise_v2012.2_4419\Win32_vc100\Release\lib\AkSoundEngine.lib") | Where-Object { -not (Test-Path -LiteralPath $_) }
 if ($missing) { Fail ('missing: ' + ($missing -join ', ')) }
-$ver = (Invoke-VC10 'cl.exe' @()) -split "`r?`n" | Select-Object -First 1
-Write-Host "ready: $ver"
+# the compiler: Visual Studio 2026 with the C++ workload (build.bat finds it the same way)
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$vs = if (Test-Path -LiteralPath $vswhere) {
+    & $vswhere -latest -prerelease -products * -version '[18.0,' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property displayName
+}
+if ($vs) { Write-Host "ready: SDKs in $SdkRoot; compiler: $vs" }
+else { Write-Host "SDKs ready in $SdkRoot. Install Visual Studio 2026 (any edition) with the Desktop development with C++ workload to build." -ForegroundColor Yellow }

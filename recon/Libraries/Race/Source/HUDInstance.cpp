@@ -2150,6 +2150,7 @@ void HUD::HUDInstance::Create(unsigned int enabled, GenHashTable_HUDHashes scene
 	}
 
 	m_elements[HUDElement_Position] = new HUD::HUDObject_Position(m_viewport);
+	#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
 	m_elements[HUDElement_MiniMap] = new HUD::HUDObject_MiniMap(m_viewport);
 	m_elements[HUDElement_PowerUp] = new HUD::HUDObject_PowerUp(m_viewport);
 	m_elements[HUDElement_StarBar] = new HUD::HUDObject_StarBar(m_viewport);
