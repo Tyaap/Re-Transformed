@@ -308,7 +308,10 @@ void SeInstanceParticleReferenceNode::OnAddedToGraph()
 
 void SeInstanceParticleReferenceNode::OnRemovedFromGraph()
 {
-	ForgetInterpolation(this);
+	if (SeTickRate::g_keepHistory == 0)
+	{
+		ForgetInterpolation(this);
+	}
 	SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnRemoveFromSceneManagerTask, 0, 0);
 }
 
@@ -325,6 +328,18 @@ namespace
 		++SeTickRate::g_statBlendSends;
 		++SeTickRate::g_statReferenceBlends;
 	}
+}
+
+// Not in the original: any graph node; a particle reference is sent world for this display frame (a joint
+// follower's, SeInstanceEntityNode::FollowJointAtFrameTime). 0: not a reference.
+int SeParticleReference_SendFrameWorld(SeGraphNode* node, const float* world)
+{
+	if (node->DerivesFrom(SeInstanceParticleReferenceNode::m_SE_RTTI) == 0)
+	{
+		return 0;
+	}
+	SeParticleReference_SendInterpolatedWorld(static_cast<SeInstanceParticleReferenceNode*>(node), world, 0);
+	return 1;
 }
 
 void SeInstanceParticleReferenceNode::InterpolateRenderFrame(unsigned int tick, float alpha)

@@ -97,6 +97,14 @@ public:
 	// (SeInterpolation.h). The pose stays the one the tick sent. Forget: the node leaves the graph or is deleted.
 	// Snap: the node jumped this tick and is not blended.
 	static void InterpolateRenderFrame(unsigned int tick, float alpha);
+	// Not in the original: a transform node that follows a joint of an animator (the front end's navigator
+	// locators, whose islands move too far in a tick to be blended): each display frame, the entities under it are
+	// drawn where the joint is at the frame's time (the animator's streams sampled, SeAnimationSample). follow
+	// false: no more, the entities sent their tick matrices again (before the animation stops or restarts, whose
+	// frames would sample between the old and new streams, and before the node goes).
+	static void FollowJointAtFrameTime(SeGraphNode* node, bool follow);
+	// the followers' nodes for this display frame (after every blend, SeWindowManager_InterpolateRenderFrame)
+	static void SendJointFollowers(unsigned int tick, float alpha);
 	static void ForgetInterpolation(SeInstanceEntityNode* node);
 	// Not in the original: the colour changes made in the last 60 Hz update under a ColourMotion sent again each
 	// display frame, moved on toward their target by the frame's offset from the tick (seconds,

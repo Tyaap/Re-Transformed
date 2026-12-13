@@ -797,6 +797,157 @@ void SeEntity_SendInterpolatedWorld(void* key, const float* world, void*)
 	++SeTickRate::g_statBlendSends;
 }
 
+// SeParticleSystem.cpp, SeParticleReference.cpp
+int SeParticleSystem_SendFrameWorld(SeGraphNode* node, const float* world);
+int SeParticleReference_SendFrameWorld(SeGraphNode* node, const float* world);
+
+namespace
+{
+	// the nodes FollowJointAtFrameTime was given (references held), and whether the last frame sent was the newest
+	// tick's (nothing more to send until the joint moves again)
+	struct JointFollower
+	{
+		SePtr<SeGraphNode> m_pNode;
+		int m_settledSent;
+	};
+	std::vector<JointFollower> g_SeEntity_Followers;
+
+	// out = a * b (16 floats, row-major, row vectors: a's transform then b's)
+	void SeEntity_Multiply(float* out, const float* a, const float* b)
+	{
+		float r[16];
+		for (int i = 0; i < 4; ++i)
+		{
+			for (int j = 0; j < 4; ++j)
+			{
+				r[i * 4 + j] = a[i * 4 + 0] * b[0 * 4 + j] + a[i * 4 + 1] * b[1 * 4 + j] + a[i * 4 + 2] * b[2 * 4 + j] + a[i * 4 + 3] * b[3 * 4 + j];
+			}
+		}
+		memcpy(out, r, sizeof(r));
+	}
+
+	// out = the inverse of an affine m (upper 3x3 any invertible shape, last column 0 0 0 1); false if singular
+	bool SeEntity_InverseAffine(float* out, const float* m)
+	{
+		const float c00 = m[5] * m[10] - m[6] * m[9], c01 = m[6] * m[8] - m[4] * m[10], c02 = m[4] * m[9] - m[5] * m[8];
+		const float det = m[0] * c00 + m[1] * c01 + m[2] * c02;
+		if (!(fabsf(det) > 1e-20f))
+		{
+			return false;
+		}
+		const float inv = 1.0f / det;
+		float r[16];
+		r[0] = c00 * inv; r[1] = (m[2] * m[9] - m[1] * m[10]) * inv; r[2] = (m[1] * m[6] - m[2] * m[5]) * inv; r[3] = 0.0f;
+		r[4] = c01 * inv; r[5] = (m[0] * m[10] - m[2] * m[8]) * inv; r[6] = (m[2] * m[4] - m[0] * m[6]) * inv; r[7] = 0.0f;
+		r[8] = c02 * inv; r[9] = (m[1] * m[8] - m[0] * m[9]) * inv; r[10] = (m[0] * m[5] - m[1] * m[4]) * inv; r[11] = 0.0f;
+		for (int j = 0; j < 3; ++j)
+		{
+			r[12 + j] = -(m[12] * r[0 * 4 + j] + m[13] * r[1 * 4 + j] + m[14] * r[2 * 4 + j]);
+		}
+		r[15] = 1.0f;
+		memcpy(out, r, sizeof(r));
+		return true;
+	}
+
+	// every entity, particle system and particle reference under node (not node itself) sent its tick world moved
+	// by change
+	void SeEntity_SendFollowing(SeGraphNode* node, const float* change)
+	{
+		for (SeGraphNode* child = node->m_pFirstChild.Get(); child != 0; child = child->m_pNextSibling.Get())
+		{
+			if (child->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
+			{
+				float world[16];
+				SeEntity_Multiply(world, &static_cast<SeInstanceTransformNode*>(child)->m_world.row[0].X(), change);
+				if (child->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) != 0)
+				{
+					SeEntity_SendInterpolatedWorld(child, world, 0);
+				}
+				else if (SeParticleSystem_SendFrameWorld(child, world) == 0)
+				{
+					SeParticleReference_SendFrameWorld(child, world);
+				}
+			}
+			SeEntity_SendFollowing(child, change);
+		}
+	}
+
+}
+
+// each follower's joint at the frame's time, against where the tick put it: the nodes under it moved by the
+// difference (after the blends, so these are the ones drawn). Nothing when the animator's streams cannot be
+// sampled (the tick started or stopped one): the tick's matrices stand.
+void SeInstanceEntityNode::SendJointFollowers(unsigned int tick, float alpha)
+{
+	for (size_t i = 0; i < g_SeEntity_Followers.size(); ++i)
+	{
+		JointFollower& follower = g_SeEntity_Followers[i];
+		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(follower.m_pNode.Get());
+		const int joint = static_cast<int>(node->m_flags << 21) >> 22;
+		const SePtr<SeNodeBase> held(node->m_pAnimator);
+		SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(held.Get());
+		if (animator == 0 || (node->m_flags & 1) == 0 || joint < 0 || joint >= static_cast<int>(animator->m_jointCount)
+			|| animator->m_pAnim == 0)
+		{
+			continue;
+		}
+		if (!animator->m_animCompletion.IsDone())
+		{
+			SlAnimManager::InternalWaitForComplete(&animator->m_animCompletion);
+		}
+		// (the joints the game set, which the sample needs: none on a navigator, so recorded once)
+		SeAnimationSample::RecordOverrides(animator);
+		const float* bones = 0;
+		const float* floats = 0;
+		int settled = 0;
+		if (SeAnimationSample::Evaluate(animator, tick, alpha, &bones, &floats, &settled) == 0)
+		{
+			follower.m_settledSent = 0;
+			continue;
+		}
+		if (settled != 0 && follower.m_settledSent != 0)
+		{
+			continue;
+		}
+		float frameWorld[16];
+		SeEntity_Multiply(frameWorld, &node->m_local.row[0].X(), bones + joint * 16);
+		SeEntity_Multiply(frameWorld, frameWorld, &animator->m_world.row[0].X());
+		float change[16];
+		if (!SeEntity_InverseAffine(change, &node->m_world.row[0].X()))
+		{
+			continue;
+		}
+		SeEntity_Multiply(change, change, frameWorld);
+		SeEntity_SendFollowing(node, change);
+		follower.m_settledSent = settled;
+	}
+}
+
+void SeInstanceEntityNode::FollowJointAtFrameTime(SeGraphNode* node, bool follow)
+{
+	for (size_t i = 0; i < g_SeEntity_Followers.size(); ++i)
+	{
+		if (g_SeEntity_Followers[i].m_pNode.Get() == node)
+		{
+			if (!follow)
+			{
+				// the tick's matrices back in the renderer (it may have a frame's, a little behind them)
+				static const float s_identity[16] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+				SeEntity_SendFollowing(node, s_identity);
+				g_SeEntity_Followers.erase(g_SeEntity_Followers.begin() + i);
+			}
+			return;
+		}
+	}
+	if (follow && node != 0 && node->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
+	{
+		JointFollower follower;
+		follower.m_pNode = SePtr<SeGraphNode>(node);
+		follower.m_settledSent = 0;
+		g_SeEntity_Followers.push_back(follower);
+	}
+}
+
 void SeInstanceEntityNode::InterpolateRenderFrame(unsigned int tick, float alpha)
 {
 	g_SeEntity_Interpolation.Emit(tick, alpha, &SeEntity_SendInterpolatedWorld, 0);
@@ -1059,7 +1210,15 @@ int SeInstanceEntityNode::OnCreateObjects()
 
 void SeInstanceEntityNode::OnRemovedFromGraph()
 {
-	ForgetInterpolation(this);
+	if (SeTickRate::g_keepHistory == 0)
+	{
+		ForgetInterpolation(this);
+	}
+	else
+	{
+		// (a kept pose track drew the pose the tick sent on every display frame after; a new one samples again)
+		SeEntity_ForgetPose(this);
+	}
 	SlRenderer::AddRenderTask(this, &SeInstanceEntityNode::OnRemoveFromSceneManagerTask, 0, 0);
 }
 

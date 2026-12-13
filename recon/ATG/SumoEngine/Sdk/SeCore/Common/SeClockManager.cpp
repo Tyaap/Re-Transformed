@@ -34,6 +34,7 @@ unsigned int SeTickRate::g_statPoseSamples = 0;
 unsigned int SeTickRate::g_statPoseBlends = 0;
 double SeTickRate::g_statPoseSeconds = 0.0;
 unsigned int SeTickRate::g_statSnapNodes = 0;
+unsigned int SeTickRate::g_keepHistory = 0;
 unsigned int SeTickRate::g_statSnapCameras = 0;
 unsigned int SeTickRate::g_statRespots = 0;
 char SeTickRate::g_statFeel[1024] = {0};

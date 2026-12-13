@@ -964,6 +964,7 @@ void SeWindowManager_InterpolateRenderFrame()
 	SeParticleManager_Frame(tick, alpha);
 	SeInstanceParticleSystemNode::InterpolateRenderFrame(tick, alpha);
 	SeInstanceParticleReferenceNode::InterpolateRenderFrame(tick, alpha);
+	SeInstanceEntityNode::SendJointFollowers(tick, alpha);
 	SeLight_InterpolateRenderFrame(tick, alpha);
 	// the frame is between two fast ticks, and the 60 Hz tick may be behind it or ahead: how far behind it (times[0])
 	// or past it (times[1]), and how far behind the newest physics step (the newest tick's end: times[2])

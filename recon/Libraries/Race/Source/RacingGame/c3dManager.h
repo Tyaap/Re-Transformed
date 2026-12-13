@@ -65,6 +65,7 @@ public:
 	SeGraphNode* FindSceneNode(const char*);  // 0x00742BE0
 	void AttachAssetsForNavigation(unsigned int, unsigned int);  // 0x00742EF0
 	void PlayNavigationAnimation(bool);  // 0x00743090
+	void FollowNavigation(bool follow);  // not in the original
 	void AttachAsset(unsigned int, unsigned int, const char*);  // 0x007430D0
 	void SetNodeRotation(const char*, float);  // 0x007433B0
 	void RotateNode(const char*, float);  // 0x00743740

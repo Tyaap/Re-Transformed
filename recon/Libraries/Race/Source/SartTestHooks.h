@@ -14,8 +14,12 @@
 //                    run, for benchmarks) instead of the tick count
 //   SART_CAR0        with SART_AUTORACE: car 0's character by name (e.g. "winter"); unset or not found, random as usual
 //   SART_AUTOMENU    nonzero: from the title screen to the main menu as SART_AUTORACE goes to its race (no Steam
-//                    pop-up, save warning or profile), where the highlight moves along the entries and back, one
-//                    step every SART_AUTOMENU updates (1: every 90)
+//                    pop-up, save warning or profile), where the presses of SART_MENUKEYS are made, one every
+//                    SART_AUTOMENU updates (1: every 90) once the menus are still for as long
+//   SART_MENUKEYS    with SART_AUTOMENU: the presses, e.g. "L3 A R3 A | R2 L2": U D L R up / down / left /
+//                    right, A accept, B back, X, Y, S start, LS / RS shoulders, LT / RT triggers, W a step without
+//                    a press, a count repeats; after "|" the rest repeats. Unset: "| R3 L3" (the main menu tour)
+//   SART_MENULOG     with SART_AUTOMENU: a file the presses are listed to ("<seconds since the start> <key> <scenes>")
 //   SART_RESPOT      "seconds,seconds,...": the first car is respotted 6 m back at those times after racing
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
 #include <stdlib.h>
@@ -68,6 +72,13 @@ namespace SartTestHooks
 			s_value = value <= 0 ? 0 : (value == 1 ? 90 : value);
 		}
 		return static_cast<unsigned int>(s_value);
+	}
+
+	// SART_MENUKEYS: the menu presses of a test run (see above); the main menu tour when unset
+	inline const char* MenuKeys()
+	{
+		const char* const text = getenv("SART_MENUKEYS");
+		return text != 0 && text[0] != 0 ? text : "| R3 L3";
 	}
 
 	// a test run passes the title screen on its own (SART_AUTORACE or SART_AUTOMENU)

@@ -85,6 +85,10 @@ namespace SeTickRate
 	// self test: window cameras drawn blended over a whole 60 Hz tick (moved only by the 60 Hz update: the intro)
 	extern unsigned int g_statCamSpans;
 
+	// Above 0 while the game moves a subtree to a new parent where it already is (c3dManager's islands at the end
+	// of a slide): the nodes it removes keep their blend history, so the display frames go on blending them.
+	extern unsigned int g_keepHistory;
+
 	// Counts the simulation ticks the uncapped loop has run (wraps). The interpolation tables compare it with the
 	// tick a node last moved in.
 	extern unsigned int g_simTick;

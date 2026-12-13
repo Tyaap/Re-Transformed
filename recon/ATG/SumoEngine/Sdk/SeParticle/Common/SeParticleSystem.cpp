@@ -869,7 +869,10 @@ void SeInstanceParticleSystemNode::OnAddedToGraph()
 
 void SeInstanceParticleSystemNode::OnRemovedFromGraph()
 {
-	ForgetInterpolation(this);
+	if (SeTickRate::g_keepHistory == 0)
+	{
+		ForgetInterpolation(this);
+	}
 	SlRenderer::AddRenderTask(this, &SeInstanceParticleSystemNode::OnRemoveFromSceneManagerTask, 0, 0);
 }
 
@@ -1165,6 +1168,18 @@ void SeParticleSystem_SendInterpolatedWorld(void* key, const float* world, void*
 		definition != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(definition)->m_flags & 0x40) != 0 ? 1 : 0;
 	RenderCommand_Submit(update);
 	++SeTickRate::g_statBlendSends;
+}
+
+// Not in the original: any graph node; a particle system is sent world for this display frame (a joint follower's,
+// SeInstanceEntityNode::FollowJointAtFrameTime). 0: not a particle system.
+int SeParticleSystem_SendFrameWorld(SeGraphNode* node, const float* world)
+{
+	if (node->DerivesFrom(SeInstanceParticleSystemNode::m_SE_RTTI) == 0)
+	{
+		return 0;
+	}
+	SeParticleSystem_SendInterpolatedWorld(static_cast<SeInstanceParticleSystemNode*>(node), world, 0);
+	return 1;
 }
 
 void SeInstanceParticleSystemNode::InterpolateRenderFrame(unsigned int tick, float alpha)

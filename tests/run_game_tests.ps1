@@ -32,7 +32,8 @@ param(
     [switch]$WithIntro,
     [switch]$Hud,
     [switch]$Cursor,  # the mouse cursor moved round a circle, three seconds a turn (SART_TESTCURSOR), not by the mouse
-    [switch]$Menu  # the main menu instead of a race (SART_AUTOMENU): the highlight steps along the entries every 1.5 s; capture with "Ns"
+    [switch]$Menu,  # the main menu instead of a race (SART_AUTOMENU): the highlight steps along the entries every 1.5 s; capture with "Ns"
+    [string]$MenuKeys = ""  # with -Menu: the presses instead (SART_MENUKEYS, see SartTestHooks.h), listed with their times to menu.txt
 )
 
 $ErrorActionPreference = "Stop"
@@ -133,7 +134,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -143,7 +144,11 @@ foreach ($mode in $Modes.Split(",")) {
     # per-frame CPU and GPU times (SlFrameProfile.h), and the managers' costs in the log
     [Environment]::SetEnvironmentVariable("SART_FRAMETIME_LOG", (Join-Path $dir "frametimes.csv"), "Process")
     if (-not $WithIntro) { [Environment]::SetEnvironmentVariable("SART_SKIPINTRO", "1", "Process") }
-    if ($Menu) { [Environment]::SetEnvironmentVariable("SART_AUTOMENU", "1", "Process") }
+    if ($Menu) {
+        [Environment]::SetEnvironmentVariable("SART_AUTOMENU", "1", "Process")
+        [Environment]::SetEnvironmentVariable("SART_MENULOG", (Join-Path $dir "menu.txt"), "Process")
+        if ($MenuKeys -ne "") { [Environment]::SetEnvironmentVariable("SART_MENUKEYS", $MenuKeys, "Process") }
+    }
     if ($Cursor) { [Environment]::SetEnvironmentVariable("SART_TESTCURSOR", "1", "Process") }
     if ($racing) {
         [Environment]::SetEnvironmentVariable("SART_AUTORACE", $Race, "Process")
@@ -329,6 +334,9 @@ foreach ($mode in $Modes.Split(",")) {
     }
     # the HUD at the frame's time ("# hud <time> <moved> <turned> <scaled> <animated>", once a second, summed over the
     # frames): with -Hud the racing HUD's markers (name tags, reticles) must have been moved; the rest is shown
+    # the menu presses ("<seconds since the start> <button> <scenes>"), for choosing capture times
+    $menuLog = Join-Path $dir "menu.txt"
+    if (Test-Path $menuLog) { foreach ($line in Get-Content $menuLog) { $report.Add("    menu press: " + $line) } }
     $hudLines = @([regex]::Matches($text, "(?m)^# hud ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($hudLines.Count -gt 0) {
         $sum = @(0, 0, 0, 0)

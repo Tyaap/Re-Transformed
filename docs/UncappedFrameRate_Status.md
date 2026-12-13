@@ -68,6 +68,8 @@ Environment variables override the file for debugging and automated runs:
 | Frame timing per frame (CPU and GPU) and cost per manager, for Plan C phase 1 | `SlFrameProfile.cpp`, `SeApp.cpp` (`SE_APP_PROFILED_CALL`), `SART_FRAMETIME_LOG` |
 | Unit tests | `tests\run_tests.bat` |
 | Front end at the frame's time (audit of the menus): the menus' moves are SumoTool animations (highlighters, panels, the button bar, the island camera's navigation) and fades, drawn at the frame's time already, and the islands are blended entities. Three things the code moved once a 60 Hz tick: the mouse cursor, placed where the update read the mouse (now a `SumoToolFrame` draw hook places it from the mouse at each frame, `SlMouse_Platform_CursorNow`, its transforms remade, and puts the tick's place back after the draw), and the World Tour grid's slide between events and the unlock pop-up's focus slide (`GRID_CONTROLLER_GROUP`: now tracked like the HUD markers while sliding, and let go with the new `SumoToolFrame_Stop` on the tick it lands, so it is not drawn carried past its target). The rest of the front end's frame-time uses are timers for one-off steps (idle announcer, attract movie, star count, the friends flash's 0.6 s blink). Checked by `-Menu -Cursor` captures in default, uncapped144 and uncapped30: the cursor, the highlighter and the icons change on render-only frames, stutter 0.0-0.2 %; the grid slides wait for a manual check (World Tour event select) | `cFrontEndManager.cpp`, `SlMouse_Platform.cpp`, `SlMouse.h`, `ST_EmSumoToolNode.cpp`, `ST_FramePositions.h`, `cWorldTourSelectEvent.cpp`, `cUnlockPopupHelper.cpp`, `cMainMenuScene.cpp`, `cTitleScreen.cpp`, `SartTestHooks.h`, `run_game_tests.ps1` |
+| Track select's island slides (single race, Grand Prix, Time Attack: `c3dManager`'s navigator): the islands sit under two locators that follow joints of the `se_animator_frontend_navigator` animator, and move further in a tick than a blend takes (10 units), so they stepped at 60 Hz. While the slide plays, `c3dManager::FollowNavigation` has `SeInstanceEntityNode::FollowJointAtFrameTime` sample the animator at each frame's time (`SeAnimationSample`) and move every entity, particle system and particle reference under the locators by the joint's change since the tick (`SendJointFollowers`, after every blend). The slide's end waits one update before the stream's reset (so the frames, a tick behind, reach the last pose), the followers send the tick's matrices back before it, and the arrived island's reparent keeps its blend history (`SeTickRate::g_keepHistory`, its pose track still renewed), so the end has no flicker, jump or frozen frame. Checked by `-Menu -MenuKeys "L3 A R3 A W A W \| R L"` captures in default, uncapped144 and uncapped240: the slide changes evenly on tick and render-only frames, 0 frozen, stutter 0.0-0.3 % at 144 and 240 | `SeEntity.cpp`, `SeEntity.h`, `SeParticleSystem.cpp`, `SeParticleReference.cpp`, `SeWindow.cpp`, `SeTickRate.h`, `SeClockManager.cpp`, `c3dManager.cpp`, `c3dManager.h` |
+| Menu test driver: `-Menu` now drives the menus from a key script (`SART_MENUKEYS`, `-MenuKeys`) in `cFrontEndManager::OnUpdate`, pressing the next key once the scenes have been still (every scene updating, its transitions done) for 1.5 s, and logs each press with the scenes shown (`SART_MENULOG`, the report's `menu press` lines) | `cFrontEndManager.cpp`, `cMainMenuScene.cpp`, `SartTestHooks.h`, `run_game_tests.ps1` |
 
 ## What to expect at this stage
 
@@ -512,6 +514,10 @@ original; the rate ladder drops any steps run ahead when it changes rate between
     simulation (its count, alpha, size and mean position change smoothly each frame), its drawn matrix (blended
     each frame), its spawn accumulator (`EmitterEnable` only sets `m_bOn`). Left to check: the soft particle
     depth fade against the water surface, and the draw order of the overlapping spray, exhaust and foam.
+- Track select, default mode (about 380 fps): after an island has slid in, its rock steps with the tick at rest (in
+  the captures' tick frames the rock changes about 2.5 times as much as in the render-only ones; the buildings blend
+  evenly). An island that has not slid does not, and it is the same without the kept blend history; its poses are
+  sampled at the frame's time and its world blends carry no pose. Not seen at 144 or 240.
 - Render-bound seconds hold up the 60 Hz tick. A separate render thread that never blocks the tick (plan C phase 5,
   GPU isolation) would remove that.
 
@@ -536,8 +542,12 @@ section (`-Capture "1260m,1400m"`) shows 0.3 % flicker in the jets' spray flecks
 crops show no tick / render-only pattern in the jets or the foam.
 
 `-Menu` (`SART_AUTOMENU=1`) goes from the title screen to the main menu instead of a race (no Steam pop-up, save
-warning or profile) and steps the highlight along the entries and back every 1.5 s; capture with seconds since the
-start (`-Race 0 -Menu -Capture "9s,12s"`). `-Cursor` (`SART_TESTCURSOR=1`) moves the mouse cursor round a circle,
+warning or profile) and presses the keys of a script once the menus have been still for 1.5 s: `-MenuKeys` (`SART_MENUKEYS`;
+U D L R A B X Y S LS RS LT RT, W to wait, a count after a key repeats it, the part after `|` loops; the default
+`"| R3 L3"` steps the main menu's highlight along and back). Each press is in the report (`menu press`, the time and
+the scenes shown). Capture with seconds since the start (`-Race 0 -Menu -Capture "9s,12s"`);
+`-MenuKeys "L3 A R3 A W A W | R L"` reaches single race track select and slides the islands both ways every 1.5 s
+from about 24.9 s (`-Capture "25.0s,28.0s" -CaptureFrames 150`). `-Cursor` (`SART_TESTCURSOR=1`) moves the mouse cursor round a circle,
 three seconds a turn by the wall clock, in place of the real mouse.
 
 `tests\run_campaign.ps1` starts a race on every Grand Prix track (and its mirror), and events of each Party Play

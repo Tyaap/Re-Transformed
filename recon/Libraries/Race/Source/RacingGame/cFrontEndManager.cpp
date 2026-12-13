@@ -91,6 +91,8 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
 #include <stdio.h>
+#include <time.h>
+#include "Libraries/Race/Source/SartTestHooks.h"
 #include <string.h>
 #include <math.h>
 
@@ -158,6 +160,130 @@ namespace
 		float m_y;
 	};
 	FrameCursor g_frameCursor = { 0, 0, 0.0f, 0.0f };
+
+	// Not in the original: a test run's menu presses (SartTestHooks::MenuKeys), one each time the menus have been
+	// still (every scene running its update, no transition) for SartTestHooks::AutoMenu updates in a row; listed to
+	// SART_MENULOG. Nothing without SART_AUTOMENU.
+	struct MenuScript
+	{
+		const char* m_pNext;
+		const char* m_pLoop;
+		unsigned int m_button;
+		unsigned int m_left;
+		unsigned int m_still;
+		FILE* m_pLog;
+		bool m_started;
+	};
+	MenuScript g_menuScript = { 0, 0, 0, 0, 0, 0, false };
+
+	// the next token's button and count (W: none), false at the end of the script
+	bool cFrontEndManager_NextMenuKey(MenuScript& script)
+	{
+		for (;;)
+		{
+			const char* p = script.m_pNext;
+			while (*p == ' ' || *p == ',')
+			{
+				++p;
+			}
+			if (*p == '|')
+			{
+				script.m_pLoop = p + 1;
+				script.m_pNext = p + 1;
+				continue;
+			}
+			if (*p == 0)
+			{
+				if (script.m_pLoop == 0 || *script.m_pLoop == 0)
+				{
+					script.m_pNext = p;
+					return false;
+				}
+				script.m_pNext = script.m_pLoop;
+				continue;
+			}
+			unsigned int button = 0;
+			if (p[0] == 'L' && p[1] == 'S') { button = cFrontEndManager::Button_LeftShoulder; p += 2; }
+			else if (p[0] == 'R' && p[1] == 'S') { button = cFrontEndManager::Button_RightShoulder; p += 2; }
+			else if (p[0] == 'L' && p[1] == 'T') { button = cFrontEndManager::Button_LeftTrigger; p += 2; }
+			else if (p[0] == 'R' && p[1] == 'T') { button = cFrontEndManager::Button_RightTrigger; p += 2; }
+			else
+			{
+				switch (*p)
+				{
+				case 'U': button = cFrontEndManager::Button_Up; break;
+				case 'D': button = cFrontEndManager::Button_Down; break;
+				case 'L': button = cFrontEndManager::Button_Left; break;
+				case 'R': button = cFrontEndManager::Button_Right; break;
+				case 'A': button = cFrontEndManager::Button_Accept; break;
+				case 'B': button = cFrontEndManager::Button_Cancel; break;
+				case 'X': button = cFrontEndManager::Button_X; break;
+				case 'Y': button = cFrontEndManager::Button_Y; break;
+				case 'S': button = cFrontEndManager::Button_Start; break;
+				default: break;  // W, or anything else: a step without a press
+				}
+				++p;
+			}
+			unsigned int count = 0;
+			while (*p >= '0' && *p <= '9')
+			{
+				count = count * 10 + static_cast<unsigned int>(*p - '0');
+				++p;
+			}
+			script.m_pNext = p;
+			script.m_button = button;
+			script.m_left = count != 0 ? count : 1;
+			return true;
+		}
+	}
+
+	unsigned int cFrontEndManager_MenuPress(cFrontEndManager& manager)
+	{
+		const unsigned int gap = SartTestHooks::AutoMenu();
+		if (gap == 0)
+		{
+			return 0;
+		}
+		MenuScript& script = g_menuScript;
+		if (!script.m_started)
+		{
+			script.m_started = true;
+			script.m_pNext = SartTestHooks::MenuKeys();
+			const char* const log = getenv("SART_MENULOG");
+			script.m_pLog = log != 0 && log[0] != 0 ? fopen(log, "w") : 0;
+		}
+		bool still = !manager.m_scenes.empty() && manager.HasTransitionFinished();
+		for (std::list<FeSceneEntry*>::const_iterator it = manager.m_scenes.begin(); still && it != manager.m_scenes.end(); ++it)
+		{
+			if ((*it)->m_pScene->m_paused == 0 && (*it)->m_pScene->m_state != cFrontEndScene::kSceneState_Update)
+			{
+				still = false;
+			}
+		}
+		script.m_still = still ? script.m_still + 1 : 0;
+		if (script.m_still < gap)
+		{
+			return 0;
+		}
+		script.m_still = 0;
+		if (script.m_left == 0 && !cFrontEndManager_NextMenuKey(script))
+		{
+			return 0;
+		}
+		--script.m_left;
+		if (script.m_pLog != 0)
+		{
+			// (the CRT's clock is the wall time since the process started)
+			fprintf(script.m_pLog, "%.2f 0x%X", static_cast<double>(clock()) / CLOCKS_PER_SEC, script.m_button);
+			for (std::list<FeSceneEntry*>::const_iterator it = manager.m_scenes.begin(); it != manager.m_scenes.end(); ++it)
+			{
+				fprintf(script.m_pLog, " %s", (*it)->m_name);
+			}
+			fprintf(script.m_pLog, "\n");
+			fflush(script.m_pLog);
+		}
+		return script.m_button;
+	}
 
 	void cFrontEndManager_DrawCursor(bool begin)
 	{
@@ -2022,6 +2148,7 @@ void cFrontEndManager::OnUpdate()
 	m_p3dManager->Update();
 	m_pNetwork->Update();
 	UpdateControllers(m_controllerPad, true);
+	m_controllerState[m_MasterPlayerDevice] |= cFrontEndManager_MenuPress(*this);  // not in the original: a test run's presses
 	m_mouseHelper.Update(1);
 	m_touchHelper.Update(true);
 	UpdateJingleCheck();
