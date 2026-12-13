@@ -377,6 +377,15 @@ namespace
 			slot.m_layer = object->m_layer;
 			object->m_animFrame = frame;
 			object->GetKeyframeProperties();
+			if (object->m_state.m_visible != slot.m_state.m_visible)
+			{
+				// shown or hidden is a key frame's step, taken at the tick as the 60 Hz game does: a frame
+				// drawn behind the tick must not hide what the tick showed (the cloud transition's gradient
+				// is shown at the tick its wipe ends)
+				object->m_state.m_visible = slot.m_state.m_visible;
+				object->m_layer = slot.m_layer;
+				object->UpdateRenderProperties();
+			}
 			++SeTickRate::g_statHudAnimated;
 		}
 	}

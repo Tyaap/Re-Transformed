@@ -61,7 +61,15 @@ void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, Si
 			}
 		} while (low <= high);
 	}
-	if (current->m_frame < frame && index < last)
+	// the search is by the whole frame, so a time past a key in its frame (the frame-time shift draws
+	// between ticks) moves on to the segment it is in: read against the one before, the colour bytes
+	// would wrap past their key (alpha 255 at 1.009 of a segment is 1)
+	while (index < last && time > static_cast<float>(current[1].m_frame))
+	{
+		++index;
+		++current;
+	}
+	if (static_cast<float>(current->m_frame) < time && index < last)
 	{
 		const float start = static_cast<float>(current->m_frame);
 		const float end = static_cast<float>(current[1].m_frame);
@@ -279,6 +287,14 @@ void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, fl
 					high = index - 1;
 				}
 			} while (low <= high);
+		}
+		// the search is by the whole frame, so a time past a key in its frame (the frame-time shift draws
+		// between ticks) moves on to the segment it is in: read against the one before, the colour bytes
+		// would wrap past their key (alpha 255 at 1.009 of a segment is 1)
+		while (index < last && time > static_cast<float>(current[1].m_frame))
+		{
+			++index;
+			++current;
 		}
 		if (frame >= current->m_frame && index < last)
 		{

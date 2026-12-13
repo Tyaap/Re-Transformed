@@ -392,7 +392,8 @@ foreach ($mode in $Modes.Split(",")) {
             try {
                 $a = & (Join-Path $PSScriptRoot "analyse_frames.ps1") -Folder $burst.FullName
                 # no frame shows an earlier time; the time shown keeps to real time (under 1 ms off), no
-                # repeated frame, under 2 % of the screen moving on ticks only, under 0.1 % flickering with the frame type.
+                # repeated frame, no tick drawn unlike the ticks either side (odd), under 2 % of the screen moving on
+                # ticks only, under 0.1 % flickering with the frame type.
                 # Stutter and flicker compare the two kinds of frame: with under 8 render-only frames (a slow run)
                 # they are not judged.
                 $judged = $a.RenderOnly -ge 8
@@ -407,7 +408,7 @@ foreach ($mode in $Modes.Split(",")) {
                     }
                 }
                 $ok = $a.Frames -ge $CaptureFrames -and $a.Backwards -eq 0 -and
-                    $a.MaxLagMs -lt 1.0 -and $frozen -eq 0 -and
+                    $a.MaxLagMs -lt 1.0 -and $frozen -eq 0 -and $a.Odd -eq 0 -and
                     (-not $judged -or ($a.StutterArea -lt 0.02 -and $a.FlickerArea -le 0.001))
                 $detail = $a.Summary
                 if (-not $judged) { $detail += " (too few render-only frames to judge stutter and flicker)" }

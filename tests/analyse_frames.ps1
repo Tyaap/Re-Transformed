@@ -9,7 +9,8 @@
 #                 smooth motion is taken out: an effect drawn on one kind of frame only
 #   analysis.txt  the numbers per frame and the summary below
 # Checks: the shown time (tick + alpha) never goes back; no frame repeats the one before while the time moves on;
-# image change per shown millisecond without sudden jumps; how much of the screen stutters.
+# image change per shown millisecond without sudden jumps; how much of the screen stutters; no tick's frames show
+# something the ticks either side of it do not (odd: a state drawn for one tick and gone again).
 param(
     [Parameter(Mandatory = $true)][string]$Folder
 )
@@ -31,7 +32,7 @@ public static class SartFrames
 {
     public class Result
     {
-        public int Frames, RenderOnly, Backwards, Frozen, Jumps, StutterBlocks, Blocks, FlickerBlocks;
+        public int Frames, RenderOnly, Backwards, Frozen, Jumps, Odd, StutterBlocks, Blocks, FlickerBlocks;
         public double FlickerArea, FlickerLimit;
         public double StutterArea, MaxLagMs, MeanFrameMs, PresentSpreadMs;
         public string Summary;
@@ -54,6 +55,13 @@ public static class SartFrames
                 g[y * w + x] = (byte)((raw[o] * 29 + raw[o + 1] * 150 + raw[o + 2] * 77) >> 8);
             }
         return g;
+    }
+
+    static double MeanDiff(byte[] a, byte[] b)
+    {
+        long sum = 0;
+        for (int i = 0; i < a.Length; i++) sum += Math.Abs(a[i] - b[i]);
+        return (double)sum / a.Length;
     }
 
     static Bitmap DiffImage(byte[] a, byte[] b, int w, int h)
@@ -187,7 +195,15 @@ public static class SartFrames
             flag[i] = "";
             if (ro[i] != 0) r.RenderOnly++;
             if (dShown[i] < -0.05) { r.Backwards++; flag[i] += " BACK"; }
-            if (dShown[i] > 0.5 && mad[i] < 0.02) { r.Frozen++; flag[i] += " FROZEN"; }
+            if (dShown[i] > 0.5 && mad[i] < 0.02)
+            {
+                // a repeat counts when the motion around it would have changed this frame by over a level: a still
+                // menu repeats its frames, and a slow drift moves under a level a frame at high frame rates
+                List<double> moving = new List<double>();
+                for (int j = Math.Max(1, i - 4); j <= Math.Min(n - 1, i + 4); j++) if (j != i && rate[j] >= 0) moving.Add(rate[j]);
+                moving.Sort();
+                if (moving.Count > 0 && moving[moving.Count / 2] * dShown[i] > 1.0) { r.Frozen++; flag[i] += " FROZEN"; }
+            }
             if (rate[i] < 0) continue;
             List<double> near = new List<double>();
             for (int j = Math.Max(1, i - 4); j <= Math.Min(n - 1, i + 4); j++) if (j != i && rate[j] >= 0) near.Add(rate[j]);
@@ -195,6 +211,25 @@ public static class SartFrames
             near.Sort();
             double median = near[near.Count / 2];
             if (median > 0.01 && rate[i] > 2.5 * median && mad[i] > 0.5) { r.Jumps++; flag[i] += " JUMP"; }
+        }
+
+        // odd frames: the frames are grouped by tick; a frame far from both the last frame of the tick before and the
+        // first of the tick after (over 3 levels, and 1.2 times those two apart) shows a state neither has. The
+        // frame-time shift drawing one tick wrong does this (a key frame's colour wrapping hid the cloud
+        // transition's sky for a tick) while the flicker test, by frame type, sees nothing.
+        {
+            List<int> starts = new List<int>();
+            for (int i = 0; i < n; i++) if (i == 0 || tick[i] != tick[i - 1]) starts.Add(i);
+            for (int k = 1; k + 1 < starts.Count; k++)
+            {
+                int before = starts[k] - 1, after = starts[k + 1];
+                double apart = MeanDiff(gray[before], gray[after]);
+                for (int i = starts[k]; i < after; i++)
+                {
+                    double near = Math.Min(MeanDiff(gray[i], gray[before]), MeanDiff(gray[i], gray[after]));
+                    if (near > 3.0 && near > 1.2 * apart) { r.Odd++; if (i > 0) flag[i] += " ODD"; }
+                }
+            }
         }
 
         // change on tick frames and on render-only frames, per block. Each frame counts against the whole screen's
@@ -367,9 +402,9 @@ public static class SartFrames
         foreach (Bitmap b in diffs) if (b != null) b.Dispose();
 
         StringBuilder text = new StringBuilder();
-        r.Summary = string.Format(inv, "{0} frames ({1} render-only), {2:F2} ms a frame; shown time: {3} backwards, lag up to {4:F2} ms; {5} frozen, {6} jumps; stutter {7:P1} of the screen; flicker {9:P1} of the screen{10}; pacing spread {8:F1} ms",
+        r.Summary = string.Format(inv, "{0} frames ({1} render-only), {2:F2} ms a frame; shown time: {3} backwards, lag up to {4:F2} ms; {5} frozen, {6} jumps, {11} odd; stutter {7:P1} of the screen; flicker {9:P1} of the screen{10}; pacing spread {8:F1} ms",
             n, r.RenderOnly, r.MeanFrameMs, r.Backwards, r.MaxLagMs, r.Frozen, r.Jumps, haveBoth ? r.StutterArea : 0.0, r.PresentSpreadMs,
-            r.FlickerArea, r.FlickerLimit > 2.0 ? " (frame types alternate: judged at 4 levels)" : "");
+            r.FlickerArea, r.FlickerLimit > 2.0 ? " (frame types alternate: judged at 4 levels)" : "", r.Odd);
         text.AppendLine(r.Summary);
         text.AppendLine("frame,wallMs,dWallMs,shownMs,dShownMs,steps,alpha,renderOnly,change,changePerMs,presentGapMs,flags");
         for (int i = 0; i < n; i++)
