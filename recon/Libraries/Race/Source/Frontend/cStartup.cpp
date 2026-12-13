@@ -136,6 +136,16 @@ void cStartup::PreUpdate()
 //   4  once the movie has run 0.2 s fade back in (from black);
 //   5  after the fade, any pad's start / accept (after five seconds), the movie's end or a
 //      match invite moves on: straight away when the movie has ended, else after a fade (6).
+bool cStartup::ms_skipIntro = false;
+
+namespace
+{
+	bool cStartup_SkipIntro()
+	{
+		return cStartup::ms_skipIntro || SartTestHooks::SkipIntro();
+	}
+}
+
 void cStartup::Update()
 {
 	MoviePlayer2::Update();
@@ -145,7 +155,7 @@ void cStartup::Update()
 	switch (m_updateStep)
 	{
 	case kStep_LogoMovie:
-		if (MoviePlayer2::IsMovieStopped() || SartTestHooks::SkipIntro())
+		if (MoviePlayer2::IsMovieStopped() || cStartup_SkipIntro())
 		{
 			MoviePlayer2::StopMovie();
 			MoviePlayer2::Shutdown();
@@ -176,7 +186,7 @@ void cStartup::Update()
 	case kStep_Loading:
 		if (GameManager::ms_pSE_RTTI_SINGLETON->IsResidentDataLoaded() && g_StartupResources.IsLoaded())
 		{
-			if (kMinimumLoadTime < m_timer || SartTestHooks::SkipIntro())
+			if (kMinimumLoadTime < m_timer || cStartup_SkipIntro())
 			{
 				SlDebugPrintfNoLevel("Resident Load Complete after %.2fs", static_cast<double>(m_timer));
 				EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, eFaderOptions_OverEverything);
@@ -196,7 +206,7 @@ void cStartup::Update()
 		{
 			GetSceneManager()->HideScene(Hash("LOADING_ANIM_SCENE"));
 			GetSceneManager()->KillScene(Hash("LICENCESPLASH"));
-			if (SartTestHooks::SkipIntro())
+			if (cStartup_SkipIntro())
 			{
 				// as when the attract movie ends: on to the title screen
 				m_timer = 0.0f;

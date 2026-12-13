@@ -12,5 +12,9 @@ public:
 
 	cStartup();  // 0x007564C0
 
+	// not in the original: "skipintro" in settings.xml's <settings> (PcGameSettings): no logo or attract movie and no
+	// minimum load time, as a test run's SART_SKIPINTRO
+	static bool ms_skipIntro;
+
 	float m_timer; // +0x1C
 };

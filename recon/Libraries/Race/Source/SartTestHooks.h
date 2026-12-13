@@ -20,6 +20,8 @@
 //                    right, A accept, B back, X, Y, S start, LS / RS shoulders, LT / RT triggers, W a step without
 //                    a press, a count repeats; after "|" the rest repeats. Unset: "| R3 L3" (the main menu tour)
 //                    While a pop-up is shown its pad is read directly, so a press then goes to it (U D A B).
+//                    A leading 2 to 4 presses with the pad after the master's ("2S": player 2 presses Start and joins
+//                    the party for a local game; the party menu then polls all four pads, with or without a device)
 //   SART_SAVEFILE    with SART_AUTOMENU or SART_AUTORACE: a copy of the save (ast_save.bin) that the profile is loaded
 //                    from and saved to in place of the Steam cloud's (which a test run never touches); needs Steam on,
 //                    as a guest has no profile

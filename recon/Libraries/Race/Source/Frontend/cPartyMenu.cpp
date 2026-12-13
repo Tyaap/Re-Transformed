@@ -1,5 +1,6 @@
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/Race/Source/PartyManager.h"
+#include "Libraries/Race/Source/SartTestHooks.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "SlInput/Common/SlInput.h"
 #include "SlInput/Common/SlInputDevice.h"
@@ -145,7 +146,9 @@ void cPartyMenu::Update()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
 	}
 
-	if (SlInput::GetNumInputDevices() == 0)
+	// not in the original: a test run's menu presses may come from any of the four pads ("2S"), with no device behind them
+	const unsigned int pads = SartTestHooks::AutoMenu() != 0 ? 4 : SlInput::GetNumInputDevices();
+	if (pads == 0)
 	{
 		return;
 	}
@@ -194,7 +197,7 @@ void cPartyMenu::Update()
 			}
 		}
 		++pad;
-	} while (pad <SlInput::GetNumInputDevices());
+	} while (pad < pads);
 }
 
 void cPartyMenu::Finish()

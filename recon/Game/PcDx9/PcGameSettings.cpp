@@ -19,6 +19,7 @@
 #include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
+#include "Libraries/Race/Source/Frontend/cStartup.h"
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <stdio.h>
@@ -55,6 +56,7 @@ void PcGameSettings::SetDefaults()
 	m_maxFps = 0;
 	m_anisotropy = 0;
 	m_frameCap = 0;
+	m_skipIntro = 0;
 }
 
 // "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", zeroes where the text has none
@@ -85,6 +87,8 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 	if (settings != 0)
 	{
 		Deserialise(settings, "language", &m_language, 0.0f, 10000.0f, 1.0f);
+		// not in the original: start without the logo and attract movies
+		Deserialise(settings, "skipintro", &m_skipIntro, 0.0f, 1.0f, 1.0f);
 	}
 
 	SlXMLAttribute* const device = root->FindChildConst("device");
@@ -324,6 +328,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	Water13Renderable_Platform::s_maxLodDrop = Settings().m_waterLevel >= 2 ? 0 : 2 - static_cast<int>(Settings().m_waterLevel);
 	g_SlTexture_Platform_skipMips = Settings().m_textureLevel >= 2 ? 0u : 2u - Settings().m_textureLevel;
 	// steps 0 to 4: off (as each material asks), then 2x, 4x, 8x and 16x
+	cStartup::ms_skipIntro = Settings().m_skipIntro != 0;
 	g_SlMaterialRegistration_Platform_anisotropySetting = Settings().m_anisotropy == 0 ? 0u : 1u << (Settings().m_anisotropy < 4 ? Settings().m_anisotropy : 4u);
 	switch (Settings().m_shadowLevel)
 	{

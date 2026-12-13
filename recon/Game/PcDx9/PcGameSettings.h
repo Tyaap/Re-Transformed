@@ -80,6 +80,9 @@ public:
 	// default and the original's: as each material asks; 1 to 4, at least 2x, 4x, 8x and 16x:
 	// g_SlMaterialRegistration_Platform_anisotropySetting)
 	unsigned int m_anisotropy;
+	// Not from the original game: "skipintro" in <settings>, nonzero to start without the logo and attract movies
+	// (cStartup::ms_skipIntro); 0, the default, plays them
+	unsigned int m_skipIntro;
 };
 
 GUID* PcGameSettings_ParseGuid(GUID* out, SlStringT<char> text);  // 0x00416B60

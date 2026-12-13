@@ -172,10 +172,11 @@ namespace
 		unsigned int m_button;
 		unsigned int m_left;
 		unsigned int m_still;
+		unsigned int m_pad;  // the press's pad after the master's: 0 the master, 1 the next pad ("2A"), ...
 		FILE* m_pLog;
 		bool m_started;
 	};
-	MenuScript g_menuScript = { 0, 0, 0, 0, 0, 0, false };
+	MenuScript g_menuScript = { 0, 0, 0, 0, 0, 0, 0, false };
 
 	// the next token's button and count (W: none), false at the end of the script
 	bool cFrontEndManager_NextMenuKey(MenuScript& script)
@@ -202,6 +203,13 @@ namespace
 				}
 				script.m_pNext = script.m_pLoop;
 				continue;
+			}
+			// a leading 1 to 4: the player whose pad presses (1, or none, the master)
+			unsigned int pad = 0;
+			if (*p >= '1' && *p <= '4' && p[1] >= 'A' && p[1] <= 'Z')
+			{
+				pad = static_cast<unsigned int>(*p - '1');
+				++p;
 			}
 			unsigned int button = 0;
 			if (p[0] == 'L' && p[1] == 'S') { button = cFrontEndManager::Button_LeftShoulder; p += 2; }
@@ -233,6 +241,7 @@ namespace
 			}
 			script.m_pNext = p;
 			script.m_button = button;
+			script.m_pad = pad;
 			script.m_left = count != 0 ? count : 1;
 			return true;
 		}
@@ -278,6 +287,10 @@ namespace
 		{
 			// (the CRT's clock is the wall time since the process started)
 			fprintf(script.m_pLog, "%.2f 0x%X", static_cast<double>(clock()) / CLOCKS_PER_SEC, script.m_button);
+			if (script.m_pad != 0)
+			{
+				fprintf(script.m_pLog, "@%u", script.m_pad + 1);
+			}
 			for (std::list<FeSceneEntry*>::const_iterator it = manager.m_scenes.begin(); it != manager.m_scenes.end(); ++it)
 			{
 				fprintf(script.m_pLog, " %s", (*it)->m_name);
@@ -2157,7 +2170,11 @@ void cFrontEndManager::OnUpdate()
 	m_p3dManager->Update();
 	m_pNetwork->Update();
 	UpdateControllers(m_controllerPad, true);
-	m_controllerState[m_MasterPlayerDevice] |= cFrontEndManager_MenuPress(*this);  // not in the original: a test run's presses
+	{
+		// not in the original: a test run's presses, the master's pad or ("2A") a pad after it
+		const unsigned int press = cFrontEndManager_MenuPress(*this);
+		m_controllerState[(m_MasterPlayerDevice + g_menuScript.m_pad) % 4] |= press;
+	}
 	m_mouseHelper.Update(1);
 	m_touchHelper.Update(true);
 	UpdateJingleCheck();
