@@ -450,6 +450,13 @@ The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither
 ## Next
 
 - Find the per-tick input behind the residual explosion flicker and the monkeyball water distortion.
+  - Golden Axe's start (`-Race "3,1" -Capture "5,6,7,8,9,10,11,12"`, uncapped144) shows 0.5-2.8 % flicker in
+    about half the runs, on the liquid just ahead of a nearby boat's bow: a soft glow that brightens with the time
+    since the tick (render-only or not) and drops at the tick. Hiding all particles clears it; hiding the bow spray
+    (`EmDefVParticleSystem_Spray02`) clears it too. Not the cause: motion blur (off in the tests), the spray's
+    simulation (its count, alpha, size and mean position change smoothly each frame), its drawn matrix (blended
+    each frame), its spawn accumulator (`EmitterEnable` only sets `m_bOn`). Left to check: the soft particle
+    depth fade against the water surface, and the draw order of the overlapping spray, exhaust and foam.
 - Render-bound seconds hold up the 60 Hz tick. A separate render thread that never blocks the tick (plan C phase 5,
   GPU isolation) would remove that.
 
