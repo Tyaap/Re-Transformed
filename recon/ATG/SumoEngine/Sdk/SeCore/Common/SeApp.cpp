@@ -348,7 +348,6 @@ namespace
 		SeManagerProfile_SyncUpdate,
 		SeManagerProfile_Render,
 		SeManagerProfile_AppUpdate,
-		SeManagerProfile_Clock,
 		SeManagerProfile_Phases
 	};
 
@@ -413,20 +412,36 @@ namespace
 	}
 }
 
+unsigned int SeParticleManager_RenderWaiting();
+
+// Not in the original: between two ticks, the last frame's end when the render thread already waits for it
+// (SeParticleManager::RenderTaskOnRender). Never within a tick: the end flips the particles' buffers, which the
+// game's updates read (whether a system still has particles)
+void SeApp::ServeRenderWait()
+{
+	if (SeParticleManager_RenderWaiting() != 0)
+	{
+		TryTickGroupFrameEnd(SlFrameProfile_Now(), 0);
+	}
+}
+
 // a manager callback, timed when profiling (without any wait for the render thread inside it)
 #define SE_APP_PROFILED_CALL(phase, manager, call) \
-	if (SlFrameProfile_Active() != 0) \
+	do \
 	{ \
-		const __int64 profileWait = SlFrameProfile_SyncWaitThisFrame(); \
-		const __int64 profileStart = SlFrameProfile_Now(); \
-		manager->call(); \
-		SeManagerProfile_Add(manager, phase, SeManagerProfile_Name(manager), \
-			SlFrameProfile_Now() - profileStart - (SlFrameProfile_SyncWaitThisFrame() - profileWait)); \
-	} \
-	else \
-	{ \
-		manager->call(); \
-	}
+		if (SlFrameProfile_Active() != 0) \
+		{ \
+			const __int64 profileWait = SlFrameProfile_SyncWaitThisFrame(); \
+			const __int64 profileStart = SlFrameProfile_Now(); \
+			manager->call(); \
+			SeManagerProfile_Add(manager, phase, SeManagerProfile_Name(manager), \
+				SlFrameProfile_Now() - profileStart - (SlFrameProfile_SyncWaitThisFrame() - profileWait)); \
+		} \
+		else \
+		{ \
+			manager->call(); \
+		} \
+	} while (0)
 
 // the open (0x1), active (0x4) managers that asked for the update callback, not suspended
 // (0x20) or held (0x2000), updated
@@ -440,7 +455,7 @@ void SeApp::UpdateManagers()
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
 			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
 		{
-			SE_APP_PROFILED_CALL(SeManagerProfile_Update, manager, OnUpdate)
+			SE_APP_PROFILED_CALL(SeManagerProfile_Update, manager, OnUpdate);
 		}
 	}
 }
@@ -455,7 +470,7 @@ void SeApp::PreUpdateManagers()
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
 			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
 		{
-			SE_APP_PROFILED_CALL(SeManagerProfile_PreUpdate, manager, OnPreUpdate)
+			SE_APP_PROFILED_CALL(SeManagerProfile_PreUpdate, manager, OnPreUpdate);
 		}
 	}
 }
@@ -470,7 +485,7 @@ void SeApp::PostUpdateManagers()
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
 			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
 		{
-			SE_APP_PROFILED_CALL(SeManagerProfile_PostUpdate, manager, OnPostUpdate)
+			SE_APP_PROFILED_CALL(SeManagerProfile_PostUpdate, manager, OnPostUpdate);
 		}
 	}
 }
@@ -483,7 +498,7 @@ void SeApp::RenderManagers()
 		SeManagerBase* const manager = m_callbacks[4].m_ppManagers[i];
 		if ((manager->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender))
 		{
-			SE_APP_PROFILED_CALL(SeManagerProfile_Render, manager, OnRender)
+			SE_APP_PROFILED_CALL(SeManagerProfile_Render, manager, OnRender);
 		}
 	}
 }
@@ -533,7 +548,7 @@ void SeApp::OnSynchronisedUpdate()
 		const unsigned int flags = manager->m_nodeFlags;
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) && (flags & SeNodeBaseFlag_Suspended) == 0)
 		{
-			SE_APP_PROFILED_CALL(SeManagerProfile_SyncUpdate, manager, OnSynchronisedUpdate)
+			SE_APP_PROFILED_CALL(SeManagerProfile_SyncUpdate, manager, OnSynchronisedUpdate);
 		}
 	}
 	g_SeApp_syncedUpdates = g_SeApp_managerUpdates;
@@ -1154,12 +1169,16 @@ namespace
 	void SeSelfTest_AfterUpdate();
 }
 
-void SeApp::RunSimulationTick()
+void SeApp::RunSimulationTick(unsigned int begunSteps)
 {
-	PreUpdateManagers();
 	// outside the tick groups' loop (closing): the update's steps at once
-	const unsigned int frameSteps = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameSteps;
-	const unsigned int steps = (frameSteps != 0xFFFFFFFFu ? frameSteps : 1u) * SeTickRate::TicksPerBaseTick();
+	unsigned int steps = begunSteps;
+	if (begunSteps == 0xFFFFFFFFu)
+	{
+		PreUpdateManagers();
+		const unsigned int frameSteps = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameSteps;
+		steps = (frameSteps != 0xFFFFFFFFu ? frameSteps : 1u) * SeTickRate::TicksPerBaseTick();
+	}
 	for (unsigned int i = 0; i < steps; ++i)
 	{
 		const unsigned int perTick = SeTickRate::TicksPerBaseTick();
@@ -1821,13 +1840,13 @@ namespace
 			SeTickRate::g_statPoseSeconds * 1000.0);
 		if (SlFrameProfile_Active() != 0)
 		{
-			// "# timing <time> <frames> main a/m update a/m build a/m sync a/m render a/m rendercpu a/m idle a/m limit a/m present a/m gpu a/m gpuqueue a/m stall a/m"
+			// "# timing <time> <frames> main a/m update a/m build a/m sync a/m render a/m rendercpu a/m idle a/m limit a/m present a/m gpu a/m gpuqueue a/m stall a/m partwait a/m"
 			// (ms, average/maximum over the frames written in the last second; see SlFrameProfile.h)
 			double averages[kSlFrameProfile_Columns];
 			double maxima[kSlFrameProfile_Columns];
 			const unsigned int profiled = SlFrameProfile_TakeSummary(averages, maxima);
 			static const char* const kNames[kSlFrameProfile_Columns] = { "main", "update", "build", "sync", "render", "rendercpu", "idle",
-				"limit", "present", "gpu", "gpuqueue", "stall" };
+				"limit", "present", "gpu", "gpuqueue", "stall", "partwait" };
 			fprintf(test.m_pLog, "# timing %.3f %u", elapsed, profiled);
 			for (int i = 0; i < kSlFrameProfile_Columns; ++i)
 			{
@@ -1988,7 +2007,7 @@ namespace
 		{
 			return;
 		}
-		static const char* const kPhases[SeManagerProfile_Phases] = { "pre", "update", "post", "sync", "render", "app", "clock" };
+		static const char* const kPhases[SeManagerProfile_Phases] = { "pre", "update", "post", "sync", "render", "app" };
 		fprintf(log, "# profile frames %u %u\n", g_SeApp_ManagerProfileUpdates, g_SeApp_ManagerProfileFrames);
 		bool written[sizeof(g_SeApp_ManagerProfile) / sizeof(g_SeApp_ManagerProfile[0])] = {};
 		for (unsigned int n = 0; n < g_SeApp_ManagerProfileCount; ++n)
@@ -2127,7 +2146,7 @@ namespace
 			return g_SlDisplay_MinPresentTime;
 		}
 		const HWND window = g_SlInput_Platform_window;
-		return window != 0 && window != INVALID_HANDLE_VALUE && IsIconic(window) ? 1.0 / 60.0 : 0.0;
+		return window != 0 && window != INVALID_HANDLE_VALUE && IsIconic(window) ? 1.0 / static_cast<double>(SeTickRate::kBaseRate) : 0.0;
 	}
 
 	// a tick at the given place in its 60 Hz tick, begun at start, has ended (the sweep's measure)
@@ -2150,8 +2169,8 @@ namespace
 	}
 
 	// when a frame may be built, the last frame's end run: the frame cap's time, or after the next tick when the build
-	// would hold it up (unless the render thread has waited a 60 Hz tick already: long ticks, as when loading, may
-	// leave no room between them, and frames must not stop)
+	// would hold it up (unless no frame was built for a 60 Hz tick already: long ticks, as when loading, may leave no
+	// room between them, and frames must not stop)
 	__int64 SeApp_TickGroupBuildAt(__int64 now)
 	{
 		__int64 at = now;
@@ -2160,7 +2179,8 @@ namespace
 			at = g_SeApp_nextBuild;
 		}
 		const __int64 tickDue = g_SeApp_Scheduler.NextDeadline();
-		const bool starved = SlRenderer_FrameSlotFree() != 0 && at - SlRenderer_FrameSlotFreedAt() >= g_SeApp_CounterFrequency / 60;
+		const bool starved = g_SeApp_LastFrameCounter != 0 &&
+			at - g_SeApp_LastFrameCounter >= g_SeApp_CounterFrequency / static_cast<__int64>(SeTickRate::kBaseRate);
 		if (at < tickDue && !starved && SeApp_TickGroupFits(at, g_SeApp_buildEstimate) == 0)
 		{
 			at = tickDue;
@@ -2218,14 +2238,18 @@ static void SeApp_AdvanceLimbo(SeLimbo& limbo)
 	}
 }
 
-// (force: run it whenever it is due, waiting for the render thread if need be)
+// (force: run it whenever it is due, waiting for the render thread if need be). Once the render thread has started
+// the frame handed over it soon waits for the frame end (the particles': SeParticleManager::RenderTaskOnRender), so
+// the end then runs whether or not it fits before the next tick; it is also tried after the build and before each
+// tick (ServeRenderWait)
 unsigned int SeApp::TryTickGroupFrameEnd(__int64 now, unsigned int force)
 {
 	if (SlRenderer_HandOverPending() == 0)
 	{
 		return 1;
 	}
-	if (force == 0 && (SlRenderer_FrameSlotFree() == 0 || SeApp_TickGroupFits(now, g_SeApp_frameEndEstimate) == 0))
+	if (force == 0 && (SlRenderer_FrameSlotFree() == 0 ||
+		(SeApp_TickGroupFits(now, g_SeApp_frameEndEstimate) == 0 && SeParticleManager_RenderWaiting() == 0)))
 	{
 		return 0;
 	}
@@ -2235,7 +2259,11 @@ unsigned int SeApp::TryTickGroupFrameEnd(__int64 now, unsigned int force)
 	{
 		RunPendingSynchronisedUpdate();
 	}
-	SeApp_TickGroupEstimate(&g_SeApp_frameEndEstimate, SlFrameProfile_Now() - start);
+	// (a forced end may have waited for the render thread: not the end's own time)
+	if (force == 0)
+	{
+		SeApp_TickGroupEstimate(&g_SeApp_frameEndEstimate, SlFrameProfile_Now() - start);
+	}
 	SeLoadSweep_FrameEnd();
 	SeApp_AdvanceLimbo(m_limbo);
 	return 1;
@@ -2284,6 +2312,7 @@ void SeApp::RunTickGroupFrame()
 		const __int64 tickDue = g_SeApp_Scheduler.NextDeadline();
 		if (counter.QuadPart >= tickDue)
 		{
+			ServeRenderWait();
 			break;
 		}
 		if (TryTickGroupFrameEnd(counter.QuadPart, 0) == 0)
@@ -2323,6 +2352,7 @@ void SeApp::RunTickGroupFrame()
 	while (pending != 0 || (pending = SeApp_TakeLate(late, restarted)) != 0)
 	{
 		--pending;
+		ServeRenderWait();
 		LARGE_INTEGER tickStart;
 		QueryPerformanceCounter(&tickStart);
 		// this tick fell due as many periods before the last consumed one as are still pending after it (a dropped
@@ -2444,6 +2474,7 @@ void SeApp::RunTickGroupFrame()
 	RenderManagers();
 	SlRenderer_SetSplitHandOver(0);
 	const __int64 buildEnd = SlFrameProfile_Now();
+	TryTickGroupFrameEnd(buildEnd, 0);
 	SeApp_TickGroupFrameBuilt(buildEnd);
 	SeApp_TickGroupEstimate(&g_SeApp_buildEstimate, buildEnd - buildStart);
 	SeLoadSweep_Frame(buildEnd - buildStart);
@@ -2476,7 +2507,10 @@ unsigned int SeApp::ExecuteTick()
 			RunPendingSynchronisedUpdate();
 			g_SeParticle_FrameSim = 0;
 			SeTickRate::g_tickLoop = 0;
-			RunSimulationTick();
+			// (a 60 Hz tick the loop began is finished, not begun again)
+			RunSimulationTick(g_SeApp_fastPhase != 0 ? g_SeApp_stepsOwed : 0xFFFFFFFFu);
+			g_SeApp_fastPhase = 0;
+			g_SeApp_stepsOwed = 0;
 			RunFrameEnd();
 		}
 		more = 1;

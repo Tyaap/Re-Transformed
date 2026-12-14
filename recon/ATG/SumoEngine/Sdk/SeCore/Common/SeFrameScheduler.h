@@ -95,11 +95,6 @@ public:
 		return Deadline(m_next);
 	}
 
-	unsigned int Rate() const
-	{
-		return m_rate;
-	}
-
 	// Nonzero when the last TakeDue dropped a backlog: the ticks it gave are owed from before the restart, not due
 	// one period apart before LastDeadline.
 	unsigned int Restarted() const

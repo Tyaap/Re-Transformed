@@ -695,9 +695,9 @@ void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int
 		const float newestTime = newest.W();
 		const float span = newestTime - before.W();
 		// laid within the last two ticks (not a trail the boat has left) and after the row before it
-		if (g_Water_RenderTime[0] - newestTime < 0.034f && span > 0.001f)
+		if (g_Water_RenderTime[0] - newestTime < SeTickRate::kMaxFrameOffset && span > 0.001f)
 		{
-			const float carry = frameOffset < -0.034f ? -0.034f : (frameOffset > 0.034f ? 0.034f : frameOffset);
+			const float carry = SeTickRate::ClampFrameOffset(frameOffset);
 			const SlVec move = ClearW(newest - before) * SlVec::Splat(carry / span) + SetW(SlVec::Zero(), SlVec::Splat(carry));
 			for (unsigned int i = 0; i < 3; ++i)
 			{

@@ -178,7 +178,7 @@ void ScreenPortalSgNode::SetMaterial(SlRenderContext& context, const void* textu
 	if (task != 0)
 	{
 		float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
-		offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
+		offset = SeTickRate::ClampFrameOffset(offset);
 		const float angle = m_renderParams.m_angle + offset * kTwoPi * definition->m_fRotationSpeed;
 		sine = sinf(angle);
 		cosine = cosf(angle);

@@ -31,6 +31,8 @@ def load(label, column, size):
             s[0] += value
             s[1] += 1
             total.append(value)
+    if not total:
+        raise SystemExit(f"{label}: no bench rows with {column} (the run did not reach the window)")
     return {k: v[0] / v[1] for k, v in sums.items() if v[1] >= 20}, statistics.fmean(total)
 
 
@@ -55,7 +57,10 @@ def main():
         change = (b[k] / a[k] - 1.0) * 100.0
         changes.append(change)
         print(f"{k * args.bin:8.0f} {a[k]:12.3f} {b[k]:12.3f} {change:+8.1f}%")
-    print(f"median change over {len(changes)} bins: {statistics.median(changes):+.1f}% (negative: B faster)")
+    if changes:
+        print(f"median change over {len(changes)} bins: {statistics.median(changes):+.1f}% (negative: B faster)")
+    else:
+        print("no bin common to A and B")
     for name, totals in (("A", a_total), ("B", b_total)):
         print(f"{name} whole race {args.column}: " + ", ".join(f"{t:.3f}" for t in totals))
 

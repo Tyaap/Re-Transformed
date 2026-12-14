@@ -403,8 +403,6 @@ void SeInstanceEntityNode::OnUpdateWorldMatrixTask(SlRenderContext& context, voi
 	scene->UpdateCullSphere();
 }
 
-// the world matrix sent to the render thread (OnUpdateWorldMatrixTask) with the animator's current
-// bone matrices and user floats
 namespace
 {
 	// the uncapped loop's moved entities (InterpolateRenderFrame)
@@ -761,6 +759,8 @@ void SeInstanceEntityNode::OnUpdatePoseTask(SlRenderContext& context, void* data
 	scene->UpdateCullSphere();
 }
 
+// the world matrix sent to the render thread (OnUpdateWorldMatrixTask) with the animator's current
+// bone matrices and user floats
 void SeInstanceEntityNode::OnUpdatedWorldMatrix()
 {
 	SeEntityWorldMatrixPayload* const payload = SeQueueMemberRenderCommand<SeInstanceEntityNode, SeEntityWorldMatrixPayload>(this, &SeInstanceEntityNode::OnUpdateWorldMatrixTask);
@@ -994,7 +994,7 @@ void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)
 void SeInstanceEntityNode::InterpolateColours(float offset)
 {
 	// the time past the tick (not before it, at most two ticks on)
-	const float time = offset < 0.0f ? 0.0f : (offset > 0.034f ? 0.034f : offset);
+	const float time = offset < 0.0f ? 0.0f : (offset > SeTickRate::kMaxFrameOffset ? SeTickRate::kMaxFrameOffset : offset);
 	for (unsigned int add = 0; add < 2; ++add)
 	{
 		std::unordered_map<SeInstanceEntityNode*, ColourTrack>& colours = g_SeEntity_Colours[add];
@@ -1048,13 +1048,6 @@ SeInstanceEntityNode::ColourMotion::ColourMotion(const float* target, const floa
 SeInstanceEntityNode::ColourMotion::~ColourMotion()
 {
 	g_SeEntity_ColourMotion = m_outer;
-}
-
-void SeEntity_SnapInterpolationKey(void* key);
-
-void SeInstanceEntityNode::SnapInterpolation(SeInstanceEntityNode* node)
-{
-	SeEntity_SnapInterpolationKey(node);
 }
 
 // any graph node: a no-op unless it is an entity that moved (SeWindowManager_SnapTree)

@@ -13,16 +13,17 @@
 //   renderCpuMs the part of renderMs the render thread was running on a CPU (thread cycle count). Drivers may
 //               spin while they wait for the GPU, so close to renderMs does not prove the CPU is the limit
 //   idleMs      render thread waiting for the game thread
-//   limitMs     render thread in the frame cap before present
+//   limitMs     0: the original's present wait (the frame cap is the game thread's now); the column keeps its place
 //   presentMs   render thread inside IDirect3DDevice9::Present (vsync, or a GPU queue that is full)
 //   gpuMs       GPU, from the frame's first command to its last (timestamp queries; -1 when unavailable)
+//   gpuQueue    frames presented whose GPU work was still unfinished just after this frame's present (this one
+//               included): 1 means the GPU keeps up, 2 or more that frames queue for it (the GPU is the limit)
 //   stallMs     the part of renderMs spent waiting for the GPU to read results back (the tone mapping's luminance)
 //   mark        what the game marked the frame with (SlFrameProfile_SetMark: the first car's race distance in m)
 //   bench       1 inside the benchmark window, SART_BENCH: "from,to" (the mark from and to), "from,t<n>" (from the
 //               mark until the first car's nth transform) or "from,end" (from the mark until a car finishes the
 //               race); the window is passed once only
-//   gpuQueue    frames presented whose GPU work was still unfinished just after this frame's present (this one
-//               included): 1 means the GPU keeps up, 2 or more that frames queue for it (the GPU is the limit)
+//   partWaitMs  the part of renderMs spent waiting for the particles' frame end (SeParticleManager::RenderTaskOnRender)
 //
 // The game thread's frame N is drawn by the render thread while the game thread builds N+1, so the columns
 // of one line are the same frame on both threads.
@@ -56,16 +57,18 @@ __int64 SlFrameProfile_SyncWaitThisFrame();
 void SlFrameProfile_AddRenderIdle(__int64 ticks);
 // render thread: time it waited for the GPU to read something back
 void SlFrameProfile_AddRenderStall(__int64 ticks);
-// render thread, in the present: on entry, after the frame cap, after Present
+// render thread: time it waited for the particles' frame end (SeParticleManager::RenderTaskOnRender)
+void SlFrameProfile_AddParticleWait(__int64 ticks);
+// render thread, in the present: on entry, after Present
 void SlFrameProfile_PresentBegin();
-void SlFrameProfile_PresentLimited();
 void SlFrameProfile_PresentEnd();
 // render thread: the device is about to be reset (queries released, made again later)
 void SlFrameProfile_DeviceReset();
 
 // game thread, about once a second: averages and maxima since the last call, for the self-test log
-// (main, update, build, sync, render, renderCpu, idle, limit, present, gpu, stall in ms; gpuQueue in frames). Returns the frames counted.
-enum { kSlFrameProfile_Columns = 12 };
+// (main, update, build, sync, render, renderCpu, idle, limit, present, gpu in ms, gpuQueue in frames, stall, partWait in ms).
+// Returns the frames counted.
+enum { kSlFrameProfile_Columns = 13 };
 unsigned int SlFrameProfile_TakeSummary(double averages[kSlFrameProfile_Columns], double maxima[kSlFrameProfile_Columns]);
 
 // game thread: the file is closed (at exit)

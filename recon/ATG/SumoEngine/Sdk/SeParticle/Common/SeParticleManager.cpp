@@ -1,6 +1,7 @@
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
+#include "SlRender/PcDx9/SlFrameProfile.h"
 #include "SeParticleEmitter.h"
 #include "SeParticleReference_Attributes.h"
 #include "SeParticleSystem_Attributes.h"
@@ -309,6 +310,11 @@ __int64 SeParticleManager_RenderStall()
 	return InterlockedCompareExchange64(&g_SeParticleManager_renderStall, 0, 0);
 }
 
+unsigned int SeParticleManager_RenderWaiting()
+{
+	return InterlockedExchangeAdd(&g_SeParticleManager_UpdateDone.m_count, 0) < 0 ? 1u : 0u;
+}
+
 void SeParticleManager::RenderTaskOnRender(SlRenderContext&, void*)
 {
 	LARGE_INTEGER start;
@@ -317,12 +323,13 @@ void SeParticleManager::RenderTaskOnRender(SlRenderContext&, void*)
 	LARGE_INTEGER end;
 	QueryPerformanceCounter(&end);
 	InterlockedExchangeAdd64(&g_SeParticleManager_renderStall, end.QuadPart - start.QuadPart);
+	SlFrameProfile_AddParticleWait(end.QuadPart - start.QuadPart);
 }
 
-// Not from the original game: data, when given, says the frame rendered without a simulation tick
-// (uncapped, SeTickRate::g_renderOnlyFrame). Its draw infos are cleared and the buffers swapped as
-// usual, so the next frame builds its vertices again from the containers' read buffer, but the
-// synchronised update is not told: it waits for the frame that follows a tick.
+// Not from the original game: data, when given, says the frame did not step the particles (OnRender: no
+// synchronised update follows it). Its draw infos are cleared and the buffers swapped as usual, so the next frame
+// builds its vertices again from the containers' read buffer, but the synchronised update is not told: it waits for
+// a frame that stepped them.
 void SeParticleManager::OnRenderingComplete(SlRenderContext& context, void* data)
 {
 	const unsigned int renderOnly = data != 0 ? *static_cast<const unsigned int*>(data) : 0;
@@ -599,8 +606,8 @@ void SeParticleManager::AddDeletingNode(const SePtr<SeNodeBase>& node)
 
 void SeParticleManager::OnRender()
 {
-	// Not in the original game: a render-only frame (uncapped) has no synchronised update to wait for; with the
-	// particles stepped per frame each frame that stepped them has
+	// Not in the original game: only a frame that stepped the particles (SeParticleManager_Frame) has a synchronised
+	// update to wait for (the loop run as the original's, closing: a frame that followed an update)
 	if (g_SeParticle_FrameSim != 0 ? g_SeParticle_FrameStepped != 0 : SeTickRate::g_renderOnlyFrame == 0)
 	{
 		SlRenderer::AddRenderTask(this, &SeParticleManager::RenderTaskOnRender, 0, 0);

@@ -524,8 +524,32 @@ void RaceHandler::StartRollingStart()
 	}
 }
 
+namespace
+{
+	// not in the original game: the test hooks' and the frame profile's state for the race (RaceHandler::Update), made
+	// new for each race and restart
+	struct RaceHandlerTestState
+	{
+		unsigned int m_racingTicks;  // the updates in eRaceSituation_Racing
+		int m_driveMode;             // the first car's drive mode at the last update (-1: none yet)
+		unsigned int m_transforms;   // its drive mode changes
+		bool m_haveCamera;           // m_lastCamera is set
+		SlSimdMath::SlVector4 m_lastCamera;  // the first car's camera at the last feel line
+	};
+	RaceHandlerTestState g_RaceHandler_test = { 0, -1, 0, false };
+
+	void RaceHandler_ResetTestState()
+	{
+		g_RaceHandler_test.m_racingTicks = 0;
+		g_RaceHandler_test.m_driveMode = -1;
+		g_RaceHandler_test.m_transforms = 0;
+		g_RaceHandler_test.m_haveCamera = false;
+	}
+}
+
 void RaceHandler::Reset()
 {
+	RaceHandler_ResetTestState();
 	m_fTimeLimit = 0.0f;
 	m_SetupState = kSetupState_Tables;
 	m_eRaceSituation = eRaceSituation_None;
@@ -2189,8 +2213,19 @@ void RaceHandler::Update(float dt)
 	if (m_eRaceSituation == eRaceSituation_Racing)
 	{
 		// a test run's respots (SartTestHooks.h, SART_RESPOT; not in the original game): the first car 6 m back
-		static unsigned int s_racingTicks = 0;
-		if (SartTestHooks::RespotDue(++s_racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
+		RaceHandlerTestState& test = g_RaceHandler_test;
+		const unsigned int racingTicks = ++test.m_racingTicks;
+		// and the all star power (SART_ALLSTAR), which the first car's driver (or the AI that took it over) then uses
+		if (SartTestHooks::AllStarDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0)
+		{
+			AllStar::RacerAllStarPower* const power =
+				static_cast<AllStar::RacerAllStarPower*>(m_ppCar[0]->m_services.GetService(ServiceHash_ALLSTARPOWER));
+			if (power != 0)
+			{
+				power->Enable();
+			}
+		}
+		if (SartTestHooks::RespotDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
 			m_ppCar[0]->GetPhysicsBody() != 0)
 		{
 			Racer* const racer = m_ppCar[0];
@@ -2206,23 +2241,21 @@ void RaceHandler::Update(float dt)
 		// mode changes) and whether a car has finished, for the benchmark window
 		if (m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 && m_ppCar[0]->m_pRacerStats != 0)
 		{
-			static int s_driveMode = -1;
-			static unsigned int s_transforms = 0;
 			const int driveMode = static_cast<int>(m_ppCar[0]->m_driveMode);
-			if (s_driveMode >= 0 && driveMode != s_driveMode)
+			if (test.m_driveMode >= 0 && driveMode != test.m_driveMode)
 			{
-				++s_transforms;
+				++test.m_transforms;
 			}
-			s_driveMode = driveMode;
-			SlFrameProfile_SetMark(m_ppCar[0]->m_pRacerStats->m_raceDistance, s_transforms, m_iNumFinishers > 0 ? 1u : 0u);
+			test.m_driveMode = driveMode;
+			SlFrameProfile_SetMark(m_ppCar[0]->m_pRacerStats->m_raceDistance, test.m_transforms, m_iNumFinishers > 0 ? 1u : 0u);
 		}
 		// the self-test log's feel line (not in the original game), once a second of racing: each car's speed, race
 		// distance, laps done, position and last lap time, for comparing simulation rates (tests\feel_compare.ps1)
-		if (s_racingTicks % 60 == 0 && m_ppCar != 0 && SartTestHooks::SelfTestLog())
+		if (racingTicks % 60 == 0 && m_ppCar != 0 && SartTestHooks::SelfTestLog())
 		{
 			char* out = SeTickRate::g_statFeel;
 			const char* const end = out + sizeof(SeTickRate::g_statFeel) - 64;
-			out += sprintf(out, "%u", s_racingTicks / 60);
+			out += sprintf(out, "%u", racingTicks / 60);
 			for (int i = 0; i < m_iNumCarsInRace && out < end; ++i)
 			{
 				const Racer* const car = m_ppCar[i];
@@ -2243,10 +2276,15 @@ void RaceHandler::Update(float dt)
 				const GameCamera* const camera = first->m_pGameCamera;
 				const SlSimdMath::SlVector4 at = camera->m_pInfo->m_position;
 				const SlSimdMath::SlVector4 car = const_cast<Racer*>(first)->GetPhysicsBody()->m_worldTransform.row[3];
-				static SlSimdMath::SlVector4 s_last = at;
+				if (!test.m_haveCamera)
+				{
+					test.m_lastCamera = at;
+					test.m_haveCamera = true;
+				}
+				const SlSimdMath::SlVector4 last = test.m_lastCamera;
 				const float dx = at.X() - car.X(), dy = at.Y() - car.Y(), dz = at.Z() - car.Z();
-				const float mx = at.X() - s_last.X(), my = at.Y() - s_last.Y(), mz = at.Z() - s_last.Z();
-				s_last = at;
+				const float mx = at.X() - last.X(), my = at.Y() - last.Y(), mz = at.Z() - last.Z();
+				test.m_lastCamera = at;
 				const StateBase* const state = first->m_stateMachine.m_pCurrent;
 				out += sprintf(out, " cam:%d,%u,%u,%.2f,%d,%d,%.1f,%.1f", static_cast<int>(first->m_driveMode), camera->m_type,
 					camera->m_previousType, camera->m_blendTime, static_cast<int>(camera->m_armed), state != 0 ? static_cast<int>(state->m_id) : -1,
@@ -3101,6 +3139,7 @@ void RaceHandler::PreLoadCreateGameWorld()
 // restarted.
 void RaceHandler::ResetEverything(bool restart)
 {
+	RaceHandler_ResetTestState();
 	m_pWorld->OnReset();
 	WaterManager::ms_pSE_RTTI_SINGLETON->OnReset();
 	SeTimeLineManager::ms_pSE_RTTI_SINGLETON->OnReset();

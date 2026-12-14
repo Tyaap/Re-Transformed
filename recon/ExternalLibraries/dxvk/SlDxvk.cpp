@@ -62,10 +62,13 @@ namespace
 		{
 			std::string config = "d3d9.dpiAware = False;d3d9.cachedWriteOnlyBuffers = ";
 			config += resizableBar ? "True" : "False";
-			char user[4096];
-			const DWORD length = GetEnvironmentVariableA("DXVK_CONFIG", user, sizeof(user));
-			if (length != 0 && length < sizeof(user))
+			// (the length asked for first: a user's setting of any length is kept, and given back afterwards)
+			const DWORD size = GetEnvironmentVariableA("DXVK_CONFIG", 0, 0);
+			std::string user(size, '\0');
+			const DWORD length = size != 0 ? GetEnvironmentVariableA("DXVK_CONFIG", &user[0], size) : 0;
+			if (length != 0 && length < size)
 			{
+				user.resize(length);
 				m_user = user;
 				m_hadUser = true;
 				config += ";";
@@ -98,6 +101,11 @@ IDirect3D9* SlDxvk_Direct3DCreate9(bool resizableBar)
 	catch (const dxvk::DxvkError& error)
 	{
 		dxvk::Logger::err(std::string("SlDxvk: ") + error.message() + ", back to the system's Direct3D 9");
+		return 0;
+	}
+	catch (...)
+	{
+		dxvk::Logger::err("SlDxvk: failed, back to the system's Direct3D 9");
 		return 0;
 	}
 }

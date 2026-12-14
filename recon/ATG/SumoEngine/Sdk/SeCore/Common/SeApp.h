@@ -68,7 +68,9 @@ public:
 	// Not from the original game: the uncapped frame rate work splits ExecuteTick's running pass in two,
 	// in the original order. One simulation tick, then the frame's render and the end of frame
 	// handshake (particles, the clock).
-	void RunSimulationTick();
+	// (begunSteps: a 60 Hz tick the loop began, its pre-update run, with that many of its steps still owed;
+	// 0xFFFFFFFF: none begun)
+	void RunSimulationTick(unsigned int begunSteps);
 	void RunFrameEnd();
 	// The running pass: the fast and 60 Hz ticks that fell due on the real-time timeline, then a frame
 	// when one may be built (SeApp.cpp).
@@ -79,6 +81,7 @@ public:
 	// work fits before the next tick, or regardless with force (waiting for the render thread: SeApp.cpp); nonzero
 	// when no hand-over is left pending
 	unsigned int TryTickGroupFrameEnd(__int64 now, unsigned int force);
+	void ServeRenderWait();
 	int ASCIISanitiseString(SlStringT<char>&);  // 0x00504DA0
 	void OnSynchronisedUpdate();  // 0x00504EB0
 	int LimboHasNodes() const;  // 0x00504C00

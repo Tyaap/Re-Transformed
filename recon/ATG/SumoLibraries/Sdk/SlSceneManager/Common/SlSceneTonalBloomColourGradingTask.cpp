@@ -138,16 +138,25 @@ namespace
 		}
 	}
 
-	// the task's surfaces go (the device lost, a resize, the task gone): nothing of it is read
+	// the task gone: its track's queries go, nothing of it is read (the other tasks' tracks stay; the shared target
+	// goes with the last)
 	void SlToneMapping_Forget(const SlSceneTonalBloomColourGradingTask* task)
 	{
+		unsigned int left = 0;
 		for (int t = 0; t < kLumTasks; ++t)
 		{
 			if (g_SlToneMapping_tracks[t].m_pOwner == task)
 			{
-				SlToneMapping_Release();
-				return;
+				SlToneMapping_ReleaseTrack(g_SlToneMapping_tracks[t]);
 			}
+			else if (g_SlToneMapping_tracks[t].m_pOwner != 0)
+			{
+				++left;
+			}
+		}
+		if (left == 0)
+		{
+			SlToneMapping_Release();
 		}
 	}
 

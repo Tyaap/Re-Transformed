@@ -70,12 +70,6 @@ public:
 		}
 	}
 
-	// nonzero with a high resolution timer
-	unsigned int HighResolution()
-	{
-		Init();
-		return m_highResolution;
-	}
 
 private:
 	void Init()

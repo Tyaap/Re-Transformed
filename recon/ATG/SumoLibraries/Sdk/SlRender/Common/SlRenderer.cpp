@@ -147,21 +147,17 @@ namespace
 {
 	// set by the render thread whenever it answers a handshake (wakes SlRenderer_WaitFrameSlot)
 	HANDLE g_SlRenderer_frameSlotEvent;
-	volatile __int64 g_SlRenderer_frameSlotFreedAt;
-	__int64 g_SlRenderer_lastSyncWait;
 	volatile __int64 g_SlRenderer_load;
 	unsigned int g_SlRenderer_split;
 	unsigned int g_SlRenderer_handOverPending;
 	void (*g_SlRenderer_handOverCallback)();
+	DWORD g_SlRenderer_handOverThread;  // the thread that hands frames over (the one that set the callback)
 	volatile __int64 g_SlRenderer_renderBusy;
 	volatile __int64 g_SlRenderer_renderIdle;
 	__int64 g_SlRenderer_frameStart;
 
 	void SlRenderer_FrameSlotSignal()
 	{
-		LARGE_INTEGER now;
-		QueryPerformanceCounter(&now);
-		InterlockedExchange64(&g_SlRenderer_frameSlotFreedAt, now.QuadPart);
 		if (g_SlRenderer_frameSlotEvent != 0)
 		{
 			SetEvent(g_SlRenderer_frameSlotEvent);
@@ -172,16 +168,6 @@ namespace
 void SlRenderer_SetLoad(__int64 counts)
 {
 	InterlockedExchange64(&g_SlRenderer_load, counts);
-}
-
-__int64 SlRenderer_LastSyncWait()
-{
-	return g_SlRenderer_lastSyncWait;
-}
-
-__int64 SlRenderer_FrameSlotFreedAt()
-{
-	return InterlockedCompareExchange64(&g_SlRenderer_frameSlotFreedAt, 0, 0);
 }
 
 unsigned int SlRenderer_FrameSlotFree()
@@ -228,6 +214,7 @@ unsigned int SlRenderer_HandOverPending()
 void SlRenderer_SetHandOverCallback(void (*callback)())
 {
 	g_SlRenderer_handOverCallback = callback;
+	g_SlRenderer_handOverThread = GetCurrentThreadId();
 }
 
 void SlRenderer_RenderTimes(__int64* busy, __int64* idle)
@@ -243,12 +230,7 @@ void SlRenderer_CompleteHandOver()
 	{
 		return;
 	}
-	LARGE_INTEGER waitStart;
-	QueryPerformanceCounter(&waitStart);
 	SlRenderer::ms_tMainThreadSemaphore.Wait();
-	LARGE_INTEGER waitEnd;
-	QueryPerformanceCounter(&waitEnd);
-	g_SlRenderer_lastSyncWait = waitEnd.QuadPart - waitStart.QuadPart;
 	g_SlRenderer_handOverPending = 0;
 	if (g_SlRenderer_handOverCallback != 0)
 	{
@@ -305,15 +287,13 @@ void SlRenderer::FlushQueue(SlRenderContext& context, void*)
 
 void SlRenderer::Sync()
 {
-	// (split: the render thread let past the last handshake at once, its wait for this one put off; the main
-	// thread's semaphore holds two answers, as the render thread may then answer this one before the main thread has
-	// taken the last's)
+	// (split: the render thread is let past this handshake at once, and the main thread takes its answer later, at
+	// SlRenderer_CompleteHandOver; a hand-over still pending is completed first, so the semaphore holds one answer at most)
 	SlRenderer_CompleteHandOver();
 	if (g_SlRenderer_split != 0)
 	{
 		QueueFunctionTask(&SlRenderer::Sync, 0, 0);
 		ms_tRenderEvent.Signal();
-		g_SlRenderer_lastSyncWait = 0;
 		g_SlRenderer_handOverPending = 1;
 		ms_tRenderThreadSemaphore.Signal();
 		++g_SlRenderer_mainThreadSyncCount;
@@ -326,10 +306,9 @@ void SlRenderer::Sync()
 	ms_tMainThreadSemaphore.Wait();
 	LARGE_INTEGER waitEnd;
 	QueryPerformanceCounter(&waitEnd);
-	g_SlRenderer_lastSyncWait = waitEnd.QuadPart - waitStart.QuadPart;
 	if (SlFrameProfile_Active() != 0)
 	{
-		SlFrameProfile_AddSyncWait(g_SlRenderer_lastSyncWait);
+		SlFrameProfile_AddSyncWait(waitEnd.QuadPart - waitStart.QuadPart);
 	}
 	ms_tRenderThreadSemaphore.Signal();
 	++g_SlRenderer_mainThreadSyncCount;
@@ -408,6 +387,13 @@ static void SlRenderer_WaitRing(unsigned int size)
 	LARGE_INTEGER end;
 	while (SlRenderer_RingFull(size))
 	{
+		// the render thread, on the frame handed over, may wait for that frame's end (the particles') before it frees
+		// any room: run it now, on the thread that hands frames over, rather than wait for ever
+		if (g_SlRenderer_handOverPending != 0 && GetCurrentThreadId() == g_SlRenderer_handOverThread)
+		{
+			SlRenderer_CompleteHandOver();
+			continue;
+		}
 		SwitchToThread();
 		// a render thread that never frees the room (parked until a frame this thread would have to build) hangs
 		// the game: said once, so a hang shows up in the log

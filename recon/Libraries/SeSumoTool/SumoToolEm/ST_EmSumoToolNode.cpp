@@ -24,7 +24,6 @@
 #include "ST_FramePositions.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
 #include <math.h>
-#include <stdlib.h>
 #include <vector>
 
 class KeyFrameLoader;
@@ -147,7 +146,7 @@ namespace
 	void SumoToolFrame_Apply()
 	{
 		const float offset = SeTickRate::g_frameOffset;
-		const float shift = (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
+		const float shift = SeTickRate::ClampFrameOffset(offset) * static_cast<float>(SeTickRate::kBaseRate);
 		for (unsigned int i = 0; i < kSumoToolFrameSlots; ++i)
 		{
 			SumoToolFrameSlot& slot = g_SumoToolFrame_slots[i];
@@ -357,7 +356,7 @@ namespace
 			return 0.0f;
 		}
 		const float offset = SeTickRate::g_frameOffset;
-		return (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
+		return SeTickRate::ClampFrameOffset(offset) * static_cast<float>(SeTickRate::kBaseRate);
 	}
 
 	// the object shown at the key frame until SumoToolAnim_Restore
@@ -876,7 +875,7 @@ void EmSumoToolNode::OnRender()
 	}
 	g_SceneManager.m_currentListId = 0;
 	const float shift = SumoToolAnim_Shift();
-	SumoToolFader_Apply(shift * (1.0f / 60.0f));
+	SumoToolFader_Apply(shift / static_cast<float>(SeTickRate::kBaseRate));
 	if (g_Fader_current[1].m_bytes[3] != 0)
 	{
 		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[1].m_value);

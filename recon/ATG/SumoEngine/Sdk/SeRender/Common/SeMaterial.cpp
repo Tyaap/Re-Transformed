@@ -7,6 +7,7 @@
 #include "SlRender/Common/SlRenderCommand.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlRender/Common/SlMaterialRegistration.h"
 #include "SlRender/Common/SlRenderState.h"
 #include "SeTexture.h"
@@ -22,7 +23,6 @@
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeMaterialShaders.h"
 #include "SlRender/Common/SlRenderAllocator.h"
-#include <stdlib.h>
 
 class SeMenu;
 
@@ -72,7 +72,7 @@ void SeMaterialManager_InterpolateRenderFrame(float offset)
 	}
 	// each tick moved it by the clock's step (none when paused): the frame's offset, in 60 Hz steps, moves it that share
 	const float step = (manager->m_debugUpdate & 1) != 0 ? clock->m_time : clock->m_frameTime;
-	float time = manager->m_elapsedTime + offset * 60.0f * step;
+	float time = manager->m_elapsedTime + offset * static_cast<float>(SeTickRate::kBaseRate) * step;
 	SlRenderer::AddRenderTask(manager, &SeMaterialManager::RenderThreadSetFrameTime, &time, sizeof(time));
 }
 

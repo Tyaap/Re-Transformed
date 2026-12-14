@@ -42,6 +42,7 @@ namespace
 		volatile LONG m_gpuDone;
 		double m_gpuQueue;
 		double m_stallMs;
+		double m_partWaitMs;
 		double m_mark;
 		unsigned int m_bench;
 	};
@@ -92,8 +93,8 @@ namespace
 	__int64 g_SlFrameProfile_renderStart;
 	__int64 g_SlFrameProfile_renderIdle;
 	__int64 g_SlFrameProfile_renderStall;  // render thread: waits for read-backs this frame
+	__int64 g_SlFrameProfile_partWait;  // render thread: waits for the particles' frame end this frame
 	__int64 g_SlFrameProfile_presentBegin;
-	__int64 g_SlFrameProfile_presentLimited;
 	ULONG64 g_SlFrameProfile_renderCycles;  // the render thread's cycles at the last present's end
 	ULONG64 g_SlFrameProfile_presentCycles;  // ... and at this present's start
 	unsigned __int64 g_SlFrameProfile_tscStart;  // the time stamp counter and the performance counter at the start,
@@ -228,11 +229,12 @@ namespace
 			const double gpuMs = record.m_gpuDone != 0 ? record.m_gpuMs : -1.0;
 			const double gpuQueue = rendered ? record.m_gpuQueue : -1.0;
 			const double stallMs = rendered ? record.m_stallMs : -1.0;
-			fprintf(g_SlFrameProfile_file, "%ld,%u,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.0f,%.3f,%.1f,%u\n", frame,
+			const double partWaitMs = rendered ? record.m_partWaitMs : -1.0;
+			fprintf(g_SlFrameProfile_file, "%ld,%u,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.0f,%.3f,%.1f,%u,%.3f\n", frame,
 				record.m_renderOnly, record.m_mainMs, record.m_updateMs, record.m_buildMs, record.m_syncMs, renderMs, renderCpuMs, idleMs,
-				limitMs, presentMs, gpuMs, gpuQueue, stallMs, record.m_mark, record.m_bench);
+				limitMs, presentMs, gpuMs, gpuQueue, stallMs, record.m_mark, record.m_bench, partWaitMs);
 			const double values[kColumns] = { record.m_mainMs, record.m_updateMs, record.m_buildMs, record.m_syncMs, renderMs, renderCpuMs,
-				idleMs, limitMs, presentMs, gpuMs, gpuQueue, stallMs };
+				idleMs, limitMs, presentMs, gpuMs, gpuQueue, stallMs, partWaitMs };
 			for (int i = 0; i < kColumns; ++i)
 			{
 				SlFrameProfile_Accumulate(i, values[i]);
@@ -259,7 +261,7 @@ unsigned int SlFrameProfile_Enabled()
 		g_SlFrameProfile_file = length != 0 && length < sizeof(path) ? _fsopen(path, "w", _SH_DENYWR) : 0;
 		if (g_SlFrameProfile_file != 0)
 		{
-			fprintf(g_SlFrameProfile_file, "frame,renderOnly,mainMs,updateMs,buildMs,syncMs,renderMs,renderCpuMs,idleMs,limitMs,presentMs,gpuMs,gpuQueue,stallMs,mark,bench\n");
+			fprintf(g_SlFrameProfile_file, "frame,renderOnly,mainMs,updateMs,buildMs,syncMs,renderMs,renderCpuMs,idleMs,limitMs,presentMs,gpuMs,gpuQueue,stallMs,mark,bench,partWaitMs\n");
 			g_SlFrameProfile_tscStart = __rdtsc();
 			g_SlFrameProfile_qpcStart = SlFrameProfile_Now();
 		}
@@ -314,6 +316,7 @@ void SlFrameProfile_BeginFrame(unsigned int renderOnly)
 	record.m_gpuMs = -1.0;
 	record.m_gpuQueue = -1.0;
 	record.m_stallMs = 0.0;
+	record.m_partWaitMs = 0.0;
 	record.m_mark = g_SlFrameProfile_mark;
 	if (g_SlFrameProfile_benchRead == 0)
 	{
@@ -412,6 +415,11 @@ void SlFrameProfile_AddRenderStall(__int64 ticks)
 	g_SlFrameProfile_renderStall += ticks;
 }
 
+void SlFrameProfile_AddParticleWait(__int64 ticks)
+{
+	g_SlFrameProfile_partWait += ticks;
+}
+
 void SlFrameProfile_PresentBegin()
 {
 	if (g_SlFrameProfile_enabled <= 0)
@@ -419,7 +427,6 @@ void SlFrameProfile_PresentBegin()
 		return;
 	}
 	g_SlFrameProfile_presentBegin = SlFrameProfile_Now();
-	g_SlFrameProfile_presentLimited = g_SlFrameProfile_presentBegin;
 	QueryThreadCycleTime(GetCurrentThread(), &g_SlFrameProfile_presentCycles);
 	// the frame's last GPU command: the end stamp goes in before the present
 	if (g_SlFrameProfile_gpuOpen >= 0)
@@ -432,15 +439,6 @@ void SlFrameProfile_PresentBegin()
 		slot.m_state = 2;
 		g_SlFrameProfile_gpuOpen = -1;
 	}
-}
-
-void SlFrameProfile_PresentLimited()
-{
-	if (g_SlFrameProfile_enabled <= 0)
-	{
-		return;
-	}
-	g_SlFrameProfile_presentLimited = SlFrameProfile_Now();
 }
 
 void SlFrameProfile_PresentEnd()
@@ -466,8 +464,9 @@ void SlFrameProfile_PresentEnd()
 				? static_cast<double>(g_SlFrameProfile_presentCycles - g_SlFrameProfile_renderCycles) / cyclesPerMs : -1.0;
 			record.m_idleMs = SlFrameProfile_Ms(g_SlFrameProfile_renderIdle);
 			record.m_stallMs = SlFrameProfile_Ms(g_SlFrameProfile_renderStall);
-			record.m_limitMs = SlFrameProfile_Ms(g_SlFrameProfile_presentLimited - g_SlFrameProfile_presentBegin);
-			record.m_presentMs = SlFrameProfile_Ms(now - g_SlFrameProfile_presentLimited);
+			record.m_partWaitMs = SlFrameProfile_Ms(g_SlFrameProfile_partWait);
+			// (limit: the original's present wait, none now; the column keeps its place)
+			record.m_presentMs = SlFrameProfile_Ms(now - g_SlFrameProfile_presentBegin);
 			MemoryBarrier();
 			record.m_renderDone = 1;
 		}
@@ -475,6 +474,7 @@ void SlFrameProfile_PresentEnd()
 	g_SlFrameProfile_renderStart = now;
 	g_SlFrameProfile_renderIdle = 0;
 	g_SlFrameProfile_renderStall = 0;
+	g_SlFrameProfile_partWait = 0;
 	QueryThreadCycleTime(GetCurrentThread(), &g_SlFrameProfile_renderCycles);
 	if (g_SlFrameProfile_gpuBroken != 0)
 	{

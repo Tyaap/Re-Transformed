@@ -121,7 +121,6 @@ public:
 		const float* m_rate;
 		const ColourMotion* m_outer;
 	};
-	static void SnapInterpolation(SeInstanceEntityNode* node);
 
 	SlSceneRef<SlSceneModel> m_pSceneEntity; // +0x160
 	char m_unknown164[0x4];

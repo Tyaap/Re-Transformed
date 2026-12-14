@@ -28,6 +28,8 @@
 //   SART_MENULOG     with SART_AUTOMENU: a file the presses are listed to ("<seconds since the start> <key> <scenes>")
 //   SART_RESPOT      "seconds,seconds,...": the first car is respotted 6 m back at those times after racing
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
+//   SART_ALLSTAR     "seconds,seconds,...": the first car is given the all star power at those times after racing
+//                    starts (as an all star medal would; with SART_CAR0, one character's all star effects)
 #include <stdlib.h>
 #include <string.h>
 
@@ -137,10 +139,11 @@ namespace SartTestHooks
 		return s_value != 0;
 	}
 
-	// SART_RESPOT: whether a respot is due at racing tick 'tick' (60 a second from the racing start)
-	inline bool RespotDue(unsigned int tick)
+	// whether one of the times in the variable 'name' ("seconds,seconds,...") is due at racing tick 'tick' (60 a
+	// second from the racing start)
+	inline bool RacingTimeDue(const char* name, unsigned int tick)
 	{
-		const char* text = getenv("SART_RESPOT");
+		const char* text = getenv(name);
 		while (text != 0 && *text != 0)
 		{
 			const double seconds = atof(text);
@@ -155,6 +158,18 @@ namespace SartTestHooks
 			}
 		}
 		return false;
+	}
+
+	// SART_RESPOT: whether a respot is due at racing tick 'tick'
+	inline bool RespotDue(unsigned int tick)
+	{
+		return RacingTimeDue("SART_RESPOT", tick);
+	}
+
+	// SART_ALLSTAR: whether the first car is given the all star power at racing tick 'tick'
+	inline bool AllStarDue(unsigned int tick)
+	{
+		return RacingTimeDue("SART_ALLSTAR", tick);
 	}
 
 	// SART_CAR0: car 0's character name, or 0

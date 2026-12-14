@@ -108,7 +108,7 @@ void BoatShadowRenderable::Render(SlRenderContext& context, unsigned int)
 	// not in the original: the quad is laid at the 60 Hz tick's boat and water; it is drawn moved on by its move over
 	// the last tick times how far the frame is past the tick (the scene object's matrix is the identity)
 	const float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
-	const float shift = (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
+	const float shift = SeTickRate::ClampFrameOffset(offset) * static_cast<float>(SeTickRate::kBaseRate);
 	SlSimdMath::SlMatrix4 world = g_SlMatrix4_Identity;
 	(SlSimdMath::SlVec(m_tickMove) * SlSimdMath::SlVec::Splat(shift) + SlSimdMath::SlVec(g_SlMatrix4_Identity.row[3])).Store(world.row[3]);
 	SlModelLibrary::SetWorldMatrix(context, world);

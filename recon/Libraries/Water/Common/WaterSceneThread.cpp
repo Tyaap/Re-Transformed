@@ -108,7 +108,7 @@ void WaterSceneTask_AddBegin(SlRenderContext& context, WaterSceneTask* task)
 	command->m_streams.m_depthRatio = farPlane / (camera->m_near - farPlane);
 	// not in the original: the waves at the frame's time (the render thread's, set with the frame's matrices)
 	const float behind = SeTickRate::g_renderStepBehind;
-	command->m_streams.m_stepBehind = behind < 0.0f ? 0.0f : (behind > 0.034f ? 0.034f : behind);
+	command->m_streams.m_stepBehind = behind < 0.0f ? 0.0f : (behind > SeTickRate::kMaxFrameOffset ? SeTickRate::kMaxFrameOffset : behind);
 	++SeTickRate::g_statWaterViews;
 	if (command->m_streams.m_stepBehind > 0.0f)
 	{

@@ -324,7 +324,7 @@ void ScreenSplashSgNode::SetMaterial(SlRenderContext& context, const SlResPtr<Sl
 	if (task != 0)
 	{
 		float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
-		offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
+		offset = SeTickRate::ClampFrameOffset(offset);
 		framed = m_renderParams;
 		bool moved = false;
 		if (definition->m_iEffectType == ScreenSplashDefNode::EffectType_WaterSplash)

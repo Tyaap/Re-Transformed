@@ -105,3 +105,5 @@ extern unsigned int g_SeParticle_FrameSim;   // this pass of the loop steps the 
 unsigned int SeParticleManager_SlowTick();
 void SeParticleManager_Frame(unsigned int tick, float alpha);
 void SeParticleManager_FrameEnd();
+// not in the original: nonzero while the render thread waits for the particles' frame end (RenderTaskOnRender)
+unsigned int SeParticleManager_RenderWaiting();

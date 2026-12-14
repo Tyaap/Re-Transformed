@@ -41,12 +41,13 @@ namespace
 }
 
 // Not from the original game: the frame cap's period, in seconds (the original's present limiter waited 1/60; 0: no
-// cap). The main thread builds frames no faster (SeApp's tick groups' loop), so the present does not wait.
-double g_SlDisplay_MinPresentTime = 1.0 / 60.0;
+// cap). The main thread builds frames no faster (SeApp's tick groups' loop), so the present does not wait. Settings
+// set it.
+double g_SlDisplay_MinPresentTime = 0.0;
 // Not from the original game: the full screen refresh rate asked for (the original's 60), taken when the adapter
 // offers it, else the adapter's desktop rate (0 asks for that: SlDisplay_Platform_FullScreenRefresh). Settings set it
 // (0 by default).
-unsigned int g_SlDisplay_FullScreenRefresh = 60;
+unsigned int g_SlDisplay_FullScreenRefresh = 0;
 // Not from the original game: Direct3D 9 on Vulkan through DXVK when nonzero (the <vulkan> setting, 0 by default);
 // whether the device was made that way
 unsigned int g_SlDisplay_Vulkan = 0;
@@ -76,10 +77,8 @@ IUnknown* g_SlDisplay_DeviceObject;  // 0x00E9A914
 SlDeviceResourceCache* g_SlDisplay_DeviceResources;  // 0x00E99084
 D3DPRESENT_PARAMETERS g_SlDisplay_Platform_presentParams;  // 0x00E9901C what the device was made and is reset with
 int g_SlDisplay_isWidescreen = 1;  // 0x00BC1334 the display is 16:9
-LARGE_INTEGER g_SlDisplay_Platform_counterFrequency = { 1, 0 };  // 0x00BC1338 the counter's frequency
 int g_SlRenderer_deferredShading = 1;  // 0x00BC1340 deferred shading: the depth target's format is 10 rather than 8
 unsigned int g_SlDisplay_Platform_resetting;  // 0x00E9A904 the device could not be reset this time
-LARGE_INTEGER g_SlDisplay_Platform_lastPresentCounter;  // 0x00E9A8E0 the counter at the last present
 LARGE_INTEGER g_SlDisplay_Platform_counterNow;  // 0x00E9A8E8 the counter now
 
 // the GPU has caught up with the query IssueEventQuery put in the command stream
@@ -376,8 +375,15 @@ void SlRenderContext::ResetStateCache()
 // back buffer (and its size) for the default targets and lets the listeners make their objects again;
 // the query comes back too. Either way the buffers in the context's lists are told. When the device was
 // busy, the value stays set and no primitive is submitted.
+namespace
+{
+	void SlDisplayCapture_ReleaseSurfaces();
+}
+
 void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 {
+	// (the frame captures' default pool surface would fail the reset: made again at the next capture)
+	SlDisplayCapture_ReleaseSurfaces();
 	SlDebugPrintfNoLevel("SlDisplay_Platform::ResetDevice...");
 	SlFrameProfile_DeviceReset();
 	if (!g_SlRenderer_DeviceSemaphore.Wait(0))
@@ -651,7 +657,7 @@ namespace
 		{
 			D3DSURFACE_DESC desc;
 			back->GetDesc(&desc);
-			if (g_SlDisplayCapture_taken == 0)
+			if (g_SlDisplayCapture_taken == 0 || g_SlDisplayCapture_resolved == 0)
 			{
 				SlDisplayCapture_ReleaseSurfaces();
 				g_SlDisplayCapture_width = desc.Width;
@@ -753,10 +759,9 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 		else
 		{
 			QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
+			// (no wait here: the original waited 1/60 s since the last present without vsync; the main thread built the
+			// frame on the frame cap's schedule)
 			SlFrameProfile_PresentBegin();
-			// not in the original (a wait of 1/60 s since the last present without vsync): the main thread built the frame on
-			// the frame cap's schedule
-			SlFrameProfile_PresentLimited();
 			SlDisplayCapture_Present(g_SlDisplay_Platform_counterNow.QuadPart);
 			const HWND window = params != 0 ? static_cast<HWND>(params->m_hDestWindow) : 0;
 			if (g_SlDisplay_D3DDevice->Present(0, 0, window, 0) == D3DERR_DEVICELOST)
@@ -764,11 +769,6 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 				SlDisplay_Platform::ResetLostDevice(context);
 			}
 			SlFrameProfile_PresentEnd();
-			if (g_SlDisplay_Platform_presentParams.PresentationInterval == D3DPRESENT_INTERVAL_IMMEDIATE)
-			{
-				QueryPerformanceFrequency(&g_SlDisplay_Platform_counterFrequency);
-				QueryPerformanceCounter(&g_SlDisplay_Platform_lastPresentCounter);
-			}
 			if (g_SlDisplay_ResizePending != 0)
 			{
 				if (g_SlDisplay_PendingWidth * g_SlDisplay_PendingHeight != 0)

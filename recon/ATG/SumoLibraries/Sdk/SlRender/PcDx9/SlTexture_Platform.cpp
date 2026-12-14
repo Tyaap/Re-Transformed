@@ -31,7 +31,7 @@ namespace
 	// does not have: the errors a creation gives are listed, any other shown by its number).
 	void GetCreateError(HRESULT result, const char*& error, const char*& description)
 	{
-		static char number[16];
+		static __declspec(thread) char number[16];  // (textures load on several threads)
 		switch (static_cast<unsigned int>(result))
 		{
 		case 0x8876017Cu: error = "D3DERR_OUTOFVIDEOMEMORY"; description = "Out of video memory"; return;
@@ -594,7 +594,8 @@ int SlTexture_Platform::SaveToFile(SlRenderContext& context, const char* name)
 		SlTextureLock lock;
 		m_pOwner->m_platform.Lock(context, &lock, 0, 0, 1);
 		HRESULT result;
-		if (m_pOwner->m_format == 1)
+		// (a volume texture's surfaces are not a 2D texture's: it goes to a .dds)
+		if (m_pOwner->m_format == 1 && m_pOwner->m_depth < 2)
 		{
 			path += ".bmp";
 			IDirect3DSurface9* surface = 0;

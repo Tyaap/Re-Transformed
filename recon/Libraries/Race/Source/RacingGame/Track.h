@@ -75,7 +75,6 @@ public:
 	bool GenerateGridPosition(int, SlSimdMath::SlMatrix4&, unsigned int, unsigned int, Racer*, unsigned int);  // 0x00733DE0
 	bool GetGridPosition(unsigned int, SlSimdMath::SlMatrix4&);  // 0x00734060
 	VehicleStartInfo* CalcCurrentCheckpoint(float, int&, unsigned int, unsigned int, int&);  // 0x007340F0
-	void PostCarUpdate_Task(SlRenderContext&, void*);  // 0x00734320
 	void CalculateNetworkExtents();  // 0x00734530
 	int IsRollingStart();  // 0x007346A0
 	void InitGridPositions(unsigned int);  // 0x00734790

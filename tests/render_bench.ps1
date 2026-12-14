@@ -41,6 +41,7 @@ for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
     $env:SART_BENCH = "$From,$To"
     $env:SART_MODELLEVEL = "2"
     if ($run -eq 0) { $env:SART_RENDER_PROBE = Join-Path $out "${Label}_probe.txt" }
+    $runStart = Get-Date
     try {
         # no random spot checks (they could fall after the window, where the game has already closed); one frame at
         # 150 s, for looking at
@@ -53,7 +54,13 @@ for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
         Remove-Item Env:SART_RENDER_PROBE -ErrorAction SilentlyContinue
     }
     $csv = Join-Path $out "${Label}_run$run.csv"   # kept, to compare runs part by part
-    Copy-Item (Join-Path $root "build\tests\game\$mode\frametimes.csv") $csv
+    $src = Join-Path $root "build\tests\game\$mode\frametimes.csv"
+    # (the harness removes its mode's folder before a run: no file, or one older than the run, means it did not run)
+    if (-not (Test-Path $src) -or (Get-Item $src).LastWriteTime -lt $runStart) {
+        $lines += "run $run`: the harness did not run (see ${Label}_run$run.log)"
+        continue
+    }
+    Copy-Item $src $csv
     $rows = Import-Csv $csv | Where-Object { $_.bench -eq "1" }
     if ($run -eq 0) { continue }  # the probe's run: its hooks add time
     if ($rows.Count -lt 100) {
@@ -74,7 +81,7 @@ for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
     $text += ("  fps {0:N1}" -f $fps)
     $lines += $text
 }
-$summary = "mean of $Runs runs:"
+$summary = "mean of $($all["fps"].Count) runs:"
 foreach ($c in $columns + "fps") {
     if ($all[$c].Count -gt 0) { $summary += ("  {0} {1:N2}" -f $c, ($all[$c] | Measure-Object -Average).Average) }
 }

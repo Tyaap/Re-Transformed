@@ -299,9 +299,10 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_displaySettingDC = Settings().m_vsync;
 	{
 		// not in the original: frames are not tied to the ticks, so the frames are built at the cap (or as fast as they
-		// can be); a cap under 60 is 60, the original's rate
+		// can be); a cap under the updates' rate is that rate
 		const unsigned int cap = Settings().m_frameCap;
-		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 60 ? 60 : cap) : 0.0;
+		const unsigned int least = SeTickRate::kBaseRate;
+		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < least ? least : cap) : 0.0;
 	}
 	// not in the original (always 60 Hz, <screenmode><refresh> read but unused): the full screen refresh asked for, in
 	// every mode (0, the default: the desktop's)

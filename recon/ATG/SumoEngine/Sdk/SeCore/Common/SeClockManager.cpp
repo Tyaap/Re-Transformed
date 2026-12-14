@@ -23,7 +23,7 @@ unsigned int SeTickRate::g_statHeldCap = 0;
 unsigned int SeTickRate::g_statBuildEstimateUs = 0;
 unsigned int SeTickRate::g_renderOnlyFrame = 0;
 unsigned int SeTickRate::g_tickLoop = 0;
-float SeTickRate::g_renderDt = 1.0f / 60.0f;
+float SeTickRate::g_renderDt = 1.0f / static_cast<float>(SeTickRate::kBaseRate);
 float SeTickRate::g_alpha = 0.0f;
 unsigned int SeTickRate::g_simTick = 0;
 unsigned int SeTickRate::g_statBlendSends = 0;
@@ -213,7 +213,7 @@ void SeClockManager::OnSynchronisedUpdateClock()
 	const unsigned int forcedSteps = SeTickRate::g_clockSteps;
 	if (forcedSteps != 0)
 	{
-		delta = static_cast<float>(forcedSteps) / 60.0f;
+		delta = static_cast<float>(forcedSteps) / static_cast<float>(SeTickRate::kBaseRate);
 	}
 	else if (m_noSync != 0 && delta >= m_maxFrameTime)
 	{
@@ -287,7 +287,7 @@ void SeClockManager::OnSynchronisedUpdateClock()
 		// forced: a whole number of steps, kept whole through the float (1/60 * 60 may come out just under 1)
 		const int steps = static_cast<int>(floorf(frameTime * 60.0f + (forcedSteps != 0 ? 0.001f : 0.0f)));
 		m_frameSteps = steps;
-		const float locked = static_cast<float>(steps) / 60.0f;
+		const float locked = static_cast<float>(steps) / static_cast<float>(SeTickRate::kBaseRate);
 		m_lockCarry = frameTime - locked;
 		m_frameTime = locked;
 		delta = locked / m_timeScale;

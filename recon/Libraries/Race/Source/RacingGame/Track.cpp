@@ -711,13 +711,8 @@ VehicleStartInfo* Track::CalcCurrentCheckpoint(float distance, int& current, uns
 	return start;
 }
 
-void Track::PostCarUpdate_Task(SlRenderContext& context, void*)
-{
-	WriteRacerPositions(context, 0, 0);
-}
-
-// Not in the original: the body of PostCarUpdate_Task, which read the cars' physics positions on the render thread;
-// uncapped, the positions (count of them, xyz each) come with the frame's task instead
+// Not in the original: the body of the original's PostCarUpdate_Task (0x00734320), which read the cars' physics
+// positions on the render thread; the positions (count of them, xyz each) come with the frame's task instead
 void Track::WriteRacerPositions(SlRenderContext& context, const float* positions, int count)
 {
 	if ((SeClockManager::ms_pSE_RTTI_SINGLETON->m_stepMode != 0 && SeClockManager::ms_pSE_RTTI_SINGLETON->m_stepRequested != 1) ||
@@ -725,7 +720,7 @@ void Track::WriteRacerPositions(SlRenderContext& context, const float* positions
 	{
 		return;
 	}
-	const int racers = positions != 0 ? count : RaceHandler::m_iNumActiveRacers;
+	const int racers = count;
 	const unsigned int slot = m_constantBufferSlot;
 	SlConstantBuffer* const buffer = slot < 8 ? m_pMaterial->m_pConstantBuffers[slot] : 0;
 	if (buffer != 0)
@@ -737,22 +732,12 @@ void Track::WriteRacerPositions(SlRenderContext& context, const float* positions
 			for (; racer < racers; ++racer)
 			{
 				const int offset = m_racerPositionOffsets[racer];
-				if (offset != -1 && positions != 0)
+				if (offset != -1)
 				{
 					TrackRacerPositionConstant& value = *reinterpret_cast<TrackRacerPositionConstant*>(constants + offset);
 					value.m_xyzw[0] = positions[racer * 3 + 0];
 					value.m_xyzw[1] = positions[racer * 3 + 1];
 					value.m_xyzw[2] = positions[racer * 3 + 2];
-					value.m_xyzw[3] = g_Track_RacerPositionW;
-				}
-				else if (offset != -1)
-				{
-					Racer* const car = (RaceHandler::m_ppCar != 0 && racer >= 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;
-					const SlSimdMath::SlVector4 position(car->GetPhysPosition());
-					TrackRacerPositionConstant& value = *reinterpret_cast<TrackRacerPositionConstant*>(constants + offset);
-					value.m_xyzw[0] = position.X();
-					value.m_xyzw[1] = position.Y();
-					value.m_xyzw[2] = position.Z();
 					value.m_xyzw[3] = g_Track_RacerPositionW;
 				}
 			}
@@ -1207,7 +1192,8 @@ void Track::FramePositions(float)
 	// position is moved back along its velocity by that time, so the glow stays under the drawn car (at a 60 Hz rate
 	// the newest step's position moved only on the frames that ran a tick: a flicker)
 	float behind = (1.0f - SeTickRate::g_alpha) / static_cast<float>(SeTickRate::g_rate);
-	behind = behind < 0.0f ? 0.0f : (behind > 1.0f / 60.0f ? 1.0f / 60.0f : behind);
+	const float most = 1.0f / static_cast<float>(SeTickRate::kBaseRate);
+	behind = behind < 0.0f ? 0.0f : (behind > most ? most : behind);
 	for (int racer = 0; racer < data.m_count; ++racer)
 	{
 		Racer* const car = (RaceHandler::m_ppCar != 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;

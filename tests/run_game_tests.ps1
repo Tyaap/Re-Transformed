@@ -30,6 +30,7 @@ param(
     [string]$EventList = "",
     [string]$Capture = "",
     [string]$Car0 = "",  # car 0's character by name (SART_CAR0), e.g. "winter"
+    [string]$AllStar = "",  # racing seconds car 0 is given the all star power at (SART_ALLSTAR), e.g. "8,30"
     [int]$Seed = $(if ($env:SART_SEED) { [int]$env:SART_SEED } else { 12345 }),  # the game's random seed (SART_SEED); 0: a new one, reported
     [int]$CaptureFrames = 48,
     [int]$SpotChecks = 2,  # bursts added at random times (racing seconds, or seconds from the start with -Menu), judged and on the spot check sheet
@@ -167,7 +168,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "DXVK_LOG_PATH", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "DXVK_LOG_PATH", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { if ($entry.Key -like "SART_*") { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") } }
@@ -227,6 +228,7 @@ foreach ($mode in $Modes.Split(",")) {
         if ($EventList -ne "") { [Environment]::SetEnvironmentVariable("SART_EVENTLIST", $EventList, "Process") }
         if ($Hud) { [Environment]::SetEnvironmentVariable("SART_AUTOHUD", "$Players", "Process") }
         if ($Car0 -ne "") { [Environment]::SetEnvironmentVariable("SART_CAR0", $Car0, "Process") }
+        if ($AllStar -ne "") { [Environment]::SetEnvironmentVariable("SART_ALLSTAR", $AllStar, "Process") }
     }
     # a mode can choose its own capture times (respot144)
     $modeCapture = $(if ($modeTable[$mode].SART_CAPTURE) { $modeTable[$mode].SART_CAPTURE } else { $Capture })
@@ -368,7 +370,7 @@ foreach ($mode in $Modes.Split(",")) {
         Result $mode "blending" ($tracked -eq 0 -or $sends -gt 0) ("{0} sends, up to {1} entities tracked" -f $sends, $tracked)
     }
     # where the frame time goes ("# timing" lines, one a second; averages weighted by frames), for information
-    $timing = @([regex]::Matches($text, "# timing ([0-9.]+) ([0-9]+)((?: [a-z]+ -?[0-9.]+/-?[0-9.]+){12})") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    $timing = @([regex]::Matches($text, "# timing ([0-9.]+) ([0-9]+)((?: [a-z]+ -?[0-9.]+/-?[0-9.]+)+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($timing.Count -gt 0) {
         $sum = @{}; $max = @{}; $count = @{}; $order = @()
         foreach ($m in $timing) {
@@ -398,10 +400,13 @@ foreach ($mode in $Modes.Split(",")) {
         # every tick is judged: ticks run apart from frames, so a slow frame does not hold them. Render-bound seconds
         # ("# timing t frames main avg/max ... render avg/max ... gpu avg/max": a frame took longer than a 60 Hz tick to
         # render on the CPU or the GPU, or three quarters of one on average, or the main loop took 90% of a tick per
-        # frame) are counted, and the share without them shown, for information.
+        # frame) are counted, and the share without them shown, for information. The render thread's wait for the
+        # particles' frame end (partwait, a part of render) is the game thread's time, not the render's; a GPU time of
+        # -1 is none measured.
         $gpuBound = @{}
-        foreach ($m in [regex]::Matches($text, "(?m)^# timing ([0-9.]+) \d+ main ([0-9.]+)/.*? render ([0-9.]+)/([0-9.]+) .*? gpu ([0-9.]+)/([0-9.]+)")) {
+        foreach ($m in [regex]::Matches($text, "(?m)^# timing ([0-9.]+) \d+ main ([0-9.]+)/.*? render ([0-9.]+)/([0-9.]+) .*? gpu (-?[0-9.]+)/(-?[0-9.]+)(?:.*? partwait (-?[0-9.]+)/)?")) {
             $v = @(2..6 | ForEach-Object { [double]$m.Groups[$_].Value })
+            if ($m.Groups[7].Success -and [double]$m.Groups[7].Value -gt 0) { $v[1] = [math]::Max(0.0, $v[1] - [double]$m.Groups[7].Value) }
             if ($v[0] -gt 15 -or $v[1] -gt 12.5 -or $v[2] -gt 16.7 -or $v[3] -gt 12.5 -or $v[4] -gt 16.7) { $gpuBound[[string][math]::Floor([double]$m.Groups[1].Value)] = 1 }
         }
         $ticks = 0; $onTime = 0; $lateSum = 0.0; $lateMax = 0.0; $allTicks = 0; $allOnTime = 0; $left = 0; $allLateSum = 0.0; $allLateMax = 0.0
@@ -560,7 +565,7 @@ foreach ($mode in $Modes.Split(",")) {
                     $rows = @(Get-Content (Join-Path $burst.FullName "analysis.txt") | Select-Object -Skip 2)
                     $frozen = 0
                     for ($r = 0; $r -lt $rows.Count; $r++) {
-                        if ($rows[$r].EndsWith(",FROZEN") -and -not ($r -gt 0 -and $rows[$r - 1].EndsWith(",JUMP"))) { $frozen++ }
+                        if ($rows[$r] -match "\bFROZEN\b" -and -not ($r -gt 0 -and $rows[$r - 1] -match "\bJUMP\b")) { $frozen++ }
                     }
                 }
                 $ok = $a.Frames -ge $CaptureFrames -and $a.Backwards -eq 0 -and

@@ -32,6 +32,8 @@ if (-not $ParseOnly) {
             $name = "$($race.Replace(',', '-'))_$rep"
             Write-Host "== race $race, run $rep"
             # (Start-Process joins the arguments with spaces: the paths quoted, the repo's path has spaces)
+            # (an earlier run's logs gone first: a harness that stops before its run leaves none, not old ones)
+            foreach ($mode in @($Base, $Fast)) { Remove-Item (Join-Path $root "build\tests\game\$mode\selftest.csv") -ErrorAction SilentlyContinue }
             $argList = @("-ExecutionPolicy", "Bypass", "-File", "`"$runner`"", "-Modes", "$Base,$Fast", "-Seconds", "$Seconds", "-Race", "`"$race`"")
             if ($Exe -ne "") { $argList += "-Exe"; $argList += "`"$Exe`"" }
             $p = Start-Process powershell -ArgumentList $argList -NoNewWindow -Wait -PassThru `

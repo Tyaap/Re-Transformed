@@ -309,12 +309,22 @@ namespace SeInterpolation
 				return;
 			}
 			Entry& entry = m_pEntries[index];
+			// the same world written again (a node the game moved also has its world rebuilt by the graph's next
+			// update): not a move, and the blend running towards it goes on; restarted, it would end at once, the
+			// node drawn at its newest world until its next move (one written in the slow group, jumping between the
+			// two on every 60 Hz tick)
+			if (entry.m_snapPending == 0 && memcmp(entry.m_curr, world, sizeof(entry.m_curr)) == 0)
+			{
+				return;
+			}
 			if (entry.m_tick != tick)
 			{
 				memcpy(entry.m_prev, entry.m_curr, sizeof(entry.m_prev));
 				const unsigned int since = tick - entry.m_tick;
 				const unsigned int most = MaxSpan();
-				entry.m_span = since < 1 ? 1 : (since > most ? most : since);
+				// (after a rest longer than a 60 Hz tick the gap says nothing of the writer's group: its last span
+				// does, so a node the fast group moves blends over one tick again, not a whole 60 Hz tick)
+				entry.m_span = since < 1 ? 1 : (since > most ? (entry.m_span < most ? entry.m_span : most) : since);
 				entry.m_tick = tick;
 				if (entry.m_listed == 0)
 				{

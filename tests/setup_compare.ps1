@@ -87,15 +87,19 @@ foreach ($name in $names) {
         $env:SART_SEED = "$Seed"
         $env:SART_BENCH = "700,t2"
         foreach ($k in $envs.Keys) { Set-Item "Env:$k" "$($envs[$k])" }
+        $runStart = Get-Date
         try {
-            $harness = @{ Modes = "uncapped"; Seconds = 90; Race = "0,1"; Window = $Window; Capture = $Capture; CaptureFrames = 1 }
+            $harness = @{ Modes = "uncapped"; Seconds = 90; Race = "0,1"; Window = $Window; SpotChecks = 0; Capture = $Capture; CaptureFrames = 1 }
             if ($Exe -ne "") { $harness.Exe = $Exe }
             & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${name}_run$run.log")
         } finally {
             Remove-Item Env:SART_SETTINGS, Env:SART_SEED, Env:SART_BENCH -ErrorAction SilentlyContinue
             foreach ($k in $envs.Keys) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
         }
-        $rows = Import-Csv (Join-Path $root "build\tests\game\uncapped\frametimes.csv") | Where-Object { $_.bench -eq "1" }
+        $src = Join-Path $root "build\tests\game\uncapped\frametimes.csv"
+        # (the harness removes its mode's folder before a run: no file, or one older than the run, means it did not run)
+        if (-not (Test-Path $src) -or (Get-Item $src).LastWriteTime -lt $runStart) { Write-Host "   $name run $run`: the harness did not run"; continue }
+        $rows = Import-Csv $src | Where-Object { $_.bench -eq "1" }
         foreach ($c in "renderCpuMs", "gpuMs", "mainMs") {
             $values = $rows | ForEach-Object { [double]$_.$c } | Where-Object { $_ -ge 0 }
             $means[$c] += @(($values | Measure-Object -Average).Average)

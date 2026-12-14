@@ -1,4 +1,3 @@
-#include <stdlib.h>
 #include "SeCore/Common/SePtrBase.h"
 #include "SeWindow.h"
 #include "SeCore/Common/SeRTTI.h"
@@ -978,7 +977,7 @@ void SeWindowManager_InterpolateRenderFrame()
 	// the windows' clocks: each 60 Hz tick moved them by the clock's step (none when paused), so the frame's offset
 	// from the tick, in 60 Hz steps, moves them that share of it
 	SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
-	const float step = clock != 0 ? clock->m_frameTime * 60.0f : 1.0f;
+	const float step = clock != 0 ? clock->m_frameTime * static_cast<float>(SeTickRate::kBaseRate) : 1.0f;
 	for (SeWindowList::const_iterator it = SeWindowManager::ms_pActiveRenderWindows->begin(); it != SeWindowManager::ms_pActiveRenderWindows->end(); ++it)
 	{
 		const SeWindowNode* const window = it->Get();

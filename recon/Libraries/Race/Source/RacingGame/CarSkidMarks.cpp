@@ -805,6 +805,7 @@ void CarSkidMarks::OnScheduledForDeletionTask(SlRenderContext&, void*)
 CarSkidMarks::CarSkidMarks(bool)
 {
 	m_ready = 0;
+	m_sealedDeltas = 0;  // not in the original
 	m_hasMarks = kNumSegments;
 	for (unsigned int w = 0; w < 5; ++w)
 	{

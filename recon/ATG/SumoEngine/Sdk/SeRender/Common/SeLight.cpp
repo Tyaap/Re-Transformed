@@ -460,22 +460,29 @@ namespace
 		const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 		const unsigned int since = tick - blend.m_tick;
 		// the blend runs from the last send to this one, over the ticks between them (a light idle for longer than a
-		// 60 Hz tick starts moving over one); a second send in the same tick replaces the newest, keeping the earlier
-		// tick's as the start
+		// 60 Hz tick starts moving over its last span: the gap says nothing of its writer's group); a second send in the
+		// same tick replaces the newest, keeping the earlier tick's as the start
 		if (since != 0)
 		{
 			memcpy(blend.m_prevWorld, blend.m_currWorld, sizeof(blend.m_prevWorld));
 			blend.m_prev = blend.m_curr;
-			blend.m_span = since <= perBase ? since : perBase;
+			blend.m_span = since <= perBase ? since : (blend.m_span < perBase ? blend.m_span : perBase);
 			blend.m_tick = tick;
 		}
 		memcpy(blend.m_currWorld, world, sizeof(blend.m_currWorld));
 		blend.m_curr = data;
 		blend.m_done = 0;
-		if (blend.m_snapped != 0 && tick - blend.m_snapTick <= perBase)
+		if (blend.m_snapped != 0)
 		{
-			memcpy(blend.m_prevWorld, blend.m_currWorld, sizeof(blend.m_prevWorld));
-			blend.m_prev = blend.m_curr;
+			if (tick - blend.m_snapTick <= perBase)
+			{
+				memcpy(blend.m_prevWorld, blend.m_currWorld, sizeof(blend.m_prevWorld));
+				blend.m_prev = blend.m_curr;
+			}
+			else
+			{
+				blend.m_snapped = 0;
+			}
 		}
 	}
 

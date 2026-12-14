@@ -770,7 +770,7 @@ void LightSetInfo::BlendWindow(SlRenderContext& context, SeWindowNode* window)
 			if (found->second.m_rate != 0.0f)
 			{
 				float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
-				offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
+				offset = SeTickRate::ClampFrameOffset(offset);
 				blend += found->second.m_rate * offset;
 				blend = blend < 0.0f ? 0.0f : (blend > 1.0f ? 1.0f : blend);
 				++SeTickRate::g_statLightSetFrames;

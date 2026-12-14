@@ -179,7 +179,7 @@ void EntityVisibilityManager::OnSeCallback(SeCallback callback, void* data)
 	// fade by how far the frame is past the update (the fades are linear timers), so it changes every display frame
 	// without lagging.
 	float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
-	offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
+	offset = SeTickRate::ClampFrameOffset(offset);
 	for (unsigned int i = 0; i != m_infos.GetSize(); ++i)
 	{
 		EntityVisibilityInfo* const info = m_infos[i];

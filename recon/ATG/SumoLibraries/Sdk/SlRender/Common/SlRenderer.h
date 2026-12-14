@@ -87,15 +87,10 @@ int SlRenderer_IsDeferredShading();  // 0x004428C0
 // it was given (SlRenderer::Sync would not wait); with one, it has finished the frame before the one handed over
 // (SlRenderer_CompleteHandOver would not wait).
 unsigned int SlRenderer_FrameSlotFree();
-// the performance counter when the render thread last answered a handshake (finished a frame)
-__int64 SlRenderer_FrameSlotFreedAt();
 // Waits until SlRenderer_FrameSlotFree, or until the counter reaches deadline (0: no deadline). Nonzero when free.
 unsigned int SlRenderer_WaitFrameSlot(__int64 deadline);
 // Not in the original: nonzero when the commands the render thread has still to run fill half the command ring or more
 unsigned int SlRenderer_RingHalfFull();
-// how long (performance counter) the main thread's last handshake waited for the render thread to finish the frame
-// before
-__int64 SlRenderer_LastSyncWait();
 // Not in the original: the hand-over split in two (SeApp::RunTickGroupFrame). While set, SlRenderer::Sync hands the
 // frame over without waiting: the render thread may go on to it as soon as it has finished the one before, and the
 // main thread waits for that (the original Sync's wait) only at SlRenderer_CompleteHandOver, before it builds the

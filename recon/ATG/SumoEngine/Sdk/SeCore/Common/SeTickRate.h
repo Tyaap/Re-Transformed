@@ -143,11 +143,6 @@ namespace SeTickRate
 	// tick). Final at the loop's first pass (SeApp::RunTickGroupFrame).
 	extern unsigned int g_rate;
 
-	inline unsigned int Rate()
-	{
-		return g_rate;
-	}
-
 	// fast ticks per 60 Hz tick (4 at 240 Hz)
 	inline unsigned int TicksPerBaseTick()
 	{
@@ -166,6 +161,16 @@ namespace SeTickRate
 	{
 		const float n = dt * static_cast<float>(kBaseRate);
 		return fabsf(n - 1.0f) < 1.0e-4f ? 1.0f : n;
+	}
+
+	// The most a frame's time is taken from the newest tick's, in seconds (about two 60 Hz ticks): a frame shown
+	// after a stall is not moved further.
+	const float kMaxFrameOffset = 0.034f;
+
+	// a frame's offset from the newest tick, in seconds, held within kMaxFrameOffset either way
+	inline float ClampFrameOffset(float offset)
+	{
+		return offset < -kMaxFrameOffset ? -kMaxFrameOffset : (offset > kMaxFrameOffset ? kMaxFrameOffset : offset);
 	}
 
 	// the length of a fast tick in seconds

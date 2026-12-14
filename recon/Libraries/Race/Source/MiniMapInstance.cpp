@@ -604,7 +604,7 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 	if (m_frameSet != 0)
 	{
 		float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
-		offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
+		offset = SeTickRate::ClampFrameOffset(offset);
 		if (offset != 0.0f)
 		{
 			SlSimdMath::SlVector4 moved[3];

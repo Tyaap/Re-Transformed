@@ -127,7 +127,7 @@ namespace
 	float VehicleModel_FrameOffset()
 	{
 		const float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
-		return offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
+		return SeTickRate::ClampFrameOffset(offset);
 	}
 
 	// the task data (the original's 36 bytes from the member, then the speed), plain bytes as the original copies them
