@@ -183,7 +183,7 @@ namespace
 // frame-rate mode and a window without touching the player's file. SART_FRAMECAP (the frame limit, 0 none) and
 // SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides <physicsrate>);
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL,
-// SART_TEXTURELEVEL and SART_TEXTUREFILTER override those settings; SART_MOTIONBLUR and
+// SART_TEXTURELEVEL, SART_TEXTUREFILTER and SART_MODELLEVEL override those settings; SART_MOTIONBLUR and
 // SART_AMBIENTOCCLUSION override "motionblur" and "ambientocclusion"; SART_VULKAN overrides "vulkan";
 // SART_RESIZABLEBAR overrides "resizablebar".
 void PcGameSettings::ApplyEnvironment()
@@ -195,6 +195,7 @@ void PcGameSettings::ApplyEnvironment()
 	PcGameSettings_EnvUInt("SART_WATERLEVEL", m_waterLevel);
 	PcGameSettings_EnvUInt("SART_TEXTURELEVEL", m_textureLevel);
 	PcGameSettings_EnvUInt("SART_TEXTUREFILTER", m_anisotropy);
+	PcGameSettings_EnvUInt("SART_MODELLEVEL", m_modelLevel);
 	PcGameSettings_EnvUInt("SART_VULKAN", m_vulkan);
 	PcGameSettings_EnvUInt("SART_RESIZABLEBAR", m_resizableBar);
 	char text[32];

@@ -3,9 +3,13 @@
 # once after them. -To is metres, or t<n>: the first car's nth transform. By default the window is the straight before
 # the first transform gate (700 m), the first water section, to the gate at its end (t2: boat back to car); -Seconds
 # is only the longest a run may take:
-#   .\tests\render_bench.ps1 [-Runs 3] [-Window 1366x768] [-Label name] [-Probe] [-Vulkan [-ResizableBar]]
+#   .\tests\render_bench.ps1 [-Runs 3] [-Window 1366x768] [-Players 4] [-Label name] [-Probe] [-Vulkan [-ResizableBar]]
 # -Vulkan runs it on Direct3D 9 through DXVK (the harness's vulkan mode, also uncapped); -ResizableBar with it
 # turns <resizablebar> on (the vulkanrebar mode).
+# -Players (default 4) races that many idle human cars, split screen, which the AI takes over (the harness's -Hud
+# -Players); several views of the field even out how much of it one car's camera sees. -Players 0 is the single
+# camera of an all-AI race (no HUD). Every run is at <modellevel> 2 (SART_MODELLEVEL): the full track and every
+# car's detailed model, whatever the player's settings.xml says.
 # -Probe first makes an extra run, not averaged, that writes build\tests\bench\<label>_probe.txt (SlRenderProbe.h)
 # and names it with tests\render_probe.py. Results: build\tests\bench\<label>.txt.
 param(
@@ -16,6 +20,7 @@ param(
     [int]$From = 700,
     [string]$To = "t2",
     [int]$Seconds = 90,
+    [int]$Players = 4,
     [string]$Exe = "",
     [switch]$Probe,
     [switch]$Vulkan,
@@ -33,13 +38,15 @@ foreach ($c in $columns + "fps") { $all[$c] = @() }
 for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
     $env:SART_SEED = "$Seed"
     $env:SART_BENCH = "$From,$To"
+    $env:SART_MODELLEVEL = "2"
     if ($run -eq 0) { $env:SART_RENDER_PROBE = Join-Path $out "${Label}_probe.txt" }
     try {
         $harness = @{ Modes = $mode; Seconds = $Seconds; Race = "0,1"; Window = $Window }
+        if ($Players -gt 0) { $harness.Hud = $true; $harness.Players = $Players }
         if ($Exe -ne "") { $harness.Exe = $Exe }
         & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${Label}_run$run.log")
     } finally {
-        Remove-Item Env:SART_SEED, Env:SART_BENCH -ErrorAction SilentlyContinue
+        Remove-Item Env:SART_SEED, Env:SART_BENCH, Env:SART_MODELLEVEL -ErrorAction SilentlyContinue
         Remove-Item Env:SART_RENDER_PROBE -ErrorAction SilentlyContinue
     }
     $rows = Import-Csv (Join-Path $root "build\tests\game\$mode\frametimes.csv") | Where-Object { $_.bench -eq "1" }
@@ -67,7 +74,7 @@ foreach ($c in $columns + "fps") {
     if ($all[$c].Count -gt 0) { $summary += ("  {0} {1:N2}" -f $c, ($all[$c] | Measure-Object -Average).Average) }
 }
 $lines += $summary
-$header = "render bench '$Label': $Window, seed $Seed, window $From m to $To, $(Get-Date -Format s)"
+$header = "render bench '$Label': $Window, $(if ($Players -gt 0) { "$Players players" } else { 'all AI' }), seed $Seed, window $From m to $To, $(Get-Date -Format s)"
 ($header, $lines) | ForEach-Object { $_ } | Set-Content -Encoding utf8 (Join-Path $out "$Label.txt")
 $header; $lines
 if ($Probe) { python (Join-Path $PSScriptRoot "render_probe.py") (Join-Path $out "${Label}_probe.txt") --top 25 | Set-Content -Encoding utf8 (Join-Path $out "${Label}_probe_named.txt") }

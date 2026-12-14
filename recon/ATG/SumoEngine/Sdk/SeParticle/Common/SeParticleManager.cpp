@@ -230,7 +230,7 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 // after the frame is built (SeApp::RunTickGroupFrame): the step's synchronised update, when the frame stepped
 void SeParticleManager_FrameEnd()
 {
-	if (g_SeParticle_FrameStepped == 0)
+	if (g_SeParticle_FrameStepped == 0 || SeParticleManager::ms_pSE_RTTI_SINGLETON == 0)
 	{
 		return;
 	}
@@ -301,9 +301,22 @@ void SeParticleManager::NotifyVertexDeclChanged(SeDefinitionParticleStyleNode* s
 	m_activeLock.Unlock();
 }
 
+// Not in the original: the render thread's time waiting here, for the scheduler sweep (SeApp.cpp)
+volatile __int64 g_SeParticleManager_renderStall;
+
+__int64 SeParticleManager_RenderStall()
+{
+	return InterlockedCompareExchange64(&g_SeParticleManager_renderStall, 0, 0);
+}
+
 void SeParticleManager::RenderTaskOnRender(SlRenderContext&, void*)
 {
+	LARGE_INTEGER start;
+	QueryPerformanceCounter(&start);
 	g_SeParticleManager_UpdateDone.Wait();
+	LARGE_INTEGER end;
+	QueryPerformanceCounter(&end);
+	InterlockedExchangeAdd64(&g_SeParticleManager_renderStall, end.QuadPart - start.QuadPart);
 }
 
 // Not from the original game: data, when given, says the frame rendered without a simulation tick

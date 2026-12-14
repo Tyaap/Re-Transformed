@@ -148,6 +148,14 @@ namespace
 	// set by the render thread whenever it answers a handshake (wakes SlRenderer_WaitFrameSlot)
 	HANDLE g_SlRenderer_frameSlotEvent;
 	volatile __int64 g_SlRenderer_frameSlotFreedAt;
+	__int64 g_SlRenderer_lastSyncWait;
+	volatile __int64 g_SlRenderer_load;
+	unsigned int g_SlRenderer_split;
+	unsigned int g_SlRenderer_handOverPending;
+	void (*g_SlRenderer_handOverCallback)();
+	volatile __int64 g_SlRenderer_renderBusy;
+	volatile __int64 g_SlRenderer_renderIdle;
+	__int64 g_SlRenderer_frameStart;
 
 	void SlRenderer_FrameSlotSignal()
 	{
@@ -159,6 +167,16 @@ namespace
 			SetEvent(g_SlRenderer_frameSlotEvent);
 		}
 	}
+}
+
+void SlRenderer_SetLoad(__int64 counts)
+{
+	InterlockedExchange64(&g_SlRenderer_load, counts);
+}
+
+__int64 SlRenderer_LastSyncWait()
+{
+	return g_SlRenderer_lastSyncWait;
 }
 
 __int64 SlRenderer_FrameSlotFreedAt()
@@ -197,19 +215,77 @@ unsigned int SlRenderer_WaitFrameSlot(__int64 deadline)
 	}
 }
 
+void SlRenderer_SetSplitHandOver(unsigned int split)
+{
+	g_SlRenderer_split = split;
+}
+
+unsigned int SlRenderer_HandOverPending()
+{
+	return g_SlRenderer_handOverPending;
+}
+
+void SlRenderer_SetHandOverCallback(void (*callback)())
+{
+	g_SlRenderer_handOverCallback = callback;
+}
+
+void SlRenderer_RenderTimes(__int64* busy, __int64* idle)
+{
+	*busy = InterlockedCompareExchange64(&g_SlRenderer_renderBusy, 0, 0);
+	*idle = InterlockedCompareExchange64(&g_SlRenderer_renderIdle, 0, 0);
+}
+
+// the handshake's wait put off by the last hand-over: until the render thread has finished the frame before it
+void SlRenderer_CompleteHandOver()
+{
+	if (g_SlRenderer_handOverPending == 0)
+	{
+		return;
+	}
+	LARGE_INTEGER waitStart;
+	QueryPerformanceCounter(&waitStart);
+	SlRenderer::ms_tMainThreadSemaphore.Wait();
+	LARGE_INTEGER waitEnd;
+	QueryPerformanceCounter(&waitEnd);
+	g_SlRenderer_lastSyncWait = waitEnd.QuadPart - waitStart.QuadPart;
+	g_SlRenderer_handOverPending = 0;
+	if (g_SlRenderer_handOverCallback != 0)
+	{
+		g_SlRenderer_handOverCallback();
+	}
+}
+
 void SlRenderer::Sync(SlRenderContext& context, void*)
 {
+	const __int64 load = g_SlRenderer_load;
+	if (load > 0)
+	{
+		LARGE_INTEGER start;
+		LARGE_INTEGER now;
+		QueryPerformanceCounter(&start);
+		do
+		{
+			YieldProcessor();
+			QueryPerformanceCounter(&now);
+		} while (now.QuadPart - start.QuadPart < load);
+	}
+	LARGE_INTEGER reached;
+	QueryPerformanceCounter(&reached);
+	if (g_SlRenderer_frameStart != 0)
+	{
+		InterlockedExchangeAdd64(&g_SlRenderer_renderBusy, reached.QuadPart - g_SlRenderer_frameStart);
+	}
 	ms_tMainThreadSemaphore.Signal();
 	SlRenderer_FrameSlotSignal();
+	ms_tRenderThreadSemaphore.Wait();
+	LARGE_INTEGER passed;
+	QueryPerformanceCounter(&passed);
+	InterlockedExchangeAdd64(&g_SlRenderer_renderIdle, passed.QuadPart - reached.QuadPart);
+	g_SlRenderer_frameStart = passed.QuadPart;
 	if (SlFrameProfile_Active() != 0)
 	{
-		const __int64 waitStart = SlFrameProfile_Now();
-		ms_tRenderThreadSemaphore.Wait();
-		SlFrameProfile_AddRenderIdle(SlFrameProfile_Now() - waitStart);
-	}
-	else
-	{
-		ms_tRenderThreadSemaphore.Wait();
+		SlFrameProfile_AddRenderIdle(passed.QuadPart - reached.QuadPart);
 	}
 	SlThreadScratch_Advance();
 	++context.m_syncCount;
@@ -229,17 +305,31 @@ void SlRenderer::FlushQueue(SlRenderContext& context, void*)
 
 void SlRenderer::Sync()
 {
+	// (split: the render thread let past the last handshake at once, its wait for this one put off; the main
+	// thread's semaphore holds two answers, as the render thread may then answer this one before the main thread has
+	// taken the last's)
+	SlRenderer_CompleteHandOver();
+	if (g_SlRenderer_split != 0)
+	{
+		QueueFunctionTask(&SlRenderer::Sync, 0, 0);
+		ms_tRenderEvent.Signal();
+		g_SlRenderer_lastSyncWait = 0;
+		g_SlRenderer_handOverPending = 1;
+		ms_tRenderThreadSemaphore.Signal();
+		++g_SlRenderer_mainThreadSyncCount;
+		return;
+	}
 	QueueFunctionTask(&SlRenderer::Sync, 0, 0);
 	ms_tRenderEvent.Signal();
+	LARGE_INTEGER waitStart;
+	QueryPerformanceCounter(&waitStart);
+	ms_tMainThreadSemaphore.Wait();
+	LARGE_INTEGER waitEnd;
+	QueryPerformanceCounter(&waitEnd);
+	g_SlRenderer_lastSyncWait = waitEnd.QuadPart - waitStart.QuadPart;
 	if (SlFrameProfile_Active() != 0)
 	{
-		const __int64 waitStart = SlFrameProfile_Now();
-		ms_tMainThreadSemaphore.Wait();
-		SlFrameProfile_AddSyncWait(SlFrameProfile_Now() - waitStart);
-	}
-	else
-	{
-		ms_tMainThreadSemaphore.Wait();
+		SlFrameProfile_AddSyncWait(g_SlRenderer_lastSyncWait);
 	}
 	ms_tRenderThreadSemaphore.Signal();
 	++g_SlRenderer_mainThreadSyncCount;
@@ -248,6 +338,7 @@ void SlRenderer::Sync()
 // three handshakes take everything queued through the render thread
 void SlRenderer::FlushQueue(unsigned int flushPrims)
 {
+	SlRenderer_CompleteHandOver();
 	if (flushPrims != 0)
 	{
 		QueueFunctionTask(&SlScene_FlushPrims, 0, 0);
@@ -694,7 +785,7 @@ void SlRenderer::Init(SlRendererInitParams& params, SlDisplayInitParams& display
 	SlRenderer::ms_uiMakingDecision.Set(0);
 	SlRenderer::ms_tRenderEvent.Create();
 	ms_tRenderThreadSemaphore.Create(2, 0);
-	ms_tMainThreadSemaphore.Create(1, 0);
+	ms_tMainThreadSemaphore.Create(2, 0);
 	SlThreadCreationParams creation = { &SlRenderer::RenderThread, 0, params.m_stackSize, "SlRenderer", params.m_priority, params.m_affinity };
 	ms_tThread.m_pEntry = creation.m_pEntry;
 	ms_tThread.m_pData = creation.m_pData;

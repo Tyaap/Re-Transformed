@@ -82,14 +82,33 @@ void RenderCommand_Submit(void*);  // 0x00440D50
 void __stdcall SlRenderTarget_Assign(SlRenderTarget& destination, const SlRenderTarget& source);  // 0x00442290
 void SlRenderer_SetSamplerTexture(SlRenderContext& context, int stage, const SlSamplerState* state, const SlResPtr<SlTexture>* texture);  // 0x00442820
 int SlRenderer_IsDeferredShading();  // 0x004428C0
-// Not from the original game: paced ticks (docs/UncappedFrameRatePlanC_240Hz.docx 5.4). The render thread can take
-// another frame (it has answered the last handshake, so SlRenderer::Sync would not wait).
+// Not from the original game: paced ticks (docs/UncappedFrameRatePlanC_240Hz.docx 5.4). The render thread has
+// answered a handshake the main thread has not yet waited for: with no hand-over pending, it has finished every frame
+// it was given (SlRenderer::Sync would not wait); with one, it has finished the frame before the one handed over
+// (SlRenderer_CompleteHandOver would not wait).
 unsigned int SlRenderer_FrameSlotFree();
-// the performance counter when the render thread last freed the frame slot (finished the frames it was given)
+// the performance counter when the render thread last answered a handshake (finished a frame)
 __int64 SlRenderer_FrameSlotFreedAt();
-// Waits until the render thread can take another frame, or until the counter reaches deadline (0: no deadline).
-// Nonzero when it can.
+// Waits until SlRenderer_FrameSlotFree, or until the counter reaches deadline (0: no deadline). Nonzero when free.
 unsigned int SlRenderer_WaitFrameSlot(__int64 deadline);
+// how long (performance counter) the main thread's last handshake waited for the render thread to finish the frame
+// before
+__int64 SlRenderer_LastSyncWait();
+// Not in the original: the hand-over split in two (SeApp::RunTickGroupFrame). While set, SlRenderer::Sync hands the
+// frame over without waiting: the render thread may go on to it as soon as it has finished the one before, and the
+// main thread waits for that (the original Sync's wait) only at SlRenderer_CompleteHandOver, before it builds the
+// next frame. Any other handshake (Sync unset, FlushQueue) completes a pending hand-over first; so does
+// SlRenderer_CompleteHandOver, which then runs the callback given (the main thread's work that needs the frame
+// before finished: the particles' frame end).
+void SlRenderer_SetSplitHandOver(unsigned int split);
+unsigned int SlRenderer_HandOverPending();
+void SlRenderer_CompleteHandOver();
+void SlRenderer_SetHandOverCallback(void (*callback)());
+// the render thread's time (performance counter) on the frames it was given, and waiting for the next, so far
+void SlRenderer_RenderTimes(__int64* busy, __int64* idle);
+// Not in the original: a test's artificial render-thread cost (the scheduler sweep, SART_LOAD in SeApp.cpp): the
+// render thread spins this long (performance counter) at each frame's end, before it answers the handshake
+void SlRenderer_SetLoad(__int64 counts);
 
 extern unsigned int g_AppliedState[4];  // 0x00E990E8
 extern int g_SlRenderer_Initialised;  // 0x00E9A8CC

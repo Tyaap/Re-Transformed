@@ -1,5 +1,6 @@
 
 #include <intrin.h>
+#include <math.h>
 #include <stdio.h>
 #include <share.h>
 #include <stdlib.h>
@@ -1206,6 +1207,293 @@ namespace
 	unsigned int g_SeApp_simUpdates;
 }
 
+// Not in the original game: the scheduler sweep (tests\scheduler_sweep.ps1). SART_LOAD is a list of loads,
+// "render,build,update,tick;..." in ms: the render thread spins that long at each frame's end (SlRenderer_SetLoad), the
+// main thread in each frame's build, each 60 Hz update and each fast tick. From when racing starts
+// (SeTickRate::g_statRace) each load holds SART_LOAD_HOLD seconds (default 4), the first SART_LOAD_SETTLE of them (default
+// 1.5) not measured, and gives a line in SART_LOAD_LOG; the game quits after the last (SeLoadSweep_Done):
+//   <render> <build> <update> <tick> frames <n> fps <f> render <ms a frame> idle <render thread's wait a frame>
+//   stall <its wait a frame for the particles' frame end> build <ms a frame> ticks <ms a second> bound <fps>
+//   late <ticks over 1 ms late, share> lateavg <ms> latemax <ms> bybuild <n> byframeend <n> byticks <n>
+// bound is the most frames a second the measured costs allow: one a render time (its stall left out), or the builds
+// that fit in the gaps between the ticks (each place in the 60 Hz tick at its measured cost); bybuild, byframeend and
+// byticks: what ran just before the late ticks.
+__int64 SeParticleManager_RenderStall();
+
+namespace
+{
+	struct SeLoadSweep
+	{
+		unsigned int m_checked;
+		FILE* m_pLog;
+		double m_points[64][4];
+		unsigned int m_count;
+		unsigned int m_index;
+		unsigned int m_done;
+		double m_hold;
+		double m_settle;
+		__int64 m_frequency;
+		__int64 m_pointStart;  // 0: racing not started
+		__int64 m_build;       // the main thread's spins, in counts
+		__int64 m_update;
+		__int64 m_tick;
+		// measured since the settle
+		unsigned int m_measuring;
+		__int64 m_measureStart;
+		unsigned int m_frames;
+		double m_buildMs;
+		double m_tickMs;
+		unsigned int m_ticks;
+		unsigned int m_ticksLate;
+		double m_lateSum;
+		double m_lateMax;
+		__int64 m_renderBusy;  // the render thread's times and its waits for the particles' frame end, when measuring
+		__int64 m_renderIdle;  // began (SlRenderer_RenderTimes, SeParticleManager_RenderStall)
+		__int64 m_renderStall;
+		// what made the ticks over 1 ms late: a build just before, a frame end (SeApp_TickGroupFrameEnd), or neither
+		// (the ticks before)
+		unsigned int m_lateBuild;
+		unsigned int m_lateFrameEnd;
+		unsigned int m_lateTicks;
+		double m_phaseMs[SeTickRate::kMaxRate / SeTickRate::kBaseRate];  // the ticks' time by place in the 60 Hz tick
+		unsigned int m_phaseTicks[SeTickRate::kMaxRate / SeTickRate::kBaseRate];
+		unsigned int m_lastWork;  // since the last tick: 0 nothing, 1 a build, 2 a frame end
+	};
+	SeLoadSweep g_SeApp_LoadSweep;
+
+	double SeLoadSweep_Ms(__int64 counts)
+	{
+		return static_cast<double>(counts) * 1000.0 / static_cast<double>(g_SeApp_LoadSweep.m_frequency);
+	}
+
+	void SeLoadSweep_Spin(__int64 counts)
+	{
+		if (counts <= 0)
+		{
+			return;
+		}
+		LARGE_INTEGER start;
+		LARGE_INTEGER now;
+		QueryPerformanceCounter(&start);
+		do
+		{
+			YieldProcessor();
+			QueryPerformanceCounter(&now);
+		} while (now.QuadPart - start.QuadPart < counts);
+	}
+
+	double SeLoadSweep_EnvDouble(const char* name, double fallback)
+	{
+		const char* const text = getenv(name);
+		return text != 0 && text[0] != 0 ? atof(text) : fallback;
+	}
+
+	// the point's loads applied, and its measurements cleared
+	void SeLoadSweep_Begin(__int64 now)
+	{
+		SeLoadSweep& sweep = g_SeApp_LoadSweep;
+		const double* const point = sweep.m_points[sweep.m_index];
+		const double perMs = static_cast<double>(sweep.m_frequency) / 1000.0;
+		SlRenderer_SetLoad(static_cast<__int64>(point[0] * perMs));
+		sweep.m_build = static_cast<__int64>(point[1] * perMs);
+		sweep.m_update = static_cast<__int64>(point[2] * perMs);
+		sweep.m_tick = static_cast<__int64>(point[3] * perMs);
+		sweep.m_pointStart = now;
+		sweep.m_measuring = 0;
+	}
+
+	void SeLoadSweep_End()
+	{
+		SeLoadSweep& sweep = g_SeApp_LoadSweep;
+		const double* const point = sweep.m_points[sweep.m_index];
+		const double frames = sweep.m_frames > 0 ? static_cast<double>(sweep.m_frames) : 1.0;
+		const double seconds = sweep.m_hold - sweep.m_settle;
+		__int64 busy;
+		__int64 idle;
+		SlRenderer_RenderTimes(&busy, &idle);
+		const double renderMs = SeLoadSweep_Ms(busy - sweep.m_renderBusy) / frames;
+		const double idleMs = SeLoadSweep_Ms(idle - sweep.m_renderIdle) / frames;
+		const double stallMs = SeLoadSweep_Ms(SeParticleManager_RenderStall() - sweep.m_renderStall) / frames;
+		const double buildMs = sweep.m_buildMs / frames;
+		const double tickMs = sweep.m_tickMs / seconds;
+		// (the render thread's own cost: its waits for the main thread's particles' frame end are the loop's doing)
+		const double renderBound = renderMs - stallMs > 0.0 ? 1000.0 / (renderMs - stallMs) : 1000.0;
+		// the main thread's bound: the builds that fit in the gaps the ticks leave (as SeApp_TickGroupFits judges them),
+		// a 60 Hz tick's worth sixty times a second; builds too long for any gap go between ticks regardless
+		const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+		const double period = 1000.0 / static_cast<double>(SeTickRate::g_rate);
+		double fitting = 0.0;
+		for (unsigned int i = 0; i < perBase; ++i)
+		{
+			const double cost = sweep.m_phaseTicks[i] > 0 ? sweep.m_phaseMs[i] / static_cast<double>(sweep.m_phaseTicks[i]) : 0.0;
+			const double room = period - cost + 0.8;
+			fitting += buildMs > 0.0 && room >= buildMs ? floor(room / buildMs) : 0.0;
+		}
+		const double mainBound = buildMs <= 0.0 ? 1000.0 :
+			(buildMs >= period * 0.9 || fitting == 0.0 ? (1000.0 - tickMs) / buildMs : fitting * static_cast<double>(SeTickRate::kBaseRate));
+		const double ticks = sweep.m_ticks > 0 ? static_cast<double>(sweep.m_ticks) : 1.0;
+		fprintf(sweep.m_pLog, "%.2f %.2f %.2f %.2f frames %u fps %.1f render %.2f idle %.2f stall %.3f build %.2f ticks %.1f bound %.1f late %.4f lateavg %.3f latemax %.2f bybuild %u byframeend %u byticks %u\n",
+			point[0], point[1], point[2], point[3], sweep.m_frames, static_cast<double>(sweep.m_frames) / seconds, renderMs,
+			idleMs, stallMs, buildMs, tickMs, renderBound < mainBound ? renderBound : mainBound,
+			static_cast<double>(sweep.m_ticksLate) / ticks, sweep.m_lateSum / ticks, sweep.m_lateMax,
+			sweep.m_lateBuild, sweep.m_lateFrameEnd, sweep.m_lateTicks);
+		fflush(sweep.m_pLog);
+	}
+
+	// once a loop pass: the sweep opened, started once racing has, and moved on a point when its time is up
+	void SeLoadSweep_Pass(__int64 now)
+	{
+		SeLoadSweep& sweep = g_SeApp_LoadSweep;
+		if (sweep.m_checked == 0)
+		{
+			sweep.m_checked = 1;
+			const char* const loads = getenv("SART_LOAD");
+			const char* const path = getenv("SART_LOAD_LOG");
+			if (loads == 0 || path == 0)
+			{
+				return;
+			}
+			const char* cursor = loads;
+			while (*cursor != 0 && sweep.m_count < 64)
+			{
+				double* const point = sweep.m_points[sweep.m_count];
+				point[0] = point[1] = point[2] = point[3] = 0.0;
+				for (unsigned int i = 0; i < 4 && *cursor != 0 && *cursor != ';'; ++i)
+				{
+					char* end = 0;
+					point[i] = strtod(cursor, &end);
+					cursor = end;
+					if (*cursor == ',')
+					{
+						++cursor;
+					}
+				}
+				++sweep.m_count;
+				while (*cursor != 0 && *cursor != ';')
+				{
+					++cursor;
+				}
+				if (*cursor == ';')
+				{
+					++cursor;
+				}
+			}
+			sweep.m_pLog = sweep.m_count > 0 ? fopen(path, "w") : 0;
+			if (sweep.m_pLog == 0)
+			{
+				sweep.m_count = 0;
+				return;
+			}
+			LARGE_INTEGER frequency;
+			QueryPerformanceFrequency(&frequency);
+			sweep.m_frequency = frequency.QuadPart;
+			sweep.m_hold = SeLoadSweep_EnvDouble("SART_LOAD_HOLD", 4.0);
+			sweep.m_settle = SeLoadSweep_EnvDouble("SART_LOAD_SETTLE", 1.5);
+			if (sweep.m_settle >= sweep.m_hold)
+			{
+				sweep.m_settle = sweep.m_hold * 0.5;
+			}
+			fprintf(sweep.m_pLog, "# load sweep: %u points, %.1f s each (%.1f settling)\n", sweep.m_count, sweep.m_hold, sweep.m_settle);
+		}
+		if (sweep.m_pLog == 0 || sweep.m_done != 0)
+		{
+			return;
+		}
+		if (sweep.m_pointStart == 0)
+		{
+			if (SeTickRate::g_statRace >= 2)
+			{
+				SeLoadSweep_Begin(now);
+			}
+			return;
+		}
+		const double since = static_cast<double>(now - sweep.m_pointStart) / static_cast<double>(sweep.m_frequency);
+		if (sweep.m_measuring == 0 && since >= sweep.m_settle)
+		{
+			sweep.m_measuring = 1;
+			sweep.m_measureStart = now;
+			sweep.m_frames = 0;
+			sweep.m_buildMs = sweep.m_tickMs = 0.0;
+			sweep.m_ticks = sweep.m_ticksLate = 0;
+			sweep.m_lateSum = sweep.m_lateMax = 0.0;
+			sweep.m_lateBuild = sweep.m_lateFrameEnd = sweep.m_lateTicks = 0;
+			SlRenderer_RenderTimes(&sweep.m_renderBusy, &sweep.m_renderIdle);
+			sweep.m_renderStall = SeParticleManager_RenderStall();
+			memset(sweep.m_phaseMs, 0, sizeof(sweep.m_phaseMs));
+			memset(sweep.m_phaseTicks, 0, sizeof(sweep.m_phaseTicks));
+		}
+		if (since >= sweep.m_hold)
+		{
+			SeLoadSweep_End();
+			if (++sweep.m_index >= sweep.m_count)
+			{
+				sweep.m_done = 1;
+				SlRenderer_SetLoad(0);
+				sweep.m_build = sweep.m_update = sweep.m_tick = 0;
+				fprintf(sweep.m_pLog, "# done\n");
+				fclose(sweep.m_pLog);
+				sweep.m_pLog = 0;
+				return;
+			}
+			SeLoadSweep_Begin(now);
+		}
+	}
+
+	// a frame built (its build's cost given), or a frame end run
+	void SeLoadSweep_Frame(__int64 build)
+	{
+		SeLoadSweep& sweep = g_SeApp_LoadSweep;
+		sweep.m_lastWork = 1;
+		if (sweep.m_measuring != 0)
+		{
+			++sweep.m_frames;
+			sweep.m_buildMs += SeLoadSweep_Ms(build);
+		}
+	}
+
+	void SeLoadSweep_FrameEnd()
+	{
+		g_SeApp_LoadSweep.m_lastWork = 2;
+	}
+
+	// a tick started late (ms; below 0: not judged), or one of the given cost (counts) at its place in the 60 Hz tick
+	void SeLoadSweep_Tick(double late, __int64 cost, unsigned int phase)
+	{
+		SeLoadSweep& sweep = g_SeApp_LoadSweep;
+		if (sweep.m_measuring == 0)
+		{
+			return;
+		}
+		if (late >= 0.0)
+		{
+			++sweep.m_ticks;
+			sweep.m_ticksLate += late > 1.0 ? 1u : 0u;
+			if (late > 1.0)
+			{
+				unsigned int* const cause[3] = { &sweep.m_lateTicks, &sweep.m_lateBuild, &sweep.m_lateFrameEnd };
+				++*cause[sweep.m_lastWork];
+			}
+			sweep.m_lastWork = 0;
+			sweep.m_lateSum += late;
+			sweep.m_lateMax = late > sweep.m_lateMax ? late : sweep.m_lateMax;
+		}
+		if (cost > 0)
+		{
+			sweep.m_tickMs += SeLoadSweep_Ms(cost);
+			if (phase < SeTickRate::kMaxRate / SeTickRate::kBaseRate)
+			{
+				sweep.m_phaseMs[phase] += SeLoadSweep_Ms(cost);
+				++sweep.m_phaseTicks[phase];
+			}
+		}
+	}
+
+	unsigned int SeLoadSweep_Done()
+	{
+		return g_SeApp_LoadSweep.m_done;
+	}
+}
+
 // Not in the original game: the self-test log for automated runs (tests\run_game_tests.ps1). With SART_SELFTEST_LOG
 // set to a file, one line a second: the frames drawn, those without an update, the updates, the clock's 60 Hz steps
 // and simulated seconds, the longest frame, blended re-sends and the entities tracked for blending. With
@@ -1666,7 +1954,9 @@ namespace
 		const bool gaveUp = test.m_waitForRace != 0 && test.m_raceSeen < 2 && elapsed >= 120.0;
 		// the benchmark window (SART_BENCH) passed: the game closes at once
 		const bool benchDone = SlFrameProfile_BenchDone() != 0;
-		if ((timedDone || gaveUp || benchDone) && test.m_quitting == 0)
+		// the scheduler sweep's last load measured (SART_LOAD)
+		const bool sweepDone = SeLoadSweep_Done() != 0;
+		if ((timedDone || gaveUp || benchDone || sweepDone) && test.m_quitting == 0)
 		{
 			test.m_quitting = 1;
 			if (gaveUp)
@@ -1676,6 +1966,10 @@ namespace
 			if (benchDone)
 			{
 				fprintf(test.m_pLog, "# bench done %.3f\n", elapsed);
+			}
+			if (sweepDone)
+			{
+				fprintf(test.m_pLog, "# sweep done %.3f\n", elapsed);
 			}
 			SeSelfTest_WriteProfile(test.m_pLog);
 			// "# skincheck <meshes checked> <meshes that differed>" (SART_SKINCHECK)
@@ -1752,11 +2046,10 @@ void SeParticleManager_FrameEnd();
 
 namespace
 {
-	// the loop's timeline (RunTickGroupFrame), and the frames built (the limbo moves on once a frame: ExecuteTick)
+	// the loop's timeline (RunTickGroupFrame), and the frames built
 	SeFrameScheduler g_SeApp_Scheduler;
 	__int64 g_SeApp_CounterFrequency;
 	__int64 g_SeApp_LastFrameCounter;
-	unsigned int g_SeApp_framesBuilt;
 	unsigned int g_SeApp_limboFrames;
 }
 
@@ -1777,6 +2070,8 @@ extern HWND__* g_SlInput_Platform_window;
 namespace
 {
 	__int64 g_SeApp_buildEstimate;      // how long the main thread takes to build a frame (quick to rise, slow to fall)
+	__int64 g_SeApp_frameEndEstimate;   // the same for a frame end (SeApp_TickGroupFrameEnd)
+	unsigned int g_SeApp_framesEnded;   // frames whose frame end has run (the limbo moves on once a frame: ExecuteTick)
 	__int64 g_SeApp_nextBuild;          // the frame cap's next frame (0: none yet)
 	unsigned int g_SeApp_syncPending;   // a 60 Hz update whose synchronised update is still to run
 	unsigned int g_SeApp_updatesSince;  // 60 Hz updates since the last frame was built
@@ -1835,9 +2130,28 @@ namespace
 		return window != 0 && window != INVALID_HANDLE_VALUE && IsIconic(window) ? 1.0 / 60.0 : 0.0;
 	}
 
-	// when a frame may be built, the render thread being free: the frame cap's time, or after the next tick when the
-	// build would hold it up (unless the render thread has waited a 60 Hz tick already: long ticks, as when loading,
-	// may leave no room between them, and frames must not stop)
+	// a tick at the given place in its 60 Hz tick, begun at start, has ended (the sweep's measure)
+	void SeApp_TickGroupTickTaken(unsigned int phase, __int64 start)
+	{
+		LARGE_INTEGER end;
+		QueryPerformanceCounter(&end);
+		SeLoadSweep_Tick(-1.0, end.QuadPart - start, phase);
+	}
+
+	// The frame end: the work after a hand-over that needs the frame before it finished on the render thread (the
+	// original's SlRenderer::Sync had waited for that): the particles' synchronised update (it swaps their buffers for
+	// the frame handed over, whose particles the render thread waits for: SeParticleManager::RenderTaskOnRender). The
+	// renderer runs it once it has the render thread's answer (SlRenderer_CompleteHandOver), whoever asks: the loop
+	// as soon as the answer is there, or any other handshake first.
+	void SeApp_TickGroupFrameEnd()
+	{
+		++g_SeApp_framesEnded;
+		SeParticleManager_FrameEnd();
+	}
+
+	// when a frame may be built, the last frame's end run: the frame cap's time, or after the next tick when the build
+	// would hold it up (unless the render thread has waited a 60 Hz tick already: long ticks, as when loading, may
+	// leave no room between them, and frames must not stop)
 	__int64 SeApp_TickGroupBuildAt(__int64 now)
 	{
 		__int64 at = now;
@@ -1846,7 +2160,8 @@ namespace
 			at = g_SeApp_nextBuild;
 		}
 		const __int64 tickDue = g_SeApp_Scheduler.NextDeadline();
-		if (at < tickDue && at - SlRenderer_FrameSlotFreedAt() < g_SeApp_CounterFrequency / 60 && SeApp_TickGroupFits(at, g_SeApp_buildEstimate) == 0)
+		const bool starved = SlRenderer_FrameSlotFree() != 0 && at - SlRenderer_FrameSlotFreedAt() >= g_SeApp_CounterFrequency / 60;
+		if (at < tickDue && !starved && SeApp_TickGroupFits(at, g_SeApp_buildEstimate) == 0)
 		{
 			at = tickDue;
 		}
@@ -1857,7 +2172,6 @@ namespace
 	// more than a period behind)
 	void SeApp_TickGroupFrameBuilt(__int64 now)
 	{
-		++g_SeApp_framesBuilt;
 		const double framePeriod = SeApp_FramePeriod();
 		if (framePeriod > 0.0)
 		{
@@ -1882,7 +2196,48 @@ void SeApp::RunPendingSynchronisedUpdate()
 	const __int64 syncStart = SlFrameProfile_Now();
 	OnSynchronisedUpdate();
 	const __int64 syncTime = SlFrameProfile_Now() - syncStart;
+	SeLoadSweep_Tick(-1.0, syncTime, 0xFFFFFFFFu);
 	g_SeApp_statSyncMax = syncTime > g_SeApp_statSyncMax ? syncTime : g_SeApp_statSyncMax;
+}
+
+// (the frame end, SeApp_TickGroupFrameEnd, then the update's synchronised update when the frame showed it: it follows
+// its frame, as in the original)
+// The limbo moves on once a frame that followed a synchronised update, as the original's once a frame: counted at the
+// frame's end, when the render thread has finished the frame before it, as at the original's hand-over (a frame may
+// follow several updates, and the render thread may still be drawing frames built before an update). Never with a
+// frame's end still to run: its particle step's workers are running, a particle emitter taken from the graph then
+// waits in the particle manager for that end, and a file deleted then would wait for ever. The ticks mostly run
+// between a frame's build and its end, so the end tries too (SeApp::TryTickGroupFrameEnd).
+static void SeApp_AdvanceLimbo(SeLimbo& limbo)
+{
+	if (g_SeApp_limboUpdates != g_SeApp_syncedUpdates && g_SeApp_limboFrames != g_SeApp_framesEnded && SlRenderer_HandOverPending() == 0)
+	{
+		g_SeApp_limboUpdates = g_SeApp_syncedUpdates;
+		g_SeApp_limboFrames = g_SeApp_framesEnded;
+		limbo.Advance();
+	}
+}
+
+unsigned int SeApp::TryTickGroupFrameEnd(__int64 now)
+{
+	if (SlRenderer_HandOverPending() == 0)
+	{
+		return 1;
+	}
+	if (SlRenderer_FrameSlotFree() == 0 || SeApp_TickGroupFits(now, g_SeApp_frameEndEstimate) == 0)
+	{
+		return 0;
+	}
+	const __int64 start = SlFrameProfile_Now();
+	SlRenderer_CompleteHandOver();
+	if (g_SeApp_updatesSince == 0)
+	{
+		RunPendingSynchronisedUpdate();
+	}
+	SeApp_TickGroupEstimate(&g_SeApp_frameEndEstimate, SlFrameProfile_Now() - start);
+	SeLoadSweep_FrameEnd();
+	SeApp_AdvanceLimbo(m_limbo);
+	return 1;
 }
 
 void SeApp::RunTickGroupFrame()
@@ -1902,6 +2257,7 @@ void SeApp::RunTickGroupFrame()
 		const bool setValid = set >= static_cast<int>(SeTickRate::kMinRate) && set <= static_cast<int>(SeTickRate::kMaxRate) && set % base == 0;
 		SeTickRate::g_rate = valid ? static_cast<unsigned int>(rate) : (setValid ? static_cast<unsigned int>(set) : SeTickRate::kDefaultRate);
 		SeInterpolation::MaxSpan() = SeTickRate::TicksPerBaseTick();
+		SlRenderer_SetHandOverCallback(&SeApp_TickGroupFrameEnd);
 	}
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 	g_SeParticle_FrameSim = 1;
@@ -1917,8 +2273,9 @@ void SeApp::RunTickGroupFrame()
 		g_SeApp_Scheduler.Configure(g_SeApp_CounterFrequency, SeTickRate::g_rate, 4 * perBase);
 		g_SeApp_LastFrameCounter = counter.QuadPart;
 	}
-	// until a tick falls due, or a frame may be built: the render thread free, the cap's time come, and the build
-	// done before the next tick (none before the first update: there is nothing to show)
+	// until a tick falls due, or a frame may be built: the last frame's end run (as soon as the render thread has
+	// finished the frame before it), the cap's time come, and the build done before the next tick (none before the
+	// first update: there is nothing to show)
 	static SlPreciseWait wait;
 	const __int64 waitStart = counter.QuadPart;
 	for (;;)
@@ -1928,9 +2285,16 @@ void SeApp::RunTickGroupFrame()
 		{
 			break;
 		}
-		if (SlRenderer_FrameSlotFree() == 0)
+		if (TryTickGroupFrameEnd(counter.QuadPart) == 0)
 		{
-			SlRenderer_WaitFrameSlot(tickDue);
+			if (SlRenderer_FrameSlotFree() == 0)
+			{
+				SlRenderer_WaitFrameSlot(tickDue);
+			}
+			else
+			{
+				wait.Until(tickDue, 0);
+			}
 			QueryPerformanceCounter(&counter);
 			continue;
 		}
@@ -1943,6 +2307,7 @@ void SeApp::RunTickGroupFrame()
 		QueryPerformanceCounter(&counter);
 	}
 	const __int64 slotWait = counter.QuadPart - waitStart;
+	SeLoadSweep_Pass(counter.QuadPart);
 	const __int64 now = counter.QuadPart;
 	// the ticks due; more than the clock's clamp (a stall: loading, or a machine that cannot keep up) drops the rest,
 	// so the game slows down instead of racing through them, as the original's clamped clock did
@@ -1964,14 +2329,18 @@ void SeApp::RunTickGroupFrame()
 		if (restarted == 0)
 		{
 			const double due = static_cast<double>(g_SeApp_Scheduler.LastDeadline()) - static_cast<double>(pending) * period;
-			SeSelfTest_TickStarted((static_cast<double>(tickStart.QuadPart) - due) * 1000.0 / static_cast<double>(g_SeApp_CounterFrequency));
+			const double lateMs = (static_cast<double>(tickStart.QuadPart) - due) * 1000.0 / static_cast<double>(g_SeApp_CounterFrequency);
+			SeSelfTest_TickStarted(lateMs);
+			SeLoadSweep_Tick(lateMs, 0, 0);
 		}
 		++SeTickRate::g_simTick;
 		++g_SeApp_fastTicks;
+		const unsigned int tickPhase = g_SeApp_fastPhase;
 		if (g_SeApp_fastPhase == 0)
 		{
-			// the 60 Hz tick begins: the last one's synchronised update if no frame followed it, the clock (one 60 Hz
-			// step), then the pre-update (the physics manager last: SlPhysicsManager::BeginTicks)
+			// the 60 Hz tick begins: the last one's synchronised update if no frame followed it, or its frame's end has
+			// not yet run (the render thread still on the frame before), the clock (one 60 Hz step), then the
+			// pre-update (the physics manager last: SlPhysicsManager::BeginTicks)
 			RunPendingSynchronisedUpdate();
 			SeTickRate::g_clockSteps = 1;
 			clock->OnSynchronisedUpdateClock();
@@ -1991,10 +2360,12 @@ void SeApp::RunTickGroupFrame()
 			SePhysicsManager_Tick();
 		}
 		g_SeApp_stepsOwed -= steps;
+		SeLoadSweep_Spin(g_SeApp_LoadSweep.m_tick);
 		if (last == 0)
 		{
 			++g_SeApp_fastPhase;
 			SeWindowManager_RecordFastTick();
+			SeApp_TickGroupTickTaken(tickPhase, tickStart.QuadPart);
 			continue;
 		}
 		// the 60 Hz tick ends: the rest of the update
@@ -2015,20 +2386,23 @@ void SeApp::RunTickGroupFrame()
 		}
 		UpdateManagers();
 		PostUpdateManagers();
+		SeLoadSweep_Spin(g_SeApp_LoadSweep.m_update);
 		SeSelfTest_AfterUpdate();
 		SeTickRate::g_slowTickSim = SeTickRate::g_simTick;
 		SeTickRate::g_inSlowUpdate = 0;
 		++SeTickRate::g_slowUpdates;
 		g_SeApp_syncPending = 1;
 		++g_SeApp_updatesSince;
+		SeApp_TickGroupTickTaken(tickPhase, tickStart.QuadPart);
 	}
 	const __int64 updateEnd = SlFrameProfile_Now();
 	SeTickRate::g_renderDt = static_cast<float>(static_cast<double>(now - g_SeApp_LastFrameCounter) / static_cast<double>(g_SeApp_CounterFrequency));
 	// (no frame before the first update: there is nothing to show)
-	if (SeTickRate::g_slowUpdates == 0 || SlRenderer_FrameSlotFree() == 0 || SeApp_TickGroupBuildAt(updateEnd) > updateEnd)
+	const unsigned int slotReady = TryTickGroupFrameEnd(updateEnd);
+	if (SeTickRate::g_slowUpdates == 0 || slotReady == 0 || SeApp_TickGroupBuildAt(updateEnd) > updateEnd)
 	{
-		// no frame yet (the render thread still drawing, the cap, or the build would hold up the next tick)
-		if (SlRenderer_FrameSlotFree() == 0)
+		// no frame yet (the last one's end not run, the cap, or the build would hold up the next tick)
+		if (slotReady == 0)
 		{
 			++SeTickRate::g_statHeldSlot;
 		}
@@ -2056,15 +2430,17 @@ void SeApp::RunTickGroupFrame()
 	SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(buildStart);
 	SeTickRate::g_renderOnlyFrame = updated == 0 ? 1u : 0u;
 	SeSelfTest_BeforeRender(updated, buildStart);
+	SeLoadSweep_Spin(g_SeApp_LoadSweep.m_build);
 	SeWindowManager_InterpolateRenderFrame();
+	// (the frame handed over without waiting: its end, the particles' and the update's synchronised updates, follows
+	// once the render thread has finished the frame before: TryTickGroupFrameEnd)
+	SlRenderer_SetSplitHandOver(1);
 	RenderManagers();
+	SlRenderer_SetSplitHandOver(0);
 	const __int64 buildEnd = SlFrameProfile_Now();
 	SeApp_TickGroupFrameBuilt(buildEnd);
-	// the particles stepped for this frame: their synchronised update (it waits for the render thread's last frame)
-	SeParticleManager_FrameEnd();
 	SeApp_TickGroupEstimate(&g_SeApp_buildEstimate, buildEnd - buildStart);
-	// the update's synchronised update follows its frame, as in the original
-	RunPendingSynchronisedUpdate();
+	SeLoadSweep_Frame(buildEnd - buildStart);
 	SlFrameProfile_EndFrame(ticksTime + SlFrameProfile_Now() - buildEnd, buildEnd - updateEnd + waited);
 	SeTickRate::g_renderOnlyFrame = 0;
 	SeSelfTest_Frame(updated);
@@ -2089,7 +2465,8 @@ unsigned int SeApp::ExecuteTick()
 		else
 		{
 			// closing: the original's pass, one update and its frame (the particles stepped by the update), after the
-			// loop's last update's synchronised update if no frame followed it
+			// loop's last frame's end and its update's synchronised update
+			SlRenderer_CompleteHandOver();
 			RunPendingSynchronisedUpdate();
 			g_SeParticle_FrameSim = 0;
 			SeTickRate::g_tickLoop = 0;
@@ -2097,13 +2474,16 @@ unsigned int SeApp::ExecuteTick()
 			RunFrameEnd();
 		}
 		more = 1;
-		// (the running loop: once a frame that followed a synchronised update, as the original's once a frame; a frame
-		// may follow several updates, and the render thread may still be drawing frames built before an update)
-		if (m_state != SeAppState_Running || (g_SeApp_limboUpdates != g_SeApp_syncedUpdates && g_SeApp_limboFrames != g_SeApp_framesBuilt))
+		// (the running loop: SeApp_AdvanceLimbo, also after a frame's end)
+		if (m_state != SeAppState_Running)
 		{
 			g_SeApp_limboUpdates = g_SeApp_syncedUpdates;
-			g_SeApp_limboFrames = g_SeApp_framesBuilt;
+			g_SeApp_limboFrames = g_SeApp_framesEnded;
 			m_limbo.Advance();
+		}
+		else
+		{
+			SeApp_AdvanceLimbo(m_limbo);
 		}
 		Sl_SML::ResetAllocationCount();
 		if (g_bExitGameRequestReceived != 0)

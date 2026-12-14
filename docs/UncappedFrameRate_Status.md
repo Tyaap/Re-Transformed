@@ -340,6 +340,33 @@ Results on this build (1280x720; `uncapped*` and `respot144` still ran at 60 Hz 
   classes below (Starlight Carnival's road pattern 6-17 %, fine texture near the camera 0.1-0.8 % on Shinobi and
   Skies of Arcadia), each looked at.
 
+## Split hand-over (done, 2026-12-14)
+
+The main thread no longer waits for the render thread when it hands a frame over. The original's `SlRenderer::Sync`
+queued the frame's sync task, then waited for the render thread to finish the frame before. Inside the loop
+(`SlRenderer_SetSplitHandOver`) it now queues the task, lets the render thread on and returns. The wait and the work
+that followed it (the "frame end": the particles' synchronised update through `SeApp_TickGroupFrameEnd`, and the
+update's synchronised update when no tick ran since) move to `SeApp::TryTickGroupFrameEnd`. That runs once the render
+thread has finished the frame before (`SlRenderer_FrameSlotFree`) and only when it fits before the next tick. Any other
+`Sync` or `FlushQueue` completes a pending hand-over first. The ticks run between a frame's build and its end, so the
+loop needs no late-tick rule, render-time estimates or alignment locks. A build waits for the next tick only when it
+would not fit before it, unless the render thread has had nothing to draw for a 60 Hz tick.
+
+- The limbo moves on once a frame that followed a synchronised update, at the frame's end (`SeApp_AdvanceLimbo`, also
+  tried in `ExecuteTick`), never with a frame end still to run. While the particle workers run, a particle emitter or
+  affector taken from the graph waits in the particle manager's deleting list for the frame end
+  (`AddDeletingNode`). A file deleted then put its emitters back on that list at every retry, so the front end's
+  `fe3d` file never left the limbo, and the loading screen (`kStep_WaitLimbo`) never finished.
+- Measured (Vulkan, 1366x768, seed 12345, the bench's 700 m to t2): four-player split screen at modellevel 2 85 fps
+  (60 with the committed loop, 78 with the loop before the split), single player 148 fps (117, 141).
+- `tests\scheduler_sweep.ps1` (`SART_LOAD`) spins the render thread, the build, the update or the ticks by a set time
+  and judges each point's frame rate against what its measured costs allow (no 60 fps locks) and its ticks' lateness.
+  Render 0/4/8/10 ms by build 0/2 ms: all 8 points within 93-100 % of their bound. At render 8 and 10 with build 2, 14
+  and 22 % of ticks are over 1 ms late: a build (3.6 ms) and a tick (1 ms) together take longer than a 240 Hz tick
+  period, so one thread cannot avoid it. The sweep marks those points "limit". The cost is input latency (up to 9 ms),
+  not smoothness: every tick due runs before a build, and the frame is blended to its build's time. A separate
+  simulation thread would remove it; not done.
+
 ## Plan C fixes found in testing
 
 - **Test races lost the car at transforms** (any rate; seen at Samba Studios' water gates). A test run's race is all
@@ -657,6 +684,11 @@ the scenes shown). Capture with seconds since the start (`-Race 0 -Menu -Capture
 `-MenuKeys "L3 A R3 A W A W | R L"` reaches single race track select and slides the islands both ways every 1.5 s
 from about 24.9 s (`-Capture "25.0s,28.0s" -CaptureFrames 150`). `-Cursor` (`SART_TESTCURSOR=1`) moves the mouse cursor round a circle,
 three seconds a turn by the wall clock, in place of the real mouse.
+
+The game's random numbers start from `-Seed` (`SART_SEED`, default 12345, or the caller's `SART_SEED`), so every
+run has the same AI field; `-Seed 0` picks a new one and the report gives it. `tests\render_bench.ps1` (four-player
+split screen at modellevel 2 by default, `-Players 0` for an all-AI race) and `tests\scheduler_sweep.ps1` run through
+the harness.
 
 `tests\run_campaign.ps1` starts a race on every Grand Prix track (and its mirror), and events of each Party Play
 and World Tour mode (`SART_AUTOEVENT`, from the event list `SART_EVENTLIST` writes), in each mode given

@@ -13,6 +13,8 @@
 # from the game itself that many seconds after racing starts ("350m" at a race distance, "17s" at seconds since the
 # game started, "5p" at the -MenuKeys script's fifth step), and checks them with analyse_frames.ps1 (contact sheets,
 # differences and a stutter map in <mode>\capture\burst_N). Results: build\tests\game\report.txt. Exit code 0 when all pass.
+# The game's random numbers start from -Seed (SART_SEED: the same AI field and choices every run; by default the one
+# the caller's SART_SEED gives, else 12345, the benchmarks'); -Seed 0 picks a new one, shown in the report to repeat it.
 param(
     [string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\Sonic & All-Stars Racing Transformed",
     [string]$Exe = "",
@@ -28,6 +30,7 @@ param(
     [string]$EventList = "",
     [string]$Capture = "",
     [string]$Car0 = "",  # car 0's character by name (SART_CAR0), e.g. "winter"
+    [int]$Seed = $(if ($env:SART_SEED) { [int]$env:SART_SEED } else { 12345 }),  # the game's random seed (SART_SEED); 0: a new one, reported
     [int]$CaptureFrames = 48,
     [int]$SpotChecks = 2,  # bursts added at random times (racing seconds, or seconds from the start with -Menu), judged and on the spot check sheet
     [int]$SpotSeed = 0,  # the random times' seed (0: a new one each run, shown in the report to repeat a run)
@@ -146,6 +149,8 @@ $spotFrames = New-Object System.Collections.Generic.List[object]  # a frame of e
 if ($SpotSeed -eq 0) { $SpotSeed = Get-Random -Minimum 1 -Maximum 1000000 }
 $spotRandom = New-Object System.Random $SpotSeed
 $report.Add("spot check seed: $SpotSeed (-SpotSeed $SpotSeed repeats the random capture times)")
+if ($Seed -eq 0) { $Seed = Get-Random -Minimum 1 -Maximum 1000000 }
+$report.Add("game seed: $Seed (-Seed $Seed repeats the AI field and the game's random choices)")
 $allPass = $true
 function Result($mode, $name, $ok, $detail) {
     $script:report.Add(("{0,-12} {1,-5} {2,-22} {3}" -f $mode, ($(if ($ok) { "PASS" } else { "FAIL" })), $name, $detail))
@@ -162,10 +167,11 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "DXVK_LOG_PATH", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "DXVK_LOG_PATH", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { if ($entry.Key -like "SART_*") { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") } }
+    [Environment]::SetEnvironmentVariable("SART_SEED", "$Seed", "Process")
     # a settings file of the mode's own (only the keys the run needs; the player's settings.xml is not touched)
     $savedSettings = [Environment]::GetEnvironmentVariable("SART_SETTINGS", "Process")
     if ($modeTable[$mode].PHYSICSRATE -or $modeTable[$mode].SHADOWLEVEL -or $modeTable[$mode].TEXTURELEVEL) {
