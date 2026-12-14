@@ -8,4 +8,6 @@ struct IDirect3D9;
 
 // DXVK's IDirect3D9 (Direct3DCreate9 of its d3d9.dll), or 0 when Vulkan can't be used: no Vulkan driver or no
 // device that DXVK supports. Its log goes to DXVK_LOG_PATH when that is set, else to Documents\SART.
-IDirect3D9* SlDxvk_Direct3DCreate9();
+// resizableBar: dynamic buffers in cached memory (d3d9.cachedWriteOnlyBuffers, the <resizablebar> setting), else
+// write-combined
+IDirect3D9* SlDxvk_Direct3DCreate9(bool resizableBar);

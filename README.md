@@ -41,6 +41,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Skip the intro.** `skipintro` starts the game without the logo and attract movies.
 - **Sharp on scaled desktops.** The game is DPI aware, so Windows no longer stretches it when the desktop is scaled. A window has the size the settings ask for in real pixels, and the desktop-sized window renders at the screen's real resolution.
 - **Vulkan renderer.** `vulkan` runs the game's Direct3D 9 on Vulkan through [DXVK](https://github.com/doitsujin/dxvk), which is built into the game. The game's rendering code is unchanged. If Vulkan can't be used, the game falls back to Direct3D 9. DXVK's log goes to `Documents\SART\ASN_App_PcDx9_Final_d3d9.log`.
+- **Optimised Vulkan renderer.** Faster than Direct3D 9 in benchmarks: in the benchmark race on integrated AMD graphics, runs taken in turn averaged 114 fps on Vulkan against 98 on Direct3D 9, where DXVK's stock settings managed about 67 (against 93). Two changes: DXVK no longer stalls the render thread when the game discards its skinned vertex buffers (about 60 MB a frame, beyond the 30 MB DXVK allowed in flight in a 32-bit game), and those buffers use DXVK's usual write-combined memory instead of the cached memory of its profile for this game (`resizablebar` brings that back).
 - **Current compiler and libraries.** The original was built with Visual Studio 2010 and the DirectX SDK (June 2010). It now builds with Visual Studio 2026 alone, with no wrapper projects. Direct3D 9, DirectInput, XInput 1.4, XAudio2 2.9 and the shader compiler come from the Windows SDK, and D3DX is replaced by the game's own DDS loader and image writers. zlib is updated from 1.2.7 to 1.3.1, which brings its security fixes. The built game needs Windows 10 or 11.
 - **Automated tests.** Unit tests (`tests\run_tests.bat`) and game test runs (`tests\run_game_tests.ps1`). The game runs check frame pacing, flicker, game speed and the HUD in real races and menus. They never write your Steam save.
 
@@ -76,6 +77,7 @@ Settings marked **new** are not in the original game, and **changed** means the 
 | `maxfps` | **new.** The most frames a second. 0 means no limit except vsync, and values under 60 count as 60 | 0 |
 | `vsync` | 0 off, 1 on. The original read this from `<options>`, which still works, but `<screenmode>` wins | 1 |
 | `vulkan` | **new.** The renderer: 0 Direct3D 9 (the original's), 1 Vulkan through DXVK, which is built into the game. If Vulkan can't be used, the game falls back to Direct3D 9 | 0 |
+| `resizablebar` | **new.** For the Vulkan renderer: 1 keeps the buffers the game rewrites every frame in cached memory, as DXVK's own profile for this game does for graphics cards with Resizable BAR. 0 uses DXVK's usual write-combined memory, which is much faster on integrated graphics. Untested on discrete cards, so try both there | 0 |
 
 ### `<setup>`
 

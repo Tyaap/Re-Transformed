@@ -3,8 +3,9 @@
 # once after them. -To is metres, or t<n>: the first car's nth transform. By default the window is the straight before
 # the first transform gate (700 m), the first water section, to the gate at its end (t2: boat back to car); -Seconds
 # is only the longest a run may take:
-#   .\tests\render_bench.ps1 [-Runs 3] [-Window 1366x768] [-Label name] [-Probe] [-Vulkan]
-# -Vulkan runs it on Direct3D 9 through DXVK (the harness's vulkan mode, also uncapped).
+#   .\tests\render_bench.ps1 [-Runs 3] [-Window 1366x768] [-Label name] [-Probe] [-Vulkan [-ResizableBar]]
+# -Vulkan runs it on Direct3D 9 through DXVK (the harness's vulkan mode, also uncapped); -ResizableBar with it
+# turns <resizablebar> on (the vulkanrebar mode).
 # -Probe first makes an extra run, not averaged, that writes build\tests\bench\<label>_probe.txt (SlRenderProbe.h)
 # and names it with tests\render_probe.py. Results: build\tests\bench\<label>.txt.
 param(
@@ -17,14 +18,15 @@ param(
     [int]$Seconds = 90,
     [string]$Exe = "",
     [switch]$Probe,
-    [switch]$Vulkan
+    [switch]$Vulkan,
+    [switch]$ResizableBar
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root "build\tests\bench"
 New-Item -ItemType Directory -Force $out | Out-Null
 $columns = "renderMs", "renderCpuMs", "gpuMs", "mainMs", "presentMs"
-$mode = $(if ($Vulkan) { "vulkan" } else { "uncapped" })
+$mode = $(if ($Vulkan -and $ResizableBar) { "vulkanrebar" } elseif ($Vulkan) { "vulkan" } else { "uncapped" })
 $lines = @()
 $all = @{}
 foreach ($c in $columns + "fps") { $all[$c] = @() }
@@ -42,7 +44,12 @@ for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
     }
     $rows = Import-Csv (Join-Path $root "build\tests\game\$mode\frametimes.csv") | Where-Object { $_.bench -eq "1" }
     if ($run -eq 0) { continue }  # the probe's run: its hooks add time
-    if ($rows.Count -lt 100) { $lines += "run $run`: only $($rows.Count) frames in the window"; continue }
+    if ($rows.Count -lt 100) {
+        # say why: the harness's log has the crash, when there was one
+        $crash = Select-String -Path (Join-Path $out "${Label}_run$run.log") -Pattern '^# crash|^#   0x[0-9A-F]+ \S' | Select-Object -First 2 | ForEach-Object { $_.Line.Trim() }
+        $lines += "run $run`: only $($rows.Count) frames in the window$(if ($crash) { ': ' + ($crash -join ' ') })"
+        continue
+    }
     $text = "run $run`: $($rows.Count) frames"
     foreach ($c in $columns) {
         $values = $rows | ForEach-Object { [double]$_.$c } | Where-Object { $_ -ge 0 }

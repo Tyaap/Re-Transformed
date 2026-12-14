@@ -367,6 +367,22 @@ function Install-Dxvk {
     Write-Host "DXVK $DXVK_VERSION source and generated headers -> $dx"
 }
 
+# The game's change to DXVK's source, made on every run (so a tree set up before it gets it too). In a 32-bit
+# process DXVK lets only 10 MB of discarded buffer memory go to the GPU per submission and 30 MB be in flight, then
+# makes the render thread wait for the GPU (D3D9DeviceEx::ThrottleAllocation). The game discards about 60 MB of
+# skinned vertices a frame, so it waited several times a frame with the GPU starved after each wait. 64 MB per
+# submission (192 MB in flight) covers a frame; the game is large address aware
+function Update-DxvkSource {
+    $file = "$SdkRoot\dxvk-$DXVK_VERSION\src\d3d9\d3d9_device.cpp"
+    $text = [IO.File]::ReadAllText($file)
+    $old = '(env::is32BitHostPlatform() ? 10u : 30u) << 20u'
+    $new = '(env::is32BitHostPlatform() ? 64u : 30u) << 20u'
+    if ($text.Contains($new)) { return }
+    if (-not $text.Contains($old)) { Fail "DXVK's ThrottleAllocation is not as expected in $file" }
+    [IO.File]::WriteAllText($file, $text.Replace($old, $new), (New-Object Text.UTF8Encoding $false))
+    Write-Host "DXVK: 64 MB of discarded buffers per submission -> $file"
+}
+
 # ---- main ----
 
 New-Item -ItemType Directory -Force -Path $DL, $SdkDL | Out-Null
@@ -375,6 +391,7 @@ Install-Steamworks
 Install-Zlib
 Install-Wwise
 Install-Dxvk
+Update-DxvkSource
 $missing = @("$SdkRoot\dxvk-$DXVK_VERSION\generated\done.txt", "$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
              "$SdkRoot\zlib-1.3.1\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
              "$SdkRoot\wwise_v2012.2_4419\Win32_vc100\Release\lib\AkSoundEngine.lib") | Where-Object { -not (Test-Path -LiteralPath $_) }

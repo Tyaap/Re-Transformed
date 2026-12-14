@@ -44,29 +44,48 @@ namespace
 		SetEnvironmentVariableA("DXVK_LOG_PATH", path);
 	}
 
-	// DXVK makes the process DPI aware by default (d3d9.dpiAware), system wide. The game's manifest has already made it DPI
-	// aware per monitor (Game\Build\ASN_App.manifest), the same with either renderer, so DXVK's is left off. The option
-	// goes first in DXVK_CONFIG, so a player's own DXVK_CONFIG can still set it (later lines win)
-	void SlDxvk_SetConfig()
+	// The game's options for DXVK, read when its instance is made. They go first in DXVK_CONFIG, so a player's own
+	// DXVK_CONFIG can still set them (later lines win), and the player's is put back afterwards.
+	// - DXVK makes the process DPI aware by default (d3d9.dpiAware), system wide. The game's manifest has already made
+	//   it DPI aware per monitor (Game\Build\ASN_App.manifest), the same with either renderer, so DXVK's is left off.
+	// - DXVK's profile for this exe keeps dynamic buffers in cached memory (d3d9.cachedWriteOnlyBuffers), for the
+	//   original game on discrete GPUs with Resizable BAR. This game's dynamic buffers are written whole and in order
+	//   (the skinning: about 60 MB a frame), as write-combined memory wants, and on an integrated GPU the GPU's reads
+	//   from cached memory cost about a fifth of the frame rate: DXVK's default (write-combined) unless the
+	//   <resizablebar> setting asks for the profile's
+	struct SlDxvkConfig
 	{
-		std::string config = "d3d9.dpiAware = False";
-		char user[4096];
-		const DWORD length = GetEnvironmentVariableA("DXVK_CONFIG", user, sizeof(user));
-		if (length != 0 && length < sizeof(user))
+		std::string m_user;
+		bool m_hadUser;
+
+		explicit SlDxvkConfig(bool resizableBar) : m_hadUser(false)
 		{
-			config += ";";
-			config += user;
+			std::string config = "d3d9.dpiAware = False;d3d9.cachedWriteOnlyBuffers = ";
+			config += resizableBar ? "True" : "False";
+			char user[4096];
+			const DWORD length = GetEnvironmentVariableA("DXVK_CONFIG", user, sizeof(user));
+			if (length != 0 && length < sizeof(user))
+			{
+				m_user = user;
+				m_hadUser = true;
+				config += ";";
+				config += user;
+			}
+			SetEnvironmentVariableA("DXVK_CONFIG", config.c_str());
 		}
-		SetEnvironmentVariableA("DXVK_CONFIG", config.c_str());
-	}
+		~SlDxvkConfig()
+		{
+			SetEnvironmentVariableA("DXVK_CONFIG", m_hadUser ? m_user.c_str() : 0);
+		}
+	};
 }
 
-IDirect3D9* SlDxvk_Direct3DCreate9()
+IDirect3D9* SlDxvk_Direct3DCreate9(bool resizableBar)
 {
 	SlDxvk_SetLogPath();
-	SlDxvk_SetConfig();
 	try
 	{
+		const SlDxvkConfig config(resizableBar);
 		IDirect3D9Ex* const d3d = dxvk::ref(new dxvk::D3D9InterfaceEx(false, nullptr, 0));
 		if (d3d->GetAdapterCount() == 0)
 		{

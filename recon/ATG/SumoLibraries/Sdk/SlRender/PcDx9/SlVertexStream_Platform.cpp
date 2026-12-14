@@ -5,6 +5,7 @@
 #include "SlRenderDevice.h"
 #include "SlRender/Common/SlStreamLock.h"
 #include "SlCore/Common/SlDebug.h"
+#include "SlRenderProbe.h"
 #include <d3d9.h>
 #include <string.h>
 
@@ -83,6 +84,8 @@ void SlVertexStream_Platform::Lock(SlRenderContext& context, unsigned int offset
 		}
 		m_pVertexBuffer->Lock(offset, size, &data, m_lockFlags);
 		++tries;
+		// not in the original game: the render probe counts the locks (SART_RENDER_PROBE)
+		SlRenderProbe_Lock(m_pVertexBuffer, m_lockFlags, size);
 	} while (data == 0);
 
 	result->data = data;

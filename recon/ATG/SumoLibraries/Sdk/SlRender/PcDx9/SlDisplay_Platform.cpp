@@ -51,6 +51,8 @@ unsigned int g_SlDisplay_FullScreenRefresh = 60;
 // whether the device was made that way
 unsigned int g_SlDisplay_Vulkan = 0;
 unsigned int g_SlDisplay_VulkanUsed = 0;
+// the <resizablebar> setting (0 by default)
+unsigned int g_SlDisplay_VulkanResizableBar = 0;
 
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
@@ -876,7 +878,7 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 	else
 	{
 		// not in the original game: DXVK's Direct3D 9 on Vulkan when asked for, the system's when Vulkan can't be used
-		g_SlDisplay_D3D = g_SlDisplay_Vulkan != 0 ? SlDxvk_Direct3DCreate9() : 0;
+		g_SlDisplay_D3D = g_SlDisplay_Vulkan != 0 ? SlDxvk_Direct3DCreate9(g_SlDisplay_VulkanResizableBar != 0) : 0;
 		g_SlDisplay_VulkanUsed = g_SlDisplay_D3D != 0;
 		if (g_SlDisplay_D3D == 0)
 		{

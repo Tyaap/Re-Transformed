@@ -91,6 +91,326 @@ namespace
 	};
 	Shadow g_shadow;
 
+	// GPU time by pass: timestamp queries where render target 0 changes, around copies and read backs, and at the
+	// frame's start and end (after its present). A segment is the GPU time from one timestamp to the next
+	enum { kGpuFrames = 8, kGpuStamps = 192, kGpuCallers = 3, kGpuKeys = 1024 };
+	enum GpuKind { kGpu_Start, kGpu_Target, kGpu_StretchRect, kGpu_ReadBack, kGpu_Resume };
+	struct GpuSegment
+	{
+		DWORD m_callers[kGpuCallers];  // game return addresses on the stack, nearest first
+		UINT m_width;
+		UINT m_height;
+		DWORD m_target;  // the target's format (the destination's for a copy, the source's for a read back)
+		DWORD m_depth;  // the depth buffer's format (0: none)
+		unsigned int m_kind;
+		unsigned int m_draws;
+		unsigned int m_prims;
+		unsigned int m_clears;
+	};
+	struct GpuFrame
+	{
+		IDirect3DQuery9* m_disjoint;
+		IDirect3DQuery9* m_frequency;
+		IDirect3DQuery9* m_stamps[kGpuStamps];
+		GpuSegment m_segments[kGpuStamps];
+		unsigned int m_count;  // timestamps issued; segment k is from timestamp k to k + 1
+		bool m_pending;
+		bool m_overflow;
+	};
+	// a segment by what it is and how many alike came before it in the frame, summed over the frames timed
+	struct GpuKey
+	{
+		GpuSegment m_segment;
+		unsigned int m_ordinal;
+		double m_ms;
+		double m_draws;
+		double m_prims;
+		double m_clears;
+		double m_index;
+		unsigned __int64 m_seen;
+	};
+	GpuFrame g_gpu[kGpuFrames];
+	int g_gpuState = 0;  // 0 queries not made, 1 made, -1 not supported
+	GpuFrame* g_gpuOpen = 0;
+	unsigned int g_gpuNext = 0;
+	GpuKey g_gpuKeys[kGpuKeys];
+	unsigned int g_gpuKeyCount = 0;
+	unsigned __int64 g_gpuFrames = 0;
+	unsigned __int64 g_gpuSkipped = 0;
+	unsigned __int64 g_gpuDropped = 0;
+	double g_gpuTotalMs = 0.0;
+	IDirect3DSurface9* g_gpuTarget = 0;  // not referenced: compared only
+	UINT g_gpuTargetWidth = 0;
+	UINT g_gpuTargetHeight = 0;
+	DWORD g_gpuTargetFormat = 0;
+	DWORD g_gpuDepthFormat = 0;
+
+	// buffer locks in the window: discard, no overwrite, other; and the discards by buffer size
+	enum { kLock_Discard, kLock_NoOverwrite, kLock_Other, kLock_Count, kLockSizes = 64 };
+	volatile LONG64 g_locks[kLock_Count];
+	volatile LONG64 g_lockBuffer[kLock_Count];  // the buffers' whole sizes
+	volatile LONG64 g_lockBytes[kLock_Count];  // what the locks asked for
+	struct LockSize { volatile LONG m_bytes; volatile LONG64 m_count; };
+	LockSize g_discardSizes[kLockSizes];
+
+	bool IsReturnAddress(DWORD value);
+
+	void GpuRelease()
+	{
+		for (int i = 0; i < kGpuFrames; ++i)
+		{
+			GpuFrame& f = g_gpu[i];
+			IDirect3DQuery9** const all[2] = { &f.m_disjoint, &f.m_frequency };
+			for (int k = 0; k < 2; ++k)
+			{
+				if (*all[k] != 0)
+				{
+					(*all[k])->Release();
+					*all[k] = 0;
+				}
+			}
+			for (int k = 0; k < kGpuStamps; ++k)
+			{
+				if (f.m_stamps[k] != 0)
+				{
+					f.m_stamps[k]->Release();
+					f.m_stamps[k] = 0;
+				}
+			}
+			f.m_pending = false;
+			f.m_count = 0;
+		}
+		g_gpuOpen = 0;
+	}
+
+	bool GpuCreate()
+	{
+		for (int i = 0; i < kGpuFrames; ++i)
+		{
+			GpuFrame& f = g_gpu[i];
+			if (g_device->CreateQuery(D3DQUERYTYPE_TIMESTAMPDISJOINT, &f.m_disjoint) != S_OK ||
+				g_device->CreateQuery(D3DQUERYTYPE_TIMESTAMPFREQ, &f.m_frequency) != S_OK)
+			{
+				return false;
+			}
+			for (int k = 0; k < kGpuStamps; ++k)
+			{
+				if (g_device->CreateQuery(D3DQUERYTYPE_TIMESTAMP, &f.m_stamps[k]) != S_OK)
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	void GpuDescribe(IDirect3DSurface9* surface, UINT& width, UINT& height, DWORD& format)
+	{
+		D3DSURFACE_DESC desc;
+		if (surface != 0 && surface->GetDesc(&desc) == S_OK)
+		{
+			width = desc.Width;
+			height = desc.Height;
+			format = static_cast<DWORD>(desc.Format);
+		}
+		else
+		{
+			width = height = 0;
+			format = 0;
+		}
+	}
+
+	// a timestamp: the open segment ends and one of this kind starts (surface: what it writes or reads, else the
+	// target). stack: the hook's return address, where the game's callers are looked for
+	void GpuStamp(unsigned int kind, void* stack, IDirect3DSurface9* surface)
+	{
+		GpuFrame* const frame = g_gpuOpen;
+		if (frame == 0 || GetCurrentThreadId() != g_renderThreadId)
+		{
+			return;
+		}
+		// the last timestamp is the frame's end
+		if (frame->m_count + 1 >= kGpuStamps)
+		{
+			frame->m_overflow = true;
+			return;
+		}
+		frame->m_stamps[frame->m_count]->Issue(D3DISSUE_END);
+		GpuSegment& s = frame->m_segments[frame->m_count++];
+		s.m_kind = kind;
+		s.m_draws = s.m_prims = s.m_clears = 0;
+		s.m_depth = g_gpuDepthFormat;
+		if (surface != 0)
+		{
+			GpuDescribe(surface, s.m_width, s.m_height, s.m_target);
+		}
+		else
+		{
+			s.m_width = g_gpuTargetWidth;
+			s.m_height = g_gpuTargetHeight;
+			s.m_target = g_gpuTargetFormat;
+		}
+		unsigned int found = 0;
+		const DWORD* const p = static_cast<const DWORD*>(stack);
+		MEMORY_BASIC_INFORMATION info;
+		if (p != 0 && VirtualQuery(p, &info, sizeof(info)) != 0)
+		{
+			const DWORD* const end = reinterpret_cast<const DWORD*>(static_cast<const char*>(info.BaseAddress) + info.RegionSize);
+			for (unsigned int i = 0; p + i < end && i < kStackScan && found < kGpuCallers; ++i)
+			{
+				if (IsReturnAddress(p[i]) && (found == 0 || s.m_callers[found - 1] != p[i]))
+				{
+					s.m_callers[found++] = p[i];
+				}
+			}
+		}
+		for (; found < kGpuCallers; ++found)
+		{
+			s.m_callers[found] = 0;
+		}
+	}
+
+	inline GpuSegment* GpuSegmentOpen()
+	{
+		GpuFrame* const frame = g_gpuOpen;
+		return frame != 0 && frame->m_count != 0 && GetCurrentThreadId() == g_renderThreadId
+			? &frame->m_segments[frame->m_count - 1] : 0;
+	}
+
+	inline void GpuDraw(UINT prims)
+	{
+		if (GpuSegment* const s = GpuSegmentOpen())
+		{
+			++s->m_draws;
+			s->m_prims += prims;
+		}
+	}
+
+	bool GpuSame(const GpuSegment& a, const GpuSegment& b)
+	{
+		return a.m_kind == b.m_kind && a.m_width == b.m_width && a.m_height == b.m_height && a.m_target == b.m_target &&
+			a.m_depth == b.m_depth && memcmp(a.m_callers, b.m_callers, sizeof(a.m_callers)) == 0;
+	}
+
+	void GpuAdd(const GpuFrame& f, const UINT64* stamps, UINT64 frequency)
+	{
+		const double toMs = 1000.0 / static_cast<double>(frequency);
+		for (unsigned int k = 0; k + 1 < f.m_count; ++k)
+		{
+			const GpuSegment& s = f.m_segments[k];
+			unsigned int ordinal = 0;
+			for (unsigned int j = 0; j < k; ++j)
+			{
+				ordinal += GpuSame(f.m_segments[j], s) ? 1 : 0;
+			}
+			GpuKey* key = 0;
+			for (unsigned int j = 0; j < g_gpuKeyCount && key == 0; ++j)
+			{
+				if (g_gpuKeys[j].m_ordinal == ordinal && GpuSame(g_gpuKeys[j].m_segment, s))
+				{
+					key = &g_gpuKeys[j];
+				}
+			}
+			if (key == 0)
+			{
+				if (g_gpuKeyCount == kGpuKeys)
+				{
+					continue;
+				}
+				key = &g_gpuKeys[g_gpuKeyCount++];
+				memset(key, 0, sizeof(*key));
+				key->m_segment = s;
+				key->m_ordinal = ordinal;
+			}
+			key->m_ms += static_cast<double>(static_cast<__int64>(stamps[k + 1] - stamps[k])) * toMs;
+			key->m_draws += s.m_draws;
+			key->m_prims += s.m_prims;
+			key->m_clears += s.m_clears;
+			key->m_index += k;
+			++key->m_seen;
+		}
+		g_gpuTotalMs += static_cast<double>(static_cast<__int64>(stamps[f.m_count - 1] - stamps[0])) * toMs;
+		++g_gpuFrames;
+	}
+
+	// the frames whose timestamps have all come back
+	void GpuCollect()
+	{
+		for (int i = 0; i < kGpuFrames; ++i)
+		{
+			GpuFrame& f = g_gpu[i];
+			if (!f.m_pending)
+			{
+				continue;
+			}
+			UINT64 stamps[kGpuStamps];
+			BOOL disjoint = TRUE;
+			UINT64 frequency = 0;
+			if (f.m_stamps[f.m_count - 1]->GetData(&stamps[f.m_count - 1], sizeof(UINT64), 0) != S_OK ||
+				f.m_disjoint->GetData(&disjoint, sizeof(disjoint), 0) != S_OK ||
+				f.m_frequency->GetData(&frequency, sizeof(frequency), 0) != S_OK)
+			{
+				continue;
+			}
+			f.m_pending = false;
+			bool ok = disjoint == FALSE && frequency != 0 && !f.m_overflow;
+			for (unsigned int k = 0; ok && k + 1 < f.m_count; ++k)
+			{
+				ok = f.m_stamps[k]->GetData(&stamps[k], sizeof(UINT64), 0) == S_OK;
+			}
+			if (ok)
+			{
+				GpuAdd(f, stamps, frequency);
+			}
+			else
+			{
+				++g_gpuDropped;
+			}
+		}
+	}
+
+	void GpuBegin()
+	{
+		if (g_gpuState == 0)
+		{
+			g_gpuState = GpuCreate() ? 1 : -1;
+			if (g_gpuState < 0)
+			{
+				GpuRelease();
+			}
+		}
+		if (g_gpuState <= 0)
+		{
+			return;
+		}
+		GpuFrame& f = g_gpu[g_gpuNext];
+		if (f.m_pending)
+		{
+			++g_gpuSkipped;  // not back yet: this frame goes untimed rather than wait
+			return;
+		}
+		g_gpuNext = (g_gpuNext + 1) % kGpuFrames;
+		f.m_count = 0;
+		f.m_overflow = false;
+		f.m_disjoint->Issue(D3DISSUE_BEGIN);
+		g_gpuOpen = &f;
+		GpuStamp(kGpu_Start, 0, 0);
+	}
+
+	void GpuEnd()
+	{
+		GpuFrame* const f = g_gpuOpen;
+		if (f == 0)
+		{
+			return;
+		}
+		g_gpuOpen = 0;
+		f->m_stamps[f->m_count++]->Issue(D3DISSUE_END);
+		f->m_frequency->Issue(D3DISSUE_END);
+		f->m_disjoint->Issue(D3DISSUE_END);
+		f->m_pending = true;
+	}
+
 	// render states by state (calls, redundant) and the code that set them (return address, calls)
 	unsigned __int64 g_stateCalls[256][2];
 	struct Caller { DWORD m_address; unsigned __int64 m_calls; };
@@ -151,6 +471,10 @@ namespace
 	HRESULT __stdcall Hook_Clear(IDirect3DDevice9* d, DWORD n, const D3DRECT* r, DWORD f, D3DCOLOR c, float z, DWORD s)
 	{
 		Timer t(kApi_Clear);
+		if (GpuSegment* const s = GpuSegmentOpen())
+		{
+			++s->m_clears;
+		}
 		return SL_PROBE_ORIGINAL(kApi_Clear, Clear_t)(d, n, r, f, c, z, s);
 	}
 	typedef HRESULT (__stdcall* SetTransform_t)(IDirect3DDevice9*, D3DTRANSFORMSTATETYPE, const D3DMATRIX*);
@@ -233,6 +557,7 @@ namespace
 	{
 		Timer t(kApi_DrawPrimitive);
 		t.Redundant(false, count);
+		GpuDraw(count);
 		return SL_PROBE_ORIGINAL(kApi_DrawPrimitive, DrawPrimitive_t)(d, type, start, count);
 	}
 	typedef HRESULT (__stdcall* DrawIndexedPrimitive_t)(IDirect3DDevice9*, D3DPRIMITIVETYPE, INT, UINT, UINT, UINT, UINT);
@@ -241,6 +566,7 @@ namespace
 	{
 		Timer t(kApi_DrawIndexedPrimitive);
 		t.Redundant(false, count);
+		GpuDraw(count);
 		return SL_PROBE_ORIGINAL(kApi_DrawIndexedPrimitive, DrawIndexedPrimitive_t)(d, type, base, minVertex, vertices, start, count);
 	}
 	typedef HRESULT (__stdcall* DrawPrimitiveUP_t)(IDirect3DDevice9*, D3DPRIMITIVETYPE, UINT, const void*, UINT);
@@ -248,6 +574,7 @@ namespace
 	{
 		Timer t(kApi_DrawPrimitiveUP);
 		t.Redundant(false, count);
+		GpuDraw(count);
 		// the UP draws leave stream 0 and the indices unset
 		g_shadow.m_streamKnown[0] = 0;
 		return SL_PROBE_ORIGINAL(kApi_DrawPrimitiveUP, DrawPrimitiveUP_t)(d, type, count, data, stride);
@@ -259,6 +586,7 @@ namespace
 	{
 		Timer t(kApi_DrawIndexedPrimitiveUP);
 		t.Redundant(false, count);
+		GpuDraw(count);
 		g_shadow.m_streamKnown[0] = 0;
 		g_shadow.m_indicesKnown = 0;
 		return SL_PROBE_ORIGINAL(kApi_DrawIndexedPrimitiveUP, DrawIndexedPrimitiveUP_t)(d, type, minVertex, vertices, count, indices, format,
@@ -379,12 +707,25 @@ namespace
 	HRESULT __stdcall Hook_SetRenderTarget(IDirect3DDevice9* d, DWORD index, IDirect3DSurface9* surface)
 	{
 		Timer t(kApi_SetRenderTarget);
+		if (index == 0 && surface != 0 && surface != g_gpuTarget)
+		{
+			g_gpuTarget = surface;
+			GpuDescribe(surface, g_gpuTargetWidth, g_gpuTargetHeight, g_gpuTargetFormat);
+			GpuStamp(kGpu_Target, _AddressOfReturnAddress(), 0);
+		}
 		return SL_PROBE_ORIGINAL(kApi_SetRenderTarget, SetRenderTarget_t)(d, index, surface);
 	}
 	typedef HRESULT (__stdcall* SetDepthStencilSurface_t)(IDirect3DDevice9*, IDirect3DSurface9*);
 	HRESULT __stdcall Hook_SetDepthStencilSurface(IDirect3DDevice9* d, IDirect3DSurface9* surface)
 	{
 		Timer t(kApi_SetDepthStencilSurface);
+		UINT width, height;
+		GpuDescribe(surface, width, height, g_gpuDepthFormat);
+		GpuSegment* const open = GpuSegmentOpen();
+		if (open != 0 && open->m_draws == 0 && open->m_clears == 0)
+		{
+			open->m_depth = g_gpuDepthFormat;
+		}
 		return SL_PROBE_ORIGINAL(kApi_SetDepthStencilSurface, SetDepthStencilSurface_t)(d, surface);
 	}
 	typedef HRESULT (__stdcall* StretchRect_t)(IDirect3DDevice9*, IDirect3DSurface9*, const RECT*, IDirect3DSurface9*, const RECT*,
@@ -393,13 +734,19 @@ namespace
 		D3DTEXTUREFILTERTYPE filter)
 	{
 		Timer t(kApi_StretchRect);
-		return SL_PROBE_ORIGINAL(kApi_StretchRect, StretchRect_t)(d, a, ar, b, br, filter);
+		GpuStamp(kGpu_StretchRect, _AddressOfReturnAddress(), b);
+		const HRESULT result = SL_PROBE_ORIGINAL(kApi_StretchRect, StretchRect_t)(d, a, ar, b, br, filter);
+		GpuStamp(kGpu_Resume, _AddressOfReturnAddress(), 0);
+		return result;
 	}
 	typedef HRESULT (__stdcall* GetRenderTargetData_t)(IDirect3DDevice9*, IDirect3DSurface9*, IDirect3DSurface9*);
 	HRESULT __stdcall Hook_GetRenderTargetData(IDirect3DDevice9* d, IDirect3DSurface9* a, IDirect3DSurface9* b)
 	{
 		Timer t(kApi_GetRenderTargetData);
-		return SL_PROBE_ORIGINAL(kApi_GetRenderTargetData, GetRenderTargetData_t)(d, a, b);
+		GpuStamp(kGpu_ReadBack, _AddressOfReturnAddress(), a);
+		const HRESULT result = SL_PROBE_ORIGINAL(kApi_GetRenderTargetData, GetRenderTargetData_t)(d, a, b);
+		GpuStamp(kGpu_Resume, _AddressOfReturnAddress(), 0);
+		return result;
 	}
 	typedef HRESULT (__stdcall* Scene_t)(IDirect3DDevice9*);
 	HRESULT __stdcall Hook_BeginScene(IDirect3DDevice9* d)
@@ -610,7 +957,47 @@ void SlRenderProbe_FrameStart(unsigned int inWindow)
 	}
 	Patch();
 	g_inWindow = inWindow != 0 ? 1 : 0;
+	GpuCollect();
+	if (inWindow != 0)
+	{
+		GpuBegin();
+	}
 	g_frameStartCycles = __rdtsc();
+}
+
+void SlRenderProbe_Lock(IDirect3DResource9* buffer, unsigned long flags, unsigned int bytes)
+{
+	if (g_enabled <= 0 || g_inWindow == 0 || buffer == 0)
+	{
+		return;
+	}
+	UINT size = 0;
+	if (buffer->GetType() == D3DRTYPE_VERTEXBUFFER)
+	{
+		D3DVERTEXBUFFER_DESC desc;
+		size = static_cast<IDirect3DVertexBuffer9*>(buffer)->GetDesc(&desc) == S_OK ? desc.Size : 0;
+	}
+	else
+	{
+		D3DINDEXBUFFER_DESC desc;
+		size = static_cast<IDirect3DIndexBuffer9*>(buffer)->GetDesc(&desc) == S_OK ? desc.Size : 0;
+	}
+	const int kind = (flags & D3DLOCK_DISCARD) != 0 ? kLock_Discard : (flags & D3DLOCK_NOOVERWRITE) != 0 ? kLock_NoOverwrite : kLock_Other;
+	InterlockedIncrement64(&g_locks[kind]);
+	InterlockedExchangeAdd64(&g_lockBuffer[kind], size);
+	InterlockedExchangeAdd64(&g_lockBytes[kind], bytes != 0 ? bytes : size);
+	if (kind == kLock_Discard)
+	{
+		for (unsigned int h = (size * 2654435761u) >> 26, n = 0; n < kLockSizes; ++n, h = (h + 1) % kLockSizes)
+		{
+			const LONG was = InterlockedCompareExchange(&g_discardSizes[h].m_bytes, static_cast<LONG>(size), 0);
+			if (was == 0 || was == static_cast<LONG>(size))
+			{
+				InterlockedIncrement64(&g_discardSizes[h].m_count);
+				break;
+			}
+		}
+	}
 }
 
 void SlRenderProbe_FrameEnd()
@@ -619,6 +1006,7 @@ void SlRenderProbe_FrameEnd()
 	{
 		return;
 	}
+	GpuEnd();
 	++g_frames;
 	g_windowCycles += __rdtsc() - g_frameStartCycles;
 }
@@ -628,6 +1016,10 @@ void SlRenderProbe_DeviceReset()
 	if (g_enabled > 0)
 	{
 		memset(&g_shadow, 0, sizeof(g_shadow));
+		// the queries are made again after the reset
+		GpuRelease();
+		g_gpuState = 0;
+		g_gpuTarget = 0;
 	}
 }
 
@@ -670,6 +1062,34 @@ void SlRenderProbe_Close()
 		{
 			fprintf(file, "A %s %.1f %.1f %.1f %.1f\n", kApiNames[i], s.m_calls / frames, s.m_redundant / frames,
 				s.m_cycles / cyclesPerMs * 1000.0 / frames, s.m_amount / frames);
+		}
+	}
+	fprintf(file, "# gpu frames %I64u skipped %I64u dropped %I64u ms/frame %.3f\n", g_gpuFrames, g_gpuSkipped, g_gpuDropped,
+		g_gpuFrames != 0 ? g_gpuTotalMs / static_cast<double>(g_gpuFrames) : 0.0);
+	fprintf(file, "# G kind ordinal width height target depth caller0 caller1 caller2 ms/frame draws/frame prims/frame clears/frame "
+		"seen/frame index\n");
+	const double gpuFrames = g_gpuFrames != 0 ? static_cast<double>(g_gpuFrames) : 1.0;
+	for (unsigned int i = 0; i < g_gpuKeyCount; ++i)
+	{
+		const GpuKey& k = g_gpuKeys[i];
+		const GpuSegment& s = k.m_segment;
+		fprintf(file, "G %u %u %u %u %08lx %08lx %08lx %08lx %08lx %.4f %.1f %.1f %.2f %.3f %.1f\n", s.m_kind, k.m_ordinal, s.m_width,
+			s.m_height, s.m_target, s.m_depth, s.m_callers[0], s.m_callers[1], s.m_callers[2], k.m_ms / gpuFrames, k.m_draws / gpuFrames,
+			k.m_prims / gpuFrames, k.m_clears / gpuFrames, static_cast<double>(k.m_seen) / gpuFrames,
+			k.m_index / static_cast<double>(k.m_seen));
+	}
+	const char* const lockNames[kLock_Count] = { "discard", "nooverwrite", "other" };
+	fprintf(file, "# L kind locks/frame bufferKB/frame lockedKB/frame\n");
+	for (int i = 0; i < kLock_Count; ++i)
+	{
+		fprintf(file, "L %s %.1f %.1f %.1f\n", lockNames[i], g_locks[i] / frames, g_lockBuffer[i] / 1024.0 / frames,
+			g_lockBytes[i] / 1024.0 / frames);
+	}
+	for (int i = 0; i < kLockSizes; ++i)
+	{
+		if (g_discardSizes[i].m_bytes != 0)
+		{
+			fprintf(file, "D %ld %.1f\n", g_discardSizes[i].m_bytes, g_discardSizes[i].m_count / frames);
 		}
 	}
 	// modules, for the samples outside the game

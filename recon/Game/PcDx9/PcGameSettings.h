@@ -93,6 +93,10 @@ public:
 	// Not from the original game: "vulkan" in <screenmode>, nonzero for Direct3D 9 on Vulkan (DXVK, linked into the
 	// game; g_SlDisplay_Vulkan), the system's Direct3D 9 when Vulkan can't be used; 0, the default, the system's
 	unsigned int m_vulkan;
+	// Not from the original game: "resizablebar" in <screenmode>, nonzero to keep the Vulkan renderer's dynamic
+	// buffers in cached memory, as DXVK's profile for this exe does for discrete GPUs with Resizable BAR
+	// (g_SlDisplay_VulkanResizableBar); 0, the default, write-combined, DXVK's default
+	unsigned int m_resizableBar;
 };
 
 GUID* PcGameSettings_ParseGuid(GUID* out, SlStringT<char> text);  // 0x00416B60

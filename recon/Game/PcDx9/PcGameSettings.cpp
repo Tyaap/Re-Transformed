@@ -62,6 +62,7 @@ void PcGameSettings::SetDefaults()
 	m_frameCap = 0;
 	m_skipIntro = 0;
 	m_vulkan = 0;
+	m_resizableBar = 0;
 }
 
 // "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", zeroes where the text has none
@@ -124,6 +125,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(screenMode, "fullscreen", &m_fullscreen, 0.0f, 10000.0f, 1.0f);
 		// not in the original: Direct3D 9 on Vulkan (DXVK)
 		Deserialise(screenMode, "vulkan", &m_vulkan, 0.0f, 1.0f, 1.0f);
+		Deserialise(screenMode, "resizablebar", &m_resizableBar, 0.0f, 1.0f, 1.0f);
 	}
 
 	SlXMLAttribute* const setup = root->FindChildConst("setup");
@@ -182,7 +184,8 @@ namespace
 // SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides <physicsrate>);
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL,
 // SART_TEXTURELEVEL and SART_TEXTUREFILTER override those settings; SART_MOTIONBLUR and
-// SART_AMBIENTOCCLUSION override "motionblur" and "ambientocclusion"; SART_VULKAN overrides "vulkan".
+// SART_AMBIENTOCCLUSION override "motionblur" and "ambientocclusion"; SART_VULKAN overrides "vulkan";
+// SART_RESIZABLEBAR overrides "resizablebar".
 void PcGameSettings::ApplyEnvironment()
 {
 	PcGameSettings_EnvUInt("SART_FRAMECAP", m_frameCap);
@@ -193,6 +196,7 @@ void PcGameSettings::ApplyEnvironment()
 	PcGameSettings_EnvUInt("SART_TEXTURELEVEL", m_textureLevel);
 	PcGameSettings_EnvUInt("SART_TEXTUREFILTER", m_anisotropy);
 	PcGameSettings_EnvUInt("SART_VULKAN", m_vulkan);
+	PcGameSettings_EnvUInt("SART_RESIZABLEBAR", m_resizableBar);
 	char text[32];
 	const DWORD length = GetEnvironmentVariableA("SART_WINDOWED", text, sizeof(text));
 	if (length != 0 && length < sizeof(text))
@@ -303,6 +307,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	g_SlDisplay_FullScreenRefresh = Settings().m_refresh;
 	// not in the original: Direct3D 9 on Vulkan (DXVK) when asked for
 	g_SlDisplay_Vulkan = Settings().m_vulkan;
+	g_SlDisplay_VulkanResizableBar = Settings().m_resizableBar;
 	// not in the original: the physics rate, the multiplier's ticks to each 60 Hz update (SART_SIMRATE may override it
 	// at the loop's first pass)
 	{
