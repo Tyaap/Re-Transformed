@@ -162,6 +162,19 @@ SeInstanceShadowNode::SeInstanceShadowNode()
 {
 }
 
+// not in the original: a split that turns to the world sphere is drawn again. The task's first frame draws
+// it as an ordinary split (fitted to a camera still at the origin), and these settings arrive after that
+// frame; the world split is otherwise drawn only when the light changes or a camera is shown (at the race's
+// start), so until then (a split screen countdown) its stale cell shadowed lit trees and walls.
+static void UseWorldSphere(SlScenePSSMTask& task, unsigned int split)
+{
+	if (task.m_useWorldSphere[split] == 0)
+	{
+		task.m_useWorldSphere[split] = 1;
+		task.m_splitDirty[split] = 1;
+	}
+}
+
 // The window's shadow tasks take the settings. Quality 0 and 1 (the application's, unless the window
 // has its own) use fixed cascades and biases, written back to the settings; other qualities use up
 // to three cascades and, without automatic splits, the settings' split distances.
@@ -183,7 +196,7 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 		{
 		case 0:
 			task->m_cascadeCount = most > 2 ? 2 : most;
-			task->m_useWorldSphere[1] = 1;
+			UseWorldSphere(*task.Get(), 1);
 			task->m_splitDistance[0] = 17.5f;
 			task->m_autoSplitDistances = 0;
 			task->m_splitDistance[1] = 200.0f;
@@ -193,7 +206,7 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 			break;
 		case 1:
 			task->m_cascadeCount = most > 3 ? 3 : most;
-			task->m_useWorldSphere[2] = 1;
+			UseWorldSphere(*task.Get(), 2);
 			task->m_splitDistance[0] = 5.0f;
 			task->m_splitDistance[1] = 40.0f;
 			task->m_autoSplitDistances = 0;
