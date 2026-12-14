@@ -15,6 +15,7 @@
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlDisplayCapture.h"
 #include "SlRender/PcDx9/SlFrameProfile.h"
+#include "SlRender/PcDx9/SlDisplay_Platform.h"
 
 // SlModel.cpp's check of the parallel skinning (SART_SKINCHECK)
 extern unsigned int g_SlModel_skinChecked;
@@ -1600,6 +1601,10 @@ namespace
 		// "# shaders <time> <made> <broken>": the scene's shaders compiled at run time (bit 0 the SSAO blur, bit 1 the
 		// tone mapping's measure), made and not
 		fprintf(test.m_pLog, "# shaders %.3f %u %u\n", elapsed, g_SlSceneShaders_statMade, g_SlSceneShaders_statBroken);
+		// "# renderer <time> <asked> <vulkan> <dpiaware>": Direct3D 9 on Vulkan (DXVK) asked for, the device made through
+		// it, and whether the process is DPI aware (the exe's manifest: with either renderer)
+		fprintf(test.m_pLog, "# renderer %.3f %u %u %u\n", elapsed, g_SlDisplay_Vulkan, g_SlDisplay_VulkanUsed,
+			IsProcessDPIAware() ? 1u : 0u);
 		// "# fades <time> <sends> <references> <visibility>": entity colour changes sent blended to the frame's time;
 		// particle references sent blended; race visibility colours drawn blended; frames the track's racer positions
 		// were sent at the frame's time; skid mark tips drawn for physics steps; water quads drawn with a moving fill

@@ -28,6 +28,10 @@ extern IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 // Not from the original game: the uncapped frame rate work (SlDisplay_Platform.cpp).
 extern double g_SlDisplay_MinPresentTime;
 extern unsigned int g_SlDisplay_FullScreenRefresh;
+// Not from the original game: nonzero asks for Direct3D 9 on Vulkan (DXVK, ExternalLibraries\dxvk\SlDxvk.h);
+// g_SlDisplay_VulkanUsed is nonzero when the device was made through it
+extern unsigned int g_SlDisplay_Vulkan;
+extern unsigned int g_SlDisplay_VulkanUsed;
 
 // SlDisplay::Present's data (SlDisplay_Platform_Present): the window IDirect3DDevice9::Present
 // draws to and whether the back buffer flips (no data: the device's own window, flipped)

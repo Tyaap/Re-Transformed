@@ -13,6 +13,7 @@
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlParticle/Common/SlSemaphore.h"
+#include "ExternalLibraries/dxvk/SlDxvk.h"
 #include "SlRender/Common/SlRenderBufferChainBase.h"
 #include "SlRender/Common/SlRenderBuffer.h"
 #include "SlDeviceResourceCache.h"
@@ -46,6 +47,10 @@ double g_SlDisplay_MinPresentTime = 1.0 / 60.0;
 // offers it, else the adapter's desktop rate (0 asks for that: SlDisplay_Platform_FullScreenRefresh). Settings set it
 // (0 by default).
 unsigned int g_SlDisplay_FullScreenRefresh = 60;
+// Not from the original game: Direct3D 9 on Vulkan through DXVK when nonzero (the <vulkan> setting, 0 by default);
+// whether the device was made that way
+unsigned int g_SlDisplay_Vulkan = 0;
+unsigned int g_SlDisplay_VulkanUsed = 0;
 
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
@@ -870,7 +875,13 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 	}
 	else
 	{
-		g_SlDisplay_D3D = Direct3DCreate9(D3D_SDK_VERSION);
+		// not in the original game: DXVK's Direct3D 9 on Vulkan when asked for, the system's when Vulkan can't be used
+		g_SlDisplay_D3D = g_SlDisplay_Vulkan != 0 ? SlDxvk_Direct3DCreate9() : 0;
+		g_SlDisplay_VulkanUsed = g_SlDisplay_D3D != 0;
+		if (g_SlDisplay_D3D == 0)
+		{
+			g_SlDisplay_D3D = Direct3DCreate9(D3D_SDK_VERSION);
+		}
 	}
 	// SlDeviceCaps is D3DCAPS9 for what is read of it
 	D3DCAPS9* const caps = reinterpret_cast<D3DCAPS9*>(&m_caps);
@@ -918,9 +929,15 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 			g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz =
 				SlDisplay_Platform_FullScreenRefresh(adapter, display.m_width, display.m_height);
 		}
-		const DWORD behaviour = (m_caps.m_devCaps & D3DDEVCAPS_PUREDEVICE) != 0
+		DWORD behaviour = (m_caps.m_devCaps & D3DDEVCAPS_PUREDEVICE) != 0
 			? D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_PUREDEVICE
 			: D3DCREATE_HARDWARE_VERTEXPROCESSING;
+		// not in the original game: the loading threads make textures and buffers while the render thread draws. The
+		// system's Direct3D 9 drivers allow that; DXVK's device locks its calls only when asked to
+		if (g_SlDisplay_VulkanUsed != 0)
+		{
+			behaviour |= D3DCREATE_MULTITHREADED;
+		}
 		g_SlDisplay_D3D->CreateDevice(adapter, D3DDEVTYPE_HAL, static_cast<HWND>(display.m_window), behaviour, &g_SlDisplay_Platform_presentParams, &g_SlDisplay_D3DDevice);
 		// not in the original game: the render probe of a benchmark run (SART_RENDER_PROBE)
 		SlRenderProbe_Attach(g_SlDisplay_D3DDevice);

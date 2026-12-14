@@ -14,6 +14,10 @@
       SteamworksSDK (commit "v1.23a").
     zlib 1.3.1 (zlib.net/fossils).
     Audiokinetic Wwise SDK v2012.2 build 4419 (archive.org): include\ and Win32_vc100\Release\lib.
+    DXVK 3.2.1 (github.com/doitsujin/dxvk), the source with its submodules (Vulkan-Headers, SPIRV-Headers,
+      dxbc-spirv, libdisplay-info), each at the commit DXVK's tag pins. What DXVK's meson build generates is made
+      in its generated\: the SPIR-V of its GLSL shaders (with glslang 16.7.0, github.com/KhronosGroup/glslang,
+      kept in toolchains\glslang), version.h, buildenv.h and libdisplay-info's pnp-id-table.c (empty, as on Windows).
 
 
 .PARAMETER Toolchains
@@ -68,6 +72,29 @@ $WWISE_ZIP = 'Wwise_v2012.2_build_4419.zip'
 $WWISE_URL = @(('https://www.saintsrowmods.com/files/' + $WWISE_ZIP),
     ('https://archive.org/download/wwise-2012.2-windows/' + $WWISE_ZIP))
 $WWISE_SHA1 = 'b8a9d39ef30ecf2aa2a9ba8277518de4f3eef399'
+# DXVK and its submodules: GitHub's archives of the tag and of the commits it pins (SHA-256 as downloaded 2026-12-13)
+$DXVK_VERSION = '3.2.1'
+$DXVK_PARTS = @(
+    @{ Name = 'dxvk-3.2.1'; Path = ''; Url = 'https://github.com/doitsujin/dxvk/archive/refs/tags/v3.2.1.tar.gz'
+       Sha256 = '232e5f2f31528c0426a95664f29e5525b61b102f5ffd2ab02cb77b6bfd3dbce7' },
+    @{ Name = 'Vulkan-Headers-6802bb4733b63ed5efd3adb308a6c885ef180ea1'; Path = 'include\vulkan'
+       Url = 'https://github.com/KhronosGroup/Vulkan-Headers/archive/6802bb4733b63ed5efd3adb308a6c885ef180ea1.tar.gz'
+       Sha256 = '9044fbb356160e43201dc2094acb44c8a906722a63a35f48fc0f051579db9bb6' },
+    @{ Name = 'SPIRV-Headers-04f10f650d514df88b76d25e83db360142c7b174'; Path = 'include\spirv'
+       Url = 'https://github.com/KhronosGroup/SPIRV-Headers/archive/04f10f650d514df88b76d25e83db360142c7b174.tar.gz'
+       Sha256 = '1b220e3eec1714f0451b0e3652979bd280edf10893f617837b88e6359a804ded' },
+    @{ Name = 'dxbc-spirv-2ecf5bc90a18faf8ed54d2e54f5bb973fdfc445f'; Path = 'subprojects\dxbc-spirv'
+       Url = 'https://github.com/doitsujin/dxbc-spirv/archive/2ecf5bc90a18faf8ed54d2e54f5bb973fdfc445f.tar.gz'
+       Sha256 = 'dd9a0f1500139aceda7fa2703a95baacf5923860cad843efb6b7a3a9b7008e43' },
+    @{ Name = 'SPIRV-Headers-c8ad050fcb29e42a2f57d9f59e97488f465c436d'; Path = 'subprojects\dxbc-spirv\submodules\spirv_headers'
+       Url = 'https://github.com/KhronosGroup/SPIRV-Headers/archive/c8ad050fcb29e42a2f57d9f59e97488f465c436d.tar.gz'
+       Sha256 = '5b6f38b430f1c68c7395c570053403da14eb4cecc7fcb4040e7a5248c2f63874' },
+    @{ Name = 'libdisplay-info-e31831929007a7b46c4150a43597a2ba73d0db76'; Path = 'subprojects\libdisplay-info'
+       Url = 'https://github.com/doitsujin/libdisplay-info/archive/e31831929007a7b46c4150a43597a2ba73d0db76.tar.gz'
+       Sha256 = 'b5ce21249c1efe5ae16fa8500dc8f62e46c36f8b4b2ac971eeb8ddb0153ce141' }
+)
+$GLSLANG_URL = @('https://github.com/KhronosGroup/glslang/releases/download/16.7.0/glslang-16.7.0-windows-x86_64-release.zip')
+$GLSLANG_SHA256 = '33ac52645145fe2f31f4d7bd451d9b5b8843a38d43efb8945aab49cc9fe28ae1'
 $SEVENZIP_URL = @('https://github.com/ip7z/7zip/releases/download/24.09/7z2409-x64.msi', 'https://www.7-zip.org/a/7z2409-x64.msi')
 $SEVENZIP_SHA256 = 'ec6af1ea0367d16dde6639a89a080a524cebc4d4bedfe00ed0cac4b865a918d8'   # as downloaded 2026-12-02
 
@@ -272,6 +299,74 @@ function Install-Wwise {
     Write-Host "Wwise SDK v2012.2 build 4419 -> $ww"
 }
 
+function Install-Glslang {
+    # glslang, the GLSL compiler DXVK's build runs on its shaders: its release zip unpacked into toolchains\glslang
+    $dir = Join-Path $Toolchains 'glslang'
+    if (-not (Test-Path -LiteralPath "$dir\bin\glslang.exe")) {
+        $zip = Test-Hash (Get-File $GLSLANG_URL "$DL\glslang-16.7.0-windows-x86_64-release.zip") SHA256 $GLSLANG_SHA256
+        Remove-Tree $dir
+        Invoke-SevenZip @('x', '-y', "-o$dir", $zip)
+        Write-Host "glslang 16.7.0 -> $dir"
+    }
+    return "$dir\bin\glslang.exe"
+}
+
+function Install-Dxvk {
+    $dx = "$SdkRoot\dxvk-$DXVK_VERSION"
+    $gen = "$dx\generated"
+    if (Test-Path -LiteralPath "$gen\done.txt") { return }
+    # the source: DXVK's tag, each submodule in its place
+    foreach ($part in $DXVK_PARTS) {
+        $target = if ($part.Path) { "$dx\$($part.Path)" } else { $dx }
+        if (Test-Path -LiteralPath "$target\README.md") { continue }
+        $tgz = Test-Hash (Get-File @($part.Url) "$SdkDL\dxvk\$($part.Name).tar.gz") SHA256 $part.Sha256
+        $work = "$SdkDL\dxvk_tar"
+        Remove-Tree $work
+        Invoke-SevenZip @('x', '-y', "-o$work", $tgz)
+        Invoke-SevenZip @('x', '-y', "-o$work\files", "$work\$($part.Name).tar")
+        Copy-Tree "$work\files\$($part.Name)" $target
+        Remove-Tree $work
+    }
+    # what DXVK's meson build generates
+    Remove-Tree $gen
+    New-Item -ItemType Directory -Force -Path $gen | Out-Null
+    $utf8 = New-Object Text.UTF8Encoding $false
+    [IO.File]::WriteAllText("$gen\version.h", "#pragma once`n`n#define DXVK_VERSION `"v$DXVK_VERSION`"`n", $utf8)
+    [IO.File]::WriteAllText("$gen\buildenv.h", "#pragma once`n`n#define DXVK_TARGET `"x86`"`n#define DXVK_COMPILER `"msvc`"`n#define DXVK_COMPILER_VERSION `"v145`"`n", $utf8)
+    # libdisplay-info's tool\gen-search-table.py with no pnp.ids (hwdata), as on Windows: no manufacturer names
+    [IO.File]::WriteAllText("$gen\pnp-id-table.c", "#include <string.h>`n#include <stdint.h>`n`nconst char *`npnp_id_table(const char *key);`n`nconst char *`npnp_id_table(const char *key)`n{`n    (void)key;`n    return NULL;`n}`n", $utf8)
+    # the shaders each module's meson.build lists, compiled as its glsl_generator does
+    $glslang = Install-Glslang
+    foreach ($module in @('dxvk', 'd3d9')) {
+        $dir = "$dx\src\$module"
+        $list = [regex]::Matches((Get-Content -LiteralPath "$dir\meson.build" -Raw), "'([^']+\.(comp|frag|vert|geom))'")
+        foreach ($m in $list) {
+            $src = Join-Path $dir $m.Groups[1].Value
+            $name = [IO.Path]::GetFileNameWithoutExtension($src)
+            & $glslang --quiet --target-env vulkan1.3 --vn $name $src -o "$gen\$name.h"
+            if ($LASTEXITCODE -ne 0) { Fail "glslang failed on $src" }
+        }
+    }
+    # only what the game's build of it uses (recon\ExternalLibraries\dxvk\PcDx9\dxvk_PcDx9_10.vcxproj): Direct3D 9 on
+    # Windows. Not Direct3D 8, 10 and 11 or DXGI (but the headers of the last two: util\com\com_guid.cpp names their
+    # interfaces), the other platforms' window systems and headers, the submodules' tests, tools and registries
+    foreach ($api in @('src\d3d11', 'src\dxgi')) {
+        Get-ChildItem -LiteralPath "$dx\$api" -Recurse -File | Where-Object { $_.Extension -ne '.h' } | Remove-Item -Force
+    }
+    foreach ($unused in @('src\d3d8', 'src\d3d10', 'src\wsi\sdl2', 'src\wsi\sdl3',
+            'src\wsi\glfw', 'src\wsi\wayland', 'src\wsi\xcb', 'include\native', 'subprojects\dxbc-spirv\tests',
+            'subprojects\dxbc-spirv\tools', 'subprojects\libdisplay-info\test', 'subprojects\libdisplay-info\tool',
+            'subprojects\libdisplay-info\di-edid-decode')) {
+        Remove-Tree "$dx\$unused"
+    }
+    foreach ($headers in @('include\vulkan', 'include\spirv', 'subprojects\dxbc-spirv\submodules\spirv_headers')) {
+        Get-ChildItem -LiteralPath "$dx\$headers" | Where-Object { $_.Name -ne 'include' -and $_.Name -notlike 'LICENSE*' } |
+            ForEach-Object { Remove-Tree $_.FullName }
+    }
+    [IO.File]::WriteAllText("$gen\done.txt", "DXVK $DXVK_VERSION`n", $utf8)
+    Write-Host "DXVK $DXVK_VERSION source and generated headers -> $dx"
+}
+
 # ---- main ----
 
 New-Item -ItemType Directory -Force -Path $DL, $SdkDL | Out-Null
@@ -279,7 +374,8 @@ $script:SevenZip = Install-SevenZip
 Install-Steamworks
 Install-Zlib
 Install-Wwise
-$missing = @("$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
+Install-Dxvk
+$missing = @("$SdkRoot\dxvk-$DXVK_VERSION\generated\done.txt", "$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
              "$SdkRoot\zlib-1.3.1\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
              "$SdkRoot\wwise_v2012.2_4419\Win32_vc100\Release\lib\AkSoundEngine.lib") | Where-Object { -not (Test-Path -LiteralPath $_) }
 if ($missing) { Fail ('missing: ' + ($missing -join ', ')) }

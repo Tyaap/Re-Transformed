@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DXVK 3.2.1 (github.com/doitsujin/dxvk, zlib licence): Direct3D 9 on Vulkan, linked into the game (the <vulkan>
+     setting chooses it). tools\setup.ps1 fetches the source with its submodules into toolchains\sdk\dxvk-3.2.1 and
+     generates there what DXVK's meson build would (generated\: the SPIR-V of its GLSL shaders, version.h, buildenv.h,
+     libdisplay-info's empty pnp-id-table.c). The modules of DXVK's d3d9.dll: util, spirv, vulkan, wsi (win32),
+     dxvk, d3d9, dxbc-spirv (SM3 and SPIR-V) and libdisplay-info. d3d9_main.cpp, the DLL's exports, is left out:
+     ..\SlDxvk.cpp is the game's way in. Not the game's settings (Sart.Cpp.props): DXVK's own, as its meson build
+     gives them (C++17, SSE2, exceptions), its warnings that MSVC gives at level 3 off (conversions, signed and
+     unsigned mixes, the empty dxbc_spv_unreachable() macro argument). -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{E8632C05-832F-4B61-A0B5-F0158AE71E46}</ProjectGuid>
+    <RootNamespace>dxvk</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <SartRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\..'))\</SartRoot>
+    <SartRecon>$(SartRoot)recon\</SartRecon>
+    <SartToolchains Condition="'$(SartToolchains)'=='' and '$(SART_TOOLCHAINS)'!=''">$(SART_TOOLCHAINS)\</SartToolchains>
+    <SartToolchains Condition="'$(SartToolchains)'==''">$(SartRoot)toolchains\</SartToolchains>
+    <SartSdk>$(SartToolchains)sdk\</SartSdk>
+    <DxvkRoot>$(SartSdk)dxvk-3.2.1\</DxvkRoot>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>NotSet</CharacterSet>
+    <UseOfMfc>false</UseOfMfc>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(SartRoot)build\PcDx9\$(Configuration)\lib\</OutDir>
+    <IntDir>$(SartRoot)build\PcDx9\$(Configuration)\obj\dxvk\</IntDir>
+    <TargetName>dxvk</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <!-- optimised in Debug too: the game's Debug build still draws at a usable rate -->
+      <Optimization>MaxSpeed</Optimization>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+      <WarningLevel>Level3</WarningLevel>
+      <DisableSpecificWarnings>4003;4018;4101;4146;4244;4267;4319;4805;4838;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <AdditionalOptions>/utf-8 /bigobj /Zc:__cplusplus /permissive- %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions>NOMINMAX;_WIN32_WINNT=0xa00;DXVK_WSI_WIN32;DXBC_SPV_ENABLE_SM3;DXBC_SPV_ENABLE_SPIRV;_CRT_SECURE_NO_WARNINGS;static_array=;ssize_t=ptrdiff_t;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(DxvkRoot)generated;$(DxvkRoot)include;$(DxvkRoot)include\vulkan\include;$(DxvkRoot)include\spirv\include;$(DxvkRoot)subprojects\dxbc-spirv;$(DxvkRoot)subprojects\libdisplay-info\include;$(DxvkRoot)subprojects\libdisplay-info;$(DxvkRoot)src\d3d9;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DebugInformationFormat></DebugInformationFormat>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Lib>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlDxvk.cpp" />
+    <ClCompile Include="$(DxvkRoot)generated\pnp-id-table.c" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_adapter.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_annotation.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_bridge.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_buffer.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_common_buffer.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_common_texture.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_constant_buffer.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_constant_copy.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_cursor.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_device.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_fixed_function.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_format.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_format_helpers.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_hud.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_initializer.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_interface.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_interop.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_monitor.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_names.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_on_12.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_options.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_query.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_shader.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_shader_analysis.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_shader_validator.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_state.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_stateblock.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_surface.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_swapchain.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_swvp_emu.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_texture.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_util.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_vertex_declaration.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_volume.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_window.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_access.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_adapter.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_allocator.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_barrier.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_buffer.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_cmdlist.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_compute.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_constant_state.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_context.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_cs.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_descriptor_heap.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_descriptor_info.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_descriptor_pool.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_descriptor_worker.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_device.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_device_filter.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_device_info.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_fence.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_format.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_framebuffer.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_gpu_event.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_gpu_query.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_graphics.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_hang.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_image.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_implicit_resolve.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_instance.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_memory.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_meta_blit.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_meta_clear.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_meta_copy.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_meta_mipgen.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_meta_resolve.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_openvr.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_openxr.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_options.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_pipelayout.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_pipemanager.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_platform_exts.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_presenter.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_queue.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_sampler.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_shader.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_shader_builtin.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_shader_cache.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_shader_io.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_shader_ir.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_shader_key.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_shader_spirv.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_signal.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_sparse.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_staging.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_stats.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_swapchain_blitter.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_unbound.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\dxvk_util.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\hud\dxvk_hud.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\hud\dxvk_hud_font.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\hud\dxvk_hud_item.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\dxvk\hud\dxvk_hud_renderer.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\spirv\spirv_code_buffer.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\com\com_destruction_notifier.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\com\com_guid.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\com\com_private_data.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\config\config.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\log\log.cpp">
+      <ObjectFileName>$(IntDir)dxvk_log.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(DxvkRoot)src\util\log\log_debug.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\sha1\sha1.c" />
+    <ClCompile Include="$(DxvkRoot)src\util\sha1\sha1_util.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\sync\sync_recursive.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\sync\sync_scoped.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\thread.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\util_env.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\util_file.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\util_flush.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\util_gdi.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\util_luid.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\util_matrix.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\util_shared_res.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\util_sleep.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\util_string.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\util\util_unmap.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\vulkan\vulkan_loader.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\vulkan\vulkan_names.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\wsi\win32\wsi_monitor_win32.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\wsi\win32\wsi_platform_win32.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\wsi\win32\wsi_window_win32.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\wsi\wsi_edid.cpp" />
+    <ClCompile Include="$(DxvkRoot)src\wsi\wsi_platform.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\ir.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\ir_builder.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\ir_disasm.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\ir_divergence.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\ir_dominance.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\ir_legalize.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\ir_serialize.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\ir_utils.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_arithmetic.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_buffer_indexing.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_buffer_kind.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_cfg_cleanup.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_cfg_convert.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_conditions.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_cse.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_derivative.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_descriptor_indexing.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_eval.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_function.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_lower_consume.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_lower_io.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_lower_min16.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_propagate_resource_types.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_propagate_types.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_remove_unused.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_scalarize.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_scratch.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_ssa.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\ir\passes\ir_pass_sync.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\sm3\sm3_converter.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\sm3\sm3_disasm.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\sm3\sm3_io_map.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\sm3\sm3_parser.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\sm3\sm3_registers.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\sm3\sm3_resources.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\sm3\sm3_types.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\spirv\spirv_builder.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\spirv\spirv_mapping.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\util\util_float16.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\util\util_log.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\util\util_md5.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\dxbc-spirv\util\util_swizzle.cpp" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\cta-vic-table.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\cta-vic.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\cta.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\cvt.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\displayid.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\displayid2.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\dmt-table.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\dmt.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\edid.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\gtf.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\hdmi-vic.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\info.c" />
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\log.c">
+      <ObjectFileName>$(IntDir)libdisplay-info_log.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(DxvkRoot)subprojects\libdisplay-info\memory-stream.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlDxvk.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
+</Project>

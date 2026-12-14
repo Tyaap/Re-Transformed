@@ -3,7 +3,8 @@
 # once after them. -To is metres, or t<n>: the first car's nth transform. By default the window is the straight before
 # the first transform gate (700 m), the first water section, to the gate at its end (t2: boat back to car); -Seconds
 # is only the longest a run may take:
-#   .\tests\render_bench.ps1 [-Runs 3] [-Window 1366x768] [-Label name] [-Probe]
+#   .\tests\render_bench.ps1 [-Runs 3] [-Window 1366x768] [-Label name] [-Probe] [-Vulkan]
+# -Vulkan runs it on Direct3D 9 through DXVK (the harness's vulkan mode, also uncapped).
 # -Probe first makes an extra run, not averaged, that writes build\tests\bench\<label>_probe.txt (SlRenderProbe.h)
 # and names it with tests\render_probe.py. Results: build\tests\bench\<label>.txt.
 param(
@@ -15,13 +16,15 @@ param(
     [string]$To = "t2",
     [int]$Seconds = 90,
     [string]$Exe = "",
-    [switch]$Probe
+    [switch]$Probe,
+    [switch]$Vulkan
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root "build\tests\bench"
 New-Item -ItemType Directory -Force $out | Out-Null
 $columns = "renderMs", "renderCpuMs", "gpuMs", "mainMs", "presentMs"
+$mode = $(if ($Vulkan) { "vulkan" } else { "uncapped" })
 $lines = @()
 $all = @{}
 foreach ($c in $columns + "fps") { $all[$c] = @() }
@@ -30,14 +33,14 @@ for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
     $env:SART_BENCH = "$From,$To"
     if ($run -eq 0) { $env:SART_RENDER_PROBE = Join-Path $out "${Label}_probe.txt" }
     try {
-        $harness = @{ Modes = "uncapped"; Seconds = $Seconds; Race = "0,1"; Window = $Window }
+        $harness = @{ Modes = $mode; Seconds = $Seconds; Race = "0,1"; Window = $Window }
         if ($Exe -ne "") { $harness.Exe = $Exe }
         & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${Label}_run$run.log")
     } finally {
         Remove-Item Env:SART_SEED, Env:SART_BENCH -ErrorAction SilentlyContinue
         Remove-Item Env:SART_RENDER_PROBE -ErrorAction SilentlyContinue
     }
-    $rows = Import-Csv (Join-Path $root "build\tests\game\uncapped\frametimes.csv") | Where-Object { $_.bench -eq "1" }
+    $rows = Import-Csv (Join-Path $root "build\tests\game\$mode\frametimes.csv") | Where-Object { $_.bench -eq "1" }
     if ($run -eq 0) { continue }  # the probe's run: its hooks add time
     if ($rows.Count -lt 100) { $lines += "run $run`: only $($rows.Count) frames in the window"; continue }
     $text = "run $run`: $($rows.Count) frames"

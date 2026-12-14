@@ -6,4 +6,12 @@
       </requestedPrivileges>
     </security>
   </trustInfo>
+  <!-- not in the original game: DPI aware per monitor (version 2 from Windows 10 1703, else version 1), so Windows
+       leaves the game's pixels alone on a scaled desktop, with either renderer -->
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2, PerMonitor</dpiAwareness>
+    </windowsSettings>
+  </application>
 </assembly>

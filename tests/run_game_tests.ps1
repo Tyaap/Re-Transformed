@@ -98,6 +98,8 @@ $modeTable = @{
     "shadow5" = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SHADOWLEVEL = "5" }
     # the lowest texture level (TEXTURELEVEL: <setup><texturelevel>): the files' two largest levels left out
     "texture0" = @{ SART_VSYNC = "0"; TEXTURELEVEL = "0" }
+    # Direct3D 9 on Vulkan (DXVK, linked into the game: the <vulkan> setting), uncapped; DXVK's log in the run's folder
+    "vulkan" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
 }
 
 function Save-Shot($process, $path) {
@@ -158,7 +160,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "DXVK_LOG_PATH", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { if ($entry.Key -like "SART_*") { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") } }
@@ -178,6 +180,8 @@ foreach ($mode in $Modes.Split(",")) {
     [Environment]::SetEnvironmentVariable("SART_WINDOWED", $Window, "Process")
     [Environment]::SetEnvironmentVariable("SART_SELFTEST_LOG", $logPath, "Process")
     [Environment]::SetEnvironmentVariable("SART_SELFTEST_SECONDS", "$Seconds", "Process")
+    # DXVK's log (d3d9.log) in the run's folder, not Documents\SART
+    [Environment]::SetEnvironmentVariable("DXVK_LOG_PATH", $dir, "Process")
     # per-frame CPU and GPU times (SlFrameProfile.h), and the managers' costs in the log
     [Environment]::SetEnvironmentVariable("SART_FRAMETIME_LOG", (Join-Path $dir "frametimes.csv"), "Process")
     if (-not $WithIntro) { [Environment]::SetEnvironmentVariable("SART_SKIPINTRO", "1", "Process") }
@@ -451,6 +455,16 @@ foreach ($mode in $Modes.Split(",")) {
         Result $mode "run-time shaders" ($shaderBroken -eq 0) $shaderText
     }
     else { Result $mode "run-time shaders" $false "not logged" }
+    # the renderer ("# renderer <time> <asked> <vulkan> <dpiaware>"): a mode that asks for Vulkan has its device made
+    # through DXVK, the others the system's Direct3D 9; the game is DPI aware with either (Windows does not scale it)
+    $rendererMatch = [regex]::Matches($text, "(?m)^# renderer [0-9.]+ ([0-9]+) ([0-9]+) ([0-9]+)") | Select-Object -Last 1
+    $vulkanAsked = $modeTable.ContainsKey($mode) -and $modeTable[$mode].SART_VULKAN -eq "1"
+    if ($rendererMatch) {
+        $vulkanUsed = $rendererMatch.Groups[2].Value -ne "0"
+        $dpiAware = $rendererMatch.Groups[3].Value -ne "0"
+        Result $mode "renderer" ($vulkanUsed -eq $vulkanAsked -and $dpiAware) ("{0}, {1}" -f $(if ($vulkanUsed) { "Vulkan (DXVK)" } else { "Direct3D 9" }), $(if ($dpiAware) { "DPI aware" } else { "not DPI aware" }))
+    }
+    else { Result $mode "renderer" $false "not logged" }
     # -TexCheck: every texture the game made from a file matches D3DX's to the byte ("ok"), or D3DX failed on it too. A
     # block format's levels under 4 pixels a side are the exception ("near<n>": their pixels n of 255 apart at most):
     # D3DX decoded them and encoded them again, a little lossily, where the game now keeps the file's blocks; the

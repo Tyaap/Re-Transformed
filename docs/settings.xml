@@ -13,6 +13,7 @@
         <fullscreen>2</fullscreen>
         <maxfps>0</maxfps>
         <vsync>1</vsync>
+        <vulkan>0</vulkan>
     </screenmode>
     <setup>
         <waterlevel>2</waterlevel>

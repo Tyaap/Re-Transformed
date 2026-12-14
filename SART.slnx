@@ -45,6 +45,7 @@
     <Project Path="recon/ATG/SumoLibraries/Sdk/SlUtils/PcDx9/SlUtils_PcDx9_10.vcxproj" />
   </Folder>
   <Folder Name="/ExternalLibraries/">
+    <Project Path="recon/ExternalLibraries/dxvk/PcDx9/dxvk_PcDx9_10.vcxproj" />
     <Project Path="recon/ExternalLibraries/zlib/PcDx9/zlib_PcDx9_10.vcxproj" />
   </Folder>
   <Folder Name="/ExternalLibraries/cri/">
