@@ -70,7 +70,6 @@ public:
 		}
 	}
 
-
 private:
 	void Init()
 	{

@@ -7,6 +7,7 @@
 #include "SeManagerBase.h"
 #include "SeNodeRelease.h"
 #include "SeTArray.h"
+#include "SeSceneGraph/Common/SeGraphNode.h"
 #include <windows.h>
 #include "SlCore/Common/SlDebug.h"
 
@@ -187,6 +188,11 @@ unsigned int RttiSlRegisterHandler(void* resource, unsigned int, void*, unsigned
 			instanceNode = record;
 		}
 	}
+	// Not in the original: the hooks run under the scene graph's lock. SeGraphNode's hook links the node under its
+	// parent (a live graph while a level loads) before the class's own hooks have set it up (a trigger phantom's
+	// collision phantom is still the file's pointer); the cache rebuild (Cache::DoCleanGraph) takes the same lock,
+	// so the main thread's walks only meet the node once it is whole.
+	SeGraphNode::m_ClassMutex.Lock();
 	if (instanceNode != 0)
 	{
 		instanceNode->m_pOnCreateObjectFromFile(object);
@@ -196,6 +202,7 @@ unsigned int RttiSlRegisterHandler(void* resource, unsigned int, void*, unsigned
 	{
 		all &= chain[count]->m_pOnCreateObjectFromFile(object);
 	}
+	SeGraphNode::m_ClassMutex.Unlock();
 	if (registered != 0)
 	{
 		registered->RegisterNode();

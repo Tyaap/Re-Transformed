@@ -1889,10 +1889,12 @@ namespace
 		SeTickRate::g_statCamSnaps = 0;
 		SeTickRate::g_statCamSnapFlags = 0;
 		SeTickRate::g_statCamCuts = 0;
-		// "# hud <time> <moved> <turned> <scaled> <animated>": HUD markers and animations at the frame's time,
-		// summed over this second's frames
-		fprintf(test.m_pLog, "# hud %.3f %u %u %u %u\n", elapsed, SeTickRate::g_statHudMoved, SeTickRate::g_statHudTurned,
-			SeTickRate::g_statHudScaled, SeTickRate::g_statHudAnimated);
+		// "# hud <time> <moved> <turned> <scaled> <animated> <compared> <still>": HUD markers and animations at the frame's
+		// time, summed over this second's frames; moving markers drawn in two frames running, and those not moved between
+		fprintf(test.m_pLog, "# hud %.3f %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statHudMoved, SeTickRate::g_statHudTurned,
+			SeTickRate::g_statHudScaled, SeTickRate::g_statHudAnimated, SeTickRate::g_statHudCompared, SeTickRate::g_statHudStill);
+		SeTickRate::g_statHudCompared = 0;
+		SeTickRate::g_statHudStill = 0;
 		SeTickRate::g_statHudMoved = 0;
 		SeTickRate::g_statHudTurned = 0;
 		SeTickRate::g_statHudScaled = 0;
@@ -1922,6 +1924,13 @@ namespace
 			SeTickRate::g_statMapFrames, SeTickRate::g_statCamSpans);
 		SeTickRate::g_statMapFrames = 0;
 		SeTickRate::g_statCamSpans = 0;
+		// "# flares <time> <tests> <read> <pending>": lens flare occlusion tests, those that read their query's answer,
+		// and those whose answer was not back yet
+		fprintf(test.m_pLog, "# flares %.3f %u %u %u\n", elapsed, SeTickRate::g_statFlareTests, SeTickRate::g_statFlareRead,
+			SeTickRate::g_statFlarePending);
+		SeTickRate::g_statFlareTests = 0;
+		SeTickRate::g_statFlareRead = 0;
+		SeTickRate::g_statFlarePending = 0;
 		SeTickRate::g_statScreenFrames = 0;
 		SeTickRate::g_statVehicleFrames = 0;
 		SeTickRate::g_statFillFrames = 0;

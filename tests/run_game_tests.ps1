@@ -441,6 +441,15 @@ foreach ($mode in $Modes.Split(",")) {
         $detail = "markers moved {0}, turned {1}, scaled {2}; animations shown {3} (object frames over {4} s)" -f $sum[0], $sum[1], $sum[2], $sum[3], $hudLines.Count
         if ($Hud -and $racing) { Result $mode "HUD at frame time" ($sum[0] -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
     }
+    # the HUD markers each frame ("# hud ... <compared> <still>"): a marker moving at the tick and drawn in two frames
+    # running must have moved between them (at most 1% held), so the HUD moves every frame however few ticks fall between
+    $hudFrames = @([regex]::Matches($text, "(?m)^# hud ([0-9.]+) [0-9]+ [0-9]+ [0-9]+ [0-9]+ ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($hudFrames.Count -gt 0) {
+        $compared = 0; $still = 0
+        foreach ($m in $hudFrames) { $compared += [int]$m.Groups[2].Value; $still += [int]$m.Groups[3].Value }
+        $detail = "{0} of {1} moving markers held from the frame before ({2:F2}%)" -f $still, $compared, $(if ($compared -gt 0) { 100.0 * $still / $compared } else { 0 })
+        if ($Hud -and $racing) { Result $mode "HUD every frame" ($compared -gt 0 -and $still -le $compared / 100) $detail } else { $report.Add("    HUD every frame: " + $detail) }
+    }
     # the physics rate ("# rate=N"): judged when the mode sets it (SART_SIMRATE, or PHYSICSRATE's settings file);
     # otherwise the settings file's (the player's, or SART_SETTINGS's) is only reported
     $rateMatch = [regex]::Match($text, "(?m)^# rate=([0-9]+)")

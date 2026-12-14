@@ -370,16 +370,16 @@ void SlRenderContext::ResetStateCache()
 	m_pVertexShader = 0;
 }
 
-// The device reset: when no other thread holds the device, everything bound is released, the default
-// targets give up their surfaces and every listener its device objects. A successful reset takes the new
-// back buffer (and its size) for the default targets and lets the listeners make their objects again;
-// the query comes back too. Either way the buffers in the context's lists are told. When the device was
-// busy, the value stays set and no primitive is submitted.
 namespace
 {
 	void SlDisplayCapture_ReleaseSurfaces();
 }
 
+// The device reset: when no other thread holds the device, everything bound is released, the default
+// targets give up their surfaces and every listener its device objects. A successful reset takes the new
+// back buffer (and its size) for the default targets and lets the listeners make their objects again;
+// the query comes back too. Either way the buffers in the context's lists are told. When the device was
+// busy, the value stays set and no primitive is submitted.
 void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 {
 	// (the frame captures' default pool surface would fail the reset: made again at the next capture)

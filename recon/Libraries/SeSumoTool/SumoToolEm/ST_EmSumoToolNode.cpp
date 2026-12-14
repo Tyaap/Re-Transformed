@@ -68,6 +68,9 @@ namespace
 		float m_last[5];
 		float m_saved[5];
 		unsigned int m_moved;
+		// self test: the frame (SeTickRate::g_frameSerial) the marker was last drawn in, and where
+		unsigned int m_shownFrame;
+		float m_shown[2];
 	};
 	const unsigned int kSumoToolFrameValues = 5;
 	const unsigned int kSumoToolFrameSlots = 256;  // the name tags, arrows and markers, and the mini map's 26 icons (four views in a split screen)
@@ -164,10 +167,6 @@ namespace
 			}
 			CurrentKeyFrameState& state = slot.m_pObject->m_state;
 			SumoToolFrame_ReadSlot(slot);
-			if (shift == 0.0f)
-			{
-				continue;
-			}
 			float d[kSumoToolFrameValues];
 			for (unsigned int v = 0; v < kSumoToolFrameValues; ++v)
 			{
@@ -182,8 +181,31 @@ namespace
 				d[2] += 2.0f * kSumoToolFrame_Pi;
 			}
 			unsigned int parts = 0;
-			if ((slot.m_parts & SumoToolFrame_Position) != 0 && (d[0] != 0.0f || d[1] != 0.0f)
-				&& fabsf(d[0]) <= kSumoToolFrame_Jump && fabsf(d[1]) <= kSumoToolFrame_Jump)
+			const bool moving = (slot.m_parts & SumoToolFrame_Position) != 0 && (d[0] != 0.0f || d[1] != 0.0f)
+				&& fabsf(d[0]) <= kSumoToolFrame_Jump && fabsf(d[1]) <= kSumoToolFrame_Jump;
+			// self test: a moving marker drawn in the frame before too should be somewhere else now (counted once a
+			// frame: a split screen's windows each draw the HUD)
+			if ((slot.m_parts & SumoToolFrame_Position) != 0 && slot.m_shownFrame != SeTickRate::g_frameSerial)
+			{
+				const float x = moving ? slot.m_now[0] + d[0] * shift : slot.m_now[0];
+				const float y = moving ? slot.m_now[1] + d[1] * shift : slot.m_now[1];
+				if (moving && slot.m_shownFrame + 1 == SeTickRate::g_frameSerial)
+				{
+					++SeTickRate::g_statHudCompared;
+					if (x == slot.m_shown[0] && y == slot.m_shown[1])
+					{
+						++SeTickRate::g_statHudStill;
+					}
+				}
+				slot.m_shownFrame = SeTickRate::g_frameSerial;
+				slot.m_shown[0] = x;
+				slot.m_shown[1] = y;
+			}
+			if (shift == 0.0f)
+			{
+				continue;
+			}
+			if (moving)
 			{
 				parts |= SumoToolFrame_Position;
 				++SeTickRate::g_statHudMoved;
@@ -544,6 +566,7 @@ void SumoToolFrame_Track(unsigned int hash, unsigned int parts)
 		free->m_parts = parts;
 		free->m_readTick = 0;
 		free->m_moved = 0;
+		free->m_shownFrame = 0;
 	}
 }
 

@@ -52,11 +52,14 @@ public:
 	// the context is passed and not used
 	void BeginOcclusionQuery(SlRenderContext& context);  // 0x00530BD0
 	void EndOcclusionQuery(SlRenderContext& context);  // 0x00530BF0
+	// Not in the original: reads the answer of the query in flight if it is back (m_lastSamples); whether a new query
+	// can be issued (none in flight)
+	int PollOcclusion(SlRenderContext& context);
 	void SetTarget(SlRenderContext& context, const SlResPtr<SlTexture>& target);  // 0x00532610
 	void SetState(SlRenderContext& context, const SlLensFlareState& state);  // 0x005334F0
 
 	IDirect3DQuery9* m_pQuery; // +0x108 the occlusion query
-	char m_unknown10C[0x4];
+	int m_queryInFlight; // +0x10C not in the original: the query was issued and its answer not read yet
 	SlLensFlareState m_state; // +0x110
 	SlStringT<char> m_textureName; // +0x640
 	int m_bufferIndex; // +0x660 the primitive being filled
@@ -65,7 +68,8 @@ public:
 	int m_hasFixedPosition; // +0x670
 	SlSimdMath::SlVector4 m_fixedPosition; // +0x680
 	float m_visibility; // +0x690
-	char m_unknown694[0xC];
+	unsigned int m_lastSamples; // +0x694 not in the original: the samples of the newest answer read
+	char m_unknown698[0x8];
 };
 
 // What every lens flare task shares (one allocated on first use, 0xC bytes).

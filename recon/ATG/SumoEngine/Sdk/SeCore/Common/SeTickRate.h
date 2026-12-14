@@ -55,6 +55,8 @@ namespace SeTickRate
 	// how far (seconds) the frame's time is past the last 60 Hz tick, negative when behind it.
 	// The HUD moves the markers it placed at the tick by it (SumoToolFrame_Track).
 	extern float g_frameOffset;
+	// counts the frames built (SeWindow.cpp, as it sets g_frameOffset)
+	extern unsigned int g_frameSerial;
 	// self test: window camera records that started a new blend (and why: 1 new, 2 other camera, 4 skipped ticks,
 	// 8 snapped this tick, 16 snap asked), and frames that cut the blend (over 10 m or 90 degrees)
 	extern unsigned int g_statCamSnaps;
@@ -66,6 +68,10 @@ namespace SeTickRate
 	extern unsigned int g_statHudTurned;
 	extern unsigned int g_statHudScaled;
 	extern unsigned int g_statHudAnimated;
+	// self test: HUD markers moving at the tick (position) drawn in two frames running, and those of them drawn
+	// where they were in the frame before (SumoToolFrame_Apply): with a frame rate under the physics rate, none
+	extern unsigned int g_statHudCompared;
+	extern unsigned int g_statHudStill;
 	// self test: the menu test script's steps made so far (SART_MENUKEYS), for captures at a press ("5p")
 	extern unsigned int g_testMenuPresses;
 	// self test: water views drawn (render thread), and those drawn moved back to the frame's time
@@ -96,6 +102,10 @@ namespace SeTickRate
 	extern unsigned int g_statScreenFrames;
 	// self test: vehicle lights and tank tracks drawn at the frame's time
 	extern unsigned int g_statVehicleFrames;
+	// self test: lens flare occlusion tests, those whose query answer was read, and those still waiting for it
+	extern unsigned int g_statFlareTests;
+	extern unsigned int g_statFlareRead;
+	extern unsigned int g_statFlarePending;
 	// self test: mini map tracks drawn with the camera at the frame's time
 	extern unsigned int g_statMapFrames;
 	// self test: window cameras drawn blended over a whole 60 Hz tick (moved only by the 60 Hz update: the intro)

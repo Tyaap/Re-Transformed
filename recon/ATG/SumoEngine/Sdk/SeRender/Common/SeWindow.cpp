@@ -974,6 +974,7 @@ void SeWindowManager_InterpolateRenderFrame()
 	times[1] = past > 0.0f ? past : 0.0f;
 	SlRenderer::AddRenderTask(&g_SeRenderBehindTask, &SeRenderBehindTask::Set, times, sizeof(times));
 	SeTickRate::g_frameOffset = times[1] - times[0];
+	++SeTickRate::g_frameSerial;
 	// the windows' clocks: each 60 Hz tick moved them by the clock's step (none when paused), so the frame's offset
 	// from the tick, in 60 Hz steps, moves them that share of it
 	SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;

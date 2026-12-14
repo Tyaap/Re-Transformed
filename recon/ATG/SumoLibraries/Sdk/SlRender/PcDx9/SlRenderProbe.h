@@ -8,7 +8,8 @@
 //     its stack (for time inside the driver), raw for tests\render_probe.py to name from the .map file
 //   - the GPU's time by pass: a timestamp query where render target 0 changes, around StretchRect and
 //     GetRenderTargetData and at the frame's start and end, with the target, the depth buffer, the draws and the game
-//     code that set it (the same queries under Direct3D 9 and DXVK, so the two can be compared pass by pass)
+//     code that set it (the same queries under Direct3D 9 and DXVK, so the two can be compared pass by pass); not with
+//     SART_RENDER_PROBE_NOGPU set
 //   - the vertex and index buffer locks by kind (discard, no overwrite, other): how many and how many bytes
 // The file is written when the game closes.
 struct IDirect3DDevice9;

@@ -1,6 +1,7 @@
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeLensFlareNode.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeRender/Common/SeTexture.h"
 #include "SeSceneGraph/Common/SeTransform.h"
@@ -217,6 +218,41 @@ unsigned int SlSceneTask_LensFlare::GetOcclusionResult(SlRenderContext& context,
 	return result;
 }
 
+// Not in the original: the original (GetOcclusionResult without waiting) read the last frame's query and began it
+// again at once; an answer not back yet read as no samples (the flare hidden), and the query begun again lost it. With
+// several frames in flight (high frame rates, DXVK) most answers were not back a frame later, so the flare flickered
+// or stayed hidden. Here a query in flight is left to finish, and the newest answer read is kept meanwhile.
+int SlSceneTask_LensFlare::PollOcclusion(SlRenderContext& context)
+{
+	if (m_pQuery == 0)
+	{
+		context.m_pDevice->CreateQuery(D3DQUERYTYPE_OCCLUSION, &m_pQuery);
+		m_queryInFlight = 0;
+	}
+	if (m_pQuery == 0)
+	{
+		return 0;
+	}
+	if (m_queryInFlight == 0)
+	{
+		return 1;
+	}
+	DWORD samples = 0;
+	const HRESULT status = m_pQuery->GetData(&samples, sizeof(samples), 0);
+	if (status == S_FALSE)
+	{
+		++SeTickRate::g_statFlarePending;
+		return 0;
+	}
+	m_queryInFlight = 0;
+	if (status == S_OK)
+	{
+		m_lastSamples = samples;
+		++SeTickRate::g_statFlareRead;
+	}
+	return 1;
+}
+
 // Read back from a file: the flare is rebuilt.
 void SeInstanceLensFlareNode::OnDeSerialised()
 {
@@ -243,6 +279,10 @@ void SlLensFlareDeviceListener::OnDeviceLost(SlRenderContext&)
 	{
 		owner->m_pQuery->Release();
 		owner->m_pQuery = 0;
+	}
+	if (owner != 0)
+	{
+		owner->m_queryInFlight = 0;
 	}
 }
 
@@ -882,7 +922,8 @@ void SeInstanceLensFlareNode::RefreshTask_Task(SlRenderContext& context, void* d
 
 // a camera-facing quad of the definition's query size at the flare's position,
 // inside this window's task's occlusion query; the samples that passed, against those expected,
-// are the task's visibility. Without g_SlLensFlareWaitForQuery the result read is the last frame's.
+// are the task's visibility. Without g_SlLensFlareWaitForQuery the result read is the newest answer back, and the
+// quad is drawn in a new query only once the last one has answered (PollOcclusion; not as in the original).
 void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSimdMath::SlMatrix4& world)
 {
 	if (GetDefinitionPtr() == 0)
@@ -901,78 +942,85 @@ void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSi
 	{
 		return;
 	}
-	unsigned int before = 0xFFFFFFFF;
-	unsigned int after = 0xFFFFFFFF;
+	SlSceneTask_LensFlare* const task = found->second.Get();
+	unsigned int samples = 0xFFFFFFFF;
+	int issue = 1;
 	if (g_SlLensFlareWaitForQuery == 0)
 	{
-		before = found->second->GetOcclusionResult(context, 0);
+		++SeTickRate::g_statFlareTests;
+		issue = task->PollOcclusion(context);
+		samples = task->m_lastSamples;
 	}
-	found->second->BeginOcclusionQuery(context);
-	SlSimdMath::SlMatrix4 placed;
-	placed.row[0] = g_SlMatrix4_Identity.row[0];
-	placed.row[1] = g_SlMatrix4_Identity.row[1];
-	placed.row[2] = g_SlMatrix4_Identity.row[2];
-	placed.row[3] = world.row[3];
-	SlModelLibrary::SetWorldMatrix(context, placed);
-	SlRenderState state;
-	state.SetDepthWriteEnable(0, 0);
-	state.SetColourWriteMask(0, 0);
-	SlRenderStateManager::PushState(context, state, 1);
-	const __m128 up = SlSimdMath::SlVec(context.m_inverseView.row[1]).m;
-	const __m128 side = SlSimdMath::SlVec(context.m_inverseView.row[0]).m;
-	const __m128 size = _mm_set1_ps(definition->m_occluderSize);
-	const __m128 sum = _mm_add_ps(side, up);
-	__m128 corners[4];
-	corners[0] = _mm_mul_ps(size, _mm_sub_ps(up, side));
-	corners[1] = _mm_mul_ps(sum, size);
-	corners[2] = _mm_mul_ps(_mm_sub_ps(SlSimdMath::SlVec(g_SlVector4_Zero).m, sum), size);
-	corners[3] = _mm_mul_ps(_mm_sub_ps(side, up), size);
+	if (issue != 0)
 	{
-		SlTempPrimitiveCreationParams params;
-		params.m_vertexCount = 4;
-		params.m_indexCount = 6;
-		params.m_material = SeWindowManager::m_pMaterial;
-		params.m_declaration = SeWindowManager::m_pVertexDeclaration;
-		SlTempPrimitive primitive;
-		primitive.Create(context, params);
-		struct Vertex
+		task->BeginOcclusionQuery(context);
+		SlSimdMath::SlMatrix4 placed;
+		placed.row[0] = g_SlMatrix4_Identity.row[0];
+		placed.row[1] = g_SlMatrix4_Identity.row[1];
+		placed.row[2] = g_SlMatrix4_Identity.row[2];
+		placed.row[3] = world.row[3];
+		SlModelLibrary::SetWorldMatrix(context, placed);
+		SlRenderState state;
+		state.SetDepthWriteEnable(0, 0);
+		state.SetColourWriteMask(0, 0);
+		SlRenderStateManager::PushState(context, state, 1);
+		const __m128 up = SlSimdMath::SlVec(context.m_inverseView.row[1]).m;
+		const __m128 side = SlSimdMath::SlVec(context.m_inverseView.row[0]).m;
+		const __m128 size = _mm_set1_ps(definition->m_occluderSize);
+		const __m128 sum = _mm_add_ps(side, up);
+		__m128 corners[4];
+		corners[0] = _mm_mul_ps(size, _mm_sub_ps(up, side));
+		corners[1] = _mm_mul_ps(sum, size);
+		corners[2] = _mm_mul_ps(_mm_sub_ps(SlSimdMath::SlVec(g_SlVector4_Zero).m, sum), size);
+		corners[3] = _mm_mul_ps(_mm_sub_ps(side, up), size);
 		{
-			float x;
-			float y;
-			float z;
-			unsigned int colour;
-		};
-		Vertex* vertices;
-		unsigned short* indices;
-		primitive.m_platform.Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
-		const unsigned int colours[4] = { 0xFF0000FF, 0xFF00FF00, 0xFFFF0000, 0xFFFFFFFF };
-		for (unsigned int i = 0; i < 4; ++i)
-		{
-			vertices[i].x = corners[i].m128_f32[0];
-			vertices[i].y = corners[i].m128_f32[1];
-			vertices[i].z = corners[i].m128_f32[2];
-			vertices[i].colour = colours[i];
+			SlTempPrimitiveCreationParams params;
+			params.m_vertexCount = 4;
+			params.m_indexCount = 6;
+			params.m_material = SeWindowManager::m_pMaterial;
+			params.m_declaration = SeWindowManager::m_pVertexDeclaration;
+			SlTempPrimitive primitive;
+			primitive.Create(context, params);
+			struct Vertex
+			{
+				float x;
+				float y;
+				float z;
+				unsigned int colour;
+			};
+			Vertex* vertices;
+			unsigned short* indices;
+			primitive.m_platform.Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
+			const unsigned int colours[4] = { 0xFF0000FF, 0xFF00FF00, 0xFFFF0000, 0xFFFFFFFF };
+			for (unsigned int i = 0; i < 4; ++i)
+			{
+				vertices[i].x = corners[i].m128_f32[0];
+				vertices[i].y = corners[i].m128_f32[1];
+				vertices[i].z = corners[i].m128_f32[2];
+				vertices[i].colour = colours[i];
+			}
+			indices[0] = 0;
+			indices[1] = 2;
+			indices[2] = 1;
+			indices[3] = 1;
+			indices[4] = 2;
+			indices[5] = 3;
+			primitive.m_platform.End(context);
+			SlRenderStateManager::PopState(context, 1);
+			task->EndOcclusionQuery(context);
+			task->m_queryInFlight = 1;
+			if (g_SlLensFlareWaitForQuery != 0)
+			{
+				samples = task->GetOcclusionResult(context, 1);
+				task->m_queryInFlight = 0;
+			}
+			SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
 		}
-		indices[0] = 0;
-		indices[1] = 2;
-		indices[2] = 1;
-		indices[3] = 1;
-		indices[4] = 2;
-		indices[5] = 3;
-		primitive.m_platform.End(context);
-		SlRenderStateManager::PopState(context, 1);
-		found->second->EndOcclusionQuery(context);
-		if (g_SlLensFlareWaitForQuery != 0)
-		{
-			after = found->second->GetOcclusionResult(context, 1);
-		}
-		const unsigned int samples = g_SlLensFlareWaitForQuery == 0 ? before : after;
-		definition->m_lastVisibleSamples = samples;
-		const unsigned int expected = definition->m_occluderMaxPixels;
-		const unsigned int visible = samples < expected ? samples : expected;
-		found->second->m_visibility = static_cast<float>(visible) / static_cast<float>(expected);
-		SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
 	}
+	definition->m_lastVisibleSamples = samples;
+	const unsigned int expected = definition->m_occluderMaxPixels;
+	const unsigned int visible = samples < expected ? samples : expected;
+	task->m_visibility = static_cast<float>(visible) / static_cast<float>(expected);
 }
 
 // the last reference to the task is gone: its buffers and texture go, the shared material forgets it
@@ -1009,7 +1057,7 @@ int SlSceneTask_LensFlare::Is(unsigned int id)
 }
 
 SlSceneTask_LensFlare::SlSceneTask_LensFlare()
-	: m_pQuery(0), m_hasFixedPosition(0), m_fixedPosition(SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f)), m_visibility(1.0f)
+	: m_pQuery(0), m_queryInFlight(0), m_hasFixedPosition(0), m_fixedPosition(SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f)), m_visibility(1.0f), m_lastSamples(0)
 {
 	SlRenderDevice_AddListener<SlLensFlareDeviceListener>(this, this);
 	const char* const name = "SlSceneTask_LensFlare";

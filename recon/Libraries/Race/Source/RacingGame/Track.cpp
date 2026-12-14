@@ -720,7 +720,6 @@ void Track::WriteRacerPositions(SlRenderContext& context, const float* positions
 	{
 		return;
 	}
-	const int racers = count;
 	const unsigned int slot = m_constantBufferSlot;
 	SlConstantBuffer* const buffer = slot < 8 ? m_pMaterial->m_pConstantBuffers[slot] : 0;
 	if (buffer != 0)
@@ -729,7 +728,7 @@ void Track::WriteRacerPositions(SlRenderContext& context, const float* positions
 		if (constants != 0 && g_Track_RacerPositionsEnabled != 0)
 		{
 			int racer = 0;
-			for (; racer < racers; ++racer)
+			for (; racer < count; ++racer)
 			{
 				const int offset = m_racerPositionOffsets[racer];
 				if (offset != -1)

@@ -914,6 +914,12 @@ namespace
 		{
 			const DWORD length = GetEnvironmentVariableA("SART_RENDER_PROBE", g_path, sizeof(g_path));
 			g_enabled = length != 0 && length < sizeof(g_path) ? 1 : 0;
+			// SART_RENDER_PROBE_NOGPU: no GPU timestamps (their queries' cost is then not in the samples)
+			char value[4];
+			if (GetEnvironmentVariableA("SART_RENDER_PROBE_NOGPU", value, sizeof(value)) != 0)
+			{
+				g_gpuState = -1;
+			}
 		}
 		return g_enabled > 0;
 	}
@@ -1018,7 +1024,7 @@ void SlRenderProbe_DeviceReset()
 		memset(&g_shadow, 0, sizeof(g_shadow));
 		// the queries are made again after the reset
 		GpuRelease();
-		g_gpuState = 0;
+		g_gpuState = g_gpuState < 0 ? -1 : 0;
 		g_gpuTarget = 0;
 	}
 }
