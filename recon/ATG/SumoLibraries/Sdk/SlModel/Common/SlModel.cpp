@@ -796,6 +796,55 @@ void SlModel::CmdInstanceNodesSphere(SlRenderContext&, SlRenderCommandWork& work
 	work.m_next = command->m_skip;
 }
 
+// Not in the original game: a vertex's blended bone rows are kept in registers, where the original made each one a
+// matrix in memory (SlModel_BlendBones) and read it back for every vector, which made the skinning more than twice as
+// slow. The multiplies and adds are the same ones in the same order, so the results are the same bits: each row
+// starts at zero and adds bone row * weight for each bone until the first negative index.
+namespace
+{
+	__forceinline void SlModel_BlendRows(const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4& weights, const int* indices,
+		__m128& r0, __m128& r1, __m128& r2, __m128& r3)
+	{
+		r0 = r1 = r2 = r3 = _mm_setzero_ps();
+		const __m128 packed = _mm_loadu_ps(&weights.X());
+		for (int i = 0; i < 4; ++i)
+		{
+			if (indices[i] < 0)
+			{
+				return;
+			}
+			const SlSimdMath::SlMatrix4* const bone = bones + indices[i];
+			const __m128 w = i == 0 ? _mm_shuffle_ps(packed, packed, 0x00) : i == 1 ? _mm_shuffle_ps(packed, packed, 0x55)
+				: i == 2 ? _mm_shuffle_ps(packed, packed, 0xAA) : _mm_shuffle_ps(packed, packed, 0xFF);
+			r0 = _mm_add_ps(r0, _mm_mul_ps(_mm_load_ps(&bone->row[0].X()), w));
+			r1 = _mm_add_ps(r1, _mm_mul_ps(_mm_load_ps(&bone->row[1].X()), w));
+			r2 = _mm_add_ps(r2, _mm_mul_ps(_mm_load_ps(&bone->row[2].X()), w));
+			r3 = _mm_add_ps(r3, _mm_mul_ps(_mm_load_ps(&bone->row[3].X()), w));
+		}
+	}
+
+	// SlSimdMath::TransformPoint: (y + x) + (z + origin)
+	__forceinline void SlModel_SkinPoint(const SlSimdMath::SlVector4& in, SlSimdMath::SlVector4& out, __m128 r0, __m128 r1, __m128 r2, __m128 r3)
+	{
+		const __m128 p = _mm_loadu_ps(&in.X());
+		const __m128 y = _mm_mul_ps(_mm_shuffle_ps(p, p, 0x55), r1);
+		const __m128 x = _mm_mul_ps(_mm_shuffle_ps(p, p, 0x00), r0);
+		const __m128 z = _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(p, p, 0xAA), r2), r3);
+		_mm_storeu_ps(&out.X(), _mm_add_ps(_mm_add_ps(y, x), z));
+	}
+
+	// SlSimdMath::TransformNormal, (x + y) + z, with the original's w kept
+	__forceinline void SlModel_SkinFrame(const SlSimdMath::SlVector4& in, SlSimdMath::SlVector4& out, __m128 r0, __m128 r1, __m128 r2)
+	{
+		const __m128 o = _mm_loadu_ps(&in.X());
+		const __m128 x = _mm_mul_ps(_mm_shuffle_ps(o, o, 0x00), r0);
+		const __m128 y = _mm_mul_ps(_mm_shuffle_ps(o, o, 0x55), r1);
+		const __m128 z = _mm_mul_ps(_mm_shuffle_ps(o, o, 0xAA), r2);
+		const __m128 mask = _mm_castsi128_ps(g_SlModel_WLaneMask);
+		_mm_storeu_ps(&out.X(), _mm_or_ps(_mm_andnot_ps(mask, _mm_add_ps(_mm_add_ps(x, y), z)), _mm_and_ps(mask, o)));
+	}
+}
+
 // Vertex positions through their blended bones, four at a time, while more than four are left: the streams move past
 // what was done and the number done is returned, the rest going one by one.
 int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights, const int** indices, SlSimdMath::SlVector4** output, int fixedBatches)
@@ -807,23 +856,20 @@ int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, c
 	{
 		const int batches = fixedBatches >= 0 ? fixedBatches : ((count - kBatch - 1) >> 2) + 1;
 		done = batches * kBatch;
-		for (int batch = 0; batch < batches; ++batch)
+		const SlSimdMath::SlVector4* const position = *positions;
+		const SlSimdMath::SlVector4* const weight = *weights;
+		const int* const index = *indices;
+		SlSimdMath::SlVector4* const out = *output;
+		for (int vertex = 0; vertex < done; ++vertex)
 		{
-			const SlSimdMath::SlVector4* const position = *positions;
-			*positions += kBatch;
-			SlSimdMath::SlMatrix4 blended[kBatch];
-			for (int vertex = 0; vertex < kBatch; ++vertex)
-			{
-				blended[vertex] = SlModel_BlendBones(bones, (*weights)[vertex], *indices + vertex * kIndicesPerVertex);
-			}
-			for (int vertex = 0; vertex < kBatch; ++vertex)
-			{
-				SlSimdMath::TransformPoint(SlSimdMath::SlVec::LoadUnaligned(position[vertex]), blended[vertex]).StoreUnaligned((*output)[vertex]);
-			}
-			*output += kBatch;
-			*indices += kBatch * kIndicesPerVertex;
-			*weights += kBatch;
+			__m128 r0, r1, r2, r3;
+			SlModel_BlendRows(bones, weight[vertex], index + vertex * kIndicesPerVertex, r0, r1, r2, r3);
+			SlModel_SkinPoint(position[vertex], out[vertex], r0, r1, r2, r3);
 		}
+		*positions += done;
+		*weights += done;
+		*indices += done * kIndicesPerVertex;
+		*output += done;
 	}
 	return done;
 }
@@ -837,28 +883,25 @@ int SlModel_SkinOneFrame4(const SlSimdMath::SlVector4** positions, SlSimdMath::S
 	{
 		const int batches = fixedBatches >= 0 ? fixedBatches : ((count - kBatch - 1) >> 2) + 1;
 		done = batches * kBatch;
-		for (int batch = 0; batch < batches; ++batch)
+		const SlSimdMath::SlVector4* const position = *positions;
+		const SlSimdMath::SlVector4* const frame = *frames;
+		const SlSimdMath::SlVector4* const weight = *weights;
+		const int* const index = *indices;
+		SlSimdMath::SlVector4* const outPosition = *outPositions;
+		SlSimdMath::SlVector4* const outFrame = *outFrames;
+		for (int vertex = 0; vertex < done; ++vertex)
 		{
-			const SlSimdMath::SlVector4* const position = *positions;
-			*positions += kBatch;
-			const SlSimdMath::SlVector4* const frame = *frames;
-			SlSimdMath::SlMatrix4 blended[kBatch];
-			for (int vertex = 0; vertex < kBatch; ++vertex)
-			{
-				blended[vertex] = SlModel_BlendBones(bones, (*weights)[vertex], *indices + vertex * kIndicesPerVertex);
-			}
-			for (int vertex = 0; vertex < kBatch; ++vertex)
-			{
-				SlSimdMath::TransformPoint(SlSimdMath::SlVec::LoadUnaligned(position[vertex]), blended[vertex]).StoreUnaligned((*outPositions)[vertex]);
-				const SlSimdMath::SlVec original(SlSimdMath::SlVec::LoadUnaligned(frame[vertex]));
-				SlSimdMath::Select(SlSimdMath::TransformNormal(original, blended[vertex]), original, _mm_castsi128_ps(g_SlModel_WLaneMask)).StoreUnaligned((*outFrames)[vertex]);
-			}
-			*frames += kBatch;
-			*outPositions += kBatch;
-			*outFrames += kBatch;
-			*indices += kBatch * kIndicesPerVertex;
-			*weights += kBatch;
+			__m128 r0, r1, r2, r3;
+			SlModel_BlendRows(bones, weight[vertex], index + vertex * kIndicesPerVertex, r0, r1, r2, r3);
+			SlModel_SkinPoint(position[vertex], outPosition[vertex], r0, r1, r2, r3);
+			SlModel_SkinFrame(frame[vertex], outFrame[vertex], r0, r1, r2);
 		}
+		*positions += done;
+		*frames += done;
+		*weights += done;
+		*indices += done * kIndicesPerVertex;
+		*outPositions += done;
+		*outFrames += done;
 	}
 	return done;
 }
@@ -873,32 +916,26 @@ int SlModel_SkinTwoFrames2(const SlSimdMath::SlVector4** positions, const SlSimd
 	{
 		const int batches = fixedBatches >= 0 ? fixedBatches : ((count - kBatch - 1) >> 1) + 1;
 		done = batches * kBatch;
-		for (int batch = 0; batch < batches; ++batch)
+		const SlSimdMath::SlVector4* const position = *positions;
+		const SlSimdMath::SlVector4* const frame = *frames;
+		const SlSimdMath::SlVector4* const weight = *weights;
+		const int* const index = *indices;
+		SlSimdMath::SlVector4* const outPosition = *outPositions;
+		SlSimdMath::SlVector4* const outFrame = *outFrames;
+		for (int vertex = 0; vertex < done; ++vertex)
 		{
-			const SlSimdMath::SlVector4* const position = *positions;
-			const SlSimdMath::SlVector4* const frame = *frames;
-			SlSimdMath::SlMatrix4 blended[kBatch];
-			for (int vertex = 0; vertex < kBatch; ++vertex)
-			{
-				blended[vertex] = SlModel_BlendBones(bones, (*weights)[vertex], *indices + vertex * kIndicesPerVertex);
-			}
-			for (int vertex = 0; vertex < kBatch; ++vertex)
-			{
-				SlSimdMath::TransformPoint(SlSimdMath::SlVec::LoadUnaligned(position[vertex]), blended[vertex]).StoreUnaligned((*outPositions)[vertex]);
-				for (int f = 0; f < kFrames; ++f)
-				{
-					const SlSimdMath::SlVec original(SlSimdMath::SlVec::LoadUnaligned(frame[vertex * kFrames + f]));
-					SlSimdMath::Select(SlSimdMath::TransformNormal(original, blended[vertex]), original,
-						_mm_castsi128_ps(g_SlModel_WLaneMask)).StoreUnaligned((*outFrames)[vertex * kFrames + f]);
-				}
-			}
-			*outPositions += kBatch;
-			*positions += kBatch;
-			*outFrames += kBatch * kFrames;
-			*frames += kBatch * kFrames;
-			*indices += kBatch * kIndicesPerVertex;
-			*weights += kBatch;
+			__m128 r0, r1, r2, r3;
+			SlModel_BlendRows(bones, weight[vertex], index + vertex * kIndicesPerVertex, r0, r1, r2, r3);
+			SlModel_SkinPoint(position[vertex], outPosition[vertex], r0, r1, r2, r3);
+			SlModel_SkinFrame(frame[vertex * kFrames], outFrame[vertex * kFrames], r0, r1, r2);
+			SlModel_SkinFrame(frame[vertex * kFrames + 1], outFrame[vertex * kFrames + 1], r0, r1, r2);
 		}
+		*positions += done;
+		*frames += done * kFrames;
+		*weights += done;
+		*indices += done * kIndicesPerVertex;
+		*outPositions += done;
+		*outFrames += done * kFrames;
 	}
 	return done;
 }
@@ -935,8 +972,10 @@ namespace
 		int m_threads;  // -1: not started
 	};
 	SlModel_SkinPool g_SlModel_skinPool = { {}, 0, 0, 0, -1 };
-	const unsigned int kSkinChunkVertices = 512;
-	const unsigned int kSkinMinVertices = 1024;
+	// Small chunks, and sharing out any mesh of 256 vertices or more, measured fastest in four-player races (8.2 ns a vertex,
+	// against 9.5 with 512 / 1024): most skinned meshes are a few hundred vertices
+	const unsigned int kSkinChunkVertices = 128;
+	const unsigned int kSkinMinVertices = 256;
 
 	void SlModel_SkinChunk(const SlModel_SkinJob& job, unsigned int chunk)
 	{

@@ -2203,7 +2203,7 @@ void RaceHandler::Update(float dt)
 			racer->ResetAtTransform(position, rotation, 1, 1, 1, 1);
 		}
 		// the frame profile's mark (not in the original game): the first car's race distance and its transforms (drive
-		// mode changes), for the benchmark window
+		// mode changes) and whether a car has finished, for the benchmark window
 		if (m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 && m_ppCar[0]->m_pRacerStats != 0)
 		{
 			static int s_driveMode = -1;
@@ -2214,7 +2214,7 @@ void RaceHandler::Update(float dt)
 				++s_transforms;
 			}
 			s_driveMode = driveMode;
-			SlFrameProfile_SetMark(m_ppCar[0]->m_pRacerStats->m_raceDistance, s_transforms);
+			SlFrameProfile_SetMark(m_ppCar[0]->m_pRacerStats->m_raceDistance, s_transforms, m_iNumFinishers > 0 ? 1u : 0u);
 		}
 		// the self-test log's feel line (not in the original game), once a second of racing: each car's speed, race
 		// distance, laps done, position and last lap time, for comparing simulation rates (tests\feel_compare.ps1)

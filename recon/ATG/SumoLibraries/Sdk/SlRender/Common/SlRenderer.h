@@ -91,6 +91,8 @@ unsigned int SlRenderer_FrameSlotFree();
 __int64 SlRenderer_FrameSlotFreedAt();
 // Waits until SlRenderer_FrameSlotFree, or until the counter reaches deadline (0: no deadline). Nonzero when free.
 unsigned int SlRenderer_WaitFrameSlot(__int64 deadline);
+// Not in the original: nonzero when the commands the render thread has still to run fill half the command ring or more
+unsigned int SlRenderer_RingHalfFull();
 // how long (performance counter) the main thread's last handshake waited for the render thread to finish the frame
 // before
 __int64 SlRenderer_LastSyncWait();

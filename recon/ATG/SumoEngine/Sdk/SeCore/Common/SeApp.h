@@ -76,8 +76,9 @@ public:
 	// the last 60 Hz update's synchronised update, if it has not run (after its frame, or before the next 60 Hz tick)
 	void RunPendingSynchronisedUpdate();
 	// the last hand-over completed, its frame end run, if the render thread has finished the frame before it and the
-	// work fits before the next tick (SeApp.cpp); nonzero when no hand-over is left pending
-	unsigned int TryTickGroupFrameEnd(__int64 now);
+	// work fits before the next tick, or regardless with force (waiting for the render thread: SeApp.cpp); nonzero
+	// when no hand-over is left pending
+	unsigned int TryTickGroupFrameEnd(__int64 now, unsigned int force);
 	int ASCIISanitiseString(SlStringT<char>&);  // 0x00504DA0
 	void OnSynchronisedUpdate();  // 0x00504EB0
 	int LimboHasNodes() const;  // 0x00504C00

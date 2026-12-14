@@ -2218,13 +2218,14 @@ static void SeApp_AdvanceLimbo(SeLimbo& limbo)
 	}
 }
 
-unsigned int SeApp::TryTickGroupFrameEnd(__int64 now)
+// (force: run it whenever it is due, waiting for the render thread if need be)
+unsigned int SeApp::TryTickGroupFrameEnd(__int64 now, unsigned int force)
 {
 	if (SlRenderer_HandOverPending() == 0)
 	{
 		return 1;
 	}
-	if (SlRenderer_FrameSlotFree() == 0 || SeApp_TickGroupFits(now, g_SeApp_frameEndEstimate) == 0)
+	if (force == 0 && (SlRenderer_FrameSlotFree() == 0 || SeApp_TickGroupFits(now, g_SeApp_frameEndEstimate) == 0))
 	{
 		return 0;
 	}
@@ -2285,7 +2286,7 @@ void SeApp::RunTickGroupFrame()
 		{
 			break;
 		}
-		if (TryTickGroupFrameEnd(counter.QuadPart) == 0)
+		if (TryTickGroupFrameEnd(counter.QuadPart, 0) == 0)
 		{
 			if (SlRenderer_FrameSlotFree() == 0)
 			{
@@ -2398,8 +2399,13 @@ void SeApp::RunTickGroupFrame()
 	const __int64 updateEnd = SlFrameProfile_Now();
 	SeTickRate::g_renderDt = static_cast<float>(static_cast<double>(now - g_SeApp_LastFrameCounter) / static_cast<double>(g_SeApp_CounterFrequency));
 	// (no frame before the first update: there is nothing to show)
-	const unsigned int slotReady = TryTickGroupFrameEnd(updateEnd);
-	if (SeTickRate::g_slowUpdates == 0 || slotReady == 0 || SeApp_TickGroupBuildAt(updateEnd) > updateEnd)
+	// The render thread, once it has drawn a frame, waits at its handshake until the next frame is built; the ticks'
+	// commands meanwhile wait for it in the render ring. Ticks without frames, while it is slow (loading), filled the
+	// ring and hung the game, the loop waiting for room in a tick and the render thread for a frame: with the ring half
+	// full the loop waits for the render thread here, and builds a frame, before any more ticks.
+	const unsigned int ringFilling = SeTickRate::g_slowUpdates != 0 && SlRenderer_RingHalfFull() != 0 ? 1u : 0u;
+	const unsigned int slotReady = TryTickGroupFrameEnd(updateEnd, ringFilling);
+	if (SeTickRate::g_slowUpdates == 0 || slotReady == 0 || (ringFilling == 0 && SeApp_TickGroupBuildAt(updateEnd) > updateEnd))
 	{
 		// no frame yet (the last one's end not run, the cap, or the build would hold up the next tick)
 		if (slotReady == 0)

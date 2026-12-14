@@ -370,9 +370,28 @@ void SlRenderer::TaskBufferWrap(SlRenderContext&, void*)
 unsigned int g_SlRenderer_ringWaits = 0;
 __int64 g_SlRenderer_ringWaitTicks = 0;
 
+// (the read position moves once a command has run: the write position reaching it from behind, after a wrap, leaves
+// no room even when they are equal, if commands are left to run; the render thread at the start of the ring, running
+// the first command there or held in it, had its commands written over and ran stale ones, hanging the game)
 static int SlRenderer_RingFull(unsigned int size)
 {
-	return SlRenderer::ms_pRenderTasksWrite < SlRenderer::ms_pRenderTasksRead && SlRenderer::ms_pRenderTasksRead <= SlRenderer::ms_pRenderTasksWrite + size;
+	char* const read = SlRenderer::ms_pRenderTasksRead;
+	char* const write = SlRenderer::ms_pRenderTasksWrite;
+	if (write < read)
+	{
+		return read <= write + size;
+	}
+	return write == read && SlRenderer::ms_uiRenderTaskRead != static_cast<unsigned int>(SlRenderer::ms_uiRenderTaskWrite.Get());
+}
+
+unsigned int SlRenderer_RingHalfFull()
+{
+	char* const read = SlRenderer::ms_pRenderTasksRead;
+	char* const write = SlRenderer::ms_pRenderTasksWrite;
+	const unsigned int ring = static_cast<unsigned int>(SlRenderer::ms_pRenderTasksEnd - SlRenderer::ms_pRenderTasksStart);
+	const unsigned int queued = write >= read ? static_cast<unsigned int>(write - read) :
+		ring - static_cast<unsigned int>(read - write);
+	return queued >= ring / 2 || SlRenderer_RingFull(0) != 0 ? 1u : 0u;
 }
 
 static void SlRenderer_WaitRing(unsigned int size)

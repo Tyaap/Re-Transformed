@@ -57,6 +57,9 @@ namespace
 	// SART_BENCH's end as "t<n>": the window ends at the first car's nth transform (0: it ends at a distance)
 	unsigned int g_SlFrameProfile_benchToTransform = 0;
 	unsigned int g_SlFrameProfile_transforms = 0;
+	// SART_BENCH's end as "end": the window ends when a car finishes the race
+	unsigned int g_SlFrameProfile_benchToFinish = 0;
+	unsigned int g_SlFrameProfile_finished = 0;
 	// 1 once a frame was in the window, 2 once the window has been passed
 	unsigned int g_SlFrameProfile_benchState = 0;
 
@@ -317,7 +320,14 @@ void SlFrameProfile_BeginFrame(unsigned int renderOnly)
 		g_SlFrameProfile_benchRead = 1;
 		char text[64];
 		const DWORD length = GetEnvironmentVariableA("SART_BENCH", text, sizeof(text));
-		if (length != 0 && length < sizeof(text) && sscanf(text, "%lf,t%u", &g_SlFrameProfile_benchFrom, &g_SlFrameProfile_benchToTransform) == 2 &&
+		char end[8] = { 0 };
+		if (length != 0 && length < sizeof(text) && sscanf(text, "%lf,%7s", &g_SlFrameProfile_benchFrom, end) == 2 &&
+			strcmp(end, "end") == 0)
+		{
+			g_SlFrameProfile_benchToFinish = 1;
+			g_SlFrameProfile_benchTo = 1.0e30;
+		}
+		else if (length != 0 && length < sizeof(text) && sscanf(text, "%lf,t%u", &g_SlFrameProfile_benchFrom, &g_SlFrameProfile_benchToTransform) == 2 &&
 			g_SlFrameProfile_benchToTransform != 0)
 		{
 			g_SlFrameProfile_benchTo = 1.0e30;
@@ -327,7 +337,8 @@ void SlFrameProfile_BeginFrame(unsigned int renderOnly)
 			g_SlFrameProfile_benchTo = -1.0;
 		}
 	}
-	const bool ended = g_SlFrameProfile_benchToTransform != 0 ? g_SlFrameProfile_transforms >= g_SlFrameProfile_benchToTransform
+	const bool ended = g_SlFrameProfile_benchToFinish != 0 ? g_SlFrameProfile_finished != 0
+		: g_SlFrameProfile_benchToTransform != 0 ? g_SlFrameProfile_transforms >= g_SlFrameProfile_benchToTransform
 		: g_SlFrameProfile_mark > g_SlFrameProfile_benchTo;
 	record.m_bench = g_SlFrameProfile_mark >= g_SlFrameProfile_benchFrom && !ended && g_SlFrameProfile_benchState < 2 ? 1u : 0u;
 	if (record.m_bench != 0)
@@ -352,10 +363,11 @@ void SlFrameProfile_BeginFrame(unsigned int renderOnly)
 	}
 }
 
-void SlFrameProfile_SetMark(double mark, unsigned int transforms)
+void SlFrameProfile_SetMark(double mark, unsigned int transforms, unsigned int finished)
 {
 	g_SlFrameProfile_mark = mark;
 	g_SlFrameProfile_transforms = transforms;
+	g_SlFrameProfile_finished = finished;
 }
 
 double SlFrameProfile_GetMark()

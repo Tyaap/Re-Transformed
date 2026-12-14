@@ -18,8 +18,9 @@
 //   gpuMs       GPU, from the frame's first command to its last (timestamp queries; -1 when unavailable)
 //   stallMs     the part of renderMs spent waiting for the GPU to read results back (the tone mapping's luminance)
 //   mark        what the game marked the frame with (SlFrameProfile_SetMark: the first car's race distance in m)
-//   bench       1 inside the benchmark window, SART_BENCH: "from,to" (the mark from and to), or "from,t<n>" (from the
-//               mark until the first car's nth transform); the window is passed once only
+//   bench       1 inside the benchmark window, SART_BENCH: "from,to" (the mark from and to), "from,t<n>" (from the
+//               mark until the first car's nth transform) or "from,end" (from the mark until a car finishes the
+//               race); the window is passed once only
 //   gpuQueue    frames presented whose GPU work was still unfinished just after this frame's present (this one
 //               included): 1 means the GPU keeps up, 2 or more that frames queue for it (the GPU is the limit)
 //
@@ -39,9 +40,9 @@ double SlFrameProfile_Ms(__int64 ticks);
 void SlFrameProfile_BeginFrame(unsigned int renderOnly);
 // ... and ends with its times in counter ticks
 void SlFrameProfile_EndFrame(__int64 update, __int64 build);
-// game thread: the mark of the frames built from now (the race sets the first car's race distance) and the first
-// car's transforms so far
-void SlFrameProfile_SetMark(double mark, unsigned int transforms);
+// game thread: the mark of the frames built from now (the race sets the first car's race distance), the first
+// car's transforms so far and whether any car has finished the race
+void SlFrameProfile_SetMark(double mark, unsigned int transforms, unsigned int finished);
 // game thread: the mark last set (-1 before the race sets one)
 double SlFrameProfile_GetMark();
 // game thread: nonzero once the benchmark window has been passed (the self-test then quits)

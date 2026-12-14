@@ -35,19 +35,48 @@ unsigned int g_RenderStateTableA[16] = {
 unsigned int g_RenderStateTableB[8] = { D3DBLENDOP_ADD, D3DBLENDOP_SUBTRACT, D3DBLENDOP_MIN, D3DBLENDOP_MAX, D3DBLENDOP_REVSUBTRACT, 0u, 0u, 0u };  // 0x00BC0C1C
 unsigned int g_RenderStateTableC[4] = { 1, 1, 2, 3 };  // 0x00BC1300
 
+// not in the original: the states that a disabled switch makes moot (the blend factors and operations without
+// blending, the alpha function and reference without the alpha test, the stencil function, operations, masks and
+// reference without the stencil) are left as they are on the device. Materials leave them at differing values
+// they do not use, so the push and pop around each draw changed them back and forth (some 15,000 calls a frame in
+// a four player race), and each change dirtied the translation layer's pipeline state. A field left alone is
+// held in g_DeferredState and looked at again (against the context's copy of the device's state) at every later
+// SetState, so it is set as soon as its switch is turned on.
+namespace
+{
+	unsigned int g_DeferredState[4];
+}
+
 void SlRenderStateManager_Platform::SetState(SlRenderContext& context, SlRenderStateBlock& block, unsigned int applyAll)
 {
 	SlRenderStateBlock changed;
 	const unsigned int* const wanted = block.m_values;
 
-	bool high = true;
+	unsigned int moot[4] = { 0, 0, 0, 0 };
 	if (applyAll == 0)
 	{
-		changed.m_values[0] = wanted[0] ^ g_AppliedState[0];
-		changed.m_values[1] = wanted[1] ^ g_AppliedState[1];
-		changed.m_values[2] = wanted[2] ^ g_AppliedState[2];
-		changed.m_values[3] = wanted[3] ^ g_AppliedState[3];
-		high = changed.m_values[0] != 0;
+		changed.m_values[0] = (wanted[0] ^ g_AppliedState[0]) | g_DeferredState[0];
+		changed.m_values[1] = (wanted[1] ^ g_AppliedState[1]) | g_DeferredState[1];
+		changed.m_values[2] = (wanted[2] ^ g_AppliedState[2]) | g_DeferredState[2];
+		changed.m_values[3] = (wanted[3] ^ g_AppliedState[3]) | g_DeferredState[3];
+		if ((wanted[0] & 1) == 0)
+		{
+			moot[0] |= 0x3FFFFF0;  // SRCBLEND to BLENDOPALPHA
+		}
+		if ((wanted[0] & 0x40000000) == 0)
+		{
+			moot[1] |= 0x7FF;  // ALPHAREF, ALPHAFUNC
+		}
+		if ((wanted[2] & 1) == 0)
+		{
+			moot[2] |= 0x7FFFFFFE;  // STENCILMASK to STENCILFAIL
+			moot[3] |= 0x3F;  // STENCILZFAIL, STENCILPASS
+		}
+		for (int i = 0; i < 4; ++i)
+		{
+			g_DeferredState[i] = changed.m_values[i] & moot[i];
+			changed.m_values[i] &= ~moot[i];
+		}
 	}
 	else
 	{
@@ -55,7 +84,13 @@ void SlRenderStateManager_Platform::SetState(SlRenderContext& context, SlRenderS
 		changed.m_values[1] = 0xFFFFFFFF;
 		changed.m_values[2] = 0xFFFFFFFF;
 		changed.m_values[3] = 0xFFFFFFFF;
+		for (int i = 0; i < 4; ++i)
+		{
+			g_DeferredState[i] = 0;
+		}
 	}
+	// (ALPHAREF, in the second word, is set with the first word's block)
+	const bool high = changed.m_values[0] != 0 || static_cast<unsigned char>(changed.m_values[1]) != 0;
 
 	if (high)
 	{

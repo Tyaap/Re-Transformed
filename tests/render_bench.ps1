@@ -1,9 +1,10 @@
 # The render benchmark: Samba Studios (race 0,1), the field seeded, S class, simrate 240, no frame cap, run -Runs
 # times; the frames from the first car's -From metres of race distance until -To are averaged, and the game closes at
-# once after them. -To is metres, or t<n>: the first car's nth transform. By default the window is the straight before
-# the first transform gate (700 m), the first water section, to the gate at its end (t2: boat back to car); -Seconds
-# is only the longest a run may take:
-#   .\tests\render_bench.ps1 [-Runs 3] [-Window 1366x768] [-Players 4] [-Label name] [-Probe] [-Vulkan [-ResizableBar]]
+# once after them. -To is metres, t<n> (the first car's nth transform) or end (the first car over the finish line).
+# By default the window is the whole race, from just after the start (50 m) to its end: one run of that is steadier
+# than several short ones (-From 700 -To t2 is the old window, the first water section). -Seconds is only the longest
+# a run may take:
+#   .\tests\render_bench.ps1 [-Runs 1] [-Window 1366x768] [-Players 4] [-Label name] [-Probe] [-Vulkan [-ResizableBar]]
 # -Vulkan runs it on Direct3D 9 through DXVK (the harness's vulkan mode, also uncapped); -ResizableBar with it
 # turns <resizablebar> on (the vulkanrebar mode).
 # -Players (default 4) races that many idle human cars, split screen, which the AI takes over (the harness's -Hud
@@ -13,13 +14,13 @@
 # -Probe first makes an extra run, not averaged, that writes build\tests\bench\<label>_probe.txt (SlRenderProbe.h)
 # and names it with tests\render_probe.py. Results: build\tests\bench\<label>.txt.
 param(
-    [int]$Runs = 3,
+    [int]$Runs = 1,
     [string]$Window = "1366x768",
     [string]$Label = "bench",
     [int]$Seed = 12345,
-    [int]$From = 700,
-    [string]$To = "t2",
-    [int]$Seconds = 90,
+    [int]$From = 50,
+    [string]$To = "end",
+    [int]$Seconds = 420,
     [int]$Players = 4,
     [string]$Exe = "",
     [switch]$Probe,
@@ -41,7 +42,9 @@ for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
     $env:SART_MODELLEVEL = "2"
     if ($run -eq 0) { $env:SART_RENDER_PROBE = Join-Path $out "${Label}_probe.txt" }
     try {
-        $harness = @{ Modes = $mode; Seconds = $Seconds; Race = "0,1"; Window = $Window }
+        # no random spot checks (they could fall after the window, where the game has already closed); one frame at
+        # 150 s, for looking at
+        $harness = @{ Modes = $mode; Seconds = $Seconds; Race = "0,1"; Window = $Window; SpotChecks = 0; Capture = "150s"; CaptureFrames = 1 }
         if ($Players -gt 0) { $harness.Hud = $true; $harness.Players = $Players }
         if ($Exe -ne "") { $harness.Exe = $Exe }
         & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${Label}_run$run.log")
@@ -49,7 +52,9 @@ for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
         Remove-Item Env:SART_SEED, Env:SART_BENCH, Env:SART_MODELLEVEL -ErrorAction SilentlyContinue
         Remove-Item Env:SART_RENDER_PROBE -ErrorAction SilentlyContinue
     }
-    $rows = Import-Csv (Join-Path $root "build\tests\game\$mode\frametimes.csv") | Where-Object { $_.bench -eq "1" }
+    $csv = Join-Path $out "${Label}_run$run.csv"   # kept, to compare runs part by part
+    Copy-Item (Join-Path $root "build\tests\game\$mode\frametimes.csv") $csv
+    $rows = Import-Csv $csv | Where-Object { $_.bench -eq "1" }
     if ($run -eq 0) { continue }  # the probe's run: its hooks add time
     if ($rows.Count -lt 100) {
         # say why: the harness's log has the crash, when there was one
