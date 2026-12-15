@@ -53,7 +53,7 @@ void World::PreUpdate(float dt)
 
 void RacerMarkers_FrameUpdate(float dt);  // RacerMarkerService.cpp
 
-// Not in the original: the HUD is the drawing group's (SeTickRate::g_hudPerFrame). Its update runs at each display
+// Not in the original: the HUD is the draw group's (SeTickRate::g_hudPerFrame). Its update runs at each display
 // frame, by the time the frame shows (its clock moved on by the world updates' steps), after the racers' markers are
 // placed over the cars as the frame draws them; a frame two or more world update steps on updates it in about that
 // many steps. It stops with the world's updates.
@@ -93,12 +93,12 @@ static void World_FrameUpdate()
 // The managers update in this order: track, cars, the track after the cars, drivers, cameras, track side objects,
 // animation, weapons, effects, the HUD, audio and the mini map.
 //
-// Not in the original: at every fast tick (SeTickRate.h: the whole update at the fast rate; RaceHandler::Update), dt
-// the fast tick's, in the original's order. The cars, the track after them, the drivers, the track side objects and
+// Not in the original: at every tick (SeTickRate.h: the whole update at the tick rate; RaceHandler::Update), dt
+// the tick's, in the original's order. The cars, the track after them, the drivers, the track side objects and
 // the animation update at each (the last four do nothing that counts ticks: they only point the frame at the track,
 // or are empty); so do the track's own update (the visibility fades), the cameras, the weapons, the effects and the
-// mini map (SeTickRate::kPart_World); the HUD's clock ticks with the 60 Hz tick (SeTickRate::TickPart); the audio
-// manager holds itself there.
+// mini map (SeTickRate::kPart_World); the HUD's clock moves at the 60 Hz tick (SeTickRate::TickPart); the audio
+// manager needs a slower tick (60 Hz) and holds itself to it.
 void World::Update(float fastDt)
 {
 	{
@@ -189,7 +189,7 @@ void World::OnPostIntegrate(float dt)
 	m_pCameraManager->OnPostIntegrate(dt);
 	m_pEffectsManager->OnPostIntegrate(dt);
 	m_pWeaponManager->OnPostIntegrate(dt);
-	// Not in the original: the tick groups at a fast rate (SeTickRate). The step work runs with every physics step (the
+	// Not in the original: the step work runs with every physics step, one a tick (SeTickRate; the
 	// camera and the moving objects are recorded on each one for the display), its per-step constants converted.
 	m_pAudioManager->OnPostIntegrate(dt);
 	static_cast<TriggerPhantomManager*>(TriggerPhantomManager::ms_pSE_RTTI_SINGLETON)->OnPostIntegrate(dt);
@@ -207,7 +207,7 @@ void World::OnPostIntegrate(float dt)
 	}
 	if (SeTickRate::IsBaseTick())
 	{
-		// the racers' strongest hits of the tick's steps, for the 60 Hz readers (a no-op at 60 Hz)
+		// the racers' strongest hits of the 60 Hz tick's steps, for the 60 Hz readers (a no-op at 60 Hz)
 		RacerCollisionListener_RestoreTickHits();
 	}
 }

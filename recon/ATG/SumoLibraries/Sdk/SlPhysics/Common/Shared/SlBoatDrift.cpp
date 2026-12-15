@@ -372,7 +372,7 @@ void BoatDrift::UpdateVelocity(float dt)
 	}
 	const float driftSign = m_driftDirection < 0.0f ? -1.0f : 1.0f;
 	const float error = -(-driftSign * m_slideAngle - angle);
-	// a spring per step: its push a fast tick's share, the damping compounded (exact at 60 Hz)
+	// a spring per step: its push a tick's share, the damping compounded (exact at 60 Hz)
 	m_yawRate = error * SeTickRate::PerTick(strength, SeTickRate::N()) + m_yawRate;
 	m_yawRate -= SeTickRate::FractionToTarget(dampening, SeTickRate::N()) * m_yawRate;
 	float yawRate = m_yawRate;

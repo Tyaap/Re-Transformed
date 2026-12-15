@@ -146,7 +146,7 @@ void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCam
 		distance = definition.m_fStepSize + distance;
 	}
 	const SlVec mean = SlVec::Splat(1.0f / static_cast<float>(definition.m_uNumSegments)) * total;
-	// the history holds 60 Hz steps (SeTickRate): at a fast rate a step that does not end a 60 Hz tick only
+	// the history holds 60 Hz steps (SeTickRate): above 60 Hz a step that does not end a 60 Hz tick only
 	// refreshes the newest entry
 	if (SeTickRate::IsFirstStepOfTick())
 	{
@@ -164,7 +164,7 @@ void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCam
 		sum = sum + m_history[i];
 	}
 	const float average = sum / static_cast<float>(count);
-	// a 60 Hz step's blend over the fast tick's share (SeTickRate)
+	// a 60 Hz step's blend over the tick's share (SeTickRate)
 	const double tenth = static_cast<double>(SeTickRate::Fraction(static_cast<float>(kTenth), SeTickRate::N()));
 	m_elevationOffset = static_cast<float>((average - m_elevationOffset) * tenth + m_elevationOffset);
 }

@@ -179,7 +179,7 @@ int g_GameAudioManager_WeaponAudioPoolCount = 100;  // 0x00B6ACCC
 // after the physics step: the Doppler calculator brought up to date (the step time is not used)
 void GameAudioManager::OnPostIntegrate(float)
 {
-	// not in the original: once a 60 Hz tick (the calculator takes the distance moved since its last update over the
+	// not in the original: needs a slower tick (60 Hz: the calculator takes the distance moved since its last update over the
 	// clock's 60 Hz frame time)
 	if (!SeTickRate::IsBaseTick())
 	{
@@ -1647,7 +1647,7 @@ GameAudioManager::GameAudioManager()
 //     meanwhile), the racers' audio reset, all ambience faded and the level ambience back -> None.
 void GameAudioManager::Update(float fastDt)
 {
-	// not in the original: held to the 60 Hz tick: what it sends Wwise takes in its frames (1024 samples, about 21 ms),
+	// not in the original: needs a slower tick (60 Hz): what it sends Wwise takes in its frames (1024 samples, about 21 ms),
 	// and its speech queues step in whole milliseconds
 	SeTickRate::TickPart held(SeTickRate::kPart_Held, fastDt);
 	if (held.m_runs == 0)

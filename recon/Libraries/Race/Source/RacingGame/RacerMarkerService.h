@@ -12,7 +12,7 @@ namespace SlSimdMath { class SlVector4; }
 
 // Not in the original: the racers' markers placed at a display frame, dt seconds on from the last (RacerMarkerService.cpp)
 void RacerMarkers_FrameUpdate(float dt);
-// Not in the original: the racer's position as the display frame draws it while the drawing group runs
+// Not in the original: the racer's position as the display frame draws it while the draw group runs
 // (SeTickRate::g_inFrameUpdate), else its newest physics step's (GetPhysPosition)
 class Racer;
 SlSimdMath::SlVector4 RacerMarkers_DrawnPosition(Racer* racer);

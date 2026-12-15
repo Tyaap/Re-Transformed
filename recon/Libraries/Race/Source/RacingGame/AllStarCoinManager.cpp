@@ -179,7 +179,7 @@ void DroppedAllStarCoin::Update(float dt)
 	fade = fade < 0.0f ? 0.0f : (fade > 1.0f ? 1.0f : fade);
 	fade = static_cast<float>(pow(static_cast<double>(fade), 2.0));
 	// not in the original: the velocity's share lost per 60 Hz tick, for an update dt long (the weapons update at every
-	// fast tick)
+	// tick)
 	fade = SeTickRate::Fraction(fade, SeTickRate::NForDt(dt));
 
 	const SlVec oldVelocity(m_velocity);

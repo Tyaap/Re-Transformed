@@ -42,15 +42,15 @@
 #include <unordered_map>
 #include "SeCore/Common/SeTickRate.h"
 
-// Not in the original: the tick groups at a fast rate (SeTickRate). Each physics step clears the listener's hit
-// (Reset(0)), but the hit is read once a 60 Hz tick by the slow group (drift loss, shunt animations, effects, audio,
-// scoring, respots). The strongest hit of the tick's earlier steps is kept here and shown to the slow group after the
+// Not in the original: above 60 Hz (SeTickRate) each physics step clears the listener's hit (Reset(0)), but readers at
+// the 60 Hz tick (drift loss, shunt animations, effects, audio, scoring, respots when held there) read it once in it.
+// The strongest hit of the 60 Hz tick's earlier steps is kept here and shown to those readers after the 60 Hz
 // tick's last step (RacerCollisionListener_RestoreTickHits), as a 60 Hz step would have left it; at the next step
 // the last step's own hit goes back on the listener just before that step's reset, so the reset sees the listener as
 // the step left it. Never used at 60 Hz.
-// That is for the readers held back to the 60 Hz tick (SeTickRate::SART_HOLDMASK). With the racers, their services
-// and the world's effects at every fast tick (RacerTickHits_HeldOnly), they read the listener as each step left it
-// (shown a hit again they would play its effects twice), and the one reader still at the 60 Hz tick, the vehicles'
+// That is for parts held to the 60 Hz tick by a test (SART_HOLDMASK). With the racers, their services
+// and the world's effects at every tick (RacerTickHits_HeldOnly), they read the listener as each step left it
+// (shown a hit again they would play its effects twice), and the one reader that needs a slower tick (60 Hz), the vehicles'
 // audio (RacerAudio), is shown the strongest hit since its last update only while it updates
 // (RacerCollisionListener_ShowHeldHits, RacerCollisionListener_HideHeldHits).
 namespace
@@ -109,7 +109,7 @@ namespace
 
 	struct RacerTickHits
 	{
-		RacerTickHit m_best;    // the strongest of the tick's steps so far
+		RacerTickHit m_best;    // the strongest of the 60 Hz tick's steps so far
 		RacerTickHit m_own;     // the last step's own hit, while the best is shown
 		unsigned int m_hasBest;
 		unsigned int m_hasOwn;
@@ -118,7 +118,7 @@ namespace
 
 	std::unordered_map<RacerCollisionListener*, RacerTickHits> g_RacerTickHits;
 
-	// the readers of the hits all at every fast tick but the audio
+	// the readers of the hits all at every tick but the audio
 	bool RacerTickHits_HeldOnly()
 	{
 		return SeTickRate::PartFast(SeTickRate::kPart_Racer) && SeTickRate::PartFast(SeTickRate::kPart_RacerServices) &&
@@ -162,7 +162,7 @@ namespace
 		hits.m_respot |= static_cast<unsigned char>(step.m_respotOnHardHit != 0);
 	}
 
-	// before a step clears the hit: keep it if it is the tick's strongest so far
+	// before a step clears the hit: keep it if it is the 60 Hz tick's strongest so far
 	void RacerTickHits_Keep(RacerCollisionListener* listener)
 	{
 		if (RacerTickHits_HeldOnly())
@@ -173,14 +173,14 @@ namespace
 		std::unordered_map<RacerCollisionListener*, RacerTickHits>::iterator it = g_RacerTickHits.find(listener);
 		if (it != g_RacerTickHits.end() && it->second.m_hasOwn != 0)
 		{
-			// the tick was shown: the last step's own hit back, and a new tick begins
+			// the 60 Hz tick was shown: the last step's own hit back, and a new one begins
 			it->second.m_own.To(*listener);
 			g_RacerTickHits.erase(it);
 			return;
 		}
 		if (SeTickRate::IsFirstStepOfTick())
 		{
-			return; // the last tick's last step, already shown
+			return; // the last 60 Hz tick's last step, already shown
 		}
 		if (listener->m_vehicleHit == RacerCollisionListener::kHit_None && listener->m_respotOnHardHit == 0)
 		{
@@ -198,7 +198,7 @@ namespace
 	}
 }
 
-// after the tick's last step: the slow group sees the tick's strongest hit (the step's own is kept for the next step)
+// after the 60 Hz tick's last step: its readers see its strongest hit (the step's own is kept for the next step)
 void RacerCollisionListener_RestoreTickHits()
 {
 	if (RacerTickHits_HeldOnly())

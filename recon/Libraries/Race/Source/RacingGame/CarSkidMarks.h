@@ -100,6 +100,6 @@ public:
 	// Not in the original: a tip is drawn (one vertex past the accepted ones), and the seal count when it was added
 	int m_tipActive;
 	unsigned int m_tipSeal;
-	// Not in the original: the decay not yet applied (OnDecay at a fast tick rate)
+	// Not in the original: the decay not yet applied (OnDecay above 60 Hz)
 	float m_decayCarry;
 };

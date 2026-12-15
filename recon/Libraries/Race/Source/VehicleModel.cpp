@@ -111,7 +111,7 @@ namespace
 		unsigned int m_reserved;
 		float m_scroll;
 		float m_rate;  // not in the original: the scroll's speed (a second), to draw it at the frame's time
-		unsigned int m_tick;  // not in the original: the update's fast tick (SeTickRate::g_simTick)
+		unsigned int m_tick;  // not in the original: the update's tick (SeTickRate::g_simTick)
 	};
 
 	// what UpdateBrakeLights hands the render thread: the light material, the brake and reverse colours, and (not in
@@ -125,13 +125,13 @@ namespace
 	};
 
 	// not in the original: the render thread draws the vehicle's lights and tank tracks at the frame's time (the level
-	// or scroll moved on by its speed x the frame's offset from the update that sent them, at its fast tick)
+	// or scroll moved on by its speed x the frame's offset from the update that sent them, at its tick)
 	float VehicleModel_FrameOffset(unsigned int tick)
 	{
 		return SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSince(tick));
 	}
 
-	// the task data (the original's 36 bytes from the member, then the speed and the fast tick), plain bytes as the
+	// the task data (the original's 36 bytes from the member, then the speed and the tick), plain bytes as the
 	// original copies them (never a constructed VehicleMaterial: its destructor would release the material the bytes
 	// point at)
 	struct VehicleTaskData
@@ -1643,8 +1643,8 @@ void VehicleModel::UpdateTankTracks(float dt)
 	}
 	// not in the original: the scroll's speed for the frame's time. The texture repeats every 1, and at speed a tick
 	// moves it more than half a repeat, so the 60 Hz original shows the step wrapped to -0.5..0.5 (fast tracks seem to
-	// creep or run back); that wrapped step is the speed drawn, so the tracks look as they did. A fast tick (the whole
-	// update at the fast rate, n of a 60 Hz tick) moves the tracks its share of the 60 Hz tick's wrapped step.
+	// creep or run back); that wrapped step is the speed drawn, so the tracks look as they did. A tick (n of a 60 Hz
+	// tick) moves the tracks its share of the 60 Hz tick's wrapped step.
 	const float n = SeTickRate::NForDt(dt);
 	float rate = 0.0f;
 	if (dt > 0.0f)

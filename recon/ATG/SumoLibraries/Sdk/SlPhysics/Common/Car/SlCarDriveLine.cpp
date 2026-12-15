@@ -138,7 +138,7 @@ void CarDriveLine::PostWheelIntegration(float dt, float inverseDt, float speed)
 		else
 		{
 			const float acceleration = (target - engine->m_velocity) * inverseDt;
-			// (the part of the gap closed each step: compounded for a fast tick, exact at 60 Hz)
+			// (the part of the gap closed each step: compounded for a tick, exact at 60 Hz)
 			engine->m_acceleration = SeTickRate::FractionToTarget(1.0f - m_clutch, SeTickRate::N()) * acceleration;
 		}
 	}

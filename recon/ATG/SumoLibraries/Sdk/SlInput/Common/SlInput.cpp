@@ -275,9 +275,9 @@ namespace
 		SlInputDevice* m_pDevice;
 		unsigned int m_keyboard;   // a keyboard (its keyboard records), else a pad (its pad records)
 		unsigned int m_channel;    // the focus channel the views are of
-		unsigned int m_valid;      // the other view holds the base view (or, while shown, the fast one)
-		unsigned int m_shown;      // the base view is in the device
-		// pads: the other view; the presses and releases since the last base view; the buttons held and the shaped
+		unsigned int m_valid;      // the other view holds the 60 Hz view (or, while that is shown, the tick view)
+		unsigned int m_shown;      // the 60 Hz view is in the device
+		// pads: the other view; the presses and releases since the last 60 Hz view; the buttons held and the shaped
 		// analogs then
 		SlPadChannelState m_pad;
 		unsigned int m_pendPressed;
@@ -367,7 +367,7 @@ void SlInput_EndRead(unsigned int baseRead)
 	{
 		return;
 	}
-	// (the reads run in the fast view)
+	// (the reads run in the tick view)
 	SlInput_UseView(1);
 	// the devices read: the list's and the pads' menu pads (SlInput_Platform::Update reads them, the menus read their
 	// presses)
@@ -428,7 +428,7 @@ void SlInput_EndRead(unsigned int baseRead)
 			{
 				continue;
 			}
-			// the base view: the read's record with the presses and releases since the last one, its last keys those
+			// the 60 Hz view: the read's record with the presses and releases since the last one, its last keys those
 			// down then
 			SlKeyboardRecord& base = view->m_key;
 			base = live;

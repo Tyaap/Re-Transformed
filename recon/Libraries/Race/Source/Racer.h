@@ -521,7 +521,7 @@ public:
 	int m_replay; // +0xEB98
 	unsigned int m_statusStepped;  // not in the original: the physics steps counted the statuses down (Racer_StepServices)
 	unsigned int m_stuntStepRead;  // not in the original: a physics step set the stunt from the pad (Racer_StepStuntInput)
-	// not in the original: at a fast tick rate the acceleration history's samples, one a fast tick, its window the
+	// not in the original: above 60 Hz the acceleration history's samples, one a tick, its window the
 	// original's half second (30 60 Hz ticks), their sum and the next to write (UpdateAccelerationHistory)
 	enum { kAccelFastHistory = 30 * 8 };
 	float m_accelFast[kAccelFastHistory];

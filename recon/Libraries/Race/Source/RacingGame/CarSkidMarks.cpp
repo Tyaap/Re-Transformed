@@ -71,7 +71,7 @@ namespace
 		unsigned short m_texCoord[2];
 	};
 	static_assert(sizeof(SkidStreamVertex) == kStreamVertexSize, "skid mark stream vertex");
-	// Not in the original: the skid marks' points are laid at every fast tick (SeTickRate; Racer::Update, the racer's
+	// Not in the original: the skid marks' points are laid at every tick (SeTickRate; Racer::Update, the racer's
 	// part), so a segment holds that many times the original's 64 points and a delta (a display frame's changes) that
 	// many times its two a segment: a mark keeps its length and the segments their count. At rate 60 (or with the
 	// racer's part held) the original's sizes. Set when the marks are made (CarSkidMarks::CarSkidMarks).
@@ -447,8 +447,8 @@ int CarSkidMarkInterface::OnDecay(float dt)
 	}
 	else
 	{
-		// not in the original: at every fast tick (CarSkidMarks_PointsPerTick) the decay is carried, with the
-		// original's least step of 1 a 60 Hz tick (1/ticks a fast tick): the original truncated each tick's
+		// not in the original: at every tick (CarSkidMarks_PointsPerTick) the decay is carried, with the
+		// original's least step of 1 a 60 Hz tick (1/ticks a tick): the original truncated each tick's
 		const float least = 1.0f / static_cast<float>(ticks);
 		m_decayCarry += dt * 255.0f > least ? dt * 255.0f : least;
 		step = static_cast<int>(m_decayCarry);

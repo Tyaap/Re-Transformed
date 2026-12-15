@@ -94,7 +94,7 @@ public:
 	// Not in the original (render thread, uncapped; on the task, as the node keeps the original's size): the owner's
 	// alpha moves on at this rate (a second), so the frame draws it at its time (ScreenPortalSgNode::SetMaterial)
 	float m_renderAlphaRate;
-	unsigned int m_renderTick; // the update's fast tick (SeTickRate::FrameOffsetSince)
+	unsigned int m_renderTick; // the update's tick (SeTickRate::FrameOffsetSince)
 };
 
 // Not in the original: what the update sends the render thread (UpdateEnableTask): the parameters and the alpha's rate

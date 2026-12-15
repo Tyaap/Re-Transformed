@@ -414,7 +414,7 @@ namespace
 		SeLightData m_prev;
 		SeLightData m_curr;
 		unsigned int m_tick;      // g_simTick of the newest change
-		unsigned int m_span;      // fast ticks from the change before it (at most a 60 Hz tick)
+		unsigned int m_span;      // ticks from the change before it (at most a 60 Hz tick)
 		unsigned int m_done;      // the renderer has m_curr
 		unsigned int m_snapTick;  // g_simTick of a snap (SeLight_SnapInterpolationKey)
 		unsigned int m_snapped;   // a snap is set: changes up to a 60 Hz tick after it are drawn at once

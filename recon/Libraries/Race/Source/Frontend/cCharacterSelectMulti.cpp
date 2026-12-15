@@ -3385,7 +3385,7 @@ void cCharacterSelectMulti::PostUpdate()
 	}
 	if (step == kPostStep_Settle)
 	{
-		// a few frames for the last input to settle (five 60 Hz ticks: the menus update at every fast tick)
+		// a few frames for the last input to settle (five 60 Hz ticks: the menus update at every tick)
 		if (static_cast<unsigned int>(++m_settleFrames) >= 5 * SeTickRate::TicksPerBaseTick())
 		{
 			m_postUpdateStep = kPostStep_Close;

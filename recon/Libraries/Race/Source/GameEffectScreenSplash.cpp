@@ -863,7 +863,7 @@ void ScreenSplashSgNode::OnUpdate()
 		return;
 	}
 	const float dt = GetLocalTimeStep();
-	// Not in the original: updated at every fast tick (Cache::UpdateNodes), the original's amounts a 60 Hz tick by its
+	// Not in the original: updated at every tick (Cache::UpdateNodes), the original's amounts a 60 Hz tick by its
 	// length (SeTickRate). They go on while the game's time stands, as in the original.
 	const float n = SeTickRate::N();
 	const float alphaIn = SeTickRate::PerTick(0.3f, n);

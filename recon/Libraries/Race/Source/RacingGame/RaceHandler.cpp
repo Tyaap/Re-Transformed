@@ -2413,14 +2413,14 @@ void RaceHandler::ChangeNumberOfRacers(int count)
 // track preview camera toggle (the A button on pad channel 10) and the ticker messages.
 void RaceHandler::Update(float fastDt)
 {
-	// Not in the original: at every fast tick (GameManager::OnUpdate; SeTickRate.h, the whole update at the fast rate),
-	// fastDt the fast tick's. The world's update runs at each (World::Update holds its parts still the 60 Hz tick's),
-	// and so does the rest of the race (SeTickRate::kPart_Race): the play time, the game types, the state machine (its states time on
-	// the clock's frame time, the fast tick's in the fast view, and count their waits in ticks converted), the
+	// Not in the original: at every tick (GameManager::OnUpdate; SeTickRate.h, the whole update at the tick rate),
+	// fastDt the tick's. The world's update runs at each (World::Update holds its parts still the 60 Hz tick's),
+	// and so does the rest of the race (SeTickRate::kPart_Race): the play time, the game types, the state machine (its
+	// states time on the clock's frame time, the tick's in the tick view, and count their waits in ticks converted), the
 	// director (dt), the navigation (search counters and the 3D racing lines' build steps: done sooner), the vehicle
 	// setups' timer, the cameras and tickers (dt).
-	// held to the 60 Hz tick (SeTickRate::TickPart): the test hooks, which count 60 Hz ticks (the feel line's seconds,
-	// the respot and all star power's due ticks)
+	// the test hooks need a slower tick (60 Hz): they count 60 Hz ticks (the feel line's seconds, the respot and all
+	// star power's due ticks)
 	{
 		SeTickRate::TickPart part(SeTickRate::kPart_Held, fastDt);
 		if (part.m_runs != 0)
@@ -2557,7 +2557,7 @@ void RaceHandler::Update(float fastDt)
 			}
 		}
 	}
-	// the race's part (kPart_Race): at every fast tick, its dt the fast tick's
+	// the race's part (kPart_Race): at every tick, its dt the tick's
 	{
 		SeTickRate::TickPart race(SeTickRate::kPart_Race, fastDt);
 		const float dt = race.m_dt;

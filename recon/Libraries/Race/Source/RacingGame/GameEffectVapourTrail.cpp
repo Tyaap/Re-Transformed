@@ -204,7 +204,7 @@ void SeInstanceNodeVapourTrail::Attach(SeInstanceTransformNode* node, SeInstance
 
 namespace
 {
-	// Not in the original: what an update hands to the render thread. An update runs at every fast tick, so several may
+	// Not in the original: what an update hands to the render thread. An update runs at every tick, so several may
 	// run while a frame is still drawn: the original's two buffers in turn would have the third write into the one
 	// being drawn.
 	struct VapourTrailHandOver
@@ -1155,7 +1155,7 @@ namespace
 	}
 
 	// Uncapped: the newest point is where the trail's locator was at the newest tick, but the car is drawn 'behind'
-	// seconds earlier (negative: later, the tick groups' fast ticks after the 60 Hz tick having moved it on). The head
+	// seconds earlier (negative: later, the ticks after the 60 Hz tick having moved it on). The head
 	// moves along the trail's line to the drawn car by the share of the first segment (its two points' ages apart) that
 	// time is, with its texture coordinate (Plan A 5.5); its fade and age stay the newest point's, as the original drew
 	// the newest point at the car on every frame. The original's head faded in from nothing over the first segment, one

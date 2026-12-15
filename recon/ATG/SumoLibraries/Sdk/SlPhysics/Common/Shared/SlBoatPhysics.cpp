@@ -312,7 +312,7 @@ void BoatPhysics::UpdateControls(float dt)
 	{
 		brake = 0.0f;
 	}
-	// the AI sets the flag once a 60 Hz tick: kept for the tick's fast ticks, cleared after the last
+	// the AI sets the flag once a 60 Hz tick: kept for all the ticks in it, cleared after the last
 	if (SeTickRate::IsBaseTick())
 	{
 		m_brakeThisFrame = 0;

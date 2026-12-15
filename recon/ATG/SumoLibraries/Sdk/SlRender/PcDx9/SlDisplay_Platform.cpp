@@ -41,7 +41,7 @@ namespace
 }
 
 // Not from the original game: the frame cap's period, in seconds (the original's present limiter waited 1/60; 0: no
-// cap). The main thread builds frames no faster (SeApp's tick groups' loop), so the present does not wait. Settings
+// cap). The main thread builds frames no faster (SeApp's tick loop), so the present does not wait. Settings
 // set it.
 double g_SlDisplay_MinPresentTime = 0.0;
 // Not from the original game: the full screen refresh rate asked for (the original's 60), taken when the adapter

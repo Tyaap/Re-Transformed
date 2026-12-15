@@ -165,7 +165,7 @@ public:
 	float m_renderRates[5];
 	float m_renderClock;
 	float m_renderAnimTime;
-	unsigned int m_renderTick; // the update's fast tick (SeTickRate::FrameOffsetSince)
+	unsigned int m_renderTick; // the update's tick (SeTickRate::FrameOffsetSince)
 };
 
 #include "ScreenSplashParams.h"

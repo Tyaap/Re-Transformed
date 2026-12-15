@@ -79,9 +79,9 @@ void SePhysicsManager::OnClose()
 
 void SePhysicsManager::OnPreUpdate()
 {
-	// not the original's OnUpdate(frameTime, frameSteps) and UpdateConnection: the tick groups run the steps as fast
-	// ticks (SePhysicsManager_Tick), the rest at the slow tick's end (SePhysicsManager_EndTicks), each one fast tick long
-	// (once a 60 Hz tick, at its first fast tick, with the tick's clock: the steps are the fast ticks')
+	// not the original's OnUpdate(frameTime, frameSteps) and UpdateConnection: the tick loop runs the steps, one a tick
+	// (SePhysicsManager_Tick), and the rest at the 60 Hz tick's end (SePhysicsManager_EndTicks). This needs a slower tick
+	// (60 Hz, at its first tick, with its clock): what follows begins the steps of the whole 60 Hz tick
 	SeTickRate::TickPart held(SeTickRate::kPart_Held, 0.0f, true);
 	if (held.m_runs == 0)
 	{
@@ -91,7 +91,7 @@ void SePhysicsManager::OnPreUpdate()
 	m_pPhysicsManager->BeginTicks(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
 }
 
-// Not in the original: the tick groups (SeApp::RunTickGroupFrame). One physics step, as a fast tick.
+// Not in the original: one tick's physics step (SeApp::RunTickGroupFrame).
 void SePhysicsManager_Tick()
 {
 	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
@@ -101,7 +101,7 @@ void SePhysicsManager_Tick()
 	}
 }
 
-// the end of OnPreUpdate, after the slow tick's steps
+// the end of OnPreUpdate, after the 60 Hz tick's steps
 void SePhysicsManager_EndTicks()
 {
 	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;

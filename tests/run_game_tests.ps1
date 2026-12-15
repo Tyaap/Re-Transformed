@@ -87,7 +87,7 @@ $modeTable = @{
     "uncapped240" = @{ SART_FRAMECAP = "240"; SART_VSYNC = "0" }
     "uncapped30"  = @{ SART_FRAMECAP = "30"; SART_VSYNC = "0" }
     # uncapped, the HUD updated with the 60 Hz tick as the original did (SART_HUDFRAME=0), its markers moved along their
-    # 60 Hz screen velocity to the frame's time: the drawing group's reference
+    # 60 Hz screen velocity to the frame's time: the draw group's reference
     "hudtick"     = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_HUDFRAME = "0" }
     # the first car respotted 6 m back at 6 s and 10 s of racing, a burst captured across each respot
     "respot144"   = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
@@ -95,7 +95,7 @@ $modeTable = @{
     "default"     = @{ SART_VSYNC = "0" }
     # the settings file alone (SART_SETTINGS names one; nothing overridden)
     "file"        = @{}
-    # other fast group rates (SART_SIMRATE), no frame cap; sim60_144: one tick to the 60 Hz update (the original's
+    # other tick rates (SART_SIMRATE), no frame cap; sim60_144: one tick to the 60 Hz update (the original's
     # physics), under a 144 cap, the feel test's reference (feel_compare.ps1)
     "sim60_144"   = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
     "sim120"      = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "120" }
@@ -111,7 +111,7 @@ $modeTable = @{
     "texture0" = @{ SART_VSYNC = "0"; TEXTURELEVEL = "0" }
     # Direct3D 9 on Vulkan (DXVK, linked into the game: the <vulkan> setting), uncapped; DXVK's log in the run's folder
     "vulkan" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
-    # vulkan with the HUD updated with the 60 Hz tick (SART_HUDFRAME=0): the drawing group's cost, against vulkan
+    # vulkan with the HUD updated with the 60 Hz tick (SART_HUDFRAME=0): the draw group's cost, against vulkan
     "vulkanhudtick" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_HUDFRAME = "0" }
     # the Vulkan renderer with <resizablebar> on: dynamic buffers in cached memory (DXVK's profile for the game)
     "vulkanrebar" = @{ SART_VULKAN = "1"; SART_RESIZABLEBAR = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
@@ -467,7 +467,7 @@ foreach ($mode in $Modes.Split(",")) {
     if ($hudLines.Count -gt 0) {
         $sum = @(0, 0, 0, 0)
         foreach ($m in $hudLines) { for ($i = 0; $i -lt 4; $i++) { $sum[$i] += [int]$m.Groups[$i + 2].Value } }
-        # (in the drawing group the name tags, nav arrows and map icons are placed at each frame through the camera as the
+        # (in the draw group the name tags, nav arrows and map icons are placed at each frame through the camera as the
         # frame draws it, "# hudjerk"'s second field, rather than moved along their 60 Hz screen velocity)
         $placed = 0
         foreach ($m in [regex]::Matches($text, "(?m)^# hudjerk ([0-9.]+) ([0-9]+)")) { if ([double]$m.Groups[1].Value -ge $from + $WarmUp) { $placed += [int]$m.Groups[2].Value } }
@@ -483,7 +483,7 @@ foreach ($mode in $Modes.Split(",")) {
         $detail = "{0} of {1} moving markers held from the frame before ({2:F2}%)" -f $still, $compared, $(if ($compared -gt 0) { 100.0 * $still / $compared } else { 0 })
         if ($Hud -and $racing) { Result $mode "HUD every frame" ($compared -gt 0 -and $still -le $compared / 100) $detail } else { $report.Add("    HUD every frame: " + $detail) }
     }
-    # the drawing group ("# hudframe <time> <frames> <updates>"): with -Hud, racing, the HUD must have updated at (nearly)
+    # the draw group ("# hudframe <time> <frames> <updates>"): with -Hud, racing, the HUD must have updated at (nearly)
     # every display frame, unless the mode keeps it on the 60 Hz tick (SART_HUDFRAME=0: none); and with about one update
     # a frame, or one a 60 Hz step when frames are longer (a frame splits only into whole steps)
     $hudFrameLines = @([regex]::Matches($text, "(?m)^# hudframe ([0-9.]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
@@ -522,7 +522,7 @@ foreach ($mode in $Modes.Split(",")) {
     if ($expectRate -gt 0) { Result $mode "tick rate" ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -eq $expectRate) ("{0} (asked for {1} Hz)" -f $rateText, $expectRate) }
     else { $report.Add("    tick rate: $rateText") }
     # the racer services of the input group ("# svcsteps <time> <steps> <60 Hz updates>" for each kStepService_*:
-    # boost, slowdown, weapon effects, drift boost, stunt, air shield, targeting, other): racing at a fast rate, each
+    # boost, slowdown, weapon effects, drift boost, stunt, air shield, targeting, other): racing above 60 Hz, each
     # must advance at the physics steps (boost, slowdown and drift boost at every step of every car) and not in the
     # 60 Hz update; at rate 60 never at a step
     $svcLines = @([regex]::Matches($text, "(?m)^# svcsteps ([0-9.]+)((?: [0-9]+ [0-9]+)+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
@@ -550,8 +550,8 @@ foreach ($mode in $Modes.Split(",")) {
     }
     # -PauseTest: the pause key's taps ("# pause <time> <presses> <starts> <fast starts> <ends> <latency sum ms> <max
     # ms> <double starts>"). Every other tap pauses and the next resumes: pauses and resumes both near half the taps,
-    # never a pause started while paused. Above 60 Hz the pause handler runs at every fast tick, so the press-to-pause
-    # time is on average under half a 60 Hz tick (8.3 ms; at 60 Hz it is about 12 ms); the pauses started at a fast tick
+    # never a pause started while paused. Above 60 Hz the pause handler runs at every tick, so the press-to-pause
+    # time is on average under half a 60 Hz tick (8.3 ms; at 60 Hz it is about 12 ms); the pauses started between 60 Hz ticks
     # that is not a 60 Hz tick's last are shown
     if ($PauseTest -and $racing) {
         $pLines = @([regex]::Matches($text, "(?m)^# pause [0-9.]+ ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9.]+) ([0-9]+)"))
@@ -561,9 +561,9 @@ foreach ($mode in $Modes.Split(",")) {
         $ok = $pPresses -ge 6 -and $pStarts -ge $half -and $pEnds -ge $half - 1 -and $pEnds -le $pStarts -and $pDouble -eq 0
         $pMean = $(if ($pStarts -gt 0) { $pSum / $pStarts } else { 0 })
         if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60) { $ok = $ok -and $pMean -lt 500.0 / 60.0 }
-        Result $mode "pause key" $ok ("{0} taps, {1} pauses ({2} at a fast tick), {3} resumes, {4} started while paused; press to pause {5:F1} ms mean, {6:F1} ms most" -f $pPresses, $pStarts, $pFast, $pEnds, $pDouble, $pMean, $pMax)
+        Result $mode "pause key" $ok ("{0} taps, {1} pauses ({2} between 60 Hz ticks), {3} resumes, {4} started while paused; press to pause {5:F1} ms mean, {6:F1} ms most" -f $pPresses, $pStarts, $pFast, $pEnds, $pDouble, $pMean, $pMax)
     }
-    # The scene nodes ("# nodes <time> <node updates>"): above 60 Hz every node updates at every fast tick, so between
+    # The scene nodes ("# nodes <time> <node updates>"): above 60 Hz every node updates at every tick, so between
     # the 60 Hz ticks too (counted there); at 60 Hz never
     if ($racing) {
         $nLines = @([regex]::Matches($text, "(?m)^# nodes [0-9.]+ ([0-9]+)"))

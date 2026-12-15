@@ -464,9 +464,9 @@ void SeMessageManager::OnUpdate()
 		return;
 	}
 	const SlMutexLock lock(m_queueMutex);
-	// not in the original: at every fast tick (OnOpen). The clock moves on a 60 Hz step at the tick's first fast tick,
-	// so a fast tick's time is the clock less the share of the step its tick has still to run (none at the 60 Hz tick's
-	// last fast tick, or at rate 60)
+	// not in the original: at every tick (OnOpen). The clock moves on a 60 Hz step at the 60 Hz tick's first
+	// tick, so a tick's time is the clock less the share of the step still to run (none at the 60 Hz tick's last tick,
+	// or at rate 60)
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 	const float behind = perBase > 1 && SeTickRate::g_tickLoop != 0
 		? SeClockManager_BaseFrameTime() * static_cast<float>(perBase - 1 - SeTickRate::g_fastTick) / static_cast<float>(perBase) : 0.0f;
@@ -638,7 +638,7 @@ SeMessageManager::SeMessageManager()
 int SeMessageManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
-	// not in the original: timed messages are delivered at the fast tick they fall due in (OnUpdate)
+	// not in the original: timed messages are delivered at the tick they fall due in (OnUpdate)
 	unsigned int size = 0x19000;
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
 	{

@@ -109,7 +109,7 @@ void CarInAir::ApplyDampen(float dt)
 	{
 		return;
 	}
-	// the rates are the part of the spin taken off each step (of a 60 Hz tick; compounded for a fast tick, exact at
+	// the rates are the part of the spin taken off each step (of a 60 Hz tick; compounded for a tick, exact at
 	// 60 Hz)
 	const float n = SeTickRate::N();
 	const float inverse = 1.0f / dt;
@@ -409,7 +409,7 @@ void CarInAir::ApplyOrientate(float dt)
 				}
 				const SlVec angular(car->m_velocity.m_angular);
 				SlVector4 spin;
-				// (the blend is per step: compounded for a fast tick)
+				// (the blend is per step: compounded for a tick)
 				(SlVec::Splat(SeTickRate::FractionToTarget(blend, SeTickRate::N())) * (target - angular) + angular).Store(spin);
 				car->SetAngularVelocity(spin);
 			}

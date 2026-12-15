@@ -62,7 +62,7 @@ void SeMaterialManager::RenderThreadSetFrameTime(SlRenderContext&, void* payload
 	SlSimdMath::SlVec::Splat(*static_cast<const float*>(payload)).Store(m_renderTime);
 }
 
-// Not in the original: the material time at the last two fast ticks. Doubles: a fast tick's step is lost in a float
+// Not in the original: the material time at the last two ticks. Doubles: a tick's step is lost in a float
 // after some hours.
 namespace
 {
@@ -78,7 +78,7 @@ void SeMaterialManager_InterpolateRenderFrame(float alpha)
 	{
 		return;
 	}
-	// (one that did not update in the last fast tick stands still)
+	// (one that did not update in the last tick stands still)
 	float time = g_SeMaterial_Tick == SeTickRate::g_simTick ?
 		static_cast<float>(g_SeMaterial_PrevTime + (g_SeMaterial_Time - g_SeMaterial_PrevTime) * static_cast<double>(alpha)) : manager->m_elapsedTime;
 	SlRenderer::AddRenderTask(manager, &SeMaterialManager::RenderThreadSetFrameTime, &time, sizeof(time));
@@ -111,7 +111,7 @@ int SeMaterialManager::OnOpen()
 
 void SeMaterialManager::OnUpdate()
 {
-	// Not in the original: the time moves at every fast tick by its share of the clock's step, and each display frame
+	// Not in the original: the time moves at every tick by its share of the clock's step, and each display frame
 	// shows it between the last two (SeMaterialManager_InterpolateRenderFrame). Set elsewhere (OnReset): from there.
 	if (static_cast<float>(g_SeMaterial_Time) != m_elapsedTime)
 	{

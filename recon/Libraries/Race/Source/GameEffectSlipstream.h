@@ -141,7 +141,7 @@ public:
 	SlResPtr<SlTexture> m_texture; // +0x6434
 	SlResPtr<SlMaterial2> m_pMaterial; // +0x6438
 	unsigned int m_material; // +0x643C
-	// not in the original (render thread): the fast tick of the update that built the buffer drawn (the head is
+	// not in the original (render thread): the tick of the update that built the buffer drawn (the head is
 	// pinned at the frame's time from it; SeTickRate::FrameOffsetSince)
 	unsigned int m_drawTick;
 	// not in the original (main thread): the points built, handed over with them (m_pointCount and m_length are the

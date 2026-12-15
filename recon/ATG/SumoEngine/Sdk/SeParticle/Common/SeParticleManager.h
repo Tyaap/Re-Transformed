@@ -97,7 +97,7 @@ public:
 };
 
 // Not in the original: the particles stepped on each display frame by the time since
-// the last, from the emitters' places at the frame's time, instead of once a 60 Hz tick. Each fast tick's update only
+// the last, from the emitters' places at the frame's time, instead of once a 60 Hz tick. Each tick's update only
 // notes the systems the graph updated; each frame runs the update, its end (the spawns, the render preparation)
 // and, after the frame is built, the synchronised update (the buffers flipped) with the render thread's handshake.
 // (While the app closes, the original's loop steps them once an update: g_SeParticle_FrameSim 0.)

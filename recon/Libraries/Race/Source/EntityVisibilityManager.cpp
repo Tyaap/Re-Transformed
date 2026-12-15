@@ -71,12 +71,12 @@ float g_EntityVisibility_FarDistance = 500.0f;  // 0x00B68494  (500)
 // is kept).
 EntityVisibilityManager EntityVisibilityManager::ms_Singleton;  // 0x00B684B4
 
-// not in the original: the fast tick of the update that wrote the buffer the render side has (SeTickRate::
+// not in the original: the tick of the update that wrote the buffer the render side has (SeTickRate::
 // FrameOffsetSince: the fades are drawn at the frame's time from it)
 static unsigned int g_EntityVisibility_renderTick = 0;
 
 // the render task: the render side takes the buffer the main thread just wrote (the data word; not in the original:
-// with the update's fast tick after it)
+// with the update's tick after it)
 void EntityVisibilityManager::OnUpdatedColourMul_Task(SlRenderContext&, void* data)
 {
 	m_renderBuffer = static_cast<const unsigned int*>(data)[0];

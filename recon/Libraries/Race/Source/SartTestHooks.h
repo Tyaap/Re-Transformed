@@ -42,7 +42,7 @@
 //   SART_PAUSETEST   nonzero, with SART_AUTORACE and SART_AUTOHUD: from 6 s into racing a key is tapped every 2.5 s,
 //                    at a random phase of a 60 Hz tick: in turn Escape (the racer pad's Start), pausing, and Space
 //                    (the pause menu's Start), resuming;
-//                    the pauses, those started at a fast tick, the resumes and the press-to-pause times are counted
+//                    the pauses, those started between 60 Hz ticks, the resumes and the press-to-pause times are counted
 //                    ("# pause" in the self-test log; GamePause.cpp: PauseHandler_PauseTest)
 #include <stdlib.h>
 #include <string.h>

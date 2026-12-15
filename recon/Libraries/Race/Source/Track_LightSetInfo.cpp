@@ -980,7 +980,7 @@ void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase>& window
 	TrackTransitionPairInfo& value = m_windows[type][window];
 	// Not in the original: inside a transition the blend is linear in the racer's track distance; its speed through
 	// the transition, from the distance moved since the last update (none across a jump of over 8 m, a new pair, or
-	// a gap of over a 60 Hz tick), lets the frame draw the blend at its time from this update's fast tick (BlendWindow)
+	// a gap of over a 60 Hz tick), lets the frame draw the blend at its time from this update's tick (BlendWindow)
 	float rate = 0.0f;
 	const unsigned int ticks = SeTickRate::g_simTick - value.m_tick;
 	if (inside != 0xFFFFFFFF && value.m_pPair == pair && ticks != 0 && ticks <= SeTickRate::TicksPerBaseTick())

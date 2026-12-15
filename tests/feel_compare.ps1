@@ -1,5 +1,5 @@
 # Plan C phase 9: does the game feel the same at a fast physics rate? Long AI races at 60 Hz (sim60_144: one tick to
-# the update, the original's physics) and at a fast rate (uncapped144, the default 240 Hz), the same races, compared
+# the update, the original's physics) and above 60 Hz (uncapped144, the default 240 Hz), the same races, compared
 # through the game's "# feel" lines (RaceHandler, once a racing second: each car's speed, race distance, laps, position
 # and last lap time).
 #

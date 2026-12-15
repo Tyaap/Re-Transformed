@@ -140,7 +140,7 @@ void SlAeroplane::UpdateVelocity(float time)
 	{
 		damping = 1.0f;
 	}
-	// (a factor per step: to the power n for a fast tick, exact at 60 Hz)
+	// (a factor per step: to the power n for a tick, exact at 60 Hz)
 	damping = SeTickRate::Factor(damping, SeTickRate::N());
 	SetAngularVelocity(SlSimdMath::SlVector4(SlSimdMath::SlVec::Splat(damping) * SlSimdMath::SlVec(m_velocity.m_angular)));
 }

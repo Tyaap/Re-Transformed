@@ -333,8 +333,8 @@ void ServiceList::PreUpdateServices(float dt)
 
 void ServiceList::UpdateServices(float fastDt)
 {
-	// Not in the original: called at every fast tick (the whole update at the fast rate: Racer::Update), fastDt the
-	// fast tick's. Every service updates at each; one that cannot holds itself to the 60 Hz tick (RacerAudio).
+	// Not in the original: called at every tick (the whole update at the tick rate: Racer::Update), fastDt the
+	// tick's. Every service updates at each; one that needs a slower tick (60 Hz) holds itself to it (RacerAudio).
 	SeTickRate::TickPart part(SeTickRate::kPart_RacerServices, fastDt);
 	if (part.m_runs == 0)
 	{

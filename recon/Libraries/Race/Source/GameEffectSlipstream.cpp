@@ -241,8 +241,8 @@ void SeInstanceNodeSlipstream::CopyPointsToDrawBuffer()
 
 namespace
 {
-	// Not in the original: what an update hands to the render thread, the points after it. An update runs at every fast
-	// tick, so several may run while a frame is still drawn: the original's two buffers in turn would have the third
+	// Not in the original: what an update hands to the render thread, the points after it. An update runs at every tick,
+	// so several may run while a frame is still drawn: the original's two buffers in turn would have the third
 	// write into the one being drawn.
 	struct SlipstreamHandOver
 	{

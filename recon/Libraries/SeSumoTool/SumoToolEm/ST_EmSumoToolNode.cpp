@@ -54,7 +54,7 @@ bool g_EmSumoToolNode_chunksRegistered;  // 0x00EEC470
 
 // Not in the original: the markers drawn at the frame's time (ST_FramePositions.h). Each slot is an object the HUD
 // code tracked (and what of it): the HUD tick it was last tracked in, the tick its state was last read in (the first
-// frame after the tick), that state and the one a tick before it.
+// frame after the tick), that state and the one a tick before it. (In this file a tick is the HUD's, a 60 Hz one.)
 namespace
 {
 	struct SumoToolFrameSlot
@@ -289,10 +289,10 @@ namespace
 	unsigned int g_SumoToolAnimEnded_count = 0;
 	unsigned int g_SumoToolAnimEnded_tick = 0;  // the update they ended at
 
-	// The drawing group (SeTickRate::g_hudPerFrame): the animations and faders (the menus', the HUD's) step at each
+	// The draw group (SeTickRate::g_hudPerFrame): the animations and faders (the menus', the HUD's) step at each
 	// display frame by the time it shows (EmSumoToolNode_FrameUpdate: the frames and the seconds the node's 60 Hz
-	// updates hand over, as FrameClocks), so a frame draws them where they are, unshifted. The node's update, held to
-	// the 60 Hz tick (the window manager's node pass), keeps the markers' bookkeeping. While the HUD updates with the
+	// updates hand over, as FrameClocks), so a frame draws them where they are, unshifted. The node's update, at
+	// the 60 Hz tick (OnUpdate), keeps the markers' bookkeeping. While the HUD updates with the 60 Hz
 	// tick (SART_HUDFRAME=0, rate 60's reference, the tick loop closing) the node's update steps them, as the original.
 	EmSumoToolNode* g_SumoToolFrame_node = 0;
 	SeTickRate::FrameClock g_SumoToolFrame_frames;
@@ -393,7 +393,7 @@ namespace
 		return SeTickRate::ClampFrameOffset(offset) * static_cast<float>(SeTickRate::kBaseRate);
 	}
 
-	// the animations' and faders' (none when they stepped at this frame: the drawing group)
+	// the animations' and faders' (none when they stepped at this frame: the draw group)
 	float SumoToolAnim_Shift()
 	{
 		if (g_SumoToolAnim_perFrame != 0 || g_SumoToolAnim_frames <= 0.0f)
@@ -757,7 +757,7 @@ void EmSumoToolNode::UnloadFile(SumoToolFile* file)
 
 static unsigned int EmSumoToolNode_StepAnimations(EmSumoToolNode* sumoNode, float frames, float time);
 
-// Not in the original: the drawing group's step (g_SumoToolAnim_perFrame), at each display frame while the node
+// Not in the original: the draw group's step (g_SumoToolAnim_perFrame), at each display frame while the node
 // updates
 static void EmSumoToolNode_FrameUpdate()
 {
@@ -784,8 +784,8 @@ static void EmSumoToolNode_FrameUpdate()
 // its time at 60 frames a second. The faders go by the time.
 void EmSumoToolNode::OnUpdate()
 {
-	// not in the original: held to the 60 Hz tick: it only hands the tick's frames and seconds to the clocks the display
-	// frames step the animations by (EmSumoToolNode_FrameUpdate)
+	// not in the original: needs no more than a slower tick (60 Hz): it only hands the tick's frames and seconds to the clocks
+	// the display frames step the animations by (EmSumoToolNode_FrameUpdate)
 	SeTickRate::TickPart held(SeTickRate::kPart_Held);
 	if (held.m_runs == 0)
 	{
@@ -802,7 +802,7 @@ void EmSumoToolNode::OnUpdate()
 	SumoToolFrame_ReadAll();
 	if (SeTickRate::g_hudPerFrame != 0)
 	{
-		// (the drawing group: the steps at the display frames, EmSumoToolNode_FrameUpdate, after the HUD's)
+		// (the draw group: the steps at the display frames, EmSumoToolNode_FrameUpdate, after the HUD's)
 		if (g_SumoToolFrame_node != this || g_SumoToolFrame_nodeUpdate + 1 != SeTickRate::g_slowUpdates)
 		{
 			g_SumoToolFrame_node = this;

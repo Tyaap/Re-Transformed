@@ -18,7 +18,7 @@ public:
 	virtual void Render() {}
 	virtual void OnGameStop() {}
 	// Not in the original: a physics step, for the services of the input group (SeTickRate; Racer_StepServices runs
-	// it for the active services while physics runs at a fast rate, before the step). A service that takes it does at
+	// it for the active services while physics runs above 60 Hz, before the step). A service that takes it does at
 	// its steps what its UpdateService did, and its next UpdateService only what the display and the sounds take.
 	virtual void StepService(float dt) {}
 };

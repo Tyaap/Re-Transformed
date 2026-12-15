@@ -162,7 +162,7 @@ int SecondaryScreenManager::OnCreateObjects()
 int SecondaryScreenManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
-	// not in the original: the second screen's menus and touches at every fast tick, as the menus (cFrontEndManager::
+	// not in the original: the second screen's menus and touches at every tick, as the menus (cFrontEndManager::
 	// OnOpen; its pause sparkle times on the clock's frame time)
 	return SeManagerBase::OnOpen();
 }

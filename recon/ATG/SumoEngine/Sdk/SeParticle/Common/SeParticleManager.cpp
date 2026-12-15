@@ -116,17 +116,17 @@ namespace
 	unsigned int g_SeParticle_EndedUpdate = 0;    // the last 60 Hz tick whose systems the graph left alone were ended
 	unsigned int g_SeParticle_FrameStepped = 0;   // this frame stepped them: its render waits, its end synchronises
 	unsigned int g_SeParticle_FrameSteps = 0;     // the steps so far (an emitter's previous world is the last one's)
-	unsigned int g_SeParticle_HavePlace = 0;      // the last step's place (a fast tick and the blend past it) is known
+	unsigned int g_SeParticle_HavePlace = 0;      // the last step's place (a tick and the blend past it) is known
 	unsigned int g_SeParticle_LastTick = 0;
 	float g_SeParticle_LastAlpha = 0.0f;
 }
 
 void SeParticleEmitter_InterpolateFrame(unsigned int tick, float alpha);
 
-// The display frame's step, 'alpha' of the way from fast tick 'tick - 1' to 'tick' (SeWindowManager_InterpolateRenderFrame):
+// The display frame's step, 'alpha' of the way from tick 'tick - 1' to 'tick' (SeWindowManager_InterpolateRenderFrame):
 // the world space emitters taken to that time, then the 60 Hz tick's update and its end (SeParticleManager::OnUpdate,
-// the nodes' OnUpdate, OnPostUpdate) for the time since the last step. A system the graph updated in the last fast
-// tick steps by its local step (the clock's, its speed, paused) times the share of a 60 Hz tick the frame moved on;
+// the nodes' OnUpdate, OnPostUpdate) for the time since the last step. A system the graph updated in the last tick
+// steps by its local step (the clock's, its speed, paused) times the share of a 60 Hz tick the frame moved on;
 // one it left alone is ended once a 60 Hz tick, as the original ends every active system.
 void SeParticleManager_Frame(unsigned int tick, float alpha)
 {
@@ -138,7 +138,7 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 		g_SeParticle_HavePlace = 0;
 		return;
 	}
-	// the time since the last step in fast ticks (the first: a 60 Hz tick; at most the clock's 0.066 s)
+	// the time since the last step in ticks (the first: a 60 Hz tick; at most the clock's 0.066 s)
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 	float ticks = static_cast<float>(perBase);
 	if (g_SeParticle_HavePlace != 0)

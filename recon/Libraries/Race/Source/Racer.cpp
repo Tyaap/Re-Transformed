@@ -3590,7 +3590,7 @@ void Racer::UpdateAccelerationHistory(float dt)
 		return;
 	}
 	const float speed = GetVehicleSpeedMps();
-	// Not in the original: at every fast tick (the racer's part) a sample a fast tick, 30 of them for each 60 Hz tick
+	// Not in the original: at every tick (the racer's part) a sample a tick, 30 of them for each 60 Hz tick
 	// so the window stays half a second (the average is the speed's change over it); the history of its own
 	// (m_accelFast), up to rate 480
 	if (SeTickRate::PartFast(SeTickRate::kPart_Racer))
@@ -4683,7 +4683,7 @@ void Racer::UpdateCarSetup()
 	setup->m_general.m_rayCollisionFlags = 2;
 	setup->m_general.m_trackGravityMaterials = 2;
 	setup->m_general.m_integrationSubSteps = static_cast<unsigned int>(timeStep / 0.016666668f);
-	// not in the original: a step shorter than 1/60 (a fast tick) gave no substeps, so the
+	// not in the original: a step shorter than 1/60 (a tick) gave no substeps, so the
 	// car was never integrated; at least one (1 at 60 Hz, as before)
 	if (setup->m_general.m_integrationSubSteps == 0)
 	{
@@ -5418,7 +5418,7 @@ void Racer::UpdateRacerServices(float dt)
 		}
 	}
 	m_lineTracker.m_navObjectInfo.m_velocity = GetPhysicsBody()->m_velocity.m_linear;
-	// (not in the original: the services each at every fast tick or the 60 Hz tick's, ServiceList::UpdateServices)
+	// (not in the original: the services each at every tick or the 60 Hz tick's, ServiceList::UpdateServices)
 	m_services.UpdateServices(dt);
 	{
 		// the behaviours: the player's controls, the AI's
@@ -5438,7 +5438,7 @@ void Racer::UpdateRacerServices(float dt)
 		}
 		m_stuntStepRead = 0;
 	}
-	// the respot behaviour: its timers run on the clock's frame time (the fast tick's, in the fast view)
+	// the respot behaviour: its timers run on the clock's frame time (the tick's, in the tick view)
 	m_respotStateMachine.OnUpdate();
 }
 
@@ -6130,10 +6130,10 @@ static int Racer_PartsPerStep()
 }
 
 // Not in the original: the racer services that move the vehicle or that its physics step reads (the input group,
-// SeTickRate: ServiceBase::StepService) advance after each physics step while physics runs at a fast rate, as the
+// SeTickRate: ServiceBase::StepService) advance after each physics step while physics runs above 60 Hz, as the
 // 60 Hz update did after its step, and the vehicle's setups are set from them for the next step: the timed statuses,
 // the boosts, the slow downs, the weapon hits' effects, the drift boost and the stunts. They see the step's own
-// collision hit (the listener holds it until the next step's reset; the 60 Hz readers see the tick's strongest,
+// collision hit (the listener holds it until the next step's reset; the 60 Hz readers see the 60 Hz tick's strongest,
 // RacerCollisionListener_RestoreTickHits). At rate 60 (one step to the update), or with physics stopped, the 60 Hz
 // update advances them as the original did.
 static int Racer_ServicesPerStep()
@@ -6216,9 +6216,9 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 			vehicle->UpdateWheelRoll(dt);
 			vehicle->UpdateWheelTurn(dt);
 			vehicle->UpdateWheelPosition(dt);
-			// with the racer's part held to the 60 Hz tick (SART_HOLDMASK, and rate 60) the skid marks' points are
-			// the 60 Hz update's, and each step draws its own point past them, so the marks reach the wheels every
-			// frame; with it fast each tick lays its point after the step (Racer::Update)
+			// with the racer's part held to the 60 Hz tick (SART_HOLDMASK, and rate 60) the skid marks' points are the
+			// 60 Hz update's, and each step draws its own point past them, so the marks reach the wheels every frame;
+			// else each tick lays its point after the step (Racer::Update)
 			if (!SeTickRate::PartFast(SeTickRate::kPart_Racer))
 			{
 				vehicle->UpdateSkidMarks(dt, 1);
@@ -6237,9 +6237,9 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 
 void Racer::Update(float fastDt)
 {
-	// Not in the original: at every fast tick (SeTickRate.h: the whole update at the fast rate; World::Update), dt the
-	// fast tick's, the clock's view the fast one. What cannot follow is held to the 60 Hz tick (SeTickRate::TickPart),
-	// its reason given there.
+	// Not in the original: at every tick (SeTickRate.h: the whole update at the tick rate; World::Update), dt the
+	// tick's, with the clock's tick view. What needs a slower tick (60 Hz) is held to it (SeTickRate::TickPart), its reason
+	// given there.
 	SeTickRate::TickPart racerPart(SeTickRate::kPart_Racer, fastDt);
 	if (racerPart.m_runs == 0)
 	{
@@ -6249,12 +6249,12 @@ void Racer::Update(float fastDt)
 	if (SeTickRate::IsFirstStepOfTick() == 0)
 	{
 		// the brake scale the all star power sets after the behaviour has read it (PreUpdate clears it before): cleared
-		// at each fast tick as at each 60 Hz one, so the behaviour never reads it set, as in the original
+		// at each tick as at each 60 Hz one, so the behaviour never reads it set, as in the original
 		m_brakeScale = 0.0f;
 	}
 	{
-		// the tilt steering's history holds 600 samples, 10 s of the 60 Hz ticks it was made for (its window is read
-		// back by time)
+		// needs a slower tick (60 Hz): the tilt steering's history holds 600 samples, 10 s of the 60 Hz ticks it was made
+		// for (its window is read back by time)
 		SeTickRate::TickPart part(SeTickRate::kPart_Held, dt);
 		if (part.m_runs != 0)
 		{
@@ -6298,9 +6298,9 @@ void Racer::Update(float fastDt)
 		m_aiRollingRoad = 0;
 	}
 	{
-		// the vehicle setups the services' changes make: setting them gives the wheels back the side grip the arcade
-		// drift takes from them while it turns the car, which the original's physics lacked until the next 60 Hz
-		// update (set more often the cars drift faster: Racer_StepServices)
+		// needs a slower tick (60 Hz), the vehicle setups the services' changes make: setting them gives the wheels back
+		// the side grip the arcade drift takes from them while it turns the car, which the original's physics lacked
+		// until the next 60 Hz update (set more often the cars drift faster: Racer_StepServices)
 		SeTickRate::TickPart part(SeTickRate::kPart_Held, dt);
 		if (part.m_runs != 0)
 		{
@@ -6319,14 +6319,14 @@ void Racer::Update(float fastDt)
 	{
 		if (!Racer_PartsPerStep())
 		{
-			// with physics stopped the parts move here, with the racer's part (at every fast tick, as at each step
+			// with physics stopped the parts move here, with the racer's part (at every tick, as at each step
 			// while physics runs), the skid marks with them
 			Racer_UpdateVehicleParts(&m_models[model], model, dt, 1);
 		}
 		else if (model == eVehicleType_Car)
 		{
 			// the parts move with each physics step (OnPostIntegrate); the skid marks' points are laid with the
-			// racer's part: at every fast tick, a segment holding as many more points (CarSkidMarks_PointsPerTick), so
+			// racer's part: at every tick, a segment holding as many more points (CarSkidMarks_PointsPerTick), so
 			// a mark keeps its length
 			m_models[eVehicleType_Car].UpdateSkidMarks(dt);
 		}

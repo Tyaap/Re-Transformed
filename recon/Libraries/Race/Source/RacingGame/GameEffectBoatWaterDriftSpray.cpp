@@ -113,7 +113,7 @@ int GameEffectBoatWaterDriftSpray::Update(float dt)
 
 	// eased towards them
 	float* const history = m_history;
-	// not in the original: the easing per 60 Hz tick, for an update dt long (the effects update at every fast tick)
+	// not in the original: the easing per 60 Hz tick, for an update dt long (the effects update at every tick)
 	const float smoothing = SeTickRate::Fraction(s_fSmoothing, SeTickRate::NForDt(dt));
 	const float keep = 1.0f - smoothing;
 	spawn = history[0] * keep + smoothing * spawn;

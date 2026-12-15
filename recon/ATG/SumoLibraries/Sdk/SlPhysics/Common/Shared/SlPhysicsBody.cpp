@@ -22,7 +22,7 @@ namespace
 	const float kCreep = 0.005f;
 
 	// Not in the original: the damping of a step dt long. The original's 1 - dt * damping (clamped) is for a step
-	// of a 60 Hz tick (dt / n, the step's length at 60 Hz); a fast tick n long takes it to the power n, so the
+	// of a 60 Hz tick (dt / n, the step's length at 60 Hz); a tick n long takes it to the power n, so the
 	// velocity lost each second is the same at every rate. Exact at 60 Hz (n = 1).
 	float SlBody_StepDamping(float dt, float rate)
 	{

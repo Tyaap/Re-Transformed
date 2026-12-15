@@ -311,9 +311,9 @@ int WaterManager::OnOpen()
 	SeApp::ms_pSingleton->AddCallback(this, 3);
 	m_tasksQueued.Create(2, 0);
 	m_tasksFree.Create(2, 1);
-	// not in the original: the water's time and its trails go to the render thread at every fast tick, the time the
+	// not in the original: the water's time and its trails go to the render thread at every tick, the time the
 	// physics steps moved it on (OnPreIntergrate) handed on at the tick it was stepped (SeTickRate.h: the whole update
-	// at the fast rate); the trails are drawn from the newest fast tick (WaterTrail_FrameOffset)
+	// at the tick rate); the trails are drawn from the newest tick (WaterTrail_FrameOffset)
 	return SeManagerBase::OnOpen();
 }
 

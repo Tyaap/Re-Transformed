@@ -110,7 +110,7 @@ void CarWeightTransfer::UpdateSuspensionForces()
 		UpdateRestForces();
 		return;
 	}
-	// (the smoothing is per step: compounded for a fast tick, exact at 60 Hz)
+	// (the smoothing is per step: compounded for a tick, exact at 60 Hz)
 	const float smooth = SeTickRate::FractionToTarget(m_pCar->m_pSetup->m_weightTransfer.m_mFSuspensionWeightTypeSmooth, SeTickRate::N());
 	for (unsigned int wheel = 0; wheel < 4; ++wheel)
 	{

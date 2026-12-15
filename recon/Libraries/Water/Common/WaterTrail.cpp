@@ -271,7 +271,7 @@ void WaterTrailSegment::Attach(WaterTrailSegment* previous)
 // Not from the original game: how far (seconds) the display frame is past the water time the trails
 // were last given. The trails are drawn at the frame's time: the ages that fade and spread them use it, and the
 // newest cross-section, still being laid by the boat, is carried on to where the boat is drawn (WaterTrail_Fill).
-// The water manager runs at every fast tick, so the time given is the newest fast tick's and the frame is behind it
+// The water manager runs at every tick, so the time given is the newest tick's and the frame is behind it
 // (at rate 60, the 60 Hz tick's: the same). Read on the render thread and on the water thread, which builds the frame's ribbons while the
 // render thread waits for it.
 static float WaterTrail_FrameOffset()
@@ -401,8 +401,8 @@ void WaterTrail::OnEmit(void* taskData)
 	SlVec(_mm_set_ss(rightAmount)).Store(blend);
 	WaterTrailPoint_Lerp(&right, &farPoint, &nearPoint, &blend);
 
-	// Not in the original: an emit at a fast tick is stamped with the water's time at that tick: the time handed on
-	// before it (g_Water_RenderTime moves on at each update of the water manager, every fast tick when it runs fast:
+	// Not in the original: an emit at a tick is stamped with the water's time at that tick: the time handed on
+	// before it (g_Water_RenderTime moves on at each update of the water manager, every tick above 60 Hz:
 	// WaterManager::OnUpdate) and the steps since (none once handed on: the original's stamp)
 	const SlVec time = SlVec(g_Water_RenderTime) + SlVec::Splat(data->m_timeAhead);
 	SetW(SlVec(right.m_centre), time).Store(right.m_centre);
@@ -428,7 +428,7 @@ void WaterTrail::OnEmit(void* taskData)
 			{
 				newRow = true;
 			}
-			// Not in the original: at a fast tick rate the emits come a fast tick apart, the head moving a fraction of a
+			// Not in the original: above 60 Hz the emits come a tick apart, the head moving a fraction of a
 			// 60 Hz tick's way, so the fade's slope (its change over the way since the last cross-section) is tested
 			// once a 60 Hz tick's emits have passed, as the original's one emit a tick: the cross-sections it starts
 			// keep their spacing (distance and turn above are lengths, the same at any rate)
@@ -768,10 +768,10 @@ void WaterTrail::Update(const BoatPhysics* boat, float)
 	WaterTrailEmitData* const data = WaterTrail_AllocEmit(WaterManager::ms_pSE_RTTI_SINGLETON, this);
 	const int state = boat->m_pInAir->m_state;
 	const BoatBuoyancy* const buoyancy = boat->m_pBuoyancy;
-	// not in the original: emits at every fast tick with the world's effects (GameEffectBoat::Update)
+	// not in the original: emits at every tick with the world's effects (GameEffectBoat::Update)
 	data->m_emitsPerTick = SeTickRate::PartFast(SeTickRate::kPart_World) ? SeTickRate::TicksPerBaseTick() : 1;
 	// the water's time the physics steps moved on since the manager last handed it to the render thread (its task
-	// runs before or after this one in the order they were queued: OnEmit; with the manager at every fast tick, the
+	// runs before or after this one in the order they were queued: OnEmit; with the manager at every tick, the
 	// tick's own step when the emit comes before the manager's update, else none)
 	data->m_timeAhead = data->m_emitsPerTick > 1 ? WaterManager::ms_pSE_RTTI_SINGLETON->m_time[0] : 0.0f;
 	data->m_active = (state == BoatInAir::kState_OnWater || state == BoatInAir::kState_Submerged);

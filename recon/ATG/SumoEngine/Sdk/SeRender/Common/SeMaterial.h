@@ -76,7 +76,7 @@ public:
 };
 
 // Not in the original (every display frame, after the update): the material clock (water, lava and afterburner flow) at
-// the frame's time, alpha of the way from the last fast tick but one to the last, given to the render thread.
+// the frame's time, alpha of the way from the last tick but one to the last, given to the render thread.
 void SeMaterialManager_InterpolateRenderFrame(float alpha);
 
 extern SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugMaterial;  // 0x00BC40BC  "SeDebugMaterial"

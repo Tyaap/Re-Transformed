@@ -69,6 +69,6 @@ public:
 	BehaviourHumanInputHistory m_history[5]; // +0x130
 	int m_sideFlickArmed; // +0x26D8
 	int m_verticalFlickArmed; // +0x26DC
-	// not in the original: a transform pending at a fast tick since the weapon's fire was last read (UpdateControls)
+	// not in the original: a transform pending at a tick since the weapon's fire was last read (UpdateControls)
 	unsigned int m_weaponTransforming;
 };

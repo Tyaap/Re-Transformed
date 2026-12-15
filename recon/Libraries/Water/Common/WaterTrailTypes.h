@@ -125,7 +125,7 @@ public:
 	bool m_emitting; // +0x90
 	char m_pad91[0x3];
 	char m_unknown94[0xC];
-	// not in the original: the emits since the last cross-section (at a fast tick rate the fade's slope starts a new
+	// not in the original: the emits since the last cross-section (above 60 Hz the fade's slope starts a new
 	// one at most once a 60 Hz tick's emits, as the original's emit once a tick: OnEmit)
 	unsigned int m_emitsSinceRow;
 };

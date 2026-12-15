@@ -102,7 +102,7 @@ public:
 // Not in the original: a particle system node's uncapped loop state, kept beside the node (the node keeps its size)
 struct SeParticleSystemFrameState
 {
-	// (the particles stepped on each display frame: SeParticleManager_Frame) the fast tick the graph last updated
+	// (the particles stepped on each display frame: SeParticleManager_Frame) the tick the graph last updated
 	// the node in (SeTickRate::g_simTick), and the time its frame step simulates
 	unsigned int m_frameSimTick;
 	float m_frameSimStep;

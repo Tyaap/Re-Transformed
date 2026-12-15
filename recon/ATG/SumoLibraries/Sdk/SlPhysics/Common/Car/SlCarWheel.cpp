@@ -385,7 +385,7 @@ void CarWheel::CalcInputTorques(float dt)
 	}
 	else if (velocity == 0.0f)
 	{
-		// (the torque is a change over the step: the threshold scaled to a fast tick's)
+		// (the torque is a change over the step: the threshold scaled to a tick's)
 		if (fabsf(torque) > SeTickRate::PerTick(0.05f, SeTickRate::N()))
 		{
 			m_locked = 1;
@@ -577,8 +577,8 @@ void CarWheel::CalcTyreCurveAndForces()
 // the forces kept within what stops the contact's slip in one step (scaled by the roll scale)
 void CarWheel::CalcForceStability(float inverseDt)
 {
-	// not in the original: at a fast rate, what stops the slip in one 60 Hz step (the same force for the same slip as
-	// at 60 Hz; the slip then dies away over a 60 Hz step's time). A limit of one fast step allowed up to 4 times the
+	// not in the original: above 60 Hz, what stops the slip in one 60 Hz step (the same force for the same slip as
+	// at 60 Hz; the slip then dies away over a 60 Hz step's time). A limit of one tick allowed up to 4 times the
 	// force at small slips: more grip, quicker starts and a sharper turn-in than the original. Exact at 60 Hz
 	inverseDt = inverseDt * SeTickRate::N();
 	if (m_rollScale != 0.0f)

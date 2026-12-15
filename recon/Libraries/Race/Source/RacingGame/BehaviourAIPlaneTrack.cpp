@@ -245,7 +245,7 @@ void BehaviourAIPlaneTrack::UpdateSteeringTarget()
 	}
 	float sideOffset = m_sideOffset;
 	const float speed = Sqrt(LengthSq3(SlVec(m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_velocity.m_linear))).X();
-	// (each racer's turn comes at a 60 Hz tick: its last fast tick, SeTickRate, as the original's update)
+	// (each racer's turn comes at a 60 Hz tick: its last tick, SeTickRate, as the original's update)
 	if (m_lineOffsetDirty != 0
 		|| (m_pRacer->m_index == SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % RaceHandler::m_iNumActiveRacers &&
 			SeTickRate::IsBaseTick() != 0))

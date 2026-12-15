@@ -1306,7 +1306,7 @@ int RaceNetworkManager::Init()
 // and invites, timeouts and pending errors are looked after
 void RaceNetworkManager::OnPostUpdate()
 {
-	// Not in the original: the network's update (its messages, the match, the net replay) keeps to the 60 Hz tick, with
+	// Not in the original: the network's update (its messages, the match, the net replay) needs a slower tick (60 Hz), with
 	// its clock: the peers' timing is not converted
 	SeTickRate::TickPart held(SeTickRate::kPart_Held);
 	if (held.m_runs == 0)

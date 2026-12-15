@@ -94,7 +94,7 @@ namespace
 {
 	// not in the original: the mini map camera follows the player at each update (once a 60 Hz tick originally), so
 	// the map (and its icons) stepped against the blended cars. Each update sends the camera's eye, target and up (with
-	// its fast tick) to the scene task, which keeps their speeds and draws the track with the look-at moved on by the
+	// its tick) to the scene task, which keeps their speeds and draws the track with the look-at moved on by the
 	// frame's offset from that update. A move of over 5 m (or a turn of the up of over 0.5) in a 60 Hz tick is a jump
 	// (a respot): no speed.
 	struct MiniMapFrameView

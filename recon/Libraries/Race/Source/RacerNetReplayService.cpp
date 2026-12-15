@@ -41,7 +41,7 @@ void RacerNetReplayService::InitNetworkMethod()
 
 void RacerNetReplayService::UpdateServicePostIntegrate(float deltaTime)
 {
-	// Not in the original: the network clock counts 60 Hz ticks and the packets carry them, so at a fast rate
+	// Not in the original: the network clock counts 60 Hz ticks and the packets carry them, so above 60 Hz
 	// (SeTickRate) this runs once a 60 Hz tick, a tick long (every step at 60 Hz).
 	if (!SeTickRate::IsBaseTick())
 	{

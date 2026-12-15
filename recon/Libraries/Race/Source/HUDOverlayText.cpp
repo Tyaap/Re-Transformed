@@ -72,7 +72,7 @@ void OverrideXPosition(unsigned int object, float x)
 	{
 		state->m_x = x * 0.00078125f;
 		ToolSceneManager()->SetOverrideType(object, OverrideType_Position);
-		// not in the original: the ticker scrolls at the frame's time (it does at each display frame in the drawing group:
+		// not in the original: the ticker scrolls at the frame's time (it does at each display frame in the draw group:
 		// SeTickRate::g_hudPerFrame)
 		if (SeTickRate::g_hudPerFrame == 0)
 		{

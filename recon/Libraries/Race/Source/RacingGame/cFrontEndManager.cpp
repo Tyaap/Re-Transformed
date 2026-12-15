@@ -361,7 +361,7 @@ namespace
 			}
 		}
 		script.m_still = still ? script.m_still + 1 : 0;
-		// (the gap is in 60 Hz ticks: the menus update at every fast tick)
+		// (the gap is in 60 Hz ticks: the menus update at every tick)
 		if (script.m_still < gap * SeTickRate::TicksPerBaseTick())
 		{
 			return 0;
@@ -2218,9 +2218,9 @@ int cFrontEndManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
 	SeApp::ms_pSingleton->AddCallback(this, 2);
-	// Not in the original: the menus at every fast tick (SeTickRate.h), driven by the players' presses, read in the
-	// fast tick's input view (SeInput); their timers go by the clock's frame time and their animations and fades are
-	// drawn at the frame's time (EmSumoToolNode, stepped at every fast tick too)
+	// Not in the original: the menus at every tick (SeTickRate.h), driven by the players' presses, read in the
+	// tick's input view (SeInput); their timers go by the clock's frame time and their animations and fades are
+	// drawn at the frame's time (EmSumoToolNode, stepped at every tick too)
 	return 1;
 }
 

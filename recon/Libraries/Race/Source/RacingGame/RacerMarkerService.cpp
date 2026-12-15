@@ -168,7 +168,7 @@ void RacerMarkers::RacerMarkerSetup::Serialise(SlXMLAttribute* parent, unsigned 
 	m_modes[0].Serialise(group, flags, "Arenas");
 }
 
-// (not in the original: in the drawing group the markers are placed at each display frame instead: RacerMarkers_FrameUpdate)
+// (not in the original: in the draw group the markers are placed at each display frame instead: RacerMarkers_FrameUpdate)
 void RacerMarkers::RacerMarkerService::UpdateService(float dt)
 {
 	if (SeTickRate::g_hudPerFrame == 0)
@@ -176,8 +176,8 @@ void RacerMarkers::RacerMarkerService::UpdateService(float dt)
 		Update(dt);
 		return;
 	}
-	// (at every fast tick, the service updating at each: SeTickRate::UpdateEndStamp, so the frames between the fast
-	// ticks place the markers too)
+	// (at every tick, the service updating at each: SeTickRate::UpdateEndStamp, so the frames between the ticks
+	// place the markers too)
 	m_frameUpdate = SeTickRate::UpdateEndStamp();
 }
 
@@ -545,11 +545,11 @@ static int ConvertWorldPosToScreen(const RacerMarkers_CameraView& camera, const 
 	return 0.0f < clip.Z();
 }
 
-// Not in the original: the markers placed at each display frame (the drawing group: RacerMarkers_FrameUpdate). The
+// Not in the original: the markers placed at each display frame (the draw group: RacerMarkers_FrameUpdate). The
 // camera is the window's as the frame draws it (SeWindowManager_FrameCamera), and the racers are where the frame
 // draws them: their newest physics step's position moved back along their velocity by the time the frame is behind
 // it (as Track::FramePositions has them). The occlusion ray, one racer's a 60 Hz tick as the original cast it, is
-// cast on the first frame after each tick.
+// cast on the first frame after each 60 Hz tick.
 namespace
 {
 	struct RacerMarkers_FrameView

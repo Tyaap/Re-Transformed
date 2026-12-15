@@ -547,7 +547,7 @@ void FrontEndManager::OnUpdate()
 			}
 			scenes->SetObjectKeyframeByHash(item.m_controller, Hash("SWIPE_START"), Hash("SWIPE_END"), item.m_swipePosition, false);
 			// (the speed is the touch's move in an update, kept; the damping a 60 Hz tick's, for the update's share of
-			// it: the menus update at every fast tick)
+			// it: the menus update at every tick)
 			item.m_swipeSpeed *= SeTickRate::Factor(kSwipeDamping, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime));
 		}
 		break;
@@ -577,6 +577,6 @@ void FrontEndManager::OnDelete()
 int FrontEndManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
-	// not in the original: the debug front end at every fast tick, as the menus (cFrontEndManager::OnOpen)
+	// not in the original: the debug front end at every tick, as the menus (cFrontEndManager::OnOpen)
 	return 1;
 }

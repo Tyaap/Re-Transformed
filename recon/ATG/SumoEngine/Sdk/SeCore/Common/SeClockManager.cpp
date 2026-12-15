@@ -295,8 +295,8 @@ void SeClockManager::OnSynchronisedUpdateClock()
 	}
 
 	m_stepModeChanged = m_prevStepMode != m_stepMode;
-	// (the original's update as a pause starts or ends covers no time. Not in the original: at the fast rates the
-	// scheduler counted the step and the fast ticks share it out, so nothing is held: a whole 60 Hz tick without time
+	// (the original's update as a pause starts or ends covers no time. Not in the original: above 60 Hz the
+	// scheduler counted the step and the ticks share it out, so nothing is held: a whole 60 Hz tick without time
 	// showed as two frozen frames in the pause menu's opening)
 	if (m_stepModeChanged != 0 && (forcedSteps == 0 || SeTickRate::TicksPerBaseTick() <= 1))
 	{
@@ -380,7 +380,7 @@ namespace
 	SeClockView g_SeClock_base;
 	SeClockView g_SeClock_fast;
 	unsigned int g_SeClock_viewsOn;
-	unsigned int g_SeClock_shown;  // the view in the fields: 0 base, 1 fast
+	unsigned int g_SeClock_shown;  // the view in the fields: 0 the 60 Hz view, 1 the tick view
 	void (*g_SeClock_hooks[4])(unsigned int);
 	unsigned int g_SeClock_hookCount;
 
@@ -472,7 +472,7 @@ void SeClockManager_SetFastView(unsigned int steps)
 		fast.m_time = base.m_time * share;
 		if (base.m_frameSteps != 0xFFFFFFFFu)
 		{
-			// whole steps (the 60 Hz tick's, shared out over its fast ticks: SeApp::RunTickGroupFrame), the frame
+			// whole steps (the 60 Hz tick's, shared out over its ticks: SeApp::RunTickGroupFrame), the frame
 			// time what they cover (none while frame stepping holds the clock)
 			fast.m_frameSteps = steps;
 			fast.m_frameTime = base.m_frameTime == 0.0f ? 0.0f : static_cast<float>(steps) / static_cast<float>(SeTickRate::g_rate);

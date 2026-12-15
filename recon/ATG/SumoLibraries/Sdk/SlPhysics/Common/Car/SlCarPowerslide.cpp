@@ -204,7 +204,7 @@ void CarPowerslide::UpdateDampSideVelocity(float dt)
 	const float n = SeTickRate::N();
 	if (n != 1.0f)
 	{
-		// a fast tick: the side speed kept, 1 - damping * dt at 60 Hz (dt / n), to the power n
+		// a tick: the side speed kept, 1 - damping * dt at 60 Hz (dt / n), to the power n
 		float keep = 1.0f - damping * (dt / n);
 		keep = keep < 0.0f ? 0.0f : (keep > 1.0f ? 1.0f : keep);
 		amount = -Dot3(SlVec(car->m_velocityChange), side).X() * car->m_mass * (1.0f - powf(keep, n));

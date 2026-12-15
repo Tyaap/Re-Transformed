@@ -186,7 +186,7 @@ void BehaviourAIPlaneNights::UpdateSteering(float&, float&)
 	toward = SlVec::Splat(0.0f);
 	racer->SetLinVelocity(toward);
 	m_flying = 1;
-	// (a 60 Hz tick's inertia and push: a fast tick's share, SeTickRate, the push summed as the 60 Hz ticks' would
+	// (a 60 Hz tick's inertia and push: a tick's share, SeTickRate, the push summed as the 60 Hz ticks' would
 	// have decayed over it)
 	const float n = SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
 	const float decay = SeTickRate::Factor(inertia, n);

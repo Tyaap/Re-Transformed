@@ -409,7 +409,7 @@ namespace
 	SeInterpolation::Set g_SeEntity_Interpolation;
 
 	// Not in the original: pose blending for the uncapped loop (docs/UncappedFrameRatePlanA.docx 5.4). A skinned model's
-	// pose changes at its animator's updates (every fast tick, or the 60 Hz tick); each display frame is sent the pose
+	// pose changes at its animator's updates (every tick, or the 60 Hz tick); each display frame is sent the pose
 	// blended between the last two (a plain lerp: the bone matrices are model space and a 60 Hz step turns them
 	// little). The pose is shown one such update behind. Each pose has three display buffers,
 	// used in turn: the render thread keeps drawing with the last one sent (SlModel::SetPose keeps the pointer) and at
@@ -419,7 +419,7 @@ namespace
 		unsigned int m_joints;
 		unsigned int m_floats;   // rounded up to 4
 		unsigned int m_tick;     // g_simTick when the current pose came
-		unsigned int m_span;     // the fast ticks from the pose before it (a 60 Hz tick's at most): the blend's length
+		unsigned int m_span;     // the ticks from the pose before it (a 60 Hz tick's at most): the blend's length
 		unsigned int m_slot;     // the display buffer last sent
 		unsigned int m_done;     // the last send was the current pose itself: nothing more to send until it changes
 		unsigned int m_send;     // the current pose to be sent as it is (a new track, or a pose that jumped to rest)
@@ -546,7 +546,7 @@ namespace
 	// the turn halfway for a frame (the medal edge-on and off its path: a flicker), so it shows the new pose at
 	// once, as the original did. A turn in step with the last (a fast spinning wheel) still blends. lastTurn
 	// (the joint's last turn over 10 degrees) becomes this one if it is over 10 degrees: the small turns a wheel
-	// makes on the fast ticks between its 60 Hz spins (steering, suspension) leave it.
+	// makes on the ticks between its 60 Hz spins (steering, suspension) leave it.
 	int SeEntity_JointJumped(float lastTurn[4], const float* prev, const float* next)
 	{
 		if (memcmp(prev, next, 16 * sizeof(float)) == 0)

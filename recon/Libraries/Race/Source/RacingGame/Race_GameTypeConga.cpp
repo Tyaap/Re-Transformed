@@ -843,7 +843,7 @@ void Race_GameTypeConga::PostUpdate(float dt)
 {
 	// not in the original: at each of the race part's ticks (SeTickRate::kPart_Race, GameManager::OnPostUpdate), the
 	// chain's per update eases converted to the tick's length (n: SeTickRate::NForDt); the ground probe goes round the
-	// bots one an update (sooner at a fast rate)
+	// bots one an update (sooner above 60 Hz)
 	const float n = SeTickRate::NForDt(dt);
 	if (++m_groundProbe >= static_cast<int>(kNumBots))
 	{

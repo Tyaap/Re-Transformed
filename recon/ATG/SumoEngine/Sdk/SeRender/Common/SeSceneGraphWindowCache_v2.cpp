@@ -1412,8 +1412,8 @@ void Cache::UpdateNodes()
 	}
 	SlTPodArray<SeNodeBase*>& nodes = Cache::ms_tActiveOnUpdateNodeCache;
 	SeNodeBase** const end = nodes.end();
-	// Not in the original: the window manager updates at every fast tick (SeWindowManager::OnUpdate), and so does every
-	// node, with the clock's fast view; one that cannot holds itself, or the part of it that cannot, to the 60 Hz tick
+	// Not in the original: the window manager updates at every tick (SeWindowManager::OnUpdate), and so does every
+	// node, with the clock's tick view; one that needs a slower tick (60 Hz) holds itself, or its part that does, to it
 	// (SeTickRate::TickPart). The animation jobs the last pass queued are waited for and their scratch memory freed
 	// first (once a display frame in the original, which evaluated once a 60 Hz tick).
 	if (SeTickRate::TicksPerBaseTick() > 1)

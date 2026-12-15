@@ -844,10 +844,10 @@ void BehaviourHuman::UpdateControls()
 			}
 			m_pRacer->m_stuntPressed = scheme->GetInputAmount(eControlFunction_LookBack, pad, eControlButtonType_Down, 0) > 0.5f ? 1 : 0;
 			// not in the original: the weapon's fire at each of the behaviour's ticks (SeTickRate::kPart_RacerBehaviour):
-			// the weapons manager updates at each fast tick too (World::Update, after the cars) and the weapons move at
+			// the weapons manager updates at each tick too (World::Update, after the cars) and the weapons move at
 			// each physics step (WeaponManager::OnPostIntegrate), so a weapon launched now takes its first step from
-			// the car's place now. The fire buttons are read in the input's view of the part (each fast tick's presses
-			// and releases; held back to the 60 Hz tick, the base view's since the last one: SlInput_UseView), a
+			// the car's place now. The fire buttons are read in the input's view of the part (each tick's presses
+			// and releases; held to the 60 Hz tick, the 60 Hz view's since the last one: SlInput_UseView), a
 			// transform pending at any tick of the part's blocking them.
 			m_weaponTransforming |= static_cast<unsigned int>(transforming);
 			{
@@ -914,7 +914,7 @@ void BehaviourHuman::UpdateControls()
 		{
 			if (accel == 0.0f && brake == 0.0f && reverse == 0.0f && steer == 0.0f && handbrake == 0.0f && fireB == 0)
 			{
-				// (a 60 Hz tick's 0.016 s for each update: a fast tick's share of it, SeTickRate)
+				// (a 60 Hz tick's 0.016 s for each update: a tick's share of it, SeTickRate)
 				m_idleTime = m_idleTime + SeTickRate::PerTick(0.016f, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime));
 				if (m_idleTime > 5.0f || testRun)
 				{
@@ -964,7 +964,7 @@ void BehaviourHuman::UpdateControls()
 	if (user != 0 && user->HasPassedTutorial(TUTORIAL_STUNTS_LAND) == 0 && 3 < m_pRacer->m_pUser->m_ratedGames)
 	{
 		const float left = m_pRacer->m_stuntTime - m_pRacer->GetStuntTimeRemaining();
-		// (the stunt's time so far summed at each update: a fast tick adds its share of a 60 Hz tick's, SeTickRate)
+		// (the stunt's time so far summed at each update: a tick adds its share of a 60 Hz tick's, SeTickRate)
 		m_stuntHeldTime = left <= 0.0f ? 0.0f : SeTickRate::PerTick(left, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime)) + m_stuntHeldTime;
 		user = m_pRacer->m_pUser;
 		const signed char step = static_cast<signed char>(user->m_tutorialShown);

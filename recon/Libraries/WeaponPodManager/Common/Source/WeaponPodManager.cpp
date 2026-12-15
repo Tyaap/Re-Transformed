@@ -97,7 +97,7 @@ void WeaponPodManager::ClearParticleClones()
 }
 
 // Once all managers exist, the manager makes the shared weapon pod definition node.
-// not in the original: the manager runs at every fast tick (its cooldown, first place time and allocation clock go by
+// not in the original: the manager runs at every tick (its cooldown, first place time and allocation clock go by
 // the clock's frame time); the item boxes themselves are scene nodes, updated with the scene's input group
 void WeaponPodManager::OnPostManagersInitialised()
 {

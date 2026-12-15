@@ -561,8 +561,8 @@ void SeAudio_Wwise_Event_InstanceNode::UpdateAudioViewCulling()
 
 void SeAudio_Wwise_Event_InstanceNode::OnUpdate()
 {
-	// not in the original: held to the 60 Hz tick, as Wwise takes what it sends in its own frames (about 21 ms); but for
-	// the first, which registers the object: the race's code calls it on a new sound, at any fast tick, to use it at once
+	// not in the original: needs a slower tick (60 Hz), as Wwise takes what it sends in its own frames (about 21 ms); but
+	// for the first update, which registers the object: the race's code calls it on a new sound to use it at once
 	SeTickRate::TickPart held(SeTickRate::kPart_Held);
 	if (held.m_runs == 0 && m_registered != 0)
 	{

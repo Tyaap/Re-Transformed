@@ -382,8 +382,8 @@ int GameManager::OnOpen()
 	SeApp::ms_pSingleton->AddCallback(this, 1);
 	SeApp::ms_pSingleton->AddCallback(this, 4);
 	SeApp::ms_pSingleton->AddCallback(this, 5);
-	// not in the original: the game manager runs at every fast tick, what is still the 60 Hz tick's held to it
-	// (SeTickRate.h: the whole update at the fast rate)
+	// not in the original: the game manager runs at every tick, what is still the 60 Hz tick's held to it
+	// (SeTickRate.h: the whole update at the tick rate)
 	SaveLoadBridge::Initialise();
 	SlInput::SetEventHandler(this);
 	return SeManagerBase::OnOpen();
@@ -425,9 +425,9 @@ void GameManager::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 
 void GameManager::OnPreUpdate()
 {
-	// Not in the original: the game manager runs at every fast tick (SeTickRate.h: the whole update at the fast rate);
+	// Not in the original: the game manager runs at every tick (SeTickRate.h: the whole update at the tick rate);
 	// the race's pre-update (the racers' services': their brake scale cleared) runs at each, with the race's part
-	// (SeTickRate::kPart_Race; held back, the 60 Hz tick's before its first steps, in the base view)
+	// (SeTickRate::kPart_Race; held, at the 60 Hz tick's first tick, before its steps, in the 60 Hz view)
 	SeTickRate::TickPart race(SeTickRate::kPart_Race, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime, true);
 	if (race.m_runs == 0)
 	{
@@ -756,7 +756,7 @@ void GameManager::ReturnToFrontEnd()
 void GameManager::OnPostUpdate()
 {
 	// (not in the original: the race's post-update (the racers' services', the game type's: Race_GameTypeConga) with
-	// the race's part, as OnPreUpdate; held back, the 60 Hz tick's after its last steps)
+	// the race's part, as OnPreUpdate; held, at the 60 Hz tick's last tick, after its steps)
 	SeTickRate::TickPart race(SeTickRate::kPart_Race, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
 	if (race.m_runs == 0)
 	{
@@ -1909,14 +1909,13 @@ void GameManager::TriggerNextRound()
 // while the manager is active and the game not paused (or networked) the messages and the race.
 void GameManager::OnUpdate()
 {
-	// Not in the original: at every fast tick (OnPreUpdate). The race's update runs at each (RaceHandler::Update holds
+	// Not in the original: at every tick (OnPreUpdate). The race's update runs at each (RaceHandler::Update holds
 	// its parts still the 60 Hz tick's), and so do the users (their tutorials' timers on the clock's frame time) and
 	// the messages (with the race's part, SeTickRate::kPart_Race: sent for the next update, a deferral, not a time, so
-	// they arrive sooner), and the pause handler (the press read in the fast tick's input view; its menus step with the
-	// front end's, cFrontEndManager, at every fast tick too), but in a network game, where a pause is part of what the
-	// peers are sent at a 60 Hz tick. Held to the 60 Hz tick, at its last fast tick in the base view: the boot and
-	// loading steps and the debug switches (HeldUpdate: they wait on files and the sound bank, no input, nothing the
-	// race shows).
+	// they arrive sooner), and the pause handler (the press read in the tick's input view; its menus step with the
+	// front end's, cFrontEndManager, at every tick too), but in a network game, where a pause is part of what the
+	// peers are sent at a slower tick (60 Hz). The boot and loading steps and the debug switches need a slower tick too
+	// (HeldUpdate: they wait on files and the sound bank, no input, nothing the race shows).
 	{
 		SeTickRate::TickPart held(SeTickRate::kPart_Held);
 		if (held.m_runs != 0)

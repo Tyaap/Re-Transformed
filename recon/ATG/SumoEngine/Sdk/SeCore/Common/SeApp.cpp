@@ -335,7 +335,7 @@ int SeApp::LimboHasNodes() const
 	return m_limbo.m_waiting[0].GetSize() != 0 || m_limbo.m_waiting[1].GetSize() != 0 || m_limbo.m_waiting[2].GetSize() != 0 || m_limbo.m_busy.GetSize() != 0;
 }
 
-// Not in the original game: the cost of each manager's callbacks, for Plan C's CPU budget (the fast group's share
+// Not in the original game: the cost of each manager's callbacks, for the ticks' CPU budget (their share
 // of an update). On when SART_FRAMETIME_LOG is set; counted from the start of racing and written to the self-test
 // log at the end ("# profile ...", SeSelfTest_Close).
 namespace
@@ -443,9 +443,9 @@ void SeApp::ServeRenderWait()
 		} \
 	} while (0)
 
-// Not in the original: every manager runs at every fast tick (SeTickRate.h), with the clock's fast view; the parts of
-// one that keep to the 60 Hz tick hold themselves there (SeTickRate::TickPart). What runs between the passes reads the
-// base view. (Outside the tick loop, the closing pass, there are no views: SeClockManager_ViewsOff.)
+// Not in the original: every manager runs at every tick (SeTickRate.h), with the clock's tick view; the parts of
+// one that need a slower tick (60 Hz) hold themselves to it (SeTickRate::TickPart). What runs between the passes reads the
+// 60 Hz view. (Outside the tick loop, the closing pass, there are no views: SeClockManager_ViewsOff.)
 
 // the open (0x1), active (0x4) managers that asked for the update callback, not suspended
 // (0x20) or held (0x2000), updated
@@ -1184,12 +1184,12 @@ namespace
 
 void SeApp::RunSimulationTick(unsigned int begunSteps)
 {
-	// outside the tick groups' loop (closing): the update's steps at once, every manager with the clock as it stepped
+	// outside the tick loop (closing): the update's steps at once, every manager with the clock as it stepped
 	SeClockManager_ViewsOff();
 	unsigned int steps = begunSteps;
 	if (begunSteps == 0xFFFFFFFFu)
 	{
-		// (the pre-update as the 60 Hz tick's first fast tick, the update as its last: the held parts run in each)
+		// (the pre-update as the 60 Hz tick's first tick, the update as its last: the held parts run in each)
 		SeTickRate::g_fastTick = 0;
 		PreUpdateManagers();
 		const unsigned int frameSteps = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameSteps;
@@ -1231,7 +1231,7 @@ void SeApp::RunFrameEnd()
 // it falls due, waiting for the render thread only until then.
 namespace
 {
-	// the tick groups' loop (RunTickGroupFrame): the fast ticks run, the next fast tick's place in its 60 Hz tick (0
+	// the tick loop (RunTickGroupFrame): the ticks run, the next tick's place in its 60 Hz tick (0
 	// begins it), and the steps the open 60 Hz tick owes
 	unsigned int g_SeApp_fastTicks;
 	unsigned int g_SeApp_fastPhase;
@@ -1245,7 +1245,7 @@ namespace
 
 // Not in the original game: the scheduler sweep (tests\scheduler_sweep.ps1). SART_LOAD is a list of loads,
 // "render,build,update,tick;..." in ms: the render thread spins that long at each frame's end (SlRenderer_SetLoad), the
-// main thread in each frame's build, each 60 Hz update and each fast tick. From when racing starts
+// main thread in each frame's build, each 60 Hz update and each tick. From when racing starts
 // (SeTickRate::g_statRace) each load holds SART_LOAD_HOLD seconds (default 4), the first SART_LOAD_SETTLE of them (default
 // 1.5) not measured, and gives a line in SART_LOAD_LOG; the game quits after the last (SeLoadSweep_Done):
 //   <render> <build> <update> <tick> frames <n> fps <f> render <ms a frame> idle <render thread's wait a frame>
@@ -1741,7 +1741,7 @@ namespace
 		{
 			value.QuadPart = sampled;
 		}
-		// the time shown in fast ticks, tagged in 60 Hz steps and the fraction of the next
+		// the time shown in ticks, tagged in 60 Hz steps and the fraction of the next
 		const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 		const double shown = (static_cast<double>(g_SeApp_fastTicks) + static_cast<double>(SeTickRate::g_alpha)) / static_cast<double>(perBase);
 		const unsigned int shownTick = static_cast<unsigned int>(shown);
@@ -1765,7 +1765,7 @@ namespace
 		}
 	}
 
-	// after each update (the slow tick's end): the physics bodies hashed into the determinism check, logged every
+	// after each 60 Hz update (the 60 Hz tick's end): the physics bodies hashed into the determinism check, logged every
 	// 60 updates ("# simhash <updates> <race state> <hash>")
 	void SeSelfTest_AfterUpdate()
 	{
@@ -1882,7 +1882,7 @@ namespace
 			test.m_tickLateMax = 0.0;
 		}
 		// "# fast <time> <recorded> <skipped> <flags> <held: slot cap 0> <0> <build us> <0> <ring waits> <ring wait ms>
-		// <0> <0> <sync max ms>": fast ticks that recorded the scene and cameras, and skipped; passes that built no frame,
+		// <0> <0> <sync max ms>": ticks that recorded the scene and cameras, and skipped; passes that built no frame,
 		// by the reason (the render thread busy; the cap, or the build would hold up the next tick); the build estimate;
 		// the times the game thread found the render command ring full and waited for the render thread (a GPU stall
 		// reaching it); the longest synchronised update. The zeros keep the fields' places (the tests read them by place).
@@ -1912,7 +1912,7 @@ namespace
 			SeTickRate::g_statHudScaled, SeTickRate::g_statHudAnimated, SeTickRate::g_statHudCompared, SeTickRate::g_statHudStill);
 		SeTickRate::g_statHudCompared = 0;
 		SeTickRate::g_statHudStill = 0;
-		// "# hudframe <time> <frames that updated the HUD> <HUD updates>": the drawing group, this second
+		// "# hudframe <time> <frames that updated the HUD> <HUD updates>": the draw group, this second
 		fprintf(test.m_pLog, "# hudframe %.3f %u %u\n", elapsed, SeTickRate::g_statHudFrames, SeTickRate::g_statHudUpdates);
 		SeTickRate::g_statHudFrames = 0;
 		SeTickRate::g_statHudUpdates = 0;
@@ -1944,8 +1944,8 @@ namespace
 		// "# nodes <time> <node updates>": the scene nodes' updates between the 60 Hz ticks, this second
 		fprintf(test.m_pLog, "# nodes %.3f %u\n", elapsed, SeTickRate::g_statFastTickNodes);
 		SeTickRate::g_statFastTickNodes = 0;
-		// "# pause <time> <presses> <starts> <fast starts> <ends> <latency sum ms> <max ms> <double starts>": the pause
-		// test's key (SART_PAUSETEST), this second
+		// "# pause <time> <presses> <starts> <starts between 60 Hz ticks> <ends> <latency sum ms> <max ms> <double
+		// starts>": the pause test's key (SART_PAUSETEST), this second
 		fprintf(test.m_pLog, "# pause %.3f %u %u %u %u %.3f %.3f %u\n", elapsed, SeTickRate::g_statPausePresses,
 			SeTickRate::g_statPauseStarts, SeTickRate::g_statPauseFastStarts, SeTickRate::g_statPauseEnds,
 			SeTickRate::g_statPauseLatency, static_cast<double>(SeTickRate::g_statPauseLatencyMax), SeTickRate::g_statPauseDouble);
@@ -2165,7 +2165,7 @@ namespace
 // entities that moved
 void SeWindowManager_InterpolateRenderFrame();
 
-// Not in the original: the drawing group's functions (SeApp_AddFrameUpdate), by order
+// Not in the original: the draw group's functions (SeApp_AddFrameUpdate), by order
 namespace
 {
 	struct SeApp_FrameUpdate
@@ -2222,13 +2222,12 @@ namespace
 	unsigned int g_SeApp_limboFrames;
 }
 
-// Plan C's loop (docs/UncappedFrameRatePlanC_240Hz.docx 3): ticks on the fast rate's real-time timeline. Each fast
-// tick is one physics step (SlPhysicsManager::Tick: the step and its listeners: racers, cameras, weapons, game types).
-// The slow group keeps its 60 Hz order around them: the fast tick that begins a 60 Hz tick runs the clock and the
-// pre-update first (input, the game manager, the physics listeners' OnPreUpdate), the one that ends it runs the rest
-// of the update after its step (the physics listeners' OnPostUpdate, the game, the managers), as the original update
-// ran its steps between the two. A fast tick that does not end a 60 Hz tick brings the moved nodes' world matrices
-// and the cameras up to date for the interpolation. At 60 every tick begins and ends a 60 Hz tick: the original order.
+// The tick loop (docs/UncappedFrameRatePlanC_240Hz.docx 3): ticks on the tick rate's real-time timeline. Each tick is
+// the managers' pre-update, one physics step (SlPhysicsManager::Tick: the step and its listeners: racers, cameras,
+// weapons, game types) and the managers' update, in the original's order. What needs a slower tick (60 Hz) keeps the
+// original's order around the steps: the first tick of a 60 Hz tick runs the clock and the physics listeners'
+// OnPreUpdate, the last one the listeners' OnPostUpdate and the managers' held parts. A tick that does not end a 60 Hz
+// tick brings the moved nodes' world matrices and the cameras up to date for the interpolation. At 60 every tick begins and ends a 60 Hz tick: the original order.
 // Ticks run when they fall due whatever the render thread is doing; a frame is built from the newest tick whenever
 // the render thread is free (and the frame cap allows), so a slow GPU shows fewer frames but holds up no tick. The
 // 60 Hz update's synchronised update follows its frame, as in the original, or when no frame came in time, runs
@@ -2425,7 +2424,7 @@ void SeApp::RunTickGroupFrame()
 	static unsigned int g_SeApp_hudPerFrame = 1;
 	if (rateSet == 0)
 	{
-		// the fast rate: settings.xml's <physicsrate> (PcGameSettings_ApplyToEngine), else SeTickRate::kDefaultRate;
+		// the tick rate: settings.xml's <physicsrate> (PcGameSettings_ApplyToEngine), else SeTickRate::kDefaultRate;
 		// SART_SIMRATE overrides it: any whole multiple of 60 from SeTickRate::kMinRate to SeTickRate::kMaxRate (a rate
 		// that is not is ignored)
 		rateSet = 1;
@@ -2438,7 +2437,7 @@ void SeApp::RunTickGroupFrame()
 		SeTickRate::g_rate = valid ? static_cast<unsigned int>(rate) : (setValid ? static_cast<unsigned int>(set) : SeTickRate::kDefaultRate);
 		SeInterpolation::MaxSpan() = SeTickRate::TicksPerBaseTick();
 		SlRenderer_SetHandOverCallback(&SeApp_TickGroupFrameEnd);
-		// the drawing group at each display frame, unless SART_HUDFRAME=0 (SeTickRate::g_hudPerFrame)
+		// the draw group at each display frame, unless SART_HUDFRAME=0 (SeTickRate::g_hudPerFrame)
 		const char* const hudText = getenv("SART_HUDFRAME");
 		g_SeApp_hudPerFrame = (hudText != 0 && hudText[0] == '0') ? 0u : 1u;
 	}
@@ -2523,12 +2522,12 @@ void SeApp::RunTickGroupFrame()
 		++g_SeApp_fastTicks;
 		const unsigned int tickPhase = g_SeApp_fastPhase;
 		const unsigned int first = tickPhase == 0 ? 1u : 0u;
-		// one step a fast tick (slow motion owes fewer; the last tick takes any left over)
+		// one step a tick (slow motion owes fewer; the last tick takes any left over)
 		const unsigned int last = g_SeApp_fastPhase + 1 >= perBase ? 1u : 0u;
 		if (first != 0)
 		{
 			// the 60 Hz tick begins: the last one's synchronised update if no frame followed it, or its frame's end has
-			// not yet run (the render thread still on the frame before), the clock (one 60 Hz step: its base view)
+			// not yet run (the render thread still on the frame before), the clock (one 60 Hz step: its 60 Hz view)
 			RunPendingSynchronisedUpdate();
 			SeTickRate::g_clockSteps = 1;
 			clock->OnSynchronisedUpdateClock();
@@ -2539,7 +2538,7 @@ void SeApp::RunTickGroupFrame()
 		}
 		const unsigned int steps = last != 0 ? g_SeApp_stepsOwed : (g_SeApp_stepsOwed != 0 ? 1u : 0u);
 		SeClockManager_SetFastView(steps);
-		// the pre-update (the physics manager's last: SlPhysicsManager::BeginTicks, at the 60 Hz tick's first fast tick)
+		// the pre-update (the physics manager's last: SlPhysicsManager::BeginTicks, at the 60 Hz tick's first tick)
 		SeTickRate::g_fastTick = tickPhase;
 		PreUpdateManagers();
 		for (unsigned int i = 0; i < steps; ++i)
@@ -2630,7 +2629,7 @@ void SeApp::RunTickGroupFrame()
 	SeSelfTest_BeforeRender(updated, buildStart);
 	SeLoadSweep_Spin(g_SeApp_LoadSweep.m_build);
 	SeWindowManager_InterpolateRenderFrame();
-	// the drawing group: the HUD and the 2D scenes at the frame's time, before it is drawn
+	// the draw group: the HUD and the 2D scenes at the frame's time, before it is drawn
 	if (SeTickRate::g_hudPerFrame != 0)
 	{
 		SeApp_RunFrameUpdates();

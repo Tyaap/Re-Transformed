@@ -886,7 +886,7 @@ void PopUpManager::OnRegisterAttributes(SeAttribute*, SeMenu*)
 int PopUpManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
-	// not in the original: the pop-ups at every fast tick, as the menus (cFrontEndManager::OnOpen; their repeat delay
+	// not in the original: the pop-ups at every tick, as the menus (cFrontEndManager::OnOpen; their repeat delay
 	// goes by the clock's frame time)
 	return 1;
 }

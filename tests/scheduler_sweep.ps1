@@ -1,14 +1,14 @@
 # The scheduler sweep: the game loop (SeApp::RunTickGroupFrame) under artificial loads. A race of Samba Studios
 # (race 0,1, the field seeded) steps through every combination of the loads given, in ms: -Render spins the render
 # thread at each frame's end, -Build the main thread in each frame's build, -Update in each 60 Hz update and -Tick in
-# each fast tick (SART_LOAD, SeApp.cpp). Each holds -Hold seconds, the first -Settle not measured; at most -PerRun
+# each tick (SART_LOAD, SeApp.cpp). Each holds -Hold seconds, the first -Settle not measured; at most -PerRun
 # points a race (races are cut short by their end otherwise).
 #   .\tests\scheduler_sweep.ps1 [-Render "0,2,4,6,8,9,10,11,12,14"] [-Build "0,2"] [-Update "0,2"] [-Tick "0"]
 #                               [-Players 0] [-Vulkan] [-Label sweep]
 # Each point's frame rate is judged against the most its measured costs allow (bound: a frame a render time, or the
 # main thread's time left by its ticks over a frame's build): below -MinEfficiency of that fails, as when the loop
 # locks to one frame a 60 Hz update with time to spare. More than -MaxLate of the ticks over 1 ms late fails too,
-# unless a build and a tick together take longer than a tick period (-Rate, the fast tick rate): one thread then cannot
+# unless a build and a tick together take longer than a tick period (-Rate, the tick rate): one thread then cannot
 # fit a build between two ticks, some tick waits for it, and the point is marked "limit" (late ticks cost input
 # latency there, not smoothness: every tick due runs before a build, and the frame is blended to its build's time).
 # The late ticks are put down to what ran just before them: a build, a frame end (the work after a hand-over that

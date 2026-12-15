@@ -646,12 +646,12 @@ namespace
 		unsigned int m_tick;
 		unsigned int m_snapTick;
 		unsigned int m_snapPending;  // SeWindowManager_SnapCamera: the next record is a cut
-		// the tick groups: the last tick the window recorded its camera (m_tick is the last that changed it), and the
-		// fast ticks the blend spans: 1, or a 60 Hz tick's for a camera that only moves in the 60 Hz update (the race
+		// the last tick the window recorded its camera (m_tick is the last that changed it), and the
+		// ticks the blend spans: 1, or a 60 Hz tick's for a camera that only moves in the 60 Hz update (the race
 		// intro's, physics stopped), so it moves on through the tick as it does at 60 Hz
 		unsigned int m_seenTick;
 		unsigned int m_span;
-		// the window's clock at its last two fast ticks, and the last (SeWindowNode::OnUpdate). Doubles: a fast tick's
+		// the window's clock at its last two ticks, and the last (SeWindowNode::OnUpdate). Doubles: a tick's
 		// step is lost in a float after some hours
 		double m_prevTime;
 		double m_currTime;
@@ -706,9 +706,9 @@ namespace
 		return 0;
 	}
 
-	// the window built its camera for this tick (SeWindowNode::OnUpdate), or a fast tick moved it
-	// (SeWindowManager_RecordFastTick: fast). A fast tick that left the camera as it was keeps the blend, so a camera
-	// moved only by the 60 Hz update blends over the whole 60 Hz tick (m_span) instead of over its last fast tick
+	// the window built its camera for this tick (SeWindowNode::OnUpdate), or a tick moved it
+	// (fast: SeWindowManager_RecordFastTick). A tick that left the camera as it was keeps the blend, so a camera
+	// moved only by the 60 Hz update blends over the whole 60 Hz tick (m_span) instead of over its last tick
 	void SeWindowCamera_Record(const SeWindowNode* window, const SeInstanceCameraNode* camera, bool fast)
 	{
 		const unsigned int tick = SeTickRate::g_simTick;
@@ -755,7 +755,7 @@ namespace
 				(blend->m_seenTick != tick && blend->m_seenTick != tick - 1 ? 4u : 0u)
 				| (blend->m_snapTick == tick ? 8u : 0u) | (blend->m_snapPending != 0 ? 16u : 0u);
 		}
-		// the 60 Hz update moving a camera the fast ticks since the last 60 Hz tick left still: over the whole tick
+		// the 60 Hz update moving a camera the ticks since the last 60 Hz tick left still: over the whole tick
 		const unsigned int still = tick - blend->m_tick;
 		const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 		blend->m_span = !snap && !fast && blend->m_tick != tick && still > 1 && still <= perBase ? still : 1;
@@ -961,7 +961,7 @@ namespace
 	SeRenderBehindTask g_SeRenderBehindTask;
 
 	// each window's clock for the frame (the shaders' time, SlModelLibrary::SetTime): the window's time between its last
-	// two fast ticks, so scrolling textures move every frame. Render thread only.
+	// two ticks, so scrolling textures move every frame. Render thread only.
 	struct SeWindowShownTime
 	{
 		const SeWindowNode* m_pWindow;
@@ -1030,7 +1030,7 @@ void SeWindowManager_InterpolateRenderFrame()
 			continue;
 		}
 		// a camera that was not built this tick is shown as it was last built; one moved only by the 60 Hz update
-		// moves on through the fast ticks of its 60 Hz tick (m_span)
+		// moves on through the ticks of its 60 Hz tick (m_span)
 		float cameraAlpha = blend->m_tick == tick ? alpha : 1.0f;
 		if (blend->m_span > 1 && tick - blend->m_tick < blend->m_span)
 		{
@@ -1047,7 +1047,7 @@ void SeWindowManager_InterpolateRenderFrame()
 	SeInstanceParticleReferenceNode::InterpolateRenderFrame(tick, alpha);
 	SeInstanceEntityNode::SendJointFollowers(tick, alpha);
 	SeLight_InterpolateRenderFrame(tick, alpha);
-	// the frame is between two fast ticks: how far behind the newest physics step (the newest tick's end), and how far
+	// the frame is between two ticks: how far behind the newest physics step (the newest tick's end), and how far
 	// past the 60 Hz tick (negative: behind it)
 	SeRenderBehindData behindData;
 	behindData.m_tick = tick;
@@ -1059,7 +1059,7 @@ void SeWindowManager_InterpolateRenderFrame()
 	SeTickRate::g_frameTick = tick;
 	SeTickRate::g_frameAlpha = alpha;
 	++SeTickRate::g_frameSerial;
-	// the windows' clocks between their last two fast ticks (one that did not update in the last stands still)
+	// the windows' clocks between their last two ticks (one that did not update in the last stands still)
 	for (SeWindowList::const_iterator it = SeWindowManager::ms_pActiveRenderWindows->begin(); it != SeWindowManager::ms_pActiveRenderWindows->end(); ++it)
 	{
 		const SeWindowNode* const window = it->Get();
@@ -1078,9 +1078,9 @@ void SeWindowManager_InterpolateRenderFrame()
 	}
 }
 
-// Not in the original: the tick groups (SeApp::RunTickGroupFrame). After a fast tick that the slow group does not
-// follow, the world matrices of the nodes the step moved (racers, the camera) are brought up to date as the window
-// manager's update does, so the step after reads them as it would after a whole update and the interpolation has
+// Not in the original: After a tick that does not end a 60 Hz tick
+// (SeApp::RunTickGroupFrame), the world matrices of the nodes the step moved (racers, the camera) are brought up
+// to date as the window manager's update does, so the step after reads them as it would after a whole update and the interpolation has
 // the tick's state; each active window records its camera.
 void SeWindowManager_RecordFastTick()
 {
@@ -1218,7 +1218,7 @@ void SeWindowNode::UpdateRenderThreadCamera(SePtr<SeInstanceCameraNode> camera)
 }
 
 // the window's own time, wrapped so a float keeps its precision, then the camera for this frame
-// (not in the original: at every fast tick, the time by its share of the clock's step; the aiming reads the camera's
+// (not in the original: at every tick, the time by its share of the clock's step; the aiming reads the camera's
 // matrices at each)
 void SeWindowNode::OnUpdate()
 {
