@@ -26,7 +26,7 @@ public:
 	float m_timer; // +0x1C
 	char m_pending; // +0x20
 
-	// Not in the original (the physics group, SeTickRate): the original's UpdateService, run after each physics step by
+	// Not in the original (the input group, SeTickRate): the original's UpdateService, run after each physics step by
 	// StepService (Racer_StepServices: the transform gate's timer, and a transform not pressed for starts at the step
 	// its time runs out, as a trigger's does); the 60 Hz update then has nothing left to do.
 	void AdvanceService(float dt);

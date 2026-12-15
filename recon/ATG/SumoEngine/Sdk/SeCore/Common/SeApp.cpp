@@ -1981,7 +1981,7 @@ namespace
 		fprintf(test.m_pLog, "# hudframe %.3f %u %u\n", elapsed, SeTickRate::g_statHudFrames, SeTickRate::g_statHudUpdates);
 		SeTickRate::g_statHudFrames = 0;
 		SeTickRate::g_statHudUpdates = 0;
-		// "# svcsteps <time> <steps, 60 Hz updates: kStepService_* in turn>": the racer services of the physics group,
+		// "# svcsteps <time> <steps, 60 Hz updates: kStepService_* in turn>": the racer services of the input group,
 		// this second
 		fprintf(test.m_pLog, "# svcsteps %.3f", elapsed);
 		for (unsigned int i = 0; i < SeTickRate::kStepServiceCount; ++i)
@@ -2006,6 +2006,18 @@ namespace
 		fprintf(test.m_pLog, " %u %d %d %d\n", SeTickRate::g_statStuntExtra, SeTickRate::g_statStuntKeys[0],
 			SeTickRate::g_statStuntKeys[1], SeTickRate::g_statStuntKeys[2]);
 		SeTickRate::g_statStuntExtra = 0;
+		// "# pause <time> <presses> <starts> <fast starts> <ends> <latency sum ms> <max ms> <double starts>": the pause
+		// test's key (SART_PAUSETEST), this second
+		fprintf(test.m_pLog, "# pause %.3f %u %u %u %u %.3f %.3f %u\n", elapsed, SeTickRate::g_statPausePresses,
+			SeTickRate::g_statPauseStarts, SeTickRate::g_statPauseFastStarts, SeTickRate::g_statPauseEnds,
+			SeTickRate::g_statPauseLatency, static_cast<double>(SeTickRate::g_statPauseLatencyMax), SeTickRate::g_statPauseDouble);
+		SeTickRate::g_statPausePresses = 0;
+		SeTickRate::g_statPauseStarts = 0;
+		SeTickRate::g_statPauseFastStarts = 0;
+		SeTickRate::g_statPauseEnds = 0;
+		SeTickRate::g_statPauseLatency = 0.0;
+		SeTickRate::g_statPauseLatencyMax = 0.0f;
+		SeTickRate::g_statPauseDouble = 0;
 		// "# aistunt <time> <requests: left right forward back> <starts: the same> <failed> <landed>": the AI's stunts,
 		// this second
 		fprintf(test.m_pLog, "# aistunt %.3f", elapsed);

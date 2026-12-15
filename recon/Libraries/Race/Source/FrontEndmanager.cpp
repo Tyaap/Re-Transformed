@@ -25,6 +25,8 @@
 #include "SlInput/Common/SlInputDevice.h"
 #include "SlInput/Common/SlTouchPad.h"
 #include "SeCore/Common/SeApp.h"
+#include "SeCore/Common/SeTickRate.h"
+#include "SeCore/Common/SeClockManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
@@ -544,7 +546,9 @@ void FrontEndManager::OnUpdate()
 				item.m_swipePosition -= 1.0f;
 			}
 			scenes->SetObjectKeyframeByHash(item.m_controller, Hash("SWIPE_START"), Hash("SWIPE_END"), item.m_swipePosition, false);
-			item.m_swipeSpeed *= kSwipeDamping;
+			// (the speed is the touch's move in an update, kept; the damping a 60 Hz tick's, for the update's share of
+			// it: the menus update at every fast tick)
+			item.m_swipeSpeed *= SeTickRate::Factor(kSwipeDamping, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime));
 		}
 		break;
 	}
@@ -573,5 +577,7 @@ void FrontEndManager::OnDelete()
 int FrontEndManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
+	// not in the original: the debug front end at every fast tick, as the menus (cFrontEndManager::OnOpen)
+	SeApp_SetManagerFast(this, 1);
 	return 1;
 }

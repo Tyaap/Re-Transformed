@@ -46,7 +46,7 @@ public:
 	unsigned int m_initialised; // +0x30
 	SlSimdMath::SlVector4 m_reticlePosition; // +0x40
 
-	// Not in the original (the physics group, SeTickRate): the original's UpdateService, run after each physics step by
+	// Not in the original (the input group, SeTickRate): the original's UpdateService, run after each physics step by
 	// StepService (Racer_StepServices: the selected air weapon); the 60 Hz update then has nothing left to do.
 	void AdvanceService(float dt);
 	virtual void StepService(float dt) override;

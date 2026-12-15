@@ -19,6 +19,7 @@
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "PauseHandler.h"
 #include "PopUpManagerTypes.h"
 #include "SoftResetManager.h"
@@ -885,6 +886,9 @@ void PopUpManager::OnRegisterAttributes(SeAttribute*, SeMenu*)
 int PopUpManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
+	// not in the original: the pop-ups at every fast tick, as the menus (cFrontEndManager::OnOpen; their repeat delay
+	// goes by the clock's frame time)
+	SeApp_SetManagerFast(this, 1);
 	return 1;
 }
 

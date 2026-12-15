@@ -27,7 +27,7 @@ public:
 	unsigned char m_bTouching[10]; // +0x28
 	unsigned char m_bEnabled; // +0x32
 
-	// Not in the original (the physics group, SeTickRate): the original's UpdateService, run after each physics step by
+	// Not in the original (the input group, SeTickRate): the original's UpdateService, run after each physics step by
 	// StepService (Racer_StepServices: the game type hears of two cars touching at the step they first come within the
 	// radius, as the triggers do); the 60 Hz update then has nothing left to do.
 	void AdvanceService(float dt);

@@ -289,6 +289,17 @@ namespace
 	unsigned int g_SumoToolAnimEnded_count = 0;
 	unsigned int g_SumoToolAnimEnded_tick = 0;  // the update they ended at
 
+	// The drawing group (SeTickRate::g_hudPerFrame): the animations and faders (the menus', the HUD's) step at each
+	// display frame by the time it shows (EmSumoToolNode_FrameUpdate: the frames and the seconds the node's 60 Hz
+	// updates hand over, as FrameClocks), so a frame draws them where they are, unshifted. The node's update, held to
+	// the 60 Hz tick (the window manager's node pass), keeps the markers' bookkeeping. While the HUD updates with the
+	// tick (SART_HUDFRAME=0, rate 60's reference, the tick loop closing) the node's update steps them, as the original.
+	EmSumoToolNode* g_SumoToolFrame_node = 0;
+	SeTickRate::FrameClock g_SumoToolFrame_frames;
+	SeTickRate::FrameClock g_SumoToolFrame_seconds;
+	unsigned int g_SumoToolFrame_nodeUpdate = 0;  // SeTickRate::g_slowUpdates as the node's last update ran
+	unsigned int g_SumoToolAnim_perFrame = 0;  // the last step was a display frame's
+
 	// The frames the HUD code holds an object at, set again each tick from what it shows (SetObjectKeyframeByHash: the
 	// versus bar's markers by the gap, the timer and lap bars) and handed to SumoToolFrame_TrackHeld, are shown the
 	// same way, the object and the objects in it: moved on by their change over the last tick times the frame's
@@ -372,9 +383,20 @@ namespace
 	}
 
 	// the frame's offset from the tick, in 60 Hz frames (0: the clock stood)
-	float SumoToolAnim_Shift()
+	float SumoToolHeld_Shift()
 	{
 		if (g_SumoToolAnim_frames <= 0.0f)
+		{
+			return 0.0f;
+		}
+		const float offset = SeTickRate::g_frameOffset;
+		return SeTickRate::ClampFrameOffset(offset) * static_cast<float>(SeTickRate::kBaseRate);
+	}
+
+	// the animations' and faders' (none when they stepped at this frame: the drawing group)
+	float SumoToolAnim_Shift()
+	{
+		if (g_SumoToolAnim_perFrame != 0 || g_SumoToolAnim_frames <= 0.0f)
 		{
 			return 0.0f;
 		}
@@ -412,7 +434,8 @@ namespace
 		++SeTickRate::g_statHudAnimated;
 	}
 
-	void SumoToolAnim_Apply(float shift)
+	// shift: the animations' (SumoToolAnim_Shift); heldShift: the held frames' (SumoToolHeld_Shift)
+	void SumoToolAnim_Apply(float shift, float heldShift)
 	{
 		g_SumoToolAnim_count = 0;
 		if (shift < 0.0f && g_SumoToolAnimEnded_tick + 1 == g_SumoToolFrame_tick)
@@ -459,11 +482,11 @@ namespace
 					continue;
 				}
 				const float change = SumoToolHeld_Change(object);
-				if (shift == 0.0f || change == 0.0f)
+				if (heldShift == 0.0f || change == 0.0f)
 				{
 					continue;
 				}
-				frame = object->m_animFrame + change * shift;
+				frame = object->m_animFrame + change * heldShift;
 				frame = frame < 0.0f ? 0.0f : frame;
 			}
 			else
@@ -732,6 +755,31 @@ void EmSumoToolNode::UnloadFile(SumoToolFile* file)
 	}
 }
 
+static unsigned int EmSumoToolNode_StepAnimations(EmSumoToolNode* sumoNode, float frames, float time);
+
+// Not in the original: the drawing group's step (g_SumoToolAnim_perFrame), at each display frame while the node
+// updates
+static void EmSumoToolNode_FrameUpdate()
+{
+	EmSumoToolNode* const node = g_SumoToolFrame_node;
+	if (node == 0 || SeTickRate::g_hudPerFrame == 0 || g_SumoToolFrame_nodeUpdate + 1 != SeTickRate::g_slowUpdates)
+	{
+		return;
+	}
+	const float frames = g_SumoToolFrame_frames.Frame();
+	const float time = g_SumoToolFrame_seconds.Frame();
+	// (the held frames' shift goes by the 60 Hz update's frames: SumoToolHeld_Shift)
+	const float tickFrames = g_SumoToolAnim_frames;
+	const unsigned int playing = EmSumoToolNode_StepAnimations(node, frames, time);
+	g_SumoToolAnim_frames = tickFrames;
+	// (self test: the animations moved to the frame's time, as the "HUD at frame time" line counts them)
+	if (frames > 0.0f)
+	{
+		SeTickRate::g_statHudAnimated += playing;
+	}
+	g_SumoToolAnim_perFrame = 1;
+}
+
 // Every active object updates with the frames this update stands for: the clock's forced steps, else
 // its time at 60 frames a second. The faders go by the time.
 void EmSumoToolNode::OnUpdate()
@@ -743,9 +791,37 @@ void EmSumoToolNode::OnUpdate()
 	{
 		frames = time > 0.0f ? time * 60.0f : 0.0f;
 	}
-	const SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	// not in the original: the markers drawn at the frame's time read before the tick moves on (SumoToolFrame_ReadAll)
 	SumoToolFrame_ReadAll();
+	if (SeTickRate::g_hudPerFrame != 0)
+	{
+		// (the drawing group: the steps at the display frames, EmSumoToolNode_FrameUpdate, after the HUD's)
+		if (g_SumoToolFrame_node != this || g_SumoToolFrame_nodeUpdate + 1 != SeTickRate::g_slowUpdates)
+		{
+			g_SumoToolFrame_node = this;
+			g_SumoToolFrame_frames.Reset();
+			g_SumoToolFrame_seconds.Reset();
+		}
+		g_SumoToolFrame_frames.Tick(frames);
+		g_SumoToolFrame_seconds.Tick(time);
+		g_SumoToolFrame_nodeUpdate = SeTickRate::g_slowUpdates;
+		g_SumoToolAnim_frames = frames;
+		SeApp_AddFrameUpdate(&EmSumoToolNode_FrameUpdate, 1);
+	}
+	else
+	{
+		EmSumoToolNode_StepAnimations(this, frames, time);
+		g_SumoToolAnim_perFrame = 0;
+	}
+	++g_SumoToolFrame_tick;
+}
+
+// The animations' and faders' step (the original's update): by frames (60 Hz frames) and time (seconds). Returns
+// the animations that were playing.
+static unsigned int EmSumoToolNode_StepAnimations(EmSumoToolNode* sumoNode, float frames, float time)
+{
+	unsigned int playingCount = 0;
+	const SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	// not in the original: the animations that end at this update are listed (SumoToolAnim_Apply)
 	g_SumoToolAnimEnded_count = 0;
 	g_SumoToolAnimEnded_tick = g_SumoToolFrame_tick;
@@ -755,6 +831,7 @@ void EmSumoToolNode::OnUpdate()
 		CObjectEntry* const object = node->m_pObject;
 		const bool playing = static_cast<unsigned char>(object->m_animating) != 0 && object->m_animStart != object->m_animEnd;
 		const float before = object->m_animFrame;
+		playingCount += playing ? 1u : 0u;
 		object->Update(frames);
 		if (playing && static_cast<unsigned char>(object->m_animating) == 0 && object->m_animFrame == object->m_animEnd && before != object->m_animEnd)
 		{
@@ -766,9 +843,9 @@ void EmSumoToolNode::OnUpdate()
 		}
 		node = next;
 	}
-	UpdateFader(time);
+	sumoNode->UpdateFader(time);
 	g_SumoToolAnim_frames = frames;
-	++g_SumoToolFrame_tick;
+	return playingCount;
 }
 
 void EmSumoToolNode::UpdateFader(float time)
@@ -861,7 +938,7 @@ void SumoToolFrame_BeginDraw()
 	{
 		return;
 	}
-	SumoToolAnim_Apply(SumoToolAnim_Shift());
+	SumoToolAnim_Apply(SumoToolAnim_Shift(), SumoToolHeld_Shift());
 	SumoToolFrame_Apply();
 	if (g_SumoToolFrame_drawHook != 0)
 	{

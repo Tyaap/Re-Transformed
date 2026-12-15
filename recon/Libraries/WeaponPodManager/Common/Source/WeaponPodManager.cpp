@@ -11,6 +11,7 @@
 #include "WeaponPodNode.h"
 #include "Libraries/Race/Source/RacerAllStarPower.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
@@ -96,9 +97,12 @@ void WeaponPodManager::ClearParticleClones()
 }
 
 // Once all managers exist, the manager makes the shared weapon pod definition node.
+// not in the original: the manager runs at every fast tick (its cooldown, first place time and allocation clock go by
+// the clock's frame time); the item boxes themselves are scene nodes, updated with the scene at the 60 Hz tick
 void WeaponPodManager::OnPostManagersInitialised()
 {
 	m_pDefinitionNode = SeCreateNode<WeaponPodDefinitionNode>();
+	SeApp_SetManagerFast(this, 1);
 }
 
 void WeaponPodManager::Restart()

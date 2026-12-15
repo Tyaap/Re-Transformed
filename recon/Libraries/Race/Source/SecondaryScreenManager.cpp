@@ -6,6 +6,7 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeApp.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SecondaryScreenManager.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlInput/Common/SlInput.h"
@@ -161,6 +162,9 @@ int SecondaryScreenManager::OnCreateObjects()
 int SecondaryScreenManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
+	// not in the original: the second screen's menus and touches at every fast tick, as the menus (cFrontEndManager::
+	// OnOpen; its pause sparkle times on the clock's frame time)
+	SeApp_SetManagerFast(this, 1);
 	return SeManagerBase::OnOpen();
 }
 

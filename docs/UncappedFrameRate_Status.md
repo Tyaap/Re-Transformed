@@ -261,7 +261,7 @@ as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a bl
 ## The drawing group and the racer services per step (done, 2026-12-15)
 
 The slow group is split further: drawing that only follows the game goes to each display frame (the drawing group),
-and racer services whose state the physics moves go to every physics step (the physics group). What is left at 60 Hz
+and racer services whose state the physics moves go to every physics step (the input group). What is left at 60 Hz
 reads systems that tick at 60 Hz (the line tracker, the AI, animation, particles, audio, network).
 
 - The HUD updates at each display frame (`SeTickRate::g_hudPerFrame`; `SART_HUDFRAME=0` keeps it in the 60 Hz World
@@ -378,7 +378,10 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   - Motion steering: its 600-sample tilt history; it can't be reached on PC.
   - The vehicle setups: setting them at every step makes cars drift faster (feel test).
   - The AI navigation stagger (a cost spread across racers).
-  - `GameManager`: the boot and loading steps, the debug switches and the pause handler (front-end menus).
+  - `GameManager`: the boot and loading steps and the debug switches (`HeldUpdate`: they wait on files and the
+    sound bank, and take no input).
+  - The pause handler in a network game: a pause is part of what the peers are sent at a 60 Hz tick.
+  - The window manager's node pass (every scene node's `OnUpdate`, about 1.6 ms an update): held for its cost.
   - The test hooks in `RaceHandler::Update` (they count 60 Hz ticks).
 - Samples once laid a 60 Hz tick apart, now laid at every fast tick (at rate 60 each runs the original code):
   - Skid marks (`CarSkidMarks.cpp`): a point at every fast tick, laid with the racer's part. A segment holds
@@ -421,6 +424,42 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   frame). The race part costs about 0.45 ms per 60 Hz update with 4 players.
 - Feel test (`tests\feel_compare.ps1`, races 0,0 / 1,2 / 3,1, 150 s, 2 runs each, 240 Hz against 60 Hz): lap time
   +0.97 %, distance +0.00 %, speed -0.85 % (per run lap time -1.4 to +3.3 %), within the earlier spread.
+
+## The input group and the drawing group (2026-12-15)
+
+The groups are named by what drives them. The input group is the interactive systems that the players' input
+drives. It runs at every fast tick, with its per-tick constants converted. It was called the physics group; it now
+also holds the menus' logic and the pause. The drawing group is the systems whose state affects the displayed image
+and that need no input to run. It runs at each display frame by the time that frame shows (`g_hudPerFrame`).
+
+- Menus in the input group (`SeApp_SetManagerFast`):
+  - The front end (`cFrontEndManager`: the scenes' state machines, the 3D manager, the menu pads) and the pop-ups
+    (`PopUpManager`). Their timers go by the clock's frame time, so they hold at any rate.
+  - The debug front end (`FrontEndManager`). Its swipe damping, 0.9 a 60 Hz tick, becomes `Factor`.
+  - The soft reset (`SoftResetManager`), which polls its listeners and the DLC state.
+  - The second screen (`SecondaryScreenManager`). It needs a viewport pad, so it is never active on PC.
+  - Counts of updates are scaled to 60 Hz ticks:
+    - the menu script's still gap (`cFrontEndManager_MenuPress`);
+    - the island audio's wait and fade step (`c3dManager::UpdateIslandAudio`: `Ticks`/`PerTick`);
+    - the character select's settle frames (`cCharacterSelectMulti`).
+- The pause handler (`PauseHandler::Update`) runs at every fast tick, outside network games. `-PauseTest`
+  (`SART_PAUSETEST`) taps Escape (pause) and Space (resume, the menu pad's Start) in turn every 2.5 s, at a random
+  phase within a 60 Hz tick. The `# pause` log line counts presses, pauses, resumes and the press-to-pause time.
+  Results, 45 s on race 0,0 with `-Hud`, 13 or 14 taps:
+  - uncapped: 2.7 ms mean;
+  - uncapped144: 3.7 ms mean;
+  - rate 60: 11.7 ms mean.
+  Every pause and resume was taken, and none started while already paused. The game speed and HUD-per-frame checks
+  are shown, not judged, under `-PauseTest`, as the race sits paused half the time.
+- Also at every fast tick:
+  - timed messages (`SeMessageManager`): each is delivered at the fast tick it falls due in;
+  - the weapon pods (`WeaponPodManager`): their timers go by the clock's frame time.
+- The 2D scenes' animations and faders (SumoTool) are in the drawing group. The node's 60 Hz update hands its
+  frames and seconds to two `FrameClock`s. `EmSumoToolNode_FrameUpdate` (`SeApp_AddFrameUpdate`, after the HUD's)
+  steps the animations and faders at each display frame by the time that frame shows, so they are drawn unshifted.
+  The node's update keeps the markers' bookkeeping (`SumoToolFrame_ReadAll`, the frame tick). The HUD's held frames
+  keep their shift from the 60 Hz tick (`SumoToolHeld_Shift`). With `SART_HUDFRAME=0`, and as the tick loop closes,
+  the node's update steps them as the original.
 
 ## Plan C rate ladder (phase 10, removed)
 

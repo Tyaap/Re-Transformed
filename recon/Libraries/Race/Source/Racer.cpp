@@ -6129,7 +6129,7 @@ static int Racer_PartsPerStep()
 	return SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running != 0;
 }
 
-// Not in the original: the racer services that move the vehicle or that its physics step reads (the physics group,
+// Not in the original: the racer services that move the vehicle or that its physics step reads (the input group,
 // SeTickRate: ServiceBase::StepService) advance after each physics step while physics runs at a fast rate, as the
 // 60 Hz update did after its step, and the vehicle's setups are set from them for the next step: the timed statuses,
 // the boosts, the slow downs, the weapon hits' effects, the drift boost and the stunts. They see the step's own
@@ -7116,7 +7116,7 @@ void Racer::SetDriveMode(eDriveMode mode)
 
 void Racer::OnPostIntegrate(float deltaTime)
 {
-	// not in the original: the physics group's services (SeTickRate), after the step as the 60 Hz update after its own
+	// not in the original: the input group's services (SeTickRate), after the step as the 60 Hz update after its own
 	if (Racer_ServicesPerStep())
 	{
 		Racer_StepServices(this, deltaTime);

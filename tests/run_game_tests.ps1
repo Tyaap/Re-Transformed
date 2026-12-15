@@ -46,6 +46,7 @@ param(
     [switch]$KeyTaps,  # with -Menu: no scripted presses; short down / up arrow taps made at the keyboard's read (SART_KEYTAPS), each to be taken by the menus
     [switch]$Steam,  # Steam on (SteamAppId set, as steam_appid.txt would): the game is started in its folder, which has none
     [switch]$TexCheck,  # each texture also made by D3DX (d3dx9_43.dll from the DirectX runtime) and compared with the game's (SART_TEXCHECK, SlDdsTexture_Platform.h)
+    [switch]$PauseTest,  # with -Hud: Escape (pausing) and Space (resuming) tapped in turn every 2.5 s from 6 s into racing; the pauses and resumes counted and the pauses timed from the press (SART_PAUSETEST, GamePause.cpp)
     [switch]$StuntTest,  # car 0 given a stunt key pressed in the air, held 45 ms then flicked 10 ms in turn, and its stunts' starts timed (SART_STUNTTEST, RaceHandler.cpp)
     [switch]$Save  # the profile from a fresh copy of the Steam account's save (build\tests\save), never the cloud's file (SART_SAVEFILE); Steam stays off unless -Steam, so a race with it pushes nothing
 )
@@ -176,7 +177,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_KEYTAPS", "SART_MACHINEGUN", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "SART_HUDFRAME", "SART_STUNTTEST", "DXVK_LOG_PATH", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_KEYTAPS", "SART_MACHINEGUN", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "SART_HUDFRAME", "SART_STUNTTEST", "SART_PAUSETEST", "DXVK_LOG_PATH", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     # Vulkan is the game's default renderer: a mode that does not ask for it runs on Direct3D 9, so its results stay
@@ -246,6 +247,7 @@ foreach ($mode in $Modes.Split(",")) {
         if ($Car0 -ne "") { [Environment]::SetEnvironmentVariable("SART_CAR0", $Car0, "Process") }
         if ($AllStar -ne "") { [Environment]::SetEnvironmentVariable("SART_ALLSTAR", $AllStar, "Process") }
         if ($StuntTest) { [Environment]::SetEnvironmentVariable("SART_STUNTTEST", "1", "Process") }
+        if ($PauseTest) { [Environment]::SetEnvironmentVariable("SART_PAUSETEST", "1", "Process") }
     }
     # a mode can choose its own capture times (respot144)
     $modeCapture = $(if ($modeTable[$mode].SART_CAPTURE) { $modeTable[$mode].SART_CAPTURE } else { $Capture })
@@ -368,7 +370,9 @@ foreach ($mode in $Modes.Split(",")) {
     $fps = $frames / $span; $ups = $updates / $span; $sps = $steps / $span; $speed = $simTime / $span
 
     Result $mode "game speed (steps/s)" ([math]::Abs($sps - 60.0) -le 0.75) ("{0:F2} steps/s" -f $sps)
-    Result $mode "game speed (sim s/s)" ([math]::Abs($speed - 1.0) -le 0.0125) ("{0:F4}" -f $speed)
+    # (-PauseTest holds the race paused about half the time: shown, not judged)
+    if ($PauseTest -and $racing) { $report.Add("    game speed (sim s/s): {0:F4} (paused by the pause test)" -f $speed) }
+    else { Result $mode "game speed (sim s/s)" ([math]::Abs($speed - 1.0) -le 0.0125) ("{0:F4}" -f $speed) }
     $label = $(if ($racing) { "in the race" } else { "after warm-up" })
     Result $mode "longest frame" ($worst -lt 5000) ("{0:F0} ms overall, {1:F0} ms {2}" -f $worst, $worstSteady, $label)
     $cap = [int]$modeTable[$mode].SART_FRAMECAP
@@ -491,7 +495,8 @@ foreach ($mode in $Modes.Split(",")) {
         $mostUpdates = 1.1 * [math]::Max($hudFrameCount, 60 * $hudFrameLines.Count)
         $detail = "{0} frames updated the HUD ({1} updates, {2:F2} a frame; at most {3:F0}) of about {4:F0} drawn" -f $hudFrameCount, $hudUpdates, $(if ($hudFrameCount -gt 0) { $hudUpdates / $hudFrameCount } else { 0 }), $mostUpdates, $wanted
         $ok = $(if ($tickHud) { $hudFrameCount -eq 0 } else { $hudFrameCount -ge 0.9 * $wanted -and $hudUpdates -le $mostUpdates })
-        if ($Hud -and $racing) { Result $mode "HUD per frame" $ok $detail } else { $report.Add("    HUD per frame: " + $detail) }
+        # (the HUD stops while -PauseTest holds the race paused: shown, not judged)
+        if ($Hud -and $racing -and -not $PauseTest) { Result $mode "HUD per frame" $ok $detail } else { $report.Add("    HUD per frame: " + $detail) }
     }
     # the name tags ("# hudjerk <time> <placed by the frame's camera> <samples> <sum> <samples> <sum>"): how many markers
     # were placed through the camera as the frame draws it, and the mean change of the tags' screen velocity between
@@ -516,7 +521,7 @@ foreach ($mode in $Modes.Split(",")) {
     $rateText = $(if ($rateMatch.Success) { "$($rateMatch.Groups[1].Value) Hz" } else { "not logged" })
     if ($expectRate -gt 0) { Result $mode "tick rate" ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -eq $expectRate) ("{0} (asked for {1} Hz)" -f $rateText, $expectRate) }
     else { $report.Add("    tick rate: $rateText") }
-    # the racer services of the physics group ("# svcsteps <time> <steps> <60 Hz updates>" for each kStepService_*:
+    # the racer services of the input group ("# svcsteps <time> <steps> <60 Hz updates>" for each kStepService_*:
     # boost, slowdown, weapon effects, drift boost, stunt, air shield, targeting, other): racing at a fast rate, each
     # must advance at the physics steps (boost, slowdown and drift boost at every step of every car) and not in the
     # 60 Hz update; at rate 60 never at a step
@@ -542,6 +547,21 @@ foreach ($mode in $Modes.Split(",")) {
         if ($rateNow -gt 60) { foreach ($i in 0, 1, 3) { if ($svcSteps[$i] / $svcLines.Count -lt 0.5 * $rateNow * 8) { $ok = $false } } }
         $detail = $(if ($parts.Count -gt 0) { $parts -join "; " } else { "none" })
         if ($racing) { Result $mode "services at steps" $ok $detail } else { $report.Add("    services at steps: " + $detail) }
+    }
+    # -PauseTest: the pause key's taps ("# pause <time> <presses> <starts> <fast starts> <ends> <latency sum ms> <max
+    # ms> <double starts>"). Every other tap pauses and the next resumes: pauses and resumes both near half the taps,
+    # never a pause started while paused. Above 60 Hz the pause handler runs at every fast tick, so the press-to-pause
+    # time is on average under half a 60 Hz tick (8.3 ms; at 60 Hz it is about 12 ms); the pauses started at a fast tick
+    # that is not a 60 Hz tick's last are shown
+    if ($PauseTest -and $racing) {
+        $pLines = @([regex]::Matches($text, "(?m)^# pause [0-9.]+ ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9.]+) ([0-9]+)"))
+        $pPresses = 0; $pStarts = 0; $pFast = 0; $pEnds = 0; $pSum = 0.0; $pMax = 0.0; $pDouble = 0
+        foreach ($m in $pLines) { $pPresses += [int]$m.Groups[1].Value; $pStarts += [int]$m.Groups[2].Value; $pFast += [int]$m.Groups[3].Value; $pEnds += [int]$m.Groups[4].Value; $pSum += [double]$m.Groups[5].Value; $pMax = [math]::Max($pMax, [double]$m.Groups[6].Value); $pDouble += [int]$m.Groups[7].Value }
+        $half = [math]::Floor($pPresses / 2)
+        $ok = $pPresses -ge 6 -and $pStarts -ge $half -and $pEnds -ge $half - 1 -and $pEnds -le $pStarts -and $pDouble -eq 0
+        $pMean = $(if ($pStarts -gt 0) { $pSum / $pStarts } else { 0 })
+        if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60) { $ok = $ok -and $pMean -lt 500.0 / 60.0 }
+        Result $mode "pause key" $ok ("{0} taps, {1} pauses ({2} at a fast tick), {3} resumes, {4} started while paused; press to pause {5:F1} ms mean, {6:F1} ms most" -f $pPresses, $pStarts, $pFast, $pEnds, $pDouble, $pMean, $pMax)
     }
     # -StuntTest: the stunt key's presses and the stunts they start ("# stuntin <time> <presses> <starts> <latency sum
     # ms> <max ms>, for a 45 ms hold then a 10 ms flick, <extra starts> <keys: car boat plane>"). Above 60 Hz the stunt

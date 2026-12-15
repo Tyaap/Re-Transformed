@@ -327,10 +327,17 @@ namespace SeTickRate
 		return g_fastTick == 0;
 	}
 
+	// The groups: the input group, the interactive systems the players' input drives (the physics, the racers and
+	// their services, the race, the menus' logic, the pause), runs at every fast tick, its per-tick constants converted
+	// (the helpers above). The drawing group, the systems whose state affects the displayed image and that need no
+	// input to run (the HUD, the 2D scenes' animations and faders, the markers placed over the world, the particles),
+	// runs at each display frame by the time it shows (g_hudPerFrame). What neither takes is held to the 60 Hz tick,
+	// its reason given where it is held.
+	//
 	// The whole update at the fast rate: the tick loop (SeApp::RunTickGroupFrame) runs the update at every fast tick.
 	// A manager made to run at the fast rate (SeApp_SetManagerFast) has its pre-update, update and post-update at every
 	// fast tick, in the managers' order, with the clock's fast view (SeClockManager.h): one fast tick's frame time, its
-	// per-tick constants converted as the physics group's (the helpers above). Any other manager is held to the 60 Hz
+	// per-tick constants converted as the input group's (the helpers above). Any other manager is held to the 60 Hz
 	// tick, with the clock's base view: its pre-update at the tick's first fast tick, the rest at its last, as before.
 	// Inside a fast manager, a part that cannot be converted runs at the 60 Hz tick's last fast tick (IsBaseTick; its
 	// first, IsFirstStepOfTick, for what the original did before the steps) in the base view (SeClockBaseScope).
@@ -416,7 +423,7 @@ namespace SeTickRate
 	extern unsigned int g_statHudFrames;
 	extern unsigned int g_statHudUpdates;
 
-	// The racer services of the physics group (Racer_StepServices: what they hold moves the vehicle or is read by its
+	// The racer services of the input group (Racer_StepServices: what they hold moves the vehicle or is read by its
 	// step) advance at each physics step while physics runs at a fast rate; their 60 Hz update then only does what the
 	// display and the sounds take. Self test, by service (kStepService_*): the steps that advanced a racer's service,
 	// and the 60 Hz updates that advanced it themselves (physics stopped, or rate 60).
@@ -452,6 +459,16 @@ namespace SeTickRate
 	extern float g_statStuntLatencyMax[2];
 	extern unsigned int g_statStuntExtra;
 	extern int g_statStuntKeys[3];
+	// Counters for the self-test log's "# pause" line (SART_PAUSETEST, GamePause.cpp): the pause key's presses, the
+	// pauses started (those at a fast tick that is not a 60 Hz tick's last), the pauses ended, the press-to-pause
+	// times (ms, summed; the longest) and starts while already paused
+	extern unsigned int g_statPausePresses;
+	extern unsigned int g_statPauseStarts;
+	extern unsigned int g_statPauseFastStarts;
+	extern unsigned int g_statPauseEnds;
+	extern double g_statPauseLatency;
+	extern float g_statPauseLatencyMax;
+	extern unsigned int g_statPauseDouble;
 	// Counters for the self-test log's "# aistunt" line: the AI racers' stunts, by direction (left, right, forward,
 	// back): the requests (a new direction handed to the stunt service), the stunts started, then those failed and
 	// landed

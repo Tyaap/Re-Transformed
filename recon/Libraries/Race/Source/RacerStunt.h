@@ -31,7 +31,7 @@ public:
 	int m_inAir; // +0x30
 	int m_failShouted; // +0x34
 
-	// Not in the original (the physics group, SeTickRate): the original's UpdateService, run after each physics step by
+	// Not in the original (the input group, SeTickRate): the original's UpdateService, run after each physics step by
 	// StepService (Racer_StepServices: a stunt is asked for, and lands or fails, at a step); the 60 Hz update then has
 	// nothing left to do.
 	void AdvanceStunt();

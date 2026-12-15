@@ -23,6 +23,10 @@
 #include "GameManager.h"
 #include "UserManager.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
+#include "SlInput/Common/SlKeyboardRecord.h"
+#include "Libraries/Race/Source/SartTestHooks.h"
+#include <chrono>
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "SePhysics/Common/SePhysicsManager.h"
@@ -73,6 +77,98 @@
 #include <stdio.h>
 #include <string.h>
 #include <float.h>
+
+extern int (*g_SlKeyboard_Platform_testHeldKey)();  // SlKeyboard_Platform.cpp: a test run's held key
+namespace
+{
+	// SART_PAUSETEST (SartTestHooks.h): a key held 40 ms every 2.5 s from 6 s into racing, at a random time within a
+	// 60 Hz tick: in turn the racer pad's Start (Escape), pausing, and the menu pad's Start (Space), resuming
+	struct PauseTestState
+	{
+		__int64 m_next;       // the next press (microseconds; 0: not started)
+		__int64 m_press;      // the latest press
+		__int64 m_release;    // its release (0: none held)
+		unsigned int m_presses;
+		int m_paused;         // a pause started and has not ended
+		int m_timed;          // the latest press's pause was timed
+		unsigned int m_random;
+	};
+	PauseTestState g_PauseHandler_test = { 0, 0, 0, 0, 0, 1, 12345u };
+
+	__int64 PauseHandler_TestNow()
+	{
+		return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+	}
+
+	int PauseHandler_TestKey()
+	{
+		PauseTestState& test = g_PauseHandler_test;
+		const __int64 now = PauseHandler_TestNow();
+		if (test.m_release != 0 && now >= test.m_release)
+		{
+			test.m_release = 0;
+			test.m_next = now + 2500000;
+		}
+		if (test.m_release == 0 && now >= test.m_next)
+		{
+			test.m_random = test.m_random * 1103515245u + 12345u;
+			test.m_press = now + static_cast<__int64>(static_cast<double>((test.m_random >> 8) & 0xFFFF) / 65536.0 * 1000000.0 / 60.0);
+			test.m_release = test.m_press + 40000;
+			test.m_timed = 0;
+			++test.m_presses;
+			++SeTickRate::g_statPausePresses;
+		}
+		return test.m_release != 0 && now >= test.m_press ? ((test.m_presses & 1) != 0 ? kSlKey_Escape : kSlKey_Space) : -1;
+	}
+
+	// at the pause handler's update: the key, once racing
+	void PauseHandler_PauseTest()
+	{
+		if (g_PauseHandler_test.m_next == 0 && SartTestHooks::PauseTest() && RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
+		{
+			g_PauseHandler_test.m_next = PauseHandler_TestNow() + 6000000;
+			g_SlKeyboard_Platform_testHeldKey = &PauseHandler_TestKey;
+		}
+	}
+
+	void PauseHandler_PauseTestStarted()
+	{
+		PauseTestState& test = g_PauseHandler_test;
+		if (test.m_next == 0)
+		{
+			return;
+		}
+		if (test.m_paused != 0)
+		{
+			++SeTickRate::g_statPauseDouble;
+		}
+		test.m_paused = 1;
+		++SeTickRate::g_statPauseStarts;
+		if (!SeTickRate::IsBaseTick())
+		{
+			++SeTickRate::g_statPauseFastStarts;
+		}
+		if (test.m_timed == 0)
+		{
+			test.m_timed = 1;
+			const float ms = static_cast<float>(static_cast<double>(PauseHandler_TestNow() - test.m_press) / 1000.0);
+			SeTickRate::g_statPauseLatency += ms;
+			if (SeTickRate::g_statPauseLatencyMax < ms)
+			{
+				SeTickRate::g_statPauseLatencyMax = ms;
+			}
+		}
+	}
+
+	void PauseHandler_PauseTestEnded()
+	{
+		if (g_PauseHandler_test.m_next != 0 && g_PauseHandler_test.m_paused != 0)
+		{
+			g_PauseHandler_test.m_paused = 0;
+			++SeTickRate::g_statPauseEnds;
+		}
+	}
+}
 
 namespace
 {
@@ -1133,6 +1229,7 @@ void PauseHandler::StartPausePlatformCallback(int racer, unsigned int controller
 // race runs again when asked and the pausing player's pad gets its alternative control setting back
 void PauseHandler::EndPauseImmediately(unsigned int showHud, unsigned int restart)
 {
+	PauseHandler_PauseTestEnded();  // not in the original: a test run's pause key (SART_PAUSETEST)
 	PauseMenu* const menu = m_pActiveMenu;
 	if (menu != 0)
 	{
@@ -1239,6 +1336,7 @@ void PauseHandler::EndPause(void*)
 	{
 		return;
 	}
+	PauseHandler_PauseTestEnded();  // not in the original: a test run's pause key (SART_PAUSETEST)
 	g_UsePadSlots = 0;
 	PauseMenu* const menu = m_pActiveMenu;
 	if (menu != 0)
@@ -1596,6 +1694,7 @@ int PauseHandler::GetPausingRacer()
 // stops, the pause screens ("GRADS", the header with the player's name) come on and rumble stops
 void PauseHandler::StartPause(int racerIndex, unsigned int takeFocus, unsigned int openMenu)
 {
+	PauseHandler_PauseTestStarted();  // not in the original: a test run's pause key (SART_PAUSETEST)
 	const unsigned int pad = PartyManager::IsInitialised() != 0 ? PartyManager::GetPadIndexByCount(racerIndex) : 0;
 	cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 	bar->m_pGamepad = static_cast<SlGamepad*>(g_InputDevicesByPad[pad]);
@@ -2594,6 +2693,7 @@ void PauseMenu::TouchMenu_AreaPressed(unsigned int area)
 // debug menu's requests
 void PauseHandler::Update()
 {
+	PauseHandler_PauseTest();  // not in the original: a test run's pause key (SART_PAUSETEST)
 	if (m_requestPending != 0)
 	{
 		Racer* const racer = RaceHandler::GetCar(m_requestRacer);

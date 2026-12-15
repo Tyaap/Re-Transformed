@@ -11,6 +11,7 @@
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "SeCore/Common/SeApp.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "VehicleAudioTweaks.h"
@@ -173,6 +174,9 @@ void SoftResetManager::OnDelete()
 int SoftResetManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
+	// not in the original: at every fast tick, as the menus that start a reset (cFrontEndManager::OnOpen): it polls
+	// its listeners until each is done and counts no updates
+	SeApp_SetManagerFast(this, 1);
 	return 1;
 }
 

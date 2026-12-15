@@ -7,6 +7,7 @@
 #include "SePtr.h"
 #include "SeApp.h"
 #include "SeClockManager.h"
+#include "SeTickRate.h"
 #include "SeManagerBase.h"
 #include "SlMemory/Common/SlMemoryManager_FasterList.h"
 #include "SeRTTI.h"
@@ -463,11 +464,18 @@ void SeMessageManager::OnUpdate()
 		return;
 	}
 	const SlMutexLock lock(m_queueMutex);
+	// not in the original: at every fast tick (OnOpen). The clock moves on a 60 Hz step at the tick's first fast tick,
+	// so a fast tick's time is the clock less the share of the step its tick has still to run (none at the 60 Hz tick's
+	// last fast tick, or at rate 60)
+	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+	const float behind = perBase > 1 && SeTickRate::g_tickLoop != 0
+		? SeClockManager_BaseFrameTime() * static_cast<float>(perBase - 1 - SeTickRate::g_fastTick) / static_cast<float>(perBase) : 0.0f;
 	SeMessageBase* message = static_cast<SeMessageBase*>(m_queue.Last());
 	for (;;)
 	{
 		const float due = static_cast<float>(message->m_timeSeconds) + message->m_timeFraction;
-		const float now = static_cast<float>(SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds) + SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction;
+		const float now = static_cast<float>(SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds) + SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction
+			- behind;
 		if (now < due)
 		{
 			break;
@@ -630,6 +638,8 @@ SeMessageManager::SeMessageManager()
 int SeMessageManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
+	// not in the original: timed messages are delivered at the fast tick they fall due in (OnUpdate)
+	SeApp_SetManagerFast(this, 1);
 	unsigned int size = 0x19000;
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
 	{

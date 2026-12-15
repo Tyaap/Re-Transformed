@@ -39,6 +39,11 @@
 //   SART_STUNTTEST   nonzero, with SART_AUTORACE: the first car's stunts come from a keyboard key held by a timed
 //                    pattern and read as a player's stunt stick is (RaceHandler.cpp: RaceHandler_StuntTest), its AI's
 //                    stunt choices dropped; each stunt's start is timed from the press ("# stuntin" in the self-test log)
+//   SART_PAUSETEST   nonzero, with SART_AUTORACE and SART_AUTOHUD: from 6 s into racing a key is tapped every 2.5 s,
+//                    at a random phase of a 60 Hz tick: in turn Escape (the racer pad's Start), pausing, and Space
+//                    (the pause menu's Start), resuming;
+//                    the pauses, those started at a fast tick, the resumes and the press-to-pause times are counted
+//                    ("# pause" in the self-test log; GamePause.cpp: PauseHandler_PauseTest)
 #include <stdlib.h>
 #include <string.h>
 
@@ -188,6 +193,17 @@ namespace SartTestHooks
 		if (s_value < 0)
 		{
 			s_value = ReadEnv("SART_STUNTTEST", 0) != 0 ? 1 : 0;
+		}
+		return s_value != 0;
+	}
+
+	// SART_PAUSETEST: the pause key tapped
+	inline bool PauseTest()
+	{
+		static int s_value = -1;
+		if (s_value < 0)
+		{
+			s_value = ReadEnv("SART_PAUSETEST", 0) != 0 ? 1 : 0;
 		}
 		return s_value != 0;
 	}

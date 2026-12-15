@@ -40,7 +40,7 @@ public:
 	WeaponTargetLocator m_targetLocator; // +0x2F0
 	int m_locked; // +0x5C0
 
-	// Not in the original (the physics group, SeTickRate): the original's UpdateService, run after each physics step by
+	// Not in the original (the input group, SeTickRate): the original's UpdateService, run after each physics step by
 	// StepService (Racer_StepServices: the target is picked from the cars where each step leaves them); the 60 Hz
 	// update then has nothing left to do.
 	void AdvanceService(float dt);

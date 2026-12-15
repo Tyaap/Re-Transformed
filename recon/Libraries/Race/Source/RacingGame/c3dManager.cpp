@@ -12,6 +12,7 @@
 #include "cFrontEndManager.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeTickRate.h"
+#include "SeCore/Common/SeClockManager.h"
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SeRender/Common/SeWindowManager.inl"
 #include "Libraries/Race/Source/ResourceManager.h"
@@ -943,7 +944,8 @@ void c3dManager::UpdateIslandAudio()
 		return;
 	case kAudio_Waiting:
 		m_audioFrames += 1;
-		if (m_audioFrames > 5)
+		// (five 60 Hz ticks: the front end updates at every fast tick)
+		if (static_cast<unsigned int>(m_audioFrames) > 5 * SeTickRate::TicksPerBaseTick())
 		{
 			m_audioState = kAudio_Restart;
 		}
@@ -997,7 +999,9 @@ void c3dManager::UpdateIslandAudio()
 			continue;
 		}
 		float& fade = gAudioNodes[asset].m_fade;
-		fade = asset == nearest ? fade - kFadeStep : fade + kFadeStep;
+		// (a 60 Hz tick's step, for the fast tick's share of it: the front end updates at every fast tick)
+		const float step = SeTickRate::PerTick(kFadeStep, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime));
+		fade = asset == nearest ? fade - step : fade + step;
 		fade = 0.0f > fade ? 0.0f : (fade > 1.0f ? 1.0f : fade);
 		float& applied = gAudioNodes[asset].m_volume;
 		if (applied != fade)

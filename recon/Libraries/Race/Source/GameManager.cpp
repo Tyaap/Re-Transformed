@@ -1913,9 +1913,11 @@ void GameManager::OnUpdate()
 	// Not in the original: at every fast tick (OnPreUpdate). The race's update runs at each (RaceHandler::Update holds
 	// its parts still the 60 Hz tick's), and so do the users (their tutorials' timers on the clock's frame time) and
 	// the messages (with the race's part, SeTickRate::kPart_Race: sent for the next update, a deferral, not a time, so
-	// they arrive sooner). Held to the 60 Hz tick, at its last fast tick in the base view: the boot and loading steps
-	// and the debug switches (HeldUpdate: they wait on files and the sound bank, nothing the race shows), and the pause
-	// handler (its menus step as the front end's, held).
+	// they arrive sooner), and the pause handler (the press read in the fast tick's input view; its menus step with the
+	// front end's, cFrontEndManager, at every fast tick too), but in a network game, where a pause is part of what the
+	// peers are sent at a 60 Hz tick. Held to the 60 Hz tick, at its last fast tick in the base view: the boot and
+	// loading steps and the debug switches (HeldUpdate: they wait on files and the sound bank, no input, nothing the
+	// race shows).
 	if (SeTickRate::IsBaseTick())
 	{
 		SeClockBaseScope base;
@@ -1924,7 +1926,11 @@ void GameManager::OnUpdate()
 	if (m_state <= kState_Racing)
 	{
 		const float frameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
-		if (SeTickRate::IsBaseTick())
+		if (!Network_IsNetworkGame())
+		{
+			m_pauseHandler.Update();
+		}
+		else if (SeTickRate::IsBaseTick())
 		{
 			SeClockBaseScope base;
 			m_pauseHandler.Update();

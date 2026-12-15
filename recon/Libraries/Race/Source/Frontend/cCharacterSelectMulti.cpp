@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/CurrentKeyFrameState.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/GameConfig.h"
@@ -3384,8 +3385,8 @@ void cCharacterSelectMulti::PostUpdate()
 	}
 	if (step == kPostStep_Settle)
 	{
-		// a few frames for the last input to settle
-		if (++m_settleFrames == 5)
+		// a few frames for the last input to settle (five 60 Hz ticks: the menus update at every fast tick)
+		if (static_cast<unsigned int>(++m_settleFrames) >= 5 * SeTickRate::TicksPerBaseTick())
 		{
 			m_postUpdateStep = kPostStep_Close;
 		}

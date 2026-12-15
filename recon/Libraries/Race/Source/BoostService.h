@@ -23,7 +23,7 @@ public:
 	void RequestBoost(BoostType, unsigned int, float, unsigned int, float);  // 0x007BFF10
 	void UpdateBoostSetup();  // 0x007C00F0
 	void PlayBoostEffects();  // 0x007C0540
-	// Not in the original (the physics group, SeTickRate): UpdateService split. AdvanceRecords counts the boosts down,
+	// Not in the original (the input group, SeTickRate): UpdateService split. AdvanceRecords counts the boosts down,
 	// works out the level and sets the vehicle's boost setup (kChange_* back); PlayChangeSounds plays the sounds and
 	// rumble of the changes. StepService runs AdvanceRecords at each physics step (Racer_StepServices), and the 60 Hz
 	// update then only plays the steps' changes.
