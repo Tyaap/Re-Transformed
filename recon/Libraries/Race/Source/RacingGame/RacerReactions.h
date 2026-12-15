@@ -15,6 +15,10 @@ public:
 	virtual void InitialiseService(); // 0x007C11A0
 	virtual void SetServiceObject(void*); // 0x007C0920
 	virtual void UpdateService(float); // 0x007C1640
+	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its timers run on dt and its
+	// triggers are edges (a place gained); the driver's animations it requests step in the synchronised update
+	// (RacerAnimation::SynchronisedUpdateService)
+	virtual unsigned int UpdatesEveryTick() const { return 1; }
 
 	bool PlayNextReaction();  // 0x007C0930
 	void CalcCanDoReaction();  // 0x007C09F0

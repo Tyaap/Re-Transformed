@@ -30,6 +30,7 @@
 #include "SlRender/Common/SlRenderAllocator.h"
 #include "SeRender/Common/SeEntityManager.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <new>
 
 namespace
@@ -75,7 +76,10 @@ void GameEffectBoat::Update(float dt)
 		const BoatPhysics* const boat = static_cast<const BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody);
 		if (boat != 0)
 		{
-			if (m_pWaterTrail != 0)
+			// not in the original: the trail's emits only at the 60 Hz tick (the effects update at every fast tick): each
+			// emit lays a cross-section the render thread ages by the water's time, moved on once per 60 Hz update, and
+			// the head carried between them by the frame's offset (WaterTrail_Fill)
+			if (m_pWaterTrail != 0 && SeTickRate::IsBaseTick() != 0)
 			{
 				m_pWaterTrail->Update(boat, dt);
 			}

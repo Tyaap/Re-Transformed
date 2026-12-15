@@ -33,6 +33,9 @@ public:
 	virtual void InitialiseService(); // 0x007BE290
 	virtual void SetServiceObject(void*); // 0x00609E50
 	virtual void UpdateService(float); // 0x007BDDD0
+	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its timers and blends run on dt
+	// and its events are edges, so it keeps time at any rate
+	virtual unsigned int UpdatesEveryTick() const { return 1; }
 
 	void Damage(float, WeaponObject*, int);  // 0x007BD690
 	void UpdatePanicStatus();  // 0x007BD790

@@ -8,6 +8,7 @@
 // turned to face its flight direction (side, up and forward, w cleared) and its velocity is the
 // damped free flight velocity (0.95 per step above 0.001, the tunables)
 // times 50 plus ten times the pull back to the line's centre. The two outputs are not written.
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/BehaviourAIBase.h"
 #include "CollisionTypes.h"
 #include "Libraries/Race/Source/BehaviourAIPlaneBase.h"
@@ -67,6 +68,13 @@ void BehaviourAIPlaneNights::UpdateControls()
 	float steerX;
 	float steerY;
 	UpdateSteering(steerX, steerY);
+	// not in the original: the weapon's fire at each of the behaviour's ticks (SeTickRate::kPart_RacerBehaviour), as
+	// the player's (BehaviourHuman::UpdateControls)
+	SeTickRate::TickPart weaponPart(SeTickRate::kPart_RacerBehaviour, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
+	if (weaponPart.m_runs == 0)
+	{
+		return;
+	}
 	SlInputDevice* const pad = m_pRacer->GetGamepad();
 	const ControlScheme* const scheme = &ControlSchemeList::GetPadSchemeList(static_cast<SlGamepad*>(pad), m_pRacer->m_pUser)->m_schemes[2];
 	const bool first = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Pressed, 0) > 0.5f;
@@ -178,11 +186,16 @@ void BehaviourAIPlaneNights::UpdateSteering(float&, float&)
 	toward = SlVec::Splat(0.0f);
 	racer->SetLinVelocity(toward);
 	m_flying = 1;
+	// (a 60 Hz tick's inertia and push: a fast tick's share, SeTickRate, the push summed as the 60 Hz ticks' would
+	// have decayed over it)
+	const float n = SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
+	const float decay = SeTickRate::Factor(inertia, n);
+	const float pushScale = n == 1.0f ? 1.0f : (1.0f - decay) / (1.0f - inertia);
 	if (Sqrt(Dot3(SlVec(m_flightVelocity), SlVec(m_flightVelocity))).X() > 0.001f)
 	{
-		(SlVec::Splat(inertia) * m_flightVelocity).Store(m_flightVelocity);
+		(SlVec::Splat(decay) * m_flightVelocity).Store(m_flightVelocity);
 	}
-	(SlVec(m_flightVelocity) + SlVec(push)).Store(m_flightVelocity);
+	(SlVec(m_flightVelocity) + SlVec::Splat(pushScale) * SlVec(push)).Store(m_flightVelocity);
 	SlVec(sideRow).Store(frame.row[0]);
 	SlVec(upRow).Store(frame.row[1]);
 	SlVec(forwardRow).Store(frame.row[2]);

@@ -15,6 +15,9 @@ public:
 	virtual void InitialiseService(); // 0x0075B850
 	virtual void SetServiceObject(void* value) { m_pRacer = static_cast<Racer*>(value); } // 0x00609E60
 	virtual void UpdateService(float); // 0x0068CB30
+	// not in the original: updates at every fast tick (ServiceList::UpdateServices): updates nothing (an empty
+	// update)
+	virtual unsigned int UpdatesEveryTick() const { return 1; }
 
 	void Setup();  // 0x007AF7C0
 	void StopParamControl();  // 0x007AF5A0

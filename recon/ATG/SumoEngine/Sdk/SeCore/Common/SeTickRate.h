@@ -9,6 +9,9 @@
 // helper returns its input unchanged, without any arithmetic, so that code keeps the original's numbers.
 #include <math.h>
 
+unsigned int SeClockManager_UseView(unsigned int fast);  // SeClockManager.h
+float SeClockManager_BaseFrameTime();
+
 namespace SeTickRate
 {
 	// The rate the game was tuned for (the slow group's), the fast group's rate unless SART_SIMRATE names another, and
@@ -286,6 +289,72 @@ namespace SeTickRate
 	// SART_UPDATE60=1 (a test switch) holds every manager to the 60 Hz tick (g_update60).
 	extern unsigned int g_update60;
 
+	// The parts of a fast manager's update (the race's): each runs at every fast tick, with the fast tick's dt and the
+	// clock's fast view, once converted; a part held to the 60 Hz tick (kPart_Held: not converted, its reason where it
+	// is held; or one SART_HOLDMASK's bit holds, a hex mask of the parts, a test switch for bisecting) runs at the
+	// 60 Hz tick's last fast tick (first for a pre-update part) with the tick's dt and the base view. At rate 60, and
+	// while SART_UPDATE60=1, every part runs as held: the original update.
+	enum UpdatePart
+	{
+		kPart_Racer,           // the racers' update (Racer::Update)
+		kPart_RacerBehaviour,  // the racers' behaviours: the player's controls, the AI's (Racer::m_stateMachine)
+		kPart_RacerServices,   // the racers' services that run at every fast tick (ServiceBase::UpdatesEveryTick)
+		kPart_World,           // the world's cameras, weapons, effects and mini map (World::Update)
+		kPart_Race,            // the race's state machine, director, navigation, game types (RaceHandler::Update)
+		kPartCount,
+		kPart_Held = 31
+	};
+	extern unsigned int g_partHoldMask;
+
+	inline bool PartFast(unsigned int part)
+	{
+		return g_update60 == 0 && TicksPerBaseTick() > 1 && part < kPartCount && ((g_partHoldMask >> part) & 1u) == 0;
+	}
+
+	// the length in 60 Hz ticks of the steps a part runs at: a fast tick's when the part is fast, else 1 (for its counts
+	// of updates: Ticks)
+	inline float PartN(unsigned int part)
+	{
+		return PartFast(part) ? N() : 1.0f;
+	}
+
+	// A part at this fast tick (made where it would run, and kept in scope while it does): whether it runs now
+	// (m_runs), and its dt (m_dt: fastDt converted; the 60 Hz tick's held). A held part has the base view while in
+	// scope.
+	class TickPart
+	{
+	public:
+		TickPart(unsigned int part, float fastDt, bool preUpdate = false) : m_runs(1), m_dt(fastDt), m_switched(0), m_prev(0)
+		{
+			if (PartFast(part))
+			{
+				return;
+			}
+			if (!(preUpdate ? IsFirstStepOfTick() : IsBaseTick()))
+			{
+				m_runs = 0;
+				return;
+			}
+			m_prev = SeClockManager_UseView(0);
+			m_switched = 1;
+			m_dt = SeClockManager_BaseFrameTime();
+		}
+		~TickPart()
+		{
+			if (m_switched != 0)
+			{
+				SeClockManager_UseView(m_prev);
+			}
+		}
+		unsigned int m_runs;
+		float m_dt;
+	private:
+		TickPart(const TickPart&);
+		TickPart& operator=(const TickPart&);
+		unsigned int m_switched;
+		unsigned int m_prev;
+	};
+
 	// The drawing group: what only shows the game (the HUD, the 2D scenes' animations and faders, the markers the HUD
 	// places over the world) updates once a display frame, after the frame's blend (SeApp::RunTickGroupFrame calls the
 	// SeApp_AddFrameUpdate functions), by the time that frame shows. 1 while the tick loop runs unless SART_HUDFRAME=0:
@@ -333,6 +402,10 @@ namespace SeTickRate
 	extern float g_statStuntLatencyMax[2];
 	extern unsigned int g_statStuntExtra;
 	extern int g_statStuntKeys[3];
+	// Counters for the self-test log's "# aistunt" line: the AI racers' stunts, by direction (left, right, forward,
+	// back): the requests (a new direction handed to the stunt service), the stunts started, then those failed and
+	// landed
+	extern unsigned int g_statAIStunts[10];
 
 	// A clock that the 60 Hz ticks move on by their steps (seconds, frames: whatever the owner counts, none when
 	// paused), read at each display frame's time: its steps up to the newest tick, and the frame's offset from that tick

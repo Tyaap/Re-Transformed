@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
@@ -307,7 +308,8 @@ void Panza_WaveObject::SetBehaviour(int behaviour)
 	case kState_Die:
 	{
 		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_node.Get());
-		m_hideDelay = 4;
+		// (not in the original: 4 60 Hz ticks' worth of the game type's updates, SeTickRate::kPart_Race)
+		m_hideDelay = static_cast<int>(SeTickRate::Ticks(4, SeTickRate::PartN(SeTickRate::kPart_Race)));
 		if (node != 0 && m_visible != 0)
 		{
 			SlSimdMath::SlMatrix4 impact = node->m_world;

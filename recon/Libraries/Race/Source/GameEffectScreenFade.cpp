@@ -361,9 +361,20 @@ void ASNInstanceScreenFadeNode::OnUpdate()
 	{
 		SlRenderer::AddRenderTask(this, &ASNInstanceScreenFadeNode::AddFadeTask, 0, 0);
 	}
-	// the alpha travels as the argument word itself (no argument block)
-	SlRenderer::AddRenderTask(m_fadeTask.Get(), &ScreenFadeRenderTask::SetFadeValue,
+	// the alpha travels as the argument word itself (no argument block). Not in the original: the fade task is read on
+	// the render thread (FeedFadeValue), not here: it is made there (CreateTasks, queued by OnCreate), and an update
+	// soon after the node's creation (at a fast tick rate, SeTickRate, the updates come sooner) found it not made yet
+	// and queued its value for no task.
+	SlRenderer::AddRenderTask(this, &ASNInstanceScreenFadeNode::FeedFadeValue,
 		*reinterpret_cast<const void* const*>(&m_alpha), 0);
+}
+
+void ASNInstanceScreenFadeNode::FeedFadeValue(SlRenderContext& context, void* data)
+{
+	if (m_fadeTask.Get() != 0)
+	{
+		m_fadeTask->SetFadeValue(context, data);
+	}
 }
 
 // queued by OnCreate

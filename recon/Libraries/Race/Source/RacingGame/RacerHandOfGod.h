@@ -9,6 +9,9 @@ public:
 	virtual void InitialiseService(); // 0x007BBC70
 	virtual void SetServiceObject(void*); // 0x00609E50
 	virtual void UpdateService(float); // 0x007BC4D0
+	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its timers run on dt and its
+	// respot requests go to the respot state machine, which updates at every fast tick too (Racer::UpdateRacerServices)
+	virtual unsigned int UpdatesEveryTick() const { return 1; }
 	virtual void Render(); // 0x0075B850
 
 	void UpdateGroundedTime(float dt);  // 0x007BBFB0

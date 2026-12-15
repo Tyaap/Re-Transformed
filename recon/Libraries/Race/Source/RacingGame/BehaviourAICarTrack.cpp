@@ -1,3 +1,4 @@
+#include "SeCore/Common/SeTickRate.h"
 #include "BehaviourAICarBase.h"
 #include "BehaviourAICarTrack.h"
 #include "Libraries/Race/Source/BehaviourBase.h"
@@ -494,8 +495,10 @@ void BehaviourAICarTrack::UpdateSteeringTarget()
 		return;
 	}
 	const float speed = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_speed;
+	// (each racer's turn comes at a 60 Hz tick: its last fast tick, SeTickRate, as the original's update)
 	if (m_lineOffsetDirty != 0
-		|| m_pRacer->m_index == SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % RaceHandler::m_iNumActiveRacers)
+		|| (m_pRacer->m_index == SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % RaceHandler::m_iNumActiveRacers &&
+			SeTickRate::IsBaseTick() != 0))
 	{
 		m_navCluster.OnUpdate(m_pTracker, speed, &m_nextA);
 		m_lineOffsetDirty = 0;

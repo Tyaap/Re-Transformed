@@ -16,6 +16,9 @@ public:
 	virtual void InitialiseService(); // 0x007FAA40
 	virtual void SetServiceObject(void*); // 0x00609E50
 	virtual void UpdateService(float); // 0x0068CB30
+	// not in the original: updates at every fast tick (ServiceList::UpdateServices): updates nothing (an empty
+	// update)
+	virtual unsigned int UpdatesEveryTick() const { return 1; }
 	virtual void UpdateServicePostIntegrate(float); // 0x007FA2E0
 	virtual void Render(); // 0x0075B850
 

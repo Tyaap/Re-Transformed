@@ -93,6 +93,9 @@ unsigned int SeClockManager_UseView(unsigned int fast);
 // SlInput_UseView); told 1 when the views go off
 void SeClockManager_AddViewHook(void (*hook)(unsigned int fast));
 
+// the base view's frame time (the 60 Hz tick's; the clock's while views are off)
+float SeClockManager_BaseFrameTime();
+
 // the base view while it is in scope (a part of a fast update held to the 60 Hz tick), then the view before
 struct SeClockBaseScope
 {

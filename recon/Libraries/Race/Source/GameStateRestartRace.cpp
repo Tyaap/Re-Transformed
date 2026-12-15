@@ -13,6 +13,7 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "World.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
@@ -143,7 +144,8 @@ void GameState_RestartRace::OnUpdate()
 	}
 
 	case RestartRaceStage_Settle:
-		if (++m_frames <= kSettleFrames)
+		// (not in the original: the updates counted as 60 Hz ticks' worth of the race part's ticks)
+		if (++m_frames <= SeTickRate::Ticks(kSettleFrames, SeTickRate::PartN(SeTickRate::kPart_Race)))
 		{
 			return;
 		}

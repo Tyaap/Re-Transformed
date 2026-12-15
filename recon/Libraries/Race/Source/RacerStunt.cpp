@@ -236,12 +236,17 @@ void RacerStunt::AdvanceStunt()
 		{
 			if (m_pending != 0)
 			{
+				// not in the original: the self test counts the AI's (SeTickRate::g_statAIStunts)
+				const int control = m_pRacer->m_control;
+				const bool ai = control == EControlType_AI || control == EControlType_RemoteAI;
 				if (m_pRacer->GetIsPerformingStunt() == 0)
 				{
+					SeTickRate::g_statAIStunts[9] += ai ? 1 : 0;
 					OnSuccessfulStunt();
 				}
 				else
 				{
+					SeTickRate::g_statAIStunts[8] += ai ? 1 : 0;
 					OnFaliedStunt(0, 0);
 				}
 			}
@@ -267,6 +272,11 @@ void RacerStunt::AdvanceStunt()
 			{
 				Racer* const performer = m_pRacer;
 				m_pending = 1;
+				if ((performer->m_control == EControlType_AI || performer->m_control == EControlType_RemoteAI) &&
+					m_direction >= 0 && m_direction < 4)
+				{
+					++SeTickRate::g_statAIStunts[4 + m_direction];
+				}
 				if (performer->IsLocallyControlled() != 0)
 				{
 					performer->SendPerformStuntMessage(m_direction);

@@ -59,6 +59,7 @@ public:
 	virtual SeOnGameResult OnGameStop(unsigned int) override; // 0x00676BD0
 	virtual void OnRender() override; // 0x006757F0
 	virtual void OnUpdate() override; // 0x006793E0
+	void HeldUpdate();  // not in the original: OnUpdate's part still the 60 Hz tick's
 	virtual int OnReset() override; // 0x0066F540
 	virtual void OnPostUpdate() override; // 0x00675790
 	virtual void OnPreUpdate() override; // 0x006750A0

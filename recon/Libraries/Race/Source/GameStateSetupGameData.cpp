@@ -22,6 +22,7 @@
 #include "SeAudio_Wwise/Common/SeGameResult.h"
 #include "GenHashTable_GameHashes.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 
 // GameState_SetupGameData::OnUpdate's steps, one a frame (Done: nothing left). Guessed: the names.
 enum
@@ -45,7 +46,8 @@ void GameState_SetupGameData::OnEnter()
 		static_cast<SeManagerBase*>(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON)->OnGameStart(0);
 	}
 	static_cast<SeManagerBase*>(CameoObjectManager::ms_pSE_RTTI_SINGLETON)->OnGameStart(0);
-	m_wait = 4;
+	// (not in the original: 4 60 Hz ticks' worth of the race part's ticks)
+	m_wait = static_cast<int>(SeTickRate::Ticks(4, SeTickRate::PartN(SeTickRate::kPart_Race)));
 	g_GameState_SetupGameData_Step = kSetupStep_ResetRace;
 }
 

@@ -14,6 +14,9 @@ public:
 	virtual void InitialiseService(); // 0x007BF1D0
 	virtual void SetServiceObject(void*); // 0x007BEF10
 	virtual void UpdateService(float); // 0x007BF480
+	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its height eases on dt and the
+	// particle system it places steps at the display frames (SeParticleManager_Frame)
+	virtual unsigned int UpdatesEveryTick() const { return 1; }
 
 	void Disable();  // 0x007BEF20
 	void UpdateLifeContainer();  // 0x007BEF90

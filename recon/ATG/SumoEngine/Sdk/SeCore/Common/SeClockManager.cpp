@@ -42,12 +42,19 @@ static unsigned int SeTickRate_ReadUpdate60()
 	return text != 0 && text[0] == '1' ? 1u : 0u;
 }
 unsigned int SeTickRate::g_update60 = SeTickRate_ReadUpdate60();
+static unsigned int SeTickRate_ReadHoldMask()
+{
+	const char* const text = getenv("SART_HOLDMASK");
+	return text != 0 && text[0] != 0 ? static_cast<unsigned int>(strtoul(text, 0, 16)) : 0u;
+}
+unsigned int SeTickRate::g_partHoldMask = SeTickRate_ReadHoldMask();
 unsigned int SeTickRate::g_statStuntPresses[2] = {};
 unsigned int SeTickRate::g_statStuntStarts[2] = {};
 double SeTickRate::g_statStuntLatency[2] = {};
 float SeTickRate::g_statStuntLatencyMax[2] = {};
 unsigned int SeTickRate::g_statStuntExtra = 0;
 int SeTickRate::g_statStuntKeys[3] = { -1, -1, -1 };
+unsigned int SeTickRate::g_statAIStunts[10] = {};
 float SeTickRate::g_renderDt = 1.0f / static_cast<float>(SeTickRate::kBaseRate);
 float SeTickRate::g_alpha = 0.0f;
 unsigned int SeTickRate::g_simTick = 0;
@@ -404,6 +411,11 @@ void SeClockManager_SaveBaseView()
 	g_SeClock_viewsOn = 1;
 	g_SeClock_shown = 0;
 	SeClock_CallHooks(0);
+}
+
+float SeClockManager_BaseFrameTime()
+{
+	return g_SeClock_viewsOn != 0 ? g_SeClock_base.m_frameTime : SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 }
 
 void SeClockManager_ViewsOff()

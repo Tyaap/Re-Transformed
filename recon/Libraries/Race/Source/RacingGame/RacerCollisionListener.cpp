@@ -48,6 +48,11 @@
 // tick's last step (RacerCollisionListener_RestoreTickHits), as a 60 Hz step would have left it; at the next step
 // the last step's own hit goes back on the listener just before that step's reset, so the reset sees the listener as
 // the step left it. Never used at 60 Hz.
+// That is for the readers held back to the 60 Hz tick (SeTickRate::SART_HOLDMASK). With the racers, their services
+// and the world's effects at every fast tick (RacerTickHits_HeldOnly), they read the listener as each step left it
+// (shown a hit again they would play its effects twice), and the one reader still at the 60 Hz tick, the vehicles'
+// audio (RacerAudio), is shown the strongest hit since its last update only while it updates
+// (RacerCollisionListener_ShowHeldHits, RacerCollisionListener_HideHeldHits).
 namespace
 {
 	struct RacerTickHit
@@ -113,9 +118,58 @@ namespace
 
 	std::unordered_map<RacerCollisionListener*, RacerTickHits> g_RacerTickHits;
 
+	// the readers of the hits all at every fast tick but the audio
+	bool RacerTickHits_HeldOnly()
+	{
+		return SeTickRate::PartFast(SeTickRate::kPart_Racer) && SeTickRate::PartFast(SeTickRate::kPart_RacerServices) &&
+			SeTickRate::PartFast(SeTickRate::kPart_World);
+	}
+
+	// the audio's: the strongest hit of the steps since its last update, the hit it was shown on the listener then
+	// (m_own: put back after it), and whether the listener's hit at its update was seen (not kept again at the reset)
+	struct RacerHeldHits
+	{
+		RacerTickHit m_best;
+		RacerTickHit m_own;
+		unsigned int m_hasBest;
+		unsigned int m_shown;
+		unsigned int m_seen;
+		unsigned char m_respot;
+	};
+
+	std::unordered_map<RacerCollisionListener*, RacerHeldHits> g_RacerHeldHits;
+
+	// before a step clears the hit: keep it for the audio if it is the strongest since its update
+	void RacerHeldHits_Keep(RacerCollisionListener* listener)
+	{
+		RacerHeldHits& hits = g_RacerHeldHits[listener];
+		if (hits.m_seen != 0)
+		{
+			hits.m_seen = 0;
+			return;
+		}
+		if (listener->m_vehicleHit == RacerCollisionListener::kHit_None && listener->m_respotOnHardHit == 0)
+		{
+			return;
+		}
+		RacerTickHit step;
+		step.From(*listener);
+		if (hits.m_hasBest == 0 || step.StrongerThan(hits.m_best))
+		{
+			hits.m_best = step;
+			hits.m_hasBest = 1;
+		}
+		hits.m_respot |= static_cast<unsigned char>(step.m_respotOnHardHit != 0);
+	}
+
 	// before a step clears the hit: keep it if it is the tick's strongest so far
 	void RacerTickHits_Keep(RacerCollisionListener* listener)
 	{
+		if (RacerTickHits_HeldOnly())
+		{
+			RacerHeldHits_Keep(listener);
+			return;
+		}
 		std::unordered_map<RacerCollisionListener*, RacerTickHits>::iterator it = g_RacerTickHits.find(listener);
 		if (it != g_RacerTickHits.end() && it->second.m_hasOwn != 0)
 		{
@@ -147,6 +201,10 @@ namespace
 // after the tick's last step: the slow group sees the tick's strongest hit (the step's own is kept for the next step)
 void RacerCollisionListener_RestoreTickHits()
 {
+	if (RacerTickHits_HeldOnly())
+	{
+		return;  // (only the audio is shown them: RacerCollisionListener_ShowHeldHits)
+	}
 	for (std::unordered_map<RacerCollisionListener*, RacerTickHits>::iterator it = g_RacerTickHits.begin(); it != g_RacerTickHits.end(); ++it)
 	{
 		RacerCollisionListener* const listener = it->first;
@@ -165,6 +223,48 @@ void RacerCollisionListener_RestoreTickHits()
 		}
 		shown.To(*listener);
 	}
+}
+
+// while the audio updates (at the 60 Hz tick): the listener shows the strongest hit since its last update
+void RacerCollisionListener_ShowHeldHits(RacerCollisionListener* listener)
+{
+	if (listener == 0 || !RacerTickHits_HeldOnly())
+	{
+		return;
+	}
+	RacerHeldHits& hits = g_RacerHeldHits[listener];
+	hits.m_shown = 0;
+	if (hits.m_hasBest == 0)
+	{
+		return;
+	}
+	hits.m_own.From(*listener);
+	RacerTickHit shown = hits.m_best.StrongerThan(hits.m_own) ? hits.m_best : hits.m_own;
+	shown.m_hitMaterials = hits.m_best.m_hitMaterials | hits.m_own.m_hitMaterials;
+	if (hits.m_respot != 0)
+	{
+		shown.m_respotOnHardHit = 1;
+	}
+	shown.To(*listener);
+	hits.m_shown = 1;
+}
+
+// after: the listener as the step left it, its hit seen, and nothing kept
+void RacerCollisionListener_HideHeldHits(RacerCollisionListener* listener)
+{
+	if (listener == 0 || !RacerTickHits_HeldOnly())
+	{
+		return;
+	}
+	RacerHeldHits& hits = g_RacerHeldHits[listener];
+	if (hits.m_shown != 0)
+	{
+		hits.m_own.To(*listener);
+	}
+	hits.m_shown = 0;
+	hits.m_hasBest = 0;
+	hits.m_respot = 0;
+	hits.m_seen = 1;
 }
 
 namespace

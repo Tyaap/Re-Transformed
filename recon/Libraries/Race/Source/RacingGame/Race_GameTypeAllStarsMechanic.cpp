@@ -69,6 +69,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "Libraries/Race/Source/GenHashTable_TextHashes.h"
+#include "SeCore/Common/SeTickRate.h"
 
 // The mechanic all-star mode: a fault is drawn with the game's random number generator from the weights of drift,
 // steering, view and weapon breaks out of the given total (kFault_None past all of them). A racer hitting wave
@@ -707,7 +708,8 @@ void AllStarMechanics_WaveObject::SetBehaviour(int behaviour)
 		m_speed = m_speed * 1.5f;
 		return;
 	case kBehaviour_Done:
-		m_hideDelay = 4;
+		// (not in the original: 4 60 Hz ticks' worth of the game type's updates, SeTickRate::kPart_Race)
+		m_hideDelay = static_cast<int>(SeTickRate::Ticks(4, SeTickRate::PartN(SeTickRate::kPart_Race)));
 		if (GetNode() != 0 && m_visible != 0)
 		{
 			SlMatrix4R impact = SlMatrix4R::At(&GetNode()->m_world);

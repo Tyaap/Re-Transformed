@@ -521,6 +521,7 @@ public:
 	int m_replay; // +0xEB98
 	unsigned int m_statusStepped;  // not in the original: the physics steps counted the statuses down (Racer_StepServices)
 	unsigned int m_stuntStepRead;  // not in the original: a physics step set the stunt from the pad (Racer_StepStuntInput)
+	float m_accelBaseSpeed;  // not in the original: the speed at the last 60 Hz tick (UpdateAccelerationHistory)
 };
 
 class SeGraphNode;

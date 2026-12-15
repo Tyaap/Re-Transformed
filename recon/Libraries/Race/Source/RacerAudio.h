@@ -15,6 +15,9 @@ public:
 	virtual void InitialiseService(); // 0x0075EAC0
 	virtual void SetServiceObject(void*); // 0x00609E50
 	virtual void UpdateService(float); // 0x0075E470
+	// not in the original: kept to the 60 Hz tick (ServiceList::UpdateServices): Wwise mixes in audio frames of 1024
+	// samples (about 21 ms at 48 kHz), so parameters sent faster than 60 Hz are not heard, and the engine sound
+	// simulation steps in whole milliseconds per call
 
 	void KillSwitch(unsigned int);  // 0x0075E0C0
 	void SetVolume(float);  // 0x0075E120

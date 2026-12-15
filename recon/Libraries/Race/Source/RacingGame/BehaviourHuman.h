@@ -53,6 +53,8 @@ public:
 	// racer's stunt direction was set from a side read of its pad (SlGamepadVirtual_Platform::BeginSideRead), 0
 	// when it is left to UpdateControls (tilt or touch controls, free cam, eliminated, no user or pad, or no device read)
 	int StepStuntInput();
+	// Not in the original: the weapon's fire (UpdateControls, held to the 60 Hz tick: SeTickRate::TickPart)
+	void UpdateWeaponControls(const ControlScheme* scheme, SlInputDevice* pad, unsigned int transforming);
 
 	BehaviourHuman();  // 0x0083AEC0
 
@@ -67,4 +69,6 @@ public:
 	BehaviourHumanInputHistory m_history[5]; // +0x130
 	int m_sideFlickArmed; // +0x26D8
 	int m_verticalFlickArmed; // +0x26DC
+	// not in the original: a transform pending at a fast tick since the weapon's fire was last read (UpdateControls)
+	unsigned int m_weaponTransforming;
 };

@@ -59,6 +59,7 @@ public:
 	void OnDeleteTask(SlRenderContext&, void*);  // 0x0065A1C0
 	void AddFadeTask(SlRenderContext&, void*);  // 0x0065A720
 	void CreateTasks(SlRenderContext&, void*);  // 0x0065AAA0
+	void FeedFadeValue(SlRenderContext&, void*);  // not in the original (OnUpdate)
 
 	int m_viewport; // +0x80
 	bool m_active; // +0x84

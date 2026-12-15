@@ -18,6 +18,7 @@
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
@@ -227,6 +228,7 @@ void BehaviourHuman::OnEnter()
 		m_tutorialHintTime = 3.0f;
 	}
 	m_stuntHeldTime = 0.0f;
+	m_weaponTransforming = 0;
 	Racer* const owner = m_pRacer;
 	owner->m_pGhostLine->Init(owner);
 	m_pRacer->m_replay = 1;
@@ -372,6 +374,7 @@ BehaviourHuman::BehaviourHuman()
 	m_filterState[1] = 0.0f;
 	m_filterState[2] = 0.0f;
 	m_filterState[3] = 0.0f;
+	m_weaponTransforming = 0;
 	m_stateMachine.SetName("AutoDrive");
 	m_stateMachine.Flush();
 }
@@ -601,6 +604,104 @@ int BehaviourHuman::StepStuntInput()
 	return 1;
 }
 
+// Not in the original: the weapon's fire, as UpdateControls did it (held to the 60 Hz tick there): the fire buttons
+// (the second's when the first's are not used), the stunt stick (or look back) firing backwards or forwards, a
+// transform pending blocking the fire, the tutorial's weapon steps, the debounce, the launcher and the co-op share.
+void BehaviourHuman::UpdateWeaponControls(const ControlScheme* scheme, SlInputDevice* pad, unsigned int transforming)
+{
+	unsigned int fireA = (scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Pressed, 0) > 0.5f);
+	unsigned int fireB = (scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Down, 0) > 0.5f);
+	unsigned int fireC = (scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Released, 0) > 0.5f);
+	if (fireA == 0 && fireB == 0 && fireC == 0)
+	{
+		fireA = (scheme->GetInputAmount(eControlFunction_UseWeapon2, pad, eControlButtonType_Pressed, 0) > 0.5f);
+		fireB = (scheme->GetInputAmount(eControlFunction_UseWeapon2, pad, eControlButtonType_Down, 0) > 0.5f);
+		fireC = (scheme->GetInputAmount(eControlFunction_UseWeapon2, pad, eControlButtonType_Released, 0) > 0.5f);
+	}
+	unsigned int stuntDown = 0;
+	unsigned int stuntUp = 0;
+	if (m_pRacer->m_driveMode == eDriveMode_Plane)
+	{
+		const float x = scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Down, 0) -
+			scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Down, 0);
+		const float y = scheme->GetInputAmount(eControlFunction_SteerRight, pad, eControlButtonType_Down, 0) -
+			scheme->GetInputAmount(eControlFunction_SteerLeft, pad, eControlButtonType_Down, 0);
+		const float stick = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(x, y, 0.0f, 0.0f))).X();
+		const float deadZone = SlSimdMath::SlVec(_mm_set_ss(0.65f)).X();
+		if (deadZone < stick)
+		{
+			const float angle = fabsf(atan2f(x, y));
+			if (angle <= 2.3561945f)
+			{
+				if (angle < kQuarterPi)
+				{
+					stuntDown = 1;
+				}
+			}
+			else
+			{
+				stuntUp = 1;
+			}
+		}
+	}
+	else
+	{
+		stuntDown = (scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Pressed, 0) > 0.5f) ||
+			(scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Down, 0) > 0.5f) ||
+			(scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Released, 0) > 0.5f);
+		stuntUp = (scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Pressed, 0) > 0.5f) ||
+			(scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Down, 0) > 0.5f) ||
+			(scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Released, 0) > 0.5f);
+	}
+	const bool share = scheme->GetInputAmount(eControlFunction_Share, pad, eControlButtonType_Pressed, 0) > 0.5f;
+	if (scheme->GetInputAmount(eControlFunction_LookBack, pad, eControlButtonType_Down, 0) > 0.5f)
+	{
+		stuntDown = 1;
+		stuntUp = 0;
+	}
+	const EventInfo* const event = g_GameConfig.m_pEvent;
+	if (event == 0 || event->m_nameHash != HASH_ApprovalsViewer)
+	{
+		if (transforming != 0)
+		{
+			fireA = 0;
+			fireB = 0;
+			stuntDown = 0;
+		}
+		if (m_pRacer->m_weaponDebounce == 0 && m_pRacer->GetEnableWeapons() != 0)
+		{
+			::User* const owner = m_pRacer->m_pUser;
+			if ((fireA != 0 || fireB != 0) && owner != 0)
+			{
+				const int step = static_cast<signed char>(owner->m_tutorialShown);
+				if (step == TUTORIAL_PICK_UPS || (step > TUTORIAL_DRIFT_BOOST_1 && step <= TUTORIAL_FIREWORK))
+				{
+					owner->SetTutorialState(step, 1);
+				}
+			}
+		}
+		else if (fireA == 0 && fireB == 0 && fireC == 0)
+		{
+			m_pRacer->m_weaponDebounce = 0;
+		}
+		else
+		{
+			fireA = 0;
+			fireB = 0;
+			fireC = 0;
+		}
+		RaceHandler::m_pWorld->m_pWeaponManager->m_launchers.UpdateLauncher(m_pRacer, fireA, fireB, fireC, stuntUp, stuntDown);
+		if (RaceHandler::CoopInventory() != 0 && share)
+		{
+			Inventory* const inventory = static_cast<Inventory*>(m_pRacer->m_services.GetService(ServiceHash_INVENTORY));
+			if (inventory != 0)
+			{
+				inventory->ShareWeapon();
+			}
+		}
+	}
+}
+
 void BehaviourHuman::UpdateControls()
 {
 	const int control = m_pRacer->m_control;
@@ -636,9 +737,7 @@ void BehaviourHuman::UpdateControls()
 		float pitch = 0.0f;
 		int stunt = eStuntDirection_None;
 		float flightY = 0.0f;
-		unsigned int stuntUp = 0;
 		float flightX = 0.0f;
-		unsigned int stuntDown = 0;
 		float handbrake;
 		const int touch = m_pRacer->IsUsingTouchControls();
 		if ((m_pRacer->m_statusController.m_activeStatusMask & status_Eliminated) != 0)
@@ -694,40 +793,6 @@ void BehaviourHuman::UpdateControls()
 				fireB = (scheme->GetInputAmount(eControlFunction_UseWeapon2, pad, eControlButtonType_Down, 0) > 0.5f);
 				fireC = (scheme->GetInputAmount(eControlFunction_UseWeapon2, pad, eControlButtonType_Released, 0) > 0.5f);
 			}
-			if (m_pRacer->m_driveMode == eDriveMode_Plane)
-			{
-				const float x = scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Down, 0) -
-					scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Down, 0);
-				const float y = scheme->GetInputAmount(eControlFunction_SteerRight, pad, eControlButtonType_Down, 0) -
-					scheme->GetInputAmount(eControlFunction_SteerLeft, pad, eControlButtonType_Down, 0);
-				const float stick = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(x, y, 0.0f, 0.0f))).X();
-				const float deadZone = SlSimdMath::SlVec(_mm_set_ss(0.65f)).X();
-				if (deadZone < stick)
-				{
-					const float angle = fabsf(atan2f(x, y));
-					if (angle <= 2.3561945f)
-					{
-						if (angle < kQuarterPi)
-						{
-							stuntDown = 1;
-						}
-					}
-					else
-					{
-						stuntUp = 1;
-					}
-				}
-			}
-			else
-			{
-				stuntDown = (scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Pressed, 0) > 0.5f) ||
-					(scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Down, 0) > 0.5f) ||
-					(scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Released, 0) > 0.5f);
-				stuntUp = (scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Pressed, 0) > 0.5f) ||
-					(scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Down, 0) > 0.5f) ||
-					(scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Released, 0) > 0.5f);
-			}
-			const bool share = scheme->GetInputAmount(eControlFunction_Share, pad, eControlButtonType_Pressed, 0) > 0.5f;
 			if (SeApp::ms_pSingleton->m_settings.m_toolMode == 0 && GameManager::ms_pSE_RTTI_SINGLETON->m_debug == 0 &&
 				GameManager::ms_pSE_RTTI_SINGLETON->m_rightStickSteering != 0)
 			{
@@ -777,55 +842,20 @@ void BehaviourHuman::UpdateControls()
 					m_pRacer->RequestBoost(BoostType_Pad, 0xFFFFFFFF, -1.0f, 1, 1.0f);
 				}
 			}
-			if (scheme->GetInputAmount(eControlFunction_LookBack, pad, eControlButtonType_Down, 0) > 0.5f)
+			m_pRacer->m_stuntPressed = scheme->GetInputAmount(eControlFunction_LookBack, pad, eControlButtonType_Down, 0) > 0.5f ? 1 : 0;
+			// not in the original: the weapon's fire at each of the behaviour's ticks (SeTickRate::kPart_RacerBehaviour):
+			// the weapons manager updates at each fast tick too (World::Update, after the cars) and the weapons move at
+			// each physics step (WeaponManager::OnPostIntegrate), so a weapon launched now takes its first step from
+			// the car's place now. The fire buttons are read in the input's view of the part (each fast tick's presses
+			// and releases; held back to the 60 Hz tick, the base view's since the last one: SlInput_UseView), a
+			// transform pending at any tick of the part's blocking them.
+			m_weaponTransforming |= static_cast<unsigned int>(transforming);
 			{
-				m_pRacer->m_stuntPressed = 1;
-				stuntDown = 1;
-				stuntUp = 0;
-			}
-			else
-			{
-				m_pRacer->m_stuntPressed = 0;
-			}
-			const EventInfo* const event = g_GameConfig.m_pEvent;
-			if (event == 0 || event->m_nameHash != HASH_ApprovalsViewer)
-			{
-				if (transforming != 0)
+				SeTickRate::TickPart weaponPart(SeTickRate::kPart_RacerBehaviour, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
+				if (weaponPart.m_runs != 0)
 				{
-					fireA = 0;
-					fireB = 0;
-					stuntDown = 0;
-				}
-				if (m_pRacer->m_weaponDebounce == 0 && m_pRacer->GetEnableWeapons() != 0)
-				{
-					::User* const owner = m_pRacer->m_pUser;
-					if ((fireA != 0 || fireB != 0) && owner != 0)
-					{
-						const int step = static_cast<signed char>(owner->m_tutorialShown);
-						if (step == TUTORIAL_PICK_UPS || (step > TUTORIAL_DRIFT_BOOST_1 && step <= TUTORIAL_FIREWORK))
-						{
-							owner->SetTutorialState(step, 1);
-						}
-					}
-				}
-				else if (fireA == 0 && fireB == 0 && fireC == 0)
-				{
-					m_pRacer->m_weaponDebounce = 0;
-				}
-				else
-				{
-					fireA = 0;
-					fireB = 0;
-					fireC = 0;
-				}
-				RaceHandler::m_pWorld->m_pWeaponManager->m_launchers.UpdateLauncher(m_pRacer, fireA, fireB, fireC, stuntUp, stuntDown);
-				if (RaceHandler::CoopInventory() != 0 && share)
-				{
-					Inventory* const inventory = static_cast<Inventory*>(m_pRacer->m_services.GetService(ServiceHash_INVENTORY));
-					if (inventory != 0)
-					{
-						inventory->ShareWeapon();
-					}
+					UpdateWeaponControls(scheme, pad, m_weaponTransforming);
+					m_weaponTransforming = 0;
 				}
 			}
 			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->m_flags = 8;
@@ -884,7 +914,8 @@ void BehaviourHuman::UpdateControls()
 		{
 			if (accel == 0.0f && brake == 0.0f && reverse == 0.0f && steer == 0.0f && handbrake == 0.0f && fireB == 0)
 			{
-				m_idleTime = m_idleTime + 0.016f;
+				// (a 60 Hz tick's 0.016 s for each update: a fast tick's share of it, SeTickRate)
+				m_idleTime = m_idleTime + SeTickRate::PerTick(0.016f, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime));
 				if (m_idleTime > 5.0f || testRun)
 				{
 					m_pRacer->SwitchToAIControl();
@@ -933,7 +964,8 @@ void BehaviourHuman::UpdateControls()
 	if (user != 0 && user->HasPassedTutorial(TUTORIAL_STUNTS_LAND) == 0 && 3 < m_pRacer->m_pUser->m_ratedGames)
 	{
 		const float left = m_pRacer->m_stuntTime - m_pRacer->GetStuntTimeRemaining();
-		m_stuntHeldTime = left <= 0.0f ? 0.0f : left + m_stuntHeldTime;
+		// (the stunt's time so far summed at each update: a fast tick adds its share of a 60 Hz tick's, SeTickRate)
+		m_stuntHeldTime = left <= 0.0f ? 0.0f : SeTickRate::PerTick(left, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime)) + m_stuntHeldTime;
 		user = m_pRacer->m_pUser;
 		const signed char step = static_cast<signed char>(user->m_tutorialShown);
 		if (step == -1)

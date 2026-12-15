@@ -184,11 +184,24 @@ void RacerAudio::UpdateAudio(float dt)
 	m_state = m_pRacer->m_driveMode;
 }
 
+void RacerCollisionListener_ShowHeldHits(RacerCollisionListener* listener);  // RacerCollisionListener.cpp
+void RacerCollisionListener_HideHeldHits(RacerCollisionListener* listener);
+
 void RacerAudio::UpdateService(float dt)
 {
 	if ((GameManager::ms_pSE_RTTI_SINGLETON->m_online == 0 || !m_pRacer->IsUnderAiControl()) && m_muted == 0)
 	{
+		// not in the original: the vehicles' collision sounds see the strongest hit since the last update (at a fast
+		// rate the steps between clear it; RacerCollisionListener.cpp)
+		for (unsigned int i = 0; i < kVehicles; ++i)
+		{
+			RacerCollisionListener_ShowHeldHits(m_pRacer->m_models[i].m_pListener);
+		}
 		UpdateAudio(dt);
+		for (unsigned int i = 0; i < kVehicles; ++i)
+		{
+			RacerCollisionListener_HideHeldHits(m_pRacer->m_models[i].m_pListener);
+		}
 	}
 }
 

@@ -2006,6 +2006,15 @@ namespace
 		fprintf(test.m_pLog, " %u %d %d %d\n", SeTickRate::g_statStuntExtra, SeTickRate::g_statStuntKeys[0],
 			SeTickRate::g_statStuntKeys[1], SeTickRate::g_statStuntKeys[2]);
 		SeTickRate::g_statStuntExtra = 0;
+		// "# aistunt <time> <requests: left right forward back> <starts: the same> <failed> <landed>": the AI's stunts,
+		// this second
+		fprintf(test.m_pLog, "# aistunt %.3f", elapsed);
+		for (unsigned int i = 0; i < 10; ++i)
+		{
+			fprintf(test.m_pLog, " %u", SeTickRate::g_statAIStunts[i]);
+			SeTickRate::g_statAIStunts[i] = 0;
+		}
+		fprintf(test.m_pLog, "\n");
 		// "# hudjerk <time> <markers placed through the frame's camera> <samples, sum: between 60 Hz ticks> <samples,
 		// sum: across one>": the name tags' velocity changes between frames, this second
 		fprintf(test.m_pLog, "# hudjerk %.3f %u %u %.6f %u %.6f\n", elapsed, SeTickRate::g_statHudExact,

@@ -12,6 +12,9 @@ public:
 	virtual void InitialiseService(); // 0x008B6FE0
 	virtual void SetServiceObject(void* value) { m_pRacer = static_cast<Racer*>(value); } // 0x00609E60
 	virtual void UpdateService(float); // 0x008B77F0
+	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its timers and blends run on dt
+	// and its events are edges, so it keeps time at any rate; its pop-ups are latched
+	virtual unsigned int UpdatesEveryTick() const { return 1; }
 
 	// guessed names, in the order of the states' update functions
 	enum State

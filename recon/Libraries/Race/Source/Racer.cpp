@@ -1058,6 +1058,12 @@ void Racer::HandleInputStunt(int direction)
 	RacerStunt* const stunt = static_cast<RacerStunt*>(m_services.GetService(ServiceHash_RACERSTUNT));
 	if (stunt != 0)
 	{
+		// not in the original: the self test counts the AI's stunt requests (SeTickRate::g_statAIStunts)
+		if (direction >= 0 && direction < 4 && stunt->m_direction != direction &&
+			(control == EControlType_AI || control == EControlType_RemoteAI))
+		{
+			++SeTickRate::g_statAIStunts[direction];
+		}
 		stunt->m_direction = direction;
 	}
 }
@@ -3584,10 +3590,28 @@ void Racer::UpdateAccelerationHistory(float dt)
 		return;
 	}
 	const float speed = GetVehicleSpeedMps();
+	// Not in the original: at every fast tick the speed is the tick's, and the history keeps its samples a 60 Hz
+	// tick apart (30 of them, half a second: its window), each the 60 Hz tick's change, added at its last fast tick
+	float last = m_speed;
+	if (SeTickRate::PartFast(SeTickRate::kPart_Racer))
+	{
+		m_speed = speed;
+		if (!SeTickRate::IsBaseTick())
+		{
+			return;
+		}
+		last = m_accelBaseSpeed;
+		m_accelBaseSpeed = speed;
+		dt = SeClockManager_BaseFrameTime();
+		if (dt == 0.0f)
+		{
+			return;
+		}
+	}
 	const unsigned int index = m_accelHistoryNext;
 	m_accelHistoryLast = index;
 	m_accelHistorySum = m_accelHistorySum - m_accelHistory[index];
-	m_accelHistory[index] = (speed - m_speed) / dt;
+	m_accelHistory[index] = (speed - last) / dt;
 	const float sum = m_accelHistory[m_accelHistoryLast] + m_accelHistorySum;
 	++m_accelHistoryNext;
 	m_accelHistorySum = sum;
@@ -5388,8 +5412,16 @@ void Racer::UpdateRacerServices(float dt)
 		}
 	}
 	m_lineTracker.m_navObjectInfo.m_velocity = GetPhysicsBody()->m_velocity.m_linear;
+	// (not in the original: the services each at every fast tick or the 60 Hz tick's, ServiceList::UpdateServices)
 	m_services.UpdateServices(dt);
-	m_stateMachine.OnUpdate();
+	{
+		// the behaviours: the player's controls, the AI's
+		SeTickRate::TickPart part(SeTickRate::kPart_RacerBehaviour, dt);
+		if (part.m_runs != 0)
+		{
+			m_stateMachine.OnUpdate();
+		}
+	}
 	// not in the original: a test run's stunt car (RaceHandler_StuntTestCar) reads its key here as a player's stunt
 	// stick is read by its behaviour above, unless the physics steps did (Racer_StepStuntInput)
 	if (this == RaceHandler_StuntTestCar())
@@ -5400,6 +5432,7 @@ void Racer::UpdateRacerServices(float dt)
 		}
 		m_stuntStepRead = 0;
 	}
+	// the respot behaviour: its timers run on the clock's frame time (the fast tick's, in the fast view)
 	m_respotStateMachine.OnUpdate();
 }
 
@@ -5905,6 +5938,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_replay = 0;
 	m_statusStepped = 0;
 	m_stuntStepRead = 0;
+	m_accelBaseSpeed = 0.0f;
 	m_pendingEvents = 0;
 	m_statusController.ClearAllStatus();
 	m_mask |= 4;
@@ -6192,9 +6226,32 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 	}
 }
 
-void Racer::Update(float dt)
+void Racer::Update(float fastDt)
 {
-	UpdateMotionSteering(dt);
+	// Not in the original: at every fast tick (SeTickRate.h: the whole update at the fast rate; World::Update), dt the
+	// fast tick's, the clock's view the fast one. What cannot follow is held to the 60 Hz tick (SeTickRate::TickPart),
+	// its reason given there.
+	SeTickRate::TickPart racerPart(SeTickRate::kPart_Racer, fastDt);
+	if (racerPart.m_runs == 0)
+	{
+		return;
+	}
+	const float dt = racerPart.m_dt;
+	if (SeTickRate::IsFirstStepOfTick() == 0)
+	{
+		// the brake scale the all star power sets after the behaviour has read it (PreUpdate clears it before): cleared
+		// at each fast tick as at each 60 Hz one, so the behaviour never reads it set, as in the original
+		m_brakeScale = 0.0f;
+	}
+	{
+		// the tilt steering's history holds 600 samples, 10 s of the 60 Hz ticks it was made for (its window is read
+		// back by time)
+		SeTickRate::TickPart part(SeTickRate::kPart_Held, dt);
+		if (part.m_runs != 0)
+		{
+			UpdateMotionSteering(part.m_dt);
+		}
+	}
 	const int control = m_control;
 	if (RaceHandler::m_eRaceType == eRaceType_Arena || control == EControlType_Remote || control == EControlType_RemoteAI)
 	{
@@ -6231,7 +6288,16 @@ void Racer::Update(float dt)
 		UpdatePlaneSetup();
 		m_aiRollingRoad = 0;
 	}
-	UpdateVehicleSetups();
+	{
+		// the vehicle setups the services' changes make: setting them gives the wheels back the side grip the arcade
+		// drift takes from them while it turns the car, which the original's physics lacked until the next 60 Hz
+		// update (set more often the cars drift faster: Racer_StepServices)
+		SeTickRate::TickPart part(SeTickRate::kPart_Held, dt);
+		if (part.m_runs != 0)
+		{
+			UpdateVehicleSetups();
+		}
+	}
 	m_teleportSettings.Update(dt);
 	HandleRespotEvent(-1, 3, 0);
 	UpdateRacerServices(dt);
@@ -6244,12 +6310,22 @@ void Racer::Update(float dt)
 	{
 		if (!Racer_PartsPerStep())
 		{
-			Racer_UpdateVehicleParts(&m_models[model], model, dt, 1);
+			// (the skid marks with them: a 60 Hz tick's, as above)
+			SeTickRate::TickPart part(SeTickRate::kPart_Held, dt);
+			if (part.m_runs != 0)
+			{
+				Racer_UpdateVehicleParts(&m_models[model], model, part.m_dt, 1);
+			}
 		}
 		else if (model == eVehicleType_Car)
 		{
-			// the parts move with each physics step (OnPostIntegrate); the skid marks stay a 60 Hz tick's
-			m_models[eVehicleType_Car].UpdateSkidMarks(dt);
+			// the parts move with each physics step (OnPostIntegrate); the skid marks stay a 60 Hz tick's: their
+			// points are laid a 60 Hz tick apart, a fixed number of them making a mark's length
+			SeTickRate::TickPart part(SeTickRate::kPart_Held, dt);
+			if (part.m_runs != 0)
+			{
+				m_models[eVehicleType_Car].UpdateSkidMarks(part.m_dt);
+			}
 		}
 		if (model == eVehicleType_Plane)
 		{

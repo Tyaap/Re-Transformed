@@ -14,6 +14,7 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
+#include "SeCore/Common/SeTickRate.h"
 
 float g_DriftSpray_History0;  // 0x00C572AC
 float g_DriftSpray_SpawnFromSpeed = 0.75f;  // 0x00BB3D74
@@ -53,7 +54,7 @@ GameEffectBoatWaterDriftSpray::GameEffectBoatWaterDriftSpray()
 	m_kind = kKind_BoatWaterDriftSpray;
 }
 
-int GameEffectBoatWaterDriftSpray::Update(float)
+int GameEffectBoatWaterDriftSpray::Update(float dt)
 {
 	static float s_fDepthMin = 0.0f;  // 0x00C572F0
 	static float s_fDepthMax = 2.0f;  // 0x00BB3F14
@@ -112,11 +113,13 @@ int GameEffectBoatWaterDriftSpray::Update(float)
 
 	// eased towards them
 	float* const history = m_history;
-	const float keep = 1.0f - s_fSmoothing;
-	spawn = history[0] * keep + s_fSmoothing * spawn;
-	scale = history[1] * keep + s_fSmoothing * scale;
-	speedUp = history[2] * keep + s_fSmoothing * speedUp;
-	angle = keep * history[3] + angle * s_fSmoothing;
+	// not in the original: the easing per 60 Hz tick, for an update dt long (the effects update at every fast tick)
+	const float smoothing = SeTickRate::Fraction(s_fSmoothing, SeTickRate::NForDt(dt));
+	const float keep = 1.0f - smoothing;
+	spawn = history[0] * keep + smoothing * spawn;
+	scale = history[1] * keep + smoothing * scale;
+	speedUp = history[2] * keep + smoothing * speedUp;
+	angle = keep * history[3] + angle * smoothing;
 	history[0] = spawn;
 	history[1] = scale;
 	history[2] = speedUp;

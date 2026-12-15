@@ -1637,16 +1637,18 @@ void VehicleModel::UpdateTankTracks(float dt)
 	{
 		scroll = -car->m_pWheels[0]->m_forwardSpeed * dt;
 	}
-	m_trackScroll = kTrackScrollRate * scroll + m_trackScroll;
 	// not in the original: the scroll's speed for the frame's time. The texture repeats every 1, and at speed a tick
 	// moves it more than half a repeat, so the 60 Hz original shows the step wrapped to -0.5..0.5 (fast tracks seem to
-	// creep or run back); that wrapped step is the speed drawn, so the tracks look as they did
+	// creep or run back); that wrapped step is the speed drawn, so the tracks look as they did. A fast tick (the whole
+	// update at the fast rate, n of a 60 Hz tick) moves the tracks its share of the 60 Hz tick's wrapped step.
+	const float n = SeTickRate::NForDt(dt);
 	float rate = 0.0f;
 	if (dt > 0.0f)
 	{
-		const float step = kTrackScrollRate * scroll;
-		rate = (step - floorf(step + 0.5f)) / dt;
+		const float step = kTrackScrollRate * scroll / n;
+		rate = (step - floorf(step + 0.5f)) * n / dt;
 	}
+	m_trackScroll = (n == 1.0f ? kTrackScrollRate * scroll : rate * dt) + m_trackScroll;
 	const SeGraphNode* const root = m_pEntity;
 	if (root != 0 && (root->m_nodeFlags & SeNodeBaseFlag_EnableRender) != 0 && m_trackMaterial.m_pMaterial.Get() != 0)
 	{

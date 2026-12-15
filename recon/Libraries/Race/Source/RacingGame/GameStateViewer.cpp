@@ -37,6 +37,7 @@
 #include "GameCamera.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
@@ -535,7 +536,8 @@ void GameState_Viewer::OnUpdate()
 							node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender);
 						}
 					}
-					m_crowdTimer = 16;
+					// (not in the original: 16 60 Hz ticks' worth of the race part's ticks)
+					m_crowdTimer = static_cast<int>(SeTickRate::Ticks(16, SeTickRate::PartN(SeTickRate::kPart_Race)));
 					CreateAnimList();
 				}
 			}

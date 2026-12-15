@@ -37,6 +37,10 @@ public:
 	virtual void InitialiseService(); // 0x006CF9E0
 	virtual void SetServiceObject(void*); // 0x00609E60
 	virtual void UpdateService(float); // 0x006D1400
+	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its timers and blends run on dt
+	// and its events are edges, so it keeps time at any rate; the brake scale it sets is cleared at each fast tick
+	// (Racer::Update)
+	virtual unsigned int UpdatesEveryTick() const { return 1; }
 	virtual void OnGameStop(); // 0x006D0D70
 
 	void SwitchState(AllStar::State state);

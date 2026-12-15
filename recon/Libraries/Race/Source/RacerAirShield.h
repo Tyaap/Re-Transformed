@@ -12,6 +12,9 @@ public:
 	virtual void SetServiceObject(void*); // 0x008B8730
 	virtual void PreUpdateService(float); // 0x0068CB30
 	virtual void UpdateService(float); // 0x008B86D0
+	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its physics steps (StepService)
+	// advance it, its update only shows it and plays its sounds
+	virtual unsigned int UpdatesEveryTick() const { return 1; }
 	virtual void PostUpdateService(float); // 0x0068CB30
 	virtual void UpdateServicePreIntegrate(float); // 0x0068CB30
 	virtual void UpdateServicePostIntegrate(float); // 0x0068CB30

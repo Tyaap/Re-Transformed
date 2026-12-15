@@ -33,6 +33,7 @@
 #include "Libraries/Race/Source/RacingGame/SurfaceType.h"
 #include "VehicleAudioTweaks.h"
 #include <new>
+#include "SeCore/Common/SeTickRate.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -417,7 +418,8 @@ void RacerEffects::UpdateEffects(float dt)
 	}
 	const float target = speed / blurSpeed;
 	float* const blur = &m_blurColour[0];
-	const float rate = blur[0] < target ? kBlurRise : kBlurFall;
+	// not in the original: the blend per 60 Hz tick, for a tick dt long (SeTickRate::Fraction)
+	const float rate = SeTickRate::Fraction(blur[0] < target ? kBlurRise : kBlurFall, SeTickRate::NForDt(dt));
 	const float value = target * rate + (1.0f - rate) * blur[0];
 	blur[0] = value;
 	blur[1] = value;

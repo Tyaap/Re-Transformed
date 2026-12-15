@@ -17,6 +17,9 @@ public:
 	virtual void InitialiseService(); // 0x007C7660
 	virtual void SetServiceObject(void*); // 0x00609E50
 	virtual void UpdateService(float); // 0x007D1F40
+	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its timers and blends run on dt
+	// and its events are edges, so it keeps time at any rate; it sees each physics step's collision state
+	virtual unsigned int UpdatesEveryTick() const { return 1; }
 	virtual void SynchronisedUpdateService(); // 0x0075B850
 	virtual void Render(); // 0x0075B850
 

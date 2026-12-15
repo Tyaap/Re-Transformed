@@ -2411,115 +2411,138 @@ void RaceHandler::ChangeNumberOfRacers(int count)
 // the race state machine (of the handler), the director, the navigation, a pending setup refresh of every
 // racer (after a second) and their cameras, the manual camera (replays, all-AI races, the free camera), the
 // track preview camera toggle (the A button on pad channel 10) and the ticker messages.
-void RaceHandler::Update(float dt)
+void RaceHandler::Update(float fastDt)
 {
-	if (m_eRaceSituation != eRaceSituation_Racing && SartTestHooks::StuntTest())
+	// Not in the original: at every fast tick (GameManager::OnUpdate; SeTickRate.h, the whole update at the fast rate),
+	// fastDt the fast tick's. The world's update runs at each (World::Update holds its parts still the 60 Hz tick's),
+	// and so does the rest of the race (SeTickRate::kPart_Race): the play time, the game types, the state machine (its states time on
+	// the clock's frame time, the fast tick's in the fast view, and count their waits in ticks converted), the
+	// director (dt), the navigation (search counters and the 3D racing lines' build steps: done sooner), the vehicle
+	// setups' timer, the cameras and tickers (dt).
+	// held to the 60 Hz tick (SeTickRate::TickPart): the test hooks, which count 60 Hz ticks (the feel line's seconds,
+	// the respot and all star power's due ticks)
 	{
-		RaceHandler_StuntTestUpdate(0);
-	}
-	if (m_eRaceSituation == eRaceSituation_Racing)
-	{
-		// a test run's respots (SartTestHooks.h, SART_RESPOT; not in the original game): the first car 6 m back
-		RaceHandlerTestState& test = g_RaceHandler_test;
-		const unsigned int racingTicks = ++test.m_racingTicks;
-		// the stunt test's car (SART_STUNTTEST)
-		if (SartTestHooks::StuntTest())
+		SeTickRate::TickPart part(SeTickRate::kPart_Held, fastDt);
+		if (part.m_runs != 0)
 		{
-			RaceHandler_StuntTestUpdate(m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0);
-		}
-		// and the all star power (SART_ALLSTAR), which the first car's driver (or the AI that took it over) then uses
-		if (SartTestHooks::AllStarDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0)
-		{
-			AllStar::RacerAllStarPower* const power =
-				static_cast<AllStar::RacerAllStarPower*>(m_ppCar[0]->m_services.GetService(ServiceHash_ALLSTARPOWER));
-			if (power != 0)
+			const float dt = part.m_dt;
+			if (m_eRaceSituation != eRaceSituation_Racing && SartTestHooks::StuntTest())
 			{
-				power->Enable();
+				RaceHandler_StuntTestUpdate(0);
 			}
-		}
-		if (SartTestHooks::RespotDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
-			m_ppCar[0]->GetPhysicsBody() != 0)
-		{
-			Racer* const racer = m_ppCar[0];
-			const SlSimdMath::SlMatrix4& world = racer->GetPhysicsBody()->m_worldTransform;
-			SlSimdMath::SlMatrix4 rotation = world;
-			SlSimdMath::SlVector4 position = world.row[3];
-			position.X() -= 6.0f * world.row[2].X();
-			position.Y() -= 6.0f * world.row[2].Y();
-			position.Z() -= 6.0f * world.row[2].Z();
-			racer->ResetAtTransform(position, rotation, 1, 1, 1, 1);
-		}
-		// the frame profile's mark (not in the original game): the first car's race distance and its transforms (drive
-		// mode changes) and whether a car has finished, for the benchmark window
-		if (m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 && m_ppCar[0]->m_pRacerStats != 0)
-		{
-			const int driveMode = static_cast<int>(m_ppCar[0]->m_driveMode);
-			if (test.m_driveMode >= 0 && driveMode != test.m_driveMode)
+			if (m_eRaceSituation == eRaceSituation_Racing)
 			{
-				++test.m_transforms;
-			}
-			test.m_driveMode = driveMode;
-			SlFrameProfile_SetMark(m_ppCar[0]->m_pRacerStats->m_raceDistance, test.m_transforms, m_iNumFinishers > 0 ? 1u : 0u);
-		}
-		// the self-test log's feel line (not in the original game), once a second of racing: each car's speed, race
-		// distance, laps done, position and last lap time, for comparing simulation rates (tests\feel_compare.ps1)
-		if (racingTicks % 60 == 0 && m_ppCar != 0 && SartTestHooks::SelfTestLog())
-		{
-			char* out = SeTickRate::g_statFeel;
-			const char* const end = out + sizeof(SeTickRate::g_statFeel) - 64;
-			out += sprintf(out, "%u", racingTicks / 60);
-			for (int i = 0; i < m_iNumCarsInRace && out < end; ++i)
-			{
-				const Racer* const car = m_ppCar[i];
-				const RacerStats* const stats = car != 0 ? car->m_pRacerStats : 0;
-				if (stats == 0)
+				// a test run's respots (SartTestHooks.h, SART_RESPOT; not in the original game): the first car 6 m back
+				RaceHandlerTestState& test = g_RaceHandler_test;
+				const unsigned int racingTicks = ++test.m_racingTicks;
+				// the stunt test's car (SART_STUNTTEST)
+				if (SartTestHooks::StuntTest())
 				{
-					continue;
+					RaceHandler_StuntTestUpdate(m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0);
 				}
-				out += sprintf(out, " %d:%.2f,%.1f,%d,%d,%.3f", i, car->m_speed, stats->m_raceDistance, stats->m_lapsDone,
-					stats->m_position, stats->m_lastLapTime);
-			}
-			// the first car's camera: "cam:<drive mode>,<camera type>,<previous type>,<blend left>,<armed>,<state>,<camera to
-			// car m>,<camera moved m since the last line>"
-			const Racer* const first = m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
-			if (first != 0 && first->m_pGameCamera != 0 && first->m_pGameCamera->m_pInfo != 0 &&
-				const_cast<Racer*>(first)->GetPhysicsBody() != 0 && out < end)
-			{
-				const GameCamera* const camera = first->m_pGameCamera;
-				const SlSimdMath::SlVector4 at = camera->m_pInfo->m_position;
-				const SlSimdMath::SlVector4 car = const_cast<Racer*>(first)->GetPhysicsBody()->m_worldTransform.row[3];
-				if (!test.m_haveCamera)
+				// and the all star power (SART_ALLSTAR), which the first car's driver (or the AI that took it over) then uses
+				if (SartTestHooks::AllStarDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0)
 				{
-					test.m_lastCamera = at;
-					test.m_haveCamera = true;
-				}
-				const SlSimdMath::SlVector4 last = test.m_lastCamera;
-				const float dx = at.X() - car.X(), dy = at.Y() - car.Y(), dz = at.Z() - car.Z();
-				const float mx = at.X() - last.X(), my = at.Y() - last.Y(), mz = at.Z() - last.Z();
-				test.m_lastCamera = at;
-				const StateBase* const state = first->m_stateMachine.m_pCurrent;
-				out += sprintf(out, " cam:%d,%u,%u,%.2f,%d,%d,%.1f,%.1f", static_cast<int>(first->m_driveMode), camera->m_type,
-					camera->m_previousType, camera->m_blendTime, static_cast<int>(camera->m_armed), state != 0 ? static_cast<int>(state->m_id) : -1,
-					sqrtf(dx * dx + dy * dy + dz * dz), sqrtf(mx * mx + my * my + mz * mz));
-			}
-		}
-		if (g_ASNProfile != 0)
-		{
-			g_ASNProfile->m_totalPlayTime += dt;
-		}
-		if (m_bPauseAsSoonAsReady == 1)
-		{
-			m_bPauseAsSoonAsReady = 0;
-			for (int i = 0; i < m_iNumActiveRacers; ++i)
-			{
-				if (RaceHandler::GetCar(i)->m_control == cFrontEndManager::m_MasterPlayerDevice)
-				{
-					PauseHandler* const pause = &GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler;
-					if (!pause->IsPaused())
+					AllStar::RacerAllStarPower* const power =
+						static_cast<AllStar::RacerAllStarPower*>(m_ppCar[0]->m_services.GetService(ServiceHash_ALLSTARPOWER));
+					if (power != 0)
 					{
-						pause->StartPause(i, 1, 1);
+						power->Enable();
 					}
-					break;
+				}
+				if (SartTestHooks::RespotDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
+					m_ppCar[0]->GetPhysicsBody() != 0)
+				{
+					Racer* const racer = m_ppCar[0];
+					const SlSimdMath::SlMatrix4& world = racer->GetPhysicsBody()->m_worldTransform;
+					SlSimdMath::SlMatrix4 rotation = world;
+					SlSimdMath::SlVector4 position = world.row[3];
+					position.X() -= 6.0f * world.row[2].X();
+					position.Y() -= 6.0f * world.row[2].Y();
+					position.Z() -= 6.0f * world.row[2].Z();
+					racer->ResetAtTransform(position, rotation, 1, 1, 1, 1);
+				}
+				// the frame profile's mark (not in the original game): the first car's race distance and its transforms (drive
+				// mode changes) and whether a car has finished, for the benchmark window
+				if (m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 && m_ppCar[0]->m_pRacerStats != 0)
+				{
+					const int driveMode = static_cast<int>(m_ppCar[0]->m_driveMode);
+					if (test.m_driveMode >= 0 && driveMode != test.m_driveMode)
+					{
+						++test.m_transforms;
+					}
+					test.m_driveMode = driveMode;
+					SlFrameProfile_SetMark(m_ppCar[0]->m_pRacerStats->m_raceDistance, test.m_transforms, m_iNumFinishers > 0 ? 1u : 0u);
+				}
+				// the self-test log's feel line (not in the original game), once a second of racing: each car's speed, race
+				// distance, laps done, position and last lap time, for comparing simulation rates (tests\feel_compare.ps1)
+				if (racingTicks % 60 == 0 && m_ppCar != 0 && SartTestHooks::SelfTestLog())
+				{
+					char* out = SeTickRate::g_statFeel;
+					const char* const end = out + sizeof(SeTickRate::g_statFeel) - 64;
+					out += sprintf(out, "%u", racingTicks / 60);
+					for (int i = 0; i < m_iNumCarsInRace && out < end; ++i)
+					{
+						const Racer* const car = m_ppCar[i];
+						const RacerStats* const stats = car != 0 ? car->m_pRacerStats : 0;
+						if (stats == 0)
+						{
+							continue;
+						}
+						out += sprintf(out, " %d:%.2f,%.1f,%d,%d,%.3f", i, car->m_speed, stats->m_raceDistance, stats->m_lapsDone,
+							stats->m_position, stats->m_lastLapTime);
+					}
+					// the first car's camera: "cam:<drive mode>,<camera type>,<previous type>,<blend left>,<armed>,<state>,<camera to
+					// car m>,<camera moved m since the last line>"
+					const Racer* const first = m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
+					if (first != 0 && first->m_pGameCamera != 0 && first->m_pGameCamera->m_pInfo != 0 &&
+						const_cast<Racer*>(first)->GetPhysicsBody() != 0 && out < end)
+					{
+						const GameCamera* const camera = first->m_pGameCamera;
+						const SlSimdMath::SlVector4 at = camera->m_pInfo->m_position;
+						const SlSimdMath::SlVector4 car = const_cast<Racer*>(first)->GetPhysicsBody()->m_worldTransform.row[3];
+						if (!test.m_haveCamera)
+						{
+							test.m_lastCamera = at;
+							test.m_haveCamera = true;
+						}
+						const SlSimdMath::SlVector4 last = test.m_lastCamera;
+						const float dx = at.X() - car.X(), dy = at.Y() - car.Y(), dz = at.Z() - car.Z();
+						const float mx = at.X() - last.X(), my = at.Y() - last.Y(), mz = at.Z() - last.Z();
+						test.m_lastCamera = at;
+						const StateBase* const state = first->m_stateMachine.m_pCurrent;
+						out += sprintf(out, " cam:%d,%u,%u,%.2f,%d,%d,%.1f,%.1f", static_cast<int>(first->m_driveMode), camera->m_type,
+							camera->m_previousType, camera->m_blendTime, static_cast<int>(camera->m_armed), state != 0 ? static_cast<int>(state->m_id) : -1,
+							sqrtf(dx * dx + dy * dy + dz * dz), sqrtf(mx * mx + my * my + mz * mz));
+					}
+				}
+			}
+		}
+	}
+	// the race's part (kPart_Race): at every fast tick, its dt the fast tick's
+	{
+		SeTickRate::TickPart race(SeTickRate::kPart_Race, fastDt);
+		const float dt = race.m_dt;
+		if (race.m_runs != 0 && m_eRaceSituation == eRaceSituation_Racing)
+		{
+			if (g_ASNProfile != 0)
+			{
+				g_ASNProfile->m_totalPlayTime += dt;
+			}
+			if (m_bPauseAsSoonAsReady == 1)
+			{
+				m_bPauseAsSoonAsReady = 0;
+				for (int i = 0; i < m_iNumActiveRacers; ++i)
+				{
+					if (RaceHandler::GetCar(i)->m_control == cFrontEndManager::m_MasterPlayerDevice)
+					{
+						PauseHandler* const pause = &GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler;
+						if (!pause->IsPaused())
+						{
+							pause->StartPause(i, 1, 1);
+						}
+						break;
+					}
 				}
 			}
 		}
@@ -2528,83 +2551,94 @@ void RaceHandler::Update(float dt)
 	{
 		if (m_pWorld != 0)
 		{
-			m_pWorld->Update(dt);
+			m_pWorld->Update(fastDt);
 		}
-		if (m_pGameType != 0)
+		// the game type's rules (SeTickRate::kPart_Race: their timers on dt and the clock's frame time, counts of updates
+		// converted)
+		SeTickRate::TickPart part(SeTickRate::kPart_Race, fastDt);
+		if (part.m_runs != 0 && m_pGameType != 0)
 		{
-			m_pGameType->Update(dt);
+			m_pGameType->Update(part.m_dt);
 			if (m_pGameSecondaryType != 0)
 			{
-				m_pGameSecondaryType->Update(dt);
+				m_pGameSecondaryType->Update(part.m_dt);
 			}
 		}
 	}
-	m_pRaceHandler->m_stateMachine->OnUpdate();
-	m_RaceDirector.OnUpdate(dt);
-	Siff::NavData::Navigation::Update();
-	bool cameras = false;
-	if (m_bUpdateVehicles != 0 && (m_fUpdateVehicleTimer += dt, m_fUpdateVehicleTimer > 1.0f))
+	// the race's state machine, director and navigation, the vehicle setups' timer, the manual cameras and tickers
 	{
-		for (int i = 0; i < m_iNumCarsInRace; ++i)
+		SeTickRate::TickPart race(SeTickRate::kPart_Race, fastDt);
+		if (race.m_runs != 0)
 		{
-			Racer* const racer = RaceHandler::GetCar(i);
-			if (racer != 0)
+			const float dt = race.m_dt;
+			m_pRaceHandler->m_stateMachine->OnUpdate();
+			m_RaceDirector.OnUpdate(dt);
+			Siff::NavData::Navigation::Update();
+			bool cameras = false;
+			if (m_bUpdateVehicles != 0 && (m_fUpdateVehicleTimer += dt, m_fUpdateVehicleTimer > 1.0f))
 			{
-				racer->UpdateCarSetup();
-				racer->UpdateBoatSetup();
-				racer->UpdatePlaneSetup();
-			}
-		}
-		m_bUpdateVehicles = 0;
-		m_fUpdateVehicleTimer = 0.0f;
-		m_bUpdateCameras = 1;
-		cameras = true;
-	}
-	else if (m_bUpdateCameras != 0)
-	{
-		cameras = true;
-	}
-	if (cameras)
-	{
-		for (int i = 0; i < m_iNumCarsInRace; ++i)
-		{
-			Racer* const racer = RaceHandler::GetCar(i);
-			if (racer != 0)
-			{
-				racer->UpdateCameras();
-			}
-		}
-		m_bUpdateCameras = 0;
-	}
-	if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0 || GameManager::ms_pSE_RTTI_SINGLETON->m_manualCameraMode != 0)
-	{
-		UpdateManualCamera();
-	}
-	if (m_bCmdLineTrackPreview != 0)
-	{
-		Racer* const racer = m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
-		SlInputDevice* const pad = g_pInputDevices->empty() ? 0 : (*g_pInputDevices)[0];
-		if (racer != 0 && pad != 0)
-		{
-			GameCamera* const camera = racer->m_pGameCamera;
-			if (camera != 0 && (static_cast<unsigned char>(pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_pressed) & SlGamepadButton_A) != 0)
-			{
-				if (static_cast<int>(camera->m_type) == GameCamera::kCamera_TrackPreview)
+				for (int i = 0; i < m_iNumCarsInRace; ++i)
 				{
-					racer->SetDefaultGameCamera(0.0f);
-					racer->GetEntity(eVehicleType_Current)->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
+					Racer* const racer = RaceHandler::GetCar(i);
+					if (racer != 0)
+					{
+						racer->UpdateCarSetup();
+						racer->UpdateBoatSetup();
+						racer->UpdatePlaneSetup();
+					}
 				}
-				else
+				m_bUpdateVehicles = 0;
+				m_fUpdateVehicleTimer = 0.0f;
+				m_bUpdateCameras = 1;
+				cameras = true;
+			}
+			else if (m_bUpdateCameras != 0)
+			{
+				cameras = true;
+			}
+			if (cameras)
+			{
+				for (int i = 0; i < m_iNumCarsInRace; ++i)
 				{
-					camera->SwitchTo(GameCamera::kCamera_TrackPreview);
-					racer->GetEntity(eVehicleType_Current)->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
+					Racer* const racer = RaceHandler::GetCar(i);
+					if (racer != 0)
+					{
+						racer->UpdateCameras();
+					}
+				}
+				m_bUpdateCameras = 0;
+			}
+			if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0 || GameManager::ms_pSE_RTTI_SINGLETON->m_manualCameraMode != 0)
+			{
+				UpdateManualCamera();
+			}
+			if (m_bCmdLineTrackPreview != 0)
+			{
+				Racer* const racer = m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
+				SlInputDevice* const pad = g_pInputDevices->empty() ? 0 : (*g_pInputDevices)[0];
+				if (racer != 0 && pad != 0)
+				{
+					GameCamera* const camera = racer->m_pGameCamera;
+					if (camera != 0 && (static_cast<unsigned char>(pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_pressed) & SlGamepadButton_A) != 0)
+					{
+						if (static_cast<int>(camera->m_type) == GameCamera::kCamera_TrackPreview)
+						{
+							racer->SetDefaultGameCamera(0.0f);
+							racer->GetEntity(eVehicleType_Current)->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
+						}
+						else
+						{
+							camera->SwitchTo(GameCamera::kCamera_TrackPreview);
+							racer->GetEntity(eVehicleType_Current)->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
+						}
+					}
 				}
 			}
+			if (m_eRaceSituation >= eRaceSituation_PreGame && m_eRaceSituation <= eRaceSituation_Finished)
+			{
+				m_TickerManager.Update(dt);
+			}
 		}
-	}
-	if (m_eRaceSituation >= eRaceSituation_PreGame && m_eRaceSituation <= eRaceSituation_Finished)
-	{
-		m_TickerManager.Update(dt);
 	}
 }
 
