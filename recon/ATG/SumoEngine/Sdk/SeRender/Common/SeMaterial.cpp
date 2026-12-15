@@ -105,11 +105,11 @@ void SeMaterialManager::OnUpdate()
 {
 	// Not in the original: the drawing group's. The material time moves at the 60 Hz tick, with its clock, and each
 	// display frame carries it on from there (SeMaterialManager_InterpolateRenderFrame)
-	if (!SeTickRate::IsBaseTick())
+	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	if (held.m_runs == 0)
 	{
 		return;
 	}
-	SeClockBaseScope base;
 	m_elapsedTime += (m_debugUpdate & 1) != 0 ? SeClockManager::ms_pSE_RTTI_SINGLETON->m_time : SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	SeMaterialManagerTimePayload* const payload = SeQueueMemberRenderCommand<SeMaterialManager, SeMaterialManagerTimePayload>(this, &SeMaterialManager::RenderThreadUpdate);
 	SlSimdMath::SlVec::Splat(m_elapsedTime).Store(payload->m_time);

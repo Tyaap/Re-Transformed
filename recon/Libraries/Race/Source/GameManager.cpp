@@ -1917,10 +1917,12 @@ void GameManager::OnUpdate()
 	// peers are sent at a 60 Hz tick. Held to the 60 Hz tick, at its last fast tick in the base view: the boot and
 	// loading steps and the debug switches (HeldUpdate: they wait on files and the sound bank, no input, nothing the
 	// race shows).
-	if (SeTickRate::IsBaseTick())
 	{
-		SeClockBaseScope base;
-		HeldUpdate();
+		SeTickRate::TickPart held(SeTickRate::kPart_Held);
+		if (held.m_runs != 0)
+		{
+			HeldUpdate();
+		}
 	}
 	if (m_state <= kState_Racing)
 	{
@@ -1929,10 +1931,13 @@ void GameManager::OnUpdate()
 		{
 			m_pauseHandler.Update();
 		}
-		else if (SeTickRate::IsBaseTick())
+		else
 		{
-			SeClockBaseScope base;
-			m_pauseHandler.Update();
+			SeTickRate::TickPart held(SeTickRate::kPart_Held);
+			if (held.m_runs != 0)
+			{
+				m_pauseHandler.Update();
+			}
 		}
 		{
 			SeTickRate::TickPart race(SeTickRate::kPart_Race, frameTime);

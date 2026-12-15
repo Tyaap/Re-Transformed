@@ -1308,11 +1308,11 @@ void RaceNetworkManager::OnPostUpdate()
 {
 	// Not in the original: the network's update (its messages, the match, the net replay) keeps to the 60 Hz tick, with
 	// its clock: the peers' timing is not converted
-	if (!SeTickRate::IsBaseTick())
+	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	if (held.m_runs == 0)
 	{
 		return;
 	}
-	SeClockBaseScope base;
 	const unsigned int elapsed = GetTickCount() - m_lastTick;
 	SumoNet::NetMessageManager* const messages = m_pMessageManager;
 	if (messages != 0)

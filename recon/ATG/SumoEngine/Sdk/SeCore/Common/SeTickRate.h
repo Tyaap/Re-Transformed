@@ -42,20 +42,13 @@ namespace SeTickRate
 	// clock measure its own frame time as the original did (averaged over 10 frames).
 	extern unsigned int g_clockSteps;
 
-	// Render thread: how far (seconds) the frame being drawn is behind the newest tick, set by a render task queued
-	// with the frame's blended matrices (SeWindowManager_InterpolateRenderFrame). Effects
-	// built from world-space points at tick positions (vapour trails) pull their newest point back by it, so they
-	// stay on the blended car.
-	extern float g_renderBehind;
-	// the tick groups: how far the display frame is past the last 60 Hz tick, in seconds (the fast ticks after it
-	// moved the cars on; world space particles are drawn that much further along), and g_simTick when it ended
-	extern float g_renderAhead;
 	// Render thread: how far (seconds) the frame being drawn is behind the newest physics step (the fast tick with
 	// the tick groups, else the end of the last update): what steps every physics step (the water's waves) is drawn
-	// moved back by it. Set with g_renderBehind.
+	// moved back by it. Set by a render task queued with the frame's blended matrices
+	// (SeWindowManager_InterpolateRenderFrame).
 	extern float g_renderStepBehind;
 	// Render thread: the frame being drawn lies g_renderAlpha of the way through fast tick g_renderTick (g_simTick's
-	// count; set with g_renderBehind). Its time is g_renderTick - 1 + g_renderAlpha fast ticks.
+	// count; set with g_renderStepBehind). Its time is g_renderTick - 1 + g_renderAlpha fast ticks.
 	extern unsigned int g_renderTick;
 	extern float g_renderAlpha;
 	// Main thread, for the frame being built (set by SeWindowManager_InterpolateRenderFrame before the render traversal):
@@ -223,7 +216,7 @@ namespace SeTickRate
 	// Render thread: how far (seconds) the frame being drawn is past the state an update left at fast tick dataTick
 	// (g_simTick as that update ran; negative when the frame is behind it, as it is behind the newest tick). For data
 	// handed to the render thread stamped with its tick, whether it is updated at every fast tick or held to the 60 Hz
-	// tick (where it is g_renderAhead - g_renderBehind). Not clamped (ClampFrameOffset).
+	// tick. Not clamped (ClampFrameOffset).
 	inline float FrameOffsetSince(unsigned int dataTick)
 	{
 		if (g_tickLoop == 0)
@@ -335,22 +328,19 @@ namespace SeTickRate
 	// its reason given where it is held.
 	//
 	// The whole update at the fast rate: the tick loop (SeApp::RunTickGroupFrame) runs the update at every fast tick.
-	// A manager made to run at the fast rate (SeApp_SetManagerFast) has its pre-update, update and post-update at every
-	// fast tick, in the managers' order, with the clock's fast view (SeClockManager.h): one fast tick's frame time, its
-	// per-tick constants converted as the input group's (the helpers above). Any other manager is held to the 60 Hz
-	// tick, with the clock's base view: its pre-update at the tick's first fast tick, the rest at its last, as before.
-	// Inside a fast manager, a part that cannot be converted runs at the 60 Hz tick's last fast tick (IsBaseTick; its
-	// first, IsFirstStepOfTick, for what the original did before the steps) in the base view (SeClockBaseScope).
+	// Every manager has its pre-update, update and post-update at every fast tick, in the managers' order, with the
+	// clock's fast view (SeClockManager.h): one fast tick's frame time, its per-tick constants converted as the input
+	// group's (the helpers above). The 60 Hz tick is decided inside the managers, as deep as it goes: a part that
+	// cannot be converted holds itself to the 60 Hz tick's last fast tick (its first, for what the original did before
+	// the steps) in the base view: TickPart.
 	// g_fastTick is the fast tick's place in its 60 Hz tick while the update runs. The synchronised update follows
 	// the 60 Hz update's frame for every manager. At rate 60 every tick is both first and last: the original update.
-	// SART_UPDATE60=1 (a test switch) holds every manager to the 60 Hz tick (g_update60).
-	extern unsigned int g_update60;
 
-	// The parts of a fast manager's update (the race's): each runs at every fast tick, with the fast tick's dt and the
+	// The parts of a manager's update (the race's): each runs at every fast tick, with the fast tick's dt and the
 	// clock's fast view, once converted; a part held to the 60 Hz tick (kPart_Held: not converted, its reason where it
 	// is held; or one SART_HOLDMASK's bit holds, a hex mask of the parts, a test switch for bisecting) runs at the
-	// 60 Hz tick's last fast tick (first for a pre-update part) with the tick's dt and the base view. At rate 60, and
-	// while SART_UPDATE60=1, every part runs as held: the original update.
+	// 60 Hz tick's last fast tick (first for a pre-update part) with the tick's dt and the base view. At rate 60
+	// every part runs as held: the original update.
 	enum UpdatePart
 	{
 		kPart_Racer,           // the racers' update (Racer::Update)
@@ -365,7 +355,7 @@ namespace SeTickRate
 
 	inline bool PartFast(unsigned int part)
 	{
-		return g_update60 == 0 && TicksPerBaseTick() > 1 && part < kPartCount && ((g_partHoldMask >> part) & 1u) == 0;
+		return TicksPerBaseTick() > 1 && part < kPartCount && ((g_partHoldMask >> part) & 1u) == 0;
 	}
 
 	// the length in 60 Hz ticks of the steps a part runs at: a fast tick's when the part is fast, else 1 (for its counts
@@ -377,11 +367,11 @@ namespace SeTickRate
 
 	// A part at this fast tick (made where it would run, and kept in scope while it does): whether it runs now
 	// (m_runs), and its dt (m_dt: fastDt converted; the 60 Hz tick's held). A held part has the base view while in
-	// scope.
+	// scope. (kPart_Held alone for a part that takes no dt.)
 	class TickPart
 	{
 	public:
-		TickPart(unsigned int part, float fastDt, bool preUpdate = false) : m_runs(1), m_dt(fastDt), m_switched(0), m_prev(0)
+		explicit TickPart(unsigned int part, float fastDt = 0.0f, bool preUpdate = false) : m_runs(1), m_dt(fastDt), m_switched(0), m_prev(0)
 		{
 			if (PartFast(part))
 			{
@@ -517,11 +507,3 @@ namespace SeTickRate
 // The same function added again is kept once.
 void SeApp_AddFrameUpdate(void (*fn)(), int order);
 
-// Not in the original: the whole update at the fast rate (SeTickRate::g_update60). Every manager runs its pre-update,
-// update and post-update at every fast tick, gating the parts that keep to the 60 Hz tick inside itself, as deep as
-// they go (SeTickRate::IsBaseTick or IsFirstStepOfTick, with SeClockBaseScope for the 60 Hz tick's clock); one held
-// whole to the 60 Hz tick (fast 0) or let go again (fast 1); SART_UPDATE60=1 holds them all.
-class SeManagerBase;
-void SeApp_SetManagerFast(const SeManagerBase* manager, unsigned int fast);
-// whether the manager runs at every fast tick
-unsigned int SeApp_ManagerFast(const SeManagerBase* manager);

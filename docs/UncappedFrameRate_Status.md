@@ -343,8 +343,7 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   of the read just before their 60 Hz update: about a third of keyboard taps were lost. `-Menu -KeyTaps`
   (`SART_KEYTAPS`) taps the arrow keys at the keyboard's read, 15 to 110 ms held, and fails unless the menus take
   every tap (before: 10 of 57; now all, at 240 Hz, 144 Hz frames and 60 Hz).
-- Test switches: `SART_UPDATE60=1` holds every manager to the 60 Hz tick (the earlier behaviour).
-  `SART_HOLDMASK=<hex>` holds parts for bisecting (bits: 0 racer, 1 behaviour, 2 services, 3 world, 4 race). The
+- Test switch: `SART_HOLDMASK=<hex>` holds parts for bisecting (bits: 0 racer, 1 behaviour, 2 services, 3 world, 4 race). The
   `# aistunt` log line counts AI stunts.
 - Collision hits: with the racer, services and world parts all fast, each reader sees the step's own hit. Only the
   vehicle audio, still held, is shown the strongest hit since its last update (`RacerCollisionListener_ShowHeldHits`).
@@ -398,7 +397,7 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
     thread at every fast tick, so the water's time moves on with the boat's. The trails are drawn from the newest
     fast tick: `WaterTrail_FrameOffset` is minus the frame's distance behind it (`g_renderStepBehind`), the same as
     before at rate 60. An emit's `m_timeAhead` is now at most one fast tick (its own step, when its task comes before
-    the manager's update). Held to 60 Hz (`SART_UPDATE60=1`), the earlier offset is used.
+    the manager's update).
   - The acceleration history (`Racer::UpdateAccelerationHistory`): a sample at every fast tick, 30 a 60 Hz tick
     (up to rate 480) so the window stays half a second.
   - Machine-gun tracer sweeps (`WeaponObject_MachineGun::OnWorldUpdate`): at every fast tick each tracer is swept
@@ -463,14 +462,16 @@ and that need no input to run. It runs at each display frame by the time that fr
 
 ### The scene nodes (2026-12-15)
 
-The window manager runs at every fast tick. Its node pass (`Cache::UpdateNodes`, SeSceneGraphWindowCache_v2.cpp) updates the input group's node classes at every fast tick with the clock's fast view: the scenery animators and their streams (they move collision the racers hit), the cameo hazards, collision nodes, item boxes, trigger phantoms, timelines and wave generators. The other classes update at the 60 Hz tick's last fast tick with the base view. Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their scratch memory, which the original freed once a display frame. `SART_NODES60=1` holds the whole pass to the 60 Hz tick; `SART_NODEPROFILE=<file>` writes each class's updates and time. Measured in race 0,0: the pass took 0.52 ms a 60 Hz tick, the animators and streams 0.14 ms of it. The self-test log's `# nodes` line counts the updates between the 60 Hz ticks (about 120,000 a second at 240 Hz) and the held ones.
+The window manager runs at every fast tick. Its node pass (`Cache::UpdateNodes`, SeSceneGraphWindowCache_v2.cpp) updates the input group's node classes at every fast tick with the clock's fast view: the scenery animators and their streams (they move collision the racers hit), the cameo hazards, collision nodes, item boxes, trigger phantoms, timelines and wave generators. The other classes update at the 60 Hz tick's last fast tick with the base view. Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their scratch memory, which the original freed once a display frame. `SART_NODEPROFILE=<file>` writes each class's updates and time. Measured in race 0,0: the pass took 0.52 ms a 60 Hz tick, the animators and streams 0.14 ms of it. The self-test log's `# nodes` line counts the updates between the 60 Hz ticks (about 120,000 a second at 240 Hz) and the held ones.
 
 ### Where the tick rate is decided (2026-12-15)
 
 Every manager runs at every fast tick. The parts that keep to the 60 Hz tick gate themselves inside, at the part that
-needs it (`SeTickRate::IsBaseTick`, `IsFirstStepOfTick` or `TickPart`, with `SeClockBaseScope` for that tick's clock).
-Before, the tick loop kept a list of fast managers and held all others whole. `SeApp_SetManagerFast(manager, 0)` still
-holds one whole; only `SART_NODES60=1` uses it. `SART_UPDATE60=1` holds them all.
+needs it: `SeTickRate::TickPart` with `kPart_Held`, which also shows that tick's clock (`IsBaseTick` alone where no
+clock is read). Before, the tick loop kept a list of fast managers and held all others whole. That list and the
+switches that held managers whole (`SART_UPDATE60`, `SART_NODES60`) are gone; `SART_HOLDMASK` still holds the race's
+parts, and rate 60 is the original path. The closing pass (`SeApp::RunSimulationTick`) counts as both a 60 Hz tick's
+first and last fast tick, so every held part runs in it.
 
 The rate passes down: tick loop, manager, its parts (`TickPart`) or nodes, then the constants (`PerTick`, `Factor`).
 The gates that moved from the loop into a manager:

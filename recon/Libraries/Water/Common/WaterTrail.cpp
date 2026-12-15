@@ -271,17 +271,12 @@ void WaterTrailSegment::Attach(WaterTrailSegment* previous)
 // Not from the original game: how far (seconds) the display frame is past the water time the trails
 // were last given. The trails are drawn at the frame's time: the ages that fade and spread them use it, and the
 // newest cross-section, still being laid by the boat, is carried on to where the boat is drawn (WaterTrail_Fill).
-// The water manager runs at every fast tick (g_WaterManager_fast), so the time given is the newest fast tick's and
-// the frame is behind it (at rate 60, the 60 Hz tick's: the same); held to 60 Hz, it is the 60 Hz tick's, which the
-// frame may be past. Read on the render thread and on the water thread, which builds the frame's ribbons while the
+// The water manager runs at every fast tick, so the time given is the newest fast tick's and the frame is behind it
+// (at rate 60, the 60 Hz tick's: the same). Read on the render thread and on the water thread, which builds the frame's ribbons while the
 // render thread waits for it.
 static float WaterTrail_FrameOffset()
 {
-	if (g_WaterManager_fast != 0)
-	{
-		return -SeTickRate::g_renderStepBehind;
-	}
-	return SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+	return -SeTickRate::g_renderStepBehind;
 }
 
 void WaterTrail_Render(SlRenderContext& context, WaterTrail* trail, unsigned int pass)

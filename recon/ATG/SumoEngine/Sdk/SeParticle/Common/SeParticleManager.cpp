@@ -287,11 +287,11 @@ void SeParticleManager::OnUpdate()
 {
 	// Not in the original: the particle nodes update at the 60 Hz tick (the scene nodes' held group), so its count and
 	// the original's update are that tick's, with its clock
-	if (!SeTickRate::IsBaseTick())
+	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	if (held.m_runs == 0)
 	{
 		return;
 	}
-	SeClockBaseScope base;
 	if (g_SeParticle_FrameSim != 0)
 	{
 		// Not in the original: the frames step the particles (SeParticleManager_Frame); the nodes note this tick
@@ -317,11 +317,11 @@ void SeParticleManager::OnPostUpdate()
 		return;
 	}
 	// not in the original: the original's update at the 60 Hz tick (above)
-	if (!SeTickRate::IsBaseTick())
+	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	if (held.m_runs == 0)
 	{
 		return;
 	}
-	SeClockBaseScope base;
 	m_activeLock.Lock();
 	for (unsigned int i = 0; i < m_activeSystems.GetSize(); ++i)
 	{

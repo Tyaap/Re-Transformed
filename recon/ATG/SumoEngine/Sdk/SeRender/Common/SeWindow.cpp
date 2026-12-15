@@ -1,4 +1,3 @@
-#include <stdlib.h>
 #include "SeCore/Common/SePtrBase.h"
 #include "SeWindow.h"
 #include "SeCore/Common/SeRTTI.h"
@@ -297,24 +296,10 @@ void __fastcall SlRefCounted_Release(SlSceneObject** pointer)
 	SlSceneRef<SlSceneObject>::Release(*pointer);
 }
 
-// the window manager updates the input group's scene nodes at every fast tick (SeSceneGraphWindowCache_v2.cpp)
-extern unsigned int g_SeSceneGraph_FastNodes;
-
 int SeWindowManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, kAppCallback_Update);
 	SeApp::ms_pSingleton->AddCallback(this, kAppCallback_Render);
-	// not in the original: the input group (SeTickRate.h), the scene nodes' updates at every fast tick
-	// (SeSceneGraphWindowCache_v2.cpp; SART_NODES60=1 holds them to the 60 Hz tick, for comparison)
-	const char* const nodes60 = getenv("SART_NODES60");
-	if (nodes60 == 0 || nodes60[0] != '1')
-	{
-		g_SeSceneGraph_FastNodes = 1;
-	}
-	else
-	{
-		SeApp_SetManagerFast(this, 0);
-	}
 	SlRendererInitParams renderer;
 	SlDisplayInitParams display;
 	display.m_presentInterval = 0;
@@ -951,21 +936,19 @@ namespace
 {
 	struct SeRenderBehindData
 	{
-		float m_times[3];
+		float m_stepBehind;
 		unsigned int m_tick;
 		float m_alpha;
 	};
 
-	// sets SeTickRate::g_renderBehind and g_renderAhead on the render thread, in order with the frame's blended matrices
+	// sets SeTickRate::g_renderStepBehind, g_renderTick and g_renderAlpha on the render thread, in order with the frame's blended matrices
 	class SeRenderBehindTask
 	{
 	public:
 		void Set(SlRenderContext&, void* data)
 		{
 			const SeRenderBehindData* const times = static_cast<const SeRenderBehindData*>(data);
-			SeTickRate::g_renderBehind = times->m_times[0];
-			SeTickRate::g_renderAhead = times->m_times[1];
-			SeTickRate::g_renderStepBehind = times->m_times[2];
+			SeTickRate::g_renderStepBehind = times->m_stepBehind;
 			SeTickRate::g_renderTick = times->m_tick;
 			SeTickRate::g_renderAlpha = times->m_alpha;
 		}
@@ -1059,18 +1042,15 @@ void SeWindowManager_InterpolateRenderFrame()
 	SeInstanceParticleReferenceNode::InterpolateRenderFrame(tick, alpha);
 	SeInstanceEntityNode::SendJointFollowers(tick, alpha);
 	SeLight_InterpolateRenderFrame(tick, alpha);
-	// the frame is between two fast ticks, and the 60 Hz tick may be behind it or ahead: how far behind it (times[0])
-	// or past it (times[1]), and how far behind the newest physics step (the newest tick's end: times[2])
+	// the frame is between two fast ticks: how far behind the newest physics step (the newest tick's end), and how far
+	// past the 60 Hz tick (negative: behind it)
 	SeRenderBehindData behindData;
-	float* const times = behindData.m_times;
 	behindData.m_tick = tick;
 	behindData.m_alpha = alpha;
-	times[2] = (1.0f - alpha) / static_cast<float>(SeTickRate::g_rate);
+	behindData.m_stepBehind = (1.0f - alpha) / static_cast<float>(SeTickRate::g_rate);
 	const float past = (static_cast<float>(static_cast<int>(tick - SeTickRate::g_slowTickSim)) - 1.0f + alpha) / static_cast<float>(SeTickRate::g_rate);
-	times[0] = past < 0.0f ? -past : 0.0f;
-	times[1] = past > 0.0f ? past : 0.0f;
 	SlRenderer::AddRenderTask(&g_SeRenderBehindTask, &SeRenderBehindTask::Set, &behindData, sizeof(behindData));
-	SeTickRate::g_frameOffset = times[1] - times[0];
+	SeTickRate::g_frameOffset = past;
 	SeTickRate::g_frameTick = tick;
 	SeTickRate::g_frameAlpha = alpha;
 	++SeTickRate::g_frameSerial;
@@ -1083,14 +1063,14 @@ void SeWindowManager_InterpolateRenderFrame()
 		const SeWindowNode* const window = it->Get();
 		SeWindowShownTime shown;
 		shown.m_pWindow = window;
-		shown.m_time = window->m_time + (times[1] - times[0]) * step * window->m_speed;
+		shown.m_time = window->m_time + past * step * window->m_speed;
 		SlRenderer::AddRenderTask(&g_SeWindowTimeTask, &SeWindowTimeTask::Set, &shown, sizeof(shown));
 	}
-	SeMaterialManager_InterpolateRenderFrame(times[1] - times[0]);
-	SeInstanceEntityNode::InterpolateColours(times[1] - times[0]);
+	SeMaterialManager_InterpolateRenderFrame(past);
+	SeInstanceEntityNode::InterpolateColours(past);
 	if (g_SeWindowManager_GameFrame != 0)
 	{
-		g_SeWindowManager_GameFrame(times[1] - times[0]);
+		g_SeWindowManager_GameFrame(past);
 	}
 }
 
@@ -1184,13 +1164,13 @@ void SeWindowManager::OnUpdate()
 	Cache::UpdateNodes();
 	Cache::UpdateWorldTransforms();
 	// not in the original: at a fast tick that is not a 60 Hz tick's last the windows are left to
-	// SeWindowManager_RecordFastTick (the cameras recorded after every fast manager); their own update (the window's
+	// SeWindowManager_RecordFastTick (the cameras recorded after every manager); their own update (the window's
 	// time, the render thread's camera) is the 60 Hz tick's, with the clock's base view
-	if (!SeTickRate::IsBaseTick())
+	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	if (held.m_runs == 0)
 	{
 		return;
 	}
-	SeClockBaseScope base;
 	for (SeWindowList::const_iterator it = ms_pActiveRenderWindows->begin(); it != ms_pActiveRenderWindows->end(); ++it)
 	{
 		SeWindowNode* const window = it->Get();

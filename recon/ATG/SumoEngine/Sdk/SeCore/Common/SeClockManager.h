@@ -74,7 +74,7 @@ public:
 	int m_stepRequested; // +0x17C
 };
 
-// Not from the original game: the whole update at the fast rate (SeTickRate.h, g_update60). The clock steps once a
+// Not from the original game: the whole update at the fast rate (SeTickRate.h). The clock steps once a
 // 60 Hz tick, at its first fast tick (SeApp::RunTickGroupFrame), as the original's did once an update. Its frame
 // fields (m_frameTime, m_time, m_invFrameTime, m_realFrameTime, m_measuredFrameTime, m_frameSteps) are then shown in
 // one of two views: the base view, the 60 Hz tick's own (what the step computed), read by what runs at the 60 Hz
@@ -95,11 +95,3 @@ void SeClockManager_AddViewHook(void (*hook)(unsigned int fast));
 
 // the base view's frame time (the 60 Hz tick's; the clock's while views are off)
 float SeClockManager_BaseFrameTime();
-
-// the base view while it is in scope (a part of a fast update held to the 60 Hz tick), then the view before
-struct SeClockBaseScope
-{
-	unsigned int m_prev;
-	SeClockBaseScope() : m_prev(SeClockManager_UseView(0)) {}
-	~SeClockBaseScope() { SeClockManager_UseView(m_prev); }
-};

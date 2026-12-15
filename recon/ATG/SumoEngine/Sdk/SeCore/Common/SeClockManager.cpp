@@ -36,12 +36,6 @@ static unsigned int SeTickRate_ReadStepMask()
 	return text != 0 && text[0] != 0 ? static_cast<unsigned int>(strtoul(text, 0, 16)) : 0xFFFFFFFFu;
 }
 unsigned int SeTickRate::g_stepServiceMask = SeTickRate_ReadStepMask();
-static unsigned int SeTickRate_ReadUpdate60()
-{
-	const char* const text = getenv("SART_UPDATE60");
-	return text != 0 && text[0] == '1' ? 1u : 0u;
-}
-unsigned int SeTickRate::g_update60 = SeTickRate_ReadUpdate60();
 static unsigned int SeTickRate_ReadHoldMask()
 {
 	const char* const text = getenv("SART_HOLDMASK");
@@ -79,8 +73,6 @@ unsigned int SeTickRate::g_statRespots = 0;
 char SeTickRate::g_statFeel[1024] = {0};
 unsigned int SeTickRate::g_statRace = 0;
 unsigned int SeTickRate::g_clockSteps = 0;
-float SeTickRate::g_renderBehind = 0.0f;
-float SeTickRate::g_renderAhead = 0.0f;
 float SeTickRate::g_renderStepBehind = 0.0f;
 unsigned int SeTickRate::g_renderTick = 0;
 float SeTickRate::g_renderAlpha = 1.0f;

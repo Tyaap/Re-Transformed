@@ -1341,8 +1341,6 @@ void Cache::DebugDump(unsigned int section)
 }
 
 // Not in the original: the node pass's input group (SeTickRate.h), and a measuring switch.
-unsigned int g_SeSceneGraph_FastNodes = 0;
-
 namespace
 {
 	// The node classes updated at every fast tick: those whose state the racers or the race meet (the scenery
@@ -1455,7 +1453,7 @@ void Cache::UpdateNodes()
 	}
 	SlTPodArray<SeNodeBase*>& nodes = Cache::ms_tActiveOnUpdateNodeCache;
 	SeNodeBase** const end = nodes.end();
-	if (g_SeSceneGraph_FastNodes == 0 || SeTickRate::TicksPerBaseTick() <= 1)
+	if (SeTickRate::TicksPerBaseTick() <= 1)
 	{
 		for (SeNodeBase** node = nodes.begin(); node != end; ++node)
 		{
@@ -1469,21 +1467,20 @@ void Cache::UpdateNodes()
 	// The animation jobs the last pass queued are waited for and their scratch memory freed first (once a display
 	// frame in the original, which evaluated once a 60 Hz tick).
 	SlAnimManager::EndSync();
-	const unsigned int baseTick = SeTickRate::IsBaseTick() ? 1u : 0u;
 	for (SeNodeBase** node = nodes.begin(); node != end; ++node)
 	{
 		if (SceneNodes_Fast(*node))
 		{
 			SceneNodes_Update(*node);
-			if (baseTick == 0)
+			if (!SeTickRate::IsBaseTick())
 			{
 				++SeTickRate::g_statFastTickNodes;
 			}
 		}
 	}
-	if (baseTick != 0)
+	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	if (held.m_runs != 0)
 	{
-		SeClockBaseScope base;
 		for (SeNodeBase** node = nodes.begin(); node != end; ++node)
 		{
 			if (!SceneNodes_Fast(*node))
