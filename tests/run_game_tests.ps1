@@ -42,6 +42,7 @@ param(
     [switch]$Cursor,  # the mouse cursor moved round a circle, three seconds a turn (SART_TESTCURSOR), not by the mouse
     [switch]$Menu,  # the main menu instead of a race (SART_AUTOMENU): the highlight steps along the entries every 1.5 s; capture with "Ns"
     [string]$MenuKeys = "",  # with -Menu: the presses instead (SART_MENUKEYS, see SartTestHooks.h), listed with their times to menu.txt
+    [switch]$KeyTaps,  # with -Menu: no scripted presses; short down / up arrow taps made at the keyboard's read (SART_KEYTAPS), each to be taken by the menus
     [switch]$Steam,  # Steam on (SteamAppId set, as steam_appid.txt would): the game is started in its folder, which has none
     [switch]$TexCheck,  # each texture also made by D3DX (d3dx9_43.dll from the DirectX runtime) and compared with the game's (SART_TEXCHECK, SlDdsTexture_Platform.h)
     [switch]$StuntTest,  # car 0 given a stunt key pressed in the air, held 45 ms then flicked 10 ms in turn, and its stunts' starts timed (SART_STUNTTEST, RaceHandler.cpp)
@@ -174,7 +175,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "SART_HUDFRAME", "SART_STUNTTEST", "DXVK_LOG_PATH", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_KEYTAPS", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "SART_HUDFRAME", "SART_STUNTTEST", "DXVK_LOG_PATH", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     # Vulkan is the game's default renderer: a mode that does not ask for it runs on Direct3D 9, so its results stay
@@ -207,6 +208,10 @@ foreach ($mode in $Modes.Split(",")) {
         [Environment]::SetEnvironmentVariable("SART_AUTOMENU", "1", "Process")
         [Environment]::SetEnvironmentVariable("SART_MENULOG", (Join-Path $dir "menu.txt"), "Process")
         if ($MenuKeys -ne "") { [Environment]::SetEnvironmentVariable("SART_MENUKEYS", $MenuKeys, "Process") }
+        if ($KeyTaps) {
+            [Environment]::SetEnvironmentVariable("SART_KEYTAPS", "1", "Process")
+            if ($MenuKeys -eq "") { [Environment]::SetEnvironmentVariable("SART_MENUKEYS", "W", "Process") }
+        }
     }
     if ($Cursor) { [Environment]::SetEnvironmentVariable("SART_TESTCURSOR", "1", "Process") }
     $texCheckPath = Join-Path $dir "texcheck.txt"
@@ -443,7 +448,15 @@ foreach ($mode in $Modes.Split(",")) {
     # frames): with -Hud the racing HUD's markers (name tags, reticles) must have been moved; the rest is shown
     # the menu presses ("<seconds since the start> <button> <scenes>"), for choosing capture times
     $menuLog = Join-Path $dir "menu.txt"
-    if (Test-Path $menuLog) { foreach ($line in Get-Content $menuLog) { $report.Add("    menu press: " + $line) } }
+    if (Test-Path $menuLog) { foreach ($line in Get-Content $menuLog) { if ($line -notmatch "^keytaps") { $report.Add("    menu press: " + $line) } } }
+    # the key taps ("keytaps <taps> <taken>", after each tap): every tap must reach the menus (a tap's release may fall
+    # after the last update, so one short)
+    if ($KeyTaps) {
+        $tapLine = @(if (Test-Path $menuLog) { Get-Content $menuLog | Where-Object { $_ -match "^keytaps" } }) | Select-Object -Last 1
+        $taps = 0; $taken = 0
+        if ($tapLine -match "^keytaps ([0-9]+) ([0-9]+)") { $taps = [int]$Matches[1]; $taken = [int]$Matches[2] }
+        Result $mode "keyboard taps taken" ($taps -ge 10 -and $taken -ge $taps - 1 -and $taken -le $taps) ("{0} of {1} taps taken by the menus" -f $taken, $taps)
+    }
     $hudLines = @([regex]::Matches($text, "(?m)^# hud ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($hudLines.Count -gt 0) {
         $sum = @(0, 0, 0, 0)

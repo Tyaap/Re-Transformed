@@ -369,10 +369,21 @@ void SlInput_EndRead(unsigned int baseRead)
 	}
 	// (the reads run in the fast view)
 	SlInput_UseView(1);
+	// the devices read: the list's and the pads' menu pads (SlInput_Platform::Update reads them, the menus read their
+	// presses)
+	std::vector<SlInputDevice*> devices(SlInput::m_Device->begin(), SlInput::m_Device->end());
+	for (unsigned int i = 0; i < 4; ++i)
+	{
+		SlInputDevice* const pad = g_InputDevicesByPad[i];
+		if (pad != 0 && std::find(devices.begin(), devices.end(), pad) == devices.end())
+		{
+			devices.push_back(pad);
+		}
+	}
 	// views of devices gone are dropped
 	for (size_t i = 0; i < g_SlInput_views.size();)
 	{
-		if (std::find(SlInput::m_Device->begin(), SlInput::m_Device->end(), g_SlInput_views[i]->m_pDevice) == SlInput::m_Device->end())
+		if (std::find(devices.begin(), devices.end(), g_SlInput_views[i]->m_pDevice) == devices.end())
 		{
 			delete g_SlInput_views[i];
 			g_SlInput_views.erase(g_SlInput_views.begin() + i);
@@ -380,7 +391,7 @@ void SlInput_EndRead(unsigned int baseRead)
 		}
 		++i;
 	}
-	for (SlInputDeviceVector::iterator it = SlInput::m_Device->begin(); it != SlInput::m_Device->end(); ++it)
+	for (std::vector<SlInputDevice*>::iterator it = devices.begin(); it != devices.end(); ++it)
 	{
 		SlInputDevice* const device = *it;
 		const unsigned int keyboard = SlInput_IsKeyboard(device) ? 1u : 0u;

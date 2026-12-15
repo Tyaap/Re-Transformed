@@ -26,6 +26,9 @@
 //                    from and saved to in place of the Steam cloud's (which a test run never touches); with Steam off
 //                    too (the guest loads it), so a race with the profile pushes no stats
 //   SART_MENULOG     with SART_AUTOMENU: a file the presses are listed to ("<seconds since the start> <key> <scenes>")
+//   SART_KEYTAPS     nonzero, with SART_AUTOMENU: from 12 s on, short down / up arrow taps made at the keyboard's
+//                    read (SlKeyboard_Platform::ProcessKeys) and counted with the menu presses taken from them
+//                    (cFrontEndManager.cpp: cFrontEndManager_KeyTapsTaken; "keytaps <taps> <taken>" in SART_MENULOG)
 //   SART_RESPOT      "seconds,seconds,...": the first car is respotted 6 m back at those times after racing
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
 //   SART_ALLSTAR     "seconds,seconds,...": the first car is given the all star power at those times after racing

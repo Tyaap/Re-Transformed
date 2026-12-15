@@ -190,7 +190,6 @@ void SlGamepad::UpdateState(unsigned int buttons, const float* analogs)
 
 void SlGamepad::ResetState(unsigned int channel)
 {
-	SlInput_ViewReset(this);  // not in the original: the input's views (SlInput.h)
 	SlPadChannelState& state = m_pPadChannels[SlInputDevice::GetCleanedFocusChannel(channel)];
 	state.m_rawButtons = 0;
 	state.m_held = 0;
@@ -211,6 +210,12 @@ void SlGamepad::SetFocusChannel(unsigned int channel)
 	memcpy(to.m_analogs, from.m_analogs, sizeof(to.m_analogs));
 	to.m_held = from.m_held;
 	m_pressedSinceFocus = ~from.m_held;
+	// not in the original: the input's views (SlInput.h) dropped when the focus moves; not when it stays (the menu
+	// pad sets its focus at every read, which would drop the presses the views keep for the 60 Hz tick)
+	if (GetCleanedFocusChannel(channel) != GetCleanedFocusChannel(m_focusChannel))
+	{
+		SlInput_ViewReset(this);
+	}
 	ResetState(m_focusChannel);
 	m_focusChannel = channel;
 }
@@ -230,6 +235,7 @@ void SlGamepad::Close()
 
 void SlGamepad::ResetStates()
 {
+	SlInput_ViewReset(this);  // not in the original: the input's views (SlInput.h)
 	for (unsigned int channel = 0; channel < m_numChannels; ++channel)
 	{
 		ResetState(channel);

@@ -58,6 +58,7 @@ SlInputDevice* SlInput_GetMotionDevice(unsigned int index);  // 0x00415360
 void SlGamepadVirtual_SetKeyboardDefaults(SlGamepadVirtual_Platform* pad, SlInputDevice* device);  // 0x0060FBE0
 
 // Not in the original: the input read at every fast tick (SeTickRate.h: the whole update at the fast rate). A device's
+// (the device list's, and the pads' menu pads, g_InputDevicesByPad, which the menus read)
 // state (its focus channel's pad record or keyboard record) is then shown in one of two views: the fast view, the last
 // read's (its presses and releases those since the read before), and the base view for what still runs once a 60 Hz
 // tick: the state at the read that began the tick, its presses and releases all those since the base view before (a
@@ -68,5 +69,5 @@ void SlGamepadVirtual_SetKeyboardDefaults(SlGamepadVirtual_Platform* pad, SlInpu
 void SlInput_SetViewsOn(unsigned int on);
 void SlInput_EndRead(unsigned int baseRead);
 void SlInput_UseView(unsigned int fast);
-// the device's state was reset: its views are dropped (both are the reset state)
+// the device's state was reset (all its channels, or its focus moved): its views are dropped (both are the reset state)
 void SlInput_ViewReset(SlInputDevice* device);

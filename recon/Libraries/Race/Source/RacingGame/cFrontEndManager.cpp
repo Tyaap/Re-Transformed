@@ -44,6 +44,8 @@
 #include "Libraries/SumoPlatform/Common/SumoUserManager.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlInput/Common/SlInput.h"
+#include <chrono>
+#include "SlInput/Common/SlKeyboardRecord.h"
 #include "Libraries/Race/Source/GameDataLoader.h"
 #include "Libraries/Race/Source/UserManager.h"
 #include "Libraries/Race/Source/User.h"
@@ -177,6 +179,94 @@ namespace
 		bool m_started;
 	};
 	MenuScript g_menuScript = { 0, 0, 0, 0, 0, 0, 0, false };
+
+	}
+	extern int (*g_SlKeyboard_Platform_testHeldKey)();
+	namespace
+	{
+	// Not in the original: SART_KEYTAPS (with SART_AUTOMENU), short taps of the keyboard's down and up arrows made
+	// at the keyboard's read (SlKeyboard_Platform::ProcessKeys), as a player's are, from 12 s after the menus start:
+	// each held 15 to 110 ms, 0.45 to 0.75 s apart; the taps and the presses the menus took from them (one update
+	// with the direction in the master's buttons) are listed to SART_MENULOG ("keytaps <taps> <taken>")
+	struct KeyTaps
+	{
+		__int64 m_frequency;
+		__int64 m_begin;
+		__int64 m_pressStart;
+		__int64 m_pressEnd;
+		unsigned int m_taps;
+		unsigned int m_taken;
+		unsigned int m_random;
+		int m_key;
+	};
+	KeyTaps g_keyTaps = { 0, 0, 0, 0, 0, 0, 12345u, -1 };
+
+	__int64 cFrontEndManager_KeyTapNow()
+	{
+		return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+	}
+
+	int cFrontEndManager_KeyTapKey()
+	{
+		KeyTaps& taps = g_keyTaps;
+		struct { __int64 QuadPart; } now = { cFrontEndManager_KeyTapNow() };
+		if (now.QuadPart < taps.m_begin)
+		{
+			return -1;
+		}
+		if (taps.m_pressEnd != 0 && now.QuadPart >= taps.m_pressEnd)
+		{
+			taps.m_pressEnd = 0;
+			taps.m_random = taps.m_random * 1103515245u + 12345u;
+			const double gap = 0.45 + static_cast<double>((taps.m_random >> 8) & 0xFFFF) / 65536.0 * 0.3;
+			taps.m_pressStart = now.QuadPart + static_cast<__int64>(gap * static_cast<double>(taps.m_frequency));
+		}
+		if (taps.m_pressEnd == 0 && now.QuadPart >= taps.m_pressStart)
+		{
+			taps.m_random = taps.m_random * 1103515245u + 12345u;
+			const double hold = 0.015 + static_cast<double>((taps.m_random >> 8) & 0xFFFF) / 65536.0 * 0.095;
+			taps.m_pressEnd = now.QuadPart + static_cast<__int64>(hold * static_cast<double>(taps.m_frequency));
+			taps.m_key = (taps.m_taps & 1) != 0 ? kSlKey_Up : kSlKey_Down;
+			++taps.m_taps;
+		}
+		return taps.m_pressEnd != 0 ? taps.m_key : -1;
+	}
+
+	void cFrontEndManager_KeyTapsTaken(const cFrontEndManager& manager)
+	{
+		static int s_on = -1;
+		if (s_on < 0)
+		{
+			s_on = SartTestHooks::AutoMenu() != 0 && SartTestHooks::ReadEnv("SART_KEYTAPS", 0) != 0 ? 1 : 0;
+			if (s_on != 0)
+			{
+				g_keyTaps.m_frequency = 1000000;
+				g_keyTaps.m_begin = cFrontEndManager_KeyTapNow() + 12 * g_keyTaps.m_frequency;
+				g_keyTaps.m_pressStart = g_keyTaps.m_begin;
+				g_SlKeyboard_Platform_testHeldKey = &cFrontEndManager_KeyTapKey;
+			}
+		}
+		if (s_on == 0)
+		{
+			return;
+		}
+		unsigned int taken = 0;
+		for (unsigned int pad = 0; pad < 4; ++pad)
+		{
+			taken |= manager.m_controllerState[pad] & (cFrontEndManager::Button_Up | cFrontEndManager::Button_Down);
+		}
+		if (taken != 0)
+		{
+			++g_keyTaps.m_taken;
+		}
+		static unsigned int s_logged = 0;
+		if (g_menuScript.m_pLog != 0 && g_keyTaps.m_taps != s_logged && g_keyTaps.m_pressEnd == 0)
+		{
+			s_logged = g_keyTaps.m_taps;
+			fprintf(g_menuScript.m_pLog, "keytaps %u %u\n", g_keyTaps.m_taps, g_keyTaps.m_taken);
+			fflush(g_menuScript.m_pLog);
+		}
+	}
 
 	// the next token's button and count (W: none), false at the end of the script
 	bool cFrontEndManager_NextMenuKey(MenuScript& script)
@@ -2170,6 +2260,7 @@ void cFrontEndManager::OnUpdate()
 	m_p3dManager->Update();
 	m_pNetwork->Update();
 	UpdateControllers(m_controllerPad, true);
+	cFrontEndManager_KeyTapsTaken(*this);  // not in the original: a test run's key taps (SART_KEYTAPS)
 	{
 		// not in the original: a test run's presses, the master's pad or ("2A") a pad after it
 		const unsigned int press = cFrontEndManager_MenuPress(*this);

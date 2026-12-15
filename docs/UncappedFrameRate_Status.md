@@ -337,6 +337,12 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   setup wait, the viewer's crowd timer and the All-Stars and Panza hide delays count `Ticks(n, PartN(kPart_Race))`;
   the conga line's stretch, join and follow blends use `Factor`/`Fraction`.
 - Input is read at every fast tick. Held code sees the base view with all presses since the last base view.
+  The views also cover the pads' menu pads (`g_InputDevicesByPad`, read by `SlInput_Platform::Update` and not in
+  the device list), which the menus read. Without that, and with the menu pad's focus set at every read dropping
+  its views (`SlGamepad::SetFocusChannel` now drops them only when the focus moves), the menus saw only the presses
+  of the read just before their 60 Hz update: about a third of keyboard taps were lost. `-Menu -KeyTaps`
+  (`SART_KEYTAPS`) taps the arrow keys at the keyboard's read, 15 to 110 ms held, and fails unless the menus take
+  every tap (before: 10 of 57; now all, at 240 Hz, 144 Hz frames and 60 Hz).
 - Test switches: `SART_UPDATE60=1` holds every manager to the 60 Hz tick (the earlier behaviour).
   `SART_HOLDMASK=<hex>` holds parts for bisecting (bits: 0 racer, 1 behaviour, 2 services, 3 world, 4 race). The
   `# aistunt` log line counts AI stunts.
