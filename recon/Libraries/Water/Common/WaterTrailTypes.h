@@ -19,6 +19,12 @@ class SlRenderContext;
 class WaterRenderNode;
 class WaterTrailDefinitionNode;
 const unsigned int kWaterTrailSegmentRows = 48;
+// the segments all the boats' trails share, and the streams that hold every one of them full. Not the original's: its
+// 64 ran out with ten boats at speed (a segment is kept three seconds past its newest point), and a boat that found
+// none left no trail until one came back
+const unsigned int kWaterTrailPoolSegments = 256;
+const unsigned int kWaterTrailStreamVertices = kWaterTrailPoolSegments * kWaterTrailSegmentRows;
+const unsigned int kWaterTrailStreamIndices = kWaterTrailPoolSegments * (kWaterTrailSegmentRows - 3) * 4;
 
 struct WaterTrailSegment
 {
@@ -86,6 +92,7 @@ struct WaterTrail_Platform
 	unsigned int m_vertexCount; // +0x04
 	unsigned int m_firstVertex; // +0x08
 	unsigned int m_firstIndex; // +0x0C
+	unsigned int m_indexCount; // not in the original: the indices written (Render)
 };
 
 class WaterTrail

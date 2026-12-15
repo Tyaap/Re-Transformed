@@ -105,15 +105,25 @@ void BoatShadowRenderable::Render(SlRenderContext& context, unsigned int)
 	{
 		return;
 	}
-	// not in the original: the quad is laid at the update's boat and water; it is drawn moved on by its move between
-	// the last two updates, at its speed, by how far the frame is past the last (the scene object's matrix is the
-	// identity)
+	// not in the original: the quad is laid at the update's boat and water; each corner is drawn moved on by its own
+	// move between the last two updates, by how far the frame is past the last. The move goes into the corners
+	// themselves: the shadow's shader takes them as world positions and ignores the world matrix
 	const float offset = SeTickRate::FrameOffsetSince(m_lastTick);
 	const float shift = m_moveTicks != 0
 		? SeTickRate::ClampFrameOffset(offset) * static_cast<float>(SeTickRate::g_rate) / static_cast<float>(m_moveTicks) : 0.0f;
-	SlSimdMath::SlMatrix4 world = g_SlMatrix4_Identity;
-	(SlSimdMath::SlVec(m_tickMove) * SlSimdMath::SlVec::Splat(shift) + SlSimdMath::SlVec(g_SlMatrix4_Identity.row[3])).Store(world.row[3]);
-	SlModelLibrary::SetWorldMatrix(context, world);
+	if (m_written == 0 || m_writtenShift != shift)
+	{
+		using SlSimdMath::SlVec;
+		SlSimdMath::SlVector4 corners[4];
+		for (unsigned int i = 0; i < 4; ++i)
+		{
+			const SlVec corner = SlVec(m_corners[i]) + SlVec(m_cornerMoves[i]) * SlVec::Splat(shift);
+			SlSimdMath::SetW(corner, SlSimdMath::Max(SlSimdMath::Min(SlSimdMath::SplatW(corner), SlVec(g_SlVector4_One)), SlVec::Zero())).Store(corners[i]);
+		}
+		UpdateVertices(context, corners);
+		m_written = 1;
+		m_writtenShift = shift;
+	}
 	SlRenderState* const state = m_material->m_stateCount != 0 ? m_material->m_pStates : 0;
 	SlRenderStateManager::PushState(context, *state, 1);
 	m_material->Set(context, 0, 0);
@@ -202,25 +212,27 @@ inline BoatShadowUpdate::BoatShadowUpdate()
 	SlSimdMath::SlVec(SlSimdMath::cZero).Store(m_sphere.m_sphere);
 }
 
-void BoatShadow::OnUpdate(SlRenderContext& context, void* payload)
+void BoatShadow::OnUpdate(SlRenderContext&, void* payload)
 {
 	const BoatShadowUpdate* const update = static_cast<const BoatShadowUpdate*>(payload);
-	m_pRenderable->UpdateVertices(context, update->m_corners);
-	// not in the original: the quad's move over the last tick, for the frames drawn after it (BoatShadowRenderable::
-	// Render); none after a gap, or over 3 units (a jump)
+	// not in the original: the corners' moves over the last tick, for the frames drawn after it; none after a gap, or
+	// over 3 units (a jump). The stream is filled when the quad is drawn (BoatShadowRenderable::Render)
 	{
 		using SlSimdMath::SlVec;
 		BoatShadowRenderable* const renderable = m_pRenderable.Get();
-		const SlVec centre = SlSimdMath::ClearW((SlVec(update->m_corners[0]) + SlVec(update->m_corners[1]) + SlVec(update->m_corners[2])
-			+ SlVec(update->m_corners[3])) * SlVec::Splat(0.25f));
-		const SlVec move = centre - SlVec(renderable->m_lastCentre);
 		const unsigned int ticks = update->m_tick - renderable->m_lastTick;
-		const unsigned int measured = renderable->m_hasCentre != 0 && update->m_follows != 0 && ticks != 0 && SlSimdMath::LengthSq3(move).X() < 9.0f;
-		(measured != 0 ? move : SlVec::Zero()).Store(renderable->m_tickMove);
-		renderable->m_moveTicks = measured != 0 ? ticks : 0u;
-		centre.Store(renderable->m_lastCentre);
+		bool measured = renderable->m_hasCorners != 0 && update->m_follows != 0 && ticks != 0;
+		for (unsigned int i = 0; i < 4; ++i)
+		{
+			const SlVec move = SlVec(update->m_corners[i]) - SlVec(renderable->m_corners[i]);
+			measured = measured && SlSimdMath::LengthSq3(move).X() < 9.0f;
+			move.Store(renderable->m_cornerMoves[i]);
+			renderable->m_corners[i] = update->m_corners[i];
+		}
+		renderable->m_moveTicks = measured ? ticks : 0u;
 		renderable->m_lastTick = update->m_tick;
-		renderable->m_hasCentre = 1;
+		renderable->m_hasCorners = 1;
+		renderable->m_written = 0;
 	}
 	m_pSceneObject->m_boundingSphere = update->m_sphere.m_sphere;
 	m_pSceneObject->UpdateCullSphere();
@@ -258,10 +270,13 @@ void BoatShadowRenderable::OnDestroyStaticData(SlRenderContext&, void*)
 
 // The renderable.
 BoatShadowRenderable::BoatShadowRenderable()
-	: m_passFlags(4), m_buffer(0), m_hasCentre(0), m_lastTick(0), m_moveTicks(0)
+	: m_passFlags(4), m_buffer(0), m_hasCorners(0), m_lastTick(0), m_moveTicks(0), m_written(0), m_writtenShift(0.0f)
 {
-	SlSimdMath::SlVec::Zero().Store(m_lastCentre);
-	SlSimdMath::SlVec::Zero().Store(m_tickMove);
+	for (unsigned int i = 0; i < 4; ++i)
+	{
+		SlSimdMath::SlVec::Zero().Store(m_corners[i]);
+		SlSimdMath::SlVec::Zero().Store(m_cornerMoves[i]);
+	}
 }
 
 // Places the quad under the boat: when the water is found under all four corners, the render

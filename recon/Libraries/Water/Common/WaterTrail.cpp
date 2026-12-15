@@ -46,7 +46,6 @@ WaterTrailSegment* WaterTrailPool_PopFree(Water13Simulation* simulation); // 0x0
 
 namespace
 {
-	const unsigned int kWaterTrailPoolSegments = 64;
 	const unsigned int kWaterTask_External = 0x80000000;
 }
 
@@ -537,13 +536,13 @@ void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segme
 	{
 		return;
 	}
-	if (*indexCursor + (segment->m_job.m_count * 3 - 9) * 4 >= 12276)
+	if (*indexCursor + (segment->m_job.m_count * 3 - 9) * 4 > kWaterTrailStreamIndices)
 	{
 		SlDebugPrintfNoLevel("Trail Index Buffer Overflow\n");
 		return;
 	}
 	const unsigned int firstVertex = *vertexCursor;
-	if (segment->m_job.m_count + firstVertex >= 3072)
+	if (segment->m_job.m_count + firstVertex > kWaterTrailStreamVertices)
 	{
 		SlDebugPrintfNoLevel("Trail Vertex Buffer Overflow\n");
 		return;
@@ -681,6 +680,20 @@ void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segme
 	}
 }
 
+// Not from the original game: a box in the water's space taken to the world's and added to another. The scene culls
+// the trail by a sphere in the world (the node's matrix is the identity); the original gave it the water's space, so on
+// water placed away from the origin a trail was drawn or not by whether some other place was in view.
+static void WaterTrail_GrowBounds(__m128& low, __m128& high, const SlSimdMath::SlVec& boxLow, const SlSimdMath::SlVec& boxHigh, const SlSimdMath::SlMatrix4& matrix)
+{
+	using namespace SlSimdMath;
+	const SlVec half = SlVec::Splat(0.5f);
+	const SlVec centre = TransformPoint((boxLow + boxHigh) * half, matrix);
+	const SlVec size = (boxHigh - boxLow) * half;
+	const SlVec reach = SplatX(size) * Abs(SlVec(matrix.row[0])) + SplatY(size) * Abs(SlVec(matrix.row[1])) + SplatZ(size) * Abs(SlVec(matrix.row[2]));
+	low = Min(centre - reach, low).m;
+	high = Max(centre + reach, high).m;
+}
+
 // every segment of a trail written out, and its node's sphere made to enclose them
 void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int* indexCursor, WaterTrailVertex* vertices, unsigned short* indices)
 {
@@ -726,8 +739,7 @@ void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int
 	do
 	{
 		WaterTrail_FillSegment(vertices, segment, vertexCursor, &baseVertex, indexCursor, indices);
-		low = SlSimdMath::Min(SlSimdMath::SlVec(segment->m_boundsMin), low).m;
-		high = SlSimdMath::Max(SlSimdMath::SlVec(segment->m_boundsMax), high).m;
+		WaterTrail_GrowBounds(low, high, SlSimdMath::SlVec(segment->m_boundsMin), SlSimdMath::SlVec(segment->m_boundsMax), segment->m_pSimulation->m_matrix);
 		segment = segment->m_pNext;
 	} while (segment != 0);
 	if (pinned)
@@ -735,8 +747,8 @@ void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int
 		const unsigned int row = head->m_job.m_count - 3;
 		for (unsigned int i = 0; i < 3; ++i)
 		{
-			low = SlSimdMath::Min(SlSimdMath::SlVec(head->m_positions[row + i]), low).m;
-			high = SlSimdMath::Max(SlSimdMath::SlVec(head->m_positions[row + i]), high).m;
+			const SlSimdMath::SlVec point(head->m_positions[row + i]);
+			WaterTrail_GrowBounds(low, high, point, point, head->m_pSimulation->m_matrix);
 			head->m_positions[row + i] = savedHead[i];
 		}
 	}

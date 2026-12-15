@@ -56,14 +56,16 @@ public:
 	int m_buffer; // +0x34 the stream in use
 	SlResPtr<SlMaterial2> m_material; // +0x38
 	SlResPtr<SlVertexStream> m_streams[2]; // +0x3C
-	// not in the original (render thread): the quad drawn at the frame's time. The middle of the last update's corners,
-	// and how far it moved since the update before (zero after a gap or a jump), the last update's tick and the
-	// ticks between the two (SeTickRate::g_simTick)
-	SlSimdMath::SlVector4 m_lastCentre;
-	SlSimdMath::SlVector4 m_tickMove;
-	unsigned int m_hasCentre;
+	// not in the original (render thread): the quad drawn at the frame's time. The last update's corners and how far
+	// each moved (and its strength changed) since the update before (zero after a gap or a jump), the last update's
+	// tick and the ticks between the two (SeTickRate::g_simTick), and how far on the stream in use holds the corners
+	SlSimdMath::SlVector4 m_corners[4];
+	SlSimdMath::SlVector4 m_cornerMoves[4];
+	unsigned int m_hasCorners;
 	unsigned int m_lastTick;
 	unsigned int m_moveTicks;
+	unsigned int m_written; // 0: the corners have changed since the stream was filled
+	float m_writtenShift;
 };
 
 // A scene entity that draws a renderable (0xE0 bytes, 16-byte aligned, from the scene allocator).
