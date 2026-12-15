@@ -386,8 +386,12 @@ void SeInstanceParticleReferenceNode::OnUpdatedWorldMatrix()
 			SlSimdMath::Multiply(inverse, m_world).Store(m_relativeToSystem);
 		}
 	}
-	SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnUpdateTask, &m_world, sizeof(m_world));
-	g_SeParticleReference_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
+	// not in the original: under the tick loop the display frame sends it (InterpolateRenderFrame)
+	if (SeTickRate::g_tickLoop == 0)
+	{
+		SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnUpdateTask, &m_world, sizeof(m_world));
+	}
+	g_SeParticleReference_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick, SeTickRate::g_tickLoop);
 }
 
 void SeInstanceParticleReferenceNode::OnSceneManager_Task(SlRenderContext& context, const SlSimdMath::SlMatrix4& world, unsigned int flags)

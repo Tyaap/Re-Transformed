@@ -601,6 +601,58 @@ namespace
 		CHECK(sent.m_count == 10 && set.Count() == 1);
 	}
 
+	// worlds the caller did not send (Record's owed): the next frame sends each of them, once
+	void TestSetOwed()
+	{
+		SeInterpolation::Set set;
+		int node = 0;
+		void* const key = &node;
+		float a[16], b[16], c[16];
+		MakeWorld(a, 0.0f, 0, 1, 0, 1, 1, 1, 0, 0, 0);
+		MakeWorld(b, 0.0f, 0, 1, 0, 1, 1, 1, 1, 0, 0);
+		MakeWorld(c, 0.0f, 0, 1, 0, 1, 1, 1, 2, 0, 0);
+		Sent sent;
+		memset(&sent, 0, sizeof(sent));
+		// first sight: as it is, once
+		set.Record(key, a, 1, 1);
+		set.Emit(1, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 1 && SameMatrix(sent.m_last, a));
+		set.Emit(1, 0.7f, &RecordSink, &sent);
+		CHECK(sent.m_count == 1);
+		// several ticks before a frame: only the last, blended from the one before it
+		set.Record(key, b, 2, 1);
+		set.Record(key, a, 3, 1);
+		set.Record(key, c, 4, 1);
+		set.Emit(4, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 2 && Near(sent.m_last[12], 1.0f, 1e-6));
+		// then its final matrix once
+		set.Emit(5, 0.5f, &RecordSink, &sent);
+		set.Emit(5, 0.7f, &RecordSink, &sent);
+		CHECK(sent.m_count == 3 && SameMatrix(sent.m_last, c));
+		// moved, then still for longer than its blend before the frame: as it is
+		set.Record(key, a, 6, 1);
+		set.Emit(40, 0.5f, &RecordSink, &sent);
+		set.Emit(40, 0.7f, &RecordSink, &sent);
+		CHECK(sent.m_count == 4 && SameMatrix(sent.m_last, a));
+		// the same world written again: sent once more, as the tick did
+		set.Record(key, a, 41, 1);
+		set.Emit(41, 0.5f, &RecordSink, &sent);
+		set.Emit(41, 0.7f, &RecordSink, &sent);
+		CHECK(sent.m_count == 5 && SameMatrix(sent.m_last, a));
+		// a jump: the new world at once
+		set.Snap(key, 42);
+		set.Record(key, c, 42, 1);
+		set.Emit(42, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 6 && SameMatrix(sent.m_last, c));
+		// removed before the frame: never sent; its place taken by another node owes nothing of it
+		set.Record(key, a, 43, 1);
+		set.Remove(key);
+		int other = 0;
+		set.Record(&other, b, 43);
+		set.Emit(43, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 6);
+	}
+
 	void TestSetMany()
 	{
 		SeInterpolation::Set set;
@@ -672,6 +724,7 @@ int main()
 	TestBlendMidpoints();
 	TestBlendSnaps();
 	TestSetLifecycle();
+	TestSetOwed();
 	TestSetMany();
 	printf("%d checks, %d failed\n", g_checks, g_failures);
 	return g_failures != 0 ? 1 : 0;

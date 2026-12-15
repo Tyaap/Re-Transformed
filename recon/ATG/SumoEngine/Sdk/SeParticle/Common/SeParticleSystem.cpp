@@ -1127,8 +1127,14 @@ namespace
 	SeInterpolation::Set g_SeParticleSystem_Interpolation;
 }
 
+// (not in the original: under the tick loop the display frame sends it, InterpolateRenderFrame)
 void SeInstanceParticleSystemNode::OnUpdatedWorldMatrix()
 {
+	g_SeParticleSystem_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick, SeTickRate::g_tickLoop);
+	if (SeTickRate::g_tickLoop != 0)
+	{
+		return;
+	}
 	SeParticleSystemSceneUpdate* const update =
 		SeQueueMemberRenderCommand<SeInstanceParticleSystemNode, SeParticleSystemSceneUpdate>(this, &SeInstanceParticleSystemNode::OnUpdateForSceneManagerTask);
 	update->m_hasBounds = 1;
@@ -1148,7 +1154,6 @@ void SeInstanceParticleSystemNode::OnUpdatedWorldMatrix()
 		update->m_hasBounds = 0;
 	}
 	RenderCommand_Submit(update);
-	g_SeParticleSystem_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
 }
 
 // the blended world of one system for this display frame, with the bounds the tick sent (the scene task only

@@ -289,11 +289,17 @@ namespace SeInterpolation
 
 		unsigned int Count() const { return m_live; }
 
-		// the node's world was written in simulation tick 'tick' (and sent to the renderer as is)
-		void Record(void* key, const float* world, unsigned int tick)
+		// The node's world was written in simulation tick 'tick'. owed 0: the caller sent it to the renderer as is.
+		// owed 1: it did not, and the next Emit sends the node's world whatever it did since (blended, or as it is):
+		// of the ticks between two display frames only the last is sent.
+		void Record(void* key, const float* world, unsigned int tick, unsigned int owed = 0)
 		{
 			Advance(tick);
 			unsigned int index = Find(key);
+			if (index != kNone && owed != 0)
+			{
+				Owe(index);
+			}
 			if (index == kNone)
 			{
 				index = Insert(key);
@@ -306,6 +312,10 @@ namespace SeInterpolation
 				entry.m_span = 1;
 				entry.m_listed = 1;
 				PushRef(m_moved, index);
+				if (owed != 0)
+				{
+					Owe(index);
+				}
 				return;
 			}
 			Entry& entry = m_pEntries[index];
@@ -392,6 +402,7 @@ namespace SeInterpolation
 				}
 				sink(entry.m_key, entry.m_curr, context);
 				entry.m_renderBlended = 0;
+				entry.m_owed = 0;
 			}
 			float world[16];
 			for (unsigned int i = 0; i < m_moved.Size(); ++i)
@@ -416,15 +427,30 @@ namespace SeInterpolation
 				{
 					sink(entry.m_key, world, context);
 					entry.m_renderBlended = 1;
+					entry.m_owed = 0;
 					m_blendedNext.Push(ref);
 				}
-				else if (entry.m_renderBlended != 0)
+				else if (entry.m_renderBlended != 0 || entry.m_owed != 0)
 				{
-					// blended on an earlier frame of this tick
+					// blended on an earlier frame of this tick, or not sent yet
 					sink(entry.m_key, entry.m_curr, context);
 					entry.m_renderBlended = 0;
+					entry.m_owed = 0;
 				}
 			}
+			// the worlds still owed: nodes that moved in a tick before the last, or were written the same world again
+			for (unsigned int i = 0; i < m_owed.Size(); ++i)
+			{
+				const Ref ref = m_owed[i];
+				Entry& entry = m_pEntries[ref.m_index];
+				if (entry.m_generation == ref.m_generation && entry.m_owed != 0)
+				{
+					sink(entry.m_key, entry.m_curr, context);
+					entry.m_renderBlended = 0;
+					entry.m_owed = 0;
+				}
+			}
+			m_owed.Clear();
 			m_blended.Swap(m_blendedNext);
 		}
 
@@ -439,6 +465,7 @@ namespace SeInterpolation
 			}
 			m_moved.Clear();
 			m_blended.Clear();
+			m_owed.Clear();
 		}
 
 	private:
@@ -457,6 +484,7 @@ namespace SeInterpolation
 			unsigned int m_renderBlended;   // the renderer holds a blend, not m_curr (the entry is in m_blended)
 			unsigned int m_span;            // the ticks from m_prev's to m_curr's (1 to MaxSpan())
 			unsigned int m_listed;          // in m_moved
+			unsigned int m_owed;            // the renderer has not been sent m_curr (the entry is in m_owed)
 		};
 
 		struct Ref
@@ -490,6 +518,15 @@ namespace SeInterpolation
 					}
 				}
 				m_moved.Resize(kept);
+			}
+		}
+
+		void Owe(unsigned int index)
+		{
+			if (m_pEntries[index].m_owed == 0)
+			{
+				m_pEntries[index].m_owed = 1;
+				PushRef(m_owed, index);
 			}
 		}
 
@@ -560,6 +597,7 @@ namespace SeInterpolation
 			entry.m_nextFree = kNone;
 			entry.m_renderBlended = 0;
 			entry.m_listed = 0;
+			entry.m_owed = 0;
 			entry.m_span = 1;
 			unsigned int slot = Hash(key) & m_bucketMask;
 			while (m_pBuckets[slot] != kNone)
@@ -629,5 +667,6 @@ namespace SeInterpolation
 		Array<Ref> m_moved;
 		Array<Ref> m_blended;
 		Array<Ref> m_blendedNext;
+		Array<Ref> m_owed;
 	};
 }
