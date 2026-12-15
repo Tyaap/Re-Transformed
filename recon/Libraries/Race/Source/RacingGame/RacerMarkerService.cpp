@@ -176,7 +176,9 @@ void RacerMarkers::RacerMarkerService::UpdateService(float dt)
 		Update(dt);
 		return;
 	}
-	m_frameUpdate = SeTickRate::g_slowUpdates + 1;
+	// (at every fast tick, the service updating at each: SeTickRate::UpdateEndStamp, so the frames between the fast
+	// ticks place the markers too)
+	m_frameUpdate = SeTickRate::UpdateEndStamp();
 }
 
 // The sort order of the screen markers (racer markers, incoming weapons): by depth.

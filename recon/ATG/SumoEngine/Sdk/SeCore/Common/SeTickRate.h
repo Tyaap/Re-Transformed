@@ -94,6 +94,13 @@ namespace SeTickRate
 	// physics steps to the end of its post update)
 	extern unsigned int g_slowUpdates;
 	extern unsigned int g_inSlowUpdate;
+	// g_slowUpdates as the display frames after the running update will see it: the update that ends a 60 Hz tick is
+	// counted once it ends (g_inSlowUpdate), an update at an earlier fast tick of the 60 Hz tick is not (its frames
+	// see g_slowUpdates as it is)
+	inline unsigned int UpdateEndStamp()
+	{
+		return g_slowUpdates + (g_inSlowUpdate != 0 ? 1u : 0u);
+	}
 	// self test: entity colour fades sent again moved on to the frame's time
 	extern unsigned int g_statColourBlends;
 	// self test: particle references sent blended

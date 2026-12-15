@@ -60,7 +60,7 @@ public:
 	unsigned int m_suppressed; // +0x8A4
 	int m_canTarget[10]; // +0x8A8
 	float m_weaponFlashTimer; // +0x8D0
-	// not in the original: SeTickRate::g_slowUpdates after the last 60 Hz update that would have updated the service
+	// not in the original: SeTickRate::g_slowUpdates once the last update that updated the service has ended
 	// (its markers are placed at the display frames after it: RacerMarkers_FrameUpdate)
 	unsigned int m_frameUpdate;
 };

@@ -349,6 +349,12 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
 - Collision hits: with the racer, services and world parts all fast, each reader sees the step's own hit. Only the
   vehicle audio, still held, is shown the strongest hit since its last update (`RacerCollisionListener_ShowHeldHits`).
   With any of those parts held, the earlier per-tick strongest-hit view is used.
+- HUD racer markers (name tags, nav arrows): the marker service updates at every fast tick, and each update marked
+  it for the frames after the next 60 Hz tick (`g_slowUpdates + 1`), so the frames between the fast ticks skipped it
+  and drew the markers where the last 60 Hz tick placed them (3 of 4 frames at 240 Hz: jitter against the cars). The
+  mark is now `SeTickRate::UpdateEndStamp()` (`g_slowUpdates` as the frames after the running update see it). The
+  `-Hud` test caught it once its "HUD every frame" check compared no markers at the fast rates: now 22813 moving
+  markers compared at 240 Hz, none held.
 - Messages (`MessageManager`): every sender asks for delivery at the next update (delay 1), which is a deferral and
   not a time, so per tick they simply arrive sooner.
 - Still held, with the reason:
