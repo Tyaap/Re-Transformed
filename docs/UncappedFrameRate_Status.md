@@ -319,6 +319,52 @@ reads systems that tick at 60 Hz (the line tracker, the AI, animation, particles
   240 Hz runs, 1 and 4 players, post the same sounds (stunts, boosts and the rest) in about the same numbers, all
   from the game thread.
 
+## The whole update at the fast rate (done, 2026-12-15)
+
+The managers that ticked at 60 Hz now update at every fast tick, and each part that cannot be converted holds itself
+back (`SeTickRate.h`). The section above describes the earlier split; much of what it kept at 60 Hz has moved since.
+
+- Parts (`SeTickRate::UpdatePart`, `TickPart`): a converted part runs at every fast tick with the fast tick's dt and
+  the clock's fast view. A held part (`kPart_Held`, with its reason in a comment where it is held) runs at the 60 Hz
+  tick's last fast tick (its first for a pre-update part), with the tick's dt and the base view
+  (`SeClockManager_UseView(0)`). The parts are `kPart_Racer` (`Racer::Update`), `kPart_RacerBehaviour` (the player's
+  controls and the AI), `kPart_RacerServices` (services whose `UpdatesEveryTick` is 1), `kPart_World` (cameras,
+  weapons, effects, the mini map, the track's fades) and `kPart_Race` (`RaceHandler::Update`: play time, game types,
+  state machine, director, navigation, cameras, tickers; `GameManager`'s race pre/post updates, users and messages).
+- Converting: every constant that assumed one update per 60 Hz tick goes through the `SeTickRate` helpers
+  (`PerTick`, `Fraction`, `FractionToTarget`, `Factor`, `Ticks`, `NForDt`, `N`, and `PartN` for a part's own count).
+  All of them are exact at n = 1, so rate 60 runs the original arithmetic. Examples: the restart settle frames, the
+  setup wait, the viewer's crowd timer and the All-Stars and Panza hide delays count `Ticks(n, PartN(kPart_Race))`;
+  the conga line's stretch, join and follow blends use `Factor`/`Fraction`.
+- Input is read at every fast tick. Held code sees the base view with all presses since the last base view.
+- Test switches: `SART_UPDATE60=1` holds every manager to the 60 Hz tick (the earlier behaviour).
+  `SART_HOLDMASK=<hex>` holds parts for bisecting (bits: 0 racer, 1 behaviour, 2 services, 3 world, 4 race). The
+  `# aistunt` log line counts AI stunts.
+- Collision hits: with the racer, services and world parts all fast, each reader sees the step's own hit. Only the
+  vehicle audio, still held, is shown the strongest hit since its last update (`RacerCollisionListener_ShowHeldHits`).
+  With any of those parts held, the earlier per-tick strongest-hit view is used.
+- Messages (`MessageManager`): every sender asks for delivery at the next update (delay 1), which is a deferral and
+  not a time, so per tick they simply arrive sooner.
+- Still held, with the reason:
+  - Vehicle and world audio and the doppler: Wwise mixes in 1024-sample frames.
+  - Network and net replay services: the network clock counts 60 Hz ticks.
+  - Motion steering: its 600-sample tilt history; it can't be reached on PC.
+  - The vehicle setups: setting them at every step makes cars drift faster (feel test).
+  - Samples laid a 60 Hz tick apart: skid marks (tips drawn at the frame's time), the boat water trail, the
+    acceleration history and the machine-gun tracer sweeps (the tracers are particles stepped per display frame).
+  - The AI navigation stagger (a cost spread across racers).
+  - `GameManager`: the boot and loading steps, the debug switches and the pause handler (front-end menus).
+  - The test hooks in `RaceHandler::Update` (they count 60 Hz ticks).
+- Found on the way: the screen fade node queued its value for a fade task the render thread had not made yet
+  (crash in `ScreenFadeRenderTask::SetFadeValue` when the race part went per tick). The task is now read on the
+  render thread (`ASNInstanceScreenFadeNode::FeedFadeValue`).
+- Tests (`-StuntTest`, uncapped / uncapped144 / sim60_144): all pass, with every stunt press starting a stunt in
+  about 2 ms at 240 Hz. 4 players with `-Hud`, uncapped: tick pacing is 98.0 % (below the 99 % bar), but the earlier
+  build gives 98.9 % and holding the race part gives 97.8 %, so that run is GPU-bound (84 fps, about 9.4 ms of GPU a
+  frame). The race part costs about 0.45 ms per 60 Hz update with 4 players.
+- Feel test (`tests\feel_compare.ps1`, races 0,0 / 1,2 / 3,1, 150 s, 2 runs each, 240 Hz against 60 Hz): lap time
+  +0.97 %, distance +0.00 %, speed -0.85 % (per run lap time -1.4 to +3.3 %), within the earlier spread.
+
 ## Plan C rate ladder (phase 10, removed)
 
 `SART_SIMRATE=auto` (240 Hz stepping down a rate per race after tick-cap drops) is gone with the ticks apart from
