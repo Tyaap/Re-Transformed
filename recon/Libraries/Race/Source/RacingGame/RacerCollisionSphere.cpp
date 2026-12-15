@@ -12,10 +12,6 @@
 // Not in the original: a physics step (Racer_StepServices)
 void RacerCollisionSphere::StepService(float dt)
 {
-	if (!SeTickRate::StepServiceOn(SeTickRate::kStepService_Other))
-	{
-		return;
-	}
 	m_stepped = 1;
 	if (m_pRacer != 0 && m_bEnabled != 0)
 	{

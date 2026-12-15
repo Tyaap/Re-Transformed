@@ -2,6 +2,7 @@
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeNodeBase.inl"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeAudio_Wwise_Attributes.h"
 #include "SeAudio_Wwise_Environment_Node.h"
@@ -75,6 +76,12 @@ void SeAudio_Wwise_Event_Volume_InstanceNode::SetNewPosition(const SlSimdMath::S
 void SeAudio_Wwise_Event_Volume_InstanceNode::OnUpdate()
 {
 	using namespace SlSimdMath;
+	// not in the original: held to the 60 Hz tick (Wwise's frames: SeAudio_Wwise_Event_InstanceNode::OnUpdate)
+	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	if (held.m_runs == 0)
+	{
+		return;
+	}
 	SeAudio_Wwise_Event_InstanceNode::OnUpdate();
 	SlVector4 listener = SlVec(cZero);
 	if (SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON != 0)

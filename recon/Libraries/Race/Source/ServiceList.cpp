@@ -331,44 +331,19 @@ void ServiceList::PreUpdateServices(float dt)
 	CleanCallbackLists();
 }
 
-void ServiceList::UpdateServices(float dt)
+void ServiceList::UpdateServices(float fastDt)
 {
-	// Not in the original: called at every fast tick (the whole update at the fast rate: Racer::Update), dt the fast
-	// tick's. A service that updates at every fast tick (UpdatesEveryTick) does; the others at the 60 Hz tick's last
-	// fast tick, with its time and the clock's base view, in the list's order.
-	const bool everyTick = SeTickRate::PartFast(SeTickRate::kPart_RacerServices);
-	const bool baseTick = SeTickRate::IsBaseTick() != 0;
-	if (!everyTick && !baseTick)
+	// Not in the original: called at every fast tick (the whole update at the fast rate: Racer::Update), fastDt the
+	// fast tick's. Every service updates at each; one that cannot holds itself to the 60 Hz tick (RacerAudio).
+	SeTickRate::TickPart part(SeTickRate::kPart_RacerServices, fastDt);
+	if (part.m_runs == 0)
 	{
 		return;
 	}
-	const float baseDt = SeClockManager_BaseFrameTime();
-	unsigned int held = 0;
-	unsigned int view = 0;
 	const ServiceCallbackList& list = m_lists[kList_Update];
 	for (unsigned int i = 0; i < list.m_count; ++i)
 	{
-		ServiceBase* const service = list.m_items[i]->m_pService;
-		const bool fast = everyTick && service->UpdatesEveryTick() != 0;
-		if (!fast && !baseTick)
-		{
-			continue;
-		}
-		if (!fast && held == 0)
-		{
-			view = SeClockManager_UseView(0);
-			held = 1;
-		}
-		else if (fast && held != 0)
-		{
-			SeClockManager_UseView(view);
-			held = 0;
-		}
-		service->UpdateService(fast ? dt : baseDt);
-	}
-	if (held != 0)
-	{
-		SeClockManager_UseView(view);
+		list.m_items[i]->m_pService->UpdateService(part.m_dt);
 	}
 	CleanCallbackLists();
 }

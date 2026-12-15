@@ -97,8 +97,8 @@ static void World_FrameUpdate()
 // the fast tick's, in the original's order. The cars, the track after them, the drivers, the track side objects and
 // the animation update at each (the last four do nothing that counts ticks: they only point the frame at the track,
 // or are empty); so do the track's own update (the visibility fades), the cameras, the weapons, the effects and the
-// mini map (SeTickRate::kPart_World); the HUD and audio are held to the 60 Hz tick (SeTickRate::TickPart), their
-// reasons given there.
+// mini map (SeTickRate::kPart_World); the HUD's clock ticks with the 60 Hz tick (SeTickRate::TickPart); the audio
+// manager holds itself there.
 void World::Update(float fastDt)
 {
 	{
@@ -153,11 +153,9 @@ void World::Update(float fastDt)
 			{
 				m_pHUDManager->Update(dt);
 			}
-			// the vehicles' sounds go to Wwise in its frames (1024 samples, about 21 ms) and the engines' simulation
-			// steps in whole milliseconds (RacerAudio.h)
-			m_pAudioManager->Update(dt);
 		}
 	}
+	m_pAudioManager->Update(fastDt);
 	if (world.m_runs != 0)
 	{
 		m_pMiniMapManager->Update(world.m_dt);
@@ -192,12 +190,8 @@ void World::OnPostIntegrate(float dt)
 	m_pEffectsManager->OnPostIntegrate(dt);
 	m_pWeaponManager->OnPostIntegrate(dt);
 	// Not in the original: the tick groups at a fast rate (SeTickRate). The step work runs with every physics step (the
-	// camera and the moving objects are recorded on each one for the display), its per-step constants converted; the
-	// audio (the doppler: the distance one step moved over the clock's 60 Hz frame time) once a 60 Hz tick, a tick long.
-	if (SeTickRate::IsBaseTick())
-	{
-		m_pAudioManager->OnPostIntegrate(dt * static_cast<float>(SeTickRate::TicksPerBaseTick()));
-	}
+	// camera and the moving objects are recorded on each one for the display), its per-step constants converted.
+	m_pAudioManager->OnPostIntegrate(dt);
 	static_cast<TriggerPhantomManager*>(TriggerPhantomManager::ms_pSE_RTTI_SINGLETON)->OnPostIntegrate(dt);
 	if (RaceHandler::m_pGameType != 0)
 	{

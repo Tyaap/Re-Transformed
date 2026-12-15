@@ -10,9 +10,6 @@ public:
 	virtual void InitialiseService(); // 0x008B4E80
 	virtual void SetServiceObject(void* value) { m_pRacer = static_cast<Racer*>(value); } // 0x00609E60
 	virtual void UpdateService(float); // 0x008B4EA0
-	// not in the original: updates at every fast tick (ServiceList::UpdateServices): it only latches its HUD group
-	// once and hides it
-	virtual unsigned int UpdatesEveryTick() const { return 1; }
 
 	RacerModService();  // 0x008B5150
 

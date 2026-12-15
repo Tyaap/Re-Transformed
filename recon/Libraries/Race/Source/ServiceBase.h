@@ -21,8 +21,4 @@ public:
 	// it for the active services while physics runs at a fast rate, before the step). A service that takes it does at
 	// its steps what its UpdateService did, and its next UpdateService only what the display and the sounds take.
 	virtual void StepService(float dt) {}
-	// Not in the original: whether UpdateService runs at every fast tick (the whole update at the fast rate: SeTickRate.h,
-	// ServiceList::UpdateServices), its dt the fast tick's and its per-tick constants converted; otherwise (0) it runs
-	// at the 60 Hz tick's last fast tick, in the clock's base view, as the original.
-	virtual unsigned int UpdatesEveryTick() const { return 0; }
 };

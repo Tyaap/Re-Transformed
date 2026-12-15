@@ -345,7 +345,7 @@ namespace SeTickRate
 	{
 		kPart_Racer,           // the racers' update (Racer::Update)
 		kPart_RacerBehaviour,  // the racers' behaviours: the player's controls, the AI's (Racer::m_stateMachine)
-		kPart_RacerServices,   // the racers' services that run at every fast tick (ServiceBase::UpdatesEveryTick)
+		kPart_RacerServices,   // the racers' services (ServiceList::UpdateServices)
 		kPart_World,           // the world's cameras, weapons, effects and mini map (World::Update)
 		kPart_Race,            // the race's state machine, director, navigation, game types (RaceHandler::Update)
 		kPartCount,
@@ -432,14 +432,6 @@ namespace SeTickRate
 	extern unsigned int g_statServiceSteps[kStepServiceCount];
 	extern unsigned int g_statServiceTicks[kStepServiceCount];
 
-	// A test switch (SART_STEPMASK, hex; unset: all): the kStepService_* kinds that advance at the physics steps (bit
-	// kStepServiceCount: the timed statuses); a kind left out advances in the 60 Hz update as at rate 60
-	extern unsigned int g_stepServiceMask;
-	inline bool StepServiceOn(unsigned int kind)
-	{
-		return ((g_stepServiceMask >> kind) & 1u) != 0;
-	}
-
 	// Counters for the self-test log's "# stuntin" line (SART_STUNTTEST, RaceHandler_StuntTest): the test key's presses
 	// (0 long, 1 a flick shorter than a tick), the stunts started from them, their times from the press (ms, summed;
 	// the longest) and the stunts started with no new press; the keys found for the car, boat and plane schemes (-1 none)
@@ -459,10 +451,9 @@ namespace SeTickRate
 	extern double g_statPauseLatency;
 	extern float g_statPauseLatencyMax;
 	extern unsigned int g_statPauseDouble;
-	// Counters for the self-test log's "# nodes" line: the scene nodes' updates at fast ticks that are not a 60 Hz
-	// tick's last (the input group's, SeSceneGraphWindowCache_v2.cpp), and the held nodes' at the 60 Hz ticks
+	// Counter for the self-test log's "# nodes" line: the scene nodes' updates at fast ticks that are not a 60 Hz
+	// tick's last (SeSceneGraphWindowCache_v2.cpp)
 	extern unsigned int g_statFastTickNodes;
-	extern unsigned int g_statHeldNodes;
 	// Counters for the self-test log's "# aistunt" line: the AI racers' stunts, by direction (left, right, forward,
 	// back): the requests (a new direction handed to the stunt service), the stunts started, then those failed and
 	// landed

@@ -84,10 +84,6 @@ int TargetingAir::ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVect
 // Not in the original: a physics step (Racer_StepServices)
 void TargetingAir::StepService(float dt)
 {
-	if (!SeTickRate::StepServiceOn(SeTickRate::kStepService_Targeting))
-	{
-		return;
-	}
 	m_stepped = 1;
 	if (m_pRacer != 0 && m_pInventory != 0)
 	{

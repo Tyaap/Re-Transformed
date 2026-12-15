@@ -18,9 +18,6 @@ public:
 	virtual void InitialiseService(); // 0x008B7A70
 	virtual void SetServiceObject(void*); // 0x008B7AB0
 	virtual void UpdateService(float); // 0x008B8250
-	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its physics steps (StepService)
-	// advance it, its update only shows it and plays its sounds
-	virtual unsigned int UpdatesEveryTick() const { return 1; }
 
 	int IsBlockedBetween(const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& to, float* distance);  // 0x008B7BB0
 	bool ProjectBoxToWindow(SeWindowNode* window, const SlAABB_CE& box, SlSimdMath::SlVector4* minOut, SlSimdMath::SlVector4* maxOut);  // 0x008B7CC0

@@ -193,10 +193,6 @@ RacerSlowdownService::~RacerSlowdownService()
 // out, at a step.
 void RacerSlowdownService::StepService(float dt)
 {
-	if (!SeTickRate::StepServiceOn(SeTickRate::kStepService_Slowdown))
-	{
-		return;
-	}
 	m_stepped = 1;
 	if (m_pRacer != 0 && m_initialised != 0)
 	{

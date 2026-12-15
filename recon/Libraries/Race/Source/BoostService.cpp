@@ -495,7 +495,7 @@ void BoostService::PlayChangeSounds(unsigned int changes)
 // the next 60 Hz update's Racer::UpdateVehicleSetups, as the original.
 void BoostService::StepService(float dt)
 {
-	if (m_pRacer == 0 || !SeTickRate::StepServiceOn(SeTickRate::kStepService_Boost))
+	if (m_pRacer == 0)
 	{
 		return;
 	}

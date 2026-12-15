@@ -19,9 +19,6 @@ public:
 	virtual void InitialiseService(); // 0x008A7120
 	virtual void SetServiceObject(void* value) { m_pRacer = static_cast<Racer*>(value); } // 0x008B8730
 	virtual void UpdateService(float); // 0x008A77C0
-	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its physics steps (StepService)
-	// advance it, its update only shows it and plays its sounds
-	virtual unsigned int UpdatesEveryTick() const { return 1; }
 	virtual void SetStatusEffect(status_type); // 0x008A7BF0
 	virtual void SetSlowdownSeverity(SlowdownSeverity, SlowdownOriginator); // 0x007F4E40
 	virtual void CancelEffects(); // 0x008A74A0

@@ -193,7 +193,7 @@ static const EventInfo* CurrentEvent()
 // Not in the original: a physics step (Racer_StepServices)
 void RacerStunt::StepService(float)
 {
-	if (m_pRacer == 0 || !SeTickRate::StepServiceOn(SeTickRate::kStepService_Stunt))
+	if (m_pRacer == 0)
 	{
 		return;
 	}

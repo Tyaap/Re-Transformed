@@ -26,9 +26,6 @@ public:
 	virtual void InitialiseService(); // 0x00888F30
 	virtual void SetServiceObject(void* value) { m_pRacer = static_cast<Racer*>(value); } // 0x00609E60
 	virtual void UpdateService(float); // 0x0088AFC0
-	// not in the original: updates at every fast tick (ServiceList::UpdateServices): with the HUD per display frame
-	// it only marks the frame's update
-	virtual unsigned int UpdatesEveryTick() const { return 1; }
 
 	static float GetSafeRatio();  // 0x00887510
 	void UpdateSumoToolDetph(HUD::ScreenMarkerBase**, int);  // 0x00887520

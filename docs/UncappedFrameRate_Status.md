@@ -307,10 +307,8 @@ reads systems that tick at 60 Hz (the line tracker, the AI, animation, particles
   a side read of the virtual pad that leaves its edge state alone), so a stunt starts at the first step after the
   press instead of the next 60 Hz tick, and a flick shorter than a tick is not missed. The 60 Hz read does not put its
   older value back over a step's (`Racer::m_stuntStepRead`). Tilt and touch controls stay at the tick.
-- Test switches: `SART_STEPMASK` (hex; unset: all) picks the kinds that step (bits: 0 boost, 1 slowdown, 2 weapon
-  effects, 3 drift boost, 4 stunts and the stunt input, 5 air shield, 6 targeting, 7 the collision sphere and transform
-  button, 8 the timed statuses); a kind left out runs at the 60 Hz update. It found the drift grip difference above.
-  `SART_STUNTTEST` (harness `-StuntTest`): car 0's stunt key is pressed through the keyboard hook whenever a stunt could
+- Test switches: `SART_STEPMASK`, which sent single kinds back to the 60 Hz update and found the drift grip difference
+  above, is gone (`SART_HOLDMASK` holds the services as a whole). `SART_STUNTTEST` (harness `-StuntTest`): car 0's stunt key is pressed through the keyboard hook whenever a stunt could
   start (in the air, stick released, no stunt running), at a random point within the next 60 Hz tick, alternating
   45 ms holds and 10 ms flicks, and the time from press to stunt start is measured (`# stuntin` line). The harness
   (`stunt input at steps`) wants above 60 Hz at least 80 % of presses starting a stunt, a mean of at most 6.5 ms and
@@ -328,7 +326,7 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   the clock's fast view. A held part (`kPart_Held`, with its reason in a comment where it is held) runs at the 60 Hz
   tick's last fast tick (its first for a pre-update part), with the tick's dt and the base view
   (`SeClockManager_UseView(0)`). The parts are `kPart_Racer` (`Racer::Update`), `kPart_RacerBehaviour` (the player's
-  controls and the AI), `kPart_RacerServices` (services whose `UpdatesEveryTick` is 1), `kPart_World` (cameras,
+  controls and the AI), `kPart_RacerServices` (every service; the one that cannot, `RacerAudio`, holds itself), `kPart_World` (cameras,
   weapons, effects, the mini map, the track's fades) and `kPart_Race` (`RaceHandler::Update`: play time, game types,
   state machine, director, navigation, cameras, tickers; `GameManager`'s race pre/post updates, users and messages).
 - Converting: every constant that assumed one update per 60 Hz tick goes through the `SeTickRate` helpers
@@ -380,7 +378,8 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   - `GameManager`: the boot and loading steps and the debug switches (`HeldUpdate`: they wait on files and the
     sound bank, and take no input).
   - The pause handler in a network game: a pause is part of what the peers are sent at a 60 Hz tick.
-  - The scene nodes not in the input group (the audio nodes, Wwise's frames; the particle nodes, stepped per display frame already; any class not listed): updated at the 60 Hz tick's last fast tick, with the clock's base view. The windows' own update (the window's time, the render thread's camera) too; the cameras are recorded at every fast tick.
+  - The audio's scene nodes and the 2D scenes' node, each inside its own `OnUpdate` (see The scene nodes below), and
+    the hand-over of the windows' cameras to the render thread; the cameras are recorded at every fast tick.
   - The test hooks in `RaceHandler::Update` (they count 60 Hz ticks).
 - Samples once laid a 60 Hz tick apart, now laid at every fast tick (at rate 60 each runs the original code):
   - Skid marks (`CarSkidMarks.cpp`): a point at every fast tick, laid with the racer's part. A segment holds
@@ -462,7 +461,25 @@ and that need no input to run. It runs at each display frame by the time that fr
 
 ### The scene nodes (2026-12-15)
 
-The window manager runs at every fast tick. Its node pass (`Cache::UpdateNodes`, SeSceneGraphWindowCache_v2.cpp) updates the input group's node classes at every fast tick with the clock's fast view: the scenery animators and their streams (they move collision the racers hit), the cameo hazards, collision nodes, item boxes, trigger phantoms, timelines and their actions, wave generators, the respots, the particle nodes, the screen's splash, portal and fade, the mini map, the light volumes and the cube maps. The screen splash's amounts a tick are converted (`PerTick`): at 60, 180 and 240 Hz it fades, holds (2 s) and scrolls alike. Still held: the audio nodes and the traffic's manager, which starts and fades the engines' sounds, as Wwise takes both in its own frames (about 21 ms); a timeline action's roll speed for Wwise likewise, inside the action; and classes with nothing to gain (the second screen's map, which PC has not; the lens flares, track renders and paths, whose updates are empty; the avatars' unread counter; the 2D scenes' node, whose animations step per display frame). The other classes update at the 60 Hz tick's last fast tick with the base view. Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their scratch memory, which the original freed once a display frame. `SART_NODEPROFILE=<file>` writes each class's updates and time. Measured in race 0,0: the pass took 0.52 ms a 60 Hz tick, the animators and streams 0.14 ms of it. The self-test log's `# nodes` line counts the updates between the 60 Hz ticks (about 120,000 a second at 240 Hz) and the held ones.
+The window manager runs at every fast tick, and its node pass (`Cache::UpdateNodes`, SeSceneGraphWindowCache_v2.cpp)
+updates every node, in the graph's order, with the clock's fast view. A node class that needs the 60 Hz tick holds
+itself to it inside its own `OnUpdate` (`TickPart` with `kPart_Held`):
+
+- the sounds' nodes (`SeAudio_Wwise_Event`, `ParamControl`, `Event_Volume`, `Environment`): Wwise takes what they send
+  in its own frames (about 21 ms). An event's or parameter control's first update is not held, as it registers the
+  sound with Wwise and the race's code calls it on a new sound to use it at once;
+- the traffic manager's engine sounds, and a timeline action's roll speed, for the same reason; the rest of both runs
+  at every tick;
+- the 2D scenes' node (`EmSumoToolNode`): it hands the 60 Hz tick's frames to clocks that the display frames read.
+
+Before, a list of class names in the node pass said which classes ran at the fast tick; the rest were held from
+outside. The list is gone, and so are two more of the kind: the services' `UpdatesEveryTick` flag (`RacerAudio` holds
+itself) and the world holding the audio manager (`GameAudioManager` holds itself).
+
+The screen splash's amounts a tick are converted (`PerTick`): at 60, 180 and 240 Hz it fades, holds (2 s) and scrolls
+alike. Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their
+scratch memory, which the original freed once a display frame. `SART_NODEPROFILE=<file>` writes each class's updates
+and time. The self-test log's `# nodes` line counts the node updates between the 60 Hz ticks.
 
 ### Where the tick rate is decided (2026-12-15)
 

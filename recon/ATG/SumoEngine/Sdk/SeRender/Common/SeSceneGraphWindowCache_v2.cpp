@@ -1340,66 +1340,9 @@ void Cache::DebugDump(unsigned int section)
 	}
 }
 
-// Not in the original: the node pass's input group (SeTickRate.h), and a measuring switch.
+// Not in the original: a measuring switch.
 namespace
 {
-	// The node classes updated at every fast tick: those whose state the racers or the race meet (the scenery
-	// animators and their streams move collision the racers hit; the cameo hazards; the collision nodes; the item
-	// boxes; the triggers; the timelines and the waves, which drive them; the respots). Each steps by the clock's frame
-	// time. Those that only show the game too, as each stamps its state with the tick for the display frames that move
-	// it on: the particles, the screen's effects, the mini map; and the light volumes and cube maps, which answer a
-	// change or a request. The rest update at the 60 Hz tick: the audio nodes and the traffic's manager (it starts and
-	// fades the engines' sounds: Wwise's frames), and any class not listed.
-	const char* const kSceneNodes_FastClasses[] =
-	{
-		"SeInstanceAnimatorNode",
-		"SeInstanceAnimationStreamNode",
-		"CameoObjectInstanceNode",
-		"SeInstanceCollisionNode",
-		"WeaponPodInstanceNode",
-		"TriggerPhantomInstanceNode",
-		"SeInstanceTimelineNode",
-		"SeInstanceTimeLineEventNode",
-		"SeInstanceTimeLineFlowControlEvent",
-		"WaveGenInstanceNode",
-		"TidalWaveGenInstanceNode",
-		"SurfaceWaveSwapInstanceNode",
-		"SeInstanceParticleSystemNode",
-		"SeInstanceParticleReferenceNode",
-		"SeInstanceParticleParamsNode",
-		"SeInstanceTimeLinePerformAction",
-		"CatchupRespotInstanceNode",
-		"DistanceRespotInstanceNode",
-		"ASNInstanceScreenFadeNode",
-		"ScreenPortalSgNode",
-		"ScreenSplashSgNode",
-		"MiniMap::InstanceNode",
-		"SeGiInstanceCameraVolume",
-		"SeInstanceCubeMapRendererNode",
-		"SeInstanceDynamicCubeMapRendererNode",
-	};
-
-	bool SceneNodes_Fast(SeNodeBase* node)
-	{
-		static std::map<const SE_RTTI*, bool> classes;
-		const SE_RTTI* const rtti = node->GetSE_RTTI();
-		const std::map<const SE_RTTI*, bool>::const_iterator found = classes.find(rtti);
-		if (found != classes.end())
-		{
-			return found->second;
-		}
-		bool fast = false;
-		for (unsigned int i = 0; i < sizeof(kSceneNodes_FastClasses) / sizeof(kSceneNodes_FastClasses[0]); ++i)
-		{
-			if (rtti != 0 && rtti->m_pName != 0 && strcmp(rtti->m_pName, kSceneNodes_FastClasses[i]) == 0)
-			{
-				fast = true;
-			}
-		}
-		classes[rtti] = fast;
-		return fast;
-	}
-
 	// SART_NODEPROFILE=<file>: each class's updates a 60 Hz tick and their time, written every 600 ticks
 	struct SceneNodes_ClassTime
 	{
@@ -1469,43 +1412,25 @@ void Cache::UpdateNodes()
 	}
 	SlTPodArray<SeNodeBase*>& nodes = Cache::ms_tActiveOnUpdateNodeCache;
 	SeNodeBase** const end = nodes.end();
-	if (SeTickRate::TicksPerBaseTick() <= 1)
+	// Not in the original: the window manager updates at every fast tick (SeWindowManager::OnUpdate), and so does every
+	// node, with the clock's fast view; one that cannot holds itself, or the part of it that cannot, to the 60 Hz tick
+	// (SeTickRate::TickPart). The animation jobs the last pass queued are waited for and their scratch memory freed
+	// first (once a display frame in the original, which evaluated once a 60 Hz tick).
+	if (SeTickRate::TicksPerBaseTick() > 1)
 	{
-		for (SeNodeBase** node = nodes.begin(); node != end; ++node)
-		{
-			SceneNodes_Update(*node);
-		}
-		SceneNodes_ProfilePass();
-		return;
+		SlAnimManager::EndSync();
 	}
-	// Not in the original: the window manager updates at every fast tick (SeWindowManager::OnUpdate). The input
-	// group's nodes update at each, with the clock's fast view; the rest at the 60 Hz tick's last, with its base view.
-	// The animation jobs the last pass queued are waited for and their scratch memory freed first (once a display
-	// frame in the original, which evaluated once a 60 Hz tick).
-	SlAnimManager::EndSync();
 	for (SeNodeBase** node = nodes.begin(); node != end; ++node)
 	{
-		if (SceneNodes_Fast(*node))
-		{
-			SceneNodes_Update(*node);
-			if (!SeTickRate::IsBaseTick())
-			{
-				++SeTickRate::g_statFastTickNodes;
-			}
-		}
+		SceneNodes_Update(*node);
 	}
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
-	if (held.m_runs != 0)
+	if (SeTickRate::IsBaseTick())
 	{
-		for (SeNodeBase** node = nodes.begin(); node != end; ++node)
-		{
-			if (!SceneNodes_Fast(*node))
-			{
-				SceneNodes_Update(*node);
-				++SeTickRate::g_statHeldNodes;
-			}
-		}
 		SceneNodes_ProfilePass();
+	}
+	else
+	{
+		SeTickRate::g_statFastTickNodes += nodes.m_uSize;
 	}
 }
 

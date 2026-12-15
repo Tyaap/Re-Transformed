@@ -30,12 +30,6 @@ unsigned int SeTickRate::g_statHudFrames = 0;
 unsigned int SeTickRate::g_statHudUpdates = 0;
 unsigned int SeTickRate::g_statServiceSteps[SeTickRate::kStepServiceCount] = {};
 unsigned int SeTickRate::g_statServiceTicks[SeTickRate::kStepServiceCount] = {};
-static unsigned int SeTickRate_ReadStepMask()
-{
-	const char* const text = getenv("SART_STEPMASK");
-	return text != 0 && text[0] != 0 ? static_cast<unsigned int>(strtoul(text, 0, 16)) : 0xFFFFFFFFu;
-}
-unsigned int SeTickRate::g_stepServiceMask = SeTickRate_ReadStepMask();
 static unsigned int SeTickRate_ReadHoldMask()
 {
 	const char* const text = getenv("SART_HOLDMASK");
@@ -55,7 +49,6 @@ double SeTickRate::g_statPauseLatency = 0.0;
 float SeTickRate::g_statPauseLatencyMax = 0.0f;
 unsigned int SeTickRate::g_statPauseDouble = 0;
 unsigned int SeTickRate::g_statFastTickNodes = 0;
-unsigned int SeTickRate::g_statHeldNodes = 0;
 int SeTickRate::g_statStuntKeys[3] = { -1, -1, -1 };
 unsigned int SeTickRate::g_statAIStunts[10] = {};
 float SeTickRate::g_renderDt = 1.0f / static_cast<float>(SeTickRate::kBaseRate);

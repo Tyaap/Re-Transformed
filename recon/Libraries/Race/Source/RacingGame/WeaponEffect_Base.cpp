@@ -255,7 +255,7 @@ void WeaponEffect_Base::UpdateService(float deltaTime)
 
 void WeaponEffect_Base::StepService(float dt)
 {
-	if (m_pRacer != 0 && SeTickRate::StepServiceOn(SeTickRate::kStepService_WeaponEffects))
+	if (m_pRacer != 0)
 	{
 		m_stepped = 1;
 		++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_WeaponEffects];

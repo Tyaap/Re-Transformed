@@ -35,9 +35,6 @@ public:
 	virtual void InitialiseService(); // 0x008B52A0
 	virtual void SetServiceObject(void*); // 0x008B5450
 	virtual void UpdateService(float); // 0x0068CB30
-	// not in the original: updates at every fast tick (ServiceList::UpdateServices): updates nothing (an empty
-	// update)
-	virtual unsigned int UpdatesEveryTick() const { return 1; }
 	virtual void SynchronisedUpdateService(); // 0x008B6300
 
 	void UpdateAnimFlags_Collisions(RacerCollisionListener*);  // 0x008B5460

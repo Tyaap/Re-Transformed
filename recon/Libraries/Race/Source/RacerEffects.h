@@ -22,10 +22,6 @@ public:
 	virtual void InitialiseService(); // 0x00761130
 	virtual void SetServiceObject(void*); // 0x0075F760
 	virtual void UpdateService(float); // 0x0075FEF0
-	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its effects' timers and blends
-	// run on dt (the motion blur's per tick blend converted), the particle systems it places step at the display
-	// frames (SeParticleManager_Frame)
-	virtual unsigned int UpdatesEveryTick() const { return 1; }
 	virtual void UpdateServicePostIntegrate(float); // 0x0075F790
 
 	void DisableAllStarEffects();

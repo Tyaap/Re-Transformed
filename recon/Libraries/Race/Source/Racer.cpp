@@ -6190,17 +6190,11 @@ static int Racer_StuntTestRead(Racer* racer, int side)
 
 static void Racer_StepServices(Racer* racer, float dt)
 {
-	if (SeTickRate::StepServiceOn(SeTickRate::kStepService_Stunt))
-	{
-		Racer_StepStuntInput(racer);
-	}
+	Racer_StepStuntInput(racer);
 	// the timed statuses first, as the 60 Hz update had them (Racer::UpdateRacerServices): the weapon effects switch
 	// on and off by them
-	if (SeTickRate::StepServiceOn(SeTickRate::kStepServiceCount))
-	{
-		racer->m_statusController.UpdateStatus(dt);
-		racer->m_statusStepped = 1;
-	}
+	racer->m_statusController.UpdateStatus(dt);
+	racer->m_statusStepped = 1;
 	racer->m_services.StepServices(dt);
 	// (the vehicle setups the services' changes make are set at the 60 Hz update, as the original (Racer::Update),
 	// not here: setting them also gives the wheels back the side grip the arcade drift takes away while it turns the

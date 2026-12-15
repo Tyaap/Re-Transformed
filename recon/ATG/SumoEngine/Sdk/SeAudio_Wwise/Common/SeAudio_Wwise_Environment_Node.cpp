@@ -3,6 +3,7 @@
 // patrons: the nodes it gives values to, each with its environment object.
 #include "SeAudio_Wwise_Environment_Node.h"
 #include "SeCore/Common/SeApp.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeAudio_WwiseManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
@@ -588,6 +589,13 @@ void SeAudio_Wwise_Environment_InstanceNode::StopProcessing()
 
 void SeAudio_Wwise_Environment_InstanceNode::OnUpdate()
 {
+	// not in the original: held to the 60 Hz tick: the sounds' nodes send its values on there (Wwise's frames:
+	// SeAudio_Wwise_Event_InstanceNode::OnUpdate)
+	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	if (held.m_runs == 0)
+	{
+		return;
+	}
 	SeAudio_Wwise_Environment_DefinitionNode* const definition =
 		(m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0 ? 0 : static_cast<SeAudio_Wwise_Environment_DefinitionNode*>(m_pDefinition.Get());
 	if (definition == 0)

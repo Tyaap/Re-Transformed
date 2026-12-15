@@ -104,10 +104,6 @@ TransformButton::~TransformButton()
 // Not in the original: a physics step (Racer_StepServices)
 void TransformButton::StepService(float dt)
 {
-	if (!SeTickRate::StepServiceOn(SeTickRate::kStepService_Other))
-	{
-		return;
-	}
 	m_stepped = 1;
 	if (m_pRacer != 0 && m_pending != 0)
 	{

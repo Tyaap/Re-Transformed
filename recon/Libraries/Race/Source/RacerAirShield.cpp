@@ -18,10 +18,6 @@ namespace
 // Not in the original: a physics step (Racer_StepServices)
 void RacerAirShield::StepService(float dt)
 {
-	if (!SeTickRate::StepServiceOn(SeTickRate::kStepService_AirShield))
-	{
-		return;
-	}
 	m_stepped = 1;
 	if (m_pServiceObject != 0)
 	{

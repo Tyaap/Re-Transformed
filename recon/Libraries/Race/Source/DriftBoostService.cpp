@@ -146,7 +146,7 @@ float DriftBoostService::GetRequiredDriftTime(float time)
 // Not in the original: a physics step (Racer_StepServices)
 void DriftBoostService::StepService(float dt)
 {
-	if (m_pRacer == 0 || !SeTickRate::StepServiceOn(SeTickRate::kStepService_DriftBoost))
+	if (m_pRacer == 0)
 	{
 		return;
 	}

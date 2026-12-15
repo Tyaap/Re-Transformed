@@ -784,6 +784,13 @@ static void EmSumoToolNode_FrameUpdate()
 // its time at 60 frames a second. The faders go by the time.
 void EmSumoToolNode::OnUpdate()
 {
+	// not in the original: held to the 60 Hz tick: it only hands the tick's frames and seconds to the clocks the display
+	// frames step the animations by (EmSumoToolNode_FrameUpdate)
+	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	if (held.m_runs == 0)
+	{
+		return;
+	}
 	const SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
 	const float time = clock->m_time;
 	float frames = static_cast<float>(static_cast<int>(clock->m_frameSteps));

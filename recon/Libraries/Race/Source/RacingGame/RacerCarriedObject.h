@@ -12,9 +12,6 @@ public:
 	virtual void InitialiseService(); // 0x0075B850
 	virtual void SetServiceObject(void*); // 0x005028B0
 	virtual void UpdateService(float); // 0x00898BD0
-	// not in the original: updates at every fast tick (ServiceList::UpdateServices): its bob and pulse phases run on
-	// dt
-	virtual unsigned int UpdatesEveryTick() const { return 1; }
 
 	void RemoveObject();
 

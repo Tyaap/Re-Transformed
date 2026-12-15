@@ -38,6 +38,7 @@
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/Race/Source/World.h"
 #include "CameraManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "Libraries/Race/Source/GameDataLoader.h"
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodNode.h"
@@ -178,6 +179,12 @@ int g_GameAudioManager_WeaponAudioPoolCount = 100;  // 0x00B6ACCC
 // after the physics step: the Doppler calculator brought up to date (the step time is not used)
 void GameAudioManager::OnPostIntegrate(float)
 {
+	// not in the original: once a 60 Hz tick (the calculator takes the distance moved since its last update over the
+	// clock's 60 Hz frame time)
+	if (!SeTickRate::IsBaseTick())
+	{
+		return;
+	}
 	m_pDoppler->Update();
 }
 
@@ -1638,8 +1645,16 @@ GameAudioManager::GameAudioManager()
 //   Partial / Full restart (Full: the level ambience restarts and every sound stops) -> Wait, five
 //     frames; Wait counts down -> Start; Start the sound manager's game start (retriggers allowed
 //     meanwhile), the racers' audio reset, all ambience faded and the level ambience back -> None.
-void GameAudioManager::Update(float dt)
+void GameAudioManager::Update(float fastDt)
 {
+	// not in the original: held to the 60 Hz tick: what it sends Wwise takes in its frames (1024 samples, about 21 ms),
+	// and its speech queues step in whole milliseconds
+	SeTickRate::TickPart held(SeTickRate::kPart_Held, fastDt);
+	if (held.m_runs == 0)
+	{
+		return;
+	}
+	const float dt = held.m_dt;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->UpdateJingleCheck();
 	switch (m_restartState)
 	{

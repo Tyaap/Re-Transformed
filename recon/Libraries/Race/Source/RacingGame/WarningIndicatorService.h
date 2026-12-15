@@ -16,11 +16,6 @@ public:
 	virtual void InitialiseService(); // 0x00897840
 	virtual void SetServiceObject(void*); // 0x00609E60
 	virtual void UpdateService(float); // 0x00898260
-	// not in the original: updates at every fast tick (ServiceList::UpdateServices): it projects the weapons (moved
-	// at each physics step) through the camera (updated at each physics step: CameraManager::OnPostIntegrate), its
-	// markers' blends run on dt; the weapons it finds coming are the scoring's (a block scored), so it stays with the
-	// ticks rather than the display frames
-	virtual unsigned int UpdatesEveryTick() const { return 1; }
 
 	void Reset();  // 0x008977A0
 	HUD::WarningIndicatorParams* GetFreeMarker(WeaponObject*, Racer*);  // 0x00897860

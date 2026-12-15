@@ -61,9 +61,6 @@ public:
 	virtual void InitialiseService(); // 0x0089AFC0
 	virtual void SetServiceObject(void*); // 0x008991C0
 	virtual void UpdateService(float); // 0x00899B00
-	// not in the original: updates at every fast tick (ServiceList::UpdateServices): it only catches the clocks up
-	// by the physics steps skipped (none under the tick scheduler)
-	virtual unsigned int UpdatesEveryTick() const { return 1; }
 	virtual void UpdateServicePostIntegrate(float); // 0x0089AEF0
 	virtual void Render(); // 0x0075B850
 	virtual void OnGameStop(); // 0x00899A80
