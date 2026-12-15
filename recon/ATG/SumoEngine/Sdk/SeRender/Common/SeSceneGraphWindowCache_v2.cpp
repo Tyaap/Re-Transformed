@@ -8,8 +8,17 @@
 // recorded as runs in a CacheManipulation and applied in one pass. DebugDump writes the cache as XML.
 // Names: the original's symbols (see SeSceneGraphCache.h); DebugDump, DebugDumpNode, RenderScenes,
 // GetPrevSibling, ms_bDumpSceneGraph and the lock are descriptive.
+#include <map>
+#include <string>
+#include <chrono>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeRTTI.h"
+#include "SeCore/Common/SeTickRate.h"
+#include "SeCore/Common/SeClockManager.h"
+#include "SlAnimation/Common/SlAnimManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeCore/Common/SeManagerBaseTypes.h"
@@ -1331,6 +1340,104 @@ void Cache::DebugDump(unsigned int section)
 	}
 }
 
+// Not in the original: the node pass's input group (SeTickRate.h), and a measuring switch.
+unsigned int g_SeSceneGraph_FastNodes = 0;
+
+namespace
+{
+	// The node classes updated at every fast tick: those whose state the racers or the race meet (the scenery
+	// animators and their streams move collision the racers hit; the cameo hazards; the collision nodes; the item
+	// boxes; the triggers; the timelines and the waves, which drive them). Each steps by the clock's frame time. The
+	// rest update at the 60 Hz tick: the audio nodes (Wwise's frames) and any class not listed.
+	const char* const kSceneNodes_FastClasses[] =
+	{
+		"SeInstanceAnimatorNode",
+		"SeInstanceAnimationStreamNode",
+		"CameoObjectInstanceNode",
+		"SeInstanceCollisionNode",
+		"WeaponPodInstanceNode",
+		"TriggerPhantomInstanceNode",
+		"SeInstanceTimelineNode",
+		"SeInstanceTimeLineEventNode",
+		"SeInstanceTimeLineFlowControlEvent",
+		"WaveGenInstanceNode",
+		"TidalWaveGenInstanceNode",
+		"SurfaceWaveSwapInstanceNode",
+	};
+
+	bool SceneNodes_Fast(SeNodeBase* node)
+	{
+		static std::map<const SE_RTTI*, bool> classes;
+		const SE_RTTI* const rtti = node->GetSE_RTTI();
+		const std::map<const SE_RTTI*, bool>::const_iterator found = classes.find(rtti);
+		if (found != classes.end())
+		{
+			return found->second;
+		}
+		bool fast = false;
+		for (unsigned int i = 0; i < sizeof(kSceneNodes_FastClasses) / sizeof(kSceneNodes_FastClasses[0]); ++i)
+		{
+			if (rtti != 0 && rtti->m_pName != 0 && strcmp(rtti->m_pName, kSceneNodes_FastClasses[i]) == 0)
+			{
+				fast = true;
+			}
+		}
+		classes[rtti] = fast;
+		return fast;
+	}
+
+	// SART_NODEPROFILE=<file>: each class's updates a 60 Hz tick and their time, written every 600 ticks
+	struct SceneNodes_ClassTime
+	{
+		unsigned long long m_count;
+		double m_ms;
+	};
+	const char* const g_SceneNodes_ProfilePath = getenv("SART_NODEPROFILE");
+	std::map<std::string, SceneNodes_ClassTime> g_SceneNodes_Times;
+	unsigned int g_SceneNodes_Passes = 0;
+
+	inline void SceneNodes_Update(SeNodeBase* node)
+	{
+		if (g_SceneNodes_ProfilePath == 0 || g_SceneNodes_ProfilePath[0] == 0)
+		{
+			node->OnUpdate();
+			return;
+		}
+		const std::chrono::high_resolution_clock::time_point start = std::chrono::high_resolution_clock::now();
+		node->OnUpdate();
+		const double ms = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - start).count();
+		const char* const name = node->GetSE_RTTI()->m_pName;
+		SceneNodes_ClassTime& entry = g_SceneNodes_Times[name != 0 ? name : "?"];
+		++entry.m_count;
+		entry.m_ms += ms;
+	}
+
+	void SceneNodes_ProfilePass()
+	{
+		if (g_SceneNodes_ProfilePath == 0 || g_SceneNodes_ProfilePath[0] == 0 || ++g_SceneNodes_Passes % 600 != 0)
+		{
+			return;
+		}
+		FILE* const file = fopen(g_SceneNodes_ProfilePath, "w");
+		if (file == 0)
+		{
+			return;
+		}
+		double total = 0.0;
+		for (std::map<std::string, SceneNodes_ClassTime>::const_iterator it = g_SceneNodes_Times.begin(); it != g_SceneNodes_Times.end(); ++it)
+		{
+			total += it->second.m_ms;
+		}
+		fprintf(file, "60 Hz ticks %u, %.4f ms a tick\n", g_SceneNodes_Passes, total / g_SceneNodes_Passes);
+		for (std::map<std::string, SceneNodes_ClassTime>::const_iterator it = g_SceneNodes_Times.begin(); it != g_SceneNodes_Times.end(); ++it)
+		{
+			fprintf(file, "%-48s %10.2f a tick %8.4f ms a tick\n", it->first.c_str(),
+				static_cast<double>(it->second.m_count) / g_SceneNodes_Passes, it->second.m_ms / g_SceneNodes_Passes);
+		}
+		fclose(file);
+	}
+}
+
 void Cache::UpdateNodes()
 {
 	if (Cache::ms_bDumpSceneGraph)
@@ -1348,9 +1455,44 @@ void Cache::UpdateNodes()
 	}
 	SlTPodArray<SeNodeBase*>& nodes = Cache::ms_tActiveOnUpdateNodeCache;
 	SeNodeBase** const end = nodes.end();
+	if (g_SeSceneGraph_FastNodes == 0 || SeTickRate::TicksPerBaseTick() <= 1)
+	{
+		for (SeNodeBase** node = nodes.begin(); node != end; ++node)
+		{
+			SceneNodes_Update(*node);
+		}
+		SceneNodes_ProfilePass();
+		return;
+	}
+	// Not in the original: the window manager updates at every fast tick (SeWindowManager::OnUpdate). The input
+	// group's nodes update at each, with the clock's fast view; the rest at the 60 Hz tick's last, with its base view.
+	// The animation jobs the last pass queued are waited for and their scratch memory freed first (once a display
+	// frame in the original, which evaluated once a 60 Hz tick).
+	SlAnimManager::EndSync();
+	const unsigned int baseTick = SeTickRate::IsBaseTick() ? 1u : 0u;
 	for (SeNodeBase** node = nodes.begin(); node != end; ++node)
 	{
-		(*node)->OnUpdate();
+		if (SceneNodes_Fast(*node))
+		{
+			SceneNodes_Update(*node);
+			if (baseTick == 0)
+			{
+				++SeTickRate::g_statFastTickNodes;
+			}
+		}
+	}
+	if (baseTick != 0)
+	{
+		SeClockBaseScope base;
+		for (SeNodeBase** node = nodes.begin(); node != end; ++node)
+		{
+			if (!SceneNodes_Fast(*node))
+			{
+				SceneNodes_Update(*node);
+				++SeTickRate::g_statHeldNodes;
+			}
+		}
+		SceneNodes_ProfilePass();
 	}
 }
 

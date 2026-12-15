@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "SeCore/Common/SePtrBase.h"
 #include "SeWindow.h"
 #include "SeCore/Common/SeRTTI.h"
@@ -296,10 +297,21 @@ void __fastcall SlRefCounted_Release(SlSceneObject** pointer)
 	SlSceneRef<SlSceneObject>::Release(*pointer);
 }
 
+// the window manager updates the input group's scene nodes at every fast tick (SeSceneGraphWindowCache_v2.cpp)
+extern unsigned int g_SeSceneGraph_FastNodes;
+
 int SeWindowManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, kAppCallback_Update);
 	SeApp::ms_pSingleton->AddCallback(this, kAppCallback_Render);
+	// not in the original: the input group (SeTickRate.h), the scene nodes' updates at every fast tick
+	// (SeSceneGraphWindowCache_v2.cpp; SART_NODES60=1 holds them to the 60 Hz tick, for comparison)
+	const char* const nodes60 = getenv("SART_NODES60");
+	if (nodes60 == 0 || nodes60[0] != '1')
+	{
+		g_SeSceneGraph_FastNodes = 1;
+		SeApp_SetManagerFast(this, 1);
+	}
 	SlRendererInitParams renderer;
 	SlDisplayInitParams display;
 	display.m_presentInterval = 0;
@@ -1168,6 +1180,14 @@ void SeWindowManager::OnUpdate()
 	}
 	Cache::UpdateNodes();
 	Cache::UpdateWorldTransforms();
+	// not in the original: at a fast tick that is not a 60 Hz tick's last the windows are left to
+	// SeWindowManager_RecordFastTick (the cameras recorded after every fast manager); their own update (the window's
+	// time, the render thread's camera) is the 60 Hz tick's, with the clock's base view
+	if (!SeTickRate::IsBaseTick())
+	{
+		return;
+	}
+	SeClockBaseScope base;
 	for (SeWindowList::const_iterator it = ms_pActiveRenderWindows->begin(); it != ms_pActiveRenderWindows->end(); ++it)
 	{
 		SeWindowNode* const window = it->Get();

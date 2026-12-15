@@ -563,6 +563,19 @@ foreach ($mode in $Modes.Split(",")) {
         if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60) { $ok = $ok -and $pMean -lt 500.0 / 60.0 }
         Result $mode "pause key" $ok ("{0} taps, {1} pauses ({2} at a fast tick), {3} resumes, {4} started while paused; press to pause {5:F1} ms mean, {6:F1} ms most" -f $pPresses, $pStarts, $pFast, $pEnds, $pDouble, $pMean, $pMax)
     }
+    # The scene nodes ("# nodes <time> <fast-tick node updates> <held node updates>"): above 60 Hz the input group's
+    # nodes (scenery animators, hazards, item boxes, triggers, timelines) update at every fast tick, so between the
+    # 60 Hz ticks too, and the held ones (audio) at the 60 Hz ticks; at 60 Hz the original pass, uncounted
+    if ($racing) {
+        $nLines = @([regex]::Matches($text, "(?m)^# nodes [0-9.]+ ([0-9]+) ([0-9]+)"))
+        if ($nLines.Count -gt 0) {
+            $nFast = 0; $nHeld = 0
+            foreach ($m in $nLines) { $nFast += [int]$m.Groups[1].Value; $nHeld += [int]$m.Groups[2].Value }
+            $fastRate = $rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60
+            $ok = $(if ($fastRate) { $nFast -gt 0 -and $nHeld -gt 0 } else { $nFast -eq 0 })
+            Result $mode "scene nodes" $ok ("{0:F0} input-group updates a second between the 60 Hz ticks, {1:F0} held a second" -f ($nFast / $nLines.Count), ($nHeld / $nLines.Count))
+        }
+    }
     # -StuntTest: the stunt key's presses and the stunts they start ("# stuntin <time> <presses> <starts> <latency sum
     # ms> <max ms>, for a 45 ms hold then a 10 ms flick, <extra starts> <keys: car boat plane>"). Above 60 Hz the stunt
     # stick is read at the physics steps: every press starts its stunt (a few may not, the car landing first), on

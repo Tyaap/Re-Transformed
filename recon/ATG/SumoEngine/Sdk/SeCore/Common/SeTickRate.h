@@ -469,6 +469,10 @@ namespace SeTickRate
 	extern double g_statPauseLatency;
 	extern float g_statPauseLatencyMax;
 	extern unsigned int g_statPauseDouble;
+	// Counters for the self-test log's "# nodes" line: the scene nodes' updates at fast ticks that are not a 60 Hz
+	// tick's last (the input group's, SeSceneGraphWindowCache_v2.cpp), and the held nodes' at the 60 Hz ticks
+	extern unsigned int g_statFastTickNodes;
+	extern unsigned int g_statHeldNodes;
 	// Counters for the self-test log's "# aistunt" line: the AI racers' stunts, by direction (left, right, forward,
 	// back): the requests (a new direction handed to the stunt service), the stunts started, then those failed and
 	// landed

@@ -381,7 +381,7 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   - `GameManager`: the boot and loading steps and the debug switches (`HeldUpdate`: they wait on files and the
     sound bank, and take no input).
   - The pause handler in a network game: a pause is part of what the peers are sent at a 60 Hz tick.
-  - The window manager's node pass (every scene node's `OnUpdate`, about 1.6 ms an update): held for its cost.
+  - The scene nodes not in the input group (the audio nodes, Wwise's frames; the particle nodes, stepped per display frame already; any class not listed): updated at the 60 Hz tick's last fast tick, with the clock's base view. The windows' own update (the window's time, the render thread's camera) too; the cameras are recorded at every fast tick.
   - The test hooks in `RaceHandler::Update` (they count 60 Hz ticks).
 - Samples once laid a 60 Hz tick apart, now laid at every fast tick (at rate 60 each runs the original code):
   - Skid marks (`CarSkidMarks.cpp`): a point at every fast tick, laid with the racer's part. A segment holds
@@ -460,6 +460,10 @@ and that need no input to run. It runs at each display frame by the time that fr
   The node's update keeps the markers' bookkeeping (`SumoToolFrame_ReadAll`, the frame tick). The HUD's held frames
   keep their shift from the 60 Hz tick (`SumoToolHeld_Shift`). With `SART_HUDFRAME=0`, and as the tick loop closes,
   the node's update steps them as the original.
+
+### The scene nodes (2026-12-15)
+
+The window manager is a fast manager. Its node pass (`Cache::UpdateNodes`, SeSceneGraphWindowCache_v2.cpp) updates the input group's node classes at every fast tick with the clock's fast view: the scenery animators and their streams (they move collision the racers hit), the cameo hazards, collision nodes, item boxes, trigger phantoms, timelines and wave generators. The other classes update at the 60 Hz tick's last fast tick with the base view. Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their scratch memory, which the original freed once a display frame. `SART_NODES60=1` holds the whole pass to the 60 Hz tick; `SART_NODEPROFILE=<file>` writes each class's updates and time. Measured in race 0,0: the pass took 0.52 ms a 60 Hz tick, the animators and streams 0.14 ms of it. The self-test log's `# nodes` line counts the updates between the 60 Hz ticks (about 120,000 a second at 240 Hz) and the held ones.
 
 ## Plan C rate ladder (phase 10, removed)
 

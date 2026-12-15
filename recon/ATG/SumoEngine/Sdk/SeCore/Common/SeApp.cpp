@@ -2006,6 +2006,10 @@ namespace
 		fprintf(test.m_pLog, " %u %d %d %d\n", SeTickRate::g_statStuntExtra, SeTickRate::g_statStuntKeys[0],
 			SeTickRate::g_statStuntKeys[1], SeTickRate::g_statStuntKeys[2]);
 		SeTickRate::g_statStuntExtra = 0;
+		// "# nodes <time> <fast-tick node updates> <held node updates>": the scene nodes' updates, this second
+		fprintf(test.m_pLog, "# nodes %.3f %u %u\n", elapsed, SeTickRate::g_statFastTickNodes, SeTickRate::g_statHeldNodes);
+		SeTickRate::g_statFastTickNodes = 0;
+		SeTickRate::g_statHeldNodes = 0;
 		// "# pause <time> <presses> <starts> <fast starts> <ends> <latency sum ms> <max ms> <double starts>": the pause
 		// test's key (SART_PAUSETEST), this second
 		fprintf(test.m_pLog, "# pause %.3f %u %u %u %u %.3f %.3f %u\n", elapsed, SeTickRate::g_statPausePresses,
