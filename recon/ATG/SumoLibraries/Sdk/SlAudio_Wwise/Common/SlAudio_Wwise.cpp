@@ -25,6 +25,7 @@
 #include <AK/Plugin/AkSoundSeedImpactFXFactory.h>
 #include <AK/Plugin/AkVorbisFactory.h>
 #include <malloc.h>
+#include <stdio.h>
 #include <new>
 #include <string.h>
 #include <windows.h>
@@ -238,13 +239,78 @@ bool SlAudio_Wwise::SetGameObjAttenuationScale(unsigned int gameObject, float sc
 	return AK::SoundEngine::SetAttenuationScalingFactor(gameObject, scale) == AK_Success;
 }
 
+// Not in the original: a test run's log of the events posted (SART_AUDIOLOG names the file): "<ms> <event id or name>
+// <game object> <playing id> t<thread>", a playing id of 0 a post Wwise refused
+namespace
+{
+	// 0 not looked yet, 1 no log, 2 logging
+	volatile LONG s_SlAudio_Wwise_logState = 0;
+	FILE* s_SlAudio_Wwise_logFile = 0;
+
+	// the file, opened at the first post (under the lock)
+	FILE* SlAudio_Wwise_PostLog()
+	{
+		if (s_SlAudio_Wwise_logState == 0)
+		{
+			char path[MAX_PATH];
+			const DWORD length = GetEnvironmentVariableA("SART_AUDIOLOG", path, MAX_PATH);
+			if (length > 0 && length < MAX_PATH)
+			{
+				s_SlAudio_Wwise_logFile = fopen(path, "w");
+			}
+			InterlockedExchange(&s_SlAudio_Wwise_logState, s_SlAudio_Wwise_logFile != 0 ? 2 : 1);
+		}
+		return s_SlAudio_Wwise_logFile;
+	}
+	CRITICAL_SECTION* SlAudio_Wwise_PostLogLock()
+	{
+		static CRITICAL_SECTION s_lock;
+		static LONG s_made = 0;
+		if (InterlockedCompareExchange(&s_made, 1, 0) == 0)
+		{
+			InitializeCriticalSection(&s_lock);
+			InterlockedExchange(&s_made, 2);
+		}
+		while (s_made != 2)
+		{
+			Sleep(0);
+		}
+		return &s_lock;
+	}
+	void SlAudio_Wwise_LogPost(const char* name, unsigned int id, unsigned int gameObject, unsigned long playing)
+	{
+		if (s_SlAudio_Wwise_logState == 1)
+		{
+			return;
+		}
+		CRITICAL_SECTION* const lock = SlAudio_Wwise_PostLogLock();
+		EnterCriticalSection(lock);
+		FILE* const file = SlAudio_Wwise_PostLog();
+		if (file != 0)
+		{
+			if (name != 0)
+			{
+				fprintf(file, "%lu %s %u %lu", GetTickCount(), name, gameObject, playing);
+			}
+			else
+			{
+				fprintf(file, "%lu #%u %u %lu", GetTickCount(), id, gameObject, playing);
+			}
+			fprintf(file, " t%lu\n", GetCurrentThreadId());
+		}
+		LeaveCriticalSection(lock);
+	}
+}
+
 unsigned long SlAudio_Wwise::PostEvent(const char* eventName, unsigned int gameObject, unsigned int flags, SlAudio_WwiseCallBackObject* callBack)
 {
 	if (SlAudio_Wwise::ms_DisableAudio == 1)
 	{
 		return 0;
 	}
-	return AK::SoundEngine::PostEvent(eventName, gameObject, flags, SlAkCallBackFn, callBack);
+	const unsigned long playing = AK::SoundEngine::PostEvent(eventName, gameObject, flags, SlAkCallBackFn, callBack);
+	SlAudio_Wwise_LogPost(eventName, 0, gameObject, playing);
+	return playing;
 }
 
 unsigned long SlAudio_Wwise::PostEvent(unsigned int eventID, unsigned int gameObject, unsigned int flags, SlAudio_WwiseCallBackObject* callBack)
@@ -253,7 +319,9 @@ unsigned long SlAudio_Wwise::PostEvent(unsigned int eventID, unsigned int gameOb
 	{
 		return 0;
 	}
-	return AK::SoundEngine::PostEvent(static_cast<AkUniqueID>(eventID), gameObject, flags, SlAkCallBackFn, callBack);
+	const unsigned long playing = AK::SoundEngine::PostEvent(static_cast<AkUniqueID>(eventID), gameObject, flags, SlAkCallBackFn, callBack);
+	SlAudio_Wwise_LogPost(0, eventID, gameObject, playing);
+	return playing;
 }
 
 void SlAudio_Wwise::CancelEventCallBack(SlAudio_WwiseCallBackObject* callBack)

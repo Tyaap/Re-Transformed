@@ -16,6 +16,7 @@
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 namespace
@@ -150,6 +151,7 @@ void BoostService::ResetBoostOfType(BoostType type)
 BoostService::BoostService()
 {
 	m_pRacer = 0;
+	m_stepChanges = 0;
 	Reset();
 }
 
@@ -378,18 +380,13 @@ void BoostService::PlayBoostEffects()
 	}
 }
 
-void BoostService::UpdateService(float dt)
+// The original's UpdateService, its sounds apart (PlayChangeSounds): the boosts counted down, the level worked out and
+// the vehicle's boost setup set. The original played the sounds of a change before setting the setup; neither reads
+// what the other writes.
+unsigned int BoostService::AdvanceRecords(float dt)
 {
 	const BoostSystemSetup* const setup = g_pBoostSystemSetup;
 	bool started = false;
-	if (m_pRacer == 0)
-	{
-		return;
-	}
-	if (m_soundTimer > 0.0f)
-	{
-		m_soundTimer = m_soundTimer - dt;
-	}
 	unsigned int oldLevel = m_boostLevel;
 	if (setup->m_numLevels <= oldLevel)
 	{
@@ -465,16 +462,67 @@ void BoostService::UpdateService(float dt)
 	{
 		newLevel = m_boostLevel;
 	}
+	UpdateBoostSetup();
 	if (oldLevel < newLevel)
 	{
+		return kChange_Rose;
+	}
+	if (newLevel < oldLevel && newLevel == 0 && (m_boostFlags & (1u << kType_StartBoost)) == 0)
+	{
+		return kChange_Ended;
+	}
+	return 0;
+}
+
+// the boost sounds and rumble of the changes AdvanceRecords made (a rise first: the original's update saw one change)
+void BoostService::PlayChangeSounds(unsigned int changes)
+{
+	if ((changes & kChange_Rose) != 0)
+	{
 		PlayBoostEffects();
-		UpdateBoostSetup();
 		return;
 	}
-	if (newLevel < oldLevel && newLevel == 0 && (m_boostFlags & (1u << kType_StartBoost)) == 0 && m_played != 0)
+	if ((changes & kChange_Ended) != 0 && m_played != 0)
 	{
 		RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_FadeAway, kWPN_BOOST, m_pRacer, 0, 1);
 		m_played = 0;
 	}
-	UpdateBoostSetup();
+}
+
+// Not in the original: a physics step (Racer_StepServices). The boosts run out, and a boost asked for in the 60 Hz
+// update starts, at a step; the boost's own controls and tuning are set then (UpdateBoostSetup), the vehicle setup at
+// the next 60 Hz update's Racer::UpdateVehicleSetups, as the original.
+void BoostService::StepService(float dt)
+{
+	if (m_pRacer == 0 || !SeTickRate::StepServiceOn(SeTickRate::kStepService_Boost))
+	{
+		return;
+	}
+	m_stepChanges |= kChange_Stepped | AdvanceRecords(dt);
+	++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_Boost];
+}
+
+void BoostService::UpdateService(float dt)
+{
+	if (m_pRacer == 0)
+	{
+		return;
+	}
+	if (m_soundTimer > 0.0f)
+	{
+		m_soundTimer = m_soundTimer - dt;
+	}
+	unsigned int changes;
+	if ((m_stepChanges & kChange_Stepped) != 0)
+	{
+		// the physics steps since the last update advanced the boosts (StepService)
+		changes = m_stepChanges;
+		m_stepChanges = 0;
+	}
+	else
+	{
+		changes = AdvanceRecords(dt);
+		++SeTickRate::g_statServiceTicks[SeTickRate::kStepService_Boost];
+	}
+	PlayChangeSounds(changes);
 }

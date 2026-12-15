@@ -70,6 +70,11 @@ public:
 	unsigned int m_effectHash; // +0x90
 	unsigned int m_statusParticles; // +0x94
 	SlowdownOriginator m_originator; // +0x98
+
+	// Not in the original (the physics group, SeTickRate): the effect switched on and off and run at each physics step
+	// (a hit's control effects, lift, spin and push start and end at a step), and the 60 Hz update then left alone
+	virtual void StepService(float dt) override;
+	unsigned int m_stepped;  // the physics steps ran it since the last 60 Hz update
 };
 
 class WeaponEffectHelpers

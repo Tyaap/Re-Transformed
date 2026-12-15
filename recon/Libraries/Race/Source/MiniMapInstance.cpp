@@ -101,6 +101,59 @@ namespace
 		float m_values[3][4];
 		float m_dt;
 	};
+
+	// the camera's eye, target and up at the tick, and their speeds since the last (a move of over 5 m, or a turn of the
+	// up of over 0.5, is a jump: no speed)
+	void MiniMap_TakeFrameView(const MiniMapFrameView& frame, SlSimdMath::SlVector4* values, SlSimdMath::SlVector4* rates, unsigned int& set)
+	{
+		float moved[3] = { 0.0f, 0.0f, 0.0f };
+		for (int i = 0; i < 3; ++i)
+		{
+			const float* const old = &values[i].X();
+			const float dx = frame.m_values[i][0] - old[0];
+			const float dy = frame.m_values[i][1] - old[1];
+			const float dz = frame.m_values[i][2] - old[2];
+			moved[i] = dx * dx + dy * dy + dz * dz;
+		}
+		const bool still = set == 0 || frame.m_dt <= 0.0f || moved[0] > 25.0f || moved[1] > 25.0f || moved[2] > 0.25f;
+		for (int i = 0; i < 3; ++i)
+		{
+			float* const old = &values[i].X();
+			float* const rate = &rates[i].X();
+			for (int c = 0; c < 3; ++c)
+			{
+				rate[c] = still ? 0.0f : (frame.m_values[i][c] - old[c]) / frame.m_dt;
+				old[c] = frame.m_values[i][c];
+			}
+			rate[3] = 0.0f;
+			old[3] = frame.m_values[i][3];
+		}
+		set = 1;
+	}
+
+	// the same on the main thread, for the HUD's icons at a display frame (MiniMap_FrameViewMatrix)
+	SlSimdMath::SlVector4 g_MiniMap_frameValues[3];
+	SlSimdMath::SlVector4 g_MiniMap_frameRates[3];
+	unsigned int g_MiniMap_frameSet = 0;
+	unsigned int g_MiniMap_frameUpdate = 0;  // SeTickRate::g_slowUpdates when taken
+}
+
+// Not in the original: the mini map's view as the display frame draws the map (the tick's look-at moved on by the
+// frame's offset from the tick, as SceneTask::Process does); false before the map has sent a view or once it stops
+bool MiniMap_FrameViewMatrix(SlSimdMath::SlMatrix4& view)
+{
+	if (g_MiniMap_frameSet == 0 || SeTickRate::g_slowUpdates - g_MiniMap_frameUpdate > 2)
+	{
+		return false;
+	}
+	const float offset = SeTickRate::ClampFrameOffset(SeTickRate::g_frameOffset);
+	SlSimdMath::SlVector4 moved[3];
+	for (int i = 0; i < 3; ++i)
+	{
+		(SlSimdMath::SlVec(g_MiniMap_frameRates[i]) * SlSimdMath::SlVec::Splat(offset) + SlSimdMath::SlVec(g_MiniMap_frameValues[i])).Store(moved[i]);
+	}
+	MiniMap::LookAtMatrix(view, moved[0], moved[1], moved[2]);
+	return true;
 }
 
 class SlSceneManager;
@@ -239,6 +292,11 @@ void MiniMap::InstanceNode::OnUpdate()
 		memcpy(frame.m_values[2], &info.m_up, sizeof(frame.m_values[2]));
 		frame.m_dt = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		SlRenderer::AddRenderTask(this, &InstanceNode::RenderTask_FrameView, &frame, sizeof(frame));
+		if (g_MiniMap_frameUpdate != SeTickRate::g_slowUpdates)
+		{
+			MiniMap_TakeFrameView(frame, g_MiniMap_frameValues, g_MiniMap_frameRates, g_MiniMap_frameSet);
+			g_MiniMap_frameUpdate = SeTickRate::g_slowUpdates;
+		}
 	}
 }
 
@@ -250,30 +308,7 @@ void MiniMap::InstanceNode::RenderTask_FrameView(SlRenderContext&, void* data)
 	{
 		return;
 	}
-	const MiniMapFrameView* const frame = static_cast<const MiniMapFrameView*>(data);
-	float moved[3] = { 0.0f, 0.0f, 0.0f };
-	for (int i = 0; i < 3; ++i)
-	{
-		const float* const old = &task->m_frameValues[i].X();
-		const float dx = frame->m_values[i][0] - old[0];
-		const float dy = frame->m_values[i][1] - old[1];
-		const float dz = frame->m_values[i][2] - old[2];
-		moved[i] = dx * dx + dy * dy + dz * dz;
-	}
-	const bool still = task->m_frameSet == 0 || frame->m_dt <= 0.0f || moved[0] > 25.0f || moved[1] > 25.0f || moved[2] > 0.25f;
-	for (int i = 0; i < 3; ++i)
-	{
-		float* const old = &task->m_frameValues[i].X();
-		float* const rate = &task->m_frameRates[i].X();
-		for (int c = 0; c < 3; ++c)
-		{
-			rate[c] = still ? 0.0f : (frame->m_values[i][c] - old[c]) / frame->m_dt;
-			old[c] = frame->m_values[i][c];
-		}
-		rate[3] = 0.0f;
-		old[3] = frame->m_values[i][3];
-	}
-	task->m_frameSet = 1;
+	MiniMap_TakeFrameView(*static_cast<const MiniMapFrameView*>(data), task->m_frameValues, task->m_frameRates, task->m_frameSet);
 }
 
 void MiniMap::InstanceNode::OnActivateRender()

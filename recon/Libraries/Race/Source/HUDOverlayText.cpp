@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <math.h>
 #include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
+#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
@@ -71,7 +72,12 @@ void OverrideXPosition(unsigned int object, float x)
 	{
 		state->m_x = x * 0.00078125f;
 		ToolSceneManager()->SetOverrideType(object, OverrideType_Position);
-		SumoToolFrame_Track(object);  // not in the original: the ticker scrolls at the frame's time (ST_FramePositions.h)
+		// not in the original: the ticker scrolls at the frame's time (it does at each display frame in the drawing group:
+		// SeTickRate::g_hudPerFrame)
+		if (SeTickRate::g_hudPerFrame == 0)
+		{
+			SumoToolFrame_Track(object);
+		}
 	}
 }
 

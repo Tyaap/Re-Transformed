@@ -39,4 +39,10 @@ public:
 	float m_timeSinceHit; // +0x34
 	float m_hitStamp; // +0x38
 	float m_clock; // +0x3C
+
+	// Not in the original (the physics group, SeTickRate): the original's UpdateService, run at each physics step by
+	// StepService (Racer_StepServices); the 60 Hz update then has nothing left to do.
+	void AdvanceSlowdown(float dt);
+	virtual void StepService(float dt) override;
+	unsigned int m_stepped;  // the physics steps advanced it since the last 60 Hz update
 };

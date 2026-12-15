@@ -124,7 +124,18 @@ void SlKeyboard_Platform::ProcessKeys()
 			record.m_down[g_SlKeyboard_Platform_keyFromCode[code]] = 1;
 		}
 	}
+	// not in the original: a test run's held key
+	if (g_SlKeyboard_Platform_testHeldKey != 0)
+	{
+		const int key = g_SlKeyboard_Platform_testHeldKey();
+		if (key >= 0 && key < 256)
+		{
+			record.m_down[key] = 1;
+		}
+	}
 }
+
+int (*g_SlKeyboard_Platform_testHeldKey)() = 0;
 
 // the system keyboard's device: shared or exclusive, foreground or background (without the
 // Windows key when shared in the foreground and asked), the keyboard data format

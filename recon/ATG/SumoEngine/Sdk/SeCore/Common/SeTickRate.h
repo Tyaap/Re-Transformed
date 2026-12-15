@@ -72,6 +72,13 @@ namespace SeTickRate
 	// where they were in the frame before (SumoToolFrame_Apply): with a frame rate under the physics rate, none
 	extern unsigned int g_statHudCompared;
 	extern unsigned int g_statHudStill;
+	// self test: markers placed through the camera as the display frame draws it (RacerMarkers_FrameUpdate), and for the
+	// name tags drawn in three frames running, how many and the sum of the changes of their screen velocity between the
+	// frames (screen units a second, over the times the frames show): [0] the frames with no 60 Hz tick since the frame
+	// before, [1] those with one (a tag placed at the tick kinks there: its jitter)
+	extern unsigned int g_statHudExact;
+	extern unsigned int g_statHudJerkSamples[2];
+	extern float g_statHudJerk[2];
 	// self test: the menu test script's steps made so far (SART_MENUKEYS), for captures at a press ("5p")
 	extern unsigned int g_testMenuPresses;
 	// self test: water views drawn (render thread), and those drawn moved back to the frame's time
@@ -266,4 +273,90 @@ namespace SeTickRate
 	{
 		return g_fastTick == 0;
 	}
+
+	// The drawing group: what only shows the game (the HUD, the 2D scenes' animations and faders, the markers the HUD
+	// places over the world) updates once a display frame, after the frame's blend (SeApp::RunTickGroupFrame calls the
+	// SeApp_AddFrameUpdate functions), by the time that frame shows. 1 while the tick loop runs unless SART_HUDFRAME=0:
+	// then they update with the 60 Hz tick as the original did (a test's reference).
+	extern unsigned int g_hudPerFrame;
+	// 1 while the drawing group's functions run (things read then are taken as the frame draws them: a racer's position)
+	extern unsigned int g_inFrameUpdate;
+	// self test: frames that updated the HUD, and the HUD updates they ran
+	extern unsigned int g_statHudFrames;
+	extern unsigned int g_statHudUpdates;
+
+	// The racer services of the physics group (Racer_StepServices: what they hold moves the vehicle or is read by its
+	// step) advance at each physics step while physics runs at a fast rate; their 60 Hz update then only does what the
+	// display and the sounds take. Self test, by service (kStepService_*): the steps that advanced a racer's service,
+	// and the 60 Hz updates that advanced it themselves (physics stopped, or rate 60).
+	enum
+	{
+		kStepService_Boost,
+		kStepService_Slowdown,
+		kStepService_WeaponEffects,
+		kStepService_DriftBoost,
+		kStepService_Stunt,
+		kStepService_AirShield,
+		kStepService_Targeting,
+		kStepService_Other,
+		kStepServiceCount
+	};
+	extern unsigned int g_statServiceSteps[kStepServiceCount];
+	extern unsigned int g_statServiceTicks[kStepServiceCount];
+
+	// A test switch (SART_STEPMASK, hex; unset: all): the kStepService_* kinds that advance at the physics steps (bit
+	// kStepServiceCount: the timed statuses); a kind left out advances in the 60 Hz update as at rate 60
+	extern unsigned int g_stepServiceMask;
+	inline bool StepServiceOn(unsigned int kind)
+	{
+		return ((g_stepServiceMask >> kind) & 1u) != 0;
+	}
+
+	// Counters for the self-test log's "# stuntin" line (SART_STUNTTEST, RaceHandler_StuntTest): the test key's presses
+	// (0 long, 1 a flick shorter than a tick), the stunts started from them, their times from the press (ms, summed;
+	// the longest) and the stunts started with no new press; the keys found for the car, boat and plane schemes (-1 none)
+	extern unsigned int g_statStuntPresses[2];
+	extern unsigned int g_statStuntStarts[2];
+	extern double g_statStuntLatency[2];
+	extern float g_statStuntLatencyMax[2];
+	extern unsigned int g_statStuntExtra;
+	extern int g_statStuntKeys[3];
+
+	// A clock that the 60 Hz ticks move on by their steps (seconds, frames: whatever the owner counts, none when
+	// paused), read at each display frame's time: its steps up to the newest tick, and the frame's offset from that tick
+	// at the newest step's rate. Frame() is how far it moved since the last frame; it never goes back.
+	struct FrameClock
+	{
+		double m_atTick;
+		double m_shown;
+		float m_step;
+
+		void Reset()
+		{
+			m_atTick = 0.0;
+			m_shown = 0.0;
+			m_step = 0.0f;
+		}
+		void Tick(float step)
+		{
+			m_atTick += step;
+			m_step = step;
+		}
+		float Frame()
+		{
+			const double target = m_atTick + static_cast<double>(ClampFrameOffset(g_frameOffset)) * static_cast<double>(kBaseRate) * m_step;
+			const double moved = target - m_shown;
+			if (moved <= 0.0)
+			{
+				return 0.0f;
+			}
+			m_shown = target;
+			return static_cast<float>(moved);
+		}
+	};
 }
+
+// Not in the original: a function called for each display frame the tick loop builds, after the frame's blend (the
+// windows' cameras as the frame draws them: SeWindowManager_FrameCamera) and before its draw; lower orders first.
+// The same function added again is kept once.
+void SeApp_AddFrameUpdate(void (*fn)(), int order);

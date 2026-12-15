@@ -35,7 +35,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Faster physics.** Physics runs at 240 Hz by default (`physicsrate`, 60 to 480 Hz), so handling and controls feel the same at any frame rate. The rest of the game still runs at 60 Hz, so races play as before.
 - **Pipelined frames.** The game prepares the next frame while the last one is drawn. In the benchmark race, four-player split screen went from 60 to 85 fps and single player from 117 to 148 fps.
 - **Faster rendering.** Skinning runs on worker threads.
-- **Vulkan renderer.** `vulkan` runs the game on Vulkan through the built-in [DXVK](https://github.com/doitsujin/dxvk), falling back to Direct3D 9 if needed. It's tuned for this game: in the benchmark race on integrated AMD graphics it averaged 114 fps, against 98 on Direct3D 9. `resizablebar` uses cached memory for the car meshes.
+- **Vulkan renderer.** By default the game runs on Vulkan through the built-in [DXVK](https://github.com/doitsujin/dxvk), falling back to Direct3D 9 if needed. It's tuned for this game: in the benchmark race on integrated AMD graphics it averaged 114 fps, against 98 on Direct3D 9. `resizablebar` uses cached memory for the car meshes.
 - **Sharper shadows.** Shadow levels 3 to 6 add larger shadow maps, up to the most the graphics card can hold.
 - **Better ambient occlusion.** A new full-size mode, and no checkerboard pattern when motion blur is off.
 - **Detail settings that work.** `waterlevel` and `texturelevel` were ignored by the original and now work.
@@ -76,7 +76,7 @@ Settings marked **new** are not in the original game, and **changed** means the 
 | `fullscreen` | 0 windowed, 1 exclusive full screen, 2 desktop-sized window | full screen |
 | `maxfps` | **new.** The most frames a second. 0 means no limit except vsync, and values under 60 count as 60 | 0 |
 | `vsync` | 0 off, 1 on. The original read this from `<options>`, which still works, but `<screenmode>` wins | 1 |
-| `vulkan` | **new.** The renderer: 0 Direct3D 9 (the original's), 1 Vulkan through DXVK, which is built into the game. If Vulkan can't be used, the game falls back to Direct3D 9 | 0 |
+| `vulkan` | **new.** The renderer: 0 Direct3D 9 (the original's), 1 Vulkan through DXVK, which is built into the game. If Vulkan can't be used, the game falls back to Direct3D 9 | 1 |
 | `resizablebar` | **new.** For the Vulkan renderer: 1 keeps the buffers the game rewrites every frame in cached memory, as DXVK's own profile for this game does for graphics cards with Resizable BAR. 0 uses DXVK's usual write-combined memory, which is much faster on integrated graphics. Untested on discrete cards, so try both there | 0 |
 
 ### `<setup>`

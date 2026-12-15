@@ -46,6 +46,8 @@
 #include "NetworkMethodBase.h"
 #include "Libraries/Race/Source/RacingGame/NovicePilotsAid.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
+#include "Libraries/Race/Source/RacingGame/BehaviourHuman.h"
+#include "SlInput/Common/SlGamepadVirtual_Platform.h"
 #include "RaceNetMessageFactory.h"
 #include "RaceNetworkManager.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
@@ -192,6 +194,9 @@
 
 // GetTickCount without <windows.h>: its SendMessage macro would rename NetMessageManager::SendMessage
 extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount(void);
+
+// not in the original: set while the stunt test writes its car's stunt (Racer_StuntTestRead; Racer::HandleInputStunt)
+static int s_Racer_stuntTestWriting = 0;
 
 namespace
 {
@@ -1023,6 +1028,11 @@ void Racer::HandleInputGear(int gear)
 
 void Racer::HandleInputStunt(int direction)
 {
+	// not in the original: a test run's stunt car takes its stunts from the test's key only (its AI's are dropped)
+	if (s_Racer_stuntTestWriting == 0 && this == RaceHandler_StuntTestCar())
+	{
+		return;
+	}
 	const int control = m_control;
 	if (m_controlFlip > -1 && control != EControlType_AI && control != EControlType_RemoteAI)
 	{
@@ -2613,6 +2623,10 @@ void Racer::ResetAtTransform(const SlSimdMath::SlVector4& position, const SlSimd
 	}
 	response->m_hover.InitialiseForUse(*up);
 }
+
+static void Racer_StepServices(Racer* racer, float dt);
+static int Racer_ServicesPerStep();
+static int Racer_StuntTestRead(Racer* racer, int side);
 
 void Racer::OnPreIntegrate(float deltaTime)
 {
@@ -5291,7 +5305,12 @@ void Racer::InitialiseRacerServices(bool replay)
 
 void Racer::UpdateRacerServices(float dt)
 {
-	m_statusController.UpdateStatus(dt);
+	// (the physics steps since the last update counted the statuses down: Racer_StepServices)
+	if (m_statusStepped == 0)
+	{
+		m_statusController.UpdateStatus(dt);
+	}
+	m_statusStepped = 0;
 	UpdateAccelerationHistory(dt);
 	if (m_coolDown > 0.0f)
 	{
@@ -5371,6 +5390,16 @@ void Racer::UpdateRacerServices(float dt)
 	m_lineTracker.m_navObjectInfo.m_velocity = GetPhysicsBody()->m_velocity.m_linear;
 	m_services.UpdateServices(dt);
 	m_stateMachine.OnUpdate();
+	// not in the original: a test run's stunt car (RaceHandler_StuntTestCar) reads its key here as a player's stunt
+	// stick is read by its behaviour above, unless the physics steps did (Racer_StepStuntInput)
+	if (this == RaceHandler_StuntTestCar())
+	{
+		if (m_stuntStepRead == 0)
+		{
+			Racer_StuntTestRead(this, 0);
+		}
+		m_stuntStepRead = 0;
+	}
 	m_respotStateMachine.OnUpdate();
 }
 
@@ -5874,6 +5903,8 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_gridSlot = 0;
 	m_lap = 0;
 	m_replay = 0;
+	m_statusStepped = 0;
+	m_stuntStepRead = 0;
 	m_pendingEvents = 0;
 	m_statusController.ClearAllStatus();
 	m_mask |= 4;
@@ -6051,6 +6082,85 @@ void Racer::OnUpdateNodeTransform(float dt)
 static int Racer_PartsPerStep()
 {
 	return SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running != 0;
+}
+
+// Not in the original: the racer services that move the vehicle or that its physics step reads (the physics group,
+// SeTickRate: ServiceBase::StepService) advance after each physics step while physics runs at a fast rate, as the
+// 60 Hz update did after its step, and the vehicle's setups are set from them for the next step: the timed statuses,
+// the boosts, the slow downs, the weapon hits' effects, the drift boost and the stunts. They see the step's own
+// collision hit (the listener holds it until the next step's reset; the 60 Hz readers see the tick's strongest,
+// RacerCollisionListener_RestoreTickHits). At rate 60 (one step to the update), or with physics stopped, the 60 Hz
+// update advances them as the original did.
+static int Racer_ServicesPerStep()
+{
+	return SeTickRate::g_rate != SeTickRate::kBaseRate && Racer_PartsPerStep();
+}
+
+// Not in the original: the stunt stick read at every physics step (SeTickRate) for a local player on a pad's or the
+// keyboard's controls (BehaviourHuman::StepStuntInput), before the stunt service's step: a flick starts its stunt at
+// the step after it instead of after the next 60 Hz input read and update (on average about 6 ms sooner at 240 Hz),
+// and one shorter than a 60 Hz tick is not missed. The 60 Hz update then leaves the stunt to it (m_stuntStepRead).
+// A test run's stunt car reads the test's key the same way (RaceHandler_StuntTestCar).
+static void Racer_StepStuntInput(Racer* racer)
+{
+	StateBase* const state = racer->m_stateMachine.m_pCurrent;
+	if (state != 0 && state->m_id == StateID_BehaviourHuman)
+	{
+		if (static_cast<BehaviourHuman*>(state)->StepStuntInput() != 0)
+		{
+			racer->m_stuntStepRead = 1;
+		}
+		return;
+	}
+	if (racer == RaceHandler_StuntTestCar() && Racer_StuntTestRead(racer, 1) != 0)
+	{
+		racer->m_stuntStepRead = 1;
+	}
+}
+
+// the stunt test's key read as a player's stunt stick (side: between the input updates, at a step)
+static int Racer_StuntTestRead(Racer* racer, int side)
+{
+	const ControlScheme* scheme = 0;
+	SlGamepadVirtual_Platform* const pad = RaceHandler_StuntTestPad(racer, &scheme);
+	if (pad == 0)
+	{
+		return 0;
+	}
+	const int read = side != 0 ? pad->BeginSideRead() : 1;
+	const int stunt = read != 0 ? BehaviourHuman::ReadStuntButtons(scheme, pad, 0) : eStuntDirection_None;
+	if (side != 0)
+	{
+		pad->EndSideRead();
+	}
+	if (read == 0)
+	{
+		return 0;
+	}
+	s_Racer_stuntTestWriting = 1;
+	racer->HandleInputStunt(stunt);
+	s_Racer_stuntTestWriting = 0;
+	return 1;
+}
+
+static void Racer_StepServices(Racer* racer, float dt)
+{
+	if (SeTickRate::StepServiceOn(SeTickRate::kStepService_Stunt))
+	{
+		Racer_StepStuntInput(racer);
+	}
+	// the timed statuses first, as the 60 Hz update had them (Racer::UpdateRacerServices): the weapon effects switch
+	// on and off by them
+	if (SeTickRate::StepServiceOn(SeTickRate::kStepServiceCount))
+	{
+		racer->m_statusController.UpdateStatus(dt);
+		racer->m_statusStepped = 1;
+	}
+	racer->m_services.StepServices(dt);
+	// (the vehicle setups the services' changes make are set at the 60 Hz update, as the original (Racer::Update),
+	// not here: setting them also gives the wheels back the side grip the arcade drift takes away while it turns the
+	// car, which the original's physics lacked until the next 60 Hz update; set at every step the cars drifted faster,
+	// race 0,0's laps 2-6 % shorter)
 }
 
 // the original's part updates for the racer's current vehicle (the car's skid marks only with skidMarks)
@@ -6921,6 +7031,11 @@ void Racer::SetDriveMode(eDriveMode mode)
 
 void Racer::OnPostIntegrate(float deltaTime)
 {
+	// not in the original: the physics group's services (SeTickRate), after the step as the 60 Hz update after its own
+	if (Racer_ServicesPerStep())
+	{
+		Racer_StepServices(this, deltaTime);
+	}
 	OnUpdateNodeTransform(deltaTime);
 	m_services.UpdateServicesPostIntegrate(deltaTime);
 	const int model = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;

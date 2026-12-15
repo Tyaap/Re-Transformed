@@ -258,6 +258,67 @@ as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a bl
 - The camera, weapons, traffic and game-type objects stay per step: the display records moved nodes and the camera on
   every fast tick, so anything moved at 60 Hz would step against 240 Hz cars.
 
+## The drawing group and the racer services per step (done, 2026-12-15)
+
+The slow group is split further: drawing that only follows the game goes to each display frame (the drawing group),
+and racer services whose state the physics moves go to every physics step (the physics group). What is left at 60 Hz
+reads systems that tick at 60 Hz (the line tracker, the AI, animation, particles, audio, network).
+
+- The HUD updates at each display frame (`SeTickRate::g_hudPerFrame`; `SART_HUDFRAME=0` keeps it in the 60 Hz World
+  update, the `hudtick` modes). `World::Update` queues `World_FrameUpdate` (`SeApp_AddFrameUpdate`), which runs the HUD
+  manager for the time since the last frame (`FrameClock`), in whole steps to the nearest (a frame about a step long
+  is one update, its offset from the tick wobbles; was ceil, so 1.6 updates a frame at 60 fps). The racer markers
+  (name tags, nav arrows, mini map icons) are placed from the frame's camera and the cars' drawn positions
+  (`RacerMarkers_FrameUpdate`, `RacerMarkers_DrawnPosition`), so they need no screen-velocity tracking. The
+  `# hudframe` log line counts frames and updates; the harness checks every frame updated the HUD, at most 1.1 updates
+  a frame (`HUD per frame`) and that no moving marker is held from the frame before (`HUD every frame`). Cost, whole
+  race, Vulkan, 4 players, A/B twice: 96.4 fps per frame against 94.1 on the tick (within the run-to-run spread).
+- Racer services per physics step: `ServiceBase::StepService` (empty by default), run by `ServiceList::StepServices`
+  over the update list from the start of `Racer::OnPostIntegrate` (after the step, so a service sees the step's own
+  collision hit) when the rate is above 60 and physics runs (`Racer_StepServices`); the status timers step with them.
+  The vehicle setups (`UpdateVehicleSetups`) stay at the 60 Hz update: they also give back the wheels' side grip that
+  the arcade drift takes while it turns the car, which the original's physics lacked until the next 60 Hz update. Set
+  at every step (as first done), the cars drifted faster: race 0,0's laps were 37.2-38.7 s at 240 Hz against
+  39.7-40.0 s at 60 Hz, and 39.9-40.1 s without it. Feel test after the services (`tests\feel_compare.ps1`, races
+  0,0 / 1,2 / 3,1, 150 s, 2 runs each, 240 Hz against 60 Hz): lap time +0.62 %, race distance -0.83 %, speed
+  -1.05 % (per run lap time -3.7 to +3.4 %), as before the services (+0.41 to +0.74 %, -0.38 to -0.60 %, -1.0 %). A service a step has advanced
+  skips its 60 Hz update (`m_stepped`); with physics stopped (and at rate 60, the original code path) the 60 Hz update
+  runs it as before. Converted: boost (its sounds stay at the 60 Hz update: the changes the steps made are kept and
+  played there), slowdown, drift boost, the weapon effects (all of them through `WeaponEffect_Base`; the ice cannon's
+  strength cooldown with them), stunts (a stunt starts at the first step after the stick asks for it, as the offline
+  perform message is delivered at once, and lands or fails at the step the car touches down), the collision sphere (a
+  game type hears of two cars touching at the step they come within the radius; only some game types make one) and the
+  transform button's gate timer. The air shield, targeting system and air targeting step too (overlay registration is
+  idempotent), but no racer creates them (they are only in the service factory), so they never run. All
+  are dt-based timers, edge tests or idempotent setters: no per-step constant needed converting. The `# svcsteps` log
+  line counts each kind's step and 60 Hz runs; the harness checks (`services at steps`) that racing above 60 Hz none
+  runs at the 60 Hz update and boost, slowdown and drift boost run at every step of every car, and at 60 Hz none steps.
+- Kept at 60 Hz, with the reason: hand of god (wrong way, off line and out of bounds respots read the 60 Hz line
+  tracker; respots are handled in `Racer::Update`), scoring (line tracker, crash monitor), reactions and the driver's
+  head tracking (animation), racer effects (particle emission, the blur blend), all-star power (line tracker, music,
+  network), the network and net replay services (the network clock), the novice pilot prompts (menus), the mods HUD
+  (one-off messages), the warning indicator (its arrows are already drawn at the frame's time by the HUD tracking, and
+  weapon positions have no frame-time value), and the lives hearts, ghost and carried object (3D nodes the transform
+  blending already draws at the frame's time; moving them per frame would fight it). Spectre, the nav marker and the
+  weapon icon already run per step in their post-integrate. Machine gun tracers test the tracer particles, which move
+  once a tick, so per step would repeat the same test. Input stays at the 60 Hz tick, but for the stunt buttons
+  (below).
+- Stunt input per step: a human car's stunt buttons are read again at each step (`BehaviourHuman::StepStuntInput`,
+  a side read of the virtual pad that leaves its edge state alone), so a stunt starts at the first step after the
+  press instead of the next 60 Hz tick, and a flick shorter than a tick is not missed. The 60 Hz read does not put its
+  older value back over a step's (`Racer::m_stuntStepRead`). Tilt and touch controls stay at the tick.
+- Test switches: `SART_STEPMASK` (hex; unset: all) picks the kinds that step (bits: 0 boost, 1 slowdown, 2 weapon
+  effects, 3 drift boost, 4 stunts and the stunt input, 5 air shield, 6 targeting, 7 the collision sphere and transform
+  button, 8 the timed statuses); a kind left out runs at the 60 Hz update. It found the drift grip difference above.
+  `SART_STUNTTEST` (harness `-StuntTest`): car 0's stunt key is pressed through the keyboard hook whenever a stunt could
+  start (in the air, stick released, no stunt running), at a random point within the next 60 Hz tick, alternating
+  45 ms holds and 10 ms flicks, and the time from press to stunt start is measured (`# stuntin` line). The harness
+  (`stunt input at steps`) wants above 60 Hz at least 80 % of presses starting a stunt, a mean of at most 6.5 ms and
+  no stunt without a press; measured at 240 Hz: every press started one, about 2 ms on average for both kinds.
+  `SART_AUDIOLOG=<file>` logs every Wwise event posted (time, event, game object, playing id, thread): 60 Hz and
+  240 Hz runs, 1 and 4 players, post the same sounds (stunts, boosts and the rest) in about the same numbers, all
+  from the game thread.
+
 ## Plan C rate ladder (phase 10, removed)
 
 `SART_SIMRATE=auto` (240 Hz stepping down a rate per race after tick-cap drops) is gone with the ticks apart from

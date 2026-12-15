@@ -61,7 +61,8 @@ void PcGameSettings::SetDefaults()
 	m_anisotropy = 0;
 	m_frameCap = 0;
 	m_skipIntro = 0;
-	m_vulkan = 0;
+	// not in the original: Direct3D 9 on Vulkan (DXVK) unless <vulkan> says 0
+	m_vulkan = 1;
 	m_resizableBar = 0;
 }
 

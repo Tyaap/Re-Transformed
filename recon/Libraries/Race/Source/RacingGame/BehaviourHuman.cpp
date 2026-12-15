@@ -36,7 +36,9 @@
 #include "SlPhysics/Common/Shared/SlStuntDirection.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlInput/Common/SlGamepadVirtual_Platform.h"
 #include <math.h>
+#include <string.h>
 
 class Message;
 
@@ -534,6 +536,71 @@ void BehaviourHuman::OnUpdate()
 	BehaviourBase::OnUpdate();
 }
 
+int BehaviourHuman::ReadStuntButtons(const ControlScheme* scheme, SlInputDevice* pad, const ::User* owner)
+{
+	int stunt = eStuntDirection_None;
+	const bool swapped = owner != 0 && owner->m_controlOptions.m_invertStunts != 0;
+	if (scheme->GetInputAmount(eControlFunction_StuntLeft, pad, eControlButtonType_Down, 0) > 0.5f)
+	{
+		stunt = eStuntDirection_Left;
+	}
+	if (scheme->GetInputAmount(eControlFunction_StuntRight, pad, eControlButtonType_Down, 0) > 0.5f)
+	{
+		stunt = eStuntDirection_Right;
+	}
+	if (scheme->GetInputAmount(eControlFunction_StuntBack, pad, eControlButtonType_Down, 0) > 0.5f)
+	{
+		stunt = swapped ? eStuntDirection_Forward : eStuntDirection_Back;
+	}
+	if (scheme->GetInputAmount(eControlFunction_StuntForward, pad, eControlButtonType_Down, 0) > 0.5f)
+	{
+		stunt = swapped ? eStuntDirection_Back : eStuntDirection_Forward;
+	}
+	return stunt;
+}
+
+int BehaviourHuman::StepStuntInput()
+{
+	Racer* const racer = m_pRacer;
+	if (racer == 0 || racer->m_pUser == 0 || m_tiltSteering != 0 || m_freeCamAllowed != 0 ||
+		(racer->m_statusController.m_activeStatusMask & status_Eliminated) != 0)
+	{
+		return 0;
+	}
+	const int control = racer->m_control;
+	if (control == EControlType_AI || control == EControlType_RemoteAI || control == EControlType_Remote ||
+		racer->IsUsingTiltControls() != 0 || racer->IsUsingTouchControls() != 0)
+	{
+		return 0;
+	}
+	SlInputDevice* const device = racer->GetGamepad();
+	if (device == 0 || strcmp(device->GetClassName(), "SlGamepadVirtual_Platform") != 0)
+	{
+		return 0;
+	}
+	SlGamepadVirtual_Platform* const pad = static_cast<SlGamepadVirtual_Platform*>(device);
+	const int read = pad->BeginSideRead();
+	int stunt = read != 0 ? ReadStuntButtons(racer->GetControlScheme(), pad, racer->m_pUser) : eStuntDirection_None;
+	pad->EndSideRead();
+	if (read == 0)
+	{
+		return 0;
+	}
+	if (g_GameConfig.m_mirrored != 0)
+	{
+		if (stunt == eStuntDirection_Left)
+		{
+			stunt = eStuntDirection_Right;
+		}
+		else if (stunt == eStuntDirection_Right)
+		{
+			stunt = eStuntDirection_Left;
+		}
+	}
+	racer->HandleInputStunt(stunt);
+	return 1;
+}
+
 void BehaviourHuman::UpdateControls()
 {
 	const int control = m_pRacer->m_control;
@@ -690,22 +757,10 @@ void BehaviourHuman::UpdateControls()
 				const ::User* const owner = m_pRacer->m_pUser;
 				if (owner != 0)
 				{
-					const bool swapped = owner->m_controlOptions.m_invertStunts != 0;
-					if (scheme->GetInputAmount(eControlFunction_StuntLeft, pad, eControlButtonType_Down, 0) > 0.5f)
+					const int held = ReadStuntButtons(scheme, pad, owner);
+					if (held != eStuntDirection_None)
 					{
-						stunt = eStuntDirection_Left;
-					}
-					if (scheme->GetInputAmount(eControlFunction_StuntRight, pad, eControlButtonType_Down, 0) > 0.5f)
-					{
-						stunt = eStuntDirection_Right;
-					}
-					if (scheme->GetInputAmount(eControlFunction_StuntBack, pad, eControlButtonType_Down, 0) > 0.5f)
-					{
-						stunt = swapped ? eStuntDirection_Forward : eStuntDirection_Back;
-					}
-					if (scheme->GetInputAmount(eControlFunction_StuntForward, pad, eControlButtonType_Down, 0) > 0.5f)
-					{
-						stunt = swapped ? eStuntDirection_Back : eStuntDirection_Forward;
+						stunt = held;
 					}
 				}
 			}
@@ -811,7 +866,13 @@ void BehaviourHuman::UpdateControls()
 		m_pRacer->HandleInputHandBrake(handbrake);
 		m_pRacer->HandleInputClutch(0.0f);
 		m_pRacer->HandleInputGear(gear);
-		m_pRacer->HandleInputStunt(stunt);
+		// not in the original: the physics steps since the last update set the stunt from fresher reads of the pad
+		// (StepStuntInput), so this tick's older read is not put back over them
+		if (m_pRacer->m_stuntStepRead == 0)
+		{
+			m_pRacer->HandleInputStunt(stunt);
+		}
+		m_pRacer->m_stuntStepRead = 0;
 		UpdateCameras(scheme, static_cast<SlGamepad*>(pad));
 		UpdateDebugControls(scheme, static_cast<SlGamepad*>(pad));
 		const GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;

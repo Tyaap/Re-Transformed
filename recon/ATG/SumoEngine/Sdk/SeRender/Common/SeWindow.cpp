@@ -656,6 +656,29 @@ namespace
 	const unsigned int kSeWindowCameraBlendCount = 8;
 	SeWindowCameraBlend g_SeWindow_CameraBlend[kSeWindowCameraBlendCount];
 
+	// each window's camera as the display frame being built draws it (SeWindowManager_FrameCamera): set as the blend is
+	// sent, for the frame numbered m_frame (SeTickRate::g_frameSerial once the frame's interpolation has counted it)
+	struct SeWindowFrameCamera
+	{
+		SlSimdMath::SlMatrix4 m_world;
+		SlSimdMath::SlMatrix4 m_view;
+		SlSimdMath::SlMatrix4 m_projection;
+		SlSimdMath::SlMatrix4 m_viewProjection;
+		const SeWindowNode* m_pWindow;
+		unsigned int m_frame;
+	};
+	SeWindowFrameCamera g_SeWindow_FrameCameras[kSeWindowCameraBlendCount];
+
+	void SeWindowCamera_SetValues(SeInstanceCameraNode* camera, const float* values)
+	{
+		camera->m_fov = values[kCameraFov];
+		camera->m_aspect = values[kCameraAspect];
+		camera->m_nearPlane = values[kCameraNear];
+		camera->m_farPlane = values[kCameraFar];
+		camera->m_width = values[kCameraWidth];
+		camera->m_height = values[kCameraHeight];
+	}
+
 	void SeWindowCamera_Values(const SeInstanceCameraNode* camera, float* values)
 	{
 		values[kCameraFov] = camera->m_fov;
@@ -778,14 +801,42 @@ namespace
 		{
 			values[i] = alpha >= 1.0f ? blend.m_curr[i] : SeInterpolation::Lerp(blend.m_prev[i], blend.m_curr[i], alpha);
 		}
+		// the blended lens swapped in too (the view does not use it): the projection is then the one the render thread
+		// builds from the payload, kept for SeWindowManager_FrameCamera
 		SlSimdMath::SlMatrix4 saved;
+		float savedValues[kCameraValueCount];
 		SlSimdMath::CopyMatrix(saved, camera->m_world);
+		SeWindowCamera_Values(camera, savedValues);
 		SlSimdMath::CopyMatrix(camera->m_world, world);
+		SeWindowCamera_SetValues(camera, values);
 		SlSimdMath::SlMatrix4 view;
 		SlSimdMath::SlMatrix4 projection;
 		SlSimdMath::SlMatrix4 viewProjection;
 		camera->BuildCameraMatrices(view, projection, viewProjection);
 		SlSimdMath::CopyMatrix(camera->m_world, saved);
+		SeWindowCamera_SetValues(camera, savedValues);
+		{
+			SeWindowFrameCamera* frame = &g_SeWindow_FrameCameras[0];
+			for (unsigned int i = 0; i < kSeWindowCameraBlendCount; ++i)
+			{
+				SeWindowFrameCamera& slot = g_SeWindow_FrameCameras[i];
+				if (slot.m_pWindow == window)
+				{
+					frame = &slot;
+					break;
+				}
+				if (slot.m_frame < frame->m_frame)
+				{
+					frame = &slot;
+				}
+			}
+			frame->m_pWindow = window;
+			frame->m_frame = SeTickRate::g_frameSerial + 1;  // the frame being built: counted after the cameras are sent
+			SlSimdMath::CopyMatrix(frame->m_world, world);
+			SlSimdMath::CopyMatrix(frame->m_view, view);
+			SlSimdMath::CopyMatrix(frame->m_projection, projection);
+			SlSimdMath::CopyMatrix(frame->m_viewProjection, viewProjection);
+		}
 
 		SeWindowCameraPayload* const payload = SeQueueMemberRenderCommand<SeWindowNode, SeWindowCameraPayload>(window, &SeWindowNode::OnUpdateCameraTask);
 		if (!camera->m_cameraFlags.m_perspective)
@@ -806,6 +857,24 @@ namespace
 		RenderCommand_Submit(payload);
 		++SeTickRate::g_statBlendSends;
 	}
+}
+
+bool SeWindowManager_FrameCamera(const SeWindowNode* window, SlSimdMath::SlMatrix4& world, SlSimdMath::SlMatrix4& view,
+	SlSimdMath::SlMatrix4& projection, SlSimdMath::SlMatrix4& viewProjection)
+{
+	for (unsigned int i = 0; i < kSeWindowCameraBlendCount; ++i)
+	{
+		const SeWindowFrameCamera& slot = g_SeWindow_FrameCameras[i];
+		if (slot.m_pWindow == window && window != 0 && slot.m_frame == SeTickRate::g_frameSerial)
+		{
+			SlSimdMath::CopyMatrix(world, slot.m_world);
+			SlSimdMath::CopyMatrix(view, slot.m_view);
+			SlSimdMath::CopyMatrix(projection, slot.m_projection);
+			SlSimdMath::CopyMatrix(viewProjection, slot.m_viewProjection);
+			return true;
+		}
+	}
+	return false;
 }
 
 // the camera of a window is about to jump (a cut): the next camera it records, in this tick or a later one, is

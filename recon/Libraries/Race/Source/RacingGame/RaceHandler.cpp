@@ -27,6 +27,12 @@
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
 #include "CameraApprovalViewerSubject.h"
 #include "SlInput/Common/SlGamepad.h"
+#include "SlInput/Common/SlGamepadVirtual_Platform.h"
+#include "SlInput/Common/SlKeyboard_Platform.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SlPhysics/Common/Shared/SlStuntDirection.h"
+#include "Libraries/Race/Source/ControlScheme.h"
+#include "Libraries/Race/Source/RacingGame/BehaviourHuman.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "Libraries/Race/Source/StateBase.h"
 #include "Libraries/Race/Source/StateMachine.h"
@@ -158,6 +164,7 @@
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include "SlCore/Common/SlMemoryFunctions.h"
 #include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
+#include "Libraries/Race/Source/RacerStunt.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "SlPhysics/Common/Shared/SlPhysicsManager.h"
 #include <float.h>
@@ -538,12 +545,208 @@ namespace
 	};
 	RaceHandlerTestState g_RaceHandler_test = { 0, -1, 0, false };
 
+	// SART_STUNTTEST (SartTestHooks.h): the first car takes its stunts from a keyboard key held by a timed pattern and
+	// read as a local player's stunt stick is (Racer_StepStuntInput: at every physics step above 60 Hz, at the 60 Hz
+	// update at rate 60), its AI's stunt choices dropped (Racer::HandleInputStunt). The key is one the keyboard's
+	// virtual pad and the car's control scheme read as a stunt, found by trying each (one for each drive mode's
+	// scheme). A press is made only while the car could start a stunt (in the air, its stunt stick let go, no stunt
+	// running), at a random time within the next 60 Hz tick from the read that saw it could (so presses fall at every
+	// phase of a tick), alternately held 45 ms and a 10 ms flick (shorter than a 60 Hz tick), at least half a second
+	// apart; a stunt's start is timed from the latest press, once.
+	const double kStuntTestTick = 1.0 / 60.0;
+	const double kStuntTestHold[2] = { 0.045, 0.010 };
+	const double kStuntTestGap = 0.5;
+
+	struct StuntTestState
+	{
+		Racer* m_car;                       // while racing
+		SlGamepadVirtual_Platform* m_pad;   // the keyboard's pad (0: none found)
+		int m_keys[3];                      // a stunt key for the car, boat and plane schemes, -1 none
+		int m_searchKey;                    // the key tried while searching, -1
+		int m_searched;
+		__int64 m_start;                    // no press before this (counter)
+		__int64 m_frequency;
+		unsigned int m_presses;             // presses made
+		__int64 m_lastPress;                // the latest press's time
+		__int64 m_pressEnd;                 // its release (0: none held or due)
+		int m_lastKind;
+		int m_lastStarted;                  // a stunt started from it
+		unsigned int m_random;
+	};
+	StuntTestState g_RaceHandler_stuntTest = { 0, 0, { -1, -1, -1 }, -1, 0, 0, 0, 0, 0, 0, 0, 0, 12345u };
+
+	// the car could start a stunt now (RacerStunt::AdvanceStunt's test, the stunt stick let go)
+	bool RaceHandler_StuntTestReady(const Racer* car)
+	{
+		const RacerStunt* const stunt = static_cast<const RacerStunt*>(car->m_services.GetService(ServiceHash_RACERSTUNT));
+		return stunt != 0 && stunt->m_inAir != 0 && stunt->m_active != 0 && stunt->m_stickReleased != 0 &&
+			car->GetIsPerformingStunt() == 0 && car->GetCanTriggerStunt() != 0;
+	}
+
+	int RaceHandler_StuntTestScheme(const Racer* car)
+	{
+		return car->m_driveMode == eDriveMode_Plane ? 2 : (car->m_driveMode == eDriveMode_Boat ? 1 : 0);
+	}
+
+	// SlKeyboard_Platform's test key: the key tried while searching, else the pattern's (counting presses as they begin)
+	int RaceHandler_StuntTestKey()
+	{
+		StuntTestState& test = g_RaceHandler_stuntTest;
+		if (test.m_searchKey >= 0)
+		{
+			return test.m_searchKey;
+		}
+		if (test.m_car == 0 || test.m_pad == 0 || test.m_start == 0)
+		{
+			return -1;
+		}
+		LARGE_INTEGER now;
+		QueryPerformanceCounter(&now);
+		const double frequency = static_cast<double>(test.m_frequency);
+		if (test.m_pressEnd != 0 && now.QuadPart >= test.m_pressEnd)
+		{
+			test.m_pressEnd = 0;
+			test.m_start = now.QuadPart + static_cast<__int64>(kStuntTestGap * frequency);
+		}
+		if (test.m_pressEnd == 0 && now.QuadPart >= test.m_start && RaceHandler_StuntTestReady(test.m_car))
+		{
+			test.m_random = test.m_random * 1103515245u + 12345u;
+			const double offset = static_cast<double>((test.m_random >> 8) & 0xFFFF) / 65536.0 * kStuntTestTick;
+			test.m_lastKind = static_cast<int>(test.m_presses & 1);
+			test.m_lastPress = now.QuadPart + static_cast<__int64>(offset * frequency);
+			test.m_pressEnd = test.m_lastPress + static_cast<__int64>(kStuntTestHold[test.m_lastKind] * frequency);
+			test.m_lastStarted = 0;
+			++SeTickRate::g_statStuntPresses[test.m_lastKind];
+			++test.m_presses;
+		}
+		const bool held = test.m_pressEnd != 0 && now.QuadPart >= test.m_lastPress;
+		return held ? test.m_keys[RaceHandler_StuntTestScheme(test.m_car)] : -1;
+	}
+
+	// the keyboard's virtual pad and a stunt key for each scheme, tried with every key held in turn
+	void RaceHandler_StuntTestSearch(Racer* car)
+	{
+		StuntTestState& test = g_RaceHandler_stuntTest;
+		test.m_searched = 1;
+		g_SlKeyboard_Platform_testHeldKey = &RaceHandler_StuntTestKey;
+		const SlInputDeviceVector* const devices = g_pInputDevices;
+		const unsigned int count = devices != 0 ? static_cast<unsigned int>(devices->size()) : 0;
+		for (unsigned int i = 0; i < count && test.m_pad == 0; ++i)
+		{
+			SlInputDevice* const device = (*devices)[i];
+			if (device == 0 || strcmp(device->GetClassName(), "SlGamepadVirtual_Platform") != 0)
+			{
+				continue;
+			}
+			SlGamepadVirtual_Platform* const pad = static_cast<SlGamepadVirtual_Platform*>(device);
+			bool keyboard = false;
+			for (unsigned int m = 0; m < pad->m_buttonMappings.size(); ++m)
+			{
+				SlInputDevice* const source = pad->m_buttonMappings[m].m_device;
+				keyboard = keyboard || (source != 0 && source->GetType() == SlInputDeviceType_Keyboard);
+			}
+			for (unsigned int m = 0; m < pad->m_analogMappings.size(); ++m)
+			{
+				SlInputDevice* const source = pad->m_analogMappings[m].m_device;
+				keyboard = keyboard || (source != 0 && source->GetType() == SlInputDeviceType_Keyboard);
+			}
+			if (!keyboard)
+			{
+				continue;
+			}
+			for (int scheme = 0; scheme < 3; ++scheme)
+			{
+				const ControlScheme* const controls = &ControlSchemeList::GetPadSchemeList(pad, car->m_pUser)->m_schemes[scheme];
+				for (int key = 0; key < 256 && test.m_keys[scheme] < 0; ++key)
+				{
+					test.m_searchKey = key;
+					const int read = pad->BeginSideRead();
+					const int held = read != 0 ? BehaviourHuman::ReadStuntButtons(controls, pad, 0) : eStuntDirection_None;
+					pad->EndSideRead();
+					if (held != eStuntDirection_None)
+					{
+						test.m_keys[scheme] = key;
+					}
+				}
+				SeTickRate::g_statStuntKeys[scheme] = test.m_keys[scheme];
+			}
+			if (test.m_keys[0] >= 0)
+			{
+				test.m_pad = pad;
+			}
+			else
+			{
+				test.m_keys[0] = test.m_keys[1] = test.m_keys[2] = -1;
+			}
+		}
+		test.m_searchKey = -1;
+		LARGE_INTEGER now;
+		LARGE_INTEGER frequency;
+		QueryPerformanceCounter(&now);
+		QueryPerformanceFrequency(&frequency);
+		test.m_frequency = frequency.QuadPart;
+		// no press for a second
+		test.m_start = now.QuadPart + frequency.QuadPart;
+	}
+
+	// at each update: the car while racing, searched for once
+	void RaceHandler_StuntTestUpdate(Racer* car)
+	{
+		StuntTestState& test = g_RaceHandler_stuntTest;
+		test.m_car = car;
+		if (car != 0 && test.m_searched == 0)
+		{
+			RaceHandler_StuntTestSearch(car);
+		}
+	}
+
 	void RaceHandler_ResetTestState()
 	{
 		g_RaceHandler_test.m_racingTicks = 0;
 		g_RaceHandler_test.m_driveMode = -1;
 		g_RaceHandler_test.m_transforms = 0;
 		g_RaceHandler_test.m_haveCamera = false;
+	}
+}
+
+Racer* RaceHandler_StuntTestCar()
+{
+	return g_RaceHandler_stuntTest.m_car;
+}
+
+SlGamepadVirtual_Platform* RaceHandler_StuntTestPad(const Racer* car, const ControlScheme** scheme)
+{
+	StuntTestState& test = g_RaceHandler_stuntTest;
+	if (test.m_pad == 0 || car != test.m_car)
+	{
+		return 0;
+	}
+	*scheme = &ControlSchemeList::GetPadSchemeList(test.m_pad, car->m_pUser)->m_schemes[RaceHandler_StuntTestScheme(car)];
+	return test.m_pad;
+}
+
+// a stunt's start: timed from the latest press, the first start after it
+void RaceHandler_StuntTestStarted(const Racer* racer)
+{
+	StuntTestState& test = g_RaceHandler_stuntTest;
+	if (racer == 0 || racer != test.m_car || test.m_pad == 0)
+	{
+		return;
+	}
+	if (test.m_presses == 0 || test.m_lastStarted != 0)
+	{
+		++SeTickRate::g_statStuntExtra;
+		return;
+	}
+	test.m_lastStarted = 1;
+	LARGE_INTEGER now;
+	QueryPerformanceCounter(&now);
+	const float ms = static_cast<float>(static_cast<double>(now.QuadPart - test.m_lastPress) * 1000.0 / static_cast<double>(test.m_frequency));
+	++SeTickRate::g_statStuntStarts[test.m_lastKind];
+	SeTickRate::g_statStuntLatency[test.m_lastKind] += ms;
+	if (SeTickRate::g_statStuntLatencyMax[test.m_lastKind] < ms)
+	{
+		SeTickRate::g_statStuntLatencyMax[test.m_lastKind] = ms;
 	}
 }
 
@@ -2210,11 +2413,20 @@ void RaceHandler::ChangeNumberOfRacers(int count)
 // track preview camera toggle (the A button on pad channel 10) and the ticker messages.
 void RaceHandler::Update(float dt)
 {
+	if (m_eRaceSituation != eRaceSituation_Racing && SartTestHooks::StuntTest())
+	{
+		RaceHandler_StuntTestUpdate(0);
+	}
 	if (m_eRaceSituation == eRaceSituation_Racing)
 	{
 		// a test run's respots (SartTestHooks.h, SART_RESPOT; not in the original game): the first car 6 m back
 		RaceHandlerTestState& test = g_RaceHandler_test;
 		const unsigned int racingTicks = ++test.m_racingTicks;
+		// the stunt test's car (SART_STUNTTEST)
+		if (SartTestHooks::StuntTest())
+		{
+			RaceHandler_StuntTestUpdate(m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0);
+		}
 		// and the all star power (SART_ALLSTAR), which the first car's driver (or the AI that took it over) then uses
 		if (SartTestHooks::AllStarDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0)
 		{

@@ -58,9 +58,11 @@ function Read-Feel($path) {
         $cars = @{}
         for ($i = 2; $i -lt $parts.Count; ++$i) {
             $kv = $parts[$i].Split(":")
-            if ($kv.Count -ne 2) { continue }
+            # (car entries only: "cam:..." is the camera's)
+            $carId = 0
+            if ($kv.Count -ne 2 -or -not [int]::TryParse($kv[0], [ref]$carId)) { continue }
             $v = $kv[1].Split(",")
-            $cars[[int]$kv[0]] = [pscustomobject]@{
+            $cars[$carId] = [pscustomobject]@{
                 Speed = [double]$v[0]; Distance = [double]$v[1]; Laps = [int]$v[2]; Position = [int]$v[3]; LastLap = [double]$v[4] }
         }
         $samples[$sec] = $cars

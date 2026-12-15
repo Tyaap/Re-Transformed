@@ -22,3 +22,8 @@ public:
 	IDirectInputDevice8A* m_pDevice; // +0x980
 	unsigned char m_keyState[256]; // +0x984
 };
+
+// Not in the original: a test run's key (tests\run_game_tests.ps1, set by the game): when set and it returns a key
+// (0..255, the keyboard's own key numbers) that key reads as held at every keyboard read (ProcessKeys), the real
+// keys as they are. 0: none, as the original.
+extern int (*g_SlKeyboard_Platform_testHeldKey)();

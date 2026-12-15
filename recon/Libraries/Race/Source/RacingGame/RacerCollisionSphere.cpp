@@ -7,8 +7,39 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <string.h>
+#include "SeCore/Common/SeTickRate.h"
 
-void RacerCollisionSphere::UpdateService(float deltaTime)
+// Not in the original: a physics step (Racer_StepServices)
+void RacerCollisionSphere::StepService(float dt)
+{
+	if (!SeTickRate::StepServiceOn(SeTickRate::kStepService_Other))
+	{
+		return;
+	}
+	m_stepped = 1;
+	if (m_pRacer != 0 && m_bEnabled != 0)
+	{
+		++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_Other];
+	}
+	AdvanceService(dt);
+}
+
+void RacerCollisionSphere::UpdateService(float dt)
+{
+	if (m_stepped != 0)
+	{
+		m_stepped = 0;
+		return;
+	}
+	if (m_pRacer != 0 && m_bEnabled != 0)
+	{
+		++SeTickRate::g_statServiceTicks[SeTickRate::kStepService_Other];
+	}
+	AdvanceService(dt);
+}
+
+// the original's UpdateService
+void RacerCollisionSphere::AdvanceService(float deltaTime)
 {
 	if (m_pRacer == 0 || m_bEnabled == 0)
 	{
@@ -109,6 +140,7 @@ void RacerCollisionSphere::Disable()
 // The constructor: no service node or racer, not enabled, a radius of 3, nobody touching.
 RacerCollisionSphere::RacerCollisionSphere()
 {
+	m_stepped = 0;
 	m_pRacer = 0;
 	m_bEnabled = 0;
 	m_pServiceNode = static_cast<SeNodeBase*>(0);

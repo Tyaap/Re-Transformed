@@ -968,6 +968,9 @@ void Race_GameTypeBase::ShowModeInitialTutorial(int tutorial)
 	}
 }
 
+// not in the original: the racer as the display frame draws it (RacerMarkerService.cpp)
+SlSimdMath::SlVector4 RacerMarkers_DrawnPosition(Racer* racer);
+
 unsigned int Race_GameTypeBase::UpdateMiniMapIcons(HUD::Minimap_Item* items, unsigned int maxItems, unsigned int viewer)
 {
 	const MiniMapSetupRecord* const setup = &GameDatabase::m_HUDSetup->m_miniMap;
@@ -1005,7 +1008,8 @@ unsigned int Race_GameTypeBase::UpdateMiniMapIcons(HUD::Minimap_Item* items, uns
 			const bool remote = racer->m_control == EControlType_AI || racer->m_control == EControlType_RemoteAI || racer->m_control == EControlType_Remote;
 			item.m_alpha = remote ? setup->m_enemyIconOpacity : 1.0f;
 			item.m_depth = remote && target != index ? depth : 0.0f;
-			item.m_position = racer->GetPhysPosition();
+			// (not in the original: at a display frame, where the frame draws the racer: SeTickRate::g_hudPerFrame)
+			item.m_position = RacerMarkers_DrawnPosition(racer);
 			item.m_scale = scale;
 			item.m_icon = racer->GetBigIconHash();
 			if ((racer->m_statusController.m_activeStatusMask & status_RecentlyHit) != 0)

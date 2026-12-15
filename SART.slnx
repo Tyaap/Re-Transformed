@@ -1,70 +1,68 @@
 <Solution>
   <Configurations>
-    <BuildType Name="Release" />
-    <BuildType Name="Debug" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="recon/Game/Build/ASN_App_PcDx9_10.vcxproj" />
+  <Project Path="recon/Game/Build/ASN_App_PcDx9_10.vcxproj" Id="5c2e8a41-7d3b-4f96-a1e0-3b9d6c4f2e17" />
   <Folder Name="/ATG/" />
   <Folder Name="/ATG/SumoEngine/" />
   <Folder Name="/ATG/SumoEngine/Sdk/">
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeAnimation/PcDx9/SeAnimation_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeAudio_Wwise/PcDx9/SeAudio_Wwise_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeCore/PcDx9/SeCore_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeGI/PcDx9/SeGI_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeInput/PcDx9/SeInput_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeParticle/PcDx9/SeParticle_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SePhysics/PcDx9/SePhysics_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SePostFx/PcDx9/SePostFx_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeRender/PcDx9/SeRender_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeResource/PcDx9/SeResource_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeSceneGraph/PcDx9/SeSceneGraph_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeUtils/PcDx9/SeUtils_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoEngine/Sdk/SeWorkspace/PcDx9/SeWorkspace_PcDx9_10.vcxproj" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeAnimation/PcDx9/SeAnimation_PcDx9_10.vcxproj" Id="d050ee46-80e4-58cf-bdc8-c99bdff7e091" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeAudio_Wwise/PcDx9/SeAudio_Wwise_PcDx9_10.vcxproj" Id="2164a3bd-d137-54e2-a0b5-5dd3e641edb1" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeCore/PcDx9/SeCore_PcDx9_10.vcxproj" Id="30ba94dc-722f-5aa1-a525-aad48251c8f8" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeGI/PcDx9/SeGI_PcDx9_10.vcxproj" Id="749376ad-64b3-5d72-9f17-5ac7e3e780cb" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeInput/PcDx9/SeInput_PcDx9_10.vcxproj" Id="61a9c02a-e6f2-5907-81a6-9c6f2a9addc4" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeParticle/PcDx9/SeParticle_PcDx9_10.vcxproj" Id="c8c8b837-bef0-5a9a-bbc1-7745716beb47" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SePhysics/PcDx9/SePhysics_PcDx9_10.vcxproj" Id="3fae08e9-f307-5420-ab8c-f5322b1e0cff" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SePostFx/PcDx9/SePostFx_PcDx9_10.vcxproj" Id="2a0a0d0b-d978-5111-b4b0-17633424bbae" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeRender/PcDx9/SeRender_PcDx9_10.vcxproj" Id="1fdceb7c-f7fc-5dc5-94dc-3af892fb2ebf" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeResource/PcDx9/SeResource_PcDx9_10.vcxproj" Id="e0e876b5-821f-519d-8b33-1de06ffbf193" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeSceneGraph/PcDx9/SeSceneGraph_PcDx9_10.vcxproj" Id="eba60649-4d30-5389-b0e1-5eb18beec687" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeUtils/PcDx9/SeUtils_PcDx9_10.vcxproj" Id="8c729682-e450-5df2-b67a-dafbda240037" />
+    <Project Path="recon/ATG/SumoEngine/Sdk/SeWorkspace/PcDx9/SeWorkspace_PcDx9_10.vcxproj" Id="4f03aedf-81dc-5868-9cfd-d1bf70e93708" />
   </Folder>
   <Folder Name="/ATG/SumoLibraries/" />
   <Folder Name="/ATG/SumoLibraries/Sdk/">
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlAnimation/PcDx9/SlAnimation_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlAudio_Wwise/PcDx9/SlAudio_Wwise_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlCore/PcDx9/SlCore_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlDecompress/PcDx9/SlDecompress_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlFile/PcDx9/SlFile_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlGI/PcDx9/SlGI_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlInput/PcDx9/SlInput_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlMaths/PcDx9/SlMaths_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlMemory/PcDx9/SlMemory_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlModel/PcDx9/SlModel_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlParticle/PcDx9/SlParticle_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlPhysics/PcDx9/SlPhysics_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlRender/PcDx9/SlRender_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlResourceDatabase/PcDx9/SlResourceDatabase_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlRuntimePrim/PcDx9/SlRuntimePrim_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlSceneManager/PcDx9/SlSceneManager_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlSimpleMemoryLayer/PcDx9/SlSimpleMemoryLayer_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlSkeleton/PcDx9/SlSkeleton_PcDx9_10.vcxproj" />
-    <Project Path="recon/ATG/SumoLibraries/Sdk/SlUtils/PcDx9/SlUtils_PcDx9_10.vcxproj" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlAnimation/PcDx9/SlAnimation_PcDx9_10.vcxproj" Id="4ab018af-1037-5698-8c5a-9612d8d64f67" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlAudio_Wwise/PcDx9/SlAudio_Wwise_PcDx9_10.vcxproj" Id="b1f3fb9e-692d-5405-8b81-aa4ae56fd94d" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlCore/PcDx9/SlCore_PcDx9_10.vcxproj" Id="8690ab87-1cb4-5531-ab82-432228dc14ea" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlDecompress/PcDx9/SlDecompress_PcDx9_10.vcxproj" Id="5536640a-5cfa-5a03-b939-ffb92f2a2c2b" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlFile/PcDx9/SlFile_PcDx9_10.vcxproj" Id="b4d7a83e-8bbb-5451-909f-333a9cc5a360" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlGI/PcDx9/SlGI_PcDx9_10.vcxproj" Id="0d48d17d-969b-5deb-b723-f1359f8c6198" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlInput/PcDx9/SlInput_PcDx9_10.vcxproj" Id="d2b31059-76ff-5ed6-9bb9-3829fb488250" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlMaths/PcDx9/SlMaths_PcDx9_10.vcxproj" Id="32fa6fdd-cc62-5f18-bcf8-3c65edef5f02" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlMemory/PcDx9/SlMemory_PcDx9_10.vcxproj" Id="f78e2ab7-78b9-572b-b64d-c324007e7750" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlModel/PcDx9/SlModel_PcDx9_10.vcxproj" Id="f9422575-a686-5933-9f0d-e25c32bae255" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlParticle/PcDx9/SlParticle_PcDx9_10.vcxproj" Id="eafe049a-633c-5b85-bdff-b017efb8ad5c" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlPhysics/PcDx9/SlPhysics_PcDx9_10.vcxproj" Id="e724a36b-31ef-52f5-8e6f-7f0d95c52ea2" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlRender/PcDx9/SlRender_PcDx9_10.vcxproj" Id="9d44a7e2-e048-51b7-beea-6ab24ea2a1d4" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlResourceDatabase/PcDx9/SlResourceDatabase_PcDx9_10.vcxproj" Id="18f392e4-53d6-551e-947e-522109f4738a" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlRuntimePrim/PcDx9/SlRuntimePrim_PcDx9_10.vcxproj" Id="68d68a14-a2bf-5d69-896a-3cd924328c14" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlSceneManager/PcDx9/SlSceneManager_PcDx9_10.vcxproj" Id="16a3cc1e-66ef-548e-98bd-b2d2fe4f60b2" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlSimpleMemoryLayer/PcDx9/SlSimpleMemoryLayer_PcDx9_10.vcxproj" Id="150557a3-635f-5342-8f39-388de3a6966f" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlSkeleton/PcDx9/SlSkeleton_PcDx9_10.vcxproj" Id="d703106e-dbea-5c27-8108-fc6595cf0de1" />
+    <Project Path="recon/ATG/SumoLibraries/Sdk/SlUtils/PcDx9/SlUtils_PcDx9_10.vcxproj" Id="b2568401-d219-5ee8-934f-9dbb91e6ca70" />
   </Folder>
   <Folder Name="/ExternalLibraries/">
-    <Project Path="recon/ExternalLibraries/dxvk/PcDx9/dxvk_PcDx9_10.vcxproj" />
-    <Project Path="recon/ExternalLibraries/zlib/PcDx9/zlib_PcDx9_10.vcxproj" />
+    <Project Path="recon/ExternalLibraries/dxvk/PcDx9/dxvk_PcDx9_10.vcxproj" Id="e8632c05-832f-4b61-a0b5-f0158ae71e46" />
+    <Project Path="recon/ExternalLibraries/zlib/PcDx9/zlib_PcDx9_10.vcxproj" Id="6d96c8d1-745d-49f8-95fe-8d62942445c9" />
   </Folder>
   <Folder Name="/ExternalLibraries/cri/">
-    <Project Path="recon/ExternalLibraries/cri/PcDx9/cri_base_PcDx9_10.vcxproj" />
-    <Project Path="recon/ExternalLibraries/cri/PcDx9/cri_movie_PcDx9_10.vcxproj" />
+    <Project Path="recon/ExternalLibraries/cri/PcDx9/cri_base_PcDx9_10.vcxproj" Id="51bcdd26-4714-5fcd-9009-56df64a3c85f" />
+    <Project Path="recon/ExternalLibraries/cri/PcDx9/cri_movie_PcDx9_10.vcxproj" Id="8b7c2b5c-b475-5b89-848c-395e7c0646e2" />
   </Folder>
   <Folder Name="/Libraries/">
-    <Project Path="recon/Libraries/MemoryCard/PcDx9/MemoryCard_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/Movie/PcDx9/Movie_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/Navigation/PcDx9/Navigation_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/Race/PcDx9/Race_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/SeSumoTool/PcDx9/SeSumoTool_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/StatData/PcDx9/StatData_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/StatManager/PcDx9/StatManager_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/SumoAvatar/PcDx9/SumoAvatar_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/SumoNet/PcDx9/SumoNet_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/SumoPlatform/PcDx9/SumoPlatform_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/TriggerPhantom/PcDx9/TriggerPhantom_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/Water/PcDx9/Water_PcDx9_10.vcxproj" />
-    <Project Path="recon/Libraries/WeaponPodManager/PcDx9/WeaponPodManager_PcDx9_10.vcxproj" />
+    <Project Path="recon/Libraries/MemoryCard/PcDx9/MemoryCard_PcDx9_10.vcxproj" Id="41725601-8c28-5531-8aef-732d1464f959" />
+    <Project Path="recon/Libraries/Movie/PcDx9/Movie_PcDx9_10.vcxproj" Id="79173891-c666-5b97-aa9e-48db111e03eb" />
+    <Project Path="recon/Libraries/Navigation/PcDx9/Navigation_PcDx9_10.vcxproj" Id="526c6094-1a30-5004-aa29-364f7dd5a23d" />
+    <Project Path="recon/Libraries/Race/PcDx9/Race_PcDx9_10.vcxproj" Id="23c87778-81ae-5d44-a5eb-71e0c6e923f5" />
+    <Project Path="recon/Libraries/SeSumoTool/PcDx9/SeSumoTool_PcDx9_10.vcxproj" Id="60a90f15-0829-50d0-aa9d-7caf66689336" />
+    <Project Path="recon/Libraries/StatData/PcDx9/StatData_PcDx9_10.vcxproj" Id="a213b83a-0d49-55ae-8e61-efb8b44f5791" />
+    <Project Path="recon/Libraries/StatManager/PcDx9/StatManager_PcDx9_10.vcxproj" Id="be0e6196-01da-51ef-9817-45aedd1361d0" />
+    <Project Path="recon/Libraries/SumoAvatar/PcDx9/SumoAvatar_PcDx9_10.vcxproj" Id="2f6eff7b-1a41-59d1-a90e-2f1d41fa5b4a" />
+    <Project Path="recon/Libraries/SumoNet/PcDx9/SumoNet_PcDx9_10.vcxproj" Id="128bccd0-4817-5044-ac36-cb1747acd6f7" />
+    <Project Path="recon/Libraries/SumoPlatform/PcDx9/SumoPlatform_PcDx9_10.vcxproj" Id="9e429e1d-6d6d-5c9a-9d61-7a94aa92e992" />
+    <Project Path="recon/Libraries/TriggerPhantom/PcDx9/TriggerPhantom_PcDx9_10.vcxproj" Id="4502098f-920b-5e42-b63f-74a76f100690" />
+    <Project Path="recon/Libraries/Water/PcDx9/Water_PcDx9_10.vcxproj" Id="0646acdb-216e-561f-a94b-668d45efabd3" />
+    <Project Path="recon/Libraries/WeaponPodManager/PcDx9/WeaponPodManager_PcDx9_10.vcxproj" Id="09bfed63-4e75-55d0-9293-bb3ae464e3ac" />
   </Folder>
 </Solution>

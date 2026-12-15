@@ -19,6 +19,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "VehicleAudioTweaks.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 namespace
@@ -37,13 +38,22 @@ namespace
 // at the HUD setup's in and out rates.
 static float clipRadiusScale = 1.0f;  // 0x00B7849C
 
+// not in the original: in the drawing group (SeTickRate::g_hudPerFrame) the icons are placed at each display frame
+// through the map's view as the frame draws it (MiniMapInstance.cpp), not moved along their 60 Hz screen velocity
+bool MiniMap_FrameViewMatrix(SlSimdMath::SlMatrix4& view);
+namespace
+{
+	SlSimdMath::SlMatrix4 g_MiniMap_iconView;
+	unsigned int g_MiniMap_iconViewSet = 0;
+}
+
 namespace HUD
 {
 	void HUDObject_MiniMap::CalcClipPos(SlSimdMath::SlVector4& clip, const SlSimdMath::SlVector4& world)
 	{
 		using namespace SlSimdMath;
 		const MiniMap::MiniMapManager* const miniMap = RaceHandler::m_pWorld->m_pMiniMapManager;
-		const SlVec view = TransformPoint(SlVec(world), miniMap->m_camera.m_view);
+		const SlVec view = TransformPoint(SlVec(world), g_MiniMap_iconViewSet != 0 ? g_MiniMap_iconView : miniMap->m_camera.m_view);
 		const SlVec projected = TransformPoint(view, miniMap->m_camera.m_projection);
 		projected.Store(clip);
 		(SlVec::Splat(1.0f / clip.W()) * projected).Store(clip);
@@ -189,6 +199,7 @@ namespace HUD
 			return;
 		}
 		CalcMiniMapViewport(&m_viewport.X());
+		g_MiniMap_iconViewSet = SeTickRate::g_inFrameUpdate != 0 && MiniMap_FrameViewMatrix(g_MiniMap_iconView) ? 1u : 0u;
 		Race_GameTypeBase* const gameType = RaceHandler::m_pGameType;
 		clipRadiusScale = 1.0f;
 		unsigned int count = 0;
@@ -210,6 +221,7 @@ namespace HUD
 			m_items[i].m_shown = 0;
 			UpdateIcon(m_items[i], dt);
 		}
+		g_MiniMap_iconViewSet = 0;
 	}
 
 	// a projected position (-1 .. 1, y up) to a position inside the viewport
@@ -290,8 +302,12 @@ namespace HUD
 			{
 				const float alpha = item.m_alpha * item.m_opacity;
 				OverrideKeyframe(static_cast<HUD::ObjectID>(item.m_type), screen, item.m_depth, item.m_scale, alpha, item.m_rotation);
-				// not in the original: the icon is drawn at the frame's time, with the map (ST_FramePositions.h)
-				SumoToolFrame_Track(g_HUDObjectNames[item.m_type].m_hashes[m_viewColumn], SumoToolFrame_Position | SumoToolFrame_Rotation);
+				// not in the original: the icon is drawn at the frame's time, with the map (ST_FramePositions.h; placed at
+				// each display frame in the drawing group)
+				if (SeTickRate::g_inFrameUpdate == 0)
+				{
+					SumoToolFrame_Track(g_HUDObjectNames[item.m_type].m_hashes[m_viewColumn], SumoToolFrame_Position | SumoToolFrame_Rotation);
+				}
 				const unsigned int texture = item.m_icon;
 				object = g_HUDObjectNames[item.m_type].m_hashes[m_viewColumn];
 				ToolSceneManager()->SetNewTexture(object, texture);

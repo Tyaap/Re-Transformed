@@ -30,6 +30,9 @@
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
 //   SART_ALLSTAR     "seconds,seconds,...": the first car is given the all star power at those times after racing
 //                    starts (as an all star medal would; with SART_CAR0, one character's all star effects)
+//   SART_STUNTTEST   nonzero, with SART_AUTORACE: the first car's stunts come from a keyboard key held by a timed
+//                    pattern and read as a player's stunt stick is (RaceHandler.cpp: RaceHandler_StuntTest), its AI's
+//                    stunt choices dropped; each stunt's start is timed from the press ("# stuntin" in the self-test log)
 #include <stdlib.h>
 #include <string.h>
 
@@ -170,6 +173,17 @@ namespace SartTestHooks
 	inline bool AllStarDue(unsigned int tick)
 	{
 		return RacingTimeDue("SART_ALLSTAR", tick);
+	}
+
+	// SART_STUNTTEST: the first car's stunts from a timed key
+	inline bool StuntTest()
+	{
+		static int s_value = -1;
+		if (s_value < 0)
+		{
+			s_value = ReadEnv("SART_STUNTTEST", 0) != 0 ? 1 : 0;
+		}
+		return s_value != 0;
 	}
 
 	// SART_CAR0: car 0's character name, or 0

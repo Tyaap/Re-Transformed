@@ -48,7 +48,7 @@ double g_SlDisplay_MinPresentTime = 0.0;
 // offers it, else the adapter's desktop rate (0 asks for that: SlDisplay_Platform_FullScreenRefresh). Settings set it
 // (0 by default).
 unsigned int g_SlDisplay_FullScreenRefresh = 0;
-// Not from the original game: Direct3D 9 on Vulkan through DXVK when nonzero (the <vulkan> setting, 0 by default);
+// Not from the original game: Direct3D 9 on Vulkan through DXVK when nonzero (the <vulkan> setting, 1 by default);
 // whether the device was made that way
 unsigned int g_SlDisplay_Vulkan = 0;
 unsigned int g_SlDisplay_VulkanUsed = 0;

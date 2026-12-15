@@ -28,6 +28,7 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "VehicleAudioTweaks.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -667,8 +668,12 @@ namespace HUD
 		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID),
 			static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation | OverrideType_Scale | OverrideType_Alpha |
 			OverrideType_Depth));
-		// not in the original: drawn at the frame's time
-		SumoToolFrame_Track(ObjectHash(this, m_eObjectID));
+		// not in the original: drawn at the frame's time (placed at each display frame: moved along its 60 Hz screen
+		// velocity only while the HUD updates with the tick, SeTickRate::g_hudPerFrame)
+		if (SeTickRate::g_hudPerFrame == 0)
+		{
+			SumoToolFrame_Track(ObjectHash(this, m_eObjectID));
+		}
 		CurrentKeyFrameState* const iconState = ToolSceneManager()->GetObjectState(ObjectHash(this, m_icon));
 		if (iconState != 0)
 		{
@@ -678,6 +683,85 @@ namespace HUD
 		Show(1);
 		ToolSceneManager()->SetNewTexture(ObjectHash(this, m_marker), DESC_Pin_Outline);
 		ToolSceneManager()->SetNewTexture(ObjectHash(this, m_markerOutline), HASH_Droplets_Weapon_Lock_Back_tga);
+	}
+
+	// Not in the original, self test: the name tags' places drawn in three display frames running (the last a frame
+	// sets: the HUD may update more than once a frame), and the change of their screen velocity between the frames
+	// (SeTickRate::g_statHudJerk), apart for the frames with a 60 Hz tick since the frame before
+	namespace
+	{
+		struct NameTagShown
+		{
+			unsigned int m_frame;  // SeTickRate::g_frameSerial (0: none)
+			unsigned int m_update; // SeTickRate::g_slowUpdates
+			double m_time;         // the time the frame shows (simulation seconds)
+			float m_x;
+			float m_y;
+		};
+		struct NameTagTrail
+		{
+			const void* m_pObject;
+			NameTagShown m_frames[3];  // [2] the newest frame's (still being set), [1] and [0] the frames before
+		};
+		const unsigned int kNameTagTrails = 64;
+		NameTagTrail g_NameTag_trails[kNameTagTrails];
+		unsigned int g_NameTag_nextTrail = 0;
+
+		void NameTag_RecordShown(const void* object, float x, float y)
+		{
+			NameTagTrail* trail = 0;
+			for (unsigned int i = 0; i < kNameTagTrails && trail == 0; ++i)
+			{
+				if (g_NameTag_trails[i].m_pObject == object)
+				{
+					trail = &g_NameTag_trails[i];
+				}
+			}
+			if (trail == 0)
+			{
+				trail = &g_NameTag_trails[g_NameTag_nextTrail];
+				g_NameTag_nextTrail = (g_NameTag_nextTrail + 1) % kNameTagTrails;
+				memset(trail, 0, sizeof(*trail));
+				trail->m_pObject = object;
+			}
+			NameTagShown* const f = trail->m_frames;
+			if (f[2].m_frame != SeTickRate::g_frameSerial)
+			{
+				// the newest frame done: a tag that moved into the frame before must have moved again (it is placed at
+				// each frame: SeTickRate::g_statHudStill), and its velocity change against the two frames before
+				if (f[2].m_frame != 0 && f[1].m_frame + 1 == f[2].m_frame && f[0].m_frame + 1 == f[1].m_frame &&
+					(f[1].m_x != f[0].m_x || f[1].m_y != f[0].m_y))
+				{
+					++SeTickRate::g_statHudCompared;
+					if (f[2].m_x == f[1].m_x && f[2].m_y == f[1].m_y)
+					{
+						++SeTickRate::g_statHudStill;
+					}
+				}
+				if (f[2].m_frame != 0 && f[1].m_frame + 1 == f[2].m_frame && f[0].m_frame + 1 == f[1].m_frame)
+				{
+					const float jx = f[2].m_x - 2.0f * f[1].m_x + f[0].m_x;
+					const float jy = f[2].m_y - 2.0f * f[1].m_y + f[0].m_y;
+					const double t1 = f[1].m_time - f[0].m_time;
+					const double t2 = f[2].m_time - f[1].m_time;
+					if (sqrtf(jx * jx + jy * jy) < 0.1f && t1 > 1e-4 && t2 > 1e-4)
+					{
+						const double vx = (f[2].m_x - f[1].m_x) / t2 - (f[1].m_x - f[0].m_x) / t1;
+						const double vy = (f[2].m_y - f[1].m_y) / t2 - (f[1].m_y - f[0].m_y) / t1;
+						const unsigned int across = f[2].m_update != f[1].m_update ? 1 : 0;
+						++SeTickRate::g_statHudJerkSamples[across];
+						SeTickRate::g_statHudJerk[across] += static_cast<float>(sqrt(vx * vx + vy * vy));
+					}
+				}
+				f[0] = f[1];
+				f[1] = f[2];
+			}
+			f[2].m_frame = SeTickRate::g_frameSerial;
+			f[2].m_update = SeTickRate::g_slowUpdates;
+			f[2].m_time = (static_cast<double>(SeTickRate::g_simTick) + SeTickRate::g_alpha) / static_cast<double>(SeTickRate::g_rate);
+			f[2].m_x = x;
+			f[2].m_y = y;
+		}
 	}
 
 	void HUDObject_NameTag::UpdateMainObject(const HUD::NameTagParams& params, CurrentKeyFrameState* keyframe)
@@ -728,8 +812,16 @@ namespace HUD
 		OffsetXYByRotation(rotation, scale * frameY, frameW * scale, scale * frameX, &rect, &state->m_x, &state->m_y);
 		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID),
 			static_cast<OverrideType>(OverrideType_Position | OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
-		// not in the original: drawn at the frame's time
-		SumoToolFrame_Track(ObjectHash(this, m_eObjectID));
+		// not in the original: drawn at the frame's time (placed over the car as each display frame draws it:
+		// RacerMarkers_FrameUpdate; moved along its 60 Hz screen velocity only while the HUD updates with the tick)
+		if (SeTickRate::g_hudPerFrame == 0)
+		{
+			SumoToolFrame_Track(ObjectHash(this, m_eObjectID));
+		}
+		else
+		{
+			NameTag_RecordShown(this, state->m_x, state->m_y);
+		}
 	}
 
 	HUDObject_NameTag::HUDObject_NameTag(const char* name, unsigned int index, HUD::ObjectID object, const HUD::NameTagSumoToolHashes& hashes)
@@ -742,6 +834,13 @@ namespace HUD
 
 	HUDObject_NameTag::~HUDObject_NameTag()
 	{
+		for (unsigned int i = 0; i < kNameTagTrails; ++i)
+		{
+			if (g_NameTag_trails[i].m_pObject == this)
+			{
+				g_NameTag_trails[i].m_pObject = 0;
+			}
+		}
 	}
 
 	void HUDObject_NameTag::SetRacer(Racer* racer)

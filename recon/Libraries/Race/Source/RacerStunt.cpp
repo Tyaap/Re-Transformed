@@ -19,6 +19,7 @@
 #include "BoostService.h"
 #include "SlPhysics/Common/Shared/SlStuntDirection.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 
 namespace SMS { class MsgParam; }
 
@@ -53,6 +54,7 @@ int RacerStunt::GetNumStuntsThisJump()
 RacerStunt::RacerStunt()
 {
 	m_pRacer = 0;
+	m_stepped = 0;
 	m_inAir = 0;
 	m_pending = 0;
 	m_transformedStunt = 0;
@@ -188,7 +190,34 @@ static const EventInfo* CurrentEvent()
 	return g_GameConfig.m_pEvent;
 }
 
+// Not in the original: a physics step (Racer_StepServices)
+void RacerStunt::StepService(float)
+{
+	if (m_pRacer == 0 || !SeTickRate::StepServiceOn(SeTickRate::kStepService_Stunt))
+	{
+		return;
+	}
+	m_stepped = 1;
+	++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_Stunt];
+	AdvanceStunt();
+}
+
 void RacerStunt::UpdateService(float)
+{
+	if (m_stepped != 0)
+	{
+		m_stepped = 0;
+		return;
+	}
+	if (m_pRacer != 0)
+	{
+		++SeTickRate::g_statServiceTicks[SeTickRate::kStepService_Stunt];
+	}
+	AdvanceStunt();
+}
+
+// the original's UpdateService
+void RacerStunt::AdvanceStunt()
 {
 	Racer* const racer = m_pRacer;
 	if (racer == 0 || (CurrentEvent() != 0 && CurrentEvent()->m_nameHash == HASH_ApprovalsViewer) || m_enabled == 0)
@@ -242,6 +271,8 @@ void RacerStunt::UpdateService(float)
 				{
 					performer->SendPerformStuntMessage(m_direction);
 				}
+				// not in the original: the stunt test times it (SART_STUNTTEST)
+				RaceHandler_StuntTestStarted(performer);
 				m_stickReleased = 0;
 				m_transformedStunt = m_pRacer->GetTransformState() == 3;
 			}

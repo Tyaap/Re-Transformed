@@ -44,6 +44,7 @@ param(
     [string]$MenuKeys = "",  # with -Menu: the presses instead (SART_MENUKEYS, see SartTestHooks.h), listed with their times to menu.txt
     [switch]$Steam,  # Steam on (SteamAppId set, as steam_appid.txt would): the game is started in its folder, which has none
     [switch]$TexCheck,  # each texture also made by D3DX (d3dx9_43.dll from the DirectX runtime) and compared with the game's (SART_TEXCHECK, SlDdsTexture_Platform.h)
+    [switch]$StuntTest,  # car 0 given a stunt key pressed in the air, held 45 ms then flicked 10 ms in turn, and its stunts' starts timed (SART_STUNTTEST, RaceHandler.cpp)
     [switch]$Save  # the profile from a fresh copy of the Steam account's save (build\tests\save), never the cloud's file (SART_SAVEFILE); Steam stays off unless -Steam, so a race with it pushes nothing
 )
 
@@ -82,6 +83,9 @@ $modeTable = @{
     "uncapped144" = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0" }
     "uncapped240" = @{ SART_FRAMECAP = "240"; SART_VSYNC = "0" }
     "uncapped30"  = @{ SART_FRAMECAP = "30"; SART_VSYNC = "0" }
+    # uncapped, the HUD updated with the 60 Hz tick as the original did (SART_HUDFRAME=0), its markers moved along their
+    # 60 Hz screen velocity to the frame's time: the drawing group's reference
+    "hudtick"     = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_HUDFRAME = "0" }
     # the first car respotted 6 m back at 6 s and 10 s of racing, a burst captured across each respot
     "respot144"   = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
     # the shipped defaults (no SART_SIMRATE: 240 Hz, frames on their own timeline, the settings file's maxfps)
@@ -104,6 +108,8 @@ $modeTable = @{
     "texture0" = @{ SART_VSYNC = "0"; TEXTURELEVEL = "0" }
     # Direct3D 9 on Vulkan (DXVK, linked into the game: the <vulkan> setting), uncapped; DXVK's log in the run's folder
     "vulkan" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
+    # vulkan with the HUD updated with the 60 Hz tick (SART_HUDFRAME=0): the drawing group's cost, against vulkan
+    "vulkanhudtick" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_HUDFRAME = "0" }
     # the Vulkan renderer with <resizablebar> on: dynamic buffers in cached memory (DXVK's profile for the game)
     "vulkanrebar" = @{ SART_VULKAN = "1"; SART_RESIZABLEBAR = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
 }
@@ -168,9 +174,12 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "DXVK_LOG_PATH", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "SART_HUDFRAME", "SART_STUNTTEST", "DXVK_LOG_PATH", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
+    # Vulkan is the game's default renderer: a mode that does not ask for it runs on Direct3D 9, so its results stay
+    # comparable with earlier runs; "default" (the shipped defaults) and "file" (the settings file alone) leave it be
+    if ($mode -ne "default" -and $mode -ne "file") { [Environment]::SetEnvironmentVariable("SART_VULKAN", "0", "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { if ($entry.Key -like "SART_*") { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") } }
     [Environment]::SetEnvironmentVariable("SART_SEED", "$Seed", "Process")
     # a settings file of the mode's own (only the keys the run needs; the player's settings.xml is not touched)
@@ -229,6 +238,7 @@ foreach ($mode in $Modes.Split(",")) {
         if ($Hud) { [Environment]::SetEnvironmentVariable("SART_AUTOHUD", "$Players", "Process") }
         if ($Car0 -ne "") { [Environment]::SetEnvironmentVariable("SART_CAR0", $Car0, "Process") }
         if ($AllStar -ne "") { [Environment]::SetEnvironmentVariable("SART_ALLSTAR", $AllStar, "Process") }
+        if ($StuntTest) { [Environment]::SetEnvironmentVariable("SART_STUNTTEST", "1", "Process") }
     }
     # a mode can choose its own capture times (respot144)
     $modeCapture = $(if ($modeTable[$mode].SART_CAPTURE) { $modeTable[$mode].SART_CAPTURE } else { $Capture })
@@ -438,8 +448,12 @@ foreach ($mode in $Modes.Split(",")) {
     if ($hudLines.Count -gt 0) {
         $sum = @(0, 0, 0, 0)
         foreach ($m in $hudLines) { for ($i = 0; $i -lt 4; $i++) { $sum[$i] += [int]$m.Groups[$i + 2].Value } }
-        $detail = "markers moved {0}, turned {1}, scaled {2}; animations shown {3} (object frames over {4} s)" -f $sum[0], $sum[1], $sum[2], $sum[3], $hudLines.Count
-        if ($Hud -and $racing) { Result $mode "HUD at frame time" ($sum[0] -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
+        # (in the drawing group the name tags, nav arrows and map icons are placed at each frame through the camera as the
+        # frame draws it, "# hudjerk"'s second field, rather than moved along their 60 Hz screen velocity)
+        $placed = 0
+        foreach ($m in [regex]::Matches($text, "(?m)^# hudjerk ([0-9.]+) ([0-9]+)")) { if ([double]$m.Groups[1].Value -ge $from + $WarmUp) { $placed += [int]$m.Groups[2].Value } }
+        $detail = "markers moved {0}, turned {1}, scaled {2}, placed by the frame's camera {5}; animations shown {3} (object frames over {4} s)" -f $sum[0], $sum[1], $sum[2], $sum[3], $hudLines.Count, $placed
+        if ($Hud -and $racing) { Result $mode "HUD at frame time" ($sum[0] -gt 0 -or $placed -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
     }
     # the HUD markers each frame ("# hud ... <compared> <still>"): a marker moving at the tick and drawn in two frames
     # running must have moved between them (at most 1% held), so the HUD moves every frame however few ticks fall between
@@ -450,6 +464,36 @@ foreach ($mode in $Modes.Split(",")) {
         $detail = "{0} of {1} moving markers held from the frame before ({2:F2}%)" -f $still, $compared, $(if ($compared -gt 0) { 100.0 * $still / $compared } else { 0 })
         if ($Hud -and $racing) { Result $mode "HUD every frame" ($compared -gt 0 -and $still -le $compared / 100) $detail } else { $report.Add("    HUD every frame: " + $detail) }
     }
+    # the drawing group ("# hudframe <time> <frames> <updates>"): with -Hud, racing, the HUD must have updated at (nearly)
+    # every display frame, unless the mode keeps it on the 60 Hz tick (SART_HUDFRAME=0: none); and with about one update
+    # a frame, or one a 60 Hz step when frames are longer (a frame splits only into whole steps)
+    $hudFrameLines = @([regex]::Matches($text, "(?m)^# hudframe ([0-9.]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($hudFrameLines.Count -gt 0) {
+        $hudFrameCount = 0; $hudUpdates = 0
+        foreach ($m in $hudFrameLines) { $hudFrameCount += [int]$m.Groups[2].Value; $hudUpdates += [int]$m.Groups[3].Value }
+        $tickHud = $modeTable[$mode].SART_HUDFRAME -eq "0"
+        $wanted = $frames * $hudFrameLines.Count / [math]::Max($span, 1.0)
+        $mostUpdates = 1.1 * [math]::Max($hudFrameCount, 60 * $hudFrameLines.Count)
+        $detail = "{0} frames updated the HUD ({1} updates, {2:F2} a frame; at most {3:F0}) of about {4:F0} drawn" -f $hudFrameCount, $hudUpdates, $(if ($hudFrameCount -gt 0) { $hudUpdates / $hudFrameCount } else { 0 }), $mostUpdates, $wanted
+        $ok = $(if ($tickHud) { $hudFrameCount -eq 0 } else { $hudFrameCount -ge 0.9 * $wanted -and $hudUpdates -le $mostUpdates })
+        if ($Hud -and $racing) { Result $mode "HUD per frame" $ok $detail } else { $report.Add("    HUD per frame: " + $detail) }
+    }
+    # the name tags ("# hudjerk <time> <placed by the frame's camera> <samples> <sum> <samples> <sum>"): how many markers
+    # were placed through the camera as the frame draws it, and the mean change of the tags' screen velocity between
+    # frames (screen units a second), between 60 Hz ticks and across one. A tag placed at the tick kinks at each tick (its
+    # jitter: several times the change between ticks); one placed at each frame changes as the view does (reported)
+    $jerkLines = @([regex]::Matches($text, "(?m)^# hudjerk ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9]+) ([0-9.]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($jerkLines.Count -gt 0) {
+        $exact = 0; $n = @(0, 0); $sum = @(0.0, 0.0)
+        foreach ($m in $jerkLines) {
+            $exact += [int]$m.Groups[2].Value
+            $n[0] += [int]$m.Groups[3].Value; $sum[0] += [double]$m.Groups[4].Value
+            $n[1] += [int]$m.Groups[5].Value; $sum[1] += [double]$m.Groups[6].Value
+        }
+        $between = if ($n[0] -gt 0) { $sum[0] / $n[0] } else { 0 }
+        $across = if ($n[1] -gt 0) { $sum[1] / $n[1] } else { 0 }
+        $report.Add(("    name tags: {0} placed by the frame's camera; velocity change between frames {1:F4} between 60 Hz ticks, {2:F4} across one ({3:F2}x; {4} samples)" -f $exact, $between, $across, $(if ($between -gt 0) { $across / $between } else { 0 }), ($n[0] + $n[1])))
+    }
     # the physics rate ("# rate=N"): judged when the mode sets it (SART_SIMRATE, or PHYSICSRATE's settings file);
     # otherwise the settings file's (the player's, or SART_SETTINGS's) is only reported
     $rateMatch = [regex]::Match($text, "(?m)^# rate=([0-9]+)")
@@ -457,6 +501,61 @@ foreach ($mode in $Modes.Split(",")) {
     $rateText = $(if ($rateMatch.Success) { "$($rateMatch.Groups[1].Value) Hz" } else { "not logged" })
     if ($expectRate -gt 0) { Result $mode "tick rate" ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -eq $expectRate) ("{0} (asked for {1} Hz)" -f $rateText, $expectRate) }
     else { $report.Add("    tick rate: $rateText") }
+    # the racer services of the physics group ("# svcsteps <time> <steps> <60 Hz updates>" for each kStepService_*:
+    # boost, slowdown, weapon effects, drift boost, stunt, air shield, targeting, other): racing at a fast rate, each
+    # must advance at the physics steps (boost, slowdown and drift boost at every step of every car) and not in the
+    # 60 Hz update; at rate 60 never at a step
+    $svcLines = @([regex]::Matches($text, "(?m)^# svcsteps ([0-9.]+)((?: [0-9]+ [0-9]+)+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($svcLines.Count -gt 0) {
+        $svcNames = @("boost", "slowdown", "weapon effects", "drift boost", "stunt", "air shield", "targeting", "other")
+        $svcSteps = New-Object int[] 8; $svcTicks = New-Object int[] 8
+        foreach ($m in $svcLines) {
+            $v = @($m.Groups[2].Value.Trim().Split(" ") | ForEach-Object { [int]$_ })
+            for ($i = 0; $i -lt 8 -and 2 * $i + 1 -lt $v.Count; ++$i) { $svcSteps[$i] += $v[2 * $i]; $svcTicks[$i] += $v[2 * $i + 1] }
+        }
+        $rateNow = $(if ($rateMatch.Success) { [int]$rateMatch.Groups[1].Value } else { 0 })
+        $parts = @(); $ok = $true
+        for ($i = 0; $i -lt 8; ++$i) {
+            if ($svcSteps[$i] + $svcTicks[$i] -eq 0) { continue }
+            $parts += "{0} {1:F0}/s at steps, {2:F1}/s at 60 Hz" -f $svcNames[$i], ($svcSteps[$i] / $svcLines.Count), ($svcTicks[$i] / $svcLines.Count)
+            # (a service switched on in the 60 Hz update, a weapon effect by a hit, has its first update there: up to
+            # 0.2 a second allowed)
+            if ($rateNow -gt 60) { if ($svcTicks[$i] -gt [math]::Max(($svcSteps[$i] + $svcTicks[$i]) / 100, 0.2 * $svcLines.Count)) { $ok = $false } }
+            elseif ($rateNow -eq 60) { if ($svcSteps[$i] -gt 0) { $ok = $false } }
+        }
+        # every car's boost, slowdown and drift boost at every step (10 cars, less a few for transforms and finishes)
+        if ($rateNow -gt 60) { foreach ($i in 0, 1, 3) { if ($svcSteps[$i] / $svcLines.Count -lt 0.5 * $rateNow * 8) { $ok = $false } } }
+        $detail = $(if ($parts.Count -gt 0) { $parts -join "; " } else { "none" })
+        if ($racing) { Result $mode "services at steps" $ok $detail } else { $report.Add("    services at steps: " + $detail) }
+    }
+    # -StuntTest: the stunt key's presses and the stunts they start ("# stuntin <time> <presses> <starts> <latency sum
+    # ms> <max ms>, for a 45 ms hold then a 10 ms flick, <extra starts> <keys: car boat plane>"). Above 60 Hz the stunt
+    # stick is read at the physics steps: every press starts its stunt (a few may not, the car landing first), on
+    # average within about two steps plus the step itself (6.5 ms), the flicks too, and nothing starts without one;
+    # at 60 Hz (the original's read with the 60 Hz input update) only reported
+    if ($StuntTest -and $racing) {
+        $sLines = @([regex]::Matches($text, "(?m)^# stuntin [0-9.]+ ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9.]+) ([0-9]+) (-?[0-9]+) (-?[0-9]+) (-?[0-9]+)"))
+        $sP = @(0, 0); $sS = @(0, 0); $sSum = @(0.0, 0.0); $sMax = @(0.0, 0.0); $sExtra = 0; $sKeys = "none"
+        foreach ($m in $sLines) {
+            for ($i = 0; $i -lt 2; ++$i) {
+                $sP[$i] += [int]$m.Groups[1 + 4 * $i].Value; $sS[$i] += [int]$m.Groups[2 + 4 * $i].Value
+                $sSum[$i] += [double]$m.Groups[3 + 4 * $i].Value; $sMax[$i] = [math]::Max($sMax[$i], [double]$m.Groups[4 + 4 * $i].Value)
+            }
+            $sExtra += [int]$m.Groups[9].Value; $sKeys = "{0} {1} {2}" -f $m.Groups[10].Value, $m.Groups[11].Value, $m.Groups[12].Value
+        }
+        $sKinds = @("held", "flick"); $sParts = @(); $ok = $sLines.Count -gt 0
+        for ($i = 0; $i -lt 2; ++$i) {
+            $mean = $(if ($sS[$i] -gt 0) { $sSum[$i] / $sS[$i] } else { 0 })
+            $sParts += "{0}: {1} presses, {2} stunts, {3:F1} ms mean, {4:F1} ms most" -f $sKinds[$i], $sP[$i], $sS[$i], $mean, $sMax[$i]
+            if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60) {
+                if ($sP[$i] -lt 3 -or $sS[$i] -lt 0.8 * $sP[$i] -or $mean -gt 6.5) { $ok = $false }
+            }
+        }
+        if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60 -and $sExtra -gt 0) { $ok = $false }
+        $detail = "{0}; {1} without a press; keys {2}" -f ($sParts -join "; "), $sExtra, $sKeys
+        if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60) { Result $mode "stunt input at steps" $ok $detail }
+        else { $report.Add("    stunt input: " + $detail) }
+    }
     # the shadow texture ("# shadow <time> <size> <columns> <rows> <splits>", once a second): a level past 2 must make
     # splits larger than the original's 1024 in a 2 by 2 grid of 3 splits; otherwise only reported
     $shadowMatch = [regex]::Matches($text, "(?m)^# shadow [0-9.]+ ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Select-Object -Last 1
@@ -477,12 +576,14 @@ foreach ($mode in $Modes.Split(",")) {
         Result $mode "run-time shaders" ($shaderBroken -eq 0) $shaderText
     }
     else { Result $mode "run-time shaders" $false "not logged" }
-    # the renderer ("# renderer <time> <asked> <vulkan> <dpiaware>"): a mode that asks for Vulkan has its device made
-    # through DXVK, the others the system's Direct3D 9; the game is DPI aware with either (Windows does not scale it)
+    # the renderer ("# renderer <time> <asked> <vulkan> <dpiaware>"): a mode that asks for Vulkan, and "default" (Vulkan
+    # is the default), has its device made through DXVK, the others the system's Direct3D 9 ("file": whichever the
+    # settings file says); the game is DPI aware with either (Windows does not scale it)
     $rendererMatch = [regex]::Matches($text, "(?m)^# renderer [0-9.]+ ([0-9]+) ([0-9]+) ([0-9]+)") | Select-Object -Last 1
-    $vulkanAsked = $modeTable.ContainsKey($mode) -and $modeTable[$mode].SART_VULKAN -eq "1"
+    $vulkanAsked = $modeTable.ContainsKey($mode) -and ($modeTable[$mode].SART_VULKAN -eq "1" -or $mode -eq "default")
     if ($rendererMatch) {
         $vulkanUsed = $rendererMatch.Groups[2].Value -ne "0"
+        if ($mode -eq "file") { $vulkanAsked = $vulkanUsed }
         $dpiAware = $rendererMatch.Groups[3].Value -ne "0"
         Result $mode "renderer" ($vulkanUsed -eq $vulkanAsked -and $dpiAware) ("{0}, {1}" -f $(if ($vulkanUsed) { "Vulkan (DXVK)" } else { "Direct3D 9" }), $(if ($dpiAware) { "DPI aware" } else { "not DPI aware" }))
     }

@@ -32,6 +32,7 @@
 #include "Libraries/Race/Source/WeaponEffect_UFO.h"
 #include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 #include <new>
 
@@ -231,16 +232,35 @@ WeaponEffect_Base::WeaponEffect_Base(GenHashTable_GameEffectHashes effect)
 	m_pStatusEffect = 0;
 	m_originator = SlowdownOriginator_None;
 	m_effectHash = static_cast<unsigned int>(effect);
+	m_stepped = 0;
 	m_statusParticles = GameEffectHash_None;
 	m_severity = -1;
 }
 
 void WeaponEffect_Base::UpdateService(float deltaTime)
 {
+	if (m_stepped != 0)
+	{
+		// the physics steps since the last update ran it (StepService)
+		m_stepped = 0;
+		return;
+	}
 	if (m_pRacer != 0)
 	{
+		++SeTickRate::g_statServiceTicks[SeTickRate::kStepService_WeaponEffects];
 		CheckForEnable();
 		UpdateEffect(deltaTime);
+	}
+}
+
+void WeaponEffect_Base::StepService(float dt)
+{
+	if (m_pRacer != 0 && SeTickRate::StepServiceOn(SeTickRate::kStepService_WeaponEffects))
+	{
+		m_stepped = 1;
+		++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_WeaponEffects];
+		CheckForEnable();
+		UpdateEffect(dt);
 	}
 }
 

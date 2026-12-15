@@ -10,6 +10,13 @@ class NavRacingLineTracker;
 class SeInstanceCameraNode;
 namespace SlSimdMath { class SlVector4; }
 
+// Not in the original: the racers' markers placed at a display frame, dt seconds on from the last (RacerMarkerService.cpp)
+void RacerMarkers_FrameUpdate(float dt);
+// Not in the original: the racer's position as the display frame draws it while the drawing group runs
+// (SeTickRate::g_inFrameUpdate), else its newest physics step's (GetPhysPosition)
+class Racer;
+SlSimdMath::SlVector4 RacerMarkers_DrawnPosition(Racer* racer);
+
 namespace RacerMarkers
 {
 class RacerMarkerService : public ServiceBase
@@ -50,5 +57,8 @@ public:
 	unsigned int m_suppressed; // +0x8A4
 	int m_canTarget[10]; // +0x8A8
 	float m_weaponFlashTimer; // +0x8D0
+	// not in the original: SeTickRate::g_slowUpdates after the last 60 Hz update that would have updated the service
+	// (its markers are placed at the display frames after it: RacerMarkers_FrameUpdate)
+	unsigned int m_frameUpdate;
 };
 }

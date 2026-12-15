@@ -27,4 +27,11 @@ public:
 	char m_unknown38[0x4];
 	int m_sonicDriftAwarded; // +0x3C
 	int m_tornadoAwarded; // +0x40
+
+	// Not in the original (the physics group, SeTickRate): the original's UpdateService, run after each physics step by
+	// StepService (Racer_StepServices: the drift charges, and a released drift boosts, at a step, with the step's own
+	// collision hit); the 60 Hz update then has nothing left to do.
+	void AdvanceDrift(float dt);
+	virtual void StepService(float dt) override;
+	unsigned int m_stepped;  // the physics steps advanced it since the last 60 Hz update
 };

@@ -25,4 +25,11 @@ public:
 	float m_charge; // +0x18
 	float m_rechargeDelay; // +0x1C
 	void* m_pServiceObject; // +0x20
+
+	// Not in the original (the physics group, SeTickRate): the original's UpdateService, run after each physics step by
+	// StepService (Racer_StepServices: the recharge counts down and grows with each step); the 60 Hz update then has
+	// nothing left to do.
+	void AdvanceService(float dt);
+	virtual void StepService(float dt) override;
+	unsigned int m_stepped;  // the physics steps advanced it since the last 60 Hz update
 };

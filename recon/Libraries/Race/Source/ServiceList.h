@@ -25,6 +25,7 @@ public:
 	void PostUpdateServices(float);  // 0x006CB070
 	void UpdateServicesPreIntegrate(float);  // 0x006CB150
 	void UpdateServicesPostIntegrate(float);  // 0x006CB230
+	void StepServices(float);  // not in the original: StepService for the services that update (ServiceBase)
 	void SynchronisedUpdateServices();  // 0x006CB310
 	void OnMsg(Message*);  // 0x006CB3F0
 	void Render();  // 0x006CB4E0

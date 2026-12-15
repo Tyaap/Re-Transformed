@@ -13,7 +13,7 @@
         <fullscreen>2</fullscreen>
         <maxfps>0</maxfps>
         <vsync>1</vsync>
-        <vulkan>0</vulkan>
+        <vulkan>1</vulkan>
         <resizablebar>0</resizablebar>
     </screenmode>
     <setup>

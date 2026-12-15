@@ -24,6 +24,9 @@ public:
 #include "Libraries/Race/Source/BehaviourBase.h"
 
 class Message;
+class ControlScheme;
+class SlInputDevice;
+class User;
 
 class BehaviourHuman : public BehaviourBase
 {
@@ -41,6 +44,15 @@ public:
 	void ReadMotionControls(float* pitch, float* steer, int* stunt, float dt);  // 0x0083B140
 	void BlendFlightWithAssist(float* steer, float* pitch);  // 0x0083AD30
 	void AssistPedals(float*, float*, float);  // 0x0083A480
+
+	// Not in the original: the stunt bindings held, as UpdateControls reads them: the last held of left, right, back
+	// and forward, back and forward swapped by the owner's invert stunts option (eStuntDirection_None if none; no owner:
+	// not swapped)
+	static int ReadStuntButtons(const ControlScheme* scheme, SlInputDevice* pad, const ::User* owner);
+	// Not in the original: the stunt stick read at a physics step (Racer_StepStuntInput, SeTickRate): 1 when the
+	// racer's stunt direction was set from a side read of its pad (SlGamepadVirtual_Platform::BeginSideRead), 0
+	// when it is left to UpdateControls (tilt or touch controls, free cam, eliminated, no user or pad, or no device read)
+	int StepStuntInput();
 
 	BehaviourHuman();  // 0x0083AEC0
 

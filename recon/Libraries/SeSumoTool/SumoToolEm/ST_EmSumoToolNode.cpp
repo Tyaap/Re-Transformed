@@ -24,6 +24,7 @@
 #include "ST_FramePositions.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
 #include <math.h>
+#include <stdlib.h>
 #include <vector>
 
 class KeyFrameLoader;
@@ -201,7 +202,7 @@ namespace
 				slot.m_shown[0] = x;
 				slot.m_shown[1] = y;
 			}
-			if (shift == 0.0f)
+			if (shift == 0.0f && !moving)
 			{
 				continue;
 			}

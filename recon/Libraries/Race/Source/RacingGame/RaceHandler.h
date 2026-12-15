@@ -196,6 +196,15 @@ void SetTaggedNodesActive(SePtr<SeNodeBase> node, int enable);  // 0x006AD9A0
 void RaceHandler_TriggerAnimationStream(SePtr<SeNodeBase> stream);  // 0x006ADBA0
 bool RaceHandler_PostRaceTimeUp();  // 0x0082B8B0
 
+// Not in the original: the stunt test (SART_STUNTTEST, RaceHandler.cpp): its car while racing (else 0), the keyboard's
+// pad it reads with the control scheme for the car's drive mode (0 until a key is found), and a stunt's start
+class Racer;
+class ControlScheme;
+class SlGamepadVirtual_Platform;
+Racer* RaceHandler_StuntTestCar();
+SlGamepadVirtual_Platform* RaceHandler_StuntTestPad(const Racer* car, const ControlScheme** scheme);
+void RaceHandler_StuntTestStarted(const Racer* racer);
+
 // a finish / best time that is not set
 const float kNoTime = FLT_MAX;
 // a best time shown when none is set

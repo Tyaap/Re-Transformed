@@ -1,8 +1,10 @@
 #pragma once
 // Not in the original: HUD markers drawn at the display frame's time (the uncapped frame rate work).
 //
-// The HUD sets the screen positions of markers that follow things in the world (name tags, nav arrows) once a 60 Hz
-// tick, from the tick's camera and racers, while the cars and the camera are drawn at each display frame's time. A
+// The HUD sets the screen positions of markers that follow things in the world once a 60 Hz tick, from the tick's
+// camera and racers, while the cars and the camera are drawn at each display frame's time. (In the drawing group,
+// SeTickRate::g_hudPerFrame, the HUD updates at each display frame, and the name tags and nav arrows are placed by the
+// frame's camera and cars; markers still set from the 60 Hz services' messages are tracked as before.) A
 // marker the HUD code hands to SumoToolFrame_Track (by its object's hash, after it has set the position) is drawn
 // moved along its screen velocity between its last two ticks by how far the frame is from the tick
 // (SeTickRate::g_frameOffset); a jump between two ticks (a new target, the view's edge) moves nothing. Markers that

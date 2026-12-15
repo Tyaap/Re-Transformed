@@ -46,6 +46,14 @@ void SeWindowManager_SnapTree(SeGraphNode* root);
 // interpolation with the frame's time past the last 60 Hz tick (negative when behind it); 0 for none
 extern void (*g_SeWindowManager_GameFrame)(float offset);
 void SeWindowManager_SnapCameraNode(const SeInstanceCameraNode* camera);
+// Not in the original: the camera of a window as this display frame draws it (the blend the frame's interpolation sent:
+// its world, view, projection and view-projection, built as SeInstanceCameraNode::BuildCameraMatrices builds them),
+// for markers placed over what is drawn; false when the frame sent the window none (its camera is drawn as the tick
+// left it). Main thread, after the frame's interpolation.
+namespace SlSimdMath { class SlMatrix4; }
+class SeWindowNode;
+bool SeWindowManager_FrameCamera(const SeWindowNode* window, SlSimdMath::SlMatrix4& world, SlSimdMath::SlMatrix4& view,
+	SlSimdMath::SlMatrix4& projection, SlSimdMath::SlMatrix4& viewProjection);
 
 extern float g_MouseRangeY;  // 0x00B063D0  1000.0 (the virtual screen height)
 extern float g_MouseRangeX;  // 0x00B063CC  1000.0

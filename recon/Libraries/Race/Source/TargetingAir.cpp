@@ -18,6 +18,7 @@
 #include "GameDatabase.h"
 #include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 
 void TargetingAir::InitialiseService()
 {
@@ -31,6 +32,7 @@ void TargetingAir::InitialiseService()
 
 TargetingAir::TargetingAir()
 {
+	m_stepped = 0;
 	m_pRacer = 0;
 	m_pTargetRacer = 0;
 	m_initialised = 0;
@@ -82,7 +84,37 @@ int TargetingAir::ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVect
 // The service adds itself (its ViewportOverlayNodeRenderable base) to the world's viewport overlay
 // node every update and records whether the current inventory slot holds weapon 7, the one that
 // targets in the air.
-void TargetingAir::UpdateService(float)
+// Not in the original: a physics step (Racer_StepServices)
+void TargetingAir::StepService(float dt)
+{
+	if (!SeTickRate::StepServiceOn(SeTickRate::kStepService_Targeting))
+	{
+		return;
+	}
+	m_stepped = 1;
+	if (m_pRacer != 0 && m_pInventory != 0)
+	{
+		++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_Targeting];
+	}
+	AdvanceService(dt);
+}
+
+void TargetingAir::UpdateService(float dt)
+{
+	if (m_stepped != 0)
+	{
+		m_stepped = 0;
+		return;
+	}
+	if (m_pRacer != 0 && m_pInventory != 0)
+	{
+		++SeTickRate::g_statServiceTicks[SeTickRate::kStepService_Targeting];
+	}
+	AdvanceService(dt);
+}
+
+// the original's UpdateService
+void TargetingAir::AdvanceService(float)
 {
 	if (m_pRacer == 0 || m_pInventory == 0)
 	{

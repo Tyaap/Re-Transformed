@@ -20,6 +20,14 @@ public:
 	void RequestBoost(BoostType, unsigned int, float, unsigned int, float);  // 0x007BFF10
 	void UpdateBoostSetup();  // 0x007C00F0
 	void PlayBoostEffects();  // 0x007C0540
+	// Not in the original (the physics group, SeTickRate): UpdateService split. AdvanceRecords counts the boosts down,
+	// works out the level and sets the vehicle's boost setup (kChange_* back); PlayChangeSounds plays the sounds and
+	// rumble of the changes. StepService runs AdvanceRecords at each physics step (Racer_StepServices), and the 60 Hz
+	// update then only plays the steps' changes.
+	enum { kChange_Rose = 1, kChange_Ended = 2, kChange_Stepped = 0x80000000u };
+	unsigned int AdvanceRecords(float dt);
+	void PlayChangeSounds(unsigned int changes);
+	virtual void StepService(float dt) override;
 
 	Racer* m_pRacer; // +0x14
 	BoostRecord m_records[10]; // +0x18
@@ -29,6 +37,7 @@ public:
 	unsigned int m_boostFlags; // +0x114
 	float m_boostTime; // +0x118
 	int m_played; // +0x11C
+	unsigned int m_stepChanges;  // not in the original: the physics steps' kChange_* since the last 60 Hz update
 };
 
 class BoostSystemSetup;

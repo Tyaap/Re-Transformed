@@ -51,6 +51,45 @@ void World::PreUpdate(float dt)
 	m_pCarManager->PreUpdate(dt);
 }
 
+void RacerMarkers_FrameUpdate(float dt);  // RacerMarkerService.cpp
+
+// Not in the original: the HUD is the drawing group's (SeTickRate::g_hudPerFrame). Its update runs at each display
+// frame, by the time the frame shows (its clock moved on by the world updates' steps), after the racers' markers are
+// placed over the cars as the frame draws them; a frame two or more world update steps on updates it in about that
+// many steps. It stops with the world's updates.
+namespace
+{
+	World* g_World_frameWorld = 0;
+	SeTickRate::FrameClock g_World_hudClock;
+	unsigned int g_World_hudUpdate = 0;  // SeTickRate::g_slowUpdates as the world's last update ran
+}
+
+static void World_FrameUpdate()
+{
+	World* const world = g_World_frameWorld;
+	if (world == 0 || world->m_pHUDManager == 0 || SeTickRate::g_hudPerFrame == 0 || g_World_hudUpdate + 1 != SeTickRate::g_slowUpdates)
+	{
+		return;
+	}
+	const float dt = g_World_hudClock.Frame();
+	RacerMarkers_FrameUpdate(dt);
+	const float step = g_World_hudClock.m_step;
+	// whole steps, to the nearest: a frame about a step long (its offset from the tick wobbles a little from frame to
+	// frame) is one update, a frame two steps long (30 fps) two
+	unsigned int steps = 1;
+	if (step > 0.0f)
+	{
+		steps = static_cast<unsigned int>(dt / step + 0.5f);
+		steps = steps < 1 ? 1 : (steps > 4 ? 4 : steps);
+	}
+	for (unsigned int i = 0; i < steps; ++i)
+	{
+		world->m_pHUDManager->Update(dt / static_cast<float>(steps));
+		++SeTickRate::g_statHudUpdates;
+	}
+	++SeTickRate::g_statHudFrames;
+}
+
 // The managers update in this order: track, cars, the track after the cars, drivers, cameras, track side objects,
 // animation, weapons, effects, the HUD, audio and the mini map.
 void World::Update(float dt)
@@ -64,7 +103,22 @@ void World::Update(float dt)
 	m_pAnimationManager->Update();
 	m_pWeaponManager->Update(dt);
 	m_pEffectsManager->Update(dt);
-	m_pHUDManager->Update(dt);
+	if (SeTickRate::g_hudPerFrame != 0)
+	{
+		// (the HUD at the display frames: World_FrameUpdate)
+		if (g_World_frameWorld != this)
+		{
+			g_World_frameWorld = this;
+			g_World_hudClock.Reset();
+		}
+		g_World_hudClock.Tick(dt);
+		g_World_hudUpdate = SeTickRate::g_slowUpdates;
+		SeApp_AddFrameUpdate(&World_FrameUpdate, 0);
+	}
+	else
+	{
+		m_pHUDManager->Update(dt);
+	}
 	m_pAudioManager->Update(dt);
 	m_pMiniMapManager->Update(dt);
 }
@@ -143,6 +197,10 @@ SePtr<SeInstanceViewportOverlayNode> HUD::HUDManager::GetOverlayNode() const
 
 World::~World()
 {
+	if (g_World_frameWorld == this)
+	{
+		g_World_frameWorld = 0;
+	}
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->RemoveListener(this);
 	WeaponPodManager::ms_pSE_RTTI_SINGLETON->ClearParticleClones();
 	TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->ClearParticleClones();

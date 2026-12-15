@@ -18,6 +18,7 @@
 #include "GenHashTable_ServiceHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <new>
 
 class Message;
@@ -173,6 +174,7 @@ RacerSlowdownService::RacerSlowdownService()
 	m_timeSinceHit = 0.0f;
 	m_pRacer = 0;
 	m_hitStamp = 0.0f;
+	m_stepped = 0;
 	m_initialised = 0;
 	m_clock = 0.0f;
 	m_pSetup = 0;
@@ -190,7 +192,38 @@ RacerSlowdownService::~RacerSlowdownService()
 // The clocks run; when the weapon slowdown runs out everything is reset. Off boost, the surface
 // under the vehicle (flags 0x400 / 0x800 / 0x1000) picks the surface profile, whose top speed and
 // deceleration go to the vehicle's SlowDown.
+// Not in the original: a physics step (Racer_StepServices). A slowing surface takes hold, and a hit's slow down runs
+// out, at a step.
+void RacerSlowdownService::StepService(float dt)
+{
+	if (!SeTickRate::StepServiceOn(SeTickRate::kStepService_Slowdown))
+	{
+		return;
+	}
+	m_stepped = 1;
+	if (m_pRacer != 0 && m_initialised != 0)
+	{
+		++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_Slowdown];
+	}
+	AdvanceSlowdown(dt);
+}
+
 void RacerSlowdownService::UpdateService(float dt)
+{
+	if (m_stepped != 0)
+	{
+		m_stepped = 0;
+		return;
+	}
+	if (m_pRacer != 0 && m_initialised != 0)
+	{
+		++SeTickRate::g_statServiceTicks[SeTickRate::kStepService_Slowdown];
+	}
+	AdvanceSlowdown(dt);
+}
+
+// the original's UpdateService
+void RacerSlowdownService::AdvanceSlowdown(float dt)
 {
 	if (m_pRacer == 0 || m_initialised == 0)
 	{

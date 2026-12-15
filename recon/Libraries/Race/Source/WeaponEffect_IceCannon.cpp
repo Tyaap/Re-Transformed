@@ -112,6 +112,7 @@ WeaponEffect_IceCannon::~WeaponEffect_IceCannon()
 
 void WeaponEffect_IceCannon::UpdateService(float deltaTime)
 {
+	const unsigned int stepped = m_stepped;
 	WeaponEffect_Base::UpdateService(deltaTime);
 
 	if (m_effectEnabled != 0)
@@ -119,11 +120,29 @@ void WeaponEffect_IceCannon::UpdateService(float deltaTime)
 		m_playHitAnim = 1;
 	}
 
-	m_strengthCooldown = m_strengthCooldown - deltaTime;
-	if (m_strengthCooldown < 0.0f)
+	if (stepped == 0)
 	{
-		m_strengthCooldown = 0.0f;
-		m_frozen = kStrength_None;
+		m_strengthCooldown = m_strengthCooldown - deltaTime;
+		if (m_strengthCooldown < 0.0f)
+		{
+			m_strengthCooldown = 0.0f;
+			m_frozen = kStrength_None;
+		}
+	}
+}
+
+// Not in the original: a physics step (WeaponEffect_Base::StepService), the cool down with it
+void WeaponEffect_IceCannon::StepService(float dt)
+{
+	WeaponEffect_Base::StepService(dt);
+	if (m_stepped != 0)
+	{
+		m_strengthCooldown = m_strengthCooldown - dt;
+		if (m_strengthCooldown < 0.0f)
+		{
+			m_strengthCooldown = 0.0f;
+			m_frozen = kStrength_None;
+		}
 	}
 }
 

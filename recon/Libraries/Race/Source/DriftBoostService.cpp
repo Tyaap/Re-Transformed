@@ -28,6 +28,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "GenHashTable_GameHashes.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
@@ -62,7 +63,8 @@ DriftBoostService::DriftBoostService()
 	m_chainTimer(0.0f),
 	m_cooldown(0.0f),
 	m_boostCount(0),
-	m_drifting(0)
+	m_drifting(0),
+	m_stepped(0)
 {
 }
 
@@ -141,12 +143,36 @@ float DriftBoostService::GetRequiredDriftTime(float time)
 	return time;
 }
 
+// Not in the original: a physics step (Racer_StepServices)
+void DriftBoostService::StepService(float dt)
+{
+	if (m_pRacer == 0 || !SeTickRate::StepServiceOn(SeTickRate::kStepService_DriftBoost))
+	{
+		return;
+	}
+	m_stepped = 1;
+	++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_DriftBoost];
+	AdvanceDrift(dt);
+}
+
 void DriftBoostService::UpdateService(float dt)
 {
+	if (m_stepped != 0)
+	{
+		m_stepped = 0;
+		return;
+	}
 	if (m_pRacer == 0)
 	{
 		return;
 	}
+	++SeTickRate::g_statServiceTicks[SeTickRate::kStepService_DriftBoost];
+	AdvanceDrift(dt);
+}
+
+// the original's UpdateService
+void DriftBoostService::AdvanceDrift(float dt)
+{
 	if (m_cooldown > 0.0f)
 	{
 		const float cooldown = m_cooldown - dt;

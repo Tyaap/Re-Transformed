@@ -7,6 +7,7 @@
 #include "SeTickRate.h"
 #include "SlParticle/Common/SlParticle_Platform.h"
 #include <math.h>
+#include <stdlib.h>
 
 class SeMenu;
 
@@ -23,6 +24,24 @@ unsigned int SeTickRate::g_statHeldCap = 0;
 unsigned int SeTickRate::g_statBuildEstimateUs = 0;
 unsigned int SeTickRate::g_renderOnlyFrame = 0;
 unsigned int SeTickRate::g_tickLoop = 0;
+unsigned int SeTickRate::g_hudPerFrame = 0;
+unsigned int SeTickRate::g_inFrameUpdate = 0;
+unsigned int SeTickRate::g_statHudFrames = 0;
+unsigned int SeTickRate::g_statHudUpdates = 0;
+unsigned int SeTickRate::g_statServiceSteps[SeTickRate::kStepServiceCount] = {};
+unsigned int SeTickRate::g_statServiceTicks[SeTickRate::kStepServiceCount] = {};
+static unsigned int SeTickRate_ReadStepMask()
+{
+	const char* const text = getenv("SART_STEPMASK");
+	return text != 0 && text[0] != 0 ? static_cast<unsigned int>(strtoul(text, 0, 16)) : 0xFFFFFFFFu;
+}
+unsigned int SeTickRate::g_stepServiceMask = SeTickRate_ReadStepMask();
+unsigned int SeTickRate::g_statStuntPresses[2] = {};
+unsigned int SeTickRate::g_statStuntStarts[2] = {};
+double SeTickRate::g_statStuntLatency[2] = {};
+float SeTickRate::g_statStuntLatencyMax[2] = {};
+unsigned int SeTickRate::g_statStuntExtra = 0;
+int SeTickRate::g_statStuntKeys[3] = { -1, -1, -1 };
 float SeTickRate::g_renderDt = 1.0f / static_cast<float>(SeTickRate::kBaseRate);
 float SeTickRate::g_alpha = 0.0f;
 unsigned int SeTickRate::g_simTick = 0;
@@ -52,6 +71,9 @@ unsigned int SeTickRate::g_statHudScaled = 0;
 unsigned int SeTickRate::g_statHudAnimated = 0;
 unsigned int SeTickRate::g_statHudCompared = 0;
 unsigned int SeTickRate::g_statHudStill = 0;
+unsigned int SeTickRate::g_statHudExact = 0;
+unsigned int SeTickRate::g_statHudJerkSamples[2] = { 0, 0 };
+float SeTickRate::g_statHudJerk[2] = { 0.0f, 0.0f };
 unsigned int SeTickRate::g_testMenuPresses = 0;
 unsigned int SeTickRate::g_statWaterViews = 0;
 unsigned int SeTickRate::g_statWaterShifted = 0;

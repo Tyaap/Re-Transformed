@@ -34,6 +34,16 @@ public:
 	void Open();  // 0x0082AA10
 	void Close();  // 0x0082AA10
 
+	// Not in the original: a read of the pad between two input updates (SlInput::Update), for controls a game reads
+	// at its physics steps (Racer's stunt stick, SeTickRate). BeginSideRead reads the keyboards and pads the pad
+	// maps from (those present at the last update) from the hardware and rebuilds their states and the pad's as the
+	// update would, without its events; EndSideRead puts back every state it changed, so the next update finds the
+	// same pressed and released edges as it would have. Only the held state means anything between the two (the
+	// edges are against the last read). Main thread; one at a time. BeginSideRead returns 0 when no device was
+	// read (the pad then holds the update's state); EndSideRead follows it either way.
+	int BeginSideRead();
+	void EndSideRead();
+
 	std::vector<SlGamepadMapping> m_analogMappings; // +0x598
 	std::vector<SlGamepadMapping> m_buttonMappings; // +0x5A8
 	int m_index; // +0x5B8

@@ -25,6 +25,7 @@ public:
 	virtual ~WeaponEffect_IceCannon(); // 0x007F4E90
 	virtual void InitialiseService() override; // 0x007F5660
 	virtual void UpdateService(float) override; // 0x007F4ED0
+	virtual void StepService(float) override;  // not in the original: the freeze's cool down with the effect's steps
 	virtual void UpdateServicePostIntegrate(float) override; // 0x007F5330
 	virtual void SetSlowdownSeverity(SlowdownSeverity, SlowdownOriginator) override; // 0x007F4E60
 	virtual void CancelEffects() override; // 0x007F5130

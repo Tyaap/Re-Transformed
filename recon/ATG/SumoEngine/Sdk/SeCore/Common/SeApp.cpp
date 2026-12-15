@@ -1895,6 +1895,46 @@ namespace
 			SeTickRate::g_statHudScaled, SeTickRate::g_statHudAnimated, SeTickRate::g_statHudCompared, SeTickRate::g_statHudStill);
 		SeTickRate::g_statHudCompared = 0;
 		SeTickRate::g_statHudStill = 0;
+		// "# hudframe <time> <frames that updated the HUD> <HUD updates>": the drawing group, this second
+		fprintf(test.m_pLog, "# hudframe %.3f %u %u\n", elapsed, SeTickRate::g_statHudFrames, SeTickRate::g_statHudUpdates);
+		SeTickRate::g_statHudFrames = 0;
+		SeTickRate::g_statHudUpdates = 0;
+		// "# svcsteps <time> <steps, 60 Hz updates: kStepService_* in turn>": the racer services of the physics group,
+		// this second
+		fprintf(test.m_pLog, "# svcsteps %.3f", elapsed);
+		for (unsigned int i = 0; i < SeTickRate::kStepServiceCount; ++i)
+		{
+			fprintf(test.m_pLog, " %u %u", SeTickRate::g_statServiceSteps[i], SeTickRate::g_statServiceTicks[i]);
+			SeTickRate::g_statServiceSteps[i] = 0;
+			SeTickRate::g_statServiceTicks[i] = 0;
+		}
+		fprintf(test.m_pLog, "\n");
+		// "# stuntin <time> <presses, starts, latency sum ms, max ms: long, then flick> <extra starts> <keys: car boat
+		// plane>": the stunt test's key (SART_STUNTTEST), this second
+		fprintf(test.m_pLog, "# stuntin %.3f", elapsed);
+		for (unsigned int i = 0; i < 2; ++i)
+		{
+			fprintf(test.m_pLog, " %u %u %.3f %.3f", SeTickRate::g_statStuntPresses[i], SeTickRate::g_statStuntStarts[i],
+				SeTickRate::g_statStuntLatency[i], static_cast<double>(SeTickRate::g_statStuntLatencyMax[i]));
+			SeTickRate::g_statStuntPresses[i] = 0;
+			SeTickRate::g_statStuntStarts[i] = 0;
+			SeTickRate::g_statStuntLatency[i] = 0.0;
+			SeTickRate::g_statStuntLatencyMax[i] = 0.0f;
+		}
+		fprintf(test.m_pLog, " %u %d %d %d\n", SeTickRate::g_statStuntExtra, SeTickRate::g_statStuntKeys[0],
+			SeTickRate::g_statStuntKeys[1], SeTickRate::g_statStuntKeys[2]);
+		SeTickRate::g_statStuntExtra = 0;
+		// "# hudjerk <time> <markers placed through the frame's camera> <samples, sum: between 60 Hz ticks> <samples,
+		// sum: across one>": the name tags' velocity changes between frames, this second
+		fprintf(test.m_pLog, "# hudjerk %.3f %u %u %.6f %u %.6f\n", elapsed, SeTickRate::g_statHudExact,
+			SeTickRate::g_statHudJerkSamples[0], static_cast<double>(SeTickRate::g_statHudJerk[0]),
+			SeTickRate::g_statHudJerkSamples[1], static_cast<double>(SeTickRate::g_statHudJerk[1]));
+		SeTickRate::g_statHudExact = 0;
+		for (unsigned int i = 0; i < 2; ++i)
+		{
+			SeTickRate::g_statHudJerkSamples[i] = 0;
+			SeTickRate::g_statHudJerk[i] = 0.0f;
+		}
 		SeTickRate::g_statHudMoved = 0;
 		SeTickRate::g_statHudTurned = 0;
 		SeTickRate::g_statHudScaled = 0;
@@ -2068,6 +2108,51 @@ namespace
 // SeWindow.cpp: before each uncapped frame renders, the blend between the last two ticks for the camera and the
 // entities that moved
 void SeWindowManager_InterpolateRenderFrame();
+
+// Not in the original: the drawing group's functions (SeApp_AddFrameUpdate), by order
+namespace
+{
+	struct SeApp_FrameUpdate
+	{
+		void (*m_fn)();
+		int m_order;
+	};
+	const unsigned int kSeApp_FrameUpdates = 8;
+	SeApp_FrameUpdate g_SeApp_frameUpdates[kSeApp_FrameUpdates];
+	unsigned int g_SeApp_frameUpdateCount = 0;
+}
+
+void SeApp_AddFrameUpdate(void (*fn)(), int order)
+{
+	for (unsigned int i = 0; i < g_SeApp_frameUpdateCount; ++i)
+	{
+		if (g_SeApp_frameUpdates[i].m_fn == fn)
+		{
+			return;
+		}
+	}
+	if (g_SeApp_frameUpdateCount == kSeApp_FrameUpdates)
+	{
+		return;
+	}
+	unsigned int at = g_SeApp_frameUpdateCount++;
+	for (; at > 0 && g_SeApp_frameUpdates[at - 1].m_order > order; --at)
+	{
+		g_SeApp_frameUpdates[at] = g_SeApp_frameUpdates[at - 1];
+	}
+	g_SeApp_frameUpdates[at].m_fn = fn;
+	g_SeApp_frameUpdates[at].m_order = order;
+}
+
+static void SeApp_RunFrameUpdates()
+{
+	SeTickRate::g_inFrameUpdate = 1;
+	for (unsigned int i = 0; i < g_SeApp_frameUpdateCount; ++i)
+	{
+		g_SeApp_frameUpdates[i].m_fn();
+	}
+	SeTickRate::g_inFrameUpdate = 0;
+}
 // the particles stepped on each display frame (SeParticleManager.h)
 extern unsigned int g_SeParticle_FrameSim;
 void SeParticleManager_FrameEnd();
@@ -2281,6 +2366,7 @@ unsigned int SeApp::TryTickGroupFrameEnd(__int64 now, unsigned int force)
 void SeApp::RunTickGroupFrame()
 {
 	static unsigned int rateSet = 0;
+	static unsigned int g_SeApp_hudPerFrame = 1;
 	if (rateSet == 0)
 	{
 		// the fast rate: settings.xml's <physicsrate> (PcGameSettings_ApplyToEngine), else SeTickRate::kDefaultRate;
@@ -2296,7 +2382,11 @@ void SeApp::RunTickGroupFrame()
 		SeTickRate::g_rate = valid ? static_cast<unsigned int>(rate) : (setValid ? static_cast<unsigned int>(set) : SeTickRate::kDefaultRate);
 		SeInterpolation::MaxSpan() = SeTickRate::TicksPerBaseTick();
 		SlRenderer_SetHandOverCallback(&SeApp_TickGroupFrameEnd);
+		// the drawing group at each display frame, unless SART_HUDFRAME=0 (SeTickRate::g_hudPerFrame)
+		const char* const hudText = getenv("SART_HUDFRAME");
+		g_SeApp_hudPerFrame = (hudText != 0 && hudText[0] == '0') ? 0u : 1u;
 	}
+	SeTickRate::g_hudPerFrame = g_SeApp_hudPerFrame;
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 	g_SeParticle_FrameSim = 1;
 	SeTickRate::g_tickLoop = 1;
@@ -2477,6 +2567,11 @@ void SeApp::RunTickGroupFrame()
 	SeSelfTest_BeforeRender(updated, buildStart);
 	SeLoadSweep_Spin(g_SeApp_LoadSweep.m_build);
 	SeWindowManager_InterpolateRenderFrame();
+	// the drawing group: the HUD and the 2D scenes at the frame's time, before it is drawn
+	if (SeTickRate::g_hudPerFrame != 0)
+	{
+		SeApp_RunFrameUpdates();
+	}
 	// (the frame handed over without waiting: its end, the particles' and the update's synchronised updates, follows
 	// once the render thread has finished the frame before: TryTickGroupFrameEnd)
 	SlRenderer_SetSplitHandOver(1);
@@ -2516,6 +2611,7 @@ unsigned int SeApp::ExecuteTick()
 			RunPendingSynchronisedUpdate();
 			g_SeParticle_FrameSim = 0;
 			SeTickRate::g_tickLoop = 0;
+			SeTickRate::g_hudPerFrame = 0;
 			// (a 60 Hz tick the loop began is finished, not begun again)
 			RunSimulationTick(g_SeApp_fastPhase != 0 ? g_SeApp_stepsOwed : 0xFFFFFFFFu);
 			g_SeApp_fastPhase = 0;

@@ -370,6 +370,21 @@ void ServiceList::UpdateServicesPostIntegrate(float dt)
 	CleanCallbackLists();
 }
 
+// Not in the original: a physics step for the services in the update list (a service a step deactivates leaves a gap
+// until the lists are cleaned)
+void ServiceList::StepServices(float dt)
+{
+	const ServiceCallbackList& list = m_lists[kList_Update];
+	for (unsigned int i = 0; i < list.m_count; ++i)
+	{
+		if (list.m_items[i] != 0)
+		{
+			list.m_items[i]->m_pService->StepService(dt);
+		}
+	}
+	CleanCallbackLists();
+}
+
 void ServiceList::SynchronisedUpdateServices()
 {
 	const ServiceCallbackList& list = m_lists[kList_SynchronisedUpdate];

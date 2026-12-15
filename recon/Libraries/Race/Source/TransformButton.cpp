@@ -13,6 +13,7 @@
 #include "VehicleAudioTweaks.h"
 #include <string.h>
 #include <stdio.h>
+#include "SeCore/Common/SeTickRate.h"
 
 // a transform prompt trigger names the vehicle to prompt for, unless one is pending.
 void TransformButton::RequestPrompt(unsigned int prompt)
@@ -82,6 +83,7 @@ bool TransformButton::DoTransform()
 // no transform pending and no hold time
 TransformButton::TransformButton()
 {
+	m_stepped = 0;
 	m_timer = 0.0f;
 	m_pRacer = 0;
 	m_pending = 0;
@@ -101,7 +103,37 @@ TransformButton::~TransformButton()
 
 // while a transform is pending for the racer its timer
 // runs; at the racer parameters' transform delay the racer transforms.
+// Not in the original: a physics step (Racer_StepServices)
+void TransformButton::StepService(float dt)
+{
+	if (!SeTickRate::StepServiceOn(SeTickRate::kStepService_Other))
+	{
+		return;
+	}
+	m_stepped = 1;
+	if (m_pRacer != 0 && m_pending != 0)
+	{
+		++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_Other];
+	}
+	AdvanceService(dt);
+}
+
 void TransformButton::UpdateService(float dt)
+{
+	if (m_stepped != 0)
+	{
+		m_stepped = 0;
+		return;
+	}
+	if (m_pRacer != 0 && m_pending != 0)
+	{
+		++SeTickRate::g_statServiceTicks[SeTickRate::kStepService_Other];
+	}
+	AdvanceService(dt);
+}
+
+// the original's UpdateService
+void TransformButton::AdvanceService(float dt)
 {
 	if (m_pRacer == 0 || m_pending == 0)
 	{

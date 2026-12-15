@@ -24,6 +24,7 @@
 #include "SlInput/Common/SlSensorKeys.h"
 #include "SlCore/Common/SlStringT.h"
 #include <dinput.h>
+#include <string.h>
 #include <new>
 #include <sensors.h>
 #include <vector>
@@ -239,4 +240,221 @@ void SlInput_Platform::EnumerateDevices()
 // the instance GUID's destructor: empty, out of line (~SlInputDevice calls it)
 SlGuid::~SlGuid()
 {
+}
+
+// Not in the original: the side read (SlGamepadVirtual_Platform::BeginSideRead). What it changes, kept to put back:
+// a pad's channel state and its pressed since focus mask (SlGamepad::UpdateState), its raw read; a keyboard's down
+// and last key records (ProcessKeys; the edges are made in SlKeyboard::Update, which is not run) and its raw read;
+// the virtual pad's own channel state and last used device.
+namespace
+{
+	enum { kSideReadSources = 8 };
+	enum { kSideRead_None, kSideRead_Keyboard, kSideRead_Xbox, kSideRead_DirectInput };
+
+	struct SideReadSource
+	{
+		SlInputDevice* m_device;
+		int m_kind;
+		unsigned int m_channel;
+		SlPadChannelState m_padState;
+		unsigned int m_pressedSinceFocus;
+		unsigned int m_keyDown[256];
+		unsigned int m_keyLast[256];
+		unsigned char m_keyState[256];
+		XINPUT_STATE m_xboxState;
+		DIJOYSTATE2 m_joyState;
+	};
+
+	struct SideRead
+	{
+		SlGamepadVirtual_Platform* m_pad;
+		unsigned int m_channel;
+		SlPadChannelState m_padState;
+		unsigned int m_pressedSinceFocus;
+		SlInputDevice* m_lastUsed;
+		int m_lastUsedIsTouch;
+		unsigned int m_count;
+		SideReadSource m_sources[kSideReadSources];
+	};
+
+	SideRead g_SlInput_Platform_sideRead;
+
+	int SlInput_Platform_SideReadKind(SlInputDevice* device)
+	{
+		const char* const name = device->GetClassName();
+		if (strcmp(name, "SlKeyboard_Platform") == 0)
+		{
+			return kSideRead_Keyboard;
+		}
+		if (strcmp(name, "SlGamepadXbox_Platform") == 0)
+		{
+			return kSideRead_Xbox;
+		}
+		if (strcmp(name, "SlGamepad_Platform") == 0)
+		{
+			return kSideRead_DirectInput;
+		}
+		return kSideRead_None;
+	}
+
+	// a mapped device, once (saved, then read as its Update reads it: a failed or switched off read reads nothing
+	// held), 0 if it is not read (a pad not present at the last update stays as that update left it)
+	int SlInput_Platform_SideReadSource(SideRead& read, SlInputDevice* device)
+	{
+		if (device == 0)
+		{
+			return 0;
+		}
+		const bool reading = device->m_enabled != 0 && g_SlInput_xinputAvailable != 0;
+		for (unsigned int i = 0; i < read.m_count; ++i)
+		{
+			if (read.m_sources[i].m_device == device)
+			{
+				return 0;
+			}
+		}
+		const int kind = SlInput_Platform_SideReadKind(device);
+		if (kind == kSideRead_None || read.m_count >= kSideReadSources)
+		{
+			return 0;
+		}
+		SideReadSource& source = read.m_sources[read.m_count];
+		source.m_device = device;
+		source.m_kind = kind;
+		source.m_channel = device->GetCleanedFocusChannel(device->m_focusChannel);
+		switch (kind)
+		{
+		case kSideRead_Keyboard:
+		{
+			SlKeyboard_Platform* const keyboard = static_cast<SlKeyboard_Platform*>(device);
+			memcpy(source.m_keyState, keyboard->m_keyState, sizeof(source.m_keyState));
+			memset(keyboard->m_keyState, 0, sizeof(keyboard->m_keyState));
+			if (reading && keyboard->m_pDevice != 0 &&
+				keyboard->m_pDevice->GetDeviceState(sizeof(keyboard->m_keyState), keyboard->m_keyState) < 0)
+			{
+				memset(keyboard->m_keyState, 0, sizeof(keyboard->m_keyState));
+			}
+			const SlKeyboardRecord& record = keyboard->m_pKeyboardRecords[source.m_channel];
+			memcpy(source.m_keyDown, record.m_down, sizeof(source.m_keyDown));
+			memcpy(source.m_keyLast, record.m_last, sizeof(source.m_keyLast));
+			keyboard->ProcessKeys();
+			break;
+		}
+		case kSideRead_Xbox:
+		{
+			SlGamepadXbox_Platform* const pad = static_cast<SlGamepadXbox_Platform*>(device);
+			if (pad->m_present == 0)
+			{
+				return 0;
+			}
+			source.m_xboxState = pad->m_state;
+			memset(&pad->m_state, 0, sizeof(XINPUT_STATE));
+			if (reading && XInputGetState(pad->m_userIndex, &pad->m_state) != ERROR_SUCCESS)
+			{
+				memset(&pad->m_state, 0, sizeof(XINPUT_STATE));
+			}
+			source.m_padState = pad->m_pPadChannels[source.m_channel];
+			source.m_pressedSinceFocus = pad->m_pressedSinceFocus;
+			pad->ProcessState();
+			break;
+		}
+		case kSideRead_DirectInput:
+		{
+			SlGamepad_Platform* const pad = static_cast<SlGamepad_Platform*>(device);
+			if (pad->m_present == 0)
+			{
+				return 0;
+			}
+			source.m_joyState = pad->m_joyState;
+			memset(&pad->m_joyState, 0, sizeof(DIJOYSTATE2));
+			if (reading && pad->m_pDevice != 0)
+			{
+				pad->m_pDevice->Poll();
+				if (pad->m_pDevice->GetDeviceState(sizeof(DIJOYSTATE2), &pad->m_joyState) < 0)
+				{
+					memset(&pad->m_joyState, 0, sizeof(DIJOYSTATE2));
+				}
+			}
+			source.m_padState = pad->m_pPadChannels[source.m_channel];
+			source.m_pressedSinceFocus = pad->m_pressedSinceFocus;
+			pad->ProcessState();
+			break;
+		}
+		}
+		++read.m_count;
+		return 1;
+	}
+}
+
+int SlGamepadVirtual_Platform::BeginSideRead()
+{
+	SideRead& read = g_SlInput_Platform_sideRead;
+	read.m_pad = this;
+	read.m_count = 0;
+	int any = 0;
+	for (unsigned int i = 0; i < m_buttonMappings.size(); ++i)
+	{
+		any |= SlInput_Platform_SideReadSource(read, m_buttonMappings[i].m_device);
+	}
+	for (unsigned int i = 0; i < m_analogMappings.size(); ++i)
+	{
+		any |= SlInput_Platform_SideReadSource(read, m_analogMappings[i].m_device);
+	}
+	read.m_channel = GetCleanedFocusChannel(m_focusChannel);
+	read.m_padState = m_pPadChannels[read.m_channel];
+	read.m_pressedSinceFocus = m_pressedSinceFocus;
+	read.m_lastUsed = m_pLastUsed;
+	read.m_lastUsedIsTouch = m_lastUsedIsTouch;
+	if (any != 0)
+	{
+		ProcessState();
+	}
+	return any;
+}
+
+void SlGamepadVirtual_Platform::EndSideRead()
+{
+	SideRead& read = g_SlInput_Platform_sideRead;
+	if (read.m_pad != this)
+	{
+		return;
+	}
+	m_pPadChannels[read.m_channel] = read.m_padState;
+	m_pressedSinceFocus = read.m_pressedSinceFocus;
+	m_pLastUsed = read.m_lastUsed;
+	m_lastUsedIsTouch = read.m_lastUsedIsTouch;
+	for (unsigned int i = read.m_count; i-- > 0;)
+	{
+		SideReadSource& source = read.m_sources[i];
+		switch (source.m_kind)
+		{
+		case kSideRead_Keyboard:
+		{
+			SlKeyboard_Platform* const keyboard = static_cast<SlKeyboard_Platform*>(source.m_device);
+			SlKeyboardRecord& record = keyboard->m_pKeyboardRecords[source.m_channel];
+			memcpy(record.m_down, source.m_keyDown, sizeof(source.m_keyDown));
+			memcpy(record.m_last, source.m_keyLast, sizeof(source.m_keyLast));
+			memcpy(keyboard->m_keyState, source.m_keyState, sizeof(source.m_keyState));
+			break;
+		}
+		case kSideRead_Xbox:
+		{
+			SlGamepadXbox_Platform* const pad = static_cast<SlGamepadXbox_Platform*>(source.m_device);
+			pad->m_pPadChannels[source.m_channel] = source.m_padState;
+			pad->m_pressedSinceFocus = source.m_pressedSinceFocus;
+			pad->m_state = source.m_xboxState;
+			break;
+		}
+		case kSideRead_DirectInput:
+		{
+			SlGamepad_Platform* const pad = static_cast<SlGamepad_Platform*>(source.m_device);
+			pad->m_pPadChannels[source.m_channel] = source.m_padState;
+			pad->m_pressedSinceFocus = source.m_pressedSinceFocus;
+			pad->m_joyState = source.m_joyState;
+			break;
+		}
+		}
+	}
+	read.m_pad = 0;
+	read.m_count = 0;
 }
