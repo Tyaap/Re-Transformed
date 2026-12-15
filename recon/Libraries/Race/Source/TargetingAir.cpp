@@ -81,9 +81,6 @@ int TargetingAir::ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVect
 	return 1;
 }
 
-// The service adds itself (its ViewportOverlayNodeRenderable base) to the world's viewport overlay
-// node every update and records whether the current inventory slot holds weapon 7, the one that
-// targets in the air.
 // Not in the original: a physics step (Racer_StepServices)
 void TargetingAir::StepService(float dt)
 {
@@ -113,7 +110,10 @@ void TargetingAir::UpdateService(float dt)
 	AdvanceService(dt);
 }
 
-// the original's UpdateService
+// The service adds itself (its ViewportOverlayNodeRenderable base) to the world's viewport overlay
+// node every update and records whether the current inventory slot holds weapon 7, the one that
+// targets in the air.
+// (the original's UpdateService)
 void TargetingAir::AdvanceService(float)
 {
 	if (m_pRacer == 0 || m_pInventory == 0)

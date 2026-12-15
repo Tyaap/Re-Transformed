@@ -101,8 +101,6 @@ TransformButton::~TransformButton()
 {
 }
 
-// while a transform is pending for the racer its timer
-// runs; at the racer parameters' transform delay the racer transforms.
 // Not in the original: a physics step (Racer_StepServices)
 void TransformButton::StepService(float dt)
 {
@@ -132,7 +130,9 @@ void TransformButton::UpdateService(float dt)
 	AdvanceService(dt);
 }
 
-// the original's UpdateService
+// while a transform is pending for the racer its timer
+// runs; at the racer parameters' transform delay the racer transforms.
+// (the original's UpdateService)
 void TransformButton::AdvanceService(float dt)
 {
 	if (m_pRacer == 0 || m_pending == 0)

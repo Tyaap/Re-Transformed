@@ -408,10 +408,10 @@ namespace
 	// the uncapped loop's moved entities (InterpolateRenderFrame)
 	SeInterpolation::Set g_SeEntity_Interpolation;
 
-	// Not in the original: pose blending for the uncapped loop (docs/UncappedFrameRatePlanA.docx 5.4). Animators run in
-	// the 60 Hz tick, so a skinned model's pose changes once a tick; each display frame is sent the pose blended
-	// between the last two (a plain lerp: the bone matrices are model space and a 60 Hz step turns them little). The
-	// pose is shown one 60 Hz tick behind, as the world matrices are at 60 Hz. Each pose has three display buffers,
+	// Not in the original: pose blending for the uncapped loop (docs/UncappedFrameRatePlanA.docx 5.4). A skinned model's
+	// pose changes at its animator's updates (every fast tick, or the 60 Hz tick); each display frame is sent the pose
+	// blended between the last two (a plain lerp: the bone matrices are model space and a 60 Hz step turns them
+	// little). The pose is shown one such update behind. Each pose has three display buffers,
 	// used in turn: the render thread keeps drawing with the last one sent (SlModel::SetPose keeps the pointer) and at
 	// most one more frame is in flight.
 	struct PoseTrack
@@ -419,6 +419,7 @@ namespace
 		unsigned int m_joints;
 		unsigned int m_floats;   // rounded up to 4
 		unsigned int m_tick;     // g_simTick when the current pose came
+		unsigned int m_span;     // the fast ticks from the pose before it (a 60 Hz tick's at most): the blend's length
 		unsigned int m_slot;     // the display buffer last sent
 		unsigned int m_done;     // the last send was the current pose itself: nothing more to send until it changes
 		unsigned int m_send;     // the current pose to be sent as it is (a new track, or a pose that jumped to rest)
@@ -608,6 +609,7 @@ namespace
 				turn[3] = 1.0f;
 			}
 			track.m_tick = SeTickRate::g_simTick;
+			track.m_span = 1;
 			track.m_slot = 0;
 			track.m_done = 1;
 			track.m_send = 1;  // shown as it is
@@ -630,6 +632,9 @@ namespace
 		memcpy(track.Floats(0), track.Floats(1), floatBytes);
 		memcpy(track.Matrices(1), bones, matrixBytes);
 		memcpy(track.Floats(1), floats, floatBytes);
+		const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+		const unsigned int span = SeTickRate::g_simTick - track.m_tick;
+		track.m_span = span < 1 ? 1 : (span > perBase ? perBase : span);
 		track.m_tick = SeTickRate::g_simTick;
 		track.m_done = 0;
 		track.m_send = 0;
@@ -646,7 +651,7 @@ namespace
 		}
 	}
 
-	// every pose still blending: the pose at the frame's time, a 60 Hz tick behind the newest
+	// every pose still blending: the pose at the frame's time, one pose update behind the newest
 	void SeEntity_SendPoses(unsigned int tick, float alpha)
 	{
 		LARGE_INTEGER start;
@@ -665,7 +670,6 @@ namespace
 			}
 		}
 		g_SeEntity_PoseGraves.resize(kept);
-		const float perBase = static_cast<float>(SeTickRate::TicksPerBaseTick());
 		for (std::unordered_map<SeInstanceEntityNode*, PoseTrack>::iterator it = g_SeEntity_Poses.begin(); it != g_SeEntity_Poses.end(); ++it)
 		{
 			PoseTrack& track = it->second;
@@ -689,7 +693,7 @@ namespace
 			{
 				continue;
 			}
-			float f = (static_cast<float>(static_cast<int>(tick - track.m_tick)) + alpha) / perBase;
+			float f = (static_cast<float>(static_cast<int>(tick - track.m_tick)) + alpha) / static_cast<float>(track.m_span);
 			f = f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f);
 			track.m_slot = (track.m_slot + 1) % 3;
 			float* const matrices = track.Matrices(2 + track.m_slot);

@@ -235,16 +235,37 @@ void SeInstanceNodeSlipstream::CopyPointsToDrawBuffer()
 			--count;
 		}
 	}
-	m_pointCount = count;
-	m_length = length;
+	m_builtCount = count;
+	m_builtLength = length;
 }
 
-// render-thread task queued by OnPostUpdate: the buffer to draw arrives as the data (not in the original: with the
-// update's fast tick after it)
+namespace
+{
+	// Not in the original: what an update hands to the render thread, the points after it. An update runs at every fast
+	// tick, so several may run while a frame is still drawn: the original's two buffers in turn would have the third
+	// write into the one being drawn.
+	struct SlipstreamHandOver
+	{
+		unsigned int m_tick;
+		unsigned int m_count;
+		float m_length;
+		unsigned int m_pad;
+	};
+	static_assert(sizeof(SlipstreamHandOver) == 16, "the points after it stay aligned");
+}
+
+// render-thread task queued by OnPostUpdate (the original's data named the buffer to draw; now the points themselves)
 void SeInstanceNodeSlipstream::SetRenderBuffer(SlRenderContext&, void* data)
 {
-	m_drawBuffer = static_cast<const int*>(data)[0];
-	m_drawTick = static_cast<const unsigned int*>(data)[1];
+	const SlipstreamHandOver* const handed = static_cast<const SlipstreamHandOver*>(data);
+	m_drawTick = handed->m_tick;
+	m_pointCount = handed->m_count;
+	m_length = handed->m_length;
+	if (handed->m_count != 0)
+	{
+		// (a segment ends at the point after its own)
+		memcpy(static_cast<void*>(m_drawPoints[m_drawBuffer]), handed + 1, (handed->m_count + 1) * sizeof(SlipstreamPoint));
+	}
 }
 
 void SeInstanceNodeSlipstream::Start(float time)
@@ -635,7 +656,10 @@ SeInstanceNodeSlipstream::SeInstanceNodeSlipstream()
 	m_material = 0;
 	m_texture = SlResPtr<SlTexture>();
 	m_buildBuffer = 0;
-	m_drawBuffer = 0;
+	m_drawBuffer = 1;  // (the original's 0: SlipstreamHandOver)
+	m_builtCount = 0;
+	m_builtLength = 0.0f;
+	m_length = 0.0f;
 	m_drawTick = 0;  // not in the original
 }
 
@@ -815,9 +839,14 @@ void SeInstanceNodeSlipstream::OnPostUpdate()
 	}
 	m_wasStarted = m_started;
 	CopyPointsToDrawBuffer();
-	const unsigned int handed[2] = { static_cast<unsigned int>(m_buildBuffer), SeTickRate::g_simTick };
-	SlRenderer::AddRenderTask(this, &SeInstanceNodeSlipstream::SetRenderBuffer, handed, sizeof(handed));
-	m_buildBuffer ^= 1;
+	const unsigned int pointBytes = m_builtCount != 0 ? (m_builtCount + 1) * sizeof(SlipstreamPoint) : 0;
+	SlipstreamHandOver* const handed = static_cast<SlipstreamHandOver*>(SlRenderer::AllocRenderTask(this,
+		&SeInstanceNodeSlipstream::SetRenderBuffer, sizeof(SlipstreamHandOver) + pointBytes));
+	handed->m_tick = SeTickRate::g_simTick;
+	handed->m_count = m_builtCount;
+	handed->m_length = m_builtLength;
+	memcpy(static_cast<void*>(handed + 1), m_drawPoints[m_buildBuffer], pointBytes);
+	RenderCommand_Submit(handed);
 }
 
 int SeInstanceNodeSlipstream::OnScheduledForDeletion()

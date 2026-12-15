@@ -604,7 +604,7 @@ int BehaviourHuman::StepStuntInput()
 	return 1;
 }
 
-// Not in the original: the weapon's fire, as UpdateControls did it (held to the 60 Hz tick there): the fire buttons
+// Not in the original: the weapon's fire, as UpdateControls did it (at the behaviour part's ticks there): the fire buttons
 // (the second's when the first's are not used), the stunt stick (or look back) firing backwards or forwards, a
 // transform pending blocking the fire, the tutorial's weapon steps, the debounce, the launcher and the co-op share.
 void BehaviourHuman::UpdateWeaponControls(const ControlScheme* scheme, SlInputDevice* pad, unsigned int transforming)

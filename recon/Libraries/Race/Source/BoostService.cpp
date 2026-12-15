@@ -93,6 +93,7 @@ void BoostService::Reset()
 	m_played = 0;
 	m_strength = 0.0f;
 	m_boostTime = 0.0f;
+	m_stepChanges = 0;  // not in the original
 }
 
 void BoostService::InitialiseService()

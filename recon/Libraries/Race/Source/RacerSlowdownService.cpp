@@ -189,9 +189,6 @@ RacerSlowdownService::~RacerSlowdownService()
 {
 }
 
-// The clocks run; when the weapon slowdown runs out everything is reset. Off boost, the surface
-// under the vehicle (flags 0x400 / 0x800 / 0x1000) picks the surface profile, whose top speed and
-// deceleration go to the vehicle's SlowDown.
 // Not in the original: a physics step (Racer_StepServices). A slowing surface takes hold, and a hit's slow down runs
 // out, at a step.
 void RacerSlowdownService::StepService(float dt)
@@ -222,7 +219,10 @@ void RacerSlowdownService::UpdateService(float dt)
 	AdvanceSlowdown(dt);
 }
 
-// the original's UpdateService
+// The clocks run; when the weapon slowdown runs out everything is reset. Off boost, the surface
+// under the vehicle (flags 0x400 / 0x800 / 0x1000) picks the surface profile, whose top speed and
+// deceleration go to the vehicle's SlowDown.
+// (the original's UpdateService)
 void RacerSlowdownService::AdvanceSlowdown(float dt)
 {
 	if (m_pRacer == 0 || m_initialised == 0)

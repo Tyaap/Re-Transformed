@@ -485,6 +485,15 @@ The gates that moved from the loop into a manager:
   tick;
 - network (`RaceNetworkManager::OnPostUpdate`): its whole post-update. Not tested: the harness has no network game.
 
+Review of the changes since 1cde013 (2026-12-15), fixed:
+
+- The slipstream and vapour trails hand their points to the render thread in the task. The original's two buffers in
+  turn relied on one update a frame: with one at every fast tick the third could write into the buffer being drawn.
+- A pose without animation samples is blended over the time between its last two updates, not always a 60 Hz tick.
+- The clock (`SeClockManager::OnSynchronisedUpdateClock`) gave the 60 Hz tick after a pause began or ended no time, so
+  the pause menu's opening stood still for a tick (1-3 frames). Above rate 60 the tick keeps its time.
+- A collision listener's held hits go with it, and a boost service's reset drops the step changes not yet sounded.
+
 The slipstream trail (`SeInstanceNodeSlipstream`) adds a point when a 60 Hz tick's time has passed since the last, so
 its length in points stays the original's. The other managers that moved (trails, trigger phantoms, dynamic objects,
 the viewport overlay, drift zone markers, the memory card and the empty ones) go by the clock's time and needed no gate.
@@ -872,6 +881,11 @@ render task once a 60 Hz update (frames between keep the last value, as the orig
 ## Next
 
 - Find the per-tick input behind the residual explosion flicker and the monkeyball water distortion.
+- The jets' afterburner flames at the start of Race "0,2" strobe between white and pink from one display frame to the
+  next (`-Hud -Capture "9.5,9.93,10.4" -Seconds 32`: 0.2-4.3 % flicker, at rate 60 as well as 240). Particles, not the
+  material time (holding it changed nothing). The colour repeats 60 times a second, probably the flames' spawn rate:
+  at 60 frames a second every frame sees the same point of the cycle, at 120 it alternates. A fix would fade a
+  particle in over its first 60 Hz tick and out over its last.
   - Golden Axe's start (`-Race "3,1" -Capture "5,6,7,8,9,10,11,12"`, uncapped144) shows 0.5-2.8 % flicker in
     about half the runs, on the liquid just ahead of a nearby boat's bow: a soft glow that brightens with the time
     since the tick (render-only or not) and drops at the tick. Hiding all particles clears it; hiding the bow spray

@@ -215,8 +215,6 @@ TargetingSystem::~TargetingSystem()
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_ray);
 }
 
-// Registers the box with the overlay, and with an aimable weapon selected lets the locator pick
-// the racer to mark.
 // Not in the original: a physics step (Racer_StepServices)
 void TargetingSystem::StepService(float dt)
 {
@@ -246,7 +244,9 @@ void TargetingSystem::UpdateService(float dt)
 	AdvanceService(dt);
 }
 
-// the original's UpdateService
+// Registers the box with the overlay, and with an aimable weapon selected lets the locator pick
+// the racer to mark.
+// (the original's UpdateService)
 void TargetingSystem::AdvanceService(float dt)
 {
 	if (m_pRacer == 0 || m_pInventory == 0)

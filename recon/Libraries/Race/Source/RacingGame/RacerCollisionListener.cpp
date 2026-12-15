@@ -483,6 +483,7 @@ RacerCollisionListener::RacerCollisionListener(SlBody& body, int kind, Racer* ra
 RacerCollisionListener::~RacerCollisionListener()
 {
 	g_RacerTickHits.erase(this);
+	g_RacerHeldHits.erase(this);
 	if (m_pResponse != 0)
 	{
 		delete m_pResponse;

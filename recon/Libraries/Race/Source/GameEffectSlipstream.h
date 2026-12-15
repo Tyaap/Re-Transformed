@@ -144,4 +144,8 @@ public:
 	// not in the original (render thread): the fast tick of the update that built the buffer drawn (the head is
 	// pinned at the frame's time from it; SeTickRate::FrameOffsetSince)
 	unsigned int m_drawTick;
+	// not in the original (main thread): the points built, handed over with them (m_pointCount and m_length are the
+	// render thread's, as is m_drawPoints[1]; m_drawPoints[0] is built by the update)
+	unsigned int m_builtCount;
+	float m_builtLength;
 };

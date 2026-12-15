@@ -53,7 +53,7 @@ public:
 	// racer's stunt direction was set from a side read of its pad (SlGamepadVirtual_Platform::BeginSideRead), 0
 	// when it is left to UpdateControls (tilt or touch controls, free cam, eliminated, no user or pad, or no device read)
 	int StepStuntInput();
-	// Not in the original: the weapon's fire (UpdateControls, held to the 60 Hz tick: SeTickRate::TickPart)
+	// Not in the original: the weapon's fire (UpdateControls, at the behaviour part's ticks: SeTickRate::kPart_RacerBehaviour)
 	void UpdateWeaponControls(const ControlScheme* scheme, SlInputDevice* pad, unsigned int transforming);
 
 	BehaviourHuman();  // 0x0083AEC0

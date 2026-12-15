@@ -302,7 +302,10 @@ void SeClockManager::OnSynchronisedUpdateClock()
 	}
 
 	m_stepModeChanged = m_prevStepMode != m_stepMode;
-	if (m_stepModeChanged != 0)
+	// (the original's update as a pause starts or ends covers no time. Not in the original: at the fast rates the
+	// scheduler counted the step and the fast ticks share it out, so nothing is held: a whole 60 Hz tick without time
+	// showed as two frozen frames in the pause menu's opening)
+	if (m_stepModeChanged != 0 && (forcedSteps == 0 || SeTickRate::TicksPerBaseTick() <= 1))
 	{
 		delta = 0.0f;
 	}

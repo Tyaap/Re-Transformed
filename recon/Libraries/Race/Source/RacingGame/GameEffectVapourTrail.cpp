@@ -202,11 +202,26 @@ void SeInstanceNodeVapourTrail::Attach(SeInstanceTransformNode* node, SeInstance
 	}
 }
 
-// render-thread task queued by OnPostUpdate: the buffer to draw arrives as the data pointer
+namespace
+{
+	// Not in the original: what an update hands to the render thread. An update runs at every fast tick, so several may
+	// run while a frame is still drawn: the original's two buffers in turn would have the third write into the one
+	// being drawn.
+	struct VapourTrailHandOver
+	{
+		VapourTrailPoints m_points;
+		unsigned int m_count;
+		unsigned int m_tick;
+	};
+}
+
+// render-thread task queued by OnPostUpdate (the original's data named the buffer to draw; now the points themselves)
 void SeInstanceNodeVapourTrail::SetRenderBuffer(SlRenderContext&, void* data)
 {
-	m_buffer = static_cast<const unsigned int*>(data)[0];
-	m_bufferTick = static_cast<const unsigned int*>(data)[1];  // not in the original: the update's fast tick
+	const VapourTrailHandOver* const handed = static_cast<const VapourTrailHandOver*>(data);
+	m_pointBuffers[m_buffer] = handed->m_points;
+	m_pointCounts[m_buffer] = handed->m_count;
+	m_bufferTick = handed->m_tick;
 }
 
 // a point's position (its w kept)
@@ -834,7 +849,7 @@ SeInstanceNodeVapourTrail::SeInstanceNodeVapourTrail()
 	m_materialHash = 0;
 	m_spiralAngle = 0.0f;
 	m_writeBuffer = 0;
-	m_buffer = 0;
+	m_buffer = 1;  // (the original's 0: VapourTrailHandOver)
 	m_bufferTick = 0;  // not in the original
 	m_spiralSpeed = 0.4f;
 	m_emitting = 0;
@@ -1042,9 +1057,12 @@ void SeInstanceNodeVapourTrail::OnPostUpdate()
 		}
 	}
 	CopyPointsToBuffer();
-	const unsigned int handed[2] = { m_writeBuffer, SeTickRate::g_simTick };
-	SlRenderer::AddRenderTask(this, &SeInstanceNodeVapourTrail::SetRenderBuffer, handed, sizeof(handed));
-	m_writeBuffer ^= 1;
+	VapourTrailHandOver* const handed = static_cast<VapourTrailHandOver*>(SlRenderer::AllocRenderTask(this,
+		&SeInstanceNodeVapourTrail::SetRenderBuffer, sizeof(VapourTrailHandOver)));
+	handed->m_points = m_pointBuffers[m_writeBuffer];
+	handed->m_count = m_pointCounts[m_writeBuffer];
+	handed->m_tick = SeTickRate::g_simTick;
+	RenderCommand_Submit(handed);
 }
 
 void SeInstanceNodeVapourTrail::CreateLocalMaterial(SlRenderContext& context)
