@@ -95,3 +95,6 @@ void SeClockManager_AddViewHook(void (*hook)(unsigned int fast));
 
 // the base view's frame time (the 60 Hz tick's; the clock's while views are off)
 float SeClockManager_BaseFrameTime();
+// a fast tick's even share of it, for clocks that only show (in slow motion the fast view's frame time is uneven: the
+// whole steps of each fast tick)
+float SeClockManager_EvenFrameTime();

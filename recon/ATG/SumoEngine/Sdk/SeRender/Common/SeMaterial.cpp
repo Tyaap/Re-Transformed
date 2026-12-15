@@ -62,17 +62,25 @@ void SeMaterialManager::RenderThreadSetFrameTime(SlRenderContext&, void* payload
 	SlSimdMath::SlVec::Splat(*static_cast<const float*>(payload)).Store(m_renderTime);
 }
 
-void SeMaterialManager_InterpolateRenderFrame(float offset)
+// Not in the original: the material time at the last two fast ticks. Doubles: a fast tick's step is lost in a float
+// after some hours.
+namespace
+{
+	double g_SeMaterial_PrevTime = 0.0;
+	double g_SeMaterial_Time = 0.0;
+	unsigned int g_SeMaterial_Tick = 0;  // the last of them
+}
+
+void SeMaterialManager_InterpolateRenderFrame(float alpha)
 {
 	SeMaterialManager* const manager = SeMaterialManager::ms_pSE_RTTI_SINGLETON;
-	const SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
-	if (manager == 0 || clock == 0)
+	if (manager == 0)
 	{
 		return;
 	}
-	// each tick moved it by the clock's step (none when paused): the frame's offset, in 60 Hz steps, moves it that share
-	const float step = (manager->m_debugUpdate & 1) != 0 ? clock->m_time : clock->m_frameTime;
-	float time = manager->m_elapsedTime + offset * static_cast<float>(SeTickRate::kBaseRate) * step;
+	// (one that did not update in the last fast tick stands still)
+	float time = g_SeMaterial_Tick == SeTickRate::g_simTick ?
+		static_cast<float>(g_SeMaterial_PrevTime + (g_SeMaterial_Time - g_SeMaterial_PrevTime) * static_cast<double>(alpha)) : manager->m_elapsedTime;
 	SlRenderer::AddRenderTask(manager, &SeMaterialManager::RenderThreadSetFrameTime, &time, sizeof(time));
 }
 
@@ -103,14 +111,20 @@ int SeMaterialManager::OnOpen()
 
 void SeMaterialManager::OnUpdate()
 {
-	// Not in the original: the drawing group's. The material time moves at the 60 Hz tick, with its clock, and each
-	// display frame carries it on from there (SeMaterialManager_InterpolateRenderFrame)
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
-	if (held.m_runs == 0)
+	// Not in the original: the time moves at every fast tick by its share of the clock's step, and each display frame
+	// shows it between the last two (SeMaterialManager_InterpolateRenderFrame). Set elsewhere (OnReset): from there.
+	if (static_cast<float>(g_SeMaterial_Time) != m_elapsedTime)
 	{
-		return;
+		g_SeMaterial_Time = m_elapsedTime;
 	}
-	m_elapsedTime += (m_debugUpdate & 1) != 0 ? SeClockManager::ms_pSE_RTTI_SINGLETON->m_time : SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+	g_SeMaterial_PrevTime = g_SeMaterial_Time;
+	g_SeMaterial_Time += (m_debugUpdate & 1) != 0 ? SeClockManager::ms_pSE_RTTI_SINGLETON->m_time : SeClockManager_EvenFrameTime();
+	g_SeMaterial_Tick = SeTickRate::g_simTick;
+	m_elapsedTime = static_cast<float>(g_SeMaterial_Time);
+	if (SeTickRate::g_tickLoop != 0)
+	{
+		return;  // the frames give the render thread its time
+	}
 	SeMaterialManagerTimePayload* const payload = SeQueueMemberRenderCommand<SeMaterialManager, SeMaterialManagerTimePayload>(this, &SeMaterialManager::RenderThreadUpdate);
 	SlSimdMath::SlVec::Splat(m_elapsedTime).Store(payload->m_time);
 	RenderCommand_Submit(payload);

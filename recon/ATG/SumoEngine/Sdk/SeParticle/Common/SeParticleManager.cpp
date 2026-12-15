@@ -113,8 +113,7 @@ unsigned int g_SeParticle_FrameSim = 0;
 
 namespace
 {
-	unsigned int g_SeParticle_SlowTicks = 0;      // the 60 Hz ticks seen while stepping per frame (the nodes' stamps)
-	unsigned int g_SeParticle_EndedSlowTick = 0;  // the last of them whose systems the graph left alone were ended
+	unsigned int g_SeParticle_EndedUpdate = 0;    // the last 60 Hz tick whose systems the graph left alone were ended
 	unsigned int g_SeParticle_FrameStepped = 0;   // this frame stepped them: its render waits, its end synchronises
 	unsigned int g_SeParticle_FrameSteps = 0;     // the steps so far (an emitter's previous world is the last one's)
 	unsigned int g_SeParticle_HavePlace = 0;      // the last step's place (a fast tick and the blend past it) is known
@@ -124,14 +123,9 @@ namespace
 
 void SeParticleEmitter_InterpolateFrame(unsigned int tick, float alpha);
 
-unsigned int SeParticleManager_SlowTick()
-{
-	return g_SeParticle_SlowTicks;
-}
-
 // The display frame's step, 'alpha' of the way from fast tick 'tick - 1' to 'tick' (SeWindowManager_InterpolateRenderFrame):
 // the world space emitters taken to that time, then the 60 Hz tick's update and its end (SeParticleManager::OnUpdate,
-// the nodes' OnUpdate, OnPostUpdate) for the time since the last step. A system the graph updated in the last 60 Hz
+// the nodes' OnUpdate, OnPostUpdate) for the time since the last step. A system the graph updated in the last fast
 // tick steps by its local step (the clock's, its speed, paused) times the share of a 60 Hz tick the frame moved on;
 // one it left alone is ended once a 60 Hz tick, as the original ends every active system.
 void SeParticleManager_Frame(unsigned int tick, float alpha)
@@ -164,21 +158,21 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 	// the containers' and spawns' random draws (from the frame counter) differ from step to step
 	++g_SlFrameCounter;
 	SlParticle::StartUpdate();
-	const unsigned int slowTick = g_SeParticle_SlowTicks;
-	const unsigned int endOthers = g_SeParticle_EndedSlowTick != slowTick ? 1u : 0u;
-	g_SeParticle_EndedSlowTick = slowTick;
+	// (once a 60 Hz tick: each end sends again the particles asked of such a system outright)
+	const unsigned int endOthers = g_SeParticle_EndedUpdate != SeTickRate::g_slowUpdates ? 1u : 0u;
+	g_SeParticle_EndedUpdate = SeTickRate::g_slowUpdates;
 	const unsigned int bad = SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved;
 	manager->m_activeLock.Lock();
 	for (unsigned int i = 0; i < manager->m_activeSystems.GetSize(); ++i)
 	{
 		SeInstanceParticleSystemNode* const node = manager->m_activeSystems[i];
 		SlInstanceParticleSystem* const system = node->m_pSystem;
-		if (system == 0 || slowTick == 0 || (node->m_nodeFlags & bad) != 0)
+		if (system == 0 || (node->m_nodeFlags & bad) != 0)
 		{
 			continue;
 		}
 		SeParticleSystemFrameState& state = SeParticleSystem_FrameState(node);
-		if (state.m_frameSimTick != slowTick)
+		if (state.m_frameSimTick != tick)
 		{
 			continue;
 		}
@@ -234,8 +228,8 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 		SeInstanceParticleSystemNode* const node = manager->m_activeSystems[i];
 		SlInstanceParticleSystem* const system = node->m_pSystem;
 		const SeParticleSystemFrameState* const state =
-			system != 0 && slowTick != 0 && (node->m_nodeFlags & bad) == 0 ? &SeParticleSystem_FrameState(node) : 0;
-		if (state != 0 && state->m_frameSimTick == slowTick)
+			system != 0 && (node->m_nodeFlags & bad) == 0 ? &SeParticleSystem_FrameState(node) : 0;
+		if (state != 0 && state->m_frameSimTick == tick)
 		{
 			system->EndUpdate(state->m_frameSimStep);
 			// the counts sent: what an emitter holds at the next step was asked of it outright (above)
@@ -285,17 +279,9 @@ SlResPtr<SlPrimitive>& SeParticleManager::GetCurrentPrimitive(SlRenderContext&)
 
 void SeParticleManager::OnUpdate()
 {
-	// Not in the original: the particle nodes update at the 60 Hz tick (the scene nodes' held group), so its count and
-	// the original's update are that tick's, with its clock
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
-	if (held.m_runs == 0)
-	{
-		return;
-	}
 	if (g_SeParticle_FrameSim != 0)
 	{
-		// Not in the original: the frames step the particles (SeParticleManager_Frame); the nodes note this tick
-		++g_SeParticle_SlowTicks;
+		// Not in the original: the frames step the particles (SeParticleManager_Frame); the nodes note the tick
 		return;
 	}
 	SlParticle::StartUpdate();
@@ -314,12 +300,6 @@ void SeParticleManager::OnPostUpdate()
 	if (g_SeParticle_FrameSim != 0)
 	{
 		// Not in the original: SeParticleManager_Frame
-		return;
-	}
-	// not in the original: the original's update at the 60 Hz tick (above)
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
-	if (held.m_runs == 0)
-	{
 		return;
 	}
 	m_activeLock.Lock();

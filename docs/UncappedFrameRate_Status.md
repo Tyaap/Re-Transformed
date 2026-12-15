@@ -462,7 +462,7 @@ and that need no input to run. It runs at each display frame by the time that fr
 
 ### The scene nodes (2026-12-15)
 
-The window manager runs at every fast tick. Its node pass (`Cache::UpdateNodes`, SeSceneGraphWindowCache_v2.cpp) updates the input group's node classes at every fast tick with the clock's fast view: the scenery animators and their streams (they move collision the racers hit), the cameo hazards, collision nodes, item boxes, trigger phantoms, timelines and wave generators. The other classes update at the 60 Hz tick's last fast tick with the base view. Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their scratch memory, which the original freed once a display frame. `SART_NODEPROFILE=<file>` writes each class's updates and time. Measured in race 0,0: the pass took 0.52 ms a 60 Hz tick, the animators and streams 0.14 ms of it. The self-test log's `# nodes` line counts the updates between the 60 Hz ticks (about 120,000 a second at 240 Hz) and the held ones.
+The window manager runs at every fast tick. Its node pass (`Cache::UpdateNodes`, SeSceneGraphWindowCache_v2.cpp) updates the input group's node classes at every fast tick with the clock's fast view: the scenery animators and their streams (they move collision the racers hit), the cameo hazards, collision nodes, item boxes, trigger phantoms, timelines, wave generators and the particle nodes. The other classes update at the 60 Hz tick's last fast tick with the base view. Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their scratch memory, which the original freed once a display frame. `SART_NODEPROFILE=<file>` writes each class's updates and time. Measured in race 0,0: the pass took 0.52 ms a 60 Hz tick, the animators and streams 0.14 ms of it. The self-test log's `# nodes` line counts the updates between the 60 Hz ticks (about 120,000 a second at 240 Hz) and the held ones.
 
 ### Where the tick rate is decided (2026-12-15)
 
@@ -477,13 +477,23 @@ The rate passes down: tick loop, manager, its parts (`TickPart`) or nodes, then 
 The gates that moved from the loop into a manager:
 
 - physics pre-update (`SePhysicsManager::OnPreUpdate`): begins the steps once a 60 Hz tick, at its first fast tick;
-- particles (`SeParticleManager`): the tick count and the original's update, as the particle nodes are held and the
-  particles step at display frames;
-- materials (`SeMaterialManager::OnUpdate`): the drawing group's; each display frame carries the time on from the
-  60 Hz tick;
 - audio (`SeAudio_WwiseManager::OnUpdate`): only the wake of the audio thread; bank loading is checked at every fast
   tick;
 - network (`RaceNetworkManager::OnPostUpdate`): its whole post-update. Not tested: the harness has no network game.
+
+Material time, window time and the particle nodes left the 60 Hz tick after that (2026-12-15):
+
+- materials (`SeMaterialManager`): the time steps at every fast tick, kept in doubles; each display frame shows a time
+  between the last two ticks (`SeMaterialManager_InterpolateRenderFrame`), no longer one carried on from a 60 Hz tick;
+- windows (`SeWindowNode::OnUpdate`): the time, the aspect and the camera matrices at every fast tick, so the aiming,
+  which reads the matrices, has the tick's own. Only the render thread's camera and its record, which the display
+  frames blend from, are still made once a 60 Hz tick;
+- particles: the nodes stamp their systems with the fast tick. The systems the scene graph left alone are still ended
+  once a 60 Hz tick, as each end sends their asked-for particles again;
+- `SeClockManager_EvenFrameTime` is a fast tick's even share of the 60 Hz frame time. The clock's own fast times are
+  whole steps of its timer, so they differ a little from tick to tick, which would show in a scrolling texture.
+
+Measured over 34 to 39 s at 180, 240 and 300 Hz: both times equal to the clock's, no uneven and no backward step.
 
 Review of the changes since 1cde013 (2026-12-15), fixed:
 

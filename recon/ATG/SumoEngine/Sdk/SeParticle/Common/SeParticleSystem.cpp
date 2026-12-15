@@ -172,8 +172,8 @@ void SeInstanceParticleSystemNode::OnUpdate()
 	if (g_SeParticle_FrameSim != 0)
 	{
 		// Not in the original: the particles step on each display frame (SeParticleManager_Frame), the systems the
-		// graph updated in this 60 Hz tick
-		SeParticleSystem_FrameState(this).m_frameSimTick = SeParticleManager_SlowTick();
+		// graph updated in the last fast tick
+		SeParticleSystem_FrameState(this).m_frameSimTick = SeTickRate::g_simTick;
 		return;
 	}
 	if (m_pSystem != 0)

@@ -434,6 +434,11 @@ float SeClockManager_BaseFrameTime()
 	return g_SeClock_viewsOn != 0 ? g_SeClock_base.m_frameTime : SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 }
 
+float SeClockManager_EvenFrameTime()
+{
+	return g_SeClock_viewsOn != 0 ? g_SeClock_base.m_frameTime / static_cast<float>(SeTickRate::TicksPerBaseTick()) : SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+}
+
 void SeClockManager_ViewsOff()
 {
 	g_SeClock_viewsOn = 0;

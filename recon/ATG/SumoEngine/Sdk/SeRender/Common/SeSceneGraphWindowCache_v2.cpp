@@ -1346,6 +1346,7 @@ namespace
 	// The node classes updated at every fast tick: those whose state the racers or the race meet (the scenery
 	// animators and their streams move collision the racers hit; the cameo hazards; the collision nodes; the item
 	// boxes; the triggers; the timelines and the waves, which drive them). Each steps by the clock's frame time. The
+	// particle nodes too: a system notes the tick, for the display frames that step it. The
 	// rest update at the 60 Hz tick: the audio nodes (Wwise's frames) and any class not listed.
 	const char* const kSceneNodes_FastClasses[] =
 	{
@@ -1361,6 +1362,9 @@ namespace
 		"WaveGenInstanceNode",
 		"TidalWaveGenInstanceNode",
 		"SurfaceWaveSwapInstanceNode",
+		"SeInstanceParticleSystemNode",
+		"SeInstanceParticleReferenceNode",
+		"SeInstanceParticleParamsNode",
 	};
 
 	bool SceneNodes_Fast(SeNodeBase* node)
