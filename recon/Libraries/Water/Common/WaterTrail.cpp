@@ -376,15 +376,15 @@ void WaterTrail::OnEmit(void* taskData)
 	Water13GridCell right;
 	SlVector4 blend;
 	SlVec(_mm_set_ss(nearAmount)).Store(blend);
-	WaterTrailPoint_Lerp(&nearPoint, &data->m_farLeft, &data->m_nearLeft, &blend);
+	WaterTrailPoint_Lerp(&nearPoint, &data->m_nearLeft, &data->m_farLeft, &blend);
 	SlVec(_mm_set_ss(farAmount)).Store(blend);
-	WaterTrailPoint_Lerp(&farPoint, &data->m_farRight, &data->m_nearRight, &blend);
+	WaterTrailPoint_Lerp(&farPoint, &data->m_nearRight, &data->m_farRight, &blend);
 	SlVec(_mm_set_ss(0.5f)).Store(blend);
-	WaterTrailPoint_Lerp(&centre, &farPoint, &nearPoint, &blend);
+	WaterTrailPoint_Lerp(&centre, &nearPoint, &farPoint, &blend);
 	SlVec(_mm_set_ss(leftAmount)).Store(blend);
-	WaterTrailPoint_Lerp(&left, &nearPoint, &farPoint, &blend);
+	WaterTrailPoint_Lerp(&left, &farPoint, &nearPoint, &blend);
 	SlVec(_mm_set_ss(rightAmount)).Store(blend);
-	WaterTrailPoint_Lerp(&right, &farPoint, &nearPoint, &blend);
+	WaterTrailPoint_Lerp(&right, &nearPoint, &farPoint, &blend);
 
 	const SlVec time(g_Water_RenderTime);
 	SetW(SlVec(right.m_centre), time).Store(right.m_centre);
