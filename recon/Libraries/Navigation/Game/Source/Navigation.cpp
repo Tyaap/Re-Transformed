@@ -775,15 +775,15 @@ namespace Siff
 
 	namespace NavData
 	{
-		SlSimdMath::SlVector4* NavWaypointLink::GetPositionOnSurface(float t, SlSimdMath::SlVector4* position,
-			SlSimdMath::SlVector4* up) const
+		SlSimdMath::SlVector4 NavWaypointLink::GetPositionOnSurface(float t, SlSimdMath::SlVector4* up) const
 		{
 			using namespace SlSimdMath;
+			SlVector4 position;
 			const unsigned int count = m_numCrossSectionPoints;
 			if (count < 2)
 			{
 				const SlVec end(m_crossSectionEnd);
-				(SlVec::Splat(t) * end + SlVec::Splat(1.0f - t) * SlVec(m_crossSectionStart)).Store(*position);
+				(SlVec::Splat(t) * end + SlVec::Splat(1.0f - t) * SlVec(m_crossSectionStart)).Store(position);
 				const SlVec across = Normalise3(end - SlVec(m_crossSectionStart));
 				if (up != 0)
 				{
@@ -806,7 +806,7 @@ namespace Siff
 			const float step = 1.0f / pieces;
 			const float frac = (t - step * static_cast<float>(index)) / step;
 			const float rest = 1.0f - frac;
-			(SlVec::Splat(frac) * SlVec(m_pCrossSectionPoints[next]) + SlVec::Splat(rest) * SlVec(m_pCrossSectionPoints[index])).Store(*position);
+			(SlVec::Splat(frac) * SlVec(m_pCrossSectionPoints[next]) + SlVec::Splat(rest) * SlVec(m_pCrossSectionPoints[index])).Store(position);
 			if (up == 0)
 			{
 				return position;
@@ -862,10 +862,8 @@ namespace Siff
 				fromUpOut = &fromUp;
 				toUpOut = &toUp;
 			}
-			SlVector4 from;
-			SlVector4 to;
-			m_pSegments[segment].m_pLink->GetPositionOnSurface(across, &from, fromUpOut);
-			nextLink->GetPositionOnSurface(nextAcross, &to, toUpOut);
+			const SlVector4 from = m_pSegments[segment].m_pLink->GetPositionOnSurface(across, fromUpOut);
+			const SlVector4 to = nextLink->GetPositionOnSurface(nextAcross, toUpOut);
 			const float rest = 1.0f - along;
 			const SlVec point = SlVec::Splat(rest) * SlVec(from) + SlVec::Splat(along) * SlVec(to);
 			if (up != 0)

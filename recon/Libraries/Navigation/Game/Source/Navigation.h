@@ -16,7 +16,7 @@ class NavWaypointLink
 {
 public:
 	void FixupPointers();
-	SlSimdMath::SlVector4* GetPositionOnSurface(float, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*) const;
+	SlSimdMath::SlVector4 GetPositionOnSurface(float, SlSimdMath::SlVector4*) const;
 	SlSimdMath::SlVector4 GetPointOnCrossSection(float) const;
 	SlSimdMath::SlVector4 GetCrossSectionUp(float) const;  // 0x004DF720
 	Siff::NavData::NavRacingLineRef* FindRacingLineRef(const Siff::NavData::NavRacingLine*) const;  // 0x004DF590
