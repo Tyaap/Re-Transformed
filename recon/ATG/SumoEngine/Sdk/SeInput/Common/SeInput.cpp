@@ -93,7 +93,6 @@ int SeInputManager::OnOpen()
 	SeApp::ms_pSingleton->AddCallback(this, 0);
 	// not in the original: the input read at every fast tick, its 60 Hz view for the managers still at the 60 Hz tick
 	// (SeTickRate.h, SlInput.h)
-	SeApp_SetManagerFast(this, 1);
 	SeClockManager_AddViewHook(&SlInput_UseView);
 	m_tPlatform.CacheWindow();
 	SlInput::Init();

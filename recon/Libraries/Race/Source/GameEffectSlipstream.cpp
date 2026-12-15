@@ -760,6 +760,14 @@ void SeInstanceNodeSlipstream::OnPostUpdate()
 	if (m_started != 0 || m_wasStarted != 0)
 	{
 		m_activeTime += timeStep;
+	}
+	// not in the original: a point every 60 Hz tick's time, however often the update runs (the ring's 20 points span
+	// a third of a second, as at 60 Hz); the updates between move the time and fade the points. The stop's last point
+	// is never held back.
+	const bool pointDue = SeTickRate::TicksPerBaseTick() <= 1 || m_lastPointTime <= 0.0f || m_started == 0 ||
+		time - m_lastPointTime >= 0.999f / static_cast<float>(SeTickRate::kBaseRate);
+	if ((m_started != 0 || m_wasStarted != 0) && pointDue)
+	{
 		float fade = m_colour.Alpha() * 0.00390625f;
 		if (m_fadeInTime > 0.0f)
 		{

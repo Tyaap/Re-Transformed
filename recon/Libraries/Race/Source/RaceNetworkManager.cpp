@@ -1,3 +1,4 @@
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
 #include "GameManager.h"
@@ -1305,6 +1306,13 @@ int RaceNetworkManager::Init()
 // and invites, timeouts and pending errors are looked after
 void RaceNetworkManager::OnPostUpdate()
 {
+	// Not in the original: the network's update (its messages, the match, the net replay) keeps to the 60 Hz tick, with
+	// its clock: the peers' timing is not converted
+	if (!SeTickRate::IsBaseTick())
+	{
+		return;
+	}
+	SeClockBaseScope base;
 	const unsigned int elapsed = GetTickCount() - m_lastTick;
 	SumoNet::NetMessageManager* const messages = m_pMessageManager;
 	if (messages != 0)

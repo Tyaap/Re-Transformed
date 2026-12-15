@@ -315,7 +315,6 @@ int WaterManager::OnOpen()
 	// not in the original: the water's time and its trails go to the render thread at every fast tick, the time the
 	// physics steps moved it on (OnPreIntergrate) handed on at the tick it was stepped (SeTickRate.h: the whole update
 	// at the fast rate); the trails are drawn from the newest fast tick (WaterTrail_FrameOffset)
-	SeApp_SetManagerFast(this, 1);
 	g_WaterManager_fast = SeApp_ManagerFast(this);
 	return SeManagerBase::OnOpen();
 }

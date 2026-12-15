@@ -81,6 +81,12 @@ void SePhysicsManager::OnPreUpdate()
 {
 	// not the original's OnUpdate(frameTime, frameSteps) and UpdateConnection: the tick groups run the steps as fast
 	// ticks (SePhysicsManager_Tick), the rest at the slow tick's end (SePhysicsManager_EndTicks), each one fast tick long
+	// (once a 60 Hz tick, at its first fast tick, with the tick's clock: the steps are the fast ticks')
+	if (!SeTickRate::IsFirstStepOfTick())
+	{
+		return;
+	}
+	SeClockBaseScope base;
 	m_pPhysicsManager->m_stepLength = SeTickRate::Dt();
 	m_pPhysicsManager->BeginTicks(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
 }

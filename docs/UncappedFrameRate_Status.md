@@ -432,7 +432,7 @@ drives. It runs at every fast tick, with its per-tick constants converted. It wa
 also holds the menus' logic and the pause. The drawing group is the systems whose state affects the displayed image
 and that need no input to run. It runs at each display frame by the time that frame shows (`g_hudPerFrame`).
 
-- Menus in the input group (`SeApp_SetManagerFast`):
+- Menus in the input group:
   - The front end (`cFrontEndManager`: the scenes' state machines, the 3D manager, the menu pads) and the pop-ups
     (`PopUpManager`). Their timers go by the clock's frame time, so they hold at any rate.
   - The debug front end (`FrontEndManager`). Its swipe damping, 0.9 a 60 Hz tick, becomes `Factor`.
@@ -463,7 +463,30 @@ and that need no input to run. It runs at each display frame by the time that fr
 
 ### The scene nodes (2026-12-15)
 
-The window manager is a fast manager. Its node pass (`Cache::UpdateNodes`, SeSceneGraphWindowCache_v2.cpp) updates the input group's node classes at every fast tick with the clock's fast view: the scenery animators and their streams (they move collision the racers hit), the cameo hazards, collision nodes, item boxes, trigger phantoms, timelines and wave generators. The other classes update at the 60 Hz tick's last fast tick with the base view. Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their scratch memory, which the original freed once a display frame. `SART_NODES60=1` holds the whole pass to the 60 Hz tick; `SART_NODEPROFILE=<file>` writes each class's updates and time. Measured in race 0,0: the pass took 0.52 ms a 60 Hz tick, the animators and streams 0.14 ms of it. The self-test log's `# nodes` line counts the updates between the 60 Hz ticks (about 120,000 a second at 240 Hz) and the held ones.
+The window manager runs at every fast tick. Its node pass (`Cache::UpdateNodes`, SeSceneGraphWindowCache_v2.cpp) updates the input group's node classes at every fast tick with the clock's fast view: the scenery animators and their streams (they move collision the racers hit), the cameo hazards, collision nodes, item boxes, trigger phantoms, timelines and wave generators. The other classes update at the 60 Hz tick's last fast tick with the base view. Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their scratch memory, which the original freed once a display frame. `SART_NODES60=1` holds the whole pass to the 60 Hz tick; `SART_NODEPROFILE=<file>` writes each class's updates and time. Measured in race 0,0: the pass took 0.52 ms a 60 Hz tick, the animators and streams 0.14 ms of it. The self-test log's `# nodes` line counts the updates between the 60 Hz ticks (about 120,000 a second at 240 Hz) and the held ones.
+
+### Where the tick rate is decided (2026-12-15)
+
+Every manager runs at every fast tick. The parts that keep to the 60 Hz tick gate themselves inside, at the part that
+needs it (`SeTickRate::IsBaseTick`, `IsFirstStepOfTick` or `TickPart`, with `SeClockBaseScope` for that tick's clock).
+Before, the tick loop kept a list of fast managers and held all others whole. `SeApp_SetManagerFast(manager, 0)` still
+holds one whole; only `SART_NODES60=1` uses it. `SART_UPDATE60=1` holds them all.
+
+The rate passes down: tick loop, manager, its parts (`TickPart`) or nodes, then the constants (`PerTick`, `Factor`).
+The gates that moved from the loop into a manager:
+
+- physics pre-update (`SePhysicsManager::OnPreUpdate`): begins the steps once a 60 Hz tick, at its first fast tick;
+- particles (`SeParticleManager`): the tick count and the original's update, as the particle nodes are held and the
+  particles step at display frames;
+- materials (`SeMaterialManager::OnUpdate`): the drawing group's; each display frame carries the time on from the
+  60 Hz tick;
+- audio (`SeAudio_WwiseManager::OnUpdate`): only the wake of the audio thread; bank loading is checked at every fast
+  tick;
+- network (`RaceNetworkManager::OnPostUpdate`): its whole post-update. Not tested: the harness has no network game.
+
+The slipstream trail (`SeInstanceNodeSlipstream`) adds a point when a 60 Hz tick's time has passed since the last, so
+its length in points stays the original's. The other managers that moved (trails, trigger phantoms, dynamic objects,
+the viewport overlay, drift zone markers, the memory card and the empty ones) go by the clock's time and needed no gate.
 
 ## Plan C rate ladder (phase 10, removed)
 

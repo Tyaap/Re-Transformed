@@ -310,7 +310,10 @@ int SeWindowManager::OnOpen()
 	if (nodes60 == 0 || nodes60[0] != '1')
 	{
 		g_SeSceneGraph_FastNodes = 1;
-		SeApp_SetManagerFast(this, 1);
+	}
+	else
+	{
+		SeApp_SetManagerFast(this, 0);
 	}
 	SlRendererInitParams renderer;
 	SlDisplayInitParams display;

@@ -176,7 +176,6 @@ int SoftResetManager::OnOpen()
 	SeApp::ms_pSingleton->AddCallback(this, 1);
 	// not in the original: at every fast tick, as the menus that start a reset (cFrontEndManager::OnOpen): it polls
 	// its listeners until each is done and counts no updates
-	SeApp_SetManagerFast(this, 1);
 	return 1;
 }
 

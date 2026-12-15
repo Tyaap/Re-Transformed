@@ -1,3 +1,4 @@
+#include "SeCore/Common/SeTickRate.h"
 #include "SeAudio_WwiseManager.h"
 #include "SeAudio_Wwise_Environment_Node.h"
 #include "SeSceneGraph/Common/SeTransform.h"
@@ -353,7 +354,12 @@ void SeAudio_WwiseManager::OnDeleteObjects()
 // each frame: the sound system flushed, then the bank loading advanced
 void SeAudio_WwiseManager::OnUpdate()
 {
-	SlAudio_Wwise::FlushSystem();
+	// Not in the original: the audio thread's update (Wwise's commands, then its frames) woken at the 60 Hz tick; the
+	// banks' loading checked at every fast tick
+	if (SeTickRate::IsBaseTick())
+	{
+		SlAudio_Wwise::FlushSystem();
+	}
 	UpdateBankLoading();
 }
 

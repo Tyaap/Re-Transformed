@@ -517,9 +517,10 @@ namespace SeTickRate
 // The same function added again is kept once.
 void SeApp_AddFrameUpdate(void (*fn)(), int order);
 
-// Not in the original: the whole update at the fast rate (SeTickRate::g_update60). A manager made to run its
-// pre-update, update and post-update at every fast tick (fast 1), or held to the 60 Hz tick again (fast 0, as every
-// manager starts); ignored while SART_UPDATE60=1 holds them all.
+// Not in the original: the whole update at the fast rate (SeTickRate::g_update60). Every manager runs its pre-update,
+// update and post-update at every fast tick, gating the parts that keep to the 60 Hz tick inside itself, as deep as
+// they go (SeTickRate::IsBaseTick or IsFirstStepOfTick, with SeClockBaseScope for the 60 Hz tick's clock); one held
+// whole to the 60 Hz tick (fast 0) or let go again (fast 1); SART_UPDATE60=1 holds them all.
 class SeManagerBase;
 void SeApp_SetManagerFast(const SeManagerBase* manager, unsigned int fast);
 // whether the manager runs at every fast tick

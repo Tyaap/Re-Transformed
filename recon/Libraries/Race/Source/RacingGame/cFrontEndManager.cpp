@@ -2221,7 +2221,6 @@ int cFrontEndManager::OnOpen()
 	// Not in the original: the menus at every fast tick (SeTickRate.h), driven by the players' presses, read in the
 	// fast tick's input view (SeInput); their timers go by the clock's frame time and their animations and fades are
 	// drawn at the frame's time (EmSumoToolNode, stepped at every fast tick too)
-	SeApp_SetManagerFast(this, 1);
 	return 1;
 }
 

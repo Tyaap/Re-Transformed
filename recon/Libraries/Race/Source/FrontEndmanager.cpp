@@ -578,6 +578,5 @@ int FrontEndManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
 	// not in the original: the debug front end at every fast tick, as the menus (cFrontEndManager::OnOpen)
-	SeApp_SetManagerFast(this, 1);
 	return 1;
 }

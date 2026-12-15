@@ -639,7 +639,6 @@ int SeMessageManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 1);
 	// not in the original: timed messages are delivered at the fast tick they fall due in (OnUpdate)
-	SeApp_SetManagerFast(this, 1);
 	unsigned int size = 0x19000;
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
 	{

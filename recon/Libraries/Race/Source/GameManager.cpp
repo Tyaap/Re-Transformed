@@ -384,7 +384,6 @@ int GameManager::OnOpen()
 	SeApp::ms_pSingleton->AddCallback(this, 5);
 	// not in the original: the game manager runs at every fast tick, what is still the 60 Hz tick's held to it
 	// (SeTickRate.h: the whole update at the fast rate)
-	SeApp_SetManagerFast(this, 1);
 	SaveLoadBridge::Initialise();
 	SlInput::SetEventHandler(this);
 	return SeManagerBase::OnOpen();

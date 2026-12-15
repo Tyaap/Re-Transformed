@@ -443,14 +443,17 @@ void SeApp::ServeRenderWait()
 		} \
 	} while (0)
 
-// Not in the original: the managers that run at every fast tick (SeTickRate.h, SeApp_SetManagerFast), and which
-// managers the next pass over a callback list runs: 1 all, the 60 Hz ones with the clock's base view and the fast
-// ones with its fast view (the tick loop at a 60 Hz tick's first or last fast tick); 0 the fast ones alone (a fast
-// tick between); 2 all, the clock's fields left as they are (outside the tick loop: the closing pass)
+// Not in the original: every manager runs at every fast tick (SeTickRate.h, SeApp_SetManagerFast), the parts of one
+// that keep to the 60 Hz tick gating themselves there (SeTickRate::IsBaseTick, SeClockBaseScope), so the gate sits
+// at the part that needs it, not at the manager; the managers held whole (SeApp_SetManagerFast(manager, 0); all of
+// them while SART_UPDATE60=1) run at the 60 Hz tick. Which managers the next pass over a callback list runs: 1 all,
+// the held ones with the clock's base view and the rest with its fast view (the tick loop at a 60 Hz tick's first or
+// last fast tick); 0 all but the held ones (a fast tick between); 2 all, the clock's fields left as they are (outside
+// the tick loop: the closing pass)
 namespace
 {
-	const SeManagerBase* g_SeApp_fastManagers[32];
-	unsigned int g_SeApp_fastManagerCount;
+	const SeManagerBase* g_SeApp_heldManagers[32];
+	unsigned int g_SeApp_heldManagerCount;
 	unsigned int g_SeApp_runManagers = 2;
 
 	// whether the pass runs the manager; with the clock's view for it shown
@@ -460,7 +463,7 @@ namespace
 		{
 			return true;
 		}
-		const unsigned int fast = g_SeApp_fastManagerCount != 0 ? SeApp_ManagerFast(manager) : 0u;
+		const unsigned int fast = SeApp_ManagerFast(manager);
 		if (fast == 0 && g_SeApp_runManagers == 0)
 		{
 			return false;
@@ -485,33 +488,37 @@ void SeApp_SetManagerFast(const SeManagerBase* manager, unsigned int fast)
 	{
 		return;
 	}
-	for (unsigned int i = 0; i < g_SeApp_fastManagerCount; ++i)
+	for (unsigned int i = 0; i < g_SeApp_heldManagerCount; ++i)
 	{
-		if (g_SeApp_fastManagers[i] == manager)
+		if (g_SeApp_heldManagers[i] == manager)
 		{
-			if (fast == 0)
+			if (fast != 0)
 			{
-				g_SeApp_fastManagers[i] = g_SeApp_fastManagers[--g_SeApp_fastManagerCount];
+				g_SeApp_heldManagers[i] = g_SeApp_heldManagers[--g_SeApp_heldManagerCount];
 			}
 			return;
 		}
 	}
-	if (fast != 0 && g_SeApp_fastManagerCount < sizeof(g_SeApp_fastManagers) / sizeof(g_SeApp_fastManagers[0]))
+	if (fast == 0 && g_SeApp_heldManagerCount < sizeof(g_SeApp_heldManagers) / sizeof(g_SeApp_heldManagers[0]))
 	{
-		g_SeApp_fastManagers[g_SeApp_fastManagerCount++] = manager;
+		g_SeApp_heldManagers[g_SeApp_heldManagerCount++] = manager;
 	}
 }
 
 unsigned int SeApp_ManagerFast(const SeManagerBase* manager)
 {
-	for (unsigned int i = 0; i < g_SeApp_fastManagerCount; ++i)
+	if (SeTickRate::g_update60 != 0)
 	{
-		if (g_SeApp_fastManagers[i] == manager)
+		return 0;
+	}
+	for (unsigned int i = 0; i < g_SeApp_heldManagerCount; ++i)
+	{
+		if (g_SeApp_heldManagers[i] == manager)
 		{
-			return 1;
+			return 0;
 		}
 	}
-	return 0;
+	return 1;
 }
 
 // the open (0x1), active (0x4) managers that asked for the update callback, not suspended
@@ -2606,10 +2613,11 @@ void SeApp::RunTickGroupFrame()
 		const unsigned int steps = last != 0 ? g_SeApp_stepsOwed : (g_SeApp_stepsOwed != 0 ? 1u : 0u);
 		SeClockManager_SetFastView(steps);
 		// the pre-update: at the 60 Hz tick's first fast tick every manager's (the physics manager last:
-		// SlPhysicsManager::BeginTicks), at the others the fast managers' (SeTickRate::g_update60)
+		// SlPhysicsManager::BeginTicks, which gates itself to that tick), at the others all but the held ones
+		// (none while SeTickRate::g_update60 holds them all)
 		SeTickRate::g_fastTick = tickPhase;
 		g_SeApp_runManagers = first;
-		if (first != 0 || g_SeApp_fastManagerCount != 0)
+		if (first != 0 || SeTickRate::g_update60 == 0)
 		{
 			PreUpdateManagers();
 		}
@@ -2626,8 +2634,8 @@ void SeApp::RunTickGroupFrame()
 		g_SeApp_runManagers = last;
 		if (last == 0)
 		{
-			// the fast managers' update
-			if (g_SeApp_fastManagerCount != 0)
+			// the update of every manager not held
+			if (SeTickRate::g_update60 == 0)
 			{
 				UpdateManagers();
 				PostUpdateManagers();
