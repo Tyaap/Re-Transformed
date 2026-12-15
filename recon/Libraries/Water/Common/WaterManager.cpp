@@ -55,6 +55,7 @@ namespace
 
 bool g_WaterManager_bAddDefaultWindow = true;  // 0x00BC22BD  bAddDefaultWindow, a static of OnUpdate
 WaterManager* WaterManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3F8
+unsigned int g_WaterManager_fast = 0;
 
 void WaterManager::FillAllWater(bool immediately)
 {
@@ -311,6 +312,11 @@ int WaterManager::OnOpen()
 	SeApp::ms_pSingleton->AddCallback(this, 3);
 	m_tasksQueued.Create(2, 0);
 	m_tasksFree.Create(2, 1);
+	// not in the original: the water's time and its trails go to the render thread at every fast tick, the time the
+	// physics steps moved it on (OnPreIntergrate) handed on at the tick it was stepped (SeTickRate.h: the whole update
+	// at the fast rate); the trails are drawn from the newest fast tick (WaterTrail_FrameOffset)
+	SeApp_SetManagerFast(this, 1);
+	g_WaterManager_fast = SeApp_ManagerFast(this);
 	return SeManagerBase::OnOpen();
 }
 

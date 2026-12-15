@@ -269,12 +269,18 @@ void WaterTrailSegment::Attach(WaterTrailSegment* previous)
 
 // the trail's material constants (the light scaled, the water time) and its ribbon
 // Not from the original game: how far (seconds) the display frame is past the water time the trails
-// were last given (it moves on at each 60 Hz tick). The trails are drawn at the frame's time: the ages that fade
-// and spread them use it, and the newest cross-section, still being laid by the boat, is carried on to where the
-// boat is drawn (WaterTrail_Fill). Read on the render thread and on
-// the water thread, which builds the frame's ribbons while the render thread waits for it.
+// were last given. The trails are drawn at the frame's time: the ages that fade and spread them use it, and the
+// newest cross-section, still being laid by the boat, is carried on to where the boat is drawn (WaterTrail_Fill).
+// The water manager runs at every fast tick (g_WaterManager_fast), so the time given is the newest fast tick's and
+// the frame is behind it (at rate 60, the 60 Hz tick's: the same); held to 60 Hz, it is the 60 Hz tick's, which the
+// frame may be past. Read on the render thread and on the water thread, which builds the frame's ribbons while the
+// render thread waits for it.
 static float WaterTrail_FrameOffset()
 {
+	if (g_WaterManager_fast != 0)
+	{
+		return -SeTickRate::g_renderStepBehind;
+	}
 	return SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
 }
 
@@ -401,8 +407,8 @@ void WaterTrail::OnEmit(void* taskData)
 	WaterTrailPoint_Lerp(&right, &farPoint, &nearPoint, &blend);
 
 	// Not in the original: an emit at a fast tick is stamped with the water's time at that tick: the time handed on
-	// before it (g_Water_RenderTime moves on at the 60 Hz tick: WaterManager::OnUpdate) and the steps since (0 at the
-	// 60 Hz tick: the original's stamp)
+	// before it (g_Water_RenderTime moves on at each update of the water manager, every fast tick when it runs fast:
+	// WaterManager::OnUpdate) and the steps since (none once handed on: the original's stamp)
 	const SlVec time = SlVec(g_Water_RenderTime) + SlVec::Splat(data->m_timeAhead);
 	SetW(SlVec(right.m_centre), time).Store(right.m_centre);
 	SetW(SlVec(left.m_centre), time).Store(left.m_centre);
@@ -693,10 +699,10 @@ void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int
 	__m128 high = _mm_set_ss(-10000000.0f);
 	high = _mm_shuffle_ps(high, high, 0);
 	unsigned int baseVertex = 0;
-	// Not from the original game: uncapped, the newest cross-section (rewritten at each 60 Hz tick while the boat
-	// lays it) is carried along the trail's last stretch by the frame's offset for this build only, its time with
-	// it, so that the trail's head stays on the drawn boat at the age the original gave it instead of jumping at
-	// each tick.
+	// Not from the original game: uncapped, the newest cross-section (laid at each tick that emits while the boat
+	// lays it) is carried along the trail's last stretch by the frame's offset for this build only (back towards the
+	// row before it when the frame is behind the newest tick), its time with it, so that the trail's head stays on
+	// the drawn boat at the age the original gave it instead of jumping at each tick.
 	WaterTrailSegment* const head = trail->m_pCurrentSegment;
 	SlSimdMath::SlVector4 savedHead[3];
 	bool pinned = false;
@@ -770,7 +776,8 @@ void WaterTrail::Update(const BoatPhysics* boat, float)
 	// not in the original: emits at every fast tick with the world's effects (GameEffectBoat::Update)
 	data->m_emitsPerTick = SeTickRate::PartFast(SeTickRate::kPart_World) ? SeTickRate::TicksPerBaseTick() : 1;
 	// the water's time the physics steps moved on since the manager last handed it to the render thread (its task
-	// runs before or after this one in the order they were queued: OnEmit)
+	// runs before or after this one in the order they were queued: OnEmit; with the manager at every fast tick, the
+	// tick's own step when the emit comes before the manager's update, else none)
 	data->m_timeAhead = data->m_emitsPerTick > 1 ? WaterManager::ms_pSE_RTTI_SINGLETON->m_time[0] : 0.0f;
 	data->m_active = (state == BoatInAir::kState_OnWater || state == BoatInAir::kState_Submerged);
 	const __m128 side = _mm_mul_ps(SlSimdMath::Normalise3(SlSimdMath::SlVec(boat->m_velocity.m_linear).m).m, SlSimdMath::SlVec(boat->m_shapeTransform.row[0]).m);

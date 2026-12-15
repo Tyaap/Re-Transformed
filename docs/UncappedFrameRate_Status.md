@@ -367,9 +367,14 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   - The boat water trail (`WaterTrail.cpp`, `GameEffectBoat.cpp`): an emit at every fast tick. Cross-sections are
     still started by distance and turn (lengths, the same at any rate); the foam fade's slope may start one only
     once a 60 Hz tick's emits have passed since the last, as the original's one emit a tick, so the trail does not
-    split into four times the sections. The water's time still moves on at the 60 Hz tick (`WaterManager` is a
-    held manager), so each emit carries the time the physics steps have moved it on since (`m_timeAhead`) and is
-    stamped at its own tick.
+    split into four times the sections. Each emit carries the time the physics steps have moved the water on since
+    it was last handed to the render thread (`m_timeAhead`) and is stamped at its own tick.
+  - The water manager (`WaterManager`): updates at every fast tick. Its time (moved on by the physics steps,
+    `OnPreIntergrate`), its trail updates and its task hand-over (`WaterManager_HandOverBlock`) reach the render
+    thread at every fast tick, so the water's time moves on with the boat's. The trails are drawn from the newest
+    fast tick: `WaterTrail_FrameOffset` is minus the frame's distance behind it (`g_renderStepBehind`), the same as
+    before at rate 60. An emit's `m_timeAhead` is now at most one fast tick (its own step, when its task comes before
+    the manager's update). Held to 60 Hz (`SART_UPDATE60=1`), the earlier offset is used.
   - The acceleration history (`Racer::UpdateAccelerationHistory`): a sample at every fast tick, 30 a 60 Hz tick
     (up to rate 480) so the window stays half a second.
   - Machine-gun tracer sweeps (`WeaponObject_MachineGun::OnWorldUpdate`): at every fast tick each tracer is swept

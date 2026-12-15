@@ -20,6 +20,10 @@ namespace Water13CircularSplash { class Splash; }
 namespace Water13TidalWave { class Definition; }
 namespace Water13TidalWave { class Splash; }
 
+// Not in the original: whether the water manager runs at every fast tick (WaterManager::OnOpen; not while the whole
+// update is held to 60 Hz, SART_UPDATE60): its time then reaches the render thread at every fast tick
+extern unsigned int g_WaterManager_fast;
+
 class WaterManager : public SeManagerBase
 {
 public:
