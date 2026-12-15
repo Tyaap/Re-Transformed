@@ -101,7 +101,7 @@ void WaterTrail::OnDestroyStaticData(SlRenderContext&, void*)
 // joins the manager's list and takes the trail definition with this tag, else an untagged one
 WaterTrail::WaterTrail(const char* tag)
 	: m_active(0), m_startAlpha(0.0f), m_alphaSlope(0.0f), m_lastAlpha(0.0f), m_pFirstSegment(0),
-	m_pCurrentSegment(0), m_pNext(0), m_platform(*this), m_emitting(false)
+	m_pCurrentSegment(0), m_pNext(0), m_platform(*this), m_emitting(false), m_emitsSinceRow(0)
 {
 	WaterManager* const manager = WaterManager::ms_pSE_RTTI_SINGLETON;
 	manager->AddTrail(this);
@@ -337,6 +337,7 @@ void WaterTrail::OnEmit(void* taskData)
 	using namespace SlSimdMath;
 	const WaterTrailEmitData* const data = static_cast<const WaterTrailEmitData*>(taskData);
 	const unsigned int active = data->m_active;
+	++SeTickRate::g_statTrailEmits;  // not in the original: self test
 	if (active == 0 && m_active == 0)
 	{
 		m_pCurrentSegment = 0;
@@ -399,7 +400,10 @@ void WaterTrail::OnEmit(void* taskData)
 	SlVec(_mm_set_ss(rightAmount)).Store(blend);
 	WaterTrailPoint_Lerp(&right, &farPoint, &nearPoint, &blend);
 
-	const SlVec time(g_Water_RenderTime);
+	// Not in the original: an emit at a fast tick is stamped with the water's time at that tick: the time handed on
+	// before it (g_Water_RenderTime moves on at the 60 Hz tick: WaterManager::OnUpdate) and the steps since (0 at the
+	// 60 Hz tick: the original's stamp)
+	const SlVec time = SlVec(g_Water_RenderTime) + SlVec::Splat(data->m_timeAhead);
 	SetW(SlVec(right.m_centre), time).Store(right.m_centre);
 	SetW(SlVec(left.m_centre), time).Store(left.m_centre);
 	SetW(SlVec(centre.m_centre), time).Store(centre.m_centre);
@@ -423,14 +427,23 @@ void WaterTrail::OnEmit(void* taskData)
 			{
 				newRow = true;
 			}
+			// Not in the original: at a fast tick rate the emits come a fast tick apart, the head moving a fraction of a
+			// 60 Hz tick's way, so the fade's slope (its change over the way since the last cross-section) is tested
+			// once a 60 Hz tick's emits have passed, as the original's one emit a tick: the cross-sections it starts
+			// keep their spacing (distance and turn above are lengths, the same at any rate)
+			++m_emitsSinceRow;
+			const unsigned int perTick = data->m_emitsPerTick > 1 ? data->m_emitsPerTick : 1;
 			const float slope = (alpha - m_startAlpha) / Sqrt(SlVec::Scalar(LengthSq3(SlVec(centre.m_centre) - m_lastCentre).X())).X();
-			if (fabs(static_cast<float>(slope - m_alphaSlope)) > static_cast<double>(0.025f))
+			if (m_emitsSinceRow >= perTick)
 			{
-				newRow = true;
-			}
-			else
-			{
-				m_alphaSlope = slope;
+				if (fabs(static_cast<float>(slope - m_alphaSlope)) > static_cast<double>(0.025f))
+				{
+					newRow = true;
+				}
+				else
+				{
+					m_alphaSlope = slope;
+				}
 			}
 		}
 		else
@@ -469,6 +482,8 @@ void WaterTrail::OnEmit(void* taskData)
 		last.Store(m_lastRight);
 		Normalise3(SlVec(m_lastAcross)).Store(m_lastAcross);
 		m_pCurrentSegment->m_job.m_count += 3;
+		++SeTickRate::g_statTrailRows;  // not in the original: self test
+		m_emitsSinceRow = 0;
 		m_alphaSlope = 0.0f;
 		m_startAlpha = m_lastAlpha;
 	}
@@ -752,6 +767,11 @@ void WaterTrail::Update(const BoatPhysics* boat, float)
 	WaterTrailEmitData* const data = WaterTrail_AllocEmit(WaterManager::ms_pSE_RTTI_SINGLETON, this);
 	const int state = boat->m_pInAir->m_state;
 	const BoatBuoyancy* const buoyancy = boat->m_pBuoyancy;
+	// not in the original: emits at every fast tick with the world's effects (GameEffectBoat::Update)
+	data->m_emitsPerTick = SeTickRate::PartFast(SeTickRate::kPart_World) ? SeTickRate::TicksPerBaseTick() : 1;
+	// the water's time the physics steps moved on since the manager last handed it to the render thread (its task
+	// runs before or after this one in the order they were queued: OnEmit)
+	data->m_timeAhead = data->m_emitsPerTick > 1 ? WaterManager::ms_pSE_RTTI_SINGLETON->m_time[0] : 0.0f;
 	data->m_active = (state == BoatInAir::kState_OnWater || state == BoatInAir::kState_Submerged);
 	const __m128 side = _mm_mul_ps(SlSimdMath::Normalise3(SlSimdMath::SlVec(boat->m_velocity.m_linear).m).m, SlSimdMath::SlVec(boat->m_shapeTransform.row[0]).m);
 	data->m_sideSpeed = _mm_cvtss_f32(_mm_add_ss(_mm_shuffle_ps(side, side, 0xAA), _mm_add_ss(_mm_shuffle_ps(side, side, 0x55), side)));

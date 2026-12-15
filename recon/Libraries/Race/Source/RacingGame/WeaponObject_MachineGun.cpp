@@ -31,6 +31,7 @@
 #include "SeParticle/Common/SeParticleEmitter.h"
 #include "SlParticle/Common/SlParticleStyle.h"
 #include "SeParticle/Common/SeParticleSystem.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlParticle/Common/SlParticle.h"
 #include "eVehicleTypes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
@@ -423,6 +424,22 @@ void WeaponObject_MachineGun::OnWorldUpdate(float dt)
 		SpawnBullet(dt);
 		m_needsFirstUpdate = 0;
 	}
+	// Not in the original: at every fast tick (the world's part) each tracer is swept back from its latest place over
+	// the time its particles moved since the last sweep (they are stepped at the display frames: none, one or more
+	// steps a tick), so the sweeps follow one another along the tracers' paths at any tick and frame rate; at the
+	// 60 Hz tick, the original's sweep back by the update's dt
+	float sweep = dt;
+	if (SeTickRate::PartFast(SeTickRate::kPart_World))
+	{
+		const double stepped = SeParticleSystem_SteppedTime(m_pTracer.Get());
+		if (stepped >= 0.0)
+		{
+			const double span = m_sweptTime >= 0.0 ? stepped - m_sweptTime : static_cast<double>(dt);
+			const double most = 4.0 / static_cast<double>(SeTickRate::kBaseRate);
+			sweep = static_cast<float>(span < 0.0 ? 0.0 : (span > most ? most : span));
+			m_sweptTime = stepped;
+		}
+	}
 	m_liveTracers = 0;
 	if (m_pTracer.Get() != 0)
 	{
@@ -435,7 +452,12 @@ void WeaponObject_MachineGun::OnWorldUpdate(float dt)
 	if (m_liveTracers != 0)
 	{
 		m_pWeapon->m_age = 1.0f;
-		TestCollisions(dt);
+		if (sweep > 0.0f)
+		{
+			++SeTickRate::g_statGunSweeps;  // not in the original: self test
+			SeTickRate::g_statGunSweptUs += static_cast<unsigned int>(sweep * 1000000.0f + 0.5f);
+			TestCollisions(sweep);
+		}
 	}
 }
 
@@ -562,6 +584,7 @@ WeaponObject_MachineGun::WeaponObject_MachineGun()
 	m_side = 0;
 	m_liveTracers = 0;
 	m_needsFirstUpdate = 0;
+	m_sweptTime = -1.0;
 }
 
 WeaponObject_MachineGun::~WeaponObject_MachineGun()
@@ -572,6 +595,7 @@ void WeaponObject_MachineGun::Init(WeaponLaunchProperties* properties)
 {
 	CreateEffects(properties->m_pRacer);
 	m_needsFirstUpdate = 1;
+	m_sweptTime = -1.0;
 }
 
 void WeaponObject_MachineGun::Destroy()

@@ -181,6 +181,7 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 			continue;
 		}
 		state.m_frameSimStep = node->GetLocalTimeStep() * share;
+		state.m_frameSimWritten += state.m_frameSimStep;
 		// each emitter spawns along its path since the last step
 		for (unsigned int j = 0; j < system->m_emitters.m_uCount; ++j)
 		{
@@ -720,6 +721,12 @@ void SeParticleManager::SynchronisedUpdate()
 				reinterpret_cast<UpdateCallback>(m_updateCallbacks.m_ppData[j])(system);
 			}
 			system->TickContainers();
+			// not in the original: the buffers swapped below hold the frame steps so far (SeParticleSystem_SteppedTime)
+			if (g_SeParticle_FrameSim != 0)
+			{
+				SeParticleSystemFrameState& state = SeParticleSystem_FrameState(system);
+				state.m_frameSimRead = state.m_frameSimWritten;
+			}
 		}
 	}
 	m_activeLock.Unlock();

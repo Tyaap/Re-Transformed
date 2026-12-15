@@ -2055,6 +2055,17 @@ namespace
 			SeTickRate::g_statMapFrames, SeTickRate::g_statCamSpans);
 		SeTickRate::g_statMapFrames = 0;
 		SeTickRate::g_statCamSpans = 0;
+		// "# marks <time> <skid points> <overwritten> <trail emits> <trail rows> <gun sweeps> <gun swept us>": skid mark
+		// points laid and those a full delta wrote over; the boat water trails' emits and the cross-sections they left;
+		// the machine guns' sweeps over live tracers and the tracer flight time they covered
+		fprintf(test.m_pLog, "# marks %.3f %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statSkidPoints, SeTickRate::g_statSkidOverwritten,
+			SeTickRate::g_statTrailEmits, SeTickRate::g_statTrailRows, SeTickRate::g_statGunSweeps, SeTickRate::g_statGunSweptUs);
+		SeTickRate::g_statGunSweeps = 0;
+		SeTickRate::g_statGunSweptUs = 0;
+		SeTickRate::g_statSkidPoints = 0;
+		SeTickRate::g_statSkidOverwritten = 0;
+		SeTickRate::g_statTrailEmits = 0;
+		SeTickRate::g_statTrailRows = 0;
 		// "# flares <time> <tests> <read> <pending>": lens flare occlusion tests, those that read their query's answer,
 		// and those whose answer was not back yet
 		fprintf(test.m_pLog, "# flares %.3f %u %u %u\n", elapsed, SeTickRate::g_statFlareTests, SeTickRate::g_statFlareRead,

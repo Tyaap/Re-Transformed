@@ -616,6 +616,15 @@ foreach ($mode in $Modes.Split(",")) {
         elseif ($racing) { $report.Add("    water drawn: the track has no water ($views views over $($waterLines.Count) s)") }
         if ($racing -and $views -gt 0) { Result $mode "water at frame time" ($shifted -gt 0) $detail } else { $report.Add("    water at frame time: " + $detail) }
     }
+    # skid marks and boat water trails ("# marks <time> <skid points> <overwritten> <trail emits> <trail rows>", once a
+    # second): shown (a race need not have them). Points a full delta wrote over must stay few: a delta holds a 60 Hz
+    # tick's points at every tick rate
+    $markLines = @([regex]::Matches($text, "(?m)^# marks ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+) ([0-9]+))?") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($markLines.Count -gt 0) {
+        $points = 0; $over = 0; $emits = 0; $rows = 0; $sweeps = 0; $sweptUs = 0.0
+        foreach ($m in $markLines) { $points += [int]$m.Groups[2].Value; $over += [int]$m.Groups[3].Value; $emits += [int]$m.Groups[4].Value; $rows += [int]$m.Groups[5].Value; if ($m.Groups[6].Success) { $sweeps += [int]$m.Groups[6].Value; $sweptUs += [double]$m.Groups[7].Value } }
+        $report.Add(("    marks: {0} skid mark points ({1} written over), {2} water trail emits leaving {3} rows, {4} machine-gun sweeps covering {5:N2} s of tracer flight, over {6} s" -f $points, $over, $emits, $rows, $sweeps, ($sweptUs / 1000000.0), $markLines.Count))
+    }
     # entity colour fades at the frame's time and particle references blended ("# fades <time> <sends> <references>",
     # once a second): shown (a race need not have them)
     $fadeLines = @([regex]::Matches($text, "(?m)^# fades ([0-9.]+) ([0-9]+)(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })

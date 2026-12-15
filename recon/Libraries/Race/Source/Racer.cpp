@@ -3590,24 +3590,30 @@ void Racer::UpdateAccelerationHistory(float dt)
 		return;
 	}
 	const float speed = GetVehicleSpeedMps();
-	// Not in the original: at every fast tick the speed is the tick's, and the history keeps its samples a 60 Hz
-	// tick apart (30 of them, half a second: its window), each the 60 Hz tick's change, added at its last fast tick
-	float last = m_speed;
+	// Not in the original: at every fast tick (the racer's part) a sample a fast tick, 30 of them for each 60 Hz tick
+	// so the window stays half a second (the average is the speed's change over it); the history of its own
+	// (m_accelFast), up to rate 480
 	if (SeTickRate::PartFast(SeTickRate::kPart_Racer))
 	{
+		unsigned int count = 30 * SeTickRate::TicksPerBaseTick();
+		if (count > kAccelFastHistory)
+		{
+			count = kAccelFastHistory;
+		}
+		if (m_accelFastNext >= count)
+		{
+			m_accelFastNext = 0;
+		}
+		const unsigned int slot = m_accelFastNext;
+		m_accelFastSum -= m_accelFast[slot];
+		m_accelFast[slot] = (speed - m_speed) / dt;
+		m_accelFastSum += m_accelFast[slot];
+		m_accelFastNext = slot + 1 >= count ? 0 : slot + 1;
+		m_acceleration = m_accelFastSum / static_cast<float>(count);
 		m_speed = speed;
-		if (!SeTickRate::IsBaseTick())
-		{
-			return;
-		}
-		last = m_accelBaseSpeed;
-		m_accelBaseSpeed = speed;
-		dt = SeClockManager_BaseFrameTime();
-		if (dt == 0.0f)
-		{
-			return;
-		}
+		return;
 	}
+	const float last = m_speed;
 	const unsigned int index = m_accelHistoryNext;
 	m_accelHistoryLast = index;
 	m_accelHistorySum = m_accelHistorySum - m_accelHistory[index];
@@ -5938,7 +5944,12 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_replay = 0;
 	m_statusStepped = 0;
 	m_stuntStepRead = 0;
-	m_accelBaseSpeed = 0.0f;
+	for (unsigned int i = 0; i < kAccelFastHistory; ++i)
+	{
+		m_accelFast[i] = 0.0f;
+	}
+	m_accelFastSum = 0.0f;
+	m_accelFastNext = 0;
 	m_pendingEvents = 0;
 	m_statusController.ClearAllStatus();
 	m_mask |= 4;
@@ -6211,9 +6222,13 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 			vehicle->UpdateWheelRoll(dt);
 			vehicle->UpdateWheelTurn(dt);
 			vehicle->UpdateWheelPosition(dt);
-			// the skid marks' points stay the 60 Hz update's; each step draws its own point past them, so the marks
-			// reach the wheels every frame
-			vehicle->UpdateSkidMarks(dt, 1);
+			// with the racer's part held to the 60 Hz tick (SART_HOLDMASK, and rate 60) the skid marks' points are
+			// the 60 Hz update's, and each step draws its own point past them, so the marks reach the wheels every
+			// frame; with it fast each tick lays its point after the step (Racer::Update)
+			if (!SeTickRate::PartFast(SeTickRate::kPart_Racer))
+			{
+				vehicle->UpdateSkidMarks(dt, 1);
+			}
 		}
 		vehicle->UpdatePropPositions(dt);
 		vehicle->UpdateThrusterPositions(dt);
@@ -6310,22 +6325,16 @@ void Racer::Update(float fastDt)
 	{
 		if (!Racer_PartsPerStep())
 		{
-			// (the skid marks with them: a 60 Hz tick's, as above)
-			SeTickRate::TickPart part(SeTickRate::kPart_Held, dt);
-			if (part.m_runs != 0)
-			{
-				Racer_UpdateVehicleParts(&m_models[model], model, part.m_dt, 1);
-			}
+			// with physics stopped the parts move here, with the racer's part (at every fast tick, as at each step
+			// while physics runs), the skid marks with them
+			Racer_UpdateVehicleParts(&m_models[model], model, dt, 1);
 		}
 		else if (model == eVehicleType_Car)
 		{
-			// the parts move with each physics step (OnPostIntegrate); the skid marks stay a 60 Hz tick's: their
-			// points are laid a 60 Hz tick apart, a fixed number of them making a mark's length
-			SeTickRate::TickPart part(SeTickRate::kPart_Held, dt);
-			if (part.m_runs != 0)
-			{
-				m_models[eVehicleType_Car].UpdateSkidMarks(part.m_dt);
-			}
+			// the parts move with each physics step (OnPostIntegrate); the skid marks' points are laid with the
+			// racer's part: at every fast tick, a segment holding as many more points (CarSkidMarks_PointsPerTick), so
+			// a mark keeps its length
+			m_models[eVehicleType_Car].UpdateSkidMarks(dt);
 		}
 		if (model == eVehicleType_Plane)
 		{

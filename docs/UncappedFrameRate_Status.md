@@ -350,11 +350,27 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   - Network and net replay services: the network clock counts 60 Hz ticks.
   - Motion steering: its 600-sample tilt history; it can't be reached on PC.
   - The vehicle setups: setting them at every step makes cars drift faster (feel test).
-  - Samples laid a 60 Hz tick apart: skid marks (tips drawn at the frame's time), the boat water trail, the
-    acceleration history and the machine-gun tracer sweeps (the tracers are particles stepped per display frame).
   - The AI navigation stagger (a cost spread across racers).
   - `GameManager`: the boot and loading steps, the debug switches and the pause handler (front-end menus).
   - The test hooks in `RaceHandler::Update` (they count 60 Hz ticks).
+- Samples once laid a 60 Hz tick apart, now laid at every fast tick (at rate 60 each runs the original code):
+  - Skid marks (`CarSkidMarks.cpp`): a point at every fast tick, laid with the racer's part. A segment holds
+    `CarSkidMarks_PointsPerTick()` times the original's 64 points (and a delta that many times its 2), so a segment
+    covers the same stretch of road; the decay keeps the fraction it has not yet applied (`m_decayCarry`), so marks
+    fade at the original's speed. No tips are drawn for physics steps any more (the tip is the newest point).
+  - The boat water trail (`WaterTrail.cpp`, `GameEffectBoat.cpp`): an emit at every fast tick. Cross-sections are
+    still started by distance and turn (lengths, the same at any rate); the foam fade's slope may start one only
+    once a 60 Hz tick's emits have passed since the last, as the original's one emit a tick, so the trail does not
+    split into four times the sections. The water's time still moves on at the 60 Hz tick (`WaterManager` is a
+    held manager), so each emit carries the time the physics steps have moved it on since (`m_timeAhead`) and is
+    stamped at its own tick.
+  - The acceleration history (`Racer::UpdateAccelerationHistory`): a sample at every fast tick, 30 a 60 Hz tick
+    (up to rate 480) so the window stays half a second.
+  - Machine-gun tracer sweeps (`WeaponObject_MachineGun::OnWorldUpdate`): at every fast tick each tracer is swept
+    back over the time its particles moved since the last sweep (`SeParticleSystem_SteppedTime`: the frame steps'
+    time in the buffers the game reads), as the particles move at display frames, not ticks.
+  - The self test's `# marks` line counts skid mark points (and those a full delta wrote over), trail emits and
+    the sections they left, and the gun's sweeps with the tracer flight time they covered.
 - Found on the way: the screen fade node queued its value for a fade task the render thread had not made yet
   (crash in `ScreenFadeRenderTask::SetFadeValue` when the race part went per tick). The task is now read on the
   render thread (`ASNInstanceScreenFadeNode::FeedFadeValue`).

@@ -758,10 +758,21 @@ SeParticleSystemFrameState& SeParticleSystem_FrameState(const SeInstanceParticle
 		state = static_cast<SeParticleSystemFrameState*>(_aligned_malloc(sizeof(SeParticleSystemFrameState), 16));
 		state->m_frameSimTick = 0;
 		state->m_frameSimStep = 0.0f;
+		state->m_frameSimWritten = 0.0;
+		state->m_frameSimRead = 0.0;
 	}
 	SeParticleSystemFrameState& result = *state;
 	g_SeParticleSystem_FrameStateLock.Unlock();
 	return result;
+}
+
+double SeParticleSystem_SteppedTime(const SeInstanceParticleSystemNode* node)
+{
+	if (g_SeParticle_FrameSim == 0 || node == 0)
+	{
+		return -1.0;
+	}
+	return SeParticleSystem_FrameState(node).m_frameSimRead;
 }
 
 SeInstanceParticleSystemNode::~SeInstanceParticleSystemNode()

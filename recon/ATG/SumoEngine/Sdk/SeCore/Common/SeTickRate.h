@@ -104,6 +104,15 @@ namespace SeTickRate
 	extern unsigned int g_statRacerFrames;
 	// self test: skid mark tips drawn for physics steps
 	extern unsigned int g_statSkidTips;
+	// self test: skid mark points laid, those a full delta (a frame's changes) wrote over, the boat water trails'
+	// emits and the cross-sections they left
+	extern unsigned int g_statSkidPoints;
+	extern unsigned int g_statSkidOverwritten;
+	extern unsigned int g_statTrailEmits;
+	extern unsigned int g_statTrailRows;
+	// self test: machine-gun sweeps over live tracers, and the tracer flight time they covered (microseconds)
+	extern unsigned int g_statGunSweeps;
+	extern unsigned int g_statGunSweptUs;
 	// self test: water quads filled with a moving fill level drawn at the frame's time
 	extern unsigned int g_statFillFrames;
 	// self test: window light-set blends drawn at the frame's time

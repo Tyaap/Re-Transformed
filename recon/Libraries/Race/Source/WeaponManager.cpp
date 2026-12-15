@@ -1128,18 +1128,7 @@ void WeaponManager::Update(float dt)
 		while (m_pool.GetNextInUseObject(&index, &object))
 		{
 			WeaponObject* const weapon = static_cast<WeaponObject*>(object);
-			if (weapon->m_type == kWPN_AIR_MACHINEGUN)
-			{
-				// not in the original: held to the 60 Hz tick (World::Update runs this at every fast tick): its tracers are
-				// particles stepped at the display frames, and each test sweeps back from a tracer's latest place by the
-				// update's dt, so the 60 Hz tick's sweeps are what cover the tracers' paths
-				SeTickRate::TickPart held(SeTickRate::kPart_Held, dt);
-				if (held.m_runs != 0)
-				{
-					weapon->OnWorldUpdate(held.m_dt);
-				}
-				continue;
-			}
+			// (the machine gun's tracer sweeps follow the time its particles moved: WeaponObject_MachineGun::OnWorldUpdate)
 			weapon->OnWorldUpdate(dt);
 		}
 	}

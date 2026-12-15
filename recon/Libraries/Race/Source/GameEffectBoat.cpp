@@ -76,10 +76,12 @@ void GameEffectBoat::Update(float dt)
 		const BoatPhysics* const boat = static_cast<const BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody);
 		if (boat != 0)
 		{
-			// not in the original: the trail's emits only at the 60 Hz tick (the effects update at every fast tick): each
-			// emit lays a cross-section the render thread ages by the water's time, moved on once per 60 Hz update, and
-			// the head carried between them by the frame's offset (WaterTrail_Fill)
-			if (m_pWaterTrail != 0 && SeTickRate::IsBaseTick() != 0)
+			// not in the original: the trail emits at every fast tick (with the world's effects): an emit moves the
+			// cross-section under way with the hull and leaves a new one once it has strayed far enough (by distance,
+			// turn and fade: WaterTrail::OnEmit), so the rows keep their spacing; the water's time moves on at each
+			// physics step (WaterManager::OnPreIntergrate), the head carried between emits by the frame's offset
+			// (WaterTrail_Fill)
+			if (m_pWaterTrail != 0)
 			{
 				m_pWaterTrail->Update(boat, dt);
 			}

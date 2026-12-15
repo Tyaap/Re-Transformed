@@ -71,8 +71,18 @@ namespace
 		unsigned short m_texCoord[2];
 	};
 	static_assert(sizeof(SkidStreamVertex) == kStreamVertexSize, "skid mark stream vertex");
-	const unsigned int kVerticesPerSegment = 128;
-	const unsigned int kMaxSegmentVertices = 64;
+	// Not in the original: the skid marks' points are laid at every fast tick (SeTickRate; Racer::Update, the racer's
+	// part), so a segment holds that many times the original's 64 points and a delta (a display frame's changes) that
+	// many times its two a segment: a mark keeps its length and the segments their count. At rate 60 (or with the
+	// racer's part held) the original's sizes. Set when the marks are made (CarSkidMarks::CarSkidMarks).
+	unsigned int kMaxSegmentVertices = 64;   // points a segment
+	unsigned int kVerticesPerSegment = 128;  // stream vertices a segment (two a point)
+	unsigned int kDeltaVertices = 2;         // points a segment a delta holds
+
+	unsigned int CarSkidMarks_PointsPerTick()
+	{
+		return SeTickRate::PartFast(SeTickRate::kPart_Racer) ? SeTickRate::TicksPerBaseTick() : 1;
+	}
 	const unsigned char kSurface_None = 4;
 
 	// the first set bit at or after `from` in a set of five words (150 or more when none; `from` is at most 150, no word past the fifth)
@@ -104,11 +114,11 @@ unsigned int g_CarSkidMarks_Normal1 = SlStringIdHash<68>::Calc("assets/default/g
 // the segment, the marks). Each segment keeps its newest vertex (0x2C
 // bytes: the inner and outer points, then half floats: the normal, the direction
 // across with 1, the texture u, then the alpha and the surface; surface 4 is no vertex) and its
-// state (4 bytes: the vertex count up to 64, the decay, the vertices added since the last
+// state (4 bytes: the vertex count up to 64 (kMaxSegmentVertices), the decay, the vertices added since the last
 // delta). The main thread writes changes into a delta (0x34 bytes each, four in use, taken
 // from the slot pool, the open one): two bit sets over the segments (reset, changed), the segments'
 // states and up to two vertices each. The render thread folds the sealed deltas into its
-// vertex streams (two, 128 vertices of 0x24 bytes per segment; the one drawn is the current) and draws
+// vertex streams (two, 128 vertices (kVerticesPerSegment) of 0x24 bytes per segment; the one drawn is the current) and draws
 // each segment with two or more vertices with its surface's material (0x14 bytes each: the material,
 // its current fade, the constant buffer and offset of gColourMul, whether that is full floats) faded by
 // the decay.
@@ -125,6 +135,7 @@ CarSkidMarkInterface::CarSkidMarkInterface()
 	m_numPoints = 0;
 	m_tipActive = 0;  // not in the original
 	m_tipSeal = 0;
+	m_decayCarry = 0.0f;
 }
 
 // the interfaces are destroyed with their array
@@ -152,7 +163,7 @@ CarSkidMarkDelta* CarSkidMarks::OpenDelta()
 }
 
 // A vertex of the segment into the open delta: the first two of a frame each take a slot (the
-// segment's count grows, up to 64), later ones replace the second.
+// segment's count grows, up to 64: kMaxSegmentVertices), later ones replace the second.
 void CarSkidMarkInterface::AddVertex(const SkidMarkVertex* vertex)
 {
 	if (vertex->m_surface == kSurface_None)
@@ -172,7 +183,7 @@ void CarSkidMarkInterface::AddVertex(const SkidMarkVertex* vertex)
 		state.m_added = 0;
 	}
 	unsigned int slot = state.m_added;
-	if (slot < 2)
+	if (slot < kDeltaVertices)
 	{
 		++state.m_added;
 		if (state.m_count < kMaxSegmentVertices)
@@ -184,8 +195,9 @@ void CarSkidMarkInterface::AddVertex(const SkidMarkVertex* vertex)
 	else
 	{
 		--slot;
+		++SeTickRate::g_statSkidOverwritten;  // not in the original: self test
 	}
-	memcpy(&delta->m_pVertices[slot + m_segment * 2], vertex, sizeof(SkidMarkVertex));
+	memcpy(&delta->m_pVertices[slot + m_segment * kDeltaVertices], vertex, sizeof(SkidMarkVertex));
 }
 
 // the segment's decay in the open delta
@@ -221,6 +233,7 @@ void CarSkidMarkInterface::ResetSegment()
 	state = SkidSegmentState();
 	m_pMarks->m_pStates[m_segment] = state;
 	m_tipActive = 0;  // not in the original
+	m_decayCarry = 0.0f;
 }
 
 // A width of tyre mark: the vertex across it (inner and outer points, the normal and the
@@ -237,6 +250,7 @@ bool CarSkidMarkInterface::OnAddWidth(const SlSimdMath::SlVector4& inner, const 
 	}
 	m_pMarks->m_pVertices[m_segment] = vertex;
 	AddVertex(&vertex);
+	++SeTickRate::g_statSkidPoints;  // not in the original: self test
 	return true;
 }
 
@@ -343,7 +357,7 @@ void CarSkidMarkInterface::OnSetTip(const SlSimdMath::SlVector4& inner, const Sl
 	// the open delta holds two vertices a segment: with both taken (two accepted points since the last upload, frames
 	// slower than 60 Hz) a tip would write over the second
 	const CarSkidMarkDelta* const open = marks->m_pOpenDelta;
-	if (open != 0 && (open->m_changed[m_segment >> 5] & (1u << (m_segment & 0x1F))) != 0 && open->m_pStates[m_segment].m_added >= 2)
+	if (open != 0 && (open->m_changed[m_segment >> 5] & (1u << (m_segment & 0x1F))) != 0 && open->m_pStates[m_segment].m_added >= kDeltaVertices)
 	{
 		return;
 	}
@@ -421,10 +435,28 @@ int CarSkidMarkInterface::OnDecay(float dt)
 	{
 		return 0;
 	}
-	int step = static_cast<int>(dt * 255.0f);
-	if (step < 1)
+	int step;
+	const unsigned int ticks = CarSkidMarks_PointsPerTick();
+	if (ticks == 1)
 	{
-		step = 1;
+		step = static_cast<int>(dt * 255.0f);
+		if (step < 1)
+		{
+			step = 1;
+		}
+	}
+	else
+	{
+		// not in the original: at every fast tick (CarSkidMarks_PointsPerTick) the decay is carried, with the
+		// original's least step of 1 a 60 Hz tick (1/ticks a fast tick): the original truncated each tick's
+		const float least = 1.0f / static_cast<float>(ticks);
+		m_decayCarry += dt * 255.0f > least ? dt * 255.0f : least;
+		step = static_cast<int>(m_decayCarry);
+		m_decayCarry -= static_cast<float>(step);
+		if (step == 0)
+		{
+			return 0;
+		}
 	}
 	SkidSegmentState& state = m_pMarks->m_pStates[m_segment];
 	const unsigned int decay = state.m_decay + step;
@@ -570,7 +602,7 @@ void CarSkidMarks::RefreshVertexStream(SlRenderContext& context, CarSkidMarkDelt
 						continue;
 					}
 					const SkidSegmentState& state = delta->m_pStates[segment];
-					const SkidMarkVertex* source = &delta->m_pVertices[segment * 2];
+					const SkidMarkVertex* source = &delta->m_pVertices[segment * kDeltaVertices];
 					SkidStreamVertex* target = static_cast<SkidStreamVertex*>(lock.data) + ((state.m_count - state.m_added) - first) * 2;
 					for (unsigned int v = state.m_added; v != 0; --v)
 					{
@@ -806,6 +838,9 @@ CarSkidMarks::CarSkidMarks(bool)
 {
 	m_ready = 0;
 	m_sealedDeltas = 0;  // not in the original
+	kMaxSegmentVertices = 64 * CarSkidMarks_PointsPerTick();  // not in the original (above)
+	kVerticesPerSegment = kMaxSegmentVertices * 2;
+	kDeltaVertices = 2 * CarSkidMarks_PointsPerTick();
 	m_hasMarks = kNumSegments;
 	for (unsigned int w = 0; w < 5; ++w)
 	{
@@ -829,7 +864,7 @@ CarSkidMarks::CarSkidMarks(bool)
 	m_pStateBuffer = states;
 	memset(states, 0, (kNumDeltas + 1) * kNumSegments * sizeof(SkidSegmentState));
 	SlDebugPrintf(SlDebugLevel_Info, "size of CarSkidMarks::m_pStateBuffer == %dK", 2);
-	unsigned int numSamples = kNumDeltas * kNumSegments * 2;
+	unsigned int numSamples = kNumDeltas * kNumSegments * kDeltaVertices;
 	m_pSampleBuffer = new (32) SkidMarkVertex[numSamples];
 	SlDebugPrintf(SlDebugLevel_Info, "size of CarSkidMarks::m_pSampleBuffer == %dK", 51);
 	m_pDeltas = new CarSkidMarkDelta[kNumDeltas];
@@ -846,7 +881,7 @@ CarSkidMarks::CarSkidMarks(bool)
 		m_pDeltas[d].m_pVertices = vertices;
 		m_pDeltas[d].m_slot = d;
 		state += kNumSegments;
-		vertices += kNumSegments * 2;
+		vertices += kNumSegments * kDeltaVertices;
 	}
 	m_pStates = state;
 	unsigned int numVertices = kNumSegments;
@@ -913,7 +948,7 @@ void CarSkidMarks::CreateVertexDeclaration(SlRenderContext& context)
 	m_declaration->Create(context);
 }
 
-// the two vertex streams (128 vertices of 0x24 bytes per segment) and their primitives (triangle
+// the two vertex streams (128 vertices (kVerticesPerSegment) of 0x24 bytes per segment) and their primitives (triangle
 // strips over the shared indices)
 void CarSkidMarks::CreateVertexBuffers(SlRenderContext& context)
 {
@@ -925,7 +960,7 @@ void CarSkidMarks::CreateVertexBuffers(SlRenderContext& context)
 			continue;
 		}
 		SlVertexStreamCreationParams params;
-		params.vertexCount = m_hasMarks << 7;
+		params.vertexCount = m_hasMarks * kVerticesPerSegment;
 		params.stride = kStreamVertexSize;
 		params.dynamic = 0;
 		stream = SlVertexStream_Create();
@@ -1171,7 +1206,7 @@ void CarSkidMarks::OnSceneManager_Task(SlRenderContext& context, const SlSimdMat
 		}
 		SlPrimitive* const primitive = m_primitives[m_currentStream].Get();
 		const unsigned int vertices = (info >> 16) * 2;
-		primitive->m_baseVertex = segment << 7;
+		primitive->m_baseVertex = segment * kVerticesPerSegment;
 		primitive->m_vertexCount = vertices;
 		primitive->m_indexCount = vertices;
 		primitive->m_minIndex = 0;

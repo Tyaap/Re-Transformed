@@ -106,7 +106,16 @@ struct SeParticleSystemFrameState
 	// the node in (SeParticleManager_SlowTick), and the time its frame step simulates
 	unsigned int m_frameSimTick;
 	float m_frameSimStep;
+	// the time all its frame steps have simulated, and of those the time in the buffers the game reads (the steps
+	// up to the last synchronised update's swap): how far its particles have moved (SeParticleSystem_SteppedTime)
+	double m_frameSimWritten;
+	double m_frameSimRead;
 };
+
+// Not in the original: the time a system's particles, as the game reads them, have been stepped in all (a running
+// total: the difference between two reads is how far they moved in between), or -1 while the particles are not
+// stepped per frame (g_SeParticle_FrameSim 0)
+double SeParticleSystem_SteppedTime(const SeInstanceParticleSystemNode* node);
 
 // the node's state, made zeroed when first asked for (it stays until the node is deleted)
 SeParticleSystemFrameState& SeParticleSystem_FrameState(const SeInstanceParticleSystemNode* node);
