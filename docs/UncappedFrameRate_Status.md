@@ -377,6 +377,15 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
     time in the buffers the game reads), as the particles move at display frames, not ticks.
   - The self test's `# marks` line counts skid mark points (and those a full delta wrote over), trail emits and
     the sections they left, and the gun's sweeps with the tracer flight time they covered.
+  - The machine gun is a weapon the game never hands out (the AI has no case for it). `-MachineGun`
+    (`SART_MACHINEGUN`) gives it to the first car while it flies and holds its fire. That showed its tracers never
+    spawned with the particles stepped at display frames: the frame step's update cleared the count the gun asked
+    for at its tick (`SpawnFixedNumParticles`), and an empty container is only given its update task by the
+    update. `SeParticleManager_Frame` now keeps a count asked outright across the update, gives the container its
+    task and clears the counts after the step's end. With them, on Afterburner (0,2), 90 s: 461 / 459 / 367
+    tracers and 9567 / 6992 / 2685 sweeps (uncapped / uncapped144 / sim60_144), the swept flight time 1.04 / 1.04 /
+    1.07 times the time fire was held. The fire timer resets without carrying the time past it, so it fires every
+    whole number of ticks past the interval: 8.7 tracers a second at rate 60 (the original), 10.0 at 240 Hz.
 - Found on the way: the screen fade node queued its value for a fade task the render thread had not made yet
   (crash in `ScreenFadeRenderTask::SetFadeValue` when the race part went per tick). The task is now read on the
   render thread (`ASNInstanceScreenFadeNode::FeedFadeValue`).

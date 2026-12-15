@@ -33,6 +33,9 @@
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
 //   SART_ALLSTAR     "seconds,seconds,...": the first car is given the all star power at those times after racing
 //                    starts (as an all star medal would; with SART_CAR0, one character's all star effects)
+//   SART_MACHINEGUN  nonzero, with SART_AUTORACE: while the first car flies it holds the machine gun (a weapon the
+//                    game never hands out) and fires it, its tracers' sweeps counted ("# marks" in SART_SELFTEST;
+//                    RaceHandler.cpp)
 //   SART_STUNTTEST   nonzero, with SART_AUTORACE: the first car's stunts come from a keyboard key held by a timed
 //                    pattern and read as a player's stunt stick is (RaceHandler.cpp: RaceHandler_StuntTest), its AI's
 //                    stunt choices dropped; each stunt's start is timed from the press ("# stuntin" in the self-test log)

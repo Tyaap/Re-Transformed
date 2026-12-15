@@ -596,6 +596,7 @@ void WeaponObject_MachineGun::Init(WeaponLaunchProperties* properties)
 	CreateEffects(properties->m_pRacer);
 	m_needsFirstUpdate = 1;
 	m_sweptTime = -1.0;
+	++SeTickRate::g_statGunShots;  // not in the original: self test
 }
 
 void WeaponObject_MachineGun::Destroy()

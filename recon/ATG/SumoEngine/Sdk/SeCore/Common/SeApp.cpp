@@ -2055,11 +2055,15 @@ namespace
 			SeTickRate::g_statMapFrames, SeTickRate::g_statCamSpans);
 		SeTickRate::g_statMapFrames = 0;
 		SeTickRate::g_statCamSpans = 0;
-		// "# marks <time> <skid points> <overwritten> <trail emits> <trail rows> <gun sweeps> <gun swept us>": skid mark
-		// points laid and those a full delta wrote over; the boat water trails' emits and the cross-sections they left;
-		// the machine guns' sweeps over live tracers and the tracer flight time they covered
-		fprintf(test.m_pLog, "# marks %.3f %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statSkidPoints, SeTickRate::g_statSkidOverwritten,
-			SeTickRate::g_statTrailEmits, SeTickRate::g_statTrailRows, SeTickRate::g_statGunSweeps, SeTickRate::g_statGunSweptUs);
+		// "# marks <time> <skid points> <overwritten> <trail emits> <trail rows> <gun sweeps> <gun swept us> <gun shots>
+		// <gun held>": skid mark points laid and those a full delta wrote over; the boat water trails' emits and the
+		// cross-sections they left; the machine guns' sweeps over live tracers and the tracer flight time they covered,
+		// the tracers launched and the 60 Hz ticks the test held a machine gun's fire
+		fprintf(test.m_pLog, "# marks %.3f %u %u %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statSkidPoints, SeTickRate::g_statSkidOverwritten,
+			SeTickRate::g_statTrailEmits, SeTickRate::g_statTrailRows, SeTickRate::g_statGunSweeps, SeTickRate::g_statGunSweptUs,
+			SeTickRate::g_statGunShots, SeTickRate::g_statGunHeld);
+		SeTickRate::g_statGunShots = 0;
+		SeTickRate::g_statGunHeld = 0;
 		SeTickRate::g_statGunSweeps = 0;
 		SeTickRate::g_statGunSweptUs = 0;
 		SeTickRate::g_statSkidPoints = 0;

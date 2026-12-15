@@ -99,4 +99,7 @@ public:
 	// world the emitter spawned from at its last frame step, and that step's number (its previous world on the next)
 	SlSimdMath::SlMatrix4 m_frameWorld;
 	unsigned int m_frameWorldStep;
+	// Not in the original (the same): the particles asked of the emitter outright (SpawnFixedNumParticles) since its
+	// last frame step, kept across the step's update, which clears the count before the step's end sends it
+	unsigned int m_frameFixedSpawn;
 };

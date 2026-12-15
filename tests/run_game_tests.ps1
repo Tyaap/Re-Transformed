@@ -42,6 +42,7 @@ param(
     [switch]$Cursor,  # the mouse cursor moved round a circle, three seconds a turn (SART_TESTCURSOR), not by the mouse
     [switch]$Menu,  # the main menu instead of a race (SART_AUTOMENU): the highlight steps along the entries every 1.5 s; capture with "Ns"
     [string]$MenuKeys = "",  # with -Menu: the presses instead (SART_MENUKEYS, see SartTestHooks.h), listed with their times to menu.txt
+    [switch]$MachineGun,  # racing: the first car holds the machine gun and fires it while it flies (SART_MACHINEGUN; pick a race with flying), its tracers' sweeps judged
     [switch]$KeyTaps,  # with -Menu: no scripted presses; short down / up arrow taps made at the keyboard's read (SART_KEYTAPS), each to be taken by the menus
     [switch]$Steam,  # Steam on (SteamAppId set, as steam_appid.txt would): the game is started in its folder, which has none
     [switch]$TexCheck,  # each texture also made by D3DX (d3dx9_43.dll from the DirectX runtime) and compared with the game's (SART_TEXCHECK, SlDdsTexture_Platform.h)
@@ -175,7 +176,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_KEYTAPS", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "SART_HUDFRAME", "SART_STUNTTEST", "DXVK_LOG_PATH", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_KEYTAPS", "SART_MACHINEGUN", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_SEED", "SART_HUDFRAME", "SART_STUNTTEST", "DXVK_LOG_PATH", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     # Vulkan is the game's default renderer: a mode that does not ask for it runs on Direct3D 9, so its results stay
@@ -214,6 +215,7 @@ foreach ($mode in $Modes.Split(",")) {
         }
     }
     if ($Cursor) { [Environment]::SetEnvironmentVariable("SART_TESTCURSOR", "1", "Process") }
+    if ($MachineGun) { [Environment]::SetEnvironmentVariable("SART_MACHINEGUN", "1", "Process") }
     $texCheckPath = Join-Path $dir "texcheck.txt"
     if ($TexCheck) { [Environment]::SetEnvironmentVariable("SART_TEXCHECK", $texCheckPath, "Process") }
     if ($Steam) { [Environment]::SetEnvironmentVariable("SteamAppId", (Get-Content (Join-Path $root "steam_appid.txt") -TotalCount 1).Trim(), "Process") }
@@ -632,11 +634,17 @@ foreach ($mode in $Modes.Split(",")) {
     # skid marks and boat water trails ("# marks <time> <skid points> <overwritten> <trail emits> <trail rows>", once a
     # second): shown (a race need not have them). Points a full delta wrote over must stay few: a delta holds a 60 Hz
     # tick's points at every tick rate
-    $markLines = @([regex]::Matches($text, "(?m)^# marks ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+) ([0-9]+))?") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    $markLines = @([regex]::Matches($text, "(?m)^# marks ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+) ([0-9]+))?(?: ([0-9]+) ([0-9]+))?") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($markLines.Count -gt 0) {
-        $points = 0; $over = 0; $emits = 0; $rows = 0; $sweeps = 0; $sweptUs = 0.0
-        foreach ($m in $markLines) { $points += [int]$m.Groups[2].Value; $over += [int]$m.Groups[3].Value; $emits += [int]$m.Groups[4].Value; $rows += [int]$m.Groups[5].Value; if ($m.Groups[6].Success) { $sweeps += [int]$m.Groups[6].Value; $sweptUs += [double]$m.Groups[7].Value } }
-        $report.Add(("    marks: {0} skid mark points ({1} written over), {2} water trail emits leaving {3} rows, {4} machine-gun sweeps covering {5:N2} s of tracer flight, over {6} s" -f $points, $over, $emits, $rows, $sweeps, ($sweptUs / 1000000.0), $markLines.Count))
+        $points = 0; $over = 0; $emits = 0; $rows = 0; $sweeps = 0; $sweptUs = 0.0; $shots = 0; $gunHeld = 0
+        foreach ($m in $markLines) { $points += [int]$m.Groups[2].Value; $over += [int]$m.Groups[3].Value; $emits += [int]$m.Groups[4].Value; $rows += [int]$m.Groups[5].Value; if ($m.Groups[6].Success) { $sweeps += [int]$m.Groups[6].Value; $sweptUs += [double]$m.Groups[7].Value }; if ($m.Groups[8].Success) { $shots += [int]$m.Groups[8].Value; $gunHeld += [int]$m.Groups[9].Value } }
+        $report.Add(("    marks: {0} skid mark points ({1} written over), {2} water trail emits leaving {3} rows, {4} machine-gun sweeps covering {5:N2} s of tracer flight from {6} tracers, over {7} s" -f $points, $over, $emits, $rows, $sweeps, ($sweptUs / 1000000.0), $shots, $markLines.Count))
+        # with -MachineGun: the held fire must have launched tracers and their sweeps covered their flight (the flight
+        # time swept per tracer should be the same at every tick rate: compare the modes' figures)
+        if ($MachineGun -and $racing) {
+            $perShot = $(if ($shots -gt 0) { $sweptUs / 1000.0 / $shots } else { 0 })
+            Result $mode "machine-gun tracer sweeps" ($gunHeld -gt 0 -and $shots -gt 0 -and $sweeps -gt 0) ("fire held {0} 60 Hz ticks, {1} tracers, {2} sweeps, {3:F1} ms of flight swept per tracer" -f $gunHeld, $shots, $sweeps, $perShot)
+        }
     }
     # entity colour fades at the frame's time and particle references blended ("# fades <time> <sends> <references>",
     # once a second): shown (a race need not have them)

@@ -8,6 +8,8 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeParticleReference.h"
 #include "SeParticleSystem.h"
+#include "SlParticle/Common/SlParticleContainer.h"
+#include "SlParticle/Common/SlParticle_Platform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeMemoryManager.h"
 #include "SeCore/Common/SeNodeBase.h"
@@ -198,8 +200,34 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 			}
 			CopyMatrix(emitter->m_frameWorld, emitter->m_world);
 			emitter->m_frameWorldStep = g_SeParticle_FrameSteps;
+			// the particles asked of it outright since the last step (SpawnFixedNumParticles: the machine gun's
+			// tracers, asked at a tick): the update clears the count, so they are added after it (the last step's
+			// own count was cleared at its end)
+			emitter->m_frameFixedSpawn = emitter->m_spawnCount;
 		}
 		system->Update(state.m_frameSimStep);
+		for (unsigned int j = 0; j < system->m_emitters.m_uCount; ++j)
+		{
+			SlInstanceParticleEmitter* const emitter = static_cast<SlInstanceParticleEmitter*>(system->m_emitters.m_ppData[j]);
+			SlParticleContainer* const container = emitter->m_pStyle;
+			if (emitter->m_frameFixedSpawn != 0 && container != 0)
+			{
+				const unsigned int ratedCount = emitter->m_spawnCount;
+				const unsigned int count = ratedCount + emitter->m_frameFixedSpawn;
+				emitter->m_spawnCount = count < 0xFFFFu ? count : 0xFFFFu;
+				emitter->m_frameFixedSpawn = 0;
+				// the update gives a container its task only when it has particles or spawns (its emitters' counts
+				// then): an empty one is given it here, or the spawn event would never be granted slots (the
+				// buffers made for it given back at the next synchronised update, the gun's first tracer lost)
+				const LONG index = g_SlParticle_BufferIndex.Get();
+				const unsigned int had = container->m_buffers[index].m_count + container->m_buffers[index ^ 1].m_count + container->m_spawned;
+				container->m_spawned += emitter->m_spawnCount - ratedCount;
+				if (had == 0)
+				{
+					SlParticle_Platform::AddContainerUpdateTask(container);
+				}
+			}
+		}
 	}
 	for (unsigned int i = 0; i < manager->m_activeSystems.GetSize(); ++i)
 	{
@@ -210,6 +238,11 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 		if (state != 0 && state->m_frameSimTick == slowTick)
 		{
 			system->EndUpdate(state->m_frameSimStep);
+			// the counts sent: what an emitter holds at the next step was asked of it outright (above)
+			for (unsigned int j = 0; j < system->m_emitters.m_uCount; ++j)
+			{
+				static_cast<SlInstanceParticleEmitter*>(system->m_emitters.m_ppData[j])->m_spawnCount = 0;
+			}
 		}
 		else if (endOthers != 0)
 		{

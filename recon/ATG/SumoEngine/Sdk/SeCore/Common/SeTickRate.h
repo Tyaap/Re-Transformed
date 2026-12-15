@@ -113,6 +113,9 @@ namespace SeTickRate
 	// self test: machine-gun sweeps over live tracers, and the tracer flight time they covered (microseconds)
 	extern unsigned int g_statGunSweeps;
 	extern unsigned int g_statGunSweptUs;
+	// self test: machine-gun tracers launched, and the 60 Hz ticks the test held a machine gun's fire (SART_MACHINEGUN)
+	extern unsigned int g_statGunShots;
+	extern unsigned int g_statGunHeld;
 	// self test: water quads filled with a moving fill level drawn at the frame's time
 	extern unsigned int g_statFillFrames;
 	// self test: window light-set blends drawn at the frame's time

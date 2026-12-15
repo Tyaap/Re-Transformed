@@ -2450,6 +2450,44 @@ void RaceHandler::Update(float fastDt)
 						power->Enable();
 					}
 				}
+				// and the machine gun (SART_MACHINEGUN): while the first car flies (idle, not transforming) it holds the
+				// machine gun as its current weapon and fires it (the AI never fires one), for the tracer sweep test
+				if (SartTestHooks::ReadEnv("SART_MACHINEGUN", 0) != 0 && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
+					m_ppCar[0]->m_driveMode == eDriveMode_Plane)
+				{
+					Racer* const racer = m_ppCar[0];
+					Inventory* const inventory = static_cast<Inventory*>(racer->m_services.GetService(ServiceHash_INVENTORY));
+					if (inventory != 0)
+					{
+						WeaponLauncherBase* launcher = inventory->GetCurrentWeaponLauncher();
+						if (launcher == 0 || launcher->GetWeaponType(0) != kWPN_AIR_MACHINEGUN)
+						{
+							const int context = inventory->m_context;
+							for (int slot = 0; slot < inventory->m_totalSlots[context]; ++slot)
+							{
+								if (inventory->m_slots[context][slot].m_weapon >= 0 &&
+									inventory->m_slots[context][slot].m_weapon != kWPN_AIR_MACHINEGUN)
+								{
+									inventory->RemoveWeapon(slot);
+								}
+							}
+							inventory->AddWeapon(kWPN_AIR_MACHINEGUN, 0, 0, 0, 0);
+							for (int slot = 0; slot < inventory->m_totalSlots[context]; ++slot)
+							{
+								if (inventory->m_slots[context][slot].m_weapon == kWPN_AIR_MACHINEGUN)
+								{
+									inventory->m_selectedSlot[context] = slot;
+								}
+							}
+							launcher = inventory->GetCurrentWeaponLauncher();
+						}
+						if (launcher != 0 && launcher->GetWeaponType(0) == kWPN_AIR_MACHINEGUN)
+						{
+							++SeTickRate::g_statGunHeld;
+							RaceHandler::m_pWorld->m_pWeaponManager->m_launchers.UpdateLauncher(racer, 0, 1, 0, 0, 0);
+						}
+					}
+				}
 				if (SartTestHooks::RespotDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
 					m_ppCar[0]->GetPhysicsBody() != 0)
 				{

@@ -65,6 +65,7 @@ SlInstanceParticleEmitter::SlInstanceParticleEmitter()
 	m_pad11C = 0xADADADAD;
 	SlSimdMath::SlMat::Identity().Store(m_frameWorld);
 	m_frameWorldStep = 0;
+	m_frameFixedSpawn = 0;
 }
 
 void SlInstanceParticleEmitter::AddToSystem(SlInstanceParticleSystem* system)
