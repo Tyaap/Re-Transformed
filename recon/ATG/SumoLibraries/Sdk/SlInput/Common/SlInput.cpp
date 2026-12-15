@@ -263,3 +263,237 @@ int SlInput_IsPhysicalGamepad(SlInputDevice* device)
 	}
 	return 1;
 }
+
+// Not in the original: the input's views (SlInput.h)
+#include <algorithm>
+#include "SlPadChannelState.h"
+#include "SlKeyboardRecord.h"
+namespace
+{
+	struct SlInputView
+	{
+		SlInputDevice* m_pDevice;
+		unsigned int m_keyboard;   // a keyboard (its keyboard records), else a pad (its pad records)
+		unsigned int m_channel;    // the focus channel the views are of
+		unsigned int m_valid;      // the other view holds the base view (or, while shown, the fast one)
+		unsigned int m_shown;      // the base view is in the device
+		// pads: the other view; the presses and releases since the last base view; the buttons held and the shaped
+		// analogs then
+		SlPadChannelState m_pad;
+		unsigned int m_pendPressed;
+		unsigned int m_pendReleased;
+		unsigned int m_baseHeld;
+		float m_baseAnalogs[32];
+		// keyboards: the same by key
+		SlKeyboardRecord m_key;
+		unsigned char m_keyPendPressed[256];
+		unsigned char m_keyPendReleased[256];
+		unsigned char m_keyBaseDown[256];
+	};
+	std::vector<SlInputView*> g_SlInput_views;
+	unsigned int g_SlInput_viewsOn;
+	unsigned int g_SlInput_baseShown;
+
+	bool SlInput_IsKeyboard(const SlInputDevice* device)
+	{
+		return g_pKeyboardDevices != 0 &&
+			std::find(g_pKeyboardDevices->begin(), g_pKeyboardDevices->end(), device) != g_pKeyboardDevices->end();
+	}
+
+	SlInputView* SlInput_FindView(const SlInputDevice* device)
+	{
+		for (size_t i = 0; i < g_SlInput_views.size(); ++i)
+		{
+			if (g_SlInput_views[i]->m_pDevice == device)
+			{
+				return g_SlInput_views[i];
+			}
+		}
+		return 0;
+	}
+
+	void SlInput_ClearView(SlInputView& view)
+	{
+		view.m_valid = 0;
+		view.m_shown = 0;
+		view.m_pendPressed = 0;
+		view.m_pendReleased = 0;
+		memset(view.m_keyPendPressed, 0, sizeof(view.m_keyPendPressed));
+		memset(view.m_keyPendReleased, 0, sizeof(view.m_keyPendReleased));
+	}
+
+	// the device's record and the view's other one exchanged
+	void SlInput_SwapView(SlInputView& view)
+	{
+		if (view.m_keyboard != 0)
+		{
+			std::swap(view.m_pDevice->m_pKeyboardRecords[view.m_channel], view.m_key);
+		}
+		else
+		{
+			std::swap(view.m_pDevice->m_pPadChannels[view.m_channel], view.m_pad);
+		}
+		view.m_shown ^= 1;
+	}
+}
+
+void SlInput_SetViewsOn(unsigned int on)
+{
+	if (on == g_SlInput_viewsOn)
+	{
+		return;
+	}
+	SlInput_UseView(1);
+	g_SlInput_viewsOn = on;
+	for (size_t i = 0; i < g_SlInput_views.size(); ++i)
+	{
+		SlInput_ClearView(*g_SlInput_views[i]);
+	}
+}
+
+void SlInput_ViewReset(SlInputDevice* device)
+{
+	SlInputView* const view = SlInput_FindView(device);
+	if (view != 0)
+	{
+		// (shown or not, the device's record is the reset one: the other view is left behind)
+		SlInput_ClearView(*view);
+	}
+}
+
+void SlInput_EndRead(unsigned int baseRead)
+{
+	if (g_SlInput_viewsOn == 0 || SlInput::m_Device == 0)
+	{
+		return;
+	}
+	// (the reads run in the fast view)
+	SlInput_UseView(1);
+	// views of devices gone are dropped
+	for (size_t i = 0; i < g_SlInput_views.size();)
+	{
+		if (std::find(SlInput::m_Device->begin(), SlInput::m_Device->end(), g_SlInput_views[i]->m_pDevice) == SlInput::m_Device->end())
+		{
+			delete g_SlInput_views[i];
+			g_SlInput_views.erase(g_SlInput_views.begin() + i);
+			continue;
+		}
+		++i;
+	}
+	for (SlInputDeviceVector::iterator it = SlInput::m_Device->begin(); it != SlInput::m_Device->end(); ++it)
+	{
+		SlInputDevice* const device = *it;
+		const unsigned int keyboard = SlInput_IsKeyboard(device) ? 1u : 0u;
+		if (keyboard == 0 && device->m_pPadChannels == 0)
+		{
+			continue;
+		}
+		SlInputView* view = SlInput_FindView(device);
+		const unsigned int channel = device->GetCleanedFocusChannel(device->m_focusChannel);
+		if (view == 0)
+		{
+			view = new SlInputView();
+			view->m_pDevice = device;
+			view->m_keyboard = keyboard;
+			view->m_channel = channel;
+			SlInput_ClearView(*view);
+			g_SlInput_views.push_back(view);
+		}
+		if (view->m_channel != channel || view->m_keyboard != keyboard)
+		{
+			view->m_channel = channel;
+			view->m_keyboard = keyboard;
+			SlInput_ClearView(*view);
+		}
+		if (keyboard != 0)
+		{
+			const SlKeyboardRecord& live = device->m_pKeyboardRecords[channel];
+			for (unsigned int key = 0; key < 256; ++key)
+			{
+				view->m_keyPendPressed[key] |= live.m_pressed[key] != 0 ? 1 : 0;
+				view->m_keyPendReleased[key] |= live.m_released[key] != 0 ? 1 : 0;
+			}
+			if (baseRead == 0)
+			{
+				continue;
+			}
+			// the base view: the read's record with the presses and releases since the last one, its last keys those
+			// down then
+			SlKeyboardRecord& base = view->m_key;
+			base = live;
+			base.m_anyPressed = 0;
+			base.m_anyReleased = 0;
+			base.m_pressedKeys.clear();
+			for (unsigned int key = 0; key < 256; ++key)
+			{
+				base.m_last[key] = view->m_valid != 0 ? view->m_keyBaseDown[key] : live.m_last[key];
+				base.m_pressed[key] = view->m_keyPendPressed[key];
+				base.m_released[key] = view->m_keyPendReleased[key];
+				if (base.m_pressed[key] != 0)
+				{
+					base.m_pressedKeys.push_back(static_cast<unsigned char>(key));
+				}
+				base.m_anyPressed |= base.m_pressed[key];
+				base.m_anyReleased |= base.m_released[key];
+				view->m_keyBaseDown[key] = live.m_down[key] != 0 ? 1 : 0;
+			}
+			memset(view->m_keyPendPressed, 0, sizeof(view->m_keyPendPressed));
+			memset(view->m_keyPendReleased, 0, sizeof(view->m_keyPendReleased));
+		}
+		else
+		{
+			const SlPadChannelState& live = device->m_pPadChannels[channel];
+			view->m_pendPressed |= live.m_pressed;
+			view->m_pendReleased |= live.m_released;
+			if (baseRead == 0)
+			{
+				continue;
+			}
+			SlPadChannelState& base = view->m_pad;
+			base = live;
+			base.m_pressed = view->m_pendPressed;
+			base.m_released = view->m_pendReleased;
+			if (view->m_valid != 0)
+			{
+				base.m_repeating = live.m_held & view->m_baseHeld;
+				base.m_analogChanged = 0;
+				for (unsigned int i = 0; i < 32; ++i)
+				{
+					base.m_previousAnalogs[i] = view->m_baseAnalogs[i];
+					base.m_analogChanged |= base.m_analogs[i] != view->m_baseAnalogs[i] ? 1u : 0u;
+				}
+			}
+			view->m_baseHeld = live.m_held;
+			memcpy(view->m_baseAnalogs, live.m_analogs, sizeof(view->m_baseAnalogs));
+			view->m_pendPressed = 0;
+			view->m_pendReleased = 0;
+		}
+		view->m_valid = 1;
+	}
+}
+
+void SlInput_UseView(unsigned int fast)
+{
+	const unsigned int base = fast == 0 && g_SlInput_viewsOn != 0 ? 1u : 0u;
+	if (base == g_SlInput_baseShown)
+	{
+		return;
+	}
+	g_SlInput_baseShown = base;
+	for (size_t i = 0; i < g_SlInput_views.size(); ++i)
+	{
+		SlInputView& view = *g_SlInput_views[i];
+		if (view.m_valid == 0 || view.m_shown == base)
+		{
+			continue;
+		}
+		const unsigned int channel = view.m_pDevice->GetCleanedFocusChannel(view.m_pDevice->m_focusChannel);
+		if (channel != view.m_channel)
+		{
+			// the focus moved (SetFocusChannel resets the old channel): the views are of a channel no longer read
+			SlInput_ClearView(view);
+			continue;
+		}
+		SlInput_SwapView(view);
+	}
+}

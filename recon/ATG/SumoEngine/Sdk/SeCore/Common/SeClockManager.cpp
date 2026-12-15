@@ -36,6 +36,12 @@ static unsigned int SeTickRate_ReadStepMask()
 	return text != 0 && text[0] != 0 ? static_cast<unsigned int>(strtoul(text, 0, 16)) : 0xFFFFFFFFu;
 }
 unsigned int SeTickRate::g_stepServiceMask = SeTickRate_ReadStepMask();
+static unsigned int SeTickRate_ReadUpdate60()
+{
+	const char* const text = getenv("SART_UPDATE60");
+	return text != 0 && text[0] == '1' ? 1u : 0u;
+}
+unsigned int SeTickRate::g_update60 = SeTickRate_ReadUpdate60();
 unsigned int SeTickRate::g_statStuntPresses[2] = {};
 unsigned int SeTickRate::g_statStuntStarts[2] = {};
 double SeTickRate::g_statStuntLatency[2] = {};
@@ -341,4 +347,132 @@ void SeClockManager::OnSynchronisedUpdateClock()
 	{
 		m_clock.Normalise();
 	} while (m_clock.m_fraction <= -1.0f || m_clock.m_fraction >= 1.0f);
+}
+
+// Not from the original game: the clock's views (SeClockManager.h)
+namespace
+{
+	struct SeClockView
+	{
+		float m_measuredFrameTime;
+		float m_frameTime;
+		float m_time;
+		float m_invFrameTime;
+		float m_realFrameTime;
+		unsigned int m_frameSteps;
+	};
+	SeClockView g_SeClock_base;
+	SeClockView g_SeClock_fast;
+	unsigned int g_SeClock_viewsOn;
+	unsigned int g_SeClock_shown;  // the view in the fields: 0 base, 1 fast
+	void (*g_SeClock_hooks[4])(unsigned int);
+	unsigned int g_SeClock_hookCount;
+
+	void SeClock_CallHooks(unsigned int fast)
+	{
+		for (unsigned int i = 0; i < g_SeClock_hookCount; ++i)
+		{
+			g_SeClock_hooks[i](fast);
+		}
+	}
+
+	void SeClock_Read(const SeClockManager* clock, SeClockView& view)
+	{
+		view.m_measuredFrameTime = clock->m_measuredFrameTime;
+		view.m_frameTime = clock->m_frameTime;
+		view.m_time = clock->m_time;
+		view.m_invFrameTime = clock->m_invFrameTime;
+		view.m_realFrameTime = clock->m_realFrameTime;
+		view.m_frameSteps = clock->m_frameSteps;
+	}
+
+	void SeClock_Write(SeClockManager* clock, const SeClockView& view)
+	{
+		clock->m_measuredFrameTime = view.m_measuredFrameTime;
+		clock->m_frameTime = view.m_frameTime;
+		clock->m_time = view.m_time;
+		clock->m_invFrameTime = view.m_invFrameTime;
+		clock->m_realFrameTime = view.m_realFrameTime;
+		clock->m_frameSteps = view.m_frameSteps;
+	}
+}
+
+void SeClockManager_SaveBaseView()
+{
+	SeClock_Read(SeClockManager::ms_pSE_RTTI_SINGLETON, g_SeClock_base);
+	g_SeClock_fast = g_SeClock_base;
+	g_SeClock_viewsOn = 1;
+	g_SeClock_shown = 0;
+	SeClock_CallHooks(0);
+}
+
+void SeClockManager_ViewsOff()
+{
+	g_SeClock_viewsOn = 0;
+	g_SeClock_shown = 0;
+	SeClock_CallHooks(1);
+}
+
+void SeClockManager_AddViewHook(void (*hook)(unsigned int fast))
+{
+	for (unsigned int i = 0; i < g_SeClock_hookCount; ++i)
+	{
+		if (g_SeClock_hooks[i] == hook)
+		{
+			return;
+		}
+	}
+	if (g_SeClock_hookCount < sizeof(g_SeClock_hooks) / sizeof(g_SeClock_hooks[0]))
+	{
+		g_SeClock_hooks[g_SeClock_hookCount++] = hook;
+	}
+}
+
+void SeClockManager_SetFastView(unsigned int steps)
+{
+	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+	SeClockView& fast = g_SeClock_fast;
+	const SeClockView& base = g_SeClock_base;
+	if (perBase <= 1)
+	{
+		// rate 60: one view, the original's
+		fast = base;
+	}
+	else
+	{
+		const float share = 1.0f / static_cast<float>(perBase);
+		fast.m_measuredFrameTime = base.m_measuredFrameTime * share;
+		fast.m_realFrameTime = base.m_realFrameTime * share;
+		fast.m_time = base.m_time * share;
+		if (base.m_frameSteps != 0xFFFFFFFFu)
+		{
+			// whole steps (the 60 Hz tick's, shared out over its fast ticks: SeApp::RunTickGroupFrame), the frame
+			// time what they cover (none while frame stepping holds the clock)
+			fast.m_frameSteps = steps;
+			fast.m_frameTime = base.m_frameTime == 0.0f ? 0.0f : static_cast<float>(steps) / static_cast<float>(SeTickRate::g_rate);
+		}
+		else
+		{
+			fast.m_frameSteps = 0xFFFFFFFFu;
+			fast.m_frameTime = base.m_frameTime * share;
+		}
+		fast.m_invFrameTime = fast.m_frameTime > 0.0f ? 1.0f / fast.m_frameTime : base.m_invFrameTime * share;
+	}
+	if (g_SeClock_shown != 0)
+	{
+		SeClock_Write(SeClockManager::ms_pSE_RTTI_SINGLETON, fast);
+	}
+}
+
+unsigned int SeClockManager_UseView(unsigned int fast)
+{
+	const unsigned int prev = g_SeClock_shown;
+	if (g_SeClock_viewsOn == 0 || prev == fast)
+	{
+		return prev;
+	}
+	SeClock_Write(SeClockManager::ms_pSE_RTTI_SINGLETON, fast != 0 ? g_SeClock_fast : g_SeClock_base);
+	g_SeClock_shown = fast;
+	SeClock_CallHooks(fast);
+	return prev;
 }

@@ -1,3 +1,5 @@
+#include "SeCore/Common/SeTickRate.h"
+#include "SeCore/Common/SeClockManager.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeInputManager.h"
@@ -27,7 +29,10 @@ void SeInputManager::OnDeleteObjects()
 // Runs the input library's frame before the engine's update.
 void SeInputManager::OnPreUpdate()
 {
+	// not in the original: at a fast rate, every fast tick (SeTickRate.h), the input's views made (SlInput.h)
+	SlInput_SetViewsOn(SeTickRate::TicksPerBaseTick() > 1 && SeTickRate::g_tickLoop != 0 ? 1u : 0u);
 	SlInput::Update();
+	SlInput_EndRead(SeTickRate::IsFirstStepOfTick() ? 1u : 0u);
 }
 
 SE_RTTI* SeInputManager::GetSE_RTTI() const  // 0x005157D0
@@ -86,6 +91,10 @@ int SlInput_GetMouseCount()
 int SeInputManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 0);
+	// not in the original: the input read at every fast tick, its 60 Hz view for the managers still at the 60 Hz tick
+	// (SeTickRate.h, SlInput.h)
+	SeApp_SetManagerFast(this, 1);
+	SeClockManager_AddViewHook(&SlInput_UseView);
 	m_tPlatform.CacheWindow();
 	SlInput::Init();
 	SlDebugPrintfNoLevel("--------------------------------------------------------------------------------------------------------------------------------------------------------------\n");

@@ -1,3 +1,4 @@
+#include "SlInput.h"
 #include "SlGamepad.h"
 #include "SlInputDevice.h"
 #include "SlInputDevices.h"
@@ -189,6 +190,7 @@ void SlGamepad::UpdateState(unsigned int buttons, const float* analogs)
 
 void SlGamepad::ResetState(unsigned int channel)
 {
+	SlInput_ViewReset(this);  // not in the original: the input's views (SlInput.h)
 	SlPadChannelState& state = m_pPadChannels[SlInputDevice::GetCleanedFocusChannel(channel)];
 	state.m_rawButtons = 0;
 	state.m_held = 0;

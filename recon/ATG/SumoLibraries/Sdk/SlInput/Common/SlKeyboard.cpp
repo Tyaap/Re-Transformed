@@ -1,3 +1,4 @@
+#include "SlInput.h"
 #include "SlInputDevice.h"
 #include "SlKeyboard.h"
 #include "SlInputDevices.h"
@@ -311,6 +312,7 @@ void SlKeyboard::Update()
 
 void SlKeyboard::ResetState(unsigned int channel)
 {
+	SlInput_ViewReset(this);  // not in the original: the input's views (SlInput.h)
 	SlKeyboardRecord& record = m_pKeyboardRecords[GetCleanedFocusChannel(channel)];
 	record.m_downKeys.clear();
 	record.m_releasedKeys.clear();

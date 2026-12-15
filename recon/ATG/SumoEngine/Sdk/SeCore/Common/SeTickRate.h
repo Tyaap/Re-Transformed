@@ -274,6 +274,18 @@ namespace SeTickRate
 		return g_fastTick == 0;
 	}
 
+	// The whole update at the fast rate: the tick loop (SeApp::RunTickGroupFrame) runs the update at every fast tick.
+	// A manager made to run at the fast rate (SeApp_SetManagerFast) has its pre-update, update and post-update at every
+	// fast tick, in the managers' order, with the clock's fast view (SeClockManager.h): one fast tick's frame time, its
+	// per-tick constants converted as the physics group's (the helpers above). Any other manager is held to the 60 Hz
+	// tick, with the clock's base view: its pre-update at the tick's first fast tick, the rest at its last, as before.
+	// Inside a fast manager, a part that cannot be converted runs at the 60 Hz tick's last fast tick (IsBaseTick; its
+	// first, IsFirstStepOfTick, for what the original did before the steps) in the base view (SeClockBaseScope).
+	// g_fastTick is the fast tick's place in its 60 Hz tick while the update runs. The synchronised update follows
+	// the 60 Hz update's frame for every manager. At rate 60 every tick is both first and last: the original update.
+	// SART_UPDATE60=1 (a test switch) holds every manager to the 60 Hz tick (g_update60).
+	extern unsigned int g_update60;
+
 	// The drawing group: what only shows the game (the HUD, the 2D scenes' animations and faders, the markers the HUD
 	// places over the world) updates once a display frame, after the frame's blend (SeApp::RunTickGroupFrame calls the
 	// SeApp_AddFrameUpdate functions), by the time that frame shows. 1 while the tick loop runs unless SART_HUDFRAME=0:
@@ -360,3 +372,11 @@ namespace SeTickRate
 // windows' cameras as the frame draws them: SeWindowManager_FrameCamera) and before its draw; lower orders first.
 // The same function added again is kept once.
 void SeApp_AddFrameUpdate(void (*fn)(), int order);
+
+// Not in the original: the whole update at the fast rate (SeTickRate::g_update60). A manager made to run its
+// pre-update, update and post-update at every fast tick (fast 1), or held to the 60 Hz tick again (fast 0, as every
+// manager starts); ignored while SART_UPDATE60=1 holds them all.
+class SeManagerBase;
+void SeApp_SetManagerFast(const SeManagerBase* manager, unsigned int fast);
+// whether the manager runs at every fast tick
+unsigned int SeApp_ManagerFast(const SeManagerBase* manager);

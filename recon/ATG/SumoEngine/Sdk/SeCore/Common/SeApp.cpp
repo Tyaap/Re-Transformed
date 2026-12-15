@@ -443,21 +443,97 @@ void SeApp::ServeRenderWait()
 		} \
 	} while (0)
 
+// Not in the original: the managers that run at every fast tick (SeTickRate.h, SeApp_SetManagerFast), and which
+// managers the next pass over a callback list runs: 1 all, the 60 Hz ones with the clock's base view and the fast
+// ones with its fast view (the tick loop at a 60 Hz tick's first or last fast tick); 0 the fast ones alone (a fast
+// tick between); 2 all, the clock's fields left as they are (outside the tick loop: the closing pass)
+namespace
+{
+	const SeManagerBase* g_SeApp_fastManagers[32];
+	unsigned int g_SeApp_fastManagerCount;
+	unsigned int g_SeApp_runManagers = 2;
+
+	// whether the pass runs the manager; with the clock's view for it shown
+	inline bool SeApp_RunsManager(const SeManagerBase* manager)
+	{
+		if (g_SeApp_runManagers == 2)
+		{
+			return true;
+		}
+		const unsigned int fast = g_SeApp_fastManagerCount != 0 ? SeApp_ManagerFast(manager) : 0u;
+		if (fast == 0 && g_SeApp_runManagers == 0)
+		{
+			return false;
+		}
+		SeClockManager_UseView(fast);
+		return true;
+	}
+
+	// the base view again after a pass (what follows reads the 60 Hz tick's clock)
+	inline void SeApp_EndManagerPass()
+	{
+		if (g_SeApp_runManagers != 2)
+		{
+			SeClockManager_UseView(0);
+		}
+	}
+}
+
+void SeApp_SetManagerFast(const SeManagerBase* manager, unsigned int fast)
+{
+	if (SeTickRate::g_update60 != 0 || manager == 0)
+	{
+		return;
+	}
+	for (unsigned int i = 0; i < g_SeApp_fastManagerCount; ++i)
+	{
+		if (g_SeApp_fastManagers[i] == manager)
+		{
+			if (fast == 0)
+			{
+				g_SeApp_fastManagers[i] = g_SeApp_fastManagers[--g_SeApp_fastManagerCount];
+			}
+			return;
+		}
+	}
+	if (fast != 0 && g_SeApp_fastManagerCount < sizeof(g_SeApp_fastManagers) / sizeof(g_SeApp_fastManagers[0]))
+	{
+		g_SeApp_fastManagers[g_SeApp_fastManagerCount++] = manager;
+	}
+}
+
+unsigned int SeApp_ManagerFast(const SeManagerBase* manager)
+{
+	for (unsigned int i = 0; i < g_SeApp_fastManagerCount; ++i)
+	{
+		if (g_SeApp_fastManagers[i] == manager)
+		{
+			return 1;
+		}
+	}
+	return 0;
+}
+
 // the open (0x1), active (0x4) managers that asked for the update callback, not suspended
 // (0x20) or held (0x2000), updated
 void SeApp::UpdateManagers()
 {
-	++g_SeApp_managerUpdates;
+	if (g_SeApp_runManagers != 0)
+	{
+		++g_SeApp_managerUpdates;
+	}
 	for (unsigned int i = 0; i < static_cast<unsigned int>(InterlockedExchangeAdd(&m_callbacks[1].m_count, 0)); ++i)
 	{
 		SeManagerBase* const manager = m_callbacks[1].m_ppManagers[i];
 		const unsigned int flags = manager->m_nodeFlags;
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
-			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
+			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0 &&
+			SeApp_RunsManager(manager))
 		{
 			SE_APP_PROFILED_CALL(SeManagerProfile_Update, manager, OnUpdate);
 		}
 	}
+	SeApp_EndManagerPass();
 }
 
 // as UpdateManagers, the pre-update callback
@@ -468,11 +544,13 @@ void SeApp::PreUpdateManagers()
 		SeManagerBase* const manager = m_callbacks[0].m_ppManagers[i];
 		const unsigned int flags = manager->m_nodeFlags;
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
-			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
+			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0 &&
+			SeApp_RunsManager(manager))
 		{
 			SE_APP_PROFILED_CALL(SeManagerProfile_PreUpdate, manager, OnPreUpdate);
 		}
 	}
+	SeApp_EndManagerPass();
 }
 
 // as UpdateManagers, the post-update callback
@@ -483,11 +561,13 @@ void SeApp::PostUpdateManagers()
 		SeManagerBase* const manager = m_callbacks[2].m_ppManagers[i];
 		const unsigned int flags = manager->m_nodeFlags;
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
-			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
+			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0 &&
+			SeApp_RunsManager(manager))
 		{
 			SE_APP_PROFILED_CALL(SeManagerProfile_PostUpdate, manager, OnPostUpdate);
 		}
 	}
+	SeApp_EndManagerPass();
 }
 
 // the open (0x1), visible (0x2) managers that asked for the render callback, rendered
@@ -1171,7 +1251,9 @@ namespace
 
 void SeApp::RunSimulationTick(unsigned int begunSteps)
 {
-	// outside the tick groups' loop (closing): the update's steps at once
+	// outside the tick groups' loop (closing): the update's steps at once, every manager with the clock as it stepped
+	g_SeApp_runManagers = 2;
+	SeClockManager_ViewsOff();
 	unsigned int steps = begunSteps;
 	if (begunSteps == 0xFFFFFFFFu)
 	{
@@ -2466,22 +2548,31 @@ void SeApp::RunTickGroupFrame()
 		++SeTickRate::g_simTick;
 		++g_SeApp_fastTicks;
 		const unsigned int tickPhase = g_SeApp_fastPhase;
-		if (g_SeApp_fastPhase == 0)
+		const unsigned int first = tickPhase == 0 ? 1u : 0u;
+		// one step a fast tick (slow motion owes fewer; the last tick takes any left over)
+		const unsigned int last = g_SeApp_fastPhase + 1 >= perBase ? 1u : 0u;
+		if (first != 0)
 		{
 			// the 60 Hz tick begins: the last one's synchronised update if no frame followed it, or its frame's end has
-			// not yet run (the render thread still on the frame before), the clock (one 60 Hz step), then the
-			// pre-update (the physics manager last: SlPhysicsManager::BeginTicks)
+			// not yet run (the render thread still on the frame before), the clock (one 60 Hz step: its base view)
 			RunPendingSynchronisedUpdate();
 			SeTickRate::g_clockSteps = 1;
 			clock->OnSynchronisedUpdateClock();
 			SeTickRate::g_clockSteps = 0;
-			PreUpdateManagers();
+			SeClockManager_SaveBaseView();
 			const unsigned int frameSteps = clock->m_frameSteps;
 			g_SeApp_stepsOwed = (frameSteps != 0xFFFFFFFFu ? frameSteps : 1u) * perBase;
 		}
-		// one step a fast tick (slow motion owes fewer; the last tick takes any left over)
-		const unsigned int last = g_SeApp_fastPhase + 1 >= perBase ? 1u : 0u;
 		const unsigned int steps = last != 0 ? g_SeApp_stepsOwed : (g_SeApp_stepsOwed != 0 ? 1u : 0u);
+		SeClockManager_SetFastView(steps);
+		// the pre-update: at the 60 Hz tick's first fast tick every manager's (the physics manager last:
+		// SlPhysicsManager::BeginTicks), at the others the fast managers' (SeTickRate::g_update60)
+		SeTickRate::g_fastTick = tickPhase;
+		g_SeApp_runManagers = first;
+		if (first != 0 || g_SeApp_fastManagerCount != 0)
+		{
+			PreUpdateManagers();
+		}
 		for (unsigned int i = 0; i < steps; ++i)
 		{
 			// SeTickRate::IsBaseTick: the 60 Hz tick's last step (a step's "this tick" flags are cleared there)
@@ -2490,15 +2581,23 @@ void SeApp::RunTickGroupFrame()
 			SePhysicsManager_Tick();
 		}
 		g_SeApp_stepsOwed -= steps;
+		SeTickRate::g_fastTick = tickPhase;
 		SeLoadSweep_Spin(g_SeApp_LoadSweep.m_tick);
+		g_SeApp_runManagers = last;
 		if (last == 0)
 		{
+			// the fast managers' update
+			if (g_SeApp_fastManagerCount != 0)
+			{
+				UpdateManagers();
+				PostUpdateManagers();
+			}
 			++g_SeApp_fastPhase;
 			SeWindowManager_RecordFastTick();
 			SeApp_TickGroupTickTaken(tickPhase, tickStart.QuadPart);
 			continue;
 		}
-		// the 60 Hz tick ends: the rest of the update
+		// the 60 Hz tick ends: the rest of the update, every manager's
 		g_SeApp_fastPhase = 0;
 		SePhysicsManager_EndTicks();
 		SeTickRate::g_inSlowUpdate = 1;

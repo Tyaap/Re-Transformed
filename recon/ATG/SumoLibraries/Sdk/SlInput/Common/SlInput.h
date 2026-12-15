@@ -56,3 +56,17 @@ int IsTouchScreenAvailable();  // 0x0060FF30
 int SlInput_IsPhysicalGamepad(SlInputDevice* device);  // 0x0060FFB0
 SlInputDevice* SlInput_GetMotionDevice(unsigned int index);  // 0x00415360
 void SlGamepadVirtual_SetKeyboardDefaults(SlGamepadVirtual_Platform* pad, SlInputDevice* device);  // 0x0060FBE0
+
+// Not in the original: the input read at every fast tick (SeTickRate.h: the whole update at the fast rate). A device's
+// state (its focus channel's pad record or keyboard record) is then shown in one of two views: the fast view, the last
+// read's (its presses and releases those since the read before), and the base view for what still runs once a 60 Hz
+// tick: the state at the read that began the tick, its presses and releases all those since the base view before (a
+// press and release between two 60 Hz ticks is not lost), as a 60 Hz read would have shown them. After each read:
+// SlInput_EndRead (baseRead: the read that begins a 60 Hz tick, whose base view is then made); SlInput_UseView swaps
+// the views (1 fast, 0 base; the state starts in the fast view, which the reads run in). Neither does anything while
+// views are off (rate 60, one view).
+void SlInput_SetViewsOn(unsigned int on);
+void SlInput_EndRead(unsigned int baseRead);
+void SlInput_UseView(unsigned int fast);
+// the device's state was reset: its views are dropped (both are the reset state)
+void SlInput_ViewReset(SlInputDevice* device);
