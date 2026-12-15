@@ -8,6 +8,7 @@
 #include "Libraries/Race/Source/AudioGameSyncs.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "CameoObject.h"
@@ -120,6 +121,13 @@ void SeInstanceTimeLinePerformAction::OnUpdate()
 {
 	SeInstanceTimeLineEventNodeBase::OnUpdate();
 	if (m_fired == 0 || m_updateAction != Action_UpdateMonkeyBallRoll)
+	{
+		return;
+	}
+	// not in the original: the event starts and ends at the fast tick (Cache::UpdateNodes); the roll's speed goes to
+	// Wwise, which takes it in its own frames (about 21 ms), so once a 60 Hz tick
+	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	if (held.m_runs == 0)
 	{
 		return;
 	}

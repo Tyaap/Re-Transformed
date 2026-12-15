@@ -1345,9 +1345,11 @@ namespace
 {
 	// The node classes updated at every fast tick: those whose state the racers or the race meet (the scenery
 	// animators and their streams move collision the racers hit; the cameo hazards; the collision nodes; the item
-	// boxes; the triggers; the timelines and the waves, which drive them). Each steps by the clock's frame time. The
-	// particle nodes too: a system notes the tick, for the display frames that step it. The
-	// rest update at the 60 Hz tick: the audio nodes (Wwise's frames) and any class not listed.
+	// boxes; the triggers; the timelines and the waves, which drive them; the respots). Each steps by the clock's frame
+	// time. Those that only show the game too, as each stamps its state with the tick for the display frames that move
+	// it on: the particles, the screen's effects, the mini map; and the light volumes and cube maps, which answer a
+	// change or a request. The rest update at the 60 Hz tick: the audio nodes and the traffic's manager (it starts and
+	// fades the engines' sounds: Wwise's frames), and any class not listed.
 	const char* const kSceneNodes_FastClasses[] =
 	{
 		"SeInstanceAnimatorNode",
@@ -1365,6 +1367,16 @@ namespace
 		"SeInstanceParticleSystemNode",
 		"SeInstanceParticleReferenceNode",
 		"SeInstanceParticleParamsNode",
+		"SeInstanceTimeLinePerformAction",
+		"CatchupRespotInstanceNode",
+		"DistanceRespotInstanceNode",
+		"ASNInstanceScreenFadeNode",
+		"ScreenPortalSgNode",
+		"ScreenSplashSgNode",
+		"MiniMap::InstanceNode",
+		"SeGiInstanceCameraVolume",
+		"SeInstanceCubeMapRendererNode",
+		"SeInstanceDynamicCubeMapRendererNode",
 	};
 
 	bool SceneNodes_Fast(SeNodeBase* node)

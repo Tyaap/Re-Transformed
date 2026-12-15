@@ -863,6 +863,14 @@ void ScreenSplashSgNode::OnUpdate()
 		return;
 	}
 	const float dt = GetLocalTimeStep();
+	// Not in the original: updated at every fast tick (Cache::UpdateNodes), the original's amounts a 60 Hz tick by its
+	// length (SeTickRate). They go on while the game's time stands, as in the original.
+	const float n = SeTickRate::N();
+	const float alphaIn = SeTickRate::PerTick(0.3f, n);
+	const float alphaOut = SeTickRate::PerTick(0.02f, n);
+	const float tintOut = SeTickRate::PerTick(0.06f, n);
+	const float scrollStep[3] = { SeTickRate::PerTick(definition->m_fScrollSpeed, n), SeTickRate::PerTick(definition->m_fScrollSpeed2, n),
+		SeTickRate::PerTick(definition->m_fScrollSpeed3, n) };
 	switch (definition->m_iEffectType)
 	{
 	case ScreenSplashDefNode::EffectType_WaterSplash:
@@ -888,12 +896,12 @@ void ScreenSplashSgNode::OnUpdate()
 			}
 			else
 			{
-				m_params.m_values[0] = m_params.m_values[0] + 0.3f;
+				m_params.m_values[0] = m_params.m_values[0] + alphaIn;
 			}
 			break;
 		case kPhase_Hold:
 		{
-			m_params.m_values[7] = m_params.m_values[7] - 0.06f;
+			m_params.m_values[7] = m_params.m_values[7] - tintOut;
 			const float clock = m_clock + dt;
 			m_clock = clock;
 			if (m_animTime < clock)
@@ -908,14 +916,14 @@ void ScreenSplashSgNode::OnUpdate()
 		}
 		case kPhase_Out:
 		{
-			const float alpha = m_params.m_values[0] - 0.02f;
+			const float alpha = m_params.m_values[0] - alphaOut;
 			m_params.m_values[0] = alpha;
 			if (alpha < 0.0f)
 			{
 				m_phase = kPhase_Off;
 				m_params.m_values[0] = 0.0f;
 			}
-			const float tint = m_params.m_values[7] - 0.06f;
+			const float tint = m_params.m_values[7] - tintOut;
 			m_params.m_values[7] = tint;
 			if (tint < 0.0f)
 			{
@@ -927,19 +935,19 @@ void ScreenSplashSgNode::OnUpdate()
 		if (m_showing != 0)
 		{
 			const float speed = (m_animTime - m_clock) / m_animTime + 0.1f;
-			const float scroll0 = m_params.m_values[1] - speed * definition->m_fScrollSpeed;
+			const float scroll0 = m_params.m_values[1] - speed * scrollStep[0];
 			m_params.m_values[1] = scroll0;
 			if (scroll0 < 0.0f)
 			{
 				m_params.m_values[1] = 1.0f / m_params.m_values[4];
 			}
-			const float scroll1 = m_params.m_values[2] - definition->m_fScrollSpeed2 * speed;
+			const float scroll1 = m_params.m_values[2] - scrollStep[1] * speed;
 			m_params.m_values[2] = scroll1;
 			if (scroll1 < 0.0f)
 			{
 				m_params.m_values[2] = 1.0f / m_params.m_values[5];
 			}
-			const float scroll2 = m_params.m_values[3] - definition->m_fScrollSpeed3 * speed;
+			const float scroll2 = m_params.m_values[3] - scrollStep[2] * speed;
 			m_params.m_values[3] = scroll2;
 			if (scroll2 < 0.0f)
 			{
@@ -987,22 +995,22 @@ void ScreenSplashSgNode::OnUpdate()
 			{
 			case kPhase_ForcedIn:
 			case kPhase_In:
-				update.m_rates[0] = m_params.m_values[0] < 1.0f ? 0.3f / dt : 0.0f;
+				update.m_rates[0] = m_params.m_values[0] < 1.0f ? alphaIn / dt : 0.0f;
 				break;
 			case kPhase_Hold:
-				update.m_rates[4] = m_params.m_values[7] > 0.0f ? -0.06f / dt : 0.0f;
+				update.m_rates[4] = m_params.m_values[7] > 0.0f ? -tintOut / dt : 0.0f;
 				break;
 			case kPhase_Out:
-				update.m_rates[0] = -0.02f / dt;
-				update.m_rates[4] = m_params.m_values[7] > 0.0f ? -0.06f / dt : 0.0f;
+				update.m_rates[0] = -alphaOut / dt;
+				update.m_rates[4] = m_params.m_values[7] > 0.0f ? -tintOut / dt : 0.0f;
 				break;
 			}
 			if (m_showing != 0 && m_animTime > 0.0f)
 			{
 				const float speed = (m_animTime - m_clock) / m_animTime + 0.1f;
-				update.m_rates[1] = -speed * definition->m_fScrollSpeed / dt;
-				update.m_rates[2] = -speed * definition->m_fScrollSpeed2 / dt;
-				update.m_rates[3] = -speed * definition->m_fScrollSpeed3 / dt;
+				update.m_rates[1] = -speed * scrollStep[0] / dt;
+				update.m_rates[2] = -speed * scrollStep[1] / dt;
+				update.m_rates[3] = -speed * scrollStep[2] / dt;
 			}
 		}
 		else if (definition->m_iEffectType == ScreenSplashDefNode::EffectType_LavaSplash && m_phase == kPhase_ForcedIn)
