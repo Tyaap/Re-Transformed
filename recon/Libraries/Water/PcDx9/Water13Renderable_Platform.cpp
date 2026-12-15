@@ -191,10 +191,10 @@ void WaterScene_DrawSimulationBatch(SlRenderContext& context, const WaterSimulat
 void WaterScene_CreateTrailStreams(SlRenderContext& context)
 {
 	SlVertexStreamCreationParams vertexParams;
-	vertexParams.vertexCount = kWaterTrailStreamVertices;
+	vertexParams.vertexCount = 3072;
 	vertexParams.stride = g_WaterTrail_VertexDeclaration->GetStreamStride(0);
 	SlIndexStreamCreationParams indexParams;
-	indexParams.indexCount = kWaterTrailStreamIndices;
+	indexParams.indexCount = 12276;
 	g_WaterScene_RenderVertices = SlVertexStream_Create();
 	g_WaterScene_RenderVertices->Create(context, &vertexParams);
 	g_WaterScene_RenderIndices = SlIndexStream_Create();

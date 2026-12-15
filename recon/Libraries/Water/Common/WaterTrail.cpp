@@ -46,6 +46,7 @@ WaterTrailSegment* WaterTrailPool_PopFree(Water13Simulation* simulation); // 0x0
 
 namespace
 {
+	const unsigned int kWaterTrailPoolSegments = 64;
 	const unsigned int kWaterTask_External = 0x80000000;
 }
 
@@ -390,15 +391,15 @@ void WaterTrail::OnEmit(void* taskData)
 	Water13GridCell right;
 	SlVector4 blend;
 	SlVec(_mm_set_ss(nearAmount)).Store(blend);
-	WaterTrailPoint_Lerp(&nearPoint, &data->m_farLeft, &data->m_nearLeft, &blend);
+	WaterTrailPoint_Lerp(&nearPoint, &data->m_nearLeft, &data->m_farLeft, &blend);
 	SlVec(_mm_set_ss(farAmount)).Store(blend);
-	WaterTrailPoint_Lerp(&farPoint, &data->m_farRight, &data->m_nearRight, &blend);
+	WaterTrailPoint_Lerp(&farPoint, &data->m_nearRight, &data->m_farRight, &blend);
 	SlVec(_mm_set_ss(0.5f)).Store(blend);
-	WaterTrailPoint_Lerp(&centre, &farPoint, &nearPoint, &blend);
+	WaterTrailPoint_Lerp(&centre, &nearPoint, &farPoint, &blend);
 	SlVec(_mm_set_ss(leftAmount)).Store(blend);
-	WaterTrailPoint_Lerp(&left, &nearPoint, &farPoint, &blend);
+	WaterTrailPoint_Lerp(&left, &farPoint, &nearPoint, &blend);
 	SlVec(_mm_set_ss(rightAmount)).Store(blend);
-	WaterTrailPoint_Lerp(&right, &farPoint, &nearPoint, &blend);
+	WaterTrailPoint_Lerp(&right, &nearPoint, &farPoint, &blend);
 
 	// Not in the original: an emit at a tick is stamped with the water's time at that tick: the time handed on
 	// before it (g_Water_RenderTime moves on at each update of the water manager, every tick above 60 Hz:
@@ -536,13 +537,13 @@ void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segme
 	{
 		return;
 	}
-	if (*indexCursor + (segment->m_job.m_count * 3 - 9) * 4 > kWaterTrailStreamIndices)
+	if (*indexCursor + (segment->m_job.m_count * 3 - 9) * 4 >= 12276)
 	{
 		SlDebugPrintfNoLevel("Trail Index Buffer Overflow\n");
 		return;
 	}
 	const unsigned int firstVertex = *vertexCursor;
-	if (segment->m_job.m_count + firstVertex > kWaterTrailStreamVertices)
+	if (segment->m_job.m_count + firstVertex >= 3072)
 	{
 		SlDebugPrintfNoLevel("Trail Vertex Buffer Overflow\n");
 		return;
