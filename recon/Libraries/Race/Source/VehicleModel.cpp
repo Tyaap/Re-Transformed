@@ -111,6 +111,7 @@ namespace
 		unsigned int m_reserved;
 		float m_scroll;
 		float m_rate;  // not in the original: the scroll's speed (a second), to draw it at the frame's time
+		unsigned int m_tick;  // not in the original: the update's fast tick (SeTickRate::g_simTick)
 	};
 
 	// what UpdateBrakeLights hands the render thread: the light material, the brake and reverse colours, and (not in
@@ -120,27 +121,30 @@ namespace
 		VehicleMaterial m_material;
 		unsigned int m_colours[2];
 		float m_rate;
+		unsigned int m_tick;
 	};
 
 	// not in the original: the render thread draws the vehicle's lights and tank tracks at the frame's time (the level
-	// or scroll moved on by its speed x the frame's offset)
-	float VehicleModel_FrameOffset()
+	// or scroll moved on by its speed x the frame's offset from the update that sent them, at its fast tick)
+	float VehicleModel_FrameOffset(unsigned int tick)
 	{
-		const float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
-		return SeTickRate::ClampFrameOffset(offset);
+		return SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSince(tick));
 	}
 
-	// the task data (the original's 36 bytes from the member, then the speed), plain bytes as the original copies them
-	// (never a constructed VehicleMaterial: its destructor would release the material the bytes point at)
+	// the task data (the original's 36 bytes from the member, then the speed and the fast tick), plain bytes as the
+	// original copies them (never a constructed VehicleMaterial: its destructor would release the material the bytes
+	// point at)
 	struct VehicleTaskData
 	{
 		float m_words[10];
+		unsigned int m_tick;
 	};
 	static_assert(sizeof(TankTrackTask) == sizeof(VehicleTaskData) && sizeof(LightTask) == sizeof(VehicleTaskData), "task layout");
 	void VehicleModel_FillTask(VehicleTaskData& task, const void* member, float rate)
 	{
 		memcpy(task.m_words, member, 36);
 		task.m_words[9] = rate;
+		task.m_tick = SeTickRate::g_simTick;
 	}
 }
 
@@ -386,7 +390,7 @@ void VehicleModel::OnUpdateVehicleMaterials(SlRenderContext& context, void* data
 	// not in the original: the level at the frame's time, kept in 0..2 (flashing runs to 2; above 1 draws as 1)
 	float level = record->m_level;
 	const float rate = static_cast<const LightTask*>(data)->m_rate;
-	const float offset = rate != 0.0f ? VehicleModel_FrameOffset() : 0.0f;
+	const float offset = rate != 0.0f ? VehicleModel_FrameOffset(static_cast<const LightTask*>(data)->m_tick) : 0.0f;
 	if (offset != 0.0f)
 	{
 		level += rate * offset;
@@ -426,7 +430,7 @@ void VehicleModel::OnUpdateTankTrackMaterials(SlRenderContext& context, void* da
 	}
 	// not in the original: the scroll at the frame's time
 	float moved = task->m_scroll;
-	const float offset = task->m_rate != 0.0f ? VehicleModel_FrameOffset() : 0.0f;
+	const float offset = task->m_rate != 0.0f ? VehicleModel_FrameOffset(task->m_tick) : 0.0f;
 	if (offset != 0.0f)
 	{
 		moved += task->m_rate * offset;
@@ -1718,7 +1722,8 @@ void VehicleModel::UpdateBrakeLights(float dt)
 		}
 		break;
 	case kLight_Flash:
-		m_lightLevel = m_lightFlash * 0.01f + m_lightLevel;
+		// a step of 0.01 a 60 Hz tick (not in the original: its share of it for a shorter step)
+		m_lightLevel = m_lightFlash * 0.01f * SeTickRate::NForDt(dt) + m_lightLevel;
 		if (m_lightLevel > 2.0f)
 		{
 			m_lightFlash = -1.0f;
@@ -1729,8 +1734,8 @@ void VehicleModel::UpdateBrakeLights(float dt)
 			m_lightFlash = 1.0f;
 			m_lightLevel = 0.0f;
 		}
-		// a step a tick
-		rate = dt > 0.0f ? m_lightFlash * 0.01f / dt : 0.0f;
+		// a step a 60 Hz tick
+		rate = dt > 0.0f ? m_lightFlash * 0.01f * SeTickRate::NForDt(dt) / dt : 0.0f;
 		break;
 	}
 	m_lightMaterial.m_level = m_lightLevel;

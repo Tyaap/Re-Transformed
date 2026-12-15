@@ -113,6 +113,7 @@ void ScreenPortalSgNode::UpdateEnableTask(SlRenderContext&, void* data)
 	m_renderParams = update->m_params;
 	ScreenPortalRenderTask* const task = m_renderTask.Get();
 	task->m_renderAlphaRate = update->m_alphaRate;
+	task->m_renderTick = update->m_tick;
 	task->m_enabled = 1;
 	task->m_pSecondPass->m_enabled = 1;
 }
@@ -177,7 +178,7 @@ void ScreenPortalSgNode::SetMaterial(SlRenderContext& context, const void* textu
 	const ScreenPortalRenderTask* const task = m_renderTask.Get();
 	if (task != 0)
 	{
-		float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+		float offset = SeTickRate::FrameOffsetSince(task->m_renderTick);
 		offset = SeTickRate::ClampFrameOffset(offset);
 		const float angle = m_renderParams.m_angle + offset * kTwoPi * definition->m_fRotationSpeed;
 		sine = sinf(angle);
@@ -441,6 +442,7 @@ void ScreenPortalSgNode::OnUpdate()
 		update.m_params = m_params;
 		const std::map<const ScreenPortalSgNode*, float>::const_iterator rate = g_ScreenPortal_AlphaRates.find(this);
 		update.m_alphaRate = rate != g_ScreenPortal_AlphaRates.end() ? rate->second : 0.0f;
+		update.m_tick = SeTickRate::g_simTick;
 		SlRenderer::AddRenderTask(this, &ScreenPortalSgNode::UpdateEnableTask, &update, sizeof(update));
 		return;
 	}
@@ -457,6 +459,7 @@ ScreenPortalRenderTask::ScreenPortalRenderTask()
 {
 	m_name = "ScreenPortalRender";
 	m_renderAlphaRate = 0.0f;  // not in the original
+	m_renderTick = 0;  // not in the original
 }
 
 // the members, in reverse order

@@ -151,6 +151,7 @@ void ScreenSplashSgNode::UpdateEnableTask(SlRenderContext&, void* data)
 	}
 	owner->m_renderClock = update->m_clock;
 	owner->m_renderAnimTime = update->m_animTime;
+	owner->m_renderTick = update->m_tick;
 	owner->m_enabled = 1;
 	owner->m_pSecondPass->m_enabled = 1;
 }
@@ -323,7 +324,7 @@ void ScreenSplashSgNode::SetMaterial(SlRenderContext& context, const SlResPtr<Sl
 	const ScreenSplashRenderTask* const task = m_renderTask.Get();
 	if (task != 0)
 	{
-		float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+		float offset = SeTickRate::FrameOffsetSince(task->m_renderTick);
 		offset = SeTickRate::ClampFrameOffset(offset);
 		framed = m_renderParams;
 		bool moved = false;
@@ -979,6 +980,7 @@ void ScreenSplashSgNode::OnUpdate()
 		}
 		update.m_clock = m_clock;
 		update.m_animTime = 0.0f;
+		update.m_tick = SeTickRate::g_simTick;
 		if (dt > 0.0f && definition->m_iEffectType == ScreenSplashDefNode::EffectType_WaterSplash)
 		{
 			switch (m_phase)
@@ -1046,6 +1048,7 @@ ScreenSplashRenderTask::ScreenSplashRenderTask()
 		m_renderRates[i] = 0.0f;  // not in the original
 	}
 	m_renderClock = 0.0f;
+	m_renderTick = 0;  // not in the original
 	m_renderAnimTime = 0.0f;
 }
 

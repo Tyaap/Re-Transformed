@@ -54,10 +54,18 @@ namespace SeTickRate
 	// the tick groups, else the end of the last update): what steps every physics step (the water's waves) is drawn
 	// moved back by it. Set with g_renderBehind.
 	extern float g_renderStepBehind;
+	// Render thread: the frame being drawn lies g_renderAlpha of the way through fast tick g_renderTick (g_simTick's
+	// count; set with g_renderBehind). Its time is g_renderTick - 1 + g_renderAlpha fast ticks.
+	extern unsigned int g_renderTick;
+	extern float g_renderAlpha;
 	// Main thread, for the frame being built (set by SeWindowManager_InterpolateRenderFrame before the render traversal):
 	// how far (seconds) the frame's time is past the last 60 Hz tick, negative when behind it.
 	// The HUD moves the markers it placed at the tick by it (SumoToolFrame_Track).
 	extern float g_frameOffset;
+	// Main thread, for the frame being built (set with g_frameOffset): its fast tick and alpha (g_renderTick and
+	// g_renderAlpha as the render thread will have them)
+	extern unsigned int g_frameTick;
+	extern float g_frameAlpha;
 	// counts the frames built (SeWindow.cpp, as it sets g_frameOffset)
 	extern unsigned int g_frameSerial;
 	// self test: window camera records that started a new blend (and why: 1 new, 2 other camera, 4 skipped ticks,
@@ -210,6 +218,29 @@ namespace SeTickRate
 	inline float ClampFrameOffset(float offset)
 	{
 		return offset < -kMaxFrameOffset ? -kMaxFrameOffset : (offset > kMaxFrameOffset ? kMaxFrameOffset : offset);
+	}
+
+	// Render thread: how far (seconds) the frame being drawn is past the state an update left at fast tick dataTick
+	// (g_simTick as that update ran; negative when the frame is behind it, as it is behind the newest tick). For data
+	// handed to the render thread stamped with its tick, whether it is updated at every fast tick or held to the 60 Hz
+	// tick (where it is g_renderAhead - g_renderBehind). Not clamped (ClampFrameOffset).
+	inline float FrameOffsetSince(unsigned int dataTick)
+	{
+		if (g_tickLoop == 0)
+		{
+			return 0.0f;
+		}
+		return (static_cast<float>(static_cast<int>(g_renderTick - dataTick)) - 1.0f + g_renderAlpha) / static_cast<float>(g_rate);
+	}
+
+	// Main thread, for the frame being built: FrameOffsetSince
+	inline float FrameOffsetSinceOnMain(unsigned int dataTick)
+	{
+		if (g_tickLoop == 0)
+		{
+			return 0.0f;
+		}
+		return (static_cast<float>(static_cast<int>(g_frameTick - dataTick)) - 1.0f + g_frameAlpha) / static_cast<float>(g_rate);
 	}
 
 	// the length of a fast tick in seconds

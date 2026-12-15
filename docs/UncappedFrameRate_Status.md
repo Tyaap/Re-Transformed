@@ -355,6 +355,21 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   mark is now `SeTickRate::UpdateEndStamp()` (`g_slowUpdates` as the frames after the running update see it). The
   `-Hud` test caught it once its "HUD every frame" check compared no markers at the fast rates: now 22813 moving
   markers compared at 240 Hz, none held.
+- Things drawn at the frame's time from their update: they measured the frame's offset from the 60 Hz tick
+  (`g_renderAhead - g_renderBehind`, or `g_frameOffset` on the main thread), right only for data the 60 Hz update
+  makes. Now each update stamps what it hands the render thread with its fast tick (`g_simTick`), and the render side
+  takes `SeTickRate::FrameOffsetSince(tick)` (the main thread `FrameOffsetSinceOnMain`), from the frame's tick and
+  alpha (`g_renderTick`, `g_renderAlpha`, sent with `g_renderBehind`). The same at rate 60, and right whether the
+  data comes at every fast tick or at the 60 Hz tick: the visibility fades, the boat shadow (its move between two
+  updates over the ticks between them), the screen splash and portal, the slipstream and vapour trail heads, the
+  mini map (its view taken at every update, its speeds over the ticks between them, not once a 60 Hz tick), the
+  track light-set blends (the speed over the ticks since the last update, up to a 60 Hz tick apart, not only from
+  the update just before the 60 Hz tick) and the vehicle lights and tank tracks. The brake light flash steps 0.01 a
+  60 Hz tick (its share for a fast step), not a step each update. The SumoTool HUD frame (`SumoToolFrame_Apply`)
+  keeps `g_frameOffset`, as its update is at the 60 Hz tick.
+  - The name tags' velocity change between frames (`-Hud`, Seaside Hill) is 0.055 at the fast rates against 0.029
+    at rate 60, the same with every part held to the 60 Hz tick (`SART_HOLDMASK=1f`, 0.061): it follows the tick
+    rate, not a converted system, and is about 0.4 pixels a frame at 1080p.
 - Messages (`MessageManager`): every sender asks for delivery at the next update (delay 1), which is a deferral and
   not a time, so per tick they simply arrive sooner.
 - Still held, with the reason:

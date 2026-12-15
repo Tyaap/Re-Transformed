@@ -934,15 +934,25 @@ void SeWindowManager_SnapCameraNode(const SeInstanceCameraNode* camera)
 // the entities that moved, g_alpha of the way from the previous tick to the last one
 namespace
 {
+	struct SeRenderBehindData
+	{
+		float m_times[3];
+		unsigned int m_tick;
+		float m_alpha;
+	};
+
 	// sets SeTickRate::g_renderBehind and g_renderAhead on the render thread, in order with the frame's blended matrices
 	class SeRenderBehindTask
 	{
 	public:
 		void Set(SlRenderContext&, void* data)
 		{
-			SeTickRate::g_renderBehind = static_cast<const float*>(data)[0];
-			SeTickRate::g_renderAhead = static_cast<const float*>(data)[1];
-			SeTickRate::g_renderStepBehind = static_cast<const float*>(data)[2];
+			const SeRenderBehindData* const times = static_cast<const SeRenderBehindData*>(data);
+			SeTickRate::g_renderBehind = times->m_times[0];
+			SeTickRate::g_renderAhead = times->m_times[1];
+			SeTickRate::g_renderStepBehind = times->m_times[2];
+			SeTickRate::g_renderTick = times->m_tick;
+			SeTickRate::g_renderAlpha = times->m_alpha;
 		}
 	};
 	SeRenderBehindTask g_SeRenderBehindTask;
@@ -1036,13 +1046,18 @@ void SeWindowManager_InterpolateRenderFrame()
 	SeLight_InterpolateRenderFrame(tick, alpha);
 	// the frame is between two fast ticks, and the 60 Hz tick may be behind it or ahead: how far behind it (times[0])
 	// or past it (times[1]), and how far behind the newest physics step (the newest tick's end: times[2])
-	float times[3];
+	SeRenderBehindData behindData;
+	float* const times = behindData.m_times;
+	behindData.m_tick = tick;
+	behindData.m_alpha = alpha;
 	times[2] = (1.0f - alpha) / static_cast<float>(SeTickRate::g_rate);
 	const float past = (static_cast<float>(static_cast<int>(tick - SeTickRate::g_slowTickSim)) - 1.0f + alpha) / static_cast<float>(SeTickRate::g_rate);
 	times[0] = past < 0.0f ? -past : 0.0f;
 	times[1] = past > 0.0f ? past : 0.0f;
-	SlRenderer::AddRenderTask(&g_SeRenderBehindTask, &SeRenderBehindTask::Set, times, sizeof(times));
+	SlRenderer::AddRenderTask(&g_SeRenderBehindTask, &SeRenderBehindTask::Set, &behindData, sizeof(behindData));
 	SeTickRate::g_frameOffset = times[1] - times[0];
+	SeTickRate::g_frameTick = tick;
+	SeTickRate::g_frameAlpha = alpha;
 	++SeTickRate::g_frameSerial;
 	// the windows' clocks: each 60 Hz tick moved them by the clock's step (none when paused), so the frame's offset
 	// from the tick, in 60 Hz steps, moves them that share of it

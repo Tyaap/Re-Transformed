@@ -177,4 +177,7 @@ public:
 	float m_trailParam30; // +0xE4C
 	int m_destroyed; // +0xE50
 	int m_defaultMaterial; // +0xE54
+	// not in the original (render thread): the fast tick of the update that wrote the buffer drawn (the head is
+	// pinned at the frame's time from it; SeTickRate::FrameOffsetSince)
+	unsigned int m_bufferTick;
 };

@@ -54,6 +54,7 @@ public:
 	SlSimdMath::SlVector4 m_frameValues[3];
 	SlSimdMath::SlVector4 m_frameRates[3];
 	unsigned int m_frameSet;
+	unsigned int m_frameTick; // the fast tick they were taken at (SeTickRate::g_simTick)
 	SlSimdMath::SlMatrix4 m_drawView;
 };
 }

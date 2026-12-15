@@ -239,10 +239,12 @@ void SeInstanceNodeSlipstream::CopyPointsToDrawBuffer()
 	m_length = length;
 }
 
-// render-thread task queued by OnPostUpdate: the buffer to draw arrives as the data pointer
+// render-thread task queued by OnPostUpdate: the buffer to draw arrives as the data (not in the original: with the
+// update's fast tick after it)
 void SeInstanceNodeSlipstream::SetRenderBuffer(SlRenderContext&, void* data)
 {
-	m_drawBuffer = reinterpret_cast<int>(data);
+	m_drawBuffer = static_cast<const int*>(data)[0];
+	m_drawTick = static_cast<const unsigned int*>(data)[1];
 }
 
 void SeInstanceNodeSlipstream::Start(float time)
@@ -634,6 +636,7 @@ SeInstanceNodeSlipstream::SeInstanceNodeSlipstream()
 	m_texture = SlResPtr<SlTexture>();
 	m_buildBuffer = 0;
 	m_drawBuffer = 0;
+	m_drawTick = 0;  // not in the original
 }
 
 SE_RTTI* SeInstanceNodeSlipstream::GetSE_RTTI() const
@@ -804,7 +807,8 @@ void SeInstanceNodeSlipstream::OnPostUpdate()
 	}
 	m_wasStarted = m_started;
 	CopyPointsToDrawBuffer();
-	SlRenderer::AddRenderTask(this, &SeInstanceNodeSlipstream::SetRenderBuffer, reinterpret_cast<void*>(m_buildBuffer), 0);
+	const unsigned int handed[2] = { static_cast<unsigned int>(m_buildBuffer), SeTickRate::g_simTick };
+	SlRenderer::AddRenderTask(this, &SeInstanceNodeSlipstream::SetRenderBuffer, handed, sizeof(handed));
 	m_buildBuffer ^= 1;
 }
 
@@ -948,7 +952,7 @@ namespace
 // uncapped: the head pinned to the drawn car for this draw only (the buffer keeps the tick's points)
 void SeInstanceNodeSlipstream::RenderTask(SlRenderContext& context)
 {
-	const float behind = SeTickRate::g_renderBehind - SeTickRate::g_renderAhead;
+	const float behind = -SeTickRate::FrameOffsetSince(m_drawTick);
 	if (behind != 0.0f && m_pointCount >= 2)
 	{
 		SlipstreamPoint& head = m_drawPoints[m_drawBuffer][0];

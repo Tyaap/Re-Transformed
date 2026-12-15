@@ -71,10 +71,16 @@ float g_EntityVisibility_FarDistance = 500.0f;  // 0x00B68494  (500)
 // is kept).
 EntityVisibilityManager EntityVisibilityManager::ms_Singleton;  // 0x00B684B4
 
-// the render task: the render side takes the buffer the main thread just wrote (the data word)
+// not in the original: the fast tick of the update that wrote the buffer the render side has (SeTickRate::
+// FrameOffsetSince: the fades are drawn at the frame's time from it)
+static unsigned int g_EntityVisibility_renderTick = 0;
+
+// the render task: the render side takes the buffer the main thread just wrote (the data word; not in the original:
+// with the update's fast tick after it)
 void EntityVisibilityManager::OnUpdatedColourMul_Task(SlRenderContext&, void* data)
 {
-	m_renderBuffer = reinterpret_cast<unsigned int>(data);
+	m_renderBuffer = static_cast<const unsigned int*>(data)[0];
+	g_EntityVisibility_renderTick = static_cast<const unsigned int*>(data)[1];
 }
 
 // on the render thread: a record for an entity already listed replaces that entity's record
@@ -178,7 +184,7 @@ void EntityVisibilityManager::OnSeCallback(SeCallback callback, void* data)
 	// Not in the original: a fading slot's alpha is drawn at the frame's time: the update's alpha moved on along its
 	// fade by how far the frame is past the update (the fades are linear timers), so it changes every display frame
 	// without lagging.
-	float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+	float offset = SeTickRate::FrameOffsetSince(g_EntityVisibility_renderTick);
 	offset = SeTickRate::ClampFrameOffset(offset);
 	for (unsigned int i = 0; i != m_infos.GetSize(); ++i)
 	{
@@ -476,6 +482,7 @@ void EntityVisibilityManager::OnMainThreadUpdate()
 			m_infos[i]->UpdateCallbacks(m_mainBuffer);
 		}
 	}
-	SlRenderer::AddRenderTask(this, &EntityVisibilityManager::OnUpdatedColourMul_Task, reinterpret_cast<const void*>(m_mainBuffer), 0);
+	const unsigned int handed[2] = { static_cast<unsigned int>(m_mainBuffer), SeTickRate::g_simTick };
+	SlRenderer::AddRenderTask(this, &EntityVisibilityManager::OnUpdatedColourMul_Task, handed, sizeof(handed));
 	m_mainBuffer ^= 1;
 }

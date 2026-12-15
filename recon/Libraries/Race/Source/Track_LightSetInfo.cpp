@@ -769,7 +769,7 @@ void LightSetInfo::BlendWindow(SlRenderContext& context, SeWindowNode* window)
 			float blend = found->second.m_blend;
 			if (found->second.m_rate != 0.0f)
 			{
-				float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+				float offset = SeTickRate::FrameOffsetSince(found->second.m_tick);
 				offset = SeTickRate::ClampFrameOffset(offset);
 				blend += found->second.m_rate * offset;
 				blend = blend < 0.0f ? 0.0f : (blend > 1.0f ? 1.0f : blend);
@@ -980,20 +980,21 @@ void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase>& window
 	TrackTransitionPairInfo& value = m_windows[type][window];
 	// Not in the original: inside a transition the blend is linear in the racer's track distance; its speed through
 	// the transition, from the distance moved since the last update (none across a jump of over 8 m, a new pair, or
-	// skipped updates), lets the frame draw the blend at its time (BlendWindow)
+	// a gap of over a 60 Hz tick), lets the frame draw the blend at its time from this update's fast tick (BlendWindow)
 	float rate = 0.0f;
-	if (inside != 0xFFFFFFFF && value.m_pPair == pair && value.m_tick + 1 == SeTickRate::g_slowUpdates)
+	const unsigned int ticks = SeTickRate::g_simTick - value.m_tick;
+	if (inside != 0xFFFFFFFF && value.m_pPair == pair && ticks != 0 && ticks <= SeTickRate::TicksPerBaseTick())
 	{
 		const float moved = distance - value.m_distance;
 		const float length = pair->m_endDistance - pair->m_startDistance;
-		const float dt = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+		const float dt = static_cast<float>(ticks) / static_cast<float>(SeTickRate::g_rate);
 		if (moved > -8.0f && moved < 8.0f && length > 0.0f && dt > 0.0f)
 		{
 			rate = moved / dt / length;
 		}
 	}
 	value.m_distance = distance;
-	value.m_tick = SeTickRate::g_slowUpdates;
+	value.m_tick = SeTickRate::g_simTick;
 	value.m_rate = rate;
 	value.m_pPair = pair;
 	value.m_blend = blend;

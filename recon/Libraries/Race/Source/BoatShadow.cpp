@@ -105,10 +105,12 @@ void BoatShadowRenderable::Render(SlRenderContext& context, unsigned int)
 	{
 		return;
 	}
-	// not in the original: the quad is laid at the 60 Hz tick's boat and water; it is drawn moved on by its move over
-	// the last tick times how far the frame is past the tick (the scene object's matrix is the identity)
-	const float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
-	const float shift = SeTickRate::ClampFrameOffset(offset) * static_cast<float>(SeTickRate::kBaseRate);
+	// not in the original: the quad is laid at the update's boat and water; it is drawn moved on by its move between
+	// the last two updates, at its speed, by how far the frame is past the last (the scene object's matrix is the
+	// identity)
+	const float offset = SeTickRate::FrameOffsetSince(m_lastTick);
+	const float shift = m_moveTicks != 0
+		? SeTickRate::ClampFrameOffset(offset) * static_cast<float>(SeTickRate::g_rate) / static_cast<float>(m_moveTicks) : 0.0f;
 	SlSimdMath::SlMatrix4 world = g_SlMatrix4_Identity;
 	(SlSimdMath::SlVec(m_tickMove) * SlSimdMath::SlVec::Splat(shift) + SlSimdMath::SlVec(g_SlMatrix4_Identity.row[3])).Store(world.row[3]);
 	SlModelLibrary::SetWorldMatrix(context, world);
@@ -212,9 +214,12 @@ void BoatShadow::OnUpdate(SlRenderContext& context, void* payload)
 		const SlVec centre = SlSimdMath::ClearW((SlVec(update->m_corners[0]) + SlVec(update->m_corners[1]) + SlVec(update->m_corners[2])
 			+ SlVec(update->m_corners[3])) * SlVec::Splat(0.25f));
 		const SlVec move = centre - SlVec(renderable->m_lastCentre);
-		const unsigned int measured = renderable->m_hasCentre != 0 && update->m_follows != 0 && SlSimdMath::LengthSq3(move).X() < 9.0f;
+		const unsigned int ticks = update->m_tick - renderable->m_lastTick;
+		const unsigned int measured = renderable->m_hasCentre != 0 && update->m_follows != 0 && ticks != 0 && SlSimdMath::LengthSq3(move).X() < 9.0f;
 		(measured != 0 ? move : SlVec::Zero()).Store(renderable->m_tickMove);
+		renderable->m_moveTicks = measured != 0 ? ticks : 0u;
 		centre.Store(renderable->m_lastCentre);
+		renderable->m_lastTick = update->m_tick;
 		renderable->m_hasCentre = 1;
 	}
 	m_pSceneObject->m_boundingSphere = update->m_sphere.m_sphere;
@@ -253,7 +258,7 @@ void BoatShadowRenderable::OnDestroyStaticData(SlRenderContext&, void*)
 
 // The renderable.
 BoatShadowRenderable::BoatShadowRenderable()
-	: m_passFlags(4), m_buffer(0), m_hasCentre(0)
+	: m_passFlags(4), m_buffer(0), m_hasCentre(0), m_lastTick(0), m_moveTicks(0)
 {
 	SlSimdMath::SlVec::Zero().Store(m_lastCentre);
 	SlSimdMath::SlVec::Zero().Store(m_tickMove);
@@ -301,6 +306,7 @@ void BoatShadow::Update(const SlSimdMath::SlMatrix4& matrix)
 	}
 	BoatShadowUpdate* const update = SeQueueMemberRenderCommand<BoatShadow, BoatShadowUpdate>(this, &BoatShadow::OnUpdate);
 	update->m_follows = m_follows ? 1u : 0u;
+	update->m_tick = SeTickRate::g_simTick;
 	m_follows = true;
 	float strengths[4];
 	for (unsigned int i = 0; i < 4; ++i)

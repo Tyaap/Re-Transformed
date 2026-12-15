@@ -165,6 +165,7 @@ public:
 	float m_renderRates[5];
 	float m_renderClock;
 	float m_renderAnimTime;
+	unsigned int m_renderTick; // the update's fast tick (SeTickRate::FrameOffsetSince)
 };
 
 #include "ScreenSplashParams.h"
@@ -231,6 +232,7 @@ struct ScreenSplashUpdate
 	float m_rates[5];
 	float m_clock;
 	float m_animTime;
+	unsigned int m_tick; // SeTickRate::g_simTick
 };
 
 class SlSecondPassTask : public SlSceneTask

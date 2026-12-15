@@ -205,7 +205,8 @@ void SeInstanceNodeVapourTrail::Attach(SeInstanceTransformNode* node, SeInstance
 // render-thread task queued by OnPostUpdate: the buffer to draw arrives as the data pointer
 void SeInstanceNodeVapourTrail::SetRenderBuffer(SlRenderContext&, void* data)
 {
-	m_buffer = reinterpret_cast<unsigned int>(data);
+	m_buffer = static_cast<const unsigned int*>(data)[0];
+	m_bufferTick = static_cast<const unsigned int*>(data)[1];  // not in the original: the update's fast tick
 }
 
 // a point's position (its w kept)
@@ -834,6 +835,7 @@ SeInstanceNodeVapourTrail::SeInstanceNodeVapourTrail()
 	m_spiralAngle = 0.0f;
 	m_writeBuffer = 0;
 	m_buffer = 0;
+	m_bufferTick = 0;  // not in the original
 	m_spiralSpeed = 0.4f;
 	m_emitting = 0;
 	m_unknown184 = 0;
@@ -1040,7 +1042,8 @@ void SeInstanceNodeVapourTrail::OnPostUpdate()
 		}
 	}
 	CopyPointsToBuffer();
-	SlRenderer::AddRenderTask(this, &SeInstanceNodeVapourTrail::SetRenderBuffer, reinterpret_cast<const void*>(m_writeBuffer), 0);
+	const unsigned int handed[2] = { m_writeBuffer, SeTickRate::g_simTick };
+	SlRenderer::AddRenderTask(this, &SeInstanceNodeVapourTrail::SetRenderBuffer, handed, sizeof(handed));
 	m_writeBuffer ^= 1;
 }
 
@@ -1180,7 +1183,7 @@ void SeInstanceNodeVapourTrail::RenderTask(SlRenderContext& context)
 	{
 		return;
 	}
-	const float behind = SeTickRate::g_renderBehind - SeTickRate::g_renderAhead;
+	const float behind = -SeTickRate::FrameOffsetSince(m_bufferTick);
 	if (behind != 0.0f && m_pointCounts[m_buffer] >= 2)
 	{
 		// for this draw only: the buffer keeps the tick's points
