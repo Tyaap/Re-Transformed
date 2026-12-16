@@ -228,14 +228,14 @@ void RaceNetworkManager::DestroyInGameNetManagers()
 	if (factory != 0)
 	{
 		factory->~RaceNetMessageFactory();
-		operator delete(factory);
+		MemFree(factory);
 		factory = 0;
 	}
 	SumoNet::NetMessageManager*& messages = m_pMessageManager;
 	if (messages != 0)
 	{
 		messages->~NetMessageManager();
-		operator delete(messages);
+		MemFree(messages);
 		messages = 0;
 	}
 }
@@ -1374,12 +1374,12 @@ RaceNetworkManager::~RaceNetworkManager()
 	if (m_pMessageFactory != 0)
 	{
 		m_pMessageFactory->~RaceNetMessageFactory();
-		operator delete(m_pMessageFactory);
+		MemFree(m_pMessageFactory);
 	}
 	if (m_pMessageManager != 0)
 	{
 		m_pMessageManager->~NetMessageManager();
-		operator delete(m_pMessageManager);
+		MemFree(m_pMessageManager);
 	}
 	SumoNet::g_NetManager.ClearSession();
 }

@@ -106,19 +106,6 @@ EntityVisibilityColour::EntityVisibilityColour()
 {
 }
 
-// an array kept as begin / end / capacity end on the game allocator: the storage freed and the
-// array emptied
-void GameAllocArray_Release(void** array)
-{
-	if (array[0] != 0)
-	{
-		MemFree(array[0]);
-	}
-	array[0] = 0;
-	array[1] = 0;
-	array[2] = 0;
-}
-
 // A racer's colour reaches the entity's models: a new colour is kept and pushed to the models of
 // the collected nodes (SeInstanceEntityNode::SetColourMul); then every node's model instance (the
 // model reference of the object) gets its "transparency" constants set to their own values times the

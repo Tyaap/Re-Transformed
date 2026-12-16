@@ -64,8 +64,7 @@ void SeDefinitionAnimationStreamNode::OnRegisterAttributes(SeAttribute*, SeMenu*
 // and keeps it. A missing one is reported with the node's name.
 int SeDefinitionAnimatorNode::OnCreatedObjectFromFile()
 {
-	const unsigned int uid = m_uid;
-	const SlResPtr<SlSkeleton> skeleton = SlResourceDatabase::FindResourceByHash<SlSkeleton>(uid, SlStringIdHash<11>::Calc("SlSkeleton", kFnvOffsetBasis) >> 4, 1);
+	const SlResPtr<SlSkeleton> skeleton = SlResourceDatabase::FindResourceByHash<SlSkeleton>(m_uid, SlStringIdHash<11>::Calc("SlSkeleton", kFnvOffsetBasis) >> 4, 1);
 	if (skeleton.Get() != 0)
 	{
 		m_pSkeleton = SlResPtr<SlSkeleton>(skeleton);

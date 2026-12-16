@@ -336,25 +336,10 @@ void SaveGameFileSystemCommon::SetSave(SeMemoryCardSave* save)
 {
 	if (m_pSaveBuffer != 0)
 	{
-		MemFree(m_pSaveBuffer);
+		delete m_pSaveBuffer;
 		m_pSaveBuffer = 0;
 	}
-	if (g_pGlobalAllocator == 0)
-	{
-		g_pGlobalAllocator = GetGlobalAllocator();
-	}
-	SeMemoryCardBuffer* const buffer = static_cast<SeMemoryCardBuffer*>(g_pGlobalAllocator->Alloc(sizeof(SeMemoryCardBuffer), 4, 0, 0));
-	if (buffer != 0)
-	{
-		buffer->memory = 0;
-		buffer->header = 0;
-		buffer->fileData = 0;
-		buffer->gameData = 0;
-		buffer->dataSize = 0;
-		buffer->fileSize = 0;
-		buffer->allocSize = 0;
-	}
-	m_pSaveBuffer = buffer;
+	m_pSaveBuffer = new SeMemoryCardBuffer;
 	const unsigned int size = save->GetSaveDataSize();
 	if (size > 0)
 	{
