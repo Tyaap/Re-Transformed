@@ -904,25 +904,28 @@ void NavRacingLineLocation::ClearBigSearchRequestCount()
 int NavRacingLineLocation::CheckForBest(const SlSimdMath::SlVector4& position, Siff::NavData::NavRacingLine* racingLine, int segment, float& bestDistance,
 	int& best, unsigned int include, unsigned int exclude)
 {
+	const float closest = bestDistance;
 	const Line* const line = racingLine;
 	const Link* const link = line->m_pSegments[segment].m_pLink;
+	const int next = NextSegment(line, segment);
 	if (include != 0xFFFFFFFF && ((include & link->m_pFrom->m_lineFlags) == 0 || (exclude & link->m_pFrom->m_lineFlags) != 0))
 	{
 		return 0;
 	}
-	if (SlSimdMath::Dot3(SlSimdMath::SlVec(position) - SlSimdMath::SlVec(link->m_pFrom->m_position), SlSimdMath::SlVec(link->m_forward)).X() < 0.0f)
+	const SlSimdMath::SlVec zero = SlSimdMath::SlVec(SlSimdMath::SlSimdFloat(0.0f));
+	if (!(SlSimdMath::Dot3(SlSimdMath::SlVec(position) - SlSimdMath::SlVec(link->m_pFrom->m_position), SlSimdMath::SlVec(link->m_forward)).X() >= zero.X()))
 	{
 		return 0;
 	}
-	const Link* const nextLink = line->m_pSegments[NextSegment(line, segment)].m_pLink;
-	if (0.0f <SlSimdMath::Dot3(SlSimdMath::SlVec(position) - SlSimdMath::SlVec(nextLink->m_pFrom->m_position), SlSimdMath::SlVec(nextLink->m_forward)).X())
+	const Link* const nextLink = line->m_pSegments[next].m_pLink;
+	if (!(SlSimdMath::Dot3(SlSimdMath::SlVec(position) - SlSimdMath::SlVec(nextLink->m_pFrom->m_position), SlSimdMath::SlVec(nextLink->m_forward)).X() <= zero.X()))
 	{
 		return 0;
 	}
 	const float t = Line3::GetClosestPointOnLine(link->m_crossSectionStart, link->m_crossSectionEnd, position);
 	const float distance = SlSimdMath::LengthSq3(SlSimdMath::SlVec(position)
 		- SlSimdMath::SlVec(Line3::GetPointOnLineLimited(link->m_crossSectionStart, link->m_crossSectionEnd, t))).X();
-	if (bestDistance > distance)
+	if (closest > distance)
 	{
 		bestDistance = distance;
 		best = segment;
@@ -940,16 +943,18 @@ int NavRacingLineLocation::CheckForBest(CheckForBestParams& params)
 	const float bestDistance = params.m_bestDistance;
 	const float bestBehindDistance = params.m_bestBehindDistance;
 	const Link* const link = line->m_pSegments[params.m_segment].m_pLink;
+	const int next = NextSegment(line, params.m_segment);
 	if (params.m_include != 0xFFFFFFFF && ((params.m_include & link->m_pFrom->m_lineFlags) == 0 || (params.m_exclude & link->m_pFrom->m_lineFlags) != 0))
 	{
 		return 0;
 	}
-	if (SlSimdMath::Dot3(SlSimdMath::SlVec(params.m_position) - SlSimdMath::SlVec(link->m_pFrom->m_position), SlSimdMath::SlVec(link->m_forward)).X() < 0.0f)
+	const SlSimdMath::SlVec zero = SlSimdMath::SlVec(SlSimdMath::SlSimdFloat(0.0f));
+	if (!(SlSimdMath::Dot3(SlSimdMath::SlVec(params.m_position) - SlSimdMath::SlVec(link->m_pFrom->m_position), SlSimdMath::SlVec(link->m_forward)).X() >= zero.X()))
 	{
 		return 0;
 	}
-	const Link* const nextLink = line->m_pSegments[NextSegment(line, params.m_segment)].m_pLink;
-	if (0.0f <SlSimdMath::Dot3(SlSimdMath::SlVec(params.m_position) - SlSimdMath::SlVec(nextLink->m_pFrom->m_position), SlSimdMath::SlVec(nextLink->m_forward)).X())
+	const Link* const nextLink = line->m_pSegments[next].m_pLink;
+	if (!(SlSimdMath::Dot3(SlSimdMath::SlVec(params.m_position) - SlSimdMath::SlVec(nextLink->m_pFrom->m_position), SlSimdMath::SlVec(nextLink->m_forward)).X() <= zero.X()))
 	{
 		return 0;
 	}

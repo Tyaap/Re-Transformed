@@ -181,13 +181,10 @@ void RacerCollisionResponseCar::Process(SlCollisionResult* result, SlBody* body,
 		}
 		if (m_runningTime < kTenth)
 		{
-			float ratio = static_cast<float>(m_runningTime / kTenth);
+			const float ratio = static_cast<float>(m_runningTime / kTenth);
 			blend = 1.0f;
-			ratio = static_cast<float>((1.0f - ratio) * kFivePercent + ratio);
-			if (ratio < scale)
-			{
-				scale = ratio;
-			}
+			const double eased = (1.0f - ratio) * kFivePercent + ratio;
+			scale = static_cast<float>(scale > eased ? eased : scale);
 		}
 		if (blend > 0.0f)
 		{
