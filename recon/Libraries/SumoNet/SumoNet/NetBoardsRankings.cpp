@@ -52,7 +52,7 @@ void NetBoardsRankings::Init(SumoNet::NetMatch* match, NetBoardsRankingsData* da
 	m_state = kState_Reading;
 	m_mode = 1;
 	m_readIndex = 0;
-	m_readUser.Read(m_locals, data, 0, 1);
+	m_readUser.Read(m_locals, data, 1, 0);
 	m_orderFlags &= ~static_cast<unsigned int>(kFlag_OrderChanged | kFlag_OrderFinal);
 }
 

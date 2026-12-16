@@ -120,7 +120,7 @@ void PickupMagnet::Reset()
 
 void WeaponPodMagnetSetup::VehicleParams::Serialise(SlXMLAttribute* attribute, unsigned int mode, const char* name)
 {
-	SlXMLAttribute* const section = SlXML::AccessAttribute(attribute, name, mode, 0);
+	SlXMLAttribute* const section = SlXML::AccessAttribute(attribute, name, mode, 1);
 	if (section != 0)
 	{
 		SlXML::AccessGap(section, "DetectionCone", mode);

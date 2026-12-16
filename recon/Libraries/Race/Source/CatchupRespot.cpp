@@ -227,8 +227,8 @@ void CatchupRespotInstanceNode::RespotRacer(Racer* racer, NavRacingLineLocation*
 {
 	SlSimdMath::SlVector4 position;
 	SlSimdMath::SlVec(location->m_position).Store(&position.X());
-	SlSimdMath::SlVector4 crossSection;
-	location->GetTrackUp(&crossSection);
+	SlSimdMath::SlVector4 up;
+	location->GetTrackUp(&up);
 	SlSimdMath::SlVector4 direction;
 	location->GetTrackDir(&direction);
 	if (&racer->m_lineTracker != 0)
@@ -236,13 +236,13 @@ void CatchupRespotInstanceNode::RespotRacer(Racer* racer, NavRacingLineLocation*
 		racer->RequestRespot(RespotReason_OffTrack, m_driveMode, m_lap);
 		racer->m_respotBlend = 1.0f;
 		SlSimdMath::SlVec(position).Store(&racer->m_respotPosition.X());
-		SlSimdMath::SlVec(crossSection).Store(&racer->m_respotAxisA.X());
+		SlSimdMath::SlVec(up).Store(&racer->m_respotAxisA.X());
 		SlSimdMath::SlVec(direction).Store(&racer->m_respotAxisB.X());
 		racer->m_respotGiven = 1;
 	}
 	else
 	{
-		racer->DoRespot(position, crossSection, direction, 1.0f, false, 9, -1, 3);
+		racer->DoRespot(position, direction, up, 1.0f, false, 9, -1, 3);
 	}
 }
 

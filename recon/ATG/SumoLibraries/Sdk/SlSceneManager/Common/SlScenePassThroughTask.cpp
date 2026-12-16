@@ -30,7 +30,7 @@ void SlScenePassThroughTask::SetAlphaBlend(unsigned int blend)
 	m_blend = blend;
 }
 
-// The source copied onto the target through the pass-through material (its half-texel offset
+// The source copied onto the target through the pass-through material (the target's half-texel offset
 // in the constants), alpha blended when the task is set to.
 void SlScenePassThroughTask::Process(SlRenderContext& context, SlSceneManager*)
 {
@@ -48,7 +48,7 @@ void SlScenePassThroughTask::Process(SlRenderContext& context, SlSceneManager*)
 	float* const constants = m_material->LockConstants(context, 0);
 	int width;
 	int height;
-	m_source->m_platform.GetSize(&width, &height);
+	m_renderTarget.m_colour[0].m_texture->m_platform.GetSize(&width, &height);
 	constants[0] = 0.5f / static_cast<float>(width);
 	constants[1] = 0.5f / static_cast<float>(height);
 	constants[2] = 0.0f;

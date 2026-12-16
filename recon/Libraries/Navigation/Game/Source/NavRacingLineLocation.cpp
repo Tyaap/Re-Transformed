@@ -401,10 +401,8 @@ NavRacingLineLocation* NavRacingLineLocation::LocalToWorldSurface()
 	}
 	const Seg* const segments = line->m_pSegments;
 	// the two links' surface points, blended along the segment
-	SlSimdMath::SlVector4 from;
-	SlSimdMath::SlVector4 to;
-	segments[segment].m_pLink->GetPositionOnSurface(m_across, &from, 0);
-	segments[next].m_pLink->GetPositionOnSurface(m_across, &to, 0);
+	const SlSimdMath::SlVector4 from = segments[segment].m_pLink->GetPositionOnSurface(m_across, 0);
+	const SlSimdMath::SlVector4 to = segments[next].m_pLink->GetPositionOnSurface(m_across, 0);
 	const float along = m_along;
 	m_position = SlSimdMath::SlVec::Splat(1.0f - along) * from + SlSimdMath::SlVec::Splat(along) * to;
 	return this;

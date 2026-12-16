@@ -680,8 +680,7 @@ void NavObjectCluster::PlotRoute(float* lineOffset)
 					m_pLastSlice = 0;
 					return;
 				}
-				SlVector4 position;
-				segment->m_pLink->GetPositionOnSurface(segment->GetRacingLineAcross(lineOffset), &position, 0);
+				const SlVector4 position = segment->m_pLink->GetPositionOnSurface(segment->GetRacingLineAcross(lineOffset), 0);
 				slice->m_trackDist = waypointDist;
 				slice->m_type = NavObjectSearchSlice::eSliceType_Waypoint;
 				slice->m_centre = position;
