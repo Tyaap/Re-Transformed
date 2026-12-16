@@ -10,6 +10,7 @@
 #include "SlThreadGate.h"
 #include "SlAudio_WwiseCallBackObject.h"
 #include "SlCore/Common/SlDebug.h"
+#include "SlMemory/Common/SlMemory.h"
 #include "SlAudio_Wwise/PcDx9/SlAudio_Wwise_Platform.h"
 #include <AK/MotionEngine/Common/AkMotionEngine.h>
 #include <AK/Plugin/AkAudioInputSourceFactory.h>

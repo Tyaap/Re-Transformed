@@ -275,7 +275,7 @@ bool GameEffectAnimation::AddAnimation(unsigned int uid, int loop)
 
 SePtr<SeNodeBase> GameEffectAnimation::GetAnimInstanceForStreamID(int index)
 {
-	if (static_cast<unsigned int>(index) < m_streamCount)
+	if (index < static_cast<int>(m_streamCount))
 	{
 		return SePtr<SeNodeBase>(m_streams[index].Get());
 	}

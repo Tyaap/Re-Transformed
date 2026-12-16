@@ -2,6 +2,7 @@
 #include "SlFileSystemEntry.h"
 #include "SlFileDevice.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SlMemory/Common/SlMemory.h"
 #include <vector>
 
 namespace
@@ -159,20 +160,12 @@ SlFileDirectory::~SlFileDirectory()
 {
 	for (unsigned int i = 0; i < m_files.size(); ++i)
 	{
-		if (m_files.at(i) != 0)
-		{
-			m_files.at(i)->~SlFileSystemEntry();
-			operator delete(m_files.at(i));
-		}
+		delete m_files.at(i);
 	}
 	m_files.clear();
 	for (unsigned int i = 0; i < m_directories.size(); ++i)
 	{
-		if (m_directories.at(i) != 0)
-		{
-			m_directories.at(i)->~SlFileDirectory();
-			operator delete(m_directories.at(i));
-		}
+		delete m_directories.at(i);
 	}
 	m_directories.clear();
 }
