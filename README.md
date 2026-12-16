@@ -21,11 +21,11 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 |---|--:|--:|--:|--:|--:|
 | Engine (`ATG\SumoEngine`) | 13 | 149 | 197 | 3,156 | 50,394 |
 | Engine libraries (`ATG\SumoLibraries`) | 19 | 271 | 409 | 3,390 | 103,186 |
-| Game libraries (`Libraries\`) | 13 | 697 | 1,126 | 12,267 | 323,362 |
+| Game libraries (`Libraries\`) | 13 | 697 | 1,126 | 12,267 | 323,365 |
 | Game (`Game\`) | 1 | 138 | 4 | 34 | 1,980 |
 | External libraries (`ExternalLibraries\`) | 3 | 81 | 28 | 950 | 32,876 |
 | Tools (`Tools\`) | 0 | 1 | 5 | 19 | 232 |
-| **Total** | **49** | **1,337** | **1,769** | **19,816** | **512,030** |
+| **Total** | **49** | **1,337** | **1,769** | **19,816** | **512,033** |
 
 ## Enhancements over the original
 

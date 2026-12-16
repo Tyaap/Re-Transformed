@@ -1264,7 +1264,7 @@ void WeaponObject_Rocket::Init_Rocket(WeaponLaunchProperties* props, SlSimdMath:
 				m_pWeaponObject->m_pOwnerRacer->m_services.GetService(ServiceHash_TARGETING));
 			if (lockOn != 0)
 			{
-				m_pTarget = lockOn->m_targetingAllowed == 0 ? 0 : lockOn->m_pTargetRacer;
+				m_pTarget = lockOn->m_targetingAllowed != 0 ? lockOn->m_pTargetRacer : 0;
 			}
 		}
 		if (m_pTarget != 0)
@@ -1393,7 +1393,8 @@ void WeaponObject_Rocket::Init_Rocket(WeaponLaunchProperties* props, SlSimdMath:
 		m_offset = location->m_across;
 		if (setup->m_targetOffsetRandMin != 0.0f || setup->m_targetOffsetRandMax != 0.0f)
 		{
-			float offset = m_offset + (0.5f - RandGame.genrand_f32(setup->m_targetOffsetRandMin, setup->m_targetOffsetRandMax));
+			const float spread = 0.5f - RandGame.genrand_f32(setup->m_targetOffsetRandMin, setup->m_targetOffsetRandMax);
+			float offset = m_offset + spread;
 			if (offset < 0.0f)
 			{
 				offset = 0.0f;
