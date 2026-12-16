@@ -31,8 +31,8 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 
 - **Uncapped frame rate.** No more 60 fps lock. Set an optional limit with `maxfps`.
 - **Any refresh rate.** Full screen uses the desktop's refresh rate. `vsync` is now in `<screenmode>`.
-- **Smooth motion.** Everything on screen moves smoothly at any frame rate, including cars, cameras, particles, water, the HUD and menus.
-- **Faster physics.** Physics runs at 240 Hz by default (`physicsrate`, 60 to 480 Hz), so handling and controls feel the same at any frame rate. The rest of the game still runs at 60 Hz, so races play as before.
+- **Smooth motion.** Everything on screen moves smoothly at any frame rate, including cars, cameras, particles, water, boat wakes and shadows, the mini map, the HUD and menus.
+- **Faster ticks.** The whole game updates 240 times a second by default (`physicsrate`, 60 to 480 Hz), including physics, controls, the AI, weapons, cameras and the race. Input is read at every tick, so handling and controls feel the same at any frame rate and no menu key press is missed. Timings tuned for 60 Hz are converted, and the few parts that need 60 Hz still run at 60 Hz, so races play as before.
 - **Pipelined frames.** The game prepares the next frame while the last one is drawn. In the benchmark race, four-player split screen went from 60 to 85 fps and single player from 117 to 148 fps.
 - **Faster rendering.** Skinning runs on worker threads.
 - **Vulkan renderer.** By default the game runs on Vulkan through the built-in [DXVK](https://github.com/doitsujin/dxvk), falling back to Direct3D 9 if needed. It's tuned for this game: in the benchmark race on integrated AMD graphics it averaged 114 fps, against 98 on Direct3D 9. `resizablebar` uses cached memory for the car meshes.
@@ -43,7 +43,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Sharp on scaled desktops.** Windows no longer stretches the game. A window's size is now in real pixels, so it can look smaller than before.
 - **Skip the intro.** `skipintro` skips the logo and attract movies.
 - **Up-to-date build.** Builds with Visual Studio 2026 and the Windows SDK alone, without the old DirectX SDK. zlib is updated to 1.3.1. Needs Windows 10 or 11.
-- **Automated tests.** Unit tests (`tests\run_tests.bat`) and game test runs (`tests\run_game_tests.ps1`) check frame pacing, flicker, game speed and the HUD in real races and menus. `tests\scheduler_sweep.ps1` tests the game loop under heavy load. Tests never touch your Steam save.
+- **Automated tests.** Unit tests (`tests\run_tests.bat`) and game test runs (`tests\run_game_tests.ps1`) check frame pacing, flicker, game speed, the HUD and menu input in real races and menus. `tests\scheduler_sweep.ps1` tests the game loop under heavy load. Tests never touch your Steam save.
 
 ## Settings
 
@@ -58,7 +58,7 @@ Settings marked **new** are not in the original game, and **changed** means the 
 |---|---|---|
 | `language` | 0 English, 1 French, 2 German, 3 Italian, 4 Spanish | the system's language |
 | `skipintro` | **new.** 1 starts without the logo and attract movies | 0 |
-| `physicsrate` | **new.** Physics ticks for each of the game's 60 Hz updates, 1 to 8. 1 is the original physics (60 Hz) and 4 is 240 Hz | 4 |
+| `physicsrate` | **new.** Game ticks for each of the original's 60 Hz updates, 1 to 8. 1 is the original's 60 Hz and 4 is 240 Hz. Each tick runs the whole update: physics, controls, the AI and the race | 4 |
 
 ### `<device>`
 
