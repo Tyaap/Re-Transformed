@@ -133,6 +133,9 @@ void SlBarrelRoll::CopyFrom(SlBarrelRoll* other)
 		m_ramps[r] = other->m_ramps[r];
 		m_ramps[r].m_value = 0.0f;
 	}
+	// not in the original: the current ramp comes with the ramps. The original left it at the new body's 0, so a stunt
+	// waiting on the third ramp at a transform did not start, and played after a later stunt instead
+	m_axis = other->m_axis;
 	Update(0.0f, 0);
 }
 
