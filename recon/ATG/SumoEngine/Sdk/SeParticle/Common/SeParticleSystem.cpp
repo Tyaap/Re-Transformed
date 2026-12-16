@@ -446,8 +446,6 @@ void SeInstanceParticleSystemNode::SetAABB(SlRenderContext&, SeSceneManagerTask*
 {
 	using namespace SlSimdMath;
 	SlAABB_CE box;
-	SlVec(cWAxis).Store(box.m_centre);
-	SlVec(cZero).Store(box.m_extent);
 	const SlVec minimum(bounds.m_min);
 	const SlVec maximum(bounds.m_max);
 	if (MoveMask(CmpLe(minimum, maximum)) == 0xF)

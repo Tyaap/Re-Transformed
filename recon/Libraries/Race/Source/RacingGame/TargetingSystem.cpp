@@ -185,8 +185,6 @@ int TargetingSystem::GetTargetBox(SeWindowNode* window, Racer* racer, SlSimdMath
 {
 	using namespace SlSimdMath;
 	SlAABB_CE box;
-	SlVec(SlVec(cWAxis).m).Store(box.m_centre);
-	SlVec(SlVec(cZero).m).Store(box.m_extent);
 	if (racer != 0)
 	{
 		SlVector4 from;
