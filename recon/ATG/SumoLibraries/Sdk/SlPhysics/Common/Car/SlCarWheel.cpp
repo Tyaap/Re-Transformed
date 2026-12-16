@@ -577,9 +577,9 @@ void CarWheel::CalcTyreCurveAndForces()
 // the forces kept within what stops the contact's slip in one step (scaled by the roll scale)
 void CarWheel::CalcForceStability(float inverseDt)
 {
-	// not in the original: above 60 Hz, what stops the slip in one 60 Hz step (the same force for the same slip as
+	// not in the original: what stops the slip in one 60 Hz step (the same force for the same slip as
 	// at 60 Hz; the slip then dies away over a 60 Hz step's time). A limit of one tick allowed up to 4 times the
-	// force at small slips: more grip, quicker starts and a sharper turn-in than the original. Exact at 60 Hz
+	// force at small slips: more grip, quicker starts and a sharper turn-in than the original
 	inverseDt = inverseDt * SeTickRate::N();
 	if (m_rollScale != 0.0f)
 	{

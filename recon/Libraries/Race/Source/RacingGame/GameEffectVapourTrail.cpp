@@ -47,6 +47,7 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
+#include <string.h>
 
 class SeMenu;
 
@@ -61,15 +62,28 @@ unsigned int VapourTrailParams_Hash(const void* params, unsigned int hash);
 namespace
 {
 	const unsigned int kTrail_WorldMatrixSize = 64;
-	const unsigned int kRingSize = 20;
+	const unsigned int kNumTrailPoints = VapourTrailPoints::kMaxPoints;
 
-	const unsigned int kNumTrailPoints = 20;
-
-	const unsigned int kMaxVerts = 80;
+	const unsigned int kMaxVerts = kNumTrailPoints * 4;
 
 	const int kNearPlaneSteps = 4;
 	const float kNearPlaneStepsF = 4.0f;
 	const float kShortSegmentSq = 0.0001f;
+
+	// Not in the original, which laid a point each 60 Hz tick in a ring of 20: a point is laid at every tick, and the
+	// ring holds the same stretch of trail. (The drawn trail ends at the last point but one: 18 60 Hz ticks behind the
+	// newest.)
+	unsigned int VapourTrail_Points()
+	{
+		return 18 * SeTickRate::TicksPerBaseTick() + 2;
+	}
+
+	// a segment shorter than this (squared) is not drawn: the original's centimetre in a 60 Hz tick, for a tick's segment
+	float VapourTrail_ShortSegmentSq()
+	{
+		const float n = SeTickRate::N();
+		return kShortSegmentSq * n * n;
+	}
 
 	struct VapourTrailVertex
 	{
@@ -162,12 +176,13 @@ void SeInstanceNodeVapourTrail::OnRegisterAttributes(SeAttribute* attributes, Se
 void SeInstanceNodeVapourTrail::IncNodes()
 {
 	m_ringCount += 1;
-	if (m_ringCount > kRingSize)
+	const unsigned int ringSize = VapourTrail_Points();
+	if (m_ringCount > ringSize)
 	{
-		m_ringCount = kRingSize;
+		m_ringCount = ringSize;
 	}
 	m_ringWrite += 1;
-	if (m_ringWrite >= kRingSize)
+	if (m_ringWrite >= ringSize)
 	{
 		m_ringWrite = 0;
 	}
@@ -206,20 +221,25 @@ namespace
 {
 	// Not in the original: what an update hands to the render thread. An update runs at every tick, so several may
 	// run while a frame is still drawn: the original's two buffers in turn would have the third write into the one
-	// being drawn.
+	// being drawn. The points in use follow it: their positions, then their pairs.
 	struct VapourTrailHandOver
 	{
-		VapourTrailPoints m_points;
 		unsigned int m_count;
 		unsigned int m_tick;
+		unsigned int m_pad[2];
 	};
+	static_assert(sizeof(VapourTrailHandOver) == 16, "the positions after it stay aligned");
+
+	const unsigned int kPairBytes = 2 * sizeof(float);
 }
 
 // render-thread task queued by OnPostUpdate (the original's data named the buffer to draw; now the points themselves)
 void SeInstanceNodeVapourTrail::SetRenderBuffer(SlRenderContext&, void* data)
 {
 	const VapourTrailHandOver* const handed = static_cast<const VapourTrailHandOver*>(data);
-	m_pointBuffers[m_buffer] = handed->m_points;
+	const SlSimdMath::SlVector4* const positions = reinterpret_cast<const SlSimdMath::SlVector4*>(handed + 1);
+	memcpy(static_cast<void*>(m_pointBuffers[m_buffer].m_positions), positions, handed->m_count * sizeof(SlSimdMath::SlVector4));
+	memcpy(m_pointBuffers[m_buffer].m_pairs, positions + handed->m_count, handed->m_count * kPairBytes);
 	m_pointCounts[m_buffer] = handed->m_count;
 	m_bufferTick = handed->m_tick;
 }
@@ -323,7 +343,8 @@ void SeInstanceNodeVapourTrail::OnUpdatedWorldMatrixTask(SlRenderContext&, void*
 
 // with a spiral offset set, the point moves by the offset turned (by the spiral angle, about the
 // direction) into the frame of the direction of travel (right = direction x up, then up again), times the spiral
-// scale. The angle then turns on by the speed and the scale grows by 0.02, up to 2.
+// scale. The angle then turns on by the speed and the scale grows by 0.02, up to 2 (each 60 Hz tick: a tick's part of
+// them, a point being laid at every tick).
 void SeInstanceNodeVapourTrail::AddSpiral(SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& direction)
 {
 	using namespace SlSimdMath;
@@ -340,8 +361,8 @@ void SeInstanceNodeVapourTrail::AddSpiral(SlSimdMath::SlVector4& position, const
 	const SlMat frame = Multiply(spin, SlMat(right, up, forward, SlVec(cWAxis)));
 	const SlVec offset = TransformPoint(SlVec(m_spiralOffset), frame) * m_spiralScale;
 	SetW(offset + SlVec(position), SlVec(cOne)).Store(position);
-	m_spiralAngle += m_spiralSpeed;
-	float scale = m_spiralScale + 0.02f;
+	m_spiralAngle += SeTickRate::PerTick(m_spiralSpeed, SeTickRate::N());
+	float scale = m_spiralScale + SeTickRate::PerTick(0.02f, SeTickRate::N());
 	m_spiralScale = scale;
 	if (scale < 0.0f)
 	{
@@ -389,7 +410,8 @@ void SeInstanceNodeVapourTrail::Decay(float dt)
 		}
 		m_fadeTime = t * range + m_fadeStart;
 	}
-	for (unsigned int i = 0; i < kNumTrailPoints; ++i)
+	const unsigned int ringSize = VapourTrail_Points();
+	for (unsigned int i = 0; i < ringSize; ++i)
 	{
 		*m_points.GetFirst(i) -= 1.0f / m_fadeTime * dt;
 		if (*m_points.GetFirst(i) < 0.0f)
@@ -410,11 +432,12 @@ void SeInstanceNodeVapourTrail::CopyPointsToBuffer()
 	{
 		return;
 	}
+	const unsigned int ringSize = VapourTrail_Points();
 	int index = static_cast<int>(m_ringWrite) - 1;
 	unsigned int written = 0;
 	if (index < 0)
 	{
-		index = kNumTrailPoints - 1;
+		index = ringSize - 1;
 	}
 	bool drawing = false;
 	const float fraction = fmod(*m_points.GetSecond(index), 1.0f);
@@ -425,7 +448,7 @@ void SeInstanceNodeVapourTrail::CopyPointsToBuffer()
 		previous = SetW(SlVec(m_points.m_positions[index]), SlVec(cOne));
 	}
 	unsigned int last = 0xFFFFFFFF;
-	for (int i = 0; i < kNumTrailPoints; ++i)
+	for (unsigned int i = 0; i < ringSize; ++i)
 	{
 		const unsigned int point = static_cast<unsigned int>(index);
 		bool draw = true;
@@ -436,7 +459,7 @@ void SeInstanceNodeVapourTrail::CopyPointsToBuffer()
 		}
 		else
 		{
-			if (!drawing && last <= kNumTrailPoints - 2)
+			if (!drawing && last <= ringSize - 2)
 			{
 				VapourTrailPoints& buffer = m_pointBuffers[m_writeBuffer];
 				SlVector4 lastPosition;
@@ -461,7 +484,7 @@ void SeInstanceNodeVapourTrail::CopyPointsToBuffer()
 		{
 			drawing = false;
 		}
-		else if (draw && written < kNumTrailPoints)
+		else if (draw && written < ringSize)
 		{
 			const SlVec position = SetW(SlVec(m_points.m_positions[point]), SlVec(cOne));
 			VapourTrailPoints& buffer = m_pointBuffers[m_writeBuffer];
@@ -480,7 +503,7 @@ void SeInstanceNodeVapourTrail::CopyPointsToBuffer()
 		--index;
 		if (index < 0)
 		{
-			index = kNumTrailPoints - 1;
+			index = ringSize - 1;
 		}
 	}
 	m_pointCounts[m_writeBuffer] = written;
@@ -492,7 +515,7 @@ void SeInstanceNodeVapourTrail::InsertVerts(SlSimdMath::SlVector4& a, SlSimdMath
 	const float widthScale = m_widthScale;
 	const unsigned int count = m_vertCount;
 	const SlVec d = SlVec(b) - a;
-	if (count >= kMaxVerts || !(0.0001f < Dot3(d, d).X()))
+	if (count >= kMaxVerts || !(VapourTrail_ShortSegmentSq() < Dot3(d, d).X()))
 	{
 		return;
 	}
@@ -552,7 +575,7 @@ bool SeInstanceNodeVapourTrail::SubdivideSegmentNearPlane(int index, SlSimdMath:
 
 	const SlVec delta = SlVec(end) - SlVec(start);
 	static const float kNearPlanePiece = 1.0f / kNearPlaneStepsF;
-	if (LengthSq3(delta).X() > kShortSegmentSq)
+	if (LengthSq3(delta).X() > VapourTrail_ShortSegmentSq())
 	{
 		const SlVec piece = delta * kNearPlanePiece;
 		const float stepV = kNearPlanePiece * (nextV - v);
@@ -1007,7 +1030,7 @@ void SeInstanceNodeVapourTrail::OnPostUpdate()
 		m_time = time;
 		const float age = m_age + dt;
 		m_age = age;
-		if (m_lastPointTime + m_pointInterval < time)
+		if (m_lastPointTime + SeTickRate::PerTick(m_pointInterval, SeTickRate::N()) < time)
 		{
 			SlVector4 point = position;
 			float alpha = static_cast<float>(m_colour >> 24) * 0.00390625f;
@@ -1058,9 +1081,13 @@ void SeInstanceNodeVapourTrail::OnPostUpdate()
 	}
 	CopyPointsToBuffer();
 	VapourTrailHandOver* const handed = static_cast<VapourTrailHandOver*>(SlRenderer::AllocRenderTask(this,
-		&SeInstanceNodeVapourTrail::SetRenderBuffer, sizeof(VapourTrailHandOver)));
-	handed->m_points = m_pointBuffers[m_writeBuffer];
-	handed->m_count = m_pointCounts[m_writeBuffer];
+		&SeInstanceNodeVapourTrail::SetRenderBuffer,
+		sizeof(VapourTrailHandOver) + m_pointCounts[m_writeBuffer] * (sizeof(SlVector4) + kPairBytes)));
+	const unsigned int pointCount = m_pointCounts[m_writeBuffer];
+	SlVector4* const positions = reinterpret_cast<SlVector4*>(handed + 1);
+	memcpy(static_cast<void*>(positions), m_pointBuffers[m_writeBuffer].m_positions, pointCount * sizeof(SlVector4));
+	memcpy(static_cast<void*>(positions + pointCount), m_pointBuffers[m_writeBuffer].m_pairs, pointCount * kPairBytes);
+	handed->m_count = pointCount;
 	handed->m_tick = SeTickRate::g_simTick;
 	RenderCommand_Submit(handed);
 }
@@ -1141,57 +1168,48 @@ void SeInstanceNodeVapourTrail::CreateLocalMaterial(SlRenderContext& context)
 
 namespace
 {
-	// one of the tick's points 'f' of the way to the next (its fade, texture coordinate and age with it)
-	void VapourTrail_PointBetween(VapourTrailPoints& out, unsigned int at, const VapourTrailPoints& points, unsigned int from, float f)
+	// the trail 'at' ticks behind its newest point, between the two points there (their fade, texture coordinate and age too)
+	void VapourTrail_PointAt(VapourTrailPoints& out, unsigned int index, const VapourTrailPoints& tick, unsigned int count, float at)
 	{
 		using namespace SlSimdMath;
-		const SlVec a(points.m_positions[from]);
-		(a + (SlVec(points.m_positions[from + 1]) - a) * f).Store(out.m_positions[at]);
+		unsigned int from = static_cast<unsigned int>(at);
+		from = from > count - 2 ? count - 2 : from;
+		const float f = at - static_cast<float>(from);
+		const SlVec a(tick.m_positions[from]);
+		(a + (SlVec(tick.m_positions[from + 1]) - a) * f).Store(out.m_positions[index]);
 		for (unsigned int k = 0; k < 2; ++k)
 		{
-			const float value = points.m_pairs[from * 2 + k];
-			out.m_pairs[at * 2 + k] = value + (points.m_pairs[from * 2 + 2 + k] - value) * f;
+			const float value = tick.m_pairs[from * 2 + k];
+			out.m_pairs[index * 2 + k] = value + (tick.m_pairs[from * 2 + 2 + k] - value) * f;
 		}
 	}
 
-	// Uncapped: the newest point is where the trail's locator was at the newest tick, but the car is drawn 'behind'
-	// seconds earlier (negative: later, the ticks after the 60 Hz tick having moved it on). The head
-	// moves along the trail's line to the drawn car by the share of the first segment (its two points' ages apart) that
-	// time is, with its texture coordinate (Plan A 5.5); its fade and age stay the newest point's, as the original drew
-	// the newest point at the car on every frame. The original's head faded in from nothing over the first segment, one
-	// tick's travel; the fade ends that far behind the moved head too, at a point of the first segment (the head moved
-	// on) or the second (moved back), as the trail was there. Fading in to point 1 wherever the head was, the fade
-	// stretched and shrank with the frame's place between ticks: the trail behind the car flickered.
-	// Returns the count to draw (one more when the head moved on: point 0 is inside the fade, and the fade's end added).
+	// Not in the original: the head for a frame. The newest point is where the trail's locator was at the newest tick, but
+	// the car is drawn 'behind' ticks earlier: the head moves back along the trail to the drawn car; its fade and age stay
+	// the newest point's, as the original drew the newest point at the car on every frame. The original's head faded in
+	// from nothing over the first segment, a 60 Hz tick's travel: here too, whatever the tick rate and wherever the head is
+	// between two ticks (a fade that stretched and shrank with the frame's place between them made the trail flicker). The
+	// points inside the fade are left out. Returns the count to draw.
 	unsigned int VapourTrail_PinHead(VapourTrailPoints& points, const VapourTrailPoints& tick, unsigned int count, float behind)
 	{
-		const float span = tick.m_positions[1].W() - tick.m_positions[0].W();
-		if (!(span > 0.0001f))
-		{
-			return count;
-		}
-		float t = behind / span;
-		t = t > 1.0f ? 1.0f : (t < -1.0f ? -1.0f : t);
-		VapourTrail_PointBetween(points, 0, tick, 0, t);
+		const float last = static_cast<float>(count - 1);
+		// (the trail has left the car when its newest drawn point is not this tick's: its head stays where it is)
+		float head = tick.m_positions[0].W() > 0.0f || behind < 0.0f ? 0.0f : behind;
+		head = head < last ? head : last;
+		float fadeEnd = head + static_cast<float>(SeTickRate::TicksPerBaseTick());
+		fadeEnd = fadeEnd < last ? fadeEnd : last;
+		VapourTrail_PointAt(points, 0, tick, count, head);
 		points.m_positions[0].W() = tick.m_positions[0].W();
 		points.m_pairs[0] = tick.m_pairs[0];
-		if (t < 0.0f)
+		VapourTrail_PointAt(points, 1, tick, count, fadeEnd);
+		unsigned int drawn = 2;
+		for (unsigned int i = static_cast<unsigned int>(fadeEnd) + 1; i < count; ++i, ++drawn)
 		{
-			const unsigned int drawn = count < kNumTrailPoints ? count + 1 : kNumTrailPoints;
-			for (unsigned int i = drawn - 1; i >= 2; --i)
-			{
-				points.m_positions[i] = tick.m_positions[i - 1];
-				points.m_pairs[i * 2] = tick.m_pairs[i * 2 - 2];
-				points.m_pairs[i * 2 + 1] = tick.m_pairs[i * 2 - 1];
-			}
-			VapourTrail_PointBetween(points, 1, tick, 0, 1.0f + t);
-			return drawn;
+			points.m_positions[drawn] = tick.m_positions[i];
+			points.m_pairs[drawn * 2] = tick.m_pairs[i * 2];
+			points.m_pairs[drawn * 2 + 1] = tick.m_pairs[i * 2 + 1];
 		}
-		if (count >= 3)
-		{
-			VapourTrail_PointBetween(points, 1, tick, 1, t);
-		}
-		return count;
+		return drawn;
 	}
 }
 
@@ -1201,14 +1219,14 @@ void SeInstanceNodeVapourTrail::RenderTask(SlRenderContext& context)
 	{
 		return;
 	}
-	const float behind = -SeTickRate::FrameOffsetSince(m_bufferTick);
-	if (behind != 0.0f && m_pointCounts[m_buffer] >= 2)
+	if (m_pointCounts[m_buffer] >= 2)
 	{
 		// for this draw only: the buffer keeps the tick's points
 		VapourTrailPoints& points = m_pointBuffers[m_buffer];
 		const VapourTrailPoints tick = points;
 		const unsigned int count = m_pointCounts[m_buffer];
-		m_pointCounts[m_buffer] = VapourTrail_PinHead(points, tick, count, behind);
+		const float behind = -SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSince(m_bufferTick));
+		m_pointCounts[m_buffer] = VapourTrail_PinHead(points, tick, count, behind * static_cast<float>(SeTickRate::g_rate));
 		GenerateVerts(context);
 		points = tick;
 		m_pointCounts[m_buffer] = count;
@@ -1248,13 +1266,17 @@ void SeInstanceNodeVapourTrail::RenderTask(SlRenderContext& context)
 	unsigned short* indices;
 	primitive.m_platform.Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
 
-	const unsigned int fade = static_cast<unsigned int>(m_trailParam3C * static_cast<float>(static_cast<int>(count)));
+	// the share of the trail, by vertices, that fades out at its end (not in the original: the head's fade, one segment
+	// long, counts as the 60 Hz tick of points it spans, so that the share is the original's at any tick rate)
+	const unsigned int length = count + 6 * (SeTickRate::TicksPerBaseTick() - 1);
+	const unsigned int fade = static_cast<unsigned int>(m_trailParam3C * static_cast<float>(static_cast<int>(length)));
 	float t = 0.0f;
 	unsigned int processed = 0;
 	if (fade != 0)
 	{
 		const unsigned int half = fade >> 1;
-		const unsigned int pairs = ((fade - 1) >> 1) + 1;
+		unsigned int pairs = ((fade - 1) >> 1) + 1;
+		pairs = pairs < count / 2u ? pairs : count / 2u;
 		processed = pairs * 2;
 		for (unsigned int j = 0; j < pairs; ++j)
 		{

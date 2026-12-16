@@ -14,6 +14,7 @@
 // cup's node, the event grid's position on entry, a flag for the grid scroll finished / started, its target
 // (y, x), its time and length, its step, the grid back in place, a touch, the touch helper, the mouse
 // helper, the area list, and the upgrade's "finished" callback.
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "cUnlockPopupHelper.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
@@ -210,8 +211,10 @@ void cUnlockPopupHelper::UpdateFocus()
 	}
 	else
 	{
-		m_focusStepX = (grid->m_x - m_focusX) / (m_focusLength / m_focusTime);
-		m_focusStepY = (grid->m_y - m_focusY) / (m_focusLength / m_focusTime);
+		// not in the original: a 60 Hz tick's share of the way left, for a tick's length (the menus update at every tick)
+		const float share = SeTickRate::FractionToTarget(m_focusTime / m_focusLength, SeTickRate::N());
+		m_focusStepX = (grid->m_x - m_focusX) * share;
+		m_focusStepY = (grid->m_y - m_focusY) * share;
 		grid->m_x -= m_focusStepX;
 		grid->m_y -= m_focusStepY;
 	}

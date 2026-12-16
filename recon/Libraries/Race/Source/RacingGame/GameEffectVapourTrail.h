@@ -1,5 +1,6 @@
 #pragma once
 #include "SeCore/Common/SePtr.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 
 class SE_RTTI;
@@ -35,9 +36,12 @@ namespace SlSimdMath { class SlVector4; }
 class VapourTrailPoints
 {
 public:
+	// room for the points of the highest tick rate: one is laid at every tick (VapourTrail_Points; the original's 20)
+	enum { kMaxPoints = 18 * (SeTickRate::kMaxRate / SeTickRate::kBaseRate) + 2 };
+
 	VapourTrailPoints()
 	{
-		for (int i = 0; i < 20; ++i)
+		for (int i = 0; i < kMaxPoints; ++i)
 		{
 			SlSimdMath::SlVec(g_SlVector4_Zero).Store(m_positions[i]);
 			m_pairs[i * 2] = 0.0f;
@@ -49,8 +53,8 @@ public:
 	float* GetFirst(unsigned int);  // 0x0069E290
 	float* GetSecond(unsigned int);  // 0x0069E2B0
 
-	SlSimdMath::SlVector4 m_positions[20]; // +0x0
-	float m_pairs[40]; // +0x140
+	SlSimdMath::SlVector4 m_positions[kMaxPoints]; // +0x0
+	float m_pairs[kMaxPoints * 2]; // +0x140
 };
 
 #include "SlSceneManager/Common/SlSceneRef.h"
@@ -159,8 +163,8 @@ public:
 	SlSimdMath::SlVector4 m_lastPoint; // +0x790
 	SlSimdMath::SlVector4 m_currentPoint; // +0x7A0
 	SlSimdMath::SlVector4 m_lastNormal; // +0x7B0
-	SlSimdMath::SlVector4 m_verts[80]; // +0x7C0
-	SlColour<0, 1, 2, 3> m_vertColours[80]; // +0xCC0
+	SlSimdMath::SlVector4 m_verts[VapourTrailPoints::kMaxPoints * 4]; // +0x7C0
+	SlColour<0, 1, 2, 3> m_vertColours[VapourTrailPoints::kMaxPoints * 4]; // +0xCC0
 	unsigned int m_pointCounts[2]; // +0xE00
 	unsigned int m_vertCount; // +0xE08
 	SeInstanceTransformNode* m_pAttachNode; // +0xE0C

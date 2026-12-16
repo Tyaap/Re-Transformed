@@ -374,7 +374,8 @@ void GameCamera::Update(float dt)
 	{
 		if (physics->m_running == 0)
 		{
-			dt = 1.0f / 60.0f;
+			// (the original's 1/60 s an update; above 60 Hz the cameras update at every tick: the tick's)
+			dt = SeTickRate::PartN(SeTickRate::kPart_World) / 60.0f;
 		}
 	}
 	else if (physics->m_running == 0)

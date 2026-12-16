@@ -190,7 +190,7 @@ void BehaviourAIPlaneNights::UpdateSteering(float&, float&)
 	// have decayed over it)
 	const float n = SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
 	const float decay = SeTickRate::Factor(inertia, n);
-	const float pushScale = n == 1.0f ? 1.0f : (1.0f - decay) / (1.0f - inertia);
+	const float pushScale = (1.0f - decay) / (1.0f - inertia);
 	if (Sqrt(Dot3(SlVec(m_flightVelocity), SlVec(m_flightVelocity))).X() > 0.001f)
 	{
 		(SlVec::Splat(decay) * m_flightVelocity).Store(m_flightVelocity);

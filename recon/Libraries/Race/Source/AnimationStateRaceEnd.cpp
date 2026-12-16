@@ -7,6 +7,7 @@
 #include "AnimationStateRaceEndApplause.h"
 #include "AnimationStateRaceEndLose.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "GenHashTable_AnimationHashes.h"
 #include "SuMTRand.h"
@@ -166,7 +167,10 @@ bool AnimationStateRaceEndLose::UpdateAnimWeights(float deltaTime)
 
 				if (m_nextChangeTime <= 0.0f)
 				{
-					if (roll <= m_variantProbability)
+					// not in the original: the chance and its growth in a 60 Hz tick, for this update's length (the racers'
+					// animators update once a 60 Hz tick, those of the end sequence, AnimSequenceManager, at every tick)
+					const float n = SeTickRate::NForDt(deltaTime);
+					if (roll <= SeTickRate::FractionToTarget(m_variantProbability, n))
 					{
 						m_currentStream = static_cast<int>(RandDraw.genrand_u32() % m_streamList.size());
 						if (m_streamList.size() > static_cast<unsigned int>(kLongListSize))
@@ -181,7 +185,7 @@ bool AnimationStateRaceEndLose::UpdateAnimWeights(float deltaTime)
 					}
 					else
 					{
-						m_variantProbability *= kProbabilityGrowth;
+						m_variantProbability *= SeTickRate::Factor(kProbabilityGrowth, n);
 					}
 				}
 

@@ -23,11 +23,11 @@ namespace
 
 	// Not in the original: the damping of a step dt long. The original's 1 - dt * damping (clamped) is for a step
 	// of a 60 Hz tick (dt / n, the step's length at 60 Hz); a tick n long takes it to the power n, so the
-	// velocity lost each second is the same at every rate. Exact at 60 Hz (n = 1).
+	// velocity lost each second is the same at every rate.
 	float SlBody_StepDamping(float dt, float rate)
 	{
 		const float n = SeTickRate::N();
-		float damping = 1.0f - (n == 1.0f ? dt : dt / n) * rate;
+		float damping = 1.0f - dt / n * rate;
 		if (damping < 0.0f)
 		{
 			damping = 0.0f;

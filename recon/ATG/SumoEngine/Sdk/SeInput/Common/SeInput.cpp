@@ -29,8 +29,8 @@ void SeInputManager::OnDeleteObjects()
 // Runs the input library's frame before the engine's update.
 void SeInputManager::OnPreUpdate()
 {
-	// not in the original: above 60 Hz, every tick (SeTickRate.h), the input's views made (SlInput.h)
-	SlInput_SetViewsOn(SeTickRate::TicksPerBaseTick() > 1 && SeTickRate::g_tickLoop != 0 ? 1u : 0u);
+	// not in the original: at every tick (SeTickRate.h), the input's views made (SlInput.h)
+	SlInput_SetViewsOn(SeTickRate::g_tickLoop != 0 ? 1u : 0u);
 	SlInput::Update();
 	SlInput_EndRead(SeTickRate::IsFirstStepOfTick() ? 1u : 0u);
 }

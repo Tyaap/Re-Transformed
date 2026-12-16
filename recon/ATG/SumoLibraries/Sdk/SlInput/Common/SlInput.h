@@ -65,7 +65,7 @@ void SlGamepadVirtual_SetKeyboardDefaults(SlGamepadVirtual_Platform* pad, SlInpu
 // press and release between two 60 Hz ticks is not lost), as a 60 Hz read would have shown them. After each read:
 // SlInput_EndRead (baseRead: the read that begins a 60 Hz tick, whose 60 Hz view is then made); SlInput_UseView swaps
 // the views (1 the tick view, 0 the 60 Hz view; the state starts in the tick view, which the reads run in).
-// Neither does anything while views are off (rate 60, one view).
+// Neither does anything while views are off (outside the tick loop, one view).
 void SlInput_SetViewsOn(unsigned int on);
 void SlInput_EndRead(unsigned int baseRead);
 void SlInput_UseView(unsigned int fast);

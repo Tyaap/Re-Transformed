@@ -861,7 +861,7 @@ void VehicleModel::AddToWorld(SeInstanceNode* parent)
 // for a car, each wheel record's roll node whose physics wheel (the first index of its pair) exists takes the identity turned
 // about x by the wheel's roll as its rotation rows, marked dirty row by row, and is told.
 // Not in the original: a blend toward a target at a rate per second, tuned as "x += (target - x) * rate * dt" at 60 Hz.
-// The parts now follow every physics step (Racer_PartsPerStep), so the blend is the 60 Hz tick's share for a step
+// The parts now follow every physics step (Racer_PhysicsRunning), so the blend is the 60 Hz tick's share for a step
 // dt long (SeTickRate: 1 - (1 - rate / 60)^(dt * 60)).
 static float VehicleModel_Blend(float rate, float dt)
 {
@@ -1657,7 +1657,7 @@ void VehicleModel::UpdateTankTracks(float dt)
 		const float step = kTrackScrollRate * scroll / n;
 		rate = (step - floorf(step + 0.5f)) * n / dt;
 	}
-	m_trackScroll = (n == 1.0f ? kTrackScrollRate * scroll : rate * dt) + m_trackScroll;
+	m_trackScroll = rate * dt + m_trackScroll;
 	const SeGraphNode* const root = m_pEntity;
 	if (root != 0 && (root->m_nodeFlags & SeNodeBaseFlag_EnableRender) != 0 && m_trackMaterial.m_pMaterial.Get() != 0)
 	{

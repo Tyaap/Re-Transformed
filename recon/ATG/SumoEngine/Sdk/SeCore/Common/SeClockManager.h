@@ -79,8 +79,7 @@ public:
 // fields (m_frameTime, m_time, m_invFrameTime, m_realFrameTime, m_measuredFrameTime, m_frameSteps) are then shown in
 // one of two views: the 60 Hz view, the 60 Hz tick's own (what the step computed), read by what runs at the 60 Hz
 // tick; and the tick view, one tick's share of it (its frame time the steps the tick runs, m_frameSteps
-// counted in ticks), read by what runs at every tick. Outside the tick loop (and at rate 60, where the two
-// are one) the fields are the 60 Hz view.
+// counted in ticks), read by what runs at every tick. Outside the tick loop the fields are the 60 Hz view.
 // the step just computed is the 60 Hz view (the views come into use: the tick loop)
 void SeClockManager_SaveBaseView();
 // no views: the fields are whatever the clock's step left (the closing pass)

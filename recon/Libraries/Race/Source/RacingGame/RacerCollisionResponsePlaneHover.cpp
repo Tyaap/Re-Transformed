@@ -413,7 +413,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	}
 	// the blends are a 60 Hz step's (SeTickRate: the 60 Hz step's blend, compounded over the step's share)
 	const float n = SeTickRate::N();
-	const float pitchStep = n == 1.0f ? dt * rate : dt / n * rate;
+	const float pitchStep = dt / n * rate;
 	float pitchBlend = pitchStep;
 	if (0.0f > pitchStep)
 	{
@@ -434,7 +434,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	{
 		rollRate = m_pParams->m_yawRollLerp;
 	}
-	const float rollStep = n == 1.0f ? rollRate * dt : rollRate * (dt / n);
+	const float rollStep = rollRate * (dt / n);
 	float rollBlend = rollStep;
 	if (0.0f > rollStep)
 	{

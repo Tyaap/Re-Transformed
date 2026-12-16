@@ -42,12 +42,12 @@
 #include <unordered_map>
 #include "SeCore/Common/SeTickRate.h"
 
-// Not in the original: above 60 Hz (SeTickRate) each physics step clears the listener's hit (Reset(0)), but readers at
+// Not in the original: at every tick (SeTickRate) each physics step clears the listener's hit (Reset(0)), but readers at
 // the 60 Hz tick (drift loss, shunt animations, effects, audio, scoring, respots when held there) read it once in it.
 // The strongest hit of the 60 Hz tick's earlier steps is kept here and shown to those readers after the 60 Hz
 // tick's last step (RacerCollisionListener_RestoreTickHits), as a 60 Hz step would have left it; at the next step
 // the last step's own hit goes back on the listener just before that step's reset, so the reset sees the listener as
-// the step left it. Never used at 60 Hz.
+// the step left it.
 // That is for parts held to the 60 Hz tick by a test (SART_HOLDMASK). With the racers, their services
 // and the world's effects at every tick (RacerTickHits_HeldOnly), they read the listener as each step left it
 // (shown a hit again they would play its effects twice), and the one reader that needs a slower tick (60 Hz), the vehicles'

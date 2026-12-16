@@ -73,8 +73,8 @@ namespace
 	static_assert(sizeof(SkidStreamVertex) == kStreamVertexSize, "skid mark stream vertex");
 	// Not in the original: the skid marks' points are laid at every tick (SeTickRate; Racer::Update, the racer's
 	// part), so a segment holds that many times the original's 64 points and a delta (a display frame's changes) that
-	// many times its two a segment: a mark keeps its length and the segments their count. At rate 60 (or with the
-	// racer's part held) the original's sizes. Set when the marks are made (CarSkidMarks::CarSkidMarks).
+	// many times its two a segment: a mark keeps its length and the segments their count. With the racer's
+	// part held (SART_HOLDMASK) the original's sizes. Set when the marks are made (CarSkidMarks::CarSkidMarks).
 	unsigned int kMaxSegmentVertices = 64;   // points a segment
 	unsigned int kVerticesPerSegment = 128;  // stream vertices a segment (two a point)
 	unsigned int kDeltaVertices = 2;         // points a segment a delta holds

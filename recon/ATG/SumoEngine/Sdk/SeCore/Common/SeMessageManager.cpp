@@ -465,10 +465,9 @@ void SeMessageManager::OnUpdate()
 	}
 	const SlMutexLock lock(m_queueMutex);
 	// not in the original: at every tick (OnOpen). The clock moves on a 60 Hz step at the 60 Hz tick's first
-	// tick, so a tick's time is the clock less the share of the step still to run (none at the 60 Hz tick's last tick,
-	// or at rate 60)
+	// tick, so a tick's time is the clock less the share of the step still to run (none at the 60 Hz tick's last tick)
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
-	const float behind = perBase > 1 && SeTickRate::g_tickLoop != 0
+	const float behind = SeTickRate::g_tickLoop != 0
 		? SeClockManager_BaseFrameTime() * static_cast<float>(perBase - 1 - SeTickRate::g_fastTick) / static_cast<float>(perBase) : 0.0f;
 	SeMessageBase* message = static_cast<SeMessageBase*>(m_queue.Last());
 	for (;;)

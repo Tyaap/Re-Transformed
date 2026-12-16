@@ -1,3 +1,4 @@
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameConfig.h"
@@ -286,6 +287,9 @@ void cWorldTourSelectEvent::Update2dMove()
 	}
 	m_time = SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime + m_time;
 	CurrentKeyFrameState* const state = ToolSceneManager()->GetObjectState(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
+	// not in the original: each step is a share of the way left, a 60 Hz tick's, for a tick's length (the menus update at
+	// every tick)
+	const float n = SeTickRate::N();
 	if ((m_twoStages == 0 && m_time >= m_firstTime) || (m_twoStages != 0 && m_time >= m_secondTime && m_secondStage != 0))
 	{
 		state->m_x = m_targetX;
@@ -295,15 +299,15 @@ void cWorldTourSelectEvent::Update2dMove()
 	else if (m_twoStages == 0)
 	{
 		// a straight slide: the rest of the way over the rest of the time
-		m_stepX = (state->m_x - m_targetX) / (m_firstTime / m_time);
-		m_stepY = (state->m_y - m_targetY) / (m_firstTime / m_time);
+		m_stepX = (state->m_x - m_targetX) * SeTickRate::FractionToTarget(m_time / m_firstTime, n);
+		m_stepY = (state->m_y - m_targetY) * SeTickRate::FractionToTarget(m_time / m_firstTime, n);
 		state->m_x = state->m_x - m_stepX;
 		state->m_y = state->m_y - m_stepY;
 	}
 	else
 	{
-		m_stepX = (state->m_x - m_targetX) / (m_firstTime / m_time);
-		m_stepY = (state->m_y - m_targetY) / (m_firstTime / m_time);
+		m_stepX = (state->m_x - m_targetX) * SeTickRate::FractionToTarget(m_time / m_firstTime, n);
+		m_stepY = (state->m_y - m_targetY) * SeTickRate::FractionToTarget(m_time / m_firstTime, n);
 		if (m_time < m_firstTime && m_secondStage == 0)
 		{
 			// the first stage: along the direction
@@ -324,8 +328,8 @@ void cWorldTourSelectEvent::Update2dMove()
 				m_secondStage = 1;
 				m_time = 0.0f;
 			}
-			m_stepX = (state->m_x - m_targetX) / (m_secondTime / m_time);
-			m_stepY = (state->m_y - m_targetY) / (m_secondTime / m_time);
+			m_stepX = (state->m_x - m_targetX) * SeTickRate::FractionToTarget(m_time / m_secondTime, n);
+			m_stepY = (state->m_y - m_targetY) * SeTickRate::FractionToTarget(m_time / m_secondTime, n);
 			if (m_direction == WTBaseNodeInfo::kLink_Up || m_direction == WTBaseNodeInfo::kLink_Down)
 			{
 				state->m_x = state->m_x - m_stepX;

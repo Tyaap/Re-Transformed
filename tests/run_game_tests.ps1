@@ -524,7 +524,7 @@ foreach ($mode in $Modes.Split(",")) {
     # the racer services of the input group ("# svcsteps <time> <steps> <60 Hz updates>" for each kStepService_*:
     # boost, slowdown, weapon effects, drift boost, stunt, air shield, targeting, other): racing above 60 Hz, each
     # must advance at the physics steps (boost, slowdown and drift boost at every step of every car) and not in the
-    # 60 Hz update; at rate 60 never at a step
+    # 60 Hz update
     $svcLines = @([regex]::Matches($text, "(?m)^# svcsteps ([0-9.]+)((?: [0-9]+ [0-9]+)+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($svcLines.Count -gt 0) {
         $svcNames = @("boost", "slowdown", "weapon effects", "drift boost", "stunt", "air shield", "targeting", "other")
@@ -540,11 +540,10 @@ foreach ($mode in $Modes.Split(",")) {
             $parts += "{0} {1:F0}/s at steps, {2:F1}/s at 60 Hz" -f $svcNames[$i], ($svcSteps[$i] / $svcLines.Count), ($svcTicks[$i] / $svcLines.Count)
             # (a service switched on in the 60 Hz update, a weapon effect by a hit, has its first update there: up to
             # 0.5 a second allowed, as a race with many hits has 0.3)
-            if ($rateNow -gt 60) { if ($svcTicks[$i] -gt [math]::Max(($svcSteps[$i] + $svcTicks[$i]) / 100, 0.5 * $svcLines.Count)) { $ok = $false } }
-            elseif ($rateNow -eq 60) { if ($svcSteps[$i] -gt 0) { $ok = $false } }
+            if ($rateNow -gt 0) { if ($svcTicks[$i] -gt [math]::Max(($svcSteps[$i] + $svcTicks[$i]) / 100, 0.5 * $svcLines.Count)) { $ok = $false } }
         }
         # every car's boost, slowdown and drift boost at every step (10 cars, less a few for transforms and finishes)
-        if ($rateNow -gt 60) { foreach ($i in 0, 1, 3) { if ($svcSteps[$i] / $svcLines.Count -lt 0.5 * $rateNow * 8) { $ok = $false } } }
+        if ($rateNow -gt 0) { foreach ($i in 0, 1, 3) { if ($svcSteps[$i] / $svcLines.Count -lt 0.5 * $rateNow * 8) { $ok = $false } } }
         $detail = $(if ($parts.Count -gt 0) { $parts -join "; " } else { "none" })
         if ($racing) { Result $mode "services at steps" $ok $detail } else { $report.Add("    services at steps: " + $detail) }
     }

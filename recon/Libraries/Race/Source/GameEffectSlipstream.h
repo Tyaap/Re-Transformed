@@ -28,6 +28,8 @@ public:
 	SeDefinitionNodeSlipstream();  // 0x0067D080
 };
 
+#include "SeCore/Common/SeTickRate.h"
+
 namespace SlSimdMath { class SlVector4; }
 
 class SlipstreamPoint
@@ -102,7 +104,10 @@ public:
 	void FindTex();  // 0x0067ED50
 	void DrawVerts(SlRenderContext&);  // 0x0067F1D0
 	void RenderTask(SlRenderContext&);  // 0x0067F840
-	void RenderTaskPoints(SlRenderContext&);  // the original RenderTask; RenderTask pins the head first (uncapped)
+	void RenderTaskPoints(SlRenderContext&, unsigned int);  // the original RenderTask; RenderTask pins the head first
+
+	// room for the points of the highest tick rate: one is laid at every tick (Slipstream_Points; the original's 20)
+	enum { kMaxPoints = 19 * (SeTickRate::kMaxRate / SeTickRate::kBaseRate) + 1 };
 
 	char m_unknown160[0x20];
 	int m_started; // +0x180
@@ -117,17 +122,15 @@ public:
 	float m_fadeInTime; // +0x1A4
 	float m_activeTime; // +0x1A8
 	float m_distance; // +0x1AC
-	SlipstreamPoint m_points[20]; // +0x1B0
-	SlipstreamPoint m_drawPoints[2][20]; // +0xF70
+	SlipstreamPoint m_points[kMaxPoints]; // +0x1B0
+	SlipstreamPoint m_drawPoints[2][kMaxPoints]; // +0xF70
 	int m_buildBuffer; // +0x2AF0
 	int m_drawBuffer; // +0x2AF4
 	SlColour<0, 1, 2, 3> m_colour; // +0x2AF8
 	SlSimdMath::SlVector4 m_vectorA; // +0x2B00
 	SlSimdMath::SlVector4 m_vectorB; // +0x2B10
 	char m_unknown2B20[0x10];
-	SlSimdMath::SlVector4 m_vertPositions[400]; // +0x2B30
-	SlColour<0, 1, 2, 3> m_vertColours[400]; // +0x4430
-	SlSimdMath::SlVector4 m_vertUVs[400]; // +0x4A70
+	// (the original's vertices, 400 of them from +0x2B30, are GameEffectSlipstream.cpp's g_Slipstream_vertPositions, shared)
 	SlSimdMath::SlVector4 m_profilePoints[9]; // +0x6370
 	unsigned int m_pointCount; // +0x6400
 	unsigned int m_pendingPoints; // +0x6404
@@ -147,5 +150,7 @@ public:
 	// not in the original (main thread): the points built, handed over with them (m_pointCount and m_length are the
 	// render thread's, as is m_drawPoints[1]; m_drawPoints[0] is built by the update)
 	unsigned int m_builtCount;
+	// not in the original: the points laid since the stream started (its first point faded out: 0)
+	unsigned int m_runPoints;
 	float m_builtLength;
 };

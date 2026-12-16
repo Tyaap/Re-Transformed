@@ -78,7 +78,7 @@ void SlCameraShakePerlinNoiseInstance::Update(const SlCameraPerlinNoise& def, fl
 	pitch = static_cast<float>(SlCameraPerlinNoise::GetPerlinNoise(static_cast<float>(m_time + 20.0), def.m_fPerlinPersistence, octaves) * (def.m_fPitchScale * scale));
 	// Not in the original: the noise clock moves by dt a call, which callers give per 60 Hz step; one that runs at another
 	// step passes it scaled (rate * n) and n, and the smoothing is that step's share (SeTickRate)
-	const float smooth = n == 1.0f ? def.m_fSmooth : SeTickRate::Fraction(def.m_fSmooth, n);
+	const float smooth = SeTickRate::Fraction(def.m_fSmooth, n);
 	const float keep = 1.0f - smooth;
 	const float smoothedPitch = m_previousPitch * keep + smooth * pitch;
 	pitch = smoothedPitch;

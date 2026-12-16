@@ -1416,10 +1416,7 @@ void Cache::UpdateNodes()
 	// node, with the clock's tick view; one that needs a slower tick (60 Hz) holds itself, or its part that does, to it
 	// (SeTickRate::TickPart). The animation jobs the last pass queued are waited for and their scratch memory freed
 	// first (once a display frame in the original, which evaluated once a 60 Hz tick).
-	if (SeTickRate::TicksPerBaseTick() > 1)
-	{
-		SlAnimManager::EndSync();
-	}
+	SlAnimManager::EndSync();
 	for (SeNodeBase** node = nodes.begin(); node != end; ++node)
 	{
 		SceneNodes_Update(*node);

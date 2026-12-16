@@ -330,13 +330,12 @@ namespace SeTickRate
 	// the managers' order, with the clock's tick view (SeClockManager.h): one tick's frame time. The gates are inside
 	// the managers, as deep as they go: a part that needs a slower tick runs at the last tick of each 60 Hz tick (the
 	// first, for what the original did before the steps) in the clock's 60 Hz view: TickPart. The synchronised update
-	// follows the 60 Hz tick's frame for every manager. At rate 60 every tick is both first and last: the original
-	// update.
+	// follows the 60 Hz tick's frame for every manager. At rate 60 every tick is both first and last.
 
 	// The parts of the race's update: each runs at every tick, with the tick's dt and the clock's tick view. kPart_Held
 	// is any part that needs a slower tick (60 Hz); SART_HOLDMASK (a hex mask of the parts, a test switch for bisecting)
 	// holds the others to one too. A held part runs at the 60 Hz tick's last tick (first for a pre-update part) with the
-	// 60 Hz tick's dt and view. At rate 60 every part runs as held: the original update.
+	// 60 Hz tick's dt and view.
 	enum UpdatePart
 	{
 		kPart_Racer,           // the racers' update (Racer::Update)
@@ -351,7 +350,7 @@ namespace SeTickRate
 
 	inline bool PartFast(unsigned int part)
 	{
-		return TicksPerBaseTick() > 1 && part < kPartCount && ((g_partHoldMask >> part) & 1u) == 0;
+		return part < kPartCount && ((g_partHoldMask >> part) & 1u) == 0;
 	}
 
 	// the length in 60 Hz ticks of the steps a part runs at: a tick's, or 1 when the part is held (for its counts
@@ -410,9 +409,8 @@ namespace SeTickRate
 	extern unsigned int g_statHudUpdates;
 
 	// The racer services of the input group (Racer_StepServices: what they hold moves the vehicle or is read by its
-	// step) advance at each physics step above 60 Hz; their update then only does what the display
-	// and the sounds take. Self test, by service (kStepService_*): the steps that advanced a racer's service,
-	// and the 60 Hz updates that advanced it themselves (physics stopped, or rate 60).
+	// step) advance at each physics step; their update then only does what the display and the sounds take. Self test, by service (kStepService_*): the steps that advanced a racer's service,
+	// and the 60 Hz updates that advanced it themselves (physics stopped).
 	enum
 	{
 		kStepService_Boost,

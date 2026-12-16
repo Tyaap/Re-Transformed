@@ -546,8 +546,7 @@ namespace
 	RaceHandlerTestState g_RaceHandler_test = { 0, -1, 0, false };
 
 	// SART_STUNTTEST (SartTestHooks.h): the first car takes its stunts from a keyboard key held by a timed pattern and
-	// read as a local player's stunt stick is (Racer_StepStuntInput: at every physics step above 60 Hz, at the 60 Hz
-	// update at rate 60), its AI's stunt choices dropped (Racer::HandleInputStunt). The key is one the keyboard's
+	// read as a local player's stunt stick is (Racer_StepStuntInput: at every physics step), its AI's stunt choices dropped (Racer::HandleInputStunt). The key is one the keyboard's
 	// virtual pad and the car's control scheme read as a stunt, found by trying each (one for each drive mode's
 	// scheme). A press is made only while the car could start a stunt (in the air, its stunt stick let go, no stunt
 	// running), at a random time within the next 60 Hz tick from the read that saw it could (so presses fall at every

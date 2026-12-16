@@ -199,16 +199,10 @@ void CarPowerslide::UpdateDampSideVelocity(float dt)
 	accel = (accel < 0.0f ? 0.0f : (accel > 1.0f ? 1.0f : accel));
 	const SlVec side(car->m_shapeTransform.row[0]);
 	const float damping = (config->m_mFSideDampingAccel - config->m_mFSideDampingNoAccel) * accel + config->m_mFSideDampingNoAccel;
-	const float force = -Dot3(SlVec(car->m_velocityChange), side).X() * car->m_mass * damping;
-	float amount = force * dt;
+	const float sideMomentum = -Dot3(SlVec(car->m_velocityChange), side).X() * car->m_mass;
+	// (the original's force * dt: the share of the side speed taken, damping * dt at 60 Hz, as a tick's: SeTickRate)
 	const float n = SeTickRate::N();
-	if (n != 1.0f)
-	{
-		// a tick: the side speed kept, 1 - damping * dt at 60 Hz (dt / n), to the power n
-		float keep = 1.0f - damping * (dt / n);
-		keep = keep < 0.0f ? 0.0f : (keep > 1.0f ? 1.0f : keep);
-		amount = -Dot3(SlVec(car->m_velocityChange), side).X() * car->m_mass * (1.0f - powf(keep, n));
-	}
+	const float amount = sideMomentum * SeTickRate::FractionToTarget(damping * (dt / n), n);
 	const SlVector4 impulse(SlVec::Splat(amount) * side);
 	car->ApplyBodyWorldImpulse(impulse, g_SlVector4_Zero);
 }

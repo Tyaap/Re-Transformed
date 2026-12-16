@@ -245,13 +245,12 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 		{
 			const float fade = m_shakeTime / def.m_fLandShakeMaxTime < 0.0f ? 0.0f : (m_shakeTime / def.m_fLandShakeMaxTime > 1.0f ? 1.0f : m_shakeTime / def.m_fLandShakeMaxTime);
 			// Not in the original: the noise moves on by its rate (200 by default: a few steps' loop through the noise) once
-			// a 60 Hz step, so a step of another length moves it once for each 60 Hz step of the shake's time it crosses and
-			// holds its last value between (SeTickRate); at 60 Hz once a call
-			int steps = 1;
-			if (SeTickRate::NForDt(common.m_dt) != 1.0f)
-			{
-				steps = static_cast<int>(floorf(m_shakeTime * 60.0f)) - static_cast<int>(floorf((m_shakeTime - common.m_dt) * 60.0f));
-			}
+			// a 60 Hz step, so a step moves it once for each 60 Hz step that begins in it, counted from the landing, and
+			// holds its last value between (SeTickRate; kRounding: the sum of the steps is not exact)
+			const float kRounding = 0.01f;
+			const float shaken = def.m_fLandShakeMaxTime - m_shakeTime;
+			const int steps = static_cast<int>(ceilf((shaken + common.m_dt) * 60.0f - kRounding)) -
+				static_cast<int>(ceilf(shaken * 60.0f - kRounding));
 			m_shakeTime = m_shakeTime - common.m_dt;
 			float y = m_landNoise.m_previousPitch;
 			float x = m_landNoise.m_previousYaw;

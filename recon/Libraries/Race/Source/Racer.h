@@ -1,4 +1,5 @@
 #pragma once
+#include "SeCore/Common/SeTickRate.h"
 #include "SlCore/Common/SlColour.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlSimd.h"
@@ -343,6 +344,7 @@ public:
 	int TurnToTargetPoint(const SlSimdMath::SlVector4&, float&, unsigned int, unsigned int);  // 0x006B8890
 	int GetDriveMode(unsigned int) const;  // 0x006B8D30
 	void UpdateAccelerationHistory(float);  // 0x006B8D70
+	void ClearAccelerationHistory();  // not in the original (memset there)
 	float CalcTransformationPerc();  // 0x006B8E20
 	void ClearRecordedInputs();  // 0x006B8F40
 	void UpdateCarSetupNoRollingRoad(unsigned int);  // 0x006B91F0
@@ -507,7 +509,9 @@ public:
 	float m_speed; // +0xD81C
 	float m_accelHistorySum; // +0xD820
 	float m_acceleration; // +0xD824
-	float m_accelHistory[30]; // +0xD828
+	// (the original's 30 samples, one a 60 Hz tick: one a tick here, for the same half second)
+	enum { kMaxAccelHistory = 30 * (SeTickRate::kMaxRate / SeTickRate::kBaseRate) };
+	float m_accelHistory[kMaxAccelHistory]; // +0xD828
 	int m_triggeredLightSet; // +0xD8A0
 	unsigned int m_experience; // +0xD8A4
 	int m_gridSlot; // +0xD8A8
@@ -521,12 +525,6 @@ public:
 	int m_replay; // +0xEB98
 	unsigned int m_statusStepped;  // not in the original: the physics steps counted the statuses down (Racer_StepServices)
 	unsigned int m_stuntStepRead;  // not in the original: a physics step set the stunt from the pad (Racer_StepStuntInput)
-	// not in the original: above 60 Hz the acceleration history's samples, one a tick, its window the
-	// original's half second (30 60 Hz ticks), their sum and the next to write (UpdateAccelerationHistory)
-	enum { kAccelFastHistory = 30 * 8 };
-	float m_accelFast[kAccelFastHistory];
-	float m_accelFastSum;
-	unsigned int m_accelFastNext;
 };
 
 class SeGraphNode;

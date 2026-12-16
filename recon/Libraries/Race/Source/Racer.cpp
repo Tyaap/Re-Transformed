@@ -2631,7 +2631,6 @@ void Racer::ResetAtTransform(const SlSimdMath::SlVector4& position, const SlSimd
 }
 
 static void Racer_StepServices(Racer* racer, float dt);
-static int Racer_ServicesPerStep();
 static int Racer_StuntTestRead(Racer* racer, int side);
 
 void Racer::OnPreIntegrate(float deltaTime)
@@ -3582,7 +3581,18 @@ int Racer::GetDriveMode(unsigned int allStarAware) const
 	return m_driveMode;
 }
 
-// a running average of the speed change over the last 30 updates.
+void Racer::ClearAccelerationHistory()
+{
+	m_accelHistoryLast = 0;
+	m_accelHistoryNext = 0;
+	m_speed = 0.0f;
+	m_accelHistorySum = 0.0f;
+	m_acceleration = 0.0f;
+	memset(m_accelHistory, 0, sizeof(m_accelHistory));
+}
+
+// a running average of the speed change over the last 30 60 Hz ticks (a sample an update: 30 of them for each tick
+// in a 60 Hz tick, so the window stays half a second).
 void Racer::UpdateAccelerationHistory(float dt)
 {
 	if (dt == 0.0f)
@@ -3590,29 +3600,6 @@ void Racer::UpdateAccelerationHistory(float dt)
 		return;
 	}
 	const float speed = GetVehicleSpeedMps();
-	// Not in the original: at every tick (the racer's part) a sample a tick, 30 of them for each 60 Hz tick
-	// so the window stays half a second (the average is the speed's change over it); the history of its own
-	// (m_accelFast), up to rate 480
-	if (SeTickRate::PartFast(SeTickRate::kPart_Racer))
-	{
-		unsigned int count = 30 * SeTickRate::TicksPerBaseTick();
-		if (count > kAccelFastHistory)
-		{
-			count = kAccelFastHistory;
-		}
-		if (m_accelFastNext >= count)
-		{
-			m_accelFastNext = 0;
-		}
-		const unsigned int slot = m_accelFastNext;
-		m_accelFastSum -= m_accelFast[slot];
-		m_accelFast[slot] = (speed - m_speed) / dt;
-		m_accelFastSum += m_accelFast[slot];
-		m_accelFastNext = slot + 1 >= count ? 0 : slot + 1;
-		m_acceleration = m_accelFastSum / static_cast<float>(count);
-		m_speed = speed;
-		return;
-	}
 	const float last = m_speed;
 	const unsigned int index = m_accelHistoryNext;
 	m_accelHistoryLast = index;
@@ -3621,9 +3608,10 @@ void Racer::UpdateAccelerationHistory(float dt)
 	const float sum = m_accelHistory[m_accelHistoryLast] + m_accelHistorySum;
 	++m_accelHistoryNext;
 	m_accelHistorySum = sum;
-	m_acceleration = sum / 30.0f;
+	const unsigned int count = SeTickRate::Ticks(30, SeTickRate::PartN(SeTickRate::kPart_Racer));
+	m_acceleration = sum / static_cast<float>(count);
 	m_speed = speed;
-	if (m_accelHistoryNext >= 30)
+	if (m_accelHistoryNext >= count)
 	{
 		m_accelHistoryNext = 0;
 	}
@@ -5166,7 +5154,7 @@ void Racer::InitialiseRacerServices(bool replay)
 	m_steerHistory.Clear();
 	m_coolDown = 0.0f;
 	m_respotDriveMode = 3;
-	memset(&m_accelHistoryLast, 0, 140);
+	ClearAccelerationHistory();
 	m_respotGiven = 0;
 	m_lineTracker.ClearRespot();
 	m_targetDistance = 100.0f;
@@ -5872,7 +5860,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_controlFlip = -1;
 	m_startBoostLevel = 0;
 	m_accelLockout = 0.0f;
-	memset(&m_accelHistoryLast, 0, 140);
+	ClearAccelerationHistory();
 	m_experience = 0;
 	m_steerHistory.Clear();
 	m_bumped = 0;
@@ -5944,12 +5932,6 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_replay = 0;
 	m_statusStepped = 0;
 	m_stuntStepRead = 0;
-	for (unsigned int i = 0; i < kAccelFastHistory; ++i)
-	{
-		m_accelFast[i] = 0.0f;
-	}
-	m_accelFastSum = 0.0f;
-	m_accelFastNext = 0;
 	m_pendingEvents = 0;
 	m_statusController.ClearAllStatus();
 	m_mask |= 4;
@@ -6003,7 +5985,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world
 		.Add(&m_collisionRay);
 	m_services.CreateService(Network_IsNetworkGame() ? "RACERNETWORK" : "RACENETREPLAY", this, 0x104);
-	memset(&m_accelHistoryLast, 0, 140);
+	ClearAccelerationHistory();
 	m_lowLod = 0;
 	m_keepLives = 0;
 	m_launchSetting = 0;
@@ -6125,21 +6107,9 @@ void Racer::OnUpdateNodeTransform(float dt)
 // Not in the original: the vehicle's moving parts (wheels rolled, steered and placed on their rays, props, rudders,
 // wing flaps, thrusters) follow every physics step (SeTickRate), as the body does, so the display's blend between steps
 // moves them smoothly instead of in 60 Hz steps. While physics is stopped they stay in the 60 Hz update.
-static int Racer_PartsPerStep()
+static int Racer_PhysicsRunning()
 {
 	return SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running != 0;
-}
-
-// Not in the original: the racer services that move the vehicle or that its physics step reads (the input group,
-// SeTickRate: ServiceBase::StepService) advance after each physics step while physics runs above 60 Hz, as the
-// 60 Hz update did after its step, and the vehicle's setups are set from them for the next step: the timed statuses,
-// the boosts, the slow downs, the weapon hits' effects, the drift boost and the stunts. They see the step's own
-// collision hit (the listener holds it until the next step's reset; the 60 Hz readers see the 60 Hz tick's strongest,
-// RacerCollisionListener_RestoreTickHits). At rate 60 (one step to the update), or with physics stopped, the 60 Hz
-// update advances them as the original did.
-static int Racer_ServicesPerStep()
-{
-	return SeTickRate::g_rate != SeTickRate::kBaseRate && Racer_PartsPerStep();
 }
 
 // Not in the original: the stunt stick read at every physics step (SeTickRate) for a local player on a pad's or the
@@ -6189,6 +6159,12 @@ static int Racer_StuntTestRead(Racer* racer, int side)
 	return 1;
 }
 
+// Not in the original: the racer services that move the vehicle or that its physics step reads (the input group,
+// SeTickRate: ServiceBase::StepService) advance after each physics step while physics runs, as the 60 Hz
+// update did after its step, and the vehicle's setups are set from them for the next step: the timed statuses,
+// the boosts, the slow downs, the weapon hits' effects, the drift boost and the stunts. They see the step's own
+// collision hit (the listener holds it until the next step's reset; the 60 Hz readers see the 60 Hz tick's strongest,
+// RacerCollisionListener_RestoreTickHits). With physics stopped, the update advances them as the original did.
 static void Racer_StepServices(Racer* racer, float dt)
 {
 	Racer_StepStuntInput(racer);
@@ -6217,7 +6193,7 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 			vehicle->UpdateWheelRoll(dt);
 			vehicle->UpdateWheelTurn(dt);
 			vehicle->UpdateWheelPosition(dt);
-			// with the racer's part held to the 60 Hz tick (SART_HOLDMASK, and rate 60) the skid marks' points are the
+			// with the racer's part held to the 60 Hz tick (SART_HOLDMASK) the skid marks' points are the
 			// 60 Hz update's, and each step draws its own point past them, so the marks reach the wheels every frame;
 			// else each tick lays its point after the step (Racer::Update)
 			if (!SeTickRate::PartFast(SeTickRate::kPart_Racer))
@@ -6318,7 +6294,7 @@ void Racer::Update(float fastDt)
 	const int model = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;
 	if (model != eVehicleType_Transform)
 	{
-		if (!Racer_PartsPerStep())
+		if (!Racer_PhysicsRunning())
 		{
 			// with physics stopped the parts move here, with the racer's part (at every tick, as at each step
 			// while physics runs), the skid marks with them
@@ -7112,7 +7088,7 @@ void Racer::SetDriveMode(eDriveMode mode)
 void Racer::OnPostIntegrate(float deltaTime)
 {
 	// not in the original: the input group's services (SeTickRate), after the step as the 60 Hz update after its own
-	if (Racer_ServicesPerStep())
+	if (Racer_PhysicsRunning())
 	{
 		Racer_StepServices(this, deltaTime);
 	}
@@ -7120,7 +7096,7 @@ void Racer::OnPostIntegrate(float deltaTime)
 	m_services.UpdateServicesPostIntegrate(deltaTime);
 	const int model = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;
 	m_models[model].OnPostIntegrate(deltaTime);
-	if (model != eVehicleType_Transform && Racer_PartsPerStep())
+	if (model != eVehicleType_Transform && Racer_PhysicsRunning())
 	{
 		Racer_UpdateVehicleParts(&m_models[model], model, deltaTime, 0);
 	}

@@ -43,20 +43,49 @@
 #include "SlRender/Common/SlPrimitiveType.h"
 #include "VehicleAudioTweaks.h"
 #include <math.h>
+#include <string.h>
 #include <intrin.h>
 
 class SeMenu;
 
 // The slipstream node's switch, respot and scene tasks: the world matrix, started, in the scene, the point counts, the
-// start time, 20 point records of 0xB0 bytes (two floats cleared on respot), two vectors, the material. Guessed: the
-// names of the members cleared on Init / Start and of the point records' two floats.
+// start time, 20 point records of 0xB0 bytes (more here: Slipstream_Points; two floats cleared on respot), two
+// vectors, the material. Guessed: the names of the members cleared on Init / Start and of the point records' two floats.
 //
 // The scene tasks are queued with SlRenderer::QueueTask, which takes the address of
 // the member function.
 namespace
 {
 	const unsigned int kStream_WorldMatrixSize = 64;
-	const unsigned int kStream_NumPoints = 20;
+
+	// Not in the original, which laid a point each 60 Hz tick in a ring of 20: a point is laid at every tick, and the
+	// ring holds the same stretch of the stream, 19 60 Hz ticks.
+	unsigned int Slipstream_Points()
+	{
+		return 19 * SeTickRate::TicksPerBaseTick() + 1;
+	}
+
+	// the points drawn in a batch, and the room for their vertices (two a profile point and two to join the strips, for
+	// nine profile points)
+	const unsigned int kStream_BatchPoints = 20;
+	const unsigned int kStream_BatchVerts = 400;
+	const unsigned int kStream_MaxVerts = kStream_BatchVerts * (SeTickRate::kMaxRate / SeTickRate::kBaseRate);
+
+	// Render thread: the vertices of the batch being drawn, used up before the next stream's (the original had room for
+	// a batch in each node)
+	SlSimdMath::SlVector4 g_Slipstream_vertPositions[kStream_MaxVerts];
+	SlColour<0, 1, 2, 3> g_Slipstream_vertColours[kStream_MaxVerts];
+	SlSimdMath::SlVector4 g_Slipstream_vertUVs[kStream_MaxVerts];
+
+	// Render thread, not in the original: the points of the stream being drawn. The first two are made for the frame
+	// (Slipstream_PinHead), the rest are the tick's.
+	SlipstreamPoint g_Slipstream_head[2];
+	const SlipstreamPoint* g_Slipstream_rest;
+
+	const SlipstreamPoint& Slipstream_DrawPoint(unsigned int index)
+	{
+		return index < 2 ? g_Slipstream_head[index] : g_Slipstream_rest[index - 2];
+	}
 
 	// the speed (squared) below which the car's forward axis is used, and the scale of the profile's narrowing
 	const double kSlipstreamMinSpeedSq = 0.0001f;
@@ -146,7 +175,8 @@ void SeInstanceNodeSlipstream::OnRegisterAttributes(SeAttribute* attributes, SeM
 void SeInstanceNodeSlipstream::FadeOldPoints(float timeStep)
 {
 	const float fade = timeStep * 5.0f;
-	for (int i = 0; i < 20; ++i)
+	const unsigned int points = Slipstream_Points();
+	for (unsigned int i = 0; i < points; ++i)
 	{
 		SlipstreamPoint& point = m_points[i];
 		const float age = m_time - point.m_birthTime;
@@ -179,57 +209,59 @@ void SeInstanceNodeSlipstream::CopyPointsToDrawBuffer()
 {
 	float length = 0.0f;
 	unsigned int count = 0;
-	if (m_pointsUsed != 0)
+	const int lastPoint = static_cast<int>(Slipstream_Points()) - 1;
+	// not in the original: the points up to the one after the last visible are copied, none when none is visible (the
+	// original copied every point in use)
+	unsigned int shown = 0;
+	for (unsigned int i = 1; i < m_pointsUsed; ++i)
+	{
+		const int index = static_cast<int>(m_nextPoint) - 1 - static_cast<int>(i);
+		if (m_points[index < 0 ? index + lastPoint + 1 : index].m_fade > 1.1920929e-07f)
+		{
+			shown = i + 2;
+		}
+	}
+	if (shown != 0)
 	{
 		int index = m_nextPoint - 1;
 		if (index < 0)
 		{
-			index = 19;
+			index = lastPoint;
 		}
 		const float& newest = m_points[index].m_textureV;
 		const float whole = newest - static_cast<float>(fmod(newest, 1.0f));
 		unsigned int remaining = m_pointsUsed;
-		if (remaining >= kStream_NumPoints)
-		{
-			remaining = kStream_NumPoints;
-		}
-		unsigned int visible = 0;
 		SlSimdMath::SlVec previous = SlSimdMath::SlVec::Zero();
 		for (; remaining != 0; --remaining)
 		{
 			const SlSimdMath::SlVec position(m_points[index].m_position);
-			position.Store(m_drawPoints[m_buildBuffer][count].m_position);
-			for (unsigned int i = 0; i < m_vertsPerPoint; ++i)
-			{
-				m_drawPoints[m_buildBuffer][count].m_vertices[i] = m_points[index].m_vertices[i];
-			}
-			m_drawPoints[m_buildBuffer][count].m_birthTime = m_time - m_points[index].m_birthTime;
-			m_drawPoints[m_buildBuffer][count].m_textureV = m_points[index].m_textureV - whole;
-			m_drawPoints[m_buildBuffer][count].m_flag = m_points[index].m_flag;
-			if (count <= 0)
-			{
-				m_drawPoints[m_buildBuffer][count].m_fade = 0.0f;
-			}
-			else
+			if (count != 0)
 			{
 				length += SlSimdMath::Sqrt(SlSimdMath::LengthSq3(previous - position)).X();
-				const float fade = m_points[index].m_fade;
-				m_drawPoints[m_buildBuffer][count].m_fade = fade;
-				if (fade > 1.1920929e-07f)
+			}
+			if (count < shown)
+			{
+				SlipstreamPoint& point = m_drawPoints[m_buildBuffer][count];
+				position.Store(point.m_position);
+				for (unsigned int i = 0; i < m_vertsPerPoint; ++i)
 				{
-					visible = count + 2;
+					point.m_vertices[i] = m_points[index].m_vertices[i];
 				}
+				point.m_birthTime = m_time - m_points[index].m_birthTime;
+				point.m_textureV = m_points[index].m_textureV - whole;
+				point.m_flag = m_points[index].m_flag;
+				point.m_fade = count == 0 ? 0.0f : m_points[index].m_fade;
 			}
 			previous = position;
 			++count;
 			if (--index < 0)
 			{
-				index = 19;
+				index = lastPoint;
 			}
 		}
-		if (visible <= count)
+		if (shown <= count)
 		{
-			count = visible;
+			count = shown;
 		}
 		if (count != 0)
 		{
@@ -291,7 +323,7 @@ void SeInstanceNodeSlipstream::Stop()
 
 void SeInstanceNodeSlipstream::Respot()
 {
-	for (unsigned int i = 0; i < kStream_NumPoints; ++i)
+	for (unsigned int i = 0; i < kMaxPoints; ++i)
 	{
 		m_points[i].m_fade = 0.0f;
 		m_points[i].m_birthTime = 0.0f;
@@ -463,8 +495,8 @@ void SeInstanceNodeSlipstream::AddVertPair(int index, SlSimdMath::SlVector4&, Sl
 	{
 		fade = 1.0f;
 	}
-	const SlipstreamPoint& point = m_drawPoints[m_drawBuffer][index];
-	const SlipstreamPoint& following = m_drawPoints[m_drawBuffer][index + 1];
+	const SlipstreamPoint& point = Slipstream_DrawPoint(index);
+	const SlipstreamPoint& following = Slipstream_DrawPoint(index + 1);
 	const float v = point.m_textureV;
 	const float nextV = following.m_textureV;
 	float alpha = point.m_fade * fade;
@@ -493,58 +525,58 @@ void SeInstanceNodeSlipstream::AddVertPair(int index, SlSimdMath::SlVector4&, Sl
 	const unsigned char alphaByte = static_cast<unsigned char>(alpha * 256.0f);
 	const unsigned char nextAlphaByte = static_cast<unsigned char>(nextAlpha * 256.0f);
 	const float step = 1.0f / (static_cast<float>(m_vertsPerPoint) - 1.0f);
-	if (m_vertCount >= (201 - m_vertsPerPoint) * 2)
+	if (m_vertCount >= (kStream_BatchVerts / 2 * SeTickRate::TicksPerBaseTick() + 1 - m_vertsPerPoint) * 2)
 	{
 		return;
 	}
 	if (bothOff)
 	{
 		const float u = step * 0.0f;
-		SlVec(next[0]).Store(m_vertPositions[m_vertCount]);
-		m_vertColours[m_vertCount] = m_colour;
-		m_vertColours[m_vertCount].m_v[3] = 0;
-		m_vertUVs[m_vertCount].Y() = v;
-		m_vertUVs[m_vertCount].X() = u;
+		SlVec(next[0]).Store(g_Slipstream_vertPositions[m_vertCount]);
+		g_Slipstream_vertColours[m_vertCount] = m_colour;
+		g_Slipstream_vertColours[m_vertCount].m_v[3] = 0;
+		g_Slipstream_vertUVs[m_vertCount].Y() = v;
+		g_Slipstream_vertUVs[m_vertCount].X() = u;
 		++m_vertCount;
-		SlVec(next[0]).Store(m_vertPositions[m_vertCount]);
-		m_vertColours[m_vertCount] = m_colour;
-		m_vertColours[m_vertCount].m_v[3] = 0;
-		m_vertUVs[m_vertCount].Y() = v;
-		m_vertUVs[m_vertCount].X() = u;
+		SlVec(next[0]).Store(g_Slipstream_vertPositions[m_vertCount]);
+		g_Slipstream_vertColours[m_vertCount] = m_colour;
+		g_Slipstream_vertColours[m_vertCount].m_v[3] = 0;
+		g_Slipstream_vertUVs[m_vertCount].Y() = v;
+		g_Slipstream_vertUVs[m_vertCount].X() = u;
 		++m_vertCount;
 		return;
 	}
 	if (index > 0)
 	{
-		SlVec(current[0]).Store(m_vertPositions[m_vertCount]);
-		m_vertColours[m_vertCount] = m_colour;
-		m_vertColours[m_vertCount].m_v[3] = 0;
-		m_vertUVs[m_vertCount].Y() = v;
-		m_vertUVs[m_vertCount].X() = step * 0.0f;
+		SlVec(current[0]).Store(g_Slipstream_vertPositions[m_vertCount]);
+		g_Slipstream_vertColours[m_vertCount] = m_colour;
+		g_Slipstream_vertColours[m_vertCount].m_v[3] = 0;
+		g_Slipstream_vertUVs[m_vertCount].Y() = v;
+		g_Slipstream_vertUVs[m_vertCount].X() = step * 0.0f;
 		++m_vertCount;
 	}
 	for (unsigned int i = 0; i < m_vertsPerPoint; ++i)
 	{
-		SlVec(current[i]).Store(m_vertPositions[m_vertCount]);
-		m_vertColours[m_vertCount] = m_colour;
-		m_vertColours[m_vertCount].m_v[3] = alphaByte;
-		m_vertUVs[m_vertCount].Y() = -v;
-		m_vertUVs[m_vertCount].X() = static_cast<float>(i) * step;
+		SlVec(current[i]).Store(g_Slipstream_vertPositions[m_vertCount]);
+		g_Slipstream_vertColours[m_vertCount] = m_colour;
+		g_Slipstream_vertColours[m_vertCount].m_v[3] = alphaByte;
+		g_Slipstream_vertUVs[m_vertCount].Y() = -v;
+		g_Slipstream_vertUVs[m_vertCount].X() = static_cast<float>(i) * step;
 		++m_vertCount;
-		SlVec(next[i]).Store(m_vertPositions[m_vertCount]);
-		m_vertColours[m_vertCount] = m_colour;
-		m_vertColours[m_vertCount].m_v[3] = nextAlphaByte;
-		m_vertUVs[m_vertCount].Y() = -nextV;
-		m_vertUVs[m_vertCount].X() = static_cast<float>(i) * step;
+		SlVec(next[i]).Store(g_Slipstream_vertPositions[m_vertCount]);
+		g_Slipstream_vertColours[m_vertCount] = m_colour;
+		g_Slipstream_vertColours[m_vertCount].m_v[3] = nextAlphaByte;
+		g_Slipstream_vertUVs[m_vertCount].Y() = -nextV;
+		g_Slipstream_vertUVs[m_vertCount].X() = static_cast<float>(i) * step;
 		++m_vertCount;
 	}
 	if (m_vertCount != 0)
 	{
-		SlVec(m_vertPositions[m_vertCount - 1]).Store(m_vertPositions[m_vertCount]);
-		m_vertColours[m_vertCount] = m_colour;
-		m_vertColours[m_vertCount].m_v[3] = 0;
-		m_vertUVs[m_vertCount].Y() = nextV;
-		m_vertUVs[m_vertCount].X() = 1.0f;
+		SlVec(g_Slipstream_vertPositions[m_vertCount - 1]).Store(g_Slipstream_vertPositions[m_vertCount]);
+		g_Slipstream_vertColours[m_vertCount] = m_colour;
+		g_Slipstream_vertColours[m_vertCount].m_v[3] = 0;
+		g_Slipstream_vertUVs[m_vertCount].Y() = nextV;
+		g_Slipstream_vertUVs[m_vertCount].X() = 1.0f;
 		++m_vertCount;
 	}
 }
@@ -578,16 +610,17 @@ void SeInstanceNodeSlipstream::OnRemoveFromSceneManagerTask(SlRenderContext&, vo
 	}
 }
 
-// a vertex pair for each point waiting to be drawn, at most twenty a call (a lone
+// a vertex pair for each point waiting to be drawn, at most twenty 60 Hz ticks' points a call (a lone
 // waiting point makes none), and only while the window being drawn has a camera; the points are
 // used up either way.
 void SeInstanceNodeSlipstream::GenerateVerts(SlRenderContext& context, SlSimdMath::SlVector4*, SlColour<0, 1, 2, 3>*, SlSimdMath::SlVector4*)
 {
 	unsigned int count = m_pendingPoints;
 	m_vertCount = 0;
-	if (count > kStream_NumPoints)
+	const unsigned int batch = kStream_BatchPoints * SeTickRate::TicksPerBaseTick();
+	if (count > batch)
 	{
-		count = kStream_NumPoints;
+		count = batch;
 	}
 	else if (count < 2)
 	{
@@ -659,6 +692,7 @@ SeInstanceNodeSlipstream::SeInstanceNodeSlipstream()
 	m_buildBuffer = 0;
 	m_drawBuffer = 1;  // (the original's 0: SlipstreamHandOver)
 	m_builtCount = 0;
+	m_runPoints = 0;
 	m_builtLength = 0.0f;
 	m_length = 0.0f;
 	m_drawTick = 0;  // not in the original
@@ -786,12 +820,10 @@ void SeInstanceNodeSlipstream::OnPostUpdate()
 	{
 		m_activeTime += timeStep;
 	}
-	// not in the original: a point every 60 Hz tick's time, however often the update runs (the ring's 20 points span
-	// a third of a second, as at 60 Hz); the updates between move the time and fade the points. The stop's last point
-	// is never held back.
-	const bool pointDue = SeTickRate::TicksPerBaseTick() <= 1 || m_lastPointTime <= 0.0f || m_started == 0 ||
-		time - m_lastPointTime >= 0.999f / static_cast<float>(SeTickRate::kBaseRate);
-	if ((m_started != 0 || m_wasStarted != 0) && pointDue)
+	// (not in the original: at every tick, for the same stretch of stream: Slipstream_Points)
+	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+	const unsigned int points = Slipstream_Points();
+	if (m_started != 0 || m_wasStarted != 0)
 	{
 		float fade = m_colour.Alpha() * 0.00390625f;
 		if (m_fadeInTime > 0.0f)
@@ -803,13 +835,13 @@ void SeInstanceNodeSlipstream::OnPostUpdate()
 			}
 			fade *= ratio;
 		}
-		float step = 0.1f;
-		if (m_lastPointTime > 0.001f && m_pointsUsed > 2)
+		float step = SeTickRate::PerTick(0.1f, SeTickRate::N());
+		if (m_lastPointTime > 0.001f && m_pointsUsed >= 3 * perBase)
 		{
 			int last = m_nextPoint - 1;
 			if (last < 0)
 			{
-				last = 19;
+				last = points - 1;
 			}
 			const SlSimdMath::SlVec previous(m_points[last].m_position);
 			step = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(GetRacerPosition()) - previous)).X();
@@ -823,15 +855,32 @@ void SeInstanceNodeSlipstream::OnPostUpdate()
 		point.m_textureV = m_distance / 12.8f;
 		const bool running = m_started != 0 && m_wasStarted != 0;
 		point.m_flag = running;
+		m_runPoints = running ? m_runPoints + 1 : 0;
 		if (!running)
 		{
 			point.m_fade = fade * 0.1f;
+			// not in the original: a stream that stops fades out at this end over a 60 Hz tick's travel, the original's last
+			// segment, whatever the tick rate
+			for (unsigned int i = 1; i < perBase && i <= m_pointsUsed; ++i)
+			{
+				SlipstreamPoint& earlier = m_points[(m_nextPoint + points - i) % points];
+				if (earlier.m_flag == 0)
+				{
+					break;
+				}
+				earlier.m_fade *= static_cast<float>(i) / static_cast<float>(perBase);
+			}
 		}
-		if (++m_pointsUsed > 20)
+		else if (m_runPoints < perBase)
 		{
-			m_pointsUsed = 20;
+			// and fades in over one where it starts
+			point.m_fade = fade * static_cast<float>(m_runPoints) / static_cast<float>(perBase);
 		}
-		if (++m_nextPoint >= 20)
+		if (++m_pointsUsed > points)
+		{
+			m_pointsUsed = points;
+		}
+		if (++m_nextPoint >= points)
 		{
 			m_nextPoint = 0;
 		}
@@ -949,12 +998,12 @@ void SeInstanceNodeSlipstream::DrawVerts(SlRenderContext& context)
 		for (unsigned short i = 0; i < vertexCount; ++i)
 		{
 			SlipstreamVertex& vertex = vertices[i];
-			vertex.x = m_vertPositions[i].X();
-			vertex.y = m_vertPositions[i].Y();
-			vertex.z = m_vertPositions[i].Z();
-			vertex.colour = m_vertColours[i].m_packed;
-			vertex.u = m_vertUVs[i].X();
-			vertex.v = m_vertUVs[i].Y();
+			vertex.x = g_Slipstream_vertPositions[i].X();
+			vertex.y = g_Slipstream_vertPositions[i].Y();
+			vertex.z = g_Slipstream_vertPositions[i].Z();
+			vertex.colour = g_Slipstream_vertColours[i].m_packed;
+			vertex.u = g_Slipstream_vertUVs[i].X();
+			vertex.v = g_Slipstream_vertUVs[i].Y();
 			indices[i] = i;
 		}
 		primitive.m_platform.End(context);
@@ -964,57 +1013,80 @@ void SeInstanceNodeSlipstream::DrawVerts(SlRenderContext& context)
 
 namespace
 {
-	// Uncapped: the newest point (and its ring of vertices) is where the car was at the newest tick, but the car is
-	// drawn 'behind' seconds earlier: the head moves back along the first segment to it (as the vapour trail's; behind
-	// negative, the car ahead of the 60 Hz tick: on along the segment's line)
-	void Slipstream_PinHead(SlipstreamPoint& head, const SlipstreamPoint& next, unsigned int vertsPerPoint, float behind)
+	// the stream 'at' ticks behind its newest point, between the two points there; a point that is off counts as faded out
+	void Slipstream_PointAt(SlipstreamPoint& out, const SlipstreamPoint* tick, unsigned int segments, unsigned int vertsPerPoint, float at)
 	{
-		const float span = next.m_birthTime - head.m_birthTime;   // ages
-		if (!(span > 0.0001f))
-		{
-			return;
-		}
-		float t = behind / span;
-		t = t > 1.0f ? 1.0f : (t < -1.0f ? -1.0f : t);
 		using namespace SlSimdMath;
-		(SlVec(head.m_position) + (SlVec(next.m_position) - SlVec(head.m_position)) * t).Store(head.m_position);
+		unsigned int from = static_cast<unsigned int>(at);
+		from = from > segments - 1 ? segments - 1 : from;
+		const float f = at - static_cast<float>(from);
+		const SlipstreamPoint& a = tick[from];
+		const SlipstreamPoint& b = tick[from + 1];
+		(SlVec(a.m_position) + (SlVec(b.m_position) - SlVec(a.m_position)) * f).Store(out.m_position);
 		for (unsigned int i = 0; i < vertsPerPoint && i < 9; ++i)
 		{
-			(SlVec(head.m_vertices[i]) + (SlVec(next.m_vertices[i]) - SlVec(head.m_vertices[i])) * t).Store(head.m_vertices[i]);
+			(SlVec(a.m_vertices[i]) + (SlVec(b.m_vertices[i]) - SlVec(a.m_vertices[i])) * f).Store(out.m_vertices[i]);
 		}
-		head.m_birthTime += span * t;
-		head.m_textureV += (next.m_textureV - head.m_textureV) * t;
+		const float fade = a.m_flag != 0 ? a.m_fade : 0.0f;
+		out.m_fade = fade + ((b.m_flag != 0 ? b.m_fade : 0.0f) - fade) * f;
+		out.m_birthTime = a.m_birthTime + (b.m_birthTime - a.m_birthTime) * f;
+		out.m_textureV = a.m_textureV + (b.m_textureV - a.m_textureV) * f;
+		out.m_flag = (a.m_flag != 0 && f < 1.0f) || (b.m_flag != 0 && f > 0.0f);
+	}
+
+	// Not in the original: the head for a frame, as the vapour trail's (VapourTrail_PinHead). The newest point (and its
+	// ring of vertices) is where the car was at the newest tick, but the car is drawn 'behind' ticks earlier: the head
+	// moves back along the stream to it, and the stream fades in from there over a 60 Hz tick's travel, the original's
+	// first segment, whatever the tick rate. The points inside the fade are left out. Returns the segments to draw
+	// (Slipstream_DrawPoint's points but one).
+	unsigned int Slipstream_PinHead(const SlipstreamPoint* tick, unsigned int segments, unsigned int vertsPerPoint, float behind)
+	{
+		// (the stream has stopped when its newest point is not this tick's: its head stays where it is)
+		float head = tick[0].m_birthTime > 0.0f || behind < 0.0f ? 0.0f : behind;
+		float fadeEnd = head + static_cast<float>(SeTickRate::TicksPerBaseTick());
+		// (not past the point where the stream started)
+		unsigned int last = 1;
+		while (last < segments && tick[last].m_flag != 0 && static_cast<float>(last) < fadeEnd)
+		{
+			++last;
+		}
+		const float end = static_cast<float>(last);
+		head = head < end ? head : end;
+		fadeEnd = fadeEnd < end ? fadeEnd : end;
+		Slipstream_PointAt(g_Slipstream_head[0], tick, segments, vertsPerPoint, head);
+		g_Slipstream_head[0].m_fade = 0.0f;
+		g_Slipstream_head[0].m_flag = tick[0].m_flag;
+		Slipstream_PointAt(g_Slipstream_head[1], tick, segments, vertsPerPoint, fadeEnd);
+		const unsigned int rest = static_cast<unsigned int>(fadeEnd) + 1;
+		g_Slipstream_rest = tick + rest;
+		return segments + 2 - rest;
 	}
 }
 
-// uncapped: the head pinned to the drawn car for this draw only (the buffer keeps the tick's points)
+// (not in the original: the head pinned to the drawn car)
 void SeInstanceNodeSlipstream::RenderTask(SlRenderContext& context)
 {
-	const float behind = -SeTickRate::FrameOffsetSince(m_drawTick);
-	if (behind != 0.0f && m_pointCount >= 2)
+	if (m_pointCount == 0)
 	{
-		SlipstreamPoint& head = m_drawPoints[m_drawBuffer][0];
-		const SlipstreamPoint saved = head;
-		Slipstream_PinHead(head, m_drawPoints[m_drawBuffer][1], m_vertsPerPoint, behind);
-		RenderTaskPoints(context);
-		head = saved;
 		return;
 	}
-	RenderTaskPoints(context);
+	const float behind = -SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSince(m_drawTick));
+	RenderTaskPoints(context, Slipstream_PinHead(m_drawPoints[m_drawBuffer], m_pointCount, m_vertsPerPoint,
+		behind * static_cast<float>(SeTickRate::g_rate)));
 }
 
 // nothing unless a point of the buffer being drawn is visible; then the points go out
-// twenty at a time, each batch with at least two quads drawn
-void SeInstanceNodeSlipstream::RenderTaskPoints(SlRenderContext& context)
+// a batch at a time, each with at least two quads drawn
+void SeInstanceNodeSlipstream::RenderTaskPoints(SlRenderContext& context, unsigned int pointCount)
 {
 	m_firstPending = 0;
-	m_pendingPoints = m_pointCount;
+	m_pendingPoints = pointCount;
 	// nothing to draw until a point has faded in; then the strips, a batch of vertices at a time
-	for (unsigned int i = 0; i < m_pointCount; ++i)
+	for (unsigned int i = 0; i < pointCount; ++i)
 	{
-		if (m_drawPoints[m_drawBuffer][i].m_fade > 1.1920929e-07f)
+		if (Slipstream_DrawPoint(i).m_fade > 1.1920929e-07f)
 		{
-			while (GenerateVerts(context, m_vertPositions, m_vertColours, m_vertUVs), m_vertCount >= 4)
+			while (GenerateVerts(context, g_Slipstream_vertPositions, g_Slipstream_vertColours, g_Slipstream_vertUVs), m_vertCount >= 4)
 			{
 				DrawVerts(context);
 			}

@@ -119,10 +119,10 @@ void CarDriveDifferential::UpdateMinRotations(float minRotations)
 float CarDriveDifferential::GetMaxEngineTorqueForTCS(float dt, float inertia)
 {
 	float limit = kUnlimited;
-	// not in the original: above 60 Hz, the torque that brings the wheel to its aid speed by the end of the 60 Hz
+	// not in the original: the torque that brings the wheel to its aid speed by the end of the 60 Hz
 	// tick (the time left in it), as the original does over its one step. Over one tick it let the wheel spin up
 	// close to the limit every step, for more grip and quicker starts than the original; over a whole 60 Hz step every
-	// tick it lagged, for less. Exact at 60 Hz (one step, the whole tick left)
+	// tick it lagged, for less
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 	dt = dt * static_cast<float>(perBase - SeTickRate::g_fastTick % perBase);
 	if (dt > 0.0f)

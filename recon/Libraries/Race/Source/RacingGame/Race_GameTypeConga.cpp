@@ -843,7 +843,7 @@ void Race_GameTypeConga::PostUpdate(float dt)
 {
 	// not in the original: at each of the race part's ticks (SeTickRate::kPart_Race, GameManager::OnPostUpdate), the
 	// chain's per update eases converted to the tick's length (n: SeTickRate::NForDt); the ground probe goes round the
-	// bots one an update (sooner above 60 Hz)
+	// bots one an update (sooner at a higher tick rate)
 	const float n = SeTickRate::NForDt(dt);
 	if (++m_groundProbe >= static_cast<int>(kNumBots))
 	{
@@ -968,8 +968,7 @@ void Race_GameTypeConga::PostUpdate(float dt)
 				if (spacing < gap)
 				{
 					// (the stretch over the spacing kept a fifth an update: a fifth to the n a tick n long)
-					const double eased = n == 1.0f ? (spacing * 4.0f + gap) / 5.0f
-						: spacing + (gap - spacing) * SeTickRate::Factor(0.2f, n);
+					const double eased = spacing + (gap - spacing) * SeTickRate::Factor(0.2f, n);
 					const double most = spacing * kMaxStretch;
 					gap = static_cast<float>(eased < most ? eased : most);
 				}
