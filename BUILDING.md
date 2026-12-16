@@ -23,10 +23,15 @@ shader compiler come from the Windows SDK that Visual Studio installs; the old D
 
 DXVK runs the game's Direct3D 9 on Vulkan when the `vulkan` setting is on (the default), and it is built into the game as a static
 library. Setup keeps only the parts the game uses: Direct3D 9 on Windows. It also downloads glslang 16.7.0 into
-`toolchains\glslang\`, which turns DXVK's own shaders into SPIR-V headers. Setup makes one change to DXVK's source,
-on every run: in a 32-bit game DXVK lets 64 MB of discarded buffers go to the GPU per submission instead of 10 MB
-(`Update-DxvkSource` in `tools\setup.ps1`), because the game discards about 60 MB a frame. The Vulkan setting needs a
-graphics driver with Vulkan 1.3; without one, the game uses Direct3D 9.
+`toolchains\glslang\`, which turns DXVK's own shaders into SPIR-V headers. Setup makes two changes to DXVK's source,
+on every run (`Update-DxvkSource` in `tools\setup.ps1`):
+
+- In a 32-bit game DXVK lets 64 MB of discarded buffers go to the GPU per submission instead of 10 MB, because the game
+  discards about 60 MB a frame.
+- On AMD's Windows driver DXVK leaves Vulkan's `maintenance4` feature off, because with it on the driver does not compress
+  most render targets, which made four-player races at 2560x1440 a third slower.
+
+The Vulkan setting needs a graphics driver with Vulkan 1.3; without one, the game uses Direct3D 9.
 
 Nothing is installed on the system. If a download fails, run `setup.bat` again: finished steps are skipped.
 

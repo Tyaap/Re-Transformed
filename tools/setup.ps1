@@ -367,20 +367,90 @@ function Install-Dxvk {
     Write-Host "DXVK $DXVK_VERSION source and generated headers -> $dx"
 }
 
-# The game's change to DXVK's source, made on every run (so a tree set up before it gets it too). In a 32-bit
-# process DXVK lets only 10 MB of discarded buffer memory go to the GPU per submission and 30 MB be in flight, then
-# makes the render thread wait for the GPU (D3D9DeviceEx::ThrottleAllocation). The game discards about 60 MB of
-# skinned vertices a frame, so it waited several times a frame with the GPU starved after each wait. 64 MB per
-# submission (192 MB in flight) covers a frame; the game is large address aware
+# The game's changes to DXVK's source, made on every run (so a tree set up before one gets it too).
+# 1. In a 32-bit process DXVK lets only 10 MB of discarded buffer memory go to the GPU per submission and 30 MB be in
+# flight, then makes the render thread wait for the GPU (D3D9DeviceEx::ThrottleAllocation). The game discards about
+# 60 MB of skinned vertices a frame, so it waited several times a frame with the GPU starved after each wait. 64 MB
+# per submission (192 MB in flight) covers a frame; the game is large address aware.
+# 2. DXVK always turns on Vulkan's maintenance4 feature. With it on, AMD's Windows driver (seen with 2.0.353) gives
+# colour targets whose sizes are not powers of two a layout without 64 KB tiles or compression, which made the GPU's
+# frame up to 1.6 times as long (four players at 2560x1440). It is left off on that driver; DXVK's two memory queries
+# that need it then make the buffer or image and ask about that, as before Vulkan 1.3
 function Update-DxvkSource {
-    $file = "$SdkRoot\dxvk-$DXVK_VERSION\src\d3d9\d3d9_device.cpp"
-    $text = [IO.File]::ReadAllText($file)
-    $old = '(env::is32BitHostPlatform() ? 10u : 30u) << 20u'
-    $new = '(env::is32BitHostPlatform() ? 64u : 30u) << 20u'
-    if ($text.Contains($new)) { return }
-    if (-not $text.Contains($old)) { Fail "DXVK's ThrottleAllocation is not as expected in $file" }
-    [IO.File]::WriteAllText($file, $text.Replace($old, $new), (New-Object Text.UTF8Encoding $false))
-    Write-Host "DXVK: 64 MB of discarded buffers per submission -> $file"
+    $edits = @(
+        @{ File = 'd3d9\d3d9_device.cpp'; What = '64 MB of discarded buffers per submission'
+           Old = '(env::is32BitHostPlatform() ? 10u : 30u) << 20u'
+           New = '(env::is32BitHostPlatform() ? 64u : 30u) << 20u' }
+        @{ File = 'dxvk\dxvk_device_info.cpp'; What = 'maintenance4 not required'
+           Old = 'ENABLE_FEATURE(vk13, maintenance4, true)'
+           New = 'ENABLE_FEATURE(vk13, maintenance4, false)' }
+        @{ File = 'dxvk\dxvk_device_info.cpp'; What = "maintenance4 off on AMD's Windows driver"
+           Old = @'
+          bool                        safeMode) {
+    if (m_featuresSupported.extDescriptorHeap.descriptorHeap) {
+'@
+           New = @'
+          bool                        safeMode) {
+    // With maintenance4, this driver does not compress most render targets
+    if (m_properties.vk12.driverID == VK_DRIVER_ID_AMD_PROPRIETARY)
+      m_featuresSupported.vk13.maintenance4 = VK_FALSE;
+
+    if (m_featuresSupported.extDescriptorHeap.descriptorHeap) {
+'@ }
+        @{ File = 'dxvk\dxvk_memory.cpp'; What = 'buffer memory query without maintenance4'
+           Old = @'
+    VkDeviceBufferMemoryRequirements info = { VK_STRUCTURE_TYPE_DEVICE_BUFFER_MEMORY_REQUIREMENTS };
+'@
+           New = @'
+    if (!m_device->features().vk13.maintenance4) {
+      VkBuffer buffer = VK_NULL_HANDLE;
+
+      if (vk->vkCreateBuffer(vk->device(), &createInfo, nullptr, &buffer))
+        return false;
+
+      VkBufferMemoryRequirementsInfo2 bufferInfo = { VK_STRUCTURE_TYPE_BUFFER_MEMORY_REQUIREMENTS_INFO_2 };
+      bufferInfo.buffer = buffer;
+
+      vk->vkGetBufferMemoryRequirements2(vk->device(), &bufferInfo, &memoryRequirements);
+      vk->vkDestroyBuffer(vk->device(), buffer, nullptr);
+      return true;
+    }
+
+    VkDeviceBufferMemoryRequirements info = { VK_STRUCTURE_TYPE_DEVICE_BUFFER_MEMORY_REQUIREMENTS };
+'@ }
+        @{ File = 'dxvk\dxvk_memory.cpp'; What = 'image memory query without maintenance4'
+           Old = @'
+    VkDeviceImageMemoryRequirements info = { VK_STRUCTURE_TYPE_DEVICE_IMAGE_MEMORY_REQUIREMENTS };
+'@
+           New = @'
+    if (!m_device->features().vk13.maintenance4) {
+      VkImage image = VK_NULL_HANDLE;
+
+      if (vk->vkCreateImage(vk->device(), &createInfo, nullptr, &image))
+        return false;
+
+      VkImageMemoryRequirementsInfo2 imageInfo = { VK_STRUCTURE_TYPE_IMAGE_MEMORY_REQUIREMENTS_INFO_2 };
+      imageInfo.image = image;
+
+      vk->vkGetImageMemoryRequirements2(vk->device(), &imageInfo, &memoryRequirements);
+      vk->vkDestroyImage(vk->device(), image, nullptr);
+      return true;
+    }
+
+    VkDeviceImageMemoryRequirements info = { VK_STRUCTURE_TYPE_DEVICE_IMAGE_MEMORY_REQUIREMENTS };
+'@ }
+    )
+    foreach ($edit in $edits) {
+        $file = "$SdkRoot\dxvk-$DXVK_VERSION\src\$($edit.File)"
+        $text = [IO.File]::ReadAllText($file)
+        # DXVK's source has LF line ends, whatever this script has
+        $old = $edit.Old.Replace("`r`n", "`n")
+        $new = $edit.New.Replace("`r`n", "`n")
+        if ($text.Contains($new)) { continue }
+        if (-not $text.Contains($old)) { Fail "DXVK's source is not as expected in $file ($($edit.What))" }
+        [IO.File]::WriteAllText($file, $text.Replace($old, $new), (New-Object Text.UTF8Encoding $false))
+        Write-Host "DXVK: $($edit.What) -> $file"
+    }
 }
 
 # ---- main ----
