@@ -183,11 +183,11 @@ void NetClipOutFile::FreeBuffers()
 {
 	if (m_pClip != 0)
 	{
-		MemFree(m_pClip);
+		operator delete(m_pClip);
 	}
 	if (m_pCopy != 0)
 	{
-		MemFree(m_pCopy);
+		operator delete(m_pCopy);
 	}
 }
 

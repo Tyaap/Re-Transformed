@@ -8,6 +8,17 @@ class SeMemoryCardBuffer
 public:
 	enum { kHeaderWords = 4 };  // the header in front of the data (0x10 bytes)
 
+	SeMemoryCardBuffer()
+	{
+		memory = 0;
+		header = 0;
+		fileData = 0;
+		gameData = 0;
+		dataSize = 0;
+		fileSize = 0;
+		allocSize = 0;
+	}
+
 	unsigned int dataSize; // +0x00 bytes of game data (SeMemoryCardSave::GetSaveDataSize)
 	unsigned int fileSize; // +0x04 dataSize + the header
 	unsigned int allocSize; // +0x08 fileSize rounded up to 0x800
