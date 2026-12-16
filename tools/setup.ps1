@@ -374,8 +374,9 @@ function Install-Dxvk {
 # per submission (192 MB in flight) covers a frame; the game is large address aware.
 # 2. DXVK always turns on Vulkan's maintenance4 feature. With it on, AMD's Windows driver (seen with 2.0.353) gives
 # colour targets whose sizes are not powers of two a layout without 64 KB tiles or compression, which made the GPU's
-# frame up to 1.6 times as long (four players at 2560x1440). It is left off on that driver; DXVK's two memory queries
-# that need it then make the buffer or image and ask about that, as before Vulkan 1.3
+# frame up to 1.6 times as long (four players at 2560x1440). It is left off on every driver; DXVK's two memory queries
+# that need it then make the buffer or image and ask about that, as before Vulkan 1.3. Nothing else in Direct3D 9 needs
+# it: vertex shader outputs and pixel shader inputs are declared with the same sizes
 function Update-DxvkSource {
     $edits = @(
         @{ File = 'd3d9\d3d9_device.cpp'; What = '64 MB of discarded buffers per submission'
@@ -384,12 +385,20 @@ function Update-DxvkSource {
         @{ File = 'dxvk\dxvk_device_info.cpp'; What = 'maintenance4 not required'
            Old = 'ENABLE_FEATURE(vk13, maintenance4, true)'
            New = 'ENABLE_FEATURE(vk13, maintenance4, false)' }
-        @{ File = 'dxvk\dxvk_device_info.cpp'; What = "maintenance4 off on AMD's Windows driver"
+        @{ File = 'dxvk\dxvk_device_info.cpp'; What = 'maintenance4 off'
            Old = @'
           bool                        safeMode) {
     if (m_featuresSupported.extDescriptorHeap.descriptorHeap) {
 '@
            New = @'
+          bool                        safeMode) {
+    // With maintenance4, AMD's Windows driver does not compress most render targets
+    m_featuresSupported.vk13.maintenance4 = VK_FALSE;
+
+    if (m_featuresSupported.extDescriptorHeap.descriptorHeap) {
+'@
+           # as this script first made it, for AMD's driver only
+           Was = @'
           bool                        safeMode) {
     // With maintenance4, this driver does not compress most render targets
     if (m_properties.vk12.driverID == VK_DRIVER_ID_AMD_PROPRIETARY)
@@ -447,6 +456,10 @@ function Update-DxvkSource {
         $old = $edit.Old.Replace("`r`n", "`n")
         $new = $edit.New.Replace("`r`n", "`n")
         if ($text.Contains($new)) { continue }
+        if ($edit.Was) {
+            $was = $edit.Was.Replace("`r`n", "`n")
+            if ($text.Contains($was)) { $old = $was }
+        }
         if (-not $text.Contains($old)) { Fail "DXVK's source is not as expected in $file ($($edit.What))" }
         [IO.File]::WriteAllText($file, $text.Replace($old, $new), (New-Object Text.UTF8Encoding $false))
         Write-Host "DXVK: $($edit.What) -> $file"

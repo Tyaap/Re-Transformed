@@ -28,8 +28,8 @@ on every run (`Update-DxvkSource` in `tools\setup.ps1`):
 
 - In a 32-bit game DXVK lets 64 MB of discarded buffers go to the GPU per submission instead of 10 MB, because the game
   discards about 60 MB a frame.
-- On AMD's Windows driver DXVK leaves Vulkan's `maintenance4` feature off, because with it on the driver does not compress
-  most render targets, which made four-player races at 2560x1440 a third slower.
+- DXVK leaves Vulkan's `maintenance4` feature off, because with it on AMD's Windows driver does not compress most render
+  targets, which made four-player races at 2560x1440 a third slower.
 
 The Vulkan setting needs a graphics driver with Vulkan 1.3; without one, the game uses Direct3D 9.
 
