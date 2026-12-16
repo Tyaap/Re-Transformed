@@ -5,20 +5,19 @@
 
 void SlSceneSortList_Platform::Sort()
 {
-	SlSceneSortList* const owner = m_pOwner;
-	for (unsigned int i = 0; i < owner->m_count; ++i)
+	for (unsigned int i = 0; i < m_pOwner->m_count; ++i)
 	{
-		owner->m_pIndices[i] = i;
+		m_pOwner->m_pIndices[i] = i;
 	}
 	for (int byte = 0; byte < 8; ++byte)
 	{
 		if ((byte & 1) == 0)
 		{
-			owner->RadixPass(byte, owner->m_pIndices, owner->m_pScratch);
+			m_pOwner->RadixPass(byte, m_pOwner->m_pIndices, m_pOwner->m_pScratch);
 		}
 		else
 		{
-			owner->RadixPass(byte, owner->m_pScratch, owner->m_pIndices);
+			m_pOwner->RadixPass(byte, m_pOwner->m_pScratch, m_pOwner->m_pIndices);
 		}
 	}
 }

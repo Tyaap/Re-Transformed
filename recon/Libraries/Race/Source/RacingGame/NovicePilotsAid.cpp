@@ -309,8 +309,9 @@ void NovicePilotsAid::CalculateAid(SlSimdMath::SlVector4& driftTarget, SlSimdMat
 	const float halfVert = ms_fLiveZoneVertMax * 0.5f;
 	const float deadVert = size * ms_fDeadZoneVert;
 	const float deadZoneV = deadVert < halfVert ? deadVert : halfVert;
+	const float pastV = vertical - deadZoneV;
 	float verticalAid;
-	if ((vertical - deadZoneV) * vertical < 0.0f)
+	if (pastV * vertical < 0.0f)
 	{
 		verticalAid = 0.0f;
 	}
@@ -319,7 +320,7 @@ void NovicePilotsAid::CalculateAid(SlSimdMath::SlVector4& driftTarget, SlSimdMat
 		const float restVert = ms_fLiveZoneVertMax - deadZoneV;
 		const float liveVert = fabsf(size) * ms_fLiveZoneVert;
 		const float live = liveVert < restVert ? liveVert : restVert;
-		verticalAid = -(vertical - deadZoneV) / live;
+		verticalAid = -pastV / live;
 		if (verticalAid < -1.0f)
 		{
 			verticalAid = -1.0f;
@@ -339,8 +340,7 @@ void NovicePilotsAid::CalculateAid(SlSimdMath::SlVector4& driftTarget, SlSimdMat
 	m_latWeight = 1.0f - m_latWeight;
 	m_vertWeight = 1.0f - m_vertWeight;
 	float steerGain = (1.0f - m_latWeight) * ms_fTurnScaleLatMax + ms_fTurnScaleLatMin * m_latWeight;
-	const float pitchGainA = ms_fTurnScaleVertMax * (1.0f - m_vertWeight);
-	const float pitchGainB = m_vertWeight * ms_fTurnScaleVertMin;
+	const float pitchGain = ms_fTurnScaleVertMax * (1.0f - m_vertWeight) + m_vertWeight * ms_fTurnScaleVertMin;
 	Racer* const racer = m_pRacer;
 	float steer;
 	if (racer->IsDrifting() == 0)
@@ -363,7 +363,7 @@ void NovicePilotsAid::CalculateAid(SlSimdMath::SlVector4& driftTarget, SlSimdMat
 	{
 		wantedSteer = 1.0f;
 	}
-	float wantedPitch = pitch * (pitchGainB + pitchGainA);
+	float wantedPitch = pitch * pitchGain;
 	if (wantedPitch < -1.0)
 	{
 		wantedPitch = -1.0f;

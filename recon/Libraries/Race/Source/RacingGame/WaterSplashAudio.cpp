@@ -242,18 +242,14 @@ void WaterSplashAudioManager::AddSplash(Water13Splash* splash, Water13Simulation
 		wave->m_pSimulation = simulation;
 		wave->m_state = 1;
 		wave->m_definition = *static_cast<const Water13CircularSplash::Definition*>(definition);
-		SeAudio_Wwise_Event_InstanceNode* const first = wave->m_events[0].Get();
-		SeAudio_Wwise_Event_InstanceNode* const second = wave->m_events[1].Get();
-		first->m_attenuationOverride = wave->m_definition.m_amplitude * 10.0f;
+		wave->m_events[0]->m_attenuationOverride = wave->m_definition.m_amplitude * 10.0f;
 		wave->m_position = position;
 		const WaveSoundParams& params = wave->m_pManager->m_params[wave->m_state];
-		const float scale = params.m_rtpcScale * 0.5f;
-		const unsigned int object = first->m_gameObject;
-		SlAudio_Wwise::SetRTPCValue(params.m_rtpcUnset, scale, object);
-		SlAudio_Wwise::SetRTPCValue(params.m_rtpcHeight, scale, object);
-		SlAudio_Wwise::SetRTPCValue(params.m_rtpcVolume, scale, object);
-		first->PostEvent(params.m_playWave, 1);
-		second->PostEvent(params.m_playSplash, 1);
+		SlAudio_Wwise::SetRTPCValue(params.m_rtpcUnset, params.m_rtpcScale * 0.5f, wave->m_events[0]->m_gameObject);
+		SlAudio_Wwise::SetRTPCValue(params.m_rtpcHeight, params.m_rtpcScale * 0.5f, wave->m_events[0]->m_gameObject);
+		SlAudio_Wwise::SetRTPCValue(params.m_rtpcVolume, params.m_rtpcScale * 0.5f, wave->m_events[0]->m_gameObject);
+		wave->m_events[0]->PostEvent(params.m_playWave, 1);
+		wave->m_events[1]->PostEvent(params.m_playSplash, 1);
 		wave->SetActive();
 		return;
 	}

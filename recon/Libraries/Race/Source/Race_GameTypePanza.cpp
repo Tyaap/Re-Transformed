@@ -443,10 +443,7 @@ void Race_GameTypePanza::InitEnemyPool(char* name, int kind)
 			continue;
 		}
 		GameTypeRace_Trigger& trigger = m_objects[index];
-		{
-			const SePtr<SeInstanceNode> instance = definition->Instance(0, RaceHandler::m_pTrack->m_pRoot.Get(), 1);
-			trigger.m_node = instance;
-		}
+		trigger.m_node = definition->Instance(0, RaceHandler::m_pTrack->m_pRoot.Get(), 1);
 		if (trigger.m_node.Get() == 0)
 		{
 			continue;

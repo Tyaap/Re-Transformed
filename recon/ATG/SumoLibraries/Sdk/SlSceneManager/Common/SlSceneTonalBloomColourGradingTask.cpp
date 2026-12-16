@@ -829,10 +829,7 @@ void SlSceneTonalBloomColourGradingTask::SetTargets(SlRenderContext& context, co
 	unsigned int height = m_scene.Get()->m_height;
 	height -= height & 7;
 	m_height = height;
-	{
-		const TexturePtr quarter = SlSceneTaskHelper_Platform::CreateRenderTarget(context, width >> 2, height >> 2, SlTextureFormat_A16B16G16R16F, 1, 0);
-		m_quarter = quarter;
-	}
+	m_quarter = SlSceneTaskHelper_Platform::CreateRenderTarget(context, width >> 2, height >> 2, SlTextureFormat_A16B16G16R16F, 1, 0);
 	SlSceneTaskHelper::TextureCreationParams creation[3];
 	creation[0].m_width = m_width >> 2;
 	creation[0].m_height = m_height >> 2;
@@ -866,10 +863,9 @@ void SlSceneTonalBloomColourGradingTask::SetTargets(SlRenderContext& context, co
 	m_output = output;
 	m_renderTarget.m_colour[0].m_texture = output;
 	m_204 = 0;
-	IDirect3DDevice9* const device = context.m_pDevice;
 	for (unsigned int i = 0; i < kNumSurfaces; ++i)
 	{
-		device->CreateRenderTarget(1, 1, D3DFMT_R32F, D3DMULTISAMPLE_NONE, 0, TRUE, &m_surfaces[i], 0);
+		context.m_pDevice->CreateRenderTarget(1, 1, D3DFMT_R32F, D3DMULTISAMPLE_NONE, 0, TRUE, &m_surfaces[i], 0);
 	}
 }
 

@@ -946,19 +946,16 @@ void Race_GameTypePursuit::Completed(int)
 			}
 		}
 		SlDebugPrintfNoLevel("Adding Racer %u finisher. Completed().\n", i);
-		const bool succeeded = m_succeeded != 0;
-		int reason;
 		if (m_vehicle.m_dRCMode != 0 && racer->IsDRCPlayer())
 		{
-			reason = succeeded ? 4 : 1;
+			RaceHandler::AddFinisher(i, m_succeeded != 0 ? eFinishReason_Failed : eFinishReason_Finished);
 		}
 		else
 		{
-			reason = succeeded ? 1 : 4;
+			RaceHandler::AddFinisher(i, m_succeeded != 0 ? eFinishReason_Finished : eFinishReason_Failed);
 		}
-		RaceHandler::AddFinisher(i, static_cast<eFinishReason>(reason));
 	}
-	if (m_vehicle.m_dRCMode != 0 && m_vehicle.m_health != 0)
+	if (m_vehicle.m_dRCMode != 0 && m_vehicle.m_health > 0)
 	{
 		Racer* const first = RaceHandler::GetCar(0);
 		if (first != 0)

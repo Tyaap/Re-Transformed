@@ -719,7 +719,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		HUD::HUDObject_NameTagGroup* const tags = static_cast<HUD::HUDObject_NameTagGroup*>(m_elements[HUDElement_NameTags]);
 		if (tags != 0 && tags->m_on != 0)
 		{
-			if (params != 0 && params[0].m_float != 0.0f)
+			if (params != 0 && params[0].m_pNameTag != 0)
 			{
 				tags->SetParams(params[0].m_pNameTag, params[1].m_int);
 			}
@@ -731,7 +731,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		HUD::HUDObject_NavTagGroup* const tags = static_cast<HUD::HUDObject_NavTagGroup*>(m_elements[HUDElement_NavTags]);
 		if (tags != 0 && tags->m_on != 0)
 		{
-			if (params != 0 && params[0].m_float != 0.0f)
+			if (params != 0 && params[0].m_pNavTags != 0)
 			{
 				tags->SetParams(params[0].m_pNavTags, params[1].m_int);
 			}
@@ -805,7 +805,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		// the small air reticule over a target (green, or red without a lock)
 		if (m_elements[HUDElement_SmallAirReticule] != 0 && m_elements[HUDElement_SmallAirReticule]->m_on != 0 && params != 0 && mode == kHudState_Running)
 		{
-			const float locked = params[3].m_float;
+			const int locked = params[3].m_int;
 			float x = params[0].m_float * 0.001f;
 			float y = params[1].m_float * 0.001f;
 			HUD_ScaleToRacerViewport(m_viewport, &x, &y, params[2].m_pRacer);
@@ -818,7 +818,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			{
 				// function-local statics with dynamic init
 				const SlColour<0, 1, 2, 3>* colour;
-				if (locked != 0.0f)
+				if (locked != 0)
 				{
 					static const SlColour<0, 1, 2, 3> k_RED_TARGET(0xFF002AE5u);  // 0x00BC7218
 					colour = &k_RED_TARGET;
@@ -861,7 +861,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		HUD::HUDObject_HomingReticule* const reticule = static_cast<HUD::HUDObject_HomingReticule*>(m_elements[HUDElement_HomingReticule]);
 		if (reticule != 0 && reticule->m_on != 0)
 		{
-			if (params != 0 && params[0].m_float != 0.0f && mode == kHudState_Running)
+			if (params != 0 && params[0].m_pReticulePosition != 0 && mode == kHudState_Running)
 			{
 				reticule->SetPosition(*params[0].m_pReticulePosition);
 			}

@@ -136,10 +136,7 @@ void SlSceneCopyRenderTargetTask::Init(SlRenderContext& context, const TexturePt
 	m_viewport.m_scissorHeight = static_cast<unsigned short>(height);
 	const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("copyrendertarget.material",
 		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
-	{
-		const MaterialPtr made = SlMaterial2_Allocate();
-		m_material = made;
-	}
+	m_material = SlMaterial2_Allocate();
 	m_material.Get()->Instance(context, found);
 	m_material.Get()->SetTexture(context, 0, &source);
 	SlSamplerState sampler;
@@ -167,10 +164,7 @@ void SlSceneCopyRenderTargetTask::SetTargets(SlRenderContext& context, const Tex
 	{
 		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("copyrendertarget.material",
 			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
-		{
-			const MaterialPtr made = SlMaterial2_Allocate();
-			material = made;
-		}
+		material = SlMaterial2_Allocate();
 		material.Get()->Instance(context, found);
 		material.Get()->SetTexture(context, 0, &source);
 		SlSamplerState sampler;

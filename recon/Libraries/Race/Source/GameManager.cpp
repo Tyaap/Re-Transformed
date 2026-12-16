@@ -1096,9 +1096,9 @@ void GameManager::QuitGame()
 		racer->m_pUser->m_fruitMachineMode = ::User::kFruitMachineMode_None;
 	}
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetClone(1);
-	if (ToolSceneManager()->IsSceneCreated(Hash("GRADS")))
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("GRADS")))
 	{
-		ToolSceneManager()->KillScene(Hash("GRADS"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("GRADS"));
 	}
 	if (m_state == kState_Racing)
 	{

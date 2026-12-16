@@ -786,8 +786,8 @@ void WeaponObject_RCHomingMissile::UpdateVelocity(float dt)
 	SeAudio_Wwise_ParamControl_InstanceNode* const audio = m_pWeaponObject->m_pAudio;
 	if (audio != 0)
 	{
-		const float share = m_matchSpeed / top;
-		audio->SetParameter(AudioGameSyncs::GetRTCP(AudioRTCP_CarEngineRPM), (share > 0.2f ? share : 0.2f) * 12000.0f);
+		const float share = m_matchSpeed / top > 0.2f ? m_matchSpeed / top : 0.2f;
+		audio->SetParameter(AudioGameSyncs::GetRTCP(AudioRTCP_CarEngineRPM), share * 12000.0f);
 	}
 	m_velocity = SlVec::Splat(m_matchSpeed) * SlVec(m_matrix.row[2]);
 	m_velocity = SlVec::Splat(dt) * SlVec(m_velocity);

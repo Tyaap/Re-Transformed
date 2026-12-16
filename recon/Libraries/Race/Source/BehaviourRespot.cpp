@@ -235,8 +235,8 @@ void BehaviourRespot::ChangeSubState(int subState)
 				}
 			}
 		}
-		const unsigned int reason = m_reason;
-		if (reason != RespotReason_WrongWay && (reason <RespotReason_Scripted1 || RespotReason_Scripted2 < reason))
+		const int reason = m_reason;
+		if (reason != RespotReason_WrongWay && (reason < RespotReason_Scripted1 || reason > RespotReason_Scripted2))
 		{
 			racer = m_pRacer;
 			if (racer->IsLocallyControlled() != 0 && racer->m_services.GetService(ServiceHash_RACERLIVES) != 0)

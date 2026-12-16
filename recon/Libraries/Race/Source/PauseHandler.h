@@ -62,7 +62,7 @@ public:
 
 	CSizedStringGen* m_pSubTitle; // +0x0
 	unsigned int m_controllerLayout; // +0x4
-	int m_difficulty; // +0x8
+	unsigned int m_difficulty; // +0x8
 	int m_racer; // +0xC
 	unsigned char m_allowed; // +0x10
 	unsigned char m_forced; // +0x11

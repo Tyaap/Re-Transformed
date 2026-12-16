@@ -375,8 +375,7 @@ void WeaponTargetAquisition::SearchForTarget()
 	WeaponObject* const weapon = m_pWeapon;
 	if (weapon != 0)
 	{
-		const float elapsed = weapon->m_lifetime - weapon->m_age;
-		if (m_searchTime < 0.0f || elapsed < m_searchTime)
+		if (m_searchTime < 0.0f || weapon->m_lifetime - weapon->m_age < m_searchTime)
 		{
 			CheckAndNotifyTargetChange();
 		}

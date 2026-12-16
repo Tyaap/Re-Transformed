@@ -1170,7 +1170,7 @@ void VehicleModel::UpdateWheelPosition(float)
 			{
 				swing = swing * SlVec(_mm_set_ss(-1.0f));
 			}
-			const float angle = swing.X();
+			float angle = swing.X();
 			const SlVector4 quat = QuaternionAxisAngle(axis, angle * 0.5f);
 			SlVec row0, row1, row2;
 			QuaternionRows(quat, row0, row1, row2);
@@ -1192,26 +1192,31 @@ void VehicleModel::UpdateWheelPosition(float)
 			SlMatrix4 unswing;
 			InverseAffine(unswing, SlMat(SlVec(swung.row[0]), SlVec(swung.row[1]), SlVec(swung.row[2]), SlVec::Zero()));
 			const SlMat turnLocal = Multiply(unswing, SlMat(turnNode->m_local));
-			float turnBack;
 			switch (i)
 			{
 			case 0:
 			case 2:
 			case 6:
 			case 8:
-				turnBack = angle < 0.0f ? 0.0f : angle;
+				if (angle < 0.0f)
+				{
+					angle = 0.0f;
+				}
 				break;
 			case 1:
 			case 3:
 			case 7:
 			case 9:
-				turnBack = angle > 0.0f ? 0.0f : angle;
+				if (angle > 0.0f)
+				{
+					angle = 0.0f;
+				}
 				break;
 			default:
-				turnBack = 0.0f;
+				angle = 0.0f;
 				break;
 			}
-			const SlVector4 quatBack = QuaternionAxisAngle(axis, turnBack * 0.5f);
+			const SlVector4 quatBack = QuaternionAxisAngle(axis, angle * 0.5f);
 			SlVec row0Back, row1Back, row2Back;
 			QuaternionRows(quatBack, row0Back, row1Back, row2Back);
 			const SlMat turned = Multiply(SlMat(row0Back, row1Back, row2Back, SlVec(0.0f, 0.0f, 0.0f, 1.0f)), turnLocal);
@@ -1928,8 +1933,7 @@ void VehicleModel::SetupModel(eVehicleTypes type, RacerInfo* info, const char* b
 				Normalise3(SlVec(fork.m_axis)).Store(fork.m_axis);
 				SlVector4 up = node->m_world.row[1];
 				up.X() = 0.0f;
-				const float cosine = -Dot3(Normalise3(SlVec(up)), SlVec(0.0f, 1.0f, 0.0f, 0.0f)).X();
-				fork.m_pivot.W() = cosine < -1.0f ? -1.0f : (cosine > 1.0f ? 1.0f : cosine);
+				fork.m_pivot.W() = SL_CLAMP(-Dot3(Normalise3(SlVec(up)), SlVec(0.0f, 1.0f, 0.0f, 0.0f)).X(), -1.0f, 1.0f);
 			}
 			SeInstanceTransformNode* const roll = wheel.m_pRollNode.Get();
 			if (roll == 0)

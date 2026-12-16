@@ -11,6 +11,8 @@ float SlMinFloat(const float* a, const float* b);  // 0x00466780
 // The value's place between low and high as 0..1: 0 at or below low (and when the range is empty),
 // 1 above high.
 float SlUnitRatio(float value, float low, float high);  // 0x004AC8D0
+// The value held between low and high, compared as it stands (a NaN passes through). The name is a guess.
+#define SL_CLAMP(x, low, high) ((x) < (low) ? (low) : ((x) > (high) ? (high) : (x)))
 
 // out = from + t * (to - from)
 void SlVector4_Lerp(SlSimdMath::SlVector4* out, const SlSimdMath::SlVector4* from, const SlSimdMath::SlVector4* to, float t);  // 0x004AC8A0

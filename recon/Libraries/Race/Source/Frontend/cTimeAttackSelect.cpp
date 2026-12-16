@@ -575,46 +575,47 @@ TrackInfo* cTimeAttackSelect::GetSelectedTrack()
 // the highlighted track (or its mirrored version) is no longer new
 void cTimeAttackSelect::SetTrackNewToFalse()
 {
-	if (m_uiSelectedTA == kDlcGP)
+	if (m_uiSelectedTA != kDlcGP)
+	{
+		const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
+		GPInfo* const cup = gps[m_uiSelectedTA];
+		if (static_cast<unsigned int>(cup->m_events[m_uiSelectedTATrack].m_track) == Hash("seasidehill"))
+		{
+			cup->m_events[m_uiSelectedTATrack].m_track = static_cast<int>(Hash("seasidehill2"));
+		}
+		TrackInfo* const track = GameDatabase::GetTrack(static_cast<unsigned int>(cup->m_events[m_uiSelectedTATrack].m_track));
+		if (track != 0)
+		{
+			if (cup->m_events[m_uiSelectedTATrack].m_mirrored)
+			{
+				if (track->m_mirrorNew)
+				{
+					track->m_mirrorNew = false;
+				}
+			}
+			else if (track->m_new)
+			{
+				track->m_new = false;
+			}
+		}
+	}
+	else
 	{
 		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		TrackInfo* const track = tracks[m_uiSelectedTATrack >> 1];
 		if (track != 0)
 		{
-			if ((m_uiSelectedTATrack & 1) == 0)
+			if ((m_uiSelectedTATrack & 1) != 0)
 			{
-				if (track->m_new)
+				if (track->m_mirrorNew)
 				{
-					track->m_new = false;
+					track->m_mirrorNew = false;
 				}
 			}
-			else if (track->m_mirrorNew)
-			{
-				track->m_mirrorNew = false;
-			}
-		}
-		return;
-	}
-	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
-	GPInfo* const cup = gps[m_uiSelectedTA];
-	const unsigned int index = m_uiSelectedTATrack;
-	if (static_cast<unsigned int>(cup->m_events[index].m_track) == Hash("seasidehill"))
-	{
-		cup->m_events[index].m_track = static_cast<int>(Hash("seasidehill2"));
-	}
-	TrackInfo* const track = GameDatabase::GetTrack(static_cast<unsigned int>(cup->m_events[index].m_track));
-	if (track != 0)
-	{
-		if (!cup->m_events[index].m_mirrored)
-		{
-			if (track->m_new)
+			else if (track->m_new)
 			{
 				track->m_new = false;
 			}
-		}
-		else if (track->m_mirrorNew)
-		{
-			track->m_mirrorNew = false;
 		}
 	}
 }

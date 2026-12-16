@@ -465,14 +465,11 @@ unsigned int SlParticle_AffectorTask_Collision(void* data)
 	{
 		return 1;
 	}
-	float dt = container->m_dt;
-	// the original: dt <= kMinCollisionStep, which its 60 Hz steps only met when the clock stood; not in the original:
-	// the display frames' shorter steps look ahead only their own move (a 1/120 s look-ahead bounced a particle on
-	// past its own step)
-	if (dt <= 0.0f)
-	{
-		dt = kMinCollisionStep;
-	}
+	// the original: kMinCollisionStep < step, which its 60 Hz steps only failed when the clock stood; not in the
+	// original: the display frames' shorter steps look ahead only their own move (a 1/120 s look-ahead bounced a
+	// particle on past its own step)
+	const float step = container->m_dt;
+	const float dt = 0.0f < step ? step : kMinCollisionStep;
 	const SlVec dtv(dt, dt, dt, 0.0f);
 	const Vec4& centre = affector->m_transform.row[3];
 	Vec4* const positions = static_cast<Vec4*>(buffer.m_streams[kStream_Position]);

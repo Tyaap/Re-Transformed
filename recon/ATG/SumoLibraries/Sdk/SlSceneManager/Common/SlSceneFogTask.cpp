@@ -56,11 +56,8 @@ void SlSceneFogTask::Init(SlRenderContext&, const TexturePtr& colour, const Text
 	m_gBuffer = colour;
 	m_depth = depth;
 	m_colour = extra;
-	{
-		const SlResPtr<SlMaterial2> material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<13>::Calc("fog.material",
-			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
-		m_material = material;
-	}
+	m_material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<13>::Calc("fog.material",
+		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	m_renderTarget.m_colour[0].m_texture = target;
 	m_renderState.m_masks[0] |= 0x3C000000;
 	m_renderState.m_bits.m_depthEnable = 0;

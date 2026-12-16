@@ -111,10 +111,9 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 					const SlVector4 along = Dot3(SlVec(racer->GetPhysicsBody()->m_velocity.m_linear), SlVec(normal));
 					const SlVec slide = SlVec(racer->GetPhysicsBody()->m_velocity.m_linear) - SplatX(SlVec(along)) * SlVec(normal);
 					const float ratio = SlUnitRatio(Sqrt(LengthSq3(slide)).X(), g_SurfaceCollision_SpeedMin, g_SurfaceCollision_SpeedMax);
-					const float rest = 1.0f - ratio;
-					const float velocity = g_SurfaceCollision_VelocityMax * ratio + g_SurfaceCollision_VelocityMin * rest;
-					const float scale = g_SurfaceCollision_ScaleMax * ratio + g_SurfaceCollision_ScaleMin * rest;
-					const float spawn = g_SurfaceCollision_SpawnMax * ratio + rest * g_SurfaceCollision_SpawnMin;
+					const float velocity = g_SurfaceCollision_VelocityMax * ratio + g_SurfaceCollision_VelocityMin * (1.0f - ratio);
+					const float scale = g_SurfaceCollision_ScaleMax * ratio + g_SurfaceCollision_ScaleMin * (1.0f - ratio);
+					const float spawn = g_SurfaceCollision_SpawnMax * ratio + (1.0f - ratio) * g_SurfaceCollision_SpawnMin;
 					SlMatrix4 transform;
 					SlVec(cXAxis).Store(transform.row[0]);
 					SlVec(cYAxis).Store(transform.row[1]);

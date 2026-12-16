@@ -1534,15 +1534,10 @@ void RaceApp_FrontEndManager::UpdateMenu_Main()
 unsigned int AnyPadPressed(unsigned int channel, unsigned int buttons)
 {
 	unsigned int pressed = 0;
-	for (unsigned int i = 0; i <SlInput::GetNumInputDevices(); ++i)
+	for (unsigned int i = 0; i < SlInput::GetNumInputDevices(); ++i)
 	{
-		const unsigned int listed = g_pInputDevices != 0 ? static_cast<unsigned int>(g_pInputDevices->size()) : 0;
-		SlInputDevice* const device = listed != 0 && i < listed ? (*g_pInputDevices)[i] : 0;
-		if (device != 0 &&
-			(device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed & buttons) != 0)
-		{
-			pressed |= 1;
-		}
+		SlInputDevice* const device = SlInput::GetInputDevice(i);
+		pressed |= device != 0 && (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed & buttons) != 0 ? 1 : 0;
 	}
 	return pressed;
 }
@@ -2101,8 +2096,7 @@ bool RaceApp_FrontEndManager::UpdateParty()
 {
 	for (unsigned int pad = 0; pad <SlInput::GetNumInputDevices(); ++pad)
 	{
-		const unsigned int listed = g_pInputDevices != 0 ? static_cast<unsigned int>(g_pInputDevices->size()) : 0;
-		SlInputDevice* const device = listed != 0 && pad < listed ? (*g_pInputDevices)[pad] : 0;
+		SlInputDevice* const device = SlInput::GetInputDevice(pad);
 		if (device != 0 && _stricmp(device->GetClassName(), "SlGamepadMenu_Platform") != 0 &&
 			!PartyManager::IsMemberEnabled(pad) && (device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_pressed & (SlGamepadButton_A | SlGamepadButton_X | SlGamepadButton_Y | SlGamepadButton_B | SlGamepadButton_Start)) != 0)
 		{
@@ -2121,8 +2115,7 @@ bool RaceApp_FrontEndManager::UpdateParty()
 	}
 	else if (m_partyState == kParty_Confirm)
 	{
-		const unsigned int listed = g_pInputDevices != 0 ? static_cast<unsigned int>(g_pInputDevices->size()) : 0;
-		SlInputDevice* const device = listed != 0 && m_partyPad < listed ? (*g_pInputDevices)[m_partyPad] : 0;
+		SlInputDevice* const device = SlInput::GetInputDevice(m_partyPad);
 		if (device != 0 && (device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_pressed & SlGamepadButton_B) != 0)
 		{
 			m_partyState = kParty_Choose;

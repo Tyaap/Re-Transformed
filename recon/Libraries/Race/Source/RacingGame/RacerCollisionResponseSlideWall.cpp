@@ -516,8 +516,7 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 		else
 		{
 			velocity = SlVec(output.m_velocity);
-			float angle = Dot3(SlVec(body->m_shapeTransform.row[2]), normal).X();
-			angle = angle < -1.0f ? -1.0f : (angle > 1.0f ? 1.0f : angle);
+			float angle = SL_CLAMP(Dot3(SlVec(body->m_shapeTransform.row[2]), normal).X(), -1.0f, 1.0f);
 			angle = asinf(fabsf(angle)) * kRadiansToDegrees;
 
 			// slowing on the wall, less for walls met at a shallow angle
@@ -526,27 +525,27 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 				float slow = 0.0f;
 				float minSpeed = params.m_scrapeMinSpeed;
 				float amount = params.m_scrapeFrictionMul;
-				const float angleLow = params.m_scrapeMinAngleDegs;
-				const float angleHigh = params.m_scrapeMaxAngleDegs;
-				if (angleLow < angle && angleHigh - angleLow > 0.0f)
+				if (params.m_scrapeMinAngleDegs < angle)
 				{
-					float keep = (angle - angleLow) / (angleHigh - angleLow);
-					keep = keep < 0.0f ? 0.0f : (keep > 1.0f ? 1.0f : keep);
-					keep = 1.0f - keep;
-					minSpeed = keep * minSpeed;
-					amount = keep * params.m_scrapeFrictionMul + (1.0f - keep);
+					const float range = params.m_scrapeMaxAngleDegs - params.m_scrapeMinAngleDegs;
+					if (range > 0.0f)
+					{
+						const float keep = 1.0f - SL_CLAMP((angle - params.m_scrapeMinAngleDegs) / range, 0.0f, 1.0f);
+						minSpeed = keep * minSpeed;
+						amount = keep * params.m_scrapeFrictionMul + (1.0f - keep);
+					}
 				}
 				if (minSpeed < Sqrt(Dot3(velocity, velocity)).X() * kMetresPerSecondToMph)
 				{
 					const float range = params.m_scrapeMaxTime - params.m_scrapeMinTime;
-					if (range <= 0.0f)
+					if (range > 0.0f)
 					{
-						slow = amount;
+						const float t = SL_CLAMP((scrapeTime - params.m_scrapeMinTime) / range, 0.0f, 1.0f);
+						slow = t * amount;
 					}
 					else
 					{
-						const float t = (scrapeTime - params.m_scrapeMinTime) / range;
-						slow = t < 0.0f ? amount * 0.0f : (t > 1.0f ? 1.0f : t) * amount;
+						slow = amount;
 					}
 				}
 				(velocity * (1.0f - step.m_timeStep * slow)).Store(output.m_velocity);
@@ -561,7 +560,7 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 			{
 				velocity = SlVec(output.m_velocity);
 				float into = Dot3(normal, velocity).X() + 2.0f;
-				if (into >= 0.0f)
+				if (!(into < 0.0f))
 				{
 					into = 0.0f;
 				}

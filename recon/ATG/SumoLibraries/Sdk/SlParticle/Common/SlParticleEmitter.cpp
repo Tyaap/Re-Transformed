@@ -242,7 +242,7 @@ void SlInstanceParticleEmitter::Update(float dt)
 				const float zero = 0.0f;
 				const float elapsed = m_burstTimer - m_burstGap;
 				const float ratio = 1.0f - SlMax(zero, elapsed) / m_burstLength;
-				float shape;
+				float shape = 0.0f;
 				ramp->GetValue(ratio, &shape);
 				spawning = 1;
 				spawn = shape * spawn;
@@ -268,13 +268,14 @@ void SlInstanceParticleEmitter::Update(float dt)
 		const float base = static_cast<float>(floor(t));
 		const float next = base + 1.0f;
 		const float fraction = t - base;
-		const float cube = static_cast<float>(pow(fraction, 3.0f));
-		const float smooth = fraction * fraction * 3.0f - (cube + cube);
-		const float upper = (t - next) * g_SlParticle_NoiseTable[static_cast<unsigned int>(static_cast<int>(next)) & 0xFF];
+		const float smooth = 3.0f * fraction * fraction - 2.0f * pow(fraction, 3.0f);
+		const float behind = t - next;
+		const float upper = behind * g_SlParticle_NoiseTable[static_cast<unsigned int>(static_cast<int>(next)) & 0xFF];
 		const float lower = g_SlParticle_NoiseTable[static_cast<unsigned int>(static_cast<int>(base)) & 0xFF] * fraction;
-		const float n = 1.0f - (smooth * upper + lower * (1.0f - smooth));
-		const float mix = (1.0f - n * n) * 0.5f + 0.5f;
-		spawn = m_carried + dt * (mix * definition->m_timingParams.m_fSpawnRateNoiseAdd + perSecond * (1.0f - mix));
+		const float noise = smooth * upper + lower * (1.0f - smooth);
+		const float mix = (1.0f - (1.0f - noise) * (1.0f - noise)) * 0.5f + 0.5f;
+		const float noisyRate = mix * definition->m_timingParams.m_fSpawnRateNoiseAdd + perSecond * (1.0f - mix);
+		spawn = m_carried + dt * noisyRate;
 		m_noiseTime = dt * definition->m_timingParams.m_fSpawnRateNoiseSpeed + m_noiseTime;
 	}
 	unsigned int count = static_cast<unsigned int>(static_cast<float>(floor(spawn)));

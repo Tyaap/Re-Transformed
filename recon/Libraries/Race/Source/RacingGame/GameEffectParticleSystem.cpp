@@ -421,17 +421,13 @@ void GameEffectParticleSystem::SetSystemActive(SeInstanceParticleSystemNode* nod
 
 	for (unsigned int i = 0; i < static_cast<unsigned int>(GetEmitterCount(node)); ++i)
 	{
-		SlInstanceParticleEmitter* const target = node->m_pSystem != 0 && i < static_cast<unsigned int>(GetEmitterCount(node)) ? GetEmitter(node, i) : 0;
-		if (target != 0)
+		if (active)
 		{
-			if (active)
-			{
-				target->m_bOn = 1;
-			}
-			else
-			{
-				target->m_bOn = 0;
-			}
+			EmitterEnable(node, i);
+		}
+		else
+		{
+			EmitterDisable(node, i);
 		}
 	}
 }

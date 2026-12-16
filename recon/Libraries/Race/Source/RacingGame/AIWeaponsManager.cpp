@@ -670,7 +670,8 @@ void WeaponBehaviourHomingRocket::OnUpdate()
 		bool behind = false;
 		if (m_pTarget != 0)
 		{
-			behind = m_pRacer->m_lineTracker.GetTrackDistTo(&m_pTarget->m_lineTracker) < 0.0f;
+			const float ahead = m_pRacer->m_lineTracker.GetTrackDistTo(&m_pTarget->m_lineTracker);
+			behind = ahead < 0.0f;
 		}
 		if (!behind)
 		{
@@ -1119,7 +1120,8 @@ void WeaponBehaviourFlippyMissile::OnUpdate()
 		bool behind = false;
 		if (m_pTarget != 0)
 		{
-			behind = m_pRacer->m_lineTracker.GetTrackDistTo(&m_pTarget->m_lineTracker) < 0.0f;
+			const float ahead = m_pRacer->m_lineTracker.GetTrackDistTo(&m_pTarget->m_lineTracker);
+			behind = ahead < 0.0f;
 		}
 		if (!behind)
 		{
@@ -1224,7 +1226,8 @@ void WeaponBehaviourUFO::OnUpdate()
 		bool behind = false;
 		if (m_pTarget != 0)
 		{
-			behind = m_pRacer->m_lineTracker.GetTrackDistTo(&m_pTarget->m_lineTracker) < 0.0f;
+			const float ahead = m_pRacer->m_lineTracker.GetTrackDistTo(&m_pTarget->m_lineTracker);
+			behind = ahead < 0.0f;
 		}
 		if (!behind)
 		{

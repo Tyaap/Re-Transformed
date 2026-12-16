@@ -773,7 +773,7 @@ void RacerMarkers::RacerMarkerService::UpdateNameTag(int index, float dt, const 
 	tag.m_locked = (weapon != 0 && weapon->m_pBlast->m_state == WeaponObject_Blast::StateType_Boost);
 
 	const float range = m_pSetup->m_modes[m_gameMode].m_displayRange;
-	const int show = (range > 0.0f && d > range && tag.m_numLockOns == 0) ? 0 : 1;
+	const int show = (range <= 0.0f || d <= range || tag.m_numLockOns != 0) ? 1 : 0;
 	if (target == 0 || m_pSetup->m_modes[m_gameMode].m_showWeapons == 0)
 	{
 		tag.m_weapon = -1;
@@ -808,9 +808,14 @@ void RacerMarkers::RacerMarkerService::UpdateNameTag(int index, float dt, const 
 	{
 		tag.m_targetAlpha = 0.0f;
 	}
-	const float depth = tag.m_depth;
-	minDepth = minDepth > depth ? depth : minDepth;
-	maxDepth = maxDepth < depth ? depth : maxDepth;
+	if (tag.m_depth < minDepth)
+	{
+		minDepth = tag.m_depth;
+	}
+	if (tag.m_depth > maxDepth)
+	{
+		maxDepth = tag.m_depth;
+	}
 }
 
 // All the name tags of this view: the other racers, then in time trials the ghosts.

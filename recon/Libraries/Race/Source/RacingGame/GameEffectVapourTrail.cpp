@@ -429,7 +429,12 @@ void SeInstanceNodeVapourTrail::CopyPointsToBuffer()
 	{
 		const unsigned int point = static_cast<unsigned int>(index);
 		bool draw = true;
-		if (*m_points.GetFirst(point) >= 0.00001f)
+		if (*m_points.GetFirst(point) < 0.00001f)
+		{
+			draw = drawing;
+			drawing = false;
+		}
+		else
 		{
 			if (!drawing && last <= kNumTrailPoints - 2)
 			{
@@ -452,12 +457,7 @@ void SeInstanceNodeVapourTrail::CopyPointsToBuffer()
 			}
 			drawing = true;
 		}
-		else
-		{
-			draw = drawing;
-			drawing = false;
-		}
-		if (point >= kNumTrailPoints || !(m_points.m_positions[point].W() > 0.0f))
+		if (point >= kNumTrailPoints || m_points.m_positions[point].W() <= 0.0f)
 		{
 			drawing = false;
 		}

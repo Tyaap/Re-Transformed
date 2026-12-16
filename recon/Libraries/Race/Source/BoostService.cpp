@@ -424,9 +424,10 @@ unsigned int BoostService::AdvanceRecords(float dt)
 				highest = record.m_level;
 			}
 			scales = scales + record.m_scale;
-			if (best < static_cast<float>(record.m_level) * record.m_scale)
+			const float weighted = static_cast<float>(record.m_level) * record.m_scale;
+			if (best < weighted)
 			{
-				best = static_cast<float>(record.m_level) * record.m_scale;
+				best = weighted;
 				bestRecord = &record;
 			}
 			m_boostFlags |= 1u << (record.m_type & 0x1F);
