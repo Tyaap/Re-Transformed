@@ -96,13 +96,13 @@ void SlSkeletonPose::EvaluateUserData(float* values)
 {
 	const SlSkeletonData* const header = m_pSkeleton->m_pHeader;
 	const SlSkeletonOrderEntry* const order = header->Order() + header->m_orderJointCount;
-	float* const worldFloats = m_pWorldFloats[m_current];
 	for (unsigned int i = 0; i < header->m_orderChannelCount; ++i)
 	{
-		const unsigned short index = order[i].m_index;
-		const unsigned short parent = order[i].m_parent;
-		const float scale = parent == kNoParent ? 1.0f : worldFloats[parent];
-		worldFloats[index] = values[index] * scale;
+		const unsigned int index = order[i].m_index;
+		const unsigned int parent = order[i].m_parent;
+		const float scale = parent == kNoParent ? 1.0f : m_pWorldFloats[m_current][parent];
+		const float value = values[index] * scale;
+		m_pWorldFloats[m_current][index] = value;
 		m_pLocalFloats[index] = values[index];
 	}
 }

@@ -1470,7 +1470,8 @@ void Race_GameTypeHotLap::ModeUpdate(float deltaTime)
 			else if (nearest < 10.0f && behind < 10.0f)
 			{
 				const float frame = SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime;
-				m_fraction[i] = frame - behind / (nearest + behind) * frame;
+				const float span = nearest + behind;
+				m_fraction[i] = frame - behind / span * frame;
 			}
 		}
 		if (m_started[i] != 0)

@@ -869,8 +869,8 @@ void Race_GameTypeOvertake::OnPostIntegrate(float dt)
 	{
 		return;
 	}
-	unsigned int pairs = 0;
-	unsigned int blockers = 0;
+	int pairs = 0;
+	int blockers = 0;
 	for (int i = 0; i < kNumTraffic; ++i)
 	{
 		const Traffic* const car = m_traffic[i];
@@ -950,12 +950,12 @@ void Race_GameTypeOvertake::OnPostIntegrate(float dt)
 			++blockers;
 		}
 	}
-	for (unsigned int k = pairs; k < 16; ++k)
+	for (int k = pairs; k < 16; ++k)
 	{
 		m_linkMarkers[k]->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 		m_endMarkers[k]->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
-	for (unsigned int k = blockers; k < 3; ++k)
+	for (int k = blockers; k < 3; ++k)
 	{
 		m_blockerMarkers[k]->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}

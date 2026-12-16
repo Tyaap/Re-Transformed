@@ -465,11 +465,8 @@ unsigned int SlParticle_AffectorTask_Collision(void* data)
 	{
 		return 1;
 	}
-	float dt = container->m_dt;
-	if (dt <= kMinCollisionStep)
-	{
-		dt = kMinCollisionStep;
-	}
+	const float step = container->m_dt;
+	const float dt = kMinCollisionStep < step ? step : kMinCollisionStep;
 	const SlVec dtv(dt, dt, dt, 0.0f);
 	const Vec4& centre = affector->m_transform.row[3];
 	Vec4* const positions = static_cast<Vec4*>(buffer.m_streams[kStream_Position]);

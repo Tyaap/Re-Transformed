@@ -148,7 +148,8 @@ void SeInstanceNodeSlipstream::FadeOldPoints(float timeStep)
 	for (int i = 0; i < 20; ++i)
 	{
 		SlipstreamPoint& point = m_points[i];
-		if (m_time - point.m_birthTime > m_fadeDelay)
+		const float age = m_time - point.m_birthTime;
+		if (age > m_fadeDelay)
 		{
 			const float faded = point.m_fade - fade;
 			point.m_fade = faded;

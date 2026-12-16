@@ -465,7 +465,7 @@ void PauseMenu::TouchMenu_AreaReleased(unsigned int area)
 		return;
 	}
 	PauseHandler* const handler = m_pHandler;
-	if (area == static_cast<unsigned int>(handler->m_difficulty) && handler->m_difficultyPressed == 1)
+	if (area == handler->m_difficulty && handler->m_difficultyPressed == 1)
 	{
 		handler->m_difficultyPressed = 0;
 		if (static_cast<unsigned char>(g_ASNProfile->m_allStarClass) != 0 || area != 3)
@@ -1997,7 +1997,7 @@ void PauseHandler::DisplayWTInfo()
 	const EventInfo* const event = RaceHandler::m_pCurrentEvent;
 	const WTBaseNodeInfo record = GameDatabase::m_pWTChapterInfo[chapter]->m_nodes[eventIndex];
 	const WTEventInfo* const info = record.m_pEvent;
-	const unsigned int selected = static_cast<unsigned int>(m_difficulty);
+	const unsigned int selected = m_difficulty;
 
 	unsigned int bonus = 0;
 	switch (selected)
@@ -2491,7 +2491,7 @@ void PauseHandler::SetDifficulty(unsigned int move, bool arrived)
 		{
 			sprintf_s(from, sizeof(from), "%d_TO_%d_START", selected + 1, selected + 2);
 		}
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(from), Hash(from), PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(from), Hash(from), PLAYBACK_LINEAR, true);
 	}
 	else
 	{
@@ -2510,9 +2510,16 @@ void PauseHandler::SetDifficulty(unsigned int move, bool arrived)
 			first = last + 2;
 		}
 		sprintf_s(to, sizeof(to), "%d_TO_%d_END", first, last + 1);
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(arrived ? to : from), Hash(to), PLAYBACK_LINEAR, true);
+		if (arrived)
+		{
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(to), Hash(to), PLAYBACK_LINEAR, true);
+		}
+		else
+		{
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(from), Hash(to), PLAYBACK_LINEAR, true);
+		}
 	}
-	ToolSceneManager()->ShowObject(Hash("DIFFICULTY_SELECT\\HILITE"), true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash("DIFFICULTY_SELECT\\HILITE"), true);
 	unsigned int help[8];
 	help[0] = Hash("HIGHLIGHT_GP_CCLASS");
 	help[1] = Hash("HIGHLIGHT_GP_BCLASS");
@@ -2525,7 +2532,11 @@ void PauseHandler::SetDifficulty(unsigned int move, bool arrived)
 	cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 	bar->SetText(Hash("HEADER"), 0, false, 2, false, "{A}", Hash("SELECT"), "{B}", Hash("BACK"), 0);
 	// (with only human racers the "no AI" texts, four entries on)
-	const int index = m_difficulty + (RaceHandler::m_iNumActiveRacers == RaceHandler::GetNumHumanRacers() ? 4 : 0);
+	int index = m_difficulty;
+	if (RaceHandler::m_iNumActiveRacers == RaceHandler::GetNumHumanRacers())
+	{
+		index += 4;
+	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(help[index], Hash("DIFFICULTY_SELECT"));
 	DisplayInfo();
 }
@@ -2547,7 +2558,7 @@ void PauseMenu::TouchMenu_AreaPressed(unsigned int area)
 		{
 			return;
 		}
-		if (area == static_cast<unsigned int>(handler->m_difficulty))
+		if (area == handler->m_difficulty)
 		{
 			handler->m_difficultyPressed = 1;
 			return;
@@ -2717,7 +2728,7 @@ void PauseHandler::Update()
 			const unsigned int buttons =
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(static_cast<unsigned int>(RaceHandler::GetCar(m_racer)->m_control));
 			unsigned int move = 0;
-			int selected = m_difficulty;
+			unsigned int selected = m_difficulty;
 			if ((buttons & 8) != 0)
 			{
 				if (selected != 0)
@@ -2728,7 +2739,7 @@ void PauseHandler::Update()
 			}
 			else if ((buttons & 0x10) != 0)
 			{
-				const int classes = g_ASNProfile != 0 ? (g_ASNProfile->m_allStarClass != 0 ? 3 : 2) : 3;
+				const unsigned int classes = g_ASNProfile != 0 ? (g_ASNProfile->m_allStarClass != 0 ? 3 : 2) : 3;
 				if (selected < classes)
 				{
 					selected = selected + 1 < classes ? selected + 1 : classes;
@@ -2741,8 +2752,8 @@ void PauseHandler::Update()
 				{
 					g_ASNProfile->m_difficulty = selected;
 				}
-				g_GameConfig.m_difficulty = static_cast<unsigned int>(selected);
-				g_GameConfig.m_aiDifficulty = static_cast<unsigned int>(selected);
+				g_GameConfig.m_difficulty = selected;
+				g_GameConfig.m_aiDifficulty = selected;
 				EndPauseImmediately(0, 0);
 				if (Network_IsNetworkGame())
 				{

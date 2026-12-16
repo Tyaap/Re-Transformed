@@ -254,14 +254,14 @@ SlScenePSSMTask::SlScenePSSMTask()
 	m_name = "ShadowTask";
 	SlSimdMath::CopyMatrix(m_lightMatrix, g_SlMatrix4_Identity);
 	SlSimdMath::CopyMatrix(m_lightSource, g_SlMatrix4_Identity);
-	m_useWorldSphere[0] = 0;
+	m_minModelSize[0] = 0.0f;
 	m_minModelSize[1] = 3.5f;
+	m_minModelSize[2] = 7.0f;
+	m_minModelSize[3] = 14.0f;
+	m_useWorldSphere[0] = 0;
 	m_useWorldSphere[1] = 0;
 	m_useWorldSphere[2] = 0;
-	m_minModelSize[2] = 7.0f;
 	m_useWorldSphere[3] = 0;
-	m_minModelSize[0] = 0.0f;
-	m_minModelSize[3] = 14.0f;
 	m_splitDistance[0] = 5.0f;
 	m_splitDistance[1] = 40.0f;
 	m_splitDistance[2] = 200.0f;

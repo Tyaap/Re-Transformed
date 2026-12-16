@@ -213,22 +213,25 @@ void SlSingleTouchTracker::Update(SlTouchPad* pad)
 
 			// a touch held down repeats
 			if ((m_state == kState_Pressed || m_state == kState_Dragging) && touch != 0 &&
-				(touch->m_flags & kTouch_Down) != 0 && m_suppress == 0 && pad->m_repeatInterval > 0.0f &&
-				touch->m_heldSeconds - pad->m_repeatDelay >= 0.0f)
+				(touch->m_flags & kTouch_Down) != 0 && m_suppress == 0 && pad->m_repeatInterval > 0.0f)
 			{
-				int repeats = static_cast<int>(floor((touch->m_heldSeconds - pad->m_repeatDelay) / pad->m_repeatInterval));
-				if (repeats >= 0xFFFF)
+				const float held = touch->m_heldSeconds - pad->m_repeatDelay;
+				if (held >= 0.0f)
 				{
-					repeats = 0xFFFF;
-				}
-				events |= kEvent_Repeating;
-				if (static_cast<int>(m_repeatCount) < repeats)
-				{
-					++m_repeatCount;
-					events |= kEvent_Repeat;
-					if (static_cast<int>(m_repeatCount) < repeats - 3)
+					int repeats = static_cast<int>(floor(held / pad->m_repeatInterval));
+					if (repeats >= 0xFFFF)
 					{
-						m_repeatCount = static_cast<unsigned short>(repeats - 3);
+						repeats = 0xFFFF;
+					}
+					events |= kEvent_Repeating;
+					if (static_cast<int>(m_repeatCount) < repeats)
+					{
+						++m_repeatCount;
+						events |= kEvent_Repeat;
+						if (static_cast<int>(m_repeatCount) < repeats - 3)
+						{
+							m_repeatCount = static_cast<unsigned short>(repeats - 3);
+						}
 					}
 				}
 			}
@@ -485,22 +488,25 @@ void SlSingleTouchTracker::Update(SlTouchPad* pad, unsigned int id)
 			}
 
 			if ((m_state == kState_Pressed || m_state == kState_Dragging) && touch != 0 &&
-				(touch->m_flags & kTouch_Down) != 0 && m_suppress == 0 && 0.0f < pad->m_repeatInterval &&
-				touch->m_heldSeconds - pad->m_repeatDelay >= 0.0f)
+				(touch->m_flags & kTouch_Down) != 0 && m_suppress == 0 && 0.0f < pad->m_repeatInterval)
 			{
-				int repeats = static_cast<int>(floor((touch->m_heldSeconds - pad->m_repeatDelay) / pad->m_repeatInterval));
-				if (repeats >= 0xFFFF)
+				const float held = touch->m_heldSeconds - pad->m_repeatDelay;
+				if (held >= 0.0f)
 				{
-					repeats = 0xFFFF;
-				}
-				events |= kEvent_Repeating;
-				if (static_cast<int>(m_repeatCount) < repeats)
-				{
-					++m_repeatCount;
-					events |= kEvent_Repeat;
-					if (static_cast<int>(m_repeatCount) < repeats - 3)
+					int repeats = static_cast<int>(floor(held / pad->m_repeatInterval));
+					if (repeats >= 0xFFFF)
 					{
-						m_repeatCount = static_cast<unsigned short>(repeats - 3);
+						repeats = 0xFFFF;
+					}
+					events |= kEvent_Repeating;
+					if (static_cast<int>(m_repeatCount) < repeats)
+					{
+						++m_repeatCount;
+						events |= kEvent_Repeat;
+						if (static_cast<int>(m_repeatCount) < repeats - 3)
+						{
+							m_repeatCount = static_cast<unsigned short>(repeats - 3);
+						}
 					}
 				}
 			}

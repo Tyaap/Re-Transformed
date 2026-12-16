@@ -1975,19 +1975,6 @@ void GameDatabase::SetupGameData()
 		const unsigned int count = sheet->m_columnCount;
 		m_uNumGames = count;
 		m_pGameData = new GameInfo[count];
-		if (m_pGameData != 0)
-		{
-			// the records' default construction
-			for (unsigned int i = 0; i < count; ++i)
-			{
-				GameInfo* const game = &GameDatabase::m_pGameData[i];
-				game->m_topSpeedManagementEnabled = 0;
-				game->m_minDistance = 200.0f;
-				game->m_maxDistance = 1000.0f;
-				game->m_leadHumanTopSpeedMul = 1.0f;
-				game->m_lastHumanTopSpeedMul = 1.0f;
-			}
-		}
 		for (unsigned int i = 0; i < m_uNumGames; ++i)
 		{
 			Column* const column = sheet->GetColumnByIndex(i);

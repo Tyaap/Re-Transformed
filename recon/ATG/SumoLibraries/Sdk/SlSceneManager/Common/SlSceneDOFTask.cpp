@@ -34,7 +34,6 @@ namespace
 	typedef SlResPtr<SlTexture> TexturePtr;
 
 	typedef SlResPtr<SlMaterial2> DofMaterialPtr;
-	typedef SlResPtr<SlMaterialBinding> DofBindingPtr;
 }
 
 bool SlSceneDOFTask::ms_bEnabled;  // 0x00BC6A00
@@ -567,20 +566,14 @@ void SlSceneDOFTask::Init(SlRenderContext& context, const TexturePtr& source, co
 	elements[1].m_count = 2;
 	elements[1].m_usageAndIndex = 3;                         // usage 3 (texture coordinate), index 0
 	declaration->Create(context);
-	{
-		const DofMaterialPtr made = SlMaterial2_Allocate();
-		m_material = made;
-	}
+	m_material = SlMaterial2_Allocate();
 	SlMaterial2* const material = m_material.Get();
 	{
 		const DofMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<13>::Calc("dof.material",
 			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		material->Instance(context, found);
 	}
-	{
-		const DofBindingPtr made = SlMaterialBinding_Create();
-		m_binding = made;
-	}
+	m_binding = SlMaterialBinding_Create();
 	{
 		const SlResPtr<SlShader> shader = material->GetShader(context);
 		m_binding->Create(context, shader, m_vertexDeclaration);

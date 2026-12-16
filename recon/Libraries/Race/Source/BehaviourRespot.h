@@ -20,7 +20,7 @@ public:
 	float m_timer; // +0xC0
 	unsigned char m_flag; // +0xC4
 	char m_screenShown; // +0xC5
-	unsigned int m_reason; // +0xC8
+	int m_reason; // +0xC8
 	unsigned int m_driveMode; // +0xCC
 	int m_point; // +0xD0
 	int m_animPlayed; // +0xD4

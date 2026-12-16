@@ -74,10 +74,11 @@ void VehicleAudioPlane::UpdateEngine(float dt)
 	const SlAeroplane* const plane = static_cast<const SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody);
 	float speedFraction = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(plane->m_velocity.m_linear))).X() / kFullSpeed;
 	speedFraction = speedFraction < 0.0f ? 0.0f : (speedFraction > 1.0f ? 1.0f : speedFraction);
-	float speed = kPercent * speedFraction;
-	float throttle = (plane->m_controls.m_throttleAssist > plane->m_controls.m_throttleAxis ? plane->m_controls.m_throttleAssist
-		: plane->m_controls.m_throttleAxis) * kPercent;
-	const float ratio = speed / kPercent;
+	float position = kPercent * speedFraction;
+	float throttle = (plane->m_controls.m_throttleAxis > plane->m_controls.m_throttleAssist ? plane->m_controls.m_throttleAxis
+		: plane->m_controls.m_throttleAssist) * kPercent;
+	float speed = position;
+	const float ratio = position / kPercent;
 	const float pitch = plane->m_trackPitch;
 	const float roll = plane->m_trackRoll;
 	float lift = pitch + ratio * pitch;
@@ -94,10 +95,11 @@ void VehicleAudioPlane::UpdateEngine(float dt)
 	const RacerAudio* const audio = static_cast<const RacerAudio*>(racer->m_services.GetService(ServiceHash_RACERAUDIO));
 	if (audio != 0 && audio->m_podiumMode != 0)
 	{
+		position = 0.0f;
 		speed = 0.0f;
 		throttle = 0.0f;
 	}
-	UpdateEngineParams(dt, speed, speed, throttle);
+	UpdateEngineParams(dt, position, speed, throttle);
 
 	const VehicleAudioDefNodes engine = VehicleAudioDefNodes_Engine;
 	for (unsigned int i = 0; i < static_cast<unsigned int>(GetNumInstances(engine)); ++i)

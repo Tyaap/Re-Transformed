@@ -329,11 +329,7 @@ void RaceDirector::SetCurrentGame(unsigned int hash)
 			{
 				if (entry->m_percentage > 0.0f)
 				{
-					share = share - entry->m_percentage;
-					if (0.0f > share)
-					{
-						share = 0.0f;
-					}
+					share = share - entry->m_percentage < 0.0f ? 0.0f : share - entry->m_percentage;
 				}
 				else
 				{

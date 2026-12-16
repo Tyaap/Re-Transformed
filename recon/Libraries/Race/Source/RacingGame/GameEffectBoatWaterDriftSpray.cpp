@@ -82,10 +82,9 @@ int GameEffectBoatWaterDriftSpray::Update(float)
 	boat->GetVelocityAtOffset(offset, velocity);
 	const float rate = boat->m_pMotor->m_throttle;
 	const float depth = boat->m_pMotor->m_depth;
-	float speed = (Sqrt(LengthSq3(SlVec(velocity))).X() - s_fSpeedMin) / (s_fSpeedMax - s_fSpeedMin);
-	speed = speed < 0.0f ? 0.0f : (speed > 1.0f ? 1.0f : speed);
-	float drift = (fabsf(boat->m_slipAngle) - s_fAngleMin) / (s_fAngleMax - s_fAngleMin);
-	drift = drift < 0.0f ? 0.0f : (drift <= 1.0f ? drift : 1.0f);
+	const float length = Sqrt(LengthSq3(SlVec(velocity))).X();
+	const float speed = SL_CLAMP((length - s_fSpeedMin) / (s_fSpeedMax - s_fSpeedMin), 0.0f, 1.0f);
+	const float drift = SL_CLAMP((fabsf(boat->m_slipAngle) - s_fAngleMin) / (s_fAngleMax - s_fAngleMin), 0.0f, 1.0f);
 
 	// the targets
 	float spawn = g_DriftSpray_History0;
@@ -159,19 +158,19 @@ int GameEffectBoatWaterDriftSpray::Update(float)
 			local.AsMatrix4().row[r] = product.r[r];
 		}
 		SetLocalMatrix(system, i, local.AsMatrix4());
-		if (depth <= s_fDepthMax + s_fDepthMax)
+		if (depth > s_fDepthMax + s_fDepthMax)
+		{
+			SetSpawnModifier(system, 0.0f, static_cast<int>(i));
+			EmitterDisable(system, i);
+			ResetHistory();
+		}
+		else
 		{
 			EmitterEnable(system, i);
 			SetSpawnModifier(system, spawn, static_cast<int>(i));
 			SetScaleModifier(system, scale, static_cast<int>(i));
 			SetVelModifier(system, speedUp, static_cast<int>(i));
 			SetLifeModifier(system, life, static_cast<int>(i));
-		}
-		else
-		{
-			SetSpawnModifier(system, 0.0f, static_cast<int>(i));
-			EmitterDisable(system, i);
-			ResetHistory();
 		}
 	}
 	return 0;

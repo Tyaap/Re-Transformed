@@ -2075,7 +2075,8 @@ void WeaponObject_Rocket::ApplyAcceleration(float dt)
 		const WeaponSetup_Rocket* const setup = m_pSetup;
 		if (setup->m_matchSpeedDuration < 0.0f && 0.0f < m_climbTime && 0.0f < setup->m_ownerVelocityFadeTime)
 		{
-			float rise = static_cast<float>(pow(static_cast<double>(m_climbTime / setup->m_ownerVelocityFadeTime), 2.0));
+			const float ratio = m_climbTime / setup->m_ownerVelocityFadeTime;
+			float rise = static_cast<float>(pow(static_cast<double>(ratio), 2.0));
 			rise = rise < 0.0f ? 0.0f : (rise > 1.0f ? 1.0f : rise);
 			SlMoveTowards(&m_climbTime, 0.0f, dt);
 			const float step = rise * dt;

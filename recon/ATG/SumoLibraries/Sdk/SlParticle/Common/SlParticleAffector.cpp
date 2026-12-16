@@ -120,7 +120,8 @@ void SlInstanceParticleAffector::Update(float dt)
 	const unsigned int index = static_cast<unsigned int>(static_cast<int>(time));
 	const float fraction = time - static_cast<float>(floor(time));
 	const float noise = fraction * g_SlParticle_NoiseTable[(index + 1) & 0xFF] + (1.0f - fraction) * g_SlParticle_NoiseTable[index & 0xFF];
-	m_strength = ((noise * 0.5f + 0.5f) * tuning.m_noiseAmplitude + tuning.m_strength) * m_scale;
+	const float wave = noise * 0.5f + 0.5f;
+	m_strength = (wave * tuning.m_noiseAmplitude + tuning.m_strength) * m_scale;
 }
 
 // the strength, then the velocity of the noise offset moved on by the definition's speed

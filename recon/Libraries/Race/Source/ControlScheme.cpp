@@ -421,16 +421,13 @@ static float ControlTouchSlider_Read(const ControlTouchSlider* control, const Sl
 		CObjectEntry* const object = ToolSceneManager()->GetSumoObject(hash);
 		if (object != 0)
 		{
-			const float shift = (object->m_pScene->m_transforms[3].m_matrix[4] - 1.0f) * 0.5f * object->m_pScene->m_transforms[2].m_matrix[4] * 1000.0f;
-			startY -= shift;
-			y -= shift;
+			startY -= (object->m_pScene->m_transforms[3].m_matrix[4] - 1.0f) * 0.5f * object->m_pScene->m_transforms[2].m_matrix[4] * 1000.0f;
+			y -= (object->m_pScene->m_transforms[3].m_matrix[4] - 1.0f) * 0.5f * object->m_pScene->m_transforms[2].m_matrix[4] * 1000.0f;
 			float corners[8];
 			object->GetCornerVerts(corners);
-			const float cornerX = startX / 1000.0f;
-			if (corners[0] <= cornerX && cornerX <= corners[2])
+			if (startX / 1000.0f >= corners[0] && startX / 1000.0f <= corners[2])
 			{
-				const float cornerY = startY / 1000.0f;
-				if (corners[1] <= cornerY && cornerY <= corners[5])
+				if (startY / 1000.0f >= corners[1] && startY / 1000.0f <= corners[5])
 				{
 					active = 1;
 					if (HUD_GetSumoObject(0, control->m_model) != 0)
@@ -473,24 +470,32 @@ static float ControlTouchSlider_Read(const ControlTouchSlider* control, const Sl
 	{
 		hud->HandleMessage(static_cast<HUD::MsgID>(control->m_pressEffect), 0, 0);
 	}
+	const float right = width + left;
 	if (x < left)
 	{
 		x = left;
 	}
-	else if (width + left < x)
+	else if (right < x)
 	{
-		x = width + left;
+		x = right;
 	}
-	float valueX = (control->m_maxValue - control->m_minValue) * ((x - left) / ((left + width) - left)) + control->m_minValue;
+	const float offsetX = x - left;
+	const float ratioX = offsetX / (right - left);
+	const float spanX = (control->m_maxValue - control->m_minValue) * ratioX;
+	float valueX = spanX + control->m_minValue;
+	const float bottom = height + top;
 	if (y < top)
 	{
 		y = top;
 	}
-	else if (height + top < y)
+	else if (bottom < y)
 	{
-		y = height + top;
+		y = bottom;
 	}
-	float valueY = (control->m_maxValue - control->m_minValue) * ((y - top) / ((top + height) - top)) + control->m_minValue;
+	const float offsetY = y - top;
+	const float ratioY = offsetY / (bottom - top);
+	const float spanY = (control->m_maxValue - control->m_minValue) * ratioY;
+	float valueY = spanY + control->m_minValue;
 	const float length = sqrtf(valueX * valueX + valueY * valueY);
 	if (length > 1.0f)
 	{

@@ -5980,7 +5980,8 @@ void Racer::OnUpdateNodeTransform(float dt)
 	}
 	if (m_hitFadeLeft > 0.0f && m_hitFadeTime > 0.0f)
 	{
-		const float angle = static_cast<float>(m_hitFadeLeft / m_hitFadeTime * static_cast<double>(kPi));
+		const float ratio = m_hitFadeLeft / m_hitFadeTime;
+		const float angle = static_cast<float>(ratio * static_cast<double>(kPi));
 		m_hitFade = (cosf(angle) + 1.0f) * 0.5f;
 	}
 	else

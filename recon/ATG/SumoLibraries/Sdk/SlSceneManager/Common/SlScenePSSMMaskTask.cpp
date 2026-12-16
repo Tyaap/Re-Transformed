@@ -733,19 +733,13 @@ void SlScenePSSMMaskTask::SetTargets(SlRenderContext& context, const TexturePtr&
 	{
 		if (SlRenderer_IsDeferredShading() != 0)
 		{
-			{
-				const TexturePtr half = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_INTZ, 1, 0);
-				m_halfDepth = half;
-			}
+			m_halfDepth = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_INTZ, 1, 0);
 			const TexturePtr halfB = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_A8R8G8B8, 1, 0);
 			m_halfColour = halfB;
 		}
 		else
 		{
-			{
-				const TexturePtr half = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_D24S8, 1, 0);
-				m_halfDepth = half;
-			}
+			m_halfDepth = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_D24S8, 1, 0);
 			const TexturePtr halfB = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_A8R8G8B8, 1, 0);
 			m_halfColour = halfB;
 		}
@@ -1557,25 +1551,16 @@ void SlScenePSSMMaskTask::Init(SlRenderContext& context, const SlSceneRef<SlScen
 	// the half size depth (INTZ when deferred, else D24S8) and colour, the quarter size colour
 	if (SlRenderer_IsDeferredShading() != 0)
 	{
-		{
-			const TexturePtr half = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_INTZ, 1, 0);
-			m_halfDepth = half;
-		}
+		m_halfDepth = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_INTZ, 1, 0);
 		const TexturePtr halfB = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_A8R8G8B8, 1, 0);
 		m_halfColour = halfB;
 	}
 	else
 	{
-		{
-			const TexturePtr half = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_D24S8, 1, 0);
-			m_halfDepth = half;
-		}
+		m_halfDepth = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_D24S8, 1, 0);
 		const TexturePtr halfB = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 1, depth->m_height >> 1, SlTextureFormat_A8R8G8B8, 1, 0);
 		m_halfColour = halfB;
 	}
-	{
-		const TexturePtr quarter = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 2, depth->m_height >> 2, SlTextureFormat_A8R8G8B8, 1, 0);
-		m_quarter = quarter;
-	}
+	m_quarter = SlSceneTaskHelper_Platform::CreateRenderTarget(context, depth->m_width >> 2, depth->m_height >> 2, SlTextureFormat_A8R8G8B8, 1, 0);
 	static_cast<SlScenePSSMMaskTask_Platform*>(this)->SlScenePSSMMaskTask_Platform::Init(context);
 }

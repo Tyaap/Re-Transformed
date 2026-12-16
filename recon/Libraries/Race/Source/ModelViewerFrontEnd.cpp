@@ -306,7 +306,7 @@ int ModelViewer_FrontEndManager::OnCreate()
 int ModelViewer_FrontEndManager::MoveSelection(int* selection, int first, int count, char wrap, char repeat)
 {
 	static float stickTimer;  // 0x00BC7B24
-	SlInputDevice* const device = g_pInputDevices->empty() ? 0 : g_pInputDevices->front();
+	SlInputDevice* const device = SlInput::GetInputDevice(0);
 	if (device != 0)
 	{
 		if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_DPadUp) != 0 ||

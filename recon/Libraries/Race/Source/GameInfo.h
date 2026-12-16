@@ -5,6 +5,11 @@ class Column;
 class GameInfo
 {
 public:
+	GameInfo()
+		: m_topSpeedManagementEnabled(0), m_minDistance(200.0f), m_maxDistance(1000.0f), m_leadHumanTopSpeedMul(1.0f),
+		  m_lastHumanTopSpeedMul(1.0f)
+	{
+	}
 	void Populate(Column*);  // 0x006D9630
 
 	unsigned int m_nameHash; // +0x0

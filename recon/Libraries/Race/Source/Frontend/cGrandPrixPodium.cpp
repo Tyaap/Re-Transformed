@@ -365,13 +365,12 @@ void cGrandPrixPodium::Setup3dScene()
 // and the menus listen for the accept.
 void cGrandPrixPodium::PreUpdate()
 {
-	cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
 	if (m_preUpdateStep == kPreStep_Begin)
 	{
-		frontEnd->m_p3dManager->DisableIslandCamera(true);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->DisableIslandCamera(true);
 		m_preUpdateStep = kPreStep_Load;
 	}
-	if (m_preUpdateStep == kPreStep_Load)
+	else if (m_preUpdateStep == kPreStep_Load)
 	{
 		g_pResourceManager->LoadResource(SlStringT<char>(g_PodiumScene), eResourceType_SumoEngine, false);
 		for (int i = 0; i < g_GameConfig.m_numCars; ++i)
@@ -381,7 +380,7 @@ void cGrandPrixPodium::PreUpdate()
 		}
 		m_preUpdateStep = kPreStep_Loading;
 	}
-	if (m_preUpdateStep == kPreStep_Loading)
+	else if (m_preUpdateStep == kPreStep_Loading)
 	{
 		if (g_pResourceManager->IsLoading(SlStringT<char>(g_PodiumScene)) != 0)
 		{
@@ -396,27 +395,27 @@ void cGrandPrixPodium::PreUpdate()
 		}
 		m_preUpdateStep = kPreStep_Setup;
 	}
-	if (m_preUpdateStep == kPreStep_Setup)
+	else if (m_preUpdateStep == kPreStep_Setup)
 	{
 		Setup3dScene();
 		m_preUpdateStep = kPreStep_Open;
 	}
-	if (m_preUpdateStep == kPreStep_Open)
+	else if (m_preUpdateStep == kPreStep_Open)
 	{
-		if (frontEnd->m_inTransition != 0)
+		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_inTransition != 0)
 		{
-			frontEnd->FinishTransition();
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->FinishTransition();
 		}
-		frontEnd->PlayJingle(SlAudio_Wwise::GetIDFromString("Play_jing_Game_Complete"), OutputRouting_Main);
-		frontEnd->PlayFEMusic(cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
-		frontEnd->m_pTouchAreaList->Clear();
-		frontEnd->m_pTouchAreaList->AddArea(kFullScreenArea, cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button,
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayJingle(SlAudio_Wwise::GetIDFromString("Play_jing_Game_Complete"), OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button,
 			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		frontEnd->m_pMouseHelper->m_pListener = this;
-		frontEnd->m_pMouseHelper->Start();
-		frontEnd->m_pTouchHelperPtr->m_pListener = this;
-		frontEnd->m_pTouchHelperPtr->SetDefaultPadAndTracker();
-		frontEnd->m_pTouchHelperPtr->Start();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
 		NextState();
 	}
 }

@@ -530,29 +530,31 @@ unsigned int SlParticle_ContainerUpdate_Sprite(void* data)
 	while (i < live)
 	{
 		const Vec4& age = buffer.m_streams[kStream_Age][i];
-		if (age.X() <= age.Y())
+		if (age.X() > age.Y())
+		{
+			SlInstanceParticleEmitter* const deathEmitter = container->m_pEmitter;
+			if (deathEmitter != 0)
+			{
+				// the death emitter fires where the particle was, facing its velocity
+				const SlSimdMath::SlVec forward = SlSimdMath::Normalise3(SlSimdMath::SetW(SlSimdMath::SlVec(buffer.m_streams[kStream_Velocity][i]), SlSimdMath::SlVec(g_SlVector4_Zero)));
+				const SlSimdMath::SlVec right = SlSimdMath::Normalise3(SlSimdMath::Cross3(forward, SlSimdMath::SlVec(g_SlVector4_YAxis)));
+				SlSimdMath::SlMatrix4 world;
+				right.Store(world.row[0]);
+				SlSimdMath::Cross3(right, forward).Store(world.row[1]);
+				forward.Store(world.row[2]);
+				SlSimdMath::SetW(SlSimdMath::SlVec(buffer.m_streams[kStream_Position][i]), SlSimdMath::SlVec(SlSimdMath::cOne)).Store(world.row[3]);
+				const int spawn = static_cast<int>(deathEmitter->m_pDefinition->m_timingParams.m_fSpawnRate);
+				deathEmitter->m_pStyle->AddSpawnEvent(static_cast<unsigned int>(spawn), deathEmitter, world, world, dt);
+			}
+			--live;
+			for (unsigned int stream = 0; stream < kStreamsCarried; ++stream)
+			{
+				buffer.m_streams[stream][i] = buffer.m_streams[stream][live];
+			}
+		}
+		else
 		{
 			++i;
-			continue;
-		}
-		SlInstanceParticleEmitter* const deathEmitter = container->m_pEmitter;
-		if (deathEmitter != 0)
-		{
-			// the death emitter fires where the particle was, facing its velocity
-			const SlSimdMath::SlVec forward = SlSimdMath::Normalise3(SlSimdMath::SetW(SlSimdMath::SlVec(buffer.m_streams[kStream_Velocity][i]), SlSimdMath::SlVec(g_SlVector4_Zero)));
-			const SlSimdMath::SlVec right = SlSimdMath::Normalise3(SlSimdMath::Cross3(forward, SlSimdMath::SlVec(g_SlVector4_YAxis)));
-			SlSimdMath::SlMatrix4 world;
-			right.Store(world.row[0]);
-			SlSimdMath::Cross3(right, forward).Store(world.row[1]);
-			forward.Store(world.row[2]);
-			SlSimdMath::SetW(SlSimdMath::SlVec(buffer.m_streams[kStream_Position][i]), SlSimdMath::SlVec(SlSimdMath::cOne)).Store(world.row[3]);
-			const int spawn = static_cast<int>(deathEmitter->m_pDefinition->m_timingParams.m_fSpawnRate);
-			deathEmitter->m_pStyle->AddSpawnEvent(static_cast<unsigned int>(spawn), deathEmitter, world, world, dt);
-		}
-		--live;
-		for (unsigned int stream = 0; stream < kStreamsCarried; ++stream)
-		{
-			buffer.m_streams[stream][i] = buffer.m_streams[stream][live];
 		}
 	}
 	buffer.m_count = live;
