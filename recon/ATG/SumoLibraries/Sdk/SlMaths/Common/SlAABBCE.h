@@ -1,7 +1,10 @@
 #pragma once
 // An axis-aligned box kept as its centre and extent (the half size on each axis): the shapes' world bounds and what the
 // sweep and prune takes. Guessed: the member names. The default constructor (a point at the origin, no size) is in
-// every owner's constructor before its body sets the bounds: SlCollShape and SlCollisionPhantom.
+// every owner's constructor before its body sets the bounds (SlCollShape, SlCollisionPhantom, SlCollisionRayGroup, SlLight)
+// and in every local box (SeInstanceParticleSystemNode::SetAABB, TargetingSystem::GetTargetBox). It stores the unit
+// constants, each object file's own copies (RacerCompressedPosition::ms_absoluteBox's initializer 0x0097FDC0 reads
+// 0x00A19E20 / 0x00A19E30, SlLight's 0x009CCE40 / 0x009CCE50).
 #include "SlSimd.h"
 #include "SlVector4.h"
 
@@ -12,8 +15,8 @@ class SlAABB_CE
 public:
 	SlAABB_CE()
 	{
-		m_centre = g_SlVector4_WAxis;
-		m_extent = g_SlVector4_Zero2;
+		SlSimdMath::SlVec(SlSimdMath::cWAxis).Store(m_centre);
+		SlSimdMath::SlVec(SlSimdMath::cZero).Store(m_extent);
 	}
 
 	// SlCollisionSweepAndPrune::AddObject: the box at a centre with the given half sizes (their absolute values:

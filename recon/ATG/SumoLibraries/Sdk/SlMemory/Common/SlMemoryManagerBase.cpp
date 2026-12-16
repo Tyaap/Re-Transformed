@@ -11,7 +11,8 @@ unsigned int SlMemoryManagerBase::FloorLog2(unsigned int value) const
 	value |= value >> 4;
 	value |= value >> 8;
 	value |= value >> 16;
-	unsigned int bits = (value >> 1) - ((value >> 2) & 0x55555555);
+	value >>= 1;
+	unsigned int bits = value - ((value >> 1) & 0x55555555);
 	bits = ((bits >> 2) & 0x33333333) + (bits & 0x33333333);
 	bits = ((bits >> 4) + bits) & 0x0F0F0F0F;
 	bits += bits >> 8;

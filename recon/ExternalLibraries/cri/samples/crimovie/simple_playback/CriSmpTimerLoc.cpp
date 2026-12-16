@@ -62,8 +62,7 @@ void CriSmpTimerLoc::Print()
 // the frame time added to the time; the time in milliseconds
 void CriSmpTimerLoc::GetTime(unsigned __int64* time, unsigned __int64* unit)
 {
-	const float frame = CriSmpTimer_GetGameTime();
+	g_criSmpTimer_Elapsed += CriSmpTimer_GetGameTime();
 	*unit = 1000;
-	g_criSmpTimer_Elapsed = frame + g_criSmpTimer_Elapsed;
 	*time = static_cast<__int64>(g_criSmpTimer_Elapsed * 1000.0);
 }

@@ -382,12 +382,9 @@ SlLight::SlLight()
 	static const SlSimdConst::Vec4 kExtent = { { 10000000.0f, 10000000.0f, 10000000.0f, 0.0f } };
 	m_type = SlLightType_None;
 	SlVec(cWAxis).Store(m_colour);
-	SlVec(cWAxis).Store(m_box.m_centre);
-	SlVec(cZero).Store(m_box.m_extent);
 	SlVec(g_SlVector4_Zero).Store(m_boundingSphere.m_sphere);
 
-	SlAABB_CE box;
-	box.Set(SlVec(g_SlVector4_Zero), SlVec(kExtent.f));
+	SlAABB_CE box(SlVec(g_SlVector4_Zero), SlVec(kExtent.f));
 	m_box.m_centre = box.m_centre;
 	m_box.m_extent = box.m_extent;
 	m_boundingSphere.Set(box);

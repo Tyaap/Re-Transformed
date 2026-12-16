@@ -231,8 +231,6 @@ SlCollisionRayGroup::SlCollisionRayGroup(unsigned int count)
 	: m_triangleCallBack(&m_rays)
 {
 	m_doubleSided = 0;
-	SlSimdMath::SlVec(g_SlVector4_WAxis).Store(m_rayBounds.m_centre);
-	SlSimdMath::SlVec(g_SlVector4_Zero2).Store(m_rayBounds.m_extent);
 	m_rays.Reserve(count);
 }
 
