@@ -86,7 +86,6 @@ struct WaterTrail_Platform
 	unsigned int m_vertexCount; // +0x04
 	unsigned int m_firstVertex; // +0x08
 	unsigned int m_firstIndex; // +0x0C
-	unsigned int m_indexCount; // not in the original: the indices written (Render)
 };
 
 class WaterTrail

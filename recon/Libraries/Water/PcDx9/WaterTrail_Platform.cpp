@@ -9,7 +9,7 @@
 #include <d3d9.h>
 
 WaterTrail_Platform::WaterTrail_Platform(WaterTrail& trail)
-	: m_pOwner(&trail), m_vertexCount(0), m_firstVertex(0), m_firstIndex(0), m_indexCount(0)
+	: m_pOwner(&trail), m_vertexCount(0), m_firstVertex(0), m_firstIndex(0)
 {
 }
 
@@ -20,16 +20,12 @@ void WaterTrail_Platform::BuildMesh(unsigned int& vertexCursor, unsigned int& in
 	m_firstIndex = indexCursor;
 	WaterTrail_Fill(m_pOwner, &vertexCursor, &indexCursor, vertices, indices);
 	m_vertexCount = vertexCursor - m_firstVertex;
-	m_indexCount = indexCursor - m_firstIndex;
 }
 
-// The ribbon drawn from the shared render streams. Not the original's count of triangles, (vertices * 4 - 12) / 3, which
-// is a one-segment trail's: each segment more has a quad fewer, so a longer trail drew on into the indices of the trail
-// after it, quads that joined its newest segment to the start of the next (a long straight streak behind a boat, there
-// from each new segment until it was longer than the overrun).
+// the ribbon drawn from the shared render streams
 void WaterTrail_Platform::Render(SlRenderContext& context)
 {
-	if (m_indexCount == 0)
+	if (m_vertexCount == 0)
 	{
 		return;
 	}
@@ -44,5 +40,5 @@ void WaterTrail_Platform::Render(SlRenderContext& context)
 	{
 		device->SetIndices(g_WaterScene_RenderIndices->m_platform.m_pIndexBuffer);
 	}
-	device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, m_vertexCount, m_firstIndex, m_indexCount / 3);
+	device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, m_vertexCount, m_firstIndex, (m_vertexCount * 4 - 12) / 3);
 }
