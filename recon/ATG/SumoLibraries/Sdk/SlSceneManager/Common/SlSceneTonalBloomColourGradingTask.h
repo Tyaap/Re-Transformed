@@ -39,6 +39,8 @@ public:
 	void CreateReadbackSurfaces(SlRenderContext& context);  // 0x0062DC80
 	void ReleaseReadbackSurfaces(SlRenderContext& context);  // 0x0062DCC0
 	static int s_bMultiViewportLowQualityEnabled;  // 0x00BC6A3C
+	// Not in the original: 1 (always, but for comparisons) dithers the final picture and keeps the bright parts in 16 bits
+	static int s_dither;
 	void SetupViewport(const SlResPtr<SlTexture>&, SlViewport&);
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 	void GetSampleOffsetsDownScale4x4(unsigned int, unsigned int, float*);  // 0x0062DCF0

@@ -62,6 +62,8 @@ namespace
 int SlSceneTonalBloomColourGradingTask::s_bMultiViewportLowQualityEnabled;  // 0x00BC6A3C (s_bMultiViewportLowQualityEnabled)
 extern const float g_SlSceneTonalBloomColourGradingTask_FXAASharpness[4][4] = { { 0.125f, 4.0f, 0.0f, 0.0f },{ 0.25f, 4.0f, 0.0f, 0.0f },{ 0.125f, 8.0f, 0.0f, 0.0f },{ 0.25f, 8.0f, 0.0f, 0.0f } }; // 0x009F3C40 (ms_vFXAASharpness)
 
+int SlSceneTonalBloomColourGradingTask::s_dither = 1;
+
 // the whole of a texture, scissor included
 void SlSceneTonalBloomColourGradingTask::SetupViewport(const TexturePtr& texture, SlViewport& viewport)
 {
@@ -405,6 +407,92 @@ namespace
 		}
 		device->SetViewport(&viewport);
 		device->SetScissorRect(&scissor);
+	}
+
+	// Not from the original game. The final picture has 8 bits a colour, and the original rounds to them: a smooth sky or
+	// a dark wall shows steps. These are the post material's passes 6 and 7 (7: with motion blur) as they are, from the
+	// same constants and textures, with the rounding up or down spread over the pixels in a fixed pattern (interleaved
+	// gradient noise) so that their average is the exact colour. Pure black and white stay as they are.
+	IDirect3DPixelShader9* g_SlComposite_programs[2] = { 0, 0 };
+	int g_SlComposite_broken = 0;
+
+	// the program of pass 6 (0) or 7 (1), or 0 when it can't be made (the material's own is left)
+	IDirect3DPixelShader9* SlComposite_Get(IDirect3DDevice9* device, unsigned int motionBlur)
+	{
+		static const char kSource[] =
+			"float4 grey : register(c37);\n"
+			"float4 bloomScale : register(c38);\n"
+			"float4 gradingMul : register(c42);\n"
+			"float4 filmicA : register(c43);\n"
+			"float4 filmicB : register(c44);\n"
+			"float4 control : register(c45);\n"
+			"float4 exposure : register(c48);\n"
+			"float4 blur : register(c49);\n"
+			"sampler2D scene : register(s0);\n"
+			"sampler2D bloom : register(s1);\n"
+			"sampler3D grading : register(s3);\n"
+			"sampler2D last : register(s4);\n"
+			"float4 Tone(float2 uv)\n"
+			"{\n"
+			"	float3 c = min(max(tex2D(scene, uv).rgb, 0), 65504);\n"
+			"	float4 b = tex2D(bloom, uv);\n"
+			"	c *= b.a;\n"
+			"	c = (c * (filmicA.x * c + grey.x) + grey.y) / (c * (filmicA.x * c + filmicA.y) + grey.z) - grey.w;\n"
+			"	c /= filmicB.z + 0.001;\n"
+			"	c -= exposure.z * c;\n"
+			"	c += bloomScale.rgb * b.rgb;\n"
+			"	c = exp2(log2(abs(c)) / control.w);\n"
+			"	c = lerp(c, tex3D(grading, c).rgb, gradingMul.w);\n"
+			"	return saturate(float4(c, sqrt(dot(c, float3(0.299, 0.587, 0.114)))));\n"
+			"}\n"
+			"float4 Dither(float4 c, float2 pixel)\n"
+			"{\n"
+			"	float noise = frac(52.9829189 * frac(dot(floor(pixel), float2(0.06711056, 0.00583715))));\n"
+			"	return float4(c.rgb + (noise - 0.5) * (0.998 / 255), c.a);\n"
+			"}\n"
+			"#ifdef MOTION_BLUR\n"
+			"void main(float2 uv : TEXCOORD0, float2 at : TEXCOORD1, float2 pixel : VPOS, out float4 o0 : COLOR0, out float4 o1 : COLOR1)\n"
+			"{\n"
+			"	float4 c = Tone(uv);\n"
+			"	float2 to = 0.5 - at;\n"
+			"	float amount = saturate(length(to) * blur.x);\n"
+			"	to *= blur.y;\n"
+			"	float4 sum = c + tex2D(last, at - 0.01 * to) + tex2D(last, at - 0.02 * to) + tex2D(last, at - 0.03 * to);\n"
+			"	o0 = o1 = Dither(lerp(c, sum * 0.25, amount), pixel);\n"
+			"}\n"
+			"#else\n"
+			"float4 main(float2 uv : TEXCOORD0, float2 pixel : VPOS) : COLOR0\n"
+			"{\n"
+			"	return Dither(Tone(uv), pixel);\n"
+			"}\n"
+			"#endif\n";
+		if (g_SlComposite_broken != 0 || SlSceneTonalBloomColourGradingTask::s_dither == 0)
+		{
+			return 0;
+		}
+		if (g_SlComposite_programs[motionBlur] == 0)
+		{
+			const D3D_SHADER_MACRO macros[] = { { "MOTION_BLUR", "1" }, { 0, 0 } };
+			ID3DBlob* code = 0;
+			ID3DBlob* errors = 0;
+			if (D3DCompile(kSource, sizeof(kSource) - 1, 0, motionBlur != 0 ? macros : 0, 0, "main", "ps_3_0", 0, 0, &code, &errors) != S_OK ||
+				device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &g_SlComposite_programs[motionBlur]) != D3D_OK)
+			{
+				g_SlComposite_programs[motionBlur] = 0;
+				g_SlComposite_broken = 1;
+			}
+			if (errors != 0)
+			{
+				OutputDebugStringA(static_cast<const char*>(errors->GetBufferPointer()));
+				errors->Release();
+			}
+			if (code != 0)
+			{
+				code->Release();
+			}
+			(g_SlComposite_broken != 0 ? g_SlSceneShaders_statBroken : g_SlSceneShaders_statMade) |= 8;
+		}
+		return g_SlComposite_programs[motionBlur];
 	}
 }
 
@@ -845,10 +933,11 @@ void SlSceneTonalBloomColourGradingTask::SetTargets(SlRenderContext& context, co
 	SlSceneTaskHelper::TextureCreationParams creation[3];
 	creation[0].m_width = m_width >> 2;
 	creation[0].m_height = m_height >> 2;
-	creation[0].m_format = 1;
+	// not in the original (8 bits a colour): the bright parts' faint ends come through the blurs without steps
+	creation[0].m_format = s_dither != 0 ? 13 : 1;
 	creation[1].m_width = creation[0].m_width;
 	creation[1].m_height = creation[0].m_height;
-	creation[1].m_format = 1;
+	creation[1].m_format = creation[0].m_format;
 	TexturePtr made[3];
 	SlSceneTaskHelper_Platform::CreateRenderTargets(context, 2, creation, made, 0);
 	m_brightPass = made[0];
@@ -1007,6 +1096,12 @@ void SlSceneTonalBloomColourGradingTask::FinalComposite(SlRenderContext& context
 	constants[195] = m_filter[3];
 	m_post.Get()->UnlockConstants(0);
 	m_post->Set(context, pass, 0);
+	// not in the original: the same pass with its picture dithered
+	IDirect3DPixelShader9* const dithered = SlComposite_Get(context.m_pDevice, pass == 7 ? 1 : 0);
+	if (dithered != 0)
+	{
+		context.m_pDevice->SetPixelShader(dithered);
+	}
 	float coords[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
 	if (SlRenderer::ms_bRequestFlipH != 0)
 	{
@@ -1030,6 +1125,10 @@ void SlSceneTonalBloomColourGradingTask::FinalComposite(SlRenderContext& context
 		SlRenderStateManager::PushState(context, state, 1);
 	}
 	DrawFullScreenQuad(context, m_renderTarget.m_colour[0].m_texture, coords);
+	if (dithered != 0)
+	{
+		context.m_pDevice->SetPixelShader(context.m_pPixelShader);
+	}
 	SlRenderStateManager::PopState(context, 1);
 	m_post->Unset(context);
 	SlRenderer::PopViewport(context);
