@@ -57,8 +57,8 @@ public:
 		GUID m_deviceGuid; // +0x14
 		int m_deviceGuidWords[4];
 	};
-	unsigned int m_waterLevel; // +0x24 unused in the original; here the water grid's finest level (2 the original's, 1 and 0
-	//   one and two levels coarser: Water13Renderable_Platform::s_maxLodDrop)
+	unsigned int m_waterLevel; // +0x24 unused in the original; here the water grid's finest level (2 the original's, 3 one
+	//   level finer, 1 and 0 one and two levels coarser: Water13Renderable_Platform::s_maxLodDrop)
 	unsigned int m_textureLevel; // +0x28 unused in the original; here the mip levels textures load (2 all, the original's,
 	//   1 and 0 half and quarter size: g_SlTexture_Platform_skipMips)
 	unsigned int m_modelLevel; // +0x2C 0 the split screen track files, else the full ones (in the original 1 and 2 were

@@ -941,8 +941,8 @@ void Water13Renderable_Platform::LodJobData::WriteIndexes(unsigned short* indice
 }
 
 // The grid fill of one renderable and view: the visible quads are picked within what is left of
-// the vertex (0x8000) and index (0x20000) budgets, at the detail scaled by the global scale. Each
-// one in turn fills the shared block (its patch's cull sphere and its vertex count), lets every
+// the vertex (0x8000) and index (0x20000) budgets (not in the original: more with the extra
+// level), at the detail scaled by the global scale. Each one in turn fills the shared block (its patch's cull sphere and its vertex count), lets every
 // splash on the renderable bulge it, then builds its vertices (morphed towards the next level
 // when it has more than one cell a side and the debug flag 2 is clear) and its indices after the
 // ones before it. The counters are advanced by the totals the pick reports.
@@ -953,8 +953,23 @@ void WaterRenderable_Fill(Water13Renderable* renderable, const SlSimdMath::SlMat
 	unsigned int count = 0;
 	unsigned int vertexTotal = 0;
 	unsigned int indexTotal = 0;
-	Water13Renderable_SelectQuads(renderable, g_Water13Renderable_DetailScale * detail, worldView, frustum, maxLevel, 32768 - *vertexUsed,
-		0x20000 - *indexUsed, &first, &count, &vertexTotal, &indexTotal);
+	// (a batch's indices have 16 bits)
+	const unsigned int verticesLeft = Water13Renderable_Platform::GetMostVertices() - *vertexUsed;
+	const unsigned int indicesLeft = Water13Renderable_Platform::GetMostIndices() - *indexUsed;
+	const unsigned int vertexBudget = verticesLeft < 65536 ? verticesLeft : 65536;
+	for (;;)
+	{
+		Water13Renderable_SelectQuads(renderable, g_Water13Renderable_DetailScale * detail, worldView, frustum, maxLevel, vertexBudget,
+			indicesLeft, &first, &count, &vertexTotal, &indexTotal);
+		// not in the original: with the extra level, a view too large for it goes without instead of losing its far quads
+		if (first == 0 || Water13Renderable_Platform::s_maxLodDrop >= 0 || static_cast<int>(maxLevel) <= Water13Renderable_Platform::sm_iCurrentMaxLod)
+		{
+			break;
+		}
+		--maxLevel;
+		vertexTotal = 0;
+		indexTotal = 0;
+	}
 	if (first >= count)
 	{
 		return;

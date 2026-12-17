@@ -23,8 +23,13 @@
 
 namespace
 {
-	const unsigned int kWorkAreaSize = 34848;
+	// Not in the original (34848, for 33 x 33 vertices): a position and a bulge for each of a quad's 65 x 65
+	const unsigned int kWorkAreaSize = 65 * 65 * 2 * sizeof(__m128);
 }
+
+// not in the original (32768 and 0x20000 always): four times as many with the extra level
+unsigned int Water13Renderable_Platform::GetMostVertices() { return s_maxLodDrop < 0 ? 32768 * 4 : 32768; }
+unsigned int Water13Renderable_Platform::GetMostIndices() { return s_maxLodDrop < 0 ? 0x20000 * 4 : 0x20000; }
 
 int Water13Renderable_Platform::sm_iCurrentMaxLod = 4;  // 0x00BC02B4
 int Water13Renderable_Platform::s_maxLodDrop = 0;
@@ -59,10 +64,10 @@ void Water13Renderable_Platform::OnCreateStaticData(SlRenderContext& context, vo
 	sm_pVertexDeclaration->Create(context);
 
 	SlVertexStreamCreationParams vertexParams;
-	vertexParams.vertexCount = 32768;
+	vertexParams.vertexCount = GetMostVertices();
 	vertexParams.stride = sm_pVertexDeclaration->GetStreamStride(0);
 	SlIndexStreamCreationParams indexParams;
-	indexParams.indexCount = 0x20000;
+	indexParams.indexCount = GetMostIndices();
 	sm_pVertexStream = SlVertexStream_Create();
 	sm_pVertexStream->Create(context, &vertexParams);
 	sm_pIndexStream = SlIndexStream_Create();
@@ -145,9 +150,9 @@ void WaterScene_DrawSimulation(WaterSimulationBatch* batch, unsigned int* indexC
 void WaterScene_LockSimulationStreams(SlRenderContext& context, void** vertices, unsigned short** indices)
 {
 	SlVertexStreamLockResult vertexLock;
-	Water13Renderable_Platform::sm_pVertexStream.Get()->m_platform.Lock(context, 0, 32768, &vertexLock);
+	Water13Renderable_Platform::sm_pVertexStream.Get()->m_platform.Lock(context, 0, Water13Renderable_Platform::GetMostVertices(), &vertexLock);
 	SlIndexStreamLockResult indexLock;
-	Water13Renderable_Platform::sm_pIndexStream.Get()->m_platform.Lock(context, 0, 0x20000, &indexLock);
+	Water13Renderable_Platform::sm_pIndexStream.Get()->m_platform.Lock(context, 0, Water13Renderable_Platform::GetMostIndices(), &indexLock);
 	*vertices = vertexLock.data;
 	*indices = static_cast<unsigned short*>(indexLock.data);
 }

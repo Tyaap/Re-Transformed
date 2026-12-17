@@ -366,7 +366,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_screenSplashes = Settings().m_screenSplash;
 	SlSceneSSAOTask::s_quality = Settings().m_ambientOcclusion >= 2 ? static_cast<int>(Settings().m_ambientOcclusion) - 1 : 0;
 	// not in the original (which reads but does not use them): water and texture detail, and anisotropic filtering
-	Water13Renderable_Platform::s_maxLodDrop = Settings().m_waterLevel >= 2 ? 0 : 2 - static_cast<int>(Settings().m_waterLevel);
+	Water13Renderable_Platform::s_maxLodDrop = Settings().m_waterLevel >= 3 ? -1 : 2 - static_cast<int>(Settings().m_waterLevel);
 	g_SlTexture_Platform_skipMips = Settings().m_textureLevel >= 2 ? 0u : 2u - Settings().m_textureLevel;
 	// steps 0 to 4: off (as each material asks), then 2x, 4x, 8x and 16x
 	cStartup::ms_skipIntro = Settings().m_skipIntro != 0;
