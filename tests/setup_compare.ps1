@@ -7,13 +7,15 @@
 # guide and the PNGs are for looking at). Per variant: the benchmark's means and the
 # captures as PNG; per capture, how far it is from the base variant's (mean absolute difference of RGB, 0-255, and
 # the share of pixels more than 16 apart). Results: build\tests\setup\results.txt.
-#   .\tests\setup_compare.ps1 [-Variants "base,shadow0"] [-Runs 1]
+#   .\tests\setup_compare.ps1 [-Variants "base,shadow0"] [-Runs 1] [-Mode uncapped]
+# -Mode: the harness mode, "vulkan" (the game's own default renderer) or "uncapped" (Direct3D 9).
 param(
     [string]$Variants = "",
     [int]$Runs = 2,
     [string]$Window = "1366x768",
     [string]$Capture = "0,1",
     [int]$Seed = 12345,
+    [string]$Mode = "vulkan",
     [string]$Exe = ""
 )
 $ErrorActionPreference = "Stop"
@@ -37,8 +39,16 @@ $table = [ordered]@{
     model0 = @{ modellevel = 0 }
     shadow1 = @{ shadowlevel = 1 }
     shadow0 = @{ shadowlevel = 0 }
+    shadowquality1 = @{ SART_SHADOWQUALITY = 1 }
+    shadowquality2 = @{ SART_SHADOWQUALITY = 2 }
+    shadowquality3 = @{ SART_SHADOWQUALITY = 3 }
+    dither0 = @{ SART_DITHER = 0 }
+    water3 = @{ waterlevel = 3 }
+    allfidelity = @{ SART_SHADOWQUALITY = 3; SART_REFLECTIONS = 1; SART_AMBIENTOCCLUSION = 3; SART_WATERLEVEL = 3 }
+    reflections = @{ SART_REFLECTIONS = 1 }
     aniso4 = @{ SART_TEXTUREFILTER = 2 }
     aniso16 = @{ SART_TEXTUREFILTER = 4 }
+    occlusion3 = @{ SART_AMBIENTOCCLUSION = 3 }
     antialias0 = @{ SART_ANTIALIAS = 0 }
     antialias1 = @{ SART_ANTIALIAS = 1 }
     antialias2 = @{ SART_ANTIALIAS = 2 }
@@ -77,7 +87,7 @@ $lines = @()
 foreach ($name in $names) {
     $levels = [ordered]@{}
     foreach ($k in $base.Keys) { $levels[$k] = $base[$k] }
-    $envs = @{ SART_TEXTUREFILTER = 0 }
+    $envs = @{ SART_TEXTUREFILTER = 0; SART_SHADOWQUALITY = 0; SART_REFLECTIONS = 0 }
     foreach ($k in $table[$name].Keys) {
         if ($k -like "SART_*") { $envs[$k] = $table[$name][$k] } else { $levels[$k] = $table[$name][$k] }
     }
@@ -95,14 +105,14 @@ foreach ($name in $names) {
         foreach ($k in $envs.Keys) { Set-Item "Env:$k" "$($envs[$k])" }
         $runStart = Get-Date
         try {
-            $harness = @{ Modes = "uncapped"; Seconds = 90; Race = "0,1"; Window = $Window; SpotChecks = 0; Capture = $Capture; CaptureFrames = 1 }
+            $harness = @{ Modes = $Mode; Seconds = 90; Race = "0,1"; Window = $Window; SpotChecks = 0; Capture = $Capture; CaptureFrames = 1 }
             if ($Exe -ne "") { $harness.Exe = $Exe }
             & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${name}_run$run.log")
         } finally {
             Remove-Item Env:SART_SETTINGS, Env:SART_SEED, Env:SART_BENCH -ErrorAction SilentlyContinue
             foreach ($k in $envs.Keys) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
         }
-        $src = Join-Path $root "build\tests\game\uncapped\frametimes.csv"
+        $src = Join-Path $root "build\tests\game\$Mode\frametimes.csv"
         # (the harness removes its mode's folder before a run: no file, or one older than the run, means it did not run)
         if (-not (Test-Path $src) -or (Get-Item $src).LastWriteTime -lt $runStart) { Write-Host "   $name run $run`: the harness did not run"; continue }
         $rows = Import-Csv $src | Where-Object { $_.bench -eq "1" }
@@ -113,7 +123,7 @@ foreach ($name in $names) {
         if ($run -eq 1) {
             $i = 0
             foreach ($t in $Capture.Split(",")) {
-                $bmp = Join-Path $root "build\tests\game\uncapped\capture\burst_$i\frame_000.bmp"
+                $bmp = Join-Path $root "build\tests\game\$Mode\capture\burst_$i\frame_000.bmp"
                 if (Test-Path $bmp) {
                     $img = [Drawing.Image]::FromFile($bmp)
                     try { $img.Save((Join-Path $out "${name}_$i.png"), [Drawing.Imaging.ImageFormat]::Png) } finally { $img.Dispose() }
@@ -123,7 +133,7 @@ foreach ($name in $names) {
             }
         }
     }
-    $line = "{0,-10} cpu {1:N2} ms  gpu {2:N2} ms  frame {3:N2} ms ({4:N0} fps)" -f $name,
+    $line = "{0,-14} cpu {1:N2} ms  gpu {2:N2} ms  frame {3:N2} ms ({4:N0} fps)" -f $name,
         ($means.renderCpuMs | Measure-Object -Average).Average, ($means.gpuMs | Measure-Object -Average).Average,
         ($means.mainMs | Measure-Object -Average).Average, (1000.0 / ($means.mainMs | Measure-Object -Average).Average)
     $i = 0

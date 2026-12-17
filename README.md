@@ -36,10 +36,12 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Pipelined frames.** The game prepares the next frame while the last one is drawn. In the benchmark race, four-player split screen went from 60 to 85 fps and single player from 117 to 148 fps.
 - **Faster rendering.** Skinning runs on worker threads.
 - **Vulkan renderer.** By default the game runs on Vulkan through the built-in [DXVK](https://github.com/doitsujin/dxvk), falling back to Direct3D 9 if needed. It's tuned for this game: in the benchmark race on integrated AMD graphics it averaged 114 fps, against 98 on Direct3D 9. `resizablebar` uses cached memory for the car meshes.
-- **Sharper shadows.** Shadow levels 3 to 6 add larger shadow maps, up to the most the graphics card can hold.
-- **Better ambient occlusion.** A new full-size mode.
+- **Better shadows.** Soft shadows are smooth instead of grainy. `shadowquality` can also keep the shadows of small things and draw shadows twice as far away. Shadow levels 3 to 6 add larger shadow maps, up to the most the graphics card can hold.
+- **Water reflections.** Most water reflects the scenery and racers around it, not just a fixed picture of the sky.
+- **Better ambient occlusion.** A new full-size mode, and a more accurate one with a wider reach (`ambientocclusion` 3).
+- **No colour banding.** Skies and glows fade smoothly instead of in visible steps.
 - **Better anti-aliasing.** [SMAA](https://github.com/iryoku/smaa) is the default instead of the original's FXAA. `antialias` also adds a sharper FXAA, CMAA and supersampling.
-- **Detail settings that work.** `waterlevel` and `texturelevel` were ignored by the original and now work.
+- **Detail settings that work.** `waterlevel` and `texturelevel` were ignored by the original and now work. `waterlevel` 3 makes the waves finer than the original's.
 - **New detail settings.** `texturefilter` adds anisotropic filtering up to 16×. `modellevel` 2 uses every car's detailed model and the full track in split screen.
 - **Sharp on scaled desktops.** Windows no longer stretches the game. A window's size is now in real pixels, so it can look smaller than before.
 - **Original bugs fixed.** The 60 fps cap running at about 55, stunt inputs getting stuck, lens flares changing with resolution and missing the sun, checkerboard ambient occlusion with motion blur off, and wrong shadows in the split-screen countdown.
@@ -85,17 +87,19 @@ Settings marked **new** are not in the original game, and **changed** means the 
 
 | Setting | Values | Default |
 |---|---|---|
-| `waterlevel` | **changed.** Water mesh detail: 2 full (the original's), 1 and 0 one and two levels coarser. The original ignored this setting | 2 |
+| `waterlevel` | **changed.** Water mesh detail: 2 full (the original's), 1 and 0 one and two levels coarser, 3 one level finer. The original ignored this setting | 2 |
 | `texturelevel` | **changed.** Texture size: 2 full (the original's), 1 half, 0 quarter. The original ignored this setting | 2 |
 | `modellevel` | 0 uses the split screen track models everywhere. 1 is the original's choice of models. **Changed:** 2 also uses the full track in split screen and every car's detailed model | 2 |
-| `shadowlevel` | 0 low, 1 medium, 2 high (the original's levels). **New:** 3 to 6 are level 2 with a shadow map twice as large at each step. Shadows use 3 cascades, each 1024² at level 2, 2048² at 3, 4096² at 4 and 8192² at 5. Level 6 asks for 16384² but is reduced, like any level, to what the graphics card and its memory can hold (8192² on a card whose largest texture is 16384) | 2 |
+| `shadowlevel` | 0 low, 1 medium, 2 high (the original's levels). **New:** 3 to 6 are level 2 with a shadow map twice as large at each step. Shadows use 3 cascades (4 with `shadowquality` 3), each 1024² at level 2, 2048² at 3, 4096² at 4 and 8192² at 5. Level 6 asks for 16384² but is reduced, like any level, to what the graphics card and its memory can hold (8192² on a card whose largest texture is 16384) | 2 |
+| `shadowquality` | **new.** 0 is the original's. 1 smooths soft shadows without grain. 2 also keeps the shadows of small things, which the original drops away from the camera. 3 also adds a fourth cascade, which makes shadows reach twice as far (one player, from `shadowlevel` 2) | 1 |
 | `texturefilter` | **new.** Anisotropic filtering: 0 as each material asks (the original's), 1 to 4 at least 2×, 4×, 8× and 16× | 0 |
 
 ### `<options>`
 
 | Setting | Values | Default |
 |---|---|---|
-| `ambientocclusion` | 0 off, 1 on (the original's). **New:** 2 is full size and blurred by depth | 2 |
+| `ambientocclusion` | 0 off, 1 on (the original's). **New:** 2 is full size and blurred by depth, and 3 is also more accurate, with a wider reach (GTAO) | 2 |
+| `reflections` | **new.** Scenery and racers reflected in the water: 0 off (the original's), 1 on. Only what is on the screen can be reflected, and a few simple ponds have no reflections | 1 |
 | `antialias` | Anti-aliasing: 0 off, 1 FXAA (the original's). **New:** 2 to 5, roughly in order of quality. 2 is a sharper FXAA, 3 is CMAA, 4 is SMAA that also finds edges from the scene's depth and normals, and 5 is supersampling (the scene drawn at twice the width and height). Supersampling is by far the heaviest, and falls back to FXAA when the graphics card's memory can't hold it | 4 |
 | `motionblur` | 0 off, 1 on | 1 |
 | `screensplash` | Water splashes on the screen: 0 off, 1 on | 1 |

@@ -21,10 +21,12 @@
         <texturelevel>2</texturelevel>
         <modellevel>2</modellevel>
         <shadowlevel>2</shadowlevel>
+        <shadowquality>1</shadowquality>
         <texturefilter>0</texturefilter>
     </setup>
     <options>
         <ambientocclusion>2</ambientocclusion>
+        <reflections>1</reflections>
         <antialias>4</antialias>
         <motionblur>1</motionblur>
         <screensplash>1</screensplash>

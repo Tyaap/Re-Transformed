@@ -1,4 +1,4 @@
-﻿# Not from the original game: automated execution tests of the uncapped frame rate work.
+# Not from the original game: automated execution tests of the uncapped frame rate work.
 # Runs the built game from the repository (the install is not changed, settings.xml is not touched) in a window,
 # once per mode, with the self-test log on (SART_SELFTEST_*, SeApp.cpp), and checks each log:
 #   - no crash, no hang (a frame over the hang limit, or the log going quiet), a clean quit on time;
@@ -171,7 +171,10 @@ foreach ($mode in $Modes.Split(",")) {
     $mode = $mode.Trim()
     if (-not $modeTable.ContainsKey($mode)) { Write-Host "unknown mode $mode"; exit 2 }
     $dir = Join-Path $outRoot $mode
-    if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+    # (the files of a run that just ended can stay open for a few seconds: a crash report, the virus scanner)
+    for ($try = 1; Test-Path $dir; ++$try) {
+        try { Remove-Item -Recurse -Force $dir -ErrorAction Stop } catch { if ($try -ge 10) { throw }; Start-Sleep -Seconds 1 }
+    }
     New-Item -ItemType Directory -Force $dir | Out-Null
     $logPath = Join-Path $dir "selftest.csv"
     Write-Host "== $mode ($Seconds s)"
@@ -602,22 +605,23 @@ foreach ($mode in $Modes.Split(",")) {
         if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60) { Result $mode "stunt input at steps" $ok $detail }
         else { $report.Add("    stunt input: " + $detail) }
     }
-    # the shadow texture ("# shadow <time> <size> <columns> <rows> <splits>", once a second): a level past 2 must make
-    # splits larger than the original's 1024 in a 2 by 2 grid of 3 splits; otherwise only reported
-    $shadowMatch = [regex]::Matches($text, "(?m)^# shadow [0-9.]+ ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Select-Object -Last 1
-    $shadowText = $(if ($shadowMatch) { "{0} square splits, {1} by {2} grid, {3} splits" -f $shadowMatch.Groups[1].Value, $shadowMatch.Groups[2].Value, $shadowMatch.Groups[3].Value, $shadowMatch.Groups[4].Value } else { "not logged" })
+    # the shadow texture ("# shadow <time> <size> <columns> <rows> <splits> <farthest>", once a second): a level past 2 must
+    # make splits larger than the original's 1024 in a 2 by 2 grid of 3 splits (4 at shadow quality 3); otherwise only reported
+    $shadowMatch = [regex]::Matches($text, "(?m)^# shadow [0-9.]+ ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Select-Object -Last 1
+    $shadowText = $(if ($shadowMatch) { "{0} square splits, {1} by {2} grid, {3} splits reaching {4}" -f $shadowMatch.Groups[1].Value, $shadowMatch.Groups[2].Value, $shadowMatch.Groups[3].Value, $shadowMatch.Groups[4].Value, $shadowMatch.Groups[5].Value } else { "not logged" })
     if ($modeTable[$mode].SHADOWLEVEL -and [int]$modeTable[$mode].SHADOWLEVEL -gt 2) {
         $asked = 1024 * [math]::Pow(2, [int]$modeTable[$mode].SHADOWLEVEL - 2)
-        $ok = $shadowMatch -and [int]$shadowMatch.Groups[1].Value -gt 1024 -and $shadowMatch.Groups[2].Value -eq "2" -and $shadowMatch.Groups[3].Value -eq "2" -and $shadowMatch.Groups[4].Value -eq "3"
+        $ok = $shadowMatch -and [int]$shadowMatch.Groups[1].Value -gt 1024 -and $shadowMatch.Groups[2].Value -eq "2" -and $shadowMatch.Groups[3].Value -eq "2" -and $shadowMatch.Groups[4].Value -in "3", "4"
         Result $mode "shadow size" $ok ("{0} (asked for {1})" -f $shadowText, $asked)
     }
     else { $report.Add("    shadow: $shadowText") }
     # the scene's shaders compiled at run time ("# shaders <time> <made> <broken>", once a second; bit 0 the SSAO
-    # depth-aware blur, bit 1 the tone mapping's measure): none may fail to compile, those not used are only reported
+    # depth-aware blur, 1 the tone mapping's measure, 2 the anti-aliasing, 3 the dithered final picture, 4 the smooth
+    # shadows, 5 the horizon occlusion, 6 the water's reflections): none may fail to compile, those not used are only reported
     $shaderMatch = [regex]::Matches($text, "(?m)^# shaders [0-9.]+ ([0-9]+) ([0-9]+)") | Select-Object -Last 1
     if ($shaderMatch) {
         $shaderMade = [int]$shaderMatch.Groups[1].Value; $shaderBroken = [int]$shaderMatch.Groups[2].Value
-        $shaderText = (@(@("SSAO blur", 1), @("tone mapping", 2)) | ForEach-Object {
+        $shaderText = (@(@("SSAO blur", 1), @("tone mapping", 2), @("anti-aliasing", 4), @("dither", 8), @("smooth shadows", 16), @("horizon occlusion", 32), @("reflections", 64)) | ForEach-Object {
             "{0} {1}" -f $_[0], $(if ($shaderBroken -band $_[1]) { "FAILED" } elseif ($shaderMade -band $_[1]) { "made" } else { "not used" }) }) -join ", "
         Result $mode "run-time shaders" ($shaderBroken -eq 0) $shaderText
     }

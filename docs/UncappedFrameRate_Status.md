@@ -839,6 +839,9 @@ counts, redundant calls, time per call, SetRenderState callers and stack samples
   texel weighed by how near its linear depth is to the centre's, so it does not bleed across edges (runtime
   compiled vs_3_0/ps_3_0; the box blur if they cannot be made). On the render benchmark quality 1 costs about
   0.5 ms of GPU time a frame over 1 (6.74 to 7.22 ms, 308 to 302 fps).
+- `ambientocclusion` 3 (`SlSceneSSAOTask::s_quality` 2) is ground truth ambient occlusion (Jimenez et al. 2016): 3 slices
+  a pixel, 3 depths each way, over 2.5 world units (at most 12% of the screen's height), turned from pixel to pixel over
+  4x4 and blurred by depth over 5x5. It falls back to the original's occlusion if its program can't be made.
 - `SART_MOTIONBLUR` overrides `motionblur`. `SART_SSAODUMP=<folder>` saves the occlusion of every 600th frame
   (four times) raw, with the box blur and with the depth-aware blur, all from the same frame.
 
@@ -848,7 +851,8 @@ The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither
 `<setup>` is new. Each is overridden by `SART_WATERLEVEL`, `SART_TEXTURELEVEL` and `SART_TEXTUREFILTER`.
 
 - `waterlevel` 2 (the default) the original's water grid; 1 and 0 take one and two levels off its finest level near
-  the camera (`Water13Renderable_Platform::s_maxLodDrop`). In the first Samba Studios water section the vertices a
+  the camera (`Water13Renderable_Platform::s_maxLodDrop`); 3 adds one, with four times the vertex and index buffers, and a
+  view too large for them goes without it. In the first Samba Studios water section the vertices a
   water batch fills fall from about 2800 to 670 at 0.
 - `texturelevel` 2 (the default) every mip level; 1 and 0 leave out the largest one and two levels of mip-mapped 2D
   textures from files (half and quarter size, `g_SlTexture_Platform_skipMips`), down to no less than 32 texels on the
@@ -869,6 +873,36 @@ The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither
   `-Capture` (and `run_game_tests.ps1`'s) takes items ending in `m`, a capture when the first car's race distance
   along the navigation lines reaches that many metres, the same place on the track every run (`1260m`: the coin at
   the right-hand bend of Samba Studios' first water section).
+
+## Shadows, water reflections and banding
+
+Not in the original. The smooth filter, the reflections and the dithering are programs compiled at run time; the test
+log's `# shaders` line says which were made, and one that can't be made leaves the original's picture.
+
+- `shadowquality` in `<setup>` (`SART_SHADOWQUALITY`, `SlScenePSSMTask::s_quality`), each step with the ones before it:
+  - 1 (the default): the soft shadow filter weighs every shadow texel around the point (5x5, or 7x7 when it is wider)
+    instead of a few points turned at random, so there is no grain (`SlScenePSSMMaskTask.cpp`).
+  - 2: casters are left out only under two texels of a split. The original leaves out those under 3 and 7 units in its
+    second and third splits.
+  - 3: four splits reaching twice as far as the track's three (the track sets that reach, mostly 320 units), the fourth
+    in the grid's empty cell. One view only, and from `shadowlevel` 2. Materials that read the shadows themselves are
+    compiled for three splits, so they get the first, third and fourth.
+- `reflections` in `<options>` (`SART_REFLECTIONS`, `WaterReflections.cpp`): the water is drawn again over itself, and a ray
+  reflected by its ripples is followed over the screen (24 steps, then 5 halvings). Where it finds nothing the original's
+  cube map stays. The ripples are read 3 mip levels smoother than the water's, or fast water turns the picture to specks,
+  and a ray that ends well behind an edge shows nothing. The `seawatersimple` water has no reflections.
+- The final picture is dithered by less than one step of its 8 bits, and the bloom's textures have 16 bits a colour
+  instead of 8. There is no setting; `SART_DITHER=0` is the original's, for comparisons.
+- `D3DCompile` can turn a `break` inside a `[loop]` into `break_ne -c.w, -c.w`, which never breaks. The programs avoid
+  `break`.
+
+Cost on the benchmark (`setup_compare.ps1`, the single race at 1366x768 on Vulkan, integrated AMD graphics, mean of two
+runs, GPU time a frame against 6.30 ms with all of it off but the dithering): `shadowquality` 3 0.7 ms more; everything on
+1.35 ms more (147 fps down to 125). `shadowquality` 1 and 2, `ambientocclusion` 3, `waterlevel` 3, `reflections` and the dithering
+are each within the 0.4 ms that runs of one configuration differ by.
+
+`tests\setup_compare.ps1` has a variant for each (shadowquality1 to 3, occlusion3, water3, reflections, dither0) and
+`allfidelity` for all of them together.
 
 ## Starting up
 
