@@ -7,6 +7,7 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "WaterShader4Definition.h"
+#include "WaterReflections.h"
 #include "WaterShaderUtils.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
@@ -230,6 +231,7 @@ void WaterShader4DefinitionNode::SetColourShader(SlRenderContext& context)
 	c[15] = sparkleColour.W();
 	WaterUtils_EndPixelConstants(m_pMaterial.Get());
 	m_pMaterial->Set(context, m_uiFlowMap == DESC_FlowMap_None ? 2 : 1, 0);
+	WaterReflections::SetKind(m_uiFlowMap == DESC_FlowMap_None ? WaterReflections::kind_FourStill : WaterReflections::kind_Four);  // not in the original
 }
 
 // The shared material: its data is registered and the material found and given its pass and

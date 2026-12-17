@@ -22,6 +22,7 @@
 #include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
+#include "Libraries/Water/Common/WaterReflections.h"
 #include "Libraries/Race/Source/Frontend/cStartup.h"
 #include "Libraries/Race/Source/GameDataLoader.h"
 #include "SeCore/Common/SeTickRate.h"
@@ -53,6 +54,7 @@ void PcGameSettings::SetDefaults()
 	m_shadowLevel = 2;
 	m_shadowQuality = 1;
 	m_ambientOcclusion = 2;  // not the original's 1: the full size occlusion
+	m_reflections = 1;
 	m_antialias = kSlAntiAliasing_SMAA;  // (the original's: 1, FXAA)
 	m_motionBlur = 1;
 	m_screenSplash = 1;
@@ -146,6 +148,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 	if (options != 0)
 	{
 		Deserialise(options, "ambientocclusion", &m_ambientOcclusion, 0.0f, 3.0f, 1.0f);
+		Deserialise(options, "reflections", &m_reflections, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "antialias", &m_antialias, 0.0f, static_cast<float>(kSlAntiAliasing_Count - 1), static_cast<float>(kSlAntiAliasing_SMAA));
 		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
@@ -190,7 +193,7 @@ namespace
 // frame-rate mode and a window without touching the player's file. SART_FRAMECAP (the frame limit, 0 none) and
 // SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides <physicsrate>);
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL, SART_TEXTURELEVEL, SART_TEXTUREFILTER,
-// SART_MODELLEVEL, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION,
+// SART_MODELLEVEL, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION, SART_REFLECTIONS,
 // SART_ANTIALIAS, SART_VULKAN and SART_RESIZABLEBAR override the settings of those names. SART_DITHER=0 leaves the
 // final picture as the original's, without dithering (for comparisons; there is no setting).
 void PcGameSettings::ApplyEnvironment()
@@ -199,6 +202,7 @@ void PcGameSettings::ApplyEnvironment()
 	PcGameSettings_EnvUInt("SART_VSYNC", m_vsync);
 	PcGameSettings_EnvUInt("SART_MOTIONBLUR", m_motionBlur);
 	PcGameSettings_EnvUInt("SART_AMBIENTOCCLUSION", m_ambientOcclusion);
+	PcGameSettings_EnvUInt("SART_REFLECTIONS", m_reflections);
 	PcGameSettings_EnvUInt("SART_ANTIALIAS", m_antialias);
 	PcGameSettings_EnvUInt("SART_WATERLEVEL", m_waterLevel);
 	PcGameSettings_EnvUInt("SART_TEXTURELEVEL", m_textureLevel);
@@ -365,6 +369,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_motionBlur = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_screenSplashes = Settings().m_screenSplash;
 	SlSceneSSAOTask::s_quality = Settings().m_ambientOcclusion >= 2 ? static_cast<int>(Settings().m_ambientOcclusion) - 1 : 0;
+	WaterReflections::s_level = Settings().m_reflections;
 	// not in the original (which reads but does not use them): water and texture detail, and anisotropic filtering
 	Water13Renderable_Platform::s_maxLodDrop = Settings().m_waterLevel >= 3 ? -1 : 2 - static_cast<int>(Settings().m_waterLevel);
 	g_SlTexture_Platform_skipMips = Settings().m_textureLevel >= 2 ? 0u : 2u - Settings().m_textureLevel;

@@ -7,6 +7,7 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "WaterShader3Definition.h"
+#include "WaterReflections.h"
 #include "WaterShaderUtils.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
@@ -184,6 +185,7 @@ void WaterShader3DefinitionNode::SetColourShader(SlRenderContext& context)
 		WaterUtils_EndPixelConstants(m_pMaterial.Get());
 	}
 	m_pMaterial.Get()->Set(context, 1, 0);
+	WaterReflections::SetKind(WaterReflections::kind_Three);  // not in the original
 }
 
 WaterShader3DefinitionNode::WaterShader3DefinitionNode()

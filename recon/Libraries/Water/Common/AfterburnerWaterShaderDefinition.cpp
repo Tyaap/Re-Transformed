@@ -5,6 +5,7 @@
 // Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than name, type and data, AddEnumValue
 // / AddPickerType.
 #include "AfterburnerWaterShaderDefinition.h"
+#include "WaterReflections.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "WaterShaderUtils.h"
@@ -180,6 +181,7 @@ void AfterburnerWaterShaderDefinitionNode::SetColourShader(SlRenderContext& cont
 	c[10] = sparkle.Z();
 	WaterUtils_EndPixelConstants(m_pMaterial.Get());
 	m_pMaterial.Get()->Set(context, 1, 0);
+	WaterReflections::SetKind(WaterReflections::kind_Afterburner);  // not in the original
 }
 
 // A shader definition's texture node attribute: added under the attributes as a node reference (data type 0x08040005,

@@ -97,6 +97,7 @@
     <ClCompile Include="$(SartRecon)Libraries\Water\Common\WaterFloater.cpp" />
     <ClCompile Include="$(SartRecon)Libraries\Water\Common\WaterManager.cpp" />
     <ClCompile Include="$(SartRecon)Libraries\Water\Common\WaterNodes.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Water\Common\WaterReflections.cpp" />
     <ClCompile Include="$(SartRecon)Libraries\Water\Common\WaterRegistration.cpp" />
     <ClCompile Include="$(SartRecon)Libraries\Water\Common\WaterShaderData.cpp" />
     <ClCompile Include="$(SartRecon)Libraries\Water\Common\WaterUtils.cpp" />
@@ -132,6 +133,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Water\Common\WaterHashes.h" />
     <ClInclude Include="$(SartRecon)Libraries\Water\Common\WaterManager.h" />
     <ClInclude Include="$(SartRecon)Libraries\Water\Common\WaterNodes.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Water\Common\WaterReflections.h" />
     <ClInclude Include="$(SartRecon)Libraries\Water\Common\WaterPropertiesQuadVisitor.h" />
     <ClInclude Include="$(SartRecon)Libraries\Water\Common\WaterRegistration.h" />
     <ClInclude Include="$(SartRecon)Libraries\Water\Common\WaterSceneTaskGuard.h" />

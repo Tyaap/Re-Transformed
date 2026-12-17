@@ -1,4 +1,5 @@
 #include "WaterNodes.h"
+#include "WaterReflections.h"
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderStateManager.h"
@@ -31,6 +32,7 @@ void WaterRenderable_DrawColour(SlRenderContext& context, Water13Renderable* ren
 	}
 	renderable->m_shader->SetColourShader(context);
 	WaterScene_DrawSimulationBatch(context, &renderable->m_batch);
+	WaterReflections::Draw(context, &renderable->m_batch);  // not in the original
 	renderable->m_shader->UnSetColourShader(context);
 	if (wireframe)
 	{
