@@ -69,7 +69,10 @@ public:
 	SlSimdMath::SlVector4 m_fixedPosition; // +0x680
 	float m_visibility; // +0x690
 	unsigned int m_lastSamples; // +0x694 not in the original: the samples of the newest answer read
-	char m_unknown698[0x8];
+	// Not in the original: the pixels the quad of the query in flight covers when nothing hides it, and the share of them
+	// the newest answer read saw (SeInstanceLensFlareNode::TestOcclusion)
+	float m_queryPixels; // +0x698
+	float m_visibleShare; // +0x69C
 };
 
 // What every lens flare task shares (one allocated on first use, 0xC bytes).

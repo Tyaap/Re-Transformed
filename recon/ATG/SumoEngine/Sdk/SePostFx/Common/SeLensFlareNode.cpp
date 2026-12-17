@@ -218,6 +218,17 @@ unsigned int SlSceneTask_LensFlare::GetOcclusionResult(SlRenderContext& context,
 	return result;
 }
 
+// Not in the original: the share of a query's quad that was seen (no pixel covered: none)
+static float SlLensFlare_VisibleShare(unsigned int samples, float pixels)
+{
+	if (pixels <= 0.0f)
+	{
+		return 0.0f;
+	}
+	const float share = static_cast<float>(samples) / pixels;
+	return share < 1.0f ? share : 1.0f;
+}
+
 // Not in the original: the original (GetOcclusionResult without waiting) read the last frame's query and began it
 // again at once; an answer not back yet read as no samples (the flare hidden), and the query begun again lost it. With
 // several frames in flight (high frame rates, DXVK) most answers were not back a frame later, so the flare flickered
@@ -248,6 +259,7 @@ int SlSceneTask_LensFlare::PollOcclusion(SlRenderContext& context)
 	if (status == S_OK)
 	{
 		m_lastSamples = samples;
+		m_visibleShare = SlLensFlare_VisibleShare(samples, m_queryPixels);
 		++SeTickRate::g_statFlareRead;
 	}
 	return 1;
@@ -920,10 +932,17 @@ void SeInstanceLensFlareNode::RefreshTask_Task(SlRenderContext& context, void* d
 	}
 }
 
+// Not in the original: the height of the view the flares' OccluderMaxPixels is taken to be for, the game's default
+// resolution's (1280 x 720)
+static const float kSlLensFlare_ReferenceHeight = 720.0f;
+
 // a camera-facing quad of the definition's query size at the flare's position,
 // inside this window's task's occlusion query; the samples that passed, against those expected,
 // are the task's visibility. Without g_SlLensFlareWaitForQuery the result read is the newest answer back, and the
 // quad is drawn in a new query only once the last one has answered (PollOcclusion; not as in the original).
+// Not in the original: the original compared the samples themselves, so the flare was brighter and larger the more pixels
+// the view had. Here the share of the quad seen is taken of its area in a view kSlLensFlare_ReferenceHeight high, so
+// every resolution and split screen view shows the same flare.
 void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSimdMath::SlMatrix4& world)
 {
 	if (GetDefinitionPtr() == 0)
@@ -945,6 +964,15 @@ void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSi
 	SlSceneTask_LensFlare* const task = found->second.Get();
 	unsigned int samples = 0xFFFFFFFF;
 	int issue = 1;
+	// not in the original: the quad on the view. It faces the camera, so it is a rectangle there: its centre and half its
+	// size (in clip units, -1 to 1 across the view)
+	const SlSimdMath::SlVec at(world.row[3]);
+	const SlSimdMath::SlVec clip = SlSimdMath::SlVec(context.m_viewProjection.row[3]) + SlSimdMath::SlVec(context.m_viewProjection.row[2]) * SlSimdMath::SplatZ(at) +
+		(SlSimdMath::SlVec(context.m_viewProjection.row[1]) * SlSimdMath::SplatY(at) + SlSimdMath::SlVec(context.m_viewProjection.row[0]) * SlSimdMath::SplatX(at));
+	const float depth = SlSimdMath::SplatW(clip).X();
+	const float scale = depth > 0.0f ? definition->m_occluderSize / depth : 0.0f;
+	const float halfWidth = scale * context.m_projection.row[0].X();
+	const float halfHeight = scale * context.m_projection.row[1].Y();
 	if (g_SlLensFlareWaitForQuery == 0)
 	{
 		++SeTickRate::g_statFlareTests;
@@ -953,6 +981,20 @@ void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSi
 	}
 	if (issue != 0)
 	{
+		if (depth > 0.0f)
+		{
+			// the pixels whose centres (whole coordinates in Direct3D 9) it covers, off the view's edges too
+			const float viewWidth = task->m_viewport.m_width * 0.5f;
+			const float viewHeight = task->m_viewport.m_height * 0.5f;
+			const float x = clip.X() / depth + 1.0f;
+			const float y = 1.0f - SlSimdMath::SplatY(clip).X() / depth;
+			task->m_queryPixels = (ceilf((x + halfWidth) * viewWidth) - ceilf((x - halfWidth) * viewWidth)) *
+				(ceilf((y + halfHeight) * viewHeight) - ceilf((y - halfHeight) * viewHeight));
+		}
+		else
+		{
+			task->m_queryPixels = 0.0f;
+		}
 		task->BeginOcclusionQuery(context);
 		SlSimdMath::SlMatrix4 placed;
 		placed.row[0] = g_SlMatrix4_Identity.row[0];
@@ -1013,14 +1055,16 @@ void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSi
 			{
 				samples = task->GetOcclusionResult(context, 1);
 				task->m_queryInFlight = 0;
+				task->m_visibleShare = SlLensFlare_VisibleShare(samples, task->m_queryPixels);
 			}
 			SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
 		}
 	}
 	definition->m_lastVisibleSamples = samples;
-	const unsigned int expected = definition->m_occluderMaxPixels;
-	const unsigned int visible = samples < expected ? samples : expected;
-	task->m_visibility = static_cast<float>(visible) / static_cast<float>(expected);
+	const float expected = static_cast<float>(definition->m_occluderMaxPixels);
+	const float side = halfHeight * kSlLensFlare_ReferenceHeight;
+	const float visible = task->m_visibleShare * side * side;
+	task->m_visibility = visible < expected ? visible / expected : 1.0f;
 }
 
 // the last reference to the task is gone: its buffers and texture go, the shared material forgets it
@@ -1057,7 +1101,7 @@ int SlSceneTask_LensFlare::Is(unsigned int id)
 }
 
 SlSceneTask_LensFlare::SlSceneTask_LensFlare()
-	: m_pQuery(0), m_queryInFlight(0), m_hasFixedPosition(0), m_fixedPosition(SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f)), m_visibility(1.0f), m_lastSamples(0)
+	: m_pQuery(0), m_queryInFlight(0), m_hasFixedPosition(0), m_fixedPosition(SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f)), m_visibility(1.0f), m_lastSamples(0), m_queryPixels(0.0f), m_visibleShare(0.0f)
 {
 	SlRenderDevice_AddListener<SlLensFlareDeviceListener>(this, this);
 	const char* const name = "SlSceneTask_LensFlare";
