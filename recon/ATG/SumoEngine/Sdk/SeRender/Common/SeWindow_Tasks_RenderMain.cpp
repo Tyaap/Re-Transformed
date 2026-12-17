@@ -225,6 +225,9 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 		width = (width + 0x1F) & ~0x1Fu;
 		height = (height + 0x1F) & ~0x1Fu;
 	}
+	const unsigned int sceneScale = GetSceneScale(context, target);  // not in the original
+	width *= sceneScale;
+	height *= sceneScale;
 
 	if (m_gBufferTask->m_viewport.m_width != width || m_gBufferTask->m_viewport.m_height != height)
 	{
@@ -260,6 +263,7 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 		const SlResPtr<SlTexture> gBuffer3 = m_targets[9];
 		const SlResPtr<SlTexture> shadowMask = m_targets[8];
 		const SlResPtr<SlTexture> copy = m_targets[4];
+		m_screenToneMappingTask->m_sceneScale = sceneScale;
 		SetDeferredTaskTargets(context, colour, gBuffer0, gBuffer1, gBuffer2, gBuffer3, shadowMask, copy,
 			SlResPtr<SlTexture>(), depth, target);
 	}

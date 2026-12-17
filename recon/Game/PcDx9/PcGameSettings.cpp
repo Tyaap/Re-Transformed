@@ -15,6 +15,7 @@
 #include "SlPhysics/Common/SlXml.h"
 #include "SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
+#include "SlSceneManager/Common/SlAntiAliasing.h"
 #include "SlSceneManager/Common/SlSceneSSAOTask.h"
 #include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
@@ -49,7 +50,7 @@ void PcGameSettings::SetDefaults()
 	m_modelLevel = 2;
 	m_shadowLevel = 2;
 	m_ambientOcclusion = 2;  // not the original's 1: the full size occlusion
-	m_antialias = 1;
+	m_antialias = kSlAntiAliasing_SMAA;  // (the original's: 1, FXAA)
 	m_motionBlur = 1;
 	m_screenSplash = 1;
 	m_vsync = 1;
@@ -142,7 +143,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 	if (options != 0)
 	{
 		Deserialise(options, "ambientocclusion", &m_ambientOcclusion, 0.0f, 2.0f, 1.0f);
-		Deserialise(options, "antialias", &m_antialias, 0.0f, 1.0f, 1.0f);
+		Deserialise(options, "antialias", &m_antialias, 0.0f, static_cast<float>(kSlAntiAliasing_Count - 1), static_cast<float>(kSlAntiAliasing_SMAA));
 		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
 		// the original's place for it; <screenmode>, read below, wins
@@ -185,14 +186,15 @@ namespace
 // SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides <physicsrate>);
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL,
 // SART_TEXTURELEVEL, SART_TEXTUREFILTER and SART_MODELLEVEL override those settings; SART_MOTIONBLUR and
-// SART_AMBIENTOCCLUSION override "motionblur" and "ambientocclusion"; SART_VULKAN overrides "vulkan";
-// SART_RESIZABLEBAR overrides "resizablebar".
+// SART_AMBIENTOCCLUSION override "motionblur" and "ambientocclusion"; SART_ANTIALIAS overrides "antialias";
+// SART_VULKAN overrides "vulkan"; SART_RESIZABLEBAR overrides "resizablebar".
 void PcGameSettings::ApplyEnvironment()
 {
 	PcGameSettings_EnvUInt("SART_FRAMECAP", m_frameCap);
 	PcGameSettings_EnvUInt("SART_VSYNC", m_vsync);
 	PcGameSettings_EnvUInt("SART_MOTIONBLUR", m_motionBlur);
 	PcGameSettings_EnvUInt("SART_AMBIENTOCCLUSION", m_ambientOcclusion);
+	PcGameSettings_EnvUInt("SART_ANTIALIAS", m_antialias);
 	PcGameSettings_EnvUInt("SART_WATERLEVEL", m_waterLevel);
 	PcGameSettings_EnvUInt("SART_TEXTURELEVEL", m_textureLevel);
 	PcGameSettings_EnvUInt("SART_TEXTUREFILTER", m_anisotropy);
@@ -345,7 +347,8 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_deviceGuidWord2 = device.m_deviceGuidWords[2];
 	SeApp::ms_pSingleton->m_deviceGuidWord3 = device.m_deviceGuidWords[3];
 	SeApp::ms_pSingleton->m_settings.m_ambientOcclusion = Settings().m_ambientOcclusion != 0 ? 1 : 0;
-	SeApp::ms_pSingleton->m_settings.m_antiAliasing = Settings().m_antialias;
+	SeApp::ms_pSingleton->m_settings.m_antiAliasing = Settings().m_antialias != 0 ? 1 : 0;
+	SlAntiAliasing::s_mode = Settings().m_antialias < kSlAntiAliasing_Count ? Settings().m_antialias : kSlAntiAliasing_SMAA;
 	SeApp::ms_pSingleton->m_settings.m_splitScreen = Settings().m_modelLevel == 0;
 	GameDataLoader::ms_bestModels = Settings().m_modelLevel >= 2;
 	SeApp::ms_pSingleton->m_settings.m_motionBlurEnabled = Settings().m_motionBlur;

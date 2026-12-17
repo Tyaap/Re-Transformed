@@ -10,7 +10,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 
 | Path | What |
 |---|---|
-| `recon\` | The source: `ATG\SumoEngine`, `ATG\SumoLibraries` (the engine libraries), `Libraries\` (the game libraries), `Game\` (the game, its MSBuild project in `Game\Build`), `ExternalLibraries\` (CRI, zlib project) |
+| `recon\` | The source: `ATG\SumoEngine`, `ATG\SumoLibraries` (the engine libraries), `Libraries\` (the game libraries), `Game\` (the game, its MSBuild project in `Game\Build`), `ExternalLibraries\` (CRI, zlib project, SMAA) |
 | `setup.bat`, `tools\setup.ps1` | Downloads and unpacks the public SDKs into `toolchains\` |
 | `build.bat` | Builds the game from the command line with Visual Studio 2026's MSBuild |
 | `SART.slnx`, `recon\Sart.Cpp.props` | Visual Studio solution: the game and each library as a project, with their shared compiler settings |
@@ -38,6 +38,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Vulkan renderer.** By default the game runs on Vulkan through the built-in [DXVK](https://github.com/doitsujin/dxvk), falling back to Direct3D 9 if needed. It's tuned for this game: in the benchmark race on integrated AMD graphics it averaged 114 fps, against 98 on Direct3D 9. `resizablebar` uses cached memory for the car meshes.
 - **Sharper shadows.** Shadow levels 3 to 6 add larger shadow maps, up to the most the graphics card can hold.
 - **Better ambient occlusion.** A new full-size mode.
+- **Better anti-aliasing.** [SMAA](https://github.com/iryoku/smaa) is the default instead of the original's FXAA. `antialias` also adds a sharper FXAA, CMAA and supersampling.
 - **Detail settings that work.** `waterlevel` and `texturelevel` were ignored by the original and now work.
 - **New detail settings.** `texturefilter` adds anisotropic filtering up to 16×. `modellevel` 2 uses every car's detailed model and the full track in split screen.
 - **Sharp on scaled desktops.** Windows no longer stretches the game. A window's size is now in real pixels, so it can look smaller than before.
@@ -95,6 +96,6 @@ Settings marked **new** are not in the original game, and **changed** means the 
 | Setting | Values | Default |
 |---|---|---|
 | `ambientocclusion` | 0 off, 1 on (the original's). **New:** 2 is full size and blurred by depth | 2 |
-| `antialias` | FXAA: 0 off, 1 on | 1 |
+| `antialias` | Anti-aliasing: 0 off, 1 FXAA (the original's). **New:** 2 to 5, roughly in order of quality. 2 is a sharper FXAA, 3 is CMAA, 4 is SMAA that also finds edges from the scene's depth and normals, and 5 is supersampling (the scene drawn at twice the width and height). Supersampling is by far the heaviest, and falls back to FXAA when the graphics card's memory can't hold it | 4 |
 | `motionblur` | 0 off, 1 on | 1 |
 | `screensplash` | Water splashes on the screen: 0 off, 1 on | 1 |

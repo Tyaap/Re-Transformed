@@ -72,6 +72,6 @@ extern unsigned int g_SlScenePSSMTask_statColumns;
 extern unsigned int g_SlScenePSSMTask_statRows;
 extern unsigned int g_SlScenePSSMTask_statSplits;
 // Not in the original: the scene's own shaders compiled at run time (bit 0 the SSAO depth-aware blur, bit 1 the tone
-// mapping's measure), those made and those that could not be, for the test log (SeApp: "# shaders <made> <broken>")
+// mapping's measure, bit 2 the anti-aliasing's), those made and those that could not be, for the test log (SeApp: "# shaders <made> <broken>")
 extern unsigned int g_SlSceneShaders_statMade;
 extern unsigned int g_SlSceneShaders_statBroken;

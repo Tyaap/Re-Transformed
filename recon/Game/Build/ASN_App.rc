@@ -5,3 +5,8 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_UK
 
 LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 1 RT_MANIFEST "ASN_App.manifest"
+
+// SMAA's shader source and tables (SlAntiAliasing.cpp)
+SMAA_HLSL RCDATA "..\\..\\ExternalLibraries\\smaa\\SMAA.hlsl"
+SMAA_AREA RCDATA "..\\..\\ExternalLibraries\\smaa\\AreaTexDX9.dds"
+SMAA_SEARCH RCDATA "..\\..\\ExternalLibraries\\smaa\\SearchTex.dds"

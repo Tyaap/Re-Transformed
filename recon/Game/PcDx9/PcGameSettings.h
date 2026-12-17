@@ -70,7 +70,7 @@ public:
 	static const unsigned int kMostShadowLevel = 6;
 	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 (the default) full size,
 	//   blurred by depth (SlSceneSSAOTask::s_quality)
-	unsigned int m_antialias; // +0x38
+	unsigned int m_antialias; // +0x38 0 off, 1 FXAA (the original's); not in the original: 2 to 5, SlAntiAliasingMode
 	unsigned int m_motionBlur; // +0x3C
 	unsigned int m_screenSplash; // +0x40
 	unsigned int m_vsync; // +0x44 not in the original: read from <screenmode> (then <options>, the original's place)

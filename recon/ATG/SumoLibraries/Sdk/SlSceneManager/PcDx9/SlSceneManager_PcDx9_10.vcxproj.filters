@@ -69,6 +69,9 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOFogTask.cpp">
       <Filter>Common</Filter>
     </ClCompile>
+    <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlAntiAliasing.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOTask.cpp">
       <Filter>Common</Filter>
     </ClCompile>
@@ -205,6 +208,9 @@
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOFogTask.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlAntiAliasing.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOTask.h">

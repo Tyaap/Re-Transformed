@@ -118,4 +118,8 @@ public:
 	unsigned int m_unknown270; // +0x270
 	char m_unknown274[0x4];
 	void* m_pSelf; // +0x278
+	// not in the original: how many times wider and higher than the screen the scene is drawn (SeWindowNode sets it before
+	// the targets), and the scene at the screen's size when it is more than one
+	unsigned int m_sceneScale;
+	SlResPtr<SlTexture> m_screenScene;
 };

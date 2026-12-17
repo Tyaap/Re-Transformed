@@ -4,6 +4,7 @@
 #include "SlResPtr.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneTonalBloomColourGradingTask.h"
+#include "SlAntiAliasing.h"
 #include "SlScenePSSMTask.h"
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
 #include "SlRender/Common/SlTexture.h"
@@ -775,6 +776,7 @@ void SlSceneTonalBloomColourGradingTaskDeviceListener::OnDeviceLost(SlRenderCont
 	if (m_pOwner != 0)
 	{
 		m_pOwner->ReleaseReadbackSurfaces(context);
+		SlAntiAliasing::ReleaseTargets();  // not from the original game
 	}
 }
 
@@ -792,6 +794,8 @@ SlResPtr<SlTexture> SlSceneTonalBloomColourGradingTask::GetColourGradingTexture(
 void SlSceneTonalBloomColourGradingTask::ReleaseRenderTargetsForResize()
 {
 	SlToneMapping_Release();  // not from the original game
+	SlAntiAliasing::ReleaseTargets();  // not from the original game
+	m_screenScene.Reset();
 	m_brightBlur.Reset();
 	m_composite[0] = m_brightBlur;
 	m_history[1] = m_composite[0];
@@ -823,10 +827,18 @@ void SlSceneTonalBloomColourGradingTask::SetTargets(SlRenderContext& context, co
 	m_scene = scene;
 	m_target1B8 = second;
 	m_target1BC = fourth;
-	unsigned int width = m_scene.Get()->m_width;
+	// not in the original: the luminance and the bloom from the scene at the screen's size, as without supersampling
+	m_screenScene.Reset();
+	if (m_sceneScale > 1)
+	{
+		m_screenScene = SlSceneTaskHelper_Platform::CreateRenderTarget(context, m_scene.Get()->m_width / m_sceneScale,
+			m_scene.Get()->m_height / m_sceneScale, SlTextureFormat_A16B16G16R16F, 1, 0);
+	}
+	const TexturePtr measured = m_sceneScale > 1 ? m_screenScene : m_scene;
+	unsigned int width = measured.Get()->m_width;
 	width -= width & 7;
 	m_width = width;
-	unsigned int height = m_scene.Get()->m_height;
+	unsigned int height = measured.Get()->m_height;
 	height -= height & 7;
 	m_height = height;
 	m_quarter = SlSceneTaskHelper_Platform::CreateRenderTarget(context, width >> 2, height >> 2, SlTextureFormat_A16B16G16R16F, 1, 0);
@@ -1035,7 +1047,7 @@ void SlSceneTonalBloomColourGradingTask::Downsample4x4TextureFilter(SlRenderCont
 	SlRenderer::PushViewport(context, viewport);
 	float coords[4];
 	const float* rectangle = 0;
-	if (source.Get() == m_scene.Get())
+	if (source.Get() == (m_sceneScale > 1 ? m_screenScene : m_scene).Get())
 	{
 		unsigned int sourceRectangle[4];
 		sourceRectangle[0] = (source.Get()->m_width - m_width) >> 1;
@@ -1623,14 +1635,16 @@ void SlSceneTonalBloomColourGradingTask::ApplyFXAA(SlRenderContext& context, con
 	if (version3 != 0)
 	{
 		float* constants = material.Get()->LockConstants(context, 0);
-		float subpixel = 1.0f < m_fxaaSubpixel ? 1.0f : m_fxaaSubpixel;
+		// not in the original: FXAASharp, the narrowest samples and the sharpest edges the program has
+		const bool sharp = SlAntiAliasing::s_mode == kSlAntiAliasing_FXAASharp;
+		float subpixel = 1.0f < m_fxaaSubpixel || sharp ? 1.0f : m_fxaaSubpixel;
 		subpixel = subpixel < 0.0f ? 0.0f : subpixel;
 		const float spread = subpixel * 0.33f + (1.0f - subpixel) * 0.5f;
 		constants[0] = spread / static_cast<float>(source.Get()->m_width);
 		constants[1] = spread / static_cast<float>(source.Get()->m_height);
 		constants[2] = 2.0f / static_cast<float>(source.Get()->m_width);
 		constants[3] = 2.0f / static_cast<float>(source.Get()->m_height);
-		unsigned int sharpness = m_fxaaSharpness;
+		unsigned int sharpness = sharp ? 2 : m_fxaaSharpness;
 		if (sharpness > 3)
 		{
 			sharpness = 3;
@@ -1743,7 +1757,16 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 	SlToneMapping_Measure(context, this, m_adapted[m_adaptIndex].Get());  // not from the original game
 	{
 		const TexturePtr scene = m_scene;
-		Downsample4x4TextureFilter(context, scene, m_quarter);
+		// not in the original: supersampled, the scene averaged to the screen's size first
+		if (m_sceneScale > 1)
+		{
+			IDirect3DSurface9* const from = scene.Get()->m_platform.GetSurfaceLevel(context, 0, 0);
+			IDirect3DSurface9* const to = m_screenScene.Get()->m_platform.GetSurfaceLevel(context, 0, 0);
+			context.m_pDevice->StretchRect(from, 0, to, 0, D3DTEXF_LINEAR);
+			from->Release();
+			to->Release();
+		}
+		Downsample4x4TextureFilter(context, m_sceneScale > 1 ? m_screenScene : scene, m_quarter);
 		SampleLuminanceInitial(context, m_quarter, m_lum64);
 		Downsample4x4Texture(context, m_lum64, m_lum16);
 		Downsample4x4Texture(context, m_lum16, m_lum4);
@@ -1798,13 +1821,23 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 				m_key);
 		}
 	}
-	if (m_fxaaOn != 0 && m_fxaaVersion < 2)
+	// not in the original: the antialias setting's other modes; one that can't be drawn leaves the original's FXAA
+	if (m_sceneScale > 1 && SlAntiAliasing::Downsample(context, m_composite[0], m_output, m_viewport))
 	{
-		ApplyFXAA(context, m_composite[0], m_output, m_fxaaVersion == 0);
+	}
+	else if (m_fxaaOn != 0 && SlAntiAliasing::Apply(context, m_composite[0], m_target1B8, m_target1BC, m_output, m_viewport))
+	{
+	}
+	else if (m_fxaaOn != 0 && (m_fxaaVersion < 2 || SlAntiAliasing::s_mode > kSlAntiAliasing_FXAA))
+	{
+		const bool sharp = SlAntiAliasing::s_mode == kSlAntiAliasing_FXAASharp;
+		ApplyFXAA(context, m_composite[0], m_output, m_fxaaVersion == 0 || SlAntiAliasing::s_mode > kSlAntiAliasing_FXAA);
+		SlAntiAliasing::SetUsed(m_composite[0], sharp ? kSlAntiAliasing_FXAASharp : kSlAntiAliasing_FXAA);
 	}
 	else
 	{
 		ResolveToTarget(context, m_composite[0], m_output);
+		SlAntiAliasing::SetUsed(m_composite[0], kSlAntiAliasing_Off);
 	}
 	SlDisplay::EndScene(context, 0);
 	m_frameParity ^= 1;
@@ -1832,6 +1865,7 @@ int SlSceneTonalBloomColourGradingTask::Is(unsigned int id)
 void SlSceneTonalBloomColourGradingTask::OnRefCount0()
 {
 	SlToneMapping_Forget(this);  // not from the original game
+	m_screenScene.Reset();
 	m_declaration.Reset();
 	m_downscale.Reset();
 	m_downscaleBinding.Reset();
@@ -1907,6 +1941,7 @@ SlSceneTonalBloomColourGradingTask::SlSceneTonalBloomColourGradingTask()
 	m_fxaaVersion = 0;
 	m_fxaaSharpness = 0;
 	m_pSelf = this;
+	m_sceneScale = 1;  // not from the original game
 	SlRenderDevice_AddListener<SlSceneTonalBloomColourGradingTaskDeviceListener>(this, this);
 	m_name = "FxaaBloomColrGrading";
 	for (unsigned int i = 0; i < kNumSurfaces; ++i)

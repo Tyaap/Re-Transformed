@@ -39,6 +39,12 @@ $table = [ordered]@{
     shadow0 = @{ shadowlevel = 0 }
     aniso4 = @{ SART_TEXTUREFILTER = 2 }
     aniso16 = @{ SART_TEXTUREFILTER = 4 }
+    antialias0 = @{ SART_ANTIALIAS = 0 }
+    antialias1 = @{ SART_ANTIALIAS = 1 }
+    antialias2 = @{ SART_ANTIALIAS = 2 }
+    antialias3 = @{ SART_ANTIALIAS = 3 }
+    antialias4 = @{ SART_ANTIALIAS = 4 }
+    antialias5 = @{ SART_ANTIALIAS = 5 }
 }
 $names = if ($Variants -ne "") { $Variants.Split(",") } else { @($table.Keys) }
 

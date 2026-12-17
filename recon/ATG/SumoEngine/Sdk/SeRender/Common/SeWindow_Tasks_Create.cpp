@@ -6,6 +6,7 @@
 #include "SlSceneManager/Common/SlScenePassThroughTask.h"
 #include "SlSceneManager/Common/SlSceneTaskList.h"
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
+#include "SlSceneManager/Common/SlAntiAliasing.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlSceneManager/Common/SlSceneRef.h"
@@ -295,6 +296,13 @@ void SeWindowNode::OnDeleteWindowTask(SlRenderContext& context, void*)
 	}
 }
 
+// Not in the original: how many times the screen's size the window's scene is drawn at: more than once only supersampled,
+// for a window on the screen (not one drawn to a texture)
+unsigned int SeWindowNode::GetSceneScale(SlRenderContext& context, const SlResPtr<SlTexture>& target) const
+{
+	return target.Get() == g_SlDefaultColourTarget.Get() ? SlAntiAliasing::GetSceneScale(context, target->m_width, target->m_height) : 1;
+}
+
 void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 {
 	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTaskList), 16);
@@ -317,6 +325,10 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 		width = (width + 0x1F) & ~0x1Fu;
 		height = (height + 0x1F) & ~0x1Fu;
 	}
+	// not in the original: the screen's windows supersampled (the antialias setting)
+	const unsigned int sceneScale = GetSceneScale(context, target);
+	width *= sceneScale;
+	height *= sceneScale;
 
 	if (m_targets[5].Get() == 0)
 	{
@@ -471,6 +483,7 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 	SlScenePassThroughTask* const flare = static_cast<SlScenePassThroughTask*>(m_screenFlareBeforeTask.Get());
 	flare->Init(context, colour, target);
 	m_screenToneMappingTask = SeWindow_CreateTonalBloomColourGradingTask();
+	m_screenToneMappingTask->m_sceneScale = sceneScale;
 	m_screenToneMappingTask->Init(context, colour, depth, SlResPtr<SlTexture>(), target, gBuffer2);
 	m_screenToneMappingTask->m_fxaaOn = SeApp::ms_pSingleton->m_settings.m_antiAliasing;
 	m_screenFlareBeforeTask->m_enabled = 0;
