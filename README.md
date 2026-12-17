@@ -37,10 +37,11 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Faster rendering.** Skinning runs on worker threads.
 - **Vulkan renderer.** By default the game runs on Vulkan through the built-in [DXVK](https://github.com/doitsujin/dxvk), falling back to Direct3D 9 if needed. It's tuned for this game: in the benchmark race on integrated AMD graphics it averaged 114 fps, against 98 on Direct3D 9. `resizablebar` uses cached memory for the car meshes.
 - **Sharper shadows.** Shadow levels 3 to 6 add larger shadow maps, up to the most the graphics card can hold.
-- **Better ambient occlusion.** A new full-size mode, and no checkerboard pattern when motion blur is off.
+- **Better ambient occlusion.** A new full-size mode.
 - **Detail settings that work.** `waterlevel` and `texturelevel` were ignored by the original and now work.
 - **New detail settings.** `texturefilter` adds anisotropic filtering up to 16×. `modellevel` 2 uses every car's detailed model and the full track in split screen.
 - **Sharp on scaled desktops.** Windows no longer stretches the game. A window's size is now in real pixels, so it can look smaller than before.
+- **Original bugs fixed.** The frame rate cap holds the rate it is set to; with vsync off, the original's 60 fps cap ran at about 55 and slowed the game down with it. A stunt input no longer gets stuck at a transform and plays later. Lens flares look the same at every resolution and line up with the sun from the start of the race. Ambient occlusion has no checkerboard pattern when motion blur is off. Trees and walls are no longer wrongly in shadow during the split-screen countdown.
 - **Skip the intro.** `skipintro` skips the logo and attract movies.
 - **Up-to-date build.** Builds with Visual Studio 2026 and the Windows SDK alone, without the old DirectX SDK. zlib is updated to 1.3.1. Needs Windows 10 or 11.
 - **Automated tests.** Unit tests (`tests\run_tests.bat`) and game test runs (`tests\run_game_tests.ps1`) check frame pacing, flicker, game speed, the HUD and menu input in real races and menus. `tests\scheduler_sweep.ps1` tests the game loop under heavy load. Tests never touch your Steam save.
