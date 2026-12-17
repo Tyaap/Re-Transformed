@@ -9,7 +9,7 @@ class SlTexture;
 
 void SlRenderContext_SetupSamplerTables(SlRenderContext* context);  // 0x004494A0
 
-// Not in the original: <setup><texturefilter>, the anisotropic filtering a detail texture (SlTexture_IsDetailImage) gets
+// Not in the original: <graphics><texturefilter>, the anisotropic filtering a detail texture (SlTexture_IsDetailImage) gets
 // when its sampler filters linearly (0, the original: as each material asks; else at least this level). Set before the
 // device is made; SlRenderContext_SetupSamplerTables limits it to what the device can do.
 extern unsigned int g_SlMaterialRegistration_Platform_anisotropySetting;

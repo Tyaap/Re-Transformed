@@ -135,34 +135,37 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(screenMode, "resizablebar", &m_resizableBar, 0.0f, 1.0f, 1.0f);
 	}
 
-	SlXMLAttribute* const setup = root->FindChildConst("setup");
-	if (setup != 0)
+	// not in the original (which has them in <setup> and <options>): the graphics settings together in <graphics>. The
+	// original's sections are still read, and <graphics> wins.
+	const char* const sections[] = { "setup", "options", "graphics" };
+	for (unsigned int i = 0; i < sizeof(sections) / sizeof(sections[0]); ++i)
 	{
-		Deserialise(setup, "waterlevel", &m_waterLevel, 0.0f, 10000.0f, 1.0f);
-		Deserialise(setup, "texturelevel", &m_textureLevel, 0.0f, 10000.0f, 1.0f);
-		Deserialise(setup, "modellevel", &m_modelLevel, 0.0f, 10000.0f, 1.0f);
-		Deserialise(setup, "shadowlevel", &m_shadowLevel, 0.0f, 10000.0f, 1.0f);
+		SlXMLAttribute* const graphics = root->FindChildConst(sections[i]);
+		if (graphics == 0)
+		{
+			continue;
+		}
+		Deserialise(graphics, "waterlevel", &m_waterLevel, 0.0f, 10000.0f, 1.0f);
+		Deserialise(graphics, "texturelevel", &m_textureLevel, 0.0f, 10000.0f, 1.0f);
+		Deserialise(graphics, "modellevel", &m_modelLevel, 0.0f, 10000.0f, 1.0f);
+		Deserialise(graphics, "shadowlevel", &m_shadowLevel, 0.0f, 10000.0f, 1.0f);
+		Deserialise(graphics, "ambientocclusion", &m_ambientOcclusion, 0.0f, 3.0f, 1.0f);
+		Deserialise(graphics, "antialias", &m_antialias, 0.0f, static_cast<float>(kSlAntiAliasing_Count - 1), static_cast<float>(kSlAntiAliasing_SMAA));
+		Deserialise(graphics, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
+		Deserialise(graphics, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
+		// not in the original: how the shadows are drawn, whatever their texture's size, the water's reflections and the
+		// anisotropic filtering of textures
+		Deserialise(graphics, "shadowquality", &m_shadowQuality, 0.0f, static_cast<float>(SlScenePSSMTask::kMostQuality), 1.0f);
+		Deserialise(graphics, "reflections", &m_reflections, 0.0f, 1.0f, 1.0f);
+		Deserialise(graphics, "texturefilter", &m_anisotropy, 0.0f, 4.0f, 1.0f);
 	}
 
+	// the original's place for vsync; not in the original: with the other display settings in <screenmode>, which wins
 	SlXMLAttribute* const options = root->FindChildConst("options");
 	if (options != 0)
 	{
-		Deserialise(options, "ambientocclusion", &m_ambientOcclusion, 0.0f, 3.0f, 1.0f);
-		Deserialise(options, "reflections", &m_reflections, 0.0f, 1.0f, 1.0f);
-		Deserialise(options, "antialias", &m_antialias, 0.0f, static_cast<float>(kSlAntiAliasing_Count - 1), static_cast<float>(kSlAntiAliasing_SMAA));
-		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
-		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
-		// the original's place for it; <screenmode>, read below, wins
 		Deserialise(options, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);
 	}
-	// not in the original: the anisotropic filtering of textures, with the other detail levels in <setup>
-	if (setup != 0)
-	{
-		Deserialise(setup, "texturefilter", &m_anisotropy, 0.0f, 4.0f, 1.0f);
-		// not in the original: how the shadows are drawn, whatever their texture's size
-		Deserialise(setup, "shadowquality", &m_shadowQuality, 0.0f, static_cast<float>(SlScenePSSMTask::kMostQuality), 1.0f);
-	}
-	// not in the original: vsync with the other display settings, in <screenmode>
 	if (screenMode != 0)
 	{
 		Deserialise(screenMode, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);

@@ -73,7 +73,7 @@ void SlRenderContext_SetupSamplerTables(SlRenderContext* context)
 	SetAnisotropy(g_SlMaterialRegistration_Platform_anisotropy[5], 10, context->m_caps.m_maxAnisotropy);
 	SetAnisotropy(g_SlMaterialRegistration_Platform_anisotropy[6], 12, context->m_caps.m_maxAnisotropy);
 	SetAnisotropy(g_SlMaterialRegistration_Platform_anisotropy[7], 16, context->m_caps.m_maxAnisotropy);
-	// not in the original: <setup><texturefilter>, only where the device filters 2D textures anisotropically
+	// not in the original: <graphics><texturefilter>, only where the device filters 2D textures anisotropically
 	const unsigned int setting = g_SlMaterialRegistration_Platform_anisotropySetting;
 	const unsigned int maximum = context->m_caps.m_maxAnisotropy;
 	g_SlMaterialRegistration_Platform_forcedAnisotropy = setting < 2 || g_SlMaterialRegistration_Platform_filters[0][3] != 3 ? 0u :
@@ -271,7 +271,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 	const unsigned int forced = g_SlMaterialRegistration_Platform_forcedAnisotropy;
 	if (forced != 0)
 	{
-		// not in the original: <setup><texturefilter>. The states depend on the texture as well as the sampler's bits, so
+		// not in the original: <graphics><texturefilter>. The states depend on the texture as well as the sampler's bits, so
 		// they are worked out on every call (the device told only of a change)
 		unsigned int minFilter = g_SlMaterialRegistration_Platform_filters[minRow][words->m_bits.m_minFilter];
 		unsigned int anisotropy = g_SlMaterialRegistration_Platform_anisotropy[words->m_bits.m_maxAnisotropy];

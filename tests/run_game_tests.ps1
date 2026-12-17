@@ -104,10 +104,10 @@ $modeTable = @{
     # the rate from a settings file's <settings><physicsrate> (PHYSICSRATE: written to <mode>\settings.xml, named
     # by SART_SETTINGS), not SART_SIMRATE
     "physicsrate120" = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; PHYSICSRATE = "2" }
-    # a shadow level past the original's 2 (SHADOWLEVEL: <setup><shadowlevel> in the mode's settings file): 5 asks for
+    # a shadow level past the original's 2 (SHADOWLEVEL: <graphics><shadowlevel> in the mode's settings file): 5 asks for
     # 8192 square splits, the most a 16384 texture holds in its 2 by 2 grid
     "shadow5" = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SHADOWLEVEL = "5" }
-    # the lowest texture level (TEXTURELEVEL: <setup><texturelevel>): the files' two largest levels left out
+    # the lowest texture level (TEXTURELEVEL: <graphics><texturelevel>): the files' two largest levels left out
     "texture0" = @{ SART_VSYNC = "0"; TEXTURELEVEL = "0" }
     # Direct3D 9 on Vulkan (DXVK, linked into the game: the <vulkan> setting), uncapped; DXVK's log in the run's folder
     "vulkan" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
@@ -192,10 +192,10 @@ foreach ($mode in $Modes.Split(",")) {
     $savedSettings = [Environment]::GetEnvironmentVariable("SART_SETTINGS", "Process")
     if ($modeTable[$mode].PHYSICSRATE -or $modeTable[$mode].SHADOWLEVEL -or $modeTable[$mode].TEXTURELEVEL) {
         $settingsPath = Join-Path $dir "settings.xml"
-        $xml = "<config>`r`n    <setup>`r`n"
+        $xml = "<config>`r`n    <graphics>`r`n"
         if ($modeTable[$mode].SHADOWLEVEL) { $xml += "        <shadowlevel>{0}</shadowlevel>`r`n" -f $modeTable[$mode].SHADOWLEVEL }
         if ($modeTable[$mode].TEXTURELEVEL) { $xml += "        <texturelevel>{0}</texturelevel>`r`n" -f $modeTable[$mode].TEXTURELEVEL }
-        $xml += "    </setup>`r`n    <settings>`r`n        <skipintro>1</skipintro>`r`n"
+        $xml += "    </graphics>`r`n    <settings>`r`n        <skipintro>1</skipintro>`r`n"
         if ($modeTable[$mode].PHYSICSRATE) { $xml += "        <physicsrate>{0}</physicsrate>`r`n" -f $modeTable[$mode].PHYSICSRATE }
         $xml += "    </settings>`r`n</config>`r`n"
         [System.IO.File]::WriteAllText($settingsPath, $xml)

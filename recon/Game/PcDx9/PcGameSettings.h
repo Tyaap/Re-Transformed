@@ -68,11 +68,11 @@ public:
 	// for each step past 2 (2048 for 3, up to 16384 for 6, as far as the device and its memory allow)
 	unsigned int m_shadowLevel; // +0x30
 	static const unsigned int kMostShadowLevel = 6;
-	unsigned int m_shadowQuality; // not in the original: "shadowquality" in <setup>, 0 to 3 (the default), SlScenePSSMTask::s_quality
+	unsigned int m_shadowQuality; // not in the original: "shadowquality" in <graphics>, 0 to 3 (the default), SlScenePSSMTask::s_quality
 	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 full size, blurred
 	//   by depth, 3 (the default) from the horizons over a wider radius (SlSceneSSAOTask::s_quality)
 	unsigned int m_antialias; // +0x38 0 off, 1 FXAA (the original's); not in the original: 2 to 5, SlAntiAliasingMode
-	unsigned int m_reflections; // not in the original: "reflections" in <options>, WaterReflections::s_level
+	unsigned int m_reflections; // not in the original: "reflections" in <graphics>, WaterReflections::s_level
 	unsigned int m_motionBlur; // +0x3C
 	unsigned int m_screenSplash; // +0x40
 	unsigned int m_vsync; // +0x44 not in the original: read from <screenmode> (then <options>, the original's place)
@@ -85,7 +85,7 @@ public:
 	//   under 60: 60, the original's rate)
 	// the frame limit (m_maxFps; SART_FRAMECAP overrides it)
 	unsigned int m_frameCap;
-	// Not from the original game: "texturefilter" in <setup>, the anisotropic filtering of textures in steps (0, the
+	// Not from the original game: "texturefilter" in <graphics>, the anisotropic filtering of textures in steps (0, the
 	// default and the original's: as each material asks; 1 to 4, at least 2x, 4x, 8x and 16x:
 	// g_SlMaterialRegistration_Platform_anisotropySetting)
 	unsigned int m_anisotropy;

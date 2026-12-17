@@ -138,7 +138,7 @@ void WaterScene_DrawSimulation(WaterSimulationBatch* batch, unsigned int* indexC
 		{
 			--lod;
 		}
-		// not in the original: <setup><waterlevel>
+		// not in the original: <graphics><waterlevel>
 		lod -= Water13Renderable_Platform::s_maxLodDrop;
 		lod = lod < 0 ? 0 : lod;
 		WaterRenderable_Fill(batch->m_pData, worldView, frustum, depthRatio, vertexCursor, indexCursor, static_cast<Water13Vertex*>(vertices), indices, lod);

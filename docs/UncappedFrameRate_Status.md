@@ -834,7 +834,7 @@ counts, redundant calls, time per call, SetRenderState callers and stack samples
 
 - With motion blur off the occlusion was left unblurred, its 3x3 noise showing as a checkerboard: the original
   gives the SSAO blur the motion blur setting. The blur now goes with the ambient occlusion setting.
-- `ambientocclusion` in `<options>` (`SART_AMBIENTOCCLUSION`): 0 off; 1 the original (half size, 3x3 box blur,
+- `ambientocclusion` in `<graphics>` (`SART_AMBIENTOCCLUSION`): 0 off; 1 the original (half size, 3x3 box blur,
   upscaled bilinearly; the original's launcher writes 0 or 1); 2 makes the occlusion at full size and blurs the 3x3 the noise repeats over, each
   texel weighed by how near its linear depth is to the centre's, so it does not bleed across edges (runtime
   compiled vs_3_0/ps_3_0; the box blur if they cannot be made). On the render benchmark quality 1 costs about
@@ -847,8 +847,11 @@ counts, redundant calls, time per call, SetRenderState callers and stack samples
 
 ## Detail settings
 
-The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither; here they work, and `texturefilter` in
-`<setup>` is new. Each is overridden by `SART_WATERLEVEL`, `SART_TEXTURELEVEL` and `SART_TEXTUREFILTER`.
+All the graphics settings are in `<graphics>`. The original's `<setup>` and `<options>` are still read, any of the settings
+in either, and `<graphics>` wins (`PcGameSettings::ReadXml`).
+
+The original reads `waterlevel` and `texturelevel` but uses neither; here they work, and `texturefilter` is new. Each is
+overridden by `SART_WATERLEVEL`, `SART_TEXTURELEVEL` and `SART_TEXTUREFILTER`.
 
 - `waterlevel` 2 the original's water grid; 1 and 0 take one and two levels off its finest level near
   the camera (`Water13Renderable_Platform::s_maxLodDrop`); 3 (the default) adds one, with four times the vertex and index buffers, and a
@@ -861,7 +864,7 @@ The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither
 - `texturefilter` 0 (the default) the original's: each material's own filtering; steps 1 to 4 give at least 2x, 4x, 8x
   and 16x anisotropic filtering to those same textures wherever their sampler filters linearly (limited to what the device
   can do). Within noise on the benchmark at 4x and 16x.
-- `modellevel` in `<setup>`: in the original 0 loads the split screen track files (`_ss`) even for one player and 1
+- `modellevel`: in the original 0 loads the split screen track files (`_ss`) even for one player and 1
   and 2 are the same (the full track; the lone local player's car from `localcharacters\`, every other car, and every
   car in split screen, from `characters\`). Here 2 (the default) loads the full track in split screen too and every
   car's `localcharacters\` model (`GameDataLoader::ms_bestModels`); 1 is the original's choice. Samba Studios at
@@ -879,7 +882,7 @@ The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither
 Not in the original. The smooth filter, the reflections and the dithering are programs compiled at run time; the test
 log's `# shaders` line says which were made, and one that can't be made leaves the original's picture.
 
-- `shadowquality` in `<setup>` (`SART_SHADOWQUALITY`, `SlScenePSSMTask::s_quality`), each step with the ones before it:
+- `shadowquality` (`SART_SHADOWQUALITY`, `SlScenePSSMTask::s_quality`), each step with the ones before it:
   - 1: the soft shadow filter weighs every shadow texel around the point (5x5, or 7x7 when it is wider)
     instead of a few points turned at random, so there is no grain (`SlScenePSSMMaskTask.cpp`).
   - 2: casters are left out only under two texels of a split. The original leaves out those under 3 and 7 units in its
@@ -887,7 +890,7 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
   - 3 (the default): four splits reaching twice as far as the track's three (the track sets that reach, mostly 320 units), the fourth
     in the grid's empty cell. One view only, and from `shadowlevel` 2. Materials that read the shadows themselves are
     compiled for three splits, so they get the first, third and fourth.
-- `reflections` in `<options>` (`SART_REFLECTIONS`, `WaterReflections.cpp`): the water is drawn again over itself, and a ray
+- `reflections` (`SART_REFLECTIONS`, `WaterReflections.cpp`): the water is drawn again over itself, and a ray
   reflected by its ripples is followed over the screen (24 steps, then 5 halvings). Where it finds nothing the original's
   cube map stays. The ripples are read 3 mip levels smoother than the water's, or fast water turns the picture to specks,
   and a ray that ends well behind an edge shows nothing. The `seawatersimple` water has no reflections.

@@ -48,7 +48,7 @@ public:
 	static void OnDestroyStaticData(SlRenderContext&, void*);  // 0x00469CD0
 
 	static int sm_iCurrentMaxLod;  // 0x00BC02B4
-	// Not in the original: the levels taken off the finest water grid level (<setup><waterlevel>: 3 one added, 2 none,
+	// Not in the original: the levels taken off the finest water grid level (<graphics><waterlevel>: 3 one added, 2 none,
 	// 1 one, 0 two; each halves the cells of the quads nearest the camera)
 	static int s_maxLodDrop;
 	// the vertices and indices the simulation streams hold

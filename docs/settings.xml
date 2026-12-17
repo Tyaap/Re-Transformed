@@ -16,19 +16,17 @@
         <vulkan>1</vulkan>
         <resizablebar>0</resizablebar>
     </screenmode>
-    <setup>
+    <graphics>
         <waterlevel>3</waterlevel>
         <texturelevel>2</texturelevel>
         <modellevel>2</modellevel>
         <shadowlevel>2</shadowlevel>
         <shadowquality>3</shadowquality>
         <texturefilter>0</texturefilter>
-    </setup>
-    <options>
         <ambientocclusion>3</ambientocclusion>
         <reflections>1</reflections>
         <antialias>4</antialias>
         <motionblur>1</motionblur>
         <screensplash>1</screensplash>
-    </options>
+    </graphics>
 </config>

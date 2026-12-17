@@ -1,4 +1,4 @@
-# The <setup> levels compared: each variant is the player's settings with one level changed, written to its own file
+# The graphics levels compared: each variant is the player's settings with one level changed, written to its own file
 # (SART_SETTINGS, so the player's file is left alone), run on the render benchmark's window (Samba Studios, seeded,
 # 700 m to the second transform) with frames captured at -Capture seconds after the race starts (the start line, where
 # every run shows the same scene; later, the AI makes each run differ) or, for an item ending in m, when the first

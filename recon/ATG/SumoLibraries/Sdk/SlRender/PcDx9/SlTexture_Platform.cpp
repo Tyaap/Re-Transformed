@@ -102,7 +102,7 @@ void __fastcall SlTexturePlatform_CreateFromFileInMemory(SlTexture_Platform* pla
 	{
 		if (image->m_depth < 2)
 		{
-			// not in the original: <setup><texturelevel> (g_SlTexture_Platform_skipMips); D3DX leaves out the file's
+			// not in the original: <graphics><texturelevel> (g_SlTexture_Platform_skipMips); D3DX leaves out the file's
 			// largest levels
 			unsigned int skip = 0;
 			if (SlTexture_IsDetailImage(image))
