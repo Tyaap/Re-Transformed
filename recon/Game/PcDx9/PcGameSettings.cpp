@@ -64,7 +64,7 @@ void PcGameSettings::SetDefaults()
 	m_physicsRate = SeTickRate::kDefaultRate / SeTickRate::kBaseRate;
 	// not the original's 60: no frame limit beyond vsync
 	m_maxFps = 0;
-	m_anisotropy = 0;
+	m_anisotropy = 4;  // at least 16x
 	m_frameCap = 0;
 	m_skipIntro = 0;
 	// not in the original: Direct3D 9 on Vulkan (DXVK) unless <vulkan> says 0

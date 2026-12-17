@@ -22,7 +22,7 @@
         <modellevel>2</modellevel>
         <shadowlevel>3</shadowlevel>
         <shadowquality>3</shadowquality>
-        <texturefilter>0</texturefilter>
+        <texturefilter>4</texturefilter>
         <ambientocclusion>3</ambientocclusion>
         <reflections>1</reflections>
         <antialias>4</antialias>

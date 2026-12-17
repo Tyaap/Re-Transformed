@@ -861,9 +861,9 @@ overridden by `SART_WATERLEVEL`, `SART_TEXTURELEVEL` and `SART_TEXTUREFILTER`.
   textures from files (half and quarter size, `g_SlTexture_Platform_skipMips`), down to no less than 32 texels on the
   shorter side. Lookup tables (under 32 on a side, such as the 256x1 colour grading) and cube and volume textures
   are left whole. At 0 the start line's floor is visibly softer; on the benchmark the frame time is within noise.
-- `texturefilter` 0 (the default) the original's: each material's own filtering; steps 1 to 4 give at least 2x, 4x, 8x
-  and 16x anisotropic filtering to those same textures wherever their sampler filters linearly (limited to what the device
-  can do). Within noise on the benchmark at 4x and 16x.
+- `texturefilter` 4 (the default) at least 16x; 0 the original's: each material's own filtering; steps 1 to 4 give at
+  least 2x, 4x, 8x and 16x anisotropic filtering to those same textures wherever their sampler filters linearly (limited
+  to what the device can do). Within noise on the benchmark at 4x and 16x.
 - `modellevel`: in the original 0 loads the split screen track files (`_ss`) even for one player and 1
   and 2 are the same (the full track; the lone local player's car from `localcharacters\`, every other car, and every
   car in split screen, from `characters\`). Here 2 (the default) loads the full track in split screen too and every
