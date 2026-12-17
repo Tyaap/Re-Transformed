@@ -1065,6 +1065,11 @@ void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSi
 	const float side = halfHeight * kSlLensFlare_ReferenceHeight;
 	const float visible = task->m_visibleShare * side * side;
 	task->m_visibility = visible < expected ? visible / expected : 1.0f;
+	// not in the original: the flare is drawn where it is tested. The original gave a window's task the node's position only
+	// when the node's matrix was next updated (UpdateMatrix_Task), which for a still flare is some way into the race or
+	// never; until then the flare was drawn along the light's direction, away from the sun, its rings faint or off the view
+	SlSimdMath::SetW(at, ::g_SlVector4_One).Store(task->m_fixedPosition);
+	task->m_hasFixedPosition = 1;
 }
 
 // the last reference to the task is gone: its buffers and texture go, the shared material forgets it
