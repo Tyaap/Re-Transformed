@@ -20,13 +20,13 @@
         <waterlevel>3</waterlevel>
         <texturelevel>2</texturelevel>
         <modellevel>2</modellevel>
-        <shadowlevel>2</shadowlevel>
+        <shadowlevel>3</shadowlevel>
         <shadowquality>3</shadowquality>
         <texturefilter>0</texturefilter>
         <ambientocclusion>3</ambientocclusion>
         <reflections>1</reflections>
         <antialias>4</antialias>
-        <motionblur>1</motionblur>
+        <motionblur>0</motionblur>
         <screensplash>1</screensplash>
     </graphics>
 </config>

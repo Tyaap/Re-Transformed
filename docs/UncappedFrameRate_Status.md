@@ -904,6 +904,10 @@ runs, GPU time a frame against 6.30 ms with the original's settings and the dith
 1.35 ms more (147 fps down to 125). `shadowquality` 1 and 2, `ambientocclusion` 3, `waterlevel` 3, `reflections` and the dithering
 are each within the 0.4 ms that runs of one configuration differ by.
 
+The defaults are `shadowlevel` 3 (2048² cascades) and `motionblur` 0. On the same benchmark (the race at 1366x768, mean of
+two 45 s runs, alternated, the other settings at their defaults), `shadowlevel` 3 takes 8.5 ms of GPU time a frame against
+7.5 ms at level 2 (127 fps down to 112); 4 took 12.8 ms (76 fps).
+
 `tests\setup_compare.ps1` has a variant for each (shadowquality1 to 3, occlusion3, water3, reflections, dither0) and
 `allfidelity` for all of them together.
 
