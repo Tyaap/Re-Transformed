@@ -57,8 +57,8 @@ public:
 		GUID m_deviceGuid; // +0x14
 		int m_deviceGuidWords[4];
 	};
-	unsigned int m_waterLevel; // +0x24 unused in the original; here the water grid's finest level (2 the original's, 3 one
-	//   level finer, 1 and 0 one and two levels coarser: Water13Renderable_Platform::s_maxLodDrop)
+	unsigned int m_waterLevel; // +0x24 unused in the original; here the water grid's finest level (2 the original's, 3, the
+	//   default, one level finer, 1 and 0 one and two levels coarser: Water13Renderable_Platform::s_maxLodDrop)
 	unsigned int m_textureLevel; // +0x28 unused in the original; here the mip levels textures load (2 all, the original's,
 	//   1 and 0 half and quarter size: g_SlTexture_Platform_skipMips)
 	unsigned int m_modelLevel; // +0x2C 0 the split screen track files, else the full ones (in the original 1 and 2 were
@@ -68,9 +68,9 @@ public:
 	// for each step past 2 (2048 for 3, up to 16384 for 6, as far as the device and its memory allow)
 	unsigned int m_shadowLevel; // +0x30
 	static const unsigned int kMostShadowLevel = 6;
-	unsigned int m_shadowQuality; // not in the original: "shadowquality" in <setup>, SlScenePSSMTask::s_quality
-	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 (the default) full size,
-	//   blurred by depth, 3 from the horizons over a wider radius (SlSceneSSAOTask::s_quality)
+	unsigned int m_shadowQuality; // not in the original: "shadowquality" in <setup>, 0 to 3 (the default), SlScenePSSMTask::s_quality
+	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 full size, blurred
+	//   by depth, 3 (the default) from the horizons over a wider radius (SlSceneSSAOTask::s_quality)
 	unsigned int m_antialias; // +0x38 0 off, 1 FXAA (the original's); not in the original: 2 to 5, SlAntiAliasingMode
 	unsigned int m_reflections; // not in the original: "reflections" in <options>, WaterReflections::s_level
 	unsigned int m_motionBlur; // +0x3C

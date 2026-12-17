@@ -48,12 +48,12 @@ void PcGameSettings::SetDefaults()
 	m_deviceGuidWords[1] = 0;
 	m_deviceGuidWords[2] = 0;
 	m_deviceGuidWords[3] = 0;
-	m_waterLevel = 2;
+	m_waterLevel = 3;  // not the original's 2: one level finer
 	m_textureLevel = 2;
 	m_modelLevel = 2;
 	m_shadowLevel = 2;
-	m_shadowQuality = 1;
-	m_ambientOcclusion = 2;  // not the original's 1: the full size occlusion
+	m_shadowQuality = 3;
+	m_ambientOcclusion = 3;  // not the original's 1: full size, from the horizons
 	m_reflections = 1;
 	m_antialias = kSlAntiAliasing_SMAA;  // (the original's: 1, FXAA)
 	m_motionBlur = 1;

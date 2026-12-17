@@ -87,7 +87,7 @@ $lines = @()
 foreach ($name in $names) {
     $levels = [ordered]@{}
     foreach ($k in $base.Keys) { $levels[$k] = $base[$k] }
-    $envs = @{ SART_TEXTUREFILTER = 0; SART_SHADOWQUALITY = 0; SART_REFLECTIONS = 0 }
+    $envs = @{ SART_TEXTUREFILTER = 0; SART_SHADOWQUALITY = 0; SART_REFLECTIONS = 0; SART_AMBIENTOCCLUSION = 1 }
     foreach ($k in $table[$name].Keys) {
         if ($k -like "SART_*") { $envs[$k] = $table[$name][$k] } else { $levels[$k] = $table[$name][$k] }
     }

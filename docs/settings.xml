@@ -17,15 +17,15 @@
         <resizablebar>0</resizablebar>
     </screenmode>
     <setup>
-        <waterlevel>2</waterlevel>
+        <waterlevel>3</waterlevel>
         <texturelevel>2</texturelevel>
         <modellevel>2</modellevel>
         <shadowlevel>2</shadowlevel>
-        <shadowquality>1</shadowquality>
+        <shadowquality>3</shadowquality>
         <texturefilter>0</texturefilter>
     </setup>
     <options>
-        <ambientocclusion>2</ambientocclusion>
+        <ambientocclusion>3</ambientocclusion>
         <reflections>1</reflections>
         <antialias>4</antialias>
         <motionblur>1</motionblur>

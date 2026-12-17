@@ -835,11 +835,11 @@ counts, redundant calls, time per call, SetRenderState callers and stack samples
 - With motion blur off the occlusion was left unblurred, its 3x3 noise showing as a checkerboard: the original
   gives the SSAO blur the motion blur setting. The blur now goes with the ambient occlusion setting.
 - `ambientocclusion` in `<options>` (`SART_AMBIENTOCCLUSION`): 0 off; 1 the original (half size, 3x3 box blur,
-  upscaled bilinearly; the original's launcher writes 0 or 1); 2, the default, makes the occlusion at full size and blurs the 3x3 the noise repeats over, each
+  upscaled bilinearly; the original's launcher writes 0 or 1); 2 makes the occlusion at full size and blurs the 3x3 the noise repeats over, each
   texel weighed by how near its linear depth is to the centre's, so it does not bleed across edges (runtime
   compiled vs_3_0/ps_3_0; the box blur if they cannot be made). On the render benchmark quality 1 costs about
   0.5 ms of GPU time a frame over 1 (6.74 to 7.22 ms, 308 to 302 fps).
-- `ambientocclusion` 3 (`SlSceneSSAOTask::s_quality` 2) is ground truth ambient occlusion (Jimenez et al. 2016): 3 slices
+- `ambientocclusion` 3, the default (`SlSceneSSAOTask::s_quality` 2), is ground truth ambient occlusion (Jimenez et al. 2016): 3 slices
   a pixel, 3 depths each way, over 2.5 world units (at most 12% of the screen's height), turned from pixel to pixel over
   4x4 and blurred by depth over 5x5. It falls back to the original's occlusion if its program can't be made.
 - `SART_MOTIONBLUR` overrides `motionblur`. `SART_SSAODUMP=<folder>` saves the occlusion of every 600th frame
@@ -850,8 +850,8 @@ counts, redundant calls, time per call, SetRenderState callers and stack samples
 The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither; here they work, and `texturefilter` in
 `<setup>` is new. Each is overridden by `SART_WATERLEVEL`, `SART_TEXTURELEVEL` and `SART_TEXTUREFILTER`.
 
-- `waterlevel` 2 (the default) the original's water grid; 1 and 0 take one and two levels off its finest level near
-  the camera (`Water13Renderable_Platform::s_maxLodDrop`); 3 adds one, with four times the vertex and index buffers, and a
+- `waterlevel` 2 the original's water grid; 1 and 0 take one and two levels off its finest level near
+  the camera (`Water13Renderable_Platform::s_maxLodDrop`); 3 (the default) adds one, with four times the vertex and index buffers, and a
   view too large for them goes without it. In the first Samba Studios water section the vertices a
   water batch fills fall from about 2800 to 670 at 0.
 - `texturelevel` 2 (the default) every mip level; 1 and 0 leave out the largest one and two levels of mip-mapped 2D
@@ -880,11 +880,11 @@ Not in the original. The smooth filter, the reflections and the dithering are pr
 log's `# shaders` line says which were made, and one that can't be made leaves the original's picture.
 
 - `shadowquality` in `<setup>` (`SART_SHADOWQUALITY`, `SlScenePSSMTask::s_quality`), each step with the ones before it:
-  - 1 (the default): the soft shadow filter weighs every shadow texel around the point (5x5, or 7x7 when it is wider)
+  - 1: the soft shadow filter weighs every shadow texel around the point (5x5, or 7x7 when it is wider)
     instead of a few points turned at random, so there is no grain (`SlScenePSSMMaskTask.cpp`).
   - 2: casters are left out only under two texels of a split. The original leaves out those under 3 and 7 units in its
     second and third splits.
-  - 3: four splits reaching twice as far as the track's three (the track sets that reach, mostly 320 units), the fourth
+  - 3 (the default): four splits reaching twice as far as the track's three (the track sets that reach, mostly 320 units), the fourth
     in the grid's empty cell. One view only, and from `shadowlevel` 2. Materials that read the shadows themselves are
     compiled for three splits, so they get the first, third and fourth.
 - `reflections` in `<options>` (`SART_REFLECTIONS`, `WaterReflections.cpp`): the water is drawn again over itself, and a ray
@@ -897,7 +897,7 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
   `break`.
 
 Cost on the benchmark (`setup_compare.ps1`, the single race at 1366x768 on Vulkan, integrated AMD graphics, mean of two
-runs, GPU time a frame against 6.30 ms with all of it off but the dithering): `shadowquality` 3 0.7 ms more; everything on
+runs, GPU time a frame against 6.30 ms with the original's settings and the dithering): `shadowquality` 3 0.7 ms more; everything on
 1.35 ms more (147 fps down to 125). `shadowquality` 1 and 2, `ambientocclusion` 3, `waterlevel` 3, `reflections` and the dithering
 are each within the 0.4 ms that runs of one configuration differ by.
 
