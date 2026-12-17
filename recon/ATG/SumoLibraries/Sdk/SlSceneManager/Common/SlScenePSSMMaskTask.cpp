@@ -39,6 +39,8 @@
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlRender/Common/SlPrimitiveType.h"
+#include <d3d9.h>
+#include <d3dcompiler.h>
 #include <math.h>
 #include <string.h>
 #include <new>
@@ -53,6 +55,171 @@ namespace
 	const float kTenthPi = 0.31415927f;
 
 	typedef SlResPtr<SlMaterial2> MaterialPtr;
+
+	// Not from the original game. The original's soft shadow is the mean of a few point samples turned by a random angle
+	// at each pixel, which leaves grain. These programs draw the mask's three kinds of pass (a split, the band blended
+	// with the next split, the band the last split fades out in) from the same constants and textures, but weigh every
+	// shadow texel around the point (5 by 5, or 7 by 7 points further apart when the filter is wider) by its distance:
+	// the same softness without the grain.
+	enum { kSmooth_Split, kSmooth_Blend, kSmooth_Fade, kSmooth_Kinds };
+	const unsigned int kSmoothPoints[2] = { 5, 7 };
+	IDirect3DPixelShader9* g_SlShadowSmooth_programs[kSmooth_Kinds][2][2] = { { { 0 } } };
+	int g_SlShadowSmooth_broken = 0;
+
+	// the program for a kind of pass, the packed depth textures (1) or the plain ones, 5 (0) or 7 (1) points across; 0 when
+	// it can't be made (the material's own is left)
+	IDirect3DPixelShader9* SlShadowSmooth_Get(IDirect3DDevice9* device, unsigned int kind, unsigned int packed, unsigned int wide)
+	{
+		// (c9 to c12, the original's sample points, hold the two splits' filters)
+		static const char kSource[] =
+			"float4 gSampleOffset : register(c7);\n"
+			"float4 filterA[2] : register(c9);\n"
+			"float4 filterB[2] : register(c11);\n"
+			"float4 gScaleOffset : register(c13);\n"
+			"float4 gNearFarPlane : register(c14);\n"
+			"float4 gShadowMatrix[3] : register(c16);\n"
+			"float4 gShadowMatrixB[3] : register(c20);\n"
+			"float4 gSphereCentre : register(c23);\n"
+			"sampler2D depthMap : register(s0);\n"
+			"sampler2D shadowMap : register(s2);\n"
+			"float Read(sampler2D map, float2 uv)\n"
+			"{\n"
+			"	float4 texel = tex2D(map, uv);\n"
+			"#if PACKED\n"
+			"	return dot(texel.rgb, float3(1, 0.00392156886, 1.53787005e-005));\n"
+			"#else\n"
+			"	return texel.x;\n"
+			"#endif\n"
+			"}\n"
+			"float Shadow(float4 position, float bias, float4 m[3], float4 f[2])\n"
+			"{\n"
+			"	float z = dot(m[2], position) - bias;\n"
+			"	float2 at = float2(dot(m[0], position), dot(m[1], position)) * f[0].xy;\n"
+			"	float4 x0 = floor(at.x) + 0.5 - (POINTS / 2) + float4(0, 1, 2, 3);\n"
+			"	float4 w0 = x0 - at.x;\n"
+			"	w0 = saturate(1 - w0 * w0 * f[1].x);\n"
+			"	float3 x1 = x0.xyz + 4;\n"
+			"	float3 w1 = x1 - at.x;\n"
+			"	w1 = saturate(1 - w1 * w1 * f[1].x);\n"
+			"#if POINTS == 5\n"
+			"	w1.yz = 0;\n"
+			"#endif\n"
+			"	x0 *= f[0].z;\n"
+			"	x1 *= f[0].z;\n"
+			"	float y = floor(at.y) + 0.5 - (POINTS / 2);\n"
+			"	float sum = 0;\n"
+			"	float total = 0;\n"
+			"	[unroll] for (int i = 0; i < POINTS; ++i)\n"
+			"	{\n"
+			"		float v = (y + i) * f[0].w;\n"
+			"		float weight = y + i - at.y;\n"
+			"		weight = saturate(1 - weight * weight * f[1].x);\n"
+			"		float4 near = float4(Read(shadowMap, float2(x0.x, v)), Read(shadowMap, float2(x0.y, v)),\n"
+			"			Read(shadowMap, float2(x0.z, v)), Read(shadowMap, float2(x0.w, v)));\n"
+			"		float row = dot(near >= z, w0);\n"
+			"#if POINTS == 5\n"
+			"		row += (Read(shadowMap, float2(x1.x, v)) >= z) * w1.x;\n"
+			"#else\n"
+			"		float3 next = float3(Read(shadowMap, float2(x1.x, v)), Read(shadowMap, float2(x1.y, v)), Read(shadowMap, float2(x1.z, v)));\n"
+			"		row += dot(next >= z, w1);\n"
+			"#endif\n"
+			"		sum += row * weight;\n"
+			"		total += weight;\n"
+			"	}\n"
+			"	return sum / (total * (dot(w0, 1) + dot(w1, 1)));\n"
+			"}\n"
+			"float4 main(float3 v0 : TEXCOORD0, float3 v1 : TEXCOORD1) : COLOR0\n"
+			"{\n"
+			"	float2 uv = v0.xy / v0.z * gSampleOffset.xy + gSampleOffset.zw;\n"
+			"	float viewZ = gNearFarPlane.y / (Read(depthMap, uv) - gNearFarPlane.x);\n"
+			"	float4 position = float4(v1 * (viewZ / -v1.z), 1);\n"
+			"	float bias = pow(abs(position.z), gScaleOffset.z) * gScaleOffset.x + gScaleOffset.y;\n"
+			"	float a = Shadow(position, bias, gShadowMatrix, filterA);\n"
+			"#if KIND == 0\n"
+			"	return a;\n"
+			"#else\n"
+			"	float inside = saturate((gNearFarPlane.z - length(position.xyz - gSphereCentre.xyz)) / gNearFarPlane.w);\n"
+			"#if KIND == 1\n"
+			"	return lerp(Shadow(position, bias, gShadowMatrixB, filterB), a, inside);\n"
+			"#else\n"
+			"	return float4(lerp(1, a, inside).xxx, a);\n"
+			"#endif\n"
+			"#endif\n"
+			"}\n";
+		if (g_SlShadowSmooth_broken != 0)
+		{
+			return 0;
+		}
+		IDirect3DPixelShader9*& program = g_SlShadowSmooth_programs[kind][packed][wide];
+		if (program == 0)
+		{
+			const char* const digits[] = { "0", "1", "2" };
+			const D3D_SHADER_MACRO macros[] = { { "KIND", digits[kind] }, { "PACKED", digits[packed] }, { "POINTS", wide != 0 ? "7" : "5" }, { 0, 0 } };
+			ID3DBlob* code = 0;
+			ID3DBlob* errors = 0;
+			if (D3DCompile(kSource, sizeof(kSource) - 1, 0, macros, 0, "main", "ps_3_0", 0, 0, &code, &errors) != S_OK ||
+				device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &program) != D3D_OK)
+			{
+				program = 0;
+				g_SlShadowSmooth_broken = 1;
+			}
+			if (errors != 0)
+			{
+				OutputDebugStringA(static_cast<const char*>(errors->GetBufferPointer()));
+				errors->Release();
+			}
+			if (code != 0)
+			{
+				code->Release();
+			}
+			(g_SlShadowSmooth_broken != 0 ? g_SlSceneShaders_statBroken : g_SlSceneShaders_statMade) |= 16;
+		}
+		return program;
+	}
+
+	// The smooth program in place of the one the material has just set, from shadow quality 1. `scales` is the split's filter
+	// scale, followed by the next split's for the blended band.
+	void SlShadowSmooth_Set(SlRenderContext& context, unsigned int kind, bool packed, const SlTexture& shadow, const SlSimdMath::SlVector4* scales)
+	{
+		if (SlScenePSSMTask::s_quality == 0)
+		{
+			return;
+		}
+		const float width = static_cast<float>(shadow.m_width);
+		const float height = static_cast<float>(shadow.m_height);
+		const unsigned int filters = kind == kSmooth_Blend ? 2 : 1;
+		// the reach in texels that spreads the weights as far as the original's points, at least enough to blend two texels
+		float reach[2];
+		unsigned int wide = 0;
+		for (unsigned int i = 0; i < filters; ++i)
+		{
+			const float wanted = scales[i][0] * width * 1.25f;
+			reach[i] = wanted < 1.5f ? 1.5f : wanted;
+			if (reach[i] > kSmoothPoints[0] * 0.5f)
+			{
+				wide = 1;
+			}
+		}
+		IDirect3DPixelShader9* const program = SlShadowSmooth_Get(context.m_pDevice, kind, packed ? 1 : 0, wide);
+		if (program == 0)
+		{
+			return;
+		}
+		float constants[16] = { 0.0f };
+		for (unsigned int i = 0; i < filters; ++i)
+		{
+			const float half = kSmoothPoints[wide] * 0.5f;
+			const float apart = reach[i] > half ? reach[i] / half : 1.0f;
+			float* const filter = constants + i * 8;
+			filter[0] = width / apart;
+			filter[1] = height / apart;
+			filter[2] = apart / width;
+			filter[3] = apart / height;
+			filter[4] = (apart / reach[i]) * (apart / reach[i]);
+		}
+		context.m_pDevice->SetPixelShaderConstantF(9, constants, filters * 2);
+		context.m_pDevice->SetPixelShader(program);
+	}
 }
 
 SlPrimitive* g_SlScenePSSMMaskTask_HemiSphereShared;  // 0x00BC6AA0
@@ -210,6 +377,8 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 	const SlScenePSSMTask* const shadowTask = m_shadowTask.Get();
 	const unsigned int splits = shadowTask->m_cascadeCount;
 	const float fade = m_fade;
+	// (not in the original: for the smooth filter)
+	const SlTexture& shadowMap = *(SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget : shadowTask->m_shadowTexture).Get();
 	// (the two states start as the stack leaves them; only the bits under their masks are used)
 	SlRenderState stencil;
 	SlRenderState mask;
@@ -376,6 +545,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 		}
 		SlMaterial2* const material = m_shadowsMaterial.Get();
 		material->Set(context, m_altDepth.Get() != 0 ? first * 2 + 17 : first * 2 + 2, 0);
+		SlShadowSmooth_Set(context, kSmooth_Split, m_altDepth.Get() != 0, shadowMap, &scales[i]);
 		m_hemiSphere->Draw(context);
 		material->Unset(context);
 		SlRenderStateManager::PopState(context, 1);
@@ -538,6 +708,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				material->SetTexture(context, 1, &m_rotations);
 			}
 			material->Set(context, m_altDepth.Get() != 0 ? first + 20 : first + 5, 0);
+			SlShadowSmooth_Set(context, kSmooth_Blend, m_altDepth.Get() != 0, shadowMap, &scales[i]);
 			m_hemiSphere->Draw(context);
 			material->Unset(context);
 			SlRenderStateManager::PopState(context, 1);
@@ -692,6 +863,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				pass = shadowTask->m_useWorldSphere[i] != 0 ? first * 2 + 17 : first * 2 + 24;
 			}
 			material->Set(context, pass, 0);
+			SlShadowSmooth_Set(context, shadowTask->m_useWorldSphere[i] != 0 ? kSmooth_Split : kSmooth_Fade, m_altDepth.Get() != 0, shadowMap, &scales[i]);
 			m_hemiSphere->Draw(context);
 			material->Unset(context);
 			SlRenderStateManager::PopState(context, 1);

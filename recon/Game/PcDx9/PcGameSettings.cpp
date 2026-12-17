@@ -17,6 +17,7 @@
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlSceneManager/Common/SlAntiAliasing.h"
 #include "SlSceneManager/Common/SlSceneSSAOTask.h"
+#include "SlSceneManager/Common/SlScenePSSMTask.h"
 #include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
@@ -49,6 +50,7 @@ void PcGameSettings::SetDefaults()
 	m_textureLevel = 2;
 	m_modelLevel = 2;
 	m_shadowLevel = 2;
+	m_shadowQuality = 1;
 	m_ambientOcclusion = 2;  // not the original's 1: the full size occlusion
 	m_antialias = kSlAntiAliasing_SMAA;  // (the original's: 1, FXAA)
 	m_motionBlur = 1;
@@ -153,6 +155,8 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 	if (setup != 0)
 	{
 		Deserialise(setup, "texturefilter", &m_anisotropy, 0.0f, 4.0f, 1.0f);
+		// not in the original: how the shadows are drawn, whatever their texture's size
+		Deserialise(setup, "shadowquality", &m_shadowQuality, 0.0f, static_cast<float>(SlScenePSSMTask::kMostQuality), 1.0f);
 	}
 	// not in the original: vsync with the other display settings, in <screenmode>
 	if (screenMode != 0)
@@ -184,10 +188,9 @@ namespace
 // Not in the original game: settings from the environment override settings.xml, so an automated run can pick the
 // frame-rate mode and a window without touching the player's file. SART_FRAMECAP (the frame limit, 0 none) and
 // SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides <physicsrate>);
-// SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL,
-// SART_TEXTURELEVEL, SART_TEXTUREFILTER and SART_MODELLEVEL override those settings; SART_MOTIONBLUR and
-// SART_AMBIENTOCCLUSION override "motionblur" and "ambientocclusion"; SART_ANTIALIAS overrides "antialias";
-// SART_VULKAN overrides "vulkan"; SART_RESIZABLEBAR overrides "resizablebar".
+// SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL, SART_TEXTURELEVEL, SART_TEXTUREFILTER,
+// SART_MODELLEVEL, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION,
+// SART_ANTIALIAS, SART_VULKAN and SART_RESIZABLEBAR override the settings of those names.
 void PcGameSettings::ApplyEnvironment()
 {
 	PcGameSettings_EnvUInt("SART_FRAMECAP", m_frameCap);
@@ -199,6 +202,8 @@ void PcGameSettings::ApplyEnvironment()
 	PcGameSettings_EnvUInt("SART_TEXTURELEVEL", m_textureLevel);
 	PcGameSettings_EnvUInt("SART_TEXTUREFILTER", m_anisotropy);
 	PcGameSettings_EnvUInt("SART_MODELLEVEL", m_modelLevel);
+	PcGameSettings_EnvUInt("SART_SHADOWLEVEL", m_shadowLevel);
+	PcGameSettings_EnvUInt("SART_SHADOWQUALITY", m_shadowQuality);
 	PcGameSettings_EnvUInt("SART_VULKAN", m_vulkan);
 	PcGameSettings_EnvUInt("SART_RESIZABLEBAR", m_resizableBar);
 	char text[32];
@@ -361,6 +366,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	// steps 0 to 4: off (as each material asks), then 2x, 4x, 8x and 16x
 	cStartup::ms_skipIntro = Settings().m_skipIntro != 0;
 	g_SlMaterialRegistration_Platform_anisotropySetting = Settings().m_anisotropy == 0 ? 0u : 1u << (Settings().m_anisotropy < 4 ? Settings().m_anisotropy : 4u);
+	SlScenePSSMTask::s_quality = Settings().m_shadowQuality < SlScenePSSMTask::kMostQuality ? Settings().m_shadowQuality : SlScenePSSMTask::kMostQuality;
 	switch (Settings().m_shadowLevel)
 	{
 	case 0:

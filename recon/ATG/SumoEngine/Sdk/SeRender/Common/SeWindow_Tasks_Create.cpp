@@ -387,7 +387,8 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 		// not in the original: past 2, the size doubled each step (halved again by the shadow task while the device or its
 		// memory can't hold it)
 		shadowSize = quality > 2 ? 1024u << (quality - 2 > 4 ? 4 : quality - 2) : 1024u;
-		cascades = 3;
+		// not in the original: a fourth split (a cell the grid of three leaves empty)
+		cascades = quality >= 2 && SlScenePSSMTask::s_quality >= 3 ? 4 : 3;
 	}
 	else
 	{

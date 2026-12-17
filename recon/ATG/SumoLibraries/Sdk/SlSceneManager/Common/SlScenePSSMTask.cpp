@@ -33,6 +33,14 @@ namespace
 	const unsigned int kMaxSplits = 4;
 	const unsigned int kMaxInstances = 512;
 	const unsigned int kShadowConstants = 7;                 // the constant buffer slot of the shadow constants
+
+	// Not in the original: the materials that read the shadows themselves (water, glass, particles) are compiled for three
+	// splits, so of four they get the first, third and fourth: the same detail nearby and the same reach as the mask.
+	const unsigned int kMaterialSplits = 3;
+	unsigned int GetMaterialSplit(unsigned int slot, unsigned int splits)
+	{
+		return splits > kMaterialSplits && slot != 0 ? slot + splits - kMaterialSplits : slot;
+	}
 }
 
 unsigned int g_SlVector4_SignMask[4] = { 0x80000000u, 0x80000000u, 0x80000000u, 0x80000000u };  // 0x00BC1B30
@@ -43,6 +51,8 @@ unsigned int g_SlScenePSSMTask_statSize = 0;
 unsigned int g_SlScenePSSMTask_statColumns = 0;
 unsigned int g_SlScenePSSMTask_statRows = 0;
 unsigned int g_SlScenePSSMTask_statSplits = 0;
+float g_SlScenePSSMTask_statFarthest = 0.0f;
+unsigned int SlScenePSSMTask::s_quality = 0;
 unsigned int g_SlSceneShaders_statMade = 0;
 unsigned int g_SlSceneShaders_statBroken = 0;
 
@@ -154,7 +164,6 @@ void SlScenePSSMTask::Init(SlRenderContext& context, unsigned int size, unsigned
 	g_SlScenePSSMTask_statSize = m_size;
 	g_SlScenePSSMTask_statColumns = m_columns;
 	g_SlScenePSSMTask_statRows = m_rows;
-	g_SlScenePSSMTask_statSplits = count;
 }
 
 // Each split's sphere and matrices: its near and far distances (given, or blended between even
@@ -334,6 +343,7 @@ void SlScenePSSMTask::RenderScene(SlRenderContext& context, SlSceneManager* mana
 	manager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, this);
 	manager->GatherRenderables(context, m_sceneCamera->m_gatherMask, m_modelMask, m_gatherFlags, 0);
 	// the task's ThreadProcess
+	m_smallestCaster = minimumSize;
 	static_cast<SlSceneTask*>(this)->ThreadProcess(context, manager->m_pSortList, static_cast<unsigned int>(minimumSize));
 	SlRenderStateManager::PopState(context, 1);
 	SlRenderer::PopViewport(context);
@@ -341,7 +351,7 @@ void SlScenePSSMTask::RenderScene(SlRenderContext& context, SlSceneManager* mana
 
 // The sorted casters drawn: runs of instances of one model (big enough for this split) batched
 // into the instance records and drawn together; other entities draw themselves.
-void SlScenePSSMTask::ThreadProcess(SlRenderContext& context, SlSceneSortList* list, unsigned int minimumSize)
+void SlScenePSSMTask::ThreadProcess(SlRenderContext& context, SlSceneSortList* list, unsigned int)
 {
 	if (list->m_count == 0)
 	{
@@ -372,7 +382,7 @@ void SlScenePSSMTask::ThreadProcess(SlRenderContext& context, SlSceneSortList* l
 		while (count < kMaxInstances)
 		{
 			const float radius = renderable->m_cullSphere.m_sphere.W();
-			if (radius > minimumSize)
+			if (radius > m_smallestCaster)
 			{
 				instances[count++] = entry->m_pEntity;
 			}
@@ -438,14 +448,19 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	}
 	UpdateSplits(context, manager);
 	const unsigned int splits = m_cascadeCount;
+	g_SlScenePSSMTask_statSplits = splits;
+	g_SlScenePSSMTask_statFarthest = m_splitDistance[splits - 1];
 	SlConstantBuffer* const constants = context.m_boundBuffers[kShadowConstants];
 	float* cb = constants->Lock(context);
-	for (unsigned int i = 0; i < splits; ++i)
+	const unsigned int slots = splits < kMaterialSplits ? splits : kMaterialSplits;
+	for (unsigned int i = 0; i < slots; ++i)
 	{
-		memcpy(cb + i * 4, &m_worldSpheres[i], sizeof(float) * 4);
+		memcpy(cb + i * 4, &m_worldSpheres[GetMaterialSplit(i, splits)], sizeof(float) * 4);
 	}
-	cb[16] = -1.25e-5f;
-	cb[17] = 6.25e-5f;
+	// (not in the original: kept the same in world units when the fourth split doubles the light's reach)
+	const float bias = splits > 3 ? 0.5f : 1.0f;
+	cb[16] = -1.25e-5f * bias;
+	cb[17] = 6.25e-5f * bias;
 	cb[18] = 0.0f;
 	cb[19] = 0.0f;
 	constants->Unlock();
@@ -455,7 +470,10 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	{
 		if (m_splitDirty[i] != 0)
 		{
-			RenderScene(context, manager, i, m_minModelSize[i]);
+			// (the original's limits end up in whole units) not in the original: from quality 2 a caster is too small only
+			// when its sphere is under two of the split's texels
+			const float texel = 2.0f * sqrtf(m_worldSpheres[i].W()) / static_cast<float>(m_size);
+			RenderScene(context, manager, i, s_quality >= 2 ? 2.0f * texel : floorf(m_minModelSize[i]));
 			m_splitDirty[i] = 0;
 		}
 	}
@@ -468,19 +486,20 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	const float rows = static_cast<float>(m_rows);
 	const float width = static_cast<float>(m_size * m_columns);
 	const float height = static_cast<float>(m_size * m_rows);
-	for (unsigned int i = 0; i < splits; ++i)
+	for (unsigned int i = 0; i < slots; ++i)
 	{
+		const unsigned int split = GetMaterialSplit(i, splits);
 		float* const band = cb + 80 / 4 + i * 4;
 		unsigned int column;
 		unsigned int row;
-		GetCell(i, column, row);
+		GetCell(split, column, row);
 		band[0] = 0.5f / columns;
 		band[1] = -0.5f / rows;
 		band[2] = (static_cast<float>(column) + 0.5f) / columns + 0.5f / width;
 		band[3] = (static_cast<float>(row) + 0.5f) / rows + 0.5f / height;
 		SlSimdMath::SlMatrix4 shadow;
-		SlSimdMath::SlMatrixStack::PushLoadMatrix(m_splitProjections[i]);
-		SlSimdMath::SlMatrixStack::MultiMatrix(m_splitViews[i]);
+		SlSimdMath::SlMatrixStack::PushLoadMatrix(m_splitProjections[split]);
+		SlSimdMath::SlMatrixStack::MultiMatrix(m_splitViews[split]);
 		SlSimdMath::SlMatrixStack::GetMatrix(&shadow);
 		SlSimdMath::SlMatrixStack::PopMatrix();
 		SlMatrix4_StoreTransposed3x4(cb + 144 / 4 + i * 12, shadow);

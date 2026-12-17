@@ -68,6 +68,7 @@ public:
 	// for each step past 2 (2048 for 3, up to 16384 for 6, as far as the device and its memory allow)
 	unsigned int m_shadowLevel; // +0x30
 	static const unsigned int kMostShadowLevel = 6;
+	unsigned int m_shadowQuality; // not in the original: "shadowquality" in <setup>, SlScenePSSMTask::s_quality
 	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 (the default) full size,
 	//   blurred by depth (SlSceneSSAOTask::s_quality)
 	unsigned int m_antialias; // +0x38 0 off, 1 FXAA (the original's); not in the original: 2 to 5, SlAntiAliasingMode

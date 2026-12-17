@@ -61,17 +61,27 @@ public:
 	// each split m_size square; the texture as large as the device and its memory allow (SlScenePSSMTask_Platform::Init).
 	unsigned int m_columns;
 	unsigned int m_rows;
+	float m_smallestCaster;  // the split being drawn leaves out casters whose sphere is smaller
+	// Not in the original: the <shadowquality> setting, each step with the ones before it. 0 the original's; 1 a soft shadow
+	// filter without grain (SlScenePSSMMaskTask); 2 only casters under two texels left out (the original leaves out those
+	// under 3 and 7 units in the second and third splits); 3 four splits instead of three, reaching twice as far (from
+	// <shadowlevel> 2: SeWindow_Tasks_Create, SeShadow)
+	static unsigned int s_quality;
+	static const unsigned int kMostQuality = 3;
 	// the split's cell: its column and row in the grid
 	void GetCell(unsigned int split, unsigned int& column, unsigned int& row) const { column = split % m_columns; row = split / m_columns; }
 };
 
 extern unsigned int g_GameModeHash;  // 0x00BCC530
-// Not in the original: the last shadow task made, for the test log (SeApp: "# shadow <size> <columns> <rows> <splits>")
+// Not in the original: the last shadow task made, for the test log (SeApp: "# shadow <size> <columns> <rows> <splits> <farthest>")
 extern unsigned int g_SlScenePSSMTask_statSize;
 extern unsigned int g_SlScenePSSMTask_statColumns;
 extern unsigned int g_SlScenePSSMTask_statRows;
 extern unsigned int g_SlScenePSSMTask_statSplits;
+extern float g_SlScenePSSMTask_statFarthest;
 // Not in the original: the scene's own shaders compiled at run time (bit 0 the SSAO depth-aware blur, bit 1 the tone
-// mapping's measure, bit 2 the anti-aliasing's), those made and those that could not be, for the test log (SeApp: "# shaders <made> <broken>")
+// mapping's measure, bit 2 the anti-aliasing's, bit 3 the dithered final picture's, bit 4 the smooth shadows', bit 5 the
+// horizon occlusion's, bit 6 the water's reflections'), those made and those that could not be, for the test log (SeApp:
+// "# shaders <made> <broken>")
 extern unsigned int g_SlSceneShaders_statMade;
 extern unsigned int g_SlSceneShaders_statBroken;

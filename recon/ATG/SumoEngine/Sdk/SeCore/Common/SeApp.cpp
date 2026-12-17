@@ -1986,11 +1986,13 @@ namespace
 		fprintf(test.m_pLog, "# water %.3f %u %u %u\n", elapsed, SeTickRate::g_statWaterViews, SeTickRate::g_statWaterShifted, SeTickRate::g_statWaterBodies);
 		SeTickRate::g_statWaterViews = 0;
 		SeTickRate::g_statWaterShifted = 0;
-		// "# shadow <time> <size> <columns> <rows> <splits>": the last shadow task made, its split size and grid
-		fprintf(test.m_pLog, "# shadow %.3f %u %u %u %u\n", elapsed, g_SlScenePSSMTask_statSize, g_SlScenePSSMTask_statColumns,
-			g_SlScenePSSMTask_statRows, g_SlScenePSSMTask_statSplits);
+		// "# shadow <time> <size> <columns> <rows> <splits> <farthest>": the last shadow task made, its split size and grid,
+		// and the splits and reach of the last drawn
+		fprintf(test.m_pLog, "# shadow %.3f %u %u %u %u %.0f\n", elapsed, g_SlScenePSSMTask_statSize, g_SlScenePSSMTask_statColumns,
+			g_SlScenePSSMTask_statRows, g_SlScenePSSMTask_statSplits, g_SlScenePSSMTask_statFarthest);
 		// "# shaders <time> <made> <broken>": the scene's shaders compiled at run time (bit 0 the SSAO blur, bit 1 the
-		// tone mapping's measure, bit 2 the anti-aliasing's), made and not
+		// tone mapping's measure, bit 2 the anti-aliasing's, bit 3 the dithered final picture's, bit 4 the smooth shadows',
+		// bit 5 the horizon occlusion's, bit 6 the water's reflections'), made and not
 		fprintf(test.m_pLog, "# shaders %.3f %u %u\n", elapsed, g_SlSceneShaders_statMade, g_SlSceneShaders_statBroken);
 		// "# antialias <time> <asked> <used> <width> <height>": the antialias setting, the mode the last view's picture was
 		// drawn with and the picture's size

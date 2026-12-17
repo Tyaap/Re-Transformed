@@ -216,7 +216,8 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 			settings->m_fScale58 = 1.1f;
 			break;
 		default:
-			task->m_cascadeCount = most > 3 ? 3 : most;
+			// not in the original (three at most): the fourth split, made when the shadow quality asks for it
+			task->m_cascadeCount = most;
 			settings->m_fScale58 = 1.0f;
 			if (settings->m_bAutoSplitDistances == 0)
 			{
@@ -238,6 +239,13 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 		task->m_lambda = settings->m_fAutoSplitLambda;
 		task->m_farthest = settings->m_fAutoSplitMaxDist;
 		task->m_extent = settings->m_fLightDist;
+		// not in the original: four splits reach twice as far, and so does the light's view, whose depth has to hold the
+		// wider last split
+		if (task->m_cascadeCount > 3)
+		{
+			task->m_farthest *= 2.0f;
+			task->m_extent *= 2.0f;
+		}
 	}
 	if (mask.Get() != 0)
 	{
