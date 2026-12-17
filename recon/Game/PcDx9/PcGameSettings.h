@@ -70,7 +70,7 @@ public:
 	static const unsigned int kMostShadowLevel = 6;
 	unsigned int m_shadowQuality; // not in the original: "shadowquality" in <setup>, SlScenePSSMTask::s_quality
 	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 (the default) full size,
-	//   blurred by depth (SlSceneSSAOTask::s_quality)
+	//   blurred by depth, 3 from the horizons over a wider radius (SlSceneSSAOTask::s_quality)
 	unsigned int m_antialias; // +0x38 0 off, 1 FXAA (the original's); not in the original: 2 to 5, SlAntiAliasingMode
 	unsigned int m_motionBlur; // +0x3C
 	unsigned int m_screenSplash; // +0x40

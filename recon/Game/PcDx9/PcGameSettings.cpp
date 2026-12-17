@@ -145,7 +145,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 	SlXMLAttribute* const options = root->FindChildConst("options");
 	if (options != 0)
 	{
-		Deserialise(options, "ambientocclusion", &m_ambientOcclusion, 0.0f, 2.0f, 1.0f);
+		Deserialise(options, "ambientocclusion", &m_ambientOcclusion, 0.0f, 3.0f, 1.0f);
 		Deserialise(options, "antialias", &m_antialias, 0.0f, static_cast<float>(kSlAntiAliasing_Count - 1), static_cast<float>(kSlAntiAliasing_SMAA));
 		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
@@ -364,7 +364,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_motionBlurEnabled = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_motionBlur = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_screenSplashes = Settings().m_screenSplash;
-	SlSceneSSAOTask::s_quality = Settings().m_ambientOcclusion >= 2 ? 1 : 0;
+	SlSceneSSAOTask::s_quality = Settings().m_ambientOcclusion >= 2 ? static_cast<int>(Settings().m_ambientOcclusion) - 1 : 0;
 	// not in the original (which reads but does not use them): water and texture detail, and anisotropic filtering
 	Water13Renderable_Platform::s_maxLodDrop = Settings().m_waterLevel >= 2 ? 0 : 2 - static_cast<int>(Settings().m_waterLevel);
 	g_SlTexture_Platform_skipMips = Settings().m_textureLevel >= 2 ? 0u : 2u - Settings().m_textureLevel;

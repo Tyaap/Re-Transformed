@@ -46,86 +46,157 @@ namespace
 	typedef SlResPtr<SlMaterial2> SsaoMaterialPtr;
 	typedef SlResPtr<SlMaterialBinding> SsaoBindingPtr;
 
-	// Not in the original game: the depth-aware blur's programs (SlSceneSSAOTask::BlurDepthAware). The stages are
-	// past the eight the context caches, so the engine's own texture and sampler state is left as it was.
-	enum { kBlurOcclusionStage = 13, kBlurDepthStage = 14 };
-	IDirect3DVertexShader9* g_SlSSAOBlur_vertexShader = 0;
-	IDirect3DPixelShader9* g_SlSSAOBlur_pixelShader = 0;
-	int g_SlSSAOBlur_broken = 0;
+	// Not in the original game: the programs of the depth-aware blur (SlSceneSSAOTask::BlurDepthAware) and of quality 2's
+	// occlusion (SlSceneSSAOTask::RenderHorizons). The stages are past the eight the context caches, so the engine's own
+	// texture and sampler state is left as it was; what else the programs need comes with the corners.
+	enum { kPassFirstStage = 13, kPassStages = 2 };
+	enum { kPass_Blur3, kPass_Blur5, kPass_Horizons, kPass_Count };
+	IDirect3DVertexShader9* g_SlSSAOPass_vertexShader = 0;
+	IDirect3DPixelShader9* g_SlSSAOPass_pixelShaders[kPass_Count] = { 0 };
+	int g_SlSSAOPass_broken = 0;
 
-	// The nine texels of the 3x3 the noise repeats over (so a flat surface's noise still averages away), each
-	// weighed by how close its linear depth is to the centre's: 1 at the same depth, 0 at a fifth of it away.
-	bool SlSSAOBlur_Create(IDirect3DDevice9* device)
+	// The blur: the texels of the square the noise repeats over (so a flat surface's noise still averages away), each
+	// weighed by how close its linear depth is to the centre's: 1 at the same depth, 0 at a fifth of it away. The original's
+	// noise repeats over 3x3; quality 2's over 4x4, which 5x5 covers evenly with the outer texels at half weight.
+	const char kBlurSource[] =
+		"struct In { float4 at : TEXCOORD0; };\n"
+		"sampler2D occlusion : register(s13);\n"
+		"sampler2D depth : register(s14);\n"
+		"float4 main(In i) : COLOR\n"
+		"{\n"
+		"	float centre = tex2D(depth, i.at.xy).r;\n"
+		"	float scale = 5.0 / max(abs(centre), 1e-4);\n"
+		"	float sum = 0;\n"
+		"	float weights = 0;\n"
+		"	[unroll] for (int y = -REACH; y <= REACH; ++y)\n"
+		"	{\n"
+		"		[unroll] for (int x = -REACH; x <= REACH; ++x)\n"
+		"		{\n"
+		"			float2 at = i.at.xy + float2(x, y) * i.at.zw;\n"
+		"			float w = saturate(1.0 - abs(tex2D(depth, at).r - centre) * scale) + 1e-4;\n"
+		"#if REACH == 2\n"
+		"			w *= (abs(x) == 2 ? 0.5 : 1) * (abs(y) == 2 ? 0.5 : 1);\n"
+		"#endif\n"
+		"			sum += tex2D(occlusion, at).r * w;\n"
+		"			weights += w;\n"
+		"		}\n"
+		"	}\n"
+		"	return sum / weights;\n"
+		"}\n";
+
+	// The ground truth ambient occlusion of Jimenez et al. (2016): through each pixel some slices at evenly spread angles
+	// (turned from pixel to pixel over 4x4), in each the highest horizon either way among a few depths within the radius,
+	// and from the two the share of the light over the surface's normal that gets past, exactly. Far things count less, so
+	// nothing pops at the radius. Its square root, as the composite squares it.
+	const char kHorizonsSource[] =
+		"struct In { float4 at : TEXCOORD0; float4 projection : TEXCOORD1; float4 size : TEXCOORD2; float2 pixel : VPOS; };\n"
+		"sampler2D depth : register(s13);\n"
+		"sampler2D normals : register(s14);\n"
+		"#define SLICES 3\n"
+		"#define STEPS 3\n"
+		"float3 View(float2 uv, float4 projection)\n"
+		"{\n"
+		"	float z = tex2Dlod(depth, float4(uv, 0, 0)).r;\n"
+		"	return float3((float2(uv.x * 2 - 1, 1 - uv.y * 2) + projection.zw) * projection.xy * -z, z);\n"
+		"}\n"
+		"float Horizon(float lowest, float3 from, float3 to, float3 toEye, float radius)\n"
+		"{\n"
+		"	float3 delta = to - from;\n"
+		"	float far = length(delta);\n"
+		"	float cosine = dot(delta, toEye) / max(far, 1e-5);\n"
+		"	return max(lowest, lerp(lowest, cosine, saturate(1.2 - 1.2 * far / radius)));\n"
+		"}\n"
+		"float4 main(In i) : COLOR\n"
+		"{\n"
+		"	float3 p = View(i.at.xy, i.projection);\n"
+		"	float3 toEye = normalize(-p);\n"
+		"	float3 normal = normalize(tex2Dlod(normals, float4(i.at.xy, 0, 0)).xyz * 2 - 1);\n"
+		"	p += toEye * -p.z * 0.0005;\n"
+		"	float radius = i.size.x;\n"
+		"	float2 reach = radius * i.size.zw / -p.z;\n"
+		"	float pixels = reach.y / i.at.w;\n"
+		"	reach *= min(1, i.size.y / reach.y);\n"
+		"	float2 cell = fmod(floor(i.pixel), 4);\n"
+		"	float turn = (fmod(cell.x + cell.y, 4) * 4 + cell.x) / 16;\n"
+		"	float start = fmod(cell.y - cell.x + 4, 4) / 4;\n"
+		"	float closest = 1.3 / max(reach.y / i.at.w, 1);\n"
+		"	float seen = 0;\n"
+		"	[loop] for (int slice = 0; slice < SLICES; ++slice)\n"
+		"	{\n"
+		"		float2 along;\n"
+		"		sincos((slice + turn) * (3.14159265 / SLICES), along.y, along.x);\n"
+		"		float3 direction = float3(along, 0);\n"
+		"		float3 across = direction - dot(direction, toEye) * toEye;\n"
+		"		float3 axis = normalize(cross(across, toEye));\n"
+		"		float3 flat = normal - axis * dot(normal, axis);\n"
+		"		float size = max(length(flat), 1e-4);\n"
+		"		float tilt = acos(saturate(dot(flat, toEye) / size)) * (dot(across, flat) < 0 ? -1 : 1);\n"
+		"		float low = sin(tilt);\n"
+		"		float ahead = -low;\n"
+		"		float behind = low;\n"
+		"		[unroll] for (int s = 0; s < STEPS; ++s)\n"
+		"		{\n"
+		"			float t = (s + start) / STEPS;\n"
+		"			float2 offset = float2(along.x, -along.y) * reach * (t * t + closest);\n"
+		"			ahead = Horizon(ahead, p, View(i.at.xy + offset, i.projection), toEye, radius);\n"
+		"			behind = Horizon(behind, p, View(i.at.xy - offset, i.projection), toEye, radius);\n"
+		"		}\n"
+		"		float2 edge = float2(-acos(clamp(behind, -1, 1)), acos(clamp(ahead, -1, 1)));\n"
+		"		float2 arc = cos(tilt) + 2 * edge * low - cos(2 * edge - tilt);\n"
+		"		seen += size * (arc.x + arc.y) * 0.25;\n"
+		"	}\n"
+		"	seen = saturate(seen / SLICES);\n"
+		"	return pixels < 1.5 ? 1 : sqrt(seen);\n"
+		"}\n";
+
+	// the programs for a pass made, false when they can't be
+	bool SlSSAOPass_Create(IDirect3DDevice9* device, unsigned int pass)
 	{
-		if (g_SlSSAOBlur_pixelShader != 0)
+		if (g_SlSSAOPass_pixelShaders[pass] != 0)
 		{
 			return true;
 		}
-		if (g_SlSSAOBlur_broken != 0)
+		if ((g_SlSSAOPass_broken & (1 << pass)) != 0)
 		{
 			return false;
 		}
 		static const char kVertexSource[] =
-			"struct Out { float4 pos : POSITION; float2 uv : TEXCOORD0; float2 texel : TEXCOORD1; };\n"
-			"Out main(float4 pos : POSITION, float2 uv : TEXCOORD0, float2 texel : TEXCOORD1)\n"
+			"struct Vertex { float4 pos : POSITION; float4 at : TEXCOORD0; float4 a : TEXCOORD1; float4 b : TEXCOORD2; };\n"
+			"Vertex main(Vertex i)\n"
 			"{\n"
-			"	Out o; o.pos = pos; o.uv = uv; o.texel = texel; return o;\n"
+			"	return i;\n"
 			"}\n";
-		static const char kPixelSource[] =
-			"sampler2D occlusion : register(s13);\n"
-			"sampler2D depth : register(s14);\n"
-			"float4 main(float2 uv : TEXCOORD0, float2 texel : TEXCOORD1) : COLOR\n"
-			"{\n"
-			"	float centre = tex2D(depth, uv).r;\n"
-			"	float scale = 5.0 / max(abs(centre), 1e-4);\n"
-			"	float4 sum = 0;\n"
-			"	float weights = 0;\n"
-			"	[unroll] for (int y = -1; y <= 1; ++y)\n"
-			"	{\n"
-			"		[unroll] for (int x = -1; x <= 1; ++x)\n"
-			"		{\n"
-			"			float2 at = uv + float2(x, y) * texel;\n"
-			"			float w = saturate(1.0 - abs(tex2D(depth, at).r - centre) * scale) + 1e-4;\n"
-			"			sum += tex2D(occlusion, at) * w;\n"
-			"			weights += w;\n"
-			"		}\n"
-			"	}\n"
-			"	return sum / weights;\n"
-			"}\n";
-		ID3DBlob* vertexCode = 0;
-		ID3DBlob* pixelCode = 0;
-		const bool made = D3DCompile(kVertexSource, sizeof(kVertexSource) - 1, 0, 0, 0, "main", "vs_3_0", 0, 0, &vertexCode, 0) == S_OK &&
-			D3DCompile(kPixelSource, sizeof(kPixelSource) - 1, 0, 0, 0, "main", "ps_3_0", 0, 0, &pixelCode, 0) == S_OK &&
-			vertexCode != 0 && pixelCode != 0 &&
-			device->CreateVertexShader(static_cast<const DWORD*>(vertexCode->GetBufferPointer()), &g_SlSSAOBlur_vertexShader) == D3D_OK &&
-			device->CreatePixelShader(static_cast<const DWORD*>(pixelCode->GetBufferPointer()), &g_SlSSAOBlur_pixelShader) == D3D_OK;
-		if (made)
+		ID3DBlob* code = 0;
+		ID3DBlob* errors = 0;
+		if (g_SlSSAOPass_vertexShader == 0 && D3DCompile(kVertexSource, sizeof(kVertexSource) - 1, 0, 0, 0, "main", "vs_3_0", 0, 0, &code, 0) == S_OK)
 		{
-			g_SlSceneShaders_statMade |= 1;
-		}
-		if (vertexCode != 0)
-		{
-			vertexCode->Release();
-		}
-		if (pixelCode != 0)
-		{
-			pixelCode->Release();
-		}
-		if (!made)
-		{
-			if (g_SlSSAOBlur_vertexShader != 0)
+			if (device->CreateVertexShader(static_cast<const DWORD*>(code->GetBufferPointer()), &g_SlSSAOPass_vertexShader) != D3D_OK)
 			{
-				g_SlSSAOBlur_vertexShader->Release();
-				g_SlSSAOBlur_vertexShader = 0;
+				g_SlSSAOPass_vertexShader = 0;
 			}
-			if (g_SlSSAOBlur_pixelShader != 0)
-			{
-				g_SlSSAOBlur_pixelShader->Release();
-				g_SlSSAOBlur_pixelShader = 0;
-			}
-			g_SlSSAOBlur_broken = 1;
-			g_SlSceneShaders_statBroken |= 1;
+			code->Release();
+			code = 0;
 		}
+		const D3D_SHADER_MACRO macros[] = { { "REACH", pass == kPass_Blur5 ? "2" : "1" }, { 0, 0 } };
+		const char* const source = pass == kPass_Horizons ? kHorizonsSource : kBlurSource;
+		const size_t length = pass == kPass_Horizons ? sizeof(kHorizonsSource) - 1 : sizeof(kBlurSource) - 1;
+		if (g_SlSSAOPass_vertexShader == 0 || D3DCompile(source, length, 0, macros, 0, "main", "ps_3_0", 0, 0, &code, &errors) != S_OK ||
+			device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &g_SlSSAOPass_pixelShaders[pass]) != D3D_OK)
+		{
+			g_SlSSAOPass_pixelShaders[pass] = 0;
+			g_SlSSAOPass_broken |= 1 << pass;
+		}
+		if (errors != 0)
+		{
+			OutputDebugStringA(static_cast<const char*>(errors->GetBufferPointer()));
+			errors->Release();
+		}
+		if (code != 0)
+		{
+			code->Release();
+		}
+		const bool made = g_SlSSAOPass_pixelShaders[pass] != 0;
+		(made ? g_SlSceneShaders_statMade : g_SlSceneShaders_statBroken) |= pass == kPass_Horizons ? 32 : 1;
 		return made;
 	}
 
@@ -145,6 +216,10 @@ namespace
 			context.m_pDevice->SetRenderState(state, context.m_renderStates[state]);
 		}
 	}
+
+	// quality 2's radius, in the world's units, and the most of the screen's height it covers close up
+	const float kHorizonsRadius = 2.5f;
+	const float kHorizonsMostScreen = 0.12f;
 
 	const D3DRENDERSTATETYPE kBlurStates[] = { D3DRS_ZENABLE, D3DRS_ZWRITEENABLE, D3DRS_STENCILENABLE, D3DRS_ALPHATESTENABLE,
 		D3DRS_ALPHABLENDENABLE, D3DRS_CULLMODE, D3DRS_FILLMODE, D3DRS_COLORWRITEENABLE, D3DRS_SRGBWRITEENABLE };
@@ -245,7 +320,7 @@ void SlSceneSSAOTask::ReleaseRenderTargetsForResize()
 	m_source = m_depth;
 }
 
-// the work targets at half the source's size (not in the original game: at its size for quality 1)
+// the work targets at half the source's size (not in the original game: at its size from quality 1)
 void SlSceneSSAOTask::CreateWorkTargets(SlRenderContext& context, const TexturePtr& source)
 {
 	const unsigned int shift = s_quality != 0 ? 0 : 1;
@@ -726,13 +801,13 @@ void SlSceneSSAOTask::Blur(SlRenderContext& context, const TexturePtr& source, c
 	SlRenderer::PopViewport(context);
 }
 
-// Not in the original game (quality 1): the occlusion blurred into the other target by the 3x3 the noise repeats
-// over, each texel weighed by how near its linear depth is to the centre's, so the occlusion does not bleed across
-// edges. False when the programs cannot be made (the box blur is used instead).
-bool SlSceneSSAOTask::BlurDepthAware(SlRenderContext& context, const TexturePtr& source, const TexturePtr& target)
+// Not in the original game: one of its own programs drawn over the target, reading two textures by point, with eight
+// values for the program. False when the program can't be made.
+bool SlSceneSSAOTask::DrawPass(SlRenderContext& context, unsigned int pass, const TexturePtr& first, const TexturePtr& second, const TexturePtr& target,
+	const float* values)
 {
 	IDirect3DDevice9* const device = context.m_pDevice;
-	if (!SlSSAOBlur_Create(device))
+	if (!SlSSAOPass_Create(device, pass))
 	{
 		return false;
 	}
@@ -748,40 +823,48 @@ bool SlSceneSSAOTask::BlurDepthAware(SlRenderContext& context, const TexturePtr&
 	{
 		SlSSAOBlur_SetState(context, kBlurStates[i], kBlurValues[i]);
 	}
-	device->SetVertexShader(g_SlSSAOBlur_vertexShader);
-	device->SetPixelShader(g_SlSSAOBlur_pixelShader);
-	device->SetFVF(D3DFVF_XYZW | D3DFVF_TEX2);
-	const DWORD stages[2] = { kBlurOcclusionStage, kBlurDepthStage };
-	device->SetTexture(kBlurOcclusionStage, source.Get()->m_platform.m_pTexture);
-	device->SetTexture(kBlurDepthStage, m_linearDepth.Get()->m_platform.m_pTexture);
-	for (int i = 0; i < 2; ++i)
+	device->SetVertexShader(g_SlSSAOPass_vertexShader);
+	device->SetPixelShader(g_SlSSAOPass_pixelShaders[pass]);
+	device->SetFVF(D3DFVF_XYZW | D3DFVF_TEX3 | D3DFVF_TEXCOORDSIZE4(0) | D3DFVF_TEXCOORDSIZE4(1) | D3DFVF_TEXCOORDSIZE4(2));
+	const TexturePtr* const textures[kPassStages] = { &first, &second };
+	for (unsigned int i = 0; i < kPassStages; ++i)
 	{
-		device->SetSamplerState(stages[i], D3DSAMP_MINFILTER, D3DTEXF_POINT);
-		device->SetSamplerState(stages[i], D3DSAMP_MAGFILTER, D3DTEXF_POINT);
-		device->SetSamplerState(stages[i], D3DSAMP_MIPFILTER, D3DTEXF_NONE);
-		device->SetSamplerState(stages[i], D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
-		device->SetSamplerState(stages[i], D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
-		device->SetSamplerState(stages[i], D3DSAMP_SRGBTEXTURE, 0);
+		const DWORD stage = kPassFirstStage + i;
+		device->SetTexture(stage, textures[i]->Get()->m_platform.m_pTexture);
+		device->SetSamplerState(stage, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+		device->SetSamplerState(stage, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+		device->SetSamplerState(stage, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+		device->SetSamplerState(stage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+		device->SetSamplerState(stage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+		device->SetSamplerState(stage, D3DSAMP_SRGBTEXTURE, 0);
 	}
 	struct Vertex
 	{
 		float x, y, z, w, u, v, texelU, texelV;
+		float values[8];
 	};
 	// the corners moved by half a pixel, so each pixel reads its own texel (Direct3D 9's pixel centres)
-	const float texelU = 1.0f / static_cast<float>(source.Get()->m_width);
-	const float texelV = 1.0f / static_cast<float>(source.Get()->m_height);
 	const float halfX = 1.0f / static_cast<float>(target.Get()->m_width);
 	const float halfY = 1.0f / static_cast<float>(target.Get()->m_height);
-	const Vertex quad[4] = {
-		{ -1.0f - halfX, 1.0f + halfY, 0.0f, 1.0f, 0.0f, 0.0f, texelU, texelV },
-		{ 1.0f - halfX, 1.0f + halfY, 0.0f, 1.0f, 1.0f, 0.0f, texelU, texelV },
-		{ -1.0f - halfX, -1.0f + halfY, 0.0f, 1.0f, 0.0f, 1.0f, texelU, texelV },
-		{ 1.0f - halfX, -1.0f + halfY, 0.0f, 1.0f, 1.0f, 1.0f, texelU, texelV } };
+	Vertex quad[4];
+	for (unsigned int i = 0; i < 4; ++i)
+	{
+		const float u = (i & 1) != 0 ? 1.0f : 0.0f;
+		const float v = (i & 2) != 0 ? 1.0f : 0.0f;
+		const Vertex corner = { u * 2.0f - 1.0f - halfX, 1.0f - v * 2.0f + halfY, 0.0f, 1.0f, u, v, halfX, halfY };
+		quad[i] = corner;
+		for (unsigned int j = 0; j < 8 && values != 0; ++j)
+		{
+			quad[i].values[j] = values[j];
+		}
+	}
 	device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(Vertex));
 
 	// what the engine had (its later draws set their declaration and streams themselves)
-	device->SetTexture(kBlurOcclusionStage, 0);
-	device->SetTexture(kBlurDepthStage, 0);
+	for (unsigned int i = 0; i < kPassStages; ++i)
+	{
+		device->SetTexture(kPassFirstStage + i, 0);
+	}
 	device->SetVertexShader(context.m_pVertexShader);
 	device->SetPixelShader(context.m_pPixelShader);
 	for (unsigned int i = 0; i < count; ++i)
@@ -790,6 +873,28 @@ bool SlSceneSSAOTask::BlurDepthAware(SlRenderContext& context, const TexturePtr&
 	}
 	SlRenderer::PopViewport(context);
 	return true;
+}
+
+// Not in the original game (quality 1 and up): the occlusion blurred into the other target over the square the noise
+// repeats over, each texel weighed by how near its linear depth is to the centre's, so the occlusion does not bleed across
+// edges. False when the programs cannot be made (the box blur is used instead).
+bool SlSceneSSAOTask::BlurDepthAware(SlRenderContext& context, const TexturePtr& source, const TexturePtr& target)
+{
+	return DrawPass(context, s_quality >= 2 ? kPass_Blur5 : kPass_Blur3, source, m_linearDepth, target, 0);
+}
+
+// Not in the original game (quality 2): the occlusion from the horizons around each pixel. False when its program can't be
+// made (the original's is used instead).
+bool SlSceneSSAOTask::RenderHorizons(SlRenderContext& context, const TexturePtr& linearDepth, const TexturePtr& normals, const TexturePtr& target)
+{
+	// the projection's scales and offsets, inverted for going from the screen to the view; the radius in the world's units,
+	// the most of the screen's height it covers, and half the scales
+	const SlSimdMath::SlMatrix4& projection = context.m_projection;
+	const float scaleX = projection.row[0].X();
+	const float scaleY = projection.row[1].Y();
+	const float values[8] = { 1.0f / scaleX, 1.0f / scaleY, projection.row[2].X(), projection.row[2].Y(),
+		kHorizonsRadius, kHorizonsMostScreen, scaleX * 0.5f, scaleY * 0.5f };
+	return DrawPass(context, kPass_Horizons, linearDepth, normals, target, values);
 }
 
 void SlSceneSSAOTask::Finalise(SlRenderContext& context, unsigned int final)
@@ -806,7 +911,10 @@ void SlSceneSSAOTask::Process(SlRenderContext& context, SlSceneManager*)
 	}
 	SlDisplay::BeginScene(context, 0);
 	RenderLinearDepth(context, m_depth, m_linearDepth);
-	RenderOcclusion(context, m_depth, m_linearDepth, m_normals, m_occlusion);
+	if (s_quality < 2 || !RenderHorizons(context, m_linearDepth, m_normals, m_occlusion))
+	{
+		RenderOcclusion(context, m_depth, m_linearDepth, m_normals, m_occlusion);
+	}
 	{
 		TexturePtr occlusion = m_occlusion;
 		TexturePtr spare = m_occlusionSpare;

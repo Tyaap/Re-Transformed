@@ -33,8 +33,10 @@ public:
 	static int s_bMultiViewportLowQualityEnabled;  // 0x00BC6A78
 	// Not in the original game: the quality ("ambientocclusion" 2 in settings.xml, SART_AMBIENTOCCLUSION). 0 is the
 	// original's occlusion at half size with a 3x3 box blur; 1 makes it at full size and blurs it only across similar
-	// depths.
+	// depths; 2 ("ambientocclusion" 3) works it out from the horizons around each pixel instead, over a wider radius.
 	static int s_quality;
+	bool DrawPass(SlRenderContext&, unsigned int, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const float*);
+	bool RenderHorizons(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);
 	bool BlurDepthAware(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);
 	void SetupViewport(const SlResPtr<SlTexture>&, SlViewport&);
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
