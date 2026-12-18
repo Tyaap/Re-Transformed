@@ -102,18 +102,20 @@ namespace SiffScreenFit
 	// out, but for what follows the 3D view (SumoTool_ShowBesideArea). Two parts, along each axis the screen is longer
 	// (positions as parts of the area, 0..1): a position's own share, whole for the little that things at rest reach over
 	// the edge, none further out,
+	// (narrow, so that the pieces of a panel sliding in, each with its own share below, end at about the same place)
+	const float kBesideWhole = 0.015f;
+	const float kBesideNone = 0.035f;
+
 	inline float BesideFade(float value)
 	{
-		const float kWhole = 0.03f;
-		const float kNone = 0.08f;
 		const float beside = value < 0.0f ? -value : value - 1.0f;
-		return beside <= kWhole ? 1.0f : (beside >= kNone ? 0.0f : (kNone - beside) / (kNone - kWhole));
+		return beside <= kBesideWhole ? 1.0f : (beside >= kBesideNone ? 0.0f : (kBesideNone - beside) / (kBesideNone - kBesideWhole));
 	}
 
 	// and the share of a thing that reaches from low to high: none wholly beside the area, whole once this much is in it
 	inline float InsideShare(float low, float high)
 	{
-		const float kEnough = 0.04f;
+		const float kEnough = 0.015f;
 		const float inside = (high < 1.0f ? high : 1.0f) - (low > 0.0f ? low : 0.0f);
 		if (inside <= 0.0f)
 		{

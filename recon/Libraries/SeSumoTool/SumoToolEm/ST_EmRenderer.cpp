@@ -336,12 +336,41 @@ namespace
 	{
 		bool m_hidden;
 		bool m_graded;           // the corners' positions decide the alpha over the quad
+		bool m_upright;
 		bool m_axes[2];          // the axes the area ends on before the screen does
 		float m_alpha;
 		float m_corners[4][2];   // in parts of the area
 	};
 
 	const unsigned int kFadeCells = 12;  // a graded quad's cells along each axis
+
+	// (not in the original) where a graded quad's cells end along it (0..1), for its ends' places along the axis (in parts
+	// of the area): an upright one's where the fade begins and ends, the rest of the cells empty; else evenly
+	void FadeLines(float (&lines)[kFadeCells + 1], bool upright, float from, float to)
+	{
+		for (unsigned int i = 0; i <= kFadeCells; ++i)
+		{
+			lines[i] = static_cast<float>(i) / kFadeCells;
+		}
+		if (!upright || from == to)
+		{
+			return;
+		}
+		const float places[4] = { -SiffScreenFit::kBesideNone, -SiffScreenFit::kBesideWhole, 1.0f + SiffScreenFit::kBesideWhole, 1.0f + SiffScreenFit::kBesideNone };
+		unsigned int count = 1;
+		for (int i = 0; i < 4; ++i)
+		{
+			const float line = (places[from < to ? i : 3 - i] - from) / (to - from);
+			if (line > 0.0f && line < 1.0f)
+			{
+				lines[count++] = line;
+			}
+		}
+		while (count <= kFadeCells)
+		{
+			lines[count++] = 1.0f;
+		}
+	}
 
 	// (not in the original) whether the object or a group around it is drawn beside the area
 	bool ShownBesideArea(const CObjectEntry* object)
@@ -376,7 +405,7 @@ SiffScreenFit::Fit SiffScreenFit::ForDrawnWindow()
 
 // Not in the original: a quad's corners from the 16:9 area to the screen (SiffScreenFit.h). A quad that covers the area
 // from edge to edge is made to reach the screen's edges: a background, a shade, a fade or a bar across the screen. A
-// picture over the whole area grows in both directions, so that it keeps its shape. A plain band across the area that
+// picture of the whole area's size grows in both directions, so that it keeps its shape. A plain band across the area that
 // touches an edge with its long side (the menus' shades, a bar sliding in) reaches the screen's edge there too. What else
 // is drawn beside the area is faded out, unless the object is for the whole screen.
 static QuadFade SiffRendererEm_FitQuad(float (&corners)[4][2], const SiffRenderQuad& quad, const CObjectEntry& object)
@@ -393,6 +422,7 @@ static QuadFade SiffRendererEm_FitQuad(float (&corners)[4][2], const SiffRenderQ
 	const float kEdge = 0.002f;
 	const bool upright = fabsf(corners[0][0] - corners[3][0]) < kEdge && fabsf(corners[1][0] - corners[2][0]) < kEdge &&
 		fabsf(corners[0][1] - corners[1][1]) < kEdge && fabsf(corners[2][1] - corners[3][1]) < kEdge;
+	fade.m_upright = upright;
 	// (the quad worked on in parts of the area, 0..1: a split screen view's is half the size)
 	const SiffScreenFit::Axis axes[2] = { { fit.m_x.m_share, 1.0f }, { fit.m_y.m_share, 1.0f } };
 	const float sizes[2] = { fit.m_x.m_size, fit.m_y.m_size };
@@ -413,7 +443,11 @@ static QuadFade SiffRendererEm_FitQuad(float (&corners)[4][2], const SiffRenderQ
 		}
 		across[axis] = upright && low[axis] <= kEdge && high[axis] >= 1.0f - kEdge;
 	}
-	const bool picture = quad.m_pTexture != 0 && across[0] && across[1];
+	// (a picture of the area's size off it along one axis is one of a row that scrolls over the screen, the transitions'
+	// clouds, or slides in: it grows about the area's middle as one on the area does, so that they still meet, cover the
+	// screen, and are off it when they are off the area)
+	const bool picture = quad.m_pTexture != 0 && upright && (across[0] || across[1]) &&
+		high[0] - low[0] >= 1.0f - 2.0f * kEdge && high[1] - low[1] >= 1.0f - 2.0f * kEdge;
 	const bool anywhere = ShownBesideArea(&object);
 	for (int axis = 0; axis < 2; ++axis)
 	{
@@ -487,12 +521,16 @@ static void SiffRendererEm_FillGraded(Vertex* vertices, unsigned int* indices, u
 	const float (&coords)[4][2])
 {
 	const unsigned int kRow = kFadeCells + 1;
+	float columns[kRow];
+	float rows[kRow];
+	FadeLines(columns, fade.m_upright, fade.m_corners[0][0], fade.m_corners[1][0]);
+	FadeLines(rows, fade.m_upright, fade.m_corners[0][1], fade.m_corners[3][1]);
 	for (unsigned int row = 0; row < kRow; ++row)
 	{
 		for (unsigned int column = 0; column < kRow; ++column)
 		{
-			const float across = static_cast<float>(column) / kFadeCells;
-			const float down = static_cast<float>(row) / kFadeCells;
+			const float across = columns[column];
+			const float down = rows[row];
 			Vertex& vertex = vertices[row * kRow + column];
 			float alpha = fade.m_alpha;
 			for (int axis = 0; axis < 2; ++axis)

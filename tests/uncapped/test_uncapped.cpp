@@ -751,11 +751,11 @@ namespace
 		float y = 0.7f;
 		SiffScreenFit::PointFromScreen(&x, &y);
 		CHECK(x == 0.3f && y == 0.7f);
-		CHECK(SiffScreenFit::BesideFade(0.5f) == 1.0f && SiffScreenFit::BesideFade(-0.03f) == 1.0f);
-		CHECK(SiffScreenFit::BesideFade(-0.08f) == 0.0f && SiffScreenFit::BesideFade(1.2f) == 0.0f);
+		CHECK(SiffScreenFit::BesideFade(0.5f) == 1.0f && SiffScreenFit::BesideFade(-0.012f) == 1.0f);
+		CHECK(SiffScreenFit::BesideFade(-0.036f) == 0.0f && SiffScreenFit::BesideFade(1.2f) == 0.0f);
 		CHECK(SiffScreenFit::InsideShare(0.2f, 0.4f) == 1.0f && SiffScreenFit::InsideShare(-0.5f, 1.5f) == 1.0f);
 		CHECK(SiffScreenFit::InsideShare(1.0f, 1.2f) == 0.0f && SiffScreenFit::InsideShare(-0.3f, 0.0f) == 0.0f);
-		CHECK(Near(SiffScreenFit::InsideShare(0.98f, 1.2f), 0.5, 1e-4));
+		CHECK(Near(SiffScreenFit::InsideShare(0.9925f, 1.2f), 0.5, 1e-4));
 	}
 }
 
