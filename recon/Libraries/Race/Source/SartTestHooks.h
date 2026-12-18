@@ -22,6 +22,8 @@
 //                    While a pop-up is shown its pad is read directly, so a press then goes to it (U D A B).
 //                    A leading 2 to 4 presses with the pad after the master's ("2S": player 2 presses Start and joins
 //                    the party for a local game; the party menu then polls all four pads, with or without a device)
+//   SART_TITLEWAIT   seconds, with SART_AUTOMENU or SART_AUTORACE: the title screen animates in and out as for a player, and
+//                    start is pressed after that long on it (unset: passed at once, cutting its animations short)
 //   SART_SAVEFILE    with SART_AUTOMENU or SART_AUTORACE: a copy of the save (ast_save.bin) that the profile is loaded
 //                    from and saved to in place of the Steam cloud's (which a test run never touches); with Steam off
 //                    too (the guest loads it), so a race with the profile pushes no stats
@@ -121,6 +123,24 @@ namespace SartTestHooks
 	inline bool AutoTitle()
 	{
 		return AutoRace() || AutoMenu() != 0;
+	}
+
+	// SART_TITLEWAIT: the seconds a test run stays on the title screen (0: passed at once)
+	inline int TitleWait()
+	{
+		static int s_value = -1;
+		if (s_value < 0)
+		{
+			const int value = ReadEnv("SART_TITLEWAIT", 0);
+			s_value = value < 0 ? 0 : value;
+		}
+		return s_value;
+	}
+
+	// the test run does not wait for the title screen's animations
+	inline bool CutTitle()
+	{
+		return AutoTitle() && TitleWait() == 0;
 	}
 
 	// SART_AUTOHUD=1: the test run's single race has car 0 as a human car with no input (the game's idle takeover

@@ -103,6 +103,7 @@ namespace
 		unsigned int m_readAs;                 // the order of the answer read last
 		float m_read;
 		int m_readValid;
+		int m_lit;  // the exposure has left a black screen's (SlToneMapping_FromBlack)
 		unsigned int m_used;                   // g_SlToneMapping_issues when last measured
 	};
 	SlToneMappingTrack g_SlToneMapping_tracks[kLumTasks];
@@ -126,6 +127,7 @@ namespace
 		track.m_pOwner = 0;
 		track.m_readAs = 0;
 		track.m_readValid = 0;
+		track.m_lit = 0;
 	}
 
 	void SlToneMapping_Release()
@@ -240,6 +242,7 @@ namespace
 				track->m_issuedAs[i] = 0;
 			}
 			track->m_readValid = 0;
+			track->m_lit = 0;
 			track->m_pOwner = task;
 		}
 		for (int i = 0; i < kLumQueries; ++i)
@@ -277,6 +280,22 @@ namespace
 				track.m_issuedAs[i] = 0;
 			}
 		}
+	}
+
+	// The exposure is still that of the black screen the view started with (the game loading). The original moves it to
+	// the scene's at the usual rate, so the first scene was overexposed to white for its first half second where the
+	// title picture doesn't cover it (the bottom of a 16:10 screen); until it is lit it takes the scene's brightness at
+	// once. Once only: the darkest tracks come near this level (0.02), and must adapt at the usual rate.
+	bool SlToneMapping_FromBlack(const SlSceneTonalBloomColourGradingTask* task)
+	{
+		const float kBlack = 0.01f;
+		SlToneMappingTrack* const track = SlToneMapping_Find(task);
+		if (track == 0 || track->m_readValid == 0 || track->m_lit != 0)
+		{
+			return false;
+		}
+		track->m_lit = track->m_read >= kBlack ? 1 : 0;
+		return track->m_lit == 0;
 	}
 
 	void SlToneMapping_SetState(SlRenderContext& context, D3DRENDERSTATETYPE state, DWORD value)
@@ -1870,7 +1889,9 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 		Downsample4x4Texture(context, m_lum64, m_lum16);
 		Downsample4x4Texture(context, m_lum16, m_lum4);
 		SampleLuminanceFinal(context, m_lum4, m_lum1);
-		AdaptLuminance(context, m_adapted[lastAdapted], m_lum1, m_adaptRate,
+		// (a paused clock, rate 0, still adapts nothing)
+		const float adaptRate = m_adaptRate > 0.0f && SlToneMapping_FromBlack(this) ? 1.0f : m_adaptRate;
+		AdaptLuminance(context, m_adapted[lastAdapted], m_lum1, adaptRate,
 			m_adapted[m_adaptIndex], m_luminance);
 		BrightPassFilter(context, m_quarter, m_luminance, m_key, m_brightPass);
 		GaussBlur5x5Texture(context, m_brightPass, m_brightBlur);

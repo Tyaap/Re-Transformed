@@ -539,7 +539,7 @@ void cTitleScreen::PreUpdate()
 			{
 				return;
 			}
-			if (ToolSceneManager()->IsObjectAnimFinished(Hash("LICENCESPLASH\\MAINGROUP")) == 0 && !SartTestHooks::AutoTitle())
+			if (ToolSceneManager()->IsObjectAnimFinished(Hash("LICENCESPLASH\\MAINGROUP")) == 0 && !SartTestHooks::CutTitle())
 			{
 				return;
 			}
@@ -562,7 +562,7 @@ void cTitleScreen::PreUpdate()
 	if (m_preUpdateStep == kPreStep_Opening && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
 		// a test run does not wait for the title to animate in
-		if (ToolSceneManager()->IsObjectAnimFinished(Hash("TITLE_SCREEN\\MAINGROUP")) == 0 && !SartTestHooks::AutoTitle())
+		if (ToolSceneManager()->IsObjectAnimFinished(Hash("TITLE_SCREEN\\MAINGROUP")) == 0 && !SartTestHooks::CutTitle())
 		{
 			return;
 		}
@@ -824,7 +824,7 @@ void cTitleScreen::Update()
 		chosen = Network_GetInviteAcceptedPad();
 		invitePads = Network_GetAllInvitePads() | 1 << chosen;
 	}
-	if (chosen < 0 && SartTestHooks::AutoTitle())
+	if (chosen < 0 && SartTestHooks::AutoTitle() && m_time >= static_cast<float>(SartTestHooks::TitleWait()))
 	{
 		// test run: the first pad presses start, and there is no save warning
 		chosen = 0;

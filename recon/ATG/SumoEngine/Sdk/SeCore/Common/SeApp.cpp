@@ -1559,7 +1559,8 @@ namespace
 		unsigned int m_respotsSeen;  // the respots logged (SeTickRate::g_statRespots)
 		double m_timedFrom;  // when the timed part began (0, or the race start)
 		// SART_CAPTURE: "seconds,seconds,..." after racing starts (after the timed start without a race), a burst of
-		// SART_CAPTURE_FRAMES frames (default 60) each, into SART_CAPTURE_DIR\burst_N
+		// SART_CAPTURE_FRAMES frames (default 60) each, into SART_CAPTURE_DIR\burst_N, scaled down to SART_CAPTURE_WIDTH
+		// pixels across if set
 		unsigned int m_capture;
 		double m_captureAt[8];
 		unsigned int m_captureMetres[8];  // the capture is at a race distance (m: 1), seconds since the game started (s: 2) or a menu press (p: 3), not a time after racing starts
@@ -2765,8 +2766,9 @@ unsigned int SeApp::ExecuteTick()
 		{
 			SlDebugPrintfNoLevel("SeApp: About to call ExitPlatform()\n");
 			// not in the original game: the platform's exit aborts the process, so the self-test log and the
-			// profiles (SART_FRAME_PROFILE, SART_RENDER_PROBE) are written and closed here
+			// profiles (SART_FRAME_PROFILE, SART_RENDER_PROBE) are written and closed here, and a running capture
 			SeSelfTest_Close();
+			SlDisplay_CaptureFinish();
 			more = ExitPlatform();
 		}
 		break;

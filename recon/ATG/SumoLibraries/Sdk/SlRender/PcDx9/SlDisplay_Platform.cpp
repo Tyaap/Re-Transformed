@@ -528,13 +528,15 @@ namespace
 		__int64 m_presentCounter;
 		unsigned char* m_pPixels;  // 32-bit BGRX rows, top first
 	};
-	const unsigned int kSlDisplayCapture_MaxFrames = 240;
+	const unsigned int kSlDisplayCapture_MaxFrames = 6000;
 	SlDisplayCaptureTag g_SlDisplayCapture_tag;  // render thread: the frame being rendered
 	SlDisplayCaptureRequest g_SlDisplayCapture_request;
 	SlDisplayCaptureFrame g_SlDisplayCapture_frames[kSlDisplayCapture_MaxFrames];
 	unsigned int g_SlDisplayCapture_taken;
 	unsigned int g_SlDisplayCapture_width;
 	unsigned int g_SlDisplayCapture_height;
+	unsigned int g_SlDisplayCapture_backWidth;  // the back buffer's size (the frames' unless SART_CAPTURE_WIDTH)
+	unsigned int g_SlDisplayCapture_backHeight;
 	IDirect3DSurface9* g_SlDisplayCapture_resolved;  // a plain copy of the back buffer (it may be multisampled)
 	IDirect3DSurface9* g_SlDisplayCapture_system;  // its system-memory copy, to read
 	volatile LONG g_SlDisplayCapture_busy;  // 1 from the request until the files are written
@@ -660,14 +662,24 @@ namespace
 			if (g_SlDisplayCapture_taken == 0 || g_SlDisplayCapture_resolved == 0)
 			{
 				SlDisplayCapture_ReleaseSurfaces();
+				g_SlDisplayCapture_backWidth = desc.Width;
+				g_SlDisplayCapture_backHeight = desc.Height;
 				g_SlDisplayCapture_width = desc.Width;
 				g_SlDisplayCapture_height = desc.Height;
-				device->CreateRenderTarget(desc.Width, desc.Height, D3DFMT_X8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &g_SlDisplayCapture_resolved, 0);
-				device->CreateOffscreenPlainSurface(desc.Width, desc.Height, D3DFMT_X8R8G8B8, D3DPOOL_SYSTEMMEM, &g_SlDisplayCapture_system, 0);
+				// SART_CAPTURE_WIDTH: frames scaled down to that width, for long bursts at high resolutions
+				const char* const widthText = getenv("SART_CAPTURE_WIDTH");
+				const unsigned int scaledWidth = widthText != 0 ? static_cast<unsigned int>(atoi(widthText)) : 0u;
+				if (scaledWidth >= 16 && scaledWidth < desc.Width)
+				{
+					g_SlDisplayCapture_width = scaledWidth;
+					g_SlDisplayCapture_height = desc.Height * scaledWidth / desc.Width;
+				}
+				device->CreateRenderTarget(g_SlDisplayCapture_width, g_SlDisplayCapture_height, D3DFMT_X8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &g_SlDisplayCapture_resolved, 0);
+				device->CreateOffscreenPlainSurface(g_SlDisplayCapture_width, g_SlDisplayCapture_height, D3DFMT_X8R8G8B8, D3DPOOL_SYSTEMMEM, &g_SlDisplayCapture_system, 0);
 			}
-			if (g_SlDisplayCapture_resolved != 0 && g_SlDisplayCapture_system != 0 && desc.Width == g_SlDisplayCapture_width &&
-				desc.Height == g_SlDisplayCapture_height &&
-				device->StretchRect(back, 0, g_SlDisplayCapture_resolved, 0, D3DTEXF_NONE) == D3D_OK &&
+			if (g_SlDisplayCapture_resolved != 0 && g_SlDisplayCapture_system != 0 && desc.Width == g_SlDisplayCapture_backWidth &&
+				desc.Height == g_SlDisplayCapture_backHeight &&
+				device->StretchRect(back, 0, g_SlDisplayCapture_resolved, 0, g_SlDisplayCapture_width != desc.Width ? D3DTEXF_LINEAR : D3DTEXF_NONE) == D3D_OK &&
 				device->GetRenderTargetData(g_SlDisplayCapture_resolved, g_SlDisplayCapture_system) == D3D_OK)
 			{
 				D3DLOCKED_RECT locked;
@@ -708,6 +720,16 @@ namespace
 				InterlockedExchange(&g_SlDisplayCapture_busy, 0);
 			}
 		}
+	}
+}
+
+void SlDisplay_CaptureFinish()
+{
+	if (g_SlDisplayCapture_request.m_frames != 0)
+	{
+		Sleep(250);  // the render thread presents what it was handed
+		g_SlDisplayCapture_request.m_frames = 0;
+		SlDisplayCapture_Writer(0);
 	}
 }
 
