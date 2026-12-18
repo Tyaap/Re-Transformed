@@ -43,6 +43,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Better anti-aliasing.** [SMAA](https://github.com/iryoku/smaa) is the default instead of the original's FXAA. `antialias` also adds a sharper FXAA, CMAA and supersampling.
 - **Detail settings that work.** `waterlevel` and `texturelevel` were ignored by the original and now work. By default the water's mesh is finer than the original's.
 - **New detail settings.** `texturefilter` adds anisotropic filtering up to 16×. `modellevel` 2 uses every car's detailed model and the full track in split screen.
+- **Any screen shape.** The HUD, menus and movies fit 4:3, 16:10, ultrawide and other screens without being cut off or stretched, in split screen too. Wider screens show more of the track at the sides, and narrower ones show more above and below.
 - **Sharp on scaled desktops.** Windows no longer stretches the game. A window's size is now in real pixels, so it can look smaller than before.
 - **Original bugs fixed.** The 60 fps cap running at about 55, stunt inputs getting stuck, lens flares changing with resolution and missing the sun, checkerboard ambient occlusion with motion blur off, and wrong shadows in the split-screen countdown.
 - **Skip the intro.** `skipintro` skips the logo and attract movies.
