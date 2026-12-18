@@ -1,4 +1,5 @@
 #include "SlRender/PcDx9/SlFrameProfile.h"
+#include "SlRender/PcDx9/SlDisplayWatch.h"
 #include <d3dcompiler.h>
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlResPtr.h"
@@ -779,6 +780,7 @@ void SlSceneTonalBloomColourGradingTask::SetInverseToneMappingValue(SlRenderCont
 	const float scale = m_key / (luminance + 0.01f);
 	const float inverse = 1.0f / scale;
 	SlModelLibrary::SetInverseToneMappingMul(context, inverse * 2.5f);
+	SlDisplayWatch_Exposure(scale);
 }
 
 // The texture coordinates {u0, v0, u1, v1} of a source rectangle (left, top, right, bottom in

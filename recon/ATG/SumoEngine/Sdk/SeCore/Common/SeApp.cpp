@@ -15,6 +15,7 @@
 #include "SeCore/PcDx9/SeAppPlatform.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlDisplayCapture.h"
+#include "SlRender/PcDx9/SlDisplayWatch.h"
 #include "SlRender/PcDx9/SlFrameProfile.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 
@@ -1733,7 +1734,7 @@ namespace
 		{
 			SeSelfTest_Open();
 		}
-		if (test.m_capture == 0)
+		if (test.m_capture == 0 && SlDisplayWatch_Active() == 0)
 		{
 			return;
 		}
@@ -2772,6 +2773,7 @@ unsigned int SeApp::ExecuteTick()
 			// profiles (SART_FRAME_PROFILE, SART_RENDER_PROBE) are written and closed here, and a running capture
 			SeSelfTest_Close();
 			SlDisplay_CaptureFinish();
+			SlDisplayWatch_Finish();
 			more = ExitPlatform();
 		}
 		break;

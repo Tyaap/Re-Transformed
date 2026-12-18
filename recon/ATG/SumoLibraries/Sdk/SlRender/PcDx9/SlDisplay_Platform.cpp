@@ -5,6 +5,7 @@
 // leaves the new back buffer size for the next present, which resets the device.
 #include "SlDisplay_Platform.h"
 #include "SlDisplayCapture.h"
+#include "SlDisplayWatch.h"
 #include "SlFrameProfile.h"
 #include "SlRenderProbe.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -397,6 +398,7 @@ void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 		g_SlDisplay_EventQuery->Release();
 		g_SlDisplay_EventQuery = 0;
 	}
+	SlDisplayWatch_Release();
 	SlRenderTarget none;
 	SlRenderer::SetRenderTarget(context, none, 0, 0);
 	for (unsigned int stage = 0; stage < 8; ++stage)
@@ -785,6 +787,8 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 			// frame on the frame cap's schedule)
 			SlFrameProfile_PresentBegin();
 			SlDisplayCapture_Present(g_SlDisplay_Platform_counterNow.QuadPart);
+			SlDisplayWatch_Present(g_SlDisplay_D3DDevice, g_SlDisplay_Platform_counterNow.QuadPart, g_SlDisplayCapture_tag.m_tick,
+				g_SlDisplayCapture_tag.m_alpha, g_SlDisplayCapture_tag.m_renderOnly);
 			const HWND window = params != 0 ? static_cast<HWND>(params->m_hDestWindow) : 0;
 			if (g_SlDisplay_D3DDevice->Present(0, 0, window, 0) == D3DERR_DEVICELOST)
 			{
