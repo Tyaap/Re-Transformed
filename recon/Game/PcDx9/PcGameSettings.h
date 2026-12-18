@@ -46,8 +46,12 @@ public:
 	int Load();  // 0x00417230
 	void ApplyEnvironment(); // not in the original game: SART_* environment overrides (automated tests)
 
+	// 0, the default: the screen mode's (not in the original, which had 1280x720: the desktop's size in full screen,
+	// kDefaultWindowWidth x kDefaultWindowHeight in a window)
 	unsigned int m_width; // +0x00
 	unsigned int m_height; // +0x04
+	static const unsigned int kDefaultWindowWidth = 1920;
+	static const unsigned int kDefaultWindowHeight = 1080;
 	unsigned int m_bpp; // +0x08
 	unsigned int m_refresh; // +0x0C "refresh": the full screen refresh rate (not in the original, which ran at 60 Hz:
 	//   0, the default, the desktop's)

@@ -35,6 +35,9 @@ Three keys in `<screenmode>` set the display:
 </screenmode>
 ```
 
+`<width>` and `<height>` left out (or 0) are the desktop's current size in full screen and 1920x1080 in a window; the
+original's default was 1280x720 (`PcGameSettings_ApplyToEngine`).
+
 Environment variables override the file for debugging and automated runs:
 `SART_SIMRATE` (the physics rate in Hz, over `<physicsrate>`: any whole multiple of 60 up to 480; 60 to 300 tested; 60 is the
 original's physics through the same path, the feel test's reference), `SART_FRAMECAP`

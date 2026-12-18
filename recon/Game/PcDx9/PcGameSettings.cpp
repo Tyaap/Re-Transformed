@@ -313,8 +313,14 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 		break;
 	}
 
-	SeApp::ms_pSingleton->m_settings.m_width = Settings().m_width;
-	SeApp::ms_pSingleton->m_settings.m_height = Settings().m_height;
+	{
+		// not in the original: a size left out is the desktop's current one in full screen, 1920x1080 in a window
+		const bool window = Settings().m_fullscreen == PcGameSettings::kScreenMode_Windowed;
+		const unsigned int defaultWidth = window ? PcGameSettings::kDefaultWindowWidth : GetSystemMetrics(SM_CXSCREEN);
+		const unsigned int defaultHeight = window ? PcGameSettings::kDefaultWindowHeight : GetSystemMetrics(SM_CYSCREEN);
+		SeApp::ms_pSingleton->m_settings.m_width = Settings().m_width != 0 ? Settings().m_width : defaultWidth;
+		SeApp::ms_pSingleton->m_settings.m_height = Settings().m_height != 0 ? Settings().m_height : defaultHeight;
+	}
 	SeApp::ms_pSingleton->m_settings.m_displayColourBits = Settings().m_bpp;
 	SeApp::ms_pSingleton->m_settings.m_displaySettingDC = Settings().m_vsync;
 	{

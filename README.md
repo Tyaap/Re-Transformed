@@ -74,7 +74,7 @@ Settings marked **new** are not in the original game, and **changed** means the 
 
 | Setting | Values | Default |
 |---|---|---|
-| `width`, `height` | The resolution | the game's default |
+| `width`, `height` | The resolution. **Changed:** 0, or left out, uses the desktop's current resolution in full screen and 1920×1080 in a window (the original's default was 1280×720). A desktop-sized window (`fullscreen` 2) ignores these | 0 |
 | `bpp` | Colour depth | 32 |
 | `refresh` | **changed.** The full-screen refresh rate in Hz. 0 uses the desktop's rate (the original always ran at 60) | 0 |
 | `fullscreen` | 0 windowed, 1 exclusive full screen, 2 desktop-sized window | full screen |

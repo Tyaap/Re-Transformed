@@ -169,6 +169,20 @@ int SeAppPlatform_CreateMainWindow(void* instance)
 	{
 		return 0;
 	}
+	if (SeApp::ms_pSingleton->m_settings.m_windowed != 0 && SeApp::ms_pSingleton->m_settings.m_desktopFullScreen == 0)
+	{
+		// not in the original: the inside made exactly the size asked for, or the picture is scaled to it. The system
+		// metrics above are not this frame's real size. SWP_NOSENDCHANGING: not cut down to the desktop's size
+		RECT outer;
+		GetWindowRect(window, &outer);
+		const int extraWidth = SeApp::ms_pSingleton->m_settings.m_width - client.right;
+		const int extraHeight = SeApp::ms_pSingleton->m_settings.m_height - client.bottom;
+		if (extraWidth != 0 || extraHeight != 0)
+		{
+			SetWindowPos(window, 0, outer.left - extraWidth / 2, outer.top - extraHeight / 2, outer.right - outer.left + extraWidth,
+				outer.bottom - outer.top + extraHeight, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSENDCHANGING);
+		}
+	}
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
 	{
 		ShowWindow(window, SW_HIDE);

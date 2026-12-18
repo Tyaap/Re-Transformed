@@ -40,11 +40,12 @@ void RaceApp::ThreadTweakFunc(SlThreadCreationParams& params, const char* name) 
 {
 }
 
-// the application: a 1280x720 screen, full screen
+// the application: full screen. Not the original's 1280x720: no size, so that PcGameSettings_ApplyToEngine picks the
+// screen mode's default unless the command line or settings.xml gives one
 RaceApp::RaceApp()
 {
-	m_settings.m_width = 1280;
-	m_settings.m_height = 720;
+	m_settings.m_width = 0;
+	m_settings.m_height = 0;
 	m_settings.m_windowed = 0;
 	m_settings.m_desktopFullScreen = 0;
 }
