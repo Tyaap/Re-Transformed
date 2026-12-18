@@ -12,6 +12,7 @@
 #include "ExternalLibraries/cri/samples/crimovie/simple_playback/CriSmpMvSystemTimerLoc.h"
 #include "MoviePlayer2.h"
 #include "SeRender/Common/SeWindow.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/Common/SlSampler.h"
@@ -263,6 +264,36 @@ void MoviePlayer2::Shutdown(SlRenderContext& context, void*)
 	g_MoviePlayer2_RenderReady = false;
 }
 
+// Not in the original: the movie's speed for the self-test log ("# movie"): the time from the frame shown before in the
+// movie and in real time, summed (a frame not after the one before starts a movie)
+void MoviePlayer2_CountFrame(const CriMvPlayerFrameInfo& frame)
+{
+	static double s_movieMs = 0.0;
+	static double s_realMs = 0.0;
+	static double s_movieSum = 0.0;
+	static double s_realSum = 0.0;
+	if (frame.m_timeUnit == 0)
+	{
+		return;
+	}
+	LARGE_INTEGER now;
+	LARGE_INTEGER frequency;
+	QueryPerformanceCounter(&now);
+	QueryPerformanceFrequency(&frequency);
+	const double realMs = static_cast<double>(now.QuadPart) * 1000.0 / static_cast<double>(frequency.QuadPart);
+	const double movieMs = static_cast<double>(frame.m_time) * 1000.0 / static_cast<double>(frame.m_timeUnit);
+	if (SeTickRate::g_statMovieFrames != 0 && s_movieMs < movieMs)
+	{
+		s_movieSum += movieMs - s_movieMs;
+		s_realSum += realMs - s_realMs;
+	}
+	s_movieMs = movieMs;
+	s_realMs = realMs;
+	SeTickRate::g_statMovieMs = static_cast<unsigned int>(s_movieSum);
+	SeTickRate::g_statMovieRealMs = static_cast<unsigned int>(s_realSum);
+	++SeTickRate::g_statMovieFrames;
+}
+
 // one frame: the player moves on; when a frame is due it goes into the frame texture written next
 // and the material shows it, the first time the movie is ready the textures are made at its size
 // and when it has ended the task goes off
@@ -286,8 +317,11 @@ void MoviePlayer2::Update(SlRenderContext& context, void*)
 				if (lock.m_pBits != 0)
 				{
 					CriMvPlayerFrameInfo frame;
-					g_MoviePlayer2_Player->GetFrameOnTimeAsARGB32(reinterpret_cast<unsigned char*>(lock.m_pBits), lock.m_pitch,
-						g_MoviePlayer2_FrameTextures[g_MoviePlayer2_FrameIndex]->m_height * lock.m_pitch, &frame, CriMv::ErrorContainer);
+					if (g_MoviePlayer2_Player->GetFrameOnTimeAsARGB32(reinterpret_cast<unsigned char*>(lock.m_pBits), lock.m_pitch,
+						g_MoviePlayer2_FrameTextures[g_MoviePlayer2_FrameIndex]->m_height * lock.m_pitch, &frame, CriMv::ErrorContainer) != 0)
+					{
+						MoviePlayer2_CountFrame(frame);
+					}
 				}
 				g_MoviePlayer2_FrameTextures[g_MoviePlayer2_FrameIndex]->m_platform.Unlock(context, &lock, 0, 0);
 				if (g_MoviePlayer2_Material->m_samplers[0] != 0)

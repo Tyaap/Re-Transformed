@@ -4,7 +4,6 @@
 #include "ExternalLibraries/cri/samples/crimovie/simple_playback/CriSmpMvSoundPc.h"
 #include "ExternalLibraries/cri/samples/crimovie/simple_playback/CriSmpMvSystemTimerLoc.h"
 #include "MoviePlayer2.h"
-#include "SeCore/Common/SeClockManager.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlRenderer.h"
@@ -53,12 +52,6 @@ bool MoviePlayer2::ms_bStopped;  // 0x00BD6B78
 bool MoviePlayer2::ms_bRunning;  // 0x00BD6B79  MoviePlayer2::ms_bRunning
 bool g_MoviePlayer2_RenderReady;  // 0x00BD6B7A
 int MoviePlayer2::ms_iPeakMemoryUsgage;  // 0x00BD6B7C
-
-// the game's frame time: the CRI sample timer's clock (CriSmpTimerLoc.cpp)
-float CriSmpTimer_GetGameTime()
-{
-	return SeClockManager::ms_pSE_RTTI_SINGLETON->m_time;
-}
 
 unsigned char MoviePlayer2::IsMovieStopped()
 {

@@ -1958,6 +1958,9 @@ namespace
 		SeTickRate::g_statPauseLatency = 0.0;
 		SeTickRate::g_statPauseLatencyMax = 0.0f;
 		SeTickRate::g_statPauseDouble = 0;
+		// "# movie <time> <frames shown> <movie ms> <real ms>": the movies so far
+		fprintf(test.m_pLog, "# movie %.3f %u %u %u\n", elapsed, SeTickRate::g_statMovieFrames, SeTickRate::g_statMovieMs,
+			SeTickRate::g_statMovieRealMs);
 		// "# aistunt <time> <requests: left right forward back> <starts: the same> <failed> <landed>": the AI's stunts,
 		// this second
 		fprintf(test.m_pLog, "# aistunt %.3f", elapsed);

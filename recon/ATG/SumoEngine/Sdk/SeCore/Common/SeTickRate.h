@@ -445,6 +445,11 @@ namespace SeTickRate
 	extern double g_statPauseLatency;
 	extern float g_statPauseLatencyMax;
 	extern unsigned int g_statPauseDouble;
+	// Counters for the self-test log's "# movie" line (MoviePlayer2Pc.cpp), over the whole run: the movies' frames shown,
+	// the time from each to the next in the movie and in real time (ms)
+	extern unsigned int g_statMovieFrames;
+	extern unsigned int g_statMovieMs;
+	extern unsigned int g_statMovieRealMs;
 	// Counter for the self-test log's "# nodes" line: the scene nodes' updates at ticks that are not a 60 Hz
 	// tick's last (SeSceneGraphWindowCache_v2.cpp)
 	extern unsigned int g_statFastTickNodes;

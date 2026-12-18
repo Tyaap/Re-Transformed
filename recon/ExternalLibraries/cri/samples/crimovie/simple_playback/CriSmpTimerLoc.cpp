@@ -1,16 +1,13 @@
-// The CRI sample timer for the PC: the game's frame time added up, in milliseconds.
+// The CRI sample timer for the PC: the time since its start, in milliseconds.
+//
+// Not in the original, which added up the game's frame time at each reading. The readings are on the render thread, where
+// the frame time seen is a 60 Hz tick's or a faster tick's as it happens (SeClockManager.h), so the movies ran fast. The
+// movies' sound plays in real time.
 #include "CriSmpTimer.h"
 #include "CriSmpTimerLoc.h"
 #include "SlMemory/Common/SlMemory.h"
 #include <new>
 #include <stdio.h>
-
-extern "C"
-{
-	float g_criSmpTimer_Elapsed;  // 0x00E9A9D0
-}
-
-float CriSmpTimer_GetGameTime();   // the game's frame time (MoviePlayer2.cpp)
 
 // a timer from the game's allocator, started
 CriSmpTimerLoc* criSmpTimerLoc_Create()
@@ -37,7 +34,6 @@ void CriSmpTimerLoc::Destroy()
 
 void CriSmpTimerLoc::Start()
 {
-	g_criSmpTimer_Elapsed = 0.0f;
 	QueryPerformanceCounter(&m_startCount);
 	m_running = 1;
 }
@@ -48,9 +44,13 @@ void CriSmpTimerLoc::Stop()
 	m_running = 0;
 }
 
+// the seconds from the start, to the stop when stopped
 float CriSmpTimerLoc::GetElapsed()
 {
-	return CriSmpTimer_GetGameTime();
+	unsigned __int64 time;
+	unsigned __int64 unit;
+	GetTime(&time, &unit);
+	return static_cast<float>(static_cast<double>(time) / static_cast<double>(unit));
 }
 
 void CriSmpTimerLoc::Print()
@@ -59,10 +59,13 @@ void CriSmpTimerLoc::Print()
 	printf("Elapse Time = %f\n", static_cast<double>(elapsed));
 }
 
-// the frame time added to the time; the time in milliseconds
 void CriSmpTimerLoc::GetTime(unsigned __int64* time, unsigned __int64* unit)
 {
-	g_criSmpTimer_Elapsed += CriSmpTimer_GetGameTime();
+	LARGE_INTEGER now = m_stopCount;
+	if (m_running != 0)
+	{
+		QueryPerformanceCounter(&now);
+	}
 	*unit = 1000;
-	*time = static_cast<__int64>(g_criSmpTimer_Elapsed * 1000.0);
+	*time = static_cast<unsigned __int64>((now.QuadPart - m_startCount.QuadPart) * 1000 / m_frequency.QuadPart);
 }

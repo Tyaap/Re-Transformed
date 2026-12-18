@@ -565,6 +565,14 @@ foreach ($mode in $Modes.Split(",")) {
         if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60) { $ok = $ok -and $pMean -lt 500.0 / 60.0 }
         Result $mode "pause key" $ok ("{0} taps, {1} pauses ({2} between 60 Hz ticks), {3} resumes, {4} started while paused; press to pause {5:F1} ms mean, {6:F1} ms most" -f $pPresses, $pStarts, $pFast, $pEnds, $pDouble, $pMean, $pMax)
     }
+    # -WithIntro: the movies' speed ("# movie <time> <frames shown> <movie ms> <real ms>", sums: the last line counts)
+    $vLines = @([regex]::Matches($text, "(?m)^# movie [0-9.]+ ([0-9]+) ([0-9]+) ([0-9]+)"))
+    if ($WithIntro -and $vLines.Count -gt 0) {
+        $last = $vLines[$vLines.Count - 1].Groups
+        $vReal = [double]$last[3].Value
+        $vSpeed = $(if ($vReal -gt 0) { [double]$last[2].Value / $vReal } else { 0 })
+        Result $mode "movie speed" ([math]::Abs($vSpeed - 1) -lt 0.02) ("{0:F3} of real time over {1:F1} s, {2} frames" -f $vSpeed, ($vReal / 1000), $last[1].Value)
+    }
     # The scene nodes ("# nodes <time> <node updates>"): above 60 Hz every node updates at every tick, so between
     # the 60 Hz ticks too (counted there); at 60 Hz never
     if ($racing) {
