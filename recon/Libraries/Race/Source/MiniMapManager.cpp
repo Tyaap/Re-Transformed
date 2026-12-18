@@ -1,6 +1,7 @@
 // The mini map manager: while it is set up its map object is updated each frame. Each viewer (a mask
 // per viewer) chooses which racers it shows on its map. The map runs while its scene is active.
 #include "MiniMapManager.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "SumoToolCallback.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -110,12 +111,13 @@ namespace MiniMap
 		{
 			return true;
 		}
+		const SiffScreenFit::Fit fit = SiffScreenFit::ForDrawnWindow();  // not in the original
 		for (int i = 0; i < 4; ++i)
 		{
 			const PosData& from = vertices[i];
 			SlPrimVertex_PosColTex& to = packet.m_pVertices[i];
-			to.m_position[0] = from.m_x * 1000.0f;
-			to.m_position[1] = from.m_y * 1000.0f;
+			to.m_position[0] = SiffScreenFit::ToScreen(from.m_x, fit.m_x) * 1000.0f;
+			to.m_position[1] = SiffScreenFit::ToScreen(from.m_y, fit.m_y) * 1000.0f;
 			to.m_position[2] = 0.0f;
 			to.m_colour = SlColourRGBA(static_cast<unsigned char>(from.m_red), static_cast<unsigned char>(from.m_green),
 				static_cast<unsigned char>(from.m_blue), static_cast<unsigned char>(from.m_alpha)).m_packed;

@@ -32,6 +32,9 @@
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "MoviePlayer2Shaders.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
+#include "SlRender/PcDx9/SlRenderer_Platform.h"
+#include "SlRender/Common/SlDisplay.h"
+#include "SlRender/Common/SlRenderStateManager.h"
 #include <new>
 #include <stdio.h>
 #include <string.h>
@@ -97,6 +100,33 @@ void MoviePlayer2_SetPostMaterial(SlScenePostObject* object)
 	object->m_passArg = 0;
 }
 
+// Not in the original: the movie's task, which first clears the whole target to black: beside the picture on a screen that
+// is not 16:9 the scene behind it could be seen.
+class MoviePostTask : public SlScenePostTask
+{
+public:
+	virtual void Process(SlRenderContext& context, SlSceneManager* scene)
+	{
+		const SlTexture* const target = m_renderTarget.m_colour[0].m_texture.Get();
+		if (target != 0 && (m_viewport.m_width < target->m_width || m_viewport.m_height < target->m_height))
+		{
+			const unsigned short width = static_cast<unsigned short>(target->m_width);
+			const unsigned short height = static_cast<unsigned short>(target->m_height);
+			SlRenderTargetClear black;
+			black.m_flags = kClear_ColourMask;
+			SlDisplay::BeginScene(context, 0);
+			SlRenderer::SetRenderTarget(context, m_renderTarget, 0, 0);
+			SlRenderer::PushViewport(context, SlViewport(0, 0, width, height, 0.0f, 1.0f, 0, 0, width, height));
+			SlRenderStateManager::PushState(context, m_renderState, 1);
+			SlRenderer_Platform::ClearRenderTarget(context, black);
+			SlRenderStateManager::PopState(context, 1);
+			SlRenderer::PopViewport(context);
+			SlDisplay::EndScene(context, 0);
+		}
+		SlScenePostTask::Process(context, scene);
+	}
+};
+
 // the CRI heap (10 MB of the game's memory), the player with its reader and timer (sound only when
 // asked for) and the scene task, in the main render node; its picture in a 16:9 band
 void MoviePlayer2::Initialise(SlRenderContext& context, void* data)
@@ -136,7 +166,7 @@ void MoviePlayer2::Initialise(SlRenderContext& context, void* data)
 	MoviePlayer2::ms_bStopped = false;
 	g_MoviePlayer2_PostObject = SlScenePostObject_Create();
 	MoviePlayer2_SetPostMaterial(g_MoviePlayer2_PostObject.Get());
-	g_MoviePlayer2_PostTask = SlScenePostTask_Create();
+	g_MoviePlayer2_PostTask = SlSceneRef<SlScenePostTask>(new (g_SlSceneAllocator.m_pAllocLow(sizeof(MoviePostTask), 16)) MoviePostTask());
 	g_MoviePlayer2_PostTask->m_enabled = 0;
 	SlScenePostTask* const task = g_MoviePlayer2_PostTask.Get();
 	task->m_numObjects = 1;
@@ -154,19 +184,7 @@ void MoviePlayer2::Initialise(SlRenderContext& context, void* data)
 	g_MoviePlayer2_PostTask->SetObject(0, g_MoviePlayer2_PostObject);
 	g_MoviePlayer2_PostTask->m_renderTarget.m_colour[0].m_texture = g_SlDefaultColourTarget;
 	const SlTexture* const target = g_SlDefaultColourTarget.Get();
-	SlScenePostTask* const band = g_MoviePlayer2_PostTask.Get();
-	const float aspect = static_cast<float>(target->m_width) / static_cast<float>(target->m_height);
-	const float scale = aspect / 1.7777778f;
-	const float height = static_cast<float>(target->m_height) * scale;
-	const float top = (static_cast<float>(target->m_height) - height) * 0.5f;
-	band->m_viewport.m_x = 0;
-	band->m_viewport.m_y = static_cast<unsigned short>(top);
-	band->m_viewport.m_width = static_cast<unsigned short>(target->m_width);
-	band->m_viewport.m_height = static_cast<unsigned short>(height);
-	band->m_viewport.m_scissorX = band->m_viewport.m_x;
-	band->m_viewport.m_scissorY = band->m_viewport.m_y;
-	band->m_viewport.m_scissorWidth = band->m_viewport.m_width;
-	band->m_viewport.m_scissorHeight = band->m_viewport.m_height;
+	MoviePlayer2_FitBand(g_MoviePlayer2_PostTask->m_viewport, target->m_width, target->m_height);
 	g_MoviePlayer2_PostTask->m_clear.m_flags = 0;
 	SlScenePostTask* const states = g_MoviePlayer2_PostTask.Get();
 	states->m_renderState.m_bits.m_depthEnable = 0;

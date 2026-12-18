@@ -83,8 +83,7 @@ namespace
 	}
 }
 
-// The scene's transforms start unrotated: the aspect of its definition and that aspect's inverse,
-// and the same against the current render list when it draws on top.
+// The scene's transforms start unrotated: the aspect of its definition and that aspect's inverse.
 CSceneEntry::CSceneEntry(const Siff::Object::SceneDefinition* definition, SiffLoadSet* data)
 {
 	m_height = 0;
@@ -118,24 +117,9 @@ CSceneEntry::CSceneEntry(const Siff::Object::SceneDefinition* definition, SiffLo
 	m_transforms[0].m_matrix[4] = aspect;
 	m_transforms[1].m_matrix[0] = 1.0f;
 	m_transforms[1].m_matrix[4] = 1.0f / aspect;
-	const SmoToolRenderList* const list = SiffObject_FindByLayer();
-	float inverse;
-	if (list == 0 || !list->m_onTop)
-	{
-		inverse = 1.0f;
-		m_transforms[2].m_matrix[0] = 1.0f;
-		m_transforms[2].m_matrix[4] = 1.0f;
-		m_transforms[3].m_matrix[0] = 1.0f;
-	}
-	else
-	{
-		const float listAspect = list->m_viewWidth / list->m_viewHeight / aspect;
-		m_transforms[2].m_matrix[0] = 1.0f;
-		m_transforms[2].m_matrix[4] = listAspect;
-		m_transforms[3].m_matrix[0] = 1.0f;
-		inverse = 1.0f / listAspect;
-	}
-	m_transforms[3].m_matrix[4] = inverse;
+	// (not in the original: transforms 2 and 3, the fit to the screen's shape and back, stay as they are, unscaled:
+	// the renderer fits the 16:9 area to the screen as it makes the vertices (SiffScreenFit.h). The original scaled
+	// the scene's y here by the display's aspect against the definition's, from the top edge.)
 	const Siff::Object::SceneObjectRef* entry = m_pDefinition->m_pObjects;
 	for (unsigned int i = 0; i < *m_pNumObjects; ++i)
 	{

@@ -127,7 +127,7 @@ float SeCameraPlane::DistanceTo(const SlSimdMath::SlVector4& point) const
 
 // The camera node starts with six empty frustum planes, identity view, projection and
 // view-projection matrices, a 60 degree field of view, a 16:9 aspect, planes at 0.1 and 20000,
-// unit half sizes, the perspective flag and the marker 0x0BADF00D. The camera manager makes the
+// unit half sizes and the perspective flag (the original: and the marker 0x0BADF00D). The camera manager makes the
 // default and the debug camera (named, flagged 0x40000).
 SeInstanceCameraNode::SeInstanceCameraNode()
 {
@@ -138,11 +138,23 @@ SeInstanceCameraNode::SeInstanceCameraNode()
 	m_fov = 60.0f;
 	m_cameraFlags.m_bSeInstanceCameraNodeFlags = 1;
 	m_aspect = 1.7777778f;
-	m_pad23C = 0x0BADF00D;
+	m_tallerView = 1.0f;
 	m_nearPlane = 0.1f;
 	m_farPlane = 20000.0f;
 	m_width = 1.0f;
 	m_height = 1.0f;
+}
+
+// Not in the original: the field of view is the vertical one of a 16:9 view. A narrower screen keeps that view's width
+// and sees more above and below (a wider one sees more at the sides, through its aspect).
+float SeInstanceCameraNode::GetViewFov() const
+{
+	if (!(m_tallerView > 1.0f && m_tallerView < 16.0f) || !(m_fov > 0.0f && m_fov < 180.0f))
+	{
+		return m_fov;
+	}
+	const double half = tan(static_cast<double>(m_fov) * 0.5 * static_cast<double>(kDegreesToRadians));
+	return static_cast<float>(2.0 * atan(half * static_cast<double>(m_tallerView)) / static_cast<double>(kDegreesToRadians));
 }
 
 // from the camera's world up and forward rows, both normalised, its side (forward x up), position, field of view in
@@ -159,7 +171,7 @@ void SeInstanceCameraNode::BuildFrustumPlanes()
 	const SlVector4 forward = Normalise3(SlVec(m_world.row[2]));
 	const SlVector4 side = Cross3(SlVec(forward), SlVec(up));
 	const SlVector4 position = SlVec(m_world.row[3]);
-	const float angle = static_cast<float>(m_fov * static_cast<double>(kDegreesToRadians));
+	const float angle = static_cast<float>(GetViewFov() * static_cast<double>(kDegreesToRadians));
 	const float half = angle * 0.5f;
 	// the double tan (one rounding into the float); the doubled tangent stays unrounded for both heights
 	const float tangent = static_cast<float>(tan(static_cast<double>(half)));
@@ -422,7 +434,7 @@ void SeInstanceCameraNode::BuildCameraMatrices(SlSimdMath::SlMatrix4& view, SlSi
 	SlSimdMath::SlMatrixStack::PushMatrix();
 	if (m_cameraFlags.m_perspective)
 	{
-		SlSimdMath::SlMatrixStack::PerspectiveRH(m_fov * kDegreesToRadians, m_aspect, m_nearPlane, m_farPlane, 0.0f, 0.0f);
+		SlSimdMath::SlMatrixStack::PerspectiveRH(GetViewFov() * kDegreesToRadians, m_aspect, m_nearPlane, m_farPlane, 0.0f, 0.0f);
 	}
 	else
 	{

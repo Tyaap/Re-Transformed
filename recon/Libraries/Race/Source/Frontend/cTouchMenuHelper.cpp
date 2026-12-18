@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/CurrentKeyFrameState.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SlInput/Common/SlGamepad.h"
@@ -398,8 +399,9 @@ void cTouchMenuHelper::Update(bool force)
 		SlInput::RefreshPower();
 	}
 	m_pTracker->Update(m_pPad);
-	const float x = static_cast<float>(m_pTracker->m_x / kTouchRange);
-	const float y = static_cast<float>(m_pTracker->m_y / kTouchRange);
+	float x = static_cast<float>(m_pTracker->m_x / kTouchRange);
+	float y = static_cast<float>(m_pTracker->m_y / kTouchRange);
+	SiffScreenFit::PointFromScreen(&x, &y);  // not in the original
 	const unsigned int events = m_pTracker->m_events;
 	if ((events & (SlSingleTouchTracker::kEvent_Pressed | SlSingleTouchTracker::kEvent_Released | SlSingleTouchTracker::kEvent_Down)) == 0)
 	{
@@ -882,6 +884,7 @@ void cMouseMenuHelper::Update(unsigned int force)
 	static_cast<SlMouse_Platform*>(m_pMouse)->GetPosition(kMouseChannel, &x, &y);
 	x = x / rangeX;
 	y = y / rangeY;
+	SiffScreenFit::PointFromScreen(&x, &y);  // not in the original
 	if (m_x != x || m_y != y)
 	{
 		m_x = x;

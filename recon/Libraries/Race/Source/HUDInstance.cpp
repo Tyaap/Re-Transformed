@@ -1,4 +1,5 @@
 #include "HUDInstance.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "EControlTypes.h"
 #include "CurrentKeyFrameState.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -321,8 +322,10 @@ void HUD_ScaleToRacerViewport(unsigned int, float* x, float* y, const Racer* rac
 	{
 		const float width = window->m_rect.m_width / 1000.0f;
 		const float height = window->m_rect.m_height / 1000.0f;
-		*x = *x * width;
-		*y = *y * height;
+		// (not in the original: in the units of the view's part of the HUD's 16:9 area)
+		const SiffScreenFit::Fit fit = SiffScreenFit::ForView(width, height);
+		*x = SiffScreenFit::FromScreen(*x * width, fit.m_x);
+		*y = SiffScreenFit::FromScreen(*y * height, fit.m_y);
 	}
 }
 
@@ -811,6 +814,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD_ScaleToRacerViewport(m_viewport, &x, &y, params[2].m_pRacer);
 			m_elements[HUDElement_SmallAirReticule]->Show(1);
 			m_elements[HUDElement_SmallAirReticule]->SetOverride2(x, y);
+			SumoTool_ShowBesideArea(g_HUDObjectNames[m_elements[HUDElement_SmallAirReticule]->m_eObjectID].m_hashes[m_viewport]);  // not in the original
 			// not in the original: drawn at the frame's time (ST_FramePositions.h)
 			SumoToolFrame_Track(g_HUDObjectNames[m_elements[HUDElement_SmallAirReticule]->m_eObjectID].m_hashes[m_viewport]);
 			CurrentKeyFrameState* const state = HUD_GetObjectState(m_viewport, 23);

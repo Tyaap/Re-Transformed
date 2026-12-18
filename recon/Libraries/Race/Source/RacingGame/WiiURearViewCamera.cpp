@@ -1,4 +1,5 @@
 #include "SeCore/Common/SeRTTI.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "WiiURearViewCamera.h"
 #include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/JumboMapHUD.h"
@@ -103,12 +104,13 @@ bool RearViewCamSTCB::RenderObject(unsigned int, const CCallbackObject*, const P
 	{
 		return true;
 	}
+	const SiffScreenFit::Fit fit = SiffScreenFit::ForDrawnWindow();  // not in the original
 	for (unsigned int i = 0; i < 4; ++i)
 	{
 		const PosData& from = vertices[i];
 		SlPrimVertex_PosColTex& to = packet.m_pVertices[i];
-		to.m_position[0] = from.m_x * 1000.0f;
-		to.m_position[1] = from.m_y * 1000.0f;
+		to.m_position[0] = SiffScreenFit::ToScreen(from.m_x, fit.m_x) * 1000.0f;
+		to.m_position[1] = SiffScreenFit::ToScreen(from.m_y, fit.m_y) * 1000.0f;
 		to.m_position[2] = 0.0f;
 		to.m_colour = SlColourStatic<SlColourRGBA>::WHITE.m_packed;
 		to.m_texCoord[0] = from.m_u;

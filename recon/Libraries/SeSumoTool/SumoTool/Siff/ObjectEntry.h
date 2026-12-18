@@ -149,5 +149,6 @@ static CObjectEntry::ActiveListNode*& GetPrevious(CObjectEntry::ActiveListNode* 
 	SiffTransform m_transform; // +0x104
 	char m_locked; // +0x130
 	bool m_paused; // +0x131
+	bool m_besideArea; // +0x132 (padding in the original) shown beside the 16:9 area too (SiffScreenFit.h)
 	CObjectEntry* m_pNextChild; // +0x134
 };

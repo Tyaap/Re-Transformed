@@ -23,9 +23,11 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/GouraudObject.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/GroupObject.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffKeyFrame.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/CScissorObject.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/TextureObject.h"
 #include "SeRender/Common/SeTexture.h"
+#include "SeRender/Common/SeWindow.h"
 #include "SeRender/Common/SePrimManager.h"
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlRender/Common/SlVertexStream.h"
@@ -327,6 +329,223 @@ void SiffRendererEm::Initialise_Materials()
 	SlRenderer::QueueFunctionTask(&InitMaterials_OnCreateRuntimeMaterialTask_AllInOnceGo, &self, 4);
 }
 
+namespace
+{
+	// Not in the original: how a quad is drawn beside the 16:9 area (SiffRendererEm_FitQuad)
+	struct QuadFade
+	{
+		bool m_hidden;
+		bool m_graded;           // the corners' positions decide the alpha over the quad
+		bool m_axes[2];          // the axes the area ends on before the screen does
+		float m_alpha;
+		float m_corners[4][2];   // in parts of the area
+	};
+
+	const unsigned int kFadeCells = 12;  // a graded quad's cells along each axis
+
+	// (not in the original) whether the object or a group around it is drawn beside the area
+	bool ShownBesideArea(const CObjectEntry* object)
+	{
+		for (; object != 0; object = object->m_pParentObject)
+		{
+			if (object->m_besideArea)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// (not in the original) the colour with its alpha scaled
+	unsigned int ScaleAlpha(unsigned int colour, float scale)
+	{
+		return scale >= 1.0f ? colour : (colour & 0x00FFFFFF) | static_cast<unsigned int>(static_cast<float>(colour >> 24) * scale + 0.5f) << 24;
+	}
+}
+
+// Not in the original: the fit of what is drawn now: a split screen view's window is drawn with its HUD from its corner
+SiffScreenFit::Fit SiffScreenFit::ForDrawnWindow()
+{
+	const SeWindowNode* const window = SeWindowManager::ms_pActiveWindow;
+	if (window == 0 || window->m_rect.m_width <= 0.0f || window->m_rect.m_height <= 0.0f)
+	{
+		return Current();
+	}
+	return ForView(window->m_rect.m_width / 1000.0f, window->m_rect.m_height / 1000.0f);
+}
+
+// Not in the original: a quad's corners from the 16:9 area to the screen (SiffScreenFit.h). A quad that covers the area
+// from edge to edge is made to reach the screen's edges: a background, a shade, a fade or a bar across the screen. A
+// picture over the whole area grows in both directions, so that it keeps its shape. A plain band across the area that
+// touches an edge with its long side (the menus' shades, a bar sliding in) reaches the screen's edge there too. What else
+// is drawn beside the area is faded out, unless the object is for the whole screen.
+static QuadFade SiffRendererEm_FitQuad(float (&corners)[4][2], const SiffRenderQuad& quad, const CObjectEntry& object)
+{
+	QuadFade fade;
+	fade.m_hidden = false;
+	fade.m_graded = false;
+	fade.m_alpha = 1.0f;
+	const SiffScreenFit::Fit fit = SiffScreenFit::ForDrawnWindow();
+	if (fit.None())
+	{
+		return fade;
+	}
+	const float kEdge = 0.002f;
+	const bool upright = fabsf(corners[0][0] - corners[3][0]) < kEdge && fabsf(corners[1][0] - corners[2][0]) < kEdge &&
+		fabsf(corners[0][1] - corners[1][1]) < kEdge && fabsf(corners[2][1] - corners[3][1]) < kEdge;
+	// (the quad worked on in parts of the area, 0..1: a split screen view's is half the size)
+	const SiffScreenFit::Axis axes[2] = { { fit.m_x.m_share, 1.0f }, { fit.m_y.m_share, 1.0f } };
+	const float sizes[2] = { fit.m_x.m_size, fit.m_y.m_size };
+	const float smaller = fit.m_x.m_share < fit.m_y.m_share ? fit.m_x.m_share : fit.m_y.m_share;
+	float low[2];
+	float high[2];
+	bool across[2];
+	for (int axis = 0; axis < 2; ++axis)
+	{
+		low[axis] = corners[0][axis] / sizes[axis];
+		high[axis] = low[axis];
+		for (int corner = 0; corner < 4; ++corner)
+		{
+			const float value = corners[corner][axis] / sizes[axis];
+			fade.m_corners[corner][axis] = value;
+			low[axis] = value < low[axis] ? value : low[axis];
+			high[axis] = value > high[axis] ? value : high[axis];
+		}
+		across[axis] = upright && low[axis] <= kEdge && high[axis] >= 1.0f - kEdge;
+	}
+	const bool picture = quad.m_pTexture != 0 && across[0] && across[1];
+	const bool anywhere = ShownBesideArea(&object);
+	for (int axis = 0; axis < 2; ++axis)
+	{
+		const float first = SiffScreenFit::First(axes[axis]);
+		const float last = SiffScreenFit::Last(axes[axis]);
+		const float size = high[axis] - low[axis];
+		float newLow = low[axis];
+		float newHigh = high[axis];
+		fade.m_axes[axis] = false;
+		if (picture)
+		{
+			newLow = (newLow - 0.5f) / smaller + 0.5f;
+			newHigh = (newHigh - 0.5f) / smaller + 0.5f;
+		}
+		else if (across[axis])
+		{
+			newLow = newLow < first ? newLow : first;
+			newHigh = newHigh > last ? newHigh : last;
+		}
+		else if (axes[axis].m_share != 1.0f && !anywhere)
+		{
+			const bool band = quad.m_pTexture == 0 && across[1 - axis] && size > 0.0f;
+			if (high[axis] <= 0.0f || low[axis] >= 1.0f)
+			{
+				fade.m_hidden = true;
+				return fade;
+			}
+			if (band && low[axis] <= kEdge)
+			{
+				// (sliding out, it is all off the screen when it is all off the area)
+				newHigh += low[axis] < 0.0f ? first * (-low[axis] / size) : 0.0f;
+				newLow = newLow < first ? newLow : first;
+			}
+			else if (band && high[axis] >= 1.0f - kEdge)
+			{
+				newLow += high[axis] > 1.0f ? (last - 1.0f) * ((high[axis] - 1.0f) / size) : 0.0f;
+				newHigh = newHigh > last ? newHigh : last;
+			}
+			else
+			{
+				fade.m_axes[axis] = true;
+				fade.m_alpha *= SiffScreenFit::InsideShare(low[axis], high[axis]);
+				fade.m_graded = fade.m_graded || SiffScreenFit::BesideFade(low[axis]) < 1.0f || SiffScreenFit::BesideFade(high[axis]) < 1.0f;
+			}
+		}
+		const bool moved = newLow != low[axis] || newHigh != high[axis];
+		const float middle = (low[axis] + high[axis]) * 0.5f;
+		for (int corner = 0; corner < 4; ++corner)
+		{
+			const float from = fade.m_corners[corner][axis];
+			const float value = moved ? (from < middle ? newLow : newHigh) : from;
+			corners[corner][axis] = SiffScreenFit::ToScreen(value, axes[axis]) * sizes[axis];
+		}
+	}
+	return fade;
+}
+
+// Not in the original: one corner value of a graded quad between its corners' values
+static float SiffRendererEm_Between(const float (&values)[4], float across, float down)
+{
+	const float top = values[0] + (values[1] - values[0]) * across;
+	const float bottom = values[3] + (values[2] - values[3]) * across;
+	return top + (bottom - top) * down;
+}
+
+// Not in the original: a quad that reaches out of the 16:9 area, its alpha going down with the distance from it: drawn as
+// a grid of cells over the corners (on the screen, with their colours, and their texture coordinates where it has any)
+template <class Vertex>
+static void SiffRendererEm_FillGraded(Vertex* vertices, unsigned int* indices, unsigned int base, const QuadFade& fade,
+	const float (&corners)[4][2], const unsigned int (&colours)[4], float depth, void (*texture)(Vertex&, const float (&)[4][2], float, float),
+	const float (&coords)[4][2])
+{
+	const unsigned int kRow = kFadeCells + 1;
+	for (unsigned int row = 0; row < kRow; ++row)
+	{
+		for (unsigned int column = 0; column < kRow; ++column)
+		{
+			const float across = static_cast<float>(column) / kFadeCells;
+			const float down = static_cast<float>(row) / kFadeCells;
+			Vertex& vertex = vertices[row * kRow + column];
+			float alpha = fade.m_alpha;
+			for (int axis = 0; axis < 2; ++axis)
+			{
+				const float screen[4] = { corners[0][axis], corners[1][axis], corners[2][axis], corners[3][axis] };
+				vertex.m_position[axis] = static_cast<float>(SiffRendererEm_Between(screen, across, down) * kPositionScale);
+				if (fade.m_axes[axis])
+				{
+					const float area[4] = { fade.m_corners[0][axis], fade.m_corners[1][axis], fade.m_corners[2][axis], fade.m_corners[3][axis] };
+					alpha *= SiffScreenFit::BesideFade(SiffRendererEm_Between(area, across, down));
+				}
+			}
+			vertex.m_position[2] = depth;
+			unsigned int colour = 0;
+			for (int shift = 0; shift < 32; shift += 8)
+			{
+				float part[4];
+				for (int corner = 0; corner < 4; ++corner)
+				{
+					part[corner] = static_cast<float>(colours[corner] >> shift & 0xFF);
+				}
+				colour |= static_cast<unsigned int>(SiffRendererEm_Between(part, across, down) + 0.5f) << shift;
+			}
+			vertex.m_colour = ScaleAlpha(colour, alpha);
+			if (texture != 0)
+			{
+				texture(vertex, coords, across, down);
+			}
+		}
+	}
+	for (unsigned int row = 0; row < kFadeCells; ++row)
+	{
+		for (unsigned int column = 0; column < kFadeCells; ++column)
+		{
+			const unsigned int corner = base + row * kRow + column;
+			const unsigned int cell[6] = { corner, corner + 1, corner + kRow + 1, corner, corner + kRow + 1, corner + kRow };
+			for (int i = 0; i < 6; ++i)
+			{
+				*indices++ = cell[i];
+			}
+		}
+	}
+}
+
+static void SiffRendererEm_GradedTexture(SlPrimVertex_PosColTex& vertex, const float (&coords)[4][2], float across, float down)
+{
+	for (int axis = 0; axis < 2; ++axis)
+	{
+		const float values[4] = { coords[0][axis], coords[1][axis], coords[2][axis], coords[3][axis] };
+		vertex.m_texCoord[axis] = SiffRendererEm_Between(values, across, down);
+	}
+}
+
 // Drawing an object's quad. The texture and Gouraud objects fill a quad from their data and state; its
 // corners go through the object's transform and, with a scissor, are clamped to the scissor's rectangle,
 // the texture coordinates and corner colours following them. Positions are drawn in thousandths.
@@ -367,12 +586,43 @@ void SiffRendererEm_DrawQuad(SiffRendererEm* renderer, const CObjectEntry& objec
 			}
 		}
 	}
+	// not in the original: the corners to the screen, and the quad's fade beside the 16:9 area
+	const QuadFade fade = SiffRendererEm_FitQuad(corners, quad, object);
+	if (fade.m_hidden)
+	{
+		return;
+	}
+	const unsigned int indexCount = fade.m_graded ? kFadeCells * kFadeCells * 6 : 6;
+	const unsigned int vertexCount = fade.m_graded ? (kFadeCells + 1) * (kFadeCells + 1) : 4;
+	unsigned int colours[4];
+	float coords[4][2] = { { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f } };
 	if (quad.m_pTexture == 0)
 	{
 		static SlPrimPacket_PosCol s_packet;
 		SeDefinitionMaterialNode* const material = quad.m_style != 0 ? renderer->m_materials[quad.m_style][0].Get() : g_SeMaterialManager_DebugPosColMaterial.Get();
-		if (SePrimManager::ms_pSE_RTTI_SINGLETON->GetPosColBuffer(material, SlPrimitiveType_TriangleList, 6, 4, s_packet, 1, 0, 0) == 0 || s_packet.m_pVertices == 0)
+		if (SePrimManager::ms_pSE_RTTI_SINGLETON->GetPosColBuffer(material, SlPrimitiveType_TriangleList, indexCount, vertexCount, s_packet, 1, 0, 0) == 0 || s_packet.m_pVertices == 0)
 		{
+			return;
+		}
+		for (int corner = 0; corner < 4; ++corner)
+		{
+			if (quad.m_pScissor != 0)
+			{
+				unsigned int top = quad.m_colours[0].m_packed;
+				unsigned int bottom = quad.m_colours[1].m_packed;
+				SlColour_Lerp(reinterpret_cast<unsigned char*>(&top), quad.m_colours[3].m_v, g_SiffRendererEm_QuadCorners[corner].m128_f32[1]);
+				SlColour_Lerp(reinterpret_cast<unsigned char*>(&bottom), quad.m_colours[2].m_v, g_SiffRendererEm_QuadCorners[corner].m128_f32[1]);
+				SlColour_Lerp(reinterpret_cast<unsigned char*>(&top), reinterpret_cast<const unsigned char*>(&bottom), g_SiffRendererEm_QuadCorners[corner].m128_f32[0]);
+				colours[corner] = top;
+			}
+			else
+			{
+				colours[corner] = quad.m_colours[corner].m_packed;
+			}
+		}
+		if (fade.m_graded)
+		{
+			SiffRendererEm_FillGraded<SlPrimVertex_PosCol>(s_packet.m_pVertices, s_packet.m_pIndices, s_packet.m_baseVertex, fade, corners, colours, quad.m_depth, 0, coords);
 			return;
 		}
 		for (int corner = 0; corner < 4; ++corner)
@@ -381,19 +631,7 @@ void SiffRendererEm_DrawQuad(SiffRendererEm* renderer, const CObjectEntry& objec
 			vertex.m_position[0] = static_cast<float>(corners[corner][0] * kPositionScale);
 			vertex.m_position[1] = static_cast<float>(corners[corner][1] * kPositionScale);
 			vertex.m_position[2] = quad.m_depth;
-			if (quad.m_pScissor != 0)
-			{
-				unsigned int top = quad.m_colours[0].m_packed;
-				unsigned int bottom = quad.m_colours[1].m_packed;
-				SlColour_Lerp(reinterpret_cast<unsigned char*>(&top), quad.m_colours[3].m_v, g_SiffRendererEm_QuadCorners[corner].m128_f32[1]);
-				SlColour_Lerp(reinterpret_cast<unsigned char*>(&bottom), quad.m_colours[2].m_v, g_SiffRendererEm_QuadCorners[corner].m128_f32[1]);
-				SlColour_Lerp(reinterpret_cast<unsigned char*>(&top), reinterpret_cast<const unsigned char*>(&bottom), g_SiffRendererEm_QuadCorners[corner].m128_f32[0]);
-				vertex.m_colour = top;
-			}
-			else
-			{
-				vertex.m_colour = quad.m_colours[corner].m_packed;
-			}
+			vertex.m_colour = ScaleAlpha(colours[corner], fade.m_alpha);
 		}
 		s_packet.m_pIndices[0] = s_packet.m_baseVertex;
 		s_packet.m_pIndices[1] = s_packet.m_baseVertex + 1;
@@ -405,7 +643,7 @@ void SiffRendererEm_DrawQuad(SiffRendererEm* renderer, const CObjectEntry& objec
 	}
 	SlPrimPacket_PosColTex packet;
 	// the texture is a temporary of the test: released once, after the whole condition (PC)
-	if (SePrimManager::ms_pSE_RTTI_SINGLETON->GetPosColTexBuffer(renderer->m_materials[quad.m_style][1].Get(), SlPrimitiveType_TriangleList, 6, 4, packet, 1,
+	if (SePrimManager::ms_pSE_RTTI_SINGLETON->GetPosColTexBuffer(renderer->m_materials[quad.m_style][1].Get(), SlPrimitiveType_TriangleList, indexCount, vertexCount, packet, 1,
 		SiffRendererEm_SetQuadTexture, quad.m_pTexture->m_pPackage->m_texture->GetTexture().Get()) == 0 || packet.m_pVertices == 0)
 	{
 		return;
@@ -414,21 +652,32 @@ void SiffRendererEm_DrawQuad(SiffRendererEm* renderer, const CObjectEntry& objec
 	const float vRange = quad.m_v[3] - quad.m_v[0];
 	for (int corner = 0; corner < 4; ++corner)
 	{
+		colours[corner] = quad.m_colours[corner].m_packed;
+		if (quad.m_pScissor != 0)
+		{
+			coords[corner][0] = uRange * g_SiffRendererEm_QuadCorners[corner].m128_f32[0] + quad.m_u[0];
+			coords[corner][1] = vRange * g_SiffRendererEm_QuadCorners[corner].m128_f32[1] + quad.m_v[0];
+		}
+		else
+		{
+			coords[corner][0] = quad.m_u[corner];
+			coords[corner][1] = quad.m_v[corner];
+		}
+	}
+	if (fade.m_graded)
+	{
+		SiffRendererEm_FillGraded<SlPrimVertex_PosColTex>(packet.m_pVertices, packet.m_pIndices, packet.m_baseVertex, fade, corners, colours, quad.m_depth, SiffRendererEm_GradedTexture, coords);
+		return;
+	}
+	for (int corner = 0; corner < 4; ++corner)
+	{
 		SlPrimVertex_PosColTex& vertex = packet.m_pVertices[corner];
 		vertex.m_position[0] = static_cast<float>(corners[corner][0] * kPositionScale);
 		vertex.m_position[1] = static_cast<float>(corners[corner][1] * kPositionScale);
 		vertex.m_position[2] = quad.m_depth;
-		vertex.m_colour = quad.m_colours[corner].m_packed;
-		if (quad.m_pScissor != 0)
-		{
-			vertex.m_texCoord[0] = uRange * g_SiffRendererEm_QuadCorners[corner].m128_f32[0] + quad.m_u[0];
-			vertex.m_texCoord[1] = vRange * g_SiffRendererEm_QuadCorners[corner].m128_f32[1] + quad.m_v[0];
-		}
-		else
-		{
-			vertex.m_texCoord[0] = quad.m_u[corner];
-			vertex.m_texCoord[1] = quad.m_v[corner];
-		}
+		vertex.m_colour = ScaleAlpha(colours[corner], fade.m_alpha);
+		vertex.m_texCoord[0] = coords[corner][0];
+		vertex.m_texCoord[1] = coords[corner][1];
 	}
 	packet.m_pIndices[0] = packet.m_baseVertex;
 	packet.m_pIndices[1] = packet.m_baseVertex + 1;
@@ -593,6 +842,11 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 		}
 		const float scaleX = font->m_scaleX * fit;
 		const float scaleY = font->m_scaleY;
+		// not in the original: to the screen, faded beside the 16:9 area (SiffScreenFit.h)
+		const SiffScreenFit::Fit screenFit = SiffScreenFit::ForDrawnWindow();
+		const bool anywhere = ShownBesideArea(object);
+		const bool fadeX = screenFit.m_x.m_share != 1.0f && !anywhere;
+		const bool fadeY = screenFit.m_y.m_share != 1.0f && !anywhere;
 		while (string != 0)
 		{
 			if (*string == 0)
@@ -677,7 +931,27 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 							maxX = corners[corner][0];
 						}
 					}
-					unsigned int got;
+					// (not in the original) the letter's share in the 16:9 area
+					float shown = 1.0f;
+					for (int axis = 0; axis < 2; ++axis)
+					{
+						if (axis == 0 ? fadeX : fadeY)
+						{
+							float low = corners[0][axis];
+							float high = corners[0][axis];
+							for (int corner = 1; corner < 4; ++corner)
+							{
+								low = corners[corner][axis] < low ? corners[corner][axis] : low;
+								high = corners[corner][axis] > high ? corners[corner][axis] : high;
+							}
+							const float size = axis == 0 ? screenFit.m_x.m_size : screenFit.m_y.m_size;
+							low /= size;
+							high /= size;
+							shown *= SiffScreenFit::InsideShare(low, high) * SiffScreenFit::BesideFade((low + high) * 0.5f);
+						}
+					}
+					unsigned int got = 0;
+					if (shown > 0.0f)
 					{
 						const SlResPtr<SlTexture> page = texture->m_pPackage->m_texture->GetTexture();
 						got = SePrimManager::ms_pSE_RTTI_SINGLETON->GetPosColTexBuffer(renderer->m_materials[text->m_style][1].Get(), SlPrimitiveType_TriangleList, 6, 4,
@@ -695,10 +969,10 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 						packet.m_pVertices[3].m_texCoord[1] = v1;
 						for (int corner = 3; corner >= 0; --corner)
 						{
-							packet.m_pVertices[corner].m_position[0] = static_cast<float>(corners[corner][0] * kPositionScale);
-							packet.m_pVertices[corner].m_position[1] = static_cast<float>(corners[corner][1] * kPositionScale);
+							packet.m_pVertices[corner].m_position[0] = static_cast<float>(SiffScreenFit::ToScreen(corners[corner][0], screenFit.m_x) * kPositionScale);
+							packet.m_pVertices[corner].m_position[1] = static_cast<float>(SiffScreenFit::ToScreen(corners[corner][1], screenFit.m_y) * kPositionScale);
 							packet.m_pVertices[corner].m_position[2] = 0.0f;
-							packet.m_pVertices[corner].m_colour = g_SiffRendererEm_TextColour.m_packed;
+							packet.m_pVertices[corner].m_colour = ScaleAlpha(g_SiffRendererEm_TextColour.m_packed, shown);
 							const CScissorObject* const target = static_cast<const CScissorObject*>(text->m_pTarget);
 							if (target != 0)
 							{
@@ -712,8 +986,8 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 									packet.m_pVertices[corner].m_texCoord[0] = u * uRange + packet.m_pVertices[0].m_texCoord[0];
 									const float v = (cy - corners[0][1]) * perHeight;
 									packet.m_pVertices[corner].m_texCoord[1] = v * vRange + packet.m_pVertices[0].m_texCoord[1];
-									packet.m_pVertices[corner].m_position[0] = static_cast<float>(cx * kPositionScale);
-									packet.m_pVertices[corner].m_position[1] = static_cast<float>(cy * kPositionScale);
+									packet.m_pVertices[corner].m_position[0] = static_cast<float>(SiffScreenFit::ToScreen(cx, screenFit.m_x) * kPositionScale);
+									packet.m_pVertices[corner].m_position[1] = static_cast<float>(SiffScreenFit::ToScreen(cy, screenFit.m_y) * kPositionScale);
 								}
 							}
 						}
@@ -733,7 +1007,9 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 			}
 			y = static_cast<float>(font->m_lineHeight) * scaleY + y;
 		}
-		if (!(maxX < 0.0f || 1.0 < minX || maxY < 0.0f || 1.0 < minY))
+		// (not in the original: on the screen, not only in its 16:9 area)
+		if (!(maxX < SiffScreenFit::First(screenFit.m_x) || SiffScreenFit::Last(screenFit.m_x) < minX ||
+			maxY < SiffScreenFit::First(screenFit.m_y) || SiffScreenFit::Last(screenFit.m_y) < minY))
 		{
 			const_cast<CTextObject*>(object)->m_onScreen = 1;
 			return;

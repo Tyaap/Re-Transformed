@@ -22,6 +22,7 @@
 #include "SeCore/Common/SeTickRate.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectManager.h"
 #include "ST_FramePositions.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
 #include <math.h>
 #include <stdlib.h>
@@ -554,6 +555,15 @@ namespace
 			}
 		}
 		g_SumoToolFader_saved = 0;
+	}
+}
+
+void SumoTool_ShowBesideArea(unsigned int hash)
+{
+	CObjectEntry* const object = g_object_manager.GetSmObject(hash);
+	if (object != 0)
+	{
+		object->m_besideArea = true;
 	}
 }
 

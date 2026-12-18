@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeTickRate.h"
@@ -434,11 +435,15 @@ namespace
 			return;
 		}
 		g_frameCursor.m_pObject = entry;
+		entry->m_besideArea = true;  // on the whole screen (SiffScreenFit.h)
 		g_frameCursor.m_pState = state;
 		g_frameCursor.m_x = state->m_x;
 		g_frameCursor.m_y = state->m_y;
-		state->m_x = x / g_MouseRangeX;
-		state->m_y = y / g_MouseRangeY;
+		x = x / g_MouseRangeX;
+		y = y / g_MouseRangeY;
+		SiffScreenFit::PointFromScreen(&x, &y);
+		state->m_x = x;
+		state->m_y = y;
 		entry->UpdateRenderProperties();  // its transforms remade from the place, as an animation's frame does
 	}
 }
@@ -1680,9 +1685,10 @@ void cFrontEndManager::UpdateControllers(unsigned int channel, bool held)
 		const unsigned int focus = SlInput::ms_uCurrentFocusChannel;
 		const float rangeX = g_MouseRangeX;
 		const float rangeY = g_MouseRangeY;
-		const float x = static_cast<SlMouse*>(mouse)->m_pMousePositions[mouse->GetCleanedFocusChannelRead(focus)].m_x;
-		const float y = static_cast<SlMouse*>(mouse)->m_pMousePositions[mouse->GetCleanedFocusChannelRead(focus)].m_y;
-		m_pMouseCursor->SetPosition(x / rangeX, y / rangeY, 1);
+		float x = static_cast<SlMouse*>(mouse)->m_pMousePositions[mouse->GetCleanedFocusChannelRead(focus)].m_x / rangeX;
+		float y = static_cast<SlMouse*>(mouse)->m_pMousePositions[mouse->GetCleanedFocusChannelRead(focus)].m_y / rangeY;
+		SiffScreenFit::PointFromScreen(&x, &y);  // not in the original
+		m_pMouseCursor->SetPosition(x, y, 1);
 		m_pMouseHelper->Update(0);
 		return;
 	}

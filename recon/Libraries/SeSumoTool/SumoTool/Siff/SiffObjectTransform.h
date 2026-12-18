@@ -4,6 +4,7 @@
 #include "ObjectEntry.h"
 #include "SceneEntry.h"
 #include "SiffTransform.h"
+#include "SiffScreenFit.h"
 #include <math.h>
 
 inline void SiffObject_UpdateTransform(CObjectEntry* object, float originX, float originY)
@@ -43,7 +44,8 @@ inline void SiffObject_UpdateTransform(CObjectEntry* object, float originX, floa
 }
 
 // The on-screen test of the textured and gouraud boxes: an unturned box (no skew in the transform) is on screen
-// while any part of it lies inside 0..1; a turned one always counts as on screen.
+// while any part of it lies inside 0..1 (not in the original: inside the screen, which reaches past the 16:9 area on
+// other shapes); a turned one always counts as on screen.
 inline void SiffObject_UpdateOnScreen(CObjectEntry* object, float width, float height)
 {
 	object->m_onScreen = 1;
@@ -59,7 +61,9 @@ inline void SiffObject_UpdateOnScreen(CObjectEntry* object, float width, float h
 	const float centreX = m[0] * halfWidth + m[1] * halfHeight + m[2];
 	const float extentX = fabsf(m[0]) * halfWidth;
 	const float extentY = halfHeight * fabsf(m[4]);
-	if (extentX + centreX < 0.0f || centreX - extentX > 1.0f || extentY + centreY < 0.0f || centreY - extentY > 1.0f)
+	const SiffScreenFit::Fit fit = SiffScreenFit::Current();
+	if (extentX + centreX < SiffScreenFit::First(fit.m_x) || centreX - extentX > SiffScreenFit::Last(fit.m_x) ||
+		extentY + centreY < SiffScreenFit::First(fit.m_y) || centreY - extentY > SiffScreenFit::Last(fit.m_y))
 	{
 		object->m_onScreen = 0;
 		return;

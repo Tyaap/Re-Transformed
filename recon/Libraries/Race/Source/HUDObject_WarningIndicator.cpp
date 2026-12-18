@@ -1,4 +1,5 @@
 #include "CurrentKeyFrameState.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "ToolSceneManager.h"
 #include "HUDObject_WarningIndicator.h"
 #include "HUDObjectNames.h"
@@ -223,6 +224,7 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 	reticleState->m_scaleY = scale;
 	ToolSceneManager()->SetOverrideType(g_HUDObjectNames[HUD::HUD_OBJ_VEHICLE_LOCK_ON].m_hashes[m_viewColumn],
 		static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation | OverrideType_Scale | OverrideType_Alpha));
+	SumoTool_ShowBesideArea(g_HUDObjectNames[HUD::HUD_OBJ_VEHICLE_LOCK_ON].m_hashes[m_viewColumn]);  // not in the original
 	// not in the original: the ring drawn at the frame's time (ST_FramePositions.h)
 	SumoToolFrame_Track(g_HUDObjectNames[HUD::HUD_OBJ_VEHICLE_LOCK_ON].m_hashes[m_viewColumn],
 		SumoToolFrame_Position | SumoToolFrame_Rotation | SumoToolFrame_Scale);
@@ -417,6 +419,7 @@ void HUD::HUDObject_IncomingMarker::SetParams(const HUD::WarningIndicatorParams&
 			object = g_HUDObjectNames[m_object].m_hashes[m_view];
 			scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			overrideType = 0x18E;
+			SumoTool_ShowBesideArea(object);  // not in the original
 			// not in the original: the marker drawn at the frame's time (ST_FramePositions.h)
 			SumoToolFrame_Track(object, SumoToolFrame_Position | SumoToolFrame_Rotation | SumoToolFrame_Scale);
 		}

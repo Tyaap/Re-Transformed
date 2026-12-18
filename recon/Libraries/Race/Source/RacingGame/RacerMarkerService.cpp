@@ -652,7 +652,7 @@ static float RacerMarkers_CalcEdgeFade(const SlSimdMath::SlVector4& worldPos, Se
 	using namespace SlSimdMath;
 	const SlMatrix4& cameraWorld = RacerMarkers_CameraWorld(camera);
 	const SlVec d = SlVec(worldPos) - SlVec(cameraWorld.row[3]);
-	const float halfV = camera->m_fov * 0.5f;
+	const float halfV = camera->GetViewFov() * 0.5f;  // (the original: m_fov)
 	const float halfH = camera->m_aspect * halfV;
 
 	const SlVec upAxis(cameraWorld.row[1]);

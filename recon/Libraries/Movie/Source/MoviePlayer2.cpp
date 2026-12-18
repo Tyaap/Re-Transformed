@@ -1,4 +1,5 @@
 #include "ExternalLibraries/cri/dev_libs/CriMovie/src/CriMvEasy/crimveasy_player.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "ExternalLibraries/cri/samples/crimovie/simple_playback/CriSmpMvFileReaderWin32fsLoc.h"
 #include "ExternalLibraries/cri/samples/crimovie/simple_playback/CriSmpMvSoundPc.h"
 #include "ExternalLibraries/cri/samples/crimovie/simple_playback/CriSmpMvSystemTimerLoc.h"
@@ -142,6 +143,23 @@ void MoviePlayer2::RemoveSceneTask(SlRenderContext& context, const SlSceneRef<Sl
 	MoviePlayer2::ms_pRenderTask = SlSceneRef<SlScenePostTask>();
 }
 
+// Not in the original: the movie's picture on a screen of any shape, 16:9 and as large as fits, in the middle. (The
+// original fitted it to the width, so a screen wider than 16:9 cut it off above and below.)
+void MoviePlayer2_FitBand(SlViewport& viewport, unsigned int width, unsigned int height)
+{
+	const SiffScreenFit::Fit fit = SiffScreenFit::ForAspect(static_cast<float>(width) / static_cast<float>(height));
+	const unsigned int across = static_cast<unsigned int>(static_cast<float>(width) * fit.m_x.m_share + 0.5f);
+	const unsigned int down = static_cast<unsigned int>(static_cast<float>(height) * fit.m_y.m_share + 0.5f);
+	viewport.m_x = static_cast<unsigned short>((width - across) / 2);
+	viewport.m_y = static_cast<unsigned short>((height - down) / 2);
+	viewport.m_width = static_cast<unsigned short>(across);
+	viewport.m_height = static_cast<unsigned short>(down);
+	viewport.m_scissorX = viewport.m_x;
+	viewport.m_scissorY = viewport.m_y;
+	viewport.m_scissorWidth = viewport.m_width;
+	viewport.m_scissorHeight = viewport.m_height;
+}
+
 // the task draws on the render node's current target, its picture in a 16:9 band
 void MoviePlayer2::CheckResize(SlRenderContext& context, void*)
 {
@@ -155,30 +173,7 @@ void MoviePlayer2::CheckResize(SlRenderContext& context, void*)
 	{
 		MoviePlayer2::ms_pRenderTask->SetColourTexture(0, target);
 	}
-	float height = static_cast<float>(target->m_height);
-	float top = 0.0f;
-	if (g_SlDisplay_isWidescreen != 1)
-	{
-		height = static_cast<float>(target->m_height) * (static_cast<float>(target->m_width) / static_cast<float>(target->m_height) / 1.7777778f);
-		top = (static_cast<float>(target->m_height) - height) * 0.5f;
-		if (top < 0.0f)
-		{
-			height = top + height;
-			top = 0.0f;
-		}
-	}
-	SlScenePostTask* const task = MoviePlayer2::ms_pRenderTask.Get();
-	const int width = target->m_width;
-	task->m_viewport.m_x = 0;
-	const unsigned short y = static_cast<unsigned short>(top);
-	task->m_viewport.m_y = y;
-	task->m_viewport.m_width = static_cast<unsigned short>(width);
-	const unsigned short h = static_cast<unsigned short>(height);
-	task->m_viewport.m_height = h;
-	task->m_viewport.m_scissorX = task->m_viewport.m_x;
-	task->m_viewport.m_scissorY = y;
-	task->m_viewport.m_scissorWidth = static_cast<unsigned short>(width);
-	task->m_viewport.m_scissorHeight = h;
+	MoviePlayer2_FitBand(MoviePlayer2::ms_pRenderTask->m_viewport, target->m_width, target->m_height);
 }
 
 // the movie's resize and frame update queued as render tasks

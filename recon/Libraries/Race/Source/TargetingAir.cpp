@@ -1,4 +1,5 @@
 #include "TargetingAir.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "Inventory.h"
 #include "Libraries/Race/Source/RacingGame/ViewportOverlayNode.h"
 #include "Racer.h"
@@ -180,7 +181,7 @@ void TargetingAir::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
 		}
 	}
 	const float boxWidth = GameDatabase::m_HUDSetup->m_reticuleSize;
-	const float boxHeight = static_cast<float>(boxWidth * 1.7777778f);
+	const float boxHeight = boxWidth * SeWindowManager_GetDefaultAspect();  // (the original: 16:9 always)
 	const float left = data->m_reticle.X() - boxWidth * 0.5f;
 	const float right = data->m_reticle.X() + boxWidth * 0.5f;
 	const float top = data->m_reticle.Y() - boxHeight * 0.5f;

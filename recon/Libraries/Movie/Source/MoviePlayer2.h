@@ -31,4 +31,6 @@ public:
 	static void Update();  // 0x00723550
 };
 
+class SlViewport;
+void MoviePlayer2_FitBand(SlViewport& viewport, unsigned int width, unsigned int height);  // not in the original
 extern bool g_MoviePlayer2_RenderReady;  // 0x00BD6B7A (MoviePlayer2.cpp)

@@ -1193,7 +1193,7 @@ static_assert(offsetof(SeInstanceCameraNode, m_farPlane) == 0x22C, "layout of Se
 static_assert(offsetof(SeInstanceCameraNode, m_width) == 0x230, "layout of SeInstanceCameraNode");
 static_assert(offsetof(SeInstanceCameraNode, m_height) == 0x234, "layout of SeInstanceCameraNode");
 static_assert(offsetof(SeInstanceCameraNode, m_cameraFlags) == 0x238, "layout of SeInstanceCameraNode");
-static_assert(offsetof(SeInstanceCameraNode, m_pad23C) == 0x23C, "layout of SeInstanceCameraNode");
+static_assert(offsetof(SeInstanceCameraNode, m_tallerView) == 0x23C, "layout of SeInstanceCameraNode");
 static_assert(offsetof(SeInstanceCameraNode, m_frustumPlanes) == 0x240, "layout of SeInstanceCameraNode");
 static_assert(sizeof(SeInstanceCameraNode::Flags) == 0x4, "layout of SeInstanceCameraNode::Flags");
 static_assert(offsetof(SeInstanceCameraNode::Flags, m_bSeInstanceCameraNodeFlags) == 0x0, "layout of SeInstanceCameraNode::Flags");

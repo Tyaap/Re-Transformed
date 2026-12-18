@@ -3,6 +3,7 @@
 // and places the object at the middle of the rectangle. Update hides it again while no target is locked (m_lockState
 // 0).
 #include "CurrentKeyFrameState.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "ToolSceneManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "GameDatabase.h"
@@ -100,6 +101,7 @@ namespace HUD
 
 		object = g_HUDObjectNames[m_reticuleObjectID].m_hashes[m_viewColumn];
 		ToolSceneManager()->SetOverrideType(object, OverrideType_Position);
+		SumoTool_ShowBesideArea(object);  // not in the original
 		SumoToolFrame_Track(object);  // not in the original: drawn at the frame's time (ST_FramePositions.h)
 	}
 

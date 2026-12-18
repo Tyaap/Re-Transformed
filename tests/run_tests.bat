@@ -15,5 +15,5 @@ set "PATH=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer;%PATH%"
 call "%SART_VCVARS%" >nul 2>&1 || exit /b 1
 set "OUT=%SART_ROOT%\build\tests"
 if not exist "%OUT%" mkdir "%OUT%"
-cl /nologo /W4 /WX /EHsc /O2 /arch:SSE2 /fp:precise /I "%SART_ROOT%\recon\ATG\SumoEngine\Sdk" "%~dp0uncapped\test_uncapped.cpp" /Fo"%OUT%\\" /Fe"%OUT%\test_uncapped.exe" || exit /b 1
+cl /nologo /W4 /WX /EHsc /O2 /arch:SSE2 /fp:precise /I "%SART_ROOT%\recon\ATG\SumoEngine\Sdk" /I "%SART_ROOT%\recon" "%~dp0uncapped\test_uncapped.cpp" /Fo"%OUT%\\" /Fe"%OUT%\test_uncapped.exe" || exit /b 1
 "%OUT%\test_uncapped.exe"

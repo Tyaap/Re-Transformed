@@ -1,4 +1,5 @@
 #include "SeCore/Common/SeRTTI.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeCore/Common/SeBaseClass.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
@@ -502,6 +503,15 @@ void SeInstanceViewportOverlayNode::OnAddedToGraph()
 	SlRenderer::AddRenderTask(this, &SeInstanceViewportOverlayNode::OnAddToSceneManagerTask, 0, 0);
 }
 
+// Not in the original: a place in a view, in thousandths of the screen off the view's corner, to the HUD's units there
+// (SiffScreenFit.h)
+static void ViewportOverlay_ToHud(const SeWindowNode* window, float* x, float* y)
+{
+	const SiffScreenFit::Fit fit = SiffScreenFit::ForView(window->m_rect.m_width / 1000.0f, window->m_rect.m_height / 1000.0f);
+	*x = SiffScreenFit::FromScreen(*x / 1000.0f, fit.m_x) * 1000.0f;
+	*y = SiffScreenFit::FromScreen(*y / 1000.0f, fit.m_y) * 1000.0f;
+}
+
 void SeInstanceViewportOverlayNode::SendHudMessages(unsigned int view)
 {
 	if (m_updateData[view].m_reticleActive != 0)
@@ -509,6 +519,7 @@ void SeInstanceViewportOverlayNode::SendHudMessages(unsigned int view)
 		HUD::MsgParam params[3];
 		params[0].m_float = m_updateData[view].m_reticle.X();
 		params[1].m_float = m_updateData[view].m_reticle.Y();
+		ViewportOverlay_ToHud(m_updateData[view].m_pWindow, &params[0].m_float, &params[1].m_float);
 		params[2].m_int = m_updateData[view].m_pReticleTarget != 0;
 		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_RETICULE_SHOW, view, params, 0);
 	}
@@ -522,12 +533,14 @@ void SeInstanceViewportOverlayNode::SendHudMessages(unsigned int view)
 		TargetGroupMessage message;
 		message.m_x = group.m_position.X();
 		message.m_y = group.m_position.Y();
+		ViewportOverlay_ToHud(m_updateData[view].m_pWindow, &message.m_x, &message.m_y);
 		message.m_highlighted = group.m_highlighted != 0;
 		message.m_count = group.m_count;
 		for (unsigned int i = 0; i < static_cast<unsigned int>(group.m_count) && i < 5; ++i)
 		{
 			message.m_points[i][0] = group.m_points[i].X();
 			message.m_points[i][1] = group.m_points[i].Y();
+			ViewportOverlay_ToHud(m_updateData[view].m_pWindow, &message.m_points[i][0], &message.m_points[i][1]);
 			message.m_values[i] = group.m_pointValues[i];
 		}
 		HUD::MsgParam param;
@@ -545,6 +558,8 @@ void SeInstanceViewportOverlayNode::SendHudMessages(unsigned int view)
 		message.m_y = m_updateData[view].m_targeting.m_screen.Y();
 		message.m_x2 = m_updateData[view].m_targeting.m_screen2.X();
 		message.m_y2 = m_updateData[view].m_targeting.m_screen2.Y();
+		ViewportOverlay_ToHud(m_updateData[view].m_pWindow, &message.m_x, &message.m_y);
+		ViewportOverlay_ToHud(m_updateData[view].m_pWindow, &message.m_x2, &message.m_y2);
 		message.m_value = m_updateData[view].m_targeting.m_value;
 		HUD::MsgParam param;
 		param.m_pData = &message;

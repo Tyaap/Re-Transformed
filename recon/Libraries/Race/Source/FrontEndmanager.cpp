@@ -1,4 +1,5 @@
 #include "FrontEndManager.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "ToolSceneManager.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SlInput/Common/SlGamepad.h"
@@ -417,8 +418,12 @@ void FrontEndManager::OnUpdate()
 			break;
 		}
 		m_tracker.Update(pad);
-		const float x = m_tracker.m_x;
-		const float y = m_tracker.m_y;
+		// (not in the original: in the units of the screens' 16:9 area)
+		float x = m_tracker.m_x / kTouchScale;
+		float y = m_tracker.m_y / kTouchScale;
+		SiffScreenFit::PointFromScreen(&x, &y);
+		x *= kTouchScale;
+		y *= kTouchScale;
 		if (pressed && (m_tracker.m_events & (SlSingleTouchTracker::kEvent_Tapped | SlSingleTouchTracker::kEvent_Released | SlSingleTouchTracker::kEvent_Reset)) != 0)
 		{
 			// released: on the selected item, it is called

@@ -1,4 +1,5 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "ToolSceneManager.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "CurrentKeyFrameState.h"
@@ -670,6 +671,7 @@ namespace HUD
 			OverrideType_Depth));
 		// not in the original: drawn at the frame's time (placed at each display frame: moved along its 60 Hz screen
 		// velocity only while the HUD updates with the tick, SeTickRate::g_hudPerFrame)
+		SumoTool_ShowBesideArea(ObjectHash(this, m_eObjectID));
 		if (SeTickRate::g_hudPerFrame == 0)
 		{
 			SumoToolFrame_Track(ObjectHash(this, m_eObjectID));
@@ -814,6 +816,7 @@ namespace HUD
 			static_cast<OverrideType>(OverrideType_Position | OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
 		// not in the original: drawn at the frame's time (placed over the car as each display frame draws it:
 		// RacerMarkers_FrameUpdate; moved along its 60 Hz screen velocity only while the HUD updates with the tick)
+		SumoTool_ShowBesideArea(ObjectHash(this, m_eObjectID));
 		if (SeTickRate::g_hudPerFrame == 0)
 		{
 			SumoToolFrame_Track(ObjectHash(this, m_eObjectID));
@@ -886,10 +889,14 @@ namespace HUD
 		const HUD::ScreenRect* const view = static_cast<const HUD::ScreenRect*>(rect);
 		const float viewWidth = view->m_width;
 		const float viewHeight = view->m_height;
-		const float left = inset * viewWidth;
-		const float top = inset * viewHeight;
-		const float right = viewWidth * (1.0f - left);
-		const float bottom = (1.0f - top) * viewHeight;
+		// (not in the original: the safe area's edges taken to the HUD's units, as the position is)
+		const SiffScreenFit::Fit fit = SiffScreenFit::ForView(viewWidth, viewHeight);
+		const float screenLeft = inset * viewWidth;
+		const float screenTop = inset * viewHeight;
+		const float left = SiffScreenFit::FromScreen(screenLeft, fit.m_x);
+		const float top = SiffScreenFit::FromScreen(screenTop, fit.m_y);
+		const float right = SiffScreenFit::FromScreen(viewWidth * (1.0f - screenLeft), fit.m_x);
+		const float bottom = SiffScreenFit::FromScreen((1.0f - screenTop) * viewHeight, fit.m_y);
 		const float rightReach = heightAlongX < 0.0f ? 0.0f : heightAlongX;
 		float maxX = right - sqrtf(widthAlongX * widthAlongX + rightReach * rightReach);
 		maxX = maxX < left ? left : (maxX > right ? right : maxX);
@@ -906,37 +913,27 @@ namespace HUD
 		*x = *x < minX ? minX : (*x > maxX ? maxX : *x);
 	}
 
-	void HUDObject_NameTag::GetScreenSpacePositions(float& x, float& y, void* rect, Racer* racer, int column, HUD::ObjectID object)
+	// A place in the racer's view to the HUD's units, under the view's corner, and the view's rectangle on the screen.
+	// (not in the original: through the fit of the HUD's 16:9 area to the screen (SiffScreenFit.h), in place of the
+	// scene's vertical scale; the rectangle stays in screen units)
+	void HUDObject_NameTag::GetScreenSpacePositions(float& x, float& y, void* rect, Racer* racer, int, HUD::ObjectID)
 	{
-		float inverseScale = 0.0f;
-		const unsigned int hash = g_HUDObjectNames[static_cast<int>(object)].m_hashes[column];
-		const CObjectEntry* const entry = ToolSceneManager()->GetSumoObject(hash);
-		if (entry != 0)
-		{
-			// the scene's vertical scale (its third transform's y scale)
-			inverseScale = entry->m_pScene->m_transforms[2].m_matrix[4];
-			if (inverseScale != 0.0f)
-			{
-				inverseScale = 1.0f / inverseScale;
-			}
-		}
 		const SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer).Get());
 		const SeWindowNode* const window = viewport.Get();
 		if (window != 0)
 		{
 			const float width = window->m_rect.m_width / 1000.0f;
 			const float height = window->m_rect.m_height / 1000.0f;
-			x = width * x;
-			y = inverseScale * (height * y);
+			const SiffScreenFit::Fit fit = SiffScreenFit::ForView(width, height);
+			x = SiffScreenFit::FromScreen(width * x, fit.m_x);
+			y = SiffScreenFit::FromScreen(height * y, fit.m_y);
 			if (rect != 0)
 			{
-				const float left = window->m_rect.m_left / 1000.0f;
-				const float top = window->m_rect.m_top / 1000.0f;
 				HUD::ScreenRect* const view = static_cast<HUD::ScreenRect*>(rect);
-				view->m_left = left;
-				view->m_top = top;
+				view->m_left = window->m_rect.m_left / 1000.0f;
+				view->m_top = window->m_rect.m_top / 1000.0f;
 				view->m_width = width;
-				view->m_height = height * inverseScale;
+				view->m_height = height;
 			}
 		}
 	}

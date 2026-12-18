@@ -818,6 +818,7 @@ namespace
 		SlSimdMath::SlMatrix4 projection;
 		SlSimdMath::SlMatrix4 viewProjection;
 		camera->BuildCameraMatrices(view, projection, viewProjection);
+		const float viewFov = camera->GetViewFov();
 		SlSimdMath::CopyMatrix(camera->m_world, saved);
 		SeWindowCamera_SetValues(camera, savedValues);
 		{
@@ -854,7 +855,7 @@ namespace
 		{
 			payload->m_projection = 0;
 			payload->m_aspect = values[kCameraAspect];
-			payload->m_fovY = values[kCameraFov] * kDegreesToRadians;
+			payload->m_fovY = viewFov * kDegreesToRadians;
 		}
 		payload->m_near = values[kCameraNear];
 		payload->m_far = values[kCameraFar];
@@ -1182,7 +1183,10 @@ void SeWindowManager::OnUpdate()
 		if (window->m_bAutoAspectCamera)
 		{
 			const float size = window->m_rect.m_width / window->m_rect.m_height;
-			camera->SetAspect(SeWindowManager_GetDefaultAspect() * size * window->m_aspectScale);
+			const float screen = SeWindowManager_GetDefaultAspect();
+			camera->SetAspect(screen * size * window->m_aspectScale);
+			// not in the original: a narrower screen than 16:9 keeps the width of the 16:9 view (GetViewFov)
+			camera->m_tallerView = !window->m_bNoPresent && screen < 16.0f / 9.0f ? 16.0f / 9.0f / screen : 1.0f;
 		}
 		// the camera read from the window again after the aspect
 		const SeGraphNode* const parent = window->m_pCamera.Get()->GetParent().Get();
@@ -1209,7 +1213,7 @@ void SeWindowNode::UpdateRenderThreadCamera(SePtr<SeInstanceCameraNode> camera)
 	{
 		payload->m_projection = 0;
 		payload->m_aspect = node->m_aspect;
-		payload->m_fovY = node->m_fov * kDegreesToRadians;
+		payload->m_fovY = node->GetViewFov() * kDegreesToRadians;
 	}
 	payload->m_near = node->m_nearPlane;
 	payload->m_far = node->m_farPlane;

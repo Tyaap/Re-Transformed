@@ -109,6 +109,7 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EB1958
 
 	void SetAspect(float);  // 0x0053CFC0
+	float GetViewFov() const;  // not in the original: the vertical field of view drawn (degrees)
 	SeInstanceCameraNode();  // 0x0053D280
 	void BuildCameraMatrices(SlSimdMath::SlMatrix4&, SlSimdMath::SlMatrix4&, SlSimdMath::SlMatrix4&) const;  // 0x0053D3C0
 	void BuildFrustumPlanes();  // 0x0053D520
@@ -125,6 +126,8 @@ public:
 	float m_width; // +0x230
 	float m_height; // +0x234
 	Flags m_cameraFlags; // +0x238
-	unsigned int m_pad23C; // +0x23C
+	// not in the original (padding there, 0x0BADF00D): how much taller the view is than the field of view gives, on a
+	// screen narrower than 16:9 (SeWindowManager's update sets it; a value below 1, such as the padding's, counts as 1)
+	float m_tallerView; // +0x23C
 	SeCameraPlane m_frustumPlanes[6]; // +0x240
 };

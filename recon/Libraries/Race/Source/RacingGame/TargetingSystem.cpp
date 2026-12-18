@@ -1,6 +1,7 @@
 // The targeting service follows the racer's locator on the ground weapons and draws a box around
 // the racer it has picked. It keeps its owner twice: as the service object and in the locator.
 #include "CameraManager.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "CollisionTypes.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "RaceHandler.h"
@@ -317,7 +318,7 @@ void TargetingSystem::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
 	}
 
 	const float minWidth = s_minBoxWidth;
-	const float minHeight = static_cast<float>(minWidth * 1.7777778f);
+	const float minHeight = minWidth * SeWindowManager_GetDefaultAspect();  // (the original: 16:9 always)
 	SlVec(((SlVec(boxMax) - SlVec(boxMin)) / SlVec::Splat(2.0f) + SlVec(boxMin)).m).Store(data->m_targeting.m_point);
 
 	SlVector4 screen = SlVec(boxMin.X(), boxMax.Y(), 0.0f, 0.0f);

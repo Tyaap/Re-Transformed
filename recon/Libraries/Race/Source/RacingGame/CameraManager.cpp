@@ -499,7 +499,9 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 			params.m_unknown5C = 1;
 			params.m_clearDepth = 1;
 			params.m_clearStencil = 1;
-			params.m_notWidescreen = g_SlDisplay_isWidescreen != 1;
+			// (not in the original: the view fills its part of a screen of any shape; the original kept 16:9 views
+			// on other displays (m_notWidescreen), cut off above and below on a wider one)
+			params.m_notWidescreen = 0;
 			params.m_clearAll = 0;
 			m_viewportWindows[i] = SeWindowNode::Create(params);
 			m_viewportWindows[i]->m_bFlip3DWindingEnabled = mirrored;

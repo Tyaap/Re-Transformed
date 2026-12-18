@@ -3,6 +3,7 @@
 #include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeFrameScheduler.h"
 #include "SeCore/Common/SeInterpolation.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -17,6 +18,13 @@ unsigned int SeTickRate::g_statBlendSends = 0;
 unsigned int SeTickRate::g_statTrackedNodes = 0;
 unsigned int SeTickRate::g_statRace = 0;
 unsigned int SeTickRate::g_clockSteps = 0;
+
+float g_testAspect = 16.0f / 9.0f;
+
+float SeWindowManager_GetDefaultAspect()
+{
+	return g_testAspect;
+}
 
 namespace
 {
@@ -702,6 +710,53 @@ namespace
 			CHECK(set.Count() == 0);
 		}
 	}
+
+	// The 2D screens' fit (SiffScreenFit.h): 16:9 and in the middle of the screen, or of a split screen view, on every shape
+	void TestScreenFit()
+	{
+		const float aspects[] = { 5.0f / 4.0f, 4.0f / 3.0f, 1.6f, 1366.0f / 768.0f, 16.0f / 9.0f, 7.0f / 3.0f, 32.0f / 9.0f };
+		const float views[][2] = { { 1.0f, 1.0f }, { 1.0f, 0.5f }, { 0.5f, 0.5f } };
+		for (unsigned int a = 0; a < sizeof(aspects) / sizeof(aspects[0]); ++a)
+		{
+			g_testAspect = aspects[a];
+			for (unsigned int v = 0; v < 3; ++v)
+			{
+				const SiffScreenFit::Fit fit = SiffScreenFit::ForView(views[v][0], views[v][1]);
+				const SiffScreenFit::Axis axes[2] = { fit.m_x, fit.m_y };
+				float length[2];
+				for (int axis = 0; axis < 2; ++axis)
+				{
+					const float size = axes[axis].m_size;
+					CHECK(size == views[v][axis]);
+					const float low = SiffScreenFit::ToScreen(0.0f, axes[axis]);
+					const float high = SiffScreenFit::ToScreen(size, axes[axis]);
+					CHECK(low >= -1e-6f && high <= size + 1e-6f);
+					CHECK(Near(low, size - high, 1e-6));  // as much room on both sides
+					CHECK(Near(SiffScreenFit::ToScreen(SiffScreenFit::First(axes[axis]), axes[axis]), 0.0, 1e-5));
+					CHECK(Near(SiffScreenFit::ToScreen(SiffScreenFit::Last(axes[axis]), axes[axis]), size, 1e-5));
+					for (float value = -0.5f; value <= 1.5f; value += 0.125f)
+					{
+						CHECK(Near(SiffScreenFit::FromScreen(SiffScreenFit::ToScreen(value, axes[axis]), axes[axis]), value, 1e-5));
+					}
+					length[axis] = (high - low) / size;
+				}
+				// the area's shape is 16:9 of the view's own parts, and it reaches the edges along one axis
+				CHECK(Near(length[0] * aspects[a] / length[1], SiffScreenFit::kDesignAspect, 0.005));
+				CHECK(length[0] == 1.0f || length[1] == 1.0f);
+			}
+		}
+		g_testAspect = 16.0f / 9.0f;
+		CHECK(SiffScreenFit::Current().None());
+		float x = 0.3f;
+		float y = 0.7f;
+		SiffScreenFit::PointFromScreen(&x, &y);
+		CHECK(x == 0.3f && y == 0.7f);
+		CHECK(SiffScreenFit::BesideFade(0.5f) == 1.0f && SiffScreenFit::BesideFade(-0.03f) == 1.0f);
+		CHECK(SiffScreenFit::BesideFade(-0.08f) == 0.0f && SiffScreenFit::BesideFade(1.2f) == 0.0f);
+		CHECK(SiffScreenFit::InsideShare(0.2f, 0.4f) == 1.0f && SiffScreenFit::InsideShare(-0.5f, 1.5f) == 1.0f);
+		CHECK(SiffScreenFit::InsideShare(1.0f, 1.2f) == 0.0f && SiffScreenFit::InsideShare(-0.3f, 0.0f) == 0.0f);
+		CHECK(Near(SiffScreenFit::InsideShare(0.98f, 1.2f), 0.5, 1e-4));
+	}
 }
 
 int main()
@@ -726,6 +781,7 @@ int main()
 	TestSetLifecycle();
 	TestSetOwed();
 	TestSetMany();
+	TestScreenFit();
 	printf("%d checks, %d failed\n", g_checks, g_failures);
 	return g_failures != 0 ? 1 : 0;
 }
