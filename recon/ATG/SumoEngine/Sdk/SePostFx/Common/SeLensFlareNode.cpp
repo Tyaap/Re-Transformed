@@ -730,10 +730,12 @@ void SlSceneTask_LensFlare::Process(SlRenderContext& context, SlSceneManager* ma
 				const float aspect = static_cast<float>(m_viewport.m_height) / static_cast<float>(static_cast<int>(m_viewport.m_width));
 				SlVertexStreamLockResult vertexLock;
 				vertexLock.stride = vertexStream->m_stride;
-				vertexStream->m_platform.Lock(context, 0, vertexLock.stride << 6, &vertexLock);
+				// Not in the original: new memory for each drawing (the GPU may still have the one before last to draw,
+				// SeParticleSystem.cpp)
+				vertexStream->m_platform.Lock(context, 0, vertexLock.stride << 6, &vertexLock, true);
 				SlIndexStreamLockResult indexLock;
 				indexLock.indexSize = indexStream->m_indexSize;
-				indexStream->m_platform.Lock(context, 0, 192, &indexLock);
+				indexStream->m_platform.Lock(context, 0, 192, &indexLock, true);
 				if (vertexLock.data != 0 && indexLock.data != 0)
 				{
 					::SlLensFlareVertex* vertex = static_cast<::SlLensFlareVertex*>(vertexLock.data);

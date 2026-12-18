@@ -56,7 +56,9 @@ void SlVertexStream_Platform::CreateFromInitialData(SlRenderContext& context)
 	m_pVertexBuffer->Unlock();
 }
 
-void SlVertexStream_Platform::Lock(SlRenderContext& context, unsigned int offset, unsigned int size, void* lockResult)
+// newMemory: not in the original game. A NOOVERWRITE stream is locked with DISCARD: the driver gives it other memory, and
+// the frames the GPU has yet to draw keep what was written for them.
+void SlVertexStream_Platform::Lock(SlRenderContext& context, unsigned int offset, unsigned int size, void* lockResult, bool newMemory)
 {
 	SlVertexStreamLockResult* const result = static_cast<SlVertexStreamLockResult*>(lockResult);
 	unsigned int tries = 0;
@@ -82,10 +84,11 @@ void SlVertexStream_Platform::Lock(SlRenderContext& context, unsigned int offset
 		{
 			m_lockFlags &= ~kLockFlag_DeviceLost;
 		}
-		m_pVertexBuffer->Lock(offset, size, &data, m_lockFlags);
+		const unsigned int lockFlags = newMemory ? (m_lockFlags & ~D3DLOCK_NOOVERWRITE) | D3DLOCK_DISCARD : m_lockFlags;
+		m_pVertexBuffer->Lock(offset, size, &data, lockFlags);
 		++tries;
 		// not in the original game: the render probe counts the locks (SART_RENDER_PROBE)
-		SlRenderProbe_Lock(m_pVertexBuffer, m_lockFlags, size);
+		SlRenderProbe_Lock(m_pVertexBuffer, lockFlags, size);
 	} while (data == 0);
 
 	result->data = data;

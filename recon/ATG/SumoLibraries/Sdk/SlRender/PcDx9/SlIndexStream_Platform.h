@@ -18,7 +18,8 @@ public:
 	void Register(SlRenderContext& context);
 	void UnRegister();
 	void Create(SlRenderContext&, void*);  // 0x00447560
-	void Lock(SlRenderContext&, unsigned int, unsigned int, void*);  // 0x00447600
+	// newMemory: not in the original (the .cpp)
+	void Lock(SlRenderContext&, unsigned int, unsigned int, void*, bool newMemory = false);  // 0x00447600
 	void Unlock(SlRenderContext&);  // 0x004476A0
 	void Set(SlRenderContext&);  // 0x004476D0
 	void CreateFromInitialData(SlRenderContext&);  // 0x004476F0

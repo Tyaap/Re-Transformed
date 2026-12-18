@@ -20,12 +20,15 @@
 
 class SlTexture;
 
+// Not in the original: the frames the render thread has finished drawing (SeParticleManager::OnRenderingComplete)
+extern unsigned int g_SeParticle_RenderFrame;
+
 struct SeParticleSystemDrawInfo
 {
 	SeParticleSystemDrawInfo()
 	{
 		Clear();
-		m_pad4C = 0xADADADAD;
+		m_frame = g_SeParticle_RenderFrame;
 		m_pad50 = 0xADADADAD;
 		m_pad54 = 0xADADADAD;
 	}
@@ -41,7 +44,7 @@ struct SeParticleSystemDrawInfo
 	SlResPtr<SlTexture> m_texture; // +0x40
 	SlResPtr<SlTexture> m_texture2; // +0x44
 	unsigned int m_technique; // +0x48 "T"
-	unsigned int m_pad4C; // +0x4C
+	unsigned int m_frame; // +0x4C not in the original (padding): the frame it was last cleared in or for
 	unsigned int m_pad50; // +0x50
 	unsigned int m_pad54; // +0x54
 };

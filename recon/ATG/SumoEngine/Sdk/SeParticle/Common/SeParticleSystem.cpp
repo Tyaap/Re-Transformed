@@ -129,7 +129,16 @@ SeParticleSystemDrawInfo* SeInstanceParticleSystemNode::GetDrawInfo(SlRenderCont
 	{
 		return 0;
 	}
-	return &m_drawInfos.m_pItems[index];
+	// Not in the original: one written for an earlier frame is cleared here. OnRenderingComplete clears only the systems
+	// still active: one switched off while its frame was being drawn kept its vertex range, and the next frame, built
+	// before, drew whatever the stream then held there.
+	SeParticleSystemDrawInfo& info = m_drawInfos.m_pItems[index];
+	if (info.m_frame != g_SeParticle_RenderFrame)
+	{
+		info.Clear();
+		info.m_frame = g_SeParticle_RenderFrame;
+	}
+	return &info;
 }
 
 // bit 28 of the render state's first word (SlRenderState.cpp has the other bits)
@@ -1267,9 +1276,13 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 	unsigned int drawn = 0;
 	unsigned int skipped = 0;
 	SlVertexStreamLockResult vertexLock = { vertexStream.Get()->m_stride, 0 };
-	vertexStream.Get()->m_platform.Lock(context, vertexLock.stride * baseVertex, vertexLock.stride * vertexCount, &vertexLock);
+	// Not in the original: the frame's first vertices take new memory. The two primitives take turns, which keeps them apart
+	// only while the GPU is less than two frames behind; further behind, it drew this frame's particles with the older
+	// frame's camera and constants (the menu's worlds white for a frame).
+	vertexStream.Get()->m_platform.Lock(context, vertexLock.stride * baseVertex, vertexLock.stride * vertexCount, &vertexLock,
+		baseVertex == 0 && count != 0);
 	SlIndexStreamLockResult indexLock = { indexStream.Get()->m_indexSize, 0 };
-	indexStream.Get()->m_platform.Lock(context, baseIndex * 2, indexCount * 2, &indexLock);
+	indexStream.Get()->m_platform.Lock(context, baseIndex * 2, indexCount * 2, &indexLock, baseIndex == 0 && count != 0);
 	const SlParticleStyleParams& style = container->m_pStyle->m_params;
 	int rotated;
 	if (style.m_rotOffsetX == 0.0f && style.m_rotOffsetY == 0.0f)
@@ -1449,17 +1462,18 @@ void SeInstanceParticleSystemNode::OnStyleVertexDeclChanged(SeDefinitionParticle
 	}
 }
 
-// Drawing the system: nothing when the node's render is disabled or the system is not rendering. Otherwise
+// Drawing the system: nothing when the node's render is disabled. Otherwise
 // the particle material's first constant buffer takes the world-view and world-view-projection
 // matrices, then, holding the system's semaphore, the billboards of each container whose read buffer
 // (the one not being written) has particles are drawn, one draw info per container.
 void SeInstanceParticleSystemNode::Draw(SlRenderContext& context, unsigned int flags)
 {
-	if ((m_nodeFlags & SeNodeBaseFlag_DisableThisRender) != 0)
-	{
-		return;
-	}
-	if (m_pSystem == 0 || m_pSystem->m_bRendering == 0)
+	// Not from the original game: the system's rendering flag is not asked, as it is the main thread's. The ticks after
+	// this frame may have switched the system off already (a camera cut), and it was missing from the last frame
+	// before. The scene task's layer mask says the same in order with the frames (SeGraphNode::OnDeactivateRender); the
+	// node's own flag counts only until the graph has acted on it.
+	const unsigned int hidden = SeNodeBaseFlag_DisableThisRender | SeNodeBaseFlag_RenderActive;
+	if ((m_nodeFlags & hidden) == hidden || m_pSystem == 0)
 	{
 		return;
 	}
@@ -1483,7 +1497,7 @@ void SeInstanceParticleSystemNode::Draw(SlRenderContext& context, unsigned int f
 		const SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get() ^ 1];
 		if (i < m_drawInfos.m_count && buffer.m_count != 0 && buffer.m_streams[0] != 0)
 		{
-			DrawBillboards(context, container, flags, &m_drawInfos.m_pItems[i]);
+			DrawBillboards(context, container, flags, GetDrawInfo(context, i));
 		}
 	}
 	m_pSystem->m_semaphore.Signal();

@@ -42,7 +42,9 @@ void SlIndexStream_Platform::Create(SlRenderContext& context, void* creationPara
 }
 
 // 0x00447600
-void SlIndexStream_Platform::Lock(SlRenderContext& context, unsigned int offset, unsigned int size, void* lockResult)
+// newMemory: not in the original game. A NOOVERWRITE stream is locked with DISCARD: the driver gives it other memory, and
+// the frames the GPU has yet to draw keep what was written for them.
+void SlIndexStream_Platform::Lock(SlRenderContext& context, unsigned int offset, unsigned int size, void* lockResult, bool newMemory)
 {
 	SlIndexStreamLockResult* const result = static_cast<SlIndexStreamLockResult*>(lockResult);
 	unsigned int tries = 0;
@@ -71,10 +73,11 @@ void SlIndexStream_Platform::Lock(SlRenderContext& context, unsigned int offset,
 		{
 			m_lockFlags &= ~kLockFlag_DeviceLost;
 		}
-		m_pIndexBuffer->Lock(offset, size, &data, m_lockFlags);
+		const unsigned int lockFlags = newMemory ? (m_lockFlags & ~D3DLOCK_NOOVERWRITE) | D3DLOCK_DISCARD : m_lockFlags;
+		m_pIndexBuffer->Lock(offset, size, &data, lockFlags);
 		++tries;
 		// not in the original game: the render probe counts the locks (SART_RENDER_PROBE)
-		SlRenderProbe_Lock(m_pIndexBuffer, m_lockFlags, size);
+		SlRenderProbe_Lock(m_pIndexBuffer, lockFlags, size);
 	} while (data == 0);
 
 	result->data = data;

@@ -19,7 +19,8 @@ public:
 	explicit SlVertexStream_Platform(SlVertexStream& owner);
 	void Set(SlRenderContext&, unsigned int, const SlResPtr<SlVertexDeclaration>&, unsigned int);  // 0x00447430
 	void Create(SlRenderContext&, void*);  // 0x004472D0
-	void Lock(SlRenderContext&, unsigned int, unsigned int, void*);  // 0x00447360
+	// newMemory: not in the original (the .cpp)
+	void Lock(SlRenderContext&, unsigned int, unsigned int, void*, bool newMemory = false);  // 0x00447360
 	void Unlock(SlRenderContext&);  // 0x00447400
 	void CreateFromInitialData(SlRenderContext&);  // 0x00447460
 

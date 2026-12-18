@@ -110,6 +110,7 @@ int g_SeParticle_DoubleBuffered = 1;  // 0x00BC18FC
 
 // Not in the original: the particles stepped on each display frame (SeParticleManager.h)
 unsigned int g_SeParticle_FrameSim = 0;
+unsigned int g_SeParticle_RenderFrame = 0;  // render thread (SeParticleSystemDrawInfo.h)
 
 namespace
 {
@@ -374,6 +375,7 @@ void SeParticleManager::OnRenderingComplete(SlRenderContext& context, void* data
 		}
 	}
 	m_activeLock.Unlock();
+	++g_SeParticle_RenderFrame;
 	m_currentBuffer ^= 1;
 	m_usedVertices = 0;
 	m_usedIndices = 0;
