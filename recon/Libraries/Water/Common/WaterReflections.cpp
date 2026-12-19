@@ -19,8 +19,8 @@ namespace
 	WaterReflections::Kind g_WaterReflections_kind = WaterReflections::kind_None;
 
 	const float kFarthest = 2000.0f;  // how far a ray goes
-	const float kStrength = 0.75f;    // of what real water reflects at each angle (a material whose own share is more keeps it)
-	const float kRipples = 0.35f;     // how much of the ripples' slope bends it (with all of it the picture falls apart)
+	const float kStrength = 0.6f;     // of what real water reflects at each angle (a material whose own share is more keeps most of it)
+	const float kRipples = 0.2f;      // how much of the ripples' slope bends it (with all of it the picture falls apart)
 	const float kSmoother = 3.0f;     // how many mip levels smoother those ripples are than the water's (else fast, choppy water turns it to specks)
 
 	// The ripples as the water shaders work them out (two of them from a flow map), then the search over the screen: steps
@@ -28,6 +28,9 @@ namespace
 	// have gone past the back of something near), then five halvings between the last two. A ray that went behind
 	// the edge of something ends there, still well behind it, and shows nothing. (No break: the compiler makes it
 	// break_ne -c.w, -c.w here, which never does.)
+	// What it found is shown soft, as the painted look of the game's water has it, not as a mirror: twelve points along the
+	// way to it (and a little to each side) averaged, without those far nearer or further than it, its colours and brightness
+	// held back, never more than 0.4 of the water's colour, and fading out with the length of the way over the screen.
 	const char kSource[] =
 		"sampler2D colour : register(s13);\n"
 		"sampler2D depth : register(s14);\n"
@@ -114,7 +117,7 @@ namespace
 		"	float share = pow(max(1 - facing, 1e-4), fresnel.x) * fresnel.y + fresnel.z;\n"
 		"#endif\n"
 		"	float3 face = normalize(lerp(normal, bent, depths.w));\n"
-		"	share = max(share, (0.02 + 0.98 * pow(1 - saturate(dot(-away, face)), 5)) * texel.z);\n"
+		"	share = max(share * 0.8, (0.02 + 0.98 * pow(1 - saturate(dot(-away, face)), 5)) * texel.z);\n"
 		"	float3 ray = reflect(away, face);\n"
 		"	ray.y = max(ray.y, 0.01);\n"
 		"	float4 from4 = float4(i.at, 1);\n"
@@ -159,10 +162,29 @@ namespace
 		"		if (1 / at.z > SceneDepth(at.xy + texel.xy)) last = middle; else before = middle;\n"
 		"	}\n"
 		"	float2 uv = start.xy + travel.xy * last;\n"
-		"	float past = 1 / (start.z + travel.z * last) - SceneDepth(uv + texel.xy);\n"
-		"	float2 edge = saturate((1 - abs(uv * 2 - 1)) * float2(8, 5));\n"
-		"	float strength = found > 0 ? saturate(share) * edge.x * edge.y * saturate(2 - past / (0.25 + stride * 0.0625)) : 0;\n"
-		"	return float4(min(tex2Dlod(colour, float4(uv + texel.xy, 0, 0)).rgb, 8), strength);\n"
+		"	float hit = 1 / (start.z + travel.z * last);\n"
+		"	float past = hit - SceneDepth(uv + texel.xy);\n"
+		"	float2 across = uv - start.xy;\n"
+		"	float run = length(across);\n"
+		"	float2 edge = saturate((1 - abs(uv * 2 - 1)) * float2(4, 3));\n"
+		"	float strength = found > 0 ? min(share, 0.4) * saturate(1 - run) * edge.x * edge.y * saturate(2 - past / (0.25 + stride * 0.0625)) : 0;\n"
+		"	float4 sum = 0;\n"
+		"	[branch] if (strength > 0.002)\n"
+		"	{\n"
+		"		float2 streak = across * min(0.08, 0.05 / max(run, 1e-4));\n"
+		"		float2 wide = float2(-streak.y, streak.x) * 0.35;\n"
+		"		[unroll] for (int k = 0; k < 12; ++k)\n"
+		"		{\n"
+		"			float s = (k - 5.5) / 5.5;\n"
+		"			float2 at = uv + streak * s + wide * ((k % 3) - 1) + texel.xy;\n"
+		"			float there = SceneDepth(at);\n"
+		"			float weight = there > hit * 0.6 - 2 && there < hit * 2 + 20 ? 1.1 - s * s : 0;\n"
+		"			sum += float4(min(tex2Dlod(colour, float4(at, 0, 0)).rgb, 1.5), 1) * weight;\n"
+		"		}\n"
+		"	}\n"
+		"	float3 soft = sum.rgb / max(sum.a, 1e-3);\n"
+		"	soft = lerp(dot(soft, float3(0.3, 0.59, 0.11)), soft, 0.8);\n"
+		"	return float4(soft, strength * saturate(sum.a * 0.244 - 0.6));\n"
 		"}\n";
 
 	IDirect3DPixelShader9* GetProgram(IDirect3DDevice9* device, unsigned int kind)
