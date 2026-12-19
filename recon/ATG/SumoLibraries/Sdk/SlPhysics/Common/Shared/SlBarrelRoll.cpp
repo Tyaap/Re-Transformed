@@ -65,7 +65,7 @@ void SlBarrelRoll::DropOffsetAgainst(const SlSimdMath::SlVector4* normal)
 // a stunt of a type (0 / 1 roll, else up) on the next idle ramp from the current axis: its rate covers the stunt
 // distance (the other one when "alternate") in the duration, the roll spins about "spin", and a roll right after the
 // opposite roll keeps the previous ramp's amount at least 0.85.
-void SlBarrelRoll::StartStunt(int type, float duration, float amount, const SlSimdMath::SlVector4* spin, float alternate)
+void SlBarrelRoll::StartStunt(int type, float duration, float amount, const SlSimdMath::SlVector4* spin, float alternate, int pressedType)
 {
 	unsigned int axis = m_axis;
 	SlBarrelRollRamp* ramp = 0;
@@ -94,6 +94,7 @@ void SlBarrelRoll::StartStunt(int type, float duration, float amount, const SlSi
 	ramp->m_time = 0.0f;
 	ramp->m_invalid[1] = 0;
 	ramp->m_type = type;
+	ramp->m_pressedType = pressedType;
 	ramp->m_duration = duration;
 	ramp->m_angle = 0.0f;
 	ramp->m_amount = amount;
@@ -132,6 +133,13 @@ void SlBarrelRoll::CopyFrom(SlBarrelRoll* other)
 	{
 		m_ramps[r] = other->m_ramps[r];
 		m_ramps[r].m_value = 0.0f;
+		// not in the original: a stunt still waiting goes back to the direction pressed. A drifting plane turned it to
+		// suit its bank, and the new body is not drifting: the original played a roll as a flip and a flip as a roll
+		if (m_ramps[r].m_active != 0 && m_ramps[r].m_started == 0)
+		{
+			m_ramps[r].m_type = m_ramps[r].m_pressedType;
+			m_ramps[r].m_alternate = 0.0f;
+		}
 	}
 	// not in the original: the current ramp comes with the ramps. The original left it at the new body's 0, so a stunt
 	// waiting on the third ramp at a transform did not start, and played after a later stunt instead
@@ -180,6 +188,7 @@ void SlBarrelRoll::Reset()
 		ramp.m_invalid[1] = 0;
 		ramp.m_angle = 0.0f;
 		ramp.m_type = 0;
+		ramp.m_pressedType = 0;
 		ramp.m_amount = 0.0f;
 		ramp.m_completeFraction = 0.85f;
 		ramp.m_alternate = 0.0f;
@@ -274,6 +283,7 @@ void SlBarrelRoll::Update(float dt, unsigned int moveBody)
 			ramp.m_invalid[1] = 0;
 			ramp.m_scale = 0.0f;
 			ramp.m_type = 0;
+			ramp.m_pressedType = 0;
 			ramp.m_time = 0.0f;
 			ramp.m_duration = 0.0f;
 			ramp.m_angle = 0.0f;

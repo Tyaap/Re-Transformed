@@ -595,6 +595,7 @@ void SlAeroplane::StartStunt(int type, float duration, float amount)
 		duration = m_setup.m_main.m_barrelRollTime;
 	}
 	float direction = 0.0f;
+	const int pressedType = type;
 	if (m_drift.m_state != AeroplaneDriftState_None)
 	{
 		if (m_drift.m_driftDirection > 0.0f)
@@ -642,7 +643,7 @@ void SlAeroplane::StartStunt(int type, float duration, float amount)
 			}
 		}
 	}
-	m_barrelRoll.StartStunt(type, duration, amount, &m_trackFrame.row[1], direction);
+	m_barrelRoll.StartStunt(type, duration, amount, &m_trackFrame.row[1], direction, pressedType);
 }
 
 // The track's up (from the listener; without one straight up) and the frame on it. Forward in that frame is the

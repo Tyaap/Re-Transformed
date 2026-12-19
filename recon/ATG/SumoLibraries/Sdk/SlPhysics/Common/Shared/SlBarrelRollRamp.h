@@ -16,4 +16,6 @@ public:
 	float m_duration; // +0x2C
 	float m_angle; // +0x30
 	int m_type; // +0x34
+	// Not in the original: the direction pressed; a drifting plane turns m_type from it (SlAeroplane::StartStunt)
+	int m_pressedType;
 };

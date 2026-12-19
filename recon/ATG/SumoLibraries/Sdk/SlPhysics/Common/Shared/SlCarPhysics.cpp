@@ -193,7 +193,7 @@ void CarPhysics::TriggerBarrelRoll(int type, float duration, float amount)
 	{
 		duration = m_pSetup->m_inAir.m_barrelRollTime;
 	}
-	m_barrelRoll.StartStunt(type, duration, amount, &m_trackUp, 0.0f);
+	m_barrelRoll.StartStunt(type, duration, amount, &m_trackUp, 0.0f, type);
 }
 
 // the top speed: the gearbox's (its top gear's top rotations over its final ratio, effectively

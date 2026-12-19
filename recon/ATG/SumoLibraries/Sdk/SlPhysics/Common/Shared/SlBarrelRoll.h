@@ -12,7 +12,8 @@ public:
 	SlBarrelRoll(SlBody*);  // 0x004B5010
 	void Reset();  // 0x004B5040
 	int GetCanTriggerStunt(float) const;  // 0x004B51F0
-	void StartStunt(int, float, float, const SlSimdMath::SlVector4*, float);  // 0x004B5250
+	// the last (not in the original): the direction pressed, the type but for a drifting plane's
+	void StartStunt(int, float, float, const SlSimdMath::SlVector4*, float, int);  // 0x004B5250
 	void Update(float, unsigned int);  // 0x004B53B0
 	void DropOffsetAgainst(const SlSimdMath::SlVector4*);  // 0x004B5B60
 	void CopyFrom(SlBarrelRoll*);  // 0x004B5BD0

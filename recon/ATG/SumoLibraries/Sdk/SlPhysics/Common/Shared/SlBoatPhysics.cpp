@@ -330,7 +330,7 @@ void BoatPhysics::StartStunt(int type, float duration, float amount)
 	{
 		duration = m_pSetup->m_general.m_barrelRollTime;
 	}
-	m_barrelRoll.StartStunt(type, duration, amount, m_waterSurface.m_found != 0 ? &m_waterSurface.m_usedNormal : &g_SlVector4_YAxis, 0.0f);
+	m_barrelRoll.StartStunt(type, duration, amount, m_waterSurface.m_found != 0 ? &m_waterSurface.m_usedNormal : &g_SlVector4_YAxis, 0.0f, type);
 }
 
 // Upside down and not in the air's last state: the spin around the boat's forward over the water is
