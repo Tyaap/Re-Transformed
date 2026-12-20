@@ -48,7 +48,6 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Original bugs fixed.** The 60 fps cap running at about 55, stunt inputs getting stuck, lens flares changing with resolution and missing the sun, checkerboard ambient occlusion with motion blur off, and wrong shadows in the split-screen countdown.
 - **Skip the intro.** `skipintro` skips the logo and attract movies.
 - **Up-to-date build.** Builds with Visual Studio 2026 and the Windows SDK alone, without the old DirectX SDK. zlib is updated to 1.3.1. Needs Windows 10 or 11.
-- **Automated tests.** Unit tests (`tests\run_tests.bat`) and game test runs (`tests\run_game_tests.ps1`) check frame pacing, flicker, game speed, the HUD and menu input in real races and menus. `tests\scheduler_sweep.ps1` tests the game loop under heavy load. Tests never touch your Steam save.
 
 ## Settings
 
