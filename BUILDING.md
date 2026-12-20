@@ -62,13 +62,14 @@ If the game is installed somewhere other than the default Steam install location
 
 ### Replace the game's executable
 
-1. In the installed game's folder, rename `ASN_App_PcDx9_Final.exe` to `ASN_App_PcDx9_Final.exe.original` to keep the original.
-2. Copy `build\PcDx9\Release\ASN_App_PcDx9_Final.exe` and `steam_appid.txt` from the repository into the game's
+1. Right click game in Steam: **Manage > Browse local files**.
+2. Rename `ASN_App_PcDx9_Final.exe` to `ASN_App_PcDx9_Final.exe.original` to keep the original.
+3. Copy `build\PcDx9\Release\ASN_App_PcDx9_Final.exe` and `steam_appid.txt` from the repository into the game's
    folder. The executable reads the game's Steam app id from `steam_appid.txt` when it is started directly.
-3. Start the game from Steam, or start the executable in the game's folder.
+4. Start the game from Steam, or start the executable in the game's folder.
 
-To go back, delete the copied executable and rename `ASN_App_PcDx9_Final.exe.original` back, or let Steam restore
-it (**Properties > Installed Files > Verify integrity of game files**).
+To go back, delete `ASN_App_PcDx9_Final.exe`, `steam_appid.txt` and rename the original file back to
+`ASN_App_PcDx9_Final.exe`. Or let Steam restore it: **Properties > Installed Files > Verify integrity of game files**
 
 Note: Neither Steam nor the Steam app id is required to run the game. They are needed for save games and Steam features (online
 play, achievements, stats).
