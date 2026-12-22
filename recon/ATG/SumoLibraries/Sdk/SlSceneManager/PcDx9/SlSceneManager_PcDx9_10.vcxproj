@@ -101,6 +101,8 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePostTask.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOFogTask.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlAntiAliasing.cpp" />
+    <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlMotionProgram.cpp" />
+    <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlMotionVectors.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOTask.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSortList.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSphereTree.cpp" />
@@ -150,6 +152,8 @@
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSphereTreeCallback.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOFogTask.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlAntiAliasing.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlMotionProgram.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlMotionVectors.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOTask.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneTask.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneTaskList.h" />

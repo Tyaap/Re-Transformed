@@ -31,6 +31,7 @@
 #include "SlMaths/Common/SlMatrixStack.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlModelLibrary.h"
+#include "SlSceneManager/Common/SlMotionVectors.h"
 #include "SlRender/PcDx9/SlRenderState_Platform.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
@@ -236,6 +237,7 @@ void SlModel::CmdDynamicVertexBuffers(SlRenderContext&, SlRenderCommandWork& wor
 	SlVertexStream** const buffers = reinterpret_cast<SlVertexStream**>(WorkAreaStreams(*command));
 	unsigned int* const state = reinterpret_cast<unsigned int*>(buffers + command->m_rows * command->m_columns);
 	unsigned int previous;
+	bool stale = false;  // not from the original game
 	if (state[0] == SlDisplay::ms_uDisplayFrameID)
 	{
 		work.m_state.m_firstThisFrame = 0;
@@ -255,6 +257,7 @@ void SlModel::CmdDynamicVertexBuffers(SlRenderContext&, SlRenderCommandWork& wor
 	}
 	else
 	{
+		stale = state[0] + 1 != SlDisplay::ms_uDisplayFrameID;
 		state[0] = SlDisplay::ms_uDisplayFrameID;
 		work.m_state.m_firstThisFrame = 1;
 		previous = state[1];
@@ -266,6 +269,7 @@ void SlModel::CmdDynamicVertexBuffers(SlRenderContext&, SlRenderCommandWork& wor
 	}
 	work.m_state.m_pDynamicBuffers = buffers + command->m_columns * state[1];
 	work.m_state.m_pPreviousDynamicBuffers = buffers + command->m_columns * previous;
+	SlMotionVectors::NoteVertices(work.m_state.m_pDynamicBuffers, !stale);  // not from the original game
 	work.m_next += work.m_pCommand->m_size;
 }
 
@@ -1785,6 +1789,13 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 		context.m_pDevice->SetIndices(mesh.m_pIndexStream->m_platform.m_pIndexBuffer);
 	}
 
+	// not in the original: the models drawn again for their motion
+	if (SlMotionVectors::s_drawing && !SlMotionVectors::SetMesh(context, state, mesh))
+	{
+		state.m_pLodData = 0;
+		return;
+	}
+
 	if (mesh.m_instanced != 0)
 	{
 		if (mesh.m_drawWhole == 1)
@@ -1900,7 +1911,8 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 		{
 			for (unsigned int i = 0; i < state.m_currentCount; ++i)
 			{
-				if (state.m_pCurrent[i].m_visibility > 1)
+				if (state.m_pCurrent[i].m_visibility > 1 &&
+					(!SlMotionVectors::s_drawing || SlMotionVectors::SetInstance(context, i, state.m_pCurrent[i].m_nodeMatrix)))
 				{
 					float* const data = context.m_boundBuffers[SlModelLibrary::kSlot_World]->Lock(context);
 					SlMatrix4_StoreTransposed3x4(data, state.m_pCurrent[i].m_nodeMatrix);
@@ -1916,7 +1928,8 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 		{
 			for (unsigned int i = 0; i < state.m_currentCount; ++i)
 			{
-				if (state.m_pCurrent[i].m_visibility > 1)
+				if (state.m_pCurrent[i].m_visibility > 1 &&
+					(!SlMotionVectors::s_drawing || SlMotionVectors::SetInstance(context, i, state.m_pCurrent[i].m_nodeMatrix)))
 				{
 					float* const data = context.m_boundBuffers[SlModelLibrary::kSlot_World]->Lock(context);
 					SlMatrix4_StoreTransposed3x4(data, state.m_pCurrent[i].m_nodeMatrix);
@@ -2120,6 +2133,7 @@ void SlModel::CmdRenderSegment(SlRenderContext& context, SlRenderCommandWork& wo
 	}
 	SlMaterial2* const material = m_pMaterials[command->m_material].Get();
 	work.m_state.m_pNextMaterial = material;
+	SlMotionVectors::s_pCommand = command;  // not from the original game
 	SlModel_DrawMesh(context, work.m_state, mesh);
 	work.m_next += work.m_pCommand->m_size;
 }

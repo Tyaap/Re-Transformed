@@ -6,6 +6,7 @@
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneTonalBloomColourGradingTask.h"
 #include "SlAntiAliasing.h"
+#include "SlMotionVectors.h"
 #include "SlScenePSSMTask.h"
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
 #include "SlRender/Common/SlTexture.h"
@@ -886,6 +887,7 @@ void SlSceneTonalBloomColourGradingTaskDeviceListener::OnDeviceLost(SlRenderCont
 	{
 		m_pOwner->ReleaseReadbackSurfaces(context);
 		SlAntiAliasing::ReleaseTargets();  // not from the original game
+		SlMotionVectors::ReleaseTargets();
 	}
 }
 
@@ -904,6 +906,7 @@ void SlSceneTonalBloomColourGradingTask::ReleaseRenderTargetsForResize()
 {
 	SlToneMapping_Release();  // not from the original game
 	SlAntiAliasing::ReleaseTargets();  // not from the original game
+	SlMotionVectors::ReleaseTargets();
 	m_screenScene.Reset();
 	m_brightBlur.Reset();
 	m_composite[0] = m_brightBlur;
@@ -1874,6 +1877,7 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 	}
 	SetInverseToneMappingValue(context);
 	SlDisplay::BeginScene(context, 0);
+	SlMotionVectors::Draw(context, m_target1B8, m_scene);  // not from the original game
 	SlToneMapping_Measure(context, this, m_adapted[m_adaptIndex].Get());  // not from the original game
 	{
 		const TexturePtr scene = m_scene;

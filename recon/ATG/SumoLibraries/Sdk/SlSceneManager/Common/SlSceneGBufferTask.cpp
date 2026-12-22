@@ -4,6 +4,7 @@
 #include "SlModelWorkInstance.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlResPtr.h"
+#include "SlMotionVectors.h"
 #include "SlSceneModel.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlSceneTask.h"
@@ -141,6 +142,7 @@ void SlSceneGBufferTask::Process(SlRenderContext& context, SlSceneManager* manag
 	SlSceneSortList* const list = m_pSortList;
 	m_pSceneManager->GatherRenderables(context, m_sceneCamera.Get()->m_gatherMask, m_modelMask, m_gatherFlags, list);
 	SlSceneThreading::GetInstance().ProcessTask(context, this, list, 0);
+	SlMotionVectors::SetScene(this);  // not from the original game
 	SlRenderStateManager::PopState(context, 1);
 	SlRenderer::PopViewport(context);
 	SlDisplay::EndScene(context, 0);
