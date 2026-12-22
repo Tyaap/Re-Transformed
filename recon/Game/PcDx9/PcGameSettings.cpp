@@ -16,6 +16,7 @@
 #include "SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlSceneManager/Common/SlAntiAliasing.h"
+#include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlSceneManager/Common/SlSceneSSAOTask.h"
 #include "SlSceneManager/Common/SlScenePSSMTask.h"
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
@@ -198,7 +199,8 @@ namespace
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL, SART_TEXTURELEVEL, SART_TEXTUREFILTER,
 // SART_MODELLEVEL, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION, SART_REFLECTIONS,
 // SART_ANTIALIAS, SART_VULKAN and SART_RESIZABLEBAR override the settings of those names. SART_DITHER=0 leaves the
-// final picture as the original's, without dithering (for comparisons; there is no setting).
+// final picture as the original's, without dithering (for comparisons; there is no setting). SART_UPSCALING is a
+// SlUpscalingMode (no setting yet).
 void PcGameSettings::ApplyEnvironment()
 {
 	PcGameSettings_EnvUInt("SART_FRAMECAP", m_frameCap);
@@ -216,6 +218,7 @@ void PcGameSettings::ApplyEnvironment()
 	unsigned int dither = 1;
 	PcGameSettings_EnvUInt("SART_DITHER", dither);
 	SlSceneTonalBloomColourGradingTask::s_dither = dither != 0;
+	PcGameSettings_EnvUInt("SART_UPSCALING", SlUpscaling::s_mode);
 	PcGameSettings_EnvUInt("SART_VULKAN", m_vulkan);
 	PcGameSettings_EnvUInt("SART_RESIZABLEBAR", m_resizableBar);
 	char text[32];

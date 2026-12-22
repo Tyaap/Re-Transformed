@@ -3,6 +3,7 @@
 // each bound in its constant slot: the world (slot 4), the view (slot 5), the lighting (slot 6) and a fourth (slot 7).
 #include "SlMemory/Common/SlMemory.h"
 #include "SlModelLibrary.h"
+#include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlModelRegistration.h"
 #include "SlRender/Common/SlLight.h"
 #include "SlRender/Common/SlRenderer.h"
@@ -193,6 +194,7 @@ void SlModelLibrary::SetTime(SlRenderContext& context, float time)
 void SlModelLibrary::SetProjectionMatrix(SlRenderContext& context, const SlSimdMath::SlMatrix4& matrix)
 {
 	SlSimdMath::SlMat(matrix).Store(context.m_projection);
+	SlUpscaling::Jitter(context.m_projection);  // not from the original game
 	SlSimdMath::Multiply(context.m_view, SlSimdMath::SlMat(context.m_projection)).Store(context.m_viewProjection);
 	SlSimdMath::Multiply(context.m_worldView, SlSimdMath::SlMat(context.m_projection)).Store(context.m_worldViewProjection);
 	SlFrustum_FromMatrix(context.m_worldViewProjection, context.m_wvpFrustum);

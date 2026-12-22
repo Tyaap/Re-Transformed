@@ -225,11 +225,15 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 		width = (width + 0x1F) & ~0x1Fu;
 		height = (height + 0x1F) & ~0x1Fu;
 	}
-	const unsigned int sceneScale = GetSceneScale(context, target);  // not in the original
-	width *= sceneScale;
-	height *= sceneScale;
+	const unsigned int viewWidth = width;  // not in the original, to the test
+	const unsigned int viewHeight = height;
+	const unsigned int sceneScale = GetSceneScale(context, target, width, height);
+	m_gBufferTask->m_outputWidth = sceneScale == 0 ? viewWidth : 0;
+	m_gBufferTask->m_outputHeight = sceneScale == 0 ? viewHeight : 0;
 
-	if (m_gBufferTask->m_viewport.m_width != width || m_gBufferTask->m_viewport.m_height != height)
+	if (m_gBufferTask->m_viewport.m_width != width || m_gBufferTask->m_viewport.m_height != height ||
+		m_screenToneMappingTask->m_sceneScale != sceneScale ||
+		(sceneScale == 0 && (m_screenToneMappingTask->m_screenWidth != viewWidth || m_screenToneMappingTask->m_screenHeight != viewHeight)))
 	{
 		ReleaseDeferredTaskTargets(context);
 		const SeWindowRenderTextureDesc descs[7] = {
@@ -264,6 +268,8 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 		const SlResPtr<SlTexture> shadowMask = m_targets[8];
 		const SlResPtr<SlTexture> copy = m_targets[4];
 		m_screenToneMappingTask->m_sceneScale = sceneScale;
+		m_screenToneMappingTask->m_screenWidth = viewWidth;
+		m_screenToneMappingTask->m_screenHeight = viewHeight;
 		SetDeferredTaskTargets(context, colour, gBuffer0, gBuffer1, gBuffer2, gBuffer3, shadowMask, copy,
 			SlResPtr<SlTexture>(), depth, target);
 	}

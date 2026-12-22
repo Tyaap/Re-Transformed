@@ -157,7 +157,7 @@ public:
 
 	static SeWindowNode* Create(const SeWindowNodeCreationParams& params);  // 0x00541AB0
 	SlResPtr<SlTexture> GetTargetTexture(SlRenderContext&) const;  // 0x005319B0
-	unsigned int GetSceneScale(SlRenderContext&, const SlResPtr<SlTexture>&) const;  // not in the original
+	unsigned int GetSceneScale(SlRenderContext&, const SlResPtr<SlTexture>&, unsigned int&, unsigned int&) const;  // not in the original
 	SlSceneRef<SlSceneTask> GetLastTask() const;  // 0x004616B0
 	int AddBaseRenderTaskAfter(SlRenderContext&, const SlSceneRef<SlSceneTask>&, const SlSceneRef<SlSceneTask>&);  // 0x0053F090
 	void RemoveBaseRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>&);  // 0x0053F0C0

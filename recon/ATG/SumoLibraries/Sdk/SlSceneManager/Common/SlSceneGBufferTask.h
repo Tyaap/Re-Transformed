@@ -34,4 +34,7 @@ public:
 	SlResPtr<SlMaterialBinding> m_binding; // +0x120
 	SlSceneSortList* m_pSortList; // +0x124
 	unsigned int m_128; // +0x128
+	// not in the original: the size the view is upscaled to, 0 when it isn't (SeWindowNode sets it)
+	unsigned int m_outputWidth;
+	unsigned int m_outputHeight;
 };

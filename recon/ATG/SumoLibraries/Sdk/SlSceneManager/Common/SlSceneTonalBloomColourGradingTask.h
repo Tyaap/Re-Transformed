@@ -120,8 +120,10 @@ public:
 	unsigned int m_unknown270; // +0x270
 	char m_unknown274[0x4];
 	void* m_pSelf; // +0x278
-	// not in the original: how many times wider and higher than the screen the scene is drawn (SeWindowNode sets it before
-	// the targets), and the scene at the screen's size when it is more than one
+	// not in the original: how many times wider and higher than the screen the scene is drawn, 0 when it is upscaled, and
+	// the view's size on the screen (SeWindowNode sets them before the targets); the scene at that size, unless it is 1
 	unsigned int m_sceneScale;
+	unsigned int m_screenWidth;
+	unsigned int m_screenHeight;
 	SlResPtr<SlTexture> m_screenScene;
 };

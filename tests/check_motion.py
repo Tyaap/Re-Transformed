@@ -5,8 +5,8 @@ import sys, os, re, numpy as np
 
 def load(path):
     data = open(path, "rb").read()
-    at = 16
-    out = [np.frombuffer(data, "<u4", 4)]
+    at = 24
+    out = [np.frombuffer(data, "<u4", 4), np.frombuffer(data, "<f4", 2, 16)]
     while at < len(data):
         w, h = np.frombuffer(data, "<u4", 2, at)
         out.append(np.frombuffer(data, "<f2", w * h * 4, at + 8).reshape(h, w, 4).astype(np.float32))
@@ -35,10 +35,14 @@ for name in names:
     before = "%05d_%s.motion" % (int(frame) - 1, view)
     if before not in names:
         continue
-    stats, picture, motion = load(os.path.join(sys.argv[1], name))
-    first = shown(load(os.path.join(sys.argv[1], before))[1])
+    stats, jitter, picture, motion = load(os.path.join(sys.argv[1], name))
+    first = shown(load(os.path.join(sys.argv[1], before))[2])
     second = shown(picture)
-    made, inside = moved(first, motion)
+    # (the pictures are each moved by their jitter, which the motion leaves out)
+    drawn = motion.copy()
+    drawn[..., 0] -= jitter[0] * 0.5
+    drawn[..., 1] += jitter[1] * 0.5
+    made, inside = moved(first, drawn)
     without = np.abs(second - first).mean(2); with_ = np.abs(second - made).mean(2)
     model = motion[..., 2] > 0.5
     parts = []

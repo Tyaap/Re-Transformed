@@ -13,6 +13,7 @@
 #include "SlRender/Common/SlTexture.h"
 #include "SlTexture_Platform.h"
 #include "SlSceneManager/Common/SlResPtr.h"
+#include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlCore/Common/SlDebug.h"
 #include <d3d9.h>
 
@@ -191,7 +192,6 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 		context.m_pDevice->SetTexture(stage, bound ? current->m_platform.m_pTexture : 0);
 		context.m_stageTextures[stage] = texture.Get();
 	}
-	const unsigned int changedBias = context.m_samplerBits[stage].m_values[1] ^ words->m_values[1];
 	const unsigned int changed = context.m_samplerBits[stage].m_values[0] ^ words->m_values[0];
 	if (changed != 0)
 	{
@@ -292,9 +292,9 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 			context.m_pDevice->SetSamplerState(stage, D3DSAMP_MAXANISOTROPY, anisotropy);
 		}
 	}
-	if (changedBias != 0)
 	{
-		const unsigned int value = words->m_values[1];
+		// (not in the original: an upscaled view's, which can change while the sampler's own doesn't)
+		const unsigned int value = words->m_values[1] != 0 ? words->m_values[1] : SlUpscaling::s_mipBias;
 		if (context.m_samplerStates[stage][D3DSAMP_MIPMAPLODBIAS] != value)
 		{
 			context.m_samplerStates[stage][D3DSAMP_MIPMAPLODBIAS] = value;

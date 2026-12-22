@@ -78,6 +78,9 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlMotionVectors.cpp">
       <Filter>Common</Filter>
     </ClCompile>
+    <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlUpscaling.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOTask.cpp">
       <Filter>Common</Filter>
     </ClCompile>
@@ -223,6 +226,9 @@
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlMotionVectors.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlUpscaling.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOTask.h">

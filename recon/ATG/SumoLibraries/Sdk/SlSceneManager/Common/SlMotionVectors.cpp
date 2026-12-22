@@ -4,6 +4,7 @@
 #include "SlSceneGBufferTask.h"
 #include "SlSceneModel.h"
 #include "SlSceneSortList.h"
+#include "SlUpscaling.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlModel/Common/SlCamera.h"
 #include "SlModel/Common/SlModel.h"
@@ -49,6 +50,7 @@ namespace
 {
 	enum { kViewRegisters = 15, kViewRegister = 131, kWorldRegister = 128, kViewProjection = 28 };  // (the view buffer's layout: SlModelLibrary)
 	enum { kDepthStage = 13, kPreviousStream = 4 };
+	enum { kRowsRegister = 212, kJitterRegister = 216 };  // (the pixel shaders': past every constant buffer of the engine's)
 
 	struct PartKey
 	{
@@ -77,6 +79,7 @@ namespace
 		const SlSceneGBufferTask* m_pTask;
 		unsigned int m_frame;                                          // the display frame it was last drawn in
 		float m_camera[kViewRegisters * 4];                            // that frame's view constants
+		float m_jitter[2];                                             // and its jitter (SlUpscaling), which is in them
 		std::unordered_map<const void*, Matrix> m_entities[2];         // by the frame's parity (m_current)
 		std::unordered_map<PartKey, Matrix, PartHash> m_parts[2];
 		unsigned int m_current;
@@ -114,16 +117,17 @@ namespace
 	// (the motion ends past the picture's edge, where nothing was: a point beside the camera would have an endless one)
 	// (the third channel tells the models' pixels from the camera's, for the tests)
 	const char kCameraSource[] =
-		"sampler depths : register(s13); float4 row0 : register(c0); float4 row1 : register(c1); float4 row2 : register(c2); float4 row3 : register(c3);\n"
+		"sampler depths : register(s13); float4 row0 : register(c212); float4 row1 : register(c213); float4 row2 : register(c214); float4 row3 : register(c215); float4 jitter : register(c216);\n"
 		"float4 main(float2 uv : TEXCOORD0, float2 clip : TEXCOORD1) : COLOR0\n"
 		"{\n"
 		"	float4 was = clip.x * row0 + clip.y * row1 + tex2Dlod(depths, float4(uv, 0, 0)).x * row2 + row3;\n"
-		"	return was.w > 1e-6 ? float4(clamp((was.xy / was.w - clip) * float2(0.5, -0.5), -2, 2), 0, 1) : float4(0, 0, 0, 1);\n"
+		"	return was.w > 1e-6 ? float4(clamp((was.xy / was.w - clip + jitter.xy) * float2(0.5, -0.5), -2, 2), 0, 1) : float4(0, 0, 0, 1);\n"
 		"}\n";
 	const char kModelSource[] =
+		"float4 jitter : register(c216);\n"
 		"float4 main(float4 now : TEXCOORD0, float4 was : TEXCOORD1) : COLOR0\n"
 		"{\n"
-		"	return was.w > 1e-6 ? float4(clamp((was.xy / was.w - now.xy / now.w) * float2(0.5, -0.5), -2, 2), 1, 1) : float4(0, 0, 1, 1);\n"
+		"	return was.w > 1e-6 ? float4(clamp((was.xy / was.w - now.xy / now.w + jitter.xy) * float2(0.5, -0.5), -2, 2), 1, 1) : float4(0, 0, 1, 1);\n"
 		"}\n";
 
 	// (always drawn for the tests: SART_MOTIONDUMP, below)
@@ -387,7 +391,7 @@ namespace
 		SetState(context, D3DRS_CULLMODE, D3DCULL_NONE);
 		device->SetVertexShader(g_quadShader);
 		device->SetPixelShader(g_cameraShader);
-		device->SetPixelShaderConstantF(0, rows, 4);
+		device->SetPixelShaderConstantF(kRowsRegister, rows, 4);
 		device->SetTexture(kDepthStage, depth);
 		device->SetSamplerState(kDepthStage, D3DSAMP_MINFILTER, D3DTEXF_POINT);
 		device->SetSamplerState(kDepthStage, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
@@ -480,7 +484,7 @@ namespace
 		Release(surface);
 	}
 
-	void Dump(SlRenderContext& context, const View& view, const SlResPtr<SlTexture>& picture)
+	void Dump(SlRenderContext& context, const View& view, const SlResPtr<SlTexture>& picture, const float* jitter)
 	{
 		static char s_directory[MAX_PATH];
 		static const DWORD s_length = GetEnvironmentVariableA("SART_MOTIONDUMP", s_directory, sizeof(s_directory));
@@ -499,6 +503,7 @@ namespace
 			{
 				const unsigned int stats[] = { SlMotionVectors::s_statModels, SlMotionVectors::s_statStill, SlMotionVectors::s_statDrawn, SlMotionVectors::s_statUnmade };
 				fwrite(stats, sizeof(stats), 1, file);
+				fwrite(jitter, 4, 2, file);
 				DumpTexture(context.m_pDevice, picture.Get()->m_platform.m_p2D, file);
 				DumpTexture(context.m_pDevice, view.m_pTarget, file);
 				fclose(file);
@@ -656,6 +661,12 @@ IDirect3DTexture9* SlMotionVectors::Draw(SlRenderContext& context, const SlResPt
 	float previous[kViewRegisters * 4];
 	memcpy(previous, continued ? view->m_camera : constants, sizeof(previous));
 	memcpy(view->m_camera, constants, sizeof(constants));
+	// the jitter's own change is no motion: how much further the picture is moved now than it was
+	const float jitter[4] = { continued ? SlUpscaling::s_jitterX - view->m_jitter[0] : 0.0f,
+		continued ? SlUpscaling::s_jitterY - view->m_jitter[1] : 0.0f, 0.0f, 0.0f };
+	view->m_jitter[0] = SlUpscaling::s_jitterX;
+	view->m_jitter[1] = SlUpscaling::s_jitterY;
+	device->SetPixelShaderConstantF(kJitterRegister, jitter, 1);
 
 	SlRenderStateManager::PushState(context, task->m_renderState, 1);
 	SetState(context, D3DRS_ZWRITEENABLE, FALSE);
@@ -710,7 +721,7 @@ IDirect3DTexture9* SlMotionVectors::Draw(SlRenderContext& context, const SlResPt
 	device->SetPixelShader(context.m_pPixelShader);
 	SlRenderStateManager::PopState(context, 1);
 	SlRenderer::SetRenderTarget(context, previousTarget, 0, 1);
-	Dump(context, *view, picture);
+	Dump(context, *view, picture, jitter);
 	return view->m_pTarget;
 }
 

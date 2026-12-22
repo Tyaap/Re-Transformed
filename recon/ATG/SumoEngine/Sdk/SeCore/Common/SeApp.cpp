@@ -56,6 +56,7 @@ extern unsigned int g_SlModel_skinMismatched;
 #include "SeInterpolation.h"
 #include "SlCore/Common/SlPreciseWait.h"
 #include "SlSceneManager/Common/SlAntiAliasing.h"
+#include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlSceneManager/Common/SlScenePSSMTask.h"
 
 #pragma warning(disable : 4355)   // 'this' in a member initializer list (the constructors below)
@@ -2011,6 +2012,10 @@ namespace
 		// drawn with and the picture's size
 		fprintf(test.m_pLog, "# antialias %.3f %u %u %u %u\n", elapsed, SlAntiAliasing::s_mode, SlAntiAliasing::s_statUsed,
 			SlAntiAliasing::s_statWidth, SlAntiAliasing::s_statHeight);
+		// "# upscaling <time> <mode> <width> <height> <output width> <output height> <phases>": the last upscaled view's
+		// size, the size it was made and the frames its jitter takes to repeat
+		fprintf(test.m_pLog, "# upscaling %.3f %u %u %u %u %u %u\n", elapsed, SlUpscaling::s_mode, SlUpscaling::s_statWidth,
+			SlUpscaling::s_statHeight, SlUpscaling::s_statOutputWidth, SlUpscaling::s_statOutputHeight, SlUpscaling::s_statPhases);
 		// "# renderer <time> <asked> <vulkan> <dpiaware>": Direct3D 9 on Vulkan (DXVK) asked for, the device made through
 		// it, and whether the process is DPI aware (the exe's manifest: with either renderer)
 		fprintf(test.m_pLog, "# renderer %.3f %u %u %u\n", elapsed, g_SlDisplay_Vulkan, g_SlDisplay_VulkanUsed,

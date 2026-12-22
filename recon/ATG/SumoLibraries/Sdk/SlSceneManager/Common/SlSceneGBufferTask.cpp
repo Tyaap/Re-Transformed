@@ -5,6 +5,7 @@
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlResPtr.h"
 #include "SlMotionVectors.h"
+#include "SlUpscaling.h"
 #include "SlSceneModel.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlSceneTask.h"
@@ -133,6 +134,8 @@ void SlSceneGBufferTask::Process(SlRenderContext& context, SlSceneManager* manag
 	SlRenderer_Platform::ClearRenderTarget(context, clear);
 	ClearTargets(context, &clear.m_colour[0], m_clear.m_flags & 0xF);
 	SlRenderStateManager::PushState(context, m_renderState, 1);
+	// not in the original: every pass from here to the tone mapping is drawn with the same jitter
+	SlUpscaling::BeginView(m_viewport.m_width, m_viewport.m_height, m_outputWidth, m_outputHeight);
 	SlSceneCamera* const view = m_sceneCamera.Get();
 	SlModelLibrary::SetViewMatrix(context, view->m_viewMatrix);
 	view->m_pCamera->Set(context);
@@ -214,6 +217,8 @@ void SlSceneGBufferTask::ThreadProcess(SlRenderContext& context, SlSceneSortList
 SlSceneGBufferTask::SlSceneGBufferTask()
 {
 	m_128 = 0;
+	m_outputWidth = 0;  // not from the original game
+	m_outputHeight = 0;
 	m_name = "GBufferTask";
 	m_gatherFlags = 2;
 	m_name = "GBuffer";
