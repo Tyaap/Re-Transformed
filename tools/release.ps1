@@ -1,16 +1,17 @@
 # Makes a release of the Enhanced version from the commit checked out, and publishes it on GitHub.
 #
-#   powershell -ExecutionPolicy Bypass -File tools\release.ps1             (only the ZIP, for a look)
-#   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Publish    (the ZIP, then the GitHub release)
+#   powershell -ExecutionPolicy Bypass -File tools\release.ps1             (only the ZIPs, for a look)
+#   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Publish    (the ZIPs, then the GitHub release)
 #
 # The build number is the number of commits up to the one checked out; the release's tag is build-<number>.
-# Output: build\github release\Re-Transformed-Enhanced-Build-<number>.zip, which holds
+# Output: build\github release\Re-Transformed-Enhanced-Build-<number>-64-bit.zip and -32-bit.zip, which hold
 #   - ASN_App_PcDx9_Final.exe, built here (Release), so it is never older than the source;
+#   - steam_api64.dll, in the 64-bit one (the game comes with the 32-bit steam_api.dll);
 #   - settings.xml (docs\settings.xml) and steam_appid.txt;
 #   - README.md: the repository's, with the installation instructions (release_install.md) and without the part about
 #     the source code. The instructions are also the GitHub release's text.
 #
-# Changes not committed stop it, and -Publish needs the commit to be on GitHub. The release is a draft until its ZIP is
+# Changes not committed stop it, and -Publish needs the commit to be on GitHub. The release is a draft until its ZIPs are
 # uploaded, and GitHub makes the tag when it is published, so a failure leaves nothing behind.
 # GitHub access: the GITHUB_TOKEN environment variable, else the login git itself uses to push.
 param([switch]$Publish)
@@ -37,7 +38,13 @@ try {
 	$number = Invoke-Git rev-list --count HEAD
 	$tag = "build-$number"
 	$title = "Re-Transformed - Enhanced - Build $number"
-	$zip = Join-Path $root "build\github release\Re-Transformed-Enhanced-Build-$number.zip"
+	$versions = @(
+		@{ Name = "64-bit"; Platform = "x64"; Files = "build\PcDx9_x64\Release\ASN_App_PcDx9_Final.exe", "build\PcDx9_x64\Release\steam_api64.dll" }
+		@{ Name = "32-bit"; Platform = "x86"; Files = , "build\PcDx9\Release\ASN_App_PcDx9_Final.exe" }
+	)
+	foreach ($version in $versions) {
+		$version.Zip = Join-Path $root "build\github release\Re-Transformed-Enhanced-Build-$number-$($version.Name).zip"
+	}
 
 	if ($Publish) {
 		Invoke-Git fetch --quiet --tags origin
@@ -46,15 +53,16 @@ try {
 	}
 
 	Write-Host "$title ($($commit.Substring(0, 7)))"
-	& cmd /c ".\build.bat Release"   # (from the folder: cmd does not take a path with an ampersand)
-	if ($LASTEXITCODE -ne 0) { throw "the build failed" }
+	foreach ($version in $versions) {
+		# (from the folder: cmd does not take a path with an ampersand)
+		& cmd /c ".\build.bat Release /p:Platform=$($version.Platform)"
+		if ($LASTEXITCODE -ne 0) { throw "the $($version.Name) build failed" }
+	}
 
 	$stage = Join-Path $root "build\github release\stage"
 	if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 	New-Item -ItemType Directory -Force $stage | Out-Null
 	try {
-		Copy-Item "build\PcDx9\Release\ASN_App_PcDx9_Final.exe", "docs\settings.xml", "steam_appid.txt" $stage
-
 		$install = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "release_install.md"), $utf8).Replace("`r`n", "`n").Trim()
 		$readme = [IO.File]::ReadAllText((Join-Path $root "README.md"), $utf8).Replace("`r`n", "`n")
 		$features = $readme.IndexOf("`n## Enhancements over the original`n")
@@ -64,11 +72,18 @@ try {
 			"`n$install`n" + $readme.Substring($settings)
 		[IO.File]::WriteAllText((Join-Path $stage "README.md"), $readme.Replace("`n", "`r`n"), $utf8)
 
-		Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -Force
+		Copy-Item "docs\settings.xml", "steam_appid.txt" $stage
+		foreach ($version in $versions) {
+			Copy-Item $version.Files $stage -Force
+			Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $version.Zip -Force
+			$version.Files | ForEach-Object { Remove-Item -LiteralPath (Join-Path $stage (Split-Path -Leaf $_)) }
+		}
 	}
 	finally { Remove-Item -LiteralPath $stage -Recurse -Force }
-	$hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
-	Write-Host "$zip`n$((Get-Item -LiteralPath $zip).Length) bytes, SHA-256 $hash"
+	foreach ($version in $versions) {
+		$version.Hash = (Get-FileHash -LiteralPath $version.Zip -Algorithm SHA256).Hash.ToLower()
+		Write-Host "$($version.Zip)`n$((Get-Item -LiteralPath $version.Zip).Length) bytes, SHA-256 $($version.Hash)"
+	}
 
 	if (-not $Publish) {
 		Write-Host "Not published (-Publish does that)."
@@ -99,9 +114,11 @@ try {
 	$release = Invoke-RestMethod @request -Method Post -Uri $api -ContentType "application/json" -Body $utf8.GetBytes($body)
 	$published = $false
 	try {
-		$upload = ($release.upload_url -replace '\{.*$', '') + "?name=" + (Split-Path -Leaf $zip)
-		$asset = Invoke-RestMethod @request -Method Post -Uri $upload -ContentType "application/zip" -InFile $zip
-		if ($asset.digest -ne "sha256:$hash") { throw "the uploaded ZIP differs: $($asset.digest)" }
+		foreach ($version in $versions) {
+			$upload = ($release.upload_url -replace '\{.*$', '') + "?name=" + (Split-Path -Leaf $version.Zip)
+			$asset = Invoke-RestMethod @request -Method Post -Uri $upload -ContentType "application/zip" -InFile $version.Zip
+			if ($asset.digest -ne "sha256:$($version.Hash)") { throw "the uploaded $($version.Name) ZIP differs: $($asset.digest)" }
+		}
 		$release = Invoke-RestMethod @request -Method Patch -Uri "$api/$($release.id)" -ContentType "application/json" -Body '{"draft":false}'
 		$published = $true
 	}

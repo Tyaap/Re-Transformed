@@ -33,6 +33,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Any refresh rate.** Full screen uses the desktop's refresh rate. `vsync` is now in `<screenmode>`.
 - **Smooth motion.** Everything on screen moves smoothly at any frame rate, including cars, cameras, particles, water, boat wakes and shadows, the mini map, the HUD and menus.
 - **Faster ticks.** The whole game updates 240 times a second by default (`physicsrate`, 60 to 480 Hz), including physics, controls, the AI, weapons, cameras and the race. Input is read at every tick, so handling and controls feel the same at any frame rate. Timings tuned for 60 Hz are converted, and the few parts that need 60 Hz still run at 60 Hz, so races play as before.
+- **64-bit version.** The game also comes as a 64-bit program, which isn't held to the 4 GB of memory a 32-bit one can use. It plays the same and shares its saved games and settings with the 32-bit version.
 - **Pipelined frames.** The game prepares the next frame while the last one is drawn. In the benchmark race, four-player split screen went from 60 to 85 fps and single player from 117 to 148 fps.
 - **Faster rendering.** Skinning runs on worker threads.
 - **Vulkan renderer.** By default the game runs on Vulkan through the built-in [DXVK](https://github.com/doitsujin/dxvk), falling back to Direct3D 9 if needed. It's tuned for this game: in the benchmark race on integrated AMD graphics it averaged 114 fps, against 98 on Direct3D 9. `resizablebar` uses cached memory for the car meshes.
