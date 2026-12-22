@@ -29,26 +29,20 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 
 ## Enhancements over the original
 
-- **Uncapped frame rate.** No more 60 fps lock. Set an optional limit with `maxfps`.
-- **Any refresh rate.** Full screen uses the desktop's refresh rate. `vsync` is now in `<screenmode>`.
-- **Smooth motion.** Everything on screen moves smoothly at any frame rate, including cars, cameras, particles, water, boat wakes and shadows, the mini map, the HUD and menus.
-- **Faster ticks.** The whole game updates 240 times a second by default (`physicsrate`, 60 to 480 Hz), including physics, controls, the AI, weapons, cameras and the race. Input is read at every tick, so handling and controls feel the same at any frame rate. Timings tuned for 60 Hz are converted, and the few parts that need 60 Hz still run at 60 Hz, so races play as before.
-- **64-bit version.** The game also comes as a 64-bit program, which isn't held to the 4 GB of memory a 32-bit one can use. It plays the same and shares its saved games and settings with the 32-bit version.
-- **Pipelined frames.** The game prepares the next frame while the last one is drawn. In the benchmark race, four-player split screen went from 60 to 85 fps and single player from 117 to 148 fps.
-- **Faster rendering.** Skinning runs on worker threads.
-- **Vulkan renderer.** By default the game runs on Vulkan through the built-in [DXVK](https://github.com/doitsujin/dxvk), falling back to Direct3D 9 if needed. It's tuned for this game: in the benchmark race on integrated AMD graphics it averaged 114 fps, against 98 on Direct3D 9. `resizablebar` uses cached memory for the car meshes.
-- **Better shadows.** Soft shadows are smooth instead of grainy, small things keep their shadows, and shadows reach twice as far in single player (`shadowquality`). Shadow levels 3 to 6 add larger shadow maps, up to the most the graphics card can hold.
-- **Water reflections.** Most water reflects the scenery and racers around it, not just a fixed picture of the sky.
-- **Better ambient occlusion.** Full size, more accurate and with a wider reach. `ambientocclusion` 2 is a simpler full-size mode.
-- **No colour banding.** Skies and glows fade smoothly instead of in visible steps.
-- **Better anti-aliasing.** [SMAA](https://github.com/iryoku/smaa) is the default instead of the original's FXAA. `antialias` also adds a sharper FXAA, CMAA and supersampling.
-- **Detail settings that work.** `waterlevel` and `texturelevel` were ignored by the original and now work. By default the water's mesh is finer than the original's.
-- **New detail settings.** `texturefilter` adds anisotropic filtering up to 16×. `modellevel` 2 uses every car's detailed model and the full track in split screen.
-- **Any screen shape.** The HUD, menus and movies fit 4:3, 16:10, ultrawide and other screens without being cut off or stretched, in split screen too. Wider screens show more of the track at the sides, and narrower ones show more above and below.
-- **Sharp on scaled desktops.** Windows no longer stretches the game. A window's size is now in real pixels, so it can look smaller than before.
-- **Original bugs fixed.** The 60 fps cap running at about 55, stunt inputs getting stuck, lens flares changing with resolution and missing the sun, checkerboard ambient occlusion with motion blur off, and wrong shadows in the split-screen countdown.
-- **Skip the intro.** `skipintro` skips the logo and attract movies.
-- **Up-to-date build.** Builds with Visual Studio 2026 and the Windows SDK alone, without the old DirectX SDK. zlib is updated to 1.3.1. Needs Windows 10 or 11.
+- **Uncapped frame rate.** No more 60 fps lock: cars, cameras, effects, the HUD and menus all move smoothly at any frame rate and refresh rate.
+- **More responsive controls.** The game reads input and updates 240 times a second instead of 60, and races play as before.
+- **Much faster.** In the benchmark race, four-player split screen went from 60 to 85 fps and single player from 117 to 148 fps.
+- **Vulkan renderer.** Built in through [DXVK](https://github.com/doitsujin/dxvk) and tuned for this game: 114 fps against 98 on Direct3D 9 with integrated AMD graphics.
+- **64-bit version.** No 4 GB memory limit, with the same saved games and settings as the 32-bit version.
+- **Better shadows.** Smooth instead of grainy, sharper, and reaching twice as far in single player.
+- **Water reflections.** Water reflects the scenery and racers around it, not just a fixed picture of the sky.
+- **Cleaner picture.** [SMAA](https://github.com/iryoku/smaa) anti-aliasing or supersampling, 16× texture filtering, more accurate ambient occlusion and no colour banding.
+- **More detail.** Finer water, and the full track and detailed cars in split screen.
+- **Any screen shape.** The HUD, menus and movies fit 4:3, 16:10, ultrawide and other screens without being cut off or stretched, in split screen too.
+- **Original bugs fixed.** Stunt inputs getting stuck, lens flares missing the sun, detail settings that did nothing, and more.
+- **Skip the intro.** Go straight to the game, without the logos and attract movies.
+
+Needs Windows 10 or 11.
 
 ## Settings
 
