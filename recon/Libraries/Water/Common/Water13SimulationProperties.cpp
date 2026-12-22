@@ -130,10 +130,10 @@ void Water13SimulationProperties::UpdateRenderableFill()
 	{
 		return;
 	}
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(48));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(sizeof(ClassWaterTaskHeader) + sizeof(RenderableFillTask)));
 	RenderableFillTask* const task = new (header + 1) RenderableFillTask(renderable);
-	header->m_dataOffset = 16;
-	header->m_size = 48;
+	header->m_dataOffset = offsetof(RenderableFillTask, m_fill);
+	header->m_size = sizeof(ClassWaterTaskHeader) + sizeof(RenderableFillTask);
 	task->m_fill.m_debugFlags = m_debugFlags;
 	task->m_fill.m_invSlope = 1.0f / m_fillSlope;
 	task->m_fill.m_top = m_level + m_fillSlope;

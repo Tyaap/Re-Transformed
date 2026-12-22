@@ -112,10 +112,10 @@ bool Water13TidalWave::Splash::PreIntergrate(const SlSimdMath::SlVector4& step, 
 	SlSimdMath::Xor(SlSimdMath::And(SlSimdMath::Xor(envelope, g_SlVector4_Zero), inside), g_SlVector4_Zero).Store(m_height);
 	SlSimdMath::SplatX(SlSimdMath::Dot4(m_height, g_SlVector4_One)).Store(m_height);
 	(SlSimdMath::SlVec(m_slopeScale) * m_height).Store(m_height);
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(64));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(sizeof(ClassWaterTaskHeader) + sizeof(TidalWaveUpdateTask)));
 	TidalWaveUpdateTask* const task = new (header + 1) TidalWaveUpdateTask(this);
-	header->m_dataOffset = 16;
-	header->m_size = 64;
+	header->m_dataOffset = offsetof(TidalWaveUpdateTask, m_data);
+	header->m_size = sizeof(ClassWaterTaskHeader) + sizeof(TidalWaveUpdateTask);
 	task->m_data.m_position = m_plane;
 	task->m_data.m_height = m_height;
 	return true;

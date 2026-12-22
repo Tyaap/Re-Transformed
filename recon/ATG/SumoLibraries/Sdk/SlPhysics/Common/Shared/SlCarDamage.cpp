@@ -173,7 +173,7 @@ class CarWheelDamageBody : public SlBody
 
 SlBody* CarDamage_CreateWheelBody()
 {
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(752, 16);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(CarWheelDamageBody), 16);
 	if (memory == 0)
 	{
 		return 0;

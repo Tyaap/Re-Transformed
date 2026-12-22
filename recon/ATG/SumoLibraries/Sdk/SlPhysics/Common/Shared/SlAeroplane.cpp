@@ -105,7 +105,7 @@ void SlAeroplane::Reset()
 	m_elevator = 0.0f;
 	m_stickX = 0.0f;
 	m_stickY = 0.0f;
-	memcpy(m_ray.m_name, "AeroplaneRay", 13);
+	memcpy(m_ray.m_name, "AeroplaneRay", sizeof("AeroplaneRay"));
 }
 
 void SlAeroplane::InitFromPhysicsBody(SlBody* body)

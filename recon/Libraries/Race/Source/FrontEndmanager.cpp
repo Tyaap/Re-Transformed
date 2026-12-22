@@ -206,7 +206,7 @@ void FrontEndManager::SetupScene(unsigned int name)
 	m_pScene = new SceneRecord;
 	m_pScene->m_scene = column->GetUint(Hash("SceneName"), 0);
 	m_pScene->m_transition = column->GetUint(Hash("TransitionObject"), 0);
-	Worksheet* const items = g_GameExcelData.GetWorksheet(static_cast<unsigned int>(column->GetInt("SceneItems", 0)));
+	Worksheet* const items = g_GameExcelData.GetWorksheet(column->GetUint("SceneItems", 0));
 	if (items == 0)
 	{
 		return;

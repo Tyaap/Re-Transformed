@@ -37,6 +37,7 @@
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
 #include "WaterSceneTaskHD.h"
 #include "WaterTrail.h"
+#include <stddef.h>
 #include <string.h>
 #include <vector>
 #include <new>
@@ -482,10 +483,10 @@ void WaterManager::OnDestroyStaticData(SlRenderContext& context, void* data)
 int WaterManager::OnReset()
 {
 	const int result = SeManagerBase::OnReset();
-	TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(32));
+	TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(sizeof(TaskHeader) + offsetof(StaticTaskSlot, m_data)));
 	new (header + 1) StaticTaskSlot(ClearRenderTime);
-	header->m_dataOffset = 16;
-	header->m_size = 32;
+	header->m_dataOffset = offsetof(StaticTaskSlot, m_data);
+	header->m_size = sizeof(TaskHeader) + offsetof(StaticTaskSlot, m_data);
 	for (int i = 0; i < 4; ++i)
 	{
 		m_time[i] = 0.0f;
@@ -509,17 +510,17 @@ void WaterManager::OnUpdate()
 	{
 		return;
 	}
-	TaskHeader* const stepHeader = static_cast<TaskHeader*>(AllocTask(48));
+	TaskHeader* const stepHeader = static_cast<TaskHeader*>(AllocTask(sizeof(TaskHeader) + offsetof(StaticTaskSlot, m_data) + sizeof(m_time)));
 	StaticTaskSlot* const slot = new (stepHeader + 1) StaticTaskSlot(AddRenderTime);
-	stepHeader->m_dataOffset = 16;
-	stepHeader->m_size = 48;
+	stepHeader->m_dataOffset = offsetof(StaticTaskSlot, m_data);
+	stepHeader->m_size = sizeof(TaskHeader) + offsetof(StaticTaskSlot, m_data) + sizeof(m_time);
 	SlSimdMath::SlVec(m_time).Store(reinterpret_cast<float*>(slot->m_data));
 	for (WaterTrail* trail = m_pTrails; trail != 0; trail = trail->m_pNext)
 	{
-		TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(32));
+		TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(kClassWaterTask_Size));
 		new (header + 1) ClassWaterCallback< WaterTrail>(trail, &WaterTrail::OnUpdate);
-		header->m_dataOffset = 16;
-		header->m_size = 32;
+		header->m_dataOffset = sizeof(ClassWaterCallbackSlot);
+		header->m_size = kClassWaterTask_Size;
 	}
 	zero.Store(m_time);
 }

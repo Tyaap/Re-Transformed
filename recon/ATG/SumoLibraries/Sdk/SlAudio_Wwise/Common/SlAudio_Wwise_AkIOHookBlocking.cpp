@@ -82,7 +82,7 @@ bool SlAudio_Wwise_AkIOHookBlocking::OpenBinary(AkFileDesc& fileDesc, AkOpenMode
 	fileDesc.iFileSize = file->GetSize();
 	fileDesc.uSector = 0;
 	fileDesc.pCustomParam = file;
-	fileDesc.uCustomParamSize = sizeof(SlFileHandle*);
+	fileDesc.uCustomParamSize = kPackageBlockSize;
 	return true;
 }
 

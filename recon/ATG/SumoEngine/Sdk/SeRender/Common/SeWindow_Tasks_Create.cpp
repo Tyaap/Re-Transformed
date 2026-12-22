@@ -654,7 +654,7 @@ void SeWindowNode::AddDOFTask()
 // position and colour, and position, colour and texture coordinate.
 void SeWindowManager::CreateObjects_Task(SlRenderContext& context, void*)
 {
-	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(SlGlobalMalloc(1024, 16, 0, 0)), 16);
+	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(SlGlobalMalloc(16 * sizeof(SlSimdMath::SlMatrix4), 16, 0, 0)), 16);
 	char modelLibraryData;
 	SlModelLibrary::Init(context, &modelLibraryData);
 	ms_pSE_RTTI_SINGLETON->m_pFrameTarget = g_SlDefaultColourTarget;

@@ -11,6 +11,17 @@
 #include "StatusEffect.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "StateMachine.h"
+// the speed changes of the last 30 updates and their average (cleared as one)
+struct RacerAccelHistory
+{
+	unsigned int m_last; // +0x0
+	unsigned int m_next; // +0x4
+	float m_speed; // +0x8 of the last update
+	float m_sum; // +0xC
+	float m_average; // +0x10
+	float m_samples[30]; // +0x14
+};
+
 class RacerSteerHistory
 {
 public:
@@ -502,12 +513,7 @@ public:
 	float m_hitFadeTime; // +0xD808
 	float m_idleTimer; // +0xD80C
 	float m_accelLockout; // +0xD810
-	unsigned int m_accelHistoryLast; // +0xD814
-	unsigned int m_accelHistoryNext; // +0xD818
-	float m_speed; // +0xD81C
-	float m_accelHistorySum; // +0xD820
-	float m_acceleration; // +0xD824
-	float m_accelHistory[30]; // +0xD828
+	RacerAccelHistory m_accelHistory; // +0xD814
 	int m_triggeredLightSet; // +0xD8A0
 	unsigned int m_experience; // +0xD8A4
 	int m_gridSlot; // +0xD8A8

@@ -7,4 +7,5 @@ struct Water13FillParams
 	unsigned int m_debugFlags;  // the properties' debug flags
 	float m_invSlope;  // 1 / the fill slope
 	float m_top;       // the level plus the fill slope
+	unsigned int m_unknownC;  // never written
 };

@@ -387,8 +387,8 @@ void AIProfileManager::Init()
 		p->m_humanLaunchCoolDownTime = column->GetFloat("HumanLaunchCoolDownTime", 10.0f);
 		p->m_aiHitCoolDownTime = column->GetFloat("AIHitCoolDownTime", 5.0f);
 		p->m_humanHitCoolDownTime = column->GetFloat("HumanHitCoolDownTime", 10.0f);
-		p->m_canTargetAI = column->GetInt("CanTargetAI", 1);
-		p->m_canTargetHumans = column->GetInt("CanTargetHumans", 1);
+		p->m_canTargetAI = column->GetUint("CanTargetAI", 1);
+		p->m_canTargetHumans = column->GetUint("CanTargetHumans", 1);
 		p->m_nonHomingMissile.m_minTimeBeforeUse = column->GetFloat("NonHomingMissileMinTimeBeforeUse", 0.0f);
 		p->m_nonHomingMissile.m_maxTimeBeforeUse = column->GetFloat("NonHomingMissileMaxTimeBeforeUse", 0.0f);
 		p->m_nonHomingMissile.m_aggroMultiplier = column->GetFloat("NonHomingMissileAggroMultiplier", 0.0f);
@@ -579,24 +579,24 @@ void AIProfileManager::Init()
 			p->m_aroundHumanAheadDistance = column->GetFloat("AroundHumanAheadDistance", 30.0f);
 			p->m_aroundHumanBehindDistance = column->GetFloat("AroundHumanBehindDistance", -30.0f);
 			p->m_aroundHumanSkill = column->GetFloat("AroundHumanSkill", 1.1f);
-			p->m_segmentType = column->GetInt("SegmentType", 0);
-			p->m_racePercentageTracker = column->GetInt("RacePercentageTracker", 0);
+			p->m_segmentType = column->GetUint("SegmentType", 0);
+			p->m_racePercentageTracker = column->GetUint("RacePercentageTracker", 0);
 			p->m_tolerance = column->GetFloat("Tolerance", 0.0f);
 			p->m_defaultSegmentTime = column->GetFloat("DefaultSegmentTime", p->m_defaultSegmentTime);
 			p->m_segmentBlendTime = column->GetFloat("SegmentBlendTime", p->m_segmentBlendTime);
-			p->m_pWeapons = static_cast<AIProfile_Weapons*>(FindByHash(ms_pWeapons, column->GetInt("WeaponsProfile", 0)));
-			p->m_pWeaponsAllStar = static_cast<AIProfile_Weapons*>(FindByHash(ms_pWeapons, column->GetInt("WeaponsProfileAllStar", 0)));
+			p->m_pWeapons = static_cast<AIProfile_Weapons*>(FindByHash(ms_pWeapons, column->GetUint("WeaponsProfile", 0)));
+			p->m_pWeaponsAllStar = static_cast<AIProfile_Weapons*>(FindByHash(ms_pWeapons, column->GetUint("WeaponsProfileAllStar", 0)));
 			p->m_startBoostFailChance = column->GetFloat("StartBoostFailChance", 0.5f);
 			p->m_startBoostLevel = column->GetInt("StartBoostLevel", RandGame.genrand_u32() % 3 + 1);
 			if (p->m_pWeaponsAllStar == 0 && p->m_pWeapons != 0)
 			{
 				p->m_pWeaponsAllStar = p->m_pWeapons;
 			}
-			p->m_pAbilities = static_cast<AIProfile_Abilities*>(FindByHash(ms_pAbilities, column->GetInt("AbilitiesProfile", 0)));
-			p->m_targetPlayer = column->GetInt("TargetPlayer", 0);
-			p->m_pZones[0] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetInt("ZoneProfileCar", 0)));
-			p->m_pZones[2] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetInt("ZoneProfileBoat", 0)));
-			p->m_pZones[1] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetInt("ZoneProfileAircraft", 0)));
+			p->m_pAbilities = static_cast<AIProfile_Abilities*>(FindByHash(ms_pAbilities, column->GetUint("AbilitiesProfile", 0)));
+			p->m_targetPlayer = column->GetUint("TargetPlayer", 0);
+			p->m_pZones[0] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetUint("ZoneProfileCar", 0)));
+			p->m_pZones[2] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetUint("ZoneProfileBoat", 0)));
+			p->m_pZones[1] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetUint("ZoneProfileAircraft", 0)));
 			p->m_pickShortestRouteProbability = column->GetFloat("PickShortestRouteProbability", 0.0f);
 			p->m_pickShortestRouteTime = column->GetFloat("PickShortestRouteTime", 15.0f);
 
@@ -690,7 +690,7 @@ void AIProfileManager::Init()
 		}
 		AIProfile_Game* const p = AddGame(column->m_nameHash);
 		strcpy(p->m_name, column->m_name);
-		p->m_pOpponents = static_cast<AIProfile_OpponentContainer*>(FindByHash(ms_pOpponentContainer, column->GetInt("OpponentsProfile", 0)));
+		p->m_pOpponents = static_cast<AIProfile_OpponentContainer*>(FindByHash(ms_pOpponentContainer, column->GetUint("OpponentsProfile", 0)));
 		p->m_swapRacingLineTimeMin = column->GetFloat("SwapRacingLineTimeMin", 0.0f);
 		p->m_swapRacingLineTimeMax = column->GetFloat("SwapRacingLineTimeMax", 0.0f);
 	}

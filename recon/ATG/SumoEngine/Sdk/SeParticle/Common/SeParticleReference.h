@@ -20,7 +20,7 @@ public:
 	// a new scene manager task (0xE0 bytes from the scene allocator) handed back counted
 	static SlSceneRef<SeSceneManagerTask> Create()  // 0x00531190
 	{
-		void* const memory = g_SlSceneAllocator.m_pAllocLow(224, 16);
+		void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SeSceneManagerTask), 16);
 		return SlSceneRef<SeSceneManagerTask>(new (memory) SeSceneManagerTask());
 	}
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }

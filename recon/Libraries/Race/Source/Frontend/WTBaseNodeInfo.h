@@ -36,8 +36,8 @@ public:
 	unsigned int m_previousStars; // +0x60
 	int m_island; // +0x64
 	unsigned int m_gateCriteria; // +0x68
-	int m_unlockOnSuccess[5]; // +0x6C
-	int m_unlockExtra[5]; // +0x80
+	unsigned int m_unlockOnSuccess[5]; // +0x6C
+	unsigned int m_unlockExtra[5]; // +0x80
 	int m_intCriteria[5]; // +0x94
 	int m_index; // +0xA8
 	unsigned int m_connectors[4]; // +0xAC

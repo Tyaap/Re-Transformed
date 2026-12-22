@@ -2070,7 +2070,7 @@ void GameAudioManager::GatherResources()
 				const SlResourceMeshMaterial* const* material = mesh->m_ppMaterials;
 				for (; count != 0; --count, ++material)
 				{
-					const unsigned int type = (*material)->m_values[1];
+					const unsigned int type = (*material)->m_surfaceType;
 					if (type <= kLastSurface)
 					{
 						used[type] = true;

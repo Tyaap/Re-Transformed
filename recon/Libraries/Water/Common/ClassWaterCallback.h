@@ -46,13 +46,16 @@ struct ClassWaterCallbackSlot
 
 const unsigned int kClassWaterTask_External = 0x80000000;
 
+// a task without data of its own: its header and its callback's slot
+const unsigned int kClassWaterTask_Size = sizeof(ClassWaterTaskHeader) + sizeof(ClassWaterCallbackSlot);
+
 // a task that calls `method` of `object` on the render thread with a pointer the main thread keeps
 template <class T>
 inline void QueueClassWaterObjectTask(WaterManager* manager, T* object, typename ClassWaterCallback<T>::Method method, void* data)
 {
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(32));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(kClassWaterTask_Size));
 	new (header + 1) ClassWaterCallback<T>(object, method);
-	header->m_size = kClassWaterTask_External | 0x20;
+	header->m_size = kClassWaterTask_External | kClassWaterTask_Size;
 	header->m_pData = data;
 }
 
@@ -60,8 +63,8 @@ inline void QueueClassWaterObjectTask(WaterManager* manager, T* object, typename
 template <class T>
 inline void QueueClassWaterTask(WaterManager* manager, T* object, typename ClassWaterCallback<T>::Method method)
 {
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(32));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(kClassWaterTask_Size));
 	new (header + 1) ClassWaterCallback<T>(object, method);
-	header->m_dataOffset = 16;
-	header->m_size = 32;
+	header->m_dataOffset = sizeof(ClassWaterCallbackSlot);
+	header->m_size = kClassWaterTask_Size;
 }

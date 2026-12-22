@@ -159,7 +159,7 @@ void Race_GameTypeBattle::PopulateSetup(ExcelData* data, const char* sheetName, 
 			{
 				if (RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace)
 				{
-					g_Battle_AITuning = column->GetInt("AI_Tuning", g_Battle_AITuning);
+					g_Battle_AITuning = column->GetUint("AI_Tuning", g_Battle_AITuning);
 					Reset();
 					return;
 				}

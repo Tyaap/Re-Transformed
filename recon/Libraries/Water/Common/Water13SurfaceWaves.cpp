@@ -197,10 +197,10 @@ bool Water13SurfaceWaves::Splash::PreIntergrate(const SlSimdMath::SlVector4& ste
 	}
 	SlSimdMath::SplatX(Vec(m_time)).Store(m_phase);
 	(Vec(m_phaseSpeed) * m_phase).Store(m_phase);
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(48));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(sizeof(ClassWaterTaskHeader) + sizeof(SurfaceWavesUpdateTask)));
 	SurfaceWavesUpdateTask* const task = new (header + 1) SurfaceWavesUpdateTask(this);
-	header->m_dataOffset = 16;
-	header->m_size = 48;
+	header->m_dataOffset = offsetof(SurfaceWavesUpdateTask, m_phase);
+	header->m_size = sizeof(ClassWaterTaskHeader) + sizeof(SurfaceWavesUpdateTask);
 	Vec(m_phase).Store(task->m_phase);
 	return true;
 }

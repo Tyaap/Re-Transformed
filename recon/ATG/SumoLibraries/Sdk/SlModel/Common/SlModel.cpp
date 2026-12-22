@@ -439,16 +439,16 @@ void SlModel::CmdRootNode(SlRenderContext&, SlRenderCommandWork& work)
 	instance.m_visibility = SlModelVisibility_Unknown;
 	if ((command->m_mask & instance.m_mask) != 0)
 	{
-		if (work.m_lod != -1)
+		if (work.m_pvsVolume != -1)
 		{
-			const unsigned int entry = reinterpret_cast<const unsigned int*>(work.m_pData + command->m_lodTableOffset)[work.m_lod];
+			const unsigned int entry = reinterpret_cast<const unsigned int*>(work.m_pData + command->m_volumeTableOffset)[work.m_pvsVolume];
 			if (entry == 0)
 			{
 				instance.m_visibility = SlModelVisibility_Outside;
 			}
 			else
 			{
-				work.m_state.m_pLodData = reinterpret_cast<const unsigned short*>(work.m_pData + entry);
+				work.m_state.m_pVolumeRoots = reinterpret_cast<const unsigned short*>(work.m_pData + entry);
 			}
 		}
 		if (instance.m_visibility == SlModelVisibility_Unknown)
@@ -482,16 +482,16 @@ void SlModel::CmdRootNodeSphere(SlRenderContext&, SlRenderCommandWork& work)
 	instance.m_visibility = SlModelVisibility_Unknown;
 	if ((command->m_mask & instance.m_mask) != 0)
 	{
-		if (work.m_lod != -1)
+		if (work.m_pvsVolume != -1)
 		{
-			const unsigned int entry = reinterpret_cast<const unsigned int*>(work.m_pData + command->m_lodTableOffset)[work.m_lod];
+			const unsigned int entry = reinterpret_cast<const unsigned int*>(work.m_pData + command->m_volumeTableOffset)[work.m_pvsVolume];
 			if (entry == 0)
 			{
 				instance.m_visibility = SlModelVisibility_Outside;
 			}
 			else
 			{
-				work.m_state.m_pLodData = reinterpret_cast<const unsigned short*>(work.m_pData + entry);
+				work.m_state.m_pVolumeRoots = reinterpret_cast<const unsigned short*>(work.m_pData + entry);
 			}
 		}
 		if (instance.m_visibility == SlModelVisibility_Unknown)
@@ -519,7 +519,7 @@ void SlModel::CmdRootNodeSphere(SlRenderContext&, SlRenderCommandWork& work)
 				return;
 			}
 			instance.m_visibility = SlModelVisibility_Outside;
-			work.m_state.m_pLodData = 0;
+			work.m_state.m_pVolumeRoots = 0;
 		}
 	}
 	work.m_next = command->m_skip;
@@ -577,13 +577,13 @@ void SlModel::CmdExpandRoot(SlRenderContext&, SlRenderCommandWork& work)
 	if ((command->m_mask & work.m_pRoots->m_mask) != 0)
 	{
 		SlModelWorkInstance* to = work.m_pInstances;
-		if (command->m_visibleBitsOffset != 0 && work.m_lod != -1)
+		if (command->m_visibleBitsOffset != 0 && work.m_pvsVolume != -1)
 		{
 			// only the instances this level of detail shows
 			const unsigned int* const bits = reinterpret_cast<const unsigned int*>(work.m_pData + command->m_visibleBitsOffset);
 			for (unsigned int i = 0; i < command->m_count; ++i, ++to)
 			{
-				const unsigned int bit = command->m_count * work.m_lod + i;
+				const unsigned int bit = command->m_count * work.m_pvsVolume + i;
 				unsigned short cull = SlModelVisibility_Outside;
 				if ((bits[bit >> 5] & (1 << (bit & 0x1F))) != 0)
 				{
@@ -742,9 +742,9 @@ void SlModel::CmdInstanceNodesSphere(SlRenderContext&, SlRenderCommandWork& work
 		{
 			instance.m_visibility = SlModelVisibility_Outside;
 		}
-		if (command->m_visibleBitsOffset != 0 && work.m_lod != -1)
+		if (command->m_visibleBitsOffset != 0 && work.m_pvsVolume != -1)
 		{
-			const unsigned int bit = command->m_visibleStride * work.m_lod + i;
+			const unsigned int bit = command->m_visibleStride * work.m_pvsVolume + i;
 			const unsigned int* const bits = reinterpret_cast<const unsigned int*>(work.m_pData + command->m_visibleBitsOffset);
 			if ((bits[bit >> 5] & (1 << (bit & 0x1F))) == 0)
 			{
@@ -1050,8 +1050,8 @@ void SlModel::DrawInstances(SlRenderContext& context, unsigned int count, SlMode
 	work.m_pCommand = reinterpret_cast<const SlModelCommand*>(resource->m_pCommands);
 	work.m_next = 0;
 	work.m_pInstances = 0;
-	work.m_lod = context.m_viewport;
-	work.m_lastLod = -1;
+	work.m_pvsVolume = context.m_pvsVolume;
+	work.m_unknownE0 = -1;
 	work.m_state.m_currentCount = count;
 	work.m_state.m_pCurrent = instances;
 	work.m_state.m_pass = pass;
@@ -1061,7 +1061,7 @@ void SlModel::DrawInstances(SlRenderContext& context, unsigned int count, SlMode
 	work.m_state.m_firstThisFrame = 0;
 	work.m_state.m_pDynamicBuffers = 0;
 	work.m_state.m_pPreviousDynamicBuffers = 0;
-	work.m_state.m_pLodData = 0;
+	work.m_state.m_pVolumeRoots = 0;
 	work.m_state.m_drawnCount = 0;
 	for (unsigned int i = 0; i < count; ++i)
 	{
@@ -1620,9 +1620,9 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 							mesh.m_pNodes[0].m_numVertices, mesh.m_baseIndex + mesh.m_pNodes[0].m_startIndex,
 							mesh.m_pNodes[0].m_indexCount / 3);
 					}
-					else if (state.m_pLodData != 0)
+					else if (state.m_pVolumeRoots != 0)
 					{
-						SlModel_DrawCullTreeList(context, state.m_pLodData, mesh, state.m_pCurrent[i].m_planes);
+						SlModel_DrawCullTreeList(context, state.m_pVolumeRoots, mesh, state.m_pCurrent[i].m_planes);
 					}
 					else
 					{
@@ -1632,7 +1632,7 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 			}
 		}
 	}
-	state.m_pLodData = 0;
+	state.m_pVolumeRoots = 0;
 }
 
 // The level of detail of each instance in view whose selector byte is still unset (0xFF): the

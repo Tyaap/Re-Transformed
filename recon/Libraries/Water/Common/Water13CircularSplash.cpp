@@ -107,10 +107,10 @@ bool Water13CircularSplash::Splash::PreIntergrate(const SlSimdMath::SlVector4& s
 	(SlVec(step) * m_decay + m_state).Store(m_state);
 	SetW(SlVec(m_coefficients), SlVec(inverseStep)).Store(m_coefficients);
 
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(48));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(sizeof(ClassWaterTaskHeader) + sizeof(CircularSplashUpdateTask)));
 	CircularSplashUpdateTask* const task = new (header + 1) CircularSplashUpdateTask(this);
-	header->m_dataOffset = 16;
-	header->m_size = 48;
+	header->m_dataOffset = offsetof(CircularSplashUpdateTask, m_state);
+	header->m_size = sizeof(ClassWaterTaskHeader) + sizeof(CircularSplashUpdateTask);
 	task->m_state = m_state;
 	return true;
 }

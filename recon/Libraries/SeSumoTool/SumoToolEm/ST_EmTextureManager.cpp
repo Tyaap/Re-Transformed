@@ -363,7 +363,7 @@ void MakePackageTexture(ST_EmTexture* package, const Siff::EMTexture::Texture& r
 	package->m_width = params.m_width;
 	params.m_cubeMap = 0;
 	params.m_arraySize = 1;
-	package->m_texture = SeTextureManager::ms_pSE_RTTI_SINGLETON->CreateRuntimeTexture(params, const_cast<unsigned char**>(&pixels), 4);
+	package->m_texture = SeTextureManager::ms_pSE_RTTI_SINGLETON->CreateRuntimeTexture(params, const_cast<unsigned char**>(&pixels), sizeof(pixels));
 }
 
 // a texture takes its package's size and works out its UVs pulled in by half a texel

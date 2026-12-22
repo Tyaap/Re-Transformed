@@ -45,7 +45,6 @@ WaterTrailSegment* WaterTrailPool_PopFree(Water13Simulation* simulation); // 0x0
 namespace
 {
 	const unsigned int kWaterTrailPoolSegments = 64;
-	const unsigned int kWaterTask_External = 0x80000000;
 }
 
 SlSimdMath::SlVector4 g_Water_RenderTime;  // 0x00EC00A0
@@ -155,10 +154,10 @@ void WaterTrail::OnDestroyTrail(SlRenderContext&, void*)
 		SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_node.Get()));
 		WaterSceneTaskHD_RemoveValue(&g_WaterSceneTask_DrawList, m_node.Get());
 	}
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(32));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(kClassWaterTask_Size));
 	new (header + 1) ClassWaterCallback< WaterTrail>(this, &WaterTrail::DeleteTask);
 	header->m_dataOffset = 0;
-	header->m_size = kWaterTask_External | 0x20;
+	header->m_size = kClassWaterTask_External | kClassWaterTask_Size;
 }
 
 void WaterTrail::DeleteTask(void*)
@@ -520,9 +519,9 @@ void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segme
 		return;
 	}
 	WaterTrailVertex* vertex = vertices + firstVertex;
-	segment->m_job.m_pPositions = reinterpret_cast<__m128*>(reinterpret_cast<unsigned int>(_alloca(784)) + 0xF & ~0xFu);
-	segment->m_job.m_pBulges = reinterpret_cast<__m128*>(reinterpret_cast<unsigned int>(_alloca(784)) + 0xF & ~0xFu);
-	memset(segment->m_job.m_pBulges, 0, 768);
+	segment->m_job.m_pPositions = reinterpret_cast<__m128*>(reinterpret_cast<unsigned int>(_alloca(48 * sizeof(__m128) + 16)) + 0xF & ~0xFu);
+	segment->m_job.m_pBulges = reinterpret_cast<__m128*>(reinterpret_cast<unsigned int>(_alloca(48 * sizeof(__m128) + 16)) + 0xF & ~0xFu);
+	memset(segment->m_job.m_pBulges, 0, 48 * sizeof(__m128));
 
 	for (unsigned int row = 0; row < segment->m_job.m_count; row += 3)
 	{
@@ -682,10 +681,10 @@ void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int
 // a boat's update task: its data follows the callback
 WaterTrailEmitData* WaterTrail_AllocEmit(WaterManager* manager, WaterTrail* trail)
 {
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(384));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(kClassWaterTask_Size + sizeof(WaterTrailEmitData)));
 	ClassWaterCallback< WaterTrail>* const callback = new (header + 1) ClassWaterCallback< WaterTrail>(trail, &WaterTrail::OnEmit);
-	header->m_dataOffset = 16;
-	header->m_size = 384;
+	header->m_dataOffset = sizeof(ClassWaterCallbackSlot);
+	header->m_size = kClassWaterTask_Size + sizeof(WaterTrailEmitData);
 	return reinterpret_cast<WaterTrailEmitData*>(reinterpret_cast<ClassWaterCallbackSlot*>(callback) + 1);
 }
 

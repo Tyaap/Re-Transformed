@@ -9,7 +9,7 @@ namespace SlSimdMath { class SlVector4; }
 struct Water13SimulationQuad
 {
 	SlSimdMath::SlVector4 m_edges[4]; // +0x00 the four edge planes (a point inside is not behind any)
-	char m_unknown40[0x20];
+	SlSimdMath::SlVector4 m_heightPlanes[2]; // +0x40 the planes below and above the surface
 	SlSimdMath::SlVector4 m_plane; // +0x60 the surface plane (y the up component)
 	unsigned int m_corners[4]; // +0x70 the cells at its corners (indices into the simulation's cells)
 	unsigned int m_mask; // +0x80 the simulation masks it is hidden from (also the properties' flags)

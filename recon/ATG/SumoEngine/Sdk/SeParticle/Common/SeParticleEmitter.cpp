@@ -37,7 +37,6 @@
 
 namespace
 {
-	const unsigned int kEmitterSize = 0x100;
 	const unsigned int kEmitterAlignment = 16;
 
 	const unsigned int kManager_StyleLock = 2;              // SeParticleManager::m_locks
@@ -497,7 +496,7 @@ void SePointerArray::Remove(void* item)
 
 int SeDefinitionParticleEmitterNode::OnCreate()
 {
-	void* const memory = g_SlParticleAllocator.m_pAllocLow(kEmitterSize, kEmitterAlignment);
+	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlDefinitionParticleEmitter), kEmitterAlignment);
 	m_pEmitter = new (memory) SlDefinitionParticleEmitter();
 	if (m_pEmitter != 0)
 	{

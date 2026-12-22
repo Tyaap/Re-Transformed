@@ -264,48 +264,48 @@ void RaceNetReplay::OnLoaded()
 		return;
 	}
 	unsigned int marker;
-	memcpy(&marker, cursor + m_loadSize - 4, 4);
+	memcpy(&marker, cursor + m_loadSize - sizeof(marker), sizeof(marker));
 	if (marker == 0xDEADBEEF && (*cursor == 5))
 	{
 		cursor = cursor + 1;
-		memcpy(&m_numRacers, cursor, 4);
-		cursor += 4;
-		memcpy(&m_event, cursor, 4);
-		cursor += 4;
-		memcpy(&m_track, cursor, 4);
-		cursor += 4;
+		memcpy(&m_numRacers, cursor, sizeof(m_numRacers));
+		cursor += sizeof(m_numRacers);
+		memcpy(&m_event, cursor, sizeof(m_event));
+		cursor += sizeof(m_event);
+		memcpy(&m_track, cursor, sizeof(m_track));
+		cursor += sizeof(m_track);
 		for (unsigned int i = 0; i < m_numRacers; ++i)
 		{
-			memcpy(&m_racerWords[i], cursor, 4);
-			cursor += 4;
-			memcpy(&m_characters[i], cursor, 4);
-			cursor += 4;
+			memcpy(&m_racerWords[i], cursor, sizeof(m_racerWords[i]));
+			cursor += sizeof(m_racerWords[i]);
+			memcpy(&m_characters[i], cursor, sizeof(m_characters[i]));
+			cursor += sizeof(m_characters[i]);
 		}
-		memcpy(&m_aiMask, cursor, 4);
-		cursor += 4;
-		memcpy(&m_numFrames, cursor, 4);
-		cursor += 4;
+		memcpy(&m_aiMask, cursor, sizeof(m_aiMask));
+		cursor += sizeof(m_aiMask);
+		memcpy(&m_numFrames, cursor, sizeof(m_numFrames));
+		cursor += sizeof(m_numFrames);
 		for (unsigned int frame = 0; frame < m_numFrames; ++frame)
 		{
-			memcpy(&m_frames[frame].m_time, cursor, 4);
-			cursor += 4;
+			memcpy(&m_frames[frame].m_time, cursor, sizeof(m_frames[frame].m_time));
+			cursor += sizeof(m_frames[frame].m_time);
 			for (unsigned int racer = 0; racer < m_numRacers; ++racer)
 			{
 				memcpy(m_frames[frame].m_racerData[racer], cursor, kRacerDataSize);
 				cursor += kRacerDataSize;
 			}
 		}
-		memcpy(&m_numMessages, cursor, 4);
-		cursor += 4;
+		memcpy(&m_numMessages, cursor, sizeof(m_numMessages));
+		cursor += sizeof(m_numMessages);
 		for (unsigned int i = 0; i < m_numMessages; ++i)
 		{
 			RaceNetReplayMessage& message = m_messages[i];
-			memcpy(&message.m_time, cursor, 4);
-			cursor += 4;
-			memcpy(&message.m_type, cursor, 1);
-			cursor += 1;
-			memcpy(&message.m_size, cursor, 1);
-			cursor += 1;
+			memcpy(&message.m_time, cursor, sizeof(message.m_time));
+			cursor += sizeof(message.m_time);
+			memcpy(&message.m_type, cursor, sizeof(message.m_type));
+			cursor += sizeof(message.m_type);
+			memcpy(&message.m_size, cursor, sizeof(message.m_size));
+			cursor += sizeof(message.m_size);
 			memcpy(message.m_data, cursor, message.m_size);
 			cursor += message.m_size;
 		}

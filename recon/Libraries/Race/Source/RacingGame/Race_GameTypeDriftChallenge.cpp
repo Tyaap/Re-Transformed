@@ -1694,7 +1694,8 @@ void Race_GameTypeDriftChallenge::ResetRacers()
 	{
 		m_racers[i].m_timeNotDrifting = 0.0f;
 	}
-	memset(m_passedGates, 1, 3072);
+	// the number of gates taken for the number of bytes: the first three racers' gates only (the original does the same)
+	memset(m_passedGates, 1, 12 * 256);
 	SlSimdMath::SlVec(g_SlVector4_Zero).Store(m_closestSplinePoint);
 	const int viewports = RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse;
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)

@@ -4,7 +4,17 @@
 // what a triangle's material says; the first value is its collision mask
 struct SlResourceMeshMaterial
 {
-	unsigned int m_values[4]; // +0x00
+	union
+	{
+		unsigned int m_values[4]; // +0x00 copied as they are into a contact's material record
+		struct
+		{
+			unsigned int m_collisionMaterial; // +0x00 a collision mask bit
+			unsigned int m_surfaceType; // +0x04
+			unsigned int m_unknown8; // +0x08
+			const char* m_pName; // +0x0C the material's name (":slideywall.collisionmaterial")
+		};
+	};
 };
 
 // a tree node of every kind but kCompactTriangles

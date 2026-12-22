@@ -11,6 +11,10 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlDebug.h"
 #include "VehicleAudioTweaks.h"
+#include <stddef.h>
+
+// a message of the first pool: no payload
+static const unsigned int kMessageSize = offsetof(Message, m_payload);
 
 MessageReceiver* MessageReceiver::s_pMessageReceivers;  // 0x00BCF514
 unsigned int MessageManager::s_uiCurrentFrame;  // 0x00BCF518
@@ -77,14 +81,14 @@ void MessageManager::Init()
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	MessageManager::s_pMessageHeap = g_pGlobalAllocator->Alloc(6144, 16, 1, 0);
-	MessageManager::s_MessagePool.Init(24, 256, MessageManager::s_pMessageHeap);
+	MessageManager::s_pMessageHeap = g_pGlobalAllocator->Alloc(kMessageSize * 256, 16, 1, 0);
+	MessageManager::s_MessagePool.Init(kMessageSize, 256, MessageManager::s_pMessageHeap);
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	MessageManager::s_pMessageDataHeap = g_pGlobalAllocator->Alloc(12288, 16, 1, 0);
-	MessageManager::s_MessageDataPool.Init(96, 128, MessageManager::s_pMessageDataHeap);
+	MessageManager::s_pMessageDataHeap = g_pGlobalAllocator->Alloc(sizeof(Message) * 128, 16, 1, 0);
+	MessageManager::s_MessageDataPool.Init(sizeof(Message), 128, MessageManager::s_pMessageDataHeap);
 	s_pQueue = 0;
 	s_uiCurrentFrame = 0;
 	MessageManager::s_iLive = 0;

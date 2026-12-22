@@ -75,7 +75,7 @@ bool MoviePlayer2::PlayMovie(const char* name, bool loop)
 {
 	const unsigned int length = static_cast<unsigned int>(strlen(name));
 	SlRenderer::ms_tTaskMutex.Lock();
-	const unsigned int size = ((length + 0x14) & ~0xFu) + 0x10;
+	const unsigned int size = ((length + 0x14) & ~0xFu) + offsetof(PlayMovieCommand, m_payload);
 	PlayMovieCommand* const command = static_cast<PlayMovieCommand*>(SlRenderer::TaskQueueAlloc(size));
 	PlayMovieRequest* const request = &command->m_payload;
 	command->m_pPayload = request;

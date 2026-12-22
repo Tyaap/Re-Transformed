@@ -308,10 +308,10 @@ void SlParticleContainer::Init(SlInstanceParticleSystem* system, SlParticleStyle
 		}
 		m_affectors.m_uCount = 0;
 		m_affectors.m_uCapacity = 0;
-		m_affectors.m_ppData = static_cast<void**>(g_SlParticleAllocator.m_pAllocLow(8 * 4, 16));
+		m_affectors.m_ppData = static_cast<void**>(g_SlParticleAllocator.m_pAllocLow(8 * sizeof(void*), 16));
 		if (m_affectors.m_ppData != 0)
 		{
-			memset(m_affectors.m_ppData, 0, 8 * 4);
+			memset(m_affectors.m_ppData, 0, 8 * sizeof(void*));
 			m_affectors.m_uCapacity = 8;
 		}
 		m_affectors.m_uCount = 0;

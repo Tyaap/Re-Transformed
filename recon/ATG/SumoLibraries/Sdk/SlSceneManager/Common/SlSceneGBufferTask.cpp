@@ -311,7 +311,7 @@ void SlSceneGBufferTask::Init(SlRenderContext& context, const TexturePtr& first,
 		m_binding->Create(context, shader, m_quad->m_declaration);
 	}
 	material->m_binding = m_binding;
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(32, 16);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneSortList), 16);
 	SlSceneSortList* const list = new (memory) SlSceneSortList();
 	m_pSortList = list;
 	list->Init(4096);

@@ -238,10 +238,10 @@ void NetBoardsWrite::SetRecord(int index, unsigned long long score, const SumoNe
 	const char* const name = (player.m_flags & SumoNet::NetLocalPlayer::kFlag_Guest) == 0 ? player.m_data.m_name : player.m_data.m_guestName;
 	strncpy_s(record->m_name, sizeof(record->m_name), name, sizeof(record->m_name) - 1);
 	record->m_name[sizeof(record->m_name) - 1] = 0;
-	memcpy(record->m_user.m_bytes, player.m_data.m_userId.m_bytes, 16);
+	memcpy(record->m_user.m_bytes, player.m_data.m_userId.m_bytes, sizeof(record->m_user.m_bytes));
 	record->m_detailBytes[1] = static_cast<unsigned char>(details->m_values[0]);
 	record->m_detailBytes[0] = static_cast<unsigned char>(details->m_values[1]);
-	memcpy(&record->m_detailBytes[8], &details->m_values[2], 32);
+	memcpy(&record->m_detailBytes[8], &details->m_values[2], sizeof(details->m_values) - 2 * sizeof(details->m_values[0]));
 }
 
 // the records stamped with the time and handed to the writer

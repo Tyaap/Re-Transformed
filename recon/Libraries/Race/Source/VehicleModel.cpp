@@ -1574,7 +1574,7 @@ void VehicleModel::UpdateTankTracks(float dt)
 	const SeGraphNode* const root = m_pEntity;
 	if (root != 0 && (root->m_nodeFlags & SeNodeBaseFlag_EnableRender) != 0 && m_trackMaterial.m_pMaterial.Get() != 0)
 	{
-		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateTankTrackMaterials, &m_trackMaterial, 36);
+		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateTankTrackMaterials, &m_trackMaterial, sizeof(TankTrackTask));
 	}
 }
 
@@ -1645,7 +1645,8 @@ void VehicleModel::UpdateBrakeLights(float dt)
 	const SeGraphNode* const root = m_pEntity;
 	if (root != 0 && (root->m_nodeFlags & SeNodeBaseFlag_EnableRender) != 0)
 	{
-		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateVehicleMaterials, &m_lightMaterial, 36);
+		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateVehicleMaterials, &m_lightMaterial,
+			sizeof(m_lightMaterial) + sizeof(m_brakeColour) + sizeof(m_reverseColour));
 	}
 }
 
@@ -2394,14 +2395,14 @@ void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimS
 		m_lightMaterial.m_colour = SlColour<2, 1, 0, 3>(colour);
 		m_reverseColour = SlColour<2, 1, 0, 3>(0xFFFFFFu);
 		VehicleMaterial* record = &m_lightMaterial;
-		SlRenderer::AddRenderTask(this, &VehicleModel::OnCreateVehicleMaterial, &record, 4);
+		SlRenderer::AddRenderTask(this, &VehicleModel::OnCreateVehicleMaterial, &record, sizeof(record));
 	}
 	const char* const tracks = info->m_pTankTrackMaterial;
 	if (tracks != 0 && strcmp(tracks, "(none)") != 0)
 	{
 		VehicleMaterial* record = &m_trackMaterial;
 		record->m_name = tracks;
-		SlRenderer::AddRenderTask(this, &VehicleModel::OnCreateTankTrackMaterial, &record, 4);
+		SlRenderer::AddRenderTask(this, &VehicleModel::OnCreateTankTrackMaterial, &record, sizeof(record));
 	}
 	Disable(1, 1);
 }

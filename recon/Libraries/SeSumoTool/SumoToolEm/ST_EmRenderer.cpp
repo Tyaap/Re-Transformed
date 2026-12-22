@@ -324,7 +324,7 @@ void SiffRendererEm::Initialise_Materials()
 		m_materials[i][1]->SetUidName(name.AsChar(), 1);
 	}
 	SiffRendererEm* self = this;
-	SlRenderer::QueueFunctionTask(&InitMaterials_OnCreateRuntimeMaterialTask_AllInOnceGo, &self, 4);
+	SlRenderer::QueueFunctionTask(&InitMaterials_OnCreateRuntimeMaterialTask_AllInOnceGo, &self, sizeof(self));
 }
 
 // Drawing an object's quad. The texture and Gouraud objects fill a quad from their data and state; its

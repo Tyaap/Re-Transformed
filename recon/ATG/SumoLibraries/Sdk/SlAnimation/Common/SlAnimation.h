@@ -3,6 +3,7 @@
 // a reference count (released at zero like the skeleton's) and its header, whose m_length is the animation's length.
 //
 // Guessed: every name; the words not read are left unnamed.
+#include "SlResourceDatabase/Common/SlResourceDatabase.h"
 
 // a 16-bit offset from the field itself to a table in the same animation (0: none)
 struct SlAnimSelfRelative16
@@ -18,7 +19,8 @@ struct SlAnimSelfRelative16
 struct SlAnimDataSumoBlock
 {
 	unsigned int m_firstFrame; // +0x00
-	unsigned int m_unknown4[2];
+	unsigned int m_lastFrame; // +0x04 its last frame, from the first
+	unsigned int m_unknown8;
 	int m_dataOffset; // +0x0C
 };
 
@@ -28,12 +30,13 @@ struct SlAnimDataSumoBlock
 class SlAnimDataSumo
 {
 public:
-	unsigned int m_unknown0[2];
+	unsigned int m_magic; // +0x00 'ANIM'
+	unsigned int m_tablesSize; // +0x04 the bytes up to the end of the constants and indices (the blocks follow, aligned)
 	unsigned int m_dataSize; // +0x08 the bytes a blend leaf stages
 	float m_length; // +0x0C
 	float m_frameRate; // +0x10 frames per unit of leaf time
 	unsigned short m_jointCount; // +0x14 (must match the skeleton's)
-	unsigned short m_pad16;
+	unsigned short m_userFloatCount; // +0x16 constant and animated
 	unsigned short m_frameCount; // +0x18
 	unsigned short m_blockCount; // +0x1A
 	unsigned short m_constRotationCount; // +0x1C
@@ -48,7 +51,7 @@ public:
 	SlAnimSelfRelative16 m_constValues[4]; // +0x30 the packed constants of each group
 	SlAnimSelfRelative16 m_indices; // +0x38 the joint indices, all eight groups
 	SlAnimSelfRelative16 m_blocks; // +0x3A SlAnimDataSumoBlock[m_blockCount]
-	unsigned short m_pad3C;
+	unsigned short m_keyframeOffset; // +0x3C the first block's data, from the start (m_dataSize again)
 	SlAnimSelfRelative16 m_formats; // +0x3E the packing formats, all eight groups
 
 	const SlAnimDataSumoBlock* Blocks() const
@@ -64,12 +67,9 @@ public:
 
 class SlSkeleton;
 
-class SlAnimation
+class SlAnimation : public SlResourceHeader
 {
 public:
-	unsigned int m_nameHash; // +0x00
-	const char* m_pName; // +0x04
-	long m_refCount; // +0x08
 	const SlAnimDataSumo* m_pHeader; // +0x0C (follows at +0x20)
 	SlSkeleton* m_pSkeleton; // +0x10 the skeleton it animates (a resource reference)
 	unsigned int m_unknown14[3];

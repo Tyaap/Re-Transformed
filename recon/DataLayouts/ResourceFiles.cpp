@@ -485,7 +485,8 @@ static_assert(sizeof(Water13Simulation) == 0xB0, "layout of Water13Simulation");
 static_assert(offsetof(Water13Simulation, m_version) == 0xC, "layout of Water13Simulation");
 static_assert(offsetof(Water13Simulation, m_matrix) == 0x10, "layout of Water13Simulation");
 static_assert(offsetof(Water13Simulation, m_inverseMatrix) == 0x50, "layout of Water13Simulation");
-static_assert(offsetof(Water13Simulation, m_unknown90) == 0x90, "layout of Water13Simulation");
+static_assert(offsetof(Water13Simulation, m_cellCount) == 0x90, "layout of Water13Simulation");
+static_assert(offsetof(Water13Simulation, m_quadCount) == 0x94, "layout of Water13Simulation");
 static_assert(offsetof(Water13Simulation, m_pCells) == 0x98, "layout of Water13Simulation");
 static_assert(offsetof(Water13Simulation, m_pQuads) == 0x9C, "layout of Water13Simulation");
 static_assert(offsetof(Water13Simulation, m_pQuadTree) == 0xA0, "layout of Water13Simulation");
@@ -518,7 +519,7 @@ static_assert(offsetof(Water13SimulationProperties, m_debugFlags) == 0x4C, "layo
 // Libraries/Water/Common/Water13SimulationQuad.h
 static_assert(sizeof(Water13SimulationQuad) == 0x90, "layout of Water13SimulationQuad");
 static_assert(offsetof(Water13SimulationQuad, m_edges) == 0x0, "layout of Water13SimulationQuad");
-static_assert(offsetof(Water13SimulationQuad, m_unknown40) == 0x40, "layout of Water13SimulationQuad");
+static_assert(offsetof(Water13SimulationQuad, m_heightPlanes) == 0x40, "layout of Water13SimulationQuad");
 static_assert(offsetof(Water13SimulationQuad, m_plane) == 0x60, "layout of Water13SimulationQuad");
 static_assert(offsetof(Water13SimulationQuad, m_corners) == 0x70, "layout of Water13SimulationQuad");
 static_assert(offsetof(Water13SimulationQuad, m_mask) == 0x80, "layout of Water13SimulationQuad");
@@ -1428,12 +1429,13 @@ static_assert(sizeof(SeWorkspaceEnd) == 0x80, "layout of SeWorkspaceEnd");
 
 // SlAnimation/Common/SlAnimation.h
 static_assert(sizeof(SlAnimDataSumo) == 0x40, "layout of SlAnimDataSumo");
-static_assert(offsetof(SlAnimDataSumo, m_unknown0) == 0x0, "layout of SlAnimDataSumo");
+static_assert(offsetof(SlAnimDataSumo, m_magic) == 0x0, "layout of SlAnimDataSumo");
+static_assert(offsetof(SlAnimDataSumo, m_tablesSize) == 0x4, "layout of SlAnimDataSumo");
 static_assert(offsetof(SlAnimDataSumo, m_dataSize) == 0x8, "layout of SlAnimDataSumo");
 static_assert(offsetof(SlAnimDataSumo, m_length) == 0xC, "layout of SlAnimDataSumo");
 static_assert(offsetof(SlAnimDataSumo, m_frameRate) == 0x10, "layout of SlAnimDataSumo");
 static_assert(offsetof(SlAnimDataSumo, m_jointCount) == 0x14, "layout of SlAnimDataSumo");
-static_assert(offsetof(SlAnimDataSumo, m_pad16) == 0x16, "layout of SlAnimDataSumo");
+static_assert(offsetof(SlAnimDataSumo, m_userFloatCount) == 0x16, "layout of SlAnimDataSumo");
 static_assert(offsetof(SlAnimDataSumo, m_frameCount) == 0x18, "layout of SlAnimDataSumo");
 static_assert(offsetof(SlAnimDataSumo, m_blockCount) == 0x1A, "layout of SlAnimDataSumo");
 static_assert(offsetof(SlAnimDataSumo, m_constRotationCount) == 0x1C, "layout of SlAnimDataSumo");
@@ -1448,11 +1450,12 @@ static_assert(offsetof(SlAnimDataSumo, m_types) == 0x2C, "layout of SlAnimDataSu
 static_assert(offsetof(SlAnimDataSumo, m_constValues) == 0x30, "layout of SlAnimDataSumo");
 static_assert(offsetof(SlAnimDataSumo, m_indices) == 0x38, "layout of SlAnimDataSumo");
 static_assert(offsetof(SlAnimDataSumo, m_blocks) == 0x3A, "layout of SlAnimDataSumo");
-static_assert(offsetof(SlAnimDataSumo, m_pad3C) == 0x3C, "layout of SlAnimDataSumo");
+static_assert(offsetof(SlAnimDataSumo, m_keyframeOffset) == 0x3C, "layout of SlAnimDataSumo");
 static_assert(offsetof(SlAnimDataSumo, m_formats) == 0x3E, "layout of SlAnimDataSumo");
 static_assert(sizeof(SlAnimDataSumoBlock) == 0x10, "layout of SlAnimDataSumoBlock");
 static_assert(offsetof(SlAnimDataSumoBlock, m_firstFrame) == 0x0, "layout of SlAnimDataSumoBlock");
-static_assert(offsetof(SlAnimDataSumoBlock, m_unknown4) == 0x4, "layout of SlAnimDataSumoBlock");
+static_assert(offsetof(SlAnimDataSumoBlock, m_lastFrame) == 0x4, "layout of SlAnimDataSumoBlock");
+static_assert(offsetof(SlAnimDataSumoBlock, m_unknown8) == 0x8, "layout of SlAnimDataSumoBlock");
 static_assert(offsetof(SlAnimDataSumoBlock, m_dataOffset) == 0xC, "layout of SlAnimDataSumoBlock");
 static_assert(sizeof(SlAnimSelfRelative16) == 0x2, "layout of SlAnimSelfRelative16");
 static_assert(offsetof(SlAnimSelfRelative16, m_offset) == 0x0, "layout of SlAnimSelfRelative16");
@@ -1586,18 +1589,19 @@ static_assert(offsetof(SlMorphData, m_tables) == 0x8, "layout of SlMorphData");
 // SlModel/Common/SlModelResource.h
 static_assert(sizeof(SlModelCullSphere) == 0x30, "layout of SlModelCullSphere");
 static_assert(offsetof(SlModelCullSphere, m_sphere) == 0x0, "layout of SlModelCullSphere");
-static_assert(offsetof(SlModelCullSphere, m_unknown10) == 0x10, "layout of SlModelCullSphere");
+static_assert(offsetof(SlModelCullSphere, m_boxCentre) == 0x10, "layout of SlModelCullSphere");
+static_assert(offsetof(SlModelCullSphere, m_boxExtent) == 0x20, "layout of SlModelCullSphere");
 static_assert(sizeof(SlModelResource) == 0x60, "layout of SlModelResource");
-static_assert(offsetof(SlModelResource, m_pAnimResource) == 0xC, "layout of SlModelResource");
+static_assert(offsetof(SlModelResource, m_pSkeleton) == 0xC, "layout of SlModelResource");
 static_assert(offsetof(SlModelResource, m_passFlags) == 0x10, "layout of SlModelResource");
 static_assert(offsetof(SlModelResource, m_boneCount) == 0x14, "layout of SlModelResource");
 static_assert(offsetof(SlModelResource, m_pBindMatrices) == 0x18, "layout of SlModelResource");
 static_assert(offsetof(SlModelResource, m_userFloatCount) == 0x1C, "layout of SlModelResource");
 static_assert(offsetof(SlModelResource, m_pBindFloats) == 0x20, "layout of SlModelResource");
-static_assert(offsetof(SlModelResource, m_unknown24) == 0x24, "layout of SlModelResource");
+static_assert(offsetof(SlModelResource, m_meshCount) == 0x24, "layout of SlModelResource");
 static_assert(offsetof(SlModelResource, m_pMeshes) == 0x28, "layout of SlModelResource");
 static_assert(offsetof(SlModelResource, m_pCommands) == 0x2C, "layout of SlModelResource");
-static_assert(offsetof(SlModelResource, m_unknown30) == 0x30, "layout of SlModelResource");
+static_assert(offsetof(SlModelResource, m_cullSphereCount) == 0x30, "layout of SlModelResource");
 static_assert(offsetof(SlModelResource, m_pCullSpheres) == 0x34, "layout of SlModelResource");
 static_assert(offsetof(SlModelResource, m_centreBone) == 0x38, "layout of SlModelResource");
 static_assert(offsetof(SlModelResource, m_boundsBone) == 0x3C, "layout of SlModelResource");
@@ -1621,9 +1625,9 @@ static_assert(offsetof(SlPvsData, m_pTree) == 0xC, "layout of SlPvsData");
 static_assert(offsetof(SlPvsData, m_volumeCount) == 0x10, "layout of SlPvsData");
 static_assert(offsetof(SlPvsData, m_pVolumeTransforms) == 0x14, "layout of SlPvsData");
 static_assert(offsetof(SlPvsData, m_visibilityOff) == 0x18, "layout of SlPvsData");
-static_assert(offsetof(SlPvsData, m_unknown1C) == 0x1C, "layout of SlPvsData");
-static_assert(offsetof(SlPvsData, m_unknown20) == 0x20, "layout of SlPvsData");
-static_assert(offsetof(SlPvsData, m_wordsPerViewport) == 0x24, "layout of SlPvsData");
+static_assert(offsetof(SlPvsData, m_objectCount) == 0x1C, "layout of SlPvsData");
+static_assert(offsetof(SlPvsData, m_pObjectTransforms) == 0x20, "layout of SlPvsData");
+static_assert(offsetof(SlPvsData, m_wordsPerVolume) == 0x24, "layout of SlPvsData");
 static_assert(offsetof(SlPvsData, m_pVisibilityBits) == 0x28, "layout of SlPvsData");
 
 // SlModel/Common/SlPvsTypes.h
@@ -1794,6 +1798,10 @@ static_assert(offsetof(SlResourceMeshLeaf, m_pTriangle) == 0x4, "layout of SlRes
 static_assert(offsetof(SlResourceMeshLeaf, m_leafData) == 0x8, "layout of SlResourceMeshLeaf");
 static_assert(sizeof(SlResourceMeshMaterial) == 0x10, "layout of SlResourceMeshMaterial");
 static_assert(offsetof(SlResourceMeshMaterial, m_values) == 0x0, "layout of SlResourceMeshMaterial");
+static_assert(offsetof(SlResourceMeshMaterial, m_collisionMaterial) == 0x0, "layout of SlResourceMeshMaterial");
+static_assert(offsetof(SlResourceMeshMaterial, m_surfaceType) == 0x4, "layout of SlResourceMeshMaterial");
+static_assert(offsetof(SlResourceMeshMaterial, m_unknown8) == 0x8, "layout of SlResourceMeshMaterial");
+static_assert(offsetof(SlResourceMeshMaterial, m_pName) == 0xC, "layout of SlResourceMeshMaterial");
 static_assert(sizeof(SlResourceMeshNode) == 0x30, "layout of SlResourceMeshNode");
 static_assert(offsetof(SlResourceMeshNode, m_centre) == 0x0, "layout of SlResourceMeshNode");
 static_assert(offsetof(SlResourceMeshNode, m_half) == 0x10, "layout of SlResourceMeshNode");
@@ -1859,7 +1867,7 @@ static_assert(offsetof(SlConstantBuffer, m_register) == 0x28, "layout of SlConst
 static_assert(offsetof(SlConstantBuffer, m_pRegisters) == 0x2C, "layout of SlConstantBuffer");
 static_assert(sizeof(SlConstantBufferDesc) == 0x20, "layout of SlConstantBufferDesc");
 static_assert(offsetof(SlConstantBufferDesc, m_pMembers) == 0x0, "layout of SlConstantBufferDesc");
-static_assert(offsetof(SlConstantBufferDesc, m_pName) == 0x4, "layout of SlConstantBufferDesc");
+static_assert(offsetof(SlConstantBufferDesc, m_pNames) == 0x4, "layout of SlConstantBufferDesc");
 static_assert(offsetof(SlConstantBufferDesc, m_pRegisters) == 0x8, "layout of SlConstantBufferDesc");
 static_assert(offsetof(SlConstantBufferDesc, m_pNameHashes) == 0xC, "layout of SlConstantBufferDesc");
 static_assert(offsetof(SlConstantBufferDesc, m_count) == 0x10, "layout of SlConstantBufferDesc");
@@ -1913,14 +1921,17 @@ static_assert(offsetof(SlMaterial2, m_platform) == 0x74, "layout of SlMaterial2"
 
 // SlRender/Common/SlMaterialMemberRef.h
 static_assert(sizeof(SlShaderConstantDesc) == 0x20, "layout of SlShaderConstantDesc");
-static_assert(offsetof(SlShaderConstantDesc, m_unknown0) == 0x0, "layout of SlShaderConstantDesc");
+static_assert(offsetof(SlShaderConstantDesc, m_pStructDesc) == 0x0, "layout of SlShaderConstantDesc");
+static_assert(offsetof(SlShaderConstantDesc, m_nameOffset) == 0x4, "layout of SlShaderConstantDesc");
+static_assert(offsetof(SlShaderConstantDesc, m_nameHash) == 0x8, "layout of SlShaderConstantDesc");
 static_assert(offsetof(SlShaderConstantDesc, m_offset) == 0xC, "layout of SlShaderConstantDesc");
-static_assert(offsetof(SlShaderConstantDesc, m_unknown10) == 0x10, "layout of SlShaderConstantDesc");
+static_assert(offsetof(SlShaderConstantDesc, m_size) == 0x10, "layout of SlShaderConstantDesc");
 static_assert(offsetof(SlShaderConstantDesc, m_columns) == 0x12, "layout of SlShaderConstantDesc");
 static_assert(offsetof(SlShaderConstantDesc, m_pad13) == 0x13, "layout of SlShaderConstantDesc");
-static_assert(offsetof(SlShaderConstantDesc, m_index) == 0x14, "layout of SlShaderConstantDesc");
+static_assert(offsetof(SlShaderConstantDesc, m_componentSize) == 0x14, "layout of SlShaderConstantDesc");
 static_assert(offsetof(SlShaderConstantDesc, m_arraySize) == 0x16, "layout of SlShaderConstantDesc");
-static_assert(offsetof(SlShaderConstantDesc, m_unknown18) == 0x18, "layout of SlShaderConstantDesc");
+static_assert(offsetof(SlShaderConstantDesc, m_arrayStride) == 0x18, "layout of SlShaderConstantDesc");
+static_assert(offsetof(SlShaderConstantDesc, m_unknown1A) == 0x1A, "layout of SlShaderConstantDesc");
 static_assert(offsetof(SlShaderConstantDesc, m_type) == 0x1E, "layout of SlShaderConstantDesc");
 static_assert(offsetof(SlShaderConstantDesc, m_class) == 0x1F, "layout of SlShaderConstantDesc");
 
@@ -2071,7 +2082,6 @@ static_assert(offsetof(SlResourceHeader, m_pName) == 0x4, "layout of SlResourceH
 static_assert(offsetof(SlResourceHeader, m_refCount) == 0x8, "layout of SlResourceHeader");
 
 // SlSceneManager/Common/SlResPtr.h
-static_assert(sizeof(SlResPtr<SlAnimResource>) == 0x4, "layout of SlResPtr<SlAnimResource>");
 static_assert(sizeof(SlResPtr<SlAnimation>) == 0x4, "layout of SlResPtr<SlAnimation>");
 static_assert(sizeof(SlResPtr<SlConstantBufferDescChunk>) == 0x4, "layout of SlResPtr<SlConstantBufferDescChunk>");
 static_assert(sizeof(SlResPtr<SlLight>) == 0x4, "layout of SlResPtr<SlLight>");
@@ -2128,11 +2138,12 @@ static_assert(offsetof(SlSkeleton, m_pJointNames) == 0x10, "layout of SlSkeleton
 static_assert(offsetof(SlSkeleton, m_pJointNameHashes) == 0x14, "layout of SlSkeleton");
 static_assert(offsetof(SlSkeleton, m_pChannelNodeNames) == 0x18, "layout of SlSkeleton");
 static_assert(offsetof(SlSkeleton, m_pChannelAttributeNames) == 0x1C, "layout of SlSkeleton");
-static_assert(offsetof(SlSkeleton, m_unknown20) == 0x20, "layout of SlSkeleton");
-static_assert(offsetof(SlSkeleton, m_unknown24) == 0x24, "layout of SlSkeleton");
+static_assert(offsetof(SlSkeleton, m_pBindMatrices) == 0x20, "layout of SlSkeleton");
+static_assert(offsetof(SlSkeleton, m_pBindFloats) == 0x24, "layout of SlSkeleton");
 static_assert(offsetof(SlSkeleton, m_unknown28) == 0x28, "layout of SlSkeleton");
 static_assert(sizeof(SlSkeletonData) == 0x24, "layout of SlSkeletonData");
-static_assert(offsetof(SlSkeletonData, m_unknown0) == 0x0, "layout of SlSkeletonData");
+static_assert(offsetof(SlSkeletonData, m_magic) == 0x0, "layout of SlSkeletonData");
+static_assert(offsetof(SlSkeletonData, m_dataSize) == 0x4, "layout of SlSkeletonData");
 static_assert(offsetof(SlSkeletonData, m_jointCount) == 0x8, "layout of SlSkeletonData");
 static_assert(offsetof(SlSkeletonData, m_channelCount) == 0xA, "layout of SlSkeletonData");
 static_assert(offsetof(SlSkeletonData, m_orderJointCount) == 0xC, "layout of SlSkeletonData");

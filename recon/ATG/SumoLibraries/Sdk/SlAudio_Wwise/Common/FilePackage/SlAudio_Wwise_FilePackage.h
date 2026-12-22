@@ -88,6 +88,9 @@ public:
 };
 
 // The package file's standard stream (opened by name, read synchronously) and its block size.
+// the custom parameter size of a file a package hook opens: the package layer takes it as the block size
+enum { kPackageBlockSize = 4 };
+
 class AkFilePackageReader
 {
 public:

@@ -125,7 +125,7 @@ int Race_GameTypeArenaBase::EnableGameNodes(unsigned int enable)
 void ArenaObject::CreateCollisionInternal()
 {
 	m_phantom.m_debugColour = SlColourStatic<SlColourRGBA>::MAGENTA.m_packed;
-	memcpy(m_phantom.m_name, "ArenaObjectCollision", 21);
+	memcpy(m_phantom.m_name, "ArenaObjectCollision", sizeof("ArenaObjectCollision"));
 	m_phantom.SetCollisionListener(&m_listener);
 	m_phantom.SetCollisionType(CollisionTypes_Arena);
 	m_phantom.SetCollisionFlags(CollisionTypes_Racer);

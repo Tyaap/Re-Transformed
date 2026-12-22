@@ -353,15 +353,15 @@ void StickerInfo::Populate(Column* column)
 	}
 	char text[64];
 	m_pName = column->m_name;
-	m_threshold = column->GetInt("Threshold", 0);
-	m_achievement = column->GetInt("Achievement", 0) != 0;
-	m_awardInGame = column->GetInt("AwardInGame", 0) != 0;
-	m_include = column->GetInt("Include", 0) != 0;
-	m_repeatable = column->GetInt("Repeatable", 0) != 0;
-	m_resetThresh = column->GetInt("ResetThresh", 0);
-	m_criteria = column->GetInt("Criteria", 0);
-	m_useCriteria = column->GetInt("UseCriteria", 0) != 0;
-	m_showProgression = column->GetInt("ShowProgression", 0) != 0;
+	m_threshold = column->GetUint("Threshold", 0);
+	m_achievement = column->GetUint("Achievement", 0) != 0;
+	m_awardInGame = column->GetUint("AwardInGame", 0) != 0;
+	m_include = column->GetUint("Include", 0) != 0;
+	m_repeatable = column->GetUint("Repeatable", 0) != 0;
+	m_resetThresh = column->GetUint("ResetThresh", 0);
+	m_criteria = column->GetUint("Criteria", 0);
+	m_useCriteria = column->GetUint("UseCriteria", 0) != 0;
+	m_showProgression = column->GetUint("ShowProgression", 0) != 0;
 	const int order = column->GetInt("Order", 0);
 	m_order = order;
 	sprintf_s(text, sizeof(text), "STICKER_%d_NAME", order);
@@ -427,13 +427,13 @@ void RacerModsInfo::Populate(Column* column)
 		return;
 	}
 	m_nameHash = column->m_nameHash;
-	m_displayHash = column->GetInt("DisplayHash", 0);
+	m_displayHash = column->GetUint("DisplayHash", 0);
 	m_speed = column->GetInt("Speed", 0);
 	m_acceleration = column->GetInt("Acceleration", 0);
 	m_handling = column->GetInt("Handling", 0);
 	m_boost = column->GetInt("Boost", 0);
 	m_allStar = column->GetInt("AllStar", 0);
-	m_textureHash = column->GetInt("TextureHash", 0);
+	m_textureHash = column->GetUint("TextureHash", 0);
 }
 
 void EventInfo::Populate(Column* column)
@@ -446,45 +446,45 @@ void EventInfo::Populate(Column* column)
 	const char* const displayName = column->GetString("DisplayName", "");
 	m_pName = column->m_name;
 	m_displayName = displayName;
-	m_sumoToolRefHash = column->GetInt("SumoToolRefHash", 0);
-	m_sumoToolImageHash = column->GetInt("SumoToolImageHash", 0);
-	m_sumoToolNavImageHash = column->GetInt("SumoToolNavImageHash", 0);
-	m_objectiveHash = column->GetInt("ObjectiveHash", 0);
-	m_completionHash = column->GetInt("CompletionHash", 0);
-	m_targetHash = column->GetInt("TargetHash", 0);
-	m_failHash = column->GetInt("FailHash", 0);
+	m_sumoToolRefHash = column->GetUint("SumoToolRefHash", 0);
+	m_sumoToolImageHash = column->GetUint("SumoToolImageHash", 0);
+	m_sumoToolNavImageHash = column->GetUint("SumoToolNavImageHash", 0);
+	m_objectiveHash = column->GetUint("ObjectiveHash", 0);
+	m_completionHash = column->GetUint("CompletionHash", 0);
+	m_targetHash = column->GetUint("TargetHash", 0);
+	m_failHash = column->GetUint("FailHash", 0);
 	m_maxRacers = column->GetInt("MaxRacers", 0);
 	m_maxHumans = column->GetInt("MaxHumans", 0);
 	m_maxAIRacers = column->GetInt("MaxAIRacers", 0);
 	m_numRounds = column->GetInt("NumRounds", 0);
-	m_round1 = column->GetInt("Round1", 0);
-	m_round2 = column->GetInt("Round2", 0);
-	m_round3 = column->GetInt("Round3", 0);
-	m_round4 = column->GetInt("Round4", 0);
-	m_tracks[0] = column->GetInt("Track1", 0);
-	m_tracks[1] = column->GetInt("Track2", 0);
-	m_tracks[2] = column->GetInt("Track3", 0);
-	m_tracks[3] = column->GetInt("Track4", 0);
+	m_round1 = column->GetUint("Round1", 0);
+	m_round2 = column->GetUint("Round2", 0);
+	m_round3 = column->GetUint("Round3", 0);
+	m_round4 = column->GetUint("Round4", 0);
+	m_tracks[0] = column->GetUint("Track1", 0);
+	m_tracks[1] = column->GetUint("Track2", 0);
+	m_tracks[2] = column->GetUint("Track3", 0);
+	m_tracks[3] = column->GetUint("Track4", 0);
 	m_mirrored[0] = column->GetInt("Mirrored1", 0) != 0;
 	m_mirrored[1] = column->GetInt("Mirrored2", 0) != 0;
 	m_mirrored[2] = column->GetInt("Mirrored3", 0) != 0;
 	m_mirrored[3] = column->GetInt("Mirrored4", 0) != 0;
-	m_humanRacer1 = column->GetInt("HumanRacer1", 0);
-	m_humanRacer2 = column->GetInt("HumanRacer2", 0);
-	m_humanRacer3 = column->GetInt("HumanRacer3", 0);
-	m_humanRacer4 = column->GetInt("HumanRacer4", 0);
-	m_aiRacer1 = column->GetInt("AIRacer1", 0);
-	m_aiRacer2 = column->GetInt("AIRacer2", 0);
-	m_aiRacer3 = column->GetInt("AIRacer3", 0);
-	m_aiRacer4 = column->GetInt("AIRacer4", 0);
-	m_aiRacer5 = column->GetInt("AIRacer5", 0);
-	m_aiRacer6 = column->GetInt("AIRacer6", 0);
-	m_aiRacer7 = column->GetInt("AIRacer7", 0);
-	m_aiRacer8 = column->GetInt("AIRacer8", 0);
-	m_aiRacer9 = column->GetInt("AIRacer9", 0);
-	m_aiRacer10 = column->GetInt("AIRacer10", 0);
-	m_aiRacer11 = column->GetInt("AIRacer11", 0);
-	m_aiRacer12 = column->GetInt("AIRacer12", 0);
+	m_humanRacer1 = column->GetUint("HumanRacer1", 0);
+	m_humanRacer2 = column->GetUint("HumanRacer2", 0);
+	m_humanRacer3 = column->GetUint("HumanRacer3", 0);
+	m_humanRacer4 = column->GetUint("HumanRacer4", 0);
+	m_aiRacer1 = column->GetUint("AIRacer1", 0);
+	m_aiRacer2 = column->GetUint("AIRacer2", 0);
+	m_aiRacer3 = column->GetUint("AIRacer3", 0);
+	m_aiRacer4 = column->GetUint("AIRacer4", 0);
+	m_aiRacer5 = column->GetUint("AIRacer5", 0);
+	m_aiRacer6 = column->GetUint("AIRacer6", 0);
+	m_aiRacer7 = column->GetUint("AIRacer7", 0);
+	m_aiRacer8 = column->GetUint("AIRacer8", 0);
+	m_aiRacer9 = column->GetUint("AIRacer9", 0);
+	m_aiRacer10 = column->GetUint("AIRacer10", 0);
+	m_aiRacer11 = column->GetUint("AIRacer11", 0);
+	m_aiRacer12 = column->GetUint("AIRacer12", 0);
 
 	// each flag is kept twice: the value the profile changes and the spreadsheet's default
 	m_unlocked = column->GetInt("Unlocked", 0) != 0;
@@ -511,12 +511,12 @@ void FruitMachineAwardInfo::Populate(Column* column)
 	m_pName = column->m_name;
 	m_nameHash = column->m_nameHash;
 	m_valid = column->GetInt("Valid", 0) != 0;
-	m_chance = column->GetInt("Chance", 0);
-	m_titleHash = column->GetInt("TitleHash", 0);
-	m_restrictions = column->GetInt("Restrictions", 0);
+	m_chance = column->GetUint("Chance", 0);
+	m_titleHash = column->GetUint("TitleHash", 0);
+	m_restrictions = column->GetUint("Restrictions", 0);
 	m_tracks = column->GetString("Tracks", "");
-	m_iconHash = column->GetInt("IconHash", 0);
-	m_icon = column->GetInt("Icon", 0);
+	m_iconHash = column->GetUint("IconHash", 0);
+	m_icon = column->GetUint("Icon", 0);
 	m_value = column->GetFloat("Value", 0.0f);
 }
 
@@ -551,7 +551,7 @@ void FruitMachineChallengeInfo::Populate(Column* column)
 	m_levels[1] = column->GetInt("Medium", 0);
 	m_levels[2] = column->GetInt("Hard", 0);
 	m_levels[3] = column->GetInt("VeryHard", 0);
-	m_iconHash = column->GetInt("IconHash", 0);
+	m_iconHash = column->GetUint("IconHash", 0);
 }
 
 void PPEventInfo::Populate(Column* column)
@@ -561,14 +561,14 @@ void PPEventInfo::Populate(Column* column)
 		return;
 	}
 	m_nameHash = column->m_nameHash;
-	m_eventType = column->GetInt("EventType", 0);
+	m_eventType = column->GetUint("EventType", 0);
 	m_modeSetupSheet = column->GetString("ModeSetupSheet", "");
-	m_track = column->GetInt("Location", 0);
-	m_laps = column->GetInt("Laps", 0);
+	m_track = column->GetUint("Location", 0);
+	m_laps = column->GetUint("Laps", 0);
 	m_mirrored = column->GetInt("Mirrored", 0) != 0;
-	m_rollingStart = column->GetInt("RollingStart", 0);
-	m_maxAIOverride = column->GetInt("MaxAIOverride", 0);
-	m_maxPlayersOverride = column->GetInt("MaxPlayersOverride", 0);
+	m_rollingStart = column->GetUint("RollingStart", 0);
+	m_maxAIOverride = column->GetUint("MaxAIOverride", 0);
+	m_maxPlayersOverride = column->GetUint("MaxPlayersOverride", 0);
 }
 
 void WTEventInfo::Populate(Column* column)
@@ -578,16 +578,16 @@ void WTEventInfo::Populate(Column* column)
 		return;
 	}
 	m_nameHash = column->m_nameHash;
-	m_eventType = column->GetInt("EventType", 0);
-	m_sumoToolRefHash = column->GetInt("SumoToolRefHash", 0);
+	m_eventType = column->GetUint("EventType", 0);
+	m_sumoToolRefHash = column->GetUint("SumoToolRefHash", 0);
 	m_modeSetupSheet = column->GetString("ModeSetupSheet", "");
-	m_location = column->GetInt("Location", 0);
-	m_laps = column->GetInt("Laps", 0);
+	m_location = column->GetUint("Location", 0);
+	m_laps = column->GetUint("Laps", 0);
 	m_mirrored = column->GetInt("Mirrored", 0) != 0;
-	m_hDDescription = column->GetInt("HD_description", 0);
-	m_hDGoal = column->GetInt("HD_goal", 0);
-	m_dRCDescription = column->GetInt("DRC_description", 0);
-	m_dRCGoal = column->GetInt("DRC_goal", 0);
+	m_hDDescription = column->GetUint("HD_description", 0);
+	m_hDGoal = column->GetUint("HD_goal", 0);
+	m_dRCDescription = column->GetUint("DRC_description", 0);
+	m_dRCGoal = column->GetUint("DRC_goal", 0);
 	m_timeBased = column->GetInt("TimeBased", 0) != 0;
 	m_targetScoreC = column->GetInt("TargetScore_C", 0);
 	m_targetScoreB = column->GetInt("TargetScore_B", 0);
@@ -597,17 +597,17 @@ void WTEventInfo::Populate(Column* column)
 	m_targetTimeB = column->GetString("TargetTime_B", "");
 	m_targetTimeA = column->GetString("TargetTime_A", "");
 	m_targetTimeAS = column->GetString("TargetTime_AS", "");
-	m_aIProfileClassC = column->GetInt("AIProfileClassC", 0);
-	m_aIProfileClassB = column->GetInt("AIProfileClassB", 0);
-	m_aIProfileClassA = column->GetInt("AIProfileClassA", 0);
-	m_aIProfileClassAllStar = column->GetInt("AIProfileClassAllStar", 0);
-	m_rollingStart = column->GetInt("RollingStart", 0);
+	m_aIProfileClassC = column->GetUint("AIProfileClassC", 0);
+	m_aIProfileClassB = column->GetUint("AIProfileClassB", 0);
+	m_aIProfileClassA = column->GetUint("AIProfileClassA", 0);
+	m_aIProfileClassAllStar = column->GetUint("AIProfileClassAllStar", 0);
+	m_rollingStart = column->GetUint("RollingStart", 0);
 	m_startVehicle = column->GetString("StartVehicle", "");
 	m_unknown68 = false;
 	m_weaponAllocationSheet = column->GetString("WeaponAllocationSheet", "");
 	m_allowSameWeaponTwiceInARow = column->GetInt("AllowSameWeaponTwiceInARow", 0) != 0;
-	m_maxAIOverride = column->GetInt("MaxAIOverride", 0);
-	m_maxPlayersOverride = column->GetInt("MaxPlayersOverride", 0);
+	m_maxAIOverride = column->GetUint("MaxAIOverride", 0);
+	m_maxPlayersOverride = column->GetUint("MaxPlayersOverride", 0);
 }
 
 // the flags and the best results are kept twice:
@@ -624,8 +624,8 @@ void GPInfo::Populate(Column* column)
 	m_played = column->GetInt("Played", 0) != 0;
 	m_new = column->GetInt("New", 0) != 0;
 	m_sumoToolRefString = column->GetString("SumoToolRefString", "");
-	m_sumoToolIconHash = column->GetInt("SumoToolIconHash", 0);
-	m_audio = column->GetInt("Audio", 0);
+	m_sumoToolIconHash = column->GetUint("SumoToolIconHash", 0);
+	m_audio = column->GetUint("Audio", 0);
 	m_bestTime = FLT_MAX;
 	for (int i = 0; i < 4; ++i)
 	{
@@ -650,10 +650,10 @@ void GPInfo::PopulateEvent(Column* column, int round)
 	}
 	m_events[round].m_nameHash = column->m_nameHash;
 	m_events[round].m_displayName = column->GetString("DisplayName", "");
-	m_events[round].m_track = column->GetInt("Track", 0);
-	m_events[round].m_trackNameHash = column->GetInt("TrackNameHash", 0);
-	m_events[round].m_trackImageHash = column->GetInt("TrackImageHash", 0);
-	m_events[round].m_gameDifficulty = column->GetInt("GameDifficulty", 0);
+	m_events[round].m_track = column->GetUint("Track", 0);
+	m_events[round].m_trackNameHash = column->GetUint("TrackNameHash", 0);
+	m_events[round].m_trackImageHash = column->GetUint("TrackImageHash", 0);
+	m_events[round].m_gameDifficulty = column->GetUint("GameDifficulty", 0);
 	m_events[round].m_mirrored = column->GetInt("Mirrored", 0) != 0;
 	m_events[round].m_loadCleared = false;
 }
@@ -667,8 +667,8 @@ void WTChapterInfo::Populate(Column* column)
 	m_nameHash = column->m_nameHash;
 	m_displayName = column->GetString("DisplayName", "");
 	m_sumoToolRefString = column->GetString("SumoToolRefString", "");
-	m_backgroundHash = column->GetInt("BackgroundHash", 0);
-	m_sumoToolIconHash = column->GetInt("SumoToolIconHash", 0);
+	m_backgroundHash = column->GetUint("BackgroundHash", 0);
+	m_sumoToolIconHash = column->GetUint("SumoToolIconHash", 0);
 	m_unlocked = column->GetInt("Unlocked", 0) != 0;
 	m_played = column->GetInt("Played", 0) != 0;
 	m_new = column->GetInt("New", 0) != 0;
@@ -678,9 +678,9 @@ void WTChapterInfo::Populate(Column* column)
 	m_cameraAnimatorNode = column->GetString("CameraAnimatorNode", "");
 	m_cameraAnimation = column->GetString("CameraAnimation", "");
 	m_trophyTransformNode = column->GetString("TrophyTransformNode", "");
-	m_audio = column->GetInt("Audio", 0);
-	m_warpGateLockedImageHash = column->GetInt("WarpGateLockedImageHash", 0);
-	m_warpGateImageHash = column->GetInt("WarpGateImageHash", 0);
+	m_audio = column->GetUint("Audio", 0);
+	m_warpGateLockedImageHash = column->GetUint("WarpGateLockedImageHash", 0);
+	m_warpGateImageHash = column->GetUint("WarpGateImageHash", 0);
 	m_unlockedDefault = m_unlocked;
 	m_playedDefault = m_played;
 	m_newDefault = m_new;
@@ -696,24 +696,24 @@ void WTChapterInfo::PopulateNode(Column* column, int numEvents, WTEventInfo* eve
 	m_nodes[m_numNodes].m_nameHash = column->m_nameHash;
 	m_nodes[m_numNodes].m_gridX = column->GetInt("GridX", 0);
 	m_nodes[m_numNodes].m_gridY = column->GetInt("GridY", 0);
-	m_nodes[m_numNodes].m_islandType = column->GetInt("IslandType", 0);
-	m_nodes[m_numNodes].m_content = column->GetInt("Content", 0);
+	m_nodes[m_numNodes].m_islandType = column->GetUint("IslandType", 0);
+	m_nodes[m_numNodes].m_content = column->GetUint("Content", 0);
 	m_nodes[m_numNodes].m_stars = 0;
 	m_nodes[m_numNodes].m_unlocked = column->GetInt("Unlocked", 0) != 0;
 	m_nodes[m_numNodes].m_played = column->GetInt("Played", 0) != 0;
 	m_nodes[m_numNodes].m_new = column->GetInt("New", 0) != 0;
-	m_nodes[m_numNodes].m_island = column->GetInt("Island", 0);
-	m_nodes[m_numNodes].m_gateCriteria = column->GetInt("GateCriteria", 0);
-	m_nodes[m_numNodes].m_unlockOnSuccess[0] = column->GetInt("UnlockOnSuccess1", 0);
-	m_nodes[m_numNodes].m_unlockOnSuccess[1] = column->GetInt("UnlockOnSuccess2", 0);
-	m_nodes[m_numNodes].m_unlockOnSuccess[2] = column->GetInt("UnlockOnSuccess3", 0);
-	m_nodes[m_numNodes].m_unlockOnSuccess[3] = column->GetInt("UnlockOnSuccess4", 0);
-	m_nodes[m_numNodes].m_unlockOnSuccess[4] = column->GetInt("UnlockOnSuccess5", 0);
-	m_nodes[m_numNodes].m_unlockExtra[0] = column->GetInt("UnlockExtra1", 0);
-	m_nodes[m_numNodes].m_unlockExtra[1] = column->GetInt("UnlockExtra2", 0);
-	m_nodes[m_numNodes].m_unlockExtra[2] = column->GetInt("UnlockExtra3", 0);
-	m_nodes[m_numNodes].m_unlockExtra[3] = column->GetInt("UnlockExtra4", 0);
-	m_nodes[m_numNodes].m_unlockExtra[4] = column->GetInt("UnlockExtra5", 0);
+	m_nodes[m_numNodes].m_island = column->GetUint("Island", 0);
+	m_nodes[m_numNodes].m_gateCriteria = column->GetUint("GateCriteria", 0);
+	m_nodes[m_numNodes].m_unlockOnSuccess[0] = column->GetUint("UnlockOnSuccess1", 0);
+	m_nodes[m_numNodes].m_unlockOnSuccess[1] = column->GetUint("UnlockOnSuccess2", 0);
+	m_nodes[m_numNodes].m_unlockOnSuccess[2] = column->GetUint("UnlockOnSuccess3", 0);
+	m_nodes[m_numNodes].m_unlockOnSuccess[3] = column->GetUint("UnlockOnSuccess4", 0);
+	m_nodes[m_numNodes].m_unlockOnSuccess[4] = column->GetUint("UnlockOnSuccess5", 0);
+	m_nodes[m_numNodes].m_unlockExtra[0] = column->GetUint("UnlockExtra1", 0);
+	m_nodes[m_numNodes].m_unlockExtra[1] = column->GetUint("UnlockExtra2", 0);
+	m_nodes[m_numNodes].m_unlockExtra[2] = column->GetUint("UnlockExtra3", 0);
+	m_nodes[m_numNodes].m_unlockExtra[3] = column->GetUint("UnlockExtra4", 0);
+	m_nodes[m_numNodes].m_unlockExtra[4] = column->GetUint("UnlockExtra5", 0);
 	m_nodes[m_numNodes].m_intCriteria[0] = column->GetInt("IntCriteria1", 0);
 	m_nodes[m_numNodes].m_intCriteria[1] = column->GetInt("IntCriteria1", 0);
 	m_nodes[m_numNodes].m_intCriteria[2] = column->GetInt("IntCriteria1", 0);
@@ -865,17 +865,18 @@ void CharacterVOInfo::Populate(Column* column)
 	m_nameHash = column->m_nameHash;
 
 	// 27 reaction slots, of which the first eight have a spreadsheet row
-	const char* names[27];
-	names[0] = "kWinReaction";
-	names[1] = "kLoseReaction";
-	names[2] = "kPositiveReactionBig";
-	names[3] = "kPositiveReactionSmall";
-	names[4] = "kNegativeReaction";
-	names[5] = "kTauntReaction";
-	names[6] = "kOvertakeReaction";
-	names[7] = "kNoReaction";
-	names[8] = 0;
-	memset(&names[9], 0, 72);
+	const char* names[27] =
+	{
+		"kWinReaction",
+		"kLoseReaction",
+		"kPositiveReactionBig",
+		"kPositiveReactionSmall",
+		"kNegativeReaction",
+		"kTauntReaction",
+		"kOvertakeReaction",
+		"kNoReaction",
+		0
+	};
 	for (int i = 0; i < 27; ++i)
 	{
 		m_reactions[i] = 0;
@@ -1743,51 +1744,51 @@ void GameInfo::Populate(Column* column)
 	m_coopInventory = column->GetInt("CoopInventory", 0);
 	m_allowBoostStart = column->GetInt("AllowBoostStart", 0);
 	m_allowAutoBoostStart = column->GetInt("AllowAutoBoostStart", 1);
-	m_allowRollingStart = column->GetInt("AllowRollingStart", 1);
-	m_mode = column->GetInt("GameType", 0);
-	m_subMode = column->GetInt("NodeHash", 0);
+	m_allowRollingStart = column->GetUint("AllowRollingStart", 1);
+	m_mode = column->GetUint("GameType", 0);
+	m_subMode = column->GetUint("NodeHash", 0);
 	m_pDefaultTrack = column->GetString("DefaultTrack", "");
 	m_availableInFrontEnd = column->GetInt("AvailableInFrontEnd", 0) != 0;
 	m_availableInCustomGame = column->GetInt("AvailableInCustomGame", 0) != 0;
 	m_unlocked = column->GetInt("Unlocked", 0) != 0;
 	m_flags = 0;
-	if (column->GetInt("HUDElement_Position", 0) != 0)
+	if (column->GetUint("HUDElement_Position", 0) != 0)
 	{
 		m_flags |= 0x1;
 	}
-	if (column->GetInt("HUDElement_MiniMap", 0) != 0)
+	if (column->GetUint("HUDElement_MiniMap", 0) != 0)
 	{
 		m_flags |= 0x2;
 	}
-	if (column->GetInt("HUDElement_PowerUp", 0) != 0)
+	if (column->GetUint("HUDElement_PowerUp", 0) != 0)
 	{
 		m_flags |= 0x4;
 	}
-	if (column->GetInt("HUDElement_StarBar", 0) != 0)
+	if (column->GetUint("HUDElement_StarBar", 0) != 0)
 	{
 		m_flags |= 0x8;
 	}
-	if (column->GetInt("HUDElement_HomingReticule", 0) != 0)
+	if (column->GetUint("HUDElement_HomingReticule", 0) != 0)
 	{
 		m_flags |= 0x80;
 	}
-	if (column->GetInt("HUDElement_SmallAirReticule", 0) != 0)
+	if (column->GetUint("HUDElement_SmallAirReticule", 0) != 0)
 	{
 		m_flags |= 0x200;
 	}
-	if (column->GetInt("HUDElement_WarningIndicator", 0) != 0)
+	if (column->GetUint("HUDElement_WarningIndicator", 0) != 0)
 	{
 		m_flags |= 0x400;
 	}
-	if (column->GetInt("HUDElement_NameTags", 0) != 0)
+	if (column->GetUint("HUDElement_NameTags", 0) != 0)
 	{
 		m_flags |= 0x800;
 	}
-	if (column->GetInt("HUDElement_NavTags", 0) != 0)
+	if (column->GetUint("HUDElement_NavTags", 0) != 0)
 	{
 		m_flags |= 0x1000;
 	}
-	if (column->GetInt("HUDElement_PlaceholderText", 0) != 0)
+	if (column->GetUint("HUDElement_PlaceholderText", 0) != 0)
 	{
 		m_flags |= 0x2000;
 	}
@@ -2200,7 +2201,7 @@ void RacerInfo::Populate(Column* column)
 	m_shieldCarOffsetZ = column->GetFloat("ShieldCarOffsetZ", 0.0f);
 	m_shieldBoatOffsetZ = column->GetFloat("ShieldBoatOffsetZ", 0.0f);
 	m_shieldPlaneOffsetZ = column->GetFloat("ShieldPlaneOffsetZ", 0.0f);
-	m_markerTextureAircraft = column->GetInt("MarkerTextureAircraft", 0);
+	m_markerTextureAircraft = column->GetString("MarkerTextureAircraft", 0);
 	m_pStruts[0] = column->GetString("StrutFrontLeft", "");
 	m_pStruts[1] = column->GetString("StrutFrontRight", "");
 	m_pStruts[2] = column->GetString("StrutRearLeft", "");
@@ -2283,44 +2284,44 @@ void RacerInfo::Populate(Column* column)
 	m_pCarToBoatEffect = column->GetString("CarToBoatEffect", "");
 	m_pBoatToPlaneEffect = column->GetString("BoatToPlaneEffect", "");
 	m_pPlaneToCarEffect = column->GetString("PlaneToCarEffect", "");
-	m_availableInFrontEnd = column->GetInt("AvailableInFrontEnd", 0) != 0;
+	m_availableInFrontEnd = column->GetUint("AvailableInFrontEnd", 0) != 0;
 	m_availableOnPc = column->GetInt("AvailableOnPc", 0) != 0;
 	m_availableOnPs3 = column->GetInt("AvailableOnPs3", 0) != 0;
 	m_availableOnVita = column->GetInt("AvailableOnVita", 0) != 0;
 	m_availableOn360 = column->GetInt("AvailableOn360", 0) != 0;
 	m_availableOnWiiU = column->GetInt("AvailableOnWiiU", 0) != 0;
 	m_unlockedMods = 1;
-	m_charSelectIconHash = column->GetInt("CharSelectIconHash", 0);
-	m_charSelectIconGlowHash = column->GetInt("CharSelectIconGlowHash", 0);
-	m_charSelectBigIconHash = column->GetInt("CharSelectBigIconHash", 0);
+	m_charSelectIconHash = column->GetUint("CharSelectIconHash", 0);
+	m_charSelectIconGlowHash = column->GetUint("CharSelectIconGlowHash", 0);
+	m_charSelectBigIconHash = column->GetUint("CharSelectBigIconHash", 0);
 	m_gridOrder = column->GetInt("GridOrder", 0);
-	m_unlockText = column->GetInt("CharUnlockHash", 0);
-	m_charUnlockAudioHash = column->GetInt("CharUnlockAudioHash", 0);
-	m_wTCharIsland = column->GetInt("WTCharIsland", 0);
-	m_wTCharIslandLocked = column->GetInt("WTCharIslandLocked", 0);
-	m_imageUnlockHash = column->GetInt("ImageUnlockHash", 0);
-	m_imageListHash = column->GetInt("ImageListHash", 0);
+	m_unlockText = column->GetUint("CharUnlockHash", 0);
+	m_charUnlockAudioHash = column->GetUint("CharUnlockAudioHash", 0);
+	m_wTCharIsland = column->GetUint("WTCharIsland", 0);
+	m_wTCharIslandLocked = column->GetUint("WTCharIslandLocked", 0);
+	m_imageUnlockHash = column->GetUint("ImageUnlockHash", 0);
+	m_imageListHash = column->GetUint("ImageListHash", 0);
 	m_pRootFEEntity = column->GetString("RootFEEntity", "");
-	m_defaultMod = column->GetInt("DefaultMod", 0);
-	m_challengeMod = column->GetInt("ChallengeMod", 0);
-	m_superMod = column->GetInt("ConsoleMod", 0);
-	m_levelUpMods[0] = column->GetInt("LevelUp1Mod", 0);
-	m_levelUpMods[1] = column->GetInt("LevelUp2Mod", 0);
-	m_levelUpMods[2] = column->GetInt("LevelUp3Mod", 0);
-	m_levelUpMods[3] = column->GetInt("LevelUp4Mod", 0);
-	m_acceleration = column->GetInt("Acceleration", 0);
+	m_defaultMod = column->GetUint("DefaultMod", 0);
+	m_challengeMod = column->GetUint("ChallengeMod", 0);
+	m_superMod = column->GetUint("ConsoleMod", 0);
+	m_levelUpMods[0] = column->GetUint("LevelUp1Mod", 0);
+	m_levelUpMods[1] = column->GetUint("LevelUp2Mod", 0);
+	m_levelUpMods[2] = column->GetUint("LevelUp3Mod", 0);
+	m_levelUpMods[3] = column->GetUint("LevelUp4Mod", 0);
+	m_acceleration = column->GetUint("Acceleration", 0);
 	m_accelerationBonus = 0;
-	m_speed = column->GetInt("Speed", 0);
+	m_speed = column->GetUint("Speed", 0);
 	m_speedBonus = 0;
-	m_boost = column->GetInt("Boost", 0);
+	m_boost = column->GetUint("Boost", 0);
 	m_boostBonus = 0;
-	m_allStar = column->GetInt("AllStar", 0);
+	m_allStar = column->GetUint("AllStar", 0);
 	m_allStarBonus = 0;
-	m_handling = column->GetInt("Handling", 0);
+	m_handling = column->GetUint("Handling", 0);
 	m_handlingBonus = 0;
-	m_unlocked = column->GetInt("Unlocked", 0) != 0;
-	m_played = column->GetInt("Played", 0) != 0;
-	m_new = column->GetInt("New", 0) != 0;
+	m_unlocked = column->GetUint("Unlocked", 0) != 0;
+	m_played = column->GetUint("Played", 0) != 0;
+	m_new = column->GetUint("New", 0) != 0;
 	m_progressValue = 0;
 	m_timedDLCYear = column->GetInt("TimedDLCYear", 0);
 	m_timedDLCMonth = column->GetInt("TimedDLCMonth", 0);
@@ -2328,29 +2329,29 @@ void RacerInfo::Populate(Column* column)
 	m_hotrodAir = column->GetInt("HotrodAir", 0);
 	m_hotrodCar = column->GetInt("HotrodCar", 0);
 	m_hotrodBoat = column->GetInt("HotrodBoat", 0);
-	const int red = column->GetInt("CharacterColourR", 0);
-	const int green = column->GetInt("CharacterColourG", 0);
-	const int blue = column->GetInt("CharacterColourB", 0);
+	const unsigned int red = column->GetUint("CharacterColourR", 0);
+	const unsigned int green = column->GetUint("CharacterColourG", 0);
+	const unsigned int blue = column->GetUint("CharacterColourB", 0);
 	m_colour.m_v[0] = static_cast<unsigned char>(red);
 	m_colour.m_v[1] = static_cast<unsigned char>(green);
 	m_colour.m_v[2] = static_cast<unsigned char>(blue);
 	m_colour.m_v[3] = 0xFF;
 	m_pSetupOverrides = 0;
 	// the boat and plane icons default to the car's; "(unknown)" also means the car's
-	const int carIcon = column->GetInt("MiniMapIcon_Car", 0);
+	const unsigned int carIcon = column->GetUint("MiniMapIcon_Car", 0);
 	m_miniMapIconCar = carIcon;
-	m_miniMapIconBoat = column->GetInt("MiniMapIcon_Boat", carIcon);
-	m_miniMapIconPlane = column->GetInt("MiniMapIcon_Plane", m_miniMapIconCar);
+	m_miniMapIconBoat = column->GetUint("MiniMapIcon_Boat", carIcon);
+	m_miniMapIconPlane = column->GetUint("MiniMapIcon_Plane", m_miniMapIconCar);
 	static const unsigned int s_unknownHash = Hash("(unknown)");
-	if (static_cast<unsigned int>(m_miniMapIconBoat) == s_unknownHash)
+	if (m_miniMapIconBoat == s_unknownHash)
 	{
 		m_miniMapIconBoat = m_miniMapIconCar;
 	}
-	if (static_cast<unsigned int>(m_miniMapIconPlane) == s_unknownHash)
+	if (m_miniMapIconPlane == s_unknownHash)
 	{
 		m_miniMapIconPlane = m_miniMapIconCar;
 	}
-	m_finishScreenIcon = column->GetInt("FinishScreenIcon", 0);
+	m_finishScreenIcon = column->GetUint("FinishScreenIcon", 0);
 	m_allStarEffectColourMulR = column->GetFloat("AllStarEffectColourMulR", 0.0f);
 	m_allStarEffectColourMulG = column->GetFloat("AllStarEffectColourMulG", 0.0f);
 	m_allStarEffectColourMulB = column->GetFloat("AllStarEffectColourMulB", 0.0f);
@@ -2363,7 +2364,7 @@ void RacerInfo::Populate(Column* column)
 	m_weaponFxDefs[WeaponFx::FxDefinitionType_AllStar] = column->GetString("WeaponFxDef_AllStar", "");
 	m_weaponFxDefs[WeaponFx::FxDefinitionType_Warp] = column->GetString("WeaponFxDef_Warp", "");
 	m_weaponFxDefs[WeaponFx::FxDefinitionType_Pursuit] = column->GetString("WeaponFxDef_Pursuit", "");
-	switch (static_cast<unsigned int>(column->GetInt("AllStarBaseWeaponType", 0)))
+	switch (column->GetUint("AllStarBaseWeaponType", 0))
 	{
 	case HASH_HomingMissile:
 		m_allStarBaseWeaponType = kWPN_ROCKET_ALLSTAR;
@@ -2380,9 +2381,9 @@ void RacerInfo::Populate(Column* column)
 		break;
 	}
 	m_pAllStar = 0;
-	m_allStarCameraHash = column->GetInt("AllStarCameraHash", 0);
-	m_allStarCameraAnimHash = column->GetInt("AllStarCameraAnimHash", 0);
-	m_allStarAttackAnimHash = column->GetInt("AllStarAttackAnimHash", 0);
+	m_allStarCameraHash = column->GetUint("AllStarCameraHash", 0);
+	m_allStarCameraAnimHash = column->GetUint("AllStarCameraAnimHash", 0);
+	m_allStarAttackAnimHash = column->GetUint("AllStarAttackAnimHash", 0);
 	m_pAudienceChant = column->GetString("AudienceChant", "");
 	// the saved copies of the values the progress code changes
 	m_savedUnlockedMods = static_cast<int>(m_unlockedMods);
@@ -3258,23 +3259,23 @@ void TrackInfo::Populate(Column* column)
 	m_mirrorNew = column->GetInt("MirrorNew", 0) != 0;
 	m_pSumoToolRefString = column->GetString("SumoToolRefString", "");
 	m_pWT2DIslandString = column->GetString("WT2DIslandString", "");
-	m_announcerNameHash = column->GetInt("AnnouncerNameHash", 0);
-	m_announcerNameMirrorHash = column->GetInt("AnnouncerNameMirrorHash", 0);
+	m_announcerNameHash = column->GetUint("AnnouncerNameHash", 0);
+	m_announcerNameMirrorHash = column->GetUint("AnnouncerNameMirrorHash", 0);
 	m_additionalCameraRoll = column->GetFloat("AdditionalCameraRoll", 0.0f);
 	m_invertHorizon = column->GetInt("InvertHorizon", 0);
 	m_autoStartGridOffset = column->GetFloat("AutoStartGridOffset", 0.0f);
 	m_outOfBoundsOffset = column->GetFloat("OutOfBoundsOffset", 20.0f);
 	m_pTrackIntroIP = column->GetString("TrackIntroIP", "");
-	m_trackIntroLogo = column->GetInt("TrackIntroLogo", 0);
-	m_trackImageHash = column->GetInt("TrackImageHash", 0);
-	m_dLCTrackImageMirrorHash = column->GetInt("DLCTrackImageMirrorHash", 0);
-	m_trackLobbyImageHash = column->GetInt("TrackLobbyImageHash", 0);
-	m_wTEventSelectLogoHash = column->GetInt("WTEventSelectLogoHash", 0);
-	m_trackLogoImageHash = column->GetInt("TrackLogoImageHash", 0);
+	m_trackIntroLogo = column->GetUint("TrackIntroLogo", 0);
+	m_trackImageHash = column->GetUint("TrackImageHash", 0);
+	m_dLCTrackImageMirrorHash = column->GetUint("DLCTrackImageMirrorHash", 0);
+	m_trackLobbyImageHash = column->GetUint("TrackLobbyImageHash", 0);
+	m_wTEventSelectLogoHash = column->GetUint("WTEventSelectLogoHash", 0);
+	m_trackLogoImageHash = column->GetUint("TrackLogoImageHash", 0);
 	m_pLoadingScreen = column->GetString("LoadingScreenFile", "");
-	m_fruitBackground = column->GetInt("LoadingScreenTexture", 0);
-	m_loadingScreenScene = column->GetInt("LoadingScreenScene", 0);
-	m_partyPlayModeImageHash = column->GetInt("PartyPlayModeImageHash", 0);
+	m_fruitBackground = column->GetUint("LoadingScreenTexture", 0);
+	m_loadingScreenScene = column->GetUint("LoadingScreenScene", 0);
+	m_partyPlayModeImageHash = column->GetUint("PartyPlayModeImageHash", 0);
 	m_pIslandModel = column->GetString("IslandModel", "");
 	m_pIslandCamera = column->GetString("IslandCamera", "");
 	for (int i = 0; i < 3; ++i)
@@ -3303,16 +3304,16 @@ void TrackInfo::Populate(Column* column)
 	m_staffGhostLevelMirrored = 0;
 	m_staffGhostsBeaten = false;
 	m_staffGhostsBeatenMirrored = false;
-	m_defaultClassCProfile = column->GetInt("DefaultClassCProfile", 0);
-	m_defaultClassBProfile = column->GetInt("DefaultClassBProfile", 0);
-	m_defaultClassAProfile = column->GetInt("DefaultClassAProfile", 0);
-	m_defaultClassASProfile = column->GetInt("DefaultClassASProfile", 0);
-	m_defaultMirrorClassCProfile = column->GetInt("DefaultMirrorClassCProfile", m_defaultClassCProfile);
-	m_defaultMirrorClassBProfile = column->GetInt("DefaultMirrorClassBProfile", m_defaultClassBProfile);
-	m_defaultMirrorClassAProfile = column->GetInt("DefaultMirrorClassAProfile", m_defaultClassAProfile);
-	m_defaultMirrorClassASProfile = column->GetInt("DefaultMirrorClassASProfile", m_defaultClassASProfile);
-	m_allowRollingStart = column->GetInt("AllowRollingStart", 1);
-	m_useViewportRenderSinglePlayer = column->GetInt("UseViewportRenderSinglePlayer", 0);
+	m_defaultClassCProfile = column->GetUint("DefaultClassCProfile", 0);
+	m_defaultClassBProfile = column->GetUint("DefaultClassBProfile", 0);
+	m_defaultClassAProfile = column->GetUint("DefaultClassAProfile", 0);
+	m_defaultClassASProfile = column->GetUint("DefaultClassASProfile", 0);
+	m_defaultMirrorClassCProfile = column->GetUint("DefaultMirrorClassCProfile", m_defaultClassCProfile);
+	m_defaultMirrorClassBProfile = column->GetUint("DefaultMirrorClassBProfile", m_defaultClassBProfile);
+	m_defaultMirrorClassAProfile = column->GetUint("DefaultMirrorClassAProfile", m_defaultClassAProfile);
+	m_defaultMirrorClassASProfile = column->GetUint("DefaultMirrorClassASProfile", m_defaultClassASProfile);
+	m_allowRollingStart = column->GetUint("AllowRollingStart", 1);
+	m_useViewportRenderSinglePlayer = column->GetUint("UseViewportRenderSinglePlayer", 0);
 	m_trackJumpTestLimit = column->GetFloat("TrackJumpTestLimit", 500.0f);
 	PopulateMusicValues(column);
 	m_miniMapZoom = 0.0f;

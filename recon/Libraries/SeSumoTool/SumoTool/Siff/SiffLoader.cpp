@@ -54,7 +54,7 @@ namespace
 			char m_data[1]; // +0x10
 			struct
 			{
-				unsigned int m_relocationCount; // +0x10
+				unsigned int m_dataId; // +0x10 the id of the data chunk the relocations belong to
 				char m_relocations[1]; // +0x14 Siff::Relocation::Entry array
 			};
 		};

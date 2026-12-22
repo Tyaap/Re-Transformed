@@ -6,6 +6,6 @@
 
 inline SlResPtr<SlCamera> SlCamera::Create()
 {
-	void* const memory = g_SlRenderAllocator.Alloc(80, 16);
+	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlCamera), 16);
 	return SlResPtr<SlCamera>(new (memory) SlCamera());
 }

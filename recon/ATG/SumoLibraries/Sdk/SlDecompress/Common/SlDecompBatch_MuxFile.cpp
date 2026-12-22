@@ -190,7 +190,7 @@ int SlDecompBatch_MuxFile::InternalStart(int bits)
 	m_pDemux = new SlDemux();
 	m_pDemux->Reset(m_pBufferSet, m_performInstall, m_ringSize);
 
-	void* const streamMemory = g_SlDecompressAllocator.m_pAllocHigh(56, 4);
+	void* const streamMemory = g_SlDecompressAllocator.m_pAllocHigh(sizeof(SlDecompressStream), 4);
 	m_pStream = new (streamMemory) SlDecompressStream();
 	m_pStream->m_pClient = this;
 	m_pStream->m_maxBlocks = m_ringSize;

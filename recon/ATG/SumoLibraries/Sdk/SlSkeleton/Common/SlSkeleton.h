@@ -6,6 +6,7 @@
 // (SlResPtr<SlSkeleton>::~SlResPtr). Guessed: every name; the words not read are left unnamed.
 
 #include "SlFile/Common/SlHeapAllocator.h"
+#include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlSkeletonAllocator.h"
 #include <stddef.h>
@@ -45,7 +46,8 @@ public:
 class SlSkeletonData
 {
 public:
-	unsigned int m_unknown0[2];
+	unsigned int m_magic; // +0x00 'SKEL'
+	unsigned int m_dataSize; // +0x04 the header and its tables
 	unsigned short m_jointCount; // +0x08
 	unsigned short m_channelCount; // +0x0A
 	unsigned int m_orderJointCount; // +0x0C joints in the hierarchy order table
@@ -83,19 +85,16 @@ inline const float* SlSkeletonData::BaseUserData() const
 	return m_baseUserData.Get();
 }
 
-class SlSkeleton
+class SlSkeleton : public SlResourceHeader
 {
 public:
-	unsigned int m_nameHash; // +0x00
-	const char* m_pName; // +0x04
-	long m_refCount; // +0x08
 	const SlSkeletonData* m_pHeader; // +0x0C
 	const char* const* m_pJointNames; // +0x10 a name per joint
 	const unsigned int* m_pJointNameHashes; // +0x14 a name hash (FNV-1) per joint
 	const char* const* m_pChannelNodeNames; // +0x18
 	const char* const* m_pChannelAttributeNames; // +0x1C
-	const SlSimdMath::SlMatrix4* m_unknown20; // +0x20 a matrix per joint
-	const float* m_unknown24; // +0x24 a float per user channel
+	SlSimdMath::SlMatrix4* m_pBindMatrices; // +0x20 the bone matrices of the bind pose, one per joint
+	float* m_pBindFloats; // +0x24 the user floats of the bind pose, one per user channel
 	unsigned int m_unknown28[2]; // the header (m_pHeader) follows at +0x30
 
 	// a joint's parent (0xFFFF for a root, -1 for a joint past the skeleton's)

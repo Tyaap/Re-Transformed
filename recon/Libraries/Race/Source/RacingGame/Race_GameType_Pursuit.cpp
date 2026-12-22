@@ -1228,7 +1228,7 @@ void Race_GameTypePursuit::SetupLoadInit()
 				continue;
 			}
 			PursuitClassTuning& tuning = g_Race_GameTypePursuit_ClassTables[eventClass][round];
-			tuning.m_badNickHealth = column->GetInt("BadNick_Health", 0);
+			tuning.m_badNickHealth = column->GetUint("BadNick_Health", 0);
 			tuning.m_time = column->GetFloat("Time", 0.0f);
 			tuning.m_startingLives = column->GetInt("Starting_Lives", 0);
 			tuning.m_totalRounds = column->GetInt("Total_Rounds", 0);
