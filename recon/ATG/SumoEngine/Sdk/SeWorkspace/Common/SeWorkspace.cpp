@@ -77,7 +77,7 @@ int SeWorkspace::Register(SeNodeBase* node, unsigned int)
 				capacity = InterlockedExchangeAdd(&nodes.m_capacity, 0) / 2 + current;
 			}
 			SeNodeBase** const items = new (16u) SeNodeBase * [capacity];
-			memcpy(items, nodes.m_items, InterlockedExchangeAdd(&nodes.m_count, 0) * 4);
+			memcpy(items, nodes.m_items, InterlockedExchangeAdd(&nodes.m_count, 0) * sizeof(SeNodeBase*));
 			if (nodes.m_items != 0)
 			{
 				if (g_pGlobalAllocator == 0)

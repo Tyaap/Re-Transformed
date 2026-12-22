@@ -53,6 +53,21 @@ namespace SlSimdMath
 	static const __m128 cTwo = { 2.0f, 2.0f, 2.0f, 2.0f };
 	static const __m128 cEpsilon = { 0.001f, 0.001f, 0.001f, 0.001f };
 
+	// Four floats of a float array. The arrays are aligned to 16 in the 32-bit build only: a class's float members move with the
+	// size of the pointers before them.
+	inline __m128 LoadFloats(const float* p) { return sizeof(void*) == 4 ? _mm_load_ps(p) : _mm_loadu_ps(p); }
+	inline void StoreFloats(float* p, __m128 v)
+	{
+		if (sizeof(void*) == 4)
+		{
+			_mm_store_ps(p, v);
+		}
+		else
+		{
+			_mm_storeu_ps(p, v);
+		}
+	}
+
 	class SlRow4;
 
 	class SlVec
@@ -66,7 +81,7 @@ namespace SlSimdMath
 		inline SlVec(const SlVector4& v) : m(_mm_load_ps(&v.X())) {}
 		inline SlVec(const SlSimdFloat& f) : m(f.m_value) {}
 		inline SlVec(const SlRow4& r);
-		inline explicit SlVec(const float* p) : m(_mm_load_ps(p)) {}
+		inline explicit SlVec(const float* p) : m(LoadFloats(p)) {}
 		inline SlVec(float x, float y, float z, float w) : m(_mm_setr_ps(x, y, z, w)) {}
 
 		// a float to all lanes; a 16-byte vector constant is SlVec(a, a, a, a) instead
@@ -80,7 +95,7 @@ namespace SlSimdMath
 
 		// store to storage
 		inline void Store(SlVector4& v) const { _mm_store_ps(&v.X(), m); }
-		inline void Store(float* p) const { _mm_store_ps(p, m); }
+		inline void Store(float* p) const { StoreFloats(p, m); }
 		inline void Store(SlSimdFloat& f) const { f.m_value = m; }
 		inline void StoreUnaligned(SlVector4& v) const { _mm_storeu_ps(&v.X(), m); }
 		inline void StoreUnaligned(float* p) const { _mm_storeu_ps(p, m); }

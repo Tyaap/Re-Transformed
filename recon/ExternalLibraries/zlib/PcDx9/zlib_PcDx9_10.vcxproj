@@ -9,6 +9,14 @@
       <Configuration>Debug</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{6D96C8D1-745D-49F8-95FE-8D62942445C9}</ProjectGuid>
@@ -33,8 +41,8 @@
     <Import Project="$(SartRecon)Sart.Cpp.props" />
   </ImportGroup>
   <PropertyGroup>
-    <OutDir>$(SartRoot)build\PcDx9\$(Configuration)\lib\</OutDir>
-    <IntDir>$(SartRoot)build\PcDx9\$(Configuration)\obj\zlib\</IntDir>
+    <OutDir>$(SartRoot)build\PcDx9$(SartPlatformSuffix)\$(Configuration)\lib\</OutDir>
+    <IntDir>$(SartRoot)build\PcDx9$(SartPlatformSuffix)\$(Configuration)\obj\zlib\</IntDir>
     <TargetName>zlib</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup>

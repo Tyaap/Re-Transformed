@@ -114,7 +114,7 @@ void SlModel::ReleaseWorkArea()
 		{
 			const SlModelCmdDynamicVertexBuffers* const buffers = static_cast<const SlModelCmdDynamicVertexBuffers*>(command);
 			SlResPtr<SlVertexStream>* const streams =
-				reinterpret_cast<SlResPtr<SlVertexStream>*>(m_pWorkArea + buffers->m_workAreaOffset);
+				reinterpret_cast<SlResPtr<SlVertexStream>*>(WorkAreaStreams(*buffers));
 			// the count read again each pass
 			for (unsigned short i = 0; i < buffers->m_columns * buffers->m_rows; ++i)
 			{
@@ -140,7 +140,7 @@ void SlModel::InitWorkArea(SlRenderContext& context)
 		if (command->m_type == SlModelCommandType_DynamicVertexBuffers)
 		{
 			const SlModelCmdDynamicVertexBuffers* const buffers = static_cast<const SlModelCmdDynamicVertexBuffers*>(command);
-			SlResPtr<SlVertexStream>* streams = reinterpret_cast<SlResPtr<SlVertexStream>*>(m_pWorkArea + buffers->m_workAreaOffset);
+			SlResPtr<SlVertexStream>* streams = reinterpret_cast<SlResPtr<SlVertexStream>*>(WorkAreaStreams(*buffers));
 			const SlModelStreamSize* const sizes = reinterpret_cast<const SlModelStreamSize*>(m_pResource->m_pCommands + buffers->m_sizesOffset);
 			for (unsigned short row = 0; row < buffers->m_rows; ++row)
 			{
@@ -201,7 +201,7 @@ void SlModel::CmdAllocWorkInstances(SlRenderContext&, SlRenderCommandWork& work)
 {
 	const SlModelCmdAllocWorkInstances* const command = static_cast<const SlModelCmdAllocWorkInstances*>(work.m_pCommand);
 	char*& top = g_tlsThreadLocalStorage.m_tops[g_tlsThreadLocalStorage.m_current];
-	char* const instances = reinterpret_cast<char*>((reinterpret_cast<unsigned int>(top) + 0xF) & ~0xFu);
+	char* const instances = reinterpret_cast<char*>((reinterpret_cast<size_t>(top) + 0xF) & ~static_cast<size_t>(0xF));
 	top = instances + ((command->m_count * kWorkInstanceSize + 0xF) & ~0xFu);
 	work.m_pInstances = reinterpret_cast<SlModelWorkInstance*>(instances);
 	work.m_next += work.m_pCommand->m_size;
@@ -233,7 +233,7 @@ void SlModel::CmdCalcBindMatrices(SlRenderContext&, SlRenderCommandWork& work)
 void SlModel::CmdDynamicVertexBuffers(SlRenderContext&, SlRenderCommandWork& work)
 {
 	const SlModelCmdDynamicVertexBuffers* const command = static_cast<const SlModelCmdDynamicVertexBuffers*>(work.m_pCommand);
-	SlVertexStream** const buffers = reinterpret_cast<SlVertexStream**>(m_pWorkArea + command->m_workAreaOffset);
+	SlVertexStream** const buffers = reinterpret_cast<SlVertexStream**>(WorkAreaStreams(*command));
 	unsigned int* const state = reinterpret_cast<unsigned int*>(buffers + command->m_rows * command->m_columns);
 	unsigned int previous;
 	if (state[0] == SlDisplay::ms_uDisplayFrameID)
@@ -1587,8 +1587,8 @@ void SlModel::Instance(SlRenderContext& context, SlResPtr<SlModel> source, unsig
 	m_workAreaSize = source->m_workAreaSize;
 	if (m_workAreaSize != 0)
 	{
-		m_pWorkArea = static_cast<char*>(g_SlRenderAllocator.Alloc(m_workAreaSize, 16));
-		memset(m_pWorkArea, 0, m_workAreaSize);
+		m_pWorkArea = static_cast<char*>(g_SlRenderAllocator.Alloc(WorkAreaAllocSize(m_workAreaSize), 16));
+		memset(m_pWorkArea, 0, WorkAreaAllocSize(m_workAreaSize));
 	}
 	unsigned int count = m_materialCount;
 	SlResPtr<SlMaterial2>* const materials =

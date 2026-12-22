@@ -59,7 +59,7 @@ namespace
 	{
 		if (pointer != 0)
 		{
-			pointer = reinterpret_cast<T*>(reinterpret_cast<unsigned int>(pointer) + g_Navigation_pBaseAddress);
+			pointer = reinterpret_cast<T*>(reinterpret_cast<size_t>(pointer) + g_Navigation_pBaseAddress);
 		}
 	}
 
@@ -69,7 +69,7 @@ namespace
 	{
 		if (pointer != 0)
 		{
-			pointer = reinterpret_cast<T*>(reinterpret_cast<unsigned int>(pointer) + base);
+			pointer = reinterpret_cast<T*>(reinterpret_cast<size_t>(pointer) + base);
 		}
 	}
 

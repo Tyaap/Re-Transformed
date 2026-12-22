@@ -204,13 +204,19 @@ bool SlAudio_Wwise::CancelBankCallBack(SlAudio_WwiseCallBackObject* callBack)
 	return true;
 }
 
+// Wwise's id of a game object: 0xFFFFFFFF, all objects, is AK_INVALID_GAME_OBJECT, which is as wide as a pointer.
+static AkGameObjectID SlAudio_Wwise_GameObject(unsigned int gameObject)
+{
+	return gameObject == 0xFFFFFFFF ? AK_INVALID_GAME_OBJECT : static_cast<AkGameObjectID>(gameObject);
+}
+
 bool SlAudio_Wwise::RegisterGameObj(unsigned int gameObject)
 {
 	if (SlAudio_Wwise::ms_DisableAudio == 1)
 	{
 		return false;
 	}
-	return AK::SoundEngine::RegisterGameObj(gameObject) == AK_Success;
+	return AK::SoundEngine::RegisterGameObj(SlAudio_Wwise_GameObject(gameObject)) == AK_Success;
 }
 
 bool SlAudio_Wwise::RegisterGameObj(unsigned int gameObject, const char* name)
@@ -219,7 +225,7 @@ bool SlAudio_Wwise::RegisterGameObj(unsigned int gameObject, const char* name)
 	{
 		return false;
 	}
-	return AK::SoundEngine::RegisterGameObj(gameObject, name) == AK_Success;
+	return AK::SoundEngine::RegisterGameObj(SlAudio_Wwise_GameObject(gameObject), name) == AK_Success;
 }
 
 bool SlAudio_Wwise::UnRegisterGameObj(unsigned int gameObject)
@@ -228,7 +234,7 @@ bool SlAudio_Wwise::UnRegisterGameObj(unsigned int gameObject)
 	{
 		return false;
 	}
-	return AK::SoundEngine::UnregisterGameObj(gameObject) == AK_Success;
+	return AK::SoundEngine::UnregisterGameObj(SlAudio_Wwise_GameObject(gameObject)) == AK_Success;
 }
 
 bool SlAudio_Wwise::SetGameObjAttenuationScale(unsigned int gameObject, float scale)
@@ -237,7 +243,7 @@ bool SlAudio_Wwise::SetGameObjAttenuationScale(unsigned int gameObject, float sc
 	{
 		return false;
 	}
-	return AK::SoundEngine::SetAttenuationScalingFactor(gameObject, scale) == AK_Success;
+	return AK::SoundEngine::SetAttenuationScalingFactor(SlAudio_Wwise_GameObject(gameObject), scale) == AK_Success;
 }
 
 // Not in the original: a test run's log of the events posted (SART_AUDIOLOG names the file): "<ms> <event id or name>
@@ -309,7 +315,7 @@ unsigned long SlAudio_Wwise::PostEvent(const char* eventName, unsigned int gameO
 	{
 		return 0;
 	}
-	const unsigned long playing = AK::SoundEngine::PostEvent(eventName, gameObject, flags, SlAkCallBackFn, callBack);
+	const unsigned long playing = AK::SoundEngine::PostEvent(eventName, SlAudio_Wwise_GameObject(gameObject), flags, SlAkCallBackFn, callBack);
 	SlAudio_Wwise_LogPost(eventName, 0, gameObject, playing);
 	return playing;
 }
@@ -320,7 +326,7 @@ unsigned long SlAudio_Wwise::PostEvent(unsigned int eventID, unsigned int gameOb
 	{
 		return 0;
 	}
-	const unsigned long playing = AK::SoundEngine::PostEvent(static_cast<AkUniqueID>(eventID), gameObject, flags, SlAkCallBackFn, callBack);
+	const unsigned long playing = AK::SoundEngine::PostEvent(static_cast<AkUniqueID>(eventID), SlAudio_Wwise_GameObject(gameObject), flags, SlAkCallBackFn, callBack);
 	SlAudio_Wwise_LogPost(0, eventID, gameObject, playing);
 	return playing;
 }
@@ -347,7 +353,7 @@ int SlAudio_Wwise::SeekOnEvent(unsigned int eventID, unsigned int gameObject, fl
 	{
 		return 0;
 	}
-	return AK::SoundEngine::SeekOnEvent(static_cast<AkUniqueID>(eventID), gameObject, percent, snapToMarker) == AK_Success;
+	return AK::SoundEngine::SeekOnEvent(static_cast<AkUniqueID>(eventID), SlAudio_Wwise_GameObject(gameObject), percent, snapToMarker) == AK_Success;
 }
 
 int SlAudio_Wwise::SeekOnEvent(unsigned int eventID, unsigned int gameObject, int position, bool snapToMarker)
@@ -356,7 +362,7 @@ int SlAudio_Wwise::SeekOnEvent(unsigned int eventID, unsigned int gameObject, in
 	{
 		return 0;
 	}
-	return AK::SoundEngine::SeekOnEvent(static_cast<AkUniqueID>(eventID), gameObject, static_cast<AkTimeMs>(position), snapToMarker) == AK_Success;
+	return AK::SoundEngine::SeekOnEvent(static_cast<AkUniqueID>(eventID), SlAudio_Wwise_GameObject(gameObject), static_cast<AkTimeMs>(position), snapToMarker) == AK_Success;
 }
 
 // More wrappers: preparing events and banks (the bank callback with the callback object as its cookie), the
@@ -394,7 +400,7 @@ void SlAudio_Wwise::StopAll(unsigned int gameObject)
 {
 	if (SlAudio_Wwise::ms_DisableAudio != 1)
 	{
-		AK::SoundEngine::StopAll(gameObject);
+		AK::SoundEngine::StopAll(SlAudio_Wwise_GameObject(gameObject));
 	}
 }
 
@@ -422,7 +428,7 @@ bool SlAudio_Wwise::SetActiveListeners(unsigned int gameObject, unsigned int lis
 	{
 		return false;
 	}
-	return AK::SoundEngine::SetActiveListeners(gameObject, listenerMask) == AK_Success;
+	return AK::SoundEngine::SetActiveListeners(SlAudio_Wwise_GameObject(gameObject), listenerMask) == AK_Success;
 }
 
 // the game's speaker volumes (a 7.1 set: front left/right, centre, rear left/right, two extra,
@@ -452,7 +458,7 @@ bool SlAudio_Wwise::SetSwitch(unsigned int group, unsigned int state, unsigned i
 	{
 		return false;
 	}
-	return AK::SoundEngine::SetSwitch(static_cast<AkSwitchGroupID>(group), static_cast<AkSwitchStateID>(state), gameObject) == AK_Success;
+	return AK::SoundEngine::SetSwitch(static_cast<AkSwitchGroupID>(group), static_cast<AkSwitchStateID>(state), SlAudio_Wwise_GameObject(gameObject)) == AK_Success;
 }
 
 bool SlAudio_Wwise::SetState(unsigned int group, unsigned int state)
@@ -470,7 +476,7 @@ bool SlAudio_Wwise::SetRTPCValue(unsigned int rtpc, float value, unsigned int ga
 	{
 		return false;
 	}
-	return AK::SoundEngine::SetRTPCValue(static_cast<AkRtpcID>(rtpc), value, gameObject) == AK_Success;
+	return AK::SoundEngine::SetRTPCValue(static_cast<AkRtpcID>(rtpc), value, SlAudio_Wwise_GameObject(gameObject)) == AK_Success;
 }
 
 bool SlAudio_Wwise::SetRTPCValue(const char* rtpc, float value, unsigned int gameObject)
@@ -479,7 +485,7 @@ bool SlAudio_Wwise::SetRTPCValue(const char* rtpc, float value, unsigned int gam
 	{
 		return false;
 	}
-	return AK::SoundEngine::SetRTPCValue(rtpc, value, gameObject) == AK_Success;
+	return AK::SoundEngine::SetRTPCValue(rtpc, value, SlAudio_Wwise_GameObject(gameObject)) == AK_Success;
 }
 
 bool SlAudio_Wwise::ResetRTPCValue(unsigned int rtpc, unsigned int gameObject)
@@ -488,7 +494,7 @@ bool SlAudio_Wwise::ResetRTPCValue(unsigned int rtpc, unsigned int gameObject)
 	{
 		return false;
 	}
-	return AK::SoundEngine::ResetRTPCValue(static_cast<AkRtpcID>(rtpc), gameObject) == AK_Success;
+	return AK::SoundEngine::ResetRTPCValue(static_cast<AkRtpcID>(rtpc), SlAudio_Wwise_GameObject(gameObject)) == AK_Success;
 }
 
 // SlAudio_Wwise's EnvironmentVal has the layout of the sound engine's AkAuxSendValue
@@ -498,7 +504,7 @@ bool SlAudio_Wwise::SetEnvironmentsValues(unsigned int gameObject, EnvironmentVa
 	{
 		return false;
 	}
-	return AK::SoundEngine::SetGameObjectAuxSendValues(gameObject, reinterpret_cast<AkAuxSendValue*>(values), count) == AK_Success;
+	return AK::SoundEngine::SetGameObjectAuxSendValues(SlAudio_Wwise_GameObject(gameObject), reinterpret_cast<AkAuxSendValue*>(values), count) == AK_Success;
 }
 
 // an aux bus's speaker volumes from the game's 7.1 set (as SetListenerSpatialization)
@@ -524,7 +530,7 @@ bool SlAudio_Wwise::SetObjectObstructionAndOcclusion(unsigned int gameObject, un
 	{
 		return false;
 	}
-	return AK::SoundEngine::SetObjectObstructionAndOcclusion(gameObject, listener, obstruction, occlusion) == AK_Success;
+	return AK::SoundEngine::SetObjectObstructionAndOcclusion(SlAudio_Wwise_GameObject(gameObject), listener, obstruction, occlusion) == AK_Success;
 }
 
 unsigned long SlAudio_Wwise::ResolveDialogueEvent(unsigned int eventID, unsigned int* arguments, unsigned int count, unsigned int playingID)
@@ -542,7 +548,7 @@ unsigned long SlAudio_Wwise::OpenDynamicSequence(unsigned int gameObject, unsign
 	{
 		return 0;
 	}
-	return AK::SoundEngine::DynamicSequence::Open(gameObject, flags, SlAkCallBackFn, callBack);
+	return AK::SoundEngine::DynamicSequence::Open(SlAudio_Wwise_GameObject(gameObject), flags, SlAkCallBackFn, callBack);
 }
 
 unsigned long SlAudio_Wwise::OpenDynamicSequence(unsigned int gameObject)
@@ -551,7 +557,7 @@ unsigned long SlAudio_Wwise::OpenDynamicSequence(unsigned int gameObject)
 	{
 		return 0;
 	}
-	return AK::SoundEngine::DynamicSequence::Open(gameObject);
+	return AK::SoundEngine::DynamicSequence::Open(SlAudio_Wwise_GameObject(gameObject));
 }
 
 bool SlAudio_Wwise::CloseDynamicSequence(unsigned int playingID)
@@ -647,7 +653,7 @@ bool SlAudio_Wwise::GetPlayingIDsFromGameObject(unsigned int gameObject, unsigne
 		return false;
 	}
 	AkUInt32 found = count;
-	if (AK::SoundEngine::Query::GetPlayingIDsFromGameObject(gameObject, found, reinterpret_cast<AkPlayingID*>(playingIDs)) == AK_Success)
+	if (AK::SoundEngine::Query::GetPlayingIDsFromGameObject(SlAudio_Wwise_GameObject(gameObject), found, reinterpret_cast<AkPlayingID*>(playingIDs)) == AK_Success)
 	{
 		count = found;
 		return true;
@@ -734,7 +740,7 @@ bool SlAudio_Wwise::SetGameObjPosition(unsigned int gameObject, const SlSimdMath
 	position.Orientation.X = matrix.row[2].X();
 	position.Orientation.Y = matrix.row[2].Y();
 	position.Orientation.Z = g_SlAudio_Wwise_LeftHanded == 0 ? matrix.row[2].Z() * -1.0f : matrix.row[2].Z();
-	return AK::SoundEngine::SetPosition(gameObject, position, listenerMask) == AK_Success;
+	return AK::SoundEngine::SetPosition(SlAudio_Wwise_GameObject(gameObject), position, listenerMask) == AK_Success;
 }
 
 bool SlAudio_Wwise::SetGameObjControllerMask(unsigned int, unsigned int)

@@ -456,8 +456,8 @@ bool cFrontEndManager::m_bGoneThroughFrontEnd;  // 0x00BC7B7C
 int g_LastMenuDeviceType;  // 0x00BC7B80  type of the device that last pressed something
 // Fruit machine helpers.
 // the fruit machine scene's objects, hashed: the player markers, the two layouts and the reel /
-// coin objects, indexed [set][object] (the kFruit_ constants; the PC keeps the first set only)
-unsigned int FruitMachineHashes[][122] =
+// coin objects, indexed [set][object] (the kFruit_ constants; the PC names the first set only)
+unsigned int FruitMachineHashes[2][122] =
 {
 	Hash("FRUIT_MACHINE\\PLAYER1"),
 	Hash("FRUIT_MACHINE\\PLAYER2"),

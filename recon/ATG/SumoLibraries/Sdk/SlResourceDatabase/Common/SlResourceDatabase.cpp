@@ -1,6 +1,8 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlResourceDatabase.h"
 #include "SlResourceDatabaseTables.h"
+#include "SlResourceFile.h"
+#include "Libraries/DataConvert/Common/DataConvert.h"
 #include "SlCore/Common/SlMutex.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SlRender/Common/SlResourceCounter.h"
@@ -43,44 +45,6 @@ struct SlResourceNameEntry
 typedef std::map<unsigned int, SlResourceNameEntry> SlResourceNameMap;
 
 void SlResource_AddName(unsigned int key, const char* name);  // 0x00627CF0
-
-namespace
-{
-	// one pointer in a chunk's data: in the low two bits how it is fixed up (0 an offset into the
-	// data, or with a type set into the second buffer; 1 cleared; 2 a resource's name hash; 3 the
-	// same, and a further offset into the resource), the type above the next two
-	struct SlResourceReloc
-	{
-		unsigned int m_offset;
-		unsigned int m_flags;
-	};
-	static_assert(sizeof(SlResourceReloc) == 0x8, "resource file relocation");
-
-	// the fix-up kinds (m_flags & 3). Guessed: the names.
-	enum
-	{
-		kReloc_Offset = 0,
-		kReloc_Null = 1,
-		kReloc_Resource = 2,
-		kReloc_ResourceOffset = 3
-	};
-
-	// A resource file's first buffer is a run of chunks: a chunk's header and data, then its relocations
-	// as a chunk of their own, then the next. The file version must be the one this build reads.
-	struct SlResourceChunk
-	{
-		unsigned int m_type; // +0x00
-		unsigned int m_version; // +0x04
-		unsigned int m_size; // +0x08 to the next chunk
-		unsigned int m_dataSize; // +0x0C
-		unsigned int m_secondOffset; // +0x10 how far into the second buffer the chunk goes
-		unsigned int m_secondSize; // +0x14
-		unsigned int m_unknown18; // +0x18
-		unsigned int m_isResource; // +0x1C its data starts with a resource header
-		unsigned int m_data[1]; // +0x20 (a relocations chunk: the count, then the entries)
-	};
-	static_assert(sizeof(SlResourceChunk) == 0x24 && offsetof(SlResourceChunk, m_data) == 0x20, "resource file chunk");
-}
 
 SlMutex SlResourceDatabase::m_tMutex;  // 0x00BC68F8 SlResourceDatabase::m_tMutex
 SlResourceSyncHandler* SlResourceDatabase::ms_pSyncHandlers;  // 0x00BC68F0 SlResourceDatabase::ms_pSyncHandlers
@@ -307,6 +271,7 @@ void SlResourceDatabase_UnregisterData(void* data, unsigned int size, void* seco
 	{
 		InterlockedIncrement(&sync->m_refCount);
 	}
+	data = DataConvert::FindResources(data, size);
 	if (data != 0)
 	{
 		char* secondData = static_cast<char*>(second);
@@ -348,7 +313,10 @@ void SlResourceDatabase_UnregisterData(void* data, unsigned int size, void* seco
 				}
 			}
 			chunk = reinterpret_cast<::SlResourceChunk*>(reinterpret_cast<char*>(relocs) + relocs->m_size);
-			secondData += chunk->m_secondOffset;
+			if (chunk != end)
+			{
+				secondData += chunk->m_secondOffset;
+			}
 		}
 		if (sync == 0)
 		{
@@ -406,6 +374,22 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 	}
 	if (data != 0)
 	{
+		DataConvert::Failure failure;
+		failure.m_error = DataConvert::kError_None;
+		data = DataConvert::OpenResources(data, size, &failure);
+		if (failure.m_error != DataConvert::kError_None)
+		{
+			SlDebugPrintf(SlDebugLevel_Error, "Resource data not converted: %s, chunk %x, type %08x ( %s ), offset %x\n", DataConvert::GetErrorText(failure.m_error),
+				failure.m_chunk, failure.m_type, SlResource_GetName(failure.m_type), failure.m_offset);
+		}
+		if (data == 0)
+		{
+			if (sync != 0)
+			{
+				sync->Release();
+			}
+			return 1;
+		}
 		::SlResourceChunk* chunk = static_cast<::SlResourceChunk*>(data);
 		::SlResourceChunk* const end = reinterpret_cast<::SlResourceChunk*>(static_cast<char*>(data) + size);
 		char* secondData = static_cast<char*>(second);
@@ -439,12 +423,12 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 					for (unsigned int i = relocs->m_data[0]; i != 0; --i, ++reloc)
 					{
 						const unsigned int flags = reloc->m_flags;
-						unsigned int* const cell = reinterpret_cast<unsigned int*>(reinterpret_cast<char*>(chunk->m_data) + reloc->m_offset);
-						const unsigned int nameHash = *cell;
+						size_t* const cell = reinterpret_cast<size_t*>(reinterpret_cast<char*>(chunk->m_data) + reloc->m_offset);
+						const unsigned int nameHash = static_cast<unsigned int>(*cell);
 						switch (flags & 3)
 						{
 						case kReloc_Offset:
-							*cell += reinterpret_cast<unsigned int>((flags & 0xFFFFFFF0) != 0 ? secondData : reinterpret_cast<char*>(chunk->m_data));
+							*cell += reinterpret_cast<size_t>((flags & 0xFFFFFFF0) != 0 ? secondData : reinterpret_cast<char*>(chunk->m_data));
 							break;
 						case kReloc_Null:
 							*cell = 0;
@@ -457,7 +441,7 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 							else
 							{
 								SlResourceHeader* const resource = static_cast<SlResourceHeader*>(SlResourceDatabase::GetResource(nameHash, flags >> 4, 0));
-								*cell = reinterpret_cast<unsigned int>(resource);
+								*cell = reinterpret_cast<size_t>(resource);
 								if (resource == 0)
 								{
 									SlDebugPrintf(SlDebugLevel_Warning, "Failed to find resource id:%08x type: %08x ( %s )\n", nameHash,
@@ -488,8 +472,8 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 								else
 								{
 									InterlockedIncrement(&resource->m_refCount);
-									cell[1] += reinterpret_cast<unsigned int>(resource);
-									*cell = reinterpret_cast<unsigned int>(resource);
+									cell[1] += reinterpret_cast<size_t>(resource);
+									*cell = reinterpret_cast<size_t>(resource);
 								}
 							}
 							break;

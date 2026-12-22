@@ -15,7 +15,7 @@ extern "C"
 	CriUtfRtv* criUtfRtv_SetupMembers(CriUtfRtv* utf, void* allocation, unsigned int, CriUtfField* fields, void* tableAllocation, const unsigned char* data, unsigned int size, const CriUtfHeap* heap, int type)
 	{
 		g_criUtfRtv_VersionString = "\nCRI UTF Retriever/PCx86 Ver.0.95.01 Build:Mar 12 2009 21:35:29\n\0Append: MSC1400\n";
-		memset(utf, 0, 0x60);
+		memset(utf, 0, sizeof(CriUtfRtv));
 		utf->m_allocation = allocation;
 		utf->m_tableAllocation = tableAllocation;
 		utf->m_heapCopy = *heap;

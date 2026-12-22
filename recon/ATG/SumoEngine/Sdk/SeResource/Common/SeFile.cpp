@@ -10,6 +10,7 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeFile.h"
+#include "Libraries/DataConvert/Common/DataConvert.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -92,6 +93,7 @@ void SeBinaryFile::UnRegisterResources()
 // frees the set), otherwise each block with its own allocator's free
 SeBinaryFileJob::~SeBinaryFileJob()
 {
+	DataConvert::ReleaseResources(m_pCpuData);
 	SlDecompBufferSet* const buffers = m_pBuffers;
 	if (buffers != 0)
 	{

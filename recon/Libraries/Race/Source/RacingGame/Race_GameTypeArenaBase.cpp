@@ -204,8 +204,8 @@ void ArenaNavObject::CalculateRoute(SlSimdMath::SlVector4& from, SlSimdMath::SlV
 	NavigablePathInstance& navPath = NavigablePathInstance::s_NavPath;
 	if (navPath.m_pPath != 0)
 	{
-		const unsigned int start = navPath.GetNearestNode(from, kNearestStart);
-		const unsigned int end = navPath.GetNearestNode(to, 0xFFFFFFFF);
+		const NavNodeId start = navPath.GetNearestNode(from, kNearestStart);
+		const NavNodeId end = navPath.GetNearestNode(to, 0xFFFFFFFF);
 		m_path.DestroyAll();
 		if (start == 0 || end == 0)
 		{
@@ -278,7 +278,7 @@ void ArenaNavObject::Update(SlSimdMath::SlVector4& position, float dt)
 	const float* const p = &position.X();
 	if (NavigablePathInstance::s_NavPath.m_pPath != 0)
 	{
-		const unsigned int node = m_path[m_index];
+		const NavNodeId node = m_path[m_index];
 		const SlSimdMath::SlVector4 nodePosition = NavigablePathInstance::s_NavPath.GetNodePos(node);
 		const float radius = NavigablePathInstance::s_NavPath.GetNodeRadius(node);
 		m_next = nodePosition;

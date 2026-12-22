@@ -1624,15 +1624,15 @@ void FeGameDatabaseHelpers::GetNumCharactersUnlockedString(char* text, unsigned 
 	{
 		if (total == 0)
 		{
-			sprintf_s(text, kStringSize, "%d/%d", GetAllUnlockedCharacters(false, false).size(), GetAllCharacters(false, false).size());
+			sprintf_s(text, kStringSize, "%d/%d", static_cast<unsigned int>(GetAllUnlockedCharacters(false, false).size()), static_cast<unsigned int>(GetAllCharacters(false, false).size()));
 		}
 		else
 		{
-			sprintf_s(text, kStringSize, "%d/%d", GetAllUnlockedCharacters(false, false).size(), total);
+			sprintf_s(text, kStringSize, "%d/%d", static_cast<unsigned int>(GetAllUnlockedCharacters(false, false).size()), total);
 		}
 		return;
 	}
-	sprintf_s(text, kStringSize, "%d/%d", unlocked, GetAllCharacters(false, false).size());
+	sprintf_s(text, kStringSize, "%d/%d", unlocked, static_cast<unsigned int>(GetAllCharacters(false, false).size()));
 }
 
 int FeGameDatabaseHelpers::GetModsWon()
@@ -1672,7 +1672,7 @@ void FeGameDatabaseHelpers::GetModsWonString(char* text)
 			}
 		}
 	}
-	sprintf_s(text, kStringSize, "%d/%d", won, racers.size() * kModsPerCharacter);
+	sprintf_s(text, kStringSize, "%d/%d", won, static_cast<unsigned int>(racers.size() * kModsPerCharacter));
 }
 
 // the percentage of the game complete: grand prix wins by class, staff ghosts, world tour stars,

@@ -714,7 +714,7 @@ void RaceNetworkManager::ErrorResultCallBack(void* data, int)
 	RaceNetworkManager* const manager = ms_pSE_RTTI_SINGLETON;
 	if (manager != 0)
 	{
-		const int error = reinterpret_cast<int>(data);
+		const int error = static_cast<int>(reinterpret_cast<size_t>(data));
 		manager->m_errors[error] = kErrorState_Handled;
 		if (error == kError_LostConnection)
 		{
@@ -941,7 +941,7 @@ void RaceNetworkManager::HandleError(int error)
 		user->ClearMatchmakingPlayedFlags();
 		g_ASNProfile->OnSave();
 	}
-	PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(text, ErrorResultCallBack, reinterpret_cast<void*>(error), -1, 0, 0, -1, 0);
+	PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(text, ErrorResultCallBack, reinterpret_cast<void*>(static_cast<size_t>(error)), -1, 0, 0, -1, 0);
 	m_errors[error] = kErrorState_Shown;
 }
 

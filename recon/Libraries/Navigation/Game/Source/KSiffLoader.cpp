@@ -24,7 +24,7 @@ namespace
 			char m_data[1]; // +0x10
 			struct
 			{
-				unsigned int m_relocationCount; // +0x10
+				unsigned int m_dataId; // +0x10 the id of the chunk they are for
 				Siff::Relocation::Entry m_relocations[1]; // +0x14
 			};
 		};
@@ -43,9 +43,9 @@ std::map<unsigned int, KSiffChunkHandler*> g_KSiffLoader_ChunkHandlers;  // 0x00
 void __stdcall KSiffLoader_LinkFile(NavFileHandle file)
 {
 	KSiffChunk* chunk = static_cast<KSiffChunk*>(file.m_data);
-	KSiffChunk* relocations = chunk->Next();
 	while (chunk != reinterpret_cast<KSiffChunk*>(static_cast<char*>(file.m_data) + file.m_size))
 	{
+		KSiffChunk* const relocations = chunk->Next();
 		const std::map<unsigned int, KSiffChunkHandler*>::iterator found = g_KSiffLoader_ChunkHandlers.find(chunk->m_id);
 		if (found != g_KSiffLoader_ChunkHandlers.end())
 		{
@@ -53,7 +53,6 @@ void __stdcall KSiffLoader_LinkFile(NavFileHandle file)
 			found->second->Link(chunk->m_data, chunk->m_dataSize, file.m_pLinkData);
 		}
 		chunk = relocations->Next();
-		relocations = chunk->Next();
 	}
 }
 

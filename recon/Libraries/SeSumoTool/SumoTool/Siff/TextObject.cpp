@@ -14,11 +14,6 @@
 
 class SiffRendererEm;
 
-namespace
-{
-	const int kObjectSize = 0x144;
-}
-
 int CTextObject::GetLayer() const
 {
 	return m_pRecord->m_layer;
@@ -40,7 +35,7 @@ void CTextObject::KillObject()
 
 int CTextObject::GetObjectSize()
 {
-	return kObjectSize;
+	return sizeof(CTextObject);
 }
 
 void CTextObject::FixupPointers()

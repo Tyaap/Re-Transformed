@@ -27,7 +27,7 @@ struct CriUsfDmx
 	CriSjUni* m_default;  // +0x18 the default output
 	CriSjChunk m_next;  // +0x1C the input's next chunk
 };
-static_assert(sizeof(CriUsfDmx) == 0x24, "layout of CriUsfDmx");
+static_assert(sizeof(void*) == 8 || sizeof(CriUsfDmx) == 0x24, "layout of CriUsfDmx");
 
 extern "C"
 {

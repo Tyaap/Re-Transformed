@@ -1,7 +1,7 @@
 #pragma once
-// SlModelResource, the loaded data a model instance (SlModel's member) draws from, and the animation library's counted
-// resource it holds. Both are counted like every resource (SlResPtr); the model resource's release drops its animation
-// resource (freed with the animation library's hook) before it is given back (SlModel::~SlModel,
+// SlModelResource, the loaded data a model instance (SlModel's member) draws from, and the skeleton it holds. Both are
+// counted like every resource (SlResPtr); the model resource's release drops its skeleton (freed with the animation
+// library's hook) before it is given back (SlModel::~SlModel,
 // SlResPtr<SlModelResource>::operator=). Guessed:
 // the names.
 
@@ -10,7 +10,7 @@ namespace SlSimdMath { class SlVector4; }
 struct SlMeshCullTree;
 #include "SlRender/Common/SlInterlocked.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "SlSkeleton/Common/SlSkeletonAllocator.h"
+#include "SlSkeleton/Common/SlSkeleton.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlMaths/Common/SlVector4.h"
 
@@ -25,27 +25,6 @@ struct SlModelCullSphere
 {
 	SlSimdMath::SlVector4 m_sphere; // +0x00 the centre, the radius in w
 	char m_unknown10[0x20];
-};
-
-// the animation library's resource a model resource keeps (only its count is known)
-class SlAnimResource
-{
-public:
-	char m_unknown0[0x8];
-	long m_refCount; // +0x08
-	char m_unknownC[0x14];
-	SlSimdMath::SlMatrix4* m_pBindMatrices; // +0x20 the bone matrices of the bind pose
-	float* m_pBindFloats; // +0x24 the user floats of the bind pose
-};
-
-// an animation resource is freed through the animation library's hook (no destructor runs)
-template <>
-struct SlResPtrFree<SlAnimResource>
-{
-	static void Free(SlAnimResource* resource)
-	{
-		g_SlSkeletonAllocator.m_pFree(resource);
-	}
 };
 
 // the Direct3D side of a model resource: its streams and declarations, loaded with the data in the
@@ -68,23 +47,23 @@ public:
 class SlModelResource : public SlResourceHeader
 {
 public:
-	// the animation resource's reference dropped (the last frees it)
+	// the skeleton's reference dropped (the last frees it)
 	~SlModelResource()
 	{
 	}
 
-	// the bind pose taken from the animation resource, then the Direct3D objects made
+	// the bind pose taken from the skeleton, then the Direct3D objects made
 	void Register(SlRenderContext& context)
 	{
-		if (m_pAnimResource.IsValid())
+		if (m_pSkeleton.IsValid())
 		{
-			m_pBindMatrices = m_pAnimResource->m_pBindMatrices;
-			m_pBindFloats = m_pAnimResource->m_pBindFloats;
+			m_pBindMatrices = m_pSkeleton->m_pBindMatrices;
+			m_pBindFloats = m_pSkeleton->m_pBindFloats;
 		}
 		m_platform.Register(context);
 	}
 
-	SlResPtr<SlAnimResource> m_pAnimResource; // +0x0C
+	SlResPtr<SlSkeleton> m_pSkeleton; // +0x0C
 	unsigned int m_passFlags; // +0x10 the passes its models take part in
 	unsigned int m_boneCount; // +0x14 the bones a pose has
 	SlSimdMath::SlMatrix4* m_pBindMatrices; // +0x18 the bone matrices of the bind pose

@@ -1,4 +1,6 @@
 #include "KSiffLoader.h"
+#include "Libraries/DataConvert/Common/DataConvert.h"
+#include "SlCore/Common/SlDebug.h"
 #include "NavLoader.h"
 #include "Navigation.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -12,6 +14,16 @@ int g_Navigation_ExposedValues;  // 0x00E9A314 (the debug values ExposeValues na
 
 void NavLoader::SetupNavData(void* data, unsigned int size)
 {
+	if (DataConvert::kNeeded && data != 0)
+	{
+		DataConvert::Failure failure;
+		data = DataConvert::ConvertNavigation(data, size, &size, &failure);
+		if (data == 0)
+		{
+			SlDebugPrintf(SlDebugLevel_Error, "Navigation data not converted: %s, chunk %x, type %x, offset %x\n",
+				DataConvert::GetErrorText(failure.m_error), failure.m_chunk, failure.m_type, failure.m_offset);
+		}
+	}
 	m_pData = data;
 	if (data == 0)
 	{
@@ -36,6 +48,10 @@ void NavLoader::CleanUpNavData()
 	{
 		KSiffLoader_UnlinkFile(*file);
 		delete m_pFile;
+	}
+	if (DataConvert::kNeeded)
+	{
+		DataConvert::FreeBlock(m_pData);
 	}
 	m_pData = 0;
 	m_pFile = 0;

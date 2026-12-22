@@ -326,7 +326,7 @@ void SiffRendererEm::Initialise_Materials()
 		m_materials[i][1]->SetUidName(name.AsChar(), 1);
 	}
 	SiffRendererEm* self = this;
-	SlRenderer::QueueFunctionTask(&InitMaterials_OnCreateRuntimeMaterialTask_AllInOnceGo, &self, 4);
+	SlRenderer::QueueFunctionTask(&InitMaterials_OnCreateRuntimeMaterialTask_AllInOnceGo, &self, sizeof(self));
 }
 
 namespace

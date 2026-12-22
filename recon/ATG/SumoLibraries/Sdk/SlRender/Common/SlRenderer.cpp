@@ -413,7 +413,7 @@ static void SlRenderer_WaitRing(unsigned int size)
 void* SlRenderer::TaskQueueAlloc(unsigned int size)
 {
 	SlRenderer_WaitRing(size);
-	if (reinterpret_cast<unsigned int>(SlRenderer::ms_pRenderTasksEnd) <= reinterpret_cast<unsigned int>(SlRenderer::ms_pRenderTasksWrite + size))
+	if (reinterpret_cast<size_t>(SlRenderer::ms_pRenderTasksEnd) <= reinterpret_cast<size_t>(SlRenderer::ms_pRenderTasksWrite + size))
 	{
 		SlRenderCommand* const wrap = reinterpret_cast<SlRenderCommand*>(SlRenderer::ms_pRenderTasksWrite);
 		wrap->m_pData = 0;
@@ -480,7 +480,7 @@ void SlRenderer::QueueFunctionTask(SlRenderTaskFn function, const void* payload,
 	if (payloadSize != 0)
 	{
 		copy = SlRenderCommandPayload(command);
-		memcpy(copy, payload, payloadSize);
+		memcpy(copy, payload, size);
 	}
 	command->m_pData = 0;
 	command->m_function.m_pTask = function;
@@ -781,7 +781,7 @@ void SlRenderer::Init(SlRendererInitParams& params, SlDisplayInitParams& display
 	}
 	SlRenderer::ms_bExitThread = 0;
 	SlRenderer::ms_pRenderTasksStart = static_cast<char*>(g_SlRenderAllocator.Alloc(params.m_commandRingSize, 16));
-	SlRenderer::ms_pRenderTasksEnd = SlRenderer::ms_pRenderTasksStart + params.m_commandRingSize - 24;
+	SlRenderer::ms_pRenderTasksEnd = SlRenderer::ms_pRenderTasksStart + params.m_commandRingSize - (sizeof(SlRenderCommand) + 8);  // room for TaskQueueAlloc's wrap command
 	SlRenderer::ms_pRenderTasksRead = SlRenderer::ms_pRenderTasksStart;
 	SlRenderer::ms_pRenderTasksWrite = SlRenderer::ms_pRenderTasksStart;
 	SlRenderer::ms_uiRenderTaskRead = 0;

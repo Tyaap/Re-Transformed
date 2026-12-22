@@ -1282,7 +1282,7 @@ extern "C"
 			// extension and extra information
 			M2vBits bits;
 			{
-				const unsigned char* const word = reinterpret_cast<const unsigned char*>(reinterpret_cast<unsigned int>(chunk->data) & ~3u);
+				const unsigned char* const word = reinterpret_cast<const unsigned char*>(reinterpret_cast<size_t>(chunk->data) & ~static_cast<size_t>(3));
 				const int skipped = static_cast<int>(chunk->data - word) * 8;
 				bits.data = word;
 				unsigned int first;
@@ -1550,7 +1550,7 @@ extern "C"
 						}
 						sj->vtbl->GetChunk(sj, 1, 0x7FFFFFFF, chunk);
 						{
-							const unsigned char* const word = reinterpret_cast<const unsigned char*>(reinterpret_cast<unsigned int>(chunk->data) & ~3u);
+							const unsigned char* const word = reinterpret_cast<const unsigned char*>(reinterpret_cast<size_t>(chunk->data) & ~static_cast<size_t>(3));
 							const int skipped = static_cast<int>(chunk->data - word) * 8;
 							bits.data = word;
 							unsigned int first;

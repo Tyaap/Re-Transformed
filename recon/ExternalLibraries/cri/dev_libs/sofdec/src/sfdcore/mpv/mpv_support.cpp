@@ -72,8 +72,8 @@ void mpvlib_SetTargetPicture(MpvDecoder* dec)
 	}
 	const MpvPicture& output = dec->m_frame.m_output;
 	if (output.m_planeY != 0 && output.m_planeU != 0 && output.m_planeV != 0 &&
-		(reinterpret_cast<unsigned int>(output.m_planeY) & 0x7F) == 0 && (reinterpret_cast<unsigned int>(output.m_planeU) & 0x7F) == 0 &&
-		(reinterpret_cast<unsigned int>(output.m_planeV) & 0x7F) == 0 &&
+		(reinterpret_cast<size_t>(output.m_planeY) & 0x7F) == 0 && (reinterpret_cast<size_t>(output.m_planeU) & 0x7F) == 0 &&
+		(reinterpret_cast<size_t>(output.m_planeV) & 0x7F) == 0 &&
 		output.m_planeY != output.m_planeU && output.m_planeY != output.m_planeV && output.m_planeU != output.m_planeV &&
 		output.m_lumaStride > 0 && output.m_chromaStride > 0 && output.m_lumaStride <= 0x4000 && output.m_chromaStride <= 0x4000 &&
 		(output.m_lumaStride & 0x7F) == 0 && (output.m_chromaStride & 0x7F) == 0)

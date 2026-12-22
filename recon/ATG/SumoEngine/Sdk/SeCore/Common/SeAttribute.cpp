@@ -230,13 +230,14 @@ SeAttribute* SeAttribute::AddChild(const SlStringT<char>& name, SeDataType type,
 	int offset = 0;
 	if (value != 0)
 	{
-		offset = static_cast<char*>(value) - static_cast<char*>(m_pValue);
+		offset = static_cast<int>(static_cast<char*>(value) - static_cast<char*>(m_pValue));
 	}
+	SeAttribute* const child = AddChildValue(name, type, offset, arraySize, bitIndex, bitMask, message, 0, value);
 	if ((type.m_uType & kAttributeFlag_NotPerNode) != 0)
 	{
-		offset = reinterpret_cast<int>(value);
+		child->m_pGlobalValue = value;
 	}
-	return AddChildValue(name, type, offset, arraySize, bitIndex, bitMask, message, 0, value);
+	return child;
 }
 
 SeMessageBase& SeMessageBase::operator=(const SeMessageBase& other)

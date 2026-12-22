@@ -1,5 +1,6 @@
 <Solution>
   <Configurations>
+    <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
   <Project Path="recon/Game/Build/ASN_App_PcDx9_10.vcxproj" Id="5c2e8a41-7d3b-4f96-a1e0-3b9d6c4f2e17" />
@@ -51,6 +52,7 @@
     <Project Path="recon/ExternalLibraries/cri/PcDx9/cri_movie_PcDx9_10.vcxproj" Id="8b7c2b5c-b475-5b89-848c-395e7c0646e2" />
   </Folder>
   <Folder Name="/Libraries/">
+    <Project Path="recon/Libraries/DataConvert/PcDx9/DataConvert_PcDx9_10.vcxproj" Id="d47ac0de-5a27-4c64-9e1b-0c64f3264b1d" />
     <Project Path="recon/Libraries/MemoryCard/PcDx9/MemoryCard_PcDx9_10.vcxproj" Id="41725601-8c28-5531-8aef-732d1464f959" />
     <Project Path="recon/Libraries/Movie/PcDx9/Movie_PcDx9_10.vcxproj" Id="79173891-c666-5b97-aa9e-48db111e03eb" />
     <Project Path="recon/Libraries/Navigation/PcDx9/Navigation_PcDx9_10.vcxproj" Id="526c6094-1a30-5004-aa29-364f7dd5a23d" />

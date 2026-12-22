@@ -40,8 +40,8 @@ namespace
 	enum { kMaxSamples = 400000, kStackDepth = 10, kStackScan = 768 };
 	struct Sample
 	{
-		DWORD m_eip;
-		DWORD m_callers[kStackDepth];
+		DWORD_PTR m_eip;
+		DWORD_PTR m_callers[kStackDepth];
 	};
 
 	int g_enabled = -1;
@@ -61,8 +61,8 @@ namespace
 	unsigned __int64 g_sampleTries = 0;
 	HANDLE g_sampler = 0;
 	volatile LONG g_stop = 0;
-	DWORD g_exeStart = 0;
-	DWORD g_exeEnd = 0;
+	DWORD_PTR g_exeStart = 0;
+	DWORD_PTR g_exeEnd = 0;
 
 	// what the device holds, for the redundant counts (m_known 0 until a call sets it)
 	struct Shadow
@@ -97,7 +97,7 @@ namespace
 	enum GpuKind { kGpu_Start, kGpu_Target, kGpu_StretchRect, kGpu_ReadBack, kGpu_Resume };
 	struct GpuSegment
 	{
-		DWORD m_callers[kGpuCallers];  // game return addresses on the stack, nearest first
+		DWORD_PTR m_callers[kGpuCallers];  // game return addresses on the stack, nearest first
 		UINT m_width;
 		UINT m_height;
 		DWORD m_target;  // the target's format (the destination's for a copy, the source's for a read back)
@@ -153,7 +153,7 @@ namespace
 	struct LockSize { volatile LONG m_bytes; volatile LONG64 m_count; };
 	LockSize g_discardSizes[kLockSizes];
 
-	bool IsReturnAddress(DWORD value);
+	bool IsReturnAddress(DWORD_PTR value);
 
 	void GpuRelease()
 	{
@@ -251,11 +251,11 @@ namespace
 			s.m_target = g_gpuTargetFormat;
 		}
 		unsigned int found = 0;
-		const DWORD* const p = static_cast<const DWORD*>(stack);
+		const DWORD_PTR* const p = static_cast<const DWORD_PTR*>(stack);
 		MEMORY_BASIC_INFORMATION info;
 		if (p != 0 && VirtualQuery(p, &info, sizeof(info)) != 0)
 		{
-			const DWORD* const end = reinterpret_cast<const DWORD*>(static_cast<const char*>(info.BaseAddress) + info.RegionSize);
+			const DWORD_PTR* const end = reinterpret_cast<const DWORD_PTR*>(static_cast<const char*>(info.BaseAddress) + info.RegionSize);
 			for (unsigned int i = 0; p + i < end && i < kStackScan && found < kGpuCallers; ++i)
 			{
 				if (IsReturnAddress(p[i]) && (found == 0 || s.m_callers[found - 1] != p[i]))
@@ -413,11 +413,11 @@ namespace
 
 	// render states by state (calls, redundant) and the code that set them (return address, calls)
 	unsigned __int64 g_stateCalls[256][2];
-	struct Caller { DWORD m_address; unsigned __int64 m_calls; };
+	struct Caller { DWORD_PTR m_address; unsigned __int64 m_calls; };
 	Caller g_stateCallers[512];
-	void CountStateCaller(DWORD address)
+	void CountStateCaller(DWORD_PTR address)
 	{
-		unsigned int h = (address * 2654435761u) >> 23;
+		unsigned int h = (static_cast<unsigned int>(address) * 2654435761u) >> 23;
 		for (unsigned int n = 0; n < 512; ++n, h = (h + 1) & 511)
 		{
 			if (g_stateCallers[h].m_address == address || g_stateCallers[h].m_address == 0)
@@ -501,7 +501,7 @@ namespace
 			{
 				++g_stateCalls[s][0];
 				g_stateCalls[s][1] += redundant ? 1 : 0;
-				CountStateCaller(reinterpret_cast<DWORD>(_ReturnAddress()));
+				CountStateCaller(reinterpret_cast<DWORD_PTR>(_ReturnAddress()));
 			}
 			g_shadow.m_renderState[s] = v;
 			g_shadow.m_renderStateKnown[s] = 1;
@@ -770,7 +770,7 @@ namespace
 	};
 
 	// a return address into the game's code: the bytes before it are a call
-	bool IsReturnAddress(DWORD value)
+	bool IsReturnAddress(DWORD_PTR value)
 	{
 		if (value < g_exeStart + 6 || value >= g_exeEnd)
 		{
@@ -803,7 +803,7 @@ namespace
 	DWORD WINAPI SamplerThread(void*)
 	{
 		SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
-		static DWORD s_stack[kStackScan];
+		static DWORD_PTR s_stack[kStackScan];
 		while (g_stop == 0)
 		{
 			Sleep(0);
@@ -836,19 +836,26 @@ namespace
 			context.ContextFlags = CONTEXT_CONTROL;
 			unsigned int words = 0;
 			const bool got = GetThreadContext(g_renderThread, &context) != 0;
+#ifdef _M_X64
+			const DWORD_PTR stackTop = context.Rsp;
+			const DWORD_PTR address = context.Rip;
+#else
+			const DWORD_PTR stackTop = context.Esp;
+			const DWORD_PTR address = context.Eip;
+#endif
 			if (got)
 			{
-				// the stack above esp is the thread's own and committed: read without touching the heap
+				// the stack above its top is the thread's own and committed: read without touching the heap
 				MEMORY_BASIC_INFORMATION info;
-				if (VirtualQuery(reinterpret_cast<void*>(context.Esp), &info, sizeof(info)) != 0)
+				if (VirtualQuery(reinterpret_cast<void*>(stackTop), &info, sizeof(info)) != 0)
 				{
-					const DWORD end = reinterpret_cast<DWORD>(info.BaseAddress) + info.RegionSize;
-					words = (end - context.Esp) / 4;
+					const DWORD_PTR end = reinterpret_cast<DWORD_PTR>(info.BaseAddress) + info.RegionSize;
+					words = static_cast<unsigned int>((end - stackTop) / sizeof(DWORD_PTR));
 					if (words > kStackScan)
 					{
 						words = kStackScan;
 					}
-					memcpy(s_stack, reinterpret_cast<void*>(context.Esp), words * 4);
+					memcpy(s_stack, reinterpret_cast<void*>(stackTop), words * sizeof(DWORD_PTR));
 				}
 			}
 			ResumeThread(g_renderThread);
@@ -857,7 +864,7 @@ namespace
 				continue;
 			}
 			Sample& sample = g_samples[g_sampleCount];
-			sample.m_eip = context.Eip;
+			sample.m_eip = address;
 			unsigned int found = 0;
 			for (unsigned int i = 0; i < words && found < kStackDepth; ++i)
 			{
@@ -941,7 +948,7 @@ void SlRenderProbe_Attach(IDirect3DDevice9* device)
 	const HMODULE exe = GetModuleHandleA(0);
 	const IMAGE_DOS_HEADER* const dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(exe);
 	const IMAGE_NT_HEADERS* const nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(reinterpret_cast<const char*>(exe) + dos->e_lfanew);
-	g_exeStart = reinterpret_cast<DWORD>(exe) + nt->OptionalHeader.BaseOfCode;
+	g_exeStart = reinterpret_cast<DWORD_PTR>(exe) + nt->OptionalHeader.BaseOfCode;
 	g_exeEnd = g_exeStart + nt->OptionalHeader.SizeOfCode;
 	g_samples = static_cast<Sample*>(VirtualAlloc(0, sizeof(Sample) * kMaxSamples, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
 	if (g_samples != 0)
@@ -1079,7 +1086,7 @@ void SlRenderProbe_Close()
 	{
 		const GpuKey& k = g_gpuKeys[i];
 		const GpuSegment& s = k.m_segment;
-		fprintf(file, "G %u %u %u %u %08lx %08lx %08lx %08lx %08lx %.4f %.1f %.1f %.2f %.3f %.1f\n", s.m_kind, k.m_ordinal, s.m_width,
+		fprintf(file, "G %u %u %u %u %08lx %08lx %08Ix %08Ix %08Ix %.4f %.1f %.1f %.2f %.3f %.1f\n", s.m_kind, k.m_ordinal, s.m_width,
 			s.m_height, s.m_target, s.m_depth, s.m_callers[0], s.m_callers[1], s.m_callers[2], k.m_ms / gpuFrames, k.m_draws / gpuFrames,
 			k.m_prims / gpuFrames, k.m_clears / gpuFrames, static_cast<double>(k.m_seen) / gpuFrames,
 			k.m_index / static_cast<double>(k.m_seen));
@@ -1099,7 +1106,7 @@ void SlRenderProbe_Close()
 		}
 	}
 	// modules, for the samples outside the game
-	const DWORD exeBase = reinterpret_cast<DWORD>(GetModuleHandleA(0));
+	const DWORD_PTR exeBase = reinterpret_cast<DWORD_PTR>(GetModuleHandleA(0));
 	for (int s = 0; s < 256; ++s)
 	{
 		if (g_stateCalls[s][0] != 0)
@@ -1111,10 +1118,10 @@ void SlRenderProbe_Close()
 	{
 		if (g_stateCallers[i].m_address != 0)
 		{
-			fprintf(file, "C %08lx %.1f\n", g_stateCallers[i].m_address, g_stateCallers[i].m_calls / frames);
+			fprintf(file, "C %08Ix %.1f\n", g_stateCallers[i].m_address, g_stateCallers[i].m_calls / frames);
 		}
 	}
-	fprintf(file, "# exe %08lx\n", exeBase);
+	fprintf(file, "# exe %08Ix\n", exeBase);
 	HMODULE last = 0;
 	for (LONG i = 0; i < g_sampleCount; ++i)
 	{
@@ -1127,12 +1134,12 @@ void SlRenderProbe_Close()
 		{
 			GetModuleFileNameA(module, name, sizeof(name));
 			const char* const slash = strrchr(name, '\\');
-			fprintf(file, "M %08lx %s\n", reinterpret_cast<DWORD>(module), slash != 0 ? slash + 1 : name);			last = module;
+			fprintf(file, "M %08Ix %s\n", reinterpret_cast<DWORD_PTR>(module), slash != 0 ? slash + 1 : name);			last = module;
 		}
-		fprintf(file, "S %08lx %08lx", reinterpret_cast<DWORD>(module), sample.m_eip);
+		fprintf(file, "S %08Ix %08Ix", reinterpret_cast<DWORD_PTR>(module), sample.m_eip);
 		for (int k = 0; k < kStackDepth && sample.m_callers[k] != 0; ++k)
 		{
-			fprintf(file, " %08lx", sample.m_callers[k]);
+			fprintf(file, " %08Ix", sample.m_callers[k]);
 		}
 		fprintf(file, "\n");
 	}

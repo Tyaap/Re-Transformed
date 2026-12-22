@@ -36,7 +36,7 @@ public:
 	void OverrideRotation(HUD::ObjectID, float) const;  // 0x00853B50
 	HUDObject_NameTag(const char*, unsigned int, HUD::ObjectID, const HUD::NameTagSumoToolHashes&);  // 0x00853C50
 	void SetRacer(Racer*);  // 0x00853DF0
-	void SetRacerInfo(int, const char*);  // 0x00853EB0
+	void SetRacerInfo(RacerInfo*, const char*);  // 0x00853EB0
 	void UpdateIcon(const HUD::NameTagParams&);  // 0x00853EF0
 	void UpdateGamerTag(const HUD::NameTagParams&);  // 0x008542B0
 	void UpdateLives(const HUD::NameTagParams&);  // 0x008544F0

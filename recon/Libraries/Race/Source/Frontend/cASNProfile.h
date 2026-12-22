@@ -55,7 +55,7 @@ public:
 	cASNProfile();  // 0x006E8FD0
 	void OnSave();  // 0x006E90A0
 
-	char m_unknown4[0x4];
+	char m_unknown4[sizeof(void*)]; // +0x4 (the saved data starts at a multiple of 8 in 64-bit too: m_progressFlags stays where it is in the file)
 	char m_saveData; // +0x8
 	char m_pad9[0x3];
 	char m_unknownC[0x4];

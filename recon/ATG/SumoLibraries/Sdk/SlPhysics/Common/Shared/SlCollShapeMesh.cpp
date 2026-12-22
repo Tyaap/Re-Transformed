@@ -344,10 +344,7 @@ void SlCollShapeMesh::ProcessTriMesh(const SlAABB_CE& query, SlTriangleCallBack&
 				triangle.m_pVertices = vertices;
 				triangle.m_leafData = entry.m_leafData;
 				const SlResourceMeshMaterial& material = *m_pResource->m_ppMaterials[data.m_material];
-				for (int k = 0; k < 4; ++k)
-				{
-					triangle.m_material[k] = material.m_values[k];
-				}
+				material.CopyTo(triangle.m_material);
 				callback.ProcessTriangle(triangle);
 			}
 		}
@@ -427,10 +424,7 @@ void SlCollShapeMesh::ProcessStrippedFloats(const SlCollMeshQuery& query, const 
 		SlVec(&cells[candidate.m_first + 1].m_x).Store(vertices[1 - flip]);
 		SlVec(&cells[candidate.m_first + 2].m_x).Store(vertices[2]);
 		const SlResourceMeshMaterial& material = *m_pResource->m_ppMaterials[leaf.m_pStrips->m_pMaterials[candidate.m_triangle]];
-		for (int k = 0; k < 4; ++k)
-		{
-			triangleData.m_material[k] = material.m_values[k];
-		}
+		material.CopyTo(triangleData.m_material);
 		triangleData.m_leafData = leaf.m_leafData != 0 ? leaf.m_leafData + candidate.m_triangle * 36 : 0;
 		query.m_pCallback->ProcessTriangle(triangleData);
 	}
@@ -501,10 +495,7 @@ void SlCollShapeMesh::ProcessStrippedVectors(const SlCollMeshQuery& query, const
 		SlVec(words[candidate.m_first + 3].m_value, words[candidate.m_first + 4].m_value, words[candidate.m_first + 5].m_value, 0.0f).Store(vertices[1 - flip]);
 		SlVec(words[candidate.m_first + 6].m_value, words[candidate.m_first + 7].m_value, words[candidate.m_first + 8].m_value, 0.0f).Store(vertices[2]);
 		const SlResourceMeshMaterial& material = *m_pResource->m_ppMaterials[leaf.m_pStrips->m_pMaterials[candidate.m_triangle]];
-		for (int k = 0; k < 4; ++k)
-		{
-			triangleData.m_material[k] = material.m_values[k];
-		}
+		material.CopyTo(triangleData.m_material);
 		triangleData.m_leafData = leaf.m_leafData != 0 ? leaf.m_leafData + candidate.m_triangle * 36 : 0;
 		query.m_pCallback->ProcessTriangle(triangleData);
 	}

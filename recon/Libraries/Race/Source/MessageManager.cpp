@@ -11,6 +11,8 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlDebug.h"
 #include "VehicleAudioTweaks.h"
+#include <float.h>
+#include <stddef.h>
 
 MessageReceiver* MessageReceiver::s_pMessageReceivers;  // 0x00BCF514
 unsigned int MessageManager::s_uiCurrentFrame;  // 0x00BCF518
@@ -71,20 +73,25 @@ unsigned char MessageReceiver::Validate()
 	return valid;
 }
 
+// a message without its payload is the head alone
+static const unsigned int kMessageSize = offsetof(Message, m_payload);
+static const unsigned int kNumMessages = 256;
+static const unsigned int kNumDataMessages = 128;
+
 void MessageManager::Init()
 {
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	MessageManager::s_pMessageHeap = g_pGlobalAllocator->Alloc(6144, 16, 1, 0);
-	MessageManager::s_MessagePool.Init(24, 256, MessageManager::s_pMessageHeap);
+	MessageManager::s_pMessageHeap = g_pGlobalAllocator->Alloc(kNumMessages * kMessageSize, 16, 1, 0);
+	MessageManager::s_MessagePool.Init(kMessageSize, kNumMessages, MessageManager::s_pMessageHeap);
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	MessageManager::s_pMessageDataHeap = g_pGlobalAllocator->Alloc(12288, 16, 1, 0);
-	MessageManager::s_MessageDataPool.Init(96, 128, MessageManager::s_pMessageDataHeap);
+	MessageManager::s_pMessageDataHeap = g_pGlobalAllocator->Alloc(kNumDataMessages * sizeof(Message), 16, 1, 0);
+	MessageManager::s_MessageDataPool.Init(sizeof(Message), kNumDataMessages, MessageManager::s_pMessageDataHeap);
 	s_pQueue = 0;
 	s_uiCurrentFrame = 0;
 	MessageManager::s_iLive = 0;
@@ -236,46 +243,43 @@ Message* MessageManager::Create(::MsgID id)
 		message = static_cast<Message*>(MessageManager::s_MessageDataPool.Allocate());
 		if (message != 0)
 		{
-			payload = message->m_payload;
-			payload[1] = 0;
-			payload[0] = 0;
+			// (for the others: their first two words)
+			message->m_incomingWeapon.m_pShooter = 0;
+			message->m_incomingWeapon.m_pRocket = 0;
 		}
 		break;
 	case MSG_SET_AI_CATCHUP:      // AI catch up: FLT_MAX, 0, 0
 		message = static_cast<Message*>(MessageManager::s_MessageDataPool.Allocate());
 		if (message != 0)
 		{
-			payload = message->m_payload;
-			payload[1] = 0;
-			payload[0] = 0x7F7FFFFF;
-			payload[2] = 0;
+			message->m_catchup.m_speedLimit = FLT_MAX;
+			message->m_catchup.m_flags = 0;
+			message->m_catchup.m_pAbilities = 0;
 		}
 		break;
 	case MSG_SET_AI_WEAPONTRACKING:
 		message = static_cast<Message*>(MessageManager::s_MessageDataPool.Allocate());
 		if (message != 0)
 		{
-			payload = message->m_payload;
-			payload[1] = 1;
-			payload[2] = 0;
-			payload[0] = 0;
+			message->m_weaponLock.m_pTarget = 0;
+			message->m_weaponLock.m_aimStraight = 1;
+			message->m_weaponLock.m_aimOffset = 0.0f;
 		}
 		break;
 	case MSG_SET_COOLDOWN_EFFECT:
 		message = static_cast<Message*>(MessageManager::s_MessageDataPool.Allocate());
 		if (message != 0)
 		{
-			payload = message->m_payload;
-			payload[0] = 2;
-			payload[2] = 0;
-			payload[1] = 0;
+			message->m_racerHit.m_severity = 2;
+			message->m_racerHit.m_pVictim = 0;
+			message->m_racerHit.m_pAttacker = 0;
 		}
 		break;
 	case MSG_REMOTE_HIT_CAMEO:
 		message = static_cast<Message*>(MessageManager::s_MessageDataPool.Allocate());
 		if (message != 0)
 		{
-			message->m_payload[0] = 0;
+			message->m_pPayloadRacer = 0;
 		}
 		break;
 	default:

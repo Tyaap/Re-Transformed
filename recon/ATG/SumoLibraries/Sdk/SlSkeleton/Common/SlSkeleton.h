@@ -94,8 +94,8 @@ public:
 	const unsigned int* m_pJointNameHashes; // +0x14 a name hash (FNV-1) per joint
 	const char* const* m_pChannelNodeNames; // +0x18
 	const char* const* m_pChannelAttributeNames; // +0x1C
-	const SlSimdMath::SlMatrix4* m_unknown20; // +0x20 a matrix per joint
-	const float* m_unknown24; // +0x24 a float per user channel
+	SlSimdMath::SlMatrix4* m_pBindMatrices; // +0x20 the bone matrices of the bind pose, one per joint
+	float* m_pBindFloats; // +0x24 the user floats of the bind pose, one per user channel
 	unsigned int m_unknown28[2]; // the header (m_pHeader) follows at +0x30
 
 	// a joint's parent (0xFFFF for a root, -1 for a joint past the skeleton's)

@@ -875,7 +875,7 @@ void CharacterVOInfo::Populate(Column* column)
 	names[6] = "kOvertakeReaction";
 	names[7] = "kNoReaction";
 	names[8] = 0;
-	memset(&names[9], 0, 72);
+	memset(&names[9], 0, sizeof(names) - 9 * sizeof(names[0]));
 	for (int i = 0; i < 27; ++i)
 	{
 		m_reactions[i] = 0;

@@ -66,7 +66,7 @@ SlSceneSortList::~SlSceneSortList()
 // room for `capacity` entries and both index buffers
 void SlSceneSortList::Init(unsigned int capacity)
 {
-	m_pEntries = static_cast<SlSceneSortEntry*>(g_SlSceneAllocator.m_pAllocLow(capacity << 4, 128));
+	m_pEntries = static_cast<SlSceneSortEntry*>(g_SlSceneAllocator.m_pAllocLow(capacity * sizeof(SlSceneSortEntry), 128));
 	m_pIndices = static_cast<unsigned int*>(g_SlSceneAllocator.m_pAllocLow(capacity * 4, 128));
 	m_pScratch = static_cast<unsigned int*>(g_SlSceneAllocator.m_pAllocLow(capacity * 4, 128));
 	m_capacity = capacity;

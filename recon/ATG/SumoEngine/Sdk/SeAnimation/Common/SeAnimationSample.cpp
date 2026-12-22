@@ -4,6 +4,7 @@
 #include "SeAnimationStreamNode.h"
 #include "SeAnimatorStreams.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
+#include "SeCore/Common/SeInterpolation.h"
 #include "SeCore/Common/SeTickRate.h"
 #include "SlAnimation/Common/SlAnimation.h"
 #include "SlAnimation/Common/SlAnimBlend.h"
@@ -173,6 +174,7 @@ void SeAnimationSample::RecordEvaluation(SeInstanceAnimatorNode* animator, const
 	unsigned int joints, const SlAnimBlendLeaf* leaves, unsigned int leafCount, const SlAnimBlendBranch* branches,
 	unsigned int branchCount)
 {
+	const SeInterpolation::TableGuard guard;
 	if (leaves == 0 || leafCount == 0 || (branchCount != 0 && branches == 0))
 	{
 		return;
@@ -235,6 +237,7 @@ void SeAnimationSample::RecordEvaluation(SeInstanceAnimatorNode* animator, const
 
 void SeAnimationSample::RecordOverrides(SeInstanceAnimatorNode* animator)
 {
+	const SeInterpolation::TableGuard guard;
 	const SampleMap::iterator found = Samples().find(animator);
 	const SlSkeletonPose* const pose = animator->m_pAnim;
 	if (found == Samples().end() || pose == 0 || pose->m_jointCount == 0)
@@ -300,6 +303,7 @@ void SeAnimationSample::RecordOverrides(SeInstanceAnimatorNode* animator)
 int SeAnimationSample::Evaluate(SeInstanceAnimatorNode* animator, unsigned int tick, float alpha, const float** bones, const float** floats,
 	int* settled)
 {
+	const SeInterpolation::TableGuard guard;
 	const SampleMap::iterator found = Samples().find(animator);
 	if (found == Samples().end())
 	{
@@ -397,6 +401,7 @@ int SeAnimationSample::Evaluate(SeInstanceAnimatorNode* animator, unsigned int t
 
 void SeAnimationSample::Forget(SeInstanceAnimatorNode* animator)
 {
+	const SeInterpolation::TableGuard guard;
 	SampleMap& samples = Samples();
 	const SampleMap::iterator found = samples.find(animator);
 	if (found != samples.end())

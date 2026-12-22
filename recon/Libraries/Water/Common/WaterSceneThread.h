@@ -83,6 +83,7 @@ void WaterSceneTask_StartThread();  // 0x004691A0
 extern float g_WaterSceneTask_StepBehind;
 WaterSceneCommand* WaterSceneTask_BeginCommand();  // 0x004692F0
 void WaterSceneTask_EndCommand();  // 0x00469330
+void WaterSceneTask_WaitIdle();
 void WaterSceneTask_AddBeginRender(SlRenderContext& context);  // 0x004693A0
 void WaterSceneTask_AddDrawRender(SlRenderContext& context, const WaterRenderNode* node);  // 0x004693D0
 void WaterSceneTask_AddEndRender();  // 0x00469410

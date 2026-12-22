@@ -9,7 +9,6 @@ namespace
 	const unsigned int kGuardBegin = 0x7B474154;        // "TAG{"
 	const unsigned int kGuardEnd = 0x5441477D;          // "}GAT"
 	const unsigned int kDebugFill = 0xDE;
-	const unsigned int kFirstChunk = 32;
 
 	typedef SlMemoryChunk Chunk;
 
@@ -17,6 +16,7 @@ namespace
 	const unsigned int kStateHigh = 0x00800000;
 	const unsigned int kNumberMask = 0x007FFFFF;
 	const unsigned int kSmallest = 32;
+	const unsigned int kSmallestGap = sizeof(Chunk) + kSmallest;  // the least a chunk left before an aligned one takes
 	const unsigned int kAllocFill = 0xCD;
 	const unsigned int kFreeFill = 0xFE;
 
@@ -43,9 +43,9 @@ void SlMemoryManager_FasterList::Bind(void* memory, unsigned int size)
 	m_pBlockData = 0;
 	m_allocCount = 0;
 
-	// the first chunk's header 0x20 bytes into the 64-byte aligned block, so its data is aligned
-	unsigned char* const aligned = reinterpret_cast<unsigned char*>((reinterpret_cast<unsigned int>(memory) + 0x3F) & 0xFFFFFFC0);
-	SlMemoryChunk* const chunk = SlMemoryChunk::At(aligned + kFirstChunk);
+	// the first chunk's header its own size into the 64-byte aligned block, so its data is aligned
+	unsigned char* const aligned = reinterpret_cast<unsigned char*>((reinterpret_cast<size_t>(memory) + 0x3F) & ~static_cast<size_t>(0x3F));
+	SlMemoryChunk* const chunk = SlMemoryChunk::At(aligned + sizeof(SlMemoryChunk));
 
 	m_sentinel.m_uSize = 0;
 	m_sentinel.m_uState = 0;
@@ -57,7 +57,7 @@ void SlMemoryManager_FasterList::Bind(void* memory, unsigned int size)
 	m_sentinel.m_pPreviousFree = chunk;
 	m_sentinel.m_uGuardEnd = kGuardEnd;
 
-	const int chunkSize = static_cast<int>(((reinterpret_cast<unsigned int>(memory) + size) & 0xFFFFFFE0) - reinterpret_cast<unsigned int>(chunk));
+	const int chunkSize = static_cast<int>(((reinterpret_cast<size_t>(memory) + size) & ~static_cast<size_t>(0x1F)) - reinterpret_cast<size_t>(chunk));
 	m_iChunkSize = chunkSize;
 
 	chunk->m_pNext = &m_sentinel;
@@ -105,7 +105,7 @@ void* SlMemoryManager_FasterList::AllocLow(unsigned int size)
 	}
 	m_uFreeBytes -= chunk->m_uSize;
 	unsigned char* const data = chunk->Data();
-	if (chunk->m_uSize - size <= kSmallest)
+	if (chunk->m_uSize - size <= sizeof(Chunk))
 	{
 		chunk->m_pPreviousFree->m_pNextFree = chunk->m_pNextFree;
 		chunk->m_pNextFree->m_pPreviousFree = chunk->m_pPreviousFree;
@@ -156,7 +156,7 @@ void* SlMemoryManager_FasterList::AlignLow(unsigned int size, unsigned int align
 		{
 			continue;
 		}
-		unsigned char* const aligned = reinterpret_cast<unsigned char*>((reinterpret_cast<unsigned int>(chunk->Data()) + alignment - 1) & ~(alignment - 1));
+		unsigned char* const aligned = reinterpret_cast<unsigned char*>((reinterpret_cast<size_t>(chunk->Data()) + alignment - 1) & ~static_cast<size_t>(alignment - 1));
 		const unsigned int gap = static_cast<unsigned int>(aligned - chunk->Data());
 		if (gap == 0)
 		{
@@ -169,19 +169,20 @@ void* SlMemoryManager_FasterList::AlignLow(unsigned int size, unsigned int align
 			m_uFreeBytes -= chunk->m_uSize;
 			--m_uFreeBlocks;
 			Chunk* const placed = Chunk::OfData(aligned);
+			const Chunk old = *chunk;  // the new header may lie over the old one
 			placed->m_uGuardBegin = kGuardBegin;
-			if (gap < 64)
+			if (gap < kSmallestGap)
 			{
-				placed->m_pPrevious = chunk->m_pPrevious;
+				placed->m_pPrevious = old.m_pPrevious;
 				placed->m_pPrevious->m_pNext = placed;
-				placed->m_pPreviousFree = chunk->m_pPreviousFree;
+				placed->m_pPreviousFree = old.m_pPreviousFree;
 				placed->m_pPreviousFree->m_pNextFree = placed;
-				placed->m_pNext = chunk->m_pNext;
+				placed->m_pNext = old.m_pNext;
 				placed->m_pNext->m_pPrevious = placed;
-				placed->m_pNextFree = chunk->m_pNextFree;
+				placed->m_pNextFree = old.m_pNextFree;
 				placed->m_pNextFree->m_pPreviousFree = placed;
 				placed->m_pPrevious->m_uSize += gap;
-				placed->m_uSize = chunk->m_uSize - gap;
+				placed->m_uSize = old.m_uSize - gap;
 				m_uUsedBytes += gap;
 			}
 			else
@@ -209,7 +210,7 @@ void* SlMemoryManager_FasterList::AlignLow(unsigned int size, unsigned int align
 		return 0;
 	}
 	unsigned char* const data = chunk->Data();
-	if (chunk->m_uSize - size <= kSmallest)
+	if (chunk->m_uSize - size <= sizeof(Chunk))
 	{
 		chunk->m_pPreviousFree->m_pNextFree = chunk->m_pNextFree;
 		chunk->m_pNextFree->m_pPreviousFree = chunk->m_pPreviousFree;
@@ -261,7 +262,7 @@ void* SlMemoryManager_FasterList::AllocHigh(unsigned int size)
 	}
 	m_uFreeBytes -= chunk->m_uSize;
 	Chunk* taken;
-	if (chunk->m_uSize - size <= kSmallest)
+	if (chunk->m_uSize - size <= sizeof(Chunk))
 	{
 		chunk->m_pPreviousFree->m_pNextFree = chunk->m_pNextFree;
 		chunk->m_pNextFree->m_pPreviousFree = chunk->m_pPreviousFree;
@@ -310,7 +311,7 @@ void* SlMemoryManager_FasterList::AlignHigh(unsigned int size, unsigned int alig
 		{
 			continue;
 		}
-		unsigned char* const aligned = reinterpret_cast<unsigned char*>(reinterpret_cast<unsigned int>(chunk->Data() + chunk->m_uSize - size) & ~(alignment - 1));
+		unsigned char* const aligned = reinterpret_cast<unsigned char*>(reinterpret_cast<size_t>(chunk->Data() + chunk->m_uSize - size) & ~static_cast<size_t>(alignment - 1));
 		if (aligned < chunk->Data())
 		{
 			continue;
@@ -327,19 +328,20 @@ void* SlMemoryManager_FasterList::AlignHigh(unsigned int size, unsigned int alig
 			m_uFreeBytes -= chunk->m_uSize;
 			--m_uFreeBlocks;
 			Chunk* const placed = Chunk::OfData(aligned);
+			const Chunk old = *chunk;  // the new header may lie over the old one
 			placed->m_uGuardBegin = kGuardBegin;
-			if (gap < 64)
+			if (gap < kSmallestGap)
 			{
-				placed->m_pPrevious = chunk->m_pPrevious;
+				placed->m_pPrevious = old.m_pPrevious;
 				placed->m_pPrevious->m_pNext = placed;
-				placed->m_pPreviousFree = chunk->m_pPreviousFree;
+				placed->m_pPreviousFree = old.m_pPreviousFree;
 				placed->m_pPreviousFree->m_pNextFree = placed;
-				placed->m_pNext = chunk->m_pNext;
+				placed->m_pNext = old.m_pNext;
 				placed->m_pNext->m_pPrevious = placed;
-				placed->m_pNextFree = chunk->m_pNextFree;
+				placed->m_pNextFree = old.m_pNextFree;
 				placed->m_pNextFree->m_pPreviousFree = placed;
 				placed->m_pPrevious->m_uSize += gap;
-				placed->m_uSize = chunk->m_uSize - gap;
+				placed->m_uSize = old.m_uSize - gap;
 				m_uUsedBytes += gap;
 			}
 			else
@@ -367,7 +369,7 @@ void* SlMemoryManager_FasterList::AlignHigh(unsigned int size, unsigned int alig
 		return 0;
 	}
 	unsigned char* const data = chunk->Data();
-	if (chunk->m_uSize - size <= kSmallest)
+	if (chunk->m_uSize - size <= sizeof(Chunk))
 	{
 		chunk->m_pPreviousFree->m_pNextFree = chunk->m_pNextFree;
 		chunk->m_pNextFree->m_pPreviousFree = chunk->m_pPreviousFree;

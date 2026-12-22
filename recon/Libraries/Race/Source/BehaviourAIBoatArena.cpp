@@ -150,7 +150,7 @@ bool BehaviourAIBoatArena::SkipPassedNode(float fraction)
 	{
 		return false;
 	}
-	const unsigned int next = m_path[m_pathIndex + 1];
+	const NavNodeId next = m_path[m_pathIndex + 1];
 	using namespace SlSimdMath;
 	const SlVec position(m_pRacer->m_models[eVehicleType_Boat].m_pBody->m_worldTransform.row[3]);
 	const SlVec from(ArenaPath().GetNodePos(m_path[m_pathIndex]));
@@ -230,8 +230,8 @@ void BehaviourAIBoatArena::UpdateSteeringTarget()
 		}
 		else
 		{
-			const unsigned int from = ArenaPath().GetNearestNode(position, 3);
-			const unsigned int to = ArenaPath().GetNearestNode(target, 0xFFFFFFFF);
+			const NavNodeId from = ArenaPath().GetNearestNode(position, 3);
+			const NavNodeId to = ArenaPath().GetNearestNode(target, 0xFFFFFFFF);
 			m_path.DestroyAll();
 			if (from != 0 && to != 0)
 			{
@@ -268,7 +268,7 @@ void BehaviourAIBoatArena::UpdateSteeringTarget()
 		{
 			return;
 		}
-		unsigned int node = m_path[m_pathIndex];
+		NavNodeId node = m_path[m_pathIndex];
 		SlVector4 nodePosition = ArenaPath().GetNodePos(node);
 		float radius = ArenaPath().GetNodeRadius(node);
 		m_targetPoint = nodePosition;

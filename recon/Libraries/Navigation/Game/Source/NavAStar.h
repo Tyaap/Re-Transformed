@@ -7,11 +7,11 @@ class NavAStarNode;
 
 namespace AStar
 {
-	typedef float (*CostFn)(const INavigable&, unsigned int, unsigned int, unsigned int, unsigned int);
-	unsigned int GetNodeFromPool(unsigned int, unsigned int);
-	void ExploreConnections(unsigned int, int, unsigned int, CostFn);
-	float GetCostDefault(const INavigable&, unsigned int, unsigned int, unsigned int, unsigned int);
-	void GeneratePath(unsigned int, unsigned int, INavigable&, Se_TDataArray<unsigned int>&, unsigned int, CostFn);
+	typedef float (*CostFn)(const INavigable&, NavNodeId, unsigned int, NavNodeId, unsigned int);
+	unsigned int GetNodeFromPool(NavNodeId, unsigned int);
+	void ExploreConnections(unsigned int, NavNodeId, unsigned int, CostFn);
+	float GetCostDefault(const INavigable&, NavNodeId, unsigned int, NavNodeId, unsigned int);
+	void GeneratePath(NavNodeId, NavNodeId, INavigable&, Se_TDataArray<NavNodeId>&, unsigned int, CostFn);
 	extern NavAStarLinkedList t_Closed;  // 0x00BC1D20
 	extern NavAStarLinkedList t_Open;  // 0x00BC1D18
 	extern INavigable* t_pCurrNavObj;  // 0x00E9A358
@@ -29,7 +29,7 @@ public:
 	void Insert(unsigned int);  // 0x004EAA60
 	void Remove(unsigned int);  // 0x004EAB10
 	unsigned int Pop();
-	unsigned int Contains(unsigned int) const;
+	unsigned int Contains(NavNodeId) const;
 	void EmptyList();
 
 	Se_TDataArray<NavAStarNode>* m_pPool; // +0x0

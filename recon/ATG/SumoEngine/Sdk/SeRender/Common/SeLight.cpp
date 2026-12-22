@@ -401,7 +401,7 @@ SeLightManager::~SeLightManager()
 
 // Not in the original: uncapped frames blend the lights that changed (Plan A, as SeEntity.cpp blends entities). Each
 // light keeps its last two sends (world and light data) and the ticks they were made in; a display frame between them
-// is given the blend, so a moving spotlight or a pulsing light no longer steps at 60 Hz. Main thread only.
+// is given the blend, so a moving spotlight or a pulsing light no longer steps at 60 Hz. Any thread (SeInterpolation::TableGuard).
 namespace
 {
 	struct SeLightBlend
@@ -427,12 +427,14 @@ namespace
 
 	void SeLight_Forget(SeInstanceLightNode* node)
 	{
+		const SeInterpolation::TableGuard guard;
 		g_SeLight_Blends.erase(node);
 	}
 
 	// the light sent its world and data to the renderer in this tick
 	void SeLight_Record(SeInstanceLightNode* node, const float* world, const SeLightData& data)
 	{
+		const SeInterpolation::TableGuard guard;
 		const unsigned int tick = SeTickRate::g_simTick;
 		std::unordered_map<SeInstanceLightNode*, SeLightBlend>::iterator it = g_SeLight_Blends.find(node);
 		if (it == g_SeLight_Blends.end())
@@ -493,6 +495,7 @@ namespace
 // drawn at once (SeWindowManager_SnapTree: a respot or a model swap)
 void SeLight_SnapInterpolationKey(void* key)
 {
+	const SeInterpolation::TableGuard guard;
 	std::unordered_map<SeInstanceLightNode*, SeLightBlend>::iterator it = g_SeLight_Blends.find(static_cast<SeInstanceLightNode*>(key));
 	if (it == g_SeLight_Blends.end())
 	{
@@ -508,6 +511,7 @@ void SeLight_SnapInterpolationKey(void* key)
 // every light still between two sends: its blend for this display frame (SeWindowManager_InterpolateRenderFrame)
 void SeLight_InterpolateRenderFrame(unsigned int tick, float alpha)
 {
+	const SeInterpolation::TableGuard guard;
 	for (std::unordered_map<SeInstanceLightNode*, SeLightBlend>::iterator it = g_SeLight_Blends.begin(); it != g_SeLight_Blends.end(); ++it)
 	{
 		SeInstanceLightNode* const node = it->first;

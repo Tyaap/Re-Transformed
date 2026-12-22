@@ -18,7 +18,7 @@ int SumoFriendList::Repopulate()
 	return 0;
 }
 
-SumoFriendRecord::SumoFriendRecord() : m_id("NOT_SET", 128), m_name("NOT_SET", 512), m_isOnline(0), m_unknown54(0)
+SumoFriendRecord::SumoFriendRecord() : m_id("NOT_SET"), m_name("NOT_SET"), m_isOnline(0), m_unknown54(0)
 {
 }
 

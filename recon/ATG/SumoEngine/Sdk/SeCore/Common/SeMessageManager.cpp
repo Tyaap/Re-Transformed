@@ -166,7 +166,7 @@ void SeTimedQueue::InsertAt(int index, SeTimedQueueEntry* entry)
 		{
 			grown[i] = m_entries[i];
 		}
-		memset(grown + m_entries.GetSize(), 0, (count - m_entries.m_capacity) * 4);
+		memset(grown + m_entries.GetSize(), 0, (count - m_entries.m_capacity) * sizeof(SeTimedQueueEntry*));
 		if (m_entries.m_ppItems != 0)
 		{
 			delete[] m_entries.m_ppItems;

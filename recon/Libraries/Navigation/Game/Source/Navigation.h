@@ -64,6 +64,7 @@ public:
 	float m_length; // +0x2C
 	float m_trackDist; // +0x30
 	Siff::NavData::TurnType m_turnType; // +0x34
+	unsigned int m_unknown38[2]; // +0x38 set in the files, not read
 };
 }
 }

@@ -12,7 +12,8 @@ namespace HUD
 }
 
 // One parameter of a HUD message (HUD::HUDManager::HandleMessage takes an array of them and
-// a count): a word read as an integer or a float by the message. Its default constructor clears the word.
+// a count): a word read as an integer or a float by the message. Its constructors clear it all: a 0 is read as
+// no text or no callback.
 // Guessed: the names.
 namespace HUD
 {
@@ -21,14 +22,16 @@ namespace HUD
 	public:
 		MsgParam()
 		{
-			m_int = 0;
+			m_pData = 0;
 		}
 		explicit MsgParam(int value)
 		{
+			m_pData = 0;
 			m_int = value;
 		}
 		explicit MsgParam(float value)
 		{
+			m_pData = 0;
 			m_float = value;
 		}
 		explicit MsgParam(const char* value)

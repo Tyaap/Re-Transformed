@@ -158,7 +158,7 @@ unsigned int SlParticle_SpawnParticles(void* data)
 	SlParticleContainer* const eventContainer = event.m_pContainer;
 	if (definition == 0)
 	{
-		task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(kDoneFill);
+		task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(static_cast<size_t>(kDoneFill));
 		task.m_random = kDoneFill;
 		return 0;
 	}
@@ -168,7 +168,7 @@ unsigned int SlParticle_SpawnParticles(void* data)
 	}
 	if (event.m_granted == 0 || eventContainer == 0)
 	{
-		task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(kDoneFill);
+		task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(static_cast<size_t>(kDoneFill));
 		task.m_random = kDoneFill;
 		return 0;
 	}
@@ -179,7 +179,7 @@ unsigned int SlParticle_SpawnParticles(void* data)
 	{
 		if (eventContainer->m_pStyle != definition->m_pStyle)
 		{
-			task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(kDoneFill);
+			task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(static_cast<size_t>(kDoneFill));
 			task.m_random = kDoneFill;
 			return 1;
 		}
@@ -188,7 +188,7 @@ unsigned int SlParticle_SpawnParticles(void* data)
 	SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get()];
 	if (buffer.m_streams[kStream_Age] == 0)
 	{
-		task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(kDoneFill);
+		task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(static_cast<size_t>(kDoneFill));
 		task.m_random = kDoneFill;
 		return 1;
 	}
@@ -660,7 +660,7 @@ unsigned int SlParticle_SpawnParticles(void* data)
 	}
 	SLP::PerformScaleAndAlphaNoise(*style, buffer, event.m_first, event.m_granted);
 	SLP::PerformScaleAndAlphaRamps(*style, buffer, event.m_first, event.m_granted);
-	task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(kDoneFill);
+	task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(static_cast<size_t>(kDoneFill));
 	task.m_random = kDoneFill;
 	return 0;
 }

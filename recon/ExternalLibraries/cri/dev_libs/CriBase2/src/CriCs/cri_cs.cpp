@@ -20,7 +20,7 @@ extern "C"
 	{
 		criCs_ImplantVersion();
 		memset(work, 0, size);
-		CRITICAL_SECTION* const cs = reinterpret_cast<CRITICAL_SECTION*>(reinterpret_cast<unsigned int>(static_cast<char*>(work) + 7) & 0xFFFFFFF8);
+		CRITICAL_SECTION* const cs = reinterpret_cast<CRITICAL_SECTION*>(reinterpret_cast<size_t>(static_cast<char*>(work) + 7) & ~static_cast<size_t>(7));
 		InitializeCriticalSection(cs);
 		return cs;
 	}
@@ -102,7 +102,7 @@ extern "C"
 	// memory from the work: the next position aligned, the size given past it
 	void* criFixedAllocator_Allocate(CriFixedAllocator* allocator, unsigned int size, unsigned int align)
 	{
-		const unsigned int at = (align - 1 + reinterpret_cast<unsigned int>(allocator->m_next)) / align * align;
+		const size_t at = (align - 1 + reinterpret_cast<size_t>(allocator->m_next)) / align * align;
 		unsigned char* const piece = reinterpret_cast<unsigned char*>(at);
 		allocator->m_next = piece + size;
 		return piece;

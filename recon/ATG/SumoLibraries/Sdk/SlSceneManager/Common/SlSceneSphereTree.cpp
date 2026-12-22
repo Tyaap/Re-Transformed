@@ -25,7 +25,8 @@ void SlSceneSphereTreeFactory::Init(int capacity)
 {
 	m_capacity = capacity;
 	const unsigned int words = (capacity + 31) >> 5;
-	m_pSpheres = static_cast<SlCullSphere*>(g_SlSceneAllocator.m_pAllocLow((words + capacity * 6) * 4, 16));
+	m_pSpheres = static_cast<SlCullSphere*>(g_SlSceneAllocator.m_pAllocLow(
+		capacity * (sizeof(SlCullSphere) + sizeof(SlSceneEntity*) + sizeof(unsigned int)) + words * sizeof(unsigned int), 16));
 	m_pEntities = reinterpret_cast<SlSceneEntity**>(m_pSpheres + m_capacity);
 	m_pUsed = reinterpret_cast<unsigned int*>(m_pEntities + m_capacity);
 	m_pResults = m_pUsed + words;

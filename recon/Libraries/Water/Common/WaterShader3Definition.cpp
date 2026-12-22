@@ -201,13 +201,13 @@ WaterShader3DefinitionNode::WaterShader3DefinitionNode()
 	m_whiteWaterUVScale1 = g_SlSharedFloat_0_3;
 	m_whiteWaterUVScale2 = g_SlSharedFloat_0_3;
 	m_normalZScale = 0.185f;
-	_mm_store_ps(m_shallowColour, _mm_setr_ps(0.9f, 0.9f, 0.9f, 0.5f));
-	_mm_store_ps(m_deepColour, _mm_setr_ps(0.157f, 0.392f, 0.627f, 0.5f));
-	_mm_store_ps(m_sparkleColour, _mm_setr_ps(1.0f, 1.0f, 1.0f, 15.0f));
-	_mm_store_ps(m_fresnel, _mm_setr_ps(5.0f, 0.5f, 0.05f, 1.0f));
-	_mm_store_ps(m_refraction, _mm_setr_ps(60.0f, 0.1f, 60.0f, 0.4f));
-	_mm_store_ps(m_vVelocityParams, _mm_setr_ps(1.0f, 2.0f, 3.0f, 0.0f));
-	_mm_store_ps(m_vSparkleParams, _mm_setr_ps(8.0f, 0.0f, 0.0f, 0.0f));
+	SlSimdMath::StoreFloats(m_shallowColour, _mm_setr_ps(0.9f, 0.9f, 0.9f, 0.5f));
+	SlSimdMath::StoreFloats(m_deepColour, _mm_setr_ps(0.157f, 0.392f, 0.627f, 0.5f));
+	SlSimdMath::StoreFloats(m_sparkleColour, _mm_setr_ps(1.0f, 1.0f, 1.0f, 15.0f));
+	SlSimdMath::StoreFloats(m_fresnel, _mm_setr_ps(5.0f, 0.5f, 0.05f, 1.0f));
+	SlSimdMath::StoreFloats(m_refraction, _mm_setr_ps(60.0f, 0.1f, 60.0f, 0.4f));
+	SlSimdMath::StoreFloats(m_vVelocityParams, _mm_setr_ps(1.0f, 2.0f, 3.0f, 0.0f));
+	SlSimdMath::StoreFloats(m_vSparkleParams, _mm_setr_ps(8.0f, 0.0f, 0.0f, 0.0f));
 }
 
 WaterShader3DefinitionNode::~WaterShader3DefinitionNode()

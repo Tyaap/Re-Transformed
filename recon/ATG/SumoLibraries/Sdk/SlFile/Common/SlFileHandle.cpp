@@ -66,7 +66,7 @@ unsigned int SlFileHandle::GetNumJobs()
 	return count;
 }
 
-void* SlFileHandle::operator new(unsigned int size)
+void* SlFileHandle::operator new(size_t size)
 {
 	return g_SlFile_allocator.m_pAllocLow(size, 16);
 }

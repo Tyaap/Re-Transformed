@@ -753,7 +753,7 @@ extern "C"
 		return 0;
 	}
 
-	unsigned int crimvply_AlphaGetNextFrameInfo(CriVmpv* alpha, CriMvAlphaFrameInfo* info)
+	size_t crimvply_AlphaGetNextFrameInfo(CriVmpv* alpha, CriMvAlphaFrameInfo* info)
 	{
 		if (g_crimvply_Alpha != 0 && g_crimvply_Alpha->GetNextFrameInfo != 0)
 		{
@@ -762,7 +762,7 @@ extern "C"
 		return 0;
 	}
 
-	unsigned int crimvply_AlphaGetFramePointer(CriVmpv* alpha, CriMvAlphaFrameInfo* info)
+	size_t crimvply_AlphaGetFramePointer(CriVmpv* alpha, CriMvAlphaFrameInfo* info)
 	{
 		if (g_crimvply_Alpha != 0 && g_crimvply_Alpha->GetFramePointer != 0)
 		{

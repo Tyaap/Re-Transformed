@@ -169,7 +169,7 @@ bool BehaviourAICarArena::SkipPassedNode(float fraction)
 	{
 		return false;
 	}
-	const unsigned int next = m_path[m_pathIndex + 1];
+	const NavNodeId next = m_path[m_pathIndex + 1];
 	using namespace SlSimdMath;
 	const SlVec position(m_pRacer->m_models[eVehicleType_Car].m_pBody->m_worldTransform.row[3]);
 	const SlVec from(NavigablePathInstance::s_NavPath.GetNodePos(m_path[m_pathIndex]));
@@ -260,8 +260,8 @@ void BehaviourAICarArena::UpdateSteeringTarget()
 		}
 		else
 		{
-			const unsigned int from = CarArenaPath().GetNearestNode(position, 3);
-			const unsigned int to = CarArenaPath().GetNearestNode(target, 0xFFFFFFFF);
+			const NavNodeId from = CarArenaPath().GetNearestNode(position, 3);
+			const NavNodeId to = CarArenaPath().GetNearestNode(target, 0xFFFFFFFF);
 			m_path.DestroyAll();
 			if (from != 0 && to != 0)
 			{
@@ -291,7 +291,7 @@ void BehaviourAICarArena::UpdateSteeringTarget()
 		{
 			return;
 		}
-		unsigned int node = m_path[m_pathIndex];
+		NavNodeId node = m_path[m_pathIndex];
 		SlVector4 nodePosition = CarArenaPath().GetNodePos(node);
 		float radius = CarArenaPath().GetNodeRadius(node);
 		m_targetPoint = nodePosition;

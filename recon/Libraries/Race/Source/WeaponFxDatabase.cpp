@@ -43,7 +43,7 @@ void WeaponFx::FxAsset::Create(Column* column, FxAssetRefMap& assets)
 	m_type = column->GetInt("Type", 0);
 	m_parent = column->GetString("Parent", "");
 	m_name = column->GetString("Name", "");
-	m_texture = reinterpret_cast<const char*>(column->GetInt("Texture", reinterpret_cast<int>("(none)")));
+	m_texture = column->GetString("Texture", "(none)");
 	m_loopingAnim = column->GetInt("LoopingAnim", 0) != 0;
 	m_poolSize = column->GetInt("PoolSize", -1);
 	m_parent.Remove(' ');

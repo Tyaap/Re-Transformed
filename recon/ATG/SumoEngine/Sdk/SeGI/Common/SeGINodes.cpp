@@ -399,7 +399,9 @@ void SeGiInstanceCameraVolume::CreateTexturesTask(SlRenderContext& context, void
 		positions->m_platform.Lock(context, &positionsLock, 0, z, 2);
 		second->m_platform.Lock(context, &secondLock, 0, z, 2);
 		third->m_platform.Lock(context, &thirdLock, 0, z, 2);
-		for (unsigned int y = 0; y < m_voxelsY; ++y)
+		// (not in the original: nothing to write to while the device is lost)
+		const bool locked = positionsLock.m_pBits != 0 && secondLock.m_pBits != 0 && thirdLock.m_pBits != 0;
+		for (unsigned int y = 0; locked && y < m_voxelsY; ++y)
 		{
 			for (unsigned int x = 0; x < m_voxelsX; ++x)
 			{
@@ -563,7 +565,9 @@ void SeGiInstanceCameraVolume::UpdateTexturesTask(SlRenderContext& context, void
 		first->m_platform.Lock(context, &firstLock, 0, k, 2);
 		second->m_platform.Lock(context, &secondLock, 0, k, 2);
 		third->m_platform.Lock(context, &thirdLock, 0, k, 2);
-		for (unsigned int j = 0; j < m_voxelsY; ++j)
+		// (not in the original: nothing to write to while the device is lost)
+		const bool locked = firstLock.m_pBits != 0 && secondLock.m_pBits != 0 && thirdLock.m_pBits != 0;
+		for (unsigned int j = 0; locked && j < m_voxelsY; ++j)
 		{
 			for (unsigned int i = 0; i < m_voxelsX; ++i)
 			{

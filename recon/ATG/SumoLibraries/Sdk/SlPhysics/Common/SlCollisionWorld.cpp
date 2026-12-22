@@ -366,13 +366,13 @@ void SlDeferredArray_InsertAt(SlCoreArray<SlCollisionDeferredAddRemoval>& list, 
 int SlDeferredArray_Set(SlCoreArray<SlCollisionDeferredAddRemoval>& list, SlSAPObject* const& object, const unsigned int& add)
 {
 	SlCollisionDeferredAddRemoval* const entries = list.m_pData;
-	const unsigned int key = reinterpret_cast<unsigned int>(object);
+	const size_t key = reinterpret_cast<size_t>(object);
 	unsigned int low = 0;
 	unsigned int high = list.m_count;
 	unsigned int middle = list.m_count >> 1;
 	while (low < high)
 	{
-		const unsigned int found = reinterpret_cast<unsigned int>(entries[middle].m_pObject);
+		const size_t found = reinterpret_cast<size_t>(entries[middle].m_pObject);
 		if (found < key)
 		{
 			low = middle + 1;

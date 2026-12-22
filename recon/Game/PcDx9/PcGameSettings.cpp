@@ -407,7 +407,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	renderer.m_listenerCount = 0x20000;
 	renderer.m_pRenderAllocator = &g_SeSceneGraphCacheHeapAllocator;
 	renderer.m_pGpuAllocator = &g_SeSceneGraphCacheHeapAllocator;
-	renderer.m_commandRingSize = 0x600000;
+	renderer.m_commandRingSize = 0x600000 * (sizeof(void*) / 4);  // (the commands hold pointers)
 	renderer.m_scratchSize = 0x400000;
 	renderer.m_stackSize = 0x200000;
 	display.m_window = SeApp::ms_pSingleton->m_platform.GetWindow();

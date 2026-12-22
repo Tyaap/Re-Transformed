@@ -5,6 +5,23 @@
 #include <new>
 #include <stddef.h>
 
+// a std::map or std::multimap node's layout, for the size of a pool's nodes: three links, the colour and nil flags, the value
+template <class Value>
+struct SlTreeNodeLayout
+{
+	void* m_links[3];
+	char m_flags[2];
+	Value m_value;
+};
+
+// a std::list node's: two links, the value
+template <class Value>
+struct SlListNodeLayout
+{
+	void* m_links[2];
+	Value m_value;
+};
+
 // a free node: the next free one is kept in its first word
 struct SlNodePoolLink
 {

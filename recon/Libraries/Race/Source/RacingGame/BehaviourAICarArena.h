@@ -1,4 +1,5 @@
 #pragma once
+#include "Libraries/Navigation/Game/Source/NavPath.h"
 #include "SeCore/Common/Se_TDataArray.h"
 #include "BehaviourAICarBase.h"
 
@@ -31,7 +32,7 @@ public:
 	BehaviourAICarArena();  // 0x00837DB0
 
 	float m_replanTimer; // +0x1A0
-	Se_TDataArray<unsigned int> m_path; // +0x1A4
+	Se_TDataArray<NavNodeId> m_path; // +0x1A4
 	char m_unknown1BC[0x8];
 	unsigned int m_pathIndex; // +0x1C4
 	float m_reverseTimer; // +0x1C8

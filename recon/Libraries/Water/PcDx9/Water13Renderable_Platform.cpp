@@ -8,6 +8,7 @@
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlRender/Common/SlVertexStream.h"
 #include "Libraries/Water/Common/Water13Renderable.h"
+#include "Libraries/Water/Common/WaterSceneThread.h"
 #include "SlRender/Common/SlRenderAllocator.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlRender/Common/SlStreamLock.h"
@@ -92,6 +93,7 @@ void Water13Renderable_OnRegisterData(Water13Renderable** data)
 {
 	if ((*data)->m_quadCount > Water13Renderable_Platform::sm_uiMaxLodJobCount)
 	{
+		WaterSceneTask_WaitIdle();
 		if (Water13Renderable_Platform::sm_pLodJobData != 0)
 		{
 			g_SlRenderAllocator.Free(Water13Renderable_Platform::sm_pLodJobData);
@@ -112,6 +114,7 @@ void Water13Renderable_OnUnregisterData()
 {
 	if (--Water13Renderable_Platform::sm_uiInstanceCount == 0)
 	{
+		WaterSceneTask_WaitIdle();
 		if (Water13Renderable_Platform::sm_pLodJobData != 0)
 		{
 			g_SlRenderAllocator.Free(Water13Renderable_Platform::sm_pLodJobData);

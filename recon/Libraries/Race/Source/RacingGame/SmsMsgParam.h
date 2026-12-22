@@ -12,18 +12,21 @@ namespace SMS
 	public:
 		MsgParam()
 		{
-			m_int = 0;
+			m_pData = 0;
 		}
 		explicit MsgParam(int value)
 		{
+			m_pData = 0;
 			m_int = value;
 		}
 		explicit MsgParam(unsigned int value)
 		{
+			m_pData = 0;
 			m_uint = value;
 		}
 		explicit MsgParam(float value)
 		{
+			m_pData = 0;
 			m_float = value;
 		}
 		explicit MsgParam(const void* value)

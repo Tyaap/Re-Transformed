@@ -180,7 +180,7 @@ namespace SumoNet
 	{
 		Context& context = m_contexts[0];
 		NetVoicePeer* const peer = context.m_peers[index];
-		memmove(&context.m_peers[index], &context.m_peers[index + 1], (context.m_numPeers - index) * 4 - 4);
+		memmove(&context.m_peers[index], &context.m_peers[index + 1], (context.m_numPeers - index - 1) * sizeof(NetVoicePeer*));
 		--context.m_numPeers;
 		for (int u = 0; u < peer->m_numUsers; ++u)
 		{

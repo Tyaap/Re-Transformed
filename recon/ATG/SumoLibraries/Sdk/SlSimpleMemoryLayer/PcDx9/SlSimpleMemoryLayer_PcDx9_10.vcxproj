@@ -9,6 +9,14 @@
       <Configuration>Debug</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{150557A3-635F-5342-8F39-388DE3A6966F}</ProjectGuid>
@@ -34,8 +42,8 @@
     <Import Project="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\PropertySheets\SeCore_PcDx9.props" />
   </ImportGroup>
   <PropertyGroup>
-    <OutDir>$(SartRoot)build\PcDx9\$(Configuration)\lib\</OutDir>
-    <IntDir>$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSimpleMemoryLayer\</IntDir>
+    <OutDir>$(SartRoot)build\PcDx9$(SartPlatformSuffix)\$(Configuration)\lib\</OutDir>
+    <IntDir>$(SartRoot)build\PcDx9$(SartPlatformSuffix)\$(Configuration)\obj\SlSimpleMemoryLayer\</IntDir>
     <TargetName>SlSimpleMemoryLayer</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup>

@@ -1,5 +1,6 @@
 #pragma once
 #include "guiddef.h"
+#include <basetsd.h>
 
 class SlInputDevice;
 struct _GUID;
@@ -24,5 +25,5 @@ int IsTiltSensorAvailable();  // 0x00610020
 
 extern HWND__* g_SlInput_Platform_window;  // 0x00B14838
 extern IDirectInput8A* g_SlInput_Platform_directInput;  // 0x00BC5E90
-extern int (__stdcall* g_SlInput_Platform_GetTouchInputInfo)();  // 0x00BC5EB8
-extern int (__stdcall* g_SlInput_Platform_CloseTouchInputHandle)();  // 0x00BC5EBC
+extern INT_PTR (__stdcall* g_SlInput_Platform_GetTouchInputInfo)();  // 0x00BC5EB8
+extern INT_PTR (__stdcall* g_SlInput_Platform_CloseTouchInputHandle)();  // 0x00BC5EBC

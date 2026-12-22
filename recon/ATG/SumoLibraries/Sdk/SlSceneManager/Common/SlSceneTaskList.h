@@ -19,7 +19,7 @@ typedef std::list<SlSceneTask*, SlSceneTaskAllocator> SlSceneTaskPtrs;
 class SlSceneTaskNodeStorage
 {
 public:
-	enum { kNodeSize = 0xC };
+	enum { kNodeSize = sizeof(SlListNodeLayout<SlSceneTask*>) };
 
 	explicit SlSceneTaskNodeStorage(unsigned int capacity)
 	{

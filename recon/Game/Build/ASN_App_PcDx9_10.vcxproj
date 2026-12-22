@@ -9,6 +9,14 @@
       <Configuration>Debug</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{5C2E8A41-7D3B-4F96-A1E0-3B9D6C4F2E17}</ProjectGuid>
@@ -19,6 +27,13 @@
     <SartToolchains Condition="'$(SartToolchains)'=='' and '$(SART_TOOLCHAINS)'!=''">$(SART_TOOLCHAINS)\</SartToolchains>
     <SartToolchains Condition="'$(SartToolchains)'==''">$(SartRoot)toolchains\</SartToolchains>
     <SartSdk>$(SartToolchains)sdk\</SartSdk>
+    <SartSteamLibrary>steam_api</SartSteamLibrary>
+    <SartWwisePlatform>Win32</SartWwisePlatform>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Platform)'=='x64'">
+    <SartSteamFolder>\win64</SartSteamFolder>
+    <SartSteamLibrary>steam_api64</SartSteamLibrary>
+    <SartWwisePlatform>x64</SartWwisePlatform>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.Default.props" />
   <PropertyGroup Label="Configuration">
@@ -34,7 +49,7 @@
     <Import Project="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\PropertySheets\SeCore_PcDx9.props" />
   </ImportGroup>
   <PropertyGroup>
-    <OutDir>$(SartRoot)build\PcDx9\$(Configuration)\</OutDir>
+    <OutDir>$(SartRoot)build\PcDx9$(SartPlatformSuffix)\$(Configuration)\</OutDir>
     <IntDir>$(OutDir)obj\</IntDir>
     <TargetName Condition="'$(Configuration)'=='Release'">ASN_App_PcDx9_Final</TargetName>
     <TargetName Condition="'$(Configuration)'=='Debug'">ASN_App_PcDx9_Debug</TargetName>
@@ -76,7 +91,8 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
     </ResourceCompile>
     <Link>
       <SuppressStartupBanner>true</SuppressStartupBanner>
-      <TargetMachine>MachineX86</TargetMachine>
+      <TargetMachine Condition="'$(Platform)'!='x64'">MachineX86</TargetMachine>
+      <TargetMachine Condition="'$(Platform)'=='x64'">MachineX64</TargetMachine>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
@@ -92,8 +108,8 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
       <!-- /IGNORE:4286: Wwise's AkMemoryMgr.lib (built for the Visual C++ 2010 CRT DLL) imports printf, which the
            Universal CRT defines inline in each file that calls it; the import binds to that definition -->
       <AdditionalOptions>/PDBALTPATH:%_PDB% /IGNORE:4286 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalLibraryDirectories>$(SartSdk)steamworks_sdk_123a\redistributable_bin;$(SartSdk)wwise_v2012.2_4419\Win32_vc100\Release\lib</AdditionalLibraryDirectories>
-      <AdditionalDependencies>d3d9.lib;d3dcompiler.lib;dinput8.lib;xinput.lib;dxguid.lib;setupapi.lib;version.lib;steam_api.lib;kernel32.lib;user32.lib;shell32.lib;gdi32.lib;advapi32.lib;ole32.lib;oleaut32.lib;shlwapi.lib;uuid.lib;sensorsapi.lib;AkSoundEngine.lib;AkMusicEngine.lib;AkMemoryMgr.lib;AkStreamMgr.lib;AkVorbisDecoder.lib;AkSilenceSource.lib;AkAudioInputSource.lib;AkParametricEQFX.lib;AkDelayFX.lib;AkPeakLimiterFX.lib;AkMatrixReverbFX.lib;AkMeterFX.lib;AkRoomVerbFX.lib;AkSoundSeedImpactFX.lib;AkMotionGenerator.lib;AkRumble.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SartSdk)steamworks_sdk_123a\redistributable_bin$(SartSteamFolder);$(SartSdk)wwise_v2012.2_4419\$(SartWwisePlatform)_vc100\Release\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d9.lib;d3dcompiler.lib;dinput8.lib;xinput.lib;dxguid.lib;setupapi.lib;version.lib;$(SartSteamLibrary).lib;kernel32.lib;user32.lib;shell32.lib;gdi32.lib;advapi32.lib;ole32.lib;oleaut32.lib;shlwapi.lib;uuid.lib;sensorsapi.lib;AkSoundEngine.lib;AkMusicEngine.lib;AkMemoryMgr.lib;AkStreamMgr.lib;AkVorbisDecoder.lib;AkSilenceSource.lib;AkAudioInputSource.lib;AkParametricEQFX.lib;AkDelayFX.lib;AkPeakLimiterFX.lib;AkMatrixReverbFX.lib;AkMeterFX.lib;AkRoomVerbFX.lib;AkSoundSeedImpactFX.lib;AkMotionGenerator.lib;AkRumble.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -254,10 +270,10 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
     <ClCompile Include="$(SartRecon)Game\SE_RTTI\SumoAvatar\SumoAvatar_Manager_SE_RTTI.cpp" />
     <ClCompile Include="$(SartRecon)Game\SE_RTTI\SumoAvatar\SumoAvatarInstance_SE_RTTI.cpp" />
     <ClCompile Include="$(SartRecon)Game\Common\RaceApp.cpp" />
-    <ClCompile Include="$(SartRecon)DataLayouts\ExcelDataFiles.cpp" />
+    <ClCompile Include="$(SartRecon)DataLayouts\ExcelDataFiles.cpp" Condition="'$(Platform)'!='x64'" />
     <ClCompile Include="$(SartRecon)DataLayouts\MovieFiles.cpp" />
     <ClCompile Include="$(SartRecon)DataLayouts\NavigationFiles.cpp" />
-    <ClCompile Include="$(SartRecon)DataLayouts\NetworkData.cpp" />
+    <ClCompile Include="$(SartRecon)DataLayouts\NetworkData.cpp" Condition="'$(Platform)'!='x64'" />
     <ClCompile Include="$(SartRecon)DataLayouts\PackageFiles.cpp" />
     <ClCompile Include="$(SartRecon)DataLayouts\ResourceFiles.cpp" />
     <ClCompile Include="$(SartRecon)DataLayouts\SaveData.cpp" />
@@ -306,6 +322,10 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
     </ProjectReference>
     <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlParticle\PcDx9\SlParticle_PcDx9_10.vcxproj">
       <Project>{EAFE049A-633C-5B85-BDFF-B017EFB8AD5C}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\DataConvert\PcDx9\DataConvert_PcDx9_10.vcxproj">
+      <Project>{D47AC0DE-5A27-4C64-9E1B-0C64F3264B1D}</Project>
       <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
     </ProjectReference>
     <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlResourceDatabase\PcDx9\SlResourceDatabase_PcDx9_10.vcxproj">
@@ -1160,10 +1180,10 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlUtils\SlRamp.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlUtils\SlSplineInterpolation.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlUtils\SlUtilsAllocator.obj" />
-    <SartLinkObject Include="$(IntDir)ExcelDataFiles.obj" />
+    <SartLinkObject Include="$(IntDir)ExcelDataFiles.obj" Condition="'$(Platform)'!='x64'" />
     <SartLinkObject Include="$(IntDir)MovieFiles.obj" />
     <SartLinkObject Include="$(IntDir)NavigationFiles.obj" />
-    <SartLinkObject Include="$(IntDir)NetworkData.obj" />
+    <SartLinkObject Include="$(IntDir)NetworkData.obj" Condition="'$(Platform)'!='x64'" />
     <SartLinkObject Include="$(IntDir)PackageFiles.obj" />
     <SartLinkObject Include="$(IntDir)ResourceFiles.obj" />
     <SartLinkObject Include="$(IntDir)SaveData.obj" />
@@ -1803,6 +1823,15 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\WeaponPodManager\WeaponPodManager.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\WeaponPodManager\WeaponPodNode.obj" />
     <SartLinkObject Include="$(IntDir)ExcelData.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\DataConvert\ResourceConvert.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\DataConvert\ResourceLayouts.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\DataConvert\NodeLayouts.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\DataConvert\ModelLayouts.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\DataConvert\ChunkConverter.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\DataConvert\NavigationLayouts.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\DataConvert\SiffConvert.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\DataConvert\SumoToolLayouts.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\DataConvert\TableConvert.obj" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(SartRecon)Game\Common\RaceApp.h" />
@@ -1817,6 +1846,12 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
   <Target Name="SartLinkOrder" AfterTargets="ComputeReferenceLinkInputs">
+    <!-- the list names the 32-bit build's folder -->
+    <ItemGroup Condition="'$(Platform)'=='x64'">
+      <_SartLinkObject64 Include="@(SartLinkObject->Replace('build\PcDx9\', 'build\PcDx9$(SartPlatformSuffix)\'))" />
+      <SartLinkObject Remove="@(SartLinkObject)" />
+      <SartLinkObject Include="@(_SartLinkObject64)" />
+    </ItemGroup>
     <ItemGroup>
       <_SartLinkRest Include="@(Link)" Exclude="@(SartLinkObject)" />
       <_SartLinkObj Include="@(Link)" Exclude="@(_SartLinkRest)" />

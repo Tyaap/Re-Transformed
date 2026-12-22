@@ -1,5 +1,5 @@
 // A heap: its interface (allocate fixed, temporary, dynamic, free), its size, the most ever used, the size used, its
-// first and last blocks. A block (0x1A bytes before its data): the previous and next blocks, the data's size, in use,
+// first and last blocks. A block (kDataOffset bytes before its data): the previous and next blocks, the data's size, in use,
 // its kind (0 free, 1 fixed from the bottom, 2 temporary from the top), the padding before and after the data, the
 // name. The dword before the data holds the data's distance from the block.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
@@ -23,6 +23,9 @@ extern "C"
 namespace
 {
 	typedef CriHeapBlock Block;
+
+	// from a block to its data, without the padding: the block, then the dword with the data's distance
+	const int kDataOffset = sizeof(Block) + sizeof(int);
 }
 
 extern "C"
@@ -97,7 +100,7 @@ extern "C"
 	// rest split off as a new free block after it
 	Block* criheap_allocFixFromBlock(_criheap_struct* heap, int size, const char* name, int align, Block* block)
 	{
-		const unsigned int extent = block->padding + block->size + block->tail + 0x1A;
+		const unsigned int extent = block->padding + block->size + block->tail + kDataOffset;
 		const int oldSize = block->size;
 		const unsigned short padding = criheap_CalcPadding(block, align);
 		if (size == oldSize && padding == block->padding)
@@ -111,25 +114,25 @@ extern "C"
 			block->used = 1;
 			{
 				const unsigned int padding = block->padding;
-				*reinterpret_cast<unsigned int*>((padding + 0x1D + reinterpret_cast<unsigned int>(block) & 0xFFFFFFF8) - 4) = padding + 0x1A;
+				*reinterpret_cast<unsigned int*>((padding + kDataOffset + 3 + reinterpret_cast<size_t>(block) & ~static_cast<size_t>(7)) - 4) = padding + kDataOffset;
 			}
-			heap->m_used += block->tail + block->padding + 0x1A + block->size;
+			heap->m_used += block->tail + block->padding + kDataOffset + block->size;
 			return block;
 		}
-		const int end = padding + size + 0x1A;
-		const unsigned short nextPadding = criheap_CalcPadding(reinterpret_cast<const void*>(end + reinterpret_cast<int>(block) + 7 & 0xFFFFFFF8), 0);
-		if (static_cast<int>(block->padding + block->size + block->tail + 0x1A) < (nextPadding + end + 0x1A))
+		const int end = padding + size + kDataOffset;
+		const unsigned short nextPadding = criheap_CalcPadding(reinterpret_cast<const void*>(end + reinterpret_cast<size_t>(block) + 7 & ~static_cast<size_t>(7)), 0);
+		if (static_cast<int>(block->padding + block->size + block->tail + kDataOffset) < (nextPadding + end + kDataOffset))
 		{
 			return 0;
 		}
 		char* const at = reinterpret_cast<char*>(block) + end;
-		Block* const rest = reinterpret_cast<Block*>(reinterpret_cast<unsigned int>(at + 7) & 0xFFFFFFF8);
+		Block* const rest = reinterpret_cast<Block*>(reinterpret_cast<size_t>(at + 7) & ~static_cast<size_t>(7));
 		const unsigned int gap = static_cast<unsigned short>(reinterpret_cast<char*>(rest) - at);
-		memset(rest, 0, 0x16);
+		memset(rest, 0, sizeof(Block));
 		const unsigned short restPadding = criheap_CalcPadding(rest, 0);
 		rest->padding = restPadding;
 		rest->previous = block;
-		rest->size = static_cast<int>(extent - 0x1A - restPadding - gap - end + 0x1A) - 0x1A;
+		rest->size = static_cast<int>(extent - kDataOffset - restPadding - gap - end + kDataOffset) - kDataOffset;
 		rest->next = block->next;
 		block->padding = padding;
 		block->size = size;
@@ -140,9 +143,9 @@ extern "C"
 		block->used = 1;
 		{
 			const unsigned int padding = block->padding;
-			*reinterpret_cast<unsigned int*>((padding + 0x1D + reinterpret_cast<unsigned int>(block) & 0xFFFFFFF8) - 4) = padding + 0x1A;
+			*reinterpret_cast<unsigned int*>((padding + kDataOffset + 3 + reinterpret_cast<size_t>(block) & ~static_cast<size_t>(7)) - 4) = padding + kDataOffset;
 		}
-		heap->m_used += block->tail + block->padding + 0x1A + block->size;
+		heap->m_used += block->tail + block->padding + kDataOffset + block->size;
 		if (rest->next == 0)
 		{
 			heap->m_last = rest;
@@ -177,9 +180,9 @@ extern "C"
 				block->used = 1;
 				{
 					const unsigned int padding = block->padding;
-					*reinterpret_cast<unsigned int*>((padding + 0x1D + reinterpret_cast<unsigned int>(block) & 0xFFFFFFF8) - 4) = padding + 0x1A;
+					*reinterpret_cast<unsigned int*>((padding + kDataOffset + 3 + reinterpret_cast<size_t>(block) & ~static_cast<size_t>(7)) - 4) = padding + kDataOffset;
 				}
-				heap->m_used += block->tail + block->padding + 0x1A + block->size;
+				heap->m_used += block->tail + block->padding + kDataOffset + block->size;
 				return block;
 			}
 		}
@@ -191,12 +194,12 @@ extern "C"
 		{
 			align = (align * 8 - 0x40) / 8;
 		}
-		const unsigned int data = reinterpret_cast<unsigned int>(end - size) / static_cast<unsigned int>(align) * static_cast<unsigned int>(align);
-		const short tail = static_cast<short>(reinterpret_cast<int>(end) - size) - static_cast<short>(data);
-		Block* const split = reinterpret_cast<Block*>(data - 0x1A & 0xFFFFFFF8);
-		if (reinterpret_cast<Block*>(reinterpret_cast<char*>(block) + block->padding + 0x1A) <= split)
+		const size_t data = reinterpret_cast<size_t>(end - size) / static_cast<unsigned int>(align) * static_cast<unsigned int>(align);
+		const short tail = static_cast<short>(reinterpret_cast<size_t>(end) - size) - static_cast<short>(data);
+		Block* const split = reinterpret_cast<Block*>(data - kDataOffset & ~static_cast<size_t>(7));
+		if (reinterpret_cast<Block*>(reinterpret_cast<char*>(block) + block->padding + kDataOffset) <= split)
 		{
-			const unsigned short padding = static_cast<unsigned short>(static_cast<short>(data) - static_cast<short>(reinterpret_cast<int>(split)) - 0x1A);
+			const unsigned short padding = static_cast<unsigned short>(static_cast<short>(data) - static_cast<short>(reinterpret_cast<size_t>(split)) - kDataOffset);
 			split->padding = padding;
 			split->size = size;
 			split->kind = 2;
@@ -207,9 +210,9 @@ extern "C"
 			split->used = 1;
 			{
 				const unsigned int padding = split->padding;
-				*reinterpret_cast<unsigned int*>((padding + 0x1D + reinterpret_cast<unsigned int>(split) & 0xFFFFFFF8) - 4) = padding + 0x1A;
+				*reinterpret_cast<unsigned int*>((padding + kDataOffset + 3 + reinterpret_cast<size_t>(split) & ~static_cast<size_t>(7)) - 4) = padding + kDataOffset;
 			}
-			heap->m_used += split->tail + split->padding + 0x1A + split->size;
+			heap->m_used += split->tail + split->padding + kDataOffset + split->size;
 			block->padding = criheap_CalcPadding(block, 0);
 			if (block->next != 0)
 			{
@@ -217,7 +220,7 @@ extern "C"
 			}
 			block->tail = 0;
 			block->next = split;
-			block->size = reinterpret_cast<int>(split) - reinterpret_cast<int>(block) - static_cast<unsigned short>(block->padding + 0x1A);
+			block->size = static_cast<int>(reinterpret_cast<char*>(split) - reinterpret_cast<char*>(block)) - static_cast<unsigned short>(block->padding + kDataOffset);
 			if (split->next == 0)
 			{
 				heap->m_last = split;
@@ -228,7 +231,7 @@ extern "C"
 		{
 			return 0;
 		}
-		block->padding = static_cast<unsigned short>(static_cast<short>(data) - static_cast<short>(reinterpret_cast<int>(block)) - 0x1A);
+		block->padding = static_cast<unsigned short>(static_cast<short>(data) - static_cast<short>(reinterpret_cast<size_t>(block)) - kDataOffset);
 		block->tail = static_cast<unsigned short>(tail);
 		block->name = name;
 		block->size = size;
@@ -236,9 +239,9 @@ extern "C"
 		block->used = 1;
 		{
 			const unsigned int padding = block->padding;
-			*reinterpret_cast<unsigned int*>((padding + 0x1D + reinterpret_cast<unsigned int>(block) & 0xFFFFFFF8) - 4) = padding + 0x1A;
+			*reinterpret_cast<unsigned int*>((padding + kDataOffset + 3 + reinterpret_cast<size_t>(block) & ~static_cast<size_t>(7)) - 4) = padding + kDataOffset;
 		}
-		heap->m_used += block->tail + block->padding + 0x1A + block->size;
+		heap->m_used += block->tail + block->padding + kDataOffset + block->size;
 		return block;
 	}
 
@@ -274,7 +277,7 @@ extern "C"
 		{
 			return 0;
 		}
-		return reinterpret_cast<char*>(block) + block->padding + 0x1A;
+		return reinterpret_cast<char*>(block) + block->padding + kDataOffset;
 	}
 
 	char* criheap_allocFixUnsafe(_criheap_struct* heap, int size, const char* name, int align)
@@ -297,7 +300,7 @@ extern "C"
 	{
 		if (block->used == 1)
 		{
-			heap->m_used += -0x1A - block->tail - block->padding - block->size;
+			heap->m_used += -kDataOffset - block->tail - block->padding - block->size;
 		}
 		Block* const next = block->next;
 		Block* const previous = block->previous;
@@ -311,7 +314,7 @@ extern "C"
 		if (previous != 0 && previous->used == 0)
 		{
 			previous->next = next;
-			previous->size += block->tail + block->padding + 0x1A + block->size;
+			previous->size += block->tail + block->padding + kDataOffset + block->size;
 			if (next != 0)
 			{
 				next->previous = previous;
@@ -325,7 +328,7 @@ extern "C"
 		if (next != 0 && next->used == 0)
 		{
 			merged->next = next->next;
-			merged->size += next->tail + next->padding + 0x1A + next->size;
+			merged->size += next->tail + next->padding + kDataOffset + next->size;
 			if (next->next != 0)
 			{
 				next->next->previous = merged;
@@ -351,7 +354,7 @@ extern "C"
 			}
 			{
 				const unsigned int padding = merged->padding;
-				*reinterpret_cast<unsigned int*>((padding + 0x1D + reinterpret_cast<unsigned int>(merged) & 0xFFFFFFF8) - 4) = padding + 0x1A;
+				*reinterpret_cast<unsigned int*>((padding + kDataOffset + 3 + reinterpret_cast<size_t>(merged) & ~static_cast<size_t>(7)) - 4) = padding + kDataOffset;
 			}
 		}
 	}
@@ -367,7 +370,7 @@ extern "C"
 		}
 		else if (block->kind == 1)
 		{
-			heap->m_used += -0x1A - block->tail - block->padding - size;
+			heap->m_used += -kDataOffset - block->tail - block->padding - size;
 			Block* const next = block->next;
 			if (next == 0 || next->kind != 0)
 			{
@@ -393,7 +396,8 @@ extern "C"
 				block->tail = 0;
 				block->name = 0;
 				block->padding = static_cast<unsigned short>(own);
-				block->size = (tail + padding + nextSize + 0x1A + reinterpret_cast<int>(next) - static_cast<unsigned short>(own + 0x1A)) - reinterpret_cast<int>(block);
+				block->size = tail + padding + nextSize + kDataOffset + static_cast<int>(reinterpret_cast<char*>(next) - reinterpret_cast<char*>(block)) -
+					static_cast<unsigned short>(own + kDataOffset);
 				Block* const after = next->next;
 				block->next = after;
 				if (after == 0)
@@ -518,14 +522,14 @@ extern "C"
 		return 0;
 	}
 
-	// a heap over the memory given (more than its 0x18-byte header)
+	// a heap over the memory given (more than its header)
 	_criheap_struct* criHeap_Create(void* memory, int size)
 	{
-		if (size <= 0x18)
+		if (size <= static_cast<int>(sizeof(_criheap_struct)))
 		{
 			return 0;
 		}
-		memset(memory, 0, 0x18);
+		memset(memory, 0, sizeof(_criheap_struct));
 		_criheap_struct* const heap = criheap_InitMemory(static_cast<_criheap_struct*>(memory), size);
 		heap->m_interface = &g_criheap_Interface;
 		return heap;
@@ -593,14 +597,14 @@ extern "C"
 
 extern "C"
 {
-	// the padding that aligns a block's data (0x1A bytes past the block) to the alignment (at least 8)
+	// the padding that aligns a block's data (kDataOffset past the block) to the alignment (at least 8)
 	unsigned short criheap_CalcPadding(const void* block, int align)
 	{
 		if (align < 8)
 		{
 			align = 8;
 		}
-		const unsigned int remainder = (reinterpret_cast<unsigned int>(block) + 0x1A) % static_cast<unsigned int>(align);
+		const unsigned int remainder = static_cast<unsigned int>((reinterpret_cast<size_t>(block) + kDataOffset) % static_cast<unsigned int>(align));
 		return static_cast<unsigned short>(remainder != 0 ? align - remainder : 0);
 	}
 
@@ -608,18 +612,18 @@ extern "C"
 	static _criheap_struct* criheap_InitMemory(_criheap_struct* heap, int size)
 	{
 		char* const memory = reinterpret_cast<char*>(&heap[1]);  // the memory after the header
-		CriHeapBlock* const block = reinterpret_cast<CriHeapBlock*>(reinterpret_cast<unsigned int>(memory + 7) & 0xFFFFFFF8);
+		CriHeapBlock* const block = reinterpret_cast<CriHeapBlock*>(reinterpret_cast<size_t>(memory + 7) & ~static_cast<size_t>(7));
 		int lead = static_cast<int>(reinterpret_cast<char*>(block) - memory);
 		heap->m_size = size;
-		memset(block, 0, 0x16);
+		memset(block, 0, sizeof(Block));
 		const unsigned short padding = criheap_CalcPadding(block, 0);
 		block->next = 0;
 		block->tail = 0;
 		block->padding = padding;
 		block->kind = 0;
-		block->size = size - (padding + 0x1A) - lead - 0x18;
-		*reinterpret_cast<int*>((reinterpret_cast<unsigned int>(reinterpret_cast<char*>(block) + padding + 0x1D) & 0xFFFFFFF8) - 4) = padding + 0x1A;
-		lead += 0x18;
+		block->size = size - (padding + kDataOffset) - lead - sizeof(_criheap_struct);
+		*reinterpret_cast<int*>((reinterpret_cast<size_t>(reinterpret_cast<char*>(block) + padding + kDataOffset + 3) & ~static_cast<size_t>(7)) - 4) = padding + kDataOffset;
+		lead += sizeof(_criheap_struct);
 		heap->m_first = block;
 		heap->m_last = block;
 		heap->m_used = lead;

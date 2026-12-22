@@ -26,6 +26,13 @@ namespace
 		kType_Text = 0x54584554,     // 'TEXT'
 		kType_Texture = 0x52545854  // 'TXTR'
 	};
+
+	// what an object takes of a scene's memory: each starts on a 16-byte boundary
+	template <class T>
+	unsigned int ObjectMemorySize()
+	{
+		return (sizeof(T) + 0xF) & ~0xFu;
+	}
 }
 
 ObjectManager g_object_manager;  // 0x00EC1F2C
@@ -124,7 +131,7 @@ unsigned int ObjectManager::GetObjectSize(unsigned int id, const SiffLoadSet* lo
 		if (entry->m_type == 0x504F5247) // 'GROP'
 		{
 			const Siff::Object::GroupObject* const group = static_cast<const Siff::Object::GroupObject*>(entry->m_pData);
-			size = 368;
+			size = ObjectMemorySize<CGroupObject>();
 			for (unsigned int i = 0; i < group->m_childCount; ++i)
 			{
 				unsigned int child = GetObjectSize(group->m_childIds[i], loadSet);
@@ -138,35 +145,35 @@ unsigned int ObjectManager::GetObjectSize(unsigned int id, const SiffLoadSet* lo
 		const unsigned int type = entry->m_type;
 		if (type == kType_Texture)
 		{
-			size += 0x140;
+			size += ObjectMemorySize<CTextureObject>();
 		}
 		if (type == kType_Text)
 		{
-			size += 0x150;
+			size += ObjectMemorySize<CTextObject>();
 		}
 		if (type == 0x53494353) // 'SCIS'
 		{
-			size += 0x150;
+			size += ObjectMemorySize<CScissorObject>();
 		}
 		if (type == 0x4247534D) // 'MSGB'
 		{
-			size += 0x140;
+			size += ObjectMemorySize<CMessageBox>();
 		}
 		if (type == 0x44524F47) // 'GORD'
 		{
-			size += 0x180;
+			size += ObjectMemorySize<CGouraudObject>();
 		}
 		if (type == 0x504C4548) // 'HELP'
 		{
-			size += 0x140;
+			size += ObjectMemorySize<CMarkerObject>();
 		}
 		if (type == 0x43524E47) // 'GNRC'
 		{
-			size += 0x210;
+			size += ObjectMemorySize<CCallbackObject>();
 		}
 		if (type == 0x52544E50) // 'PNTR'
 		{
-			size += 0x140;
+			size += ObjectMemorySize<CPointerAreaObject>();
 		}
 	}
 	return size;
@@ -198,7 +205,7 @@ void ObjectManager::CreateObject(unsigned int id, const SiffLoadSet* loadSet, bo
 	{
 		return;
 	}
-	g_SumoToolObjectMemory = reinterpret_cast<char*>((reinterpret_cast<unsigned int>(g_SumoToolObjectMemory) + 0xF) & ~0xFu);
+	g_SumoToolObjectMemory = reinterpret_cast<char*>((reinterpret_cast<size_t>(g_SumoToolObjectMemory) + 0xF) & ~static_cast<size_t>(0xF));
 	void* const memory = g_SumoToolObjectMemory;
 	const Siff::Object::TableEntry* const entry = loadSet->m_objectDefs.GetObjectDef(id);
 	if (entry == 0)

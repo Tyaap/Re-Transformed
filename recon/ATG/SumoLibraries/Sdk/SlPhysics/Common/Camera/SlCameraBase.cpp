@@ -17,9 +17,7 @@ SlCameraBase::SlCameraBase(const char* name)
 	m_subjectChanged = 1;
 	m_pCollision = 0;
 
-	// copies a fixed 32 bytes from the argument, whatever the string's length.
-	memcpy(m_name, name, sizeof(m_name));
-	m_name[sizeof(m_name) - 1] = 0;
+	strncpy_s(m_name, name, _TRUNCATE);
 }
 
 SlCameraBase::~SlCameraBase()

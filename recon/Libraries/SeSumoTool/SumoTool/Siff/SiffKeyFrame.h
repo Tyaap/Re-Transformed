@@ -114,7 +114,7 @@ namespace Siff
 			const SceneObjectRef* m_pEntry; // +0x00
 			CObjectEntry* m_pObject; // +0x04
 
-			static void* operator new[](unsigned int size) { return SumoToolGlobalMalloc(size, 1, 1, 0); }
+			static void* operator new[](size_t size) { return SumoToolGlobalMalloc(size, 1, 1, 0); }
 		};
 		// a message box's data (CMessageBox)
 		struct MessageBoxObject

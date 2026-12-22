@@ -134,7 +134,7 @@ extern "C"
 		return 0;
 	}
 
-	unsigned int criVdec_GetNextFrameInfo(CriVmpv* vmpv, CriMvFrameInfo* info)
+	size_t criVdec_GetNextFrameInfo(CriVmpv* vmpv, CriMvFrameInfo* info)
 	{
 		if (g_criVdec_Interface != 0 && g_criVdec_Interface->GetNextFrameInfo != 0)
 		{
@@ -143,7 +143,7 @@ extern "C"
 		return 0;
 	}
 
-	unsigned int criVdec_GetFramePointer(CriVmpv* vmpv, CriMvFrameInfo* info)
+	size_t criVdec_GetFramePointer(CriVmpv* vmpv, CriMvFrameInfo* info)
 	{
 		if (g_criVdec_Interface != 0 && g_criVdec_Interface->GetFramePointer != 0)
 		{

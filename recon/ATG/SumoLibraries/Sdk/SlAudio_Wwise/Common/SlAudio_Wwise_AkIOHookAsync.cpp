@@ -268,7 +268,7 @@ AKRESULT SlAudio_Wwise_AkIOHookAysnc::OpenBinary(AkFileDesc& fileDesc, AkOpenMod
 	fileDesc.iFileSize = file->GetSize();
 	fileDesc.uSector = 0;
 	fileDesc.pCustomParam = file;
-	fileDesc.uCustomParamSize = sizeof(SlFileHandle*);
+	fileDesc.uCustomParamSize = kSlFile_CustomParamSize;
 	return handler->m_pFile != 0 ? AK_Success : AK_Fail;
 }
 

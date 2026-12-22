@@ -12,7 +12,7 @@ extern "C"
 // the first 16-aligned address in an allocation
 static unsigned char* criutfrtv_Align(unsigned char* allocation)
 {
-	const unsigned int misalign = reinterpret_cast<unsigned int>(allocation) & 0xF;
+	const unsigned int misalign = static_cast<unsigned int>(reinterpret_cast<size_t>(allocation) & 0xF);
 	return misalign != 0 ? allocation + (0x10 - misalign) : allocation;
 }
 

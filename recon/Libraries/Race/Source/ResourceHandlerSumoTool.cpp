@@ -1,6 +1,7 @@
 #include "ResourceHandlerSumoTool.h"
 #include "ResourceDataBaseEntry.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "Libraries/DataConvert/Common/DataConvert.h"
 #include "zlib.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
 #include "SlFile/Common/SlFile.h"
@@ -54,6 +55,29 @@ namespace
 		kStage_LanguageRelocations = 6,
 		kStage_Done = 7
 	};
+
+	// A 64-bit build: a file and its relocations replaced by their converted ones; what cannot be converted is left out.
+	void ConvertFile(SiffLoadSetFile& file, const char* name)
+	{
+		if (!DataConvert::kNeeded || file.m_pData == 0 || file.m_pRelocations == 0)
+		{
+			return;
+		}
+		DataConvert::SumoToolFile converted = {};
+		DataConvert::Failure failure;
+		DataConvert::ConvertSumoTool(file.m_pData, file.m_size, file.m_pRelocations, file.m_relocationSize, converted, &failure);
+		if (failure.m_error != DataConvert::kError_None)
+		{
+			SlDebugPrintf(SlDebugLevel_Error, "SumoTool data not converted: %s, %s, chunk %x, type %x, offset %x\n", name,
+				DataConvert::GetErrorText(failure.m_error), failure.m_chunk, failure.m_type, failure.m_offset);
+		}
+		delete[] file.m_pData;
+		delete[] file.m_pRelocations;
+		file.m_pData = converted.m_pData;
+		file.m_size = converted.m_size;
+		file.m_pRelocations = converted.m_pRelocs;
+		file.m_relocationSize = converted.m_relocsSize;
+	}
 }
 
 // a renderer task (OnEvent queues it once the package is linked)
@@ -181,6 +205,7 @@ void SumoToolResourceLoadEvent::LinkSumoToolFile()
 		sprintf(path, "%s.gpu", m_path.AsChar());
 		loadSet->m_textures.RegisterTextureData(reinterpret_cast<unsigned char*>(common.m_pGpuData), path, common.m_gpuSize);
 	}
+	ConvertFile(common, m_path.AsChar());
 	char* const commonData = common.m_pData;
 	char* const commonRelocations = common.m_pRelocations;
 	if (commonData != 0 && commonRelocations != 0)
@@ -208,6 +233,7 @@ void SumoToolResourceLoadEvent::LinkSumoToolFile()
 		sprintf(path, "%s%s.gpu", m_path.AsChar(), GetSumoToolLanguageExtension());
 		loadSet->m_textures.RegisterTextureData(reinterpret_cast<unsigned char*>(language.m_pGpuData), path, language.m_gpuSize);
 	}
+	ConvertFile(language, m_path.AsChar());
 	char* const languageData = language.m_pData;
 	char* const languageRelocations = language.m_pRelocations;
 	if (languageData != 0 && languageRelocations != 0)

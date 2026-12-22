@@ -1,5 +1,6 @@
 // Forwards to the platform implementation.
 #include "Water13Renderable.h"
+#include "WaterSceneThread.h"
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include "ClassWaterCallback.h"
 #include "SlCore/Common/FnvHashLiteral.h"
@@ -63,6 +64,7 @@ unsigned int Water13Renderable::Register(void* data, unsigned int, void*, unsign
 
 unsigned int Water13Renderable::UnRegister(void* data, unsigned int, void*, unsigned int, void*)
 {
+	WaterSceneTask_WaitIdle();  // (its data is freed after this)
 	QueueClassWaterObjectTask(WaterManager::ms_pSE_RTTI_SINGLETON, static_cast<Water13Renderable*>(data), &Water13Renderable::OnUnregister, 0);
 	return 1;
 }

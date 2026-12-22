@@ -226,7 +226,7 @@ unsigned int SlTextureRegistration::UnRegisterTexture(void* data, unsigned int, 
 // been reset, with the render context. A listener taken out is destroyed (not freeing) and freed.
 void SlRenderDevice_UnregisterResource(void* platform)
 {
-	const DeviceListenerMap::iterator it = g_SlRenderDevice->m_listeners.find(reinterpret_cast<unsigned int>(platform));
+	const DeviceListenerMap::iterator it = g_SlRenderDevice->m_listeners.find(reinterpret_cast<size_t>(platform));
 	if (it == g_SlRenderDevice->m_listeners.end())
 	{
 		return;
@@ -367,9 +367,9 @@ void SlTexture_Platform::SetSurface(IDirect3DSurface9* surface)
 }
 
 // the lock's copy, when it went through one, is finished with; otherwise the texture's own level
-void SlTexture_Platform::Unlock(SlRenderContext& context, SlTextureLock* lock, unsigned int level, unsigned int face)
+void SlTexture_Platform::Unlock(SlRenderContext&, SlTextureLock* lock, unsigned int level, unsigned int face)
 {
-	if (context.m_deviceLost == 0 && lock->m_pBits != 0)
+	if (lock->m_pBits != 0)
 	{
 		if (m_pLockCopy != 0)
 		{
@@ -405,7 +405,10 @@ IDirect3DSurface9* SlTexture_Platform::GetSurfaceLevel(SlRenderContext&, unsigne
 	}
 	if (m_pOwner->m_cubeMap != 0)
 	{
-		m_pCube->GetCubeMapSurface(static_cast<D3DCUBEMAP_FACES>(face), level, &surface);
+		if (m_pCube != 0)  // (not in the original: none while the device is lost)
+		{
+			m_pCube->GetCubeMapSurface(static_cast<D3DCUBEMAP_FACES>(face), level, &surface);
+		}
 		return surface;
 	}
 	if (m_pOwner->m_depth <= 1 && m_p2D != 0)
@@ -449,6 +452,10 @@ void SlTexturePlatform_CreateDeviceTexture(SlTexture_Platform* platform, SlRende
 	owner = platform->m_pOwner;
 	const D3DPOOL pool = static_cast<D3DPOOL>(platform->m_pool);
 	const D3DFORMAT format = g_SlTextureFormats[owner->m_format].m_format;
+	if (pool == D3DPOOL_DEFAULT && SlDisplay_Platform_SimulatedLoss() != 0)
+	{
+		return;  // as on a lost device; the listener makes it after the reset
+	}
 	if (platform->m_usage == kUsageDepthStencil)
 	{
 		const HRESULT result = device->CreateTexture(owner->m_width, owner->m_height, 1, kUsageDepthStencil, format, pool, &platform->m_p2D, 0);
@@ -522,10 +529,8 @@ void SlTexture_Platform::Lock(SlRenderContext& context, SlTextureLock* lock, uns
 {
 	lock->m_pitch = 0;
 	lock->m_pBits = 0;
-	if (context.m_deviceLost != 0)
-	{
-		return;
-	}
+	// (the original gave nothing while the device is lost; Direct3D's locks work then too, and what a managed-pool
+	// texture is given stays. A default pool texture may be missing until the reset: nothing is given then)
 	if (m_pool == D3DPOOL_DEFAULT)
 	{
 		IDirect3DDevice9* const device = context.m_pDevice;

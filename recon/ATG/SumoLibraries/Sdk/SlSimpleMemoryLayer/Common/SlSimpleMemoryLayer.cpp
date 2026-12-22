@@ -131,7 +131,7 @@ void* Sl_malloc(unsigned int size, unsigned int alignment, unsigned int flags, i
 	if (raw != 0)
 	{
 		const unsigned int align = alignment != 0 ? alignment : 1;
-		block = reinterpret_cast<char*>((reinterpret_cast<unsigned int>(raw) + align + 0xF) & ~(align - 1));
+		block = reinterpret_cast<char*>((reinterpret_cast<size_t>(raw) + align + 0xF) & ~static_cast<size_t>(align - 1));
 		Sl_SML_Header* const header = reinterpret_cast<Sl_SML_Header*>(block) - 1;
 		header->size = total - alignment - sizeof(Sl_SML_Header);
 		header->alignment = (alignment & 0xFFFF) * 2 | (flags & 1);

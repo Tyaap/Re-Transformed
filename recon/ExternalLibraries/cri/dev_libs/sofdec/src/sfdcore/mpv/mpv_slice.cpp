@@ -54,8 +54,8 @@ extern "C"
 		dec->m_vectorsClamped = 0;
 		SJCK* const chunk = &dec->m_chunk;
 		sj->vtbl->GetChunk(sj, 1, 0x7FFFFFFF, chunk);
-		const unsigned char* p = reinterpret_cast<const unsigned char*>(reinterpret_cast<unsigned int>(chunk->data) & 0xFFFFFFFC);
-		const int offset = static_cast<int>(reinterpret_cast<unsigned int>(chunk->data) - reinterpret_cast<unsigned int>(p));
+		const unsigned char* p = reinterpret_cast<const unsigned char*>(reinterpret_cast<size_t>(chunk->data) & ~static_cast<size_t>(3));
+		const int offset = static_cast<int>(reinterpret_cast<size_t>(chunk->data) - reinterpret_cast<size_t>(p));
 		int bit = offset * 8;
 		unsigned int cur;
 		MPV_READ32(cur, p);
@@ -118,7 +118,7 @@ extern "C"
 					MPV_READ32(after, p);
 					bytes -= 0x20;
 				}
-				if (dec->m_chunk.len <= reinterpret_cast<int>(p + ((bytes >> 3) - reinterpret_cast<int>(rest.data)) - 8))
+				if (dec->m_chunk.len <= static_cast<int>(p - reinterpret_cast<const unsigned char*>(rest.data)) + (bytes >> 3) - 8)
 				{
 					return;
 				}

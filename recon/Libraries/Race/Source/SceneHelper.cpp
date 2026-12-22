@@ -440,23 +440,18 @@ void CSceneHelper::SetRacerPoints(const char* prefix, CSizedStringGen** texts, i
 		{
 			continue;
 		}
-		// the one variadic argument is the points or, for a racer without any, the scene's text
-		union
+		const int points = GetRacerPoints(racer);
+		if (points < 0)
 		{
-			int m_points;
-			const char* m_text;
-		} value;
-		value.m_points = GetRacerPoints(racer);
-		const char* format = "%d";
-		if (value.m_points < 0)
-		{
-			// the scene's own "DNF" text
+			// a racer without any: the scene's own "DNF" text
 			SceneManager* const scenes = ToolSceneManager();
 			const unsigned int text = Hash("DNF");
-			value.m_text = scenes->GetTextString(Hash(m_name.AsChar()), text);
-			format = "%s";
+			sprintf_s(texts[row - 1]->m_pBuffer, size, "%s", scenes->GetTextString(Hash(m_name.AsChar()), text));
 		}
-		sprintf_s(texts[row - 1]->m_pBuffer, size, format, value.m_points);
+		else
+		{
+			sprintf_s(texts[row - 1]->m_pBuffer, size, "%d", points);
+		}
 		sprintf_s(name, sizeof(name), "%s\\%s%i", m_name.AsChar(), prefix, row);
 		const unsigned int object = Hash(name);
 		ToolSceneManager()->ChangeTextObjectString(object, texts[row - 1]);

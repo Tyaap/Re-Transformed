@@ -229,9 +229,10 @@ extern "C"
 
 	// the work (aligned to 128 bytes) cleared and split into the handles and the shared work; the
 	// default conditions
+	static_assert(sizeof(MpvDecoder) <= 0x2000 && sizeof(MpvDecoder) + 0x360 + sizeof(MpvSharedWork) <= 2 * 0x2000, "one handle or more and the shared work fit the work");
 	static void mpvlib_InitWork(int count, char* work)
 	{
-		char* const handles = reinterpret_cast<char*>(reinterpret_cast<unsigned int>(work + 0x7F) & 0xFFFFFF80);
+		char* const handles = reinterpret_cast<char*>(reinterpret_cast<size_t>(work + 0x7F) & ~static_cast<size_t>(0x7F));
 		UTY_MemsetDword(handles, 0, static_cast<unsigned int>((count + 1) * 0x2000) >> 2);
 		char* const end = handles + count * sizeof(MpvDecoder);
 		char* const shared = end + 0x360;  // the shared work follows the handles

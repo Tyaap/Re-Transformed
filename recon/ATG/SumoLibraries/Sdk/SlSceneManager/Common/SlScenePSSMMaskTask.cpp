@@ -1708,7 +1708,7 @@ void SlScenePSSMMaskTask::Init(SlRenderContext& context, const SlSceneRef<SlScen
 	SlQuickRand32 random;
 	random.Seed(0x73DBC934);
 	unsigned short* row = reinterpret_cast<unsigned short*>(lock.m_pBits);
-	for (unsigned int y = 0; y < m_rotations.Get()->m_height; ++y)
+	for (unsigned int y = 0; row != 0 && y < m_rotations.Get()->m_height; ++y)  // (not in the original: no row while the device is lost)
 	{
 		unsigned short* texel = row;
 		for (unsigned int x = 0; x < m_rotations.Get()->m_width; ++x)

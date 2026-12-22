@@ -33,7 +33,7 @@ struct CriMvPlyLibWork
 extern "C"
 {
 	typedef void (*CriDelegateFn)(void* argument);
-	typedef void (*CriErrCallback)(const char* message, unsigned int a, unsigned int b, void* object);
+	typedef void (*CriErrCallback)(const char* message, size_t a, size_t b, void* object);
 
 	// cri_adec.cpp
 	void criAdec_AttachAdxCodec(CriAdec* adec);
@@ -99,9 +99,9 @@ extern "C"
 	// cri_error.cpp
 	void criBaseVersion_ImplantVersionInformation();
 	void criErr_Notify(int level, const char* message);
-	void criErr_Notify1(int level, const char* message, unsigned int a);
-	void criErr_Notify2(int level, const char* message, unsigned int a, unsigned int b);
-	void criErr_NotifyAll(int level, const char* message, unsigned int a, unsigned int b, void* object);
+	void criErr_Notify1(int level, const char* message, size_t a);
+	void criErr_Notify2(int level, const char* message, size_t a, size_t b);
+	void criErr_NotifyAll(int level, const char* message, size_t a, size_t b, void* object);
 	void criErr_NotifyGeneric(int level, const char* code, int error);
 	void criErr_SetCallback(CriErrCallback callback);
 
@@ -240,9 +240,9 @@ extern "C"
 	void crimvply_AlphaDestroy(CriVmpv* alpha);
 	void crimvply_AlphaExecute(CriVmpv* alpha);
 	void crimvply_AlphaFinalize();
-	unsigned int crimvply_AlphaGetFramePointer(CriVmpv* alpha, CriMvAlphaFrameInfo* info);
+	size_t crimvply_AlphaGetFramePointer(CriVmpv* alpha, CriMvAlphaFrameInfo* info);
 	CriSjObject* crimvply_AlphaGetInputSj(CriVmpv* alpha);
-	unsigned int crimvply_AlphaGetNextFrameInfo(CriVmpv* alpha, CriMvAlphaFrameInfo* info);
+	size_t crimvply_AlphaGetNextFrameInfo(CriVmpv* alpha, CriMvAlphaFrameInfo* info);
 	int crimvply_AlphaGetNumDecPool(CriVmpv* alpha);
 	int crimvply_AlphaGetStatus(CriVmpv* alpha);
 	void crimvply_AlphaInitialize();
@@ -260,7 +260,7 @@ extern "C"
 	void criMvPly_Destroy(CriMvPlayer* player);
 	void criMvPly_Execute(CriMvPlayer* player);
 	int criMvPly_GetFrameARGB8888(CriMvPlayer* player, unsigned char* buffer, unsigned int pitch, unsigned int, CriMvPlayerFrameInfo* info);
-	unsigned int criMvPly_GetNextFrameInfo(CriMvPlayer* player, CriMvPlayerFrameInfo* info);
+	size_t criMvPly_GetNextFrameInfo(CriMvPlayer* player, CriMvPlayerFrameInfo* info);
 	int criMvPly_GetStatus(const CriMvPlayer* player);
 	void criMvPly_GetStreamingParameters(CriMvPlayer* player, CriMvStreamingParameters* out);
 	void criMvPly_Initialize();
@@ -290,7 +290,7 @@ extern "C"
 	void criMvPly_SetAudioTrack(CriMvPlayer* player, unsigned int value);
 	void crimvply_StartLocked(CriMvPlayer* player);
 	void crimvply_UpdatePlaying(CriMvPlayer* player);
-	void crimvply_occurUserError(CriMvPlayer* player, const char* message, unsigned int code);
+	void crimvply_occurUserError(CriMvPlayer* player, const char* message, size_t code);
 	void crimvply_transitErrorState(CriMvPlayer* player, const char* message);
 
 	// crivdec.cpp
@@ -301,9 +301,9 @@ extern "C"
 	void criVdec_Destroy(CriVmpv* vmpv);
 	void criVdec_Execute(CriVmpv* vmpv);
 	void criVdec_Finalize();
-	unsigned int criVdec_GetFramePointer(CriVmpv* vmpv, CriMvFrameInfo* info);
+	size_t criVdec_GetFramePointer(CriVmpv* vmpv, CriMvFrameInfo* info);
 	CriSjObject* criVdec_GetInputSj(CriVmpv* vmpv);
-	unsigned int criVdec_GetNextFrameInfo(CriVmpv* vmpv, CriMvFrameInfo* info);
+	size_t criVdec_GetNextFrameInfo(CriVmpv* vmpv, CriMvFrameInfo* info);
 	int criVdec_GetNumDecPool(CriVmpv* vmpv);
 	int criVdec_GetNumPictureData(CriVmpv* vmpv);
 	void criVdec_GetOffsetConcatenated(CriVmpv* vmpv, int picture, unsigned long long* time, unsigned long long* rate);
@@ -339,9 +339,9 @@ extern "C"
 	void crivmpv_Execute(CriVmpv* vmpv);
 	void crivmpv_GetConcatTime(CriVmpv* vmpv, int picture, unsigned long long* time, unsigned long long* rate);
 	void crivmpv_GetFramePoolSizes(CriVmpv* vmpv, int* numPictures, int* lane1, int* lane3, int* lane2, int* lane0);
-	unsigned int crivmpv_HoldFrame(CriVmpv* vmpv, CriMvFrameInfo* info);
-	unsigned int crivmpv_HoldFrameYuv(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);
-	unsigned int crivmpv_PeekFrame(CriVmpv* vmpv, CriMvFrameInfo* info);
+	size_t crivmpv_HoldFrame(CriVmpv* vmpv, CriMvFrameInfo* info);
+	size_t crivmpv_HoldFrameYuv(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);
+	size_t crivmpv_PeekFrame(CriVmpv* vmpv, CriMvFrameInfo* info);
 	void crivmpv_ReleaseHeldFrame(CriVmpv* vmpv, const CriMvFrameInfo* frame);
 	void crivmpv_RequestStop(CriVmpv* vmpv);
 	void crivmpv_Reset(CriVmpv* vmpv);
@@ -349,7 +349,7 @@ extern "C"
 	void crivmpv_SetFrameOffset(CriVmpv* vmpv, int offset, int count);
 	void crivmpv_SetPictureCallback(CriVmpv* vmpv, CrivmpvSequenceFn callback, CriMvPlayer* player);
 	void crivmpv_occurUserError(void* object, const char* message, unsigned int code);
-	unsigned int discardInvalidHoldPool(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);
+	size_t discardInvalidHoldPool(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);
 
 	// mpv_deli.cpp
 	void mpvdeli_CheckStartCodeTable();

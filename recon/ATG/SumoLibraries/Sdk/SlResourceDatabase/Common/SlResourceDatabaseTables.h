@@ -33,7 +33,7 @@ typedef std::multimap<unsigned int, SlResourceDatabase::HandlerEntry, std::less<
 class SlResourceHandlerTable
 {
 public:
-	enum { kNodeSize = 0x18 };
+	enum { kNodeSize = sizeof(SlTreeNodeLayout<SlResourceHandlerValue>) };
 
 	explicit SlResourceHandlerTable(unsigned int count);  // 0x00627550
 
@@ -51,7 +51,7 @@ typedef std::multimap<SlResourceKey, SlResourceDatabase::DatabaseEntry, std::les
 class SlResourceEntryTable
 {
 public:
-	enum { kNodeSize = 0x24 };
+	enum { kNodeSize = sizeof(SlTreeNodeLayout<SlResourceEntryValue>) };
 
 	explicit SlResourceEntryTable(unsigned int count);  // 0x00627610
 

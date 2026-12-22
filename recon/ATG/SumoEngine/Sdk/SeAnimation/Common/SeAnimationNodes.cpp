@@ -106,9 +106,9 @@ void SeInstanceAnimatorNode::CreateAnimator()
 	m_pAnim = state;
 }
 
-// scratch room for the given number of vectors (16 bytes each) from the animation allocator,
+// scratch room of the given size from the animation allocator,
 // once the animation system is running
-void* SeAnimation_TempAllocVectors(unsigned int count, unsigned int alignment)
+void* SeAnimation_TempAlloc(unsigned int size, unsigned int alignment)
 {
 	const long state = SlAnimManager::ms_State.m_syncState.CompareExchange(2, 1);
 	if (state == 1)
@@ -122,7 +122,7 @@ void* SeAnimation_TempAllocVectors(unsigned int count, unsigned int alignment)
 			SwitchToThread();
 		} while (SlAnimManager::ms_State.m_syncState.Get() == 2);
 	}
-	return SlAnimAllocator::TempAlloc(count << 4, alignment);
+	return SlAnimAllocator::TempAlloc(size, alignment);
 }
 
 int SeSkeleton::FindBone(const char* name)
@@ -346,7 +346,7 @@ void SeInstanceAnimatorNode::OnUpdate()
 				if (leafCount > 0)
 				{
 					// a leaf for every stream that fits, from the first on
-					SlAnimBlendLeaf* const leaves = static_cast<SlAnimBlendLeaf*>(SeAnimation_TempAllocVectors(leafCount, 16));
+					SlAnimBlendLeaf* const leaves = static_cast<SlAnimBlendLeaf*>(SeAnimation_TempAlloc(leafCount * sizeof(SlAnimBlendLeaf), 16));
 					if (leaves != 0 && used > 0)
 					{
 						SlAnimBlendLeaf* leaf = leaves;
@@ -369,7 +369,7 @@ void SeInstanceAnimatorNode::OnUpdate()
 					if (leafCount > 1)
 					{
 						branchCount = leafCount - 1;
-						branches = static_cast<SlAnimBlendBranch*>(SeAnimation_TempAllocVectors(branchCount, 16));
+						branches = static_cast<SlAnimBlendBranch*>(SeAnimation_TempAlloc(branchCount * sizeof(SlAnimBlendBranch), 16));
 						if (branches != 0 && branchCount != 0)
 						{
 							SlAnimBlendBranch* branch = branches;

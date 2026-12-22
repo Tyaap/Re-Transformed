@@ -512,7 +512,7 @@ int ResourceManager::LoadMemoryResidentPackFile(const char* pack, const SlString
 // A SumoTool package (type 4): the loader event and the load set are made here, and a load that
 // cannot start deletes the set and marks the entry as failed. The set's memory is the SumoTool
 // allocator's.
-void* SiffLoadSet::operator new(unsigned int size)
+void* SiffLoadSet::operator new(size_t size)
 {
 	return SumoToolGlobalMalloc(size, 1, 0, 0);
 }

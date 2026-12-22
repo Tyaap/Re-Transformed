@@ -346,9 +346,7 @@ void RacerCollisionListener::Reset(unsigned int full)
 	m_sinceContact = 0.0f;
 	m_contactTime = 0.0f;
 
-	// clear all eight normals: zero the first, then let a forward copy spread it
-	SlSimdMath::SlVec::Zero().Store(m_normals[0]);
-	memcpy(&m_normals[1], &m_normals[0], 7 * sizeof(SlSimdMath::SlVector4));   // spreads the zero forward
+	memset(&m_normals[0], 0, 8 * sizeof(SlSimdMath::SlVector4));
 	m_numNormals = 0;
 }
 

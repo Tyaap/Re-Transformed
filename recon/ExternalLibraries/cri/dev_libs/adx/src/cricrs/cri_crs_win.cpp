@@ -4,6 +4,8 @@
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <windows.h>
 
+static_assert(sizeof(CRITICAL_SECTION) + sizeof(void*) - 1 <= kCriCrsWorkSize, "a critical section, aligned, fits its work");
+
 extern "C"
 {
 	extern const char* g_cricrs_VersionString;   // cri_err.cpp
@@ -11,7 +13,7 @@ extern "C"
 
 extern "C"
 {
-	// a critical section in the work given (aligned to 4, at least 0x1C bytes)
+	// a critical section in the work given (aligned to a pointer's size, at least kCriCrsWorkSize bytes)
 	CRITICAL_SECTION* CRICRS_Create(void* work, unsigned int size)
 	{
 		g_cricrs_VersionString = "\nCRI CRS/PCx86 Ver.1.03 Build:Mar 19 2009 16:01:00\n\0Append: MSC1400\n";
@@ -20,12 +22,13 @@ extern "C"
 			CRIERR_CallErr("CRICRS_Create : Illegal parameter is passed.");
 			return 0;
 		}
-		if (size < 0x1C)
+		if (size < kCriCrsWorkSize)
 		{
 			CRIERR_CallErr("CRICRS_Create : Work area size is too short.");
 			return 0;
 		}
-		CRITICAL_SECTION* const cs = reinterpret_cast<CRITICAL_SECTION*>(reinterpret_cast<unsigned int>(static_cast<char*>(work) + 3) & 0xFFFFFFFC);
+		CRITICAL_SECTION* const cs = reinterpret_cast<CRITICAL_SECTION*>(
+			reinterpret_cast<size_t>(static_cast<char*>(work) + sizeof(void*) - 1) & ~(sizeof(void*) - 1));
 		cs->DebugInfo = 0;
 		cs->LockCount = 0;
 		cs->RecursionCount = 0;

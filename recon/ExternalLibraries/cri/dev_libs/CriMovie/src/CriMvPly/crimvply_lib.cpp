@@ -38,7 +38,7 @@ extern "C"
 	void crimvply_SetAudioMode(CriMvPlayer* player, int on);
 	void crimvply_SetDecodeRange(CriMvPlayer* player, unsigned int from, unsigned int to);
 	void crimvply_SetDecodeOption(CriMvPlayer* player, unsigned int option);
-	void crimvply_occurUserError(CriMvPlayer* player, const char* message, unsigned int code);
+	void crimvply_occurUserError(CriMvPlayer* player, const char* message, size_t code);
 	void crimvply_transitErrorState(CriMvPlayer* player, const char* message);
 	void criMvPly_Initialize();
 	void crimvply_ReleaseResourcesInCs(CriMvPlayer* player);
@@ -95,7 +95,7 @@ extern "C"
 	void executeMvPlyPlayingServer(CriMvPlayer* player);
 	void crimvply_ExecuteInCs(CriMvPlayer* player);
 
-	unsigned int criMvPly_GetNextFrameInfo(CriMvPlayer* player, CriMvPlayerFrameInfo* info);
+	size_t criMvPly_GetNextFrameInfo(CriMvPlayer* player, CriMvPlayerFrameInfo* info);
 	int g_criMvPly_AllowAlphaType2;  // 0x00C57ED4
 	void criMvPly_GetStreamingParameters(CriMvPlayer* player, CriMvStreamingParameters* out);
 	CriMvPlayer* criMvPly_Create(_criheap_struct* heap);
@@ -984,7 +984,7 @@ void crimvply_SetDecodeOption(CriMvPlayer* player, unsigned int option)
 	player->m_alphaDecodeFrom = option;
 }
 
-void crimvply_occurUserError(CriMvPlayer* player, const char* message, unsigned int code)
+void crimvply_occurUserError(CriMvPlayer* player, const char* message, size_t code)
 {
 	if (player != 0)
 	{
@@ -1546,7 +1546,7 @@ void criMvPly_PutInputChunk(CriMvPlayer* player, const CriSjChunk* chunk, int us
 		held->m_size = 0;
 		return;
 	}
-	crimvply_occurUserError(player, "E05063027M : Chunk is not same to one by criMvPly_GetInputChunk().", reinterpret_cast<unsigned int>(chunk->m_data));
+	crimvply_occurUserError(player, "E05063027M : Chunk is not same to one by criMvPly_GetInputChunk().", reinterpret_cast<size_t>(chunk->m_data));
 }
 
 // the next frame converted into the caller's buffer (32-bit colour; the alpha plane, when the
@@ -1629,7 +1629,7 @@ int criMvPly_GetFrameARGB8888(CriMvPlayer* player, unsigned char* buffer, unsign
 
 // the next decoded frame while playing (states 4 / 5, no stop requested) with its information;
 // an alpha stream that has ended before the video is an error
-unsigned int criMvPly_GetNextFrameInfo(CriMvPlayer* player, CriMvPlayerFrameInfo* info)
+size_t criMvPly_GetNextFrameInfo(CriMvPlayer* player, CriMvPlayerFrameInfo* info)
 {
 	info->m_image = 0;
 	info->m_frameId = 0xFFFFFFFF;
@@ -1648,7 +1648,7 @@ unsigned int criMvPly_GetNextFrameInfo(CriMvPlayer* player, CriMvPlayerFrameInfo
 		return 0;
 	}
 	CriMvFrameInfo frame;
-	const unsigned int image = criVdec_GetNextFrameInfo(player->m_video, &frame);
+	const size_t image = criVdec_GetNextFrameInfo(player->m_video, &frame);
 	if (image == 0)
 	{
 		return 0;
@@ -2163,7 +2163,10 @@ void crimvply_IncrementStateInCs(CriMvPlayer* player)
 	}
 }
 
-// a player handle (0xC00 bytes from the heap given): its lock, a local heap (0x2800), the
+// (its blocks and what they hold are mostly pointers)
+static const unsigned int kLocalHeapSize = 0x2800 / 4 * sizeof(void*);
+
+// a player handle (0xC00 bytes from the heap given): its lock, a local heap (kLocalHeapSize), the
 // header analysis joint, the demultiplexer (8 outputs) and the header output joint, then its
 // defaults (buffering time 1.0, an audio buffer of 0x4000, audio track 100: the first, read ratio 0.8)
 CriMvPlayer* criMvPly_Create(_criheap_struct* heap)
@@ -2202,13 +2205,13 @@ CriMvPlayer* criMvPly_Create(_criheap_struct* heap)
 		criErr_NotifyAll(0, "E05081501M : Can't create CriticalSection for CRI Movie.", 0, 0, 0);
 		return 0;
 	}
-	player->m_localHeapSize = 0x2800;
-	void* const local = criHeap_AllocFix(heap, 0x2800, "CriMvPly: LocalHeapBuf", 4);
+	player->m_localHeapSize = kLocalHeapSize;
+	void* const local = criHeap_AllocFix(heap, kLocalHeapSize, "CriMvPly: LocalHeapBuf", 4);
 	player->m_localHeapBuffer = local;
 	if (local == 0)
 	{
 		criMvPly_Destroy(player);
-		criErr_NotifyAll(0, "E05063002M : Can't allocate internal heap memory.", 0x2800, 0, 0);
+		criErr_NotifyAll(0, "E05063002M : Can't allocate internal heap memory.", kLocalHeapSize, 0, 0);
 		return 0;
 	}
 	player->m_inputSjSize = 0x2800;

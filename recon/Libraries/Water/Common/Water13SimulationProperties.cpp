@@ -145,9 +145,10 @@ void Water13SimulationProperties::UpdateRenderableFill()
 	}
 	// (the original's task is 48 bytes; the rate added makes it a 16-byte block larger)
 	const unsigned int size = (sizeof(ClassWaterTaskHeader) + sizeof(RenderableFillTask) + 15) & ~15u;
+	const WaterTaskLock lock;
 	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(size));
 	RenderableFillTask* const task = new (header + 1) RenderableFillTask(renderable);
-	header->m_dataOffset = 16;
+	header->m_dataOffset = offsetof(RenderableFillTask, m_fill);
 	header->m_size = size;
 	task->m_fill.m_debugFlags = m_debugFlags;
 	task->m_fill.m_invSlope = 1.0f / m_fillSlope;

@@ -20,10 +20,10 @@ extern "C"
 	MpvMulti* g_mpvmulti_Pool;  // 0x00E98670
 	CRITICAL_SECTION* g_mpvmulti_Lock;  // 0x00E98674
 	int g_mpvmulti_InitCount;  // 0x00E98678
-	unsigned char g_mpvmulti_LockWork[0x1C];  // 0x00DFD3C8
+	unsigned char g_mpvmulti_LockWork[kCriCrsWorkSize];  // 0x00DFD3C8
 	int g_mpvmulti_Threads;  // 0x00DFD3E4
-	unsigned char g_mpvmulti_WorkerWork[0x180 + 0x80];  // 0x00DFD3E8 the workers, at its first 128-byte boundary
-	unsigned char g_mpvmulti_PoolWork[0x9B000 + 0x80];  // 0x00DFD5E8 the pool, likewise
+	unsigned char g_mpvmulti_WorkerWork[3 * sizeof(MpvMultiWorker) + 0x80];  // 0x00DFD3E8 the workers, at its first 128-byte boundary
+	unsigned char g_mpvmulti_PoolWork[0x20 * sizeof(MpvMulti) + 0x80];  // 0x00DFD5E8 the pool, likewise
 
 	void mpvmulti_DecServer(void* work);
 }
@@ -179,17 +179,17 @@ extern "C"
 		++g_mpvmulti_InitCount;
 		if (g_mpvmulti_InitCount == 1 && 1 < static_cast<int>(mpvmulti_GetNumberOfProcessors()))
 		{
-			g_mpvmulti_Lock = CRICRS_Create(g_mpvmulti_LockWork, 0x1C);
-			g_mpvmulti_Pool = reinterpret_cast<MpvMulti*>(reinterpret_cast<unsigned int>(g_mpvmulti_PoolWork + 0x7F) & 0xFFFFFF80);
-			memset(g_mpvmulti_Pool, 0, 0x9B000);
-			g_mpvmulti_Workers = reinterpret_cast<MpvMultiWorker*>(reinterpret_cast<unsigned int>(g_mpvmulti_WorkerWork + 0x7F) & 0xFFFFFF80);
-			memset(g_mpvmulti_Workers, 0, 0x180);
+			g_mpvmulti_Lock = CRICRS_Create(g_mpvmulti_LockWork, sizeof(g_mpvmulti_LockWork));
+			g_mpvmulti_Pool = reinterpret_cast<MpvMulti*>(reinterpret_cast<size_t>(g_mpvmulti_PoolWork + 0x7F) & ~static_cast<size_t>(0x7F));
+			memset(g_mpvmulti_Pool, 0, 0x20 * sizeof(MpvMulti));
+			g_mpvmulti_Workers = reinterpret_cast<MpvMultiWorker*>(reinterpret_cast<size_t>(g_mpvmulti_WorkerWork + 0x7F) & ~static_cast<size_t>(0x7F));
+			memset(g_mpvmulti_Workers, 0, 3 * sizeof(MpvMultiWorker));
 			g_mpvmulti_NumWorkers = 3;
 			CRIDLG_Init();
 			g_mpvmulti_Threads = g_mpvmulti_NumWorkers;
 			for (int i = 0; i < g_mpvmulti_NumWorkers; ++i)
 			{
-				CriDelegateObj* const dlg = CRIDLG_Create(g_mpvmulti_Workers[i].m_dlgWork, 0x50);
+				CriDelegateObj* const dlg = CRIDLG_Create(g_mpvmulti_Workers[i].m_dlgWork, sizeof(g_mpvmulti_Workers[i].m_dlgWork));
 				g_mpvmulti_Workers[i].m_dlg = dlg;
 				if (dlg == 0)
 				{

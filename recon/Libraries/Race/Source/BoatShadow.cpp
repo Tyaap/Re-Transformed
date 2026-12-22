@@ -183,7 +183,7 @@ void WaterSceneObject<T>::GatherRenderables(SlRenderContext&, unsigned int layer
 template <class T>
 SlSceneRef<WaterSceneObject<T> > WaterSceneObject<T>::Create()
 {
-	return SlSceneRef<WaterSceneObject<T> >(new (g_SlSceneAllocator.m_pAllocLow(224, 16)) WaterSceneObject<T>());
+	return SlSceneRef<WaterSceneObject<T> >(new (g_SlSceneAllocator.m_pAllocLow(sizeof(WaterSceneObject<T>), 16)) WaterSceneObject<T>());
 }
 
 template <class T>

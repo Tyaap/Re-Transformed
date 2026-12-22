@@ -38,5 +38,5 @@ struct SeWindowNodeCreationParams : public SeWindowRenderSettings  // +0x00 .. +
 };
 
 #ifdef __cplusplus
-typedef char SeWindowNodeCreationParams_SizeCheck[sizeof(SeWindowNodeCreationParams) == 0x8C ? 1 : -1];
+typedef char SeWindowNodeCreationParams_SizeCheck[sizeof(void*) == 8 || sizeof(SeWindowNodeCreationParams) == 0x8C ? 1 : -1];
 #endif

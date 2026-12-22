@@ -9,6 +9,14 @@
       <Configuration>Debug</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{3FAE08E9-F307-5420-AB8C-F5322B1E0CFF}</ProjectGuid>
@@ -34,8 +42,8 @@
     <Import Project="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\PropertySheets\SeCore_PcDx9.props" />
   </ImportGroup>
   <PropertyGroup>
-    <OutDir>$(SartRoot)build\PcDx9\$(Configuration)\lib\</OutDir>
-    <IntDir>$(SartRoot)build\PcDx9\$(Configuration)\obj\SePhysics\</IntDir>
+    <OutDir>$(SartRoot)build\PcDx9$(SartPlatformSuffix)\$(Configuration)\lib\</OutDir>
+    <IntDir>$(SartRoot)build\PcDx9$(SartPlatformSuffix)\$(Configuration)\obj\SePhysics\</IntDir>
     <TargetName>SePhysics</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup>

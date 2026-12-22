@@ -781,8 +781,8 @@ void SeApp::AddCallback(SeManagerBase* manager, int kind)
 		{
 			g_pGlobalAllocator = GetGlobalAllocator();
 		}
-		SeManagerBase** const array = static_cast<SeManagerBase**>(g_pGlobalAllocator->Alloc(grown * 4, 16, 1, 0));
-		memcpy(array, data, InterlockedExchangeAdd(count, 0) * 4);
+		SeManagerBase** const array = static_cast<SeManagerBase**>(g_pGlobalAllocator->Alloc(grown * sizeof(SeManagerBase*), 16, 1, 0));
+		memcpy(array, data, InterlockedExchangeAdd(count, 0) * sizeof(SeManagerBase*));
 		if (data != 0)
 		{
 			if (g_pGlobalAllocator == 0)
@@ -1631,15 +1631,23 @@ namespace
 		CONTEXT context = *info->ContextRecord;
 		STACKFRAME64 frame;
 		memset(&frame, 0, sizeof(frame));
+#ifdef _M_X64
+		const DWORD machine = IMAGE_FILE_MACHINE_AMD64;
+		frame.AddrPC.Offset = context.Rip;
+		frame.AddrFrame.Offset = context.Rbp;
+		frame.AddrStack.Offset = context.Rsp;
+#else
+		const DWORD machine = IMAGE_FILE_MACHINE_I386;
 		frame.AddrPC.Offset = context.Eip;
-		frame.AddrPC.Mode = AddrModeFlat;
 		frame.AddrFrame.Offset = context.Ebp;
-		frame.AddrFrame.Mode = AddrModeFlat;
 		frame.AddrStack.Offset = context.Esp;
+#endif
+		frame.AddrPC.Mode = AddrModeFlat;
+		frame.AddrFrame.Mode = AddrModeFlat;
 		frame.AddrStack.Mode = AddrModeFlat;
 		for (int depth = 0; depth < 40; ++depth)
 		{
-			if (!stackWalk(IMAGE_FILE_MACHINE_I386, process, GetCurrentThread(), &frame, &context, 0, tableAccess, moduleBase, 0) || frame.AddrPC.Offset == 0)
+			if (!stackWalk(machine, process, GetCurrentThread(), &frame, &context, 0, tableAccess, moduleBase, 0) || frame.AddrPC.Offset == 0)
 			{
 				break;
 			}
@@ -2515,8 +2523,16 @@ void SeApp::RunTickGroupFrame()
 	const __int64 updateStart = SlFrameProfile_Now();
 	__int64 profileApp = 0;
 	// (then again for the ticks that fell due meanwhile: SeApp_TakeLate)
+	unsigned int ticked = 0;
 	while (pending != 0 || (pending = SeApp_TakeLate(late, restarted)) != 0)
 	{
+		// the ring half full: a frame first (ringFilling below), the ticks left dropped as a stall's are. The ticks of
+		// one slow frame, ten racers' trails in each, filled the ring with the render thread waiting for that frame
+		if (ticked != 0 && SeTickRate::g_slowUpdates != 0 && SlRenderer_RingHalfFull() != 0)
+		{
+			break;
+		}
+		ticked = 1;
 		--pending;
 		ServeRenderWait();
 		LARGE_INTEGER tickStart;

@@ -276,7 +276,7 @@ bool Water13Visitors::SimulationGroupVisitor::VisitSimulation(Water13Simulation*
 	}
 
 	m_pQuadVisitor->m_pSimulation = simulation;
-	SlVector4* const local = reinterpret_cast<SlVector4*>((reinterpret_cast<unsigned int>(_alloca(m_scratchSize)) + 0xF) & ~0xFu);
+	SlVector4* const local = reinterpret_cast<SlVector4*>((reinterpret_cast<size_t>(_alloca(m_scratchSize)) + 0xF) & ~static_cast<size_t>(0xF));
 	unsigned int index = 0;
 	for (unsigned int bits = m_remaining; bits != 0; bits >>= 1, ++index)
 	{

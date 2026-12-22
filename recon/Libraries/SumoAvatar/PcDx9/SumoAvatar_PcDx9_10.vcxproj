@@ -9,6 +9,14 @@
       <Configuration>Debug</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{2F6EFF7B-1A41-59D1-A90E-2F1D41FA5B4A}</ProjectGuid>
@@ -35,8 +43,8 @@
     <Import Project="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\PropertySheets\SeCore_PcDx9.props" />
   </ImportGroup>
   <PropertyGroup>
-    <OutDir>$(SartRoot)build\PcDx9\$(Configuration)\lib\</OutDir>
-    <IntDir>$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoAvatar\</IntDir>
+    <OutDir>$(SartRoot)build\PcDx9$(SartPlatformSuffix)\$(Configuration)\lib\</OutDir>
+    <IntDir>$(SartRoot)build\PcDx9$(SartPlatformSuffix)\$(Configuration)\obj\SumoAvatar\</IntDir>
     <TargetName>SumoAvatar</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup>

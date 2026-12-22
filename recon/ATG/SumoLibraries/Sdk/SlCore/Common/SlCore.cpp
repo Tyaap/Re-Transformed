@@ -14,6 +14,9 @@
 // signature (the FNV-1a hash of "SlFallBackHeader", computed once); a block without it is freed
 // as it is.
 
+// the least alignment of a fallback block: the 12-byte header alone would leave 64-bit pointers misaligned
+const unsigned int kFallbackMinAlignment = sizeof(void*) == 8 ? 16 : 0;
+
 void _FallbackFree(void* memory, int);
 void* _FallbackMallocAlign(unsigned int size, unsigned int alignment, int flags, int);
 
@@ -140,11 +143,11 @@ SlFallBackHeader* SlFallBackHeader::Create(void* block, unsigned int, unsigned i
 		return 0;
 	}
 	const unsigned int align = alignment != 0 ? alignment : 1;
-	const unsigned int data = (reinterpret_cast<unsigned int>(block) + 0xB + align) & ~(align - 1);
+	const size_t data = (reinterpret_cast<size_t>(block) + 0xB + align) & ~static_cast<size_t>(align - 1);
 	SlFallBackHeader* const header = reinterpret_cast<SlFallBackHeader*>(data) - 1;     // the aligned address
 	header->m_alignAndFlags = (alignment & 0xFFFF) * 2 | (flags & 1);
 	header->m_signature = header->GetExpectedSignature();
-	header->m_dataOffset = data - reinterpret_cast<unsigned int>(block);
+	header->m_dataOffset = static_cast<unsigned int>(data - reinterpret_cast<size_t>(block));
 	return header;
 }
 
@@ -157,6 +160,10 @@ void* _FallbackMallocAlign(unsigned int size, unsigned int alignment, int flags,
 	if (alignment == 1)
 	{
 		alignment = 0;
+	}
+	if (sizeof(void*) == 8 && alignment < kFallbackMinAlignment)
+	{
+		alignment = kFallbackMinAlignment;
 	}
 	const unsigned int total = size + sizeof(SlFallBackHeader) + alignment;
 	if (total < size || total == 0)

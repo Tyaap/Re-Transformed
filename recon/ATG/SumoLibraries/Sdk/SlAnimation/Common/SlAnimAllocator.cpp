@@ -60,7 +60,7 @@ void SlAnimAllocator::TempAllocShutdown()
 void* SlAnimAllocator::TempAlloc(unsigned int size, unsigned int alignment)
 {
 	g_AnimTempLock.Lock();
-	char* const block = reinterpret_cast<char*>((reinterpret_cast<unsigned int>(g_AnimTempCursor) + alignment - 1) & ~(alignment - 1));
+	char* const block = reinterpret_cast<char*>((reinterpret_cast<size_t>(g_AnimTempCursor) + alignment - 1) & ~static_cast<size_t>(alignment - 1));
 	g_AnimTempCursor = block + size;
 	if (g_AnimTempCursor <= g_AnimTempEnd)
 	{

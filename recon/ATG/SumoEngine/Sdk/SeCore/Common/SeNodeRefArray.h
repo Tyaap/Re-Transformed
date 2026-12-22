@@ -61,8 +61,8 @@ public:
 		{
 			g_pGlobalAllocator = GetGlobalAllocator();
 		}
-		SeNodeBase** const bigger = static_cast<SeNodeBase**>(g_pGlobalAllocator->Alloc(capacity * 4, 16, 1, 0));
-		memcpy(bigger, m_ppItems, InterlockedExchangeAdd(&m_count, 0) * 4);
+		SeNodeBase** const bigger = static_cast<SeNodeBase**>(g_pGlobalAllocator->Alloc(capacity * sizeof(SeNodeBase*), 16, 1, 0));
+		memcpy(bigger, m_ppItems, InterlockedExchangeAdd(&m_count, 0) * sizeof(SeNodeBase*));
 		if (m_ppItems != 0)
 		{
 			if (g_pGlobalAllocator == 0)
@@ -89,7 +89,7 @@ public:
 				grown = static_cast<unsigned int>(capacity + InterlockedExchangeAdd(&m_capacity, 0) / 2);
 			}
 			SeNodeBase** const bigger = new (16) SeNodeBase*[grown];
-			memcpy(bigger, m_ppItems, InterlockedExchangeAdd(&m_count, 0) * 4);
+			memcpy(bigger, m_ppItems, InterlockedExchangeAdd(&m_count, 0) * sizeof(SeNodeBase*));
 			if (m_ppItems != 0)
 			{
 				delete[] m_ppItems;

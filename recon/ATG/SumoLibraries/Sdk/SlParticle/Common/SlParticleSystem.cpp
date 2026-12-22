@@ -146,11 +146,11 @@ void SePointerArray::Reserve(unsigned int capacity)
 	}
 	m_uCount = 0;
 	m_uCapacity = 0;
-	void** const data = static_cast<void**>(g_SlParticleAllocator.m_pAllocLow(capacity * 4, 16));
+	void** const data = static_cast<void**>(g_SlParticleAllocator.m_pAllocLow(capacity * sizeof(void*), 16));
 	m_ppData = data;
 	if (m_ppData != 0)
 	{
-		memset(m_ppData, 0, capacity * 4);
+		memset(m_ppData, 0, capacity * sizeof(void*));
 		m_uCapacity = capacity;
 	}
 	m_uCount = 0;

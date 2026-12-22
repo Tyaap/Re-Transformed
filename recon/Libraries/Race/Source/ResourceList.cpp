@@ -140,7 +140,7 @@ void ResourceList::AddResource(const SlStringT<char>& name, eResourceType type, 
 		{
 			g_pGlobalAllocator = GetGlobalAllocator();
 		}
-		void* const memory = g_pGlobalAllocator->Alloc(16, 4, 0, 0);
+		void* const memory = g_pGlobalAllocator->Alloc(sizeof(EntryVector), 4, 0, 0);
 		m_pEntries = new (memory) EntryVector();
 	}
 	for (unsigned int i = 0; i < static_cast<unsigned int>(m_pEntries->size()); ++i)

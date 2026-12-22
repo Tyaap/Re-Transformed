@@ -7,6 +7,7 @@
 #include <math.h>
 #include <mmintrin.h>
 #include <string.h>
+#include <windows.h>
 
 extern "C"
 {
@@ -219,21 +220,12 @@ extern "C"
 		}
 	}
 
-	// the processor's support for SSE2, SSE and MMX, found once by trying an instruction of each
+	// the processor's support for SSE2, SSE and MMX, found once (the original tries an instruction of each)
 	int cft_IsSse2()
 	{
 		if (g_cft_Sse2 == -1)
 		{
-			g_cft_Sse2 = 0;
-			__try
-			{
-				__asm paddq xmm1, xmm2
-				g_cft_Sse2 = 1;
-			}
-			__except (1)
-			{
-				g_cft_Sse2 = 0;
-			}
+			g_cft_Sse2 = IsProcessorFeaturePresent(PF_XMMI64_INSTRUCTIONS_AVAILABLE) != 0;
 		}
 		return g_cft_Sse2;
 	}
@@ -242,16 +234,7 @@ extern "C"
 	{
 		if (g_cft_Sse == -1)
 		{
-			g_cft_Sse = 0;
-			__try
-			{
-				__asm orps xmm1, xmm2
-				g_cft_Sse = 1;
-			}
-			__except (1)
-			{
-				g_cft_Sse = 0;
-			}
+			g_cft_Sse = IsProcessorFeaturePresent(PF_XMMI_INSTRUCTIONS_AVAILABLE) != 0;
 		}
 		return g_cft_Sse;
 	}
@@ -260,16 +243,7 @@ extern "C"
 	{
 		if (g_cft_Mmx == -1)
 		{
-			g_cft_Mmx = 0;
-			__try
-			{
-				__asm emms
-				g_cft_Mmx = 1;
-			}
-			__except (1)
-			{
-				g_cft_Mmx = 0;
-			}
+			g_cft_Mmx = IsProcessorFeaturePresent(PF_MMX_INSTRUCTIONS_AVAILABLE) != 0;
 		}
 		return g_cft_Mmx;
 	}

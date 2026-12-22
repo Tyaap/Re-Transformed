@@ -39,6 +39,10 @@ void SlVertexStream_Platform::Create(SlRenderContext& context, void* creationPar
 			CreateFromInitialData(context);
 			return;
 		}
+		if (m_pool == D3DPOOL_DEFAULT && SlDisplay_Platform_SimulatedLoss() != 0)
+		{
+			return;  // as on a lost device; the listener makes it after the reset
+		}
 		context.m_pDevice->CreateVertexBuffer(m_pOwner->m_stride * m_pOwner->m_vertexCount, m_usage, 0,
 			static_cast<D3DPOOL>(m_pool), &m_pVertexBuffer, 0);
 	}
@@ -63,13 +67,11 @@ void SlVertexStream_Platform::Lock(SlRenderContext& context, unsigned int offset
 	SlVertexStreamLockResult* const result = static_cast<SlVertexStreamLockResult*>(lockResult);
 	unsigned int tries = 0;
 	result->data = 0;
-	if (context.m_deviceLost != 0)
-	{
-		return;
-	}
+	// (the original gave no data while the device is lost, and most callers wrote to it anyway. Direct3D's locks work then
+	// too, and what a managed-pool buffer is given stays; a default pool buffer may be missing until the reset)
 	if (m_pVertexBuffer == 0)
 	{
-		result->data = 0;
+		result->data = m_pool == D3DPOOL_DEFAULT ? SlRenderDevice_GetLostMemory(m_pOwner->m_stride * m_pOwner->m_vertexCount) : 0;
 		return;
 	}
 

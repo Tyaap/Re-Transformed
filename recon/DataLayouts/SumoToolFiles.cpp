@@ -1,66 +1,13 @@
 // SumoToolFiles.cpp: the classes the SumoTool files (.stz bundles, .rel relocations) hold as they are: each chunk is used where
 // it was loaded and its pointers relocated (SiffLoader).
-// Changing one of these sizes or member offsets breaks reading that data.
+// Changing one of these sizes or member offsets breaks reading that data. Most classes with pointers are checked in DataConvert's SumoToolLayouts.cpp.
 
 #include <stddef.h>
 
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffFont.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffKeyFrame.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffQuickLookup.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffStringTable.h"
-#include "Libraries/SeSumoTool/SumoToolEm/ST_EmTexture.h"
-
-// Libraries/SeSumoTool/SumoTool/Siff/SiffFont.h
-static_assert(sizeof(Siff::Font::FontData) == 0x28, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_hash) == 0x0, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_glyphCount) == 0x4, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_kerningCount) == 0x6, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_pDisplacements) == 0x8, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_pKerningDisplacements) == 0xC, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_pGlyphs) == 0x10, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_pKerningPairs) == 0x14, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_unknown18) == 0x18, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_lineHeight) == 0x1C, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_scaleX) == 0x20, "layout of Siff::Font::FontData");
-static_assert(offsetof(Siff::Font::FontData, m_scaleY) == 0x24, "layout of Siff::Font::FontData");
-static_assert(sizeof(Siff::Font::Glyph) == 0x24, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_pageHash) == 0x0, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_pTexture) == 0x0, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_x) == 0x4, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_u0) == 0x4, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_y) == 0x8, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_v0) == 0x8, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_width) == 0xC, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_u1) == 0xC, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_height) == 0x10, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_v1) == 0x10, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_quadWidth) == 0x14, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_quadHeight) == 0x16, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_code) == 0x18, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_bearingX) == 0x1A, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_advance) == 0x1C, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_bearingY) == 0x1E, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_flags) == 0x20, "layout of Siff::Font::Glyph");
-static_assert(offsetof(Siff::Font::Glyph, m_pad22) == 0x22, "layout of Siff::Font::Glyph");
-static_assert(sizeof(Siff::Font::Header) == 0x14, "layout of Siff::Font::Header");
-static_assert(offsetof(Siff::Font::Header, m_pNext) == 0x0, "layout of Siff::Font::Header");
-static_assert(offsetof(Siff::Font::Header, m_pPrevious) == 0x4, "layout of Siff::Font::Header");
-static_assert(offsetof(Siff::Font::Header, m_fontCount) == 0x8, "layout of Siff::Font::Header");
-static_assert(offsetof(Siff::Font::Header, m_pDisplacements) == 0xC, "layout of Siff::Font::Header");
-static_assert(offsetof(Siff::Font::Header, m_ppFonts) == 0x10, "layout of Siff::Font::Header");
 
 // Libraries/SeSumoTool/SumoTool/Siff/SiffKeyFrame.h
-static_assert(sizeof(CKeyFrameChunk) == 0x18, "layout of CKeyFrameChunk");
-static_assert(offsetof(CKeyFrameChunk, m_count) == 0x0, "layout of CKeyFrameChunk");
-static_assert(offsetof(CKeyFrameChunk, m_entries) == 0x4, "layout of CKeyFrameChunk");
-static_assert(sizeof(CKeyFrameEntry) == 0x14, "layout of CKeyFrameEntry");
-static_assert(offsetof(CKeyFrameEntry, m_hash) == 0x0, "layout of CKeyFrameEntry");
-static_assert(offsetof(CKeyFrameEntry, m_pFrames) == 0x4, "layout of CKeyFrameEntry");
-static_assert(offsetof(CKeyFrameEntry, m_pGouraudFrames) == 0x4, "layout of CKeyFrameEntry");
-static_assert(offsetof(CKeyFrameEntry, m_count) == 0x8, "layout of CKeyFrameEntry");
-static_assert(offsetof(CKeyFrameEntry, m_pad0A) == 0xA, "layout of CKeyFrameEntry");
-static_assert(offsetof(CKeyFrameEntry, m_width) == 0xC, "layout of CKeyFrameEntry");
-static_assert(offsetof(CKeyFrameEntry, m_height) == 0x10, "layout of CKeyFrameEntry");
 static_assert(sizeof(Siff::KeyFrame::GouraudKeyFrameData) == 0x38, "layout of Siff::KeyFrame::GouraudKeyFrameData");
 static_assert(offsetof(Siff::KeyFrame::GouraudKeyFrameData, m_cornerColours) == 0x28, "layout of Siff::KeyFrame::GouraudKeyFrameData");
 static_assert(sizeof(Siff::KeyFrame::KeyFrameData) == 0x28, "layout of Siff::KeyFrame::KeyFrameData");
@@ -79,132 +26,14 @@ static_assert(offsetof(Siff::KeyFrame::KeyFrameData, m_unknown1C) == 0x1C, "layo
 static_assert(offsetof(Siff::KeyFrame::KeyFrameData, m_visible) == 0x1E, "layout of Siff::KeyFrame::KeyFrameData");
 static_assert(offsetof(Siff::KeyFrame::KeyFrameData, m_rotation) == 0x20, "layout of Siff::KeyFrame::KeyFrameData");
 static_assert(offsetof(Siff::KeyFrame::KeyFrameData, m_z) == 0x24, "layout of Siff::KeyFrame::KeyFrameData");
-static_assert(sizeof(Siff::Object::CallbackObject) == 0x4C, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_keyFrameHash) == 0x0, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_parentId) == 0x4, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_targetId) == 0x8, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_pKeyFrames) == 0xC, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_pParent) == 0x10, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_pTarget) == 0x14, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_style) == 0x18, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_layer) == 0x1C, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_originX) == 0x20, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_originY) == 0x24, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_callbackKey) == 0x28, "layout of Siff::Object::CallbackObject");
-static_assert(offsetof(Siff::Object::CallbackObject, m_texCoords) == 0x2C, "layout of Siff::Object::CallbackObject");
 static_assert(sizeof(Siff::Object::CallbackObject::TexCoord) == 0x8, "layout of Siff::Object::CallbackObject::TexCoord");
 static_assert(offsetof(Siff::Object::CallbackObject::TexCoord, m_u) == 0x0, "layout of Siff::Object::CallbackObject::TexCoord");
 static_assert(offsetof(Siff::Object::CallbackObject::TexCoord, m_v) == 0x4, "layout of Siff::Object::CallbackObject::TexCoord");
-static_assert(sizeof(Siff::Object::GouraudObject) == 0x28, "layout of Siff::Object::GouraudObject");
-static_assert(offsetof(Siff::Object::GouraudObject, m_keyFrameHash) == 0x0, "layout of Siff::Object::GouraudObject");
-static_assert(offsetof(Siff::Object::GouraudObject, m_parentId) == 0x4, "layout of Siff::Object::GouraudObject");
-static_assert(offsetof(Siff::Object::GouraudObject, m_targetId) == 0x8, "layout of Siff::Object::GouraudObject");
-static_assert(offsetof(Siff::Object::GouraudObject, m_pKeyFrames) == 0xC, "layout of Siff::Object::GouraudObject");
-static_assert(offsetof(Siff::Object::GouraudObject, m_pParent) == 0x10, "layout of Siff::Object::GouraudObject");
-static_assert(offsetof(Siff::Object::GouraudObject, m_pTarget) == 0x14, "layout of Siff::Object::GouraudObject");
-static_assert(offsetof(Siff::Object::GouraudObject, m_style) == 0x18, "layout of Siff::Object::GouraudObject");
-static_assert(offsetof(Siff::Object::GouraudObject, m_layer) == 0x1C, "layout of Siff::Object::GouraudObject");
-static_assert(offsetof(Siff::Object::GouraudObject, m_originX) == 0x20, "layout of Siff::Object::GouraudObject");
-static_assert(offsetof(Siff::Object::GouraudObject, m_originY) == 0x24, "layout of Siff::Object::GouraudObject");
-static_assert(sizeof(Siff::Object::GroupObject) == 0x24, "layout of Siff::Object::GroupObject");
-static_assert(offsetof(Siff::Object::GroupObject, m_keyFrameHash) == 0x0, "layout of Siff::Object::GroupObject");
-static_assert(offsetof(Siff::Object::GroupObject, m_parentId) == 0x4, "layout of Siff::Object::GroupObject");
-static_assert(offsetof(Siff::Object::GroupObject, m_pKeyFrames) == 0x8, "layout of Siff::Object::GroupObject");
-static_assert(offsetof(Siff::Object::GroupObject, m_pParent) == 0xC, "layout of Siff::Object::GroupObject");
-static_assert(offsetof(Siff::Object::GroupObject, m_layer) == 0x10, "layout of Siff::Object::GroupObject");
-static_assert(offsetof(Siff::Object::GroupObject, m_originX) == 0x14, "layout of Siff::Object::GroupObject");
-static_assert(offsetof(Siff::Object::GroupObject, m_originY) == 0x18, "layout of Siff::Object::GroupObject");
-static_assert(offsetof(Siff::Object::GroupObject, m_childCount) == 0x1C, "layout of Siff::Object::GroupObject");
-static_assert(offsetof(Siff::Object::GroupObject, m_childIds) == 0x20, "layout of Siff::Object::GroupObject");
-static_assert(sizeof(Siff::Object::Header) == 0x14, "layout of Siff::Object::Header");
-static_assert(offsetof(Siff::Object::Header, m_pNext) == 0x0, "layout of Siff::Object::Header");
-static_assert(offsetof(Siff::Object::Header, m_pPrevious) == 0x4, "layout of Siff::Object::Header");
-static_assert(offsetof(Siff::Object::Header, m_count) == 0x8, "layout of Siff::Object::Header");
-static_assert(offsetof(Siff::Object::Header, m_pDisplacements) == 0xC, "layout of Siff::Object::Header");
-static_assert(offsetof(Siff::Object::Header, m_pEntries) == 0x10, "layout of Siff::Object::Header");
-static_assert(sizeof(Siff::Object::MarkerObject) == 0x14, "layout of Siff::Object::MarkerObject");
-static_assert(offsetof(Siff::Object::MarkerObject, m_keyFrameHash) == 0x0, "layout of Siff::Object::MarkerObject");
-static_assert(offsetof(Siff::Object::MarkerObject, m_targetId) == 0x4, "layout of Siff::Object::MarkerObject");
-static_assert(offsetof(Siff::Object::MarkerObject, m_pKeyFrames) == 0x8, "layout of Siff::Object::MarkerObject");
-static_assert(offsetof(Siff::Object::MarkerObject, m_pTarget) == 0xC, "layout of Siff::Object::MarkerObject");
-static_assert(offsetof(Siff::Object::MarkerObject, m_layer) == 0x10, "layout of Siff::Object::MarkerObject");
-static_assert(sizeof(Siff::Object::MessageBoxObject) == 0x6C, "layout of Siff::Object::MessageBoxObject");
-static_assert(offsetof(Siff::Object::MessageBoxObject, m_keyFrameHash) == 0x0, "layout of Siff::Object::MessageBoxObject");
-static_assert(offsetof(Siff::Object::MessageBoxObject, m_parentId) == 0x4, "layout of Siff::Object::MessageBoxObject");
-static_assert(offsetof(Siff::Object::MessageBoxObject, m_pKeyFrames) == 0x8, "layout of Siff::Object::MessageBoxObject");
-static_assert(offsetof(Siff::Object::MessageBoxObject, m_pParent) == 0xC, "layout of Siff::Object::MessageBoxObject");
-static_assert(offsetof(Siff::Object::MessageBoxObject, m_unknown10) == 0x10, "layout of Siff::Object::MessageBoxObject");
-static_assert(offsetof(Siff::Object::MessageBoxObject, m_linkedId) == 0x3C, "layout of Siff::Object::MessageBoxObject");
-static_assert(offsetof(Siff::Object::MessageBoxObject, m_unknown40) == 0x40, "layout of Siff::Object::MessageBoxObject");
-static_assert(offsetof(Siff::Object::MessageBoxObject, m_pLinked) == 0x64, "layout of Siff::Object::MessageBoxObject");
-static_assert(offsetof(Siff::Object::MessageBoxObject, m_layer) == 0x68, "layout of Siff::Object::MessageBoxObject");
-static_assert(sizeof(Siff::Object::PointerAreaObject) == 0x14, "layout of Siff::Object::PointerAreaObject");
-static_assert(offsetof(Siff::Object::PointerAreaObject, m_keyFrameHash) == 0x0, "layout of Siff::Object::PointerAreaObject");
-static_assert(offsetof(Siff::Object::PointerAreaObject, m_pKeyFrames) == 0x4, "layout of Siff::Object::PointerAreaObject");
-static_assert(offsetof(Siff::Object::PointerAreaObject, m_layer) == 0x8, "layout of Siff::Object::PointerAreaObject");
-static_assert(offsetof(Siff::Object::PointerAreaObject, m_originX) == 0xC, "layout of Siff::Object::PointerAreaObject");
-static_assert(offsetof(Siff::Object::PointerAreaObject, m_originY) == 0x10, "layout of Siff::Object::PointerAreaObject");
-static_assert(sizeof(Siff::Object::SceneDefinition) == 0x18, "layout of Siff::Object::SceneDefinition");
-static_assert(offsetof(Siff::Object::SceneDefinition, m_hash) == 0x0, "layout of Siff::Object::SceneDefinition");
-static_assert(offsetof(Siff::Object::SceneDefinition, m_objectCount) == 0x4, "layout of Siff::Object::SceneDefinition");
-static_assert(offsetof(Siff::Object::SceneDefinition, m_fitMode) == 0x8, "layout of Siff::Object::SceneDefinition");
-static_assert(offsetof(Siff::Object::SceneDefinition, m_pObjects) == 0xC, "layout of Siff::Object::SceneDefinition");
-static_assert(offsetof(Siff::Object::SceneDefinition, m_width) == 0x10, "layout of Siff::Object::SceneDefinition");
-static_assert(offsetof(Siff::Object::SceneDefinition, m_height) == 0x14, "layout of Siff::Object::SceneDefinition");
-static_assert(sizeof(Siff::Object::SceneLibrary) == 0x1C, "layout of Siff::Object::SceneLibrary");
-static_assert(offsetof(Siff::Object::SceneLibrary, m_sceneCount) == 0x0, "layout of Siff::Object::SceneLibrary");
-static_assert(offsetof(Siff::Object::SceneLibrary, m_scenes) == 0x4, "layout of Siff::Object::SceneLibrary");
-static_assert(sizeof(Siff::Object::SceneObject) == 0x8, "layout of Siff::Object::SceneObject");
-static_assert(offsetof(Siff::Object::SceneObject, m_pEntry) == 0x0, "layout of Siff::Object::SceneObject");
-static_assert(offsetof(Siff::Object::SceneObject, m_pObject) == 0x4, "layout of Siff::Object::SceneObject");
+static_assert(sizeof(void*) != 4 || sizeof(Siff::Object::SceneObject) == 0x8, "layout of Siff::Object::SceneObject");
+static_assert(sizeof(void*) != 4 || offsetof(Siff::Object::SceneObject, m_pEntry) == 0x0, "layout of Siff::Object::SceneObject");
+static_assert(sizeof(void*) != 4 || offsetof(Siff::Object::SceneObject, m_pObject) == 0x4, "layout of Siff::Object::SceneObject");
 static_assert(sizeof(Siff::Object::SceneObjectRef) == 0x4, "layout of Siff::Object::SceneObjectRef");
 static_assert(offsetof(Siff::Object::SceneObjectRef, m_id) == 0x0, "layout of Siff::Object::SceneObjectRef");
-static_assert(sizeof(Siff::Object::ScissorObject) == 0x10, "layout of Siff::Object::ScissorObject");
-static_assert(offsetof(Siff::Object::ScissorObject, m_keyFrameHash) == 0x0, "layout of Siff::Object::ScissorObject");
-static_assert(offsetof(Siff::Object::ScissorObject, m_pKeyFrames) == 0x4, "layout of Siff::Object::ScissorObject");
-static_assert(offsetof(Siff::Object::ScissorObject, m_originX) == 0x8, "layout of Siff::Object::ScissorObject");
-static_assert(offsetof(Siff::Object::ScissorObject, m_originY) == 0xC, "layout of Siff::Object::ScissorObject");
-static_assert(sizeof(Siff::Object::TableEntry) == 0x10, "layout of Siff::Object::TableEntry");
-static_assert(offsetof(Siff::Object::TableEntry, m_id) == 0x0, "layout of Siff::Object::TableEntry");
-static_assert(offsetof(Siff::Object::TableEntry, m_type) == 0x4, "layout of Siff::Object::TableEntry");
-static_assert(offsetof(Siff::Object::TableEntry, m_pData) == 0x8, "layout of Siff::Object::TableEntry");
-static_assert(offsetof(Siff::Object::TableEntry, m_pLoadSet) == 0xC, "layout of Siff::Object::TableEntry");
-static_assert(sizeof(Siff::Object::TextObject) == 0x44, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_fontHash) == 0x0, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_stringHash) == 0x4, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_keyFrameHash) == 0x8, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_parentId) == 0xC, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_targetId) == 0x10, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_pFont) == 0x14, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_pString) == 0x18, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_pKeyFrames) == 0x1C, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_pParent) == 0x20, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_pTarget) == 0x24, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_alignment) == 0x28, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_wrap) == 0x2A, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_shrinkToFit) == 0x2B, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_fitWidth) == 0x2C, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_unknown30) == 0x30, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_style) == 0x34, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_layer) == 0x38, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_originX) == 0x3C, "layout of Siff::Object::TextObject");
-static_assert(offsetof(Siff::Object::TextObject, m_originY) == 0x40, "layout of Siff::Object::TextObject");
-static_assert(sizeof(Siff::Object::TextureObject) == 0x3C, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_textureHash) == 0x0, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_secondTextureHash) == 0x4, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_keyFrameHash) == 0x8, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_parentId) == 0xC, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_targetId) == 0x10, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_pTexture) == 0x14, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_pSecondTexture) == 0x18, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_pKeyFrames) == 0x1C, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_pParent) == 0x20, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_pTarget) == 0x24, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_unknown28) == 0x28, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_style) == 0x2C, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_layer) == 0x30, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_originX) == 0x34, "layout of Siff::Object::TextureObject");
-static_assert(offsetof(Siff::Object::TextureObject, m_originY) == 0x38, "layout of Siff::Object::TextureObject");
 static_assert(sizeof(SiffColour) == 0x4, "layout of SiffColour");
 static_assert(offsetof(SiffColour, m_red) == 0x0, "layout of SiffColour");
 static_assert(offsetof(SiffColour, m_green) == 0x1, "layout of SiffColour");
@@ -213,18 +42,7 @@ static_assert(offsetof(SiffColour, m_alpha) == 0x3, "layout of SiffColour");
 static_assert(offsetof(SiffColour, m_value) == 0x0, "layout of SiffColour");
 
 // Libraries/SeSumoTool/SumoTool/Siff/SiffQuickLookup.h
-static_assert(sizeof(Siff::QuickLookup::Header) == 0xC, "layout of Siff::QuickLookup::Header");
-static_assert(offsetof(Siff::QuickLookup::Header, m_pNext) == 0x0, "layout of Siff::QuickLookup::Header");
-static_assert(offsetof(Siff::QuickLookup::Header, m_pPrevious) == 0x4, "layout of Siff::QuickLookup::Header");
-static_assert(offsetof(Siff::QuickLookup::Header, m_pTable) == 0x8, "layout of Siff::QuickLookup::Header");
-
-// Libraries/SeSumoTool/SumoTool/Siff/SiffStringTable.h
-static_assert(sizeof(Siff::Text::Header) == 0x14, "layout of Siff::Text::Header");
-static_assert(offsetof(Siff::Text::Header, m_pNext) == 0x0, "layout of Siff::Text::Header");
-static_assert(offsetof(Siff::Text::Header, m_pPrevious) == 0x4, "layout of Siff::Text::Header");
-static_assert(offsetof(Siff::Text::Header, m_buckets) == 0x8, "layout of Siff::Text::Header");
-static_assert(offsetof(Siff::Text::Header, m_pStarts) == 0xC, "layout of Siff::Text::Header");
-static_assert(offsetof(Siff::Text::Header, m_pEntries) == 0x10, "layout of Siff::Text::Header");
-static_assert(sizeof(SiffStringEntry) == 0x8, "layout of SiffStringEntry");
-static_assert(offsetof(SiffStringEntry, m_hash) == 0x0, "layout of SiffStringEntry");
-static_assert(offsetof(SiffStringEntry, m_pString) == 0x4, "layout of SiffStringEntry");
+static_assert(sizeof(void*) != 4 || sizeof(Siff::QuickLookup::Header) == 0xC, "layout of Siff::QuickLookup::Header");
+static_assert(sizeof(void*) != 4 || offsetof(Siff::QuickLookup::Header, m_pNext) == 0x0, "layout of Siff::QuickLookup::Header");
+static_assert(sizeof(void*) != 4 || offsetof(Siff::QuickLookup::Header, m_pPrevious) == 0x4, "layout of Siff::QuickLookup::Header");
+static_assert(sizeof(void*) != 4 || offsetof(Siff::QuickLookup::Header, m_pTable) == 0x8, "layout of Siff::QuickLookup::Header");

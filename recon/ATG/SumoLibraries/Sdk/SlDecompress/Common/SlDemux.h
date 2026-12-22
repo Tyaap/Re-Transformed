@@ -11,7 +11,7 @@ public:
 	SlDemux();
 	~SlDemux();
 	void Reset(SlDecompBufferSet* set, bool temporary, unsigned int records);
-	static void* operator new(unsigned int size);
+	static void* operator new(size_t size);
 	static void operator delete(void* memory);
 	void CleanUp();  // 0x00418E30
 	int ProcessHeader(const unsigned char*, unsigned int);  // 0x00418F00

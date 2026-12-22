@@ -220,11 +220,11 @@ namespace HUD
 		}
 	}
 
-	void HUDObject_NameTagGroup::SetTagValues(unsigned int index, int info, int name)
+	void HUDObject_NameTagGroup::SetTagValues(unsigned int index, RacerInfo* info, const char* name)
 	{
 		if (static_cast<int>(index) >= 0 && index < kNumTags)
 		{
-			m_tags[index]->SetRacerInfo(info, reinterpret_cast<const char*>(name));
+			m_tags[index]->SetRacerInfo(info, name);
 		}
 	}
 

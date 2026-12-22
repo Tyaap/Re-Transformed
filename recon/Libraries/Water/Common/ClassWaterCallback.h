@@ -26,7 +26,7 @@ public:
 	Method m_method;
 };
 
-// a task's header: its data follows the callback and the whole task is 0x20 bytes
+// a task's header (16 bytes): its data follows the callback
 struct ClassWaterTaskHeader
 {
 	union
@@ -35,14 +35,18 @@ struct ClassWaterTaskHeader
 		void* m_pData;  // with kClassWaterTask_External in m_size: the callback gets this instead
 	};
 	unsigned int m_size;
-	unsigned int m_reserved[2];
+	unsigned int m_reserved[sizeof(void*) == 8 ? 1 : 2];
 };
+static_assert(sizeof(ClassWaterTaskHeader) == 16, "a task's data is 16-byte aligned");
 
-// the 0x10 bytes a task keeps for its callback (the callback's data, when it has any, follows)
+// the room a task keeps for its callback (the callback's data, when it has any, follows)
 struct ClassWaterCallbackSlot
 {
-	unsigned int m_words[4];
+	void* m_words[4];
 };
+
+// a task without data
+const unsigned int kClassWaterTask_Size = sizeof(ClassWaterTaskHeader) + sizeof(ClassWaterCallbackSlot);
 
 const unsigned int kClassWaterTask_External = 0x80000000;
 
@@ -50,9 +54,10 @@ const unsigned int kClassWaterTask_External = 0x80000000;
 template <class T>
 inline void QueueClassWaterObjectTask(WaterManager* manager, T* object, typename ClassWaterCallback<T>::Method method, void* data)
 {
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(32));
+	const WaterTaskLock lock;
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(kClassWaterTask_Size));
 	new (header + 1) ClassWaterCallback<T>(object, method);
-	header->m_size = kClassWaterTask_External | 0x20;
+	header->m_size = kClassWaterTask_External | kClassWaterTask_Size;
 	header->m_pData = data;
 }
 
@@ -60,8 +65,9 @@ inline void QueueClassWaterObjectTask(WaterManager* manager, T* object, typename
 template <class T>
 inline void QueueClassWaterTask(WaterManager* manager, T* object, typename ClassWaterCallback<T>::Method method)
 {
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(32));
+	const WaterTaskLock lock;
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(kClassWaterTask_Size));
 	new (header + 1) ClassWaterCallback<T>(object, method);
-	header->m_dataOffset = 16;
-	header->m_size = 32;
+	header->m_dataOffset = sizeof(ClassWaterCallbackSlot);
+	header->m_size = kClassWaterTask_Size;
 }

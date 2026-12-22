@@ -2,11 +2,15 @@
 <!-- Compiler settings every project of the game shares (imported by each .vcxproj). The original game was built
      with Visual C++ 2010; the code builds with the current toolset (v145, Visual Studio 2026) with these: -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- the x64 build goes to its own folder, build\PcDx9_x64 -->
+  <PropertyGroup>
+    <SartPlatformSuffix Condition="'$(Platform)'=='x64'">_x64</SartPlatformSuffix>
+  </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
       <!-- x87 floating point, as Visual C++ 2010 compiled the game by default (no SSE2 code generation): the
-           physics depends on its precision -->
-      <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
+           physics depends on its precision. x64 has SSE2 only -->
+      <EnableEnhancedInstructionSet Condition="'$(Platform)'!='x64'">NoExtensions</EnableEnhancedInstructionSet>
       <!-- /Zc:sizedDealloc-: the engine's aligned new, operator new(size_t size, size_t alignment) ("new (16) T"),
            pairs with operator delete(void*, size_t), which C++14 would take for the sized usual delete (C2956)
            /Zc:threadSafeInit-: function-local statics initialised as in Visual C++ 2010 (no thread-safety guard) -->

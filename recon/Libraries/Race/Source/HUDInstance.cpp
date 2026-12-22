@@ -578,7 +578,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			}
 			else if (params[1].m_int == 1)
 			{
-				const HUD::MsgParam message[2] = { HUD::MsgParam(params[2].m_float), HUD::MsgParam(1.5f) };
+				const HUD::MsgParam message[2] = { HUD::MsgParam(params[2].m_string), HUD::MsgParam(1.5f) };
 				RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_SCORING_MOVE_QUEUE, m_viewport, message, 2);
 			}
 		}
@@ -1760,7 +1760,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD::HUDObject_NameTagGroup* const tags = static_cast<HUD::HUDObject_NameTagGroup*>(m_elements[HUDElement_NameTags]);
 			if (tags != 0 && tags->m_on != 0)
 			{
-				tags->SetTagValues(params[0].m_int, params[1].m_int, params[2].m_int);
+				tags->SetTagValues(params[0].m_int, params[1].m_pRacerInfo, params[2].m_string);
 			}
 		}
 		break;

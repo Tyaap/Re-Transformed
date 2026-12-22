@@ -51,7 +51,7 @@ inline void operator delete(void* memory, unsigned int) noexcept
 #endif
 
 // the matching operator new: Alloc(size, 4, 0, 0)
-inline void* operator new(unsigned int size)
+inline void* operator new(size_t size)
 {
 	if (g_pGlobalAllocator == 0)
 	{
@@ -61,7 +61,7 @@ inline void* operator new(unsigned int size)
 }
 
 // array new: Alloc(size, 4, 1, 0) (e.g. CSizedStringGen's text buffer)
-inline void* operator new[](unsigned int size)
+inline void* operator new[](size_t size)
 {
 	if (g_pGlobalAllocator == 0)
 	{
@@ -72,7 +72,7 @@ inline void* operator new[](unsigned int size)
 
 // aligned new: Alloc(size, alignment, 0, 0) (the scene graph's nodes, 0x10, e.g.
 // SeCreateNode<TriggerPhantomInstanceNode>)
-inline void* operator new(unsigned int size, unsigned int alignment)
+inline void* operator new(size_t size, unsigned int alignment)
 {
 	if (g_pGlobalAllocator == 0)
 	{
@@ -95,7 +95,7 @@ inline void operator delete(void* memory, unsigned int) SL_NOEXCEPT
 
 // aligned array new: Alloc(size, alignment, 1, 0) (the scene graph's node pointer
 // arrays, 0x20); the element count is checked for overflow as for any new[]
-inline void* operator new[](unsigned int size, unsigned int alignment)
+inline void* operator new[](size_t size, unsigned int alignment)
 {
 	if (g_pGlobalAllocator == 0)
 	{

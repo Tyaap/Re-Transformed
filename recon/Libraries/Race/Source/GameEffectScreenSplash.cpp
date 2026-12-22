@@ -67,8 +67,6 @@ namespace
 
 	typedef SlResPtr<SlMaterial2> MaterialRef;
 
-	const unsigned int kSecondPassTaskSize = 0x10C;
-
 	const unsigned int kSplashTextureSlots = 8;
 }
 
@@ -606,7 +604,7 @@ void ScreenSplashSgNode::OnTrigger()
 
 SlSceneRef<SlSecondPassTask> SlSecondPassTask_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(kSecondPassTaskSize, 16);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSecondPassTask), 16);
 	return SlSceneRef<SlSecondPassTask>(new (memory) SlSecondPassTask());
 }
 

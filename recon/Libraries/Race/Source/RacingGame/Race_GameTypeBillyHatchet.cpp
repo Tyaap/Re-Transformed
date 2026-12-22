@@ -631,7 +631,7 @@ void BallPhysics::SetBall(float radius)  // 0x0079D130
 	sphere->m_radius = radius;
 	sphere->m_collisionType = CollisionTypes_Racer;
 	sphere->m_collisionFlags = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Racer | CollisionTypes_PursuitVehicle | CollisionTypes_Trigger;
-	void* const groupMemory = SlPhysicsAllocator::ms_pAllocateFunc(288, 16);
+	void* const groupMemory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCollShapeGroup), 16);
 	SlCollShapeGroup* const group = new (groupMemory) SlCollShapeGroup();
 	if (group == 0)
 	{

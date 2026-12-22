@@ -589,11 +589,11 @@ void NovicePilotsAid::RenderDebug()
 	const unsigned int count = ms_uNumDebugMarkers;
 	unsigned int* const colours = static_cast<unsigned int*>(_alloca(count * 3 * sizeof(unsigned int)));
 	SlSimdMath::SlVector4* const vertices = reinterpret_cast<SlSimdMath::SlVector4*>(
-		(reinterpret_cast<unsigned int>(_alloca(count * 3 * 0x10 + 0x10)) + 0xF) & ~0xFu);
+		(reinterpret_cast<size_t>(_alloca(count * 3 * 0x10 + 0x10)) + 0xF) & ~static_cast<size_t>(0xF));
 	SlSimdMath::SlVector4* const positions = reinterpret_cast<SlSimdMath::SlVector4*>(
-		(reinterpret_cast<unsigned int>(_alloca((count + 1) * 0x10)) + 0xF) & ~0xFu);
+		(reinterpret_cast<size_t>(_alloca((count + 1) * 0x10)) + 0xF) & ~static_cast<size_t>(0xF));
 	unsigned int* const indices = reinterpret_cast<unsigned int*>(
-		(reinterpret_cast<unsigned int>(_alloca(count * 4 + 0x10)) + 0xF) & ~0xFu);
+		(reinterpret_cast<size_t>(_alloca(count * 4 + 0x10)) + 0xF) & ~static_cast<size_t>(0xF));
 	if (g_NovicePilotsAid_useRouteMarkers != 0)
 	{
 		GetRouteMarkers(positions, indices, count);
@@ -673,9 +673,9 @@ void NovicePilotsAid::UpdateMarkers()
 		{
 			// both scratch arrays on the stack, 16-aligned by hand
 			SlSimdMath::SlVector4* const positions = reinterpret_cast<SlSimdMath::SlVector4*>(
-				(reinterpret_cast<unsigned int>(_alloca(kNumMarkers * sizeof(SlSimdMath::SlVector4) + 16)) + 15) & 0xFFFFFFF0);
+				(reinterpret_cast<size_t>(_alloca(kNumMarkers * sizeof(SlSimdMath::SlVector4) + 16)) + 15) & ~static_cast<size_t>(15));
 			unsigned int* const indices = reinterpret_cast<unsigned int*>(
-				(reinterpret_cast<unsigned int>(_alloca(kNumMarkers * sizeof(unsigned int) + 16)) + 15) & 0xFFFFFFF0);
+				(reinterpret_cast<size_t>(_alloca(kNumMarkers * sizeof(unsigned int) + 16)) + 15) & ~static_cast<size_t>(15));
 			GenerateEvenlySpacedMarkers(positions, indices, kNumMarkers);
 			for (unsigned int i = 0; i < kNumMarkers; ++i)
 			{

@@ -49,7 +49,7 @@ extern "C"
 {
 	int g_sjcrs_InitCount;  // 0x00DFD3C4
 	unsigned int g_sjcrs_Owner;  // 0x00DFD3BC
-	unsigned char g_sjcrs_LockWork[0x1C];  // 0x00DFD39C
+	unsigned char g_sjcrs_LockWork[kCriCrsWorkSize];  // 0x00DFD39C
 }
 
 extern "C"

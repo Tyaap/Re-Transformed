@@ -30,5 +30,5 @@ public:
 	int m_readStatus; // +0x30
 
 	static void* Create(_criheap_struct*);  // 0x008FF230
-	int parsePath(char*, unsigned long*, long long*);  // 0x008FF280
+	int parsePath(char*, size_t*, long long*);  // 0x008FF280
 };

@@ -1,17 +1,21 @@
 #pragma once
+#include <stddef.h>
 
 namespace SlSimdMath { class SlVector4; }
+
+// a graph's node: a number its INavigable gives meaning to (NavigablePathInstance's are the nodes' addresses)
+typedef size_t NavNodeId;
 
 class INavigable
 {
 public:
 	virtual ~INavigable(); // 0x0044AB40
 	virtual int GetNumNodes() const = 0;
-	virtual int GetNumConnections(unsigned int) const = 0;
-	virtual unsigned int GetConnection(unsigned int, unsigned int) const = 0;
-	virtual float EstimateCost(unsigned int, unsigned int) const = 0;
-	virtual unsigned int GetNearestNode(SlSimdMath::SlVector4&, unsigned int) const = 0;
-	virtual float GetCost(unsigned int, unsigned int, unsigned int) const = 0;
+	virtual int GetNumConnections(NavNodeId) const = 0;
+	virtual NavNodeId GetConnection(NavNodeId, unsigned int) const = 0;
+	virtual float EstimateCost(NavNodeId, NavNodeId) const = 0;
+	virtual NavNodeId GetNearestNode(SlSimdMath::SlVector4&, unsigned int) const = 0;
+	virtual float GetCost(NavNodeId, NavNodeId, NavNodeId) const = 0;
 };
 
 #include "SeCore/Common/SePtr.h"
@@ -123,21 +127,21 @@ class NavigablePathInstance : public INavigable
 public:
 	virtual ~NavigablePathInstance() {} // 0x0044AB40
 	virtual int GetNumNodes() const override; // 0x0044B6E0
-	virtual int GetNumConnections(unsigned int) const override; // 0x0044B2D0
-	virtual unsigned int GetConnection(unsigned int, unsigned int) const override; // 0x0044B2F0
-	virtual float EstimateCost(unsigned int, unsigned int) const override; // 0x0044B370
-	virtual unsigned int GetNearestNode(SlSimdMath::SlVector4&, unsigned int) const override; // 0x0044B650
-	virtual float GetCost(unsigned int, unsigned int, unsigned int) const override; // 0x0044B3F0
+	virtual int GetNumConnections(NavNodeId) const override; // 0x0044B2D0
+	virtual NavNodeId GetConnection(NavNodeId, unsigned int) const override; // 0x0044B2F0
+	virtual float EstimateCost(NavNodeId, NavNodeId) const override; // 0x0044B370
+	virtual NavNodeId GetNearestNode(SlSimdMath::SlVector4&, unsigned int) const override; // 0x0044B650
+	virtual float GetCost(NavNodeId, NavNodeId, NavNodeId) const override; // 0x0044B3F0
 
 	static NavigablePathInstance s_NavPath;  // 0x00BC1B8C
 
-	NavPathNodeInstanceNode* GetNode(unsigned int) const;  // 0x0044B230
-	unsigned int GetNodeId(NavPathNodeInstanceNode * node) const
+	NavPathNodeInstanceNode* GetNode(NavNodeId) const;  // 0x0044B230
+	NavNodeId GetNodeId(NavPathNodeInstanceNode * node) const
 	{
-		return m_pPath != 0 ? reinterpret_cast<unsigned int>(node) : 0;
+		return m_pPath != 0 ? reinterpret_cast<NavNodeId>(node) : 0;
 	}
-	const SlSimdMath::SlVector4& GetNodePos(unsigned int) const;  // 0x0044B250
-	float GetNodeRadius(unsigned int) const;  // 0x0044B2A0
+	const SlSimdMath::SlVector4& GetNodePos(NavNodeId) const;  // 0x0044B250
+	float GetNodeRadius(NavNodeId) const;  // 0x0044B2A0
 
 	NavPathInstanceNode* m_pPath; // +0x4
 };

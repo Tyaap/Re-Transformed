@@ -103,7 +103,7 @@ extern "C"
 			else
 			{
 				g_crivmpv_MpvWorkCount = g_crivmpv_usr_max_mpvhn * 4;
-				g_crivmpv_MpvWork = reinterpret_cast<char*>((reinterpret_cast<unsigned int>(g_crivmpv_usr_workptr) + 3) & ~3u);
+				g_crivmpv_MpvWork = reinterpret_cast<char*>((reinterpret_cast<size_t>(g_crivmpv_usr_workptr) + 3) & ~static_cast<size_t>(3));
 			}
 			SJRBF_Init();
 			SJMEM_Init();
@@ -718,7 +718,7 @@ extern "C"
 
 	// the next decoded frame looked at, its planes described (in the pool's layout); it stays in the
 	// pool
-	unsigned int crivmpv_PeekFrame(CriVmpv* vmpv, CriMvFrameInfo* info)
+	size_t crivmpv_PeekFrame(CriVmpv* vmpv, CriMvFrameInfo* info)
 	{
 		if (vmpv->m_stopRequested == 1 || vmpv->m_state != 2 || criSj_GetTotalSize(vmpv->m_framePool, 1) == 0)
 		{
@@ -741,8 +741,8 @@ extern "C"
 		const unsigned int rows = (height + 0x1F) >> 5;
 		info->m_planes[0].m_pitch = static_cast<unsigned int>(static_cast<short>(lumaColumns << 7));
 		const int chromaPitch = static_cast<short>(chromaColumns << 7);
-		const unsigned int image = info->m_imageAddress;
-		const unsigned int cb = rows * lumaColumns * 0x1000 + image;
+		const size_t image = info->m_imageAddress;
+		const size_t cb = rows * lumaColumns * 0x1000 + image;
 		info->m_planes[1].m_address = cb;
 		info->m_planes[0].m_width = width;
 		info->m_planes[0].m_height = height;
@@ -760,7 +760,7 @@ extern "C"
 	}
 
 	// the next decoded frame held for the caller, its planes described (in the pool's layout)
-	unsigned int crivmpv_HoldFrame(CriVmpv* vmpv, CriMvFrameInfo* info)
+	size_t crivmpv_HoldFrame(CriVmpv* vmpv, CriMvFrameInfo* info)
 	{
 		if (vmpv->m_stopRequested != 1 && vmpv->m_state == 2 && criSj_GetTotalSize(vmpv->m_framePool, 1) != 0 && vmpv->m_pending.m_data == 0)
 		{
@@ -782,7 +782,7 @@ extern "C"
 				const int chromaPitch = static_cast<short>(chromaColumns << 7);
 				info->m_planes[0].m_width = width;
 				info->m_planes[0].m_height = height;
-				const unsigned int cb = rows * lumaColumns * 0x1000 + info->m_imageAddress;
+				const size_t cb = rows * lumaColumns * 0x1000 + info->m_imageAddress;
 				info->m_planes[1].m_pitch = static_cast<unsigned int>(chromaPitch);
 				info->m_planes[2].m_pitch = static_cast<unsigned int>(chromaPitch);
 				info->m_planes[2].m_address = rows * 0x20 / 2 * chromaColumns * 0x80 + cb;
@@ -803,7 +803,7 @@ extern "C"
 	}
 
 	// the next decoded frame looked at (left in the pool)
-	unsigned int discardInvalidHoldPool(CriVmpv* vmpv, CriMvAlphaFrameInfo* info)
+	size_t discardInvalidHoldPool(CriVmpv* vmpv, CriMvAlphaFrameInfo* info)
 	{
 		if (vmpv->m_stopRequested != 1 && vmpv->m_state == 2 && criSj_GetTotalSize(vmpv->m_framePool, 1) != 0)
 		{
@@ -875,7 +875,7 @@ extern "C"
 	}
 
 	// the next decoded frame held for the caller, described as one buffer
-	unsigned int crivmpv_HoldFrameYuv(CriVmpv* vmpv, CriMvAlphaFrameInfo* info)
+	size_t crivmpv_HoldFrameYuv(CriVmpv* vmpv, CriMvAlphaFrameInfo* info)
 	{
 		if (vmpv->m_stopRequested != 1 && vmpv->m_state == 2 && criSj_GetTotalSize(vmpv->m_framePool, 1) != 0 && vmpv->m_pending.m_data == 0)
 		{
@@ -1305,7 +1305,7 @@ extern "C"
 		return 0;
 	}
 
-	// a video decoder (0x1BC bytes from the heap given): the MPV decoder, the input joint, the frame
+	// a video decoder (from the heap given): the MPV decoder, the input joint, the frame
 	// pool (two more frames than asked for, three by default) and its joint, the ring buffer joint
 	// over the read buffer given
 	CriVmpv* criVmpv_Create(_criheap_struct* heap, int width, int height, int frames, void* buffer, int size, int extra)
@@ -1314,13 +1314,13 @@ extern "C"
 		{
 			return 0;
 		}
-		CriVmpv* const vmpv = static_cast<CriVmpv*>(criHeap_AllocFix(heap, 0x1BC, "CriVmpv: HnObj", 4));
+		CriVmpv* const vmpv = static_cast<CriVmpv*>(criHeap_AllocFix(heap, sizeof(CriVmpv), "CriVmpv: HnObj", 4));
 		if (vmpv == 0)
 		{
-			criErr_NotifyAll(0, "E05070701M : Can't allocate vmpv handle object memory.", 0x1BC, 0, 0);
+			criErr_NotifyAll(0, "E05070701M : Can't allocate vmpv handle object memory.", sizeof(CriVmpv), 0, 0);
 			return 0;
 		}
-		memset(vmpv, 0, 0x1BC);
+		memset(vmpv, 0, sizeof(CriVmpv));
 		vmpv->m_heap = heap;
 		if (createMpvHn(vmpv) != 1)
 		{
@@ -1350,8 +1350,8 @@ extern "C"
 		vmpv->m_frames = vmpv->m_frameCount;
 		vmpv->m_framerate = 0x7512;
 		vmpv->m_frameSize = ((((aligned >> 1) + 0x7F) >> 7) * (rows * 0x20 / 2) + ((aligned + 0x7F) >> 7) * rows * 0x10) * 0x100;
-		vmpv->m_frameInfoSize = 0x98;
-		void* const pool = criHeap_AllocFix(heap, vmpv->m_frameCount * 0x98, "CriVmpv: FrmPoolInfoAry", 4);
+		vmpv->m_frameInfoSize = sizeof(CrivmpvFrameInfo);
+		void* const pool = criHeap_AllocFix(heap, vmpv->m_frameCount * sizeof(CrivmpvFrameInfo), "CriVmpv: FrmPoolInfoAry", 4);
 		vmpv->m_frameInfos = static_cast<CrivmpvFrameInfo*>(pool);
 		if (pool == 0)
 		{

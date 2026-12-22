@@ -29,7 +29,7 @@ extern "C"
 	void criBaseVersion_ImplantVersionInformation();
 	char* criCrw_Strcpy(char* to, unsigned int size, const char* from);
 	char* criCrw_Strcat(char* to, unsigned int size, const char* from);
-	void criErr_NotifyAll(int level, const char* message, unsigned int a, unsigned int b, void* object);
+	void criErr_NotifyAll(int level, const char* message, size_t a, size_t b, void* object);
 }
 
 extern "C"
@@ -43,7 +43,7 @@ extern "C"
 
 	// an error (or a warning, level 1) counted and handed to the callback (warnings ignored when
 	// asked)
-	void criErr_NotifyAll(int level, const char* message, unsigned int a, unsigned int b, void* object)
+	void criErr_NotifyAll(int level, const char* message, size_t a, size_t b, void* object)
 	{
 		criBaseVersion_ImplantVersionInformation();
 		if (g_criErr_IgnoreWarnings == 1 && level == 1)
@@ -63,12 +63,12 @@ extern "C"
 		criErr_NotifyAll(level, message, 0, 0, 0);
 	}
 
-	void criErr_Notify1(int level, const char* message, unsigned int a)
+	void criErr_Notify1(int level, const char* message, size_t a)
 	{
 		criErr_NotifyAll(level, message, a, 0, 0);
 	}
 
-	void criErr_Notify2(int level, const char* message, unsigned int a, unsigned int b)
+	void criErr_Notify2(int level, const char* message, size_t a, size_t b)
 	{
 		criErr_NotifyAll(level, message, a, b, 0);
 	}

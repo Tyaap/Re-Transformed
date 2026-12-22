@@ -35,6 +35,10 @@ void SlIndexStream_Platform::Create(SlRenderContext& context, void* creationPara
 			return;
 		}
 
+		if (m_pool == D3DPOOL_DEFAULT && SlDisplay_Platform_SimulatedLoss() != 0)
+		{
+			return;  // as on a lost device; the listener makes it after the reset
+		}
 		const unsigned int indexSize = m_pOwner->m_indexSize;
 		context.m_pDevice->CreateIndexBuffer(m_pOwner->m_indexCount * indexSize, m_usage, indexSize != 2 ? D3DFMT_INDEX32 : D3DFMT_INDEX16,
 			static_cast<D3DPOOL>(m_pool), &m_pIndexBuffer, 0);
@@ -52,13 +56,11 @@ void SlIndexStream_Platform::Lock(SlRenderContext& context, unsigned int offset,
 	result->indexSize = m_pOwner->m_indexSize;
 	result->data = 0;
 
-	if (context.m_deviceLost != 0)
-	{
-		return;
-	}
+	// (the original gave no data while the device is lost, and most callers wrote to it anyway. Direct3D's locks work then
+	// too, and what a managed-pool buffer is given stays; a default pool buffer may be missing until the reset)
 	if (m_pIndexBuffer == 0)
 	{
-		result->data = 0;
+		result->data = m_pool == D3DPOOL_DEFAULT ? SlRenderDevice_GetLostMemory(m_pOwner->m_indexCount * m_pOwner->m_indexSize) : 0;
 		return;
 	}
 

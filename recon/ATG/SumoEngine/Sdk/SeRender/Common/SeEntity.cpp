@@ -461,6 +461,7 @@ namespace
 
 	void SeEntity_TrackColour(SeInstanceEntityNode* node, const float* colour, unsigned int mask, unsigned int add)
 	{
+		const SeInterpolation::TableGuard guard;
 		std::unordered_map<SeInstanceEntityNode*, ColourTrack>& colours = g_SeEntity_Colours[add != 0 ? 1 : 0];
 		const SeInstanceEntityNode::ColourMotion* const motion = g_SeEntity_ColourMotion;
 		if (SeTickRate::g_inSlowUpdate == 0 || motion == 0)
@@ -500,6 +501,7 @@ namespace
 
 	void SeEntity_ForgetPose(SeInstanceEntityNode* node)
 	{
+		const SeInterpolation::TableGuard guard;
 		std::unordered_map<SeInstanceEntityNode*, PoseTrack>::iterator found = g_SeEntity_Poses.find(node);
 		if (found != g_SeEntity_Poses.end())
 		{
@@ -584,6 +586,7 @@ namespace
 	// change under a frame still being drawn when several updates run before the next frame.
 	void SeEntity_RecordPose(SeInstanceEntityNode* node, const SlSkeletonPose* pose, const SlSimdMath::SlMatrix4* bones, const float* floats)
 	{
+		const SeInterpolation::TableGuard guard;
 		const unsigned int joints = bones != 0 ? pose->m_jointCount : 0;
 		const unsigned int floatCount = floats != 0 ? (pose->m_floatCount + 3) & ~3u : 0;
 		if (joints == 0 && floatCount == 0)
@@ -660,14 +663,15 @@ namespace
 		const __m128 weight = _mm_set1_ps(f);
 		for (unsigned int i = 0; i < count; i += 4)
 		{
-			const __m128 a = _mm_load_ps(from + i);
-			_mm_store_ps(out + i, _mm_add_ps(a, _mm_mul_ps(_mm_sub_ps(_mm_load_ps(to + i), a), weight)));
+			const __m128 a = SlSimdMath::LoadFloats(from + i);
+			SlSimdMath::StoreFloats(out + i, _mm_add_ps(a, _mm_mul_ps(_mm_sub_ps(SlSimdMath::LoadFloats(to + i), a), weight)));
 		}
 	}
 
 	// every pose still blending: the pose at the frame's time, one pose update behind the newest
 	void SeEntity_SendPoses(unsigned int tick, float alpha)
 	{
+		const SeInterpolation::TableGuard guard;
 		LARGE_INTEGER start;
 		QueryPerformanceCounter(&start);
 		++g_SeEntity_PoseFrame;
@@ -995,6 +999,7 @@ void SeInstanceEntityNode::InterpolateRenderFrame(unsigned int tick, float alpha
 
 void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)
 {
+	const SeInterpolation::TableGuard guard;
 	g_SeEntity_Interpolation.Remove(node);
 	SeEntity_ForgetPose(node);
 	g_SeEntity_Colours[0].erase(node);
@@ -1003,6 +1008,7 @@ void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)
 
 void SeInstanceEntityNode::InterpolateColours(float offset)
 {
+	const SeInterpolation::TableGuard guard;
 	// the time past the tick (not before it, at most two ticks on)
 	const float time = offset < 0.0f ? 0.0f : (offset > SeTickRate::kMaxFrameOffset ? SeTickRate::kMaxFrameOffset : offset);
 	for (unsigned int add = 0; add < 2; ++add)

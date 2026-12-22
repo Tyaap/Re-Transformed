@@ -815,8 +815,8 @@ void SlAeroplane::UserCollisionDetect()
 			const SlVec sample(samples[i]);
 			(SlVec::Splat(contact.m_depth) * SlVec(water->m_normal) + sample).Store(contact.m_pointB);
 			contact.m_material[0] = m_setup.m_general.m_collisionFilter90;
-			contact.m_material[1] = reinterpret_cast<unsigned int>(info.m_pObjectB);
-			contact.m_material[2] = reinterpret_cast<unsigned int>(info.m_pShapeA);
+			contact.m_material[1] = static_cast<unsigned int>(reinterpret_cast<size_t>(info.m_pObjectB));
+			contact.m_material[2] = static_cast<unsigned int>(reinterpret_cast<size_t>(info.m_pShapeA));
 			contact.m_material[3] = 0;
 			contact.m_onTriangle = 0;
 			sample.Store(contact.m_pointA);

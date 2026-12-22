@@ -48,7 +48,7 @@ public:
 	virtual unsigned int FileThread_Close() = 0;
 	virtual ~SlFileHandle() = 0;  // 0x006096B0
 
-	static void* operator new(unsigned int size);  // 0x00609500
+	static void* operator new(size_t size);  // 0x00609500
 	static void operator delete(void* memory);  // 0x00609520
 	void SetJobPriority(unsigned int priority);  // 0x007BEDC0 (folded)
 	int GetLastOperation();  // 0x008FF170 folded into CriMvEasyFileReaderMem::GetOpenStatus on PC

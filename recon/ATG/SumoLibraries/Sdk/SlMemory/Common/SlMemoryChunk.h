@@ -1,5 +1,5 @@
 #pragma once
-// SlMemoryManager_FasterList's chunk header (0x20 bytes before every chunk's data): the guards ("TAG{" at the start,
+// SlMemoryManager_FasterList's chunk header (0x20 bytes before every chunk's data, 0x40 with 64-bit pointers): the guards ("TAG{" at the start,
 // "}GAT" at the end), its neighbours in memory (the next and the previous), its neighbours on the free list (the next
 // and the previous; kept in address order), its state word (0x80000000 free; otherwise the allocation number (23 bits),
 // 0x800000 for memory taken from the top end and the alignment's log2 in bits 24-29) and its size. The manager holds
@@ -14,6 +14,9 @@ struct SlMemoryChunk
 	SlMemoryChunk* m_pPreviousFree; // +0x10
 	unsigned int m_uState; // +0x14
 	unsigned int m_uSize; // +0x18
+#ifdef _WIN64
+	unsigned int m_uPadding[3]; // the header a multiple of 32 bytes: the data after it is 32-byte aligned
+#endif
 	unsigned int m_uGuardEnd; // +0x1C "}GAT"
 
 	// the chunk's data, straight after the header
@@ -40,3 +43,4 @@ struct SlMemoryChunk
 		return At(Data() + m_uSize);
 	}
 };
+static_assert(sizeof(SlMemoryChunk) % 32 == 0, "a chunk's data is 32-byte aligned");

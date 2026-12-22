@@ -23,7 +23,7 @@ public:
 	HUDObject_NameTagGroup(unsigned int);  // 0x00712F20
 	void SetName(unsigned int, const char*);  // 0x007136A0
 	void ResetTags();  // 0x007136C0
-	void SetTagValues(unsigned int, int, int);  // 0x007136E0
+	void SetTagValues(unsigned int, RacerInfo*, const char*);  // 0x007136E0
 	void UpdateRacer(Racer*);  // 0x00713710
 
 	HUD::HUDObject_NameTag* m_tags[10]; // +0x2C

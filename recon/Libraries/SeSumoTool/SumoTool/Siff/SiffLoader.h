@@ -22,7 +22,7 @@ class SiffLoadSet
 {
 public:
 	SiffLoadSet();  // 0x004EF600
-	static void* operator new(unsigned int size);
+	static void* operator new(size_t size);
 	static void operator delete(void* memory);
 
 	union { unsigned short m_flags; SiffLoadSetState m_state; }; // +0x0

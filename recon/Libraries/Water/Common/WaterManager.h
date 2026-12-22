@@ -20,6 +20,20 @@ namespace Water13CircularSplash { class Splash; }
 namespace Water13TidalWave { class Definition; }
 namespace Water13TidalWave { class Splash; }
 
+// Not in the original: held while a water task is written (AllocTask, then its header and data) and while the written
+// tasks are handed over. The render thread writes some too (a water resource registered while a track loads, a trail
+// destroyed): both threads' tasks went into the same buffer, and the hand-over's copy could be longer than its block.
+class WaterTaskLock
+{
+public:
+	WaterTaskLock();
+	~WaterTaskLock();
+
+private:
+	WaterTaskLock(const WaterTaskLock&);
+	WaterTaskLock& operator=(const WaterTaskLock&);
+};
+
 class WaterManager : public SeManagerBase
 {
 public:

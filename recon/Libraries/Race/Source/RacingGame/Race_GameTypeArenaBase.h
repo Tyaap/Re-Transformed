@@ -1,5 +1,6 @@
 #pragma once
 #include "Race_GameTypeBase.h"
+#include "Libraries/Navigation/Game/Source/NavPath.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "SeCore/Common/Se_TDataArray.h"
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
@@ -53,7 +54,7 @@ public:
 	~ArenaNavObject();  // 0x0088EB90
 	void Update(SlSimdMath::SlVector4&, float);  // 0x0088EC40
 
-	Se_TDataArray<unsigned int> m_path; // +0x0
+	Se_TDataArray<NavNodeId> m_path; // +0x0
 	SlCollisionRay m_ray; // +0x20
 	SlSimdMath::SlVector4 m_goal; // +0x270
 	SlSimdMath::SlVector4 m_next; // +0x280

@@ -23,7 +23,7 @@ struct SeGraphNodeRenderMaskVisitor
 	int Visit(SeGraphNode* node);
 };
 
-struct SeGraphNodeRenderMaskCommand
+struct __declspec(align(16)) SeGraphNodeRenderMaskCommand  // (a command's size is a multiple of 16)
 {
 	void* m_pCall; // +0x00 (none)
 	void (*m_pFunction)(SlRenderContext&, SeGraphNodeRenderMaskVisitor*); // +0x04

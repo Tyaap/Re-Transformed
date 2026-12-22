@@ -219,7 +219,7 @@ PauseMenu::PauseMenu()
 		PauseMenuOption& option = m_options[i];
 		option.m_callback = 0;
 		option.m_hash = Hash("DUMMY");
-		option.m_value = 0;
+		option.m_pSubMenu = 0;  // and the value it shares its place with
 		option.m_type = PauseMenuOptionType_Action;
 		option.m_visible = 1;
 		option.m_row = i;

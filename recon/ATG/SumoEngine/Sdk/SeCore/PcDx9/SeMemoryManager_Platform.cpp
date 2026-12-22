@@ -13,7 +13,7 @@ unsigned int g_SeMemoryManager_CpuMemorySize = 0x40000000u;  // 0x00BC18C0
 
 // the small block pools: block size, blocks, the most bytes a block may waste
 extern const SlMemoryManager_SmallBlockSize g_SeMemoryManager_SmallBlockSizeTable[8] = {
-	{ 4, 4096, 4 },
+	{ sizeof(void*), 4096, sizeof(void*) },  // a free block holds a pointer
 	{ 8, 16384, 8 },
 	{ 16, 8192, 16 },
 	{ 32, 16384, 32 },

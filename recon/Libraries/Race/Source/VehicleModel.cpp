@@ -136,14 +136,16 @@ namespace
 	// point at)
 	struct VehicleTaskData
 	{
-		float m_words[10];
+		unsigned char m_member[offsetof(LightTask, m_rate)];
+		float m_rate;
 		unsigned int m_tick;
 	};
-	static_assert(sizeof(TankTrackTask) == sizeof(VehicleTaskData) && sizeof(LightTask) == sizeof(VehicleTaskData), "task layout");
+	static_assert(sizeof(TankTrackTask) == sizeof(VehicleTaskData) && sizeof(LightTask) == sizeof(VehicleTaskData) &&
+		offsetof(TankTrackTask, m_rate) == offsetof(VehicleTaskData, m_rate), "task layout");
 	void VehicleModel_FillTask(VehicleTaskData& task, const void* member, float rate)
 	{
-		memcpy(task.m_words, member, 36);
-		task.m_words[9] = rate;
+		memcpy(task.m_member, member, sizeof(task.m_member));
+		task.m_rate = rate;
 		task.m_tick = SeTickRate::g_simTick;
 	}
 }
@@ -2501,14 +2503,14 @@ void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimS
 		m_lightMaterial.m_colour = SlColour<2, 1, 0, 3>(colour);
 		m_reverseColour = SlColour<2, 1, 0, 3>(0xFFFFFFu);
 		VehicleMaterial* record = &m_lightMaterial;
-		SlRenderer::AddRenderTask(this, &VehicleModel::OnCreateVehicleMaterial, &record, 4);
+		SlRenderer::AddRenderTask(this, &VehicleModel::OnCreateVehicleMaterial, &record, sizeof(record));
 	}
 	const char* const tracks = info->m_pTankTrackMaterial;
 	if (tracks != 0 && strcmp(tracks, "(none)") != 0)
 	{
 		VehicleMaterial* record = &m_trackMaterial;
 		record->m_name = tracks;
-		SlRenderer::AddRenderTask(this, &VehicleModel::OnCreateTankTrackMaterial, &record, 4);
+		SlRenderer::AddRenderTask(this, &VehicleModel::OnCreateTankTrackMaterial, &record, sizeof(record));
 	}
 	Disable(1, 1);
 }

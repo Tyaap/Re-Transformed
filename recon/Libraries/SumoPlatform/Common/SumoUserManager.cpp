@@ -65,7 +65,7 @@ void SumoUserManager::TriggerUserCallbacks(SumoUserEvent* event)
 	m_lock.Unlock();
 }
 
-template void std::vector<SumoUserManager::UserCallbackFunc>::reserve(unsigned int);
+template void std::vector<SumoUserManager::UserCallbackFunc>::reserve(size_t);
 
 // Each user is brought up to date with the platform; the listeners hear when the sign-in status
 // changed and when the user was lost.

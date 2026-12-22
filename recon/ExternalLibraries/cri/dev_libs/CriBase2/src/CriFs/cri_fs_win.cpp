@@ -37,7 +37,7 @@ extern "C"
 			{
 				return 0;
 			}
-			criErr_Notify2(1, "W2008091031:Can not delete file. (err = %d, path = %s)", GetLastError(), reinterpret_cast<unsigned int>(path));
+			criErr_Notify2(1, "W2008091031:Can not delete file. (err = %d, path = %s)", GetLastError(), reinterpret_cast<size_t>(path));
 		}
 		return -1;
 	}
@@ -156,7 +156,7 @@ extern "C"
 		file->m_handle = handle;
 		if (handle == INVALID_HANDLE_VALUE)
 		{
-			criErr_Notify2(1, "W2007060101:Can not open file. (err = %d, path = %s)", GetLastError(), reinterpret_cast<unsigned int>(path));
+			criErr_Notify2(1, "W2007060101:Can not open file. (err = %d, path = %s)", GetLastError(), reinterpret_cast<size_t>(path));
 			criFsWin_CloseFile(file);
 			return -1;
 		}
@@ -258,7 +258,7 @@ int criFsWin_MoveFile(const char* oldPath, const char* newPath)
 			return 0;
 		}
 		criErr_NotifyAll(1, "W2008091032:Can not delete file. (err = %d, old_path = %s, new_path = %s)", GetLastError(),
-			reinterpret_cast<unsigned int>(oldPath), const_cast<char*>(newPath));
+			reinterpret_cast<size_t>(oldPath), const_cast<char*>(newPath));
 	}
 	return -1;
 }

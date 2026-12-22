@@ -119,7 +119,7 @@ void SeInstanceNodeDriftZone::OnRegisterAttributes(SeAttribute* attributes, SeMe
 // render-thread task queued by OnPostUpdate: the buffer number arrives as the data pointer
 void SeInstanceNodeDriftZone::SetRenderBuffer(SlRenderContext&, void* data)
 {
-	m_renderBuffer1 = reinterpret_cast<unsigned int>(data);
+	m_renderBuffer1 = static_cast<unsigned int>(reinterpret_cast<size_t>(data));
 }
 
 void SeInstanceNodeDriftZone::Start(float)
@@ -366,7 +366,7 @@ void SeInstanceNodeDriftZone::OnPostUpdate()
 	{
 		return;
 	}
-	SlRenderer::AddRenderTask(this, &SeInstanceNodeDriftZone::SetRenderBuffer, reinterpret_cast<const void*>(m_renderBuffer), 0);
+	SlRenderer::AddRenderTask(this, &SeInstanceNodeDriftZone::SetRenderBuffer, reinterpret_cast<const void*>(static_cast<size_t>(m_renderBuffer)), 0);
 	m_renderBuffer ^= 1;
 }
 

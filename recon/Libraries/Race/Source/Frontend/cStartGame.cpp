@@ -196,11 +196,46 @@ static void SartTest_ListEvents()
 		fprintf(file, "wt,%u,%s,%s,%d\n", i, mode != 0 && mode->m_pName != 0 ? mode->m_pName : "?",
 			track != 0 && track->m_pTrackDirectory != 0 ? track->m_pTrackDirectory : "?", event.m_mirrored ? 1 : 0);
 	}
+	const std::vector<RacerInfo*> racers = FeGameDatabaseHelpers::GetAllCharactersIncludingDLCEventIfNotGot(false);
+	for (size_t i = 0; i < racers.size(); ++i)
+	{
+		fprintf(file, "racer,%u,%s,%u,%d\n", static_cast<unsigned int>(i), racers[i]->m_pName != 0 ? racers[i]->m_pName : "?",
+			static_cast<unsigned int>(racers[i]->m_dlcPack), racers[i]->m_unlocked ? 1 : 0);
+	}
 	fclose(file);
 }
 
+// Not in the original: SART_RACERS (SartTestHooks.h), the character it names for a car (locked and DLC ones too), taken out
+// of the list of the rest; 0 when it names none
+static RacerInfo* SartTest_NamedRacer(unsigned int car, std::vector<RacerInfo*>* rest)
+{
+	char name[64];
+	if (!SartTestHooks::AutoRace() || !SartTestHooks::RacerName(car, name, sizeof(name)))
+	{
+		return 0;
+	}
+	const std::vector<RacerInfo*> racers = FeGameDatabaseHelpers::GetAllCharactersIncludingDLCEventIfNotGot(false);
+	for (size_t i = 0; i < racers.size(); ++i)
+	{
+		if (racers[i]->m_pName != 0 && _stricmp(racers[i]->m_pName, name) == 0)
+		{
+			for (size_t j = 0; j < rest->size(); ++j)
+			{
+				if ((*rest)[j] == racers[i])
+				{
+					rest->erase(rest->begin() + j);
+					break;
+				}
+			}
+			return racers[i];
+		}
+	}
+	return 0;
+}
+
 // Not in the original: SART_AUTOEVENT (SartTestHooks.h), a party play or World Tour event's mode, track and tuning
-// with one car at pad 0 that gets no input (modes such as Battle Arena take no AI-only field) and AI cars. False
+// with one car at pad 0 that gets no input (modes such as Battle Arena take no AI-only field; with SART_AUTOHUD 2 to 4
+// that many, at pads 0 to N-1, split screen) and AI cars. False
 // when none is asked for.
 static bool SartTest_EventStart()
 {
@@ -259,12 +294,16 @@ static bool SartTest_EventStart()
 	unsigned int ai = 0;
 	for (unsigned int car = 0; car < numCars && !characters.empty(); ++car)
 	{
-		const unsigned int pick = RandGame.genrand_u32() % characters.size();
-		RacerInfo* const racer = characters[pick];
-		characters.erase(characters.begin() + pick);
-		if (car == 0)
+		RacerInfo* racer = SartTest_NamedRacer(car, &characters);
+		if (racer == 0)
 		{
-			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(0)), 0);
+			const unsigned int pick = RandGame.genrand_u32() % characters.size();
+			racer = characters[pick];
+			characters.erase(characters.begin() + pick);
+		}
+		if (car == 0 || car < SartTestHooks::AutoPlayers())
+		{
+			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(car)), 0);
 			continue;
 		}
 		if (ai >= maxAI)
@@ -275,8 +314,8 @@ static bool SartTest_EventStart()
 		++ai;
 	}
 	g_GameConfig.AddTrack(track, mirrored);
-	// car 0 is a human car with no input: the game's own takeover (a kiosk feature) hands an idle human car to the
-	// AI after 5 seconds, so the car races
+	// the human cars have no input: the game's own takeover (a kiosk feature) hands an idle human car to the
+	// AI after 5 seconds, so the cars race
 	GameManager::ms_pSE_RTTI_SINGLETON->m_takeover = 1;
 	return true;
 }

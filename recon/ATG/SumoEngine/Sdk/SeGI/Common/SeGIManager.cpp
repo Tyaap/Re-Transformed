@@ -69,7 +69,7 @@ void SeGIManager::AddVolume(SeGiInstanceVolume* volume)
 				capacity = InterlockedExchangeAdd(&volumes.m_capacity, 0) / 2 + current;
 			}
 			SeNodeBase** const items = new (g_SeGiArrayHeap) NodePointer[capacity];
-			memcpy(items, volumes.m_items, InterlockedExchangeAdd(&volumes.m_count, 0) * 4);
+			memcpy(items, volumes.m_items, InterlockedExchangeAdd(&volumes.m_count, 0) * sizeof(SeNodeBase*));
 			if (volumes.m_items != 0)
 			{
 				if (g_pGlobalAllocator == 0)

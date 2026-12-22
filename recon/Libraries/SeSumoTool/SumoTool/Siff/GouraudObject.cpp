@@ -37,7 +37,7 @@ void CGouraudObject::GetKeyframeProperties()
 
 int CGouraudObject::GetObjectSize()
 {
-	return 0x174;
+	return sizeof(CGouraudObject);
 }
 
 bool CGouraudObject::IsPointInsideObject(float x, float y) const

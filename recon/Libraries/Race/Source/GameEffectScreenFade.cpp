@@ -109,8 +109,8 @@ SeManagerBase* ASNDefinitionScreenFadeNode::GetManager() const
 // queued by OnRender: the fade only draws in its own viewport, with a visible alpha
 void ASNInstanceScreenFadeNode::SetTasksEnabled(SlRenderContext&, void* enable)
 {
-	m_fadeTask->m_enabled = reinterpret_cast<int>(enable);
-	m_copyTask->m_enabled = reinterpret_cast<int>(enable);
+	m_fadeTask->m_enabled = static_cast<int>(reinterpret_cast<size_t>(enable));
+	m_copyTask->m_enabled = static_cast<int>(reinterpret_cast<size_t>(enable));
 }
 
 void ScreenFadeRenderTask::Draw(SlRenderContext& context, ASNInstanceScreenFadeNode* node)

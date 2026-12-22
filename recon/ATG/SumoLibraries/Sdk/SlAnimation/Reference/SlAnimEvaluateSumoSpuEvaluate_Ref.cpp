@@ -78,19 +78,19 @@ SumoAnimStrideFn g_SumoAnimStrides[4] = { SumoAnimGetStrideUnpacked, SumoAnimGet
 void LerpVector(float* out, const float* a, const float* b, const float* weights)
 {
 	using namespace SlSimdMath;
-	const SlVec from(_mm_load_ps(a));
+	const SlVec from(LoadFloats(a));
 	const SlVec weight(weights[0], weights[1], weights[2], weights[3]);
-	const SlVec blend = weight * (SlVec(_mm_load_ps(b)) - from) + from;
-	_mm_store_ps(out, SetW(blend, SlVec(cOne)).m);
+	const SlVec blend = weight * (SlVec(LoadFloats(b)) - from) + from;
+	StoreFloats(out, SetW(blend, SlVec(cOne)).m);
 }
 
 // the shorter arc between two quaternions (a linear blend when they are nearly the same)
 void SlerpQuaternion(float* out, const float* a, const float* b, const float* weights)
 {
 	using namespace SlSimdMath;
-	SlVec from(_mm_load_ps(a));
+	SlVec from(LoadFloats(a));
 	float t = weights[0];
-	float cosine = Dot4(from, SlVec(_mm_load_ps(b))).X();
+	float cosine = Dot4(from, SlVec(LoadFloats(b))).X();
 	if (cosine < 0.0f)
 	{
 		cosine = -cosine;
@@ -110,9 +110,9 @@ void SlerpQuaternion(float* out, const float* a, const float* b, const float* we
 	}
 	// stored, then b read again (b may be out) and added
 	SlVec blend = scaleA * from;
-	_mm_store_ps(out, blend.m);
-	blend = t * SlVec(_mm_load_ps(b)) + blend;
-	_mm_store_ps(out, blend.m);
+	StoreFloats(out, blend.m);
+	blend = t * SlVec(LoadFloats(b)) + blend;
+	StoreFloats(out, blend.m);
 }
 
 void LerpFloat(float* out, const float* a, const float* b, const float* weights)

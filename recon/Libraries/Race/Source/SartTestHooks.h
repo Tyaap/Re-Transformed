@@ -13,6 +13,8 @@
 //   SART_SEED        nonzero: the game's random numbers start from this seed (the same field and choices every
 //                    run, for benchmarks) instead of the tick count
 //   SART_CAR0        with SART_AUTORACE: car 0's character by name (e.g. "winter"); unset or not found, random as usual
+//   SART_RACERS      with SART_AUTOEVENT: "name,name,...", the characters of cars 0, 1, ... (locked and DLC ones too; the
+//                    names are in SART_EVENTLIST's list); the rest are random as usual
 //   SART_AUTOMENU    nonzero: from the title screen to the main menu as SART_AUTORACE goes to its race (no Steam
 //                    pop-up, save warning or profile), where the presses of SART_MENUKEYS are made, one every
 //                    SART_AUTOMENU updates (1: every 90) once the menus are still for as long
@@ -145,7 +147,7 @@ namespace SartTestHooks
 
 	// SART_AUTOHUD=1: the test run's single race has car 0 as a human car with no input (the game's idle takeover
 	// hands it to the AI, as in the events), so the race has a player's HUD and camera; 2 to 4: cars 0 to N-1 are, on
-	// pads 0 to N-1, a split screen race
+	// pads 0 to N-1, a split screen race (the events of SART_AUTOEVENT too)
 	inline unsigned int AutoPlayers()
 	{
 		static int s_value = -1;
@@ -233,6 +235,29 @@ namespace SartTestHooks
 	{
 		const char* const text = getenv("SART_CAR0");
 		return text != 0 && text[0] != 0 ? text : 0;
+	}
+
+	// SART_RACERS: the character name for a car; false when it has none
+	inline bool RacerName(unsigned int car, char* name, unsigned int size)
+	{
+		const char* text = getenv("SART_RACERS");
+		for (; text != 0 && car != 0; --car)
+		{
+			text = strchr(text, ',');
+			text = text != 0 ? text + 1 : 0;
+		}
+		if (text == 0)
+		{
+			return false;
+		}
+		const size_t length = strcspn(text, ",");
+		if (length == 0 || length >= size)
+		{
+			return false;
+		}
+		memcpy(name, text, length);
+		name[length] = 0;
+		return true;
 	}
 
 	// the race SART_AUTORACE asks for: "cup,track" (a bare "1" is cup 0, track 0)

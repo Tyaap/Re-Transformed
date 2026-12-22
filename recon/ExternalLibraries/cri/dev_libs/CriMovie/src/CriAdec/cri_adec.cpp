@@ -265,14 +265,14 @@ extern "C"
 		}
 		memset(adec, 0, sizeof(CriAdec));
 		adec->m_heap = heap;
-		CriSjObject** const outputs = static_cast<CriSjObject**>(criHeap_AllocFix(heap, channels * 4, "CriAdecSjo", 0));
+		CriSjObject** const outputs = static_cast<CriSjObject**>(criHeap_AllocFix(heap, channels * sizeof(CriSjObject*), "CriAdecSjo", 0));
 		adec->m_outputs = outputs;
 		if (outputs == 0)
 		{
 			criHeap_Free(adec->m_heap, adec);
 			return 0;
 		}
-		memset(outputs, 0, channels * 4);
+		memset(outputs, 0, channels * sizeof(CriSjObject*));
 		adec->m_floatOutput = floatOutput;
 		adec->m_inputEnded = 0;
 		adec->m_sampleSize = floatOutput != 0 ? 4 : 2;

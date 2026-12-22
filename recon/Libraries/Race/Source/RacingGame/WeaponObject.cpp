@@ -127,8 +127,6 @@ namespace
 
 	const unsigned int kCollisionMask = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Racer | CollisionTypes_Weapon | CollisionTypes_Trigger;
 
-	const unsigned int kBodySize = 0x2F0;
-
 	// a weapon hit's coins dropped by the racer
 	// kept: a function of the anonymous namespace
 	void DropCoins(Racer& racer, unsigned int count, WeaponType, Racer*)
@@ -196,7 +194,10 @@ inline void WeaponEffect_Blast::SetBlastParameters(const BlastParameters& parame
 
 unsigned int WeaponObject::GetMaxWeaponObjectSize()
 {
-	const unsigned int sizes[16] = { 0x760, 0x18, 0x590, 0xA0, 0x1E0, 0x360, 0x380, 0x300, 0x1D0, 0x380, 0x8C0, 0x690, 0xA90, 0x1C, 0x690, 0 };
+	const unsigned int sizes[16] = { sizeof(WeaponObject_Rocket), sizeof(WeaponObject_Boost), sizeof(WeaponObject_MachineGun),
+		sizeof(WeaponObject_Shield), sizeof(WeaponObject_Mine), sizeof(WeaponObject_Blast), sizeof(WeaponObject_AllStarBlast),
+		sizeof(WeaponObject_Firework), sizeof(WeaponObject_AllStarMine), sizeof(WeaponObject_Pursuit), sizeof(WeaponObject_AllStarRocket),
+		sizeof(WeaponObject_UFO), sizeof(WeaponObject_1stPlaceAttack), sizeof(WeaponObject_RCHomingMissile), sizeof(WeaponObject_Explosion), 0 };
 	unsigned int largest = 0;
 	for (int i = 0; sizes[i] != 0; ++i)
 	{
@@ -1297,7 +1298,7 @@ WeaponObject::WeaponObject()
 	m_launchDeflector = 0;
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world
 		.Add(&m_ray);
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(kBodySize, 16);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlBody), 16);
 	m_pPhysicsBody = new (memory) SlBody();
 	void* const block = m_pLaunchBlock;
 	m_type = static_cast<WeaponType>(-1);

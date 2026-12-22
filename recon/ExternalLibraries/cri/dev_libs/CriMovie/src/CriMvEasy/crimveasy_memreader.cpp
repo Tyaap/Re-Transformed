@@ -113,7 +113,7 @@ void* CriMvEasyFileReaderMem::Create(_criheap_struct* heap)
 	return new (heap, "CriMvEasyFileReaderMem", kCreateNewArgument) CriMvEasyFileReaderMem(heap);
 }
 
-int CriMvEasyFileReaderMem::parsePath(char* path, unsigned long* address, long long* size)
+int CriMvEasyFileReaderMem::parsePath(char* path, size_t* address, long long* size)
 {
 	const char prefix[] = "MFS:";
 	char number[32];
@@ -128,7 +128,7 @@ int CriMvEasyFileReaderMem::parsePath(char* path, unsigned long* address, long l
 	}
 
 	// the address: everything up to the '.' (as in the original, the copied digits are not
-	// terminated before strtoul reads them; the buffer is only cleared for the second number)
+	// terminated before they are read; the buffer is only cleared for the second number)
 	char* out = number;
 	while (path[index] != '.')
 	{
@@ -140,7 +140,7 @@ int CriMvEasyFileReaderMem::parsePath(char* path, unsigned long* address, long l
 		index++;
 		out++;
 	}
-	*address = strtoul(number, 0, 16);
+	*address = static_cast<size_t>(_strtoui64(number, 0, 16));
 
 	// the size: the rest of the string
 	index++;
@@ -159,7 +159,7 @@ int CriMvEasyFileReaderMem::parsePath(char* path, unsigned long* address, long l
 
 void CriMvEasyFileReaderMem::Open(char* path)
 {
-	unsigned long address;
+	size_t address;
 	long long size;
 
 	m_openStatus = kStatus_Busy;

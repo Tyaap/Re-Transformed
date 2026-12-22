@@ -9,7 +9,7 @@
 // a tracked block
 struct SlDebugHeapNode
 {
-	unsigned int m_key; // +0x00 the block's address
+	size_t m_key; // +0x00 the block's address
 	unsigned int m_size; // +0x04
 	unsigned int m_sequence; // +0x08 the heap's allocation counter at the time
 	char m_heapName[36]; // +0x0C copied from the debug heap (0x23 characters)
@@ -272,7 +272,7 @@ bool SlDebugHeap<TMutex>::Insert(SlDebugHeapNode* node)
 		m_pRoot = node;
 		return true;
 	}
-	const unsigned int key = node->m_key;
+	const size_t key = node->m_key;
 	while (at != 0)
 	{
 		if (key > at->m_key)
@@ -337,7 +337,7 @@ void SlDebugHeap<TMutex>::AddAllocation(const void* memory, unsigned int size, b
 			m_pFree = node->m_pRight;
 			node->m_size = size;
 			node->m_pRight = 0;
-			node->m_key = reinterpret_cast<unsigned int>(memory);
+			node->m_key = reinterpret_cast<size_t>(memory);
 			node->m_sequence = m_sequence;
 			strncpy(node->m_heapName, m_name, 35);
 			++m_sequence;
@@ -463,11 +463,11 @@ void SlDebugHeap<TMutex>::RemoveAllocation(const void* memory)
 		return;
 	}
 	m_mutex.Lock();
-	const unsigned int key = reinterpret_cast<unsigned int>(memory);
+	const size_t key = reinterpret_cast<size_t>(memory);
 	SlDebugHeapNode* node = m_pRoot;
 	while (node != 0)
 	{
-		const unsigned int nodeKey = node->m_key;
+		const size_t nodeKey = node->m_key;
 		if (key > nodeKey)
 		{
 			node = node->m_pRight;

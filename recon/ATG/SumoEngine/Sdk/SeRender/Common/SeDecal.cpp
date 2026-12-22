@@ -135,7 +135,7 @@ void SlSceneDecalModel::GatherRenderables(SlRenderContext&, unsigned int, unsign
 	unsigned __int64 key;
 	if (pass == 2)
 	{
-		key = (static_cast<__int64>(m_sortLayer + 224) << 32) | reinterpret_cast<unsigned int>(m_model.Get());
+		key = (static_cast<__int64>(m_sortLayer + 224) << 32) | static_cast<unsigned int>(reinterpret_cast<size_t>(m_model.Get()));
 	}
 	else
 	{

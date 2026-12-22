@@ -68,7 +68,7 @@ void MoviePlayer2::StopMovie(SlRenderContext&, void*)
 }
 
 // the CRI error callback the render-side initialise registers
-void MoviePlayer2_OnCriError(const char*, unsigned int, unsigned int, void*)
+void MoviePlayer2_OnCriError(const char*, size_t, size_t, void*)
 {
 	if (!g_MoviePlayer2_CriFailed)
 	{
@@ -172,7 +172,7 @@ void MoviePlayer2::Initialise(SlRenderContext& context, void* data)
 	SlScenePostTask* const task = g_MoviePlayer2_PostTask.Get();
 	task->m_numObjects = 1;
 	unsigned int count = task->m_numObjects;
-	SlSceneRef<SlScenePostObject>* const objects = static_cast<SlSceneRef<SlScenePostObject>*>(g_SlSceneAllocator.m_pAllocLow(count * 4, 16));
+	SlSceneRef<SlScenePostObject>* const objects = static_cast<SlSceneRef<SlScenePostObject>*>(g_SlSceneAllocator.m_pAllocLow(count * sizeof(SlSceneRef<SlScenePostObject>), 16));
 	if (objects != 0)
 	{
 		SlSceneRef<SlScenePostObject>* object = objects;

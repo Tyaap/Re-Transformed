@@ -43,7 +43,7 @@ To keep the SDKs outside the repository, set the `SART_TOOLCHAINS` environment v
 ### Visual Studio
 
 1. Open `SART.slnx` from the repository root.
-2. Choose the `Release` or `Debug` configuration and the `x86` platform.
+2. Choose the `Release` or `Debug` configuration and the `x86` platform (`x64`: see below).
 3. Choose **Build > Build Solution** (Ctrl+Shift+B).
 4. To run the game under the debugger, press F5.
 
@@ -56,6 +56,7 @@ The debugger starts the game in the default Steam install folder. If the game is
 build.bat            (Release)
 build.bat Debug
 build.bat Release /t:Rebuild
+build.bat Release /p:Platform=x64
 ```
 
 `build.bat` finds Visual Studio 2026 and builds `SART.slnx` with its MSBuild.
@@ -64,6 +65,12 @@ build.bat Release /t:Rebuild
 |---|---|
 | Release | `build\PcDx9\Release\ASN_App_PcDx9_Final.exe` |
 | Debug | `build\PcDx9\Debug\ASN_App_PcDx9_Debug.exe` |
+
+The `x64` platform builds the same source as a 64-bit executable, into `build\PcDx9_x64\`. The game's files hold 32-bit
+pointers, which `recon\Libraries\DataConvert` converts as they are loaded; saved games are the same as the 32-bit build's.
+Its `steam_api64.dll` has to be next to the executable.
+Run `setup.bat` again if the SDKs were set up before the `x64` platform was added (it needs the 64-bit Wwise and Steam
+libraries).
 
 ## 3. Run
 

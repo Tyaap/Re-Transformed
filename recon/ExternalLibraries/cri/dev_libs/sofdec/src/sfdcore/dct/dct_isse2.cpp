@@ -43,323 +43,87 @@ extern "C"
 	{
 	}
 
-	// The SSE2 inverse DCT of an 8x8 block (signed 16-bit coefficients to 16-bit pels), written in
-	// assembly (the Intel AP-945 transform): without AC coefficients (hasAc 0) every pel is
-	// the DC coefficient / 8 rounded half away from zero; otherwise the rows are transformed with
-	// pmaddwd against the cosine tables (rows 0/4, 1/7, 2/6, 3/5 share one), rounded and shifted by
-	// 12, then the columns with the tangent constants, rounded and shifted by 5.
-	__declspec(naked) void mpvidct_TransformSse2(const short* coefficients, short* out, int hasAc)
+	namespace
 	{
-		__asm
+		inline const __m128i& Constant(const short* words)
 		{
-			cmp dword ptr[esp + 0xc], 0
-			jne transform
-			; the DC coefficient alone : (dc + 4) >> 3, or -((4 - dc) >> 3) when negative, kept in hasAc's slot
-			mov eax, dword ptr[esp + 4]
-			movzx eax, word ptr[eax]
-			test ax, ax
-			movsx ecx, ax
-			jge positive
-			mov edx, 4
-			sub edx, ecx
-			sar edx, 3
-			neg edx
-			movzx eax, dx
-			mov dword ptr[esp + 0xc], eax
-			jmp splat
-			positive :
-			add ecx, 4
-				sar ecx, 3
-				movzx edx, cx
-				mov dword ptr[esp + 0xc], edx
-				splat :
-			mov cx, word ptr[esp + 0xc]
-				pinsrw xmm0, ecx, 0
-				pshuflw xmm1, xmm0, 0
-				pshufd xmm1, xmm1, 0
-				mov edx, dword ptr[esp + 8]
-				movdqa xmmword ptr[edx], xmm1
-				movdqa xmmword ptr[edx + 0x10], xmm1
-				movdqa xmmword ptr[edx + 0x20], xmm1
-				movdqa xmmword ptr[edx + 0x30], xmm1
-				movdqa xmmword ptr[edx + 0x40], xmm1
-				movdqa xmmword ptr[edx + 0x50], xmm1
-				movdqa xmmword ptr[edx + 0x60], xmm1
-				movdqa xmmword ptr[edx + 0x70], xmm1
-				emms
-				ret
-				transform :
-			push esi
-				mov eax, dword ptr[esp + 8]
-				mov edx, dword ptr[esp + 0xc]
-				; the row pass, two rows at a time : rows 0 and 2, 4 and 6, 3 and 1, 5 and 7 (to the pels)
-				movdqa xmm0, xmmword ptr[eax]
-				lea esi, g_mpvidct_TableRows04
-				movdqa xmm4, xmmword ptr[eax + 0x20]
-				lea ecx, g_mpvidct_TableRows26
-				pshuflw xmm0, xmm0, 0xd8
-				pshufd xmm1, xmm0, 0
-				pmaddwd xmm1, xmmword ptr[esi]
-				pshufd xmm3, xmm0, 0x55
-				pshufhw xmm0, xmm0, 0xd8
-				pmaddwd xmm3, xmmword ptr[esi + 0x20]
-				pshufd xmm2, xmm0, 0xaa
-				pshufd xmm0, xmm0, 0xff
-				pmaddwd xmm2, xmmword ptr[esi + 0x10]
-				pshufhw xmm4, xmm4, 0xd8
-				paddd xmm1, xmmword ptr g_mpvidct_RowRounding
-				pshuflw xmm4, xmm4, 0xd8
-				pmaddwd xmm0, xmmword ptr[esi + 0x30]
-				pshufd xmm5, xmm4, 0
-				pshufd xmm6, xmm4, 0xaa
-				pmaddwd xmm5, xmmword ptr[ecx]
-				paddd xmm1, xmm2
-				movdqa xmm2, xmm1
-				pshufd xmm7, xmm4, 0x55
-				pmaddwd xmm6, xmmword ptr[ecx + 0x10]
-				paddd xmm0, xmm3
-				pshufd xmm4, xmm4, 0xff
-				psubd xmm2, xmm0
-				pmaddwd xmm7, xmmword ptr[ecx + 0x20]
-				paddd xmm0, xmm1
-				psrad xmm2, 0xc
-				paddd xmm5, xmmword ptr g_mpvidct_RowRounding
-				pmaddwd xmm4, xmmword ptr[ecx + 0x30]
-				paddd xmm5, xmm6
-				movdqa xmm6, xmm5
-				psrad xmm0, 0xc
-				pshufd xmm2, xmm2, 0x1b
-				packssdw xmm0, xmm2
-				paddd xmm4, xmm7
-				psubd xmm6, xmm4
-				paddd xmm4, xmm5
-				psrad xmm6, 0xc
-				psrad xmm4, 0xc
-				pshufd xmm6, xmm6, 0x1b
-				packssdw xmm4, xmm6
-				movdqa xmmword ptr[edx], xmm0
-				movdqa xmmword ptr[edx + 0x20], xmm4
-				movdqa xmm0, xmmword ptr[eax + 0x40]
-				movdqa xmm4, xmmword ptr[eax + 0x60]
-				pshuflw xmm0, xmm0, 0xd8
-				pshufd xmm1, xmm0, 0
-				pmaddwd xmm1, xmmword ptr[esi]
-				pshufd xmm3, xmm0, 0x55
-				pshufhw xmm0, xmm0, 0xd8
-				pmaddwd xmm3, xmmword ptr[esi + 0x20]
-				pshufd xmm2, xmm0, 0xaa
-				pshufd xmm0, xmm0, 0xff
-				pmaddwd xmm2, xmmword ptr[esi + 0x10]
-				pshufhw xmm4, xmm4, 0xd8
-				paddd xmm1, xmmword ptr g_mpvidct_RowRounding
-				pshuflw xmm4, xmm4, 0xd8
-				pmaddwd xmm0, xmmword ptr[esi + 0x30]
-				pshufd xmm5, xmm4, 0
-				pshufd xmm6, xmm4, 0xaa
-				pmaddwd xmm5, xmmword ptr[ecx]
-				paddd xmm1, xmm2
-				movdqa xmm2, xmm1
-				pshufd xmm7, xmm4, 0x55
-				pmaddwd xmm6, xmmword ptr[ecx + 0x10]
-				paddd xmm0, xmm3
-				pshufd xmm4, xmm4, 0xff
-				psubd xmm2, xmm0
-				pmaddwd xmm7, xmmword ptr[ecx + 0x20]
-				paddd xmm0, xmm1
-				psrad xmm2, 0xc
-				paddd xmm5, xmmword ptr g_mpvidct_RowRounding
-				pmaddwd xmm4, xmmword ptr[ecx + 0x30]
-				paddd xmm5, xmm6
-				movdqa xmm6, xmm5
-				psrad xmm0, 0xc
-				pshufd xmm2, xmm2, 0x1b
-				packssdw xmm0, xmm2
-				paddd xmm4, xmm7
-				psubd xmm6, xmm4
-				paddd xmm4, xmm5
-				psrad xmm6, 0xc
-				psrad xmm4, 0xc
-				pshufd xmm6, xmm6, 0x1b
-				packssdw xmm4, xmm6
-				movdqa xmmword ptr[edx + 0x40], xmm0
-				movdqa xmmword ptr[edx + 0x60], xmm4
-				movdqa xmm0, xmmword ptr[eax + 0x30]
-				lea esi, g_mpvidct_TableRows35
-				movdqa xmm4, xmmword ptr[eax + 0x10]
-				lea ecx, g_mpvidct_TableRows17
-				pshuflw xmm0, xmm0, 0xd8
-				pshufd xmm1, xmm0, 0
-				pmaddwd xmm1, xmmword ptr[esi]
-				pshufd xmm3, xmm0, 0x55
-				pshufhw xmm0, xmm0, 0xd8
-				pmaddwd xmm3, xmmword ptr[esi + 0x20]
-				pshufd xmm2, xmm0, 0xaa
-				pshufd xmm0, xmm0, 0xff
-				pmaddwd xmm2, xmmword ptr[esi + 0x10]
-				pshufhw xmm4, xmm4, 0xd8
-				paddd xmm1, xmmword ptr g_mpvidct_RowRounding
-				pshuflw xmm4, xmm4, 0xd8
-				pmaddwd xmm0, xmmword ptr[esi + 0x30]
-				pshufd xmm5, xmm4, 0
-				pshufd xmm6, xmm4, 0xaa
-				pmaddwd xmm5, xmmword ptr[ecx]
-				paddd xmm1, xmm2
-				movdqa xmm2, xmm1
-				pshufd xmm7, xmm4, 0x55
-				pmaddwd xmm6, xmmword ptr[ecx + 0x10]
-				paddd xmm0, xmm3
-				pshufd xmm4, xmm4, 0xff
-				psubd xmm2, xmm0
-				pmaddwd xmm7, xmmword ptr[ecx + 0x20]
-				paddd xmm0, xmm1
-				psrad xmm2, 0xc
-				paddd xmm5, xmmword ptr g_mpvidct_RowRounding
-				pmaddwd xmm4, xmmword ptr[ecx + 0x30]
-				paddd xmm5, xmm6
-				movdqa xmm6, xmm5
-				psrad xmm0, 0xc
-				pshufd xmm2, xmm2, 0x1b
-				packssdw xmm0, xmm2
-				paddd xmm4, xmm7
-				psubd xmm6, xmm4
-				paddd xmm4, xmm5
-				psrad xmm6, 0xc
-				psrad xmm4, 0xc
-				pshufd xmm6, xmm6, 0x1b
-				packssdw xmm4, xmm6
-				movdqa xmmword ptr[edx + 0x30], xmm0
-				movdqa xmmword ptr[edx + 0x10], xmm4
-				movdqa xmm0, xmmword ptr[eax + 0x50]
-				movdqa xmm4, xmmword ptr[eax + 0x70]
-				pshuflw xmm0, xmm0, 0xd8
-				pshufd xmm1, xmm0, 0
-				pmaddwd xmm1, xmmword ptr[esi]
-				pshufd xmm3, xmm0, 0x55
-				pshufhw xmm0, xmm0, 0xd8
-				pmaddwd xmm3, xmmword ptr[esi + 0x20]
-				pshufd xmm2, xmm0, 0xaa
-				pshufd xmm0, xmm0, 0xff
-				pmaddwd xmm2, xmmword ptr[esi + 0x10]
-				pshufhw xmm4, xmm4, 0xd8
-				paddd xmm1, xmmword ptr g_mpvidct_RowRounding
-				pshuflw xmm4, xmm4, 0xd8
-				pmaddwd xmm0, xmmword ptr[esi + 0x30]
-				pshufd xmm5, xmm4, 0
-				pshufd xmm6, xmm4, 0xaa
-				pmaddwd xmm5, xmmword ptr[ecx]
-				paddd xmm1, xmm2
-				movdqa xmm2, xmm1
-				pshufd xmm7, xmm4, 0x55
-				pmaddwd xmm6, xmmword ptr[ecx + 0x10]
-				paddd xmm0, xmm3
-				pshufd xmm4, xmm4, 0xff
-				psubd xmm2, xmm0
-				pmaddwd xmm7, xmmword ptr[ecx + 0x20]
-				paddd xmm0, xmm1
-				psrad xmm2, 0xc
-				paddd xmm5, xmmword ptr g_mpvidct_RowRounding
-				pmaddwd xmm4, xmmword ptr[ecx + 0x30]
-				paddd xmm5, xmm6
-				movdqa xmm6, xmm5
-				psrad xmm0, 0xc
-				pshufd xmm2, xmm2, 0x1b
-				packssdw xmm0, xmm2
-				paddd xmm4, xmm7
-				psubd xmm6, xmm4
-				paddd xmm4, xmm5
-				psrad xmm6, 0xc
-				psrad xmm4, 0xc
-				pshufd xmm6, xmm6, 0x1b
-				packssdw xmm4, xmm6
-				; the column pass, all eight columns at once(rows 1 and 7, 3 and 5 still in xmm0 / xmm4)
-				movdqa xmm1, xmmword ptr g_mpvidct_Tan3_16
-				movdqa xmm2, xmm0
-				movdqa xmm3, xmmword ptr[edx + 0x30]
-				pmulhw xmm0, xmm1
-				pmulhw xmm1, xmm3
-				movdqa xmm5, xmmword ptr g_mpvidct_Tan1_16
-				movdqa xmm6, xmm4
-				pmulhw xmm4, xmm5
-				paddsw xmm0, xmm2
-				pmulhw xmm5, xmmword ptr[edx + 0x10]
-				paddsw xmm1, xmm3
-				movdqa xmm7, xmmword ptr[edx + 0x60]
-				paddsw xmm0, xmm3
-				movdqa xmm3, xmmword ptr g_mpvidct_Tan2_16
-				psubsw xmm2, xmm1
-				pmulhw xmm7, xmm3
-				movdqa xmm1, xmm0
-				pmulhw xmm3, xmmword ptr[edx + 0x20]
-				psubsw xmm5, xmm6
-				paddsw xmm4, xmmword ptr[edx + 0x10]
-				paddsw xmm0, xmm4
-				paddsw xmm0, xmmword ptr g_mpvidct_OneCorrection
-				psubsw xmm4, xmm1
-				movdqa xmm6, xmm5
-				psubsw xmm5, xmm2
-				paddsw xmm5, xmmword ptr g_mpvidct_OneCorrection
-				paddsw xmm6, xmm2
-				movdqa xmmword ptr[edx + 0x70], xmm0
-				movdqa xmm1, xmm4
-				movdqa xmm0, xmmword ptr g_mpvidct_Cos4_16
-				paddsw xmm4, xmm5
-				movdqa xmm2, xmmword ptr g_mpvidct_Cos4_16
-				pmulhw xmm2, xmm4
-				movdqa xmmword ptr[edx + 0x30], xmm6
-				psubsw xmm1, xmm5
-				paddsw xmm7, xmmword ptr[edx + 0x20]
-				psubsw xmm3, xmmword ptr[edx + 0x60]
-				movdqa xmm6, xmmword ptr[edx]
-				pmulhw xmm0, xmm1
-				movdqa xmm5, xmmword ptr[edx + 0x40]
-				paddsw xmm5, xmm6
-				psubsw xmm6, xmmword ptr[edx + 0x40]
-				paddsw xmm4, xmm2
-				por xmm4, xmmword ptr g_mpvidct_OneCorrection
-				paddsw xmm0, xmm1
-				por xmm0, xmmword ptr g_mpvidct_OneCorrection
-				movdqa xmm2, xmm5
-				paddsw xmm5, xmm7
-				movdqa xmm1, xmm6
-				paddsw xmm5, xmmword ptr g_mpvidct_ColumnRounding
-				psubsw xmm2, xmm7
-				movdqa xmm7, xmmword ptr[edx + 0x70]
-				paddsw xmm6, xmm3
-				paddsw xmm6, xmmword ptr g_mpvidct_ColumnRounding
-				paddsw xmm7, xmm5
-				psraw xmm7, 5
-				psubsw xmm1, xmm3
-				paddsw xmm1, xmmword ptr g_mpvidct_ColumnCorrection
-				movdqa xmm3, xmm6
-				paddsw xmm2, xmmword ptr g_mpvidct_ColumnCorrection
-				paddsw xmm6, xmm4
-				movdqa xmmword ptr[edx], xmm7
-				psraw xmm6, 5
-				movdqa xmm7, xmm1
-				paddsw xmm1, xmm0
-				movdqa xmmword ptr[edx + 0x10], xmm6
-				psraw xmm1, 5
-				movdqa xmm6, xmmword ptr[edx + 0x30]
-				psubsw xmm7, xmm0
-				psraw xmm7, 5
-				movdqa xmmword ptr[edx + 0x20], xmm1
-				psubsw xmm5, xmmword ptr[edx + 0x70]
-				psraw xmm5, 5
-				movdqa xmmword ptr[edx + 0x70], xmm5
-				psubsw xmm3, xmm4
-				paddsw xmm6, xmm2
-				psubsw xmm2, xmmword ptr[edx + 0x30]
-				psraw xmm6, 5
-				psraw xmm2, 5
-				movdqa xmmword ptr[edx + 0x30], xmm6
-				psraw xmm3, 5
-				movdqa xmmword ptr[edx + 0x40], xmm2
-				movdqa xmmword ptr[edx + 0x50], xmm7
-				movdqa xmmword ptr[edx + 0x60], xmm3
-				emms
-				pop esi
-				ret
+			return *reinterpret_cast<const __m128i*>(words);
 		}
+
+		// a row against its cosine table
+		inline __m128i TransformRow(const short* coefficients, const short* table)
+		{
+			const __m128i in = _mm_shufflehi_epi16(_mm_shufflelo_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(coefficients)), 0xD8), 0xD8);
+			const __m128i even = _mm_add_epi32(_mm_add_epi32(_mm_madd_epi16(_mm_shuffle_epi32(in, 0), Constant(table)),
+				*reinterpret_cast<const __m128i*>(g_mpvidct_RowRounding)), _mm_madd_epi16(_mm_shuffle_epi32(in, 0xAA), Constant(table + 8)));
+			const __m128i odd = _mm_add_epi32(_mm_madd_epi16(_mm_shuffle_epi32(in, 0x55), Constant(table + 16)),
+				_mm_madd_epi16(_mm_shuffle_epi32(in, 0xFF), Constant(table + 24)));
+			return _mm_packs_epi32(_mm_srai_epi32(_mm_add_epi32(even, odd), 12),
+				_mm_shuffle_epi32(_mm_srai_epi32(_mm_sub_epi32(even, odd), 12), 0x1B));
+		}
+	}
+
+	// The SSE2 inverse DCT of an 8x8 block (signed 16-bit coefficients to 16-bit pels), assembly in the original
+	// (the Intel AP-945 transform): without AC coefficients (hasAc 0) every pel is the DC coefficient / 8 rounded
+	// half away from zero; otherwise the rows are transformed with pmaddwd against the cosine tables (rows 0/4, 1/7,
+	// 2/6, 3/5 share one), rounded and shifted by 12, then the columns with the tangent constants, rounded and
+	// shifted by 5.
+	void mpvidct_TransformSse2(const short* coefficients, short* out, int hasAc)
+	{
+		__m128i* const block = reinterpret_cast<__m128i*>(out);
+		if (hasAc == 0)
+		{
+			const int dc = coefficients[0];
+			const __m128i fill = _mm_set1_epi16(static_cast<short>(dc >= 0 ? (dc + 4) >> 3 : -((4 - dc) >> 3)));
+			for (int i = 0; i < 8; ++i)
+			{
+				_mm_storeu_si128(block + i, fill);
+			}
+			return;
+		}
+		const __m128i x0 = TransformRow(coefficients, g_mpvidct_TableRows04);
+		const __m128i x1 = TransformRow(coefficients + 8, g_mpvidct_TableRows17);
+		const __m128i x2 = TransformRow(coefficients + 16, g_mpvidct_TableRows26);
+		const __m128i x3 = TransformRow(coefficients + 24, g_mpvidct_TableRows35);
+		const __m128i x4 = TransformRow(coefficients + 32, g_mpvidct_TableRows04);
+		const __m128i x5 = TransformRow(coefficients + 40, g_mpvidct_TableRows35);
+		const __m128i x6 = TransformRow(coefficients + 48, g_mpvidct_TableRows26);
+		const __m128i x7 = TransformRow(coefficients + 56, g_mpvidct_TableRows17);
+		const __m128i one = Constant(g_mpvidct_OneCorrection);
+		const __m128i tan1 = Constant(g_mpvidct_Tan1_16);
+		const __m128i tan2 = Constant(g_mpvidct_Tan2_16);
+		const __m128i tan3 = Constant(g_mpvidct_Tan3_16);
+		const __m128i cos4 = Constant(g_mpvidct_Cos4_16);
+		const __m128i round = Constant(g_mpvidct_ColumnRounding);
+		const __m128i correction = Constant(g_mpvidct_ColumnCorrection);
+		const __m128i tm765 = _mm_adds_epi16(_mm_adds_epi16(_mm_mulhi_epi16(x5, tan3), x5), x3);
+		const __m128i tm465 = _mm_subs_epi16(x5, _mm_adds_epi16(_mm_mulhi_epi16(tan3, x3), x3));
+		const __m128i tp17 = _mm_adds_epi16(_mm_mulhi_epi16(x7, tan1), x1);
+		const __m128i tm17 = _mm_subs_epi16(_mm_mulhi_epi16(tan1, x1), x7);
+		const __m128i tp26 = _mm_adds_epi16(_mm_mulhi_epi16(x6, tan2), x2);
+		const __m128i tm26 = _mm_subs_epi16(_mm_mulhi_epi16(tan2, x2), x6);
+		const __m128i b0 = _mm_adds_epi16(_mm_adds_epi16(tm765, tp17), one);
+		const __m128i b3 = _mm_adds_epi16(_mm_subs_epi16(tm17, tm465), one);
+		const __m128i s = _mm_adds_epi16(tm17, tm465);
+		const __m128i t = _mm_subs_epi16(tp17, tm765);
+		const __m128i sum = _mm_adds_epi16(t, b3);
+		const __m128i difference = _mm_subs_epi16(t, b3);
+		const __m128i b1 = _mm_or_si128(_mm_adds_epi16(sum, _mm_mulhi_epi16(cos4, sum)), one);
+		const __m128i b2 = _mm_or_si128(_mm_adds_epi16(_mm_mulhi_epi16(cos4, difference), difference), one);
+		const __m128i tp04 = _mm_adds_epi16(x4, x0);
+		const __m128i tm04 = _mm_subs_epi16(x0, x4);
+		const __m128i a0 = _mm_adds_epi16(_mm_adds_epi16(tp04, tp26), round);
+		const __m128i a3 = _mm_adds_epi16(_mm_subs_epi16(tp04, tp26), correction);
+		const __m128i a1 = _mm_adds_epi16(_mm_adds_epi16(tm04, tm26), round);
+		const __m128i a2 = _mm_adds_epi16(_mm_subs_epi16(tm04, tm26), correction);
+		_mm_storeu_si128(block, _mm_srai_epi16(_mm_adds_epi16(b0, a0), 5));
+		_mm_storeu_si128(block + 1, _mm_srai_epi16(_mm_adds_epi16(a1, b1), 5));
+		_mm_storeu_si128(block + 2, _mm_srai_epi16(_mm_adds_epi16(a2, b2), 5));
+		_mm_storeu_si128(block + 3, _mm_srai_epi16(_mm_adds_epi16(s, a3), 5));
+		_mm_storeu_si128(block + 4, _mm_srai_epi16(_mm_subs_epi16(a3, s), 5));
+		_mm_storeu_si128(block + 5, _mm_srai_epi16(_mm_subs_epi16(a2, b2), 5));
+		_mm_storeu_si128(block + 6, _mm_srai_epi16(_mm_subs_epi16(a1, b1), 5));
+		_mm_storeu_si128(block + 7, _mm_srai_epi16(_mm_subs_epi16(a0, b0), 5));
 	}
 
 	// a block's thumbnail pel: its DC coefficient / 8, rounded half away from zero (a block output: the

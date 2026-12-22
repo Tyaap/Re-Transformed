@@ -47,7 +47,7 @@ inline unsigned int NavAStarLinkedList::Pop()
 }
 
 // The list's node for a node of the graph, if any.
-inline unsigned int NavAStarLinkedList::Contains(unsigned int navNode) const
+inline unsigned int NavAStarLinkedList::Contains(NavNodeId navNode) const
 {
 	for (unsigned int index = m_head; index != kNone; index = (*m_pPool)[index].m_next)
 	{
@@ -66,7 +66,7 @@ inline void NavAStarLinkedList::EmptyList()
 
 // A new search node for a node of the graph, reached from the search node `parent` (none for the
 // start); its index in the pool.
-unsigned int AStar::GetNodeFromPool(unsigned int navNode, unsigned int parent)
+unsigned int AStar::GetNodeFromPool(NavNodeId navNode, unsigned int parent)
 {
 	NavAStarNode node;
 	node.m_totalCost = 0.0f;
@@ -82,9 +82,9 @@ unsigned int AStar::GetNodeFromPool(unsigned int navNode, unsigned int parent)
 // The connections of the search node `current` (except back to the node it came from): each
 // reached more cheaply than before is (re)opened, costed so far and estimated to the goal. The
 // node is then closed.
-void AStar::ExploreConnections(unsigned int current, int goal, unsigned int user, CostFn cost)
+void AStar::ExploreConnections(unsigned int current, NavNodeId goal, unsigned int user, CostFn cost)
 {
-	unsigned int previous = kNone;
+	NavNodeId previous = kNone;
 	if (t_nodePool[current].m_parent != kNone)
 	{
 		previous = t_nodePool[t_nodePool[current].m_parent].m_navNode;
@@ -93,7 +93,7 @@ void AStar::ExploreConnections(unsigned int current, int goal, unsigned int user
 	for (unsigned int connection = 0; connection < connections; ++connection)
 	{
 		const NavAStarNode& node = t_nodePool[current];
-		const unsigned int next = t_pCurrNavObj->GetConnection(node.m_navNode, connection);
+		const NavNodeId next = t_pCurrNavObj->GetConnection(node.m_navNode, connection);
 		if (next == kNone || next == previous)
 		{
 			continue;
@@ -131,14 +131,14 @@ void AStar::ExploreConnections(unsigned int current, int goal, unsigned int user
 	t_Closed.AddHead(current);
 }
 
-float AStar::GetCostDefault(const INavigable& navigable, unsigned int node, unsigned int connection, unsigned int previous, unsigned int)
+float AStar::GetCostDefault(const INavigable& navigable, NavNodeId node, unsigned int connection, NavNodeId previous, unsigned int)
 {
 	return navigable.GetCost(node, navigable.GetConnection(node, connection), previous);
 }
 
 // The cheapest path from the graph node `start` to `goal` into `path` (left as it was when the goal
 // cannot be reached).
-void AStar::GeneratePath(unsigned int start, unsigned int goal, INavigable& navigable, Se_TDataArray<unsigned int>& path,
+void AStar::GeneratePath(NavNodeId start, NavNodeId goal, INavigable& navigable, Se_TDataArray<NavNodeId>& path,
 	unsigned int user, CostFn cost)
 {
 	t_nodePool.m_growStep = 512;

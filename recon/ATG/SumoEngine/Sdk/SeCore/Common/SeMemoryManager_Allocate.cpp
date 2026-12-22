@@ -8,10 +8,10 @@
 
 bool SlCpuHeap::IsOurs(void* memory)
 {
-	const unsigned int address = reinterpret_cast<unsigned int>(memory);
+	const size_t address = reinterpret_cast<size_t>(memory);
 	m_tMutex.Lock();
-	const unsigned int smallBlocks = reinterpret_cast<unsigned int>(m_tSmallBlock.m_pMemory);
-	const unsigned int chunks = reinterpret_cast<unsigned int>(m_tList.m_pFirstChunk);
+	const size_t smallBlocks = reinterpret_cast<size_t>(m_tSmallBlock.m_pMemory);
+	const size_t chunks = reinterpret_cast<size_t>(m_tList.m_pFirstChunk);
 	if ((address < smallBlocks || smallBlocks + m_tSmallBlock.m_uMemorySize <= address) &&
 		(address < chunks || chunks + m_tList.m_iChunkSize <= address))
 	{

@@ -358,7 +358,7 @@ void SlParticle_Platform::AddContainerUpdateTask(SlParticleContainer* container)
 	if (buffer.m_count != 0 && ms_TaskThread[g_SlParticle_NextThread].m_running != 0)
 	{
 		const SlParticleTaskFn function = g_SlParticle_ContainerUpdateThreadFuncs[container->m_updateFuncIndex];
-		const unsigned int random = g_SlParticle_RandomTable[(g_SlFrameCounter + reinterpret_cast<unsigned int>(container)) & 0x1FF];
+		const unsigned int random = g_SlParticle_RandomTable[(g_SlFrameCounter + reinterpret_cast<size_t>(container)) & 0x1FF];
 		// eight bytes of task data from the frame's particle memory
 		SlParticleContainerTaskData* data = 0;
 		if (g_SlParticle_MemoryUsed + sizeof(SlParticleContainerTaskData) <= g_SlParticle_MemorySize)

@@ -10,5 +10,5 @@ struct TabletSetupLayout
 };
 
 #ifdef __cplusplus
-typedef char TabletSetupLayout_SizeCheck[sizeof(TabletSetupLayout) == 0x28 ? 1 : -1];
+typedef char TabletSetupLayout_SizeCheck[sizeof(void*) == 8 || sizeof(TabletSetupLayout) == 0x28 ? 1 : -1];
 #endif

@@ -320,7 +320,7 @@ enum MpvPredictDirection
 };
 
 // an MPV decoder handle (MPV_Create): the blocks and matrices, the bit reader and tables, the conditions, the picture attributes and the decoding state
-struct MpvDecoder
+struct __declspec(align(0x80)) MpvDecoder
 {
 	short m_blocks[6][64];  // the macroblock's six 8x8 coefficient blocks
 	union
@@ -672,14 +672,17 @@ struct MpvMultiTask
 	unsigned char m_unused24[0x5C];
 };
 
+// the work a delegate takes (CRIDLG_Create), and a critical section (CRICRS_Create): the object and what aligns it
+const unsigned int kCriDelegateWorkSize = sizeof(void*) == 8 ? 0xA0 : 0x50;
+const unsigned int kCriCrsWorkSize = sizeof(void*) == 8 ? 0x30 : 0x1C;
+
 // a worker thread: its delegate, the call running on it, its processor, the delegate's work
-struct MpvMultiWorker
+struct __declspec(align(0x80)) MpvMultiWorker
 {
 	CriDelegateObj* m_dlg;
 	int m_call;
 	unsigned int m_processor;
-	unsigned char m_dlgWork[0x50];
-	unsigned char m_unused5C[0x24];
+	unsigned char m_dlgWork[kCriDelegateWorkSize];
 };
 
 // a multi-threaded slice decoder (32 in a static pool)
@@ -715,7 +718,7 @@ struct CriMvPlane
 	union
 	{
 		unsigned char* m_data;
-		unsigned int m_address;  // the same, as the number the decoder computes the chroma planes from
+		size_t m_address;  // the same, as the number the decoder computes the chroma planes from
 	};
 	unsigned int m_width;
 	unsigned int m_height;
@@ -728,7 +731,7 @@ struct CriMvFrameInfo
 	union
 	{
 		unsigned char* m_imagePtr;
-		unsigned int m_imageAddress;  // the same, as the number handed back and compared with the references
+		size_t m_imageAddress;  // the same, as the number handed back and compared with the references
 	};
 	int m_frameId;  // counted from the start (crivmpv_SetFrameTime)
 	unsigned int m_width;
@@ -829,7 +832,7 @@ struct CriMvAlphaFrameInfo
 	union
 	{
 		unsigned char* m_imagePtr;
-		unsigned int m_imageAddress;  // the same, as the number handed back
+		size_t m_imageAddress;  // the same, as the number handed back
 	};
 	int m_frameId;
 	unsigned int m_width;
@@ -876,10 +879,10 @@ struct CriVdecInterface
 	void (*TerminateSupply)(CriVmpv* vmpv);  // +0x2C
 	int (*GetNumPictureData)(CriVmpv* vmpv);  // +0x30
 	int (*GetNumDecPool)(CriVmpv* vmpv);  // +0x34
-	unsigned int (*GetNextFrameInfo)(CriVmpv* vmpv, CriMvFrameInfo* info);  // +0x38
+	size_t (*GetNextFrameInfo)(CriVmpv* vmpv, CriMvFrameInfo* info);  // +0x38
 	const void* m_getFrameBuffer;  // +0x3C empty in this version
 	int (*CopyFrameYuvBuffers)(CriVmpv* vmpv, const CriMvPlane* planes, CriMvFrameInfo* info);  // +0x40
-	unsigned int (*GetFramePointer)(CriVmpv* vmpv, CriMvFrameInfo* info);  // +0x44
+	size_t (*GetFramePointer)(CriVmpv* vmpv, CriMvFrameInfo* info);  // +0x44
 	void (*ReleaseFramePointer)(CriVmpv* vmpv, const CriMvFrameInfo* frame);  // +0x48
 	void (*GetVideoParameter)(CriVmpv* vmpv, CrivmpvVideoParameters* parameters);  // +0x4C
 	void (*GetOffsetConcatenated)(CriVmpv* vmpv, int picture, unsigned long long* time, unsigned long long* rate);  // +0x50
@@ -904,9 +907,9 @@ struct CriVdecAlphaInterface
 	void (*RequestStop)(CriVmpv* vmpv);  // +0x28
 	void (*TerminateSupply)(CriVmpv* vmpv);  // +0x2C
 	int (*GetNumDecPool)(CriVmpv* vmpv);  // +0x30
-	unsigned int (*GetNextFrameInfo)(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);  // +0x34
+	size_t (*GetNextFrameInfo)(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);  // +0x34
 	unsigned int (*CopyFrameBuffers)(CriVmpv* vmpv, const CriMvPlane* target, CriMvAlphaFrameInfo* info);  // +0x38
 	const void* m_getFrameBuffer;  // +0x3C empty in this version
-	unsigned int (*GetFramePointer)(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);  // +0x40
+	size_t (*GetFramePointer)(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);  // +0x40
 	void (*ReleaseFramePointer)(CriVmpv* vmpv, const CriMvAlphaFrameInfo* frame);  // +0x44
 };

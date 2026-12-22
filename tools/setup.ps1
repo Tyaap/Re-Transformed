@@ -10,10 +10,10 @@
 .DESCRIPTION
   toolchains\sdk:
     Steamworks SDK 1.23a: the public/steam headers (github.com/42zen/steam_sdk_versions; Valve's archive needs a
-      partner login); redistributable_bin steam_api.lib and steam_api.dll from the mirror github.com/rlabrecque/
+      partner login); redistributable_bin steam_api and win64\steam_api64 (.lib and .dll) from the mirror github.com/rlabrecque/
       SteamworksSDK (commit "v1.23a").
     zlib 1.3.1 (zlib.net/fossils).
-    Audiokinetic Wwise SDK v2012.2 build 4419 (archive.org): include\ and Win32_vc100\Release\lib.
+    Audiokinetic Wwise SDK v2012.2 build 4419 (archive.org): include\, Win32_vc100\Release\lib and x64_vc100\Release\lib.
     DXVK 3.2.1 (github.com/doitsujin/dxvk), the source with its submodules (Vulkan-Headers, SPIRV-Headers,
       dxbc-spirv, libdisplay-info), each at the commit DXVK's tag pins. What DXVK's meson build generates is made
       in its generated\: the SPIR-V of its GLSL shaders (with glslang 16.7.0, github.com/KhronosGroup/glslang,
@@ -43,7 +43,8 @@ $STEAM_URL = @('https://raw.githubusercontent.com/42zen/steam_sdk_versions/main/
     'https://cdn.jsdelivr.net/gh/42zen/steam_sdk_versions@main/steamworks_sdk_123a/{0}')
 $STEAM_BIN_URL = @('https://raw.githubusercontent.com/rlabrecque/SteamworksSDK/4c216e6bce2fda99204c30df34823338a3a01b41/redistributable_bin/{0}',
     'https://cdn.jsdelivr.net/gh/rlabrecque/SteamworksSDK@4c216e6bce2fda99204c30df34823338a3a01b41/redistributable_bin/{0}')
-$STEAM_BIN_SHA1 = @{ 'steam_api.dll' = '03bd9f3e352553a0af41f5fe006f6249a168c243'; 'steam_api.lib' = 'fc7a04b0746de06548b2c1c5ec287c25f9888555' }
+$STEAM_BIN_SHA1 = @{ 'steam_api.dll' = '03bd9f3e352553a0af41f5fe006f6249a168c243'; 'steam_api.lib' = 'fc7a04b0746de06548b2c1c5ec287c25f9888555'
+    'win64/steam_api64.dll' = '735dde78f557281b391466805d52c7fa046e44ba'; 'win64/steam_api64.lib' = '118f4b981f241654fe14e76a2e985570f584f59b' }
 $STEAM_HEADERS = @('isteamapps', 'isteamappticket', 'isteamclient', 'isteamfriends', 'isteamgamecoordinator',
     'isteamgameserver', 'isteamgameserverstats', 'isteamhttp', 'isteammasterserverupdater', 'isteammatchmaking',
     'isteamnetworking', 'isteamps3overlayrenderer', 'isteamremotestorage', 'isteamscreenshots',
@@ -261,13 +262,13 @@ function Install-Steamworks {
         Copy-Item -LiteralPath "$SdkDL\steamworks_sdk_123a\public\$h.h" -Destination $inc -Force
     }
     $bin = "$sw\redistributable_bin"
-    foreach ($f in @('steam_api.lib', 'steam_api.dll')) {
+    foreach ($f in @('steam_api.lib', 'steam_api.dll', 'win64/steam_api64.lib', 'win64/steam_api64.dll')) {
         if (Test-Path -LiteralPath "$bin\$f") { continue }
         Test-Hash (Get-File @($STEAM_BIN_URL | ForEach-Object { $_ -f $f }) "$SdkDL\steamworks_sdk_123a\$f") SHA1 $STEAM_BIN_SHA1[$f] | Out-Null
-        New-Item -ItemType Directory -Force -Path $bin | Out-Null
-        Copy-Item -LiteralPath "$SdkDL\steamworks_sdk_123a\$f" -Destination $bin -Force
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent "$bin\$f") | Out-Null
+        Copy-Item -LiteralPath "$SdkDL\steamworks_sdk_123a\$f" -Destination "$bin\$f" -Force
     }
-    Write-Host "Steamworks SDK 1.23a headers, steam_api.lib and steam_api.dll -> $sw"
+    Write-Host "Steamworks SDK 1.23a headers, steam_api and steam_api64 (.lib and .dll) -> $sw"
 }
 
 function Install-Zlib {
@@ -282,7 +283,7 @@ function Install-Zlib {
 
 function Install-Wwise {
     $ww = "$SdkRoot\wwise_v2012.2_4419"
-    if (Test-Path -LiteralPath "$ww\Win32_vc100\Release\lib\AkSoundEngine.lib") { return }
+    if ((Test-Path -LiteralPath "$ww\Win32_vc100\Release\lib\AkSoundEngine.lib") -and (Test-Path -LiteralPath "$ww\x64_vc100\Release\lib\AkSoundEngine.lib")) { return }
     $local = "$DL\$WWISE_ZIP"
     $zip = if (Test-Path -LiteralPath $local) { $local } else { Get-File $WWISE_URL "$SdkDL\$WWISE_ZIP" }
     Test-Hash $zip SHA1 $WWISE_SHA1 | Out-Null
@@ -291,7 +292,7 @@ function Install-Wwise {
     Invoke-SevenZip @('e', '-y', "-o$work", $zip, 'Wwise v2012.2 build 4419\SDK_Common.msi', 'Wwise v2012.2 build 4419\SDK_Windows.msi')
     foreach ($m in @('SDK_Common.msi', 'SDK_Windows.msi')) { Invoke-AdminInstall "$work\$m" "$work\files" }
     $got = "$work\files\Audiokinetic\Wwise v2012.2 build 4419\SDK"
-    foreach ($part in @('include', 'Win32_vc100\Release\lib')) {
+    foreach ($part in @('include', 'Win32_vc100\Release\lib', 'x64_vc100\Release\lib')) {
         Remove-Tree "$ww\$part"
         Copy-Tree "$got\$part" "$ww\$part"
     }

@@ -188,7 +188,7 @@ NavPathNodeDefinitionNode::~NavPathNodeDefinitionNode()
 
 // A navigable path's node radius: the global node radius for a real node of a path
 // that has its node list, else 1.
-float NavigablePathInstance::GetNodeRadius(unsigned int node) const
+float NavigablePathInstance::GetNodeRadius(NavNodeId node) const
 {
 	if (GetNode(node) != 0)
 	{
@@ -200,7 +200,7 @@ float NavigablePathInstance::GetNodeRadius(unsigned int node) const
 // A path node handle is the node itself (0 and -1 are no node). A node has up to eight links; a
 // link counts when its node derives from NavPathNodeInstanceNode.
 
-const SlSimdMath::SlVector4& NavigablePathInstance::GetNodePos(unsigned int node) const
+const SlSimdMath::SlVector4& NavigablePathInstance::GetNodePos(NavNodeId node) const
 {
 	static const SlSimdMath::SlVector4 s_zero = SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f);  // 0x00EEC9B0, guard 0x00EEC9C0
 	const NavPathNodeInstanceNode* const pathNode = GetNode(node);
@@ -211,7 +211,7 @@ const SlSimdMath::SlVector4& NavigablePathInstance::GetNodePos(unsigned int node
 	return s_zero;
 }
 
-int NavigablePathInstance::GetNumConnections(unsigned int node) const
+int NavigablePathInstance::GetNumConnections(NavNodeId node) const
 {
 	NavPathNodeInstanceNode* const pathNode = GetNode(node);
 	if (pathNode != 0)
@@ -271,7 +271,7 @@ unsigned int TraverseDepthFirst(SeGraphNode* node, SeGraphVisitFn visit, void* d
 }
 
 // the straight distance between two nodes' positions (0 when either is no node)
-float NavigablePathInstance::EstimateCost(unsigned int fromHandle, unsigned int toHandle) const
+float NavigablePathInstance::EstimateCost(NavNodeId fromHandle, NavNodeId toHandle) const
 {
 	const NavPathNodeInstanceNode* const from = GetNode(fromHandle);
 	const NavPathNodeInstanceNode* const to = GetNode(toHandle);
@@ -283,7 +283,7 @@ float NavigablePathInstance::EstimateCost(unsigned int fromHandle, unsigned int 
 }
 
 // the distance plus ten times the turn from the previous step (1 minus the cosine between the two directions)
-float NavigablePathInstance::GetCost(unsigned int fromHandle, unsigned int toHandle, unsigned int previousHandle) const
+float NavigablePathInstance::GetCost(NavNodeId fromHandle, NavNodeId toHandle, NavNodeId previousHandle) const
 {
 	const NavPathNodeInstanceNode* const from = GetNode(fromHandle);
 	const NavPathNodeInstanceNode* const to = GetNode(toHandle);
@@ -447,7 +447,7 @@ int NavPathNodeInstanceNode::OnPostLoadResolve()
 	return SeInstanceTransformNode::OnPostLoadResolve() & linked;
 }
 
-NavPathNodeInstanceNode* NavigablePathInstance::GetNode(unsigned int node) const
+NavPathNodeInstanceNode* NavigablePathInstance::GetNode(NavNodeId node) const
 {
 	if (m_pPath == 0 || node == kNoNode)
 	{
@@ -456,7 +456,7 @@ NavPathNodeInstanceNode* NavigablePathInstance::GetNode(unsigned int node) const
 	return reinterpret_cast<NavPathNodeInstanceNode*>(node);
 }
 
-unsigned int NavigablePathInstance::GetConnection(unsigned int node, unsigned int index) const
+NavNodeId NavigablePathInstance::GetConnection(NavNodeId node, unsigned int index) const
 {
 	NavPathNodeInstanceNode* const pathNode = GetNode(node);
 	if (pathNode != 0)
@@ -491,7 +491,7 @@ int NavPath_NearestNodeVisitor(void* visited, void* data)
 	return 0;
 }
 
-unsigned int NavigablePathInstance::GetNearestNode(SlSimdMath::SlVector4& position, unsigned int vehicleKinds) const
+NavNodeId NavigablePathInstance::GetNearestNode(SlSimdMath::SlVector4& position, unsigned int vehicleKinds) const
 {
 	const NavPathInstanceNode* const path = m_pPath;
 	if (path == 0 || path->m_pFirstChild == 0)

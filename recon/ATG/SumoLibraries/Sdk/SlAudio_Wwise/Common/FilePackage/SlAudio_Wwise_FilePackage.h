@@ -227,6 +227,8 @@ T_PACKAGE* CAkFilePackage::Create(const AkOSChar* name, AkMemPoolId pool, AkUInt
 {
 	headerBuffer = 0;
 	reservedHeaderSize = (headerSize + blockAlign - 1) / blockAlign * blockAlign;
+	// the package goes behind the header (which is a multiple of 4 bytes in the game's packages)
+	reservedHeaderSize = (reservedHeaderSize + __alignof(T_PACKAGE) - 1) / __alignof(T_PACKAGE) * __alignof(T_PACKAGE);
 	const AkUInt32 total = reservedHeaderSize + sizeof(T_PACKAGE);
 	bool internalPool;
 	void* memory = 0;

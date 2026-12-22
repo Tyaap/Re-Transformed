@@ -315,6 +315,18 @@ public:
 	// a new, empty instance (from the render allocator), referenced
 	static SlResPtr<SlModel> Create();  // 0x00537C20
 
+	// The work area's streams and what follows them. The command's offset is for pointers of 4 bytes; larger ones have a room of
+	// their own behind the work area, which is as much larger.
+	char* WorkAreaStreams(const SlModelCmdDynamicVertexBuffers& command) const
+	{
+		return m_pWorkArea + (sizeof(void*) == 4 ? command.m_workAreaOffset : (m_workAreaSize + 7 & ~7) + command.m_workAreaOffset * (sizeof(void*) / 4));
+	}
+	// (a model in a file has its work area with it: DataConvert makes that room too)
+	enum { kWorkAreaScale = sizeof(void*) == 4 ? 1 : 1 + sizeof(void*) / 4 };
+	static unsigned int WorkAreaAllocSize(unsigned int size)
+	{
+		return size * kWorkAreaScale;
+	}
 	void InitWorkArea(SlRenderContext& context);  // 0x00421A80
 	void SetMaterialAnim(SlRenderContext& context, SlResPtr<SlMaterial2> material, unsigned char* anim);  // 0x00424C80
 	void ReleaseWorkArea();  // 0x00421CC0

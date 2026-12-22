@@ -9,11 +9,6 @@
 
 class SmoVector2;
 
-namespace
-{
-	const int kOwnSize = 0x16C;
-}
-
 float CGroupObject::GetZPosition()
 {
 	return m_z;
@@ -141,7 +136,7 @@ void CGroupObject::RemoveFromRenderQueue(bool children)
 
 int CGroupObject::GetObjectSize()
 {
-	int size = kOwnSize;
+	int size = sizeof(CGroupObject);
 	for (unsigned int i = 0; i < m_pDefinition->m_childCount; ++i)
 	{
 		size += m_pChildren[i]->GetObjectSize();

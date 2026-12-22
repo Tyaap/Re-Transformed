@@ -740,7 +740,7 @@ void SeInstanceSplineNode::OnChildRemoveFromGraph(const SePtr<SeNodeBase>& child
 			const unsigned int next = index + 1;
 			if (next < points.GetSize())
 			{
-				memmove(&points[index], &points[next], points.GetSize() * 4 - next);
+				memmove(&points[index], &points[next], points.GetSize() * sizeof(SeInstanceSplinePoint*) - next);
 			}
 			--points.m_count;
 		}

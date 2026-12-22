@@ -17,10 +17,10 @@ extern "C"
 {
 	int criSjUni_CalculateWorkSize(const CriSjUniConfig* config)
 	{
-		int base = 0x30;
+		int base = sizeof(CriSjUni) + 8;
 		if (config->m_useCs == 1)
 		{
-			base = 0x78;
+			base += 0x48;
 		}
 		return config->m_numChains * static_cast<int>(sizeof(CriSjChain)) + 8 + base;
 	}

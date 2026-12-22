@@ -1328,7 +1328,7 @@ void SeWindowNode::SetUseSceneManagerTasks(SlRenderContext& context, void* data)
 	{
 		OnDeactivateTaskList(context, 0);
 	}
-	m_bUseSceneManagerTasks = reinterpret_cast<unsigned int>(data);
+	m_bUseSceneManagerTasks = static_cast<unsigned int>(reinterpret_cast<size_t>(data));
 }
 
 void RaceHandler::ExposeVariables()
@@ -1384,17 +1384,17 @@ void RaceHandler::OnCreate()
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	m_ppDrivers = static_cast<Driver**>(g_pGlobalAllocator->Alloc(40, 4, 1, 0));
+	m_ppDrivers = static_cast<Driver**>(g_pGlobalAllocator->Alloc(10 * sizeof(Driver*), 4, 1, 0));
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	m_ppCar = static_cast<Racer**>(g_pGlobalAllocator->Alloc(40, 4, 1, 0));
+	m_ppCar = static_cast<Racer**>(g_pGlobalAllocator->Alloc(10 * sizeof(Racer*), 4, 1, 0));
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	m_pRacePositions = static_cast<RacePosition*>(g_pGlobalAllocator->Alloc(80, 4, 1, 0));
+	m_pRacePositions = static_cast<RacePosition*>(g_pGlobalAllocator->Alloc(10 * sizeof(RacePosition), 4, 1, 0));
 	m_iNumCarsInRace = 10;
 	for (int i = 0; i < m_iNumCarsInRace; ++i)
 	{

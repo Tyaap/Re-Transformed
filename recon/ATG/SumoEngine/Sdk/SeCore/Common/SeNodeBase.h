@@ -4,6 +4,7 @@
 #include "SlCore/Common/SeWeakPtr.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SeBaseClass.h"
+#include <stddef.h>
 
 class SE_RTTI;
 class SeAttribute;
@@ -231,6 +232,7 @@ public:
 	void* m_pOwner; // +0x38
 	int m_unknown3C; // +0x3C
 };
+static_assert(offsetof(SeNodeBase, m_refCount) == kSeNodeRefCountOffset, "SePtr counts references without the class");
 // SeNodeBase.cpp: its free functions (SeNodeBase.inl calls it)
 void SeNode_OnFlagsChanged(SeNodeBase* node, unsigned int oldFlags, unsigned int newFlags);  // 0x004016D0
 

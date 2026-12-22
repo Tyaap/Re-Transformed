@@ -16,11 +16,61 @@
 #include <math.h>
 #include <string.h>
 
+// (windows.h's declarations, without it)
+struct _RTL_SRWLOCK;
+extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(_RTL_SRWLOCK* lock);
+extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(_RTL_SRWLOCK* lock);
+extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
+
 namespace SeInterpolation
 {
 	// a node that moves further than this in one tick, or turns more than 90 degrees, is not blended (a teleport)
 	const float kSnapDistance = 10.0f;
 	const float kSnapCosHalfAngle = 0.70710678f;   // cos(45 degrees): a quaternion dot below this is over 90 degrees
+
+	// Held while any of the blending's tables is used (the Sets here, the entities' poses and colours, the animators'
+	// samples, the lights): the main thread blends while the loading thread makes, places and frees nodes (the particles
+	// of a loaded weapon pod or boost pad). One lock for them all; a thread that has it may take it again.
+	class TableGuard
+	{
+	public:
+		TableGuard()
+		{
+			State& state = Shared();
+			const unsigned long thread = GetCurrentThreadId();
+			if (state.m_owner != thread)
+			{
+				AcquireSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK*>(&state.m_pLock));
+				state.m_owner = thread;
+			}
+			++state.m_depth;
+		}
+		~TableGuard()
+		{
+			State& state = Shared();
+			if (--state.m_depth == 0)
+			{
+				state.m_owner = 0;
+				ReleaseSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK*>(&state.m_pLock));
+			}
+		}
+
+	private:
+		// plain values, zero from the start: no constructor two threads could run
+		struct State
+		{
+			void* m_pLock;
+			volatile unsigned long m_owner;
+			unsigned int m_depth;
+		};
+		static State& Shared()
+		{
+			static State state;
+			return state;
+		}
+		TableGuard(const TableGuard&);
+		TableGuard& operator=(const TableGuard&);
+	};
 
 	struct Quat
 	{
@@ -272,7 +322,7 @@ namespace SeInterpolation
 		return span;
 	}
 
-	// The previous and current world of each node that moved, keyed by the node's address. Main thread only.
+	// The previous and current world of each node that moved, keyed by the node's address. Any thread (TableGuard).
 	class Set
 	{
 	public:
@@ -294,6 +344,7 @@ namespace SeInterpolation
 		// of the ticks between two display frames only the last is sent.
 		void Record(void* key, const float* world, unsigned int tick, unsigned int owed = 0)
 		{
+			const TableGuard guard;
 			Advance(tick);
 			unsigned int index = Find(key);
 			if (index != kNone && owed != 0)
@@ -359,6 +410,7 @@ namespace SeInterpolation
 		// may be in the next tick (a respot after the racers' nodes were written). 1 when the table holds the node.
 		int Snap(void* key, unsigned int tick)
 		{
+			const TableGuard guard;
 			Advance(tick);
 			const unsigned int index = Find(key);
 			if (index == kNone)
@@ -372,6 +424,7 @@ namespace SeInterpolation
 		// the node is going away: never touch it again
 		void Remove(void* key)
 		{
+			const TableGuard guard;
 			const unsigned int index = Find(key);
 			if (index == kNone)
 			{
@@ -389,6 +442,7 @@ namespace SeInterpolation
 		// one display frame, 'alpha' of the way from tick 'tick - 1' to tick 'tick': the matrices the renderer needs
 		void Emit(unsigned int tick, float alpha, Sink sink, void* context)
 		{
+			const TableGuard guard;
 			Advance(tick);
 			m_blendedNext.Clear();
 			// renderer copies still blended from an earlier tick: their final matrix, once
@@ -456,6 +510,7 @@ namespace SeInterpolation
 
 		void Clear()
 		{
+			const TableGuard guard;
 			for (unsigned int i = 0; i < m_entryCount; ++i)
 			{
 				if (m_pEntries[i].m_key != 0)

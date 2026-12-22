@@ -275,6 +275,18 @@ void WaterManager::Splash(const SlSimdMath::SlVector4& point, const Water13Tidal
 
 template class ClassWaterCallback< WaterTrail>;
 
+static SlMutex g_WaterManager_taskLock;
+
+WaterTaskLock::WaterTaskLock()
+{
+	g_WaterManager_taskLock.Lock();
+}
+
+WaterTaskLock::~WaterTaskLock()
+{
+	g_WaterManager_taskLock.Unlock();
+}
+
 void WaterManager::AddTrail(WaterTrail* trail)
 {
 	trail->m_pNext = m_pTrails;
@@ -370,10 +382,10 @@ namespace
 			void* m_pData;              // the data's address (kTaskSize_External)
 		};
 		unsigned int m_size;
-		unsigned int m_reserved[2];
+		unsigned int m_reserved[sizeof(void*) == 8 ? 1 : 2];
 	};
 
-	// a static task after its header: the callback in a 0x10-byte slot, then the task's data
+	// a static task after its header: the callback in its slot (ClassWaterCallbackSlot), then the task's data
 	struct StaticTaskSlot
 	{
 		explicit StaticTaskSlot(StaticWaterCallback::Function function) : m_callback(function)
@@ -381,9 +393,10 @@ namespace
 		}
 
 		StaticWaterCallback m_callback;
-		unsigned int m_spare[2];
+		void* m_spare[2];
 		char m_data[1];
 	};
+	static_assert(offsetof(StaticTaskSlot, m_data) == sizeof(ClassWaterCallbackSlot), "a static task's data follows the slot");
 
 	// the render thread's water time moved on by the task's time vector
 	void AddRenderTime(void* task)
@@ -434,16 +447,19 @@ namespace
 	{
 		manager->m_instanceLock.Lock();
 		manager->m_instanceLock.Unlock();
-		WaterTaskBuffer& buffer = manager->m_taskBuffers[manager->m_taskWrite];
-		if (buffer.m_size == 0)
+		char* block = 0;
 		{
-			SlRenderer::QueueFunctionTask(&WaterManager_RunBlock, 0, 0);
-			return;
+			// (let go before the block is queued: a full ring waits for the render thread, which may want the lock)
+			const WaterTaskLock lock;
+			WaterTaskBuffer& buffer = manager->m_taskBuffers[manager->m_taskWrite];
+			if (buffer.m_size != 0)
+			{
+				block = static_cast<char*>(_aligned_malloc(buffer.m_size + 32, 32));
+				*reinterpret_cast<unsigned int*>(block) = buffer.m_size;
+				memcpy(block + 32, buffer.m_data, buffer.m_size);
+				buffer.m_size = 0;
+			}
 		}
-		char* const block = static_cast<char*>(_aligned_malloc(buffer.m_size + 32, 32));
-		*reinterpret_cast<unsigned int*>(block) = buffer.m_size;
-		memcpy(block + 32, buffer.m_data, buffer.m_size);
-		buffer.m_size = 0;
 		SlRenderer::QueueFunctionTask(&WaterManager_RunBlock, block, 0);
 	}
 }
@@ -465,7 +481,10 @@ void WaterManager::OnPostUpdate()
 	m_instanceLock.Lock();
 	m_instanceLock.Unlock();
 	WaterManager_QueueFlush();
-	m_taskWrite ^= 1;
+	{
+		const WaterTaskLock lock;
+		m_taskWrite ^= 1;
+	}
 	m_tasksFree.Wait();
 	if (m_bufferFreeDelay != 0)
 	{
@@ -541,10 +560,11 @@ void WaterManager::OnDestroyStaticData(SlRenderContext& context, void* data)
 int WaterManager::OnReset()
 {
 	const int result = SeManagerBase::OnReset();
-	TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(32));
+	const WaterTaskLock lock;
+	TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(kClassWaterTask_Size));
 	new (header + 1) StaticTaskSlot(ClearRenderTime);
-	header->m_dataOffset = 16;
-	header->m_size = 32;
+	header->m_dataOffset = sizeof(ClassWaterCallbackSlot);
+	header->m_size = kClassWaterTask_Size;
 	for (int i = 0; i < 4; ++i)
 	{
 		m_time[i] = 0.0f;
@@ -568,17 +588,18 @@ void WaterManager::OnUpdate()
 	{
 		return;
 	}
-	TaskHeader* const stepHeader = static_cast<TaskHeader*>(AllocTask(48));
+	const WaterTaskLock lock;
+	TaskHeader* const stepHeader = static_cast<TaskHeader*>(AllocTask(kClassWaterTask_Size + sizeof(SlSimdMath::SlVector4)));
 	StaticTaskSlot* const slot = new (stepHeader + 1) StaticTaskSlot(AddRenderTime);
-	stepHeader->m_dataOffset = 16;
-	stepHeader->m_size = 48;
+	stepHeader->m_dataOffset = sizeof(ClassWaterCallbackSlot);
+	stepHeader->m_size = kClassWaterTask_Size + sizeof(SlSimdMath::SlVector4);
 	SlSimdMath::SlVec(m_time).Store(reinterpret_cast<float*>(slot->m_data));
 	for (WaterTrail* trail = m_pTrails; trail != 0; trail = trail->m_pNext)
 	{
-		TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(32));
+		TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(kClassWaterTask_Size));
 		new (header + 1) ClassWaterCallback< WaterTrail>(trail, &WaterTrail::OnUpdate);
-		header->m_dataOffset = 16;
-		header->m_size = 32;
+		header->m_dataOffset = sizeof(ClassWaterCallbackSlot);
+		header->m_size = kClassWaterTask_Size;
 	}
 	zero.Store(m_time);
 }

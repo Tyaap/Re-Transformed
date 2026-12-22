@@ -719,7 +719,7 @@ void cVerticalMenuHelper::SetDetails(cVerticalMenuHelper* menu, unsigned int vie
 	{
 		const unsigned int row = static_cast<unsigned int>(item - 1);
 		const int isString = va_arg(args, int);
-		const unsigned int text = va_arg(args, unsigned int);
+		const size_t text = va_arg(args, size_t);  // the string's address or its hash
 		const int type = va_arg(args, int);
 		const int value = va_arg(args, int);
 		menu->m_types[row] = type;
@@ -733,7 +733,7 @@ void cVerticalMenuHelper::SetDetails(cVerticalMenuHelper* menu, unsigned int vie
 		}
 		else
 		{
-			ToolSceneManager()->ChangeTextObjectString(Hash(object), text, static_cast<unsigned int>(textScene));
+			ToolSceneManager()->ChangeTextObjectString(Hash(object), static_cast<unsigned int>(text), static_cast<unsigned int>(textScene));
 		}
 		sprintf_s(object, sizeof(object), "%s\\%d", name, item);
 		ToolSceneManager()->ShowObject(Hash(object), true);

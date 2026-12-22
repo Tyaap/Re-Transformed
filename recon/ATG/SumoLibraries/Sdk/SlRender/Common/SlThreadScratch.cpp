@@ -20,6 +20,9 @@ void SlScratchLanes::Layout()
 	}
 }
 
+// each lane's start, top and end after the lanes' memory
+const unsigned int kLanePointersSize = 3 * sizeof(char*);
+
 // the slots are "size" apart in the arrays the thread uses, whatever the lanes' aligned stride
 void SlThreadScratch_Init(unsigned int count, unsigned int size)
 {
@@ -29,8 +32,8 @@ void SlThreadScratch_Init(unsigned int count, unsigned int size)
 	g_tlsThreadLocalStorage.m_current = 0;
 	g_tlsThreadLocalStorage.m_lanes.m_count = count;
 	g_tlsThreadLocalStorage.m_lanes.m_usableSize = stride * count;
-	g_tlsThreadLocalStorage.m_lanes.m_allocatedSize = (stride + 12) * count;
-	g_tlsThreadLocalStorage.m_lanes.m_memory = static_cast<char*>(g_SlRenderAllocator.Alloc((stride + 12) * count, 16));
+	g_tlsThreadLocalStorage.m_lanes.m_allocatedSize = (stride + kLanePointersSize) * count;
+	g_tlsThreadLocalStorage.m_lanes.m_memory = static_cast<char*>(g_SlRenderAllocator.Alloc((stride + kLanePointersSize) * count, 16));
 	g_tlsThreadLocalStorage.m_lanes.Layout();
 	char* memory = g_tlsThreadLocalStorage.m_lanes.m_memory;
 	char** starts = reinterpret_cast<char**>(memory + size * count);
@@ -57,8 +60,8 @@ void SlThreadScratch_BeginMove()
 		g_tlsThreadLocalStorage.m_moveLanes.m_stride = stride;
 		g_tlsThreadLocalStorage.m_moveLanes.m_count = count;
 		g_tlsThreadLocalStorage.m_moveLanes.m_usableSize = stride * count;
-		g_tlsThreadLocalStorage.m_moveLanes.m_allocatedSize = (stride + 12) * count;
-		g_tlsThreadLocalStorage.m_moveLanes.m_memory = static_cast<char*>(g_SlRenderAllocator.Alloc2((stride + 12) * count, 16));
+		g_tlsThreadLocalStorage.m_moveLanes.m_allocatedSize = (stride + kLanePointersSize) * count;
+		g_tlsThreadLocalStorage.m_moveLanes.m_memory = static_cast<char*>(g_SlRenderAllocator.Alloc2((stride + kLanePointersSize) * count, 16));
 		g_tlsThreadLocalStorage.m_moveLanes.Layout();
 		g_tlsThreadLocalStorage.m_moveState = kScratchMove_TakeSlot0;
 	}
@@ -122,7 +125,7 @@ void SlThreadScratch_Advance()
 void* SlThreadScratch_Alloc(unsigned int size, unsigned int alignment, unsigned int)
 {
 	char*& top = g_tlsThreadLocalStorage.m_tops[g_tlsThreadLocalStorage.m_current];
-	const unsigned int start = (reinterpret_cast<unsigned int>(top) + alignment - 1) & ~(alignment - 1);
+	const size_t start = (reinterpret_cast<size_t>(top) + alignment - 1) & ~static_cast<size_t>(alignment - 1);
 	top = reinterpret_cast<char*>(((size + alignment - 1) & ~(alignment - 1)) + start);
 	return reinterpret_cast<void*>(start);
 }

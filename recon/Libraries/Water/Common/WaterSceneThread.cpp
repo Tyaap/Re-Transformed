@@ -34,6 +34,9 @@ SlSemaphoreSlow g_WaterSceneTask_FreeSlots;  // 0x00EC0548
 SlEventSlow g_WaterSceneTask_RenderDone;  // 0x00EC0554
 SlEventSlow g_WaterSceneTask_TrailDone;  // 0x00EC055C
 float g_WaterSceneTask_StepBehind = 0.0f;
+// not in the original: the commands queued and the commands done (WaterSceneTask_WaitIdle)
+static volatile long g_WaterSceneTask_Queued = 0;
+static volatile long g_WaterSceneTask_Done = 0;
 
 WaterSceneTaskCreationParams_Platform::WaterSceneTaskCreationParams_Platform()
 {
@@ -65,8 +68,19 @@ WaterSceneCommand* WaterSceneTask_BeginCommand()
 	return &g_WaterSceneTask_Commands[g_WaterSceneTask_NextCommand];
 }
 
+// Not in the original: waits until the water thread has done every command queued. For the render thread, before what
+// the commands use goes: a water resource unloaded (the menu's, as a race loads) left the water thread drawing it.
+void WaterSceneTask_WaitIdle()
+{
+	while (g_WaterSceneTask_Done != g_WaterSceneTask_Queued)
+	{
+		SwitchToThread();
+	}
+}
+
 void WaterSceneTask_EndCommand()
 {
+	InterlockedIncrement(&g_WaterSceneTask_Queued);
 	g_WaterSceneTask_Submitted.Signal();
 	++g_WaterSceneTask_NextCommand;
 	if (static_cast<unsigned int>(g_WaterSceneTask_NextCommand) >= g_WaterSceneTask_CommandCapacity)
@@ -221,6 +235,7 @@ unsigned int WaterSceneTask_ThreadMain(void*)
 			exit = true;
 			break;
 		}
+		InterlockedIncrement(&g_WaterSceneTask_Done);
 		g_WaterSceneTask_FreeSlots.Signal();
 		++index;
 		if (index >= g_WaterSceneTask_CommandCapacity)

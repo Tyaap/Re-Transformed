@@ -30,7 +30,7 @@ public:
 			return node->m_pParent;
 		}
 	};  // the tree links
-	static void* operator new(unsigned int size) { return SumoToolGlobalMalloc(size, 1, 0, 0); }
+	static void* operator new(size_t size) { return SumoToolGlobalMalloc(size, 1, 0, 0); }
 	static void operator delete(void* memory) { SumoToolGlobalFree(memory, 0); }
 	void CalculateObjectsSize();  // 0x00498D50
 	void FitToScreen();  // 0x00498710

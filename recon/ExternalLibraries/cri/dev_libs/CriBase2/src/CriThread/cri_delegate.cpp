@@ -15,7 +15,7 @@ struct CriDelegateObj
 	HANDLE m_thread;  // +0x08
 	HANDLE m_event;  // +0x0C wakes the thread
 	CRITICAL_SECTION* m_pLock;  // +0x10
-	unsigned char m_lockWork[0x1C];  // +0x14 the lock's work
+	unsigned char m_lockWork[kCriCrsWorkSize];  // +0x14 the lock's work
 	CriDelegateFn m_function;  // +0x30 the call
 	void* m_argument;  // +0x34
 	int m_call;  // +0x38 the call's number
@@ -24,14 +24,15 @@ struct CriDelegateObj
 	int m_priority;  // +0x44 the thread's priority
 	unsigned int m_affinity;  // +0x48 the thread's processors
 };
-static_assert(sizeof(CriDelegateObj) == 0x4C, "layout of CriDelegateObj");
+static_assert(sizeof(void*) == 8 || sizeof(CriDelegateObj) == 0x4C, "layout of CriDelegateObj");
+static_assert(sizeof(CriDelegateObj) + sizeof(void*) - 1 <= kCriDelegateWorkSize, "a delegate, aligned, fits its work");
 
 extern "C"
 {
 	int g_cridlg_InitCount;  // 0x00E98EA0
 	const char* g_cridlg_VersionString;  // 0x00E98E98
 	CRITICAL_SECTION* cridlg_crs;  // 0x00E98E9C
-	unsigned char g_cridlg_CrsWork[0x1C];  // 0x00E98E7C
+	unsigned char g_cridlg_CrsWork[kCriCrsWorkSize];  // 0x00E98E7C
 
 	static int cridlg_Complete(CriDelegateObj* dlg);
 	static void cridlg_Error(const char* message);
@@ -196,7 +197,7 @@ extern "C"
 				const DWORD_PTR affinity = process & mask;
 				if (affinity != 0 && SetThreadAffinityMask(dlg->m_thread, affinity) != 0)
 				{
-					dlg->m_affinity = affinity;
+					dlg->m_affinity = static_cast<unsigned int>(affinity);
 				}
 			}
 			return;
@@ -220,7 +221,7 @@ extern "C"
 		return 0;
 	}
 
-	// a delegate in the work given (at least 0x50 bytes): its event, its lock and its thread (once
+	// a delegate in the work given (at least kCriDelegateWorkSize bytes): its event, its lock and its thread (once
 	// started)
 	static CriDelegateObj* criDelegate_CreateWithConfig(void* work, unsigned int size)
 	{
@@ -229,12 +230,13 @@ extern "C"
 			cridlg_Error("NULL pointer is passed.");
 			return 0;
 		}
-		if (size < 0x50)
+		if (size < kCriDelegateWorkSize)
 		{
 			cridlg_Error("Work area size is too short.");
 			return 0;
 		}
-		CriDelegateObj* const dlg = reinterpret_cast<CriDelegateObj*>(reinterpret_cast<unsigned int>(static_cast<char*>(work) + 3) & 0xFFFFFFFC);
+		CriDelegateObj* const dlg = reinterpret_cast<CriDelegateObj*>(
+			reinterpret_cast<size_t>(static_cast<char*>(work) + sizeof(void*) - 1) & ~(sizeof(void*) - 1));
 		memset(dlg, 0, sizeof(*dlg));
 		const HANDLE event = CreateEventA(0, TRUE, FALSE, 0);
 		dlg->m_event = event;

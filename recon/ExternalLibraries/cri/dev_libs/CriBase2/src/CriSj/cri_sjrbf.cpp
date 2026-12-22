@@ -14,10 +14,10 @@ extern "C"
 {
 	int criSjRbf_CalculateWorkSize(const CriSjRbfConfig* config)
 	{
-		int base = 0x44;
+		int base = sizeof(CriSjRbf) + 8;
 		if (config->m_useCs == 1)
 		{
-			base = 0x8C;
+			base += 0x48;
 		}
 		return config->m_align + config->m_extra + config->m_size + base;
 	}

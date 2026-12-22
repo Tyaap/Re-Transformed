@@ -48,7 +48,7 @@ void SlSceneModel::GatherRenderables(SlRenderContext& context, unsigned int flag
 		SlSceneSortEntry* entry = list->Add();
 		if (entry != 0)
 		{
-			entry->m_sortKey = static_cast<unsigned long long>(static_cast<long long>(m_sortLayer + 128)) << 32 | reinterpret_cast<unsigned int>(m_model.Get());
+			entry->m_sortKey = static_cast<unsigned long long>(static_cast<long long>(m_sortLayer + 128)) << 32 | static_cast<unsigned int>(reinterpret_cast<size_t>(m_model.Get()));
 			entry->m_pEntity = this;
 			entry->m_data = 0xFFFFFFFF;
 		}

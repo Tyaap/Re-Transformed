@@ -9,6 +9,9 @@
 
 class SeNodeBase;
 
+// where SeNodeBase::m_refCount is: after the vtable pointer and five words (SeNodeBase.h checks it)
+const size_t kSeNodeRefCountOffset = sizeof(void*) + 5 * sizeof(int);
+
 template <class T>
 class SePtr
 {
@@ -51,7 +54,7 @@ private:
 	{
 		if (m_pNode != 0)
 		{
-			InterlockedIncrement(reinterpret_cast<long volatile*>(reinterpret_cast<char*>(m_pNode) + 0x18));
+			InterlockedIncrement(reinterpret_cast<long volatile*>(reinterpret_cast<char*>(m_pNode) + kSeNodeRefCountOffset));
 		}
 	}
 

@@ -253,7 +253,7 @@ void SumoAnimProcessCommandList(SumoAnimSpuContext* context, const SumoAnimComma
 		if (fetch->type == SumoAnimCommandType_Evaluate || fetch->type == SumoAnimCommandType_PushEvaluate)
 		{
 			const SlAnimDataSumo* const source = fetch->leaf->m_pAnimation;
-			char* const target = context->buffers[fetchSlot] + (reinterpret_cast<unsigned int>(source) & 0x7F);
+			char* const target = context->buffers[fetchSlot] + (reinterpret_cast<size_t>(source) & 0x7F);
 			staged[fetchSlot] = reinterpret_cast<const SlAnimDataSumo*>(target);
 			memcpy(target, source, (fetch->leaf->m_dataSize + 0xF) & ~0xFu);
 		}

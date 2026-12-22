@@ -1,8 +1,8 @@
 // CRI DCT: the floating point (FSRI) inverse transform.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
+#include <emmintrin.h>
 #include <math.h>
-#include <mmintrin.h>
 #include <string.h>
 #include <xmmintrin.h>
 
@@ -75,7 +75,7 @@ extern "C"
 
 	void initB0Tbl()
 	{
-		unsigned int* const matrix = reinterpret_cast<unsigned int*>(reinterpret_cast<unsigned int>(g_mpvlib_QuantMatrixStorage + 0xF) & 0xFFFFFFF0);
+		unsigned int* const matrix = reinterpret_cast<unsigned int*>(reinterpret_cast<size_t>(g_mpvlib_QuantMatrixStorage + 0xF) & ~static_cast<size_t>(0xF));
 		g_mpvlib_QuantMatrix = matrix;
 		memcpy(matrix, g_mpvlib_DefaultQuantMatrix, sizeof(g_mpvlib_DefaultQuantMatrix));
 	}
@@ -164,14 +164,12 @@ extern "C"
 			FsriTransform(column, 8, out);
 			for (int i = 0; i < 8; ++i)
 			{
-				const __m64 low = _mm_cvtps_pi32(out[i]);
-				const __m64 high = _mm_cvtps_pi32(_mm_shuffle_ps(out[i], out[i], 0xEE));
-				*reinterpret_cast<__m64*>(block + i * 8) = _mm_packs_pi32(low, high);
+				const __m128i row = _mm_cvtps_epi32(out[i]);
+				_mm_storel_epi64(reinterpret_cast<__m128i*>(block + i * 8), _mm_packs_epi32(row, row));
 			}
 			column += 4;
 			block += 4;
 		}
-		_mm_empty();
 	}
 
 	// The six blocks of a macroblock, those whose bit is set in the pattern (from the top bit): a block

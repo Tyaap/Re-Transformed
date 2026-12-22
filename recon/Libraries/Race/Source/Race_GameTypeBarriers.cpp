@@ -478,7 +478,7 @@ int Barrier_Gate::AddCollisionNode(SeInstanceTransformNode* node, unsigned int b
 	kept->m_linkUids[0] = barrier;
 	kept->m_numActivations = numActivations;
 	m_hasNode = 1;
-	return reinterpret_cast<int>(kept);
+	return 1;
 }
 
 void Race_GameTypeBarriers::SetupTrackGates()

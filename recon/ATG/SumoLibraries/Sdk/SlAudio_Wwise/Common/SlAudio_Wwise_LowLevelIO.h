@@ -129,3 +129,7 @@ extern SlAudio_Wwise_AkIOHookBlocking_PackageFile g_SlAudio_Wwise_ms_IOHookBlock
 
 // the IO hooks' file job priority
 const unsigned int kSlFile_JobPriority = 4;
+
+// The custom parameter size of a file the hooks open (the parameter is the engine's file handle). The package layer gives it
+// as the file's block size, which every read must be a multiple of: 4 in the 64-bit build too, as the packages' headers are.
+const unsigned int kSlFile_CustomParamSize = 4;

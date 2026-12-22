@@ -84,8 +84,8 @@ public:
 	SlSceneTonalBloomColourGradingTask* m_pOwner; // +0x04
 };
 
-typedef SlNodePoolAllocator<std::pair<const unsigned int, SlRenderDeviceListener*> > SlRenderDeviceListenerAllocator;
-typedef std::map<unsigned int, SlRenderDeviceListener*, std::less<unsigned int>, SlRenderDeviceListenerAllocator> SlRenderDeviceListenerMap;
+typedef SlNodePoolAllocator<std::pair<const size_t, SlRenderDeviceListener*> > SlRenderDeviceListenerAllocator;
+typedef std::map<size_t, SlRenderDeviceListener*, std::less<size_t>, SlRenderDeviceListenerAllocator> SlRenderDeviceListenerMap;
 
 class SlRenderDevice
 {
@@ -112,13 +112,13 @@ public:
 	};
 
 	// a map node: three links, the key and the listener, the colour and nil flags
-	static const unsigned int kNodeSize = 0x18;
+	static const unsigned int kNodeSize = sizeof(SlTreeNodeLayout<std::pair<const size_t, SlRenderDeviceListener*> >);
 
 	// room for count listeners (and two nodes more)
 	explicit SlRenderDevice(unsigned int count)
 		: m_nodes(kNodeSize, count + 2),
 		m_allocator(&m_nodes.m_pool),
-		m_listeners(std::less<unsigned int>(), m_allocator)
+		m_listeners(std::less<size_t>(), m_allocator)
 	{
 	}
 
@@ -132,6 +132,12 @@ public:
 
 extern SlRenderDevice* g_SlRenderDevice;  // 0x00E9905C
 
+// Not in the original (SlDisplay_Platform.cpp). While the device is lost no resource can be made in the default pool: a
+// stream with no buffer is locked to memory that nothing reads, of at least this size and never freed (render thread).
+void* SlRenderDevice_GetLostMemory(unsigned int size);
+// Nonzero while SART_DEVICELOST has the device count as lost.
+unsigned int SlDisplay_Platform_SimulatedLoss();
+
 // a listener made for a Direct3D part (or 0, when the render allocator has no room) and kept in
 // the device's map under that part
 template <class Listener, class Owner>
@@ -139,14 +145,14 @@ inline void SlRenderDevice_AddListener(Owner* owner, const void* key)
 {
 	void* const memory = g_SlRenderAllocator.Alloc(sizeof(Listener), 16);
 	Listener* const listener = new (memory) Listener(owner);
-	g_SlRenderDevice->m_listeners[reinterpret_cast<unsigned int>(key)] = listener;
+	g_SlRenderDevice->m_listeners[reinterpret_cast<size_t>(key)] = listener;
 }
 
 // the listener kept under a Direct3D part taken out of the map, destroyed and freed
 inline void SlRenderDevice_RemoveListener(const void* key)
 {
 	// the device read again for each use
-	const SlRenderDeviceListenerMap::iterator found = g_SlRenderDevice->m_listeners.find(reinterpret_cast<unsigned int>(key));
+	const SlRenderDeviceListenerMap::iterator found = g_SlRenderDevice->m_listeners.find(reinterpret_cast<size_t>(key));
 	if (found != g_SlRenderDevice->m_listeners.end())
 	{
 		SlRenderDeviceListener* const listener = found->second;

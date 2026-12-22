@@ -2,6 +2,7 @@
 // The four cell type ids are the hashes of the type names. Files that load spreadsheets include this.
 #include "Column.h"
 #include "ExcelData.h"
+#include "Libraries/DataConvert/Common/DataConvert.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 
 inline void ExcelData::InitHashes()
@@ -26,7 +27,8 @@ inline ExcelData::ExcelData()
 inline void ExcelData::Load(void* data)
 {
 	InitHashes();
-	m_base = static_cast<ExcelDataHeader*>(data);
+	DataConvert::FreeTable(m_base);
+	m_base = static_cast<ExcelDataHeader*>(DataConvert::OpenTable(data, Hash_String));
 	FixupData();
 }
 

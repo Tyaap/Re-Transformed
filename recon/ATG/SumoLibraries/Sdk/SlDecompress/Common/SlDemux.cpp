@@ -163,7 +163,7 @@ int SlDecomp_Default_AllocateFunc(SlDecompBufferSetEl& element, unsigned int, un
 }
 
 // the demux takes its memory from the decompression allocator
-void* SlDemux::operator new(unsigned int size)
+void* SlDemux::operator new(size_t size)
 {
 	return g_SlDecompressAllocator.m_pAllocHigh(size, 4);
 }
@@ -355,8 +355,8 @@ int SlDemux::ProcessHeader(const unsigned char* data, unsigned int)
 	set->m_elementsAndFlag = setFlag | files * 2;
 	if (files > 0)
 	{
-		set->m_pElement = static_cast<SlDecompBufferSetEl*>(setFlag == 0 ? g_SlDecompressAllocator.m_pAllocLow(files << 4, 16)
-			: g_SlDecompressAllocator.m_pAllocHigh(files << 4, 4));
+		set->m_pElement = static_cast<SlDecompBufferSetEl*>(setFlag == 0 ? g_SlDecompressAllocator.m_pAllocLow(files * sizeof(SlDecompBufferSetEl), 16)
+			: g_SlDecompressAllocator.m_pAllocHigh(files * sizeof(SlDecompBufferSetEl), 4));
 	}
 	SlDecompBufferSetEl* element = set->m_pElement;
 	for (int i = 0; i < files; ++i, ++element)

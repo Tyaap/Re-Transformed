@@ -499,7 +499,10 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 	m_texture290->Create(context, params);
 	SlTextureLock lock;
 	m_texture290->m_platform.Lock(context, &lock, 0, 0, 2);
-	*lock.m_pBits = '\xFF';
+	if (lock.m_pBits != 0)  // (not in the original: none while the device is lost)
+	{
+		*lock.m_pBits = '\xFF';
+	}
 	m_texture290->m_platform.Unlock(context, &lock, 0, 0);
 }
 

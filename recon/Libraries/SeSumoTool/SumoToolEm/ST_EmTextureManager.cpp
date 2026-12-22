@@ -14,34 +14,13 @@
 #include "ST_EmSumoToolManager.h"
 #include "ST_EmTextureManager.h"
 #include "ST_EmRuntimeTextureManager.h"
+#include "ST_TexturePack.h"
 #include "SeRender/Common/SeTextureManager.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SeCore/Common/SeNodeRelease.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSceneManager/PcDx9/SlTextureFormat.h"
 #include <string.h>
-
-// a texture pack's records
-namespace Siff
-{
-	namespace EMTexture
-	{
-		struct Texture
-		{
-			const unsigned char* m_pDds;
-			unsigned int m_ddsSize;
-		};
-
-		struct TextureEntry
-		{
-			unsigned int m_hash;
-			float m_uv[8];
-			unsigned int m_package;
-		};
-		static_assert(sizeof(Texture) == 0x8, "texture pack package");
-		static_assert(sizeof(TextureEntry) == 0x28, "texture pack texture");
-	}
-}
 
 namespace
 {
@@ -81,15 +60,6 @@ namespace
 		kFourCC_DXT4 = 0x34545844,
 		kFourCC_DXT5 = 0x35545844
 	};
-
-	struct TexturePack
-	{
-		unsigned int m_numTextures;
-		unsigned int m_numPackages;
-		const Siff::EMTexture::Texture* m_pPackages;
-		Siff::EMTexture::TextureEntry m_textures[1];
-	};
-	static_assert(offsetof(TexturePack, m_textures) == 0xC, "texture pack");
 }
 
 // a set of packages keyed by their DDS file: chained buckets (indices, -1 for none)
@@ -102,7 +72,7 @@ struct PackageSet
 	{
 		if (m_pBuckets != 0)
 		{
-			unsigned int key = reinterpret_cast<unsigned int>(dds);
+			unsigned int key = static_cast<unsigned int>(reinterpret_cast<size_t>(dds));
 			key += ~(key << 15);
 			key = (key >> 10 ^ key) * 9;
 			key ^= key >> 6;
@@ -120,7 +90,7 @@ struct PackageSet
 
 	void Add(ST_EmTexture* package)
 	{
-		unsigned int key = reinterpret_cast<unsigned int>(package->m_pData);
+		unsigned int key = static_cast<unsigned int>(reinterpret_cast<size_t>(package->m_pData));
 		key += ~(key << 15);
 		key = (key >> 10 ^ key) * 9;
 		key ^= key >> 6;
@@ -363,7 +333,7 @@ void MakePackageTexture(ST_EmTexture* package, const Siff::EMTexture::Texture& r
 	package->m_width = params.m_width;
 	params.m_cubeMap = 0;
 	params.m_arraySize = 1;
-	package->m_texture = SeTextureManager::ms_pSE_RTTI_SINGLETON->CreateRuntimeTexture(params, const_cast<unsigned char**>(&pixels), 4);
+	package->m_texture = SeTextureManager::ms_pSE_RTTI_SINGLETON->CreateRuntimeTexture(params, const_cast<unsigned char**>(&pixels), sizeof(pixels));
 }
 
 // a texture takes its package's size and works out its UVs pulled in by half a texel
@@ -438,7 +408,7 @@ ST_EmTextureManager::~ST_EmTextureManager()
 
 void ST_EmTextureManager::RegisterTexturePack(char* data)
 {
-	const TexturePack* const pack = reinterpret_cast<const TexturePack*>(data);
+	const Siff::EMTexture::TexturePack* const pack = reinterpret_cast<const Siff::EMTexture::TexturePack*>(data);
 	const Siff::EMTexture::Texture* record = pack->m_pPackages;
 	const Siff::EMTexture::TextureEntry* texture = pack->m_textures;
 	PackageSet seen = { 0, 0, 0, 0, 0, 0 };
@@ -471,7 +441,7 @@ void ST_EmTextureManager::RegisterTexturePack(char* data)
 
 void ST_EmTextureManager::UnregisterTexturePack(char* data)
 {
-	const TexturePack* const pack = reinterpret_cast<const TexturePack*>(data);
+	const Siff::EMTexture::TexturePack* const pack = reinterpret_cast<const Siff::EMTexture::TexturePack*>(data);
 	const Siff::EMTexture::Texture* record = pack->m_pPackages;
 	for (unsigned int i = 0; i < pack->m_numPackages; ++i, ++record)
 	{

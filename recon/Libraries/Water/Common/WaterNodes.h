@@ -66,12 +66,12 @@ public:
 		m_renderable = renderable;
 		if (m_renderable.Get() != 0)
 		{
-			const __m128 axis = _mm_load_ps(&m_renderable->m_bounds[4]);
+			const __m128 axis = SlSimdMath::LoadFloats(&m_renderable->m_bounds[4]);
 			const __m128 squares = _mm_mul_ps(axis, axis);
 			const __m128 total = _mm_add_ss(_mm_shuffle_ps(squares, squares, 0xAA), _mm_add_ss(_mm_shuffle_ps(squares, squares, 0x55), squares));
 			const __m128 root = _mm_sqrt_ss(total);
 			const __m128 radius = _mm_shuffle_ps(root, root, 0);
-			const __m128 centre = _mm_load_ps(&m_renderable->m_bounds[0]);
+			const __m128 centre = SlSimdMath::LoadFloats(&m_renderable->m_bounds[0]);
 			SlSimdMath::SlVec(_mm_shuffle_ps(centre, _mm_unpackhi_ps(centre, radius), 0xC4)).Store(m_boundingSphere);
 			UpdateCullSphere();
 		}
