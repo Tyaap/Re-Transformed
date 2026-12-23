@@ -183,6 +183,15 @@ namespace SumoNet
 		}
 	}
 
+	// A lobby name of a sent length (up to 63) into its buffer: what does not fit is read past and dropped
+	static void ReadLobbyName(SumoNet::NetInPacket& packet, char (&name)[kLobbyNameMax + 1], unsigned int length)
+	{
+		const unsigned int kept = length < kLobbyNameMax ? length : kLobbyNameMax;
+		packet.PeekString(name, static_cast<int>(kept));
+		name[kept] = '\0';
+		packet.m_bitPos += length * 8;
+	}
+
 	void NetMatchOptionsState::Read(SumoNet::NetInPacket& packet)
 	{
 		m_options.m_ranked = packet.Read(1);
@@ -202,11 +211,7 @@ namespace SumoNet
 		m_options.m_roundProgress = packet.Read(7);
 		m_options.m_randomSeed = static_cast<unsigned short>(packet.Read(16));
 		const unsigned int length = packet.Read(6);
-		if (length != 0)
-		{
-			packet.ReadString(m_lobbyName, static_cast<int>(length));
-		}
-		m_lobbyName[length] = '\0';
+		ReadLobbyName(packet, m_lobbyName, length);
 	}
 
 	void NetMatchOptionsState::WriteProperty(unsigned int property, SumoNet::NetOutPacket& packet) const
@@ -331,11 +336,10 @@ namespace SumoNet
 			return;
 		case kProperty_LobbyName:
 		{
-			const int length = packet.Read(6);
+			const unsigned int length = packet.Read(6);
 			if (length != 0)
 			{
-				packet.PeekString(m_lobbyName, length);
-				packet.m_bitPos += length * 8;
+				ReadLobbyName(packet, m_lobbyName, length);
 			}
 			return;
 		}

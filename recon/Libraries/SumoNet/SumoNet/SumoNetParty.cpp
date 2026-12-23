@@ -73,15 +73,16 @@ namespace SumoNet
 		}
 		else
 		{
-			peer = 0;
-			if (m_numPeers < 4)
+			// the slots all taken: the peer is refused
+			if (m_numPeers >= sizeof(m_peerSlots) / sizeof(m_peerSlots[0]))
 			{
-				peer = &m_peerSlots[m_numPeers];
-				++m_numPeers;
-				peer->Reset();
-				peer->ResetHeartBeatTime();
-				peer->ResetIdleTime();
+				return;
 			}
+			peer = &m_peerSlots[m_numPeers];
+			++m_numPeers;
+			peer->Reset();
+			peer->ResetHeartBeatTime();
+			peer->ResetIdleTime();
 			peer->m_addr = addr;
 			peer->m_id = id;
 			peer->SetStatus(SumoNet::NetPartyPeer::kStatus_Joined);

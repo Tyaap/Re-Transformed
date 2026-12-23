@@ -428,6 +428,7 @@ void RewardProcessing::FindInterestingStuff(int numRacers)
 			continue;
 		}
 		unsigned int bestRacer = kNone;
+		best.value = 0;
 		for (int i = 0; i < numRacers; ++i)
 		{
 			if (racers[i] == 0)
@@ -440,7 +441,7 @@ void RewardProcessing::FindInterestingStuff(int numRacers)
 				continue;
 			}
 			const unsigned int value = GameManager::ms_pSE_RTTI_SINGLETON->GetJustAwardedStickerValueByIndex(user, static_cast<unsigned int>(sticker));
-			if (value != 0 && static_cast<int>(found[sticker].value) < static_cast<int>(value))
+			if (value != 0 && static_cast<int>(best.value) < static_cast<int>(value))
 			{
 				best.sticker = static_cast<unsigned int>(sticker);
 				best.value = value;
@@ -470,11 +471,12 @@ void RewardProcessing::FindInterestingStuff(int numRacers)
 		unsigned int picks[kMaxShown] = { kNone, kNone, kNone, kNone, kNone };
 		for (unsigned int slot = 0; slot < kMaxShown; ++slot)
 		{
-			unsigned int pick = kNone;
-			while (pick != picks[0] && pick != picks[1] && pick != picks[2] && pick != picks[3] && pick != picks[4])
+			// one of the found stickers not picked yet (there are more than kMaxShown)
+			unsigned int pick;
+			do
 			{
-				pick = static_cast<unsigned char>(static_cast<unsigned char>(RandGame.genrand_u32()) % static_cast<unsigned char>(m_count));
-			}
+				pick = RandDraw.genrand_u32() % static_cast<unsigned int>(count);
+			} while (pick == picks[0] || pick == picks[1] || pick == picks[2] || pick == picks[3] || pick == picks[4]);
 			picks[slot] = pick;
 			m_shown[slot] = found[pick];
 		}

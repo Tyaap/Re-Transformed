@@ -26,8 +26,7 @@ bool RankedMatchSort::RankSort(WeightingMatch* a, WeightingMatch* b)
 		if (peer != 0 && peer->GetNumPlayers() > 0)
 		{
 			int total = 0;
-			// The condition never looks at the index, so with players on the peer this does not stop at the last one.
-			for (int i = 0; peer->GetNumPlayers() != 0; ++i)
+			for (int i = 0; i < static_cast<int>(peer->GetNumPlayers()); ++i)
 			{
 				unsigned int rank, stat1, stat2, stat3, stat4;
 				SumoNet::NetMatchPlayer* const player = peer->GetPlayer(i);

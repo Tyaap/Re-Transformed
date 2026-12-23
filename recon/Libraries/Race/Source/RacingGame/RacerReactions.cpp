@@ -286,7 +286,11 @@ bool RacerReactionService::RequestReaction(GenHashTable_AnimationHashes animatio
 		entry.m_timer = delay;
 		entry.m_flags = (entry.m_flags & 0xFFFFFFFE) | 2;
 	}
-	++m_count;
+	// inserting into a full queue drops its last reaction
+	if (m_count < kMaxReactions)
+	{
+		++m_count;
+	}
 	return 1;
 }
 

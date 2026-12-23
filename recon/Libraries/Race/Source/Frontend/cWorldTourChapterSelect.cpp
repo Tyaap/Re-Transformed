@@ -855,7 +855,8 @@ void cWorldTourChapterSelect::PreUpdate()
 	}
 	if (step == kStep_UnlockAnim)
 	{
-		// the buffer is hashed as it is here: nothing writes the name in this step.
+		// the link's unlock, started last in the step before
+		sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\LINK_GROUP_%d", m_uiSelectedChapter);
 		const unsigned int group = Hash(object);
 		if (::GetSceneManager()->IsObjectAnimFinished(group) == 0)
 		{

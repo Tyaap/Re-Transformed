@@ -203,15 +203,18 @@ namespace SumoNet
 		m_eState = kState_Failed;
 	}
 
-	// every friend's row kept (the record count limited to the page)
+	// the friends' rows kept, up to the array's size (the record count limited to the page)
 	void NetBoardsReadFriends::OnEntriesDownloaded(LeaderboardScoresDownloaded_t* result, bool ioFailure)
 	{
 		if (!ioFailure && SteamUserStats() != 0)
 		{
 			memset(m_records, 0, sizeof(m_records));
 			m_uTableSize = result->m_cEntryCount;
-			m_uRecordNum = static_cast<unsigned char>(m_uPageSize <= m_uTableSize ? m_uPageSize : m_uTableSize);
-			for (unsigned int i = 0; i < m_uTableSize; ++i)
+			// Steam returns every friend's row, whatever the range asked for: no more than there is room for are kept
+			const unsigned int room = sizeof(m_records) / sizeof(m_records[0]);
+			const unsigned int rows = m_uTableSize < room ? m_uTableSize : room;
+			m_uRecordNum = static_cast<unsigned char>(m_uPageSize <= rows ? m_uPageSize : rows);
+			for (unsigned int i = 0; i < rows; ++i)
 			{
 				SumoNetBoardsSteam::ReadEntry(&m_records[i], result, i);
 			}

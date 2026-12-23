@@ -410,8 +410,7 @@ void Race_GameTypeTilt::HostUpdate(float dt)
 				{
 					do
 					{
-						unsigned int value = RandGame.genrand_u32();
-						point = static_cast<char>(static_cast<char>(value) % static_cast<char>(m_spawnPointCount));
+						point = static_cast<int>(RandGame.genrand_u32() % static_cast<unsigned int>(m_spawnPointCount));
 					} while (point == m_lastSpawn);
 				} while (point >= m_spawnPointCount);
 			}
@@ -695,7 +694,8 @@ void Race_GameTypeTilt::Spawn(int point)
 {
 	using namespace SlSimdMath;
 	CreateObject();
-	if (m_spawnNodes[point].Get() == 0 || m_pObjectNode.Get() == 0)
+	// the point comes from the host's message, which may be from the original game (it can pick a negative one)
+	if (point < 0 || point >= static_cast<int>(sizeof(m_spawnNodes) / sizeof(m_spawnNodes[0])) || m_spawnNodes[point].Get() == 0 || m_pObjectNode.Get() == 0)
 	{
 		return;
 	}

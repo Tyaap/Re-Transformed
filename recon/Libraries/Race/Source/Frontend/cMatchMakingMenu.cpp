@@ -301,24 +301,16 @@ void cMatchMakingMenu::UpdateScreenRank()
 	ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\RANK"), m_pRankNumber);
 }
 
-// moves the selection (up and down, left and right, wrapping within the row; move 0 only shows
-// it), plays the highlight's move and every option's state, then the help text and the details
+// moves the selection (left and right, wrapping; the second row is hidden and has no data, so up and down leave it; move 0
+// only shows it), plays the highlight's move and every option's state, then the help text and the details
 void cMatchMakingMenu::Navigate(unsigned int move)
 {
 	switch (move)
 	{
-	case cFrontEndManager::Button_Up:
-	case cFrontEndManager::Button_Down:
-		m_uiSelectedPos = m_uiSelectedPos <= 2 ? m_uiSelectedPos + 3 : m_uiSelectedPos - 3;
-		break;
 	case cFrontEndManager::Button_Left:
 		if (m_uiSelectedPos == 0)
 		{
 			m_uiSelectedPos = 2;
-		}
-		else if (m_uiSelectedPos == 3)
-		{
-			m_uiSelectedPos = 5;
 		}
 		else
 		{
@@ -329,10 +321,6 @@ void cMatchMakingMenu::Navigate(unsigned int move)
 		if (m_uiSelectedPos == 2)
 		{
 			m_uiSelectedPos = 0;
-		}
-		else if (m_uiSelectedPos == 5)
-		{
-			m_uiSelectedPos = 3;
 		}
 		else
 		{
@@ -594,7 +582,7 @@ void cMatchMakingMenu::PreUpdate()
 // a touched play list: the selected one confirms, another is stepped onto
 void cMatchMakingMenu::TouchMenu_AreaPressed(unsigned int area)
 {
-	if (m_state != kSceneState_Update || area >= 6)
+	if (m_state != kSceneState_Update || area >= 3)
 	{
 		return;
 	}

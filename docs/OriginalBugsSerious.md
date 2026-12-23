@@ -9,21 +9,7 @@ As there: fixes go into `enhanced` only, and unless an entry says "seen" it was 
 
 ## 1. Fix first
 
-These can be reached in normal play or with ordinary data, and are not fixed in `enhanced`.
-
-| Where | What happens | Reached | Fix |
-|---|---|---|---|
-| `NetBoardsReadFriends::OnEntriesDownloaded` 0x004ED190 | **Heap overflow.** The friends leaderboard has room for 101 rows, but the loop runs over every row Steam returns (0x004ED2D0). Row 102's name overwrites the row count that the loop tests, so the writes go on past the object, most likely until a crash. | The friends view of a board on which more than 101 rows come back (the player and friends). | stop at 101 rows |
-| `Race_GameTypeBarriers::BarrierCollision` 0x007AA85E | **Null read.** The racer named in a network message is used with no test that it exists. | Another machine decides. | leave when `GetCar` gives 0 |
-| `NetMatchOptionsState::Read` 0x004709D6 | **Overflow from the network.** A lobby name's length is 6 bits (up to 63) and the buffer has 56 bytes: up to 8 bytes sent by another machine are written past it. | Another machine decides. | refuse or cut lengths over 55 |
-| `SeInstanceSplineNode::OnChildRemoveFromGraph` 0x00572C40 | **Heap overflow.** The `memmove` length is `size * 4 - next` bytes: up to `3 * index - 1` bytes are written past the array's elements. | Removing any spline point but the first and last. Harms only when the array has no spare room. | `(size - next) * sizeof(pointer)` |
-| Tilt, `HostUpdate` 0x007943CB, then `Spawn` | **Read before an array.** A signed random byte gives a negative spawn point, which `m_spawnNodes[point]` then uses as an object pointer. | About half of the host's draws, with two or more spawn points. | an unsigned draw |
-| `RankedMatchSort::RankSort` 0x00817C97 | **Endless read.** The loop over a peer's players never tests its index, so it runs off the player array until it crashes. | A ranked search where the local peer has players. | `i < GetNumPlayers()` |
-| `RacerReactionService::RequestReaction` 0x007C0DA1 | **Read past the end.** Adding to a full list of 8 makes the count 9. Later loops use entry 8. | Nine reactions waiting for one racer. | cap the count at 8 |
-| `NetParty::OnNewPeer` 0x004863DB | **Null write** when a fifth peer joins. | Another machine decides. | refuse the peer |
-| `RewardProcessing::FindInterestingStuff` 0x008C2668 | **Uninitialised read** that decides which stickers are shown. | Every results screen with a new sticker. | clear the array |
-| `cWorldTourChapterSelect` unlock step | **Uninitialised read.** Hashes a stack buffer that this step never fills, maybe with no end of string. | After an unlock. | write the name first |
-| `cMatchMakingMenu` 0x0085FB10 | **Read past the end.** Positions 3 to 5 read a `[3][5]` table; the ghosts' data follows it and is shown as numbers. | Moving to the lower row. | give the row its own data |
+All eleven were fixed in `enhanced` on 2026-12-23 and are in part 7. None of them was seen failing, before or after.
 
 ## 2. Outside an array or buffer
 
@@ -157,7 +143,7 @@ an index out of range or a buffer whose lock failed, so they are unlikely in pla
 | `Race_GameType_RingRace.cpp:281`<br>`Race_GameTypeRingRace::AddRing` 00788990 | AddRing: car is 0 when m_ppCar is 0 or m_iNumCarsInRace <= 0 (the ternary yields 0), yet line 282 reads car->m_driveMode with no test | read | ? |
 | `Race_GameType_RingRace.cpp:467`<br>`Race_GameTypeRingRace::AddRingsBetween` 00789310 | AddRingsBetween: same pattern; car may be 0 (line 467 ternary) and line 468 reads car->m_driveMode unguarded | read | ? |
 | `Race_GameType_RingRace.cpp:866`<br>`Race_GameTypeRingRace::ModeUpdate` 00789F70 | ModeUpdate: startLine (lines 866, 870) and finishGate (lines 879, 883) are dereferenced with no null test; SetupRings creates them only when a definition is found, and line 874 tests first != -1 but not these pointers **0078A76D for the finish gate; the start line is the same code.** | read | no |
-| `Race_GameTypeBarriers.cpp:372`<br>`Race_GameTypeBarriers::BarrierCollision` 007AA710 | `Racer* const racer = RaceHandler::GetCar(racerId);` is used at 373 (`racer->m_statusController`) with no null test; RaceEventInterface (226) and CheckBarrierHitByWeapon (150-151) both test GetCar for 0. **007AA85E.** | read | no |
+| `Race_GameTypeBarriers.cpp:372`<br>`Race_GameTypeBarriers::BarrierCollision` 007AA710 | `Racer* const racer = RaceHandler::GetCar(racerId);` is used at 373 (`racer->m_statusController`) with no null test; RaceEventInterface (226) and CheckBarrierHitByWeapon (150-151) both test GetCar for 0. **007AA85E.** | read | fixed |
 | `Race_GameTypeBattle.cpp:253`<br>`Race_GameTypeBattle::UpdateCurrentPositions` 007A4270 | racer can be 0: line 249 sets it to 0 when m_ppCar is null or i is past m_iNumCarsInRace, but the HASH_BattleRace branch reads racer->m_pRacerStats (253) and racer->m_statusController (255, 263) and racer->m_pRacerStats (265) with no null test **007A4360 on; the test at 007A42BF belongs to the loop before.** | read | no |
 | `Race_GameTypeBillyHatchet.cpp:1849`<br>`Race_GameTypeBillyHatchet::ModeUpdate` 007A07D0 | player (from line 1848) may be 0, since that line allows a 0 result, and player->m_bumped is read with no null test; ModeUpdate line 1661 tests the same value first **007A1272-007A1274.** | read | no |
 | `Race_GameTypeItemCollect.cpp:401`<br>`Race_GameTypeItemCollect::UpdateCurrentPositions`  | racer is set to 0 when m_ppCar is null or i is out of range, and line 403 `positions[i].m_key = static_cast<float>(racer->m_pRacerStats->m_score);` dereferences it without a test | read | no |
@@ -209,7 +195,7 @@ an index out of range or a buffer whose lock failed, so they are unlikely in pla
 | `SlScenePSSMMaskTask.cpp:942`<br>`SlScenePSSMMaskTask::RenderSplits2` 00647F30 | RenderSplits2: line 941 `float* const constants = buffer != 0 ? buffer->Lock(context) : 0;` and then `constants[0] = x0;` writes with no test, while the Unlock at line 950 is guarded by `if (buffer != 0)`, so buffer can be null and the write dereferences null | read | no |
 | `SlTiltSensor_Platform.cpp:359`<br>`SlTiltSensor_Platform::Init` 006159D0 | `sensors->Release();` runs outside the `if (sensors != 0)` block opened at line 310, which is the only guard on `sensors`; a null collection returned with S_OK crashes here. | read | no |
 | `SlXml.cpp:721`<br>`SlXML::AccessS32` 0042AA70 | `SlXML::AccessGap` calls `parent->CreateChildAttribute(SlStringT<char>(name));` with no `parent == 0` test, while every other SlXML::Access* function tests it (lines 677, 691, 705, 727, 741, 755); a null parent crashes here | same code | no |
-| `SumoNetParty.cpp:85` | NetParty::OnNewPeer: when m_numPeers >= 4 the if at line 77 is skipped and peer stays 0 (line 76), yet line 85 does peer->m_addr = addr; ReadPacket's join path (line 166, "if (peer == 0) break;") guards the same case, this one does not. | read | ? |
+| `SumoNetParty.cpp:85` | NetParty::OnNewPeer: when m_numPeers >= 4 the if at line 77 is skipped and peer stays 0 (line 76), yet line 85 does peer->m_addr = addr; ReadPacket's join path (line 166, "if (peer == 0) break;") guards the same case, this one does not. | read | fixed |
 | `SumoPlatform.cpp:141`<br>`SumoPlatform::Init` 0048B500 | Init reads `m_pPlatform->m_threadParam` with no null test, while line 128 guards the same pointer; PreInit sets m_pPlatform before its `platform == 0` test, so a failed allocation leaves it null and this dereferences null. | read | no |
 | `TrackSideCamera.cpp:98`<br>`TrackSideCamera::OnGetIsCameraValid` 007665A0 | `Racer* racer = 0;` (line 92) stays null when the RaceHandler::m_ppCar / index test at line 93 fails, and `racer->GetPhysPosition()` is then dereferenced unconditionally | read | no |
 | `Traffic.cpp:735`<br>`Traffic::Update` 0073D810 | `leader` is 0 when `RaceHandler::m_ppCar == 0 \|\| RaceHandler::m_iNumCarsInRace < 1`, and line 736 dereferences it (`leader->m_lineTracker.m_location.m_across`) in the Blocker case. | read | no |
@@ -238,6 +224,17 @@ an index out of range or a buffer whose lock failed, so they are unlikely in pla
 | Water buffers freed while the water thread draws (cc41bb1) | `Water13Renderable_OnUnregisterData` |
 | 32 bytes read from a shorter name | `SlCameraBase` 0x004BE684 |
 | Division by 0 with an occluder size of 0 | `SeLensFlareNode` 0x00533840 |
+| Heap overflow when a friends leaderboard brings back more than 101 rows | `NetBoardsReadFriends::OnEntriesDownloaded` 0x004ED190 |
+| Null read when a network message names a racer that is not there | `Race_GameTypeBarriers::BarrierCollision` 0x007AA85E |
+| A lobby name over 55 characters from another machine is written past its buffer, in the whole read and in the single property's | `NetMatchOptionsState::Read` 0x004709D6 and its property read |
+| Taking a point off a spline moves too many bytes, past the array | `SeInstanceSplineNode::OnChildRemoveFromGraph` 0x00572C40 |
+| Tilt picks a negative spawn point. One sent by an original host is ignored too | `Race_GameTypeTilt::HostUpdate` 0x007943CB, `Spawn` |
+| The loop over a peer's players never ends | `RankedMatchSort::RankSort` 0x00817C97 |
+| The reaction count reaches 9 for an array of 8 | `RacerReactionService::RequestReaction` 0x007C0DA1 |
+| Null write when a fifth peer joins a party | `NetParty::OnNewPeer` 0x004863DB |
+| The results' stickers are compared with memory nobody wrote: the racer with the highest value is now taken. With more than five new stickers the pick never ran and entry 0xFFFFFFFF was read (seen in the source only, not checked against the exe) | `RewardProcessing::FindInterestingStuff` 0x008C2668 |
+| The chapter unlock waits for the animation of a name nobody wrote | `cWorldTourChapterSelect::PreUpdate` |
+| Positions 3 to 5 index tables of 3 rows. That row is hidden and `Update` passes on only left and right, so no way to reach it was found; `Navigate` and the touch areas no longer allow it | `cMatchMakingMenu::Navigate` 0x0085FB10 |
 
 ## 8. CRI library
 
