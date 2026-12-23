@@ -1115,6 +1115,42 @@ void cLobby::OverridePlayers()
 	ToolSceneManager()->ShowObject(Hash("LOBBYNEW\\HILITE_MOVE"), true);
 }
 
+namespace
+{
+	const unsigned int kMaxFirstPickTries = 1000;  // not in the original
+
+	bool IsRecentTrack(unsigned int track)
+	{
+		return track == g_LobbyRecentTracks[0] || track == g_LobbyRecentTracks[1] || track == g_LobbyRecentTracks[2];
+	}
+
+	// The first event from start on, going round the list, whose track is not picked already or (when asked) recent.
+	// The original's search leaves out the last event and never ends when no other is free. Here every event is tried,
+	// then again with recent tracks let in; with fewer tracks than picks the start event is taken.
+	unsigned int FindFreeEvent(const std::vector<PPEventInfo*>& events, unsigned int range, unsigned int start, bool avoidRecent,
+		const unsigned int* picks, unsigned int numPicks)
+	{
+		for (int pass = avoidRecent ? 0 : 1; pass < 2; ++pass)
+		{
+			for (unsigned int i = 0; i < range; ++i)
+			{
+				const unsigned int event = (start + i) % range;
+				const unsigned int track = events[event]->m_track;
+				bool clash = pass == 0 && IsRecentTrack(track);
+				for (unsigned int pick = 0; pick < numPicks; ++pick)
+				{
+					clash = clash || track == events[picks[pick]]->m_track;
+				}
+				if (!clash)
+				{
+					return event;
+				}
+			}
+		}
+		return start;
+	}
+}
+
 void cLobby::GenerateNextPlayListIndexes()
 {
 	const unsigned int list = Network_GetMatchmakingGameIndex();
@@ -1148,54 +1184,25 @@ void cLobby::GenerateNextPlayListIndexes()
 	const bool avoidRecent = list == cASNProfile::kMatchmaking_Race || list == cASNProfile::kMatchmaking_LuckyDip;
 	const unsigned int range = end - first;
 	// (the events are indexed from the list's start while searching)
-	const unsigned int* const recent = g_LobbyRecentTracks;
 	// (drawn from a copy of the game generator, stored back after the third pick)
 	SlQuickRand32 random = RandGame;
-	unsigned int a = random.genrand_u32() % range;
+	unsigned int picks[3];
+	picks[0] = random.genrand_u32() % range;
 	if (avoidRecent)
 	{
-		for (;;)
+		// (the original draws until it finds one; with only recent tracks in the list that never ends)
+		for (unsigned int tries = 0; tries < kMaxFirstPickTries && IsRecentTrack(events[picks[0]]->m_track); ++tries)
 		{
-			const unsigned int track = events[a]->m_track;
-			if (track != recent[0] && track != recent[1] && track != recent[2])
-			{
-				break;
-			}
-			a = random.genrand_u32() % range;
+			picks[0] = random.genrand_u32() % range;
 		}
 	}
-	unsigned int b = random.genrand_u32() % range;
-	for (;;)
-	{
-		const unsigned int track = events[b]->m_track;
-		bool clash = b == a || track == events[a]->m_track;
-		if (avoidRecent)
-		{
-			clash = clash || track == recent[0] || track == recent[1] || track == recent[2];
-		}
-		if (!clash)
-		{
-			break;
-		}
-		b = b + 1 < range - 1 ? b + 1 : 0;
-	}
+	picks[1] = FindFreeEvent(events, range, random.genrand_u32() % range, avoidRecent, picks, 1);
 	const unsigned int draw = random.genrand_u32();
 	RandGame = random;
-	unsigned int c = draw % range;
-	for (;;)
-	{
-		const unsigned int track = events[c]->m_track;
-		bool clash = c == a || c == b || track == events[a]->m_track || track == events[b]->m_track;
-		if (avoidRecent)
-		{
-			clash = clash || track == recent[0] || track == recent[1] || track == recent[2];
-		}
-		if (!clash)
-		{
-			break;
-		}
-		c = c + 1 < range - 1 ? c + 1 : 0;
-	}
+	picks[2] = FindFreeEvent(events, range, draw % range, avoidRecent, picks, 2);
+	const unsigned int a = picks[0];
+	const unsigned int b = picks[1];
+	const unsigned int c = picks[2];
 	g_LobbyRecentTracks[0] = events[first + a]->m_track;
 	g_LobbyRecentTracks[1] = events[first + b]->m_track;
 	g_LobbyRecentTracks[2] = events[first + c]->m_track;

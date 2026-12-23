@@ -842,6 +842,16 @@ TrackTransitionPair::TrackTransitionPair(const TrackTransitionPair& other)
 {
 }
 
+// Not in the original: the window's current set, or 0xFFFFFFFE when it has none yet. The render thread looks the
+// windows up while it blends (BlendWindow), so the update takes the lock too; the original's update did not, and
+// could add a window under the render thread's search. It is not held while the folders switch.
+unsigned int LightSetInfo::GetWindowSet(SeWindowNode* window, int type) const
+{
+	const SlMutexLock lock(m_lock);
+	const LightSetWindowMap::const_iterator found = m_windows[type].find(window);
+	return found != m_windows[type].end() ? found->second.m_set : 0xFFFFFFFE;
+}
+
 // ForceLightSet shows the set of a given id at once; the window's folders switch only when the set
 // changes.
 bool LightSetInfo::ForceLightSet(unsigned int id, SePtr<SeNodeBase>& windowPtr, int type, int, const char*)
@@ -889,13 +899,13 @@ bool LightSetInfo::ForceLightSet(unsigned int id, SePtr<SeNodeBase>& windowPtr, 
 		showFrom = true;
 		set = list->m_pPairs[index].m_fromSet.GetHash();
 	}
-	const LightSetWindowMap::iterator found = m_windows[type].find(window);
-	unsigned int current = found != m_windows[type].end() ? found->second.m_set : 0xFFFFFFFE;
+	unsigned int current = GetWindowSet(window, type);
 	if (current != set)
 	{
 		SwitchSet(window, index, list, showFrom, showTo);
 		current = set;
 	}
+	const SlMutexLock lock(m_lock);  // not in the original (GetWindowSet)
 	TrackTransitionPairInfo& value = m_windows[type][window];
 	value.m_pPair = 0;
 	value.m_blend = 0.0f;
@@ -912,8 +922,7 @@ void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase>& window
 {
 	SeWindowNode* const window = static_cast<SeWindowNode*>(windowPtr.Get());
 	LightSetData* const list = &m_transitions[type];
-	const LightSetWindowMap::iterator found = m_windows[type].find(window);
-	unsigned int current = found != m_windows[type].end() ? found->second.m_set : 0xFFFFFFFE;
+	unsigned int current = GetWindowSet(window, type);
 	if (list->m_count == 0)
 	{
 		return;
@@ -977,6 +986,7 @@ void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase>& window
 		SwitchSet(window, index, list, showFrom, showTo);
 		current = set;
 	}
+	const SlMutexLock lock(m_lock);  // not in the original (GetWindowSet)
 	TrackTransitionPairInfo& value = m_windows[type][window];
 	// Not in the original: inside a transition the blend is linear in the racer's track distance; its speed through
 	// the transition, from the distance moved since the last update (none across a jump of over 8 m, a new pair, or

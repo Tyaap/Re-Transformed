@@ -69,6 +69,7 @@ public:
 	void SwitchSet(SeWindowNode*, unsigned int, LightSetData*, bool, bool);  // 0x00862BA0
 	void ResetLightBlendVisible();  // 0x008649E0
 	void BlendWindow(SlRenderContext&, SeWindowNode*);  // 0x00864DD0
+	unsigned int GetWindowSet(SeWindowNode* window, int type) const;  // not in the original
 	void FlushTransitions();  // 0x00865210
 	bool ForceLightSet(unsigned int, SePtr<SeNodeBase>&, int, int, const char*);  // 0x00865740
 	void UpdateLightSetAnims(float, SePtr<SeNodeBase>&, int, int, const char*);  // 0x008659C0

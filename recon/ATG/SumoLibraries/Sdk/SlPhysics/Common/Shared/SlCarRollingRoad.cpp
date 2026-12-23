@@ -218,7 +218,8 @@ void CarRollingRoad::DoRollingRoad()
 				// braking: the distance gone at each speed step down to standing
 				const float speed = Dot3(SlVec(moved->m_velocity.m_linear), SlVec(moved->m_shapeTransform.row[2])).X();
 				speedLeft -= previousSpeed - speed;
-				if (speedLeft <= 0.0f)
+				// (the capacity test is not in the original: the frame's substeps go on after the last sample)
+				if (speedLeft <= 0.0f && distanceCount < distanceCapacity)
 				{
 					distances[distanceCount] = distance;
 					++distanceCount;

@@ -811,6 +811,12 @@ void Race_GameTypeVersus::InitVersusRacers()
 			racer->m_statusController.SetStatus(status_Ghost, kStatusForever);
 		}
 	}
+	if (count == 0)
+	{
+		// not in the original, which divides by 0: no opponent yet, ModeUpdate looks again
+		m_racersInitialised = 0;
+		return;
+	}
 	for (unsigned int round = 0; round < 10; ++round)
 	{
 		m_roundRacers[round] = found[round % count];
@@ -967,7 +973,7 @@ void Race_GameTypeVersus::StartNextRound(unsigned int winner)
 
 	// the beaten opponent disappears
 	Racer* const opponent = RaceHandler::GetCar(static_cast<int>(m_roundRacers[m_round]));
-	VehicleModel* const model = opponent->GetVehicleModel(static_cast<eVehicleTypes>(opponent->GetVehicleModelType()));
+	VehicleModel* const model = opponent != 0 ? opponent->GetVehicleModel(static_cast<eVehicleTypes>(opponent->GetVehicleModelType())) : 0;
 	if (model != 0)
 	{
 		model->Disable(1, 1);
@@ -1927,6 +1933,10 @@ void Race_GameTypeVersus::ModeUpdate(float dt)
 	}
 	RaceHandler::m_pWorld->m_pHUDManager->HideHudElements(2);
 	RaceHandler::m_pWorld->m_pHUDManager->HideHudElements(8);
+	if (m_numVersusRacers == 0)
+	{
+		return;  // not in the original: the rounds need an opponent
+	}
 	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		UpdateRoundTimer();

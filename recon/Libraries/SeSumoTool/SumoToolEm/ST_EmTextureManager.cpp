@@ -195,8 +195,9 @@ void t2DSysMap<T>::ReAlloc()
 {
 	if (m_capacity != 0 && m_count != 0)
 	{
+		// (the original's new block is too small: the step is taken off twice, and entries are counted as bytes)
 		m_capacity -= m_growStep;
-		Entry* const data = static_cast<Entry*>(SumoToolGlobalMalloc(m_capacity - m_growStep, 4, 0, 0));
+		Entry* const data = static_cast<Entry*>(SumoToolGlobalMalloc(m_capacity * sizeof(Entry), 4, 0, 0));
 		if (m_pData != 0)
 		{
 			memcpy(data, m_pData, m_capacity * sizeof(Entry));

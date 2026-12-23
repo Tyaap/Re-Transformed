@@ -719,22 +719,24 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 		Vertex* vertices;
 		unsigned short* indices;
 		primitive.m_platform.Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
+		// the render thread's own numbers: the original draws from RandGame, which the update uses at the same time
+		static SlQuickRand32 noise;
 		vertices[0].x = -1.0f;
 		vertices[0].y = -1.0f;
 		vertices[0].z = 0.0f;
-		vertices[0].noise = RandGame.genrand_f32();
+		vertices[0].noise = noise.genrand_f32();
 		vertices[1].x = 1.0f;
 		vertices[1].y = -1.0f;
 		vertices[1].z = 0.0f;
-		vertices[1].noise = RandGame.genrand_f32();
+		vertices[1].noise = noise.genrand_f32();
 		vertices[2].x = 1.0f;
 		vertices[2].y = 1.0f;
 		vertices[2].z = 0.0f;
-		vertices[2].noise = RandGame.genrand_f32();
+		vertices[2].noise = noise.genrand_f32();
 		vertices[3].x = -1.0f;
 		vertices[3].y = 1.0f;
 		vertices[3].z = 0.0f;
-		vertices[3].noise = RandGame.genrand_f32();
+		vertices[3].noise = noise.genrand_f32();
 		indices[0] = 0;
 		indices[1] = 1;
 		indices[2] = 2;

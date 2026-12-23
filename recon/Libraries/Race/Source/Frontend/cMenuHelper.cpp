@@ -32,7 +32,7 @@ void cMenuHelper::SetDetails(cMenuHelper* menu, int count, ...)
 	menu->m_selected = va_arg(args, unsigned int);
 
 	char name[100];
-	char lines[100];
+	char lines[2 * sizeof(name)];  // a space becomes two characters (100 in the original)
 	char circle[50];
 	for (int option = 1; option <= count; ++option)
 	{

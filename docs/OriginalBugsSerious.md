@@ -9,21 +9,18 @@ As there: fixes go into `enhanced` only, and unless an entry says "seen" it was 
 
 ## 1. Fix first
 
-All eleven were fixed in `enhanced` on 2026-12-23 and are in part 7. None of them was seen failing, before or after.
+All eleven were fixed in `enhanced` on 2026-12-23 and are in part 7. None of them was seen failing, before or after. Eight more followed the same day,
+chosen from parts 2, 4 and 5; they are in part 7 too.
 
 ## 2. Outside an array or buffer
 
 | Where | What happens | Write? |
 |---|---|---|
-| `t2DSysMap::ReAlloc` 0x004A1833 | **Heap overflow** when the menu texture list shrinks: at least 8 KB goes into a buffer whose size leaves out the 8 bytes of an entry and takes the step off twice. Needs more than 1024 textures at once, then fewer than 1024. | yes |
 | `SlTiltSensor_Platform::StoreSensorProperty` 0x0061584A | The device's name is the format string of a `sprintf` into 1024 bytes: a `%` in it reads or writes at random, and nothing limits the length. | yes |
 | `RaceApp_FrontEndManager::UpdateMenu_StartGame` 0x00660FF0 | A car index equal to the list's size gets through, and the entry past the end is used. | no |
 | `SlTouchPad_Platform::UpdateTouchDatabase` 0x0061312B | Looks at as many entries of a touch batch as there are touches held, however few the batch has. | no |
 | `SlStringT::IntSprintf` 0x00604624 | A format that ends in `%` is read past its end. None is known. | no |
 | `AnimationManager::CreateAnimStateDefsFor` 0x007D3D10 | The Reaction row has no end mark, so it runs on into the next row of the table. It stops there. | no |
-| `cMenuHelper::SetDetails` 0x0074D0C9 | Two bytes for each space into `lines[100]`: long titles with many spaces overflow the stack. | yes |
-| `HUDObject_NameTagGroup::SetParams` 0x00713616 | `used[10]` is indexed by the caller's count. | yes |
-| `CarRollingRoad::DoRollingRoad` 0x004D8D42 | Stores a distance with no test of the capacity. | yes |
 | Water quad visitor 0x00464BD6 | A ring of 256 with no test for full: entries are overwritten, or the ring looks empty. | in the ring |
 | `SAPEndPointArray::InsertManySpaces` 0x00433FD3 | On an empty axis the index wraps to 0xFFFFFFFF. | yes |
 | `SlTouchPad_Platform` 0x00612B3A, 0x006128E0 | Slots 10 to 14 of arrays of 10. | yes |
@@ -71,8 +68,6 @@ All eleven were fixed in `enhanced` on 2026-12-23 and are in part 7. None of the
 
 | Where | What happens |
 |---|---|
-| Light-set blending, `Track_LightSetInfo.cpp` | Two threads use one `std::map` with no lock: it can corrupt or crash. |
-| Mini map noise, `MiniMapInstance.cpp` | The render thread draws from the gameplay random numbers: a race that can also change results. |
 | Vapour trail, entity visibility | The render thread reads the live camera: torn values. |
 
 The water's two races are fixed in `enhanced` (part 7).
@@ -81,9 +76,7 @@ The water's two races are fixed in `enhanced` (part 7).
 
 | Where | What happens |
 |---|---|
-| `cLobby::GenerateNextPlayListIndexes` 0x00842CF5 | The search for a free track never tries the last one: the game hangs if only that is free. |
 | `SlThreadGateBank_Platform::Wait` 0x00605E10 | Waits a second time after using up the signal. It may hang; the intent is not clear. |
-| `Race_GameTypeVersus::InitVersusRacers` 0x007698E0 | Divides by 0 when there are no AI racers: a crash. |
 | `Race_GameTypeConga::ResetCounters` 0x00783DC3 | Shifts by -1 for empty chain slots: on x86 this sets bit 31. |
 | `SlMemoryManager_SmallBlockElement::Clear` 0x0041F001 | Writes on without end for a pool with no blocks. No pool in the table of the game is empty. |
 | `SumoNetStats_SendNextTest` 0x00484689 | Shifts by 32 when it draws 32 bits: on x86 it then sends 0. Test code. |
@@ -235,6 +228,14 @@ an index out of range or a buffer whose lock failed, so they are unlikely in pla
 | The results' stickers are compared with memory nobody wrote: the racer with the highest value is now taken. With more than five new stickers the pick never ran and entry 0xFFFFFFFF was read (seen in the source only, not checked against the exe) | `RewardProcessing::FindInterestingStuff` 0x008C2668 |
 | The chapter unlock waits for the animation of a name nobody wrote | `cWorldTourChapterSelect::PreUpdate` |
 | Positions 3 to 5 index tables of 3 rows. That row is hidden and `Update` passes on only left and right, so no way to reach it was found; `Navigate` and the touch areas no longer allow it | `cMatchMakingMenu::Navigate` 0x0085FB10 |
+| Light-set blending: the update changes a `std::map` that the render thread searches, with no lock on the update's side | `LightSetInfo::ForceLightSet` 0x00865740, `UpdateLightSetAnims` 0x008659C0 |
+| The lobby's search for a free track never tries the last one and hangs if only that is free. It now also ends when no track is free, by letting recent ones in | `cLobby::GenerateNextPlayListIndexes` 0x00842CF5 |
+| Heap overflow when the menu texture list shrinks from over 1024 entries | `t2DSysMap::ReAlloc` 0x004A1833 |
+| The mini map's noise draws from the gameplay random numbers on the render thread. It has its own now | `MiniMapInstance.cpp` |
+| A brake distance is stored with no test of the capacity | `CarRollingRoad::DoRollingRoad` 0x004D8D42 |
+| Menu titles with many spaces overflow the stack | `cMenuHelper::SetDetails` 0x0074D0C9 |
+| `used[10]` is indexed by the caller's count | `HUDObject_NameTagGroup::SetParams` 0x00713616 |
+| Division by 0 in Versus with no AI racers. The rounds now wait for an opponent, so with none the race has no rounds | `Race_GameTypeVersus::InitVersusRacers` 0x007698E0 |
 
 ## 8. CRI library
 

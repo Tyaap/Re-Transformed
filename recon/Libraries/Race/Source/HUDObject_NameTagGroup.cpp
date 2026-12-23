@@ -170,6 +170,10 @@ namespace HUD
 		{
 			return;
 		}
+		if (count > kNumTags)
+		{
+			count = kNumTags;  // not in the original: used has no more
+		}
 		HUDObject_NameTag** const tags = m_tags;
 		int used[kNumTags];
 		int given[kNumTags];
