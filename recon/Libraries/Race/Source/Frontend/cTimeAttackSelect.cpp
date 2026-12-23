@@ -905,7 +905,7 @@ void cTimeAttackSelect::OverrideInfoMixed(bool gpScene)
 	char split[64];
 	char rank[64];
 	char picture[64];
-	char arrow[50];
+	char arrow[64];
 	for (int row = 0; row < rows; ++row)
 	{
 		const int number = row + 1;
@@ -940,7 +940,7 @@ void cTimeAttackSelect::OverrideInfoMixed(bool gpScene)
 		{
 			ToolSceneManager()->SetNewTexture(Hash(picture), Hash("HalfUnlocked_Normal.tga"), Hash("MENUSCENE"));
 		}
-		sprintf_s(arrow, sizeof(arrow), "%sARROW_ON_%d_STATE", prefix, number);
+		sprintf_s(arrow, 50, "%sARROW_ON_%d_STATE", prefix, number);
 		const unsigned int state = Hash(record == mine ? "USER" : "ERMOTE");
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(arrow), state, state, PLAYBACK_LINEAR, true);
 	}
@@ -966,7 +966,7 @@ void cTimeAttackSelect::OverrideInfoMixed(bool gpScene)
 		sprintf_s(m_timeTexts[3]->m_pBuffer, kTextSize, "%s", CreateStringFromTimeMS(staffTime, false, true));
 		ToolSceneManager()->ChangeTextObjectString(Hash(picture), m_timeTexts[3]);
 		sprintf_s(picture, 50, "%sGAMERTAG_ON_%d", prefix, 4);
-		sprintf_s(arrow, 64, "%sRANK_ON_%d", prefix, 4);
+		sprintf_s(arrow, sizeof(arrow), "%sRANK_ON_%d", prefix, 4);
 		sprintf_s(m_rankTexts[3]->m_pBuffer, kTextSize, "-");
 		ToolSceneManager()->ChangeTextObjectString(Hash(arrow), m_rankTexts[3]);
 		// (the split always uses the normal version's staff time)

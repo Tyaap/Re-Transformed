@@ -56,12 +56,12 @@ float g_NavTag_OffsetB = 23.0f;  // 0x00BA273C  (23)
 float g_NavTag_OffsetC = 23.0f;  // 0x00BA2740  (23)
 
 extern const int g_WeaponIconIndex[40] = { 4, -1, 4, 7, 4, -1, 4, -1, -1, 0, -1, 0, 0, -1, 0, -1, 15, 12, 12, -1, -1, 14, 3, 2, 5, 5, 10, -1, -1, -1, 6, 6, 8, 1, -1, -1, 4, 9, 11, 13 }; // 0x00A303C0
-extern const unsigned int g_WeaponIconHashes[17] = {
+extern const unsigned int g_WeaponIconHashes[16] = {
 	HASH_HUD_Weapon_Ice_tga, HASH_HUD_Weapon_Charge_tga, HASH_HUD_Weapon_Shield_tga, HASH_HUD_Weapon_Boost_tga,
 	HASH_HUD_Weapon_Homing_tga, HASH_HUD_Weapon_Mine_tga, DESC_Weapon_Drone, DESC_Weapon_Hornet,
 	HASH_HUD_Weapon_UFO_tga, HASH_HUD_Weapon_Arrow_tga, HASH_HUD_Weapon_Firework_tga, DESC_Weapon_Glove_Faded,
 	HASH_HUD_Weapon_Twister_tga, HASH_HUD_Weapon_Pursuit_tga, DESC_Weapon_Star,
-	HASH_Droplets_Weapon_Lock_Exclamation_tga, DESC_Weapon_Icon_Unused
+	HASH_Droplets_Weapon_Lock_Exclamation_tga
 };  // 0x00A30460
 
 namespace HUD

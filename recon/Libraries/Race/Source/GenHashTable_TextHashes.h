@@ -412,7 +412,6 @@ enum : unsigned int
 	DESC_Definition_Chevron_Near = 0x74B9A459, // chevron control: the near chevron entity definition
 	DESC_Definition_Chevron_Close = 0x2D3C9837, // chevron control: the close chevron entity definition
 	DESC_Icon_Shinobi_Caught = 0xF9280FA7, // shinobi: the caught racer icon
-	DESC_Weapon_Icon_Unused = 0x00ABE448, // name tag weapon icon table, last entry: no index picks it
 	DESC_MiniMap_Callback = 0xA40BB883, // the mini map SumoTool callback object
 	DESC_Suspension_Type3 = 0x2EBD8896, // FNV-1 suspension type: the wheel swung about its x axis
 	DESC_DRC_Pause_Sparkle = 0xA0F5E2F0, // DRC pause scene: the sparkle moved and coloured every 4 seconds
