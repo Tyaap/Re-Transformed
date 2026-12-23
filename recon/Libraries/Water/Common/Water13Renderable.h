@@ -21,8 +21,8 @@ public:
 	static void OnCreateStaticData(SlRenderContext&, void*);  // 0x00461B10
 	void OnRegister(void*);  // 0x00461B30
 	void UpdateFill(void*);  // 0x00461B80
-	void AddSplash(Water13Splash*);  // 0x00461BB0
-	void RemoveSplash(Water13Splash*);  // 0x00461BC0
+	void OnAddSplash(void*);  // 0x00461BB0
+	void OnRemoveSplash(void*);  // 0x00461BC0
 	void DeleteSplashes(SlRenderContext&, void*);  // 0x00461C10
 
 	int m_version; // +0xC

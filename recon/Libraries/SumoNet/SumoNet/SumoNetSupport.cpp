@@ -453,12 +453,12 @@ namespace SumoNet
 	}
 }
 
-void SumoNetStats_RecordReceived(int type, SumoNet::NetInPacket& packet)
+void SumoNetStats_RecordReceived(int type, SumoNet::NetInPacket& packet, void*, void*)
 {
 	RecordStatistic(g_NetTestBed_Reliable[type], packet);
 }
 
-void SumoNetStats_RecordSent(int type, SumoNet::NetInPacket& packet)
+void SumoNetStats_RecordSent(int type, SumoNet::NetInPacket& packet, void*, void*)
 {
 	RecordStatistic(g_NetTestBed_Unreliable[type - 1], packet);
 }

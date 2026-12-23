@@ -90,7 +90,6 @@ void SumoNetStats_SendNextTest(int channel, SumoNet::NetInPacket&, void* peer, v
 // unreliably. An acknowledged reliable packet sends the next one.
 void SumoNetStats_StartTests()
 {
-	typedef void (*Callback)(int, SumoNet::NetInPacket&, void*, void*);
 	SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
 	for (int channel = 0; channel < 5; ++channel)
 	{
@@ -100,9 +99,9 @@ void SumoNetStats_StartTests()
 			g_NetTestBed_Unreliable[channel].m_id = true;
 		}
 		match->InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, channel, g_NetTestBed_Reliable[channel].m_id, true);
-		match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, channel, reinterpret_cast<Callback>(SumoNetStats_RecordReceived), 0);
+		match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, channel, SumoNetStats_RecordReceived, 0);
 		match->InitChannel(SumoNet::NetPacketManager::DeliveryType_Unreliable, channel + 1, g_NetTestBed_Unreliable[channel].m_id, false);
-		match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Unreliable, channel + 1, reinterpret_cast<Callback>(SumoNetStats_RecordSent), 0);
+		match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Unreliable, channel + 1, SumoNetStats_RecordSent, 0);
 	}
 	for (int i = 0; i < 2; ++i)
 	{

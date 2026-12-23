@@ -47,20 +47,20 @@ PartyManager::MemberData* PartyManager::GetEnabledMemberData(unsigned int pad)
 	return 0;
 }
 
-int PartyManager::SignInErrorReport(int result, void* callback)
+int PartyManager::SignInErrorReport(int result, void (*callback)(void*, int))
 {
 	switch (result)
 	{
 	case SumoPlatform::kSignIn_NotEnabled2:
-		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NOTGOLDENABLED"), reinterpret_cast<void (*)(void*, int)>(callback), 0, -1, 0, 0, -1, 0);
+		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NOTGOLDENABLED"), callback, 0, -1, 0, 0, -1, 0);
 		return kSignIn_Stopped;
 	case SumoPlatform::kSignIn_NotEnabled:
-		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NOTGOLDENABLED"), reinterpret_cast<void (*)(void*, int)>(callback), 0, -1, 0, 0, -1, 0);
+		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NOTGOLDENABLED"), callback, 0, -1, 0, 0, -1, 0);
 		return kSignIn_Stopped;
 	case SumoPlatform::kSignIn_NoConnection:
 	case SumoPlatform::kSignIn_NoConnection2:
 	case SumoPlatform::kSignIn_NoConnection3:
-		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), reinterpret_cast<void (*)(void*, int)>(callback), 0, -1, 0, 0, -1, 0);
+		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), callback, 0, -1, 0, 0, -1, 0);
 		return kSignIn_Stopped;
 	default:
 		return kSignIn_Started;
@@ -543,7 +543,7 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 		if (signedOut == 0)
 		{
 			const int result = platform->ShowSignInUI(1, quiet + 8);
-			return SignInErrorReport(result, reinterpret_cast<void*>(callback));
+			return SignInErrorReport(result, callback);
 		}
 		mode = quiet + 6;
 	}
@@ -564,7 +564,7 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 			}
 			mode = quiet + 2;
 			const int result = platform->ShowSignInUI(shown, mode);
-			return SignInErrorReport(result, reinterpret_cast<void*>(callback));
+			return SignInErrorReport(result, callback);
 		}
 		if (online != 0)
 		{
@@ -577,7 +577,7 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 		mode = quiet + 6;
 	}
 	const int result = platform->ShowSignInUI(shown, mode);
-	return SignInErrorReport(result, reinterpret_cast<void*>(callback));
+	return SignInErrorReport(result, callback);
 }
 
 bool PartyManager::AddMember(unsigned int pad)

@@ -127,5 +127,5 @@ inline void operator delete[](void* memory) SL_NOEXCEPT
 // the SumoTool library's allocator hooks (SumoTool classes allocate
 // through them: SumoToolGlobalMalloc(size, 1, 0, 0)); assumed: alignment 1 = none (SumoTool_AllocUnaligned
 // passes 1), array 1 for array new (as SumoToolGlobalFree's), the last argument always 0
-extern void* (*SumoToolGlobalMalloc)(unsigned int size, int alignment, int array, int reserved);
+extern void* (*SumoToolGlobalMalloc)(unsigned int size, unsigned int alignment, int array, int reserved);
 extern void (*SumoToolGlobalFree)(void* memory, int array);   // array: 1 for blocks freed as arrays

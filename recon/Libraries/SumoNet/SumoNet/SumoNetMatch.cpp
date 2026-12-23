@@ -234,11 +234,11 @@ namespace SumoNet
 		m_rosterGenerator.SetMaxComs(coms);
 	}
 
-	void NetMatch::RegisterInitialisedCallback(void* callback, void* data)
+	void NetMatch::RegisterInitialisedCallback(InitialisedCallback callback, void* data)
 	{
 		if (m_pfnInitialised == 0)
 		{
-			m_pfnInitialised = reinterpret_cast<InitialisedCallback>(callback);
+			m_pfnInitialised = callback;
 			m_pInitialisedData = data;
 		}
 	}

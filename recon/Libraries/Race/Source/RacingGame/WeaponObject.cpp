@@ -63,6 +63,7 @@
 #include "Libraries/Race/Source/AudioGameSyncs.h"
 #include "WeaponSinMovement.h"
 #include "WeaponLaunchProperties.h"
+#include "SmsMsgParam.h"
 #include "Libraries/Race/Source/WeaponHitSetup.h"
 #include "Libraries/Race/Source/WeaponSetup_AllStar.h"
 #include "Libraries/Race/Source/WeaponObjectSetup.h"
@@ -864,8 +865,8 @@ void WeaponObject::CancelOutWith(WeaponObject* other)
 		other->m_age = -1.0f;
 		if (m_pOwnerRacer != 0)
 		{
-			void* params[2] = { this, other };
-			m_pOwnerRacer->HandleScoringMessage(HASH_Score_WeaponHitWeapon, reinterpret_cast<const SMS::MsgParam*>(params), 2);
+			const SMS::MsgParam params[2] = { SMS::MsgParam(this), SMS::MsgParam(other) };
+			m_pOwnerRacer->HandleScoringMessage(HASH_Score_WeaponHitWeapon, params, 2);
 		}
 	}
 	m_scoreBlock = 0;
@@ -1735,8 +1736,8 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 	if (hit != 0)
 	{
 		::MessageManager::Send(MSG_WEAPON_HIT, this, 0, 4, 1);
-		void* params[2] = { this, racer };
-		Racer::ForwardScoringMessage(HASH_Score_WeaponHitRacer, reinterpret_cast<const SMS::MsgParam*>(params), 2);
+		const SMS::MsgParam params[2] = { SMS::MsgParam(this), SMS::MsgParam(racer) };
+		Racer::ForwardScoringMessage(HASH_Score_WeaponHitRacer, params, 2);
 		if (shielded == 0)
 		{
 			DriftBoostService* const drift = static_cast<DriftBoostService*>(racer->m_services.GetService(ServiceHash_DRIFTBOOSTSERVICE));

@@ -441,7 +441,7 @@ SlXMLAttribute* SlXMLAttribute::FindChildRecurse(const SlStringT<char>& name)
 
 // Walks the children: those with children of their own are walked in turn, a leaf of an unknown
 // type is reported.
-void SlXMLAttribute::ExposeChildren(SlRcListener* listener, void*, void* callback, void* context)
+void SlXMLAttribute::ExposeChildren(SlRcListener* listener, void*, void (*callback)(void*), void* context)
 {
 	for (int i = 0; i < static_cast<int>(m_children.m_count); ++i)
 	{
@@ -470,7 +470,7 @@ void SlXMLAttribute::ExposeChildren(SlRcListener* listener, void*, void* callbac
 	}
 }
 
-int SlXMLAttribute::ExposeVariabes(SlRcListener* listener, void*, void* callback, void* context, unsigned int)
+int SlXMLAttribute::ExposeVariabes(SlRcListener* listener, void*, void (*callback)(void*), void* context, unsigned int)
 {
 	if (listener != 0)
 	{

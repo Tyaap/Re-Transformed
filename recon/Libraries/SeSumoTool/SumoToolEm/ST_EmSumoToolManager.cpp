@@ -122,7 +122,7 @@ void EmSumoToolManager::OnPostManagersInitialised()
 	m_node->OnCreate();
 	const bool onTop = g_SlDisplay_isWidescreen != 1;
 	g_pEmSumoToolNode = m_node.Get();
-	void* (* const alloc)(unsigned int, int, int, int) = reinterpret_cast<void* (*)(unsigned int, int, int, int)>(&SlGlobalMalloc);
+	void* (* const alloc)(unsigned int, unsigned int, int, int) = SlGlobalMalloc;
 	if (alloc != 0)
 	{
 		SumoToolGlobalMalloc = alloc;
