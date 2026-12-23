@@ -59,6 +59,18 @@ void CriSmpTimerLoc::Print()
 	printf("Elapse Time = %f\n", static_cast<double>(elapsed));
 }
 
+// the start moved later: the time goes back by that much (at most to 0)
+void CriSmpTimerLoc::Delay(unsigned __int64 ms)
+{
+	LARGE_INTEGER now;
+	QueryPerformanceCounter(&now);
+	m_startCount.QuadPart += static_cast<__int64>(ms) * m_frequency.QuadPart / 1000;
+	if (m_startCount.QuadPart > now.QuadPart)
+	{
+		m_startCount = now;
+	}
+}
+
 void CriSmpTimerLoc::GetTime(unsigned __int64* time, unsigned __int64* unit)
 {
 	LARGE_INTEGER now = m_stopCount;

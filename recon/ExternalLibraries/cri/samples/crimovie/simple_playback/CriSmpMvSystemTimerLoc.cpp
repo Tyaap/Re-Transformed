@@ -81,3 +81,12 @@ void CriSmpMvSystemTimerLoc::GetTime(unsigned __int64* time, unsigned __int64* u
 	*time = m_pausedTime + m_lastTime;
 	*unit = m_unit;
 }
+
+// the running time back by that much
+void CriSmpMvSystemTimerLoc::Delay(unsigned __int64 ms)
+{
+	if (m_pTimer != 0 && m_paused != 1)
+	{
+		static_cast<CriSmpTimerLoc*>(m_pTimer)->Delay(ms);  // made by Start
+	}
+}

@@ -12,6 +12,8 @@ public:
 	virtual void Print() override; // 0x004DE950
 	virtual void GetTime(unsigned long long*, unsigned long long*) override; // 0x004DE980
 
+	void Delay(unsigned __int64 ms);  // not in the original: the start that much later
+
 	_LARGE_INTEGER m_frequency; // +0x8
 	_LARGE_INTEGER m_startCount; // +0x10
 	_LARGE_INTEGER m_stopCount; // +0x18

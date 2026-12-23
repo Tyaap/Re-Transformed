@@ -17,6 +17,8 @@ public:
 	virtual void Destroy(); // 0x004DD7A0
 	virtual void Update() {}  // CriSmpMvSystemTimer::Update // 0x0075B850
 
+	void Delay(unsigned __int64 ms);  // not in the original: the running time that much earlier
+
 	_criheap_struct* m_heap;  // +0x04
 	CriSmpTimer* m_pTimer;  // +0x08
 	int m_paused;  // +0x0C
