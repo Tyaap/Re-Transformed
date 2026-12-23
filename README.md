@@ -70,14 +70,14 @@ Settings and values marked **new** are not in the original game.
 
 | Setting | Values | Default |
 |---|---|---|
-| `width`, `height` | The resolution. Used when `fullscreen` is 0 or 1.<br>`0` **new:** the desktop's resolution in full screen or 1920×1080 in a window | 0 |
+| `width`, `height` | The resolution. Used when `fullscreen` is 0 or 1.<br>`0` **new:** exclusive full screen mode will default to the desktop's current resolution. Windowed mode will default to 1920×1080. Has no effect on borderless fullscreen mode. | 0 |
 | `bpp` | Colour depth. | 32 |
 | `refresh` | The full-screen refresh rate in Hz.<br>`0` **new:** the desktop's rate | 0 |
-| `fullscreen` | `0` windowed<br>`1` exclusive full screen<br>`2` desktop-sized window | 1 |
+| `fullscreen` | `0` windowed<br>`1` exclusive full screen<br>`2` borderless fullscreen | 1 |
 | `maxfps` | **New.** The highest frame rate allowed.<br>`0` no limit except vsync | 0 |
 | `vsync` | `0` off<br>`1` on | 1 |
 | `vulkan` | **New.** The renderer.<br>`0` Direct3D 9<br>`1` Vulkan (DXVK). Uses Direct3D 9 if Vulkan doesn't work. | 1 |
-| `lowlatency` | **New.** Shortens the delay between the controls and the picture. Each frame waits until the graphics card is nearly ready for it. Needs `vulkan` enabled.<br>When enabled it also keeps the frame rate just under the display's refresh rate (138fps at 144 Hz). This avoids vsync's delay. It needs `vsync` enabled and a variable refresh rate such as G-SYNC or FreeSync. It works without `vulkan` too.<br>`0` off<br>`1` the game's own method<br>`2` the graphics driver's method: AMD Anti-Lag 2 or NVIDIA Reflex + Boost (64-bit version only). Uses the game's own method if the driver has neither. | 2 |
+| `lowlatency` | **New.** Shortens the delay between the controls and the picture. Each frame waits until the graphics card is nearly ready for it. Needs `vulkan` enabled.<br>When enabled it also keeps the frame rate just under the display's refresh rate (138fps at 144 Hz). This avoids vsync's delay. It needs `vsync` enabled and a variable refresh rate such as G-SYNC or FreeSync.<br>`0` off<br>`1` the game's own method<br>`2` the graphics driver's method: AMD Anti-Lag 2 or NVIDIA Reflex + Boost (64-bit version only). Uses the game's own method if the driver has neither. | 2 |
 | `resizablebar` | **New.** Uses Resizable BAR for data that changes every frame. Needs `vulkan` enabled.<br>`0` off: the data stays in cached system memory<br>`1` on: the CPU writes the data straight to video memory | 1 |
 
 ### `<graphics>`
