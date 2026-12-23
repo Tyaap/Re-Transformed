@@ -36,7 +36,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **64-bit version.** No 4 GB memory limit, with the same saved games and settings as the 32-bit version.
 - **Better shadows.** Smooth instead of grainy, sharper, and reaching twice as far in single player.
 - **Water reflections.** Water reflects the scenery and racers around it, not just a fixed picture of the sky.
-- **Cleaner picture.** [SMAA](https://github.com/iryoku/smaa) anti-aliasing, optional supersampling, 16× texture filtering, more accurate ambient occlusion and no colour banding.
+- **Cleaner picture.** [SMAA](https://github.com/iryoku/smaa) anti-aliasing, choose render scale from 33% up to 200%, 16× texture filtering, more accurate ambient occlusion and no colour banding.
 - **AMD FSR 4 and 3.1, NVIDIA DLSS and Intel XeSS upscaling.** Off by default. Requires the 64-bit version with the Vulkan renderer enabled.
 - **More detail.** Finer water, and the full track and detailed cars in split screen.
 - **Any screen shape.** The HUD, menus and movies fit 4:3, 16:10, ultrawide and other screens without being cut off or stretched, in split screen too.
