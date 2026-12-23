@@ -50,7 +50,7 @@ Needs Windows 10 or 11.
 The game reads `Documents\SART\settings.xml`, the same file as the original game.
 [docs/settings.xml](docs/settings.xml) is an example with every setting at its default.
 Any setting that is left out keeps its default.
-Settings marked **new** are not in the original game.
+Settings and values marked **new** are not in the original game.
 
 ### `<settings>`
 
@@ -70,9 +70,9 @@ Settings marked **new** are not in the original game.
 
 | Setting | Values | Default |
 |---|---|---|
-| `width`, `height` | The resolution, for `fullscreen` 0 and 1<br>`0` the desktop's resolution in full screen, 1920×1080 in a window | 0 |
+| `width`, `height` | The resolution, for `fullscreen` 0 and 1<br>`0` **new:** the desktop's resolution in full screen, 1920×1080 in a window | 0 |
 | `bpp` | Colour depth | 32 |
-| `refresh` | The full-screen refresh rate in Hz<br>`0` the desktop's rate | 0 |
+| `refresh` | The full-screen refresh rate in Hz<br>`0` **new:** the desktop's rate | 0 |
 | `fullscreen` | `0` windowed<br>`1` exclusive full screen<br>`2` desktop-sized window | 1 |
 | `maxfps` | **New.** Limit the frames per second, for example 120fps<br>`0` no limit except vsync | 0 |
 | `vsync` | `0` off<br>`1` on | 1 |
@@ -84,9 +84,9 @@ Settings marked **new** are not in the original game.
 
 | Setting | Values | Default |
 |---|---|---|
-| `waterlevel` | Water mesh detail<br>`0` two levels coarser<br>`1` one level coarser<br>`2` full<br>`3` one level finer | 3 |
-| `texturelevel` | Texture size<br>`0` quarter<br>`1` half<br>`2` full | 2 |
-| `modellevel` | `0` the split screen track models everywhere<br>`1` the split screen track models in split screen only<br>`2` the full track in split screen too, and every car's detailed model | 2 |
+| `waterlevel` | Water mesh detail<br>`0` **new:** two levels coarser<br>`1` **new:** one level coarser<br>`2` full<br>`3` **new:** one level finer | 3 |
+| `texturelevel` | Texture size<br>`0` **new:** quarter<br>`1` **new:** half<br>`2` full | 2 |
+| `modellevel` | `0` the split screen track models everywhere<br>`1` the split screen track models in split screen only<br>`2` **new:** the full track in split screen too, and every car's detailed model | 2 |
 | `shadowlevel` | Shadow map size, for each of the 3 cascades (4 with `shadowquality` 3)<br>`0` low<br>`1` medium<br>`2` high, 1024²<br>`3` **new:** 2048²<br>`4` **new:** 4096²<br>`5` **new:** 8192²<br>`6` **new:** 16384² | 3 |
 | `shadowquality` | **New.** Shadow filtering<br>`0` basic<br>`1` smooths soft shadows without grain<br>`2` also keeps the shadows of small things far from the camera<br>`3` also makes shadows reach twice as far (one player, from `shadowlevel` 2) | 3 |
 | `texturefilter` | **New.** Anisotropic filtering<br>`0` as each material asks<br>`1` at least 2×<br>`2` at least 4×<br>`3` at least 8×<br>`4` at least 16× | 4 |
