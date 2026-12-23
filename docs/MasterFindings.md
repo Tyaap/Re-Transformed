@@ -4,6 +4,23 @@ Things learned while making the 64-bit build that would make the faithful recons
 easier to read. None of them changes what the 32-bit game does, unless noted. Line numbers are those of `master` on
 2026-12-22. "In the files" means checked in every such file of the Steam game.
 
+## Still to change after `76e21b2`
+
+`76e21b2` made many of the changes below. Merging it into `enhanced` (`f7b6e4e`, 2026-12-23) showed two that need another
+look:
+
+- **`MoviePlayer2.cpp`, `PlayMovieCommand`**: the block's size became `offsetof(PlayMovieCommand, m_payload)`, not
+  `sizeof(SlRenderCommand)`. Both are 16 in the 32-bit build, so `master` works. In the 64-bit build they are 28 and 32:
+  the commands after it are misaligned, and the game crashes as it starts, in `SeEntity_SendInterpolatedWorld`. The struct
+  repeats the command header's fields; with an `SlRenderCommand` member in their place the two cannot differ. `enhanced`
+  has the right size but still the repeated fields.
+- **`SlResourceMesh.h`, `SlResourceMeshMaterial`** (optional): `m_values[4]` shares a union with named fields that end in a
+  pointer, which only fits the 32-bit build. `enhanced` has the named fields alone and `CopyTo`, which `SlCollShapeMesh.cpp`
+  uses. The same on `master` would avoid a merge conflict.
+
+When merging `master` into `enhanced`, check each new `offsetof` and `sizeof` against the 64-bit layout and run a race in the
+64-bit build. The unit tests did not find the first one.
+
 ## Wrong or missing types
 
 | Where | Now | Should be | Why |
