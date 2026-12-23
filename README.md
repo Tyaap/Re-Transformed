@@ -30,7 +30,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 ## Enhancements over the original
 
 - **Uncapped frame rate.** No more 60 fps lock: cars, cameras, effects, the HUD and menus all move smoothly at any frame rate and refresh rate.
-- **More responsive controls.** The game reads input and updates 240 times a second instead of 60, and races play as before.
+- **More responsive controls.** Input is read 240 times a second instead of 60, with NVIDIA Reflex, AMD Anti-Lag 2 and a G-SYNC/FreeSync frame limit to cut delay.
 - **Much faster.** In the benchmark race, four-player split screen went from 60 to 85 fps and single player from 117 to 148 fps.
 - **Vulkan renderer.** Built in through [DXVK](https://github.com/doitsujin/dxvk) and tuned for this game: 114 fps against 98 on Direct3D 9 with integrated AMD graphics.
 - **64-bit version.** No 4 GB memory limit, with the same saved games and settings as the 32-bit version.
