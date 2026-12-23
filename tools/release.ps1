@@ -6,8 +6,8 @@
 # The build number is the number of commits up to the one checked out; the release's tag is build-<number>.
 # Output: build\github release\Re-Transformed-Enhanced-Build-<number>-64-bit.zip and -32-bit.zip, which hold
 #   - ASN_App_PcDx9_Final.exe, built here (Release), so it is never older than the source;
-#   - steam_api64.dll, in the 64-bit one (the game comes with the 32-bit steam_api.dll), and AMD's and Intel's
-#     upscaling libraries, with their and NVIDIA's licences in a licenses folder;
+#   - steam_api64.dll, in the 64-bit one (the game comes with the 32-bit steam_api.dll), and AMD's, Intel's and
+#     NVIDIA's upscaling libraries, with their licences in a licenses folder;
 #   - settings.xml (docs\settings.xml) and steam_appid.txt;
 #   - README.md: the repository's, with the installation instructions (release_install.md) and without the part about
 #     the source code. The instructions are also the GitHub release's text.
@@ -44,7 +44,8 @@ try {
 			"build\PcDx9_x64\Release\amd_fidelityfx_loader_vk.dll", "build\PcDx9_x64\Release\amd_fidelityfx_upscaler_vk.dll",
 			"build\PcDx9_x64\Release\amd_fidelityfx.license.txt",
 			"build\PcDx9_x64\Release\libxess.dll", "build\PcDx9_x64\Release\libxess.license.txt",
-			"build\PcDx9_x64\Release\libxess.third-party-programs.txt", "build\PcDx9_x64\Release\nvidia_dlss.license.txt" }
+			"build\PcDx9_x64\Release\libxess.third-party-programs.txt", "build\PcDx9_x64\Release\nvngx_dlss.dll",
+			"build\PcDx9_x64\Release\nvidia_dlss.license.txt" }
 		@{ Name = "32-bit"; Platform = "x86"; Files = , "build\PcDx9\Release\ASN_App_PcDx9_Final.exe" }
 	)
 	foreach ($version in $versions) {

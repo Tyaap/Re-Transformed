@@ -76,6 +76,11 @@ void SlUpscaler_Choose(unsigned int upscaler)
 	g_usable = g_pLibrary != 0;
 }
 
+bool SlUpscaler_IsWithoutDescriptorHeap()
+{
+	return g_usable && g_pLibrary == &SlDlss_GetLibrary();
+}
+
 void SlUpscaler_AddInstanceExtensions(const SlUpscalerExtensions& supported, SlUpscalerExtensions& enabled)
 {
 	if (!g_usable)
@@ -334,6 +339,11 @@ void SlUpscaler_Release(SlUpscalerContext*& context)
 
 void SlUpscaler_Choose(unsigned int)
 {
+}
+
+bool SlUpscaler_IsWithoutDescriptorHeap()
+{
+	return false;
 }
 
 void SlUpscaler_AddInstanceExtensions(const SlUpscalerExtensions&, SlUpscalerExtensions&)

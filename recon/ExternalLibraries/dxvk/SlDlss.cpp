@@ -1,7 +1,8 @@
 // Not in the original game: NVIDIA's DLSS, as one of the upscalers (see SlUpscaler.h). Only GeForce RTX cards run it.
-// The game brings no DLSS of its own: NGX, the part of NVIDIA's driver this asks, chooses between the versions the driver
-// has downloaded and an nvngx_dlss.dll beside the exe, if a player has put one there, and the presets are left to it, so
-// what is chosen for the game in NVIDIA's app counts.
+// DLSS itself is NVIDIA's nvngx_dlss.dll beside the exe, which NGX, the part of NVIDIA's driver this asks, loads. Without it
+// NGX finds no DLSS for this game, even where the driver has downloaded some (NVSDK_NGX_Result_FAIL_NotImplemented). NGX may
+// use a newer one of the driver's in its place, and the presets are left to it, so what is chosen for the game in NVIDIA's
+// app counts.
 
 #ifdef _WIN64
 
@@ -289,8 +290,13 @@ namespace
 				}
 			}
 			NVSDK_NGX_FeatureRequirement requirement = {};
-			if (!Check(NVSDK_NGX_VULKAN_GetFeatureRequirements(vk.instance(), physical, &info, &requirement), "NVSDK_NGX_VULKAN_GetFeatureRequirements"))
+			const NVSDK_NGX_Result required = NVSDK_NGX_VULKAN_GetFeatureRequirements(vk.instance(), physical, &info, &requirement);
+			if (!Check(required, "NVSDK_NGX_VULKAN_GetFeatureRequirements"))
 			{
+				if (required == NVSDK_NGX_Result_FAIL_NotImplemented)
+				{
+					dxvk::Logger::warn("SlDlss: is nvngx_dlss.dll beside the exe?");
+				}
 				return false;
 			}
 			if (requirement.FeatureSupported != NVSDK_NGX_FeatureSupportResult_Supported)

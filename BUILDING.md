@@ -72,10 +72,9 @@ build.bat Release /p:Platform=x64
 The `x64` platform builds the same source as a 64-bit executable, into `build\PcDx9_x64\`. The game's files hold 32-bit
 pointers, which `recon\Libraries\DataConvert` converts as they are loaded; saved games are the same as the 32-bit build's.
 Its `steam_api64.dll` has to be next to the executable, and so do
-`amd_fidelityfx_loader_vk.dll` and `amd_fidelityfx_upscaler_vk.dll` for FSR and `libxess.dll` for XeSS; the build puts them there. DLSS itself is not part of the build:
-only NVIDIA's static library that finds the driver's is linked in.
-Run `setup.bat` again if the SDKs were set up before the `x64` platform was added (it needs the 64-bit Wwise and Steam
-libraries).
+`amd_fidelityfx_loader_vk.dll` and `amd_fidelityfx_upscaler_vk.dll` for FSR, `libxess.dll` for XeSS and `nvngx_dlss.dll` for DLSS; the build puts them there.
+Run `setup.bat` again if the SDKs were set up before the `x64` platform or one of these was added (it needs the 64-bit Wwise and
+Steam libraries and the upscalers').
 
 ## 3. Run
 

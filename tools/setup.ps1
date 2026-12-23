@@ -119,11 +119,12 @@ $XESS_FILES = [ordered]@{
     'LICENSE.txt' = '784be42c39a4a4d03cf85d88e15e59d75828fca773ce45b8dbfffbd7eaf208df'
     'third-party-programs.txt' = 'e8d8899dbfc4de0e8ca25560be9358e03c1405d7c956d20a1838c3c709b9b51c'
 }
-# NVIDIA's DLSS SDK (upscaling): the static library that reaches the driver's DLSS, the headers and the licence; nvngx_dlss.dll
-# itself is not used (SHA-256 as downloaded 2026-12-23)
+# NVIDIA's DLSS SDK (upscaling): the signed library, the static library that has NVIDIA's driver load it, the headers and the
+# licence (SHA-256 as downloaded 2026-12-23)
 $DLSS_VERSION = '310.9.16'
 $DLSS_URL = "https://raw.githubusercontent.com/NVIDIA/DLSS/v$DLSS_VERSION/{0}"
 $DLSS_FILES = [ordered]@{
+    'lib/Windows_x86_64/rel/nvngx_dlss.dll' = 'd00b5b0ab29c3ca101b70c3a5ecb3a01b7ef33766a3383a28a18623083e6123e'
     'lib/Windows_x86_64/x64/nvsdk_ngx_d.lib' = 'bc43df9ec032004fde681d3e3afd01cde239e03a0125b822e88674c84287f99c'
     'include/nvsdk_ngx.h' = 'dc38e7467cf415379c9d12ae1b6e4a494c453ed92720fb53e92aecb523e7b848'
     'include/nvsdk_ngx_defs.h' = 'ea23f33497cd274860d1c25a97644fce807dcb0037c594547203343103fad03e'
@@ -585,10 +586,10 @@ Install-Dxvk
 Update-DxvkSource
 Install-SdkFiles "FidelityFX SDK $FFX_VERSION Vulkan libraries and headers" "fidelityfx_sdk_$FFX_VERSION" $FFX_URL $FFX_FILES
 Install-SdkFiles "XeSS SDK $XESS_VERSION library and headers" "xess_$XESS_VERSION" $XESS_URL $XESS_FILES
-Install-SdkFiles "DLSS SDK $DLSS_VERSION static library and headers" "dlss_$DLSS_VERSION" $DLSS_URL $DLSS_FILES
+Install-SdkFiles "DLSS SDK $DLSS_VERSION libraries and headers" "dlss_$DLSS_VERSION" $DLSS_URL $DLSS_FILES
 $missing = @("$SdkRoot\dxvk-$DXVK_VERSION\generated\done.txt", "$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
              "$SdkRoot\fidelityfx_sdk_$FFX_VERSION\signedbin\amd_fidelityfx_upscaler_vk.dll", "$SdkRoot\xess_$XESS_VERSION\bin\libxess.dll",
-             "$SdkRoot\dlss_$DLSS_VERSION\lib\Windows_x86_64\x64\nvsdk_ngx_d.lib", "$SdkRoot\zlib-1.3.1\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
+             "$SdkRoot\dlss_$DLSS_VERSION\lib\Windows_x86_64\x64\nvsdk_ngx_d.lib", "$SdkRoot\dlss_$DLSS_VERSION\lib\Windows_x86_64\rel\nvngx_dlss.dll", "$SdkRoot\zlib-1.3.1\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
              "$SdkRoot\wwise_v2012.2_4419\Win32_vc100\Release\lib\AkSoundEngine.lib") | Where-Object { -not (Test-Path -LiteralPath $_) }
 if ($missing) { Fail ('missing: ' + ($missing -join ', ')) }
 # the compiler: Visual Studio 2026 with the C++ workload (build.bat finds it the same way)

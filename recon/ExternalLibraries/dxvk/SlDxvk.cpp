@@ -8,6 +8,7 @@
 #include <shlobj.h>
 
 #include "SlDxvk.h"
+#include "SlUpscaler.h"
 
 namespace dxvk {
   Logger Logger::s_instance("d3d9.log");
@@ -53,6 +54,8 @@ namespace
 	//   (the skinning: about 60 MB a frame), as write-combined memory wants, and on an integrated GPU the GPU's reads
 	//   from cached memory cost about a fifth of the frame rate: DXVK's default (write-combined, in
 	//   the GPU's memory where Resizable BAR lets the CPU write to it) unless the <resizablebar> setting is 0
+	// - DXVK binds its resources with VK_EXT_descriptor_heap on NVIDIA's drivers from 595.84 (dxvk.enableDescriptorHeap).
+	//   DLSS then reports success but its picture is black, so with DLSS chosen DXVK binds them as on other drivers
 	struct SlDxvkConfig
 	{
 		std::string m_user;
@@ -62,6 +65,10 @@ namespace
 		{
 			std::string config = "d3d9.dpiAware = False;d3d9.cachedWriteOnlyBuffers = ";
 			config += resizableBar ? "False" : "True";
+			if (SlUpscaler_IsWithoutDescriptorHeap())
+			{
+				config += ";dxvk.enableDescriptorHeap = False";
+			}
 			// (the length asked for first: a user's setting of any length is kept, and given back afterwards)
 			const DWORD size = GetEnvironmentVariableA("DXVK_CONFIG", 0, 0);
 			std::string user(size, '\0');

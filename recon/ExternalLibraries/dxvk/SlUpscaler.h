@@ -1,6 +1,6 @@
 #pragma once
 // Not in the original game: the libraries that make a picture of the screen's size from smaller ones of several frames.
-// FSR's and XeSS's are DLLs beside the exe, loaded when chosen, and DLSS is the graphics driver's; their commands go into
+// They are DLLs beside the exe, loaded when chosen (DLSS's by NVIDIA's driver); their commands go into
 // DXVK's. Only in the 64-bit build: none of them has a 32-bit library.
 
 struct IDirect3DDevice9;
@@ -39,6 +39,8 @@ struct SlUpscalerFrame
 
 // Before the device is made: DLSS and XeSS need Vulkan extensions that DXVK doesn't turn on
 void SlUpscaler_Choose(unsigned int upscaler);
+// Before DXVK's instance is made: whether the chosen one draws nothing while DXVK uses VK_EXT_descriptor_heap (DLSS)
+bool SlUpscaler_IsWithoutDescriptorHeap();
 // whether the chosen one's library is there and the device has what it needs
 bool SlUpscaler_IsAvailable();
 // device: DXVK's. context: made when it is 0 or for other sizes. False when it can't be used; the output is untouched
