@@ -55,8 +55,8 @@ unsigned int g_SlDisplay_FullScreenRefresh = 0;
 // whether the device was made that way
 unsigned int g_SlDisplay_Vulkan = 0;
 unsigned int g_SlDisplay_VulkanUsed = 0;
-// the <resizablebar> setting (0 by default)
-unsigned int g_SlDisplay_VulkanResizableBar = 0;
+// the <resizablebar> setting (1 by default)
+unsigned int g_SlDisplay_VulkanResizableBar = 1;
 // the <lowlatency> setting (0 by default)
 unsigned int g_SlDisplay_LowLatency = 0;
 

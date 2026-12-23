@@ -4,7 +4,6 @@
 
 #include "d3d9_interface.h"
 #include "d3d9_annotation.h"
-#include "d3d9_device.h"
 
 #include <shlobj.h>
 
@@ -13,29 +12,6 @@
 namespace dxvk {
   Logger Logger::s_instance("d3d9.log");
   D3D9GlobalAnnotationList D3D9GlobalAnnotationList::s_instance;
-
-  // (a friend of D3D9DeviceEx: tools\setup.ps1, Update-DxvkSource)
-  struct SlLatencyAccess
-  {
-    // tells the game when the GPU gets to it
-    struct Signal final : public sync::Signal
-    {
-      explicit Signal(void (*finished)(unsigned __int64)) : m_finished(finished) { }
-
-      uint64_t value() const override { return 0u; }
-      void signal(uint64_t value) override { m_finished(value); }
-      void wait(uint64_t) override { }
-
-      void (*m_finished)(unsigned __int64);
-    };
-
-    static void Emit(D3D9DeviceEx* device, const Rc<sync::Signal>& signal, uint64_t frame)
-    {
-      device->EmitCs([cSignal = signal, cFrame = frame](DxvkContext* ctx) {
-        ctx->signal(cSignal, cFrame);
-      });
-    }
-  };
 }
 
 namespace
@@ -75,8 +51,8 @@ namespace
 	// - DXVK's profile for this exe keeps dynamic buffers in cached memory (d3d9.cachedWriteOnlyBuffers), for the
 	//   original game on discrete GPUs with Resizable BAR. This game's dynamic buffers are written whole and in order
 	//   (the skinning: about 60 MB a frame), as write-combined memory wants, and on an integrated GPU the GPU's reads
-	//   from cached memory cost about a fifth of the frame rate: DXVK's default (write-combined) unless the
-	//   <resizablebar> setting asks for the profile's
+	//   from cached memory cost about a fifth of the frame rate: DXVK's default (write-combined, in
+	//   the GPU's memory where Resizable BAR lets the CPU write to it) unless the <resizablebar> setting is 0
 	struct SlDxvkConfig
 	{
 		std::string m_user;
@@ -85,7 +61,7 @@ namespace
 		explicit SlDxvkConfig(bool resizableBar) : m_hadUser(false)
 		{
 			std::string config = "d3d9.dpiAware = False;d3d9.cachedWriteOnlyBuffers = ";
-			config += resizableBar ? "True" : "False";
+			config += resizableBar ? "False" : "True";
 			// (the length asked for first: a user's setting of any length is kept, and given back afterwards)
 			const DWORD size = GetEnvironmentVariableA("DXVK_CONFIG", 0, 0);
 			std::string user(size, '\0');
@@ -132,11 +108,4 @@ IDirect3D9* SlDxvk_Direct3DCreate9(bool resizableBar)
 		dxvk::Logger::err("SlDxvk: failed, back to the system's Direct3D 9");
 		return 0;
 	}
-}
-
-void SlDxvk_SignalFrame(IDirect3DDevice9* direct3D, unsigned __int64 frame, void (*finished)(unsigned __int64 frame))
-{
-	dxvk::D3D9DeviceEx* const device = static_cast<dxvk::D3D9DeviceEx*>(direct3D);
-	const dxvk::D3D9DeviceLock lock = device->LockDevice();
-	dxvk::SlLatencyAccess::Emit(device, new dxvk::SlLatencyAccess::Signal(finished), frame);
 }

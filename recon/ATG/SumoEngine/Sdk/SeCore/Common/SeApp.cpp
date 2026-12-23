@@ -2345,8 +2345,8 @@ namespace
 		SeParticleManager_FrameEnd();
 	}
 
-	// when a frame may be built, the last frame's end run: the frame cap's time, with <lowlatency> when the GPU is
-	// about to finish the last frame, or after the next tick when the build
+	// when a frame may be built, the last frame's end run: the frame cap's time, with <lowlatency> when the
+	// driver says or the GPU is about to finish the last frame, or after the next tick when the build
 	// would hold it up (unless no frame was built for a 60 Hz tick already: long ticks, as when loading, may leave no
 	// room between them, and frames must not stop)
 	__int64 SeApp_TickGroupBuildAt(__int64 now)
@@ -2682,6 +2682,7 @@ void SeApp::RunTickGroupFrame()
 	SlRenderer_SetSplitHandOver(1);
 	RenderManagers();
 	SlRenderer_SetSplitHandOver(0);
+	SlFrameLatency_EndFrame();
 	const __int64 buildEnd = SlFrameProfile_Now();
 	TryTickGroupFrameEnd(buildEnd, 0);
 	SeApp_TickGroupFrameBuilt(buildEnd);

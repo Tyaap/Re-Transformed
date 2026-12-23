@@ -4,7 +4,7 @@
 #include "SlDisplay_Platform.h"
 #include "SlRenderContext.h"
 #include "SlRender/Common/SlRenderer.h"
-#include "ExternalLibraries/dxvk/SlDxvk.h"
+#include "ExternalLibraries/dxvk/SlLatency.h"
 #include <windows.h>
 
 namespace
@@ -32,6 +32,8 @@ namespace
 	__int64 g_SlFrameLatency_finishedAt;
 	__int64 g_SlFrameLatency_estimate;           // how long a frame takes, from the render thread's start (or the frame
 	                                             // before it finishing, when that is later) to the GPU's end
+	unsigned __int64 g_SlFrameLatency_asked;     // game thread: the last frame the driver was asked about
+	unsigned __int64 g_SlFrameLatency_ready;     // the last frame the driver has said to begin
 	unsigned __int64 g_SlFrameLatency_drawn;     // render thread: the frame it is at
 	unsigned __int64 g_SlFrameLatency_signalled; // render thread: the last frame DXVK was asked to report
 
@@ -83,6 +85,15 @@ namespace
 		SlFrameProfile_FrameFinished(frame.m_profile, now.QuadPart - frame.m_shown);
 	}
 
+	// the driver says to begin a frame (SlLatency's thread)
+	void SlFrameLatency_Ready(unsigned __int64 number)
+	{
+		AcquireSRWLockExclusive(&g_SlFrameLatency_lock);
+		g_SlFrameLatency_ready = number;
+		ReleaseSRWLockExclusive(&g_SlFrameLatency_lock);
+		SetEvent(SlFrameLatency_GetEvent());
+	}
+
 	void SlFrameLatency_FrameTask(SlRenderContext&, void* payload)
 	{
 		const unsigned __int64 number = *static_cast<const unsigned __int64*>(payload);
@@ -92,6 +103,7 @@ namespace
 		AcquireSRWLockExclusive(&g_SlFrameLatency_lock);
 		g_SlFrameLatency_frames[number % kFrames].m_started = now.QuadPart;
 		ReleaseSRWLockExclusive(&g_SlFrameLatency_lock);
+		SlLatency_BeginRender(g_SlDisplay_D3DDevice, number);
 	}
 }
 
@@ -112,7 +124,17 @@ __int64 SlFrameLatency_BuildAt(__int64 now, __int64 buildTime)
 	const SlFrameLatencyFrame frame = g_SlFrameLatency_frames[built % kFrames];
 	const __int64 finishedAt = g_SlFrameLatency_finishedAt;
 	const __int64 estimate = g_SlFrameLatency_estimate;
+	const unsigned __int64 ready = g_SlFrameLatency_ready;
 	ReleaseSRWLockShared(&g_SlFrameLatency_lock);
+	if (SlLatency_IsDriver())
+	{
+		if (g_SlFrameLatency_asked != built + 1)
+		{
+			g_SlFrameLatency_asked = built + 1;
+			SlLatency_RequestFrame(built + 1, &SlFrameLatency_Ready);
+		}
+		return ready > built ? now : frame.m_shown + SlFrameLatency_Frequency() * kLongestHoldMs / 1000;
+	}
 	if (finished >= built)
 	{
 		return now;
@@ -141,7 +163,16 @@ void SlFrameLatency_BeginFrame(__int64 shown)
 	frame.m_started = 0;
 	frame.m_profile = SlFrameProfile_GetFrame();
 	ReleaseSRWLockExclusive(&g_SlFrameLatency_lock);
+	SlLatency_BeginBuild(number);
 	SlRenderer::QueueFunctionTask(&SlFrameLatency_FrameTask, &number, sizeof(number));
+}
+
+void SlFrameLatency_EndFrame()
+{
+	if (SlFrameLatency_IsCounting())
+	{
+		SlLatency_EndBuild(g_SlFrameLatency_built);
+	}
 }
 
 void SlFrameLatency_BeforePresent(IDirect3DDevice9* device)
@@ -149,7 +180,7 @@ void SlFrameLatency_BeforePresent(IDirect3DDevice9* device)
 	if (g_SlFrameLatency_drawn > g_SlFrameLatency_signalled)
 	{
 		g_SlFrameLatency_signalled = g_SlFrameLatency_drawn;
-		SlDxvk_SignalFrame(device, g_SlFrameLatency_drawn, &SlFrameLatency_Finished);
+		SlLatency_BeforePresent(device, g_SlFrameLatency_drawn, &SlFrameLatency_Finished);
 	}
 }
 

@@ -114,9 +114,11 @@ $modeTable = @{
     "vulkan" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
     # vulkan with the HUD updated with the 60 Hz tick (SART_HUDFRAME=0): the draw group's cost, against vulkan
     "vulkanhudtick" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_HUDFRAME = "0" }
-    # the Vulkan renderer with <resizablebar> on: dynamic buffers in cached memory (DXVK's profile for the game)
-    "vulkanrebar" = @{ SART_VULKAN = "1"; SART_RESIZABLEBAR = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
-    # <lowlatency>: each frame held until the GPU is ready for it, against vulkan; and the two with vsync
+    # the Vulkan renderer with <resizablebar> off: dynamic buffers in cached memory (DXVK's profile for the game)
+    "vulkancached" = @{ SART_VULKAN = "1"; SART_RESIZABLEBAR = "0"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
+    # <lowlatency>: each frame held until the GPU is ready for it, by the driver's word or (vulkanlatencygame) the game's
+    # own, against vulkan; and with vsync
+    "vulkanlatencygame" = @{ SART_VULKAN = "1"; SART_LOWLATENCY = "2"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
     "vulkanlatency" = @{ SART_VULKAN = "1"; SART_LOWLATENCY = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
     "vulkanvsync" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "1" }
     "vulkanvsynclatency" = @{ SART_VULKAN = "1"; SART_LOWLATENCY = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "1" }

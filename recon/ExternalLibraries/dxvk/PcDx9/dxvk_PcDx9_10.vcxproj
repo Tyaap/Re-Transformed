@@ -79,6 +79,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlDxvk.cpp" />
+    <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlLatency.cpp" />
     <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlUpscaler.cpp" />
     <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlFsr.cpp">
       <AdditionalIncludeDirectories>$(SartSdk)fidelityfx_sdk_2.4.0;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>

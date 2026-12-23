@@ -77,8 +77,8 @@ Settings marked **new** are not in the original game, and **changed** means the 
 | `maxfps` | **New.** The most frames a second<br>`0` no limit except vsync | 0 |
 | `vsync` | `0` off<br>`1` on<br>The original read this from `<options>`, which still works, but `<screenmode>` wins | 1 |
 | `vulkan` | **New.** The renderer<br>`0` Direct3D 9 (the original's)<br>`1` Vulkan through DXVK, which is built into the game. If Vulkan can't be used, the game falls back to Direct3D 9 | 1 |
-| `lowlatency` | **New.** Shortens the delay between the controls and the picture. For the Vulkan renderer only<br>`0` off<br>`1` on: each frame waits to be built until the graphics card is nearly done with the one before, instead of queueing for it with older controls. It helps most when the graphics card is what limits the frame rate | 0 |
-| `resizablebar` | **New.** Where the Vulkan renderer keeps the buffers the game rewrites every frame. Untested on discrete cards, so try both there<br>`0` DXVK's usual write-combined memory, which is much faster on integrated graphics<br>`1` cached memory, as DXVK's own profile for this game does for graphics cards with Resizable BAR | 0 |
+| `lowlatency` | **New.** Shortens the delay between the controls and the picture: each frame waits to be built until the graphics card is nearly done with the one before, instead of queueing for it with older controls. It helps most when the graphics card is what limits the frame rate. For the Vulkan renderer only<br>`0` off<br>`1` on, by the graphics driver's own method: AMD Anti-Lag 2 or NVIDIA Reflex (64-bit version only). Other cards and older drivers use the game's method. `d3d9.log` in `Documents\SART` says which<br>`2` on, by the game's method on any card | 0 |
+| `resizablebar` | **New.** Whether the buffers the game rewrites every frame use Resizable BAR. For the Vulkan renderer only. Untested on discrete cards, so try both there<br>`0` no: they stay in system memory, as in DXVK's own profile for this game<br>`1` yes, where the PC has it turned on. Also much faster on integrated graphics<br>Builds up to 199 had these two values the other way round | 1 |
 
 ### `<graphics>`
 

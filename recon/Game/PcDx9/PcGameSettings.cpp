@@ -16,6 +16,7 @@
 #include "SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlSceneManager/Common/SlAntiAliasing.h"
+#include "ExternalLibraries/dxvk/SlLatency.h"
 #include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlSceneManager/Common/SlSceneSSAOTask.h"
 #include "SlSceneManager/Common/SlScenePSSMTask.h"
@@ -72,7 +73,7 @@ void PcGameSettings::SetDefaults()
 	m_skipIntro = 0;
 	// not in the original: Direct3D 9 on Vulkan (DXVK) unless <vulkan> says 0
 	m_vulkan = 1;
-	m_resizableBar = 0;
+	m_resizableBar = 1;
 	m_lowLatency = 0;
 }
 
@@ -137,7 +138,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		// not in the original: Direct3D 9 on Vulkan (DXVK)
 		Deserialise(screenMode, "vulkan", &m_vulkan, 0.0f, 1.0f, 1.0f);
 		Deserialise(screenMode, "resizablebar", &m_resizableBar, 0.0f, 1.0f, 1.0f);
-		Deserialise(screenMode, "lowlatency", &m_lowLatency, 0.0f, 1.0f, 1.0f);
+		Deserialise(screenMode, "lowlatency", &m_lowLatency, 0.0f, static_cast<float>(kSlLatency_Count - 1), 1.0f);
 	}
 
 	// not in the original (which has them in <setup> and <options>): the graphics settings together in <graphics>. The
@@ -347,7 +348,8 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	// not in the original: Direct3D 9 on Vulkan (DXVK) when asked for
 	g_SlDisplay_Vulkan = Settings().m_vulkan;
 	g_SlDisplay_VulkanResizableBar = Settings().m_resizableBar;
-	g_SlDisplay_LowLatency = Settings().m_lowLatency;
+	g_SlDisplay_LowLatency = Settings().m_lowLatency < kSlLatency_Count ? Settings().m_lowLatency : static_cast<unsigned int>(kSlLatency_Driver);
+	SlLatency_Choose(g_SlDisplay_LowLatency);
 	SlUpscaler_Choose(g_SlDisplay_Vulkan != 0 ? Settings().m_upscaler : static_cast<unsigned int>(kSlUpscaler_Off));
 	// not in the original: the physics rate, the multiplier's ticks to each 60 Hz update (SART_SIMRATE may override it
 	// at the loop's first pass)

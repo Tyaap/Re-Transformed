@@ -102,12 +102,12 @@ public:
 	// Not from the original game: "vulkan" in <screenmode>, nonzero for Direct3D 9 on Vulkan (DXVK, linked into the
 	// game; g_SlDisplay_Vulkan), the system's Direct3D 9 when Vulkan can't be used; 0, the default, the system's
 	unsigned int m_vulkan;
-	// Not from the original game: "resizablebar" in <screenmode>, nonzero to keep the Vulkan renderer's dynamic
-	// buffers in cached memory, as DXVK's profile for this exe does for discrete GPUs with Resizable BAR
-	// (g_SlDisplay_VulkanResizableBar); 0, the default, write-combined, DXVK's default
+	// Not from the original game: "resizablebar" in <screenmode>, nonzero, the default, to let the Vulkan renderer's
+	// dynamic buffers use Resizable BAR (g_SlDisplay_VulkanResizableBar): write-combined, DXVK's default; 0 keeps them in
+	// cached system memory, as DXVK's profile for this exe does
 	unsigned int m_resizableBar;
-	// Not from the original game: "lowlatency" in <screenmode>, nonzero to hold each frame until the GPU is ready for
-	// it (g_SlDisplay_LowLatency); 0, the default, builds frames ahead
+	// Not from the original game: "lowlatency" in <screenmode>, an SlLatencySetting: nonzero to hold each frame until the
+	// GPU is ready for it (g_SlDisplay_LowLatency); 0, the default, builds frames ahead
 	unsigned int m_lowLatency;
 };
 

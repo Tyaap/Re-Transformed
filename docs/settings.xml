@@ -14,7 +14,7 @@
         <maxfps>0</maxfps>
         <vsync>1</vsync>
         <vulkan>1</vulkan>
-        <resizablebar>0</resizablebar>
+        <resizablebar>1</resizablebar>
         <lowlatency>0</lowlatency>
     </screenmode>
     <graphics>

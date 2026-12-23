@@ -4,9 +4,9 @@
 # By default the window is the whole race, from just after the start (50 m) to its end: one run of that is steadier
 # than several short ones (-From 700 -To t2 is the old window, the first water section). -Seconds is only the longest
 # a run may take:
-#   .\tests\render_bench.ps1 [-Runs 1] [-Window 1366x768] [-Players 4] [-Label name] [-Probe] [-Vulkan [-ResizableBar]]
-# -Vulkan runs it on Direct3D 9 through DXVK (the harness's vulkan mode, also uncapped); -ResizableBar with it
-# turns <resizablebar> on (the vulkanrebar mode). -Mode names another of the harness's modes (vulkanhudtick).
+#   .\tests\render_bench.ps1 [-Runs 1] [-Window 1366x768] [-Players 4] [-Label name] [-Probe] [-Vulkan [-CachedBuffers]]
+# -Vulkan runs it on Direct3D 9 through DXVK (the harness's vulkan mode, also uncapped); -CachedBuffers with it
+# turns <resizablebar> off (the vulkancached mode). -Mode names another of the harness's modes (vulkanhudtick).
 # -Players (default 4) races that many idle human cars, split screen, which the AI takes over (the harness's -Hud
 # -Players); several views of the field even out how much of it one car's camera sees. -Players 0 is the single
 # camera of an all-AI race (no HUD). Every run is at <modellevel> 2 (SART_MODELLEVEL): the full track and every
@@ -25,7 +25,7 @@ param(
     [string]$Exe = "",
     [switch]$Probe,
     [switch]$Vulkan,
-    [switch]$ResizableBar,
+    [switch]$CachedBuffers,
     [string]$Mode = ""
 )
 $ErrorActionPreference = "Stop"
@@ -33,7 +33,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root "build\tests\bench"
 New-Item -ItemType Directory -Force $out | Out-Null
 $columns = "renderMs", "renderCpuMs", "gpuMs", "mainMs", "presentMs", "latencyMs"
-$mode = $(if ($Mode -ne "") { $Mode } elseif ($Vulkan -and $ResizableBar) { "vulkanrebar" } elseif ($Vulkan) { "vulkan" } else { "uncapped" })
+$mode = $(if ($Mode -ne "") { $Mode } elseif ($Vulkan -and $CachedBuffers) { "vulkancached" } elseif ($Vulkan) { "vulkan" } else { "uncapped" })
 $lines = @()
 $all = @{}
 foreach ($c in $columns + "fps") { $all[$c] = @() }

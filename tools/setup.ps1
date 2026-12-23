@@ -436,7 +436,9 @@ function Install-Dxvk {
 # the two classes that keep them
 # 4. DLSS and XeSS need Vulkan extensions and features that DXVK doesn't use: SlUpscaler.cpp adds the chosen one's where
 # DXVK makes its instance and its device, which is made again without them if that fails
-# 5. SlDxvk.cpp is let into the device to be told when the GPU has finished a frame (the <lowlatency> setting)
+# 5. The <lowlatency> setting: SlLatency.cpp is let into the device and the swap chain to be told when the GPU has
+# finished a frame, and to use the drivers' own modes. It turns AMD's Anti-Lag 2 on where the device is made, and the
+# presents carry the game's frame numbers
 function Update-DxvkSource {
     $edits = @(
         @{ File = 'd3d9\d3d9_device.cpp'; What = '64 MB of discarded buffers per submission'
@@ -485,10 +487,30 @@ function Update-DxvkSource {
            New = "    SlUpscaler_AddInstanceExtensions(extensionsSupported, extensionsEnabled);`n`n    Logger::info(`"Enabled instance extensions:`");`n" }
         @{ File = 'dxvk\dxvk_adapter.cpp'; What = 'upscalers in the device: the header'
            Old = "#include `"dxvk_instance.h`"`n"
-           New = "#include `"dxvk_instance.h`"`n#include `"SlUpscalerDevice.h`"`n" }
+           New = "#include `"dxvk_instance.h`"`n#include `"SlUpscalerDevice.h`"`n#include `"SlLatencyDevice.h`"`n"
+           Was = "#include `"dxvk_instance.h`"`n#include `"SlUpscalerDevice.h`"`n" }
         @{ File = 'dxvk\dxvk_adapter.cpp'; What = 'the upscaler''s device extensions and features'
            Old = "    VkResult vr = vk->vkCreateDevice(m_handle, &deviceInfo, nullptr, &device);`n`n    if (vr) {`n      Logger::err(str::format(`"Failed to create Vulkan device: `", vr,`n        safeMode"
-           New = "    VkResult vr = SlUpscaler_CreateDevice(*vk, m_handle, deviceInfo, &device);`n`n    if (vr) {`n      Logger::err(str::format(`"Failed to create Vulkan device: `", vr,`n        safeMode" }
+           New = "    VkResult vr = SlLatency_CreateDevice(*vk, m_handle, deviceInfo, &device);`n`n    if (vr) {`n      Logger::err(str::format(`"Failed to create Vulkan device: `", vr,`n        safeMode"
+           Was = "    VkResult vr = SlUpscaler_CreateDevice(*vk, m_handle, deviceInfo, &device);`n`n    if (vr) {`n      Logger::err(str::format(`"Failed to create Vulkan device: `", vr,`n        safeMode" }
+        @{ File = 'd3d9\d3d9_swapchain.h'; What = 'the driver''s low latency mode in the swap chain'
+           Old = "    friend class D3D9VkExtSwapchain;`n"
+           New = "    friend class D3D9VkExtSwapchain;`n    friend struct SlLatencyAccess;`n" }
+        @{ File = 'd3d9\d3d9_swapchain.cpp'; What = 'the game''s frame numbers: the header'
+           Old = "#include `"d3d9_swapchain.h`"`n#include `"d3d9_surface.h`"`n"
+           New = "#include `"d3d9_swapchain.h`"`n#include `"SlLatencyDevice.h`"`n#include `"d3d9_surface.h`"`n" }
+        @{ File = 'd3d9\d3d9_swapchain.cpp'; What = 'the game''s frame number taken at the present'
+           Old = "        cFrameId        = m_wctx->frameId`n      ] (DxvkContext* ctx) {`n"
+           New = "        cFrameId        = m_wctx->frameId,`n        cLatencyFrameId = SlLatency_GetPresentedFrame()`n      ] (DxvkContext* ctx) {`n" }
+        @{ File = 'd3d9\d3d9_swapchain.cpp'; What = 'the game''s frame number passed on'
+           Old = "cDevice->presentImage(cPresenter, cFrameId, 0, 0, nullptr);"
+           New = "cDevice->presentImage(cPresenter, cFrameId, cLatencyFrameId, 0, nullptr);" }
+        @{ File = 'dxvk\dxvk_presenter.cpp'; What = 'the driver told of a present: the header'
+           Old = "#include `"dxvk_presenter.h`"`n"
+           New = "#include `"dxvk_presenter.h`"`n#include `"SlLatencyDevice.h`"`n" }
+        @{ File = 'dxvk\dxvk_presenter.cpp'; What = 'the driver told of a present'
+           Old = "    if (latencyFrameId)`n      setLatencyMarker(latencyFrameId, VK_LATENCY_MARKER_PRESENT_START_NV);`n"
+           New = "    SlLatency_BeforeQueuePresent(*this, latencyFrameId);`n`n    if (latencyFrameId)`n      setLatencyMarker(latencyFrameId, VK_LATENCY_MARKER_PRESENT_START_NV);`n" }
         @{ File = 'dxvk\dxvk_adapter.cpp'; What = 'a device without the upscaler'
            Old = "    Rc<DxvkDevice> device = createDevice(false);`n`n    if (!device)`n"
            New = "    Rc<DxvkDevice> device = createDevice(false);`n`n    if (!device && SlUpscaler_IsRetry())`n      device = createDevice(false);`n`n    if (!device)`n" }
