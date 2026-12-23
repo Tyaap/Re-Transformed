@@ -13,6 +13,7 @@ public:
 
 	NetMessage_PerformStunt();  // 0x007070C0
 	int GetStunt() const;  // 0x00707130
+	void SetStunt(int);  // 0x007070B0 folded with NetMessage_StartBoostLevel::SetBoostLevel on PC
 
 	int m_stuntPlusOne; // +0xC
 };

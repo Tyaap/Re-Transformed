@@ -33,7 +33,7 @@
 namespace
 {
 	// the size of a SumoNet::NetMessage
-	const unsigned int kNetMessageSize = 8;
+	const unsigned int kNetMessageSize = sizeof(SumoNet::NetMessage);
 }
 
 // every message slot is free again (the memory stays).

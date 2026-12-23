@@ -20,6 +20,41 @@ did not find.
 | `SiffLoader.cpp:57`, `KSiffLoader.cpp:27` `m_relocationCount` (+0x10) | a count | the id of the data chunk the relocations belong to | In the files it is always the id of a chunk. |
 | `SlShaderConstantDesc` | partly unknown | +0x0 pointer to the structure's `SlConstantBufferDesc`, +0x4 name offset (guessed), +0x8 name hash | |
 
+## The same object seen as two types
+
+Found on 2026-12-23 in the 64-bit build. On x86 the layouts happen to agree, so these are harmless there; on x64 a pointer
+or a base class's padding moves the members apart. `master` can use the right type without changing what the game does. The
+compiler merged identical functions in the original, so a call's address can name the wrong class.
+
+| Where | Now | Should be | On x64 |
+|---|---|---|---|
+| `Racer.cpp:1303` `SendPerformStuntMessage` | `NetMessage_StartBoostLevel::SetBoostLevel` on a `NetMessage_PerformStunt` | a setter of `NetMessage_PerformStunt` (0x007070B0 is both, merged) | Every stunt was a left roll. |
+| `RacingGame/AIWobbleParams.h`, `BehaviourBase.cpp:150` | a struct of its own, 56 bytes "not read" | `AIProfile_Abilities` (`m_flippyMinSteeringError` to `m_flippyErrorChangeTimeMax`) | AI racers with flipped controls read the wrong members. |
+| `cGameDatabaseHelpers.cpp:1287` `GetValidWinFruitMachineChallenges`, `cFrontEndManager.h:261` `m_pFruitWinGift` | `unsigned int*`, read by index | `FruitMachineChallengeInfo*`: `[1]` is `m_nameHash`, `[3]` to `[6]` are `m_levels` | Wrong text and value for a won challenge. |
+| `RacingGame/WaterSurfaceSample.h`, `VehicleModel.cpp:482` | a second definition of `WaterSurfaceSample`, with `m_valid` at +0x50 | the one in `WaterTrailTypes.h`, where +0x50 is `m_pSimulation` | Half of the pointer was left uncleared. |
+| `RaceNetMessageFactory.cpp:36` `kNetMessageSize` | `8` | `sizeof(SumoNet::NetMessage)` | The block was too small. |
+| `QuickLookupManager.cpp:41` | a `CObjectEntry*` stored in an `unsigned int` slot | | The pointer is cut. Not fixed: no file has a `QKLU` chunk. |
+
+Casts to a class the object isn't, seen while racing with every `static_cast` checked at run time, or by reading. These only
+use members of a shared base, or members both classes have in the same place, so they work on x64 too:
+
+| Where | Cast to | Is |
+|---|---|---|
+| `GameEffectBoost.cpp:466` `m_speedLines` | `SeInstanceEntityNode` | `SeInstanceAnimatorNode`; `SeInstanceTransformNode` is enough |
+| `WeaponObject_Firework.cpp:160` `SetupTrail` | `SeInstanceEntityNode` | `SeInstanceLocatorNode`; `WeaponAnim_IceCannon::SetupTrail` already takes a `SeInstanceTransformNode` |
+| `WeaponObject.cpp:2403` | `WeaponObjectCollision` | sometimes `TriggerPhantomCollisionListener` (cast again at `:2418`) |
+| `HUDInstance.cpp:1159` | `HUDObject_GMPlayerHealth` | `HUDObject_GMBadnickHealth` |
+| `Racer.cpp`, `RaceNetworkManager.cpp`, to read or set the racer | `NetMessage_GenericRacer` | also `NetMessage_RespotRacer`, `NetMessage_ChangeNavLine`, `NetMessage_StartBoostLevel`, which derive from `SumoNet::NetMessage` |
+
+To compare with the original's code:
+
+- `GameEffectDriftBoostParticles.cpp:185` tests a node for `SeDefinitionParticleAffectorNode`, then casts it to
+  `SeInstanceParticleAffectorNode`. Neither derives from the other, so the branch looks as if it never runs.
+- `Race_GameTypeBoostChallenge.cpp:703` passes a 4-byte colour as a `HUD::MsgParam`.
+
+Not used: `FindRacingLineParams_Init` (`NavRacingLineTracker.cpp:401`, the class now has a constructor) and `kRecordSize`
+(`SumoNetBoardsSteam.h:14`).
+
 ## Sizes written as numbers
 
 These are the size of a class, so `sizeof` says what they are:

@@ -38,6 +38,7 @@
 #include "NearMissPlane.h"
 #include "NetMessage_ChangeNavLine.h"
 #include "NetMessage_GenericRacer.h"
+#include "NetMessage_PerformStunt.h"
 #include "NetMessage_RaceModeEvent0.h"
 #include "NetMessage_RaceModeEvent1.h"
 #include "NetMessage_RacerFinished.h"
@@ -1317,7 +1318,7 @@ void Racer::SendPerformStuntMessage(int direction)
 	if (message != 0)
 	{
 		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
-		static_cast<NetMessage_StartBoostLevel*>(message)->SetBoostLevel(direction);
+		static_cast<NetMessage_PerformStunt*>(message)->SetStunt(direction);
 		RaceNetDebugPrintf("Sending perform stunt message...\n");
 		sender->SendMessage(message, 0);
 	}

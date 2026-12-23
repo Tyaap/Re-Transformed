@@ -536,7 +536,7 @@ SlBody* VehicleModel::CreatePhysicsBody(eVehicleTypes type, Racer* racer)
 				g_pGlobalAllocator = GetGlobalAllocator();
 			}
 			WaterSurfaceSample* const sample = static_cast<WaterSurfaceSample*>(g_pGlobalAllocator->Alloc(sizeof(WaterSurfaceSample), 16, 0, 0));
-			sample->m_valid = 0;
+			sample->m_pSimulation = 0;
 			static_cast<BoatPhysics*>(body)->m_pBuoyancy->m_corners[i].m_water.m_pSample = sample;
 		}
 		break;

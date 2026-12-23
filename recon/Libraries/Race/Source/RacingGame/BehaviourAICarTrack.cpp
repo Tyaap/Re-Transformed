@@ -388,8 +388,8 @@ void BehaviourAICarTrack::UpdateFlippyEffect()
 	{
 		if (!(m_wobbleTimer > 0.0f))
 		{
-			m_wobbleTimer = RandGame.genrand_f32(params->m_periodMin, params->m_periodMax);
-			const float drawn = RandGame.genrand_f32(m_pAimTarget->m_wobbleMin, m_pAimTarget->m_wobbleMax);
+			m_wobbleTimer = RandGame.genrand_f32(params->m_flippyErrorChangeTimeMin, params->m_flippyErrorChangeTimeMax);
+			const float drawn = RandGame.genrand_f32(m_pAimTarget->m_flippyMinSteeringError, m_pAimTarget->m_flippyMaxSteeringError);
 			m_drawn = drawn;
 			const float side = m_pTracker->m_location.m_across;
 			if (!(0.2f > side))
@@ -410,7 +410,7 @@ void BehaviourAICarTrack::UpdateFlippyEffect()
 			m_wobbleTimer -= SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		}
 		wobble = m_drawn;
-		throttle = m_pAimTarget->m_throttleScale;
+		throttle = m_pAimTarget->m_flippySpeedMul;
 	}
 	const float steering = m_steering;
 	m_steering = -steering;

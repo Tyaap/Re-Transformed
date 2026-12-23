@@ -422,9 +422,9 @@ void BehaviourAIPlaneTrack::UpdateSteering(float& steering, float& pitch)
 			}
 			else
 			{
-				m_wobbleTimer = RandGame.genrand_f32(setup->m_periodMin, setup->m_periodMax);
+				m_wobbleTimer = RandGame.genrand_f32(setup->m_flippyErrorChangeTimeMin, setup->m_flippyErrorChangeTimeMax);
 				const AIWobbleParams* const current = m_pAimTarget;
-				const float drawn = RandGame.genrand_f32(current->m_wobbleMin, current->m_wobbleMax);
+				const float drawn = RandGame.genrand_f32(current->m_flippyMinSteeringError, current->m_flippyMaxSteeringError);
 				m_drawn = drawn;
 				const float across = m_pTracker->m_location.m_across;
 				if (!(across < 0.2f))
@@ -441,7 +441,7 @@ void BehaviourAIPlaneTrack::UpdateSteering(float& steering, float& pitch)
 				}
 			}
 			push = m_drawn;
-			throttle = m_pAimTarget->m_throttleScale;
+			throttle = m_pAimTarget->m_flippySpeedMul;
 			m_throttle = throttle * m_throttle;
 		}
 	}

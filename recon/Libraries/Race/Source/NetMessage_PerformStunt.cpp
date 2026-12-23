@@ -35,6 +35,11 @@ int NetMessage_PerformStunt::GetStunt() const
 	return m_stuntPlusOne - 1;
 }
 
+void NetMessage_PerformStunt::SetStunt(int stunt)
+{
+	m_stuntPlusOne = stunt + 1;
+}
+
 NetMessage_PerformStunt::~NetMessage_PerformStunt()
 {
 }

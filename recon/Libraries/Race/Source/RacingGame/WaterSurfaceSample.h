@@ -1,12 +1,14 @@
 #pragma once
-// The block a boat's buoyancy corner keeps for its water queries
-// (WaterSurfacePropertiesBase::m_pSample): 0x60 bytes, allocated 16-aligned by
-// VehicleModel's boat set-up (CreatePhysics), which clears the pointer, and freed by its
-// teardown. BoatPhysics::UpdateWaterPropertiesForLowLod keeps the pointer when it copies the
-// properties. Nothing else of it is known yet; the reader is the water query code.
-struct WaterSurfaceSample
+// What a water test hands back about the surface hit: a trail point there, and the water it lies on. A boat's buoyancy
+// corners each keep one (WaterSurfacePropertiesBase::m_pSample), allocated 16-aligned by VehicleModel's boat set-up
+// (CreatePhysics), which clears the water, and freed by its teardown. BoatPhysics::UpdateWaterPropertiesForLowLod keeps
+// the pointer when it copies the properties.
+#include "Libraries/Water/Common/Water13Quad.h"
+
+class Water13Simulation;
+
+struct __declspec(align(16)) WaterSurfaceSample
 {
-	unsigned char m_unknown0[0x50];
-	unsigned int m_valid; // +0x50 cleared after the allocation
-	unsigned char m_unknown54[0xC];
+	Water13GridCell m_point; // +0x00
+	Water13Simulation* m_pSimulation; // +0x50
 };

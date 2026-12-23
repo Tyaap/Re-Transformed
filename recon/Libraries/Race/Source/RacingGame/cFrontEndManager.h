@@ -29,6 +29,7 @@ public:
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 
 class FruitMachineAwardInfo;
+class FruitMachineChallengeInfo;
 class RacerInfo;
 class SE_RTTI;
 class SeAttribute;
@@ -258,7 +259,7 @@ public:
 	char m_unknown2340[0x14];
 	int m_fruitGiftValue[5]; // +0x2354
 	FruitMachineAwardInfo* m_pFruitWinItem[5]; // +0x2368
-	unsigned int* m_pFruitWinGift[5]; // +0x237C
+	FruitMachineChallengeInfo* m_pFruitWinGift[5]; // +0x237C
 	unsigned char m_fruitPadFlags[5]; // +0x2390
 	FeFruitReelMotion m_fruitReelMotion[5]; // +0x2398
 	Vector3f m_fruitReelHold[5]; // +0x23C0

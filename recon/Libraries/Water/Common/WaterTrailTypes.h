@@ -7,6 +7,7 @@
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlSceneManager/Common/SlSceneRef.h"
 #include "Water13Quad.h"
+#include "Libraries/Race/Source/RacingGame/WaterSurfaceSample.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include <xmmintrin.h>
@@ -40,13 +41,6 @@ struct WaterTrailSegment
 	const Water13Simulation* m_pSimulation; // +0xF40 the water it lies on
 	WaterTrailSegment* m_pNext; // +0xF44
 	char m_unknownF48[0x8];
-};
-
-// what a water test hands back about the surface hit: a trail point there, and the water it lies on
-struct __declspec(align(16)) WaterSurfaceSample
-{
-	Water13GridCell m_point; // +0x00
-	Water13Simulation* m_pSimulation; // +0x50
 };
 
 // what a boat hands its trail each update: the two pairs of hull points and how it moves

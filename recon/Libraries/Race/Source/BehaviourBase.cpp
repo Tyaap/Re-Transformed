@@ -147,7 +147,7 @@ void BehaviourAIBase::OnMsg(Message* message)
 	switch (message->m_id)
 	{
 	case MSG_SET_AI_CATCHUP:
-		m_pAimTarget = reinterpret_cast<const AIWobbleParams*>(message->m_catchup.m_pAbilities);
+		m_pAimTarget = message->m_catchup.m_pAbilities;
 		break;
 	case MSG_SET_AI_WEAPONTRACKING:
 		if (arm->m_pFollowRacer != 0)
