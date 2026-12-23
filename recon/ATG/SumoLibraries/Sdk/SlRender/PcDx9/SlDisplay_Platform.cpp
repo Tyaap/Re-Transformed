@@ -974,7 +974,7 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 	else
 	{
 		// not in the original game: DXVK's Direct3D 9 on Vulkan when asked for, the system's when Vulkan can't be used
-		g_SlDisplay_D3D = g_SlDisplay_Vulkan != 0 ? SlDxvk_Direct3DCreate9(g_SlDisplay_VulkanResizableBar != 0) : 0;
+		g_SlDisplay_D3D = g_SlDisplay_Vulkan != 0 ? SlDxvk_Direct3DCreate9(g_SlDisplay_VulkanResizableBar != 0, display.m_fullScreen != 0) : 0;
 		g_SlDisplay_VulkanUsed = g_SlDisplay_D3D != 0;
 		if (g_SlDisplay_D3D == 0)
 		{

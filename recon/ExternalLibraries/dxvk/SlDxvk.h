@@ -10,4 +10,5 @@ struct IDirect3D9;
 // device that DXVK supports. Its log goes to DXVK_LOG_PATH when that is set, else to Documents\SART.
 // resizableBar (the <resizablebar> setting): dynamic buffers in write-combined memory, the GPU's own where the CPU can
 // write to it (Resizable BAR); else in cached system memory (d3d9.cachedWriteOnlyBuffers)
-IDirect3D9* SlDxvk_Direct3DCreate9(bool resizableBar);
+// exclusive: the full screen is the game's alone, as Direct3D 9's is (<fullscreen> 1)
+IDirect3D9* SlDxvk_Direct3DCreate9(bool resizableBar, bool exclusive);

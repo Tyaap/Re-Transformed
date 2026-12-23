@@ -15,6 +15,7 @@
 #include "SeCore/PcDx9/SeAppPlatform.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlDisplayCapture.h"
+#include "SlRender/PcDx9/SlDisplayVrr.h"
 #include "SlRender/PcDx9/SlDisplayWatch.h"
 #include "SlRender/PcDx9/SlFrameLatency.h"
 #include "SlRender/PcDx9/SlFrameProfile.h"
@@ -2314,15 +2315,19 @@ namespace
 		return due;
 	}
 
-	// the frame cap's period in seconds (0: none); a minimized window is held to 60 frames a second, as the original
+	// the frame cap's period in seconds (0: none): the setting's, or with vsync and <lowlatency> the variable refresh rate
+	// display's when that is longer (SlDisplayVrr.h); a minimized window is held to 60 frames a second, as the original
 	// always was (its presents return at once, so with no cap the loop would build frames as fast as it can)
 	double SeApp_FramePeriod()
 	{
-		if (g_SlDisplay_MinPresentTime > 0.0)
-		{
-			return g_SlDisplay_MinPresentTime;
-		}
 		const HWND window = g_SlInput_Platform_window;
+		const bool displays = SeApp::ms_pSingleton->m_settings.m_displaySettingDC != 0 && g_SlDisplay_LowLatency != 0;
+		const double display = displays ? SlDisplayVrr_FramePeriod(window) : 0.0;
+		const double period = display > g_SlDisplay_MinPresentTime ? display : g_SlDisplay_MinPresentTime;
+		if (period > 0.0)
+		{
+			return period;
+		}
 		return window != 0 && window != INVALID_HANDLE_VALUE && IsIconic(window) ? 1.0 / static_cast<double>(SeTickRate::kBaseRate) : 0.0;
 	}
 
@@ -2375,6 +2380,7 @@ namespace
 	// more than a period behind)
 	void SeApp_TickGroupFrameBuilt(__int64 now)
 	{
+		SlDisplayVrr_FrameBuilt(now);
 		const double framePeriod = SeApp_FramePeriod();
 		if (framePeriod > 0.0)
 		{

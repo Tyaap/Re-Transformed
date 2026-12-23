@@ -77,7 +77,7 @@ Settings and values marked **new** are not in the original game.
 | `maxfps` | **New.** Limit the frames per second, for example 120fps<br>`0` no limit except vsync | 0 |
 | `vsync` | `0` off<br>`1` on | 1 |
 | `vulkan` | **New.** The renderer<br>`0` Direct3D 9<br>`1` Vulkan (DXVK), or Direct3D 9 if Vulkan can't be used | 1 |
-| `lowlatency` | **New.** Shortens the delay between the controls and the picture by holding each frame back until the graphics card is nearly ready for it. Needs `vulkan` 1<br>`0` off<br>`1` the game's own method<br>`2` the graphics driver's method: AMD Anti-Lag 2 or NVIDIA Reflex + Boost (64-bit version only), or the game's own if the driver has neither | 2 |
+| `lowlatency` | **New.** Shortens the delay between the controls and the picture by holding each frame back until the graphics card is nearly ready for it. Needs `vulkan` 1<br>`0` off<br>`1` the game's own method<br>`2` the graphics driver's method: AMD Anti-Lag 2 or NVIDIA Reflex + Boost (64-bit version only), or the game's own if the driver has neither<br>With 1 or 2, `vsync` 1 and a variable refresh rate (G-SYNC, FreeSync, Adaptive-Sync) in use, the game also stays just under the display's refresh rate (138fps at 144 Hz), which avoids vsync's delay. This part works with `vulkan` 0 too | 2 |
 | `resizablebar` | **New.** Whether the buffers the game rewrites every frame use Resizable BAR. Needs `vulkan` 1<br>`0` off: they stay in cached system memory<br>`1` on: the CPU writes them straight to video memory | 1 |
 
 ### `<graphics>`
