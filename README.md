@@ -58,42 +58,42 @@ Settings and values marked **new** are not in the original game.
 |---|---|---|
 | `language` | `0` English<br>`1` French<br>`2` German<br>`3` Italian<br>`4` Spanish | the system's language |
 | `skipintro` | **New.**<br>`0` play the logo and attract movies<br>`1` skip them | 0 |
-| `physicsrate` | **New.** How often physics, controls, AI and races update. Each step from 1 to 8 adds 60 Hz<br>`1` 60 Hz<br>`4` 240 Hz<br>`8` 480 Hz | 4 |
+| `physicsrate` | **New.** How often physics, controls, AI and races update. Each step from 1 to 8 adds 60 Hz.<br>`1` 60 Hz<br>`4` 240 Hz<br>`8` 480 Hz | 4 |
 
 ### `<device>`
 
 | Setting | Values | Default |
 |---|---|---|
-| `guid` | The display adapter's GUID | the default adapter |
+| `guid` | The display adapter's GUID. | the default adapter |
 
 ### `<screenmode>`
 
 | Setting | Values | Default |
 |---|---|---|
-| `width`, `height` | The resolution. Used when `fullscreen` is 0 or 1<br>`0` **new:** the desktop's resolution in full screen or 1920×1080 in a window | 0 |
-| `bpp` | Colour depth | 32 |
-| `refresh` | The full-screen refresh rate in Hz<br>`0` **new:** the desktop's rate | 0 |
+| `width`, `height` | The resolution. Used when `fullscreen` is 0 or 1.<br>`0` **new:** the desktop's resolution in full screen or 1920×1080 in a window | 0 |
+| `bpp` | Colour depth. | 32 |
+| `refresh` | The full-screen refresh rate in Hz.<br>`0` **new:** the desktop's rate | 0 |
 | `fullscreen` | `0` windowed<br>`1` exclusive full screen<br>`2` desktop-sized window | 1 |
-| `maxfps` | **New.** The highest frame rate allowed<br>`0` no limit except vsync | 0 |
+| `maxfps` | **New.** The highest frame rate allowed.<br>`0` no limit except vsync | 0 |
 | `vsync` | `0` off<br>`1` on | 1 |
-| `vulkan` | **New.** The renderer<br>`0` Direct3D 9<br>`1` Vulkan (DXVK). Uses Direct3D 9 if Vulkan doesn't work | 1 |
-| `lowlatency` | **New.** Shortens the delay between the controls and the picture. Each frame waits until the graphics card is nearly ready for it. Needs `vulkan` enabled<br>`0` off<br>`1` the game's own method<br>`2` the graphics driver's method: AMD Anti-Lag 2 or NVIDIA Reflex + Boost (64-bit version only). Uses the game's own method if the driver has neither<br>When enabled it also keeps the frame rate just under the display's refresh rate (138fps at 144 Hz). This avoids vsync's delay. It needs `vsync` enabled and a variable refresh rate such as G-SYNC or FreeSync. It works without `vulkan` too | 2 |
-| `resizablebar` | **New.** Uses Resizable BAR for data that changes every frame. Needs `vulkan` enabled<br>`0` off: the data stays in cached system memory<br>`1` on: the CPU writes the data straight to video memory | 1 |
+| `vulkan` | **New.** The renderer.<br>`0` Direct3D 9<br>`1` Vulkan (DXVK). Uses Direct3D 9 if Vulkan doesn't work. | 1 |
+| `lowlatency` | **New.** Shortens the delay between the controls and the picture. Each frame waits until the graphics card is nearly ready for it. Needs `vulkan` enabled.<br>`0` off<br>`1` the game's own method<br>`2` the graphics driver's method: AMD Anti-Lag 2 or NVIDIA Reflex + Boost (64-bit version only). Uses the game's own method if the driver has neither.<br>When enabled it also keeps the frame rate just under the display's refresh rate (138fps at 144 Hz). This avoids vsync's delay. It needs `vsync` enabled and a variable refresh rate such as G-SYNC or FreeSync. It works without `vulkan` too. | 2 |
+| `resizablebar` | **New.** Uses Resizable BAR for data that changes every frame. Needs `vulkan` enabled.<br>`0` off: the data stays in cached system memory<br>`1` on: the CPU writes the data straight to video memory | 1 |
 
 ### `<graphics>`
 
 | Setting | Values | Default |
 |---|---|---|
-| `waterlevel` | Water mesh detail<br>`0` **new:** two levels coarser<br>`1` **new:** one level coarser<br>`2` full<br>`3` **new:** one level finer | 3 |
-| `texturelevel` | Texture size<br>`0` **new:** quarter<br>`1` **new:** half<br>`2` full | 2 |
+| `waterlevel` | Water mesh detail.<br>`0` **new:** two levels coarser<br>`1` **new:** one level coarser<br>`2` full<br>`3` **new:** one level finer | 3 |
+| `texturelevel` | Texture size.<br>`0` **new:** quarter<br>`1` **new:** half<br>`2` full | 2 |
 | `modellevel` | `0` split screen track models everywhere<br>`1` split screen track models only in split screen<br>`2` **new:** full track models and detailed cars everywhere | 2 |
-| `shadowlevel` | The size of each shadow map. There are 3 maps (4 with `shadowquality` 3)<br>`0` low<br>`1` medium<br>`2` high (1024²)<br>`3` **new:** 2048²<br>`4` **new:** 4096²<br>`5` **new:** 8192²<br>`6` **new:** 16384² | 3 |
-| `shadowquality` | **New.** Shadow filtering<br>`0` basic<br>`1` smooth soft shadows without grain<br>`2` also keeps small shadows far from the camera<br>`3` also doubles the shadow distance. This only works in single player with `shadowlevel` 2 or higher | 3 |
-| `texturefilter` | **New.** Anisotropic filtering<br>`0` each material's own setting<br>`1` at least 2×<br>`2` at least 4×<br>`3` at least 8×<br>`4` at least 16× | 4 |
+| `shadowlevel` | The size of each shadow map. There are 3 maps (4 with `shadowquality` 3).<br>`0` low<br>`1` medium<br>`2` high (1024²)<br>`3` **new:** 2048²<br>`4` **new:** 4096²<br>`5` **new:** 8192²<br>`6` **new:** 16384² | 3 |
+| `shadowquality` | **New.** Shadow filtering.<br>`0` basic<br>`1` smooth soft shadows without grain<br>`2` also keeps small shadows far from the camera<br>`3` also doubles the shadow distance. This only works in single player with `shadowlevel` 2 or higher. | 3 |
+| `texturefilter` | **New.** Anisotropic filtering.<br>`0` each material's own setting<br>`1` at least 2×<br>`2` at least 4×<br>`3` at least 8×<br>`4` at least 16× | 4 |
 | `ambientocclusion` | `0` off<br>`1` on<br>`2` **new:** full size with a blur that follows depth<br>`3` **new:** also more accurate and wider (GTAO) | 3 |
-| `reflections` | **New.** Water reflects scenery and racers<br>`0` off<br>`1` on | 1 |
-| `antialias` | Anti-aliasing. Higher numbers usually look better. Not used when `upscaler` is enabled<br>`0` off<br>`1` FXAA<br>`2` **new:** a sharper FXAA<br>`3` **new:** CMAA<br>`4` **new:** SMAA. Also uses the scene's depth and normals to find edges | 4 |
-| `upscaler` | **New.** Draws the scene at a lower resolution and scales it up to full size. `renderscale` sets the lower resolution. `antialias` is not used when this is enabled. Needs the 64-bit version and `vulkan` enabled<br>`0` off<br>`1` AMD FSR for any graphics card. Uses FSR 4 if the card and driver support it. Uses FSR 3.1 if not. Needs `amd_fidelityfx_loader_vk.dll` and `amd_fidelityfx_upscaler_vk.dll` next to the executable<br>`2` NVIDIA DLSS for GeForce RTX cards. Needs `nvngx_dlss.dll` next to the executable<br>`3` Intel XeSS for any graphics card. Needs `libxess.dll` next to the executable | 0 |
-| `renderscale` | **New.** The scene's resolution as a percentage of the screen's width and height. Can be 33 to 200. The HUD and menus stay at full size<br>`33` Ultra Performance<br>`50` Performance<br>`59` Balanced (`58` for DLSS)<br>`67` Quality<br>`100` full size<br>`200` four times the pixels (supersampling) | 100 |
+| `reflections` | **New.** Water reflects scenery and racers.<br>`0` off<br>`1` on | 1 |
+| `antialias` | Anti-aliasing. Higher numbers usually look better. Not used when `upscaler` is enabled.<br>`0` off<br>`1` FXAA<br>`2` **new:** a sharper FXAA<br>`3` **new:** CMAA<br>`4` **new:** SMAA. Also uses the scene's depth and normals to find edges. | 4 |
+| `upscaler` | **New.** Draws the scene at a lower resolution and scales it up to full size. `renderscale` sets the lower resolution. `antialias` is not used when this is enabled. Needs the 64-bit version and `vulkan` enabled.<br>`0` off<br>`1` AMD FSR for any graphics card. Uses FSR 4 if the card and driver support it. Uses FSR 3.1 if not. Needs `amd_fidelityfx_loader_vk.dll` and `amd_fidelityfx_upscaler_vk.dll` next to the executable.<br>`2` NVIDIA DLSS for GeForce RTX cards. Needs `nvngx_dlss.dll` next to the executable.<br>`3` Intel XeSS for any graphics card. Needs `libxess.dll` next to the executable. | 0 |
+| `renderscale` | **New.** The scene's resolution as a percentage of the screen's width and height. Can be 33 to 200. The HUD and menus stay at full size.<br>`33` Ultra Performance<br>`50` Performance<br>`59` Balanced (`58` for DLSS)<br>`67` Quality<br>`100` full size<br>`200` four times the pixels (supersampling) | 100 |
 | `motionblur` | `0` off<br>`1` on | 0 |
-| `screensplash` | Water splashes on the screen<br>`0` off<br>`1` on | 1 |
+| `screensplash` | Water splashes on the screen.<br>`0` off<br>`1` on | 1 |
