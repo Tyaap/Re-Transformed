@@ -70,10 +70,10 @@ Settings and values marked **new** are not in the original game.
 
 | Setting | Values | Default |
 |---|---|---|
-| `width`, `height` | The resolution. Used when `fullscreen` is 0 or 1.<br>`0` **new:** exclusive full screen mode will default to the desktop's current resolution. Windowed mode will default to 1920×1080. Has no effect on borderless fullscreen mode. | 0 |
+| `width`, `height` | The resolution. Used when `fullscreen` is 0 or 1.<br>`0` **new:** exclusive fullscreen mode will default to the desktop's current resolution. Windowed mode will default to 1920×1080. Has no effect on borderless fullscreen mode. | 0 |
 | `bpp` | Colour depth. | 32 |
-| `refresh` | The full-screen refresh rate in Hz.<br>`0` **new:** the desktop's rate | 0 |
-| `fullscreen` | `0` windowed<br>`1` exclusive full screen<br>`2` borderless fullscreen | 1 |
+| `refresh` | The fullscreen refresh rate in Hz.<br>`0` **new:** the desktop's rate | 0 |
+| `fullscreen` | `0` windowed<br>`1` exclusive fullscreen<br>`2` borderless fullscreen | 1 |
 | `maxfps` | **New.** The highest frame rate allowed.<br>`0` no limit except vsync | 0 |
 | `vsync` | `0` off<br>`1` on | 1 |
 | `vulkan` | **New.** The renderer.<br>`0` Direct3D 9<br>`1` Vulkan (DXVK). Uses Direct3D 9 if Vulkan doesn't work. | 1 |
