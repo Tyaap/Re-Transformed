@@ -116,9 +116,9 @@ $modeTable = @{
     "vulkanhudtick" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_HUDFRAME = "0" }
     # the Vulkan renderer with <resizablebar> off: dynamic buffers in cached memory (DXVK's profile for the game)
     "vulkancached" = @{ SART_VULKAN = "1"; SART_RESIZABLEBAR = "0"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
-    # <lowlatency>: each frame held until the GPU is ready for it, by the driver's word or (vulkanlatencygame) the game's
-    # own, against vulkan; and with vsync
-    "vulkanlatencygame" = @{ SART_VULKAN = "1"; SART_LOWLATENCY = "2"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
+    # <lowlatency>: each frame held until the GPU is ready for it, by the game's own method or (vulkanlatencydriver) the
+    # driver's, against vulkan; and with vsync
+    "vulkanlatencydriver" = @{ SART_VULKAN = "1"; SART_LOWLATENCY = "2"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
     "vulkanlatency" = @{ SART_VULKAN = "1"; SART_LOWLATENCY = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
     "vulkanvsync" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "1" }
     "vulkanvsynclatency" = @{ SART_VULKAN = "1"; SART_LOWLATENCY = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "1" }
@@ -190,9 +190,9 @@ foreach ($mode in $Modes.Split(",")) {
     $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_KEYTAPS", "SART_MACHINEGUN", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_LOWLATENCY", "SART_SEED", "SART_HUDFRAME", "SART_STUNTTEST", "SART_PAUSETEST", "DXVK_LOG_PATH", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
-    # Vulkan is the game's default renderer: a mode that does not ask for it runs on Direct3D 9, so its results stay
+    # Vulkan and <lowlatency> are on by default: a mode that does not ask for them runs without, so its results stay
     # comparable with earlier runs; "default" (the shipped defaults) and "file" (the settings file alone) leave it be
-    if ($mode -ne "default" -and $mode -ne "file") { [Environment]::SetEnvironmentVariable("SART_VULKAN", "0", "Process") }
+    if ($mode -ne "default" -and $mode -ne "file") { [Environment]::SetEnvironmentVariable("SART_VULKAN", "0", "Process"); [Environment]::SetEnvironmentVariable("SART_LOWLATENCY", "0", "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { if ($entry.Key -like "SART_*") { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") } }
     [Environment]::SetEnvironmentVariable("SART_SEED", "$Seed", "Process")
     # a settings file of the mode's own (only the keys the run needs; the player's settings.xml is not touched)

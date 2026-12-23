@@ -15,7 +15,7 @@
         <vsync>1</vsync>
         <vulkan>1</vulkan>
         <resizablebar>1</resizablebar>
-        <lowlatency>0</lowlatency>
+        <lowlatency>2</lowlatency>
     </screenmode>
     <graphics>
         <waterlevel>3</waterlevel>

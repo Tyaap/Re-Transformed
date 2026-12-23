@@ -107,7 +107,7 @@ public:
 	// cached system memory, as DXVK's profile for this exe does
 	unsigned int m_resizableBar;
 	// Not from the original game: "lowlatency" in <screenmode>, an SlLatencySetting: nonzero to hold each frame until the
-	// GPU is ready for it (g_SlDisplay_LowLatency); 0, the default, builds frames ahead
+	// GPU is ready for it (g_SlDisplay_LowLatency), by the driver's method by default; 0 builds frames ahead
 	unsigned int m_lowLatency;
 };
 

@@ -241,6 +241,8 @@ void SlLatency_BeforePresent(IDirect3DDevice9* direct3D, unsigned __int64 frame,
 			// (it keeps what it has when nothing changes)
 			VkLatencySleepModeInfoNV mode = { VK_STRUCTURE_TYPE_LATENCY_SLEEP_MODE_INFO_NV };
 			mode.lowLatencyMode = VK_TRUE;
+			// (the GPU's clocks kept up, for more power used: Reflex's "On + Boost")
+			mode.lowLatencyBoost = VK_TRUE;
 			presenter->setLatencySleepMode(mode);
 			const std::lock_guard<dxvk::mutex> presenterLock(g_presenterMutex);
 			g_presenter = presenter;

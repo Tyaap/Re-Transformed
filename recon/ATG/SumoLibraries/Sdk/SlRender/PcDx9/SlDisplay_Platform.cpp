@@ -57,7 +57,7 @@ unsigned int g_SlDisplay_Vulkan = 0;
 unsigned int g_SlDisplay_VulkanUsed = 0;
 // the <resizablebar> setting (1 by default)
 unsigned int g_SlDisplay_VulkanResizableBar = 1;
-// the <lowlatency> setting (0 by default)
+// the <lowlatency> setting (2 by default)
 unsigned int g_SlDisplay_LowLatency = 0;
 
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054

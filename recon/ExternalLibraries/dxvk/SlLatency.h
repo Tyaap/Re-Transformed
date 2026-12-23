@@ -11,8 +11,8 @@ struct IDirect3DDevice9;
 enum SlLatencySetting
 {
 	kSlLatency_Off,
-	kSlLatency_Driver,  // the driver's, or the game's own where the driver has none
 	kSlLatency_Game,    // the game's own, from when the GPU finishes its frames
+	kSlLatency_Driver,  // the driver's, or the game's own where the driver has none
 	kSlLatency_Count
 };
 
