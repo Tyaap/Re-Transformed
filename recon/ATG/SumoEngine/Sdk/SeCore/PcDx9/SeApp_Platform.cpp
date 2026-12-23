@@ -308,7 +308,7 @@ SeAppPlatform::SeAppPlatform(SeApp* app)
 }
 
 // the free hook left once the game has finished: frees are ignored
-static void IgnoreFree(void*)
+static void IgnoreFree(void*, int)
 {
 }
 
@@ -328,7 +328,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 	{
 		SeApp_Run();
 	}
-	Sl_SML::SetSlGlobalFree(reinterpret_cast<void*>(&IgnoreFree));
+	Sl_SML::SetSlGlobalFree(&IgnoreFree);
 	return 0;
 }
 

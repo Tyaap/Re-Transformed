@@ -58,7 +58,7 @@ void SlThread_Platform::Run(SlThreadCreationParams& params)
 {
 	SlThreadCreationParams copy = params;
 	SlThread::TweakParams(copy);
-	m_hThread = CreateThread(0, copy.m_stackSize, reinterpret_cast<LPTHREAD_START_ROUTINE>(&SlThread_Platform::ThreadMain), this, 0, &m_threadId);
+	m_hThread = CreateThread(0, copy.m_stackSize, &SlThread_Platform::ThreadMain, this, 0, &m_threadId);
 	SetThreadName(m_threadId, copy.m_pName);
 	if (copy.m_priority <= -15)
 	{

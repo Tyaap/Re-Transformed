@@ -57,7 +57,7 @@ void WeaponSetupManager::Serialise(const char* name)
 		SlXMLAttribute attribute((SlStringT<char>(m_pName)));
 		Serialise(&attribute, 0);
 		SerialiseAllStar(root, &attribute);
-		attribute.ExposeVariabes(SlPhysicsManager::ms_pConnectionListener, 0, reinterpret_cast<void*>(WeaponSetupManager_OnTuningChanged), 0, 3);
+		attribute.ExposeVariabes(SlPhysicsManager::ms_pConnectionListener, 0, WeaponSetupManager_OnTuningChanged, 0, 3);
 	}
 	SetDebugNames();
 }

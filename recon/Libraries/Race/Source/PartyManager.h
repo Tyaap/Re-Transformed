@@ -32,7 +32,7 @@ public:
 	static unsigned char ms_padEnabled[4];
 	static MemberData ms_memberData[4];
 	static char DEFAULT_NAME[4][32];
-	static int SignInErrorReport(int, void*);  // 0x00702CB0
+	static int SignInErrorReport(int, void (*)(void*, int));  // 0x00702CB0
 	static unsigned char IsInitialised();  // 0x00702D50
 	static unsigned char IsMemberEnabled(unsigned int);  // 0x00702D60
 	static unsigned int GetPadIndexByCount(unsigned int);  // 0x00702DC0

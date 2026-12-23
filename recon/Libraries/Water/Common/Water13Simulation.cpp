@@ -146,7 +146,7 @@ void Water13Simulation::PreIntergrate(const SlSimdMath::SlVector4& step, float d
 				RaceHandler::m_pWorld->m_pAudioManager->m_pWaterSplashAudio->RemoveSplash(splash);
 			}
 			QueueClassWaterObjectTask(WaterManager::ms_pSE_RTTI_SINGLETON, m_pProperties->m_renderable.Get(),
-				reinterpret_cast<ClassWaterCallback<Water13Renderable>::Method>(&Water13Renderable::RemoveSplash), splash);
+				&Water13Renderable::OnRemoveSplash, splash);
 		}
 		splash = next;
 	} while (splash != 0);
@@ -163,7 +163,7 @@ void Water13Simulation::Splash(const SlSimdMath::SlVector4& point, Water13Visito
 	splash->m_pNext = m_pSplashes;
 	m_pSplashes = splash;
 	QueueClassWaterObjectTask(WaterManager::ms_pSE_RTTI_SINGLETON, m_pProperties->m_renderable.Get(),
-		reinterpret_cast<ClassWaterCallback<Water13Renderable>::Method>(&Water13Renderable::AddSplash), splash);
+		&Water13Renderable::OnAddSplash, splash);
 	if (RaceHandler::m_pWorld != 0)
 	{
 		RaceHandler::m_pWorld->m_pAudioManager->m_pWaterSplashAudio->AddSplash(splash, this, &definition, point);
@@ -180,7 +180,7 @@ void Water13Simulation::Splash(Water13Visitors::SimulationCoordinateQuadVisitor&
 	splash->m_pNext = m_pSplashes;
 	m_pSplashes = splash;
 	QueueClassWaterObjectTask(WaterManager::ms_pSE_RTTI_SINGLETON, m_pProperties->m_renderable.Get(),
-		reinterpret_cast<ClassWaterCallback<Water13Renderable>::Method>(&Water13Renderable::AddSplash), splash);
+		&Water13Renderable::OnAddSplash, splash);
 }
 
 // The surface waves on the list blend to the new set; without any a new splash is made, as Splash
@@ -199,5 +199,5 @@ void Water13Simulation::BlendToWaves(const Water13SurfaceWaves::Definition& wave
 	splash->m_pNext = m_pSplashes;
 	m_pSplashes = splash;
 	QueueClassWaterObjectTask(WaterManager::ms_pSE_RTTI_SINGLETON, m_pProperties->m_renderable.Get(),
-		reinterpret_cast<ClassWaterCallback<Water13Renderable>::Method>(&Water13Renderable::AddSplash), splash);
+		&Water13Renderable::OnAddSplash, splash);
 }

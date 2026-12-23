@@ -93,7 +93,7 @@ public:
 	void SetRosterMaxComs(int);  // 0x00473340
 	void CompleteRoster();  // 0x00473350
 	void UnreliableSend(const SumoNet::NetId&, const SumoNet::NetOutPacket&, int, SumoNet::NetUnreliable::PriorityType, int);  // 0x004734B0
-	void RegisterInitialisedCallback(void*, void*);  // 0x00473590
+	void RegisterInitialisedCallback(InitialisedCallback, void*);  // 0x00473590
 	void Init(bool);  // 0x004735C0
 	void Run();  // 0x004739E0
 	bool split_input_packet(SumoNet::NetInCoalescePacket*, const SumoNet::NetAddr*, SumoNet::NetMatchPeer*);  // 0x00473A60

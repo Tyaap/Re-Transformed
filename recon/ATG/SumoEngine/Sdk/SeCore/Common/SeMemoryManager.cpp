@@ -136,8 +136,8 @@ void SeMemoryManager::CreateMemoryManager()
 	ms_bCreated = 1;
 	if (g_SeMemoryManager_UseSystemAllocator == 0)
 	{
-		Sl_SML::SetSlGlobalMalloc(reinterpret_cast<void*>(&SeMemoryManager::CpuAllocate));
-		Sl_SML::SetSlGlobalFree(reinterpret_cast<void*>(&SeMemoryManager::CpuFree));
+		Sl_SML::SetSlGlobalMalloc(&SeMemoryManager::CpuAllocate);
+		Sl_SML::SetSlGlobalFree(&SeMemoryManager::CpuFree);
 	}
 	if (g_pGlobalAllocator == 0)
 	{

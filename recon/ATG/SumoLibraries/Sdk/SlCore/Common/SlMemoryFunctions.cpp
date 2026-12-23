@@ -42,7 +42,7 @@ void SlDefaultFree(void* memory)
 
 // The SumoTool hooks (SlMemory.h) start at the defaults; their callers pass more arguments than the
 // defaults read.
-void* (*SumoToolGlobalMalloc)(unsigned int size, int alignment, int array, int reserved) =
-reinterpret_cast<void* (*)(unsigned int, int, int, int)>(&SlDefaultAllocate);  // 0x00BBF92C
+void* (*SumoToolGlobalMalloc)(unsigned int size, unsigned int alignment, int array, int reserved) =
+reinterpret_cast<void* (*)(unsigned int, unsigned int, int, int)>(&SlDefaultAllocate);  // 0x00BBF92C
 void (*SumoToolGlobalFree)(void* memory, int array) =
 reinterpret_cast<void (*)(void*, int)>(&SlDefaultFree);  // 0x00BBF930

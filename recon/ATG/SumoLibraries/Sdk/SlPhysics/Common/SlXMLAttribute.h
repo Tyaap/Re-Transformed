@@ -37,8 +37,8 @@ public:
 	SlXMLAttribute* FindChild(const SlStringT<char>&);  // 0x00429E60
 	SlXMLAttribute* FindChildConst(const SlStringT<char>&) const;  // 0x00429E80
 	SlXMLAttribute* FindChildRecurse(const SlStringT<char>&);  // 0x00429ED0
-	void ExposeChildren(SlRcListener*, void*, void*, void*);  // 0x00429F50
-	int ExposeVariabes(SlRcListener*, void*, void*, void*, unsigned int);  // 0x00429FD0
+	void ExposeChildren(SlRcListener*, void*, void (*)(void*), void*);  // 0x00429F50
+	int ExposeVariabes(SlRcListener*, void*, void (*)(void*), void*, unsigned int);  // 0x00429FD0
 
 	SlStringT<char> m_name; // +0x0
 	SlCoreArray<SlXMLAttribute*> m_children; // +0x20

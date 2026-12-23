@@ -109,15 +109,17 @@ void Water13Renderable::UpdateFill(void* data)
 	}
 }
 
-void Water13Renderable::AddSplash(Water13Splash* splash)
+void Water13Renderable::OnAddSplash(void* data)
 {
+	Water13Splash* const splash = static_cast<Water13Splash*>(data);
 	splash->m_pNextRendered = m_pSplash;
 	m_pSplash = splash;
 }
 
 // removes the splash from the list and deletes it; a splash not in the list is left alone
-void Water13Renderable::RemoveSplash(Water13Splash* splash)
+void Water13Renderable::OnRemoveSplash(void* data)
 {
+	Water13Splash* const splash = static_cast<Water13Splash*>(data);
 	Water13Splash* previous = 0;
 	for (Water13Splash* entry = m_pSplash; entry != 0; entry = entry->m_pNextRendered)
 	{

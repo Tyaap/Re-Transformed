@@ -1295,7 +1295,7 @@ int RaceNetworkManager::Init()
 	SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
 	if (match != 0)
 	{
-		match->RegisterInitialisedCallback(reinterpret_cast<void*>(&RaceNetworkManager_OnMatchInitialised), this);
+		match->RegisterInitialisedCallback(&RaceNetworkManager_OnMatchInitialised, this);
 	}
 	return 1;
 }
