@@ -20,7 +20,7 @@
 #include "SlPhysics/Common/Shared/SlStuntDirection.h"
 #include "VehicleAudioTweaks.h"
 
-namespace SMS { class MsgParam; }
+#include "Libraries/Race/Source/RacingGame/SmsMsgParam.h"
 
 void RacerStunt::InitialiseService()
 {
@@ -152,11 +152,11 @@ void RacerStunt::OnSuccessfulStunt()
 		{
 			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 71, 550, 128, 2000);
 		}
-		const unsigned int message[5] = { stunts, static_cast<unsigned int>(directions[0]), static_cast<unsigned int>(directions[1]),
-										  static_cast<unsigned int>(directions[2]), static_cast<unsigned int>(directions[3]) };
+		const SMS::MsgParam message[5] = { SMS::MsgParam(stunts), SMS::MsgParam(directions[0]), SMS::MsgParam(directions[1]),
+										  SMS::MsgParam(directions[2]), SMS::MsgParam(directions[3]) };
 		if (m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI && m_pRacer->m_control != EControlType_Remote)
 		{
-			m_pRacer->HandleScoringMessage(HASH_Score_Stunt, reinterpret_cast<const SMS::MsgParam*>(message), 5);
+			m_pRacer->HandleScoringMessage(HASH_Score_Stunt, message, 5);
 		}
 		if (m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI &&
 			m_pRacer->m_control != EControlType_Remote && stunts >= 4 && m_pRacer->m_pUser != 0 && directions[0] != 0 &&

@@ -10,7 +10,7 @@ class Barrier_Gate : public PoolObjectEntry
 {
 public:
 	Barrier_Gate();  // 0x007AAD00
-	int AddCollisionNode(SeInstanceTransformNode*, unsigned int, unsigned int, unsigned int, int);  // 0x007AAD80
+	void AddCollisionNode(SeInstanceTransformNode*, unsigned int, unsigned int, unsigned int, int);  // 0x007AAD80
 	void SetObjectMatrix(SlSimdMath::SlMatrix4&);  // 0x008963D0
 
 	SePtr<SeInstanceTransformNode> m_pNode; // +0x230

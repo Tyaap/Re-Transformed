@@ -125,9 +125,7 @@ void ScreenFadeRenderTask::Draw(SlRenderContext& context, ASNInstanceScreenFadeN
 	}
 	ScreenSplashManager* const manager = ScreenSplashManager::ms_pSE_RTTI_SINGLETON;
 	float* const colour = manager->m_fadeMaterial.Get()->LockConstants(context, 0);
-	SlSimdMath::SlVector4 value;
-	SlSimdMath::SlVec(1.0f, 0.0f, 1.0f, m_alpha).Store(value);
-	*reinterpret_cast<SlSimdMath::SlVector4*>(colour) = value;
+	SlSimdMath::SlVec(1.0f, 0.0f, 1.0f, m_alpha).Store(colour);
 	manager->m_fadeMaterial.Get()->UnlockConstants(0);
 	manager->m_fadeMaterial.Get()->Set(context, 0, 0);
 	m_quad->Draw(context);

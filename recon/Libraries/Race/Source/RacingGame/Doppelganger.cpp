@@ -200,9 +200,9 @@ void Doppelganger::InitTrail()
 	m_trail->SetTexture("assets/default/genericfx/sourceimages/slipstream_a_diff.tga.texture");
 	m_trail->m_mode = 2;
 	m_trail->m_segmentLength = 0.35f;
-	unsigned int colour = m_pRacer->m_colour.m_packed;
-	SlColour_Lerp(reinterpret_cast<unsigned char*>(&colour), SlColourStatic<SlColourRGBA>::WHITE.m_v, 0.5f);
-	m_trail->m_colour = colour;
+	SlColourRGBA colour = m_pRacer->m_colour;
+	SlColour_Lerp(colour.m_v, SlColourStatic<SlColourRGBA>::WHITE.m_v, 0.5f);
+	m_trail->m_colour = colour.m_packed;
 	m_trail->Start(1.0f);
 }
 

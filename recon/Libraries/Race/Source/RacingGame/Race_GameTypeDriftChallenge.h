@@ -90,7 +90,7 @@ public:
 	void UpdateHud();  // 0x0078C790
 	void SendEliminatePlayerMessage(unsigned int);  // 0x0078C820
 	void FailZoneGate(unsigned int, int);  // 0x0078C890
-	void* PassZoneGate(unsigned int, int, bool);  // 0x0078CA70
+	void PassZoneGate(unsigned int, int, bool);  // 0x0078CA70
 	void ReleaseSceneNodes();  // 0x0078CE50
 	void HideZones();  // 0x0078D530
 	bool CreateSplineFromDataBase(unsigned int, const char*, const char*, char*, unsigned int);  // 0x0078DA90

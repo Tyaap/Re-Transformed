@@ -30,7 +30,7 @@ namespace SlSimdMath
 {
 	namespace SlSimdTrigDetail
 	{
-		inline __m128i IntConstantAt(const void* p) { return *reinterpret_cast<const __m128i*>(p); }
+		inline __m128i IntConstantAt(const void* p) { return *static_cast<const __m128i*>(p); }
 
 		// the polynomial of the remainder x picked by the quadrant (sine for an even quadrant), negated
 		// in quadrants 2 and 3

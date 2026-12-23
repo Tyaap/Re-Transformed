@@ -5,7 +5,7 @@
 
 extern "C"
 {
-	void DCT_FsriInitScanTbl(const signed char* coefficients, unsigned char* positions);  // 0x009109D0
+	void DCT_FsriInitScanTbl(const signed char* coefficients, signed char* positions);  // 0x009109D0
 	extern const unsigned int g_mpvbdec_CodeMasks[8] = { 0x7FFFFFFFu, 0x1FFF3FFFu, 0x7FF0FFFu, 0x1FF03FFu, 0x7F00FFu, 0x1F003Fu, 0x7000Fu, 0x10003u };  // 0x00A5E968
 	// The scan orders the block decoder uses: each table is one of the two standard orders passed through the
 	// block position map, and its companion the inverse.
@@ -115,7 +115,7 @@ extern "C"
 		mpvbdec_MakeTable(shared->m_zigzag, identity, g_mpvbdec_InverseZigzag);
 		g_mpvhdec_ZigzagTables[2] = shared->m_zigzag;
 		g_mpvhdec_IntraMatrices[2] = g_mpvbdec_InverseZigzag;
-		DCT_FsriInitScanTbl(identity, reinterpret_cast<unsigned char*>(transformed));
+		DCT_FsriInitScanTbl(identity, transformed);
 		mpvbdec_MakeTable(shared->m_zigzagAlternate, transformed, g_mpvbdec_InverseAlternate);
 		g_mpvhdec_IntraMatrices[1] = g_mpvbdec_InverseAlternate;
 		g_mpvhdec_ZigzagTables[1] = shared->m_zigzagAlternate;

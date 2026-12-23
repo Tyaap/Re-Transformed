@@ -777,7 +777,7 @@ void SlAeroplane::UserCollisionDetect()
 	}
 	if (m_setup.m_pGetWaterPropertiesBatch != 0)
 	{
-		static const __m128 s_radii[4] = { _mm_set_ss(10.0f), _mm_set_ss(10.0f), _mm_set_ss(10.0f), _mm_set_ss(10.0f) };
+		static const SlSimdFloat s_radii[4] = { 10.0f, 10.0f, 10.0f, 10.0f };
 
 		SlVector4 samples[4];
 		TransformPoint(SlVec(m_setup.m_general.m_collisionBodyMin), m_shapeTransform).Store(samples[0]);
@@ -790,7 +790,7 @@ void SlAeroplane::UserCollisionDetect()
 		WaterSurfaceProperties water2(0);
 		WaterSurfaceProperties water3(0);
 		WaterSurfaceProperties* results[4] = { &water0, &water1, &water2, &water3 };
-		m_setup.m_pGetWaterPropertiesBatch(samples, reinterpret_cast<const SlSimdFloat*>(s_radii), results, 4);
+		m_setup.m_pGetWaterPropertiesBatch(samples, s_radii, results, 4);
 
 		for (unsigned int i = 0; i < 4; ++i)
 		{

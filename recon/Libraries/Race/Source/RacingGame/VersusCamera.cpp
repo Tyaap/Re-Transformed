@@ -23,7 +23,7 @@ namespace
 VersusCamera::VersusCamera(Racer* racer) : ::SlCameraBase("Versus_Camera"), m_subject(racer)
 {
 	m_pRacer = racer;
-	m_subject.m_pOwner = reinterpret_cast<char*>(racer);
+	m_subject.m_pOwner = racer;
 	SetSubject(&m_subject, true);
 	m_subject.SetParameters(true, false, true, 0.1f, -20.0f, -1.0f, 4.0f, -1.4707963f, 1.4707963f, 1.0f, -2.0f, 2.0f, 1.0f, 1.0f);
 }

@@ -34,9 +34,9 @@ void SlConstraintBallSocket::SetPivots(const SlSimdMath::SlVector4& pivotA, cons
 
 void SlConstraintBallSocket::SetupSolve(SlCoreArray<SlPhysicsSolverConstraint>& constraints, const SlBodyTimeStep& step)
 {
-	InternalSolveSetup(constraints, step, *reinterpret_cast<const SlSimdMath::SlVector4*>(&SlSimdMath::cXAxis),
-		*reinterpret_cast<const SlSimdMath::SlVector4*>(&SlSimdMath::cYAxis),
-		*reinterpret_cast<const SlSimdMath::SlVector4*>(&SlSimdMath::cZAxis));
+	InternalSolveSetup(constraints, step, g_SlVector4_XAxis,
+		g_SlVector4_YAxis,
+		g_SlVector4_ZAxis);
 }
 
 void SlConstraintBallSocket::InternalSolveSetup(SlCoreArray<SlPhysicsSolverConstraint>& constraints, const SlBodyTimeStep& step,

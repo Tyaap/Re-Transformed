@@ -358,7 +358,7 @@ int mpvhdec_DecGscSj(MpvDecoder* dec, SJ sj)
 	MPV_GETBIT(flag);
 	dec->m_brokenLink = flag;
 	SJCK rest;
-	SJ_SplitChunk(chunk, static_cast<int>(p + (((bit + 7) >> 3) - reinterpret_cast<int>(chunk->data)) - 8 - reinterpret_cast<const unsigned char*>(0)), chunk, &rest);
+	SJ_SplitChunk(chunk, static_cast<int>(p + (((bit + 7) >> 3) - reinterpret_cast<int>(chunk->data)) - 8 - static_cast<const unsigned char*>(0)), chunk, &rest);
 	sj->vtbl->PutChunk(sj, 0, chunk);
 	sj->vtbl->UngetChunk(sj, 1, &rest);
 	return 0;
@@ -447,14 +447,14 @@ int mpvhdec_DecPscSj(MpvDecoder* dec, SJ sj)
 	while (static_cast<int>(cur) < 0)
 	{
 		MPV_SKIPBITS(9);
-		if (dec->m_chunk.len <= static_cast<int>(p + ((bit >> 3) - reinterpret_cast<int>(chunk->data)) - 8 - reinterpret_cast<const unsigned char*>(0)))
+		if (dec->m_chunk.len <= static_cast<int>(p + ((bit >> 3) - reinterpret_cast<int>(chunk->data)) - 8 - static_cast<const unsigned char*>(0)))
 		{
 			return -3;
 		}
 	}
 	MPV_SKIPBITS(1);
 	SJCK rest;
-	SJ_SplitChunk(chunk, static_cast<int>(p + (((bit + 7) >> 3) - reinterpret_cast<int>(chunk->data)) - 8 - reinterpret_cast<const unsigned char*>(0)), chunk, &rest);
+	SJ_SplitChunk(chunk, static_cast<int>(p + (((bit + 7) >> 3) - reinterpret_cast<int>(chunk->data)) - 8 - static_cast<const unsigned char*>(0)), chunk, &rest);
 	sj->vtbl->PutChunk(sj, 0, chunk);
 	sj->vtbl->UngetChunk(sj, 1, &rest);
 	return 0;
@@ -660,7 +660,7 @@ int mpvhdec_DecShcSj(MpvDecoder* dec, SJ sj)
 	dec->m_picAtr.m_aspectRatio = dec->m_aspectRatio;
 	dec->m_picAtr.m_vbvSize = dec->m_vbvSize;
 	SJCK rest;
-	SJ_SplitChunk(chunk, static_cast<int>(p + (((bit + 7) >> 3) - reinterpret_cast<int>(chunk->data)) - 8 - reinterpret_cast<const unsigned char*>(0)), chunk, &rest);
+	SJ_SplitChunk(chunk, static_cast<int>(p + (((bit + 7) >> 3) - reinterpret_cast<int>(chunk->data)) - 8 - static_cast<const unsigned char*>(0)), chunk, &rest);
 	sj->vtbl->PutChunk(sj, 0, chunk);
 	sj->vtbl->UngetChunk(sj, 1, &rest);
 	return 0;

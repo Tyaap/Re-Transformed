@@ -10,7 +10,7 @@ public:
 
 	GameState_SyncNetwork();  // 0x0083F960
 
-	unsigned int m_uReady; // +0x10
+	int m_ready; // +0x10
 	int m_bAwaitingReady; // +0x14
 	int m_bWaitingShown; // +0x18
 };

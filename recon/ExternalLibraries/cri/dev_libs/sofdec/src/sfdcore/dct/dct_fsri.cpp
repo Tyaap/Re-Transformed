@@ -65,11 +65,11 @@ extern "C"
 	}
 
 	// the zigzag positions of 64 coefficients
-	void DCT_FsriInitScanTbl(const signed char* coefficients, unsigned char* positions)
+	void DCT_FsriInitScanTbl(const signed char* coefficients, signed char* positions)
 	{
 		for (int i = 0; i < 0x40; ++i)
 		{
-			positions[i] = static_cast<unsigned char>(seq2dctfsir(coefficients[i]));
+			positions[i] = static_cast<signed char>(seq2dctfsir(coefficients[i]));
 		}
 	}
 

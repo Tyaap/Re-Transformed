@@ -25,7 +25,6 @@
 namespace
 {
 	const unsigned int kNoSlot = 12;
-	const int kNoString = 0xAA3B91;
 
 	enum
 	{
@@ -84,7 +83,7 @@ unsigned int Race_GameTypePanza::CreateEnemyFromDataBase(char* sheet, const char
 		if (columnIndex == 0)
 		{
 			sprintf(name, "%s_%s", enemy, "Type");
-			const char* const type = reinterpret_cast<const char*>(column->GetInt(name, kNoString));
+			const char* const type = column->GetString(name, "");
 			if (_stricmp(type, "Enemy1") == 0)
 			{
 				slot = 0;

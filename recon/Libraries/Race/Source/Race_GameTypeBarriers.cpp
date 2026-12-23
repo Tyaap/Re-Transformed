@@ -459,11 +459,11 @@ Barrier_Gate::Barrier_Gate()
 	m_hasNode = 0;
 }
 
-int Barrier_Gate::AddCollisionNode(SeInstanceTransformNode* node, unsigned int barrier, unsigned int, unsigned int message, int numActivations)
+void Barrier_Gate::AddCollisionNode(SeInstanceTransformNode* node, unsigned int barrier, unsigned int, unsigned int message, int numActivations)
 {
 	if (node == 0)
 	{
-		return 0;
+		return;
 	}
 	{
 		const SePtr<TriggerPhantomInstanceNode> held(static_cast<TriggerPhantomInstanceNode*>(node));
@@ -472,13 +472,12 @@ int Barrier_Gate::AddCollisionNode(SeInstanceTransformNode* node, unsigned int b
 	TriggerPhantomInstanceNode* const kept = m_pCollisionNode.Get();
 	if (kept == 0)
 	{
-		return 0;
+		return;
 	}
 	kept->m_messageHashes[0] = message;
 	kept->m_linkUids[0] = barrier;
 	kept->m_numActivations = numActivations;
 	m_hasNode = 1;
-	return reinterpret_cast<int>(kept);
 }
 
 void Race_GameTypeBarriers::SetupTrackGates()

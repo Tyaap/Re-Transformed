@@ -721,11 +721,10 @@ void NavRacingLineLocation::GetMatrixOnSurface(SlSimdMath::SlMatrix4* matrix, fl
 	SlSimdMath::SlVec(g_SlVector4_ZAxis).Store(direction);
 	GetTrackDir(&direction);
 	line->GetPositionOnSurface(m_segment, across, across, along, &point, &normal);
-	SlSimdMath::SlVector4* const rows = reinterpret_cast<SlSimdMath::SlVector4*>(matrix);
-	rows[2] = direction;
-	rows[0] = Cross3(normal, direction);
-	rows[1] = normal;
-	rows[3] = point;
+	matrix->row[2] = direction;
+	matrix->row[0] = Cross3(normal, direction);
+	matrix->row[1] = normal;
+	matrix->row[3] = point;
 }
 
 // a world position to the location: the segment stays; the place along it is where the position lies between the two

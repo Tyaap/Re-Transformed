@@ -274,15 +274,14 @@ void SlMatrix4_StoreTransposed3x4(float* out, const SlSimdMath::SlMatrix4& matri
 {
 	SlSimdMath::SlMatrix4 transposed;
 	SlSimdMath::Transpose(SlSimdMath::SlMat(matrix)).Store(transposed);
-	SlSimdMath::SlVector4* const rows = reinterpret_cast<SlSimdMath::SlVector4*>(out);
-	rows[0] = transposed.row[0];
-	rows[1] = transposed.row[1];
-	rows[2] = transposed.row[2];
+	SlSimdMath::SlVec(transposed.row[0]).Store(out);
+	SlSimdMath::SlVec(transposed.row[1]).Store(out + 4);
+	SlSimdMath::SlVec(transposed.row[2]).Store(out + 8);
 }
 
 void SlMatrix4_StoreTransposed(float* out, const SlSimdMath::SlMatrix4& matrix)
 {
-	SlSimdMath::Transpose(SlSimdMath::SlMat(matrix)).Store(*reinterpret_cast<SlSimdMath::SlMatrix4*>(out));
+	SlSimdMath::Transpose(SlSimdMath::SlMat(matrix)).Store(out);
 }
 
 // a counted resource freed straight to the render allocator let go: one copy shared by every such SlResPtr (the

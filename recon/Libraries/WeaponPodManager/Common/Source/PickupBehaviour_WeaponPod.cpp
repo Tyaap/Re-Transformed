@@ -13,10 +13,9 @@
 #include "WeaponPodManager.h"
 #include "GenHashTable_WeaponPodHashes.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
+#include "Libraries/Race/Source/RacingGame/SmsMsgParam.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <string.h>
-
-namespace SMS { class MsgParam; }
 
 namespace
 {
@@ -127,23 +126,20 @@ void PickupBehaviour_WeaponPod::OnCollect(Racer& racer, unsigned int weapon, uns
 	message->m_payload[1] = count;
 	message->m_payload[2] = super;
 
-	unsigned int scoringParams[2];
-	scoringParams[0] = weapon;
-
 	const char* tag = m_pPod->m_pTag;
 	if (tag == 0)
 	{
 		tag = "NoTag";
 	}
-	scoringParams[1] = strcmp(tag, "specialsticker") == 0;
+	const SMS::MsgParam scoringParams[2] = { SMS::MsgParam(weapon), SMS::MsgParam(strcmp(tag, "specialsticker") == 0) };
 
 	if (super != 0 && weapon != kSpecialWeapon)
 	{
-		racer.HandleScoringMessage(HASH_Score_SuperPickup, reinterpret_cast<const SMS::MsgParam*>(scoringParams), 2);
+		racer.HandleScoringMessage(HASH_Score_SuperPickup, scoringParams, 2);
 	}
 	else
 	{
-		racer.HandleScoringMessage(HASH_Score_WeaponPickup, reinterpret_cast<const SMS::MsgParam*>(scoringParams), 2);
+		racer.HandleScoringMessage(HASH_Score_WeaponPickup, scoringParams, 2);
 	}
 }
 

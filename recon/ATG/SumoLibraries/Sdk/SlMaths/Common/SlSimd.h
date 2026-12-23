@@ -153,7 +153,7 @@ namespace SlSimdMath
 	}
 
 	// the constant vectors, read from memory at each use (they are 16-byte aligned).
-	inline SlVec ConstantAt(const void* p) { return *reinterpret_cast<const __m128*>(p); }
+	inline SlVec ConstantAt(const void* p) { return *static_cast<const __m128*>(p); }
 	inline SlVec SignMask() { return ConstantAt(g_SlVector4_SignMask); }
 	inline SlVec WMask() { return _mm_castsi128_ps(g_SlSimd_LaneMasks[3]); }
 	inline SlVec Abs(const SlVec& a) { return _mm_andnot_ps(SignMask().m, a.m); }

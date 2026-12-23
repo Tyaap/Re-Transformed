@@ -955,10 +955,10 @@ extern "C"
 	unsigned char* mpvvlc_SetVlcDcSiz(unsigned char* top)
 	{
 		top -= sizeof(g_mpvvlc_Tables.dcSizeLuminance);
-		g_mpvvlc_Pointers.dcSizeLuminance = reinterpret_cast<const unsigned char*>(top);
+		g_mpvvlc_Pointers.dcSizeLuminance = top;
 		UTY_MemcpyDword(top, g_mpvvlc_Tables.dcSizeLuminance, sizeof(g_mpvvlc_Tables.dcSizeLuminance) / sizeof(unsigned int));
 		top -= sizeof(g_mpvvlc_Tables.dcSizeChrominance);
-		g_mpvvlc_Pointers.dcSizeChrominance = reinterpret_cast<const unsigned char*>(top);
+		g_mpvvlc_Pointers.dcSizeChrominance = top;
 		UTY_MemcpyDword(top, g_mpvvlc_Tables.dcSizeChrominance, sizeof(g_mpvvlc_Tables.dcSizeChrominance) / sizeof(unsigned int));
 		return top;
 	}

@@ -3,7 +3,7 @@
 // network failed), distributes the AI racers, asks each racer's HUD whether it is ready (message 0x7E fills in a value)
 // and, once all are, clears the wait; the next update goes on to ShowCountdown (state 8). Without a network
 // game it goes straight to ShowInstructions (state 6). m_bWaitingShown is set when the waiting message was shown,
-// m_bAwaitingReady once the turn has started, and m_uReady receives the answer of the readiness message.
+// m_bAwaitingReady once the turn has started, and m_ready receives the answer of the readiness message.
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "GameState_SyncNetwork.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
@@ -44,7 +44,7 @@ void GameState_SyncNetwork::OnEnter()
 	const bool network = Network_IsNetworkGame();
 
 	m_bWaitingShown = 0;
-	m_uReady = 0;
+	m_ready = 0;
 	m_bAwaitingReady = 0;
 	SeClockManager::ms_pSE_RTTI_SINGLETON->m_noSync = !network;
 
@@ -130,7 +130,7 @@ void GameState_SyncNetwork::OnUpdate()
 				&& racer->m_control != EControlType_Remote)
 			{
 				// the HUD writes its answer through the pointer it is given
-				HUD::MsgParam answer(reinterpret_cast<int*>(&m_uReady));
+				HUD::MsgParam answer(&m_ready);
 				RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_CENTRAL_TEXT_IS_FINISHED, racer->m_view, &answer, 1);
 				if (*answer.m_pInt == 0)
 				{

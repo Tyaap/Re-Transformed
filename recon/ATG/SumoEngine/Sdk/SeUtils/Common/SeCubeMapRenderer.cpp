@@ -235,13 +235,13 @@ void SeInstanceCubeMapRendererNode::SetupFaceCamera(unsigned int face)
 	const SeDefinitionCubeMapRendererNode* const definition = GetDefinitionPtr<const SeDefinitionCubeMapRendererNode*>();
 	m_windows[face]->m_backgroundColour = definition->m_clearColour;
 	const unsigned int worldAligned = definition->m_bits.m_forceWorldAligned;
-	const float* x = worldAligned == 0 ? &m_world.row[0].X() : reinterpret_cast<const float*>(&cXAxis);
+	const float* x = worldAligned == 0 ? &m_world.row[0].X() : &g_SlVector4_XAxis.X();
 	const float* y = &m_world.row[1].X();
 	const float* z;
 	if (worldAligned != 0)
 	{
-		y = reinterpret_cast<const float*>(&cYAxis);
-		z = reinterpret_cast<const float*>(&cZAxis);
+		y = &g_SlVector4_YAxis.X();
+		z = &g_SlVector4_ZAxis.X();
 	}
 	else
 	{
