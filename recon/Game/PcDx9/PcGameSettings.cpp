@@ -73,6 +73,7 @@ void PcGameSettings::SetDefaults()
 	// not in the original: Direct3D 9 on Vulkan (DXVK) unless <vulkan> says 0
 	m_vulkan = 1;
 	m_resizableBar = 0;
+	m_lowLatency = 0;
 }
 
 // "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", zeroes where the text has none
@@ -131,11 +132,12 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(screenMode, "height", &m_height, 0.0f, 10000.0f, 1.0f);
 		Deserialise(screenMode, "bpp", &m_bpp, 0.0f, 10000.0f, 1.0f);
 		Deserialise(screenMode, "refresh", &m_refresh, 0.0f, 10000.0f, 1.0f);
-		Deserialise(screenMode, "maxfps", &m_maxFps, 0.0f, 1000.0f, 1.0f);
+		Deserialise(screenMode, "maxfps", &m_maxFps, 0.0f, 1000000.0f, 1.0f);
 		Deserialise(screenMode, "fullscreen", &m_fullscreen, 0.0f, 10000.0f, 1.0f);
 		// not in the original: Direct3D 9 on Vulkan (DXVK)
 		Deserialise(screenMode, "vulkan", &m_vulkan, 0.0f, 1.0f, 1.0f);
 		Deserialise(screenMode, "resizablebar", &m_resizableBar, 0.0f, 1.0f, 1.0f);
+		Deserialise(screenMode, "lowlatency", &m_lowLatency, 0.0f, 1.0f, 1.0f);
 	}
 
 	// not in the original (which has them in <setup> and <options>): the graphics settings together in <graphics>. The
@@ -203,7 +205,8 @@ namespace
 // SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides <physicsrate>);
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL, SART_TEXTURELEVEL, SART_TEXTUREFILTER,
 // SART_MODELLEVEL, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION, SART_REFLECTIONS,
-// SART_ANTIALIAS, SART_UPSCALER, SART_RENDERSCALE, SART_VULKAN and SART_RESIZABLEBAR override the settings of those names. SART_DITHER=0
+// SART_ANTIALIAS, SART_UPSCALER, SART_RENDERSCALE, SART_VULKAN, SART_RESIZABLEBAR and SART_LOWLATENCY override the settings of
+// those names. SART_DITHER=0
 // leaves the final picture as the original's, without dithering (for comparisons; there is no setting).
 void PcGameSettings::ApplyEnvironment()
 {
@@ -226,6 +229,7 @@ void PcGameSettings::ApplyEnvironment()
 	PcGameSettings_EnvUInt("SART_RENDERSCALE", m_renderScale);
 	PcGameSettings_EnvUInt("SART_VULKAN", m_vulkan);
 	PcGameSettings_EnvUInt("SART_RESIZABLEBAR", m_resizableBar);
+	PcGameSettings_EnvUInt("SART_LOWLATENCY", m_lowLatency);
 	char text[32];
 	const DWORD length = GetEnvironmentVariableA("SART_WINDOWED", text, sizeof(text));
 	if (length != 0 && length < sizeof(text))
@@ -333,10 +337,9 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_displaySettingDC = Settings().m_vsync;
 	{
 		// not in the original: frames are not tied to the ticks, so the frames are built at the cap (or as fast as they
-		// can be); a cap under the updates' rate is that rate
+		// can be)
 		const unsigned int cap = Settings().m_frameCap;
-		const unsigned int least = SeTickRate::kBaseRate;
-		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < least ? least : cap) : 0.0;
+		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap) : 0.0;
 	}
 	// not in the original (always 60 Hz, <screenmode><refresh> read but unused): the full screen refresh asked for, in
 	// every mode (0, the default: the desktop's)
@@ -344,6 +347,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	// not in the original: Direct3D 9 on Vulkan (DXVK) when asked for
 	g_SlDisplay_Vulkan = Settings().m_vulkan;
 	g_SlDisplay_VulkanResizableBar = Settings().m_resizableBar;
+	g_SlDisplay_LowLatency = Settings().m_lowLatency;
 	SlUpscaler_Choose(g_SlDisplay_Vulkan != 0 ? Settings().m_upscaler : static_cast<unsigned int>(kSlUpscaler_Off));
 	// not in the original: the physics rate, the multiplier's ticks to each 60 Hz update (SART_SIMRATE may override it
 	// at the loop's first pass)

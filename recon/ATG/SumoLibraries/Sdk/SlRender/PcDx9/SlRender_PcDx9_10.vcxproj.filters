@@ -24,6 +24,9 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlDisplayWatch.cpp">
       <Filter>PcDx9</Filter>
     </ClCompile>
+    <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlFrameLatency.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlFrameProfile.cpp">
       <Filter>PcDx9</Filter>
     </ClCompile>

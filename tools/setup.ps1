@@ -436,6 +436,7 @@ function Install-Dxvk {
 # the two classes that keep them
 # 4. DLSS and XeSS need Vulkan extensions and features that DXVK doesn't use: SlUpscaler.cpp adds the chosen one's where
 # DXVK makes its instance and its device, which is made again without them if that fails
+# 5. SlDxvk.cpp is let into the device to be told when the GPU has finished a frame (the <lowlatency> setting)
 function Update-DxvkSource {
     $edits = @(
         @{ File = 'd3d9\d3d9_device.cpp'; What = '64 MB of discarded buffers per submission'
@@ -469,6 +470,9 @@ function Update-DxvkSource {
            Old = "    friend D3D9VkInteropDevice;`n"
            New = "    friend D3D9VkInteropDevice;`n    friend struct SlUpscalerAccess;`n"
            Was = "    friend D3D9VkInteropDevice;`n    friend struct SlFsrAccess;`n" }
+        @{ File = 'd3d9\d3d9_device.h'; What = 'the GPU finishing a frame reported'
+           Old = "    friend struct SlUpscalerAccess;`n"
+           New = "    friend struct SlUpscalerAccess;`n    friend struct SlLatencyAccess;`n" }
         @{ File = 'dxvk\dxvk_cmdlist.h'; What = 'upscalers in the command list'
            Old = "  class DxvkCommandList : public RcObject {`n    `n  public:`n"
            New = "  class DxvkCommandList : public RcObject {`n    friend struct SlUpscalerAccess;`n  public:`n"

@@ -16,6 +16,7 @@
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlDisplayCapture.h"
 #include "SlRender/PcDx9/SlDisplayWatch.h"
+#include "SlRender/PcDx9/SlFrameLatency.h"
 #include "SlRender/PcDx9/SlFrameProfile.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 
@@ -1869,13 +1870,13 @@ namespace
 			SeTickRate::g_statPoseSeconds * 1000.0);
 		if (SlFrameProfile_Active() != 0)
 		{
-			// "# timing <time> <frames> main a/m update a/m build a/m sync a/m render a/m rendercpu a/m idle a/m limit a/m present a/m gpu a/m gpuqueue a/m stall a/m partwait a/m"
+			// "# timing <time> <frames> main a/m update a/m build a/m sync a/m render a/m rendercpu a/m idle a/m limit a/m present a/m gpu a/m gpuqueue a/m stall a/m partwait a/m latency a/m"
 			// (ms, average/maximum over the frames written in the last second; see SlFrameProfile.h)
 			double averages[kSlFrameProfile_Columns];
 			double maxima[kSlFrameProfile_Columns];
 			const unsigned int profiled = SlFrameProfile_TakeSummary(averages, maxima);
 			static const char* const kNames[kSlFrameProfile_Columns] = { "main", "update", "build", "sync", "render", "rendercpu", "idle",
-				"limit", "present", "gpu", "gpuqueue", "stall", "partwait" };
+				"limit", "present", "gpu", "gpuqueue", "stall", "partwait", "latency" };
 			fprintf(test.m_pLog, "# timing %.3f %u", elapsed, profiled);
 			for (int i = 0; i < kSlFrameProfile_Columns; ++i)
 			{
@@ -2344,7 +2345,8 @@ namespace
 		SeParticleManager_FrameEnd();
 	}
 
-	// when a frame may be built, the last frame's end run: the frame cap's time, or after the next tick when the build
+	// when a frame may be built, the last frame's end run: the frame cap's time, with <lowlatency> when the GPU is
+	// about to finish the last frame, or after the next tick when the build
 	// would hold it up (unless no frame was built for a 60 Hz tick already: long ticks, as when loading, may leave no
 	// room between them, and frames must not stop)
 	__int64 SeApp_TickGroupBuildAt(__int64 now)
@@ -2353,6 +2355,11 @@ namespace
 		if (SeApp_FramePeriod() > 0.0 && g_SeApp_nextBuild > at)
 		{
 			at = g_SeApp_nextBuild;
+		}
+		const __int64 gpuReady = SlFrameLatency_BuildAt(now, g_SeApp_buildEstimate);
+		if (gpuReady > at)
+		{
+			at = gpuReady;
 		}
 		const __int64 tickDue = g_SeApp_Scheduler.NextDeadline();
 		const bool starved = g_SeApp_LastFrameCounter != 0 &&
@@ -2514,7 +2521,7 @@ void SeApp::RunTickGroupFrame()
 		{
 			break;
 		}
-		wait.Until(buildAt < tickDue ? buildAt : tickDue, 0);
+		wait.Until(buildAt < tickDue ? buildAt : tickDue, SlFrameLatency_Event());  // (or the GPU finishes a frame)
 		QueryPerformanceCounter(&counter);
 	}
 	const __int64 slotWait = counter.QuadPart - waitStart;
@@ -2660,6 +2667,7 @@ void SeApp::RunTickGroupFrame()
 	SlFrameProfile_AddSyncWait(waited);
 	const __int64 buildStart = updateEnd;
 	SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(buildStart);
+	SlFrameLatency_BeginFrame(buildStart);
 	SeTickRate::g_renderOnlyFrame = updated == 0 ? 1u : 0u;
 	SeSelfTest_BeforeRender(updated, buildStart);
 	SeLoadSweep_Spin(g_SeApp_LoadSweep.m_build);

@@ -4,6 +4,7 @@
 
 #include "d3d9_interface.h"
 #include "d3d9_annotation.h"
+#include "d3d9_device.h"
 
 #include <shlobj.h>
 
@@ -12,6 +13,29 @@
 namespace dxvk {
   Logger Logger::s_instance("d3d9.log");
   D3D9GlobalAnnotationList D3D9GlobalAnnotationList::s_instance;
+
+  // (a friend of D3D9DeviceEx: tools\setup.ps1, Update-DxvkSource)
+  struct SlLatencyAccess
+  {
+    // tells the game when the GPU gets to it
+    struct Signal final : public sync::Signal
+    {
+      explicit Signal(void (*finished)(unsigned __int64)) : m_finished(finished) { }
+
+      uint64_t value() const override { return 0u; }
+      void signal(uint64_t value) override { m_finished(value); }
+      void wait(uint64_t) override { }
+
+      void (*m_finished)(unsigned __int64);
+    };
+
+    static void Emit(D3D9DeviceEx* device, const Rc<sync::Signal>& signal, uint64_t frame)
+    {
+      device->EmitCs([cSignal = signal, cFrame = frame](DxvkContext* ctx) {
+        ctx->signal(cSignal, cFrame);
+      });
+    }
+  };
 }
 
 namespace
@@ -108,4 +132,11 @@ IDirect3D9* SlDxvk_Direct3DCreate9(bool resizableBar)
 		dxvk::Logger::err("SlDxvk: failed, back to the system's Direct3D 9");
 		return 0;
 	}
+}
+
+void SlDxvk_SignalFrame(IDirect3DDevice9* direct3D, unsigned __int64 frame, void (*finished)(unsigned __int64 frame))
+{
+	dxvk::D3D9DeviceEx* const device = static_cast<dxvk::D3D9DeviceEx*>(direct3D);
+	const dxvk::D3D9DeviceLock lock = device->LockDevice();
+	dxvk::SlLatencyAccess::Emit(device, new dxvk::SlLatencyAccess::Signal(finished), frame);
 }

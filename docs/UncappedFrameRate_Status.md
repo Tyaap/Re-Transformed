@@ -30,7 +30,7 @@ Three keys in `<screenmode>` set the display:
 <screenmode>
     ...
     <refresh>0</refresh>   <!-- full screen refresh rate: 0 (the default) the desktop's; 60 the original's -->
-    <maxfps>0</maxfps>     <!-- frames a second at most: 0 (the default) no limit beyond vsync; under 60 is 60 -->
+    <maxfps>0</maxfps>     <!-- frames a second at most: 0 (the default) no limit beyond vsync -->
     <vsync>1</vsync>       <!-- 1 (the default) waits for the display; the original kept it in <options>, still read -->
 </screenmode>
 ```
@@ -950,8 +950,8 @@ A critical review of `master...uncapped-framerate` found these, now fixed:
   place, rather than a whole tick's path over one short frame step.
 - The original present limiter (and the precise limiter that replaced it) are gone: the main thread builds frames on
   the cap's schedule. A minimized window is held to 60 frames a second. An unknown `SART_SIMRATE` keeps 240 Hz.
-  A frame cap under 60 is held at 60 (`maxfps`, `SART_FRAMECAP`), so a frame never covers more than one tick's
-  worth of HUD and animation offsets.
+  A frame cap under 60 was held at 60 (`maxfps`, `SART_FRAMECAP`) until 2026-12-23; any cap is now kept, and a frame
+  may then follow several 60 Hz updates, as on a slow graphics card.
 - HUD (SumoTool) drawing at the frame's time reached only the HUD node's own scenes. The views' HUD lists
   (`HUD::DisplayListNode`: the race HUD, the result and ELIMINATED overlays), the front end's render lists
   (`SumoToolRenderNode`) and the Versus overlay now draw between `SumoToolFrame_BeginDraw` and `EndDraw` too

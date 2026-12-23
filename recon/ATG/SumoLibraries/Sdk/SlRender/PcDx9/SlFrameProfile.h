@@ -24,6 +24,8 @@
 //               mark until the first car's nth transform) or "from,end" (from the mark until a car finishes the
 //               race); the window is passed once only
 //   partWaitMs  the part of renderMs spent waiting for the particles' frame end (SeParticleManager::RenderTaskOnRender)
+//   latencyMs   from the time the frame shows (its build's start) to the GPU finishing it (SlFrameLatency.h; the Vulkan
+//               renderer only, else -1)
 //
 // The game thread's frame N is drawn by the render thread while the game thread builds N+1, so the columns
 // of one line are the same frame on both threads.
@@ -46,6 +48,10 @@ void SlFrameProfile_EndFrame(__int64 update, __int64 build);
 void SlFrameProfile_SetMark(double mark, unsigned int transforms, unsigned int finished);
 // game thread: the mark last set (-1 before the race sets one)
 double SlFrameProfile_GetMark();
+// game thread: the number of the frame begun last (0: none)
+long SlFrameProfile_GetFrame();
+// any thread: the GPU has finished a frame, so long after the time it shows
+void SlFrameProfile_FrameFinished(long frame, __int64 latency);
 // game thread: nonzero once the benchmark window has been passed (the self-test then quits)
 unsigned int SlFrameProfile_BenchDone();
 // game thread: time spent waiting for the render thread (SlRenderer::Sync)
@@ -66,9 +72,9 @@ void SlFrameProfile_PresentEnd();
 void SlFrameProfile_DeviceReset();
 
 // game thread, about once a second: averages and maxima since the last call, for the self-test log
-// (main, update, build, sync, render, renderCpu, idle, limit, present, gpu in ms, gpuQueue in frames, stall, partWait in ms).
+// (main, update, build, sync, render, renderCpu, idle, limit, present, gpu in ms, gpuQueue in frames, stall, partWait, latency in ms).
 // Returns the frames counted.
-enum { kSlFrameProfile_Columns = 13 };
+enum { kSlFrameProfile_Columns = 14 };
 unsigned int SlFrameProfile_TakeSummary(double averages[kSlFrameProfile_Columns], double maxima[kSlFrameProfile_Columns]);
 
 // game thread: the file is closed (at exit)

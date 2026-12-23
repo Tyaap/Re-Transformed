@@ -89,8 +89,7 @@ public:
 	// each of the original's 60 Hz updates, 1 to 8 (4, the default: 240 Hz; 1 the original's physics), set as
 	// SeTickRate::g_rate (SART_SIMRATE, in Hz, overrides it: SeApp::RunTickGroupFrame)
 	unsigned int m_physicsRate;
-	unsigned int m_maxFps; // "maxfps" in <screenmode>: the most frames a second (0, the default: no limit but vsync;
-	//   under 60: 60, the original's rate)
+	unsigned int m_maxFps; // "maxfps" in <screenmode>: the most frames a second (0, the default: no limit but vsync)
 	// the frame limit (m_maxFps; SART_FRAMECAP overrides it)
 	unsigned int m_frameCap;
 	// Not from the original game: "texturefilter" in <graphics>, the anisotropic filtering of textures in steps (0, the
@@ -107,6 +106,9 @@ public:
 	// buffers in cached memory, as DXVK's profile for this exe does for discrete GPUs with Resizable BAR
 	// (g_SlDisplay_VulkanResizableBar); 0, the default, write-combined, DXVK's default
 	unsigned int m_resizableBar;
+	// Not from the original game: "lowlatency" in <screenmode>, nonzero to hold each frame until the GPU is ready for
+	// it (g_SlDisplay_LowLatency); 0, the default, builds frames ahead
+	unsigned int m_lowLatency;
 };
 
 GUID* PcGameSettings_ParseGuid(GUID* out, SlStringT<char> text);  // 0x00416B60

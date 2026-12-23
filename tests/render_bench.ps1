@@ -32,7 +32,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root "build\tests\bench"
 New-Item -ItemType Directory -Force $out | Out-Null
-$columns = "renderMs", "renderCpuMs", "gpuMs", "mainMs", "presentMs"
+$columns = "renderMs", "renderCpuMs", "gpuMs", "mainMs", "presentMs", "latencyMs"
 $mode = $(if ($Mode -ne "") { $Mode } elseif ($Vulkan -and $ResizableBar) { "vulkanrebar" } elseif ($Vulkan) { "vulkan" } else { "uncapped" })
 $lines = @()
 $all = @{}

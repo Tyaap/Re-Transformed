@@ -6,6 +6,7 @@
 #include "SlDisplay_Platform.h"
 #include "SlDisplayCapture.h"
 #include "SlDisplayWatch.h"
+#include "SlFrameLatency.h"
 #include "SlFrameProfile.h"
 #include "SlRenderProbe.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -56,6 +57,8 @@ unsigned int g_SlDisplay_Vulkan = 0;
 unsigned int g_SlDisplay_VulkanUsed = 0;
 // the <resizablebar> setting (0 by default)
 unsigned int g_SlDisplay_VulkanResizableBar = 0;
+// the <lowlatency> setting (0 by default)
+unsigned int g_SlDisplay_LowLatency = 0;
 
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
@@ -855,6 +858,7 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 			SlDisplayWatch_Present(g_SlDisplay_D3DDevice, g_SlDisplay_Platform_counterNow.QuadPart, g_SlDisplayCapture_tag.m_tick,
 				g_SlDisplayCapture_tag.m_alpha, g_SlDisplayCapture_tag.m_renderOnly);
 			const HWND window = params != 0 ? static_cast<HWND>(params->m_hDestWindow) : 0;
+			SlFrameLatency_BeforePresent(g_SlDisplay_D3DDevice);
 			if (g_SlDisplay_D3DDevice->Present(0, 0, window, 0) == D3DERR_DEVICELOST)
 			{
 				SlDisplay_Platform::ResetLostDevice(context);
@@ -877,6 +881,7 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 			}
 		}
 	}
+	SlFrameLatency_AfterPresent();
 	IDirect3DSurface9* backBuffer = 0;
 	g_SlDisplay_D3DDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer);
 	// only the surface swapped (Present does not call SetSurface): the old one released, the new one referenced

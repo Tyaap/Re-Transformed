@@ -43,6 +43,8 @@ namespace
 		double m_gpuQueue;
 		double m_stallMs;
 		double m_partWaitMs;
+		double m_latencyMs;
+		volatile LONG m_latencyDone;
 		double m_mark;
 		unsigned int m_bench;
 	};
@@ -230,11 +232,12 @@ namespace
 			const double gpuQueue = rendered ? record.m_gpuQueue : -1.0;
 			const double stallMs = rendered ? record.m_stallMs : -1.0;
 			const double partWaitMs = rendered ? record.m_partWaitMs : -1.0;
-			fprintf(g_SlFrameProfile_file, "%ld,%u,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.0f,%.3f,%.1f,%u,%.3f\n", frame,
+			const double latencyMs = record.m_latencyDone != 0 ? record.m_latencyMs : -1.0;
+			fprintf(g_SlFrameProfile_file, "%ld,%u,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.0f,%.3f,%.1f,%u,%.3f,%.3f\n", frame,
 				record.m_renderOnly, record.m_mainMs, record.m_updateMs, record.m_buildMs, record.m_syncMs, renderMs, renderCpuMs, idleMs,
-				limitMs, presentMs, gpuMs, gpuQueue, stallMs, record.m_mark, record.m_bench, partWaitMs);
+				limitMs, presentMs, gpuMs, gpuQueue, stallMs, record.m_mark, record.m_bench, partWaitMs, latencyMs);
 			const double values[kColumns] = { record.m_mainMs, record.m_updateMs, record.m_buildMs, record.m_syncMs, renderMs, renderCpuMs,
-				idleMs, limitMs, presentMs, gpuMs, gpuQueue, stallMs, partWaitMs };
+				idleMs, limitMs, presentMs, gpuMs, gpuQueue, stallMs, partWaitMs, latencyMs };
 			for (int i = 0; i < kColumns; ++i)
 			{
 				SlFrameProfile_Accumulate(i, values[i]);
@@ -261,7 +264,7 @@ unsigned int SlFrameProfile_Enabled()
 		g_SlFrameProfile_file = length != 0 && length < sizeof(path) ? _fsopen(path, "w", _SH_DENYWR) : 0;
 		if (g_SlFrameProfile_file != 0)
 		{
-			fprintf(g_SlFrameProfile_file, "frame,renderOnly,mainMs,updateMs,buildMs,syncMs,renderMs,renderCpuMs,idleMs,limitMs,presentMs,gpuMs,gpuQueue,stallMs,mark,bench,partWaitMs\n");
+			fprintf(g_SlFrameProfile_file, "frame,renderOnly,mainMs,updateMs,buildMs,syncMs,renderMs,renderCpuMs,idleMs,limitMs,presentMs,gpuMs,gpuQueue,stallMs,mark,bench,partWaitMs,latencyMs\n");
 			g_SlFrameProfile_tscStart = __rdtsc();
 			g_SlFrameProfile_qpcStart = SlFrameProfile_Now();
 		}
@@ -352,7 +355,7 @@ void SlFrameProfile_BeginFrame(unsigned int renderOnly)
 	{
 		g_SlFrameProfile_benchState = 2;
 	}
-	record.m_mainDone = record.m_renderDone = record.m_gpuDone = 0;
+	record.m_mainDone = record.m_renderDone = record.m_gpuDone = record.m_latencyDone = 0;
 	MemoryBarrier();
 	record.m_frame = frame;
 	g_SlFrameProfile_syncWait = 0;
@@ -376,6 +379,22 @@ void SlFrameProfile_SetMark(double mark, unsigned int transforms, unsigned int f
 double SlFrameProfile_GetMark()
 {
 	return g_SlFrameProfile_mark;
+}
+
+long SlFrameProfile_GetFrame()
+{
+	return g_SlFrameProfile_frame;
+}
+
+void SlFrameProfile_FrameFinished(long frame, __int64 latency)
+{
+	SlFrameProfileRecord& record = SlFrameProfile_Slot(frame);
+	if (g_SlFrameProfile_enabled > 0 && frame != 0 && record.m_frame == frame)
+	{
+		record.m_latencyMs = SlFrameProfile_Ms(latency);
+		MemoryBarrier();
+		record.m_latencyDone = 1;
+	}
 }
 
 unsigned int SlFrameProfile_BenchDone()

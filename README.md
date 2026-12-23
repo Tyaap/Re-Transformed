@@ -48,7 +48,7 @@ Needs Windows 10 or 11.
 ## Settings
 
 The game reads `Documents\SART\settings.xml`, the same file as the original game.
-[docs/settings.xml](docs/settings.xml) is an example with every setting at its default, except that it uses a desktop-sized window at 1920×1080.
+[docs/settings.xml](docs/settings.xml) is an example with every setting at its default.
 Any setting that is left out keeps its default.
 Settings marked **new** are not in the original game, and **changed** means the setting works differently from the original.
 
@@ -56,9 +56,9 @@ Settings marked **new** are not in the original game, and **changed** means the 
 
 | Setting | Values | Default |
 |---|---|---|
-| `language` | 0 English, 1 French, 2 German, 3 Italian, 4 Spanish | the system's language |
-| `skipintro` | **new.** 1 starts without the logo and attract movies | 0 |
-| `physicsrate` | **new.** Game ticks for each of the original's 60 Hz updates, 1 to 8. 1 is the original's 60 Hz and 4 is 240 Hz. Each tick runs the whole update: physics, controls, the AI and the race | 4 |
+| `language` | `0` English<br>`1` French<br>`2` German<br>`3` Italian<br>`4` Spanish | the system's language |
+| `skipintro` | **New.**<br>`0` plays the logo and attract movies<br>`1` starts without them | 0 |
+| `physicsrate` | **New.** Game ticks for each of the original's 60 Hz updates, 1 to 8. Each tick runs the whole update: physics, controls, the AI and the race<br>`1` 60 Hz (the original's)<br>`4` 240 Hz<br>`8` 480 Hz | 4 |
 
 ### `<device>`
 
@@ -70,14 +70,15 @@ Settings marked **new** are not in the original game, and **changed** means the 
 
 | Setting | Values | Default |
 |---|---|---|
-| `width`, `height` | The resolution. **Changed:** 0, or left out, uses the desktop's current resolution in full screen and 1920×1080 in a window (the original's default was 1280×720). A desktop-sized window (`fullscreen` 2) ignores these | 0 |
+| `width`, `height` | The resolution. A desktop-sized window (`fullscreen` 2) ignores these<br>`0` **changed:** the desktop's current resolution in full screen, 1920×1080 in a window (the original's default was 1280×720) | 0 |
 | `bpp` | Colour depth | 32 |
-| `refresh` | **changed.** The full-screen refresh rate in Hz. 0 uses the desktop's rate (the original always ran at 60) | 0 |
-| `fullscreen` | 0 windowed, 1 exclusive full screen, 2 desktop-sized window | full screen |
-| `maxfps` | **new.** The most frames a second. 0 means no limit except vsync, and values under 60 count as 60 | 0 |
-| `vsync` | 0 off, 1 on. The original read this from `<options>`, which still works, but `<screenmode>` wins | 1 |
-| `vulkan` | **new.** The renderer: 0 Direct3D 9 (the original's), 1 Vulkan through DXVK, which is built into the game. If Vulkan can't be used, the game falls back to Direct3D 9 | 1 |
-| `resizablebar` | **new.** For the Vulkan renderer: 1 keeps the buffers the game rewrites every frame in cached memory, as DXVK's own profile for this game does for graphics cards with Resizable BAR. 0 uses DXVK's usual write-combined memory, which is much faster on integrated graphics. Untested on discrete cards, so try both there | 0 |
+| `refresh` | **Changed.** The full-screen refresh rate in Hz (the original always ran at 60)<br>`0` the desktop's rate | 0 |
+| `fullscreen` | `0` windowed<br>`1` exclusive full screen<br>`2` desktop-sized window | 1 |
+| `maxfps` | **New.** The most frames a second<br>`0` no limit except vsync | 0 |
+| `vsync` | `0` off<br>`1` on<br>The original read this from `<options>`, which still works, but `<screenmode>` wins | 1 |
+| `vulkan` | **New.** The renderer<br>`0` Direct3D 9 (the original's)<br>`1` Vulkan through DXVK, which is built into the game. If Vulkan can't be used, the game falls back to Direct3D 9 | 1 |
+| `lowlatency` | **New.** Shortens the delay between the controls and the picture. For the Vulkan renderer only<br>`0` off<br>`1` on: each frame waits to be built until the graphics card is nearly done with the one before, instead of queueing for it with older controls. It helps most when the graphics card is what limits the frame rate | 0 |
+| `resizablebar` | **New.** Where the Vulkan renderer keeps the buffers the game rewrites every frame. Untested on discrete cards, so try both there<br>`0` DXVK's usual write-combined memory, which is much faster on integrated graphics<br>`1` cached memory, as DXVK's own profile for this game does for graphics cards with Resizable BAR | 0 |
 
 ### `<graphics>`
 
@@ -85,16 +86,16 @@ Settings marked **new** are not in the original game, and **changed** means the 
 
 | Setting | Values | Default |
 |---|---|---|
-| `waterlevel` | **changed.** Water mesh detail: 2 full (the original's), 1 and 0 one and two levels coarser, 3 one level finer. The original ignored this setting | 3 |
-| `texturelevel` | **changed.** Texture size: 2 full (the original's), 1 half, 0 quarter. The original ignored this setting | 2 |
-| `modellevel` | 0 uses the split screen track models everywhere. 1 is the original's choice of models. **Changed:** 2 also uses the full track in split screen and every car's detailed model | 2 |
-| `shadowlevel` | 0 low, 1 medium, 2 high (the original's levels). **New:** 3 to 6 are level 2 with a shadow map twice as large at each step. Shadows use 3 cascades (4 with `shadowquality` 3), each 1024² at level 2, 2048² at 3, 4096² at 4 and 8192² at 5. Level 6 asks for 16384² but is reduced, like any level, to what the graphics card and its memory can hold (8192² on a card whose largest texture is 16384). **Changed:** 3 by default | 3 |
-| `shadowquality` | **new.** 0 is the original's. 1 smooths soft shadows without grain. 2 also keeps the shadows of small things, which the original drops away from the camera. 3 also adds a fourth cascade, which makes shadows reach twice as far (one player, from `shadowlevel` 2) | 3 |
-| `texturefilter` | **new.** Anisotropic filtering: 0 as each material asks (the original's), 1 to 4 at least 2×, 4×, 8× and 16× | 4 |
-| `ambientocclusion` | 0 off, 1 on (the original's). **New:** 2 is full size and blurred by depth, and 3 is also more accurate, with a wider reach (GTAO) | 3 |
-| `reflections` | **new.** Scenery and racers reflected in the water: 0 off (the original's), 1 on. Only what is on the screen can be reflected, and a few simple ponds have no reflections | 1 |
-| `antialias` | Anti-aliasing: 0 off, 1 FXAA (the original's). **New:** 2 to 4, roughly in order of quality. 2 is a sharper FXAA, 3 is CMAA and 4 is SMAA that also finds edges from the scene's depth and normals. For supersampling, set `renderscale` above 100. Ignored while `upscaler` is on | 4 |
-| `upscaler` | **new.** Builds a full-size picture from several smaller frames (see `renderscale`) and smooths edges itself, so it turns `antialias` off. 0 off, 1 AMD FSR and 3 Intel XeSS (both for any brand of graphics card; XeSS is slower on cards that aren't Intel's), 2 NVIDIA DLSS (GeForce RTX only). All need the 64-bit version and `vulkan` 1. FSR is FSR 4 on the AMD cards that AMD supports it on (Radeon RX 6000, 7000 and 9000 and some Ryzen AI processors, with driver 26.10.1 or newer) and FSR 3.1 on all others; `d3d9.log` in `Documents\SART` says which. It needs `amd_fidelityfx_loader_vk.dll` and `amd_fidelityfx_upscaler_vk.dll` next to the executable, and XeSS `libxess.dll`. DLSS comes from the NVIDIA driver: at each start the game asks the driver to look for a newer one, which counts from the next start, and choices made in the NVIDIA app are kept. If the driver has none, put an `nvngx_dlss.dll` next to the executable. When the one chosen can't be used the game runs as with 0, and `d3d9.log` says why | 0 |
-| `renderscale` | **new.** The size the scene is drawn at, in percent of the screen's width and height, from 33 to 200. The HUD and menus stay at full size. Below 100 is faster: with FSR or DLSS, 67 is Quality, 59 (58 for DLSS) Balanced, 50 Performance and 33 Ultra Performance, and XeSS gives the same sizes other names. With `upscaler` 0 the smaller picture is stretched, which is fastest but blurry. Above 100 is supersampling, the cleanest picture and by far the heaviest: 200 draws four times the pixels. It is reduced to what the graphics card's memory can hold, and counts as 100 while `upscaler` is on | 100 |
-| `motionblur` | 0 off, 1 on. **Changed:** off by default; the original's default was on | 0 |
-| `screensplash` | Water splashes on the screen: 0 off, 1 on | 1 |
+| `waterlevel` | **Changed.** Water mesh detail. The original ignored this setting<br>`0` two levels coarser<br>`1` one level coarser<br>`2` full (the original's)<br>`3` one level finer | 3 |
+| `texturelevel` | **Changed.** Texture size. The original ignored this setting<br>`0` quarter<br>`1` half<br>`2` full (the original's) | 2 |
+| `modellevel` | `0` the split screen track models everywhere<br>`1` the original's choice of models<br>`2` **changed:** also the full track in split screen and every car's detailed model | 2 |
+| `shadowlevel` | Shadow map size, for each of the 3 cascades (4 with `shadowquality` 3). **Changed:** 3 by default<br>`0` low (the original's)<br>`1` medium (the original's)<br>`2` high (the original's), 1024²<br>`3` **new:** 2048²<br>`4` **new:** 4096²<br>`5` **new:** 8192²<br>`6` **new:** 16384²<br>Any level is reduced to what the graphics card and its memory can hold (8192² on a card whose largest texture is 16384) | 3 |
+| `shadowquality` | **New.**<br>`0` the original's<br>`1` smooths soft shadows without grain<br>`2` also keeps the shadows of small things, which the original drops away from the camera<br>`3` also adds a fourth cascade, which makes shadows reach twice as far (one player, from `shadowlevel` 2) | 3 |
+| `texturefilter` | **New.** Anisotropic filtering<br>`0` as each material asks (the original's)<br>`1` at least 2×<br>`2` at least 4×<br>`3` at least 8×<br>`4` at least 16× | 4 |
+| `ambientocclusion` | `0` off<br>`1` on (the original's)<br>`2` **new:** full size and blurred by depth<br>`3` **new:** also more accurate, with a wider reach (GTAO) | 3 |
+| `reflections` | **New.** Scenery and racers reflected in the water. Only what is on the screen can be reflected, and a few simple ponds have no reflections<br>`0` off (the original's)<br>`1` on | 1 |
+| `antialias` | Anti-aliasing, roughly in order of quality. For supersampling, set `renderscale` above 100. Ignored while `upscaler` is on<br>`0` off<br>`1` FXAA (the original's)<br>`2` **new:** a sharper FXAA<br>`3` **new:** CMAA<br>`4` **new:** SMAA that also finds edges from the scene's depth and normals | 4 |
+| `upscaler` | **New.** Builds a full-size picture from several smaller frames (see `renderscale`) and smooths edges itself, so it turns `antialias` off. Needs the 64-bit version and `vulkan` 1<br>`0` off<br>`1` AMD FSR, for any brand of graphics card: FSR 4 on the AMD cards that AMD supports it on (Radeon RX 6000, 7000 and 9000 and some Ryzen AI processors, with driver 26.10.1 or newer) and FSR 3.1 on all others; `d3d9.log` in `Documents\SART` says which. Needs `amd_fidelityfx_loader_vk.dll` and `amd_fidelityfx_upscaler_vk.dll` next to the executable<br>`2` NVIDIA DLSS, for GeForce RTX only. It comes from the NVIDIA driver: at each start the game asks the driver to look for a newer one, which counts from the next start, and choices made in the NVIDIA app are kept. If the driver has none, put an `nvngx_dlss.dll` next to the executable<br>`3` Intel XeSS, for any brand of graphics card, but slower on cards that aren't Intel's. Needs `libxess.dll` next to the executable<br>When the one chosen can't be used the game runs as with 0, and `d3d9.log` says why | 0 |
+| `renderscale` | **New.** The size the scene is drawn at, in percent of the screen's width and height, from 33 to 200. The HUD and menus stay at full size<br>`33` Ultra Performance<br>`50` Performance<br>`59` Balanced (`58` for DLSS)<br>`67` Quality<br>`100` full size<br>`200` four times the pixels<br>The names are FSR's and DLSS's; XeSS gives the same sizes other names. Below 100 is faster. With `upscaler` 0 the smaller picture is stretched, which is fastest but blurry. Above 100 is supersampling, the cleanest picture and by far the heaviest. It is reduced to what the graphics card's memory can hold, and counts as 100 while `upscaler` is on | 100 |
+| `motionblur` | **Changed:** off by default; the original's default was on<br>`0` off<br>`1` on | 0 |
+| `screensplash` | Water splashes on the screen<br>`0` off<br>`1` on | 1 |

@@ -34,6 +34,9 @@ extern unsigned int g_SlDisplay_Vulkan;
 extern unsigned int g_SlDisplay_VulkanUsed;
 // Not from the original game: nonzero keeps DXVK's dynamic buffers in cached memory (SlDxvk_Direct3DCreate9)
 extern unsigned int g_SlDisplay_VulkanResizableBar;
+// Not from the original game: nonzero holds each frame until the GPU is ready for it (the <lowlatency> setting,
+// SlFrameLatency.h)
+extern unsigned int g_SlDisplay_LowLatency;
 
 // SlDisplay::Present's data (SlDisplay_Platform_Present): the window IDirect3DDevice9::Present
 // draws to and whether the back buffer flips (no data: the device's own window, flipped)
