@@ -34,14 +34,10 @@
 
 namespace
 {
-	// a plain function render command ({no call, the function, the payload, the block size}) with
-	// the request after it
+	// a plain function render command with the request after it
 	struct PlayMovieCommand
 	{
-		void* m_pCall; // +0x00 (none)
-		void (*m_pFunction)(SlRenderContext&, void*); // +0x04
-		PlayMovieRequest* m_pPayload; // +0x08
-		unsigned int m_size; // +0x0C
+		SlRenderCommand m_command; // +0x00
 		PlayMovieRequest m_payload; // +0x10
 	};
 }
@@ -72,10 +68,10 @@ bool MoviePlayer2::PlayMovie(const char* name, bool loop)
 	const unsigned int size = ((length + 0x14) & ~0xFu) + sizeof(SlRenderCommand);
 	PlayMovieCommand* const command = static_cast<PlayMovieCommand*>(SlRenderer::TaskQueueAlloc(size));
 	PlayMovieRequest* const request = &command->m_payload;
-	command->m_pPayload = request;
-	command->m_size = size;
-	command->m_pCall = 0;
-	command->m_pFunction = &MoviePlayer2::PlayMovie;
+	command->m_command.m_pPayload = request;
+	command->m_command.m_size = size;
+	command->m_command.m_pData = 0;
+	command->m_command.m_function.m_pTask = &MoviePlayer2::PlayMovie;
 	request->m_loop = loop ? 1 : 0;
 	strcpy(request->m_name, name);
 	RenderCommand_Submit(request->m_name);

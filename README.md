@@ -20,12 +20,12 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 | Area | MSBuild projects | Source files | Headers | Functions | Code lines |
 |---|--:|--:|--:|--:|--:|
 | Engine (`ATG\SumoEngine`) | 13 | 149 | 197 | 3,156 | 50,393 |
-| Engine libraries (`ATG\SumoLibraries`) | 19 | 271 | 409 | 3,389 | 103,150 |
-| Game libraries (`Libraries\`) | 13 | 697 | 1,126 | 12,268 | 323,375 |
+| Engine libraries (`ATG\SumoLibraries`) | 19 | 271 | 409 | 3,390 | 103,141 |
+| Game libraries (`Libraries\`) | 13 | 697 | 1,126 | 12,268 | 323,372 |
 | Game (`Game\`) | 1 | 138 | 4 | 34 | 1,980 |
 | External libraries (`ExternalLibraries\`) | 3 | 81 | 28 | 950 | 32,876 |
 | Tools (`Tools\`) | 0 | 1 | 5 | 20 | 238 |
-| **Total** | **49** | **1,337** | **1,769** | **19,817** | **512,012** |
+| **Total** | **49** | **1,337** | **1,769** | **19,818** | **512,000** |
 
 ## Enhancements over the original
 
@@ -93,8 +93,8 @@ Settings marked **new** are not in the original game, and **changed** means the 
 | `texturefilter` | **new.** Anisotropic filtering: 0 as each material asks (the original's), 1 to 4 at least 2×, 4×, 8× and 16× | 4 |
 | `ambientocclusion` | 0 off, 1 on (the original's). **New:** 2 is full size and blurred by depth, and 3 is also more accurate, with a wider reach (GTAO) | 3 |
 | `reflections` | **new.** Scenery and racers reflected in the water: 0 off (the original's), 1 on. Only what is on the screen can be reflected, and a few simple ponds have no reflections | 1 |
-| `antialias` | Anti-aliasing: 0 off, 1 FXAA (the original's). **New:** 2 to 5, roughly in order of quality. 2 is a sharper FXAA, 3 is CMAA, 4 is SMAA that also finds edges from the scene's depth and normals, and 5 is supersampling (the scene drawn at twice the width and height). Supersampling is by far the heaviest, and falls back to FXAA when the graphics card's memory can't hold it. Not used while `upscaler` is on | 4 |
+| `antialias` | Anti-aliasing: 0 off, 1 FXAA (the original's). **New:** 2 to 5, roughly in order of quality. 2 is a sharper FXAA, 3 is CMAA, 4 is SMAA that also finds edges from the scene's depth and normals, and 5 is supersampling (the scene drawn at twice the width and height). Supersampling is by far the heaviest, and falls back to FXAA when the graphics card's memory can't hold it. All of these, 5 included, are ignored while `upscaler` is on | 4 |
 | `upscaler` | **new.** Builds a full-size picture from several smaller frames (see `renderscale`) and smooths edges itself, so it turns `antialias` off. 0 off, 1 AMD FSR and 3 Intel XeSS (both for any brand of graphics card; XeSS is slower on cards that aren't Intel's), 2 NVIDIA DLSS (GeForce RTX only). All need the 64-bit version and `vulkan` 1. FSR is FSR 4 on the AMD cards that AMD supports it on (Radeon RX 6000, 7000 and 9000 and some Ryzen AI processors, with driver 26.10.1 or newer) and FSR 3.1 on all others; `d3d9.log` in `Documents\SART` says which. It needs `amd_fidelityfx_loader_vk.dll` and `amd_fidelityfx_upscaler_vk.dll` next to the executable, and XeSS `libxess.dll`. DLSS comes from the NVIDIA driver: at each start the game asks the driver to look for a newer one, which counts from the next start, and choices made in the NVIDIA app are kept. If the driver has none, put an `nvngx_dlss.dll` next to the executable. When the one chosen can't be used the game runs as with 0, and `d3d9.log` says why | 0 |
-| `renderscale` | **new.** The size the scene is drawn at, in percent of the screen's width and height, from 33 to 100. Lower is faster. The HUD and menus stay at full size. With FSR or DLSS, 67 is Quality, 59 (58 for DLSS) Balanced, 50 Performance and 33 Ultra Performance; XeSS gives the same sizes other names. 100 only smooths edges. With `upscaler` 0 the smaller picture is stretched, which is fastest but blurry. Not used with `antialias` 5 unless `upscaler` is on | 100 |
+| `renderscale` | **new.** The size the scene is drawn at, in percent of the screen's width and height, from 33 to 100. Lower is faster. The HUD and menus stay at full size. With FSR or DLSS, 67 is Quality, 59 (58 for DLSS) Balanced, 50 Performance and 33 Ultra Performance; XeSS gives the same sizes other names. 100 only smooths edges. With `upscaler` 0 the smaller picture is stretched, which is fastest but blurry. The one case where this setting is ignored is `upscaler` 0 with `antialias` 5 (supersampling), which has its own scene size | 100 |
 | `motionblur` | 0 off, 1 on. **Changed:** off by default; the original's default was on | 0 |
 | `screensplash` | Water splashes on the screen: 0 off, 1 on | 1 |
