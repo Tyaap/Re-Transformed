@@ -40,7 +40,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **AMD FSR 4 and 3.1, NVIDIA DLSS and Intel XeSS upscaling.** Off by default. Requires the 64-bit version with the Vulkan renderer enabled.
 - **More detail.** Finer water, and the full track and detailed cars in split screen.
 - **Any screen shape.** The HUD, menus and movies fit 4:3, 16:10, ultrawide and other screens without being cut off or stretched, in split screen too.
-- **40 original bugs fixed.** Crashes, memory corruption, stunt inputs getting stuck, lens flares missing the sun, detail settings that did nothing, and more.
+- **40 bugs fixed.** Crashes, memory corruption, stunt inputs getting stuck, lens flares missing the sun, detail settings that did nothing, and more.
 - **Skip the intro.** Go straight to the game, without the logos and attract movies.
 
 Needs Windows 10 or 11.
