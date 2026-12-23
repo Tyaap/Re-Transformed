@@ -56,6 +56,7 @@ appear in both. Of its 351 notes, 17 turned out not to be bugs of the original a
 | Water buffers freed while the water thread may still draw with them | `Water13Renderable_OnUnregisterData` | seen in `enhanced` only | cc41bb1 |
 | Crash at 0x00817BD5 while booting: a finished file read with no resource entry stores `m_failed` through null. A rare race: crashes at 0.40, 0.48 and 0.55 s, then no hit in some 40 runs | `ResourceLoadEvent::OnEvent` 0x00817B30 | **seen** | `ResourceHandlerGeneric.cpp` |
 | Camera name copies 32 bytes whatever its length | `SlCameraBase` 0x004BE684 | code | `SlCameraBase.cpp` |
+| Division by 0 with an occluder size of 0 | `SeInstanceLensFlareNode::TestOcclusion` 0x00533840 | code | `SeLensFlareNode.cpp` |
 | Heap overflow when a friends leaderboard brings back more than 101 rows | `NetBoardsReadFriends::OnEntriesDownloaded` 0x004ED190 | code | 2026-12-23, "fix first" |
 | Null read when a network message names a racer that is not there | `Race_GameTypeBarriers::BarrierCollision` 0x007AA85E | code | 2026-12-23, "fix first" |
 | A lobby name over 55 characters from another machine is written past its buffer, in the whole read and in the single property's | `NetMatchOptionsState::Read` 0x004709D6 and its property read | code | 2026-12-23, "fix first" |
