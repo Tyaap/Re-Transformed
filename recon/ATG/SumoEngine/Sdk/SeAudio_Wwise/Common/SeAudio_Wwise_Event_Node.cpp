@@ -11,7 +11,6 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeAudio_Wwise_Event_Node.h"
-#include "SeAudio_Wwise_ParamControlCallBack.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeAudio_Wwise_Listener_Node.h"

@@ -1286,7 +1286,7 @@ void Racer::SendNetMessage_Respot(const SlSimdMath::SlVector4& position, const S
 	SumoNet::NetMessage* const message = factory->CreateMessage(RaceNetMessageFactory::kMessage_RespotRacer);
 	if (message != 0)
 	{
-		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+		static_cast<NetMessage_RespotRacer*>(message)->SetRacerIndex(m_index);
 		static_cast<NetMessage_RespotRacer*>(message)->SetParameters(position, forward, up, speed, snap, flags, line, reason);
 		RaceNetDebugPrintf("Sending respot message for racer %i...\n", m_index);
 		sender->SendMessage(message, 0);
@@ -1317,8 +1317,8 @@ void Racer::SendPerformStuntMessage(int direction)
 	SumoNet::NetMessage* const message = factory->CreateMessage(RaceNetMessageFactory::kMessage_PerformStunt);
 	if (message != 0)
 	{
-		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
-		static_cast<NetMessage_PerformStunt*>(message)->SetStunt(direction);
+		static_cast<NetMessage_PerformStunt*>(message)->SetRacerIndex(m_index);
+		static_cast<NetMessage_PerformStunt*>(message)->SetDirection(direction);
 		RaceNetDebugPrintf("Sending perform stunt message...\n");
 		sender->SendMessage(message, 0);
 	}
@@ -1335,7 +1335,7 @@ void Racer::SendStartBoostLevel(int level)
 	SumoNet::NetMessage* const message = factory->CreateMessage(RaceNetMessageFactory::kMessage_StartBoostLevel);
 	if (message != 0)
 	{
-		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+		static_cast<NetMessage_StartBoostLevel*>(message)->SetRacerIndex(m_index);
 		static_cast<NetMessage_StartBoostLevel*>(message)->SetBoostLevel(level);
 		RaceNetDebugPrintf("Sending start boost level (%d) message...\n", level);
 		sender->SendMessage(message, 0);
@@ -3260,7 +3260,7 @@ void Racer::SendNetMessage_ChangeNavLine(Siff::NavData::NavRacingLine* line, int
 	}
 	const int index = Siff::NavData::Navigation::s_pNavigation->GetRacingLineIndex(line);
 	static_cast<NetMessage_ChangeNavLine*>(message)->SetNavLineIndex(index);
-	static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+	static_cast<NetMessage_ChangeNavLine*>(message)->SetRacerIndex(m_index);
 	static_cast<NetMessage_ChangeNavLine*>(message)->m_linePoint = value;
 	RaceNetDebugPrintf("Sending racer change nav line message for racer %d (%d:%d)...\n", m_index, index, value);
 	sender->SendMessage(message, 0);

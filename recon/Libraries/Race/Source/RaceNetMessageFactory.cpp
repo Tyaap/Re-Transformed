@@ -30,12 +30,6 @@
 #include "VehicleAudioTweaks.h"
 #include <new>
 
-namespace
-{
-	// the size of a SumoNet::NetMessage
-	const unsigned int kNetMessageSize = sizeof(SumoNet::NetMessage);
-}
-
 // every message slot is free again (the memory stays).
 void RaceNetMessageFactory::ResetBuffers()
 {
@@ -177,7 +171,7 @@ RaceNetMessageFactory::RaceNetMessageFactory()
 		switch (messageType)
 		{
 		case kMessage_FillWater:
-			slot->m_pMemory = MemAlloc(kNetMessageSize);
+			slot->m_pMemory = MemAlloc(sizeof(SumoNet::NetMessage));
 			break;
 		case kMessage_LaunchWeapon:
 			slot->m_pMemory = MemAlloc(sizeof(NetMessage_LaunchWeapon));

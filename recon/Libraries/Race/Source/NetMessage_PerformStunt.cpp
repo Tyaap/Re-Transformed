@@ -1,4 +1,3 @@
-// GetStunt is also called by RaceNetworkManager on the type 0x20 message (NetMessage_StartBoostLevel).
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMessage_PerformStunt.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
@@ -29,15 +28,15 @@ void NetMessage_PerformStunt::Read(SumoNet::NetInPacket& packet)
 	m_stuntPlusOne = packet.Read(kStuntBits);
 }
 
-// the value is stored one higher than the stunt it stands for, so -1 fits the unsigned field
-int NetMessage_PerformStunt::GetStunt() const
+// the value is stored one higher than the direction it stands for, so -1 fits the unsigned field
+void NetMessage_PerformStunt::SetDirection(int direction)
 {
-	return m_stuntPlusOne - 1;
+	m_stuntPlusOne = direction + 1;
 }
 
-void NetMessage_PerformStunt::SetStunt(int stunt)
+int NetMessage_PerformStunt::GetDirection() const
 {
-	m_stuntPlusOne = stunt + 1;
+	return m_stuntPlusOne - 1;
 }
 
 NetMessage_PerformStunt::~NetMessage_PerformStunt()

@@ -134,6 +134,30 @@ void SlSceneForwardRenderTask::Process(SlRenderContext& context, SlSceneManager*
 	SlDisplay::EndScene(context, 0);
 }
 
+// drops both render targets (assigns an empty pointer to each)
+void SlSceneForwardRenderTask::ReleaseRenderTargetsForResize()
+{
+	m_renderTarget.m_colour[0].m_texture = SlResPtr<SlTexture>();
+	m_renderTarget.m_depth = SlResPtr<SlTexture>();
+}
+
+void SlSceneForwardRenderTask::SetTargets(SlRenderContext&, const SlResPtr<SlTexture>& colour, const SlResPtr<SlTexture>& depth)
+{
+	m_renderTarget.m_colour[0].m_texture = colour;
+	m_renderTarget.m_depth = depth;
+	// the texture's full words, stored as the viewport's halves
+	const unsigned int width = colour->m_width;
+	const unsigned int height = colour->m_height;
+	m_viewport.m_x = 0;
+	m_viewport.m_y = 0;
+	m_viewport.m_width = width;
+	m_viewport.m_height = height;
+	m_viewport.m_scissorX = 0;
+	m_viewport.m_scissorY = 0;
+	m_viewport.m_scissorWidth = width;
+	m_viewport.m_scissorHeight = height;
+}
+
 // draws into the given colour target (flags 3) and depth target with the models of the mask
 // 0x1C, gather flags 1, blending off and the colour, depth and stencil state bits as the forward
 // render-all task sets them, nothing cleared, and the viewport and scissor over the colour texture.

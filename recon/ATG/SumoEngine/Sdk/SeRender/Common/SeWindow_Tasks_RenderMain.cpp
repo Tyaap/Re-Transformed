@@ -140,7 +140,7 @@ void SeWindowNode::ReleaseDeferredTaskTargets(SlRenderContext&)
 	m_copyToColourTask->ReleaseRenderTargetsForResize();
 	m_unlitModelsTask->ReleaseRenderTargetsForResize();
 	m_fogTask->ReleaseRenderTargetsForResize();
-	static_cast<SlSceneUnlitModelsTask*>(m_screenLastTask.Get())->ReleaseRenderTargetsForResize();
+	static_cast<SlSceneForwardRenderTask*>(m_screenLastTask.Get())->ReleaseRenderTargetsForResize();
 	if (m_pssmMaskTask.Get() != 0)
 	{
 		m_pssmMaskTask->ReleaseRenderTargetsForResize();
@@ -169,9 +169,9 @@ void SeWindowNode::SetDeferredTaskTargets(SlRenderContext& context, SlResPtr<SlT
 	{
 		static_cast<SlSceneDOFTask*>(m_dofTask.Get())->SetTargets(context, colour, depth, colour);
 	}
-	SlSceneTask* const last = m_screenLastTask.Get();
-	static_cast<SlSceneForwardRenderTask*>(last)->m_sampler6Texture = copy;
-	static_cast<SlSceneUnlitModelsTask*>(last)->SetTargets(context, colour, depth);
+	SlSceneForwardRenderTask* const last = static_cast<SlSceneForwardRenderTask*>(m_screenLastTask.Get());
+	last->m_sampler6Texture = copy;
+	last->SetTargets(context, colour, depth);
 	if (m_pssmMaskTask.Get() != 0)
 	{
 		m_pssmMaskTask->SetTargets(context, shadowMask, depth, gBuffer3);

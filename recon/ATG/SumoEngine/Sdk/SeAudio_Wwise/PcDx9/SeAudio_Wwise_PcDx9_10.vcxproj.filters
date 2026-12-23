@@ -57,9 +57,6 @@
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Listener_Node.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_ParamControlCallBack.h">
-      <Filter>Common</Filter>
-    </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_SoundBank_Node.h">
       <Filter>Common</Filter>
     </ClInclude>

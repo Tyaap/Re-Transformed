@@ -58,6 +58,16 @@ void NetMessage_ChangeNavLine::Read(SumoNet::NetInPacket& packet)
 	}
 }
 
+void NetMessage_ChangeNavLine::SetRacerIndex(int index)
+{
+	m_racerId = index;
+}
+
+int NetMessage_ChangeNavLine::GetRacerIndex()
+{
+	return m_racerId;
+}
+
 void NetMessage_ChangeNavLine::SetNavLineIndex(int navLineIndex)
 {
 	m_navLineIndex = navLineIndex;

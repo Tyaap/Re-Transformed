@@ -9,7 +9,7 @@
 #include "SeAudio_WwiseManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeAudio_Wwise_Event_Node.h"
-#include "SeAudio_Wwise_ParamControlCallBack.h"
+#include "SoundParamCallBack.h"
 #include "SeAudio_Event_ParamControl.h"
 
 // The editor attribute tables of the classes above: each AddChild names a member, gives its data type (SeDataType: a
@@ -81,8 +81,8 @@ void SeAudio_Wwise_ParamControl_DefinitionNode::OnRegisterAttributes(SeAttribute
 
 int SeAudio_Wwise_ParamControl_InstanceNode::OnCreatedObjectFromFile()
 {
-	m_pCallBack = new SeAudio_Wwise_ParamControlCallBack();
-	static_cast<SeAudio_Wwise_ParamControlCallBack*>(m_pCallBack.Get())->m_pNode = this;
+	m_pCallBack = new SoundParamCallBack();
+	static_cast<SoundParamCallBack*>(m_pCallBack.Get())->m_pNode = this;
 	const char* name = GetName();
 	unsigned int hash = kFnvOffsetBasis;
 	for (; *name != '\0'; ++name)

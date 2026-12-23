@@ -23,7 +23,7 @@
 #include "SlPhysics/Common/Shared/CarArcadeDrift.h"
 #include "RacerParams.h"
 #include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
-#include "Libraries/Race/Source/RacingGame/WaterSurfaceSample.h"
+#include "Libraries/Water/Common/WaterTrailTypes.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SeCore/Common/SeTickRate.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"

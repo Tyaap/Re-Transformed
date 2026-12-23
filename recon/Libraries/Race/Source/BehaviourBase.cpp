@@ -147,7 +147,7 @@ void BehaviourAIBase::OnMsg(Message* message)
 	switch (message->m_id)
 	{
 	case MSG_SET_AI_CATCHUP:
-		m_pAimTarget = message->m_catchup.m_pAbilities;
+		m_pAbilities = message->m_catchup.m_pAbilities;
 		break;
 	case MSG_SET_AI_WEAPONTRACKING:
 		if (arm->m_pFollowRacer != 0)
@@ -417,7 +417,7 @@ void BehaviourAIBase::OnEnter()
 	m_rollDelay = RandGame.genrand_f32() * 10.0f + 10.0f;
 
 	const float spread = RandGame.genrand_f32() * 6.0f - 3.0f;
-	m_pAimTarget = 0;
+	m_pAbilities = 0;
 	m_lineOffsetDirty = 1;
 	m_nextB = spread;
 	m_nextA = spread;

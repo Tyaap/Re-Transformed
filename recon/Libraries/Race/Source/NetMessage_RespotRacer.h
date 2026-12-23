@@ -14,6 +14,8 @@ public:
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x007073D0
 
 	NetMessage_RespotRacer();  // 0x007072A0
+	void SetRacerIndex(unsigned int);
+	int GetRacerIndex();  // 0x00707470 folded into SeNodeBase::GetFileClassSize on PC
 	void SetParameters(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float, bool, unsigned int, int, unsigned int);  // 0x00707480
 	void GetParameters(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float&, bool&, unsigned int&, int&, unsigned int&);  // 0x00707510
 

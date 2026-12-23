@@ -69,6 +69,16 @@ void NetMessage_RespotRacer::Read(SumoNet::NetInPacket& packet)
 	m_driveMode = packet.Read(0, eDriveMode_Any);
 }
 
+void NetMessage_RespotRacer::SetRacerIndex(unsigned int index)
+{
+	m_racerId = index;
+}
+
+int NetMessage_RespotRacer::GetRacerIndex()
+{
+	return m_racerId;
+}
+
 void NetMessage_RespotRacer::SetParameters(const SlVector4& position, const SlVector4& forward, const SlVector4& up,
 	float speed, bool flag, unsigned int respotType, int value,
 	unsigned int driveMode)

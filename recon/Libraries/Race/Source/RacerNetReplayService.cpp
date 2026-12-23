@@ -12,7 +12,7 @@ namespace
 	// seconds taken off the replay clock by Rewind (RaceNetReplay::Rewind takes 10000 ms off its own)
 	const double kRewindSeconds = 10.0;
 
-	// the size and alignment passed to the allocator for the network method
+	// the alignment passed to the allocator for the network method
 	const unsigned int kNetworkMethodAlignment = 16;
 }
 

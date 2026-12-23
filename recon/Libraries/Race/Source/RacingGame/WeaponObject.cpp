@@ -2401,22 +2401,22 @@ void WeaponObject::RessolveCollisionForObject(const SlCollisionPoint* point, con
 	const SlBody* const body = object->GetAsPhysicsBody();
 	if (body == 0)
 	{
-		WeaponObjectCollision* const other = static_cast<WeaponObjectCollision*>(object->m_pListener);
-		if (other == 0 || other == &m_collision)
+		SlCollisionListener* const listener = object->m_pListener;
+		if (listener == 0 || listener == &m_collision)
 		{
 			return;
 		}
 		const unsigned int flags = object->m_pShape->m_collisionType;
 		if ((flags & 0x80) != 0)
 		{
-			RessolveCollisionWithWeapon(other);
+			RessolveCollisionWithWeapon(static_cast<WeaponObjectCollision*>(listener));
 			return;
 		}
 		if ((flags & 0x1000) == 0)
 		{
 			return;
 		}
-		TriggerPhantomCollisionListener* const trigger = reinterpret_cast<TriggerPhantomCollisionListener*>(other);
+		TriggerPhantomCollisionListener* const trigger = static_cast<TriggerPhantomCollisionListener*>(listener);
 		const int type = m_type;
 		if (type == KWPN_RC_HOMING_MISSILE)
 		{

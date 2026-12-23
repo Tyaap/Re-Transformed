@@ -98,7 +98,6 @@
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Environment_Node.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Event_Node.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Listener_Node.h" />
-    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_ParamControlCallBack.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_SoundBank_Node.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_WwiseEnvironmentTypes.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_WwiseEventList.h" />

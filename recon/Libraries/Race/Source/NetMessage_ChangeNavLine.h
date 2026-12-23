@@ -13,6 +13,8 @@ public:
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x00707220
 
 	NetMessage_ChangeNavLine(RaceNetMessageFactory::EMessageType messageType);  // 0x00707180
+	void SetRacerIndex(int);
+	int GetRacerIndex();  // 0x00707470 folded into SeNodeBase::GetFileClassSize on PC
 	int GetNavLineIndex();  // 0x007FB300
 	NetCollidable::NetCollidableObject* GetWeapon();  // 0x007FB5C0
 	int GetLinePoint();  // 0x007B02A0

@@ -18,7 +18,7 @@ public:
 	virtual void EndEffect(GameEffectAnimation*, int) override; // 0x007F85D0
 
 	WeaponObject_Firework();  // 0x007F8670
-	void SetupTrail(SeInstanceEntityNode*, const char*, const char*, SePtr<SeInstanceNodeVapourTrail>&, float);  // 0x007F87D0
+	void SetupTrail(SeInstanceTransformNode*, const char*, const char*, SePtr<SeInstanceNodeVapourTrail>&, float);  // 0x007F87D0
 
 	GameEffectParticleSystem* m_pParticles; // +0x360
 	SePtr<SeInstanceTransformNode> m_pRocketNode; // +0x364

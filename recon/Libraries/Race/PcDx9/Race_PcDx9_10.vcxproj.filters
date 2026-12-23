@@ -2889,9 +2889,6 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\AIWeaponsManager.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\AIWobbleParams.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\AllStarCoinManager.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
@@ -3502,9 +3499,6 @@
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaterSplashAudio.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaterSurfaceSample.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaveCar.h">

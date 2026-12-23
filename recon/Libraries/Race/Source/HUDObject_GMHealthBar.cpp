@@ -326,6 +326,14 @@ namespace HUD
 		ToolSceneManager()->SetObjectKeyframeByHash(bar, kKeyframe_A, kKeyframe_C, size, true);
 	}
 
+	void HUDObject_GMBadnickHealth::SetBarSize(float size)
+	{
+		if (m_on != 0)
+		{
+			m_barSize = size;
+		}
+	}
+
 	void HUDObject_GMBadnickHealth::SetIcon(unsigned int texture)
 	{
 		const unsigned int icon = g_HUDObjectNames[HUD::HUD_OBJ_ICON_02].m_hashes[m_viewColumn];

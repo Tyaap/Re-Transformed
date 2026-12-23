@@ -11,7 +11,6 @@
 
 namespace SumoNetBoardsSteam
 {
-	const unsigned int kRecordSize = 144;
 	const int kDetailCount = 10;
 	// a download reads up to 0x20 details into a 0x20-int buffer and keeps the first 10 (every reader
 	// has a 0x80-byte buffer and copies 10).

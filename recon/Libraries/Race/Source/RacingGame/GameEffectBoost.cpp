@@ -248,7 +248,7 @@ void GameEffectBoost::UpdateBoostSpeedLines()
 // The speed lines sit on the racer's camera.
 void GameEffectBoost::FollowRacer()
 {
-	SeInstanceEntityNode* const lines = m_speedLines.Get();
+	SeInstanceTransformNode* const lines = m_speedLines.Get();
 	if (m_pRacer == 0 || lines == 0)
 	{
 		return;
@@ -279,7 +279,7 @@ void GameEffectBoost::Destroy()
 	if (m_speedLines.Get() != 0)
 	{
 		m_speedLines->RemoveFromGraph(1);
-		m_speedLines = static_cast<SeInstanceEntityNode*>(0);
+		m_speedLines = static_cast<SeInstanceTransformNode*>(0);
 	}
 	if (m_car.m_slipstream.Get() != 0)
 	{
@@ -470,7 +470,7 @@ void GameEffectBoost::InitBoostSpeedLines()
 		if (m_speedLines.Get() == 0 && text.FindFirst("cone_speed_01") >= 0)
 		{
 			const SePtr<SeDefinitionNode> lineDefinition = SePtr<SeGraphNode>(child);
-			m_speedLines = SePtr<SeInstanceEntityNode>(static_cast<SeInstanceEntityNode*>(lineDefinition->Instance(0, 0, 1).Get()));
+			m_speedLines = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(lineDefinition->Instance(0, 0, 1).Get()));
 			if (m_speedLines.Get() != 0)
 			{
 				m_speedLines.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
