@@ -36,6 +36,7 @@
 #include "eVehicleTypes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <intrin.h>
 #include <string.h>
 #include <new>
 #include <math.h>
@@ -119,9 +120,9 @@ void RacerCollisionListener::Reset(unsigned int full)
 	m_sinceContact = 0.0f;
 	m_contactTime = 0.0f;
 
-	// clear all eight normals: zero the first, then let a forward copy spread it
+	// clear all eight normals: zero the first, then let a forward copy, dword by dword, spread it
 	SlSimdMath::SlVec::Zero().Store(m_normals[0]);
-	memcpy(&m_normals[1], &m_normals[0], 7 * sizeof(SlSimdMath::SlVector4));   // spreads the zero forward
+	__movsd(reinterpret_cast<unsigned long*>(&m_normals[1]), reinterpret_cast<const unsigned long*>(&m_normals[0]), 7 * sizeof(SlSimdMath::SlVector4) / 4);
 	m_numNormals = 0;
 }
 
