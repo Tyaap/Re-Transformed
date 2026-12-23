@@ -14,6 +14,7 @@ These can be reached in normal play or with ordinary data, and are not fixed in 
 | Where | What happens | Reached | Fix |
 |---|---|---|---|
 | `NetBoardsReadFriends::OnEntriesDownloaded` 0x004ED190 | **Heap overflow.** The friends leaderboard has room for 101 rows, but the loop runs over every row Steam returns (0x004ED2D0). Row 102's name overwrites the row count that the loop tests, so the writes go on past the object, most likely until a crash. | The friends view of a board on which more than 101 rows come back (the player and friends). | stop at 101 rows |
+| `Race_GameTypeBarriers::BarrierCollision` 0x007AA85E | **Null read.** The racer named in a network message is used with no test that it exists. | Another machine decides. | leave when `GetCar` gives 0 |
 | `NetMatchOptionsState::Read` 0x004709D6 | **Overflow from the network.** A lobby name's length is 6 bits (up to 63) and the buffer has 56 bytes: up to 8 bytes sent by another machine are written past it. | Another machine decides. | refuse or cut lengths over 55 |
 | `SeInstanceSplineNode::OnChildRemoveFromGraph` 0x00572C40 | **Heap overflow.** The `memmove` length is `size * 4 - next` bytes: up to `3 * index - 1` bytes are written past the array's elements. | Removing any spline point but the first and last. Harms only when the array has no spare room. | `(size - next) * sizeof(pointer)` |
 | Tilt, `HostUpdate` 0x007943CB, then `Spawn` | **Read before an array.** A signed random byte gives a negative spawn point, which `m_spawnNodes[point]` then uses as an object pointer. | About half of the host's draws, with two or more spawn points. | an unsigned draw |
@@ -28,6 +29,12 @@ These can be reached in normal play or with ordinary data, and are not fixed in 
 
 | Where | What happens | Write? |
 |---|---|---|
+| `t2DSysMap::ReAlloc` 0x004A1833 | **Heap overflow** when the menu texture list shrinks: at least 8 KB goes into a buffer whose size leaves out the 8 bytes of an entry and takes the step off twice. Needs more than 1024 textures at once, then fewer than 1024. | yes |
+| `SlTiltSensor_Platform::StoreSensorProperty` 0x0061584A | The device's name is the format string of a `sprintf` into 1024 bytes: a `%` in it reads or writes at random, and nothing limits the length. | yes |
+| `RaceApp_FrontEndManager::UpdateMenu_StartGame` 0x00660FF0 | A car index equal to the list's size gets through, and the entry past the end is used. | no |
+| `SlTouchPad_Platform::UpdateTouchDatabase` 0x0061312B | Looks at as many entries of a touch batch as there are touches held, however few the batch has. | no |
+| `SlStringT::IntSprintf` 0x00604624 | A format that ends in `%` is read past its end. None is known. | no |
+| `AnimationManager::CreateAnimStateDefsFor` 0x007D3D10 | The Reaction row has no end mark, so it runs on into the next row of the table. It stops there. | no |
 | `cMenuHelper::SetDetails` 0x0074D0C9 | Two bytes for each space into `lines[100]`: long titles with many spaces overflow the stack. | yes |
 | `HUDObject_NameTagGroup::SetParams` 0x00713616 | `used[10]` is indexed by the caller's count. | yes |
 | `CarRollingRoad::DoRollingRoad` 0x004D8D42 | Stores a distance with no test of the capacity. | yes |
@@ -64,6 +71,7 @@ These can be reached in normal play or with ordinary data, and are not fixed in 
 | Where | What happens |
 |---|---|
 | `SlStringT::IntAssign` 0x0060342F | Assigning a string a part of itself reads the old buffer after freeing it, when it must grow. |
+| `SlStringT::SetSubString` 0x00604022 | The same, always. The only caller passes another string, so it does not happen today. |
 | `SeWindowManager::DestroyActiveWindows_Task` 0x0055DFA4 | One of two deleted lists keeps its pointer: a second call frees it again. |
 | `SlDecompBatch_MuxFile::Event` 0x00418570 | Goes on after destroying itself. It has just taken a reference, so this branch looks unreachable. |
 | `cTimeAttackSelect::SetupSpectreMetaData` 0x00872762 | Frees an array (made at 0x008728BA) as a single object. Harmless as long as the allocator ignores that flag. |
@@ -91,12 +99,14 @@ The water's two races are fixed in `enhanced` (part 7).
 | `SlThreadGateBank_Platform::Wait` 0x00605E10 | Waits a second time after using up the signal. It may hang; the intent is not clear. |
 | `Race_GameTypeVersus::InitVersusRacers` 0x007698E0 | Divides by 0 when there are no AI racers: a crash. |
 | `Race_GameTypeConga::ResetCounters` 0x00783DC3 | Shifts by -1 for empty chain slots: on x86 this sets bit 31. |
+| `SlMemoryManager_SmallBlockElement::Clear` 0x0041F001 | Writes on without end for a pool with no blocks. No pool in the table of the game is empty. |
+| `SumoNetStats_SendNextTest` 0x00484689 | Shifts by 32 when it draws 32 bits: on x86 it then sends 0. Test code. |
 | `SlInputDevice` | Shifts by 32 to 34: on x86 the masks repeat. |
 | `SumoNetVoiceSteam.cpp` 0x004840D0 | A struct and a pointer go to `%llx` in a log line. |
 
 ## 6. Null pointers
 
-101 places, none seen to crash but the one fixed in part 7 (`ResourceHandlerGeneric.cpp`). Most need a race with no cars,
+111 places, none seen to crash but the one fixed in part 7 (`ResourceHandlerGeneric.cpp`). Most need a race with no cars,
 an index out of range or a buffer whose lock failed, so they are unlikely in play. More likely ones: `SlGamepadVirtual_Platform`
 (no touch screen), `cTitleScreen` (an empty pad slot), `GamePause` and the difficulty screen (no profile),
 `SlAudio_Wwise_AkIOHookAsync` (a missing sound file) and `ServiceFactory` (an unknown service).
@@ -112,10 +122,13 @@ an index out of range or a buffer whose lock failed, so they are unlikely in pla
 | `BehaviourAICarArena.cpp:257`<br>`BehaviourAICarArena::UpdateSteeringTarget` 00837F50 | `target = SlVec(other->GetPhysPosition());` dereferences `other`, which line 256 sets to 0 for an invalid index (`... ? 0 : RaceHandler::m_ppCar[index]`), with no null test. | read | no |
 | `BehaviourRollingStartBoat.cpp:44`<br>`BehaviourRollingStartBoat::OnUpdate` 0082FF20 | `m_pBoostStart->Update();` in OnUpdate with no null test, while UpdateControls (line 65) and OnExit (line 134) test `m_pBoostStart`; `m_pBoostStart` is only set in OnEnter (line 107), so OnUpdate can run with it null (suspicion). | read | no |
 | `BoatShadow.cpp:106`<br>`BoatShadowRenderable::Render` 008A3890 | `SlRenderState* const state = m_material->m_stateCount != 0 ? m_material->m_pStates : 0;` then `SlRenderStateManager::PushState(context, *state, 1);` dereferences it unchecked; the same unchecked `state->m_masks[0]` at line 445 (Create) when m_stateCount is 0 | same code | no |
+| `CameoAttackerFollowTrack.cpp:160`<br>`CameoBehaviourAttackerFollowTrack::OnUpdate` 0082CEB0 | `CopyMatrix(world, animator->m_world)` dereferences `animator` (set from `held.Get()` at line 157) with no null test; the only null test on it is `if (animator != 0)` at line 170, and ResetAnimatorLocators line 89 treats the same pointer as nullable. **0082CFDD tests it, 0082CFEB reads it all the same.** | read | no |
 | `cScoreBoards.cpp:192`<br>`ScoreBoardsBase::GetInfo` 008190A0 | GetInfo: for a board outside 0..2 `record` stays 0 (lines 179-190) and `record->m_globalRank` dereferences it; HasGameClip (line 226 `record->m_flags`) has the same null dereference | same code | ? |
+| `cStartGame.cpp:607`<br>`cStartGame::WorldTourStart` 008C4F10 | the loop sets table = 0 after every miss (line 607) and nothing checks it after the loop, so line 609 `maxAI = static_cast<unsigned int>(table->m_numberRounds);` dereferences null when no sheet name matches **008C51BB.** | read | no |
 | `cTitleScreen.cpp:593`<br>`cTitleScreen::SelectInputDevice` 007542A0 | `menu->GetType()` on `g_InputDevicesByPad[other]` with no null test, while PreUpdate (lines 427-428) continues past null entries; line 583 has the same unguarded `SetKeyboard(0)` call. | same code | no |
 | `cVerticalMenuHelper.cpp:838`<br>`cVerticalMenuHelper::SetOption` 0074C2E0 | SetOption calls m_pAreas->AddArea with no null test, while its Toggle and Slider branches test m_pAreas != 0 (lines 854, 870) (suspected null dereference) | read | ? |
 | `cVerticalMenuHelper.cpp:886`<br>`cVerticalMenuHelper::SetOption` 0074C2E0 | SetOption tests m_pTouchHelper but then calls m_pAreas->AddArea (line 889), so a set helper with no area list dereferences null (suspected) **0074C5DD.** | read | ? |
+| `cWorldTourSelectEvent.cpp:2164`<br>`cWorldTourSelectEvent::Setup3dScene` 00805A40 | `const unsigned int mode = chapter->m_nodes[...].m_pEvent->m_eventType;` dereferences m_pEvent with no null test; the guard at 2162 checks only m_islandType == Event and m_unlocked, while the same field is null-tested at 732 (`node->m_pEvent != 0`) and 1818 (`node->m_pEvent != 0`) **0080B935, in Update.** | read | no |
 | `Doppelganger.cpp:222`<br>`Doppelganger::SetVisibility` 008D2EB0 | SetVisibility: the ternary yields 0 when i is past m_iNumCarsInRace (or m_ppCar is null), and line 225 then dereferences it unconditionally (`const unsigned int mask = racer->m_renderMask;`), so a null racer is read. | same code | no |
 | `GameAudioManager.cpp:1785`<br>`GameAudioManager::Update` 006F3D80 | `sound->m_allowRetrigger = 0;` dereferences sound outside the `if (sound != 0)` block at 1779-1784 that guards the same pointer; a null manager crashes here. | read | no |
 | `GameAudioManager.cpp:259`<br>`GameAudioManager::GetTrackMarker` 006EFDD0 | `return static_cast<Siff::NavData::NavWaypoint*>(0)->FindTrackMarker(type) != 0;` runs when link->m_pFrom is null and link->m_pTo is not; it calls FindTrackMarker on a null waypoint instead of on link->m_pTo, which the `if (link->m_pTo != 0)` at line 257 just checked. | same code | no |
@@ -126,6 +139,8 @@ an index out of range or a buffer whose lock failed, so they are unlikely in pla
 | `GamePause.cpp:599`<br>`PauseHandler::ShowControllerConfig` 00724470 | `racer->m_pUser->m_controlOptions.m_advanced` is read with no user null test (the test at 586 covers only the pointers branch) | read | no |
 | `GamePause.cpp:759`<br>`PauseHandler::OnAudioOptionInit` 007248E0 | `m_pushToTalk = g_ASNProfile->m_pushToTalk;` dereferences g_ASNProfile before the null test at 761 (`if (g_ASNProfile != 0)`) | same code | no |
 | `GameStateManageRaceEnd.cpp:213`<br>`GameState_ManageRaceEnd::OnUpdate` 0082BC70 | `if (RaceHandler::GetCar(i)->IsHumanControlled() && ...)` dereferences the GetCar result unguarded, while 237 (`Racer* const racer = RaceHandler::GetCar(i);` then `if (racer != 0)`) and 310 treat the same call as nullable | read | no |
+| `GameStatePostResults.cpp:296`<br>`GameState_PostResults::OnExit`  | OnExit: g_ASNProfile->OnSave() has no null test; OnUpdate line 199 checks g_ASNProfile != 0 before use **00818542, shared with the online version.** | read | no |
+| `GameStateShowRewardEarned.cpp:1228`<br>`GameState_ShowRewardEarned::OnUpdate` 00820F60 | `racer->m_experience` is used outside the `if (racer != 0)` block that starts at line 1203, and `racer` can be 0 from `RaceHandler::GetCar` (line 1202). **00822529.** | read | no |
 | `GameStateShowSelectDifficulty.cpp:154`<br>`GameState_ShowSelectDifficulty::TouchMenu_AreaReleased` 008299C0 | and :165 dereference `g_ASNProfile->m_allStarClass` with no `g_ASNProfile != 0` test, while lines 74, 394 and 435 test g_ASNProfile before use (suspected: null when no profile is loaded) | read | no |
 | `GenericWeaponEffect.cpp:283`<br>`GenericWeaponEffectSlot::Stop` 007D9A50 | Stop(): the guard at line 278 passes when effect == 0 but m_node is set, so `case kKind_Model: effect->m_linger = 2.0f;` (line 285) dereferences null | read | no |
 | `ItemAllocation.cpp:154`<br>`ItemAllocation::GetNumActiveWeapons` 00491F40 | `Racer* racer = 0;` stays null when `i >= RaceHandler::m_iNumCarsInRace` or `m_ppCar == 0` (lines 155-158), and lines 160-162 then dereference it (`racer->m_services`) with no null test | read | no |
@@ -141,7 +156,10 @@ an index out of range or a buffer whose lock failed, so they are unlikely in pla
 | `Race_GameType_PursuitVehicle.cpp:1493`<br>`PursuitVehicle::SetStartPos` 008937D0 | `first` is 0 when there are no cars (line 1491 ternary yields 0), then `position = first->GetPhysPosition();` dereferences it with no test (possible; depends on callers) | read | ? |
 | `Race_GameType_RingRace.cpp:281`<br>`Race_GameTypeRingRace::AddRing` 00788990 | AddRing: car is 0 when m_ppCar is 0 or m_iNumCarsInRace <= 0 (the ternary yields 0), yet line 282 reads car->m_driveMode with no test | read | ? |
 | `Race_GameType_RingRace.cpp:467`<br>`Race_GameTypeRingRace::AddRingsBetween` 00789310 | AddRingsBetween: same pattern; car may be 0 (line 467 ternary) and line 468 reads car->m_driveMode unguarded | read | ? |
+| `Race_GameType_RingRace.cpp:866`<br>`Race_GameTypeRingRace::ModeUpdate` 00789F70 | ModeUpdate: startLine (lines 866, 870) and finishGate (lines 879, 883) are dereferenced with no null test; SetupRings creates them only when a definition is found, and line 874 tests first != -1 but not these pointers **0078A76D for the finish gate; the start line is the same code.** | read | no |
+| `Race_GameTypeBarriers.cpp:372`<br>`Race_GameTypeBarriers::BarrierCollision` 007AA710 | `Racer* const racer = RaceHandler::GetCar(racerId);` is used at 373 (`racer->m_statusController`) with no null test; RaceEventInterface (226) and CheckBarrierHitByWeapon (150-151) both test GetCar for 0. **007AA85E.** | read | no |
 | `Race_GameTypeBattle.cpp:253`<br>`Race_GameTypeBattle::UpdateCurrentPositions` 007A4270 | racer can be 0: line 249 sets it to 0 when m_ppCar is null or i is past m_iNumCarsInRace, but the HASH_BattleRace branch reads racer->m_pRacerStats (253) and racer->m_statusController (255, 263) and racer->m_pRacerStats (265) with no null test **007A4360 on; the test at 007A42BF belongs to the loop before.** | read | no |
+| `Race_GameTypeBillyHatchet.cpp:1849`<br>`Race_GameTypeBillyHatchet::ModeUpdate` 007A07D0 | player (from line 1848) may be 0, since that line allows a 0 result, and player->m_bumped is read with no null test; ModeUpdate line 1661 tests the same value first **007A1272-007A1274.** | read | no |
 | `Race_GameTypeItemCollect.cpp:401`<br>`Race_GameTypeItemCollect::UpdateCurrentPositions`  | racer is set to 0 when m_ppCar is null or i is out of range, and line 403 `positions[i].m_key = static_cast<float>(racer->m_pRacerStats->m_score);` dereferences it without a test | read | no |
 | `Race_GameTypeJetSetTag.cpp:522`<br>`Race_GameTypeJetSetTag::RaceEventInterface` 007772B0 | `other` is left 0 when RaceHandler::m_ppCar is 0 or the index is out of range (lines 516-520) and `other->m_services.GetService(...)` is then dereferenced with no check | read | ? |
 | `Race_GameTypeJetSetTag.cpp:893`<br>`Race_GameTypeJetSetTag::ModeUpdate` 007787D0 | `first` is 0 when there are no cars (line 892), but `first->GetPhysPosition()` is called unguarded; line 1051 checks `first != 0` and line 1085 uses `first` unguarded too, so the null case is handled inconsistently | same code | ? |
@@ -176,9 +194,11 @@ an index out of range or a buffer whose lock failed, so they are unlikely in pla
 | `SeMessageManager.cpp:671`<br>`SeMessageManager::OnOpen` 0050EEC0 | `m_pListeners->clear();` has no null test: the constructor sets m_pListeners to 0 (line 630), and OnOpen returns 0 at line 647 (`if (m_pMemory == 0) { return 0; }`) before m_pListeners is created at line 653, so a failed OnOpen followed by OnClose dereferences null. | read | no |
 | `SeParticleSystem.cpp:556`<br>`SeInstanceParticleSystemNode::SetMaterialConstants` 00525B60 | `data` is 0 when buffer is 0 (line 555 `buffer != 0 ? ... : 0`) yet `data->m_colourAdd` is written unconditionally; the same pattern at 569-572 (`data->m_clipNearStart = ...`) | read | no |
 | `ServiceFactory.cpp:202`<br>`ServiceFactory::Create` 007F92E0 | `service->m_mask \|= 8;` runs with service still 0 when the hash matches no case (line 60 initialises it to 0, there is no default case); the comment at line 5 says an unknown hash gives no service, so this is a null dereference. | read | no |
+| `SeTArray.h:152` | RemoveAtSwap tests `if (m_count == 0 \|\| m_ppItems != 0)` and then runs `m_ppItems[index] = m_ppItems[m_count - 1];`; with m_count 0 that indexes m_count - 1 (unsigned wrap) and m_ppItems may be null. The guard should require m_count != 0 and m_ppItems != 0 (latent: Remove calls it only after IndexOf found the item). **00565E25-00565E32; the callers looked at find the item first, so it is not reached.** | read | no |
 | `SeTexture.cpp:123`<br>`SeTextureManager::OnCreateObjects` 00537030 | `if (InterlockedDecrement(&texture->m_refCount) == 0 && texture != 0)` dereferences `texture` before the null test (the test is after the use). | read | no |
 | `SeWindow_Tasks_RenderMain.cpp:527`<br>`SeWindowNode::UpdateRenderTasks` 00560660 | m_pssmMaskTask->m_enabled is set with no Get() != 0 test, while the same member is tested at lines 143, 174 and 338 (it is null when no PSSM mask task was made) | read | ? |
 | `SlAudio_Wwise_AkIOHookAsync.cpp:263`<br>`SlAudio_Wwise_AkIOHookAysnc::OpenBinary` 005A0300 | `fileDesc.iFileSize = file->GetSize();` dereferences `file` from SlFile::OpenBinary (line 259) before any test; the null test `handler->m_pFile != 0` is at line 267, after the dereference. | same code | no |
+| `SlCarSuspension.cpp:210`<br>`CarSuspension::PostCalcExtension` 004D4940 | in the else branch of `if (shape != 0)` (line 204) shape is 0, yet line 210 reads `shape->m_worldTransform` (null dereference). Quoted: `const SlSimdMath::SlMatrix4& world = shape->m_worldTransform;` **004D4C4A reads from address 0x10.** | read | no |
 | `SlCollisionAlgorithmRayTriangle.cpp:23`<br>`SlRayCastTriangle::ProcessTriangle` 004390B0 | ProcessTriangle: v is dereferenced at lines 23-24 (v[1], v[2]) and in the SlVec on 26, before the "if (v != 0)" test at line 63, so the null branch at line 72 can never run safely and the test is dead in practice. | read | ? |
 | `SlCollisionRayGroup.cpp:166`<br>`SlRayCastGroupTriangleCallBack::ProcessTriangle` 004C1DE0 | `v[1]` and `v[0]` are read (lines 166-167) before the `if (v != 0)` test at line 212, so that test cannot guard the vertices | read | ? |
 | `SlDemux.cpp:23`<br>`SlDemux::GetBufferForFragment` 00419610 | and :31 `SlDecompBufferSetEl* const buffer = index == 0xFFFFFFFF ? 0 : ...` followed by `out = buffer->m_pMemory + offset;` dereferences a null buffer for index 0xFFFFFFFF; the `if (element == 0)` test at line 79 in Dispatch comes after that dereference, so it cannot catch it. Line 22 also indexes m_pFileTable[0xFFFFFFFF] before the check | same code | no |
@@ -219,77 +239,19 @@ an index out of range or a buffer whose lock failed, so they are unlikely in pla
 | 32 bytes read from a shorter name | `SlCameraBase` 0x004BE684 |
 | Division by 0 with an occluder size of 0 | `SeLensFlareNode` 0x00533840 |
 
-## 8. Not settled
+## 8. CRI library
 
-27 notes that would belong here if they are the original's. They were not found in the exe, so each may be a mistake of the source.
-
-| Where | Note | Evidence | `enhanced` |
-|---|---|---|---|
-| `AIProfile.cpp:566`<br>`AIProfileManager::Init` 006FBFA0 | "index = slot - numColumns" wraps only once: with 3 columns slot 6 gives index 3, out of range, though the comment on line 548 says the columns are used round robin | open | no |
-| `AnimationManager.cpp:54`<br>`AnimationManager::CreateAnimStateDefsFor` 007D3D10 | the Reaction row has 20 column hashes and no HASH_Anim_Unknown terminator, and m_columns[20] has no room for one; the loops at lines 124, 143 and 162 (`*column != HASH_Anim_Unknown; ++column`) read past the row. | open | no |
-| `CameoAttackerFollowTrack.cpp:160`<br>`CameoBehaviourAttackerFollowTrack::OnUpdate` 0082CEB0 | `CopyMatrix(world, animator->m_world)` dereferences `animator` (set from `held.Get()` at line 157) with no null test; the only null test on it is `if (animator != 0)` at line 170, and ResetAnimatorLocators line 89 treats the same pointer as nullable. | open | no |
-| `cStartGame.cpp:607`<br>`cStartGame::WorldTourStart` 008C4F10 | the loop sets table = 0 after every miss (line 607) and nothing checks it after the loop, so line 609 `maxAI = static_cast<unsigned int>(table->m_numberRounds);` dereferences null when no sheet name matches | open | no |
-| `cWorldTourSelectEvent.cpp:2164`<br>`cWorldTourSelectEvent::Setup3dScene` 00805A40 | `const unsigned int mode = chapter->m_nodes[...].m_pEvent->m_eventType;` dereferences m_pEvent with no null test; the guard at 2162 checks only m_islandType == Event and m_unlocked, while the same field is null-tested at 732 (`node->m_pEvent != 0`) and 1818 (`node->m_pEvent != 0`) | open | no |
-| `GameStatePostResults.cpp:296`<br>`GameState_PostResults::OnExit`  | OnExit: g_ASNProfile->OnSave() has no null test; OnUpdate line 199 checks g_ASNProfile != 0 before use | open | ? |
-| `GameStateShowRewardEarned.cpp:1228`<br>`GameState_ShowRewardEarned::OnUpdate` 00820F60 | `racer->m_experience` is used outside the `if (racer != 0)` block that starts at line 1203, and `racer` can be 0 from `RaceHandler::GetCar` (line 1202). | open | no |
-| `Race_GameType_RingRace.cpp:866`<br>`Race_GameTypeRingRace::ModeUpdate` 00789F70 | ModeUpdate: startLine (lines 866, 870) and finishGate (lines 879, 883) are dereferenced with no null test; SetupRings creates them only when a definition is found, and line 874 tests first != -1 but not these pointers | open | ? |
-| `Race_GameTypeBarriers.cpp:372`<br>`Race_GameTypeBarriers::BarrierCollision` 007AA710 | `Racer* const racer = RaceHandler::GetCar(racerId);` is used at 373 (`racer->m_statusController`) with no null test; RaceEventInterface (226) and CheckBarrierHitByWeapon (150-151) both test GetCar for 0. | open | no |
-| `Race_GameTypeBillyHatchet.cpp:1849`<br>`Race_GameTypeBillyHatchet::ModeUpdate` 007A07D0 | player (from line 1848) may be 0, since that line allows a 0 result, and player->m_bumped is read with no null test; ModeUpdate line 1661 tests the same value first | open | ? |
-| `RaceAppFrontEnd.cpp:2766`<br>`RaceApp_FrontEndManager::UpdateMenu_StartGame` 00660560 | `if (g_RaceApp_Cars[i] < 0 \|\| g_RaceApp_Cars[i] > static_cast<int>(m_carList.size()))` uses `>` so a car index equal to m_carList.size() passes; line 2770 then reads m_carList[g_RaceApp_Cars[i]] out of range | open | no |
-| `SeNodeRefArray.h:88` | `grown = capacity + InterlockedExchangeAdd(&m_capacity, 0) / 2` stays 1 when capacity is 1, so line 100 `m_ppItems[at - 1]` writes past a one-slot array; reachable through Reserve(1). | open | no |
-| `SeNodeRefArray.h:94` | `delete[] m_ppItems;` frees storage that PushBack got from `new (0x10)`, while Destroy (line 36) and Reserve (line 71) give the same kind of storage back with `g_pGlobalAllocator->Free`. | open | no |
-| `SeTArray.h:152` | RemoveAtSwap tests `if (m_count == 0 \|\| m_ppItems != 0)` and then runs `m_ppItems[index] = m_ppItems[m_count - 1];`; with m_count 0 that indexes m_count - 1 (unsigned wrap) and m_ppItems may be null. The guard should require m_count != 0 and m_ppItems != 0 (latent: Remove calls it only after IndexOf found the item). | open | no |
-| `SlCarSuspension.cpp:210`<br>`CarSuspension::PostCalcExtension` 004D4940 | in the else branch of `if (shape != 0)` (line 204) shape is 0, yet line 210 reads `shape->m_worldTransform` (null dereference). Quoted: `const SlSimdMath::SlMatrix4& world = shape->m_worldTransform;` | open | no |
-| `SlMemoryManager_SmallBlock.cpp:40`<br>`SlMemoryManager_SmallBlockElement::Clear`  | `for (unsigned int n = static_cast<unsigned int>(m_pEnd - m_pFirst) / m_blockSize; --n != 0; )`: for a pool with no blocks (m_pEnd == m_pFirst) n is 0, --n wraps to 0xFFFFFFFF and the loop keeps writing free-list links past the end of the pool | open | no |
-| `SlString.cpp:489`<br>`SlStringT<T>::SetSubString`  | SetSubString frees m_pData (489-492) before IntAssign reads text + start (499); when text points into this string's own buffer (self substring) the read is use-after-free. Suspected, not patched. | open | no |
-| `SlString.cpp:643`<br>`SlStringT<T>::IntSprintf`  | a '%' as the last character of a format: *++format reads the terminator, c becomes 0, the loop then does ++format past the terminating NUL and reads on (line 809-810). Suspected, not patched. | open | no |
-| `SlStringT.h:165` | AsChar returns reinterpret_cast<const T*>(g_pEmptyString) for every T; for SlStringT<wchar_t> an empty string then points at the narrow "" (one zero byte) instead of g_pEmptyString16 (declared line 17), so a wide reader runs past the zero byte. | open | no |
-| `SlTiltSensor_Platform.cpp:244`<br>`SlTiltSensor_Platform::StoreSensorProperty` 00615700 | `sprintf(m_sensors[id].m_name, name.AsChar(), "%s")` uses the sensor's friendly name as the printf format string into a 0x400 buffer; a '%' in the name corrupts the output and nothing bounds the write. | open | no |
-| `SlTouchPad_Platform.cpp:250`<br>`SlTouchPad_Platform::UpdateTouchDatabase` 00612DD0 | `batch->m_inputs[k].dwFlags` indexes the batch by the mapped slot k (k < m_mapped, may exceed count) instead of the input whose dwID is m_windowsIds[k] **0061312B looks the same; not traced to the end.** | open | no |
-| `ST_EmTextureManager.cpp:228`<br>`t2DSysMap<T>::ReAlloc`  | ReAlloc allocates m_capacity - m_growStep bytes (no * sizeof(Entry)) after m_capacity was already reduced at line 227, but line 231 copies m_capacity * sizeof(Entry) bytes into it: heap overflow. Grow (line 212) sizes its allocation as (m_growStep + m_capacity) * sizeof(Entry). | open | ? |
-| `SumoNetMatch.cpp:1461`<br>`NetMatch::read_input` 00473E00 | RaceNetDebugPrintf("Wanted to join lobby : %uul", request->m_steamIDLobby.ConvertToUint64()) gives a 64-bit value to %u and a stray literal "l"; format and argument do not match; diagnostic only | open | no |
-| `SumoNetMatch.cpp:1697`<br>`NetMatch::read_input` 00473E00 | RaceNetDebugPrintf("net: got KICK_ME from %d-%s\n", peer->m_id.m_uData, &peer->m_players[0]) passes a NetMatchPlayer object address to %s, which expects a char string (the player's bytes are read as text); diagnostic only | open | no |
-| `SumoNetMatchRosterGenerator.h:30` | `memset(m_rosterChars, 0, 0x41);` clears 0x41 bytes, but the array is MAX_ROSTER = 0x44 entries (line 22; m_rosterChars at +0x10, m_maxComs at +0x54), so 3 trailing bytes stay unset if NetCharacter is one byte | open | ? |
-| `SumoNetTestBed.cpp:74`<br>`NetTestBed::UpdateReliableTest` 00484D40 | `const int bits = NextTestRandom() % 32 + 1;` (line 73) gives 1..32, and `(1 << bits) - 1` shifts an int by 32 when bits is 32: undefined behaviour, so the value mask is wrong for 32 bits (comment at line 62 says 1 to 32 bits). | open | no |
-| `TickerMessage.cpp:118`<br>`MessageManager::Update` 006B0070 | `m_queue.Pop();` then `record.m_timer = record.m_holdTime;` writes through `record`, a reference taken from `m_queue.Front()` before the pop (suspicion, depends on the queue). | open | no |
-
-## 9. CRI library
-
-12 notes, read in the source only and not compared with the exe.
+10 notes, each compared with the exe on 2026-12-23.
 
 | Where | Note | Evidence | `enhanced` |
 |---|---|---|---|
-| `cri_delegate.cpp:194` | the affinity test is inverted: `if (GetProcessAffinityMask(GetCurrentProcess(), &process, &system) != 0) { process = 0xFFFFFFFF; }` sets the mask to all bits when the call succeeds and leaves `process` uninitialised when it fails; the test should be `== 0` | open | no |
-| `cri_sjrbf_criheap.cpp:28` | `sj->m_interface->m_destroy = criSj_DestroyByHeap;` is outside the `if (sj == 0)` block (lines 24-27), so it runs when criSjRbf_Create returned 0 and dereferences null | open | no |
-| `cri_sjuni_criheap.cpp:29` | when criSjUni_Create returns 0, `criHeap_Free(heap, work);` runs but there is no return or else, so `sj->m_interface->m_destroy = criSj_DestroyByHeap;` dereferences a null `sj`. | open | no |
-| `cri_usfdmx.cpp:174` | criUsfDmx_Stop has an empty `for (;;) { }` when a given chunk has null data or zero size; it spins forever (suspected: may be a deliberate trap, but it is a hang on bad data). | open | no |
-| `crimveasy_memreader.cpp:133`<br>`CriMvEasyFileReaderMem::parsePath` 008FF280 | parsePath copies the address digits into `number` with no terminator, then strtoul (143) reads past them into uninitialised stack (the comment says the original does this; flagged for the record) | open | ? |
-| `crimvply_amng.cpp:310` | `if (track == amng->m_pAdec[i]->m_track)` dereferences m_pAdec[i] before the `adec != 0` test at line 315; suspected unguarded dereference | open | no |
-| `crimvply_lib.cpp:605`<br>008F9C70 | `for (;;) { }` with an empty body is entered when `points < player->m_header.m_cue.m_totalPoints` (lines 603-608) and never exits, so the player hangs on any cue table with fewer points than the header declares. | open | no |
-| `crivmpv_lib.cpp:1006` | (medium confidence) the whole chunk is taken with `criSj_GetChunk(vmpv->m_input, 2, -1, &chunk);` but the failure paths give back the GetContents view `criSj_UngetChunk(vmpv->m_input, 2, &contents);` (lines 1006, 1021, 1028, 1045, 1067, 1102, 1112, 1143, 1230), so the shortened view replaces the chunk header; check the unget semantics before fixing | open | no |
-| `dct_fsri.cpp:63` | seq2dctfsir: "while (0xFF < static_cast<unsigned int>(index)) { }" has an empty body, so any index above 255 spins forever instead of failing; the comment on line 57 says the value never exceeds 255. | open | no |
-| `m2vaprd.cpp:725` | mpvmc h1v0_w08_a1_mmx (lines 699-739): mm1 (source+1, loaded at 713) is averaged with mm3, which this function never loads ("movq mm4, mm1" / "pand mm4, mm3" at 725-726); the mm1 result is never stored, and the stored mm0 (734) is avg(src, dest) with no horizontal half-pel term. The same function in h1v0_w08_a0_mmx (118-130) and h1v0_w08_a1_sse (2525-2533) and h1v0_w16_a1_mmx (1541-1590) average the source+1 term first. | open | rewritten, same result |
-| `mpv_multi.cpp:341` | workers whose `m_processor >= 0x20` get `arguments[i].m_context = 0` (line 341); on abort the loop at lines 351-354 calls `m_releaseContext(arguments[i].m_context)` for every worker, so it can be called with 0 (suspicion). | open | no |
-| `svm.cpp:22` | `g_svm_ErrorFunc(g_svm_ErrorObject, 0);` calls the callback with no null test, while line 26 tests `if (g_svm_ErrorFunc != 0)`; a null message with no callback set crashes. | open | no |
-
-## 10. Only in the reconstruction
-
-These are not in the original exe, so they were fixed in `recon/`. `master` and `enhanced` get them with the next export and merge.
-
-| Where | What | State |
-|---|---|---|
-| `cTimeAttackSelect::OverrideInfoMixed` | `arrow` has 50 bytes, and one call tells `sprintf_s` 64. The original's buffer has 64 (0x008752CB). The names written are short. | fixed 2026-12-23 |
-| `RacerCollisionListener::Reset` | An overlapping `memcpy`, undefined in C++. The original's `rep movsd` is well defined, and so is the `__movsd` used now. | fixed 2026-12-23 |
-| `CarSkidMarks::RefreshVertexStream` | One segment past the end. | fixed |
-| `cSingleRaceTrackSelect` | 50 bytes written into a one-byte member. | fixed |
-
-## 11. Looked at and left out
-
-- `GameAudioManager.cpp:2094`: surface 21 has a flag of its own (34 of them), and the later loop does not reach it.
-- `ResourceManager::IsLoading`: answers for the wrong entry on an unknown name, but tests for the end first.
-
-- `SlThreadScratch.cpp:36`: the arrays overlap only if the slot size is not a multiple of 16, and both sizes used are.
-- `SlFileProjectConfigLoader.cpp:177`: the last byte is lost, but the text does end inside its buffer.
-- `GameDatabase.cpp:3540`: the wrong size (910) is smaller than the right one (14638), so the file is cut short, not overrun.
-- `GameEffectBoat.cpp:135`: reads the wrong ripple's properties, but they are constructed.
-- Leaks (`GameDatabase::CleanUp`, `SoundInput`, `NetCollidableList`, `cLicence`, `AIProfile`).
+| `cri_delegate.cpp:194` | the affinity test is inverted: `if (GetProcessAffinityMask(GetCurrentProcess(), &process, &system) != 0) { process = 0xFFFFFFFF; }` sets the mask to all bits when the call succeeds and leaves `process` uninitialised when it fails; the test should be `== 0` **00928BF9-00928C04.** | read | no |
+| `cri_sjrbf_criheap.cpp:28` | `sj->m_interface->m_destroy = criSj_DestroyByHeap;` is outside the `if (sj == 0)` block (lines 24-27), so it runs when criSjRbf_Create returned 0 and dereferences null **0090257D follows the free with no test.** | read | no |
+| `cri_sjuni_criheap.cpp:29` | when criSjUni_Create returns 0, `criHeap_Free(heap, work);` runs but there is no return or else, so `sj->m_interface->m_destroy = criSj_DestroyByHeap;` dereferences a null `sj`. **00902495 follows the free with no test.** | read | no |
+| `cri_usfdmx.cpp:174` | criUsfDmx_Stop has an empty `for (;;) { }` when a given chunk has null data or zero size; it spins forever (suspected: may be a deliberate trap, but it is a hang on bad data). **008FF6AC jumps to itself; it needs a stream that reports data but gives an empty chunk.** | read | no |
+| `crimveasy_memreader.cpp:133`<br>`CriMvEasyFileReaderMem::parsePath` 008FF280 | parsePath copies the address digits into `number` with no terminator, then strtoul (143) reads past them into uninitialised stack (the comment says the original does this; flagged for the record) **008FF2F2: the first number is not ended; the second one is, after a clear.** | read | no |
+| `crimvply_amng.cpp:310` | `if (track == amng->m_pAdec[i]->m_track)` dereferences m_pAdec[i] before the `adec != 0` test at line 315; suspected unguarded dereference **009002A7 reads it before the test at 009002DC; whether a slot can be empty is not known.** | read | no |
+| `crimvply_lib.cpp:605`<br>008F9C70 | `for (;;) { }` with an empty body is entered when `points < player->m_header.m_cue.m_totalPoints` (lines 603-608) and never exits, so the player hangs on any cue table with fewer points than the header declares. **008F9F94 jumps to itself.** | read | no |
+| `crivmpv_lib.cpp:1006` | (medium confidence) the whole chunk is taken with `criSj_GetChunk(vmpv->m_input, 2, -1, &chunk);` but the failure paths give back the GetContents view `criSj_UngetChunk(vmpv->m_input, 2, &contents);` (lines 1006, 1021, 1028, 1045, 1067, 1102, 1112, 1143, 1230), so the shortened view replaces the chunk header; check the unget semantics before fixing **008FE1C1 and the other five looked at give back the contents, so the chunk loses its header.** | read | no |
+| `m2vaprd.cpp:725` | mpvmc h1v0_w08_a1_mmx (lines 699-739): mm1 (source+1, loaded at 713) is averaged with mm3, which this function never loads ("movq mm4, mm1" / "pand mm4, mm3" at 725-726); the mm1 result is never stored, and the stored mm0 (734) is avg(src, dest) with no horizontal half-pel term. The same function in h1v0_w08_a0_mmx (118-130) and h1v0_w08_a1_sse (2525-2533) and h1v0_w16_a1_mmx (1541-1590) average the source+1 term first. **0090853F uses mm3, which nothing has set, and 00908558 stores only mm0.** | read | rewritten, same result |
+| `svm.cpp:22` | `g_svm_ErrorFunc(g_svm_ErrorObject, 0);` calls the callback with no null test, while line 26 tests `if (g_svm_ErrorFunc != 0)`; a null message with no callback set crashes. **0092864F; the only caller always passes a message, so it is not reached.** | read | no |
