@@ -1284,9 +1284,9 @@ PPEventInfo* FeGameDatabaseHelpers::GetMatchMakingEventByIndex(unsigned int type
 }
 
 // the fruit machine challenges that can be won with a number of players (0..3 = 1..4)
-std::vector<unsigned int*> FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(int players)
+std::vector<FruitMachineChallengeInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(int players)
 {
-	std::vector<unsigned int*> challenges;
+	std::vector<FruitMachineChallengeInfo*> challenges;
 	const unsigned int count = GameDatabase::m_uNumFruitMachineChallenges;
 	for (unsigned int i = 0; i < count; ++i)
 	{
@@ -1307,7 +1307,7 @@ std::vector<unsigned int*> FeGameDatabaseHelpers::GetValidWinFruitMachineChallen
 		{
 			continue;
 		}
-		challenges.push_back(reinterpret_cast<unsigned int*>(challenge));
+		challenges.push_back(challenge);
 	}
 	return challenges;
 }

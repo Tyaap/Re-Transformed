@@ -2217,9 +2217,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AIWeaponsManager.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AIWobbleParams.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\AllStarCoinManager.cpp">
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
@@ -3217,9 +3214,6 @@
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaterSplashAudio.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaterSurfaceSample.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaveCar.h">

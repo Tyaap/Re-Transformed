@@ -29,9 +29,24 @@ void NetMessage_StartBoostLevel::Read(SumoNet::NetInPacket& packet)
 	m_levelPlusOne = packet.Read(kLevelBits);
 }
 
+void NetMessage_StartBoostLevel::SetRacerIndex(int index)
+{
+	m_racerId = index;
+}
+
+int NetMessage_StartBoostLevel::GetRacerIndex()
+{
+	return m_racerId;
+}
+
 void NetMessage_StartBoostLevel::SetBoostLevel(int level)
 {
 	m_levelPlusOne = level + 1;
+}
+
+int NetMessage_StartBoostLevel::GetBoostLevel() const
+{
+	return m_levelPlusOne - 1;
 }
 
 NetMessage_StartBoostLevel::~NetMessage_StartBoostLevel()

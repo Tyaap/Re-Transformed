@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
+#include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "Race_GameTypeRace.h"
 #include "Racer.h"
 #include "CarRaceStats.h"
@@ -8,13 +9,6 @@
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "RaceNetworkManager.h"
 #include "VehicleAudioTweaks.h"
-
-class RacePosition
-{
-public:
-	int m_racerIndex;
-	float m_sortValue;      // here: distance along the track
-};
 
 namespace
 {
@@ -43,14 +37,14 @@ void Race_GameTypeRace::UpdateCurrentPositions(RacePosition* positions)
 		{
 			distance = 1.0f;
 		}
-		positions[i].m_racerIndex = i;
-		positions[i].m_sortValue = distance;
+		positions[i].m_racer = i;
+		positions[i].m_key = distance;
 	}
 
 	Race_GameTypeBase::UpdateCurrentPositions(positions);
 
 	// flag the racer that is now last
-	Racer* const lastRacer = RaceHandler::GetCar(positions[numRacers - 1].m_racerIndex);
+	Racer* const lastRacer = RaceHandler::GetCar(positions[numRacers - 1].m_racer);
 	if (lastRacer != 0)
 	{
 		lastRacer->m_pRacerStats->m_isLast = 1;

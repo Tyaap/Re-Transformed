@@ -2,7 +2,6 @@
 #include "Libraries/Race/Source/RacingGame/AIArmMessage.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "AIProfileTypes.h"
-#include "Libraries/Race/Source/RacingGame/AIWobbleParams.h"
 #include "BehaviourBase.h"
 
 class Message;
@@ -39,7 +38,7 @@ public:
 	AIArmMessage m_armMessage; // +0xC0
 	AIProfile_VehicleHandling* m_pProfile; // +0xE4
 	NavRacingLineLocation m_lineLocation; // +0xF0
-	const AIWobbleParams* m_pAimTarget; // +0x140
+	const AIProfile_Abilities* m_pAbilities; // +0x140
 	float m_nextA; // +0x144
 	float m_nextB; // +0x148
 	float m_rollDelay; // +0x14C

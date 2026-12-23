@@ -75,7 +75,7 @@ WeaponObject_Firework::~WeaponObject_Firework()
 
 // A vapour trail attached to the entity at no offset: width, colour, fade and material set, mode 2
 // and started. The out pointer is cleared first; no world or no definition leaves it so.
-void WeaponObject_Firework::SetupTrail(SeInstanceEntityNode* entity, const char* material, const char*, SePtr<SeInstanceNodeVapourTrail>& trail, float width)
+void WeaponObject_Firework::SetupTrail(SeInstanceTransformNode* entity, const char* material, const char*, SePtr<SeInstanceNodeVapourTrail>& trail, float width)
 {
 	trail = static_cast<SeInstanceNodeVapourTrail*>(0);
 	if (RaceHandler::m_pWorld == 0)
@@ -157,7 +157,7 @@ void WeaponObject_Firework::AddEffects(const WeaponLaunchProperties&)
 	}
 	if (m_pVapourTrail.Get() == 0 && m_pRocketNode.Get() != 0)
 	{
-		SetupTrail(static_cast<SeInstanceEntityNode*>(m_pRocketNode.Get()),
+		SetupTrail(m_pRocketNode.Get(),
 			"materials/genericfx/slipstream_constant.dae:slipstream_constant.material",
 			"assets/default/genericfx/sourceimages/homingtrail_a_diff.tga.texture",
 			m_pVapourTrail, weapon->m_modelScale);

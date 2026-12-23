@@ -1156,7 +1156,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 	case HUD::HUD_MSG_BADNIK_HEALTH_SET_SIZE:
 		if (params != 0 && count == 1)
 		{
-			HUD::HUDObject_GMPlayerHealth* const health = static_cast<HUD::HUDObject_GMPlayerHealth*>(m_elements[HUDElement_BadnikHealth]);
+			HUD::HUDObject_GMBadnickHealth* const health = static_cast<HUD::HUDObject_GMBadnickHealth*>(m_elements[HUDElement_BadnikHealth]);
 			if (health != 0 && health->m_on != 0)
 			{
 				health->SetBarSize(params[0].m_float);
@@ -1751,7 +1751,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD::HUDObject_NameTagGroup* const tags = static_cast<HUD::HUDObject_NameTagGroup*>(m_elements[HUDElement_NameTags]);
 			if (tags != 0 && tags->m_on != 0)
 			{
-				tags->SetTagValues(params[0].m_int, params[1].m_int, params[2].m_int);
+				tags->SetRacerInfo(params[0].m_int, params[1].m_pRacerInfo, params[2].m_string);
 			}
 		}
 		break;

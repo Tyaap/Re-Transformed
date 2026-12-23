@@ -597,10 +597,10 @@ int cFrontEndManager::GetFruitMachineWinItemHash(unsigned int member)
 	{
 		return static_cast<int>(m_pFruitWinItem[pad]->m_nameHash);
 	}
-	const unsigned int* const gift = m_pFruitWinGift[pad];
+	const FruitMachineChallengeInfo* const gift = m_pFruitWinGift[pad];
 	if (gift != 0 && m_fruitWinState[pad] == ::User::kFruitMachine_Challenge)
 	{
-		return static_cast<int>(gift[1]);
+		return static_cast<int>(gift->m_nameHash);
 	}
 	return 0;
 }
@@ -2177,7 +2177,7 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 	m_fruitGiftValue[pad] = tier;
 	user->m_fruitMachineIndex = tier;
 
-	std::vector<unsigned int*> challenges = FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(m_fruitGiftValue[pad]);
+	std::vector<FruitMachineChallengeInfo*> challenges = FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(m_fruitGiftValue[pad]);
 	if (m_fruitWinState[pad] == ::User::kFruitMachine_Gift)
 	{
 		// an award
@@ -2255,21 +2255,21 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 		m_fruitReelTexture[pad] = m_shoutRandom.genrand_u32() & 7;
 		if (spun == 0)
 		{
-			user->m_fruitMachineItem = m_pFruitWinGift[pad][1];
+			user->m_fruitMachineItem = m_pFruitWinGift[pad]->m_nameHash;
 		}
 		switch (m_fruitGiftValue[pad])
 		{
 		case 0:
-			user->m_fruitMachineChallenge = m_pFruitWinGift[pad][3];
+			user->m_fruitMachineChallenge = m_pFruitWinGift[pad]->m_levels[0];
 			break;
 		case 1:
-			user->m_fruitMachineChallenge = m_pFruitWinGift[pad][4];
+			user->m_fruitMachineChallenge = m_pFruitWinGift[pad]->m_levels[1];
 			break;
 		case 2:
-			user->m_fruitMachineChallenge = m_pFruitWinGift[pad][5];
+			user->m_fruitMachineChallenge = m_pFruitWinGift[pad]->m_levels[2];
 			break;
 		case 3:
-			user->m_fruitMachineChallenge = m_pFruitWinGift[pad][6];
+			user->m_fruitMachineChallenge = m_pFruitWinGift[pad]->m_levels[3];
 			break;
 		}
 	}
@@ -3090,23 +3090,23 @@ void cFrontEndManager::FruitMachineHandler()
 				{
 					// a gift: its text with the value put in for {n}
 					SceneManager* const scenes = ToolSceneManager();
-					const unsigned int* const gift = m_pFruitWinGift[pad];
-					const unsigned int textId = gift[1];
+					const FruitMachineChallengeInfo* const gift = m_pFruitWinGift[pad];
+					const unsigned int textId = gift->m_nameHash;
 					SlStringT<char> text(scenes->GetTextString(Hash("FRUIT_MACHINE"), textId));
 					char value[8];  // (left unset for other values)
 					switch (m_fruitGiftValue[pad])
 					{
 					case 0:
-						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad][3]);
+						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad]->m_levels[0]);
 						break;
 					case 1:
-						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad][4]);
+						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad]->m_levels[1]);
 						break;
 					case 2:
-						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad][5]);
+						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad]->m_levels[2]);
 						break;
 					case 3:
-						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad][6]);
+						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad]->m_levels[3]);
 						break;
 					}
 					text.Replace("{n}", value);

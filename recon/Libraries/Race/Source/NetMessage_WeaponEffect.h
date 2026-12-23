@@ -16,6 +16,7 @@ public:
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x007077D0
 
 	NetMessage_WeaponEffect();  // 0x00707690
+	int GetRacerIndex();  // 0x00707470 folded into SeNodeBase::GetFileClassSize on PC
 	void GetEffectParameters(status_type&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, unsigned int&, SlowdownSeverity&);  // 0x007078D0
 
 	int m_racerId; // +0x8

@@ -6,6 +6,7 @@ struct FeLicenceInfo;
 
 class EventInfo;
 class FruitMachineAwardInfo;
+class FruitMachineChallengeInfo;
 class GPEventInfo;
 class GPInfo;
 class PPEventInfo;
@@ -82,7 +83,7 @@ namespace FeGameDatabaseHelpers
 	std::vector<PPEventInfo*> GetAllPartyPlayEventsForGameMode(unsigned int);  // 0x0070BE60
 	std::vector<PPEventInfo*> GetAllMatchMakingEvents(unsigned int);  // 0x0070BFD0
 	PPEventInfo* GetMatchMakingEventByIndex(unsigned int, unsigned int);  // 0x0070C1A0
-	std::vector<unsigned int*> GetValidWinFruitMachineChallenges(int);  // 0x0070C200
+	std::vector<FruitMachineChallengeInfo*> GetValidWinFruitMachineChallenges(int);  // 0x0070C200
 	int GetGpsWon();  // 0x0070C330
 	int GetMaxGpsWon();  // 0x0070C3B0
 	void GetNumGpsWonString(char*);  // 0x0070C410

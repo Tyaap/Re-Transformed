@@ -12,7 +12,8 @@ public:
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x00707110
 
 	NetMessage_PerformStunt();  // 0x007070C0
-	int GetStunt() const;  // 0x00707130
+	int GetDirection() const;  // 0x00707130
+	void SetDirection(int);  // 0x007070B0 folded into NetMessage_StartBoostLevel::SetBoostLevel on PC
 
 	int m_stuntPlusOne; // +0xC
 };

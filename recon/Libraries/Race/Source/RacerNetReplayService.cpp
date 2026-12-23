@@ -11,8 +11,7 @@ namespace
 	// seconds taken off the replay clock by Rewind (RaceNetReplay::Rewind takes 10000 ms off its own)
 	const double kRewindSeconds = 10.0;
 
-	// the size and alignment passed to the allocator for the network method
-	const unsigned int kNetworkMethodSize = 0x250;
+	// the alignment passed to the allocator for the network method
 	const unsigned int kNetworkMethodAlignment = 16;
 }
 
@@ -26,7 +25,7 @@ void RacerNetReplayService::InitNetworkMethod()
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	void* const memory = g_pGlobalAllocator->Alloc(kNetworkMethodSize, kNetworkMethodAlignment, 0, 0);
+	void* const memory = g_pGlobalAllocator->Alloc(sizeof(NetworkMethodLinearLeastSquares), kNetworkMethodAlignment, 0, 0);
 
 	if (memory != 0)
 	{

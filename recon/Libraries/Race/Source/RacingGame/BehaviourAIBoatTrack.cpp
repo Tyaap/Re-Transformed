@@ -321,7 +321,7 @@ void BehaviourAIBoatTrack::UpdateFlippyEffect()
 		m_wobbleTimer = -1.0f;
 		return;
 	}
-	const AIWobbleParams* const setup = m_pAimTarget;
+	const AIProfile_Abilities* const setup = m_pAbilities;
 	float push = 0.0f;
 	float throttle = 1.0f;
 	if (setup != 0)
@@ -332,8 +332,8 @@ void BehaviourAIBoatTrack::UpdateFlippyEffect()
 		}
 		else
 		{
-			m_wobbleTimer = RandGame.genrand_f32(setup->m_periodMin, setup->m_periodMax);
-			const float drawn = RandGame.genrand_f32(m_pAimTarget->m_wobbleMin, m_pAimTarget->m_wobbleMax);
+			m_wobbleTimer = RandGame.genrand_f32(setup->m_flippyErrorChangeTimeMin, setup->m_flippyErrorChangeTimeMax);
+			const float drawn = RandGame.genrand_f32(m_pAbilities->m_flippyMinSteeringError, m_pAbilities->m_flippyMaxSteeringError);
 			m_drawn = drawn;
 			const float across = m_pTracker->m_location.m_across;
 			if (!(0.2f > across))
@@ -350,7 +350,7 @@ void BehaviourAIBoatTrack::UpdateFlippyEffect()
 			}
 		}
 		push = m_drawn;
-		throttle = m_pAimTarget->m_throttleScale;
+		throttle = m_pAbilities->m_flippySpeedMul;
 	}
 	m_steer = -m_steer;
 	const float wanted = m_steer + push;

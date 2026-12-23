@@ -384,9 +384,9 @@ namespace HUD
 	}
 
 	// SetRacerInfo gives the tag a racer info: the racer is dropped and the tag named after the given name or the info's.
-	void HUDObject_NameTag::SetRacerInfo(int info, const char* name)
+	void HUDObject_NameTag::SetRacerInfo(RacerInfo* info, const char* name)
 	{
-		m_pRacerInfo = reinterpret_cast<RacerInfo*>(info);
+		m_pRacerInfo = info;
 		if (info == 0)
 		{
 			return;

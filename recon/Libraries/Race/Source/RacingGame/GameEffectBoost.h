@@ -65,7 +65,7 @@ public:
 	int m_initialised; // +0x04
 	int m_boosting; // +0x08
 	float m_amount; // +0x0C
-	SePtr<SeInstanceEntityNode> m_speedLines; // +0x10
+	SePtr<SeInstanceTransformNode> m_speedLines; // +0x10
 	Vehicle m_car; // +0x18
 	Vehicle m_boat; // +0x47C
 	Vehicle m_plane; // +0x8E0

@@ -49,6 +49,11 @@ NetMessage_WeaponEffect::~NetMessage_WeaponEffect()
 {
 }
 
+int NetMessage_WeaponEffect::GetRacerIndex()
+{
+	return m_racerId;
+}
+
 void NetMessage_WeaponEffect::GetEffectParameters(status_type& type, SlSimdMath::SlVector4& position,
 	SlSimdMath::SlVector4& velocity, unsigned int& effectFlag,
 	SlowdownSeverity& severity)

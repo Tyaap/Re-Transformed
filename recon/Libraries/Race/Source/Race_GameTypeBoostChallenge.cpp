@@ -42,6 +42,7 @@
 #include "Libraries/Race/Source/RacingGame/GameEffectParticleSystem.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "SlCore/Common/SlColour.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
@@ -695,12 +696,13 @@ void Race_GameTypeBoostChallenge::UpdateRoundTimer()
 		}
 		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SET_SIZE, racer->m_view, timer, 4);
 		remaining = 1.0f < remaining ? 1.0f : remaining;
-		unsigned char colour[4];
-		colour[2] = 0;
-		colour[3] = 0xFF;
-		colour[0] = static_cast<unsigned char>(static_cast<int>((1.0f - remaining) * 255.0f));
-		colour[1] = static_cast<unsigned char>(static_cast<int>(remaining * 255.0f));
-		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SET_RGB, racer->m_view, reinterpret_cast<const HUD::MsgParam*>(colour), 1);
+		SlColourRGBA colour;
+		colour.m_v[2] = 0;
+		colour.m_v[3] = 0xFF;
+		colour.m_v[0] = static_cast<unsigned char>(static_cast<int>((1.0f - remaining) * 255.0f));
+		colour.m_v[1] = static_cast<unsigned char>(static_cast<int>(remaining * 255.0f));
+		const HUD::MsgParam rgb(static_cast<int>(colour.m_packed));
+		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SET_RGB, racer->m_view, &rgb, 1);
 	}
 }
 

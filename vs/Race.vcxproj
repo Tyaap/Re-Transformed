@@ -993,7 +993,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacerStunt.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AIArmMessage.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AIWeaponsManager.h" />
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AIWobbleParams.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AllStarCoinManager.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AllStarMechanics_WaveObject.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AllStarMechanics_WaveSpawner.h" />
@@ -1198,7 +1197,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WarningIndicatorService.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaterAmbience.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaterSplashAudio.h" />
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaterSurfaceSample.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaveCar.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaveDef.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaveSoundParams.h" />

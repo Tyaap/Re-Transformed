@@ -396,33 +396,6 @@ void NavRacingLineTracker::ClearRespot()
 	m_respotSet = 0;
 }
 
-// The defaults of a racing line query (FindRacingLineParams is only forward declared): no position, up (0, 1, 0), any
-// surface (-1, flags 0) twice, no distance limits (FLT_MAX twice), four candidates.
-void FindRacingLineParams_Init(void* params)
-{
-	float* const f = static_cast<float*>(params);
-	unsigned int* const u = static_cast<unsigned int*>(params);
-	f[0] = 0.0f;
-	f[1] = 0.0f;
-	f[2] = 0.0f;
-	f[3] = 0.0f;
-	f[12] = 0.0f;
-	f[13] = 0.0f;
-	f[15] = FLT_MAX;
-	f[4] = 0.0f;
-	f[5] = 1.0f;
-	f[6] = 0.0f;
-	f[7] = 0.0f;
-	f[16] = FLT_MAX;
-	u[8] = 0xFFFFFFFF;
-	u[9] = 0;
-	u[14] = 0;
-	u[10] = 0xFFFFFFFF;
-	u[11] = 0;
-	u[17] = 4;
-	u[18] = 0;
-}
-
 // the tracked position when the tracker is on a racing line, else the last
 // location's position when it has one, else zero.
 SlSimdMath::SlVector4 NavRacingLineTracker::GetWorldPos() const

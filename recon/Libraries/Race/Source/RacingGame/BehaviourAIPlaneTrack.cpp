@@ -1,4 +1,3 @@
-#include "AIWobbleParams.h"
 #include "Libraries/Race/Source/BehaviourAIPlaneBase.h"
 #include "BehaviourAIPlaneTrack.h"
 #include "Libraries/Race/Source/BehaviourBase.h"
@@ -406,7 +405,7 @@ void BehaviourAIPlaneTrack::UpdateSteering(float& steering, float& pitch)
 	}
 	else
 	{
-		const AIWobbleParams* const setup = m_pAimTarget;
+		const AIProfile_Abilities* const setup = m_pAbilities;
 		if (setup == 0)
 		{
 			m_throttle = throttle * m_throttle;
@@ -419,9 +418,9 @@ void BehaviourAIPlaneTrack::UpdateSteering(float& steering, float& pitch)
 			}
 			else
 			{
-				m_wobbleTimer = RandGame.genrand_f32(setup->m_periodMin, setup->m_periodMax);
-				const AIWobbleParams* const current = m_pAimTarget;
-				const float drawn = RandGame.genrand_f32(current->m_wobbleMin, current->m_wobbleMax);
+				m_wobbleTimer = RandGame.genrand_f32(setup->m_flippyErrorChangeTimeMin, setup->m_flippyErrorChangeTimeMax);
+				const AIProfile_Abilities* const current = m_pAbilities;
+				const float drawn = RandGame.genrand_f32(current->m_flippyMinSteeringError, current->m_flippyMaxSteeringError);
 				m_drawn = drawn;
 				const float across = m_pTracker->m_location.m_across;
 				if (!(across < 0.2f))
@@ -438,7 +437,7 @@ void BehaviourAIPlaneTrack::UpdateSteering(float& steering, float& pitch)
 				}
 			}
 			push = m_drawn;
-			throttle = m_pAimTarget->m_throttleScale;
+			throttle = m_pAbilities->m_flippySpeedMul;
 			m_throttle = throttle * m_throttle;
 		}
 	}

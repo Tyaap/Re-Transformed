@@ -23,7 +23,7 @@
 #include "SlPhysics/Common/Shared/CarArcadeDrift.h"
 #include "RacerParams.h"
 #include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
-#include "Libraries/Race/Source/RacingGame/WaterSurfaceSample.h"
+#include "Libraries/Water/Common/WaterTrailTypes.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
@@ -479,7 +479,7 @@ SlBody* VehicleModel::CreatePhysicsBody(eVehicleTypes type, Racer* racer)
 				g_pGlobalAllocator = GetGlobalAllocator();
 			}
 			WaterSurfaceSample* const sample = static_cast<WaterSurfaceSample*>(g_pGlobalAllocator->Alloc(sizeof(WaterSurfaceSample), 16, 0, 0));
-			sample->m_valid = 0;
+			sample->m_pSimulation = 0;
 			static_cast<BoatPhysics*>(body)->m_pBuoyancy->m_corners[i].m_water.m_pSample = sample;
 		}
 		break;

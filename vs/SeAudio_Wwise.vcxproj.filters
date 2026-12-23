@@ -48,9 +48,6 @@
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Listener_Node.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_ParamControlCallBack.h">
-      <Filter>Common</Filter>
-    </ClInclude>
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_SoundBank_Node.cpp">
       <Filter>Common</Filter>
     </ClCompile>
