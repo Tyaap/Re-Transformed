@@ -17,8 +17,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <string.h>
 
-namespace SMS { class MsgParam; }
-
 namespace
 {
 	const unsigned int kSpecialWeapon = kWPN_PURSUIT;
@@ -128,15 +126,12 @@ void PickupBehaviour_WeaponPod::OnCollect(Racer& racer, unsigned int weapon, uns
 	message->m_payload[1] = count;
 	message->m_payload[2] = super;
 
-	SMS::MsgParam scoringParams[2];
-	scoringParams[0].m_uint = weapon;
-
 	const char* tag = m_pPod->m_pTag;
 	if (tag == 0)
 	{
 		tag = "NoTag";
 	}
-	scoringParams[1].m_uint = strcmp(tag, "specialsticker") == 0;
+	const SMS::MsgParam scoringParams[2] = { SMS::MsgParam(weapon), SMS::MsgParam(strcmp(tag, "specialsticker") == 0) };
 
 	if (super != 0 && weapon != kSpecialWeapon)
 	{

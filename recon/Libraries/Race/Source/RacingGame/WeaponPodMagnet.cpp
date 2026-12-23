@@ -462,8 +462,7 @@ void PickupMagnet::UpdateServicePostIntegrate(float dt)
 			}
 			case eDriveMode_Boat:
 				WaterSurfaceProperties water(1);
-				SlVector4 depth(SlVec(height, 0.0f, 0.0f, 0.0f));
-				if (Racer::GetWaterProperties(m_target, *reinterpret_cast<const SlSimdFloat*>(&depth), water) != 0)
+								if (Racer::GetWaterProperties(m_target, SlSimdFloat(height), water) != 0)
 				{
 					m_target = SlVec(water.m_surface) + SlVec(water.m_normal) * height;
 				}

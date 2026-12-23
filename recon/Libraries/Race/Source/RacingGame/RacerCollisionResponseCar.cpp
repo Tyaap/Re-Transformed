@@ -259,13 +259,13 @@ void RacerCollisionResponseCar::UpdateInWater(CarPhysics* car, float dt)
 		TransformPoint(SlVec(samples[i]), shape->m_worldTransform).Store(samples[i]);
 	}
 
-	static const __m128 s_radii[4] = { _mm_set_ss(0.0f), _mm_set_ss(0.0f), _mm_set_ss(0.0f), _mm_set_ss(0.0f) };
+	static const SlSimdFloat s_radii[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	WaterSurfaceProperties water0(1);
 	WaterSurfaceProperties water1(1);
 	WaterSurfaceProperties water2(1);
 	WaterSurfaceProperties water3(1);
 	WaterSurfaceProperties* results[4] = { &water0, &water1, &water2, &water3 };
-	Racer::GetWaterProperties2(samples, reinterpret_cast<const SlSimdFloat*>(s_radii), results, 4);
+	Racer::GetWaterProperties2(samples, s_radii, results, 4);
 
 	unsigned int wet = 0;
 	SlVector4 splashAt;

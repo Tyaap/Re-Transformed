@@ -127,9 +127,8 @@ void SlInput_Platform::CreateMenuGamepads()
 	}
 }
 
-int __stdcall SlInput_Platform::EnumDevicesCallback(const void* instanceIn, void*)
+int __stdcall SlInput_Platform::EnumDevicesCallback(const DIDEVICEINSTANCEA* instance, void*)
 {
-	const DIDEVICEINSTANCEA* const instance = static_cast<const DIDEVICEINSTANCEA*>(instanceIn);
 	if (FindDevice(instance->guidInstance) != 0)
 	{
 		return DIENUM_CONTINUE;
@@ -191,7 +190,7 @@ void SlInput_Platform::Init()
 		return;
 	}
 	g_SlInput_Platform_xinputCount = 0;
-	g_SlInput_Platform_directInput->EnumDevices(0, reinterpret_cast<LPDIENUMDEVICESCALLBACKA>(&EnumDevicesCallback), 0, DIEDFL_ATTACHEDONLY);
+	g_SlInput_Platform_directInput->EnumDevices(0, &EnumDevicesCallback, 0, DIEDFL_ATTACHEDONLY);
 	OSVERSIONINFOA version;
 	version.dwOSVersionInfoSize = sizeof(version);
 	GetVersionExA(&version);
@@ -234,7 +233,7 @@ void SlInput_Platform::Init()
 void SlInput_Platform::EnumerateDevices()
 {
 	g_SlInput_Platform_xinputCount = 0;
-	g_SlInput_Platform_directInput->EnumDevices(0, reinterpret_cast<LPDIENUMDEVICESCALLBACKA>(&EnumDevicesCallback), 0, 0);
+	g_SlInput_Platform_directInput->EnumDevices(0, &EnumDevicesCallback, 0, 0);
 }
 
 // the instance GUID's destructor: empty, out of line (~SlInputDevice calls it)

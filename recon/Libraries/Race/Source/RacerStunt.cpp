@@ -22,8 +22,6 @@
 #include "VehicleAudioTweaks.h"
 #include "SeCore/Common/SeTickRate.h"
 
-namespace SMS { class MsgParam; }
-
 void RacerStunt::InitialiseService()
 {
 	m_enabled = 1;
@@ -155,8 +153,8 @@ void RacerStunt::OnSuccessfulStunt()
 		{
 			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 71, 550, 128, 2000);
 		}
-		const SMS::MsgParam message[5] = { SMS::MsgParam(stunts), SMS::MsgParam(static_cast<unsigned int>(directions[0])), SMS::MsgParam(static_cast<unsigned int>(directions[1])),
-										  SMS::MsgParam(static_cast<unsigned int>(directions[2])), SMS::MsgParam(static_cast<unsigned int>(directions[3])) };
+		const SMS::MsgParam message[5] = { SMS::MsgParam(stunts), SMS::MsgParam(directions[0]), SMS::MsgParam(directions[1]),
+										  SMS::MsgParam(directions[2]), SMS::MsgParam(directions[3]) };
 		if (m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI && m_pRacer->m_control != EControlType_Remote)
 		{
 			m_pRacer->HandleScoringMessage(HASH_Score_Stunt, message, 5);

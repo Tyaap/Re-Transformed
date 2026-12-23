@@ -768,7 +768,7 @@ void Race_GameTypeDriftChallenge::FailZoneGate(unsigned int racer, int gate)
 	}
 }
 
-void* Race_GameTypeDriftChallenge::PassZoneGate(unsigned int racer, int gate, bool scored)
+void Race_GameTypeDriftChallenge::PassZoneGate(unsigned int racer, int gate, bool scored)
 {
 	unsigned int zone = 0;
 	for (; zone < m_numGates; ++zone)
@@ -780,7 +780,7 @@ void* Race_GameTypeDriftChallenge::PassZoneGate(unsigned int racer, int gate, bo
 		const unsigned int bit = 1u << racer;
 		if ((m_zones[zone].m_passedMask & bit) != 0 || m_zones[zone].m_gate == 0)
 		{
-			return reinterpret_cast<void*>(static_cast<size_t>(zone));
+			return;
 		}
 		Racer* const car = RaceHandler::GetCar(static_cast<int>(racer));
 		if (scored)
@@ -812,9 +812,8 @@ void* Race_GameTypeDriftChallenge::PassZoneGate(unsigned int racer, int gate, bo
 		record->m_score = record->m_score + 1;
 		m_zones[zone].m_passedMask |= bit;
 		m_zones[zone].m_active = 0;
-		return record;
+		return;
 	}
-	return reinterpret_cast<void*>(static_cast<size_t>(zone));
 }
 
 // A ghost racer's three bodies stop colliding with racers and weapons (kGhostCollisionTypes) and its

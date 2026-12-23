@@ -646,12 +646,12 @@ void SiffRendererEm_DrawQuad(SiffRendererEm* renderer, const CObjectEntry& objec
 		{
 			if (quad.m_pScissor != 0)
 			{
-				unsigned int top = quad.m_colours[0].m_packed;
-				unsigned int bottom = quad.m_colours[1].m_packed;
-				SlColour_Lerp(reinterpret_cast<unsigned char*>(&top), quad.m_colours[3].m_v, g_SiffRendererEm_QuadCorners[corner].m128_f32[1]);
-				SlColour_Lerp(reinterpret_cast<unsigned char*>(&bottom), quad.m_colours[2].m_v, g_SiffRendererEm_QuadCorners[corner].m128_f32[1]);
-				SlColour_Lerp(reinterpret_cast<unsigned char*>(&top), reinterpret_cast<const unsigned char*>(&bottom), g_SiffRendererEm_QuadCorners[corner].m128_f32[0]);
-				colours[corner] = top;
+				SlColourRGBA top = quad.m_colours[0];
+				SlColourRGBA bottom = quad.m_colours[1];
+				SlColour_Lerp(top.m_v, quad.m_colours[3].m_v, g_SiffRendererEm_QuadCorners[corner].m128_f32[1]);
+				SlColour_Lerp(bottom.m_v, quad.m_colours[2].m_v, g_SiffRendererEm_QuadCorners[corner].m128_f32[1]);
+				SlColour_Lerp(top.m_v, bottom.m_v, g_SiffRendererEm_QuadCorners[corner].m128_f32[0]);
+				colours[corner] = top.m_packed;
 			}
 			else
 			{

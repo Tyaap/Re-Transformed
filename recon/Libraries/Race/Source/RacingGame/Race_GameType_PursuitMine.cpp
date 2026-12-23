@@ -112,10 +112,10 @@ void Race_GameTypePursuit::TriggerMineWave(float, unsigned int index)
 		return;
 	}
 	SlSimdMath::SlVector4 up;
-	__declspec(align(16)) float direction[4];
+	SlSimdMath::SlVector4 direction;
 	SlSimdMath::SlVector4 across;
 	location.GetTrackSide(&up);
-	location.GetTrackDir(reinterpret_cast<SlSimdMath::SlVector4*>(direction));
+	location.GetTrackDir(&direction);
 	location.GetTrackUp(&across);
 	const float side = location.GetTrackWidth();
 	const float offset = static_cast<float>(side * 0.9f) * (0.5f - index * 0.2f);

@@ -21,7 +21,7 @@ public:
 	StateBase();  // 0x00704460
 	static char* GetStateName(StateID);  // 0x00704480
 	void* GetOwnerObject() const;  // 0x00704B70
-	int ProcessMachineStateChanges();  // 0x00705530
+	StateBase* ProcessMachineStateChanges();  // 0x00705530
 	static void* Create(StateID, StateMachine*);  // 0x00705650
 	void Goto(StateID);  // 0x00706650
 

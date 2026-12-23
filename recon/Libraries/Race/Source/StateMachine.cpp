@@ -554,12 +554,12 @@ void StateMachine::OnMsg(Message* message)
 	}
 }
 
-int StateBase::ProcessMachineStateChanges()
+StateBase* StateBase::ProcessMachineStateChanges()
 {
 	StateMachine* const machine = m_machine;
 	machine->ProcessStateChanges();
 	machine->m_flags |= kFlag_ReturnPending;
-	return machine->m_pCurrent->m_below != 0;
+	return machine->m_pCurrent->m_below;
 }
 
 // The state object of a state id, 16 byte aligned from the global allocator; an unknown id or a failed allocation is reported

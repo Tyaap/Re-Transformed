@@ -118,7 +118,7 @@ void GameEffectBoat::Update(float dt)
 	WaterSurfaceProperties second(1);
 	WaterSurfaceProperties* properties[2] = { &first, &second };
 	// the depths to test at (the water's surface for both points), as SlSimdFloat values
-	static const __m128 s_depths[2] = { _mm_set_ss(0.0f), _mm_set_ss(0.0f) };
+	static const SlSimdMath::SlSimdFloat s_depths[2] = { 0.0f, 0.0f };
 	SlSimdMath::SlVector4 points[2];
 	unsigned int count = 0;
 	bool any = false;
@@ -137,7 +137,7 @@ void GameEffectBoat::Update(float dt)
 	{
 		return;
 	}
-	Racer::GetWaterProperties2(points, reinterpret_cast<const SlSimdMath::SlSimdFloat*>(s_depths), properties, count);
+	Racer::GetWaterProperties2(points, s_depths, properties, count);
 	unsigned int at = 0;
 	for (int i = 0; i < 2; ++i)
 	{
