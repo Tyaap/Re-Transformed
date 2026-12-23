@@ -7,7 +7,7 @@
 # Output: build\github release\Re-Transformed-Enhanced-Build-<number>-64-bit.zip and -32-bit.zip, which hold
 #   - ASN_App_PcDx9_Final.exe, built here (Release), so it is never older than the source;
 #   - steam_api64.dll, in the 64-bit one (the game comes with the 32-bit steam_api.dll), and AMD's and Intel's
-#     upscaling libraries, with the licences;
+#     upscaling libraries, with their and NVIDIA's licences in a licenses folder;
 #   - settings.xml (docs\settings.xml) and steam_appid.txt;
 #   - README.md: the repository's, with the installation instructions (release_install.md) and without the part about
 #     the source code. The instructions are also the GitHub release's text.
@@ -79,9 +79,16 @@ try {
 
 		Copy-Item "docs\settings.xml", "steam_appid.txt" $stage
 		foreach ($version in $versions) {
-			Copy-Item $version.Files $stage -Force
+			$licenses = @($version.Files | Where-Object { $_ -match '\.(license|third-party-programs)\.txt$' })
+			Copy-Item @($version.Files | Where-Object { $licenses -notcontains $_ }) $stage -Force
+			$licenseFolder = Join-Path $stage "licenses"
+			if ($licenses) {
+				New-Item -ItemType Directory $licenseFolder | Out-Null
+				Copy-Item $licenses $licenseFolder
+			}
 			Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $version.Zip -Force
-			$version.Files | ForEach-Object { Remove-Item -LiteralPath (Join-Path $stage (Split-Path -Leaf $_)) }
+			$version.Files | Where-Object { $licenses -notcontains $_ } | ForEach-Object { Remove-Item -LiteralPath (Join-Path $stage (Split-Path -Leaf $_)) }
+			if ($licenses) { Remove-Item -LiteralPath $licenseFolder -Recurse }
 		}
 	}
 	finally { Remove-Item -LiteralPath $stage -Recurse -Force }
