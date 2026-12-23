@@ -70,7 +70,7 @@ Settings and values marked **new** are not in the original game.
 
 | Setting | Values | Default |
 |---|---|---|
-| `width`, `height` | The resolution. Used when `fullscreen` is 0 or 1.<br>`0` **new:** exclusive fullscreen mode will default to the desktop's current resolution. Windowed mode will default to 1920×1080. Has no effect on borderless fullscreen mode. | 0 |
+| `width`, `height` | The resolution. Used when `fullscreen` is 0 or 1.<br>`0,0` **new:** exclusive fullscreen mode will default to the desktop's current resolution. Windowed mode will default to 1920×1080. Has no effect on borderless fullscreen mode. | 0,0 |
 | `bpp` | Colour depth. | 32 |
 | `refresh` | The fullscreen refresh rate in Hz.<br>`0` **new:** the desktop's rate | 0 |
 | `fullscreen` | `0` windowed<br>`1` exclusive fullscreen<br>`2` borderless fullscreen | 1 |
