@@ -114,7 +114,7 @@ VkResult SlUpscaler_CreateDevice(const dxvk::vk::InstanceFn& vk, VkPhysicalDevic
 	std::vector<std::string> names;
 	VkPhysicalDeviceProperties card;
 	vk.vkGetPhysicalDeviceProperties(physical, &card);
-	if (!g_pLibrary->AddDeviceExtensions(vk.instance(), physical, card.vendorID, names))
+	if (!g_pLibrary->AddDeviceExtensions(vk, physical, card.vendorID, names))
 	{
 		GiveUp("not this graphics card or driver");
 		return vk.vkCreateDevice(physical, &info, nullptr, device);
@@ -143,7 +143,7 @@ VkResult SlUpscaler_CreateDevice(const dxvk::vk::InstanceFn& vk, VkPhysicalDevic
 	void* chain = &features;
 	VkResult result = VK_ERROR_FEATURE_NOT_PRESENT;
 	// (this may write into DXVK's own features, so when it goes wrong DXVK starts again)
-	if (g_pLibrary->AddDeviceFeatures(vk.instance(), physical, chain))
+	if (g_pLibrary->AddDeviceFeatures(vk, physical, chain))
 	{
 		VkDeviceCreateInfo added = info;
 		added.pNext = chain;

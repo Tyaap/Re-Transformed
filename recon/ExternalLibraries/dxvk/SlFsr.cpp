@@ -1,11 +1,12 @@
-// Not in the original game: AMD's FSR 3.1 (FidelityFX SDK), as one of the upscalers (see SlUpscaler.h).
+// Not in the original game: AMD's FSR (FidelityFX SDK), as one of the upscalers (see SlUpscaler.h). The library picks the
+// newest version the graphics card and its driver can run: FSR 4 on AMD's cards that have what it needs, else FSR 3.1.
 
 #ifdef _WIN64
 
 #include "SlUpscalerLibrary.h"
 
-#include <ffx_api/ffx_upscale.h>
-#include <ffx_api/vk/ffx_api_vk.h>
+#include <upscalers/include/ffx_upscale.h>
+#include <api/include/vk/ffx_api_vk.h>
 
 namespace
 {
@@ -14,6 +15,7 @@ namespace
 		PfnFfxCreateContext m_pCreate;
 		PfnFfxDestroyContext m_pDestroy;
 		PfnFfxDispatch m_pDispatch;
+		PfnFfxQuery m_pQuery;
 	};
 	Functions g_functions = { };
 
@@ -71,6 +73,51 @@ namespace
 		return resource;
 	}
 
+	// SART_FSRVERSION: a version's name or the start of it ("3", "4.1"), to have that one instead of the newest; 0 without it
+	uint64_t GetWantedVersion(VkDeviceContext& device)
+	{
+		uint64_t ids[16];
+		const char* names[16];
+		uint64_t count = 16;
+		ffxQueryDescGetVersions query = {};
+		query.header.type = FFX_API_QUERY_DESC_TYPE_GET_VERSIONS;
+		query.createDescType = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
+		query.device = &device;
+		query.outputCount = &count;
+		query.versionIds = ids;
+		query.versionNames = names;
+		const ffxReturnCode_t result = g_functions.m_pQuery(0, &query.header);
+		if (result != FFX_API_RETURN_OK)
+		{
+			dxvk::Logger::warn(dxvk::str::format("SlFsr: no list of versions (", result, ")"));
+			return 0;
+		}
+		const char* const wanted = getenv("SART_FSRVERSION");
+		uint64_t found = 0;
+		std::string list;
+		for (uint64_t i = 0; i < count && i < 16; ++i)
+		{
+			list += std::string(" ") + names[i];
+			if (found == 0 && wanted != 0 && strncmp(names[i], wanted, strlen(wanted)) == 0)
+			{
+				found = ids[i];
+			}
+		}
+		dxvk::Logger::info("SlFsr: versions for this graphics card:" + list);
+		return found;
+	}
+
+	// a structure of a Vulkan pNext chain, or 0
+	void* Find(void* chain, VkStructureType type)
+	{
+		VkBaseOutStructure* it = static_cast<VkBaseOutStructure*>(chain);
+		while (it != 0 && it->sType != type)
+		{
+			it = it->pNext;
+		}
+		return it;
+	}
+
 	struct FsrContext : public SlUpscalerContext
 	{
 		ffxContext m_context = 0;
@@ -122,12 +169,14 @@ namespace
 	public:
 		FsrLibrary()
 		{
-			const HMODULE module = SlUpscaler_Load(L"amd_fidelityfx_vk.dll");
+			// (the loader finds the upscaler by itself, but without it only says so when a context is made)
+			const HMODULE module = SlUpscaler_Load(L"amd_fidelityfx_upscaler_vk.dll") != 0 ? SlUpscaler_Load(L"amd_fidelityfx_loader_vk.dll") : 0;
 			if (module != 0)
 			{
 				g_functions.m_pCreate = reinterpret_cast<PfnFfxCreateContext>(GetProcAddress(module, "ffxCreateContext"));
 				g_functions.m_pDestroy = reinterpret_cast<PfnFfxDestroyContext>(GetProcAddress(module, "ffxDestroyContext"));
 				g_functions.m_pDispatch = reinterpret_cast<PfnFfxDispatch>(GetProcAddress(module, "ffxDispatch"));
+				g_functions.m_pQuery = reinterpret_cast<PfnFfxQuery>(GetProcAddress(module, "ffxQuery"));
 			}
 		}
 
@@ -138,25 +187,123 @@ namespace
 
 		bool IsLoaded() const override
 		{
-			return g_functions.m_pCreate != 0 && g_functions.m_pDestroy != 0 && g_functions.m_pDispatch != 0;
+			return g_functions.m_pCreate != 0 && g_functions.m_pDestroy != 0 && g_functions.m_pDispatch != 0 && g_functions.m_pQuery != 0;
+		}
+
+		// FSR 4 needs more of the device than DXVK turns on. Only what the card has is asked for, as FSR 3.1 does without
+		bool AddDeviceExtensions(const dxvk::vk::InstanceFn& vk, VkPhysicalDevice physical, uint32_t vendor, std::vector<std::string>& names) override
+		{
+			m_cooperativeMatrix = false;
+			m_float8 = false;
+			m_isAmd = vendor == uint32_t(dxvk::DxvkGpuVendor::Amd);
+			if (!m_isAmd)
+			{
+				return true;
+			}
+			uint32_t count = 0;
+			vk.vkEnumerateDeviceExtensionProperties(physical, nullptr, &count, nullptr);
+			std::vector<VkExtensionProperties> properties(count);
+			vk.vkEnumerateDeviceExtensionProperties(physical, nullptr, &count, properties.data());
+			for (const VkExtensionProperties& extension : properties)
+			{
+				m_cooperativeMatrix |= strcmp(extension.extensionName, VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME) == 0;
+				m_float8 |= strcmp(extension.extensionName, VK_EXT_SHADER_FLOAT8_EXTENSION_NAME) == 0;
+			}
+			if (m_cooperativeMatrix)
+			{
+				names.push_back(VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME);
+			}
+			if (m_float8)
+			{
+				names.push_back(VK_EXT_SHADER_FLOAT8_EXTENSION_NAME);
+			}
+			return true;
+		}
+
+		bool AddDeviceFeatures(const dxvk::vk::InstanceFn& vk, VkPhysicalDevice physical, void*& chain) override
+		{
+			if (!m_isAmd)
+			{
+				return true;
+			}
+			// what the card has
+			m_matrixFeatures = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR };
+			m_float8Features = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT8_FEATURES_EXT };
+			VkPhysicalDeviceVulkan13Features has13 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
+			VkPhysicalDeviceVulkan12Features has12 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES, &has13 };
+			VkPhysicalDeviceFeatures2 has = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &has12 };
+			if (m_cooperativeMatrix)
+			{
+				m_matrixFeatures.pNext = has.pNext;
+				has.pNext = &m_matrixFeatures;
+			}
+			if (m_float8)
+			{
+				m_float8Features.pNext = has.pNext;
+				has.pNext = &m_float8Features;
+			}
+			vk.vkGetPhysicalDeviceFeatures2(physical, &has);
+			// turned on in DXVK's structures, and the two that DXVK doesn't have put before them
+			VkPhysicalDeviceFeatures2* const features = static_cast<VkPhysicalDeviceFeatures2*>(Find(chain, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2));
+			VkPhysicalDeviceVulkan12Features* const features12 = static_cast<VkPhysicalDeviceVulkan12Features*>(Find(chain, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES));
+			VkPhysicalDeviceVulkan13Features* const features13 = static_cast<VkPhysicalDeviceVulkan13Features*>(Find(chain, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES));
+			if (features == 0 || features12 == 0 || features13 == 0)
+			{
+				return false;
+			}
+			features->features.shaderStorageImageReadWithoutFormat |= has.features.shaderStorageImageReadWithoutFormat;
+			features->features.shaderStorageImageWriteWithoutFormat |= has.features.shaderStorageImageWriteWithoutFormat;
+			features12->shaderFloat16 |= has12.shaderFloat16;
+			features12->shaderInt8 |= has12.shaderInt8;
+			features12->storageBuffer8BitAccess |= has12.storageBuffer8BitAccess;
+			features12->shaderStorageBufferArrayNonUniformIndexing |= has12.shaderStorageBufferArrayNonUniformIndexing;
+			features12->vulkanMemoryModelDeviceScope |= has12.vulkanMemoryModelDeviceScope;
+			features13->shaderIntegerDotProduct |= has13.shaderIntegerDotProduct;
+			if (m_cooperativeMatrix)
+			{
+				m_matrixFeatures.cooperativeMatrixRobustBufferAccess = VK_FALSE;
+				m_matrixFeatures.pNext = chain;
+				chain = &m_matrixFeatures;
+			}
+			if (m_float8)
+			{
+				m_float8Features.pNext = chain;
+				chain = &m_float8Features;
+			}
+			return true;
 		}
 
 		SlUpscalerContext* Create(dxvk::DxvkDevice& device, const SlUpscalerFrame& frame) override
 		{
 			ffxCreateBackendVKDesc backend = {};
 			backend.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_VK;
-			backend.vkDevice = device.handle();
-			backend.vkPhysicalDevice = device.adapter()->handle();
-			backend.vkDeviceProcAddr = GetFunction;
+			backend.deviceContext.vkDevice = device.handle();
+			backend.deviceContext.vkPhysicalDevice = device.adapter()->handle();
+			backend.deviceContext.vkDeviceProcAddr = GetFunction;
 			g_pGetDeviceProcAddr = reinterpret_cast<PFN_vkGetDeviceProcAddr>(device.adapter()->vki()->sym("vkGetDeviceProcAddr"));
+			ffxCreateContextDescUpscaleVersion version = {};
+			version.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE_VERSION;
+			version.header.pNext = &backend.header;
+			version.version = FFX_UPSCALER_VERSION;
+			ffxOverrideVersion wanted = {};
+			wanted.header.type = FFX_API_DESC_TYPE_OVERRIDE_VERSION;
+			wanted.versionId = GetWantedVersion(backend.deviceContext);
+			if (wanted.versionId != 0)
+			{
+				backend.header.pNext = &wanted.header;
+			}
 			ffxCreateContextDescUpscale upscale = {};
 			upscale.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
-			upscale.header.pNext = &backend.header;
+			upscale.header.pNext = &version.header;
 			upscale.flags = FFX_UPSCALE_ENABLE_HIGH_DYNAMIC_RANGE | FFX_UPSCALE_ENABLE_AUTO_EXPOSURE;
 			if (SlUpscaler_GetDebugging() != 0)
 			{
 				upscale.flags |= FFX_UPSCALE_ENABLE_DEBUG_CHECKING;
 				upscale.fpMessage = OnMessage;
+			}
+			if (SlUpscaler_GetDebugging() >= 2)
+			{
+				upscale.flags |= FFX_UPSCALE_ENABLE_DEBUG_VISUALIZATION;
 			}
 			upscale.maxRenderSize.width = frame.m_width;
 			upscale.maxRenderSize.height = frame.m_height;
@@ -169,10 +316,23 @@ namespace
 				dxvk::Logger::err(dxvk::str::format("SlFsr: ffxCreateContext failed (", result, ")"));
 				return 0;
 			}
+			ffxQueryGetProviderVersion used = {};
+			used.header.type = FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION;
+			if (g_functions.m_pQuery(&created, &used.header) == FFX_API_RETURN_OK && used.versionName != 0)
+			{
+				dxvk::Logger::info(dxvk::str::format("SlFsr: FSR ", used.versionName));
+			}
 			FsrContext* const context = new FsrContext;
 			context->m_context = created;
 			return context;
 		}
+
+	private:
+		bool m_isAmd = false;
+		bool m_cooperativeMatrix = false;  // the card has the extensions
+		bool m_float8 = false;
+		VkPhysicalDeviceCooperativeMatrixFeaturesKHR m_matrixFeatures = { };  // in the chain the device is made with
+		VkPhysicalDeviceShaderFloat8FeaturesEXT m_float8Features = { };
 	};
 }
 

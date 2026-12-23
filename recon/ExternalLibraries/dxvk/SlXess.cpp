@@ -146,11 +146,11 @@ namespace
 			return true;
 		}
 
-		bool AddDeviceExtensions(VkInstance instance, VkPhysicalDevice physical, uint32_t vendor, std::vector<std::string>& names) override
+		bool AddDeviceExtensions(const dxvk::vk::InstanceFn& vk, VkPhysicalDevice physical, uint32_t vendor, std::vector<std::string>& names) override
 		{
 			uint32_t count = 0;
 			const char* const* extensions = 0;
-			if (!Check(g_functions.m_pGetDeviceExtensions(instance, physical, &count, &extensions), "xessVKGetRequiredDeviceExtensions"))
+			if (!Check(g_functions.m_pGetDeviceExtensions(vk.instance(), physical, &count, &extensions), "xessVKGetRequiredDeviceExtensions"))
 			{
 				return false;
 			}
@@ -158,9 +158,9 @@ namespace
 			return true;
 		}
 
-		bool AddDeviceFeatures(VkInstance instance, VkPhysicalDevice physical, void*& chain) override
+		bool AddDeviceFeatures(const dxvk::vk::InstanceFn& vk, VkPhysicalDevice physical, void*& chain) override
 		{
-			return Check(g_functions.m_pGetDeviceFeatures(instance, physical, &chain), "xessVKGetRequiredDeviceFeatures");
+			return Check(g_functions.m_pGetDeviceFeatures(vk.instance(), physical, &chain), "xessVKGetRequiredDeviceFeatures");
 		}
 
 		SlUpscalerContext* Create(dxvk::DxvkDevice& device, const SlUpscalerFrame& frame) override

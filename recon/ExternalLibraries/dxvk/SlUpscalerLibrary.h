@@ -41,9 +41,9 @@ public:
 	virtual bool IsLoaded() const = 0;
 	// Names are added. False when the upscaler can't be used
 	virtual bool AddInstanceExtensions(std::vector<std::string>& names) { return true; }
-	virtual bool AddDeviceExtensions(VkInstance instance, VkPhysicalDevice physical, uint32_t vendor, std::vector<std::string>& names) { return true; }
-	// chain: VkDeviceCreateInfo's, which starts with a VkPhysicalDeviceFeatures2
-	virtual bool AddDeviceFeatures(VkInstance instance, VkPhysicalDevice physical, void*& chain) { return true; }
+	virtual bool AddDeviceExtensions(const dxvk::vk::InstanceFn& vk, VkPhysicalDevice physical, uint32_t vendor, std::vector<std::string>& names) { return true; }
+	// After AddDeviceExtensions. chain: VkDeviceCreateInfo's, which starts with a VkPhysicalDeviceFeatures2
+	virtual bool AddDeviceFeatures(const dxvk::vk::InstanceFn& vk, VkPhysicalDevice physical, void*& chain) { return true; }
 	// The device's submission queue is free and nothing is being recorded. 0 when it failed
 	virtual SlUpscalerContext* Create(dxvk::DxvkDevice& device, const SlUpscalerFrame& frame) = 0;
 };

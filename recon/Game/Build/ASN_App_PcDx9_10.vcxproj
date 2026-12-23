@@ -1849,8 +1849,8 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
   <!-- the 64-bit build's libraries that the game doesn't come with -->
   <Target Name="SartCopyLibraries" AfterTargets="Build" Condition="'$(Platform)'=='x64'">
-    <Copy SourceFiles="$(SartSdk)steamworks_sdk_123a\redistributable_bin\win64\steam_api64.dll;$(SartSdk)fidelityfx_sdk_1.1.4\PrebuiltSignedDLL\amd_fidelityfx_vk.dll;$(SartSdk)xess_3.0.2\bin\libxess.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(SartSdk)fidelityfx_sdk_1.1.4\LICENSE.txt" DestinationFiles="$(OutDir)amd_fidelityfx_vk.license.txt" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(SartSdk)steamworks_sdk_123a\redistributable_bin\win64\steam_api64.dll;$(SartSdk)fidelityfx_sdk_2.4.0\signedbin\amd_fidelityfx_loader_vk.dll;$(SartSdk)fidelityfx_sdk_2.4.0\signedbin\amd_fidelityfx_upscaler_vk.dll;$(SartSdk)xess_3.0.2\bin\libxess.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(SartSdk)fidelityfx_sdk_2.4.0\docs\license.md" DestinationFiles="$(OutDir)amd_fidelityfx.license.txt" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(SartSdk)xess_3.0.2\LICENSE.txt;$(SartSdk)xess_3.0.2\third-party-programs.txt;$(SartSdk)dlss_310.9.16\LICENSE.txt" DestinationFiles="$(OutDir)libxess.license.txt;$(OutDir)libxess.third-party-programs.txt;$(OutDir)nvidia_dlss.license.txt" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="SartLinkOrder" AfterTargets="ComputeReferenceLinkInputs">

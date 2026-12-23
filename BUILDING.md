@@ -18,7 +18,7 @@ setup.bat
 ```
 
 This downloads the public SDKs the game uses (Steamworks SDK 1.23a, zlib 1.3.1, the Wwise SDK v2012.2, the DXVK 3.2.1
-source, and for upscaling AMD's FidelityFX SDK 1.1.4 (FSR), Intel's XeSS SDK 3.0.2 and NVIDIA's DLSS SDK 310.9.16), checks their hashes and unpacks them into `toolchains\sdk\`. Direct3D 9, DirectInput, XInput, XAudio2 and the
+source, and for upscaling AMD's FidelityFX SDK 2.4.0 (FSR), Intel's XeSS SDK 3.0.2 and NVIDIA's DLSS SDK 310.9.16), checks their hashes and unpacks them into `toolchains\sdk\`. Direct3D 9, DirectInput, XInput, XAudio2 and the
 shader compiler come from the Windows SDK that Visual Studio installs; the old DirectX SDK (June 2010) is not used.
 
 DXVK runs the game's Direct3D 9 on Vulkan when the `vulkan` setting is on (the default), and it is built into the game as a static
@@ -72,7 +72,7 @@ build.bat Release /p:Platform=x64
 The `x64` platform builds the same source as a 64-bit executable, into `build\PcDx9_x64\`. The game's files hold 32-bit
 pointers, which `recon\Libraries\DataConvert` converts as they are loaded; saved games are the same as the 32-bit build's.
 Its `steam_api64.dll` has to be next to the executable, and so do
-`amd_fidelityfx_vk.dll` for FSR and `libxess.dll` for XeSS; the build puts them there. DLSS itself is not part of the build:
+`amd_fidelityfx_loader_vk.dll` and `amd_fidelityfx_upscaler_vk.dll` for FSR and `libxess.dll` for XeSS; the build puts them there. DLSS itself is not part of the build:
 only NVIDIA's static library that finds the driver's is linked in.
 Run `setup.bat` again if the SDKs were set up before the `x64` platform was added (it needs the 64-bit Wwise and Steam
 libraries).

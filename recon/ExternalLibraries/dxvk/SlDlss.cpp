@@ -269,7 +269,7 @@ namespace
 			return true;
 		}
 
-		bool AddDeviceExtensions(VkInstance instance, VkPhysicalDevice physical, uint32_t vendor, std::vector<std::string>& names) override
+		bool AddDeviceExtensions(const dxvk::vk::InstanceFn& vk, VkPhysicalDevice physical, uint32_t vendor, std::vector<std::string>& names) override
 		{
 			const NVSDK_NGX_FeatureDiscoveryInfo info = GetDiscovery();
 			// (asked for before the support, which may depend on what it brings)
@@ -289,7 +289,7 @@ namespace
 				}
 			}
 			NVSDK_NGX_FeatureRequirement requirement = {};
-			if (!Check(NVSDK_NGX_VULKAN_GetFeatureRequirements(instance, physical, &info, &requirement), "NVSDK_NGX_VULKAN_GetFeatureRequirements"))
+			if (!Check(NVSDK_NGX_VULKAN_GetFeatureRequirements(vk.instance(), physical, &info, &requirement), "NVSDK_NGX_VULKAN_GetFeatureRequirements"))
 			{
 				return false;
 			}
@@ -300,7 +300,7 @@ namespace
 			}
 			uint32_t count = 0;
 			VkExtensionProperties* extensions = 0;
-			if (!Check(NVSDK_NGX_VULKAN_GetFeatureDeviceExtensionRequirements(instance, physical, &info, &count, &extensions), "NVSDK_NGX_VULKAN_GetFeatureDeviceExtensionRequirements"))
+			if (!Check(NVSDK_NGX_VULKAN_GetFeatureDeviceExtensionRequirements(vk.instance(), physical, &info, &count, &extensions), "NVSDK_NGX_VULKAN_GetFeatureDeviceExtensionRequirements"))
 			{
 				return false;
 			}

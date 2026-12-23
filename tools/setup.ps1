@@ -18,7 +18,7 @@
       dxbc-spirv, libdisplay-info), each at the commit DXVK's tag pins. What DXVK's meson build generates is made
       in its generated\: the SPIR-V of its GLSL shaders (with glslang 16.7.0, github.com/KhronosGroup/glslang,
       kept in toolchains\glslang), version.h, buildenv.h and libdisplay-info's pnp-id-table.c (empty, as on Windows).
-    The upscalers' libraries and headers: AMD's FidelityFX SDK 1.1.4, Intel's XeSS SDK 3.0.2 and NVIDIA's DLSS SDK 310.9.16.
+    The upscalers' libraries and headers: AMD's FidelityFX SDK 2.4.0, Intel's XeSS SDK 3.0.2 and NVIDIA's DLSS SDK 310.9.16.
 
 
 .PARAMETER Toolchains
@@ -95,17 +95,18 @@ $DXVK_PARTS = @(
        Url = 'https://github.com/doitsujin/libdisplay-info/archive/e31831929007a7b46c4150a43597a2ba73d0db76.tar.gz'
        Sha256 = 'b5ce21249c1efe5ae16fa8500dc8f62e46c36f8b4b2ac971eeb8ddb0153ce141' }
 )
-# AMD's FidelityFX SDK, for FSR 3.1 (upscaling): the signed Vulkan library and the headers of its C interface (SHA-256 as
-# downloaded 2026-12-22)
-$FFX_VERSION = '1.1.4'
-$FFX_URL = "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v$FFX_VERSION/{0}"
-$FFX_FILES = @{
-    'PrebuiltSignedDLL/amd_fidelityfx_vk.dll' = 'a1624cc4238fef046f30c4d80ce3f47be63fc5f5373f49e3ee9edb9960f54c78'
-    'ffx-api/include/ffx_api/ffx_api.h' = '408b4203545e8299ed188fbb1d9ddfe0932b73ea6e8b14fe10edcf1f45771561'
-    'ffx-api/include/ffx_api/ffx_api_types.h' = 'dee2782813d22047c068e0fb27d1347324f8ce79d280a4672848b3b294cb12fe'
-    'ffx-api/include/ffx_api/ffx_upscale.h' = '1155bcdcea9c10e6a95507bc9422ca062a853ac84250f0b09a637a66836b3ac1'
-    'ffx-api/include/ffx_api/vk/ffx_api_vk.h' = 'a50a8d5ff5689a10a6ce378f2df5569fd880c89ec46e8356aaf35eb40512edd9'
-    'LICENSE.txt' = '82cf74fc23885107c7f69249ac3f1dac55898ff68320eb2c753984cae6b2d78a'
+# AMD's FidelityFX SDK, for FSR 4 and 3.1 (upscaling): the signed Vulkan libraries, the headers of their C interface and the
+# licence (SHA-256 as downloaded 2026-12-23)
+$FFX_VERSION = '2.4.0'
+$FFX_URL = "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v$FFX_VERSION/Kits/FidelityFX/{0}"
+$FFX_FILES = [ordered]@{
+    'signedbin/amd_fidelityfx_loader_vk.dll' = '38a56a01fb3565c0757d9f5c1e4e69de4b65e5f2e5769b323b200dc1f142bab9'
+    'signedbin/amd_fidelityfx_upscaler_vk.dll' = '4a7e895af6e0b615d40a84d59eb8c2b1054ad91cdd0c739567940270d51bdab7'
+    'api/include/ffx_api.h' = '4d9dcf243ef5efbf03340a02f16b51a22053243a22e8a9a0b3ce91c26982b4bf'
+    'api/include/ffx_api_types.h' = '53f07c113a9ba493f297656e4481b6539aed0afc9f3cc8da682aa477d270c46c'
+    'api/include/vk/ffx_api_vk.h' = '09ac1855bc4c2f711243d6982909385072ca3f8d30db44d1a82ee5bd637832ad'
+    'upscalers/include/ffx_upscale.h' = '13091e7fe5fd9c82b1fb7c044b9f08f664d9653f599d2ea500738709236fca4d'
+    'docs/license.md' = '32357259b965d6a8001e9e508ba60eda6034027c5923a7d226ffbaff813c2bfb'
 }
 # Intel's XeSS SDK (upscaling): the signed library, the headers of its Vulkan interface and its licence (SHA-256 as downloaded
 # 2026-12-23)
@@ -556,11 +557,11 @@ Install-Zlib
 Install-Wwise
 Install-Dxvk
 Update-DxvkSource
-Install-SdkFiles "FidelityFX SDK $FFX_VERSION Vulkan library and headers" "fidelityfx_sdk_$FFX_VERSION" $FFX_URL $FFX_FILES
+Install-SdkFiles "FidelityFX SDK $FFX_VERSION Vulkan libraries and headers" "fidelityfx_sdk_$FFX_VERSION" $FFX_URL $FFX_FILES
 Install-SdkFiles "XeSS SDK $XESS_VERSION library and headers" "xess_$XESS_VERSION" $XESS_URL $XESS_FILES
 Install-SdkFiles "DLSS SDK $DLSS_VERSION static library and headers" "dlss_$DLSS_VERSION" $DLSS_URL $DLSS_FILES
 $missing = @("$SdkRoot\dxvk-$DXVK_VERSION\generated\done.txt", "$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
-             "$SdkRoot\fidelityfx_sdk_$FFX_VERSION\PrebuiltSignedDLL\amd_fidelityfx_vk.dll", "$SdkRoot\xess_$XESS_VERSION\bin\libxess.dll",
+             "$SdkRoot\fidelityfx_sdk_$FFX_VERSION\signedbin\amd_fidelityfx_upscaler_vk.dll", "$SdkRoot\xess_$XESS_VERSION\bin\libxess.dll",
              "$SdkRoot\dlss_$DLSS_VERSION\lib\Windows_x86_64\x64\nvsdk_ngx_d.lib", "$SdkRoot\zlib-1.3.1\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
              "$SdkRoot\wwise_v2012.2_4419\Win32_vc100\Release\lib\AkSoundEngine.lib") | Where-Object { -not (Test-Path -LiteralPath $_) }
 if ($missing) { Fail ('missing: ' + ($missing -join ', ')) }

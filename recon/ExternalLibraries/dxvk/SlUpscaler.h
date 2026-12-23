@@ -11,7 +11,7 @@ struct SlUpscalerContext;  // one view's earlier frames
 enum SlUpscaler
 {
 	kSlUpscaler_Off,   // a smaller scene is only stretched, after the anti-aliasing
-	kSlUpscaler_FSR,   // AMD's FSR 3.1 (SlFsr.cpp)
+	kSlUpscaler_FSR,   // AMD's FSR 4 or, on cards that can't run it, 3.1 (SlFsr.cpp)
 	kSlUpscaler_DLSS,  // NVIDIA's DLSS (SlDlss.cpp)
 	kSlUpscaler_XeSS,  // Intel's XeSS (SlXess.cpp)
 	kSlUpscaler_Count
