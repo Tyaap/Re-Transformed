@@ -1797,7 +1797,6 @@ static_assert(offsetof(SlResourceMeshLeaf, m_pStrips) == 0x4, "layout of SlResou
 static_assert(offsetof(SlResourceMeshLeaf, m_pTriangle) == 0x4, "layout of SlResourceMeshLeaf");
 static_assert(offsetof(SlResourceMeshLeaf, m_leafData) == 0x8, "layout of SlResourceMeshLeaf");
 static_assert(sizeof(SlResourceMeshMaterial) == 0x10, "layout of SlResourceMeshMaterial");
-static_assert(offsetof(SlResourceMeshMaterial, m_values) == 0x0, "layout of SlResourceMeshMaterial");
 static_assert(offsetof(SlResourceMeshMaterial, m_collisionMaterial) == 0x0, "layout of SlResourceMeshMaterial");
 static_assert(offsetof(SlResourceMeshMaterial, m_surfaceType) == 0x4, "layout of SlResourceMeshMaterial");
 static_assert(offsetof(SlResourceMeshMaterial, m_unknown8) == 0x8, "layout of SlResourceMeshMaterial");
