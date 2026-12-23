@@ -79,6 +79,9 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlDxvk.cpp" />
+    <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlFsr.cpp">
+      <AdditionalIncludeDirectories>$(SartSdk)fidelityfx_sdk_1.1.4\ffx-api\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="$(DxvkRoot)generated\pnp-id-table.c" />
     <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_adapter.cpp" />
     <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_annotation.cpp" />
@@ -267,6 +270,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlDxvk.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlFsr.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
 </Project>

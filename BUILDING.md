@@ -17,19 +17,20 @@ From the repository folder:
 setup.bat
 ```
 
-This downloads the public SDKs the game uses (Steamworks SDK 1.23a, zlib 1.3.1, the Wwise SDK v2012.2 and the DXVK 3.2.1
-source), checks their hashes and unpacks them into `toolchains\sdk\`. Direct3D 9, DirectInput, XInput, XAudio2 and the
+This downloads the public SDKs the game uses (Steamworks SDK 1.23a, zlib 1.3.1, the Wwise SDK v2012.2, the DXVK 3.2.1
+source and AMD's FidelityFX SDK 1.1.4, for FSR), checks their hashes and unpacks them into `toolchains\sdk\`. Direct3D 9, DirectInput, XInput, XAudio2 and the
 shader compiler come from the Windows SDK that Visual Studio installs; the old DirectX SDK (June 2010) is not used.
 
 DXVK runs the game's Direct3D 9 on Vulkan when the `vulkan` setting is on (the default), and it is built into the game as a static
 library. Setup keeps only the parts the game uses: Direct3D 9 on Windows. It also downloads glslang 16.7.0 into
-`toolchains\glslang\`, which turns DXVK's own shaders into SPIR-V headers. Setup makes two changes to DXVK's source,
+`toolchains\glslang\`, which turns DXVK's own shaders into SPIR-V headers. Setup makes three changes to DXVK's source,
 on every run (`Update-DxvkSource` in `tools\setup.ps1`):
 
 - In a 32-bit game DXVK lets 64 MB of discarded buffers go to the GPU per submission instead of 10 MB, because the game
   discards about 60 MB a frame.
 - DXVK leaves Vulkan's `maintenance4` feature off, because with it on AMD's Windows driver does not compress most render
   targets, which made four-player races at 2560x1440 a third slower.
+- `recon\ExternalLibraries\dxvk\SlFsr.cpp`, which puts FSR's commands into DXVK's, may use two of its classes' private parts.
 
 The Vulkan setting needs a graphics driver with Vulkan 1.3; without one, the game uses Direct3D 9.
 
@@ -68,7 +69,7 @@ build.bat Release /p:Platform=x64
 
 The `x64` platform builds the same source as a 64-bit executable, into `build\PcDx9_x64\`. The game's files hold 32-bit
 pointers, which `recon\Libraries\DataConvert` converts as they are loaded; saved games are the same as the 32-bit build's.
-Its `steam_api64.dll` has to be next to the executable.
+Its `steam_api64.dll` has to be next to the executable, and so does `amd_fidelityfx_vk.dll` for FSR; the build puts both there.
 Run `setup.bat` again if the SDKs were set up before the `x64` platform was added (it needs the 64-bit Wwise and Steam
 libraries).
 

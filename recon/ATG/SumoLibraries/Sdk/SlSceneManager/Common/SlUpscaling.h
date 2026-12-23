@@ -5,6 +5,7 @@
 #include "SlRender/Common/SlTexture.h"
 
 class SlRenderContext;
+struct SlMotionPicture;
 namespace SlSimdMath { class SlMatrix4; }
 
 // how much smaller the scene is drawn, each way
@@ -34,6 +35,8 @@ public:
 	static unsigned int s_statOutputWidth;
 	static unsigned int s_statOutputHeight;
 	static unsigned int s_statPhases;  // the frames until the jitter repeats
+	static unsigned int s_statFsr;     // the views FSR made, since the start
+	static unsigned int s_statCuts;    // and those made from nothing earlier
 
 	// a screen view's size made the scene's; false (and left alone) without upscaling
 	static bool GetSceneSize(unsigned int& width, unsigned int& height);
@@ -42,6 +45,9 @@ public:
 	static void EndView();
 	// a perspective projection moved by the view's jitter
 	static void Jitter(SlSimdMath::SlMatrix4& projection);
-	// the scene made the output's size
-	static void Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& scene, const SlResPtr<SlTexture>& output);
+	// the view being drawn is made from several frames, so where its pixels were is needed
+	static bool NeedsMotion();
+	// the scene made the output's size: by FSR when it can be used and there is a motion (0 without), else stretched
+	static void Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& scene, const SlMotionPicture* motion, const SlResPtr<SlTexture>& output);
+	static void ReleaseTargets();
 };

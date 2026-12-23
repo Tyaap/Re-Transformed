@@ -37,7 +37,6 @@
 // (SlMotionProgram), only where their depth is the scene's. Each view keeps its own previous frame: the camera, the
 // models' matrices and those of their parts. After a frame a view didn't draw there is no previous one, and no motion.
 
-bool SlMotionVectors::s_enabled = false;
 bool SlMotionVectors::s_drawing = false;
 const void* SlMotionVectors::s_pCommand = 0;
 unsigned int SlMotionVectors::s_statModels = 0;
@@ -79,15 +78,17 @@ namespace
 		const SlSceneGBufferTask* m_pTask;
 		unsigned int m_frame;                                          // the display frame it was last drawn in
 		float m_camera[kViewRegisters * 4];                            // that frame's view constants
+		float m_place[16];                                             // its view matrix
 		float m_jitter[2];                                             // and its jitter (SlUpscaling), which is in them
 		std::unordered_map<const void*, Matrix> m_entities[2];         // by the frame's parity (m_current)
 		std::unordered_map<PartKey, Matrix, PartHash> m_parts[2];
 		unsigned int m_current;
 		IDirect3DTexture9* m_pTarget;
+		IDirect3DTexture9* m_pDepth;
 		unsigned int m_width;
 		unsigned int m_height;
 	};
-	enum { kMostViews = 8 };
+	enum { kMostViews = SlMotionVectors::kMostViews };
 	View g_views[kMostViews];
 
 	struct Program
@@ -118,9 +119,10 @@ namespace
 	// (the third channel tells the models' pixels from the camera's, for the tests)
 	const char kCameraSource[] =
 		"sampler depths : register(s13); float4 row0 : register(c212); float4 row1 : register(c213); float4 row2 : register(c214); float4 row3 : register(c215); float4 jitter : register(c216);\n"
-		"float4 main(float2 uv : TEXCOORD0, float2 clip : TEXCOORD1) : COLOR0\n"
+		"float4 main(float2 uv : TEXCOORD0, float2 clip : TEXCOORD1, out float4 depth : COLOR1) : COLOR0\n"
 		"{\n"
-		"	float4 was = clip.x * row0 + clip.y * row1 + tex2Dlod(depths, float4(uv, 0, 0)).x * row2 + row3;\n"
+		"	depth = tex2Dlod(depths, float4(uv, 0, 0)).x;\n"
+		"	float4 was = clip.x * row0 + clip.y * row1 + depth.x * row2 + row3;\n"
 		"	return was.w > 1e-6 ? float4(clamp((was.xy / was.w - clip + jitter.xy) * float2(0.5, -0.5), -2, 2), 0, 1) : float4(0, 0, 0, 1);\n"
 		"}\n";
 	const char kModelSource[] =
@@ -134,7 +136,7 @@ namespace
 	bool IsWanted()
 	{
 		static const bool s_test = GetEnvironmentVariableA("SART_MOTIONDUMP", 0, 0) != 0;
-		return SlMotionVectors::s_enabled || s_test;
+		return SlUpscaling::NeedsMotion() || s_test;
 	}
 
 	template <typename T> void Release(T*& object)
@@ -358,11 +360,14 @@ namespace
 		if (view->m_pTarget == 0 || view->m_width != width || view->m_height != height)
 		{
 			Release(view->m_pTarget);
+			Release(view->m_pDepth);
 			view->m_width = width;
 			view->m_height = height;
-			if (device->CreateTexture(width, height, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A16B16G16R16F, D3DPOOL_DEFAULT, &view->m_pTarget, 0) != D3D_OK)
+			if (device->CreateTexture(width, height, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A16B16G16R16F, D3DPOOL_DEFAULT, &view->m_pTarget, 0) != D3D_OK ||
+				device->CreateTexture(width, height, 1, D3DUSAGE_RENDERTARGET, D3DFMT_R32F, D3DPOOL_DEFAULT, &view->m_pDepth, 0) != D3D_OK)
 			{
-				view->m_pTarget = 0;
+				Release(view->m_pTarget);
+				view->m_pDepth = 0;
 				return 0;
 			}
 		}
@@ -419,6 +424,25 @@ namespace
 		}
 		device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(Vertex));
 		device->SetTexture(kDepthStage, 0);
+	}
+
+	// whether the camera jumped to another place (a cut) between two view matrices: further than any racer goes in a frame,
+	// or turned by more than 60 degrees
+	bool IsCut(const float* now, const float* was)
+	{
+		float distance = 0.0f;
+		float turned = 0.0f;
+		for (int axis = 0; axis < 3; ++axis)
+		{
+			float place = 0.0f;
+			for (int c = 0; c < 3; ++c)
+			{
+				place += now[12 + c] * now[axis * 4 + c] - was[12 + c] * was[axis * 4 + c];
+			}
+			distance += place * place;
+			turned += now[axis * 4 + 2] * was[axis * 4 + 2];
+		}
+		return distance > 30.0f * 30.0f || turned < 0.5f;
 	}
 
 	// whether a part turned so far in one frame that what it shows now was out of sight before (a wheel at speed)
@@ -609,20 +633,20 @@ bool SlMotionVectors::SetInstance(SlRenderContext& context, unsigned int index, 
 	return true;
 }
 
-IDirect3DTexture9* SlMotionVectors::Draw(SlRenderContext& context, const SlResPtr<SlTexture>& depth, const SlResPtr<SlTexture>& picture)
+bool SlMotionVectors::Draw(SlRenderContext& context, const SlResPtr<SlTexture>& depth, const SlResPtr<SlTexture>& picture, SlMotionPicture& made)
 {
 	SlSceneGBufferTask* const task = s_pTask;
 	s_pTask = 0;
 	if (!IsWanted() || task == 0 || depth.Get() == 0 || task->m_renderTarget.m_depth.Get() != depth.Get() || context.m_deviceLost != 0 ||
 		!MakeShaders(context.m_pDevice))
 	{
-		return 0;
+		return false;
 	}
 	IDirect3DDevice9* const device = context.m_pDevice;
 	View* const view = GetView(device, task, depth.Get()->m_width, depth.Get()->m_height);
 	if (view == 0)
 	{
-		return 0;
+		return false;
 	}
 	const unsigned int frame = SlDisplay::ms_uDisplayFrameID;
 	const bool continued = view->m_frame + 1 == frame;
@@ -652,6 +676,9 @@ IDirect3DTexture9* SlMotionVectors::Draw(SlRenderContext& context, const SlResPt
 	device->SetDepthStencilSurface(0);
 	device->SetRenderTarget(0, surface);  // (its whole size becomes the viewport and the scissor)
 	surface->Release();
+	view->m_pDepth->GetSurfaceLevel(0, &surface);
+	device->SetRenderTarget(1, surface);
+	surface->Release();
 
 	SlSceneCamera* const camera = task->m_sceneCamera.Get();
 	SlModelLibrary::SetViewMatrix(context, camera->m_viewMatrix);
@@ -667,6 +694,10 @@ IDirect3DTexture9* SlMotionVectors::Draw(SlRenderContext& context, const SlResPt
 	view->m_jitter[0] = SlUpscaling::s_jitterX;
 	view->m_jitter[1] = SlUpscaling::s_jitterY;
 	device->SetPixelShaderConstantF(kJitterRegister, jitter, 1);
+	float place[16];
+	memcpy(place, &camera->m_viewMatrix, sizeof(place));
+	made.m_continued = continued && !IsCut(place, view->m_place);
+	memcpy(view->m_place, place, sizeof(place));
 
 	SlRenderStateManager::PushState(context, task->m_renderState, 1);
 	SetState(context, D3DRS_ZWRITEENABLE, FALSE);
@@ -674,7 +705,9 @@ IDirect3DTexture9* SlMotionVectors::Draw(SlRenderContext& context, const SlResPt
 	SetState(context, D3DRS_ALPHATESTENABLE, FALSE);
 	SetState(context, D3DRS_ALPHABLENDENABLE, FALSE);
 	SetState(context, D3DRS_COLORWRITEENABLE, 0xF);
+	SetState(context, D3DRS_COLORWRITEENABLE1, 0xF);
 	DrawCamera(context, *view, constants, previous, depth.Get()->m_platform.m_pTexture);
+	device->SetRenderTarget(1, 0);
 
 	IDirect3DSurface9* const depthSurface = depth.Get()->m_platform.GetSurfaceLevel(context, 0, 0);
 	device->SetDepthStencilSurface(depthSurface);
@@ -722,7 +755,11 @@ IDirect3DTexture9* SlMotionVectors::Draw(SlRenderContext& context, const SlResPt
 	SlRenderStateManager::PopState(context, 1);
 	SlRenderer::SetRenderTarget(context, previousTarget, 0, 1);
 	Dump(context, *view, picture, jitter);
-	return view->m_pTarget;
+	made.m_pMotion = view->m_pTarget;
+	made.m_pDepth = view->m_pDepth;
+	made.m_pCamera = camera->m_pCamera.Get();
+	made.m_view = static_cast<unsigned int>(view - g_views);
+	return true;
 }
 
 void SlMotionVectors::ReleaseTargets()
@@ -731,6 +768,7 @@ void SlMotionVectors::ReleaseTargets()
 	for (unsigned int i = 0; i < kMostViews; ++i)
 	{
 		Release(g_views[i].m_pTarget);
+		Release(g_views[i].m_pDepth);
 		g_views[i].m_pTask = 0;
 		g_views[i].m_frame = 0;
 	}

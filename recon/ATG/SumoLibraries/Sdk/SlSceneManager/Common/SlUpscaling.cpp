@@ -1,8 +1,13 @@
 #include "SlUpscaling.h"
+#include "SlMotionVectors.h"
+#include "ExternalLibraries/dxvk/SlFsr.h"
 #include "SlMaths/Common/SlMatrix4.h"
+#include "SlModel/Common/SlCamera.h"
 #include "SlRender/Common/SlDisplay.h"
+#include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
+#include <windows.h>
 #include <d3d9.h>
 #include <math.h>
 #include <string.h>
@@ -17,9 +22,19 @@ unsigned int SlUpscaling::s_statHeight = 0;
 unsigned int SlUpscaling::s_statOutputWidth = 0;
 unsigned int SlUpscaling::s_statOutputHeight = 0;
 unsigned int SlUpscaling::s_statPhases = 0;
+unsigned int SlUpscaling::s_statFsr = 0;
+unsigned int SlUpscaling::s_statCuts = 0;
 
 namespace
 {
+	// by SlMotionVectors' number of the view
+	struct View
+	{
+		SlFsrContext* m_pFsr;  // its earlier frames
+		long long m_time;      // when the last one was drawn
+	};
+	View g_views[SlMotionVectors::kMostViews];
+
 	// the index's digits in the base, mirrored behind the point: evenly spread over 0 to 1 however many are taken
 	float Halton(unsigned int index, unsigned int base)
 	{
@@ -94,8 +109,45 @@ void SlUpscaling::Jitter(SlSimdMath::SlMatrix4& projection)
 	memcpy(&projection, values, sizeof(values));
 }
 
-void SlUpscaling::Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& scene, const SlResPtr<SlTexture>& output)
+bool SlUpscaling::NeedsMotion()
 {
+	return s_active && g_SlDisplay_VulkanUsed != 0 && SlFsr_IsAvailable();
+}
+
+void SlUpscaling::Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& scene, const SlMotionPicture* motion, const SlResPtr<SlTexture>& output)
+{
+	if (motion != 0 && NeedsMotion())
+	{
+		View& view = g_views[motion->m_view];
+		LARGE_INTEGER now;
+		LARGE_INTEGER second;
+		QueryPerformanceCounter(&now);
+		QueryPerformanceFrequency(&second);
+		const double passed = static_cast<double>(now.QuadPart - view.m_time) * 1000.0 / static_cast<double>(second.QuadPart);
+		view.m_time = now.QuadPart;
+		SlFsrFrame frame;
+		frame.m_pColour = scene.Get()->m_platform.m_p2D;
+		frame.m_pDepth = motion->m_pDepth;
+		frame.m_pMotion = motion->m_pMotion;
+		frame.m_pOutput = output.Get()->m_platform.m_p2D;
+		frame.m_width = scene.Get()->m_width;
+		frame.m_height = scene.Get()->m_height;
+		frame.m_outputWidth = output.Get()->m_width;
+		frame.m_outputHeight = output.Get()->m_height;
+		frame.m_jitterX = s_jitterX * static_cast<float>(frame.m_width) * 0.5f;
+		frame.m_jitterY = s_jitterY * static_cast<float>(frame.m_height) * -0.5f;
+		frame.m_milliseconds = passed > 0.0 && passed < 100.0 ? static_cast<float>(passed) : 100.0f;
+		frame.m_near = motion->m_pCamera->m_near;
+		frame.m_far = motion->m_pCamera->m_far;
+		frame.m_fovY = motion->m_pCamera->m_fovY;  // (GetFovY gives the width's)
+		frame.m_reset = !motion->m_continued;
+		if (SlFsr_Upscale(context.m_pDevice, view.m_pFsr, frame))
+		{
+			++s_statFsr;
+			s_statCuts += frame.m_reset ? 1 : 0;
+			return;
+		}
+	}
 	IDirect3DSurface9* const from = scene.Get()->m_platform.GetSurfaceLevel(context, 0, 0);
 	IDirect3DSurface9* const to = output.Get()->m_platform.GetSurfaceLevel(context, 0, 0);
 	if (from != 0 && to != 0)
@@ -109,5 +161,13 @@ void SlUpscaling::Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& s
 	if (to != 0)
 	{
 		to->Release();
+	}
+}
+
+void SlUpscaling::ReleaseTargets()
+{
+	for (unsigned int i = 0; i < SlMotionVectors::kMostViews; ++i)
+	{
+		SlFsr_Release(g_views[i].m_pFsr);
 	}
 }

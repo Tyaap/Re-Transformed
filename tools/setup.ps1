@@ -94,6 +94,18 @@ $DXVK_PARTS = @(
        Url = 'https://github.com/doitsujin/libdisplay-info/archive/e31831929007a7b46c4150a43597a2ba73d0db76.tar.gz'
        Sha256 = 'b5ce21249c1efe5ae16fa8500dc8f62e46c36f8b4b2ac971eeb8ddb0153ce141' }
 )
+# AMD's FidelityFX SDK, for FSR 3.1 (upscaling): the signed Vulkan library and the headers of its C interface (SHA-256 as
+# downloaded 2026-12-22)
+$FFX_VERSION = '1.1.4'
+$FFX_URL = "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v$FFX_VERSION/{0}"
+$FFX_FILES = @{
+    'PrebuiltSignedDLL/amd_fidelityfx_vk.dll' = 'a1624cc4238fef046f30c4d80ce3f47be63fc5f5373f49e3ee9edb9960f54c78'
+    'ffx-api/include/ffx_api/ffx_api.h' = '408b4203545e8299ed188fbb1d9ddfe0932b73ea6e8b14fe10edcf1f45771561'
+    'ffx-api/include/ffx_api/ffx_api_types.h' = 'dee2782813d22047c068e0fb27d1347324f8ce79d280a4672848b3b294cb12fe'
+    'ffx-api/include/ffx_api/ffx_upscale.h' = '1155bcdcea9c10e6a95507bc9422ca062a853ac84250f0b09a637a66836b3ac1'
+    'ffx-api/include/ffx_api/vk/ffx_api_vk.h' = 'a50a8d5ff5689a10a6ce378f2df5569fd880c89ec46e8356aaf35eb40512edd9'
+    'LICENSE.txt' = '82cf74fc23885107c7f69249ac3f1dac55898ff68320eb2c753984cae6b2d78a'
+}
 $GLSLANG_URL = @('https://github.com/KhronosGroup/glslang/releases/download/16.7.0/glslang-16.7.0-windows-x86_64-release.zip')
 $GLSLANG_SHA256 = '33ac52645145fe2f31f4d7bd451d9b5b8843a38d43efb8945aab49cc9fe28ae1'
 $SEVENZIP_URL = @('https://github.com/ip7z/7zip/releases/download/24.09/7z2409-x64.msi', 'https://www.7-zip.org/a/7z2409-x64.msi')
@@ -300,6 +312,18 @@ function Install-Wwise {
     Write-Host "Wwise SDK v2012.2 build 4419 -> $ww"
 }
 
+function Install-FidelityFx {
+    $fx = "$SdkRoot\fidelityfx_sdk_$FFX_VERSION"
+    foreach ($f in $FFX_FILES.Keys) {
+        $to = "$fx\$($f.Replace('/', '\'))"
+        if (Test-Path -LiteralPath $to) { continue }
+        $got = Test-Hash (Get-File @($FFX_URL -f $f) "$SdkDL\fidelityfx_sdk_$FFX_VERSION\$f") SHA256 $FFX_FILES[$f]
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
+        Copy-Item -LiteralPath $got -Destination $to -Force
+    }
+    Write-Host "FidelityFX SDK $FFX_VERSION Vulkan library and headers -> $fx"
+}
+
 function Install-Glslang {
     # glslang, the GLSL compiler DXVK's build runs on its shaders: its release zip unpacked into toolchains\glslang
     $dir = Join-Path $Toolchains 'glslang'
@@ -378,6 +402,8 @@ function Install-Dxvk {
 # frame up to 1.6 times as long (four players at 2560x1440). It is left off on every driver; DXVK's two memory queries
 # that need it then make the buffer or image and ask about that, as before Vulkan 1.3. Nothing else in Direct3D 9 needs
 # it: vertex shader outputs and pixel shader inputs are declared with the same sizes
+# 3. FSR's commands go into DXVK's own command buffers: recon\ExternalLibraries\dxvk\SlFsr.cpp is let into the two classes
+# that keep them
 function Update-DxvkSource {
     $edits = @(
         @{ File = 'd3d9\d3d9_device.cpp'; What = '64 MB of discarded buffers per submission'
@@ -407,6 +433,12 @@ function Update-DxvkSource {
 
     if (m_featuresSupported.extDescriptorHeap.descriptorHeap) {
 '@ }
+        @{ File = 'd3d9\d3d9_device.h'; What = 'FSR on the command thread'
+           Old = "    friend D3D9VkInteropDevice;`n"
+           New = "    friend D3D9VkInteropDevice;`n    friend struct SlFsrAccess;`n" }
+        @{ File = 'dxvk\dxvk_cmdlist.h'; What = 'FSR in the command list'
+           Old = "  class DxvkCommandList : public RcObject {`n    `n  public:`n"
+           New = "  class DxvkCommandList : public RcObject {`n    friend struct SlFsrAccess;`n  public:`n" }
         @{ File = 'dxvk\dxvk_memory.cpp'; What = 'buffer memory query without maintenance4'
            Old = @'
     VkDeviceBufferMemoryRequirements info = { VK_STRUCTURE_TYPE_DEVICE_BUFFER_MEMORY_REQUIREMENTS };
@@ -476,8 +508,9 @@ Install-Zlib
 Install-Wwise
 Install-Dxvk
 Update-DxvkSource
+Install-FidelityFx
 $missing = @("$SdkRoot\dxvk-$DXVK_VERSION\generated\done.txt", "$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
-             "$SdkRoot\zlib-1.3.1\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
+             "$SdkRoot\fidelityfx_sdk_$FFX_VERSION\PrebuiltSignedDLL\amd_fidelityfx_vk.dll", "$SdkRoot\zlib-1.3.1\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
              "$SdkRoot\wwise_v2012.2_4419\Win32_vc100\Release\lib\AkSoundEngine.lib") | Where-Object { -not (Test-Path -LiteralPath $_) }
 if ($missing) { Fail ('missing: ' + ($missing -join ', ')) }
 # the compiler: Visual Studio 2026 with the C++ workload (build.bat finds it the same way)

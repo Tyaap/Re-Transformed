@@ -889,6 +889,7 @@ void SlSceneTonalBloomColourGradingTaskDeviceListener::OnDeviceLost(SlRenderCont
 		m_pOwner->ReleaseReadbackSurfaces(context);
 		SlAntiAliasing::ReleaseTargets();  // not from the original game
 		SlMotionVectors::ReleaseTargets();
+		SlUpscaling::ReleaseTargets();
 	}
 }
 
@@ -908,6 +909,7 @@ void SlSceneTonalBloomColourGradingTask::ReleaseRenderTargetsForResize()
 	SlToneMapping_Release();  // not from the original game
 	SlAntiAliasing::ReleaseTargets();  // not from the original game
 	SlMotionVectors::ReleaseTargets();
+	SlUpscaling::ReleaseTargets();
 	m_screenScene.Reset();
 	m_brightBlur.Reset();
 	m_composite[0] = m_brightBlur;
@@ -1878,14 +1880,16 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 	}
 	SetInverseToneMappingValue(context);
 	SlDisplay::BeginScene(context, 0);
-	SlMotionVectors::Draw(context, m_target1B8, m_scene);  // not from the original game
+	// not from the original game
+	SlMotionPicture motion;
+	const bool moved = SlMotionVectors::Draw(context, m_target1B8, m_scene, motion);
 	SlToneMapping_Measure(context, this, m_adapted[m_adaptIndex].Get());  // not from the original game
 	{
 		const TexturePtr scene = m_sceneScale == 0 ? m_screenScene : m_scene;
 		// not in the original: upscaled, the scene made the screen's size first
 		if (m_sceneScale == 0)
 		{
-			SlUpscaling::Upscale(context, m_scene, m_screenScene);
+			SlUpscaling::Upscale(context, m_scene, moved ? &motion : 0, m_screenScene);
 		}
 		SlUpscaling::EndView();
 		// not in the original: supersampled, the scene averaged to the screen's size first

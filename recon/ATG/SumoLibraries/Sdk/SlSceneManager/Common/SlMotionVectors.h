@@ -9,13 +9,24 @@ class SlSceneGBufferTask;
 class SlVertexStream;
 namespace SlSimdMath { class SlMatrix4; }
 struct IDirect3DTexture9;
+class SlCamera;
 struct SlMeshCullTree;
 struct SlModelDrawState;
+
+// what Draw made
+struct SlMotionPicture
+{
+	IDirect3DTexture9* m_pMotion;  // x and y, in the picture's widths and heights, from where a pixel is to where it was
+	IDirect3DTexture9* m_pDepth;   // the scene's depth as a plain texture (R32F)
+	const SlCamera* m_pCamera;
+	unsigned int m_view;           // the view's number, below kMostViews
+	bool m_continued;              // the view was drawn in the last frame too, from about the same place
+};
 
 class SlMotionVectors
 {
 public:
-	static bool s_enabled;
+	enum { kMostViews = 8 };
 	static bool s_drawing;          // the models are drawn for their motion: SlModel_DrawMesh asks the functions below
 	static const void* s_pCommand;  // the render command drawing (one part of a model)
 	// what the last view drew: the models looked at and left out, the parts drawn, those without a program
@@ -29,9 +40,8 @@ public:
 	{
 		s_pTask = task;
 	}
-	// the motion of the last scene with this depth, 0 when there is none: x and y, in the picture's widths and heights,
-	// from where a pixel is to where it was
-	static IDirect3DTexture9* Draw(SlRenderContext& context, const SlResPtr<SlTexture>& depth, const SlResPtr<SlTexture>& picture);
+	// the motion of the last scene with this depth, false when there is none
+	static bool Draw(SlRenderContext& context, const SlResPtr<SlTexture>& depth, const SlResPtr<SlTexture>& picture, SlMotionPicture& made);
 	static void ReleaseTargets();
 
 	// a skinned mesh's vertices moved on; previous: whether the ones before are the last frame's
