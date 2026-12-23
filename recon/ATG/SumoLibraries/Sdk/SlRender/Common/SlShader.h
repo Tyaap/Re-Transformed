@@ -3,6 +3,7 @@
 // is created from: a counted resource whose last reference is only freed (no destructor body), with a table of
 // 0x10-byte entries and their count; a material without one cannot draw ("Bad Shader or bad Material Technique").
 // Guessed: the names.
+#include "SlResourceDatabase/Common/SlResourceDatabase.h"
 
 struct IDirect3DVertexShader9;
 struct IDirect3DPixelShader9;
@@ -42,12 +43,9 @@ struct SlShaderProgram
 	};
 };
 
-class SlShader
+class SlShader : public SlResourceHeader
 {
 public:
-	unsigned int m_nameHash; // +0x00
-	const char* m_pName; // +0x04
-	volatile long m_refCount; // +0x08
 	unsigned int m_entryCount; // +0x0C
 	SlShaderEntry* m_pEntries; // +0x10 (0x10 bytes each)
 	unsigned int m_vertexProgramCount; // +0x14

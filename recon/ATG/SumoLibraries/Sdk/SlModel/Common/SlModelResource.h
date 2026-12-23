@@ -24,7 +24,8 @@ class SlModelResource;
 struct SlModelCullSphere
 {
 	SlSimdMath::SlVector4 m_sphere; // +0x00 the centre, the radius in w
-	char m_unknown10[0x20];
+	SlSimdMath::SlVector4 m_boxCentre; // +0x10 the box of the same mesh
+	SlSimdMath::SlVector4 m_boxExtent; // +0x20
 };
 
 // the Direct3D side of a model resource: its streams and declarations, loaded with the data in the
@@ -69,10 +70,10 @@ public:
 	SlSimdMath::SlMatrix4* m_pBindMatrices; // +0x18 the bone matrices of the bind pose
 	unsigned int m_userFloatCount; // +0x1C the user floats a pose has
 	float* m_pBindFloats; // +0x20 the user floats of the bind pose
-	char m_unknown24[0x4];
+	unsigned int m_meshCount; // +0x24
 	const SlMeshCullTree* m_pMeshes; // +0x28 the meshes the render segment commands draw
 	const char* m_pCommands; // +0x2C the render commands (up to the end command 2)
-	char m_unknown30[0x4];
+	unsigned int m_cullSphereCount; // +0x30
 	const SlModelCullSphere* m_pCullSpheres; // +0x34 what the commands cull with
 	int m_centreBone; // +0x38 the bone the bounds centre follows (-1: none)
 	int m_boundsBone; // +0x3C the bone the bounding box follows (-1: none)

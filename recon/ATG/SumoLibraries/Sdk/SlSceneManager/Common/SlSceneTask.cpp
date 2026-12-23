@@ -25,12 +25,12 @@ int SlSceneEntity::IsVisibleIn(SlRenderContext& context) const
 	{
 		return -1;
 	}
-	const int viewport = context.m_viewport;
+	const int volume = context.m_pvsVolume;
 	const int index = cell - 1;
 	int visible = -1;
-	if (viewport != -1 && index != -1 && grid->m_visibilityOff == 0)
+	if (volume != -1 && index != -1 && grid->m_visibilityOff == 0)
 	{
-		visible = grid->m_pVisibilityBits[grid->m_wordsPerViewport * viewport + (index >> 5)] & (1 << (index & 0x1F));
+		visible = grid->m_pVisibilityBits[grid->m_wordsPerVolume * volume + (index >> 5)] & (1 << (index & 0x1F));
 	}
 	return visible;
 }

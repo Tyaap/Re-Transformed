@@ -16,8 +16,8 @@ public:
 	unsigned int m_volumeCount; // +0x10 the transforms at +0x14
 	const SlSimdMath::SlMatrix4* m_pVolumeTransforms; // +0x14
 	int m_visibilityOff; // +0x18
-	unsigned int m_unknown1C; // +0x1C the matrices at +0x20
-	const SlSimdMath::SlMatrix4* m_unknown20; // +0x20
-	unsigned int m_wordsPerViewport; // +0x24
+	unsigned int m_objectCount; // +0x1C the transforms at +0x20; an object has a bit per volume
+	const SlSimdMath::SlMatrix4* m_pObjectTransforms; // +0x20
+	unsigned int m_wordsPerVolume; // +0x24
 	unsigned int* m_pVisibilityBits; // +0x28
 };

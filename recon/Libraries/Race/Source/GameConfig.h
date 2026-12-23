@@ -132,7 +132,7 @@ public:
 	float m_shieldCarOffsetZ; // +0x74
 	float m_shieldBoatOffsetZ; // +0x78
 	float m_shieldPlaneOffsetZ; // +0x7C
-	int m_markerTextureAircraft; // +0x80
+	const char* m_markerTextureAircraft; // +0x80
 	const char* m_pStruts[10]; // +0x84
 	const char* m_pSuspensions[10]; // +0xAC
 	const char* m_pSuspensions2[10]; // +0xD4
@@ -156,18 +156,18 @@ public:
 	bool m_availableOnWiiU; // +0x181
 	unsigned int m_unlockedMods; // +0x184
 	unsigned int m_savedUnlockedMods; // +0x188
-	int m_charSelectIconHash; // +0x18C
-	int m_charSelectIconGlowHash; // +0x190
-	int m_charSelectBigIconHash; // +0x194
+	unsigned int m_charSelectIconHash; // +0x18C
+	unsigned int m_charSelectIconGlowHash; // +0x190
+	unsigned int m_charSelectBigIconHash; // +0x194
 	int m_gridOrder; // +0x198
-	int m_unlockText; // +0x19C
-	int m_charUnlockAudioHash; // +0x1A0
-	int m_wTCharIsland; // +0x1A4
-	int m_wTCharIslandLocked; // +0x1A8
-	int m_imageUnlockHash; // +0x1AC
-	int m_imageListHash; // +0x1B0
+	unsigned int m_unlockText; // +0x19C
+	unsigned int m_charUnlockAudioHash; // +0x1A0
+	unsigned int m_wTCharIsland; // +0x1A4
+	unsigned int m_wTCharIslandLocked; // +0x1A8
+	unsigned int m_imageUnlockHash; // +0x1AC
+	unsigned int m_imageListHash; // +0x1B0
 	const char* m_pRootFEEntity; // +0x1B4
-	int m_defaultMod; // +0x1B8
+	unsigned int m_defaultMod; // +0x1B8
 	unsigned int m_challengeMod; // +0x1BC
 	unsigned int m_superMod; // +0x1C0
 	unsigned int m_levelUpMods[4]; // +0x1C4
@@ -197,7 +197,7 @@ public:
 	float m_brakeColourRed; // +0x220
 	float m_brakeColourGreen; // +0x224
 	float m_brakeColourBlue; // +0x228
-	int m_finishScreenIcon; // +0x22C
+	unsigned int m_finishScreenIcon; // +0x22C
 	float m_carPropIdleVelocity; // +0x230
 	float m_carPropMaxVelocity; // +0x234
 	float m_boatPropIdleVelocity; // +0x238
@@ -233,9 +233,9 @@ public:
 	SlStringT<char> m_weaponFxDefs[4]; // +0x2A4
 	int m_allStarBaseWeaponType; // +0x324
 	WeaponSetup_AllStar* m_pAllStar; // +0x328
-	int m_allStarCameraHash; // +0x32C
-	int m_allStarCameraAnimHash; // +0x330
-	int m_allStarAttackAnimHash; // +0x334
+	unsigned int m_allStarCameraHash; // +0x32C
+	unsigned int m_allStarCameraAnimHash; // +0x330
+	unsigned int m_allStarAttackAnimHash; // +0x334
 	int m_timedDLCYear; // +0x338
 	int m_timedDLCMonth; // +0x33C
 	int m_timedDLCDay; // +0x340
@@ -243,7 +243,7 @@ public:
 	int m_hotrodCar; // +0x348
 	int m_hotrodBoat; // +0x34C
 	const char* m_pAudienceChant; // +0x350
-	int m_miniMapIconCar; // +0x354
-	int m_miniMapIconBoat; // +0x358
-	int m_miniMapIconPlane; // +0x35C
+	unsigned int m_miniMapIconCar; // +0x354
+	unsigned int m_miniMapIconBoat; // +0x358
+	unsigned int m_miniMapIconPlane; // +0x35C
 };

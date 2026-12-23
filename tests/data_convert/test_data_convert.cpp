@@ -162,14 +162,14 @@ static void CheckDesc(const SlResourceChunk* file, const SlResourceChunk* chunk,
 	{
 		const unsigned int at = 0x20 + i * 0x20;
 		const SlConstantBufferDesc& b = d.m_descs[i];
-		CHECK(strcmp(b.m_pName, Text(file, at + 4)) == 0 && b.m_count == (Word(file, at + 0x10) & 0xFFFF) && b.m_dataSize == Word(file, at + 0x10) >> 16);
+		CHECK(strcmp(b.m_pNames, Text(file, at + 4)) == 0 && b.m_count == (Word(file, at + 0x10) & 0xFFFF) && b.m_dataSize == Word(file, at + 0x10) >> 16);
 		for (unsigned int k = 0; k < b.m_count; ++k)
 		{
 			const unsigned int member = Word(file, at) + k * 0x20;
 			const SlShaderConstantDesc& c = b.m_pMembers[k];
 			CHECK(memcmp(&c.m_nameOffset, reinterpret_cast<const char*>(file->m_data) + member + 4, 0x1C) == 0 && c.m_nameHash == b.m_pNameHashes[k]);
-			CHECK((c.m_pStruct == 0) == (Word(file, member) == 0));
-			CHECK(c.m_pStruct == 0 || c.m_pStruct == &d.m_descs[(Word(file, member) - 0x20) / 0x20]);
+			CHECK((c.m_pStructDesc == 0) == (Word(file, member) == 0));
+			CHECK(c.m_pStructDesc == 0 || c.m_pStructDesc == &d.m_descs[(Word(file, member) - 0x20) / 0x20]);
 		}
 		CHECK(memcmp(b.m_pNameHashes, Text(file, at + 0xC), b.m_count * 4) == 0);
 		CHECK(b.m_pRegisters->m_count == Word(file, Word(file, at + 8)));

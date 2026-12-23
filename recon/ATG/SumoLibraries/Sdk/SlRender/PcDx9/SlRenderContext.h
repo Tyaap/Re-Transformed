@@ -87,7 +87,7 @@ public:
 	float m_toneMapping; // +0x9B0
 	SlSimdMath::SlVector4 m_groundFog; // +0x9C0 (z: the height fog density)
 	SeWindowNode* m_pWindow; // +0x9D0 the window being drawn (0: none)
-	int m_viewport; // +0x9D4 (-1: none)
+	int m_pvsVolume; // +0x9D4 (-1: none)
 	SlViewport m_viewports[16]; // +0x9D8 the viewport stack
 	unsigned int m_viewportDepth; // +0xB58 the current one's index
 	unsigned int m_boundMask; // +0xB5C slots holding a buffer

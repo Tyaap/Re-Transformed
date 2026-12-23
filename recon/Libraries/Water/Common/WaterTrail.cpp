@@ -47,7 +47,6 @@ WaterTrailSegment* WaterTrailPool_PopFree(Water13Simulation* simulation); // 0x0
 namespace
 {
 	const unsigned int kWaterTrailPoolSegments = 64;
-	const unsigned int kWaterTask_External = 0x80000000;
 }
 
 SlSimdMath::SlVector4 g_Water_RenderTime;  // 0x00EC00A0
@@ -161,7 +160,7 @@ void WaterTrail::OnDestroyTrail(SlRenderContext&, void*)
 	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(kClassWaterTask_Size));
 	new (header + 1) ClassWaterCallback< WaterTrail>(this, &WaterTrail::DeleteTask);
 	header->m_dataOffset = 0;
-	header->m_size = kWaterTask_External | kClassWaterTask_Size;
+	header->m_size = kClassWaterTask_External | kClassWaterTask_Size;
 }
 
 void WaterTrail::DeleteTask(void*)
@@ -550,9 +549,9 @@ void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segme
 	}
 	WaterTrailVertex* vertex = vertices + firstVertex;
 	const SlVec frameTime = SlVec(g_Water_RenderTime) + SlVec::Splat(WaterTrail_FrameOffset());
-	segment->m_job.m_pPositions = reinterpret_cast<__m128*>(reinterpret_cast<size_t>(_alloca(784)) + 0xF & ~static_cast<size_t>(0xF));
-	segment->m_job.m_pBulges = reinterpret_cast<__m128*>(reinterpret_cast<size_t>(_alloca(784)) + 0xF & ~static_cast<size_t>(0xF));
-	memset(segment->m_job.m_pBulges, 0, 768);
+	segment->m_job.m_pPositions = reinterpret_cast<__m128*>(reinterpret_cast<size_t>(_alloca(48 * sizeof(__m128) + 16)) + 0xF & ~static_cast<size_t>(0xF));
+	segment->m_job.m_pBulges = reinterpret_cast<__m128*>(reinterpret_cast<size_t>(_alloca(48 * sizeof(__m128) + 16)) + 0xF & ~static_cast<size_t>(0xF));
+	memset(segment->m_job.m_pBulges, 0, 48 * sizeof(__m128));
 
 	for (unsigned int row = 0; row < segment->m_job.m_count; row += 3)
 	{

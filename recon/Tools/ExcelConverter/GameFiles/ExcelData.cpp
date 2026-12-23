@@ -43,6 +43,12 @@ const char* Column::GetString(const char* name, const char* defaultValue)
 	return cell != 0 ? cell->m_string : defaultValue;
 }
 
+unsigned int Column::GetUint(const char* name, unsigned int defaultValue)
+{
+	const ColumnCell* cell = FindColumnCell(this, Hash(name));
+	return cell != 0 ? cell->m_uint : defaultValue;
+}
+
 float Column::GetFloat(const char* name, float defaultValue)
 {
 	const ColumnCell* cell = FindColumnCell(this, Hash(name));

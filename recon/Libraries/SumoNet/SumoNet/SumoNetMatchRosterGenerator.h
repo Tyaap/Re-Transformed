@@ -15,7 +15,7 @@ namespace SumoNet
 	public:
 		enum
 		{
-			MAX_ROSTER = 68
+			MAX_ROSTER = 65
 		};
 
 		// nothing yet: no match, no characters, the first roster flag set
@@ -23,7 +23,7 @@ namespace SumoNet
 		{
 			m_coOpType = 0;
 			m_flag = 1;
-			memset(m_rosterChars, 0, 65);
+			memset(m_rosterChars, 0, sizeof(m_rosterChars));
 		}
 
 		void Init(NetMatch* match, NetMatchSetupState* setupState, unsigned int maxPlayers, unsigned int maxHumans, int coOpType, bool flag)

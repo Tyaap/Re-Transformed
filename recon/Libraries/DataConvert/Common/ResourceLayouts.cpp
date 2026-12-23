@@ -69,16 +69,17 @@ namespace
 	// SlRender/Common/SlConstantBuffer.h
 	DC_MEMBERS(SlShaderConstantDesc)
 	{
-		DC_POINTER(SlShaderConstantDesc, m_pStruct, 0x0),   // one of the chunk's descriptions
+		DC_POINTER(SlShaderConstantDesc, m_pStructDesc, 0x0),   // one of the chunk's descriptions
 		DC_PLAIN(SlShaderConstantDesc, m_nameOffset, 0x4),
 		DC_PLAIN(SlShaderConstantDesc, m_nameHash, 0x8),
 		DC_PLAIN(SlShaderConstantDesc, m_offset, 0xC),
-		DC_PLAIN(SlShaderConstantDesc, m_unknown10, 0x10),
+		DC_PLAIN(SlShaderConstantDesc, m_size, 0x10),
 		DC_PLAIN(SlShaderConstantDesc, m_columns, 0x12),
 		DC_PLAIN(SlShaderConstantDesc, m_pad13, 0x13),
-		DC_PLAIN(SlShaderConstantDesc, m_index, 0x14),
+		DC_PLAIN(SlShaderConstantDesc, m_componentSize, 0x14),
 		DC_PLAIN(SlShaderConstantDesc, m_arraySize, 0x16),
-		DC_PLAIN(SlShaderConstantDesc, m_unknown18, 0x18),
+		DC_PLAIN(SlShaderConstantDesc, m_arrayStride, 0x18),
+		DC_PLAIN(SlShaderConstantDesc, m_unknown1A, 0x1A),
 		DC_PLAIN(SlShaderConstantDesc, m_type, 0x1E),
 		DC_PLAIN(SlShaderConstantDesc, m_class, 0x1F),
 	};
@@ -87,7 +88,7 @@ namespace
 	DC_MEMBERS(SlConstantBufferDesc)
 	{
 		DC_ARRAY(SlConstantBufferDesc, m_pMembers, 0x0, SlShaderConstantDesc, m_count),
-		DC_POINTER(SlConstantBufferDesc, m_pName, 0x4),
+		DC_POINTER(SlConstantBufferDesc, m_pNames, 0x4),
 		DC_POINTER(SlConstantBufferDesc, m_pRegisters, 0x8),
 		DC_POINTER(SlConstantBufferDesc, m_pNameHashes, 0xC),
 		DC_PLAIN(SlConstantBufferDesc, m_count, 0x10),

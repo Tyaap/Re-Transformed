@@ -43,7 +43,7 @@ void SlCollShapeMesh::SetResource(SlResourceMesh* resource)
 	unsigned int allMasks = 0;
 	for (unsigned int i = 0; i < resource->m_materialCount; ++i)
 	{
-		allMasks |= resource->m_ppMaterials[i]->m_values[0];
+		allMasks |= resource->m_ppMaterials[i]->m_collisionMaterial;
 	}
 	m_sectionBoxes.Reserve(m_pResource->m_sectionCount);
 	m_handles.Reserve(m_pResource->m_sectionCount);

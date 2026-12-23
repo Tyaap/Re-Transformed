@@ -532,7 +532,7 @@ void SeWindowManager::UpdateCombinedItemVisData()
 		}
 		return;
 	}
-	const unsigned int words = vis->m_wordsPerViewport;
+	const unsigned int words = vis->m_wordsPerVolume;
 	if (ms_pCombinedItemVisData == 0)
 	{
 		ms_pCombinedItemVisData = static_cast<unsigned int*>(SlGlobalMalloc(words * sizeof(unsigned int), 32, 0, 1));

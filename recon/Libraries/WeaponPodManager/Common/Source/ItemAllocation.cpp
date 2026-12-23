@@ -645,10 +645,10 @@ void ItemAllocation::Update()
 	for (unsigned int i = 0; i < numModes; ++i)
 	{
 		Column* const column = modes->GetColumnByIndex(i);
-		const int mode = column->GetInt("GameMode", 0);
+		const int mode = column->GetUint("GameMode", 0);
 		const char* const sheetName = column->GetString("Sheet", "");
 		Worksheet* const sheet = GameDatabase::m_PodAllocationExcelData.GetWorksheet(sheetName);
-		const unsigned int allowSameTwice = column->GetInt("AllowSameWeaponTwiceInARow", 1) != 0;
+		const unsigned int allowSameTwice = column->GetUint("AllowSameWeaponTwiceInARow", 1) != 0;
 		if (ProcessWorksheet(sheet, Hash(sheetName), mode, allowSameTwice, tableIndex, i) != 0)
 		{
 			++tableIndex;

@@ -303,7 +303,7 @@ int SeInstanceParticleReferenceNode::OnCreateObjects()
 
 void SeInstanceParticleReferenceNode::OnAddedToGraph()
 {
-	SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnAddToSceneManagerTask, &m_world, 64);
+	SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnAddToSceneManagerTask, &m_world, sizeof(m_world));
 }
 
 void SeInstanceParticleReferenceNode::OnRemovedFromGraph()

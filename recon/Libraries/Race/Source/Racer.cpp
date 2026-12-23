@@ -2151,7 +2151,7 @@ void Racer::BlendVisualMatrix(const SlSimdMath::SlMatrix4& matrix, float time)
 float Racer::GetApproxTimeToCoverDistance(float distance, float speed)
 {
 	float time = FLT_MAX;
-	const float half = m_acceleration * 0.5f;
+	const float half = m_accelHistory.m_average * 0.5f;
 	const float discriminant = speed * speed - half * 4.0f * -distance;
 	if (discriminant >= 0.0f)
 	{
@@ -3581,16 +3581,6 @@ int Racer::GetDriveMode(unsigned int allStarAware) const
 	return m_driveMode;
 }
 
-void Racer::ClearAccelerationHistory()
-{
-	m_accelHistoryLast = 0;
-	m_accelHistoryNext = 0;
-	m_speed = 0.0f;
-	m_accelHistorySum = 0.0f;
-	m_acceleration = 0.0f;
-	memset(m_accelHistory, 0, sizeof(m_accelHistory));
-}
-
 // a running average of the speed change over the last 30 60 Hz ticks (a sample an update: 30 of them for each tick
 // in a 60 Hz tick, so the window stays half a second).
 void Racer::UpdateAccelerationHistory(float dt)
@@ -3600,20 +3590,19 @@ void Racer::UpdateAccelerationHistory(float dt)
 		return;
 	}
 	const float speed = GetVehicleSpeedMps();
-	const float last = m_speed;
-	const unsigned int index = m_accelHistoryNext;
-	m_accelHistoryLast = index;
-	m_accelHistorySum = m_accelHistorySum - m_accelHistory[index];
-	m_accelHistory[index] = (speed - last) / dt;
-	const float sum = m_accelHistory[m_accelHistoryLast] + m_accelHistorySum;
-	++m_accelHistoryNext;
-	m_accelHistorySum = sum;
+	const unsigned int index = m_accelHistory.m_next;
+	m_accelHistory.m_last = index;
+	m_accelHistory.m_sum = m_accelHistory.m_sum - m_accelHistory.m_samples[index];
+	m_accelHistory.m_samples[index] = (speed - m_accelHistory.m_speed) / dt;
+	const float sum = m_accelHistory.m_samples[m_accelHistory.m_last] + m_accelHistory.m_sum;
+	++m_accelHistory.m_next;
+	m_accelHistory.m_sum = sum;
 	const unsigned int count = SeTickRate::Ticks(30, SeTickRate::PartN(SeTickRate::kPart_Racer));
-	m_acceleration = sum / static_cast<float>(count);
-	m_speed = speed;
-	if (m_accelHistoryNext >= count)
+	m_accelHistory.m_average = sum / static_cast<float>(count);
+	m_accelHistory.m_speed = speed;
+	if (m_accelHistory.m_next >= count)
 	{
-		m_accelHistoryNext = 0;
+		m_accelHistory.m_next = 0;
 	}
 }
 
@@ -5154,7 +5143,7 @@ void Racer::InitialiseRacerServices(bool replay)
 	m_steerHistory.Clear();
 	m_coolDown = 0.0f;
 	m_respotDriveMode = 3;
-	ClearAccelerationHistory();
+	memset(&m_accelHistory, 0, sizeof(m_accelHistory));
 	m_respotGiven = 0;
 	m_lineTracker.ClearRespot();
 	m_targetDistance = 100.0f;
@@ -5860,7 +5849,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_controlFlip = -1;
 	m_startBoostLevel = 0;
 	m_accelLockout = 0.0f;
-	ClearAccelerationHistory();
+	memset(&m_accelHistory, 0, sizeof(m_accelHistory));
 	m_experience = 0;
 	m_steerHistory.Clear();
 	m_bumped = 0;
@@ -5985,7 +5974,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world
 		.Add(&m_collisionRay);
 	m_services.CreateService(Network_IsNetworkGame() ? "RACERNETWORK" : "RACENETREPLAY", this, 0x104);
-	ClearAccelerationHistory();
+	memset(&m_accelHistory, 0, sizeof(m_accelHistory));
 	m_lowLod = 0;
 	m_keepLives = 0;
 	m_launchSetting = 0;

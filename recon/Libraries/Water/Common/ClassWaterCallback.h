@@ -45,10 +45,10 @@ struct ClassWaterCallbackSlot
 	void* m_words[4];
 };
 
-// a task without data
-const unsigned int kClassWaterTask_Size = sizeof(ClassWaterTaskHeader) + sizeof(ClassWaterCallbackSlot);
-
 const unsigned int kClassWaterTask_External = 0x80000000;
+
+// a task without data of its own: its header and its callback's slot
+const unsigned int kClassWaterTask_Size = sizeof(ClassWaterTaskHeader) + sizeof(ClassWaterCallbackSlot);
 
 // a task that calls `method` of `object` on the render thread with a pointer the main thread keeps
 template <class T>

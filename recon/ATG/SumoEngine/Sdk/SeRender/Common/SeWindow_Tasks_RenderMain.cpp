@@ -119,7 +119,7 @@ void SeWindowNode::UpdatePvsVolume(SlRenderContext& context, const SlSimdMath::S
 			}
 		}
 	}
-	context.m_viewport = m_pvsVolume;
+	context.m_pvsVolume = m_pvsVolume;
 }
 
 // The window's colour and depth copies (targets 3 to 9) emptied, then the tasks' targets: the

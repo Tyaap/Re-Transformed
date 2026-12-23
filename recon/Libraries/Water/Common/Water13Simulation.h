@@ -38,7 +38,8 @@ public:
 	int m_version; // +0xC
 	SlSimdMath::SlMatrix4 m_matrix; // +0x10
 	SlSimdMath::SlMatrix4A m_inverseMatrix; // +0x50
-	char m_unknown90[0x8];
+	unsigned int m_cellCount; // +0x90
+	unsigned int m_quadCount; // +0x94
 	Water13GridCell* m_pCells; // +0x98
 	const Water13SimulationQuad* m_pQuads; // +0x9C
 	const Water13SimulationQuadNode* m_pQuadTree; // +0xA0

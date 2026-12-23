@@ -2526,7 +2526,7 @@ void RaceHandler::Update(float fastDt)
 						{
 							continue;
 						}
-						out += sprintf(out, " %d:%.2f,%.1f,%d,%d,%.3f", i, car->m_speed, stats->m_raceDistance, stats->m_lapsDone,
+						out += sprintf(out, " %d:%.2f,%.1f,%d,%d,%.3f", i, car->m_accelHistory.m_speed, stats->m_raceDistance, stats->m_lapsDone,
 							stats->m_position, stats->m_lastLapTime);
 					}
 					// the first car's camera: "cam:<drive mode>,<camera type>,<previous type>,<blend left>,<armed>,<state>,<camera to

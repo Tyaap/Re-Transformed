@@ -12,6 +12,19 @@
 #include "StatusEffect.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "StateMachine.h"
+// the speed changes of the last half second and their average (cleared as one)
+struct RacerAccelHistory
+{
+	unsigned int m_last; // +0x0
+	unsigned int m_next; // +0x4
+	float m_speed; // +0x8 of the last update
+	float m_sum; // +0xC
+	float m_average; // +0x10
+	// (the original's 30 samples, one a 60 Hz tick: one a tick here, for the same half second)
+	enum { kMaxSamples = 30 * (SeTickRate::kMaxRate / SeTickRate::kBaseRate) };
+	float m_samples[kMaxSamples]; // +0x14
+};
+
 class RacerSteerHistory
 {
 public:
@@ -344,7 +357,6 @@ public:
 	int TurnToTargetPoint(const SlSimdMath::SlVector4&, float&, unsigned int, unsigned int);  // 0x006B8890
 	int GetDriveMode(unsigned int) const;  // 0x006B8D30
 	void UpdateAccelerationHistory(float);  // 0x006B8D70
-	void ClearAccelerationHistory();  // not in the original (memset there)
 	float CalcTransformationPerc();  // 0x006B8E20
 	void ClearRecordedInputs();  // 0x006B8F40
 	void UpdateCarSetupNoRollingRoad(unsigned int);  // 0x006B91F0
@@ -504,14 +516,7 @@ public:
 	float m_hitFadeTime; // +0xD808
 	float m_idleTimer; // +0xD80C
 	float m_accelLockout; // +0xD810
-	unsigned int m_accelHistoryLast; // +0xD814
-	unsigned int m_accelHistoryNext; // +0xD818
-	float m_speed; // +0xD81C
-	float m_accelHistorySum; // +0xD820
-	float m_acceleration; // +0xD824
-	// (the original's 30 samples, one a 60 Hz tick: one a tick here, for the same half second)
-	enum { kMaxAccelHistory = 30 * (SeTickRate::kMaxRate / SeTickRate::kBaseRate) };
-	float m_accelHistory[kMaxAccelHistory]; // +0xD828
+	RacerAccelHistory m_accelHistory; // +0xD814
 	int m_triggeredLightSet; // +0xD8A0
 	unsigned int m_experience; // +0xD8A4
 	int m_gridSlot; // +0xD8A8

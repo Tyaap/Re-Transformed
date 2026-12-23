@@ -1041,7 +1041,7 @@ void CarSkidMarks::SetupMaterial(SlRenderContext& context, int index, unsigned i
 		&& (member->m_type == 0 || member->m_type == 1) && member->m_arraySize == 0)
 	{
 		slot.m_colourBuffer = static_cast<int>(buffer);
-		slot.m_colourOffset = member->m_index * 3 + member->m_offset;
+		slot.m_colourOffset = member->m_componentSize * 3 + member->m_offset;
 		slot.m_colourIsFloat = member->m_type == 0;
 	}
 }

@@ -39,12 +39,12 @@ void WeaponFx::WeaponFxDatabase::SetupSpreadsheets(ResourceList& resources)
 void WeaponFx::FxAsset::Create(Column* column, FxAssetRefMap& assets)
 {
 	m_column = column->m_name;
-	m_context = column->GetInt("Context", 0);
-	m_type = column->GetInt("Type", 0);
+	m_context = column->GetUint("Context", 0);
+	m_type = column->GetUint("Type", 0);
 	m_parent = column->GetString("Parent", "");
 	m_name = column->GetString("Name", "");
 	m_texture = column->GetString("Texture", "(none)");
-	m_loopingAnim = column->GetInt("LoopingAnim", 0) != 0;
+	m_loopingAnim = column->GetUint("LoopingAnim", 0) != 0;
 	m_poolSize = column->GetInt("PoolSize", -1);
 	m_parent.Remove(' ');
 	m_name.Remove(' ');
@@ -74,11 +74,11 @@ void WeaponFx::FxDefinition::Create(unsigned int context, Worksheet* worksheet, 
 	for (unsigned int i = 0; i < columnCount; ++i)
 	{
 		Column* const column = worksheet->GetColumnByIndex(i);
-		if (column == 0 || static_cast<unsigned int>(column->GetInt("Context", 0)) != m_context)
+		if (column == 0 || column->GetUint("Context", 0) != m_context)
 		{
 			continue;
 		}
-		const unsigned int type = column->GetInt("Type", 0);
+		const unsigned int type = column->GetUint("Type", 0);
 		if (type == AssetType_Model)
 		{
 			++models;
@@ -116,11 +116,11 @@ void WeaponFx::FxDefinition::Create(unsigned int context, Worksheet* worksheet, 
 	for (unsigned int i = 0; i < columnCount; ++i)
 	{
 		Column* const column = worksheet->GetColumnByIndex(i);
-		if (column == 0 || static_cast<unsigned int>(column->GetInt("Context", 0)) != m_context)
+		if (column == 0 || column->GetUint("Context", 0) != m_context)
 		{
 			continue;
 		}
-		const unsigned int type = column->GetInt("Type", 0);
+		const unsigned int type = column->GetUint("Type", 0);
 		if (type == AssetType_Model || type == AssetType_ParticleSystem || type == AssetType_PolyTrail ||
 			type == AssetType_Locator || type == AssetType_Animation)
 		{
@@ -167,7 +167,7 @@ void WeaponFx::FxDefinitionGroup::Create(Worksheet* worksheet, FxAssetRefMap& as
 		{
 			continue;
 		}
-		const unsigned int context = column->GetInt("Context", 0);
+		const unsigned int context = column->GetUint("Context", 0);
 		if (context != Context_Common && context != Context_Main && context != Context_OnAllocate &&
 			context != Context_OnLaunch && context != Context_OnReload && context != Context_OnImpact &&
 			context != Context_OnSurfaceImpact && context != Context_OnExplosionStatus && context != Context_OnExpire)

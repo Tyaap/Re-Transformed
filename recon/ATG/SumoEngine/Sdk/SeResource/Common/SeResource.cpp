@@ -130,7 +130,7 @@ SePtr<SeResourceHandle> SeResourceManager::PopJob()
 unsigned int SeResourceManager::Thread(void* data)
 {
 	SeResourceManager* const manager = static_cast<SeResourceManager*>(data);
-	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(SlGlobalMalloc(1024, 16, 0, 0)), 16);
+	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(SlGlobalMalloc(16 * sizeof(SlSimdMath::SlMatrix4), 16, 0, 0)), 16);
 	while (manager->m_quit == 0 && SeApp::ms_pSingleton->m_state != SeApp::SeAppState_Quit)
 	{
 		manager->m_jobsReady.Wait();

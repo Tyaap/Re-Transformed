@@ -5,6 +5,7 @@ class Column
 {
 public:
 	const char* GetString(const char*, const char*);
+	unsigned int GetUint(const char*, unsigned int);  // 0x006D48A0 (one function with GetInt and GetString)
 	int GetInt(const char*, int);
 	const unsigned int* FindCellByHash(unsigned int);  // 0x00682880
 	unsigned int GetUint(unsigned int, unsigned int);  // 0x006D47E0

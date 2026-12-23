@@ -24,7 +24,7 @@ namespace
 			char m_data[1]; // +0x10
 			struct
 			{
-				unsigned int m_dataId; // +0x10 the id of the chunk they are for
+				unsigned int m_dataId; // +0x10 the id of the data chunk the relocations belong to
 				Siff::Relocation::Entry m_relocations[1]; // +0x14
 			};
 		};

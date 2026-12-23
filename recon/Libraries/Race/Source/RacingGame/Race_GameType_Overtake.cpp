@@ -137,7 +137,7 @@ void Race_GameTypeOvertake::PopulateSetup(ExcelData* data, const char* sheetName
 	m_Setup.m_timeBonusWeaver = static_cast<float>(column->GetInt("Time_Bonus_Weaver", 0));
 	m_Setup.m_timeBonusLink = static_cast<float>(column->GetInt("Time_Bonus_Link", 0));
 	m_Setup.m_removeDistance = static_cast<float>(column->GetInt("Remove_Distance", 0));
-	m_Setup.m_waves = column->GetInt("Waves", 0);
+	m_Setup.m_waves = column->GetUint("Waves", 0);
 	m_Setup.m_rowSpacing = column->GetFloat("Row_Spacing", 0.0f);
 }
 

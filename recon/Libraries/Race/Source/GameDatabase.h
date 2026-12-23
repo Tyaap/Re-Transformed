@@ -413,28 +413,28 @@ public:
 	int m_maxHumans; // +0x2C
 	int m_maxAIRacers; // +0x30
 	unsigned int m_numRounds; // +0x34
-	int m_round1; // +0x38
-	int m_round2; // +0x3C
-	int m_round3; // +0x40
-	int m_round4; // +0x44
-	int m_tracks[4]; // +0x48
+	unsigned int m_round1; // +0x38
+	unsigned int m_round2; // +0x3C
+	unsigned int m_round3; // +0x40
+	unsigned int m_round4; // +0x44
+	unsigned int m_tracks[4]; // +0x48
 	unsigned int m_mirrored[4]; // +0x58
-	int m_humanRacer1; // +0x68
-	int m_humanRacer2; // +0x6C
-	int m_humanRacer3; // +0x70
-	int m_humanRacer4; // +0x74
-	int m_aiRacer1; // +0x78
-	int m_aiRacer2; // +0x7C
-	int m_aiRacer3; // +0x80
-	int m_aiRacer4; // +0x84
-	int m_aiRacer5; // +0x88
-	int m_aiRacer6; // +0x8C
-	int m_aiRacer7; // +0x90
-	int m_aiRacer8; // +0x94
-	int m_aiRacer9; // +0x98
-	int m_aiRacer10; // +0x9C
-	int m_aiRacer11; // +0xA0
-	int m_aiRacer12; // +0xA4
+	unsigned int m_humanRacer1; // +0x68
+	unsigned int m_humanRacer2; // +0x6C
+	unsigned int m_humanRacer3; // +0x70
+	unsigned int m_humanRacer4; // +0x74
+	unsigned int m_aiRacer1; // +0x78
+	unsigned int m_aiRacer2; // +0x7C
+	unsigned int m_aiRacer3; // +0x80
+	unsigned int m_aiRacer4; // +0x84
+	unsigned int m_aiRacer5; // +0x88
+	unsigned int m_aiRacer6; // +0x8C
+	unsigned int m_aiRacer7; // +0x90
+	unsigned int m_aiRacer8; // +0x94
+	unsigned int m_aiRacer9; // +0x98
+	unsigned int m_aiRacer10; // +0x9C
+	unsigned int m_aiRacer11; // +0xA0
+	unsigned int m_aiRacer12; // +0xA4
 	bool m_unlocked; // +0xA8
 	bool m_unlockedDefault; // +0xA9
 	bool m_played; // +0xAA
@@ -472,12 +472,12 @@ public:
 
 	const char* m_pName; // +0x0
 	unsigned int m_nameHash; // +0x4
-	int m_titleHash; // +0x8
+	unsigned int m_titleHash; // +0x8
 	unsigned int m_valid; // +0xC
 	int m_chance; // +0x10
-	int m_restrictions; // +0x14
+	unsigned int m_restrictions; // +0x14
 	const char* m_tracks; // +0x18
-	int m_iconHash; // +0x1C
+	unsigned int m_iconHash; // +0x1C
 	int m_icon; // +0x20
 	float m_value; // +0x24
 };
@@ -509,8 +509,8 @@ public:
 	float m_bestTime; // +0x30
 	float m_bestTimeDefault; // +0x34
 	const char* m_sumoToolRefString; // +0x38
-	int m_sumoToolIconHash; // +0x3C
-	int m_audio; // +0x40
+	unsigned int m_sumoToolIconHash; // +0x3C
+	unsigned int m_audio; // +0x40
 	unsigned int m_numEvents; // +0x44
 	GPEventInfo m_events[4]; // +0x48
 };
@@ -673,13 +673,13 @@ public:
 	void Populate(Column*);  // 0x006D5130
 
 	unsigned int m_nameHash; // +0x0
-	int m_displayHash; // +0x4
+	unsigned int m_displayHash; // +0x4
 	int m_speed; // +0x8
 	int m_acceleration; // +0xC
 	int m_handling; // +0x10
 	int m_boost; // +0x14
 	int m_allStar; // +0x18
-	int m_textureHash; // +0x1C
+	unsigned int m_textureHash; // +0x1C
 };
 
 class RacerPlaneStatCurves
@@ -812,26 +812,26 @@ public:
 	bool m_mirrorNewDefault; // +0x45
 	const char* m_pSumoToolRefString; // +0x48
 	const char* m_pWT2DIslandString; // +0x4C
-	int m_announcerNameHash; // +0x50
-	int m_announcerNameMirrorHash; // +0x54
+	unsigned int m_announcerNameHash; // +0x50
+	unsigned int m_announcerNameMirrorHash; // +0x54
 	float m_additionalCameraRoll; // +0x58
 	float m_autoStartGridOffset; // +0x5C
 	float m_outOfBoundsOffset; // +0x60
 	const char* m_pTrackIntroIP; // +0x64
-	int m_trackIntroLogo; // +0x68
-	int m_trackImageHash; // +0x6C
-	int m_dLCTrackImageMirrorHash; // +0x70
-	int m_trackLobbyImageHash; // +0x74
-	int m_wTEventSelectLogoHash; // +0x78
-	int m_trackLogoImageHash; // +0x7C
+	unsigned int m_trackIntroLogo; // +0x68
+	unsigned int m_trackImageHash; // +0x6C
+	unsigned int m_dLCTrackImageMirrorHash; // +0x70
+	unsigned int m_trackLobbyImageHash; // +0x74
+	unsigned int m_wTEventSelectLogoHash; // +0x78
+	unsigned int m_trackLogoImageHash; // +0x7C
 	int m_staffGhostLevel; // +0x80
 	int m_staffGhostLevelDefault; // +0x84
 	int m_staffGhostLevelMirrored; // +0x88
 	int m_staffGhostLevelMirroredDefault; // +0x8C
 	const char* m_pLoadingScreen; // +0x90
 	unsigned int m_fruitBackground; // +0x94
-	int m_loadingScreenScene; // +0x98
-	int m_partyPlayModeImageHash; // +0x9C
+	unsigned int m_loadingScreenScene; // +0x98
+	unsigned int m_partyPlayModeImageHash; // +0x9C
 	const char* m_pIslandModel; // +0xA0
 	const char* m_pIslandCamera; // +0xA4
 	const char* m_pIslandAudio[3]; // +0xA8
@@ -843,14 +843,14 @@ public:
 	int m_staffChars[4]; // +0xC8
 	float m_staffGhostTimesMirrored[4]; // +0xD8
 	int m_staffCharsMirrored[4]; // +0xE8
-	int m_defaultClassCProfile; // +0xF8
-	int m_defaultClassBProfile; // +0xFC
-	int m_defaultClassAProfile; // +0x100
-	int m_defaultClassASProfile; // +0x104
-	int m_defaultMirrorClassCProfile; // +0x108
-	int m_defaultMirrorClassBProfile; // +0x10C
-	int m_defaultMirrorClassAProfile; // +0x110
-	int m_defaultMirrorClassASProfile; // +0x114
+	unsigned int m_defaultClassCProfile; // +0xF8
+	unsigned int m_defaultClassBProfile; // +0xFC
+	unsigned int m_defaultClassAProfile; // +0x100
+	unsigned int m_defaultClassASProfile; // +0x104
+	unsigned int m_defaultMirrorClassCProfile; // +0x108
+	unsigned int m_defaultMirrorClassBProfile; // +0x10C
+	unsigned int m_defaultMirrorClassAProfile; // +0x110
+	unsigned int m_defaultMirrorClassASProfile; // +0x114
 	int m_allowRollingStart; // +0x118
 	int m_musicKind; // +0x11C
 	int m_numLapStates; // +0x120
@@ -897,8 +897,8 @@ public:
 	unsigned int m_nameHash; // +0x0
 	const char* m_displayName; // +0x4
 	const char* m_sumoToolRefString; // +0x8
-	int m_backgroundHash; // +0xC
-	int m_sumoToolIconHash; // +0x10
+	unsigned int m_backgroundHash; // +0xC
+	unsigned int m_sumoToolIconHash; // +0x10
 	bool m_unlocked; // +0x14
 	bool m_unlockedDefault; // +0x15
 	bool m_played; // +0x16
@@ -914,9 +914,9 @@ public:
 	const char* m_cameraAnimatorNode; // +0x11D0
 	const char* m_cameraAnimation; // +0x11D4
 	const char* m_trophyTransformNode; // +0x11D8
-	int m_audio; // +0x11DC
-	int m_warpGateLockedImageHash; // +0x11E0
-	int m_warpGateImageHash; // +0x11E4
+	unsigned int m_audio; // +0x11DC
+	unsigned int m_warpGateLockedImageHash; // +0x11E0
+	unsigned int m_warpGateImageHash; // +0x11E4
 };
 
 class FruitMachineChallengeInfo
@@ -928,6 +928,6 @@ public:
 	unsigned int m_nameHash; // +0x4
 	unsigned int m_valid; // +0x8
 	unsigned int m_levels[4]; // +0xC
-	int m_iconHash; // +0x1C
+	unsigned int m_iconHash; // +0x1C
 };
 int IsValidXmlName(const char* name);
