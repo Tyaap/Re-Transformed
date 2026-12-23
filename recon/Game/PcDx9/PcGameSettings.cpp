@@ -344,6 +344,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	// not in the original: Direct3D 9 on Vulkan (DXVK) when asked for
 	g_SlDisplay_Vulkan = Settings().m_vulkan;
 	g_SlDisplay_VulkanResizableBar = Settings().m_resizableBar;
+	SlUpscaler_Choose(g_SlDisplay_Vulkan != 0 ? Settings().m_upscaler : static_cast<unsigned int>(kSlUpscaler_Off));
 	// not in the original: the physics rate, the multiplier's ticks to each 60 Hz update (SART_SIMRATE may override it
 	// at the loop's first pass)
 	{

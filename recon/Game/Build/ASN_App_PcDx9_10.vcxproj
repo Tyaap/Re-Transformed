@@ -33,6 +33,8 @@
   <PropertyGroup Condition="'$(Platform)'=='x64'">
     <SartSteamFolder>\win64</SartSteamFolder>
     <SartSteamLibrary>steam_api64</SartSteamLibrary>
+    <!-- the way to the DLSS of NVIDIA's driver -->
+    <SartDlssLibrary>$(SartSdk)dlss_310.9.16\lib\Windows_x86_64\x64\nvsdk_ngx_d.lib;</SartDlssLibrary>
     <SartWwisePlatform>x64</SartWwisePlatform>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.Default.props" />
@@ -109,7 +111,7 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
            Universal CRT defines inline in each file that calls it; the import binds to that definition -->
       <AdditionalOptions>/PDBALTPATH:%_PDB% /IGNORE:4286 %(AdditionalOptions)</AdditionalOptions>
       <AdditionalLibraryDirectories>$(SartSdk)steamworks_sdk_123a\redistributable_bin$(SartSteamFolder);$(SartSdk)wwise_v2012.2_4419\$(SartWwisePlatform)_vc100\Release\lib</AdditionalLibraryDirectories>
-      <AdditionalDependencies>d3d9.lib;d3dcompiler.lib;dinput8.lib;xinput.lib;dxguid.lib;setupapi.lib;version.lib;$(SartSteamLibrary).lib;kernel32.lib;user32.lib;shell32.lib;gdi32.lib;advapi32.lib;ole32.lib;oleaut32.lib;shlwapi.lib;uuid.lib;sensorsapi.lib;AkSoundEngine.lib;AkMusicEngine.lib;AkMemoryMgr.lib;AkStreamMgr.lib;AkVorbisDecoder.lib;AkSilenceSource.lib;AkAudioInputSource.lib;AkParametricEQFX.lib;AkDelayFX.lib;AkPeakLimiterFX.lib;AkMatrixReverbFX.lib;AkMeterFX.lib;AkRoomVerbFX.lib;AkSoundSeedImpactFX.lib;AkMotionGenerator.lib;AkRumble.lib</AdditionalDependencies>
+      <AdditionalDependencies>$(SartDlssLibrary)d3d9.lib;d3dcompiler.lib;dinput8.lib;xinput.lib;dxguid.lib;setupapi.lib;version.lib;$(SartSteamLibrary).lib;kernel32.lib;user32.lib;shell32.lib;gdi32.lib;advapi32.lib;ole32.lib;oleaut32.lib;shlwapi.lib;uuid.lib;sensorsapi.lib;AkSoundEngine.lib;AkMusicEngine.lib;AkMemoryMgr.lib;AkStreamMgr.lib;AkVorbisDecoder.lib;AkSilenceSource.lib;AkAudioInputSource.lib;AkParametricEQFX.lib;AkDelayFX.lib;AkPeakLimiterFX.lib;AkMatrixReverbFX.lib;AkMeterFX.lib;AkRoomVerbFX.lib;AkSoundSeedImpactFX.lib;AkMotionGenerator.lib;AkRumble.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -1847,8 +1849,9 @@ $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
   <!-- the 64-bit build's libraries that the game doesn't come with -->
   <Target Name="SartCopyLibraries" AfterTargets="Build" Condition="'$(Platform)'=='x64'">
-    <Copy SourceFiles="$(SartSdk)steamworks_sdk_123a\redistributable_bin\win64\steam_api64.dll;$(SartSdk)fidelityfx_sdk_1.1.4\PrebuiltSignedDLL\amd_fidelityfx_vk.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(SartSdk)steamworks_sdk_123a\redistributable_bin\win64\steam_api64.dll;$(SartSdk)fidelityfx_sdk_1.1.4\PrebuiltSignedDLL\amd_fidelityfx_vk.dll;$(SartSdk)xess_3.0.2\bin\libxess.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(SartSdk)fidelityfx_sdk_1.1.4\LICENSE.txt" DestinationFiles="$(OutDir)amd_fidelityfx_vk.license.txt" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(SartSdk)xess_3.0.2\LICENSE.txt;$(SartSdk)xess_3.0.2\third-party-programs.txt;$(SartSdk)dlss_310.9.16\LICENSE.txt" DestinationFiles="$(OutDir)libxess.license.txt;$(OutDir)libxess.third-party-programs.txt;$(OutDir)nvidia_dlss.license.txt" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="SartLinkOrder" AfterTargets="ComputeReferenceLinkInputs">
     <!-- the list names the 32-bit build's folder -->

@@ -59,6 +59,8 @@ $table = [ordered]@{
     fsr100 = @{ SART_UPSCALER = 1 }
     fsr67 = @{ SART_UPSCALER = 1; SART_RENDERSCALE = 67 }
     fsr50 = @{ SART_UPSCALER = 1; SART_RENDERSCALE = 50 }
+    dlss50 = @{ SART_UPSCALER = 2; SART_RENDERSCALE = 50 }
+    xess50 = @{ SART_UPSCALER = 3; SART_RENDERSCALE = 50 }
 }
 $names = if ($Variants -ne "") { $Variants.Split(",") } else { @($table.Keys) }
 

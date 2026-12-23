@@ -76,8 +76,8 @@ public:
 	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 full size, blurred
 	//   by depth, 3 (the default) from the horizons over a wider radius (SlSceneSSAOTask::s_quality)
 	unsigned int m_antialias; // +0x38 0 off, 1 FXAA (the original's); not in the original: 2 to 5, SlAntiAliasingMode
-	// Not from the original game: "upscaler" in <graphics>, SlUpscaling::s_upscaler (0, the default, none; 1 FSR, which takes
-	// the anti-aliasing's place), and "renderscale", the scene's width and height in percent of the screen's (100)
+	// Not from the original game: "upscaler" in <graphics>, SlUpscaling::s_upscaler (0, the default, none; 1 FSR, 2 DLSS, 3 XeSS,
+	// which take the anti-aliasing's place), and "renderscale", the scene's width and height in percent of the screen's (100)
 	unsigned int m_upscaler;
 	unsigned int m_renderScale;
 	unsigned int m_reflections; // not in the original: "reflections" in <graphics>, WaterReflections::s_level

@@ -41,7 +41,9 @@ try {
 	$title = "Re-Transformed - Enhanced - Build $number"
 	$versions = @(
 		@{ Name = "64-bit"; Platform = "x64"; Files = "build\PcDx9_x64\Release\ASN_App_PcDx9_Final.exe", "build\PcDx9_x64\Release\steam_api64.dll",
-			"build\PcDx9_x64\Release\amd_fidelityfx_vk.dll", "build\PcDx9_x64\Release\amd_fidelityfx_vk.license.txt" }
+			"build\PcDx9_x64\Release\amd_fidelityfx_vk.dll", "build\PcDx9_x64\Release\amd_fidelityfx_vk.license.txt",
+			"build\PcDx9_x64\Release\libxess.dll", "build\PcDx9_x64\Release\libxess.license.txt",
+			"build\PcDx9_x64\Release\libxess.third-party-programs.txt", "build\PcDx9_x64\Release\nvidia_dlss.license.txt" }
 		@{ Name = "32-bit"; Platform = "x86"; Files = , "build\PcDx9\Release\ASN_App_PcDx9_Final.exe" }
 	)
 	foreach ($version in $versions) {

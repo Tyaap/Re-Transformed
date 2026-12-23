@@ -1,6 +1,6 @@
 #include "SlUpscaling.h"
 #include "SlMotionVectors.h"
-#include "ExternalLibraries/dxvk/SlFsr.h"
+#include "ExternalLibraries/dxvk/SlUpscaler.h"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlModel/Common/SlCamera.h"
 #include "SlRender/Common/SlDisplay.h"
@@ -23,7 +23,7 @@ unsigned int SlUpscaling::s_statHeight = 0;
 unsigned int SlUpscaling::s_statOutputWidth = 0;
 unsigned int SlUpscaling::s_statOutputHeight = 0;
 unsigned int SlUpscaling::s_statPhases = 0;
-unsigned int SlUpscaling::s_statFsr = 0;
+unsigned int SlUpscaling::s_statUpscaled = 0;
 unsigned int SlUpscaling::s_statCuts = 0;
 
 namespace
@@ -31,8 +31,8 @@ namespace
 	// by SlMotionVectors' number of the view
 	struct View
 	{
-		SlFsrContext* m_pFsr;  // its earlier frames
-		long long m_time;      // when the last one was drawn
+		SlUpscalerContext* m_pUpscaler;  // its earlier frames
+		long long m_time;                // when the last one was drawn
 	};
 	View g_views[SlMotionVectors::kMostViews];
 	bool g_failed = false;  // until the device is lost (making the targets again, which a failure itself leads to, must not try again)
@@ -53,7 +53,7 @@ namespace
 
 bool SlUpscaling::IsUsed()
 {
-	return s_upscaler == kSlUpscaler_FSR && !g_failed && g_SlDisplay_VulkanUsed != 0 && SlFsr_IsAvailable();
+	return s_upscaler != kSlUpscaler_Off && !g_failed && g_SlDisplay_VulkanUsed != 0 && SlUpscaler_IsAvailable();
 }
 
 void SlUpscaling::GetSceneSize(unsigned int& width, unsigned int& height)
@@ -61,7 +61,12 @@ void SlUpscaling::GetSceneSize(unsigned int& width, unsigned int& height)
 	s_statOutputWidth = width;
 	s_statOutputHeight = height;
 	const unsigned int scale = s_scale < kLeastScale ? kLeastScale : s_scale;
-	if (scale < kFullScale && width >= 64 && height >= 64)
+	if (scale == kLeastScale && width >= 64 && height >= 64 && IsUsed())
+	{
+		width = (width + 2) / 3;
+		height = (height + 2) / 3;
+	}
+	else if (scale < kFullScale && width >= 64 && height >= 64)
 	{
 		width = (width * scale + kFullScale / 2) / kFullScale;
 		height = (height * scale + kFullScale / 2) / kFullScale;
@@ -134,7 +139,7 @@ void SlUpscaling::Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& s
 		QueryPerformanceFrequency(&second);
 		const double passed = static_cast<double>(now.QuadPart - view.m_time) * 1000.0 / static_cast<double>(second.QuadPart);
 		view.m_time = now.QuadPart;
-		SlFsrFrame frame;
+		SlUpscalerFrame frame;
 		frame.m_pColour = scene.Get()->m_platform.m_p2D;
 		frame.m_pDepth = motion->m_pDepth;
 		frame.m_pMotion = motion->m_pMotion;
@@ -151,9 +156,9 @@ void SlUpscaling::Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& s
 		frame.m_far = motion->m_pCamera->m_far;
 		frame.m_fovY = motion->m_pCamera->m_fovY;  // (GetFovY gives the width's)
 		frame.m_reset = !motion->m_continued;
-		if (SlFsr_Upscale(context.m_pDevice, view.m_pFsr, frame))
+		if (SlUpscaler_Upscale(context.m_pDevice, view.m_pUpscaler, frame))
 		{
-			++s_statFsr;
+			++s_statUpscaled;
 			s_statCuts += frame.m_reset ? 1 : 0;
 			return;
 		}
@@ -185,6 +190,6 @@ void SlUpscaling::ReleaseTargets()
 {
 	for (unsigned int i = 0; i < SlMotionVectors::kMostViews; ++i)
 	{
-		SlFsr_Release(g_views[i].m_pFsr);
+		SlUpscaler_Release(g_views[i].m_pUpscaler);
 	}
 }

@@ -18,6 +18,7 @@
       dxbc-spirv, libdisplay-info), each at the commit DXVK's tag pins. What DXVK's meson build generates is made
       in its generated\: the SPIR-V of its GLSL shaders (with glslang 16.7.0, github.com/KhronosGroup/glslang,
       kept in toolchains\glslang), version.h, buildenv.h and libdisplay-info's pnp-id-table.c (empty, as on Windows).
+    The upscalers' libraries and headers: AMD's FidelityFX SDK 1.1.4, Intel's XeSS SDK 3.0.2 and NVIDIA's DLSS SDK 310.9.16.
 
 
 .PARAMETER Toolchains
@@ -105,6 +106,35 @@ $FFX_FILES = @{
     'ffx-api/include/ffx_api/ffx_upscale.h' = '1155bcdcea9c10e6a95507bc9422ca062a853ac84250f0b09a637a66836b3ac1'
     'ffx-api/include/ffx_api/vk/ffx_api_vk.h' = 'a50a8d5ff5689a10a6ce378f2df5569fd880c89ec46e8356aaf35eb40512edd9'
     'LICENSE.txt' = '82cf74fc23885107c7f69249ac3f1dac55898ff68320eb2c753984cae6b2d78a'
+}
+# Intel's XeSS SDK (upscaling): the signed library, the headers of its Vulkan interface and its licence (SHA-256 as downloaded
+# 2026-12-23)
+$XESS_VERSION = '3.0.2'
+$XESS_URL = "https://raw.githubusercontent.com/intel/xess/v$XESS_VERSION/{0}"
+$XESS_FILES = [ordered]@{
+    'bin/libxess.dll' = '251659dd84a3e84de67c886a4186e01f3eca49b00641906fe38bb6b807e5d5b7'
+    'inc/xess/xess.h' = '98dc435f5aed252d83a161fc1f86223f20c67eb863214fe3b5cb215a3f6e3319'
+    'inc/xess/xess_vk.h' = '859086df3c531ceccab628b287f69bd9a4528045bcbdd8c639589082dcbf8977'
+    'LICENSE.txt' = '784be42c39a4a4d03cf85d88e15e59d75828fca773ce45b8dbfffbd7eaf208df'
+    'third-party-programs.txt' = 'e8d8899dbfc4de0e8ca25560be9358e03c1405d7c956d20a1838c3c709b9b51c'
+}
+# NVIDIA's DLSS SDK (upscaling): the static library that reaches the driver's DLSS, the headers and the licence; nvngx_dlss.dll
+# itself is not used (SHA-256 as downloaded 2026-12-23)
+$DLSS_VERSION = '310.9.16'
+$DLSS_URL = "https://raw.githubusercontent.com/NVIDIA/DLSS/v$DLSS_VERSION/{0}"
+$DLSS_FILES = [ordered]@{
+    'lib/Windows_x86_64/x64/nvsdk_ngx_d.lib' = 'bc43df9ec032004fde681d3e3afd01cde239e03a0125b822e88674c84287f99c'
+    'include/nvsdk_ngx.h' = 'dc38e7467cf415379c9d12ae1b6e4a494c453ed92720fb53e92aecb523e7b848'
+    'include/nvsdk_ngx_defs.h' = 'ea23f33497cd274860d1c25a97644fce807dcb0037c594547203343103fad03e'
+    'include/nvsdk_ngx_defs_vk.h' = '0a24d0861ace7d6b9362a67b7f08bea1b33ea123c5ce730b19133de8a891d031'
+    'include/nvsdk_ngx_helpers.h' = '5bcbadfe7478b802cf6d3aca4dc5ddd7d0889b99726e69c63f9e9bd555f44471'
+    'include/nvsdk_ngx_helpers_d3d.h' = 'ec75224f36ed6580baaf250fa83620405ad81a1d98c2c436654a0c9cf6a6b8ba'
+    'include/nvsdk_ngx_helpers_cuda.h' = 'f2851a76107bdf4fbcb7b261f3c35573c312d8ecb4bc18fb02d9e2cec7705042'
+    'include/nvsdk_ngx_loader.h' = 'abdf5f66a692620538357d29fdf78e3e2a677ee8140b7a638962ecb766585e75'
+    'include/nvsdk_ngx_helpers_vk.h' = 'c192bff72138f12f770db48e12c1d8f712dfc81ea0e8e055ebb27d8dd1b31623'
+    'include/nvsdk_ngx_params.h' = '943bc8cc5cdae03b6303016fbad3183636f2335ae27a2d18776798c3b4efabbc'
+    'include/nvsdk_ngx_vk.h' = '2d364ce7132881eb669e9498fd570d74cba563b1fbebc82c235f8e1ad2dd8b6d'
+    'LICENSE.txt' = 'd4216e39ebef5f9b50a6712ebb37beeb5379862a67733a9999c651f21592aaf0'
 }
 $GLSLANG_URL = @('https://github.com/KhronosGroup/glslang/releases/download/16.7.0/glslang-16.7.0-windows-x86_64-release.zip')
 $GLSLANG_SHA256 = '33ac52645145fe2f31f4d7bd451d9b5b8843a38d43efb8945aab49cc9fe28ae1'
@@ -312,18 +342,17 @@ function Install-Wwise {
     Write-Host "Wwise SDK v2012.2 build 4419 -> $ww"
 }
 
-function Install-FidelityFx {
-    $fx = "$SdkRoot\fidelityfx_sdk_$FFX_VERSION"
-    foreach ($f in $FFX_FILES.Keys) {
-        $to = "$fx\$($f.Replace('/', '\'))"
+# the files of an SDK that are fetched one by one, into toolchains\sdk\<folder>
+function Install-SdkFiles($what, $folder, $url, $files) {
+    foreach ($f in $files.Keys) {
+        $to = "$SdkRoot\$folder\$($f.Replace('/', '\'))"
         if (Test-Path -LiteralPath $to) { continue }
-        $got = Test-Hash (Get-File @($FFX_URL -f $f) "$SdkDL\fidelityfx_sdk_$FFX_VERSION\$f") SHA256 $FFX_FILES[$f]
+        $got = Test-Hash (Get-File @($url -f $f) "$SdkDL\$folder\$f") SHA256 $files[$f]
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
         Copy-Item -LiteralPath $got -Destination $to -Force
     }
-    Write-Host "FidelityFX SDK $FFX_VERSION Vulkan library and headers -> $fx"
+    Write-Host "$what -> $SdkRoot\$folder"
 }
-
 function Install-Glslang {
     # glslang, the GLSL compiler DXVK's build runs on its shaders: its release zip unpacked into toolchains\glslang
     $dir = Join-Path $Toolchains 'glslang'
@@ -402,8 +431,10 @@ function Install-Dxvk {
 # frame up to 1.6 times as long (four players at 2560x1440). It is left off on every driver; DXVK's two memory queries
 # that need it then make the buffer or image and ask about that, as before Vulkan 1.3. Nothing else in Direct3D 9 needs
 # it: vertex shader outputs and pixel shader inputs are declared with the same sizes
-# 3. FSR's commands go into DXVK's own command buffers: recon\ExternalLibraries\dxvk\SlFsr.cpp is let into the two classes
-# that keep them
+# 3. The upscalers' commands go into DXVK's own command buffers: recon\ExternalLibraries\dxvk\SlUpscaler.cpp is let into
+# the two classes that keep them
+# 4. DLSS and XeSS need Vulkan extensions and features that DXVK doesn't use: SlUpscaler.cpp adds the chosen one's where
+# DXVK makes its instance and its device, which is made again without them if that fails
 function Update-DxvkSource {
     $edits = @(
         @{ File = 'd3d9\d3d9_device.cpp'; What = '64 MB of discarded buffers per submission'
@@ -433,12 +464,29 @@ function Update-DxvkSource {
 
     if (m_featuresSupported.extDescriptorHeap.descriptorHeap) {
 '@ }
-        @{ File = 'd3d9\d3d9_device.h'; What = 'FSR on the command thread'
+        @{ File = 'd3d9\d3d9_device.h'; What = 'upscalers on the command thread'
            Old = "    friend D3D9VkInteropDevice;`n"
-           New = "    friend D3D9VkInteropDevice;`n    friend struct SlFsrAccess;`n" }
-        @{ File = 'dxvk\dxvk_cmdlist.h'; What = 'FSR in the command list'
+           New = "    friend D3D9VkInteropDevice;`n    friend struct SlUpscalerAccess;`n"
+           Was = "    friend D3D9VkInteropDevice;`n    friend struct SlFsrAccess;`n" }
+        @{ File = 'dxvk\dxvk_cmdlist.h'; What = 'upscalers in the command list'
            Old = "  class DxvkCommandList : public RcObject {`n    `n  public:`n"
-           New = "  class DxvkCommandList : public RcObject {`n    friend struct SlFsrAccess;`n  public:`n" }
+           New = "  class DxvkCommandList : public RcObject {`n    friend struct SlUpscalerAccess;`n  public:`n"
+           Was = "  class DxvkCommandList : public RcObject {`n    friend struct SlFsrAccess;`n  public:`n" }
+        @{ File = 'dxvk\dxvk_instance.cpp'; What = 'upscalers in the instance: the header'
+           Old = "#include `"dxvk_platform_exts.h`"`n"
+           New = "#include `"dxvk_platform_exts.h`"`n#include `"SlUpscalerDevice.h`"`n" }
+        @{ File = 'dxvk\dxvk_instance.cpp'; What = 'the upscaler''s instance extensions'
+           Old = "    Logger::info(`"Enabled instance extensions:`");`n"
+           New = "    SlUpscaler_AddInstanceExtensions(extensionsSupported, extensionsEnabled);`n`n    Logger::info(`"Enabled instance extensions:`");`n" }
+        @{ File = 'dxvk\dxvk_adapter.cpp'; What = 'upscalers in the device: the header'
+           Old = "#include `"dxvk_instance.h`"`n"
+           New = "#include `"dxvk_instance.h`"`n#include `"SlUpscalerDevice.h`"`n" }
+        @{ File = 'dxvk\dxvk_adapter.cpp'; What = 'the upscaler''s device extensions and features'
+           Old = "    VkResult vr = vk->vkCreateDevice(m_handle, &deviceInfo, nullptr, &device);`n`n    if (vr) {`n      Logger::err(str::format(`"Failed to create Vulkan device: `", vr,`n        safeMode"
+           New = "    VkResult vr = SlUpscaler_CreateDevice(*vk, m_handle, deviceInfo, &device);`n`n    if (vr) {`n      Logger::err(str::format(`"Failed to create Vulkan device: `", vr,`n        safeMode" }
+        @{ File = 'dxvk\dxvk_adapter.cpp'; What = 'a device without the upscaler'
+           Old = "    Rc<DxvkDevice> device = createDevice(false);`n`n    if (!device)`n"
+           New = "    Rc<DxvkDevice> device = createDevice(false);`n`n    if (!device && SlUpscaler_IsRetry())`n      device = createDevice(false);`n`n    if (!device)`n" }
         @{ File = 'dxvk\dxvk_memory.cpp'; What = 'buffer memory query without maintenance4'
            Old = @'
     VkDeviceBufferMemoryRequirements info = { VK_STRUCTURE_TYPE_DEVICE_BUFFER_MEMORY_REQUIREMENTS };
@@ -508,9 +556,12 @@ Install-Zlib
 Install-Wwise
 Install-Dxvk
 Update-DxvkSource
-Install-FidelityFx
+Install-SdkFiles "FidelityFX SDK $FFX_VERSION Vulkan library and headers" "fidelityfx_sdk_$FFX_VERSION" $FFX_URL $FFX_FILES
+Install-SdkFiles "XeSS SDK $XESS_VERSION library and headers" "xess_$XESS_VERSION" $XESS_URL $XESS_FILES
+Install-SdkFiles "DLSS SDK $DLSS_VERSION static library and headers" "dlss_$DLSS_VERSION" $DLSS_URL $DLSS_FILES
 $missing = @("$SdkRoot\dxvk-$DXVK_VERSION\generated\done.txt", "$SdkRoot\steamworks_sdk_123a\public\steam\steam_api.h", "$SdkRoot\steamworks_sdk_123a\redistributable_bin\steam_api.lib",
-             "$SdkRoot\fidelityfx_sdk_$FFX_VERSION\PrebuiltSignedDLL\amd_fidelityfx_vk.dll", "$SdkRoot\zlib-1.3.1\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
+             "$SdkRoot\fidelityfx_sdk_$FFX_VERSION\PrebuiltSignedDLL\amd_fidelityfx_vk.dll", "$SdkRoot\xess_$XESS_VERSION\bin\libxess.dll",
+             "$SdkRoot\dlss_$DLSS_VERSION\lib\Windows_x86_64\x64\nvsdk_ngx_d.lib", "$SdkRoot\zlib-1.3.1\zlib.h", "$SdkRoot\wwise_v2012.2_4419\include",
              "$SdkRoot\wwise_v2012.2_4419\Win32_vc100\Release\lib\AkSoundEngine.lib") | Where-Object { -not (Test-Path -LiteralPath $_) }
 if ($missing) { Fail ('missing: ' + ($missing -join ', ')) }
 # the compiler: Visual Studio 2026 with the C++ workload (build.bat finds it the same way)

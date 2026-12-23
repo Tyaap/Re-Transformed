@@ -66,7 +66,7 @@
       <DisableSpecificWarnings>4003;4018;4101;4146;4244;4267;4319;4805;4838;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <AdditionalOptions>/utf-8 /bigobj /Zc:__cplusplus /permissive- %(AdditionalOptions)</AdditionalOptions>
       <PreprocessorDefinitions>NOMINMAX;_WIN32_WINNT=0xa00;DXVK_WSI_WIN32;DXBC_SPV_ENABLE_SM3;DXBC_SPV_ENABLE_SPIRV;_CRT_SECURE_NO_WARNINGS;static_array=;ssize_t=ptrdiff_t;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(DxvkRoot)generated;$(DxvkRoot)include;$(DxvkRoot)include\vulkan\include;$(DxvkRoot)include\spirv\include;$(DxvkRoot)subprojects\dxbc-spirv;$(DxvkRoot)subprojects\libdisplay-info\include;$(DxvkRoot)subprojects\libdisplay-info;$(DxvkRoot)src\d3d9;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(DxvkRoot)generated;$(DxvkRoot)include;$(DxvkRoot)include\vulkan\include;$(DxvkRoot)include\spirv\include;$(DxvkRoot)subprojects\dxbc-spirv;$(DxvkRoot)subprojects\libdisplay-info\include;$(DxvkRoot)subprojects\libdisplay-info;$(DxvkRoot)src\d3d9;$(DxvkRoot)src\dxvk;$(SartRecon)ExternalLibraries\dxvk;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat></DebugInformationFormat>
       <MinimalRebuild>false</MinimalRebuild>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -79,8 +79,15 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlDxvk.cpp" />
+    <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlUpscaler.cpp" />
     <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlFsr.cpp">
       <AdditionalIncludeDirectories>$(SartSdk)fidelityfx_sdk_1.1.4\ffx-api\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlDlss.cpp">
+      <AdditionalIncludeDirectories>$(SartSdk)dlss_310.9.16\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlXess.cpp">
+      <AdditionalIncludeDirectories>$(SartSdk)xess_3.0.2\inc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="$(DxvkRoot)generated\pnp-id-table.c" />
     <ClCompile Include="$(DxvkRoot)src\d3d9\d3d9_adapter.cpp" />
@@ -270,7 +277,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlDxvk.h" />
-    <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlFsr.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlUpscaler.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlUpscalerDevice.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlUpscalerLibrary.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
 </Project>
