@@ -12,7 +12,8 @@
 #include <math.h>
 #include <string.h>
 
-unsigned int SlUpscaling::s_mode = kSlUpscaling_Off;
+unsigned int SlUpscaling::s_upscaler = kSlUpscaler_Off;
+unsigned int SlUpscaling::s_scale = SlUpscaling::kFullScale;
 bool SlUpscaling::s_active = false;
 float SlUpscaling::s_jitterX = 0.0f;
 float SlUpscaling::s_jitterY = 0.0f;
@@ -34,6 +35,7 @@ namespace
 		long long m_time;      // when the last one was drawn
 	};
 	View g_views[SlMotionVectors::kMostViews];
+	bool g_failed = false;  // until the device is lost (making the targets again, which a failure itself leads to, must not try again)
 
 	// the index's digits in the base, mirrored behind the point: evenly spread over 0 to 1 however many are taken
 	float Halton(unsigned int index, unsigned int base)
@@ -49,16 +51,27 @@ namespace
 	}
 }
 
-bool SlUpscaling::GetSceneSize(unsigned int& width, unsigned int& height)
+bool SlUpscaling::IsUsed()
 {
-	static const float s_ratios[kSlUpscaling_Count] = { 1.0f, 1.0f, 1.5f, 1.7f, 2.0f, 3.0f };
-	if (s_mode == kSlUpscaling_Off || s_mode >= kSlUpscaling_Count || width < 64 || height < 64)
+	return s_upscaler == kSlUpscaler_FSR && !g_failed && g_SlDisplay_VulkanUsed != 0 && SlFsr_IsAvailable();
+}
+
+void SlUpscaling::GetSceneSize(unsigned int& width, unsigned int& height)
+{
+	s_statOutputWidth = width;
+	s_statOutputHeight = height;
+	const unsigned int scale = s_scale < kLeastScale ? kLeastScale : s_scale;
+	if (scale < kFullScale && width >= 64 && height >= 64)
 	{
-		return false;
+		width = (width * scale + kFullScale / 2) / kFullScale;
+		height = (height * scale + kFullScale / 2) / kFullScale;
 	}
-	width = static_cast<unsigned int>(static_cast<float>(width) / s_ratios[s_mode]);
-	height = static_cast<unsigned int>(static_cast<float>(height) / s_ratios[s_mode]);
-	return true;
+	s_statWidth = width;
+	s_statHeight = height;
+	if (!IsUsed())
+	{
+		s_statPhases = 0;
+	}
 }
 
 void SlUpscaling::BeginView(unsigned int width, unsigned int height, unsigned int outputWidth, unsigned int outputHeight)
@@ -77,10 +90,6 @@ void SlUpscaling::BeginView(unsigned int width, unsigned int height, unsigned in
 	s_jitterY = -2.0f * (Halton(index, 3) - 0.5f) / static_cast<float>(height);
 	const float bias = -logf(ratio) / logf(2.0f) - 1.0f;
 	memcpy(&s_mipBias, &bias, sizeof(bias));
-	s_statWidth = width;
-	s_statHeight = height;
-	s_statOutputWidth = outputWidth;
-	s_statOutputHeight = outputHeight;
 	s_statPhases = phases;
 }
 
@@ -111,7 +120,7 @@ void SlUpscaling::Jitter(SlSimdMath::SlMatrix4& projection)
 
 bool SlUpscaling::NeedsMotion()
 {
-	return s_active && g_SlDisplay_VulkanUsed != 0 && SlFsr_IsAvailable();
+	return s_active && IsUsed();
 }
 
 void SlUpscaling::Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& scene, const SlMotionPicture* motion, const SlResPtr<SlTexture>& output)
@@ -129,6 +138,7 @@ void SlUpscaling::Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& s
 		frame.m_pColour = scene.Get()->m_platform.m_p2D;
 		frame.m_pDepth = motion->m_pDepth;
 		frame.m_pMotion = motion->m_pMotion;
+		frame.m_pReactive = motion->m_pReactive;
 		frame.m_pOutput = output.Get()->m_platform.m_p2D;
 		frame.m_width = scene.Get()->m_width;
 		frame.m_height = scene.Get()->m_height;
@@ -147,6 +157,7 @@ void SlUpscaling::Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& s
 			s_statCuts += frame.m_reset ? 1 : 0;
 			return;
 		}
+		g_failed = true;  // (from the next frame on, as without an upscaler)
 	}
 	IDirect3DSurface9* const from = scene.Get()->m_platform.GetSurfaceLevel(context, 0, 0);
 	IDirect3DSurface9* const to = output.Get()->m_platform.GetSurfaceLevel(context, 0, 0);
@@ -162,6 +173,12 @@ void SlUpscaling::Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& s
 	{
 		to->Release();
 	}
+}
+
+void SlUpscaling::OnDeviceLost()
+{
+	ReleaseTargets();
+	g_failed = false;
 }
 
 void SlUpscaling::ReleaseTargets()

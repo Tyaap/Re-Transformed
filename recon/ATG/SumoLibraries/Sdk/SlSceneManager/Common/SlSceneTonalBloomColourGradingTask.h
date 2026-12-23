@@ -126,4 +126,6 @@ public:
 	unsigned int m_screenWidth;
 	unsigned int m_screenHeight;
 	SlResPtr<SlTexture> m_screenScene;
+	SlResPtr<SlTexture> m_solidScene;  // the scene before smoke, trails, water and the like (SeWindowNode's copy), or 0
+	SlResPtr<SlTexture> m_picture;     // a scene drawn smaller without an upscaler: the finished picture, before it is stretched
 };

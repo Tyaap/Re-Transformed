@@ -18,6 +18,7 @@ struct SlMotionPicture
 {
 	IDirect3DTexture9* m_pMotion;  // x and y, in the picture's widths and heights, from where a pixel is to where it was
 	IDirect3DTexture9* m_pDepth;   // the scene's depth as a plain texture (R32F)
+	IDirect3DTexture9* m_pReactive;  // R16F: how much of a pixel was drawn over the solid scene (smoke, trails, water), whose motion is unknown
 	const SlCamera* m_pCamera;
 	unsigned int m_view;           // the view's number, below kMostViews
 	bool m_continued;              // the view was drawn in the last frame too, from about the same place
@@ -40,8 +41,10 @@ public:
 	{
 		s_pTask = task;
 	}
-	// the motion of the last scene with this depth, false when there is none
-	static bool Draw(SlRenderContext& context, const SlResPtr<SlTexture>& depth, const SlResPtr<SlTexture>& picture, SlMotionPicture& made);
+	// the motion of the last scene with this depth, false when there is none. solid: the picture before what was drawn over
+	// it without a motion of its own (0: nothing was)
+	static bool Draw(SlRenderContext& context, const SlResPtr<SlTexture>& depth, const SlResPtr<SlTexture>& picture,
+		const SlResPtr<SlTexture>& solid, SlMotionPicture& made);
 	static void ReleaseTargets();
 
 	// a skinned mesh's vertices moved on; previous: whether the ones before are the last frame's

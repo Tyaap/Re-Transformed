@@ -26,6 +26,8 @@
         <ambientocclusion>3</ambientocclusion>
         <reflections>1</reflections>
         <antialias>4</antialias>
+        <upscaler>0</upscaler>
+        <renderscale>100</renderscale>
         <motionblur>0</motionblur>
         <screensplash>1</screensplash>
     </graphics>

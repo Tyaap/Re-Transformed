@@ -30,7 +30,9 @@ public:
 	// how many times wider and higher than the screen the scene is drawn: 1, or 2 supersampled. The target's size is the
 	// whole screen's, shared by the views of a split screen. 1 as well when the device or its memory can't hold it
 	static unsigned int GetSceneScale(SlRenderContext& context, unsigned int targetWidth, unsigned int targetHeight);
-	// the picture averaged down into the output's viewport; false when it can't be
+	// the picture stretched or averaged into the output's viewport; false when it can't be
+	static bool Copy(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& output, const SlViewport& viewport);
+	// the supersampled picture averaged down likewise
 	static bool Downsample(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& output, const SlViewport& viewport);
 	// CMAA or SMAA over the picture into the output's viewport; false when the mode is neither, or can't be made
 	static bool Apply(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& depth,

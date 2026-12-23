@@ -49,10 +49,11 @@ namespace
 		return s_library;
 	}
 
-	// SART_FSRDEBUG: FSR checks what it is given and says so in DXVK's log
-	bool IsDebugging()
+	// SART_FSRDEBUG: 1, FSR checks what it is given and says so in DXVK's log; 2, it also draws what it works with
+	int GetDebugging()
 	{
-		static const bool s_debugging = GetEnvironmentVariableA("SART_FSRDEBUG", 0, 0) != 0;
+		static const char* const s_text = getenv("SART_FSRDEBUG");
+		static const int s_debugging = s_text != 0 ? atoi(s_text) : 0;
 		return s_debugging;
 	}
 
@@ -135,20 +136,23 @@ namespace dxvk
 	// (a friend of the two classes: tools\setup.ps1, Update-DxvkSource)
 	struct SlFsrAccess
 	{
+		enum { kColour, kDepth, kMotion, kReactive, kOutput, kImages };
+		typedef std::array<Rc<DxvkImage>, kImages> Images;
+
 		// on the command thread
-		static void Record(DxvkContext* ctx, const Rc<SlFsrContext>& context, const SlFsrFrame& frame, const std::array<Rc<DxvkImage>, 4>& images)
+		static void Record(DxvkContext* ctx, const Rc<SlFsrContext>& context, const SlFsrFrame& frame, const Images& images)
 		{
 			// written by a compute shader, which Direct3D 9's render targets aren't made for (once: it stays so)
 			DxvkImageUsageInfo usage = {};
 			usage.usage = VK_IMAGE_USAGE_STORAGE_BIT;
 			usage.stages = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
 			usage.access = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-			if (!ctx->ensureImageCompatibility(images[3], usage))
+			if (!ctx->ensureImageCompatibility(images[kOutput], usage))
 			{
 				Logger::err("SlFsr: the output can't be written");
 				return;
 			}
-			for (uint32_t i = 0; i < 4; ++i)
+			for (uint32_t i = 0; i < kImages; ++i)
 			{
 				ctx->releaseExternalResource(images[i], GetLayout(i));
 			}
@@ -158,10 +162,11 @@ namespace dxvk
 			ffxDispatchDescUpscale upscale = {};
 			upscale.header.type = FFX_API_DISPATCH_DESC_TYPE_UPSCALE;
 			upscale.commandList = list->getCmdBuffer(DxvkCmdBuffer::ExecBuffer);
-			upscale.color = GetResource(images[0]->handle(), FFX_API_SURFACE_FORMAT_R16G16B16A16_FLOAT, frame.m_width, frame.m_height, false);
-			upscale.depth = GetResource(images[1]->handle(), FFX_API_SURFACE_FORMAT_R32_FLOAT, frame.m_width, frame.m_height, false);
-			upscale.motionVectors = GetResource(images[2]->handle(), FFX_API_SURFACE_FORMAT_R16G16B16A16_FLOAT, frame.m_width, frame.m_height, false);
-			upscale.output = GetResource(images[3]->handle(), FFX_API_SURFACE_FORMAT_R16G16B16A16_FLOAT, frame.m_outputWidth, frame.m_outputHeight, true);
+			upscale.color = GetResource(images[kColour]->handle(), FFX_API_SURFACE_FORMAT_R16G16B16A16_FLOAT, frame.m_width, frame.m_height, false);
+			upscale.depth = GetResource(images[kDepth]->handle(), FFX_API_SURFACE_FORMAT_R32_FLOAT, frame.m_width, frame.m_height, false);
+			upscale.motionVectors = GetResource(images[kMotion]->handle(), FFX_API_SURFACE_FORMAT_R16G16B16A16_FLOAT, frame.m_width, frame.m_height, false);
+			upscale.reactive = GetResource(images[kReactive]->handle(), FFX_API_SURFACE_FORMAT_R16_FLOAT, frame.m_width, frame.m_height, false);
+			upscale.output = GetResource(images[kOutput]->handle(), FFX_API_SURFACE_FORMAT_R16G16B16A16_FLOAT, frame.m_outputWidth, frame.m_outputHeight, true);
 			upscale.jitterOffset.x = frame.m_jitterX;
 			upscale.jitterOffset.y = frame.m_jitterY;
 			upscale.motionVectorScale.x = static_cast<float>(frame.m_width);
@@ -177,6 +182,7 @@ namespace dxvk
 			upscale.cameraFar = frame.m_far;
 			upscale.cameraFovAngleVertical = frame.m_fovY;
 			upscale.viewSpaceToMetersFactor = 1.0f;
+			upscale.flags = GetDebugging() >= 2 ? FFX_UPSCALE_FLAG_DRAW_DEBUG_VIEW : 0;
 			const ffxReturnCode_t result = GetLibrary().m_pDispatch(&context->m_context, &upscale.header);
 			if (result != FFX_API_RETURN_OK)
 			{
@@ -185,13 +191,13 @@ namespace dxvk
 			list->m_cmd.execCommands = true;
 			// (FSR binds descriptor sets of its own)
 			list->invalidateDescriptorHeapBinding();
-			for (uint32_t i = 0; i < 4; ++i)
+			for (uint32_t i = 0; i < kImages; ++i)
 			{
 				ctx->acquireExternalResource(images[i], GetLayout(i));
 			}
 		}
 
-		static void Emit(D3D9DeviceEx* device, const Rc<SlFsrContext>& context, const SlFsrFrame& frame, const std::array<Rc<DxvkImage>, 4>& images)
+		static void Emit(D3D9DeviceEx* device, const Rc<SlFsrContext>& context, const SlFsrFrame& frame, const Images& images)
 		{
 			device->EmitCs([cContext = context, cFrame = frame, cImages = images](DxvkContext* ctx)
 			{
@@ -202,7 +208,7 @@ namespace dxvk
 	private:
 		static VkImageLayout GetLayout(uint32_t image)
 		{
-			return image == 3 ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+			return image == kOutput ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 		}
 	};
 }
@@ -244,7 +250,7 @@ bool SlFsr_Upscale(IDirect3DDevice9* direct3D, SlFsrContext*& context, const SlF
 		upscale.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
 		upscale.header.pNext = &backend.header;
 		upscale.flags = FFX_UPSCALE_ENABLE_HIGH_DYNAMIC_RANGE | FFX_UPSCALE_ENABLE_AUTO_EXPOSURE;
-		if (IsDebugging())
+		if (GetDebugging() != 0)
 		{
 			upscale.flags |= FFX_UPSCALE_ENABLE_DEBUG_CHECKING;
 			upscale.fpMessage = OnMessage;
@@ -269,9 +275,9 @@ bool SlFsr_Upscale(IDirect3DDevice9* direct3D, SlFsrContext*& context, const SlF
 	{
 		return false;
 	}
-	std::array<dxvk::Rc<dxvk::DxvkImage>, 4> images;
-	IDirect3DTexture9* const textures[4] = { frame.m_pColour, frame.m_pDepth, frame.m_pMotion, frame.m_pOutput };
-	for (uint32_t i = 0; i < 4; ++i)
+	dxvk::SlFsrAccess::Images images;
+	IDirect3DTexture9* const textures[dxvk::SlFsrAccess::kImages] = { frame.m_pColour, frame.m_pDepth, frame.m_pMotion, frame.m_pReactive, frame.m_pOutput };
+	for (uint32_t i = 0; i < dxvk::SlFsrAccess::kImages; ++i)
 	{
 		dxvk::D3D9CommonTexture* const texture = textures[i] != 0 ? dxvk::GetCommonTexture(textures[i]) : 0;
 		if (texture == 0 || texture->GetImage() == nullptr)

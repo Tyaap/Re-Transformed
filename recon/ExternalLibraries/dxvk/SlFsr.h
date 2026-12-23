@@ -12,6 +12,7 @@ struct SlFsrFrame
 	IDirect3DTexture9* m_pColour;    // linear light, m_width by m_height as the next two
 	IDirect3DTexture9* m_pDepth;     // R32F
 	IDirect3DTexture9* m_pMotion;    // from where a pixel is to where it was, in the picture's widths and heights
+	IDirect3DTexture9* m_pReactive;  // R16F, 0 to 1: how little of the earlier frames to use (what has no motion of its own)
 	IDirect3DTexture9* m_pOutput;    // a 16-bit float render target
 	unsigned int m_width;
 	unsigned int m_height;

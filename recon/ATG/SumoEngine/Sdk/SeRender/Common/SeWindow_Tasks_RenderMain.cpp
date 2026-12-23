@@ -233,7 +233,7 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 
 	if (m_gBufferTask->m_viewport.m_width != width || m_gBufferTask->m_viewport.m_height != height ||
 		m_screenToneMappingTask->m_sceneScale != sceneScale ||
-		(sceneScale == 0 && (m_screenToneMappingTask->m_screenWidth != viewWidth || m_screenToneMappingTask->m_screenHeight != viewHeight)))
+		m_screenToneMappingTask->m_screenWidth != viewWidth || m_screenToneMappingTask->m_screenHeight != viewHeight)
 	{
 		ReleaseDeferredTaskTargets(context);
 		const SeWindowRenderTextureDesc descs[7] = {
@@ -270,6 +270,7 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 		m_screenToneMappingTask->m_sceneScale = sceneScale;
 		m_screenToneMappingTask->m_screenWidth = viewWidth;
 		m_screenToneMappingTask->m_screenHeight = viewHeight;
+		m_screenToneMappingTask->m_solidScene = copy;
 		SetDeferredTaskTargets(context, colour, gBuffer0, gBuffer1, gBuffer2, gBuffer3, shadowMask, copy,
 			SlResPtr<SlTexture>(), depth, target);
 	}

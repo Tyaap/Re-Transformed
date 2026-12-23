@@ -37,6 +37,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Better shadows.** Smooth instead of grainy, sharper, and reaching twice as far in single player.
 - **Water reflections.** Water reflects the scenery and racers around it, not just a fixed picture of the sky.
 - **Cleaner picture.** [SMAA](https://github.com/iryoku/smaa) anti-aliasing or supersampling, 16× texture filtering, more accurate ambient occlusion and no colour banding.
+- **AMD FSR 3.1 upscaling.** Draws fewer pixels and rebuilds a full-size picture from them, for more speed at high resolutions. Off by default; 64-bit version only.
 - **More detail.** Finer water, and the full track and detailed cars in split screen.
 - **Any screen shape.** The HUD, menus and movies fit 4:3, 16:10, ultrawide and other screens without being cut off or stretched, in split screen too.
 - **Original bugs fixed.** Stunt inputs getting stuck, lens flares missing the sun, detail settings that did nothing, and more.
@@ -92,6 +93,8 @@ Settings marked **new** are not in the original game, and **changed** means the 
 | `texturefilter` | **new.** Anisotropic filtering: 0 as each material asks (the original's), 1 to 4 at least 2×, 4×, 8× and 16× | 4 |
 | `ambientocclusion` | 0 off, 1 on (the original's). **New:** 2 is full size and blurred by depth, and 3 is also more accurate, with a wider reach (GTAO) | 3 |
 | `reflections` | **new.** Scenery and racers reflected in the water: 0 off (the original's), 1 on. Only what is on the screen can be reflected, and a few simple ponds have no reflections | 1 |
-| `antialias` | Anti-aliasing: 0 off, 1 FXAA (the original's). **New:** 2 to 5, roughly in order of quality. 2 is a sharper FXAA, 3 is CMAA, 4 is SMAA that also finds edges from the scene's depth and normals, and 5 is supersampling (the scene drawn at twice the width and height). Supersampling is by far the heaviest, and falls back to FXAA when the graphics card's memory can't hold it | 4 |
+| `antialias` | Anti-aliasing: 0 off, 1 FXAA (the original's). **New:** 2 to 5, roughly in order of quality. 2 is a sharper FXAA, 3 is CMAA, 4 is SMAA that also finds edges from the scene's depth and normals, and 5 is supersampling (the scene drawn at twice the width and height). Supersampling is by far the heaviest, and falls back to FXAA when the graphics card's memory can't hold it. Not used while `upscaler` is on | 4 |
+| `upscaler` | **new.** 0 off, 1 AMD FSR 3.1, which builds a full-size picture from several smaller frames (see `renderscale`) and smooths edges itself, so it turns `antialias` off. It works on any brand of graphics card, but needs the 64-bit version, `vulkan` 1 and `amd_fidelityfx_vk.dll` next to the executable. Without them the game runs as with 0 | 0 |
+| `renderscale` | **new.** The size the scene is drawn at, in percent of the screen's width and height, from 33 to 100. Lower is faster. The HUD and menus stay at full size. With `upscaler` 1, 67 is FSR's Quality, 59 Balanced, 50 Performance and 33 Ultra Performance, and 100 only smooths edges. With `upscaler` 0 the smaller picture is stretched, which is fastest but blurry. Not used with `antialias` 5 unless `upscaler` is on | 100 |
 | `motionblur` | 0 off, 1 on. **Changed:** off by default; the original's default was on | 0 |
 | `screensplash` | Water splashes on the screen: 0 off, 1 on | 1 |

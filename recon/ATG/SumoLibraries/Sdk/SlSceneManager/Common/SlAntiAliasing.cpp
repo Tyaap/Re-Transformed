@@ -520,7 +520,7 @@ unsigned int SlAntiAliasing::GetSceneScale(SlRenderContext& context, unsigned in
 	return s_scale;
 }
 
-bool SlAntiAliasing::Downsample(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& output,
+bool SlAntiAliasing::Copy(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& output,
 	const SlViewport& viewport)
 {
 	if (!MakeProgram(context.m_pDevice, kProgram_Copy))
@@ -530,6 +530,16 @@ bool SlAntiAliasing::Downsample(SlRenderContext& context, const SlResPtr<SlTextu
 	Passes passes(context, picture, output, viewport);
 	passes.SetTexture(kStage0, GetTexture(picture), D3DTEXF_LINEAR, 1);
 	passes.DrawToOutput(kProgram_Copy);
+	return true;
+}
+
+bool SlAntiAliasing::Downsample(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& output,
+	const SlViewport& viewport)
+{
+	if (!Copy(context, picture, output, viewport))
+	{
+		return false;
+	}
 	SetUsed(picture, kSlAntiAliasing_Supersample);
 	return true;
 }

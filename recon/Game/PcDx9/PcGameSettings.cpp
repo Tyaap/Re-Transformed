@@ -57,6 +57,8 @@ void PcGameSettings::SetDefaults()
 	m_ambientOcclusion = 3;  // not the original's 1: full size, from the horizons
 	m_reflections = 1;
 	m_antialias = kSlAntiAliasing_SMAA;  // (the original's: 1, FXAA)
+	m_upscaler = kSlUpscaler_Off;
+	m_renderScale = SlUpscaling::kFullScale;
 	m_motionBlur = 0;  // not the original's 1
 	m_screenSplash = 1;
 	m_vsync = 1;
@@ -158,6 +160,9 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		// anisotropic filtering of textures
 		Deserialise(graphics, "shadowquality", &m_shadowQuality, 0.0f, static_cast<float>(SlScenePSSMTask::kMostQuality), 1.0f);
 		Deserialise(graphics, "reflections", &m_reflections, 0.0f, 1.0f, 1.0f);
+		// and the scene drawn smaller than the screen
+		Deserialise(graphics, "upscaler", &m_upscaler, 0.0f, static_cast<float>(kSlUpscaler_Count - 1), 1.0f);
+		Deserialise(graphics, "renderscale", &m_renderScale, static_cast<float>(SlUpscaling::kLeastScale), static_cast<float>(SlUpscaling::kFullScale), 1.0f);
 		Deserialise(graphics, "texturefilter", &m_anisotropy, 0.0f, 4.0f, 1.0f);
 	}
 
@@ -198,9 +203,8 @@ namespace
 // SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides <physicsrate>);
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL, SART_TEXTURELEVEL, SART_TEXTUREFILTER,
 // SART_MODELLEVEL, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION, SART_REFLECTIONS,
-// SART_ANTIALIAS, SART_VULKAN and SART_RESIZABLEBAR override the settings of those names. SART_DITHER=0 leaves the
-// final picture as the original's, without dithering (for comparisons; there is no setting). SART_UPSCALING is a
-// SlUpscalingMode (no setting yet).
+// SART_ANTIALIAS, SART_UPSCALER, SART_RENDERSCALE, SART_VULKAN and SART_RESIZABLEBAR override the settings of those names. SART_DITHER=0
+// leaves the final picture as the original's, without dithering (for comparisons; there is no setting).
 void PcGameSettings::ApplyEnvironment()
 {
 	PcGameSettings_EnvUInt("SART_FRAMECAP", m_frameCap);
@@ -218,7 +222,8 @@ void PcGameSettings::ApplyEnvironment()
 	unsigned int dither = 1;
 	PcGameSettings_EnvUInt("SART_DITHER", dither);
 	SlSceneTonalBloomColourGradingTask::s_dither = dither != 0;
-	PcGameSettings_EnvUInt("SART_UPSCALING", SlUpscaling::s_mode);
+	PcGameSettings_EnvUInt("SART_UPSCALER", m_upscaler);
+	PcGameSettings_EnvUInt("SART_RENDERSCALE", m_renderScale);
 	PcGameSettings_EnvUInt("SART_VULKAN", m_vulkan);
 	PcGameSettings_EnvUInt("SART_RESIZABLEBAR", m_resizableBar);
 	char text[32];
@@ -375,6 +380,8 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_ambientOcclusion = Settings().m_ambientOcclusion != 0 ? 1 : 0;
 	SeApp::ms_pSingleton->m_settings.m_antiAliasing = Settings().m_antialias != 0 ? 1 : 0;
 	SlAntiAliasing::s_mode = Settings().m_antialias < kSlAntiAliasing_Count ? Settings().m_antialias : kSlAntiAliasing_SMAA;
+	SlUpscaling::s_upscaler = Settings().m_upscaler;
+	SlUpscaling::s_scale = Settings().m_renderScale;
 	SeApp::ms_pSingleton->m_settings.m_splitScreen = Settings().m_modelLevel == 0;
 	GameDataLoader::ms_bestModels = Settings().m_modelLevel >= 2;
 	SeApp::ms_pSingleton->m_settings.m_motionBlurEnabled = Settings().m_motionBlur;

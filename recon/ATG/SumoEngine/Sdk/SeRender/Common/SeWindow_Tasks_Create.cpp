@@ -298,22 +298,24 @@ void SeWindowNode::OnDeleteWindowTask(SlRenderContext& context, void*)
 }
 
 // Not in the original: how many times the screen's size the window's scene is drawn at: more than once only supersampled,
-// for a window on the screen (not one drawn to a texture)
-// or, with a result of 0, smaller and upscaled. The view's size becomes the scene's
+// for a window on the screen (not one drawn to a texture),
+// or 0 when an upscaler makes the screen's size from it. The view's size becomes the scene's (the renderscale setting)
 unsigned int SeWindowNode::GetSceneScale(SlRenderContext& context, const SlResPtr<SlTexture>& target, unsigned int& width, unsigned int& height) const
 {
 	if (target.Get() != g_SlDefaultColourTarget.Get())
 	{
 		return 1;
 	}
-	if (SlUpscaling::GetSceneSize(width, height))
+	const bool upscaled = SlUpscaling::IsUsed();
+	const unsigned int scale = upscaled ? 1 : SlAntiAliasing::GetSceneScale(context, target->m_width, target->m_height);
+	if (scale > 1)
 	{
-		return 0;
+		width *= scale;
+		height *= scale;
+		return scale;
 	}
-	const unsigned int scale = SlAntiAliasing::GetSceneScale(context, target->m_width, target->m_height);
-	width *= scale;
-	height *= scale;
-	return scale;
+	SlUpscaling::GetSceneSize(width, height);
+	return upscaled ? 0 : 1;
 }
 
 void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
@@ -502,6 +504,7 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 	m_screenToneMappingTask->m_sceneScale = sceneScale;
 	m_screenToneMappingTask->m_screenWidth = viewWidth;
 	m_screenToneMappingTask->m_screenHeight = viewHeight;
+	m_screenToneMappingTask->m_solidScene = copy;
 	m_screenToneMappingTask->Init(context, colour, depth, SlResPtr<SlTexture>(), target, gBuffer2);
 	m_screenToneMappingTask->m_fxaaOn = SeApp::ms_pSingleton->m_settings.m_antiAliasing;
 	m_screenFlareBeforeTask->m_enabled = 0;
