@@ -13,6 +13,14 @@ class SlRenderContext;
 class SlSceneManager;
 class SlVertexDeclaration;
 
+// not in the original: how the scene's size goes with its view's on the screen
+enum SlSceneSize : unsigned int
+{
+	kSlSceneSize_Upscaled,  // an upscaler makes the view's size from it
+	kSlSceneSize_Screen,    // the view's, or smaller and stretched
+	kSlSceneSize_Larger     // averaged down
+};
+
 class SlSceneTonalBloomColourGradingTask : public SlSceneTask
 {
 public:
@@ -120,12 +128,12 @@ public:
 	unsigned int m_unknown270; // +0x270
 	char m_unknown274[0x4];
 	void* m_pSelf; // +0x278
-	// not in the original: how many times wider and higher than the screen the scene is drawn, 0 when it is upscaled, and
-	// the view's size on the screen (SeWindowNode sets them before the targets); the scene at that size, unless it is 1
-	unsigned int m_sceneScale;
+	// not in the original: the scene's size and the view's on the screen (SeWindowNode sets them before the targets); the
+	// scene at that size, when it is larger or upscaled
+	SlSceneSize m_sceneSize;
 	unsigned int m_screenWidth;
 	unsigned int m_screenHeight;
 	SlResPtr<SlTexture> m_screenScene;
 	SlResPtr<SlTexture> m_solidScene;  // the scene before smoke, trails, water and the like (SeWindowNode's copy), or 0
-	SlResPtr<SlTexture> m_picture;     // a scene drawn smaller without an upscaler: the finished picture, before it is stretched
+	SlResPtr<SlTexture> m_picture;     // a scene of another size without an upscaler: the finished picture, before it is made the screen's size
 };

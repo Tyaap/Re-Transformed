@@ -6,7 +6,6 @@
 #include "SlSceneManager/Common/SlScenePassThroughTask.h"
 #include "SlSceneManager/Common/SlSceneTaskList.h"
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
-#include "SlSceneManager/Common/SlAntiAliasing.h"
 #include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlSceneManager/Common/SlResPtr.h"
@@ -297,25 +296,17 @@ void SeWindowNode::OnDeleteWindowTask(SlRenderContext& context, void*)
 	}
 }
 
-// Not in the original: how many times the screen's size the window's scene is drawn at: more than once only supersampled,
-// for a window on the screen (not one drawn to a texture),
-// or 0 when an upscaler makes the screen's size from it. The view's size becomes the scene's (the renderscale setting)
-unsigned int SeWindowNode::GetSceneScale(SlRenderContext& context, const SlResPtr<SlTexture>& target, unsigned int& width, unsigned int& height) const
+// Not in the original: the view's size becomes the scene's (the renderscale setting), for a window on the screen (not one
+// drawn to a texture)
+SlSceneSize SeWindowNode::GetSceneSize(SlRenderContext& context, const SlResPtr<SlTexture>& target, unsigned int& width, unsigned int& height) const
 {
 	if (target.Get() != g_SlDefaultColourTarget.Get())
 	{
-		return 1;
+		return kSlSceneSize_Screen;
 	}
-	const bool upscaled = SlUpscaling::IsUsed();
-	const unsigned int scale = upscaled ? 1 : SlAntiAliasing::GetSceneScale(context, target->m_width, target->m_height);
-	if (scale > 1)
-	{
-		width *= scale;
-		height *= scale;
-		return scale;
-	}
-	SlUpscaling::GetSceneSize(width, height);
-	return upscaled ? 0 : 1;
+	const unsigned int viewWidth = width;
+	SlUpscaling::GetSceneSize(context, target->m_width, target->m_height, width, height);
+	return SlUpscaling::IsUsed() ? kSlSceneSize_Upscaled : width > viewWidth ? kSlSceneSize_Larger : kSlSceneSize_Screen;
 }
 
 void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
@@ -340,10 +331,10 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 		width = (width + 0x1F) & ~0x1Fu;
 		height = (height + 0x1F) & ~0x1Fu;
 	}
-	// not in the original: the screen's windows supersampled (the antialias setting) or upscaled
+	// not in the original: the scene of the screen's windows in another size than theirs
 	const unsigned int viewWidth = width;
 	const unsigned int viewHeight = height;
-	const unsigned int sceneScale = GetSceneScale(context, target, width, height);
+	const SlSceneSize sceneSize = GetSceneSize(context, target, width, height);
 
 	if (m_targets[5].Get() == 0)
 	{
@@ -431,8 +422,8 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 
 	m_gBufferTask = SeWindow_CreateGBufferTask();
 	m_gBufferTask->Init(context, gBuffer0, gBuffer1, gBuffer2, gBuffer3, depth);
-	m_gBufferTask->m_outputWidth = sceneScale == 0 ? viewWidth : 0;
-	m_gBufferTask->m_outputHeight = sceneScale == 0 ? viewHeight : 0;
+	m_gBufferTask->m_outputWidth = sceneSize == kSlSceneSize_Upscaled ? viewWidth : 0;
+	m_gBufferTask->m_outputHeight = sceneSize == kSlSceneSize_Upscaled ? viewHeight : 0;
 	m_gBufferTask->m_clear.m_flags = clearFlags;
 	const SlColourfRGBA clearColour(static_cast<float>(m_backgroundColour[0] / (m_backgroundColour[0] + 0.5)),
 		static_cast<float>(m_backgroundColour[1] / (m_backgroundColour[1] + 0.5)),
@@ -501,7 +492,7 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 	SlScenePassThroughTask* const flare = static_cast<SlScenePassThroughTask*>(m_screenFlareBeforeTask.Get());
 	flare->Init(context, colour, target);
 	m_screenToneMappingTask = SeWindow_CreateTonalBloomColourGradingTask();
-	m_screenToneMappingTask->m_sceneScale = sceneScale;
+	m_screenToneMappingTask->m_sceneSize = sceneSize;
 	m_screenToneMappingTask->m_screenWidth = viewWidth;
 	m_screenToneMappingTask->m_screenHeight = viewHeight;
 	m_screenToneMappingTask->m_solidScene = copy;

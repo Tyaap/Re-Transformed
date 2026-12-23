@@ -54,8 +54,9 @@ $table = [ordered]@{
     antialias2 = @{ SART_ANTIALIAS = 2 }
     antialias3 = @{ SART_ANTIALIAS = 3 }
     antialias4 = @{ SART_ANTIALIAS = 4 }
-    antialias5 = @{ SART_ANTIALIAS = 5 }
     scale50 = @{ SART_RENDERSCALE = 50 }
+    scale150 = @{ SART_RENDERSCALE = 150 }
+    scale200 = @{ SART_RENDERSCALE = 200 }
     fsr100 = @{ SART_UPSCALER = 1 }
     fsr67 = @{ SART_UPSCALER = 1; SART_RENDERSCALE = 67 }
     fsr50 = @{ SART_UPSCALER = 1; SART_RENDERSCALE = 50 }

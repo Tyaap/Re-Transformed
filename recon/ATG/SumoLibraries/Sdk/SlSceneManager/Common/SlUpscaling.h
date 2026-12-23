@@ -1,6 +1,6 @@
 #pragma once
-// Not in the original game: the scene drawn smaller than the screen (or its size) and made the screen's size from
-// several frames, each drawn with the camera moved by a part of a pixel.
+// Not in the original game: the size the scene is drawn at, and an upscaler making the screen's size from several smaller
+// frames, each drawn with the camera moved by a part of a pixel.
 #include "ExternalLibraries/dxvk/SlUpscaler.h"
 #include "SlResPtr.h"
 #include "SlRender/Common/SlTexture.h"
@@ -12,7 +12,7 @@ namespace SlSimdMath { class SlMatrix4; }
 class SlUpscaling
 {
 public:
-	enum { kLeastScale = 33, kFullScale = 100 };
+	enum { kLeastScale = 33, kFullScale = 100, kMostScale = 200 };
 	static unsigned int s_upscaler;    // SlUpscaler
 	static unsigned int s_scale;       // the scene's width and height in percent of the view's (the renderscale setting)
 	// the view being drawn, between BeginView and EndView:
@@ -31,8 +31,10 @@ public:
 
 	// whether the upscaler asked for can be used: it then takes the anti-aliasing's place
 	static bool IsUsed();
-	// a screen view's size made the scene's. With an upscaler, 33 percent is a full third: none of them takes less
-	static void GetSceneSize(unsigned int& width, unsigned int& height);
+	// a screen view's size made the scene's. With an upscaler, 33 percent is a full third (none of them takes less) and 100
+	// the most. The target's size is the whole screen's, shared by the views of a split screen: above 100 percent the scale
+	// is reduced to what the device and its memory can hold of it
+	static void GetSceneSize(SlRenderContext& context, unsigned int targetWidth, unsigned int targetHeight, unsigned int& width, unsigned int& height);
 	// outputWidth: the size the view ends up, 0 for one not upscaled
 	static void BeginView(unsigned int width, unsigned int height, unsigned int outputWidth, unsigned int outputHeight);
 	static void EndView();

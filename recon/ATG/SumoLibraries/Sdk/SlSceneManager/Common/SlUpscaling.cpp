@@ -49,6 +49,42 @@ namespace
 		}
 		return result;
 	}
+
+	// a scale above 100 percent, or the most below it that can be held
+	unsigned int GetLargeScale(SlRenderContext& context, unsigned int scale, unsigned int targetWidth, unsigned int targetHeight)
+	{
+		// decided once for a size, before its targets take the memory asked about
+		static unsigned int s_width = 0;
+		static unsigned int s_height = 0;
+		static unsigned int s_decided = SlUpscaling::kFullScale;
+		if (s_width == targetWidth && s_height == targetHeight)
+		{
+			return s_decided;
+		}
+		s_width = targetWidth;
+		s_height = targetHeight;
+		s_decided = SlUpscaling::kFullScale;
+		// the scene's targets are about 76 bytes a pixel: two of 8 (colour and its copy), ten of 4 (depth, G-buffer, mask,
+		// pictures, motion blur) and the ambient occlusion's and bloom's; the anti-aliasing's two are 8 more
+		const unsigned long long kBytes = 84;
+		D3DCAPS9 caps;
+		if (FAILED(context.m_pDevice->GetDeviceCaps(&caps)))
+		{
+			return s_decided;
+		}
+		const unsigned long long memory = context.m_pDevice->GetAvailableTextureMem();
+		for (unsigned int tried = scale > SlUpscaling::kMostScale ? SlUpscaling::kMostScale : scale; tried > SlUpscaling::kFullScale; --tried)
+		{
+			const unsigned long long width = (static_cast<unsigned long long>(targetWidth) * tried + SlUpscaling::kFullScale / 2) / SlUpscaling::kFullScale;
+			const unsigned long long height = (static_cast<unsigned long long>(targetHeight) * tried + SlUpscaling::kFullScale / 2) / SlUpscaling::kFullScale;
+			if (width <= caps.MaxTextureWidth && height <= caps.MaxTextureHeight && width * height * kBytes < memory)
+			{
+				s_decided = tried;
+				break;
+			}
+		}
+		return s_decided;
+	}
 }
 
 bool SlUpscaling::IsUsed()
@@ -56,17 +92,21 @@ bool SlUpscaling::IsUsed()
 	return s_upscaler != kSlUpscaler_Off && !g_failed && g_SlDisplay_VulkanUsed != 0 && SlUpscaler_IsAvailable();
 }
 
-void SlUpscaling::GetSceneSize(unsigned int& width, unsigned int& height)
+void SlUpscaling::GetSceneSize(SlRenderContext& context, unsigned int targetWidth, unsigned int targetHeight, unsigned int& width, unsigned int& height)
 {
 	s_statOutputWidth = width;
 	s_statOutputHeight = height;
-	const unsigned int scale = s_scale < kLeastScale ? kLeastScale : s_scale;
+	unsigned int scale = s_scale < kLeastScale ? kLeastScale : s_scale;
+	if (scale > kFullScale)
+	{
+		scale = IsUsed() ? kFullScale : GetLargeScale(context, scale, targetWidth, targetHeight);
+	}
 	if (scale == kLeastScale && width >= 64 && height >= 64 && IsUsed())
 	{
 		width = (width + 2) / 3;
 		height = (height + 2) / 3;
 	}
-	else if (scale < kFullScale && width >= 64 && height >= 64)
+	else if (scale != kFullScale && width >= 64 && height >= 64)
 	{
 		width = (width * scale + kFullScale / 2) / kFullScale;
 		height = (height * scale + kFullScale / 2) / kFullScale;

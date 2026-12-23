@@ -160,9 +160,9 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		// anisotropic filtering of textures
 		Deserialise(graphics, "shadowquality", &m_shadowQuality, 0.0f, static_cast<float>(SlScenePSSMTask::kMostQuality), 1.0f);
 		Deserialise(graphics, "reflections", &m_reflections, 0.0f, 1.0f, 1.0f);
-		// and the scene drawn smaller than the screen
+		// and the scene drawn smaller or larger than the screen
 		Deserialise(graphics, "upscaler", &m_upscaler, 0.0f, static_cast<float>(kSlUpscaler_Count - 1), 1.0f);
-		Deserialise(graphics, "renderscale", &m_renderScale, static_cast<float>(SlUpscaling::kLeastScale), static_cast<float>(SlUpscaling::kFullScale), 1.0f);
+		Deserialise(graphics, "renderscale", &m_renderScale, static_cast<float>(SlUpscaling::kLeastScale), static_cast<float>(SlUpscaling::kMostScale), 1.0f);
 		Deserialise(graphics, "texturefilter", &m_anisotropy, 0.0f, 4.0f, 1.0f);
 	}
 

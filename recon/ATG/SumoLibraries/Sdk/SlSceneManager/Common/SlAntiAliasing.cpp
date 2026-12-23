@@ -491,35 +491,6 @@ void SlAntiAliasing::SetUsed(const SlResPtr<SlTexture>& picture, unsigned int mo
 	s_statHeight = picture.Get()->m_height;
 }
 
-unsigned int SlAntiAliasing::GetSceneScale(SlRenderContext& context, unsigned int targetWidth, unsigned int targetHeight)
-{
-	if (s_mode != kSlAntiAliasing_Supersample)
-	{
-		return 1;
-	}
-	// decided once for a size, before its targets take the memory asked about
-	static unsigned int s_width = 0;
-	static unsigned int s_height = 0;
-	static unsigned int s_scale = 1;
-	if (s_width != targetWidth || s_height != targetHeight)
-	{
-		s_width = targetWidth;
-		s_height = targetHeight;
-		s_scale = 1;
-		// the scene's targets are about 72 bytes a pixel: two of 8 (colour and its copy), nine of 4 (depth, G-buffer, mask,
-		// picture, motion blur) and the ambient occlusion's and bloom's
-		const unsigned long long kBytes = 72;
-		D3DCAPS9 caps;
-		if (MakeProgram(context.m_pDevice, kProgram_Copy) && SUCCEEDED(context.m_pDevice->GetDeviceCaps(&caps)) &&
-			targetWidth * 2 <= caps.MaxTextureWidth && targetHeight * 2 <= caps.MaxTextureHeight &&
-			4ull * targetWidth * targetHeight * kBytes < context.m_pDevice->GetAvailableTextureMem())
-		{
-			s_scale = 2;
-		}
-	}
-	return s_scale;
-}
-
 bool SlAntiAliasing::Copy(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& output,
 	const SlViewport& viewport)
 {
@@ -530,17 +501,6 @@ bool SlAntiAliasing::Copy(SlRenderContext& context, const SlResPtr<SlTexture>& p
 	Passes passes(context, picture, output, viewport);
 	passes.SetTexture(kStage0, GetTexture(picture), D3DTEXF_LINEAR, 1);
 	passes.DrawToOutput(kProgram_Copy);
-	return true;
-}
-
-bool SlAntiAliasing::Downsample(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& output,
-	const SlViewport& viewport)
-{
-	if (!Copy(context, picture, output, viewport))
-	{
-		return false;
-	}
-	SetUsed(picture, kSlAntiAliasing_Supersample);
 	return true;
 }
 

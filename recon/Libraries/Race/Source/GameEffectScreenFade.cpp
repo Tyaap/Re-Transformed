@@ -321,7 +321,7 @@ void ASNInstanceScreenFadeNode::AddFadeTask(SlRenderContext& context, void*)
 	m_fadeTask->m_modelMask = 4;
 	m_fadeTask->m_renderTarget.m_colour[0].m_texture = SlResPtr<SlTexture>(window->m_targets[3]);
 	m_fadeTask->m_renderTarget.m_depth = window->GetDepthTexture(context);
-	// not in the original: the scene's own depth when the scene is larger than the screen (supersampled)
+	// not in the original: the scene's own depth when the scene is larger than the screen
 	if (window->m_targets[1].Get() != 0 && m_fadeTask->m_renderTarget.m_depth->m_width < window->m_targets[3]->m_width)
 	{
 		m_fadeTask->m_renderTarget.m_depth = window->m_targets[1];
