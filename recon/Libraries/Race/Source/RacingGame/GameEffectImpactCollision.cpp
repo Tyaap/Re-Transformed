@@ -2,6 +2,7 @@
 #include "SlMaths/Common/SlVector4.h"
 #include "SeCore/Common/SePtrBase.h"
 #include "SeParticle/Common/SeParticleSystem.h"
+#include "SeRender/Common/SeWindow.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SePtr.h"
@@ -144,6 +145,9 @@ int GameEffectImpactCollision::Update(float deltaTime)
 					tangent.Store(transform.row[1]);
 					transform.row[2] = normal;
 					SetW(world, SlVec(cOne)).Store(transform.row[3]);
+					// uncapped (not in the original game): a new burst, the last one's particles gone: drawn at its point
+					// at once, not slid there from the last one's
+					SeWindowManager_SnapTree(node);
 					SetParticleSystemWorldTransform(transform, 1);
 				}
 			}
