@@ -55,6 +55,7 @@
 #include "RaceNetworkManager.h"
 #include "SlMaths/Common/SlMathUtils.h"
 #include "VehicleAudioTweaks.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -292,6 +293,12 @@ void GameState_ShowRewardEarned::PlayerGrowXP::SetXPString()
 	m_uAnimHash = HashSceneObjectName(m_pScene->m_name.AsChar(), name);
 }
 
+// the bar's fill (not in the original: held by the draw group between the ticks, ST_FramePositions.h)
+static void ShowBar(const CSceneHelper* scene, const char* name, float fill)
+{
+	SumoToolFrame_HoldBetween(HashSceneObjectName(scene->m_name.AsChar(), name), Hash("XP_BAR_START"), Hash("XP_BAR_END"), fill);
+}
+
 void GameState_ShowRewardEarned::PlayerGrowXP::UpdateElements()
 {
 	char name[64];
@@ -356,19 +363,19 @@ void GameState_ShowRewardEarned::PlayerGrowXP::UpdateElements()
 		if (m_bFinishing == 0)
 		{
 			sprintf(name, "LEVEL_UP_GROUP_P%d", m_iPlayer + 1);
-			m_pScene->SetObjectKeyframe(name, "XP_BAR_START", "XP_BAR_END", m_uLevel < 5 ? m_fXP / m_fXPNeeded : 1.0f, true);
+			ShowBar(m_pScene, name, m_uLevel < 5 ? m_fXP / m_fXPNeeded : 1.0f);
 			return;
 		}
 		RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_Text_Inside_Boxes_Move"), 0, 0);
 		sprintf(name, "LEVEL_UP_GROUP_P%d", m_iPlayer + 1);
-		m_pScene->SetObjectKeyframe(name, "XP_BAR_START", "XP_BAR_END", m_fXP / m_fXPNeeded, true);
+		ShowBar(m_pScene, name, m_fXP / m_fXPNeeded);
 		sprintf(name, "REWARD_STRING_P%d", m_iPlayer + 1);
 		m_pScene->PlayObjectAnim(name, "STRING_OFF_START", "STRING_OFF_END", PLAYBACK_LINEAR, true);
 		m_uAnimHash = HashSceneObjectName(m_pScene->m_name.AsChar(), name);
 		return;
 	}
 	sprintf(name, "LEVEL_UP_GROUP_P%d", m_iPlayer + 1);
-	m_pScene->SetObjectKeyframe(name, "XP_BAR_START", "XP_BAR_END", m_fXP / m_fXPNeeded, true);
+	ShowBar(m_pScene, name, m_fXP / m_fXPNeeded);
 	sprintf(name, "REWARDS_P%d", m_iPlayer + 1);
 	m_pScene->PlayObjectAnim(name, "LEVEL_UP_START", "LEVEL_UP_END", PLAYBACK_LINEAR, true);
 	m_uAnimHash = HashSceneObjectName(m_pScene->m_name.AsChar(), name);

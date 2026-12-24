@@ -338,7 +338,7 @@ namespace
 		}
 	}
 
-	unsigned int cFrontEndManager_MenuPress(cFrontEndManager& manager)
+	unsigned int cFrontEndManager_MenuPress(cFrontEndManager& manager, bool game)
 	{
 		const unsigned int gap = SartTestHooks::AutoMenu();
 		if (gap == 0)
@@ -353,7 +353,8 @@ namespace
 			const char* const log = getenv("SART_MENULOG");
 			script.m_pLog = log != 0 && log[0] != 0 ? fopen(log, "w") : 0;
 		}
-		bool still = !manager.m_scenes.empty() && manager.HasTransitionFinished();
+		// (game: the loading screen's fruit machine and the game states' menus, which are no scenes of the front end's)
+		bool still = game || (!manager.m_scenes.empty() && manager.HasTransitionFinished());
 		for (std::list<FeSceneEntry*>::const_iterator it = manager.m_scenes.begin(); still && it != manager.m_scenes.end(); ++it)
 		{
 			if ((*it)->m_pScene->m_paused == 0 && (*it)->m_pScene->m_state != cFrontEndScene::kSceneState_Update)
@@ -397,6 +398,23 @@ namespace
 			return 0;
 		}
 		return script.m_button;
+	}
+
+	// the script's press where a game state reads the pads itself, the same at every read of a tick
+	void cFrontEndManager_GamePress(cFrontEndManager& manager)
+	{
+		static unsigned int s_tick = 0;
+		static unsigned int s_press = 0;
+		if (SartTestHooks::AutoMenu() == 0 || !manager.m_scenes.empty())
+		{
+			return;
+		}
+		if (s_tick != SeTickRate::g_simTick)
+		{
+			s_tick = SeTickRate::g_simTick;
+			s_press = cFrontEndManager_MenuPress(manager, true);
+		}
+		manager.m_controllerState[(manager.m_MasterPlayerDevice + g_menuScript.m_pad) % 4] |= s_press;
 	}
 
 	void cFrontEndManager_DrawCursor(bool begin)
@@ -1666,6 +1684,7 @@ void cFrontEndManager::UpdateControllers(unsigned int channel, bool held)
 			bar->RefreshButtonPrompts(m_MasterPlayerDevice, 0xFFFFFFFF);
 		}
 	}
+	cFrontEndManager_GamePress(*this);  // not in the original: a test run's press (SART_MENUKEYS)
 
 	// the first mouse moves the cursor
 	const unsigned int mice = g_pMouseDevices != 0 ? static_cast<unsigned int>(g_pMouseDevices->size()) : 0;
@@ -2273,7 +2292,7 @@ void cFrontEndManager::OnUpdate()
 	cFrontEndManager_KeyTapsTaken(*this);  // not in the original: a test run's key taps (SART_KEYTAPS)
 	{
 		// not in the original: a test run's presses, the master's pad or ("2A") a pad after it
-		const unsigned int press = cFrontEndManager_MenuPress(*this);
+		const unsigned int press = cFrontEndManager_MenuPress(*this, false);
 		m_controllerState[(m_MasterPlayerDevice + g_menuScript.m_pad) % 4] |= press;
 	}
 	m_mouseHelper.Update(1);
@@ -3157,8 +3176,8 @@ void cFrontEndManager::FruitMachineHandler()
 
 			if ((flags & 8) != 0 && (flags & 0x80) == 0)
 			{
-				// the hand animated third reel
-				ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
+				// the hand animated third reel (not in the original: held by the draw group between the ticks, ST_FramePositions.h)
+				SumoToolFrame_HoldBetween(reel3, start, end, position);
 				const float next = dt * speed + position;
 				position = next;
 				if ((flags & 0x30) != 0)
@@ -3188,7 +3207,7 @@ void cFrontEndManager::FruitMachineHandler()
 									hold[0] = wait;
 									hold[1] = 0.0f;
 								}
-								ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
+								SumoToolFrame_HoldBetween(reel3, start, end, position);
 								flags ^= 0x10;
 							}
 							else
@@ -3228,7 +3247,7 @@ void cFrontEndManager::FruitMachineHandler()
 									hold[0] = wait;
 									hold[1] = 0.0f;
 								}
-								ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
+								SumoToolFrame_HoldBetween(reel3, start, end, position);
 								flags ^= 0x20;
 							}
 						}
@@ -3274,7 +3293,7 @@ void cFrontEndManager::FruitMachineHandler()
 					hold[2] = delay;
 					hold[0] = delay;
 					hold[1] = 0.0f;
-					ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
+					SumoToolFrame_HoldBetween(reel3, start, end, position);
 					return;
 				}
 				// still spinning: slow down until the reel reaches its stop

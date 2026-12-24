@@ -484,8 +484,14 @@ and that need no input to run. It runs at each display frame by the time that fr
   the original's first tick showed the wide shot.
 - Menu sweep in `sim60_144` (what moves only at ticks stands out): World Tour, Grand Prix, Time Attack, Single Race,
   local Custom Game, options, licence and stickers, loading, race end, reward, World Tour options. Nothing else is
-  tick-only but the credits, a movie. Known from the code, not seen moving: the XP bar's fill
-  (`GameStateShowRewardEarned.cpp`) and the fruit machine's third reel (`cFrontEndManager.cpp`) are set at each tick.
+  tick-only but the credits, a movie.
+- The XP bar (`GameStateShowRewardEarned.cpp`) and the fruit machine's third reel (`cFrontEndManager.cpp`), whose key
+  frame the menu sets at each tick, are held between the last two ticks' places at each display frame:
+  `SumoToolFrame_HoldBetween`. That reel's path (a near miss) never runs, as in the original: its chance is compared
+  with a value a percentage never has; it was checked with the test forced.
+- Swept since, with the scripted presses going on after a race: the fruit machine, reward screen, stickers, the star
+  count and unlock back in the World Tour, Grand Prix results, standings and podium, and the pause menu: none tick-only.
+  Not run: matchmaking and online lobbies (Steam). The friends button opens Steam's own overlay.
 
 ### The scene nodes (2026-12-15)
 

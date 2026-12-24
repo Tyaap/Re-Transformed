@@ -30,6 +30,11 @@ namespace SumoNetBoardsSteam
 		{
 			sort = k_ELeaderboardSortMethodDescending;
 		}
+		// not in the original: no Steam (a test run), no board; the callers fail as when Steam refuses the call
+		if (SteamUserStats() == 0)
+		{
+			return 0;
+		}
 		return SteamUserStats()->FindOrCreateLeaderboard(name, sort, k_ELeaderboardDisplayTypeTimeMilliSeconds);
 	}
 
