@@ -115,6 +115,9 @@ appear in both. Of its 351 notes, 17 turned out not to be bugs of the original a
 | Shifts by 32 and more | `SumoNetStats_SendNextTest` 0x00484689, `SlInputDevice` | code | 2026-12-24, "clear intent" |
 | A struct and a pointer go to `%llx` in a log line | `SumoNetVoiceSteam.cpp` 0x004840D0 | code | 2026-12-24, "clear intent" |
 | The transition's particles are tested by the flip's parent | `WeaponEffect_Flippy::StartTransitionPFX` 0x007D7980 | code | 2026-12-24, "clear intent" |
+| The navigation data is cleaned up before the trackers that point into it are deleted: the start lines', and later the weapon pods', the trigger phantoms' and the entity visibility's, and each writes to its link and group there. The 32-bit version does not free the data at that point, so no harm was found; our 64-bit build does, and crashed when a track was unloaded (seen in the source only, not checked against the exe) | `TrackManager::~TrackManager` 0x0075DE70, `NavLoader::CleanUpNavData` 0x004E64F0 | source | ed04626 |
+| Removing a tracker from the global list puts its successor at the head, which drops every tracker ahead of it. Nothing in the original was found to walk the list for anything else (seen in the source only, not checked against the exe) | `NavRacingLineTracker::RemoveFromToGlobalList` 0x004E1AB0 | source | ed04626 |
+| The render thread deletes the entity visibility's trackers, changing the links', groups' and global lists with no lock while the main thread may change them (seen in the source only, not checked against the exe) | `EntityVisibilityManager::Detach_Task` | source | ed04626 |
 | Null pointers: 107 places | part 6 | code | 2026-12-24, "clear intent" |
 | Film and sound library: 8 places | part 8 | code | 2026-12-24, "clear intent" |
 
