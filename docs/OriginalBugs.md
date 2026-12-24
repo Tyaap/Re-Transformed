@@ -44,6 +44,8 @@ appear in both. Of its 351 notes, 17 turned out not to be bugs of the original a
 | With vsync off the 60 fps cap runs at about 55, and the game slows down with it | present limiter | measured in our build | 5cc1657 |
 | Ambient occlusion shows a checkerboard with motion blur off: its blur follows the motion blur setting | SSAO task | reported | b8926e0 |
 | Stale shadows on trees and walls in the split-screen countdown | world shadow split | code | 8a61bad |
+| A circular seam in the shadows where one split blends into the next | `SlScenePSSMMaskTask::RenderSplits` | reported | 5a3e4c0 |
+| Shadows of high casters missing in the distance, growing in as the camera nears (Temple Trouble) | `SlScenePSSMTask::UpdateSplits` 0x00643350 | reported | 5a3e4c0 |
 | `modellevel` 1 and 2 do the same | `GameDataLoader` | code | 13ce2cc |
 | `waterlevel` and `texturelevel` do nothing | settings | code | 0e8e144 |
 | `<refresh>` is read and never used | settings | code | 59d24af |
