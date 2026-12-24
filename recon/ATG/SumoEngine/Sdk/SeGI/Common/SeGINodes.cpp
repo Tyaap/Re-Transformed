@@ -153,7 +153,7 @@ int SeGiInstanceVolume::WorldPositionToGridIndex(const SlSimdMath::SlVector4& po
 	const unsigned int x = static_cast<unsigned int>(static_cast<float>(floor(offset.X() / m_cellSize)));
 	const unsigned int y = static_cast<unsigned int>(static_cast<float>(floor(offset.Y() / m_cellSize)));
 	const unsigned int z = static_cast<unsigned int>(static_cast<float>(floor(offset.Z() / m_cellSize)));
-	if (x <= cellsX && z <= cellsZ && y < static_cast<unsigned int>(m_gridHeight / m_cellSize))
+	if (x < cellsX && z < cellsZ && y < static_cast<unsigned int>(m_gridHeight / m_cellSize))
 	{
 		return (y * cellsZ + z) * cellsX + x;
 	}

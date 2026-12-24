@@ -138,7 +138,7 @@ int SumoPlatform::Init(SumoPlatformInitData& data)
 	SlThreadCreationParams params;
 	params.m_stackSize = 0;
 	params.m_priority = -99999;
-	params.m_affinity = m_pPlatform->m_threadParam;
+	params.m_affinity = platformData != 0 ? platformData->m_threadParam : 0;  // not in the original: the null test
 	params.m_pEntry = SumoPlatform_ThreadMain;
 	params.m_pName = "SumoPlatform";
 	params.m_pData = this;

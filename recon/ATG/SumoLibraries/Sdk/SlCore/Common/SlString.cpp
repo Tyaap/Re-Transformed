@@ -42,6 +42,12 @@ void SlStringT<T>::IntAssign(SlStringT& string, const T* text, unsigned int leng
 {
 	if (text != 0 && length != 0)
 	{
+		// not in the original: a part of the string itself is copied first (making room frees the buffer it is in)
+		if (string.m_pData != 0 && text >= string.m_pData && text <= string.m_pData + string.m_uLength)
+		{
+			string.SetSubString(text, 0, length);
+			return;
+		}
 		IntReserve(string, length + 1);
 		string.m_uLength = length;
 		memcpy(string.m_pData, text, length * sizeof(T));
@@ -65,7 +71,14 @@ void SlStringT<T>::IntConcat(SlStringT& string, const T* text, unsigned int leng
 	if (text != 0 && length != 0)
 	{
 		const unsigned int total = string.m_uLength + length;
+		// not in the original: a part of the string itself is found again in the new buffer
+		const bool own = string.m_pData != 0 && text >= string.m_pData && text <= string.m_pData + string.m_uLength;
+		const size_t offset = own ? static_cast<size_t>(text - string.m_pData) : 0;
 		IntReserve(string, total + 1);
+		if (own)
+		{
+			text = string.m_pData + offset;
+		}
 		memcpy(string.m_pData + string.m_uLength, text, length * sizeof(T));
 		string.m_uLength = total;
 		string.m_pData[total] = 0;
@@ -486,17 +499,26 @@ void SlStringT<T>::SetSubString(const T* text, unsigned int start, unsigned int 
 	{
 		end = length;
 	}
+	// not in the original: the part is copied before the old buffer goes, which it may be in
+	T* part = 0;
+	const unsigned int partLength = start < end ? end - start : 0;
+	if (partLength != 0)
+	{
+		part = new T[partLength + 1];
+		memcpy(part, text + start, partLength * sizeof(T));
+		part[partLength] = 0;
+	}
 	if (m_bNotOwned == 0 && m_pData != 0)
 	{
 		delete[] m_pData;
 	}
-	m_pData = 0;
+	m_pData = part;
 	m_uHash = 0;
-	m_uLength = 0;
-	m_uCapacity = 0;
-	if (start < end)
+	m_uLength = partLength;
+	m_uCapacity = part != 0 ? partLength + 1 : 0;
+	if (part != 0)
 	{
-		IntAssign(*this, text + start, end - start);
+		m_bNotOwned = 0;
 	}
 }
 
@@ -805,6 +827,10 @@ int SlStringT<T>::IntSprintf(SlStringT& string, const T* format, char* args, boo
 				IntConcat(string, &c, 1);
 			}
 			++count;
+		}
+		if (*format == 0)  // not in the original: a format that ends in the middle of a conversion was read past its end
+		{
+			break;
 		}
 		++format;
 	} while (*format != 0);

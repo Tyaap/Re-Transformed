@@ -1078,9 +1078,8 @@ void Race_GameTypeShinobi::CaptureRacer(int racerIndex, int captorIndex)
 		glow.SetParticleSystemWorldTransform(offset, 0);
 		const SlStringT<char> sound("Play_Player_Converted");
 		RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(sound, 0, 0);
+		racer->m_statusController.SetStatus(status_SpinOut, 2.0f);  // (outside the test in the original)
 	}
-	racer->m_services.GetService(ServiceHash_RACERNAVMARKER);
-	racer->m_statusController.SetStatus(status_SpinOut, 2.0f);
 	const int active = RaceHandler::m_iNumActiveRacers;
 	int free = 0;
 	int lastFree = -1;
@@ -1100,7 +1099,10 @@ void Race_GameTypeShinobi::CaptureRacer(int racerIndex, int captorIndex)
 	if (last >= 0)
 	{
 		Racer* const lastRacer = (RaceHandler::m_ppCar != 0 && last < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[last] : 0;
-		lastRacer->HandleScoringMessage(HASH_Score_ShinobiLastmanstanding, 0, 1);
+		if (lastRacer != 0)  // not in the original: the test
+		{
+			lastRacer->HandleScoringMessage(HASH_Score_ShinobiLastmanstanding, 0, 1);
+		}
 		float limit = 30.0f;
 		if (active == 2)
 		{
@@ -1290,13 +1292,13 @@ void Race_GameTypeShinobi::ModeUpdate(float dt)
 			if (marker != 0)
 			{
 				const int targetIndex = m_targetRacer;
-				if (targetIndex == -1)
+				Racer* const target = (RaceHandler::m_ppCar != 0 && targetIndex >= 0 && targetIndex < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[targetIndex] : 0;
+				if (target == 0)  // (the original tested only for index -1)
 				{
 					marker->Enable(0, 0, 0);
 				}
 				else
 				{
-					Racer* const target = (RaceHandler::m_ppCar != 0 && targetIndex >= 0 && targetIndex < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[targetIndex] : 0;
 					const SlSimdMath::SlVector4 position = target->GetPhysPosition();
 					marker->SetTargetPosn(position, 0);
 					marker->Enable(0, 0, 1);

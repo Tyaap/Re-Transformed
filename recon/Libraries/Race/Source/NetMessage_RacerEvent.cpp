@@ -19,7 +19,7 @@ NetMessage_RacerEvent::NetMessage_RacerEvent()
 {
 	m_racerId = 0;
 	m_event = 0;
-	// m_otherRacerId is left uninitialised.
+	m_otherRacerId = 0;  // (unset in the original)
 }
 
 // event bit -> compact index for the packet; unknown events (including bit 3, value 8) give 0

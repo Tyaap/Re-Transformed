@@ -170,8 +170,9 @@ void NovicePilotsAid::GetRouteMarkers(SlSimdMath::SlVector4* positions, unsigned
 	const unsigned int first = m_pRacer->m_lineTracker.m_location.m_segment;
 	for (unsigned int i = 0; i < count; ++i)
 	{
-		positions[i] = m_pRoute->m_pSegments[first + i].m_pLink->m_pFrom->m_position;
-		indices[i] = first + i;
+		const unsigned int segment = (first + i) % static_cast<unsigned int>(m_pRoute->m_count);  // not in the original: the wrap
+		positions[i] = m_pRoute->m_pSegments[segment].m_pLink->m_pFrom->m_position;
+		indices[i] = segment;
 	}
 }
 

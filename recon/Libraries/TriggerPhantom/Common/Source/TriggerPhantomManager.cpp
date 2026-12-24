@@ -117,7 +117,10 @@ void TriggerPhantomManager::TriggerToLap(int lap)
 	Racer* const car = RaceHandler::m_ppCar != 0 && RaceHandler::m_iNumCarsInRace > 0 ? RaceHandler::m_ppCar[0] : 0;
 	for (int i = 0; i < lap; ++i)
 	{
-		car->m_pRacerStats->SetCurrentLap(i, 1);
+		if (car != 0)  // not in the original: the test
+		{
+			car->m_pRacerStats->SetCurrentLap(i, 1);
+		}
 		for (float along = 0.0f; along < trackLength; along += step)
 		{
 			const SeManagedNodeMap::const_iterator end = m_pInstances->end();

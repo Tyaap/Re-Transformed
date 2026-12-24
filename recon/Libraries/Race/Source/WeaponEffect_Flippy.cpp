@@ -299,7 +299,8 @@ void WeaponEffect_Flippy::StartTransitionPFX()
 		m_pTransitionParticles = static_cast<GameEffectParticleSystem*>(RaceHandler::m_pWorld->m_pEffectsManager->GetFreeFromPool(GameEffectHash_FlippyImpact_01));
 		if (m_pTransitionParticles != 0)
 		{
-			if (*m_pTransitionParticles->GetSystem() != 0 && (*m_pFlipParticles->GetSystem())->GetParent().Get() != static_cast<SeGraphNode*>(root.Get()))
+			// (the original looked at the flip particles' parent)
+			if (*m_pTransitionParticles->GetSystem() != 0 && (*m_pTransitionParticles->GetSystem())->GetParent().Get() != static_cast<SeGraphNode*>(root.Get()))
 			{
 				m_pTransitionParticles->Reparent(root.Get());
 			}

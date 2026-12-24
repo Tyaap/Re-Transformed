@@ -737,7 +737,10 @@ void VehicleModel_ResetTransformsToDefinition(SePtr<SeGraphNode> node)
 		transform->m_flags &= ~1u;
 		const SeDefinitionTransformNode* const definition =
 			(transform->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 ? static_cast<SeDefinitionTransformNode*>(transform->m_pDefinition.Get()) : 0;
-		transform->SetLocalMatrix(definition->m_matrix);
+		if (definition != 0)  // not in the original: the test
+		{
+			transform->SetLocalMatrix(definition->m_matrix);
+		}
 	}
 	for (SePtr<SeGraphNode> child(node->m_pFirstChild); child.Get() != 0; child = child->m_pNextSibling)
 	{

@@ -288,7 +288,10 @@ void GameConfig::AddTrack(const SlStringT<char>& name, bool mirrored)
 	}
 	m_pTrack = track;
 	m_mirrored = mirrored ? 1 : 0;
-	g_GameModeHash = track->m_nameHash;
+	if (track != 0)  // not in the original: the test
+	{
+		g_GameModeHash = track->m_nameHash;
+	}
 }
 
 void GameConfig::CompleteGrid(std::vector<SlStringT<char> >& names)

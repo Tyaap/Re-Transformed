@@ -3071,7 +3071,7 @@ int RaceHandler::PlayAnimationStream(SePtr<SeInstanceAnimationStreamNode> stream
 		return 0;
 	}
 	const SePtr<SeNodeBase> parent(node->GetParent().Get());
-	if (!parent->IsA(SeInstanceAnimatorNode::m_SE_RTTI))
+	if (parent.Get() == 0 || !parent->IsA(SeInstanceAnimatorNode::m_SE_RTTI))  // not in the original: the null test
 	{
 		return 0;
 	}

@@ -431,8 +431,11 @@ SeAudio_Wwise_SoundBank_InstanceNode* SeAudio_WwiseManager::PrepareGameBank(cons
 		return 0;
 	}
 	SeAudio_Wwise_SoundBank_InstanceNode* const bank = FindOrCreateBank(name);
-	bank->m_bankFlags |= 8;
-	bank->Load();
+	if (bank != 0)  // not in the original: the test
+	{
+		bank->m_bankFlags |= 8;
+		bank->Load();
+	}
 	return bank;
 }
 

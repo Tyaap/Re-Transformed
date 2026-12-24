@@ -660,8 +660,11 @@ void VehicleAudioBase::SetVolume(float volume)
 		for (unsigned int instance = 0; definition != 0 && instance < definition->GetInstances()->GetSize(); ++instance)
 		{
 			SeAudio_Wwise_ParamControl_InstanceNode* const object = GetInstance(static_cast<VehicleAudioDefNodes>(node), static_cast<int>(instance));
-			SlAudio_Wwise::SetObjectObstructionAndOcclusion(object->m_gameObject, 0,
-				1.0f - volume, 0.0f);
+			if (object != 0)  // not in the original: the test
+			{
+				SlAudio_Wwise::SetObjectObstructionAndOcclusion(object->m_gameObject, 0,
+					1.0f - volume, 0.0f);
+			}
 		}
 	}
 }

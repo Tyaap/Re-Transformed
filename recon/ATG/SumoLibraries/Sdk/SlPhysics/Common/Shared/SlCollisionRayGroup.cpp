@@ -165,6 +165,10 @@ void SlRayCastGroupTriangleCallBack::SetupForProcess(SlCollisionObject* object, 
 void SlRayCastGroupTriangleCallBack::ProcessTriangle(const SlCollTriangleData& triangle)
 {
 	const Vec* const v = triangle.m_pVertices;
+	if (v == 0)  // not in the original: the test (made only further down)
+	{
+		return;
+	}
 	const Vec edge1 = SlVec(v[1]) - v[0];
 	const Vec edge2 = SlVec(v[2]) - v[0];
 	for (unsigned int i = 0; i < m_pRays->m_count; ++i)

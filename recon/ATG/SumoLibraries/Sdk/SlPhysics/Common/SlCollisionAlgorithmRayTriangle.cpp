@@ -18,6 +18,10 @@ void SlRayCastTriangle::ProcessTriangle(const SlCollTriangleData& triangle)
 		return;
 	}
 	const SlVector4* const vertices = triangle.m_pVertices;
+	if (vertices == 0)  // not in the original: the test (made only further down)
+	{
+		return;
+	}
 	SlVector4 edge1;
 	SlVector4 edge2;
 	(SlVec(vertices[1]) - SlVec(vertices[0])).Store(edge1);

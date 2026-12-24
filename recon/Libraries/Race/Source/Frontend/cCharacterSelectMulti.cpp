@@ -1302,7 +1302,7 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 	const std::vector<RacerInfo*> locked = FeGameDatabaseHelpers::GetLockedCharacters(true);
 	const unsigned int selected = m_uiSelectedChar[pad];
 
-	if (unlocked.size() - 1 < selected && !onRandom)
+	if (unlocked.size() <= selected && !onRandom)  // (size() - 1 < in the original)
 	{
 		// a locked character: its unlock text
 		sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", scene, player);

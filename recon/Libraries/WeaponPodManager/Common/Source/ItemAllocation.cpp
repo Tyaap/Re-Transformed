@@ -157,6 +157,11 @@ int ItemAllocation::GetNumActiveWeapons(int weaponType)
 			racer = RaceHandler::m_ppCar[i];
 		}
 
+		if (racer == 0)  // not in the original: the test
+		{
+			continue;
+		}
+
 		const ServiceList* const services =
 			&racer->m_services;
 		Inventory* const inventory = static_cast<Inventory*>(services->GetService(ServiceHash_INVENTORY));

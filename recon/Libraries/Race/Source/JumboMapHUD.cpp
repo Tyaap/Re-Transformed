@@ -231,7 +231,7 @@ void JumboMapHUD::InitPlacingDisplay()
 		const int index = RaceHandler::m_pRacePositions[place].m_racer;
 		entry.m_racer = index;
 		Racer* const racer = RaceHandler::m_ppCar != 0 && index >= 0 && index < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[index] : 0;
-		entry.m_bigIcon = racer->GetBigIconHash();
+		entry.m_bigIcon = racer != 0 ? racer->GetBigIconHash() : 0;  // not in the original: the null test
 		entry.UpdateIcons();
 	}
 	for (; place < 10; ++place)

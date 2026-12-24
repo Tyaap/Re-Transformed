@@ -207,7 +207,9 @@ void CarSuspension::PostCalcExtension(unsigned int lowDetail, const SlCollisionR
 		}
 		else
 		{
-			const SlSimdMath::SlMatrix4& world = shape->m_worldTransform;
+			// not in the original: it read the transform of the shape that is not there. The contact is taken back to the
+			// world with the body's
+			const SlSimdMath::SlMatrix4& world = m_pBody->m_worldTransform;
 			const SlMatN inverse = InverseN(SlMatN(SlVec(world.row[0]), SlVec(world.row[1]), SlVec(world.row[2]), SlVec(world.row[3])));
 			const SlVec point(contact);
 			((SplatX(point) * inverse.r0 + SplatY(point) * inverse.r1) + (SplatZ(point) * inverse.r2 + inverse.r3)).Store(m_localContact);

@@ -87,7 +87,7 @@ void SeMaterialManager_InterpolateRenderFrame(float alpha)
 void SlMaterial2_ReleaseRef(SlRenderContext&, void* data)
 {
 	SlMaterial2* const material = static_cast<SlMaterial2*>(data);
-	if (InterlockedDecrement(&material->m_refCount) == 0 && material != 0)
+	if (material != 0 && InterlockedDecrement(&material->m_refCount) == 0)  // (the original tested the pointer last)
 	{
 		material->~SlMaterial2();
 		g_SlRenderAllocator.Free(material);

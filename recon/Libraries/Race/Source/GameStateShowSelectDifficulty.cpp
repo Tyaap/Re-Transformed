@@ -155,7 +155,7 @@ void GameState_ShowSelectDifficulty::TouchMenu_AreaReleased(unsigned int area)
 		return;
 	}
 	m_reselected = false;
-	if (g_ASNProfile->m_allStarClass != 0 || area != kClass_AllStar)
+	if ((g_ASNProfile != 0 && g_ASNProfile->m_allStarClass != 0) || area != kClass_AllStar)
 	{
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
@@ -166,7 +166,7 @@ void GameState_ShowSelectDifficulty::TouchMenu_AreaReleased(unsigned int area)
 // is locked.
 void GameState_ShowSelectDifficulty::MouseMenu_AreaClicked(unsigned int area)
 {
-	if (area == m_selected && (g_ASNProfile->m_allStarClass != 0 || area != kClass_AllStar))
+	if (area == m_selected && ((g_ASNProfile != 0 && g_ASNProfile->m_allStarClass != 0) || area != kClass_AllStar))
 	{
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);

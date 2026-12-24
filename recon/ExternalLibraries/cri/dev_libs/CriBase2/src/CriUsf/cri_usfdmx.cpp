@@ -169,9 +169,7 @@ extern "C"
 			criSj_GetChunk(dmx->m_given, 1, -1, &chunk);
 			if (chunk.m_data == 0 || chunk.m_size == 0)
 			{
-				for (;;)
-				{
-				}
+				break;  // (the original looped here for ever; the joints are reset below)
 			}
 			criSj_PutChunk(dmx->m_given, 0, &chunk);
 		}

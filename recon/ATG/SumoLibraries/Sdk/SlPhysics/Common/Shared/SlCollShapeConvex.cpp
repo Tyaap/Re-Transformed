@@ -7,8 +7,9 @@
 void SlCollShapeConvex::UpdateAABB(const SlSimdMath::SlMatrix4& transform)
 {
 	using SlSimdMath::SlVec;
-	SlSimdMath::SlVector4 minimum;
-	SlSimdMath::SlVector4 maximum;
+	// not in the original: with no corner the box is a point at the shape's place, not what the stack held
+	SlSimdMath::SlVector4 minimum = transform.row[3];
+	SlSimdMath::SlVector4 maximum = transform.row[3];
 	for (unsigned int i = 0; i < GetNumVerts(); ++i)
 	{
 		SlSimdMath::SlVector4 vertex;

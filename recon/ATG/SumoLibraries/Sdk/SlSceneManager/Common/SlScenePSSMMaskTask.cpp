@@ -1107,14 +1107,17 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 			float y1 = texelY * 1.5f;
 			SlConstantBuffer* const buffer = m_downscaleMaterial->m_pConstantBuffers[0];
 			float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
-			constants[0] = x0;
-			constants[1] = y0;
-			constants[4] = x1;
-			constants[5] = y0;
-			constants[8] = x0;
-			constants[9] = y1;
-			constants[12] = x1;
-			constants[13] = y1;
+			if (constants != 0)  // not in the original: the test
+			{
+				constants[0] = x0;
+				constants[1] = y0;
+				constants[4] = x1;
+				constants[5] = y0;
+				constants[8] = x0;
+				constants[9] = y1;
+				constants[12] = x1;
+				constants[13] = y1;
+			}
 			if (buffer != 0)
 			{
 				buffer->Unlock();
@@ -1329,14 +1332,17 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 			float y0 = texelY * -1.0f;
 			SlConstantBuffer* const buffer = m_downscaleMaterial->m_pConstantBuffers[0];
 			float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
-			constants[0] = x0;
-			constants[1] = y0;
-			constants[4] = texelX;
-			constants[5] = y0;
-			constants[8] = x0;
-			constants[9] = texelY;
-			constants[12] = texelX;
-			constants[13] = texelY;
+			if (constants != 0)  // not in the original: the test
+			{
+				constants[0] = x0;
+				constants[1] = y0;
+				constants[4] = texelX;
+				constants[5] = y0;
+				constants[8] = x0;
+				constants[9] = texelY;
+				constants[12] = texelX;
+				constants[13] = texelY;
+			}
 			if (buffer != 0)
 			{
 				buffer->Unlock();

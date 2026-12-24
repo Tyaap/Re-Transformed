@@ -810,8 +810,14 @@ void SeInstanceNodeVapourTrail::GenerateVerts(SlRenderContext& context)
 	{
 		return;
 	}
-	SlVector4 facing = Normalise3(SlVec(camera->m_world.row[2]));
-	SlVector4 eye = SlVec(camera->m_world.row[3]);
+	// not in the original: the camera from the window's view matrix, the render thread's own copy (it read the camera
+	// node's, which the game's thread may be writing). A right handed view looks along its -z
+	SlMatrix4 world;
+	InverseN(SlMatN(SlVec(view->m_viewMatrix.row[0]), SlVec(view->m_viewMatrix.row[1]), SlVec(view->m_viewMatrix.row[2]),
+		SlVec(view->m_viewMatrix.row[3]))).Store(world);
+	const SlVec forward(world.row[2]);
+	SlVector4 facing = Normalise3(camera->m_cameraFlags.m_leftHanded ? forward : -forward);
+	SlVector4 eye = SlVec(world.row[3]);
 	unsigned int i = SubdivideSegmentStart(0, eye, facing) ? 1 : 0;
 	for (; i < points - 1; ++i)
 	{

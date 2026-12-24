@@ -19,7 +19,10 @@ extern "C"
 	{
 		if (message == 0)
 		{
-			g_svm_ErrorFunc(g_svm_ErrorObject, 0);
+			if (g_svm_ErrorFunc != 0)  // not in the original: the test
+			{
+				g_svm_ErrorFunc(g_svm_ErrorObject, 0);
+			}
 			return;
 		}
 		criStr_CopyN(g_svm_ErrorMessage, sizeof(g_svm_ErrorMessage), message, 0xFF);

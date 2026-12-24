@@ -600,7 +600,7 @@ void cTitleScreen::SelectInputDevice(unsigned int pad)
 	{
 		for (unsigned int other = 0; other < 4; ++other)
 		{
-			if (other != pad)
+			if (other != pad && g_InputDevicesByPad[other] != 0)  // not in the original: the null test
 			{
 				static_cast<SlGamepadMenu_Platform*>(g_InputDevicesByPad[other])->SetKeyboard(0);
 			}
@@ -613,11 +613,15 @@ void cTitleScreen::SelectInputDevice(unsigned int pad)
 		if (other != pad)
 		{
 			SlGamepadMenu_Platform* const menu = static_cast<SlGamepadMenu_Platform*>(g_InputDevicesByPad[other]);
-			if (menu->GetType() != SlInputDeviceType_Keyboard)
+			if (menu != 0 && menu->GetType() != SlInputDeviceType_Keyboard)  // not in the original: the null test
 			{
 				menu->SetKeyboard(0);
 			}
 		}
+	}
+	if (device == 0)  // not in the original: the test
+	{
+		return;
 	}
 	device->SetKeyboard(g_pKeyboardDevices->size() != 0 ? (*g_pKeyboardDevices)[0] : 0);
 	device->m_subPadActive[1] = 1;

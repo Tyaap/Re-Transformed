@@ -350,7 +350,8 @@ void cSingleRaceTrackSelect::SetTrackNewToFalse()
 	if (m_uiSelectedSR == kDlcGP)
 	{
 		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
-		TrackInfo* const track = tracks[m_uiSelectedSRTrack >> 1];
+		// not in the original: the test of the index
+		TrackInfo* const track = (m_uiSelectedSRTrack >> 1) < tracks.size() ? tracks[m_uiSelectedSRTrack >> 1] : 0;
 		if (track != 0)
 		{
 			if ((m_uiSelectedSRTrack & 1) == 0)

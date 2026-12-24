@@ -257,7 +257,7 @@ void cTimeAttackSelect::SetupSpectreMetaData(int record)
 	HotLapSpectre* const spectre = g_HotLapSpectre;
 	if (spectre->m_pData != 0)
 	{
-		::operator delete(spectre->m_pData);
+		delete[] static_cast<char*>(spectre->m_pData);
 		spectre->m_pData = 0;
 	}
 	const unsigned int score = (m_caches[m_selectedBoard].m_count != 0 && m_caches[m_selectedBoard].m_count != -1) ? m_caches[m_selectedBoard].m_scores[index] : 0;
@@ -277,7 +277,6 @@ void cTimeAttackSelect::SetupGhost()
 {
 	const void* const source = Leaderboards_GetAttachmentPtr();
 	const unsigned int size = Leaderboards_GetAttachmentSize();
-	// an array new; SetupSpectreMetaData frees it with a scalar delete
 	g_HotLapSpectre[m_ghostsLeft].m_pData = new char[kGhostDataSize];
 	memcpy(g_HotLapSpectre[m_ghostsLeft].m_pData, source, size);
 }
@@ -1108,6 +1107,7 @@ void cTimeAttackSelect::LeaderboardUpdate()
 		{
 			m_list = 1;
 			m_boardState = kBoard_NextGhost;
+			return;  // (the original went on with record -1)
 		}
 		if (!Leaderboards_HasAttachment(m_list, record))
 		{

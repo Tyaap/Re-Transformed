@@ -263,6 +263,11 @@ void AudioAllStarMusic::RequestStart(Racer* racer)
 		else
 		{
 			const Racer* const leading = GetLeadingLocal();
+			// not in the original: with no local racer to measure from, the music stays with its racer
+			if (leading == 0)
+			{
+				return;
+			}
 			const float current = SlAbs(RaceHandler::GetDistanceBetweenRacers(m_pMusicRacer->m_index, leading->m_index));
 			const float candidate = SlAbs(RaceHandler::GetDistanceBetweenRacers(racer->m_index, leading->m_index));
 			if (current <= candidate)

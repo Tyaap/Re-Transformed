@@ -601,7 +601,8 @@ void Animator::Create(SeInstanceTransformNode* node, sAnimStateInfo* info, void*
 	m_allowEmptyStack = allowEmptyStack;
 	m_pParams = static_cast<RacerAnimParams*>(params);
 	const SeDefinitionNode* const definition = (animatorNode->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 ? animatorNode->m_pDefinition.Get() : 0;
-	const SlStringT<char> name(definition->GetName());
+	// not in the original: the name of a definition that is not there was read
+	const SlStringT<char> name(definition != 0 ? definition->GetName() : "");
 	m_states.clear();
 	for (int i = 0; defs[i].m_hash != HASH_AnimStateUnknown; ++i)
 	{

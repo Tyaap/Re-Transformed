@@ -14,13 +14,13 @@
 
 namespace
 {
-	// one row of the state table (0x5C bytes)
+	// one row of the state table (0x5C bytes; not in the original: a column more, for the Reaction row's end mark)
 	struct AnimStateTableRow
 	{
 		unsigned int m_hash;
 		unsigned int m_priority;
 		unsigned int m_altPriority;  // Guessed: the name.
-		unsigned int m_columns[20];
+		unsigned int m_columns[21];
 	};
 }
 
@@ -53,7 +53,7 @@ AnimStateTableRow g_AnimationManager_StateTable[27] =
 		HASH_Anim_WinRace_04, HASH_Anim_LoseRace_01, HASH_Anim_LoseRace_02, HASH_Anim_LoseRace_03,
 		HASH_Anim_LoseRace_04, HASH_Anim_Happy_01, HASH_Anim_Happy_02, HASH_Anim_Happy_03, HASH_Anim_Happy_04,
 		HASH_Anim_Sad_01, HASH_Anim_Sad_02, HASH_Anim_Sad_03, HASH_Anim_Sad_04, HASH_Anim_Taunt_01, HASH_Anim_Taunt_02,
-		HASH_Anim_Taunt_03, HASH_Anim_Taunt_04 } },
+		HASH_Anim_Taunt_03, HASH_Anim_Taunt_04, HASH_Anim_Unknown } },
 	{ HASH_AnimStateOvertakeReaction, 0, 2,{ HASH_Anim_Overtake_Left, HASH_Anim_Overtake_Left_02, HASH_Anim_Overtake_Right, HASH_Anim_Overtake_Right_02, HASH_Anim_Unknown } },
 	{ HASH_AnimStatePreRace, 0, 0,{ HASH_Anim_PreRace_Idle, HASH_Anim_PreRace_Anim_01, HASH_Anim_PreRace_Anim_02,
 		HASH_Anim_PreRace_Anim_03, HASH_Anim_Unknown } },

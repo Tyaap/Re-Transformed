@@ -384,7 +384,7 @@ void CRacerView::Update()
 			{ 6,{ HASH_Congratulations_2ndPlace, HASH_GreatDriving_2ndPlace, HASH_Excellent_2ndPlace, HASH_WayToGo_2ndPlace, HASH_2ndPlace_GreatWork, HASH_2ndPlace } },
 			{ 5,{ HASH_Congratulations_3rdPlace, HASH_GoodJob_3rdPlace, HASH_NiceWork_3rdPlace, HASH_GoodGoing_3rdPlace, HASH_3rdPlace, 0 } } };
 		const int place = RaceHandler::GetFinalPositionForRacer(m_racerIndex);
-		if (m_racerIndex == RaceHandler::GetBestHumanRacer() && place <= 2)
+		if (m_racerIndex == RaceHandler::GetBestHumanRacer() && place >= 0 && place <= 2)  // not in the original: the test for -1
 		{
 			const unsigned int shout = shouts[place].m_shouts[RandGame.genrand_u32(shouts[place].m_count)];
 			static_cast<GameAudioManager*>(RaceHandler::m_pWorld->m_pAudioManager)->m_announcerQueue.ClearAllEntries();

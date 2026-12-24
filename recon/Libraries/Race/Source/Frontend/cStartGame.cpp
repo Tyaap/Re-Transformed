@@ -819,16 +819,19 @@ void cStartGame::WorldTourStart()
 			}
 			table = 0;
 		}
-		maxAI = static_cast<unsigned int>(table->m_numberRounds);
-		for (unsigned int round = 0; round < static_cast<unsigned int>(table->m_numberRounds); ++round)
+		if (table != 0)  // not in the original: an event whose sheet is not in the table has no rivals
 		{
-			char name[64];
-			sprintf_s(name, sizeof(name), "Round_%d_rival", round + 1);
-			rivals.push_back(GameDatabase::GetRacer(static_cast<unsigned int>(table->m_rivals[g_GameConfig.m_difficulty + round * 4])));
-		}
-		for (unsigned int round = 0; round < static_cast<unsigned int>(table->m_numberRounds); ++round)
-		{
-			RemoveCharacterFromList(&characters, rivals.at(round)->m_hash);
+			maxAI = static_cast<unsigned int>(table->m_numberRounds);
+			for (unsigned int round = 0; round < static_cast<unsigned int>(table->m_numberRounds); ++round)
+			{
+				char name[64];
+				sprintf_s(name, sizeof(name), "Round_%d_rival", round + 1);
+				rivals.push_back(GameDatabase::GetRacer(static_cast<unsigned int>(table->m_rivals[g_GameConfig.m_difficulty + round * 4])));
+			}
+			for (unsigned int round = 0; round < static_cast<unsigned int>(table->m_numberRounds); ++round)
+			{
+				RemoveCharacterFromList(&characters, rivals.at(round)->m_hash);
+			}
 		}
 	}
 	unsigned int ai = 0;

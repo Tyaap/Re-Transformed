@@ -12,11 +12,12 @@
 // screen position is m_position; it starts with 32 slots and a life of 30 updates.
 void DrawEventsOnScreen::Update()
 {
-	for (unsigned int i = 0; i < m_events.m_count; ++i)
+	for (unsigned int i = 0; i < m_events.m_count; )
 	{
 		DrawEventsOnScreenEvent* const entry = m_events.GetItemPtr(i);
 		if (entry == 0)
 		{
+			++i;
 			continue;
 		}
 		if (static_cast<float>(i) / static_cast<float>(m_events.m_count) < 0.25)
@@ -25,12 +26,14 @@ void DrawEventsOnScreen::Update()
 		}
 		if (entry->m_life < 0 && i < m_events.m_count)
 		{
-			for (unsigned int j = i; j < m_events.m_count; ++j)
+			for (unsigned int j = i; j + 1 < m_events.m_count; ++j)  // (one further in the original, past the last)
 			{
 				memcpy(&m_events.m_pData[j], &m_events.m_pData[j + 1], sizeof(DrawEventsOnScreenEvent));
 			}
 			--m_events.m_count;
+			continue;  // (the original skipped the entry that moved here)
 		}
+		++i;
 	}
 }
 

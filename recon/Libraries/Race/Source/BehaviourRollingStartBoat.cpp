@@ -38,7 +38,10 @@ void BehaviourRollingStartBoat::OnUpdate()
 	// skips BehaviourAIBoatTrack::OnUpdate
 	BehaviourAIBoatBase::OnUpdate();
 	m_pRacer->m_pRacerStats->Update();
-	m_pBoostStart->Update();
+	if (m_pBoostStart != 0)  // not in the original: the test
+	{
+		m_pBoostStart->Update();
+	}
 }
 
 void BehaviourRollingStartBoat::UpdateControls()

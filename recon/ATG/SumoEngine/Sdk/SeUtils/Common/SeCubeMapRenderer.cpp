@@ -335,8 +335,8 @@ void SeInstanceCubeMapRendererNode::UpdateFaceCamerasTask(SlRenderContext&, void
 			if (windowCamera != 0)
 			{
 				windowCamera->SignalDirty();
+				windowCamera->m_world.row[3] = m_world.row[3];  // (outside the test in the original)
 			}
-			windowCamera->m_world.row[3] = m_world.row[3];
 			SetupFaceCamera(face);
 			window->UpdateRenderThreadCamera(SePtr<SeInstanceCameraNode>(m_cameras[face].Get()));
 		}

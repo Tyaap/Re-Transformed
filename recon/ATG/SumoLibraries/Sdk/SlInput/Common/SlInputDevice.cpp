@@ -107,7 +107,7 @@ SlInputDevice::SlInputDevice()
 	m_focusChannel = SlInput::ms_uCurrentFocusChannel;
 	for (unsigned int i = 0; i < 35; ++i)
 	{
-		m_channelMasks[i] = (1 << i);
+		m_channelMasks[i] = 1u << (i & 31);  // (the last three repeat, as they did on x86)
 	}
 	for (unsigned int i = 0; i < 32; ++i)
 	{

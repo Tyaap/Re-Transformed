@@ -295,15 +295,18 @@ void WaterTrail_Render(SlRenderContext& context, WaterTrail* trail, unsigned int
 	const float scale = trail->m_pDefinition->m_lightScale;
 	__declspec(align(16)) float light[4];
 	_mm_store_ps(light, _mm_mul_ps(_mm_set1_ps(scale), g_Water13_LightVector));
-	constants[0] = light[0];
-	constants[1] = light[1];
-	constants[2] = light[2];
-	constants[3] = light[3];
-	const float frameOffset = WaterTrail_FrameOffset();
-	constants[4] = g_Water_RenderTime[0] + frameOffset;
-	constants[5] = g_Water_RenderTime[1] + frameOffset;
-	constants[6] = g_Water_RenderTime[2] + frameOffset;
-	constants[7] = g_Water_RenderTime[3] + frameOffset;
+	if (constants != 0)  // not in the original: the test
+	{
+		constants[0] = light[0];
+		constants[1] = light[1];
+		constants[2] = light[2];
+		constants[3] = light[3];
+		const float frameOffset = WaterTrail_FrameOffset();
+		constants[4] = g_Water_RenderTime[0] + frameOffset;
+		constants[5] = g_Water_RenderTime[1] + frameOffset;
+		constants[6] = g_Water_RenderTime[2] + frameOffset;
+		constants[7] = g_Water_RenderTime[3] + frameOffset;
+	}
 	trail->m_pMaterial.Get()->UnlockConstants(0);
 	SlMaterial2_Platform::Set(context, &trail->m_pMaterial.Get()->m_platform, pass, 0, false);
 	const bool wireframe = (trail->m_pDefinition->m_debugFlags & 1) != 0;

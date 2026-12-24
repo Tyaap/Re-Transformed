@@ -266,7 +266,7 @@ void Race_GameTypePursuit::UpdateImpulses(float dt)
 		impulse.m_playState &= ~1;
 		SeInstanceTransformNode* const shown = static_cast<SeInstanceTransformNode*>(impulse.m_node.Get());
 		SlMatrix4 transform;
-		SlMat(shown->m_local).Store(transform);
+		SlMat(shown != 0 ? shown->m_local : impulse.m_matrix).Store(transform);  // not in the original: the null test
 		InstanceParticles(const_cast<char*>("SeDefinitionParticleSystem_PURSUIT_IMPACT_01"), transform, &g_Pursuit_ImpulseColour.X());
 		static const __m128 kAway = { 0.0f, 1000.0f, 0.0f, 0.0f };
 		SlVec(kAway).Store(impulse.m_matrix.row[3]);
@@ -340,7 +340,7 @@ void Race_GameTypePursuit::ImpulseCollisionRacer(int racer, int index)
 		Racer* const car = (RaceHandler::m_ppCar != 0 && racer >= 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;
 		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_impulses[index].m_node.Get());
 		SlSimdMath::SlMatrix4 transform;
-		SlSimdMath::SlMat(node->m_local).Store(transform);
+		SlSimdMath::SlMat(node != 0 ? node->m_local : m_impulses[index].m_matrix).Store(transform);  // not in the original: the null test
 		InstanceParticles(const_cast<char*>("SeDefinitionParticleSystem_PURSUIT_IMPACT_01"), transform, &g_Pursuit_ImpulseColour.X());
 		const bool immune = m_racerRecords[racer].m_timer > 0.0f;
 		m_impulses[index].m_playState &= ~1;
@@ -348,7 +348,7 @@ void Race_GameTypePursuit::ImpulseCollisionRacer(int racer, int index)
 		{
 			node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 		}
-		if (!immune)
+		if (!immune && car != 0)  // not in the original: the null test
 		{
 			if ((car->m_statusController.m_activeStatusMask & 8) == 0)
 			{

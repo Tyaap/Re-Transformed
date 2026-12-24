@@ -475,7 +475,7 @@ void Race_GameTypeTilt::HostUpdate(float dt)
 			m_holder = -1;
 			m_bombHolder = -1;
 			m_state = TiltBombState_Delay;
-			if (holder->m_driveMode == eDriveMode_Boat)
+			if (holder != 0 && holder->m_driveMode == eDriveMode_Boat)  // not in the original: the null test
 			{
 				holder->GetPhysicsBody();
 				float heading = 0.0f;

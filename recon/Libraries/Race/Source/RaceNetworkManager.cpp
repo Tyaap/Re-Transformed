@@ -1015,7 +1015,10 @@ void RaceNetworkManager::Update_InLobby(unsigned int elapsed)
 		return;
 	}
 	SumoNet::NetMatchPeer* const me = match->GetMyPeer();
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->IsInFrontEnd() != 0)
+	if (me == 0)  // not in the original: the test (made only further down)
+	{
+	}
+	else if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->IsInFrontEnd() != 0)
 	{
 		if (!me->IsLobbyReady())
 		{

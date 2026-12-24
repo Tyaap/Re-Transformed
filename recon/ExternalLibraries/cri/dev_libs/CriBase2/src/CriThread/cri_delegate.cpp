@@ -190,7 +190,7 @@ extern "C"
 			{
 				DWORD_PTR process;
 				DWORD_PTR system;
-				if (GetProcessAffinityMask(GetCurrentProcess(), &process, &system) != 0)
+				if (GetProcessAffinityMask(GetCurrentProcess(), &process, &system) == 0)  // (!= in the original: the mask was thrown away)
 				{
 					process = 0xFFFFFFFF;
 				}

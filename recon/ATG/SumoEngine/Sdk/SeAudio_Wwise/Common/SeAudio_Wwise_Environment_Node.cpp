@@ -385,9 +385,8 @@ void SeAudio_Wwise_Environment_InstanceNode::UpdateListeners()
 {
 	SeAudio_Wwise_Environment_DefinitionNode* const definition =
 		(m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0 ? 0 : static_cast<SeAudio_Wwise_Environment_DefinitionNode*>(m_pDefinition.Get());
-	// The name is read only when there is NO definition, and a definition is not otherwise
-	// required here; OnUpdate, the caller, has already checked both.
-	if (definition == 0 && !definition->m_envName.IsEmpty())
+	// (the original read the name only when there was no definition; OnUpdate, the caller, has already checked both)
+	if (definition == 0 || definition->m_envName.IsEmpty())
 	{
 		return;
 	}
@@ -548,7 +547,7 @@ void SeAudio_Wwise_Environment_InstanceNode::UpdatePatrons()
 {
 	SeAudio_Wwise_Environment_DefinitionNode* const definition =
 		(m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0 ? 0 : static_cast<SeAudio_Wwise_Environment_DefinitionNode*>(m_pDefinition.Get());
-	if (definition == 0 && !definition->m_envName.IsEmpty())
+	if (definition == 0 || definition->m_envName.IsEmpty())  // (as in UpdateListeners)
 	{
 		return;
 	}

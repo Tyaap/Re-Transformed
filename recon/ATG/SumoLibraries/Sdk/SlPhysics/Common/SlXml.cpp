@@ -715,7 +715,7 @@ void SlXML::AccessS32(SlXMLAttribute* parent, const char* name, int* data, unsig
 
 void SlXML::AccessGap(SlXMLAttribute* parent, const char* name, unsigned int flags)
 {
-	if (flags == 0)
+	if (parent != 0 && flags == 0)  // not in the original: the null test
 	{
 		parent->CreateChildAttribute(SlStringT<char>(name));
 	}

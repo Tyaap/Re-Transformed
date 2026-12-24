@@ -262,6 +262,13 @@ AKRESULT SlAudio_Wwise_AkIOHookAysnc::OpenBinary(AkFileDesc& fileDesc, AkOpenMod
 	}
 	SlFileDevice device = SlFileDevice_Disk;
 	SlFileHandle* const file = SlFile::OpenBinary(path, flags, device, kSlFile_JobPriority, handler);
+	if (file == 0)  // not in the original: the test (its size was read first), and the handler going back to the pool
+	{
+		const SlMutexLock lock(SlAudio_Wwise_AkIOHookAysnc::ms_MemPoolLock);
+		--SlAudio_Wwise_AkIOHookAysnc::m_uCurrentJobs;
+		AK::MemoryMgr::ReleaseBlock(SlAudio_Wwise_AkIOHookAysnc::m_poolID, handler);
+		return AK_Fail;
+	}
 	handler->m_pFile = file;
 	fileDesc.hFile = 0;
 	fileDesc.deviceID = m_deviceID;
@@ -269,7 +276,7 @@ AKRESULT SlAudio_Wwise_AkIOHookAysnc::OpenBinary(AkFileDesc& fileDesc, AkOpenMod
 	fileDesc.uSector = 0;
 	fileDesc.pCustomParam = file;
 	fileDesc.uCustomParamSize = kPackageBlockSize;
-	return handler->m_pFile != 0 ? AK_Success : AK_Fail;
+	return AK_Success;
 }
 
 // by name: the name in the bank or stream directory, if the file is there

@@ -29,7 +29,7 @@ void Race_GameTypeTimeTrial::UpdateGameOverCheck()
 	{
 		racer = RaceHandler::m_ppCar[0];
 	}
-	if (racer->m_pRacerStats->m_currentLap >= RaceHandler::m_iNumLaps)
+	if (racer != 0 && racer->m_pRacerStats->m_currentLap >= RaceHandler::m_iNumLaps)
 	{
 		SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 	}

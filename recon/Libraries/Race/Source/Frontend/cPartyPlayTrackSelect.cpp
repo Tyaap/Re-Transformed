@@ -114,7 +114,8 @@ void cPartyPlayTrackSelect::SetTrackNewToFalse()
 	if (m_uiSelectedGP == kDlcGP)
 	{
 		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
-		TrackInfo* const track = tracks[m_uiSelectedGPTrack >> 1];
+		// not in the original: the test of the index
+		TrackInfo* const track = (m_uiSelectedGPTrack >> 1) < tracks.size() ? tracks[m_uiSelectedGPTrack >> 1] : 0;
 		if (track != 0)
 		{
 			if ((m_uiSelectedGPTrack & 1) == 0)

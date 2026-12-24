@@ -56,5 +56,6 @@ void SeWindowManager::DestroyActiveWindows_Task(SlRenderContext&, void*)
 	delete ms_pActiveRenderWindows;
 	ms_pActiveRenderTaskWindows->clear();
 	delete ms_pActiveRenderTaskWindows;
+	ms_pActiveRenderTaskWindows = 0;  // (kept in the original)
 	ms_pActiveRenderWindows = 0;
 }

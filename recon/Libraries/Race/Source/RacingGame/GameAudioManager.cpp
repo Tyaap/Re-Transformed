@@ -262,7 +262,8 @@ int GameAudioManager::GetTrackMarker(Siff::NavData::NavWaypointLink* link, Siff:
 	}
 	if (link->m_pTo != 0)
 	{
-		return static_cast<Siff::NavData::NavWaypoint*>(0)->FindTrackMarker(type) != 0;
+		// not in the original: it asked the start point, which is not there
+		return link->m_pTo->FindTrackMarker(type) != 0;
 	}
 	return 0;
 }
@@ -1778,8 +1779,8 @@ void GameAudioManager::Update(float fastDt)
 		{
 			sound->m_allowRetrigger = 1;
 			sound->OnGameStart(0);
+			sound->m_allowRetrigger = 0;  // (outside the test in the original)
 		}
-		sound->m_allowRetrigger = 0;
 		RaceHandler::ResetRacerAudio();
 		FadeAllAmbience();
 		ChangeLevelAmbience(AudioState_Ambience2D);

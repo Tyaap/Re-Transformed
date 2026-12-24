@@ -195,8 +195,8 @@ int GameEffectAnimation::Update(float deltaTime)
 		(SeClockManager::ms_pSE_RTTI_SINGLETON->m_stepMode == 0 || SeClockManager::ms_pSE_RTTI_SINGLETON->m_stepRequested == 1) &&
 		SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running != 0)
 	{
-		// (with nothing playing, index -1 reads the word before the streams: the animator)
-		const SePtr<SeInstanceAnimationStreamNode>& stream = m_streams[m_current];
+		// (with nothing playing the original read index -1, the animator before the streams)
+		SeInstanceAnimationStreamNode* const stream = m_current >= 0 ? m_streams[m_current].Get() : 0;
 		bool running = true;
 		if (stream != 0)
 		{

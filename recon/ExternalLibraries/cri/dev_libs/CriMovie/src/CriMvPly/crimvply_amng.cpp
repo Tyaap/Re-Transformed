@@ -305,7 +305,7 @@ extern "C"
 	{
 		for (int i = 0; i < static_cast<int>(amng->m_numAdec); ++i)
 		{
-			if (track == amng->m_pAdec[i]->m_track)
+			if (amng->m_pAdec[i] != 0 && track == amng->m_pAdec[i]->m_track)  // not in the original: the null test
 			{
 				int result = 1;
 				criSj_UngetChunk(amng->m_pInputSj, 1, chunk);

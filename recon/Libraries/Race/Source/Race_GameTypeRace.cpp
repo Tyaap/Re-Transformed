@@ -30,10 +30,9 @@ void Race_GameTypeRace::UpdateCurrentPositions(RacePosition* positions)
 	const int numRacers = RaceHandler::m_iNumActiveRacers;
 	for (int i = 0; i < numRacers; i++)
 	{
-		// the racer is not tested for null here.
 		Racer* const racer = RaceHandler::GetCar(i);
-		float distance = racer->m_pRacerStats->GetCurrentTrackDistance(1);
-		if (racer->m_statusController.m_activeStatusMask & status_Ghost)
+		float distance = racer != 0 ? racer->m_pRacerStats->GetCurrentTrackDistance(1) : 0.0f;  // not in the original: the null test
+		if (racer != 0 && racer->m_statusController.m_activeStatusMask & status_Ghost)
 		{
 			distance = 1.0f;
 		}
@@ -44,7 +43,7 @@ void Race_GameTypeRace::UpdateCurrentPositions(RacePosition* positions)
 	Race_GameTypeBase::UpdateCurrentPositions(positions);
 
 	// flag the racer that is now last
-	Racer* const lastRacer = RaceHandler::GetCar(positions[numRacers - 1].m_racer);
+	Racer* const lastRacer = numRacers > 0 ? RaceHandler::GetCar(positions[numRacers - 1].m_racer) : 0;  // not in the original: the test
 	if (lastRacer != 0)
 	{
 		lastRacer->m_pRacerStats->m_isLast = 1;
@@ -66,8 +65,12 @@ unsigned int Race_GameTypeRace::Succeeded(int racerIndex)
 		i < ((racerIndex != kAllRacers) ? racerIndex + 1 : RaceHandler::m_iNumActiveRacers);
 		i++)
 	{
-		// the racer is not tested for null here.
-		const int control = RaceHandler::GetCar(i)->m_control;
+		const Racer* const racer = RaceHandler::GetCar(i);
+		if (racer == 0)  // not in the original: the test
+		{
+			continue;
+		}
+		const int control = racer->m_control;
 		if (control != EControlType_AI && control != EControlType_RemoteAI)
 		{
 			if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_WorldTour)

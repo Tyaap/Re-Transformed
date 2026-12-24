@@ -599,12 +599,7 @@ int decodeMetaData(CriMvPlayer* player)
 					CriUtfRtv* const utf = criUtfRtv_Create(player->m_localHeap, contents, size);
 					const unsigned int points = static_cast<unsigned int>(criUtfRtv_GetNumRecord(utf));
 					player->m_cuePointInfo.m_count = points;
-					if (points < player->m_header.m_cue.m_totalPoints)
-					{
-						for (;;)
-						{
-						}
-					}
+					// (with fewer points than the header declares the original looped here for ever; those there are used)
 					const int nameField = criUtfRtv_ConvFieldNameToNo(utf, "name");
 					const int parameterField = criUtfRtv_ConvFieldNameToNo(utf, "parameter");
 					const int timeField = criUtfRtv_ConvFieldNameToNo(utf, "time");

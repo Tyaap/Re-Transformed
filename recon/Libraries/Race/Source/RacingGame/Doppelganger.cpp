@@ -216,7 +216,7 @@ void Doppelganger::SetVisibility()
 		const Racer* const racer = (RaceHandler::m_ppCar != 0 && 0 <= i && i < RaceHandler::m_iNumCarsInRace)
 			? RaceHandler::m_ppCar[i]
 			: 0;
-		const unsigned int mask = racer->m_renderMask;
+		const unsigned int mask = racer != 0 ? racer->m_renderMask : 0;  // not in the original: the null test
 		if (mask == 0)
 		{
 			continue;

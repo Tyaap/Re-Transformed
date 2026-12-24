@@ -127,16 +127,17 @@ int CriMvEasyFileReaderMem::parsePath(char* path, size_t* address, long long* si
 		}
 	}
 
-	// the address: everything up to the '.' (as in the original, the copied digits are not
-	// terminated before they are read; the buffer is only cleared for the second number)
+	// the address: everything up to the '.' (not in the original: the buffer cleared, so that the digits end, and the
+	// test of its size)
+	memset(number, 0, sizeof(number));
 	char* out = number;
 	while (path[index] != '.')
 	{
-		*out = path[index];
-		if (path[index] == '\0')
+		if (path[index] == '\0' || out == number + sizeof(number) - 1)
 		{
 			return 0;
 		}
+		*out = path[index];
 		index++;
 		out++;
 	}

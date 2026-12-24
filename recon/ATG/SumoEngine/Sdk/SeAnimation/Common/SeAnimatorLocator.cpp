@@ -312,6 +312,10 @@ void SeInstanceAnimatorLocatorNode::OnMessage(SeMessageBase* message)
 		return;
 	}
 	SeAttribute* const channel = m_SE_RTTI.m_attributes.m_children.GetSize() != 0 ? m_SE_RTTI.m_attributes.m_children[0] : 0;
+	if (channel == 0)  // not in the original: the test
+	{
+		return;
+	}
 	channel->ClearEnumValues();
 	channel->AddEnumValue("Invalid", 0);
 	const SePtr<SeNodeBase> animator(m_pAnimator);

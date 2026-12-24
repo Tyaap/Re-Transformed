@@ -279,7 +279,10 @@ void RaceDirector::OnStop()
 		m_weaponManagers[i].Reset();
 	}
 	::MessageManager::DeleteMessagesFor(this);
-	SlPhysicsManager::ms_pConnectionListener->RemoveGroup(m_ExposedGroupName, m_ExposedGroupHandle);
+	if (SlPhysicsManager::ms_pConnectionListener != 0)  // not in the original: the test
+	{
+		SlPhysicsManager::ms_pConnectionListener->RemoveGroup(m_ExposedGroupName, m_ExposedGroupHandle);
+	}
 	m_ExposedGroupHandle = 0;
 }
 

@@ -2154,7 +2154,8 @@ void cWorldTourSelectEvent::Update()
 			m_idleTime = 0.0f;
 			WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter];
 			if ((chapter->m_nodes[m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_islandType == Hash("Event") &&
-				chapter->m_nodes[m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_unlocked != 0))
+				chapter->m_nodes[m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_unlocked != 0) &&
+				chapter->m_nodes[m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_pEvent != 0)  // not in the original: the event's test
 			{
 				const unsigned int mode = chapter->m_nodes[m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_pEvent->m_eventType;
 				// the announcer names the event type

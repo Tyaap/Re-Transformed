@@ -534,7 +534,10 @@ void SeWindowNode::UpdateRenderTasks(SlRenderContext& context, void*)
 	if (m_pssmTask.Get() != 0)
 	{
 		m_pssmTask->m_enabled = m_bRenderTaskShadowMaps;
-		m_pssmMaskTask->m_enabled = m_bRenderTaskShadowMaps;
+		if (m_pssmMaskTask.Get() != 0)  // not in the original: the test
+		{
+			m_pssmMaskTask->m_enabled = m_bRenderTaskShadowMaps;
+		}
 		const SlResPtr<SlTexture> colour = m_targets[3];
 		const SlResPtr<SlTexture> gBuffer0 = m_targets[5];
 		const SlResPtr<SlTexture> gBuffer1 = m_targets[6];

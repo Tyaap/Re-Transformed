@@ -241,7 +241,8 @@ long SlTiltSensor_Platform::StoreSensorProperty(GUID id, ISensor* sensor, const 
 			SlStringT<char> name;
 			SlString16toSlString(wide, name);
 			m_sensors[id].m_name = new char[1024];
-			sprintf(m_sensors[id].m_name, name.AsChar(), "%s");
+			// not in the original: it had the name and the format the wrong way round, and no limit
+			_snprintf_s(m_sensors[id].m_name, 1024, _TRUNCATE, "%s", name.AsChar());
 		}
 	}
 	PropVariantClear(&value);
@@ -356,7 +357,10 @@ long SlTiltSensor_Platform::Init(SlTiltSensor_Platform* sensor, int typeCount, .
 			}
 		}
 	}
-	sensors->Release();
+	if (sensors != 0)  // not in the original: the test
+	{
+		sensors->Release();
+	}
 	return hr;
 }
 

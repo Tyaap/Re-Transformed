@@ -149,7 +149,7 @@ public:
 	// removes the item at index, the last item taking its place
 	inline void RemoveAtSwap(unsigned int index)
 	{
-		if (m_count == 0 || m_ppItems != 0)
+		if (m_count != 0 && m_ppItems != 0)  // (m_count == 0 || in the original)
 		{
 			m_ppItems[index] = m_ppItems[m_count - 1];
 			m_ppItems[m_count - 1] = 0;

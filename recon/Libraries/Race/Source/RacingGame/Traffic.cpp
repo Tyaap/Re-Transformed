@@ -730,6 +730,10 @@ void Traffic::Update(float dt)
 	case kKind_Blocker:
 	{
 		const Racer* const leader = RaceHandler::m_ppCar == 0 || RaceHandler::m_iNumCarsInRace < 1 ? 0 : RaceHandler::m_ppCar[0];
+		if (leader == 0)  // not in the original: the test
+		{
+			break;
+		}
 		const float gap = leader->m_lineTracker.m_location.m_across - m_height;
 		const float most = rate * dt;
 		const float ramp = SeTickRate::PerTick(0.1f, SeTickRate::N()); // reaches the most in 10 60 Hz steps (SeTickRate)

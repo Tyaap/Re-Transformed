@@ -39,12 +39,16 @@ SlDecompBufferSetEl* SlDemux::GetBufferForFragment(unsigned char chunk, unsigned
 {
 	const SlDemuxChunk* const entry = &m_pChunkTable[chunk];
 	const unsigned int index = entry->m_file;
-	const SlDemuxFile* const file = &m_pFileTable[index];
-	SlDecompBufferSetEl* const buffer = index == 0xFFFFFFFF ? 0 : &m_pSet->m_pElement[index];
 	if (base != 0)
 	{
 		*base = entry->m_size;
 	}
+	if (index == 0xFFFFFFFF)  // not in the original: a chunk of no file went on to read file and buffer -1 (Dispatch tests for 0)
+	{
+		return 0;
+	}
+	const SlDemuxFile* const file = &m_pFileTable[index];
+	SlDecompBufferSetEl* const buffer = &m_pSet->m_pElement[index];
 	const unsigned int pieceSize = file->m_pieceSize;
 	const int piece = static_cast<int>(chunk) - file->m_firstChunk;
 	const unsigned int offset = pieceSize * piece;

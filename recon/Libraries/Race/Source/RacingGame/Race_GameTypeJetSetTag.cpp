@@ -386,6 +386,11 @@ void Race_GameTypeJetSetTag::UpdatePoliceNavMarkers(Racer* racer, RacerNavMarker
 		return;
 	}
 	Racer* const first = (RaceHandler::m_ppCar == 0 || RaceHandler::m_iNumCarsInRace <= 0) ? 0 : RaceHandler::m_ppCar[0];
+	if (first == 0)  // not in the original: the test
+	{
+		marker->Disable(0xFFFFFFFF);
+		return;
+	}
 	marker->Enable(1, 0xFFFFFFFF, 1);
 	SeGraphNode* const node = marker->m_pArrow.Get();
 	if (node != 0)
@@ -518,6 +523,10 @@ void Race_GameTypeJetSetTag::RaceEventInterface(int racerIndex, int event, int, 
 		if (RaceHandler::m_ppCar != 0 && i >= 0 && i < RaceHandler::m_iNumCarsInRace)
 		{
 			other = RaceHandler::m_ppCar[i];
+		}
+		if (other == 0)  // not in the original: the test
+		{
+			continue;
 		}
 		RacerNavMarker* const marker =
 			static_cast<RacerNavMarker*>(other->m_services.GetService(ServiceHash_RACERNAVMARKER));
@@ -913,6 +922,10 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 		HUDUpdate(deltaTime, 0);
 	}
 	Racer* const first = (RaceHandler::m_ppCar != 0 && RaceHandler::m_iNumCarsInRace > 0) ? RaceHandler::m_ppCar[0] : 0;
+	if (first == 0)  // not in the original: the test (made only further down)
+	{
+		return;
+	}
 	const SlSimdMath::SlVec position(first->GetPhysPosition());
 	float best = kFarAway;
 	if (m_carrier != -1)

@@ -137,7 +137,8 @@ namespace SumoNet
 				if (result == k_EVoiceResultOK && written != 0)
 				{
 					SoundInput* const stream = SumoNet_FindPeerEntry(0, id, this);
-					RaceNetDebugPrintf("VOIP %d to %016llx - %016llx\n", chunkSize, *id, stream);
+					RaceNetDebugPrintf("VOIP %d to %016llx - %016llx\n", chunkSize,
+						static_cast<unsigned long long>(id->m_high) << 32 | id->m_low, static_cast<unsigned long long>(reinterpret_cast<size_t>(stream)));
 					if (stream != 0)
 					{
 						SumoNetVoice_RingWrite(stream, m_pBuffer, written);

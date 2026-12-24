@@ -183,6 +183,11 @@ ScoreBoardInfo* ScoreBoardsBase::GetInfo(int board, int row)
 		}
 	}
 	memset(&m_info, 0, sizeof(m_info));
+	if (record == 0)  // not in the original: a row with no record is an empty entry
+	{
+		m_info.m_pName = "";
+		return &m_info;
+	}
 	m_info.m_rank = record->m_globalRank;
 	m_info.m_scoreLow = record->m_scoreLow;
 	m_info.m_scoreHigh = record->m_scoreHigh;
@@ -217,7 +222,7 @@ bool ScoreBoardsBase::HasGameClip(int board, int index)
 			record = m_pReadRanks->GetRecord(index);
 		}
 	}
-	return (record->m_flags & kRecordFlag_GameClip) != 0;
+	return record != 0 && (record->m_flags & kRecordFlag_GameClip) != 0;  // not in the original: the null test
 }
 
 int ScoreBoardsBase::GetMyRecordNumber(int board)

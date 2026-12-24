@@ -268,7 +268,8 @@ void Race_GameTypeRingRace::RacerEliminated(int racerIndex)
 {
 	const Racer* const racer = RaceHandler::GetCar(racerIndex);
 	PlayerEliminated(static_cast<unsigned int>(racerIndex), eFinishReason_TimeOver);
-	if (racer->m_control != EControlType_AI && racer->m_control != EControlType_RemoteAI && racer->m_control != EControlType_Remote)
+	// not in the original: the null test
+	if (racer != 0 && racer->m_control != EControlType_AI && racer->m_control != EControlType_RemoteAI && racer->m_control != EControlType_Remote)
 	{
 		racer->m_pGhostLine->m_requested = 0;
 	}
@@ -277,7 +278,7 @@ void Race_GameTypeRingRace::RacerEliminated(int racerIndex)
 void Race_GameTypeRingRace::AddRing(int index, float distance, NavRacingLineLocation* at)
 {
 	Racer* const car = (RaceHandler::m_ppCar == 0 || RaceHandler::m_iNumCarsInRace <= 0) ? 0 : RaceHandler::m_ppCar[0];
-	const unsigned int mode = static_cast<unsigned int>(car->m_driveMode);
+	const unsigned int mode = static_cast<unsigned int>(car != 0 ? car->m_driveMode : eDriveMode_Car);  // not in the original: the null test
 	NavRacingLineTracker* const start = RaceHandler::m_pTrack->GetStartlineLocation(mode, 0);
 	NavRacingLineLocation location;
 	float offset = 0.0f;
@@ -459,7 +460,8 @@ void Race_GameTypeRingRace::AddRingsBetween(int first, int last)
 	if (to < from + 1.0f)
 	{
 		Racer* const car = (RaceHandler::m_ppCar == 0 || RaceHandler::m_iNumCarsInRace < 1) ? 0 : RaceHandler::m_ppCar[0];
-		const NavRacingLineTracker* const start = RaceHandler::m_pTrack->GetStartlineLocation(static_cast<unsigned int>(car->m_driveMode), 0);
+		const NavRacingLineTracker* const start = RaceHandler::m_pTrack->GetStartlineLocation(
+			static_cast<unsigned int>(car != 0 ? car->m_driveMode : eDriveMode_Car), 0);  // not in the original: the null test
 		to = start->m_location.m_pLine->m_length + to;
 	}
 	const int gap = last - first;
@@ -865,7 +867,10 @@ void Race_GameTypeRingRace::ModeUpdate(float dt)
 			}
 		}
 		SeInstanceEntityNode* const startLine = m_startLines[player].Get();
-		if (showFirst != 0)
+		if (startLine == 0)  // not in the original: the tests of the start line and the finish gate
+		{
+		}
+		else if (showFirst != 0)
 		{
 			startLine->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 		}
@@ -873,12 +878,15 @@ void Race_GameTypeRingRace::ModeUpdate(float dt)
 		{
 			startLine->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 		}
-		if (first != -1)
+		if (first != -1 && startLine != 0)
 		{
 			RingScale(m_startLines[player], player, first);
 		}
 		SeInstanceEntityNode* const finishGate = m_finishGates[player].Get();
-		if (showLast != 0)
+		if (finishGate == 0)
+		{
+		}
+		else if (showLast != 0)
 		{
 			finishGate->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 		}
@@ -886,7 +894,7 @@ void Race_GameTypeRingRace::ModeUpdate(float dt)
 		{
 			finishGate->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 		}
-		if (last != -1)
+		if (last != -1 && finishGate != 0)
 		{
 			RingScale(m_finishGates[player], player, last);
 		}

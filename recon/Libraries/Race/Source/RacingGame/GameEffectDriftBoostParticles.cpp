@@ -160,7 +160,10 @@ void GameEffectDriftBoostParticles::CreateEffect(SeInstanceNode* parent, const S
 		}
 		SeDefinitionParticleSystemNode* const systemDefinition = (instance->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0
 			? static_cast<SeDefinitionParticleSystemNode*>(instance->m_pDefinition.Get()) : 0;
-		systemDefinition->m_flags &= ~kSystemDefinitionFlag_1;
+		if (systemDefinition != 0)  // not in the original: the test
+		{
+			systemDefinition->m_flags &= ~kSystemDefinitionFlag_1;
+		}
 		for (SeGraphNode* child = instance->m_pFirstChild.Get(); child != 0; child = child->m_pNextSibling.Get())
 		{
 			if (child->DerivesFrom(SeInstanceParticleEmitterNode::m_SE_RTTI) != 0)

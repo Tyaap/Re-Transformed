@@ -1841,7 +1841,7 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 		}
 	}
 	Racer* const player = (RaceHandler::m_ppCar != 0 && RaceHandler::m_iNumCarsInRace > 0) ? RaceHandler::m_ppCar[0] : 0;
-	if (player->m_bumped != 0)
+	if (player != 0 && player->m_bumped != 0)  // not in the original: the null test
 	{
 		player->m_bumped = 0;
 	}

@@ -125,14 +125,21 @@ void BoatShadowRenderable::Render(SlRenderContext& context, unsigned int)
 		m_writtenShift = shift;
 	}
 	SlRenderState* const state = m_material->m_stateCount != 0 ? m_material->m_pStates : 0;
-	SlRenderStateManager::PushState(context, *state, 1);
+	// not in the original: the tests of the state (a material may have none)
+	if (state != 0)
+	{
+		SlRenderStateManager::PushState(context, *state, 1);
+	}
 	m_material->Set(context, 0, 0);
 	BoatShadowRenderable::sm_pVertexDeclaration->m_platform.Set(context);
 	m_streams[m_buffer]->m_platform.Set(context, 0, BoatShadowRenderable::sm_pVertexDeclaration, 0);
 	BoatShadowRenderable::sm_pIndexStream->m_platform.Set(context);
 	WaterRenderHelper_Platform::RenderTriangleList(context, BoatShadowRenderable::sm_pIndexStream->m_indexCount, BoatShadowRenderable::sm_pIndexStream.Get());
 	m_material->Unset(context);
-	SlRenderStateManager::PopState(context, 0);
+	if (state != 0)
+	{
+		SlRenderStateManager::PopState(context, 0);
+	}
 }
 
 // The scene object.
@@ -485,6 +492,10 @@ void BoatShadowRenderable::Create(SlRenderContext& context, const SlResPtr<SlMod
 		}
 	}
 	SlRenderState* const state = m_material->m_stateCount != 0 ? m_material->m_pStates : 0;
+	if (state == 0)  // not in the original: the test
+	{
+		return;
+	}
 	state->m_masks[0] |= 0xC000FFF;
 	state->m_bits.m_blendEnable = 1;
 	state->m_bits2.m_blendEnable = 0;

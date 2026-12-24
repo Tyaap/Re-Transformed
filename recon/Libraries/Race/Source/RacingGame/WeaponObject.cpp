@@ -2383,7 +2383,7 @@ void WeaponObject::Init(WeaponLaunchProperties* props)
 		m_pOwnerRacer->PostRumbleEvent(kPlay_Rumble_Level_1, 0);
 	}
 	m_launchedHolding = (m_pOwnerRacer != 0 && m_pOwnerRacer->IsHoldingDrift() != 0);
-	m_ownerIsAI = m_pOwnerRacer->m_stuntPressed;
+	m_ownerIsAI = m_pOwnerRacer != 0 ? m_pOwnerRacer->m_stuntPressed : 0;  // not in the original: the null test
 	const WeaponObjectSetup* const setup = GetWeaponObjectSetup();
 	m_sinMovement.Initialise(GetWeaponObjectSetup()->m_sinUp, setup->m_sinRight);
 }

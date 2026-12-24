@@ -118,7 +118,7 @@ int SeTextureManager::OnCreateObjects()
 void SlTexture_ReleaseRef(SlRenderContext&, void* data)
 {
 	SlTexture* const texture = static_cast<SlTexture*>(data);
-	if (InterlockedDecrement(&texture->m_refCount) == 0 && texture != 0)
+	if (texture != 0 && InterlockedDecrement(&texture->m_refCount) == 0)  // (the original tested the pointer last)
 	{
 		texture->~SlTexture();
 		g_SlRenderAllocator.Free(texture);

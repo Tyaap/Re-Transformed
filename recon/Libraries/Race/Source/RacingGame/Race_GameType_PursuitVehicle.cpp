@@ -185,7 +185,7 @@ bool PursuitVehicle::GetTrackBeyondVehicle(float distance, NavRacingLineLocation
 	{
 		return false;
 	}
-	float adjust;
+	float adjust = 0.0f;  // (unset in the original)
 	GetPointDownRacingLine(distance, &location, &adjust, 0, 0);
 	location.m_across = kTrackMiddle;
 	const SlSimdMath::SlVector4& surface = location.LocalToWorldSurface()->m_position;
@@ -1494,6 +1494,10 @@ bool PursuitVehicle::SetStartPos()
 		return false;
 	}
 	Racer* const first = (RaceHandler::m_ppCar != 0 && RaceHandler::m_iNumCarsInRace > 0) ? RaceHandler::m_ppCar[0] : 0;
+	if (first == 0)  // not in the original: the test
+	{
+		return false;
+	}
 	SlSimdMath::SlVector4 position;
 	position = first->GetPhysPosition();
 	PickRandomSafeRacingLineForDriveMode(eDriveMode_Car);

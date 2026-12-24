@@ -837,7 +837,10 @@ void cVerticalMenuHelper::SetOption(unsigned int row, unsigned int text, unsigne
 	sprintf_s(object, sizeof(object), "%s\\%d", m_sceneName, row + 1);
 	ToolSceneManager()->ShowObject(Hash(object), true);
 	sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_PosPointer], row + 1);
-	m_pAreas->AddArea(Hash(object), row, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	if (m_pAreas != 0)  // not in the original: the test (made for the other areas below)
+	{
+		m_pAreas->AddArea(Hash(object), row, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	}
 	if (type == PauseMenuOptionType_Toggle || type == PauseMenuOptionType_OnOff)
 	{
 		sprintf_s(object, sizeof(object), "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
@@ -884,7 +887,7 @@ void cVerticalMenuHelper::SetOption(unsigned int row, unsigned int text, unsigne
 		sprintf_s(object, sizeof(object), "%s\\TOGGLE_3_OPTION_%d", m_sceneName, row + 1);
 		ToolSceneManager()->ShowObject(Hash(object), true);
 		SetThreeOptionValue(row, static_cast<unsigned int>(m_values[row]), true);
-		if (m_pTouchHelper != 0)
+		if (m_pTouchHelper != 0 && m_pAreas != 0)  // not in the original: the test of the areas
 		{
 			sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_ThreeWayArea], row + 1);
 			m_pAreas->AddArea(Hash(object), row | kArea_ThreeWay << 8, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);

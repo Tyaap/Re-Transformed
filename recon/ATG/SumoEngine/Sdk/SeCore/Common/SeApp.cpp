@@ -664,8 +664,11 @@ void SeApp::InitialiseRTTIObjects(int type)
 		if (rtti->GetObjectType() == 1)
 		{
 			SeManagerBase* const manager = rtti->m_ppManager != 0 ? (*rtti->m_ppManager != 0 ? *rtti->m_ppManager : 0) : 0;
-			manager->m_pNextManager = m_pManagers;
-			m_pManagers = manager;
+			if (manager != 0)  // not in the original: the test
+			{
+				manager->m_pNextManager = m_pManagers;
+				m_pManagers = manager;
+			}
 		}
 		const char* const name = rtti->m_pName;
 		for (SE_RTTI* other = rtti->GetNextRTTI(); other != 0; other = other->GetNextRTTI())

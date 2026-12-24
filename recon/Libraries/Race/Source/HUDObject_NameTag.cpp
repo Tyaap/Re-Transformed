@@ -584,7 +584,7 @@ namespace HUD
 		OverrideRotation(static_cast<HUD::ObjectID>(m_hashes.m_main), rotation);
 
 		unsigned int weapon = HUDHash_None;
-		if (params.m_weapon != -1)
+		if (params.m_weapon != -1 && g_WeaponIconIndex[params.m_weapon] >= 0)  // not in the original: the icon's test
 		{
 			weapon = g_WeaponIconHashes[g_WeaponIconIndex[params.m_weapon]];
 		}

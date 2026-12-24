@@ -137,6 +137,7 @@ void WeaponTargetLocator::GetWeaponTransform(SlSimdMath::SlMatrix4& transform)
 	if (m_pRacer == 0)
 	{
 		SlMat(SlVec(cXAxis), SlVec(cYAxis), SlVec(cZAxis), SlVec(cWAxis)).Store(transform);
+		return;  // (the original went on to the racer it does not have)
 	}
 
 	// the vehicle body's transform, moved by the muzzle offset

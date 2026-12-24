@@ -427,7 +427,7 @@ void SlGamepadVirtual_Platform::ProcessState()
 	if (g_pTouchScreenDevice != 0)
 	{
 		const SlTouchPad* const tilt = g_pTouchScreenDevice->m_touchConnected != 0 ? g_pTouchScreenDevice->m_pTouchPads[0] : 0;
-		if (tilt->m_eventCounts[0] != 0)
+		if (tilt != 0 && tilt->m_eventCounts[0] != 0)  // not in the original: the null test
 		{
 			m_pLastUsed = g_pTouchScreenDevice;
 			m_lastUsedIsTouch = 1;

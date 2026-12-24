@@ -99,14 +99,14 @@ void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCam
 		}
 	}
 	const float along = tracker->m_location.m_along;
-	if (definition.m_useTrackDirection != 0)
+	if (definition.m_useTrackDirection != 0 && segment != 0)  // not in the original: the segment's test, here and below
 	{
 		const Siff::NavData::NavWaypointLink* const link = segment->m_pLink;
 		const SlVec from = SlVec(link->m_pFrom->m_up);
 		const SlVec up = (SlVec(link->m_pTo->m_up) - from) * SlVec::Splat(along) + from;
 		(Normalise4(up) * SlVec::Splat(direction)).Store(&reference.X());
 	}
-	if (definition.m_useRacerVelocity != 0)
+	if (definition.m_useRacerVelocity != 0 && segment != 0)
 	{
 		const Siff::NavData::NavWaypointLink* const link = segment->m_pLink;
 		const SlVec from = SlVec(link->m_pFrom->m_side);
@@ -126,7 +126,7 @@ void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCam
 	for (unsigned int i = 0; i < definition.m_uNumSegments; ++i)
 	{
 		NavRacingLineLocation location;
-		float unused;
+		float unused = 0.0f;  // (unset in the original, and read)
 		tracker->GetPointDownRacingLine(distance * direction, &location, &unused, 0, 0);
 		SlVector4 trackSide;
 		location.GetTrackUp(&trackSide);

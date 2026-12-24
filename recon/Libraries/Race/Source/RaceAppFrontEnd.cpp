@@ -713,12 +713,11 @@ void RaceApp_FrontEndManager::GetGameTypeName(unsigned int type, char* name)
 	static unsigned int oldIDX = 0xFADEu;  // 0x00B62618
 	int track = -1;
 	g_RaceApp_GameTypeFlag = 0;
-	if (name == 0)
+	if (name != 0 && type >= kNumGameTypes)  // (the original wrote this name when it was given no buffer)
 	{
-		// (writes through the null pointer)
 		strcpy(name, "Unknown Mode");
 	}
-	else if (type < kNumGameTypes)
+	else if (name != 0)
 	{
 		strcpy(name, g_RaceApp_GameTypes[type].m_name);
 		g_RaceApp_GameTypeFlag = static_cast<unsigned char>(g_RaceApp_GameTypes[type].m_flag);
@@ -1830,10 +1829,15 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 	case kNet_Voting:
 		if (Network_AmIHost())
 		{
-			const unsigned int option0 = static_cast<unsigned int>(GameDatabase::GetTrack("panzerdragoon")->m_networkId);
-			const unsigned int option1 = static_cast<unsigned int>(GameDatabase::GetTrack("monkeyball")->m_networkId);
-			Network_SetGameVoteOptions(option0, option1, static_cast<unsigned int>(GameDatabase::GetTrack("goldenaxe")->m_networkId));
-			Network_StartVoteCountDown(10);
+			const TrackInfo* const track0 = GameDatabase::GetTrack("panzerdragoon");
+			const TrackInfo* const track1 = GameDatabase::GetTrack("monkeyball");
+			const TrackInfo* const track2 = GameDatabase::GetTrack("goldenaxe");
+			if (track0 != 0 && track1 != 0 && track2 != 0)  // not in the original: the test
+			{
+				Network_SetGameVoteOptions(static_cast<unsigned int>(track0->m_networkId), static_cast<unsigned int>(track1->m_networkId),
+					static_cast<unsigned int>(track2->m_networkId));
+				Network_StartVoteCountDown(10);
+			}
 		}
 		if (Network_IsVoting())
 		{
@@ -2152,7 +2156,7 @@ void RaceApp_FrontEndManager::LoadConfiguredDemo()
 	{
 		return;
 	}
-	const char* const text = static_cast<const char*>(resource->m_data);
+	const char* const text = resource != 0 ? static_cast<const char*>(resource->m_data) : 0;  // not in the original: the null test
 	if (text == 0)
 	{
 		return;
@@ -2755,7 +2759,7 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 		}
 		for (unsigned int i = g_RaceApp_NumRacers; i < maxPlayers; ++i)
 		{
-			if (g_RaceApp_Cars[i] < 0 || g_RaceApp_Cars[i] > static_cast<int>(m_carList.size()))
+			if (g_RaceApp_Cars[i] < 0 || g_RaceApp_Cars[i] >= static_cast<int>(m_carList.size()))  // (> in the original)
 			{
 				g_RaceApp_Cars[i] = 0;
 			}

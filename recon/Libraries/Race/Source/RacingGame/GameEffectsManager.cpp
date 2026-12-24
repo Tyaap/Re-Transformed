@@ -160,7 +160,7 @@ void GameEffectsManager::ResetScreenPortalEffects()
 	}
 }
 
-// the racer's viewport portal value (the slot is checked against the count, not the last index)
+// the racer's viewport portal value (the original let a slot equal to the count through)
 void GameEffectsManager::SetScreenPortalValue(Racer* racer, float value)
 {
 	if (racer == 0)
@@ -168,7 +168,7 @@ void GameEffectsManager::SetScreenPortalValue(Racer* racer, float value)
 		return;
 	}
 	const int slot = static_cast<int>(racer->m_view);
-	if (slot < 0 || slot > static_cast<int>(m_screenPortalCount))
+	if (slot < 0 || slot >= static_cast<int>(m_screenPortalCount))
 	{
 		return;
 	}
@@ -187,7 +187,7 @@ void GameEffectsManager::SetScreenPortalValue(Racer* racer, float value, float r
 		return;
 	}
 	const int slot = static_cast<int>(racer->m_view);
-	if (slot < 0 || slot > static_cast<int>(m_screenPortalCount))
+	if (slot < 0 || slot >= static_cast<int>(m_screenPortalCount))
 	{
 		return;
 	}

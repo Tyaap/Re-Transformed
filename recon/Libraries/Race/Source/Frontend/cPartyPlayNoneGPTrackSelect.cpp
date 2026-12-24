@@ -498,7 +498,7 @@ cPartyPlayNoneGPTrackSelect::cPartyPlayNoneGPTrackSelect()
 	{
 		m_allUnlocked = 1;
 	}
-	if (m_AvailTracks.size() - 1 < m_uiSelectedTrack)
+	if (m_AvailTracks.size() <= m_uiSelectedTrack)  // (size() - 1 < in the original)
 	{
 		m_uiSelectedTrack = 0;
 	}

@@ -564,7 +564,7 @@ void PauseMenu::TouchMenu_AreaReleased(unsigned int area)
 	if (area == handler->m_difficulty && handler->m_difficultyPressed == 1)
 	{
 		handler->m_difficultyPressed = 0;
-		if (static_cast<unsigned char>(g_ASNProfile->m_allStarClass) != 0 || area != 3)
+		if ((g_ASNProfile != 0 && static_cast<unsigned char>(g_ASNProfile->m_allStarClass) != 0) || area != 3)  // not in the original: the test of the profile
 		{
 			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
@@ -694,7 +694,7 @@ void PauseHandler::ShowControllerConfig(Racer* racer)
 		}
 	}
 	const char* config;
-	if (racer->m_pUser->m_controlOptions.m_advanced != 0)
+	if (user != 0 && user->m_controlOptions.m_advanced != 0)  // not in the original: the test of the user
 	{
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(pointers, Hash("ADVANCED_CONFIG"), Hash("ADVANCED_CONFIG"), PLAYBACK_LINEAR, true);
 		config = "ADVANCED_CONFIG";
@@ -857,7 +857,10 @@ void PauseHandler::OnAudioOptionInit(PauseMenu* menu, unsigned int stage)
 	}
 	menu->ChangeOptionValue(HASH_MICROPHONE_ENABLED, communication);
 	menu->ChangeOptionValue(HASH_MICROPHONE_VOLUME, static_cast<unsigned int>(SoundInputMgr::Instance()->GetVolume()));
-	m_pushToTalk = g_ASNProfile->m_pushToTalk;
+	if (g_ASNProfile != 0)  // not in the original: the test of the profile
+	{
+		m_pushToTalk = g_ASNProfile->m_pushToTalk;
+	}
 	menu->ChangeOptionValue(HASH_PUSH_TO_TALK, m_pushToTalk);
 	if (g_ASNProfile != 0)
 	{
@@ -895,6 +898,10 @@ void PauseHandler::OnAudioOptionExit(PauseMenu* menu, unsigned int stage)
 		}
 		return;
 	}
+	if (g_ASNProfile == 0)  // not in the original: the test of the profile
+	{
+		return;
+	}
 	SlAudio_Wwise::SetRTPCValue(SlAudio_Wwise::GetIDFromString("Slider_SFX"), (static_cast<float>(g_ASNProfile->m_sFXVolume)), 0xFFFFFFFF);
 	SlAudio_Wwise::SetRTPCValue(SlAudio_Wwise::GetIDFromString("Slider_Music"), (static_cast<float>(g_ASNProfile->m_musicVolume)), 0xFFFFFFFF);
 	// (the voice and audience volumes go to each other's slider here, unlike the sliders' callbacks)
@@ -922,6 +929,10 @@ void PauseHandler::OnDisplayOptionInit(PauseMenu* menu, unsigned int stage)
 // leaving the display settings: kept, the row's brightness is stored; else the profile's is restored
 void PauseHandler::OnDisplayOptionExit(PauseMenu* menu, unsigned int stage)
 {
+	if (g_ASNProfile == 0)  // not in the original: the test of the profile
+	{
+		return;
+	}
 	if (stage == 0)
 	{
 		g_ASNProfile->SetBrightness(menu->GetOptionFromHash(HASH_GAMMA)->m_value, true);
@@ -1527,7 +1538,7 @@ void PauseHandler::OnControllerOptionExit(PauseMenu* menu, unsigned int stage)
 	}
 	Racer* const car = RaceHandler::GetCar(m_racer);
 	::User* const user = car != 0 ? car->m_pUser : 0;
-	if (user != 0)
+	if (user != 0 && g_ASNProfile != 0)  // not in the original: the test of the profile
 	{
 		user->m_controlOptions.m_invertFlight = g_ASNProfile->m_invertFlight;
 		user->m_controlOptions.m_invertStunts = g_ASNProfile->m_invertStunts;

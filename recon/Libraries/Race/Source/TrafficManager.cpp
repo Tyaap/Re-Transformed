@@ -277,7 +277,12 @@ void TrafficManagerInstanceNode::OnUpdate()
 			continue;
 		}
 		const SlSimdMath::SlVec at(m_pTrafficCars[i].m_frame.row[3]);
-		const SlSimdMath::SlVec racer(RaceHandler::GetCar(0)->GetPhysPosition());
+		const Racer* const first = RaceHandler::GetCar(0);
+		if (first == 0)  // not in the original: the test
+		{
+			break;
+		}
+		const SlSimdMath::SlVec racer(first->GetPhysPosition());
 		m_pTrafficCars[i].PlayEngineAudio(SlSimdMath::LengthSq3(at - racer).X() <SlSimdMath::SlVec::Splat(40000.0f).X());
 	}
 }
@@ -293,6 +298,10 @@ void TrafficManagerInstanceNode::OnPostIntegrate(float dt)
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		Racer* const racer = (RaceHandler::m_ppCar != 0 && i >= 0 && i < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[i] : 0;
+		if (racer == 0)  // not in the original: the test
+		{
+			continue;
+		}
 		const int control = racer->m_control;
 		if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote &&
 			viewerCount < 5)

@@ -225,6 +225,7 @@ void SlDecompBatch_MuxFile::Event(unsigned int bit)
 	{
 		this->~SlDecompBatch_MuxFile();
 		g_SlDecompressAllocator.m_pFree(this);
+		return;  // (the original went on with the members it had freed)
 	}
 	const unsigned int combined = (old | bit) & (kFlag_ReadDone | kFlag_Dequeued);
 	if (combined == kFlag_Dequeued)

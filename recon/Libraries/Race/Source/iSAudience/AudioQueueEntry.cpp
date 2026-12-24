@@ -119,7 +119,9 @@ void AudioCharacerVoiceEvent::Trigger()
 		}
 		break;
 	default:
-		// the prefix is left uninitialised here
+		// no prefix (the original left it uninitialised)
+		list = &m_argument;
+		count = 1;
 		break;
 	}
 	arguments[1] = m_argument;

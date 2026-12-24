@@ -116,7 +116,7 @@ int ResourceList::GetSize()
 ResourceData* ResourceList::GetResource(unsigned int index)
 {
 	const EntryVector* const entries = m_pEntries;
-	if (index < static_cast<unsigned int>(entries->size()))
+	if (entries != 0 && index < static_cast<unsigned int>(entries->size()))  // not in the original: the null test
 	{
 		return g_pResourceManager->GetResource((*entries)[index].m_name);
 	}

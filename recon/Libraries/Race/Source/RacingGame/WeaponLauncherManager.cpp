@@ -779,6 +779,10 @@ void WeaponLauncher_1stPlaceAttack::CheckForLaunch(unsigned int pressed, unsigne
 			surface = type;
 		}
 	}
+	else  // not in the original: without an owner there is nowhere to launch from
+	{
+		return;
+	}
 	const unsigned int variant = static_cast<unsigned int>(m_launcherId);
 	WeaponObject_1stPlaceAttack::Launch(m_pOwner, 0, racer->GetPhysPosition(), variant, 1,
 		static_cast<WeaponSurfaceTypes>(surface));

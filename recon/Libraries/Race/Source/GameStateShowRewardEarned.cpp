@@ -122,7 +122,7 @@ namespace
 float g_ShowReward_PictureTime;  // 0x00C4F420
 
 CSceneHelper g_ShowReward_PostRaceStrings;  // 0x00C4F468
-// the rewards scene helper: an array of one; the end-of-race checks also read rewards[1], one past its end
+// the rewards scene helper: an array of one
 CSceneHelper g_ShowReward_Rewards[1];  // 0x00C4F4C8
 // qsort comparisons of two standings, by score then racer (higher first, lower first)
 int CompareUInt64Descending(const void* first, const void* second)
@@ -1226,7 +1226,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 					}
 				}
 				const char glyph[4] = { '\xEF', '\x80', '\x80', 0 };
-				m_aPlayers[i - 1].RegisterItem(Hash("TOKENS_COLLECTED"), Hash("REWARDS"), racer->m_experience, glyph, 1.0f, 0);
+				m_aPlayers[i - 1].RegisterItem(Hash("TOKENS_COLLECTED"), Hash("REWARDS"), racer != 0 ? racer->m_experience : 0, glyph, 1.0f, 0);
 				m_aPlayers[i - 1].RegisterItem(Hash("XP_POINTS_TOTAL"), Hash("REWARDS"), sum, "", 0.0f, 0);
 			}
 		}
@@ -1271,7 +1271,8 @@ void GameState_ShowRewardEarned::OnUpdate()
 		break;
 	}
 	case kState_RewardsHold:
-		if (rewards.ObjectAnimFinished() && g_ShowReward_Rewards[1].ObjectAnimFinished() &&
+		// (the original also asked a second scene here and below, past the end of the array of one)
+		if (rewards.ObjectAnimFinished() &&
 			(InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0 || m_tTimer.HasExpired()))
 		{
 			m_bTouchSkip = 0;
@@ -1280,7 +1281,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		}
 		break;
 	case kState_RewardsOff:
-		if (rewards.ObjectAnimFinished() && g_ShowReward_Rewards[1].ObjectAnimFinished())
+		if (rewards.ObjectAnimFinished())
 		{
 			rewards.HideObject("REWARDS_GROUP", true);
 			m_iState = kState_Licence;

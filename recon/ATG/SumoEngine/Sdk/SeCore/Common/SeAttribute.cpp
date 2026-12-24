@@ -185,7 +185,10 @@ void SeAttribute::SetAttributePointer(SeNodeBase* node)
 			}
 			data = target;
 		}
-		m_pValue = data->m_pValue;
+		if (data != 0)  // not in the original: the test (the lookup by the extra data's name has it)
+		{
+			m_pValue = data->m_pValue;
+		}
 	}
 }
 

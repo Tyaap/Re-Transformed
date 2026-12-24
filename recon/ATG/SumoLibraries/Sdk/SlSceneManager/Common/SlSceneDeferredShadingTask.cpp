@@ -115,28 +115,31 @@ void SlSceneDeferredShadingTask::SetLightConstants(SlRenderContext& context, con
 	{
 		data = buffer->Lock(context);
 	}
-	const SlMatN worldView = MultiplyN(world, context.m_view);
-	const SlMatN worldViewProjection = MultiplyN(worldView, context.m_projection);
-	__m128 p0 = worldViewProjection.r0.m, p1 = worldViewProjection.r1.m, p2 = worldViewProjection.r2.m, p3 = worldViewProjection.r3.m;
-	_MM_TRANSPOSE4_PS(p0, p1, p2, p3);
-	_mm_store_ps(data, p0);
-	_mm_store_ps(data + 4, p1);
-	_mm_store_ps(data + 8, p2);
-	_mm_store_ps(data + 12, p3);
-	__m128 v0 = worldView.r0.m, v1 = worldView.r1.m, v2 = worldView.r2.m, v3 = worldView.r3.m;
-	_MM_TRANSPOSE4_PS(v0, v1, v2, v3);
-	_mm_store_ps(data + 16, v0);
-	_mm_store_ps(data + 16 + 4, v1);
-	_mm_store_ps(data + 16 + 8, v2);
-	_mm_store_ps(data + 16 + 12, v3);
-	data[32] = depthScale;
-	data[33] = depthOffset;
-	data[34] = tanHalfFovY;
-	data[35] = tanHalfFov;
-	data[36] = 0.5f;
-	data[37] = -0.5f;
-	data[38] = 0.5f / m_viewport.m_width + 0.5f;
-	data[39] = 0.5f / m_viewport.m_height + 0.5f;
+	if (data != 0)  // not in the original: the test
+	{
+		const SlMatN worldView = MultiplyN(world, context.m_view);
+		const SlMatN worldViewProjection = MultiplyN(worldView, context.m_projection);
+		__m128 p0 = worldViewProjection.r0.m, p1 = worldViewProjection.r1.m, p2 = worldViewProjection.r2.m, p3 = worldViewProjection.r3.m;
+		_MM_TRANSPOSE4_PS(p0, p1, p2, p3);
+		_mm_store_ps(data, p0);
+		_mm_store_ps(data + 4, p1);
+		_mm_store_ps(data + 8, p2);
+		_mm_store_ps(data + 12, p3);
+		__m128 v0 = worldView.r0.m, v1 = worldView.r1.m, v2 = worldView.r2.m, v3 = worldView.r3.m;
+		_MM_TRANSPOSE4_PS(v0, v1, v2, v3);
+		_mm_store_ps(data + 16, v0);
+		_mm_store_ps(data + 16 + 4, v1);
+		_mm_store_ps(data + 16 + 8, v2);
+		_mm_store_ps(data + 16 + 12, v3);
+		data[32] = depthScale;
+		data[33] = depthOffset;
+		data[34] = tanHalfFovY;
+		data[35] = tanHalfFov;
+		data[36] = 0.5f;
+		data[37] = -0.5f;
+		data[38] = 0.5f / m_viewport.m_width + 0.5f;
+		data[39] = 0.5f / m_viewport.m_height + 0.5f;
+	}
 	material.Get()->UnlockConstants(0);
 }
 
@@ -453,24 +456,27 @@ void SlSceneDeferredShadingTask::RenderDirectionalLights(SlRenderContext& contex
 	{
 		data = buffer->Lock(context);
 	}
-	const SlMatrix4& viewProjection = context.m_worldViewProjection;
-	const SlMatrix4& view = context.m_worldView;
-	__m128 p0 = SlVec(viewProjection.row[0]).m, p1 = SlVec(viewProjection.row[1]).m, p2 = SlVec(viewProjection.row[2]).m, p3 = SlVec(viewProjection.row[3]).m;
-	_MM_TRANSPOSE4_PS(p0, p1, p2, p3);
-	_mm_store_ps(data, p0);
-	_mm_store_ps(data + 4, p1);
-	_mm_store_ps(data + 8, p2);
-	_mm_store_ps(data + 12, p3);
-	__m128 v0 = SlVec(view.row[0]).m, v1 = SlVec(view.row[1]).m, v2 = SlVec(view.row[2]).m, v3 = SlVec(view.row[3]).m;
-	_MM_TRANSPOSE4_PS(v0, v1, v2, v3);
-	_mm_store_ps(data + 16, v0);
-	_mm_store_ps(data + 16 + 4, v1);
-	_mm_store_ps(data + 16 + 8, v2);
-	_mm_store_ps(data + 16 + 12, v3);
-	data[32] = depthScale;
-	data[33] = depthOffset;
-	data[34] = tanHalfFovY;
-	data[35] = tanHalfFov;
+	if (data != 0)  // not in the original: the test
+	{
+		const SlMatrix4& viewProjection = context.m_worldViewProjection;
+		const SlMatrix4& view = context.m_worldView;
+		__m128 p0 = SlVec(viewProjection.row[0]).m, p1 = SlVec(viewProjection.row[1]).m, p2 = SlVec(viewProjection.row[2]).m, p3 = SlVec(viewProjection.row[3]).m;
+		_MM_TRANSPOSE4_PS(p0, p1, p2, p3);
+		_mm_store_ps(data, p0);
+		_mm_store_ps(data + 4, p1);
+		_mm_store_ps(data + 8, p2);
+		_mm_store_ps(data + 12, p3);
+		__m128 v0 = SlVec(view.row[0]).m, v1 = SlVec(view.row[1]).m, v2 = SlVec(view.row[2]).m, v3 = SlVec(view.row[3]).m;
+		_MM_TRANSPOSE4_PS(v0, v1, v2, v3);
+		_mm_store_ps(data + 16, v0);
+		_mm_store_ps(data + 16 + 4, v1);
+		_mm_store_ps(data + 16 + 8, v2);
+		_mm_store_ps(data + 16 + 12, v3);
+		data[32] = depthScale;
+		data[33] = depthOffset;
+		data[34] = tanHalfFovY;
+		data[35] = tanHalfFov;
+	}
 	m_directional.Get()->UnlockConstants(0);
 	if (lightsUsed > 8)
 	{

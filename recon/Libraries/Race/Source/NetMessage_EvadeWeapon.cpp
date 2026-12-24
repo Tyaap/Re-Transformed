@@ -1,6 +1,6 @@
 // m_destroyWeapon and m_evaded are the two unsigned int arguments that WeaponManager::OnNetMessage_EvadeWeapon hands
-// to NotifyWeaponTypeOfEvadeMessage (third and fourth argument); each travels as one bit. The constructor only clears
-// m_destroyWeapon; m_evaded is left uninitialised.
+// to NotifyWeaponTypeOfEvadeMessage (third and fourth argument); each travels as one bit. The constructor clears
+// both (the original left m_evaded unset).
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMessage_EvadeWeapon.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
@@ -11,6 +11,7 @@ NetMessage_EvadeWeapon::NetMessage_EvadeWeapon()
 	: NetMessage_RacerCollision(RaceNetMessageFactory::kMessage_EvadeWeapon)
 {
 	m_destroyWeapon = 0;
+	m_evaded = 0;
 }
 
 void NetMessage_EvadeWeapon::Write(SumoNet::NetOutPacket& packet) const

@@ -471,11 +471,11 @@ void WeaponObject_RCHomingMissile::InitialiseMovementVariables(Racer* racer)
 
 void WeaponObject_RCHomingMissile::InitialiseWeaponObject()
 {
-	m_pWeaponObject->m_collision.m_collides = 1;
 	if (m_pWeaponObject == 0)
 	{
 		return;
 	}
+	m_pWeaponObject->m_collision.m_collides = 1;  // (before the test in the original)
 	m_pWeaponObject->m_hitRadius = WeaponHelpers::GetWeaponSetupManager()->GetRCHomingMissileSetup(
 			static_cast<RCHomingVarients>(m_launchKind))->m_collisionRadius;
 	m_pWeaponObject->m_lifetime = WeaponHelpers::GetWeaponSetupManager()->GetRCHomingMissileSetup(

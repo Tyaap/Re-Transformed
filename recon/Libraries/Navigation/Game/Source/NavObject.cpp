@@ -1579,7 +1579,7 @@ void NavObjectSearch::AddSucessorNodes(NavObjectSearchNode* node)
 // is kept; a dearer one is replaced.
 int NavObjectSearch::AddSucessor(NavObjectSearchNode* node, NavObjectSearchSlice* slice, NavObjectSearchNode::NavChoice choice, const SlSimdMath::SlVector4& position)
 {
-	if (!IsVisible(node, slice, position) || node == 0)
+	if (node == 0 || !IsVisible(node, slice, position))  // (the original tested the node last)
 	{
 		return 0;
 	}

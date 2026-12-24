@@ -35,7 +35,13 @@ char* SlMemoryManager_SmallBlockElement::Init(char* memory, const SlMemoryManage
 void SlMemoryManager_SmallBlockElement::Clear()
 {
 	char* block = m_pFirst;
-	for (unsigned int n = static_cast<unsigned int>(m_pEnd - m_pFirst) / m_blockSize; --n != 0; )
+	unsigned int n = static_cast<unsigned int>(m_pEnd - m_pFirst) / m_blockSize;
+	if (n == 0)  // not in the original: a pool with no blocks (it wrote on without end)
+	{
+		m_pFree = 0;
+		return;
+	}
+	while (--n != 0)
 	{
 		char* const next = block + m_blockSize;
 		reinterpret_cast<SlMemoryManager_SmallBlockFree*>(block)->m_pNext = reinterpret_cast<SlMemoryManager_SmallBlockFree*>(next);

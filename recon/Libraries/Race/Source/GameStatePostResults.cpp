@@ -288,6 +288,9 @@ void GameState_PostResults::OnExit()
 	if (user != 0)
 	{
 		user->ClearMatchmakingPlayedFlags();
-		g_ASNProfile->OnSave();
+		if (g_ASNProfile != 0)  // not in the original: the test of the profile
+		{
+			g_ASNProfile->OnSave();
+		}
 	}
 }

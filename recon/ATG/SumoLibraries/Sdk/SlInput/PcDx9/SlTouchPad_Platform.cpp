@@ -66,7 +66,7 @@ int SlTouchPad_Platform::FindFreeTouch() const
 const SlTouch* SlTouchPad_Platform::GetTouch(unsigned int id, int previous) const
 {
 	const unsigned int slot = id & 0xF;
-	if (slot >= 15)
+	if (slot >= kMaxTouches)  // (15 in the original, for arrays of 10)
 	{
 		return 0;
 	}
@@ -124,7 +124,7 @@ void SlTouchPad_Platform::ClearTouch(short id, int cancel)
 {
 	const unsigned int slot = id & 0xF;
 	const short shortId = id;
-	if (slot >= 15 || shortId == 0)
+	if (slot >= kMaxTouches || shortId == 0)  // (15 in the original, for arrays of 10)
 	{
 		return;
 	}
@@ -244,16 +244,14 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 		// mapped touches missing from the batch end
 		for (unsigned int k = 0; k < m_mapped; ++k)
 		{
+			// (the original read the up flag of the batch's entry k, which may not be there and is not this touch's)
 			bool present = false;
-			if ((batch->m_inputs[k].dwFlags & TOUCHEVENTF_UP) == 0)
+			for (unsigned int j = 0; j < count; ++j)
 			{
-				for (unsigned int j = 0; j < count; ++j)
+				if (static_cast<int>(batch->m_inputs[j].dwID) == m_windowsIds[k])
 				{
-					if (static_cast<int>(batch->m_inputs[j].dwID) == m_windowsIds[k])
-					{
-						present = true;
-						break;
-					}
+					present = (batch->m_inputs[j].dwFlags & TOUCHEVENTF_UP) == 0;
+					break;
 				}
 			}
 			if (present)

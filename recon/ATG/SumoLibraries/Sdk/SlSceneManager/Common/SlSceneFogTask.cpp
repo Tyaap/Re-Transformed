@@ -143,12 +143,15 @@ void SlSceneFogTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	const float cameraFar = camera->m_far;
 	const float range = cameraFar - cameraNear;
 	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
-	constants[0] = cameraFar / range;
-	constants[1] = (-cameraNear * cameraFar) / range;
-	constants[2] = tanY;
-	constants[3] = tanX;
+	if (constants != 0)  // not in the original: the test, here and below
+	{
+		constants[0] = cameraFar / range;
+		constants[1] = (-cameraNear * cameraFar) / range;
+		constants[2] = tanY;
+		constants[3] = tanX;
+	}
 	const bool heightFog = context.m_groundFog.Z() > 1e-06f;
-	if (heightFog)
+	if (heightFog && constants != 0)
 	{
 		SlSimdMath::SlMatrix4A inverse;
 		SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_viewProjection)).Store(inverse);

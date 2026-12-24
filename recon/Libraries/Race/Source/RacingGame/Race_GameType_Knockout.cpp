@@ -785,7 +785,8 @@ int Race_GameTypeKnockout::GetNextVictimId()
 	const unsigned int racers = static_cast<unsigned int>(RaceHandler::m_iNumActiveRacers);
 	for (unsigned int id = 0; id < racers; ++id)
 	{
-		const int control = RaceHandler::GetCar(id)->m_control;
+		const Racer* const racer = RaceHandler::GetCar(id);
+		const int control = racer != 0 ? racer->m_control : EControlType_AI;
 		if (control != EControlType_AI && control != EControlType_RemoteAI && !IsEliminated(id))
 		{
 			candidates[count++] = static_cast<int>(id);
@@ -801,9 +802,13 @@ int Race_GameTypeKnockout::GetNextVictimId()
 			}
 		}
 	}
-	unsigned int random = m_random.genrand_u32();
-	const signed char pick = static_cast<signed char>(static_cast<int>(static_cast<signed char>(random)) % static_cast<int>(static_cast<signed char>(count)));
-	return candidates[pick] + 1;
+	const unsigned int random = m_random.genrand_u32();
+	// not in the original: no candidate, nobody; and the pick was a signed char, half the time before the array
+	if (count == 0)
+	{
+		return 0;
+	}
+	return candidates[random % count] + 1;
 }
 
 void Race_GameTypeKnockout::UpdateRace(float)
@@ -1057,6 +1062,10 @@ void Race_GameTypeKnockout::ShowMarkerIcon(unsigned int racerIndex)
 	node->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
 	const float frame = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	Racer* const racer = RaceHandler::m_ppCar == 0 || index < 0 || index >= RaceHandler::m_iNumCarsInRace ? 0 : RaceHandler::m_ppCar[index];
+	if (racer == 0)  // not in the original: the test
+	{
+		return;
+	}
 	const SlSimdMath::SlMatrix4& body = racer->GetPhysicsBody()->m_worldTransform;
 	SlSimdMath::SlMatrix4 m;
 	m.row[0] = body.row[0];

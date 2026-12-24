@@ -70,7 +70,7 @@ void SumoNetStats_SendNextTest(int channel, SumoNet::NetInPacket&, void* peer, v
 	const unsigned int low = NextTestRandom();
 	const unsigned int high = NextTestRandom();
 	const int bits = NextTestRandom() % 32 + 1;
-	const unsigned int value = (high << 16 | low) & ((1 << bits) - 1);
+	const unsigned int value = (high << 16 | low) & (bits == 32 ? 0xFFFFFFFFu : (1u << bits) - 1);  // not in the original: the 32 bit case
 
 	SumoNet::NetSizedOutPacket<256> packet;
 	SumoNet::BitPacker::PackBits(value, bits, packet.m_pData, 0);

@@ -216,7 +216,8 @@ const SlSimdMath::SlVector4* RacerPlaneUpListener::Update(float dt, SlAeroplane&
 		m_blendNextMarkers[0] = m_nextMarker;
 		m_blendLines[0] = m_pLine;
 		if (m_blendLines[0] != 0 && m_blendLines[1] != 0 && m_blendLines[0] != m_blendLines[1]
-			&& m_prevMarker != kNoMarker && m_nextMarker != kNoMarker)
+			&& m_prevMarker != kNoMarker && m_nextMarker != kNoMarker
+			&& m_blendPrevMarkers[1] != kNoMarker && m_blendNextMarkers[1] != kNoMarker)  // not in the original: the older line's test
 		{
 			m_blend = 0.0f;
 			m_blending = 1;
@@ -237,6 +238,14 @@ const SlSimdMath::SlVector4* RacerPlaneUpListener::Update(float dt, SlAeroplane&
 		m_blending = 0;
 	}
 	const int other = 1 - side;
+	// not in the original: a line left without a marker on one side ends the blend
+	for (int k = 0; k < 2; ++k)
+	{
+		if (m_blendPrevMarkers[k] == kNoMarker || m_blendNextMarkers[k] == kNoMarker)
+		{
+			m_blending = 0;
+		}
+	}
 	if (m_blending != 0)
 	{
 		float best[2] = { FLT_MAX, FLT_MAX };

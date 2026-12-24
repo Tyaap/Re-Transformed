@@ -90,6 +90,10 @@ int TrackSideCamera::OnGetIsCameraValid()
 		{
 			racer = RaceHandler::m_ppCar[i];
 		}
+		if (racer == 0)  // not in the original: the test
+		{
+			continue;
+		}
 
 		const SlSimdMath::SlVec offset = SlSimdMath::SlVec(m_info.m_position) - SlSimdMath::SlVec(racer->GetPhysPosition());
 		const float invalid = m_invalidDistance;

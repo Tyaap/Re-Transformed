@@ -115,6 +115,10 @@ void WeaponObject_Firework::AddEffects(const WeaponLaunchProperties&)
 {
 	using namespace SlSimdMath;
 	WeaponObject* const weapon = m_pWeapon;
+	if (weapon == 0)  // not in the original: the test (made only further down)
+	{
+		return;
+	}
 	{
 		const SePtr<SeNodeBase> node = weapon->GetSceneNode(0);
 		m_pRocketNode = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(node.Get()));
@@ -146,7 +150,7 @@ void WeaponObject_Firework::AddEffects(const WeaponLaunchProperties&)
 	if (effects.Get() != 0)
 	{
 		WeaponHelpers::CreateParticleSystem(m_pParticles, GameEffectHash_FireworkTRAIL_01, effects, weapon->m_age);
-		if (m_pParticles != 0 && m_pParticles->IsValid())
+		if (m_pParticles != 0 && m_pParticles->IsValid() && m_pRocketNode.Get() != 0)  // not in the original: the rocket's test
 		{
 			const SlMatrix4& rocket = m_pRocketNode->m_world;
 			SlMatrix4 world;

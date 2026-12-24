@@ -1192,9 +1192,9 @@ void LightSetInfo::InitLightSetAnims()
 					{
 						continue;
 					}
-					TrackTransitionPair* const markerPair = &list->m_pPairs[j];
-					markerPair->m_startMarker = startList[j].m_distance;
-					markerPair->m_endMarker = endList[k].m_distance;
+					// (the original put the distances in pair j, which is another one once a start has been skipped)
+					slot->m_startMarker = startList[j].m_distance;
+					slot->m_endMarker = endList[k].m_distance;
 					SeNodeBase* const from = startList[j].m_pNode;
 					SeNodeBase* const to = endList[k].m_pNode;
 					if (from == 0 || to == 0)

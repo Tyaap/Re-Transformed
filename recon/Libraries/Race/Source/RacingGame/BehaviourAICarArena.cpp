@@ -240,12 +240,15 @@ void BehaviourAICarArena::UpdateSteeringTarget()
 		break;
 	}
 	}
-	SlVector4 target;
+	SlVector4 target = position;  // not in the original: unset with no target
 	if (racer->m_targetKind == ArenaTarget_Racer)
 	{
 		const int index = static_cast<int>(racer->m_targetRacer);
 		Racer* const other = (RaceHandler::m_ppCar == 0 || index < 0 || RaceHandler::m_iNumCarsInRace <= index) ? 0 : RaceHandler::m_ppCar[index];
-		target = SlVec(other->GetPhysPosition());
+		if (other != 0)  // not in the original: the test
+		{
+			target = SlVec(other->GetPhysPosition());
+		}
 	}
 	else if (racer->m_targetKind == ArenaTarget_Point)
 	{

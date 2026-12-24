@@ -283,19 +283,28 @@ void GenericWeaponEffectSlot::Stop()
 	switch (kind)
 	{
 	case kKind_Model:
-		effect->m_linger = 2.0f;
+		if (effect != 0)  // not in the original: the tests in this switch (one of the effect and the node may be missing)
+		{
+			effect->m_linger = 2.0f;
+		}
 		break;
 	case kKind_ParticleSystem:
 	{
 		GameEffectParticleSystem* system = static_cast<GameEffectParticleSystem*>(effect);
-		WeaponHelpers::StopParticleSystem(system);
+		if (system != 0)
+		{
+			WeaponHelpers::StopParticleSystem(system);
+		}
 		break;
 	}
 	case kKind_PolyTrail:
 	{
 		const SePtr<SeInstanceNodeVapourTrail> trail(static_cast<SeInstanceNodeVapourTrail*>(GetNode().Get()));
-		trail->Stop();
-		trail->m_lingerTime = 2.0f;
+		if (trail != 0)
+		{
+			trail->Stop();
+			trail->m_lingerTime = 2.0f;
+		}
 		break;
 	}
 	}

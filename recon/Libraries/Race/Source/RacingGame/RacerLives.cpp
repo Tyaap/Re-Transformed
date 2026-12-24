@@ -164,7 +164,7 @@ void RacerLives::UpdatePanicStatus()
 		{
 			other = RaceHandler::m_ppCar[i];
 		}
-		if (other == m_pRacer)
+		if (other == m_pRacer || other == 0)  // not in the original: the null test
 		{
 			continue;
 		}
@@ -263,7 +263,10 @@ void RacerLives::RemoveAllHearts()
 	{
 		// hide the heart model
 		SeNodeBase* const heart = m_hearts[i].Get();
-		heart->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
+		if (heart != 0)  // not in the original: the test (a heart whose definition is not found stays empty)
+		{
+			heart->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
+		}
 	}
 }
 
@@ -511,7 +514,10 @@ void RacerLives::ShowHearts(unsigned int count)
 	for (unsigned int i = 0; i < count; ++i)
 	{
 		SeNodeBase* const heart = m_hearts[i].Get();
-		heart->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
+		if (heart != 0)  // not in the original: the test
+		{
+			heart->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
+		}
 	}
 }
 

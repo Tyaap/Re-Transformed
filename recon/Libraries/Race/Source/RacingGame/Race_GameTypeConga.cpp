@@ -437,7 +437,10 @@ void Race_GameTypeConga::ResetCounters(int racerIndex, unsigned int release)
 		int& bot = m_chainBots[racerIndex][i];
 		const int index = bot;
 		bot = -1;
-		mask |= 1u << index;
+		if (index >= 0)  // not in the original: the test (an empty place shifted by -1)
+		{
+			mask |= 1u << index;
+		}
 	}
 	int steps = m_pendingDancers[racerIndex] / g_Conga_DancersMultiplier;
 	int multiplier = 1;

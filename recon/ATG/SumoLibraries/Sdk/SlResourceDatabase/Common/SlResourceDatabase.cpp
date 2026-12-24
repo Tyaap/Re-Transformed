@@ -312,11 +312,8 @@ void SlResourceDatabase_UnregisterData(void* data, unsigned int size, void* seco
 					}
 				}
 			}
+			secondData += chunk->m_secondOffset;  // (the original added the next chunk's)
 			chunk = reinterpret_cast<::SlResourceChunk*>(reinterpret_cast<char*>(relocs) + relocs->m_size);
-			if (chunk != end)
-			{
-				secondData += chunk->m_secondOffset;
-			}
 		}
 		if (sync == 0)
 		{

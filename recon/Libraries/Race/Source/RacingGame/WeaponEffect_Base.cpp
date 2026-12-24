@@ -428,6 +428,10 @@ int WeaponEffect_Base::GetCollisionMag(const SlSimdMath::SlVector4&)
 void WeaponEffect_Base::EffectEnabled()
 {
 	using namespace SlSimdMath;
+	if (m_pRacer == 0)  // not in the original: the test (made only further down)
+	{
+		return;
+	}
 	const SlVector4 delta = SlVec(m_origin) - SlVec(m_pRacer->GetPhysPosition());
 	m_hitInfoA = static_cast<unsigned int>(GetCollisionDir(delta));
 	m_hitInfoB = static_cast<unsigned int>(GetCollisionMag(delta));
@@ -447,7 +451,7 @@ void WeaponEffect_Base::EffectEnabled()
 			break;
 		}
 	}
-	if (setup->m_applyPhysicsForce != 0)
+	if (setup != 0 && setup->m_applyPhysicsForce != 0)
 	{
 		ApplyPhysicsForce();
 	}

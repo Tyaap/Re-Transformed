@@ -119,6 +119,10 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 				SeInstanceAnimatorLocatorNode* const locator = route.m_pLocator;
 				const SePtr<SeNodeBase> held(locator->m_pAnimator);
 				SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(held.Get());
+				if (animator == 0)  // not in the original: its matrix was read before the test below
+				{
+					continue;
+				}
 
 				SlMatrix4 world;
 				SlSimdMath::CopyMatrix(world, animator->m_world);

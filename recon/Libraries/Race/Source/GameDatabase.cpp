@@ -1666,7 +1666,7 @@ GPInfo* GameDatabase::GetGP(unsigned int hash)
 
 RacerInfo* GameDatabase::GetRacerFromIndex(unsigned int index)
 {
-	if (index > m_uNumRacers)
+	if (index >= m_uNumRacers)  // (> in the original)
 	{
 		return 0;
 	}

@@ -206,7 +206,8 @@ void GameState_ManageRaceEnd::OnUpdate()
 			{
 				for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 				{
-					if (RaceHandler::GetCar(i)->IsHumanControlled() && !RaceHandler::GetIsFinished(i))
+					Racer* const racer = RaceHandler::GetCar(i);
+					if (racer != 0 && racer->IsHumanControlled() && !RaceHandler::GetIsFinished(i))
 					{
 						return;
 					}

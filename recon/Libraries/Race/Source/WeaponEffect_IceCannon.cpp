@@ -179,8 +179,7 @@ void WeaponEffect_IceCannon::StartStatusParticleEffect(GenHashTable_GameEffectHa
 {
 	const unsigned int effects[3] = { GameEffectHash_SnowStatus_01, GameEffectHash_SnowStatus_02, GameEffectHash_SnowStatus_03 };
 	const unsigned int level = m_frozen - 1;
-	// the original's own bound: level 3 reads one past the three effects
-	if (level <= 3)
+	if (level < 3)  // (<= in the original, one past the three effects)
 	{
 		WeaponEffect_Base::StartStatusParticleEffect(static_cast<GenHashTable_GameEffectHashes>(effects[level]));
 	}

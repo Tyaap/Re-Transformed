@@ -400,7 +400,7 @@ void Race_GameTypeItemCollect::UpdateCurrentPositions(RacePosition* positions)
 	{
 		const Racer* const racer = RaceHandler::m_ppCar == 0 || i < 0 || i >= RaceHandler::m_iNumCarsInRace ? 0 : RaceHandler::m_ppCar[i];
 		positions[i].m_racer = i;
-		positions[i].m_key = static_cast<float>(racer->m_pRacerStats->m_score);
+		positions[i].m_key = racer != 0 ? static_cast<float>(racer->m_pRacerStats->m_score) : 0.0f;  // not in the original: the null test
 	}
 	m_sortAscending = 0;
 	Race_GameTypeBase::UpdateCurrentPositions(positions);

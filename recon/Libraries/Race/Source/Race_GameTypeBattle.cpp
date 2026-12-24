@@ -242,6 +242,12 @@ void Race_GameTypeBattle::UpdateCurrentPositions(RacePosition* positions)
 	for (int i = 0; i < count; ++i)
 	{
 		Racer* const racer = (RaceHandler::m_ppCar == 0 || i < 0 || RaceHandler::m_iNumCarsInRace <= i) ? 0 : RaceHandler::m_ppCar[i];
+		if (racer == 0)  // not in the original: the test
+		{
+			positions[i].m_racer = i;
+			positions[i].m_key = m_scores[i];
+			continue;
+		}
 		float score;
 		if (RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace)
 		{

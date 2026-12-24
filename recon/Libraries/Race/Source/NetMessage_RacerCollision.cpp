@@ -54,6 +54,7 @@ void NetMessage_RacerCollision::Read(SumoNet::NetInPacket& packet)
 
 	unsigned int phantomId = 0;
 	NetCollidable::NetCollidableUID uid;
+	uid.m_value = 0;
 	if (isPhantom)
 	{
 		phantomId = packet.Read(32);
@@ -76,7 +77,7 @@ void NetMessage_RacerCollision::Read(SumoNet::NetInPacket& packet)
 			m_pCollidable = collisionManager->FindCollidableObjectFromUID(static_cast<NetCollidable::ENetCollidableType>(type), uid);
 		}
 
-		if (m_pCollidable == 0)
+		if (m_pCollidable == 0 && !isPhantom)  // not in the original: a phantom has no uid
 		{
 			// UID = per-owner index << 4 | owner. An index below the owner's next free index
 			// has been handed out before, so the object existed and is already gone.

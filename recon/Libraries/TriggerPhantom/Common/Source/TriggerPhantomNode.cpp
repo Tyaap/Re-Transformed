@@ -790,8 +790,9 @@ void TriggerPhantomInstanceNode::SendMessageToRacer(Racer* racer)
 	if (RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace && (racer->m_statusController.m_activeStatusMask & status_Ghost) != 0 && isLeader == 0)
 	{
 		// the leader's stats are read before either distance
-		RacerStats* const leaderStats = (RaceHandler::m_ppCar != 0 && 0 <= leader && leader < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[leader] : 0)->m_pRacerStats;
-		if (stats->GetCurrentTrackDistance(1) > leaderStats->GetCurrentTrackDistance(1))
+		Racer* const leaderRacer = RaceHandler::m_ppCar != 0 && 0 <= leader && leader < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[leader] : 0;
+		RacerStats* const leaderStats = leaderRacer != 0 ? leaderRacer->m_pRacerStats : 0;  // not in the original: the null tests
+		if (leaderStats != 0 && stats->GetCurrentTrackDistance(1) > leaderStats->GetCurrentTrackDistance(1))
 		{
 			isLeader = 1;
 		}

@@ -305,7 +305,8 @@ void SAPEndPointArray::InsertManySpaces(int count, const unsigned int* positions
 		GrowTo(m_capacity * 2);
 	}
 	// from the top down: an endpoint moves up by the number of slots opened below its new place
-	for (unsigned int i = m_count - count - 1; i >= positions[0]; --i)
+	// (not in the original: the test before the step down, for a place of 0 and an empty axis)
+	for (unsigned int i = m_count - count; i-- > positions[0]; )
 	{
 		while (count > 0 && i == positions[count - 1] - count)
 		{

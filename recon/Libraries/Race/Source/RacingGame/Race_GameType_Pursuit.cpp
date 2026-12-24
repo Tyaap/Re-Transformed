@@ -322,7 +322,7 @@ void Race_GameTypePursuit::ReadWeaponWaves(Worksheet* worksheet)
 		const unsigned int level = index + 1;
 		Column* column = worksheet->GetColumnByIndex(0);
 		sprintf_s(roundsName, sizeof(roundsName), "level%d_rounds", level);
-		unsigned int rounds = column->GetInt(roundsName, 0);
+		unsigned int rounds = column != 0 ? column->GetInt(roundsName, 0) : 0;  // not in the original: the null test
 		if (rounds > kMaxRounds)
 		{
 			rounds = kMaxRounds;
@@ -537,7 +537,10 @@ void Race_GameTypePursuit::ApplyRacerSlowdown(unsigned int racer, SlowdownSeveri
 	{
 		car = RaceHandler::m_ppCar[racer];
 	}
-	car->StartRacerSlowDown(severity, 0, SlowdownOriginator_None);
+	if (car != 0)  // not in the original: the test
+	{
+		car->StartRacerSlowDown(severity, 0, SlowdownOriginator_None);
+	}
 }
 
 // WeaponNetMessage replays a remote pursuit attack by its weapon type (the tuning words): a mine at the launch position
@@ -946,7 +949,7 @@ void Race_GameTypePursuit::Completed(int)
 			}
 		}
 		SlDebugPrintfNoLevel("Adding Racer %u finisher. Completed().\n", i);
-		if (m_vehicle.m_dRCMode != 0 && racer->IsDRCPlayer())
+		if (m_vehicle.m_dRCMode != 0 && racer != 0 && racer->IsDRCPlayer())  // not in the original: the null test
 		{
 			RaceHandler::AddFinisher(i, m_succeeded != 0 ? eFinishReason_Failed : eFinishReason_Finished);
 		}

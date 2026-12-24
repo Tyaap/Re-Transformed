@@ -133,12 +133,12 @@ struct AABBTreeStack
 
 AABBTreeStack sAABBTreeStack;  // 0x00EC0338
 
-// The group visit's leaf quads, a ring of quad indices (names guessed).
-struct QuadRing
+// The group visit's leaf quads (names guessed). Not in the original: a list, visited each time it is full. The
+// original's ring had no test for full: more quads than it holds wrote over the first ones, or made it look empty.
+struct QuadList
 {
 	int m_quads[256];
-	unsigned int m_head;
-	unsigned int m_tail;
+	unsigned int m_count;
 };
 }
 
@@ -220,7 +220,7 @@ bool Water13Visitors::SimulationVisitor::VisitSimulation(Water13Simulation* simu
 }
 
 // The group's visit: the leaf quads whose bounds meet the points' bounds (in the simulation's space)
-// and that the mask allows go into a ring of 256; if any did, every point still to find is moved
+// and that the mask allows go into a list of 256; if any did, every point still to find is moved
 // into the simulation's space (in aligned scratch on the stack), and for each quad in turn each of
 // them dropped onto the quad's plane and, when inside its edges (less 0.1), handed to the quad
 // visitor with its depth and properties; a point the visitor finds is done. True when all are.
@@ -235,103 +235,100 @@ bool Water13Visitors::SimulationGroupVisitor::VisitSimulation(Water13Simulation*
 	const SlVec maxY = SplatY(SlVec(m_boundsMax)) * SlVec(simulation->m_inverseMatrix.r1);
 	const SlVec maxZ = SplatZ(SlVec(m_boundsMax)) * SlVec(simulation->m_inverseMatrix.r2) + SlVec(simulation->m_inverseMatrix.r3);
 	const SlVec boundsMax = maxX + maxY + maxZ;
-	QuadRing ring;
-	ring.m_head = 0;
-	ring.m_tail = 0;
+	QuadList list;
+	SlVector4* local = 0;
 	sAABBTreeStack.Clear();
 	sAABBTreeStack.Push(simulation->m_pQuadTree);
 	do
 	{
-		const Water13SimulationQuadNode* const node = sAABBTreeStack.Pop();
-		if ((MoveMask(CmpLt(boundsMax, SlVec(node->m_min))) & 7) != 0 || (MoveMask(CmpLt(SlVec(node->m_max), boundsMin)) & 7) != 0)
+		list.m_count = 0;
+		while (!sAABBTreeStack.IsEmpty() && list.m_count < 256)
 		{
-			continue;
-		}
-		if (node->m_children[0] == 0 && node->m_children[1] == 0)
-		{
-			if ((simulation->m_pQuads[node->m_quad].m_mask & m_mask) == 0)
+			const Water13SimulationQuadNode* const node = sAABBTreeStack.Pop();
+			if ((MoveMask(CmpLt(boundsMax, SlVec(node->m_min))) & 7) != 0 || (MoveMask(CmpLt(SlVec(node->m_max), boundsMin)) & 7) != 0)
 			{
-				ring.m_quads[ring.m_head] = node->m_quad;
-				unsigned int next = ring.m_head + 1;
-				if (next == 256)
-				{
-					next = 0;
-				}
-				ring.m_head = next;
+				continue;
 			}
-			continue;
+			if (node->m_children[0] == 0 && node->m_children[1] == 0)
+			{
+				if ((simulation->m_pQuads[node->m_quad].m_mask & m_mask) == 0)
+				{
+					list.m_quads[list.m_count++] = node->m_quad;
+				}
+				continue;
+			}
+			if (node->m_children[1] != 0)
+			{
+				sAABBTreeStack.Push(node->m_children[1]);
+			}
+			if (node->m_children[0] != 0)
+			{
+				sAABBTreeStack.Push(node->m_children[0]);
+			}
 		}
-		if (node->m_children[1] != 0)
+		if (list.m_count == 0)
 		{
-			sAABBTreeStack.Push(node->m_children[1]);
+			break;
 		}
-		if (node->m_children[0] != 0)
+		if (local == 0)
 		{
-			sAABBTreeStack.Push(node->m_children[0]);
+			m_pQuadVisitor->m_pSimulation = simulation;
+			local = reinterpret_cast<SlVector4*>((reinterpret_cast<size_t>(_alloca(m_scratchSize)) + 0xF) & ~static_cast<size_t>(0xF));
+			unsigned int index = 0;
+			for (unsigned int bits = m_remaining; bits != 0; bits >>= 1, ++index)
+			{
+				if ((bits & 1) != 0)
+				{
+					const SlVec pointX = SplatX(SlVec(m_pPoints[index])) * SlVec(simulation->m_inverseMatrix.r0);
+					const SlVec pointY = SplatY(SlVec(m_pPoints[index])) * SlVec(simulation->m_inverseMatrix.r1);
+					const SlVec pointZ = SplatZ(SlVec(m_pPoints[index])) * SlVec(simulation->m_inverseMatrix.r2) + SlVec(simulation->m_inverseMatrix.r3);
+					(pointX + pointY + pointZ).Store(local[index]);
+				}
+			}
+		}
+		for (unsigned int q = 0; q < list.m_count; ++q)
+		{
+			const int quadIndex = list.m_quads[q];
+			m_pQuadVisitor->m_pQuad = &simulation->m_pQuads[quadIndex];
+			const Water13SimulationQuad* const quad = m_pQuadVisitor->m_pQuad;
+			unsigned int bit = 1;
+			unsigned int i = 0;
+			for (unsigned int bits = m_remaining; bits != 0; bits >>= 1, ++i, bit = _rotl(bit, 1))
+			{
+				if ((bits & 1) == 0)
+				{
+					continue;
+				}
+				Water13Visitors::QuadVisitorBase* const visitor = m_pQuadVisitor;
+				const SlVec point(local[i]);
+				const SlVec plane(quad->m_plane);
+				const SlVec height = SplatX(Dot4(plane, point) / SplatY(plane));
+				(point - height * SlVec(g_SlVector4_YAxis)).Store(visitor->m_point);
+				SetW(SlVec(m_pQuadVisitor->m_point), SlVec(cOne)).Store(m_pQuadVisitor->m_point);
+				const SlVec dropped(m_pQuadVisitor->m_point);
+				const SlVec d0 = Dot4(dropped, SlVec(quad->m_edges[0]));
+				const SlVec d1 = Dot4(dropped, SlVec(quad->m_edges[1]));
+				const SlVec d2 = Dot4(dropped, SlVec(quad->m_edges[2]));
+				const SlVec d3 = Dot4(dropped, SlVec(quad->m_edges[3]));
+				const SlVec inside = Make4(d0, d1, d2, d3) + SlVec::Splat(0.1f);
+				if ((MoveMask(CmpLe(inside, SlVec(_mm_setzero_ps()))) & 0xF) != 0)
+				{
+					continue;
+				}
+				m_pQuadVisitor->m_localPoint = local[i];
+				m_pQuadVisitor->m_depth = m_pDepths[i];
+				m_pQuadVisitor->m_pProperties = m_ppProperties[i];
+				if (m_pQuadVisitor->Visit())
+				{
+					m_remaining &= ~bit;
+				}
+			}
 		}
 	} while (!sAABBTreeStack.IsEmpty());
-	if (ring.m_head == ring.m_tail)
+	if (local == 0)
 	{
 		return false;
 	}
-
-	m_pQuadVisitor->m_pSimulation = simulation;
-	SlVector4* const local = reinterpret_cast<SlVector4*>((reinterpret_cast<size_t>(_alloca(m_scratchSize)) + 0xF) & ~static_cast<size_t>(0xF));
-	unsigned int index = 0;
-	for (unsigned int bits = m_remaining; bits != 0; bits >>= 1, ++index)
-	{
-		if ((bits & 1) != 0)
-		{
-			const SlVec pointX = SplatX(SlVec(m_pPoints[index])) * SlVec(simulation->m_inverseMatrix.r0);
-			const SlVec pointY = SplatY(SlVec(m_pPoints[index])) * SlVec(simulation->m_inverseMatrix.r1);
-			const SlVec pointZ = SplatZ(SlVec(m_pPoints[index])) * SlVec(simulation->m_inverseMatrix.r2) + SlVec(simulation->m_inverseMatrix.r3);
-			(pointX + pointY + pointZ).Store(local[index]);
-		}
-	}
-	do
-	{
-		const int quadIndex = ring.m_quads[ring.m_tail];
-		unsigned int next = ring.m_tail + 1;
-		if (next == 256)
-		{
-			next = 0;
-		}
-		ring.m_tail = next;
-		m_pQuadVisitor->m_pQuad = &simulation->m_pQuads[quadIndex];
-		const Water13SimulationQuad* const quad = m_pQuadVisitor->m_pQuad;
-		unsigned int bit = 1;
-		unsigned int i = 0;
-		for (unsigned int bits = m_remaining; bits != 0; bits >>= 1, ++i, bit = _rotl(bit, 1))
-		{
-			if ((bits & 1) == 0)
-			{
-				continue;
-			}
-			Water13Visitors::QuadVisitorBase* const visitor = m_pQuadVisitor;
-			const SlVec point(local[i]);
-			const SlVec plane(quad->m_plane);
-			const SlVec height = SplatX(Dot4(plane, point) / SplatY(plane));
-			(point - height * SlVec(g_SlVector4_YAxis)).Store(visitor->m_point);
-			SetW(SlVec(m_pQuadVisitor->m_point), SlVec(cOne)).Store(m_pQuadVisitor->m_point);
-			const SlVec dropped(m_pQuadVisitor->m_point);
-			const SlVec d0 = Dot4(dropped, SlVec(quad->m_edges[0]));
-			const SlVec d1 = Dot4(dropped, SlVec(quad->m_edges[1]));
-			const SlVec d2 = Dot4(dropped, SlVec(quad->m_edges[2]));
-			const SlVec d3 = Dot4(dropped, SlVec(quad->m_edges[3]));
-			const SlVec inside = Make4(d0, d1, d2, d3) + SlVec::Splat(0.1f);
-			if ((MoveMask(CmpLe(inside, SlVec(_mm_setzero_ps()))) & 0xF) != 0)
-			{
-				continue;
-			}
-			m_pQuadVisitor->m_localPoint = local[i];
-			m_pQuadVisitor->m_depth = m_pDepths[i];
-			m_pQuadVisitor->m_pProperties = m_ppProperties[i];
-			if (m_pQuadVisitor->Visit())
-			{
-				m_remaining &= ~bit;
-			}
-		}
-	} while (ring.m_head != ring.m_tail);
 	return m_remaining == 0;
 }
 

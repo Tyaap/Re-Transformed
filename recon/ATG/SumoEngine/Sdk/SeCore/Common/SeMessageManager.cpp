@@ -669,8 +669,12 @@ int SeMessageManager::OnOpen()
 // array storage unless it is not the manager's) and the timed queue
 void SeMessageManager::OnClose()
 {
-	m_pListeners->clear();
-	delete m_pListeners;
+	if (m_pListeners != 0)  // not in the original: the test and the clearing
+	{
+		m_pListeners->clear();
+		delete m_pListeners;
+		m_pListeners = 0;
+	}
 	delete m_pHeap;
 	m_pHeap = 0;
 	delete[] m_pMemory;

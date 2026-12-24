@@ -25,7 +25,10 @@ extern "C"
 			{
 				criHeap_Free(heap, work);
 			}
-			sj->m_interface->m_destroy = criSj_DestroyByHeap;
+			else  // not in the original: the test
+			{
+				sj->m_interface->m_destroy = criSj_DestroyByHeap;
+			}
 		}
 		return sj;
 	}

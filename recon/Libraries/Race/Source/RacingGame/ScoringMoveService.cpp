@@ -1232,7 +1232,7 @@ void ScoringMoveService::OnMsg(Message* message)
 					AddScoringMove(ScoringMove::kMove_ENDING_RACE_LAPLEADER, 1.0f, 1, 0);
 				}
 			}
-			if (stats->GetLapPosition(0) != 0)
+			if (stats != 0 && stats->GetLapPosition(0) != 0)  // not in the original: the null test
 			{
 				AddScoringMove(ScoringMove::kMove_ENDING_RINGRACE_FIRSTFINISH, 1.0f, 8, 0);
 			}
