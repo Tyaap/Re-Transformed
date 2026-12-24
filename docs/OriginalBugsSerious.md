@@ -37,7 +37,7 @@ allocator) needs no fix: in the source both are the same allocator.
 |---|---|
 | Entity visibility | The render thread looks up the window's racer and its view in the live game. It reads no matrices, so nothing can be torn; left. |
 
-The vapour trail and the water's two races are fixed in `enhanced` (part 7).
+The vapour trail, the water's two races and the racing line trackers' lists are fixed in `enhanced` (part 7).
 
 ## 5. Endless loops, division and shifts
 
@@ -237,6 +237,8 @@ known.
 | Shifts by 32 and more | `SumoNetStats_SendNextTest` 0x00484689, `SlInputDevice` |
 | A struct and a pointer go to `%llx` in a log line | `SumoNetVoiceSteam.cpp` 0x004840D0 |
 | The transition's particles are tested by the flip's parent | `WeaponEffect_Flippy::StartTransitionPFX` 0x007D7980 |
+| Trackers write to the navigation data after it is cleaned up: the start lines', the weapon pods', the trigger phantoms' and the entity visibility's are deleted after it. **Seen** crashing our 64-bit build when a track was unloaded; the 32-bit version does not free the data at that point (ed04626; seen in the source only, not checked against the exe) | `TrackManager::~TrackManager` 0x0075DE70, `NavLoader::CleanUpNavData` 0x004E64F0 |
+| The render thread deletes the entity visibility's trackers, changing the trackers' lists with no lock while the main thread may change them (ed04626; seen in the source only, not checked against the exe) | `EntityVisibilityManager::Detach_Task` |
 | Null pointers: 107 places, listed in part 6 | |
 | CRI library: 8 places, listed in part 8 | |
 
