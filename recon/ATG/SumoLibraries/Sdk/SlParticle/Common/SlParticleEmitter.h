@@ -102,4 +102,6 @@ public:
 	// Not in the original (the same): the particles asked of the emitter outright (SpawnFixedNumParticles) since its
 	// last frame step, kept across the step's update, which clears the count before the step's end sends it
 	unsigned int m_frameFixedSpawn;
+	// not in the original: the time the burst still spawns for (Update)
+	float m_burstLeft;
 };
