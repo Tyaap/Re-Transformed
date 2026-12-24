@@ -191,7 +191,8 @@ void cUnlockPopupHelper::StartFocus(unsigned int column, unsigned int row, float
 	}
 	m_focusTime = 0.0f;
 	m_focusLength = 0.5f;
-	ToolSceneManager()->GetObjectState(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
+	// not in the original: the slide (UpdateFocus)
+	SumoToolFrame_StartSlide(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"), m_focusX, m_focusY, m_focusLength);
 }
 
 // moves the grid a step towards its target, or onto it once the time is up
@@ -202,31 +203,15 @@ void cUnlockPopupHelper::UpdateFocus()
 		return;
 	}
 	m_focusTime += SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime;
-	CurrentKeyFrameState* const grid = ToolSceneManager()->GetObjectState(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
+	// not in the original: the slide is the draw group's, placed by its time at each display frame (ST_FramePositions.h)
 	if (m_focusTime >= m_focusLength)
 	{
-		grid->m_x = m_focusX;
-		grid->m_y = m_focusY;
+		SumoToolFrame_EndSlide();
 		m_focusDone = 1;
 	}
 	else
 	{
-		// not in the original: a 60 Hz tick's share of the way left, for a tick's length (the menus update at every tick)
-		const float share = SeTickRate::FractionToTarget(m_focusTime / m_focusLength, SeTickRate::N());
-		m_focusStepX = (grid->m_x - m_focusX) * share;
-		m_focusStepY = (grid->m_y - m_focusY) * share;
-		grid->m_x -= m_focusStepX;
-		grid->m_y -= m_focusStepY;
-	}
-	ToolSceneManager()->GetSumoObject(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"))->UpdateRenderProperties();
-	// not in the original: the slide drawn at each display frame's time, and held on its target once there
-	if (m_focusDone != 0)
-	{
-		SumoToolFrame_Stop(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
-	}
-	else
-	{
-		SumoToolFrame_Track(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
+		SumoToolFrame_Slide(m_focusTime);
 	}
 }
 

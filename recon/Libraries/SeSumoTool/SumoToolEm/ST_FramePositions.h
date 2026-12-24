@@ -23,9 +23,13 @@ enum SumoToolFrameParts
 // the object's state, as the HUD code has just set it this tick, follows the frame's time
 void SumoToolFrame_Track(unsigned int hash, unsigned int parts = SumoToolFrame_Position);
 
-// the object's state is no longer followed: shown as the code has just set it (a slide that has reached its end,
-// which would otherwise be drawn carried on past it)
-void SumoToolFrame_Stop(unsigned int hash);
+// A menu's slide of an object from where it is to a target over length seconds (one at a time), in the draw group: each
+// display frame places the object by the slide's time at that frame. The menu starts it, then gives the slide's time
+// (seconds from its start) at each of its updates, which places the object for that tick; a slide not given its time in
+// the newest tick stands still. EndSlide puts the object on the target.
+void SumoToolFrame_StartSlide(unsigned int hash, float targetX, float targetY, float length);
+void SumoToolFrame_Slide(float elapsed);
+void SumoToolFrame_EndSlide();
 
 // the frame the HUD code has just held the object at this tick (SetObjectKeyframeByHash, a bar or a marker set from a
 // value), and the frames of the objects in it, follow the frame's time

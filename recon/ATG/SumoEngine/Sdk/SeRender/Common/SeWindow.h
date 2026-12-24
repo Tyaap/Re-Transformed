@@ -47,6 +47,9 @@ void SeWindowManager_SnapTree(SeGraphNode* root);
 // interpolation with the frame's time past the last 60 Hz tick (negative when behind it); 0 for none
 extern void (*g_SeWindowManager_GameFrame)(float offset);
 void SeWindowManager_SnapCameraNode(const SeInstanceCameraNode* camera);
+// Not in the original: the camera's change in this tick is a move, blended however far it goes (a fast zoom: over 10 m
+// in a tick is otherwise taken for a cut)
+void SeWindowManager_CameraMoves(const SeInstanceCameraNode* camera);
 // Not in the original: the camera of a window as this display frame draws it (the blend the frame's interpolation sent:
 // its world, view, projection and view-projection, built as SeInstanceCameraNode::BuildCameraMatrices builds them),
 // for markers placed over what is drawn; false when the frame sent the window none (its camera is drawn as the tick

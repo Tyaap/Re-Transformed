@@ -487,6 +487,9 @@ namespace
 		MakeWorld(b, 0.0f, 0, 1, 0, 1, 1, 1, 0, 0, 10.5f);
 		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Snapped);
 		CHECK(SameMatrix(out, b));
+		// known to be a move: blended however far
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out, false, true) == SeInterpolation::BlendResult_Blended);
+		CHECK(Near(out[14], 5.25f, 1e-5f));
 		MakeWorld(b, 0.0f, 0, 1, 0, 1, 1, 1, 0, 0, 9.5f);
 		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Blended);
 		MakeWorld(b, 1.7f, 0, 1, 0, 1, 1, 1, 0, 0, 0);    // 97 degrees

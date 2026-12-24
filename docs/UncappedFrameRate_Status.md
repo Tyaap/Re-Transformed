@@ -474,6 +474,18 @@ and that need no input to run. It runs at each display frame by the time that fr
   The node's update keeps the markers' bookkeeping (`SumoToolFrame_ReadAll`, the frame tick). The HUD's held frames
   keep their shift from the 60 Hz tick (`SumoToolHeld_Shift`). With `SART_HUDFRAME=0`, and as the tick loop closes,
   the node's update steps them as the original.
+- The menus' own slide of an object, the World Tour event grid's (between events, and to an unlocked event), is in
+  the draw group too (2026-12-24): `SumoToolFrame_StartSlide` / `Slide` / `EndSlide` (ST_FramePositions.h) place it
+  by the slide's time at each display frame, on the curve of the original's 60 Hz steps. Before, the menu moved it at
+  each tick while the shift to the frame's time still read it once a 60 Hz tick, so at 240 Hz it jumped back by up to
+  5 px (640 wide) at each 60 Hz tick. The stutter map does not see such a jump: measure an object's place.
+- The menus' camera zoom (`PlayNavigationZoomAnimation`) goes over 10 m in a tick, which the camera's blend took for
+  a cut: `SeWindowManager_CameraMoves` marks the tick's change as a move. Backwards it starts at the animation's end;
+  the original's first tick showed the wide shot.
+- Menu sweep in `sim60_144` (what moves only at ticks stands out): World Tour, Grand Prix, Time Attack, Single Race,
+  local Custom Game, options, licence and stickers, loading, race end, reward, World Tour options. Nothing else is
+  tick-only but the credits, a movie. Known from the code, not seen moving: the XP bar's fill
+  (`GameStateShowRewardEarned.cpp`) and the fruit machine's third reel (`cFrontEndManager.cpp`) are set at each tick.
 
 ### The scene nodes (2026-12-15)
 

@@ -91,6 +91,12 @@ struct c3dManagerSetTextureTaskData
 	SlTexture* m_pTexture;
 };
 
+// Not in the original: the zoom (PlayNavigationZoomAnimation) last started, the tick it started at and whether it was
+// playing at the last update (c3dManager::Update)
+static const SeInstanceAnimationStreamNode* g_c3dManager_zoomStream = 0;
+static unsigned int g_c3dManager_zoomTick = 0;
+static bool g_c3dManager_zoomPlayed = false;
+
 // an asset's island audio: its event instance, the fade towards silence (0 for the island nearest
 // the listener) and the obstruction last given to the sound engine
 struct c3dManagerAssetAudio
@@ -1356,7 +1362,12 @@ void c3dManager::OnMapMaterialSlots(SlRenderContext& context, void* data)
 // the close-up of the front end's shot camera
 void c3dManager::PlayNavigationZoomAnimation(bool reverse)
 {
-	PlayCameraAnimation("se_entity_frontend_shotcam", "se_animator_frontend_shotcam", "se_camera_frontend_shotcam", "closeup", reverse, false);
+	// not in the original: backwards, from the animation's end (it began at time 0, which showed the wide shot for a tick
+	// before the first step back wrapped it to the end)
+	PlayCameraAnimation("se_entity_frontend_shotcam", "se_animator_frontend_shotcam", "se_camera_frontend_shotcam", "closeup", reverse, !reverse);
+	g_c3dManager_zoomStream = m_pCameraStream;
+	g_c3dManager_zoomTick = SeTickRate::g_simTick;
+	g_c3dManager_zoomPlayed = true;
 }
 
 void c3dManager::OnSetMaterial(SlRenderContext& context, void* data)
@@ -1658,6 +1669,21 @@ void c3dManager::PlayCameraAnimation(const char* entity, const char* animator, c
 void c3dManager::Update()
 {
 	m_pCamera->Update(0.0f);
+	// not in the original: the zoom moves the camera over 10 m in a tick, which the display frames' blend would take for a
+	// cut and step at the ticks. Its first tick can be a cut to its start; its last is a tick after it stopped playing.
+	if (g_c3dManager_zoomStream != 0 && g_c3dManager_zoomStream != m_pCameraStream)
+	{
+		g_c3dManager_zoomStream = 0;  // another camera animation
+	}
+	if (g_c3dManager_zoomStream != 0 && SeTickRate::g_simTick != g_c3dManager_zoomTick)
+	{
+		const bool playing = m_pCameraStream->m_playing != 0;
+		if (playing || g_c3dManager_zoomPlayed)
+		{
+			SeWindowManager_CameraMoves(SeWindowManager::GetDefaultWindow()->m_pCamera.Get());
+		}
+		g_c3dManager_zoomPlayed = playing;
+	}
 	UpdateIslandCamera();
 	UpdateIslandAudio();
 }

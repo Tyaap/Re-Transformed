@@ -286,71 +286,23 @@ void cWorldTourSelectEvent::Update2dMove()
 		return;
 	}
 	m_time = SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime + m_time;
-	CurrentKeyFrameState* const state = ToolSceneManager()->GetObjectState(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
-	// not in the original: each step is a share of the way left, a 60 Hz tick's, for a tick's length (the menus update at
-	// every tick)
-	const float n = SeTickRate::N();
+	// not in the original: the original moved the grid a share of the way left at each 60 Hz tick here; the slide is the
+	// draw group's, placed by its time at each display frame (ST_FramePositions.h)
 	if ((m_twoStages == 0 && m_time >= m_firstTime) || (m_twoStages != 0 && m_time >= m_secondTime && m_secondStage != 0))
 	{
-		state->m_x = m_targetX;
-		state->m_y = m_targetY;
+		SumoToolFrame_EndSlide();
 		m_moveFinished = 1;
+		return;
 	}
-	else if (m_twoStages == 0)
+	if (m_twoStages != 0 && m_secondStage == 0 && m_time >= m_firstTime)
 	{
-		// a straight slide: the rest of the way over the rest of the time
-		m_stepX = (state->m_x - m_targetX) * SeTickRate::FractionToTarget(m_time / m_firstTime, n);
-		m_stepY = (state->m_y - m_targetY) * SeTickRate::FractionToTarget(m_time / m_firstTime, n);
-		state->m_x = state->m_x - m_stepX;
-		state->m_y = state->m_y - m_stepY;
+		// the second stage: across the direction
+		m_secondStage = 1;
+		m_time = 0.0f;
+		SumoToolFrame_EndSlide();
+		SumoToolFrame_StartSlide(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"), m_targetX, m_targetY, m_secondTime);
 	}
-	else
-	{
-		m_stepX = (state->m_x - m_targetX) * SeTickRate::FractionToTarget(m_time / m_firstTime, n);
-		m_stepY = (state->m_y - m_targetY) * SeTickRate::FractionToTarget(m_time / m_firstTime, n);
-		if (m_time < m_firstTime && m_secondStage == 0)
-		{
-			// the first stage: along the direction
-			if (m_direction == WTBaseNodeInfo::kLink_Up || m_direction == WTBaseNodeInfo::kLink_Down)
-			{
-				state->m_y = state->m_y - m_stepY;
-			}
-			else
-			{
-				state->m_x = state->m_x - m_stepX;
-			}
-		}
-		else
-		{
-			// the second stage: across the direction
-			if (m_secondStage == 0)
-			{
-				m_secondStage = 1;
-				m_time = 0.0f;
-			}
-			m_stepX = (state->m_x - m_targetX) * SeTickRate::FractionToTarget(m_time / m_secondTime, n);
-			m_stepY = (state->m_y - m_targetY) * SeTickRate::FractionToTarget(m_time / m_secondTime, n);
-			if (m_direction == WTBaseNodeInfo::kLink_Up || m_direction == WTBaseNodeInfo::kLink_Down)
-			{
-				state->m_x = state->m_x - m_stepX;
-			}
-			else
-			{
-				state->m_y = state->m_y - m_stepY;
-			}
-		}
-	}
-	CObjectEntry* const entry = ToolSceneManager()->GetSumoObject(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
-	entry->UpdateRenderProperties();
-	// not in the original: the slide drawn at each display frame's time, and held on its target once there
-	if (m_moveFinished != 0)
-	{
-		SumoToolFrame_Stop(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
-	}
-	else
-	{
-		SumoToolFrame_Track(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"));
-	}
+	SumoToolFrame_Slide(m_time);
 }
 
 void cWorldTourSelectEvent::ClearData()
@@ -2048,6 +2000,10 @@ void cWorldTourSelectEvent::Trigger2dMove(unsigned int direction)
 		m_firstTime = 0.25f;
 		m_secondTime = 0.25f;
 	}
+	// not in the original: the slide (Update2dMove); the first of two stages goes along the direction only
+	const bool vertical = direction == WTBaseNodeInfo::kLink_Up || direction == WTBaseNodeInfo::kLink_Down;
+	SumoToolFrame_StartSlide(Hash("EVENT_SELECT_NEW\\GRID_CONTROLLER_GROUP"), m_twoStages != 0 && vertical ? controller->m_x : m_targetX,
+		m_twoStages != 0 && !vertical ? controller->m_y : m_targetY, m_firstTime);
 }
 
 void cWorldTourSelectEvent::Update()

@@ -651,6 +651,7 @@ namespace
 		// intro's, physics stopped), so it moves on through the tick as it does at 60 Hz
 		unsigned int m_seenTick;
 		unsigned int m_span;
+		unsigned int m_moves;  // SeWindowManager_CameraMoves: the last tick's change is a move, however far
 		// the window's clock at its last two ticks, and the last (SeWindowNode::OnUpdate). Doubles: a tick's
 		// step is lost in a float after some hours
 		double m_prevTime;
@@ -660,6 +661,8 @@ namespace
 
 	const unsigned int kSeWindowCameraBlendCount = 8;
 	SeWindowCameraBlend g_SeWindow_CameraBlend[kSeWindowCameraBlendCount];
+	const SeInstanceCameraNode* g_SeWindow_movingCamera = 0;  // SeWindowManager_CameraMoves: the camera, and the tick
+	unsigned int g_SeWindow_movingTick = 0;
 
 	// each window's camera as the display frame being built draws it (SeWindowManager_FrameCamera): set as the blend is
 	// sent, for the frame numbered m_frame (SeTickRate::g_frameSerial once the frame's interpolation has counted it)
@@ -765,6 +768,7 @@ namespace
 			++SeTickRate::g_statCamSnaps;
 		}
 		blend->m_snapPending = 0;
+		blend->m_moves = camera == g_SeWindow_movingCamera && tick == g_SeWindow_movingTick ? 1u : 0u;
 		if (blend->m_tick != tick || snap)
 		{
 			SlSimdMath::CopyMatrix(blend->m_prevWorld, blend->m_currWorld);
@@ -794,7 +798,7 @@ namespace
 	{
 		SlSimdMath::SlMatrix4 world;
 		float* const worldFloats = &world.row[0].X();
-		if (SeInterpolation::BlendWorld(&blend.m_prevWorld.row[0].X(), &blend.m_currWorld.row[0].X(), alpha, worldFloats) ==
+		if (SeInterpolation::BlendWorld(&blend.m_prevWorld.row[0].X(), &blend.m_currWorld.row[0].X(), alpha, worldFloats, false, blend.m_moves != 0) ==
 			SeInterpolation::BlendResult_Snapped)
 		{
 			// a cut on the same camera (a trackside shot changing): the new shot's lens at once too
@@ -917,6 +921,12 @@ void SeWindowManager_SnapTree(SeGraphNode* root)
 	{
 		SeWindowManager_SnapTree(child);
 	}
+}
+
+void SeWindowManager_CameraMoves(const SeInstanceCameraNode* camera)
+{
+	g_SeWindow_movingCamera = camera;
+	g_SeWindow_movingTick = SeTickRate::g_simTick;
 }
 
 void SeWindowManager_SnapCameraNode(const SeInstanceCameraNode* camera)

@@ -199,8 +199,9 @@ namespace SeInterpolation
 	// radians a tick, which no blend can follow) on something that moves smoothly, and the rotation is the newest
 	// tick's while the position and shape still blend, so the part stays on its blended car. The newest, not the
 	// nearer: the rotation then steps once a tick, as the original showed it, and not halfway through the tick
-	// (where it would change with the frame: a flicker).
-	inline BlendResult BlendWorld(const float* prev, const float* curr, float alpha, float* out, bool holdSpin = false)
+	// (where it would change with the frame: a flicker). moves: known to be a move however far it goes in a tick (a
+	// camera's fast zoom), so the distance does not snap it.
+	inline BlendResult BlendWorld(const float* prev, const float* curr, float alpha, float* out, bool holdSpin = false, bool moves = false)
 	{
 		if (alpha >= 1.0f || memcmp(prev, curr, 16 * sizeof(float)) == 0)
 		{
@@ -212,7 +213,7 @@ namespace SeInterpolation
 			alpha = 0.0f;
 		}
 		const float dx = curr[12] - prev[12], dy = curr[13] - prev[13], dz = curr[14] - prev[14];
-		if (!(dx * dx + dy * dy + dz * dz <= kSnapDistance * kSnapDistance))
+		if (!moves && !(dx * dx + dy * dy + dz * dz <= kSnapDistance * kSnapDistance))
 		{
 			memcpy(out, curr, 16 * sizeof(float));
 			return BlendResult_Snapped;
