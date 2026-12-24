@@ -38,4 +38,5 @@ public:
 	SePtr<SeInstanceEntityNode> m_pSmallSplashEntity; // +0xB0
 	SePtr<SeInstanceEntityNode> m_pSplashEntity; // +0xB8
 	SePtr<SeInstanceTransformNode> m_sprayNodes[2]; // +0xC0
+	unsigned int m_ripplePlaced[2]; // not in the original: the ripple was placed by the last update
 };

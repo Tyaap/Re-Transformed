@@ -7,6 +7,7 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeParticle/Common/SeParticleSystem.h"
+#include "SeRender/Common/SeWindow.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeClockManager.h"
@@ -106,6 +107,12 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 				{
 					if (alive == 0)
 					{
+						if (near == 0)
+						{
+							// uncapped (not in the original game): the last sparks are gone and these are at another
+							// point of the car: drawn there at once, not slid across to it
+							SeWindowManager_SnapTree(m_pParticleInstance.Get());
+						}
 						m_contactPosition = contact;
 					}
 					const SlVector4 along = Dot3(SlVec(racer->GetPhysicsBody()->m_velocity.m_linear), SlVec(normal));

@@ -29,6 +29,8 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlRenderAllocator.h"
 #include "SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeWindow.h"
+#include "SeParticle/Common/SeParticleSystem.h"
 #include "VehicleAudioTweaks.h"
 #include "SeCore/Common/SeTickRate.h"
 #include <new>
@@ -153,6 +155,12 @@ void GameEffectBoat::Update(float dt)
 					const SlSimdMath::SlVec lift = SlSimdMath::ConstantAt(&kRippleLift);
 					lift.Store(points[at]);
 					(lift * SlSimdMath::SlVec(g_SlVector4_YAxis) + water->m_surface).Store(points[at]);
+					if (m_ripplePlaced[i] == 0)
+					{
+						// uncapped (not in the original game): it stayed where it was last placed; drawn at the boat at
+						// once, not slid there
+						SeWindowManager_SnapTree(m_pRipples[i]->GetSystem()->Get());
+					}
 					m_pRipples[i]->SetParticleSystemWorldTransform(points[at], 0);
 					placed = true;
 				}
@@ -167,6 +175,7 @@ void GameEffectBoat::Update(float dt)
 		{
 			m_pRipples[i]->SetSpawnModifier(*m_pRipples[i]->GetSystem(), 0.0f, -1);
 		}
+		m_ripplePlaced[i] = placed ? 1 : 0;
 	}
 }
 
@@ -175,6 +184,8 @@ void GameEffectBoat::Update(float dt)
 // render thread.
 void GameEffectBoat::ToggleBoatEffects(unsigned int on)
 {
+	m_ripplePlaced[0] = 0;
+	m_ripplePlaced[1] = 0;
 	if (on == 0)
 	{
 		if (m_pExhaust != 0)
@@ -276,6 +287,8 @@ GameEffectBoat::GameEffectBoat()
 	m_pWaterTrail = 0;
 	m_pRipples[0] = 0;
 	m_pRipples[1] = 0;
+	m_ripplePlaced[0] = 0;
+	m_ripplePlaced[1] = 0;
 	m_pSmallSplashEntity = static_cast<SeInstanceEntityNode*>(0);
 	m_pSplashEntity = static_cast<SeInstanceEntityNode*>(0);
 	m_airTime = 0.0f;
