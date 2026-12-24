@@ -101,6 +101,7 @@ public:
 	NavRacingLineTracker* m_pNext; // +0x1C4
 
 	static void ClearRandomSearchRequestCount();
+	static void DetachAll();  // not in the original
 	static NavRacingLineTracker* ms_pGlobalList;  // 0x00E9AA08
 	static int ms_iTrackers;  // 0x00E9AA0C
 	static int ms_iRandomSearchRequests;  // 0x00E9AA10

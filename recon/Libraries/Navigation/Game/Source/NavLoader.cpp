@@ -3,6 +3,7 @@
 #include "SlCore/Common/SlDebug.h"
 #include "NavLoader.h"
 #include "Navigation.h"
+#include "NavRacingLineTracker.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlFile/Common/SlHeapAllocator.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
@@ -43,6 +44,7 @@ void NavLoader::SetupNavData(void* data, unsigned int size)
 
 void NavLoader::CleanUpNavData()
 {
+	NavRacingLineTracker::DetachAll();  // not in the original
 	NavFileHandle* const file = m_pFile;
 	if (file != 0)
 	{

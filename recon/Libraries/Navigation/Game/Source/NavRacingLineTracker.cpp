@@ -12,6 +12,7 @@
 #include "Libraries/Navigation/Common/Source/SplineCatmullRom.h"
 #include <float.h>
 #include <math.h>
+#include <mutex>
 
 const unsigned int kNavRandom_DefaultSeed = 5489;                            // the twister's usual seed
 
@@ -22,6 +23,10 @@ namespace
 
 	const int kMaxRandomSearches = 99999;
 	const int kMaxCandidates = 128;
+
+	// Not in the original: the global list and the links' and spatial groups' lists are changed by the main thread and by
+	// the render thread (EntityVisibilityManager deletes its trackers there).
+	std::mutex g_listMutex;
 }
 
 NavRacingLineTracker* NavRacingLineTracker::ms_pGlobalList;  // 0x00E9AA08
@@ -77,7 +82,6 @@ NavRacingLineTracker::NavRacingLineTracker()
 	m_ignoreFlags[2] = kIgnore_None;
 	m_ignoreFlags[3] = kIgnore_None;
 	m_ignoreTimers[4] = 0.0f;
-	++ms_iTrackers;
 	m_ignoreTimers[5] = 0.0f;
 	m_ignoreTimers[6] = 0.0f;
 	m_ignoreFlags[4] = kIgnore_None;
@@ -86,10 +90,12 @@ NavRacingLineTracker::NavRacingLineTracker()
 	m_ignoreFlags[6] = kIgnore_None;
 	m_ignoreFlags[7] = kIgnore_None;
 	m_unknownD8 = 0;
-	m_pNext = ms_pGlobalList;
-	ms_pGlobalList = this;
 	m_fixedSegment = 0xFFFFFFFF;
 	m_fixedLimitSearch = 0;
+	const std::lock_guard<std::mutex> lock(g_listMutex);
+	++ms_iTrackers;
+	m_pNext = ms_pGlobalList;
+	ms_pGlobalList = this;
 }
 
 NavRacingLineTracker::~NavRacingLineTracker()
@@ -101,23 +107,46 @@ NavRacingLineTracker::~NavRacingLineTracker()
 
 void NavRacingLineTracker::RemoveFromToGlobalList()
 {
-	NavRacingLineTracker* tracker = ms_pGlobalList;
-	if (tracker == 0)
+	const std::lock_guard<std::mutex> lock(g_listMutex);
+	// (the original put this tracker's successor at the head, which dropped every tracker ahead of it from the list)
+	for (NavRacingLineTracker** next = &ms_pGlobalList; *next != 0; next = &(*next)->m_pNext)
 	{
-		return;
-	}
-	while (tracker != this)
-	{
-		tracker = tracker->m_pNext;
-		if (tracker == 0)
+		if (*next == this)
 		{
+			*next = m_pNext;
+			--ms_iTrackers;
+			m_pNext = 0;
 			return;
 		}
 	}
-	// (the head is replaced by this tracker's successor)
-	ms_pGlobalList = m_pNext;
-	--ms_iTrackers;
-	m_pNext = 0;
+}
+
+// Not in the original: every tracker taken off the navigation data, which is about to be freed. The track's, the
+// weapon pods', the trigger phantoms' and the entity visibility's trackers are deleted after it, and each would write
+// to its link and spatial group there.
+void NavRacingLineTracker::DetachAll()
+{
+	const std::lock_guard<std::mutex> lock(g_listMutex);
+	for (NavRacingLineTracker* tracker = ms_pGlobalList; tracker != 0; tracker = tracker->m_pNext)
+	{
+		if (tracker->m_location.m_pLink != 0)
+		{
+			tracker->m_location.m_pLink->m_pFirstTracker = 0;
+		}
+		if (tracker->m_pSpatialGroup != 0)
+		{
+			tracker->m_pSpatialGroup->m_pFirstTracker = 0;
+		}
+		tracker->m_pPrevInLink = 0;
+		tracker->m_pNextInLink = 0;
+		tracker->m_pPrevInGroup = 0;
+		tracker->m_pNextInGroup = 0;
+		tracker->m_pSpatialGroup = 0;
+		tracker->m_location.Clear();
+		tracker->m_lastLocation.Clear();
+		tracker->m_pFixedLine = 0;
+		tracker->m_pLastLine = 0;
+	}
 }
 
 void NavRacingLineTracker::Reset()
@@ -617,6 +646,7 @@ float NavRacingLineTracker::GetTrackDistTo(float target) const
 
 void NavRacingLineTracker::RemoveTrackerFromWaypointLink()
 {
+	const std::lock_guard<std::mutex> lock(g_listMutex);
 	if (m_location.m_pLink == 0)
 	{
 		return;
@@ -645,6 +675,7 @@ void NavRacingLineTracker::UpdateWaypointLinkAssociation()
 	{
 		return;
 	}
+	const std::lock_guard<std::mutex> lock(g_listMutex);
 	NavRacingLineTracker*& head = link->m_pFirstTracker;
 	m_pPrevInLink = 0;
 	m_pNextInLink = head;
@@ -658,6 +689,7 @@ void NavRacingLineTracker::UpdateWaypointLinkAssociation()
 
 void NavRacingLineTracker::RemoveTrackerFromSpatialGroup()
 {
+	const std::lock_guard<std::mutex> lock(g_listMutex);
 	if (m_pSpatialGroup == 0)
 	{
 		return;
@@ -690,6 +722,7 @@ void NavRacingLineTracker::UpdateSpatialGroupAssociation()
 	{
 		return;
 	}
+	const std::lock_guard<std::mutex> lock(g_listMutex);
 	NavRacingLineTracker*& head = group->m_pFirstTracker;
 	m_pPrevInGroup = 0;
 	m_pNextInGroup = head;
