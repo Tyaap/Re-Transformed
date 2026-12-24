@@ -177,7 +177,7 @@ void SeInstanceTransformNode::OnAddedToGraphInternal()
 			break;
 		}
 	}
-	m_nodeFlags |= SeNodeBaseFlag_Transform;
+	SetFlagBits(SeNodeBaseFlag_Transform);
 	m_editFlags |= 0x20000000;
 	OnAddedToGraph();
 	const unsigned int parentInGraph = (GetParent().Get() != 0 && (GetParent()->m_nodeFlags & SeNodeBaseFlag_Transform) != 0) ? 1u : 0u;

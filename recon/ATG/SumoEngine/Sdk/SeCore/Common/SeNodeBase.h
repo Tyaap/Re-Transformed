@@ -210,6 +210,14 @@ public:
 	static void ResolveNodes();  // 0x00500EE0
 	void FinishInstance();  // 0x00501030
 	void OnRefCount0();  // 0x005011A0
+	// Not in the original (plain reads and writes): the flags changed in one step, the only way they may be written once
+	// a node is made. While a file loads, the render thread registers its nodes and the main thread's cache rebuild flags
+	// them; a write that came between the other's read and write was lost. A node that lost its registered flag stayed
+	// in its manager's map when its file was unloaded, and the next search of the map crashed. ExchangeFlags returns
+	// whether the flags were still "from"; the others change only the bits given.
+	bool ExchangeFlags(unsigned int from, unsigned int to);
+	void SetFlagBits(unsigned int bits);
+	void ClearFlagBits(unsigned int bits);
 	SeExtraData* GetExtraData(unsigned int, int);  // 0x005013F0
 	void AddExtraDataTail(SeExtraData*);  // 0x005027A0
 	SeExtraData* FindExtraData(unsigned int);  // 0x005027E0

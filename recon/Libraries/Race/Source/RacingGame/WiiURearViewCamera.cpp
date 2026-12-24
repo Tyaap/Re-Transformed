@@ -75,7 +75,7 @@ void WiiURearViewCamera::EnsureWindowIsDisabled()
 	}
 	m_windowOn = 0;
 	ms_pDRCWindow->m_bHidden = 1;
-	ms_pDRCWindow->m_nodeFlags &= ~SeNodeBaseFlag_UpdateActive;
+	ms_pDRCWindow->ClearFlagBits(SeNodeBaseFlag_UpdateActive);
 }
 
 SePtr<SeDefinitionMaterialNode> WiiURearViewCamera::GetMaterial() const
@@ -239,7 +239,7 @@ void WiiURearViewCamera::OnUpdate()
 			{
 				m_windowOn = 1;
 				ms_pDRCWindow->m_flags &= 0xFEFFFFFF;
-				ms_pDRCWindow->m_nodeFlags |= SeNodeBaseFlag_UpdateActive;
+				ms_pDRCWindow->SetFlagBits(SeNodeBaseFlag_UpdateActive);
 				if (m_jumboMapHUD != 0)
 				{
 					m_jumboMapHUD->RearViewWindowOn();

@@ -612,7 +612,7 @@ int SeManagerBase::RegisterManagedNode(SeManagedNode* node, SeManagedNodeMap* ma
 	const std::pair<SeManagedNodeMap::iterator, bool> result = map->insert(SeManagedNodeMap::value_type(node->m_uid, node));
 	if (result.first->second == node)
 	{
-		node->m_nodeFlags |= SeNodeBaseFlag_Registered;
+		node->SetFlagBits(SeNodeBaseFlag_Registered);
 	}
 	if (!result.second)
 	{
@@ -643,7 +643,7 @@ int SeManagerBase::UnRegisterManagedNode(SeManagedNode* node, SeManagedNodeMap* 
 	}
 	const unsigned int uid = node->m_uid;
 	map->erase(uid);
-	node->m_nodeFlags &= ~SeNodeBaseFlag_Registered;
+	node->ClearFlagBits(SeNodeBaseFlag_Registered);
 	node->OnUnRegisterNode();
 	return node->m_refCount.Get();
 }

@@ -8,19 +8,49 @@
 
 class SeNodeBase;
 
+inline bool SeNodeBase::ExchangeFlags(unsigned int from, unsigned int to)
+{
+	return InterlockedCompareExchange(reinterpret_cast<volatile long*>(&m_nodeFlags), static_cast<long>(to), static_cast<long>(from)) == static_cast<long>(from);
+}
+
+inline void SeNodeBase::SetFlagBits(unsigned int bits)
+{
+	unsigned int flags;
+	do
+	{
+		flags = m_nodeFlags;
+	} while (!ExchangeFlags(flags, flags | bits));
+}
+
+inline void SeNodeBase::ClearFlagBits(unsigned int bits)
+{
+	unsigned int flags;
+	do
+	{
+		flags = m_nodeFlags;
+	} while (!ExchangeFlags(flags, flags & ~bits));
+}
+
 // the flags with "clear" removed and "set" added; when they change the node system is told
 // (SeNode_OnFlagsChanged), the flags stored and, in edit mode, kept without bit 3.
 inline void SeNodeBase::ModifyNodeBaseFlags(unsigned int set, unsigned int clear)
 {
-	const unsigned int flags = m_nodeFlags;
-	const unsigned int changed = (flags & ~clear) | set;
-	if (flags != changed)
+	for (;;)
 	{
-		SeNode_OnFlagsChanged(this, flags, changed);
-		m_nodeFlags = changed;
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
+		const unsigned int flags = m_nodeFlags;
+		const unsigned int changed = (flags & ~clear) | set;
+		if (flags == changed)
 		{
-			m_editFlags = changed & ~8u;
+			return;
+		}
+		SeNode_OnFlagsChanged(this, flags, changed);
+		if (ExchangeFlags(flags, changed))
+		{
+			if (SeNodeBase::ms_SystemIsInEditMode != 0)
+			{
+				m_editFlags = changed & ~8u;
+			}
+			return;
 		}
 	}
 }

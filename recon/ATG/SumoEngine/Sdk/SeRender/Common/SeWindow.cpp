@@ -490,7 +490,7 @@ void SeWindowManager::OnRender()
 			(flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_RenderActive))) == (SeNodeBaseFlag_Enabled |
 			SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_DisableThisRender))
 		{
-			window->m_nodeFlags |= SeNodeBaseFlag_RenderActive;
+			window->SetFlagBits(SeNodeBaseFlag_RenderActive);
 		}
 		else if (((~flags & SeNodeBaseFlag_DisableThisRender) |
 			(flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender))) != (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender |
@@ -591,7 +591,7 @@ int SeWindowNode::HasScene(SePtr<SeInstanceSceneNode> scene)
 
 int SeWindowNode::OnScheduledForDeletion()
 {
-	m_nodeFlags &= ~SeNodeBaseFlag_RenderActive;
+	ClearFlagBits(SeNodeBaseFlag_RenderActive);
 	SlRenderer::AddRenderTask(this, &SeWindowNode::OnDeleteWindowTask, 0, 0);
 	return SeInstanceNode::OnScheduledForDeletion();
 }

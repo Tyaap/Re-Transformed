@@ -907,13 +907,13 @@ void Cache::DoCleanUpdate()
 						const unsigned int subFlags = sub->m_pNode->m_nodeFlags;
 						if ((subFlags & SeNodeBaseFlag_InUpdateCache) != 0)
 						{
-							sub->m_pNode->m_nodeFlags &= ~SeNodeBaseFlag_InUpdateCache;
+							sub->m_pNode->ClearFlagBits(SeNodeBaseFlag_InUpdateCache);
 							sub->m_uUpdateNodeCount = 0;
 							sub->m_uTransformNodeCount = 0;
 							if ((subFlags & SeNodeBaseFlag_UpdateActive) != 0)
 							{
 								sub->m_pNode->OnDeactivateUpdate();
-								sub->m_pNode->m_nodeFlags &= ~SeNodeBaseFlag_UpdateActive;
+								sub->m_pNode->ClearFlagBits(SeNodeBaseFlag_UpdateActive);
 								dirty.m_tWorldTransform.SetBit(u);
 							}
 						}
@@ -934,14 +934,14 @@ void Cache::DoCleanUpdate()
 					CacheLine& open = lines[index];
 					SeGraphNode* const openNode = open.m_pNode;
 					const unsigned int openFlags = openNode->m_nodeFlags;
-					openNode->m_nodeFlags = openFlags | SeNodeBaseFlag_InUpdateCache;
+					openNode->SetFlagBits(SeNodeBaseFlag_InUpdateCache);
 					if ((openFlags & SeNodeBaseFlag_DisableThisUpdate) == 0)
 					{
 						if ((openFlags & SeNodeBaseFlag_UpdateActive) == 0)
 						{
 							dirty.m_tWorldTransform.SetBit(index);
 							openNode->OnActivateUpdate();
-							openNode->m_nodeFlags |= SeNodeBaseFlag_UpdateActive;
+							openNode->SetFlagBits(SeNodeBaseFlag_UpdateActive);
 							if ((openFlags & SeNodeBaseFlag_NoUpdateCallback) == 0)
 							{
 								Cache::ms_tNodeManipulation1.Insert(openNode);
@@ -966,7 +966,7 @@ void Cache::DoCleanUpdate()
 					else if ((openFlags & SeNodeBaseFlag_UpdateActive) != 0)
 					{
 						openNode->OnDeactivateUpdate();
-						openNode->m_nodeFlags &= ~SeNodeBaseFlag_UpdateActive;
+						openNode->ClearFlagBits(SeNodeBaseFlag_UpdateActive);
 						if (Cache::ms_tNodeManipulation1.IsNext(openNode))
 						{
 							Cache::ms_tNodeManipulation1.Remove(1);
@@ -1104,7 +1104,7 @@ void Cache::DoCleanRender()
 						{
 							dirty.m_tWorldTransform.SetBit(u);
 							node->OnActivateRender();
-							node->m_nodeFlags |= SeNodeBaseFlag_RenderActive;
+							node->SetFlagBits(SeNodeBaseFlag_RenderActive);
 							if ((flags & SeNodeBaseFlag_NoRenderCallback) == 0)
 							{
 								edits.Insert(node);
@@ -1129,7 +1129,7 @@ void Cache::DoCleanRender()
 					else if ((flags & SeNodeBaseFlag_RenderActive) != 0)
 					{
 						node->OnDeactivateRender();
-						node->m_nodeFlags &= ~SeNodeBaseFlag_RenderActive;
+						node->ClearFlagBits(SeNodeBaseFlag_RenderActive);
 						if (edits.IsNext(node))
 						{
 							edits.Remove(1);
@@ -1151,12 +1151,12 @@ void Cache::DoCleanRender()
 						const unsigned int subFlags = subNode->m_nodeFlags;
 						if ((subFlags & SeNodeBaseFlag_InRenderCache) != 0)
 						{
-							subNode->m_nodeFlags = subFlags & ~SeNodeBaseFlag_InRenderCache;
+							subNode->ClearFlagBits(SeNodeBaseFlag_InRenderCache);
 							sub->m_uRenderNodeCount = 0;
 							if ((subFlags & SeNodeBaseFlag_RenderActive) != 0)
 							{
 								subNode->OnDeactivateRender();
-								subNode->m_nodeFlags &= ~SeNodeBaseFlag_RenderActive;
+								subNode->ClearFlagBits(SeNodeBaseFlag_RenderActive);
 							}
 						}
 					}
@@ -1172,7 +1172,7 @@ void Cache::DoCleanRender()
 					const unsigned int index = activate.m_pData[activate.m_uSize - 1];
 					activate.m_uSize -= 2;
 					end = activate.m_pData[activate.m_uSize];
-					lines[index].m_pNode->m_nodeFlags |= SeNodeBaseFlag_InRenderCache;
+					lines[index].m_pNode->SetFlagBits(SeNodeBaseFlag_InRenderCache);
 					u = index + lines[index].m_uLineCount;
 					lines[index].m_uRenderNodeCount = Cache::ms_tNodeManipulation1.GetActiveCount() - lines[index].m_uRenderNodeCount;
 				}
