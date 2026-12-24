@@ -586,7 +586,10 @@ void SeWindowManager::RenderTaskRenderDisplayLists(SlRenderContext& context, voi
 		SlRenderer_Platform::ClearRenderTarget(context, clear);
 		SlRenderer::PopViewport(context);
 	}
-	for (std::list<SePtr<SeWindowNode> >::const_iterator it = ms_pActiveRenderTaskWindows->begin(); it != ms_pActiveRenderTaskWindows->end(); ++it)
+	// not in the original: the test (the list goes when the game closes)
+	static const std::list<SePtr<SeWindowNode> > s_none;
+	const std::list<SePtr<SeWindowNode> >& windows = ms_pActiveRenderTaskWindows != 0 ? *ms_pActiveRenderTaskWindows : s_none;
+	for (std::list<SePtr<SeWindowNode> >::const_iterator it = windows.begin(); it != windows.end(); ++it)
 	{
 		SeWindowNode* const window = it->Get();
 		const unsigned int flags = window->m_nodeFlags;

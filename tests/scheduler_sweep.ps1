@@ -59,7 +59,7 @@ for ($first = 0; $first -lt $points.Count; $first += $PerRun) {
     $env:SART_SEED = "$Seed"
     $env:SART_MODELLEVEL = "2"
     try {
-        $harness = @{ Modes = $mode; Seconds = [int]($batch.Count * $Hold + 15); Race = "0,1"; Window = $Window; SpotChecks = 0 }
+        $harness = @{ Modes = $mode; Seconds = [int]($batch.Count * $Hold + 15); Race = "0,1"; Window = $Window; SpotChecks = 0; NoDlc = $true }
         if ($Players -gt 0) { $harness.Hud = $true; $harness.Players = $Players }
         if ($Exe -ne "") { $harness.Exe = $Exe }
         & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${Label}_run$run.log")

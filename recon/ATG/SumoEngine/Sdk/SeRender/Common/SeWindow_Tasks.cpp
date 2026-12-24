@@ -25,19 +25,28 @@ void SeWindowNode::OnUpdateCameraTask(SlRenderContext&, void* data)
 // reference the queuing side took for it.
 void SeWindowManager::AddActiveWindowHead_Task(SlRenderContext&, void* window)
 {
-	ms_pActiveRenderTaskWindows->push_front(SePtr<SeWindowNode>(static_cast<SeWindowNode*>(window)));
+	if (ms_pActiveRenderTaskWindows != 0)  // not in the original: the test (the list goes when the game closes)
+	{
+		ms_pActiveRenderTaskWindows->push_front(SePtr<SeWindowNode>(static_cast<SeWindowNode*>(window)));
+	}
 	static_cast<SeNodeBase*>(window)->Release();
 }
 
 void SeWindowManager::AddActiveWindow_Task(SlRenderContext&, void* window)
 {
-	ms_pActiveRenderTaskWindows->push_back(SePtr<SeWindowNode>(static_cast<SeWindowNode*>(window)));
+	if (ms_pActiveRenderTaskWindows != 0)  // not in the original: the test (the list goes when the game closes)
+	{
+		ms_pActiveRenderTaskWindows->push_back(SePtr<SeWindowNode>(static_cast<SeWindowNode*>(window)));
+	}
 	static_cast<SeNodeBase*>(window)->Release();
 }
 
 void SeWindowManager::RemoveActiveWindow_Task(SlRenderContext&, void* window)
 {
-	ms_pActiveRenderTaskWindows->remove(SePtr<SeWindowNode>(static_cast<SeWindowNode*>(window)));
+	if (ms_pActiveRenderTaskWindows != 0)  // not in the original: the test (the list goes when the game closes)
+	{
+		ms_pActiveRenderTaskWindows->remove(SePtr<SeWindowNode>(static_cast<SeWindowNode*>(window)));
+	}
 	static_cast<SeNodeBase*>(window)->Release();
 }
 

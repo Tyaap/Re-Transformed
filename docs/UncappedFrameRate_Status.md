@@ -1024,6 +1024,9 @@ the scenes shown). Capture with seconds since the start (`-Race 0 -Menu -Capture
 from about 24.9 s (`-Capture "25.0s,28.0s" -CaptureFrames 150`). `-Cursor` (`SART_TESTCURSOR=1`) moves the mouse cursor round a circle,
 three seconds a turn by the wall clock, in place of the real mouse.
 
+Test runs have the downloaded characters and tracks without asking Steam (`SART_DLC=1`, only in a self-test run of up to
+600 s), so the random AI field differs from runs before 2026-12-24; `-NoDlc` leaves them out, as the benchmarks do.
+
 The game's random numbers start from `-Seed` (`SART_SEED`, default 12345, or the caller's `SART_SEED`), so every
 run has the same AI field; `-Seed 0` picks a new one and the report gives it. `tests\render_bench.ps1` (four-player
 split screen at modellevel 2 by default, `-Players 0` for an all-AI race) and `tests\scheduler_sweep.ps1` run through

@@ -253,7 +253,7 @@ void cLoadingScreen::OverrideTAInfoOffline()
 	if (cTimeAttackSelect::m_uiSelectedTA == kDlcGP)
 	{
 		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
-		track = tracks[cTimeAttackSelect::m_uiSelectedTATrack >> 1];
+		track = (cTimeAttackSelect::m_uiSelectedTATrack >> 1) < tracks.size() ? tracks[cTimeAttackSelect::m_uiSelectedTATrack >> 1] : 0;
 		mirrored = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_dlcTrackMirrored;
 	}
 	else
@@ -262,6 +262,10 @@ void cLoadingScreen::OverrideTAInfoOffline()
 		const GPEventInfo& slot = gps[cTimeAttackSelect::m_uiSelectedTA]->m_events[cTimeAttackSelect::m_uiSelectedTATrack];
 		track = GameDatabase::GetTrack(static_cast<unsigned int>(slot.m_track));
 		mirrored = slot.m_mirrored;
+	}
+	if (track == 0)  // not in the original: the tests of the index and the track
+	{
+		return;
 	}
 	unsigned int staffLevel = 0;
 	g_ASNProfile->ReadGhostStaffLevel(track->m_nameHash, &staffLevel, mirrored);

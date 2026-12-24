@@ -96,7 +96,8 @@ appear in both. Of its 351 notes, 17 turned out not to be bugs of the original a
 | The same | `GameDatabase`, the racer by its index 0x006D9460 | code | 2026-12-24, "clear intent" |
 | A cell past the grid | `SeGiInstanceVolume::WorldPositionToGridIndex` 0x005123A0 | code | 2026-12-24, "clear intent" |
 | `size() - 1` wraps on an empty list | `cCharacterSelectMulti::UpdateStats` 0x00849E78, `cPartyPlayNoneGPTrackSelect` 0x0086C330 | code | 2026-12-24, "clear intent" |
-| No test of the track index | `cSingleRaceTrackSelect::SetTrackNewToFalse` 0x008794B0, `cPartyPlayTrackSelect` | code | 2026-12-24, "clear intent" |
+| No test of the track index | `cSingleRaceTrackSelect::SetTrackNewToFalse` 0x008794B0, `cPartyPlayTrackSelect`, `cTimeAttackSelect`, `cLoadingScreen::OverrideTAInfoOffline` 0x008DAE40 | code | 2026-12-24, "clear intent" |
+| The time attack menu takes a downloaded track's cell for the track: the mirrored version shows the next track's island, or reads past the list | `cTimeAttackSelect::GetSelectedTrack` 0x00873B80 | code | 2026-12-24, found in the re-check |
 | The leaderboard goes on with record -1 | `cTimeAttackSelect::LeaderboardUpdate` 0x00875870 | code | 2026-12-24, "clear intent" |
 | Entry -1 when there are no racers | `Race_GameTypeRace::UpdateCurrentPositions` 0x00763FE0 | code | 2026-12-24, "clear intent" |
 | Taking an entry out reads one past the last and skips the next | `DrawEventsOnScreen::Update` 0x0080E564 | code | 2026-12-24, "clear intent" |

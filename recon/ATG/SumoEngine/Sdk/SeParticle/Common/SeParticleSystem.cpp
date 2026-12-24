@@ -599,8 +599,9 @@ void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context
 		s_lastColourMul = colourMul;
 		SlConstantBuffer* const buffer = material->m_pConstantBuffers[1];
 		ParticleMaterialConstants* const data = buffer != 0 ? reinterpret_cast<ParticleMaterialConstants*>(buffer->Lock(context)) : 0;
-		if (data == 0)  // not in the original: the test, here and below
+		if (data == 0)  // not in the original: the test, here and below (nothing was written, so nothing is remembered)
 		{
+			s_lastMaterial = 0;
 			return;
 		}
 		data->m_colourAdd = SlSimdMath::SlVector4(SlSimdMath::SlVec(renderParams->m_colourAdd) + SlSimdMath::SlVec(colourAdd));
@@ -619,6 +620,7 @@ void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context
 		ParticleMaterialConstants* const data = buffer != 0 ? reinterpret_cast<ParticleMaterialConstants*>(buffer->Lock(context)) : 0;
 		if (data == 0)
 		{
+			s_lastMaterial = 0;
 			return;
 		}
 		const float nearPlane = camera->m_nearPlane;

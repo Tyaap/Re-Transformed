@@ -701,6 +701,13 @@ void CheckDLC()
 		{
 			GameDatabase::m_bDLC4Available = 1;
 		}
+		// not in the original: a test run has the downloaded content without asking Steam (SartTestHooks.h)
+		if (SartTestHooks::AllDlc())
+		{
+			GameDatabase::m_bMetalSonicAndOutrunDLCAvailable = 1;
+			GameDatabase::m_bDLC3Available = 1;
+			GameDatabase::m_bDLC4Available = 1;
+		}
 		g_tDLCState = kDLCState_Done;
 		break;
 	case kDLCState_Pending:

@@ -114,6 +114,10 @@ TrackInfo* cSingleRaceTrackSelect::GetSelectedTrack()
 	{
 		// (here the DLC cells count once per track)
 		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		if (tracks.size() == 0)  // not in the original: the test
+		{
+			return 0;
+		}
 		unsigned int index = tracks.size() - 1;
 		if (m_uiSelectedSRTrack < index)
 		{
@@ -785,6 +789,10 @@ void cSingleRaceTrackSelect::Update()
 			if (m_uiSelectedSR == kDlcGP)
 			{
 				const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+				if ((m_uiSelectedSRTrack >> 1) >= tracks.size())  // not in the original: the test of the index
+				{
+					return;
+				}
 				TrackInfo* const track = tracks[m_uiSelectedSRTrack >> 1];
 				if ((m_uiSelectedSRTrack & 1) != 0)
 				{

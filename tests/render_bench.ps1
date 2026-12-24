@@ -46,7 +46,7 @@ for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
     try {
         # no random spot checks (they could fall after the window, where the game has already closed); one frame at
         # 150 s, for looking at
-        $harness = @{ Modes = $mode; Seconds = $Seconds; Race = "0,1"; Window = $Window; SpotChecks = 0; Capture = "150s"; CaptureFrames = 1 }
+        $harness = @{ Modes = $mode; Seconds = $Seconds; Race = "0,1"; Window = $Window; SpotChecks = 0; Capture = "150s"; CaptureFrames = 1; NoDlc = $true }
         if ($Players -gt 0) { $harness.Hud = $true; $harness.Players = $Players }
         if ($Exe -ne "") { $harness.Exe = $Exe }
         & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${Label}_run$run.log")

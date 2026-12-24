@@ -48,6 +48,9 @@
 //                    (the pause menu's Start), resuming;
 //                    the pauses, those started between 60 Hz ticks, the resumes and the press-to-pause times are counted
 //                    ("# pause" in the self-test log; GamePause.cpp: PauseHandler_PauseTest)
+//   SART_DLC         nonzero, with SART_AUTORACE or SART_AUTOMENU: the downloaded characters and tracks without asking
+//                    Steam. Only in a self-test run (SART_SELFTEST_LOG) that ends by itself within ten minutes
+//                    (SART_SELFTEST_SECONDS): for tests, not a way to play them
 #include <stdlib.h>
 #include <string.h>
 
@@ -98,6 +101,14 @@ namespace SartTestHooks
 			s_value = value <= 0 ? 0 : (value == 1 ? 90 : value);
 		}
 		return static_cast<unsigned int>(s_value);
+	}
+
+	// SART_DLC: a test run with all the downloaded content (see above)
+	inline bool AllDlc()
+	{
+		const char* const log = getenv("SART_SELFTEST_LOG");
+		const int seconds = ReadEnv("SART_SELFTEST_SECONDS", 0);
+		return ReadEnv("SART_DLC", 0) != 0 && (AutoRace() || AutoMenu() != 0) && log != 0 && log[0] != 0 && seconds > 0 && seconds <= 600;
 	}
 
 	// SART_MENUKEYS: the menu presses of a test run (see above); the main menu tour when unset

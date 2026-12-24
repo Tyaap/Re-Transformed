@@ -559,7 +559,9 @@ TrackInfo* cTimeAttackSelect::GetSelectedTrack()
 	if (m_uiSelectedTA == kDlcGP)
 	{
 		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
-		return tracks[m_uiSelectedTATrack];
+		// not in the original: a track has two cells (its mirrored version is the second), and the test of the index. The
+		// original took the cell for the track, past the end from the last tracks' cells
+		return (m_uiSelectedTATrack >> 1) < tracks.size() ? tracks[m_uiSelectedTATrack >> 1] : 0;
 	}
 	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const cup = gps[m_uiSelectedTA];
@@ -601,7 +603,8 @@ void cTimeAttackSelect::SetTrackNewToFalse()
 	else
 	{
 		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
-		TrackInfo* const track = tracks[m_uiSelectedTATrack >> 1];
+		// not in the original: the test of the index
+		TrackInfo* const track = (m_uiSelectedTATrack >> 1) < tracks.size() ? tracks[m_uiSelectedTATrack >> 1] : 0;
 		if (track != 0)
 		{
 			if ((m_uiSelectedTATrack & 1) != 0)
@@ -1531,17 +1534,21 @@ bool cTimeAttackSelect::NavigateTrack(unsigned int direction)
 	if (m_uiSelectedTA == kDlcGP)
 	{
 		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
-		const TrackInfo* const track = tracks[m_uiSelectedTATrack >> 1];
-		const int board = track->m_networkId;
-		m_selectedBoard = board - 1;
-		if ((m_uiSelectedTATrack & 1) == 0)
+		// not in the original: the test of the index
+		const TrackInfo* const track = (m_uiSelectedTATrack >> 1) < tracks.size() ? tracks[m_uiSelectedTATrack >> 1] : 0;
+		if (track != 0)
 		{
-			unlocked = track->m_unlocked != 0;
-		}
-		else
-		{
-			unlocked = track->m_mirrorUnlocked != 0;
-			m_selectedBoard = board + kMirrorBoardOffset - 1;
+			const int board = track->m_networkId;
+			m_selectedBoard = board - 1;
+			if ((m_uiSelectedTATrack & 1) == 0)
+			{
+				unlocked = track->m_unlocked != 0;
+			}
+			else
+			{
+				unlocked = track->m_mirrorUnlocked != 0;
+				m_selectedBoard = board + kMirrorBoardOffset - 1;
+			}
 		}
 	}
 	else
@@ -1787,6 +1794,10 @@ void cTimeAttackSelect::Update()
 			{
 				SetTrackNewToFalse();
 				const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+				if ((m_uiSelectedTATrack >> 1) >= tracks.size())  // not in the original: the test of the index
+				{
+					return;
+				}
 				TrackInfo* const track = tracks[m_uiSelectedTATrack >> 1];
 				if ((m_uiSelectedTATrack & 1) != 0)
 				{

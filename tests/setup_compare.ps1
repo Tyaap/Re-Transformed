@@ -112,7 +112,7 @@ foreach ($name in $names) {
         foreach ($k in $envs.Keys) { Set-Item "Env:$k" "$($envs[$k])" }
         $runStart = Get-Date
         try {
-            $harness = @{ Modes = $Mode; Seconds = 90; Race = "0,1"; Window = $Window; SpotChecks = 0; Capture = $Capture; CaptureFrames = 1 }
+            $harness = @{ Modes = $Mode; Seconds = 90; Race = "0,1"; Window = $Window; SpotChecks = 0; Capture = $Capture; CaptureFrames = 1; NoDlc = $true }
             if ($Exe -ne "") { $harness.Exe = $Exe }
             & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${name}_run$run.log")
         } finally {
