@@ -4,25 +4,37 @@ the full text of which follows this notice.
 The third-party components below are not covered by it. Each stays under its
 own licence, set by its owners:
 
+  In this repository:
+    SMAA                      recon/ExternalLibraries/smaa (MIT, see the
+                              LICENSE.txt there)
+
   Downloaded by setup.bat into toolchains, not in this repository:
+    DXVK                      zlib licence
+    dxbc-spirv                MIT
+    libdisplay-info           MIT
+    Vulkan-Headers            Apache-2.0 or MIT
+    SPIRV-Headers             MIT-style (Khronos)
+    OpenVR header (in DXVK)   BSD 3-Clause
     zlib                      zlib licence
+    AMD FidelityFX SDK        AMD's licence; MIT for the headers
+    Intel XeSS SDK            Intel Simplified Software License
+    NVIDIA DLSS SDK           NVIDIA RTX SDKs License
     Steamworks SDK            proprietary (Valve)
     Wwise SDK                 proprietary (Audiokinetic)
-    DirectX SDK (June 2010)   proprietary (Microsoft)
-    Visual C++ 2010 SP1       proprietary (Microsoft)
-    Windows SDK 7.1           proprietary (Microsoft)
 
 The same goes for any other third-party file that carries a licence of its own.
 This project's own files that build or use these components (such as those in
-recon/ExternalLibraries/zlib) are covered by the GNU General Public License.
+recon/ExternalLibraries/dxvk and recon/ExternalLibraries/zlib) are covered by
+the GNU General Public License.
 
 Additional permission under GNU GPL version 3 section 7:
 
   If you modify this program, or any covered work, by linking or combining it
-  with the Steamworks SDK, the Wwise SDK or the DirectX SDK (or a modified
-  version of any of them), the licensors of this program grant you additional
-  permission to convey the resulting work. The Corresponding Source for such a
-  work need not include the source of those SDKs.
+  with the Steamworks SDK, the Wwise SDK, the NVIDIA DLSS SDK, the Intel XeSS
+  SDK or the AMD FidelityFX SDK (or a modified version of any of them), the
+  licensors of this program grant you additional permission to convey the
+  resulting work. The Corresponding Source for such a work need not include
+  the source of those SDKs.
 
 This permission does not change the terms of those SDKs, which still apply.
 
