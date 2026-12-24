@@ -796,6 +796,14 @@ void c3dManager::UnloadFrontendAssets()
 		m_navigationAnimation.m_pStream->Stop();
 		m_navigationAnimation.m_pStream = 0;
 	}
+	// not in the original, which kept the camera's animation: it goes with the package, and Update and the next camera
+	// animation would use it after. A custom game's lobby starts its race with one still held.
+	if (m_pCameraStream != 0)
+	{
+		m_pCameraStream->Stop();
+		m_pCameraStream = 0;
+	}
+	g_c3dManager_zoomStream = 0;
 	m_pCamera->SetBaseCamera(0);
 	m_pCamera->m_pTarget = 0;
 	m_pCamera->m_unknown10 = 0;
