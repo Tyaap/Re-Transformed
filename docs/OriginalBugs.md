@@ -55,6 +55,7 @@ appear in both. Of its 351 notes, 17 turned out not to be bugs of the original a
 | Menus flash white when the GPU is two or more frames behind | tone mapping | seen in `enhanced` only | d7fef94 |
 | Null writes while the graphics device is lost: `Lock` gives no memory and many callers write anyway | texture, vertex and index streams | seen in `enhanced` only | cc41bb1 |
 | `WaterManager::AllocTask` has no lock, though two threads write tasks | `WaterManager` | seen in `enhanced` only | cc41bb1 |
+| Crash while a track loads: node flags are written by two threads at once, a node loses its registered flag and stays in its manager's map after its file is unloaded | `SeNodeBase::m_nodeFlags` (`RegisterManagedNode`, the scene graph cache) | seen in `enhanced` only | 5dd1949 |
 | Water buffers freed while the water thread may still draw with them | `Water13Renderable_OnUnregisterData` | seen in `enhanced` only | cc41bb1 |
 | Crash at 0x00817BD5 while booting: a finished file read with no resource entry stores `m_failed` through null. A rare race: crashes at 0.40, 0.48 and 0.55 s, then no hit in some 40 runs | `ResourceLoadEvent::OnEvent` 0x00817B30 | **seen** | `ResourceHandlerGeneric.cpp` |
 | Camera name copies 32 bytes whatever its length | `SlCameraBase` 0x004BE684 | code | `SlCameraBase.cpp` |
