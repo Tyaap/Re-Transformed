@@ -275,7 +275,7 @@ void SlScenePSSMMaskTask::SetupShadowConstantsAndMatrices(SlRenderContext& conte
 	constants[49] = 0.349334f;
 	constants[50] = 0.574619f;
 	constants[51] = 0.685879f;
-	const float extent = shadowTask->m_extent * 2.0f;
+	const float extent = shadowTask->m_reach * 2.0f;
 	constants[52] = m_softNear / extent;
 	constants[53] = m_softFar / extent;
 	constants[54] = m_softness;
@@ -359,6 +359,34 @@ void SlScenePSSMMaskTask::OnRefCount0()
 	m_quarter.Reset();
 }
 
+// Not in the original: the radius within which a split is drawn unblended, about the split's own centre. The shader measures
+// the blend with the next split from there, from 1 at the faded radius to 0 at the sphere's edge; the original instead moves
+// the whole sphere towards the camera, which meets the blend only straight ahead, so to the sides the blend began part way:
+// a circular seam. No smaller than what holds the previous split's sphere, which the blended band is not to draw over, nor
+// than what covers the picture's corners from the split's centre: the sphere is drawn as its far half only.
+static float SlScenePSSMMaskTask_InnerRadius(const SlScenePSSMTask& task, unsigned int split, float fade)
+{
+	const SlSimdMath::SlVector4& sphere = task.m_viewSpheres[split];
+	const float radius = sphere[3];
+	float inner = fade * radius;
+	const SlResPtr<SlCamera> camera = task.m_sceneCamera->m_pCamera;
+	const float tanY = tanf(camera->GetFovY() * 0.5f);
+	const float tanX = tanf(camera->m_fovY * 0.5f);
+	const float covers = fabsf(sphere[2]) * sqrtf(tanX * tanX + tanY * tanY) * 1.04f;  // (a little more: the mesh's flat sides)
+	inner = covers > inner ? covers : inner;
+	if (split != 0)
+	{
+		const SlSimdMath::SlVector4& previous = task.m_viewSpheres[split - 1];
+		const float x = sphere[0] - previous[0];
+		const float y = sphere[1] - previous[1];
+		const float z = sphere[2] - previous[2];
+		const float held = sqrtf(x * x + y * y + z * z) + previous[3];
+		inner = held > inner ? held : inner;
+	}
+	const float most = 0.95f * radius;
+	return inner < most ? inner : most;
+}
+
 // The shadow mask, split by split: each split's sphere is marked in the stencil (its faded
 // edge, and the previous split's sphere taken away), then the mask is drawn where marked with
 // that split's shadow matrix; between splits the faded band is drawn again blending both
@@ -387,12 +415,12 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 		const SlSimdMath::SlVector4 sphere = shadowTask->m_viewSpheres[i];
 		const unsigned int first = i == 0;
 		const float radius = sphere[3];
-		const float fadedDepth = (1.0f - fade) * radius + sphere[2];
+		const float inner = SlScenePSSMMaskTask_InnerRadius(*shadowTask, i, fade);  // not in the original: see there
 		{
 			SlSimdMath::SlMatrixStack::PushLoadMatrix(m_sceneCamera->m_worldMatrix);
-			const SlSimdMath::SlVector4 centre = SlSimdMath::SlVec(sphere.X(), sphere.Y(), fadedDepth, 1.0f);
+			const SlSimdMath::SlVector4 centre = SlSimdMath::SlVec(sphere.X(), sphere.Y(), sphere[2], 1.0f);
 			SlSimdMath::SlMatrixStack::TranslateV(centre);
-			const SlSimdMath::SlVector4 radius = SlSimdMath::SlVec(sphere.W(), sphere.W(), sphere.W(), sphere.W());
+			const SlSimdMath::SlVector4 radius = SlSimdMath::SlVec(inner, inner, inner, inner);
 			SlSimdMath::SlMatrixStack::ScaleV(radius);
 			SlSimdMath::SlMatrix4 world;
 			SlSimdMath::SlMatrixStack::GetMatrix(&world);
@@ -599,9 +627,9 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			}
 			{
 				SlSimdMath::SlMatrixStack::PushLoadMatrix(m_sceneCamera->m_worldMatrix);
-				const SlSimdMath::SlVector4 centre = SlSimdMath::SlVec(sphere.X(), sphere.Y(), fadedDepth, 1.0f);
+				const SlSimdMath::SlVector4 centre = SlSimdMath::SlVec(sphere.X(), sphere.Y(), sphere[2], 1.0f);
 				SlSimdMath::SlMatrixStack::TranslateV(centre);
-				const SlSimdMath::SlVector4 radius = SlSimdMath::SlVec(sphere.W(), sphere.W(), sphere.W(), sphere.W());
+				const SlSimdMath::SlVector4 radius = SlSimdMath::SlVec(inner, inner, inner, inner);
 				SlSimdMath::SlMatrixStack::ScaleV(radius);
 				SlSimdMath::SlMatrix4 world;
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
@@ -678,7 +706,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			SlRenderStateManager::PushState(context, mask, 1);
 			constants = m_shadowsMaterial->LockConstants(context, 1);
 			constants[2] = radius;
-			constants[3] = radius - fade * radius;
+			constants[3] = radius - inner;
 			constants[4] = scales[i][0];
 			constants[5] = scales[i][1];
 			constants[6] = scales[i][2];
@@ -762,9 +790,9 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			}
 			{
 				SlSimdMath::SlMatrixStack::PushLoadMatrix(m_sceneCamera->m_worldMatrix);
-				const SlSimdMath::SlVector4 centre = SlSimdMath::SlVec(sphere.X(), sphere.Y(), fadedDepth, 1.0f);
+				const SlSimdMath::SlVector4 centre = SlSimdMath::SlVec(sphere.X(), sphere.Y(), sphere[2], 1.0f);
 				SlSimdMath::SlMatrixStack::TranslateV(centre);
-				const SlSimdMath::SlVector4 radius = SlSimdMath::SlVec(sphere.W(), sphere.W(), sphere.W(), sphere.W());
+				const SlSimdMath::SlVector4 radius = SlSimdMath::SlVec(inner, inner, inner, inner);
 				SlSimdMath::SlMatrixStack::ScaleV(radius);
 				SlSimdMath::SlMatrix4 world;
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
@@ -826,7 +854,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			SlRenderStateManager::PushState(context, mask, 1);
 			constants = m_shadowsMaterial->LockConstants(context, 1);
 			constants[2] = radius;
-			constants[3] = radius - fade * radius;
+			constants[3] = radius - inner;
 			constants[4] = scales[i][0];
 			constants[5] = scales[i][1];
 			constants[6] = scales[i][2];

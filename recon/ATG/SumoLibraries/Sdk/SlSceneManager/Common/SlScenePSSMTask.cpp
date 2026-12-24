@@ -97,6 +97,7 @@ void SlScenePSSMTask::EstimateWorldSphere(SlRenderContext&, SlSceneManager* mana
 {
 	m_pSceneManager = manager;
 	m_worldSphere.m_sphere = g_SlVector4_Zero;
+	m_casterTop = -FLT_MAX;
 	manager->m_pSphereTreeFactory->RangeTest(g_SlVector4_Zero,
 		1000000.0f, this);
 	for (unsigned int i = 0; i < kMaxSplits; ++i)
@@ -193,6 +194,8 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 	}
 	const float lambda = m_lambda;
 	using namespace SlSimdMath;
+	m_reach = m_extent;
+	SlVector4 centres[kMaxSplits];
 	for (unsigned int i = 0; i < m_maxCascades; ++i)
 	{
 		float splitNear;
@@ -225,17 +228,14 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 		const SlVec farCorner(corner, corner, -splitFar, 0.0f);
 		float radius = Sqrt(LengthSq3(farCorner - middle)).X();
 		SlVector4 centre = TransformPoint(middle, view->m_worldMatrix);
-		float extent;
 		if (m_useWorldSphere[i] == 0)
 		{
 			m_splitDirty[i] = 1;
-			extent = m_extent;
 		}
 		else
 		{
 			radius = m_worldSphere.m_sphere.W();
 			centre = SlVec(m_worldSphere.m_sphere);
-			extent = radius;
 		}
 		// the centre in light space, snapped, and back into the world
 		const float halfSize = static_cast<float>(m_size) * 0.5f;
@@ -251,14 +251,28 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 		SlVector4& worldSphere = m_worldSpheres[i];
 		worldSphere = world;
 		worldSphere.W() = radius * radius;
+		world.Store(centres[i]);
+		// not in the original (always m_extent, 285 units on Temple Trouble, whose islands are up to 900 above the last
+		// split's centre): the light's view starts far enough back to hold the casters nearest the light. They were cut
+		// off, so their shadows were missing in the distance and grew in as the camera came near.
+		if (m_useWorldSphere[i] == 0)
+		{
+			const float needed = m_casterTop - Dot3(world, SlVec(m_lightMatrix.row[2])).X();
+			m_reach = needed > m_reach ? needed : m_reach;
+		}
+		m_splitDistance[i] = splitFar;
+	}
+	for (unsigned int i = 0; i < m_maxCascades; ++i)
+	{
+		const float radius = m_viewSpheres[i].W();
+		const float extent = m_useWorldSphere[i] == 0 ? m_reach : radius;
 		// the light's view: the light basis at the eye, the extent back along its direction
-		const SlVec eye = SlVec(m_lightMatrix.row[2]) * SlVec::Splat(extent) + world;
+		const SlVec eye = SlVec(m_lightMatrix.row[2]) * SlVec::Splat(extent) + SlVec(centres[i]);
 		InverseAffine(m_splitViews[i], SlMat(SlVec(m_lightMatrix.row[0]), SlVec(m_lightMatrix.row[1]), SlVec(m_lightMatrix.row[2]), eye));
 		SlMatrixStack::PushUnitMatrix();
 		SlMatrixStack::OrthoRH(-radius, radius, -radius, radius, 0.0f, extent + extent);
 		SlMatrixStack::GetMatrix(&m_splitProjections[i]);
 		SlMatrixStack::PopMatrix();
-		m_splitDistance[i] = splitFar;
 	}
 }
 
@@ -270,6 +284,8 @@ SlScenePSSMTask::SlScenePSSMTask()
 	m_cascadeCount = 0;
 	m_farthest = 400.0f;
 	m_extent = 800.0f;
+	m_reach = 800.0f;
+	m_casterTop = -FLT_MAX;
 	m_platform.m_pTask = this;
 	m_columns = 1;
 	m_rows = 1;
@@ -457,8 +473,9 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	{
 		memcpy(cb + i * 4, &m_worldSpheres[GetMaterialSplit(i, splits)], sizeof(float) * 4);
 	}
-	// (not in the original: kept the same in world units when the fourth split doubles the light's reach)
-	const float bias = splits > 3 ? 0.5f : 1.0f;
+	// (not in the original: kept the same in world units when the light's view is deeper than the track's setting, which the
+	// fourth split doubles)
+	const float bias = (splits > 3 ? 0.5f : 1.0f) * m_extent / m_reach;
 	cb[16] = -1.25e-5f * bias;
 	cb[17] = 6.25e-5f * bias;
 	cb[18] = 0.0f;
@@ -535,6 +552,11 @@ void SlScenePSSMTask::RangeTestCallback(const SlSimdMath::SlVector4&, float, SlC
 			if (strstr(sceneModel->GetModel()->m_pName, "entityshadow") != 0)
 			{
 				m_worldSphere.Merge(entity->m_cullSphere);
+				// not in the original: how far towards the light the casters go (UpdateSplits)
+				const SlSimdMath::SlVector4& sphere = entity->m_cullSphere.m_sphere;
+				const SlSimdMath::SlVector4& light = m_lightMatrix.row[2];
+				const float top = sphere[0] * light[0] + sphere[1] * light[1] + sphere[2] * light[2] + sphere[3];
+				m_casterTop = top > m_casterTop ? top : m_casterTop;
 			}
 		}
 	}

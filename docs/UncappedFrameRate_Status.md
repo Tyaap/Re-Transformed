@@ -911,6 +911,13 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
   - 3 (the default): four splits reaching twice as far as the track's three (the track sets that reach, mostly 320 units), the fourth
     in the grid's empty cell. One view only, and from `shadowlevel` 2. Materials that read the shadows themselves are
     compiled for three splits, so they get the first, third and fourth.
+- At every `shadowquality`, two faults of the original are fixed:
+  - The blend between two splits started part way to the sides of the picture, a circular seam (Graveyard Gig). The part
+    of a split drawn unblended is now a sphere about the split's own centre, from where the blend is measured
+    (`SlScenePSSMMaskTask_InnerRadius`).
+  - The light's view started a fixed distance from a split's centre (285 units on Temple Trouble), which cut off casters
+    nearer the light: the shadow on the lower left lane there was missing in the distance and grew in. It now starts at
+    the top of the track's casters (`SlScenePSSMTask::m_reach`), the biases kept the same in world units. No measurable cost.
 - `reflections` (`SART_REFLECTIONS`, `WaterReflections.cpp`): the water is drawn again over itself, and a ray
   reflected by its ripples is followed over the screen (24 steps, then 5 halvings). Where it finds nothing the original's
   cube map stays. The ripples are read 3 mip levels smoother than the water's, or fast water turns the picture to specks,

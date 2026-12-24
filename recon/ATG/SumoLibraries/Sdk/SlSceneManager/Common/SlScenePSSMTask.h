@@ -61,6 +61,9 @@ public:
 	// each split m_size square; the texture as large as the device and its memory allow (SlScenePSSMTask_Platform::Init).
 	unsigned int m_columns;
 	unsigned int m_rows;
+	// Not in the original: how far towards the light a split's view starts from its centre, m_extent or more (UpdateSplits)
+	float m_reach;
+	float m_casterTop;  // the farthest any of the world's casters goes towards the light, along its direction (EstimateWorldSphere)
 	float m_smallestCaster;  // the split being drawn leaves out casters whose sphere is smaller
 	// Not in the original: the <shadowquality> setting, each step with the ones before it. 0 the original's; 1 a soft shadow
 	// filter without grain (SlScenePSSMMaskTask); 2 only casters under two texels left out (the original leaves out those
