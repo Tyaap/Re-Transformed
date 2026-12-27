@@ -1,7 +1,7 @@
 # Memory, thread and undefined behaviour bugs still open in `enhanced`
 
-Review of the game code in `recon/` on `enhanced` at `a8a3535`, finished 2026-12-27. **Nothing here is fixed yet.** Line numbers are
-those of that commit; the function names will outlive them.
+Review of the game code in `recon/` on `enhanced` at `a8a3535`, finished 2026-12-27. **Nothing here is fixed yet, except
+entries marked Fixed.** Line numbers are those of that commit; the function names will outlive them.
 
 Every entry was read by hand in the code, with its callers and array sizes. The **Proof** column says how far that went:
 
@@ -23,7 +23,7 @@ differently, are:
 
 | Entry | Difference |
 |---|---|
-| `SumoNetNotifications.cpp:157` (part 7) | **E M** only. The original's copy runs forwards, which is right for this overlap. |
+| `SumoNetNotifications.cpp:157` (part 7) | **E M** only. The original's copy runs forwards, which is right for this overlap. **Fixed** in both. |
 | `%s` given an `SlStringT` (part 7) | **E M O**, but x64 (`enhanced` only) prints garbage for the name; 32-bit prints the name and a wrong error code. |
 | Render ring (4.2) | **E M O**, but only `enhanced` prints a message when it hangs. |
 | Transform button (2.1) | **E M O**, but the room behind the buffer differs by build. |
@@ -228,7 +228,7 @@ All Read.
 | `SlCollisionRay.cpp:379` | E M O | `material[1]` and `[2]` are never set; `[1]` becomes the wheel's surface type. | Wrong surface sound. Whether the switch that uses it checks its range was not read |
 | `SlFile.cpp:735` `operator<` | E M O | Compares the strings' addresses, not their text. | Order varies from run to run |
 | `SlGamepad_Platform.cpp:222`, `:227`, `:232`, `:290`, `:294`; `SlMouse_Platform.cpp:205`, `:210`, `:215` | E M O | An `SlStringT` object is passed to `%s`. | Log only. x64: garbage for the name. 32-bit: the name is right, the error code after it is wrong |
-| `SumoNetNotifications.cpp:157` | E M | `memcpy` on overlapping memory; should be `memmove`. | Harmless in practice. In the original it is a forward copy, which is right here |
+| `SumoNetNotifications.cpp:157` | E M | **Fixed** (`master` `7bc5f5f`, merged into `enhanced` in `2571680`). `memcpy` on overlapping memory. | Harmless in practice. In the original it is a forward copy, which is right here |
 | `SumoNetParty.cpp:450` | E M O | `m_creating` is never set. | None today: nothing starts a party |
 | `cTouchMenuHelper.cpp:80`, `:114`, `cLobby.cpp:1485`, `VehicleAudioCar.cpp:351` | E M O | Members read before they are set. | Cosmetic |
 
