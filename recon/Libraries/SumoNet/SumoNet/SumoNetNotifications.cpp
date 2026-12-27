@@ -154,7 +154,10 @@ namespace SumoNet
 	// the oldest dropped, the new one last
 	void NetNotifications::Add(eNetNotifications type, const char* name, const NetId& id, unsigned char slot)
 	{
-		memcpy(&m_notifications[0], &m_notifications[1], sizeof(sNotification) * (MAX_NOTIFICATIONS - 1));
+		for (int i = 0; i < MAX_NOTIFICATIONS - 1; ++i)
+		{
+			m_notifications[i] = m_notifications[i + 1];
+		}
 		++m_lastId;
 		sNotification& added = m_notifications[MAX_NOTIFICATIONS - 1];
 		added.m_id = m_lastId;
