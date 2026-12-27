@@ -178,7 +178,9 @@ void Zeitgeist_SwapEndian(unsigned int* word)
 	*word = ((value << 16 | (value & 0xFF00)) << 8) | ((static_cast<int>(value) >> 8) & 0xFF00) | reinterpret_cast<const unsigned char*>(word)[3];
 }
 
-bool Zeitgeist::Decompress(void* data)
+// Not in the original: the block's size (0 when it is not known: a staff ghost, from the game's own files), and that the
+// samples and events are all there.
+bool Zeitgeist::Decompress(void* data, unsigned int size)
 {
 	const ZeitgeistFileHeader* const header = static_cast<const ZeitgeistFileHeader*>(data);
 	const bool bigEndian = header->m_bigEndian != 0;
@@ -197,7 +199,12 @@ bool Zeitgeist::Decompress(void* data)
 		Zeitgeist_SwapEndian(&numSamples);
 		Zeitgeist_SwapEndian(&packedTime);
 	}
-	if (!(numEvents <= 8 && numEvents != 0 && numSamples - 4 <= 596 && static_cast<int>(rawSize) >= 0 &&
+	const unsigned int needed = numSamples * sizeof(ZeitgeistPackedSample) + static_cast<unsigned int>(numEvents) * sizeof(unsigned int);
+	if (size != 0 && compressedSize > size - sizeof(ZeitgeistFileHeader))
+	{
+		return false;
+	}
+	if (!(numEvents <= 8 && numEvents > 0 && rawSize >= needed && numSamples - 4 <= 596 && static_cast<int>(rawSize) >= 0 &&
 		static_cast<int>(rawSize) <= static_cast<int>((numEvents + numSamples * 4) * 8)))
 	{
 		return false;
@@ -209,7 +216,7 @@ bool Zeitgeist::Decompress(void* data)
 	{
 		return false;
 	}
-	if (UnzipBuffer(header + 1, records, compressedSize, &rawSize) && 0 < numEvents && 0 < static_cast<int>(numSamples))
+	if (UnzipBuffer(header + 1, records, compressedSize, &rawSize) && rawSize >= needed)
 	{
 		unsigned int* events = static_cast<unsigned int*>(static_cast<void*>(records + numSamples));
 		for (unsigned int i = 0; i < numSamples; ++i)
@@ -435,7 +442,7 @@ bool Zeitgeist::LoadPersonalBest(unsigned int track, bool mirror)
 		unsigned char* const buffer = static_cast<unsigned char*>(_alloca(12288));
 		if (g_ASNProfile->ReadGhostData(track, buffer, 12288, mirror))
 		{
-			return Decompress(buffer);
+			return Decompress(buffer, 12288);
 		}
 	}
 	return false;
@@ -631,7 +638,7 @@ bool SpectreService::LoadStaff(void* data, int index)
 	}
 	Zeitgeist& ghost = m_staffSpectres[index].m_recording;
 	ghost.Reset();
-	return ghost.Decompress(data);
+	return ghost.Decompress(data, 0);
 }
 
 bool SpectreService::LoadLeaderboard(void* data, int index)
@@ -642,7 +649,7 @@ bool SpectreService::LoadLeaderboard(void* data, int index)
 	}
 	Zeitgeist& ghost = m_leaderboardSpectres[index].m_recording;
 	ghost.Reset();
-	return ghost.Decompress(data);
+	return ghost.Decompress(data, 12288);  // the block cTimeAttackSelect::SetupGhost makes
 }
 
 void Spectre::Update(float time)

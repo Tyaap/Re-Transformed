@@ -157,8 +157,8 @@ void TransformButton::Render()
 				const SlSimdMath::SlVector4 at = racer->GetPhysPosition();
 				float x = 400.0f;
 				float y = 200.0f;
-				char text[32];
-				sprintf(text, "%.3f,%.3f,%.3f,%.3f", static_cast<double>(at[0]), static_cast<double>(at[1]), static_cast<double>(at[2]), static_cast<double>(at[3]));
+				char text[256];  // (32 in the original: too short for most positions)
+				sprintf_s(text, sizeof(text), "%.3f,%.3f,%.3f,%.3f", static_cast<double>(at[0]), static_cast<double>(at[1]), static_cast<double>(at[2]), static_cast<double>(at[3]));
 				const SlColourRGBA colour = SlColourStatic<SlColourRGBA>::YELLOW;
 				const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(x, y, 0.0f, 0.0f);
 				SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text, colour, 16, 2.0f, 2.0f);
@@ -169,7 +169,7 @@ void TransformButton::Render()
 	{
 		return;
 	}
-	char vehicle[8];
+	char vehicle[8] = "";
 	const unsigned int target = m_target;
 	if (target == HASH_TransformBoatPrompt)
 	{
@@ -184,10 +184,10 @@ void TransformButton::Render()
 		strcpy(vehicle, "PLANE");
 	}
 	const float timer = m_timer;
-	char text[32];
+	char text[64];
 	float x = 400.0f;
 	float y = 400.0f;
-	sprintf(text, "(A) - %s %.1f", vehicle, static_cast<double>(GameDatabase::m_pRacerParams->m_transformGate.m_totalTime - timer));
+	sprintf_s(text, sizeof(text), "(A) - %s %.1f", vehicle, static_cast<double>(GameDatabase::m_pRacerParams->m_transformGate.m_totalTime - timer));
 	SlColourRGBA colour = SlColourStatic<SlColourRGBA>::YELLOW;
 	const float windowStart = GameDatabase::m_pRacerParams->m_transformGate.m_startBoostSec;
 	const float windowEnd = GameDatabase::m_pRacerParams->m_transformGate.m_endBoostSec;

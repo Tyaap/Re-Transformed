@@ -32,8 +32,10 @@ void RaceNetDebugPrintf(const char* format, ...)
 	char text[1024];
 	va_list arguments;
 	va_start(arguments, format);
-	vsprintf(text, format, arguments);
-	SlDebugPrintfNoLevel(text);
+	_vsnprintf(text, sizeof(text) - 1, format, arguments);  // the original has no limit, and prints the text as a format
+	text[sizeof(text) - 1] = '\0';
+	va_end(arguments);
+	SlDebugPrintfNoLevel("%s", text);
 	NetworkLog_Write(text);
 }
 

@@ -219,17 +219,17 @@ int SlGamepad_Platform::Init(const void* instanceIn)
 	if (result < 0 || m_pDevice == 0)
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlGamepad_Platform.cpp", 192);
-		SlDebugPrintf(SlDebugLevel_Error, "Failed to create device interface for %s, DInput ErrorCode:%x\n", m_name, result);
+		SlDebugPrintf(SlDebugLevel_Error, "Failed to create device interface for %s, DInput ErrorCode:%x\n", m_name.AsChar(), result);
 	}
 	else if ((result = m_pDevice->SetCooperativeLevel(g_SlInput_Platform_window, cooperation)) < 0)
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlGamepad_Platform.cpp", 199);
-		SlDebugPrintf(SlDebugLevel_Error, "Failed to set cooperative level for %s, DInput ErrorCode:%x\n", m_name, result);
+		SlDebugPrintf(SlDebugLevel_Error, "Failed to set cooperative level for %s, DInput ErrorCode:%x\n", m_name.AsChar(), result);
 	}
 	else if ((result = m_pDevice->SetDataFormat(&c_dfDIJoystick2)) < 0)
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlGamepad_Platform.cpp", 206);
-		SlDebugPrintf(SlDebugLevel_Error, "Failed to set data format for %s, DInput ErrorCode:%x\n", m_name, result);
+		SlDebugPrintf(SlDebugLevel_Error, "Failed to set data format for %s, DInput ErrorCode:%x\n", m_name.AsChar(), result);
 	}
 	else
 	{
@@ -287,9 +287,9 @@ void SlGamepad_Platform::SetDefaultRemapTable()
 	else
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlGamepad_Platform.cpp", 593);
-		SlDebugPrintf(SlDebugLevel_Error, "Could not identify device '%s', loaded default remap table concider adding this device with and explicit remap table, using generic table for now....\n", m_name);
+		SlDebugPrintf(SlDebugLevel_Error, "Could not identify device '%s', loaded default remap table concider adding this device with and explicit remap table, using generic table for now....\n", m_name.AsChar());
 		return;
 	}
 	SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlGamepad_Platform.cpp", 591);
-	SlDebugPrintf(SlDebugLevel_Info, "Loaded best guess remap table for '%s' device\n", m_name);
+	SlDebugPrintf(SlDebugLevel_Info, "Loaded best guess remap table for '%s' device\n", m_name.AsChar());
 }

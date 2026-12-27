@@ -552,6 +552,10 @@ void Race_GameTypeBoostChallenge::ResetScores()
 
 void Race_GameTypeBoostChallenge::EliminatePlayer(unsigned int racerIndex)
 {
+	if (RaceHandler::GetCar(static_cast<int>(racerIndex)) == 0)  // not in the original: the test
+	{
+		return;
+	}
 	m_records[racerIndex].m_eliminated = 1;
 	m_records[racerIndex].m_eliminatedTime = RaceHandler::m_RaceTime.m_fTime;
 	PlayerEliminated(racerIndex, eFinishReason_TimeOver);
@@ -787,6 +791,11 @@ void Race_GameTypeBoostChallenge::PassTimeGate(unsigned int racerIndex, unsigned
 		return;
 	}
 	Racer* const racer = RaceHandler::GetCar(static_cast<int>(racerIndex));
+	// not in the original: the test
+	if (racer == 0 || gate >= 32 || static_cast<unsigned int>(racer->m_pRacerStats->m_currentLap) >= sizeof(m_records[0].m_lapGates) / sizeof(m_records[0].m_lapGates[0]))
+	{
+		return;
+	}
 	unsigned int& lapGates = m_records[racerIndex].m_lapGates[racer->m_pRacerStats->m_currentLap];
 	const unsigned int bit = 1u << gate;
 	if ((lapGates & bit) != 0)

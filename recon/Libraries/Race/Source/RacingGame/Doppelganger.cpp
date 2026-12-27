@@ -168,6 +168,10 @@ Doppelganger::Doppelganger()
 
 Doppelganger::~Doppelganger()
 {
+	if (m_pRacer != 0)  // not in the original: the render tasks queued with this ghost finish before it goes
+	{
+		SlRenderer::FlushQueue(0);
+	}
 }
 
 void Doppelganger::InitTrail()
@@ -363,6 +367,10 @@ void Doppelganger::CleanupAssets_Task(SlRenderContext& context, void*)
 
 void Doppelganger::Exorcise()
 {
+	if (m_pRacer != 0)  // not in the original: the render tasks queued for the models finish before the models go
+	{
+		SlRenderer::FlushQueue(0);
+	}
 	for (int i = 0; i < kNumModels; ++i)
 	{
 		SeInstanceTransformNode* const model = m_models[i];

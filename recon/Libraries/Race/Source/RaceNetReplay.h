@@ -61,6 +61,7 @@ public:
 	bool ValidRacersData();  // 0x00701FC0
 	void SaveReplay();  // 0x00702020
 	void OnLoaded();  // 0x00702240
+	bool ReadLoaded(const char* cursor, unsigned int left);  // not in the original (OnLoaded's reading)
 	bool IsLoaded();  // 0x007023C0
 	bool IsRecording();  // 0x007023D0
 	void Render();  // 0x00702460

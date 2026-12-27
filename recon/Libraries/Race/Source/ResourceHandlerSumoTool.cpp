@@ -418,7 +418,31 @@ void SumoToolResourceLoadEvent::UnlinkSumoToolFile()
 	{
 		return;
 	}
+	// Not in the original, which freed a package still loading under the file thread: its files' jobs are waited for
+	// (the last file's handle is the entry's, which may have been deleted since), then, when they linked it, the
+	// render tasks they queued, which use the load set and the entry.
+	for (int i = 0; i < static_cast<int>(m_fileHandles.size()) - 1; ++i)
+	{
+		if (m_fileHandles[i] != 0)
+		{
+			m_fileHandles[i]->WaitForJobs();
+		}
+	}
+	if (m_pEntry->m_file != 0)
+	{
+		m_pEntry->m_file->WaitForJobs();
+	}
+	if (loadSet->m_state.m_linked != 0 && m_pEntry->m_ready == 0)
+	{
+		SlRenderer::FlushQueue(0);
+	}
 	m_lock.Lock();
+	if (m_bundlePending != 0 && m_pBundle != 0)  // a compressed package that was not linked (a read failed)
+	{
+		delete[] m_pBundle;
+		m_pBundle = 0;
+		m_bundlePending = 0;
+	}
 	char path[512];
 	if (loadSet->m_files[0].m_pData != 0)
 	{

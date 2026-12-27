@@ -758,76 +758,50 @@ char* cFrontEndManager::GoalParse(char* description, bool useText, unsigned int 
 	{
 		return 0;
 	}
-	char place[20];
-	char value[20];
+	// Not in the original: what does not fit is cut off (it wrote the description itself with no limit, stopped the game
+	// on a number or place name past 19 characters, and used an unset place name for other numbers).
+	char* const goal = m_pGoalText->m_pBuffer;
+	const unsigned int room = m_pGoalText->m_uSize - 1;
 	const unsigned int length = static_cast<unsigned int>(strlen(description));
 	unsigned int out = 0;
-	// the goal text buffer is read again at each use (after each sprintf_s)
 	for (unsigned int i = 0; i < length; ++i)
 	{
-		if (i < length - 2 && description[i] == '{')
+		char value[20];
+		const char* insert = 0;
+		if (i + 2 < length && description[i] == '{' && description[i + 2] == '}')
 		{
-			if (description[i + 1] == 'n' && description[i + 2] == '}')
+			if (description[i + 1] == 'n')
 			{
-				if (useText)
-				{
-					sprintf_s(value, sizeof(value), "%s", text);
-				}
-				else
-				{
-					sprintf_s(value, sizeof(value), "%d", number);
-				}
-				sprintf_s(m_pGoalText->m_pBuffer + out, 100 - out, "%s", value);
-				out += static_cast<unsigned int>(strlen(value));
-				i += 2;
-				continue;
+				sprintf_s(value, sizeof(value), "%d", number);
+				insert = useText ? text : value;
 			}
-			if (description[i + 1] == 'p' && description[i + 2] == '}')
+			else if (description[i + 1] == 'p')
 			{
-				switch (number)
+				static const char* const kPlaces[] = { "FINISH_1ST", "FINISH_2ND", "FINISH_3RD", "FINISH_4TH", "FINISH_5TH",
+					"FINISH_6TH", "FINISH_7TH", "FINISH_8TH", "FINISH_9TH" };
+				insert = "";
+				if (number >= 1 && number <= 9)
 				{
-				case 1:
-					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_1ST")));
-					break;
-				case 2:
-					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_2ND")));
-					break;
-				case 3:
-					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_3RD")));
-					break;
-				case 4:
-					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_4TH")));
-					break;
-				case 5:
-					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_5TH")));
-					break;
-				case 6:
-					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_6TH")));
-					break;
-				case 7:
-					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_7TH")));
-					break;
-				case 8:
-					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_8TH")));
-					break;
-				case 9:
-					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_9TH")));
-					break;
-				default:
-					// (for other numbers the place buffer is used as it is)
-					break;
+					insert = ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash(kPlaces[number - 1]));
 				}
-				sprintf_s(m_pGoalText->m_pBuffer + out, 100 - out, "%s", place);
-				out += static_cast<unsigned int>(strlen(place));
-				i += 2;
-				continue;
 			}
 		}
-		m_pGoalText->m_pBuffer[out] = description[i];
-		++out;
+		if (insert == 0)
+		{
+			if (out < room)
+			{
+				goal[out++] = description[i];
+			}
+			continue;
+		}
+		while (*insert != 0 && out < room)
+		{
+			goal[out++] = *insert++;
+		}
+		i += 2;
 	}
-	m_pGoalText->m_pBuffer[out] = '\0';
-	return m_pGoalText->m_pBuffer;
+	goal[out] = '\0';
+	return goal;
 }
 
 // the tuning spreadsheet chosen in the debug menu, 0 when none ("NULL") or tuning is off

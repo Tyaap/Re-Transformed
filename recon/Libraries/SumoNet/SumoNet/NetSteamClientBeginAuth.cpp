@@ -13,7 +13,11 @@ void SumoNet::NetSteamClientBeginAuth::Write(SumoNet::NetOutPacket& packet) cons
 
 void SumoNet::NetSteamClientBeginAuth::Read(SumoNet::NetInPacket& packet)
 {
-	const int length = packet.Read(16);
+	int length = packet.Read(16);
+	if (length > static_cast<int>(sizeof(m_ticket)) || length * 8 > packet.GetBitsLeft())
+	{
+		length = 0;  // not in the original: a ticket that cannot be whole is none, which Steam refuses
+	}
 	m_ticketLength = length;
 	packet.ReadBytes(m_ticket, length);
 }

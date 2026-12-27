@@ -214,16 +214,12 @@ void SumoNet::NetMessageManagerOnline::SendMessage(SumoNet::NetMessage* message,
 
 void SumoNet::NetMessageManagerOnline::ReceiveMessage(SumoNet::NetInPacket& packet)
 {
-	unsigned int reliable;
-	SumoNet::BitPacker::UnPackBits(&reliable, 1, packet.m_pData, packet.m_bitPos);
-	++packet.m_bitPos;
+	const unsigned int reliable = packet.Read(1);
 	int delay = 0;
 	if (reliable == 1)
 	{
 		const unsigned int base = m_pPlay->m_sequenceBase;
-		unsigned int sequence;
-		SumoNet::BitPacker::UnPackBits(&sequence, 13, packet.m_pData, packet.m_bitPos);
-		packet.m_bitPos += 13;
+		const unsigned int sequence = packet.Read(13);
 		delay = static_cast<int>(sequence) - static_cast<int>(base & 0x1FFF);
 		if (delay < -0x1000)
 		{
@@ -235,10 +231,12 @@ void SumoNet::NetMessageManagerOnline::ReceiveMessage(SumoNet::NetInPacket& pack
 		}
 	}
 	const unsigned int typeBits = TypeBits(m_maxMessages);
-	unsigned int type;
-	SumoNet::BitPacker::UnPackBits(&type, typeBits, packet.m_pData, packet.m_bitPos);
-	packet.m_bitPos += typeBits;
+	const unsigned int type = packet.Read(static_cast<int>(typeBits));
 	SumoNet::NetMessage* const message = m_pFactory->CreateMessage(static_cast<unsigned char>(type));
+	if (message == 0)  // not in the original: the test
+	{
+		return;
+	}
 	message->Read(packet);
 	if (reliable != 0)
 	{

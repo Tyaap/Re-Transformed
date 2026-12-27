@@ -123,6 +123,12 @@ namespace SumoNet
 				RaceNetDebugPrintf("NetReliableInManager warning: discarding packet due to full buffer, please increase MAX_PACKETS\n");
 				return;
 			}
+			if (packet.GetBitsLeft() > m_packets[0].m_packet.m_maxBits)
+			{
+				// not in the original
+				RaceNetDebugPrintf("NetReliableInManager warning: discarding packet too large to keep\n");
+				return;
+			}
 			int index;
 			FindPacket(id, index);
 			for (int i = m_numPackets; i > index; --i)
@@ -219,7 +225,9 @@ namespace SumoNet
 			{
 				return;
 			}
-			bits += m_packets[next].m_packet.m_bitPos - 4;
+			NetInPacket part(m_packets[next].m_packet);
+			part.DiscardBits(4);
+			bits += part.GetBitsLeft();
 			id = (id + 1) & 0xFFF;
 		}
 		const int bytes = (bits + 7) / 8;

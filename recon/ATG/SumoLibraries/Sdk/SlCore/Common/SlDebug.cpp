@@ -106,8 +106,8 @@ char* SlDebug_Format(char* buffer, unsigned int bufferSize, unsigned int prefixL
 	{
 		text[end] = terminator;
 		++end;
-		text[end] = 0;
 	}
+	text[end] = 0;  // (only with a terminator in the original: a long message had no end)
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();

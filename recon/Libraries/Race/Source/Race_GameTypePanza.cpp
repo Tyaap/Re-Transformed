@@ -339,6 +339,14 @@ void Race_GameTypePanza::RaceEventInterface(int racer, int event, int data, void
 	}
 }
 
+// whether a message's racer and object are in the mode's arrays; not in the original, which does not look
+static bool IsRacerAndObject(int racer, int object)
+{
+	const int racers = sizeof(Race_GameTypePanza::m_players) / sizeof(Panza_PlayerScore);
+	const int objects = sizeof(Race_GameTypePanza::m_objects) / sizeof(Panza_WaveObject);
+	return racer >= 0 && racer < racers && object >= 0 && object < objects;
+}
+
 void Race_GameTypePanza::OnNetMessage_RaceModeEvent(int racer, int event, int data, int extra)
 {
 	switch (event)
@@ -348,6 +356,10 @@ void Race_GameTypePanza::OnNetMessage_RaceModeEvent(int racer, int event, int da
 		break;
 	case kModeEvent_ObjectShot:
 	{
+		if (!IsRacerAndObject(racer, data))
+		{
+			break;
+		}
 		m_objects[data].SetBehaviour(Panza_WaveObject::kState_Hit);
 		const int value = m_objects[data].m_scoreValue;
 		if (0 < value)
@@ -357,7 +369,10 @@ void Race_GameTypePanza::OnNetMessage_RaceModeEvent(int racer, int event, int da
 		break;
 	}
 	case kModeEvent_RacerHit:
-		RacerHitCollision(racer, data);
+		if (IsRacerAndObject(racer, data))
+		{
+			RacerHitCollision(racer, data);
+		}
 		break;
 	}
 	Race_GameTypeBase::OnNetMessage_RaceModeEvent(racer, event, data, extra);

@@ -44,16 +44,21 @@ namespace SumoNet
 		return -1;
 	}
 
-	// nothing happens when the id is already there
-	void NetPeerListState::AddPeerToList(const NetAddr& address, const NetId& id)
+	// nothing happens when the id is already there; not in the original: false when the list is full
+	bool NetPeerListState::AddPeerToList(const NetAddr& address, const NetId& id)
 	{
 		if (FindPeerIndex(id) != -1)
 		{
-			return;
+			return true;
+		}
+		if (m_uPeerCount >= sizeof(m_peers) / sizeof(m_peers[0]))
+		{
+			return false;
 		}
 		m_peers[m_uPeerCount].m_address = address;
 		m_peers[m_uPeerCount].m_peerId = id;
 		++m_uPeerCount;
+		return true;
 	}
 
 	// the last peer moves into the freed place
@@ -92,9 +97,10 @@ namespace SumoNet
 			address.Read(&packet);
 			peerId.Read(&packet);
 
-			AddPeerToList(address, peerId);
-
-			m_pfnPeerAdded(address, peerId, m_pPeerAddedContext);
+			if (AddPeerToList(address, peerId))
+			{
+				m_pfnPeerAdded(address, peerId, m_pPeerAddedContext);
+			}
 		}
 	}
 
@@ -116,9 +122,10 @@ namespace SumoNet
 			address.Read(&packet);
 			peerId.Read(&packet);
 
-			AddPeerToList(address, peerId);
-
-			m_pfnPeerAdded(address, peerId, m_pPeerAddedContext);
+			if (AddPeerToList(address, peerId))
+			{
+				m_pfnPeerAdded(address, peerId, m_pPeerAddedContext);
+			}
 			break;
 		case kProperty_RemovePeer:
 		{
@@ -149,7 +156,10 @@ namespace SumoNet
 		{
 			return;
 		}
-		AddPeerToList(address, id);
+		if (!AddPeerToList(address, id))
+		{
+			return;
+		}
 		SumoNet::NetSizedOutPacket<256> packet;
 		address.Write(&packet);
 		id.Write(&packet);

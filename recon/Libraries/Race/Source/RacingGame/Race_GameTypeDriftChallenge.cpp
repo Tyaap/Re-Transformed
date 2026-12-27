@@ -877,6 +877,10 @@ void Race_GameTypeDriftChallenge::SetGhostMode(unsigned int ghost)
 
 void Race_GameTypeDriftChallenge::OnNetMessage_RaceModeEvent(int racer, int event, int value, int extra)
 {
+	if (event != eRaceModeEvent_GameWon && RaceHandler::GetCar(racer) == 0)  // not in the original: the test
+	{
+		return;
+	}
 	switch (event)
 	{
 	case kEvent_FailGate:

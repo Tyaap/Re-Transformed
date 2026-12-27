@@ -111,6 +111,7 @@ void cLobby_NotOnlineCallback(void* data, int answer)
 
 cLobby::cLobby()
 {
+	m_popupSelection = 0;  // not in the original
 	m_toCharacterSelect = 0;
 	m_toMainMenu = 0;
 	m_quit = 0;

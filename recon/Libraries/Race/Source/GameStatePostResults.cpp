@@ -138,7 +138,8 @@ void GameState_PostResults::OnEnter()
 			best = kNoTime;
 		}
 	}
-	if (((user != 0 && best < oldBest) || (oldBest <= 0.0f && best != kNoTime) || (oldBest == kNoTime && best != kNoTime)) &&
+	// (the original tests the user only for the first of the three)
+	if (user != 0 && ((best < oldBest) || (oldBest <= 0.0f && best != kNoTime) || (oldBest == kNoTime && best != kNoTime)) &&
 		best < kMaxTime)
 	{
 		const unsigned int score = static_cast<unsigned int>(best * 1000.0f);

@@ -135,8 +135,8 @@ int PcControllerSetup::ReadDigitalChannels(SlGamepadVirtual_Platform* pad, SlXML
 					instance->m_pData = &text;
 					GUID parsed;
 					SlInputDevice* const device = SlInput_Platform::FindDevice(*PcGameSettings_ParseGuid(&parsed, text));
-					unsigned int digitalInput;
-					unsigned int inputChannel;
+					unsigned int digitalInput = 0;  // (these are kept when the file has no such setting)
+					unsigned int inputChannel = 0;
 					if (digital->m_children[i] != 0)
 					{
 						Deserialise(digital->m_children[i], "digital_input", &digitalInput, 0.0f, 1.0f, 1.0f);
@@ -181,9 +181,9 @@ int PcControllerSetup::ReadAnalogueChannels(SlGamepadVirtual_Platform* pad, SlXM
 					instance->m_pData = &text;
 					GUID parsed;
 					SlInputDevice* const device = SlInput_Platform::FindDevice(*PcGameSettings_ParseGuid(&parsed, text));
-					unsigned int digitalInput;
-					unsigned int invertInput;
-					unsigned int inputChannel;
+					unsigned int digitalInput = 0;  // (these are kept when the file has no such setting)
+					unsigned int invertInput = 0;
+					unsigned int inputChannel = 0;
 					if (analogue->m_children[i] != 0)
 					{
 						Deserialise(analogue->m_children[i], "digital_input", &digitalInput, 0.0f, 1.0f, 1.0f);

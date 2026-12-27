@@ -943,6 +943,11 @@ void Race_GameTypeKnockout::RemoveBackMarker(unsigned int id)
 void Race_GameTypeKnockout::EliminateBackMarker(unsigned int id)
 {
 	const int round = m_round;
+	// not in the original: the test (one racer fewer than there can be goes out)
+	if (RaceHandler::GetCar(static_cast<int>(id)) == 0 || round >= RaceHandler::kMaxRacers - 1)
+	{
+		return;
+	}
 	m_eliminated[round] = static_cast<int>(id) + 1;
 	m_round = round + 1;
 	m_roundStartTime = RaceHandler::m_RaceTime.m_fTime;

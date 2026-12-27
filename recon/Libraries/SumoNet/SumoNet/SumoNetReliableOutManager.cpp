@@ -58,7 +58,7 @@ namespace SumoNet
 	// told (for a fragmented one, when its last fragment goes)
 	void NetReliableOutManager::ReadAcks(NetInPacket& packet)
 	{
-		while (!packet.EndOfBits())
+		while (packet.GetBitsLeft() >= 12)  // the original goes on until exactly the end, which an uneven size steps over
 		{
 			const unsigned int id = packet.Read(12);
 			for (int i = 0; i < m_numPackets; ++i)

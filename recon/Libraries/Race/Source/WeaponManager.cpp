@@ -368,6 +368,16 @@ void WeaponManager::SendNetMessage_DetonateWeapon(WeaponObject* weapon, unsigned
 	sender->SendMessage(message, 0);
 }
 
+// the weapon a message names; not in the original: none when the object is not a weapon
+static WeaponObject* GetWeapon(const NetCollidable::NetCollidableObject* object)
+{
+	if (object->m_type != NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON || object->m_pListener == 0)
+	{
+		return 0;
+	}
+	return static_cast<WeaponObjectCollision*>(object->m_pListener)->m_pWeapon;
+}
+
 // A remote detonate request: only the blast weapon (type 0x1E) reacts to it.
 void WeaponManager::OnNetMessage_DetonateWeapon(NetMessage_DetonateWeapon* message)
 {
@@ -377,12 +387,7 @@ void WeaponManager::OnNetMessage_DetonateWeapon(NetMessage_DetonateWeapon* messa
 		return;
 	}
 	RaceNetDebugPrintf("Received detonate weapon message...\n");
-	SlCollisionListener* const listener = collidable->m_pListener;
-	if (listener == 0)
-	{
-		return;
-	}
-	WeaponObject* const weapon = static_cast<WeaponObjectCollision*>(listener)->m_pWeapon;
+	WeaponObject* const weapon = GetWeapon(collidable);
 	if (weapon != 0 && weapon->m_type == kWPN_BLAST)
 	{
 		weapon->m_pBlast->OnDetonateRequest(message->m_detonated);
@@ -414,7 +419,10 @@ void WeaponManager::OnNetMessage_ContinualFiring(const NetMessage_ContinualFirin
 // A remote racer stopped firing continually.
 void WeaponManager::OnNetMessage_EndContinualFiring(Racer* racer)
 {
-	m_remoteFiring[racer->m_index].m_active = 0;
+	if (racer != 0)  // not in the original: the test
+	{
+		m_remoteFiring[racer->m_index].m_active = 0;
+	}
 }
 
 // A remote weapon's new racing line: the weapon the message names (through its collidable's
@@ -427,12 +435,7 @@ void WeaponManager::OnNetMessage_WeaponChangeNavLine(NetMessage_ChangeNavLine* m
 	{
 		return;
 	}
-	SlCollisionListener* const owner = collidable->m_pListener;
-	if (owner == 0)
-	{
-		return;
-	}
-	WeaponObject* const weapon = static_cast<WeaponObjectCollision*>(owner)->m_pWeapon;
+	WeaponObject* const weapon = GetWeapon(collidable);
 	if (weapon == 0)
 	{
 		return;
@@ -489,12 +492,7 @@ void WeaponManager::OnNetMessage_WeaponChangeTarget(NetMessage_RacerCollision* m
 	{
 		return;
 	}
-	SlCollisionListener* const owner = collidable->m_pListener;
-	if (owner == 0)
-	{
-		return;
-	}
-	WeaponObject* const weapon = static_cast<WeaponObjectCollision*>(owner)->m_pWeapon;
+	WeaponObject* const weapon = GetWeapon(collidable);
 	if (weapon == 0)
 	{
 		return;
@@ -897,12 +895,7 @@ void WeaponManager::OnNetMessage_EvadeWeapon(NetMessage_EvadeWeapon* message)
 		return;
 	}
 	RaceNetDebugPrintf("Received evade weapon message...\n");
-	SlCollisionListener* const listener = collidable->m_pListener;
-	if (listener == 0)
-	{
-		return;
-	}
-	WeaponObject* const weapon = static_cast<WeaponObjectCollision*>(listener)->m_pWeapon;
+	WeaponObject* const weapon = GetWeapon(collidable);
 	const unsigned int destroyWeapon = message->GetDestroyWeapon();
 	const unsigned int evaded = message->GetEvaded();
 	NotifyWeaponTypeOfEvadeMessage(weapon, racer, destroyWeapon, evaded);
@@ -1451,7 +1444,9 @@ int WeaponManager::OnNetMessage_LaunchWeapon(NetMessage_LaunchWeapon* message)
 	message->GetParameters(&props);
 	if (props.m_type < 47)
 	{
-		if (props.m_pRacer != 0 || ((props.m_flags >> 2) & 1) != 0)
+		// not in the original: only an explosion may have no owner (WeaponObject::Destroy's; the other weapons use theirs)
+		const bool explosion = props.m_type >= kWPN_EXPLOSION_BOMB && props.m_type <= kWPN_EXPLOSION_ALL_STAR_MINE;
+		if (props.m_pRacer != 0 || (((props.m_flags >> 2) & 1) != 0 && explosion))
 		{
 			return DoLaunchWeapon(&props);
 		}

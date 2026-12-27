@@ -188,8 +188,9 @@ void* SlResourceDatabase::GetResource(unsigned int nameHash, unsigned int typeHa
 		SlResourceDatabase::m_tMutex.Unlock();
 		return 0;
 	}
+	void* const resource = it->second.m_pResource;  // (the original read it after the unlock)
 	SlResourceDatabase::m_tMutex.Unlock();
-	return it->second.m_pResource;
+	return resource;
 }
 
 // the resource's entry taken out of the database

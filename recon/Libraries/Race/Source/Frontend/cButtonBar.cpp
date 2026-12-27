@@ -464,7 +464,7 @@ void cButtonBar::ReplaceText(unsigned char* out, const unsigned char* text, int 
 	for (unsigned int i = 0; i < length; ++i)
 	{
 		const unsigned char c = text[i];
-		if (i < length - 2)
+		if (i + 2 < length)
 		{
 			if (c != '{' || text[i + 2] != '}')
 			{
@@ -547,9 +547,14 @@ void cButtonBar::RemapTextObjButtons(unsigned int object, char* letters, SlGamep
 	unsigned int letterIndex = 0;
 	for (unsigned int i = 0; i <= length; ++i)
 	{
-		const unsigned char second = static_cast<unsigned char>(source[i + 1]);
-		const unsigned char third = static_cast<unsigned char>(source[i + 2]);
-		if (i >= length - 2 || static_cast<unsigned char>(source[i]) != kGlyphLead || (second & 0x80) == 0 || (third & 0x80) == 0)
+		if (out - remapped + kGlyphBytes >= sizeof(remapped))  // not in the original: the test
+		{
+			*out = 0;
+			break;
+		}
+		const unsigned char second = i + 2 < length ? static_cast<unsigned char>(source[i + 1]) : 0;
+		const unsigned char third = i + 2 < length ? static_cast<unsigned char>(source[i + 2]) : 0;
+		if (i + 2 >= length || static_cast<unsigned char>(source[i]) != kGlyphLead || (second & 0x80) == 0 || (third & 0x80) == 0)
 		{
 			*out++ = static_cast<unsigned char>(source[i]);
 			continue;
@@ -561,7 +566,7 @@ void cButtonBar::RemapTextObjButtons(unsigned int object, char* letters, SlGamep
 			out[0] = letter;
 			out[1] = letter;
 			out[2] = letter;
-			if (letterIndex > strlen(letters) - kGlyphBytes)
+			if (letterIndex + kGlyphBytes > strlen(letters))
 			{
 				letterIndex = 0;
 			}

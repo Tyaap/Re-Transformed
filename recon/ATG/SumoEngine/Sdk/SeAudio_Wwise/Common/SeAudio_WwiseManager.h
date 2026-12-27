@@ -4,6 +4,8 @@
 #include "SeCore/Common/SeManagerBaseTypes.h"
 #include "SeCore/Common/SeTRefCountedPointerArray.h"
 #include "MusicObjectCallBack.h"
+#include "SlCore/Common/SlMutex.h"
+#include <vector>
 #include "SeAudio_WwiseEventList.h"
 #include "SlAudio_Wwise/Common/SlAudio_WwiseCallBackObject.h"
 
@@ -121,4 +123,11 @@ public:
 	Se_TPointerArray<MusicObjectCallBack> m_musicObjects; // +0x1A0
 	int m_enabled; // +0x1B8
 	int m_allowRetrigger; // +0x1BC
+
+	// Not in the original: Wwise's threads take banks out (an unloaded bank's callback) and tell the music objects.
+	// The banks' lock is held for the list alone; the music objects' covers the calls too, so that an object taken
+	// out can be deleted.
+	SlMutex m_banksLock;
+	SlMutex m_musicLock;
+	void CopyBanks(std::vector<SeAudio_Wwise_SoundBank_InstanceNode*>& banks);
 };

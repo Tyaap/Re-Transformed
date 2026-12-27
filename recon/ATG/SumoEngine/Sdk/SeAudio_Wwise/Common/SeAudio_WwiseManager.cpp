@@ -145,6 +145,7 @@ int SeAudio_WwiseManager::OnReset()
 	const int result = SeManagerBase::OnReset();
 	SlAudio_Wwise::CancelEventCallBack(m_pCallbackObject);
 	SlAudio_Wwise::StopAll(kAllObjects);
+	const SlMutexLock lock(m_musicLock);
 	m_musicObjects.m_count = 0;
 	return result;
 }
@@ -153,9 +154,11 @@ int SeAudio_WwiseManager::OnReset()
 // loading) or unloaded (state 2: unload requested) together.
 void SeAudio_WwiseManager::LoadOnStartSoundBanks()
 {
-	for (unsigned int i = 0; i < m_banks.GetSize(); ++i)
+	std::vector<SeAudio_Wwise_SoundBank_InstanceNode*> banks;
+	CopyBanks(banks);
+	for (unsigned int i = 0; i < banks.size(); ++i)
 	{
-		SeAudio_Wwise_SoundBank_InstanceNode* const bank = m_banks[i];
+		SeAudio_Wwise_SoundBank_InstanceNode* const bank = banks[i];
 		if ((static_cast<unsigned char>(bank->m_bankFlags) & 4) != 0)
 		{
 			bank->Load();
@@ -166,9 +169,11 @@ void SeAudio_WwiseManager::LoadOnStartSoundBanks()
 
 void SeAudio_WwiseManager::UnLoadOnStartSoundBanks()
 {
-	for (unsigned int i = 0; i < m_banks.GetSize(); ++i)
+	std::vector<SeAudio_Wwise_SoundBank_InstanceNode*> banks;
+	CopyBanks(banks);
+	for (unsigned int i = 0; i < banks.size(); ++i)
 	{
-		SeAudio_Wwise_SoundBank_InstanceNode* const bank = m_banks[i];
+		SeAudio_Wwise_SoundBank_InstanceNode* const bank = banks[i];
 		if ((static_cast<unsigned char>(bank->m_bankFlags) & 4) != 0)
 		{
 			bank->UnLoad();
@@ -180,9 +185,11 @@ void SeAudio_WwiseManager::UnLoadOnStartSoundBanks()
 // whether every load-at-start bank has finished loading (or unloading)
 int SeAudio_WwiseManager::OnStartBanksReady()
 {
-	for (unsigned int i = 0; i < m_banks.GetSize(); ++i)
+	std::vector<SeAudio_Wwise_SoundBank_InstanceNode*> banks;
+	CopyBanks(banks);
+	for (unsigned int i = 0; i < banks.size(); ++i)
 	{
-		SeAudio_Wwise_SoundBank_InstanceNode* const bank = m_banks[i];
+		SeAudio_Wwise_SoundBank_InstanceNode* const bank = banks[i];
 		if ((static_cast<unsigned char>(bank->m_bankFlags) & 4) != 0 && bank->IsReady() == 0)
 		{
 			return 0;
@@ -307,7 +314,17 @@ void SeAudio_WwiseManager::UpdateBankLoading()
 // a sound bank added to the manager's banks
 void SeAudio_WwiseManager::AddBank(SeAudio_Wwise_SoundBank_InstanceNode* bank)
 {
+	const SlMutexLock lock(m_banksLock);
 	m_banks.Add(bank);
+}
+
+void SeAudio_WwiseManager::CopyBanks(std::vector<SeAudio_Wwise_SoundBank_InstanceNode*>& banks)
+{
+	const SlMutexLock lock(m_banksLock);
+	for (unsigned int i = 0; i < m_banks.GetSize(); ++i)
+	{
+		banks.push_back(m_banks[i]);
+	}
 }
 
 // A music object (the game audio manager's GameMusicCB) joins the objects told about Wwise's
@@ -318,6 +335,7 @@ void SeAudio_WwiseManager::AddMusicObject(MusicObjectCallBack* object)
 	{
 		return;
 	}
+	const SlMutexLock lock(m_musicLock);
 	m_musicObjects.Add(object);
 }
 
@@ -328,6 +346,7 @@ void SeAudio_WwiseManager::RemoveMusicObject(MusicObjectCallBack* object)
 	{
 		return;
 	}
+	const SlMutexLock lock(m_musicLock);
 	if (m_musicObjects.GetSize() != 0 && m_musicObjects.m_ppItems == 0)
 	{
 		return;
@@ -782,6 +801,7 @@ void SoundManagerCallBack::OnCallBack(unsigned int request, int type, unsigned i
 	{
 		return;
 	}
+	const SlMutexLock lock(m_pManager->m_musicLock);
 	for (unsigned int i = 0; i < m_pManager->m_musicObjects.GetSize(); ++i)
 	{
 		m_pManager->m_musicObjects[i]->OnNotification(type, values[0], values[1], values[2], values[3]);

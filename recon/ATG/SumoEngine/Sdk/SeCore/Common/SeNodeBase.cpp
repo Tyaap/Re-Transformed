@@ -433,27 +433,23 @@ SeAttribute* SeAttribute::FindChildByHash(unsigned int hash, SeAttribute* from)
 // the update lists (0x5000BC25) and the render list (0x50009D13)
 void SeNode_OnFlagsChanged(SeNodeBase* node, unsigned int oldFlags, unsigned int newFlags)
 {
-	SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
 	const unsigned int changed = oldFlags ^ newFlags;
+	unsigned int dirty = 0;
 	if ((changed & 0x50000800) != 0)
 	{
-		dirty.m_uFlags |= 1;
-		dirty.m_tGraph.SetAllBits();
+		dirty |= 1;
 	}
-	if ((changed & 0x5000BD37) == 0)
-	{
-		return;
-	}
-	const unsigned int index = node->m_cacheIndex;
 	if ((changed & 0x5000BC25) != 0)
 	{
-		dirty.m_tUpdate.SetBit(index);
-		dirty.m_uFlags |= 2;
+		dirty |= 2;
 	}
 	if ((changed & 0x50009D13) != 0)
 	{
-		dirty.m_tRender.SetBit(index);
-		dirty.m_uFlags |= 4;
+		dirty |= 4;
+	}
+	if (dirty != 0)
+	{
+		SeSceneGraphCache_v2::DirtyState(node, dirty);
 	}
 }
 

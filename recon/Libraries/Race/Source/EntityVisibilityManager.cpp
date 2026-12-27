@@ -91,22 +91,31 @@ void EntityVisibilityManager::AddEntityTask(SlRenderContext&, void* data)
 	{
 		return;
 	}
+	const SlMutexLock lock(m_infosLock);
 	for (unsigned int i = 0; i != m_infos.GetSize(); ++i)
 	{
 		if (m_infos[i]->m_node.Get() == record->m_node.Get())
 		{
-			NavRacingLineTracker* const tracker = m_infos[i]->m_pTracker;
-			if (tracker != 0)
-			{
-				delete tracker;
-				m_infos[i]->m_pTracker = 0;
-			}
-			delete m_infos[i];
+			m_replaced.push_back(m_infos[i]);  // (the original deleted it and its tracker here)
 			m_infos[i] = record;
 			return;
 		}
 	}
 	m_infos.Add(record);
+}
+
+void EntityVisibilityManager::DeleteReplaced()
+{
+	std::vector<EntityVisibilityInfo*> replaced;
+	{
+		const SlMutexLock lock(m_infosLock);
+		replaced.swap(m_replaced);
+	}
+	for (unsigned int i = 0; i < replaced.size(); ++i)
+	{
+		delete replaced[i]->m_pTracker;
+		delete replaced[i];
+	}
 }
 
 // the default constructor leaves the channels as they are
@@ -214,6 +223,7 @@ EntityVisibilityInfo::~EntityVisibilityInfo()
 
 EntityVisibilityManager::~EntityVisibilityManager()
 {
+	DeleteReplaced();
 	for (unsigned int i = 0; i < m_infos.GetSize(); ++i)
 	{
 		NavRacingLineTracker* const tracker = m_infos[i]->m_pTracker;
@@ -454,19 +464,29 @@ void EntityVisibilityManager::OnMainThreadUpdate()
 	{
 		return;
 	}
-	for (unsigned int i = 0; i != m_infos.GetSize(); ++i)
+	DeleteReplaced();
+	m_updating.clear();
 	{
-		if ((m_infos[i]->m_flags & kInfoFlag_Fade) != 0)
+		const SlMutexLock lock(m_infosLock);
+		for (unsigned int i = 0; i != m_infos.GetSize(); ++i)
 		{
-			m_infos[i]->UpdateMainThreadAlpha(m_mainBuffer);
+			m_updating.push_back(m_infos[i]);
 		}
-		if ((m_infos[i]->m_flags & kInfoFlag_Colour) != 0)
+	}
+	for (unsigned int i = 0; i != m_updating.size(); ++i)
+	{
+		EntityVisibilityInfo* const info = m_updating[i];
+		if ((info->m_flags & kInfoFlag_Fade) != 0)
 		{
-			m_infos[i]->UpdateMainThreadColour(m_mainBuffer);
+			info->UpdateMainThreadAlpha(m_mainBuffer);
 		}
-		if ((m_infos[i]->m_flags & kInfoFlag_Callback) != 0)
+		if ((info->m_flags & kInfoFlag_Colour) != 0)
 		{
-			m_infos[i]->UpdateCallbacks(m_mainBuffer);
+			info->UpdateMainThreadColour(m_mainBuffer);
+		}
+		if ((info->m_flags & kInfoFlag_Callback) != 0)
+		{
+			info->UpdateCallbacks(m_mainBuffer);
 		}
 	}
 	const unsigned int handed[2] = { static_cast<unsigned int>(m_mainBuffer), SeTickRate::g_simTick };

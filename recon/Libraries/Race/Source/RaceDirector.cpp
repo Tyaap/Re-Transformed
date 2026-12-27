@@ -435,7 +435,11 @@ void RaceDirector::UpdateCatchup(float dt)
 		}
 		else if (profile->m_racePercentageTracker == k_HASH_BESTHUMAN)
 		{
-			progress = m_progress[RaceHandler::GetBestHumanRacer()];
+			const int best = RaceHandler::GetBestHumanRacer();
+			if (best >= 0)  // not in the original: the test (no human racer: the racer's own progress)
+			{
+				progress = m_progress[best];
+			}
 		}
 		const int progressTime = k_HASH_TIME;
 		const int progressDistance = k_HASH_RACEPERCENTAGE;

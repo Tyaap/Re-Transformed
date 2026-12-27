@@ -294,6 +294,7 @@ void VehicleAudioCar::UpdateSuspension(float)
 
 VehicleAudioCar::VehicleAudioCar(Racer* racer, eVehicleTypes type) : VehicleAudioBase(racer, type), m_engineSim(0)
 {
+	m_driftWobbleStep = 0;  // not in the original
 	m_surfaceBlendFrom = 0.0f;
 	m_surfaceBlendTime = 0.0f;
 	m_surfaceBlendDuration = 0.0f;

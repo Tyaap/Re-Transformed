@@ -42,6 +42,10 @@ void RaceNetMessageFactory::ResetBuffers()
 SumoNet::NetMessage* RaceNetMessageFactory::CreateMessage(unsigned char messageType)
 {
 	SumoNet::NetMessage* message = 0;
+	if (messageType >= kMessageTypeCount)  // not in the original: the test
+	{
+		return 0;
+	}
 	MessageSlot& slot = m_slots[messageType];
 
 	if (!slot.m_inUse)

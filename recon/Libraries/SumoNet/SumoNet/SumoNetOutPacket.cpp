@@ -10,8 +10,13 @@ namespace SumoNet
 	{
 	}
 
+	// not in the original: the limit. What does not fit is dropped
 	void NetOutPacket::Write(unsigned int value, int bitCount)
 	{
+		if (bitCount > m_maxBits - m_bitPos)
+		{
+			return;
+		}
 		BitPacker::PackBits(value, bitCount, m_pData, m_bitPos);
 		m_bitPos += bitCount;
 	}

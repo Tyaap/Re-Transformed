@@ -243,7 +243,7 @@ unsigned int Race_GameTypeRingRace::UpdateMiniMapIcons(HUD::Minimap_Item* items,
 void Race_GameTypeRingRace::RacerFinished(int racerIndex)
 {
 	const Racer* const racer = RaceHandler::GetCar(racerIndex);
-	if ((racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0 &&
+	if (racer != 0 && (racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0 &&
 		(racer->m_control != EControlType_AI && racer->m_control != EControlType_RemoteAI && racer->m_control != EControlType_Remote))
 	{
 		racer->m_pGhostLine->m_requested = 0;

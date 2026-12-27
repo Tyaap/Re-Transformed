@@ -266,6 +266,10 @@ void Race_GameTypeCheckpointChallenge::SetAnswer(int racer, int gateUid)
 		return;
 	}
 	const unsigned int answer = gate->m_linkUids[0];
+	if (answer >= sizeof(m_items) / sizeof(m_items[0]) || static_cast<unsigned int>(racer) >= sizeof(m_players) / sizeof(m_players[0]))  // not in the original: the test
+	{
+		return;
+	}
 	if (answer == m_correctIndex)
 	{
 		PlayerAddScore(racer, QuestionScore);

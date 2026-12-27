@@ -32,7 +32,7 @@ public:
 	bool ContainsPeer(const SumoNet::NetId& id) { return FindPeerIndex(id) != -1; }
 	void AddPeer(const SumoNet::NetId&, const SumoNet::NetAddr&);  // 0x00477D20
 	void RemovePeer(const SumoNet::NetId&);  // 0x00477E40
-	void AddPeerToList(const SumoNet::NetAddr&, const SumoNet::NetId&);  // 0x00477F30
+	bool AddPeerToList(const SumoNet::NetAddr&, const SumoNet::NetId&);  // 0x00477F30
 	void RemovePeerFromList(const SumoNet::NetId&);  // 0x00477FA0
 	void Reset()
 	{

@@ -32,6 +32,7 @@
 #include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
 #include "SlRenderAllocator.h"
 #include <string.h>
+#include <malloc.h>
 #include <windows.h>
 #include <d3d9.h>
 
@@ -349,6 +350,20 @@ void SlRenderer::TaskBufferWrap(SlRenderContext&, void*)
 unsigned int g_SlRenderer_ringWaits = 0;
 __int64 g_SlRenderer_ringWaitTicks = 0;
 
+namespace
+{
+	// Not in the original: a command the render thread queued with the ring full. It cannot wait for room (only it
+	// frees any), so the command goes into a block of its own, run in its turn.
+	struct RenderOverflow
+	{
+		RenderOverflow* m_pNext;
+		unsigned int m_turn;  // the commands to run before it, counted as ms_uiRenderTaskRead counts them
+	};
+	const unsigned int kRenderOverflowHeader = 32;  // (the command stays 16-aligned)
+	RenderOverflow* g_SlRenderer_overflow;  // the render thread's alone, the first to run first
+	volatile unsigned int g_SlRenderer_allocated;  // the commands given room so far (under the command lock)
+}
+
 // (the read position moves once a command has run: the write position reaching it from behind, after a wrap, leaves
 // no room even when they are equal, if commands are left to run; the render thread at the start of the ring, running
 // the first command there or held in it, had its commands written over and ran stale ones, hanging the game)
@@ -360,7 +375,7 @@ static int SlRenderer_RingFull(unsigned int size)
 	{
 		return read <= write + size;
 	}
-	return write == read && SlRenderer::ms_uiRenderTaskRead != static_cast<unsigned int>(SlRenderer::ms_uiRenderTaskWrite.Get());
+	return write == read && SlRenderer::ms_uiRenderTaskRead != g_SlRenderer_allocated;
 }
 
 unsigned int SlRenderer_RingHalfFull()
@@ -373,12 +388,11 @@ unsigned int SlRenderer_RingHalfFull()
 	return queued >= ring / 2 || SlRenderer_RingFull(0) != 0 ? 1u : 0u;
 }
 
+// The command lock is released while this waits: the render thread takes it whenever a command it runs queues another.
+// Another thread may take the room meanwhile, so the caller looks again.
 static void SlRenderer_WaitRing(unsigned int size)
 {
-	if (!SlRenderer_RingFull(size))
-	{
-		return;
-	}
+	SlRenderer::ms_tTaskMutex.Unlock();
 	LARGE_INTEGER start;
 	QueryPerformanceCounter(&start);
 	LARGE_INTEGER frequency;
@@ -406,21 +420,50 @@ static void SlRenderer_WaitRing(unsigned int size)
 		}
 	}
 	QueryPerformanceCounter(&end);
+	SlRenderer::ms_tTaskMutex.Lock();
 	++g_SlRenderer_ringWaits;
 	g_SlRenderer_ringWaitTicks += end.QuadPart - start.QuadPart;
 }
 
+static void* SlRenderer_AllocOverflow(unsigned int size)
+{
+	RenderOverflow* const block = static_cast<RenderOverflow*>(_aligned_malloc(kRenderOverflowHeader + size, 16));
+	block->m_pNext = 0;
+	block->m_turn = g_SlRenderer_allocated;
+	++g_SlRenderer_allocated;
+	RenderOverflow** last = &g_SlRenderer_overflow;
+	while (*last != 0)
+	{
+		last = &(*last)->m_pNext;
+	}
+	*last = block;
+	return reinterpret_cast<char*>(block) + kRenderOverflowHeader;
+}
+
 void* SlRenderer::TaskQueueAlloc(unsigned int size)
 {
-	SlRenderer_WaitRing(size);
-	if (reinterpret_cast<size_t>(SlRenderer::ms_pRenderTasksEnd) <= reinterpret_cast<size_t>(SlRenderer::ms_pRenderTasksWrite + size))
+	for (;;)
 	{
+		if (SlRenderer_RingFull(size))
+		{
+			if (g_tlsThreadLocalStorage.m_threadType == 2)
+			{
+				return SlRenderer_AllocOverflow(size);
+			}
+			SlRenderer_WaitRing(size);
+			continue;
+		}
+		if (reinterpret_cast<size_t>(SlRenderer::ms_pRenderTasksEnd) > reinterpret_cast<size_t>(SlRenderer::ms_pRenderTasksWrite + size))
+		{
+			break;
+		}
 		SlRenderCommand* const wrap = reinterpret_cast<SlRenderCommand*>(SlRenderer::ms_pRenderTasksWrite);
 		wrap->m_pData = 0;
 		wrap->m_function.m_pTask = &SlRenderer::TaskBufferWrap;
 		wrap->m_pPayload = 0;
 		wrap->m_size = 0;
 		SlRenderer::ms_pRenderTasksWrite = SlRenderer::ms_pRenderTasksStart;
+		++g_SlRenderer_allocated;
 		SlRenderer::ms_uiRenderTaskWrite.Increment();
 		while (SlRenderer::ms_uiMakingDecision.Get() != 0)
 		{
@@ -430,9 +473,9 @@ void* SlRenderer::TaskQueueAlloc(unsigned int size)
 			SlRenderer::ms_tRenderEvent.Signal();
 		}
 	}
-	SlRenderer_WaitRing(size);
 	char* const block = SlRenderer::ms_pRenderTasksWrite;
 	SlRenderer::ms_pRenderTasksWrite = block + size;
+	++g_SlRenderer_allocated;
 	return block;
 }
 
@@ -503,7 +546,13 @@ unsigned int SlRenderer::RenderThread(void*)
 		if (SlRenderer::ms_uiRenderTaskRead != static_cast<unsigned int>(SlRenderer::ms_uiRenderTaskWrite.Get()))
 		{
 			SlRenderer::ms_uiMakingDecision.Set(0);
-			const SlRenderCommand* const command = reinterpret_cast<const SlRenderCommand*>(SlRenderer::ms_pRenderTasksRead);
+			RenderOverflow* const overflow = g_SlRenderer_overflow != 0 && g_SlRenderer_overflow->m_turn == SlRenderer::ms_uiRenderTaskRead ? g_SlRenderer_overflow : 0;
+			if (overflow != 0)
+			{
+				g_SlRenderer_overflow = overflow->m_pNext;
+			}
+			const SlRenderCommand* const command = reinterpret_cast<const SlRenderCommand*>(overflow != 0 ?
+				reinterpret_cast<char*>(overflow) + kRenderOverflowHeader : SlRenderer::ms_pRenderTasksRead);
 			if (command->m_pData == 0)
 			{
 				command->m_function.m_pTask(SlRenderer::ms_tRenderContext, command->m_pPayload);
@@ -512,7 +561,14 @@ unsigned int SlRenderer::RenderThread(void*)
 			{
 				command->m_function.m_pDataTask(SlRenderer::ms_tRenderContext, command->m_pPayload, command->m_pData);
 			}
-			SlRenderer::ms_pRenderTasksRead = SlRenderer::ms_pRenderTasksRead + command->m_size;
+			if (overflow != 0)
+			{
+				_aligned_free(overflow);
+			}
+			else
+			{
+				SlRenderer::ms_pRenderTasksRead = SlRenderer::ms_pRenderTasksRead + command->m_size;
+			}
 			++SlRenderer::ms_uiRenderTaskRead;
 		}
 		else
@@ -785,6 +841,7 @@ void SlRenderer::Init(SlRendererInitParams& params, SlDisplayInitParams& display
 	SlRenderer::ms_pRenderTasksRead = SlRenderer::ms_pRenderTasksStart;
 	SlRenderer::ms_pRenderTasksWrite = SlRenderer::ms_pRenderTasksStart;
 	SlRenderer::ms_uiRenderTaskRead = 0;
+	g_SlRenderer_allocated = 0;
 	SlRenderer::ms_uiRenderTaskWrite.Set(0);
 	SlRenderer::ms_uiWaitEvent.Set(0);
 	SlRenderer::ms_uiMakingDecision.Set(0);

@@ -1164,6 +1164,10 @@ void SlLensFlareResources::Create_Task(SlRenderContext& context, void* unused)
 	}
 }
 
+// Not in the original: held by the render thread while it changes a flare's map of tasks, and by the main thread while
+// it looks one up (OnRender). Only the render thread changes the maps, so it reads them without.
+static SlMutex g_SeLensFlare_mapLock;
+
 // the window goes: its task leaves the window's task list and its occlusion query is released
 void SeInstanceLensFlareNode::RemoveWindow_Task(SlRenderContext&, void* data)
 {
@@ -1186,6 +1190,7 @@ void SeInstanceLensFlareNode::RemoveWindow_Task(SlRenderContext&, void* data)
 					task->m_pQuery = 0;
 				}
 				task = SlSceneRef<SlSceneTask_LensFlare>();
+				const SlMutexLock lock(g_SeLensFlare_mapLock);
 				m_pFlareData->erase(key);
 			}
 		}
@@ -1315,7 +1320,10 @@ void SeInstanceLensFlareNode::CreateTask_Task(SlRenderContext& context, void* da
 			{
 				context.m_pDevice->CreateQuery(D3DQUERYTYPE_OCCLUSION, &task->m_pQuery);
 			}
-			(*m_pFlareData)[key] = task;
+			{
+				const SlMutexLock lock(g_SeLensFlare_mapLock);
+				(*m_pFlareData)[key] = task;
+			}
 			const SlSceneRef<SlSceneTask> before = (window->m_flags & 0x2000) != 0 ? window->m_screenFlareBeforeTask : window->m_flareBeforeTask;
 			window->AddDeferredRenderTaskAfter(context, SlSceneRef<SlSceneTask>(task), before);
 			task->SetSceneCamera((window->m_flags & 0x2000) != 0 ? window->m_screenCamera : window->m_camera);
@@ -1346,7 +1354,13 @@ void SeInstanceLensFlareNode::OnRender()
 		}
 		SlLensFlareData* const data = m_pFlareData;
 		SeWindowNode* key = active;
-		if (data != 0 && (m_flareFlags & active->m_renderMask & 0xFFFF) != 0 && data->find(key) == data->end())
+		bool hasTask = true;
+		if (data != 0 && (m_flareFlags & active->m_renderMask & 0xFFFF) != 0)
+		{
+			const SlMutexLock lock(g_SeLensFlare_mapLock);
+			hasTask = data->find(key) != data->end();
+		}
+		if (!hasTask)
 		{
 			active->m_refCount.Increment();
 			SlRenderer::AddRenderTask(this, &SeInstanceLensFlareNode::CreateTask_Task, active, 0);

@@ -1122,6 +1122,10 @@ void WeaponObject::InitRacingLine(Racer* racer)
 
 void WeaponObject::ChangeNetRacingLine(unsigned int lineIndex)
 {
+	if (lineIndex >= Siff::NavData::Navigation::s_pNavigation->m_lineCount)  // not in the original: the test
+	{
+		return;
+	}
 	Siff::NavData::NavRacingLine* const line = &Siff::NavData::Navigation::s_pNavigation->m_pRacingLines[lineIndex];
 	if (line != 0)
 	{
@@ -2225,10 +2229,10 @@ void WeaponObject::Init(WeaponLaunchProperties* props)
 	m_age = 10.0f;
 	m_age0 = 0.0f;
 	const int launchType = m_type;
-	if ((m_launcherSlot != 0 && (launchType == kWPN_FLIPPY_ALT || launchType == KWPN_RC_HOMING_MISSILE)) ||
+	if (m_pOwnerRacer != 0 && ((m_launcherSlot != 0 && (launchType == kWPN_FLIPPY_ALT || launchType == KWPN_RC_HOMING_MISSILE)) ||
 		launchType == kWPN_MINE || launchType == kWPN_FIREWORK || launchType == kWPN_AIR_ICE_CANNON ||
 			launchType == kWPN_WATER_ICE_CANNON || launchType == kWPN_NON_HOMING_ROCKET || launchType == kWPN_NON_HOMING_ROCKET_ALT ||
-			launchType == kWPN_WATER_ICE_CANNON_ALT || launchType == kWPN_AIR_ICE_CANNON_ALT)
+			launchType == kWPN_WATER_ICE_CANNON_ALT || launchType == kWPN_AIR_ICE_CANNON_ALT))  // not in the original: the test for no owner
 	{
 		++m_pOwnerRacer->m_pRacerStats->m_weaponsFired;
 	}

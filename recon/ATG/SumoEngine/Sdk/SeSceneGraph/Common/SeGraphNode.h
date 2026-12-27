@@ -63,8 +63,7 @@ public:
 	{
 		if (this != 0 && (m_nodeFlags & SeNodeBaseFlag_InGraph) != 0)
 		{
-			const unsigned int bit = m_cacheIndex;
-			SeSceneGraphCache_v2::ms_tDirtyFlags.m_tWorldTransform.m_pData[bit >> 5] |= 1u << (bit & 0x1F);
+			SeSceneGraphCache_v2::DirtyWorldTransform(this);
 		}
 	}
 	void SignalAddedToGraph();

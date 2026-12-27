@@ -824,6 +824,10 @@ void Race_GameTypeAllStarsMechanic::RaceEventInterface(int racer, int event, int
 
 void Race_GameTypeAllStarsMechanic::WaveObjectHitByWeapon(int, int index)
 {
+	if (static_cast<unsigned int>(index) >= sizeof(m_waves) / sizeof(m_waves[0]) || m_waves[index].GetNode() == 0)  // not in the original: the test
+	{
+		return;
+	}
 	AllStarMechanics_WaveObject* const wave = &m_waves[index];
 	if (wave->m_behaviour != AllStarMechanics_WaveObject::kBehaviour_Hit && (wave->m_hitFlags & 1) == 0)
 	{
@@ -836,7 +840,12 @@ void Race_GameTypeAllStarsMechanic::WaveObjectHitByWeapon(int, int index)
 
 void Race_GameTypeAllStarsMechanic::RacerHitCollision(int racer, int object)
 {
-	RaceHandler::GetCar(racer)->m_statusController.SetStatus(status_SpinOut, kStunTime);
+	Racer* const car = RaceHandler::GetCar(racer);
+	if (car == 0 || static_cast<unsigned int>(object) >= sizeof(m_waves) / sizeof(m_waves[0]))  // not in the original: the test
+	{
+		return;
+	}
+	car->m_statusController.SetStatus(status_SpinOut, kStunTime);
 	m_waves[object].SetBehaviour(AllStarMechanics_WaveObject::kBehaviour_Done);
 }
 

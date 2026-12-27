@@ -69,17 +69,19 @@ void SlCollisionObject::SetWorldTransform(const SlSimdMath::SlMatrix4& matrix)
 void SlCollisionObject::UpdateSAPVisibility(unsigned int visible)
 {
 	SlCollShape* const shape = m_pShape;
-	if (m_pWorld != 0 && shape != 0)
+	SlCollisionWorld* const world = m_pWorld;
+	if (world != 0 && shape != 0)
 	{
+		const SlMutexLock lock(world->m_mutex);  // not in the original (SlCollisionObjectBase::UpdateSAPVisibility)
 		if (visible != 0)
 		{
 			SetWorldTransform(m_worldTransform);
-			shape->AddSAP(*m_pWorld->m_pSAP, this);
+			shape->AddSAP(*world->m_pSAP, this);
 		}
 		else
 		{
-			shape->RemoveSAP(*m_pWorld->m_pSAP);
-			m_pWorld->m_pResultPairManager->RemoveResult(this);
+			shape->RemoveSAP(*world->m_pSAP);
+			world->m_pResultPairManager->RemoveResult(this);
 		}
 	}
 	SlCollisionObjectBase::UpdateSAPVisibility(visible);

@@ -6,12 +6,23 @@
 
 namespace SumoNet
 {
-	int NetInPacket::Read(int bitCount)
+	// The next bits. Not in the original: a value that would end past the packet is 0, and the packet is then at its end
+	unsigned int NetInPacket::ReadBits(int bitCount)
 	{
+		if (bitCount > GetBitsLeft())
+		{
+			DiscardBits(bitCount);
+			return 0;
+		}
 		unsigned int value;
 		BitPacker::UnPackBits(&value, bitCount, m_pData, m_bitStart + m_bitPos);
 		m_bitPos += bitCount;
 		return value;
+	}
+
+	int NetInPacket::Read(int bitCount)
+	{
+		return ReadBits(bitCount);
 	}
 
 	// Reads a value known to lie in [minValue, maxValue], stored with just enough bits for the range.
@@ -25,16 +36,13 @@ namespace SumoNet
 			range >>= 1;
 		} while (range != 0);
 
-		unsigned int value;
-		BitPacker::UnPackBits(&value, bitCount, m_pData, m_bitStart + m_bitPos);
-		m_bitPos += bitCount;
-		return value + minValue;
+		return ReadBits(bitCount) + minValue;
 	}
 
 	void NetInPacket::ReadString(char* string, int count)
 	{
 		PeekString(string, count);
-		m_bitPos += count * 8;
+		DiscardBits(count * 8);
 	}
 
 	void NetInPacket::ReadBytes(unsigned char* data, int count)
@@ -44,18 +52,18 @@ namespace SumoNet
 
 	bool NetInPacket::ReadBool()
 	{
-		unsigned int value;
-		BitPacker::UnPackBits(&value, 1, m_pData, m_bitStart + m_bitPos);
-		++m_bitPos;
-		return value != 0;
+		return ReadBits(1) != 0;
 	}
 
 	void NetInPacket::PeekString(char* string, int count) const
 	{
 		for (int i = 0; i < count; ++i)
 		{
-			unsigned int value;
-			BitPacker::UnPackBits(&value, 8, m_pData, m_bitPos + i * 8 + m_bitStart);
+			unsigned int value = 0;
+			if ((i + 1) * 8 <= GetBitsLeft())
+			{
+				BitPacker::UnPackBits(&value, 8, m_pData, m_bitPos + i * 8 + m_bitStart);
+			}
 			string[i] = static_cast<char>(value);
 		}
 	}

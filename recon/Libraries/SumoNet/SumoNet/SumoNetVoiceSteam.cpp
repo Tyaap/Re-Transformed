@@ -127,9 +127,13 @@ namespace SumoNet
 			const unsigned char* chunk = reinterpret_cast<const unsigned char*>(data);
 			uint32 written = 0;
 			unsigned short remaining = size;
-			while (remaining != 0)
+			while (remaining >= 2)  // the original goes on until exactly 0
 			{
 				const unsigned int chunkSize = *reinterpret_cast<const unsigned short*>(chunk);
+				if (chunkSize > remaining - 2u)  // not in the original: the test
+				{
+					break;
+				}
 				chunk += 2;
 				const EVoiceResult result = SteamUser()->DecompressVoice(chunk, chunkSize, m_pBuffer, 22050, &written, 11025);
 				remaining = static_cast<unsigned short>(remaining + (0xFFFE - chunkSize));

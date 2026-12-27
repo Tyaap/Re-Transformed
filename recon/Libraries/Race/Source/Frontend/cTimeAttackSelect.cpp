@@ -272,13 +272,22 @@ void cTimeAttackSelect::SetupSpectreMetaData(int record)
 	}
 }
 
-// keeps a copy of the ghost just read
+// keeps a copy of the ghost just read; not in the original: one too large for the block is left out (the race then
+// has no ghost), one from an earlier choice is freed, and the rest of the block is cleared
 void cTimeAttackSelect::SetupGhost()
 {
 	const void* const source = Leaderboards_GetAttachmentPtr();
 	const unsigned int size = Leaderboards_GetAttachmentSize();
-	g_HotLapSpectre[m_ghostsLeft].m_pData = new char[kGhostDataSize];
-	memcpy(g_HotLapSpectre[m_ghostsLeft].m_pData, source, size);
+	delete[] static_cast<char*>(g_HotLapSpectre[m_ghostsLeft].m_pData);
+	g_HotLapSpectre[m_ghostsLeft].m_pData = 0;
+	if (source == 0 || size > kGhostDataSize)
+	{
+		return;
+	}
+	char* const data = new char[kGhostDataSize];
+	memcpy(data, source, size);
+	memset(data + size, 0, kGhostDataSize - size);
+	g_HotLapSpectre[m_ghostsLeft].m_pData = data;
 }
 
 void cTimeAttackSelect::ClearData()

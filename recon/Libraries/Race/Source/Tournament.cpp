@@ -91,7 +91,8 @@ void GrandPrixTournament::Init(GameConfig* config)
 	for (unsigned int i = 0; i < static_cast<unsigned int>(kMaxRacers); ++i)
 	{
 		const GameInfo* const game = GameDatabase::GetGame(static_cast<unsigned int>(event->m_round1));
-		m_PlaceScores[i] = game->m_placePoints[i];
+		// not in the original: the test (there are points for ten places)
+		m_PlaceScores[i] = i < sizeof(game->m_placePoints) ? game->m_placePoints[i] : 0;
 	}
 }
 

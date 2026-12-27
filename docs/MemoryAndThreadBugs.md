@@ -1,7 +1,8 @@
-# Memory, thread and undefined behaviour bugs still open in `enhanced`
+# Memory, thread and undefined behaviour bugs
 
-Review of the game code in `recon/` on `enhanced` at `a8a3535`, finished 2026-12-27. **Nothing here is fixed yet, except
-entries marked Fixed.** Line numbers are those of that commit; the function names will outlive them.
+Review of the game code in `recon/` on `enhanced` at `a8a3535`, finished 2026-12-27. **Parts 2 to 7 are now fixed in `enhanced`**;
+each part says how. `master` keeps the original's bugs on purpose, so there they are still open (except the one marked Fixed in part 7).
+The faults are described as they were at `a8a3535`, with that commit's line numbers.
 
 Every entry was read by hand in the code, with its callers and array sizes. The **Proof** column says how far that went:
 
@@ -14,7 +15,7 @@ None was seen failing in the game itself. Bugs of the original already dealt wit
 
 **In** says which versions have the bug:
 
-- **E**: the `enhanced` branch, at `a8a3535`.
+- **E**: the `enhanced` branch, at `a8a3535` (before the fixes).
 - **M**: the `master` branch, at `05d5e7e`.
 - **O**: the original executable (32-bit), by reading its decompiled code or disassembly. The addresses are in [section 11](#11-addresses-in-the-original).
 
@@ -30,26 +31,29 @@ differently, are:
 
 ## Contents
 
-1. [Suggested order of fixing](#1-suggested-order-of-fixing)
+1. [How the fixes were tested](#1-how-the-fixes-were-tested)
 2. [Memory corruption without a hostile peer](#2-memory-corruption-without-a-hostile-peer)
 3. [Memory corruption from the network](#3-memory-corruption-from-the-network)
 4. [Threads](#4-threads)
 5. [Null pointers](#5-null-pointers)
 6. [Reads out of bounds](#6-reads-out-of-bounds)
 7. [Uninitialised values and other undefined behaviour](#7-uninitialised-values-and-other-undefined-behaviour)
-8. [Not settled](#8-not-settled)
+8. [Settled by measuring](#8-settled-by-measuring)
 9. [Checked and rejected](#9-checked-and-rejected)
 10. [How the review was done](#10-how-the-review-was-done)
 11. [Addresses in the original](#11-addresses-in-the-original)
 
-## 1. Suggested order of fixing
+## 1. How the fixes were tested
 
-1. The ghost copy (2.2): a small fix, and it needs no hostile peer in the session.
-2. The network overflows that were run (3.1 to 3.5), then the other unchecked counts and indexes in part 3. 3.1 first: nothing catches it.
-3. The package unload (2.3).
-4. The threads (part 4), the scene graph's dirty flags first.
-5. The null pointers and reads (parts 5 and 6).
-6. `TransformButton::Render` (2.1): trivial to fix, and harmless in the builds measured.
+On 2026-12-27, with the x86 build and, for the starred ones, the x64 build too:
+
+- **AddressSanitizer test** (section 10) run again: the nine bad inputs of 3.2 to 3.6 and 6.1 to 6.3 that failed now pass, and good input is still read. For 3.1
+  the ticket reader now refuses the long ticket; the server's own function could not be run to its end, as the test program has no Steam.
+- **Render ring** (4.2): races with a small ring, and with two of three render thread tasks forced into blocks of their own.
+- **Races\*, split screen, nine World Tour modes\*, Capture the Chao\*, the battle arena\*, the menus and time attack with its ghosts**: no crash or hang. What failed in
+  the one-car events fails the same way without the fixes. The frame rate is unchanged (246 to 249 a second before and after).
+- **Not tested:** an online session, the package unload at the rewards screen (2.3), and the thread fixes under a tool that finds races. The
+  timing faults of part 4 were never seen failing, so the fixes for them rest on reading.
 
 ## 2. Memory corruption without a hostile peer
 
@@ -63,7 +67,7 @@ differently, are:
 - **Effect:** none in the builds measured. The compiler put the function's other, not yet used, text buffer behind this one, so there is room
   for 64 bytes in `enhanced` (32-bit and x64) and 76 in the original before the stack check value. No real position needs that.
   A `master` build was not measured; another compiler or setting could place it differently.
-- **Fix:** a larger buffer and `sprintf_s`, or remove the text: it is debug output.
+- **Fixed:** a larger buffer and `sprintf_s`.
 
 ### 2.2 Time attack: downloaded ghost overruns the heap (Read)
 
@@ -72,7 +76,7 @@ differently, are:
 - **Fault:** the block is `kGhostDataSize` (12,288) bytes; the copy uses the attachment's size. The download accepts up to 0x20000 (131,072)
   bytes (`cScoreBoards.cpp:423`, `NetClipOutFile.cpp:375`).
 - **Trigger:** choosing a leaderboard entry whose uploaded ghost is larger than 12,288 bytes.
-- **Fix:** refuse a ghost larger than `kGhostDataSize`. See also 6.4, which reads the same data.
+- **Fixed:** a ghost larger than `kGhostDataSize` is refused. See also 6.4, which reads the same data.
 
 ### 2.3 Package freed while it is still loading (Read)
 
@@ -82,7 +86,7 @@ differently, are:
   does not check either. A late read then writes into freed memory.
 - **Trigger:** leaving the rewards screen before `Stickers` has loaded (`GameStateShowRewardEarned.cpp:749`; its load state waits only for the
   other two packages), or a soft reset during loading (`cLoadingScreen::ClearData`, `cLoadingScreen.cpp:154`).
-- **Fix:** cancel the reads and wait for them before freeing, as `UnloadBinaryResource` does.
+- **Fixed:** the package's reads and the render tasks that link it are waited for before it is freed.
 
 ### 2.4 Goal text has no limit (Read)
 
@@ -91,7 +95,7 @@ differently, are:
 - **Fault:** plain characters go into a 192-byte buffer unchecked. The `sprintf_s` calls (`:780`, `:820`) use `100 - out`, which wraps to a huge
   size once `out` passes 100. A place number outside 1 to 9 prints the uninitialised `place`.
 - **Trigger:** a goal text longer than 191 characters, such as a long translation. The shipped texts were not measured.
-- **Fix:** pass the real buffer size and stop at it; start `place` empty.
+- **Fixed:** the text stops at the buffer's real size, and a place outside 1 to 9 prints nothing.
 
 ## 3. Memory corruption from the network
 
@@ -110,8 +114,8 @@ All need a hostile peer. Files are in `recon/Libraries/SumoNet/SumoNet/` unless 
 | 3.9 | `recon/Libraries/Race/Source/NetCollisionManager.cpp:469`, `:480` `OnNetMessage_BeginWeaponPodAttract`, `EndWeaponPodAttract` | E M O | Casts any object's listener to a pod listener without testing `m_type`, then calls through it. | Read |
 | 3.10 | `recon/Libraries/Race/Source/WeaponManager.cpp:372`, `:422`, `:468`, `:885` | E M O | The detonate, change line, change target and evade messages cast any listener to a weapon's without testing its type. | Read |
 
-**Fix for all:** check the count, index, length or type as it is read, and drop the packet if it is bad. For 3.5 and 3.6 use a bounded
-print and pass the text as `"%s"`.
+**Fixed:** each count, index, length and type is checked as it is read, and a bad one is dropped or limited. The packets themselves are
+unchanged, so the game still plays with unmodified copies. 3.5 and 3.6 use a bounded print and pass the text as `"%s"`.
 
 ### 3.11 Race mode messages (Read)
 
@@ -133,7 +137,8 @@ A race mode message carries a racer (0 to 15) and a value (0 to 255). These use 
 They matter only while that mode runs online. Capture the Chao is in the online vote list; the others were not checked for online use.
 Barriers checks its values and is safe.
 
-**Fix:** check racer and value against each mode's own sizes in its `OnNetMessage_RaceModeEvent`.
+**Fixed:** racer and value are checked against each mode's own sizes. The same tests were added to Drift Challenge, Versus, Knockout,
+Ring Race and Checkpoint Challenge.
 
 ## 4. Threads
 
@@ -146,7 +151,9 @@ All Read. Timing decides whether any of them shows.
   `SeNode_OnFlagsChanged` (`SeNodeBase.cpp:434`), `SeCreateNode.h`, `SeApp.cpp:637` and `SeWindowNode::AddScene` (`SeWindow.cpp:1279`, `:1284`).
 - **Fault:** `Cache::DoCleanGraph` (`SeSceneGraphWindowCache_v2.cpp:407`) rebuilds and may reallocate the same arrays holding only `m_ClassMutex`.
   A change at that moment is lost, or written into freed memory.
-- **Fix:** take `m_ClassMutex` before every change. In `RemoveFromGraph` the lock only has to move up.
+- **Fixed:** the flags have a small lock of their own (`Cache::ms_tDirtyLock`), as `m_ClassMutex` could deadlock with the resolve and manager locks.
+  A change made by another thread during a pass is kept for the next one. `RemoveFromGraph` takes `m_ClassMutex` first. Also fixed there:
+  the cache's lines kept their old count when only a scene was removed.
 
 ### 4.2 Render ring can deadlock
 
@@ -156,7 +163,9 @@ All Read. Timing decides whether any of them shows.
   queues another one: `SeFile.cpp:49`, `:64`, `:65`, and `SlSceneTask_LensFlare::OnRefCount0` (`SeLensFlareNode.cpp:1084`).
 - **Trigger:** the ring (6 MB, 12 MB on x64) is full just as the render thread queues a task. Only `enhanced` prints "the render ring has been full
   for 2 s" when it hangs here.
-- **Fix:** release the lock while waiting, or give tasks queued by the render thread a queue of their own.
+- **Fixed:** the lock is released while waiting, and a task the render thread queues with the ring full goes into a block of its own, run in its turn.
+- **Still true:** one whole frame's commands must fit in the ring, as the render thread waits for the next frame. Tracks loaded with a ring of 110 KB
+  and hung with 90 KB; the real one is 6 MB.
 
 ### 4.3 Lists and maps shared without a lock
 
@@ -167,14 +176,16 @@ All Read. Timing decides whether any of them shows.
 | `SeAudio_WwiseManager::m_banks` | E M O | Wwise: `RemoveBank` from the bank callback (`SeAudio_Wwise_SoundBank_Node.cpp:48`) | Main: adds, removes, walks | Lost or repeated entry |
 | `SeAudio_WwiseManager::m_musicObjects` | E M O | Wwise: `OnCallBack` walks it (`SeAudio_WwiseManager.cpp:785`) | Main: `RemoveMusicObject`, then `delete` (`GameAudioManager.cpp:2270-2271`) | Call on a deleted object or a null entry |
 
-**Fix:** one lock per list. For the music objects it must also cover the callback, so the delete cannot happen during a call.
+**Fixed:** one lock per list. For the music objects it also covers the callback, so the delete cannot happen during a call. Replaced
+visibility records are deleted by the main thread, after its walk.
 
 ### 4.4 Resource entry read after unlocking
 
 - **In:** E M O
 - **Where:** `SlResourceDatabase.cpp:191-192`, `SlResourceDatabase::GetResource`
 - **Fault:** the map entry is read after the lock is released; `UnRegisterResource` on another thread can erase it in between.
-- **Fix:** copy the pointer before unlocking. That closes the read only; the caller still gets a pointer without a reference.
+- **Fixed:** the pointer is copied before unlocking.
+- **Still true:** the caller gets a pointer without a reference, so another thread can still free the resource while it is used.
 
 ### 4.5 Jumbo map textures swapped while drawn
 
@@ -182,11 +193,11 @@ All Read. Timing decides whether any of them shows.
 - **Where:** `JumboMapInstance.cpp:1277-1278` (main) against `:852-853` and `:927-928` (render)
 - **Fault:** the render task's texture references change while the render thread uses them, so a texture can be released mid-use.
 - **Trigger:** only when the map texture changes.
-- **Fix:** hand the new texture over with a render task.
+- **Fixed:** the textures are changed and read under the map's lock, and each draw keeps its own references.
 
 ## 5. Null pointers
 
-All Read.
+All Read. **Fixed:** each is tested before use.
 
 | Where | In | Fault | Trigger |
 |---|---|---|---|
@@ -200,6 +211,10 @@ All Read.
 | `BoostService.cpp:234` | E M O | `levelTime` is null when the data has fewer levels than asked for. | Tuning data |
 
 ## 6. Reads out of bounds
+
+**Fixed:** each length, count and index is checked. 6.8 had three more places using the host's number as an event index (the end of the
+vote, the lobby and the start of the race), fixed too, and so was
+the navigation line index a launch message gives a weapon's path (`WeaponObject.cpp`).
 
 | # | Where | In | Fault | Trigger | Proof |
 |---|---|---|---|---|---|
@@ -219,7 +234,7 @@ All Read.
 
 ## 7. Uninitialised values and other undefined behaviour
 
-All Read.
+All Read. **Fixed**, all of them.
 
 | Where | In | Fault | Effect |
 |---|---|---|---|
@@ -232,17 +247,18 @@ All Read.
 | `SumoNetParty.cpp:450` | E M O | `m_creating` is never set. | None today: nothing starts a party |
 | `cTouchMenuHelper.cpp:80`, `:114`, `cLobby.cpp:1485`, `VehicleAudioCar.cpp:351` | E M O | Members read before they are set. | Cosmetic |
 
-## 8. Not settled
+## 8. Settled by measuring
 
-Reading alone does not decide these.
+Left open by the review, then measured with temporary logging on all 20 grand prix tracks (about 18 seconds of racing on
+each) and in a four player race, or read again.
 
-| Where | In | Open question | What would settle it |
-|---|---|---|---|
-| `SlThreadScratch.cpp:125` | E M O | `SlThreadScratch_Alloc` never checks the slot's end (`m_ends`). Does a real scene reach it? | A check that logs, over all tracks |
-| `SlModel.cpp:201`, `:534` | E M O | `CmdAllocWorkInstances` reserves `m_count`; `CmdExpandInstances` writes up to roots x `m_count`. The shared stream holds 1,024 instances, unchecked. Does the data exceed either? | The same |
-| `Doppelganger.cpp:364` `Exorcise` | E M O | Can a ghost be freed with its render tasks still queued? They take `this`. `RecurseSetMaterial_Task` also walks child links with no lock. | AddressSanitizer, restarting time attack repeatedly |
-| `NetBoardsRankings.cpp:114`, `:124` | E M O | `m_teams[m_order[i]]`: what fills `m_order`, and is it checked? | Finding the writer |
-| `SlCollisionObjectBase.cpp:28-50` | E M O | `m_freeUniqueIDs` has no lock. No second thread was found using it. | Logging the thread id |
+| Where | In | Result |
+|---|---|---|
+| `SlCollisionObjectBase.cpp:28-50`, `SlCollisionObject::UpdateSAPVisibility` | E M O | **A real bug, fixed.** Two loading threads add and remove collision objects under the world's lock, while the main thread shows and hides others without it. Both change the free ids and the collision results. Now both take the lock. |
+| `Doppelganger.cpp:364` `Exorcise` | E M O | **Fixed.** Nothing waited for the render tasks queued with a ghost before its models, or the ghost itself, went. Now both wait. Not seen failing. |
+| `SlThreadScratch.cpp:125` | E M O | Not reached: at most 1.3 MB of 4 MB with four players and 0.8 MB with one. Still has no check. |
+| `SlModel.cpp:201`, `:534` | E M O | Not reached: never more than one root, and the shared instance stream was never used. Still has no check. |
+| `NetBoardsRankings.cpp:114`, `:124` | E M O | Not reached: nothing in the source writes `m_order` or sets the flags that lead there. |
 
 ## 9. Checked and rejected
 

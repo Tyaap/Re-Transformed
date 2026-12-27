@@ -1280,7 +1280,7 @@ std::vector<PPEventInfo*> FeGameDatabaseHelpers::GetAllMatchMakingEvents(unsigne
 PPEventInfo* FeGameDatabaseHelpers::GetMatchMakingEventByIndex(unsigned int type, unsigned int index)
 {
 	const std::vector<PPEventInfo*> events = GetAllMatchMakingEvents(type);
-	return events[index];
+	return index < events.size() ? events[index] : 0;  // not in the original: the test (the host gives the index)
 }
 
 // the fruit machine challenges that can be won with a number of players (0..3 = 1..4)

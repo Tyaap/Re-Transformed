@@ -634,7 +634,7 @@ SeNodeBase* SeManagerBase::CreateNode(unsigned int classId, unsigned int registe
 		}
 		if ((node->m_nodeFlags & SeNodeBaseFlag_InGraph) != 0)
 		{
-			SeSceneGraphCache_v2::ms_tDirtyFlags.m_tWorldTransform.m_pData[node->m_cacheIndex >> 5] |= 1u << (node->m_cacheIndex & 0x1F);
+			SeSceneGraphCache_v2::DirtyWorldTransform(node);
 		}
 		return node;
 	}

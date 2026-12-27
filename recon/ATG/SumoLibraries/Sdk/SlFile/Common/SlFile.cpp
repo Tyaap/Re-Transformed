@@ -34,8 +34,8 @@
 // The standard library bodies of the file (the MSVC 2010 headers, instantiated here): the set of live handles
 // (std::set<SlFileHandle*>, made by Init) and the name lists of the directory listing: the names every enabled
 // directory file system (bank 1, newest first) gives through its file-name function, sorted, without repeats,
-// appended to the caller's list. The sort compares the strings as `const char *` (the string converts to its text
-// pointer), so it orders them by address; written as an operator< that does that.
+// appended to the caller's list. The original's sort compared the strings' addresses (the string converts to its text
+// pointer); here it compares the text.
 // Init keeps the caller's heap allocator (allocate, free), makes the spare-job list, the five priority queues and
 // the set of live handles in it, opens the two light semaphores (wake the file thread: at most 0x7FFFFFFF; the
 // thread is done) and starts the file thread ("SlFile", the default priority -99999 and affinity). Shutdown waits
@@ -734,7 +734,7 @@ void SlFile::Shutdown()
 
 inline bool operator<(const SlStringT<char>& left, const SlStringT<char>& right)
 {
-	return left.AsChar() < right.AsChar();
+	return strcmp(left.AsChar(), right.AsChar()) < 0;  // (the original compared the addresses)
 }
 
 void SlFile::GetThingNamesInDirectory(void(SlFileSystem::* get)(SlStringVectorT*, const SlStringT<char>&) const, SlStringVectorT* namesOut, const SlStringT<char>& directory)

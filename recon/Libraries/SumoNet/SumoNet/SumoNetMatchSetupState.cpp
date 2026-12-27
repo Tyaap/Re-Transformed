@@ -148,6 +148,13 @@ namespace SumoNet
 
 		NetCharacter character;     // the byte starts as 0
 
+		// not in the original: a place that does not exist (its values are the rest of the packet)
+		if (slot >= kMaxSlots || localUser >= kMaxLocalUsers)
+		{
+			packet.DiscardBits(packet.GetBitsLeft());
+			return;
+		}
+
 		switch (property)
 		{
 		case kProperty_SetPlayer:

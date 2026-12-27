@@ -936,6 +936,10 @@ void Race_GameTypeVersus::ResetIntroCamera()
 
 void Race_GameTypeVersus::EliminateRacer(unsigned int racerIndex)
 {
+	if (RaceHandler::GetCar(static_cast<int>(racerIndex)) == 0)  // not in the original: the test
+	{
+		return;
+	}
 	m_eliminatedRound[racerIndex] = m_round + 1;
 
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
@@ -959,6 +963,10 @@ void Race_GameTypeVersus::EliminateRacer(unsigned int racerIndex)
 
 void Race_GameTypeVersus::SetWinner(unsigned int racerIndex)
 {
+	if (RaceHandler::GetCar(static_cast<int>(racerIndex)) == 0)  // not in the original: the test
+	{
+		return;
+	}
 	++m_wins[racerIndex];
 
 	const GenHashTable_AnimationHashes celebrate = HASH_React_Finish1st;
@@ -968,6 +976,10 @@ void Race_GameTypeVersus::SetWinner(unsigned int racerIndex)
 
 void Race_GameTypeVersus::StartNextRound(unsigned int winner)
 {
+	if (m_round >= sizeof(m_roundRacers) / sizeof(m_roundRacers[0]))  // not in the original: the test
+	{
+		return;
+	}
 	m_winnerAnimTimer = RoundWinnerWaitTime;
 	m_state = kState_WinnerAnim;
 

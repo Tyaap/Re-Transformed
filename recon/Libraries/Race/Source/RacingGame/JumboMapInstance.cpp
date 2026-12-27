@@ -416,16 +416,23 @@ SePtr<JumboMapHUD> JumboMapHUD_Get()
 // the scene task's map textures: the current one and the outgoing one
 void JumboMapSceneTask::SetMapTexture(SlResPtr<SlTexture> texture)
 {
+	SlResPtr<SlTexture> old;  // (let go after the lock)
+	const SlMutexLock lock(m_lock);  // not in the original: the render thread draws with the textures
+	old = m_mapTexture;
 	m_mapTexture = texture;
 }
 
 void JumboMapSceneTask::SetPreviousMapTexture(SlResPtr<SlTexture> texture)
 {
+	SlResPtr<SlTexture> old;  // (let go after the lock)
+	const SlMutexLock lock(m_lock);  // not in the original: the render thread draws with the textures
+	old = m_previousMapTexture;
 	m_previousMapTexture = texture;
 }
 
 SlResPtr<SlTexture> JumboMapSceneTask::GetMapTexture() const
 {
+	const SlMutexLock lock(m_lock);  // not in the original
 	return m_mapTexture;
 }
 
@@ -849,8 +856,13 @@ void JumboMapSceneTask::Process(SlRenderContext& context, SlSceneManager*)
 	SlRenderer::PushViewport(context, m_viewport);
 	SlRenderStateManager::PushState(context, m_renderState, 1);
 	SlRenderer_Platform::ClearRenderTarget(context, m_clear);
-	m_material->SetTexture(context, 0, &m_mapTexture);
-	m_material->SetTexture(context, 1, &m_previousMapTexture);
+	// not in the original, which used the members: the main thread changes them as the map does
+	m_lock.Lock();
+	const SlResPtr<SlTexture> mapTexture(m_mapTexture);
+	const SlResPtr<SlTexture> previousMapTexture(m_previousMapTexture);
+	m_lock.Unlock();
+	m_material->SetTexture(context, 0, &mapTexture);
+	m_material->SetTexture(context, 1, &previousMapTexture);
 
 	const SlResPtr<SlSampler> sampler = m_material->GetSampler(context, 0);
 	SlSamplerState state;
@@ -924,8 +936,13 @@ void JumboMapSceneTaskMini::Process(SlRenderContext& context, SlSceneManager*)
 	SlRenderer::PushViewport(context, m_viewport);
 	SlRenderStateManager::PushState(context, m_renderState, 1);
 	SlRenderer_Platform::ClearRenderTarget(context, m_clear);
-	m_material->SetTexture(context, 0, &m_mapTexture);
-	m_material->SetTexture(context, 1, &m_previousMapTexture);
+	// not in the original, which used the members: the main thread changes them as the map does
+	m_lock.Lock();
+	const SlResPtr<SlTexture> mapTexture(m_mapTexture);
+	const SlResPtr<SlTexture> previousMapTexture(m_previousMapTexture);
+	m_lock.Unlock();
+	m_material->SetTexture(context, 0, &mapTexture);
+	m_material->SetTexture(context, 1, &previousMapTexture);
 
 	const SlResPtr<SlSampler> sampler = m_material->GetSampler(context, 0);
 	SlSamplerState state;

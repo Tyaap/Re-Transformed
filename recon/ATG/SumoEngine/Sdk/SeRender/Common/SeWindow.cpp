@@ -1270,20 +1270,7 @@ void SeWindowNode::AddScene(SePtr<SeInstanceSceneNode> scene)
 	node->ModifyNodeBaseFlags(SeNodeBaseFlag_InGraph | SeNodeBaseFlag_Transform, 0);
 	m_scenes.push_back(scene);
 
-	const SeGraphNode* const parent = scene->GetParent().Get();
-	if (parent != 0)
-	{
-		const unsigned int slot = parent->m_cacheIndex;
-		if (slot != 0)
-		{
-			SeSceneGraphCache_v2::ms_tDirtyFlags.m_tGraph.SetBit(slot);
-		}
-	}
-	else
-	{
-		SeSceneGraphCache_v2::ms_tDirtyFlags.m_tGraph.SetBit(0);
-	}
-	SeSceneGraphCache_v2::ms_tDirtyFlags.m_uFlags |= 1;
+	SeSceneGraphCache_v2::DirtyGraph(scene->GetParent().Get());
 }
 
 int SeWindowManager::AddActiveWindowHead(SePtr<SeWindowNode> window)

@@ -231,7 +231,7 @@ void BoostService::RequestBoost(BoostType type, unsigned int level, float time, 
 		: &setup->m_levels[level - 1].m_duration;
 	record->m_level = level;
 	record->m_type = static_cast<unsigned int>(type);
-	record->m_time = *levelTime * bonus;
+	record->m_time = levelTime != 0 ? *levelTime * bonus : 0.0f;  // not in the original: the test, for a level the data lacks
 	record->m_scale = scale;
 	record->m_cameraEffects = (cameraEffects != 0 && setup->GetUseCameraEffects(type) != 0) ? 1u : 0u;
 	if (record->m_cameraEffects != 0 && (m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) != 0)

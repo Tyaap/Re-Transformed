@@ -60,7 +60,7 @@ unsigned int g_MouseCursorSceneHash = Hash("CURSOR");  // 0x00BE0034
 // cTouchMenuHelper
 
 cTouchMenuHelper::cTouchMenuHelper()
-	: m_pTracker(0), m_pListener(0), m_pPad(0), m_pAreas(0)
+	: m_groupFlags(0), m_pTracker(0), m_pListener(0), m_pPad(0), m_pAreas(0)  // (the original left the first unset)
 {
 }
 

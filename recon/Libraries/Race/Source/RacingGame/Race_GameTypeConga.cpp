@@ -321,6 +321,11 @@ void Race_GameTypeConga::DestroyCongaBots(int mask, int)
 
 void Race_GameTypeConga::Collect(int racer, int bot)
 {
+	// not in the original: the test
+	if (RaceHandler::GetCar(racer) == 0 || static_cast<unsigned int>(bot) >= kNumBots || m_chainLength[racer] >= static_cast<int>(kNumBots))
+	{
+		return;
+	}
 	m_chainBots[racer][m_chainLength[racer]] = bot;
 	m_bots[bot].m_collected = 1;
 	m_bots[bot].m_owner = racer;
@@ -334,7 +339,15 @@ void Race_GameTypeConga::Collect(int racer, int bot)
 
 void Race_GameTypeConga::ReParent(int racer, int bot)
 {
+	if (static_cast<unsigned int>(bot) >= kNumBots)  // not in the original: the test
+	{
+		return;
+	}
 	const int owner = m_bots[bot].m_owner;
+	if (RaceHandler::GetCar(racer) == 0 || RaceHandler::GetCar(owner) == 0)  // not in the original: the test
+	{
+		return;
+	}
 	char thief[64];
 	char victim[64];
 	char text[256];
@@ -357,7 +370,7 @@ void Race_GameTypeConga::ReParent(int racer, int bot)
 		{
 			int length = m_chainLength[racer];
 			m_chainLength[owner] = static_cast<int>(i);
-			while (m_chainBots[owner][i] != -1)
+			while (i < 32 && length < 32 && m_chainBots[owner][i] != -1)  // not in the original: the limits
 			{
 				m_chainBots[racer][length] = m_chainBots[owner][i];
 				m_chainBots[owner][i] = -1;
@@ -376,6 +389,10 @@ void Race_GameTypeConga::ReParent(int racer, int bot)
 
 void Race_GameTypeConga::Drop(int racer, int bot)
 {
+	if (RaceHandler::GetCar(racer) == 0)  // not in the original: the test
+	{
+		return;
+	}
 	if (bot == static_cast<int>(kBotDrop_Last) && 0 < m_chainLength[racer])
 	{
 		bot = m_chainBots[racer][(m_chainLength[racer] - 1)];
@@ -398,7 +415,7 @@ void Race_GameTypeConga::Drop(int racer, int bot)
 			continue;
 		}
 		m_chainLength[racer] = static_cast<int>(i);
-		while (m_chainBots[racer][i] != -1)
+		while (i < 32 && m_chainBots[racer][i] != -1)  // not in the original: the limit
 		{
 			m_bots[m_chainBots[racer][i]].m_droppedEffect.Start(0.0f);
 			m_bots[m_chainBots[racer][i]].m_droppedEffect.Restart();
@@ -1258,6 +1275,10 @@ void Race_GameTypeConga::DestroyCongaGoals()
 
 void Race_GameTypeConga::MoveGoal(int active)
 {
+	if (active >= static_cast<int>(sizeof(m_goals) / sizeof(m_goals[0])))  // not in the original: the test
+	{
+		return;
+	}
 	if (m_leader != -1)
 	{
 		if (m_goals[m_leader].GetNode().Get() != 0)

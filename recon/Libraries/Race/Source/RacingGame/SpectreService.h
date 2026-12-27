@@ -10,7 +10,7 @@ public:
 	void RecordDirect(const SlSimdMath::SlMatrix4&, int, float);  // 0x00899250
 	void FinishRecord();  // 0x00899560
 	bool UnzipBuffer(const void*, void*, unsigned int, unsigned int*);  // 0x008995E0
-	bool Decompress(void*);  // 0x00899640
+	bool Decompress(void* data, unsigned int size);  // 0x00899640
 	void CopyFrom(const Zeitgeist&);  // 0x00899C00
 	void Reset();  // 0x00899E30
 	void Record(Racer*, float);  // 0x00899EF0

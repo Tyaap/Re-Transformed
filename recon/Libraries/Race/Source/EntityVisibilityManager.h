@@ -1,5 +1,6 @@
 #pragma once
 #include "SlMemory/Common/SlMemory.h"
+#include "SlCore/Common/SlMutex.h"
 #include "SeCore/Common/SeTArray.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeCore/Common/SePtr.h"
@@ -62,6 +63,8 @@ public:
 			SeWindowManager::ms_pSE_RTTI_SINGLETON->RemoveWindowCallback(context, 1, this);
 			m_attached = 0;
 		}
+		DeleteReplaced();
+		const SlMutexLock lock(m_infosLock);
 		for (unsigned int i = 0; i < m_infos.GetSize(); ++i)
 		{
 			NavRacingLineTracker* const tracker = m_infos[i]->m_pTracker;
@@ -84,4 +87,12 @@ public:
 	unsigned int m_mainBuffer; // +0x24
 	int m_renderBuffer; // +0x28
 	int m_pushedBuffer; // +0x2C
+
+	// Not in the original: the render thread changes the list, the main thread's update reads it. The lock is held
+	// for the list alone (not while a record updates, which may queue render tasks and wait for the render thread);
+	// the update deletes the records that were replaced, so none goes while it is updated.
+	SlMutex m_infosLock;
+	std::vector<EntityVisibilityInfo*> m_replaced;
+	std::vector<EntityVisibilityInfo*> m_updating;
+	void DeleteReplaced();
 };

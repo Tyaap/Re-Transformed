@@ -32,6 +32,22 @@ using SeSceneGraphCache_v25::Cache;
 
 unsigned int Cache::ms_uiRenderCacheVersion;  // 0x00BC4138
 
+namespace
+{
+	// a pass's own changes of the dirty bits (under their lock: other threads change bits of the same words)
+	void SetLine(SlTBitArray<unsigned int>& bits, unsigned int line)
+	{
+		const SlMutexLock lock(SeSceneGraphCache_v2::ms_tDirtyLock);
+		bits.SetBit(line);
+	}
+
+	void ClearLines(SlTBitArray<unsigned int>& bits, unsigned int first, unsigned int count)
+	{
+		const SlMutexLock lock(SeSceneGraphCache_v2::ms_tDirtyLock);
+		bits.ClearBits(first, count);
+	}
+}
+
 // Containers
 
 template <class T>
@@ -144,6 +160,7 @@ void SeSceneGraphCache_v2::CacheManipulation<CacheLine>::Apply()
 {
 	if (m_uRemoved != 0 || m_tInserted.m_uSize != 0)
 	{
+		const SlMutexLock lock(SeSceneGraphCache_v2::ms_tDirtyLock);  // (the bits move, and the nodes' lines)
 		SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
 		SlTPodArray<CacheLine>& target = *m_pTarget;
 		target.Reserve(target.m_uSize + m_tInserted.m_uSize);
@@ -237,6 +254,7 @@ SlTPodArray<unsigned int> Cache::ms_tActivateStack(&SeSceneGraphCache_v2::AllocH
 // moves every array to fresh storage at least the initial reservation big (after a level)
 void Cache::ReAllocateMemory()
 {
+	const SlMutexLock lock(SeSceneGraphCache_v2::ms_tDirtyLock);
 	SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
 	const unsigned int initial = Cache::ms_uiInitialNodeReservation;
 	Cache::ms_tActiveOnUpdateNodeCache.Reallocate(initial <= Cache::ms_tActiveOnUpdateNodeCache.m_uCapacity ? Cache::ms_tActiveOnUpdateNodeCache.m_uCapacity : initial);
@@ -277,6 +295,7 @@ SePtr<SeGraphNode> SeGraphNode::GetPrevSibling() const
 // everything dirty
 void Cache::Reset()
 {
+	const SlMutexLock lock(SeSceneGraphCache_v2::ms_tDirtyLock);
 	SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
 	Cache::ms_tActiveOnUpdateNodeCache.Deallocate();
 	Cache::ms_tActiveTransformNodeCache.Deallocate();
@@ -415,11 +434,12 @@ void Cache::DoCleanGraph()
 	Cache::ms_tCacheManipulation.m_pTarget = &SeSceneGraphCache_v2::ms_tCacheLines;
 	Cache::ms_tCacheManipulation.Reset();
 
+	SeSceneGraphCache_v2::BeginPass(1);
 	SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
 	if ((dirty.m_tGraph.m_pData[0] & 1) != 0)
 	{
 		// the scenes: match the scene manager's scenes, in order, against the top-level lines
-		dirty.m_tGraph.m_pData[0] &= ~1u;
+		ClearLines(dirty.m_tGraph, 0, 1);
 		CacheLine* const lines = SeSceneGraphCache_v2::ms_tCacheLines.m_pData;
 		const unsigned int lineCount = SeSceneGraphCache_v2::ms_tCacheLines.m_uSize;
 		Cache::ms_tCacheManipulation.Keep(1);
@@ -571,7 +591,7 @@ void Cache::DoCleanGraph()
 		CacheManipulation<CacheLine>& edits = Cache::ms_tCacheManipulation;
 		if (edits.m_tInserted.m_uSize != 0 || edits.m_uRemoved != 0)
 		{
-			SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
+			const SlMutexLock lock(SeSceneGraphCache_v2::ms_tDirtyLock);
 			SlTPodArray<CacheLine>& target = *edits.m_pTarget;
 			target.Reserve(target.m_uSize + edits.m_tInserted.m_uSize);
 			dirty.m_tGraph.Reserve(edits.GetActiveCount());
@@ -629,6 +649,10 @@ void Cache::DoCleanGraph()
 			const unsigned int size = edits.m_tInserted.m_uSize + edits.m_uKept;
 			target.Reserve(size);
 			target.m_uSize = size;
+			// not in the original: these two kept the old line count when nothing below changed the lines again, and
+			// the next passes went past the last line
+			dirty.m_tUpdate.Resize(size);
+			dirty.m_tRender.Resize(size);
 		}
 		Cache::ms_tCacheManipulation.Reset();
 		Cache::ms_tNodeManipulation1.Apply();
@@ -731,7 +755,7 @@ void Cache::DoCleanGraph()
 			{
 				Cache::ms_tCacheManipulation.Remove(line.m_uLineCount);
 			}
-			dirty.m_tGraph.ClearBits(i, line.m_uLineCount);
+			ClearLines(dirty.m_tGraph, i, line.m_uLineCount);
 			const unsigned int subtreeEnd = i + line.m_uLineCount;
 			for (; i != subtreeEnd; ++i)
 			{
@@ -769,7 +793,7 @@ void Cache::DoCleanGraph()
 	Cache::ms_tNodeManipulation1.Apply();
 	Cache::ms_tNodeManipulation2.Apply();
 	Cache::ms_tNodeManipulation3.Apply();
-	dirty.m_uFlags = (dirty.m_uFlags & ~1u) | 6;
+	SeSceneGraphCache_v2::EndPass(6, 1);
 	SeGraphNode::m_ClassMutex.Unlock();
 }
 
@@ -782,6 +806,7 @@ void Cache::DoCleanUpdate()
 	Cache::ms_tNodeManipulation1.Reset();
 	Cache::ms_tNodeManipulation2.m_pTarget = &Cache::ms_tActiveTransformNodeCache;
 	Cache::ms_tNodeManipulation2.Reset();
+	SeSceneGraphCache_v2::BeginPass(0);
 	SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
 	CacheLine* const lines = SeSceneGraphCache_v2::ms_tCacheLines.m_pData;
 	const unsigned int lineCount = SeSceneGraphCache_v2::ms_tCacheLines.m_uSize;
@@ -803,7 +828,7 @@ void Cache::DoCleanUpdate()
 					if ((line.m_pNode->m_nodeFlags & SeNodeBaseFlag_InUpdateCache) == 0)
 					{
 						// nothing under an inactive node is listed
-						dirty.m_tUpdate.ClearBits(i, line.m_uLineCount);
+						ClearLines(dirty.m_tUpdate, i, line.m_uLineCount);
 						i += line.m_uLineCount;
 						next = dirty.m_tUpdate.FindNextSetBit(i);
 					}
@@ -914,7 +939,7 @@ void Cache::DoCleanUpdate()
 							{
 								sub->m_pNode->OnDeactivateUpdate();
 								sub->m_pNode->ClearFlagBits(SeNodeBaseFlag_UpdateActive);
-								dirty.m_tWorldTransform.SetBit(u);
+								SetLine(dirty.m_tWorldTransform, u);
 							}
 						}
 					}
@@ -939,7 +964,7 @@ void Cache::DoCleanUpdate()
 					{
 						if ((openFlags & SeNodeBaseFlag_UpdateActive) == 0)
 						{
-							dirty.m_tWorldTransform.SetBit(index);
+							SetLine(dirty.m_tWorldTransform, index);
 							openNode->OnActivateUpdate();
 							openNode->SetFlagBits(SeNodeBaseFlag_UpdateActive);
 							if ((openFlags & SeNodeBaseFlag_NoUpdateCallback) == 0)
@@ -971,7 +996,7 @@ void Cache::DoCleanUpdate()
 						{
 							Cache::ms_tNodeManipulation1.Remove(1);
 						}
-						dirty.m_tWorldTransform.SetBit(index);
+						SetLine(dirty.m_tWorldTransform, index);
 					}
 					u = index + open.m_uLineCount;
 					open.m_uUpdateNodeCount = Cache::ms_tNodeManipulation1.GetActiveCount() - open.m_uUpdateNodeCount;
@@ -985,7 +1010,7 @@ void Cache::DoCleanUpdate()
 
 			// the dirty subtree is done: clear its bits and close the lines it ends
 			const unsigned int dirtyLine = stack.BackAndPop();
-			dirty.m_tUpdate.ClearBits(dirtyLine, lines[dirtyLine].m_uLineCount);
+			ClearLines(dirty.m_tUpdate, dirtyLine, lines[dirtyLine].m_uLineCount);
 			const unsigned int dirtyEnd = end;
 			end = stack.BackAndPop();
 			i = dirtyEnd;
@@ -1014,7 +1039,7 @@ void Cache::DoCleanUpdate()
 	}
 	Cache::ms_tNodeManipulation1.Apply();
 	Cache::ms_tNodeManipulation2.Apply();
-	dirty.m_uFlags &= ~2u;
+	SeSceneGraphCache_v2::EndPass(0, 2);
 }
 
 // Rebuilds the render list under the lines whose render bit is set (pre-order: a node's entry
@@ -1025,6 +1050,7 @@ void Cache::DoCleanRender()
 	CacheManipulation<SeNodeBase*>& edits = Cache::ms_tNodeManipulation1;
 	edits.m_pTarget = &Cache::ms_tActiveOnRenderNodeCache;
 	edits.Reset();
+	SeSceneGraphCache_v2::BeginPass(0);
 	SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
 	CacheLine* const lines = SeSceneGraphCache_v2::ms_tCacheLines.m_pData;
 	const unsigned int lineCount = SeSceneGraphCache_v2::ms_tCacheLines.m_uSize;
@@ -1045,7 +1071,7 @@ void Cache::DoCleanRender()
 				{
 					if ((line.m_pNode->m_nodeFlags & SeNodeBaseFlag_InRenderCache) == 0)
 					{
-						dirty.m_tRender.ClearBits(i, line.m_uLineCount);
+						ClearLines(dirty.m_tRender, i, line.m_uLineCount);
 						i += line.m_uLineCount;
 						next = dirty.m_tRender.FindNextSetBit(i);
 					}
@@ -1102,7 +1128,7 @@ void Cache::DoCleanRender()
 					{
 						if ((flags & SeNodeBaseFlag_RenderActive) == 0)
 						{
-							dirty.m_tWorldTransform.SetBit(u);
+							SetLine(dirty.m_tWorldTransform, u);
 							node->OnActivateRender();
 							node->SetFlagBits(SeNodeBaseFlag_RenderActive);
 							if ((flags & SeNodeBaseFlag_NoRenderCallback) == 0)
@@ -1183,7 +1209,7 @@ void Cache::DoCleanRender()
 			}
 
 			const unsigned int dirtyLine = stack.BackAndPop();
-			dirty.m_tRender.ClearBits(dirtyLine, lines[dirtyLine].m_uLineCount);
+			ClearLines(dirty.m_tRender, dirtyLine, lines[dirtyLine].m_uLineCount);
 			const unsigned int dirtyEnd = end;
 			end = stack.BackAndPop();
 			i = dirtyEnd;
@@ -1216,7 +1242,7 @@ void Cache::DoCleanRender()
 		static_cast<SeInstanceSceneNode*>(scene)->m_renderEnd = position;
 	}
 	edits.Apply();
-	dirty.m_uFlags &= ~4u;
+	SeSceneGraphCache_v2::EndPass(0, 4);
 }
 
 // The cache as XML, in sections: 0 the header and every node, 1 the update list, 2 the world
@@ -1437,6 +1463,7 @@ void Cache::UpdateWorldTransforms()
 	{
 		DebugDump(2);
 	}
+	SeSceneGraphCache_v2::BeginPass(0);
 	const SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
 	const unsigned int lineCount = SeSceneGraphCache_v2::ms_tCacheLines.m_uSize;
 	SeNodeBase** transform = Cache::ms_tActiveTransformNodeCache.m_pData;
@@ -1484,7 +1511,11 @@ void Cache::UpdateWorldTransforms()
 			i += SeSceneGraphCache_v2::ms_tCacheLines.m_pData[i].m_uLineCount;
 		} while (i != lineCount);
 	}
-	SeSceneGraphCache_v2::ms_tDirtyFlags.m_tWorldTransform.ClearAllBits();
+	{
+		const SlMutexLock lock(SeSceneGraphCache_v2::ms_tDirtyLock);
+		SeSceneGraphCache_v2::ms_tDirtyFlags.m_tWorldTransform.ClearAllBits();
+		SeSceneGraphCache_v2::EndPass(0, 0);
+	}
 }
 
 template class SlTPodArray<SeNodeBase*>;

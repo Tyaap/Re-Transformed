@@ -47,6 +47,7 @@ namespace
 // a bank taken out of the manager's banks (the last one moves into its place)
 void SeAudio_WwiseManager::RemoveBank(SeAudio_Wwise_SoundBank_InstanceNode* bank)
 {
+	const SlMutexLock lock(m_banksLock);
 	const unsigned int count = m_banks.GetSize();
 	if (count != 0 && m_banks.m_ppItems == 0)
 	{

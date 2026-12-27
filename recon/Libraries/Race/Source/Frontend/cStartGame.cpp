@@ -531,18 +531,23 @@ void cStartGame::MatchMakingStart()
 	}
 	g_GameConfig.Reset();
 	const unsigned int index = Network_GetPlaylistIndex();
-	const PPEventInfo* event;
+	unsigned int kind;
 	switch (Network_GetGameType())
 	{
 	case NetGameType_Race:
-		event = FeGameDatabaseHelpers::GetMatchMakingEventByIndex(0, index);
+		kind = 0;
 		break;
 	case NetGameType_Battle:
-		event = FeGameDatabaseHelpers::GetMatchMakingEventByIndex(1, index);
+		kind = 1;
 		break;
 	default:
-		event = FeGameDatabaseHelpers::GetMatchMakingEventByIndex(2, index);
+		kind = 2;
 		break;
+	}
+	const PPEventInfo* event = FeGameDatabaseHelpers::GetMatchMakingEventByIndex(kind, index);
+	if (event == 0)  // not in the original (an index past the list): the first
+	{
+		event = FeGameDatabaseHelpers::GetMatchMakingEventByIndex(kind, 0);
 	}
 	g_GameConfig.SetEventInfo(event->m_eventType);
 	g_GameConfig.m_limit = static_cast<unsigned int>(event->m_maxAIOverride);

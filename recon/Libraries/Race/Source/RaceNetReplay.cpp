@@ -255,63 +255,100 @@ void RaceNetReplay::SaveReplay()
 	m_fileState = RaceNetReplayFileState_Saving;
 }
 
+namespace
+{
+	// takes a value out of what is left of a loaded replay; false (not in the original) when that is too little
+	bool TakeBytes(const char*& cursor, unsigned int& left, void* out, unsigned int size)
+	{
+		if (left < size)
+		{
+			return false;
+		}
+		memcpy(out, cursor, size);
+		cursor += size;
+		left -= size;
+		return true;
+	}
+
+	template <class T>
+	bool Take(const char*& cursor, unsigned int& left, T& out)
+	{
+		return TakeBytes(cursor, left, &out, sizeof(out));
+	}
+}
+
+// Not in the original, which trusted the file: counts past the arrays, or a file shorter than they say, are refused.
+bool RaceNetReplay::ReadLoaded(const char* cursor, unsigned int left)
+{
+	unsigned int marker;
+	unsigned char version;
+	if (left < sizeof(marker) + sizeof(version))
+	{
+		return false;
+	}
+	left -= sizeof(marker);
+	memcpy(&marker, cursor + left, sizeof(marker));
+	if (marker != 0xDEADBEEF || !Take(cursor, left, version) || version != 5)
+	{
+		return false;
+	}
+	if (!Take(cursor, left, m_numRacers) || m_numRacers > 10 || !Take(cursor, left, m_event) || !Take(cursor, left, m_track))
+	{
+		return false;
+	}
+	for (unsigned int i = 0; i < m_numRacers; ++i)
+	{
+		if (!Take(cursor, left, m_racerWords[i]) || !Take(cursor, left, m_characters[i]))
+		{
+			return false;
+		}
+	}
+	if (!Take(cursor, left, m_aiMask) || !Take(cursor, left, m_numFrames) || m_numFrames > sizeof(m_frames) / sizeof(m_frames[0]))
+	{
+		return false;
+	}
+	for (unsigned int frame = 0; frame < m_numFrames; ++frame)
+	{
+		if (!Take(cursor, left, m_frames[frame].m_time) ||
+			!TakeBytes(cursor, left, m_frames[frame].m_racerData, m_numRacers * kRacerDataSize))
+		{
+			return false;
+		}
+	}
+	if (!Take(cursor, left, m_numMessages) || m_numMessages > sizeof(m_messages) / sizeof(m_messages[0]))
+	{
+		return false;
+	}
+	for (unsigned int i = 0; i < m_numMessages; ++i)
+	{
+		RaceNetReplayMessage& message = m_messages[i];
+		if (!Take(cursor, left, message.m_time) || !Take(cursor, left, message.m_type) || !Take(cursor, left, message.m_size) ||
+			message.m_size > sizeof(message.m_data) || !TakeBytes(cursor, left, message.m_data, message.m_size))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 void RaceNetReplay::OnLoaded()
 {
-	const char* cursor = m_pLoadBuffer;
 	m_fileState = RaceNetReplayFileState_Bad;
-	if (cursor == 0)
+	char* const buffer = m_pLoadBuffer;
+	if (buffer == 0)
 	{
 		return;
 	}
-	unsigned int marker;
-	memcpy(&marker, cursor + m_loadSize - sizeof(marker), sizeof(marker));
-	if (marker == 0xDEADBEEF && (*cursor == 5))
+	if (ReadLoaded(buffer, m_loadSize))
 	{
-		cursor = cursor + 1;
-		memcpy(&m_numRacers, cursor, sizeof(m_numRacers));
-		cursor += sizeof(m_numRacers);
-		memcpy(&m_event, cursor, sizeof(m_event));
-		cursor += sizeof(m_event);
-		memcpy(&m_track, cursor, sizeof(m_track));
-		cursor += sizeof(m_track);
-		for (unsigned int i = 0; i < m_numRacers; ++i)
-		{
-			memcpy(&m_racerWords[i], cursor, sizeof(m_racerWords[i]));
-			cursor += sizeof(m_racerWords[i]);
-			memcpy(&m_characters[i], cursor, sizeof(m_characters[i]));
-			cursor += sizeof(m_characters[i]);
-		}
-		memcpy(&m_aiMask, cursor, sizeof(m_aiMask));
-		cursor += sizeof(m_aiMask);
-		memcpy(&m_numFrames, cursor, sizeof(m_numFrames));
-		cursor += sizeof(m_numFrames);
-		for (unsigned int frame = 0; frame < m_numFrames; ++frame)
-		{
-			memcpy(&m_frames[frame].m_time, cursor, sizeof(m_frames[frame].m_time));
-			cursor += sizeof(m_frames[frame].m_time);
-			for (unsigned int racer = 0; racer < m_numRacers; ++racer)
-			{
-				memcpy(m_frames[frame].m_racerData[racer], cursor, kRacerDataSize);
-				cursor += kRacerDataSize;
-			}
-		}
-		memcpy(&m_numMessages, cursor, sizeof(m_numMessages));
-		cursor += sizeof(m_numMessages);
-		for (unsigned int i = 0; i < m_numMessages; ++i)
-		{
-			RaceNetReplayMessage& message = m_messages[i];
-			memcpy(&message.m_time, cursor, sizeof(message.m_time));
-			cursor += sizeof(message.m_time);
-			memcpy(&message.m_type, cursor, sizeof(message.m_type));
-			cursor += sizeof(message.m_type);
-			memcpy(&message.m_size, cursor, sizeof(message.m_size));
-			cursor += sizeof(message.m_size);
-			memcpy(message.m_data, cursor, message.m_size);
-			cursor += message.m_size;
-		}
 		m_fileState = RaceNetReplayFileState_Loaded;
 	}
-	char* const buffer = m_pLoadBuffer;
+	else
+	{
+		m_numRacers = 0;
+		m_numFrames = 0;
+		m_numMessages = 0;
+	}
 	m_loadSize = 0;
 	if (g_pGlobalAllocator == 0)
 	{

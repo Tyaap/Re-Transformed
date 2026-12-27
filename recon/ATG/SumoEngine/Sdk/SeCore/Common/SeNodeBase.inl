@@ -43,9 +43,10 @@ inline void SeNodeBase::ModifyNodeBaseFlags(unsigned int set, unsigned int clear
 		{
 			return;
 		}
-		SeNode_OnFlagsChanged(this, flags, changed);
 		if (ExchangeFlags(flags, changed))
 		{
+			// (the original told the cache before it stored the flags: a pass between the two missed the change)
+			SeNode_OnFlagsChanged(this, flags, changed);
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
 				m_editFlags = changed & ~8u;

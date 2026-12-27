@@ -376,9 +376,7 @@ void SlCollisionConvexRayCast::PerformRayCast(SlCollShapeConvex* shape, const Sl
 	(SplatX(lambda) * SlVec(direction) + SlVec(start)).Store(result->m_point);
 	Normalise3(SlVec(result->m_normal)).Store(result->m_normal);
 	result->m_distance = distance;
-	unsigned int material[4];   // only the first and last words are set
-	material[0] = 0;
-	material[3] = 0;
+	const unsigned int material[4] = {};   // (the original set only the first and last words)
 	for (int i = 0; i < 4; ++i)
 	{
 		result->m_material[i] = material[i];

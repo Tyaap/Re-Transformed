@@ -1565,7 +1565,8 @@ void Race_GameTypeCaptureChao::RaceEventInterface(int racerIndex, int event, int
 
 void Race_GameTypeCaptureChao::Spawn(int point)
 {
-	const bool ready = m_spawnPoints[point].Get() != 0 && m_groundArena.GetNode().Get() != 0;
+	// the point comes from the host's message (not in the original: its test)
+	const bool ready = static_cast<unsigned int>(point) < sizeof(m_spawnPoints) / sizeof(m_spawnPoints[0]) && m_spawnPoints[point].Get() != 0 && m_groundArena.GetNode().Get() != 0;
 	if (!ready)
 	{
 		return;
@@ -2022,6 +2023,10 @@ Race_GameTypeCaptureChao::Race_GameTypeCaptureChao()
 // character's own line half of the time).
 void Race_GameTypeCaptureChao::Collect(int racerIndex, int deposit, unsigned int stolen)
 {
+	if (RaceHandler::GetCar(racerIndex) == 0)  // not in the original: the test
+	{
+		return;
+	}
 	RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_Collect"), 0, 0);
 	int announce = 1;
 	Racer* const racer = RaceHandler::GetCar(racerIndex);
@@ -2067,7 +2072,8 @@ void Race_GameTypeCaptureChao::Collect(int racerIndex, int deposit, unsigned int
 			racer->RequestRacerReaction(HASH_Reaction_Happy, 0.0f, 1);
 		}
 	}
-	void* const point = m_depositPoints[deposit].Get();
+	const bool inRange = static_cast<unsigned int>(deposit) < sizeof(m_depositPoints) / sizeof(m_depositPoints[0]);  // not in the original
+	void* const point = inRange ? m_depositPoints[deposit].Get() : 0;
 	if (point != 0 && deposit != m_deposit)
 	{
 		m_deposit = deposit;

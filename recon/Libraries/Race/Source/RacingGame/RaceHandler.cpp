@@ -1196,6 +1196,10 @@ void RaceHandler::OnNetMessage_RacerFinished(NetMessage_RacerFinished* message)
 	const eFinishReason reason = message->GetReason();
 	const float finishTime = message->GetFinishTime();
 	Racer* const racer = RaceHandler::GetCar(index);
+	if (racer == 0)  // not in the original: the test
+	{
+		return;
+	}
 	switch (reason)
 	{
 	case eFinishReason_Finished:
@@ -1216,9 +1220,18 @@ void RaceHandler::OnNetMessage_RacerFinished(NetMessage_RacerFinished* message)
 	default:
 		break;
 	}
-	m_FinalPositions[m_iNumFinishers].m_racer = index;
-	m_FinalPositions[m_iNumFinishers].m_reason = reason;
-	++m_iNumFinishers;
+	// not in the original: a racer is listed once, so the list cannot overflow
+	bool listed = false;
+	for (int i = 0; i < m_iNumFinishers; ++i)
+	{
+		listed = listed || m_FinalPositions[i].m_racer == index;
+	}
+	if (!listed && m_iNumFinishers < kMaxRacers)
+	{
+		m_FinalPositions[m_iNumFinishers].m_racer = index;
+		m_FinalPositions[m_iNumFinishers].m_reason = reason;
+		++m_iNumFinishers;
+	}
 	const unsigned int viewport = racer->m_view;
 	if (viewport != Racer::kNoView)
 	{

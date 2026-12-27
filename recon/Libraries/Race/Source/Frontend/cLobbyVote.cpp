@@ -131,6 +131,13 @@ void cLobbyVote::ClearData()
 	ToolSceneManager()->KillScene(Hash("TRACK_VOTE"));
 }
 
+// the event of one of the options (not in the original: the test; the host's number may be past the list: 0)
+static const PPEventInfo* GetVoteEvent(const std::vector<PPEventInfo*>& events, unsigned int option)
+{
+	const unsigned int index = Network_GetGameVoteOption(option);
+	return index < events.size() ? events[index] : 0;
+}
+
 // the vote camera over the island, with the three options' islands
 void cLobbyVote::Setup3dScene()
 {
@@ -142,7 +149,11 @@ void cLobbyVote::Setup3dScene()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->ResetAssets();
 	for (unsigned int option = 0; option < kOptions; ++option)
 	{
-		const PPEventInfo* const event = m_events[Network_GetGameVoteOption(option)];
+		const PPEventInfo* const event = GetVoteEvent(m_events, option);
+		if (event == 0)
+		{
+			continue;
+		}
 		const unsigned int asset = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->GetAssetByLocation(event->m_track);
 		if (asset != c3dManager::kNoAsset)
 		{
@@ -263,7 +274,11 @@ void cLobbyVote::OverrideInfo()
 	icons[4] = Hash("GameMode_BattleArena.tga");
 	for (unsigned int option = 0; option < kOptions; ++option)
 	{
-		const PPEventInfo* const event = m_events[Network_GetGameVoteOption(option)];
+		const PPEventInfo* const event = GetVoteEvent(m_events, option);
+		if (event == 0)
+		{
+			continue;
+		}
 		unsigned int mode = 0;
 		for (unsigned int i = 0; i < 5; ++i)
 		{
@@ -732,8 +747,8 @@ void cLobbyVote::Update()
 			break;
 		}
 		const std::vector<PPEventInfo*> events = FeGameDatabaseHelpers::GetAllMatchMakingEvents(list);
-		const PPEventInfo* const event = events[option];
-		const TrackInfo* const track = GameDatabase::GetTrack(event->m_track);
+		const PPEventInfo* const event = option < events.size() ? events[option] : 0;  // not in the original: the test
+		const TrackInfo* const track = event != 0 ? GameDatabase::GetTrack(event->m_track) : 0;
 		if (track != 0)
 		{
 			const unsigned int shout = !event->m_mirrored ? track->m_announcerNameHash : track->m_announcerNameMirrorHash;

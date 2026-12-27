@@ -202,17 +202,17 @@ int SlMouse_Platform::Init(const void* instanceIn)
 	if (result < 0 || m_pDevice == 0)
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlMouse_Platform.cpp", 273);
-		SlDebugPrintf(SlDebugLevel_Error, "Failed to create device interface for %s, DInput ErrorCode:%x\n", m_name, result);
+		SlDebugPrintf(SlDebugLevel_Error, "Failed to create device interface for %s, DInput ErrorCode:%x\n", m_name.AsChar(), result);
 	}
 	else if ((result = m_pDevice->SetCooperativeLevel(g_SlInput_Platform_window, cooperation)) < 0)
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlMouse_Platform.cpp", 280);
-		SlDebugPrintf(SlDebugLevel_Error, "Failed to set cooperative level for %s, DInput ErrorCode:%x\n", m_name, result);
+		SlDebugPrintf(SlDebugLevel_Error, "Failed to set cooperative level for %s, DInput ErrorCode:%x\n", m_name.AsChar(), result);
 	}
 	else if ((result = m_pDevice->SetDataFormat(&c_dfDIMouse2)) < 0)
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlMouse_Platform.cpp", 287);
-		SlDebugPrintf(SlDebugLevel_Error, "Failed to set data format for %s, DInput ErrorCode:%x\n", m_name, result);
+		SlDebugPrintf(SlDebugLevel_Error, "Failed to set data format for %s, DInput ErrorCode:%x\n", m_name.AsChar(), result);
 	}
 	else
 	{

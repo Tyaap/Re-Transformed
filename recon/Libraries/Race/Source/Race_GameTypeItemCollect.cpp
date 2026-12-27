@@ -138,6 +138,10 @@ void Race_GameTypeItemCollect::Eliminated(int racerIndex)
 	{
 		racer = RaceHandler::m_ppCar[racerIndex];
 	}
+	if (racer == 0)  // not in the original: the test
+	{
+		return;
+	}
 	racer->m_statusController.SetStatus(status_Eliminated, kStatusForever);
 	racer->m_pGameCamera->SwitchTo(GameCamera::kCamera_TrackSide);
 }
@@ -277,6 +281,10 @@ void Race_GameTypeItemCollect::Init()
 // the scene and the racer scores one.
 void Race_GameTypeItemCollect::TargetSmash(int racerIndex, int targetIndex)
 {
+	if (static_cast<unsigned int>(targetIndex) >= m_numTargets || RaceHandler::GetCar(racerIndex) == 0)  // not in the original: the test
+	{
+		return;
+	}
 	const SePtr<SeInstanceTransformNode> node = m_targets[targetIndex].m_pObjectNode;
 	if (node != 0)
 	{

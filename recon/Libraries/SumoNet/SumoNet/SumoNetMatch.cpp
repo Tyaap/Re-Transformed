@@ -1111,10 +1111,15 @@ namespace SumoNet
 		SumoNet::NetInPacket part;
 		while (packet->RemovePacket(type, part))
 		{
+			if (m_pMyPeer == 0)  // not in the original: the test, after a packet that removed my peer
+			{
+				packet->Discard();
+				return false;
+			}
 			if (m_pMyPeer->m_status == SumoNet::NetMatchPeer::kStatus_None && type != SumoNet::NetPacket::Type_JoinAccepted && type != SumoNet::NetPacket::Type_Kick)
 			{
 				SumoNet::NetMatchPeer* const host = m_pHostPeer;
-				if (host->m_address == *sender)
+				if (host != 0 && host->m_address == *sender)  // not in the original: the test for none
 				{
 					SumoNet::NetSizedOutPacket<4> request;
 					RaceNetDebugPrintf("NetMatch warning: received a packet as if we are already joined, telling the host to kick me (Packet was %d)\n", type);
@@ -1520,6 +1525,10 @@ namespace SumoNet
 	// leaving (6). False for a type a client should not get, or once my peer or the host's has gone (peer status 4, 5).
 	bool NetMatch::client_got_packet(SumoNet::NetPacket::Type type, SumoNet::NetInPacket& packet)
 	{
+		if (m_pMyPeer == 0 || m_pHostPeer == 0)  // not in the original: the test
+		{
+			return false;
+		}
 		const int myStatus = m_pMyPeer->m_status;
 		if (myStatus == SumoNet::NetMatchPeer::kStatus_Kicked || myStatus == SumoNet::NetMatchPeer::kStatus_Gone)
 		{

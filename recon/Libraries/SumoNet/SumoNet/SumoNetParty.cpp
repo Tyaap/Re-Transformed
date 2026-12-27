@@ -26,6 +26,7 @@ namespace SumoNet
 		m_pMyPeer = 0;
 		m_pHostPeer = 0;
 		m_host = 0;
+		m_creating = 0;  // not in the original
 	}
 
 	NetParty::~NetParty()

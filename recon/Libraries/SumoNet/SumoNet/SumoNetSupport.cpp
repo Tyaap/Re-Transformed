@@ -256,7 +256,7 @@ namespace SumoNet
 	bool NetVoicePeer::ReadVoiceFlags(SumoNet::NetInPacket& packet)
 	{
 		bool ok = true;
-		while (!packet.EndOfBits())
+		while (packet.GetBitsLeft() >= 16)  // the original goes on until exactly the end, which an odd size steps over
 		{
 			unsigned short header;
 			packet.ReadBytes(reinterpret_cast<unsigned char*>(&header), sizeof(header));
@@ -282,8 +282,14 @@ namespace SumoNet
 // a received packet: the 16-bit length of the game data, the game data, then the voice data
 SumoNet::NetInCoalescePacket::NetInCoalescePacket(const unsigned char* data, int size) : SumoNet::NetInPacket(data, size, true)
 {
-	const int header = Read(16);
-	const int voice = size - header - 2;
+	// not in the original: the limits, a packet that is too short or says it holds more than it does
+	const int most = size > 2 ? size - 2 : 0;
+	int header = Read(16);
+	if (header > most)
+	{
+		header = most;
+	}
+	const int voice = most - header;
 	DiscardBits(GetBitsLeft());
 	Reset();
 	Init(data + 2, header, true);
@@ -303,6 +309,11 @@ bool SumoNet::NetInCoalescePacket::RemovePacket(int& type, SumoNet::NetInPacket&
 		if (sizeClass != 0)
 		{
 			minimum = SumoNet::NetCoalescePacket::GetMaxSize(sizeClass - 1) + 1;
+		}
+		if (length + minimum > GetBitsLeft())  // not in the original: the test
+		{
+			DiscardBits(GetBitsLeft());
+			return false;
 		}
 		packet.Init(*this, length + minimum);
 		DiscardBits(length + minimum);
@@ -359,8 +370,9 @@ char* SumoNet_Base64Encode(const unsigned char* data, unsigned int length)
 unsigned char* SumoNet_Base64Decode(const char* text, unsigned int* length)
 {
 	const unsigned int textLength = static_cast<unsigned int>(strlen(text));
-	if ((textLength & 3) != 0)
+	if ((textLength & 3) != 0 || textLength == 0)  // not in the original: the test for no text
 	{
+		*length = 0;
 		return 0;
 	}
 	*length = textLength * 3 >> 2;
@@ -378,17 +390,16 @@ unsigned char* SumoNet_Base64Decode(const char* text, unsigned int* length)
 		return 0;
 	}
 	unsigned int out = 0;
-	// the table is indexed with the plain char (sign extended), so a character above
-	// 0x7F reads before the table
+	// (the original indexes the table with the plain char, which is before it for one above 0x7F)
 	for (unsigned int i = 0; i < textLength;)
 	{
-		const int a = text[i] == '=' ? 0 : g_SumoNet_Base64Values[text[i]];
+		const int a = text[i] == '=' ? 0 : g_SumoNet_Base64Values[static_cast<unsigned char>(text[i])];
 		++i;
-		const int b = text[i] == '=' ? 0 : g_SumoNet_Base64Values[text[i]];
+		const int b = text[i] == '=' ? 0 : g_SumoNet_Base64Values[static_cast<unsigned char>(text[i])];
 		++i;
-		const int c = text[i] == '=' ? 0 : g_SumoNet_Base64Values[text[i]];
+		const int c = text[i] == '=' ? 0 : g_SumoNet_Base64Values[static_cast<unsigned char>(text[i])];
 		++i;
-		const int d = text[i] == '=' ? 0 : g_SumoNet_Base64Values[text[i]];
+		const int d = text[i] == '=' ? 0 : g_SumoNet_Base64Values[static_cast<unsigned char>(text[i])];
 		++i;
 		const unsigned int quad = (((((a << 6) + b) << 6) + c) << 6) + d;
 		if (out < *length)
@@ -980,7 +991,7 @@ namespace SumoNet
 
 	void NetVoicePeer::ReadVoice(SumoNet::NetInPacket& packet)
 	{
-		while (!packet.EndOfBits())
+		while (packet.GetBitsLeft() >= 16)  // the original goes on until exactly the end, which an odd size steps over
 		{
 			unsigned short header;
 			packet.ReadBytes(reinterpret_cast<unsigned char*>(&header), sizeof(header));
@@ -990,7 +1001,7 @@ namespace SumoNet
 			{
 				User& entry = m_users[user];
 				const unsigned short used = entry.m_numBytes;
-				if (used + size > 1023)
+				if (used + size > 1023 || size * 8 > packet.GetBitsLeft())  // not in the original: the second test
 				{
 					packet.DiscardBits(size * 8);
 					RaceNetDebugPrintf("NetVoicePeer::ReadVoice - warning no space for voice\n");

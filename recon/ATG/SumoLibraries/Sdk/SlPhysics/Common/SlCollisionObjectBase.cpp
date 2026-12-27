@@ -31,6 +31,8 @@ void SlCollisionObjectBase::UpdateSAPVisibility(unsigned int visible)
 	{
 		return;
 	}
+	// not in the original: the lock (the loading threads add and remove objects while the main thread shows and hides others)
+	const SlMutexLock lock(world->m_mutex);
 	if (visible == 0)
 	{
 		if (m_uniqueID != kNoUniqueID)

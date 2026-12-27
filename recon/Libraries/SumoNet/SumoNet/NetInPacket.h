@@ -13,11 +13,18 @@ public:
 	void Init(const SumoNet::NetInPacket& packet, int bits)
 	{
 		m_bitStart = packet.m_bitStart + packet.m_bitPos;
-		m_numBits = bits;
+		m_numBits = packet.Clamp(bits);
 		m_bitPos = 0;
 		m_pData = packet.m_pData;
 	}
 	int GetBitsLeft() const { return m_numBits - m_bitPos; }
+
+	// not in the original: nothing is read past the end of a packet. So many bits, or as many as are left
+	int Clamp(int bits) const
+	{
+		const int left = m_numBits > m_bitPos ? m_numBits - m_bitPos : 0;
+		return bits < 0 ? 0 : (bits < left ? bits : left);
+	}
 	void Init(const unsigned char* data, int size, bool bytes, int bitStart)
 	{
 		m_bitStart = bitStart;
@@ -27,8 +34,8 @@ public:
 	}
 	void Init(const unsigned char* data, int size, bool bytes) { Init(data, size, bytes, 0); }
 	void Reset() {}
-	void DiscardBits(int bits) { m_bitPos += bits; }
-	bool EndOfBits() const { return m_bitPos == m_numBits; }
+	void DiscardBits(int bits) { m_bitPos += Clamp(bits); }
+	bool EndOfBits() const { return m_bitPos >= m_numBits; }  // the original tests for exactly the end
 	void ReadString(char* string, int count);
 	NetInPacket(const unsigned char*, int, bool);  // 0x00474D20
 	int Read(int);  // 0x00474D60
@@ -37,6 +44,10 @@ public:
 	bool ReadBool();  // 0x00474E00
 	void PeekString(char*, int) const;  // 0x00474E30
 
+private:
+	unsigned int ReadBits(int bitCount);
+
+public:
 	int m_bitStart; // +0x0
 	int m_numBits; // +0x4
 	int m_bitPos; // +0x8

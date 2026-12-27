@@ -5,6 +5,7 @@
 // are the growable arrays it uses, defined below.
 #include "SeCore/Common/SePtr.h"
 #include "SlCore/Common/SlCore.h"
+#include "SlCore/Common/SlMutex.h"
 #include "SlMemory/Common/SlMemory.h"
 #include <list>
 #include <new>
@@ -469,6 +470,18 @@ namespace SeSceneGraphCache_v2
 
 	extern SlTPodArray<CacheLine> ms_tCacheLines;  // 0x00AF0068 (initialised before the dirty flags)
 	extern DirtyFlags ms_tDirtyFlags;  // 0x00BC3E58
+
+	// Not in the original (it changed the flags with no lock, or with another one): the flags are changed by whichever
+	// thread changes a node, and the main thread moves them to other storage as it rebuilds the cache. Every change
+	// is made under this lock; nothing else is locked while it is held.
+	extern SlMutex ms_tDirtyLock;
+	void DirtyGraph(const SeGraphNode* parent);  // the children of `parent` changed (0: the scenes did)
+	void DirtyState(const SeNodeBase* node, unsigned int flags);  // m_uFlags' bits: 1 every line, else the node's
+	void DirtyWorldTransform(const SeNodeBase* node);
+	// A pass over the flags (the cache's, on the main thread) clears them as it ends. What other threads changed
+	// meanwhile is kept, and set again at the end.
+	void BeginPass(unsigned int moves);  // moves: the pass gives lines new places
+	void EndPass(unsigned int set, unsigned int clear);  // m_uFlags' bits
 
 	// The edits to one cached array, recorded in order as runs of kept, inserted and removed
 	// elements, then applied in one pass.

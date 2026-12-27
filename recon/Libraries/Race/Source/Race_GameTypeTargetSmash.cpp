@@ -84,7 +84,7 @@ namespace
 	};
 }
 
-TargetSmashSetup Race_GameTypeTargetSmash::m_Setup = { 180.0f, 60.0f, 200,{ 15, 10, -2, 3 },{ 1, 1, 2, 4, 15, 2, 6, 1, 0 }, 0, 10.0f };  // 0x00B89420
+TargetSmashSetup Race_GameTypeTargetSmash::m_Setup = { 180.0f, 60.0f, 200,{ 15, 10, -2, 3, 1, 1, 2, 4, 15, 2, 6, 1, 0 }, 0, 10.0f };  // 0x00B89420
 static const char* SetupSpreadsheetTS = "GameData\\TargetSmash_Tuning.dat";  // 0x00B89468
 
 // fills the setup from the column of the given difficulty: the time limit, the target score and the four target values.
@@ -140,6 +140,10 @@ int Race_GameTypeTargetSmash::EnableGameNodes(unsigned int enable)
 
 void Race_GameTypeTargetSmash::TargetRegenerate(int targetIndex)
 {
+	if (static_cast<unsigned int>(targetIndex) >= m_numTargets)  // not in the original: the test
+	{
+		return;
+	}
 	(m_pTargets + static_cast<unsigned int>(targetIndex))->Activate(1);
 	(m_pTargets + static_cast<unsigned int>(targetIndex))->SetPopup(0);
 }
@@ -248,6 +252,10 @@ void Race_GameTypeTargetSmash::RaceEventInterface(int racerIndex, int event, int
 // 0 .. 12) to the racer's stats unless the mode has completed.
 void Race_GameTypeTargetSmash::TargetSmash(int racer, int target)
 {
+	if (static_cast<unsigned int>(target) >= m_numTargets)  // not in the original: the test
+	{
+		return;
+	}
 	TargetSmash_Target* const record = &m_pTargets[target];
 	if (static_cast<int>(record->m_active) == 0)
 	{

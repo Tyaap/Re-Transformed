@@ -189,7 +189,7 @@ namespace SumoNet
 		const unsigned int kept = length < kLobbyNameMax ? length : kLobbyNameMax;
 		packet.PeekString(name, static_cast<int>(kept));
 		name[kept] = '\0';
-		packet.m_bitPos += length * 8;
+		packet.DiscardBits(static_cast<int>(length * 8));
 	}
 
 	void NetMatchOptionsState::Read(SumoNet::NetInPacket& packet)

@@ -472,9 +472,7 @@ void SumoNet::NetSteamServer::OnClientConnect(unsigned long long user)
 void SumoNet::NetSteamServer::OnClientBeginAuth(SumoNet::NetInPacket& packet, unsigned long long user)
 {
 	SumoNet::NetSteamClientBeginAuth beginAuth;
-	const int length = packet.Read(16);
-	beginAuth.m_ticketLength = length;
-	packet.ReadBytes(beginAuth.m_ticket, length);
+	beginAuth.Read(packet);
 	const EBeginAuthSessionResult result = SteamGameServer()->BeginAuthSession(beginAuth.m_ticket, beginAuth.m_ticketLength, CSteamID(user));
 	if (result == k_EBeginAuthSessionResultOK)
 	{

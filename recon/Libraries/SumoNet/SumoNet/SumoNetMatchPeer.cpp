@@ -257,6 +257,14 @@ namespace SumoNet
 		{
 			return type == property || type == SumoNet::NetMatchPeer::kProperty_All;
 		}
+
+		// how many players a machine has; not in the original: no more than it has room for
+		int ReadPlayerCount(SumoNet::NetInPacket* packet)
+		{
+			const int most = sizeof(SumoNet::NetMatchPeer::m_players) / sizeof(SumoNet::NetMatchPlayer);
+			const int count = packet->Read(3);
+			return count < most ? count : most;
+		}
 	}
 
 	// a join request: how many players and whether as private slots
@@ -268,7 +276,7 @@ namespace SumoNet
 
 	void NetMatchPeer::ReadJoinFlags(SumoNet::NetInPacket* packet)
 	{
-		m_numPlayers = packet->Read(3);
+		m_numPlayers = ReadPlayerCount(packet);
 		m_private = packet->Read(1);
 	}
 
@@ -733,7 +741,7 @@ namespace SumoNet
 		}
 		if (Writes(type, kProperty_NumPlayers))
 		{
-			m_numPlayers = packet->Read(3);
+			m_numPlayers = ReadPlayerCount(packet);
 		}
 		if (Writes(type, kProperty_Players))
 		{
