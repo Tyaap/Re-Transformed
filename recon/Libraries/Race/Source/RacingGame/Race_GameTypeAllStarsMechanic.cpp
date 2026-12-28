@@ -1422,7 +1422,11 @@ void Race_GameTypeAllStarsMechanic::ModeUpdate(float dt)
 		m_settings.m_breaksDuration -= dt;
 		if (m_settings.m_breaksDuration < 0.0f)
 		{
-			++m_stageIndex;
+			// not in the original: the last stage repeats (the original reads on past the event's four stages)
+			if (m_stageIndex < kASM_NumStages - 1)
+			{
+				++m_stageIndex;
+			}
 			m_time = 0.0f;
 			m_settings = m_events[GetClass()].m_stages[m_stageIndex];
 			m_totalBreaks = m_settings.m_driftBreaks + m_settings.m_weaponBreaks + m_settings.m_visionBreaks + m_settings.m_steeringBreaks;
@@ -1430,8 +1434,12 @@ void Race_GameTypeAllStarsMechanic::ModeUpdate(float dt)
 		m_time += dt;
 		if (m_events[GetClass()].m_stages[m_stageIndex].m_breaksDuration / static_cast<float>(m_totalBreaks) < m_time)
 		{
-			const int racer = m_faults.m_order.m_racers[static_cast<signed char>(GetProbableRacer())];
-			DamageRacer(racer, GetProbableFault(m_totalBreaks));
+			// not in the original: the test (the order holds four racers; for the others it read past it)
+			const int slot = GetProbableRacer();
+			if (slot < static_cast<int>(sizeof(m_faults.m_order.m_racers)))
+			{
+				DamageRacer(m_faults.m_order.m_racers[slot], GetProbableFault(m_totalBreaks));
+			}
 			unsigned int value = RandGame.genrand_u32();
 			m_time = static_cast<float>(static_cast<int>(value % 4000 - 2000)) / 1000.0f;
 		}

@@ -267,7 +267,8 @@ int cMiniLeaderboard::SetLeaderboard(unsigned int mode, unsigned int board, bool
 		m_uLeaderboardMode = mode;
 		m_uLeaderboardID = board;
 		m_bStartRefresh = refresh;
-		return m_Cache[board].m_ranks[0] == 0;
+		// (not in the original: the test of the board, a time attack's goes past the cache)
+		return board < sizeof(m_Cache) / sizeof(m_Cache[0]) && m_Cache[board].m_ranks[0] == 0;
 	}
 	return 0;
 }

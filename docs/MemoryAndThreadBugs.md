@@ -434,6 +434,9 @@ On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` ha
 | `RaceHandler.cpp` `RaceHandler_StuntTestKey` (only in `enhanced`) | The stunt test (`SART_STUNTTEST`) keeps its car after the race and reads it when freed. Test runs only. | It is forgotten when the world goes. | Run, in the game |
 | `SeUtilsManager.cpp`, `SeCubeMapRenderer.cpp` | A cube map's render task adds to the list of frame callbacks on the render thread while the main thread walks and empties it. A list that grows is freed under the reader. | One lock (`g_SeUtils_frameCallbackLock`); the main thread takes the list out before it walks it. | Read |
 | `PursuitWeaponUI.cpp` destructor | The tank panel's nine touch objects stay listed after it is freed, so a later touch would call it. Only with a second screen and a pad that has one; a safeguard on PC. | They are taken out, as `ShinobiUI` does. | Read |
+| `cCharacterSelectMulti.h` `m_uiSelectedChar`, `m_uiSelectedMod` | Room for four players' choices, but the first character select of a run clears five: the fifth is written past the end. In the release builds it lands on `m_uiSelectedMod`, which is still zero then, so nothing shows. A mistake of the reconstruction: the original's addresses leave room for five. | Room for five. | Run, in the menus |
+| `Race_GameTypeAllStarsMechanic.cpp` `ModeUpdate` | The stage goes up each time one runs out and nothing stops it at the last of four, so the settings are read from further and further past the table. A fault's racer is looked up in a list of four with a number up to nine, and what is read there is then used to choose the record that is written. The mode is only in the developers' menu. | The last stage repeats, and only the list's four take faults. | Read |
+| `cMiniLeaderboard.cpp` `SetLeaderboard` | Time Attack passes a track's board, 0 to 41, and the cache has ten: up to 3.6 KB past its end is read. Time Attack does not use the answer and never starts a read of the board, so nothing is written there. | The board is tested. | Run, in the menus |
 
 **Proof and tests**
 
@@ -475,7 +478,12 @@ On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` ha
   tracks and nine events with one to four players: no error and no hang. 13 restarted a race and 18 started a second one. Two loaded their event but were too slow to
   reach its race in the time given (party play 5 with three players and 40 with two); both race in the x64 build. No run added to the cube map's list of callbacks, and
   the tank panel needs a second screen, so those two fixes are only read.
+- **Menus:** scripted walks with made-up key presses. 14 random and 14 directed ones under AddressSanitizer before the walks were corrected (13 of the random ones found the character select's fault; the directed ones
+  had the fix and were clean), then 14 directed ones under AddressSanitizer and 18 with Clang's bounds check, which also sees an overrun inside an object. They reached the World Tour, Grand Prix, Time Attack, Single Race,
+  party play up to the lobby, character select, options, credits, licence and stickers. The bounds check found the leaderboard's fault in both Time Attack walks and nothing else; with the fix both were clean.
+  Ten walks of the release builds (five x86, five x64) had no crash or hang, but did not reach Time Attack. The developers' All Stars Mechanic mode was not run.
 - **Not tested:** an online session. The rare crash and freeze while a race's end loads `Stickers` could come from the first bug, but nothing proves it.
 - **Seen and left:** a second XInput pad plugged in during the game is given the first one's number; two fingers lifted in one touch message leave one touch
   held until the next message; each voice chat stream that is closed leaks its 176 KB buffer (the sound thread may still be reading it);
-  `SlInput_IsXInputDevice` leaks a few bytes for each device it checks.
+  `SlInput_IsXInputDevice` leaks a few bytes for each device it checks;
+  without the DLC track, `cFriendsMenu::GetTrackHash` takes the wrong track for boards 17 to 20 (and their mirrors), so the player's rank is kept under another track.

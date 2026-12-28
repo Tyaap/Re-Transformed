@@ -21,8 +21,8 @@ public:
 	virtual void ClearData() override; // 0x00846B30
 	virtual void Finish() override; // 0x00847AD0
 
-	static unsigned int m_uiSelectedChar[4];  // 0x00C51BA4
-	static unsigned int m_uiSelectedMod[4];  // 0x00C51B90
+	static unsigned int m_uiSelectedChar[5];  // 0x00C51BA4
+	static unsigned int m_uiSelectedMod[5];  // 0x00C51B90
 	static std::vector<RacerInfo*> m_unlockedchars;  // 0x00C51C08
 
 	void IsOnRandom(unsigned int);  // 0x00708BF0
