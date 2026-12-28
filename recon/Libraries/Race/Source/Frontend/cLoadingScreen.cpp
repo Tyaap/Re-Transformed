@@ -274,7 +274,7 @@ void cLoadingScreen::OverrideTAInfoOffline()
 	unsigned int character = 0;
 	g_ASNProfile->GetGhostCharacter(track->m_nameHash, character, mirrored);
 	unsigned int picture = 0;
-	if (character != 0)
+	if (GameDatabase::GetRacer(character) != 0)  // (character != 0 in the original)
 	{
 		picture = GameDatabase::GetRacer(character)->m_charSelectIconHash;
 	}
@@ -407,7 +407,7 @@ void cLoadingScreen::OverrideTAInfoMixed()
 	unsigned int character = 0;
 	g_ASNProfile->GetGhostCharacter(track->m_nameHash, character, mirrored);
 	unsigned int picture = 0;
-	if (character != 0)
+	if (GameDatabase::GetRacer(character) != 0)  // (character != 0 in the original)
 	{
 		picture = GameDatabase::GetRacer(character)->m_charSelectIconHash;
 	}
@@ -470,13 +470,14 @@ void cLoadingScreen::OverrideTAInfoMixed()
 		sprintf_s(object, sizeof(object), "WORLD_TOUR_LOADING\\CHAR_PIC_ON_%d", row);
 		SceneManager* const scenes = ToolSceneManager();
 		unsigned int texture;
-		if (racer == 0)
+		const RacerInfo* const info = racer != 0 ? GameDatabase::GetRacerFromNetworkID(static_cast<int>(racer) - 1) : 0;
+		if (info == 0)  // (the original only tests the number: a record can hold one no racer has)
 		{
 			texture = Hash("HalfUnlocked_Normal.tga");
 		}
 		else
 		{
-			texture = GameDatabase::GetRacerFromNetworkID(static_cast<int>(racer) - 1)->m_charSelectIconHash;
+			texture = info->m_charSelectIconHash;
 		}
 		scenes->SetNewTexture(Hash(object), texture);
 		sprintf_s(object, 50, "WORLD_TOUR_LOADING\\ARROW_ON_%d_STATE", row);

@@ -1824,8 +1824,14 @@ char RaceHandler::StartPostRaceTimer()
 
 void RaceHandler::PerformTimeOutAction()
 {
-	for (int i = m_iNumFinishers; i < m_iNumActiveRacers; ++i)
+	// not in the original: every place is looked at (it began after as many places as there are finishers,
+	// which misses a racer when a finisher's place is further back)
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
 	{
+		if (GetIsFinished(m_pRacePositions[i].m_racer))
+		{
+			continue;
+		}
 		const Racer* const racer = RaceHandler::GetCar(m_pRacePositions[i].m_racer);
 		racer->m_pRacerStats->m_finishTime = m_fTimeLimit;
 		SlDebugPrintfNoLevel("Adding Racer %u finisher. PerformTimeOutAction().\n", static_cast<unsigned int>(racer->m_index));
@@ -1851,9 +1857,13 @@ void RaceHandler::ForceRacersToFinish()
 	{
 		m_pGameSecondaryType->OnCustomForceFinish();
 	}
-	for (int i = m_iNumFinishers; i < m_iNumActiveRacers; ++i)
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
 	{
 		const int racer = m_pRacePositions[i].m_racer;
+		if (GetIsFinished(racer))  // not in the original: as in PerformTimeOutAction
+		{
+			continue;
+		}
 		SlDebugPrintfNoLevel("Adding Racer %u finisher. ForceRacersToFinish().\n", racer);
 		int reason;
 		if (EstimateTime(racer, referenceTime, referenceDistance) < kNoEstimateLimit)

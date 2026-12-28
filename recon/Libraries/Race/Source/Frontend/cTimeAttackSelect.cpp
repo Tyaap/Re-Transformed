@@ -260,6 +260,17 @@ void cTimeAttackSelect::SetupSpectreMetaData(int record)
 		delete[] static_cast<char*>(spectre->m_pData);
 		spectre->m_pData = 0;
 	}
+	if (index < 0)
+	{
+		// not in the original, which read record -1: the player leads the board, so there is no ghost ahead
+		spectre->m_time = 0.0f;
+		spectre->m_character = 0;
+		spectre->m_rank = 0;
+		spectre->m_racer = 0;
+		memset(spectre->m_name, 0, sizeof(spectre->m_name));
+		memset(spectre->m_reserved, 0, sizeof(spectre->m_reserved));
+		return;
+	}
 	const unsigned int score = (m_caches[m_selectedBoard].m_count != 0 && m_caches[m_selectedBoard].m_count != -1) ? m_caches[m_selectedBoard].m_scores[index] : 0;
 	spectre->m_time = static_cast<float>(score) / 1000.0f;
 	spectre->m_character = (m_caches[m_selectedBoard].m_count != 0 && m_caches[m_selectedBoard].m_count != -1) ? m_caches[m_selectedBoard].m_characters[index] : 0;
@@ -717,7 +728,7 @@ void cTimeAttackSelect::OverrideInfoOffline(bool gpScene)
 	unsigned int character = 0;
 	g_ASNProfile->GetGhostCharacter(hash, character, mirrored);
 	unsigned int characterPicture = 0;
-	if (character != 0)
+	if (GameDatabase::GetRacer(character) != 0)  // (character != 0 in the original)
 	{
 		characterPicture = static_cast<unsigned int>(GameDatabase::GetRacer(character)->m_charSelectIconHash);
 	}
@@ -879,7 +890,7 @@ void cTimeAttackSelect::OverrideInfoMixed(bool gpScene)
 	unsigned int character = 0;
 	g_ASNProfile->GetGhostCharacter(hash, character, mirrored);
 	unsigned int characterPicture = 0;
-	if (character != 0)
+	if (GameDatabase::GetRacer(character) != 0)  // (character != 0 in the original)
 	{
 		characterPicture = static_cast<unsigned int>(GameDatabase::GetRacer(character)->m_charSelectIconHash);
 	}

@@ -737,7 +737,12 @@ bool Network_IsLocalCharacterConfirmed(unsigned int pad)
 	{
 		return false;
 	}
-	const SumoNet::NetMatchPlayer* const player = me->GetPlayer(match->GetLocals()->GetPlayerIndexFromPadIndex(static_cast<int>(pad)));
+	const int local = match->GetLocals()->GetPlayerIndexFromPadIndex(static_cast<int>(pad));
+	if (local < 0)  // not in the original: the test
+	{
+		return false;
+	}
+	const SumoNet::NetMatchPlayer* const player = me->GetPlayer(local);
 	const SumoNet::NetMatchSetupState* const setup = match->GetSetupState();
 	if (!player->IsReady())
 	{
@@ -900,7 +905,10 @@ void Network_SetLocalVoteOption(unsigned int pad, unsigned int option)
 	if (match != 0)
 	{
 		const int player = match->GetLocals()->GetPlayerIndexFromPadIndex(static_cast<int>(pad));
-		match->GetMyPeer()->SetPlayerVote(player, static_cast<int>(option));
+		if (player >= 0)  // not in the original: the test, as in Network_RequestLocalCharacter
+		{
+			match->GetMyPeer()->SetPlayerVote(player, static_cast<int>(option));
+		}
 	}
 }
 
@@ -967,7 +975,10 @@ void Network_IncrementLocalScore(unsigned int pad, unsigned int score)
 	if (match != 0)
 	{
 		const int player = match->GetLocals()->GetPlayerIndexFromPadIndex(static_cast<int>(pad));
-		match->GetMyPeer()->IncrementPlayerScore(player, static_cast<int>(score));
+		if (player >= 0)  // not in the original: the test, as in Network_RequestLocalCharacter
+		{
+			match->GetMyPeer()->IncrementPlayerScore(player, static_cast<int>(score));
+		}
 	}
 }
 
@@ -977,7 +988,10 @@ void Network_SetLocalRankStats(unsigned int pad, unsigned int stat0, unsigned in
 	if (match != 0)
 	{
 		const int player = match->GetLocals()->GetPlayerIndexFromPadIndex(static_cast<int>(pad));
-		match->GetMyPeer()->SetPlayerRankStats(player, stat0, stat1, stat2, stat3, stat4);
+		if (player >= 0)  // not in the original: the test, as in Network_RequestLocalCharacter
+		{
+			match->GetMyPeer()->SetPlayerRankStats(player, stat0, stat1, stat2, stat3, stat4);
+		}
 	}
 }
 
@@ -987,7 +1001,10 @@ void Network_SetLocalStickers(unsigned int pad, unsigned int first, unsigned int
 	if (match != 0)
 	{
 		const int player = match->GetLocals()->GetPlayerIndexFromPadIndex(static_cast<int>(pad));
-		match->GetMyPeer()->SetPlayerStickers(player, static_cast<int>(first), static_cast<int>(second), static_cast<int>(third));
+		if (player >= 0)  // not in the original: the test, as in Network_RequestLocalCharacter
+		{
+			match->GetMyPeer()->SetPlayerStickers(player, static_cast<int>(first), static_cast<int>(second), static_cast<int>(third));
+		}
 	}
 }
 
@@ -1221,6 +1238,11 @@ int Network_LobbyGetScore(unsigned int index)
 
 void Network_LobbyGetStickers(unsigned int index, int& first, int& second, int& third)
 {
+	// not in the original, which left them unset for a player that has gone: no sticker
+	const int kNoSticker = 201;
+	first = kNoSticker;
+	second = kNoSticker;
+	third = kNoSticker;
 	SumoNet::NetMatchPeer* const peer = GetPeerFromLobbyIndex(index);
 	if (peer != 0 && static_cast<int>(index) < peer->GetNumPlayers())
 	{

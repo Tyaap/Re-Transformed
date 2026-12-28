@@ -55,9 +55,10 @@ void User::RecordFinishPosition(unsigned char position, unsigned char count)
 	const int falloff = static_cast<int>(stFrontEndExposedGlobals::GetInstance()->m_varianceFalloffGames);
 	m_ratedGames = static_cast<unsigned char>(played < falloff ? played : falloff);
 	const float weight = m_ratedGames < stFrontEndExposedGlobals::GetInstance()->m_varianceFalloffGames ? 1.0f : stFrontEndExposedGlobals::GetInstance()->m_latestGameWeighting;
-	const int weighted = static_cast<unsigned char>(change * weight + static_cast<float>(m_rating));
+	// (through an unsigned char in the original: a rating below 0, two wins from the start, came out as 100)
+	const int weighted = static_cast<int>(change * weight + static_cast<float>(m_rating));
 	m_weightedRating = static_cast<signed char>(weighted >= 100 ? 100 : (weighted > 0 ? weighted : 0));
-	const int rating = static_cast<unsigned char>(change + static_cast<float>(m_rating));
+	const int rating = static_cast<int>(change + static_cast<float>(m_rating));
 	m_rating = static_cast<signed char>(rating >= 100 ? 100 : (rating > 0 ? rating : 0));
 }
 

@@ -231,7 +231,11 @@ void GrandPrixTournament::RoundComplete()
 {
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
-		m_Rounds[m_CurrentRound].m_racerIds[RaceHandler::GetFinalPositionForRacer(i)] = i;
+		const int position = RaceHandler::GetFinalPositionForRacer(i);
+		if (position >= 0)  // not in the original: the test (-1 for a racer that is not among the finishers)
+		{
+			m_Rounds[m_CurrentRound].m_racerIds[position] = i;
+		}
 		m_Rounds[m_CurrentRound].m_finishState[i] = RaceHandler::GetFinishReason(i);
 		if (RaceHandler::m_ppCar == 0 || i < 0 || i >= RaceHandler::m_iNumCarsInRace)
 		{

@@ -106,7 +106,7 @@ void Doppelganger::Update(SlSimdMath::SlMatrix4& transform, int model, unsigned 
 		return;
 	}
 	const SlSimdMath::SlMatrix4& m = transform;
-	if (model != m_model)
+	if (model != m_model && m_models[model] != 0)  // the model test is not in the original (a ghost whose character is missing)
 	{
 		GameEffectParticleSystem* const smoke = static_cast<GameEffectParticleSystem*>(
 			RaceHandler::m_pWorld->m_pEffectsManager->GetFreeFromPool(GameEffectHash_RC_Transform));

@@ -252,7 +252,8 @@ bool Zeitgeist::Decompress(void* data, unsigned int size)
 				kind = events[i] >> 29;
 			}
 			m_modeChanges[i].m_time = SumoNet::NetFloatDecompress(29, packed, 0.0f, 600.0f);
-			m_modeChanges[i].m_driveMode = static_cast<int>(kind);
+			// not in the original: the test (three bits in a file from another player, three models)
+			m_modeChanges[i].m_driveMode = kind <= eDriveMode_Boat ? static_cast<int>(kind) : eDriveMode_Car;
 		}
 		loaded = true;
 		m_lastFrame = static_cast<int>(numSamples - 2);
@@ -523,7 +524,7 @@ bool Zeitgeist::Compress(void* out, unsigned int outSize, unsigned int* written)
 	{
 		return false;
 	}
-	const int numSamples = m_lastFrame + 2;
+	const int numSamples = m_lastFrame + 2 < 600 ? m_lastFrame + 2 : 600;  // the limit is not in the original (a lap longer than the table)
 	const unsigned int rawSize = (numEvents + numSamples * 3) * 4 + kHeaderSize;
 	if (g_pGlobalAllocator == 0)
 	{

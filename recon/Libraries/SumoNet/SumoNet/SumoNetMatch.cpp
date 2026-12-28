@@ -147,12 +147,12 @@ namespace SumoNet
 
 	unsigned int NetMatch::GetLocalCharacterNetworkId(int local)
 	{
-		if (!IsRunning())
+		if (!IsRunning() || local < 0)  // not in the original: the second test
 		{
 			return 0xFFFFFFFF;
 		}
-		const unsigned int slot = m_locals.m_players[local].m_padIndex;
-		return static_cast<unsigned int>(m_locals.m_players[slot].m_character.m_data) >> 1;
+		// (the original took the player's pad index for its place in the list here)
+		return static_cast<unsigned int>(m_locals.m_players[local].m_character.m_data) >> 1;
 	}
 
 	bool NetMatch::IsChannelInitialised(SumoNet::NetPacketManager::DeliveryType type, int channel, bool, bool) const
@@ -863,7 +863,7 @@ namespace SumoNet
 	// a local's character cleared (its first byte) on every local sharing the slot, then sent
 	void NetMatch::ResetLocalCharacter(int local)
 	{
-		if (!IsRunning())
+		if (!IsRunning() || local < 0)  // not in the original: the second test
 		{
 			return;
 		}

@@ -380,7 +380,8 @@ unsigned int FeGameDatabaseHelpers::GetPartyPlayEventIndex(PPEventInfo* event)
 
 PPEventInfo* FeGameDatabaseHelpers::GetPartyPlayEventByIndex(unsigned int index)
 {
-	return &GameDatabase::m_pPPEventsInfo[index];
+	// not in the original: the test (online the host gives the index); the first for an index past the list
+	return &GameDatabase::m_pPPEventsInfo[index < GameDatabase::m_uNumPPEvents ? index : 0];
 }
 
 void FeGameDatabaseHelpers::GetTimePlayedString(char* buffer, float seconds)

@@ -59,6 +59,22 @@ namespace
 		kMode_Matchmaking = 5,
 		kMode_PartyPlay = 6
 	};
+
+	// a network player's racer; not in the original: the first with a network id for a number no racer has (the players send
+	// the numbers)
+	RacerInfo* NetworkRacer(unsigned int player)
+	{
+		RacerInfo* racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
+		for (unsigned int i = 0; racer == 0 && i < GameDatabase::m_uNumRacers; ++i)
+		{
+			RacerInfo* const other = GameDatabase::GetRacerFromIndex(i);
+			if (other != 0 && other->m_networkId >= 0 && other->m_availableInFrontEnd)
+			{
+				racer = other;
+			}
+		}
+		return racer;
+	}
 }
 
 // Party play
@@ -566,7 +582,7 @@ void cStartGame::MatchMakingStart()
 		}
 		if (Network_IsPlayerLocal(player))
 		{
-			RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
+			RacerInfo* const racer = NetworkRacer(player);
 			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(Network_GetLocalPadIndex(player))), 0);
 			RemoveCharacterFromList(&characters, racer->m_hash);
 			if (static_cast<int>(cFrontEndManager::m_MasterPlayerDevice) == PartyManager::GetPadIndexByCount(player))
@@ -576,7 +592,7 @@ void cStartGame::MatchMakingStart()
 		}
 		else
 		{
-			RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
+			RacerInfo* const racer = NetworkRacer(player);
 			g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_Remote, 0);
 			RemoveCharacterFromList(&characters, racer->m_hash);
 		}
@@ -979,7 +995,7 @@ void cStartGame::PartyPlayStart()
 			{
 				if (Network_IsPlayerLocal(player))
 				{
-					RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
+					RacerInfo* const racer = NetworkRacer(player);
 					g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(Network_GetLocalPadIndex(player))), 0);
 					if (static_cast<int>(cFrontEndManager::m_MasterPlayerDevice) == PartyManager::GetPadIndexByCount(player))
 					{
@@ -989,14 +1005,14 @@ void cStartGame::PartyPlayStart()
 				}
 				else
 				{
-					RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
+					RacerInfo* const racer = NetworkRacer(player);
 					g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_Remote, 0);
 					RemoveCharacterFromList(&characters, racer->m_hash);
 				}
 			}
 			else if (ai < maxAI)
 			{
-				RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
+				RacerInfo* const racer = NetworkRacer(player);
 				g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
 				RemoveCharacterFromList(&characters, racer->m_hash);
 				++ai;

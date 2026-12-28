@@ -180,13 +180,21 @@ void RaceNetReplay::Rewind()
 	{
 		return;
 	}
-	RaceNetReplayFrame& frame = m_frames[m_frame];
+	// not in the original: the limits (after the last frame m_frame is one past it)
+	if (m_numFrames == 0)
+	{
+		return;
+	}
+	if (m_frame >= m_numFrames)
+	{
+		m_frame = m_numFrames - 1;
+	}
 	m_replayTimeMs -= 10000;
-	while (frame.m_time > m_replayTimeMs)
+	while (m_frame > 0 && m_frames[m_frame].m_time > m_replayTimeMs)
 	{
 		--m_frame;
-		frame = m_frames[m_frame];
 	}
+	const RaceNetReplayFrame& frame = m_frames[m_frame];
 	const unsigned int racers = m_numRacers;
 	for (unsigned int i = 0; i < racers; ++i)
 	{

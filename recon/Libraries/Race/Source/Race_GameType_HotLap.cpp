@@ -857,6 +857,11 @@ int MakeCharacterFilename(SlStringT<char> folder, RacerInfo* racer, SlStringT<ch
 void GetRacerFilenameFromHash(unsigned int hash, SlStringT<char>& out)
 {
 	RacerInfo* const racer = GameDatabase::GetRacer(hash);
+	if (racer == 0)  // not in the original: a downloaded ghost can name a character this game does not have
+	{
+		SlStringT<char>::IntAssign(out, "", 0);
+		return;
+	}
 	bool tryLocal = g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0;
 	SlStringT<char> folder("Racers\\");
 	if (g_GameConfig.m_numLocal == 1)
@@ -885,6 +890,10 @@ void Race_GameTypeHotLap::LoadSpectreResource(unsigned int racerHash)
 	}
 	SlStringT<char> file;
 	GetRacerFilenameFromHash(racerHash, file);
+	if (file.m_uLength == 0)  // not in the original
+	{
+		return;
+	}
 	m_resources.AddResource(file, eResourceType_SumoEngine, false);
 	m_resourcesLoaded = 0;
 }

@@ -105,12 +105,22 @@ void CText_Utf8ToWide(unsigned short* dest, const char* text)
 		{
 			if ((lead & 0x20) != 0)
 			{
+				// not in the original: the tests for the end of the text, which a name cut inside a character
+				// (or one that ends in a four byte character) runs past
+				if (*text == 0)
+				{
+					break;
+				}
 				wide = static_cast<unsigned short>((*text & 0x3F | lead << 6) << 6);
 				++text;
 			}
 			else
 			{
 				wide = static_cast<unsigned short>((lead & 0x1F) << 6);
+			}
+			if (*text == 0)
+			{
+				break;
 			}
 			wide |= *text & 0x3F;
 			++text;
