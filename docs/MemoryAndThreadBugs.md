@@ -386,3 +386,15 @@ it did before. The packets are unchanged.
 - Speed is unchanged (x86, one race, two runs each: 182.0 and 178.6 frames a second before, 181.6 and 177.3 after).
 - **Not tested:** an online session, and the faults of 12.2 being provoked.
 - **Still open:** nothing starts a party in the source, but its packets (`SumoNetParty.cpp`) have similar unchecked values.
+
+### 12.5 Regression review of the fixes
+
+The changes of `b64a6a6`, `e69eef4` and `d988d74` were read again for anything they broke.
+
+- **Found and fixed, E:** `SlSceneLock_Get()` (12.1's fix) made its lock on first use, in statics that have no guard here
+  (`/Zc:threadSafeInit-`). Two threads using it first at the same moment could get a null lock or make it twice. Never seen; found by reading. It
+  is now made before any thread starts (`SeNodeBase.cpp`).
+- **Checked:** the shared lock is held in more places than the locks it replaced, so a thread waiting with it held could stop another that needs it.
+  A test build noted every wait for a semaphore, an event, a thread gate or a file with it held: menus, a split screen race, Capture the Chao,
+  World Tour events (one with a ghost), races to their end and into the next. The only one is a particle system's own semaphore, whose
+  holders (the draw and the bounds job) never take the shared lock.

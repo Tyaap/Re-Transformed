@@ -51,6 +51,9 @@ const unsigned int kSeTArray_BorrowedStorage = 0x20000;                    // in
 
 int SeNodeBase::ms_SystemIsInEditMode = 0;  // 0x00BC3D04
 SlSceneLock g_SeNodeBase_ResolveLock;  // 0x00BC3D08
+// not in the original: the scene's lock is made here, before any thread starts (a static in a function has no guard
+// against two threads: /Zc:threadSafeInit-)
+static const SlMutex& g_SeNodeBase_SceneLock = SlSceneLock_Get();
 unsigned int g_SeProject_TypeHash = FnvHashString("SeProject");  // 0x00BC3D24
 
 char g_SeNodeBase_NameStamp[kStampLength] = { 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a' };  // 0x00AF0034
