@@ -15,8 +15,8 @@
 # differences and a stutter map in <mode>\capture\burst_N). Results: build\tests\game\report.txt. Exit code 0 when all pass.
 # The game's random numbers start from -Seed (SART_SEED: the same AI field and choices every run; by default the one
 # the caller's SART_SEED gives, else 12345, the benchmarks'); -Seed 0 picks a new one, shown in the report to repeat it.
-# Several can run at once (in different modes: each mode has one results folder): every running game has a shader cache of
-# its own (build\tests\dxvk_cache), as DXVK lets only one game use a cache and the others stall while they load.
+# Several can run at once (in different modes: each mode has one results folder): every running Vulkan game has a shader
+# cache of its own (build\tests\dxvk_cache), as DXVK lets only one game use a cache and the others stall while they load.
 param(
     [string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\Sonic & All-Stars Racing Transformed",
     [string]$Exe = "",
@@ -176,34 +176,43 @@ function Open-Alone($path) {
     catch [System.IO.IOException] { return $null }
 }
 
-# A shader cache folder that no running game uses, kept for the next runs, and the lock that reserves it while the game runs.
-# A new one starts as a copy of the player's cache, or of another run's when a game has that open
+# A shader cache folder that no running game uses, kept for the next runs, and the lock that reserves it while the game runs:
+# the fullest one free. One that holds less than the player's cache, or than another free one, starts as a copy of that
 function Get-ShaderCache($exe) {
     $cacheRoot = Join-Path $root "build\tests\dxvk_cache"
     $name = [SartWin]::CacheName($exe)
-    for ($i = 1; $i -le 16; $i++) {
-        $folder = Join-Path $cacheRoot "$i"
+    $size = { param($folder) $f = Get-Item (Join-Path $folder "$name.dxvk.lut") -ErrorAction SilentlyContinue; if ($f) { $f.Length } else { 0 } }
+    $folders = @(1..16 | ForEach-Object { Join-Path $cacheRoot "$_" })
+    $sources = @(Join-Path $env:LOCALAPPDATA "dxvk") + $folders
+    foreach ($folder in @($folders | Sort-Object @{ Expression = { & $size $_ }; Descending = $true }, @{ Expression = { [int](Split-Path -Leaf $_) } })) {
         New-Item -ItemType Directory -Force $folder | Out-Null
         $lock = Open-Alone (Join-Path $folder "lock")
         if ($lock -eq $null) { continue }
         $lut = Join-Path $folder "$name.dxvk.lut"; $bin = Join-Path $folder "$name.dxvk.bin"
-        if ((Test-Path $lut) -and (Test-Path $bin)) {
+        if (Test-Path $lut) {
             # (a game can outlive the test run that started it)
             $free = Open-Alone $lut
             if ($free -eq $null) { $lock.Dispose(); continue }
             $free.Dispose()
-        } else {
-            $sources = @(Join-Path $env:LOCALAPPDATA "dxvk") + @(1..16 | Where-Object { $_ -ne $i } | ForEach-Object { Join-Path $cacheRoot "$_" })
-            foreach ($source in $sources) {
-                if (-not (Test-Path (Join-Path $source "$name.dxvk.lut"))) { continue }
-                try {
-                    Copy-Item (Join-Path $source "$name.dxvk.bin") $bin -Force -ErrorAction Stop
-                    Copy-Item (Join-Path $source "$name.dxvk.lut") $lut -Force -ErrorAction Stop
-                    break
-                } catch { Remove-Item $bin, $lut -Force -ErrorAction SilentlyContinue }
-            }
-            if (-not (Test-Path $lut)) { Write-Host "shader cache $i starts empty: this run stalls more while it loads" }
         }
+        foreach ($source in @($sources | Sort-Object { & $size $_ } -Descending)) {
+            if ((& $size $source) -le (& $size $folder)) { break }
+            $sourceLock = $null
+            if ($source -in $folders) {
+                $sourceLock = Open-Alone (Join-Path $source "lock")
+                if ($sourceLock -eq $null) { continue }
+            }
+            try {
+                # (a cache a game has open cannot be read: found out before this folder's own is replaced)
+                Copy-Item (Join-Path $source "$name.dxvk.bin") "$bin.new" -Force -ErrorAction Stop
+                Copy-Item (Join-Path $source "$name.dxvk.lut") "$lut.new" -Force -ErrorAction Stop
+                Move-Item "$bin.new" $bin -Force -ErrorAction Stop
+                Move-Item "$lut.new" $lut -Force -ErrorAction Stop
+                break
+            } catch { Remove-Item "$bin.new", "$lut.new" -Force -ErrorAction SilentlyContinue }
+            finally { if ($sourceLock -ne $null) { $sourceLock.Dispose() } }
+        }
+        if (-not (Test-Path $lut)) { Write-Host "shader cache $(Split-Path -Leaf $folder) starts empty: this run stalls more while it loads" }
         return @{ Folder = $folder; Lock = $lock }
     }
     throw "no free shader cache in $cacheRoot"
@@ -344,9 +353,10 @@ foreach ($mode in $Modes.Split(",")) {
     $exeDir = Split-Path -Parent $Exe
     $steamDll = Join-Path $GameDir "steam_api.dll"
     if ((Test-Path $steamDll) -and -not (Test-Path (Join-Path $exeDir "steam_api.dll"))) { Copy-Item $steamDll $exeDir }
-    # a shader cache of the run's own, unless the caller names one
+    # a shader cache of the run's own, unless the caller names one or the mode draws with Direct3D 9 and has no use for it
+    # (it would keep the fullest cache from a Vulkan game started meanwhile)
     $savedCache = [Environment]::GetEnvironmentVariable("DXVK_SHADER_CACHE_PATH", "Process")
-    $shaderCache = $(if ($savedCache) { $null } else { Get-ShaderCache $Exe })
+    $shaderCache = $(if ($savedCache -or ($mode -notin "default", "file" -and $modeTable[$mode].SART_VULKAN -ne "1")) { $null } else { Get-ShaderCache $Exe })
     if ($shaderCache -ne $null) { [Environment]::SetEnvironmentVariable("DXVK_SHADER_CACHE_PATH", $shaderCache.Folder, "Process") }
     try {
         try {
