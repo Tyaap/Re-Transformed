@@ -1128,7 +1128,8 @@ void RaceNetworkManager_OnNotification(void*, SumoNet::sNotification* notificati
 	{
 		return;
 	}
-	char message[64];
+	// 128: not in the original (64: an Italian text after a 31-byte name needs 65, which stopped the game)
+	char message[128];
 	sprintf_s(message, sizeof(message), "%s %s", notification->m_name, text);
 	RaceHandler::m_TickerManager.AddMessage(SlStringT<char>(message), 5.0f, 0xFFFFFFFFu);
 }

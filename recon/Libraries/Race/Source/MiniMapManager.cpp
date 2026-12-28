@@ -271,7 +271,7 @@ namespace MiniMap
 		window.m_extraRenderMask = 0x100000;
 		window.m_userTasks = 1;
 		m_window = SeWindowNode::Create(window);
-		m_window->m_bNoPresent = 1;
+		m_window->SetWindowFlag(SeWindowNode::WindowFlag_NoPresent, true);
 
 		m_scene = SeCreateNode<SeInstanceSceneNode>();
 		m_scene->SetUidName("MiniMapScene", 1);

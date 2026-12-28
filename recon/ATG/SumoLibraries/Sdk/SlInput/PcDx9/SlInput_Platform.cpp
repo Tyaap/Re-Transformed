@@ -25,6 +25,7 @@
 #include "SlCore/Common/SlStringT.h"
 #include <dinput.h>
 #include <string.h>
+#include <atomic>
 #include <new>
 #include <sensors.h>
 #include <vector>
@@ -44,9 +45,47 @@ FARPROC g_SlInput_Platform_RegisterTouchWindow;  // 0x00BC5EC0
 // the game window input is read for (INVALID_HANDLE_VALUE until Init)
 HWND g_SlInput_Platform_window = static_cast<HWND>(INVALID_HANDLE_VALUE);  // 0x00B14838
 
+// Not in the original: what the window procedure noted (SlInput_Platform.h). The size is width and height in one word,
+// so the main thread never reads half of each.
+namespace
+{
+	const unsigned long long kNoScreenSize = ~0ull;
+	std::atomic<bool> g_SlInput_Platform_deviceChange(false);
+	std::atomic<unsigned long long> g_SlInput_Platform_screenSize(kNoScreenSize);
+}
+
+void SlInput_Platform::NoteDeviceChange()
+{
+	g_SlInput_Platform_deviceChange.store(true);
+}
+
+void SlInput_Platform::NoteScreenSize(unsigned int width, unsigned int height)
+{
+	g_SlInput_Platform_screenSize.store(static_cast<unsigned long long>(width) << 32 | height);
+}
+
+void SlInput_Platform::ApplyScreenSize()
+{
+	if (g_SlInput_Platform_screenSize.load(std::memory_order_relaxed) == kNoScreenSize)
+	{
+		return;
+	}
+	const unsigned long long size = g_SlInput_Platform_screenSize.exchange(kNoScreenSize);
+	SlTouchPad_Platform::SetScreenSize(static_cast<unsigned int>(size >> 32), static_cast<unsigned int>(size));
+	if (g_SlInput_Platform_touchPad != 0)
+	{
+		g_SlInput_Platform_touchPad->SetTransform(0.0f, 0.0f, 1000.0f, 1000.0f, 0);
+	}
+}
+
 // the platform's touch pad and pads read
 void SlInput_Platform::Update()
 {
+	ApplyScreenSize();
+	if (g_SlInput_Platform_deviceChange.load(std::memory_order_relaxed) && g_SlInput_Platform_deviceChange.exchange(false))
+	{
+		EnumerateDevices();
+	}
 	if (g_SlInput_Platform_touchPad != 0)
 	{
 		g_SlInput_Platform_touchPad->ProcessState();
@@ -182,6 +221,8 @@ int __stdcall SlInput_Platform::EnumDevicesCallback(const DIDEVICEINSTANCEA* ins
 
 void SlInput_Platform::Init()
 {
+	// (a size noted before there is a touch pad is only stored)
+	ApplyScreenSize();
 	if (DirectInput8Create(GetModuleHandleA(0), DIRECTINPUT_VERSION, IID_IDirectInput8A, reinterpret_cast<void**>(&g_SlInput_Platform_directInput), 0) != 0
 		|| g_SlInput_Platform_directInput == 0)
 	{
@@ -232,6 +273,10 @@ void SlInput_Platform::Init()
 // the devices enumerated again (the XInput numbering from 0)
 void SlInput_Platform::EnumerateDevices()
 {
+	if (g_SlInput_Platform_directInput == 0)
+	{
+		return;  // (not in the original: Init failed)
+	}
 	g_SlInput_Platform_xinputCount = 0;
 	g_SlInput_Platform_directInput->EnumDevices(0, &EnumDevicesCallback, 0, 0);
 }

@@ -16,6 +16,8 @@ public:
 		kSlot_Lighting = 6,
 		kSlot_Extra = 7
 	};
+	// the lights the lighting buffer has room for (SetLight's index)
+	enum { kMaxLights = 8 };
 
 	static void Init(SlRenderContext&, void*);  // 0x0041F2C0
 	static void SetupContext(SlRenderContext&);  // 0x0041F2E0

@@ -74,7 +74,7 @@ void WiiURearViewCamera::EnsureWindowIsDisabled()
 		return;
 	}
 	m_windowOn = 0;
-	ms_pDRCWindow->m_bHidden = 1;
+	ms_pDRCWindow->SetWindowFlag(SeWindowNode::WindowFlag_Hidden, true);
 	ms_pDRCWindow->ClearFlagBits(SeNodeBaseFlag_UpdateActive);
 }
 
@@ -238,7 +238,7 @@ void WiiURearViewCamera::OnUpdate()
 			if (m_windowOn == 0)
 			{
 				m_windowOn = 1;
-				ms_pDRCWindow->m_flags &= 0xFEFFFFFF;
+				ms_pDRCWindow->SetWindowFlag(SeWindowNode::WindowFlag_Hidden, false);
 				ms_pDRCWindow->SetFlagBits(SeNodeBaseFlag_UpdateActive);
 				if (m_jumboMapHUD != 0)
 				{
@@ -299,7 +299,7 @@ int WiiURearViewCamera::OnCreate()
 	window.m_noSsao = 1;
 	ms_pDRCWindow = SeWindowNode::Create(window);
 	SeWindowNode* const node = ms_pDRCWindow.Get();
-	node->m_bFlip3DWindingEnabled = g_GameConfig.m_mirrored != 0;
+	node->SetWindowFlag(SeWindowNode::WindowFlag_Flip3DWinding, g_GameConfig.m_mirrored != 0);
 	SeWindowManager::AddActiveWindow(ms_pDRCWindow);
 	WaterSceneTask::AddWindow(ms_pDRCWindow);
 	m_windowOn = 1;

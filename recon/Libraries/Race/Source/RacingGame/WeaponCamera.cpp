@@ -192,7 +192,7 @@ void WeaponCamera::EnsureWindowIsEnabled()
 		return;
 	}
 	m_windowShown = true;
-	ms_pDRCWindow->m_flags &= 0xFEFFFFFF;
+	ms_pDRCWindow->SetWindowFlag(SeWindowNode::WindowFlag_Hidden, false);
 	JumboMapHUD* const hud = m_pJumboMapHUD.Get();
 	if (hud != 0)
 	{
@@ -305,7 +305,7 @@ void WeaponCamera::EnsureWindowIsDisabled()
 	}
 	m_windowShown = false;
 	m_followingRacer = false;
-	ms_pDRCWindow->m_bHidden = 1;
+	ms_pDRCWindow->SetWindowFlag(SeWindowNode::WindowFlag_Hidden, true);
 	if (m_weaponSoundPlaying)
 	{
 		const WeaponAudioInfo* const audio = GameDatabase::GetWeaponAudio(m_weaponSoundType);
@@ -598,7 +598,7 @@ int WeaponCamera::OnCreate()
 	camera->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 	ms_pDRCWindow->m_pCamera = SePtr<SeInstanceCameraNode>(m_camera.Get());
 	SeWindowNode* const node = ms_pDRCWindow.Get();
-	node->m_bFlip3DWindingEnabled = g_GameConfig.m_mirrored != 0;
+	node->SetWindowFlag(SeWindowNode::WindowFlag_Flip3DWinding, g_GameConfig.m_mirrored != 0);
 
 	SlTextureCreationParams texture;
 	texture.m_format = 1;

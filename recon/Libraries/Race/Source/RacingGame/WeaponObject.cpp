@@ -215,7 +215,8 @@ void WeaponObject::PlaySound(int kind, AudioNodesType onRacer, unsigned int once
 	GameAudioManager* const audio = RaceHandler::m_pWorld->m_pAudioManager;
 	if (onRacer == AudioNodesType_Weapon && m_pAudio != 0)
 	{
-		const int event = audio->GetEventId(kind, m_type, m_pOwnerRacer->m_pRacerInfo->m_hash);
+		// Not in the original: the owner test (a network message can launch an explosion with no owner).
+		const int event = audio->GetEventId(kind, m_type, m_pOwnerRacer != 0 ? m_pOwnerRacer->m_pRacerInfo->m_hash : 0);
 		if (once == 0 || m_pAudio->IsPlaying(event) == 0)
 		{
 			m_pAudio->PlayEvent(event, 1);

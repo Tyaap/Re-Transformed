@@ -32,7 +32,7 @@ public:
 	Se_TPointerArray<SeGraphNode> m_nodes; // +0x1C
 	SePtr<SeNodeBase> m_animator; // +0x34
 	std::vector<EntityVisibilityConstant> m_constants; // +0x3C
-	int m_initPending; // +0x4C
+	volatile long m_initPending; // +0x4C  read by the render thread too, cleared when the record is filled
 	eDriveMode m_driveMode; // +0x50
 	EntityVisibilitySlot m_slots[5]; // +0x54
 	unsigned int m_flags; // +0x130
@@ -40,6 +40,7 @@ public:
 	// Not in the original: per slot and buffer, how fast the update's alpha is fading (per second: + fading in,
 	// - fading out, 0 otherwise), so the render side draws it at the frame's time
 	float m_alphaRate[5][2];
+	int m_captured;  // not in the original: the constants have been read from a model
 };
 
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"

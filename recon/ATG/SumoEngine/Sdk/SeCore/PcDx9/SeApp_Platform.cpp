@@ -445,11 +445,8 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 			{
 				SlRenderer::QueueFunctionTask(&SlDisplay_Platform::ResizeTask, size, sizeof(size));
 			}
-			SlTouchPad_Platform::SetScreenSize(size[0], size[1]);
-			if (g_SlInput_Platform_touchPad != 0)
-			{
-				g_SlInput_Platform_touchPad->SetTransform(0.0f, 0.0f, 1000.0f, 1000.0f, 0);
-			}
+			// (the original changed the touch pads here, on the render thread)
+			SlInput_Platform::NoteScreenSize(size[0], size[1]);
 		}
 		break;
 	case WM_PAINT:
@@ -561,7 +558,8 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 		}
 		break;
 	case WM_DEVICECHANGE:
-		SlInput_Platform::EnumerateDevices();
+		// (the original looked for new devices here, on the render thread)
+		SlInput_Platform::NoteDeviceChange();
 		break;
 	case WM_TOUCH:
 		SlTouchPad_Platform::QueueTouchInput(LOWORD(wParam), reinterpret_cast<void*>(lParam));
@@ -581,11 +579,8 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 			{
 				SlRenderer::QueueFunctionTask(&SlDisplay_Platform::ResizeTask, size, sizeof(size));
 			}
-			SlTouchPad_Platform::SetScreenSize(size[0], size[1]);
-			if (g_SlInput_Platform_touchPad != 0)
-			{
-				g_SlInput_Platform_touchPad->SetTransform(0.0f, 0.0f, 1000.0f, 1000.0f, 0);
-			}
+			// (the original changed the touch pads here, on the render thread)
+			SlInput_Platform::NoteScreenSize(size[0], size[1]);
 		}
 		break;
 	case WM_ENTERSIZEMOVE:

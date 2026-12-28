@@ -26,6 +26,7 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
+#include <intrin.h>
 
 class SeMenu;
 
@@ -150,7 +151,8 @@ void SeInstanceDynamicCubeMapRendererNode::OnUpdate()
 {
 	if ((m_faceFlags & 0x200) != 0)
 	{
-		m_faceFlags &= 0xFFFFFDFF;
+		// (m_faceFlags: changed in one step, not in the original: the main and the render thread each change bits of it)
+		_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~0x200);
 		SeUtilsManager::ms_pSE_RTTI_SINGLETON->AddCallback(this);
 	}
 }
@@ -170,7 +172,7 @@ void SeInstanceDynamicCubeMapRendererNode::HideFace(unsigned int face)
 void SeInstanceDynamicCubeMapRendererNode::ResetFacesTask(SlRenderContext&, void*)
 {
 	m_nextFace = 0;
-	m_faceFlags |= 0x400;
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0x400);
 	const SeDefinitionDynamicCubeMapRendererNode* const definition = GetDefinitionPtr<const SeDefinitionDynamicCubeMapRendererNode*>();
 	for (unsigned int face = 0; face < 6; ++face)
 	{
@@ -239,7 +241,7 @@ void SeInstanceDynamicCubeMapRendererNode::CreateObjectsTask(SlRenderContext& co
 			m_windows[face].Get()->SetRenderTarget(1, m_depthTextures[face]);
 		}
 	}
-	m_faceFlags |= 0x100;
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0x100);
 	AddWindows();
 }
 
@@ -255,7 +257,7 @@ void SeInstanceDynamicCubeMapRendererNode::FinishFacesTask(SlRenderContext& cont
 {
 	if ((m_faceFlags & 0x800) != 0)
 	{
-		m_faceFlags &= 0xFFFFF7FF;
+		_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~0x800);
 		if (m_capturePath.m_pData != 0 && *m_capturePath.m_pData != 0)
 		{
 			if (m_cubeTextureOverride.Get() != 0)
@@ -271,10 +273,10 @@ void SeInstanceDynamicCubeMapRendererNode::FinishFacesTask(SlRenderContext& cont
 		}
 	}
 	const SeDefinitionDynamicCubeMapRendererNode* const definition = GetDefinitionPtr<const SeDefinitionDynamicCubeMapRendererNode*>();
-	m_faceFlags |= 0xFF;
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0xFF);
 	if ((definition->m_flags & 0x100) == 0)
 	{
-		m_faceFlags &= 0xFFFFFBFF;
+		_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~0x400);
 	}
 	m_cubeTextureOverride = 0;
 }
@@ -434,7 +436,7 @@ SeOnGameResult SeInstanceDynamicCubeMapRendererNode::OnGameStop(unsigned int sto
 
 void SeInstanceDynamicCubeMapRendererNode::OnTrigger()
 {
-	m_faceFlags |= 0x200;
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0x200);
 }
 
 void SeInstanceDynamicCubeMapRendererNode::SetObjectNames(const char* name)

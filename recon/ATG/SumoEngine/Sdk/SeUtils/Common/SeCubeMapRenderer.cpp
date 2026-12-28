@@ -29,6 +29,7 @@
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlCore/Common/SlDebug.h"
 #include <string.h>
+#include <intrin.h>
 
 class SeMenu;
 
@@ -147,7 +148,8 @@ int SeInstanceCubeMapRendererNode::OnScheduledForDeletion()
 // 0x0056D690 folded on PC with SeInstanceDynamicCubeMapRendererNode::OnTrigger
 void SeInstanceCubeMapRendererNode::OnTrigger()
 {
-	m_faceFlags |= 0x200;
+	// (m_faceFlags: changed in one step, not in the original: the main and the render thread each change bits of it)
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0x200);
 }
 
 // 0x0056DAE0 folded on PC with SeInstanceDynamicCubeMapRendererNode::OnRegisterNode
@@ -224,7 +226,7 @@ void SeInstanceCubeMapRendererNode::OnUpdate()
 {
 	if ((m_faceFlags & 0x200) != 0)
 	{
-		m_faceFlags &= 0xFFFFFDFF;
+		_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~0x200);
 		SeUtilsManager::ms_pSE_RTTI_SINGLETON->AddFrameCallback(this);
 	}
 }
@@ -310,7 +312,7 @@ void SeInstanceCubeMapRendererNode::SetupFaceCamera(unsigned int face)
 void SeInstanceCubeMapRendererNode::ResetFacesTask(SlRenderContext&, void*)
 {
 	m_nextFace = 0;
-	m_faceFlags |= 0x400;
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0x400);
 	const SeDefinitionCubeMapRendererNode* const definition = GetDefinitionPtr<const SeDefinitionCubeMapRendererNode*>();
 	for (unsigned int face = 0; face < 6; ++face)
 	{
@@ -386,7 +388,7 @@ void SeInstanceCubeMapRendererNode::CreateObjectsTask(SlRenderContext& context, 
 			}
 		}
 	}
-	m_faceFlags |= 0x100;
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0x100);
 	for (unsigned int face = 0; face < 6; ++face)
 	{
 		SeWindowNode* const window = m_windows[face].Get();
@@ -492,7 +494,7 @@ void SeInstanceCubeMapRendererNode::FinishFacesTask(SlRenderContext& context, vo
 {
 	if ((m_faceFlags & 0x800) != 0)
 	{
-		m_faceFlags &= 0xFFFFF7FF;
+		_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~0x800);
 		if (m_capturePath.m_pData != 0 && *m_capturePath.m_pData != 0)
 		{
 			if (m_cubeTextureOverride.Get() != 0)
@@ -538,7 +540,8 @@ void SeInstanceCubeMapRendererNode::FinishFacesTask(SlRenderContext& context, vo
 	{
 		ResetFacesTask(context, data);
 	}
-	m_faceFlags = (m_faceFlags & 0xFFFFFBFF) | 0xFF;
+	_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~0x400);
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0xFF);
 	m_cubeTextureOverride = 0;
 }
 

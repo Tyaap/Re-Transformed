@@ -474,8 +474,8 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 	if (numViews == 1 && secondScreen == 0)
 	{
 		m_viewportWindows[0] = SeWindowManager::GetDefaultWindow();
-		m_viewportWindows[0]->m_bFlip3DWindingEnabled = mirrored;
-		m_viewportWindows[0]->m_bClearColourRGBA = g_GameConfig.m_pEvent != 0 ? g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer : false;
+		m_viewportWindows[0]->SetWindowFlag(SeWindowNode::WindowFlag_Flip3DWinding, mirrored != 0);
+		m_viewportWindows[0]->SetWindowFlag(SeWindowNode::WindowFlag_ClearColourRGBA, clearAll != 0);
 	}
 	else
 	{
@@ -504,7 +504,7 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 			params.m_notWidescreen = 0;
 			params.m_clearAll = 0;
 			m_viewportWindows[i] = SeWindowNode::Create(params);
-			m_viewportWindows[i]->m_bFlip3DWindingEnabled = mirrored;
+			m_viewportWindows[i]->SetWindowFlag(SeWindowNode::WindowFlag_Flip3DWinding, mirrored != 0);
 			m_viewportWindows[i].Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 			SeWindowManager::AddActiveWindow(m_viewportWindows[i]);
 			WaterSceneTask::AddWindow(m_viewportWindows[i]);
@@ -554,7 +554,7 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 		params.m_platform0C = 1;
 		params.m_hasShadowQuality = 1;
 		m_viewportWindows[m_numViewsInUse] = SeWindowNode::Create(params);
-		m_viewportWindows[m_numViewsInUse]->m_bFlip3DWindingEnabled = mirrored;
+		m_viewportWindows[m_numViewsInUse]->SetWindowFlag(SeWindowNode::WindowFlag_Flip3DWinding, mirrored != 0);
 		SeWindowManager::AddActiveWindowHead(m_viewportWindows[m_numViewsInUse]);
 		WaterSceneTask::AddWindow(m_viewportWindows[m_numViewsInUse]);
 		m_numViewsInUse += 1;
@@ -584,8 +584,7 @@ void CameraManager::SetPostProcessFullScreen()
 	{
 		window->AddScene(SePtr<SeInstanceSceneNode>(root));
 	}
-	window->m_flags |= kFullScreenFlagsSet;
-	window->m_flags &= ~kFullScreenFlagsClear;
+	window->ModifyWindowFlags(kFullScreenFlagsSet, kFullScreenFlagsClear);
 	SlRenderer::AddRenderTask(window, &SeWindowNode::SetUseSceneManagerTasks, reinterpret_cast<const void*>(1), 0);
 	m_postProcessViewports = 0;
 }
@@ -608,8 +607,7 @@ void CameraManager::SetPostProcessViewports()
 	{
 		window->AddScene(m_renderScene);
 	}
-	window->m_flags &= ~kViewportFlagsClear;
-	window->m_flags |= kViewportFlagsSet;
+	window->ModifyWindowFlags(kViewportFlagsSet, kViewportFlagsClear);
 	SlRenderer::AddRenderTask(window, &SeWindowNode::SetUseSceneManagerTasks, 0, 0);
 }
 
@@ -655,7 +653,7 @@ CameraManager::~CameraManager()
 	SetFullScreen();
 	if (m_viewportWindows[kFullScreenView].Get() != 0)
 	{
-		m_viewportWindows[kFullScreenView]->m_bFlip3DWindingEnabled = 0;
+		m_viewportWindows[kFullScreenView]->SetWindowFlag(SeWindowNode::WindowFlag_Flip3DWinding, false);
 	}
 	for (int view = 0; view < kNumWindows; ++view)
 	{

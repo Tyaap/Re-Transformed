@@ -175,7 +175,7 @@ void SeInstanceDecalNode::AddToSceneTask(SlRenderContext&, void*)
 		const SlSceneRef<SlSceneEntity> entity(m_pSceneEntity.Get());
 		SeWindowManager::ms_pSceneManager->AddEntity(entity);
 	}
-	m_graphFlags |= 2;
+	SetGraphFlags(2);
 }
 
 // A plain decal is drawn once. A projected one gets the view-projection, its inverse and the half
@@ -417,7 +417,7 @@ void SeInstanceDecalNode::OnAddedToGraph()
 {
 	if ((m_graphFlags & 1) == 0 && m_pSceneEntity.Get() != 0)
 	{
-		m_graphFlags |= 1;
+		SetGraphFlags(1);
 		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::AddToSceneTask, 0, 0);
 	}
 }
@@ -668,7 +668,7 @@ void SeInstanceDecalNode::RemoveFromSceneTask(SlRenderContext&, void*)
 		}
 		m_pSceneEntity->SetMaterial(SlResPtr<SlMaterial2>());
 	}
-	m_graphFlags &= ~2u;
+	ClearGraphFlags(2);
 }
 
 // a new decal entity (from the scene allocator), referenced
@@ -727,7 +727,7 @@ void SeInstanceDecalNode::OnRemovedFromGraph()
 	if ((m_graphFlags & 1) != 0)
 	{
 		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::RemoveFromSceneTask, 0, 0);
-		m_graphFlags &= ~1u;
+		ClearGraphFlags(1);
 	}
 	SeGraphNode::OnRemovedFromGraph();
 }

@@ -54,6 +54,7 @@
 #include <new>
 #include <string.h>
 #include <windows.h>
+#include <intrin.h>
 
 // A lens flare definition holds the flare's description and its texture; an instance holds one render
 // task per window (m_pFlareData) and a scene entity that places it in the scene (m_sceneTask). The
@@ -100,7 +101,8 @@ int SeInstanceLensFlareNode::OnCreatedObjectFromFile()
 
 void SeInstanceLensFlareNode::MarkDirty()
 {
-	m_flareFlags |= 0x10000;
+	// (m_flareFlags: changed in one step, not in the original: the main and the render thread each change bits of it)
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_flareFlags), 0x10000);
 }
 
 // OnRegisterAttributes: the editor attributes of the flare: its texture (picked from the texture
@@ -926,7 +928,7 @@ void SeInstanceLensFlareNode::RefreshTask_Task(SlRenderContext& context, void* d
 					task->SetSceneCamera((window->m_flags & 0x2000) != 0 ? window->m_screenCamera : window->m_camera);
 					task->SetState(context, GetDefinitionPtr<SeDefinitionLensFlareNode*>()->m_state);
 					task->SetTarget(context, target);
-					m_flareFlags &= 0xFFFEFFFF;
+					_InterlockedAnd(reinterpret_cast<volatile long*>(&m_flareFlags), ~0x10000);
 				}
 			}
 		}
@@ -1329,7 +1331,7 @@ void SeInstanceLensFlareNode::CreateTask_Task(SlRenderContext& context, void* da
 			task->SetSceneCamera((window->m_flags & 0x2000) != 0 ? window->m_screenCamera : window->m_camera);
 			task->SetState(context, GetDefinitionPtr<SeDefinitionLensFlareNode*>()->m_state);
 			task->SetTarget(context, target);
-			m_flareFlags &= 0xFFFEFFFF;
+			_InterlockedAnd(reinterpret_cast<volatile long*>(&m_flareFlags), ~0x10000);
 		}
 		SeNodeRelease::Release(window);
 	}

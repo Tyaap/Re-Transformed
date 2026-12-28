@@ -966,7 +966,8 @@ void Race_GameTypeKnockout::EliminateBackMarker(unsigned int id)
 	m_chaser.m_executeTime = 1.0f;
 	m_chaser.m_state = kChaserState_Executing;
 	RemoveBackMarker(id);
-	const int next = m_round;
+	// Not in the original: the limit (it read past the nine rounds of the tables after the last elimination of ten racers).
+	const int next = m_round < RaceHandler::kMaxRacers - 1 ? m_round : RaceHandler::kMaxRacers - 2;
 	m_roundDelay = g_Race_GameTypeKnockout_roundStartDelay[next];
 	m_roundAIProfile = g_Race_GameTypeKnockout_roundAIProfile[next];
 	WarmupTime = m_roundDelay;

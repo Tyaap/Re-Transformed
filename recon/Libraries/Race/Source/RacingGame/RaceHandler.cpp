@@ -1341,7 +1341,7 @@ void SeWindowNode::SetUseSceneManagerTasks(SlRenderContext& context, void* data)
 	{
 		OnDeactivateTaskList(context, 0);
 	}
-	m_bUseSceneManagerTasks = static_cast<unsigned int>(reinterpret_cast<size_t>(data));
+	SetWindowFlag(WindowFlag_UseSceneManagerTasks, (reinterpret_cast<size_t>(data) & 1) != 0);
 }
 
 void RaceHandler::ExposeVariables()
@@ -3233,7 +3233,7 @@ void RaceHandler::StopGame()
 		*lists[i] = 0;
 	}
 	DynamicObjectManager::ms_pSE_RTTI_SINGLETON->Enable(0);
-	SeWindowManager::GetDefaultWindow().Get()->m_flags |= 1;
+	SeWindowManager::GetDefaultWindow().Get()->SetWindowFlag(SeWindowNode::WindowFlag_ClearColourRGBA, true);
 }
 
 // The race starts from nothing (no game types, race type none, no racers or drivers) with a new world and the game

@@ -1520,71 +1520,6 @@ int GameManager::ValidateGame(SePtr<SeInstanceEntityNode> entity, SlStringT<char
 	return valid;
 }
 
-SumoPresenceData PresenceCallBackFunc(SumoUser* user)
-{
-	SumoPresenceData presence;
-	const EControlTypes control = static_cast<EControlTypes>(user->m_pImpl->m_pad);
-	SlStringT<char> text(static_cast<const char*>(0));
-	if (RaceHandler::GetRacerOfControlType(control) != 0)
-	{
-		switch (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode)
-		{
-		case eFrontEndMode_SingleRace:
-			text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_RACE"));
-			break;
-		case eFrontEndMode_WorldTour:
-			text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_WORLDTOUR"));
-			break;
-		case eFrontEndMode_GrandPrix:
-			text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_GRANDPRIX"));
-			break;
-		case eFrontEndMode_TimeAttack:
-			text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_TIMEATTACK"));
-			break;
-		case eFrontEndMode_Online:
-			text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_ONLINE"));
-			if (RaceHandler::m_eRaceType == eRaceType_Arena)
-			{
-				text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_ONLINE_ARENA"));
-			}
-			if (RaceHandler::m_eRaceType == eRaceType_Race)
-			{
-				text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_ONLINE_RACE"));
-			}
-			break;
-		case eFrontEndMode_PartyPlay:
-			text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_CUSTOMGAME"));
-			break;
-		}
-	}
-	else if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->IsInFrontEnd() != 0)
-	{
-		text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_FRONTEND"));
-	}
-	if (text == static_cast<const char*>(0))
-	{
-		text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_IDLE"));
-	}
-	if (text == static_cast<const char*>(0))
-	{
-		text = "IDLE";
-	}
-	presence.m_unknown20 = 0;
-	presence.m_unknown24 = 0;
-	presence.m_id = text;
-	presence.m_text28 = text;
-	presence.m_text48 = text;
-	presence.m_unknown68 = 0;
-	presence.m_unknown6C = 1;
-	SlStringT<wchar_t> wide;
-	SlStringtoSlString16(text, wide);
-	presence.m_wideText70 = wide;
-	presence.m_unknown90 = 0;
-	presence.m_unknown94 = 0;
-	presence.m_unknown98 = 0;
-	return presence;
-}
-
 void GameManager::OnPostManagersInitialised()
 {
 	SumoPlatform* const platform = SumoPlatform::GetInstance();
@@ -1659,7 +1594,8 @@ void GameManager::OnPostManagersInitialised()
 	init.m_freeSpaceRequiredKB = SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->GetFreeSpaceRequiredKB();
 	platform->Init(init);
 	platform->m_userManager.AddUserCallbackFunc(OnSumoUserEvent);
-	platform->m_userManager.SetPresenceCallbackFunc(PresenceCallBackFunc);
+	// (the original set a presence callback here, which made the text for the player's status once a second on the platform
+	// thread, reading the racers and the scenes without a lock. SumoPresence::Update drops what it returns, so it is left out.)
 	platform->AddEventListener(GameManager_OnPlatformEvent, 0);
 	RaceNetworkManager::ms_pSE_RTTI_SINGLETON->Init();
 	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->m_enabled = 1;

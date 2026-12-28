@@ -256,7 +256,7 @@ void SeInstanceLightNode::RemoveFromSceneTask(SlRenderContext& context, void*)
 		const SlSceneRef<SlSceneLight> light(m_sceneLight);
 		SeWindowManager::ms_pSceneManager->RemoveLight(light);
 	}
-	m_graphFlags &= ~2u;
+	ClearGraphFlags(2);
 }
 
 // the outer cone's cosine and the reciprocal of the span to the inner one's
@@ -557,10 +557,9 @@ void SeLight_InterpolateRenderFrame(unsigned int tick, float alpha)
 void SeInstanceLightNode::OnRemovedFromGraph()
 {
 	SeLight_Forget(this);
-	const unsigned int flags = m_graphFlags;
-	if ((flags & 1) != 0)
+	if ((m_graphFlags & 1) != 0)
 	{
-		m_graphFlags = flags & ~1u;
+		ClearGraphFlags(1);
 		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::RemoveFromSceneTask, 0, 0);
 	}
 }
@@ -736,7 +735,7 @@ void SeInstanceLightNode::AddToSceneTask(SlRenderContext& context, void* paramet
 			{
 				SeWindowManager::ms_pSceneManager->AddLight(SlSceneRef<SlSceneLight>(m_sceneLight));
 			}
-			m_graphFlags |= 2;
+			SetGraphFlags(2);
 		}
 	}
 }
@@ -786,7 +785,7 @@ void SeInstanceLightNode::OnAddedToGraph()
 		SlSimdMath::SlVec(m_world.row[3]).Store(&task.m_world[12]);
 		task.m_data = *static_cast<SeLightData*>(this);
 		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::AddToSceneTask, &task, sizeof(task));
-		m_graphFlags |= 1;
+		SetGraphFlags(1);
 	}
 }
 

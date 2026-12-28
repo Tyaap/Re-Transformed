@@ -27,14 +27,15 @@ DynamicSoundBankSound* DynamicSoundBank::FindSound(unsigned int eventId)
 	return 0;
 }
 
-// the sound's event prepared when it is not loaded
+// the sound's event prepared when it is not loaded. Its state is set first (the original set it after the call): Wwise's
+// bank thread can call back before the call returns, and a callback that finds the old state is ignored.
 void DynamicSoundBank::LoadSound(unsigned int eventId)
 {
 	DynamicSoundBankSound* const sound = FindSound(eventId);
 	if (sound != 0 && sound->m_state == DynamicSoundBankSoundState_NotLoaded)
 	{
-		SlAudio_Wwise::PrepareEvents(&sound->m_eventId, 1, this);
 		sound->m_state = DynamicSoundBankSoundState_Loading;
+		SlAudio_Wwise::PrepareEvents(&sound->m_eventId, 1, this);
 	}
 }
 
@@ -81,23 +82,25 @@ void DynamicSoundBank::OnCallBack(unsigned int bankId, int type, unsigned int*, 
 	}
 }
 
-// the sound with the event id, when it is loaded, has its event unprepared (the bank is the callback) and becomes unloading
+// the sound with the event id, when it is loaded, becomes unloading (first, as in LoadSound) and has its event
+// unprepared (the bank is the callback)
 void DynamicSoundBank::UnloadSound(unsigned int eventId)
 {
 	DynamicSoundBankSound* const sound = FindSound(eventId);
 	if (sound != 0 && sound->m_state == DynamicSoundBankSoundState_Loaded)
 	{
-		SlAudio_Wwise::UnPrepareEvents(&sound->m_eventId, 1, this);
 		sound->m_state = DynamicSoundBankSoundState_Unloading;
+		SlAudio_Wwise::UnPrepareEvents(&sound->m_eventId, 1, this);
 	}
 }
 
-// a bank going away unprepares its loaded sounds, drops them and stops being the callback of bank loads.
+// A bank going away unprepares its loaded sounds, stops being the callback of bank loads (which waits for a callback that is
+// running) and drops the sounds. The original dropped them first, under a callback still using them.
 DynamicSoundBank::~DynamicSoundBank()
 {
 	UnloadAllSounds();
-	m_sounds.Clear();
 	SlAudio_Wwise::CancelBankCallBack(this);
+	m_sounds.Clear();
 }
 
 // a sound (a Wwise event by name) joins the bank, not loaded

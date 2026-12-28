@@ -134,13 +134,20 @@ void AudioCharacerVoiceEvent::Trigger()
 
 void AudioQueueEntry::Trigger()
 {
+	// (the original did this after posting: a sound that ended first had its dead mark cleared, and the queue waited on
+	// it for a day)
+	iSQueueEntryPriTTL::Trigger();
 	const bool audience = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->m_2DObjects[1] == m_gameObject;
 	if (!audience || SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetNumPlayingOnChannel(1) < 3)
 	{
 		m_playingId = SlAudio_Wwise::PostEvent(m_name.AsChar(), m_gameObject, AK_EndOfEvent, this);
+		if (m_playingId == AK_INVALID_PLAYING_ID)
+		{
+			// (not in the original: a failed post gives 0, not the ~0 tested for below, and no callback ever comes)
+			m_playingId = 0xFFFFFFFF;
+		}
 		m_playing = 1;
 	}
-	iSQueueEntryPriTTL::Trigger();
 	if (m_playingId == 0xFFFFFFFF)
 	{
 		m_dead = 1;

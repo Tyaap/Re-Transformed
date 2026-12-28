@@ -192,7 +192,7 @@ namespace HUD
 
 	void HUDManager::HandleMessage(MsgID id, unsigned int viewport, const MsgParam* params, unsigned int count)
 	{
-		if (viewport != 0xFFFFFFFF && viewport <= 5 && m_instances[viewport] != 0)
+		if (viewport < kMaxInstances && m_instances[viewport] != 0)  // (up to 5 in the original, one past the list)
 		{
 			m_instances[viewport]->HandleMessage(id, params, count);
 		}

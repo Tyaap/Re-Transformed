@@ -95,6 +95,7 @@ namespace
 }
 
 unsigned int* SeWindowManager::ms_pCombinedItemVisData;  // 0x00BC40E0
+unsigned int SeWindowManager::ms_combinedItemVisWords;
 unsigned int g_RemoveSceneFromWindowsHash;  // 0x00BC4120
 unsigned int g_RemoveSceneFromWindowsHashGuard;  // 0x00BC4124
 
@@ -533,8 +534,16 @@ void SeWindowManager::UpdateCombinedItemVisData()
 		return;
 	}
 	const unsigned int words = vis->m_wordsPerVolume;
+	// (the size check is not in the original: the buffer was kept when one track's data replaced another's without an
+	// update between them, and written past its end if the new track has more items)
+	if (ms_pCombinedItemVisData != 0 && ms_combinedItemVisWords != words)
+	{
+		SlGlobalFree(ms_pCombinedItemVisData, 0);
+		ms_pCombinedItemVisData = 0;
+	}
 	if (ms_pCombinedItemVisData == 0)
 	{
+		ms_combinedItemVisWords = words;
 		ms_pCombinedItemVisData = static_cast<unsigned int*>(SlGlobalMalloc(words * sizeof(unsigned int), 32, 0, 1));
 	}
 	unsigned int* const combinedEnd = ms_pCombinedItemVisData + words;
@@ -552,7 +561,8 @@ void SeWindowManager::UpdateCombinedItemVisData()
 		}
 		const int slot = window->m_pvsVolume;
 		const unsigned int* source = 0;
-		if (slot != -1 && vis->m_visibilityOff == 0)
+		// (the upper limit is not in the original: the volume may still be the last track's, SeWindowNode::UpdatePvsVolume)
+		if (slot != -1 && slot < static_cast<int>(vis->m_volumeCount) && vis->m_visibilityOff == 0)
 		{
 			source = vis->m_pVisibilityBits + words * slot;
 		}
@@ -1436,6 +1446,22 @@ SeWindowNode::~SeWindowNode()
 {
 	delete m_pLetterbox;
 	m_pLetterbox = 0;
+}
+
+// Not in the original (SeWindow.h).
+void SeWindowNode::ModifyWindowFlags(unsigned int set, unsigned int clear)
+{
+	volatile LONG* const word = reinterpret_cast<volatile LONG*>(&m_flags);
+	LONG old = *word;
+	for (;;)
+	{
+		const LONG seen = InterlockedCompareExchange(word, static_cast<LONG>((static_cast<unsigned int>(old) & ~clear) | set), old);
+		if (seen == old)
+		{
+			return;
+		}
+		old = seen;
+	}
 }
 
 // a window node from its creation parameters (named, its camera or the

@@ -17,6 +17,7 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlMaths/Common/SlSimd.h"
+#include <intrin.h>
 
 class SeMenu;
 
@@ -42,6 +43,17 @@ SeInstanceNode::SeInstanceNode()
 	m_speed = 1.0f;
 	m_graphFlags = 0;
 	m_time = 0.0f;
+}
+
+// Not in the original (SeInstanceNode.h).
+void SeInstanceNode::SetGraphFlags(unsigned int bits)
+{
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_graphFlags), static_cast<long>(bits));
+}
+
+void SeInstanceNode::ClearGraphFlags(unsigned int bits)
+{
+	_InterlockedAnd(reinterpret_cast<volatile long*>(&m_graphFlags), static_cast<long>(~bits));
 }
 
 float SeInstanceNode::GetLocalTimeStep() const

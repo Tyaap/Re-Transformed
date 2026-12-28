@@ -137,11 +137,14 @@ void EntityVisibilityInfo::UpdateColourMul(SlRenderContext& context, const Entit
 		SeInstanceEntityNode::SetColourMul(context, m_nodes, m_colour, 1);
 	}
 	const float alpha = m_colour[3];
+	// not in the original: the first draw reads them whichever buffer it is (it would have written zeros)
+	capture = capture || m_captured == 0;
 	for (unsigned int node = 0; node != m_nodes.GetSize(); ++node)
 	{
 		SlModel* const instance = static_cast<SeInstanceEntityNode*>(m_nodes[node])->m_pSceneEntity->GetModel().Get();
 		if (instance != 0)
 		{
+			m_captured = 1;
 			++instance->m_frame;
 			float* const constants = instance->m_pBoneFloats;
 			for (unsigned int i = 0; i != m_constants.size(); ++i)
@@ -185,6 +188,11 @@ void EntityVisibilityManager::OnSeCallback(SeCallback callback, void* data)
 	for (unsigned int i = 0; i != m_infos.GetSize(); ++i)
 	{
 		EntityVisibilityInfo* const info = m_infos[i];
+		// not in the original: the test (the main thread is still filling the record's lists)
+		if (info->m_initPending != 0)
+		{
+			continue;
+		}
 		const EntityVisibilityColour& pushed = info->m_slots[view].m_colours[m_renderBuffer];
 		const float rate = info->m_alphaRate[view][m_renderBuffer & 1];
 		if (rate == 0.0f || offset == 0.0f)
@@ -207,6 +215,7 @@ EntityVisibilityInfo::EntityVisibilityInfo()
 {
 	m_node = static_cast<SeGraphNode*>(0);
 	m_initPending = 1;
+	m_captured = 0;
 	m_flags = kInfoFlag_Fade;
 	m_driveMode = eDriveMode_Any;
 	m_pTracker = 0;
@@ -275,7 +284,6 @@ void EntityVisibilityInfo::OnInit()
 		m_pTracker->PickRandomSafeRacingLine(params);
 	}
 	m_pTracker->UpdatePosition(location, 0);
-	m_initPending = 0;
 	m_animator = SePtr<SeNodeBase>(m_node->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 	const SlSkeletonPose* const pose = m_animator.Get() != 0 ? static_cast<SeInstanceAnimatorNode*>(m_animator.Get())->m_pAnim : 0;
 	if (pose != 0)
@@ -306,6 +314,9 @@ void EntityVisibilityInfo::OnInit()
 			++slot;
 		}
 	}
+	// Not in the original: last (it was cleared before the constants were listed), for the render thread leaves the
+	// record alone until then.
+	_InterlockedExchange(&m_initPending, 0);
 }
 
 void EntityVisibilityManager::Attach_Task(SlRenderContext& context, void*)

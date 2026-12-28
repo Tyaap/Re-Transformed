@@ -67,4 +67,10 @@ public:
 	float m_time; // +0x74
 	unsigned int m_sgFlags; // +0x78
 	unsigned int m_graphFlags; // +0x7C
+
+	// Not in the original: bits of m_graphFlags changed in one step. In a light or a decal the main thread owns bit 1
+	// (asked into the scene) and the render thread bit 2 (in the scene); each rewrote the whole word and could undo the
+	// other's change, which left the node in the scene for good.
+	void SetGraphFlags(unsigned int bits);
+	void ClearGraphFlags(unsigned int bits);
 };

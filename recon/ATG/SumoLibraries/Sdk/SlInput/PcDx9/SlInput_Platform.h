@@ -20,6 +20,12 @@ public:
 	static int __stdcall EnumDevicesCallback(const DIDEVICEINSTANCEA*, void*);  // 0x00610230
 	static void Init();  // 0x00610510
 	static void EnumerateDevices();  // 0x006107F0
+
+	// Not in the original: the window procedure's notes for the main thread (it runs on the render thread, and the main
+	// thread walks the device lists). The next Update acts on them.
+	static void NoteDeviceChange();
+	static void NoteScreenSize(unsigned int width, unsigned int height);
+	static void ApplyScreenSize();
 };
 
 int IsTiltSensorAvailable();  // 0x00610020

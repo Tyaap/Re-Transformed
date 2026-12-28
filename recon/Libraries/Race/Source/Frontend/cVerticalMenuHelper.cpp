@@ -911,7 +911,7 @@ void cVerticalMenuHelper::SetOption(unsigned int row, unsigned int text, unsigne
 void cVerticalMenuHelper::SetThreeOptionTexts(cVerticalMenuHelper* menu, int rowArgument, ...)
 {
 	const unsigned int row = static_cast<unsigned int>(rowArgument);
-	if (row > 10 || menu->m_types[row] != PauseMenuOptionType_Three)
+	if (row >= sizeof(menu->m_types) / sizeof(menu->m_types[0]) || menu->m_types[row] != PauseMenuOptionType_Three)  // (row > 10 in the original)
 	{
 		return;
 	}

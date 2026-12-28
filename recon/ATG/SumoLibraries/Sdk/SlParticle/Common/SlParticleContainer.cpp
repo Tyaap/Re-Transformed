@@ -10,6 +10,7 @@
 #include "SlParticleContainerTypes.h"
 #include "SlParticleAllocator.h"
 #include "SlCore/Common/SlDebug.h"
+#include "SlCore/Common/SlMutex.h"
 #include "SlParticle.h"
 #include <windows.h>
 #include <string.h>
@@ -19,6 +20,10 @@
 namespace
 {
 	const unsigned int kStreamCount = 10;
+
+	// Not in the original: held while a spawn event is added. The particle thread (a dying particle's death emitter) and
+	// the main thread (the emitters' spawns) add to one container in the same frame.
+	SlMutex g_SlParticleContainer_SpawnLock;
 }
 
 // the number of streams per particle
@@ -211,6 +216,7 @@ SlParticleContainer::SlParticleContainer()
 // at the next frame's ClearCaches)
 void SlParticleContainer::AddSpawnEvent(unsigned int count, SlInstanceParticleEmitter* emitter, const SlSimdMath::SlMatrix4& world, const SlSimdMath::SlMatrix4& previousWorld, float dt)
 {
+	const SlMutexLock lock(g_SlParticleContainer_SpawnLock);  // not in the original
 	const unsigned int capacity = m_events.m_capacity;
 	if (capacity == 0)
 	{

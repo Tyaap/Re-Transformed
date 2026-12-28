@@ -236,10 +236,15 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 			}
 		}
 	}
-	// the queued Windows touch input taken in
-	for (unsigned int b = 0; b < g_SlTouchPad_Platform_queue.size(); ++b)
+	// the queued Windows touch input taken in (the original walked the queue and freed its batches before taking the
+	// lock, while the window procedure, on the render thread, may add one: the queue moved under the walk or a batch lost)
+	std::vector<SlTouchInputBatch*> queue;
+	g_SlTouchPad_Platform_queueLock.Lock();
+	queue.swap(g_SlTouchPad_Platform_queue);
+	g_SlTouchPad_Platform_queueLock.Unlock();
+	for (unsigned int b = 0; b < queue.size(); ++b)
 	{
-		SlTouchInputBatch* const batch = g_SlTouchPad_Platform_queue[b];
+		SlTouchInputBatch* const batch = queue[b];
 		const unsigned int count = batch->m_count;
 		// mapped touches missing from the batch end
 		for (unsigned int k = 0; k < m_mapped; ++k)
@@ -333,7 +338,9 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 				continue;
 			}
 			const int freeSlot = FindFreeTouch();
-			if (freeSlot == -1)
+			// (the limit is not in the original: touches with no record are mapped too, so there can be a free record
+			// with every map entry used)
+			if (freeSlot == -1 || m_mapped >= kMaxTouches)
 			{
 				continue;
 			}
@@ -371,9 +378,6 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 		delete[] batch->m_inputs;
 		delete batch;
 	}
-	g_SlTouchPad_Platform_queueLock.Lock();
-	g_SlTouchPad_Platform_queue.clear();
-	g_SlTouchPad_Platform_queueLock.Unlock();
 	m_isFirstUpdate = 0;
 	// this frame's events
 	for (unsigned int i = 0; i < kMaxTouches; ++i)
@@ -416,13 +420,23 @@ void SlTouchPad_Platform::QueueTouchInput(unsigned int count, void* handleIn)
 	typedef BOOL(WINAPI* CloseFn)(HTOUCHINPUT);
 	const GetInfoFn getInfo = reinterpret_cast<GetInfoFn>(g_SlInput_Platform_GetTouchInputInfo);
 	const CloseFn close = reinterpret_cast<CloseFn>(g_SlInput_Platform_CloseTouchInputHandle);
-	if (g_SlTouchPad_Platform_queue.size() > 32 || getInfo == 0 || close == 0)
+	if (getInfo == 0 || close == 0)
 	{
+		return;
+	}
+	// (read under the lock, and the handle closed on every way out: not in the original)
+	g_SlTouchPad_Platform_queueLock.Lock();
+	const bool full = g_SlTouchPad_Platform_queue.size() > 32;
+	g_SlTouchPad_Platform_queueLock.Unlock();
+	if (full)
+	{
+		close(handle);
 		return;
 	}
 	SlTouchInputBatch* const batch = new SlTouchInputBatch;
 	if (batch == 0)
 	{
+		close(handle);
 		return;
 	}
 	batch->m_inputs = 0;
@@ -430,11 +444,13 @@ void SlTouchPad_Platform::QueueTouchInput(unsigned int count, void* handleIn)
 	batch->m_inputs = new TOUCHINPUT[count];
 	if (batch->m_inputs == 0)
 	{
+		close(handle);
 		delete batch;
 		return;
 	}
 	if (!getInfo(handle, batch->m_count, batch->m_inputs, sizeof(TOUCHINPUT)))
 	{
+		close(handle);
 		delete[] batch->m_inputs;
 		delete batch;
 		return;

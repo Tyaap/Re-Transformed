@@ -5,16 +5,19 @@
 // The table: word 0 the bucket count, word 1 the seed, then {key, value} pairs.
 #include "ObjectEntry.h"
 #include "QuickLookupManager.h"
+#include "SceneManager.h"
 
 QuickLookupManager g_quicklook_manager;  // 0x00EC1F4C
 
 void QuickLookupManager::RegisterQuickLookupLibrary(Siff::QuickLookup::Header* header)
 {
+	SlMutexLock lock(g_SiffRegistryLock);
 	m_libraries.InsertStart(header);
 }
 
 void QuickLookupManager::UnregisterQuickLookupLibrary(Siff::QuickLookup::Header* header)
 {
+	SlMutexLock lock(g_SiffRegistryLock);
 	m_libraries.Remove(header);
 }
 
@@ -25,6 +28,7 @@ void QuickLookupManager::LinkObjectToQuickList(CObjectEntry* object)
 		return;
 	}
 
+	SlMutexLock lock(g_SiffRegistryLock);
 	for (const Siff::QuickLookup::Header* node = m_libraries.m_pHead; node != 0; node = node->m_pNext)
 	{
 		unsigned int* const table = node->m_pTable;

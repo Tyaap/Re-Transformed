@@ -236,7 +236,7 @@ void SlFile_CancelJobs(SlFileJobList* jobs, bool wait)
 		busy = false;
 		for (SlFileJobList::iterator it = jobs->begin(); it != jobs->end(); ++it)
 		{
-			const int state = (*it)->m_state;
+			const int state = *static_cast<volatile const int*>(&(*it)->m_state);  // (volatile is not in the original: the file thread changes it)
 			if (state != SlAsyncFileJob::State_Queued && state != SlAsyncFileJob::State_Failed && state != SlAsyncFileJob::State_Done && state != SlAsyncFileJob::State_Cancelled)
 			{
 				busy = true;
@@ -464,6 +464,17 @@ unsigned int SlFile::FileThread(void*)
 					if (job != 0)
 					{
 						queue.pop_front();
+						// (the original decided this after the lock: a cancel in between found the job still queued and did not
+						// wait for it, so its buffer could be freed before the read into it)
+						if (job->GetJobCancelled() != 0)
+						{
+							job->SetOp(SlAsyncFileJob::Op_Cancel);
+							job->SetState(SlAsyncFileJob::State_Cancelled);
+						}
+						else
+						{
+							job->SetState(SlAsyncFileJob::State_Processing);
+						}
 						break;
 					}
 				}
@@ -477,15 +488,6 @@ unsigned int SlFile::FileThread(void*)
 			}
 			g_SlFile_wakeSemaphore.Wait();
 			continue;
-		}
-		if (job->GetJobCancelled() != 0)
-		{
-			job->SetOp(SlAsyncFileJob::Op_Cancel);
-			job->SetState(SlAsyncFileJob::State_Cancelled);
-		}
-		else
-		{
-			job->SetState(SlAsyncFileJob::State_Processing);
 		}
 		SlFileHandle* const handle = job->GetOwnerPtr();
 		switch (job->GetOp())

@@ -593,7 +593,7 @@ int AnimSequenceManager::CreateCameraAnim(unsigned int)
 	const SePtr<SeWindowNode> window(SeWindowManager::GetDefaultWindow().Get());
 	if (window.Get() != 0)
 	{
-		window.Get()->m_bFlip3DWindingEnabled = 0;
+		window.Get()->SetWindowFlag(SeWindowNode::WindowFlag_Flip3DWinding, false);
 	}
 	return 1;
 }

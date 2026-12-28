@@ -90,6 +90,7 @@ public:
 	static SeWindowManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A3A4
 	static SE_RTTI m_SE_RTTI;  // 0x00EB35E0
 	static unsigned int* ms_pCombinedItemVisData;  // 0x00BC40E0
+	static unsigned int ms_combinedItemVisWords;  // not in the original: the words it was allocated with
 	static SlSceneManager* ms_pSceneManager;  // 0x00BC40DC
 	static std::list<SePtr<SeWindowNode> >* ms_pActiveRenderWindows;  // 0x00BC40D0
 	static std::list<SePtr<SeWindowNode> >* ms_pActiveRenderTaskWindows;  // 0x00BC40CC
@@ -206,6 +207,22 @@ public:
 	void End2DScene(SlRenderContext&);  // 0x00561AD0
 	void Begin2DScene(SlRenderContext&);  // 0x00561AF0
 	void SetUseSceneManagerTasks(SlRenderContext&, void*);  // 0x006A8840
+
+	// Not in the original: the main and render threads both change the flags while the window is drawn, and a plain
+	// change (a one-bit field's too) writes the whole word back, undoing one the other thread made meanwhile. Changes
+	// after the window is made go through this: the bits set and cleared in one step.
+	enum WindowFlag
+	{
+		WindowFlag_ClearColourRGBA = 1u << 0,
+		WindowFlag_RenderTaskShadowMaps = 1u << 16,
+		WindowFlag_UseSceneManagerTasks = 1u << 19,
+		WindowFlag_NoPresent = 1u << 21,
+		WindowFlag_Flip3DWinding = 1u << 22,
+		WindowFlag_HasDOF = 1u << 23,
+		WindowFlag_Hidden = 1u << 24,
+	};
+	void ModifyWindowFlags(unsigned int set, unsigned int clear);
+	void SetWindowFlag(WindowFlag flag, bool on) { ModifyWindowFlags(on ? flag : 0, on ? 0 : flag); }
 
 	// the word (registered whole as "m_uiSeWindowNodeFlags") and its bits (each registered by name as a one-bit field)
 	union

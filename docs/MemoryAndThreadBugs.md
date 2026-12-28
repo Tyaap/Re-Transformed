@@ -3,6 +3,7 @@
 Review of the game code in `recon/` on `enhanced` at `a8a3535`, finished 2026-12-27. **Parts 2 to 7 are now fixed in `enhanced`**;
 each part says how. `master` keeps the original's bugs on purpose, so there they are still open (except the one marked Fixed in part 7).
 A second review on 2026-12-28 found the bugs of [part 12](#12-second-review); they are fixed in `enhanced` too.
+A third review the same day found those of [part 13](#13-third-review), also fixed in `enhanced`.
 The faults are described as they were at `a8a3535`, with that commit's line numbers.
 
 Every entry was read by hand in the code, with its callers and array sizes. The **Proof** column says how far that went:
@@ -44,6 +45,7 @@ differently, are:
 10. [How the review was done](#10-how-the-review-was-done)
 11. [Addresses in the original](#11-addresses-in-the-original)
 12. [Second review](#12-second-review)
+13. [Third review](#13-third-review)
 
 ## 1. How the fixes were tested
 
@@ -398,3 +400,71 @@ The changes of `b64a6a6`, `e69eef4` and `d988d74` were read again for anything t
   A test build noted every wait for a semaphore, an event, a thread gate or a file with it held: menus, a split screen race, Capture the Chao,
   World Tour events (one with a ghost), races to their end and into the next. The only one is a particle system's own semaphore, whose
   holders (the draw and the bounds job) never take the shared lock.
+
+## 13. Third review
+
+On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` has the same code; the original executable was not read for them.
+
+| Where | Fault | Fixed | Proof |
+|---|---|---|---|
+| `SceneManager.cpp`, `FontManager.cpp`, `QuickLookupManager.cpp` | The file thread, linking a loaded package, adds to the scene tree, the font packs and the quick lookup libraries while the main thread searches them, takes entries out and frees them. The tree rotates as it grows, so a search can go wrong, crash or never end, and two changes at once can damage it. | One lock (`g_SiffRegistryLock`) for each search and change, with no other lock taken inside. | Run, outside the game |
+| `FontManager.cpp` `RegisterFontPack` | The pack is listed before its glyphs are converted. A text made at that moment would use a texture's name as a pointer to it. | It is listed last. | Read |
+| `Audio_DynamicSoundBank.cpp` destructor | The list of sounds is freed before Wwise's callbacks are cancelled, so a callback can write to freed memory. | The callbacks are cancelled first; that waits for one that is running. | Run, forced |
+| `Audio_DynamicSoundBank.cpp` `LoadSound`, `UnloadSound` | The sound's state is set after the call to Wwise. A callback that comes first is ignored, and the sound stays loading or unloading for good. | The state is set first. | Run, outside the game |
+| `GameManager.cpp` `PresenceCallBackFunc` | Once a second the platform's thread reads the racers and the scene tree while the main thread may be deleting them. | The callback is gone: `SumoPresence::Update` never kept what it returned. | Read |
+| `SlParticleContainer.cpp` `AddSpawnEvent` | The particle thread (a dying particle's death emitter) and the main thread (the emitters' spawns) add to one container's events with no lock. With one slot left both can pass the check: the count goes past the end, and the end of the frame reads and writes there. Otherwise an event is lost or half written. | One lock, held while an event is added. | Run, outside the game |
+| `SeWindow_Tasks_RenderMain.cpp` `UpdatePvsVolume`, `SeWindow.cpp` `UpdateCombinedItemVisData` | The main window outlives a track and keeps the visibility volume its camera was last in. If the next track has fewer volumes, its tables are read past their end while it loads and in the first frame drawn. | The volume is dropped when there is no table or it is not in it. | Run, in the game |
+| `SeApp_Platform.cpp`, `SlInput_Platform.cpp` | Windows' messages arrive on the render thread. A plugged in or removed device, or a new screen size, changed the list of input devices there and then, while the main thread's tick walks it: an entry can be read after it is freed. | The message is only noted; the main thread's next input update does the work. | Run, in the game |
+| `SlTouchPad_Platform.cpp` | A touch message makes its list longer on the render thread while the main thread takes the touches: freed memory is read, or the list is written past its end. More than ten fingers write past the table of touches. | The list is swapped and sized under its lock, and only ten touches are kept. | Run, outside the game |
+| `SeWindow.h` `m_flags` | The main thread and the render thread each change bits of a window's flags by reading, changing and writing the whole word. One change can undo the other: a window stays hidden, shown or without its scene. | Bits are changed in one step that cannot lose another's (`ModifyWindowFlags`). | Run, detector |
+| `SeWindow.cpp` `UpdateCombinedItemVisData` | The combined visibility table keeps its first size if a later track needs another. Not reached by the game's tracks; a safeguard. | It is made again when the size differs. | Read |
+| `AudioQueueEntry.cpp` `Trigger` | The sound's number is stored after the sound is posted, and the base's reset comes after it. A sound that ends or fails at once leaves its entry waiting for good, so the queue behind it never plays. | The reset comes first; a failed post ends the entry. | Read |
+| `GameAudioManager.h` `m_ambienceIds` | Room for four ambiences, but there are five: the interior's number was written over `m_splitScreenAudio` beside it, so the boats' underwater sound took a one player race for split screen. | Room for five. | Read; the interior run since |
+| `EntityVisibilityManager.cpp` `OnInit` | When a track starts, the main thread fills each fading entity's lists of nodes and constants while the render thread already draws from them. A list that grows is freed under the reader. | The render thread leaves a record alone until it is filled. | Run, forced |
+| `RaceNetworkManager.cpp` lobby messages | Player name and text go into 64 bytes, and the game stops if they do not fit. In Italian, a player whose name has 31 bytes leaving the lobby needs 65. | 128 bytes. | Measured |
+| `WeaponObject.cpp` `PlaySound` | Reads the owner of a weapon that may have none. Only a malformed network message makes one. | Tested. | Read |
+| `Race_GameType_Knockout.cpp` `EliminateBackMarker` | The ninth elimination of ten racers reads the next round's delay and AI from past the nine rounds. The race is over then, so nothing shows. | The last round's are kept. | Read |
+| `HUDManager.cpp` `HandleMessage`, `cVerticalMenuHelper.cpp` `SetThreeOptionTexts` | The limits let one entry past the end through. No caller asks for it; safeguards. | The limits are right. | Read |
+| `SlFile.cpp` `FileThread` | The file thread takes a job from its queue under a lock, but looks whether it was cancelled, and marks it as running, after letting go. A cancel in between finds it still waiting and returns at once; the caller (`UnloadBinaryResource`, or Wwise) frees or reuses the buffer, and the read then writes into it. | Both are done under the lock, so a cancel waits for the read. | Run, forced |
+| `SeLight.cpp`, `SeDecal.cpp` `m_graphFlags` | The main thread and the render thread each keep one bit of this word and rewrite all of it. One change can undo the other: a removed light or decal stays in the scene and in memory, or an added one is missing. | Bits are changed in one step (`SetGraphFlags`, `ClearGraphFlags`). | Read; not seen in the game |
+| `SeCubeMapRenderer.cpp`, `SeDynamicCubeMapRenderer.cpp`, `SeLensFlareNode.cpp` | The same with the flags of reflections and lens flares: a refresh can be missed or done twice. | The same. | Read |
+| `SlSceneForwardRenderTask.cpp`, `SlSceneForwardRenderAllTask.cpp`, `SlSceneDeferredShadingTask.cpp` | Every light that matches is written to a buffer with room for eight. A ninth is written past its end. At most five were seen in 33 runs over all 20 tracks, twelve events and the menus; a safeguard. | At most eight are taken. | Measured |
+
+**Proof and tests**
+
+- **Scene tree:** the game's own tree code with two threads failed in five runs of five without a lock (three access violations, two endless loops) and not
+  with one. In the game, with each addition slowed to 20 ms, the main thread's searches do come during one, in the menus and in races.
+  Only the main thread searches, uses and takes out entries, so what a search finds needs no lock afterwards.
+- **Sound bank:** AddressSanitizer reports the freed list in the game when the sounds are made to load as the bank goes (three errors; none with the fix).
+  Quitting a race during an all star power does not do it by itself: the sounds were unloaded before the bank went.
+- **Spawn events:** the game's own function with two threads, 3 million tries a run: the count went past the end 63,000 to 143,000 times a run, never with
+  the lock (three runs each). In races both threads do add to one container in the same frame, at times with three of its four slots used; no clash was caught.
+- **Visibility volume:** a race on each of the 20 grand prix tracks, quit after 6 seconds, then another race. Two tracks (cup 0 race 3, cup 4 race 2) leave a volume
+  behind. Going on to a track with fewer volumes read past its tables in three runs of three, without a crash; with the fix in none of three. A volume number
+  forced far too high crashed `SlModel_DrawCullTreeList` in one run of three.
+- **Whole game under AddressSanitizer** (x64, the engine's heap sent to the system's): 19 runs before the fixes, over races, split screen, World Tour events, the
+  battle arena, Capture the Chao, the menus and two races past their end: no error. This is the test section 10 says was not done. It does not see thread races.
+- **With the fixes:** x86 and x64 build. Races, split screen, a World Tour event, the menus and two Samba Studios races on to the rewards screens ran without a crash
+  or hang, and shorter runs under AddressSanitizer without an error. Speed is unchanged. Frames a second without and with the last two fixes, one game at a time, 25 seconds each:
+  x64 menu 761 and 755, World Tour event 270 and 280 (averages of four runs, which spread by up to 5% and 13%); one run each: x64 race 143 and 144,
+  x86 race 203 and 206, four player split screen 70 and 70, party play event 171 and 175.
+  The split screen misses the tick pacing check with and without them (97.5%), as the frames are slower than the ticks there.
+- **Varied sample:** 48 runs that change track, event mode (all ten), one to four players, Direct3D 9 or Vulkan, frame cap, vsync, low latency, graphics
+  settings, upscaler, render scale, physics rate, processor cores (2 to 16), a simulated device loss, pausing, all star powers and DLC together, over a
+  thread race detector (Clang's instrumentation), AddressSanitizer and the x86 build, all with the fixes but the detector's, which lacks the spawn lock.
+  No crash of the game and no AddressSanitizer error. One run froze for 15.8 seconds with three games at once; two repeats did not.
+- **Input devices:** with the walk of the devices slowed, a mouse plugged in during it changed the list under the main thread. With the fix the list only changes on the main thread.
+- **Touch:** a stress test of the game's own functions with two threads crashed in three runs of three; with the fix 8 million made-up touch messages did no harm.
+- **Window flags:** the race detector's reports of them, from split screen and other races, are gone with the fix.
+- **Fading entities:** with both threads slowed the render thread did read a record that was being filled; with the fix it left out 17 such records and read none. Not seen at normal speed.
+- **Cancelled reads:** a file loaded and dropped over and over. With the gap after the lock widened to 0.3 ms, 90 reads began after the cancel had returned in 500 tries, and none in 600 with the fix. At normal speed none did in 2,500.
+- **Light and decal flags:** the old code lost no bit in about 2,500 changes in races, 1,500 of them slowed to 3 ms, so this is rare if it happens at all.
+- **Texts:** all 2,658 strings of each of the five languages were measured against the buffers they are put in. Only the lobby message does not fit.
+- **Tools:** the Clang and Microsoft analysers were run over every source file, and their reports on buffers, null pointers and unset values read.
+- **Sweep with these fixes:** all 20 grand prix tracks with one to four players, twelve events and the menus under the race detector, and the same tracks under AddressSanitizer: no crash, hang or AddressSanitizer error.
+  The last four rows of the table came after that. With them, 14 shorter runs (one to four players, events, a second race,
+  the menus) under both tools were clean too, and the x86 and x64 builds passed every check of three release runs.
+- **Not tested:** an online session. The rare crash and freeze while a race's end loads `Stickers` could come from the first bug, but nothing proves it.
+- **Seen and left:** a second XInput pad plugged in during the game is given the first one's number; two fingers lifted in one touch message leave one touch
+  held until the next message; each voice chat stream that is closed leaks its 176 KB buffer (the sound thread may still be reading it);
+  `SlInput_IsXInputDevice` leaks a few bytes for each device it checks.

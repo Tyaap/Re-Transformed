@@ -88,7 +88,7 @@ template class WeaponFixedPool<AudioFixedPoolItem>;
 template WeaponObject* WeaponFixedPool<WeaponObject>::UseType(int);
 template WeaponLauncherBase* WeaponFixedPool<WeaponLauncherBase>::UseType(int);
 
-// The race's audio front: music state and its timer, the four ambience loops, the distance mixer, the all star music,
+// The race's audio front: music state and its timer, the five ambience loops, the distance mixer, the all star music,
 // twelve priority queues of crowd / announcer events (0x18 bytes each) and the restart state. The g_* names of the
 // two tuning values are descriptive. The liquid kinds in GetLiquidSwitch are hashes of the track's liquid name.
 
@@ -237,7 +237,7 @@ void GameAudioManager::RequestAllStarMusicStop(Racer* racer)
 void GameAudioManager::FadeAllAmbience()
 {
 	unsigned int* id = m_ambienceIds;
-	for (int i = 0; i < 4; ++i, ++id)
+	for (int i = 0; i < kNumAmbiences; ++i, ++id)
 	{
 		if (*id != 0)
 		{
@@ -1627,7 +1627,7 @@ GameAudioManager::GameAudioManager()
 	SlAudio_Wwise::RegisterGameObj(m_audienceGameObject, name.AsChar());
 	CreateRumbleDef();
 	CreateAudioDef();
-	for (int i = 0; i < 4; ++i)
+	for (int i = 0; i < kNumAmbiences; ++i)
 	{
 		m_ambienceIds[i] = 0;
 	}

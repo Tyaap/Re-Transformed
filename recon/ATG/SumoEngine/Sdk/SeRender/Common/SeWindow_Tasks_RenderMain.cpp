@@ -52,6 +52,11 @@ void SeWindowNode::UpdatePvsVolume(SlRenderContext& context, const SlSimdMath::S
 {
 	using namespace SlSimdMath;
 	const SlPvsData* const pvs = g_SeVisibilityData;
+	// (not in the original: a volume of the track before, kept by the main window, is dropped; the next track may have fewer)
+	if (pvs == 0 || m_pvsVolume >= static_cast<int>(pvs->m_volumeCount))
+	{
+		m_pvsVolume = -1;
+	}
 	if (m_usePvs != 0 && pvs != 0)
 	{
 		const int volume = pvs->GetPvsVolume(position);

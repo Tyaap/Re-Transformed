@@ -417,8 +417,8 @@ void SlSceneDeferredShadingTask::RenderDirectionalLights(SlRenderContext& contex
 	}
 	SlModelLibrary::SetAmbient(context, ambient);
 
-	unsigned int lightsUsed = 0;
-	for (unsigned int i = 0; i < scene->GetLightCount(); ++i)
+	unsigned int lightsUsed = 0;  // (the limit is not in the original: the lighting buffer has room for eight)
+	for (unsigned int i = 0; i < scene->GetLightCount() && lightsUsed < SlModelLibrary::kMaxLights; ++i)
 	{
 		const SlSceneRef<SlSceneLight> light = scene->m_lights[i];
 		const unsigned int mask = m_sceneCamera.Get()->m_gatherMask;
@@ -428,7 +428,7 @@ void SlSceneDeferredShadingTask::RenderDirectionalLights(SlRenderContext& contex
 			++lightsUsed;
 		}
 	}
-	for (unsigned int i = 0; i < scene->GetLightCount(); ++i)
+	for (unsigned int i = 0; i < scene->GetLightCount() && lightsUsed < SlModelLibrary::kMaxLights; ++i)
 	{
 		const SlSceneRef<SlSceneLight> light = scene->m_lights[i];
 		const unsigned int mask = m_sceneCamera.Get()->m_gatherMask;

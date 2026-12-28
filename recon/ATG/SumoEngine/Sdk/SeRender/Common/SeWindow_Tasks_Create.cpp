@@ -149,7 +149,7 @@ void SeWindowNode::RemoveDOFTaskInternal()
 	}
 	m_pTaskList->Remove(SlSceneRef<SlSceneTask>(m_dofTask));
 	m_dofTask = SlSceneRef<SlSceneTask>();
-	m_bHasDOF = 0;
+	SetWindowFlag(WindowFlag_HasDOF, false);
 }
 
 void SeWindowNode::DeleteDeferredRenderTasks(SlRenderContext&)
@@ -244,7 +244,7 @@ void SeWindowNode::AddDOFTaskInternal(SlRenderContext& context)
 	const SlSceneRef<SlSceneTask> before(m_screenLastTask);
 	const SlSceneRef<SlSceneTask> added(m_dofTask);
 	m_pTaskList->InsertAfter(added, before);
-	m_bHasDOF = 1;
+	SetWindowFlag(WindowFlag_HasDOF, true);
 }
 
 // The render-thread half of a window's deletion (queued by OnScheduledForDeletion): the camera,
@@ -620,7 +620,7 @@ void SeWindowNode::UpdateTargets_Task(SlRenderContext& context, void* data)
 {
 	if (m_bRenderDeferred && m_settings.m_hasShadowQuality != 0)
 	{
-		m_bRenderTaskShadowMaps = m_settings.m_shadowsEnabled != 0;
+		SetWindowFlag(WindowFlag_RenderTaskShadowMaps, m_settings.m_shadowsEnabled != 0);
 	}
 	m_slCamera = SlCamera::Create();
 	m_slCamera->m_projectionType = 0;

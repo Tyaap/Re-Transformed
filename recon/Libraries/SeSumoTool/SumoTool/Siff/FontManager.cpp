@@ -1,11 +1,12 @@
 // The font manager keeps its packs in a list (the newest first, the oldest last); a pack links to
-// the next and back. Registering a pack puts it at the head and turns each glyph of the pack's fonts
+// the next and back. Registering a pack puts it at the head after turning each glyph of the pack's fonts
 // (0x24 bytes each) that has a page (not 0 and not negative) from its page's texture name into
 // the texture (the load set's texture lookup: its place in the atlas and size) with its texel
 // coordinates moved into the atlas half a texel in, marked done (0x80).
 #include "FontManager.h"
 #include "SiffLoader.h"
 #include "SiffFont.h"
+#include "SceneManager.h"
 
 FontManager g_font_manager;  // 0x00EC1F44
 
@@ -13,7 +14,6 @@ namespace Siff { namespace Font { class Header; }}
 
 void FontManager::RegisterFontPack(Siff::Font::Header* header, SiffLoadSet* loadSet)
 {
-	m_fontPacks.InsertStart(header);
 	float atlasTop = 0.0f;
 	float atlasLeft = 0.0f;
 	unsigned int page = 0;
@@ -51,10 +51,15 @@ void FontManager::RegisterFontPack(Siff::Font::Header* header, SiffLoadSet* load
 			glyph.m_u1 = (glyph.m_u0 - halfX) + static_cast<float>(glyph.m_width) / static_cast<float>(width);
 		}
 	}
+	// (the original listed the pack first, so the main thread could find a font whose glyphs still had texture names
+	// in place of textures)
+	SlMutexLock lock(g_SiffRegistryLock);
+	m_fontPacks.InsertStart(header);
 }
 
 void FontManager::UnregisterFontPack(Siff::Font::Header* header)
 {
+	SlMutexLock lock(g_SiffRegistryLock);
 	m_fontPacks.Remove(header);
 }
 
@@ -62,6 +67,7 @@ void FontManager::UnregisterFontPack(Siff::Font::Header* header)
 // hash (the pack's font count, displacement table and fonts; a font starts with its hash).
 Siff::Font::FontData* FontManager::FindFont(unsigned int hash)
 {
+	SlMutexLock lock(g_SiffRegistryLock);
 	Siff::Font::FontData* found = 0;
 	const Siff::Font::Header* node = m_fontPacks.m_pHead;
 	while (node != 0 && found == 0)

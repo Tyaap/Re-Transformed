@@ -189,7 +189,10 @@ public:
 	DopplerCalcuator* m_pDoppler; // +0x40
 	unsigned int m_activeListeners; // +0x44
 	unsigned int m_ambienceState; // +0x48
-	unsigned int m_ambienceIds[4]; // +0x4C
+	// by ambience state, AudioState_Ambience2D to AudioState_Interior (the original had four: the interior's id was
+	// written over m_splitScreenAudio, and leaving an interior stopped the sound with that number; what follows is 4 further on)
+	enum { kNumAmbiences = AudioState_Interior + 1 };
+	unsigned int m_ambienceIds[kNumAmbiences]; // +0x4C
 	int m_splitScreenAudio; // +0x5C
 	DrawEventsOnScreen* m_pDebugEvents; // +0x60
 	unsigned int m_debugEventsOn; // +0x64

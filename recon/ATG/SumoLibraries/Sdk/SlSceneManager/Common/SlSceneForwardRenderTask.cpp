@@ -87,8 +87,8 @@ void SlSceneForwardRenderTask::Process(SlRenderContext& context, SlSceneManager*
 		}
 		SlModelLibrary::SetAmbient(context, ambient);
 
-		unsigned int lightsUsed = 0;
-		for (unsigned int i = 0; i < manager->GetLightCount(); ++i)
+		unsigned int lightsUsed = 0;  // (the limit is not in the original: the lighting buffer has room for eight)
+		for (unsigned int i = 0; i < manager->GetLightCount() && lightsUsed < SlModelLibrary::kMaxLights; ++i)
 		{
 			const SlSceneRef<SlSceneLight> light = manager->m_lights[i];
 			if ((m_modelMask & light->m_passFlags) != 0 && m_lightMask != 0 && (light->m_layerMask & m_lightMask) != 0 && light->m_castShadows != 0)
@@ -97,7 +97,7 @@ void SlSceneForwardRenderTask::Process(SlRenderContext& context, SlSceneManager*
 				++lightsUsed;
 			}
 		}
-		for (unsigned int i = 0; i < manager->GetLightCount(); ++i)
+		for (unsigned int i = 0; i < manager->GetLightCount() && lightsUsed < SlModelLibrary::kMaxLights; ++i)
 		{
 			const SlSceneRef<SlSceneLight> light = manager->m_lights[i];
 			if ((m_modelMask & light->m_passFlags) != 0 && m_lightMask != 0 && (light->m_layerMask & m_lightMask) != 0 && light->m_castShadows == 0)
