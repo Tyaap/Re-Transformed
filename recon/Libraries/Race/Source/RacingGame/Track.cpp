@@ -1500,6 +1500,9 @@ Track::~Track()
 	{
 		g_Track_FrameTrack = 0;
 	}
+	// not in the original: the render tasks queued with this track (FramePositions, up to the last frame) finish before
+	// it goes
+	SlRenderer::FlushQueue(0);
 	RemoveFromWorld();
 	if (EntityVisibilityManager::ms_Singleton.m_attached != 0)
 	{

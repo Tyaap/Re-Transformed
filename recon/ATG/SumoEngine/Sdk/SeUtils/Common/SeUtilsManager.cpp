@@ -68,34 +68,49 @@ void SeUtilsManager::SetMetaFileSerialise(unsigned int serialise)  // 0x00577920
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// this frame's callbacks told the traversal is done, then dropped
-void SeUtilsManager::OnPostOnRenderTraversal()
+// Not in the original: a cube map's render task adds to the frame callbacks on the render thread while the main thread
+// tells them and drops them. The lock covers the array, and the main thread takes the callbacks out before it tells them
+// (one that queues a render task may wait for the render thread, which may want the lock); one added since waits for the
+// next telling.
+SlMutex g_SeUtils_frameCallbackLock;
+
+static void SeUtilsManager_TellFrameCallbacks(SeNodeRefArray& callbacks, int id)
 {
-	for (unsigned long i = 0; i < static_cast<unsigned long>(InterlockedExchangeAdd(&m_frameCallbacks.m_count, 0)); ++i)
+	SeNodeRefArray told;
+	{
+		const SlMutexLock lock(g_SeUtils_frameCallbackLock);
+		if (callbacks.m_count == 0)
+		{
+			return;
+		}
+		told.m_count = callbacks.m_count;
+		told.m_capacity = callbacks.m_capacity;
+		told.m_ppItems = callbacks.m_ppItems;
+		callbacks.m_count = 0;
+		callbacks.m_capacity = 0;
+		callbacks.m_ppItems = 0;
+	}
+	for (long i = 0; i < told.m_count; ++i)
 	{
 		SeMessageBase message;
 		message.m_value = 0;
 		message.m_kind = SeMessageKind_Class;
-		message.m_id = kRenderCallback_PostTraversal;
+		message.m_id = id;
 		message.m_group = 1;
-		m_frameCallbacks.m_ppItems[i]->OnMessage(&message);
+		told.m_ppItems[i]->OnMessage(&message);
 	}
-	m_frameCallbacks.Clear();
+}
+
+// this frame's callbacks told the traversal is done, then dropped
+void SeUtilsManager::OnPostOnRenderTraversal()
+{
+	SeUtilsManager_TellFrameCallbacks(m_frameCallbacks, kRenderCallback_PostTraversal);
 }
 
 // this frame's callbacks told the display lists are rendered, then dropped; then the lasting ones
 void SeUtilsManager::OnPostRenderDisplayLists()
 {
-	for (unsigned long i = 0; i < static_cast<unsigned long>(InterlockedExchangeAdd(&m_frameCallbacks.m_count, 0)); ++i)
-	{
-		SeMessageBase message;
-		message.m_value = 0;
-		message.m_kind = SeMessageKind_Class;
-		message.m_id = kRenderCallback_PostDisplayLists;
-		message.m_group = 1;
-		m_frameCallbacks.m_ppItems[i]->OnMessage(&message);
-	}
-	m_frameCallbacks.Clear();
+	SeUtilsManager_TellFrameCallbacks(m_frameCallbacks, kRenderCallback_PostDisplayLists);
 	for (unsigned long i = 0; i < static_cast<unsigned long>(InterlockedExchangeAdd(&m_callbacks.m_count, 0)); ++i)
 	{
 		SeMessageBase message;

@@ -411,6 +411,13 @@ PursuitWeaponUI::PursuitWeaponUI()
 PursuitWeaponUI::~PursuitWeaponUI()
 {
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->StopSumoToolScene(HASH_PURSUIT);
+	// not in the original: no touch reaches this once it is gone (as ShinobiUI does)
+	for (unsigned int i = 0; i < 4; ++i)
+	{
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RemoveTouchObjects(g_PursuitUI_Objects[i][1]);
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RemoveTouchObjects(g_PursuitUI_Cannons[i][1]);
+	}
+	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RemoveTouchObjects(HASH_RELOAD);
 }
 
 // a reload blend started over the duration from no time

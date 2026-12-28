@@ -219,6 +219,8 @@ SeDefinitionCubeMapRendererNode::~SeDefinitionCubeMapRendererNode()
 // a node queued for this frame's render callbacks (with a reference)
 void SeUtilsManager::AddFrameCallback(SeNodeBase* node)
 {
+	// (the lock is not in the original: SeUtilsManager.cpp)
+	const SlMutexLock lock(g_SeUtils_frameCallbackLock);
 	m_frameCallbacks.PushBack(node);
 }
 

@@ -3039,6 +3039,7 @@ void RaceHandler::DestroyGameWorld()
 		m_pWorld->m_pMiniMapManager->Destroy();
 	}
 
+	g_RaceHandler_stuntTest.m_car = 0;  // not in the original: the stunt test reads its car at every keyboard update
 	m_pTrack = 0;
 	for (int i = 0; i < m_iNumCarsInRace; ++i)
 	{

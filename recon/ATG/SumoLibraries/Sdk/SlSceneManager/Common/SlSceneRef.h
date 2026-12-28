@@ -26,33 +26,36 @@ public:
 
 	inline SlSceneRef& operator=(const SlSceneRef& other)
 	{
-		// the old object is released first.
+		// the old object is released last, as SePtr does: this reference (a water window's, WaterSceneTaskWindow) or the
+		// other can be inside it. The original released it first and then wrote to the freed memory.
 		if (this != &other)
 		{
-			if (m_pObject != 0)
-			{
-				Release(m_pObject);
-			}
+			T* const old = m_pObject;
 			m_pObject = other.m_pObject;
 			if (m_pObject != 0)
 			{
 				AddRef(m_pObject);
 			}
+			if (old != 0)
+			{
+				Release(old);
+			}
 		}
 		return *this;
 	}
 
-	// releases the old object, then takes over a reference the caller already holds (no AddRef)
+	// takes over a reference the caller already holds (no AddRef), then releases the old object
 	void Attach(T* object)
 	{
-		if (m_pObject != 0)
-		{
-			Release(m_pObject);
-		}
+		T* const old = m_pObject;
 		m_pObject = object;
+		if (old != 0)
+		{
+			Release(old);
+		}
 	}
 
-	// an empty temporary assigned, as SlResPtr::Reset: the self test, the old object released, then the store
+	// an empty temporary assigned, as SlResPtr::Reset
 	void Reset()
 	{
 		SlSceneRef empty;

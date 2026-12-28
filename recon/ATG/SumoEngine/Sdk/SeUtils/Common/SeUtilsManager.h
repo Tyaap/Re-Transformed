@@ -1,6 +1,7 @@
 #pragma once
 #include "SeCore/Common/SeNodeRefArray.h"
 #include "SeCore/Common/SeManagerBase.h"
+#include "SlCore/Common/SlMutex.h"
 
 class SE_RTTI;
 class SeAttribute;
@@ -35,3 +36,5 @@ public:
 	SeNodeRefArray m_frameCallbacks; // +0xD0
 	SeNodeRefArray m_callbacks; // +0xE0
 };
+
+extern SlMutex g_SeUtils_frameCallbackLock;  // not in the original (SeUtilsManager.cpp)

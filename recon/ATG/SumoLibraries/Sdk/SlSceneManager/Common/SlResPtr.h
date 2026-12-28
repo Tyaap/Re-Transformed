@@ -35,9 +35,11 @@ public:
 	{
 		if (this != &other)
 		{
-			Release(m_pResource);
+			// (released last, as in SlSceneRef)
+			T* const old = m_pResource;
 			m_pResource = other.m_pResource;
 			AddRef(m_pResource);
+			Release(old);
 		}
 		return *this;
 	}
@@ -47,9 +49,10 @@ public:
 	{
 		if (m_pResource != resource)
 		{
-			Release(m_pResource);
+			T* const old = m_pResource;
 			m_pResource = resource;
 			AddRef(m_pResource);
+			Release(old);
 		}
 		return *this;
 	}

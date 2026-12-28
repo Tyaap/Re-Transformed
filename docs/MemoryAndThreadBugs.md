@@ -429,6 +429,11 @@ On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` ha
 | `SeLight.cpp`, `SeDecal.cpp` `m_graphFlags` | The main thread and the render thread each keep one bit of this word and rewrite all of it. One change can undo the other: a removed light or decal stays in the scene and in memory, or an added one is missing. | Bits are changed in one step (`SetGraphFlags`, `ClearGraphFlags`). | Read; not seen in the game |
 | `SeCubeMapRenderer.cpp`, `SeDynamicCubeMapRenderer.cpp`, `SeLensFlareNode.cpp` | The same with the flags of reflections and lens flares: a refresh can be missed or done twice. | The same. | Read |
 | `SlSceneForwardRenderTask.cpp`, `SlSceneForwardRenderAllTask.cpp`, `SlSceneDeferredShadingTask.cpp` | Every light that matches is written to a buffer with room for eight. A ninth is written past its end. At most five were seen in 33 runs over all 20 tracks, twelve events and the menus; a safeguard. | At most eight are taken. | Measured |
+| `SlSceneRef.h`, `SlResPtr.h` `operator=` | The old object is released before the pointer is stored. A water window's record is inside the task it holds, so when a race is quit the task is freed and a null is then written into the freed memory, on the render thread. | The pointer is stored first, as `SePtr` does. | Run, in the game |
+| `Track.cpp` `FramePositions` (only in `enhanced`) | Each frame queues the cars' positions with a plain pointer to the track. Quitting a race frees the track while up to a frame or two of them still wait, and the render thread reads it. | The track waits for the render thread before it goes. | Run, render thread slowed |
+| `RaceHandler.cpp` `RaceHandler_StuntTestKey` (only in `enhanced`) | The stunt test (`SART_STUNTTEST`) keeps its car after the race and reads it when freed. Test runs only. | It is forgotten when the world goes. | Run, in the game |
+| `SeUtilsManager.cpp`, `SeCubeMapRenderer.cpp` | A cube map's render task adds to the list of frame callbacks on the render thread while the main thread walks and empties it. A list that grows is freed under the reader. | One lock (`g_SeUtils_frameCallbackLock`); the main thread takes the list out before it walks it. | Read |
+| `PursuitWeaponUI.cpp` destructor | The tank panel's nine touch objects stay listed after it is freed, so a later touch would call it. Only with a second screen and a pad that has one; a safeguard on PC. | They are taken out, as `ShinobiUI` does. | Read |
 
 **Proof and tests**
 
@@ -462,8 +467,14 @@ On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` ha
 - **Texts:** all 2,658 strings of each of the five languages were measured against the buffers they are put in. Only the lobby message does not fit.
 - **Tools:** the Clang and Microsoft analysers were run over every source file, and their reports on buffers, null pointers and unset values read.
 - **Sweep with these fixes:** all 20 grand prix tracks with one to four players, twelve events and the menus under the race detector, and the same tracks under AddressSanitizer: no crash, hang or AddressSanitizer error.
-  The last four rows of the table came after that. With them, 14 shorter runs (one to four players, events, a second race,
-  the menus) under both tools were clean too, and the x86 and x64 builds passed every check of three release runs.
+  The last four rows of the table came after that. With them, 14 shorter runs (one to four players, events, the menus) under both tools were clean too, and the x86 and x64 builds passed every check of three release runs.
+- **Quitting races** (after `a0999b0`): ten runs under AddressSanitizer that restart a race, quit it and start another, with the render thread slowed by 15 to 100 ms a frame. They
+  found the three rows from `SlSceneRef.h` to `RaceHandler.cpp`. With the fixes the two failing runs were repeated without an error: the water's three times (once at normal speed), the track's twice.
+  The water's fault was only seen in a two player party play event.
+- **Wide sample with every fix in the table:** 44 runs under AddressSanitizer, all but 12 with the render thread slowed by 20 to 80 ms a frame, over the 20 grand prix
+  tracks and nine events with one to four players: no error and no hang. 13 restarted a race and 18 started a second one. Two loaded their event but were too slow to
+  reach its race in the time given (party play 5 with three players and 40 with two); both race in the x64 build. No run added to the cube map's list of callbacks, and
+  the tank panel needs a second screen, so those two fixes are only read.
 - **Not tested:** an online session. The rare crash and freeze while a race's end loads `Stickers` could come from the first bug, but nothing proves it.
 - **Seen and left:** a second XInput pad plugged in during the game is given the first one's number; two fingers lifted in one touch message leave one touch
   held until the next message; each voice chat stream that is closed leaks its 176 KB buffer (the sound thread may still be reading it);
