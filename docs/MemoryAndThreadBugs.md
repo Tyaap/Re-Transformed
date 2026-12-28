@@ -328,17 +328,20 @@ Where each entry was found in the original executable.
 | 6.11 to 6.13 | `0077E400`; `00767450`, `006A7F30`; `0073EEF0`, `0073F0D0` |
 | 7, in the table's order | `00605610`; `00415720`, `00415AD0`; `004382F0`; `006073C0`; `00617B30`, `00617CE0`, `00616A20`; `0047B340`; `004856C0`, `00484E70`; `00746180`, `00746200`, `0083FD20`, `0087FA60`, `0087FC60` |
 | 8, in the table's order | `00449120`; `00422DB0`, `00422E10`; `008D3590`; `00479430`; `0043B190` |
+| 12.1 | `00563910`, `00627730` (database's lock) to `00501A80`, `0050F8E0`, `0044FA10`, `00505970`, `0050A350` (manager's lock); `0067FAD0` (manager's lock) to `006A08E0`, `006A07D0`, `00544850`, `00626F00` (database's lock) |
+| 12.2, in the table's order | `00441230`; `0061D100`, `0061D1B0`; `00817B30`, `006FE450` against `006FED60`; not in the original |
+| 12.3, in the table's order | `00487FD0`; `00474740`, `00472B40`; `004748F0`, `00472C80`, `00472DE0`; `006B82E0`, `004E2480`; `006B0DA0`; `008952B0`, `008947A0`; `008952B0`, `00896900` |
 
 ## 12. Second review
 
 On 2026-12-28 the fixes of parts 2 to 7 (`b64a6a6`) were read again and the rest of the code searched for more of the same kinds. All of
-the bugs below are fixed in `enhanced`. `master` was only read (at `7bc5f5f`) and still has those marked M. The original executable was not
-looked at for these, so no entry has an O; code that `master` has unchanged is probably the original's.
+the bugs below are fixed in `enhanced`. `master` (at `7bc5f5f`) and the original executable were only read. Each entry marked O was found in the
+original's own code, at the addresses in section 11.
 
 ### 12.1 Threads take locks in opposite orders
 
-- **In:** E M for the resource database against the managers; E only for the pairs with the scene graph's lock, which `enhanced` holds round
-  a loaded node's hooks (`SeRTTI.cpp`).
+- **In:** E M O for the resource database against the managers. E only where the scene graph's lock is held round a loaded node's hooks
+  (`SeRTTI.cpp`): `enhanced` added that, and the original's hooks run without it.
 - **Fault:** the render thread, registering a loaded package, holds `SlResourceDatabase::m_tMutex` and takes a manager's lock in the
   nodes' hooks. The main thread holds a manager's lock and takes the database's, for one every frame in `SeTrailManager::OnPostUpdate`
   (`SgNodeVapourTrail.cpp`), whose trails look up a texture. The same happens between the managers' locks, the graph's, the list of nodes to
@@ -353,9 +356,9 @@ looked at for these, so no entry has an O; code that `master` has unchanged is p
 
 | Where | In | Fault | Fixed |
 |---|---|---|---|
-| `SlRenderer.cpp` `TaskQueueAlloc` | E M | A thread that holds one of the locks of 12.1 waits for room in the full render ring, while the render thread needs that lock to go on. 4.2's fix did not cover it. | The command goes into a block of its own, as for the render thread. |
-| `SlParticleSystem.h` `SlInstanceParticleSystem::Lock` | E M | It takes a semaphore's two counts one after the other. Two threads doing so at once can get one each and wait for ever. | One thread at a time takes the two. |
-| `ResourceManager.cpp` `GetResourceEntry` | E M | The file thread searches `m_entries` from a loaded file's event while the main thread adds and erases entries. | A lock for that map. |
+| `SlRenderer.cpp` `TaskQueueAlloc` | E M O | A thread that holds one of the locks of 12.1 waits for room in the full render ring, while the render thread needs that lock to go on. 4.2's fix did not cover it. | The command goes into a block of its own, as for the render thread. |
+| `SlParticleSystem.h` `SlInstanceParticleSystem::Lock` | E M O | It takes a semaphore's two counts one after the other. Two threads doing so at once can get one each and wait for ever. | One thread at a time takes the two. |
+| `ResourceManager.cpp` `GetResourceEntry` | E M O | The file thread searches `m_entries` from a loaded file's event while the main thread adds and erases entries. | A lock for that map. |
 | `SeGlobalNodeStateDirtyFlags_v2.cpp` `DirtyGraph` | E | An omission in 4.1's fix: a graph change by another thread during a cache rebuild could be lost. | It is kept until the rebuild ends, like the other changes. |
 
 ### 12.3 Network
@@ -364,13 +367,13 @@ All need a hostile peer.
 
 | Where | In | Fault | Proof |
 |---|---|---|---|
-| `SumoNetPlay.cpp` `RecvReliablePreTurnMessage` | E M | 4-bit peer count (up to 15) into `m_preTurnPeers[12]`. | Run |
-| `SumoNetMatch.cpp` `OnNewPeer` | E M | `AddPeer` returns null with every slot taken, and the result is used. | Read |
-| `SumoNetMatch.cpp` `OnDeadPeer` | E M | A list without this machine or the host deletes a peer that `m_pMyPeer` or `m_pHostPeer` still points to. | Read |
-| `Racer.cpp` `OnNetMessage_ChangeNavLine` | E M | Racing line and point used as indexes unchecked. | Read |
-| `NetCollisionManager.cpp` `OnNetMessage_PhantomRacerCollision` | E M | A plain collision message is read as a weapon pod's, past its end; the listener is not tested for null. | Read |
-| `Race_GameType_PursuitMine.cpp`, `Race_GameType_PursuitSweeper.cpp` | E M | `m_mines[16]` and `m_impulses[16]` indexed by a message's value (0 to 255). | Read |
-| `Race_GameType_PursuitMine.cpp`, `Race_GameType_PursuitBarriers.cpp` | E M | The racer a message names is used without a null test. | Read |
+| `SumoNetPlay.cpp` `RecvReliablePreTurnMessage` | E M O | 4-bit peer count (up to 15) into `m_preTurnPeers[12]`. | Run |
+| `SumoNetMatch.cpp` `OnNewPeer` | E M O | `AddPeer` returns null with every slot taken, and the result is used. | Read |
+| `SumoNetMatch.cpp` `OnDeadPeer` | E M O | A list without this machine or the host makes `RemovePeer` set `m_pMyPeer` or `m_pHostPeer` to null, and `UpdatePeers` and others use them untested. | Read |
+| `Racer.cpp` `OnNetMessage_ChangeNavLine` | E M O | Racing line and point used as indexes unchecked. | Read |
+| `NetCollisionManager.cpp` `OnNetMessage_PhantomRacerCollision` | E M O | A plain collision message is read as a weapon pod's, past its end; the listener is not tested for null. | Read |
+| `Race_GameType_PursuitMine.cpp`, `Race_GameType_PursuitSweeper.cpp` | E M O | `m_mines[16]` and `m_impulses[16]` indexed by a message's value (0 to 255). | Read |
+| `Race_GameType_PursuitMine.cpp`, `Race_GameType_PursuitBarriers.cpp` | E M O | The racer a message names is used without a null test. | Read |
 
 **Fixed:** the values are checked and a bad message is dropped. This machine's and the host's peers are only marked as kicked; the match then ends as
 it did before. The packets are unchanged.
