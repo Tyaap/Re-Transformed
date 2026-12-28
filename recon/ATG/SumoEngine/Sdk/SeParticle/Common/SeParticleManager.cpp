@@ -163,6 +163,7 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 	const unsigned int endOthers = g_SeParticle_EndedUpdate != SeTickRate::g_slowUpdates ? 1u : 0u;
 	g_SeParticle_EndedUpdate = SeTickRate::g_slowUpdates;
 	const unsigned int bad = SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved;
+	SlSceneLock_Get().Lock();  // (a thread loading adds emitters to the systems with it held)
 	manager->m_activeLock.Lock();
 	for (unsigned int i = 0; i < manager->m_activeSystems.GetSize(); ++i)
 	{
@@ -245,6 +246,7 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 		}
 	}
 	manager->m_activeLock.Unlock();
+	SlSceneLock_Get().Unlock();
 	SlParticle_Platform::EndUpdate();
 	SlParticle_Platform::StartRenderPrepare();
 	manager->m_activeLock.Lock();
@@ -669,6 +671,8 @@ void SeParticleManager::OnEmitterSystemFound(SeGraphNode*)
 
 void SeParticleManager::DoFrameEndThreadSafeJobs()
 {
+	// not in the original: a thread loading adds emitters to the systems with the scene's lock held (SlSceneLock.h)
+	const SlMutexLock scene(SlSceneLock_Get());
 	if (m_flushSystems.m_uCount != 0)
 	{
 		m_locks[kFlushLock].Lock();

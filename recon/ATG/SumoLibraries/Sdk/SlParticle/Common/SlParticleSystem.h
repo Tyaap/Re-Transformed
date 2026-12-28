@@ -41,7 +41,7 @@ public:
 	};
 
 	void RemoveEmitter(SlInstanceParticleEmitter*);  // 0x0061E170 inline (SlParticle/Common/SlInstanceParticleSystem.inl)
-	void Lock() { m_semaphore.Wait(); m_semaphore.Wait(); }  // both counts of the semaphore taken. Name guessed
+	void Lock();  // both counts of the semaphore taken. Name guessed
 	void RemoveAffector(SlInstanceParticleAffector*);  // 0x0061BA30
 	void Unlock();  // 0x0061C800
 	void Shutdown();  // 0x0061C890

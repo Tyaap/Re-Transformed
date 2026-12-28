@@ -75,6 +75,12 @@ void SeSceneGraphCache_v2::DirtyGraph(const SeGraphNode* parent)
 		ms_tDirtyFlags.m_tGraph.SetBit(line);
 	}
 	ms_tDirtyFlags.m_uFlags |= 1;
+	// by another thread during a pass that moves the lines: the bit may go with the pass, so every line is looked at again
+	if (g_passThread != 0 && g_passThread != GetCurrentThreadId() && g_passMoves != 0)
+	{
+		const LateChange change = { 1, 0 };
+		g_lateChanges.push_back(change);
+	}
 }
 
 void SeSceneGraphCache_v2::DirtyState(const SeNodeBase* node, unsigned int flags)

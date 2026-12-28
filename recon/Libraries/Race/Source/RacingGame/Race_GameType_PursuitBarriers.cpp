@@ -403,7 +403,7 @@ void Race_GameTypePursuit::BarrierCollision(int racerIndex, int index)
 			ReleaseBarrier(index);
 			Racer* const racer = RaceHandler::GetCar(racerIndex);
 			PursuitRacerRecord& record = m_racerRecords[racerIndex];
-			if (!(record.m_timer > 0.0f))
+			if (racer != 0 && !(record.m_timer > 0.0f))  // not in the original: the null test
 			{
 				if ((racer->m_statusController.m_activeStatusMask & status_Shield) == 0)
 				{

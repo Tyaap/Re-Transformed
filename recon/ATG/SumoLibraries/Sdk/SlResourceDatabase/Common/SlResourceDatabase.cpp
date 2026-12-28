@@ -4,6 +4,7 @@
 #include "SlResourceFile.h"
 #include "Libraries/DataConvert/Common/DataConvert.h"
 #include "SlCore/Common/SlMutex.h"
+#include "SlCore/Common/SlSceneLock.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SlRender/Common/SlResourceCounter.h"
 #include "SlRender/Common/SlTexture.h"
@@ -281,6 +282,8 @@ void SlResourceDatabase_UnregisterData(void* data, unsigned int size, void* seco
 		while (chunk != end)
 		{
 			::SlResourceChunk* const relocs = reinterpret_cast<::SlResourceChunk*>(reinterpret_cast<char*>(chunk) + chunk->m_size);
+			// not in the original: a handler uses the scene, whose lock comes first (SlSceneLock.h)
+			const SlMutexLock scene(SlSceneLock_Get());
 			SlResourceDatabase::m_tMutex.Lock();
 			SlResourceHandlerMap& handlers = SlResourceDatabase::m_pUnregisterHandlers->m_map;
 			const std::pair<SlResourceHandlerMap::iterator, SlResourceHandlerMap::iterator> range = handlers.equal_range(chunk->m_type);
@@ -320,6 +323,7 @@ void SlResourceDatabase_UnregisterData(void* data, unsigned int size, void* seco
 		{
 			return;
 		}
+		const SlMutexLock scene(SlSceneLock_Get());
 		SlResourceDatabase::m_tMutex.Lock();
 		for (SlResourceSyncHandler* handler = SlResourceDatabase::ms_pSyncHandlers; handler != 0; handler = handler->m_pNext)
 		{
@@ -412,6 +416,8 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 			do
 			{
 				::SlResourceChunk* const relocs = reinterpret_cast<::SlResourceChunk*>(reinterpret_cast<char*>(chunk) + chunk->m_size);
+				// not in the original: a handler uses the scene, whose lock comes first (SlSceneLock.h)
+				const SlMutexLock scene(SlSceneLock_Get());
 				SlResourceDatabase::m_tMutex.Lock();
 				SlResourceHandlerMap& handlers = SlResourceDatabase::m_pRegisterHandlers->m_map;
 				const std::pair<SlResourceHandlerMap::iterator, SlResourceHandlerMap::iterator> range = handlers.equal_range(chunk->m_type);
@@ -548,6 +554,7 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 		{
 			return 0;
 		}
+		const SlMutexLock scene(SlSceneLock_Get());
 		SlResourceDatabase::m_tMutex.Lock();
 		for (SlResourceSyncHandler* handler = SlResourceDatabase::ms_pSyncHandlers; handler != 0; handler = handler->m_pNext)
 		{

@@ -434,6 +434,11 @@ void NetCollisionManager::OnNetMessage_PhantomRacerCollision(NetMessage_RacerCol
 	{
 	case NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON_POD:
 	{
+		// not in the original: the tests (only the pod's own message has a weapon)
+		if (object->m_pListener == 0 || message->m_type != RaceNetMessageFactory::kMessage_RacerWeaponPodCollision)
+		{
+			break;
+		}
 		WeaponPodInstanceNode* const pod = static_cast<WeaponPodCollisionListener*>(object->m_pListener)->m_pPod;
 		const NetMessage_RacerWeaponPodCollision* const podMessage = static_cast<NetMessage_RacerWeaponPodCollision*>(message);
 		const unsigned __int64 high = static_cast<unsigned int>(podMessage->m_weaponCount);
@@ -451,8 +456,14 @@ void NetCollisionManager::OnNetMessage_PhantomRacerCollision(NetMessage_RacerCol
 		break;
 	}
 	case NetCollidable::NET_COLLIDABLE_PHANTOM_TRIGGER:
-		static_cast<TriggerPhantomCollisionListener*>(object->m_pListener)->m_pObject->SendTransformMessages(racer);
+	{
+		const TriggerPhantomCollisionListener* const listener = static_cast<TriggerPhantomCollisionListener*>(object->m_pListener);
+		if (listener != 0 && listener->m_pObject != 0)  // not in the original: the tests
+		{
+			listener->m_pObject->SendTransformMessages(racer);
+		}
 		break;
+	}
 	}
 }
 

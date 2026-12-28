@@ -50,7 +50,7 @@ const unsigned int kSeTArray_BorrowedStorage = 0x20000;                    // in
 // flags 0x2107 (current and edit), no id (-1), a zero reference count (set atomically), no name.
 
 int SeNodeBase::ms_SystemIsInEditMode = 0;  // 0x00BC3D04
-SlMutex g_SeNodeBase_ResolveLock;  // 0x00BC3D08
+SlSceneLock g_SeNodeBase_ResolveLock;  // 0x00BC3D08
 unsigned int g_SeProject_TypeHash = FnvHashString("SeProject");  // 0x00BC3D24
 
 char g_SeNodeBase_NameStamp[kStampLength] = { 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a' };  // 0x00AF0034
@@ -512,16 +512,18 @@ void SeNodeBase_RemoveUnresolved(SeNodeBase* node)
 // under the node lock, the unresolved nodes (a Se_TPointerArray: count, capacity, growth
 // step 1, the nodes) are offered their resolve from the last; one that resolves (1) leaves the array (the
 // last element takes its place) and loses its unresolved flag (0x10000000); the pass repeats while any
-// resolved.
+// resolved. Not in the original: the lock (the whole scene's now) is let go after each node, or the main thread would
+// wait for the whole pass; the array is read again with it, as another thread may have taken nodes out meanwhile.
 void SeNodeBase::ResolveNodes()
 {
-	const SlMutexLock lock(g_SeNodeBase_ResolveLock);
-	unsigned int count = g_SeNodeBase_Unresolved.GetSize();
-	SeNodeBase** nodes = g_SeNodeBase_Unresolved.m_ppItems;
 	int resolved;
 	do
 	{
-		int i = static_cast<int>(count) - 1;
+		int i = 0;
+		{
+			const SlMutexLock lock(g_SeNodeBase_ResolveLock);
+			i = static_cast<int>(g_SeNodeBase_Unresolved.GetSize()) - 1;
+		}
 		resolved = 0;
 		if (i < 0)
 		{
@@ -529,12 +531,16 @@ void SeNodeBase::ResolveNodes()
 		}
 		do
 		{
-			SeNodeBase* const node = nodes[i];
+			const SlMutexLock lock(g_SeNodeBase_ResolveLock);
+			const int last = static_cast<int>(g_SeNodeBase_Unresolved.GetSize()) - 1;
+			if (i > last)
+			{
+				i = last;
+			}
+			SeNodeBase* const node = i >= 0 ? g_SeNodeBase_Unresolved.m_ppItems[i] : 0;
 			if (node != 0)
 			{
 				const int result = node->OnPostLoadResolve();
-				count = g_SeNodeBase_Unresolved.GetSize();
-				nodes = g_SeNodeBase_Unresolved.m_ppItems;
 				if (result == 1)
 				{
 					int index = -1;
@@ -560,8 +566,6 @@ void SeNodeBase::ResolveNodes()
 						node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_NeedsToBeResolved);
 					}
 					resolved = 1;
-					count = g_SeNodeBase_Unresolved.GetSize();
-					nodes = g_SeNodeBase_Unresolved.m_ppItems;
 				}
 			}
 			--i;

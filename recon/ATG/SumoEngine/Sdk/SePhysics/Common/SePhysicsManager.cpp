@@ -12,6 +12,7 @@
 #include "SlPhysics/Common/SlCollisionWorld.h"
 #include "SePhysicsManager.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlCore/Common/SlSceneLock.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 #include "SeCore/Common/SeNodeBase.inl"
@@ -87,16 +88,19 @@ void SePhysicsManager::OnPreUpdate()
 	{
 		return;
 	}
+	const SlMutexLock scene(SlSceneLock_Get());  // before the physics manager's (SlSceneLock.h)
 	m_pPhysicsManager->m_stepLength = SeTickRate::Dt();
 	m_pPhysicsManager->BeginTicks(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
 }
 
-// Not in the original: one tick's physics step (SeApp::RunTickGroupFrame).
+// Not in the original: one tick's physics step (SeApp::RunTickGroupFrame). The step's callbacks use the scene, whose
+// lock comes before the physics manager's (SlSceneLock.h).
 void SePhysicsManager_Tick()
 {
 	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
 	if (manager != 0 && manager->m_pPhysicsManager != 0)
 	{
+		const SlMutexLock scene(SlSceneLock_Get());
 		manager->m_pPhysicsManager->Tick();
 	}
 }
@@ -107,6 +111,7 @@ void SePhysicsManager_EndTicks()
 	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
 	if (manager != 0 && manager->m_pPhysicsManager != 0)
 	{
+		const SlMutexLock scene(SlSceneLock_Get());
 		manager->m_pPhysicsManager->EndTicks();
 	}
 	SlPhysicsManager::UpdateConnection();

@@ -459,6 +459,11 @@ namespace SumoNet
 	{
 		const unsigned int parity = packet.Read(1);
 		const unsigned int count = packet.Read(4);
+		if (count > sizeof(m_preTurnPeers) / sizeof(m_preTurnPeers[0]))  // not in the original: the 4 bits hold up to 15
+		{
+			packet.Discard();
+			return;
+		}
 		const StateType state = m_state;
 		if (state == StateType_Joined || state == StateType_PostTurn)
 		{

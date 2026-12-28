@@ -21,6 +21,19 @@ namespace
 	const float kBoundsEmptyMax = -10000000.0f;
 }
 
+namespace
+{
+	// not in the original: two threads locking a system at once could take one count each and wait for ever
+	SlMutex g_SlInstanceParticleSystem_LockingLock;
+}
+
+void SlInstanceParticleSystem::Lock()
+{
+	const SlMutexLock lock(g_SlInstanceParticleSystem_LockingLock);
+	m_semaphore.Wait();
+	m_semaphore.Wait();
+}
+
 // the semaphore's two counts given back
 void SlInstanceParticleSystem::Unlock()
 {

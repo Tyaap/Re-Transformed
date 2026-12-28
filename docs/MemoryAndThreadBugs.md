@@ -2,6 +2,7 @@
 
 Review of the game code in `recon/` on `enhanced` at `a8a3535`, finished 2026-12-27. **Parts 2 to 7 are now fixed in `enhanced`**;
 each part says how. `master` keeps the original's bugs on purpose, so there they are still open (except the one marked Fixed in part 7).
+A second review on 2026-12-28 found the bugs of [part 12](#12-second-review); they are fixed in `enhanced` too.
 The faults are described as they were at `a8a3535`, with that commit's line numbers.
 
 Every entry was read by hand in the code, with its callers and array sizes. The **Proof** column says how far that went:
@@ -42,6 +43,7 @@ differently, are:
 9. [Checked and rejected](#9-checked-and-rejected)
 10. [How the review was done](#10-how-the-review-was-done)
 11. [Addresses in the original](#11-addresses-in-the-original)
+12. [Second review](#12-second-review)
 
 ## 1. How the fixes were tested
 
@@ -326,3 +328,58 @@ Where each entry was found in the original executable.
 | 6.11 to 6.13 | `0077E400`; `00767450`, `006A7F30`; `0073EEF0`, `0073F0D0` |
 | 7, in the table's order | `00605610`; `00415720`, `00415AD0`; `004382F0`; `006073C0`; `00617B30`, `00617CE0`, `00616A20`; `0047B340`; `004856C0`, `00484E70`; `00746180`, `00746200`, `0083FD20`, `0087FA60`, `0087FC60` |
 | 8, in the table's order | `00449120`; `00422DB0`, `00422E10`; `008D3590`; `00479430`; `0043B190` |
+
+## 12. Second review
+
+On 2026-12-28 the fixes of parts 2 to 7 (`b64a6a6`) were read again and the rest of the code searched for more of the same kinds. All of
+the bugs below are fixed in `enhanced`. `master` was only read (at `7bc5f5f`) and still has those marked M. The original executable was not
+looked at for these, so no entry has an O; code that `master` has unchanged is probably the original's.
+
+### 12.1 Threads take locks in opposite orders
+
+- **In:** E M for the resource database against the managers; E only for the pairs with the scene graph's lock, which `enhanced` holds round
+  a loaded node's hooks (`SeRTTI.cpp`).
+- **Fault:** the render thread, registering a loaded package, holds `SlResourceDatabase::m_tMutex` and takes a manager's lock in the
+  nodes' hooks. The main thread holds a manager's lock and takes the database's, for one every frame in `SeTrailManager::OnPostUpdate`
+  (`SgNodeVapourTrail.cpp`), whose trails look up a texture. The same happens between the managers' locks, the graph's, the list of nodes to
+  resolve, the limbo and the physics manager's.
+- **Effect:** each thread waits for the other for ever: a freeze while something loads. Not seen happening. The rare freeze at a race's end that
+  is still unexplained would look like this, but nothing links the two.
+- **Proof:** a test build that notes which locks each thread holds as it takes another recorded both orders in ordinary races.
+- **Fixed:** the managers, the graph, the resolve list and the limbo share one lock (`SlSceneLock.h`), taken before the physics manager's
+  and the database's. The same test build finds no opposite orders in a race, a split screen race or the menus.
+
+### 12.2 Other thread faults (Read)
+
+| Where | In | Fault | Fixed |
+|---|---|---|---|
+| `SlRenderer.cpp` `TaskQueueAlloc` | E M | A thread that holds one of the locks of 12.1 waits for room in the full render ring, while the render thread needs that lock to go on. 4.2's fix did not cover it. | The command goes into a block of its own, as for the render thread. |
+| `SlParticleSystem.h` `SlInstanceParticleSystem::Lock` | E M | It takes a semaphore's two counts one after the other. Two threads doing so at once can get one each and wait for ever. | One thread at a time takes the two. |
+| `ResourceManager.cpp` `GetResourceEntry` | E M | The file thread searches `m_entries` from a loaded file's event while the main thread adds and erases entries. | A lock for that map. |
+| `SeGlobalNodeStateDirtyFlags_v2.cpp` `DirtyGraph` | E | An omission in 4.1's fix: a graph change by another thread during a cache rebuild could be lost. | It is kept until the rebuild ends, like the other changes. |
+
+### 12.3 Network
+
+All need a hostile peer.
+
+| Where | In | Fault | Proof |
+|---|---|---|---|
+| `SumoNetPlay.cpp` `RecvReliablePreTurnMessage` | E M | 4-bit peer count (up to 15) into `m_preTurnPeers[12]`. | Run |
+| `SumoNetMatch.cpp` `OnNewPeer` | E M | `AddPeer` returns null with every slot taken, and the result is used. | Read |
+| `SumoNetMatch.cpp` `OnDeadPeer` | E M | A list without this machine or the host deletes a peer that `m_pMyPeer` or `m_pHostPeer` still points to. | Read |
+| `Racer.cpp` `OnNetMessage_ChangeNavLine` | E M | Racing line and point used as indexes unchecked. | Read |
+| `NetCollisionManager.cpp` `OnNetMessage_PhantomRacerCollision` | E M | A plain collision message is read as a weapon pod's, past its end; the listener is not tested for null. | Read |
+| `Race_GameType_PursuitMine.cpp`, `Race_GameType_PursuitSweeper.cpp` | E M | `m_mines[16]` and `m_impulses[16]` indexed by a message's value (0 to 255). | Read |
+| `Race_GameType_PursuitMine.cpp`, `Race_GameType_PursuitBarriers.cpp` | E M | The racer a message names is used without a null test. | Read |
+
+**Fixed:** the values are checked and a bad message is dropped. This machine's and the host's peers are only marked as kicked; the match then ends as
+it did before. The packets are unchanged.
+
+### 12.4 How the second review was tested
+
+- Both builds, x86 and x64, compile. The menus, a gate event, two Pursuit events, Capture the Chao and races with one, two and four players ran without a crash or hang.
+- The AddressSanitizer inputs of section 10 pass again, except that the server's function still cannot run to its end without Steam. The new
+  pre-turn input is accepted without the fix and refused with it.
+- Speed is unchanged (x86, one race, two runs each: 182.0 and 178.6 frames a second before, 181.6 and 177.3 after).
+- **Not tested:** an online session, and the faults of 12.2 being provoked.
+- **Still open:** nothing starts a party in the source, but its packets (`SumoNetParty.cpp`) have similar unchecked values.

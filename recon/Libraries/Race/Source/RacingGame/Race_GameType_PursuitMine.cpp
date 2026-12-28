@@ -149,13 +149,14 @@ void Race_GameTypePursuit::GetOrientationAtTrackPos(SlSimdMath::SlVector4* posit
 // explodes either way
 void Race_GameTypePursuit::MineCollisionRacer(int racerIndex, int index)
 {
-	if (m_vehicle.m_deathState != 0)
+	Racer* const racer = RaceHandler::GetCar(racerIndex);
+	// not in the original: the tests of the mine and the racer, which a message names
+	if (m_vehicle.m_deathState != 0 || static_cast<unsigned int>(index) >= kNumMines || racer == 0)
 	{
 		return;
 	}
 	if ((m_mines[index].m_playState & kMineFlag_Live) != 0)
 	{
-		Racer* const racer = RaceHandler::GetCar(racerIndex);
 		if (!(m_racerRecords[racerIndex].m_timer > 0.0f))
 		{
 			if ((racer->m_statusController.m_activeStatusMask & status_Shield) == 0)

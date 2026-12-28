@@ -4,6 +4,7 @@
 #include "SeAudio_Wwise/Common/SeGameResult.h"
 #include "SeManagerBaseTypes.h"
 #include "SeNodeBase.h"
+#include "SlCore/Common/SlSceneLock.h"
 
 class SE_RTTI;
 class SeAttribute;
@@ -81,8 +82,8 @@ public:
 	SeManagerBase* m_pNextManager; // +0x58
 	mutable int m_definitionWalks; // +0x5C
 	mutable int m_instanceWalks; // +0x60
-	SlMutex m_definitionLock; // +0x64
-	SlMutex m_instanceLock; // +0x80
+	SlSceneLock m_definitionLock; // +0x64 (each a lock of its own in the original)
+	SlSceneLock m_instanceLock; // +0x80
 	SeManagedNodeMap* m_pDefinitions; // +0x9C
 	SeManagedNodeMap* m_pInstances; // +0xA0
 	float m_version; // +0xA4

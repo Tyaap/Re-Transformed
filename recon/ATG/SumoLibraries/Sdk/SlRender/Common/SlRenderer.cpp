@@ -15,6 +15,7 @@
 #include "SlRender/PcDx9/SlRenderDevice.h"
 #include "SlRenderCommand.h"
 #include "SlCore/Common/SlMutex.h"
+#include "SlCore/Common/SlSceneLock.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlRendererStatics.h"
 #include "SlDisplay.h"
@@ -352,15 +353,16 @@ __int64 g_SlRenderer_ringWaitTicks = 0;
 
 namespace
 {
-	// Not in the original: a command the render thread queued with the ring full. It cannot wait for room (only it
-	// frees any), so the command goes into a block of its own, run in its turn.
+	// Not in the original: a command queued with the ring full by the render thread, or by a thread that holds the
+	// scene's lock. Neither can wait for room (only the render thread frees any, and the command it is on may want that
+	// lock), so the command goes into a block of its own, run in its turn.
 	struct RenderOverflow
 	{
 		RenderOverflow* m_pNext;
 		unsigned int m_turn;  // the commands to run before it, counted as ms_uiRenderTaskRead counts them
 	};
 	const unsigned int kRenderOverflowHeader = 32;  // (the command stays 16-aligned)
-	RenderOverflow* g_SlRenderer_overflow;  // the render thread's alone, the first to run first
+	RenderOverflow* g_SlRenderer_overflow;  // the first to run first (changed under the command lock; only the render thread takes any out)
 	volatile unsigned int g_SlRenderer_allocated;  // the commands given room so far (under the command lock)
 }
 
@@ -425,6 +427,12 @@ static void SlRenderer_WaitRing(unsigned int size)
 	g_SlRenderer_ringWaitTicks += end.QuadPart - start.QuadPart;
 }
 
+static bool SlRenderer_HoldsSceneLock()
+{
+	const CRITICAL_SECTION* const section = SlSceneLock_Get().Section();
+	return section->OwningThread == reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(GetCurrentThreadId()));
+}
+
 static void* SlRenderer_AllocOverflow(unsigned int size)
 {
 	RenderOverflow* const block = static_cast<RenderOverflow*>(_aligned_malloc(kRenderOverflowHeader + size, 16));
@@ -446,7 +454,7 @@ void* SlRenderer::TaskQueueAlloc(unsigned int size)
 	{
 		if (SlRenderer_RingFull(size))
 		{
-			if (g_tlsThreadLocalStorage.m_threadType == 2)
+			if (g_tlsThreadLocalStorage.m_threadType == 2 || SlRenderer_HoldsSceneLock())
 			{
 				return SlRenderer_AllocOverflow(size);
 			}
@@ -549,6 +557,7 @@ unsigned int SlRenderer::RenderThread(void*)
 			RenderOverflow* const overflow = g_SlRenderer_overflow != 0 && g_SlRenderer_overflow->m_turn == SlRenderer::ms_uiRenderTaskRead ? g_SlRenderer_overflow : 0;
 			if (overflow != 0)
 			{
+				const SlMutexLock lock(SlRenderer::ms_tTaskMutex);  // (another thread may be adding one)
 				g_SlRenderer_overflow = overflow->m_pNext;
 			}
 			const SlRenderCommand* const command = reinterpret_cast<const SlRenderCommand*>(overflow != 0 ?

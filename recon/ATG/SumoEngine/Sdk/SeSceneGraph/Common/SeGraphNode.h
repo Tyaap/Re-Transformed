@@ -3,7 +3,7 @@
 #include "SeGraphNodeRenderMask.h"
 #include "SeGraphNodeVisit.h"
 #include "SeCore/Common/SePtr.h"
-#include "SlCore/Common/SlMutex.h"
+#include "SlCore/Common/SlSceneLock.h"
 #include "SeSceneGraphCache.h"
 #include "SeCore/Common/SeManagedNode.h"
 
@@ -57,7 +57,7 @@ public:
 	void TraverseDepthFirst(SeGraphNode*, void (SeGraphNode::*)());  // 0x00566D90
 	int Traverse(SeGraphNodeRenderMaskVisitor& visitor, bool siblings);  // 0x00567020
 	bool VisitDecendantsThatDeriveFrom(const SE_RTTI& type, SeGraphNodeFindVisitor& visitor, SeGraphNode* node);  // 0x00542790
-	static SlMutex m_ClassMutex;
+	static SlSceneLock m_ClassMutex;
 	static SePtr<SeGraphNode> ms_EmptyParent;
 	void SignalDirty()  // 0x00567080
 	{

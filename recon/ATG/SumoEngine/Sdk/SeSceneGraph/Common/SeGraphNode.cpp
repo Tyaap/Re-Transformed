@@ -49,7 +49,7 @@ SlStringT<char> g_SaveableName("Saveable");  // 0x00BC42B0
 
 // The class mutex and the parent of a node whose parent is
 // not resolved yet (always empty).
-SlMutex SeGraphNode::m_ClassMutex;  // 0x00BC4270
+SlSceneLock SeGraphNode::m_ClassMutex;  // 0x00BC4270
 SePtr<SeGraphNode> SeGraphNode::ms_EmptyParent;
 
 void SeGraphNode::OnDelete()

@@ -331,7 +331,8 @@ void Race_GameTypePursuit::TriggerImpulse(SlSimdMath::SlVector4& position, float
 // health and is slowed (a shield takes the hit instead). The impulse is stopped either way.
 void Race_GameTypePursuit::ImpulseCollisionRacer(int racer, int index)
 {
-	if (m_vehicle.m_deathState != 0)
+	// not in the original: the test of the impulse, which a message names
+	if (m_vehicle.m_deathState != 0 || static_cast<unsigned int>(index) >= sizeof(m_impulses) / sizeof(m_impulses[0]))
 	{
 		return;
 	}

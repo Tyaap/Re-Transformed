@@ -3269,9 +3269,15 @@ void Racer::SendNetMessage_ChangeNavLine(Siff::NavData::NavRacingLine* line, int
 void Racer::OnNetMessage_ChangeNavLine(NetMessage_ChangeNavLine* message)
 {
 	const int index = message->GetNavLineIndex();
-	Siff::NavData::NavRacingLine* const line = &Siff::NavData::Navigation::s_pNavigation->m_pRacingLines[index];
 	const int point = message->GetLinePoint();
-	if (line == 0)
+	const Siff::NavData::Navigation* const navigation = Siff::NavData::Navigation::s_pNavigation;
+	// not in the original: the tests of the line and the point
+	if (navigation == 0 || index < 0 || index >= static_cast<int>(navigation->m_lineCount))
+	{
+		return;
+	}
+	Siff::NavData::NavRacingLine* const line = &navigation->m_pRacingLines[index];
+	if (point < 0 || point >= static_cast<int>(line->m_count))
 	{
 		return;
 	}

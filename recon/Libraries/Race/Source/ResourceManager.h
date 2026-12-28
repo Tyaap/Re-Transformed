@@ -78,6 +78,9 @@ public:
 	ResourceEntryMap m_entries; // +0x04 (0x10 bytes)
 	std::vector<MemoryResidentPackFile*> m_packs; // +0x14
 	SlMutex m_lock; // +0x24
+	// Not in the original: held round each change of m_entries, and its search by the file thread (a loaded file's event),
+	// which cannot take m_lock: that is held while waiting for the file thread's jobs
+	SlMutex m_entriesLock;
 };
 
 extern ResourceManager* g_pResourceManager;  // 0x00BD0CF4

@@ -248,7 +248,10 @@ void ResourceManager::UnloadResource(const SlStringT<char>& name)
 			{
 				(this->*s_unloadFuncs[entry->m_type])(entry);
 			}
-			m_entries.erase(found);
+			{
+				const SlMutexLock lock(m_entriesLock);
+				m_entries.erase(found);
+			}
 			entry->~ResourceDataBaseEntry();
 			::operator delete(entry);
 		}
@@ -302,6 +305,7 @@ ResourceDataBaseEntry* ResourceManager::GetResourceEntry(const SlStringT<char>& 
 		relative = text + rootLength;
 	}
 	const unsigned int hash = relative.GetHash();
+	const SlMutexLock lock(m_entriesLock);
 	const ResourceEntryMap::iterator found = m_entries.find(hash);
 	return found != m_entries.end() ? found->second : 0;
 }
@@ -445,7 +449,10 @@ unsigned int ResourceManager::InternalLoadResource(const SlStringT<char>& name, 
 		entry->m_hash = hash;
 		if (entry->m_type != eResourceType_None)
 		{
-			m_entries.insert(ResourceEntryMap::value_type(hash, entry));
+			{
+				const SlMutexLock lock(m_entriesLock);
+				m_entries.insert(ResourceEntryMap::value_type(hash, entry));
+			}
 			(this->*s_loadFuncs[entry->m_type])(entry, async);
 			SlDebugPrintf(SlDebugLevel_Info, "-> ResourceManager::LoadResource() - %s (%08x)", path.AsChar(), entry->m_hash);
 		}

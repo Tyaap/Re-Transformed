@@ -1415,6 +1415,10 @@ namespace SumoNet
 				else
 				{
 					peer = AddPeer();
+					if (peer == 0)  // not in the original: the host's list can name more peers than there are slots
+					{
+						return;
+					}
 					peer->m_address.m_valid = address.m_valid;
 					peer->m_address.m_id.m_steamId = address.m_id.m_steamId;
 					peer->SetId(id);
@@ -1432,11 +1436,17 @@ namespace SumoNet
 		}
 	}
 
-	// a peer removed from the peer list: its peer (by the id's machine part) dropped
+	// a peer removed from the peer list: its peer (by the id's machine part) dropped. Not in the original: my peer and the
+	// host's (this machine dropped by the host) are only marked and stay until Update ends the match, as the
+	// packet being read and the game use both without a test.
 	void NetMatch::OnDeadPeer(const SumoNet::NetId& id)
 	{
 		SumoNet::NetMatchPeer* const peer = GetPeer(id);
-		if (peer != 0)
+		if (peer != 0 && (peer == m_pMyPeer || peer == m_pHostPeer))
+		{
+			peer->m_status = SumoNet::NetMatchPeer::kStatus_Kicked;
+		}
+		else if (peer != 0)
 		{
 			RemovePeer(peer);
 		}
