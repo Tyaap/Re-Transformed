@@ -555,6 +555,20 @@ void cWorldTourChapterSelect_PlayTrophyIdle(unsigned int chapter)
 	g_cWorldTourChapterSelect_GlassStates[chapter] = idle;
 }
 
+// not in the original: the front end's package is about to go, and the animations held here with it (the next trophy
+// upgrade stopped the last session's, writing into freed memory)
+void cWorldTourChapterSelect_ForgetAnimations()
+{
+	for (unsigned int chapter = 0; chapter < 6; ++chapter)
+	{
+		g_cWorldTourChapterSelect_TrophyStreams[chapter].m_pStream = 0;
+	}
+	g_cWorldTourChapterSelect_UpgradeAnimation.m_pStream = 0;
+	g_cWorldTourChapterSelect_TrophyToAnimation.m_pStream = 0;
+	g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream = 0;
+	g_cWorldTourChapterSelect_GalaxyAnimation.m_pStream = 0;
+}
+
 // the chapter trophy's upgrade: the island's upgrade animation, the trophy's change from its
 // glass state (the matching "...to" animation, "glassto" without one) and the chapter camera
 void cWorldTourChapterSelect::PlayUnlockAnimations(unsigned int chapter, bool flag)

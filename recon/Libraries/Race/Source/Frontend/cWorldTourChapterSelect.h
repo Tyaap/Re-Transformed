@@ -39,3 +39,4 @@ public:
 };
 
 bool cWorldTourChapterSelect_UpdateTrophyUnlock();  // 0x008BADD0
+void cWorldTourChapterSelect_ForgetAnimations();  // not in the original

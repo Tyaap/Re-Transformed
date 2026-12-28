@@ -304,20 +304,25 @@ namespace SumoNet
 		{
 			// the lobby's owner is the match's host
 			const CSteamID owner = SteamMatchmaking()->GetLobbyOwner(CSteamID(m_lobby.m_lobbyId));
-			if (m_pMatch->m_pHostPeer->m_address.m_id.m_steamId != owner.ConvertToUint64())
+			SumoNet::NetMatch* const match = m_pMatch;
+			if (match->m_pHostPeer != 0 && match->m_pHostPeer->m_address.m_id.m_steamId != owner.ConvertToUint64())  // not in the original: the test for no host
 			{
 				NetAddr address;
 				address.m_valid = 1;
 				address.m_id.m_steamId = owner.ConvertToUint64();
-				RaceNetDebugPrintf("STEAM HOST MIGRATION!!!! (%016llx)\n", address.m_id.m_steamId);
-				SumoNet::NetMatch* const match = m_pMatch;
 				NetMatchPeer* const peer = match->GetPeer(address);
-				if (peer == match->m_pMyPeer)
+				// not in the original: the test (an owner that is no peer of the match, still joining it, or nobody once Steam
+				// has lost the lobby, does not become the host; the old host times out if no other owner comes)
+				if (peer != 0)
 				{
-					RaceNetDebugPrintf("Im the host!\n");
-					BecomeHost();
+					RaceNetDebugPrintf("STEAM HOST MIGRATION!!!! (%016llx)\n", address.m_id.m_steamId);
+					if (peer == match->m_pMyPeer)
+					{
+						RaceNetDebugPrintf("Im the host!\n");
+						BecomeHost();
+					}
+					match->OnHostChanged(peer, false);
 				}
-				m_pMatch->OnHostChanged(peer, false);
 			}
 			if (m_hosting)
 			{

@@ -404,6 +404,11 @@ int SeParticleSystemSceneTask::Is(unsigned int id)
 
 void SeDefinitionParticleSystemNode::OnDelete()
 {
+	// not in the original: out of the manager's queue first
+	if (SeParticleManager::ms_pSE_RTTI_SINGLETON != 0)
+	{
+		SeParticleManager::ms_pSE_RTTI_SINGLETON->ForgetStyleChanges(this);
+	}
 	if (m_pSystem != 0)
 	{
 		m_pSystem->Shutdown();
@@ -832,6 +837,11 @@ void SeInstanceParticleSystemNode::OnDelete()
 {
 	if (m_pSystem != 0)
 	{
+		// not in the original: out of the manager's queues first
+		if (SeParticleManager::ms_pSE_RTTI_SINGLETON != 0)
+		{
+			SeParticleManager::ms_pSE_RTTI_SINGLETON->ForgetSystem(m_pSystem);
+		}
 		m_pSystem->Shutdown();
 		SlInstanceParticleSystem* const system = m_pSystem;
 		if (system != 0)

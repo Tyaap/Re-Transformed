@@ -161,8 +161,8 @@ namespace SumoNet
 
 	void NetPacketManager::UpdateCallbacks()
 	{
-		const int count = m_peers.GetCount();
-		for (int i = 0; i < count; ++i)
+		// not in the original: the count read each time (a callback can remove a peer)
+		for (int i = 0; i < m_peers.GetCount(); ++i)
 		{
 			m_peers[i].NetReliableInManager::UpdateCallbacks();
 		}

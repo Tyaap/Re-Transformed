@@ -348,6 +348,10 @@ float NormRot(float angle)
 unsigned int PursuitVehicle::CalcBadnikHealthLevel()
 {
 	const unsigned int health = m_health;
+	if (health == 0)  // not in the original: the test (a reset before the round's health is known gives 0 / 0, which has no level)
+	{
+		return 0;
+	}
 	float fraction = static_cast<float>(health - m_damage) / static_cast<float>(health);
 	if (!(fraction < 0.0f))
 	{
@@ -1282,6 +1286,9 @@ PursuitVehicle::PursuitVehicle()
 	m_position = g_SlVector4_Zero;
 	m_dRCMode = 0;
 	m_pUI = 0;
+	// not in the original: the mode resets the vehicle, which works out its level from these, before the tuning sets them
+	m_health = 0;
+	m_numLevels = 0;
 	m_sound = static_cast<SeAudio_Wwise_Event_InstanceNode*>(0);
 }
 

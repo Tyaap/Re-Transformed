@@ -379,6 +379,10 @@ void Race_GameTypeOvertake::RaceEventInterface(int racerIndex, int event, int, v
 		return;
 	}
 	const int score = racer->m_pRacerStats->m_score;
+	if (static_cast<unsigned int>(score) >= sizeof(m_sequence) / sizeof(m_sequence[0]))  // not in the original: the test
+	{
+		return;
+	}
 	const int bonus = m_sequence[score].m_bonusTime;
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
@@ -479,7 +483,10 @@ void Race_GameTypeOvertake::ModeUpdate(float dt)
 		}
 		if (!waiting)
 		{
-			AddTime(i, m_sequence[score].m_targetTime);
+			if (static_cast<unsigned int>(score) < sizeof(m_sequence) / sizeof(m_sequence[0]))  // not in the original: the test
+			{
+				AddTime(i, m_sequence[score].m_targetTime);
+			}
 			racer->m_pRacerStats->m_score = score + 1;
 			const char* text;
 			if (m_crashFlags[i] == 0)
@@ -1029,7 +1036,7 @@ void Race_GameTypeOvertake::SetupFromDatabase(ExcelData* data)
 		WaveSequenceEntry* entry = m_sequence;
 		do
 		{
-			if (*cursor == 0)
+			if (*cursor == 0 || entry == m_sequence + sizeof(m_sequence) / sizeof(m_sequence[0]))  // not in the original: the second test
 			{
 				break;
 			}
@@ -1067,7 +1074,7 @@ void Race_GameTypeOvertake::SetupFromDatabase(ExcelData* data)
 		WaveSequenceEntry* entry = m_sequence;
 		do
 		{
-			if (*cursor == 0)
+			if (*cursor == 0 || entry == m_sequence + sizeof(m_sequence) / sizeof(m_sequence[0]))  // not in the original: the second test
 			{
 				break;
 			}

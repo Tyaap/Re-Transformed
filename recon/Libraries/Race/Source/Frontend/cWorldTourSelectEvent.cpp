@@ -348,6 +348,13 @@ void cWorldTourSelectEvent::PlayCameraZoom(bool zoomIn)
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayNavigationZoomAnimation(zoomIn);
 }
 
+// not in the original: the front end's package is about to go, and the padlock's animation with it (the World Tour
+// screen after the next race stopped the last session's, writing into freed memory)
+void cWorldTourSelectEvent_ForgetAnimations()
+{
+	g_cWorldTourSelectEvent_PadlockAnimation.m_pStream = 0;
+}
+
 void cWorldTourSelectEvent::PlayUnlockAnimations(unsigned int node)
 {
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourSelectEvent_PadlockAnimation, "se_animator_unlocklarge", "idle02", true, true);

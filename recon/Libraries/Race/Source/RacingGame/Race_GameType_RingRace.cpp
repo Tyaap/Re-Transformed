@@ -261,7 +261,10 @@ void Race_GameTypeRingRace::RacerFinished(int racerIndex)
 			}
 		}
 	}
-	m_racerTimer[racerIndex] = 0.0f;
+	if (static_cast<unsigned int>(racerIndex) < sizeof(m_racerTimer) / sizeof(m_racerTimer[0]))  // not in the original: the test
+	{
+		m_racerTimer[racerIndex] = 0.0f;
+	}
 }
 
 void Race_GameTypeRingRace::RacerEliminated(int racerIndex)

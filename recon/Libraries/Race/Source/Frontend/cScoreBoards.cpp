@@ -465,6 +465,12 @@ SumoNet::NetOnlineId* ScoreBoardsBase::GetRecordOnlineID(int, int table, int kin
 // the clip buffer is freed and both readers are deleted
 void ScoreBoardsBase::Release()
 {
+	// not in the original: a clip still downloading is dropped first, as its answer writes to the clip buffer
+	if (m_pClipDownload != 0)
+	{
+		delete m_pClipDownload;
+		m_pClipDownload = 0;
+	}
 	void* const buffer = m_pClipBuffer;
 	if (buffer != 0)
 	{

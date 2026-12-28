@@ -618,7 +618,7 @@ namespace SumoNet
 		}
 	}
 
-	//  every listed lobby freed, the list itself kept
+	//  every listed lobby freed, and the list emptied
 	void NetSteamLobbyBrowser::FreeLobbies()
 	{
 		for (unsigned int i = 0; i < m_lobbies.size(); ++i)
@@ -626,6 +626,9 @@ namespace SumoNet
 			m_lobbies[i]->FreeData();
 			MemFree(m_lobbies[i]);
 		}
+		// not in the original: the list keeps the freed lobbies until the next answer from Steam, so the next search frees
+		// them again and a search or a lobby's data arriving before that answer reads them
+		m_lobbies.clear();
 	}
 
 	//  no list yet; lobby data updates arrive at OnLobbyDataUpdate

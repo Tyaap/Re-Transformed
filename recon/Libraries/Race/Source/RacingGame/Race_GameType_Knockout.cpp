@@ -166,6 +166,14 @@ int g_Race_GameTypeKnockout_roundAIProfile[9];  // 0x00C4B3B4
 static int SuccessPosition;  // 0x00C4B3E4
 int g_BOMB_TAG_MODE;  // 0x00C4B380
 
+// Not in the original: the round's place in the tables above (after the last elimination of ten racers the round is one
+// past their nine).
+static int TableRound(int round)
+{
+	const int last = sizeof(g_Race_GameTypeKnockout_roundTimeLimit) / sizeof(g_Race_GameTypeKnockout_roundTimeLimit[0]) - 1;
+	return round < last ? round : last;
+}
+
 static float WarmupTime = 10.0f;  // 0x00B8A7AC (the warm-up time copied by ResetState; descriptive name)
 
 // The tuning sheet the setup is loaded from.
@@ -328,7 +336,7 @@ unsigned int Race_GameTypeKnockout::Succeeded(int)
 
 float Race_GameTypeKnockout::GetRoundTimeRemaining()
 {
-	return g_Race_GameTypeKnockout_roundTimeLimit[m_round] + m_roundStartTime -
+	return g_Race_GameTypeKnockout_roundTimeLimit[TableRound(m_round)] + m_roundStartTime -
 		RaceHandler::m_RaceTime.m_fTime;
 }
 
@@ -506,7 +514,7 @@ void Race_GameTypeKnockout::UpdateRoundTimer()
 		{
 			continue;
 		}
-		float remaining = g_Race_GameTypeKnockout_roundTimeLimit[m_round] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
+		float remaining = g_Race_GameTypeKnockout_roundTimeLimit[TableRound(m_round)] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
 		if (remaining < 0.0f)
 		{
 			remaining = 0.0f;
@@ -707,10 +715,10 @@ void Race_GameTypeKnockout::ResetTimer(unsigned int target)
 	}
 	else
 	{
-		const float remaining = g_Race_GameTypeKnockout_roundTimeLimit[m_round] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
-		if (remaining < g_Race_GameTypeKnockout_lastPlaceSwapTime[m_round])
+		const float remaining = g_Race_GameTypeKnockout_roundTimeLimit[TableRound(m_round)] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
+		if (remaining < g_Race_GameTypeKnockout_lastPlaceSwapTime[TableRound(m_round)])
 		{
-			float spent = g_Race_GameTypeKnockout_roundTimeLimit[m_round] - g_Race_GameTypeKnockout_lastPlaceSwapTime[m_round];
+			float spent = g_Race_GameTypeKnockout_roundTimeLimit[TableRound(m_round)] - g_Race_GameTypeKnockout_lastPlaceSwapTime[TableRound(m_round)];
 			if (spent < 0.0f)
 			{
 				spent = 0.0f;
@@ -813,7 +821,7 @@ int Race_GameTypeKnockout::GetNextVictimId()
 
 void Race_GameTypeKnockout::UpdateRace(float)
 {
-	const float remaining = g_Race_GameTypeKnockout_roundTimeLimit[m_round] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
+	const float remaining = g_Race_GameTypeKnockout_roundTimeLimit[TableRound(m_round)] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
 	const int id = (g_BOMB_TAG_MODE != 0 ? GetNextVictimId() : GetBackMarkerId()) - 1;
 	if (id >= 0)
 	{
@@ -967,7 +975,7 @@ void Race_GameTypeKnockout::EliminateBackMarker(unsigned int id)
 	m_chaser.m_state = kChaserState_Executing;
 	RemoveBackMarker(id);
 	// Not in the original: the limit (it read past the nine rounds of the tables after the last elimination of ten racers).
-	const int next = m_round < RaceHandler::kMaxRacers - 1 ? m_round : RaceHandler::kMaxRacers - 2;
+	const int next = TableRound(m_round);
 	m_roundDelay = g_Race_GameTypeKnockout_roundStartDelay[next];
 	m_roundAIProfile = g_Race_GameTypeKnockout_roundAIProfile[next];
 	WarmupTime = m_roundDelay;

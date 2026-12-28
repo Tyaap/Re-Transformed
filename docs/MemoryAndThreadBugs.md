@@ -451,6 +451,18 @@ On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` ha
 | `TextObject.cpp` `CText_Utf8ToWide` | A name cut inside a character (names are cut at 15, 16 or 31 bytes), or ending in a four byte character such as an emoji, makes the decoder step over the end of the text and show whatever follows in memory. | It stops at the end. | Run, outside the game |
 | `NetworkFEHelpers.cpp`, `SumoNetMatch.cpp` local players | A pad that is not one of the match's players gives -1, and the vote, score, rank and stickers are written before the list of players. `GetLocalCharacterNetworkId` also takes the pad's number for the player's place in the list, so somebody alone on the second pad reads an empty one. | -1 is tested for, and the place is used. | Read |
 | `SlCameraPerlinNoise.h` | The trackside camera's shake is reset only if it was exactly 0 the time before. One that grows through less than 0.01 first starts from unset values. | A constructor sets them. | Run, in the game |
+| `SumoNetSupport.cpp` `NetSteamLobbyBrowser::FreeLobbies` | A match search frees the lobbies of the one before but leaves them in the list. The next search frees them again, and an update or a lobby's data that comes before Steam's answer reads them. Every search after one that found lobbies does this. | The list is emptied. | Run, functions driven by a test |
+| `SumoNetVoiceManager.cpp` `AddPeer` | It runs for each data packet of a player who is still joining and lists that player again each time. The list has 16 places, so the 17th packet is written past its end. | A listed player is not listed again, and the list stops when full. | Run, functions driven by a test |
+| `cWorldTourSelectEvent.cpp`, `cWorldTourChapterSelect.cpp`, `c3dManager.cpp` | The World Tour menus keep plain pointers to the padlock, trophy and galaxy animations. They are freed when a race loads, and the menu then stops the old ones, which writes into freed memory. Winning an event that unlocks another, racing again and coming back is enough. | The pointers are cleared when the front end's models are unloaded. | Run, padlock only, forced |
+| `SumoNetMatchPresence.cpp` `Update` | When the Steam lobby has a new owner, the old host is read without a test, and an owner who is not a player of the match makes "nobody" the host. | Both are tested. | Read |
+| `SumoNetPacketManager.cpp` `UpdateCallbacks` | The number of players is read once, but a callback can remove one, and the walk then goes past the last. | It is read each time. | Read |
+| `cScoreBoards.cpp` `Release` | The buffer a ghost is downloading into is freed before the download is stopped. | The download is stopped first. | Read |
+| `Racer.cpp` `OnNetMessage_PerformStunt` | The stunt's direction in a player's message is used as an index without a test. | Tested. | Read |
+| `Race_GameType_RingRace.cpp` `RacerFinished` | The finishing time is written to a list of four for any racer. | Only for the first four. | Read |
+| `Race_GameType_Overtake.cpp` | The list of waves is filled, and read by the score, without a test for its 32 places. | Tested. | Read |
+| `Race_GameType_Knockout.cpp` | More lookups by round that can go past the nine rounds. No event uses the mode. | The last round's are kept. | Read |
+| `Race_GameType_PursuitVehicle.cpp` | The tank's level is worked out while its health is still unset: a division by whatever is there, or by zero, turned into a whole number. | The values start at zero, and no health gives level 0. | Run, in the game |
+| `SeParticleManager.cpp` | A particle system waiting to be reset or flushed, or a style change waiting to be applied, can be freed first and is then used. None of over 4,000 systems freed in a Grand Prix was waiting; a safeguard. | It is taken off the lists before it goes. | Measured |
 
 **Proof and tests**
 
@@ -504,8 +516,17 @@ On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` ha
 - **Missing finisher:** forced by dropping racer 0's distance once it has finished. The old code wrote at index -1 in `RoundComplete` and crashed; the new code listed the other nine and went on, in A and B.
   It was not seen to happen by itself. The finisher's lost time did show in the shortened party play races: in three runs of three before the fix, in none of three after it.
 - **Names:** the decoder on its own, old and new: a name ending in an emoji gave 252 characters and now gives 4; whole names come out the same.
+- **After `4813c21`** (the rows from `SumoNetSupport.cpp` down): 68 events, one race each, under Clang's bounds check before these fixes: all raced and quit cleanly, no index out of bounds.
+  Then 30 runs (18 bounds check, 6 AddressSanitizer, 6 release) and, with the tank and World Tour fixes, 17 more (3 bounds check, 14 release): no crash, hang, AddressSanitizer error or index out of bounds, and the tank's overflow is gone.
+  Then 12 with every fix (4 AddressSanitizer, 4 each of x86 and x64): no crash, hang or AddressSanitizer error. Two player Grand Prix races finished in AddressSanitizer and x64, and a four player party play race in AddressSanitizer;
+  the three party play walks of the release builds got no further than the character select.
+- **Lobbies and voice:** a test inside the game called the real functions with made-up lobbies and players. The old code gave a use after free, a double free, a write past the list and a crash; the new code none.
+- **World Tour animations:** a test inside the game held the padlock's animation as the menu does, raced, and stopped it. The old code crashed in `SeInstanceAnimationStreamNode::Stop`; with the fix the pointer was cleared.
+  The menu itself was not walked through, and the trophy's and galaxy's pointers, which are cleared in the same place, were not tested.
 - **Not tested:** an online session, so the rows about other players' data, votes and stickers are only read. The rare crash and freeze while a race's end loads `Stickers` could come from the first bug, but nothing proves it.
 - **Seen and left:** leaving Time Attack while a ghost downloads and starting another leaks the first reader, whose late answer still goes into the shared 128 KB buffer, within its bounds; a second XInput pad plugged in during the game is given the first one's number; two fingers lifted in one touch message leave one touch
   held until the next message; each voice chat stream that is closed leaks its 176 KB buffer (the sound thread may still be reading it);
   `SlInput_IsXInputDevice` leaks a few bytes for each device it checks;
-  without the DLC track, `cFriendsMenu::GetTrackHash` takes the wrong track for boards 17 to 20 (and their mirrors), so the player's rank is kept under another track.
+  without the DLC track, `cFriendsMenu::GetTrackHash` takes the wrong track for boards 17 to 20 (and their mirrors), so the player's rank is kept under another track;
+  a network packet over 1,200 bytes is never taken from Steam's queue (`NetSocket::Receive`), so it blocks those behind it; a replaced or timed out sound clip transfer leaks its object;
+  Capture the Chao divides by zero in an arena without Chao markers.

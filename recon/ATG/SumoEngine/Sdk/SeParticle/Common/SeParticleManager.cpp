@@ -600,6 +600,44 @@ void SeParticleManager::AddStyleChange(SeGraphNode* systemNode, SeDefinitionPart
 	lock.Unlock();
 }
 
+// Not in the original: a system freed between being queued and the next synchronised update was flushed or reset
+// there after it was gone.
+void SeParticleManager::ForgetSystem(SlInstanceParticleSystem* system)
+{
+	m_locks[kFlushLock].Lock();
+	if (m_flushSystems.Find(system) != -1)
+	{
+		m_flushSystems.Remove(system);
+	}
+	m_locks[kFlushLock].Unlock();
+	m_locks[kResetLock].Lock();
+	if (m_resetSystems.Find(system) != -1)
+	{
+		m_resetSystems.Remove(system);
+	}
+	m_locks[kResetLock].Unlock();
+}
+
+// Not in the original: the same for a queued style change's system or emitter definition
+void SeParticleManager::ForgetStyleChanges(const SeNodeBase* node)
+{
+	m_locks[kStyleLock].Lock();
+	for (unsigned int i = 0; i < m_styleChanges.m_uCount; )
+	{
+		const SeParticleStyleChange& change = m_styleChanges.m_pData[i];
+		if (static_cast<const SeNodeBase*>(change.m_pSystemNode) == node || static_cast<const SeNodeBase*>(change.m_pEmitter) == node)
+		{
+			--m_styleChanges.m_uCount;
+			m_styleChanges.m_pData[i] = m_styleChanges.m_pData[m_styleChanges.m_uCount];
+		}
+		else
+		{
+			++i;
+		}
+	}
+	m_locks[kStyleLock].Unlock();
+}
+
 // Render thread: the opposite of RegisterMaterial_Task and CreateResources_Task.
 void SeParticleManager::DestroyResources_Task(SlRenderContext& context, void*)
 {

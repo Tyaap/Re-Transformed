@@ -148,16 +148,30 @@ namespace SumoNet
 		return false;
 	}
 
-	// A new peer of the match's context: a sound input for each user not heard yet.
+	// A new peer of the match's context: a sound input for each user not heard yet. Not in the original: a peer already
+	// listed is not listed again (this runs for every data packet of a peer that is still joining, and the list was
+	// written past its end); its users without a sound input get one.
 	void NetVoiceManager::AddPeer(const NetOnlineId* const* ids, int count, NetVoicePeer* peer)
 	{
-		peer->Init(ids, count);
 		Context& context = m_contexts[0];
-		context.m_peers[context.m_numPeers] = peer;
+		bool listed = false;
+		for (int i = 0; i < context.m_numPeers; ++i)
+		{
+			listed = listed || context.m_peers[i] == peer;
+		}
+		if (!listed && context.m_numPeers >= sizeof(context.m_peers) / sizeof(context.m_peers[0]))
+		{
+			return;
+		}
+		peer->Init(ids, count);
+		if (!listed)
+		{
+			context.m_peers[context.m_numPeers] = peer;
+		}
 		for (int u = 0; u < peer->m_numUsers; ++u)
 		{
 			const NetOnlineId& id = peer->m_users[u].m_onlineId;
-			if (!IsOnlineId(id))
+			if (listed ? FindStream(m_steamVoice, id) == 0 : !IsOnlineId(id))
 			{
 				SoundInput* stream = FindStream(m_steamVoice, id);
 				if (stream == 0)
@@ -172,7 +186,10 @@ namespace SumoNet
 			}
 		}
 		InitLocalFlags(peer);
-		++context.m_numPeers;
+		if (!listed)
+		{
+			++context.m_numPeers;
+		}
 	}
 
 	// A peer gone: the sound inputs of the users no other peer has are off.

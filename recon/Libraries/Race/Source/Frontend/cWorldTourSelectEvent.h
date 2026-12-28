@@ -75,3 +75,5 @@ public:
 	float m_idleTime; // +0xB0
 	char m_secondStage; // +0xB4
 };
+
+void cWorldTourSelectEvent_ForgetAnimations();  // not in the original

@@ -20,6 +20,8 @@
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SeRender/Common/SeCamera.h"
 #include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "Libraries/Race/Source/Frontend/cWorldTourChapterSelect.h"
+#include "Libraries/Race/Source/Frontend/cWorldTourSelectEvent.h"
 #include "Libraries/Race/Source/ResourceList.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -804,6 +806,8 @@ void c3dManager::UnloadFrontendAssets()
 		m_pCameraStream = 0;
 	}
 	g_c3dManager_zoomStream = 0;
+	cWorldTourChapterSelect_ForgetAnimations();  // not in the original
+	cWorldTourSelectEvent_ForgetAnimations();
 	m_pCamera->SetBaseCamera(0);
 	m_pCamera->m_pTarget = 0;
 	m_pCamera->m_unknown10 = 0;

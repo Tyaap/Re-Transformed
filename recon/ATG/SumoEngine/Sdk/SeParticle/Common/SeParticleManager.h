@@ -62,6 +62,8 @@ public:
 	void AddFlushSystemTask(SlInstanceParticleSystem*);  // 0x0051A5A0
 	void ResetSystem(SlInstanceParticleSystem*);  // 0x0051A630
 	void AddStyleChange(SeGraphNode*, SeDefinitionParticleEmitterNode*, SlParticleStyle*);  // 0x0051A6C0
+	void ForgetSystem(SlInstanceParticleSystem*);  // not in the original: a system about to be freed
+	void ForgetStyleChanges(const SeNodeBase*);  // not in the original: a system or emitter about to be freed
 	void DestroyResources_Task(SlRenderContext&, void*);  // 0x0051A7D0
 	void AddDeletingNode(const SePtr<SeNodeBase>&);  // 0x0051A8F0
 	void OnRender();  // 0x0051AAC0

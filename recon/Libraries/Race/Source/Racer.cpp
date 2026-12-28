@@ -3291,6 +3291,10 @@ void Racer::OnNetMessage_ChangeNavLine(NetMessage_ChangeNavLine* message)
 
 void Racer::OnNetMessage_PerformStunt(unsigned int direction)
 {
+	if (direction > eStuntDirection_Back)  // not in the original: the test (the stunt counts have one place for each direction)
+	{
+		return;
+	}
 	const int mode = m_driveMode;
 	float time = 0.6f;
 	if (mode == eDriveMode_Car)

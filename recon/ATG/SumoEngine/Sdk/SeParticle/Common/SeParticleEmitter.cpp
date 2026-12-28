@@ -563,6 +563,11 @@ void SeDefinitionParticleEmitterNode::OnRemovedFromGraph()
 void SeDefinitionParticleEmitterNode::OnDelete()
 {
 	m_style = 0;
+	// not in the original: out of the manager's queue first
+	if (SeParticleManager::ms_pSE_RTTI_SINGLETON != 0)
+	{
+		SeParticleManager::ms_pSE_RTTI_SINGLETON->ForgetStyleChanges(this);
+	}
 	if (m_pEmitter != 0)
 	{
 		m_pEmitter->~SlDefinitionParticleEmitter();
