@@ -27,7 +27,7 @@ void SlPrimitive::Draw(SlRenderContext& context)
 {
 	if (m_material.IsValid())
 	{
-		SlMaterial2_Platform::Set(context, &m_material.Get()->m_platform, m_pass, 0, false);
+		SlMaterial2_Platform::Set(context, &m_material.Get()->m_platform, m_pass, 0, true);
 	}
 	context.m_pDevice->SetVertexDeclaration(m_declaration->m_platform.m_pDeclaration);
 	for (unsigned int stream = 0; stream < 8; ++stream)

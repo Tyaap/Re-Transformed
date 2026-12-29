@@ -6,7 +6,7 @@
 class SlCameraBlender
 {
 public:
-	void SphericalBlend(float t, const SlCameraInfo& from, const SlCameraInfo& to, unsigned int flag);  // 0x004DB7B0
+	void SphericalBlend(float t, const SlCameraInfo& from, const SlCameraInfo& to, unsigned int ease);  // 0x004DB7B0
 
 	SlCameraInfo m_info; // +0x00 the blended view
 };

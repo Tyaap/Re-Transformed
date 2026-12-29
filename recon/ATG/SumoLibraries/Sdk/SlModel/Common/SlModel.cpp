@@ -1670,7 +1670,7 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 		SlMaterial2* const material = state.m_pNextMaterial;
 		if (material != 0)
 		{
-			SlMaterial2_Platform::Set(context, &material->m_platform, state.m_pass, 0, false);
+			SlMaterial2_Platform::Set(context, &material->m_platform, state.m_pass, 0, true);
 		}
 		if (state.m_pass == 10)
 		{

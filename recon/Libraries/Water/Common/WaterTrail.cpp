@@ -309,7 +309,7 @@ void WaterTrail_Render(SlRenderContext& context, WaterTrail* trail, unsigned int
 		constants[7] = g_Water_RenderTime[3] + frameOffset;
 	}
 	trail->m_pMaterial.Get()->UnlockConstants(0);
-	SlMaterial2_Platform::Set(context, &trail->m_pMaterial.Get()->m_platform, pass, 0, false);
+	SlMaterial2_Platform::Set(context, &trail->m_pMaterial.Get()->m_platform, pass, 0, true);
 	const bool wireframe = (trail->m_pDefinition->m_debugFlags & WaterTrailDefinitionNode::kDebug_Wireframe) != 0;
 	if (wireframe)
 	{

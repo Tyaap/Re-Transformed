@@ -89,7 +89,7 @@ int SlCameraComponentRubberNeckInstance::Update(float dt, const SlCameraSubject*
 		const SlVec look = Sqrt(LengthSq3(SlVec(info.m_lookAt) - SlVec(info.m_position)));
 		(Normalise3(SlVec(view)) * SplatX(look) + SlVec(back.m_position)).Store(back.m_lookAt);
 		SlCameraBlender blender;
-		blender.SphericalBlend(t, info, back, 0);
+		blender.SphericalBlend(t, info, back, 1);
 		info.m_fov = blender.m_info.m_fov;
 		info.m_nearClip = blender.m_info.m_nearClip;
 		info.m_position = blender.m_info.m_position;

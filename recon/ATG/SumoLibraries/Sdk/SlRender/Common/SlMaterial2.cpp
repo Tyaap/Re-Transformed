@@ -34,7 +34,7 @@ SlResourceCounter g_SlSamplerCounter("SlSampler");  // 0x00EBFFD0
 
 void SlMaterial2::Set(SlRenderContext& context, unsigned int pass, unsigned int flags)
 {
-	SlMaterial2_Platform::Set(context, &m_platform, pass, flags, false);
+	SlMaterial2_Platform::Set(context, &m_platform, pass, flags, true);
 }
 
 void SlMaterial2::Unset(SlRenderContext& context)
