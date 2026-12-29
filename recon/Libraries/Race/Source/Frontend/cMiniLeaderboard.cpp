@@ -59,6 +59,7 @@ namespace
 	};
 }
 #include "Libraries/Race/Source/SceneHelper.h"
+#include "Libraries/Race/Source/ToolSceneManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 bool cMiniLeaderboard::m_bHasTriggeredOff;  // 0x00C5714D
@@ -204,6 +205,25 @@ int cMiniLeaderboard::GetCachedScore(int row)
 	return 0;
 }
 
+int cMiniLeaderboard::GetCachedRank(int row)
+{
+	if (cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[row] == 0 || cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[row] == -1)
+	{
+		return 0;
+	}
+	return cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[row];
+}
+
+char* cMiniLeaderboard::GetCachedName(int row)
+{
+	const int rank = cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[row];
+	if (rank == 0 || rank == -1)
+	{
+		return 0;
+	}
+	return cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_names[row];
+}
+
 // fills in the two rows (gamertag, position and the time or score)
 void cMiniLeaderboard::OverrideInfo()
 {
@@ -211,52 +231,77 @@ void cMiniLeaderboard::OverrideInfo()
 	{
 		return;
 	}
-	static const char* const s_option[2] = { "MINI_LEADERBOARD\\OPTION_1", "MINI_LEADERBOARD\\OPTION_2" };
-	static const char* const s_gamertag[2] = { "MINI_LEADERBOARD\\GAMERTAG_1", "MINI_LEADERBOARD\\GAMERTAG_2" };
-	static const char* const s_position[2] = { "MINI_LEADERBOARD\\POS_TEXT_1", "MINI_LEADERBOARD\\POS_TEXT_2" };
-	static const char* const s_score[2] = { "MINI_LEADERBOARD\\SCORE_TEXT_1", "MINI_LEADERBOARD\\SCORE_TEXT_2" };
-	static const char* const s_time[2] = { "MINI_LEADERBOARD\\TIME_TEXT_1", "MINI_LEADERBOARD\\TIME_TEXT_2" };
-	for (int row = 0; row < 2; ++row)
+	if (GetCachedRank(0) != 0)
 	{
-		const int rank = cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[row];
-		if (rank == 0 || rank == -1)
+		ToolSceneManager()->ShowObject(Hash("MINI_LEADERBOARD\\OPTION_1"), true);
+		sprintf_s(m_gamertagTexts[0]->m_pBuffer, 50, "%s", GetCachedName(0));
+		ToolSceneManager()->ChangeTextObjectString(Hash("MINI_LEADERBOARD\\GAMERTAG_1"), m_gamertagTexts[0]);
+		ToolSceneManager()->ShowObject(Hash("MINI_LEADERBOARD\\GAMERTAG_1"), true);
+		sprintf_s(m_positionTexts[0]->m_pBuffer, 50, "%d", GetCachedRank(0));
+		ToolSceneManager()->ChangeTextObjectString(Hash("MINI_LEADERBOARD\\POS_TEXT_1"), m_positionTexts[0]);
+		ToolSceneManager()->ShowObject(Hash("MINI_LEADERBOARD\\POS_TEXT_1"), true);
+		switch (m_uLeaderboardMode)
 		{
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_option[row]), true);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_gamertag[row]), true);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_position[row]), true);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_score[row]), true);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_time[row]), true);
-			continue;
-		}
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(s_option[row]), true);
-		CSizedStringGen* const gamertag = m_gamertagTexts[row];
-		sprintf_s(gamertag->m_pBuffer, 50, "%s", cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_names[row]);
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(s_gamertag[row]), gamertag);
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(s_gamertag[row]), true);
-		CSizedStringGen* const position = m_positionTexts[row];
-		sprintf_s(position->m_pBuffer, 50, "%d", cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[row]);
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(s_position[row]), position);
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(s_position[row]), true);
-		if (m_uLeaderboardMode == LeaderboardMode_GrandPrix)
+		case LeaderboardMode_GrandPrix:
 		{
-			CSizedStringGen* const time = m_timeTexts[row];
-			sprintf_s(time->m_pBuffer, 50, "%s", CreateStringFromTimeMS(static_cast<float>(GetCachedScore(row)) / 1000.0f, true, false));
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(s_time[row]), time);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(s_time[row]), true);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_score[row]), true);
+			const float seconds = static_cast<float>(GetCachedScore(0)) / 1000.0f;
+			sprintf_s(m_timeTexts[0]->m_pBuffer, 50, "%s", CreateStringFromTimeMS(seconds, true, false));
+			ToolSceneManager()->ChangeTextObjectString(Hash("MINI_LEADERBOARD\\TIME_TEXT_1"), m_timeTexts[0]);
+			ToolSceneManager()->ShowObject(Hash("MINI_LEADERBOARD\\TIME_TEXT_1"), true);
+			ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\SCORE_TEXT_1"), true);
+			break;
 		}
-		else if (m_uLeaderboardMode == LeaderboardMode_Matchmaking)
+		case LeaderboardMode_Matchmaking:
+			sprintf_s(m_scoreTexts[0]->m_pBuffer, 50, "%d", GetCachedScore(0));
+			ToolSceneManager()->ChangeTextObjectString(Hash("MINI_LEADERBOARD\\SCORE_TEXT_1"), m_scoreTexts[0]);
+			ToolSceneManager()->ShowObject(Hash("MINI_LEADERBOARD\\SCORE_TEXT_1"), true);
+			ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\TIME_TEXT_1"), true);
+			break;
+		}
+	}
+	else
+	{
+		ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\OPTION_1"), true);
+		ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\GAMERTAG_1"), true);
+		ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\POS_TEXT_1"), true);
+		ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\SCORE_TEXT_1"), true);
+		ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\TIME_TEXT_1"), true);
+	}
+	if (GetCachedRank(1) != 0)
+	{
+		ToolSceneManager()->ShowObject(Hash("MINI_LEADERBOARD\\OPTION_2"), true);
+		sprintf_s(m_gamertagTexts[1]->m_pBuffer, 50, "%s", GetCachedName(1));
+		ToolSceneManager()->ChangeTextObjectString(Hash("MINI_LEADERBOARD\\GAMERTAG_2"), m_gamertagTexts[1]);
+		ToolSceneManager()->ShowObject(Hash("MINI_LEADERBOARD\\GAMERTAG_2"), true);
+		sprintf_s(m_positionTexts[1]->m_pBuffer, 50, "%d", GetCachedRank(1));
+		ToolSceneManager()->ChangeTextObjectString(Hash("MINI_LEADERBOARD\\POS_TEXT_2"), m_positionTexts[1]);
+		ToolSceneManager()->ShowObject(Hash("MINI_LEADERBOARD\\POS_TEXT_2"), true);
+		switch (m_uLeaderboardMode)
 		{
-			CSizedStringGen* const score = m_scoreTexts[row];
-			sprintf_s(score->m_pBuffer, 50, "%d", GetCachedScore(row));
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(s_score[row]), score);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(s_score[row]), true);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_time[row]), true);
-		}
-		else if (row == 1)
+		case LeaderboardMode_GrandPrix:
 		{
-			return;
+			const float seconds = static_cast<float>(GetCachedScore(1)) / 1000.0f;
+			sprintf_s(m_timeTexts[1]->m_pBuffer, 50, "%s", CreateStringFromTimeMS(seconds, true, false));
+			ToolSceneManager()->ChangeTextObjectString(Hash("MINI_LEADERBOARD\\TIME_TEXT_2"), m_timeTexts[1]);
+			ToolSceneManager()->ShowObject(Hash("MINI_LEADERBOARD\\TIME_TEXT_2"), true);
+			ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\SCORE_TEXT_2"), true);
+			break;
 		}
+		case LeaderboardMode_Matchmaking:
+			sprintf_s(m_scoreTexts[1]->m_pBuffer, 50, "%d", GetCachedScore(1));
+			ToolSceneManager()->ChangeTextObjectString(Hash("MINI_LEADERBOARD\\SCORE_TEXT_2"), m_scoreTexts[1]);
+			ToolSceneManager()->ShowObject(Hash("MINI_LEADERBOARD\\SCORE_TEXT_2"), true);
+			ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\TIME_TEXT_2"), true);
+			break;
+		}
+	}
+	else
+	{
+		ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\OPTION_2"), true);
+		ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\GAMERTAG_2"), true);
+		ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\POS_TEXT_2"), true);
+		ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\SCORE_TEXT_2"), true);
+		ToolSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\TIME_TEXT_2"), true);
 	}
 }
 
@@ -339,6 +384,11 @@ void cMiniLeaderboard::PreUpdate()
 	}
 }
 
+bool cMiniLeaderboard::IsCached()
+{
+	return cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[0] != 0;
+}
+
 void cMiniLeaderboard::Update()
 {
 	if (m_updateStep == kStep_Input)
@@ -419,7 +469,7 @@ void cMiniLeaderboard::Update()
 	// the board read started by SetLeaderboard
 	if (m_bStartRefresh)
 	{
-		if (cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[0] == 0)
+		if (!IsCached())
 		{
 			const int started = Leaderboards_StartRead(m_uLeaderboardMode, m_uLeaderboardID, m_iFilter);
 			m_bStartRefresh = false;

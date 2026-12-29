@@ -25,7 +25,7 @@ void SlTempPrimitive_Platform::End(SlRenderContext& context)
 {
 	if (m_pPrimitive->m_material.IsValid())
 	{
-		SlMaterial2_Platform::Set(context, &m_pPrimitive->m_material->m_platform, m_pPrimitive->m_pass, m_pPrimitive->m_passArg, false);
+		SlMaterial2_Platform::Set(context, &m_pPrimitive->m_material->m_platform, m_pPrimitive->m_pass, m_pPrimitive->m_passArg, true);
 	}
 	context.m_pDevice->SetVertexDeclaration(m_pPrimitive->m_declaration->m_platform.m_pDeclaration);
 	const int type = g_SlTempPrimitive_D3DPrimitiveType[m_pPrimitive->m_type];

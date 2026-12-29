@@ -1909,7 +1909,7 @@ void cWorldTourSelectEvent::CheckAndMoveCam(unsigned int direction, bool silent)
 		char name[50];
 		sprintf_s(name, sizeof(name), "EVENT_SELECT_NEW\\NODE_GROUP_%d", number);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("HILITE_ON_END"), Hash("HILITE_ON_START"),
-			PLAYBACK_LINEAR, false);
+			PLAYBACK_LINEAR, true);
 		if (GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_islandType == Hash("Event"))
 		{
 			sprintf_s(name, sizeof(name), "EVENT_SELECT_NEW\\STARS_NUMBER_%d", number);
@@ -2420,7 +2420,7 @@ void cWorldTourSelectEvent::MoveDirectlyToNode(unsigned int target)
 		char name[50];
 		sprintf_s(name, sizeof(name), "EVENT_SELECT_NEW\\NODE_GROUP_%d", number);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("HILITE_ON_END"), Hash("HILITE_ON_START"),
-			PLAYBACK_LINEAR, false);
+			PLAYBACK_LINEAR, true);
 		if (GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_islandType == Hash("Event"))
 		{
 			sprintf_s(name, sizeof(name), "EVENT_SELECT_NEW\\STARS_NUMBER_%d", number);

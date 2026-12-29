@@ -154,10 +154,10 @@ namespace SumoNet
 
 	void NetMatchOptionsState::Write(SumoNet::NetOutPacket& packet) const
 	{
-		Write(packet, false);
+		Write(packet, true);
 	}
 
-	void NetMatchOptionsState::Write(SumoNet::NetOutPacket& packet, bool) const
+	void NetMatchOptionsState::Write(SumoNet::NetOutPacket& packet, bool countDown) const
 	{
 		const int length = static_cast<int>(strlen(m_lobbyName));
 		packet.Write(m_options.m_ranked, 1);
@@ -170,7 +170,10 @@ namespace SumoNet
 		packet.Write(static_cast<unsigned int>(m_options.m_roundState), 3);
 		packet.Write(m_options.m_levelId, 8);
 		packet.Write(m_options.m_levelOptions, 24);
-		packet.Write(m_options.m_countDown, 6);
+		if (countDown)
+		{
+			packet.Write(m_options.m_countDown, 6);
+		}
 		packet.Write(m_options.m_difficulty, 2);
 		packet.Write(m_options.m_numRounds, 4);
 		packet.Write(m_options.m_roundNum, 4);

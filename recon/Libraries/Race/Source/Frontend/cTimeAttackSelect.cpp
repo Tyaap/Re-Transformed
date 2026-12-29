@@ -1673,21 +1673,29 @@ void cTimeAttackSelect::Update()
 	{
 		if ((buttons & cFrontEndManager::Button_Accept) != 0)
 		{
-			if (m_uiSelectedTA == kDlcGP || IsGPSelectable(m_uiSelectedTA) != 0)
+			if (m_uiSelectedTA != kDlcGP)
+			{
+				if (IsGPSelectable(m_uiSelectedTA) != 0)
+				{
+					PlaySound(kSound_Select, OutputRouting_Main);
+					ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\GP_SELECT_GROUP"), Hash("OFF_START"), Hash("OFF_END"), PLAYBACK_LINEAR, true);
+					ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TRACK_SELECT_GROUP"), Hash("OFF_START"), Hash("OFF_END"), PLAYBACK_LINEAR, true);
+					ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TIME_ATTACK_STATS"), Hash("OFF_START"), Hash("OFF_END"), PLAYBACK_LINEAR, true);
+					ClearSlots(false);
+					ClearSlots(true);
+					Navigate(0);
+					m_idleTime = 0.0f;
+					m_updateStep = kStep_ToTracks;
+					cFrontEndManager::ms_pSE_RTTI_SINGLETON->StartTransition();
+				}
+			}
+			else
 			{
 				PlaySound(kSound_Select, OutputRouting_Main);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\GP_SELECT_GROUP"), Hash("OFF_START"), Hash("OFF_END"), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TRACK_SELECT_GROUP"), Hash("OFF_START"), Hash("OFF_END"), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TIME_ATTACK_STATS"), Hash("OFF_START"), Hash("OFF_END"), PLAYBACK_LINEAR, true);
-				if (m_uiSelectedTA == kDlcGP)
-				{
-					cTimeAttackSelect::m_uiSelectedTATrack = 0;
-				}
-				else
-				{
-					ClearSlots(false);
-					ClearSlots(true);
-				}
+				cTimeAttackSelect::m_uiSelectedTATrack = 0;
 				Navigate(0);
 				m_idleTime = 0.0f;
 				m_updateStep = kStep_ToTracks;

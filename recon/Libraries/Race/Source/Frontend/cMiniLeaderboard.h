@@ -37,7 +37,10 @@ public:
 	static void TriggerOff();  // 0x008CDB90
 	void UpdateLeaderboardCacheOnline();  // 0x008CDCE0
 	int GetCachedScore(int);  // 0x008CDE50
+	int GetCachedRank(int); // inlined in OverrideInfo
+	char* GetCachedName(int); // inlined in OverrideInfo
 	void OverrideInfo();  // 0x008CDE80
+	bool IsCached(); // inlined in Update
 	static int SetLeaderboard(unsigned int, unsigned int, bool);  // 0x008CE560
 	cMiniLeaderboard();  // 0x008CEBD0
 

@@ -15,9 +15,9 @@
 
 // The material's samplers go to their stages; the stages it no longer uses lose their sRGB-bound bit.
 // With a valid technique and pass: the render states are pushed, each buffer the pass's programs read
-// that is not uploaded yet goes to the device (a buffer bound by hand wins over the material's), and
+// that is not uploaded yet goes to the device when setConstants is set (a buffer bound by hand wins over the material's), and
 // the programs are set. "platform" is the material's m_platform, whose m_pMaterial is the material.
-void SlMaterial2_Platform::Set(SlRenderContext& context, SlMaterial2_Platform* platform, unsigned int technique, unsigned int pass, bool)
+void SlMaterial2_Platform::Set(SlRenderContext& context, SlMaterial2_Platform* platform, unsigned int technique, unsigned int pass, bool setConstants)
 {
 	SlMaterial2* const* const owner = &platform->m_pMaterial;
 	const SlMaterial2* const material = *owner;
@@ -55,50 +55,53 @@ void SlMaterial2_Platform::Set(SlRenderContext& context, SlMaterial2_Platform* p
 		const unsigned int pixelSlots = shader->m_pPixelPrograms[programs.m_pixelProgram].m_constantSlots;
 		unsigned int vertexPending = ~context.m_vertexConstantsSet;
 		unsigned int pixelPending = ~context.m_pixelConstantsSet;
-		for (unsigned int slot = 0; slot < 8; ++slot)
+		if (setConstants)
 		{
-			const SlConstantBuffer* buffer = context.m_boundBuffers[slot];
-			if (buffer == 0)
+			for (unsigned int slot = 0; slot < 8; ++slot)
 			{
-				buffer = (*owner)->m_pConstantBuffers[slot];
-			}
-			if (buffer != 0)
-			{
-				if ((vertexSlots & (1 << slot) & vertexPending) != 0)
+				const SlConstantBuffer* buffer = context.m_boundBuffers[slot];
+				if (buffer == 0)
 				{
-					if (buffer->m_register < 0)
-					{
-						const char* const data = reinterpret_cast<const char*>(buffer->m_pData);
-						const SlConstantRegisterRange* range = buffer->m_pRegisters->m_ranges;
-						for (unsigned int count = buffer->m_pRegisters->m_count; count != 0; --count)
-						{
-							context.m_pDevice->SetVertexShaderConstantF(range->m_register, reinterpret_cast<const float*>(data + range->m_offset), range->m_count);
-							++range;
-						}
-					}
-					else
-					{
-						context.m_pDevice->SetVertexShaderConstantF(buffer->m_register, buffer->m_pData, buffer->m_size >> 4);
-					}
-					vertexPending &= ~(1 << slot);
+					buffer = (*owner)->m_pConstantBuffers[slot];
 				}
-				if ((pixelSlots & (1 << slot) & pixelPending) != 0)
+				if (buffer != 0)
 				{
-					if (buffer->m_register < 0)
+					if ((vertexSlots & (1 << slot) & vertexPending) != 0)
 					{
-						const char* const data = reinterpret_cast<const char*>(buffer->m_pData);
-						const SlConstantRegisterRange* range = buffer->m_pRegisters->m_ranges;
-						for (unsigned int count = buffer->m_pRegisters->m_count; count != 0; --count)
+						if (buffer->m_register < 0)
 						{
-							context.m_pDevice->SetPixelShaderConstantF(range->m_register, reinterpret_cast<const float*>(data + range->m_offset), range->m_count);
-							++range;
+							const char* const data = reinterpret_cast<const char*>(buffer->m_pData);
+							const SlConstantRegisterRange* range = buffer->m_pRegisters->m_ranges;
+							for (unsigned int count = buffer->m_pRegisters->m_count; count != 0; --count)
+							{
+								context.m_pDevice->SetVertexShaderConstantF(range->m_register, reinterpret_cast<const float*>(data + range->m_offset), range->m_count);
+								++range;
+							}
 						}
+						else
+						{
+							context.m_pDevice->SetVertexShaderConstantF(buffer->m_register, buffer->m_pData, buffer->m_size >> 4);
+						}
+						vertexPending &= ~(1 << slot);
 					}
-					else
+					if ((pixelSlots & (1 << slot) & pixelPending) != 0)
 					{
-						context.m_pDevice->SetPixelShaderConstantF(buffer->m_register, buffer->m_pData, buffer->m_size >> 4);
+						if (buffer->m_register < 0)
+						{
+							const char* const data = reinterpret_cast<const char*>(buffer->m_pData);
+							const SlConstantRegisterRange* range = buffer->m_pRegisters->m_ranges;
+							for (unsigned int count = buffer->m_pRegisters->m_count; count != 0; --count)
+							{
+								context.m_pDevice->SetPixelShaderConstantF(range->m_register, reinterpret_cast<const float*>(data + range->m_offset), range->m_count);
+								++range;
+							}
+						}
+						else
+						{
+							context.m_pDevice->SetPixelShaderConstantF(buffer->m_register, buffer->m_pData, buffer->m_size >> 4);
+						}
+						pixelPending &= ~(1 << slot);
 					}
-					pixelPending &= ~(1 << slot);
 				}
 			}
 		}

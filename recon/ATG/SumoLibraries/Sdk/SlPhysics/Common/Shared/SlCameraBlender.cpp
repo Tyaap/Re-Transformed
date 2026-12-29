@@ -62,11 +62,15 @@ namespace
 	}
 }
 
-void SlCameraBlender::SphericalBlend(float t, const SlCameraInfo& from, const SlCameraInfo& to, unsigned int)
+void SlCameraBlender::SphericalBlend(float t, const SlCameraInfo& from, const SlCameraInfo& to, unsigned int ease)
 {
 	using namespace SlSimdMath;
 	// eased: half a sine wave from 0 to 1
-	float eased = (sinf(static_cast<float>((t - 0.5f) * kPi)) + 1.0f) * 0.5f;
+	float eased = t;
+	if (ease != 0)
+	{
+		eased = (sinf(static_cast<float>((t - 0.5f) * kPi)) + 1.0f) * 0.5f;
+	}
 	if (eased >= 0.0f)
 	{
 		if (eased > 1.0f)
