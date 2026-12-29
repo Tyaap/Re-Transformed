@@ -1,4 +1,5 @@
 #include "CameraBase.inl"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "CameraApprovalViewerSubject.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
@@ -147,7 +148,7 @@ void GameCamera::OnAddPoint(SlCollisionPoint* point)
 	unsigned int material = point->m_material[0];
 	const unsigned int interested = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(m_pRacer);
 	material = RacerCollisionListener::RemoveIgnoredFlags(material);
-	if ((interested & 0xFFF6FFDF & material) == 0)
+	if ((interested & ~CollisionMaterial_PassThrough & material) == 0)
 	{
 		point->m_impulseScale[0] = 0.0f;
 		point->m_impulseScale[1] = 0.0f;
@@ -160,7 +161,7 @@ bool GameCamera::OnRayHit(const SlCollisionRayCastResult& result)
 {
 	int ignored = 0;
 	const unsigned int material = result.m_material[0];
-	const unsigned int interested = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(m_pRacer) & 0xFFF6FFDF;
+	const unsigned int interested = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(m_pRacer) & ~CollisionMaterial_PassThrough;
 	if ((interested & RacerCollisionListener::RemoveIgnoredFlags(material)) == 0)
 	{
 		ignored = 1;
@@ -358,7 +359,7 @@ void GameCamera::Update(float dt)
 	if (camera->m_pCollision != 0)
 	{
 		const unsigned int materials = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(m_pRacer);
-		camera->m_pCollision->m_rayCollisionMask = RacerCollisionListener::RemoveIgnoredFlags(materials & 0xFFF6FFDF);
+		camera->m_pCollision->m_rayCollisionMask = RacerCollisionListener::RemoveIgnoredFlags(materials & ~CollisionMaterial_PassThrough);
 	}
 	const SlPhysicsManager* const physics = SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager;
 	bool run = true;

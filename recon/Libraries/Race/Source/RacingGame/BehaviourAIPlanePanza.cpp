@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/BehaviourAIPlaneBase.h"
+#include "Libraries/Race/Source/BehaviourAITrackZone.h"
 #include "BehaviourAIPlanePanza.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SlInput/Common/SlGamepad.h"
@@ -143,7 +144,7 @@ void BehaviourAIPlanePanza::OnMsg(Message* message)
 		longest = 5.0f;
 		break;
 	case MSG_SET_AI_CATCHUP:
-		m_hold = message->m_payload[1] & 1;
+		m_hold = message->m_payload[1] & AIZoneFlag_Boost;
 		return;
 	case MSG_SET_AI_WEAPONFIRED:
 		if (!(RandGame.genrand_f32(0.0f, 1.0f) < 0.8f))
@@ -180,7 +181,7 @@ void BehaviourAIPlanePanza::OnEnter()
 	m_heightOffset = RandGame.genrand_f32(1.0f, 12.0f);
 	m_reactionTime = 0.0f;
 	m_pTracker->m_heightLimit = 100.0f;
-	m_navCluster.m_searchMask |= 0x20000;
+	m_navCluster.m_searchMask |= NavObjectCluster::kSearch_SkipLevel1;
 	ChangeRacingLineOffsets();
 	m_targetSpeed = 10.0f;
 }

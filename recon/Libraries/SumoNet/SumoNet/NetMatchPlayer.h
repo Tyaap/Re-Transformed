@@ -10,6 +10,12 @@ namespace SumoNet
 class NetMatchPlayer
 {
 public:
+	// m_talking. Guessed: the name.
+	enum
+	{
+		kTalking_Microphone = 1
+	};
+
 	const SumoNet::NetCharacter& GetCharacter() const;  // 0x0047B6D0
 	bool IsReady() const;  // 0x0047B6E0
 	int get_vote() const;  // 0x0047B6F0
@@ -27,7 +33,7 @@ public:
 			--m_talkTimer;
 		}
 	}
-	void SetMicrophone(bool on) { m_talking = (m_talking & 0xFE) | (on ? 1 : 0); }
+	void SetMicrophone(bool on) { m_talking = (m_talking & ~kTalking_Microphone) | (on ? 1 : 0); }
 	void SetTalking() { m_talkTimer = 30; }
 	const SumoNet::NetOnlineId& GetOnlineId() const { return m_onlineId; }
 	// WritePeerData writes the properties with them

@@ -69,7 +69,7 @@ int SlDemux::Dispatch(SlDemuxBuffer* record, unsigned int index)
 	SlDemuxSlot* const slot = &m_pSlots[fragment->m_slot];
 	SlDecompressor_Base* decompressor = slot->m_pDecompressor;
 	const unsigned char flags = fragment->m_flags;
-	if ((flags & 1) != 0)
+	if ((flags & SlDemuxFragment::kFragment_First) != 0)
 	{
 		const unsigned int kind = fragment->m_kind;
 		if (static_cast<unsigned int>(slot->m_kind) != kind)
@@ -120,7 +120,7 @@ int SlDemux::Dispatch(SlDemuxBuffer* record, unsigned int index)
 		}
 		slot->m_busy = 1;
 	}
-	const bool last = (flags & 2) != 0;
+	const bool last = (flags & SlDemuxFragment::kFragment_Last) != 0;
 	int error = decompressor->ProcessInput(record->m_pData + fragment->m_offset, fragment->m_size, last);
 	if (error == 0 && last)
 	{
@@ -351,7 +351,7 @@ int SlDemux::ProcessHeader(const unsigned char* data, unsigned int)
 	m_chunksDone = 0;
 	m_intoInterleave = 0;
 	m_fragmentCapacity = 8;
-	const unsigned int setFlag = set->m_elementsAndFlag & 1;
+	const unsigned int setFlag = set->m_elementsAndFlag & SlDecompBufferSet::kSetFlag_Temporary;
 	set->m_elementsAndFlag = setFlag | files * 2;
 	if (files > 0)
 	{
@@ -531,7 +531,7 @@ int SlDemux::ProcessBuffer(SlDemuxBuffer** out, const unsigned char* data, unsig
 		slot->m_read += piece;
 		if (slot->m_read >= slot->m_chunkSize)
 		{
-			fragment->m_flags |= 2;
+			fragment->m_flags |= SlDemuxFragment::kFragment_Last;
 			slot->m_chunk = -1;
 			++m_chunksDone;
 		}

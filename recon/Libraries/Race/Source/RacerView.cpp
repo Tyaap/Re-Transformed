@@ -291,25 +291,29 @@ void CRacerView::Update()
 					RaceHandler::m_pGameSecondaryType->ResetEliminationDisable(m_racerIndex);
 				}
 				RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TEXT_RESET, car->m_view, 0, 0);
-				GenHashTable_AnimationHashes reaction;
-				if (reason != eFinishReason_Finished)
+				if (reason == eFinishReason_Finished)
 				{
-					reaction = HASH_Reaction_Sad;
-				}
-				else if (RaceHandler::m_iNumActiveRacers >= 1 && car->m_index == RaceHandler::m_pRacePositions[0].m_racer)
-				{
-					reaction = static_cast<GenHashTable_AnimationHashes>(HASH_React_Finish1st);
-				}
-				else if ((RaceHandler::m_iNumActiveRacers >= 2 && car->m_index == RaceHandler::m_pRacePositions[1].m_racer)
-					|| (RaceHandler::m_iNumActiveRacers >= 3 && car->m_index == RaceHandler::m_pRacePositions[2].m_racer))
-				{
-					reaction = static_cast<GenHashTable_AnimationHashes>(HASH_React_Finish2ndOr3rd);
+					if (RaceHandler::m_iNumActiveRacers >= 1 && car->m_index == RaceHandler::m_pRacePositions[0].m_racer)
+					{
+						car->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_Finish1st), 0.0f, 1);
+					}
+					else if (RaceHandler::m_iNumActiveRacers >= 2 && car->m_index == RaceHandler::m_pRacePositions[1].m_racer)
+					{
+						car->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_Finish2ndOr3rd), 0.0f, 1);
+					}
+					else if (RaceHandler::m_iNumActiveRacers >= 3 && car->m_index == RaceHandler::m_pRacePositions[2].m_racer)
+					{
+						car->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_Finish2ndOr3rd), 0.0f, 1);
+					}
+					else
+					{
+						car->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_FinishLower), 0.0f, 1);
+					}
 				}
 				else
 				{
-					reaction = static_cast<GenHashTable_AnimationHashes>(HASH_React_FinishLower);
+					car->RequestRacerReaction(HASH_Reaction_Sad, 0.0f, 1);
 				}
-				car->RequestRacerReaction(reaction, 0.0f, 1);
 			}
 			m_helperA.ChangeObjectString("FINISHED_TEXT", &m_finishedText);
 			m_helperA.WaitObjectAnim("MAIN_GROUP");
@@ -420,7 +424,7 @@ void CRacerView::Update()
 		{
 			const char* const name = info->m_pName;
 			const int length = static_cast<int>(strlen(name));
-			char picture[52];
+			char picture[50];
 			picture[0] = 'C';
 			picture[1] = 'H';
 			picture[2] = 'A';

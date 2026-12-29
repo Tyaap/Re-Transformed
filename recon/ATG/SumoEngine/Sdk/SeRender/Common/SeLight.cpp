@@ -166,7 +166,7 @@ SeLightData::SeLightData()
 {
 	m_innerAngle = 30.0f;
 	m_libraryType = kLightType_None;
-	m_lightFlags = 0x1F8000;
+	m_lightFlags = kLightFlag_LayerLowMask;
 	m_outerAngle = 60.0f;
 	m_intensity = 1.0f;
 	m_range = 0.5f;
@@ -238,11 +238,11 @@ void SeLightManager::RemoveLight(SlRenderContext&, SeInstanceLightNode* light)
 // the scene manager
 void SeInstanceLightNode::RemoveFromSceneTask(SlRenderContext& context, void*)
 {
-	if ((m_graphFlags & 2) == 0 || (m_libraryType & 7) == kLightType_None)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0 || (m_libraryType & kLightFlag_TypeMask) == kLightType_None)
 	{
 		return;
 	}
-	const unsigned int type = m_lightFlags & 7;
+	const unsigned int type = m_lightFlags & kLightFlag_TypeMask;
 	if (type == kLightType_Directional || type == kLightType_Ambient)
 	{
 		SeLightManager::ms_pSE_RTTI_SINGLETON->RemoveLight(context, this);
@@ -252,7 +252,7 @@ void SeInstanceLightNode::RemoveFromSceneTask(SlRenderContext& context, void*)
 		const SlSceneRef<SlSceneLight> light(m_sceneLight);
 		SeWindowManager::ms_pSceneManager->RemoveLight(light);
 	}
-	m_graphFlags &= ~2u;
+	m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 }
 
 // the outer cone's cosine and the reciprocal of the span to the inner one's
@@ -331,9 +331,9 @@ int SeInstanceLightNode::OnCreateObjects()
 	// member is read again for each field
 	m_sceneLight = SlSceneRef<SlSceneLight>(SlSceneLight_Create().Get());
 	m_sceneLight->SetLayerMask(0);
-	m_sceneLight->SetWindowMask(0x20FFF000);
-	m_sceneLight->SetDrawFlags(0x3F000);
-	m_sceneLight->m_passFlags = 8;
+	m_sceneLight->SetWindowMask(SlSceneLayer_AllLights | SlSceneLayer_LightsExtra);
+	m_sceneLight->SetDrawFlags(SlSceneLayer_Lights);
+	m_sceneLight->m_passFlags = SlScenePass_Light;
 	m_sceneLight->m_cell = m_group;
 	return 1;
 }
@@ -353,7 +353,7 @@ void SeLightManager::SetSceneLights(SlRenderContext& context, void*)
 		{
 			continue;
 		}
-		const unsigned int type = light->m_lightFlags & 7;
+		const unsigned int type = light->m_lightFlags & kLightFlag_TypeMask;
 		if (type == kLightType_Ambient)
 		{
 			if (firstCount < 8)
@@ -398,7 +398,7 @@ SeLightManager::~SeLightManager()
 void SeInstanceLightNode::OnRemovedFromGraph()
 {
 	const unsigned int flags = m_graphFlags;
-	if ((flags & 1) != 0)
+	if ((flags & SeInstanceNode::kGraphFlag_InGraph) != 0)
 	{
 		m_graphFlags = flags & ~1u;
 		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::RemoveFromSceneTask, 0, 0);
@@ -420,7 +420,7 @@ void SeInstanceLightNode::OnDelete()
 
 void SeInstanceLightNode::SetLightParams(SlRenderContext& context, const SeLightData* data)
 {
-	switch (m_lightFlags & 7)
+	switch (m_lightFlags & kLightFlag_TypeMask)
 	{
 	case kLightType_Spot:
 		SlResPtr<SlLight>(m_library)->m_params.X() = data->m_range;
@@ -534,10 +534,10 @@ SlResPtr<SlLight> SlLight_CreateSpot()
 void SeInstanceLightNode::AddToSceneTask(SlRenderContext& context, void* parameters)
 {
 	const LightTaskData* const task = static_cast<const LightTaskData*>(parameters);
-	if (((m_libraryType ^ task->m_data.m_lightFlags) & 7) != 0 || m_library.Get() == 0)
+	if (((m_libraryType ^ task->m_data.m_lightFlags) & kLightFlag_TypeMask) != 0 || m_library.Get() == 0)
 	{
 		m_sceneLight->SetLight(&SlResPtr<SlLight>());
-		switch (task->m_data.m_lightFlags & 7)
+		switch (task->m_data.m_lightFlags & kLightFlag_TypeMask)
 		{
 		case kLightType_Ambient:
 			m_library = SlResPtr<SlLight>(SlLight_CreateAmbient().Get());
@@ -553,13 +553,13 @@ void SeInstanceLightNode::AddToSceneTask(SlRenderContext& context, void* paramet
 			break;
 		}
 		m_sceneLight->SetLight(&SlResPtr<SlLight>(m_library));
-		m_sceneLight->m_castShadows = (m_lightFlags & 0x80) != 0;
-		m_libraryType ^= (m_libraryType ^ task->m_data.m_lightFlags) & 7;  // the light data's type bits (bit-field)
+		m_sceneLight->m_castShadows = (m_lightFlags & kLightFlag_CastShadows) != 0;
+		m_libraryType ^= (m_libraryType ^ task->m_data.m_lightFlags) & kLightFlag_TypeMask;  // the light data's type bits (bit-field)
 	}
 	UpdateTask(context, parameters);
-	if ((m_graphFlags & 2) == 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
-		const unsigned int type = m_lightFlags & 7;
+		const unsigned int type = m_lightFlags & kLightFlag_TypeMask;
 		if (type != kLightType_None)
 		{
 			if (type == kLightType_Directional || type == kLightType_Ambient)
@@ -576,7 +576,7 @@ void SeInstanceLightNode::AddToSceneTask(SlRenderContext& context, void* paramet
 			{
 				SeWindowManager::ms_pSceneManager->AddLight(SlSceneRef<SlSceneLight>(m_sceneLight));
 			}
-			m_graphFlags |= 2;
+			m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 		}
 	}
 }
@@ -587,7 +587,7 @@ void SeInstanceLightNode::AddToSceneTask(SlRenderContext& context, void* paramet
 void SeInstanceLightNode::UpdateTask(SlRenderContext& context, void* parameters)
 {
 	const LightTaskData* const task = static_cast<const LightTaskData*>(parameters);
-	if (((m_libraryType ^ task->m_data.m_lightFlags) & 7) != 0 || m_library.Get() == 0)
+	if (((m_libraryType ^ task->m_data.m_lightFlags) & kLightFlag_TypeMask) != 0 || m_library.Get() == 0)
 	{
 		RemoveFromSceneTask(context, parameters);
 		AddToSceneTask(context, parameters);
@@ -611,11 +611,11 @@ void SeInstanceLightNode::UpdateTask(SlRenderContext& context, void* parameters)
 void SeInstanceLightNode::OnAddedToGraph()
 {
 	SeGraphNode::OnAddedToGraph();
-	if ((m_graphFlags & 1) == 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InGraph) == 0)
 	{
-		if ((m_lightFlags & 0x7FF8000) == 0)
+		if ((m_lightFlags & (kLightFlag_LayerLowMask | kLightFlag_LayerHighMask)) == 0)
 		{
-			m_lightFlags = (m_lightFlags & ~0x7E00000u) | 0x1F8000;
+			m_lightFlags = (m_lightFlags & ~kLightFlag_LayerHighMask) | kLightFlag_LayerLowMask;
 		}
 		LightTaskData task;
 		task.m_4 = 0;
@@ -626,13 +626,13 @@ void SeInstanceLightNode::OnAddedToGraph()
 		SlSimdMath::SlVec(m_world.row[3]).Store(&task.m_world[12]);
 		task.m_data = *static_cast<SeLightData*>(this);
 		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::AddToSceneTask, &task, sizeof(task));
-		m_graphFlags |= 1;
+		m_graphFlags |= SeInstanceNode::kGraphFlag_InGraph;
 	}
 }
 
 void SeInstanceLightNode::OnUpdatedWorldMatrix()
 {
-	if ((m_lightFlags & 0x80) != 0)
+	if ((m_lightFlags & kLightFlag_CastShadows) != 0)
 	{
 		SlSimdMath::SlVec(m_world.row[0]).Store(SeShadowManager::ms_pSE_RTTI_SINGLETON->m_lightMatrix.row[0]);
 		SlSimdMath::SlVec(m_world.row[1]).Store(SeShadowManager::ms_pSE_RTTI_SINGLETON->m_lightMatrix.row[1]);
@@ -640,7 +640,7 @@ void SeInstanceLightNode::OnUpdatedWorldMatrix()
 		SlSimdMath::SlVec(m_world.row[3]).Store(SeShadowManager::ms_pSE_RTTI_SINGLETON->m_lightMatrix.row[3]);
 		SeShadowManager::ms_pSE_RTTI_SINGLETON->m_lightMatrixDirty = 1;
 	}
-	if ((m_graphFlags & 1) != 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InGraph) != 0)
 	{
 		LightTaskData task;
 		task.m_4 = 0;

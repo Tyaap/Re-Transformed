@@ -1200,7 +1200,7 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 			inventory->AddWeapon(kWPN_BOOST, 0, 0, 0, 1);
 		}
 		m_timing = 1;
-		m_spectreTracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -20.0f, 300.0f, 0x4441, 100.0f);
+		m_spectreTracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -20.0f, 300.0f, NavObjectInfo::kFlag_HasVelocity | NavObjectInfo::kKind_SameLine | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 100.0f);
 		break;
 	}
 }

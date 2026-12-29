@@ -50,6 +50,19 @@ class cVerticalMenuHelper;
 class cFrontEndManager : public SeManagerBase, public SoftResetInterface
 {
 public:
+	// m_fruitPadFlags: the fruit machine of a pad, its third reel animated by hand. Guessed: the names.
+	enum
+	{
+		kFruit_HeldReel = 1,  // the third reel is animated by hand
+		kFruit_Win = 4,
+		kFruit_Moving = 8,
+		kFruit_MovingDown = 0x10,  // bouncing
+		kFruit_MovingUp = 0x20,
+		kFruit_Settling = 0x40,
+		kFruit_Waiting = 0x80,
+		kFruit_Bouncing = 0x30
+	};
+
 	// HandleNetworkFlow / HandleNetworkUpdate: the result (the network lost, carry on, the vote over, the game
 	// running with this machine in it) and the mode (the lobby, the vote screen before the vote, voting).
 	// Guessed: the names.

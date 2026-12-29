@@ -73,10 +73,10 @@ int SumoAvatarInstance::OnCreateObjects()
 		m_task = SlSceneRef<SumoAvatarSceneManagerTask>(created);
 	}
 	m_task->m_pAvatar = this;
-	m_task->SetWindowMask(0x10000FFF);
-	m_task->SetDrawFlags(0x4000003F);
+	m_task->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_task->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
 	m_task->SetLayerMask(0);
-	m_task->SetRenderMask(0x3F000);
+	m_task->SetRenderMask(SlSceneLayer_Lights);
 	m_task->m_passFlags = m_renderFlags;
 	return 1;
 }
@@ -91,7 +91,7 @@ void SumoAvatarInstance::DeleteTask(SlRenderContext&, void*)
 // Render thread: into the scene manager with a sphere around everything an avatar may do
 void SumoAvatarInstance::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & 2) != 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
 	{
 		return;
 	}
@@ -99,18 +99,18 @@ void SumoAvatarInstance::OnAddToSceneManagerTask(SlRenderContext&, void*)
 	SlSimdMath::SlVec(kBoundingSphere).Store(m_task->m_boundingSphere);
 	m_task->UpdateCullSphere();
 	SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity>(m_task));
-	m_graphFlags |= 2;
+	m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 }
 
 // Render thread: and out of it
 void SumoAvatarInstance::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & 2) == 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		return;
 	}
 	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_task));
-	m_graphFlags &= 0xFFFFFFFD;
+	m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 }
 
 // Modifies the node's base flags (DontSave, NoUpdateCallback), then runs the instance node's OnCreate.
@@ -150,7 +150,7 @@ void SumoAvatarInstance::OnUpdatedWorldMatrixTask(SlRenderContext&, void* data)
 		unsigned int flags = m_renderFlags;
 		if (m_hidden != 0)
 		{
-			flags = (flags & 0xFFFFFFFC) | 0x10;
+			flags = (flags & 0xFFFFFFFC) | SlScenePass_ForceForward;
 		}
 		m_task->m_passFlags = flags;
 	}

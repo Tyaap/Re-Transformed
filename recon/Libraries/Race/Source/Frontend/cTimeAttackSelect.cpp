@@ -132,11 +132,11 @@ bool cTimeAttackSelect::IsTrackSelectable(unsigned int gp, unsigned int track)
 	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const cup = gps[gp];
 	const unsigned int index = track;
-	if (static_cast<unsigned int>(cup->m_events[index].m_track) == Hash("seasidehill"))
+	if (cup->m_events[index].m_track == Hash("seasidehill"))
 	{
 		cup->m_events[index].m_track = static_cast<int>(Hash("seasidehill2"));
 	}
-	TrackInfo* const record = GameDatabase::GetTrack(static_cast<unsigned int>(cup->m_events[index].m_track));
+	TrackInfo* const record = GameDatabase::GetTrack(cup->m_events[index].m_track);
 	if (record != 0 && (cup->m_events[index].m_mirrored ? record->m_mirrorUnlocked : record->m_unlocked))
 	{
 		return true;
@@ -391,7 +391,7 @@ void cTimeAttackSelect::UpdateProfileRank()
 	{
 		GPInfo* const cup = FeGameDatabaseHelpers::GetAllGPs()[m_uiSelectedTA];
 		mirrored = cup->m_events[m_uiSelectedTATrack].m_mirrored;
-		track = GameDatabase::GetTrack(static_cast<unsigned int>(cup->m_events[m_uiSelectedTATrack].m_track));
+		track = GameDatabase::GetTrack(cup->m_events[m_uiSelectedTATrack].m_track);
 	}
 	const unsigned int hash = track->m_nameHash;
 	unsigned int stored = 0xFFFFFFFF;
@@ -429,7 +429,7 @@ void cTimeAttackSelect::OverrideTrackTextures(bool gpScene)
 			sprintf_s(name, sizeof(name), titleFormat, cell);
 			ToolSceneManager()->ChangeTextObjectString(Hash(name), Hash(track->m_pSumoToolRefString), Hash("BUTTON_BAR"));
 			sprintf_s(name, sizeof(name), iconFormat, cell);
-			ToolSceneManager()->SetNewTexture(Hash(name), static_cast<unsigned int>(mirrored ? track->m_dLCTrackImageMirrorHash : track->m_trackImageHash));
+			ToolSceneManager()->SetNewTexture(Hash(name), mirrored ? track->m_dLCTrackImageMirrorHash : track->m_trackImageHash);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
@@ -481,9 +481,9 @@ void cTimeAttackSelect::OverrideTrackTextures(bool gpScene)
 	{
 		sprintf_s(name, sizeof(name), titleFormat, cell);
 		ToolSceneManager()->ChangeTextObjectString(Hash(name),
-			static_cast<unsigned int>(cup->m_events[cell - 1].m_trackNameHash), Hash("BUTTON_BAR"));
+			cup->m_events[cell - 1].m_trackNameHash, Hash("BUTTON_BAR"));
 		sprintf_s(name, sizeof(name), iconFormat, cell);
-		ToolSceneManager()->SetNewTexture(Hash(name), static_cast<unsigned int>(cup->m_events[cell - 1].m_trackImageHash));
+		ToolSceneManager()->SetNewTexture(Hash(name), cup->m_events[cell - 1].m_trackImageHash);
 		if (IsTrackSelectable(m_uiSelectedTA, cell - 1) == 0)
 		{
 			if (!gpScene)

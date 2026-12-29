@@ -114,9 +114,9 @@ inline void WaterRenderState_SetWireframe(SlRenderState& state)
 	state.m_masks[0] = 0;
 	state.m_masks[2] = 0;
 	state.m_masks[3] = 0;
-	state.m_values[1] = (state.m_values[1] & 0x3FFFFFFF) | 0x40000000;
-	state.m_masks[1] = 0xC0000000;
-	state.m_values2[1] |= 0xC0000000;
+	state.m_bits.m_fillMode = SlFillMode_Wireframe;
+	state.m_masks[1] = SlRenderStateMask1_FillMode;
+	state.m_values2[1] |= SlRenderStateMask1_FillMode;
 }
 
 void WaterTrailPoint_Lerp(Water13GridCell* out, const Water13GridCell* from, const Water13GridCell* to, const SlSimdMath::SlVector4* t);  // 0x00461DE0

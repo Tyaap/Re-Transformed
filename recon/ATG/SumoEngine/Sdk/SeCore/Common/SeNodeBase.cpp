@@ -42,8 +42,6 @@ namespace
 	const unsigned int kAttributeFlags_Unknown810000 = 0x810000;
 }
 
-const unsigned int kSeTArray_BorrowedStorage = 0x20000;                    // in m_flags: the storage is not owned
-
 // SetNameWithTimestampInternal gives the node a unique name: the given name followed by "[xxxxxxxx]", the
 // next value of a file-wide eight-letter counter ("aaaaaaaa" counting a..z with a carry into the next
 // letter); its id is the given hash continued (FNV-1) over the suffix. The constructor clears the node:
@@ -429,28 +427,36 @@ SeAttribute* SeAttribute::FindChildByHash(unsigned int hash, SeAttribute* from)
 }
 
 // a node's flags changed: the scene graph cache marks what depends on the changed flags dirty:
-// the whole graph (every line) for 0x50000800, or just this node's line for
-// the update lists (0x5000BC25) and the render list (0x50009D13)
+// the whole graph (every line) for kChanged_Graph, or just this node's line for the update lists (kChanged_Update) and
+// the render list (kChanged_Render)
 void SeNode_OnFlagsChanged(SeNodeBase* node, unsigned int oldFlags, unsigned int newFlags)
 {
+	const unsigned int kChanged_Graph = SeNodeBaseFlag_Suspended | SeNodeBaseFlag_NeedsToBeResolved | SeNodeBaseFlag_ExcludeFromCache;
+	const unsigned int kChanged_Update = SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_DisableThisUpdate | SeNodeBaseFlag_Destroying |
+			SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_NoUpdateCallback | SeNodeBaseFlag_InGraph |
+			SeNodeBaseFlag_NeedsToBeResolved | SeNodeBaseFlag_ExcludeFromCache;
+	const unsigned int kChanged_Render = SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_DisableThisRender | SeNodeBaseFlag_NoRenderCallback |
+			SeNodeBaseFlag_Destroying | SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_InGraph |
+			SeNodeBaseFlag_NeedsToBeResolved | SeNodeBaseFlag_ExcludeFromCache;
+
 	SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
 	const unsigned int changed = oldFlags ^ newFlags;
-	if ((changed & 0x50000800) != 0)
+	if ((changed & kChanged_Graph) != 0)
 	{
 		dirty.m_uFlags |= 1;
 		dirty.m_tGraph.SetAllBits();
 	}
-	if ((changed & 0x5000BD37) == 0)
+	if ((changed & (kChanged_Update | kChanged_Render)) == 0)
 	{
 		return;
 	}
 	const unsigned int index = node->m_cacheIndex;
-	if ((changed & 0x5000BC25) != 0)
+	if ((changed & kChanged_Update) != 0)
 	{
 		dirty.m_tUpdate.SetBit(index);
 		dirty.m_uFlags |= 2;
 	}
-	if ((changed & 0x50009D13) != 0)
+	if ((changed & kChanged_Render) != 0)
 	{
 		dirty.m_tRender.SetBit(index);
 		dirty.m_uFlags |= 4;
@@ -676,7 +682,7 @@ void SeNodeBase::OnMessage(SeMessageBase* message)
 		switch (message->m_id)
 		{
 		case SeMessageId_Trigger:
-			if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
+			if ((SeApp::ms_pSingleton->m_appFlags & SeApp::kAppFlag_EditMode) != 0)
 			{
 				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 739);
 				SlDebugPrintf(SlDebugLevel_Error, "Attempt to trigger Sg Node %s while in Edit mode Ignored!!", GetName());
@@ -685,7 +691,7 @@ void SeNodeBase::OnMessage(SeMessageBase* message)
 			OnTrigger();
 			return;
 		case SeMessageId_StopTrigger:
-			if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
+			if ((SeApp::ms_pSingleton->m_appFlags & SeApp::kAppFlag_EditMode) != 0)
 			{
 				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 751);
 				SlDebugPrintf(SlDebugLevel_Error, "Attempt to stop trigger Sg Node %s while in Edit mode Ignored!!", GetName());
@@ -694,7 +700,7 @@ void SeNodeBase::OnMessage(SeMessageBase* message)
 			OnStopTrigger();
 			return;
 		case SeMessageId_Reset:
-			if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
+			if ((SeApp::ms_pSingleton->m_appFlags & SeApp::kAppFlag_EditMode) != 0)
 			{
 				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 762);
 				SlDebugPrintf(SlDebugLevel_Error, "Attempt to reset Sg Node %s while in Edit mode Ignored!!", GetName());

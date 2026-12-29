@@ -1,6 +1,7 @@
 // The mini map manager: while it is set up its map object is updated each frame. Each viewer (a mask
 // per viewer) chooses which racers it shows on its map. The map runs while its scene is active.
 #include "MiniMapManager.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "SumoToolCallback.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -265,8 +266,8 @@ namespace MiniMap
 		window.m_clearStencil = 1;
 		window.m_deferred = 0;
 		window.m_useToneMapping = 0;
-		window.m_renderMask = 0x100;
-		window.m_extraRenderMask = 0x100000;
+		window.m_renderMask = SlSceneLayer_View0 << 8;
+		window.m_extraRenderMask = SlSceneLayer_Light0 << 8;
 		window.m_userTasks = 1;
 		m_window = SeWindowNode::Create(window);
 		m_window->m_bNoPresent = 1;

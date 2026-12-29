@@ -173,7 +173,7 @@ void MoviePlayer2::Initialise(SlRenderContext& context, void* data)
 	states->m_renderState.m_bits2.m_depthEnable = 0;
 	states->m_renderState.m_bits.m_depthWriteEnable = 0;
 	states->m_renderState.m_bits2.m_depthWriteEnable = 0;
-	states->m_renderState.m_masks[0] |= 0x0C000000;
+	states->m_renderState.m_masks[0] |= SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable;
 	MoviePlayer2::AddSceneTask(context, g_MoviePlayer2_PostTask);
 	g_MoviePlayer2_RenderReady = true;
 }

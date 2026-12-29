@@ -47,7 +47,7 @@ void FontManager::RegisterFontPack(Siff::Font::Header* header, SiffLoadSet* load
 			glyph.m_v0 = halfY + atlasTop + static_cast<float>(glyph.m_y) / static_cast<float>(height);
 			glyph.m_u0 = halfX + atlasLeft + static_cast<float>(glyph.m_x) / static_cast<float>(width);
 			glyph.m_v1 = (glyph.m_v0 - halfY) + static_cast<float>(glyph.m_height) / static_cast<float>(height);
-			glyph.m_flags |= 0x80;
+			glyph.m_flags |= Siff::Font::Glyph::kGlyph_Registered;
 			glyph.m_u1 = (glyph.m_u0 - halfX) + static_cast<float>(glyph.m_width) / static_cast<float>(width);
 		}
 	}

@@ -300,6 +300,9 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAIPlaneTrackLowLod.h">
       <Filter>Source</Filter>
     </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAITrackZone.h">
+      <Filter>Source</Filter>
+    </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourAIVersusBoat.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -2410,6 +2413,9 @@
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\cFrontEndManager.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CollisionMaterial.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CollisionSeverity.h">

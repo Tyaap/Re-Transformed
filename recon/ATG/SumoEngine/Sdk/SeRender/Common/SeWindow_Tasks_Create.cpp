@@ -1,4 +1,5 @@
 #include "SeWindow_Tasks_Create.h"
+#include "SlRender/Common/SlRenderTarget.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlSceneCopyRenderTargetTask.h"
 #include "SlSceneManager/Common/SlSceneDOFTask.h"
@@ -361,7 +362,7 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 	const SlResPtr<SlTexture> gBuffer3 = m_targets[9];
 	const SlResPtr<SlTexture> shadowMask = m_targets[8];
 	const SlResPtr<SlTexture> copy = m_targets[4];
-	const unsigned int clearFlags = (m_bClearColourRGBA ? 0xF : 0) | (m_flags & 6) * 8;
+	const unsigned int clearFlags = (m_bClearColourRGBA ? kClear_ColourMask : 0) | (m_flags & kWindowFlags_ClearDepthStencil) * (kClear_Depth / kWindowFlag_ClearDepth);
 
 	int quality = SeApp::ms_pSingleton->m_settings.m_shadowLevel;
 	if (m_settings.m_hasShadowQuality != 0)
@@ -454,7 +455,7 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 	m_screenLastTask = SeWindow_CreateForwardRenderTask();
 	static_cast<SlSceneForwardRenderTask*>(m_screenLastTask.Get())->m_sampler6Texture = copy;
 	static_cast<SlSceneForwardRenderTask*>(m_screenLastTask.Get())->Init(context, colour, depth);
-	static_cast<SlSceneForwardRenderTask*>(m_screenLastTask.Get())->m_lightMask = m_renderMask & 0x20FFF000;
+	static_cast<SlSceneForwardRenderTask*>(m_screenLastTask.Get())->m_lightMask = m_renderMask & (SlSceneLayer_AllLights | SlSceneLayer_LightsExtra);
 	static_cast<SlSceneForwardRenderTask*>(m_screenLastTask.Get())->SetSceneCamera(m_camera);
 	m_pTaskList->Add(SlSceneRef<SlSceneTask>(m_screenLastTask));
 
@@ -525,7 +526,7 @@ void SeWindowNode::CreateForwardRenderTasks(SlRenderContext& context)
 	}
 	const SlResPtr<SlTexture> depth = m_targets[1];
 
-	const unsigned int clearFlags = (m_bClearColourRGBA ? 0xF : 0) | (m_flags & 6) * 8;
+	const unsigned int clearFlags = (m_bClearColourRGBA ? kClear_ColourMask : 0) | (m_flags & kWindowFlags_ClearDepthStencil) * (kClear_Depth / kWindowFlag_ClearDepth);
 	m_lastTask = SeWindow_CreateForwardRenderAllTask();
 	const SlResPtr<SlTexture> none;
 	m_lastTask->Init(context, colour, depth, none);
@@ -538,7 +539,7 @@ void SeWindowNode::CreateForwardRenderTasks(SlRenderContext& context)
 	m_lastTask->m_viewport.m_scissorY = static_cast<unsigned short>(colourY);
 	m_lastTask->m_viewport.m_scissorWidth = static_cast<unsigned short>(colourW);
 	m_lastTask->m_viewport.m_scissorHeight = static_cast<unsigned short>(colourH);
-	m_lastTask->m_lightMask = m_renderMask & 0x20FFF000;
+	m_lastTask->m_lightMask = m_renderMask & (SlSceneLayer_AllLights | SlSceneLayer_LightsExtra);
 	m_lastTask->m_clear.m_flags = clearFlags;
 	m_pBaseTaskList->Add(SlSceneRef<SlSceneTask>(m_lastTask));
 
@@ -605,9 +606,9 @@ void SeWindowNode::UpdateTargets_Task(SlRenderContext& context, void* data)
 	m_slCamera->UpdateBounds();
 
 	const unsigned int renderMask = m_renderMask;
-	const unsigned int cameraMask = (renderMask & 0x10000FFF) | 0x40000000;
-	const unsigned int shadowMask = m_bRenderTaskShadowMaps ? ((renderMask & 0x10000FFF) | 0x01000000) : 0;
-	const unsigned int screenMask = renderMask & 0x20FFF000;
+	const unsigned int cameraMask = (renderMask & (SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra)) | SlSceneLayer_Camera;
+	const unsigned int shadowMask = m_bRenderTaskShadowMaps ? ((renderMask & (SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra)) | SlSceneLayer_ShadowCaster) : 0;
+	const unsigned int screenMask = renderMask & (SlSceneLayer_AllLights | SlSceneLayer_LightsExtra);
 	m_camera = SeWindow_CreateSceneCamera();
 	m_camera.Get()->m_pCamera = m_slCamera;
 	m_camera.Get()->SetGatherMask(cameraMask);

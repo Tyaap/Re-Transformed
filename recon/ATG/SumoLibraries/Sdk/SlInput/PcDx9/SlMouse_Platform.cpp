@@ -283,7 +283,7 @@ void SlMouse_Platform::Update()
 		const unsigned int held = m_pPadChannels[read].m_repeating;
 		pad->m_cursorX = x;
 		pad->m_cursorY = y;
-		pad->m_buttonDown = (held & 0x10) != 0;
+		pad->m_buttonDown = (held & SlGamepadButton_A) != 0;
 		pad->ProcessState();
 	}
 }

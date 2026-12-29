@@ -94,16 +94,16 @@ void RacerAnimation::UpdateAnimFlags_Collisions(RacerCollisionListener* listener
 	switch (listener->m_shuntDirection)
 	{
 	case RacerCollisionListener::kShunt_Front:
-		request |= 4;
+		request |= uAnimFlags::kRequest_ShuntFront;
 		break;
 	case RacerCollisionListener::kShunt_Left:
-		request |= 1;
+		request |= uAnimFlags::kRequest_ShuntLeft;
 		break;
 	case RacerCollisionListener::kShunt_Right:
-		request |= 2;
+		request |= uAnimFlags::kRequest_ShuntRight;
 		break;
 	case RacerCollisionListener::kShunt_Back:
-		request |= 8;
+		request |= uAnimFlags::kRequest_ShuntRear;
 		break;
 	default:
 		set = false;
@@ -131,7 +131,7 @@ void RacerAnimation::CheckWeaponEffects(WeaponEffect_Base* effect)
 	{
 		if (m_pRacer->GetIsPerformingStunt() != 0)
 		{
-			m_params.m_request.m_all &= 0xFDFFFE0F;
+			m_params.m_request.m_all &= ~(uAnimFlags::kRequest_BlastDirection | uAnimFlags::kRequest_Explosion);
 			return;
 		}
 		m_params.m_request.m_all |= ((direction & 0x1F) | 0x200000) << 4;
@@ -148,40 +148,40 @@ void RacerAnimation::ProcessAnimationParams()
 	const unsigned int previous = m_params.m_previousRequest;
 	unsigned int driverAnim = HASH_AnimStateUnknown;
 	unsigned int vehicleState = HASH_AnimStateUnknown;
-	if ((request & 0x8000000) != 0 && (previous & 0x8000000) == 0)
+	if ((request & uAnimFlags::kRequest_Boosting) != 0 && (previous & uAnimFlags::kRequest_Boosting) == 0)
 	{
 		vehicleState = HASH_AnimStateBoost;
 		driverAnim = HASH_AnimStateBoost;
 	}
-	if ((request & 0x100000) != 0 && (previous & 0x100000) == 0)
+	if ((request & uAnimFlags::kRequest_Squash) != 0 && (previous & uAnimFlags::kRequest_Squash) == 0)
 	{
 		vehicleState = HASH_AnimStateSquash;
 	}
-	else if ((request & 0x30000) != 0 && (previous & 0x30000) == 0)
+	else if ((request & uAnimFlags::kRequest_SpinOut) != 0 && (previous & uAnimFlags::kRequest_SpinOut) == 0)
 	{
 		vehicleState = HASH_AnimStateSpinOut;
 	}
-	else if ((request & 0x2000000) != 0 && (previous & 0x2000000) == 0)
+	else if ((request & uAnimFlags::kRequest_Explosion) != 0 && (previous & uAnimFlags::kRequest_Explosion) == 0)
 	{
 		vehicleState = HASH_AnimStateExplosion;
 	}
-	else if ((request & 0xC0000) != 0 && (previous & 0xC0000) == 0)
+	else if ((request & uAnimFlags::kRequest_TwoWheels) != 0 && (previous & uAnimFlags::kRequest_TwoWheels) == 0)
 	{
 		vehicleState = HASH_AnimStateTwoWheels;
 	}
-	else if ((m_params.m_flags & 1) == 0 && (m_params.m_previousFlags & 1) != 0)
+	else if ((m_params.m_flags & RacerAnimParams::kFlag_InAir) == 0 && (m_params.m_previousFlags & RacerAnimParams::kFlag_InAir) != 0)
 	{
 		vehicleState = HASH_AnimStateLanding;
 		driverAnim = HASH_AnimStateLanding;
 	}
-	else if ((request & 0xF) != 0 && (previous & 0xF) == 0)
+	else if ((request & uAnimFlags::kRequest_Shunt) != 0 && (previous & uAnimFlags::kRequest_Shunt) == 0)
 	{
 		vehicleState = HASH_AnimStateCollision;
 	}
 
 	// a new reaction (bits 11..13) picks the driver animation
-	const unsigned int reaction = request >> 11 & 7;
-	if (reaction != 0 && (previous >> 11 & 7) != reaction)
+	const unsigned int reaction = request >> uAnimFlags::kRequest_ReactionShift & kReaction_Mask;
+	if (reaction != 0 && (previous >> uAnimFlags::kRequest_ReactionShift & kReaction_Mask) != reaction)
 	{
 		switch (reaction)
 		{
@@ -198,7 +198,7 @@ void RacerAnimation::ProcessAnimationParams()
 			driverAnim = HASH_AnimStateDancing;
 			break;
 		default:
-			if (driverAnim == HASH_AnimStateUnknown && (request & 0x1000000) != 0)
+			if (driverAnim == HASH_AnimStateUnknown && (request & uAnimFlags::kRequest_Reversing) != 0)
 			{
 				driverAnim = HASH_AnimStateReverse;
 			}
@@ -211,14 +211,14 @@ void RacerAnimation::ProcessAnimationParams()
 		{
 			driverAnim = m_params.m_current.m_animOverride;
 		}
-		if (driverAnim == HASH_AnimStateUnknown && (request & 0x1000000) != 0)
+		if (driverAnim == HASH_AnimStateUnknown && (request & uAnimFlags::kRequest_Reversing) != 0)
 		{
 			driverAnim = HASH_AnimStateReverse;
 		}
 	}
 
 	Animator* animator = m_pRacer->GetVehicleAnimator();
-	if ((m_params.m_flags & 8) != 0)
+	if ((m_params.m_flags & RacerAnimParams::kFlag_AllStarIntro) != 0)
 	{
 		driverAnim = HASH_AnimStateAllStar;
 	}
@@ -236,17 +236,17 @@ void RacerAnimation::ProcessAnimationParams()
 			}
 		}
 	}
-	const unsigned int lean = m_params.m_flags >> 4 & 3;
-	switch (lean)
+	const unsigned int allStar = m_params.m_flags >> RacerAnimParams::kAllStar_Shift & RacerAnimParams::kAllStar_Mask;
+	switch (allStar)
 	{
-	case 1:
+	case RacerAnimParams::kAllStar_Attack:
 		driverAnim = HASH_AnimStateAllStarAttack;
 		break;
-	case 2:
+	case RacerAnimParams::kAllStar_SuperSonic:
 		driverAnim = HASH_AnimStateSuperSonic;
 		break;
 	}
-	if ((m_params.m_request.m_all & 0x200000) != 0)
+	if ((m_params.m_request.m_all & uAnimFlags::kRequest_PreRace) != 0)
 	{
 		vehicleState = HASH_AnimStatePreRace;
 		driverAnim = HASH_AnimStatePreRace;
@@ -331,21 +331,21 @@ void RacerAnimation::UpdateAnimFlags_Explosions()
 
 	if ((m_pSpinOut != 0 && m_pSpinOut->m_effectWasEnabled))
 	{
-		request = (request & 0xFFFDFFFF) | 0x10000;
+		request = (request & ~uAnimFlags::kRequest_SpinOutHigh) | uAnimFlags::kRequest_SpinOutLow;
 		m_params.m_current.m_spinType = 3;
 	}
 	if ((m_pUfo != 0 && m_pUfo->m_effectWasEnabled))
 	{
-		request = (request & 0xFFFDFFFF) | 0x10000;
+		request = (request & ~uAnimFlags::kRequest_SpinOutHigh) | uAnimFlags::kRequest_SpinOutLow;
 		m_params.m_current.m_spinType = 3;
 	}
 	if ((m_pSquash != 0 && m_pSquash->m_effectWasEnabled))
 	{
-		request |= 0x100000;
+		request |= uAnimFlags::kRequest_Squash;
 	}
 	if ((m_pSlowdownShunt != 0 && m_pSlowdownShunt->m_effectWasEnabled))
 	{
-		request = (request & 0xFFFFFDF4) | 0x404;
+		request = (request & ~(uAnimFlags::kRequest_ShuntLeft | uAnimFlags::kRequest_ShuntRight | uAnimFlags::kRequest_ShuntRear | uAnimFlags::kRequest_SeverityMedium)) | uAnimFlags::kRequest_ShuntFront | uAnimFlags::kRequest_SeverityHeavy;
 	}
 
 	const WeaponEffect_Explosion* const explosion = m_pExplosion;
@@ -355,13 +355,13 @@ void RacerAnimation::UpdateAnimFlags_Explosions()
 		{
 			if (explosion->m_bHitBlocked != 0)
 			{
-				request = (request & 0xFFFDFFFF) | 0x10000;
+				request = (request & ~uAnimFlags::kRequest_SpinOutHigh) | uAnimFlags::kRequest_SpinOutLow;
 				m_params.m_current.m_spinType = 3;
 			}
 		}
 		else
 		{
-			request |= 0x2000000;
+			request |= uAnimFlags::kRequest_Explosion;
 			request = ((explosion->m_collisionKind << 4 ^ request) & 0x1F0) ^ request;
 		}
 	}
@@ -373,7 +373,7 @@ void RacerAnimation::UpdateAnimFlags_Explosions()
 		{
 			if (m_pBlast->m_playHitAnim == 0)
 			{
-				request = (request & 0xFFF7FFFF) | 0x40000;
+				request = (request & ~uAnimFlags::kRequest_TwoWheelsHigh) | uAnimFlags::kRequest_TwoWheelsLow;
 				unsigned int direction;
 				unsigned int other;
 				m_pBlast->GetCollisionInfo(&direction, &other);
@@ -381,13 +381,13 @@ void RacerAnimation::UpdateAnimFlags_Explosions()
 			}
 			else
 			{
-				request = (request & 0xFFFDFFFF) | 0x10000;
+				request = (request & ~uAnimFlags::kRequest_SpinOutHigh) | uAnimFlags::kRequest_SpinOutLow;
 				m_params.m_current.m_spinType = 3;
 			}
 		}
 		else
 		{
-			request = (request & 0xFFFFFF0F) | 0x2000100;
+			request = (request & ~(uAnimFlags::kRequest_BlastLeft | uAnimFlags::kRequest_BlastRight | uAnimFlags::kRequest_BlastFront | uAnimFlags::kRequest_BlastRear)) | uAnimFlags::kRequest_BlastUp | uAnimFlags::kRequest_Explosion;
 		}
 	}
 
@@ -398,35 +398,35 @@ void RacerAnimation::UpdateAnimFlags_Explosions()
 		{
 			if (flippy->m_landed != 0)
 			{
-				request = (request & 0xFFFFFDF4) | 0x404;
+				request = (request & ~(uAnimFlags::kRequest_ShuntLeft | uAnimFlags::kRequest_ShuntRight | uAnimFlags::kRequest_ShuntRear | uAnimFlags::kRequest_SeverityMedium)) | uAnimFlags::kRequest_ShuntFront | uAnimFlags::kRequest_SeverityHeavy;
 			}
 		}
 		else
 		{
-			request = (request & 0xFFFDFFFF) | 0x10000;
+			request = (request & ~uAnimFlags::kRequest_SpinOutHigh) | uAnimFlags::kRequest_SpinOutLow;
 			m_params.m_current.m_spinType = 2;
 			m_params.m_current.m_spinDirection = 0;
 		}
 	}
 	if ((m_p1stPlaceAttack != 0 && m_p1stPlaceAttack->m_playHitAnim != 0))
 	{
-		request = (request & 0xFFFDFFFF) | 0x10000;
+		request = (request & ~uAnimFlags::kRequest_SpinOutHigh) | uAnimFlags::kRequest_SpinOutLow;
 		m_params.m_current.m_spinType = 3;
 	}
 	if ((m_pStun != 0 && m_pStun->m_effectWasEnabled))
 	{
-		request = (request & 0xFFFFCFFF) | 0x800;
+		request = (request & ~uAnimFlags::kRequest_ReactionMask) | (kReaction_Dizzy << uAnimFlags::kRequest_ReactionShift);
 	}
 	if ((m_pIceCannon != 0 && m_pIceCannon->m_playHitAnim != 0))
 	{
-		request = (request & 0xFFFDFFFF) | 0x10000;
+		request = (request & ~uAnimFlags::kRequest_SpinOutHigh) | uAnimFlags::kRequest_SpinOutLow;
 		m_params.m_current.m_spinType = 1;
 		m_params.m_current.m_spinDirection = 1;
 	}
 
 	if (m_poseRequest != 0)
 	{
-		request = (m_poseRequest & 0xF) | (request & 0xFFFFFDF0) | 0x400;
+		request = (m_poseRequest & uAnimFlags::kRequest_Shunt) | (request & ~(uAnimFlags::kRequest_Shunt | uAnimFlags::kRequest_SeverityMedium)) | 0x400;
 	}
 	if (m_reaction != kReaction_None && m_reactionTimer > 0.0f)
 	{
@@ -472,19 +472,19 @@ void RacerAnimation::UpdateAnimationParams()
 
 	if (RaceHandler::m_eRaceSituation == eRaceSituation_PreGame)
 	{
-		m_params.m_request.m_all |= 0x200000;
+		m_params.m_request.m_all |= uAnimFlags::kRequest_PreRace;
 	}
 	else if (RaceHandler::m_eRaceSituation == eRaceSituation_Grid)
 	{
-		m_params.m_request.m_all |= 0x400000;
+		m_params.m_request.m_all |= uAnimFlags::kRequest_Grid;
 	}
 	else if (RaceHandler::m_eRaceSituation == eRaceSituation_Countdown)
 	{
-		m_params.m_request.m_all |= 0x400000;
+		m_params.m_request.m_all |= uAnimFlags::kRequest_Grid;
 	}
 	else if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
-		m_params.m_request.m_all |= 0x800000;
+		m_params.m_request.m_all |= uAnimFlags::kRequest_Racing;
 	}
 
 	m_params.m_current.m_vehicleType = m_pRacer->GetTransformVehicleType();
@@ -510,15 +510,15 @@ void RacerAnimation::UpdateAnimationParams()
 	unsigned int flags = m_params.m_flags;
 	if (allStarAnim == static_cast<int>(HASH_AnimStateSuperSonic))
 	{
-		flags = (flags & ~0x10u) | 0x20;
+		flags = (flags & ~RacerAnimParams::kFlag_AllStarAttack) | RacerAnimParams::kFlag_SuperSonic;
 	}
 	else if (allStarAnim == static_cast<int>(HASH_AnimStateAllStarAttack))
 	{
-		flags = (flags & ~0x20u) | 0x10;
+		flags = (flags & ~RacerAnimParams::kFlag_SuperSonic) | RacerAnimParams::kFlag_AllStarAttack;
 	}
 	else
 	{
-		flags &= ~0x30u;
+		flags &= ~(RacerAnimParams::kFlag_AllStarAttack | RacerAnimParams::kFlag_SuperSonic);
 	}
 	m_params.m_flags = flags;
 
@@ -582,11 +582,11 @@ void RacerAnimation::UpdateAnimationParams()
 			float airTime;
 			if (inAir->m_groundTimer > 0.0f || !((airTime = inAir->m_airTime) > 0.3f))
 			{
-				m_params.m_flags ^= (m_params.m_flags ^ 0) & 1;
+				m_params.m_flags ^= (m_params.m_flags ^ 0) & RacerAnimParams::kFlag_InAir;
 			}
 			else
 			{
-				m_params.m_flags ^= (m_params.m_flags ^ 1) & 1;
+				m_params.m_flags ^= (m_params.m_flags ^ RacerAnimParams::kFlag_InAir) & RacerAnimParams::kFlag_InAir;
 			}
 		}
 		break;
@@ -595,15 +595,15 @@ void RacerAnimation::UpdateAnimationParams()
 	m_params.m_current.m_speed = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(m_pRacer->GetLinVelocity()))).X();
 	RacerCollisionListener* const listener = model != 0 ? model->m_pListener : 0;
 	const unsigned int transforming = m_pRacer->GetTransformState() == 3 ? 2 : 0;
-	m_params.m_request.m_all &= 0xFFFF060F;
+	m_params.m_request.m_all &= ~(uAnimFlags::kRequest_BlastDirection | uAnimFlags::kRequest_ReactionMask | uAnimFlags::kRequest_UnknownBits14);
 	m_params.m_flags ^= (transforming ^ m_params.m_flags) & 2;
 	m_params.m_current.m_racerIndex = m_pRacer->m_index;
 	UpdateAnimFlags_Collisions(listener);
 	UpdateAnimFlags_Explosions();
 	const unsigned int current = m_params.m_request.m_all;
-	if ((current & 0x1000000) != 0 && (current & 0x3800) == 0 && m_params.m_current.m_brake > 0.1f)
+	if ((current & uAnimFlags::kRequest_Reversing) != 0 && (current & uAnimFlags::kRequest_ReactionMask) == 0 && m_params.m_current.m_brake > 0.1f)
 	{
-		m_params.m_request.m_all = (current & 0xFFFFEFFF) | 0x2800;
+		m_params.m_request.m_reaction = kReaction_Reversing;
 	}
 }
 

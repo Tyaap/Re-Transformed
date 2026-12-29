@@ -335,7 +335,7 @@ void BehaviourBase::UpdateControls()
 BehaviourBase::BehaviourBase()
 {
 	m_pRacer = 0;
-	m_mask |= 0x20;
+	m_mask |= MessageReceiver::kGroup_Behaviours;
 	m_freeCamAllowed =
 		(SeApp::ms_pSingleton->FindCommandLineArg("freecam") != 0 || SeApp::ms_pSingleton->m_settings.m_toolMode != 0) ? 1 : 0;
 	m_mode = 0;

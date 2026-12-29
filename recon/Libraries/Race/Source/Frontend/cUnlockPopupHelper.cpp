@@ -440,7 +440,7 @@ void cUnlockPopupHelper::OverrideData()
 					// the icon's table: "CHAR_" and the racer's short name in capitals
 					const char* const shortName = racer->m_pName;
 					const int length = static_cast<int>(strlen(shortName));
-					char table[52];
+					char table[50];
 					memcpy(table, "CHAR_", 5);
 					for (int i = 0; i < length; ++i)
 					{
@@ -528,7 +528,7 @@ void cUnlockPopupHelper::OverrideData()
 		for (unsigned int i = 0; i < count; ++i)
 		{
 			sprintf_s(object, sizeof(object), "FRONTEND_UNLOCKS\\CHARACTER_%d", i + 1);
-			ToolSceneManager()->SetNewTexture(Hash(object), static_cast<unsigned int>(wearers[i]->m_charSelectIconHash));
+			ToolSceneManager()->SetNewTexture(Hash(object), wearers[i]->m_charSelectIconHash);
 		}
 		if (count < 6)
 		{

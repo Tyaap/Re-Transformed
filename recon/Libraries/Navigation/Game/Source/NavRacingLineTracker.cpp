@@ -37,7 +37,7 @@ NavRacingLineTracker::NavRacingLineTracker()
 	m_navObjectInfo.m_distanceBehind = 0.0f;
 	m_navObjectInfo.m_cluster14 = 0;
 	m_navObjectInfo.m_distanceAhead = 0.0f;
-	m_navObjectInfo.m_flags = 0x112;
+	m_navObjectInfo.m_flags = NavObjectInfo::kKind_Static | NavObjectInfo::kClass_Low | NavObjectInfo::kFlag_Inactive;
 	m_navObjectInfo.m_priority = 0.0f;
 	m_navObjectInfo.m_cluster18 = 0;
 	m_navObjectInfo.m_type = -1;
@@ -45,7 +45,7 @@ NavRacingLineTracker::NavRacingLineTracker()
 	m_navObjectInfo.m_objectMask = 0xFFFFFFFF;
 	m_navObjectInfo.m_lookRange = 40.0f;
 	SlSimdMath::SlVec::Zero().Store(m_navObjectInfo.m_velocity);
-	m_lineMask = 7;
+	m_lineMask = Siff::NavData::NavRacingLine::eLineFlag_Default;
 	m_maxSpeedMps = 1.0f;
 	m_pFixedLine = 0;
 	m_pPrevInLink = 0;
@@ -183,14 +183,14 @@ void NavRacingLineTracker::UpdateRespotPostion()
 	if (line != 0)
 	{
 		const unsigned int flags = line->m_pSegments[m_lastLocation.m_segment].m_pLink->m_pFrom->m_flags;
-		if ((flags & 2) != 0)
+		if ((flags & Siff::NavData::NavWaypoint::kWaypointFlag_NoRespot) != 0)
 		{
 			if (m_lastLocation.m_pLine == 0)
 			{
 				m_canRespot = 0;
 				return;
 			}
-			m_canRespot = ((flags & 0xFF) >> 2) & 1;
+			m_canRespot = ((flags & 0xFF) & Siff::NavData::NavWaypoint::kWaypointFlag_CanRespot) != 0;
 			return;
 		}
 	}
@@ -726,7 +726,7 @@ float NavRacingLineTracker::GetTrackSpeedMps() const
 		return 0.0f;
 	}
 	SlSimdMath::SlVector4 velocity;
-	if (m_navObjectInfo.m_flags & 0x4000)
+	if (m_navObjectInfo.m_flags & NavObjectInfo::kFlag_HasVelocity)
 	{
 		velocity = SlSimdMath::SlVector4(m_navObjectInfo.m_velocity);
 	}
@@ -749,8 +749,8 @@ float NavRacingLineTracker::GetTrackSpeedMps() const
 // 0xF0), then a lower level in the class (0xF), then a lower object type.
 int NavRacingLineTracker::IsLowerPriority(const NavRacingLineTracker* other) const
 {
-	const int otherClass = other->m_navObjectInfo.m_flags & 0xF0;
-	const int ownClass = m_navObjectInfo.m_flags & 0xF0;
+	const int otherClass = other->m_navObjectInfo.m_flags & NavObjectInfo::kClass_Mask;
+	const int ownClass = m_navObjectInfo.m_flags & NavObjectInfo::kClass_Mask;
 	if (otherClass < ownClass)
 	{
 		return 1;
@@ -759,8 +759,8 @@ int NavRacingLineTracker::IsLowerPriority(const NavRacingLineTracker* other) con
 	{
 		return 0;
 	}
-	const int otherLevel = other->m_navObjectInfo.m_flags & 0xF;
-	const int ownLevel = m_navObjectInfo.m_flags & 0xF;
+	const int otherLevel = other->m_navObjectInfo.m_flags & NavObjectInfo::kLevel_Mask;
+	const int ownLevel = m_navObjectInfo.m_flags & NavObjectInfo::kLevel_Mask;
 	if (otherLevel < ownLevel)
 	{
 		return 1;

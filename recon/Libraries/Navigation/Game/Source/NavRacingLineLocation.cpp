@@ -778,11 +778,11 @@ void NavRacingLineLocation::AddInstancesToCluster(NavObjectCluster* cluster, flo
 		for (NavRacingLineTracker* instance = group->m_pFirstTracker; instance != 0; instance = instance->m_pNextInGroup)
 		{
 			bool excluded = false;
-			if ((flags & NavObjectCluster::kSearch_SkipLevel4) != 0 && (static_cast<unsigned char>(instance->m_navObjectInfo.m_flags) & 4) != 0)
+			if ((flags & NavObjectCluster::kSearch_SkipLevel4) != 0 && (static_cast<unsigned char>(instance->m_navObjectInfo.m_flags) & NavObjectInfo::kFlag_Level4) != 0)
 			{
 				excluded = true;
 			}
-			if ((flags & NavObjectCluster::kSearch_SkipLevel1) != 0 && (static_cast<unsigned char>(instance->m_navObjectInfo.m_flags) & 1) != 0)
+			if ((flags & NavObjectCluster::kSearch_SkipLevel1) != 0 && (static_cast<unsigned char>(instance->m_navObjectInfo.m_flags) & NavObjectInfo::kFlag_Level1) != 0)
 			{
 				excluded = true;
 			}
@@ -1126,11 +1126,11 @@ void NavRacingLineLocation::CalculateSides(NavObjectInstance* instance) const
 	const SlVec across = SlVec(SimdFloat(m_across));
 	if (0.0f > (across - reach).X())
 	{
-		instance->m_edgeFlags |= 1;
+		instance->m_edgeFlags |= NavObjectInstance::kEdge_Left;
 	}
 	if (1.0f < (across + reach).X())
 	{
-		instance->m_edgeFlags |= 2;
+		instance->m_edgeFlags |= NavObjectInstance::kEdge_Right;
 	}
 }
 
@@ -1164,7 +1164,7 @@ float NavRacingLineLocation::EstimateTimeToLanding(const SlSimdMath::SlVector4& 
 			offset[1] = 0.0f;
 			const float time = Sqrt(LengthSq3(SlVec(offset))).X() / speed;
 			const float height = static_cast<float>(time * riseSpeed + startHeight + halfFallRate * time * time);
-			if ((waypoint->m_flags & 8) == 0 && waypoint->m_position.Y() + clearance > height)
+			if ((waypoint->m_flags & Siff::NavData::NavWaypoint::kWaypointFlag_NoLanding) == 0 && waypoint->m_position.Y() + clearance > height)
 			{
 				const float below = waypoint->m_position.Y() - height;
 				if (below > 0.001f)

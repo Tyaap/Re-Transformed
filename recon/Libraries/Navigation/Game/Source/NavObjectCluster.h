@@ -1,6 +1,7 @@
 #pragma once
 #include "NavObjectInstance.h"
 #include "NavObjectRoute.h"
+#include "eNavObjectType.h"
 
 class NavObjectSearchSlice;
 class NavRacingLineTracker;
@@ -13,6 +14,12 @@ public:
 	// level (m_flags & 0xF). Guessed: the names.
 	enum
 	{
+		kSearch_SkipCarPods = 1 << eNavObjectType_CarPod,
+		kSearch_SkipBoatPods = 1 << eNavObjectType_BoatPod,
+		kSearch_SkipPlanePods = 1 << eNavObjectType_PlanePod,
+		kSearch_SkipCarOnly = 1 << eNavObjectType_CarOnly,
+		kSearch_SkipBoatOnly = 1 << eNavObjectType_BoatOnly,
+		kSearch_SkipPlaneOnly = 1 << eNavObjectType_PlaneOnly,
 		kSearch_SkipLevel4 = 0x10000,
 		kSearch_SkipLevel1 = 0x20000
 	};

@@ -163,14 +163,17 @@ void SlSceneForwardRenderTask::SetTargets(SlRenderContext&, const SlResPtr<SlTex
 // render-all task sets them, nothing cleared, and the viewport and scissor over the colour texture.
 void SlSceneForwardRenderTask::Init(SlRenderContext&, const SlResPtr<SlTexture>& colour, const SlResPtr<SlTexture>& depth)
 {
-	m_modelMask = 0x1C;
+	m_modelMask = SlScenePass_Translucent | SlScenePass_Light | SlScenePass_ForceForward;
 	m_renderTarget.m_colour[0].m_texture = colour;
 	m_renderTarget.m_colour[0].m_flags = 3;
 	m_renderTarget.m_depth = depth;
 	m_gatherFlags = 1;
-	m_renderState.m_masks[0] |= 0x30000FF0;
-	m_renderState.m_values2[0] &= 0xCFFFF00F;
-	m_renderState.m_values[0] = (m_renderState.m_values[0] & 0xEFFFF54F) | 0x20000540;
+	m_renderState.m_masks[0] |= SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	m_renderState.m_values2[0] &= ~(SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable);
+	m_renderState.m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;
+	m_renderState.m_bits.m_destBlend = SlBlendFactor_InvSrcAlpha;
+	m_renderState.m_bits.m_cullCounterClockwise = 0;
+	m_renderState.m_bits.m_cullEnable = 1;
 	m_clear.m_flags = 0;
 	const unsigned int height = colour->m_height;
 	const unsigned int width = colour->m_width;

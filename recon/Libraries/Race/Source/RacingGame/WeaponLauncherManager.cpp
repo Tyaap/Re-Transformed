@@ -716,7 +716,7 @@ void WeaponLauncherBase::CheckForLaunch(unsigned int pressed, unsigned int held,
 	properties.m_type = static_cast<WeaponType>(m_weaponType);
 	properties.m_pRacer = m_pOwner;
 	properties.m_alternate = m_fireHeldAlt;
-	properties.m_flags = 1;
+	properties.m_flags = WeaponLaunchProperties::kLaunchFlag_Default;
 	properties.m_pOther = m_pPreviousOwner;
 	properties.m_shots = shots;
 	properties.m_launchGroup = m_launcherId;
@@ -732,7 +732,7 @@ void WeaponLauncherBase::CheckForLaunch(unsigned int pressed, unsigned int held,
 		SlSimdMath::SlVector4 direction;
 		if (m_pOwner->GetOverrideWeaponLaunchDirection(direction) != 0)
 		{
-			properties.m_flags |= 8;
+			properties.m_flags |= WeaponLaunchProperties::kLaunchFlag_HasDirection;
 			properties.m_direction = direction;
 		}
 		properties.m_surface = WeaponHelpers::GetSurfaceTypeFromDriveMode(m_pOwner);

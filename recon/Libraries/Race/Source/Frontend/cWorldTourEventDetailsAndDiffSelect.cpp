@@ -151,7 +151,7 @@ void cWorldTourEventDetailsAndDiffSelect::DisplayInfo()
 	};  // 0x00BB19E8
 	WTBaseNodeInfo node = GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]
 		->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]];
-	const EventInfo* const event = GameDatabase::GetEvent(static_cast<unsigned int>(node.m_pEvent->m_eventType));
+	const EventInfo* const event = GameDatabase::GetEvent(node.m_pEvent->m_eventType);
 	const WTEventInfo* const info = node.m_pEvent;
 	unsigned int bonus = 0;
 	switch (m_selected)
@@ -348,7 +348,7 @@ void cWorldTourEventDetailsAndDiffSelect::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
 		WTBaseNodeInfo node = GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]
 			->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]];
-		const EventInfo* const event = GameDatabase::GetEvent(static_cast<unsigned int>(node.m_pEvent->m_eventType));
+		const EventInfo* const event = GameDatabase::GetEvent(node.m_pEvent->m_eventType);
 		m_noAI = 0;
 		unsigned int help;
 		if (event->m_nameHash == Hash("DriftChallenge") || event->m_nameHash == Hash("BoostChallenge") || event->m_nameHash == Hash("Overtake") ||

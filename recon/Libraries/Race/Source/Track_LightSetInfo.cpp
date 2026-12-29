@@ -201,8 +201,8 @@ int BlendItem::GetType(SeNodeBase* node, SeNodeBase* from, SeNodeBase* to)
 	}
 	if (node->IsA(SeInstanceLightNode::m_SE_RTTI) != 0)
 	{
-		const unsigned int type = static_cast<SeInstanceLightNode*>(node)->m_lightFlags & 7;
-		if (type == (static_cast<SeInstanceLightNode*>(from)->m_lightFlags & 7) && type == (static_cast<SeInstanceLightNode*>(to)->m_lightFlags & 7))
+		const unsigned int type = static_cast<SeInstanceLightNode*>(node)->m_lightFlags & kLightFlag_TypeMask;
+		if (type == (static_cast<SeInstanceLightNode*>(from)->m_lightFlags & kLightFlag_TypeMask) && type == (static_cast<SeInstanceLightNode*>(to)->m_lightFlags & kLightFlag_TypeMask))
 		{
 			if (type == 2)
 			{
@@ -577,7 +577,7 @@ void BlendItem::Blend_ToneMapper(SlRenderContext& context, float t, SeWindowNode
 void BlendItem_SetLightMatrix(void*, SeInstanceLightNode* light, const SlSimdMath::SlMatrix4& matrix)
 {
 	SlSceneLight* const sceneLight = light->m_sceneLight.Get();
-	if ((light->m_lightFlags & 0x80) != 0)
+	if ((light->m_lightFlags & kLightFlag_CastShadows) != 0)
 	{
 		SlSimdMath::CopyMatrix(SeShadowManager::ms_pSE_RTTI_SINGLETON->m_lightMatrix, matrix);
 		SeShadowManager::ms_pSE_RTTI_SINGLETON->m_lightMatrixDirty = 1;
@@ -971,7 +971,7 @@ void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase>& window
 
 void LightSetInfo::BuildBlendInfo(TrackTransitionPair* pair)
 {
-	char name[1028];
+	char name[1024];
 	sprintf(name, "%s_Blends", pair->m_fromSet.AsChar());
 	// the type guessed, as for to and affected: the found instance is copied into an SePtr of another node type
 	const SePtr<SeGraphNode> from = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(name);

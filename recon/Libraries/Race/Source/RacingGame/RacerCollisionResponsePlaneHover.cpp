@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/HoverPlaneParams.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "CollisionTypes.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
@@ -312,7 +313,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	m_water.Reset();
 	SlSimdFloat probe;
 	probe.m_value = _mm_set_ss(m_probe);
-	if (Racer::GetWaterProperties(position, probe, m_water) != 0 && (m_water.m_flags & 0x100000) == 0)
+	if (Racer::GetWaterProperties(position, probe, m_water) != 0 && (m_water.m_flags & WaterSurfacePropertiesBase::kWaterFlag_NoHover) == 0)
 	{
 		waterHeight = -m_water.m_depth;
 	}
@@ -363,15 +364,15 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 			m_mode = kSurface_Track;
 			m_smoothedUp = result->m_normal;
 			m_surfacePoint = result->m_point;
-			m_defaultUp = (result->m_material[0] & 2) != 0 ? m_smoothedUp : g_SlVector4_YAxis;
-			fast = (result->m_material[0] >> 4) & 1;
+			m_defaultUp = (result->m_material[0] & CollisionMaterial_HoverNormal) != 0 ? m_smoothedUp : g_SlVector4_YAxis;
+			fast = (result->m_material[0] & CollisionMaterial_HoverFast) != 0;
 		}
 		else
 		{
 			m_mode = kSurface_Water;
 			m_smoothedUp = m_pParams->m_useWaterQuadNormal != 0 ? m_water.m_normal : m_water.m_surfaceNormal;
 			m_surfacePoint = m_water.m_surface;
-			m_defaultUp = (m_water.m_flags & 2) != 0 ? m_smoothedUp : g_SlVector4_YAxis;
+			m_defaultUp = (m_water.m_flags & WaterSurfacePropertiesBase::kWaterFlag_HasNormal) != 0 ? m_smoothedUp : g_SlVector4_YAxis;
 		}
 		if (racer != 0)
 		{

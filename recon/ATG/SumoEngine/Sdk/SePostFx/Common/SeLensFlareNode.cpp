@@ -1,4 +1,5 @@
 #include "SlCore/Common/FnvHashLiteral.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeLensFlareNode.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
@@ -99,7 +100,7 @@ int SeInstanceLensFlareNode::OnCreatedObjectFromFile()
 
 void SeInstanceLensFlareNode::MarkDirty()
 {
-	m_flareFlags |= 0x10000;
+	m_flareBits.rebuild = 1;
 }
 
 // OnRegisterAttributes: the editor attributes of the flare: its texture (picked from the texture
@@ -430,7 +431,7 @@ SlResPtr<SlTexture> SeWindowNode::GetDepthTexture(SlRenderContext&) const
 
 SlSceneRef<SlSceneTask> SeWindowNode::GetLastTask() const
 {
-	SlSceneTask* const task = (m_flags & 0x2000) != 0 ? m_screenLastTask.Get() : m_lastTask.Get();
+	SlSceneTask* const task = m_bRenderDeferred != 0 ? m_screenLastTask.Get() : m_lastTask.Get();
 	return SlSceneRef<SlSceneTask>(task);
 }
 
@@ -478,23 +479,23 @@ void SeInstanceLensFlareNode::Attach_Task(SlRenderContext&, void*)
 	{
 		m_sceneTask = SeSceneManagerTask::Create();
 		m_sceneTask->m_pNode = this;
-		m_sceneTask->SetLayerMask(0x4000003F);
-		m_sceneTask->SetRenderMask(0x3F000);
-		m_sceneTask->SetWindowMask(0x10000FFF);
-		m_sceneTask->SetDrawFlags(0x4000003F);
+		m_sceneTask->SetLayerMask(SlSceneLayer_Views | SlSceneLayer_Camera);
+		m_sceneTask->SetRenderMask(SlSceneLayer_Lights);
+		m_sceneTask->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+		m_sceneTask->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
 		m_sceneTask->m_sortKey = 0xFFFFFFFE;
 		m_sceneTask->m_sortKey2 = 0xFFFFFFFF;
-		m_sceneTask->m_passFlags = 4;
+		m_sceneTask->m_passFlags = SlScenePass_Translucent;
 		SeSceneManagerTask* const task = m_sceneTask.Get();
 		m_flareFlagsLow = 0x3F;
 		if (task != 0)
 		{
-			const unsigned int mask = task->m_layerMask | 0x3F;
+			const unsigned int mask = task->m_layerMask | SlSceneLayer_Views;
 			task->SetLayerMask(mask);
 		}
 	}
 	SeSceneManagerTask* const task = m_sceneTask.Get();
-	if (task != 0 && (m_graphFlags & 2) == 0)
+	if (task != 0 && (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		task->m_pNode = this;
 		SeSceneManagerTask* const entity = m_sceneTask.Get();
@@ -505,7 +506,7 @@ void SeInstanceLensFlareNode::Attach_Task(SlRenderContext&, void*)
 		entity->m_matrix.row[3] = m_world.row[3];
 		entity->UpdateCullSphere();
 		SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity>(m_sceneTask));
-		m_graphFlags |= 2;
+		m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 	}
 	if (m_pFlareData != 0)
 	{
@@ -523,7 +524,7 @@ void SeInstanceLensFlareNode::Attach_Task(SlRenderContext&, void*)
 void SeInstanceLensFlareNode::UpdateMatrix_Task(SlRenderContext&, void*)
 {
 	SeSceneManagerTask* const entity = m_sceneTask.Get();
-	if (entity != 0 && (m_graphFlags & 2) != 0)
+	if (entity != 0 && (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
 	{
 		entity->m_boundingSphere = g_SlVector4_Origin;
 		entity->m_matrix.row[0] = m_world.row[0];
@@ -550,11 +551,11 @@ void SeInstanceLensFlareNode::UpdateMatrix_Task(SlRenderContext&, void*)
 void SeInstanceLensFlareNode::Detach_Task(SlRenderContext&, void*)
 {
 	SeSceneManagerTask* const task = m_sceneTask.Get();
-	if (task != 0 && (m_graphFlags & 2) != 0)
+	if (task != 0 && (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
 	{
 		task->m_pNode = 0;
 		SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_sceneTask));
-		m_graphFlags &= 0xFFFFFFFD;
+		m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 	}
 	if (m_pFlareData != 0)
 	{
@@ -869,10 +870,10 @@ void SeInstanceLensFlareNode::RefreshTask_Task(SlRenderContext& context, void* d
 					{
 						target = window->GetLastTask()->m_renderTarget.m_colour[0].m_texture;
 					}
-					task->SetSceneCamera((window->m_flags & 0x2000) != 0 ? window->m_screenCamera : window->m_camera);
+					task->SetSceneCamera(window->m_bRenderDeferred != 0 ? window->m_screenCamera : window->m_camera);
 					task->SetState(context, GetDefinitionPtr<SeDefinitionLensFlareNode*>()->m_state);
 					task->SetTarget(context, target);
-					m_flareFlags &= 0xFFFEFFFF;
+					m_flareBits.rebuild = 0;
 				}
 			}
 		}
@@ -1045,8 +1046,8 @@ void SlLensFlareResources::Create_Task(SlRenderContext& context, void* unused)
 		m_material = SlMaterial2_Allocate();
 		m_material->Instance(context, SlStringIdHash<19>::Calc("simpletex.material", kFnvOffsetBasis));
 		SlRenderState* const state = m_material->m_stateCount != 0 ? m_material->m_pStates : 0;
-		state->m_masks[0] |= 0x2C000FFF;
-		state->m_bits.m_blendEnable = 1;
+		state->m_masks[0] |= SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable;
+		state->m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 		state->m_bits2.m_blendEnable = 0;
 		state->m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;
 		state->m_bits2.m_srcBlend = 0;
@@ -1072,7 +1073,7 @@ void SeInstanceLensFlareNode::RemoveWindow_Task(SlRenderContext&, void* data)
 	SeWindowNode* key = window;
 	if (window != 0)
 	{
-		SlSceneTaskList* const list = (window->m_flags & 0x2000) != 0 ? window->m_pTaskList : window->m_pBaseTaskList;
+		SlSceneTaskList* const list = window->m_bRenderDeferred != 0 ? window->m_pTaskList : window->m_pBaseTaskList;
 		SlLensFlareData* const data = m_pFlareData;
 		if (data != 0)
 		{
@@ -1217,12 +1218,12 @@ void SeInstanceLensFlareNode::CreateTask_Task(SlRenderContext& context, void* da
 				context.m_pDevice->CreateQuery(D3DQUERYTYPE_OCCLUSION, &task->m_pQuery);
 			}
 			(*m_pFlareData)[key] = task;
-			const SlSceneRef<SlSceneTask> before = (window->m_flags & 0x2000) != 0 ? window->m_screenFlareBeforeTask : window->m_flareBeforeTask;
+			const SlSceneRef<SlSceneTask> before = window->m_bRenderDeferred != 0 ? window->m_screenFlareBeforeTask : window->m_flareBeforeTask;
 			window->AddDeferredRenderTaskAfter(context, SlSceneRef<SlSceneTask>(task), before);
-			task->SetSceneCamera((window->m_flags & 0x2000) != 0 ? window->m_screenCamera : window->m_camera);
+			task->SetSceneCamera(window->m_bRenderDeferred != 0 ? window->m_screenCamera : window->m_camera);
 			task->SetState(context, GetDefinitionPtr<SeDefinitionLensFlareNode*>()->m_state);
 			task->SetTarget(context, target);
-			m_flareFlags &= 0xFFFEFFFF;
+			m_flareBits.rebuild = 0;
 		}
 		SeNodeRelease::Release(window);
 	}

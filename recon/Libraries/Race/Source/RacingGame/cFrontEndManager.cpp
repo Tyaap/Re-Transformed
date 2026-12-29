@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeRender/Common/SeCamera.h"
@@ -638,9 +639,9 @@ void cFrontEndManager::SetupFruitMachineBackground(unsigned int texture, unsigne
 void cFrontEndManager::SpinReels(unsigned int pad)
 {
 	unsigned char& flags = m_fruitPadFlags[pad];
-	if ((flags & 1) != 0)
+	if ((flags & kFruit_HeldReel) != 0)
 	{
-		flags |= 8;
+		flags |= kFruit_Moving;
 	}
 	if (m_fruitReelChoice[pad].m_player != -1)
 	{
@@ -652,7 +653,7 @@ void cFrontEndManager::SpinReels(unsigned int pad)
 		sprintf_s(start, sizeof(start), "P%d_REEL2_ON_START", m_fruitReelChoice[pad].m_player);
 		sprintf_s(end, sizeof(end), "P%d_REEL2_OFF_END", m_fruitReelChoice[pad].m_player);
 		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[0][kFruit_Reel1 + (m_fruitReelChoice[pad].m_player * 3 + 1)], Hash(start), Hash(end), PLAYBACK_LINEAR, true);
-		if ((m_fruitPadFlags[pad] & 1) == 0)
+		if ((m_fruitPadFlags[pad] & kFruit_HeldReel) == 0)
 		{
 			sprintf_s(start, sizeof(start), "P%d_REEL3_ON_START", m_fruitReelChoice[pad].m_player);
 			sprintf_s(end, sizeof(end), "P%d_REEL3_OFF_END", m_fruitReelChoice[pad].m_player);
@@ -666,7 +667,7 @@ void cFrontEndManager::SpinReels(unsigned int pad)
 			Hash("SP1_REEL1_ON_START"), Hash("SP1_REEL1_ON_END"), PLAYBACK_LINEAR, true);
 		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_Reel1 + 1],
 			Hash("SP1_REEL2_ON_START"), Hash("SP1_REEL2_ON_END"), PLAYBACK_LINEAR, true);
-		if ((m_fruitPadFlags[pad] & 1) == 0)
+		if ((m_fruitPadFlags[pad] & kFruit_HeldReel) == 0)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_Reel1 + 2],
 				Hash("SP1_REEL3_ON_START"), Hash("SP1_REEL3_ON_END"), PLAYBACK_LINEAR, true);
@@ -1765,7 +1766,7 @@ void cFrontEndManager::TurnOff3D()
 		{
 			window->m_unlitModelsTask.Get()->m_enabled = 0;
 		}
-		window->m_renderMask = 0x200;
+		window->m_renderMask = SlSceneLayer_View0 << 9;
 	}
 }
 
@@ -1783,7 +1784,7 @@ void cFrontEndManager::TurnOn3D()
 		{
 			window->m_unlitModelsTask.Get()->m_enabled = 1;
 		}
-		window->m_renderMask = 0x1001;
+		window->m_renderMask = SlSceneLayer_View0 | SlSceneLayer_Light0;
 	}
 }
 
@@ -2300,7 +2301,7 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 		if (seed % 100 == 0xFFFFFFFFu)
 		{
 			line[0] = m_shoutRandom.genrand_u32() & 7;
-			m_fruitPadFlags[pad] |= 1;
+			m_fruitPadFlags[pad] |= kFruit_HeldReel;
 			line[1] = line[0];
 			line[2] = line[0];
 		}
@@ -2317,7 +2318,7 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 	}
 	else if (seed % 100 == 0xFFFFFFFFu)
 	{
-		m_fruitPadFlags[pad] |= 5;
+		m_fruitPadFlags[pad] |= kFruit_HeldReel | kFruit_Win;
 	}
 
 	// the strips: random symbols except the ones held from the last spin
@@ -2346,7 +2347,7 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 		{
 			strips[13] = line[0];
 			strips[27] = line[1];
-			if ((m_fruitPadFlags[pad] & 1) == 0)
+			if ((m_fruitPadFlags[pad] & kFruit_HeldReel) == 0)
 			{
 				strips[46] = line[2];
 			}
@@ -2841,21 +2842,21 @@ void cFrontEndManager::FruitMachineHandler()
 			float& position = m_fruitReelMotion[pad].m_position;
 			float& speed = m_fruitReelMotion[pad].m_speed;
 
-			if ((flags & 8) != 0 && (flags & 0x80) == 0)
+			if ((flags & kFruit_Moving) != 0 && (flags & kFruit_Waiting) == 0)
 			{
 				// the hand animated third reel
 				ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
 				const float next = dt * speed + position;
 				position = next;
-				if ((flags & 0x30) != 0)
+				if ((flags & kFruit_Bouncing) != 0)
 				{
-					if ((flags & 0x10) != 0)
+					if ((flags & kFruit_MovingDown) != 0)
 					{
 						// moving down
-						float limit = (flags & 4) != 0 ? 1.0f - globals->m_shakeAmount * 2.0f : kReelRest - globals->m_shakeAmount;
+						float limit = (flags & kFruit_Win) != 0 ? 1.0f - globals->m_shakeAmount * 2.0f : kReelRest - globals->m_shakeAmount;
 						if (globals->m_enableJump != 0)
 						{
-							limit = (flags & 4) != 0 ? globals->m_shakeAmount + globals->m_percentOfAnimationToJumpFromWin : 1.0f - globals->m_shakeAmount * 2.0f;
+							limit = (flags & kFruit_Win) != 0 ? globals->m_shakeAmount + globals->m_percentOfAnimationToJumpFromWin : 1.0f - globals->m_shakeAmount * 2.0f;
 						}
 						if (next <= limit)
 						{
@@ -2864,10 +2865,10 @@ void cFrontEndManager::FruitMachineHandler()
 							speed = -globals->m_speedLossPercentPerBounce * speed;
 							if (!(SlAbs(speed) >= minSpeed))
 							{
-								flags |= 0x40;
+								flags |= kFruit_Settling;
 								if (globals->m_enableJump != 0)
 								{
-									flags |= 0x80;
+									flags |= kFruit_Waiting;
 									float* const hold = m_fruitReelHold[pad].m_v;
 									const float wait = globals->m_timeToWaitBeforeJump;
 									hold[2] = wait;
@@ -2875,22 +2876,22 @@ void cFrontEndManager::FruitMachineHandler()
 									hold[1] = 0.0f;
 								}
 								ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
-								flags ^= 0x10;
+								flags ^= kFruit_MovingDown;
 							}
 							else
 							{
-								flags |= 0x20;
-								flags ^= 0x10;
+								flags |= kFruit_MovingUp;
+								flags ^= kFruit_MovingDown;
 							}
 						}
 					}
 					else
 					{
 						// moving up
-						float limit = (flags & 4) != 0 ? 1.0f : globals->m_shakeAmount + kReelRest;
+						float limit = (flags & kFruit_Win) != 0 ? 1.0f : globals->m_shakeAmount + kReelRest;
 						if (globals->m_enableJump != 0)
 						{
-							limit = (flags & 4) != 0 ? globals->m_shakeAmount + globals->m_percentOfAnimationToJumpFromWin : 1.0f;
+							limit = (flags & kFruit_Win) != 0 ? globals->m_shakeAmount + globals->m_percentOfAnimationToJumpFromWin : 1.0f;
 						}
 						if (limit <= next)
 						{
@@ -2899,15 +2900,15 @@ void cFrontEndManager::FruitMachineHandler()
 							speed = -globals->m_speedLossPercentPerBounce * speed;
 							if (SlAbs(speed) >= minSpeed)
 							{
-								flags |= 0x10;
-								flags ^= 0x20;
+								flags |= kFruit_MovingDown;
+								flags ^= kFruit_MovingUp;
 							}
 							else
 							{
-								flags |= 0x40;
+								flags |= kFruit_Settling;
 								if (globals->m_enableJump != 0)
 								{
-									flags |= 0x80;
+									flags |= kFruit_Waiting;
 									float* const hold = m_fruitReelHold[pad].m_v;
 									const float wait = globals->m_timeToWaitBeforeJump;
 									hold[2] = wait;
@@ -2915,17 +2916,17 @@ void cFrontEndManager::FruitMachineHandler()
 									hold[1] = 0.0f;
 								}
 								ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
-								flags ^= 0x20;
+								flags ^= kFruit_MovingUp;
 							}
 						}
 					}
 					return;
 				}
-				if ((flags & 0x40) != 0)
+				if ((flags & kFruit_Settling) != 0)
 				{
 					// settling on the rest position
 					float target;
-					if ((flags & 4) != 0)
+					if ((flags & kFruit_Win) != 0)
 					{
 						if (!((speed > 0.0f && next >= 1.0f) || (speed < 0.0f && next <= 1.0f)))
 						{
@@ -2954,7 +2955,7 @@ void cFrontEndManager::FruitMachineHandler()
 					}
 					position = target;
 					speed = 0.0f;
-					flags = static_cast<unsigned char>((flags ^ 8) | 0x80);
+					flags = static_cast<unsigned char>((flags ^ kFruit_Moving) | kFruit_Waiting);
 					float* const hold = m_fruitReelHold[pad].m_v;
 					const float delay = globals->m_postAnimationDelay;
 					hold[2] = delay;
@@ -2964,7 +2965,7 @@ void cFrontEndManager::FruitMachineHandler()
 					return;
 				}
 				// still spinning: slow down until the reel reaches its stop
-				const unsigned char threeReels = static_cast<unsigned char>(flags & 4);
+				const unsigned char threeReels = static_cast<unsigned char>(flags & kFruit_Win);
 				const int jump = globals->m_enableJump;
 				float stop;
 				if (threeReels != 0 && jump != 0 && next >= globals->m_percentOfAnimationToJumpFromWin)
@@ -3004,19 +3005,19 @@ void cFrontEndManager::FruitMachineHandler()
 				}
 				position = stop;
 				speed = -globals->m_speed;
-				flags |= 0x10;
+				flags |= kFruit_MovingDown;
 				return;
 			}
-			if ((flags & 0x80) != 0)
+			if ((flags & kFruit_Waiting) != 0)
 			{
 				// holding on the result
 				const float* const hold = m_fruitReelHold[pad].m_v;
 				if (hold[1] >= hold[2])
 				{
-					flags ^= 0x80;
+					flags ^= kFruit_Waiting;
 					if (globals->m_enableJump != 0)
 					{
-						speed = (flags & 4) != 0 ? globals->m_speedOfJumpOnWin : globals->m_speedOfJumpOnLose;
+						speed = (flags & kFruit_Win) != 0 ? globals->m_speedOfJumpOnWin : globals->m_speedOfJumpOnLose;
 					}
 				}
 				return;
@@ -3181,10 +3182,10 @@ void cFrontEndManager::FruitMachineHandler()
 		{
 			const float timer = SeClockManager::ms_pSE_RTTI_SINGLETON->m_time + m_fruitStateTimer;
 			m_fruitStateTimer = timer;
-			const unsigned int pressed = m_controllerState[pad] >> 5;
+			const bool pressed = (m_controllerState[pad] & Button_Accept) != 0;
 			if (m_mode == eFrontEndMode_WorldTour)
 			{
-				if ((pressed & 1) != 0 || timer >= 5.0f)
+				if (pressed || timer >= 5.0f)
 				{
 					m_fruitPadState[pad] = kFruitPad_Popup;
 				}
@@ -3193,7 +3194,7 @@ void cFrontEndManager::FruitMachineHandler()
 			{
 				m_fruitPadState[pad] = kFruitPad_Intro;
 			}
-			else if (m_fruitStateTimer >= 3.0f || (pressed & 1) != 0)
+			else if (m_fruitStateTimer >= 3.0f || pressed)
 			{
 				m_fruitPadState[pad] = kFruitPad_Leave;
 			}

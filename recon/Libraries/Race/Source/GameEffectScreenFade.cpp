@@ -1,4 +1,5 @@
 #include "GameEffectScreenFade.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
@@ -316,7 +317,7 @@ void ASNInstanceScreenFadeNode::AddFadeTask(SlRenderContext& context, void*)
 	{
 		return;
 	}
-	m_fadeTask->m_modelMask = 4;
+	m_fadeTask->m_modelMask = SlScenePass_Translucent;
 	m_fadeTask->m_renderTarget.m_colour[0].m_texture = SlResPtr<SlTexture>(window->m_targets[3]);
 	m_fadeTask->m_renderTarget.m_depth = window->GetDepthTexture(context);
 	const unsigned int width = window->m_targets[3]->m_width;
@@ -330,7 +331,7 @@ void ASNInstanceScreenFadeNode::AddFadeTask(SlRenderContext& context, void*)
 	viewport.m_scissorY = 0;
 	viewport.m_scissorWidth = static_cast<unsigned short>(width);
 	viewport.m_scissorHeight = static_cast<unsigned short>(height);
-	const SceneTaskRef before = (window->m_flags & 0x2000) != 0 ? window->m_screenFlareBeforeTask : window->m_flareBeforeTask;
+	const SceneTaskRef before = window->m_bRenderDeferred != 0 ? window->m_screenFlareBeforeTask : window->m_flareBeforeTask;
 	m_taskHandle = window->AddDeferredRenderTaskBefore(context, SceneTaskRef(m_fadeTask), before);
 }
 

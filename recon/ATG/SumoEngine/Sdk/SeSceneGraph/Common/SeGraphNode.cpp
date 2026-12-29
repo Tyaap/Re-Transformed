@@ -88,7 +88,7 @@ void SeGraphNode::OnMessage(SeMessageBase* message)
 			SeNodeBase::OnMessage(message);
 			return;
 		case SeMessageId_Connect:
-			if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
+			if ((SeApp::ms_pSingleton->m_appFlags & SeApp::kAppFlag_EditMode) != 0)
 			{
 				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeGraphNode.cpp", 422);
 				SlDebugPrintf(SlDebugLevel_Error, "Attempt to reset an Sg Node while in Edit mode Ignored!!");

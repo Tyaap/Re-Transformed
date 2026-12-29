@@ -66,7 +66,7 @@ void SeInstanceNode::OnMessage(SeMessageBase* message)
 			OnCommitCurrentStateToInitialState();
 			break;
 		case SeMessageId_Connect:
-			if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
+			if ((SeApp::ms_pSingleton->m_appFlags & SeApp::kAppFlag_EditMode) != 0)
 			{
 				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeInstanceNode.cpp", 358);
 				SlDebugPrintf(SlDebugLevel_Error, "Attempt to reset an Sg Node while in Edit mode Ignored!!");
@@ -83,7 +83,7 @@ float SeInstanceNode::GetTime()
 	SeInstanceNode* node = this;
 	for (;;)
 	{
-		switch (node->m_sgFlags & 0xF)
+		switch (node->m_sgFlags & kSgFlag_TimeFrameMask)
 		{
 		case kTimeFrame_Local:
 			return node->m_time;
@@ -129,7 +129,7 @@ float SeInstanceNode::GetTimeStep()
 	SeInstanceNode* node = this;
 	for (;;)
 	{
-		switch (node->m_sgFlags & 0xF)
+		switch (node->m_sgFlags & kSgFlag_TimeFrameMask)
 		{
 		case kTimeFrame_Local:
 			return node->GetLocalTimeStep();
@@ -249,7 +249,7 @@ void SeInstanceNode::SetDefinitionPtr(SeDefinitionNode* definition)
 	}
 	else
 	{
-		m_sgFlags &= 0xFFFFFFCF;
+		m_sgFlags &= ~(kSgFlag_HasDefinition | kSgFlag_DefinitionFromFile);
 	}
 	if (m_pDefinition != 0)
 	{
@@ -290,12 +290,12 @@ void SeInstanceNode::OnSyncDataFromDefinition()
 // not, a warning is printed and the node waits to be resolved (flag 0x02000000).
 int SeInstanceNode::OnCreatedObjectFromFile()
 {
-	m_sgFlags &= ~0x30u;
+	m_sgFlags &= ~(kSgFlag_HasDefinition | kSgFlag_DefinitionFromFile);
 	if (m_pDefinition == 0)
 	{
 		return 1;
 	}
-	m_sgFlags |= 0x10;
+	m_sgFlags |= kSgFlag_HasDefinition;
 	const unsigned int hash = (m_nodeFlags & SeNodeBaseFlag_FromFile) != 0 ? reinterpret_cast<SeFileNodeName*>(m_pDefinition.Get())->m_hash
 		: reinterpret_cast<SlStringT<char>*>(m_pDefinition.Get())->GetHash();
 	SePtr<SeDefinitionNode> definition(static_cast<SeDefinitionNode*>(SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 0).Get()));

@@ -389,7 +389,7 @@ void SeInstanceParticleEmitterNode::OnUpdatedWorldMatrix()
 		const SeDefinitionParticleSystemNode* const systemDefinition =
 			static_cast<const SeDefinitionParticleSystemNode*>(static_cast<const SeInstanceNode*>(system)->m_pDefinition.Get());
 		if ((system->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 && systemDefinition != 0 &&
-			(systemDefinition->m_flags & 1) != 0)
+			(systemDefinition->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) != 0)
 		{
 			CopyMatrix(out, m_world);
 			CopyMatrix(m_pEmitter->m_previousWorld, m_previousWorld);

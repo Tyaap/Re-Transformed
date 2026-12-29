@@ -56,7 +56,7 @@ void JumpAssist::CheckForJump(float)
 			return;
 		}
 		marker = waypoint->m_pTrackMarkers[i];
-		if (marker->m_type == Siff::NavData::NavTrackMarker::eType_Jump && (marker->m_flags & 1) != 0)
+		if (marker->m_type == Siff::NavData::NavTrackMarker::eType_Jump && (marker->m_flags & Siff::NavData::NavTrackMarker::kJump_Assisted) != 0)
 		{
 			break;
 		}

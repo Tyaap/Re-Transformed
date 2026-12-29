@@ -65,7 +65,7 @@ int SlTouchPad_Platform::FindFreeTouch() const
 
 const SlTouch* SlTouchPad_Platform::GetTouch(unsigned int id, int previous) const
 {
-	const unsigned int slot = id & 0xF;
+	const unsigned int slot = id & kTouchId_SlotMask;
 	if (slot >= 15)
 	{
 		return 0;
@@ -99,12 +99,12 @@ void SlTouchPad_Platform::ClearAllTouches(int keep)
 		}
 		else
 		{
-			record->m_id += 0x10;
+			record->m_id += kTouchId_CountStep;
 			record->m_touch.m_flags = 0;
 			record->m_state = kTouch_None;
-			if ((record->m_id & 0xFFF0) == 0)
+			if ((record->m_id & kTouchId_CountMask) == 0)
 			{
-				record->m_id += 0x10;
+				record->m_id += kTouchId_CountStep;
 			}
 		}
 	}
@@ -122,7 +122,7 @@ void SlTouchPad_Platform::ClearAllTouches(int keep)
 // a touch ended (or, cancelled while it still runs, made to end next frame)
 void SlTouchPad_Platform::ClearTouch(short id, int cancel)
 {
-	const unsigned int slot = id & 0xF;
+	const unsigned int slot = id & kTouchId_SlotMask;
 	const short shortId = id;
 	if (slot >= 15 || shortId == 0)
 	{
@@ -134,10 +134,10 @@ void SlTouchPad_Platform::ClearTouch(short id, int cancel)
 		{
 			m_records[slot].m_touch.m_flags = 0;
 			m_records[slot].m_state = kTouch_None;
-			m_records[slot].m_id += 0x10;
-			if ((m_records[slot].m_id & 0xFFF0) == 0)
+			m_records[slot].m_id += kTouchId_CountStep;
+			if ((m_records[slot].m_id & kTouchId_CountMask) == 0)
 			{
-				m_records[slot].m_id += 0x10;
+				m_records[slot].m_id += kTouchId_CountStep;
 			}
 		}
 		else if (m_records[slot].m_state != kTouch_None)
@@ -213,10 +213,10 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 	{
 		SlTouchRecord* const record = &m_records[i];
 		m_lastRecords[i].m_id = 0;
-		record->m_touch.m_flags &= 0xFE;
+		record->m_touch.m_flags &= ~kTouch_New;
 		if (record->m_state == kTouch_Began)
 		{
-			record->m_touch.m_flags |= 4;
+			record->m_touch.m_flags |= kTouch_WasDown;
 			record->m_state = kTouch_Held;
 		}
 		else if (record->m_state == kTouch_Ending)
@@ -226,13 +226,13 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 				m_events[kList_Ended][m_eventCounts[kList_Ended]] = record->m_id;
 				++m_eventCounts[kList_Ended];
 			}
-			record->m_touch.m_flags &= 0xF0;
+			record->m_touch.m_flags &= ~kTouch_PadBits;
 			record->m_state = kTouch_None;
 			memcpy(&m_lastRecords[i], record, sizeof(SlTouchRecord));
-			record->m_id += 0x10;
-			if ((record->m_id & 0xFFF0) == 0)
+			record->m_id += kTouchId_CountStep;
+			if ((record->m_id & kTouchId_CountMask) == 0)
 			{
-				record->m_id += 0x10;
+				record->m_id += kTouchId_CountStep;
 			}
 		}
 	}
@@ -266,7 +266,7 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 			m_windowsIds[k] = m_windowsIds[m_mapped];
 			if (id != 0)
 			{
-				const unsigned int slot = id & 0xF;
+				const unsigned int slot = id & kTouchId_SlotMask;
 				SlTouchRecord* const record = &m_records[slot];
 				if (slot < kMaxTouches && record->m_id == id)
 				{
@@ -281,13 +281,13 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 							m_events[kList_Ended][m_eventCounts[kList_Ended]] = record->m_id;
 							++m_eventCounts[kList_Ended];
 						}
-						record->m_touch.m_flags &= 0xF0;
+						record->m_touch.m_flags &= ~kTouch_PadBits;
 						record->m_state = kTouch_None;
 						memcpy(&m_lastRecords[slot], record, sizeof(SlTouchRecord));
-						record->m_id += 0x10;
-						if ((record->m_id & 0xFFF0) == 0)
+						record->m_id += kTouchId_CountStep;
+						if ((record->m_id & kTouchId_CountMask) == 0)
 						{
-							record->m_id += 0x10;
+							record->m_id += kTouchId_CountStep;
 						}
 					}
 				}
@@ -313,7 +313,7 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 				{
 					continue;
 				}
-				const unsigned int slot = id & 0xF;
+				const unsigned int slot = id & kTouchId_SlotMask;
 				SlTouchRecord* const record = &m_records[slot];
 				if (slot < kMaxTouches && record->m_id == id)
 				{
@@ -325,7 +325,7 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 					record->m_x = static_cast<float>(input.x);
 					record->m_y = static_cast<float>(input.y);
 					Transform(&record->m_touch.m_x, static_cast<float>(input.x), static_cast<float>(input.y));
-					record->m_touch.m_flags &= 0xF7;
+					record->m_touch.m_flags &= ~kTouch_Moved;
 					record->m_touch.m_touchState = 0;
 				}
 				else
@@ -364,7 +364,7 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 			record->m_startY = static_cast<float>(input.y);
 			record->m_touch.m_heldSeconds = 0.0f;
 			record->m_touch.m_frame = m_frame;
-			record->m_touch.m_flags = 3;
+			record->m_touch.m_flags = kTouch_New | kTouch_Down;
 			Transform(&record->m_touch.m_x, static_cast<float>(input.x), static_cast<float>(input.y));
 			record->m_touch.m_startX = record->m_touch.m_x;
 			record->m_touch.m_startY = record->m_touch.m_y;

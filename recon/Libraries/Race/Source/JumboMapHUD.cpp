@@ -518,7 +518,7 @@ void JumboMapHUD::UpdateMarkerEffect(int index, Racer* racer, CurrentKeyFrameSta
 {
 	JumboMapWeaponMarker& marker = g_JumboMapHUD_WeaponMarkers[index];
 	const float dt = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
-	const unsigned int status = racer->m_statusController.m_activeStatusMask & 0x73BC86;
+	const unsigned int status = racer->m_statusController.m_activeStatusMask & status_WeaponEffects;
 	if (status != 0 && marker.m_active == 0)
 	{
 		marker.m_saved = *state;
@@ -545,14 +545,14 @@ void JumboMapHUD::UpdateMarkerEffect(int index, Racer* racer, CurrentKeyFrameSta
 	}
 	const double kTurn = 6.2831855f;
 	float rate = 2.0f;
-	if ((marker.m_status & 0x48000) != 0)
+	if ((marker.m_status & (status_UFO | status_Warp)) != 0)
 	{
 		state->m_red = 0;
 		state->m_green = 0xFF;
 		state->m_blue = 0;
 		rate = 0.5f;
 	}
-	else if ((marker.m_status & 0x400) != 0)
+	else if ((marker.m_status & status_IceCannon) != 0)
 	{
 		state->m_red = 0;
 		state->m_green = 0;

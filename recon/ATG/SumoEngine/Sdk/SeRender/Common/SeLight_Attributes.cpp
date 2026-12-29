@@ -15,7 +15,7 @@ class SeMenu;
 // every group.
 int SeInstanceLightNode::OnCreatedObjectFromFile()
 {
-	if ((m_lightFlags & 0x7FF8000) == 0)
+	if ((m_lightFlags & (kLightFlag_LayerLowMask | kLightFlag_LayerHighMask)) == 0)
 	{
 		SetLightGroupFlags(0x3FFFF);
 	}

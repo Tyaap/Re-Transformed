@@ -80,7 +80,7 @@ void NetMessage_RacerCollision::Read(SumoNet::NetInPacket& packet)
 		{
 			// UID = per-owner index << 4 | owner. An index below the owner's next free index
 			// has been handed out before, so the object existed and is already gone.
-			const unsigned int owner = uid.m_value & 0xF;
+			const unsigned int owner = uid.m_value & NetCollidable::NetCollidableUID::kOwnerMask;
 			const unsigned int index = static_cast<unsigned int>(uid.m_value) >> 4;
 			if (index < collisionManager->GetNextUIDIndex(owner))
 			{

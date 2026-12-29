@@ -1341,7 +1341,7 @@ void cWorldTourSelectEvent::BuildUpGrid()
 					++texts;
 				}
 				ToolSceneManager()->HideObject(Hash(modeName), true);
-				const unsigned int pack = static_cast<unsigned int>(node->m_unlockExtra[0]);
+				const unsigned int pack = node->m_unlockExtra[0];
 				if (pack == Hash("GenesisPackMod"))
 				{
 					{

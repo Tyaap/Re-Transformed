@@ -62,13 +62,13 @@ void WaterTrailDefinitionNode::OnCreateStaticData(SlRenderContext& context, void
 		SlSamplerState sampler;
 		state.m_bits.m_depthWriteEnable = 0;
 		state.m_bits2.m_depthWriteEnable = 0;
-		state.m_bits.m_blendEnable = 1;
+		state.m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 		state.m_bits2.m_blendEnable = 0;
 		state.m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;
 		state.m_bits2.m_srcBlend = 0;
 		state.m_bits.m_destBlend = SlBlendFactor_InvSrcAlpha;
 		state.m_bits2.m_destBlend = 0;
-		state.m_masks[0] = 0x8000FFF;
+		state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthWriteEnable;
 		if (g_WaterTrailDefinition_Material->m_stateCount != 0)
 		{
 			g_WaterTrailDefinition_Material->m_pStates->Set(state);

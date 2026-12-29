@@ -1,4 +1,5 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "CurrentKeyFrameState.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "GameManager.h"
@@ -823,8 +824,8 @@ void SecondaryScreenManager::CheckForSecondaryScreen()
 	window.m_clearAll = 1;
 	window.m_deferred = 0;
 	window.m_useToneMapping = 0;
-	window.m_renderMask = 0x100;
-	window.m_extraRenderMask = 0x100000;
+	window.m_renderMask = SlSceneLayer_View0 << 8;
+	window.m_extraRenderMask = SlSceneLayer_Light0 << 8;
 	window.m_platform0C = 1;
 	window.m_userTasks = 1;
 	m_window = SeWindowNode::Create(window);

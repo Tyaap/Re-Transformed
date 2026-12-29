@@ -41,6 +41,16 @@ class SeManagerBase;
 class SeInstanceTransformNode : public SeInstanceNode
 {
 public:
+	// m_flags: the animator channels driving the node (the definition's m_transformFlags has the same). Guessed: the names.
+	enum
+	{
+		kAnim_JointAnimated = 1,  // the matrix is a joint's
+		kAnim_JointMask = 0x7FE,  // the joint, signed
+		kAnim_VisibleAnimated = 0x800,  // a channel shows / hides the node
+		kAnim_VisibleChannelMask = 0x3FF000,  // the channel
+		kAnim_VisibleChannelShift = 0xC
+	};
+
 	virtual ~SeInstanceTransformNode(); // 0x0056AD70
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0056A380
 	virtual int OnScheduledForDeletion(); // 0x0056AA10
@@ -94,6 +104,13 @@ public:
 	unsigned int m_unknown144; // +0x144
 	unsigned int m_unknown148; // +0x148
 	unsigned int m_unknown14C; // +0x14C
+	// m_transformFlags: the bits of m_bInheritTransforms and m_bLocalChanged. Guessed: the names.
+	enum
+	{
+		kTransform_Inherit = 1,
+		kTransform_LocalChanged = 4
+	};
+
 	union
 	{
 		unsigned int m_transformFlags;

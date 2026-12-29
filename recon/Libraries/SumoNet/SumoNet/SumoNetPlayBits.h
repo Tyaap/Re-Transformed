@@ -3,10 +3,16 @@
 
 namespace SumoNet
 {
+	// NetPlayFlags::m_parity: the part the peers get. Guessed: the name.
+	enum
+	{
+		kParity_SentMask = 1
+	};
+
 	// +0x12
 	struct NetPlayFlags
 	{
-		unsigned char m_parity : 2;             // bumped after each turn (bit 0 sent)
+		unsigned char m_parity : 2;             // bumped after each turn (kParity_SentMask sent)
 		unsigned char m_startRequested : 1;     // StartTurn called
 		unsigned char m_syncTimeSet : 1;        // the turn's synchronised time is running
 	};

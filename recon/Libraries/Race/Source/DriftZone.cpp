@@ -1,4 +1,5 @@
 #include "SeCore/Common/SeRTTI.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
@@ -39,7 +40,6 @@ class SeMenu;
 
 namespace
 {
-	const unsigned int kZoneFlag_InScene = 2;
 	const unsigned int kBatchPairs = 100;
 
 	struct DriftZoneVertex
@@ -197,7 +197,7 @@ void SeInstanceNodeDriftZone::GenerateVerts(SlRenderContext&, SlSimdMath::SlVect
 
 void SeInstanceNodeDriftZone::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & kZoneFlag_InScene) != 0)
+	if ((m_graphFlags & kGraphFlag_InScene) != 0)
 	{
 		return;
 	}
@@ -205,27 +205,27 @@ void SeInstanceNodeDriftZone::OnAddToSceneManagerTask(SlRenderContext&, void*)
 	SlSimdMath::SlVec(_mm_set_ps(1000.0f, 0.0f, 0.0f, 0.0f)).Store(entity->m_boundingSphere);
 	entity->UpdateCullSphere();
 	SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity>(m_sceneTask.Get()));
-	m_graphFlags |= kZoneFlag_InScene;
+	m_graphFlags |= kGraphFlag_InScene;
 }
 
 void SeInstanceNodeDriftZone::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & kZoneFlag_InScene) == 0)
+	if ((m_graphFlags & kGraphFlag_InScene) == 0)
 	{
 		return;
 	}
 	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_sceneTask.Get()));
-	m_graphFlags &= ~kZoneFlag_InScene;
+	m_graphFlags &= ~kGraphFlag_InScene;
 }
 
 int SeInstanceNodeDriftZone::OnCreateObjects()
 {
 	m_sceneTask = SlSceneRef<SeSceneManagerTask>(SeSceneManagerTask::Create().Get());
 	m_sceneTask.Get()->m_pNode = this;
-	m_sceneTask.Get()->SetLayerMask(0x4000003F);
-	m_sceneTask.Get()->SetWindowMask(0x10000FFF);
-	m_sceneTask.Get()->SetDrawFlags(0x4000003F);
-	m_sceneTask.Get()->m_passFlags = 4;
+	m_sceneTask.Get()->SetLayerMask(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_sceneTask.Get()->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_sceneTask.Get()->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_sceneTask.Get()->m_passFlags = SlScenePass_Translucent;
 	SeSceneManagerTask* const entity = m_sceneTask.Get();
 	entity->m_sortKey = -12;
 	entity->m_sortKey2 = -1;
@@ -417,7 +417,7 @@ void SeInstanceNodeDriftZone::RenderTask1(SlRenderContext& context)
 	if (sampler.Get() != 0)
 	{
 		SlSamplerState state;
-		state.m_values[0] = sampler->m_state.m_values[0] & ~0x1FFu;
+		state.m_values[0] = sampler->m_state.m_values[0] & ~(SlSamplerMask_AddressU | SlSamplerMask_AddressV | SlSamplerMask_AddressW);
 		state.m_values[1] = sampler->m_state.m_values[1];
 		state.m_masks[0] = 0xFFFFFFFF;
 		state.m_masks[1] = 0xFFFFFFFF;
@@ -432,7 +432,7 @@ void SeInstanceNodeDriftZone::RenderTask1(SlRenderContext& context)
 	renderState.m_bits2.m_alphaTestEnable = 0;
 	renderState.m_bits.m_alphaTestEnable = g_DriftZone_AlphaTest;
 	const unsigned short count = static_cast<unsigned short>(m_vertexCount - 2);
-	renderState.m_masks[0] = 0x70000000;
+	renderState.m_masks[0] = SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable | SlRenderStateMask0_AlphaTestEnable;
 
 	if (m_pMaterial.Get() == 0)
 	{

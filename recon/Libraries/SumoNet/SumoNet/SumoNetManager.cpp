@@ -156,7 +156,8 @@ void SumoNet::NetBandwidthStats::NextSample()
 void SumoNet::NetManager::Initialise(int gameId)
 {
 	m_flags &= ~kFlag_PreUpdated;
-	m_gameId = (static_cast<unsigned int>(gameId) & 0xFFFFFF) | 0x0C000000;
+	const unsigned int kGameIdPrefix = 0x0C000000;
+	m_gameId = (static_cast<unsigned int>(gameId) & 0xFFFFFF) | kGameIdPrefix;
 	m_pVoice = new (kMemAlloc) SumoNet::NetVoiceManager();
 	m_pMatch = new (kMemAlloc) SumoNet::NetMatch();
 	m_pParty = new (kMemAlloc) SumoNet::NetParty();

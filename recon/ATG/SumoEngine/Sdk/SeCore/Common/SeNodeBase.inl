@@ -20,7 +20,7 @@ inline void SeNodeBase::ModifyNodeBaseFlags(unsigned int set, unsigned int clear
 		m_nodeFlags = changed;
 		if (SeNodeBase::ms_SystemIsInEditMode != 0)
 		{
-			m_editFlags = changed & ~8u;
+			m_editFlags = changed & ~SeNodeBaseFlag_EnableRenderDebug;
 		}
 	}
 }

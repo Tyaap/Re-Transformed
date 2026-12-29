@@ -12,6 +12,12 @@ class SeMenu;
 class WaterTrailDefinitionNode : public SeDefinitionNode
 {
 public:
+	// m_debugFlags. Guessed: the name.
+	enum
+	{
+		kDebug_Wireframe = 1
+	};
+
 	SE_RTTI* GetSE_RTTI() const;  // 0x004574F0
 	SeManagerBase* GetManager() const;  // 0x00457500
 	int GetManagerListVisible();  // 0x00457520

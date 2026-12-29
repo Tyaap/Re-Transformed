@@ -14,6 +14,20 @@ class SeMessageBase;
 class SeInstanceNode : public SeGraphNode
 {
 public:
+	enum
+	{
+		kGraphFlag_InGraph = 1,
+		kGraphFlag_InScene = 2  // its entity or task is with the scene manager
+	};
+
+	// m_sgFlags: the time frame and the definition link; m_graphFlags. Guessed: the names.
+	enum
+	{
+		kSgFlag_TimeFrameMask = 0xF,
+		kSgFlag_HasDefinition = 0x10,
+		kSgFlag_DefinitionFromFile = 0x20
+	};
+
 	// the time frame (m_sgFlags & 0xF, the "TimeFrame" attribute).
 	enum
 	{

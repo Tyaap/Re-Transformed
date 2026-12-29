@@ -76,6 +76,15 @@ enum
 	kClear_Stencil = 0x20
 };
 
+// SlRenderTarget::m_depthFlags: only IgnoreValues is read here. Guessed: the names.
+enum
+{
+	kDepthFlag_ReadOnly = 1,       // the deferred lighting
+	kDepthFlag_Write = 2,          // the G buffer and the shadow maps
+	kDepthFlag_IgnoreValues = 4,   // the depth and stencil values are not compared
+	kDepthFlag_StencilWrite = 0x10  // the shadow mask
+};
+
 class SlRenderTargetClear
 {
 public:

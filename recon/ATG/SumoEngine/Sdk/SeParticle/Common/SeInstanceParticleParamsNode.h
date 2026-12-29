@@ -9,6 +9,12 @@ class SeMenu;
 class SeInstanceParticleParamsNode : public SeInstanceNode
 {
 public:
+	// m_flags: handed to the particle manager's "MaxClipParticleDisabled".
+	enum
+	{
+		kFlag_MaxClipParticleDisabled = 1
+	};
+
 	virtual ~SeInstanceParticleParamsNode(); // 0x00402800
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0079C370
 	virtual int OnCreate() override; // 0x00687920

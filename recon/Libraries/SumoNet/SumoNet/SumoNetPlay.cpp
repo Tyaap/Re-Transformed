@@ -255,7 +255,7 @@ namespace SumoNet
 		}
 		const unsigned int parity = packet.Read(1);
 		int index;
-		if (!FindPreTurnPeer(peer->GetId(), index) || parity != (m_flags.m_parity & 1u) || m_state == StateType_PostTurn)
+		if (!FindPreTurnPeer(peer->GetId(), index) || parity != (m_flags.m_parity & kParity_SentMask) || m_state == StateType_PostTurn)
 		{
 			return;
 		}
@@ -446,7 +446,7 @@ namespace SumoNet
 		}
 		packet.Write(kMessage_PreTurn, 2);
 		packet.Write(m_pMatch->GetRoundNum() & 1, 1);
-		packet.Write(m_flags.m_parity & 1u, 1);
+		packet.Write(m_flags.m_parity & kParity_SentMask, 1);
 		packet.Write(m_numPreTurnPeers, 4);
 		packet.Write(m_seed, 16);
 		packet.WriteBytes(reinterpret_cast<const unsigned char*>(ids), m_numPreTurnPeers * 2);
@@ -491,7 +491,7 @@ namespace SumoNet
 	void NetPlay::SendPreTurnStartedUpdatePacket()
 	{
 		SumoNet::NetSizedOutPacket<256> packet;
-		packet.Write(m_flags.m_parity & 1u, 1);
+		packet.Write(m_flags.m_parity & kParity_SentMask, 1);
 		if (m_state == StateType_PreTurnCountDown)
 		{
 			packet.Write(1, 1);
@@ -508,7 +508,7 @@ namespace SumoNet
 	void NetPlay::SendTurnUpdatePacket()
 	{
 		SumoNet::NetSizedOutPacket<512> packet;
-		packet.Write(m_flags.m_parity & 1u, 1);
+		packet.Write(m_flags.m_parity & kParity_SentMask, 1);
 		packet.Write(0, 1);
 		const int header = packet.m_bitPos;
 		WriteTurnPacket(packet);

@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/GameEffect.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "CollisionTypes.h"
 #include "Libraries/Race/Source/GameEffectAnimation.h"
 #include "GameEffectParticleSystem.h"
@@ -396,7 +397,7 @@ SlSimdMath::SlVector4 WeaponObject_Mine::CalcSurfaceNormal(NavRacingLineLocation
 	const SlVector4 radius = SlVec::Splat(m_pWeapon->m_hitRadius);
 	start = SlVec(start) - SlVec(radius) * SlVec(up);
 	const SlVector4 ray = SlVec::Splat(m_pWeapon->m_hitRadius * 2.0f) * SlVec(up);
-	if (m_pWeapon->m_ray.RayCast(start, ray, CollisionTypes_World, 0, 1, 0.0f, 4) == 0)
+	if (m_pWeapon->m_ray.RayCast(start, ray, CollisionTypes_World, 0, 1, 0.0f, CollisionMaterial_Wall) == 0)
 	{
 		return unchanged;
 	}
@@ -429,7 +430,7 @@ void WeaponObject_Mine::SetupLaunchDirection(const SlSimdMath::SlVector4& direct
 	if (m_dropped != 0)
 	{
 		// bit 2 of the launch deflector flags
-		const bool dropped = (m_pWeapon->m_launchDeflector & 4) != 0;
+		const bool dropped = (m_pWeapon->m_launchDeflector & WeaponLaunchProperties::kLaunchFlag_NoLauncher) != 0;
 		SlVec(g_SlVector4_Zero).Store(m_launchDirection);
 		if (!dropped)
 		{
@@ -462,7 +463,7 @@ void WeaponObject_Mine::Init_Mine(WeaponLaunchProperties* props, SlSimdMath::SlV
 	m_transform = props->m_vectorA;
 	const SlBody* const body = m_pWeapon->m_pOwnerRacer->GetPhysicsBody();
 	TransformPoint(SlVec(m_transform), body->m_shapeTransform).Store(m_pWeapon->m_position);
-	const unsigned int fromOwner = (m_pWeapon->m_launchDeflector & 4) == 0;
+	const unsigned int fromOwner = (m_pWeapon->m_launchDeflector & WeaponLaunchProperties::kLaunchFlag_NoLauncher) == 0;
 	SlVec(kMineUpW).Store(m_normal);
 	if (fromOwner)
 	{
@@ -631,7 +632,7 @@ void WeaponObject_Mine::Init_Mine(WeaponLaunchProperties* props, SlSimdMath::SlV
 		m_pWeapon->PickRandomSafeRacingLineForDriveMode(racer->m_driveMode, 0);
 	}
 	m_pWeapon->m_tracker.UpdatePosition(m_pWeapon->m_position, 0);
-	m_pWeapon->m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, 2.0f, 0.0f, 200.0f, 0x141, 50.0f);
+	m_pWeapon->m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, 2.0f, 0.0f, 200.0f, NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 50.0f);
 	const SlVec placed = SlVec(m_pWeapon->m_position);
 	placed.Store(m_position);
 	placed.Store(m_delta);
@@ -669,7 +670,7 @@ void WeaponObject_Mine::UpdateTrackTarget(float dt, int mode)
 	const SlVec squared = Dot3(v, v);
 	const SlVec n = SplatX(InvLength(Dot3(v, v)));
 	float speed = (SlVec(squared) * n).X();
-	const bool ownOrientation = (flags & 4) == 0;
+	const bool ownOrientation = (flags & WeaponLaunchProperties::kLaunchFlag_NoLauncher) == 0;
 	(v * n).Store(m_velocity);
 	if (speed > 0.0f)
 	{
@@ -779,7 +780,7 @@ int WeaponObject_Mine::RessolveTrackCollisionInternal(const SlSimdMath::SlVector
 	{
 		return 1;
 	}
-	if ((flags & 4) == 0 && (weapon->m_surfaceType != WeaponSurfaceTypes_Air || (flags & 8) == 0))
+	if ((flags & CollisionMaterial_Wall) == 0 && (weapon->m_surfaceType != WeaponSurfaceTypes_Air || (flags & CollisionMaterial_PlaneWall) == 0))
 	{
 		return 0;
 	}
@@ -857,7 +858,7 @@ void WeaponObject_Mine::CheckForLaunchPastWall()
 int WeaponObject_Mine::Update_Water(float dt, float distance)
 {
 	using namespace SlSimdMath;
-	const bool dropped = (m_pWeapon->m_launchDeflector & 4) != 0;
+	const bool dropped = (m_pWeapon->m_launchDeflector & WeaponLaunchProperties::kLaunchFlag_NoLauncher) != 0;
 	if (m_dropped == 0)
 	{
 		RepositionOnSurface(&m_position);
@@ -910,7 +911,7 @@ int WeaponObject_Mine::Update_Water(float dt, float distance)
 int WeaponObject_Mine::Update_Land(float dt, float distance)
 {
 	using namespace SlSimdMath;
-	const bool dropped = (m_pWeapon->m_launchDeflector & 4) != 0;
+	const bool dropped = (m_pWeapon->m_launchDeflector & WeaponLaunchProperties::kLaunchFlag_NoLauncher) != 0;
 	if (m_dropped == 0)
 	{
 		RepositionOnSurface(&m_position);
@@ -951,7 +952,7 @@ int WeaponObject_Mine::Update_Land(float dt, float distance)
 int WeaponObject_Mine::Update_Air(float dt, float distance)
 {
 	using namespace SlSimdMath;
-	const bool dropped = (m_pWeapon->m_launchDeflector & 4) != 0;
+	const bool dropped = (m_pWeapon->m_launchDeflector & WeaponLaunchProperties::kLaunchFlag_NoLauncher) != 0;
 	if (m_dropped == 0)
 	{
 		const SlVector4 offset = CalculateSinMovementOffset(m_age, distance);
@@ -1111,7 +1112,7 @@ void WeaponObject_Mine::AddProjectileEffects()
 int WeaponObject_Mine::RessolveTrackCollision(const SlCollisionPoint* point, const SlCollisionObject*)
 {
 	const unsigned int flags = point->m_material[0];
-	if (((flags & 8) | 0x200) != 0 && (flags & 0x90020) != 0)
+	if (((flags & CollisionMaterial_PlaneWall) | CollisionMaterial_NoEffects) != 0 && (flags & CollisionMaterial_PassThrough) != 0)
 	{
 		return 1;
 	}
@@ -1131,7 +1132,7 @@ int WeaponObject_Mine::RessolveTrackCollision(const SlCollisionPoint* point, con
 void WeaponObject_Mine::Update_Mine(float dt)
 {
 	using namespace SlSimdMath;
-	const bool fromOwner = (m_pWeapon->m_launchDeflector & 4) == 0;
+	const bool fromOwner = (m_pWeapon->m_launchDeflector & WeaponLaunchProperties::kLaunchFlag_NoLauncher) == 0;
 	m_hoverAge = dt + m_hoverAge;
 	m_age = dt + m_age;
 	if (m_scaleEnd != m_scale)

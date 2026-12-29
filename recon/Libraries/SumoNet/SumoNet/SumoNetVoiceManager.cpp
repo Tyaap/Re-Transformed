@@ -234,7 +234,7 @@ namespace SumoNet
 					const int numLocals = context.m_locals.m_count;
 					for (int l = 0; l < numLocals; ++l)
 					{
-						if ((peer->m_parts[l].m_users[u] & 0xF) == 0 && (peer->m_users[u].m_flags[l] & 0xF) == 0)
+						if ((peer->m_parts[l].m_users[u] & NetVoicePeer::kVoice_Silent) == 0 && (peer->m_users[u].m_flags[l] & NetVoicePeer::kVoice_Silent) == 0)
 						{
 							heard[context.m_locals.m_players[0].m_padIndex] = 1;
 						}
@@ -257,17 +257,17 @@ namespace SumoNet
 		{
 			for (int l = 0; l < numLocals; ++l)
 			{
-				if ((peer->m_parts[l].m_users[u] & 1) != 0)
+				if ((peer->m_parts[l].m_users[u] & NetVoicePeer::kVoice_Unused) != 0)
 				{
-					peer->m_parts[l].m_users[u] ^= 1;
+					peer->m_parts[l].m_users[u] ^= NetVoicePeer::kVoice_Unused;
 					peer->m_flagsChanged = 1;
 				}
 				NetVoice_BarCommunication(l, peer, u);
 				if ((context.m_flags & kContext_Enabled) == 0)
 				{
-					if ((peer->m_parts[l].m_users[u] & 4) == 0)
+					if ((peer->m_parts[l].m_users[u] & NetVoicePeer::kVoice_ChatOff) == 0)
 					{
-						peer->m_parts[l].m_users[u] |= 4;
+						peer->m_parts[l].m_users[u] |= NetVoicePeer::kVoice_ChatOff;
 						peer->m_flagsChanged = 1;
 					}
 					if (peer->m_parts[l].m_numBytes != 0 && !SumoNetVoice_HasFreeChannel(peer, l))
@@ -301,9 +301,9 @@ namespace SumoNet
 					}
 					for (int part = 0; part < NetVoicePeer::MAX_PARTS; ++part)
 					{
-						if ((peer->m_parts[part].m_users[u] & 8) == 0)
+						if ((peer->m_parts[part].m_users[u] & NetVoicePeer::kVoice_Muted) == 0)
 						{
-							peer->m_parts[part].m_users[u] |= 8;
+							peer->m_parts[part].m_users[u] |= NetVoicePeer::kVoice_Muted;
 							peer->m_flagsChanged = 1;
 						}
 						if (peer->m_parts[part].m_numBytes != 0 && !SumoNetVoice_HasFreeChannel(peer, part))
@@ -388,9 +388,9 @@ namespace SumoNet
 					}
 					for (int part = 0; part < NetVoicePeer::MAX_PARTS; ++part)
 					{
-						if ((peer->m_parts[part].m_users[u] & 8) != 0)
+						if ((peer->m_parts[part].m_users[u] & NetVoicePeer::kVoice_Muted) != 0)
 						{
-							peer->m_parts[part].m_users[u] ^= 8;
+							peer->m_parts[part].m_users[u] ^= NetVoicePeer::kVoice_Muted;
 							peer->m_flagsChanged = 1;
 						}
 					}
@@ -422,7 +422,7 @@ namespace SumoNet
 					}
 					for (int part = 0; part < NetVoicePeer::MAX_PARTS; ++part)
 					{
-						if ((peer->m_users[u].m_flags[0] & 2) != 0 || (peer->m_parts[part].m_users[u] & 8) != 0)
+						if ((peer->m_users[u].m_flags[0] & NetVoicePeer::kVoice_NotAllowed) != 0 || (peer->m_parts[part].m_users[u] & NetVoicePeer::kVoice_Muted) != 0)
 						{
 							return true;
 						}
@@ -450,9 +450,9 @@ namespace SumoNet
 						const SumoUser_Platform* const master = SumoPlatform::GetInstance()->m_userManager.GetMasterUser()->m_pImpl;
 						if (master == 0 || master->m_isAllowedCommunication == 0)
 						{
-							if ((peer->m_parts[l].m_users[u] & 2) == 0)
+							if ((peer->m_parts[l].m_users[u] & NetVoicePeer::kVoice_NotAllowed) == 0)
 							{
-								peer->m_parts[l].m_users[u] |= 2;
+								peer->m_parts[l].m_users[u] |= NetVoicePeer::kVoice_NotAllowed;
 								peer->m_flagsChanged = 1;
 							}
 							if (peer->m_parts[l].m_numBytes != 0 && !SumoNetVoice_HasFreeChannel(peer, l))

@@ -18,7 +18,8 @@ struct SlLensFlareElement
 		const __m128 white = SlSimdMath::SlVec(g_SlVector4_One).m;
 		m_alphaMax = 1.0f;
 		m_aspectRatio = 1.0f;
-		m_flags |= 3;
+		m_noRotation = 1;
+		m_alphaLerp = 1;
 		m_colour = white;
 		m_scaleMaxY = 0.25f;
 		m_uvs = wholeTexture;

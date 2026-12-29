@@ -6,11 +6,6 @@
 
 namespace SumoNet
 {
-	namespace
-	{
-		const unsigned short kUserNumMask = 7;
-	}
-
 	NetId::NetId()
 	{
 		m_uData = 0;

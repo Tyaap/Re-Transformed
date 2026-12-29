@@ -726,7 +726,7 @@ void SeInstanceNodeVapourTrail::SetParams(const VapourTrailParams& trail)
 // thread.
 void SeInstanceNodeVapourTrail::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & 2) == 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		static const SlSimdConst::Vec4 kBoundingSphere = { { 0.0f, 0.0f, 0.0f, 1000.0f } };
 		SlSimdMath::SlVec(kBoundingSphere.f).Store(m_sceneTask->m_boundingSphere);
@@ -735,19 +735,19 @@ void SeInstanceNodeVapourTrail::OnAddToSceneManagerTask(SlRenderContext&, void*)
 			const SlSceneRef<SlSceneEntity> entity(m_sceneTask.Get());
 			SeWindowManager::ms_pSceneManager->AddEntity(entity);
 		}
-		m_graphFlags |= 2;
+		m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 	}
 }
 
 void SeInstanceNodeVapourTrail::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & 2) != 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
 	{
 		{
 			const SlSceneRef<SlSceneEntity> entity(m_sceneTask.Get());
 			SeWindowManager::ms_pSceneManager->RemoveEntity(entity);
 		}
-		m_graphFlags &= ~2u;
+		m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 	}
 }
 
@@ -785,9 +785,9 @@ int SeInstanceNodeVapourTrail::OnCreateObjects()
 	m_sceneTask = SlSceneRef<SeSceneManagerTask>(SeSceneManagerTask::Create().Get());
 	m_sceneTask->m_pNode = this;
 	m_sceneTask->SetLayerMask(0);
-	m_sceneTask->SetWindowMask(0x10000FFF);
-	m_sceneTask->SetDrawFlags(0x4000003F);
-	m_sceneTask->m_passFlags = 4;
+	m_sceneTask->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_sceneTask->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_sceneTask->m_passFlags = SlScenePass_Translucent;
 	m_sceneTask->m_sortKey = -12;
 	m_sceneTask->m_sortKey2 = -1;
 	return 1;
@@ -1086,7 +1086,7 @@ void SeInstanceNodeVapourTrail::CreateLocalMaterial(SlRenderContext& context)
 	if (sampler.Get() != 0)
 	{
 		SlSamplerState state;
-		state.m_values[0] = sampler->m_state.m_values[0] & ~0x1FFu;
+		state.m_values[0] = sampler->m_state.m_values[0] & ~(SlSamplerMask_AddressU | SlSamplerMask_AddressV | SlSamplerMask_AddressW);
 		state.m_values[1] = sampler->m_state.m_values[1];
 		state.m_masks[1] = 0xFFFFFFFF;
 		state.m_masks[0] = 0xFFFFFFFF;
@@ -1102,7 +1102,7 @@ void SeInstanceNodeVapourTrail::CreateLocalMaterial(SlRenderContext& context)
 	renderState.m_bits2.m_depthEnable = 0;
 	renderState.m_bits.m_depthWriteEnable = 0;
 	renderState.m_bits2.m_depthWriteEnable = 0;
-	renderState.m_bits.m_blendEnable = 1;
+	renderState.m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 	renderState.m_bits2.m_blendEnable = 0;
 	renderState.m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;
 	renderState.m_bits2.m_srcBlend = 0;
@@ -1110,7 +1110,7 @@ void SeInstanceNodeVapourTrail::CreateLocalMaterial(SlRenderContext& context)
 	renderState.m_bits2.m_destBlend = 0;
 	renderState.m_bits.m_alphaTestEnable = 0;
 	renderState.m_bits2.m_alphaTestEnable = 0;
-	renderState.m_masks[0] = 0x7C000FFF;
+	renderState.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable | SlRenderStateMask0_AlphaTestEnable;
 	if (m_pMaterial->m_stateCount != 0)
 	{
 		m_pMaterial->m_pStates[0].Set(renderState);

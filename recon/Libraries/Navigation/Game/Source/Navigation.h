@@ -199,6 +199,7 @@ public:
 	// Disabled / Blocked). Bits 0..2 (the tracker's default mask 7) have no known user.
 	enum eLineFlag
 	{
+		eLineFlag_Default = 0x7,
 		eLineFlag_Plane = 0x8,
 		eLineFlag_Car = 0x10,
 		eLineFlag_Boat = 0x20,
@@ -251,6 +252,14 @@ namespace NavData
 class NavWaypoint
 {
 public:
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kWaypointFlag_NoRespot = 2,
+		kWaypointFlag_CanRespot = 4,
+		kWaypointFlag_NoLanding = 8
+	};
+
 	void FixupPointers();
 	Siff::NavData::NavTrackMarker* FindTrackMarker(Siff::NavData::NavTrackMarker::eType) const;  // 0x004DF040
 

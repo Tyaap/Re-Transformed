@@ -405,7 +405,7 @@ void CameoBehaviourBase::OnEnter()
 	}
 	for (unsigned int i = 0; i < m_phantoms.GetSize(); ++i)
 	{
-		m_phantoms[i]->m_flags |= 8;
+		m_phantoms[i]->m_flags |= TriggerPhantomInstanceNode::kFlag_Weapon;
 	}
 
 	visitor.m_pArray = &m_particleSystems;

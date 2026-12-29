@@ -6,6 +6,7 @@
 // frozen) whose shapes accept each other's collision types, lets the moving objects do their own
 // detection and refreshes the results.
 #include "SlMemory/Common/SlMemory.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SlCollisionPhantomClasses.h"
 #include "SlCollisionWorld.h"
@@ -214,7 +215,7 @@ void SlCollisionWorld::Update(unsigned int detect)
 			{
 				continue;
 			}
-			const unsigned int frozen = (((a->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen || (a->m_stateFlags & 2) != 0)) + (((b->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen || (b->m_stateFlags & 2) != 0));
+			const unsigned int frozen = (((a->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen || (a->m_stateFlags & SlBody::kState_Asleep) != 0)) + (((b->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen || (b->m_stateFlags & SlBody::kState_Asleep) != 0));
 			if ((a->m_stateFlags & SlCollisionObjectBase::kState_Active) == 0 || (b->m_stateFlags & SlCollisionObjectBase::kState_Active) == 0 || frozen >= 2)
 			{
 				continue;
@@ -304,7 +305,7 @@ void SlCollisionWorld::Add(SlCollisionObjectBase* object)
 	}
 	m_mutex.Lock();
 	m_objects.Append(object);
-	if ((object->m_stateFlags & 0x20) != 0)
+	if ((object->m_stateFlags & SlCollisionObjectBase::kState_Vehicle) != 0)
 	{
 		m_dynamicObjects.Append(object);
 	}

@@ -961,7 +961,7 @@ void WaterRenderable_Fill(Water13Renderable* renderable, const SlSimdMath::SlMat
 		{
 			splash->Apply(Water13Renderable_Platform::sm_tSimulationJobData);
 		}
-		if (quad->m_cells > 1 && (renderable->m_debugFlags & 2) == 0)
+		if (quad->m_cells > 1 && (renderable->m_debugFlags & Water13Renderable::kDebug_NoMorph) == 0)
 		{
 			Water13Quad_BuildMorphedVertices(quad, &Water13Renderable_Platform::sm_tSimulationJobData, renderable, out, patch);
 		}

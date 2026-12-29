@@ -243,13 +243,13 @@ void SeResourceManager::ResourceHandler(SePtr<SeResourceHandle> job)
 		return;
 	}
 	SlDebugPrintf(SlDebugLevel_Info, "Registering Binary Data:%d %d ", cpuSize, gpuSize);
-	if (loaded != 0 && (job->m_loadFlags & 2) == 0)
+	if (loaded != 0 && (job->m_loadFlags & SeResourceHandle::kLoad_NoFile) == 0)
 	{
 		file->m_pJob->m_pFile = file.Get();
 		file->m_pJob->m_pHandle = job.Get();
 		SeNodeBase::SetOwnerFile(file.Get());
 		file->RegisterResources();
-		if ((job->m_loadFlags & 1) == 0)
+		if ((job->m_loadFlags & SeResourceHandle::kLoad_NoWait) == 0)
 		{
 			SlDebugPrintf(SlDebugLevel_Info, "SeResourceManager::ResourceHandler: Waiting for Render Thread to register data for Binary File: %s.", job->m_fileName.AsChar());
 			job->WaitForRegistered();

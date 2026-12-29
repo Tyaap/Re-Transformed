@@ -175,7 +175,8 @@ __int64 Leaderboards_GetScore(int board, int record)
 __int64 Leaderboards_GetScoreGrandPrix(int board, int record)
 {
 	const ScoreBoardInfo copy = *ScoreBoards::s_pInstance->GetInfo(board, record);
-	return copy.m_scoreLow & 0x0FFFFFFF;
+	const int kDifficultyBits = 0xF0000000;
+	return copy.m_scoreLow & ~kDifficultyBits;
 }
 
 // the matchmaking rating: the 64 bit score scaled down by a million (by a hundred thousand

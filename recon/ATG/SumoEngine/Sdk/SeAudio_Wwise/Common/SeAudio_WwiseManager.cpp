@@ -155,7 +155,7 @@ void SeAudio_WwiseManager::LoadOnStartSoundBanks()
 	for (unsigned int i = 0; i < m_banks.GetSize(); ++i)
 	{
 		SeAudio_Wwise_SoundBank_InstanceNode* const bank = m_banks[i];
-		if ((static_cast<unsigned char>(bank->m_bankFlags) & 4) != 0)
+		if ((static_cast<unsigned char>(bank->m_bankFlags) & SeAudio_Wwise_SoundBank_InstanceNode::kBankFlag_LoadOnStart) != 0)
 		{
 			bank->Load();
 		}
@@ -168,7 +168,7 @@ void SeAudio_WwiseManager::UnLoadOnStartSoundBanks()
 	for (unsigned int i = 0; i < m_banks.GetSize(); ++i)
 	{
 		SeAudio_Wwise_SoundBank_InstanceNode* const bank = m_banks[i];
-		if ((static_cast<unsigned char>(bank->m_bankFlags) & 4) != 0)
+		if ((static_cast<unsigned char>(bank->m_bankFlags) & SeAudio_Wwise_SoundBank_InstanceNode::kBankFlag_LoadOnStart) != 0)
 		{
 			bank->UnLoad();
 		}
@@ -182,7 +182,7 @@ int SeAudio_WwiseManager::OnStartBanksReady()
 	for (unsigned int i = 0; i < m_banks.GetSize(); ++i)
 	{
 		SeAudio_Wwise_SoundBank_InstanceNode* const bank = m_banks[i];
-		if ((static_cast<unsigned char>(bank->m_bankFlags) & 4) != 0 && bank->IsReady() == 0)
+		if ((static_cast<unsigned char>(bank->m_bankFlags) & SeAudio_Wwise_SoundBank_InstanceNode::kBankFlag_LoadOnStart) != 0 && bank->IsReady() == 0)
 		{
 			return 0;
 		}
@@ -395,7 +395,7 @@ SeAudio_Wwise_SoundBank_InstanceNode* SeAudio_WwiseManager::FindOrCreateBank(con
 	{
 		bank->SetUidName(nodeName, 1);
 		bank->m_bankName = name;
-		bank->m_bankFlags &= ~4u;
+		bank->m_bankFlags &= ~SeAudio_Wwise_SoundBank_InstanceNode::kBankFlag_LoadOnStart;
 		bank.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_DontShow | SeNodeBaseFlag_DontSave, 0);
 		m_gameBanks.Add(bank.Get());
 	}
@@ -425,7 +425,7 @@ SeAudio_Wwise_SoundBank_InstanceNode* SeAudio_WwiseManager::PrepareGameBank(cons
 		return 0;
 	}
 	SeAudio_Wwise_SoundBank_InstanceNode* const bank = FindOrCreateBank(name);
-	bank->m_bankFlags |= 8;
+	bank->m_bankFlags |= SeAudio_Wwise_SoundBank_InstanceNode::kBankFlag_Prepare;
 	bank->Load();
 	return bank;
 }

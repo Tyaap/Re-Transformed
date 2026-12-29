@@ -694,7 +694,7 @@ void AllStarMechanics_WaveObject::SetBehaviour(int behaviour)
 		}
 		break;
 	case kBehaviour_Hit:
-		if ((m_hitFlags & 1) != 0)
+		if ((m_hitFlags & kHitFlag_SpedUp) != 0)
 		{
 			return;
 		}
@@ -703,7 +703,7 @@ void AllStarMechanics_WaveObject::SetBehaviour(int behaviour)
 			CopyMatrix(matrix, GetNode()->m_world);
 			m_pMode->AddPopupScore(matrix.r3, 10);
 		}
-		m_hitFlags |= 1;
+		m_hitFlags |= kHitFlag_SpedUp;
 		m_speed = m_speed * 1.5f;
 		return;
 	case kBehaviour_Done:
@@ -823,11 +823,11 @@ void Race_GameTypeAllStarsMechanic::RaceEventInterface(int racer, int event, int
 void Race_GameTypeAllStarsMechanic::WaveObjectHitByWeapon(int, int index)
 {
 	AllStarMechanics_WaveObject* const wave = &m_waves[index];
-	if (wave->m_behaviour != AllStarMechanics_WaveObject::kBehaviour_Hit && (wave->m_hitFlags & 1) == 0)
+	if (wave->m_behaviour != AllStarMechanics_WaveObject::kBehaviour_Hit && (wave->m_hitFlags & AllStarMechanics_WaveObject::kHitFlag_SpedUp) == 0)
 	{
 		SlSimdMath::SlMatrix4 matrix = wave->GetNode()->m_world;
 		wave->m_pMode->AddPopupScore(matrix.row[3], 10);
-		wave->m_hitFlags |= 1;
+		wave->m_hitFlags |= AllStarMechanics_WaveObject::kHitFlag_SpedUp;
 		wave->m_speed = wave->m_speed * 1.5f;
 	}
 }
@@ -872,7 +872,7 @@ void Race_GameTypeAllStarsMechanic::DebugDrawScores()
 		SlColourRGBA colour = SlColourStatic<SlColourRGBA>::YELLOW;
 		const float x = cornerX[slot] * 32.0f + 32.0f;
 		float y = cornerY[slot] * 32.0f + 33.0f;
-		char text[260];
+		char text[256];
 		sprintf(text, "Racer:%d", racer + 1);
 		const SlSimdMath::SlVector4 namePosition = SlSimdMath::SlVec(x, y, 0.0f, 0.0f);
 		SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(namePosition, text, colour, 5, 2.0f, 2.0f);
@@ -1377,7 +1377,7 @@ void Race_GameTypeAllStarsMechanic::TriggerObjectUpdate(float dt)
 			object->MoveGhost(dt);
 			break;
 		}
-		if ((object->m_hitFlags & 1) != 0)
+		if ((object->m_hitFlags & AllStarMechanics_WaveObject::kHitFlag_SpedUp) != 0)
 		{
 			object->m_hitFlags &= 0xFFFFFFFE;
 			object->m_speed = object->m_speed / 1.5f;

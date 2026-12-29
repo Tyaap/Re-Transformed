@@ -934,7 +934,7 @@ void PursuitVehicle::Reset()
 {
 	m_lookAhead = 20;
 	m_targetWaypoint = static_cast<unsigned int>(-10);
-	m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, 0x441, 0.0f);
+	m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, NavObjectInfo::kKind_SameLine | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 0.0f);
 	m_exposedTime = 0.0f;
 	m_fade = 0.0f;
 	m_deathTime = 0.0f;
@@ -1290,11 +1290,11 @@ PursuitVehicle::~PursuitVehicle()
 	{
 		unsigned int state = m_pPhantom->m_stateFlags;
 		int visible = 0;
-		if ((state & 1) != 0)
+		if ((state & SlCollisionObjectBase::kState_Active) != 0)
 		{
 			state &= ~1u;
 			m_pPhantom->m_stateFlags = state;
-			if ((state & 0x10) != 0)
+			if ((state & SlCollisionObjectBase::kState_KeepInBroadphase) != 0)
 			{
 				visible = 1;
 			}

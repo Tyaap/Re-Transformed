@@ -15,6 +15,18 @@ namespace SumoNet
 	class NetVoicePeer
 	{
 	public:
+		// a user's flags in a part (Part::m_users), or as the peer sent them (User::m_flags). Guessed: the names.
+		enum
+		{
+			kVoice_Unused = 1,  // cleared once the user is set up
+			kVoice_NotAllowed = 2,  // communication is barred
+			kVoice_ChatOff = 4,
+			kVoice_Muted = 8,
+			kVoice_Silent = 0xF,  // any of them
+			kVoice_Microphone = 0x10,
+			kVoice_HeaderMask = 0xFFF
+		};
+
 		enum
 		{
 			MAX_USERS = 4,
@@ -61,7 +73,7 @@ namespace SumoNet
 		}
 		bool IsMicrophone(int user) const
 		{
-			return ((m_users[user].m_flags[0] >> 4) & 1) != 0;
+			return (m_users[user].m_flags[0] & kVoice_Microphone) != 0;
 		}
 		void Clear()
 		{

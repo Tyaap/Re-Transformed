@@ -75,7 +75,7 @@ public:
 	int OnCreateObjects();  // 0x0051C1A0
 
 	float m_paramsScale; // +0xD0
-	unsigned int m_paramsFlag; // +0xD4
+	unsigned int m_maxClipParticleDisabled; // +0xD4
 	SeParticleManager_Platform m_tPlatform; // +0xD8
 	SlResPtr<SlPrimitive> m_primitives[2]; // +0xDC
 	unsigned int m_usedVertices; // +0xE4

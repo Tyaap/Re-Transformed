@@ -25,8 +25,6 @@
 
 namespace
 {
-	const unsigned int kDepthFlag_IgnoreValues = 4;
-
 	const unsigned int kFirstPolyClearFormat = 11;
 	const unsigned int kLastPolyClearFormat = 17;
 
@@ -143,8 +141,8 @@ void ClearRenderTargetWithPoly(SlRenderContext& context, const SlRenderTargetCle
 	state.m_bits2.m_cullEnable = 0;
 	state.m_bits.m_alphaFunc = SlCompareFunc_Always;
 	state.m_bits2.m_alphaFunc = 0;
-	state.m_masks[1] = 0x700;
-	state.m_masks[0] = 0x2C000000;
+	state.m_masks[1] = SlRenderStateMask1_AlphaFunc;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable;
 	SlRenderStateManager::PushState(context, state, 1);
 	DrawClearPolygon(context, clear);
 	if (context.m_stateDepth != 0)

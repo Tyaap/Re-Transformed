@@ -202,7 +202,7 @@ Traffic::Traffic()
 	m_justSpawned = 0;
 	SlSimdMath::SlMat::Identity().Store(m_frame);
 	m_explodeTimer = 0.0f;
-	m_tracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 3.0f, 10.0f, 200.0f, 0x441, 50.0f);
+	m_tracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 3.0f, 10.0f, 200.0f, NavObjectInfo::kKind_SameLine | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 50.0f);
 }
 
 // The nodes leave the graph and are let go, the ray leaves its collision world.
@@ -443,7 +443,7 @@ void Traffic::Init(unsigned int definitionHash, unsigned int visible)
 				m_node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 			}
 			m_node->m_editFlags = m_node->m_nodeFlags;
-			m_node->m_flags |= 8;
+			m_node->m_flags |= TriggerPhantomInstanceNode::kFlag_Weapon;
 			m_node->m_messageHashes[0] = kTrig_SpinOutIfLanded;
 		}
 	}
@@ -677,8 +677,8 @@ void Traffic::Update(float dt)
 	const SlSimdMath::SlVec oldDirection(m_frame.row[2]);
 	const SlSimdMath::SlVec oldUp(m_frame.row[1]);
 	NavRacingLineLocation location;
-	float distance[4];
-	tracker->GetPointDownRacingLine(10.5f, &location, distance, 0, 0);
+	float distance;
+	tracker->GetPointDownRacingLine(10.5f, &location, &distance, 0, 0);
 	SlSimdMath::SlVector4 up;
 	{
 		const float step = m_speed * dt;

@@ -298,7 +298,7 @@ Message* MessageManager::Create(::MsgID id)
 MessageReceiver::MessageReceiver()
 {
 	Validate();
-	m_mask = 1;
+	m_mask = kGroup_All;
 	m_pPrev = 0;
 	m_pNext = MessageReceiver::s_pMessageReceivers;
 	if (MessageReceiver::s_pMessageReceivers != 0)

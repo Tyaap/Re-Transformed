@@ -53,41 +53,41 @@ void SlRenderStateManager::PopState(SlRenderContext& context, unsigned int apply
 // bit 27 of the first word, in the two value sets; the mask marks it as set
 void SlRenderState::SetDepthWriteEnable(int value, int second)
 {
-	m_masks[0] |= 0x8000000;
-	m_values[0] ^= (static_cast<unsigned int>(value) << 0x1B ^ m_values[0]) & 0x8000000;
-	m_values2[0] ^= (static_cast<unsigned int>(second) << 0x1B ^ m_values2[0]) & 0x8000000;
+	m_masks[0] |= SlRenderStateMask0_DepthWriteEnable;
+	m_values[0] ^= (static_cast<unsigned int>(value) << 0x1B ^ m_values[0]) & SlRenderStateMask0_DepthWriteEnable;
+	m_values2[0] ^= (static_cast<unsigned int>(second) << 0x1B ^ m_values2[0]) & SlRenderStateMask0_DepthWriteEnable;
 }
 
 // bit 29 of the first word, likewise
 void SlRenderState::SetCullEnable(int value, int second)
 {
-	m_masks[0] |= 0x20000000;
-	m_values[0] ^= (static_cast<unsigned int>(value) << 0x1D ^ m_values[0]) & 0x20000000;
-	m_values2[0] ^= (static_cast<unsigned int>(second) << 0x1D ^ m_values2[0]) & 0x20000000;
+	m_masks[0] |= SlRenderStateMask0_CullEnable;
+	m_values[0] ^= (static_cast<unsigned int>(value) << 0x1D ^ m_values[0]) & SlRenderStateMask0_CullEnable;
+	m_values2[0] ^= (static_cast<unsigned int>(second) << 0x1D ^ m_values2[0]) & SlRenderStateMask0_CullEnable;
 }
 
 // bits 14-17 of the second word, likewise
 void SlRenderState::SetColourWriteMask(int value, int second)
 {
-	m_masks[1] |= 0x3C000;
-	m_values[1] ^= (static_cast<unsigned int>(value) << 0xE ^ m_values[1]) & 0x3C000;
-	m_values2[1] ^= (static_cast<unsigned int>(second) << 0xE ^ m_values2[1]) & 0x3C000;
+	m_masks[1] |= SlRenderStateMask1_ColourWriteMask;
+	m_values[1] ^= (static_cast<unsigned int>(value) << 0xE ^ m_values[1]) & SlRenderStateMask1_ColourWriteMask;
+	m_values2[1] ^= (static_cast<unsigned int>(second) << 0xE ^ m_values2[1]) & SlRenderStateMask1_ColourWriteMask;
 }
 
 // bits 4-7 of the first word, likewise
 void SlRenderState::SetSrcBlend(int value, int second)
 {
-	m_masks[0] |= 0xF0;
-	m_values[0] ^= (static_cast<unsigned int>(value) << 4 ^ m_values[0]) & 0xF0;
-	m_values2[0] ^= (static_cast<unsigned int>(second) << 4 ^ m_values2[0]) & 0xF0;
+	m_masks[0] |= SlRenderStateMask0_SrcBlend;
+	m_values[0] ^= (static_cast<unsigned int>(value) << 4 ^ m_values[0]) & SlRenderStateMask0_SrcBlend;
+	m_values2[0] ^= (static_cast<unsigned int>(second) << 4 ^ m_values2[0]) & SlRenderStateMask0_SrcBlend;
 }
 
 // bits 8-11 of the first word, likewise
 void SlRenderState::SetDestBlend(int value, int second)
 {
-	m_masks[0] |= 0xF00;
-	m_values[0] ^= (static_cast<unsigned int>(value) << 8 ^ m_values[0]) & 0xF00;
-	m_values2[0] ^= (static_cast<unsigned int>(second) << 8 ^ m_values2[0]) & 0xF00;
+	m_masks[0] |= SlRenderStateMask0_DestBlend;
+	m_values[0] ^= (static_cast<unsigned int>(value) << 8 ^ m_values[0]) & SlRenderStateMask0_DestBlend;
+	m_values2[0] ^= (static_cast<unsigned int>(second) << 8 ^ m_values2[0]) & SlRenderStateMask0_DestBlend;
 }
 
 // Merges another state into this one: its meant bits replace this one's, and all its masks are added.

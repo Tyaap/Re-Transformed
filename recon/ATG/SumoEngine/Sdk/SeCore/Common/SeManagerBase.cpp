@@ -26,8 +26,6 @@ class SeMenu;
 
 namespace
 {
-	const unsigned int kFlag_BufferNotOwned = 0x20000;
-
 	const unsigned int kOpenFlag_Open = 0x40;
 
 	const unsigned int kManagerOption_RemoveNodes = 0x40;
@@ -553,7 +551,7 @@ int SeManagerBase::OnRefCheck()
 void SeManagerBase::OnDeleteObjects()
 {
 	SE_RTTI** const buffer = m_rttiBlocks.m_ppItems;
-	if (buffer != 0 && (m_rttiBlocks.m_flags & kFlag_BufferNotOwned) == 0)
+	if (buffer != 0 && (m_rttiBlocks.m_flags & kSeTArray_BorrowedStorage) == 0)
 	{
 		if (g_pGlobalAllocator == 0)
 		{

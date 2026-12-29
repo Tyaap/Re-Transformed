@@ -32,6 +32,12 @@ class SeFile;
 class CarCreation
 {
 public:
+	// m_flags. Guessed: the name.
+	enum
+	{
+		kCreate_ReplayGhost = 1
+	};
+
 	~CarCreation();  // 0x0075D560
 
 	SePtr<SeFile> m_carFile; // +0x0

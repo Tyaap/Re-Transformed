@@ -9,6 +9,14 @@ namespace SlSimdMath { class SlVector4; }
 class Panza_WaveObject : public GameTypeRace_Trigger
 {
 public:
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kPanzaFlag_SpedUp = 1,
+		kPanzaFlag_DieAtEnd = 2,
+		kPanzaFlag_PingPong = 4
+	};
+
 	// the enemy's state (m_state): Update runs the Update_* function of each (guessed names). 4 is asked for on a hit
 	// (SetBehaviour keeps the state then) and only moves; 6 is hidden.
 	enum State

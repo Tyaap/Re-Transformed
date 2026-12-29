@@ -11,6 +11,13 @@ class SeGraphNode;
 
 struct __declspec(align(16)) SeEntitySceneSetup
 {
+	// m_entityFlags. Guessed: the names.
+	enum
+	{
+		kSetup_ForceForward = 1,
+		kSetup_CastShadows = 2
+	};
+
 	SlSimdMath::SlMatrix4 m_world; // +0x00
 	SlModel* m_pModel; // +0x40
 	SeGraphNode* m_pAnimator; // +0x44

@@ -77,7 +77,7 @@ void DynamicObjectInstanceNode::UpdateFormationControl()
 		{
 			const float along = (1.0f / length) * m_speed * SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime + m_along;
 			m_along = along;
-			if ((spline->m_splineFlags & 1) == 0 && along > 1.0f)
+			if ((spline->m_splineFlags & SeInstanceSplineNode::kSpline_Looped) == 0 && along > 1.0f)
 			{
 				ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 				m_along = 0.0f;

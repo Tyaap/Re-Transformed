@@ -322,7 +322,14 @@ void NetClipInFile::Update()
 		}
 		if ((flags & kDownload_Failed) != 0 || (flags & kDownload_Busy) == 0)
 		{
-			m_state = static_cast<StateType>(((~flags & kDownload_Done) | 8) >> 2);
+			if ((flags & kDownload_Done) != 0)
+			{
+				m_state = StateType_Done;
+			}
+			else
+			{
+				m_state = StateType_NotFound;
+			}
 		}
 	}
 }

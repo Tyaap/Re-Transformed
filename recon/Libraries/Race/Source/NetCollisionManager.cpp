@@ -253,7 +253,7 @@ void NetCollisionManager::OnOwnerDisconnected(unsigned int owner)
 	for (int i = 0; i < m_pWeaponList->m_count; ++i)
 	{
 		NetCollidable::NetCollidableObject& object = m_pWeaponList->m_pObjects[i];
-		if ((object.m_uid.m_value & 0xFu) == owner)
+		if ((object.m_uid.m_value & NetCollidable::NetCollidableUID::kOwnerMask) == owner)
 		{
 			object.m_handled = 1;
 			WeaponObjectCollision* const collision = static_cast<WeaponObjectCollision*>(object.m_pListener);

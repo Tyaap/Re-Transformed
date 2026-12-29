@@ -853,7 +853,7 @@ void Race_GameTypeBoostChallenge::GetFinishedReason(unsigned int racerIndex, uns
 	if (racer != 0)
 	{
 		// 1 finished, 3 eliminated
-		reason = ((racer->m_statusController.m_activeStatusMask & status_Eliminated) | 0x2000000) >> 25;
+		reason = ((racer->m_statusController.m_activeStatusMask & status_Eliminated) | status_Ghost) >> 25;
 	}
 }
 

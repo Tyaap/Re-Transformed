@@ -199,7 +199,7 @@ ServiceBase* ServiceFactory::Create(unsigned int type, void*)
 		service = new (kMemAlloc, 16) RacerGhost();
 		break;
 	}
-	service->m_mask |= 8;                       // the services' broadcast group (no null check)
+	service->m_mask |= MessageReceiver::kGroup_Services;                       // the services' broadcast group (no null check)
 	return service;
 }
 

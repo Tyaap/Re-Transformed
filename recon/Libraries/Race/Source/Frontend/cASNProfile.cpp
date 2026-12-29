@@ -182,14 +182,14 @@ bool cASNProfile::WriteGhostData(unsigned int track, float time, unsigned int ch
 		for (unsigned int i = 0; i < kNumGhosts; ++i)
 		{
 			ProfileGhost& slot = m_ghosts[i];
-			if ((track == slot.m_track && (static_cast<unsigned char>(slot.m_flags) & 1) == static_cast<unsigned char>(mirrored)) || slot.m_track == 0)
+			if ((track == slot.m_track && (static_cast<unsigned char>(slot.m_flags) & kGhostFlag_Mirrored) == static_cast<unsigned char>(mirrored)) || slot.m_track == 0)
 			{
 				const unsigned int rank = m_ghosts[i].m_rank;
 				memset(&m_ghosts[i], 0, kGhostSize);
 				m_ghosts[i].m_track = track;
 				m_ghosts[i].m_time = time;
 				m_ghosts[i].m_character = character;
-				m_ghosts[i].m_flags = (static_cast<unsigned int>(mirrored) & 1) | (m_ghosts[i].m_flags & 0xFFFFFE08) | 8;
+				m_ghosts[i].m_flags = (static_cast<unsigned int>(mirrored) & kGhostFlag_Mirrored) | (m_ghosts[i].m_flags & ~(kGhostFlag_Mirrored | (kGhostFlag_FormatMask & ~kGhostFlag_Format))) | kGhostFlag_Format;
 				m_ghosts[i].m_rank = rank;
 				memcpy(m_ghosts[i].m_data, data, size);
 				return true;
@@ -206,7 +206,7 @@ bool cASNProfile::ReadGhostData(unsigned int track, void* buffer, unsigned int s
 	{
 		for (unsigned int i = 0; i < kNumGhosts; ++i)
 		{
-			if (track == m_ghosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & 1) == static_cast<unsigned char>(mirrored) && (m_ghosts[i].m_flags & 0x1FE) == 8)
+			if (track == m_ghosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & kGhostFlag_Mirrored) == static_cast<unsigned char>(mirrored) && (m_ghosts[i].m_flags & kGhostFlag_FormatMask) == 8)
 			{
 				memcpy(buffer, m_ghosts[i].m_data, kGhostDataMax);
 				return true;
@@ -220,7 +220,7 @@ bool cASNProfile::GetGhostTime(unsigned int track, float& time, bool mirrored)
 {
 	for (unsigned int i = 0; i < kNumGhosts; ++i)
 	{
-		if (track == m_ghosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & 1) == static_cast<unsigned char>(mirrored) && (m_ghosts[i].m_flags & 0x1FE) == 8)
+		if (track == m_ghosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & kGhostFlag_Mirrored) == static_cast<unsigned char>(mirrored) && (m_ghosts[i].m_flags & kGhostFlag_FormatMask) == 8)
 		{
 			time = m_ghosts[i].m_time;
 			return true;
@@ -233,7 +233,7 @@ bool cASNProfile::GetGhostCharacter(unsigned int track, unsigned int& character,
 {
 	for (unsigned int i = 0; i < kNumGhosts; ++i)
 	{
-		if (track == m_ghosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & 1) == static_cast<unsigned char>(mirrored) && (m_ghosts[i].m_flags & 0x1FE) == 8)
+		if (track == m_ghosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & kGhostFlag_Mirrored) == static_cast<unsigned char>(mirrored) && (m_ghosts[i].m_flags & kGhostFlag_FormatMask) == 8)
 		{
 			character = m_ghosts[i].m_character;
 			return true;
@@ -252,7 +252,7 @@ bool cASNProfile::ReadGhostLeaderboardRank(unsigned int track, unsigned int& ran
 	for (unsigned int i = 0; i < kNumGhosts; ++i)
 	{
 		const ProfileGhost& slot = m_ghosts[i];
-		if (track == slot.m_track && (static_cast<unsigned char>(slot.m_flags) & 1) == static_cast<unsigned char>(mirrored) && (slot.m_flags & 0x1FE) == 8)
+		if (track == slot.m_track && (static_cast<unsigned char>(slot.m_flags) & kGhostFlag_Mirrored) == static_cast<unsigned char>(mirrored) && (slot.m_flags & kGhostFlag_FormatMask) == 8)
 		{
 			rank = m_ghosts[i].m_rank;
 			return 1;
@@ -265,7 +265,7 @@ bool cASNProfile::ReadGhostLeaderboardRank(unsigned int track, unsigned int& ran
 bool cASNProfile::WriteGhostLeaderboardRank(unsigned int track, unsigned int rank, bool mirrored)
 {
 	unsigned int i = 0;
-	while ((track != m_ghosts[i].m_track || (static_cast<unsigned char>(m_ghosts[i].m_flags) & 1) != static_cast<unsigned char>(mirrored)) && m_ghosts[i].m_track != 0)
+	while ((track != m_ghosts[i].m_track || (static_cast<unsigned char>(m_ghosts[i].m_flags) & kGhostFlag_Mirrored) != static_cast<unsigned char>(mirrored)) && m_ghosts[i].m_track != 0)
 	{
 		++i;
 		if (i >= 48)
@@ -283,7 +283,7 @@ bool cASNProfile::WriteGhostStaffLevel(unsigned int track, unsigned int level, b
 {
 	for (unsigned int i = 0; i < 48; ++i)
 	{
-		if ((track == m_staffGhosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & 1) == static_cast<unsigned char>(mirrored)) ||
+		if ((track == m_staffGhosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & kGhostFlag_Mirrored) == static_cast<unsigned char>(mirrored)) ||
 			m_staffGhosts[i].m_track == 0)
 		{
 			m_staffGhosts[i] = ProfileStaffGhost();
@@ -300,7 +300,7 @@ bool cASNProfile::ReadGhostStaffLevel(unsigned int track, unsigned int* level, b
 {
 	for (unsigned int i = 0; i < kNumGhosts; ++i)
 	{
-		if (track == m_staffGhosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & 1) == static_cast<unsigned char>(mirrored))
+		if (track == m_staffGhosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & kGhostFlag_Mirrored) == static_cast<unsigned char>(mirrored))
 		{
 			*level = m_staffGhosts[i].m_level;
 			return 1;
@@ -471,7 +471,7 @@ void cASNProfile::OnLoad()
 		}
 		for (unsigned int g = 0; g < 48; ++g)
 		{
-			if (track->m_nameHash == m_staffGhosts[g].m_track && (static_cast<unsigned char>(m_ghosts[g].m_flags) & 1) == 0)
+			if (track->m_nameHash == m_staffGhosts[g].m_track && (static_cast<unsigned char>(m_ghosts[g].m_flags) & kGhostFlag_Mirrored) == 0)
 			{
 				int result = m_staffGhosts[g].m_level;
 				if (track->m_staffGhostsBeaten)
@@ -484,7 +484,7 @@ void cASNProfile::OnLoad()
 		}
 		for (unsigned int g = 0; g < 48; ++g)
 		{
-			if (track->m_nameHash == m_staffGhosts[g].m_track && (static_cast<unsigned char>(m_ghosts[g].m_flags) & 1) == 1)
+			if (track->m_nameHash == m_staffGhosts[g].m_track && (static_cast<unsigned char>(m_ghosts[g].m_flags) & kGhostFlag_Mirrored) == 1)
 			{
 				int result = m_staffGhosts[g].m_level;
 				if (track->m_staffGhostsBeatenMirrored)
@@ -792,7 +792,7 @@ void cASNProfile::OnLoad()
 	{
 		g_cASNProfile_BrightnessHook(m_brightness);
 	}
-	user->m_novicePilot = m_saveVersion & 1;
+	user->m_novicePilot = m_saveVersion & SaveVersion_NovicePilot;
 	if ((m_saveVersion & 0xFFFFFFFE) != 6)
 	{
 		// a save from before the track results were kept: they start again
@@ -869,7 +869,7 @@ void cASNProfile::InitialiseOptions()
 	{
 		g_cASNProfile_BrightnessHook(m_brightness);
 	}
-	m_saveVersion = (m_saveVersion & 1) | 6;
+	m_saveVersion = (m_saveVersion & SaveVersion_NovicePilot) | SaveVersion_Current;
 }
 
 void cASNProfile::InitialisePlayerGameOptions(unsigned int keepDatabase)
@@ -904,7 +904,7 @@ void cASNProfile::InitialisePlayerGameOptions(unsigned int keepDatabase)
 		m_ghosts[i].m_rank = 0xFFFFFFFF;
 	}
 	memset(m_staffGhosts, 0, sizeof(m_staffGhosts));
-	m_saveVersion = 7;
+	m_saveVersion = SaveVersion_Current | SaveVersion_NovicePilot;
 
 	// the bonus characters come with every mod
 	FeGameDatabaseHelpers::SetCharacterModsBits(Hash("metalsonic"), 0x7F);
@@ -1185,5 +1185,5 @@ void cASNProfile::OnSave()
 	m_savedUserFlag = user->m_ratedGames;
 	m_userLuck = user->m_weightedRating;
 	m_userSecond = user->m_rating;
-	m_saveVersion = (static_cast<unsigned int>(user->m_novicePilot) & 1) | 6;
+	m_saveVersion = (static_cast<unsigned int>(user->m_novicePilot) & SaveVersion_NovicePilot) | SaveVersion_Current;
 }

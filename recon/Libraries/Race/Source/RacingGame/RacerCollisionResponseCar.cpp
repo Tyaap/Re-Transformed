@@ -1,4 +1,5 @@
 #include "SlPhysics/Common/Shared/CarArcadeDrift.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "SlPhysics/Common/Car/SlCarInAir.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "SlPhysics/Common/Car/SlCarSetup.h"
@@ -135,7 +136,7 @@ void RacerCollisionResponseCar::Process(SlCollisionResult* result, SlBody* body,
 				point.m_impulseScale[3] = 0.0f;
 			}
 			point.m_invalid = 1;
-			if ((point.m_material[0] & 1) != 0)
+			if ((point.m_material[0] & CollisionMaterial_Ground) != 0)
 			{
 				Racer* const racer = RaceHandler::GetCarWithPhysicsBody(body);
 				if (racer != 0)
@@ -146,7 +147,7 @@ void RacerCollisionResponseCar::Process(SlCollisionResult* result, SlBody* body,
 			}
 			continue;
 		}
-		if ((point.m_material[0] & 1) == 0)
+		if ((point.m_material[0] & CollisionMaterial_Ground) == 0)
 		{
 			continue;
 		}

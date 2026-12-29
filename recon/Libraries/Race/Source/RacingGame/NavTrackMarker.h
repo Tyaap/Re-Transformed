@@ -29,6 +29,15 @@ namespace Siff
 		class NavTrackMarker
 		{
 		public:
+			// m_flags: of a grid marker the vehicles that start there; of a jump. Guessed: the names.
+			enum
+			{
+				kStart_Plane = 8,
+				kStart_Car = 0x10,
+				kStart_Boat = 0x20,
+				kJump_Assisted = 1
+			};
+
 			// The marker types. Guessed: the enumerator names.
 			enum eType
 			{

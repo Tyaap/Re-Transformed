@@ -287,7 +287,7 @@ int CameoObjectInstanceNode::OnScheduledForDeletion()
 		m_pStateMachine->Flush();
 	}
 	void* const buffer = m_animations.m_ppItems;
-	if (buffer != 0 && (m_animations.m_flags & 0x20000) == 0)
+	if (buffer != 0 && (m_animations.m_flags & kSeTArray_BorrowedStorage) == 0)
 	{
 		if (g_pGlobalAllocator == 0)
 		{

@@ -66,6 +66,31 @@ enum HUDElement
 	HUDElement_Count
 };
 
+// the elements' flags (g_HUD_ElementFlags; the modes' GameInfo::m_flags). Guessed: the names (after the elements that have them).
+enum
+{
+	HUDElementFlag_Position = 1,
+	HUDElementFlag_MiniMap = 2,
+	HUDElementFlag_PowerUp = 4,
+	HUDElementFlag_StarBar = 8,
+	HUDElementFlag_AirReticules = 0x10,
+	HUDElementFlag_LaserReticule = 0x20,
+	HUDElementFlag_Reticule = 0x40,
+	HUDElementFlag_HomingReticule = 0x80,
+	HUDElementFlag_HomingBolt = 0x100,
+	HUDElementFlag_SmallAirReticule = 0x200,
+	HUDElementFlag_WarningIndicator = 0x400,
+	HUDElementFlag_NameTags = 0x800,
+	HUDElementFlag_NavTags = 0x1000,
+	HUDElementFlag_PlaceholderText = 0x2000,
+	HUDElementFlag_ModeElements = 0x4000,
+	HUDElementFlag_CentralText = 0x8000,
+	HUDElementFlag_TabletControls = 0x10000,
+	HUDElementFlag_TouchControls = 0x20000,
+	HUDElementFlag_TiltControls = 0x40000,
+	HUDElementFlag_TabletRearView = 0x80000
+};
+
 class HUDInstance
 {
 public:

@@ -204,7 +204,7 @@ void SeDefinitionMaterialNode::CreateRuntimeMaterial_RT_Task(SlRenderContext& co
 	sampler.SetMaxAnisotropy(0);
 
 	SlRenderState state;
-	state.m_bits.m_blendEnable = 1;
+	state.m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 	state.m_bits2.m_blendEnable = 0;
 	state.m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;
 	state.m_bits2.m_srcBlend = 0;
@@ -222,8 +222,8 @@ void SeDefinitionMaterialNode::CreateRuntimeMaterial_RT_Task(SlRenderContext& co
 	state.m_bits2.m_cullEnable = 0;
 	state.m_bits.m_colourWriteMask = 0xF;
 	state.m_bits2.m_colourWriteMask = 0;
-	state.m_masks[1] = 0x3C000;
-	state.m_masks[0] = 0x23FFFFFF;
+	state.m_masks[1] = SlRenderStateMask1_ColourWriteMask;
+	state.m_masks[0] = SlRenderStateMask0_BlendSeparate | SlRenderStateMask0_CullEnable;
 
 	const SlResPtr<SlMaterial2> source = SlResourceDatabase::FindResourceByHash<SlMaterial2>(
 		SlStringIdHash<21>::Calc("sesimpletex.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);

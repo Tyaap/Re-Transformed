@@ -166,7 +166,7 @@ namespace SumoNet
 	void NetMatchPeer::ResetPlayerCharacter(int player)
 	{
 		unsigned char& flags = m_players[player].m_character.m_data;
-		const bool hadCharacter = (flags & 1) != 0;
+		const bool hadCharacter = (flags & NetCharacter::kCharacter_Initialised) != 0;
 		const SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
 		if (!match->HasRoundStarted())
 		{
@@ -184,9 +184,9 @@ namespace SumoNet
 	{
 		unsigned char& flags = m_players[player].m_character.m_data;
 		bool changed = true;
-		if ((flags & 1) != 0 && ((flags ^ character.m_data) & 1) == 0)
+		if ((flags & NetCharacter::kCharacter_Initialised) != 0 && ((flags ^ character.m_data) & NetCharacter::kCharacter_Initialised) == 0)
 		{
-			const bool sameCharacter = ((flags ^ character.m_data) & 0xFE) == 0;
+			const bool sameCharacter = ((flags ^ character.m_data) & NetCharacter::kCharacter_IdMask) == 0;
 			if (sameCharacter)
 			{
 				changed = false;
@@ -522,7 +522,7 @@ namespace SumoNet
 			player.m_stickers[1] = 0;
 			player.m_stickers[2] = 0;
 			player.m_rankingsReady = 0;
-			player.m_talking &= 0xFE;
+			player.m_talking &= ~NetMatchPlayer::kTalking_Microphone;
 			player.m_talkTimer = 0;
 		}
 		m_flags.m_active = false;
@@ -764,10 +764,10 @@ namespace SumoNet
 			for (int i = 0; i < m_numPlayers; ++i)
 			{
 				unsigned char& data = m_players[i].m_character.m_data;
-				data = static_cast<unsigned char>((data & ~1) | (packet->Read(1) & 1));
-				if ((data & 1) != 0)
+				data = static_cast<unsigned char>((data & ~NetCharacter::kCharacter_Initialised) | (packet->Read(1) & 1));
+				if ((data & NetCharacter::kCharacter_Initialised) != 0)
 				{
-					data = static_cast<unsigned char>((packet->Read(7) << 1) | (data & 1));
+					data = static_cast<unsigned char>((packet->Read(7) << 1) | (data & NetCharacter::kCharacter_Initialised));
 				}
 			}
 		}

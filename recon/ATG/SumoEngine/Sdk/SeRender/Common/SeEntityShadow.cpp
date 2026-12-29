@@ -1,4 +1,5 @@
 #include "SeEntityShadow.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeEntityShadowManager.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -138,7 +139,7 @@ void SeInstanceEntityShadowNode::SetMetaFileSerialise(unsigned int serialise)  /
 SeInstanceEntityShadowNode::SeInstanceEntityShadowNode()
 {
 	m_entityFlags.m_shadowCast = 1;
-	m_drawMask = 0xBFFFFFFF;
+	m_drawMask = ~static_cast<unsigned int>(SlSceneLayer_Camera);
 }
 
 SeInstanceEntityShadowNode::~SeInstanceEntityShadowNode()

@@ -1,4 +1,5 @@
 #include "RacerCollisionResponseSlideWall.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsSolverClasses.h"
@@ -20,6 +21,14 @@
 
 namespace
 {
+	// the sides of the racer with a wall (ChooseBest). Guessed: the names.
+	enum
+	{
+		kSide_Above = 1,
+		kSide_Below = 2,
+		kSide_Left = 4,
+		kSide_Right = 8  // left and right may be swapped
+	};
 	const unsigned int kContactAlignment = 16;
 	const unsigned int kInitialCapacity = 8;
 
@@ -160,11 +169,11 @@ void RacerCollisionResponseSlideWall::ChooseBest(const RacerCollisionResponseSli
 		const float sideFacing = Dot3(side, normal).X();
 		if (sideOffset > 0.0f && sideFacing < 0.0f)
 		{
-			sides |= 4;
+			sides |= kSide_Left;
 		}
 		else if (sideOffset < 0.0f && sideFacing > 0.0f)
 		{
-			sides |= 8;
+			sides |= kSide_Right;
 		}
 		if (GetAllowUpDown() != 0)
 		{
@@ -174,11 +183,11 @@ void RacerCollisionResponseSlideWall::ChooseBest(const RacerCollisionResponseSli
 			{
 				if (upOffset > 0.0f && upFacing < 0.0f)
 				{
-					sides |= 1;
+					sides |= kSide_Above;
 				}
 				else if (upOffset < 0.0f && upFacing > 0.0f)
 				{
-					sides |= 2;
+					sides |= kSide_Below;
 				}
 			}
 		}
@@ -230,7 +239,7 @@ void RacerCollisionResponseSlideWall::ChooseBest(const RacerCollisionResponseSli
 			m_flaggedPoint = 0;
 		}
 	}
-	if (((sides & 4) != 0 && (sides & 8) != 0) || ((sides & 1) != 0 && (sides & 2) != 0))
+	if (((sides & kSide_Left) != 0 && (sides & kSide_Right) != 0) || ((sides & kSide_Above) != 0 && (sides & kSide_Below) != 0))
 	{
 		m_corner = 1;
 	}
@@ -266,7 +275,7 @@ unsigned int RacerCollisionResponseSlideWall::GetFlagsForSideways(SlBody* body) 
 	}
 	if (allStar != 0)
 	{
-		materials |= 0x200000;
+		materials |= CollisionMaterial_AllStarWall;
 	}
 	return (materials & interested) != 0 ? materials : 0;
 }
@@ -863,13 +872,13 @@ void RacerCollisionResponseSlideWall::SolverIterate(SlCollisionResult* result, S
 		}
 		if (allStar != 0)
 		{
-			materials |= 0x200000;
+			materials |= CollisionMaterial_AllStarWall;
 		}
 		if ((material & ((materials & interested) != 0 ? materials : 0)) != 0)
 		{
-			const unsigned int flags = point->m_material[0] & 0xFFFEFFFF;
+			const unsigned int flags = point->m_material[0] & ~CollisionMaterial_PlaneAvoid;
 			int slides = 1;
-			if ((flags & 0x1C00) != 0 && (flags & 0xC) != 0)
+			if ((flags & CollisionMaterial_Slow) != 0 && (flags & CollisionMaterial_Walls) != 0)
 			{
 				slides = 0;
 			}
@@ -893,7 +902,7 @@ void RacerCollisionResponseSlideWall::SolverIterate(SlCollisionResult* result, S
 				point->m_debugColour = SlColourStatic<SlColourRGBA>::CYAN.m_packed;
 			}
 		}
-		if ((point->m_material[0] & 0x200) != 0)
+		if ((point->m_material[0] & CollisionMaterial_NoEffects) != 0)
 		{
 			m_flaggedPoint = 1;
 		}

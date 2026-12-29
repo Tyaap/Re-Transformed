@@ -216,54 +216,54 @@ void SlGamepadMenu_Platform::ProcessState()
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_DPadUp) != 0 ||
 			m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_analogs[1] > 0.5f)
 		{
-			menuButtons |= 1;
+			menuButtons |= SlGamepadButton_DPadUp;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_DPadDown) != 0 ||
 			m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_analogs[1] < -0.5f)
 		{
-			menuButtons |= 2;
+			menuButtons |= SlGamepadButton_DPadDown;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_DPadLeft) != 0 ||
 			m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_analogs[0] < -0.5f)
 		{
-			menuButtons |= 4;
+			menuButtons |= SlGamepadButton_DPadLeft;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_DPadRight) != 0 ||
 			m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_analogs[0] > 0.5f)
 		{
-			menuButtons |= 8;
+			menuButtons |= SlGamepadButton_DPadRight;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_A) != 0)
 		{
-			menuButtons |= 0x10;
+			menuButtons |= SlGamepadButton_A;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_B) != 0)
 		{
-			menuButtons |= 0x80;
+			menuButtons |= SlGamepadButton_B;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_RightTrigger) != 0)
 		{
-			menuButtons |= 0x100;
+			menuButtons |= SlGamepadButton_LeftThumb;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_X) != 0)
 		{
-			menuButtons |= 0x20;
+			menuButtons |= SlGamepadButton_X;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_Y) != 0)
 		{
-			menuButtons |= 0x40;
+			menuButtons |= SlGamepadButton_Y;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_LeftTrigger) != 0)
 		{
-			menuButtons |= 0x400;
+			menuButtons |= SlGamepadButton_Start;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_Start) != 0)
 		{
-			menuButtons |= 0x200;
+			menuButtons |= SlGamepadButton_RightThumb;
 		}
 		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_LeftThumb) != 0)
 		{
-			menuButtons |= 0x800;
+			menuButtons |= SlGamepadButton_Back;
 		}
 		if (menuButtons != before)
 		{

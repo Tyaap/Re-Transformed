@@ -17,7 +17,7 @@ class SlSceneDecal : public SlSceneEntity
 public:
 	SlSceneDecal() : m_sortLayer(0), m_plain(1)
 	{
-		m_passFlags = 1;
+		m_passFlags = SlScenePass_Opaque;
 	}
 	// the destructor is the implicit one: the material and the primitive let go, then the scene entity's.
 

@@ -26,7 +26,7 @@ unsigned int SlFileHandlePackFile::FileThread_Open()
 	{
 		return kResult_Retry;
 	}
-	return (m_flags & 0xFF) >> 3 & 1;
+	return (m_flags & SlFileHandle::kFlag_Write) != 0;
 }
 
 unsigned int SlFileHandlePackFile::FileThread_Read(void* buffer, unsigned int size)

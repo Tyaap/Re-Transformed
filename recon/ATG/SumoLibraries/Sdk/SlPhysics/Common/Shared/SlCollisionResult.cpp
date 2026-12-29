@@ -4,6 +4,7 @@
 // the objects' listeners are told. Updating refreshes every result's points and ends the pairs
 // whose results have none left; removing an object ends every pair it is in.
 #include "SlMemory/Common/SlMemory.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/SlCollisionListener.h"
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlCollisionWorldClasses.h"
@@ -81,11 +82,11 @@ SlCollisionPoint* SlCollisionResult::AddNewPoint(SlCollisionObject* object, SlCo
 void SlCollisionResult::RefreshPoints()
 {
 	unsigned int frozen = 0;
-	if ((m_pObjectA->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen || (m_pObjectA->m_stateFlags & 2) != 0)
+	if ((m_pObjectA->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen || (m_pObjectA->m_stateFlags & SlBody::kState_Asleep) != 0)
 	{
 		++frozen;
 	}
-	if ((m_pObjectB->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen || (m_pObjectB->m_stateFlags & 2) != 0)
+	if ((m_pObjectB->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen || (m_pObjectB->m_stateFlags & SlBody::kState_Asleep) != 0)
 	{
 		++frozen;
 	}

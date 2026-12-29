@@ -1,4 +1,5 @@
 #include "SeParticleSystem.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMemory/Common/SlMemory.h"
@@ -55,10 +56,6 @@ class SeDefinitionParticleStyleNode;
 // render state: the bits it sets are marked in the mask and cleared from the second values.
 namespace
 {
-	const unsigned int kColourBlendBits = 0x7FFF;           // enable .. blend operation
-	const unsigned int kSeparateBlendBits = 0x3FFFFFF;      // with the alpha blend
-	const unsigned int kEnableBits = 0xF;                   // the enable and the bits after it
-
 	struct ParticleMaterialConstants
 	{
 		float m_clipNearStart; // +0x00
@@ -129,15 +126,15 @@ SeParticleSystemDrawInfo* SeInstanceParticleSystemNode::GetDrawInfo(SlRenderCont
 // bit 28 of the render state's first word (SlRenderState.cpp has the other bits)
 void SlRenderState::SetCullCounterClockwise(int value, int second)
 {
-	m_masks[0] |= 0x10000000;
-	m_values[0] ^= (static_cast<unsigned int>(value) << 0x1C ^ m_values[0]) & 0x10000000;
-	m_values2[0] ^= (static_cast<unsigned int>(second) << 0x1C ^ m_values2[0]) & 0x10000000;
+	m_masks[0] |= SlRenderStateMask0_CullCounterClockwise;
+	m_values[0] ^= (static_cast<unsigned int>(value) << 0x1C ^ m_values[0]) & SlRenderStateMask0_CullCounterClockwise;
+	m_values2[0] ^= (static_cast<unsigned int>(second) << 0x1C ^ m_values2[0]) & SlRenderStateMask0_CullCounterClockwise;
 }
 
 SeDefinitionParticleSystemNode::SeDefinitionParticleSystemNode()
 {
 	m_maxClipSize = 1.0f;
-	m_flags = 1;                    // world space
+	m_flags = kSystemFlag_WorldSpace;                    // world space
 }
 
 // The definition's particle system: made (0x60 bytes from the particle allocator) and set up when
@@ -249,8 +246,8 @@ void SeInstanceParticleSystemNode::SetRenderStateBlend(unsigned int mode, SlRend
 	switch (mode)
 	{
 	case SlParticleBlendOp_Mod:     // alpha blend
-		state.m_masks[0] |= kColourBlendBits;
-		state.m_values2[0] &= ~kColourBlendBits;
+		state.m_masks[0] |= SlRenderStateMask0_Blend;
+		state.m_values2[0] &= ~SlRenderStateMask0_Blend;
 		state.m_blend.m_blendEnable = 1;
 		state.m_blend.m_blendBits1 = 0;
 		state.m_blend.m_srcBlend = SlBlendFactor_SrcAlpha;
@@ -258,8 +255,8 @@ void SeInstanceParticleSystemNode::SetRenderStateBlend(unsigned int mode, SlRend
 		state.m_blend.m_blendOp = SlBlendOp_Add;
 		return;
 	case SlParticleBlendOp_Add:     // additive
-		state.m_masks[0] |= kColourBlendBits;
-		state.m_values2[0] &= ~kColourBlendBits;
+		state.m_masks[0] |= SlRenderStateMask0_Blend;
+		state.m_values2[0] &= ~SlRenderStateMask0_Blend;
 		state.m_blend.m_blendEnable = 1;
 		state.m_blend.m_blendBits1 = 0;
 		state.m_blend.m_srcBlend = SlBlendFactor_SrcAlpha;
@@ -267,8 +264,8 @@ void SeInstanceParticleSystemNode::SetRenderStateBlend(unsigned int mode, SlRend
 		state.m_blend.m_blendOp = SlBlendOp_Add;
 		return;
 	case SlParticleBlendOp_Sub:     // additive, the larger
-		state.m_masks[0] |= kColourBlendBits;
-		state.m_values2[0] &= ~kColourBlendBits;
+		state.m_masks[0] |= SlRenderStateMask0_Blend;
+		state.m_values2[0] &= ~SlRenderStateMask0_Blend;
 		state.m_blend.m_blendEnable = 1;
 		state.m_blend.m_blendBits1 = 0;
 		state.m_blend.m_srcBlend = SlBlendFactor_SrcAlpha;
@@ -276,8 +273,8 @@ void SeInstanceParticleSystemNode::SetRenderStateBlend(unsigned int mode, SlRend
 		state.m_blend.m_blendOp = SlBlendOp_RevSubtract;
 		return;
 	case SlParticleBlendOp_Mul:     // multiply
-		state.m_masks[0] |= kColourBlendBits;
-		state.m_values2[0] &= ~kColourBlendBits;
+		state.m_masks[0] |= SlRenderStateMask0_Blend;
+		state.m_values2[0] &= ~SlRenderStateMask0_Blend;
 		state.m_blend.m_blendEnable = 1;
 		state.m_blend.m_blendBits1 = 0;
 		state.m_blend.m_srcBlend = SlBlendFactor_DestColour;
@@ -285,8 +282,8 @@ void SeInstanceParticleSystemNode::SetRenderStateBlend(unsigned int mode, SlRend
 		state.m_blend.m_blendOp = SlBlendOp_Add;
 		return;
 	case SlParticleBlendOp_ModAlphaAdd:     // alpha blend, the alpha kept
-		state.m_masks[0] |= kSeparateBlendBits;
-		state.m_values2[0] &= ~kSeparateBlendBits;
+		state.m_masks[0] |= SlRenderStateMask0_BlendSeparate;
+		state.m_values2[0] &= ~SlRenderStateMask0_BlendSeparate;
 		state.m_blend.m_blendEnable = 1;
 		state.m_blend.m_blendBits1 = 0;
 		state.m_blend.m_srcBlend = SlBlendFactor_SrcAlpha;
@@ -299,8 +296,8 @@ void SeInstanceParticleSystemNode::SetRenderStateBlend(unsigned int mode, SlRend
 	case SlParticleBlendOp_Src:     // opaque
 		state.m_blend.m_blendEnable = 0;
 		state.m_blend.m_blendBits1 = 0;
-		state.m_masks[0] |= kEnableBits;
-		state.m_values2[0] &= ~kEnableBits;
+		state.m_masks[0] |= SlRenderStateMask0_BlendEnable;
+		state.m_values2[0] &= ~SlRenderStateMask0_BlendEnable;
 		return;
 	}
 }
@@ -437,7 +434,7 @@ void SeInstanceParticleSystemNode::SetAABB(SlRenderContext&, SeSceneManagerTask*
 	const SlVec maximum(bounds.m_max);
 	if (MoveMask(CmpLe(minimum, maximum)) == 0xF)
 	{
-		if (GetDefinitionPtr() != 0 && (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & 1) != 0)
+		if (GetDefinitionPtr() != 0 && (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) != 0)
 		{
 			const SlVec half(0.5f, 0.5f, 0.5f, 0.5f);
 			const SlVec x = Normalise3(SlVec(task->m_matrix.row[0]));
@@ -507,7 +504,7 @@ void SeInstanceParticleSystemNode::SetAABB(SlRenderContext&, SeSceneManagerTask*
 void SeInstanceParticleSystemNode::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
 	SeSceneManagerTask* const task = m_sceneTask.Get();
-	if (task == 0 || task->m_pNode != 0 || (m_graphFlags & 2) != 0)
+	if (task == 0 || task->m_pNode != 0 || (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
 	{
 		return;
 	}
@@ -516,19 +513,19 @@ void SeInstanceParticleSystemNode::OnAddToSceneManagerTask(SlRenderContext&, voi
 	entity->m_boundingSphere = m_world.row[3];
 	entity->UpdateCullSphere();
 	SeWindowManager::ms_pSceneManager->AddEntity(m_sceneTask);
-	m_graphFlags |= 2;
+	m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 }
 
 void SeInstanceParticleSystemNode::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
 	SeSceneManagerTask* const task = m_sceneTask.Get();
-	if (task == 0 || task->m_pNode == 0 || (m_graphFlags & 2) == 0)
+	if (task == 0 || task->m_pNode == 0 || (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		return;
 	}
 	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(task));
 	m_sceneTask->m_pNode = 0;
-	m_graphFlags &= ~2u;
+	m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 }
 
 // stopping the game: in the tools the particle manager flushes the system's queued work; the
@@ -620,8 +617,8 @@ void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context
 			maxClipSize = renderParams->m_maxClipSize;
 		}
 		data->m_maxClipSize = maxClipSize;
-		const bool clipSizeOff = (definition != 0 && (definition->m_flags & 2) != 0) ||
-			renderParams->m_userData.m_maxClipSizeDisabled != 0 || SeParticleManager::ms_pSE_RTTI_SINGLETON->m_paramsFlag != 0;
+		const bool clipSizeOff = (definition != 0 && (definition->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_NoMaxClipSize) != 0) ||
+			renderParams->m_userData.m_maxClipSizeDisabled != 0 || SeParticleManager::ms_pSE_RTTI_SINGLETON->m_maxClipParticleDisabled != 0;
 		data->m_clipSizeEnabled = clipSizeOff ? 0.0f : 1.0f;
 
 		data->m_colourAdd = SlSimdMath::SlVector4(SlSimdMath::SlVec(renderParams->m_colourAdd) + SlSimdMath::SlVec(colourAdd));
@@ -803,9 +800,9 @@ int SeInstanceParticleSystemNode::OnCreateObjects()
 {
 	m_sceneTask = SeParticleSystemSceneTask::Create();
 	m_sceneTask->SetLayerMask(0);
-	m_sceneTask->SetWindowMask(0x10000FFF);
-	m_sceneTask->SetDrawFlags(0x4000003F);
-	m_sceneTask->m_passFlags = 4;
+	m_sceneTask->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_sceneTask->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_sceneTask->m_passFlags = SlScenePass_Translucent;
 	return 1;
 }
 
@@ -832,7 +829,7 @@ void SeInstanceParticleSystemNode::SetupParticleDrawInfo(SlRenderContext&, SeWin
 		return;
 	}
 	const SeDefinitionParticleSystemNode* const definition = static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get());
-	const unsigned int forceOpaque = (definition->m_flags & 0x40) != 0;
+	const unsigned int forceOpaque = (definition->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_ForceOpaque) != 0;
 	if (window == 0 || drawInfo == 0 || userData == 0)
 	{
 		return;
@@ -842,7 +839,7 @@ void SeInstanceParticleSystemNode::SetupParticleDrawInfo(SlRenderContext&, SeWin
 	switch (userData->m_userData.m_faceMode)
 	{
 	case SlParticleFaceMode_Velocity:
-		family = (definition == 0 || (definition->m_flags & 1) == 0) ? 4 : 3;
+		family = (definition == 0 || (definition->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) == 0) ? 4 : 3;
 		break;
 	case SlParticleFaceMode_FlatXZ:
 		family = 1;
@@ -853,7 +850,7 @@ void SeInstanceParticleSystemNode::SetupParticleDrawInfo(SlRenderContext&, SeWin
 	case SlParticleFaceMode_PlaneVel:
 		if (definition != 0)
 		{
-			family = 6 - ((definition->m_flags & 1) != 0);
+			family = 6 - ((definition->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) != 0);
 		}
 		break;
 	}
@@ -888,9 +885,9 @@ void SeInstanceParticleSystemNode::SetupParticleDrawInfo(SlRenderContext&, SeWin
 	}
 
 	SlRenderState& state = drawInfo->m_renderState;
-	state.m_values[0] |= 0x4000000;                 // depth test on
-	state.m_masks[0] |= 0x4000000;
-	state.m_values2[0] &= ~0x4000000u;
+	state.m_bits.m_depthEnable = 1;                 // depth test on
+	state.m_masks[0] |= SlRenderStateMask0_DepthEnable;
+	state.m_bits2.m_depthEnable = 0;
 	unsigned int depthWrite = userData->m_userData.m_depthWrite;
 	if (materialMode == SlParticleMaterialMode_SoftParticles)
 	{
@@ -900,9 +897,9 @@ void SeInstanceParticleSystemNode::SetupParticleDrawInfo(SlRenderContext&, SeWin
 	{
 		depthWrite = 1;
 	}
-	state.m_masks[0] |= 0x8000000;
-	state.m_values2[0] &= ~0x8000000u;
-	state.m_values[0] ^= ((depthWrite << 27) ^ state.m_values[0]) & 0x8000000;
+	state.m_masks[0] |= SlRenderStateMask0_DepthWriteEnable;
+	state.m_bits2.m_depthWriteEnable = 0;
+	state.m_values[0] ^= ((depthWrite << 27) ^ state.m_values[0]) & SlRenderStateMask0_DepthWriteEnable;
 	switch (userData->m_userData.m_backfaceCulling)
 	{
 	case SlParticleBackfaceCulling_Normal:
@@ -1039,7 +1036,7 @@ void SeInstanceParticleSystemNode::OnRender()
 			update->m_bounds.m_max = sent.m_max;
 			const SeNodeBase* const definition = GetDefinition();
 			update->m_forceOpaquePass =
-				definition != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(definition)->m_flags & 0x40) != 0 ? 1 : 0;
+				definition != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(definition)->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_ForceOpaque) != 0 ? 1 : 0;
 			update->m_hasMatrix = 0;
 			if (_mm_movemask_ps(_mm_cmpeq_ps(SlVec(m_sceneTask->m_matrix.row[3]).m, SlVec(m_world.row[3]).m)) != 0xF)
 			{
@@ -1067,7 +1064,7 @@ void SeInstanceParticleSystemNode::OnUpdatedWorldMatrix()
 	update->m_hasMatrix = 1;
 	SlSimdMath::CopyMatrix(update->m_world, m_world);
 	update->m_forceOpaquePass =
-		GetDefinition() != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(GetDefinition().Get())->m_flags & 0x40) != 0 ? 1 : 0;
+		GetDefinition() != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(GetDefinition().Get())->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_ForceOpaque) != 0 ? 1 : 0;
 	if (_mm_movemask_ps(_mm_cmple_ps(SlSimdMath::SlVec(update->m_bounds.m_min).m, SlSimdMath::SlVec(update->m_bounds.m_max).m)) != 0xF)
 	{
 		update->m_hasBounds = 0;
@@ -1391,7 +1388,7 @@ void SeInstanceParticleSystemNode::OnSceneManager_Task(SlRenderContext& context,
 	}
 	const SlSimdMath::SlMatrix4* matrix = &world;
 	if (GetDefinitionPtr() == 0
-		|| (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & 1) != 0)
+		|| (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) != 0)
 	{
 		matrix = &g_SlMatrix4_Identity;  // the shared identity is a float[16]
 	}

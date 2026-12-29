@@ -62,7 +62,8 @@ namespace
 		kReloc_Offset = 0,
 		kReloc_Null = 1,
 		kReloc_Resource = 2,
-		kReloc_ResourceOffset = 3
+		kReloc_ResourceOffset = 3,
+		kReloc_KindMask = 3
 	};
 
 	// A resource file's first buffer is a run of chunks: a chunk's header and data, then its relocations
@@ -337,7 +338,7 @@ void SlResourceDatabase_UnregisterData(void* data, unsigned int size, void* seco
 				::SlResourceReloc* reloc = reinterpret_cast<::SlResourceReloc*>(&relocs->m_data[1]);
 				for (unsigned int i = 0; i < relocs->m_data[0]; ++i, ++reloc)
 				{
-					if ((reloc->m_flags & 3) - 1 <= 2)
+					if ((reloc->m_flags & kReloc_KindMask) - 1 <= 2)
 					{
 						SlResourceHeader* const resource = *reinterpret_cast<SlResourceHeader**>(reinterpret_cast<char*>(chunk->m_data) + reloc->m_offset);
 						if (resource != 0)
@@ -441,7 +442,7 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 						const unsigned int flags = reloc->m_flags;
 						unsigned int* const cell = reinterpret_cast<unsigned int*>(reinterpret_cast<char*>(chunk->m_data) + reloc->m_offset);
 						const unsigned int nameHash = *cell;
-						switch (flags & 3)
+						switch (flags & kReloc_KindMask)
 						{
 						case kReloc_Offset:
 							*cell += reinterpret_cast<unsigned int>((flags & 0xFFFFFFF0) != 0 ? secondData : reinterpret_cast<char*>(chunk->m_data));

@@ -918,7 +918,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 						sprintf(name, "P%d_MOVE", members + row);
 						rewards.HideObject(name, true);
 					}
-					RewardStanding standings[5];
+					RewardStanding standings[8];
 					for (int i = 0; i < members; ++i)
 					{
 						standings[i].m_racer = i;

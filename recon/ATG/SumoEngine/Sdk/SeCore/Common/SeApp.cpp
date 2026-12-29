@@ -96,7 +96,7 @@ SeManagerBase* SeApp::FindManager(unsigned int classId)
 
 void* SeMessageManager::AllocMessage(unsigned int size, unsigned int extra)
 {
-	if (SeMessageManager::ms_pSE_RTTI_SINGLETON == 0 || (SeMessageManager::ms_pSE_RTTI_SINGLETON->m_openFlags & 0x40) == 0)
+	if (SeMessageManager::ms_pSE_RTTI_SINGLETON == 0 || (SeMessageManager::ms_pSE_RTTI_SINGLETON->m_openFlags & SeManagerBase::kOpenFlag_Open) == 0)
 	{
 		return 0;
 	}
@@ -119,7 +119,7 @@ void* SeMessageManager::AllocMessage(unsigned int size, unsigned int extra)
 	{
 		memset(memory, 0, total);
 		SeMessageBase* const message = static_cast<SeMessageBase*>(memory);
-		message->m_flags |= 2;
+		message->m_flags |= SeMessageBase::kMessage_FromHeap;
 		message->m_allocSize = size;
 	}
 	return memory;
@@ -1053,7 +1053,7 @@ unsigned int SeApp::ExecuteTick()
 				ms_pSingleton->DumpNodeWatermark();
 				more = 0;
 			}
-			if ((m_appFlags & 4) == 0)
+			if ((m_appFlags & kAppFlag_EditMode) == 0)
 			{
 				const SeOnGameResult result = GameStop(m_gameStopAttempts++);
 				switch (result.m_flags)
@@ -1145,7 +1145,7 @@ SeApp::SeApp() : m_platform(this)
 	m_refCount.Increment();
 	m_appFlags = 0;
 	SeApp::ms_pSingleton = this;
-	m_appFlags &= 0xFFFFFFFB;
+	m_appFlags &= ~kAppFlag_EditMode;
 	m_pManagers = 0;
 	m_state = SeAppState_Close;
 	SeNodeBase::ms_SystemIsInEditMode = 0;
@@ -1477,7 +1477,7 @@ int SeApp::AppStart()
 int SeApp::ExecuteStart()
 {
 	SeMemoryManager::CreateMemoryManager();
-	m_appFlags |= 4;
+	m_appFlags |= kAppFlag_EditMode;
 	SeNodeBase::ms_SystemIsInEditMode = 1;
 	if (AppStart() == 0)
 	{
@@ -1503,7 +1503,7 @@ int SeApp::ExecuteStart()
 	}
 	else
 	{
-		m_appFlags &= 0xFFFFFFFB;
+		m_appFlags &= ~kAppFlag_EditMode;
 		SeNodeBase::ms_SystemIsInEditMode = 0;
 		m_platform.QueueWindowTitle();
 		if (static_cast<int>(m_state) != SeAppState_Inactive)
@@ -1514,7 +1514,7 @@ int SeApp::ExecuteStart()
 	SlDebugPrintfNoLevel(kRule2);
 	SlDebugPrintfNoLevel(" SumoEngine... Opened Successfully ..... Executing....\n");
 	SlDebugPrintfNoLevel(kRule2);
-	m_appFlags |= 1;
+	m_appFlags |= kAppFlag_Running;
 	SeClockManager::ms_pSE_RTTI_SINGLETON->ResetFrameLength();
 	return 1;
 }

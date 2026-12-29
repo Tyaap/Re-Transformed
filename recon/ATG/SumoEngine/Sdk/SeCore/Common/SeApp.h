@@ -15,6 +15,13 @@ class SE_RTTI;
 class SeApp : public SeNodeBase
 {
 public:
+	// m_appFlags. Guessed: the names.
+	enum
+	{
+		kAppFlag_Running = 1,
+		kAppFlag_EditMode = 4  // while the game is being started
+	};
+
 	virtual ~SeApp(); // 0x005089A0
 	virtual int OnReset() override { return 1; } // 0x0052CCC0
 	virtual SePtr<SeNodeBase> FindNodeByName(const char*, const char*, unsigned int, unsigned int); // 0x00505AF0

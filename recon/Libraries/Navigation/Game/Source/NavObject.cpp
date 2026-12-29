@@ -215,7 +215,7 @@ int NavObjectInstance::ProjectForwards(NavRacingLineTracker* tracker, NavRacingL
 		other->GetPointDownRacingLine(m_lookRange, out, &offset, 0, 0);
 		out->m_across = m_location.m_across;
 		out->LocalToWorldSurface();
-		if (m_pTracker->m_navObjectInfo.m_flags & 0x2000)
+		if (m_pTracker->m_navObjectInfo.m_flags & NavObjectInfo::kFlag_InstanceSurface)
 		{
 			SlVector4 position = out->m_position;
 			position.Y() = m_location.m_position.Y();
@@ -378,7 +378,7 @@ void NavObjectCluster::AddInstance(NavRacingLineTracker* tracker)
 		instance->m_priority = tracker->m_navObjectInfo.m_priority;
 		(SlVec(SimdFloat(m_pTracker->m_navObjectInfo.m_radius)) + SlVec(instance->m_radius)).Store(instance->m_combinedRadius);
 	}
-	if (tracker->m_navObjectInfo.m_flags & 0x3000)
+	if (tracker->m_navObjectInfo.m_flags & (NavObjectInfo::kFlag_InstancePlain | NavObjectInfo::kFlag_InstanceSurface))
 	{
 		instance = NavObjectInstance::Allocate();
 		if (instance != 0)
@@ -650,14 +650,14 @@ void NavObjectCluster::PlotRoute(float* lineOffset)
 		{
 			start->m_type = NavObjectSearchSlice::eSliceType_Waypoint;
 			start->m_centre = m_pTracker->GetWorldPos();
-			start->m_flags = 2;
+			start->m_flags = NavObjectSearchSlice::kSlice_Centre;
 			start->m_trackDist = m_pTracker->GetTrackDist();
 			start->m_edgeStart = current->m_pLink->m_farCrossSectionStart;
 			start->m_edgeEnd = current->m_pLink->m_farCrossSectionEnd;
 			start->m_up = current->m_pLink->m_pFrom->m_side;
-			if (m_pTracker->m_navObjectInfo.m_flags & 0x4000)
+			if (m_pTracker->m_navObjectInfo.m_flags & NavObjectInfo::kFlag_HasVelocity)
 			{
-				start->m_flags = 0x82;
+				start->m_flags = NavObjectSearchSlice::kSlice_Centre | NavObjectSearchSlice::kSlice_HasHeading;
 				start->m_heading = m_pTracker->m_navObjectInfo.m_velocity;
 				Normalise3(SlVec(start->m_heading)).Store(start->m_heading);
 				Cross3(SlVec(start->m_heading), SlVec(start->m_up)).Store(start->m_headingAcross);
@@ -684,7 +684,7 @@ void NavObjectCluster::PlotRoute(float* lineOffset)
 				slice->m_trackDist = waypointDist;
 				slice->m_type = NavObjectSearchSlice::eSliceType_Waypoint;
 				slice->m_centre = position;
-				slice->m_flags = 2;
+				slice->m_flags = NavObjectSearchSlice::kSlice_Centre;
 				slice->m_edgeStart = segment->m_pLink->m_crossSectionStart;
 				slice->m_edgeEnd = segment->m_pLink->m_crossSectionEnd;
 				slice->m_up = segment->m_pLink->m_pFrom->m_side;
@@ -739,53 +739,53 @@ void NavObjectCluster::PlotRoute(float* lineOffset)
 		object->m_up = (instance->m_location.m_pLine != 0 ? instance->m_location.m_pLine->m_pSegments[instance->m_location.m_segment].m_pLink->m_pFrom : 0)->m_side;
 		object->m_below = instance->m_upRadiusMinus;
 		object->m_above = instance->m_upRadiusPlus;
-		if ((instance->m_pTracker->m_navObjectInfo.m_flags & 0xF) == 4)
+		if ((instance->m_pTracker->m_navObjectInfo.m_flags & NavObjectInfo::kLevel_Mask) == 4)
 		{
 			(SlVec(object->m_right) + SlVec(object->m_left)).Store(object->m_centre);
 			object->m_type = NavObjectSearchSlice::eSliceType_PassThrough;
 			(SlVec::Splat(0.5f) * SlVec(object->m_centre)).Store(object->m_centre);
-			object->m_flags = 7;
+			object->m_flags = NavObjectSearchSlice::kSlice_Left | NavObjectSearchSlice::kSlice_Centre | NavObjectSearchSlice::kSlice_Right;
 		}
 		else
 		{
 			object->m_type = NavObjectSearchSlice::eSliceType_GoRound;
-			object->m_flags = 5;
+			object->m_flags = NavObjectSearchSlice::kSlice_Left | NavObjectSearchSlice::kSlice_Right;
 			if (m_searchMode != 0)
 			{
-				object->m_flags = 0x305;
+				object->m_flags = NavObjectSearchSlice::kSlice_Left | NavObjectSearchSlice::kSlice_Right | NavObjectSearchSlice::kSlice_Above | NavObjectSearchSlice::kSlice_Below;
 			}
 			if (metres < 100.0)
 			{
 				if (instance->m_pTracker->m_location.m_across > m_pTracker->m_location.m_across)
 				{
-					object->m_flags |= 0x40;
+					object->m_flags |= NavObjectSearchSlice::kSlice_AvoidRight;
 				}
 				else
 				{
-					object->m_flags |= 0x10;
+					object->m_flags |= NavObjectSearchSlice::kSlice_AvoidLeft;
 				}
 			}
 		}
-		if (instance->m_edgeFlags & 1)
+		if (instance->m_edgeFlags & NavObjectInstance::kEdge_Left)
 		{
-			object->m_flags |= 0x10;
+			object->m_flags |= NavObjectSearchSlice::kSlice_AvoidLeft;
 		}
-		if (instance->m_edgeFlags & 2)
+		if (instance->m_edgeFlags & NavObjectInstance::kEdge_Right)
 		{
-			object->m_flags |= 0x40;
+			object->m_flags |= NavObjectSearchSlice::kSlice_AvoidRight;
 		}
-		if (instance->m_edgeFlags & 4)
+		if (instance->m_edgeFlags & NavObjectInstance::kEdge_Above)
 		{
-			object->m_flags |= 0x400;
+			object->m_flags |= NavObjectSearchSlice::kSlice_AvoidAbove;
 		}
-		if (instance->m_edgeFlags & 8)
+		if (instance->m_edgeFlags & NavObjectInstance::kEdge_Below)
 		{
-			object->m_flags |= 0x800;
+			object->m_flags |= NavObjectSearchSlice::kSlice_AvoidBelow;
 		}
 		object->m_trackDist = distance;
-		if (instance->m_pTracker->m_navObjectInfo.m_flags & 0x4000)
+		if (instance->m_pTracker->m_navObjectInfo.m_flags & NavObjectInfo::kFlag_HasVelocity)
 		{
-			object->m_flags |= 0x80;
+			object->m_flags |= NavObjectSearchSlice::kSlice_HasHeading;
 			object->m_heading = instance->m_pTracker->m_navObjectInfo.m_velocity;
 			Normalise3(SlVec(object->m_heading)).Store(object->m_heading);
 			Cross3(SlVec(object->m_heading), SlVec(object->m_up)).Store(object->m_headingAcross);
@@ -825,19 +825,19 @@ void NavObjectSearchSlice::Clear()
 SlSimdMath::SlVector4 NavObjectSearchSlice::GetPosition() const
 {
 	const unsigned int flags = m_flags;
-	if (flags & 2)
+	if (flags & kSlice_Centre)
 	{
 		return SlVec(m_centre);
 	}
-	if ((flags & 1) && (flags & 4))
+	if ((flags & kSlice_Left) && (flags & kSlice_Right))
 	{
 		return (SlVec(m_right) + SlVec(m_left)) * SlVec::Splat(0.5f);
 	}
-	if (flags & 1)
+	if (flags & kSlice_Left)
 	{
 		return SlVec(m_left);
 	}
-	if (flags & 4)
+	if (flags & kSlice_Right)
 	{
 		return SlVec(m_right);
 	}
@@ -1584,12 +1584,12 @@ int NavObjectSearch::AddSucessor(NavObjectSearchNode* node, NavObjectSearchSlice
 		return 0;
 	}
 	float cost = 0.0f;
-	if (node->m_pParent != 0 || (node->m_pSlice->m_flags & 0x80))
+	if (node->m_pParent != 0 || (node->m_pSlice->m_flags & NavObjectSearchSlice::kSlice_HasHeading))
 	{
 		const NavObjectSearchSlice* const from = node->m_pSlice;
 		const unsigned int flags = from->m_flags;
 		SlVec heading;
-		if (flags & 0x80)
+		if (flags & NavObjectSearchSlice::kSlice_HasHeading)
 		{
 			heading = SlVec(from->m_heading);
 		}
@@ -1602,22 +1602,22 @@ int NavObjectSearch::AddSucessor(NavObjectSearchNode* node, NavObjectSearchSlice
 		const SlVec toPoint = (MoveMask(CmpLe(AndNot(SignMask(), direction - SlVec(g_SlVector4_Zero)), SlVec(cEpsilon))) & 7) == 7
 			? SlVec(g_SlVector4_XAxis) : Normalise3(direction);
 		const NavObjectSearchNode* const parent = node->m_pParent;
-		const SlVec across = (flags & 0x80) ? SlVec(from->m_headingAcross) : SlVec(parent->m_pSlice->m_across);
+		const SlVec across = (flags & NavObjectSearchSlice::kSlice_HasHeading) ? SlVec(from->m_headingAcross) : SlVec(parent->m_pSlice->m_across);
 		const float side = Dot3(across, toPoint).X();
 		const NavObjectSearchNode::NavChoice nodeChoice = node->m_choice;
-		if (nodeChoice == NavObjectSearchNode::NavChoice_Left && (flags & 0x10))
+		if (nodeChoice == NavObjectSearchNode::NavChoice_Left && (flags & NavObjectSearchSlice::kSlice_AvoidLeft))
 		{
 			cost += 50.0;
 		}
-		if (nodeChoice == NavObjectSearchNode::NavChoice_Right && (flags & 0x40))
+		if (nodeChoice == NavObjectSearchNode::NavChoice_Right && (flags & NavObjectSearchSlice::kSlice_AvoidRight))
 		{
 			cost += 50.0;
 		}
-		if (nodeChoice == NavObjectSearchNode::NavChoice_Above && (flags & 0x400))
+		if (nodeChoice == NavObjectSearchNode::NavChoice_Above && (flags & NavObjectSearchSlice::kSlice_AvoidAbove))
 		{
 			cost += 50.0;
 		}
-		if (nodeChoice == NavObjectSearchNode::NavChoice_Below && (flags & 0x800))
+		if (nodeChoice == NavObjectSearchNode::NavChoice_Below && (flags & NavObjectSearchSlice::kSlice_AvoidBelow))
 		{
 			cost += 50.0;
 		}

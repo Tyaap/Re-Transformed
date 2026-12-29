@@ -92,11 +92,11 @@ bool Panza_WaveSpawner::CreateFromDataBase(const char* tag, const char* prefix, 
 			m_difficulty = difficulty;
 			if (dieAtEnd != 0)
 			{
-				m_flags |= 2;
+				m_flags |= Panza_WaveObject::kPanzaFlag_DieAtEnd;
 			}
 			if (pingPong != 0)
 			{
-				m_flags |= 4;
+				m_flags |= Panza_WaveObject::kPanzaFlag_PingPong;
 			}
 			SlSimdMath::SlVector4 tangent;
 			m_matrix.row[3] = spline->GetSplinePos(0.0f, &tangent);

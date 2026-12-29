@@ -148,7 +148,7 @@ void AudioQueueEntry::Trigger()
 
 void AudioQueueEntry::DrawDebug(int& x, int& y)
 {
-	char text[1004];
+	char text[1024];
 	if (m_dead != 0)
 	{
 		sprintf(text, "%s FINISHED", m_name.AsChar());

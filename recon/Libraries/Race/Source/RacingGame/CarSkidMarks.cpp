@@ -1,4 +1,5 @@
 #include "CarSkidMarks.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SlPhysics/Common/Car/CarTyreMarksPool.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameConfig.h"
@@ -365,7 +366,7 @@ int CarSkidMarks::OnReset()
 
 void CarSkidMarks::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (m_graphFlags & 2) != 0)
+	if ((g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
 	{
 		return;
 	}
@@ -374,18 +375,18 @@ void CarSkidMarks::OnAddToSceneManagerTask(SlRenderContext&, void*)
 	m_sceneTask->m_boundingSphere = SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 10000.0f);
 	m_sceneTask->UpdateCullSphere();
 	SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity>(m_sceneTask.Get()));
-	m_graphFlags |= 2;
+	m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 }
 
 // the scene entity taken out of the scene
 void CarSkidMarks::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (m_graphFlags & 2) == 0)
+	if ((g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		return;
 	}
 	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_sceneTask.Get()));
-	m_graphFlags &= ~2u;
+	m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 }
 
 // Sealed deltas folded into a vertex stream (the newest last): newer resets clear older bits;
@@ -567,10 +568,10 @@ int CarSkidMarks::OnCreateObjects()
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoRenderCallback);
 	m_sceneTask = SlSceneRef<SeSceneManagerTask>(SeSceneManagerTask::Create().Get());
 	m_sceneTask.Get()->m_pNode = this;
-	m_sceneTask.Get()->SetLayerMask(0x4000003F);
-	m_sceneTask.Get()->SetWindowMask(0x10000FFF);
-	m_sceneTask.Get()->SetDrawFlags(0x4000003F);
-	m_sceneTask.Get()->m_passFlags = 4;
+	m_sceneTask.Get()->SetLayerMask(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_sceneTask.Get()->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_sceneTask.Get()->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_sceneTask.Get()->m_passFlags = SlScenePass_Translucent;
 	SeSceneManagerTask* const entity = m_sceneTask.Get();
 	entity->m_sortKey = -111;
 	entity->m_sortKey2 = -1;
@@ -1015,7 +1016,7 @@ void CarSkidMarks::OnSceneManager_Task(SlRenderContext& context, const SlSimdMat
 		}
 	}
 	SlRenderState state;
-	state.m_bits.m_blendEnable = 1;
+	state.m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 	state.m_bits2.m_blendEnable = 0;
 	state.m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;
 	state.m_bits2.m_srcBlend = 0;
@@ -1033,8 +1034,8 @@ void CarSkidMarks::OnSceneManager_Task(SlRenderContext& context, const SlSimdMat
 	state.m_bits2.m_cullCounterClockwise = 0;
 	state.m_bits.m_stencilEnable = 0;
 	state.m_bits2.m_stencilEnable = 0;
-	state.m_masks[0] = 0x3C007FFF;
-	state.m_masks[2] = 1;
+	state.m_masks[0] = SlRenderStateMask0_Blend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable;
 	SlRenderStateManager::PushState(context, state, 0);
 	SlMaterial2* current = 0;
 	for (; segment < kNumSegments; segment = NextBit(drawn, segment + 1))

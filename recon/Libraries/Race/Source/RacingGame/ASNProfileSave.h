@@ -20,6 +20,14 @@ struct ProfileSavedGP
 	unsigned int m_results[4];
 };
 
+// ProfileGhost::m_flags. Guessed: the names.
+enum
+{
+	kGhostFlag_Mirrored = 1,
+	kGhostFlag_FormatMask = 0x1FE,  // the format of the recording
+	kGhostFlag_Format = 8  // the one written now
+};
+
 // a stored ghost (0x30 of them in cASNProfile): the track, its flags (bit 0: mirrored;
 // bits 1-8: the format, 8 now), the time, the character, the leaderboard rank and the recording
 struct ProfileGhost

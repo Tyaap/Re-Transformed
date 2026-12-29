@@ -11,6 +11,12 @@ namespace SlSimdMath { class SlVector4; }
 class TargetSmash_Target
 {
 public:
+	// m_moveFlags. Guessed: the name.
+	enum
+	{
+		kMove_Back = 1
+	};
+
 	void CheckHitByWeapon();  // 0x0088F2D0
 	void SetPopup(unsigned int);  // 0x0088F340
 	void Init();  // 0x0088F390

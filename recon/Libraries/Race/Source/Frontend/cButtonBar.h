@@ -7,6 +7,12 @@ class cTouchAreaList;
 class cButtonBar
 {
 public:
+	// m_barMask. Guessed: the name.
+	enum
+	{
+		kBarMask_Main = 1  // the main screen's bar
+	};
+
 	~cButtonBar();  // 0x0073E450
 	void ShowFriendsListPrompt(bool);  // 0x0073E4D0
 	void SetFriendsPromptFlash(bool);  // 0x0073E570

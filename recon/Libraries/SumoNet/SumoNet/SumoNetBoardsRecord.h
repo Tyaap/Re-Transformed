@@ -22,6 +22,12 @@ struct NetBoardsUserId
 
 struct NetBoardsRecord
 {
+	// m_flags. Guessed: the name.
+	enum
+	{
+		kRecordFlag_GameClip = 1
+	};
+
 	int m_globalRank; // +0x00
 	char m_unknown4[0x4];
 	union

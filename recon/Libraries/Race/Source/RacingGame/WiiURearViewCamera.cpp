@@ -1,4 +1,5 @@
 #include "SeCore/Common/SeRTTI.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "WiiURearViewCamera.h"
 #include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/JumboMapHUD.h"
@@ -96,7 +97,7 @@ bool RearViewCamSTCB::RenderObject(unsigned int, const CCallbackObject*, const P
 	state.m_bits2.m_blendEnable = 0;
 	state.m_bits.m_alphaTestEnable = 0;
 	state.m_bits2.m_alphaTestEnable = 0;
-	state.m_masks[0] = 0x4000000F;
+	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_AlphaTestEnable;
 	SlPrimPacket_PosColTex packet;
 	material->SetBasicState(state);
 	if (SePrimManager::ms_pSE_RTTI_SINGLETON->GetPosColTexBuffer(material.Get(), SlPrimitiveType_TriangleList, 6, 4, packet, 1, 0, 0) == 0)
@@ -236,7 +237,7 @@ void WiiURearViewCamera::OnUpdate()
 			if (m_windowOn == 0)
 			{
 				m_windowOn = 1;
-				ms_pDRCWindow->m_flags &= 0xFEFFFFFF;
+				ms_pDRCWindow->m_bHidden = 0;
 				ms_pDRCWindow->m_nodeFlags |= SeNodeBaseFlag_UpdateActive;
 				if (m_jumboMapHUD != 0)
 				{
@@ -284,8 +285,8 @@ int WiiURearViewCamera::OnCreate()
 	window.m_pName = "RearViewWindow";
 	window.m_platform0C = 1;
 	window.m_enableRenderDebug = 0;
-	window.m_renderMask = 0x10;
-	window.m_extraRenderMask = 0x10000;
+	window.m_renderMask = SlSceneLayer_View0 << 4;
+	window.m_extraRenderMask = SlSceneLayer_Light0 << 4;
 	window.m_unknown5C = 0;
 	window.m_addRootScene = 1;
 	window.m_useToneMapping = 1;

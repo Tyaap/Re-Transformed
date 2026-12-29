@@ -68,7 +68,7 @@ SumoAnimCommand* _SumoAnimRecursiveProcessBlendTree(SumoAnimCommand* cursor, Sum
 		cursor->type = SumoAnimCommandType_PushEvaluate;
 		cursor->leaf = leaf;
 		++cursor;
-		if ((leaf->m_flags & 1) != 0)
+		if ((leaf->m_flags & kBlendFlag_Marked) != 0)
 		{
 			cursor->type = SumoAnimCommandType_Flag;
 			++cursor;
@@ -88,7 +88,7 @@ SumoAnimCommand* _SumoAnimRecursiveProcessBlendTree(SumoAnimCommand* cursor, Sum
 		cursor->type = SumoAnimCommandType_PushEvaluate;
 		cursor->leaf = leaf;
 		++cursor;
-		if ((leaf->m_flags & 1) != 0)
+		if ((leaf->m_flags & kBlendFlag_Marked) != 0)
 		{
 			cursor->type = SumoAnimCommandType_Flag;
 			++cursor;
@@ -101,7 +101,7 @@ SumoAnimCommand* _SumoAnimRecursiveProcessBlendTree(SumoAnimCommand* cursor, Sum
 	cursor->type = SumoAnimCommandType_Blend;
 	cursor->branch = branch;
 	++cursor;
-	if ((branch->m_flags & 1) != 0)
+	if ((branch->m_flags & kBlendFlag_Marked) != 0)
 	{
 		cursor->type = SumoAnimCommandType_Flag;
 		++cursor;
@@ -129,7 +129,7 @@ void SumoAnimProcessBlendTree(SumoAnimSpuContext* context, unsigned short root, 
 		cursor->type = SumoAnimCommandType_PushEvaluate;
 		cursor->leaf = leaf;
 		++cursor;
-		if ((leaf->m_flags & 1) != 0)
+		if ((leaf->m_flags & kBlendFlag_Marked) != 0)
 		{
 			cursor->type = SumoAnimCommandType_Flag;
 			++cursor;

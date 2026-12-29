@@ -1,4 +1,5 @@
 #include "AudioGameSyncs.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "SlPhysics/Common/Car/SlCarInAir.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
@@ -329,7 +330,7 @@ void VehicleAudioBase::UpdateCollisions(float dt)
 		m_landed = 1;
 	}
 	m_lastTransforming = m_pRacer->m_statusController.m_activeStatusMask & status_Flippy;
-	if ((m_landed | hit) == 0 || (m_vehicleType == eVehicleType_Plane && (listener->m_hitMaterials & 0x200) != 0))
+	if ((m_landed | hit) == 0 || (m_vehicleType == eVehicleType_Plane && (listener->m_hitMaterials & CollisionMaterial_NoEffects) != 0))
 	{
 		return;
 	}

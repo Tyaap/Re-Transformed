@@ -27,7 +27,7 @@ namespace SumoNet
 		// SumoNetCharacter.cpp).
 		inline bool IsInitialised(const NetCharacter& character)
 		{
-			return (character.m_data & 1) != 0;
+			return character.m_initialised != 0;
 		}
 
 		inline unsigned int CharacterValue(const NetCharacter& character)

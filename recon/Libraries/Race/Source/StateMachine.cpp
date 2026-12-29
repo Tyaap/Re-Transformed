@@ -352,7 +352,7 @@ void StateMachine::FlushXLevels(unsigned int levels)
 		m_flushLevels = m_flushLevels - 1;
 		m_pCurrent = below;
 	}
-	m_flags = m_flags & 0xFFFFFFA0;
+	m_flags = m_flags & ~(kFlag_Callback | kFlag_ReturnPending | kFlag_GotoPending | kFlag_GosubPending | kFlag_FlushPending | kFlag_FlushLevels);
 	delete m_pPending;
 	m_pPending = 0;
 }

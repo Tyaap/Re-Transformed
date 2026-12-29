@@ -281,9 +281,9 @@ namespace MiniMap
 			m_pMeshes[i].m_indexCount = quads * 6;
 			const unsigned int lineFlags = line->m_flags;
 			unsigned char* const colour = m_pMeshes[i].m_colourBytes;
-			colour[1] = (lineFlags & 0x20) != 0 ? 0xFF : 0;
-			colour[0] = (lineFlags & 0x10) != 0 ? 0xFF : 0;
-			colour[2] = (lineFlags & 0x08) != 0 ? 0xFF : 0;
+			colour[1] = (lineFlags & Siff::NavData::NavRacingLine::eLineFlag_Boat) != 0 ? 0xFF : 0;
+			colour[0] = (lineFlags & Siff::NavData::NavRacingLine::eLineFlag_Car) != 0 ? 0xFF : 0;
+			colour[2] = (lineFlags & Siff::NavData::NavRacingLine::eLineFlag_Plane) != 0 ? 0xFF : 0;
 			colour[3] = 0xFF;
 		}
 		m_allocatedBytes += bytes;

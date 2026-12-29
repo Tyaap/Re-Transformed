@@ -1,4 +1,5 @@
 #include "NovicePilotsAid.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
@@ -709,7 +710,7 @@ void NovicePilotsAid::Init(Racer* racer)
 		if (marker != 0)
 		{
 			const unsigned int mask = m_pRacer->m_renderMask;
-			marker->m_pRoot->ModifyRenderMask(mask, ~mask & 0x3F, 1);
+			marker->m_pRoot->ModifyRenderMask(mask, ~mask & SlSceneLayer_Views, 1);
 		}
 	}
 }
@@ -726,7 +727,7 @@ void NovicePilotsAid::Update(float& pitchInput, float& rollInput)
 		Reset();
 		return;
 	}
-	if (m_pRoute != 0 && (m_pRoute->m_flags & 0x80) != 0)
+	if (m_pRoute != 0 && (m_pRoute->m_flags & Siff::NavData::NavRacingLine::eLineFlag_Disabled) != 0)
 	{
 		m_pRoute = 0;
 		m_pRacer->m_lineTracker.SetFixedRacingLine(0, 0xFFFFFFFF, 0);

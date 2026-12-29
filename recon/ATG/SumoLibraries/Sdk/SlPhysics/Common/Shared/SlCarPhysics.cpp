@@ -698,7 +698,7 @@ CarPhysics::CarPhysics()
 	m_pShapeGroup = 0;
 	m_controlType = ePlatformControlType_Default;
 	SetSleepState(kSleep_Held);
-	m_stateFlags |= 0x20;
+	m_stateFlags |= SlCollisionObjectBase::kState_Vehicle;
 	m_trackImpulse = 1;
 	SetSurfaceFunctions(&DefaultSurfaceFunction);
 }
@@ -1089,7 +1089,7 @@ void CarPhysics::ApplyAllExternalForces(const SlBodyTimeStep& step)
 				m_pWheels[i]->m_upright = 1;
 			}
 			m_pWheels[i]->CalcAndApplyForces(step.m_timeStep, step.m_inverseTimeStep);
-			if ((m_pWheels[i]->m_contactFlags & 8) != 0)
+			if ((m_pWheels[i]->m_contactFlags & CarWheel::kContact_BrakeLocked) != 0)
 			{
 				m_pDriveLine->m_wheelFlagged = 1;
 			}

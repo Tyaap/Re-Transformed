@@ -105,8 +105,7 @@ namespace
 	const unsigned int kEventSize = 20;
 	const unsigned int kAllStarEventsBase = 235;
 
-	const unsigned int kSurfaceCount = 22;
-	const unsigned int kLastSurface = kSurfaceCount - 1; // guessed name
+	const unsigned int kSurfaceCount = 21;
 
 	const unsigned int kAudioOptionsObject = 0xBABB1E;
 
@@ -2054,7 +2053,7 @@ void GameAudioManager::UpdatePlayStartLineBlips(float)
 void GameAudioManager::GatherResources()
 {
 	SePhysicsManager* const physics = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
-	bool used[kSurfaceCount + 12] = {};
+	bool used[kSurfaceCount] = {};
 	physics->m_definitionLock.Lock();
 	++physics->m_definitionWalks;
 	for (SeManagedNodeMap::const_iterator node = physics->m_pDefinitions->begin(); node != physics->m_pDefinitions->end(); ++node)
@@ -2071,7 +2070,7 @@ void GameAudioManager::GatherResources()
 				for (; count != 0; --count, ++material)
 				{
 					const unsigned int type = (*material)->m_surfaceType;
-					if (type <= kLastSurface)
+					if (type <= kSurfaceCount)
 					{
 						used[type] = true;
 					}
@@ -2081,7 +2080,7 @@ void GameAudioManager::GatherResources()
 	}
 	--physics->m_definitionWalks;
 	physics->m_definitionLock.Unlock();
-	const char* const banks[21] = { 0,
+	const char* const banks[kSurfaceCount] = { 0,
 								   "ASN_Surface_Grass.bnk",
 								   "ASN_Surface_DeepGrass.bnk",
 								   "ASN_Surface_Mud.bnk",
@@ -2103,7 +2102,7 @@ void GameAudioManager::GatherResources()
 								   "ASN_Surface_Stairs.bnk",
 								   "ASN_Surface_Glass.bnk" };
 	GameDataLoader::AddDynamicResource("ASN_Surface_Tarmac.bnk", ::eResourceType_SoundBank);
-	for (int i = 0; i < 21; ++i)
+	for (int i = 0; i < static_cast<int>(kSurfaceCount); ++i)
 	{
 		if (used[i] && banks[i] != 0)
 		{

@@ -57,7 +57,7 @@ namespace SumoNetBoardsSteam
 		}
 		else
 		{
-			record->m_flags |= 1;
+			record->m_flags |= NetBoardsRecord::kRecordFlag_GameClip;
 		}
 		strncpy(record->m_name, SteamFriends()->GetFriendPersonaName(entry.m_steamIDUser), 32);
 		record->m_attachmentId.m_low = static_cast<unsigned int>(entry.m_hUGC);

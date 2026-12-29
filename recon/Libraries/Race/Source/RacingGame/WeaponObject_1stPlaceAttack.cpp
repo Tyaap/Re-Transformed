@@ -137,7 +137,7 @@ int WeaponObject_1stPlaceAttack::RacingLinesDisabled()
 	for (int i = 0; i != weapon->m_tracker.GetCurrentSeg()->m_pLink->m_numLines; ++i)
 	{
 		const Siff::NavData::NavRacingLine* const entry = weapon->m_tracker.GetCurrentSeg()->m_pLink->m_pLines[i].m_pLine;
-		if ((static_cast<unsigned char>(entry->m_flags) & 0x80) == 0 && (entry->m_flags & 0x200) == 0)
+		if ((static_cast<unsigned char>(entry->m_flags) & Siff::NavData::NavRacingLine::eLineFlag_Disabled) == 0 && (entry->m_flags & Siff::NavData::NavRacingLine::eLineFlag_Blocked) == 0)
 		{
 			return 0;
 		}
@@ -422,7 +422,7 @@ void WeaponObject_1stPlaceAttack::Launch(Racer* owner, Racer* target, const SlSi
 	const WeaponSetup_1stPlaceAttack* const setup = WeaponHelpers::GetWeaponSetupManager()->Get1stPlaceAttackSetup(
 		static_cast<FirstPlaceAttackVarients>(variant != 0));
 	props.m_fireDelay = setup->m_surfaces[mode].m_fireDelay;
-	props.m_flags = 2;
+	props.m_flags = WeaponLaunchProperties::kLaunchFlag_FirstPlace;
 	if (target == 0)
 	{
 		target = owner;
@@ -1280,7 +1280,7 @@ void WeaponObject_1stPlaceAttack::StartAirAttack(WeaponLaunchProperties* props)
 	SetW(point, SlVec::Splat(1.0f)).Store(m_minePosition);
 	UpdateLandWaterPosition(m_minePosition);
 	WeaponObject* const weapon = m_pWeapon;
-	weapon->m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, weapon->m_hitRadius, 0.0f, 200.0f, 0x141, 50.0f);
+	weapon->m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, weapon->m_hitRadius, 0.0f, 200.0f, NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 50.0f);
 }
 
 void WeaponObject_1stPlaceAttack::StartGroundAttack(WeaponLaunchProperties* props, int)

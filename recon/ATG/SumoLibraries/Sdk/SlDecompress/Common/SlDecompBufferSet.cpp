@@ -130,7 +130,7 @@ void SlDecompBufferSet::FreeSet()
 		g_SlDecompressAllocator.m_pFree(m_pElement);
 		m_pElement = 0;
 	}
-	m_elementsAndFlag &= 1;
+	m_elementsAndFlag &= kSetFlag_Temporary;
 }
 
 // a buffer set element's memory given back

@@ -536,7 +536,7 @@ SeParticleManager::SeParticleManager()
 	m_vertexDecl.Reset();
 	SetUidName("SeParticleManager", 1);
 	m_paramsScale = 1.0f;
-	m_paramsFlag = 0;
+	m_maxClipParticleDisabled = 0;
 }
 
 SE_RTTI* SeParticleManager::GetSE_RTTI() const  // 0x0051B310

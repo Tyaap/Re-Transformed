@@ -926,7 +926,7 @@ float GetBestProflieTimeTrialTime()
 		for (int i = 0; i < kNumGhostRecords; ++i)
 		{
 			const ProfileGhost* const record = &g_ASNProfile->m_ghosts[group * kNumGhostRecords + i];
-			if (record->m_track == track && ((record->m_flags & 1) != 0) == (g_GameConfig.m_mirrored != 0) && record->m_time < best)
+			if (record->m_track == track && ((record->m_flags & kGhostFlag_Mirrored) != 0) == (g_GameConfig.m_mirrored != 0) && record->m_time < best)
 			{
 				best = record->m_time;
 			}

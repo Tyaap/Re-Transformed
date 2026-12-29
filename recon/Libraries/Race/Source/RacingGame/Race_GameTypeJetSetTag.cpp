@@ -374,7 +374,7 @@ void Race_GameTypeJetSetTag::UpdateBeatNavMarkers(Racer* racer, RacerNavMarker* 
 	if (node != 0)
 	{
 		const unsigned int mask = (racer)->m_renderMask;
-		node->ModifyRenderMask(mask, ~mask & 0x3F, 1);
+		node->ModifyRenderMask(mask, ~mask & SlSceneLayer_Views, 1);
 	}
 }
 
@@ -391,7 +391,7 @@ void Race_GameTypeJetSetTag::UpdatePoliceNavMarkers(Racer* racer, RacerNavMarker
 	if (node != 0)
 	{
 		const unsigned int mask = (racer)->m_renderMask;
-		node->ModifyRenderMask(mask, ~mask & 0x3F, 1);
+		node->ModifyRenderMask(mask, ~mask & SlSceneLayer_Views, 1);
 	}
 	marker->SetTargetPosn(first->GetPhysPosition(), 0);
 	marker->m_icons[0] = static_cast<unsigned int>(racer->GetBigIconHash());
@@ -1387,10 +1387,10 @@ int Race_GameTypeJetSetTag::EnableGameNodes(unsigned int enable)
 		const SeManagerBase* const tagged = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
 		if (tagged != 0)
 		{
-			char tag[260];
+			char tag[256];
 			for (unsigned int i = 1; i <= kMaxSpawns; ++i)
 			{
-				sprintf_s(tag, 256, "Can_spawn%i", i);
+				sprintf_s(tag, sizeof(tag), "Can_spawn%i", i);
 				if (tagged->FindInstancesByTag(tag, found) != 0)
 				{
 					const SePtr<SeNodeBase> spawn(found[0]);
@@ -1399,7 +1399,7 @@ int Race_GameTypeJetSetTag::EnableGameNodes(unsigned int enable)
 			}
 			for (unsigned int i = 1; i <= kMaxSpawns; ++i)
 			{
-				sprintf_s(tag, 256, "Tag_spawn%i", i);
+				sprintf_s(tag, sizeof(tag), "Tag_spawn%i", i);
 				if (tagged->FindInstancesByTag(tag, found) != 0)
 				{
 					const SePtr<SeNodeBase> spawn(found[0]);

@@ -284,7 +284,7 @@ SeInstanceViewportOverlayNode::SeInstanceViewportOverlayNode()
 
 void SeInstanceViewportOverlayNode::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & 2) != 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
 	{
 		return;
 	}
@@ -292,17 +292,17 @@ void SeInstanceViewportOverlayNode::OnAddToSceneManagerTask(SlRenderContext&, vo
 	SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 1000.0f).Store(entity->m_boundingSphere);
 	entity->UpdateCullSphere();
 	SeWindowManager::ms_pSceneManager->AddEntity(m_sceneTask);
-	m_graphFlags |= 2;
+	m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 }
 
 void SeInstanceViewportOverlayNode::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & 2) == 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		return;
 	}
 	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_sceneTask.Get()));
-	m_graphFlags &= ~2u;
+	m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 }
 
 // on the render thread: the posted render data becomes the data the renderables draw from
@@ -364,12 +364,12 @@ int SeInstanceViewportOverlayNode::OnCreateObjects()
 	m_sceneTask = SlSceneRef<SeSceneManagerTask>(SeSceneManagerTask::Create().Get());
 	m_sceneTask.Get()->m_pNode = this;
 	m_sceneTask.Get()->SetLayerMask(0);
-	m_sceneTask.Get()->SetWindowMask(0x10000FFF);
-	m_sceneTask.Get()->SetDrawFlags(0x40000001);
+	m_sceneTask.Get()->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_sceneTask.Get()->SetDrawFlags(SlSceneLayer_View0 | SlSceneLayer_Camera);
 	SeSceneManagerTask* const entity = m_sceneTask.Get();
 	entity->m_sortKey = -1;
 	entity->m_sortKey2 = -1;
-	m_sceneTask.Get()->m_passFlags = 4;
+	m_sceneTask.Get()->m_passFlags = SlScenePass_Translucent;
 	return 1;
 }
 

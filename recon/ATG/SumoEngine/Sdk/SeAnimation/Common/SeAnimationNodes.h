@@ -74,6 +74,13 @@ public:
 	unsigned short m_jointCount; // +0x178
 	unsigned short m_channelCount; // +0x17A
 	unsigned short m_cell; // +0x17C
+	// m_updateFlags. Guessed: the names.
+	enum
+	{
+		kUpdate_SkipHidden = 1,      // no update while the cell is out of sight
+		kUpdate_StreamStopped = 2    // a stream has just stopped: one more update
+	};
+
 	unsigned short m_updateFlags; // +0x17E
 };
 

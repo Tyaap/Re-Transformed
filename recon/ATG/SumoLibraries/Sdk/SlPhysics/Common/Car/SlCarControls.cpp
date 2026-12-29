@@ -33,7 +33,7 @@ void CarControls::UpdateControls(float dt, const CarControlsUpdateParams& params
 	m_steerScale = 1.0f;
 	const unsigned int flags = m_flags | m_stepFlags;
 	m_stepFlags = 0;
-	if ((flags & 1) != 0)
+	if ((flags & kControl_Direct) != 0)
 	{
 		m_steerAxis = m_steer;
 		m_steerAxis = (m_steerAxis < -1.0f ? -1.0f : (m_steerAxis > 1.0f ? 1.0f : m_steerAxis));
@@ -48,12 +48,12 @@ void CarControls::UpdateControls(float dt, const CarControlsUpdateParams& params
 	}
 	else
 	{
-		if ((flags & 2) == 0)
+		if ((flags & kControl_NoSteerScale) == 0)
 		{
 			m_steerScale = m_pSetup->m_maxSteerAtSpeed.GetValue(params.m_speedMph);
 		}
 		float steer = m_steer;
-		if ((flags & 8) != 0)
+		if ((flags & kControl_AnalogSteer) != 0)
 		{
 			const float sign = steer < 0.0f ? -1.0f : 1.0f;
 			if (m_steerMode != 0)

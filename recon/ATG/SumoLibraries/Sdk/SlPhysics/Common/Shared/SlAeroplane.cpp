@@ -881,7 +881,7 @@ SlAeroplane::SlAeroplane()
 	SlSimdMath::SlVec(SlSimdMath::cZAxis).Store(m_trackFrame.row[2]);
 	SlSimdMath::SlVec(SlSimdMath::cWAxis).Store(m_trackFrame.row[3]);
 	SetSleepState(kSleep_Held);
-	m_stateFlags |= 0x20;
+	m_stateFlags |= SlCollisionObjectBase::kState_Vehicle;
 	m_useGravity = 0;
 	Reset();
 }

@@ -754,7 +754,7 @@ int TriggerPhantomInstanceNode::CanRacerTriggerMe(Racer* racer)
 	}
 	const SlSceneRef<SlSceneObject> data = entity.Get()->GetSlSceneObject();
 	const SlSceneEntity* const sceneEntity = static_cast<SlSceneEntity*>(data.Get());
-	const unsigned int mask = sceneEntity != 0 ? sceneEntity->m_drawFlags & 0x3F : 0x3F;
+	const unsigned int mask = sceneEntity != 0 ? sceneEntity->m_drawFlags & SlSceneLayer_Views : 0x3F;
 	if ((window.Get()->m_renderMask & mask) != 0)
 	{
 		return 1;
@@ -1198,7 +1198,7 @@ void TriggerPhantomInstanceNode::UpdateRacingLineTracker(unsigned int force)
 		m_predictionFound = 1;
 	}
 	NavRacingLineTracker* tracker = m_pTracker;
-	if (tracker == 0 || ((tracker->m_navObjectInfo.m_flags & 0x100) != 0 && force == 0 && tracker->m_location.m_pLine != 0))
+	if (tracker == 0 || ((tracker->m_navObjectInfo.m_flags & NavObjectInfo::kKind_Static) != 0 && force == 0 && tracker->m_location.m_pLine != 0))
 	{
 		return;
 	}
@@ -1210,12 +1210,12 @@ void TriggerPhantomInstanceNode::UpdateRacingLineTracker(unsigned int force)
 		m_pTracker->m_targetWaypoint = 0xFFFFFFFF;
 	}
 	tracker = m_pTracker;
-	if (tracker->m_location.m_pLine == 0 || tracker->m_location.m_pLink == 0 || (tracker->m_navObjectInfo.m_flags & 0x2000) != 0)
+	if (tracker->m_location.m_pLine == 0 || tracker->m_location.m_pLink == 0 || (tracker->m_navObjectInfo.m_flags & NavObjectInfo::kFlag_InstanceSurface) != 0)
 	{
 		return;
 	}
 	const Siff::NavData::NavWaypointLink* const segment = tracker->m_location.m_pLink;
-	if ((segment->m_pFrom->m_lineFlags & 8) == 0)
+	if ((segment->m_pFrom->m_lineFlags & Siff::NavData::NavRacingLine::eLineFlag_Plane) == 0)
 	{
 		const Siff::NavData::NavRacingLine* const line = tracker->m_location.m_pLine;
 		if (line != 0)

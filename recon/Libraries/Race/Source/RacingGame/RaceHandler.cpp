@@ -399,7 +399,7 @@ int RaceHandler::StartGame(GameConfig* config)
 	m_pCurrentEvent = config->m_pEvent;
 	if (m_pCurrentEvent != 0)
 	{
-		m_pCurrentGame = GameDatabase::GetGame(static_cast<unsigned int>(m_pCurrentEvent->m_round1));
+		m_pCurrentGame = GameDatabase::GetGame(m_pCurrentEvent->m_round1);
 		if (m_pCurrentGame != 0)
 		{
 			m_pRaceHandler->m_stateMachine->Flush();
@@ -2297,7 +2297,7 @@ void RaceHandler_TriggerNodeEmitters(SePtr<SeNodeBase> node)
 		SlInstanceParticleEmitter* const emitter = static_cast<SlInstanceParticleEmitter*>(owner->m_pSystem->m_emitters.m_ppData[i]);
 		if (emitter != 0)
 		{
-			emitter->m_uFlags |= 1;
+			emitter->m_bOn = 1;
 			emitter->Trigger();
 		}
 	}
@@ -2824,7 +2824,7 @@ void RaceHandler::StopGame()
 		*lists[i] = 0;
 	}
 	DynamicObjectManager::ms_pSE_RTTI_SINGLETON->Enable(0);
-	SeWindowManager::GetDefaultWindow().Get()->m_flags |= 1;
+	SeWindowManager::GetDefaultWindow().Get()->m_bClearColourRGBA = 1;
 }
 
 // The race starts from nothing (no game types, race type none, no racers or drivers) with a new world and the game
@@ -3268,7 +3268,7 @@ int RaceHandler::SetupGameWorld_Internal(bool immediately)
 			unsigned int flags = m_pCurrentGame->m_flags;
 			if (numViews > 1)
 			{
-				flags &= ~2u;
+				flags &= ~HUD::HUDElementFlag_MiniMap;
 			}
 			m_pWorld->m_pHUDManager->Setup(numViews, secondScreen, flags, immediately);
 			HUD::HUDManager* const hud = m_pWorld->m_pHUDManager;
@@ -3289,22 +3289,22 @@ int RaceHandler::SetupGameWorld_Internal(bool immediately)
 				HUD::MsgParam altLayout(0);
 				if (racer->m_pUser->m_controlOptions.GetActiveAltControl() == UserControlOptions::kAltControl_Touch)
 				{
-					altLayout.m_int = 0x30000;
-					layout.m_int = 0x50000;
+					altLayout.m_int = HUD::HUDElementFlag_TabletControls | HUD::HUDElementFlag_TouchControls;
+					layout.m_int = HUD::HUDElementFlag_TabletControls | HUD::HUDElementFlag_TiltControls;
 				}
 				else if (racer->m_pUser->m_controlOptions.GetActiveAltControl() == UserControlOptions::kAltControl_Tilt)
 				{
-					altLayout.m_int = 0x50000;
-					layout.m_int = 0x30000;
+					altLayout.m_int = HUD::HUDElementFlag_TabletControls | HUD::HUDElementFlag_TiltControls;
+					layout.m_int = HUD::HUDElementFlag_TabletControls | HUD::HUDElementFlag_TouchControls;
 				}
 				::User* const user = racer->m_pUser;
 				if (user->m_controlOptions.m_advanced == 0)
 				{
-					layout.m_int |= 0x80000;
+					layout.m_int |= HUD::HUDElementFlag_TabletRearView;
 				}
 				else if (user->m_controlOptions.GetActiveAltControl() != UserControlOptions::kAltControl_Pad)
 				{
-					altLayout.m_int |= 0x80000;
+					altLayout.m_int |= HUD::HUDElementFlag_TabletRearView;
 				}
 				instance->HandleMessage(HUD::HUD_MSG_DISABLE_ELEMENTS, &layout, 1);
 				instance->HandleMessage(HUD::HUD_MSG_HIDE_ELEMENTS, &layout, 1);

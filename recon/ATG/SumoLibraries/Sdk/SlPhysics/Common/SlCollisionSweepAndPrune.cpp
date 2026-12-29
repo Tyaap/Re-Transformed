@@ -799,8 +799,8 @@ void SlCollisionSweepAndPrune::AddDeferredObjects()
 		return;
 	}
 	const SlMutexLock lock(g_SlCollisionSweepAndPrune_Lock);
-	AddHolder endpoints[18];
-	unsigned int positions[18];
+	AddHolder endpoints[10];
+	unsigned int positions[10];
 	for (unsigned int index = 0; index < 3; ++index)
 	{
 		SAPEndPointArray& axis = m_axes[index];

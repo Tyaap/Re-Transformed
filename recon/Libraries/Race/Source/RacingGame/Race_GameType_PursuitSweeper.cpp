@@ -65,7 +65,7 @@ int Race_GameTypePursuit::FindImpulseToFire()
 	for (int i = 0; i < 16; ++i)
 	{
 		const GameTypeRace_Trigger& impulse = m_impulses[i];
-		if ((impulse.m_playState & 1) == 0 && impulse.m_timeLeft < least)
+		if ((impulse.m_playState & GameTypeRace_Trigger::kPlayState_Live) == 0 && impulse.m_timeLeft < least)
 		{
 			least = impulse.m_timeLeft;
 			found = i;
@@ -194,7 +194,7 @@ void Race_GameTypePursuit::UpdateImpulses(float dt)
 	for (int i = 0; i < 16; ++i)
 	{
 		GameTypeRace_Trigger& impulse = m_impulses[i];
-		if ((impulse.m_playState & 1) == 0)
+		if ((impulse.m_playState & GameTypeRace_Trigger::kPlayState_Live) == 0)
 		{
 			continue;
 		}
@@ -310,7 +310,7 @@ void Race_GameTypePursuit::TriggerImpulse(SlSimdMath::SlVector4& position, float
 	transform.row[2] = matrix.row[2];
 	transform.row[3] = position;
 	m_impulses[index].SetObjectMatrix(transform);
-	m_impulses[index].m_playState |= 1;
+	m_impulses[index].m_playState |= GameTypeRace_Trigger::kPlayState_Live;
 	m_impulses[index].m_strength.X() = strength;
 	m_impulses[index].m_tracker.SetFixedRacingLine(m_vehicle.m_location.m_pLine, 0xFFFFFFFF, 0);
 	m_impulses[index].m_tracker.UpdatePosition(position, 0);
@@ -335,7 +335,7 @@ void Race_GameTypePursuit::ImpulseCollisionRacer(int racer, int index)
 	{
 		return;
 	}
-	if ((m_impulses[index].m_playState & 1) != 0)
+	if ((m_impulses[index].m_playState & GameTypeRace_Trigger::kPlayState_Live) != 0)
 	{
 		Racer* const car = (RaceHandler::m_ppCar != 0 && racer >= 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;
 		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_impulses[index].m_node.Get());
@@ -350,7 +350,7 @@ void Race_GameTypePursuit::ImpulseCollisionRacer(int racer, int index)
 		}
 		if (!immune)
 		{
-			if ((car->m_statusController.m_activeStatusMask & 8) == 0)
+			if ((car->m_statusController.m_activeStatusMask & status_Shield) == 0)
 			{
 				m_racerRecords[racer].m_timer = 2.0f;
 				m_racerHealth[racer] -= sDamage_Impulse;
@@ -379,7 +379,7 @@ void Race_GameTypePursuit::ImpulseCollisionRacer(int racer, int index)
 		m_impulses[index].m_pAudio->PostEvent("Stop_wRocket_Active", 1);
 		m_impulses[index].m_pAudio->PostEvent("Play_GenericExplode", 1);
 	}
-	m_impulses[index].m_playState |= 1;
+	m_impulses[index].m_playState |= GameTypeRace_Trigger::kPlayState_Live;
 }
 
 void Race_GameTypePursuit::InitImpulse()
@@ -411,7 +411,7 @@ void Race_GameTypePursuit::InitImpulse()
 		impulse.m_unknown373 = 1;
 		impulse.m_tracker.m_lookAhead = 20;
 		impulse.m_tracker.m_targetWaypoint = static_cast<unsigned int>(-10);
-		impulse.m_tracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, 0x441, 0.0f);
+		impulse.m_tracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, NavObjectInfo::kKind_SameLine | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 0.0f);
 		impulse.m_particles.OnInstance(0, "SeDefinitionParticleSystem_PURSUIT_IMPULSE_TRAIL", 0, 1);
 		impulse.m_particles.Reparent(impulse.m_node.Get());
 		impulse.m_particles.Stop();

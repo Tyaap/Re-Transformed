@@ -73,6 +73,12 @@ namespace SlSimdMath { class SlVector4; }
 class SeInstanceSplineNode : public SeInstanceTransformNode
 {
 public:
+	// m_splineFlags. Guessed: the name.
+	enum
+	{
+		kSpline_Looped = 1
+	};
+
 	float GetSplineFrame(float, SlSimdMath::SlMatrix4&, const Se_TDataArray<float>*) const;  // 0x00570930
 	SE_RTTI* GetSE_RTTI() const;  // 0x00570830
 	SeManagerBase* GetManager() const;  // 0x00570840

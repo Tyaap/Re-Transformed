@@ -43,6 +43,9 @@
 
 namespace
 {
+	// a packed mode change: the drive mode in the low 3 bits, the compressed time above
+	const unsigned int kEventModeMask = 7;
+
 	const unsigned int kHeaderSize = sizeof(ZeitgeistFileHeader);
 }
 
@@ -236,7 +239,7 @@ bool Zeitgeist::Decompress(void* data)
 		}
 		for (int i = 0; i < numEvents; ++i)
 		{
-			unsigned int kind = events[i] & 7;
+			unsigned int kind = events[i] & kEventModeMask;
 			unsigned int packed = events[i] >> 3;
 			if (bigEndian)
 			{
@@ -549,9 +552,9 @@ bool Zeitgeist::Compress(void* out, unsigned int outSize, unsigned int* written)
 			for (int i = 0; i < numEvents; ++i)
 			{
 				const ZeitgeistModeChange& event = m_modeChanges[i];
-				events[i] = events[i] ^ ((static_cast<unsigned int>(event.m_driveMode) ^ events[i]) & 7);
+				events[i] = events[i] ^ ((static_cast<unsigned int>(event.m_driveMode) ^ events[i]) & kEventModeMask);
 				const unsigned int time = SumoNet::NetFloatCompress(29, event.m_time, 0.0f, 600.0f);
-				events[i] = (events[i] & 7) | (time * 8);
+				events[i] = (events[i] & kEventModeMask) | (time * 8);
 			}
 			unsigned int zippedSize = rawSize;
 			if (ZipBuffer(zipped, &zippedSize, raw, rawSize) == 0 && zippedSize < outSize)

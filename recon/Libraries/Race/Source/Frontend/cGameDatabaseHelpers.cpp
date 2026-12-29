@@ -1,5 +1,6 @@
 
 #include "cGameDatabaseHelpers.h"
+#include "Libraries/Race/Source/HUDInstance.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "cASNProfile.h"
 #include "Libraries/Race/Source/GenHashTable_GameHashes.h"
@@ -139,12 +140,12 @@ unsigned int FeGameDatabaseHelpers::GetModTextureHash(RacerInfo* racer, unsigned
 {
 	switch (mod)
 	{
-	case RacerInfo::kMod_Challenge: return static_cast<unsigned int>(GameDatabase::GetRacerModsInfo(racer->m_challengeMod)->m_textureHash);
-	case RacerInfo::kMod_LevelUp1: return static_cast<unsigned int>(GameDatabase::GetRacerModsInfo(racer->m_levelUpMods[0])->m_textureHash);
-	case RacerInfo::kMod_LevelUp2: return static_cast<unsigned int>(GameDatabase::GetRacerModsInfo(racer->m_levelUpMods[1])->m_textureHash);
-	case RacerInfo::kMod_LevelUp3: return static_cast<unsigned int>(GameDatabase::GetRacerModsInfo(racer->m_levelUpMods[2])->m_textureHash);
-	case RacerInfo::kMod_LevelUp4: return static_cast<unsigned int>(GameDatabase::GetRacerModsInfo(racer->m_levelUpMods[3])->m_textureHash);
-	case RacerInfo::kMod_Super: return static_cast<unsigned int>(GameDatabase::GetRacerModsInfo(racer->m_superMod)->m_textureHash);
+	case RacerInfo::kMod_Challenge: return GameDatabase::GetRacerModsInfo(racer->m_challengeMod)->m_textureHash;
+	case RacerInfo::kMod_LevelUp1: return GameDatabase::GetRacerModsInfo(racer->m_levelUpMods[0])->m_textureHash;
+	case RacerInfo::kMod_LevelUp2: return GameDatabase::GetRacerModsInfo(racer->m_levelUpMods[1])->m_textureHash;
+	case RacerInfo::kMod_LevelUp3: return GameDatabase::GetRacerModsInfo(racer->m_levelUpMods[2])->m_textureHash;
+	case RacerInfo::kMod_LevelUp4: return GameDatabase::GetRacerModsInfo(racer->m_levelUpMods[3])->m_textureHash;
+	case RacerInfo::kMod_Super: return GameDatabase::GetRacerModsInfo(racer->m_superMod)->m_textureHash;
 	case RacerInfo::kMod_Default: return Hash("Mod_Default.tga");
 	}
 	return Hash("Mod_Default.tga");
@@ -1890,7 +1891,7 @@ std::vector<FruitMachineAwardInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachi
 		const unsigned int restriction = static_cast<unsigned int>(award->m_restrictions);
 		if (restriction != Hash("None"))
 		{
-			if (restriction == Hash("AllStar") && RaceHandler::m_pCurrentGame != 0 && (RaceHandler::m_pCurrentGame->m_flags & 8) == 0)
+			if (restriction == Hash("AllStar") && RaceHandler::m_pCurrentGame != 0 && (RaceHandler::m_pCurrentGame->m_flags & HUD::HUDElementFlag_StarBar) == 0)
 			{
 				allowed = false;
 			}

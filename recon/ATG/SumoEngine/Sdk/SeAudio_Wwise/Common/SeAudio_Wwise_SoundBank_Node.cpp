@@ -36,12 +36,6 @@ namespace
 		kState_Done = 5,
 		kState_Failed = 6
 	};
-
-	enum
-	{
-		kBankFlag_Loaded = 1,
-		kBankFlag_Prepare = 8
-	};
 }
 
 // a bank taken out of the manager's banks (the last one moves into its place)
@@ -111,7 +105,7 @@ void SoundBankCallback::OnCallBack(unsigned int bankId, int result, unsigned int
 	case AK_Success:
 		if (bank->m_state == kState_Loading)
 		{
-			bank->m_bankFlags |= kBankFlag_Loaded;
+			bank->m_bankFlags |= SeAudio_Wwise_SoundBank_InstanceNode::kBankFlag_Loaded;
 			bank->m_state = kState_Done;
 		}
 		if (m_pBank->m_state == kState_Unloading)
@@ -121,7 +115,7 @@ void SoundBankCallback::OnCallBack(unsigned int bankId, int result, unsigned int
 		break;
 	case AK_BankAlreadyLoaded:
 		SlDebugPrintfNoLevel("\n SeAudio_Wwise_SoundBank_InstanceNode: Bank Already in memory");
-		m_pBank->m_bankFlags |= kBankFlag_Loaded;
+		m_pBank->m_bankFlags |= SeAudio_Wwise_SoundBank_InstanceNode::kBankFlag_Loaded;
 		m_pBank->m_state = kState_Done;
 		break;
 	default:

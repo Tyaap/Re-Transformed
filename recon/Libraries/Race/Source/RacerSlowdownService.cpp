@@ -1,4 +1,5 @@
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "BoostService.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "DriftBoostService.h"
@@ -228,15 +229,15 @@ void RacerSlowdownService::UpdateService(float dt)
 		const unsigned int surface = racer->GetSurfaceFlags();
 		if (!m_pRacer->IsBoosting())
 		{
-			if ((surface & 0x1000) != 0)
+			if ((surface & CollisionMaterial_SlowHeavy) != 0)
 			{
 				m_surfaceKind = SlowdownSeverity::kSeverity_Heavy;
 			}
-			else if ((surface & 0x800) != 0)
+			else if ((surface & CollisionMaterial_SlowMedium) != 0)
 			{
 				m_surfaceKind = SlowdownSeverity::kSeverity_Medium;
 			}
-			else if ((surface & 0x400) != 0)
+			else if ((surface & CollisionMaterial_SlowLight) != 0)
 			{
 				m_surfaceKind = SlowdownSeverity::kSeverity_Light;
 			}

@@ -155,7 +155,7 @@ namespace SumoNet
 				{
 					return false;
 				}
-				if (m_pMyPeer->m_id.m_uData == (id.m_uData & 0xFFF8))
+				if (m_pMyPeer->m_id.m_uData == (id.m_uData & kPeerIdMask))
 				{
 					mine = true;
 				}

@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/ServiceFactory.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "CollisionTypes.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "Libraries/WeaponPodManager/Common/Source/PickupBehaviour.h"
@@ -453,7 +454,7 @@ void PickupMagnet::UpdateServicePostIntegrate(float dt)
 			case eDriveMode_Car:
 			{
 				const SlVector4 down = SlVec(*m_pRacer->GetTrackUp()) * -height;
-				if (m_pRacer->m_collisionRay.RayCast(m_target, down, CollisionTypes_World, 0, 1, 0.0f, 1) != 0)
+				if (m_pRacer->m_collisionRay.RayCast(m_target, down, CollisionTypes_World, 0, 1, 0.0f, CollisionMaterial_Ground) != 0)
 				{
 					const SlCollisionRayCastResult* const hit = m_pRacer->m_collisionRay.m_pResults;
 					m_target = SlVec(hit->m_normal) * height + SlVec(hit->m_point);

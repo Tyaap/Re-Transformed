@@ -39,6 +39,20 @@ struct SlSamplerStateBits
 	unsigned int m_unknownBit20 : 12;         // bits 20-31
 };
 
+// The bits of each field in the first word (SlSamplerState::m_masks). Guessed: the names.
+enum
+{
+	SlSamplerMask_AddressU = 7,
+	SlSamplerMask_AddressV = 0x38,
+	SlSamplerMask_AddressW = 0x1C0,
+	SlSamplerMask_MinFilter = 0x600,
+	SlSamplerMask_MagFilter = 0x1800,
+	SlSamplerMask_MipFilter = 0x6000,
+	SlSamplerMask_MaxAnisotropy = 0x38000,
+	SlSamplerMask_Srgb = 0x40000,
+	SlSamplerMask_DepthCompare = 0x80000
+};
+
 // The two words of sampler state.
 class SlSamplerWords
 {
@@ -59,23 +73,23 @@ public:
 	// Each setter stores its field and marks the field's bits in the first mask (the water
 	// shaders' OnCreateStaticData has one and / or pair per field and the mask as
 	// one constant).
-	void SetAddressU(unsigned int mode) { m_bits.m_addressU = mode; m_masks[0] |= 0x7; }
-	void SetAddressV(unsigned int mode) { m_bits.m_addressV = mode; m_masks[0] |= 0x38; }
+	void SetAddressU(unsigned int mode) { m_bits.m_addressU = mode; m_masks[0] |= SlSamplerMask_AddressU; }
+	void SetAddressV(unsigned int mode) { m_bits.m_addressV = mode; m_masks[0] |= SlSamplerMask_AddressV; }
 	void SetAddressW(unsigned int mode)
 	{
 		m_bits.m_addressW = mode;
-		m_masks[0] |= 0x1C0;
+		m_masks[0] |= SlSamplerMask_AddressW;
 	}  // name guessed (the colour grading sampler sets W the same way)
-	void SetMinFilter(unsigned int filter) { m_bits.m_minFilter = filter; m_masks[0] |= 0x600; }
-	void SetMagFilter(unsigned int filter) { m_bits.m_magFilter = filter; m_masks[0] |= 0x1800; }
-	void SetMipFilter(unsigned int filter) { m_bits.m_mipFilter = filter; m_masks[0] |= 0x6000; }
+	void SetMinFilter(unsigned int filter) { m_bits.m_minFilter = filter; m_masks[0] |= SlSamplerMask_MinFilter; }
+	void SetMagFilter(unsigned int filter) { m_bits.m_magFilter = filter; m_masks[0] |= SlSamplerMask_MagFilter; }
+	void SetMipFilter(unsigned int filter) { m_bits.m_mipFilter = filter; m_masks[0] |= SlSamplerMask_MipFilter; }
 	void SetMaxAnisotropy(unsigned int level)
 	{
 		m_bits.m_maxAnisotropy = level;
-		m_masks[0] |= 0x38000;
+		m_masks[0] |= SlSamplerMask_MaxAnisotropy;
 	}  // name guessed
-	void SetSrgb(unsigned int srgb) { m_bits.m_srgb = srgb; m_masks[0] |= 0x40000; }
-	void SetDepthCompare(unsigned int value) { m_bits.m_depthCompare = value; m_masks[0] |= 0x80000; }  // name guessed
+	void SetSrgb(unsigned int srgb) { m_bits.m_srgb = srgb; m_masks[0] |= SlSamplerMask_Srgb; }
+	void SetDepthCompare(unsigned int value) { m_bits.m_depthCompare = value; m_masks[0] |= SlSamplerMask_DepthCompare; }  // name guessed
 	// the second word is the mip LOD bias, all of it under the second mask (SlRenderer's default sampler); name guessed
 	void SetMipLodBias(unsigned int bias) { m_values[1] = bias; m_masks[1] = 0xFFFFFFFF; }
 

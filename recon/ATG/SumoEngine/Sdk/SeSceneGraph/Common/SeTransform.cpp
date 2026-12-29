@@ -138,7 +138,7 @@ SeDefinitionTransformNode::SeDefinitionTransformNode()
 {
 	SlSimdMath::StoreIdentity(m_matrix);
 	m_inheritTransforms = 1;
-	m_transformFlags = 2046;
+	m_transformFlags = SeInstanceTransformNode::kAnim_JointMask;
 }
 
 // A new transform instance: identity matrices, no previous world matrix or animator, transform
@@ -149,10 +149,10 @@ SeInstanceTransformNode::SeInstanceTransformNode()
 	SlSimdMath::StoreIdentity(m_initialMatrix);
 	SlSimdMath::StoreIdentity(m_local);
 	SlSimdMath::StoreIdentity(m_world);
-	m_transformFlags = 1;
+	m_transformFlags = kTransform_Inherit;
 	m_flags = 0;
 	m_pAnimator = 0;
-	m_flags |= 0x7FE;
+	m_flags |= kAnim_JointMask;
 }
 
 // Leaving the graph: a transform instance with an animator lets it go (the pointer is cleared), then the node's
@@ -178,7 +178,7 @@ void SeInstanceTransformNode::OnAddedToGraphInternal()
 		}
 	}
 	m_nodeFlags |= SeNodeBaseFlag_Transform;
-	m_editFlags |= 0x20000000;
+	m_editFlags |= SeNodeBaseFlag_Transform;
 	OnAddedToGraph();
 	const unsigned int parentInGraph = (GetParent().Get() != 0 && (GetParent()->m_nodeFlags & SeNodeBaseFlag_Transform) != 0) ? 1u : 0u;
 	m_bParentInGraph = parentInGraph;
@@ -221,7 +221,7 @@ void SeDefinitionTransformNode::InstanceData(SeInstanceTransformNode* instance)
 	instance->m_flags = (m_transformFlags ^ instance->m_flags) & 0x7FE ^ instance->m_flags;
 	instance->m_flags = (m_transformFlags ^ instance->m_flags) & 0x3FF000 ^ instance->m_flags;
 	instance->m_bInheritTransforms = m_inheritTransforms;
-	if ((instance->m_flags & 1) != 0)
+	if ((instance->m_flags & SeInstanceTransformNode::kAnim_JointAnimated) != 0)
 	{
 		SlSimdMath::CopyMatrix(instance->m_local, g_SlMatrix4_Identity);
 	}
@@ -245,16 +245,16 @@ void SeInstanceTransformNode::OnUpdateWorldTransform()
 	using namespace SlSimdMath;
 	const unsigned int transformFlags = m_transformFlags;
 	SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(m_pAnimator.Get());
-	m_transformFlags = transformFlags & ~4u;
+	m_transformFlags = transformFlags & ~kTransform_LocalChanged;
 	bool done = false;
 	if (animator != 0)
 	{
-		if ((m_flags & 0x800) != 0)
+		if ((m_flags & kAnim_VisibleAnimated) != 0)
 		{
-			const float value = animator->GetChannelValue((m_flags >> 12) & 0x3FF);
+			const float value = animator->GetChannelValue((m_flags & kAnim_VisibleChannelMask) >> kAnim_VisibleChannelShift);
 			const unsigned int shown = value > 0.5f;
 			const unsigned int flags = m_nodeFlags;
-			if (((flags >> 1) & 1) != 0)
+			if ((flags & SeNodeBaseFlag_EnableRender) != 0)
 			{
 				if (shown == 0)
 				{
@@ -266,7 +266,7 @@ void SeInstanceTransformNode::OnUpdateWorldTransform()
 				ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
 			}
 		}
-		if ((m_flags & 1) != 0 && static_cast<int>(m_flags << 21) >> 22 < static_cast<int>(animator->m_jointCount))
+		if ((m_flags & kAnim_JointAnimated) != 0 && static_cast<int>(m_flags << 21) >> 22 < static_cast<int>(animator->m_jointCount))
 		{
 			const SlMatrix4& joint = *animator->GetJointMatrix(static_cast<int>(m_flags << 21) >> 22);
 			if (m_pPreviousWorld != 0)
@@ -285,7 +285,7 @@ void SeInstanceTransformNode::OnUpdateWorldTransform()
 			CopyMatrix(*m_pPreviousWorld, m_world);
 		}
 		const SeGraphNode* const parent = GetParent().Get();
-		if (parent == 0 || (m_transformFlags & 1) == 0 || (m_transformFlags & 2) == 0)
+		if (parent == 0 || m_bInheritTransforms == 0 || m_bParentInGraph == 0)
 		{
 			CopyMatrix(m_world, m_local);
 		}
@@ -303,9 +303,9 @@ void SeInstanceTransformNode::OnUpdateWorldTransform()
 		const int joint = static_cast<int>(m_flags << 21) >> 22;
 		if (joint != -1)
 		{
-			animator->SetJointAnimated(joint, m_flags & 1);
+			animator->SetJointAnimated(joint, m_flags & kAnim_JointAnimated);
 		}
-		if (((transformFlags >> 2) & 1) != 0 && (m_flags & 0x7FE) != 0x7FE)
+		if ((transformFlags & kTransform_LocalChanged) != 0 && (m_flags & kAnim_JointMask) != kAnim_JointMask)
 		{
 			if (!animator->m_animCompletion.IsDone())
 			{
@@ -329,7 +329,7 @@ int SeInstanceTransformNode::OnPostLoadResolve()
 		if (definition != 0)
 		{
 			// the definition's transform flags (bit 0, bit 11, bits 1-10, bits 12-21)
-			m_flags = m_flags ^ (m_flags ^ definition->m_transformFlags) & 1;
+			m_flags = m_flags ^ (m_flags ^ definition->m_transformFlags) & kAnim_JointAnimated;
 			m_flags = (definition->m_transformFlags ^ m_flags) & 0x800 ^ m_flags;
 			m_flags = (definition->m_transformFlags ^ m_flags) & 0x7FE ^ m_flags;
 			m_flags = (definition->m_transformFlags ^ m_flags) & 0x3FF000 ^ m_flags;

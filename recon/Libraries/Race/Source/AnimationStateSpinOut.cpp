@@ -228,7 +228,7 @@ bool AnimationStateSpinOut::UpdateAnimWeights(float deltaTime)
 		{
 			m_streamList[1]->StopTrigger();
 			m_streamList[1]->SetAnimWeight(0.0f);
-			return ((params->m_request.m_all >> 16) & 3) != 0;
+			return params->m_request.m_spinOut != 0;
 		}
 		break;
 	}

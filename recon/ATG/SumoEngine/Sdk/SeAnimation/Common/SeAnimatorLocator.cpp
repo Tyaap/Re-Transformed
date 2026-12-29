@@ -63,7 +63,7 @@ const SlSimdMath::SlMatrix4* SeInstanceAnimatorNode::GetJointMatrix(unsigned int
 	const SlSkeletonPose* const pose = m_pAnim;
 	if (pose != 0 && joint < pose->m_jointCount)
 	{
-		if ((pose->m_pJointFlags[joint] & 4) != 0)
+		if ((pose->m_pJointFlags[joint] & kJoint_Dirty) != 0)
 		{
 			pose->EvaluateMatrices();
 		}
@@ -87,7 +87,7 @@ void SeInstanceAnimatorNode::SetJointMatrix(unsigned int joint, const SlSimdMath
 	SlSkeletonPose* const pose = m_pAnim;
 	if (joint < pose->m_jointCount)
 	{
-		pose->m_pJointFlags[joint] |= 5;
+		pose->m_pJointFlags[joint] |= kJoint_Override | kJoint_Dirty;
 		SlSimdMath::SlMat(matrix).Store(pose->m_pOverrides[joint]);
 		pose->m_dirtyCount = 1;
 	}
@@ -109,10 +109,10 @@ void SeInstanceAnimatorNode::SetJointAnimated(unsigned int joint, int animated)
 		unsigned char& flags = m_pAnim->m_pJointFlags[joint];
 		if (animated != 0)
 		{
-			flags &= 0xFD;
+			flags &= ~kJoint_Ignore;
 			return;
 		}
-		flags |= 2;
+		flags |= kJoint_Ignore;
 	}
 }
 
@@ -258,7 +258,7 @@ void SeInstanceAnimatorLocatorNode::OnUpdateWorldTransform()
 				}
 				if (static_cast<unsigned int>(joint) < animator->m_pAnim->m_jointCount)
 				{
-					animator->m_pAnim->m_pJointFlags[joint] |= 2;
+					animator->m_pAnim->m_pJointFlags[joint] |= kJoint_Ignore;
 				}
 			}
 			if (!animator->m_animCompletion.IsDone())

@@ -58,6 +58,18 @@ class WeaponPodDefinitionNode;
 class CameoObjectInstanceNode : public SeInstanceTransformNode
 {
 public:
+	// m_cameoFlags. Guessed: the names.
+	enum
+	{
+		kCameoFlag_ExplodeAtEnd = 1,
+		kCameoFlag_WaitForSpline = 2,  // the respawn waits for the rest of the spline
+		kCameoFlag_WaitForTrigger = 4,  // it stays waiting at the start
+		kCameoFlag_LeaderSpeed = 8,  // the speed follows the leader
+		kCameoFlag_MoveInAction = 0x10,  // it stands still while idle
+		kCameoFlag_StopSpline = 0x20,
+		kCameoFlag_Cooldown = 0x80
+	};
+
 	// behaviour types (m_initialBehaviour, GoToBehaviour); enumerator names from g_CameoBehaviours, type name guessed
 	enum EBehaviour
 	{

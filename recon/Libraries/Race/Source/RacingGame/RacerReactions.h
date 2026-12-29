@@ -10,6 +10,14 @@ class SeInstanceTransformNode;
 class RacerReactionService : public ServiceBase
 {
 public:
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kFlag_CanReact = 1,
+		kFlag_Enabled = 2,
+		kFlags_Reset = 0xD
+	};
+
 	virtual ~RacerReactionService(); // 0x007C1600
 	virtual void OnMsg(Message*) override; // 0x0068CB30
 	virtual void InitialiseService(); // 0x007C11A0

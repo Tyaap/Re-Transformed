@@ -903,7 +903,7 @@ unsigned int PauseMenu::GetValue(unsigned int option) const
 	{
 		if (GetType(option) == PauseMenuOptionType_Three)
 		{
-			return m_options[option].m_value & 0xFFFFF;
+			return m_options[option].m_value & PauseMenuOption::kThree_ValueMask;
 		}
 		return m_options[option].m_value;
 	}
@@ -1381,11 +1381,11 @@ void PauseHandler::ChangeConfiguration(void* value)
 	HUD::MsgParam hide(0);
 	if (!advanced)
 	{
-		hide.m_int = 0x80000;
+		hide.m_int = HUD::HUDElementFlag_TabletRearView;
 	}
 	else if (car->m_pUser->m_controlOptions.GetActiveAltControl() != UserControlOptions::kAltControl_Pad)
 	{
-		show.m_int |= 0x80000;
+		show.m_int |= HUD::HUDElementFlag_TabletRearView;
 	}
 	// the control hints of the racer's HUD: reset, then the groups to hide and to show
 	if (hud != 0)
@@ -1755,7 +1755,7 @@ void PauseHandler::ChangeTiltValue(void* value)
 		car->m_pUser->m_controlOptions.m_tiltOn = 0;
 		if (hud != 0)
 		{
-			hide.m_int = 0x70000;
+			hide.m_int = HUD::HUDElementFlag_TabletControls | HUD::HUDElementFlag_TouchControls | HUD::HUDElementFlag_TiltControls;
 		}
 		break;
 	case UserControlOptions::kAltControl_Tilt:
@@ -1763,8 +1763,8 @@ void PauseHandler::ChangeTiltValue(void* value)
 		car->m_pUser->m_controlOptions.m_tiltOn = 1;
 		if (hud != 0)
 		{
-			hide.m_int = 0x30000;
-			show.m_int = 0x50000;
+			hide.m_int = HUD::HUDElementFlag_TabletControls | HUD::HUDElementFlag_TouchControls;
+			show.m_int = HUD::HUDElementFlag_TabletControls | HUD::HUDElementFlag_TiltControls;
 		}
 		break;
 	case UserControlOptions::kAltControl_Touch:
@@ -1772,8 +1772,8 @@ void PauseHandler::ChangeTiltValue(void* value)
 		car->m_pUser->m_controlOptions.m_tiltOn = 0;
 		if (hud != 0)
 		{
-			hide.m_int = 0x50000;
-			show.m_int = 0x30000;
+			hide.m_int = HUD::HUDElementFlag_TabletControls | HUD::HUDElementFlag_TiltControls;
+			show.m_int = HUD::HUDElementFlag_TabletControls | HUD::HUDElementFlag_TouchControls;
 		}
 		break;
 	}
@@ -1781,12 +1781,12 @@ void PauseHandler::ChangeTiltValue(void* value)
 	{
 		if (car->m_pUser->m_controlOptions.GetActiveAltControl() != UserControlOptions::kAltControl_Pad)
 		{
-			show.m_int |= 0x80000;
+			show.m_int |= HUD::HUDElementFlag_TabletRearView;
 		}
 	}
 	else
 	{
-		hide.m_int |= 0x80000;
+		hide.m_int |= HUD::HUDElementFlag_TabletRearView;
 	}
 	// the control hints of the racer's HUD: reset, then the groups to hide and to show
 	if (hud != 0)
@@ -1926,7 +1926,7 @@ void PauseHandler::OnControllerOptionInit(PauseMenu* menu, unsigned int stage)
 	menu->ChangeOptionValue(HASH_OPTIONS_INVERT_STUNTS, options.m_invertStunts == 0);
 	menu->ChangeOptionValue(HASH_RUMBLE, options.m_rumble);
 	menu->ChangeOptionValue(HASH_FLIGHT_ASSIST, options.m_flightAssist);
-	menu->ChangeOptionValue(HASH_OPTIONS_CONTROLLERTYPE, (options.m_advanced & 0xFFFF) | 2 << 16);
+	menu->ChangeOptionValue(HASH_OPTIONS_CONTROLLERTYPE, (options.m_advanced & 0xFFFF) | 2 << PauseMenuOption::kThree_CountShift);
 	// the in-game controls' texts: the pad (with pads), tilt and touch where available
 	const unsigned int devices = g_pInputDevices != 0 ? g_pInputDevices->size() : 0;
 	const unsigned int pad = devices != 0 ? HASH_CONTROLS_DEFAULT : 0;
@@ -1953,9 +1953,9 @@ void PauseHandler::OnControllerOptionInit(PauseMenu* menu, unsigned int stage)
 	{
 		m_tiltTexts[i] = 0;
 	}
-	menu->ChangeOptionValue(HASH_IN_GAME_CONTROLS, static_cast<unsigned short>(options.GetActiveAltControl()) | (count + 1) << 16);
-	menu->ChangeOptionValue(HASH_BUTTON_POS, (options.m_buttonPosition & 0xFFFF) | 3 << 16);
-	menu->ChangeOptionValue(HASH_STEERING_ASSIST, (options.m_pilotAid & 0xFFFF) | 3 << 16);
+	menu->ChangeOptionValue(HASH_IN_GAME_CONTROLS, static_cast<unsigned short>(options.GetActiveAltControl()) | (count + 1) << PauseMenuOption::kThree_CountShift);
+	menu->ChangeOptionValue(HASH_BUTTON_POS, (options.m_buttonPosition & 0xFFFF) | 3 << PauseMenuOption::kThree_CountShift);
+	menu->ChangeOptionValue(HASH_STEERING_ASSIST, (options.m_pilotAid & 0xFFFF) | 3 << PauseMenuOption::kThree_CountShift);
 	Racer* const car = RaceHandler::GetCar(m_racer);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\MAINGROUP"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
 	if (car != 0)
@@ -2207,7 +2207,7 @@ void PauseMenu::Update()
 			buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(static_cast<unsigned int>(RaceHandler::GetCar(m_pHandler->m_racer)->m_control));
 		}
 		bool moved = false;
-		if ((buttons & 4) != 0)
+		if ((buttons & cFrontEndManager::Button_Down) != 0)
 		{
 			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 			unsigned int selected = m_selected;
@@ -2235,7 +2235,7 @@ void PauseMenu::Update()
 			SetHelperText(m_selected);
 			moved = true;
 		}
-		else if ((buttons & 2) != 0)
+		else if ((buttons & cFrontEndManager::Button_Up) != 0)
 		{
 			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 			const unsigned int count = m_numOptions;
@@ -2343,8 +2343,8 @@ void PauseMenu::Update()
 	const int type = option->m_type;
 	const bool compact = m_primaryGoesBack != 0;
 	if ((type == PauseMenuOptionType_Toggle || type == PauseMenuOptionType_OnOff) &&
-		(((buttons & 0x20) != 0 && !compact) || ((buttons & 8) != 0 && option->m_value == 0) ||
-			((buttons & 0x10) != 0 && option->m_value == 1)))
+		(((buttons & cFrontEndManager::Button_Accept) != 0 && !compact) || ((buttons & cFrontEndManager::Button_Left) != 0 && option->m_value == 0) ||
+			((buttons & cFrontEndManager::Button_Right) != 0 && option->m_value == 1)))
 	{
 		const unsigned int value = option->m_value == 0;
 		option->m_value = value;
@@ -2353,10 +2353,10 @@ void PauseMenu::Update()
 		Callback(m_selected, 0);
 		return;
 	}
-	if (type == PauseMenuOptionType_Three && (((buttons & 0x20) != 0 && !compact) || (buttons & 0x18) != 0))
+	if (type == PauseMenuOptionType_Three && (((buttons & cFrontEndManager::Button_Accept) != 0 && !compact) || (buttons & (cFrontEndManager::Button_Left | cFrontEndManager::Button_Right)) != 0))
 	{
 		const unsigned short count = option->m_choiceCount;
-		short value = static_cast<short>((((buttons & 0x28) != 0) ? 1 : -1) + option->m_choice);
+		short value = static_cast<short>((((buttons & (cFrontEndManager::Button_Left | cFrontEndManager::Button_Accept)) != 0) ? 1 : -1) + option->m_choice);
 		if (value < 0)
 		{
 			value = static_cast<short>(value + count);
@@ -2371,9 +2371,9 @@ void PauseMenu::Update()
 		return;
 	}
 	if (type == PauseMenuOptionType_Slider &&
-		(((buttons & 8) != 0 && option->m_value != 0) || ((buttons & 0x10) != 0 && option->m_value < 100)))
+		(((buttons & cFrontEndManager::Button_Left) != 0 && option->m_value != 0) || ((buttons & cFrontEndManager::Button_Right) != 0 && option->m_value < 100)))
 	{
-		int value = (((buttons & 8) == 0) ? 2 : 0) - 1 + static_cast<int>(option->m_value);
+		int value = (((buttons & cFrontEndManager::Button_Left) == 0) ? 2 : 0) - 1 + static_cast<int>(option->m_value);
 		if (value < 0)
 		{
 			value = 0;
@@ -2387,9 +2387,9 @@ void PauseMenu::Update()
 		Callback(m_selected, 0);
 		return;
 	}
-	if ((buttons & 0x20) == 0)
+	if ((buttons & cFrontEndManager::Button_Accept) == 0)
 	{
-		if ((buttons & 0x40) != 0)
+		if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 		{
 			GoBack(1);
 		}
@@ -2729,7 +2729,7 @@ void PauseHandler::Update()
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(static_cast<unsigned int>(RaceHandler::GetCar(m_racer)->m_control));
 			unsigned int move = 0;
 			unsigned int selected = m_difficulty;
-			if ((buttons & 8) != 0)
+			if ((buttons & cFrontEndManager::Button_Left) != 0)
 			{
 				if (selected != 0)
 				{
@@ -2737,7 +2737,7 @@ void PauseHandler::Update()
 					move = 8;
 				}
 			}
-			else if ((buttons & 0x10) != 0)
+			else if ((buttons & cFrontEndManager::Button_Right) != 0)
 			{
 				const unsigned int classes = g_ASNProfile != 0 ? (g_ASNProfile->m_allStarClass != 0 ? 3 : 2) : 3;
 				if (selected < classes)
@@ -2746,7 +2746,7 @@ void PauseHandler::Update()
 					move = 0x10;
 				}
 			}
-			else if ((buttons & 0x20) != 0)
+			else if ((buttons & cFrontEndManager::Button_Accept) != 0)
 			{
 				if (g_ASNProfile != 0)
 				{
@@ -2768,7 +2768,7 @@ void PauseHandler::Update()
 					RaceHandler::RestartRace();
 				}
 			}
-			else if ((buttons & 0x40) != 0)
+			else if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\MAINGROUP"), Hash("ON"),
 					Hash("OFF"), PLAYBACK_LINEAR, false);

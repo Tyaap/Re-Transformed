@@ -149,7 +149,7 @@ namespace SumoNet
 
 	NetMatchSearch::NetMatchSearch()
 	{
-		m_flags &= 0xFE;
+		m_flags &= ~kSearch_SocketOpen;
 		m_foundCount = 0;
 		m_state = 0;
 		m_searchState = 0;

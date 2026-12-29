@@ -12,6 +12,14 @@ class SeMenu;
 class SeDefinitionParticleSystemNode : public SeDefinitionTransformNode
 {
 public:
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kSystemFlag_WorldSpace = 1,
+		kSystemFlag_NoMaxClipSize = 2,
+		kSystemFlag_ForceOpaque = 0x40  // drawn in the opaque pass
+	};
+
 	virtual ~SeDefinitionParticleSystemNode() {} // 0x00524DF0
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x005244B0
 	virtual int OnCreate() override; // 0x00524E30

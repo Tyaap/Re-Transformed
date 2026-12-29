@@ -1,4 +1,5 @@
 #include "RaceHandler.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "Race_GameTypeBase.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerCollisionListener.h"
@@ -54,10 +55,10 @@ float g_RacerCollisionListener_k_PLANE_UNDERSIDE_DOT = 0.5f;  // 0x00B8F154
 
 unsigned int RacerCollisionListener::RemoveIgnoredFlags(unsigned int materials)
 {
-	materials &= 0xFFFEFFFF;
-	if ((materials & 0x1C00) != 0 && (materials & 0xC) != 0)
+	materials &= ~CollisionMaterial_PlaneAvoid;
+	if ((materials & CollisionMaterial_Slow) != 0 && (materials & CollisionMaterial_Walls) != 0)
 	{
-		materials &= 0xFFFFFFF3;
+		materials &= ~CollisionMaterial_Walls;
 	}
 	return materials;
 }
@@ -85,7 +86,7 @@ unsigned int RacerCollisionListener::GetVehicleInterestedCollisionMaterials(Race
 	}
 	if (allStar != 0)
 	{
-		materials |= 0x600000;
+		materials |= CollisionMaterial_AllStarOnly;
 	}
 	return materials;
 }
@@ -188,9 +189,9 @@ void RacerCollisionListener::OnAddPoint(SlCollisionPoint* point)
 		return;
 	}
 	unsigned int materials = point->m_material[0];
-	if ((materials & 0x1C00) != 0 && (materials & 0xC) != 0)
+	if ((materials & CollisionMaterial_Slow) != 0 && (materials & CollisionMaterial_Walls) != 0)
 	{
-		materials &= 0xFFFFFFF3;
+		materials &= ~CollisionMaterial_Walls;
 	}
 	if ((GetVehicleInterestedCollisionMaterials(racer) & materials & 0xFFFFFFFE) != 0 && m_numNormals < 8)
 	{
@@ -298,8 +299,8 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 	for (unsigned int i = 0; i < result->m_points.m_count; ++i)
 	{
 		SlCollisionPoint* const point = &result->m_points.m_pData[i];
-		if ((racer->m_statusController.m_activeStatusMask & status_AllStar) == 0 && (point->m_material[0] & 0x600000) != 0 &&
-			(point->m_material[0] & 0xFF9FFFFF) == 0)
+		if ((racer->m_statusController.m_activeStatusMask & status_AllStar) == 0 && (point->m_material[0] & CollisionMaterial_AllStarOnly) != 0 &&
+			(point->m_material[0] & ~CollisionMaterial_AllStarOnly) == 0)
 		{
 			point->m_impulseScale[0] = 0.0f;
 			point->m_impulseScale[1] = 0.0f;
@@ -312,7 +313,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 		const int vehicleA = (bodyA != 0 && (bodyA->m_userFlags & kBodyUser_Vehicle) != 0);
 		const int vehicleB = (bodyB != 0 && (bodyB->m_userFlags & kBodyUser_Vehicle) != 0);
 		const int vehicleToVehicle = (vehicleA != 0 && vehicleB != 0);
-		unsigned int materials = point->m_material[0] & 0xFFFEFFFF;
+		unsigned int materials = point->m_material[0] & ~CollisionMaterial_PlaneAvoid;
 		unsigned int softened = 0;
 		int ignored = 0;
 		int reported = 1;
@@ -336,9 +337,9 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 			continue;
 		}
 
-		if ((materials & 0x1C00) != 0 && (materials & 0xC) != 0)
+		if ((materials & CollisionMaterial_Slow) != 0 && (materials & CollisionMaterial_Walls) != 0)
 		{
-			materials &= 0xFFFFFFF3;
+			materials &= ~CollisionMaterial_Walls;
 			const unsigned int status = racer->m_statusController.m_activeStatusMask;
 			if ((status & status_Shield) != 0)
 			{
@@ -359,8 +360,8 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 			else if ((status & status_AllStar) == 0)
 			{
 				SlowdownSeverity kind;
-				kind.m_value = (materials & 0x1000) != 0 ? SlowdownSeverity::kSeverity_Heavy
-					: ((materials & 0x800) != 0 ? SlowdownSeverity::kSeverity_Medium : SlowdownSeverity::kSeverity_Light);
+				kind.m_value = (materials & CollisionMaterial_SlowHeavy) != 0 ? SlowdownSeverity::kSeverity_Heavy
+					: ((materials & CollisionMaterial_SlowMedium) != 0 ? SlowdownSeverity::kSeverity_Medium : SlowdownSeverity::kSeverity_Light);
 				racer->StartRacerSlowDown(kind, softened, SlowdownOriginator_None);
 				RacerAnimation* const animation = static_cast<RacerAnimation*>(racer->m_services.GetService(ServiceHash_RACERANIMATION));
 				if (animation != 0)
@@ -412,7 +413,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 				reported = 0;
 				forced = 1;
 			}
-			if ((point->m_material[0] & 1) != 0)
+			if ((point->m_material[0] & CollisionMaterial_Ground) != 0)
 			{
 				forced = 1;
 			}
@@ -425,13 +426,13 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 		{
 			m_sustainedContact = 1;
 		}
-		if ((materials & 0x20) != 0)
+		if ((materials & CollisionMaterial_Respot) != 0)
 		{
 			if (!racer->IsInTeleportState(0))
 			{
 				racer->RequestRespot(RespotReason_Hazard, eDriveMode_Any, 0xFFFFFFFF);
 			}
-			if ((materials & 0xC) == 0)
+			if ((materials & CollisionMaterial_Walls) == 0)
 			{
 				point->m_impulseScale[0] = 0.0f;
 				point->m_impulseScale[1] = 0.0f;
@@ -512,7 +513,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 		}
 		else if (reported != 0)
 		{
-			if (kind != kHit_Vehicle && (materials & 0xC) != 0)
+			if (kind != kHit_Vehicle && (materials & CollisionMaterial_Walls) != 0)
 			{
 				kind = kHit_Surface;
 				// driving away from the surface: a contact, not a hit

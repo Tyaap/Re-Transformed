@@ -39,7 +39,7 @@ namespace SumoNet
 		m_pMyPeer->WritePeerData(SumoNet::NetPartyPeer::kPeerData_All, packet);
 		if (to != m_pMyPeer)
 		{
-			m_packetManager.ReliableSend(to, packet, 20, static_cast<SumoNet::NetReliable::PriorityType>(1), 0, 0);
+			m_packetManager.ReliableSend(to, packet, 1, SumoNet::NetReliable::PriorityType_Default, 0, 0);
 		}
 	}
 

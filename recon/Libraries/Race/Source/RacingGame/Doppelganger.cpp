@@ -472,7 +472,7 @@ void Doppelganger::Summon(unsigned int racerHash)
 		SlRenderer::AddRenderTask(this, &Doppelganger::CreateAssets_Task, 0, 0);
 		for (int form = 0; form < 3; ++form)
 		{
-			char name[260];
+			char name[256];
 			sprintf(name, szPostFix[form], m_pRacer->m_pName);
 			const unsigned int count = static_cast<unsigned int>(InterlockedExchangeAdd(&root->m_definitions.m_count, 0));
 			for (unsigned int i = 0; i < count; ++i)

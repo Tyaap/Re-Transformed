@@ -1,4 +1,5 @@
 #include "SlCore/Common/FnvHashLiteral.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeMaterial.h"
 #include "SeTexture.h"
 #include "SlRender/Common/SlMaterial2.h"
@@ -175,7 +176,7 @@ void SeInstanceDecalNode::AddToSceneTask(SlRenderContext&, void*)
 		const SlSceneRef<SlSceneEntity> entity(m_pSceneEntity.Get());
 		SeWindowManager::ms_pSceneManager->AddEntity(entity);
 	}
-	m_graphFlags |= 2;
+	m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 }
 
 // A plain decal is drawn once. A projected one gets the view-projection, its inverse and the half
@@ -218,13 +219,13 @@ void SlSceneDecal::Process(SlRenderContext& context, unsigned int pass, unsigned
 		state.m_bits.m_cullCounterClockwise = 0;
 		state.m_bits2.m_cullCounterClockwise = 0;
 		state.m_bits.m_stencilDepthFail = SlStencilOp_Decr;
-		state.m_masks[0] = 0x10000000;
-		state.m_masks[3] = 7;
+		state.m_masks[0] = SlRenderStateMask0_CullCounterClockwise;
+		state.m_masks[3] = SlRenderStateMask3_StencilDepthFail;
 		SlRenderStateManager::PushState(context, state, 1);
 		m_primitive->Draw(context);
 
 		state.m_bits2.m_cullCounterClockwise = 0;
-		state.m_masks[3] |= 7;
+		state.m_masks[3] |= SlRenderStateMask3_StencilDepthFail;
 		state.m_values2[3] &= ~7u;
 		state.m_bits2.m_depthEnable = 0;
 		state.m_bits.m_colourWriteMask = 0xF;
@@ -233,11 +234,11 @@ void SlSceneDecal::Process(SlRenderContext& context, unsigned int pass, unsigned
 		state.m_bits.m_stencilDepthFail = SlStencilOp_Keep;
 		state.m_bits.m_stencilPass = SlStencilOp_Zero;
 		state.m_bits2.m_stencilPass = 0;
-		state.m_masks[1] |= 0x3C000;
-		state.m_masks[2] |= 0x0E000000;
-		state.m_masks[3] |= 0x38;
-		state.m_values[0] = (state.m_values[0] | 0x10000000) & 0xFBFFFFFF;
-		state.m_masks[0] |= 0x14000000;
+		state.m_masks[1] |= SlRenderStateMask1_ColourWriteMask;
+		state.m_masks[2] |= SlRenderStateMask2_StencilFunc;
+		state.m_masks[3] |= SlRenderStateMask3_StencilPass;
+		state.m_values[0] = (state.m_values[0] | SlRenderStateMask0_CullCounterClockwise) & ~SlRenderStateMask0_DepthEnable;
+		state.m_masks[0] |= SlRenderStateMask0_DepthEnable | SlRenderStateMask0_CullCounterClockwise;
 		state.m_bits.m_stencilFunc = SlCompareFunc_NotEqual;
 		SlRenderStateManager::PushState(context, state, 1);
 		m_primitive->Draw(context);
@@ -415,9 +416,9 @@ SeInstanceDecalNode::~SeInstanceDecalNode()
 // A decal with a scene entity joins the scene on the render thread when it enters the graph (once).
 void SeInstanceDecalNode::OnAddedToGraph()
 {
-	if ((m_graphFlags & 1) == 0 && m_pSceneEntity.Get() != 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InGraph) == 0 && m_pSceneEntity.Get() != 0)
 	{
-		m_graphFlags |= 1;
+		m_graphFlags |= SeInstanceNode::kGraphFlag_InGraph;
 		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::AddToSceneTask, 0, 0);
 	}
 }
@@ -668,7 +669,7 @@ void SeInstanceDecalNode::RemoveFromSceneTask(SlRenderContext&, void*)
 		}
 		m_pSceneEntity->SetMaterial(SlResPtr<SlMaterial2>());
 	}
-	m_graphFlags &= ~2u;
+	m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 }
 
 // a new decal entity (from the scene allocator), referenced
@@ -711,9 +712,9 @@ void SeInstanceDecalNode::SetDefinitionPtr(SeDefinitionNode* definition)
 	if (m_pSceneEntity.Get() == 0)
 	{
 		m_pSceneEntity = SlSceneDecal::Create();
-		m_pSceneEntity->SetLayerMask(0x4000003F);
-		m_pSceneEntity->SetWindowMask(0x10000FFF);
-		m_pSceneEntity->SetDrawFlags(0x4000003F);
+		m_pSceneEntity->SetLayerMask(SlSceneLayer_Views | SlSceneLayer_Camera);
+		m_pSceneEntity->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+		m_pSceneEntity->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
 	}
 	m_pSceneEntity->m_plain = decal->m_mode;
 	if (decal->m_mode == 0)
@@ -724,7 +725,7 @@ void SeInstanceDecalNode::SetDefinitionPtr(SeDefinitionNode* definition)
 
 void SeInstanceDecalNode::OnRemovedFromGraph()
 {
-	if ((m_graphFlags & 1) != 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InGraph) != 0)
 	{
 		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::RemoveFromSceneTask, 0, 0);
 		m_graphFlags &= ~1u;
@@ -744,9 +745,9 @@ SlSceneRef<SlSceneDecalModel> SlSceneDecalModel::Create()
 int SeInstanceEntityDecalsNode::OnCreateObjects()
 {
 	m_pSceneEntity = SlSceneDecalModel::Create();
-	m_pSceneEntity->SetLayerMask(0x4000003F);
-	m_pSceneEntity->SetWindowMask(0x10000FFF);
-	m_pSceneEntity->SetDrawFlags(0x4000003F);
+	m_pSceneEntity->SetLayerMask(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_pSceneEntity->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_pSceneEntity->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
 	SlSceneEntity* const scene = m_pSceneEntity.Get();
 	scene->SetRenderMask(0);
 	m_entityFlags.m_shadowCast = 0;
@@ -770,7 +771,7 @@ void SeDefinitionDecalNode::OnCreateRenderThreadObjects(SlRenderContext& context
 	material->SetTexture(context, 1, &g_SlDefaultDepthTarget);
 
 	SlRenderState state;
-	state.m_bits.m_blendEnable = 1;
+	state.m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 	state.m_bits2.m_blendEnable = 0;
 	state.m_bits.m_srcBlend = SlBlendFactor_One;
 	state.m_bits2.m_srcBlend = 0;
@@ -796,10 +797,10 @@ void SeDefinitionDecalNode::OnCreateRenderThreadObjects(SlRenderContext& context
 	state.m_bits2.m_stencilDepthFail = 0;
 	state.m_bits.m_stencilFail = SlStencilOp_Keep;
 	state.m_bits2.m_stencilFail = 0;
-	state.m_masks[0] = 0x3C000FFF;
-	state.m_masks[1] = 0x3C000;
-	state.m_masks[2] = 0x7E000001;
-	state.m_masks[3] = 0x3F;
+	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	state.m_masks[1] = SlRenderStateMask1_ColourWriteMask;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	if (material->m_stateCount != 0)
 	{
 		material->m_pStates[0].Set(state);

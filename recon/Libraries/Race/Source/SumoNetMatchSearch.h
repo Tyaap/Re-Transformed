@@ -47,6 +47,12 @@ namespace SumoNet
 	class NetMatchSearch
 	{
 	public:
+		// m_flags. Guessed: the name.
+		enum
+		{
+			kSearch_SocketOpen = 1
+		};
+
 		// the search's steps (Update): 4 is the end, a failure goes there at once; guessed names
 		enum State
 		{

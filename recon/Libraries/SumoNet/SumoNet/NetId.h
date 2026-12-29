@@ -21,5 +21,10 @@ public:
 };
 }
 
+enum
+{
+	kUserNumMask = 7  // the player on the peer
+};
+
 // the machine's id (bits 3 and up)
 const unsigned short kPeerIdMask = 0xFFF8;

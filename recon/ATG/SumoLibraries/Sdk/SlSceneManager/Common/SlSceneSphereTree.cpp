@@ -111,7 +111,7 @@ void SlSceneSphereTreeFactory::FrustumTest(SlRenderContext& context, const SlSim
 	for (unsigned int i = 0; i < found; ++i)
 	{
 		const unsigned int slot = m_pResults[i] & ~kInside;
-		callback->VisibilityCallback(context, matrix, &m_pSpheres[slot], m_pEntities[slot], static_cast<SlSceneViewState>((m_pResults[i] >> 31) | 2));
+		callback->VisibilityCallback(context, matrix, &m_pSpheres[slot], m_pEntities[slot], static_cast<SlSceneViewState>((m_pResults[i] >> 31) | SlSceneViewState_Intersecting));
 	}
 }
 
@@ -136,7 +136,7 @@ void SlSceneSphereTreeFactory::RangeTest(const SlSimdMath::SlVector4& centre, fl
 	for (unsigned int i = 0; i < found; ++i)
 	{
 		const unsigned int slot = m_pResults[i] & ~kInside;
-		callback->RangeTestCallback(centre, radius, &m_pSpheres[slot], m_pEntities[slot], static_cast<SlSceneViewState>((m_pResults[i] >> 31) | 2));
+		callback->RangeTestCallback(centre, radius, &m_pSpheres[slot], m_pEntities[slot], static_cast<SlSceneViewState>((m_pResults[i] >> 31) | SlSceneViewState_Intersecting));
 	}
 }
 

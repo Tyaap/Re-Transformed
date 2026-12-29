@@ -17,6 +17,13 @@ namespace SlSimdMath { class SlVector4; }
 class CarWheel : public CarDriveLineComponent
 {
 public:
+	// m_contactFlags. Guessed: the names.
+	enum
+	{
+		kContact_OnGround = 1,
+		kContact_BrakeLocked = 8  // the brake torque is more than stops the wheel
+	};
+
 	CarWheel(SlBody&);
 	void UpdateEffectiveInertia();  // 0x004D2B00
 	static float SignedAngle(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);  // 0x004D2BA0

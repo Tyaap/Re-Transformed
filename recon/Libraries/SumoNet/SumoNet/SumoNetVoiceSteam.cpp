@@ -18,9 +18,9 @@ void NetVoice_BarCommunication(int part, SumoNet::NetVoicePeer* peer, int user)
 	{
 		return;
 	}
-	if ((peer->m_parts[part].m_users[user] & 2) == 0)
+	if ((peer->m_parts[part].m_users[user] & SumoNet::NetVoicePeer::kVoice_NotAllowed) == 0)
 	{
-		peer->m_parts[part].m_users[user] |= 2;
+		peer->m_parts[part].m_users[user] |= SumoNet::NetVoicePeer::kVoice_NotAllowed;
 		peer->m_flagsChanged = 1;
 	}
 	if (peer->m_parts[part].m_numBytes != 0 && !SumoNetVoice_HasFreeChannel(peer, part))

@@ -17,6 +17,12 @@ enum AllStarsWaveType
 class AllStarMechanics_WaveObject : public GameTypeRace_Trigger
 {
 public:
+	// m_hitFlags. Guessed: the name.
+	enum
+	{
+		kHitFlag_SpedUp = 1
+	};
+
 	// m_playState: kWaveState_Unused until the pool sets the object up, then kWaveState_Inactive (pooled) or
 	// kWaveState_InPlay. Guessed: the names.
 	enum

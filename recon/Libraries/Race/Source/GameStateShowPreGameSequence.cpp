@@ -43,8 +43,6 @@
 
 namespace
 {
-	const unsigned int kRenderFlag_Mirrored = 0x400000;
-
 	const int kMirrorFlips = 5;
 	const float kIntroTime = 30.0f;
 	const float kOnlineIntroTime = 2.0f;
@@ -235,7 +233,7 @@ void GameState_ShowPreGameSequence::OnEnter()
 		SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 		if (node != 0)
 		{
-			node.Get()->m_flags &= ~kRenderFlag_Mirrored;
+			node.Get()->m_bFlip3DWindingEnabled = 0;
 		}
 	}
 	if (PopUpManager::ms_pSE_RTTI_SINGLETON->IsPopUpDisplayed())
@@ -280,7 +278,7 @@ void GameState_ShowPreGameSequence::OnExit()
 		SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 		if (node != 0)
 		{
-			node.Get()->m_flags |= kRenderFlag_Mirrored;
+			node.Get()->m_bFlip3DWindingEnabled = 1;
 		}
 	}
 }
@@ -290,9 +288,8 @@ void GameState_ShowPreGameSequence::FlipTrack()
 	SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 	if (node != 0)
 	{
-		// the mirrored bit (22) inverted as a one-bit field: the new bit merged into the flags
-		const unsigned int flags = node.Get()->m_flags;
-		node.Get()->m_flags = flags ^ (((~(flags >> 22) & 1) << 22 ^ flags) & kRenderFlag_Mirrored);
+		SeWindowNode* const window = node.Get();
+		window->m_bFlip3DWindingEnabled = ~window->m_bFlip3DWindingEnabled;
 	}
 }
 

@@ -44,6 +44,13 @@ class SeManagerBase;
 class SeInstanceEntityNode : public SeInstanceTransformNode
 {
 public:
+	// m_drawMask: what the entity has made for itself of the shared model. Guessed: the names.
+	enum
+	{
+		kOwnModel_Instance = 0x2000,  // a model of its own
+		kOwnModel_Materials = 0x4000  // materials of its own
+	};
+
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x00545FE0
 	virtual int OnCreateObjects(); // 0x005437D0
 	virtual int OnScheduledForDeletion(); // 0x00542B90

@@ -1,4 +1,5 @@
 #include "WaterTrail.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
@@ -105,8 +106,8 @@ WaterTrail::WaterTrail(const char* tag)
 
 	m_node = WaterRenderNode_Create();
 	WaterRenderNode* const node = m_node.Get();
-	node->SetLayerMask(0x4000003F);
-	m_node.Get()->m_passFlags = 4;
+	node->SetLayerMask(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_node.Get()->m_passFlags = SlScenePass_Translucent;
 	m_node.Get()->m_pTrail = this;
 	SlRenderer::AddRenderTask(this, &WaterTrail::OnCreateTrail, 0, 0);
 
@@ -291,7 +292,7 @@ void WaterTrail_Render(SlRenderContext& context, WaterTrail* trail, unsigned int
 	constants[7] = g_Water_RenderTime[3];
 	trail->m_pMaterial.Get()->UnlockConstants(0);
 	SlMaterial2_Platform::Set(context, &trail->m_pMaterial.Get()->m_platform, pass, 0, false);
-	const bool wireframe = (trail->m_pDefinition->m_debugFlags & 1) != 0;
+	const bool wireframe = (trail->m_pDefinition->m_debugFlags & WaterTrailDefinitionNode::kDebug_Wireframe) != 0;
 	if (wireframe)
 	{
 		SlRenderState state;

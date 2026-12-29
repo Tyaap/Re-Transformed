@@ -1,4 +1,5 @@
 #include "GameEffectSurfaceCollision.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "SlMaths/Common/SlMathUtils.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
@@ -81,7 +82,7 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 				material = 8;
 			}
 			const SlCollisionPoint& point = listener->m_lastPoint;
-			if ((material & point.m_material[0]) != 0 && (point.m_material[0] & 0x10200) == 0 && listener->m_contactTime > 0.0f)
+			if ((material & point.m_material[0]) != 0 && (point.m_material[0] & (CollisionMaterial_NoEffects | CollisionMaterial_PlaneAvoid)) == 0 && listener->m_contactTime > 0.0f)
 			{
 				// the normal, pointing away from what was hit
 				SlVector4 normal = point.m_normal;
@@ -133,7 +134,7 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 	{
 		const SeDefinitionParticleSystemNode* const definition =
 			node->GetDefinitionPtr<const SeDefinitionParticleSystemNode*>();
-		if ((definition->m_flags & 1) == 0)
+		if ((definition->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) == 0)
 		{
 			const SlVector4 position = TransformPoint(SlVec(m_contactPosition), racer->GetPhysicsBody()->m_shapeTransform);
 			SetParticleSystemWorldTransform(position, 1);

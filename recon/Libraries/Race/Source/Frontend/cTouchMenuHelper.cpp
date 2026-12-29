@@ -82,20 +82,20 @@ void cTouchMenuHelper::PlayGroupHilightOn(unsigned int area)
 	unsigned int group;
 	if (area == kTouchArea_Back)
 	{
-		shown = (flags & 1) != 0;
-		available = (flags >> 3 & 1) != 0;
+		shown = (flags & kGroup_BackShown) != 0;
+		available = (flags & kGroup_BackAvailable) != 0;
 		group = Hash("TOUCHMENU\\BACK_GROUP");
 	}
 	else if (area == kTouchArea_Left)
 	{
-		shown = (flags >> 1 & 1) != 0;
-		available = (flags >> 4 & 1) != 0;
+		shown = (flags & kGroup_LeftShown) != 0;
+		available = (flags & kGroup_LeftAvailable) != 0;
 		group = Hash("TOUCHMENU\\LEFT_GROUP");
 	}
 	else if (area == kTouchArea_Right)
 	{
-		shown = (flags >> 2 & 1) != 0;
-		available = (flags >> 5 & 1) != 0;
+		shown = (flags & kGroup_RightShown) != 0;
+		available = (flags & kGroup_RightAvailable) != 0;
 		group = Hash("TOUCHMENU\\RIGHT_GROUP");
 	}
 	else
@@ -116,20 +116,20 @@ void cTouchMenuHelper::PlayGroupHilightOff(unsigned int area)
 	unsigned int group;
 	if (area == kTouchArea_Back)
 	{
-		shown = (flags & 1) != 0;
-		available = (flags >> 3 & 1) != 0;
+		shown = (flags & kGroup_BackShown) != 0;
+		available = (flags & kGroup_BackAvailable) != 0;
 		group = Hash("TOUCHMENU\\BACK_GROUP");
 	}
 	else if (area == kTouchArea_Left)
 	{
-		shown = (flags >> 1 & 1) != 0;
-		available = (flags >> 4 & 1) != 0;
+		shown = (flags & kGroup_LeftShown) != 0;
+		available = (flags & kGroup_LeftAvailable) != 0;
 		group = Hash("TOUCHMENU\\LEFT_GROUP");
 	}
 	else if (area == kTouchArea_Right)
 	{
-		shown = (flags >> 2 & 1) != 0;
-		available = (flags >> 5 & 1) != 0;
+		shown = (flags & kGroup_RightShown) != 0;
+		available = (flags & kGroup_RightAvailable) != 0;
 		group = Hash("TOUCHMENU\\RIGHT_GROUP");
 	}
 	else
@@ -519,7 +519,7 @@ void cMouseCursor::SetPosition(float x, float y, int reveal)
 		if (state != 0)
 		{
 			ToolSceneManager()->SetOverrideType(GetCurrentCursor().m_object,
-				static_cast<OverrideType>(ToolSceneManager()->GetOverrideType(GetCurrentCursor().m_object) | 2));
+				static_cast<OverrideType>(ToolSceneManager()->GetOverrideType(GetCurrentCursor().m_object) | OverrideType_Position));
 			state->m_x = x;
 			state->m_y = y;
 			if (m_showPending == 1 && reveal == 1)

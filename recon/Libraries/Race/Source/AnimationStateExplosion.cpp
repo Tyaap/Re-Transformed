@@ -39,24 +39,24 @@ int AnimationStateExplosion::SelectAnimToPlay()
 		return static_cast<int>(result);
 	}
 
-	const unsigned int flags = (m_pParams->m_request.m_all >> 4) & 0x1F;
-	if ((flags & 4) != 0)
+	const unsigned int direction = m_pParams->m_request.m_blastDirection;
+	if ((direction & eBlastDirection_Front) != 0)
 	{
 		result = g_ExplosionAnim_0C;
 	}
-	else if ((flags & 8) != 0)
+	else if ((direction & eBlastDirection_Rear) != 0)
 	{
 		result = g_ExplosionAnim_10;
 	}
-	else if ((flags & 1) != 0)
+	else if ((direction & eBlastDirection_Left) != 0)
 	{
 		result = g_ExplosionAnim_04;
 	}
-	else if ((flags & 2) != 0)
+	else if ((direction & eBlastDirection_Right) != 0)
 	{
 		result = g_ExplosionAnim_08;
 	}
-	else if ((flags & 0x10) != 0)
+	else if ((direction & eBlastDirection_Up) != 0)
 	{
 		result = g_ExplosionAnim_14;
 	}

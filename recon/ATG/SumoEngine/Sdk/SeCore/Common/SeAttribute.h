@@ -63,6 +63,12 @@ class SeNodeBase;
 class SeAttribute
 {
 public:
+	// m_stateFlags. Guessed: the name.
+	enum
+	{
+		kStateFlag_Closed = 1  // the tool starts with the group closed
+	};
+
 	virtual ~SeAttribute(); // 0x005022C0
 
 	SeAttribute* AddChildInternal(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510290

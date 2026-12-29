@@ -93,7 +93,7 @@ int RaceApp::OpenApplication()
 	SeApp::ms_pSingleton->CollectAllNodes();
 	SlInput::ms_uMasterPowerMask = SlInput::kPower_Default;
 	SlInput::RefreshPower();
-	SeWindowManager::GetDefaultWindow().Get()->m_flags |= 1;
+	SeWindowManager::GetDefaultWindow().Get()->m_bClearColourRGBA = 1;
 	GameStart(0);
 	if (GameManager::ms_pSE_RTTI_SINGLETON != 0)
 	{

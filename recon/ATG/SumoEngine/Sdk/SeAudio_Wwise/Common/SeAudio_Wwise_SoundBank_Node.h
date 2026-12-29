@@ -31,6 +31,14 @@ class SoundBankCallback;
 class SeAudio_Wwise_SoundBank_InstanceNode : public SeInstanceTransformNode
 {
 public:
+	// m_bankFlags. Guessed: the names.
+	enum
+	{
+		kBankFlag_Loaded = 1,
+		kBankFlag_LoadOnStart = 4,
+		kBankFlag_Prepare = 8
+	};
+
 	SE_RTTI* GetSE_RTTI() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;

@@ -115,16 +115,16 @@ void SlScenePSSMTask::Init(SlRenderContext& context, unsigned int size, unsigned
 	m_size = size;
 	// no colour writes for the deferred renderer
 	const unsigned int colourWrites = SlRenderer_IsDeferredShading() != 0 ? 0 : 0xF;
-	m_renderState.m_masks[1] |= 0x3C000;
+	m_renderState.m_masks[1] |= SlRenderStateMask1_ColourWriteMask;
 	m_renderState.m_bits2.m_colourWriteMask = 0;
-	m_renderState.m_masks[0] |= 0x30000000;
+	m_renderState.m_masks[0] |= SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	m_renderState.m_bits2.m_cullCounterClockwise = 0;
 	m_renderState.m_bits2.m_cullEnable = 0;
 	m_renderState.m_bits.m_colourWriteMask = colourWrites;
 	m_renderState.m_bits.m_cullCounterClockwise = 0;
 	m_renderState.m_bits.m_cullEnable = 1;
-	m_modelMask = 0x13;
-	m_renderTarget.m_depthFlags = 2;
+	m_modelMask = SlScenePass_Opaque | SlScenePass_AlphaTest | SlScenePass_ForceForward;
+	m_renderTarget.m_depthFlags = kDepthFlag_Write;
 	if (SlRenderer_IsDeferredShading() == 0)
 	{
 		m_clear.m_colour[2] = 1.0f;
@@ -462,8 +462,9 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	sampler.SetMipFilter(SlTextureFilter_Point);
 	sampler.SetDepthCompare(1);
 	SlRenderer_SetSamplerTexture(context, 7, &sampler, &m_shadowTexture);
-	context.m_vertexConstantsSet &= 0xFFFFFF7F;
-	context.m_pixelConstantsSet &= 0xFFFFFF7F;
+	const int kConstantsSlot = 7;
+	context.m_vertexConstantsSet &= ~(1u << kConstantsSlot);
+	context.m_pixelConstantsSet &= ~(1u << kConstantsSlot);
 }
 
 // A caster near the world: a model entity whose model has no skeleton bone set, is on this

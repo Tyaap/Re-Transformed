@@ -23,26 +23,26 @@ int SeInstanceTransformNode::OnCreatedObjectFromFile()
 	if (GetDefinitionPtr() != 0)
 	{
 		const SeDefinitionTransformNode* const definition = static_cast<const SeDefinitionTransformNode*>(m_pDefinition.Get());
-		if ((definition->m_transformFlags & 1) != 0)
+		if ((definition->m_transformFlags & kAnim_JointAnimated) != 0)
 		{
-			m_flags = (((m_flags ^ definition->m_transformFlags) & 0x7FE) ^ m_flags) | 1;
+			m_flags = (((m_flags ^ definition->m_transformFlags) & kAnim_JointMask) ^ m_flags) | 1;
 		}
-		else if ((m_flags & 1) != 0)
+		else if ((m_flags & kAnim_JointAnimated) != 0)
 		{
 			m_flags &= ~1u;
 		}
-		if ((definition->m_transformFlags & 0x800) != 0)
+		if ((definition->m_transformFlags & kAnim_VisibleAnimated) != 0)
 		{
-			m_flags = (((m_flags ^ definition->m_transformFlags) & 0x3FF000) ^ m_flags) | 0x800;
+			m_flags = (((m_flags ^ definition->m_transformFlags) & kAnim_VisibleChannelMask) ^ m_flags) | 0x800;
 		}
-		else if ((m_flags & 0x800) != 0)
+		else if ((m_flags & kAnim_VisibleAnimated) != 0)
 		{
-			m_flags &= ~0x800u;
+			m_flags &= ~kAnim_VisibleAnimated;
 		}
 	}
 	else
 	{
-		m_flags &= 0xFFFFF7FE;
+		m_flags &= ~(kAnim_JointAnimated | kAnim_VisibleAnimated);
 	}
 	m_pAnimator = 0;
 	return 1;
@@ -55,7 +55,7 @@ void SeDefinitionTransformNode::OnRegisterAttributes(SeAttribute* attributes, Se
 	attributes->AddChild("SeDefinitionTransformNodeFlags", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_inheritTransforms, 1, -1, -1, 0);
 	attributes->AddChild("Local", SeDataType(0x6000D, 0, 0x7FFFFFFF), &m_matrix, 1, -1, -1, 0);
 	SeAttribute* const results = attributes->AddChild("Results", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), this, -1, -1, -1, 0);
-	results->m_stateFlags |= 1;
+	results->m_stateFlags |= SeAttribute::kStateFlag_Closed;
 	results->AddChild("Local", SeDataType(0x5000D, 0, 0x7FFFFFFF), &m_matrix, 1, -1, -1, 0);
 }
 
@@ -71,7 +71,7 @@ void SeInstanceTransformNode::OnRegisterAttributes(SeAttribute* attributes, SeMe
 	attributes->AddChild("Local", SeDataType(0x6000D, 0, 0x7FFFFFFF), &m_local, 1, -1, -1, 0);
 	attributes->AddChild("World", SeDataType(0x6000D, 0, 0x7FFFFFFF), &m_world, 1, -1, -1, 0);
 	SeAttribute* const results = attributes->AddChild("Results", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), this, -1, -1, -1, 0);
-	results->m_stateFlags |= 1;
+	results->m_stateFlags |= SeAttribute::kStateFlag_Closed;
 	results->AddChild("Local", SeDataType(0x5000D, 0, 0x7FFFFFFF), &m_local, 1, -1, -1, 0);
 	results->AddChild("World", SeDataType(0x5000D, 0, 0x7FFFFFFF), &m_world, 1, -1, -1, 0);
 }

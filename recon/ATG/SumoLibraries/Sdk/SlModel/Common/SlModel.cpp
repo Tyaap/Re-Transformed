@@ -330,7 +330,7 @@ void __stdcall SlModel_DrawCullTree(const SlMeshCullTree& tree, SlRenderContext&
 	const SlVec absRow1 = Abs(SlVec(viewProjection.row[1]));
 	const SlVec absRow2 = Abs(SlVec(viewProjection.row[2]));
 	const SlVec zero = SlVec(g_SlVector4_Zero);
-	const SlMeshCullNode* stack[67];
+	const SlMeshCullNode* stack[64];
 	stack[0] = tree.m_pNodes;
 	int top = 0;
 	do
@@ -381,7 +381,7 @@ void __fastcall SlModel_DrawCullTreeList(SlRenderContext& context, const unsigne
 	unsigned short root = *roots++;
 	while (root != kNone)
 	{
-		unsigned short stack[66];
+		unsigned short stack[64];
 		stack[0] = root;
 		int top = 0;
 		do

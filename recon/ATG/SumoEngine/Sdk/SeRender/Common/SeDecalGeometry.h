@@ -63,6 +63,12 @@ inline void SlResPtr<SeDecalGeometry>::Release(SeDecalGeometry* resource)
 class SeDecalWordArray
 {
 public:
+	// m_flags. Guessed: the name.
+	enum
+	{
+		kFlag_Borrowed = 0x4000  // the data is not freed
+	};
+
 	SeDecalWordArray()
 	{
 		m_count = 0;
@@ -75,7 +81,7 @@ public:
 
 	~SeDecalWordArray()
 	{
-		if (m_pData != 0 && (m_flags & 0x4000) == 0)
+		if (m_pData != 0 && (m_flags & kFlag_Borrowed) == 0)
 		{
 			delete[] m_pData;
 		}

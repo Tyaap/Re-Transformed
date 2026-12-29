@@ -979,7 +979,7 @@ void JumboMapSceneTaskMini::Process(SlRenderContext& context, SlSceneManager*)
 
 void JumboMapSceneTask::Create(SlRenderContext& context)
 {
-	m_renderState.m_masks[0] |= 0x2C000000;
+	m_renderState.m_masks[0] |= SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable;
 	m_renderState.m_bits.m_depthEnable = 0;
 	m_renderState.m_bits2.m_depthEnable = 0;
 	m_renderState.m_bits.m_depthWriteEnable = 0;
