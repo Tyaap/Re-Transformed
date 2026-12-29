@@ -56,7 +56,7 @@ void SlScenePassThroughTask::Process(SlRenderContext& context, SlSceneManager*)
 	m_material->UnlockConstants(0);
 	m_material->Set(context, 0, 0);
 	SlRenderState state;
-	state.m_masks[0] = 0x3C000000;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	state.m_bits.m_depthEnable = 0;
 	state.m_bits2.m_depthEnable = 0;
 	state.m_bits.m_depthWriteEnable = 0;
@@ -67,8 +67,8 @@ void SlScenePassThroughTask::Process(SlRenderContext& context, SlSceneManager*)
 	state.m_bits2.m_cullEnable = 0;
 	if (m_blend != 0)
 	{
-		state.m_masks[0] = 0x3C000FFF;
-		state.m_bits.m_blendEnable = 1;
+		state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+		state.m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 		state.m_bits2.m_blendEnable = 0;
 		state.m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;
 		state.m_bits2.m_srcBlend = 0;

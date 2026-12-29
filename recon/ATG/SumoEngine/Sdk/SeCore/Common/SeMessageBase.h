@@ -9,6 +9,13 @@ class SeNodeBase;
 class SeMessageBase
 {
 public:
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kMessage_Queued = 1,  // waits in the queue though it is due
+		kMessage_FromHeap = 2  // made by AllocMessage
+	};
+
 	virtual ~SeMessageBase() { m_name.Clear(); m_parameter.Clear(); } // 0x00451EE0
 	virtual void Send(); // 0x0050CB30
 

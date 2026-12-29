@@ -1,4 +1,5 @@
 #include "GameEffectBoost.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "GameEffectDriftBoostParticles.h"
 #include "SeCore/Common/SePtrBase.h"
 #include "Libraries/Race/Source/GameEffectSlipstream.h"
@@ -186,18 +187,18 @@ void GameEffectBoost::InitForViewport()
 	}
 	if (m_car.m_slipstream.Get() != 0)
 	{
-		const unsigned int mask = m_pRacer->m_renderMask | 1;
-		m_car.m_slipstream->ModifyRenderMask(~mask & 0x3F, mask, 1);
+		const unsigned int mask = m_pRacer->m_renderMask | SlSceneLayer_View0;
+		m_car.m_slipstream->ModifyRenderMask(~mask & SlSceneLayer_Views, mask, 1);
 	}
 	if (m_plane.m_slipstream.Get() != 0)
 	{
-		const unsigned int mask = m_pRacer->m_renderMask | 1;
-		m_plane.m_slipstream->ModifyRenderMask(~mask & 0x3F, mask, 1);
+		const unsigned int mask = m_pRacer->m_renderMask | SlSceneLayer_View0;
+		m_plane.m_slipstream->ModifyRenderMask(~mask & SlSceneLayer_Views, mask, 1);
 	}
 	if (m_boat.m_slipstream.Get() != 0)
 	{
-		const unsigned int mask = m_pRacer->m_renderMask | 1;
-		m_boat.m_slipstream->ModifyRenderMask(~mask & 0x3F, mask, 1);
+		const unsigned int mask = m_pRacer->m_renderMask | SlSceneLayer_View0;
+		m_boat.m_slipstream->ModifyRenderMask(~mask & SlSceneLayer_Views, mask, 1);
 	}
 }
 

@@ -80,6 +80,62 @@ struct SlRenderStateBlendBits
 	unsigned int m_otherStates : 6;         // bits 26-31 (single-bit states)
 };
 
+// The bits of each field in the words of a render state block (SlRenderState::m_masks; the fields are SlRenderStateBits).
+// Guessed: the names.
+enum SlRenderStateMask0
+{
+	SlRenderStateMask0_BlendEnable = 0xF,
+	SlRenderStateMask0_SrcBlend = 0xF0,
+	SlRenderStateMask0_DestBlend = 0xF00,
+	SlRenderStateMask0_BlendOp = 0x7000,
+	SlRenderStateMask0_SrcBlendAlpha = 0x78000,
+	SlRenderStateMask0_DestBlendAlpha = 0x780000,
+	SlRenderStateMask0_BlendOpAlpha = 0x3800000,
+	SlRenderStateMask0_DepthEnable = 0x4000000,
+	SlRenderStateMask0_DepthWriteEnable = 0x8000000,
+	SlRenderStateMask0_CullCounterClockwise = 0x10000000,
+	SlRenderStateMask0_CullEnable = 0x20000000,
+	SlRenderStateMask0_AlphaTestEnable = 0x40000000,
+	SlRenderStateMask0_Blend = 0x7FFF,  // the colour blend
+	SlRenderStateMask0_BlendSeparate = 0x3FFFFFF  // the colour and the alpha blend
+};
+
+enum SlRenderStateMask1
+{
+	SlRenderStateMask1_AlphaRef = 0xFF,
+	SlRenderStateMask1_AlphaFunc = 0x700,
+	SlRenderStateMask1_DepthFunc = 0x3800,
+	SlRenderStateMask1_ColourWriteMask = 0x3C000,
+	SlRenderStateMask1_ColourWriteMask1 = 0x3C0000,
+	SlRenderStateMask1_ColourWriteMask2 = 0x3C00000,
+	SlRenderStateMask1_ColourWriteMask3 = 0x3C000000,
+	SlRenderStateMask1_FillMode = 0xC0000000,
+	SlRenderStateMask1_ColourWriteMasks = 0x3FFFC000  // all four targets
+};
+
+enum SlRenderStateMask2
+{
+	SlRenderStateMask2_StencilEnable = 0x1,
+	SlRenderStateMask2_StencilMask = 0x1FE,
+	SlRenderStateMask2_StencilRef = 0x1FE00,
+	SlRenderStateMask2_StencilWriteMask = 0x1FE0000,
+	SlRenderStateMask2_StencilFunc = 0xE000000,
+	SlRenderStateMask2_StencilFail = 0x70000000
+};
+
+enum SlRenderStateMask3
+{
+	SlRenderStateMask3_StencilDepthFail = 0x7,
+	SlRenderStateMask3_StencilPass = 0x38
+};
+
+// The bits of m_blendEnable: probably one per render target like the four colour write masks; D3D9 has one enable for all and
+// only the first is read. Guessed: the name.
+enum SlRenderStateBlendEnable
+{
+	SlRenderStateBlendEnable_Target0 = 1
+};
+
 // The four words of a render state block with every state SlRenderStateManager_Platform
 // applies from them:
 // word 0 the blend, depth, cull and alpha test enables, word 1 the alpha reference and the

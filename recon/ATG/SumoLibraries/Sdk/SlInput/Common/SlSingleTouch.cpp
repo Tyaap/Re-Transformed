@@ -14,12 +14,6 @@
 #include <math.h>
 #include <windows.h>
 
-namespace
-{
-	const unsigned char kTouch_Down = 0x2;
-	const unsigned char kTouch_Claimed = 0x10;
-}
-
 void SlSingleTouchTracker::Reset()
 {
 	m_startX = 0.0f;

@@ -128,11 +128,11 @@ TrackInfo* cSingleRaceTrackSelect::GetSelectedTrack()
 	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const gp = gps[m_uiSelectedSR];
 	// (the grand prix lists the first seaside hill; the single race one is the second)
-	if (static_cast<unsigned int>(gp->m_events[m_uiSelectedSRTrack].m_track) == Hash("seasidehill"))
+	if (gp->m_events[m_uiSelectedSRTrack].m_track == Hash("seasidehill"))
 	{
 		gp->m_events[m_uiSelectedSRTrack].m_track = static_cast<int>(Hash("seasidehill2"));
 	}
-	return GameDatabase::GetTrack(static_cast<unsigned int>(gp->m_events[m_uiSelectedSRTrack].m_track));
+	return GameDatabase::GetTrack(gp->m_events[m_uiSelectedSRTrack].m_track);
 }
 
 // hides the info and time attack objects, the track options 5 to 8 and the track icons 1 to 4
@@ -161,11 +161,11 @@ int cSingleRaceTrackSelect::IsTrackSelectable(unsigned int gp, unsigned int trac
 	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const cup = gps[gp];
 	const unsigned int index = track;
-	if (static_cast<unsigned int>(cup->m_events[index].m_track) == Hash("seasidehill"))
+	if (cup->m_events[index].m_track == Hash("seasidehill"))
 	{
 		cup->m_events[index].m_track = static_cast<int>(Hash("seasidehill2"));
 	}
-	TrackInfo* const record = GameDatabase::GetTrack(static_cast<unsigned int>(cup->m_events[index].m_track));
+	TrackInfo* const record = GameDatabase::GetTrack(cup->m_events[index].m_track);
 	if (record == 0)
 	{
 		return 0;
@@ -218,11 +218,11 @@ void cSingleRaceTrackSelect::OverrideTrackTextures(bool gpScene)
 			sprintf_s(name, sizeof(name), iconFormat, cell);
 			if (mirrored)
 			{
-				ToolSceneManager()->SetNewTexture(Hash(name), static_cast<unsigned int>(track->m_dLCTrackImageMirrorHash));
+				ToolSceneManager()->SetNewTexture(Hash(name), track->m_dLCTrackImageMirrorHash);
 			}
 			else
 			{
-				ToolSceneManager()->SetNewTexture(Hash(name), static_cast<unsigned int>(track->m_trackImageHash));
+				ToolSceneManager()->SetNewTexture(Hash(name), track->m_trackImageHash);
 			}
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);

@@ -1,4 +1,5 @@
 #include "VehicleModel.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
 #include "SlPhysics/Common/Car/CarTyreMarks.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -477,7 +478,7 @@ static SlSimdMath::SlVector4 GetWheelPosFromRay(SlCollisionRayGroup& group, cons
 	unsigned int found = 0xFFFFFFFF;
 	for (unsigned int k = 0; k < ray.m_numHits; ++k)
 	{
-		if ((ray.m_pResults[k].m_material[0] & 1) != 0)
+		if ((ray.m_pResults[k].m_material[0] & CollisionMaterial_Ground) != 0)
 		{
 			found = k;
 			break;
@@ -668,7 +669,7 @@ void VehicleModel::UpdateSkidMarks(float dt, int tip)
 			unsigned int found = 0xFFFFFFFF;
 			for (unsigned int k = 0; k < m_rayGroup.m_rays[record.m_ray].m_numHits; ++k)
 			{
-				if ((m_rayGroup.m_rays[record.m_ray].m_pResults[k].m_material[0] & 1) != 0)
+				if ((m_rayGroup.m_rays[record.m_ray].m_pResults[k].m_material[0] & CollisionMaterial_Ground) != 0)
 				{
 					found = k;
 					break;
@@ -759,7 +760,7 @@ SeInstanceTransformNode* VehicleModel_FindFlaggedTransformParent(SePtr<SeGraphNo
 			continue;
 		}
 		found = static_cast<SeInstanceTransformNode*>(parent.Get());
-		if ((found->m_flags & 1) != 0)
+		if ((found->m_flags & SeInstanceTransformNode::kAnim_JointAnimated) != 0)
 		{
 			break;
 		}
@@ -949,15 +950,15 @@ void VehicleModel::UpdateWheelTurn(float dt)
 			slipSide += physicsWheel->m_zeroSlipAngle;
 			camber += physicsWheel->m_camber;
 			float scale = 1.0f;
-			if ((flags & 0x2000) != 0 || GameDatabase::m_pRacerParams->m_bumpySurfaces.m_light.m_force != 0)
+			if ((flags & CollisionMaterial_BumpyLight) != 0 || GameDatabase::m_pRacerParams->m_bumpySurfaces.m_light.m_force != 0)
 			{
 				scale = GameDatabase::m_pRacerParams->m_bumpySurfaces.m_light.m_wheelVisualMul;
 			}
-			if ((flags & 0x4000) != 0 || GameDatabase::m_pRacerParams->m_bumpySurfaces.m_medium.m_force != 0)
+			if ((flags & CollisionMaterial_BumpyMedium) != 0 || GameDatabase::m_pRacerParams->m_bumpySurfaces.m_medium.m_force != 0)
 			{
 				scale = GameDatabase::m_pRacerParams->m_bumpySurfaces.m_medium.m_wheelVisualMul;
 			}
-			if ((flags & 0x8000) != 0 || GameDatabase::m_pRacerParams->m_bumpySurfaces.m_heavy.m_force != 0)
+			if ((flags & CollisionMaterial_BumpyHeavy) != 0 || GameDatabase::m_pRacerParams->m_bumpySurfaces.m_heavy.m_force != 0)
 			{
 				scale = GameDatabase::m_pRacerParams->m_bumpySurfaces.m_heavy.m_wheelVisualMul;
 			}

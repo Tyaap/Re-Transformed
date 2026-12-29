@@ -571,7 +571,7 @@ void Race_GameTypePursuit::InstanceBarrier(SlSimdMath::SlVector4& position, SlSi
 			collision->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 			SeNodeBase* const active = m_gates[index].m_pCollisionNode.Get();
 			active->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
-			m_gates[index].m_pCollisionNode.Get()->m_flags |= 8;
+			m_gates[index].m_pCollisionNode.Get()->m_flags |= TriggerPhantomInstanceNode::kFlag_Weapon;
 			m_gates[index].m_animation.StopAnimation();
 			m_gates[index].m_animation.PlayAnimation(0, false);
 			m_gates[index].m_animation.PlayAnimation(1, true);

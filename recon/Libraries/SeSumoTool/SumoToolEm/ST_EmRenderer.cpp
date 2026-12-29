@@ -252,8 +252,8 @@ void SiffRendererEmMaterialData::CreateMaterial(SlRenderContext& context) const
 	values.m_blendOpAlpha = SlBlendOp_Add;
 	values.m_colourWriteMask = m_colourWriteMask;
 	values.m_cullEnable = 0;
-	state.m_masks[0] = 0x6FFFFFFF;
-	state.m_masks[1] = 0x3FFFF;
+	state.m_masks[0] = SlRenderStateMask0_BlendSeparate | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable | SlRenderStateMask0_AlphaTestEnable;
+	state.m_masks[1] = SlRenderStateMask1_AlphaRef | SlRenderStateMask1_AlphaFunc | SlRenderStateMask1_DepthFunc | SlRenderStateMask1_ColourWriteMask;
 	state.m_masks[2] = 0;
 	state.m_masks[3] = 0;
 	SlRenderStateBits& values2 = state.m_bits2;

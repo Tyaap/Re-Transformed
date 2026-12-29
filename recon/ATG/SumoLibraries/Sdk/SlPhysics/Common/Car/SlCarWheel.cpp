@@ -348,14 +348,14 @@ void CarWheel::CalcInputTorques(float dt)
 	m_brakeTorque = brakeTorque;
 	float brake = step * brakeTorque;
 	const float handbrake = m_handbrake * setup->m_mFHandbrakeTorque;
-	m_contactFlags &= ~8u;
+	m_contactFlags &= ~kContact_BrakeLocked;
 	m_handbrakeTorque = handbrake;
 	const float handbrakeChange = handbrake * step;
 	const float driveChange = m_driveTorque * step;
 	if (m_forwardSpeed >= 4.0f || m_forwardSpeed <= -4.0f)
 	{
 		const bool reversing = m_forwardSpeed < 0.0f;
-		if ((m_contactFlags & 1) != 0)
+		if ((m_contactFlags & kContact_OnGround) != 0)
 		{
 			float room;
 			if (reversing)
@@ -369,7 +369,7 @@ void CarWheel::CalcInputTorques(float dt)
 			room = room > 0.0f ? room : 0.0f;
 			if (room < brake)
 			{
-				m_contactFlags |= 8;
+				m_contactFlags |= kContact_BrakeLocked;
 				brake = room;
 			}
 		}

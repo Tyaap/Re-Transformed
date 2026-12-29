@@ -1,4 +1,5 @@
 #include "RacerCollisionResponseBoat.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "Libraries/Race/Source/RacerParams.h"
 #include "SlMaths/Common/SlMathUtils.h"
 #include "SlPhysics/Common/SlBodyClass.h"
@@ -179,7 +180,7 @@ void RacerCollisionResponseBoat::Process(SlCollisionResult* result, SlBody* body
 			{
 				LimitJumpReaction(point, body, step);
 			}
-			if ((point->m_material[0] & 1) != 0 && boat->m_barrelRoll.m_performingStunt != 0)
+			if ((point->m_material[0] & CollisionMaterial_Ground) != 0 && boat->m_barrelRoll.m_performingStunt != 0)
 			{
 				Racer* const racer = RaceHandler::GetCarWithPhysicsBody(body);
 				if (racer != 0)

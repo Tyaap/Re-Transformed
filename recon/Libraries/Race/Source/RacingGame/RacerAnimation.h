@@ -28,7 +28,9 @@ public:
 		kReaction_Dizzy = 1,
 		kReaction_Electrocuted = 2,
 		kReaction_Sleepy = 3,
-		kReaction_Dancing = 4
+		kReaction_Dancing = 4,
+		kReaction_Reversing = 5,  // braking while going backwards
+		kReaction_Mask = 7
 	};
 
 	virtual ~RacerAnimation(); // 0x008B5930

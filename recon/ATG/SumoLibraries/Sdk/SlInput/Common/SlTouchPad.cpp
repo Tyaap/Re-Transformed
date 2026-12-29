@@ -305,24 +305,24 @@ void SlMouseTouchPad::FillInXFormConfig(float* rects) const
 // in both the raw x and y (and the start ones).
 void SlMouseTouchPad::UpdateTouchDatabase()
 {
-	m_record.m_touch.m_flags &= 0xFE;
+	m_record.m_touch.m_flags &= ~kTouch_New;
 	m_lastRecord.m_id = 0;
 	memset(m_eventCounts, 0, sizeof(m_eventCounts));
 	if (m_record.m_state == kTouch_Began)
 	{
-		m_record.m_touch.m_flags |= 4;
+		m_record.m_touch.m_flags |= kTouch_WasDown;
 		m_record.m_state = kTouch_Held;
 	}
 	else if (m_record.m_state == kTouch_Ending)
 	{
 		m_events[kList_Ended][m_eventCounts[kList_Ended]++] = m_record.m_id;
-		m_record.m_touch.m_flags &= 0xF0;
+		m_record.m_touch.m_flags &= ~kTouch_PadBits;
 		m_record.m_state = kTouch_None;
 		memcpy(&m_lastRecord, &m_record, sizeof(SlTouchRecord));
-		m_record.m_id += 0x10;
-		if ((m_record.m_id & 0xFFF0) == 0)
+		m_record.m_id += kTouchId_CountStep;
+		if ((m_record.m_id & kTouchId_CountMask) == 0)
 		{
-			m_record.m_id += 0x10;
+			m_record.m_id += kTouchId_CountStep;
 		}
 		m_touchId = 0;
 	}
@@ -333,13 +333,13 @@ void SlMouseTouchPad::UpdateTouchDatabase()
 		if (id != 0)
 		{
 			m_events[kList_Ended][m_eventCounts[kList_Ended]++] = id;
-			m_record.m_touch.m_flags &= 0xF0;
+			m_record.m_touch.m_flags &= ~kTouch_PadBits;
 			m_record.m_state = kTouch_None;
 			memcpy(&m_lastRecord, &m_record, sizeof(SlTouchRecord));
-			m_record.m_id += 0x10;
-			if ((m_record.m_id & 0xFFF0) == 0)
+			m_record.m_id += kTouchId_CountStep;
+			if ((m_record.m_id & kTouchId_CountMask) == 0)
 			{
-				m_record.m_id += 0x10;
+				m_record.m_id += kTouchId_CountStep;
 			}
 			m_touchId = 0;
 		}
@@ -366,7 +366,7 @@ void SlMouseTouchPad::UpdateTouchDatabase()
 				m_record.m_x = m_cursorX;
 				m_record.m_y = m_cursorY;
 				Transform(&m_record.m_touch.m_x, m_cursorX, m_cursorY);
-				m_record.m_touch.m_flags &= 0xF7;
+				m_record.m_touch.m_flags &= ~kTouch_Moved;
 				m_record.m_touch.m_touchState = 0;
 			}
 		}
@@ -393,7 +393,7 @@ void SlMouseTouchPad::UpdateTouchDatabase()
 				m_record.m_startY = y;
 				m_record.m_touch.m_frame = m_frame;
 				m_record.m_touch.m_heldSeconds = 0.0f;
-				m_record.m_touch.m_flags = 3;
+				m_record.m_touch.m_flags = kTouch_New | kTouch_Down;
 				Transform(&m_record.m_touch.m_x, m_cursorX, m_cursorY);
 				m_record.m_touch.m_startX = m_record.m_touch.m_x;
 				m_record.m_touch.m_startY = m_record.m_touch.m_y;
@@ -448,10 +448,10 @@ void SlMouseTouchPad::ClearAllTouches(int keep)
 		}
 		else
 		{
-			m_record.m_id += 0x10;
-			if ((m_record.m_id & 0xFFF0) == 0)
+			m_record.m_id += kTouchId_CountStep;
+			if ((m_record.m_id & kTouchId_CountMask) == 0)
 			{
-				m_record.m_id += 0x10;
+				m_record.m_id += kTouchId_CountStep;
 			}
 			m_record.m_touch.m_flags = 0;
 			m_record.m_state = kTouch_None;
@@ -476,10 +476,10 @@ void SlMouseTouchPad::ClearTouch(short id, int cancel)
 		}
 		else
 		{
-			m_record.m_id += 0x10;
-			if ((m_record.m_id & 0xFFF0) == 0)
+			m_record.m_id += kTouchId_CountStep;
+			if ((m_record.m_id & kTouchId_CountMask) == 0)
 			{
-				m_record.m_id += 0x10;
+				m_record.m_id += kTouchId_CountStep;
 			}
 			m_record.m_touch.m_flags = 0;
 			m_record.m_state = kTouch_None;
@@ -506,7 +506,7 @@ SlMouseTouchPad::SlMouseTouchPad()
 	m_touching = 0;
 	m_skipPress = 1;
 	m_buttonDown = 0;
-	m_record.m_id = 0x10;
+	m_record.m_id = kTouchId_CountStep;
 	m_record.m_state = kTouch_None;
 	m_lastRecord.m_state = kTouch_None;
 	SetTransform(0.0f, 0.0f, g_SlMouseTouchPad_width, g_SlMouseTouchPad_height, 0);

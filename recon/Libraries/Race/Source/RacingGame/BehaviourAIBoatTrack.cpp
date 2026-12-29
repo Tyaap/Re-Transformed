@@ -1,5 +1,6 @@
 #include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/AIProfileTypes.h"
+#include "Libraries/Race/Source/BehaviourAITrackZone.h"
 #include "BehaviourAIBoatBase.h"
 #include "BehaviourAIBoatTrack.h"
 #include "Libraries/Race/Source/BehaviourBase.h"
@@ -453,7 +454,7 @@ void BehaviourAIBoatTrack::UpdateSteeringTarget()
 		location.m_across = m_trackSide;
 		location.LocalToWorldSurface();
 		m_rejoinTracker.m_location = location;
-		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_Rejoin, 2.0f, 0.0f, 200.0f, 0x1144, -200.0f);
+		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_Rejoin, 2.0f, 0.0f, 200.0f, NavObjectInfo::kFlag_InstancePlain | NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level4, -200.0f);
 		m_rejoinTracker.UpdatePosition(m_rejoinTracker.GetWorldPos(), 1);
 		m_rejoinTracker.m_navObjectInfo.m_objectMask = 1 << m_pRacer->m_index;
 		m_navCluster.m_typeMasks[eNavObjectType_Rejoin] = 1 << m_pRacer->m_index;
@@ -467,7 +468,7 @@ void BehaviourAIBoatTrack::UpdateSteeringTarget()
 	}
 	else
 	{
-		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_None, 2.0f, 10.0f, 200.0f, 0x102, 0.0f);
+		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_None, 2.0f, 10.0f, 200.0f, NavObjectInfo::kKind_Static | NavObjectInfo::kFlag_Inactive, 0.0f);
 		m_navCluster.m_typeMasks[eNavObjectType_Rejoin] = 0xFFFFFFFF;
 		const float gap = m_nextB - m_lineOffset;
 		if (gap < 0.0f)
@@ -593,7 +594,7 @@ void BehaviourAIBoatTrack::UpdateSteeringTarget()
 
 void BehaviourAIBoatTrack::UpdateSteering()
 {
-	m_navCluster.m_searchMask |= 0xB4;
+	m_navCluster.m_searchMask |= NavObjectCluster::kSearch_SkipCarPods | NavObjectCluster::kSearch_SkipPlanePods | NavObjectCluster::kSearch_SkipCarOnly | NavObjectCluster::kSearch_SkipPlaneOnly;
 	if (m_driftState != AIDriftState_Start && m_driftState != AIDriftState_TurnIn)
 	{
 		if (m_pRacer->IsHoldingDrift() == 0)
@@ -630,18 +631,18 @@ void BehaviourAIBoatTrack::OnMsg(Message* message)
 		// a speed zone: its limit and flags
 		m_speedLimit = message->m_payloadFloat;
 		const unsigned int zoneFlags = message->m_payload[1];
-		m_fullThrottle = zoneFlags & 1;
-		const unsigned int noOvertake = (message->m_payload[1] >> 5) & 1;
+		m_fullThrottle = zoneFlags & AIZoneFlag_Boost;
+		const unsigned int noOvertake = (message->m_payload[1] & AIZoneFlag_NoOvertake) != 0;
 		m_noOvertake = noOvertake;
 		m_noOvertakeLatched = noOvertake;
-		m_canDrift = (message->m_payload[1] >> 1) & 1;
+		m_canDrift = (message->m_payload[1] & AIZoneFlag_CanDrift) != 0;
 		if (m_noOvertake != 0)
 		{
-			m_navCluster.m_searchMask |= 0x40;
+			m_navCluster.m_searchMask |= NavObjectCluster::kSearch_SkipBoatOnly;
 		}
 		else
 		{
-			m_navCluster.m_searchMask &= 0xFFFFFFBF;
+			m_navCluster.m_searchMask &= ~NavObjectCluster::kSearch_SkipBoatOnly;
 		}
 		break;
 	}

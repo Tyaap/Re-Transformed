@@ -26,14 +26,13 @@ namespace
 	}
 }
 
-// lookup tables of D3D enum values for the packed fields
-unsigned int g_RenderStateTableA[10] = {
-	1u, 2u, 3u, 4u, 5u, 6u, 9u, 10u,
-	7u, 8u
-};  // 0x00BC12D8
+// the blend factor fields (SlBlendFactor) -> D3DBLEND
+unsigned int g_RenderStateTableA[10] = { D3DBLEND_ZERO, D3DBLEND_ONE, D3DBLEND_SRCCOLOR, D3DBLEND_INVSRCCOLOR, D3DBLEND_SRCALPHA, D3DBLEND_INVSRCALPHA,
+	D3DBLEND_DESTCOLOR, D3DBLEND_INVDESTCOLOR, D3DBLEND_DESTALPHA, D3DBLEND_INVDESTALPHA };  // 0x00BC12D8
 // the blend operation field (3 bits) -> D3DBLENDOP
 unsigned int g_RenderStateTableB[5] = { D3DBLENDOP_ADD, D3DBLENDOP_SUBTRACT, D3DBLENDOP_MIN, D3DBLENDOP_MAX, D3DBLENDOP_REVSUBTRACT };  // 0x00BC0C1C
-unsigned int g_RenderStateTableC[4] = { 1, 1, 2, 3 };  // 0x00BC1300
+// the cull enable and counter-clockwise bits -> D3DCULL
+unsigned int g_RenderStateTableC[4] = { D3DCULL_NONE, D3DCULL_NONE, D3DCULL_CW, D3DCULL_CCW };  // 0x00BC1300
 
 // not in the original: the states that a disabled switch makes moot (the blend factors and operations without
 // blending, the alpha function and reference without the alpha test, the stencil function, operations, masks and
@@ -112,121 +111,121 @@ void SlRenderStateManager_Platform::SetState(SlRenderContext& context, SlRenderS
 
 void SlRenderStateManager_Platform::SetHighFrequencyStateBlock(SlRenderContext& context, SlRenderStateBlock& block, SlRenderStateBlock& changedBlock)
 {
-	if ((changedBlock.m_values[0] & 1) != 0)
+	if ((changedBlock.m_bits.m_blendEnable & SlRenderStateBlendEnable_Target0) != 0)
 	{
-		Apply(context, D3DRS_ALPHABLENDENABLE, block.m_values[0] & 1);
+		Apply(context, D3DRS_ALPHABLENDENABLE, block.m_bits.m_blendEnable & SlRenderStateBlendEnable_Target0);
 	}
-	if ((changedBlock.m_values[0] & 0xF0) != 0)
+	if (changedBlock.m_bits.m_srcBlend != 0)
 	{
-		Apply(context, D3DRS_SRCBLEND, g_RenderStateTableA[block.m_values[0] >> 4 & 0xF]);
+		Apply(context, D3DRS_SRCBLEND, g_RenderStateTableA[block.m_bits.m_srcBlend]);
 	}
-	if ((changedBlock.m_values[0] & 0xF00) != 0)
+	if (changedBlock.m_bits.m_destBlend != 0)
 	{
-		Apply(context, D3DRS_DESTBLEND, g_RenderStateTableA[block.m_values[0] >> 8 & 0xF]);
+		Apply(context, D3DRS_DESTBLEND, g_RenderStateTableA[block.m_bits.m_destBlend]);
 	}
-	if ((changedBlock.m_values[0] & 0x7000) != 0)
+	if (changedBlock.m_bits.m_blendOp != 0)
 	{
-		Apply(context, D3DRS_BLENDOP, g_RenderStateTableB[block.m_values[0] >> 12 & 7]);
+		Apply(context, D3DRS_BLENDOP, g_RenderStateTableB[block.m_bits.m_blendOp]);
 	}
-	if ((changedBlock.m_values[0] & 0x78000) != 0)
+	if (changedBlock.m_bits.m_srcBlendAlpha != 0)
 	{
-		Apply(context, D3DRS_SRCBLENDALPHA, g_RenderStateTableA[block.m_values[0] >> 15 & 0xF]);
+		Apply(context, D3DRS_SRCBLENDALPHA, g_RenderStateTableA[block.m_bits.m_srcBlendAlpha]);
 	}
-	if ((changedBlock.m_values[0] & 0x780000) != 0)
+	if (changedBlock.m_bits.m_destBlendAlpha != 0)
 	{
-		Apply(context, D3DRS_DESTBLENDALPHA, g_RenderStateTableA[block.m_values[0] >> 19 & 0xF]);
+		Apply(context, D3DRS_DESTBLENDALPHA, g_RenderStateTableA[block.m_bits.m_destBlendAlpha]);
 	}
-	if ((changedBlock.m_values[0] & 0x3800000) != 0)
+	if (changedBlock.m_bits.m_blendOpAlpha != 0)
 	{
-		Apply(context, D3DRS_BLENDOPALPHA, g_RenderStateTableB[block.m_values[0] >> 23 & 7]);
+		Apply(context, D3DRS_BLENDOPALPHA, g_RenderStateTableB[block.m_bits.m_blendOpAlpha]);
 	}
-	if ((changedBlock.m_values[0] & 0x4000000) != 0)
+	if (changedBlock.m_bits.m_depthEnable != 0)
 	{
-		Apply(context, D3DRS_ZENABLE, block.m_values[0] >> 26 & 1);
+		Apply(context, D3DRS_ZENABLE, block.m_bits.m_depthEnable);
 	}
-	if ((changedBlock.m_values[0] & 0x8000000) != 0)
+	if (changedBlock.m_bits.m_depthWriteEnable != 0)
 	{
-		Apply(context, D3DRS_ZWRITEENABLE, block.m_values[0] >> 27 & 1);
+		Apply(context, D3DRS_ZWRITEENABLE, block.m_bits.m_depthWriteEnable);
 	}
-	if ((((changedBlock.m_values[0] >> 1) | changedBlock.m_values[0]) & 0x10000000) != 0)
+	if ((changedBlock.m_bits.m_cullEnable | changedBlock.m_bits.m_cullCounterClockwise) != 0)
 	{
-		Apply(context, D3DRS_CULLMODE, g_RenderStateTableC[((block.m_values[0] >> 29 & 1) * 2) | block.m_values[0] >> 28 & 1]);
+		Apply(context, D3DRS_CULLMODE, g_RenderStateTableC[(block.m_bits.m_cullEnable * 2) | block.m_bits.m_cullCounterClockwise]);
 	}
-	if ((changedBlock.m_values[0] & 0x40000000) != 0)
+	if (changedBlock.m_bits.m_alphaTestEnable != 0)
 	{
-		Apply(context, D3DRS_ALPHATESTENABLE, block.m_values[0] >> 30 & 1);
+		Apply(context, D3DRS_ALPHATESTENABLE, block.m_bits.m_alphaTestEnable);
 	}
-	if (static_cast<unsigned char>(changedBlock.m_values[1]) != 0)
+	if (changedBlock.m_bits.m_alphaRef != 0)
 	{
-		Apply(context, D3DRS_ALPHAREF, static_cast<unsigned int>(static_cast<unsigned char>(block.m_values[1])));
+		Apply(context, D3DRS_ALPHAREF, block.m_bits.m_alphaRef);
 	}
 }
 
 void SlRenderStateManager_Platform::SetMidFrequencyStateBlock(SlRenderContext& context, SlRenderStateBlock& block, SlRenderStateBlock& changedBlock)
 {
-	if ((changedBlock.m_values[1] & 0x3C000) != 0)
+	if (changedBlock.m_bits.m_colourWriteMask != 0)
 	{
-		Apply(context, D3DRS_COLORWRITEENABLE, block.m_values[1] >> 14 & 0xF);
+		Apply(context, D3DRS_COLORWRITEENABLE, block.m_bits.m_colourWriteMask);
 	}
-	if ((changedBlock.m_values[1] & 0x3C0000) != 0)
+	if (changedBlock.m_bits.m_colourWriteMask1 != 0)
 	{
-		Apply(context, D3DRS_COLORWRITEENABLE1, block.m_values[1] >> 18 & 0xF);
+		Apply(context, D3DRS_COLORWRITEENABLE1, block.m_bits.m_colourWriteMask1);
 	}
-	if ((changedBlock.m_values[1] & 0x3C00000) != 0)
+	if (changedBlock.m_bits.m_colourWriteMask2 != 0)
 	{
-		Apply(context, D3DRS_COLORWRITEENABLE2, block.m_values[1] >> 22 & 0xF);
+		Apply(context, D3DRS_COLORWRITEENABLE2, block.m_bits.m_colourWriteMask2);
 	}
-	if ((changedBlock.m_values[1] & 0x3C000000) != 0)
+	if (changedBlock.m_bits.m_colourWriteMask3 != 0)
 	{
-		Apply(context, D3DRS_COLORWRITEENABLE3, block.m_values[1] >> 26 & 0xF);
+		Apply(context, D3DRS_COLORWRITEENABLE3, block.m_bits.m_colourWriteMask3);
 	}
-	if ((changedBlock.m_values[1] & 0x700) != 0)
+	if (changedBlock.m_bits.m_alphaFunc != 0)
 	{
-		Apply(context, D3DRS_ALPHAFUNC, (block.m_values[1] >> 8 & 7) + 1);
+		Apply(context, D3DRS_ALPHAFUNC, block.m_bits.m_alphaFunc + 1);
 	}
-	if ((changedBlock.m_values[1] & 0x3800) != 0)
+	if (changedBlock.m_bits.m_depthFunc != 0)
 	{
-		Apply(context, D3DRS_ZFUNC, (block.m_values[1] >> 11 & 7) + 1);
+		Apply(context, D3DRS_ZFUNC, block.m_bits.m_depthFunc + 1);
 	}
-	if ((changedBlock.m_values[1] & 0xC0000000) != 0)
+	if (changedBlock.m_bits.m_fillMode != 0)
 	{
-		Apply(context, D3DRS_FILLMODE, (block.m_values[1] >> 30) + 1);
+		Apply(context, D3DRS_FILLMODE, block.m_bits.m_fillMode + 1);
 	}
 }
 
 void SlRenderStateManager_Platform::SetLowFrequencyStateBlock(SlRenderContext& context, SlRenderStateBlock& block, SlRenderStateBlock& changedBlock)
 {
-	if ((changedBlock.m_values[2] & 1) != 0)
+	if (changedBlock.m_bits.m_stencilEnable != 0)
 	{
-		Apply(context, D3DRS_STENCILENABLE, block.m_values[2] & 1);
+		Apply(context, D3DRS_STENCILENABLE, block.m_bits.m_stencilEnable);
 	}
-	if ((changedBlock.m_values[2] & 0x1FE) != 0)
+	if (changedBlock.m_bits.m_stencilMask != 0)
 	{
-		Apply(context, D3DRS_STENCILMASK, block.m_values[2] >> 1 & 0xFF);
+		Apply(context, D3DRS_STENCILMASK, block.m_bits.m_stencilMask);
 	}
-	if ((changedBlock.m_values[2] & 0x1FE00) != 0)
+	if (changedBlock.m_bits.m_stencilRef != 0)
 	{
-		Apply(context, D3DRS_STENCILREF, block.m_values[2] >> 9 & 0xFF);
+		Apply(context, D3DRS_STENCILREF, block.m_bits.m_stencilRef);
 	}
-	if ((changedBlock.m_values[2] & 0x1FE0000) != 0)
+	if (changedBlock.m_bits.m_stencilWriteMask != 0)
 	{
-		Apply(context, D3DRS_STENCILWRITEMASK, block.m_values[2] >> 17 & 0xFF);
+		Apply(context, D3DRS_STENCILWRITEMASK, block.m_bits.m_stencilWriteMask);
 	}
-	if ((changedBlock.m_values[2] & 0xE000000) != 0)
+	if (changedBlock.m_bits.m_stencilFunc != 0)
 	{
-		Apply(context, D3DRS_STENCILFUNC, (block.m_values[2] >> 25 & 7) + 1);
+		Apply(context, D3DRS_STENCILFUNC, block.m_bits.m_stencilFunc + 1);
 	}
-	if ((changedBlock.m_values[2] & 0x70000000) != 0)
+	if (changedBlock.m_bits.m_stencilFail != 0)
 	{
-		Apply(context, D3DRS_STENCILFAIL, (block.m_values[2] >> 28 & 7) + 1);
+		Apply(context, D3DRS_STENCILFAIL, block.m_bits.m_stencilFail + 1);
 	}
-	if ((changedBlock.m_values[3] & 7) != 0)
+	if (changedBlock.m_bits.m_stencilDepthFail != 0)
 	{
-		Apply(context, D3DRS_STENCILZFAIL, (block.m_values[3] & 7) + 1);
+		Apply(context, D3DRS_STENCILZFAIL, block.m_bits.m_stencilDepthFail + 1);
 	}
-	if ((changedBlock.m_values[3] & 0x38) != 0)
+	if (changedBlock.m_bits.m_stencilPass != 0)
 	{
-		Apply(context, D3DRS_STENCILPASS, (block.m_values[3] >> 3 & 7) + 1);
+		Apply(context, D3DRS_STENCILPASS, block.m_bits.m_stencilPass + 1);
 	}
 }
 

@@ -149,11 +149,11 @@ int SumoPlatform::Init(SumoPlatformInitData& data)
 	return result;
 }
 
-// the sign-in UI is only a flag of the platform data: set for the online request (bit 0x10
-// of the flags), else cleared
+// the sign-in UI is only a flag of the platform data: set for the online request, else cleared
 int SumoPlatform::ShowSignInUI(unsigned int, unsigned int flags)
 {
-	if ((flags & 0x10) != 0)
+	const unsigned int kSignInFlag_Online = 0x10;
+	if ((flags & kSignInFlag_Online) != 0)
 	{
 		m_pPlatform->m_signInUI = 1;
 		return 0;

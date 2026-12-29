@@ -128,7 +128,7 @@ SeInstanceEntityNode::SeInstanceEntityNode()
 	m_unknown16C = 0;
 	m_sortLayer = 0;
 	m_entityFlags.m_SeInstanceEntityNodeFlagsStorage = 2;
-	m_drawMask = 0xFFFF9FFF;
+	m_drawMask = ~(kOwnModel_Instance | kOwnModel_Materials);
 	m_pad17C = 0xBADF00D;
 }
 
@@ -186,10 +186,10 @@ void SeInstanceEntityNode::SetForceForwardRenderTask(SlRenderContext&, void* dat
 	{
 		if (m_entityFlags.m_forceForwardRender)
 		{
-			scene->m_passFlags = (scene->m_passFlags & 0xFFFFFFFC) | 0x10;
+			scene->m_passFlags = (scene->m_passFlags & 0xFFFFFFFC) | SlScenePass_ForceForward;
 			return;
 		}
-		scene->m_passFlags &= 0xFFFFFFEF;
+		scene->m_passFlags &= ~SlScenePass_ForceForward;
 	}
 }
 
@@ -1076,7 +1076,7 @@ void SeEntity_SnapInterpolationKey(void* key)
 // pose, its scene object taken out of the scene manager and its model dropped
 void SeInstanceEntityNode::OnRemoveFromSceneManagerTask(SlRenderContext& context, void*)
 {
-	if ((m_graphFlags & 2) == 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		return;
 	}
@@ -1085,9 +1085,9 @@ void SeInstanceEntityNode::OnRemoveFromSceneManagerTask(SlRenderContext& context
 		m_pSceneEntity->GetModel()->SetPose(context, 0, 0);
 	}
 	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_pSceneEntity));
-	m_graphFlags &= 0xFFFFFFFD;
+	m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 	m_pSceneEntity->SetModel(SlResPtr<SlModel>());
-	m_drawMask &= 0xFFFF9FFF;
+	m_drawMask &= ~(kOwnModel_Instance | kOwnModel_Materials);
 }
 
 // render thread: a colour change (see SetColour) applied to the entity's materials. The entity
@@ -1109,21 +1109,21 @@ void SeInstanceEntityNode::OnSetColourTask(SlRenderContext& context, void* data)
 		return;
 	}
 	const ColourChange* const change = static_cast<const ColourChange*>(data);
-	if ((m_drawMask & 0x6000) != 0x6000)
+	if ((m_drawMask & (kOwnModel_Instance | kOwnModel_Materials)) != 0x6000)
 	{
-		if ((m_drawMask & 0x2000) == 0)
+		if ((m_drawMask & kOwnModel_Instance) == 0)
 		{
 			SlResPtr<SlModel> old = m_pSceneEntity->GetModel();
-			m_drawMask |= 0x2000;
+			m_drawMask |= kOwnModel_Instance;
 			SlResPtr<SlModel> unique;
 			unique = SlModel::Create();
 			unique->Instance(context, old, 0);
 			m_pSceneEntity->SetModel(unique);
 		}
-		if ((m_drawMask & 0x4000) == 0)
+		if ((m_drawMask & kOwnModel_Materials) == 0)
 		{
 			SlResPtr<SlModel> unique = m_pSceneEntity->GetModel();
-			m_drawMask |= 0x4000;
+			m_drawMask |= kOwnModel_Materials;
 			unique->InstanceMaterials(context);
 		}
 	}
@@ -1190,11 +1190,11 @@ void SeInstanceEntityNode::OnSetColourTask(SlRenderContext& context, void* data)
 				SlRenderState* const state = target->m_stateCount != 0 ? target->m_pStates : 0;
 				if (to[3] < 0.99f)
 				{
-					state->m_masks[0] |= 0xF;
-					state->m_bits.m_blendEnable = 1;
+					state->m_masks[0] |= SlRenderStateMask0_BlendEnable;
+					state->m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 					state->m_bits2.m_blendEnable = 0;
 					state->SetSrcBlend(4, 0);
-					if ((state->m_values[0] & 0xF00) == 0)
+					if (state->m_bits.m_destBlend == 0)
 					{
 						state->SetDestBlend(5, 0);
 					}
@@ -1237,11 +1237,11 @@ int SeInstanceEntityNode::OnCreateObjects()
 {
 	m_pSceneEntity = SeSceneModel::Create();
 	m_pSceneEntity->SetLayerMask(0);
-	m_pSceneEntity->SetWindowMask(0x10000FFF);
-	m_pSceneEntity->SetDrawFlags(0x4000003F);
+	m_pSceneEntity->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_pSceneEntity->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
 	SlSceneEntity* const scene = m_pSceneEntity.Get();
-	scene->SetRenderMask(0x3F000);
-	m_drawMask &= 0xFFFF9FFF;
+	scene->SetRenderMask(SlSceneLayer_Lights);
+	m_drawMask &= ~(kOwnModel_Instance | kOwnModel_Materials);
 	return 1;
 }
 
@@ -1274,7 +1274,7 @@ void SeInstanceEntityNode::OnAddToSceneManagerTask(SlRenderContext& context, voi
 		const SlModelResource* const resource = setup->m_pModel->m_pResource.Get();
 		if (setup->m_pAnimator != 0 && (resource == 0 || resource->m_centreBone != -1))
 		{
-			m_drawMask |= 0x2000;
+			m_drawMask |= kOwnModel_Instance;
 			instance = SlModel::Create();
 			instance->Instance(context, SlResPtr<SlModel>(setup->m_pModel), 0);
 		}
@@ -1289,16 +1289,16 @@ void SeInstanceEntityNode::OnAddToSceneManagerTask(SlRenderContext& context, voi
 	if (m_pSceneEntity->GetModel().Get() != 0)
 	{
 		SlSceneModel* const scene = m_pSceneEntity.Get();
-		unsigned int passFlags = scene->GetModel()->m_pResource->m_passFlags & 0xFFFFFFEF;
-		if ((setup->m_entityFlags & 1) != 0)
+		unsigned int passFlags = scene->GetModel()->m_pResource->m_passFlags & ~SlScenePass_ForceForward;
+		if ((setup->m_entityFlags & SeEntitySceneSetup::kSetup_ForceForward) != 0)
 		{
-			passFlags = (passFlags & 0xFFFFFFFC) | 0x10;
+			passFlags = (passFlags & 0xFFFFFFFC) | SlScenePass_ForceForward;
 		}
 		scene->m_passFlags = passFlags;
-		unsigned int mask = setup->m_drawMask & scene->m_drawFlags & 0xFEFFFFFF;
-		if ((setup->m_entityFlags & 2) != 0)
+		unsigned int mask = setup->m_drawMask & scene->m_drawFlags & ~SlSceneLayer_ShadowCaster;
+		if ((setup->m_entityFlags & SeEntitySceneSetup::kSetup_CastShadows) != 0)
 		{
-			mask |= 0x1000000;
+			mask |= SlSceneLayer_ShadowCaster;
 		}
 		scene->m_sortLayer = setup->m_sortLayer;
 		scene->SetDrawFlags(mask);
@@ -1311,12 +1311,12 @@ void SeInstanceEntityNode::OnAddToSceneManagerTask(SlRenderContext& context, voi
 			scene->SetRenderMask(0);
 		}
 	}
-	if (m_pSceneEntity->GetModel().Get() != 0 && (m_graphFlags & 2) == 0)
+	if (m_pSceneEntity->GetModel().Get() != 0 && (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		SlSimdMath::SlMat(setup->m_world).Store(m_pSceneEntity->m_matrix);
 		m_pSceneEntity->UpdateCullSphere();
 		SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity>(m_pSceneEntity));
-		m_graphFlags |= 2;
+		m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 	}
 	if (setup->m_pAnimator != 0)
 	{
@@ -1351,7 +1351,7 @@ void SeInstanceEntityNode::OnAddedToGraph()
 void SeInstanceEntityNode::OnAddToSceneManagerTaskNullModel(SlRenderContext& context, void* data)
 {
 	m_pSceneEntity->SetModel(SlResPtr<SlModel>());
-	m_drawMask &= 0xFFFF9FFF;
+	m_drawMask &= ~(kOwnModel_Instance | kOwnModel_Materials);
 	OnAddToSceneManagerTask(context, data);
 }
 
@@ -1364,7 +1364,7 @@ int SeInstanceEntityNode::SetAnimatorPtr(SeGraphNode* animator)
 	{
 		m_pAnimator = animator;
 	}
-	if (animator == 0 || old != 0 || (m_drawMask & 0x2000) != 0 || (m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0)
+	if (animator == 0 || old != 0 || (m_drawMask & kOwnModel_Instance) != 0 || (m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0)
 	{
 		return 0;
 	}

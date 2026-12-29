@@ -40,7 +40,7 @@ const Se_TPointerArray<SeInstanceNode>* SeDefinitionNode::GetInstances() const
 
 void SeDefinitionNode::OnDelete()
 {
-	if (m_instances.m_ppItems != 0 && (m_instances.m_flags & 0x20000) == 0)
+	if (m_instances.m_ppItems != 0 && (m_instances.m_flags & kSeTArray_BorrowedStorage) == 0)
 	{
 		delete[] m_instances.m_ppItems;
 		m_instances.m_ppItems = 0;

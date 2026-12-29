@@ -52,6 +52,13 @@
 
 namespace
 {
+	// a touch area's id: the kind (PopupHelper::kArea_*, 0 the players' bars), and the row, with a bit of the mute mask for its mute
+	// button
+	const unsigned int kTouchArea_KindMask = 0xFFFFFF00;
+	const unsigned int kTouchArea_IndexMask = 0xFF;
+	const unsigned int kTouchArea_MuteMask = 0xF0;
+	const unsigned int kTouchArea_RowMask = 0xF;
+
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
 	enum
 	{
@@ -196,7 +203,7 @@ void cLobby::HideLobbyText()
 // releasing the highlighted player's bar opens the licence (as {Y})
 void cLobby::TouchMenu_AreaReleased(unsigned int id)
 {
-	if (m_updateStep == kStep_Input && (id & 0xFFFFFF00) == 0 && (id & 0xFF) == m_uiSelectedPos)
+	if (m_updateStep == kStep_Input && (id & kTouchArea_KindMask) == 0 && (id & kTouchArea_IndexMask) == m_uiSelectedPos)
 	{
 		if (!ToolSceneManager()->IsSceneCreated(Hash("LOBBY_SEARCHING")))
 		{
@@ -1446,13 +1453,13 @@ void cLobby::Update()
 // options come as PopupHelper::kArea_Options + the option
 void cLobby::TouchMenu_AreaPressed(unsigned int id)
 {
-	unsigned int index = id & 0xFF;
-	const unsigned int area = id & 0xFFFFFF00;
+	unsigned int index = id & kTouchArea_IndexMask;
+	const unsigned int area = id & kTouchArea_KindMask;
 	int mute = 0;
-	if ((index & 0xF0) != 0)
+	if ((index & kTouchArea_MuteMask) != 0)
 	{
 		mute = 1;
-		index &= 0xF;
+		index &= kTouchArea_RowMask;
 	}
 	if (area == 0)
 	{

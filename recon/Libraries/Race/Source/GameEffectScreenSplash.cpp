@@ -163,7 +163,7 @@ void ScreenSplashSgNode::DisableTask(SlRenderContext&, void*)
 
 void ScreenSplashRenderTask::Destroy(SlRenderContext& context)
 {
-	if ((m_pWindow->m_flags & 0x2000) != 0)
+	if (m_pWindow->m_bRenderDeferred != 0)
 	{
 		{
 			const SlSceneRef<SlSceneTask> self(this);
@@ -1087,7 +1087,7 @@ void ScreenSplashRenderTask::Init(SlRenderContext& context, ScreenSplashSgNode* 
 	m_pSecondPass->m_name = m_name.AsChar();
 	m_pSecondPass->SetTask(context, SceneTaskRef(this));
 	m_pSecondPass->m_enabled = 0;
-	if ((m_pWindow->m_flags & 0x2000) != 0)
+	if (m_pWindow->m_bRenderDeferred != 0)
 	{
 		m_pToneMapping = m_pWindow->GetToneMappingTask();
 		m_pWindow->AddDeferredRenderTaskBefore(context, SceneTaskRef(this), SceneTaskRef(m_pToneMapping));
@@ -1411,7 +1411,7 @@ int ScreenSplashDefNode::OnPostLoadResolve()
 	{
 		return 0;
 	}
-	if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
+	if ((SeApp::ms_pSingleton->m_appFlags & SeApp::kAppFlag_EditMode) != 0)
 	{
 		InitialiseTextures(0);
 		UpdateTextureNodeHashes();
@@ -1444,8 +1444,8 @@ void ScreenSplashSgNode::SetViewPort(unsigned int viewport)
 
 void ScreenSplashManager::CreateStaticData(SlRenderContext& context, void*)
 {
-	const unsigned int kBlendAndDepth = 0x4C00000F;
-	const unsigned int kFadeStates = 0x4C000FFF;
+	const unsigned int kBlendAndDepth = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_AlphaTestEnable;
+	const unsigned int kFadeStates = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_AlphaTestEnable;
 	const unsigned int kFadeBlend = 0x541;
 
 	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_BoatShadowShaderMaterial_Data, g_BoatShadowShaderMaterial_Size,

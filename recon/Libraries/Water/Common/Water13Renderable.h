@@ -11,6 +11,13 @@ class Water13Splash;
 class Water13Renderable : public SlResourceHeader
 {
 public:
+	// m_debugFlags. Guessed: the names.
+	enum
+	{
+		kDebug_Wireframe = 1,
+		kDebug_NoMorph = 2
+	};
+
 	static void OnDestroyStaticData(SlRenderContext&, void*);  // 0x00461B20
 	void OnUnregister(void*);  // 0x00461B70
 	void ReleaseNode();  // 0x00461B60

@@ -1,5 +1,8 @@
 #include "SeCore/Common/SePtrBase.h"
 #include "SeCore/Common/SeTickRate.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
+#include "Libraries/Race/Source/HUDInstance.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
 #include "GenHashTable_GameHashes.h"
 #include "AllStarSetup.h"
@@ -208,7 +211,6 @@ namespace
 	const double kRadToDeg = 57.29578f;
 
 	const unsigned int kWaterMask_Racer = 0x100000;
-	const unsigned int kWaterFlag_HasNormal = 2;
 
 	const float kInputDeadZone = 0.05f;
 
@@ -371,7 +373,7 @@ static void CarSurfaceFunction(const WheelSurfaceInput& input, WheelSurfaceResul
 // unknown): the used normal, the depth below the surface and the flow split along / across the normal.
 static inline void FinishWaterProperties(const SlSimdMath::SlVector4& point, WaterSurfaceProperties& properties)
 {
-	const SlSimdMath::SlVector4* const normal = (static_cast<unsigned char>(properties.m_flags) & kWaterFlag_HasNormal) != 0
+	const SlSimdMath::SlVector4* const normal = (static_cast<unsigned char>(properties.m_flags) & WaterSurfacePropertiesBase::kWaterFlag_HasNormal) != 0
 		? &properties.m_normal : &g_SlVector4_YAxis;
 	const SlSimdMath::SlVec used(*normal);
 	used.Store(properties.m_usedNormal);
@@ -991,7 +993,7 @@ void Racer::SwitchToRollingStart()
 bool Racer::CanBeAffectedBy(status_type status)
 {
 	// the mask re-read for each test
-	if ((status & 0x73BC86) != 0 && (m_statusController.m_activeStatusMask & (status_Shield | status_AllStar)) != 0)
+	if ((status & status_WeaponEffects) != 0 && (m_statusController.m_activeStatusMask & (status_Shield | status_AllStar)) != 0)
 	{
 		return false;
 	}
@@ -1270,7 +1272,7 @@ void Racer::SendNetMessage_CameoHitRacer()
 }
 
 void Racer::SendNetMessage_Respot(const SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& forward,
-	const SlSimdMath::SlVector4& up, float speed, bool snap, unsigned int flags, int line,
+	const SlSimdMath::SlVector4& up, float speed, bool snap, unsigned int type, int line,
 	unsigned int reason)
 {
 	if (g_AnimSequence.m_entered != 0)
@@ -1287,7 +1289,7 @@ void Racer::SendNetMessage_Respot(const SlSimdMath::SlVector4& position, const S
 	if (message != 0)
 	{
 		static_cast<NetMessage_RespotRacer*>(message)->SetRacerIndex(m_index);
-		static_cast<NetMessage_RespotRacer*>(message)->SetParameters(position, forward, up, speed, snap, flags, line, reason);
+		static_cast<NetMessage_RespotRacer*>(message)->SetParameters(position, forward, up, speed, snap, type, line, reason);
 		RaceNetDebugPrintf("Sending respot message for racer %i...\n", m_index);
 		sender->SendMessage(message, 0);
 	}
@@ -2473,15 +2475,15 @@ void Racer::UpdateVehiclePositions(const SlSimdMath::SlMatrix4& transform)
 			const unsigned int surface = GetSurfaceFlags();
 			const RacerParamsBumpySurfaces& bumps = GameDatabase::m_pRacerParams->m_bumpySurfaces;
 			float lean = 1.0f;
-			if ((surface & 0x2000) != 0 || bumps.m_light.m_force != 0)
+			if ((surface & CollisionMaterial_BumpyLight) != 0 || bumps.m_light.m_force != 0)
 			{
 				lean = bumps.m_light.m_bodyVisualMul;
 			}
-			if ((surface & 0x4000) != 0 || bumps.m_medium.m_force != 0)
+			if ((surface & CollisionMaterial_BumpyMedium) != 0 || bumps.m_medium.m_force != 0)
 			{
 				lean = bumps.m_medium.m_bodyVisualMul;
 			}
-			if ((surface & 0x8000) != 0 || bumps.m_heavy.m_force != 0)
+			if ((surface & CollisionMaterial_BumpyHeavy) != 0 || bumps.m_heavy.m_force != 0)
 			{
 				lean = bumps.m_heavy.m_bodyVisualMul;
 			}
@@ -2727,7 +2729,7 @@ void Racer::InitialiseTransform(int transformHash)
 }
 
 void Racer::DoRespot(const SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& forward,
-	const SlSimdMath::SlVector4& up, float speed, bool snap, unsigned int flags, int line,
+	const SlSimdMath::SlVector4& up, float speed, bool snap, unsigned int type, int line,
 	unsigned int reason)
 {
 	if (IsRemotePlayer())
@@ -2741,7 +2743,7 @@ void Racer::DoRespot(const SlSimdMath::SlVector4& position, const SlSimdMath::Sl
 	}
 	if (g_AnimSequence.m_entered == 0)
 	{
-		SendNetMessage_Respot(position, forward, up, speed, snap, flags, line, reason);
+		SendNetMessage_Respot(position, forward, up, speed, snap, type, line, reason);
 	}
 }
 
@@ -3866,10 +3868,10 @@ void Racer::UpdateBoatSetup()
 	body->m_pSetup->m_nitro.m_mBAllowNitro = 0;
 	body->m_pSetup->m_general.m_rayCollisionFlags = 0x10;
 	body->m_pSetup->m_general.m_collisionFlags = CollisionTypes_Unknown4;
-	body->m_pSetup->m_general.m_keepFlowFlags = 0x100;
+	body->m_pSetup->m_general.m_keepFlowFlags = WaterSurfacePropertiesBase::kWaterFlag_KeepFlow;
 	body->m_pSetup->m_general.m_bulletCollisionFilter = 5;
-	body->m_pSetup->m_waterTest.m_viscosityFlags1 = 0x20000;
-	body->m_pSetup->m_waterTest.m_viscosityFlags2 = 0x40000;
+	body->m_pSetup->m_waterTest.m_viscosityFlags1 = WaterSurfacePropertiesBase::kWaterFlag_Viscosity1;
+	body->m_pSetup->m_waterTest.m_viscosityFlags2 = WaterSurfacePropertiesBase::kWaterFlag_Viscosity2;
 	body->m_pSetup->m_waterTest.m_pGetWaterProperties = &Racer::GetWaterProperties;
 	body->m_pSetup->m_waterTest.m_pGetWaterPropertiesBatch = &Racer::GetWaterProperties2;
 	setup = body->m_pSetup;
@@ -5173,7 +5175,7 @@ void Racer::InitialiseRacerServices(bool replay)
 	m_respotStateMachine.Flush();
 	m_lineTracker.m_lookAhead = 20;
 	m_lineTracker.m_targetWaypoint = 0xFFFFFFF6;
-	m_lineTracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 0.8f, -20.0f, 300.0f, 0x4441, 100.0f);
+	m_lineTracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 0.8f, -20.0f, 300.0f, NavObjectInfo::kFlag_HasVelocity | NavObjectInfo::kKind_SameLine | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 100.0f);
 
 	if (!replay)
 	{
@@ -5234,7 +5236,7 @@ void Racer::InitialiseRacerServices(bool replay)
 		{
 			m_services.CreateService("SPECTRESERVICE", this, 0x10C);
 		}
-		const bool allStars = (RaceHandler::m_pCurrentGame->m_flags & 8) != 0;
+		const bool allStars = (RaceHandler::m_pCurrentGame->m_flags & HUD::HUDElementFlag_StarBar) != 0;
 		if (!(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 		{
 			m_services.CreateService("RACER_REACTIONS", this, 0x108);
@@ -5829,7 +5831,7 @@ void Racer::UpdateMotionSteering(float dt)
 // allocated, the setups applied, the car body taken out of the physics world, the collision ray
 // put in, and the network (or replay) service created.
 Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
-	: m_unknown14(-1), m_replayGhost(creation.m_flags & 1), m_useCarSkeleton(0), m_aiRollingRoad(0), m_unknownBit5(0),
+	: m_unknown14(-1), m_replayGhost(creation.m_flags & CarCreation::kCreate_ReplayGhost), m_useCarSkeleton(0), m_aiRollingRoad(0), m_unknownBit5(0),
 	m_unknownBit6(0), m_pursuitHit(0), m_weaponDebounce(0), m_index(index), m_pRacerInfo(info), m_pUser(0),
 	m_pDriver(0), m_pendingEvents(0), m_view(-1), m_renderMask(0),
 	m_driveMode(eDriveMode_Car), m_respotDriveMode(3), m_handlingStatApplied(0), m_handlingStatOverride(-1),
@@ -5934,7 +5936,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_stuntStepRead = 0;
 	m_pendingEvents = 0;
 	m_statusController.ClearAllStatus();
-	m_mask |= 4;
+	m_mask |= MessageReceiver::kGroup_Racers;
 
 	m_services.CreateService("RACERTRANSFORMSERVICE", this, 0x108);
 	m_services.CreateService("RACERANIMATION", this, 0x120);
@@ -6459,7 +6461,7 @@ void Racer::OnMsg(Message* msg)
 						unsigned int mask = viewport->m_renderMask;
 						if (m_view == 0)
 						{
-							mask |= 1;
+							mask |= SlSceneLayer_View0;
 						}
 						static_cast<SeGraphNode*>(trigger->m_links[i].Get())->ModifyRenderMask(0, mask, 1);
 					}
@@ -6489,7 +6491,7 @@ void Racer::OnMsg(Message* msg)
 						unsigned int mask = viewport->m_renderMask;
 						if (m_view == 0)
 						{
-							mask |= 1;
+							mask |= SlSceneLayer_View0;
 						}
 						static_cast<SeGraphNode*>(trigger->m_links[i].Get())->ModifyRenderMask(mask, 0, 1);
 					}

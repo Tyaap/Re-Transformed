@@ -1144,12 +1144,12 @@ bool cProgressUnlockHelpers::CheckWTUnlock(unsigned int link, unsigned int index
 	{
 		if (tracks[i]->m_nameHash == link)
 		{
-			return UnlockTrack(link, static_cast<unsigned int>(node.m_unlockExtra[index]) == Hash("MIRRORED"), queuePopup, testOnly);
+			return UnlockTrack(link, node.m_unlockExtra[index] == Hash("MIRRORED"), queuePopup, testOnly);
 		}
 	}
 	if (link == Hash("MOD_SPECIAL"))
 	{
-		return UnlockSpecialMod(static_cast<unsigned int>(node.m_unlockExtra[index]), queuePopup, testOnly);
+		return UnlockSpecialMod(node.m_unlockExtra[index], queuePopup, testOnly);
 	}
 	if (link == Hash("ALL_STAR_DIFFICULTY"))
 	{

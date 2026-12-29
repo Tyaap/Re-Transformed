@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/Racer.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "CollisionTypes.h"
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlMaths/Common/SlSimdFloat.h"
@@ -138,7 +139,7 @@ int WeaponHelpers::HasLineOfSight(Racer* from, Racer* to, const SlSimdMath::SlSi
 		const SlCollisionRayCastResult* const hits = from->m_collisionRay.m_pResults;
 		for (unsigned int i = 0; i < from->m_collisionRay.m_numHits; ++i)
 		{
-			if ((hits[i].m_material[0] & 8) == 0)
+			if ((hits[i].m_material[0] & CollisionMaterial_PlaneWall) == 0)
 			{
 				return 0;
 			}

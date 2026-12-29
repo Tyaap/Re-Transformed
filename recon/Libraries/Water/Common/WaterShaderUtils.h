@@ -151,8 +151,8 @@ inline void WaterUtils_SetPassStates(SlRenderState& state, const SlResPtr<SlMate
 	state.m_bits2.m_colourWriteMask3 = 0;
 	state.m_masks[2] = 0;
 	state.m_masks[3] = 0;
-	state.m_masks[0] = 0xC000000;
-	state.m_masks[1] = 0x3FFFC000;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable;
+	state.m_masks[1] = SlRenderStateMask1_ColourWriteMasks;
 	if (material->m_stateCount > 1)
 	{
 		material->m_pStates[1].Set(state);
@@ -168,7 +168,7 @@ inline void WaterUtils_SetPassStates(SlRenderState& state, const SlResPtr<SlMate
 	state.m_masks[1] = 0;
 	state.m_masks[2] = 0;
 	state.m_masks[3] = 0;
-	state.m_masks[0] = 0x4C00000F;
+	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_AlphaTestEnable;
 	if (material->m_stateCount > 2)
 	{
 		material->m_pStates[2].Set(state);

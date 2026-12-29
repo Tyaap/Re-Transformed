@@ -8,6 +8,13 @@
 #include "SlMemory/Common/SlMemory.h"
 #include <string.h>
 
+// m_flags of an array (above the growth step). Guessed: the names.
+enum
+{
+	kSeTArray_OwnsItems = 0x10000,  // Clear deletes the items
+	kSeTArray_BorrowedStorage = 0x20000  // the storage is not freed
+};
+
 template <class T>
 class Se_TPointerArray
 {
@@ -27,7 +34,7 @@ public:
 
 	inline void Clear()
 	{
-		if ((m_flags & 0x10000) != 0)
+		if ((m_flags & kSeTArray_OwnsItems) != 0)
 		{
 			for (unsigned int i = 0; i < m_count; ++i)
 			{
@@ -37,13 +44,13 @@ public:
 					m_ppItems[i] = 0;
 				}
 			}
-			if (m_ppItems != 0 && (m_flags & 0x20000) == 0)
+			if (m_ppItems != 0 && (m_flags & kSeTArray_BorrowedStorage) == 0)
 			{
 				delete[] m_ppItems;
 				m_ppItems = 0;
 			}
 		}
-		else if (m_ppItems != 0 && (m_flags & 0x20000) == 0)
+		else if (m_ppItems != 0 && (m_flags & kSeTArray_BorrowedStorage) == 0)
 		{
 			delete[] m_ppItems;
 			m_ppItems = 0;

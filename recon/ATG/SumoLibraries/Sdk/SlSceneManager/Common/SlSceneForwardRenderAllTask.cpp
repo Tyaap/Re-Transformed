@@ -70,14 +70,17 @@ void SlSceneForwardRenderAllTask::SetTargets(SlRenderContext&, const SlResPtr<Sl
 void SlSceneForwardRenderAllTask::Init(SlRenderContext&, const SlResPtr<SlTexture>& colour, const SlResPtr<SlTexture>& depth,
 	const SlResPtr<SlTexture>&)
 {
-	m_modelMask = 0x1F;
+	m_modelMask = SlScenePass_Opaque | SlScenePass_AlphaTest | SlScenePass_Translucent | SlScenePass_Light | SlScenePass_ForceForward;
 	m_renderTarget.m_colour[0].m_texture = colour;
 	m_renderTarget.m_colour[0].m_flags = 2;
 	m_renderTarget.m_depth = depth;
 	m_gatherFlags = 2;
-	m_renderState.m_masks[0] |= 0x30000FF0;
-	m_renderState.m_values2[0] &= 0xCFFFF00F;
-	m_renderState.m_values[0] = (m_renderState.m_values[0] & 0xEFFFF54F) | 0x20000540;
+	m_renderState.m_masks[0] |= SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	m_renderState.m_values2[0] &= ~(SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable);
+	m_renderState.m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;
+	m_renderState.m_bits.m_destBlend = SlBlendFactor_InvSrcAlpha;
+	m_renderState.m_bits.m_cullCounterClockwise = 0;
+	m_renderState.m_bits.m_cullEnable = 1;
 	m_clear.m_flags = kClear_Depth | kClear_Stencil;
 	int width;
 	int height;
@@ -194,7 +197,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 			}
 			if (renderable->Is(SlSceneModel::ClassId()) == 0 || renderable->NeedsProcess() != 0)
 			{
-				if ((renderable->m_passFlags & 0x11) != 0 && (g_SlSceneForwardRenderAll_Passes & 1) != 0)
+				if ((renderable->m_passFlags & (SlScenePass_Opaque | SlScenePass_ForceForward)) != 0 && (g_SlSceneForwardRenderAll_Passes & SlScenePass_Opaque) != 0)
 				{
 					renderable->Process(context, m_renderMode + lightOffset, entry->m_data, 1);
 				}
@@ -206,7 +209,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 			unsigned int count = 0;
 			while (count < 512)
 			{
-				if ((entry->m_pEntity->m_passFlags & 0x11) != 0)
+				if ((entry->m_pEntity->m_passFlags & (SlScenePass_Opaque | SlScenePass_ForceForward)) != 0)
 				{
 					instances[count++] = entry->m_pEntity;
 				}
@@ -233,7 +236,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 					record.m_selectorWord = instance->m_lod;
 				}
 				const SlResPtr<SlModel> model = static_cast<SlSceneModel*>(instances[0])->GetModel();
-				if ((g_SlSceneForwardRenderAll_Passes & 1) != 0)
+				if ((g_SlSceneForwardRenderAll_Passes & SlScenePass_Opaque) != 0)
 				{
 					model->m_platform.RenderInstances(context, count, m_instances, m_renderMode + lightOffset);
 				}
@@ -263,7 +266,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 			}
 			if (renderable->Is(SlSceneModel::ClassId()) == 0 || renderable->NeedsProcess() != 0)
 			{
-				if ((renderable->m_passFlags & 2) != 0 && (g_SlSceneForwardRenderAll_Passes & 2) != 0)
+				if ((renderable->m_passFlags & SlScenePass_AlphaTest) != 0 && (g_SlSceneForwardRenderAll_Passes & SlScenePass_AlphaTest) != 0)
 				{
 					renderable->Process(context, m_renderMode + lightOffset, entry->m_data, 2);
 				}
@@ -275,7 +278,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 			unsigned int count = 0;
 			while (count < 512)
 			{
-				if ((entry->m_pEntity->m_passFlags & 2) != 0)
+				if ((entry->m_pEntity->m_passFlags & SlScenePass_AlphaTest) != 0)
 				{
 					instances[count++] = entry->m_pEntity;
 				}
@@ -302,7 +305,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 					record.m_selectorWord = instance->m_lod;
 				}
 				const SlResPtr<SlModel> model = static_cast<SlSceneModel*>(instances[0])->GetModel();
-				if ((g_SlSceneForwardRenderAll_Passes & 2) != 0)
+				if ((g_SlSceneForwardRenderAll_Passes & SlScenePass_AlphaTest) != 0)
 				{
 					model->m_platform.RenderInstances(context, count, m_instances, m_renderMode + lightOffset);
 				}
@@ -336,7 +339,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 				unlit = 0;
 				SlModelLibrary::SetAmbient(context, ambient);
 			}
-			if ((renderable->m_passFlags & 4) != 0 && (g_SlSceneForwardRenderAll_Passes & 4) != 0)
+			if ((renderable->m_passFlags & SlScenePass_Translucent) != 0 && (g_SlSceneForwardRenderAll_Passes & SlScenePass_Translucent) != 0)
 			{
 				renderable->Process(context, m_renderMode + lightOffset, entry->m_data, 4);
 			}

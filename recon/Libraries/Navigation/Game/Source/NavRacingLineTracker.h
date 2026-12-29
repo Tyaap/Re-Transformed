@@ -138,7 +138,7 @@ public:
 		m_pCurrentLine = 0;
 		m_lineMaskPicked = -1;
 		m_lineExcludeMaskPicked = 0;
-		m_options = 4;
+		m_options = kOption_CheckFacing;
 		m_takeFirst = 0;
 	}
 

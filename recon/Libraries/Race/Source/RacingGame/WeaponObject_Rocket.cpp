@@ -1,4 +1,5 @@
 #include "WeaponObject.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "CollisionTypes.h"
 #include "GameEffectsManager.inl"
 #include "SmsMsgParam.h"
@@ -74,7 +75,6 @@ namespace
 
 	const float kMuzzleDuration = 2.0f;
 
-	const unsigned int kSurface_Blocking = 0x90020;
 	const int kNumTrails = 3;
 	const float kTrailStart = 0.5f;
 
@@ -1193,7 +1193,7 @@ void WeaponObject_Rocket::ProcessTransform(TriggerPhantomCollisionListener* list
 int WeaponObject_Rocket::HandleCollisionWithSurface(const SlCollisionPoint& point, const SlCollisionObject&)
 {
 	const unsigned int flags = point.m_material[0];
-	return !(((flags & 8) | 0x200) != 0 && (flags & kSurface_Blocking) != 0);
+	return !(((flags & CollisionMaterial_PlaneWall) | CollisionMaterial_NoEffects) != 0 && (flags & CollisionMaterial_PassThrough) != 0);
 }
 
 void WeaponObject_Rocket::Init_Rocket(WeaponLaunchProperties* props, SlSimdMath::SlVector4* direction)
@@ -1231,7 +1231,7 @@ void WeaponObject_Rocket::Init_Rocket(WeaponLaunchProperties* props, SlSimdMath:
 	m_launchDirection = props->m_direction;
 	const int launched = props->m_type;
 	if (setup->m_autoAim.m_enabled == 0 && launched != kWPN_AIR_MACHINEGUN && launched != kWPN_ENEMY_LASER &&
-		launched != kWPN_ROCKET_ALLSTAR && (props->m_flags & 8) == 0)
+		launched != kWPN_ROCKET_ALLSTAR && (props->m_flags & WeaponLaunchProperties::kLaunchFlag_HasDirection) == 0)
 	{
 		m_autoAim = 0;
 	}

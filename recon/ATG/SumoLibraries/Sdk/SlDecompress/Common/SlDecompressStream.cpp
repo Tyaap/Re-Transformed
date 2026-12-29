@@ -318,7 +318,7 @@ void SlDecompressStream::CloseComplete()
 	if (m_pFile != 0)
 	{
 		m_pFile->SetEventHandler(0);
-		m_pFile->m_flags |= 0x100;
+		m_pFile->m_flags |= SlFileHandle::kFlag_DeleteWhenDone;
 		m_pFile = 0;
 	}
 	m_state = SlDecompressStreamState_Closed;

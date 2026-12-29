@@ -1,6 +1,17 @@
 #pragma once
 // One touch the Windows touch pad tracks (ten of them, and their last-frame copies). Guessed: the names.
 
+// SlTouch::m_flags (the high bits are the trackers'). Guessed: the names.
+enum
+{
+	kTouch_New = 1,  // began this frame
+	kTouch_Down = 2,
+	kTouch_WasDown = 4,  // down the frame before too
+	kTouch_Moved = 8,
+	kTouch_Claimed = 0x10,
+	kTouch_PadBits = 0xF  // the pad's own ones
+};
+
 // A touch as a touch pad hands it out (SlTouchPad::GetTouch): the part of the touch record after
 // its raw coordinates. Flags: 2 down (cleared once it ends), 0x10 claimed by a tracker's tap, the
 // low bits the platform pad's own bookkeeping.
@@ -16,6 +27,14 @@ struct SlTouch
 	unsigned char m_touchState; // +0x18 (record +0x34)  Guessed: the name.
 	unsigned char m_flags; // +0x19
 	unsigned char m_pad1A[2];
+};
+
+// SlTouchRecord::m_id. Guessed: the names.
+enum
+{
+	kTouchId_SlotMask = 0xF,
+	kTouchId_CountStep = 0x10,
+	kTouchId_CountMask = 0xFFF0  // 0: the record is free
 };
 
 struct SlTouchRecord

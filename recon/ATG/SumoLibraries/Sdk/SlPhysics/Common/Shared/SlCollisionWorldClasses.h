@@ -126,7 +126,7 @@ public:
 	SlCollisionSAPPairAddInterface* m_pPairAdd; // +0x70
 	unsigned short m_deferredRemovals[10]; // +0x74
 	int m_numDeferredRemovals; // +0x88
-	unsigned short m_deferredHandles[6]; // +0x8C
+	unsigned short m_deferredHandles[5]; // +0x8C
 	float m_deferredMin[5][3]; // +0x98
 	float m_deferredMax[5][3]; // +0xD4
 	unsigned int m_numDeferredAdds; // +0x110

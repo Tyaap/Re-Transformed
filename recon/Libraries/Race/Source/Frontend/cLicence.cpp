@@ -152,8 +152,8 @@ void cLicence::Finish()
 // the badge of the player's (0) or the other player's (1) completion
 void cLicence::ChangeLicenceBadge(unsigned int player)
 {
-	char large[52];
-	char badge[52];
+	char large[kTextSize];
+	char badge[kTextSize];
 	float completion = FeGameDatabaseHelpers::GetGameCompletePercentage();
 	if (player == 1)
 	{
@@ -248,8 +248,8 @@ void cLicence::OverrideData()
 		for (int i = 0; i < 3; ++i)
 		{
 			const unsigned int sticker = g_ASNProfile->m_stickers[i];
-			char object[52];
-			char texture[52];
+			char object[kTextSize];
+			char texture[kTextSize];
 			GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
 			// the DLC stickers are always awarded
 			if ((sticker < kNumStickers && game->IsStickerAwardedByIndex(game->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), sticker) != 0)
@@ -275,8 +275,8 @@ void cLicence::OverrideData()
 		for (int i = 0; i < 3; ++i)
 		{
 			const unsigned int sticker = static_cast<unsigned int>(stickers[i]);
-			char object[52];
-			char texture[52];
+			char object[kTextSize];
+			char texture[kTextSize];
 			if (sticker < kNumStickers + kNumDlcStickers)
 			{
 				sprintf_s(object, kTextSize, "LICENCE\\STICKER_PANNEL_%d", i + 1);
@@ -496,7 +496,7 @@ void cLicence::PreUpdate()
 
 void cLicence::Update()
 {
-	char object[52];
+	char object[kTextSize];
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(cFrontEndManager::kNetMode_Lobby, true) != cFrontEndManager::kNetFlow_Continue || !m_bTriggeredLicence)
 	{
 		NextState();

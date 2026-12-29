@@ -629,13 +629,13 @@ void RaceDirector::UpdateCatchup(float dt)
 			}
 			if (!racer->IsUnderAiControl())
 			{
-				message.m_flags |= 0x22;
+				message.m_flags |= CatchupPayload::kCatchup_Hold | CatchupPayload::kCatchup_NoLimit;
 				message.m_speedLimit = kNoDistance;
 				skill = 1.0f;
 			}
 			else if (gap < 0.0f)
 			{
-				message.m_flags |= 0x22;
+				message.m_flags |= CatchupPayload::kCatchup_Hold | CatchupPayload::kCatchup_NoLimit;
 				message.m_speedLimit = kNoDistance;
 				skill = maxSkill;
 			}
@@ -658,7 +658,7 @@ void RaceDirector::UpdateCatchup(float dt)
 						slow = high;
 					}
 					skill = maxSkill - slow;
-					message.m_flags |= 2;
+					message.m_flags |= CatchupPayload::kCatchup_Hold;
 				}
 				else
 				{

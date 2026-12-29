@@ -1,4 +1,5 @@
 #include "WTEventInfo.h"
+#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Libraries/Race/Source/RacingGame/GameCamera.h"
@@ -197,31 +198,31 @@ void Race_GameTypeTargetSmash::SetGhostMode(unsigned int ghost)
 				unsigned int filter = racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 				if (ghost == 0)
 				{
-					filter |= 0x90;
+					filter |= CollisionTypes_Racer | CollisionTypes_Weapon;
 				}
 				else
 				{
-					filter &= 0xFFFFFF6F;
+					filter &= ~(CollisionTypes_Racer | CollisionTypes_Weapon);
 				}
 				racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
 				filter = racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 				if (ghost == 0)
 				{
-					filter |= 0x90;
+					filter |= CollisionTypes_Racer | CollisionTypes_Weapon;
 				}
 				else
 				{
-					filter &= 0xFFFFFF6F;
+					filter &= ~(CollisionTypes_Racer | CollisionTypes_Weapon);
 				}
 				racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
 				filter = racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 				if (ghost == 0)
 				{
-					filter |= 0x90;
+					filter |= CollisionTypes_Racer | CollisionTypes_Weapon;
 				}
 				else
 				{
-					filter &= 0xFFFFFF6F;
+					filter &= ~(CollisionTypes_Racer | CollisionTypes_Weapon);
 				}
 				racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
 			}

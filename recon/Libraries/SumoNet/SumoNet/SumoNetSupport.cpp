@@ -233,11 +233,11 @@ bool SumoNetVoice_HasFreeChannel(const SumoNet::NetVoicePeer* voice, int peer)
 	const int count = voice->m_numUsers;
 	for (int i = 0; i < count; ++i)
 	{
-		if ((voice->m_parts[peer].m_users[i] & 0xF) == 0)
+		if ((voice->m_parts[peer].m_users[i] & SumoNet::NetVoicePeer::kVoice_Silent) == 0)
 		{
 			for (int j = 0; j < count; ++j)
 			{
-				if ((voice->m_users[j].m_flags[peer] & 0xF) == 0)
+				if ((voice->m_users[j].m_flags[peer] & SumoNet::NetVoicePeer::kVoice_Silent) == 0)
 				{
 					return true;
 				}
@@ -756,7 +756,7 @@ namespace SumoNet
 			{
 				return;
 			}
-			m_flags |= 1;
+			m_flags |= kSearch_SocketOpen;
 			InitCommon(filters, options, locals, pBlocked, primary);
 			m_socket0.m_channel = 0xBEEF;
 			m_socket0.m_pOpen = &m_flags;
@@ -784,7 +784,7 @@ namespace SumoNet
 			{
 				return;
 			}
-			m_flags |= 1;
+			m_flags |= kSearch_SocketOpen;
 			InitDefaults(locals);
 			m_socket0.m_channel = 0xBEEF;
 			m_socket0.m_pOpen = &m_flags;
@@ -1031,9 +1031,9 @@ namespace SumoNet
 			m_users[i].m_onlineId = *ids[i];
 			for (int j = 0; j < MAX_PARTS; ++j)
 			{
-				m_users[i].m_flags[j] = 1;
+				m_users[i].m_flags[j] = kVoice_Unused;
 				m_users[i].m_numBytes = 0;
-				m_parts[j].m_users[i] = 1;
+				m_parts[j].m_users[i] = kVoice_Unused;
 				m_parts[j].m_numBytes = 0;
 				m_flagsChanged = 1;
 			}
@@ -1051,7 +1051,7 @@ namespace SumoNet
 			{
 				for (int user = 0; user < m_numUsers; ++user)
 				{
-					const unsigned short header = static_cast<unsigned short>(((user * 4 | (part & 3)) << 12) | (m_parts[part].m_users[user] & 0xFFF));
+					const unsigned short header = static_cast<unsigned short>(((user * 4 | (part & 3)) << 12) | (m_parts[part].m_users[user] & kVoice_HeaderMask));
 					packet.WriteBytes(reinterpret_cast<const unsigned char*>(&header), sizeof(header));
 				}
 			}

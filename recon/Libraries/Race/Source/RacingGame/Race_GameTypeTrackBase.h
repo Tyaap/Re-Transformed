@@ -60,6 +60,13 @@ public:
 class GameTypeRace_Trigger : public PoolObjectEntry
 {
 public:
+	// m_playState. Guessed: the names.
+	enum
+	{
+		kPlayState_Live = 1,
+		kPlayState_Hit = 2
+	};
+
 	void SetupPhantom(int id, unsigned int definition, unsigned int message, int numActivations, unsigned int link);  // 0x007638F0
 	void SetObjectMatrix(SlSimdMath::SlMatrix4& matrix)  // 0x00763880
 	{

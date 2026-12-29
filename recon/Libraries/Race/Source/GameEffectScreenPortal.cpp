@@ -492,7 +492,7 @@ void ScreenPortalRenderTask::Init(SlRenderContext& context, ScreenPortalSgNode* 
 	m_pSecondPass->m_name = m_name.AsChar();
 	m_pSecondPass->SetTask(context, SceneTaskRef(this));
 	m_pSecondPass->m_enabled = 0;
-	if ((m_pNode->m_flags & 0x2000) != 0)
+	if (m_pNode->m_bRenderDeferred != 0)
 	{
 		m_toneMappingTask = m_pNode->GetToneMappingTask();
 		m_pNode->AddDeferredRenderTaskBefore(context, SceneTaskRef(this), SceneTaskRef(m_toneMappingTask));
@@ -502,7 +502,7 @@ void ScreenPortalRenderTask::Init(SlRenderContext& context, ScreenPortalSgNode* 
 
 void ScreenPortalRenderTask::Destroy(SlRenderContext& context)
 {
-	if ((m_pNode->m_flags & 0x2000) != 0)
+	if (m_pNode->m_bRenderDeferred != 0)
 	{
 		{
 			const SlSceneRef<SlSceneTask> self(this);
@@ -658,7 +658,7 @@ int ScreenPortalDefNode::OnPostLoadResolve()
 	{
 		return 0;
 	}
-	if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
+	if ((SeApp::ms_pSingleton->m_appFlags & SeApp::kAppFlag_EditMode) != 0)
 	{
 		if (m_normalTexture.Get() == 0)
 		{

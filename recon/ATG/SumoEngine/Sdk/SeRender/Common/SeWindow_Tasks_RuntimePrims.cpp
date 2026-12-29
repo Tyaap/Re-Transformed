@@ -23,10 +23,10 @@ void SeWindowNode::End2DScene(SlRenderContext& context)
 void SeWindowNode::Begin2DScene(SlRenderContext& context)
 {
 	SlRenderState state;
-	state.m_values[0] &= 0xFBFFFFFF;
-	state.m_values2[0] &= 0xFBFFFFFF;
-	state.m_values[0] &= 0xF7FFFFFF;
-	state.m_values2[0] &= 0xF7FFFFFF;
+	state.m_bits.m_depthEnable = 0;
+	state.m_bits2.m_depthEnable = 0;
+	state.m_bits.m_depthWriteEnable = 0;
+	state.m_bits2.m_depthWriteEnable = 0;
 	state.m_masks[0] = kDepthBits;
 	SlRenderStateManager::PushState(context, state, 1);
 	SlSimdMath::SlMatrixStack::PushMatrix();
@@ -40,5 +40,5 @@ void SeWindowNode::Begin2DScene(SlRenderContext& context)
 	SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
 	SlModelLibrary::SetViewMatrix(context, g_SlMatrix4_Identity);
 	SlModelLibrary::SetProjectionMatrix(context, projection);
-	context.m_2dFlags |= 1;
+	context.m_2dFlags |= SlRenderContext::k2dFlag_SceneOpen;
 }

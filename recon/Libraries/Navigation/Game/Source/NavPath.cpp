@@ -327,7 +327,7 @@ void NavPathNodeInstanceNode::OnUpdate()
 
 void NavPathNodeInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	char name[32];
+	char name[16];
 	for (int i = 0; i < 8; ++i)
 	{
 		if (i == 0)

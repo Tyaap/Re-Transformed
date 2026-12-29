@@ -166,24 +166,24 @@ void SeInstanceSkyNode::OnAddToSceneManagerTask(SlRenderContext& context, void* 
 		m_pSceneEntity->UpdateCullSphere();
 		m_pSceneEntity->m_passFlags = instance->m_pResource->m_passFlags;
 	}
-	if (m_pSceneEntity->GetModel().Get() != 0 && (m_graphFlags & 2) == 0)
+	if (m_pSceneEntity->GetModel().Get() != 0 && (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		SlSimdMath::SlMat(setup->m_world).Store(m_pSceneEntity->m_matrix);
 		m_pSceneEntity->UpdateCullSphere();
 		SeWindowManager::ms_pSceneManager->AddUnlitEntity(SlSceneRef<SlSceneEntity>(m_pSceneEntity));
-		m_graphFlags |= 2;
+		m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 	}
 }
 
 // out of the scene (the sky is an unlit entity), its model let go
 void SeInstanceSkyNode::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & 2) == 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		return;
 	}
 	SeWindowManager::ms_pSceneManager->RemoveUnlitEntity(SlSceneRef<SlSceneEntity>(m_pSceneEntity));
-	m_graphFlags &= 0xFFFFFFFD;
+	m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 	m_pSceneEntity->SetModel(SlResPtr<SlModel>());
 }
 
@@ -194,9 +194,9 @@ void SeInstanceSkyNode::OnAddedToGraph()
 	const SeDefinitionNode* const definition = m_pDefinition;
 	setup.m_pModel = (m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 && definition != 0 ? static_cast<const SeDefinitionEntityNode*>(definition)->m_model.Get() : 0;
 	SlSimdMath::SlMat(m_world).Store(setup.m_world);
-	setup.m_entityFlags = 2;
+	setup.m_entityFlags = SeEntitySceneSetup::kSetup_CastShadows;
 	setup.m_sortLayer = 0;
-	setup.m_drawMask = 0xFFFF9FFF;
+	setup.m_drawMask = ~(SeInstanceEntityNode::kOwnModel_Instance | SeInstanceEntityNode::kOwnModel_Materials);
 	setup.m_pAnimator = m_pAnimator;
 	SlRenderer::AddRenderTask(this, &SeInstanceSkyNode::OnAddToSceneManagerTask, &setup, sizeof(setup));
 }

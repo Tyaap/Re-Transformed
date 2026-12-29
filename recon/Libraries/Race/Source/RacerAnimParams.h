@@ -7,6 +7,22 @@ class Racer;
 class RacerAnimParams
 {
 public:
+	// m_flags / m_previousFlags. Guessed: the names.
+	enum
+	{
+		kFlag_InAir = 1,
+		kFlag_Transforming = 2,
+		kFlag_AllStarIntro = 8,
+		kFlag_AllStarAttack = 0x10,
+		kFlag_SuperSonic = 0x20,
+
+		// the last two as one field
+		kAllStar_Shift = 4,
+		kAllStar_Mask = 3,
+		kAllStar_Attack = 1,
+		kAllStar_SuperSonic = 2
+	};
+
 	void Reset();  // 0x007B03A0
 	RacerAnimParams();  // 0x007B0660
 

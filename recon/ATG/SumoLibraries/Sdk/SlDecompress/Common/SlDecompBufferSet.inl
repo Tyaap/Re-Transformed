@@ -16,7 +16,7 @@ inline SlDecompBufferSet* SlDecompBufferSet::Create(bool temporary)
 		InterlockedExchange(&set->m_refCount, 0);
 		set->m_pElement = 0;
 		set->m_pTypes = 0;
-		set->m_elementsAndFlag = temporary ? 1 : 0;
+		set->m_elementsAndFlag = temporary ? SlDecompBufferSet::kSetFlag_Temporary : 0;
 		InterlockedExchange(&set->m_refCount, 1);
 		return set;
 	}

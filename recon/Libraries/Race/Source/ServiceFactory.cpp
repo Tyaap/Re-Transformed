@@ -201,7 +201,7 @@ ServiceBase* ServiceFactory::Create(unsigned int type, void*)
 	}
 	if (service != 0)  // not in the original: the test
 	{
-		service->m_mask |= 8;  // the services' broadcast group
+		service->m_mask |= MessageReceiver::kGroup_Services;  // the services' broadcast group
 	}
 	return service;
 }

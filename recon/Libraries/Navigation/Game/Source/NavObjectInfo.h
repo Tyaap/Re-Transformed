@@ -7,6 +7,20 @@ namespace SlSimdMath { class SlVector4; }
 class NavObjectInfo
 {
 public:
+	// the rest of m_flags. Guessed: the names.
+	enum
+	{
+		kFlag_Level1 = 1,
+		kFlag_Level4 = 4,
+		kLevel_Mask = 0xF,
+		kClass_Mask = 0xF0,
+		kClass_Low = 0x10,
+		kClass_High = 0x40,
+		kFlag_InstancePlain = 0x1000,  // makes an object instance of its own
+		kFlag_InstanceSurface = 0x2000,  // the same, kept at its height over the surface
+		kFlag_HasVelocity = 0x4000  // m_velocity is used
+	};
+
 	NavObjectInfo() {}
 	NavObjectInfo(const NavObjectInfo&);  // 0x004E38E0
 	void Setup(eNavObjectType, float, float, float, unsigned int, float);  // 0x004E3940

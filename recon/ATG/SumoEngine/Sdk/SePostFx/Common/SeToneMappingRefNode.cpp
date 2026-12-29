@@ -50,7 +50,7 @@ void SeToneMappingRefInstanceNode::SetSSAOEnable(unsigned int enable)
 // the window's tone mapping task: the screen one when the 0x2000 flag is set
 SlSceneRef<SlSceneTonalBloomColourGradingTask> SeWindowNode::GetToneMappingTask() const
 {
-	return (m_flags & 0x2000) != 0 ? m_screenToneMappingTask : m_toneMappingTask;
+	return m_bRenderDeferred != 0 ? m_screenToneMappingTask : m_toneMappingTask;
 }
 
 // the colour grading texture node found by name, and its texture kept

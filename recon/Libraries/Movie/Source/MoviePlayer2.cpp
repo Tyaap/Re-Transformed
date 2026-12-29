@@ -107,7 +107,7 @@ bool MoviePlayer2::Initialise(bool flag)
 void MoviePlayer2::AddSceneTask(SlRenderContext& context, const SlSceneRef<SlScenePostTask>& task)
 {
 	MoviePlayer2::ms_pRenderTask = task;
-	if ((MoviePlayer2::m_pWindow.Get()->m_flags & 0x2000) != 0)
+	if (MoviePlayer2::m_pWindow.Get()->m_bRenderDeferred != 0)
 	{
 		SeWindowManager::GetDefaultWindow().Get()->AddDeferredRenderTaskAfter(context, task,
 			SeWindowManager::GetDefaultWindow().Get()->GetToneMappingTask());
@@ -121,7 +121,7 @@ void MoviePlayer2::AddSceneTask(SlRenderContext& context, const SlSceneRef<SlSce
 
 void MoviePlayer2::RemoveSceneTask(SlRenderContext& context, const SlSceneRef<SlScenePostTask>& task)
 {
-	if ((MoviePlayer2::m_pWindow.Get()->m_flags & 0x2000) != 0)
+	if (MoviePlayer2::m_pWindow.Get()->m_bRenderDeferred != 0)
 	{
 		SeWindowManager::GetDefaultWindow().Get()->RemoveDeferredRenderTask(context, SlSceneRef<SlSceneTask>(task));
 	}

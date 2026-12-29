@@ -101,7 +101,7 @@ void cGrandPrixDiffSelect::Setup3dScene()
 	for (unsigned int i = 0; i < m_pGrandPrix->m_numEvents; ++i)
 	{
 		const unsigned int asset = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->GetAssetByLocation(
-			static_cast<unsigned int>(m_pGrandPrix->m_events[i].m_track));
+			m_pGrandPrix->m_events[i].m_track);
 		if (asset != c3dManager::kNoAsset)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->AttachAsset(gLocators[i], asset);
@@ -234,7 +234,7 @@ void cGrandPrixDiffSelect::DisplayInfo()
 	const float bestTime = FeGameDatabaseHelpers::GetGpBestTimeByIndex(cGrandPrixSelect::m_uiSelectedGP);
 	if (bestTime < kNoTime)
 	{
-		char time[32];
+		char time[20];
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTimeStringFromFloat(bestTime, time, 0);
 		sprintf_s(m_pBestTimeText->m_pBuffer, kBestTimeTextSize, "%s: %s",
 			ToolSceneManager()->GetTextString(Hash("MENUSCENE"), Hash("BEST_TIME")), time);

@@ -12,7 +12,7 @@ class SeMenu;
 // a loaded entity starts with its instance flags (draw mask bits 13, 14) cleared
 int SeInstanceEntityNode::OnCreatedObjectFromFile()
 {
-	m_drawMask &= 0xFFFF9FFF;
+	m_drawMask &= ~(kOwnModel_Instance | kOwnModel_Materials);
 	return 1;
 }
 

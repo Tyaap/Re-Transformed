@@ -14,6 +14,12 @@ namespace NetCollidable
 	// a collidable's network id: the owner in the low four bits, the owner's running index above (field name guessed)
 	struct NetCollidableUID
 	{
+		// m_value: the owner's peer index. Guessed: the name.
+		enum
+		{
+			kOwnerMask = 0xF
+		};
+
 		unsigned short m_value;
 	};
 

@@ -19,6 +19,13 @@ enum PauseMenuOptionType
 
 struct PauseMenuOption
 {
+	// m_value as one word: a type 3 option's choice and count; GetValue keeps 20 bits. Guessed: the names.
+	enum
+	{
+		kThree_CountShift = 16,
+		kThree_ValueMask = 0xFFFFF
+	};
+
 	PauseMenuCallback m_callback; // +0x00 run on the handler with &value (null for a sub menu)
 	unsigned int m_hash; // +0x10 the option's name (its row text)
 	PauseMenuOptionType m_type; // +0x14

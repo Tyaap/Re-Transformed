@@ -92,7 +92,7 @@ bool RacerReactionService::PlayNextReaction()
 	unsigned int index = 0;
 	for (; index < count; ++index)
 	{
-		if ((m_stack[index].m_flags & 1) != 0)
+		if ((m_stack[index].m_flags & RacerPendingReaction::kPending_Ready) != 0)
 		{
 			break;
 		}
@@ -142,7 +142,7 @@ void RacerReactionService::CalcCanDoReaction()
 			}
 		}
 	}
-	m_flags |= 1;
+	m_flags |= kFlag_CanReact;
 }
 
 void RacerReactionService::UpdateReactionStack(float deltaTime)
@@ -154,10 +154,10 @@ void RacerReactionService::UpdateReactionStack(float deltaTime)
 		reaction.m_timer -= deltaTime;
 		if (reaction.m_timer <= 0.0f)
 		{
-			if ((reaction.m_flags >> 1) & 1)
+			if ((reaction.m_flags & RacerPendingReaction::kPending_Delayed) != 0)
 			{
 				// the delay is over: ready to play, for the time its definition gives
-				reaction.m_flags |= 1;
+				reaction.m_flags |= RacerPendingReaction::kPending_Ready;
 				reaction.m_timer = reaction.m_pDefinition->m_playTime;
 			}
 			else
@@ -195,7 +195,7 @@ void RacerReactionService::Reset()
 	m_unknownC8 = 0;
 	m_count = 0;
 	const float random = RandDraw.genrand_f32();
-	m_flags &= 0xFFFFFFF2;
+	m_flags &= ~kFlags_Reset;
 	m_lastPlace = -1;
 	m_unknown1C = 0;
 	m_unknownB4 = 0x40;
@@ -280,11 +280,11 @@ bool RacerReactionService::RequestReaction(GenHashTable_AnimationHashes animatio
 	entry.m_pOther = other;
 	entry.m_pDefinition = definition;
 	entry.m_timer = definition->m_playTime;
-	entry.m_flags = 1;
+	entry.m_flags = RacerPendingReaction::kPending_Ready;
 	if (delay > 0.0f)
 	{
 		entry.m_timer = delay;
-		entry.m_flags = (entry.m_flags & 0xFFFFFFFE) | 2;
+		entry.m_flags = (entry.m_flags & 0xFFFFFFFE) | RacerPendingReaction::kPending_Delayed;
 	}
 	// inserting into a full queue drops its last reaction
 	if (m_count < kMaxReactions)
@@ -368,7 +368,7 @@ RacerReactionService::RacerReactionService()
 {
 	m_flags = 0;
 	RacerReactionService::Reset();
-	m_flags |= 2;
+	m_flags |= kFlag_Enabled;
 }
 
 void RacerReactionService::InitialiseService()
@@ -530,7 +530,7 @@ void RacerReactionService::UpdateService(float dt)
 	CalcCanDoReaction();
 	UpdateHeadTracking(dt);
 	const unsigned int flags = m_flags;
-	if (driver->GetMyAnimator() == 0 || driver->GetMyAnimator()->m_stateIndex > 0 || (flags & 2) == 0)
+	if (driver->GetMyAnimator() == 0 || driver->GetMyAnimator()->m_stateIndex > 0 || (flags & kFlag_Enabled) == 0)
 	{
 		return;
 	}
@@ -540,7 +540,7 @@ void RacerReactionService::UpdateService(float dt)
 	{
 		m_randomTime = 0.0f;
 	}
-	if (m_randomTime == 0.0f && (flags & 1) != 0)
+	if (m_randomTime == 0.0f && (flags & kFlag_CanReact) != 0)
 	{
 		if (PlayNextReaction() != 0)
 		{

@@ -239,7 +239,7 @@ void cFriendsMenu::OverrideInfo()
 	char icon[64];
 	char column[64];
 	char position[64];
-	char gamertag[68];
+	char gamertag[64];
 	const char* const prefix = m_prefix;
 	const int count = Leaderboards_GetNumRecords(m_filter);
 	for (int record = 0; record < count; ++record)
@@ -248,7 +248,7 @@ void cFriendsMenu::OverrideInfo()
 		sprintf_s(position, sizeof(position), "FRIENDSMENU\\%sPOS_TEXT_%d", prefix, number);
 		sprintf_s(m_posTexts[record]->m_pBuffer, kTextSize, "%d", Leaderboards_GetRank(m_filter, record));
 		ToolSceneManager()->ChangeTextObjectString(Hash(position), m_posTexts[record]);
-		sprintf_s(gamertag, 64, "FRIENDSMENU\\%sGAMERTAG_%d", prefix, number);
+		sprintf_s(gamertag, sizeof(gamertag), "FRIENDSMENU\\%sGAMERTAG_%d", prefix, number);
 		sprintf_s(m_gamertagTexts[record]->m_pBuffer, kTextSize, "%s", Leaderboards_GetName(m_filter, record));
 		ToolSceneManager()->ChangeTextObjectString(Hash(gamertag), m_gamertagTexts[record]);
 		sprintf_s(column, sizeof(column), "FRIENDSMENU\\%s%s_%d", prefix, m_column, number);

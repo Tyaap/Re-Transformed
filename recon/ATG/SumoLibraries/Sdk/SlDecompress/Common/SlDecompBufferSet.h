@@ -22,5 +22,11 @@ public:
 	volatile long m_installing; // +0x4
 	SlDecompBufferSetEl* m_pElement; // +0x8
 	long volatile m_refCount; // +0xC
+	// m_elementsAndFlag: the count above the flag. Guessed: the name.
+	enum
+	{
+		kSetFlag_Temporary = 1
+	};
+
 	int m_elementsAndFlag; // +0x10
 };

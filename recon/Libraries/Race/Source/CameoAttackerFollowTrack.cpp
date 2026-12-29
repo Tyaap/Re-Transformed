@@ -4,6 +4,7 @@
 //
 // Guessed: all local names, the route and member names and the state names.
 #include "CameoAttackerFollowTrack.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
 #include "Libraries/Race/Source/RacingGame/CameoObject.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
@@ -78,7 +79,7 @@ void CameoBehaviourAttackerFollowTrack::ResetAnimatorLocators(int index)
 	{
 		firstChild->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
-	m_routes.m_pData[index].m_tracker.m_navObjectInfo.Setup(eNavObjectType_None, 1.0f, 0.0f, 250.0f, 0x141, 50.0f);
+	m_routes.m_pData[index].m_tracker.m_navObjectInfo.Setup(eNavObjectType_None, 1.0f, 0.0f, 250.0f, NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 50.0f);
 }
 
 void CameoBehaviourAttackerFollowTrack::OnUpdate()
@@ -89,7 +90,7 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 	{
 	default:
 		m_resumeState = state;
-		if ((m_object->m_cameoFlags & 0x80) != 0)
+		if ((m_object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_Cooldown) != 0)
 		{
 			const float elapsed = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime + m_cooldownTimer;
 			m_cooldownTimer = elapsed;
@@ -148,7 +149,7 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 				SlVector4 direction;
 				(SlVec(locator->m_world.row[3]) - SlVec(world.row[3])).Store(direction);
 				route.m_tracker.UpdatePosition(locator->m_world.row[3], 0);
-				route.m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, 1.0f, 0.0f, 250.0f, 0x141, 100.0f);
+				route.m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, 1.0f, 0.0f, 250.0f, NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 100.0f);
 
 				bool hit = false;
 				if (m_ray.RayCast(world.row[3], direction, CollisionTypes_World | CollisionTypes_Racer | CollisionTypes_Boat |
@@ -157,7 +158,7 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 					for (unsigned int j = 0; j < m_ray.m_numHits; ++j)
 					{
 						const SlCollisionRayCastResult& result = m_ray.m_pResults[j];
-						if ((result.m_material[0] & 1) != 0)
+						if ((result.m_material[0] & CollisionMaterial_Ground) != 0)
 						{
 							const SlVec local = SlSimdMath::Transform(SlVec(result.m_point), inverse);
 							hit = true;

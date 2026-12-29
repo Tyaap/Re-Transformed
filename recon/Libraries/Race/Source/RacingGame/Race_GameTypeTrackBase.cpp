@@ -1,4 +1,5 @@
 #include "RaceHandler.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "CollisionTypes.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
@@ -105,7 +106,7 @@ SlSimdMath::SlMatrix4A Race_GameTypeTrackBase::GetTrackIntersect(SlSimdMath::SlV
 	physics->m_world.Add(&ray);
 	const SlVector4 start(SlVec::Splat(4.0f) * SlVec(axis1) + SlVec(at));
 	const SlVector4 direction((SlVec::Zero() - SlVec(axis1)) * SlVec::Splat(20.0f));
-	if (ray.RayCast(start, direction, CollisionTypes_World, 0, 1, 0.0f, 1) != 0)
+	if (ray.RayCast(start, direction, CollisionTypes_World, 0, 1, 0.0f, CollisionMaterial_Ground) != 0)
 	{
 		const SlVec normal = ClearW(SlVec(ray.m_pResults->m_normal));
 		const SlVec across = Cross3(normal, SlVec(axis2));

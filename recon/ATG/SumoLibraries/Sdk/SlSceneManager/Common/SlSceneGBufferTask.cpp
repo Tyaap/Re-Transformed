@@ -70,8 +70,8 @@ void SlSceneGBufferTask::ClearTargets(SlRenderContext& context, const float* col
 	state.m_bits2.m_depthEnable = 0;
 	state.m_bits.m_depthWriteEnable = 0;
 	state.m_bits2.m_depthWriteEnable = 0;
-	state.m_masks[1] = 0x3FFFC000;
-	state.m_masks[0] = 0x0C000000;
+	state.m_masks[1] = SlRenderStateMask1_ColourWriteMasks;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable;
 	SlRenderStateManager::PushState(context, state, 1);
 	float* const constants = m_clearMaterial.Get()->LockConstants(context, 0);
 	constants[0] = clear[0];
@@ -132,7 +132,7 @@ void SlSceneGBufferTask::Process(SlRenderContext& context, SlSceneManager* manag
 	SlRenderTargetClear clear = m_clear;
 	clear.m_flags &= ~kClear_ColourMask;
 	SlRenderer_Platform::ClearRenderTarget(context, clear);
-	ClearTargets(context, &clear.m_colour[0], m_clear.m_flags & 0xF);
+	ClearTargets(context, &clear.m_colour[0], m_clear.m_flags & kClear_ColourMask);
 	SlRenderStateManager::PushState(context, m_renderState, 1);
 	// not in the original: every pass from here to the tone mapping is drawn with the same jitter
 	SlUpscaling::BeginView(m_viewport.m_width, m_viewport.m_height, m_outputWidth, m_outputHeight);
@@ -278,15 +278,15 @@ void SlSceneGBufferTask::Init(SlRenderContext& context, const TexturePtr& first,
 	m_renderState.m_bits2.m_colourWriteMask1 = 0;
 	m_renderState.m_bits.m_colourWriteMask2 = 0xF;
 	m_renderState.m_bits2.m_colourWriteMask2 = 0;
-	m_renderState.m_masks[0] |= 0x30000000;
-	m_renderState.m_masks[1] |= 0x3FFC000;
-	m_modelMask = 3;
+	m_renderState.m_masks[0] |= SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	m_renderState.m_masks[1] |= SlRenderStateMask1_ColourWriteMask | SlRenderStateMask1_ColourWriteMask1 | SlRenderStateMask1_ColourWriteMask2;
+	m_modelMask = SlScenePass_Opaque | SlScenePass_AlphaTest;
 	m_renderTarget.m_colour[0].m_texture = m_buffer0;
 	m_renderTarget.m_colour[1].m_texture = m_buffer1;
 	m_renderTarget.m_colour[2].m_texture = m_buffer2;
 	m_renderTarget.m_colour[3].m_texture = m_buffer3;
 	m_renderTarget.m_depth = depth;
-	m_renderTarget.m_depthFlags = 2;
+	m_renderTarget.m_depthFlags = kDepthFlag_Write;
 	m_gatherFlags = 2;
 	m_clear.m_flags = kClear_Depth | kClear_Stencil;
 	m_renderMode = m_buffer3.Get() == 0 ? 9 : 11;

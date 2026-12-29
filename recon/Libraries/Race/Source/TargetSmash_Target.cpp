@@ -121,12 +121,12 @@ void TargetSmash_Target::MoveTarget()
 		const SlVec axis(m_matrix.row[0]);
 		if (Dot3(fromStart, fromStart).X() > kMaxTravelDistanceSquared)
 		{
-			m_moveFlags ^= 1;
+			m_moveFlags ^= kMove_Back;
 		}
 
 		const SlVec step = axis * m_moveSpeed;
 		SlVec moved(m_matrix.row[3]);
-		if ((m_moveFlags & 1) != 0)
+		if ((m_moveFlags & kMove_Back) != 0)
 		{
 			moved = moved - step;
 		}

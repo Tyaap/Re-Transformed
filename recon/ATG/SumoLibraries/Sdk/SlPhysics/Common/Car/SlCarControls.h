@@ -9,6 +9,14 @@
 class CarControls
 {
 public:
+	// m_flags / m_stepFlags. Guessed: the names.
+	enum
+	{
+		kControl_Direct = 1,  // the axes take the targets at once
+		kControl_NoSteerScale = 2,
+		kControl_AnalogSteer = 8  // the steering goes through the analog curves
+	};
+
 	~CarControls();  // 0x004D6430
 	CarControls();
 	void SetBoost(float);

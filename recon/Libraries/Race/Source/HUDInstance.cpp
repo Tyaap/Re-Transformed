@@ -104,12 +104,22 @@ namespace
 }
 
 extern const unsigned int g_HUD_ElementFlags[HUD::HUDElement_Count] = {
-	1u, 2u, 4u, 8u, 0x10u, 0x20u, 0x40u, 0x80u,
-	0x100u, 0x200u, 0x400u, 0x800u, 0x1000u, 0x2000u, 0x4000u, 0x4000u,
-	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x8000u, 0x4000u, 0x4000u,
-	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u,
-	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x10000u, 0x10000u,
-	0x80000u, 0x20000u, 0x10000u, 0x20000u, 0x40000u, 0x40000u
+	HUD::HUDElementFlag_Position, HUD::HUDElementFlag_MiniMap, HUD::HUDElementFlag_PowerUp,
+	HUD::HUDElementFlag_StarBar, HUD::HUDElementFlag_AirReticules, HUD::HUDElementFlag_LaserReticule,
+	HUD::HUDElementFlag_Reticule, HUD::HUDElementFlag_HomingReticule, HUD::HUDElementFlag_HomingBolt,
+	HUD::HUDElementFlag_SmallAirReticule, HUD::HUDElementFlag_WarningIndicator, HUD::HUDElementFlag_NameTags,
+	HUD::HUDElementFlag_NavTags, HUD::HUDElementFlag_PlaceholderText, HUD::HUDElementFlag_ModeElements,
+	HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements,
+	HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements,
+	HUD::HUDElementFlag_CentralText, HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements,
+	HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements,
+	HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements,
+	HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements,
+	HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements,
+	HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_ModeElements, HUD::HUDElementFlag_TabletControls,
+	HUD::HUDElementFlag_TabletControls, HUD::HUDElementFlag_TabletRearView, HUD::HUDElementFlag_TouchControls,
+	HUD::HUDElementFlag_TabletControls, HUD::HUDElementFlag_TouchControls, HUD::HUDElementFlag_TiltControls,
+	HUD::HUDElementFlag_TiltControls
 };  // 0x009F9350  each HUD element's flag
 
 int g_HUDInstance_SkipIntro;  // 0x00BD0BA4
@@ -1810,11 +1820,11 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			CObjectEntry* const object = HUD_GetSumoObject(viewport, 315);
 			if (y == 0.0f && x == 0.0f)
 			{
-				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() & ~2u));
+				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() & ~OverrideType_Position));
 			}
 			else
 			{
-				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() | 2u));
+				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() | OverrideType_Position));
 				SmoVector2 position;
 				position.x = 0.0f;
 				position.y = 0.0f;
@@ -1841,11 +1851,11 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			CObjectEntry* const object = HUD_GetSumoObject(viewport, 315);
 			if (x == 0.0f && y == 0.0f)
 			{
-				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() & ~8u));
+				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() & ~OverrideType_Scale));
 			}
 			else
 			{
-				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() | 8u));
+				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() | OverrideType_Scale));
 				CurrentKeyFrameState* const state = HUD_GetObjectState(viewport, 315);
 				if (state != 0)
 				{
@@ -1866,7 +1876,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 				if (object != 0 && object->GetKeyFrameState() != 0)
 				{
 					object->GetKeyFrameState()->m_y = progress;
-					object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() | 2u));
+					object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() | OverrideType_Position));
 				}
 			}
 		}
@@ -2048,13 +2058,13 @@ void HUD::HUDInstance::Update(float dt)
 			HUDSetup* const setup = GameDatabase::m_HUDSetup;
 			if (setup->m_tablet.m_mapVisibility == 0)
 			{
-				DisableElements(2);
-				HideElements(2);
+				DisableElements(HUDElementFlag_MiniMap);
+				HideElements(HUDElementFlag_MiniMap);
 			}
 			else
 			{
-				EnableElements(2);
-				ShowElements(2);
+				EnableElements(HUDElementFlag_MiniMap);
+				ShowElements(HUDElementFlag_MiniMap);
 				float scaleX = 1.0f;
 				float scaleY = 1.0f;
 				setup->m_tablet.GetMapScale(&scaleX, &scaleY);

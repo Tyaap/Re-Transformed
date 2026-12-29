@@ -133,7 +133,7 @@ void SeTimedQueue::Clear()
 	}
 	m_pUsed = 0;
 	m_entries.m_count = 0;
-	if (m_entries.m_ppItems != 0 && (m_entries.m_flags & 0x20000) == 0)
+	if (m_entries.m_ppItems != 0 && (m_entries.m_flags & kSeTArray_BorrowedStorage) == 0)
 	{
 		delete[] m_entries.m_ppItems;
 		m_entries.m_ppItems = 0;
@@ -505,7 +505,7 @@ void SeMessageManager::Post(SeMessageBase* message)
 	}
 	const SlMutexLock lock(m_queueMutex);
 	// queued when flagged to wait, or when its time (a negative fraction = now) is still to come
-	if ((message->m_flags & 1) != 0
+	if ((message->m_flags & SeMessageBase::kMessage_Queued) != 0
 		|| (!(message->m_timeFraction < 0.0f)
 			&& !(static_cast<float>(message->m_timeSeconds) + message->m_timeFraction
 				<= static_cast<float>(SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds) + SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction)))
@@ -679,7 +679,7 @@ void SeMessageManager::OnClose()
 	m_pHeap = 0;
 	delete[] m_pMemory;
 	m_pMemory = 0;
-	if (m_nodeTypes.m_ppItems != 0 && (m_nodeTypes.m_flags & 0x20000) == 0)
+	if (m_nodeTypes.m_ppItems != 0 && (m_nodeTypes.m_flags & kSeTArray_BorrowedStorage) == 0)
 	{
 		delete[] m_nodeTypes.m_ppItems;
 		m_nodeTypes.m_ppItems = 0;

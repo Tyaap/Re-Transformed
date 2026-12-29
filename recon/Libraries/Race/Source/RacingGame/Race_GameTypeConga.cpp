@@ -725,10 +725,10 @@ void CongaCollisionListener::OnAddResult(const SlCollisionResultInfo& info)
 	const unsigned int flagsB = info.m_pShapeB->m_collisionType;
 	Racer* racer = 0;
 	unsigned int weapon = 0;
-	if ((flagsA & 0x80) != 0 || static_cast<signed char>(flagsB) < 0)
+	if ((flagsA & CollisionTypes_Weapon) != 0 || static_cast<signed char>(flagsB) < 0)
 	{
 		// a weapon: the racer that fired it
-		const SlCollisionListener* const listener = ((flagsA & 0x80) != 0 ? info.m_pObjectA : info.m_pObjectB)->m_pListener;
+		const SlCollisionListener* const listener = ((flagsA & CollisionTypes_Weapon) != 0 ? info.m_pObjectA : info.m_pObjectB)->m_pListener;
 		if (listener != 0)
 		{
 			const WeaponObjectCollision* const user = static_cast<const WeaponObjectCollision*>(listener);
@@ -740,10 +740,10 @@ void CongaCollisionListener::OnAddResult(const SlCollisionResultInfo& info)
 			weapon = 1;
 		}
 	}
-	else if ((flagsA & 0x10) != 0 || (flagsB & 0x10) != 0)
+	else if ((flagsA & CollisionTypes_Racer) != 0 || (flagsB & CollisionTypes_Racer) != 0)
 	{
 		// a vehicle body
-		const SlCollisionObject* const object = (flagsA & 0x10) != 0 ? info.m_pObjectA : info.m_pObjectB;
+		const SlCollisionObject* const object = (flagsA & CollisionTypes_Racer) != 0 ? info.m_pObjectA : info.m_pObjectB;
 		const SlBody* const body = object->GetAsPhysicsBody();
 		if (body != 0)
 		{
@@ -751,7 +751,7 @@ void CongaCollisionListener::OnAddResult(const SlCollisionResultInfo& info)
 			return;
 		}
 	}
-	else if ((flagsA & 0x4000) != 0 && info.m_pObjectA->m_pListener != 0)
+	else if ((flagsA & CollisionTypes_Arena) != 0 && info.m_pObjectA->m_pListener != 0)
 	{
 		// another conga object: a bot reaching the active goal
 		const SlCollisionListener* const listener = info.m_pObjectA->m_pListener;

@@ -114,7 +114,7 @@ void SeExtraData::SetMetaFileSerialise(unsigned int serialise)
 // low byte of m_attributeFlags), the same size, and this one is not locked (m_flags bit 0x4).
 void SeExtraData::CopyDataFrom(const SeExtraData* other)
 {
-	if (other == this || (static_cast<unsigned char>(m_flags) & 4) != 0)
+	if (other == this || (static_cast<unsigned char>(m_flags) & kExtraDataFlag_Unsaved) != 0)
 	{
 		return;
 	}

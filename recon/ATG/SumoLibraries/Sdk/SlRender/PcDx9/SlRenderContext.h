@@ -43,6 +43,12 @@ struct SlDisplayInitParams;
 class SlRenderContext
 {
 public:
+	// m_2dFlags. Guessed: the name.
+	enum
+	{
+		k2dFlag_SceneOpen = 1
+	};
+
 	// one entry of the render state stack (the values and masks of an SlRenderState)
 	struct StateStackEntry
 	{

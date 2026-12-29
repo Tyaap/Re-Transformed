@@ -1,4 +1,5 @@
 #include "SeCore/Common/SePtrBase.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeWindow.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -226,7 +227,7 @@ SeWindowNodeCreationParams::SeWindowNodeCreationParams()
 	m_backgroundColour[3] = SlColourStatic<SlColourfRGBA>::LIMEGREEN.m_v[3];
 	m_pName = 0;
 	m_pCamera = 0;
-	m_renderMask = 1;
+	m_renderMask = SlSceneLayer_View0;
 	m_extraRenderMask = 0x1000;
 	m_platform0C = 0;
 	m_rect.m_left = 0.0f;
@@ -1402,8 +1403,19 @@ SeWindowNode::SeWindowNode()
 	SlSimdMath::SlVec(SlSimdMath::cYAxis).Store(m_viewMatrix.row[1]);
 	SlSimdMath::SlVec(SlSimdMath::cZAxis).Store(m_viewMatrix.row[2]);
 	SlSimdMath::SlVec(SlSimdMath::cWAxis).Store(m_viewMatrix.row[3]);
-	m_renderMask = 0x1001;
-	m_flags = (m_flags & 0xFEDBFFFF) | 0xBD007;
+	m_renderMask = SlSceneLayer_View0 | SlSceneLayer_Light0;
+	m_bClearColourRGBA = 1;
+	m_bClearDepth = 1;
+	m_bClearStencil = 1;
+	m_bAutoAspectCamera = 1;
+	m_bRenderTaskDeferred = 1;
+	m_bRenderTaskForward = 1;
+	m_bRenderTaskShadowMaps = 1;
+	m_bRenderTaskPostProcessing = 1;
+	m_bForceRenderWireFrame = 0;
+	m_bUseSceneManagerTasks = 1;
+	m_bNoPresent = 0;
+	m_bHidden = 0;
 	for (int i = 0; i < 10; ++i)
 	{
 		m_renderTargetFaces[i] = 0;
@@ -1513,7 +1525,7 @@ SeWindowNode* SeWindowNode::Create(const SeWindowNodeCreationParams& params)
 		const float offset = (1000.0f - scaled) * 0.5f;
 		const float height = params.m_rect.m_height * scale;
 		const float top = scale * params.m_rect.m_top + offset;
-		if ((params.m_renderMask & 1) != 0 && (params.m_rect.m_top != top || params.m_rect.m_height != height))
+		if ((params.m_renderMask & SlSceneLayer_View0) != 0 && (params.m_rect.m_top != top || params.m_rect.m_height != height))
 		{
 			node->m_pLetterbox = new SeWindowLetterboxWindowTask(params.m_rect.m_top, top, params.m_rect.m_height, height);
 			if (node->m_pLetterbox != 0)

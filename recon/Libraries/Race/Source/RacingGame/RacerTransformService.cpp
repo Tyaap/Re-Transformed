@@ -406,7 +406,7 @@ void RacerTransformService::SynchronisedUpdateService()
 
 void RacerTransformService::DispatchTransformCommand(int flags, unsigned int vehicleType, unsigned int)
 {
-	if ((flags & 2) != 0)
+	if ((flags & kCommand_SwitchModel) != 0)
 	{
 		m_previous = m_current;
 		for (unsigned int type = 0; type < 4; ++type)
@@ -429,11 +429,11 @@ void RacerTransformService::DispatchTransformCommand(int flags, unsigned int veh
 			driver->SwitchVehicle(static_cast<eVehicleTypes>(vehicleType));
 		}
 	}
-	if ((flags & 8) != 0)
+	if ((flags & kCommand_SwitchPhysics) != 0)
 	{
 		SwitchOverPhysics(static_cast<eVehicleTypes>(vehicleType));
 	}
-	if ((flags & 4) != 0)
+	if ((flags & kCommand_Complete) != 0)
 	{
 		m_completeReceived = 1;
 		m_completePending = 1;
@@ -488,7 +488,7 @@ void RacerTransformService::UpdateTransformCommandQueue()
 
 void RacerTransformService::AddTransformCommand(float delay, int flags, unsigned int vehicleType, unsigned int param)
 {
-	if ((flags & 4) != 0 && delay <= 0.0f)
+	if ((flags & kCommand_Complete) != 0 && delay <= 0.0f)
 	{
 		m_completeAtOnce = 1;
 		m_completePending = 0;
@@ -669,13 +669,13 @@ void RacerTransformService::StartVehicleTransform(eDriveMode mode, unsigned int 
 	}
 	if (m_pRacer->m_pRacerInfo->m_useMagicalTransform == 1 || instant != 0)
 	{
-		AddTransformCommand(delay, 6, m_targetVehicle, 0);
+		AddTransformCommand(delay, kCommand_SwitchModel | kCommand_Complete, m_targetVehicle, 0);
 	}
 	else
 	{
-		AddTransformCommand(delay, 2, 3, 0);
+		AddTransformCommand(delay, kCommand_SwitchModel, 3, 0);
 	}
-	AddTransformCommand(0.0f, 8, m_targetVehicle, 0);
+	AddTransformCommand(0.0f, kCommand_SwitchPhysics, m_targetVehicle, 0);
 	if (instant == 0)
 	{
 		if (from != m_targetVehicle)

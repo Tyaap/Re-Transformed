@@ -10,6 +10,17 @@ class cTouchAreaList;
 class cTouchMenuHelper
 {
 public:
+	// m_groupFlags. Guessed: the names.
+	enum
+	{
+		kGroup_BackShown = 1,
+		kGroup_LeftShown = 2,
+		kGroup_RightShown = 4,
+		kGroup_BackAvailable = 8,
+		kGroup_LeftAvailable = 0x10,
+		kGroup_RightAvailable = 0x20
+	};
+
 	cTouchMenuHelper();  // 0x00746180
 	~cTouchMenuHelper();  // 0x007461A0
 	void PlayGroupHilightOn(unsigned int);  // 0x00746200

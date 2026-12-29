@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/BoostService.h"
+#include "Libraries/Race/Source/RacingGame/WeaponLaunchProperties.h"
 #include "CollisionTypes.h"
 #include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/ControlScheme.h"
@@ -51,7 +52,6 @@
 namespace
 {
 	const unsigned int kNumBoostSystems = 6;
-	const unsigned int kWeaponFlag_NoHandDetonate = 0x4;
 	const double kMinHandDetonateTime = 0.1f;
 	const float kInputHeld = 0.5f;
 
@@ -188,7 +188,7 @@ int WeaponObject_Blast::GetModelForOwner()
 
 void WeaponObject_Blast::InitState_Explosion()
 {
-	const bool handDetonate = (m_pWeaponObject->m_launchDeflector & kWeaponFlag_NoHandDetonate) == 0;
+	const bool handDetonate = (m_pWeaponObject->m_launchDeflector & WeaponLaunchProperties::kLaunchFlag_NoLauncher) == 0;
 	m_state = StateType_Explosion;
 	SetupForSurfaceType();
 	m_pWeaponObject->m_age = m_explosionTime;
@@ -267,7 +267,7 @@ void WeaponObject_Blast::InitState_Implosion()
 	RacerAnimation* const animation = static_cast<RacerAnimation*>(m_pWeaponObject->m_pOwnerRacer->m_services.GetService(ServiceHash_RACERANIMATION));
 	if (animation != 0)
 	{
-		animation->m_poseRequest = 4;
+		animation->m_poseRequest = uAnimFlags::kRequest_ShuntFront;
 	}
 }
 
@@ -404,7 +404,7 @@ float WeaponObject_Blast::CalcHitStrengthMax()
 int WeaponObject_Blast::CheckDetonate()
 {
 	const WeaponObject* const weapon = m_pWeaponObject;
-	const bool handDetonate = (weapon->m_launchDeflector & kWeaponFlag_NoHandDetonate) == 0;
+	const bool handDetonate = (weapon->m_launchDeflector & WeaponLaunchProperties::kLaunchFlag_NoLauncher) == 0;
 	if (!handDetonate)
 	{
 		return 0;

@@ -257,11 +257,12 @@ int SeProject::OnScheduledForDeletion()
 	return result & (outstanding == 0);
 }
 
-// a project with no files, definitions or instances; m_projectFlags gets bits 1 and 3 set (bits 0, 2, 4
-// and 5 cleared) and m_masterProject is cleared
+// a project with no files, definitions or instances; not dirty, saveable, in edit state 2, not a master project
 SeProject::SeProject()
 {
-	m_projectFlags = (m_projectFlags & 0xFFFFFFCA) | 10;
+	m_dirty = 0;
+	m_saveable = 1;
+	m_editState = 2;
 	m_masterProject = 0;
 }
 

@@ -49,6 +49,14 @@ class WaterSimulationNode;
 class Water13InstanceNode : public SeInstanceTransformNode
 {
 public:
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kWater_Loaded = 1,
+		kWater_Resolved = 2,
+		kWater_HasEntity = 4
+	};
+
 	SE_RTTI* GetSE_RTTI() const;
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();

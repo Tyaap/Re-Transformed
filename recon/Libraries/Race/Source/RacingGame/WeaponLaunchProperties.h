@@ -10,6 +10,16 @@ namespace SlSimdMath { class SlVector4; }
 class WeaponLaunchProperties
 {
 public:
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kLaunchFlag_Default = 1,
+		kLaunchFlag_FirstPlace = 2,  // set by the first place attack, never read
+		kLaunchFlagBit_NoLauncher = 2,
+		kLaunchFlag_NoLauncher = 1 << kLaunchFlagBit_NoLauncher,  // not by a racer's launcher: no owner needed, no hand detonating
+		kLaunchFlag_HasDirection = 8  // m_direction is the owner's
+	};
+
 	static SlSimdMath::SlVec ms_DefaultPosition;
 	WeaponLaunchProperties& operator=(const WeaponLaunchProperties& other);  // 0x006CC640
 	WeaponLaunchProperties();  // 0x006B1F40

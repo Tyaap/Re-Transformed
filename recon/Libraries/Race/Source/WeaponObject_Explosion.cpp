@@ -21,7 +21,6 @@ using SlSimdMath::SlVector4;
 namespace
 {
 	// bit 2 of WeaponObject::m_launchDeflector: when set the surface type stays 0
-	const unsigned int kWeaponFlagBit_NoSurfaceType = 2;
 
 	const unsigned int kCollisionFlags_Explosion = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Racer | CollisionTypes_Weapon | CollisionTypes_Trigger;
 	const float kEffectDuration = 2.0f;
@@ -96,7 +95,7 @@ void WeaponObject_Explosion::Init(WeaponLaunchProperties* properties)
 	WeaponObject* const weapon = m_pWeaponObject;
 
 	// a boat is on water and a plane in the air; every other drive mode, and any weapon with the flag set, is on land
-	if ((~(weapon->m_launchDeflector >> kWeaponFlagBit_NoSurfaceType) & 1) != 0)
+	if ((~(weapon->m_launchDeflector >> WeaponLaunchProperties::kLaunchFlagBit_NoLauncher) & 1) != 0)
 	{
 		const eDriveMode mode = weapon->m_pOwnerRacer->m_driveMode;
 		if (mode == eDriveMode_Boat)

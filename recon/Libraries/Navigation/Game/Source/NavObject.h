@@ -61,6 +61,21 @@ public:
 class NavObjectSearchSlice
 {
 public:
+	// m_flags: the point the route takes, the sides that cost more, and the heading. Guessed: the names.
+	enum
+	{
+		kSlice_Left = 1,
+		kSlice_Centre = 2,
+		kSlice_Right = 4,
+		kSlice_AvoidLeft = 0x10,
+		kSlice_AvoidRight = 0x40,
+		kSlice_HasHeading = 0x80,
+		kSlice_Above = 0x100,
+		kSlice_Below = 0x200,
+		kSlice_AvoidAbove = 0x400,
+		kSlice_AvoidBelow = 0x800
+	};
+
 	// What a slice is. Guessed: the type and enumerator names (from what each value does).
 	enum eSliceType
 	{

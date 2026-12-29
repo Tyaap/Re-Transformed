@@ -1156,10 +1156,10 @@ int Race_GameTypeCaptureChao::EnableGameNodes(unsigned int enable)
 	SeLocatorManager* const locators = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
 	if (locators != 0)
 	{
-		char tag[260];
+		char tag[256];
 		for (unsigned int i = 1; i <= kNumPoints; ++i)
 		{
-			sprintf_s(tag, 256, "Chao_spawn%i", i);
+			sprintf_s(tag, sizeof(tag), "Chao_spawn%i", i);
 			if (locators->FindInstancesByTag(tag, found) != 0)
 			{
 				const SePtr<SeNodeBase> node(found[0]);
@@ -1168,14 +1168,14 @@ int Race_GameTypeCaptureChao::EnableGameNodes(unsigned int enable)
 		}
 		for (unsigned int i = 1; i <= kNumPoints; ++i)
 		{
-			sprintf_s(tag, 256, "Chao_goal%i", i);
+			sprintf_s(tag, sizeof(tag), "Chao_goal%i", i);
 			if (locators->FindInstancesByTag(tag, found) != 0)
 			{
 				const SePtr<SeNodeBase> node(found[0]);
 				m_depositPoints[m_numDepositPoints++] = node;
 				continue;
 			}
-			sprintf_s(tag, 256, "Chao_goal_spawn%i", i);
+			sprintf_s(tag, sizeof(tag), "Chao_goal_spawn%i", i);
 			if (locators->FindInstancesByTag(tag, found) != 0)
 			{
 				const SePtr<SeNodeBase> node(found[0]);

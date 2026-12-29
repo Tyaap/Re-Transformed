@@ -176,7 +176,7 @@ void CameoBehaviourStaticFidget::OnEnter()
 	for (unsigned int i = 0; i != streams; ++i)
 	{
 		SeInstanceAnimationStreamNode* const stream = object->m_animations[i];
-		if ((stream->m_editFlags & 1) == 0)
+		if ((stream->m_editFlags & SeNodeBaseFlag_Enabled) == 0)
 		{
 			continue;
 		}

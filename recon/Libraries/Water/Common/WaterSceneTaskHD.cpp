@@ -1,6 +1,7 @@
 // A helper of the HD water scene task: adds a value to a singly linked list (8-byte nodes: next,
 // value; new nodes go at the head) unless the list already holds it.
 #include "WaterSceneTaskHD.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "Water13Renderable.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -136,10 +137,10 @@ void WaterSceneTask_FlushPending()
 WaterSceneTask::GuardSceneObject::GuardSceneObject()
 {
 	m_pTask = 0;
-	m_passFlags = 4;
-	SetWindowMask(0x10000FFF);
-	SetDrawFlags(0x4000003F);
-	SetLayerMask(0x4000003F);
+	m_passFlags = SlScenePass_Translucent;
+	SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
+	SetLayerMask(SlSceneLayer_Views | SlSceneLayer_Camera);
 	static const __m128 s_centre = { 0.0f, 0.0f, 0.0f, 0.0f };
 	SlSimdMath::SetW(SlSimdMath::SlVec(s_centre), SlSimdMath::SlVec::Splat(32768.0f)).Store(m_boundingSphere);
 	UpdateCullSphere();
@@ -255,7 +256,7 @@ void WaterSceneTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	}
 	// the lights of the window's last forward task
 	unsigned int lights;
-	if ((window->m_flags & 0x2000) == 0)
+	if (window->m_bRenderDeferred == 0)
 	{
 		lights = window->m_lastTask->m_lightMask;
 	}
@@ -382,7 +383,7 @@ void WaterManager_FlushScene()
 			if (entry->m_task->m_enabled != 0)
 			{
 				const SlSceneRef<SlSceneTask> task(entry->m_task);
-				((entry->m_pWindow->m_flags & 0x2000) != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->Remove(task);
+				(entry->m_pWindow->m_bRenderDeferred != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->Remove(task);
 			}
 			entry->m_task = SlSceneRef<WaterSceneTask>();
 			if (previous != 0)
@@ -410,7 +411,7 @@ void WaterManager_FlushScene()
 			if (entry->m_task->m_enabled != 0)
 			{
 				const SlSceneRef<SlSceneTask> task(entry->m_task);
-				((entry->m_pWindow->m_flags & 0x2000) != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->Remove(task);
+				(entry->m_pWindow->m_bRenderDeferred != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->Remove(task);
 			}
 			entry->m_task = SlSceneRef<WaterSceneTask>();
 			if (previous != 0)
@@ -434,7 +435,7 @@ void WaterManager_FlushScene()
 			{
 				{
 					const SlSceneRef<SlSceneTask> task(entry->m_task);
-					((entry->m_pWindow->m_flags & 0x2000) != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->Remove(task);
+					(entry->m_pWindow->m_bRenderDeferred != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->Remove(task);
 				}
 				entry->m_task->m_enabled = 0;
 			}
@@ -465,7 +466,7 @@ void WaterManager_FlushScene()
 			else
 			{
 				SeWindowNode* const window = entry->m_pWindow;
-				if ((window->m_flags & 0x2000) != 0 && window->m_pTaskList != 0)
+				if (window->m_bRenderDeferred != 0 && window->m_pTaskList != 0)
 				{
 					++g_WaterSceneTask_ActiveCount;
 					entry->m_pWindow->m_pTaskList->AddFront(SlSceneRef<SlSceneTask>(entry->m_task));

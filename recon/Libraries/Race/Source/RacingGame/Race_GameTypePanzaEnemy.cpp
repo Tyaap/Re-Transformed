@@ -26,13 +26,6 @@
 namespace
 {
 	const unsigned int kNoSlot = 12;
-
-	enum
-	{
-		kPanzaFlag_DieAtEnd = 2,
-		kPanzaFlag_PingPong = 4,
-		kSplineFlag_Loop = 1,
-	};
 }
 
 Panza_WaveObject::Panza_WaveObject()
@@ -288,7 +281,7 @@ void Panza_WaveObject::SetBehaviour(int behaviour)
 		break;
 	case kState_Hit:
 	{
-		if ((m_flags & 1) != 0)
+		if ((m_flags & kPanzaFlag_SpedUp) != 0)
 		{
 			return;
 		}
@@ -300,7 +293,7 @@ void Panza_WaveObject::SetBehaviour(int behaviour)
 			SetBehaviour(kState_Die);
 			return;
 		}
-		m_flags |= 1;
+		m_flags |= kPanzaFlag_SpedUp;
 		m_speed = m_speed * 1.5f;
 		return;
 	}
@@ -446,7 +439,7 @@ void Panza_WaveObject::MoveSpline(float dt)
 			SetBehaviour(kState_Die);
 		}
 	}
-	else if ((spline->m_splineFlags & kSplineFlag_Loop) != 0 && m_splineTimer >= 1.0f)
+	else if ((spline->m_splineFlags & SeInstanceSplineNode::kSpline_Looped) != 0 && m_splineTimer >= 1.0f)
 	{
 		m_splineTimer = m_splineTimer - 1.0f;
 	}
@@ -547,7 +540,7 @@ void Panza_WaveObject::Update(float dt)
 		Update_Die(dt);
 		break;
 	}
-	if ((m_flags & 1) != 0)
+	if ((m_flags & kPanzaFlag_SpedUp) != 0)
 	{
 		m_flags &= ~1;
 		m_speed /= 1.5f;

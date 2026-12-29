@@ -38,6 +38,17 @@ public:
 	Se_TRefCountPtrArray<SeNodeBase> m_instances; // +0xA0
 	char m_unknownAC[0x4];
 	int m_masterProject; // +0xB0
-	unsigned int m_projectFlags; // +0xB4
+	// The fields are the attributes "Dirty", "Saveable" and "Edit state".
+	union
+	{
+		unsigned int m_projectFlags; // +0xB4
+		struct
+		{
+			unsigned int m_dirty : 1;
+			unsigned int m_saveable : 1;
+			unsigned int m_editState : 4;
+			unsigned int : 26;
+		};
+	};
 	char m_unknownB8[0x8];
 };

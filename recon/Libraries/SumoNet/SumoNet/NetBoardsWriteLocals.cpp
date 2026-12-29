@@ -100,7 +100,7 @@ void SumoNet::NetBoardsWriteLocals::OnScoreUploaded(LeaderboardScoreUploaded_t* 
 			NetBoardsRankings_StoreRecord(m_pRankings, m_table,
 				m_column, m_pRecord);
 		}
-		if ((m_pRecord->m_flags & 1) == 0)
+		if ((m_pRecord->m_flags & NetBoardsRecord::kRecordFlag_GameClip) == 0)
 		{
 			m_state = StateType_Done;
 			return;

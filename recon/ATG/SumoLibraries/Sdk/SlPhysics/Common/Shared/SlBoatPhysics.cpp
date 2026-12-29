@@ -539,7 +539,7 @@ BoatPhysics::BoatPhysics()
 	m_pShapeGroup = 0;
 	m_controlType = ePlatformControlType_Default;
 	SetSleepState(kSleep_Held);
-	m_stateFlags |= 0x20;
+	m_stateFlags |= SlCollisionObjectBase::kState_Vehicle;
 	m_trackImpulse = 1;
 }
 

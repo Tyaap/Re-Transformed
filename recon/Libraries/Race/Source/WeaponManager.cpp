@@ -253,7 +253,7 @@ void WeaponManager::LaunchEX(WeaponLaunchProperties* launch)
 	{
 		return;
 	}
-	if ((launch->m_flags & 0xC) == 0)
+	if ((launch->m_flags & (WeaponLaunchProperties::kLaunchFlag_NoLauncher | WeaponLaunchProperties::kLaunchFlag_HasDirection)) == 0)
 	{
 		launch->m_direction = m_launchers.GetLauncherDirection(launch->m_type, launch->m_pRacer, launch->m_launchGroup);
 	}
@@ -285,7 +285,7 @@ void WeaponManager::SendNetMessage_DestroyWeapon(WeaponObject* weapon, Racer* de
 	}
 	message->SetObject(collidable);
 	const unsigned int uid = collidable->m_uid.m_value;
-	RaceNetDebugPrintf("Sending destroy weapon message for UID %d (%d, %d)...\n", uid, uid & 0xF, uid >> 4);
+	RaceNetDebugPrintf("Sending destroy weapon message for UID %d (%d, %d)...\n", uid, uid & NetCollidable::NetCollidableUID::kOwnerMask, uid >> 4);
 	if (destroyer != 0)
 	{
 		RaceNetDebugPrintf("Setting destroyer index: %d\n", destroyer->m_index);
@@ -1010,7 +1010,7 @@ int WeaponManager::Launch(WeaponLaunchProperties* launch)
 		interval = m_weaponSetupManager->GetMineSetup(static_cast<WeaponType>(type), surface, launch->m_pRacer)->m_multShotDelay;
 	}
 	m_launchQueue[index].m_interval = interval;
-	if ((~(launch->m_flags >> 2) & 1) != 0)
+	if ((~(launch->m_flags >> WeaponLaunchProperties::kLaunchFlagBit_NoLauncher) & 1) != 0)
 	{
 		Inventory* const inventory = static_cast<Inventory*>(launch->m_pRacer->m_services.GetService(ServiceHash_INVENTORY));
 		if (inventory != 0)
@@ -1421,7 +1421,7 @@ void WeaponManager::OnPostIntegrate(float dt)
 		} while (0 < launch->m_launcher);
 		if (!waiting)
 		{
-			launch->m_flags &= 0xFFFFFFFB;
+			launch->m_flags &= ~WeaponLaunchProperties::kLaunchFlag_NoLauncher;
 			launch->m_pRacer = 0;
 		}
 	}
@@ -1446,7 +1446,7 @@ int WeaponManager::OnNetMessage_LaunchWeapon(NetMessage_LaunchWeapon* message)
 	{
 		// not in the original: only an explosion may have no owner (WeaponObject::Destroy's; the other weapons use theirs)
 		const bool explosion = props.m_type >= kWPN_EXPLOSION_BOMB && props.m_type <= kWPN_EXPLOSION_ALL_STAR_MINE;
-		if (props.m_pRacer != 0 || (((props.m_flags >> 2) & 1) != 0 && explosion))
+		if (props.m_pRacer != 0 || ((props.m_flags & WeaponLaunchProperties::kLaunchFlag_NoLauncher) != 0 && explosion))
 		{
 			return DoLaunchWeapon(&props);
 		}
@@ -1471,7 +1471,7 @@ void WeaponManager::OnNetMessage_DestroyWeapon(NetMessage_DestroyWeapon* message
 		return;
 	}
 	const unsigned int uid = collidable->m_uid.m_value;
-	RaceNetDebugPrintf("Received destroy weapon message for UID %d (%d, %d)...\n", uid, uid & 0xF, uid >> 4);
+	RaceNetDebugPrintf("Received destroy weapon message for UID %d (%d, %d)...\n", uid, uid & NetCollidable::NetCollidableUID::kOwnerMask, uid >> 4);
 	unsigned int index = 0;
 	FixedPoolObjectBase<WeaponObject>* object = 0;
 	while (m_pool.GetNextInUseObject(&index, &object))

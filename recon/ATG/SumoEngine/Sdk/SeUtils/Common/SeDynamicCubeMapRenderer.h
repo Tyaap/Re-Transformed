@@ -59,6 +59,15 @@ class SeMessageBase;
 class SeInstanceDynamicCubeMapRendererNode : public SeInstanceTransformNode
 {
 public:
+	// m_faceFlags above the next face's byte. Guessed: the names.
+	enum
+	{
+		kFace_ObjectsCreated = 0x100,
+		kFace_Triggered = 0x200,
+		kFace_Rendering = 0x400,
+		kFace_Capture = 0x800  // write the faces to a file
+	};
+
 	virtual ~SeInstanceDynamicCubeMapRendererNode() {} // 0x004025E0
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0056B980
 	virtual int OnCreate() override; // 0x0056DC50

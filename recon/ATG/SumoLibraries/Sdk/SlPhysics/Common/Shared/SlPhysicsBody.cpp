@@ -252,7 +252,7 @@ SlBody::SlBody()
 	m_constraints.m_pData = 0;
 	m_constraints.m_count = 0;
 	m_constraints.m_capacity = 0;
-	m_typeFlags |= 0x10;
+	m_typeFlags |= kType_Body;
 	m_mass = 0.0f;
 	m_inverseMass = 0.0f;
 	m_integrationSubSteps = 1;
@@ -477,7 +477,7 @@ void ExtractEulerAngles(const SlSimdMath::SlMatrix4& matrix, float& x, float& y,
 void SlBody_UpdateWorldInertia(SlBody* body)
 {
 	using namespace SlSimdMath;
-	if ((body->m_stateFlags & 0xC) == 0xC)
+	if ((body->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == 0xC)
 	{
 		return;
 	}
@@ -495,7 +495,7 @@ void SlBody_UpdateWorldInertia(SlBody* body)
 void SlBody::UpdateBaseClassTransform(unsigned int force)
 {
 	using namespace SlSimdMath;
-	if (force == 0 && (m_stateFlags & 0xC) == 0xC)
+	if (force == 0 && (m_stateFlags & SlCollisionObjectBase::kState_Frozen) == 0xC)
 	{
 		return;
 	}

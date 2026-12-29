@@ -376,9 +376,9 @@ void cVerticalMenuHelper::SetThreeOptionValue(unsigned int row, unsigned int val
 	const unsigned int oldText = m_optionTexts[row][m_values[row]];
 	m_values[row] = static_cast<int>(value);
 	const unsigned int newText = m_optionTexts[row][value];
-	char text1[52];
-	char text2[52];
-	char object[52];
+	char text1[50];
+	char text2[50];
+	char object[50];
 	sprintf(text1, g_VerticalMenuObjectNames[size][kName_ThreeWayText1], row + 1);
 	sprintf(text2, g_VerticalMenuObjectNames[size][kName_ThreeWayText2], row + 1);
 	sprintf(object, g_VerticalMenuObjectNames[size][kName_ThreeWayObject], row + 1);
@@ -926,9 +926,9 @@ void cVerticalMenuHelper::SetThreeOptionTexts(cVerticalMenuHelper* menu, int row
 	const int size = menu->m_small != 0;
 	const unsigned int oldText = menu->m_optionTexts[row][menu->m_values[row]];
 	const unsigned int newText = menu->m_optionTexts[row][menu->m_values[row]];
-	char text1[52];
-	char text2[52];
-	char object[52];
+	char text1[50];
+	char text2[50];
+	char object[50];
 	sprintf(text1, g_VerticalMenuObjectNames[size][kName_ThreeWayText1], row + 1);
 	sprintf(text2, g_VerticalMenuObjectNames[size][kName_ThreeWayText2], row + 1);
 	sprintf(object, g_VerticalMenuObjectNames[size][kName_ThreeWayObject], row + 1);

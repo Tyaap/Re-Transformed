@@ -13,7 +13,7 @@ class SlCollisionWorld;
 namespace SlSimdMath { class SlVector4; }
 
 // A broad phase (sweep and prune) object. m_typeFlags gathers a bit per class the object is:
-// 1 a collision object base, 2 a collision object, 4 a ray, 8 a phantom.
+// 1 a collision object base, 2 a collision object, 4 a ray, 8 a phantom, 0x10 a body.
 class SlSAPObject
 {
 public:
@@ -22,7 +22,8 @@ public:
 		kType_CollisionObjectBase = 1,
 		kType_CollisionObject = 2,
 		kType_Ray = 4,
-		kType_Phantom = 8
+		kType_Phantom = 8,
+		kType_Body = 0x10
 	};
 
 	SlSAPObject() : m_typeFlags(0) {}
@@ -42,7 +43,8 @@ public:
 	{
 		kState_Active = 0x1,
 		kState_Frozen = 0xC,
-		kState_KeepInBroadphase = 0x10
+		kState_KeepInBroadphase = 0x10,
+		kState_Vehicle = 0x20  // guessed: a vehicle's body
 	};
 	enum
 	{

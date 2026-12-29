@@ -29,9 +29,9 @@ int SeInstanceParticleSystemNode::OnCreatedObjectFromFile()
 		CreateSystemInstance();
 		SyncSystemFlags();
 	}
-	if ((m_layer & 0xFFF) == 1)
+	if ((m_layer & SlSceneLayer_AllViews) == SlSceneLayer_View0)
 	{
-		m_layer = (m_layer & 0xFFFFF03F) | 0x3F;
+		m_layer = (m_layer & ~(SlSceneLayer_AllViews & ~SlSceneLayer_Views)) | SlSceneLayer_Views;
 	}
 	return 1;
 }

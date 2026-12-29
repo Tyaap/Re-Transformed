@@ -17,6 +17,12 @@ class SeMessageHandlerBase;
 class SeManagerBase : public SeNodeBase
 {
 public:
+	// m_openFlags. Guessed: the names.
+	enum
+	{
+		kOpenFlag_Open = 0x40
+	};
+
 	// OnRendererFlush's stage (SeApp: once the objects are created; two passes before they are deleted; after).
 	// Guessed: the names.
 	enum

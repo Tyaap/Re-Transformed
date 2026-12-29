@@ -1,4 +1,5 @@
 #include "SlRender/Common/SlDisplay.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlRender/Common/SlRenderer.h"
@@ -183,7 +184,7 @@ void SlSceneDeferredGIShadingTask::RenderGiLight(SlRenderContext& context, SlSce
 	state.m_bits2.m_depthWriteEnable = 0;
 	state.m_bits.m_cullEnable = 0;
 	state.m_bits2.m_cullEnable = 0;
-	state.m_masks[0] = 0x2C000000;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable;
 	SlRenderStateManager::PushState(context, state, 1);
 	SlTempPrimitiveCreationParams params;
 	params.m_vertexCount = 4;
@@ -223,14 +224,14 @@ void SlSceneDeferredGIShadingTask::RenderGiLight(SlRenderContext& context, SlSce
 void SlSceneDeferredGIShadingTask::RenderLights(SlRenderContext& context, SlSceneManager* scene)
 {
 	SlRenderState state;
-	state.m_bits.m_blendEnable = 1;
+	state.m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 	state.m_bits2.m_blendEnable = 0;
 	state.m_bits.m_srcBlend = SlBlendFactor_One;
 	state.m_bits2.m_srcBlend = 0;
 	state.m_bits.m_destBlend = SlBlendFactor_One;
 	state.m_bits2.m_destBlend = 0;
 	m_pSceneManager = scene;
-	state.m_masks[0] = 0xFFF;
+	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend;
 	SlRenderStateManager::PushState(context, state, 1);
 	if (m_giEnabled != 0)
 	{
@@ -258,9 +259,9 @@ void SlSceneDeferredGIShadingTask::Init(SlRenderContext& context, const TextureP
 {
 	m_renderTarget.m_colour[0].m_texture = target;
 	m_renderTarget.m_depth = depth;
-	m_renderTarget.m_depthFlags = 1;
-	m_modelMask = 8;
-	m_renderState.m_masks[0] |= 0x3C000000;
+	m_renderTarget.m_depthFlags = kDepthFlag_ReadOnly;
+	m_modelMask = SlScenePass_Light;
+	m_renderState.m_masks[0] |= SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	m_renderState.m_bits.m_depthEnable = 0;
 	m_renderState.m_bits2.m_depthEnable = 0;
 	m_renderState.m_bits.m_depthWriteEnable = 0;

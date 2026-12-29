@@ -33,4 +33,6 @@ enum status_type
 	status_GameModeFlag = 0x08000000,  // Guessed: the mode's own state (Battle / Versus frozen, CaptureChao carrier, Shinobi bomb)
 	status_RecentlyHit = 0x20000000,  // Guessed: ScoringMoveService, for 1 s after a hit; Race_GameTypeBase marks them
 	status_NoFlash = 0x40000000,  // Guessed: Racer: no blink while immune
+	status_WeaponEffects = status_1stPlaceAttack | status_WavePush | status_SpinOut | status_IceCannon | status_Stun | status_Explosion | status_HomingMissile
+		| status_UFO | status_Blast | status_ChargeLaser | status_Flippy | status_Squash | status_SlowdownShunt,  // Guessed: a weapon's hit being shown
 };

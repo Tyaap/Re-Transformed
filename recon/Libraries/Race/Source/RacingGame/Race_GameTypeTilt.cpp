@@ -642,8 +642,8 @@ int Race_GameTypeTilt::EnableGameNodes(unsigned int enable)
 	{
 		for (unsigned int i = 0; i < 8; ++i)
 		{
-			char tag[260];
-			sprintf_s(tag, 256, "ChaoLoc%i", i + 1);
+			char tag[256];
+			sprintf_s(tag, sizeof(tag), "ChaoLoc%i", i + 1);
 			if (manager->FindInstancesByTag(tag, found) == 0)
 			{
 				continue;

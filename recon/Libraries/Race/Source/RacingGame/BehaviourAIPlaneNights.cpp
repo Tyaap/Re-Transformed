@@ -10,6 +10,7 @@
 // times 50 plus ten times the pull back to the line's centre. The two outputs are not written.
 #include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/BehaviourAIBase.h"
+#include "Libraries/Race/Source/BehaviourAITrackZone.h"
 #include "CollisionTypes.h"
 #include "Libraries/Race/Source/BehaviourAIPlaneBase.h"
 #include "BehaviourAIPlaneNights.h"
@@ -230,7 +231,7 @@ void BehaviourAIPlaneNights::OnMsg(Message* message)
 		longest = 5.0f;
 		break;
 	case MSG_SET_AI_CATCHUP:
-		m_hold = message->m_payload[1] & 1;
+		m_hold = message->m_payload[1] & AIZoneFlag_Boost;
 		return;
 	case MSG_SET_AI_WEAPONFIRED:
 		if (!(RandGame.genrand_f32(0.0f, 1.0f) < 0.8f))
@@ -273,7 +274,7 @@ void BehaviourAIPlaneNights::OnEnter()
 	m_heightOffset = random * 11.0f + 1.0f;
 	m_reactionTime = 0.0f;
 	m_pTracker->m_heightLimit = 100.0f;
-	m_navCluster.m_searchMask |= 0x20000;
+	m_navCluster.m_searchMask |= NavObjectCluster::kSearch_SkipLevel1;
 	ChangeRacingLineOffsets();
 	m_targetSpeed = 0.0f;
 }

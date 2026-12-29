@@ -77,7 +77,7 @@ void RacerCollisionResponsePlane::OnPostSolve(SlCollisionResult*, SlBody* body, 
 	velocities.m_angularVelocity = body->m_velocity.m_angular;
 	const Racer* const racer = RaceHandler::GetCarWithPhysicsBody(body);
 	const RacerParamsCollision::WallParams* const params =
-		(racer != 0 && (static_cast<unsigned char>(racer->m_statusController.m_activeStatusMask) & 0x40) != 0) ? &collision.m_hoverPlane : &collision.m_plane;
+		(racer != 0 && (static_cast<unsigned char>(racer->m_statusController.m_activeStatusMask) & status_AllStar) != 0) ? &collision.m_hoverPlane : &collision.m_plane;
 	m_slideWall.PostSolve(&info, &velocities, params, step);
 	body->SetLinearVelocity(velocities.m_velocity);
 	body->SetAngularVelocity(velocities.m_angularVelocity);

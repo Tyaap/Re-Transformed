@@ -547,7 +547,7 @@ void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 			if (format == kFormat_Depth8 || format == kFormat_Depth9 || format == kFormat_Depth10)
 			{
 				depth->m_platform.m_pool = D3DPOOL_DEFAULT;
-				depth->m_platform.m_usage = 2;
+				depth->m_platform.m_usage = D3DUSAGE_DEPTHSTENCIL;
 			}
 			else
 			{

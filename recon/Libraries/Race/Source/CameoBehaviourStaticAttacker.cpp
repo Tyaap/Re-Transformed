@@ -113,14 +113,14 @@ void CameoBehaviourAttackerStatic::OnUpdate()
 			const CameoObjectInstanceNode* const object = m_object.Get();
 			if (object->m_spawnTime + m_extraTime < elapsed)
 			{
-				m_hazardState = (static_cast<unsigned char>(object->m_cameoFlags) & 4) != 0 ? kState_Waiting : kState_Start;
+				m_hazardState = (static_cast<unsigned char>(object->m_cameoFlags) & CameoObjectInstanceNode::kCameoFlag_WaitForTrigger) != 0 ? kState_Waiting : kState_Start;
 				return;
 			}
 		}
 		break;
 	}
 	case kState_Waiting:
-		if ((m_object->m_cameoFlags & 4) == 0)
+		if ((m_object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_WaitForTrigger) == 0)
 		{
 			m_hazardState = kState_Start;
 		}

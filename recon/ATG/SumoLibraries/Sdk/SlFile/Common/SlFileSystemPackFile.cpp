@@ -294,7 +294,7 @@ const SlPackFileTOCEntry* SlFileSystemPackFile::FindTOCEntryByName(const SlStrin
 			{
 				return entry;
 			}
-			if ((entry->m_flags & 1) == 0)
+			if ((entry->m_flags & kTOCEntry_Directory) == 0)
 			{
 				return 0;
 			}
@@ -346,7 +346,7 @@ const SlPackFileTOCEntry* SlFileSystemPackFile::FindTOCEntryByName(const SlStrin
 SlFileHandle* SlFileSystemPackFile::CreateFileHandle(const SlStringT<char>& name, unsigned int)
 {
 	const SlPackFileTOCEntry* const entry = FindTOCEntryByName(name, false, 0);
-	if (entry != 0 && (entry->m_flags & 1) == 0)
+	if (entry != 0 && (entry->m_flags & kTOCEntry_Directory) == 0)
 	{
 		return new SlFileHandlePackFile(entry, m_ppPackHandles[entry->m_packIndex], name);
 	}
@@ -358,7 +358,7 @@ bool SlFileSystemPackFile::GetFileSize(unsigned int& size, const SlStringT<char>
 	const SlPackFileTOCEntry* const entry = FindTOCEntryByName(name, false, 0);
 	if (entry != 0)
 	{
-		if ((entry->m_flags & 1) == 0)
+		if ((entry->m_flags & kTOCEntry_Directory) == 0)
 		{
 			size = entry->m_size;
 			return true;
@@ -373,14 +373,14 @@ bool SlFileSystemPackFile::GetFileSize(unsigned int& size, const SlStringT<char>
 void SlFileSystemPackFile::GetThingNamesInDirectory(std::vector<SlStringT<char> >* names, const SlStringT<char>& path, bool directories) const
 {
 	const SlPackFileTOCEntry* const directory = FindTOCEntryByName(path, directories, names);
-	if (directory == 0 || (directory->m_flags & 1) == 0)
+	if (directory == 0 || (directory->m_flags & kTOCEntry_Directory) == 0)
 	{
 		return;
 	}
 	for (unsigned int i = 0; i < directory->m_childCount; ++i)
 	{
 		const SlPackFileTOCEntry* const child = m_pTOC->GetTOCEntryByIndex(directory->m_firstChild + i);
-		if (((child->m_flags & 1) != 0) != directories)
+		if (((child->m_flags & kTOCEntry_Directory) != 0) != directories)
 		{
 			continue;
 		}
@@ -421,7 +421,7 @@ bool SlFileSystemPackFile::DoesDirectoryExist(const SlStringT<char>& path) const
 	{
 		return false;
 	}
-	return (entry->m_flags & 1) == 1;
+	return (entry->m_flags & kTOCEntry_Directory) == 1;
 }
 
 bool SlFileSystemPackFile::DoesFileExist(const SlStringT<char>& name) const
@@ -431,7 +431,7 @@ bool SlFileSystemPackFile::DoesFileExist(const SlStringT<char>& name) const
 	{
 		return false;
 	}
-	return (entry->m_flags & 1) == 0;
+	return (entry->m_flags & kTOCEntry_Directory) == 0;
 }
 
 // a path character as the table hashes it: '/' for '\', else lower case

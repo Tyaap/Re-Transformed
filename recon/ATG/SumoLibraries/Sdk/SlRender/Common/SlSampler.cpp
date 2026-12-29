@@ -37,11 +37,11 @@ void SlSampler::SetTexture(SlRenderContext&, const SlResPtr<SlTexture>& texture)
 {
 	if (texture.Get() == 0)
 	{
-		m_state.m_values[0] &= 0xFFF7FFFF;
+		m_state.m_bits.m_depthCompare = 0;
 	}
 	else
 	{
-		m_state.m_values[0] |= 0x80000;
+		m_state.m_bits.m_depthCompare = 1;
 	}
 	m_texture = texture;
 }

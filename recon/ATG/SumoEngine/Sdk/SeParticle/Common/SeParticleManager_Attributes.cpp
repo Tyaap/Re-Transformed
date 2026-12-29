@@ -14,5 +14,5 @@ void SeParticleManager::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "Gfx";
 	attributes->AddChild("MaxClipParticleSize", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_paramsScale, 1, -1, -1, 0);
-	attributes->AddChild("MaxClipParticleDisabled", SeDataType(0x305, 0, 0x7FFFFFFF), &m_paramsFlag, 1, -1, -1, 0);
+	attributes->AddChild("MaxClipParticleDisabled", SeDataType(0x305, 0, 0x7FFFFFFF), &m_maxClipParticleDisabled, 1, -1, -1, 0);
 }

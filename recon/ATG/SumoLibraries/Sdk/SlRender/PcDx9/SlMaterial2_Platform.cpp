@@ -40,7 +40,7 @@ void SlMaterial2_Platform::Set(SlRenderContext& context, SlMaterial2_Platform* p
 	{
 		if ((unused & 1) != 0)
 		{
-			context.m_samplerBits[i].m_values[0] &= 0xFFF7FFFFu;
+			context.m_samplerBits[i].m_bits.m_depthCompare = 0;
 		}
 		unused >>= 1;
 	}

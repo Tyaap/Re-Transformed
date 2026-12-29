@@ -138,7 +138,7 @@ void Race_GameTypeDeRez::UpdateTrackObjects()
 	for (unsigned int i = 0; i < m_numObjects; ++i)
 	{
 		GameTypeRace_Trigger& object = m_objects[i];
-		if ((object.m_playState & 1) == 0)
+		if ((object.m_playState & GameTypeRace_Trigger::kPlayState_Live) == 0)
 		{
 			continue;
 		}
@@ -180,7 +180,7 @@ void Race_GameTypeDeRez::CheckObjectCollision()
 	for (unsigned int i = 0; i < m_numObjects; ++i)
 	{
 		GameTypeRace_Trigger& object = m_objects[i];
-		if ((object.m_playState & 2) != 0)
+		if ((object.m_playState & GameTypeRace_Trigger::kPlayState_Hit) != 0)
 		{
 			continue;
 		}
@@ -190,7 +190,7 @@ void Race_GameTypeDeRez::CheckObjectCollision()
 		{
 			m_line.m_slowFactor = kHitSlowFactor;
 			m_line.m_slowTime = kHitSlowTime;
-			object.m_playState |= 2;
+			object.m_playState |= GameTypeRace_Trigger::kPlayState_Hit;
 		}
 	}
 }
@@ -218,7 +218,7 @@ void DeRezLine::Reset()
 {
 	m_lookAhead = 20;
 	m_targetWaypoint = static_cast<unsigned int>(-10);
-	m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, 0x441, 0.0f);
+	m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, NavObjectInfo::kKind_SameLine | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 0.0f);
 	m_speed = minSpeed;
 	m_velocity = g_SlVector4_Zero;
 	m_fadeTime = 0.0f;
@@ -308,17 +308,17 @@ void Race_GameTypeDeRez::RaceEventInterface(int racer, int event, int index, voi
 	}
 	if (event == kEvent_HitTrackObject)
 	{
-		if ((m_objects[index].m_playState & 1) != 0)
+		if ((m_objects[index].m_playState & GameTypeRace_Trigger::kPlayState_Live) != 0)
 		{
 			InstanceParticles(const_cast<char*>(kExplosion), m_objects[index].m_matrix, 0);
 		}
 		SlSimdMath::SlVec(0.0f, 1000.0f, 0.0f, 0.0f).Store(m_mines[index].m_matrix.row[3]);
 		m_mines[index].SetObjectMatrix(m_mines[index].m_matrix);
-		m_objects[index].m_playState |= 1;
+		m_objects[index].m_playState |= GameTypeRace_Trigger::kPlayState_Live;
 	}
 	else if (event == HASH_Checkpoint)
 	{
-		if ((m_mines[index].m_playState & 1) != 0)
+		if ((m_mines[index].m_playState & GameTypeRace_Trigger::kPlayState_Live) != 0)
 		{
 			InstanceParticles(const_cast<char*>(kExplosion), m_mines[index].m_matrix, 0);
 			SeNodeBase* const node = m_mines[index].m_node.Get();
@@ -328,7 +328,7 @@ void Race_GameTypeDeRez::RaceEventInterface(int racer, int event, int index, voi
 				node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 			}
 		}
-		m_mines[index].m_playState |= 1;
+		m_mines[index].m_playState |= GameTypeRace_Trigger::kPlayState_Live;
 	}
 }
 
@@ -336,7 +336,7 @@ void Race_GameTypeDeRez::TriggerMine(unsigned int wave, SlSimdMath::SlMatrix4& m
 {
 	for (unsigned int i = 0; i < kNumMines; ++i)
 	{
-		if ((m_mines[i].m_playState & 1) != 0)
+		if ((m_mines[i].m_playState & GameTypeRace_Trigger::kPlayState_Live) != 0)
 		{
 			continue;
 		}
@@ -351,7 +351,7 @@ void Race_GameTypeDeRez::TriggerMine(unsigned int wave, SlSimdMath::SlMatrix4& m
 		SlSimdMath::SlMatrix4 start = m_mines[i].m_matrix;
 		start.row[3] = position;
 		m_mines[i].SetObjectMatrix(start);
-		m_mines[i].m_playState |= 1;
+		m_mines[i].m_playState |= GameTypeRace_Trigger::kPlayState_Live;
 		return;
 	}
 }
@@ -516,7 +516,7 @@ void Race_GameTypeDeRez::UpdateTrackObstacles(float dt)
 	for (unsigned int i = 0; i < kNumMines; ++i)
 	{
 		GameTypeRace_Trigger& mine = m_mines[i];
-		if ((mine.m_playState & 1) == 0)
+		if ((mine.m_playState & GameTypeRace_Trigger::kPlayState_Live) == 0)
 		{
 			continue;
 		}

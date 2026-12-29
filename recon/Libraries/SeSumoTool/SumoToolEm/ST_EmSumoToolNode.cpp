@@ -1177,7 +1177,7 @@ void EmSumoToolNode::RenderFader(eFaderOptions fader)
 
 void EmSumoToolNode::OnRender()
 {
-	if (m_renders == 0 || (SeWindowManager::ms_pActiveWindow->m_flags & 0x800) == 0)
+	if (m_renders == 0 || SeWindowManager::ms_pActiveWindow->m_bUnknownBit11 == 0)
 	{
 		return;
 	}

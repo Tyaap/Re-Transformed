@@ -372,7 +372,7 @@ void MiniMap::SceneTask::DrawTrack(SlRenderContext& context)
 		for (unsigned int i = 0; i < m_numPrimitives; ++i)
 		{
 			const MiniMap::RacingLineMesh* const mesh = &m_pTrackGen->m_pMeshes[i];
-			if (mesh != 0 && (mesh->m_fadeFlags & 1) == 0)
+			if (mesh != 0 && (mesh->m_fadeFlags & RacingLineMesh::kFade_Shown) == 0)
 			{
 				m_pPrimitives[i]->Draw(context);
 			}
@@ -389,7 +389,7 @@ void MiniMap::SceneTask::DrawHighlightedTrack(SlRenderContext& context)
 		for (unsigned int i = 0; i < m_numPrimitives; ++i)
 		{
 			const MiniMap::RacingLineMesh* const mesh = &m_pTrackGen->m_pMeshes[i];
-			if (mesh != 0 && (mesh->m_fadeFlags & 1) != 0)
+			if (mesh != 0 && (mesh->m_fadeFlags & RacingLineMesh::kFade_Shown) != 0)
 			{
 				float* const constants = m_material->LockConstants(context, kConstants_Buffer);
 				constants[0] = m_pSetup->m_trackRadiusMin;
@@ -672,7 +672,7 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 	state.m_bits2.m_depthWriteEnable = 0;
 	state.m_bits.m_blendEnable = 0;
 	state.m_bits2.m_blendEnable = 0;
-	state.m_masks[0] = 0x0C00000F;
+	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable;
 	SlRenderStateManager::PushState(context, state, 1);
 	if (m_pTrackGen != 0)
 	{
@@ -772,7 +772,7 @@ void MiniMap::SceneTask::Create(SlRenderContext& context)
 
 	// blend, depth and cull states (word 0 bits 0..29) all set: alpha blending (src alpha, inverse
 	// src alpha; one, one for alpha), no depth test or write, no culling
-	const unsigned int kStates = 0x3FFFFFFF;
+	const unsigned int kStates = SlRenderStateMask0_BlendSeparate | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	const unsigned int kAlphaBlend = 0x88541;
 	m_renderState.m_masks[0] |= kStates;
 	m_renderState.m_values2[0] &= ~kStates;

@@ -222,7 +222,7 @@ SeAttribute* SeAttribute::AddChildValue(const SlStringT<char>& name, SeDataType 
 	SeAttribute* const child = AddChildInternal(name, type, offset, arraySize, bitIndex, bitMask, message, extraDataName, value);
 	if ((type.m_uType & kAttributeTypeMask) != kAttributeType_Group)
 	{
-		child->m_stateFlags |= 1;
+		child->m_stateFlags |= kStateFlag_Closed;
 	}
 	return child;
 }

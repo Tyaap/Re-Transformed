@@ -9,6 +9,13 @@ public:
 	virtual int GetSaveDataSize() = 0;
 };
 
+// m_saveVersion: the version, bit 0 the novice pilot option. Guessed: the names.
+enum
+{
+	SaveVersion_NovicePilot = 1,
+	SaveVersion_Current = 6
+};
+
 class cASNProfile : public SeMemoryCardSave
 {
 public:

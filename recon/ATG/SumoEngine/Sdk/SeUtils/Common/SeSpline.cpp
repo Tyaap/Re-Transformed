@@ -26,7 +26,6 @@ using SlSimdMath::SlVec;
 namespace
 {
 	// m_splineFlags: bit 0 looped, bits 1-7 the subdivision, bit 8 show the direction
-	const unsigned int kSpline_Looped = 1;
 	const unsigned int kSpline_DefaultSubdivision = 10 << 1;
 
 	static const __m128 kSplineDown = { 0.0f, -1.0f, 0.0f, 0.0f };
@@ -204,7 +203,7 @@ void SeDefinitionSplineNode::SetMetaFileSerialise(unsigned int serialise)
 int SeInstanceSplineNode::GetSegmentCount() const
 {
 	const int count = m_frames.m_count;
-	if ((static_cast<unsigned char>(m_splineFlags) & kSpline_Looped) != 0)
+	if ((static_cast<unsigned char>(m_splineFlags) & SeInstanceSplineNode::kSpline_Looped) != 0)
 	{
 		return count;
 	}
@@ -220,7 +219,7 @@ SlSimdMath::SlVector4 SeInstanceSplineNode::GetSplinePos(float t, SlSimdMath::Sl
 	{
 		return SlVec(g_SlVector4_Zero);
 	}
-	const unsigned int looped = m_splineFlags & kSpline_Looped;
+	const unsigned int looped = m_splineFlags & SeInstanceSplineNode::kSpline_Looped;
 	const unsigned int segments = looped != 0 ? count : count - 1;
 	const float position = static_cast<float>(segments) * t;
 	const int whole = static_cast<int>(position);
@@ -248,7 +247,7 @@ float SeInstanceSplineNode::GetSplineLength() const
 	for (unsigned int i = 0; i < static_cast<unsigned int>(GetSegmentCount());)
 	{
 		const int count = m_frames.m_count;
-		const unsigned int looped = m_splineFlags & kSpline_Looped;
+		const unsigned int looped = m_splineFlags & SeInstanceSplineNode::kSpline_Looped;
 		const SlMatrix4& first = m_frames.m_pData[SplinePointIndex(i, count, looped)];
 		const int next = i + 1;
 		const SlMatrix4& second = m_frames.m_pData[SplinePointIndex(next, count, looped)];
@@ -268,22 +267,22 @@ float SeInstanceSplineNode::CatmullRomSplineParameterFromArcLength(float t, floa
 {
 	using namespace SlSimdMath;
 	const int count = m_frames.m_count;
-	const unsigned int looped = m_splineFlags & kSpline_Looped;
+	const unsigned int looped = m_splineFlags & SeInstanceSplineNode::kSpline_Looped;
 	const unsigned int segments = looped != 0 ? count : count - 1;
 	const float position = static_cast<float>(segments) * t;
 	const int whole = static_cast<int>(position);
 	unsigned int index = SplinePointIndex(whole, count, looped);
 	float fraction = position - floor(position);
 	float result = static_cast<float>(segments);
-	while ((m_splineFlags & kSpline_Looped) != 0 || index < static_cast<unsigned int>(GetSegmentCount()))
+	while ((m_splineFlags & SeInstanceSplineNode::kSpline_Looped) != 0 || index < static_cast<unsigned int>(GetSegmentCount()))
 	{
 		if (!(distance > 0.0f))
 		{
 			result = static_cast<float>(index) + fraction;
 			break;
 		}
-		const SlMatrix4& first = m_frames.m_pData[SplinePointIndex(index, m_frames.m_count, m_splineFlags & kSpline_Looped)];
-		const SlMatrix4& second = m_frames.m_pData[SplinePointIndex(index + 1, m_frames.m_count, m_splineFlags & kSpline_Looped)];
+		const SlMatrix4& first = m_frames.m_pData[SplinePointIndex(index, m_frames.m_count, m_splineFlags & SeInstanceSplineNode::kSpline_Looped)];
+		const SlMatrix4& second = m_frames.m_pData[SplinePointIndex(index + 1, m_frames.m_count, m_splineFlags & SeInstanceSplineNode::kSpline_Looped)];
 		const SlVector4 p0 = TransformPoint(SlVec(first.row[3]), m_world);
 		const SlVector4 p1 = TransformPoint(SlVec(second.row[3]), m_world);
 		const SlVector4 t0 = TransformNormal(SlVec(first.row[2]), m_world);
@@ -303,7 +302,7 @@ float SeInstanceSplineNode::CatmullRomSplineParameterFromArcLength(float t, floa
 			distance -= length;
 			fraction = 0.0f;
 		}
-		index = SplinePointIndex(index + 1, m_frames.m_count, m_splineFlags & kSpline_Looped);
+		index = SplinePointIndex(index + 1, m_frames.m_count, m_splineFlags & SeInstanceSplineNode::kSpline_Looped);
 	}
 	return result / static_cast<float>(static_cast<unsigned int>(GetSegmentCount()));
 }
@@ -311,7 +310,7 @@ float SeInstanceSplineNode::CatmullRomSplineParameterFromArcLength(float t, floa
 // the cached arc length of a segment: wrapped round on a looped spline, else 0 past either end
 float SeInstanceSplineNode::GetArcLength(int index, const Se_TDataArray<float>& lengths) const
 {
-	if ((m_splineFlags & kSpline_Looped) != 0)
+	if ((m_splineFlags & SeInstanceSplineNode::kSpline_Looped) != 0)
 	{
 		const int count = static_cast<int>(lengths.m_count);
 		if (index < 0)
@@ -411,7 +410,7 @@ float SeInstanceSplineNode::GetSplineFrame(float t, SlSimdMath::SlMatrix4& frame
 {
 	using namespace SlSimdMath;
 	const int count = m_frames.m_count;
-	const unsigned int looped = m_splineFlags & kSpline_Looped;
+	const unsigned int looped = m_splineFlags & SeInstanceSplineNode::kSpline_Looped;
 	const unsigned int segments = looped != 0 ? count : count - 1;
 	const float position = static_cast<float>(segments) * t;
 	const int whole = static_cast<int>(position);
@@ -482,14 +481,14 @@ float SeInstanceSplineNode::GetSplineFrame(float t, SlSimdMath::SlMatrix4& frame
 float SeInstanceSplineNode::CacheArcLengths(Se_TDataArray<float>& lengths) const
 {
 	using namespace SlSimdMath;
-	const unsigned int segments = (m_splineFlags & kSpline_Looped) != 0 ? m_frames.m_count : m_frames.m_count - 1;
+	const unsigned int segments = (m_splineFlags & SeInstanceSplineNode::kSpline_Looped) != 0 ? m_frames.m_count : m_frames.m_count - 1;
 	lengths.Reserve(segments + 1);
 	float total = 0.0f;
 	lengths.m_count = 0;
 	for (unsigned int i = 0; i < static_cast<unsigned int>(GetSegmentCount());)
 	{
 		const int count = m_frames.m_count;
-		const unsigned int looped = m_splineFlags & kSpline_Looped;
+		const unsigned int looped = m_splineFlags & SeInstanceSplineNode::kSpline_Looped;
 		const SlMatrix4& first = m_frames.m_pData[SplinePointIndex(i, count, looped)];
 		const int next = i + 1;
 		const SlMatrix4& second = m_frames.m_pData[SplinePointIndex(next, count, looped)];
@@ -620,7 +619,7 @@ void UpdateFrenetT(Se_TPointerArray<TPoint>& points, unsigned int index)
 	TPoint* const point = points[index];
 	const SePtr<SeGraphNode>& parent = point->GetParent();
 	const unsigned int looped = (parent.Get() != 0 && parent->DerivesFrom(SeInstanceSplineNode::m_SE_RTTI) != 0
-		? static_cast<SeInstanceSplineNode*>(parent.Get()) : 0)->m_splineFlags & kSpline_Looped;
+		? static_cast<SeInstanceSplineNode*>(parent.Get()) : 0)->m_splineFlags & SeInstanceSplineNode::kSpline_Looped;
 	const int next = SplinePointIndex(index + 1, count, looped);
 	const int previous = SplinePointIndex(index - 1, count, looped);
 	(SlVec(points[next]->m_position) - SlVec(points[previous]->m_position)).Store(point->m_tangentH);
@@ -683,12 +682,12 @@ void SeInstanceSplineNode::NotifySplinePointDirty(SeInstanceSplinePoint* point)
 	if (index != -1)
 	{
 		UpdateFrenetT(points, index);
-		const int previous = SplinePointIndex(index - 1, points.GetSize(), m_splineFlags & kSpline_Looped);
+		const int previous = SplinePointIndex(index - 1, points.GetSize(), m_splineFlags & SeInstanceSplineNode::kSpline_Looped);
 		if (previous != index)
 		{
 			UpdateFrenetT(points, previous);
 		}
-		const int next = SplinePointIndex(index + 1, points.GetSize(), m_splineFlags & kSpline_Looped);
+		const int next = SplinePointIndex(index + 1, points.GetSize(), m_splineFlags & SeInstanceSplineNode::kSpline_Looped);
 		if (next != index)
 		{
 			UpdateFrenetT(points, next);
@@ -717,7 +716,7 @@ void SeDefinitionSplineNode::InstanceDataAndHeirarchy(SeInstanceNode* instance, 
 	SeDefinitionTransformNode::InstanceData(static_cast<SeInstanceTransformNode*>(instance));
 	SeInstanceSplineNode* const spline = instance != 0 && instance->DerivesFrom(SeInstanceSplineNode::m_SE_RTTI) != 0
 		? static_cast<SeInstanceSplineNode*>(instance) : 0;
-	spline->m_splineFlags ^= (spline->m_splineFlags ^ m_splineFlags) & kSpline_Looped;
+	spline->m_splineFlags ^= (spline->m_splineFlags ^ m_splineFlags) & SeInstanceSplineNode::kSpline_Looped;
 	Se_TPointerArray<SeInstanceSplinePoint> points;
 	GetPointsT<SeInstanceSplinePoint>(spline->m_pFirstChild, points);
 	Se_TPointerArray<SeDefinitionSplinePoint> definitions;
@@ -746,8 +745,8 @@ void SeInstanceSplineNode::OnChildRemoveFromGraph(const SePtr<SeNodeBase>& child
 		}
 		if (points.GetSize() != 0)
 		{
-			UpdateFrenetT(points, SplinePointIndex(index - 1, points.GetSize(), m_splineFlags & kSpline_Looped));
-			UpdateFrenetT(points, SplinePointIndex(index, points.GetSize(), m_splineFlags & kSpline_Looped));
+			UpdateFrenetT(points, SplinePointIndex(index - 1, points.GetSize(), m_splineFlags & SeInstanceSplineNode::kSpline_Looped));
+			UpdateFrenetT(points, SplinePointIndex(index, points.GetSize(), m_splineFlags & SeInstanceSplineNode::kSpline_Looped));
 		}
 		ReCachePointFrames(points);
 	}

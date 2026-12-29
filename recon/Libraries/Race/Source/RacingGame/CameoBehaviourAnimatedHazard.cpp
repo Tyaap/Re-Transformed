@@ -173,7 +173,7 @@ void CameoBehaviourAnimatedHazard::TriggerExplosion(SlSimdMath::SlMatrix4&)
 		return;
 	}
 	const CameoObjectInstanceNode* const object = m_object.Get();
-	if ((object->m_cameoFlags & 2) != 0 && object->m_spline.Get() != 0 && object->m_splineSpeed != 0.0f)
+	if ((object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_WaitForSpline) != 0 && object->m_spline.Get() != 0 && object->m_splineSpeed != 0.0f)
 	{
 		m_extraTime = (m_splineLength - m_splinePosition * m_splineLength) / object->m_splineSpeed;
 	}
@@ -194,12 +194,12 @@ void CameoBehaviourAnimatedHazard::UpdateSplinePosition()
 {
 	const CameoObjectInstanceNode* const object = m_object.Get();
 	const unsigned int flags = object->m_cameoFlags;
-	if ((flags & 0x20) != 0 || object->m_spline.Get() == 0)
+	if ((flags & CameoObjectInstanceNode::kCameoFlag_StopSpline) != 0 || object->m_spline.Get() == 0)
 	{
 		return;
 	}
 	float speed = m_splineSpeed;
-	if ((flags & 8) != 0)
+	if ((flags & CameoObjectInstanceNode::kCameoFlag_LeaderSpeed) != 0)
 	{
 		const int leader = RaceHandler::m_pRacePositions[0].m_racer;
 		if (leader >= 0)
@@ -225,7 +225,7 @@ void CameoBehaviourAnimatedHazard::UpdateSplinePosition()
 			m_splinePosition, speed * SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime, m_arcLengths);
 		m_splinePosition = position;
 		SetSplinePostion(position, 1);
-		if (m_splinePosition >= 1.0f && (m_object->m_spline->m_splineFlags & 1) == 0 && (m_object->m_cameoFlags & 1) != 0)
+		if (m_splinePosition >= 1.0f && (m_object->m_spline->m_splineFlags & SeInstanceSplineNode::kSpline_Looped) == 0 && (m_object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_ExplodeAtEnd) != 0)
 		{
 			SlSimdMath::SlMatrix4R transform(SlSimdMath::SlMatrix4R::At(&m_object->m_local));
 			TriggerExplosion(transform.AsMatrix4());
@@ -395,7 +395,7 @@ void CameoBehaviourAnimatedHazard::OnUpdate()
 			const CameoObjectInstanceNode* const object = m_object.Get();
 			if (object->m_spawnTime + m_extraTime < elapsed)
 			{
-				if ((object->m_cameoFlags & 4) != 0)
+				if ((object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_WaitForTrigger) != 0)
 				{
 					m_hazardState = kState_Waiting;
 				}
@@ -410,7 +410,7 @@ void CameoBehaviourAnimatedHazard::OnUpdate()
 		break;
 	}
 	case kState_Waiting:
-		if ((m_object->m_cameoFlags & 4) == 0)
+		if ((m_object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_WaitForTrigger) == 0)
 		{
 			m_hazardState = kState_Start;
 			SetSplinePostion(0.0f, 1);

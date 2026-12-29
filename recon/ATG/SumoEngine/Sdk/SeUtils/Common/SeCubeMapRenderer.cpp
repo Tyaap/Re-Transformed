@@ -1,4 +1,5 @@
 #include "SeCore/Common/SeRTTI.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeCubeMapRenderer.h"
 #include "SeDynamicCubeMapRenderer.h"
 #include "SeCore/Common/SeNodeBase.inl"
@@ -149,7 +150,7 @@ int SeInstanceCubeMapRendererNode::OnScheduledForDeletion()
 void SeInstanceCubeMapRendererNode::OnTrigger()
 {
 	// (m_faceFlags: changed in one step, not in the original: the main and the render thread each change bits of it)
-	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0x200);
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), kFace_Triggered);
 }
 
 // 0x0056DAE0 folded on PC with SeInstanceDynamicCubeMapRendererNode::OnRegisterNode
@@ -226,9 +227,9 @@ void SeUtilsManager::AddFrameCallback(SeNodeBase* node)
 
 void SeInstanceCubeMapRendererNode::OnUpdate()
 {
-	if ((m_faceFlags & 0x200) != 0)
+	if ((m_faceFlags & kFace_Triggered) != 0)
 	{
-		_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~0x200);
+		_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~kFace_Triggered);
 		SeUtilsManager::ms_pSE_RTTI_SINGLETON->AddFrameCallback(this);
 	}
 }
@@ -314,7 +315,7 @@ void SeInstanceCubeMapRendererNode::SetupFaceCamera(unsigned int face)
 void SeInstanceCubeMapRendererNode::ResetFacesTask(SlRenderContext&, void*)
 {
 	m_nextFace = 0;
-	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0x400);
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), kFace_Rendering);
 	const SeDefinitionCubeMapRendererNode* const definition = GetDefinitionPtr<const SeDefinitionCubeMapRendererNode*>();
 	for (unsigned int face = 0; face < 6; ++face)
 	{
@@ -390,7 +391,7 @@ void SeInstanceCubeMapRendererNode::CreateObjectsTask(SlRenderContext& context, 
 			}
 		}
 	}
-	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0x100);
+	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), kFace_ObjectsCreated);
 	for (unsigned int face = 0; face < 6; ++face)
 	{
 		SeWindowNode* const window = m_windows[face].Get();
@@ -494,9 +495,9 @@ void SeInstanceCubeMapRendererNode::SetObjectNames(const char* name)
 
 void SeInstanceCubeMapRendererNode::FinishFacesTask(SlRenderContext& context, void* data)
 {
-	if ((m_faceFlags & 0x800) != 0)
+	if ((m_faceFlags & kFace_Capture) != 0)
 	{
-		_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~0x800);
+		_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~kFace_Capture);
 		if (m_capturePath.m_pData != 0 && *m_capturePath.m_pData != 0)
 		{
 			if (m_cubeTextureOverride.Get() != 0)
@@ -513,7 +514,7 @@ void SeInstanceCubeMapRendererNode::FinishFacesTask(SlRenderContext& context, vo
 	}
 	const SeDefinitionCubeMapRendererNode* const definition = GetDefinitionPtr<const SeDefinitionCubeMapRendererNode*>();
 	int faces = -1;
-	switch (definition->m_flags >> 10 & 3)
+	switch (definition->m_bits.m_cycleType)
 	{
 	case SeDefinitionCubeMapRendererNode::kCycleType_6x1:
 		faces = 1;
@@ -538,11 +539,11 @@ void SeInstanceCubeMapRendererNode::FinishFacesTask(SlRenderContext& context, vo
 			window->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableUpdate);
 		}
 	}
-	if ((definition->m_flags & 0x100) != 0)
+	if (definition->m_bits.m_continuousUpdate != 0)
 	{
 		ResetFacesTask(context, data);
 	}
-	_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~0x400);
+	_InterlockedAnd(reinterpret_cast<volatile long*>(&m_faceFlags), ~kFace_Rendering);
 	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), 0xFF);
 	m_cubeTextureOverride = 0;
 }
@@ -560,7 +561,7 @@ void SeInstanceCubeMapRendererNode::RenderFacesTask(SlRenderContext& context, vo
 	if (counter < 6)
 	{
 		int faces = -1;
-		switch (definition->m_flags >> 10 & 3)
+		switch (definition->m_bits.m_cycleType)
 		{
 		case SeDefinitionDynamicCubeMapRendererNode::kCycleType_6x1:
 			faces = 1;
@@ -638,24 +639,24 @@ int SeInstanceCubeMapRendererNode::Initialise()
 		camera->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 		m_windows[face] = SeCreateNode<SeWindowNode>();
 		m_windows[face]->m_pCamera = SePtr<SeInstanceCameraNode>(m_cameras[face].Get());
-		m_windows[face]->m_flags &= 0xFFFFF7FF;
+		m_windows[face]->m_bUnknownBit11 = 0;
 		m_windows[face]->AddScene(SePtr<SeInstanceSceneNode>(static_cast<SeInstanceSceneNode*>(m_renderTexture.Get())));
-		m_windows[face]->m_flags |= 1;
-		m_windows[face]->m_flags |= 2;
-		m_windows[face]->m_flags |= 4;
+		m_windows[face]->m_bClearColourRGBA = 1;
+		m_windows[face]->m_bClearDepth = 1;
+		m_windows[face]->m_bClearStencil = 1;
 		SeWindowNode* const window = m_windows[face].Get();
 		window->m_backgroundColour[0] = clearColour[0];
 		window->m_backgroundColour[1] = clearColour[1];
 		window->m_backgroundColour[2] = clearColour[2];
 		window->m_backgroundColour[3] = clearColour[3];
-		m_windows[face]->m_flags |= 0x2000;
-		m_windows[face]->m_flags &= 0xFFFFFFF7;
-		m_windows[face]->m_flags &= 0xFFFFEFFF;
-		m_windows[face]->m_flags &= 0xFFFDFFFF;
-		m_windows[face]->m_renderMask = 0x1001;
+		m_windows[face]->m_bRenderDeferred = 1;
+		m_windows[face]->m_bEnableRenderDebug = 0;
+		m_windows[face]->m_bAutoAspectCamera = 0;
+		m_windows[face]->m_bRenderTaskPostProcessing = 0;
+		m_windows[face]->m_renderMask = SlSceneLayer_View0 | SlSceneLayer_Light0;
 		SeNodeBase* node = m_windows[face].Get();
 		node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRenderDebug);
-		m_windows[face]->m_flags &= 0xFFFFFFF7;
+		m_windows[face]->m_bEnableRenderDebug = 0;
 		node = m_windows[face].Get();
 		node->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 		node = m_windows[face].Get();

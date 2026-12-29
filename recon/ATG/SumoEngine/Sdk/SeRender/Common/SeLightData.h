@@ -1,6 +1,15 @@
 #pragma once
 #include "SlCore/Common/SlColourf.h"
 
+// SeLightData::m_lightFlags. Guessed: the names.
+enum
+{
+	kLightFlag_TypeMask = 7,
+	kLightFlag_CastShadows = 0x80,
+	kLightFlag_LayerLowMask = 0x1F8000,  // the views it lights
+	kLightFlag_LayerHighMask = 0x7E00000
+};
+
 class SeLightData;
 
 class __declspec(align(16)) SeLightData

@@ -219,10 +219,10 @@ void SlSceneDeferredShadingTask::RenderPointLight(SlRenderContext& context, SlSc
 	state.m_bits2.m_stencilDepthFail = 0;
 	state.m_bits.m_stencilPass = SlStencilOp_Zero;
 	state.m_bits2.m_stencilPass = 0;
-	state.m_masks[0] = 0x3C000000;
-	state.m_masks[1] = 0x3F800;
-	state.m_masks[2] = 0x7FFFFE01;
-	state.m_masks[3] = 0x3F;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	state.m_masks[1] = SlRenderStateMask1_DepthFunc | SlRenderStateMask1_ColourWriteMask;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	SlRenderStateManager::PushState(context, state, 1);
 	m_point->Set(context, 0, 0);
 	m_sphere->Draw(context);
@@ -254,10 +254,10 @@ void SlSceneDeferredShadingTask::RenderPointLight(SlRenderContext& context, SlSc
 	state.m_bits2.m_stencilDepthFail = 0;
 	state.m_bits.m_stencilPass = SlStencilOp_Zero;
 	state.m_bits2.m_stencilPass = 0;
-	state.m_masks[0] = 0x3C000000;
-	state.m_masks[1] = 0x3800;
-	state.m_masks[2] = 0x7FFFFE01;
-	state.m_masks[3] = 0x3F;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	state.m_masks[1] = SlRenderStateMask1_DepthFunc;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	SlRenderStateManager::PushState(context, state, 1);
 	unsigned int technique = 1;
 	if (!(light->m_light.Get()->m_colour.W() > 0.0f))
@@ -330,10 +330,10 @@ void SlSceneDeferredShadingTask::RenderSpotLight(SlRenderContext& context, SlSce
 	state.m_bits2.m_stencilDepthFail = 0;
 	state.m_bits.m_stencilPass = SlStencilOp_Keep;
 	state.m_bits2.m_stencilPass = 0;
-	state.m_masks[0] = 0x3C000000;
-	state.m_masks[1] = 0x3F800;
-	state.m_masks[2] = 0x7FFFFE01;
-	state.m_masks[3] = 0x3F;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	state.m_masks[1] = SlRenderStateMask1_DepthFunc | SlRenderStateMask1_ColourWriteMask;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	SlRenderStateManager::PushState(context, state, 1);
 	m_spot->Set(context, 0, 0);
 	m_cone->Draw(context);
@@ -364,10 +364,10 @@ void SlSceneDeferredShadingTask::RenderSpotLight(SlRenderContext& context, SlSce
 	state.m_bits2.m_stencilDepthFail = 0;
 	state.m_bits.m_stencilPass = SlStencilOp_Zero;
 	state.m_bits2.m_stencilPass = 0;
-	state.m_masks[0] = 0x3C000000;
-	state.m_masks[1] = 0x3800;
-	state.m_masks[2] = 0x7FFFFE01;
-	state.m_masks[3] = 0x3F;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	state.m_masks[1] = SlRenderStateMask1_DepthFunc;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	SlRenderStateManager::PushState(context, state, 1);
 	unsigned int technique = 1;
 	if (!(light->m_light.Get()->m_colour.W() > 0.0f))
@@ -503,8 +503,8 @@ void SlSceneDeferredShadingTask::RenderDirectionalLights(SlRenderContext& contex
 	state.m_bits2.m_stencilDepthFail = 0;
 	state.m_bits.m_stencilPass = SlStencilOp_Zero;
 	state.m_bits2.m_stencilPass = 0;
-	state.m_masks[2] = 0x7FFE0001;
-	state.m_masks[3] = 0x3F;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	SlRenderStateManager::PushState(context, state, 1);
 	primitive.Create(context, params);
 	float* vertices;
@@ -555,12 +555,12 @@ void SlSceneDeferredShadingTask::RenderLights(SlRenderContext& context, SlSceneM
 	}
 	SlRenderState state;
 	state.m_bits2.m_blendEnable = 0;
-	state.m_bits.m_blendEnable = 1;
+	state.m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 	state.m_bits2.m_srcBlend = 0;
 	state.m_bits.m_srcBlend = SlBlendFactor_One;
 	state.m_bits2.m_destBlend = 0;
 	state.m_bits.m_destBlend = SlBlendFactor_One;
-	state.m_masks[0] = 0xFFF;
+	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend;
 	SlRenderStateManager::PushState(context, state, 1);
 	for (unsigned int i = 0; i < list->m_count; ++i)
 	{
@@ -749,9 +749,9 @@ void SlSceneDeferredShadingTask::Init(SlRenderContext& context, SlSceneManager* 
 {
 	m_renderTarget.m_colour[0].m_texture = target;
 	m_renderTarget.m_depth = depth;
-	m_renderTarget.m_depthFlags = 1;
-	m_modelMask = 8;
-	m_renderState.m_masks[0] |= 0x3C000000;
+	m_renderTarget.m_depthFlags = kDepthFlag_ReadOnly;
+	m_modelMask = SlScenePass_Light;
+	m_renderState.m_masks[0] |= SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	m_renderState.m_bits.m_depthEnable = 0;
 	m_renderState.m_bits2.m_depthEnable = 0;
 	m_renderState.m_bits.m_depthWriteEnable = 0;

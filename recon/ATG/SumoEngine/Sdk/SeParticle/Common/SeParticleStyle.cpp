@@ -40,6 +40,7 @@ namespace
 
 	// SeParticleStyleRenderParams::m_userDataFlags: the material mode (4 bits from bit 26) decides
 	// which of the screen-colour and soft particle bits the tools leave set
+	const unsigned int kUserData_BlendAndFaceMask = 0xFF;  // m_blendOp and m_faceMode
 	const unsigned int kUserData_MaterialModeShift = 26;
 	const unsigned int kUserData_MaterialModeMask = 0xF;
 	const unsigned int kUserData_ScreenRGB = 1u << 17;
@@ -283,7 +284,7 @@ SeDefinitionParticleStyleNode::SeDefinitionParticleStyleNode()
 	m_uvRectAsTilesDim(1)
 {
 	m_render.m_texture = 0;
-	m_render.m_userDataFlags &= 0xFFFFFF00;
+	m_render.m_userDataFlags &= ~kUserData_BlendAndFaceMask;
 	m_texture.Reset();
 	m_spawnEventEmitter.Reset();
 	m_colourRamp.Reset();

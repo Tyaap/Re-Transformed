@@ -195,7 +195,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 	const unsigned int changed = context.m_samplerBits[stage].m_values[0] ^ words->m_values[0];
 	if (changed != 0)
 	{
-		if ((changed & 0x7) != 0)
+		if ((changed & SlSamplerMask_AddressU) != 0)
 		{
 			const unsigned int value = g_SlMaterialRegistration_Platform_addressModes[words->m_bits.m_addressU];
 			if (context.m_samplerStates[stage][D3DSAMP_ADDRESSU] != value)
@@ -204,7 +204,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 				context.m_pDevice->SetSamplerState(stage, D3DSAMP_ADDRESSU, value);
 			}
 		}
-		if ((changed & 0x38) != 0)
+		if ((changed & SlSamplerMask_AddressV) != 0)
 		{
 			const unsigned int value = g_SlMaterialRegistration_Platform_addressModes[words->m_bits.m_addressV];
 			if (context.m_samplerStates[stage][D3DSAMP_ADDRESSV] != value)
@@ -213,7 +213,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 				context.m_pDevice->SetSamplerState(stage, D3DSAMP_ADDRESSV, value);
 			}
 		}
-		if ((changed & 0x1C0) != 0)
+		if ((changed & SlSamplerMask_AddressW) != 0)
 		{
 			const unsigned int value = g_SlMaterialRegistration_Platform_addressModes[words->m_bits.m_addressW];
 			if (context.m_samplerStates[stage][D3DSAMP_ADDRESSW] != value)
@@ -222,7 +222,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 				context.m_pDevice->SetSamplerState(stage, D3DSAMP_ADDRESSW, value);
 			}
 		}
-		if ((changed & 0x1800) != 0)
+		if ((changed & SlSamplerMask_MagFilter) != 0)
 		{
 			const unsigned int value = g_SlMaterialRegistration_Platform_filters[magRow][words->m_bits.m_magFilter];
 			if (context.m_samplerStates[stage][D3DSAMP_MAGFILTER] != value)
@@ -231,7 +231,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 				context.m_pDevice->SetSamplerState(stage, D3DSAMP_MAGFILTER, value);
 			}
 		}
-		if ((changed & 0x600) != 0 && g_SlMaterialRegistration_Platform_forcedAnisotropy == 0)
+		if ((changed & SlSamplerMask_MinFilter) != 0 && g_SlMaterialRegistration_Platform_forcedAnisotropy == 0)
 		{
 			const unsigned int value = g_SlMaterialRegistration_Platform_filters[minRow][words->m_bits.m_minFilter];
 			if (context.m_samplerStates[stage][D3DSAMP_MINFILTER] != value)
@@ -240,7 +240,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 				context.m_pDevice->SetSamplerState(stage, D3DSAMP_MINFILTER, value);
 			}
 		}
-		if ((changed & 0x6000) != 0)
+		if ((changed & SlSamplerMask_MipFilter) != 0)
 		{
 			const unsigned int value = g_SlMaterialRegistration_Platform_filters[minRow][words->m_bits.m_mipFilter];
 			if (context.m_samplerStates[stage][D3DSAMP_MIPFILTER] != value)
@@ -249,7 +249,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 				context.m_pDevice->SetSamplerState(stage, D3DSAMP_MIPFILTER, value);
 			}
 		}
-		if ((changed & 0x38000) != 0 && g_SlMaterialRegistration_Platform_forcedAnisotropy == 0)
+		if ((changed & SlSamplerMask_MaxAnisotropy) != 0 && g_SlMaterialRegistration_Platform_forcedAnisotropy == 0)
 		{
 			const unsigned int value = g_SlMaterialRegistration_Platform_anisotropy[words->m_bits.m_maxAnisotropy];
 			if (context.m_samplerStates[stage][D3DSAMP_MAXANISOTROPY] != value)
@@ -258,7 +258,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 				context.m_pDevice->SetSamplerState(stage, D3DSAMP_MAXANISOTROPY, value);
 			}
 		}
-		if ((changed & 0x40000) != 0)
+		if ((changed & SlSamplerMask_Srgb) != 0)
 		{
 			const unsigned int value = words->m_bits.m_srgb;
 			if (context.m_samplerStates[stage][D3DSAMP_SRGBTEXTURE] != value)

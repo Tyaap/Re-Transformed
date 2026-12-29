@@ -1,4 +1,5 @@
 #include "WTEventInfo.h"
+#include "Libraries/Race/Source/HUDInstance.h"
 #include "GameDatabase.h"
 #include "CharacterAnimationData.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
@@ -1754,43 +1755,43 @@ void GameInfo::Populate(Column* column)
 	m_flags = 0;
 	if (column->GetUint("HUDElement_Position", 0) != 0)
 	{
-		m_flags |= 0x1;
+		m_flags |= HUD::HUDElementFlag_Position;
 	}
 	if (column->GetUint("HUDElement_MiniMap", 0) != 0)
 	{
-		m_flags |= 0x2;
+		m_flags |= HUD::HUDElementFlag_MiniMap;
 	}
 	if (column->GetUint("HUDElement_PowerUp", 0) != 0)
 	{
-		m_flags |= 0x4;
+		m_flags |= HUD::HUDElementFlag_PowerUp;
 	}
 	if (column->GetUint("HUDElement_StarBar", 0) != 0)
 	{
-		m_flags |= 0x8;
+		m_flags |= HUD::HUDElementFlag_StarBar;
 	}
 	if (column->GetUint("HUDElement_HomingReticule", 0) != 0)
 	{
-		m_flags |= 0x80;
+		m_flags |= HUD::HUDElementFlag_HomingReticule;
 	}
 	if (column->GetUint("HUDElement_SmallAirReticule", 0) != 0)
 	{
-		m_flags |= 0x200;
+		m_flags |= HUD::HUDElementFlag_SmallAirReticule;
 	}
 	if (column->GetUint("HUDElement_WarningIndicator", 0) != 0)
 	{
-		m_flags |= 0x400;
+		m_flags |= HUD::HUDElementFlag_WarningIndicator;
 	}
 	if (column->GetUint("HUDElement_NameTags", 0) != 0)
 	{
-		m_flags |= 0x800;
+		m_flags |= HUD::HUDElementFlag_NameTags;
 	}
 	if (column->GetUint("HUDElement_NavTags", 0) != 0)
 	{
-		m_flags |= 0x1000;
+		m_flags |= HUD::HUDElementFlag_NavTags;
 	}
 	if (column->GetUint("HUDElement_PlaceholderText", 0) != 0)
 	{
-		m_flags |= 0x2000;
+		m_flags |= HUD::HUDElementFlag_PlaceholderText;
 	}
 	// the points for each finishing place
 	for (int place = 1; place <= 10; ++place)
@@ -1807,11 +1808,11 @@ unsigned int RacerInfo::GetMiniMapIcon(int mode)
 	switch (mode)
 	{
 	case eDriveMode_Plane:
-		return static_cast<unsigned int>(m_miniMapIconPlane);
+		return m_miniMapIconPlane;
 	case eDriveMode_Boat:
-		return static_cast<unsigned int>(m_miniMapIconBoat);
+		return m_miniMapIconBoat;
 	default:
-		return static_cast<unsigned int>(m_miniMapIconCar);
+		return m_miniMapIconCar;
 	}
 }
 
@@ -2290,7 +2291,7 @@ void RacerInfo::Populate(Column* column)
 	m_availableOnVita = column->GetInt("AvailableOnVita", 0) != 0;
 	m_availableOn360 = column->GetInt("AvailableOn360", 0) != 0;
 	m_availableOnWiiU = column->GetInt("AvailableOnWiiU", 0) != 0;
-	m_unlockedMods = 1;
+	m_unlockedMods = kMod_Default;
 	m_charSelectIconHash = column->GetUint("CharSelectIconHash", 0);
 	m_charSelectIconGlowHash = column->GetUint("CharSelectIconGlowHash", 0);
 	m_charSelectBigIconHash = column->GetUint("CharSelectBigIconHash", 0);

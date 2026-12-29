@@ -16,6 +16,13 @@ struct ReactionDefinition
 
 struct RacerPendingReaction
 {
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kPending_Ready = 1,
+		kPending_Delayed = 2
+	};
+
 	RacerPendingReaction();     // empty, out of line
 	~RacerPendingReaction();    // empty, out of line
 

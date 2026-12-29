@@ -87,7 +87,7 @@ void CameoBehaviourDropper::OnUpdate()
 	}
 	UpdateClosestRacers();
 	if (m_hazardState != kState_Exploded && m_hazardState != kState_Start &&
-		((m_object->m_cameoFlags & 0x10) == 0 || (m_hazardState != kState_Idle && m_hazardState != kState_ActiveIdle)))
+		((m_object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_MoveInAction) == 0 || (m_hazardState != kState_Idle && m_hazardState != kState_ActiveIdle)))
 	{
 		UpdateSplinePosition();
 	}
@@ -132,7 +132,7 @@ void CameoBehaviourDropper::OnUpdate()
 		break;
 	}
 	case kState_Moving:
-		if ((m_object->m_cameoFlags & 4) != 0 && m_splinePosition >= 1.0f)
+		if ((m_object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_WaitForTrigger) != 0 && m_splinePosition >= 1.0f)
 		{
 			PlayTimeLine(g_CameoDropper_IdleTimeLine, 1, -1.0f);
 			m_hazardState = kState_Waiting;
@@ -151,7 +151,7 @@ void CameoBehaviourDropper::OnUpdate()
 		break;
 	}
 	case kState_Waiting:
-		if ((m_object->m_cameoFlags & 4) == 0)
+		if ((m_object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_WaitForTrigger) == 0)
 		{
 			m_hazardState = kState_Start;
 			return;

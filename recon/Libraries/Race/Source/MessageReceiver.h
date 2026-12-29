@@ -5,6 +5,16 @@ class Message;
 class MessageReceiver
 {
 public:
+	// m_mask: the broadcast groups. Guessed: the names.
+	enum
+	{
+		kGroup_All = 1,
+		kGroup_Racers = 4,
+		kGroup_Services = 8,
+		kGroup_HUD = 0x10,
+		kGroup_Behaviours = 0x20
+	};
+
 	virtual ~MessageReceiver(); // 0x006B0220
 	virtual void OnMsg(Message*); // 0x0068CB30
 

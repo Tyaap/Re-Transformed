@@ -1,6 +1,7 @@
 // The editor attributes of a water instance: the uids of its surface waves node and of its shader definition, each
 // through a small helper that takes the attribute list, then its simulation properties.
 #include "SeCore/Common/SeAttribute.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "Water13SimulationProperties.h"
 #include "Water13Node.h"
 #include "SeSceneGraph/Common/SeTransform.h"
@@ -127,7 +128,7 @@ template SlResPtr< Water13Simulation> SlResourceDatabase::FindResourceByHash< Wa
 
 int Water13InstanceNode::OnReset()
 {
-	if ((m_flags & 4) != 0)
+	if ((m_flags & kWater_HasEntity) != 0)
 	{
 		Water13SurfaceWavesDefNode* const waves = m_waves.Get();
 		if (waves != 0)
@@ -140,7 +141,7 @@ int Water13InstanceNode::OnReset()
 
 void Water13InstanceNode::OnActivateUpdate()
 {
-	if ((m_flags & 2) != 0)
+	if ((m_flags & kWater_Resolved) != 0)
 	{
 		WaterManager::ms_pSE_RTTI_SINGLETON->AddSimulation(GetDefinitionPtr<Water13DefNode*>()->m_simulation.Get());
 	}
@@ -148,7 +149,7 @@ void Water13InstanceNode::OnActivateUpdate()
 
 void Water13InstanceNode::OnDeactivateUpdate()
 {
-	if ((m_flags & 2) != 0 && GetDefinitionPtr<Water13DefNode*>() != 0)
+	if ((m_flags & kWater_Resolved) != 0 && GetDefinitionPtr<Water13DefNode*>() != 0)
 	{
 		WaterManager::ms_pSE_RTTI_SINGLETON->RemoveSimulation(GetDefinitionPtr<Water13DefNode*>()->m_simulation.Get());
 	}
@@ -156,10 +157,10 @@ void Water13InstanceNode::OnDeactivateUpdate()
 
 void Water13InstanceNode::OnRemovedFromGraph()
 {
-	if ((m_flags & 4) != 0)
+	if ((m_flags & kWater_HasEntity) != 0)
 	{
 		WaterSceneTaskHD_QueueRemove(m_sceneEntity.Get());
-		m_flags &= ~4u;
+		m_flags &= ~kWater_HasEntity;
 	}
 }
 
@@ -266,11 +267,11 @@ int Water13_ResolveShader(SePtr<ShaderDefinitionBaseNode>& shader, const unsigne
 
 int Water13InstanceNode::OnPostLoadResolve()
 {
-	if ((m_flags & 1) == 0)
+	if ((m_flags & kWater_Loaded) == 0)
 	{
 		return 0;
 	}
-	if ((m_flags & 2) != 0)
+	if ((m_flags & kWater_Resolved) != 0)
 	{
 		return 1;
 	}
@@ -290,7 +291,7 @@ int Water13InstanceNode::OnPostLoadResolve()
 	}
 	if (definition->m_simulation.Get() != 0 && definition->m_renderable.Get() != 0 && resolved)
 	{
-		m_flags |= 2;
+		m_flags |= kWater_Resolved;
 		SeGraphNode_FlagForUpdate(this);
 		return 1;
 	}
@@ -302,8 +303,8 @@ int Water13InstanceNode::OnCreateObjects()
 {
 	m_sceneEntity = WaterSimulationNode_Create();
 	m_sceneEntity->SetLayerMask(0);
-	m_sceneEntity->SetWindowMask(0x10000FFF);
-	m_sceneEntity->SetDrawFlags(0x4000003F);
+	m_sceneEntity->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_sceneEntity->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
 	const Water13DefNode* const definition = GetDefinitionPtr<Water13DefNode*>();
 	if (definition != 0 && m_properties.m_placedStage < 2)
 	{
@@ -317,13 +318,13 @@ int Water13InstanceNode::OnCreateObjects()
 
 void Water13InstanceNode::OnUpdatedWorldMatrix()
 {
-	if ((m_flags & 4) != 0)
+	if ((m_flags & kWater_HasEntity) != 0)
 	{
 		GetDefinitionPtr<Water13DefNode*>()->m_renderable->UpdateLighting(m_world);
 		GetDefinitionPtr<Water13DefNode*>()->m_simulation.Get()->SetWorldMatrix(m_world);
 		WaterSceneTaskHD_QueueMove(m_world, m_sceneEntity.Get());
 	}
-	else if ((m_flags & 2) != 0)
+	else if ((m_flags & kWater_Resolved) != 0)
 	{
 		CreateSceneEntity();
 	}
@@ -348,7 +349,7 @@ void Water13InstanceNode::CreateSceneEntity()
 	definition->m_simulation->SetWorldMatrix(m_world);
 	m_sceneEntity->SetRenderable(SlResPtr<Water13Renderable>(GetDefinitionPtr<Water13DefNode*>()->m_renderable));
 	WaterSceneTaskHD_QueueAdd(m_world, m_sceneEntity.Get());
-	m_flags |= 4;
+	m_flags |= kWater_HasEntity;
 	if ((m_nodeFlags & SeNodeBaseFlag_RenderActive) != 0)
 	{
 		OnActivateRender();
@@ -443,12 +444,12 @@ void Water13InstanceNode::SetMetaFileSerialise(unsigned int serialise)  // 0x004
 
 void Water13InstanceNode::OnDeSerialised()
 {
-	m_flags |= 1;
+	m_flags |= kWater_Loaded;
 }
 
 void Water13InstanceNode::OnActivateRender()
 {
-	if ((m_flags & 4) != 0)
+	if ((m_flags & kWater_HasEntity) != 0)
 	{
 		WaterSceneTaskHD_QueueBegin(m_sceneEntity.Get());
 	}
@@ -456,7 +457,7 @@ void Water13InstanceNode::OnActivateRender()
 
 void Water13InstanceNode::OnDeactivateRender()
 {
-	if ((m_flags & 4) != 0)
+	if ((m_flags & kWater_HasEntity) != 0)
 	{
 		WaterSceneTaskHD_QueueEnd(m_sceneEntity.Get());
 	}

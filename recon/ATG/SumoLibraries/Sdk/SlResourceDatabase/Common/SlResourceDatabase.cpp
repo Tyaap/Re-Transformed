@@ -306,7 +306,7 @@ void SlResourceDatabase_UnregisterData(void* data, unsigned int size, void* seco
 				::SlResourceReloc* reloc = reinterpret_cast<::SlResourceReloc*>(&relocs->m_data[1]);
 				for (unsigned int i = 0; i < relocs->m_data[0]; ++i, ++reloc)
 				{
-					if ((reloc->m_flags & 3) - 1 <= 2)
+					if ((reloc->m_flags & kReloc_KindMask) - 1 <= 2)
 					{
 						SlResourceHeader* const resource = *reinterpret_cast<SlResourceHeader**>(reinterpret_cast<char*>(chunk->m_data) + reloc->m_offset);
 						if (resource != 0)
@@ -429,7 +429,7 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 						const unsigned int flags = reloc->m_flags;
 						size_t* const cell = reinterpret_cast<size_t*>(reinterpret_cast<char*>(chunk->m_data) + reloc->m_offset);
 						const unsigned int nameHash = static_cast<unsigned int>(*cell);
-						switch (flags & 3)
+						switch (flags & kReloc_KindMask)
 						{
 						case kReloc_Offset:
 							*cell += reinterpret_cast<size_t>((flags & 0xFFFFFFF0) != 0 ? secondData : reinterpret_cast<char*>(chunk->m_data));

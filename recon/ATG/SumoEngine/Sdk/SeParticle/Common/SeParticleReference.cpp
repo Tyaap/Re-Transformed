@@ -1,4 +1,5 @@
 #include "SeParticleReference_Attributes.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeParticleSystem_Attributes.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeParticleReference.h"
@@ -201,7 +202,7 @@ void SeInstanceParticleReferenceNode::OnUpdateTask(SlRenderContext& context, voi
 {
 	const SlSimdMath::SlMatrix4* const matrix = static_cast<const SlSimdMath::SlMatrix4*>(data);
 	UpdateEntity(context, matrix);
-	m_sceneTask->m_passFlags = 4;
+	m_sceneTask->m_passFlags = SlScenePass_Translucent;
 	if (GetDefinitionPtr() == 0)
 	{
 		return;
@@ -211,9 +212,9 @@ void SeInstanceParticleReferenceNode::OnUpdateTask(SlRenderContext& context, voi
 	{
 		return;
 	}
-	if (system->GetDefinition() != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(system->GetDefinition().Get())->m_flags & 0x40) != 0)
+	if (system->GetDefinition() != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(system->GetDefinition().Get())->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_ForceOpaque) != 0)
 	{
-		m_sceneTask->m_passFlags = 1;
+		m_sceneTask->m_passFlags = SlScenePass_Opaque;
 	}
 }
 
@@ -295,9 +296,9 @@ int SeInstanceParticleReferenceNode::OnCreateObjects()
 {
 	m_sceneTask = SeParticleReferenceSceneTask::Create();
 	m_sceneTask->SetLayerMask(0);
-	m_sceneTask->SetWindowMask(0x10000FFF);
-	m_sceneTask->SetDrawFlags(0x4000003F);
-	m_sceneTask->m_passFlags = 4;
+	m_sceneTask->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_sceneTask->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_sceneTask->m_passFlags = SlScenePass_Translucent;
 	return 1;
 }
 
@@ -380,7 +381,7 @@ void SeInstanceParticleReferenceNode::OnUpdatedWorldMatrix()
 	{
 		SeInstanceParticleSystemNode* const system = static_cast<SeInstanceParticleSystemNode*>(static_cast<SeDefinitionParticleReferenceNode*>(m_pDefinition.Get())->m_referenceSystem.Get());
 		if (system != 0 && system->GetDefinitionPtr() != 0 &&
-			(static_cast<SeDefinitionParticleSystemNode*>(system->m_pDefinition.Get())->m_flags & 1) != 0)
+			(static_cast<SeDefinitionParticleSystemNode*>(system->m_pDefinition.Get())->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) != 0)
 		{
 			const SlSimdMath::SlMat inverse = SlSimdMath::Inverse(SlSimdMath::SlMat(system->m_world));
 			SlSimdMath::Multiply(inverse, m_world).Store(m_relativeToSystem);
@@ -415,7 +416,7 @@ void SeInstanceParticleReferenceNode::OnSceneManager_Task(SlRenderContext& conte
 	}
 	const SlSimdMath::SlMatrix4* matrix = &world;
 	if (system->GetDefinitionPtr() == 0
-		|| (static_cast<SeDefinitionParticleSystemNode*>(system->m_pDefinition.Get())->m_flags & 1) != 0)
+		|| (static_cast<SeDefinitionParticleSystemNode*>(system->m_pDefinition.Get())->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) != 0)
 	{
 		matrix = &m_relativeToSystem;
 	}

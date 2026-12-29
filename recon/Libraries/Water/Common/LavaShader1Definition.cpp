@@ -157,15 +157,15 @@ void LavaShader1DefinitionNode::OnCreateStaticData(SlRenderContext& context, voi
 	g_LavaShader1_Material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<21>::Calc("lavashader1.material",
 		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
-	state.m_values[0] |= 0x4000000;
-	state.m_values2[0] &= 0xFBFFFFFF;
-	state.m_values[0] |= 0x8000000;
-	state.m_values2[0] &= 0xF7FFFFFF;
-	state.m_values[0] &= 0xFFFFFFF0;
-	state.m_values2[0] &= 0xFFFFFFF0;
-	state.m_values[0] &= 0xBFFFFFFF;
-	state.m_values2[0] &= 0xBFFFFFFF;
-	state.m_masks[0] = 0x4C00000F;
+	state.m_bits.m_depthEnable = 1;
+	state.m_bits2.m_depthEnable = 0;
+	state.m_bits.m_depthWriteEnable = 1;
+	state.m_bits2.m_depthWriteEnable = 0;
+	state.m_values[0] &= ~SlRenderStateMask0_BlendEnable;
+	state.m_values2[0] &= ~SlRenderStateMask0_BlendEnable;
+	state.m_bits.m_alphaTestEnable = 0;
+	state.m_bits2.m_alphaTestEnable = 0;
+	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_AlphaTestEnable;
 	if (g_LavaShader1_Material->m_stateCount > 1)
 	{
 		g_LavaShader1_Material->m_pStates[1].Set(state);

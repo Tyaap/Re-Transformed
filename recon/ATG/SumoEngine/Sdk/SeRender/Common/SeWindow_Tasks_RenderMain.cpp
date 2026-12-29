@@ -281,7 +281,7 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 	}
 	m_targets[2] = GetTargetTexture(context);
 
-	m_gBufferTask->m_clear.m_flags = (m_bClearColourRGBA || m_bForceRenderWireFrame ? 0xF : 0) | (m_flags & 6) * 8;
+	m_gBufferTask->m_clear.m_flags = (m_bClearColourRGBA || m_bForceRenderWireFrame ? kClear_ColourMask : 0) | (m_flags & kWindowFlags_ClearDepthStencil) * (kClear_Depth / kWindowFlag_ClearDepth);
 	const SlColourfRGBA clearColour(static_cast<float>(m_backgroundColour[0] / (m_backgroundColour[0] + 0.5)),
 		static_cast<float>(m_backgroundColour[1] / (m_backgroundColour[1] + 0.5)),
 		m_backgroundColour[2] / (m_backgroundColour[2] + 0.5f), m_backgroundColour[3]);
@@ -398,7 +398,7 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 	m_screenToneMappingTask->m_renderTarget.m_colour[0].m_face = m_renderTargetFaces[0];
 	if (m_pssmTask.Get() != 0)
 	{
-		m_pssmTask->m_lightLayerMask = m_renderMask & 0x20FFF000;
+		m_pssmTask->m_lightLayerMask = m_renderMask & (SlSceneLayer_AllLights | SlSceneLayer_LightsExtra);
 	}
 }
 
@@ -474,10 +474,10 @@ void SeWindowNode::UpdateRenderTasks(SlRenderContext& context, void*)
 		SlMatrix4 world;
 		InverseN(SlMatN(SlVec(m_viewMatrix.row[0]), SlVec(m_viewMatrix.row[1]), SlVec(m_viewMatrix.row[2]), SlVec(m_viewMatrix.row[3]))).Store(world);
 		const unsigned int renderMask = m_renderMask;
-		const unsigned int cameraMask = (renderMask & 0x10000FFF) | 0x40000000;
-		const unsigned int shadowMask = m_bRenderTaskShadowMaps ? ((renderMask & 0x10000FFF) | 0x01000000) : 0;
+		const unsigned int cameraMask = (renderMask & (SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra)) | SlSceneLayer_Camera;
+		const unsigned int shadowMask = m_bRenderTaskShadowMaps ? ((renderMask & (SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra)) | SlSceneLayer_ShadowCaster) : 0;
 		m_camera->SetGatherMask(cameraMask);
-		m_screenCamera->SetGatherMask(renderMask & 0x20FFF000);
+		m_screenCamera->SetGatherMask(renderMask & (SlSceneLayer_AllLights | SlSceneLayer_LightsExtra));
 		m_shadowCamera->SetGatherMask(shadowMask);
 		m_sceneCamera->SetGatherMask(cameraMask);
 		m_camera->SetWorldMatrix(context, world);
@@ -501,7 +501,7 @@ void SeWindowNode::UpdateRenderTasks(SlRenderContext& context, void*)
 	{
 		m_gBufferTask->m_enabled = m_bRenderTaskDeferred;
 		m_gBufferTask->m_renderState.m_bits.m_fillMode = m_bForceRenderWireFrame ? SlFillMode_Wireframe : SlFillMode_Solid;
-		m_gBufferTask->m_renderState.m_masks[1] |= 0xC0000000;
+		m_gBufferTask->m_renderState.m_masks[1] |= SlRenderStateMask1_FillMode;
 		m_gBufferTask->m_renderState.m_bits2.m_fillMode = 3;
 		if (!m_bRenderTaskDeferred || m_bForceRenderWireFrame)
 		{
@@ -559,7 +559,7 @@ void SeWindowNode::UpdateRenderTasks(SlRenderContext& context, void*)
 	if (m_screenLastTask.Get() != 0)
 	{
 		m_screenLastTask->m_renderState.m_bits.m_fillMode = m_bForceRenderWireFrame ? SlFillMode_Wireframe : SlFillMode_Solid;
-		m_screenLastTask->m_renderState.m_masks[1] |= 0xC0000000;
+		m_screenLastTask->m_renderState.m_masks[1] |= SlRenderStateMask1_FillMode;
 		m_screenLastTask->m_renderState.m_bits2.m_fillMode = 3;
 		m_screenLastTask->m_enabled = m_bRenderTaskForward;
 	}
@@ -700,9 +700,9 @@ void SeWindowNode::OnRenderDisplayList(SlRenderContext& context, void* data)
 	SlRenderState state;
 	state.m_bits2.m_depthFunc = 0;
 	state.m_bits.m_depthFunc = SlCompareFunc_LessEqual;
-	state.m_masks[1] = 0x3800;
+	state.m_masks[1] = SlRenderStateMask1_DepthFunc;
 	SlRenderStateManager::PushState(context, state, 1);
-	const int unkeyed = (m_flags & 8) != 0 && (m_flags & 0x100000) != 0;
+	const int unkeyed = m_bEnableRenderDebug != 0 && m_bRenderUnkeyedPrims != 0;
 	const unsigned int view = m_uid;
 	SlRuntimePrimRenderBuffer* const buffer = SlRuntimePrim::ms_pReadBuffer;
 	if (buffer != 0)
@@ -714,7 +714,7 @@ void SeWindowNode::OnRenderDisplayList(SlRenderContext& context, void* data)
 
 	Begin2DScene(context);
 	const unsigned int view2D = m_uid;
-	const int unkeyed2D = (m_flags & 8) != 0;
+	const int unkeyed2D = m_bEnableRenderDebug != 0;
 	SlRuntimePrimRenderBuffer* const buffer2D = SlRuntimePrim::ms_pReadBuffer;
 	if (buffer2D != 0)
 	{

@@ -55,6 +55,16 @@ public:
 	SlSimdMath::SlVector4 m_normal; // +0x40
 	struct WaterSurfaceSample* m_pSample; // +0x50
 	float m_density; // +0x54
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kWaterFlag_HasNormal = 0x2,
+		kWaterFlag_KeepFlow = 0x100,
+		kWaterFlag_Viscosity1 = 0x20000,
+		kWaterFlag_Viscosity2 = 0x40000,
+		kWaterFlag_NoHover = 0x100000  // planes do not hover over it
+	};
+
 	unsigned int m_flags; // +0x58
 	unsigned int m_surfaceType; // +0x5C
 	int m_found; // +0x60

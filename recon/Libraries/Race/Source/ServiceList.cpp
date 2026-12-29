@@ -42,35 +42,35 @@ void ServiceList::CleanCallbackLists()
 	{
 		return;
 	}
-	if ((m_listsToClean & 0x01) != 0)
+	if ((m_listsToClean & service_item::kCallback_PreUpdate) != 0)
 	{
 		CleanCallbackList(kList_PreUpdate);
 	}
-	if ((m_listsToClean & 0x02) != 0)
+	if ((m_listsToClean & service_item::kCallback_PreIntegrate) != 0)
 	{
 		CleanCallbackList(kList_PreIntegrate);
 	}
-	if ((m_listsToClean & 0x04) != 0)
+	if ((m_listsToClean & service_item::kCallback_PostIntegrate) != 0)
 	{
 		CleanCallbackList(kList_PostIntegrate);
 	}
-	if ((m_listsToClean & 0x08) != 0)
+	if ((m_listsToClean & service_item::kCallback_Update) != 0)
 	{
 		CleanCallbackList(kList_Update);
 	}
-	if ((m_listsToClean & 0x10) != 0)
+	if ((m_listsToClean & service_item::kCallback_PostUpdate) != 0)
 	{
 		CleanCallbackList(kList_PostUpdate);
 	}
-	if ((m_listsToClean & 0x20) != 0)
+	if ((m_listsToClean & service_item::kCallback_SynchronisedUpdate) != 0)
 	{
 		CleanCallbackList(kList_SynchronisedUpdate);
 	}
-	if ((m_listsToClean & 0x40) != 0)
+	if ((m_listsToClean & service_item::kCallback_Message) != 0)
 	{
 		CleanCallbackList(kList_Message);
 	}
-	if ((m_listsToClean & 0x80) != 0)
+	if ((m_listsToClean & service_item::kCallback_Render) != 0)
 	{
 		CleanCallbackList(kList_Render);
 	}
@@ -221,35 +221,35 @@ void ServiceList::RegisterServiceCallbacks(service_item& item)
 	{
 		return;
 	}
-	if ((item.m_flags & 0x01) != 0)
+	if ((item.m_flags & service_item::kCallback_PreUpdate) != 0)
 	{
 		RegisterServiceCallback(item, kList_PreUpdate);
 	}
-	if ((item.m_flags & 0x02) != 0)
+	if ((item.m_flags & service_item::kCallback_PreIntegrate) != 0)
 	{
 		RegisterServiceCallback(item, kList_PreIntegrate);
 	}
-	if ((item.m_flags & 0x04) != 0)
+	if ((item.m_flags & service_item::kCallback_PostIntegrate) != 0)
 	{
 		RegisterServiceCallback(item, kList_PostIntegrate);
 	}
-	if ((item.m_flags & 0x08) != 0)
+	if ((item.m_flags & service_item::kCallback_Update) != 0)
 	{
 		RegisterServiceCallback(item, kList_Update);
 	}
-	if ((item.m_flags & 0x10) != 0)
+	if ((item.m_flags & service_item::kCallback_PostUpdate) != 0)
 	{
 		RegisterServiceCallback(item, kList_PostUpdate);
 	}
-	if ((item.m_flags & 0x20) != 0)
+	if ((item.m_flags & service_item::kCallback_SynchronisedUpdate) != 0)
 	{
 		RegisterServiceCallback(item, kList_SynchronisedUpdate);
 	}
-	if ((item.m_flags & 0x40) != 0)
+	if ((item.m_flags & service_item::kCallback_Message) != 0)
 	{
 		RegisterServiceCallback(item, kList_Message);
 	}
-	if ((item.m_flags & 0x80) != 0)
+	if ((item.m_flags & service_item::kCallback_Render) != 0)
 	{
 		RegisterServiceCallback(item, kList_Render);
 	}
@@ -274,35 +274,35 @@ void ServiceList::UnregisterServiceCallbacks(service_item& item)
 	{
 		return;
 	}
-	if ((item.m_flags & 0x01) != 0)
+	if ((item.m_flags & service_item::kCallback_PreUpdate) != 0)
 	{
 		UnregisterServiceCallback(item, kList_PreUpdate);
 	}
-	if ((item.m_flags & 0x02) != 0)
+	if ((item.m_flags & service_item::kCallback_PreIntegrate) != 0)
 	{
 		UnregisterServiceCallback(item, kList_PreIntegrate);
 	}
-	if ((item.m_flags & 0x04) != 0)
+	if ((item.m_flags & service_item::kCallback_PostIntegrate) != 0)
 	{
 		UnregisterServiceCallback(item, kList_PostIntegrate);
 	}
-	if ((item.m_flags & 0x08) != 0)
+	if ((item.m_flags & service_item::kCallback_Update) != 0)
 	{
 		UnregisterServiceCallback(item, kList_Update);
 	}
-	if ((item.m_flags & 0x10) != 0)
+	if ((item.m_flags & service_item::kCallback_PostUpdate) != 0)
 	{
 		UnregisterServiceCallback(item, kList_PostUpdate);
 	}
-	if ((item.m_flags & 0x20) != 0)
+	if ((item.m_flags & service_item::kCallback_SynchronisedUpdate) != 0)
 	{
 		UnregisterServiceCallback(item, kList_SynchronisedUpdate);
 	}
-	if ((item.m_flags & 0x40) != 0)
+	if ((item.m_flags & service_item::kCallback_Message) != 0)
 	{
 		UnregisterServiceCallback(item, kList_Message);
 	}
-	if ((item.m_flags & 0x80) != 0)
+	if ((item.m_flags & service_item::kCallback_Render) != 0)
 	{
 		UnregisterServiceCallback(item, kList_Render);
 	}

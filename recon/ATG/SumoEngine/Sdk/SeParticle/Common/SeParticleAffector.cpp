@@ -35,8 +35,6 @@
 
 namespace
 {
-	const unsigned int kSystemFlag_WorldSpace = 0x1;        // SeDefinitionParticleSystemNode::m_flags
-
 	const unsigned int kUnset = 0xADADADAD;
 }
 
@@ -150,7 +148,7 @@ void SeInstanceParticleAffectorNode::OnUpdatedWorldMatrix()
 	SlSimdMath::SlMatrix4& out = affector->m_transform;
 	const SeDefinitionParticleSystemNode* const systemDefinition = static_cast<const SeDefinitionParticleSystemNode*>(system->m_pDefinition.Get());
 	if ((system->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 && systemDefinition != 0 &&
-		(systemDefinition->m_flags & kSystemFlag_WorldSpace) != 0)
+		(systemDefinition->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) != 0)
 	{
 		SlSimdMath::CopyMatrix(affector->m_transform, m_world);
 		return;

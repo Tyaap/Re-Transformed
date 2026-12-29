@@ -44,7 +44,7 @@ void SLP::PerformScaleAndAlphaFade(const SlParticleStyle& style, SlParticleConta
 		{
 		case SlParticleFadeMode_LinearIn:
 		case SlParticleFadeMode_LinearOut:
-			if ((params.m_flags & 2) != 0)
+			if (params.m_alphaFadeAsLifetime != 0)
 			{
 				for (Vec4* c = buffer.m_streams[kStream_ColourScale] + first; c != end; ++c, ++age)
 				{
@@ -83,7 +83,7 @@ void SLP::PerformScaleAndAlphaFade(const SlParticleStyle& style, SlParticleConta
 			break;
 		case SlParticleFadeMode_SCurveIn:
 		case SlParticleFadeMode_SCurveOut:
-			if ((params.m_flags & 2) != 0)
+			if (params.m_alphaFadeAsLifetime != 0)
 			{
 				for (Vec4* c = buffer.m_streams[kStream_ColourScale] + first; c != end; ++c, ++age)
 				{
@@ -124,7 +124,7 @@ void SLP::PerformScaleAndAlphaFade(const SlParticleStyle& style, SlParticleConta
 			break;
 		case SlParticleFadeMode_WaveInOut:
 		case SlParticleFadeMode_WaveOutIn:
-			if ((params.m_flags & 2) != 0)
+			if (params.m_alphaFadeAsLifetime != 0)
 			{
 				for (Vec4* c = buffer.m_streams[kStream_ColourScale] + first; c != end; ++c, ++age)
 				{
@@ -168,7 +168,7 @@ void SLP::PerformScaleAndAlphaFade(const SlParticleStyle& style, SlParticleConta
 		case SlParticleFadeMode_ZeroABZero:
 		{
 			const float holdEnd = params.m_alphaFadeDuration + params.m_alphaFadeStart;
-			if ((params.m_flags & 2) != 0)
+			if (params.m_alphaFadeAsLifetime != 0)
 			{
 				for (Vec4* c = buffer.m_streams[kStream_ColourScale] + first; c != end; ++c, ++age)
 				{
@@ -286,7 +286,7 @@ void SLP::PerformScaleAndAlphaFade(const SlParticleStyle& style, SlParticleConta
 		{
 		case SlParticleFadeMode_LinearIn:
 		case SlParticleFadeMode_LinearOut:
-			if ((params.m_flags & 4) != 0)
+			if (params.m_scaleFadeAsLifetime != 0)
 			{
 				for (Vec4* v = buffer.m_streams[kStream_Scale] + first; v != end; ++v, ++age)
 				{
@@ -325,7 +325,7 @@ void SLP::PerformScaleAndAlphaFade(const SlParticleStyle& style, SlParticleConta
 			break;
 		case SlParticleFadeMode_SCurveIn:
 		case SlParticleFadeMode_SCurveOut:
-			if ((params.m_flags & 4) != 0)
+			if (params.m_scaleFadeAsLifetime != 0)
 			{
 				for (Vec4* v = buffer.m_streams[kStream_Scale] + first; v != end; ++v, ++age)
 				{
@@ -366,7 +366,7 @@ void SLP::PerformScaleAndAlphaFade(const SlParticleStyle& style, SlParticleConta
 			break;
 		case SlParticleFadeMode_WaveInOut:
 		case SlParticleFadeMode_WaveOutIn:
-			if ((params.m_flags & 4) != 0)
+			if (params.m_scaleFadeAsLifetime != 0)
 			{
 				for (Vec4* v = buffer.m_streams[kStream_Scale] + first; v != end; ++v, ++age)
 				{
@@ -410,7 +410,7 @@ void SLP::PerformScaleAndAlphaFade(const SlParticleStyle& style, SlParticleConta
 		case SlParticleFadeMode_ZeroABZero:
 		{
 			const float holdEnd = params.m_scaleFadeDuration + params.m_scaleFadeStart;
-			if ((params.m_flags & 4) != 0)
+			if (params.m_scaleFadeAsLifetime != 0)
 			{
 				for (Vec4* v = buffer.m_streams[kStream_Scale] + first; v != end; ++v, ++age)
 				{
@@ -511,7 +511,7 @@ void SLP::PerformScaleAndAlphaNoise(const SlParticleStyle& style, SlParticleCont
 {
 	using SlSimdMath::SlVec;
 	const SlParticleStyleParams& params = style.m_params;
-	if ((params.m_flags & 0x8000000) != 0)
+	if (params.m_alphaNoise != 0)
 	{
 		// the alpha only: (1, 1, 1, base) + (0, 0, 0, range) * noise
 		const SlVec base(1.0f, 1.0f, 1.0f, params.m_alphaNoiseBase);
@@ -530,7 +530,7 @@ void SLP::PerformScaleAndAlphaNoise(const SlParticleStyle& style, SlParticleCont
 			((SlVec(0.0f, 0.0f, 0.0f, noise) * range + base) * SlVec(*c)).Store(*c);
 		}
 	}
-	if ((params.m_flags & 0x10000000) != 0)
+	if (params.m_scaleNoise != 0)
 	{
 		const SlVec base = SlVec::Splat(params.m_scaleNoiseBase);
 		const SlVec range = SlVec::Splat(params.m_scaleNoiseRange);

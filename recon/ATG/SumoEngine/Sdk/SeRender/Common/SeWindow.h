@@ -225,6 +225,14 @@ public:
 	void SetWindowFlag(WindowFlag flag, bool on) { ModifyWindowFlags(on ? flag : 0, on ? 0 : flag); }
 
 	// the word (registered whole as "m_uiSeWindowNodeFlags") and its bits (each registered by name as a one-bit field)
+	// The flags as masks where they go to the render target's clear flags (kClear_Depth / kClear_Stencil) together.
+	enum
+	{
+		kWindowFlag_ClearDepth = 0x2,
+		kWindowFlag_ClearStencil = 0x4,
+		kWindowFlags_ClearDepthStencil = kWindowFlag_ClearDepth | kWindowFlag_ClearStencil
+	};
+
 	union
 	{
 		unsigned int m_flags; // +0x80

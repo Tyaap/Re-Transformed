@@ -135,11 +135,11 @@ void cPartyPlayTrackSelect::SetTrackNewToFalse()
 	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const gp = gps[m_uiSelectedGP];
 	// (the grand prix lists the first seaside hill; the party play one is the second)
-	if (static_cast<unsigned int>(gp->m_events[m_uiSelectedGPTrack].m_track) == Hash("seasidehill"))
+	if (gp->m_events[m_uiSelectedGPTrack].m_track == Hash("seasidehill"))
 	{
 		gp->m_events[m_uiSelectedGPTrack].m_track = static_cast<int>(Hash("seasidehill2"));
 	}
-	TrackInfo* const track = GameDatabase::GetTrack(static_cast<unsigned int>(gp->m_events[m_uiSelectedGPTrack].m_track));
+	TrackInfo* const track = GameDatabase::GetTrack(gp->m_events[m_uiSelectedGPTrack].m_track);
 	if (track != 0)
 	{
 		if (!gp->m_events[m_uiSelectedGPTrack].m_mirrored)
@@ -166,11 +166,11 @@ TrackInfo* cPartyPlayTrackSelect::GetSelectedTrack()
 	}
 	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const gp = gps[m_uiSelectedGP];
-	if (static_cast<unsigned int>(gp->m_events[m_uiSelectedGPTrack].m_track) == Hash("seasidehill"))
+	if (gp->m_events[m_uiSelectedGPTrack].m_track == Hash("seasidehill"))
 	{
 		gp->m_events[m_uiSelectedGPTrack].m_track = static_cast<int>(Hash("seasidehill2"));
 	}
-	return GameDatabase::GetTrack(static_cast<unsigned int>(gp->m_events[m_uiSelectedGPTrack].m_track));
+	return GameDatabase::GetTrack(gp->m_events[m_uiSelectedGPTrack].m_track);
 }
 
 // whether a grand prix's track (or its mirrored version) is unlocked
@@ -179,11 +179,11 @@ int cPartyPlayTrackSelect::IsTrackSelectable(unsigned int gp, unsigned int track
 	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const cup = gps[gp];
 	const unsigned int index = track;
-	if (static_cast<unsigned int>(cup->m_events[index].m_track) == Hash("seasidehill"))
+	if (cup->m_events[index].m_track == Hash("seasidehill"))
 	{
 		cup->m_events[index].m_track = static_cast<int>(Hash("seasidehill2"));
 	}
-	TrackInfo* const record = GameDatabase::GetTrack(static_cast<unsigned int>(cup->m_events[index].m_track));
+	TrackInfo* const record = GameDatabase::GetTrack(cup->m_events[index].m_track);
 	if (record == 0)
 	{
 		return 0;

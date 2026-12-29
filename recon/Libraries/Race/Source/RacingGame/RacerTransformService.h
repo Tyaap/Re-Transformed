@@ -19,6 +19,14 @@ enum RacerTransformState
 class RacerTransformService : public ServiceBase
 {
 public:
+	// a transform command's flags. Guessed: the names.
+	enum
+	{
+		kCommand_SwitchModel = 2,
+		kCommand_Complete = 4,
+		kCommand_SwitchPhysics = 8
+	};
+
 	// RequestTransform's vehicle (the MSG_TRANSFORM_ message and respot request it sends). Guessed: the names.
 	enum
 	{

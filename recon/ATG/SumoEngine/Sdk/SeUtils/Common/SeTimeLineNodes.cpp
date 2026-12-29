@@ -382,7 +382,7 @@ void SeInstanceTimelineNode::OnUpdate()
 			{
 				ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 			}
-			const unsigned int mode = m_sgFlags & 0xF;
+			const unsigned int mode = m_sgFlags & SeInstanceNode::kSgFlag_TimeFrameMask;
 			if (mode != SeInstanceNode::kTimeFrame_Local && mode != SeInstanceNode::kTimeFrame_ParentPlusLocal &&
 				mode != SeInstanceNode::kTimeFrame_GlobalPlusLocal && mode != SeInstanceNode::kTimeFrame_GlobalPlusParentPlusLocal)
 			{
@@ -392,7 +392,7 @@ void SeInstanceTimelineNode::OnUpdate()
 		}
 		else
 		{
-			const unsigned int mode = m_sgFlags & 0xF;
+			const unsigned int mode = m_sgFlags & SeInstanceNode::kSgFlag_TimeFrameMask;
 			if (mode != SeInstanceNode::kTimeFrame_Local && mode != SeInstanceNode::kTimeFrame_ParentPlusLocal &&
 				mode != SeInstanceNode::kTimeFrame_GlobalPlusLocal && mode != SeInstanceNode::kTimeFrame_GlobalPlusParentPlusLocal)
 			{

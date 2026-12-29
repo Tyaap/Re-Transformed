@@ -10,6 +10,13 @@ namespace SumoNet
 	class NetCharacter
 	{
 	public:
+		// m_data: the fields as masks. Guessed: the names.
+		enum
+		{
+			kCharacter_Initialised = 0x1,
+			kCharacter_IdMask = 0xFE
+		};
+
 		NetCharacter();  // 0x004891D0
 		void Read(SumoNet::NetInPacket* packet);  // 0x00478050
 		void Write(SumoNet::NetOutPacket* packet) const;

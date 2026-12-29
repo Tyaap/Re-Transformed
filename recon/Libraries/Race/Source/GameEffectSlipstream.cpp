@@ -585,7 +585,7 @@ void SeInstanceNodeSlipstream::AddVertPair(int index, SlSimdMath::SlVector4&, Sl
 // and goes in on the render thread.
 void SeInstanceNodeSlipstream::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & 2) == 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		static const SlSimdConst::Vec4 kNeverCulled = { { 0.0f, 0.0f, 0.0f, 10000.0f } };
 		SlSimdMath::SlVec(kNeverCulled.f).Store(m_sceneTask->m_boundingSphere);
@@ -594,19 +594,19 @@ void SeInstanceNodeSlipstream::OnAddToSceneManagerTask(SlRenderContext&, void*)
 			const SlSceneRef<SlSceneEntity> entity(m_sceneTask.Get());
 			SeWindowManager::ms_pSceneManager->AddEntity(entity);
 		}
-		m_graphFlags |= 2;
+		m_graphFlags |= SeInstanceNode::kGraphFlag_InScene;
 	}
 }
 
 void SeInstanceNodeSlipstream::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((m_graphFlags & 2) != 0)
+	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
 	{
 		{
 			const SlSceneRef<SlSceneEntity> entity(m_sceneTask.Get());
 			SeWindowManager::ms_pSceneManager->RemoveEntity(entity);
 		}
-		m_graphFlags &= ~2u;
+		m_graphFlags &= ~SeInstanceNode::kGraphFlag_InScene;
 	}
 }
 
@@ -647,9 +647,9 @@ int SeInstanceNodeSlipstream::OnCreateObjects()
 	m_sceneTask = SlSceneRef<SeSceneManagerTask>(SeSceneManagerTask::Create().Get());
 	m_sceneTask->m_pNode = this;
 	m_sceneTask->SetLayerMask(0);
-	m_sceneTask->SetWindowMask(0x10000FFF);
-	m_sceneTask->SetDrawFlags(0x4000003F);
-	m_sceneTask->m_passFlags = 4;
+	m_sceneTask->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
+	m_sceneTask->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_sceneTask->m_passFlags = SlScenePass_Translucent;
 	m_sceneTask->m_sortKey = -12;
 	m_sceneTask->m_sortKey2 = -1;
 	return 1;
@@ -949,7 +949,7 @@ void SeInstanceNodeSlipstream::DrawVerts(SlRenderContext& context)
 	if (sampler.Get() != 0)
 	{
 		SlSamplerState state;
-		state.m_values[0] = sampler->m_state.m_values[0] & ~0x1FFu;
+		state.m_values[0] = sampler->m_state.m_values[0] & ~(SlSamplerMask_AddressU | SlSamplerMask_AddressV | SlSamplerMask_AddressW);
 		state.m_values[1] = sampler->m_state.m_values[1];
 		state.m_masks[0] = 0xFFFFFFFF;
 		state.m_masks[1] = 0xFFFFFFFF;
@@ -965,7 +965,7 @@ void SeInstanceNodeSlipstream::DrawVerts(SlRenderContext& context)
 	renderState.m_bits.m_alphaTestEnable = g_Slipstream_AlphaTest;
 	const unsigned short vertexCount = static_cast<unsigned short>(m_vertCount - 2);
 	const unsigned short indexCount = static_cast<unsigned short>(m_vertCount - 2);
-	renderState.m_masks[0] = 0x70000000;
+	renderState.m_masks[0] = SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable | SlRenderStateMask0_AlphaTestEnable;
 
 	if (m_pMaterial.Get() == 0)
 	{

@@ -19,7 +19,6 @@
 
 namespace
 {
-	const unsigned int kSystemDefinitionFlag_1 = 1;
 	const unsigned int kNumBoost = 3;
 	const unsigned int kNumSparks = 6;
 }
@@ -162,7 +161,7 @@ void GameEffectDriftBoostParticles::CreateEffect(SeInstanceNode* parent, const S
 			? static_cast<SeDefinitionParticleSystemNode*>(instance->m_pDefinition.Get()) : 0;
 		if (systemDefinition != 0)  // not in the original: the test
 		{
-			systemDefinition->m_flags &= ~kSystemDefinitionFlag_1;
+			systemDefinition->m_flags &= ~SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace;
 		}
 		for (SeGraphNode* child = instance->m_pFirstChild.Get(); child != 0; child = child->m_pNextSibling.Get())
 		{

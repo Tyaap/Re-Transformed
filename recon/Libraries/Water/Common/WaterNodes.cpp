@@ -1,5 +1,6 @@
 #include "WaterNodes.h"
 #include "WaterReflections.h"
+#include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderStateManager.h"
@@ -23,7 +24,7 @@ void WaterRenderable_DrawColour(SlRenderContext& context, Water13Renderable* ren
 	{
 		return;
 	}
-	const bool wireframe = (renderable->m_debugFlags & 1) != 0;
+	const bool wireframe = (renderable->m_debugFlags & Water13Renderable::kDebug_Wireframe) != 0;
 	if (wireframe)
 	{
 		SlRenderState state;
@@ -46,7 +47,7 @@ void WaterRenderable_DrawDepth(SlRenderContext& context, Water13Renderable* rend
 	{
 		return;
 	}
-	const bool wireframe = (renderable->m_debugFlags & 1) != 0;
+	const bool wireframe = (renderable->m_debugFlags & Water13Renderable::kDebug_Wireframe) != 0;
 	if (wireframe)
 	{
 		SlRenderState state;
@@ -124,7 +125,7 @@ int WaterSimulationNode::Is(unsigned int id)
 
 WaterSimulationNode::WaterSimulationNode()
 {
-	m_passFlags = 4;
+	m_passFlags = SlScenePass_Translucent;
 }
 
 WaterSimulationNode::~WaterSimulationNode()
@@ -145,7 +146,7 @@ void WaterSimulationNode::GatherRenderables(SlRenderContext&, unsigned int flags
 			entry->m_pEntity = this;
 			entry->m_data = 1;
 		}
-		if ((flags & 4) != 0)
+		if ((flags & SlScenePass_Translucent) != 0)
 		{
 			SlSceneSortEntry* const entry = list->Add();
 			entry->m_depthKey = static_cast<float>(pass != 0 ? 1000000.0 - depth : depth + 1000000.0);

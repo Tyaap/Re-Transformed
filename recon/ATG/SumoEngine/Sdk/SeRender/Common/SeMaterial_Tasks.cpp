@@ -59,7 +59,7 @@ void SeMaterialManager::OnCreateObjects_RT_Task(SlRenderContext& context, void*)
 	sampler.SetMaxAnisotropy(0);
 
 	SlRenderState state;
-	state.m_bits.m_blendEnable = 1;
+	state.m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 	state.m_bits2.m_blendEnable = 0;
 	state.m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;
 	state.m_bits2.m_srcBlend = 0;
@@ -67,7 +67,7 @@ void SeMaterialManager::OnCreateObjects_RT_Task(SlRenderContext& context, void*)
 	state.m_bits2.m_destBlend = 0;
 	state.m_bits.m_cullEnable = 0;
 	state.m_bits2.m_cullEnable = 0;
-	state.m_masks[0] = 0x20000FFF;
+	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_CullEnable;
 
 	SlResPtr<SlMaterial2> source;
 	SlResPtr<SlMaterial2> material;

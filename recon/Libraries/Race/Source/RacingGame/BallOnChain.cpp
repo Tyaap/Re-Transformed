@@ -240,7 +240,7 @@ void BallOnChainCollisionListener::OnPreSolveSetup(SlCollisionResult* result, co
 		{
 			other = point->m_pObjectB;
 		}
-		if ((static_cast<unsigned char>(other->m_userFlags) & 0x70) == 0 &&
+		if ((static_cast<unsigned char>(other->m_userFlags) & kBodyUser_Vehicle) == 0 &&
 			(interested & RacerCollisionListener::RemoveIgnoredFlags(point->m_material[0])) == 0)
 		{
 			float* const impulse = point->m_impulseScale;
@@ -273,7 +273,7 @@ void BallOnChain::SetEnabled(unsigned int enabled)
 			constraint->m_active = enabled;
 		}
 	}
-	if ((ballFlags & 1) == 0 && enabled != 0)
+	if ((ballFlags & SlCollisionObjectBase::kState_Active) == 0 && enabled != 0)
 	{
 		Reset();
 	}

@@ -1,4 +1,5 @@
 #include "ArenaObject.inl"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "CollisionTypes.h"
 #include "CameraBase.inl"
 #include "Libraries/Race/Source/GenHashTable_GameHashes.h"
@@ -686,13 +687,13 @@ void Ball::OnPreSolveSetup(SlCollisionResult* result, const SlBodyTimeStep&)
 	{
 		const SlCollisionPoint& point = result->m_points.m_pData[i];
 		const unsigned int materials = point.m_material[0];
-		if ((materials & 1) != 0)
+		if ((materials & CollisionMaterial_Ground) != 0)
 		{
 			const SlSimdMath::SlVec normal(point.m_normal);
 			m_groundTimer = 0.1f;
 			normal.Store(m_groundNormal);
 		}
-		if ((materials & 0x20) != 0)
+		if ((materials & CollisionMaterial_Respot) != 0)
 		{
 			m_position = m_safePosition;
 			StartRespot();

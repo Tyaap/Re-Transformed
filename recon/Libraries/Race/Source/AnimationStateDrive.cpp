@@ -135,7 +135,7 @@ void AnimationStateDrive::UpdateAnimLoop(float deltaTime, float weightScale)
 	float leanTarget = m_pParams->m_current.m_steer;
 	float speed = m_pParams->m_current.m_speed;
 	float steer = -m_pParams->m_current.m_driftDirection;
-	if ((m_pParams->m_flags & 1) != 0)
+	if ((m_pParams->m_flags & RacerAnimParams::kFlag_InAir) != 0)
 	{
 		leanTarget = 0.0f;
 		steer = 0.0f;

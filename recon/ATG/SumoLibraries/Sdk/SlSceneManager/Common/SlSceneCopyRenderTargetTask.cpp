@@ -114,7 +114,7 @@ void SlSceneCopyRenderTargetTask::Process(SlRenderContext& context, SlSceneManag
 void SlSceneCopyRenderTargetTask::Init(SlRenderContext& context, const TexturePtr& source, const TexturePtr& target)
 {
 	m_renderTarget.m_colour[0].m_texture = target;
-	m_renderState.m_masks[0] |= 0x3C000000;
+	m_renderState.m_masks[0] |= SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	m_renderState.m_bits.m_depthEnable = 0;
 	m_renderState.m_bits2.m_depthEnable = 0;
 	m_renderState.m_bits.m_depthWriteEnable = 0;

@@ -47,8 +47,8 @@ void SeInstanceParticleParamsNode::OnUpdate()
 {
 	SeParticleManager::ms_pSE_RTTI_SINGLETON->m_paramsScale =
 		m_scale;
-	SeParticleManager::ms_pSE_RTTI_SINGLETON->m_paramsFlag =
-		m_flags & 1;
+	SeParticleManager::ms_pSE_RTTI_SINGLETON->m_maxClipParticleDisabled =
+		m_flags & kFlag_MaxClipParticleDisabled;
 }
 
 // Creates the instance node for this definition, under the given name or else under the

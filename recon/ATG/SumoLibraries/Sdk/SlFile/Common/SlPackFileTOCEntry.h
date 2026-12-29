@@ -8,6 +8,11 @@
 // A table that starts with the munged signature is unmunged after loading.
 // Guessed: the names; m_hash being the FNV-1 hash of the name (as the search computes it).
 
+enum
+{
+	kTOCEntry_Directory = 1  // SlPackFileTOCEntry::m_flags (guessed)
+};
+
 struct SlPackFileTOCEntry
 {
 	unsigned int m_hash; // +0x00 FNV-1 hash of the normalised name

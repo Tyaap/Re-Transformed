@@ -65,7 +65,7 @@ void SeWindowLetterboxWindowTask::Render(SlRenderContext& context)
 	state.m_bits2.m_depthEnable = 0;
 	state.m_bits.m_depthWriteEnable = 0;
 	state.m_bits2.m_depthWriteEnable = 0;
-	state.m_masks[0] = 0xC000000;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable;
 	SlRenderStateManager::PushState(context, state, 1);
 	if (m_primitive.IsValid())
 	{

@@ -75,8 +75,8 @@ namespace
 	// Guessed: the names.
 	enum
 	{
-		kWaypointFlag_Road = 8,
-		kWaypointFlag_Tunnel = 0x20
+		kWaypointFlag_Plane = Siff::NavData::NavRacingLine::eLineFlag_Plane,
+		kWaypointFlag_Boat = Siff::NavData::NavRacingLine::eLineFlag_Boat
 	};
 }
 
@@ -938,7 +938,7 @@ int WeaponPodInstanceNode::CanRacerPickMeUp(Racer* racer)
 	{
 		const SlSceneRef<SlSceneObject> data = entity.Get()->GetSlSceneObject();
 		const SlSceneEntity* const sceneEntity = static_cast<SlSceneEntity*>(data.Get());
-		const unsigned int mask = sceneEntity != 0 ? sceneEntity->m_drawFlags & 0x3F : 0x3F;
+		const unsigned int mask = sceneEntity != 0 ? sceneEntity->m_drawFlags & SlSceneLayer_Views : SlSceneLayer_Views;
 		return (window.Get()->m_renderMask & mask) != 0;
 	}
 	// the tracker's segment type against the racer's drive mode: every answer is yes
@@ -947,19 +947,19 @@ int WeaponPodInstanceNode::CanRacerPickMeUp(Racer* racer)
 		switch (racer->m_driveMode)
 		{
 		case eDriveMode_Plane:
-			if (m_pTracker->m_navObjectInfo.m_type == eNavObjectType_RoadPod)
+			if (m_pTracker->m_navObjectInfo.m_type == eNavObjectType_PlanePod)
 			{
 				return 1;
 			}
 			// fall through
 		case eDriveMode_Boat:
-			if (m_pTracker->m_navObjectInfo.m_type == eNavObjectType_TunnelPod)
+			if (m_pTracker->m_navObjectInfo.m_type == eNavObjectType_BoatPod)
 			{
 				return 1;
 			}
 			// fall through
 		case eDriveMode_Car:
-			if (m_pTracker->m_navObjectInfo.m_type == eNavObjectType_Pod)
+			if (m_pTracker->m_navObjectInfo.m_type == eNavObjectType_CarPod)
 			{
 				return 1;
 			}
@@ -1085,36 +1085,36 @@ void WeaponPodInstanceNode::OnUpdate()
 	{
 		tracker->UpdatePosition(m_world.row[3], 0);
 		tracker = m_pTracker;
-		m_navObjectType = eNavObjectType_Pod;
+		m_navObjectType = eNavObjectType_CarPod;
 		if (tracker->m_location.m_pLine != 0)
 		{
-			if ((tracker->m_location.m_pLink->m_pFrom->m_lineFlags & kWaypointFlag_Road) != 0)
+			if ((tracker->m_location.m_pLink->m_pFrom->m_lineFlags & kWaypointFlag_Plane) != 0)
 			{
-				m_navObjectType = eNavObjectType_RoadPod;
+				m_navObjectType = eNavObjectType_PlanePod;
 			}
-			else if (((tracker->m_location.m_pLine != 0 ? tracker->m_location.m_pLink : 0)->m_pFrom->m_lineFlags & kWaypointFlag_Tunnel) != 0)
+			else if (((tracker->m_location.m_pLine != 0 ? tracker->m_location.m_pLink : 0)->m_pFrom->m_lineFlags & kWaypointFlag_Boat) != 0)
 			{
-				m_navObjectType = eNavObjectType_TunnelPod;
+				m_navObjectType = eNavObjectType_BoatPod;
 			}
 		}
-		unsigned int infoFlags = 0x114;
-		if (m_navObjectType == eNavObjectType_TunnelPod || m_navObjectType == eNavObjectType_Pod)
+		unsigned int infoFlags = NavObjectInfo::kKind_Static | NavObjectInfo::kClass_Low | NavObjectInfo::kFlag_Level4;
+		if (m_navObjectType == eNavObjectType_BoatPod || m_navObjectType == eNavObjectType_CarPod)
 		{
 			const float distance = fabs(tracker->m_location.GetDistanceFromSurface());
 			if (distance > 30.0)
 			{
 				m_navObjectType = eNavObjectType_None;
-				infoFlags = 0x102;
+				infoFlags = NavObjectInfo::kKind_Static | NavObjectInfo::kFlag_Inactive;
 			}
 		}
 		m_pTracker->m_navObjectInfo.Setup(static_cast<eNavObjectType>(m_navObjectType), 0.5f, 0.0f, 150.0f, infoFlags, -25.0f);
-		if (m_navObjectType == eNavObjectType_RoadPod)
+		if (m_navObjectType == eNavObjectType_PlanePod)
 		{
-			m_pTracker->m_navObjectInfo.m_flags = infoFlags | 0x2000;
+			m_pTracker->m_navObjectInfo.m_flags = infoFlags | NavObjectInfo::kFlag_InstanceSurface;
 		}
 		else if (m_navObjectType != eNavObjectType_None)
 		{
-			m_pTracker->m_navObjectInfo.m_flags = infoFlags | 0x1000;
+			m_pTracker->m_navObjectInfo.m_flags = infoFlags | NavObjectInfo::kFlag_InstancePlain;
 		}
 	}
 	tracker = m_pTracker;

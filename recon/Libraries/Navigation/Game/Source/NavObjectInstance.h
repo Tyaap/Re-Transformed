@@ -8,6 +8,15 @@ namespace SlSimdMath { class SlVector4; }
 class NavObjectInstance
 {
 public:
+	// m_edgeFlags: the object reaches over the edge of the line on this side. Guessed: the names.
+	enum
+	{
+		kEdge_Left = 1,
+		kEdge_Right = 2,
+		kEdge_Above = 4,
+		kEdge_Below = 8
+	};
+
 	void CalculateSides();  // forwards to m_location
 	void Clear();  // 0x004E6CF0
 	int ProjectForwards(NavRacingLineTracker*, NavRacingLineLocation*);  // 0x004E6DA0

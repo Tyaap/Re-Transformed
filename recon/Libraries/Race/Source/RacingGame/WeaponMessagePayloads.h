@@ -24,6 +24,13 @@ struct IncomingWeaponPayload
 // abilities of its opponent profile
 struct CatchupPayload
 {
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kCatchup_Hold = 2,
+		kCatchup_NoLimit = 0x20  // past the leader or no AI racer
+	};
+
 	float m_speedLimit; // +0x18 of the message
 	unsigned int m_flags; // +0x1C
 	const AIProfile_Abilities* m_pAbilities; // +0x20

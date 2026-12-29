@@ -526,7 +526,7 @@ void WeaponObject_MachineGun::CreateEffects(Racer* racer)
 		m_impacts.Create(SePtr<SeDefinitionNode>(impact));
 		if (tracer != 0)
 		{
-			tracer->m_flags |= 1;
+			tracer->m_flags |= SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace;
 		}
 		if (spare != 0)
 		{

@@ -305,7 +305,7 @@ void Race_GameTypeVersus::GetFinishedReason(unsigned int racerIndex, unsigned in
 	if (racer != 0)
 	{
 		// 1 finished, 3 eliminated
-		reason = ((racer->m_statusController.m_activeStatusMask & status_Eliminated) | 0x2000000) >> 25;
+		reason = ((racer->m_statusController.m_activeStatusMask & status_Eliminated) | status_Ghost) >> 25;
 	}
 }
 
@@ -1306,7 +1306,7 @@ void Race_GameTypeVersus::UpdateCurrentPositions(RacePosition* positions)
 	{
 		return;
 	}
-	VersusPosition places[10];
+	VersusPosition places[12];
 	const int racers = RaceHandler::m_iNumActiveRacers;
 	int count = 0;
 	for (int i = 0; i < racers; ++i)

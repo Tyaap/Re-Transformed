@@ -27,6 +27,12 @@ enum SlAnimBlendOp
 	kSlAnimBlendOp_Relative3Swapped = 6
 };
 
+// m_flags of a blend leaf or branch. Guessed: the name.
+enum
+{
+	kBlendFlag_Marked = 1  // followed by a flag command
+};
+
 class SlAnimBlendLeaf
 {
 public:

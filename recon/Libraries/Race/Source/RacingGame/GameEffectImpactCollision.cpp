@@ -1,4 +1,5 @@
 #include "GameEffectImpactCollision.h"
+#include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "SeCore/Common/SePtrBase.h"
 #include "SeParticle/Common/SeParticleSystem.h"
@@ -98,7 +99,7 @@ int GameEffectImpactCollision::Update(float deltaTime)
 				material = 8;
 			}
 			const SlCollisionPoint& point = listener->m_lastPoint;
-			if ((point.m_material[0] & 0x10200) == 0 && (material & point.m_material[0]) != 0)
+			if ((point.m_material[0] & (CollisionMaterial_NoEffects | CollisionMaterial_PlaneAvoid)) == 0 && (material & point.m_material[0]) != 0)
 			{
 				SlCollisionObject* const own = point.m_pObjectA == racer->GetPhysicsBody() ? point.m_pObjectA : point.m_pObjectB;
 				const SlBody* const body = own->GetAsPhysicsBody();
@@ -158,7 +159,7 @@ int GameEffectImpactCollision::Update(float deltaTime)
 	{
 		const SeDefinitionParticleSystemNode* const definition =
 			node->GetDefinitionPtr<const SeDefinitionParticleSystemNode*>();
-		if ((definition->m_flags & 1) == 0)
+		if ((definition->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) == 0)
 		{
 			const SlVector4 position = TransformPoint(SlVec(m_impactPosition), racer->GetPhysicsBody()->m_shapeTransform);
 			SetParticleSystemWorldTransform(position, 1);

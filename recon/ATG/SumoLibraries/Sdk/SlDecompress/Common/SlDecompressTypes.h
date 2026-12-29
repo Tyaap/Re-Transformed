@@ -105,6 +105,13 @@ public:
 class SlDemuxFragment
 {
 public:
+	// m_flags. Guessed: the names.
+	enum
+	{
+		kFragment_First = 1,
+		kFragment_Last = 2
+	};
+
 	unsigned int m_offset; // +0x0
 	unsigned int m_size; // +0x4
 	unsigned char m_chunk; // +0x8

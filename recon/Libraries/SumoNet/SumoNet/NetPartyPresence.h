@@ -7,6 +7,12 @@ namespace SumoNet
 class NetPartyPresence
 {
 public:
+	// m_flags. Guessed: the name.
+	enum
+	{
+		kPresence_SocketOpen = 1
+	};
+
 	virtual ~NetPartyPresence(); // 0x00489F40
 
 	NetPartyPresence();

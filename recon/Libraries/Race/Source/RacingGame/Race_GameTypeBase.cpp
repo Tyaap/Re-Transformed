@@ -1216,7 +1216,7 @@ SePtr<SeInstanceNode> Race_GameTypeBase::FindTrackFolder(const char* trackName, 
 	if (folder.Get() != 0)
 	{
 		folder.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
-		char part[260];
+		char part[256];
 		int length = 0;
 		part[0] = 0;
 		for (const char* c = path; *c != 0; ++c)

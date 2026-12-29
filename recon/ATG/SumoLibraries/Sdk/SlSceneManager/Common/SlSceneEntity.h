@@ -1,6 +1,32 @@
 #pragma once
 #include "SlSceneRtti.h"
 
+// The bits of the draw / layer masks, the windows' render masks and the cameras' gather masks: one per view for what is
+// drawn, one per view for its lights. Guessed: the names.
+enum
+{
+	SlSceneLayer_View0 = 0x1,
+	SlSceneLayer_Views = 0x3F,  // one bit per view
+	SlSceneLayer_AllViews = 0xFFF,
+	SlSceneLayer_Light0 = 0x1000,
+	SlSceneLayer_Lights = 0x3F000,  // the same views, for lights
+	SlSceneLayer_AllLights = 0xFFF000,
+	SlSceneLayer_ShadowCaster = 0x1000000,
+	SlSceneLayer_ViewsExtra = 0x10000000,
+	SlSceneLayer_LightsExtra = 0x20000000,
+	SlSceneLayer_Camera = 0x40000000  // the window cameras
+};
+
+// The render passes (SlSceneEntity::m_passFlags, the model resources' and the pass argument of Process). Guessed: the names.
+enum SlScenePass
+{
+	SlScenePass_Opaque = 1,
+	SlScenePass_AlphaTest = 2,  // drawn after the opaque ones, instanced like them
+	SlScenePass_Translucent = 4,  // sorted, one by one
+	SlScenePass_Light = 8,
+	SlScenePass_ForceForward = 0x10  // an opaque entity kept out of the deferred passes
+};
+
 // SlSceneEntity, the scene object the scene manager keeps in its entity list and sphere tree: masks for the layers /
 // windows / passes it is drawn in, its world matrix and spheres, its sort keys and the view state and visibility cell
 // the scene tasks fill in. Guessed: the names of the masks from their use in SlSceneManager::GatherRenderables and the

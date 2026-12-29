@@ -17,6 +17,13 @@ public:
 class SeResourceHandle : public SeDefinitionNode
 {
 public:
+	// m_loadFlags. Guessed: the names.
+	enum
+	{
+		kLoad_NoWait = 1,  // the render thread's registering is not waited for
+		kLoad_NoFile = 2  // the file is not kept with the job
+	};
+
 	virtual ~SeResourceHandle(); // 0x00562340
 	virtual int OnScheduledForDeletion() override; // 0x00562250
 	virtual void ProcessJob(); // 0x00561CA0

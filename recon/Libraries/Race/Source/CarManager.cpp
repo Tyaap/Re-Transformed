@@ -147,7 +147,7 @@ Racer* CarManager::AddPlayerCar(RacerInfo* info, const ResourceName* files)
 			SeNodeRelease::Release(creation.m_boatFile);
 			SeNodeRelease::Release(creation.m_planeFile);
 			SeNodeRelease::Release(creation.m_transformFile);
-			creation.m_flags = 1;
+			creation.m_flags = CarCreation::kCreate_ReplayGhost;
 			// a file that is not loaded leaves the car's file in its place (a loaded resource is taken as it is)
 			const ResourceData* resource = resources->GetResource(files[0].name);
 			if (resource != 0)

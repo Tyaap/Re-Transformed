@@ -15,7 +15,7 @@ void SlSceneModel::SetModel(SlResPtr<SlModel> model)
 	m_model = model;
 	if (model.Get() != 0)
 	{
-		m_passFlags = model->m_pResource->m_passFlags & 0xFFFFFFEF;
+		m_passFlags = model->m_pResource->m_passFlags & ~SlScenePass_ForceForward;
 	}
 }
 

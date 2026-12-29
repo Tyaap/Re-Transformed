@@ -1,4 +1,5 @@
 #include "Libraries/Race/Source/RacingGame/GameCamera.h"
+#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Race_GameTypeItemCollect.h"
 #include "Racer.h"
@@ -168,11 +169,11 @@ void Race_GameTypeItemCollect::SetGhostMode(unsigned int ghost)
 					unsigned int filter = racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 					if (ghost == 0)
 					{
-						filter |= 0x90;
+						filter |= CollisionTypes_Racer | CollisionTypes_Weapon;
 					}
 					else
 					{
-						filter &= 0xFFFFFF6F;
+						filter &= ~(CollisionTypes_Racer | CollisionTypes_Weapon);
 					}
 					racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
 				}
@@ -180,11 +181,11 @@ void Race_GameTypeItemCollect::SetGhostMode(unsigned int ghost)
 					unsigned int filter = racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 					if (ghost == 0)
 					{
-						filter |= 0x90;
+						filter |= CollisionTypes_Racer | CollisionTypes_Weapon;
 					}
 					else
 					{
-						filter &= 0xFFFFFF6F;
+						filter &= ~(CollisionTypes_Racer | CollisionTypes_Weapon);
 					}
 					racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
 				}
@@ -192,11 +193,11 @@ void Race_GameTypeItemCollect::SetGhostMode(unsigned int ghost)
 					unsigned int filter = racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 					if (ghost == 0)
 					{
-						filter |= 0x90;
+						filter |= CollisionTypes_Racer | CollisionTypes_Weapon;
 					}
 					else
 					{
-						filter &= 0xFFFFFF6F;
+						filter &= ~(CollisionTypes_Racer | CollisionTypes_Weapon);
 					}
 					racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
 				}

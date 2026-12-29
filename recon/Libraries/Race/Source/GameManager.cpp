@@ -1746,7 +1746,7 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 1800);
 			SlDebugPrintf(SlDebugLevel_Error, "No gamepad found. Attach a gamepad and restart.");
 			SeOnGameResult stopped;
-			stopped.m_flags = 1;
+			stopped.m_flags = SeOnGameResult::Fail;
 			return stopped;
 		}
 		if (!ValidateGame(level, &track, 1))
@@ -1754,7 +1754,7 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 1808);
 			SlDebugPrintf(SlDebugLevel_Error, "Game was stopped. Game is not valid!");
 			SeOnGameResult stopped;
-			stopped.m_flags = 1;
+			stopped.m_flags = SeOnGameResult::Fail;
 			return stopped;
 		}
 		if (level != 0)
@@ -1766,7 +1766,7 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 1820);
 				SlDebugPrintf(SlDebugLevel_Error, "Game was stopped. GameMode data %s not loaded!", mode.AsChar());
 				SeOnGameResult stopped;
-				stopped.m_flags = 1;
+				stopped.m_flags = SeOnGameResult::Fail;
 				return stopped;
 			}
 			g_GameConfig.AddCar(car, static_cast<EControlTypes>(pad), 0);

@@ -18,6 +18,12 @@ namespace Siff
 		// a glyph (0x24 bytes apart)
 		struct Glyph
 		{
+			// m_flags. Guessed: the name.
+			enum
+			{
+				kGlyph_Registered = 0x80
+			};
+
 			union
 			{
 				unsigned int m_pageHash; // +0x00 its page's texture name hash
