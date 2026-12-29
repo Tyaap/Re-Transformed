@@ -90,16 +90,16 @@ namespace
 	const unsigned int kRandomCells = 14;
 }
 
-unsigned char g_cCharacterSelectMulti_selectionChanged[4];  // 0x00C51BB8
+unsigned char g_cCharacterSelectMulti_selectionChanged[5];  // 0x00C51BB8
 unsigned int g_cCharacterSelectMulti_numCharacterCells;  // 0x00C51BC4
 std::vector<RacerInfo*> cCharacterSelectMulti::m_unlockedchars;  // 0x00C51C08  the unlocked RacerInfos
 
-unsigned int cCharacterSelectMulti::m_uiSelectedMod[4];  // 0x00C51B90
+unsigned int cCharacterSelectMulti::m_uiSelectedMod[5];  // 0x00C51B90
 
 // The grid
 std::vector<RacerInfo*> g_cCharacterSelectMulti_gridCells;  // 0x00C51C18  the cells of the grid
 
-unsigned int cCharacterSelectMulti::m_uiSelectedChar[4];  // 0x00C51BA4
+unsigned int cCharacterSelectMulti::m_uiSelectedChar[5];  // 0x00C51BA4
 
 bool g_s_bNeverInitialised = true;  // 0x00BA21A0  s_bNeverInitialised
 char g_cCharacterSelectMulti_secondaryScene[] = "CHARACTER_SELECT";  // 0x00BA21A4  the second screen's scene name
