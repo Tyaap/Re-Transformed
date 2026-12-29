@@ -11,8 +11,7 @@ struct SiffTransform
 	// the other transform followed by this one
 	void PreTransformBy(const SiffTransform& other);  // 0x00495B30
 
-	float m_matrix[6]; // +0x00
-	float m_cleared[2]; // +0x18 zero after a composition
+	float m_matrix[8]; // +0x00 the last two are not part of it: zero after a composition
 	float m_angle; // +0x20
 	float m_cos; // +0x24
 	float m_sin; // +0x28

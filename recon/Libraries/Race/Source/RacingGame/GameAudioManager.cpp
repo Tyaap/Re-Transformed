@@ -158,7 +158,7 @@ unsigned int g_AvatarHash = Hash("avatar");  // 0x00BD0A40
 unsigned int g_GameAudioManager_AudioFolderName = FnvHashString("Asteroids");  // 0x00BD0A44
 unsigned int g_DopplerHash = FnvHashString("Doppler");  // 0x00BD0A48
 
-unsigned int g_GameAudioManager_VolumeTestIds[3];  // 0x00BD09E0
+unsigned int g_GameAudioManager_VolumeTestIds[4];  // 0x00BD09E0
 
 extern const char* g_GameAudioManager_AudienceEventNames[31] = {
 	"Play_Aud_PlNewLapLast", "Play_Aud_PlNewLapLead", "Play_Aud_PlNewLapOther", "Play_Aud_PlPosOvertake",

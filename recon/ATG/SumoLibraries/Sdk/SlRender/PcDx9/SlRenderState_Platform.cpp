@@ -27,12 +27,12 @@ namespace
 }
 
 // lookup tables of D3D enum values for the packed fields
-unsigned int g_RenderStateTableA[16] = {
+unsigned int g_RenderStateTableA[10] = {
 	1u, 2u, 3u, 4u, 5u, 6u, 9u, 10u,
-	7u, 8u, 1u, 1u, 2u, 3u, 1u, 0u
+	7u, 8u
 };  // 0x00BC12D8
-// the blend operation field (3 bits) -> D3DBLENDOP; only 0..4 are used (5..7: no entry, 0)
-unsigned int g_RenderStateTableB[8] = { D3DBLENDOP_ADD, D3DBLENDOP_SUBTRACT, D3DBLENDOP_MIN, D3DBLENDOP_MAX, D3DBLENDOP_REVSUBTRACT, 0u, 0u, 0u };  // 0x00BC0C1C
+// the blend operation field (3 bits) -> D3DBLENDOP
+unsigned int g_RenderStateTableB[5] = { D3DBLENDOP_ADD, D3DBLENDOP_SUBTRACT, D3DBLENDOP_MIN, D3DBLENDOP_MAX, D3DBLENDOP_REVSUBTRACT };  // 0x00BC0C1C
 unsigned int g_RenderStateTableC[4] = { 1, 1, 2, 3 };  // 0x00BC1300
 
 // not in the original: the states that a disabled switch makes moot (the blend factors and operations without

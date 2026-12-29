@@ -91,7 +91,7 @@ namespace
 	const unsigned int kRandomCells = 14;
 }
 
-unsigned char g_cCharacterSelectMulti_selectionChanged[4];  // 0x00C51BB8
+unsigned char g_cCharacterSelectMulti_selectionChanged[5];  // 0x00C51BB8
 unsigned int g_cCharacterSelectMulti_numCharacterCells;  // 0x00C51BC4
 std::vector<RacerInfo*> cCharacterSelectMulti::m_unlockedchars;  // 0x00C51C08  the unlocked RacerInfos
 
