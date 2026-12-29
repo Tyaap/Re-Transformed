@@ -102,14 +102,16 @@ void GameState_ShowStandingsPartyPlay::OnUpdate()
 		scene.SetAIPlayerObjectColour("PARTY_PLAY_POINTS_", g_ResultsColour_AI);
 		scene.SetAIPlayerObjectColour("STANDINGS_ARROW_", g_ResultsColour_AI);
 		scene.SetAIPlayerObjectColour("STANDINGS_RESULTS_POS_", g_ResultsColour_AI);
-		for (int player = 0; player < 5; ++player)
-		{
-			scene.SetPlayerObjectColour("STANDINGS_POS_PLAYER_ICON_", player, g_ResultsColour_Player[player], 1, 0);
-		}
-		for (int player = 0; player < 5; ++player)
-		{
-			scene.SetPlayerObjectColour("STANDINGS_PLAYER_NAME_", player, g_ResultsColour_Player[player], 1, 0);
-		}
+		scene.SetPlayerObjectColour("STANDINGS_POS_PLAYER_ICON_", 0, g_ResultsColour_Player[0], 1, 0);
+		scene.SetPlayerObjectColour("STANDINGS_POS_PLAYER_ICON_", 1, g_ResultsColour_Player[1], 1, 0);
+		scene.SetPlayerObjectColour("STANDINGS_POS_PLAYER_ICON_", 2, g_ResultsColour_Player[2], 1, 0);
+		scene.SetPlayerObjectColour("STANDINGS_POS_PLAYER_ICON_", 3, g_ResultsColour_Player[3], 1, 0);
+		scene.SetPlayerObjectColour("STANDINGS_POS_PLAYER_ICON_", 4, g_ResultsColour_Player[4], 1, 0);
+		scene.SetPlayerObjectColour("STANDINGS_PLAYER_NAME_", 0, g_ResultsColour_Player[0], 1, 0);
+		scene.SetPlayerObjectColour("STANDINGS_PLAYER_NAME_", 1, g_ResultsColour_Player[1], 1, 0);
+		scene.SetPlayerObjectColour("STANDINGS_PLAYER_NAME_", 2, g_ResultsColour_Player[2], 1, 0);
+		scene.SetPlayerObjectColour("STANDINGS_PLAYER_NAME_", 3, g_ResultsColour_Player[3], 1, 0);
+		scene.SetPlayerObjectColour("STANDINGS_PLAYER_NAME_", 4, g_ResultsColour_Player[4], 1, 0);
 		if (Network_IsNetworkGame())
 		{
 			scene.HideNonHumanRacerObjects("STANDINGS_STICKERS_");

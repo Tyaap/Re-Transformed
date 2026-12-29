@@ -173,12 +173,21 @@ void GameState_Viewer::HideCars()
 		{
 			continue;
 		}
-		for (int type = 0; type < 4; ++type)
+		if (RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Car) != 0)
 		{
-			if (RaceHandler::GetCar(i)->GetVehicleModel(static_cast<eVehicleTypes>(type)) != 0)
-			{
-				RaceHandler::GetCar(i)->GetVehicleModel(static_cast<eVehicleTypes>(type))->Disable(0, 1);
-			}
+			RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Car)->Disable(0, 1);
+		}
+		if (RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Plane) != 0)
+		{
+			RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Plane)->Disable(0, 1);
+		}
+		if (RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Boat) != 0)
+		{
+			RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Boat)->Disable(0, 1);
+		}
+		if (RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Transform) != 0)
+		{
+			RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Transform)->Disable(0, 1);
 		}
 	}
 }
@@ -528,12 +537,10 @@ void GameState_Viewer::OnUpdate()
 				{
 					for (int i = 1; i != RaceHandler::m_iNumActiveRacers; ++i)
 					{
-						static const int s_vehicles[4] = { 0, 2, 1, 3 };
-						for (int v = 0; v < 4; ++v)
-						{
-							SeNodeBase* const node = RaceHandler::GetCar(i)->GetVehicleModel(static_cast<eVehicleTypes>(s_vehicles[v]))->m_pEntity.Get();
-							node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender);
-						}
+						RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Car)->m_pEntity->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender);
+						RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Boat)->m_pEntity->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender);
+						RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Plane)->m_pEntity->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender);
+						RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Transform)->m_pEntity->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender);
 					}
 					m_crowdTimer = 16;
 					CreateAnimList();

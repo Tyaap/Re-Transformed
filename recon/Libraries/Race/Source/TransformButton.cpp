@@ -137,40 +137,39 @@ void TransformButton::Render()
 			}
 		}
 	}
-	if (m_pending == 0 || !(m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI && m_pRacer->m_control != EControlType_Remote))
+	if (m_pending != 0 && m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI && m_pRacer->m_control != EControlType_Remote)
 	{
-		return;
+		char vehicle[8];
+		const unsigned int target = m_target;
+		if (target == HASH_TransformBoatPrompt)
+		{
+			strcpy(vehicle, "BOAT");
+		}
+		else if (target == HASH_TransformCarPrompt)
+		{
+			strcpy(vehicle, "CAR");
+		}
+		else if (target == HASH_TransformPlanePrompt)
+		{
+			strcpy(vehicle, "PLANE");
+		}
+		const float timer = m_timer;
+		char text[32];
+		float x = 400.0f;
+		float y = 400.0f;
+		sprintf(text, "(A) - %s %.1f", vehicle, static_cast<double>(GameDatabase::m_pRacerParams->m_transformGate.m_totalTime - timer));
+		SlColourRGBA colour = SlColourStatic<SlColourRGBA>::YELLOW;
+		const float windowStart = GameDatabase::m_pRacerParams->m_transformGate.m_startBoostSec;
+		const float windowEnd = GameDatabase::m_pRacerParams->m_transformGate.m_endBoostSec;
+		if (timer >= windowStart && timer <= windowEnd)
+		{
+			colour = SlColourStatic<SlColourRGBA>::GREEN;
+		}
+		else if (windowEnd < timer && GameDatabase::m_pRacerParams->m_transformGate.m_slowAfterBoost != 0)
+		{
+			colour = SlColourStatic<SlColourRGBA>::RED;
+		}
+		const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(x, y, 0.0f, 0.0f);
+		SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text, colour, 16, 3.0f, 6.0f);
 	}
-	char vehicle[8];
-	const unsigned int target = m_target;
-	if (target == HASH_TransformBoatPrompt)
-	{
-		strcpy(vehicle, "BOAT");
-	}
-	else if (target == HASH_TransformCarPrompt)
-	{
-		strcpy(vehicle, "CAR");
-	}
-	else if (target == HASH_TransformPlanePrompt)
-	{
-		strcpy(vehicle, "PLANE");
-	}
-	const float timer = m_timer;
-	char text[32];
-	float x = 400.0f;
-	float y = 400.0f;
-	sprintf(text, "(A) - %s %.1f", vehicle, static_cast<double>(GameDatabase::m_pRacerParams->m_transformGate.m_totalTime - timer));
-	SlColourRGBA colour = SlColourStatic<SlColourRGBA>::YELLOW;
-	const float windowStart = GameDatabase::m_pRacerParams->m_transformGate.m_startBoostSec;
-	const float windowEnd = GameDatabase::m_pRacerParams->m_transformGate.m_endBoostSec;
-	if (timer >= windowStart && timer <= windowEnd)
-	{
-		colour = SlColourStatic<SlColourRGBA>::GREEN;
-	}
-	else if (windowEnd < timer && GameDatabase::m_pRacerParams->m_transformGate.m_slowAfterBoost != 0)
-	{
-		colour = SlColourStatic<SlColourRGBA>::RED;
-	}
-	const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(x, y, 0.0f, 0.0f);
-	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text, colour, 16, 3.0f, 6.0f);
 }

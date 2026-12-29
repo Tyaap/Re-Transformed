@@ -340,24 +340,20 @@ void cLoadingScreen::OverrideTAInfoOffline()
 			ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 1)]);
 			offset += 2;
 			sprintf_s(object, sizeof(object), "%sGAMERTAG_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
-			const char* level;
+			unsigned int title = Hash("STAFF_GHOST_EXPERT");
 			switch (ghost)
 			{
 			case 1:
-				level = "STAFF_GHOST_HARD";
+				title = Hash("STAFF_GHOST_HARD");
 				break;
 			case 2:
-				level = "STAFF_GHOST_MEDIUM";
+				title = Hash("STAFF_GHOST_MEDIUM");
 				break;
 			case 3:
-				level = "STAFF_GHOST_EASY";
-				break;
-			default:
-				level = "STAFF_GHOST_EXPERT";
+				title = Hash("STAFF_GHOST_EASY");
 				break;
 			}
-			const unsigned int name = Hash(level);
-			ToolSceneManager()->ChangeTextObjectString(Hash(object), name, Hash("BUTTON_BAR"));
+			ToolSceneManager()->ChangeTextObjectString(Hash(object), title, Hash("BUTTON_BAR"));
 			sprintf_s(object, sizeof(object), "%sARROW_ON_%d_STATE", "WORLD_TOUR_LOADING\\", row + 1);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("ERMOTE"), Hash("ERMOTE"), PLAYBACK_LINEAR, true);
 			++ghost;

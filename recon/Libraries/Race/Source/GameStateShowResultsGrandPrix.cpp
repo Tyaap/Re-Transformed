@@ -111,7 +111,9 @@ void GameState_ShowResultsGrandPrix::OnUpdate()
 	switch (m_step)
 	{
 	case kStep_WaitResources:
-		if (g_pResourceManager->IsLoading(SlStringT<char>(kLeaderboardResource)))
+	{
+		const bool ready = !g_pResourceManager->IsLoading(SlStringT<char>(kLeaderboardResource));
+		if (!ready)
 		{
 			break;
 		}
@@ -132,14 +134,16 @@ void GameState_ShowResultsGrandPrix::OnUpdate()
 		scene.SetAIPlayerObjectColour("PLAYER_NAME_", g_ResultsColour_AI);
 		scene.SetAIPlayerObjectColour("PLAYER_ICON_", g_ResultsColour_AI);
 		scene.SetAIPlayerObjectColour("RESULTS_POS_", g_ResultsColour_AI);
-		for (int player = 0; player < 5; ++player)
-		{
-			scene.SetPlayerObjectColour("PLAYER_NAME_", player, g_ResultsColour_Player[player], 1, 0);
-		}
-		for (int player = 0; player < 5; ++player)
-		{
-			scene.SetPlayerObjectColour("RESULT_POS_PLAYER_ICON_", player, g_ResultsColour_Player[player], 1, 0);
-		}
+		scene.SetPlayerObjectColour("PLAYER_NAME_", 0, g_ResultsColour_Player[0], 1, 0);
+		scene.SetPlayerObjectColour("PLAYER_NAME_", 1, g_ResultsColour_Player[1], 1, 0);
+		scene.SetPlayerObjectColour("PLAYER_NAME_", 2, g_ResultsColour_Player[2], 1, 0);
+		scene.SetPlayerObjectColour("PLAYER_NAME_", 3, g_ResultsColour_Player[3], 1, 0);
+		scene.SetPlayerObjectColour("PLAYER_NAME_", 4, g_ResultsColour_Player[4], 1, 0);
+		scene.SetPlayerObjectColour("RESULT_POS_PLAYER_ICON_", 0, g_ResultsColour_Player[0], 1, 0);
+		scene.SetPlayerObjectColour("RESULT_POS_PLAYER_ICON_", 1, g_ResultsColour_Player[1], 1, 0);
+		scene.SetPlayerObjectColour("RESULT_POS_PLAYER_ICON_", 2, g_ResultsColour_Player[2], 1, 0);
+		scene.SetPlayerObjectColour("RESULT_POS_PLAYER_ICON_", 3, g_ResultsColour_Player[3], 1, 0);
+		scene.SetPlayerObjectColour("RESULT_POS_PLAYER_ICON_", 4, g_ResultsColour_Player[4], 1, 0);
 		scene.HideNonHumanRacerObjects("RESULT_POS_PLAYER_ICON_");
 		scene.HideObject("HI_LIGHT_GROUP_0", true);
 		scene.PlayObjectAnim("GP_POST_RACE_RESULTS_", "ANIM_ON_START", "ANIM_ON_END", PLAYBACK_LINEAR, true);
@@ -151,6 +155,7 @@ void GameState_ShowResultsGrandPrix::OnUpdate()
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		m_step = kStep_Showing;
 		break;
+	}
 	case kStep_Showing:
 		if (scene.ObjectAnimFinished())
 		{

@@ -208,15 +208,6 @@ namespace
 		kUserEvent_SignInChanged = 1
 	};
 
-	const char* const kResidentResources[] = {
-		"ui\\frontend\\SmallLoading\\SmallLoading",
-		"ui\\frontend\\Pop_Ups\\Pop_Ups",
-		"ui\\frontend\\CommonProjects\\CommonProjects",
-		"ui\\frontend\\goaltext\\goaltext",
-		"ui\\frontend\\worldtoureventstext\\worldtoureventstext",
-		"ui\\frontend\\StickersText\\StickersText",
-	};
-
 	enum
 	{
 		kPackage_StreamsMulti = 0,
@@ -1279,10 +1270,12 @@ void GameManager::OnDeleteObjects()
 {
 	GameDatabase::CleanUp();
 	m_GlobalAudioData.UnloadResources();
-	for (unsigned int i = 0; i < sizeof(kResidentResources) / sizeof(kResidentResources[0]); ++i)
-	{
-		g_pResourceManager->UnloadResource(SlStringT<char>(kResidentResources[i]));
-	}
+	g_pResourceManager->UnloadResource("ui\\frontend\\SmallLoading\\SmallLoading");
+	g_pResourceManager->UnloadResource("ui\\frontend\\Pop_Ups\\Pop_Ups");
+	g_pResourceManager->UnloadResource("ui\\frontend\\CommonProjects\\CommonProjects");
+	g_pResourceManager->UnloadResource("ui\\frontend\\goaltext\\goaltext");
+	g_pResourceManager->UnloadResource("ui\\frontend\\worldtoureventstext\\worldtoureventstext");
+	g_pResourceManager->UnloadResource("ui\\frontend\\StickersText\\StickersText");
 	SlAudio_Wwise::UnloadAllFilePackages();
 }
 
