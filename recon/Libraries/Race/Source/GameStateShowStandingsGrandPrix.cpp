@@ -103,7 +103,9 @@ void GameState_ShowStandingsGrandPrix::OnUpdate()
 	switch (m_step)
 	{
 	case kStep_WaitResources:
-		if (g_pResourceManager->IsLoading(SlStringT<char>(kLeaderboardResource)))
+	{
+		const bool ready = !g_pResourceManager->IsLoading(SlStringT<char>(kLeaderboardResource));
+		if (!ready)
 		{
 			break;
 		}
@@ -127,14 +129,16 @@ void GameState_ShowStandingsGrandPrix::OnUpdate()
 		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_PLAYER_NAME_", g_ResultsColour_AI);
 		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_PLAYER_ICON_", g_ResultsColour_AI);
 		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_RESULTS_POS_", g_ResultsColour_AI);
-		for (int player = 0; player < 5; ++player)
-		{
-			g_LeaderBoard.SetPlayerObjectColour("GP_P_R_PLAYER_NAME_", player, g_ResultsColour_Player[player], 1, 0);
-		}
-		for (int player = 0; player < 5; ++player)
-		{
-			g_LeaderBoard.SetPlayerObjectColour("GP_POS_PLAYER_ICON_", player, g_ResultsColour_Player[player], 1, 0);
-		}
+		g_LeaderBoard.SetPlayerObjectColour("GP_P_R_PLAYER_NAME_", 0, g_ResultsColour_Player[0], 1, 0);
+		g_LeaderBoard.SetPlayerObjectColour("GP_P_R_PLAYER_NAME_", 1, g_ResultsColour_Player[1], 1, 0);
+		g_LeaderBoard.SetPlayerObjectColour("GP_P_R_PLAYER_NAME_", 2, g_ResultsColour_Player[2], 1, 0);
+		g_LeaderBoard.SetPlayerObjectColour("GP_P_R_PLAYER_NAME_", 3, g_ResultsColour_Player[3], 1, 0);
+		g_LeaderBoard.SetPlayerObjectColour("GP_P_R_PLAYER_NAME_", 4, g_ResultsColour_Player[4], 1, 0);
+		g_LeaderBoard.SetPlayerObjectColour("GP_POS_PLAYER_ICON_", 0, g_ResultsColour_Player[0], 1, 0);
+		g_LeaderBoard.SetPlayerObjectColour("GP_POS_PLAYER_ICON_", 1, g_ResultsColour_Player[1], 1, 0);
+		g_LeaderBoard.SetPlayerObjectColour("GP_POS_PLAYER_ICON_", 2, g_ResultsColour_Player[2], 1, 0);
+		g_LeaderBoard.SetPlayerObjectColour("GP_POS_PLAYER_ICON_", 3, g_ResultsColour_Player[3], 1, 0);
+		g_LeaderBoard.SetPlayerObjectColour("GP_POS_PLAYER_ICON_", 4, g_ResultsColour_Player[4], 1, 0);
 		g_LeaderBoard.HideNonHumanRacerObjects("GP_POS_PLAYER_ICON_");
 		g_LeaderBoard.PlayObjectAnim("GP_STANDINGS", "ANIM_ON_START", "ANIM_ON_END", PLAYBACK_LINEAR, true);
 		g_LeaderBoard.WaitObjectAnim("GP_STANDINGS");
@@ -145,6 +149,7 @@ void GameState_ShowStandingsGrandPrix::OnUpdate()
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		m_step = kStep_Showing;
 		break;
+	}
 	case kStep_Showing:
 		if (g_LeaderBoard.ObjectAnimFinished())
 		{

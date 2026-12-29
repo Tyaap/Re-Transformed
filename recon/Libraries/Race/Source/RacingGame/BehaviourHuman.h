@@ -66,7 +66,12 @@ public:
 	float m_enterTimer; // +0xD0
 	StateMachine m_stateMachine; // +0xD4
 	float m_filterState[4]; // +0x120
-	BehaviourHumanInputHistory m_history[5]; // +0x130
+	// Guessed names: the pad's motion readings and the rates taken from the first two
+	BehaviourHumanInputHistory m_motionHistoryX; // +0x130
+	BehaviourHumanInputHistory m_motionHistoryY; // +0x8B8
+	BehaviourHumanInputHistory m_motionHistoryZ; // +0x1040
+	BehaviourHumanInputHistory m_motionRateHistoryX; // +0x17C8
+	BehaviourHumanInputHistory m_motionRateHistoryY; // +0x1F50
 	int m_sideFlickArmed; // +0x26D8
 	int m_verticalFlickArmed; // +0x26DC
 	// not in the original: a transform pending at a tick since the weapon's fire was last read (UpdateControls)

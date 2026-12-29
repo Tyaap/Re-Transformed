@@ -267,8 +267,16 @@ void cVerticalMenuHelper::SetHighlighter(unsigned int row, bool instant, bool do
 		else if (type == PauseMenuOptionType_Toggle || type == PauseMenuOptionType_OnOff)
 		{
 			sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", m_sceneName, item + 1);
-			const char* const side = m_values[index] == 0 ? "RIGHT_TOGGLE" : "LEFT_TOGGLE";
-			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(side), Hash(side), PLAYBACK_LINEAR, true);
+			if (m_values[index] == 0)
+			{
+				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("RIGHT_TOGGLE"), Hash("RIGHT_TOGGLE"),
+					PLAYBACK_LINEAR, true);
+			}
+			else
+			{
+				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("LEFT_TOGGLE"), Hash("LEFT_TOGGLE"),
+					PLAYBACK_LINEAR, true);
+			}
 		}
 		else if (type == PauseMenuOptionType_Three)
 		{

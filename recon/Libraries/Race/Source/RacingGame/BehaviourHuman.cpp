@@ -474,23 +474,23 @@ void BehaviourHuman::ReadMotionControls(float* pitch, float* steer, int* stunt, 
 		const float z = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[20];
 		const float w = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[21];
 		(void)w;
-		m_history[0].Add(x, dt);
-		m_history[1].Add(y, dt);
-		m_history[2].Add(z, dt);
+		m_motionHistoryX.Add(x, dt);
+		m_motionHistoryY.Add(y, dt);
+		m_motionHistoryZ.Add(z, dt);
 	}
 
 	const float window = static_cast<float>(setup->m_flickWindowFrames) / 60.0f;
 	float rateX;
 	float rateY;
 	float range;
-	m_history[0].GetRateAndRange(window, &rateX, &range);
-	m_history[1].GetRateAndRange(window, &rateY, &range);
-	m_history[3].Add(rateX, dt);
-	m_history[4].Add(rateY, dt);
+	m_motionHistoryX.GetRateAndRange(window, &rateX, &range);
+	m_motionHistoryY.GetRateAndRange(window, &rateY, &range);
+	m_motionRateHistoryX.Add(rateX, dt);
+	m_motionRateHistoryY.Add(rateY, dt);
 	float accelX;
 	float accelY;
-	m_history[3].GetRateAndRange(window, &accelX, &range);
-	m_history[4].GetRateAndRange(window, &accelY, &range);
+	m_motionRateHistoryX.GetRateAndRange(window, &accelX, &range);
+	m_motionRateHistoryY.GetRateAndRange(window, &accelY, &range);
 
 	*stunt = eStuntDirection_None;
 	accelY = accelY * 0.01f;

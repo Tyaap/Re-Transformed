@@ -112,14 +112,16 @@ void GameState_ShowResultsMatchMaking::OnUpdate()
 		scene.SetAIPlayerObjectColour("POS_", g_ResultsColour_AI);
 		scene.SetAIPlayerObjectColour("GAMERTAG_", g_ResultsColour_AI);
 		scene.SetAIPlayerObjectColour("OUTCOME_", g_ResultsColour_AI);
-		for (int player = 0; player < 5; ++player)
-		{
-			scene.SetPlayerObjectColour("PLAYER_ICON_", player, g_ResultsColour_Player[player], 1, 0);
-		}
-		for (int player = 0; player < 5; ++player)
-		{
-			scene.SetPlayerObjectColour("GAMERTAG_", player, g_ResultsColour_Player[player], 1, 0);
-		}
+		scene.SetPlayerObjectColour("PLAYER_ICON_", 0, g_ResultsColour_Player[0], 1, 0);
+		scene.SetPlayerObjectColour("PLAYER_ICON_", 1, g_ResultsColour_Player[1], 1, 0);
+		scene.SetPlayerObjectColour("PLAYER_ICON_", 2, g_ResultsColour_Player[2], 1, 0);
+		scene.SetPlayerObjectColour("PLAYER_ICON_", 3, g_ResultsColour_Player[3], 1, 0);
+		scene.SetPlayerObjectColour("PLAYER_ICON_", 4, g_ResultsColour_Player[4], 1, 0);
+		scene.SetPlayerObjectColour("GAMERTAG_", 0, g_ResultsColour_Player[0], 1, 0);
+		scene.SetPlayerObjectColour("GAMERTAG_", 1, g_ResultsColour_Player[1], 1, 0);
+		scene.SetPlayerObjectColour("GAMERTAG_", 2, g_ResultsColour_Player[2], 1, 0);
+		scene.SetPlayerObjectColour("GAMERTAG_", 3, g_ResultsColour_Player[3], 1, 0);
+		scene.SetPlayerObjectColour("GAMERTAG_", 4, g_ResultsColour_Player[4], 1, 0);
 		scene.SetRacerSticker("STICKER_1_", 0);
 		scene.SetRacerSticker("STICKER_2_", 1);
 		scene.SetRacerSticker("STICKER_3_", 2);

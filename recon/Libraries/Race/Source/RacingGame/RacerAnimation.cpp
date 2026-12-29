@@ -45,11 +45,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 
-namespace
-{
-	const unsigned int kNumVehicleModels = 4;
-}
-
 void RacerAnimation::InitialiseService()
 {
 	if (m_pRacer != 0)
@@ -263,13 +258,21 @@ void RacerAnimation::ProcessAnimationParams()
 		const int index = animator->m_stateIndex;
 		stateBefore = index < 0 ? HASH_AnimStateIdle : animator->m_stack[index]->m_hash;
 	}
-	for (unsigned int i = 0; i < kNumVehicleModels; ++i)
+	if (m_pRacer->m_models[eVehicleType_Car].m_pAnimator != 0)
 	{
-		Animator* const modelAnimator = m_pRacer->m_models[i].m_pAnimator;
-		if (modelAnimator != 0)
-		{
-			modelAnimator->Update(dt);
-		}
+		m_pRacer->m_models[eVehicleType_Car].m_pAnimator->Update(dt);
+	}
+	if (m_pRacer->m_models[eVehicleType_Plane].m_pAnimator != 0)
+	{
+		m_pRacer->m_models[eVehicleType_Plane].m_pAnimator->Update(dt);
+	}
+	if (m_pRacer->m_models[eVehicleType_Boat].m_pAnimator != 0)
+	{
+		m_pRacer->m_models[eVehicleType_Boat].m_pAnimator->Update(dt);
+	}
+	if (m_pRacer->m_models[eVehicleType_Transform].m_pAnimator != 0)
+	{
+		m_pRacer->m_models[eVehicleType_Transform].m_pAnimator->Update(dt);
 	}
 
 	Driver* const driver = m_pRacer->m_pDriver;
