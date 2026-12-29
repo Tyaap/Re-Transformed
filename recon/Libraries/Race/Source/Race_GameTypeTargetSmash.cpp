@@ -84,7 +84,7 @@ namespace
 	};
 }
 
-TargetSmashSetup Race_GameTypeTargetSmash::m_Setup = { 180.0f, 60.0f, 200,{ 15, 10, -2, 3 },{ 1, 1, 2, 4, 15, 2, 6, 1, 0 }, 0, 10.0f };  // 0x00B89420
+TargetSmashSetup Race_GameTypeTargetSmash::m_Setup = { 180.0f, 60.0f, 200,{ 15, 10, -2, 3, 1, 1, 2, 4, 15, 2, 6, 1, 0 }, 0, 10.0f };  // 0x00B89420
 static const char* SetupSpreadsheetTS = "GameData\\TargetSmash_Tuning.dat";  // 0x00B89468
 
 // fills the setup from the column of the given difficulty: the time limit, the target score and the four target values.

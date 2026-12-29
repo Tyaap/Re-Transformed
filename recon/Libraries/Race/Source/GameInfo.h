@@ -36,7 +36,7 @@ public:
 	bool m_availableInCustomGame; // +0x41
 	bool m_unlocked; // +0x42
 	unsigned int m_flags; // +0x44
-	unsigned char m_placePoints[10]; // +0x48
+	unsigned char m_placePoints[12]; // +0x48
 	unsigned int m_topSpeedManagementEnabled; // +0x54
 	float m_minDistance; // +0x58
 	float m_maxDistance; // +0x5C
