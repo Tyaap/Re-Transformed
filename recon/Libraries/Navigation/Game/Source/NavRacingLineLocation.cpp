@@ -249,7 +249,7 @@ int NavRacingLineLocation::DoesRacingLineHaveRefToTargetRacingLine(const Siff::N
 	{
 		return 1;
 	}
-	return m_pLink->FindRacingLineRef(line) != 0;
+	return FindRacingLineRef(line) != 0;  // (m_pLink's in the original, without a test for no link)
 }
 
 // The distance along another racing line. On the location's own line it is the distance in
@@ -672,7 +672,8 @@ void NavRacingLineLocation::GetForwardRespotPosition(NavRacingLineLocation* resp
 		respot->m_along = 0.0f;
 		int index = NextSegment(line, m_segment);
 		respot->m_segment = index;
-		while ((line->m_pSegments[index].m_pLink->m_pFrom->m_flags & kWaypointFlag_NoRespot) != 0)
+		// (steps: not in the original, which went round for ever when no waypoint this way allows a respot)
+		for (int steps = static_cast<int>(line->m_count); steps > 0 && (line->m_pSegments[index].m_pLink->m_pFrom->m_flags & kWaypointFlag_NoRespot) != 0; --steps)
 		{
 			index = NextSegment(line, index);
 			respot->m_segment = index;
@@ -695,7 +696,7 @@ void NavRacingLineLocation::GetBackwardRespotPosition(NavRacingLineLocation* res
 		respot->m_along = 0.99f;
 		int index = PreviousSegment(line, m_segment);
 		respot->m_segment = index;
-		while ((line->m_pSegments[index].m_pLink->m_pFrom->m_flags & kWaypointFlag_NoRespot) != 0)
+		for (int steps = static_cast<int>(line->m_count); steps > 0 && (line->m_pSegments[index].m_pLink->m_pFrom->m_flags & kWaypointFlag_NoRespot) != 0; --steps)  // (as above)
 		{
 			index = PreviousSegment(line, index);
 			respot->m_segment = index;

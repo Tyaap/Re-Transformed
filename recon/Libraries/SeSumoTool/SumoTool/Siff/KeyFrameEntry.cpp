@@ -47,13 +47,15 @@ void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, Si
 		{
 			index = (high + low) >> 1;
 			current = m_pGouraudFrames + index;
-			if (current->m_frame < frame && current[1].m_frame < frame)
+			// not in the original: the index tests (a time past the last key read one key past the table, one before the
+			// first took the range below 0)
+			if (index < last && current->m_frame < frame && current[1].m_frame < frame)
 			{
 				low = index + 1;
 			}
 			else
 			{
-				if (current->m_frame <= frame)
+				if (current->m_frame <= frame || index == 0)
 				{
 					break;
 				}
@@ -274,13 +276,13 @@ void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, fl
 			{
 				index = (high + low) >> 1;
 				current = m_pFrames + index;
-				if (frame > current->m_frame && frame > current[1].m_frame)
+				if (index < last && frame > current->m_frame && frame > current[1].m_frame)  // (index: as above)
 				{
 					low = index + 1;
 				}
 				else
 				{
-					if (frame >= current->m_frame)
+					if (frame >= current->m_frame || index == 0)
 					{
 						break;
 					}
@@ -394,12 +396,13 @@ void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, fl
 }
 
 // the gouraud key frame at a frame, by binary search of the frames (sorted by frame); none: 0. The
-// upper bound starts at the count, one past the last frame.
+// upper bound is one past the last frame looked at (the original looked at the frame past the end, and went below 0
+// for a frame before the first).
 const Siff::KeyFrame::GouraudKeyFrameData* CKeyFrameEntry::GetGouraudKeyFrameDataByFrame(unsigned int frame) const
 {
 	unsigned int low = 0;
 	unsigned int high = m_count;
-	do
+	while (low < high)
 	{
 		const unsigned int mid = (low + high) >> 1;
 		const unsigned int midFrame = m_pGouraudFrames[mid].m_frame;
@@ -409,12 +412,12 @@ const Siff::KeyFrame::GouraudKeyFrameData* CKeyFrameEntry::GetGouraudKeyFrameDat
 		}
 		else if (frame < midFrame)
 		{
-			high = mid - 1;
+			high = mid;
 		}
 		else
 		{
 			return &m_pGouraudFrames[mid];
 		}
-	} while (low <= high);
+	}
 	return 0;
 }

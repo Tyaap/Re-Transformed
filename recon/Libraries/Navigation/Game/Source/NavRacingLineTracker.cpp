@@ -390,6 +390,10 @@ float NavRacingLineTracker::GetTrackDistTo(const NavRacingLineTracker* other) co
 float NavRacingLineTracker::GetTrackDistToMetres(const NavRacingLineLocation* target) const
 {
 	const Siff::NavData::NavRacingLine* const line = m_location.m_pLine;
+	if (line == 0)  // not in the original: the test
+	{
+		return 0.0f;
+	}
 	if (target->DoesRacingLineHaveRefToTargetRacingLine(line) == 0)
 	{
 		const Siff::NavData::NavRacingLine* const targetLine = target->m_pLine;
@@ -834,6 +838,10 @@ int NavRacingLineTracker::GetRespotPosition(SlSimdMath::SlVector4* position, SlS
 		UpdatePosition(m_respotPosition, 0);
 		location = m_location;
 		m_respotSet = 0;
+		if (location.m_pLine == 0)  // not in the original: the test (no racing line was found near the position)
+		{
+			return 0;
+		}
 		*position = location.m_position;
 	}
 	else

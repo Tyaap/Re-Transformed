@@ -463,6 +463,11 @@ On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` ha
 | `Race_GameType_Knockout.cpp` | More lookups by round that can go past the nine rounds. No event uses the mode. | The last round's are kept. | Read |
 | `Race_GameType_PursuitVehicle.cpp` | The tank's level is worked out while its health is still unset: a division by whatever is there, or by zero, turned into a whole number. | The values start at zero, and no health gives level 0. | Run, in the game |
 | `SeParticleManager.cpp` | A particle system waiting to be reset or flushed, or a style change waiting to be applied, can be freed first and is then used. None of over 4,000 systems freed in a Grand Prix was waiting; a safeguard. | It is taken off the lists before it goes. | Measured |
+| `KeyFrameEntry.cpp` | The menus' and the HUD's animations with more than eleven key frames are searched by halving. A time past the last key reads one key past the end of the table; a time before the first would take the search below 0 and far outside it. | The search stays inside the table. | Run, in the game; the time before the first key outside it |
+| `NavObject.cpp` | The computer drivers' path search takes its nodes from pools of 256 and 1,024, and an empty pool gives null, which is written to. A route without nodes is read the same way. At most 49 and 176 were used in 68 races; a safeguard. | Tested; without a node the search goes on with what it has. | Measured |
+| `NavRacingLineTracker.cpp`, `NavRacingLineLocation.cpp` | A tracker that finds no racing line has none, which happens in many races. Its distance to another tracker, and its respot position, read the line without a test. | Tested. | Read; that there is no line, in the game |
+| `NavRacingLineLocation.cpp` `GetForwardRespotPosition`, `GetBackwardRespotPosition` | The search for a waypoint that allows a respot never ends when there is none that way. No track has such a line; a safeguard. | It stops after one round. | Measured |
+| `GroupObject.cpp` | Four of the functions that go through a group's objects use a missing one without a test; the others test for it. | Tested. | Read |
 
 **Proof and tests**
 
@@ -523,6 +528,11 @@ On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` ha
 - **Lobbies and voice:** a test inside the game called the real functions with made-up lobbies and players. The old code gave a use after free, a double free, a write past the list and a crash; the new code none.
 - **World Tour animations:** a test inside the game held the padlock's animation as the menu does, raced, and stopped it. The old code crashed in `SeInstanceAnimationStreamNode::Stop`; with the fix the pointer was cleared.
   The menu itself was not walked through, and the trophy's and galaxy's pointers, which are cleared in the same place, were not tested.
+- **After `d2c2eb9`** (the rows from `KeyFrameEntry.cpp` down): every fix of the five commits from `a0999b0` was read again in the diff, with the code around the doubtful ones; nothing had to be undone.
+  68 events, one race each, under the bounds check with counters for the path search and the key frames: the read past the table came four times, in World Tour events 47 and 57.
+  The same 68 under AddressSanitizer before these fixes: no error, crash or hang. A check of every line of the tracks they loaded (58 loads) found no respot search and no walk to another line that does not end;
+  in 35 of the races a search found no racing line. The key frame search on its own, old and new, over 200,000 made-up tables: the same key wherever the old one stayed in the table or read one past it.
+  With the fixes: x86 and x64 build, and 54 runs (36 AddressSanitizer, 20 of them menu walks, 10 bounds check, 4 each of x86 and x64) had no crash, hang, AddressSanitizer error or index out of bounds.
 - **Not tested:** an online session, so the rows about other players' data, votes and stickers are only read. The rare crash and freeze while a race's end loads `Stickers` could come from the first bug, but nothing proves it.
 - **Seen and left:** leaving Time Attack while a ghost downloads and starting another leaks the first reader, whose late answer still goes into the shared 128 KB buffer, within its bounds; a second XInput pad plugged in during the game is given the first one's number; two fingers lifted in one touch message leave one touch
   held until the next message; each voice chat stream that is closed leaks its 176 KB buffer (the sound thread may still be reading it);

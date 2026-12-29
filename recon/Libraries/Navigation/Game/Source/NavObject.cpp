@@ -999,6 +999,10 @@ void NavObjectRoute::Append(NavObjectRouteNode::eRouteNodeType type, const SlSim
 		end = end->m_pNext;
 	}
 	NavObjectRouteNode* const node = NavObjectRouteNode::Allocate();
+	if (node == 0)  // not in the original: the test
+	{
+		return;
+	}
 	++m_numNodes;
 	node->m_position = position;
 	node->m_across = across;
@@ -1020,6 +1024,10 @@ void NavObjectRoute::Append(NavObjectRouteNode::eRouteNodeType type, const SlSim
 void NavObjectRoute::Add(NavObjectRouteNode::eRouteNodeType type, const SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& across, float trackDist)
 {
 	NavObjectRouteNode* const node = NavObjectRouteNode::Allocate();
+	if (node == 0)  // not in the original: the test
+	{
+		return;
+	}
 	++m_numNodes;
 	node->m_position = position;
 	node->m_across = across;
@@ -1044,6 +1052,15 @@ void NavObjectRoute::GetSteeringTarget(SlSimdMath::SlVector4& target, const SlSi
 {
 	using namespace SlSimdMath;
 	const NavObjectRouteNode* const first = m_pFirst;
+	if (first == 0)  // not in the original: a route without nodes leads nowhere
+	{
+		if (direction != 0)
+		{
+			*direction = g_SlVector4_Zero;
+		}
+		target = position;
+		return;
+	}
 	const Siff::NavData::Navigation* const navigation = Siff::NavData::Navigation::s_pNavigation;
 	const NavObjectRouteNode* node = first;
 	while (node != 0)
@@ -1100,6 +1117,15 @@ SlSimdMath::SlVector4& NavObjectRoute::GetSteeringTargetUsingMeters(SlSimdMath::
 		*canBoost = 1;
 	}
 	const NavObjectRouteNode* node = m_pFirst;
+	if (node == 0)  // not in the original, as in GetSteeringTarget
+	{
+		if (direction != 0)
+		{
+			*direction = g_SlVector4_Zero;
+		}
+		target = position;
+		return target;
+	}
 	const SlVector4& firstAcross = node->m_across;
 	while (node != 0 && node->m_pNext != 0)
 	{
@@ -1299,11 +1325,15 @@ inline void NavObjectSearchNode::ValidateParents()
 // and below it when searching in 3D).
 void NavObjectSearch::AddStartingSearchNodes(NavObjectSearchSlice* slice)
 {
-	NavObjectSearchNode* node;
+	NavObjectSearchNode* node;  // (the tests for no node left, here and in AddSucessor, are not in the original)
 	switch (slice->m_type)
 	{
 	case NavObjectSearchSlice::eSliceType_PassThrough:
 		node = NavObjectSearchNode::Allocate();
+		if (node == 0)
+		{
+			return;
+		}
 		node->m_pSlice = slice;
 		node->m_choice = NavObjectSearchNode::NavChoice_Centre;
 		node->m_costSoFar = (SlVec(m_start) - slice->m_centre).Length3();
@@ -1314,6 +1344,10 @@ void NavObjectSearch::AddStartingSearchNodes(NavObjectSearchSlice* slice)
 		break;
 	case NavObjectSearchSlice::eSliceType_GoRound:
 		node = NavObjectSearchNode::Allocate();
+		if (node == 0)
+		{
+			return;
+		}
 		node->m_pSlice = slice;
 		node->m_choice = NavObjectSearchNode::NavChoice_Left;
 		node->m_costSoFar = (SlVec(m_start) - slice->m_left).Length3();
@@ -1322,6 +1356,10 @@ void NavObjectSearch::AddStartingSearchNodes(NavObjectSearchSlice* slice)
 		node->m_totalCost = node->m_costSoFar + node->m_costToGoal;
 		m_openQueue.Push(node);
 		node = NavObjectSearchNode::Allocate();
+		if (node == 0)
+		{
+			return;
+		}
 		node->m_pSlice = slice;
 		node->m_choice = NavObjectSearchNode::NavChoice_Right;
 		node->m_costSoFar = (SlVec(m_start) - slice->m_right).Length3();
@@ -1332,6 +1370,10 @@ void NavObjectSearch::AddStartingSearchNodes(NavObjectSearchSlice* slice)
 		if (m_searchMode != 0)
 		{
 			node = NavObjectSearchNode::Allocate();
+			if (node == 0)
+			{
+				return;
+			}
 			node->m_pSlice = slice;
 			node->m_choice = NavObjectSearchNode::NavChoice_Above;
 			node->m_costSoFar = (SlVec(m_start) - slice->m_above).Length3();
@@ -1340,6 +1382,10 @@ void NavObjectSearch::AddStartingSearchNodes(NavObjectSearchSlice* slice)
 			node->m_totalCost = node->m_costSoFar + node->m_costToGoal;
 			m_openQueue.Push(node);
 			node = NavObjectSearchNode::Allocate();
+			if (node == 0)
+			{
+				return;
+			}
 			node->m_pSlice = slice;
 			node->m_choice = NavObjectSearchNode::NavChoice_Below;
 			node->m_costSoFar = (SlVec(m_start) - slice->m_below).Length3();
@@ -1351,6 +1397,10 @@ void NavObjectSearch::AddStartingSearchNodes(NavObjectSearchSlice* slice)
 		break;
 	case NavObjectSearchSlice::eSliceType_Waypoint:
 		node = NavObjectSearchNode::Allocate();
+		if (node == 0)
+		{
+			return;
+		}
 		node->m_pSlice = slice;
 		node->m_choice = NavObjectSearchNode::NavChoice_Centre;
 		node->m_costSoFar = (SlVec(m_start) - slice->m_centre).Length3();
@@ -1675,6 +1725,10 @@ int NavObjectSearch::AddSucessor(NavObjectSearchNode* node, NavObjectSearchSlice
 	else
 	{
 		successor = NavObjectSearchNode::Allocate();
+		if (successor == 0)
+		{
+			return 0;
+		}
 	}
 	successor->m_costSoFar = cost;
 	successor->m_costToGoal = Sqrt(LengthSq3(SlVec(m_goal) - SlVec(position))).X();

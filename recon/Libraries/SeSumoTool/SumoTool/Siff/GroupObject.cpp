@@ -101,7 +101,10 @@ void CGroupObject::AddToRenderQueue(bool children)
 	{
 		for (unsigned int i = 0; i < m_pDefinition->m_childCount; ++i)
 		{
-			m_pChildren[i]->AddToRenderQueue(true);
+			if (m_pChildren[i] != 0)  // not in the original: the test, as elsewhere in this class
+			{
+				m_pChildren[i]->AddToRenderQueue(true);
+			}
 		}
 		m_inRenderQueue = 1;
 	}
@@ -113,7 +116,10 @@ void CGroupObject::AddToRenderQueueUnsorted(bool children)
 	{
 		for (unsigned int i = 0; i < m_pDefinition->m_childCount; ++i)
 		{
-			m_pChildren[i]->AddToRenderQueueUnsorted(true);
+			if (m_pChildren[i] != 0)  // not in the original: the test, as elsewhere in this class
+			{
+				m_pChildren[i]->AddToRenderQueueUnsorted(true);
+			}
 		}
 		m_inRenderQueue = 1;
 	}
@@ -127,7 +133,10 @@ void CGroupObject::RemoveFromRenderQueue(bool children)
 		{
 			for (unsigned int i = 0; i < m_pDefinition->m_childCount; ++i)
 			{
-				m_pChildren[i]->RemoveFromRenderQueue(true);
+				if (m_pChildren[i] != 0)  // not in the original: the test, as elsewhere in this class
+				{
+					m_pChildren[i]->RemoveFromRenderQueue(true);
+				}
 			}
 		}
 		m_inRenderQueue = 0;
@@ -139,7 +148,10 @@ int CGroupObject::GetObjectSize()
 	int size = sizeof(CGroupObject);
 	for (unsigned int i = 0; i < m_pDefinition->m_childCount; ++i)
 	{
-		size += m_pChildren[i]->GetObjectSize();
+		if (m_pChildren[i] != 0)  // not in the original: the test, as elsewhere in this class
+		{
+			size += m_pChildren[i]->GetObjectSize();
+		}
 	}
 	return size;
 }
