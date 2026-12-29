@@ -70,6 +70,10 @@ in the original too, so compare with its code before changing them.
 | `KSiffLoader.cpp:56`, `SlResourceDatabase.cpp:351` | After the last chunk, the header of one more is read. |
 | `SlResourceDatabase.cpp:351` | `UnregisterData` moves the second buffer on by the **next** chunk's `m_secondOffset`, `RegisterData` (`:561`) by the finished chunk's. |
 
+One is a mistake of the reconstruction, not the original's (2026-12-29): `cCharacterSelectMulti::m_uiSelectedChar` and `m_uiSelectedMod`
+have four entries, but the constructor clears five. The original's addresses (`00C51B90`, then `00C51BA4`, 0x14 apart) leave room for five.
+Fixed in `master` `0667600`, with `g_cCharacterSelectMulti_selectionChanged` (`00C51BB8`), which was one short in the same way.
+
 ## Lost device
 
 While the graphics device is lost the `Lock` of `SlTexture_Platform`, `SlVertexStream_Platform` and `SlIndexStream_Platform`

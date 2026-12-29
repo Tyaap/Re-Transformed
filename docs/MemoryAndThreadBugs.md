@@ -1,9 +1,10 @@
 # Memory, thread and undefined behaviour bugs
 
 Review of the game code in `recon/` on `enhanced` at `a8a3535`, finished 2026-12-27. **Parts 2 to 7 are now fixed in `enhanced`**;
-each part says how. `master` keeps the original's bugs on purpose, so there they are still open (except the one marked Fixed in part 7).
+each part says how. `master` keeps the original's bugs on purpose, so there they are still open (except the two marked Fixed in both, below).
 A second review on 2026-12-28 found the bugs of [part 12](#12-second-review); they are fixed in `enhanced` too.
 A third review the same day found those of [part 13](#13-third-review), also fixed in `enhanced`.
+Every bug here has been looked for in `master` and in the original executable; the **In** labels say where it is.
 The faults are described as they were at `a8a3535`, with that commit's line numbers.
 
 Every entry was read by hand in the code, with its callers and array sizes. The **Proof** column says how far that went:
@@ -30,6 +31,9 @@ differently, are:
 | `%s` given an `SlStringT` (part 7) | **E M O**, but x64 (`enhanced` only) prints garbage for the name; 32-bit prints the name and a wrong error code. |
 | Render ring (4.2) | **E M O**, but only `enhanced` prints a message when it hangs. |
 | Transform button (2.1) | **E M O**, but the room behind the buffer differs by build. |
+| `DirtyGraph` (12.2), the scene graph's lock round a loaded node's hooks (12.1), `SlSceneLock_Get()` (12.5) | **E** only: faults of the fixes. |
+| `FramePositions`, `RaceHandler_StuntTestKey` (13) | **E** only. |
+| `cCharacterSelectMulti.h` (13) | **E M** only: the original has room for five. **Fixed** in both (`master` `0667600`). |
 
 ## Contents
 
@@ -231,8 +235,8 @@ the navigation line index a launch message gives a weapon's path (`WeaponObject.
 | 6.7 | `SumoNetMessageManager.cpp:241` | E M O | 6-bit message type, 33 slots: types 33 to 63 read past `m_slots`. | Hostile peer | Read |
 | 6.8 | `cLobbyVote.cpp:145`, `:266` | E M O | `m_events` indexed with a byte from the host. | Hostile host | Read |
 | 6.9 | `RaceNetReplay.cpp:258` `OnLoaded` | E M O | Racer and frame counts from the file are unchecked; this one also writes. | Bad local replay, opened from the debug menu | Read |
-| 6.10 | `Tournament.cpp:94` | E M O | Reads 12 entries of `m_placePoints[10]`. Lands in padding: harmless. | Always | Read |
-| 6.11 | `Race_GameTypeTargetSmash.cpp:272` | E M O | Types 4 to 12 read past `m_targetValues[4]`. A quirk of the original's layout. | Those target types | Read |
+| 6.10 | `Tournament.cpp:94` | E M | Reads 12 entries of `m_placePoints[10]`. The original's array has 12: a wrong length of the reconstruction. Lands in padding: harmless. | Always | Read |
+| 6.11 | `Race_GameTypeTargetSmash.cpp:272` | E M | Types 4 to 12 read past `m_targetValues[4]`. The original's array has 13: a wrong length of the reconstruction. The values read are the right ones. | Those target types | Read |
 | 6.12 | `RaceDirector.cpp:438` | E M O | `m_progress[-1]` when `GetBestHumanRacer` returns -1. | No human racer | Read |
 | 6.13 | `cButtonBar.cpp:467` and `RemapTextObjButtons` | E M O | `length - 2` wraps for one-character text: reads a byte or two past it. `remapped[256]` has no limit. | Very short or very long button text | Read |
 
@@ -289,7 +293,8 @@ The other tool warnings were false, cosmetic, or matter only if an allocation or
   thread safety annotations. PVS-Studio was not run: it needs a licence key.
 - **Run:** a small 64-bit test program built with AddressSanitizer from the game's own network files.
 - **Labels:** every function named here was compared between `enhanced` and `master` as a whole: each is the same, or differs only in 64-bit
-  types, logging or comments. For the original, the functions in section 11 were read in a decompiler or disassembler. No bug was run in
+  types, logging or comments. For the original, the functions in section 11 were read in a decompiler or disassembler. Part 13's labels were
+  made the same way on 2026-12-29: of 266 places changed by its fixes, 256 had the same old code in `master` and the other ten were read. No bug was run in
   the original or in a `master` build.
 - **Not done:** no test of the whole game under AddressSanitizer, and no online session.
 
@@ -333,6 +338,74 @@ Where each entry was found in the original executable.
 | 12.1 | `00563910`, `00627730` (database's lock) to `00501A80`, `0050F8E0`, `0044FA10`, `00505970`, `0050A350` (manager's lock); `0067FAD0` (manager's lock) to `006A08E0`, `006A07D0`, `00544850`, `00626F00` (database's lock) |
 | 12.2, in the table's order | `00441230`; `0061D100`, `0061D1B0`; `00817B30`, `006FE450` against `006FED60`; not in the original |
 | 12.3, in the table's order | `00487FD0`; `00474740`, `00472B40`; `004748F0`, `00472C80`, `00472DE0`; `006B82E0`, `004E2480`; `006B0DA0`; `008952B0`, `008947A0`; `008952B0`, `00896900` |
+| 13 | the table below |
+
+Part 13, in its table's order:
+
+| Where | Address |
+|---|---|
+| `SceneManager.cpp`, `FontManager.cpp`, `QuickLookupManager.cpp` | `004935E0`, `00493780`, `00499950`, `0049AE50`; from the loaders `004EF9B0`, `004EFAB0` |
+| `FontManager.cpp` `RegisterFontPack` | `00499950` |
+| `Audio_DynamicSoundBank.cpp` destructor | `008BFC10`, `0057E400` |
+| `Audio_DynamicSoundBank.cpp` `LoadSound`, `UnloadSound` | `008BFA80`, `008BFAF0` |
+| `GameManager.cpp` `PresenceCallBackFunc` | `00677630`, `0048D8F0` |
+| `SlParticleContainer.cpp` `AddSpawnEvent` | `0061E680` |
+| `SeWindow_Tasks_RenderMain.cpp` `UpdatePvsVolume`, `SeWindow.cpp` `UpdateCombinedItemVisData` | `0055E460`, `00540000` |
+| `SeApp_Platform.cpp`, `SlInput_Platform.cpp` | `00502E40`, `00503700`; `006107F0`, `00612CC0` |
+| `SlTouchPad_Platform.cpp` | `00613720`, `00612DD0`, `006128B0` |
+| `SeWindow.h` `m_flags` | `006A8840`, `006C8F10`, `006C9120`, `0081DCF0`; `00559B60`, `0055AA10`, `0055D7B0` |
+| `SeWindow.cpp` `UpdateCombinedItemVisData` | `00540000` |
+| `AudioQueueEntry.cpp` `Trigger` | `00810EF0`, `00810700` |
+| `GameAudioManager.h` `m_ambienceIds` | `006EFD90`, `006F0FD0`, `006F3840` |
+| `EntityVisibilityManager.cpp` `OnInit` | `006B1450`, `006B10C0` |
+| `RaceNetworkManager.cpp` lobby messages | `0066EC50` |
+| `WeaponObject.cpp` `PlaySound` | `006C22D0` |
+| `Race_GameType_Knockout.cpp` `EliminateBackMarker` | `00796F40` |
+| `HUDManager.cpp` `HandleMessage`, `cVerticalMenuHelper.cpp` `SetThreeOptionTexts` | `006F69F0`; `0074C8F0` |
+| `SlFile.cpp` `FileThread` | `006087F0`, `00607BA0` |
+| `SeLight.cpp`, `SeDecal.cpp` `m_graphFlags` | `00548E10`, `00549FE0`, `00549610`, `0054A3A0`; `00539150`, `0053B5E0`, `0053A030`, `0053BA50` |
+| `SeCubeMapRenderer.cpp`, `SeDynamicCubeMapRenderer.cpp`, `SeLensFlareNode.cpp` | `0056D690`, `0056DCC0`, `0056DF40`, `0056E310`, `0056E5E0`; `0056BE20`, `0056BED0`, `0056C3B0`, `0056C6D0`; `0052FBD0`, `00531940`, `00533650`, `00535C60` |
+| `SlSceneForwardRenderTask.cpp`, `SlSceneForwardRenderAllTask.cpp`, `SlSceneDeferredShadingTask.cpp` | `00637370`, `00637DB0`, `00639D80` |
+| `SlSceneRef.h`, `SlResPtr.h` `operator=` | `00460410`, `00531070` |
+| `Track.cpp` `FramePositions` | not in the original |
+| `RaceHandler.cpp` `RaceHandler_StuntTestKey` | not in the original |
+| `SeUtilsManager.cpp`, `SeCubeMapRenderer.cpp` | `0056DB00`, `0056BCD0`, `00577930`, `00577BA0` |
+| `PursuitWeaponUI.cpp` destructor | `008902F0` |
+| `cCharacterSelectMulti.h` `m_uiSelectedChar`, `m_uiSelectedMod` | room for five at `00C51B90` and `00C51BA4`; constructor `0084F460` |
+| `Race_GameTypeAllStarsMechanic.cpp` `ModeUpdate` | `007AED80`, `007ACC00` |
+| `cMiniLeaderboard.cpp` `SetLeaderboard` | `008CE560` |
+| `Race_GameType_HotLap.cpp` `GetRacerFilenameFromHash`, `Doppelganger.cpp` `Update` | `0079A510`, `0079A740`; `008D2800` |
+| `SpectreService.cpp` `Decompress` | `00899640` |
+| `SpectreService.cpp` `Compress` | `0089A540` |
+| `cLoadingScreen.cpp`, `cTimeAttackSelect.cpp` | `008DAE40`, `008DB550`; `00874180`, `00874A30` |
+| `cTimeAttackSelect.cpp` `SetupSpectreMetaData` | `00872730` |
+| `cStartGame.cpp`, `cFriendsMenu.cpp` | `008C40F0`, `008C5B50`; `0074E440` |
+| `cGameDatabaseHelpers.cpp` `GetPartyPlayEventByIndex` | `00708440` |
+| `NetworkFEHelpers.cpp` `Network_LobbyGetStickers` | `00701150` |
+| `RaceNetReplay.cpp` `Rewind` | `00701EA0` |
+| `User.cpp` `RecordFinishPosition` | `006D2E00` |
+| `Tournament.cpp` `RoundComplete`, `cProgressUnlockHelpers.cpp` `UpdatePartyPlayStats`, `RaceHandler.cpp` `ForceRacersToFinish`, `PerformTimeOutAction` | `006A97B0`, `006A9820`, `006A7E40`; `00722B50`; `007FD190` |
+| `TextObject.cpp` `CText_Utf8ToWide` | `0049A0F0` |
+| `NetworkFEHelpers.cpp`, `SumoNetMatch.cpp` local players | `007003A0`, `007007E0`, `00700A70`, `00700AC0`, `00700B20`; `00479750`, `004731C0`, `00473200` |
+| `SlCameraPerlinNoise.h` | `004A50B0`; `004C0880`, `004C0CD0`, `004C9CA0` |
+| `SumoNetSupport.cpp` `NetSteamLobbyBrowser::FreeLobbies` | `0048A310`; `0048A140`, `0048A220`, `0048A360` |
+| `SumoNetVoiceManager.cpp` `AddPeer` | `0047B9E0`; `00475FD0`, `00474CA0` |
+| `cWorldTourSelectEvent.cpp`, `cWorldTourChapterSelect.cpp`, `c3dManager.cpp` | `00741CC0`; `008BAC50`, `00805F90`, `00806540`, `008BADD0` |
+| `SumoNetMatchPresence.cpp` `Update` | `004785F0` |
+| `SumoNetPacketManager.cpp` `UpdateCallbacks` | `0047A250` |
+| `cScoreBoards.cpp` `Release` | `008197E0` |
+| `Racer.cpp` `OnNetMessage_PerformStunt` | `006B8350`, `006B4430` |
+| `Race_GameType_RingRace.cpp` `RacerFinished` | `00788840` |
+| `Race_GameType_Overtake.cpp` | `0077B640`, `0077B890`, `0077D2A0` |
+| `Race_GameType_Knockout.cpp` | `00795900`, `007964D0`, `00796950` |
+| `Race_GameType_PursuitVehicle.cpp` | `00890B80`, `00891CD0`, `00892960` |
+| `SeParticleManager.cpp` | `0051A5A0`, `0051A630`, `0051A6C0`, `0051AB00`; `005264F0`, `00525360`, `0051F260` |
+| `KeyFrameEntry.cpp` | `00498EA0`, `00498EF0`, `00499440` |
+| `NavObject.cpp` | `004E8640`, `004E8750`, `004E8810`, `004E88A0`, `004E8920`, `004E8B50`, `004E8DE0`, `004E9D80` |
+| `NavRacingLineTracker.cpp`, `NavRacingLineLocation.cpp` | `004E5D70`, `004E2A20`, `004E30C0` |
+| `NavRacingLineLocation.cpp` `GetForwardRespotPosition`, `GetBackwardRespotPosition` | `004E5150`, `004E5250` |
+| `GroupObject.cpp` | `0049BD20`, `0049BD80`, `0049BDE0`, `0049BE30` |
+| Seen and left, in the text's order | `00819610`; `006107F0`, `00610230`; `00612DD0`; `00488D70`, `00488E50`; `00618280`; `0074F360`; `004759F0`; `00819610`, `008194B0`; `0076F440`; `006CD2B0` |
 
 ## 12. Second review
 
@@ -403,71 +476,72 @@ The changes of `b64a6a6`, `e69eef4` and `d988d74` were read again for anything t
 
 ## 13. Third review
 
-On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` has the same code; the original executable was not read for them.
+On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. Each was checked on 2026-12-29 in `master` (at `7bc5f5f`), by comparing the code each fix
+replaced, and in the original executable, by reading its code at the addresses in [section 11](#11-addresses-in-the-original). **In** is as at the top.
 
-| Where | Fault | Fixed | Proof |
-|---|---|---|---|
-| `SceneManager.cpp`, `FontManager.cpp`, `QuickLookupManager.cpp` | The file thread, linking a loaded package, adds to the scene tree, the font packs and the quick lookup libraries while the main thread searches them, takes entries out and frees them. The tree rotates as it grows, so a search can go wrong, crash or never end, and two changes at once can damage it. | One lock (`g_SiffRegistryLock`) for each search and change, with no other lock taken inside. | Run, outside the game |
-| `FontManager.cpp` `RegisterFontPack` | The pack is listed before its glyphs are converted. A text made at that moment would use a texture's name as a pointer to it. | It is listed last. | Read |
-| `Audio_DynamicSoundBank.cpp` destructor | The list of sounds is freed before Wwise's callbacks are cancelled, so a callback can write to freed memory. | The callbacks are cancelled first; that waits for one that is running. | Run, forced |
-| `Audio_DynamicSoundBank.cpp` `LoadSound`, `UnloadSound` | The sound's state is set after the call to Wwise. A callback that comes first is ignored, and the sound stays loading or unloading for good. | The state is set first. | Run, outside the game |
-| `GameManager.cpp` `PresenceCallBackFunc` | Once a second the platform's thread reads the racers and the scene tree while the main thread may be deleting them. | The callback is gone: `SumoPresence::Update` never kept what it returned. | Read |
-| `SlParticleContainer.cpp` `AddSpawnEvent` | The particle thread (a dying particle's death emitter) and the main thread (the emitters' spawns) add to one container's events with no lock. With one slot left both can pass the check: the count goes past the end, and the end of the frame reads and writes there. Otherwise an event is lost or half written. | One lock, held while an event is added. | Run, outside the game |
-| `SeWindow_Tasks_RenderMain.cpp` `UpdatePvsVolume`, `SeWindow.cpp` `UpdateCombinedItemVisData` | The main window outlives a track and keeps the visibility volume its camera was last in. If the next track has fewer volumes, its tables are read past their end while it loads and in the first frame drawn. | The volume is dropped when there is no table or it is not in it. | Run, in the game |
-| `SeApp_Platform.cpp`, `SlInput_Platform.cpp` | Windows' messages arrive on the render thread. A plugged in or removed device, or a new screen size, changed the list of input devices there and then, while the main thread's tick walks it: an entry can be read after it is freed. | The message is only noted; the main thread's next input update does the work. | Run, in the game |
-| `SlTouchPad_Platform.cpp` | A touch message makes its list longer on the render thread while the main thread takes the touches: freed memory is read, or the list is written past its end. More than ten fingers write past the table of touches. | The list is swapped and sized under its lock, and only ten touches are kept. | Run, outside the game |
-| `SeWindow.h` `m_flags` | The main thread and the render thread each change bits of a window's flags by reading, changing and writing the whole word. One change can undo the other: a window stays hidden, shown or without its scene. | Bits are changed in one step that cannot lose another's (`ModifyWindowFlags`). | Run, detector |
-| `SeWindow.cpp` `UpdateCombinedItemVisData` | The combined visibility table keeps its first size if a later track needs another. Not reached by the game's tracks; a safeguard. | It is made again when the size differs. | Read |
-| `AudioQueueEntry.cpp` `Trigger` | The sound's number is stored after the sound is posted, and the base's reset comes after it. A sound that ends or fails at once leaves its entry waiting for good, so the queue behind it never plays. | The reset comes first; a failed post ends the entry. | Read |
-| `GameAudioManager.h` `m_ambienceIds` | Room for four ambiences, but there are five: the interior's number was written over `m_splitScreenAudio` beside it, so the boats' underwater sound took a one player race for split screen. | Room for five. | Read; the interior run since |
-| `EntityVisibilityManager.cpp` `OnInit` | When a track starts, the main thread fills each fading entity's lists of nodes and constants while the render thread already draws from them. A list that grows is freed under the reader. | The render thread leaves a record alone until it is filled. | Run, forced |
-| `RaceNetworkManager.cpp` lobby messages | Player name and text go into 64 bytes, and the game stops if they do not fit. In Italian, a player whose name has 31 bytes leaving the lobby needs 65. | 128 bytes. | Measured |
-| `WeaponObject.cpp` `PlaySound` | Reads the owner of a weapon that may have none. Only a malformed network message makes one. | Tested. | Read |
-| `Race_GameType_Knockout.cpp` `EliminateBackMarker` | The ninth elimination of ten racers reads the next round's delay and AI from past the nine rounds. The race is over then, so nothing shows. | The last round's are kept. | Read |
-| `HUDManager.cpp` `HandleMessage`, `cVerticalMenuHelper.cpp` `SetThreeOptionTexts` | The limits let one entry past the end through. No caller asks for it; safeguards. | The limits are right. | Read |
-| `SlFile.cpp` `FileThread` | The file thread takes a job from its queue under a lock, but looks whether it was cancelled, and marks it as running, after letting go. A cancel in between finds it still waiting and returns at once; the caller (`UnloadBinaryResource`, or Wwise) frees or reuses the buffer, and the read then writes into it. | Both are done under the lock, so a cancel waits for the read. | Run, forced |
-| `SeLight.cpp`, `SeDecal.cpp` `m_graphFlags` | The main thread and the render thread each keep one bit of this word and rewrite all of it. One change can undo the other: a removed light or decal stays in the scene and in memory, or an added one is missing. | Bits are changed in one step (`SetGraphFlags`, `ClearGraphFlags`). | Read; not seen in the game |
-| `SeCubeMapRenderer.cpp`, `SeDynamicCubeMapRenderer.cpp`, `SeLensFlareNode.cpp` | The same with the flags of reflections and lens flares: a refresh can be missed or done twice. | The same. | Read |
-| `SlSceneForwardRenderTask.cpp`, `SlSceneForwardRenderAllTask.cpp`, `SlSceneDeferredShadingTask.cpp` | Every light that matches is written to a buffer with room for eight. A ninth is written past its end. At most five were seen in 33 runs over all 20 tracks, twelve events and the menus; a safeguard. | At most eight are taken. | Measured |
-| `SlSceneRef.h`, `SlResPtr.h` `operator=` | The old object is released before the pointer is stored. A water window's record is inside the task it holds, so when a race is quit the task is freed and a null is then written into the freed memory, on the render thread. | The pointer is stored first, as `SePtr` does. | Run, in the game |
-| `Track.cpp` `FramePositions` (only in `enhanced`) | Each frame queues the cars' positions with a plain pointer to the track. Quitting a race frees the track while up to a frame or two of them still wait, and the render thread reads it. | The track waits for the render thread before it goes. | Run, render thread slowed |
-| `RaceHandler.cpp` `RaceHandler_StuntTestKey` (only in `enhanced`) | The stunt test (`SART_STUNTTEST`) keeps its car after the race and reads it when freed. Test runs only. | It is forgotten when the world goes. | Run, in the game |
-| `SeUtilsManager.cpp`, `SeCubeMapRenderer.cpp` | A cube map's render task adds to the list of frame callbacks on the render thread while the main thread walks and empties it. A list that grows is freed under the reader. | One lock (`g_SeUtils_frameCallbackLock`); the main thread takes the list out before it walks it. | Read |
-| `PursuitWeaponUI.cpp` destructor | The tank panel's nine touch objects stay listed after it is freed, so a later touch would call it. Only with a second screen and a pad that has one; a safeguard on PC. | They are taken out, as `ShinobiUI` does. | Read |
-| `cCharacterSelectMulti.h` `m_uiSelectedChar`, `m_uiSelectedMod` | Room for four players' choices, but the first character select of a run clears five: the fifth is written past the end. In the release builds it lands on `m_uiSelectedMod`, which is still zero then, so nothing shows. A mistake of the reconstruction: the original's addresses leave room for five. | Room for five. | Run, in the menus |
-| `Race_GameTypeAllStarsMechanic.cpp` `ModeUpdate` | The stage goes up each time one runs out and nothing stops it at the last of four, so the settings are read from further and further past the table. A fault's racer is looked up in a list of four with a number up to nine, and what is read there is then used to choose the record that is written. The mode is only in the developers' menu. | The last stage repeats, and only the list's four take faults. | Read |
-| `cMiniLeaderboard.cpp` `SetLeaderboard` | Time Attack passes a track's board, 0 to 41, and the cache has ten: up to 3.6 KB past its end is read. Time Attack does not use the answer and never starts a read of the board, so nothing is written there. | The board is tested. | Run, in the menus |
-| `Race_GameType_HotLap.cpp` `GetRacerFilenameFromHash`, `Doppelganger.cpp` `Update` | Time Attack loads the character named in a ghost downloaded from another player. One this game does not have gives a null racer, which is read. | The ghost is left without a model. | Run, in the game |
-| `SpectreService.cpp` `Decompress` | The vehicle in a downloaded ghost is three bits, 0 to 7, and picks one of three models. From 3 up, the fields after the models are used as pointers to one. | Anything past the boat is the car. | Run, in the game |
-| `SpectreService.cpp` `Compress` | A Time Attack lap over two minutes fills the ghost's 600 samples, and 601 are saved: the last is read from past the table. The ghost is then refused when it is loaded. | At most 600 are saved. | Read |
-| `cLoadingScreen.cpp`, `cTimeAttackSelect.cpp` | The character of the player's saved ghost, or of a leaderboard entry, is looked up and used without a test. | Tested; without one the picture is the blank one. | Read |
-| `cTimeAttackSelect.cpp` `SetupSpectreMetaData` | A player who is first in the world has no one ahead, and leaderboard record -1 is read for the ghost. | The ghost's details are cleared. | Read |
-| `cStartGame.cpp`, `cFriendsMenu.cpp` | Online, a player's or a friend's character that this game does not have gives a null racer, which is read. | The first character that can be used online, or the blank picture, takes its place. | Read |
-| `cGameDatabaseHelpers.cpp` `GetPartyPlayEventByIndex` | The host's event number, 0 to 255, is looked up in the list of events without a test. | Past the list it is the first event. | Read |
-| `NetworkFEHelpers.cpp` `Network_LobbyGetStickers` | For a player who has just left, the three stickers are not set and the callers use whatever was there. | They start as "no sticker". | Read |
-| `RaceNetReplay.cpp` `Rewind` | Going back copies each earlier frame over the current one, and after 3,000 frames starts from one past the last. The replays are only in the developers' menu. | It only moves the position, and stays inside the frames. | Read |
-| `User.cpp` `RecordFinishPosition` | A player's rating goes down with each win and is meant to stop at 0, but it is put through an unsigned byte first. Below 0 is undefined and comes out as 100: two wins from the start are enough, and the fruit machine then treats the player as the weakest instead of the strongest. | It is kept signed, so it stops at 0. | Run, in the game |
-| `Tournament.cpp` `RoundComplete`, `cProgressUnlockHelpers.cpp` `UpdatePartyPlayStats`, `RaceHandler.cpp` `ForceRacersToFinish`, `PerformTimeOutAction` | When a race ends with racers still driving, the rest are listed as finishers from the place after the last one, as if the finishers held the first places. A finisher whose place has dropped back leaves one racer out. Its place is then -1: the Grand Prix table is written one entry before its start, and party play adds an unknown number of points. The finisher itself is given an estimated time, or none, over its own. | Every place is looked at, and -1 is tested for. | Run, forced |
-| `TextObject.cpp` `CText_Utf8ToWide` | A name cut inside a character (names are cut at 15, 16 or 31 bytes), or ending in a four byte character such as an emoji, makes the decoder step over the end of the text and show whatever follows in memory. | It stops at the end. | Run, outside the game |
-| `NetworkFEHelpers.cpp`, `SumoNetMatch.cpp` local players | A pad that is not one of the match's players gives -1, and the vote, score, rank and stickers are written before the list of players. `GetLocalCharacterNetworkId` also takes the pad's number for the player's place in the list, so somebody alone on the second pad reads an empty one. | -1 is tested for, and the place is used. | Read |
-| `SlCameraPerlinNoise.h` | The trackside camera's shake is reset only if it was exactly 0 the time before. One that grows through less than 0.01 first starts from unset values. | A constructor sets them. | Run, in the game |
-| `SumoNetSupport.cpp` `NetSteamLobbyBrowser::FreeLobbies` | A match search frees the lobbies of the one before but leaves them in the list. The next search frees them again, and an update or a lobby's data that comes before Steam's answer reads them. Every search after one that found lobbies does this. | The list is emptied. | Run, functions driven by a test |
-| `SumoNetVoiceManager.cpp` `AddPeer` | It runs for each data packet of a player who is still joining and lists that player again each time. The list has 16 places, so the 17th packet is written past its end. | A listed player is not listed again, and the list stops when full. | Run, functions driven by a test |
-| `cWorldTourSelectEvent.cpp`, `cWorldTourChapterSelect.cpp`, `c3dManager.cpp` | The World Tour menus keep plain pointers to the padlock, trophy and galaxy animations. They are freed when a race loads, and the menu then stops the old ones, which writes into freed memory. Winning an event that unlocks another, racing again and coming back is enough. | The pointers are cleared when the front end's models are unloaded. | Run, padlock only, forced |
-| `SumoNetMatchPresence.cpp` `Update` | When the Steam lobby has a new owner, the old host is read without a test, and an owner who is not a player of the match makes "nobody" the host. | Both are tested. | Read |
-| `SumoNetPacketManager.cpp` `UpdateCallbacks` | The number of players is read once, but a callback can remove one, and the walk then goes past the last. | It is read each time. | Read |
-| `cScoreBoards.cpp` `Release` | The buffer a ghost is downloading into is freed before the download is stopped. | The download is stopped first. | Read |
-| `Racer.cpp` `OnNetMessage_PerformStunt` | The stunt's direction in a player's message is used as an index without a test. | Tested. | Read |
-| `Race_GameType_RingRace.cpp` `RacerFinished` | The finishing time is written to a list of four for any racer. | Only for the first four. | Read |
-| `Race_GameType_Overtake.cpp` | The list of waves is filled, and read by the score, without a test for its 32 places. | Tested. | Read |
-| `Race_GameType_Knockout.cpp` | More lookups by round that can go past the nine rounds. No event uses the mode. | The last round's are kept. | Read |
-| `Race_GameType_PursuitVehicle.cpp` | The tank's level is worked out while its health is still unset: a division by whatever is there, or by zero, turned into a whole number. | The values start at zero, and no health gives level 0. | Run, in the game |
-| `SeParticleManager.cpp` | A particle system waiting to be reset or flushed, or a style change waiting to be applied, can be freed first and is then used. None of over 4,000 systems freed in a Grand Prix was waiting; a safeguard. | It is taken off the lists before it goes. | Measured |
-| `KeyFrameEntry.cpp` | The menus' and the HUD's animations with more than eleven key frames are searched by halving. A time past the last key reads one key past the end of the table; a time before the first would take the search below 0 and far outside it. | The search stays inside the table. | Run, in the game; the time before the first key outside it |
-| `NavObject.cpp` | The computer drivers' path search takes its nodes from pools of 256 and 1,024, and an empty pool gives null, which is written to. A route without nodes is read the same way. At most 49 and 176 were used in 68 races; a safeguard. | Tested; without a node the search goes on with what it has. | Measured |
-| `NavRacingLineTracker.cpp`, `NavRacingLineLocation.cpp` | A tracker that finds no racing line has none, which happens in many races. Its distance to another tracker, and its respot position, read the line without a test. | Tested. | Read; that there is no line, in the game |
-| `NavRacingLineLocation.cpp` `GetForwardRespotPosition`, `GetBackwardRespotPosition` | The search for a waypoint that allows a respot never ends when there is none that way. No track has such a line; a safeguard. | It stops after one round. | Measured |
-| `GroupObject.cpp` | Four of the functions that go through a group's objects use a missing one without a test; the others test for it. | Tested. | Read |
+| Where | In | Fault | Fixed | Proof |
+|---|---|---|---|---|
+| `SceneManager.cpp`, `FontManager.cpp`, `QuickLookupManager.cpp` | E M O | The file thread, linking a loaded package, adds to the scene tree, the font packs and the quick lookup libraries while the main thread searches them, takes entries out and frees them. The tree rotates as it grows, so a search can go wrong, crash or never end, and two changes at once can damage it. | One lock (`g_SiffRegistryLock`) for each search and change, with no other lock taken inside. | Run, outside the game |
+| `FontManager.cpp` `RegisterFontPack` | E M O | The pack is listed before its glyphs are converted. A text made at that moment would use a texture's name as a pointer to it. | It is listed last. | Read |
+| `Audio_DynamicSoundBank.cpp` destructor | E M O | The list of sounds is freed before Wwise's callbacks are cancelled, so a callback can write to freed memory. | The callbacks are cancelled first; that waits for one that is running. | Run, forced |
+| `Audio_DynamicSoundBank.cpp` `LoadSound`, `UnloadSound` | E M O | The sound's state is set after the call to Wwise. A callback that comes first is ignored, and the sound stays loading or unloading for good. | The state is set first. | Run, outside the game |
+| `GameManager.cpp` `PresenceCallBackFunc` | E M O | Once a second the platform's thread reads the racers and the scene tree while the main thread may be deleting them. | The callback is gone: `SumoPresence::Update` never kept what it returned. | Read |
+| `SlParticleContainer.cpp` `AddSpawnEvent` | E M O | The particle thread (a dying particle's death emitter) and the main thread (the emitters' spawns) add to one container's events with no lock. With one slot left both can pass the check: the count goes past the end, and the end of the frame reads and writes there. Otherwise an event is lost or half written. | One lock, held while an event is added. | Run, outside the game |
+| `SeWindow_Tasks_RenderMain.cpp` `UpdatePvsVolume`, `SeWindow.cpp` `UpdateCombinedItemVisData` | E M O | The main window outlives a track and keeps the visibility volume its camera was last in. If the next track has fewer volumes, its tables are read past their end while it loads and in the first frame drawn. | The volume is dropped when there is no table or it is not in it. | Run, in the game |
+| `SeApp_Platform.cpp`, `SlInput_Platform.cpp` | E M O | Windows' messages arrive on the render thread. A plugged in or removed device, or a new screen size, changed the list of input devices there and then, while the main thread's tick walks it: an entry can be read after it is freed. | The message is only noted; the main thread's next input update does the work. | Run, in the game |
+| `SlTouchPad_Platform.cpp` | E M O | A touch message makes its list longer on the render thread while the main thread takes the touches: freed memory is read, or the list is written past its end. More than ten fingers write past the table of touches. | The list is swapped and sized under its lock, and only ten touches are kept. | Run, outside the game |
+| `SeWindow.h` `m_flags` | E M O | The main thread and the render thread each change bits of a window's flags by reading, changing and writing the whole word. One change can undo the other: a window stays hidden, shown or without its scene. | Bits are changed in one step that cannot lose another's (`ModifyWindowFlags`). | Run, detector |
+| `SeWindow.cpp` `UpdateCombinedItemVisData` | E M O | The combined visibility table keeps its first size if a later track needs another. Not reached by the game's tracks; a safeguard. | It is made again when the size differs. | Read |
+| `AudioQueueEntry.cpp` `Trigger` | E M O | The sound's number is stored after the sound is posted, and the base's reset comes after it. A sound that ends or fails at once leaves its entry waiting for good, so the queue behind it never plays. | The reset comes first; a failed post ends the entry. | Read |
+| `GameAudioManager.h` `m_ambienceIds` | E M O | Room for four ambiences, but there are five: the interior's number was written over `m_splitScreenAudio` beside it, so the boats' underwater sound took a one player race for split screen. | Room for five. | Read; the interior run since |
+| `EntityVisibilityManager.cpp` `OnInit` | E M O | When a track starts, the main thread fills each fading entity's lists of nodes and constants while the render thread already draws from them. A list that grows is freed under the reader. | The render thread leaves a record alone until it is filled. | Run, forced |
+| `RaceNetworkManager.cpp` lobby messages | E M O | Player name and text go into 64 bytes, and the game stops if they do not fit. In Italian, a player whose name has 31 bytes leaving the lobby needs 65. | 128 bytes. | Measured |
+| `WeaponObject.cpp` `PlaySound` | E M O | Reads the owner of a weapon that may have none. Only a malformed network message makes one. | Tested. | Read |
+| `Race_GameType_Knockout.cpp` `EliminateBackMarker` | E M O | The ninth elimination of ten racers reads the next round's delay and AI from past the nine rounds. The race is over then, so nothing shows. | The last round's are kept. | Read |
+| `HUDManager.cpp` `HandleMessage`, `cVerticalMenuHelper.cpp` `SetThreeOptionTexts` | E M O | The limits let one entry past the end through. No caller asks for it; safeguards. | The limits are right. | Read |
+| `SlFile.cpp` `FileThread` | E M O | The file thread takes a job from its queue under a lock, but looks whether it was cancelled, and marks it as running, after letting go. A cancel in between finds it still waiting and returns at once; the caller (`UnloadBinaryResource`, or Wwise) frees or reuses the buffer, and the read then writes into it. | Both are done under the lock, so a cancel waits for the read. | Run, forced |
+| `SeLight.cpp`, `SeDecal.cpp` `m_graphFlags` | E M O | The main thread and the render thread each keep one bit of this word and rewrite all of it. One change can undo the other: a removed light or decal stays in the scene and in memory, or an added one is missing. | Bits are changed in one step (`SetGraphFlags`, `ClearGraphFlags`). | Read; not seen in the game |
+| `SeCubeMapRenderer.cpp`, `SeDynamicCubeMapRenderer.cpp`, `SeLensFlareNode.cpp` | E M O | The same with the flags of reflections and lens flares: a refresh can be missed or done twice. | The same. | Read |
+| `SlSceneForwardRenderTask.cpp`, `SlSceneForwardRenderAllTask.cpp`, `SlSceneDeferredShadingTask.cpp` | E M O | Every light that matches is written to a buffer with room for eight. A ninth is written past its end. At most five were seen in 33 runs over all 20 tracks, twelve events and the menus; a safeguard. | At most eight are taken. | Measured |
+| `SlSceneRef.h`, `SlResPtr.h` `operator=` | E M O | The old object is released before the pointer is stored. A water window's record is inside the task it holds, so when a race is quit the task is freed and a null is then written into the freed memory, on the render thread. | The pointer is stored first, as `SePtr` does. | Run, in the game |
+| `Track.cpp` `FramePositions` | E | Each frame queues the cars' positions with a plain pointer to the track. Quitting a race frees the track while up to a frame or two of them still wait, and the render thread reads it. | The track waits for the render thread before it goes. | Run, render thread slowed |
+| `RaceHandler.cpp` `RaceHandler_StuntTestKey` | E | The stunt test (`SART_STUNTTEST`) keeps its car after the race and reads it when freed. Test runs only. | It is forgotten when the world goes. | Run, in the game |
+| `SeUtilsManager.cpp`, `SeCubeMapRenderer.cpp` | E M O | A cube map's render task adds to the list of frame callbacks on the render thread while the main thread walks and empties it. A list that grows is freed under the reader. | One lock (`g_SeUtils_frameCallbackLock`); the main thread takes the list out before it walks it. | Read |
+| `PursuitWeaponUI.cpp` destructor | E M O | The tank panel's nine touch objects stay listed after it is freed, so a later touch would call it. Only with a second screen and a pad that has one; a safeguard on PC. | They are taken out, as `ShinobiUI` does. | Read |
+| `cCharacterSelectMulti.h` `m_uiSelectedChar`, `m_uiSelectedMod` | E M | Room for four players' choices, but the first character select of a run clears five: the fifth is written past the end. In the release builds it lands on `m_uiSelectedMod`, which is still zero then, so nothing shows. A mistake of the reconstruction, fixed in `master` too (`0667600`): the original's addresses leave room for five. | Room for five. | Run, in the menus |
+| `Race_GameTypeAllStarsMechanic.cpp` `ModeUpdate` | E M O | The stage goes up each time one runs out and nothing stops it at the last of four, so the settings are read from further and further past the table. A fault's racer is looked up in a list of four with a number up to nine, and what is read there is then used to choose the record that is written. The mode is only in the developers' menu. | The last stage repeats, and only the list's four take faults. | Read |
+| `cMiniLeaderboard.cpp` `SetLeaderboard` | E M O | Time Attack passes a track's board, 0 to 41, and the cache has ten: up to 3.6 KB past its end is read. Time Attack does not use the answer and never starts a read of the board, so nothing is written there. | The board is tested. | Run, in the menus |
+| `Race_GameType_HotLap.cpp` `GetRacerFilenameFromHash`, `Doppelganger.cpp` `Update` | E M O | Time Attack loads the character named in a ghost downloaded from another player. One this game does not have gives a null racer, which is read. | The ghost is left without a model. | Run, in the game |
+| `SpectreService.cpp` `Decompress` | E M O | The vehicle in a downloaded ghost is three bits, 0 to 7, and picks one of three models. From 3 up, the fields after the models are used as pointers to one. | Anything past the boat is the car. | Run, in the game |
+| `SpectreService.cpp` `Compress` | E M O | A Time Attack lap over two minutes fills the ghost's 600 samples, and 601 are saved: the last is read from past the table. The ghost is then refused when it is loaded. | At most 600 are saved. | Read |
+| `cLoadingScreen.cpp`, `cTimeAttackSelect.cpp` | E M O | The character of the player's saved ghost, or of a leaderboard entry, is looked up and used without a test. | Tested; without one the picture is the blank one. | Read |
+| `cTimeAttackSelect.cpp` `SetupSpectreMetaData` | E M O | A player who is first in the world has no one ahead, and leaderboard record -1 is read for the ghost. | The ghost's details are cleared. | Read |
+| `cStartGame.cpp`, `cFriendsMenu.cpp` | E M O | Online, a player's or a friend's character that this game does not have gives a null racer, which is read. | The first character that can be used online, or the blank picture, takes its place. | Read |
+| `cGameDatabaseHelpers.cpp` `GetPartyPlayEventByIndex` | E M O | The host's event number, 0 to 255, is looked up in the list of events without a test. | Past the list it is the first event. | Read |
+| `NetworkFEHelpers.cpp` `Network_LobbyGetStickers` | E M O | For a player who has just left, the three stickers are not set and the callers use whatever was there. | They start as "no sticker". | Read |
+| `RaceNetReplay.cpp` `Rewind` | E M O | Going back copies each earlier frame over the current one, and after 3,000 frames starts from one past the last. The replays are only in the developers' menu. | It only moves the position, and stays inside the frames. | Read |
+| `User.cpp` `RecordFinishPosition` | E M O | A player's rating goes down with each win and is meant to stop at 0, but it is put through an unsigned byte first. Below 0 is undefined and comes out as 100: two wins from the start are enough, and the fruit machine then treats the player as the weakest instead of the strongest. | It is kept signed, so it stops at 0. | Run, in the game |
+| `Tournament.cpp` `RoundComplete`, `cProgressUnlockHelpers.cpp` `UpdatePartyPlayStats`, `RaceHandler.cpp` `ForceRacersToFinish`, `PerformTimeOutAction` | E M O | When a race ends with racers still driving, the rest are listed as finishers from the place after the last one, as if the finishers held the first places. A finisher whose place has dropped back leaves one racer out. Its place is then -1: the Grand Prix table is written one entry before its start, and party play adds an unknown number of points. The finisher itself is given an estimated time, or none, over its own. | Every place is looked at, and -1 is tested for. | Run, forced |
+| `TextObject.cpp` `CText_Utf8ToWide` | E M O | A name cut inside a character (names are cut at 15, 16 or 31 bytes), or ending in a four byte character such as an emoji, makes the decoder step over the end of the text and show whatever follows in memory. | It stops at the end. | Run, outside the game |
+| `NetworkFEHelpers.cpp`, `SumoNetMatch.cpp` local players | E M O | A pad that is not one of the match's players gives -1, and the vote, score, rank and stickers are written before the list of players. `GetLocalCharacterNetworkId` also takes the pad's number for the player's place in the list, so somebody alone on the second pad reads an empty one. | -1 is tested for, and the place is used. | Read |
+| `SlCameraPerlinNoise.h` | E M O | The trackside camera's shake is reset only if it was exactly 0 the time before. One that grows through less than 0.01 first starts from unset values. | A constructor sets them. | Run, in the game |
+| `SumoNetSupport.cpp` `NetSteamLobbyBrowser::FreeLobbies` | E M O | A match search frees the lobbies of the one before but leaves them in the list. The next search frees them again, and an update or a lobby's data that comes before Steam's answer reads them. Every search after one that found lobbies does this. | The list is emptied. | Run, functions driven by a test |
+| `SumoNetVoiceManager.cpp` `AddPeer` | E M O | It runs for each data packet of a player who is still joining and lists that player again each time. The list has 16 places, so the 17th packet is written past its end. | A listed player is not listed again, and the list stops when full. | Run, functions driven by a test |
+| `cWorldTourSelectEvent.cpp`, `cWorldTourChapterSelect.cpp`, `c3dManager.cpp` | E M O | The World Tour menus keep plain pointers to the padlock, trophy and galaxy animations. They are freed when a race loads, and the menu then stops the old ones, which writes into freed memory. Winning an event that unlocks another, racing again and coming back is enough. | The pointers are cleared when the front end's models are unloaded. | Run, padlock only, forced |
+| `SumoNetMatchPresence.cpp` `Update` | E M O | When the Steam lobby has a new owner, the old host is read without a test, and an owner who is not a player of the match makes "nobody" the host. | Both are tested. | Read |
+| `SumoNetPacketManager.cpp` `UpdateCallbacks` | E M O | The number of players is read once, but a callback can remove one, and the walk then goes past the last. | It is read each time. | Read |
+| `cScoreBoards.cpp` `Release` | E M O | The buffer a ghost is downloading into is freed before the download is stopped. | The download is stopped first. | Read |
+| `Racer.cpp` `OnNetMessage_PerformStunt` | E M O | The stunt's direction in a player's message is used as an index without a test. | Tested. | Read |
+| `Race_GameType_RingRace.cpp` `RacerFinished` | E M O | The finishing time is written to a list of four for any racer. | Only for the first four. | Read |
+| `Race_GameType_Overtake.cpp` | E M O | The list of waves is filled, and read by the score, without a test for its 32 places. | Tested. | Read |
+| `Race_GameType_Knockout.cpp` | E M O | More lookups by round that can go past the nine rounds. No event uses the mode. | The last round's are kept. | Read |
+| `Race_GameType_PursuitVehicle.cpp` | E M O | The tank's level is worked out while its health is still unset: a division by whatever is there, or by zero, turned into a whole number. | The values start at zero, and no health gives level 0. | Run, in the game |
+| `SeParticleManager.cpp` | E M O | A particle system waiting to be reset or flushed, or a style change waiting to be applied, can be freed first and is then used. None of over 4,000 systems freed in a Grand Prix was waiting; a safeguard. | It is taken off the lists before it goes. | Measured |
+| `KeyFrameEntry.cpp` | E M O | The menus' and the HUD's animations with more than eleven key frames are searched by halving. A time past the last key reads one key past the end of the table; a time before the first would take the search below 0 and far outside it. | The search stays inside the table. | Run, in the game; the time before the first key outside it |
+| `NavObject.cpp` | E M O | The computer drivers' path search takes its nodes from pools of 256 and 1,024, and an empty pool gives null, which is written to. A route without nodes is read the same way. At most 49 and 176 were used in 68 races; a safeguard. | Tested; without a node the search goes on with what it has. | Measured |
+| `NavRacingLineTracker.cpp`, `NavRacingLineLocation.cpp` | E M O | A tracker that finds no racing line has none, which happens in many races. Its distance to another tracker, and its respot position, read the line without a test. | Tested. | Read; that there is no line, in the game |
+| `NavRacingLineLocation.cpp` `GetForwardRespotPosition`, `GetBackwardRespotPosition` | E M O | The search for a waypoint that allows a respot never ends when there is none that way. No track has such a line; a safeguard. | It stops after one round. | Measured |
+| `GroupObject.cpp` | E M O | Four of the functions that go through a group's objects use a missing one without a test; the others test for it. | Tested. | Read |
 
 **Proof and tests**
 
@@ -534,9 +608,9 @@ On 2026-12-28, at `fa9eb7b`. The bugs below are fixed in `enhanced`. `master` ha
   in 35 of the races a search found no racing line. The key frame search on its own, old and new, over 200,000 made-up tables: the same key wherever the old one stayed in the table or read one past it.
   With the fixes: x86 and x64 build, and 54 runs (36 AddressSanitizer, 20 of them menu walks, 10 bounds check, 4 each of x86 and x64) had no crash, hang, AddressSanitizer error or index out of bounds.
 - **Not tested:** an online session, so the rows about other players' data, votes and stickers are only read. The rare crash and freeze while a race's end loads `Stickers` could come from the first bug, but nothing proves it.
-- **Seen and left:** leaving Time Attack while a ghost downloads and starting another leaks the first reader, whose late answer still goes into the shared 128 KB buffer, within its bounds; a second XInput pad plugged in during the game is given the first one's number; two fingers lifted in one touch message leave one touch
+- **Seen and left** (all **E M O**; addresses in section 11): leaving Time Attack while a ghost downloads and starting another leaks the first reader, whose late answer still goes into the shared 128 KB buffer, within its bounds; a second XInput pad plugged in during the game is given the first one's number; two fingers lifted in one touch message leave one touch
   held until the next message; each voice chat stream that is closed leaks its 176 KB buffer (the sound thread may still be reading it);
   `SlInput_IsXInputDevice` leaks a few bytes for each device it checks;
   without the DLC track, `cFriendsMenu::GetTrackHash` takes the wrong track for boards 17 to 20 (and their mirrors), so the player's rank is kept under another track;
   a network packet over 1,200 bytes is never taken from Steam's queue (`NetSocket::Receive`), so it blocks those behind it; a replaced or timed out sound clip transfer leaks its object;
-  Capture the Chao divides by zero in an arena without Chao markers.
+  Capture the Chao divides by zero in an arena without Chao markers; if a weapon object cannot be set up, its pool entry stays in use (`WeaponManager::CreateWeaponObject`).
