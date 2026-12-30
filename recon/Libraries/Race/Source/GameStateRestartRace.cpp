@@ -34,7 +34,7 @@
 
 namespace
 {
-	const unsigned int kSettleFrames = 10;
+	const float kSettleTime = 10.0f / 60.0f;  // seconds (the original's 10 updates)
 	const float kFadeTime = 0.3f;
 }
 
@@ -144,8 +144,7 @@ void GameState_RestartRace::OnUpdate()
 	}
 
 	case RestartRaceStage_Settle:
-		// (not in the original: 60 Hz ticks' worth of ticks)
-		if (++m_frames <= SeTickRate::Ticks(kSettleFrames, SeTickRate::N()))
+		if (++m_frames <= SeTickRate::TicksIn(kSettleTime))
 		{
 			return;
 		}

@@ -1338,7 +1338,8 @@ void PursuitVehicle::UpdateTurret(float dt)
 		const SlSimdMath::SlVector4 local = SlSimdMath::TransformPoint(SlSimdMath::SlVec(leader->GetPhysPosition()), inverse);
 		const float current = NormRot(m_yaw);
 		const float wanted = static_cast<float>(atan2(local.X(), local.Z()));
-		m_yaw = static_cast<float>(NormRot(wanted - current) * SeTickRate::Fraction(0.2f, SeTickRate::N()) + current); // per 60 Hz step (SeTickRate)
+		const float kTurnRate = 13.3886f;  // a second (the original's fifth of the way an update)
+		m_yaw = static_cast<float>(NormRot(wanted - current) * SeTickRate::FractionPerSecond(kTurnRate, dt) + current);
 	}
 	else
 	{

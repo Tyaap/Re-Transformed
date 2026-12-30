@@ -15,7 +15,7 @@ public:
 	}
 	virtual ~CarDifferential();  // 0x004DB280
 	virtual void Reset();  // 0x004DB0F0
-	void ApplyDifferential();  // 0x004DB120
+	void ApplyDifferential(float dt);  // 0x004DB120
 	void UpdateMaxRotations(float);
 	void UpdateMinRotations(float);
 	void LockVelocityToWheels();  // 0x004DB220
@@ -23,7 +23,7 @@ public:
 	CarDrivelineSetup* m_pSetup; // +0x20
 	CarWheel* m_pWheelA; // +0x24
 	CarWheel* m_pWheelB; // +0x28
-	unsigned int m_unlockedSteps; // +0x2C
+	float m_unlockedTime; // +0x2C
 	float m_torque; // +0x30
 	int m_index; // +0x34
 };

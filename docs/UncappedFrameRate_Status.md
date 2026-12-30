@@ -228,17 +228,15 @@ AI, animation, audio, HUD) still ticks at 60 Hz, once every rate/60 ticks, throu
 
 ## Plan C physics per step (phases 7-8, done)
 
-Every per-step constant that the physics step and its listeners use is converted to the step length, n = 60/rate
-(`SeTickRate.h`; each helper is the identity at n = 1, so rate 60 has the original's numbers but for rounding): the quantity is worked out
-as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a blend, 1-(1-r)^n), `FractionToTarget`
-(the same, but a blend of 1 or more still snaps), `Factor` (a factor, k^n) or `Ticks` (a count of steps).
+Every per-step constant that the physics step and its listeners use was converted to the step length. Since 2026-12-30
+they go by the time alone ("No update's length left in the formulas" below).
 
 - SlPhysics: body damping, creep, contact and ball-socket penetration correction; car in-air damping and stabiliser,
   wheel lock, weight transfer, clutch, differential unlock steps, engine limiter, powerslide side damping, arcade and
   boat drift springs, track-up blend; plane damping; boat outboard clutch; the AI's boat brake flag (kept until the
   60 Hz tick's last step).
 - The race library: stunt trims, plane-up blend, hover plane pitch and roll blends, slide-wall bounce, camera
-  elevation (history in 60 Hz steps), Overtake traffic follow and blocker sway, Pursuit turret, rocket turn, RC homing
+  elevation, Overtake traffic follow and blocker sway, Pursuit turret, rocket turn, RC homing
   line offset and fall, homing chase acceleration, 1st-place attack avoid and fly-away speeds.
 - Kept as they are, on purpose: limits that kill a velocity in one step (tyre stability, the differential's aid torque,
   the outboard clamp, slide-wall depth push: the target is still reached each step); rates that are already per second
@@ -250,8 +248,7 @@ as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a bl
   clock's 60 Hz frame time), the network service and net replay (the network clock counts 60 Hz ticks).
 - The racers' collision hit (cleared each step) is latched over the 60 Hz tick: its 60 Hz readers (drift loss, shunt
   animations, impact effects, audio, scoring, respots) see the tick's strongest hit, as a 60 Hz step would have left it.
-- The camera's 60 Hz-tuned blends take the call's own step (`SeTickRate::NForDt(dt)`, exactly 1 for a 60 Hz step, so
-  the original numbers are kept there), so they hold at any step: the chase Euler yaw/pitch follow and steering lean,
+- The camera's 60 Hz-tuned blends go by the call's own time, so they hold at any step: the chase Euler yaw/pitch follow and steering lean,
   the FOV ease back, the collision eye blend, the target slide, the boat camera's smoothed up, the respot freeze (20
   60 Hz steps, was 83 ms at 240 Hz), the impact shake's noise clock and smoothing (was 4 times fast), and the landing
   shake's noise (its 200-a-step loop moves once per 60 Hz step of the shake and holds between). Off by default and
@@ -331,11 +328,8 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   `GameManager`'s race pre/post updates, users and messages). A held part (`SeTickRate::HeldPart`, with its reason in a
   comment where it is held) runs at the 60 Hz tick's last tick (its first for a pre-update part), with the 60 Hz tick's
   dt and the 60 Hz view (`SeClockManager_UseView(0)`).
-- Converting: every constant that assumed one update per 60 Hz tick goes through the `SeTickRate` helpers
-  (`PerTick`, `Fraction`, `FractionToTarget`, `Factor`, `Ticks`, `NForDt`, `N`).
-  All of them are exact at n = 1. Examples: the restart settle frames, the
-  setup wait, the viewer's crowd timer and the All-Stars and Panza hide delays count `Ticks(n, N())`;
-  the conga line's stretch, join and follow blends use `Factor`/`Fraction`.
+- Converting: every constant that assumed one update per 60 Hz tick is written as an amount, a speed or a rate a second
+  (`SeTickRate.h`: `FractionPerSecond`, `Kept`, `RateOfShare`, `RatePerSecond`, `DampedPush`), and waits as a time (`TicksIn`).
 - Input is read at every tick. Held code sees the 60 Hz view with all presses since the last 60 Hz view.
   The views also cover the pads' menu pads (`g_InputDevicesByPad`, read by `SlInput_Platform::Update` and not in
   the device list), which the menus read. Without that, and with the menu pad's focus set at every read dropping
@@ -439,12 +433,12 @@ and that need no input to run. It runs at each display frame by the time that fr
 - Menus in the input group:
   - The front end (`cFrontEndManager`: the scenes' state machines, the 3D manager, the menu pads) and the pop-ups
     (`PopUpManager`). Their timers go by the clock's frame time, so they hold at any rate.
-  - The debug front end (`FrontEndManager`). Its swipe damping, 0.9 a 60 Hz tick, becomes `Factor`.
+  - The debug front end (`FrontEndManager`). Its swipes move at a speed a second, damped by the time.
   - The soft reset (`SoftResetManager`), which polls its listeners and the DLC state.
   - The second screen (`SecondaryScreenManager`). It needs a viewport pad, so it is never active on PC.
-  - Counts of updates are scaled to 60 Hz ticks:
+  - Counts of updates are times:
     - the menu script's still gap (`cFrontEndManager_MenuPress`);
-    - the island audio's wait and fade step (`c3dManager::UpdateIslandAudio`: `Ticks`/`PerTick`);
+    - the island audio's wait and fade step (`c3dManager::UpdateIslandAudio`);
     - the character select's settle frames (`cCharacterSelectMulti`).
 - The pause handler (`PauseHandler::Update`) runs at every tick, outside network games. `-PauseTest`
   (`SART_PAUSETEST`) taps Escape (pause) and Space (resume, the menu pad's Start) in turn every 2.5 s, at a random
@@ -608,6 +602,31 @@ the rate of an original's share an update), moves are speeds, and a one-off kick
 - Shown only: the driving animation, the boat's wheel, the racer markers, the Billy Hatcher ball's camera, the jumbo map and
   the plane's air dust.
 
+Then every conversion made before that by a tick's share of a 60 Hz tick (about 110 places) got the same form. The helpers that took
+a tick's length in 60 Hz ticks (`N`, `NForDt`, `PerTick`, `Fraction`, `FractionToTarget`, `Factor`, `Ticks`) are gone. At
+60 updates a second the formulas give the original's numbers but for rounding. What changed at 240 Hz:
+
+- The trackside camera's shake was smoothed by its share (0.6) at every tick, so it was sharper above 60 Hz. The smoothing
+  now goes by the time. (The chase camera's shakes have no smoothing.)
+- The car and boat drift springs, their push scaled by the tick and then damped, settled at 4 to 12 % too fast a turn at
+  240 Hz (the most as a drift ends). `DampedPush` goes to the speed the original's push and damping settle at.
+- Two parts held to 60 Hz run at every tick: the tilt steering's history (10 s of samples, by their times) and the camera
+  elevation's (the same stretch of time, a sample a tick).
+- Skid marks' fade is 255 a second, with no least step.
+
+What still needs 60 Hz or an update's phase, and why:
+
+- Wwise takes what it is sent in frames of about 21 ms: the audio nodes, the racers', traffic's and roll's sounds, the doppler.
+- The network, net replay and a network game's pause: the packets count 60 Hz ticks.
+- The vehicle setups: setting them at every step makes cars drift faster (feel test).
+- The traction control (`CarDriveDifferential::GetMaxEngineTorqueForTCS`) aims at the aid speed at the end of the 60 Hz tick.
+  Both forms by the time that were tried, one tick and a rolling 1/60 s, changed the grip.
+- The AI's look round the track, one racer each 60 Hz tick in turn, and the conga line's ground probe, one bot an update:
+  shared-out work, not motion.
+- The loading steps, which wait on files, and the test hooks.
+- The landing shake's noise is a new value every 1/60 s by design. It is timed, not counted.
+- The water trail tests its fade's slope once a 60 Hz tick's emits, which sets where its cross-sections go.
+
 ### Where the tick rate is decided (2026-12-15)
 
 Every manager runs at every tick. The parts that keep to the 60 Hz tick gate themselves inside, at the part that
@@ -616,7 +635,7 @@ clock is read). Before, the tick loop kept a list of fast managers and held all 
 switches that held managers whole (`SART_UPDATE60`, `SART_NODES60`) are gone. The closing pass (`SeApp::RunSimulationTick`) counts as both a 60 Hz tick's
 first and last tick, so every held part runs in it.
 
-The rate passes down: tick loop, manager, its parts (`HeldPart`) or nodes, then the constants (`PerTick`, `Factor`).
+The rate passes down: tick loop, manager, its parts (`HeldPart`) or nodes, then the time `dt` in the formulas.
 The gates that moved from the loop into a manager:
 
 - physics pre-update (`SePhysicsManager::OnPreUpdate`): begins the steps once a 60 Hz tick, at its first tick;

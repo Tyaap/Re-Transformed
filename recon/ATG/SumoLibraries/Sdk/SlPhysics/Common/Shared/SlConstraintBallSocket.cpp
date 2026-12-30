@@ -65,8 +65,8 @@ void SlConstraintBallSocket::InternalSolveSetup(SlCoreArray<SlPhysicsSolverConst
 	rows[2]->SetupRelative(m_pBodyA, m_pBodyB, axisZ, m_worldArmA, m_worldArmB, &m_reaction);
 
 	// each row corrects the pivots' separation along its axis
-	// (the part corrected each step compounded for a tick, as for a contact)
-	const float rate = step.m_inverseTimeStep * SeTickRate::Fraction(g_CollisionGlobals.m_penetrationCorrection, SeTickRate::N());
+	// (the original's part each step, as a rate a second, as for a contact)
+	const float rate = step.m_inverseTimeStep * SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(g_CollisionGlobals.m_penetrationCorrection), step.m_timeStep);
 	SlVec pivotA;
 	if (m_pBodyA != 0)
 	{

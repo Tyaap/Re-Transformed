@@ -275,7 +275,7 @@ void CarWheel::CalcTyreVelocity()
 	m_slideDirection = m_pBody->m_shapeTransform.row[2];
 }
 
-void CarWheel::CalcAndApplyForces(float dt, float inverseDt)
+void CarWheel::CalcAndApplyForces(float dt, float)
 {
 	if (m_pBody == 0)
 	{
@@ -294,7 +294,11 @@ void CarWheel::CalcAndApplyForces(float dt, float inverseDt)
 	CalcSlipRatio(dt);
 	CalcTyreFriction();
 	CalcTyreCurveAndForces();
-	CalcForceStability(inverseDt);
+	// not in the original, which stopped the slip in one step (1 / dt): in 1/60 s at any rate, the same force for the same
+	// slip. A limit of one tick allowed up to 4 times the force at small slips: more grip, quicker starts and a sharper
+	// turn-in than the original
+	const float kSlipRate = 60.0f;
+	CalcForceStability(kSlipRate);
 	ApplyForces(dt);
 }
 
@@ -385,8 +389,9 @@ void CarWheel::CalcInputTorques(float dt)
 	}
 	else if (velocity == 0.0f)
 	{
-		// (the torque is a change over the step: the threshold scaled to a tick's)
-		if (fabsf(torque) > SeTickRate::PerTick(0.05f, SeTickRate::N()))
+		// (the original's 0.05 a step, as a change of speed a second)
+		const float kLockAcceleration = 3.0f;
+		if (fabsf(torque) > kLockAcceleration * dt)
 		{
 			m_locked = 1;
 		}
@@ -574,21 +579,17 @@ void CarWheel::CalcTyreCurveAndForces()
 	m_unlimitedForwardForce = m_forwardForce;
 }
 
-// the forces kept within what stops the contact's slip in one step (scaled by the roll scale)
-void CarWheel::CalcForceStability(float inverseDt)
+// the forces kept within what stops the contact's slip at a rate a second (scaled by the roll scale)
+void CarWheel::CalcForceStability(float slipRate)
 {
-	// not in the original: what stops the slip in one 60 Hz step (the same force for the same slip as
-	// at 60 Hz; the slip then dies away over a 60 Hz step's time). A limit of one tick allowed up to 4 times the
-	// force at small slips: more grip, quicker starts and a sharper turn-in than the original
-	inverseDt = inverseDt * SeTickRate::N();
 	if (m_rollScale != 0.0f)
 	{
-		const float gain = m_forwardFriction * m_stabilityInertia * inverseDt;
+		const float gain = m_forwardFriction * m_stabilityInertia * slipRate;
 		const float curveSlip = fabsf(m_pTyreModel->m_pCurve->m_inversePeakSlipRatio * m_slipRatio);
 		const float wheelSlip = fabsf(m_pSetup->m_mFWheelRadiusLogic * m_velocity - m_forwardSpeed) * m_stabilityInertia;
 		const float slip = wheelSlip > curveSlip ? wheelSlip : curveSlip;
 		m_forwardForceLimit = fabsf(slip * gain) * m_rollScale;
-		m_sideForceLimit = fabsf(m_sideSpeed) * m_impulseDenominator * inverseDt * m_rollScale;
+		m_sideForceLimit = fabsf(m_sideSpeed) * m_impulseDenominator * slipRate * m_rollScale;
 	}
 	else
 	{

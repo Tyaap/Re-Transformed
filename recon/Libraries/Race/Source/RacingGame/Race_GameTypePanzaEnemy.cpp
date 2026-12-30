@@ -300,8 +300,7 @@ void Panza_WaveObject::SetBehaviour(int behaviour)
 	case kState_Die:
 	{
 		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_node.Get());
-		// (not in the original: 4 60 Hz ticks' worth of the game type's updates)
-		m_hideDelay = static_cast<int>(SeTickRate::Ticks(4, SeTickRate::N()));
+		m_hideDelay = static_cast<int>(SeTickRate::TicksIn(4.0f / 60.0f));  // (the original's 4 updates)
 		if (node != 0 && m_visible != 0)
 		{
 			SlSimdMath::SlMatrix4 impact = node->m_world;

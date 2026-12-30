@@ -375,11 +375,8 @@ void CarArcadeDrift::CalcForces(float dt)
 				m_pCar->m_pWheels[i]->m_sideGripMul = 0.0f;
 			}
 			const float error = m_targetAngle - m_driftAngle;
-			// a spring per step: its push a tick's share, the damping compounded (exact at 60 Hz)
-			const float n = SeTickRate::N();
-			float rate = error * SeTickRate::PerTick(spring, n) + m_driftRate;
-			m_driftRate = rate;
-			rate = rate - SeTickRate::FractionToTarget(damping, n) * rate;
+			// (the original's spring a step, "rate += error * spring; rate -= rate * damping", by the time)
+			float rate = SeTickRate::DampedPush(m_driftRate, error * spring, damping, dt);
 			m_driftRate = rate;
 			if (rate < static_cast<double>(-12.566371f))
 			{

@@ -901,8 +901,9 @@ void BehaviourHuman::UpdateControls()
 		{
 			if (accel == 0.0f && brake == 0.0f && reverse == 0.0f && steer == 0.0f && handbrake == 0.0f && fireB == 0)
 			{
-				// (a 60 Hz tick's 0.016 s for each update: a tick's share of it, SeTickRate)
-				m_idleTime = m_idleTime + SeTickRate::PerTick(0.016f, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime));
+				// (the original's 0.016 s an update, 60 a second)
+				const float kIdleSpeed = 0.96f;
+				m_idleTime = m_idleTime + kIdleSpeed * SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 				if (m_idleTime > 5.0f || testRun)
 				{
 					m_pRacer->SwitchToAIControl();
@@ -951,8 +952,9 @@ void BehaviourHuman::UpdateControls()
 	if (user != 0 && user->HasPassedTutorial(TUTORIAL_STUNTS_LAND) == 0 && 3 < m_pRacer->m_pUser->m_ratedGames)
 	{
 		const float left = m_pRacer->m_stuntTime - m_pRacer->GetStuntTimeRemaining();
-		// (the stunt's time so far summed at each update: a tick adds its share of a 60 Hz tick's, SeTickRate)
-		m_stuntHeldTime = left <= 0.0f ? 0.0f : SeTickRate::PerTick(left, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime)) + m_stuntHeldTime;
+		// (the original summed the stunt's time so far at each update, 60 a second)
+		const float kUpdatesPerSecond = 60.0f;
+		m_stuntHeldTime = left <= 0.0f ? 0.0f : left * kUpdatesPerSecond * SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime + m_stuntHeldTime;
 		user = m_pRacer->m_pUser;
 		const signed char step = static_cast<signed char>(user->m_tutorialShown);
 		if (step == -1)

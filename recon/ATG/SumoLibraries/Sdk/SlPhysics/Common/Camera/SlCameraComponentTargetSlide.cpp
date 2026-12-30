@@ -29,8 +29,8 @@ void SlCameraComponentTargetSlideInstance::Update(const SlCameraComponentCommon&
 	}
 	const float side = common.m_pSubject->m_slipAngle < 0.0f ? -1.0f : 1.0f;
 	const float wanted = -side * def.m_fTargetOffsetAmount * share;
-	// a 60 Hz step's share for a step dt long (SeTickRate; the original's dt * rate)
-	m_offset[0] += (wanted - m_offset[0]) * SeTickRate::Fraction(def.m_fRate / 60.0f, SeTickRate::NForDt(common.m_dt));
+	// (SeTickRate: the original's rate * dt, the same after a second at any rate)
+	m_offset[0] += (wanted - m_offset[0]) * SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(def.m_fRate), common.m_dt);
 	(SlSimdMath::SlVec(target) + SlSimdMath::SlVec(m_offset)).Store(target);
 }
 

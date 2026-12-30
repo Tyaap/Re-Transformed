@@ -433,7 +433,7 @@ namespace
 		kAudio_Restart = 4
 	};
 
-	const float kFadeStep = 0.15f;
+	const float kFadeSpeed = 9.0f;  // a second (the original's 0.15 an update)
 
 	enum
 	{
@@ -947,8 +947,8 @@ void c3dManager::UpdateIslandAudio()
 		return;
 	case kAudio_Waiting:
 		m_audioFrames += 1;
-		// (five 60 Hz ticks: the front end updates at every tick)
-		if (static_cast<unsigned int>(m_audioFrames) > 5 * SeTickRate::TicksPerBaseTick())
+		// (the original's 5 updates)
+		if (static_cast<unsigned int>(m_audioFrames) > SeTickRate::TicksIn(5.0f / 60.0f))
 		{
 			m_audioState = kAudio_Restart;
 		}
@@ -1002,8 +1002,7 @@ void c3dManager::UpdateIslandAudio()
 			continue;
 		}
 		float& fade = gAudioNodes[asset].m_fade;
-		// (a 60 Hz tick's step, for the tick's share of it: the front end updates at every tick)
-		const float step = SeTickRate::PerTick(kFadeStep, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime));
+		const float step = kFadeSpeed * SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		fade = asset == nearest ? fade - step : fade + step;
 		fade = 0.0f > fade ? 0.0f : (fade > 1.0f ? 1.0f : fade);
 		float& applied = gAudioNodes[asset].m_volume;

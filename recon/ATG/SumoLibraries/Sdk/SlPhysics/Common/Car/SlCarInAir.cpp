@@ -109,14 +109,12 @@ void CarInAir::ApplyDampen(float dt)
 	{
 		return;
 	}
-	// the rates are the part of the spin taken off each step (of a 60 Hz tick; compounded for a tick, exact at
-	// 60 Hz)
-	const float n = SeTickRate::N();
+	// (the setup gives the share of the spin the original took off each step, here as rates a second)
 	const float inverse = 1.0f / dt;
 	float rate[3];
-	rate[0] = SeTickRate::FractionToTarget(setup->m_pitchDampRatePs, n) * inverse;
-	rate[1] = SeTickRate::FractionToTarget(setup->m_yawDampRatePs, n) * inverse;
-	rate[2] = inverse * SeTickRate::FractionToTarget(setup->m_rollDampRatePs, n);
+	rate[0] = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(setup->m_pitchDampRatePs), dt) * inverse;
+	rate[1] = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(setup->m_yawDampRatePs), dt) * inverse;
+	rate[2] = inverse * SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(setup->m_rollDampRatePs), dt);
 	CarPhysics* const car = m_pCar;
 	const SlVec angular(car->m_velocity.m_angular);
 	SlVec damped = SlVec::Zero();
@@ -409,8 +407,8 @@ void CarInAir::ApplyOrientate(float dt)
 				}
 				const SlVec angular(car->m_velocity.m_angular);
 				SlVector4 spin;
-				// (the blend is per step: compounded for a tick)
-				(SlVec::Splat(SeTickRate::FractionToTarget(blend, SeTickRate::N())) * (target - angular) + angular).Store(spin);
+				// (the original's share a step, here as a rate a second)
+				(SlVec::Splat(SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(blend), dt)) * (target - angular) + angular).Store(spin);
 				car->SetAngularVelocity(spin);
 			}
 		}

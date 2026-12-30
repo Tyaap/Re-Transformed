@@ -703,8 +703,8 @@ void Traffic::Update(float dt)
 	tracker->m_location.GetTrackDir(&direction);
 	if (m_justSpawned == 0)
 	{
-		// a 60 Hz step's blend (SeTickRate; Traffic::Update runs with the physics step)
-		const float follow = SeTickRate::Fraction(0.1f, SeTickRate::N());
+		const float kFollowRate = 6.3216f;  // a second (the original's tenth of the way a step)
+		const float follow = SeTickRate::FractionPerSecond(kFollowRate, dt);
 		if (m_explodeTimer <= 0.0f)
 		{
 			SlSimdMath::Lerp(oldDirection, SlSimdMath::SlVec(direction), follow).Store(direction);
@@ -736,7 +736,7 @@ void Traffic::Update(float dt)
 		}
 		const float gap = leader->m_lineTracker.m_location.m_across - m_height;
 		const float most = rate * dt;
-		const float ramp = SeTickRate::PerTick(0.1f, SeTickRate::N()); // reaches the most in 10 60 Hz steps (SeTickRate)
+		const float ramp = 6.0f * dt; // reaches the most in 1/6 s (the original's 10 steps)
 		if (0.0f < gap)
 		{
 			m_sway = most * ramp + m_sway;

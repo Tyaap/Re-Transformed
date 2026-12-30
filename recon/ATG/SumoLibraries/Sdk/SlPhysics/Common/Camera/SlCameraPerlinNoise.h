@@ -19,8 +19,8 @@ class SlCameraShakePerlinNoiseInstance
 public:
 	// not in the original: the trackside camera's shake can start without the reset that sets these
 	SlCameraShakePerlinNoiseInstance() : m_previousPitch(0.0f), m_previousYaw(0.0f), m_previousRoll(0.0f), m_time(0.0f), m_direction(1.0f) {}
-	// n (not in the original): the call's step in 60 Hz steps (SeTickRate::NForDt), for the smoothing; dt is scaled by the caller
-	void Update(const SlCameraPerlinNoise& def, float dt, float scale, float& yaw, float& pitch, float& roll, float n = 1.0f);  // 0x004A50B0
+	// step: how far the noise's clock moves; dt (not in the original): the call's time in seconds, for the smoothing
+	void Update(const SlCameraPerlinNoise& def, float step, float scale, float& yaw, float& pitch, float& roll, float dt);  // 0x004A50B0
 
 	float m_previousPitch; // +0x0
 	float m_previousYaw; // +0x4

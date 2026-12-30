@@ -337,9 +337,8 @@ void WeaponObject_Rocket::UpdateDirectionToTarget(const SlSimdMath::SlVector4& t
 	const SlVec t = Normalise3(SlVec(target) - weapon->m_position);
 	// the turn rate, copied before it multiplies the per-frame step
 	const SlSimdFloat rate = m_changeDirectionRate;
-	// a 60 Hz step's blend, compounded over the step's share (SeTickRate; a blend of 1 or more stays)
-	const float n = SeTickRate::N();
-	const SlVec blend = SlVec::Splat(SeTickRate::FractionToTarget(dt / n * 60.0f * SlVec(rate).X(), n));
+	// (the original's dt * 60 * share, as a rate a second; a share of 1 or more is at once)
+	const SlVec blend = SlVec::Splat(SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(SlVec(rate).X()), dt));
 	ClearW(Normalise3((t - d) * blend + d)).Store(m_direction);
 }
 
@@ -2161,9 +2160,8 @@ void WeaponObject_Rocket::ApplyDirectionChanges(float dt)
 			const SlVec toward = Normalise3(SetW(SlVec(target) - m_pWeaponObject->m_position, SlVec::Splat(0.0f)));
 			desired = Normalise3(Cross3(Cross3(SlVec(m_splineUpSaved), toward), SlVec(m_splineUpSaved)));
 		}
-		// a 60 Hz step's blend, compounded over the step's share (SeTickRate)
-		const float n = SeTickRate::N();
-		const SlVec turn = SlVec::Splat(SeTickRate::FractionToTarget(dt / n * 60.0f * SlVec(m_changeDirectionRate).X(), n));
+		// (the original's dt * 60 * share, as a rate a second)
+		const SlVec turn = SlVec::Splat(SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(SlVec(m_changeDirectionRate).X()), dt));
 		(turn * (desired - m_direction) + m_direction).Store(m_direction);
 		if (m_keepAcross == 0)
 		{

@@ -1,4 +1,5 @@
 #pragma once
+#include "SeCore/Common/SeTickRate.h"
 
 class SlXMLAttribute;
 
@@ -40,10 +41,12 @@ class RuCameraComponentElevationInstance
 public:
 	float CalcOffsetElevation(const RuCameraComponentElevationDef&, float);  // 0x008B88D0
 	RuCameraComponentElevationInstance();  // 0x008B8930
-	void Update(float, Racer*, const SlCameraSubject*, unsigned int, const RuCameraComponentElevationDef&);  // 0x008B8960
+	void Update(float dt, Racer*, const SlCameraSubject*, unsigned int, const RuCameraComponentElevationDef&);  // 0x008B8960
 
 	float m_elevationOffset; // +0x0
 	float m_samples[32]; // +0x4
 	char m_unknown84[0x80];
-	float m_history[32]; // +0x104
+	// (the original's 32 samples, one a 60 Hz tick: one a tick here, for the same time)
+	enum { kMaxHistory = 32 * (SeTickRate::kMaxRate / SeTickRate::kBaseRate) };
+	float m_history[kMaxHistory]; // +0x104
 };

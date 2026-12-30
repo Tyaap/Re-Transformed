@@ -7,9 +7,10 @@
 // ticks. Where a comment says only "tick" it is the first; the second is always "60 Hz tick", or "a slower tick
 // (60 Hz)" where code needs one and is held to it (HeldPart, IsBaseTick), with the reason.
 //
-// The original's constants per 60 Hz tick are converted with the helpers below. Every helper takes n, the length of
-// one step in 60 Hz ticks (n = 60 / rate for a tick, 0.25 at 240 Hz). At n == 1 (rate 60, or a step at the 60 Hz
-// tick) each helper returns its input unchanged, without any arithmetic, so that code keeps the original's numbers.
+// The original's constants per 60 Hz tick are written as amounts, speeds and rates a second, used with the time dt of the
+// step in seconds: an amount an update is 60 times that a second, and an ease that went a share of its way an update goes
+// 1 - e^(-rate * dt) (FractionPerSecond, Kept, and RateOfShare for the shares the game's data gives). The formulas
+// hold no tick length, and at 60 steps a second give the original's numbers (but for rounding).
 #include <math.h>
 
 unsigned int SeClockManager_UseView(unsigned int fast);  // SeClockManager.h
@@ -168,20 +169,6 @@ namespace SeTickRate
 		return g_rate / kBaseRate;
 	}
 
-	// the length of a tick in 60 Hz ticks
-	inline float N()
-	{
-		return static_cast<float>(kBaseRate) / static_cast<float>(g_rate);
-	}
-
-	// The length of a step dt seconds long in 60 Hz ticks, for code that runs at a variable step (the camera): the n of
-	// the conversions below, exactly 1 for a 60 Hz step so that the original numbers are kept there.
-	inline float NForDt(float dt)
-	{
-		const float n = dt * static_cast<float>(kBaseRate);
-		return fabsf(n - 1.0f) < 1.0e-4f ? 1.0f : n;
-	}
-
 	// The most a frame's time is taken from the newest tick's, in seconds (about two 60 Hz ticks): a frame shown
 	// after a stall is not moved further.
 	const float kMaxFrameOffset = 0.034f;
@@ -221,54 +208,6 @@ namespace SeTickRate
 		return 1.0f / static_cast<float>(g_rate);
 	}
 
-	// T1 (amount per 60 Hz tick): an amount added each 60 Hz tick, for a tick n long.
-	inline float PerTick(float perBaseTick, float n)
-	{
-		return n == 1.0f ? perBaseTick : perBaseTick * n;
-	}
-
-	// T2 (fraction per 60 Hz tick, "x += (target - x) * r"): the fraction r of a 60 Hz tick, for a tick n
-	// long, so that n of them compose to r: 1 - (1 - r)^n. r outside [0, 1] is returned scaled
-	// (a blend that overshoots has no compounding form).
-	inline float Fraction(float r, float n)
-	{
-		if (n == 1.0f)
-		{
-			return r;
-		}
-		if (r <= 0.0f || r >= 1.0f)
-		{
-			return r * n;
-		}
-		return 1.0f - powf(1.0f - r, n);
-	}
-
-	// T2 for a blend that stops at its target: as Fraction, but a whole blend (r >= 1, the target reached in the
-	// 60 Hz tick) stays whole, reached in each tick.
-	inline float FractionToTarget(float r, float n)
-	{
-		if (n == 1.0f || r >= 1.0f)
-		{
-			return r;
-		}
-		return Fraction(r, n);
-	}
-
-	// T3 (factor per 60 Hz tick, "v *= k"): the factor k of a 60 Hz tick, for a tick n long: k^n.
-	// Negative factors (an alternating sign) are kept per 60 Hz tick: the caller must not use them on a shorter tick.
-	inline float Factor(float k, float n)
-	{
-		if (n == 1.0f)
-		{
-			return k;
-		}
-		if (k <= 0.0f)
-		{
-			return k;
-		}
-		return powf(k, n);
-	}
-
 	// The fraction of the way to its target a value goes in dt seconds, approaching it at the given rate a second:
 	// 1 - e^(-rate * dt). The same after a second whatever the steps, with no tick in it.
 	inline float FractionPerSecond(float rate, float dt)
@@ -289,15 +228,34 @@ namespace SeTickRate
 		return RateOfShare(rate / static_cast<float>(kBaseRate));
 	}
 
-	// T4 (count down in 60 Hz ticks): a count of 60 Hz ticks as a count of ticks n long, rounded to the
-	// nearest whole tick (at least one when the count was not zero).
-	inline unsigned int Ticks(unsigned int baseTicks, float n)
+	// The part of a value left after dt seconds as it dies away at the rate a second: e^(-rate * dt). (For the original's
+	// "x *= keep" an update the rate is RateOfShare(1 - keep).)
+	inline float Kept(float rate, float dt)
 	{
-		if (n == 1.0f || baseTicks == 0)
+		return expf(-rate * dt);
+	}
+
+	// The original's damped push, "speed += push; speed -= speed * damping" at 60 updates a second, for dt seconds: the
+	// speed goes to the one the push would settle at, at the damping's rate. With a steady push it is the same after a
+	// second whatever the steps (the push scaled by dt and then damped would settle higher the shorter the steps).
+	inline float DampedPush(float speed, float push, float damping, float dt)
+	{
+		if (damping <= 0.0f)
 		{
-			return baseTicks;
+			return speed + push * static_cast<float>(kBaseRate) * dt;
 		}
-		const unsigned int ticks = static_cast<unsigned int>(static_cast<float>(baseTicks) / n + 0.5f);
+		if (damping >= 1.0f)
+		{
+			return 0.0f;
+		}
+		const float settled = push * (1.0f - damping) / damping;
+		return speed + (settled - speed) * FractionPerSecond(RateOfShare(damping), dt);
+	}
+
+	// the ticks in a time in seconds, for waits and windows counted in ticks (the nearest whole number, at least one)
+	inline unsigned int TicksIn(float seconds)
+	{
+		const unsigned int ticks = static_cast<unsigned int>(seconds * static_cast<float>(g_rate) + 0.5f);
 		return ticks != 0 ? ticks : 1;
 	}
 

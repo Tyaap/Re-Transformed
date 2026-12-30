@@ -68,7 +68,7 @@ namespace
 
 	const int kNearPlaneSteps = 4;
 	const float kNearPlaneStepsF = 4.0f;
-	const float kShortSegmentSq = 0.0001f;
+	const float kShortSegmentSpeed = 0.6f;  // metres a second (the original's centimetre an update)
 
 	// Not in the original, which laid a point each 60 Hz tick in a ring of 20: a point is laid at every tick, and the
 	// ring holds the same stretch of trail. (The drawn trail ends at the last point but one: 18 60 Hz ticks behind the
@@ -78,11 +78,11 @@ namespace
 		return 18 * SeTickRate::TicksPerBaseTick() + 2;
 	}
 
-	// a segment shorter than this (squared) is not drawn: the original's centimetre in a 60 Hz tick, for a tick's segment
+	// a segment shorter than this (squared) is not drawn
 	float VapourTrail_ShortSegmentSq()
 	{
-		const float n = SeTickRate::N();
-		return kShortSegmentSq * n * n;
+		const float shortest = kShortSegmentSpeed * SeTickRate::Dt();
+		return shortest * shortest;
 	}
 
 	struct VapourTrailVertex
@@ -1037,7 +1037,8 @@ void SeInstanceNodeVapourTrail::OnPostUpdate()
 		m_time = time;
 		const float age = m_age + dt;
 		m_age = age;
-		if (m_lastPointTime + SeTickRate::PerTick(m_pointInterval, SeTickRate::N()) < time)
+		// (a point an update; the original's least time between points, 0.005 s, never held one back at 60 updates a second)
+		if (m_lastPointTime < time)
 		{
 			SlVector4 point = position;
 			float alpha = static_cast<float>(m_colour >> 24) * 0.00390625f;

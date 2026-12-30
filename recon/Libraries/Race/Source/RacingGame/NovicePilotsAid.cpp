@@ -428,10 +428,10 @@ void NovicePilotsAid::ApplyAid(float pitch, float roll, float& pitchInput, float
 	{
 		rollShare = 1.0f;
 	}
-	// (blends to 1 by a 60 Hz tick's factor: a tick's share of it, SeTickRate)
-	const float n = SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
-	pitchShare = SeTickRate::Factor(pitchShare, n);
-	rollShare = SeTickRate::Factor(rollShare, n);
+	// (the original kept these shares an update as the weights eased to 1, here as rates a second)
+	const float dt = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+	pitchShare = SeTickRate::Kept(SeTickRate::RateOfShare(1.0f - pitchShare), dt);
+	rollShare = SeTickRate::Kept(SeTickRate::RateOfShare(1.0f - rollShare), dt);
 	m_latWeight = pitchShare * m_latWeight + (1.0f - pitchShare);
 	m_vertWeight = rollShare * m_vertWeight + (1.0f - rollShare);
 	float input = pitchInput;

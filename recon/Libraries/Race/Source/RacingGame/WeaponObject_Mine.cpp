@@ -772,7 +772,7 @@ void WeaponObject_Mine::UpdateTrackTarget(float dt, int mode)
 // of a first launch, count (0 otherwise). Heading into the surface, a bouncing mine reflects its direction about the
 // normal -- unless it has bounced its limit (-1 for none; then it dies) -- puts its weapon's body and matrix at its
 // position in the body's orientation, loses speed (times the damping, at least 0.5 in the first 0.4 s), counts the
-// bounce, plays the bounce sound, keeps its offset and steps one 60 Hz frame along the new direction. A mine
+// bounce, plays the bounce sound, keeps its offset and moves a step along the new direction. A mine
 // that does not bounce returns 0.
 int WeaponObject_Mine::RessolveTrackCollisionInternal(const SlSimdMath::SlVector4& normal, unsigned int flags)
 {
@@ -830,8 +830,8 @@ int WeaponObject_Mine::RessolveTrackCollisionInternal(const SlSimdMath::SlVector
 	weapon->PlaySound(kPlay_Extra_3, AudioNodesType_Weapon, 0, 1);
 	m_delta = m_position;
 	(SlSimdMath::SlVec(m_delta) - m_groundOffset).Store(m_delta);
-	// one physics step's travel (a 60 Hz frame's in the original; SeTickRate: a step's share at 120 and 240 Hz)
-	const float step = static_cast<float>(m_speed * static_cast<double>(SeTickRate::PerTick(1.0f / 60.0f, SeTickRate::N())));
+	// one physics step's travel
+	const float step = m_speed * SeTickRate::Dt();
 	(SlSimdMath::SlVec::Splat(step) * m_direction + m_position).Store(m_position);
 	m_position.W() = 1.0f;
 	return 1;

@@ -23,7 +23,7 @@ extern const SlSimdMath::SlVector4 g_SlVector4_ZAxis(0.0f, 0.0f, 1.0f, 0.0f);  /
 namespace
 {
 	const float kSteeringDeadZone = 0.01f;
-	const double kPerHour = 0.00027777778f;
+	const double kPerSecond = 1.0 / 60.0;  // the data's accelerations are in mph a minute
 }
 
 // The default tuning, before the XML is read.
@@ -115,8 +115,8 @@ SlSimdMath::SlVector4 WeaponHomingChaseMode::CalcTurnBraking(float dt)
 	{
 		fade = _mm_sub_ps(one, _mm_div_ps(activeTime, maxTime));
 	}
-	// (the speed is a step's distance: a step's change of it is a 60 Hz step's share, SeTickRate)
-	const float scale = static_cast<float>(-(_mm_cvtss_f32(braking) * static_cast<double>(kMphToMetresPerSecond) * kPerHour * dt * SeTickRate::N()));
+	// (the speed is a step's distance, so its change over a step is the acceleration * dt * dt)
+	const float scale = static_cast<float>(-(_mm_cvtss_f32(braking) * static_cast<double>(kMphToMetresPerSecond) * kPerSecond * dt * dt));
 	return SlVec(_mm_mul_ps(_mm_set_ss(scale), fade));
 }
 
@@ -189,9 +189,9 @@ void WeaponHomingChaseMode::UpdateVelocity(float dt)
 	using namespace SlSimdMath;
 	const SlVec maxStep(_mm_set_ss(static_cast<float>(m_setup.m_maxSpeedMph * static_cast<double>(kMphToMetresPerSecond) * dt)));
 	const SlVec minStep(_mm_set_ss(static_cast<float>(m_setup.m_minSpeedMph * static_cast<double>(kMphToMetresPerSecond) * dt)));
-	// m_velocity is a step's distance, so a step changes it by the acceleration over a 60 Hz step's share (SeTickRate)
-	const SlVec accelerate(_mm_set_ss(static_cast<float>(m_setup.m_accn * static_cast<double>(kMphToMetresPerSecond) * kPerHour * dt * SeTickRate::N())));
-	const SlVec decelerate(_mm_set_ss(static_cast<float>(-(m_setup.m_dccn * static_cast<double>(kMphToMetresPerSecond) * kPerHour * dt * SeTickRate::N()))));
+	// (m_velocity is a step's distance, so its change over a step is the acceleration * dt * dt)
+	const SlVec accelerate(_mm_set_ss(static_cast<float>(m_setup.m_accn * static_cast<double>(kMphToMetresPerSecond) * kPerSecond * dt * dt)));
+	const SlVec decelerate(_mm_set_ss(static_cast<float>(-(m_setup.m_dccn * static_cast<double>(kMphToMetresPerSecond) * kPerSecond * dt * dt))));
 	const SlVec speedMod(_mm_set_ss(m_setup.m_targetSpeedMod));
 	(SplatX(speedMod) * SlVec(m_pTarget->GetLinVelocity())).Store(m_targetStep);
 	(SlVec::Splat(dt) * SlVec(m_targetStep)).Store(m_targetStep);

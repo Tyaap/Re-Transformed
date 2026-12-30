@@ -8,6 +8,7 @@
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include "SeCore/Common/SeTickRate.h"
+#include <string.h>
 
 class SlXMLAttribute;
 
@@ -47,11 +48,8 @@ float RuCameraComponentElevationInstance::CalcOffsetElevation(const RuCameraComp
 RuCameraComponentElevationInstance::RuCameraComponentElevationInstance()
 {
 	m_elevationOffset = 0.0f;
-	for (int i = 0; i < 32; ++i)
-	{
-		m_samples[i] = 0.0f;
-		m_history[i] = 0.0f;
-	}
+	memset(m_samples, 0, sizeof(m_samples));
+	memset(m_history, 0, sizeof(m_history));
 }
 
 // with the offset on, a racer on a racing line and a subject, the
@@ -60,9 +58,9 @@ RuCameraComponentElevationInstance::RuCameraComponentElevationInstance()
 // and the subject moving (above 0.1), the side between the waypoints crossed twice with the
 // direction of travel. Each of the segments (from fStartDist, fStepSize apart, flipped with the
 // reference) samples the track side there against it (clamped to +-1 in m_samples); their mean
-// enters the history (the newest first) and the offset eases a tenth of the way towards the
+// enters the history (the newest first) and the offset eases towards the
 // history's mean.
-void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCameraSubject* subject, unsigned int reset,
+void RuCameraComponentElevationInstance::Update(float dt, Racer* racer, const SlCameraSubject* subject, unsigned int reset,
 	const RuCameraComponentElevationDef& definition)
 {
 	using namespace SlSimdMath;
@@ -70,11 +68,8 @@ void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCam
 	if (reset != 0)
 	{
 		m_elevationOffset = 0.0f;
-		for (int i = 0; i < 32; ++i)
-		{
-			m_samples[i] = 0.0f;
-			m_history[i] = 0.0f;
-		}
+		memset(m_samples, 0, sizeof(m_samples));
+		memset(m_history, 0, sizeof(m_history));
 	}
 	if (definition.m_calculateElevationOffset == 0 || racer == 0 || subject == 0)
 	{
@@ -146,25 +141,21 @@ void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCam
 		distance = definition.m_fStepSize + distance;
 	}
 	const SlVec mean = SlVec::Splat(1.0f / static_cast<float>(definition.m_uNumSegments)) * total;
-	// the history holds 60 Hz steps (SeTickRate): above 60 Hz a step that does not end a 60 Hz tick only
-	// refreshes the newest entry
-	if (SeTickRate::IsFirstStepOfTick())
+	// (the definition's length is in the original's updates, 60 a second)
+	unsigned int count = SeTickRate::TicksIn(static_cast<float>(definition.m_uHistoryLength) / 60.0f);
+	count = count > kMaxHistory ? kMaxHistory : count;
+	for (unsigned int i = count - 1; i > 0; --i)
 	{
-		for (unsigned int i = 0; i < definition.m_uHistoryLength; ++i)
-		{
-			const unsigned int k = definition.m_uHistoryLength - i;
-			m_history[k] = m_history[k - 1];
-		}
+		m_history[i] = m_history[i - 1];
 	}
 	m_history[0] = mean.X();
-	const unsigned int count = definition.m_uHistoryLength;
 	float sum = 0.0f;
 	for (unsigned int i = 0; i < count; ++i)
 	{
 		sum = sum + m_history[i];
 	}
 	const float average = sum / static_cast<float>(count);
-	// a 60 Hz step's blend over the tick's share (SeTickRate)
-	const double tenth = static_cast<double>(SeTickRate::Fraction(static_cast<float>(kTenth), SeTickRate::N()));
-	m_elevationOffset = static_cast<float>((average - m_elevationOffset) * tenth + m_elevationOffset);
+	// (the original's tenth of the way an update, as a rate a second)
+	const float kEaseRate = 6.3216f;
+	m_elevationOffset = (average - m_elevationOffset) * SeTickRate::FractionPerSecond(kEaseRate, dt) + m_elevationOffset;
 }

@@ -219,7 +219,7 @@ namespace
 
 	const float kBlinkPeriod = 0.15f;
 
-	const unsigned int kSteerHistory_Size = 600;
+	const unsigned int kSteerHistory_Size = RacerSteerHistory::kSize;
 
 	float kLockTolerance = 0.025f;  // 0x00B687E0
 
@@ -3595,8 +3595,7 @@ int Racer::GetDriveMode(unsigned int allStarAware) const
 	return m_driveMode;
 }
 
-// a running average of the speed change over the last 30 60 Hz ticks (a sample an update: 30 of them for each tick
-// in a 60 Hz tick, so the window stays half a second).
+// a running average of the speed change over the last half second, a sample an update
 void Racer::UpdateAccelerationHistory(float dt)
 {
 	if (dt == 0.0f)
@@ -3611,7 +3610,8 @@ void Racer::UpdateAccelerationHistory(float dt)
 	const float sum = m_accelHistory.m_samples[m_accelHistory.m_last] + m_accelHistory.m_sum;
 	++m_accelHistory.m_next;
 	m_accelHistory.m_sum = sum;
-	const unsigned int count = SeTickRate::Ticks(30, SeTickRate::N());
+	const float kWindow = 0.5f;  // seconds (the original's 30 samples)
+	const unsigned int count = SeTickRate::TicksIn(kWindow);
 	m_accelHistory.m_average = sum / static_cast<float>(count);
 	m_accelHistory.m_speed = speed;
 	if (m_accelHistory.m_next >= count)
@@ -3706,11 +3706,9 @@ SlColour<0, 1, 2, 3> Racer::GetSlipStreamColour() const
 	return colour;
 }
 
-// every recorded steer gone
+// every recorded steer gone (the original zeroed the entries as well: none past the count is read)
 void RacerSteerHistory::Clear()
 {
-	memset(m_times, 0, sizeof(m_times));
-	memset(m_values, 0, sizeof(m_values));
 	m_next = 0;
 	m_count = 0;
 }
@@ -6056,13 +6054,15 @@ void Racer::OnUpdateNodeTransform(float dt)
 		m_hitFade = 1.0f;
 	}
 	const int mode = m_driveMode;
+	// (the original kept 1 - the fade of the trims an update, here as a rate a second; none with the fade over)
+	const float keep = m_hitFade < 1.0f ? SeTickRate::Kept(SeTickRate::RateOfShare(m_hitFade), dt) : 0.0f;
 	if (mode == eDriveMode_Car || mode == eDriveMode_Plane)
 	{
-		m_stuntRollTrim = SeTickRate::Factor(1.0f - m_hitFade, SeTickRate::N()) * m_stuntRollTrim; // per 60 Hz step (SeTickRate)
+		m_stuntRollTrim = keep * m_stuntRollTrim;
 	}
 	if (mode == eDriveMode_Car || mode == eDriveMode_Boat)
 	{
-		m_stuntPitchTrim = SeTickRate::Factor(1.0f - m_hitFade, SeTickRate::N()) * m_stuntPitchTrim;
+		m_stuntPitchTrim = keep * m_stuntPitchTrim;
 	}
 	if (mode == eDriveMode_Car)
 	{
@@ -6211,15 +6211,7 @@ void Racer::Update(float dt)
 		// at each tick as at each 60 Hz one, so the behaviour never reads it set, as in the original
 		m_brakeScale = 0.0f;
 	}
-	{
-		// needs a slower tick (60 Hz): the tilt steering's history holds 600 samples, 10 s of the 60 Hz ticks it was made
-		// for (its window is read back by time)
-		SeTickRate::HeldPart part;
-		if (part.m_runs != 0)
-		{
-			UpdateMotionSteering(part.m_dt);
-		}
-	}
+	UpdateMotionSteering(dt);
 	const int control = m_control;
 	if (RaceHandler::m_eRaceType == eRaceType_Arena || control == EControlType_Remote || control == EControlType_RemoteAI)
 	{

@@ -1643,9 +1643,9 @@ void CarPhysics::RayCalcWheelAndSuspension(float dt)
 			}
 		}
 	}
-	// the track's up eases toward the ground's: 10 dt of the gap each step (a 60 Hz tick's part compounded for a tick)
-	const float n = SeTickRate::N();
-	const float upBlend = SeTickRate::FractionToTarget(static_cast<float>(dt / n * 10.0), n);
+	// the track's up eases toward the ground's (the original's dt * 10 of the gap each step, as a rate a second)
+	const float kUpRate = 10.9393f;
+	const float upBlend = SeTickRate::FractionPerSecond(kUpRate, dt);
 	(SlVec::Splat(upBlend) * (SlVec(groundUp) - SlVec(m_trackUp)) + SlVec(m_trackUp)).Store(m_trackUp);
 	Normalise3(SlVec(m_trackUp)).Store(m_trackUp);
 	(SlVec(m_velocity.m_linear) - SlVec(m_groundVelocity)).Store(m_velocityChange);

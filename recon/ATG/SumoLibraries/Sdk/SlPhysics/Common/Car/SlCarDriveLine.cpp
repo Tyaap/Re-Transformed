@@ -117,7 +117,7 @@ void CarDriveLine::CalcForces(float dt)
 // the engine is pulled towards the gearbox's speed through the clutch
 void CarDriveLine::PostWheelIntegration(float dt, float inverseDt, float speed)
 {
-	m_pDifferential->ApplyDifferential();
+	m_pDifferential->ApplyDifferential(dt);
 	m_pDifferential->LockVelocityToWheels();
 	CarGearbox* const gearbox = m_pGearbox;
 	gearbox->m_velocity = m_pDifferential->m_ratio * m_pDifferential->m_velocity;
@@ -138,8 +138,8 @@ void CarDriveLine::PostWheelIntegration(float dt, float inverseDt, float speed)
 		else
 		{
 			const float acceleration = (target - engine->m_velocity) * inverseDt;
-			// (the part of the gap closed each step: compounded for a tick, exact at 60 Hz)
-			engine->m_acceleration = SeTickRate::FractionToTarget(1.0f - m_clutch, SeTickRate::N()) * acceleration;
+			// (the original closed this share of the gap each step, here as a rate a second)
+			engine->m_acceleration = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(1.0f - m_clutch), dt) * acceleration;
 		}
 	}
 	m_pEngine->Integrate(dt);

@@ -85,10 +85,10 @@ void CarDriveDifferential::CalcForces(float torque, float inertia, float peakMix
 }
 
 // both axle differentials
-void CarDriveDifferential::ApplyDifferential()
+void CarDriveDifferential::ApplyDifferential(float dt)
 {
-	m_pDifferentials[0]->ApplyDifferential();
-	m_pDifferentials[1]->ApplyDifferential();
+	m_pDifferentials[0]->ApplyDifferential(dt);
+	m_pDifferentials[1]->ApplyDifferential(dt);
 }
 
 void CarDriveDifferential::LockVelocityToWheels()
@@ -123,8 +123,10 @@ float CarDriveDifferential::GetMaxEngineTorqueForTCS(float dt, float inertia)
 	// tick (the time left in it), as the original does over its one step. Over one tick it let the wheel spin up
 	// close to the limit every step, for more grip and quicker starts than the original; over a whole 60 Hz step every
 	// tick it lagged, for less
+	const float kStepTime = 1.0f / 60.0f;
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 	dt = dt * static_cast<float>(perBase - SeTickRate::g_fastTick % perBase);
+	dt = dt < kStepTime ? dt : kStepTime;  // (the rolling road's steps are whole ones at any tick)
 	if (dt > 0.0f)
 	{
 		for (unsigned int i = 0; i < 2; ++i)

@@ -159,7 +159,7 @@ void SlCameraComponentShakeInstance::UpdateSpeedShake(const SlCameraComponentCom
 		{
 			rate = 0.0f;
 		}
-		m_speedNoise.Update(def.m_fSpeedPerlinNoise, strength, rate, yaw, pitch, roll);
+		m_speedNoise.Update(def.m_fSpeedPerlinNoise, strength, rate, yaw, pitch, roll, common.m_dt);
 	}
 	// the camera turned about the point the focal distance along its view: taken into the pivot's frame,
 	// rotated there (yaw, pitch, roll) and brought back
@@ -207,7 +207,7 @@ void SlCameraComponentShakeInstance::UpdateGenericShake(const SlCameraComponentC
 	{
 		rate = 0.0f;
 	}
-	m_genericNoise.Update(def.m_fGenPerlinNoise, strength, rate, yaw, pitch, roll);
+	m_genericNoise.Update(def.m_fGenPerlinNoise, strength, rate, yaw, pitch, roll, common.m_dt);
 	// the camera turned about the point the focal distance along its view: taken into the pivot's frame,
 	// rotated there (yaw, pitch, roll) and brought back
 	const SlSimdMath::SlMat camera(matrix);

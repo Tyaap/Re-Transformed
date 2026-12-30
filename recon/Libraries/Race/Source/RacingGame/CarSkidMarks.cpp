@@ -332,7 +332,7 @@ void CarSkidMarkInterface::OnContinueFrom(CarTyreMarkSegment* from)
 	AddVertex(vertex);
 }
 
-// the mark fades (255 a second, at least 1 a call); one faded out (or of a single vertex) is
+// the mark fades (255 a second); one faded out (or of a single vertex) is
 // emptied and reported
 int CarSkidMarkInterface::OnDecay(float dt)
 {
@@ -340,10 +340,9 @@ int CarSkidMarkInterface::OnDecay(float dt)
 	{
 		return 0;
 	}
-	// not in the original: at every tick the decay is carried, with the original's least step of 1 a 60 Hz tick: the
-	// original truncated each update's
-	const float least = SeTickRate::N();
-	m_decayCarry += dt * 255.0f > least ? dt * 255.0f : least;
+	// not in the original: the part of a step below 1 is carried (the original truncated each update's step and took at
+	// least 1)
+	m_decayCarry += dt * 255.0f;
 	const int step = static_cast<int>(m_decayCarry);
 	m_decayCarry -= static_cast<float>(step);
 	if (step == 0)

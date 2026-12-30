@@ -20,23 +20,13 @@ void SlBody_SetInertia(SlBody* body, const float* inertia);  // 0x0042DC80
 namespace
 {
 	const float kCreep = 0.005f;
+	const float kCreepBraking = 0.3f;  // a second (the original's kCreep a step)
 
-	// Not in the original: the damping of a step dt long. The original's 1 - dt * damping (clamped) is for a step
-	// of a 60 Hz tick (dt / n, the step's length at 60 Hz); a tick n long takes it to the power n, so the
-	// velocity lost each second is the same at every rate.
+	// not in the original: the part of a velocity its damping leaves after a step (the original's 1 - dt * damping at 60
+	// steps a second, as a rate a second)
 	float SlBody_StepDamping(float dt, float rate)
 	{
-		const float n = SeTickRate::N();
-		float damping = 1.0f - dt / n * rate;
-		if (damping < 0.0f)
-		{
-			damping = 0.0f;
-		}
-		else if (1.0f < damping)
-		{
-			damping = 1.0f;
-		}
-		return SeTickRate::Factor(damping, n);
+		return SeTickRate::Kept(SeTickRate::RatePerSecond(rate > 0.0f ? rate : 0.0f), dt);
 	}
 }
 
@@ -341,7 +331,7 @@ void SlBody::PredictLinearVelocity(SlPhysTransformRate& rate, float dt, const Sl
 	{
 		if (speed > kCreep)
 		{
-			rate.m_linear = v - Normalise3(v) * SlVec::Splat(SeTickRate::PerTick(kCreep, SeTickRate::N()));
+			rate.m_linear = v - Normalise3(v) * SlVec::Splat(kCreepBraking * dt);
 		}
 		else
 		{
@@ -362,7 +352,7 @@ void SlBody::PredictAngularVelocity(SlPhysTransformRate& rate, float dt, const S
 	{
 		if (speed > kCreep)
 		{
-			rate.m_angular = v - Normalise3(v) * SlVec::Splat(SeTickRate::PerTick(kCreep, SeTickRate::N()));
+			rate.m_angular = v - Normalise3(v) * SlVec::Splat(kCreepBraking * dt);
 		}
 		else
 		{

@@ -63,8 +63,9 @@ void SlCameraBoatSubject::Update(float dt)
 	if (m_justReset == 0 && !(dt <= 0.0f))
 	{
 		const SlVector4& target = boat->m_waterSurface.m_found != 0 ? boat->m_waterSurface.m_normal : m_smoothedUp;
-		// a 60 Hz step's share for a step dt long (SeTickRate; the original's dt * 60 * 0.025)
-		const float blend = SeTickRate::Fraction(0.025f, SeTickRate::NForDt(dt));
+		// (the original's dt * 60 * 0.025, as a rate a second)
+		const float kUpRate = 1.5191f;
+		const float blend = SeTickRate::FractionPerSecond(kUpRate, dt);
 		const SlVec current(m_smoothedUp);
 		(SlVec::Splat(blend) * (SlVec(target) - current) + current).Store(m_smoothedUp);
 	}

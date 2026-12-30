@@ -24,7 +24,7 @@ namespace
 
 	const float kProbabilityStart = 0.1f;
 	const float kProbabilityAfterChange = 0.05f;
-	const float kProbabilityGrowth = 1.004f;
+	const float kProbabilityGrowth = 0.23952f;  // a second, e^(growth * dt) (the original's * 1.004 an update)
 	const float kFirstChangeMin = 5.0f;
 	const float kFirstChangeMax = 15.0f;
 	const int kFavouredStreams = 4;     // streams 0..3 are favoured in a long list
@@ -167,10 +167,8 @@ bool AnimationStateRaceEndLose::UpdateAnimWeights(float deltaTime)
 
 				if (m_nextChangeTime <= 0.0f)
 				{
-					// not in the original: the chance and its growth in a 60 Hz tick, for this update's length (the racers'
-					// animators update once a 60 Hz tick, those of the end sequence, AnimSequenceManager, at every tick)
-					const float n = SeTickRate::NForDt(deltaTime);
-					if (roll <= SeTickRate::FractionToTarget(m_variantProbability, n))
+					// (the original's chance and growth an update, 60 a second, by the time)
+					if (roll <= SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(m_variantProbability), deltaTime))
 					{
 						m_currentStream = static_cast<int>(RandDraw.genrand_u32() % m_streamList.size());
 						if (m_streamList.size() > static_cast<unsigned int>(kLongListSize))
@@ -185,7 +183,7 @@ bool AnimationStateRaceEndLose::UpdateAnimWeights(float deltaTime)
 					}
 					else
 					{
-						m_variantProbability *= SeTickRate::Factor(kProbabilityGrowth, n);
+						m_variantProbability *= expf(kProbabilityGrowth * deltaTime);
 					}
 				}
 

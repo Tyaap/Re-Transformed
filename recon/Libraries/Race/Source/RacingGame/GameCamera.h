@@ -80,6 +80,6 @@ public:
 	int m_settleCamera; // +0x530
 	float m_settleDirX; // +0x534  Guessed: the name.
 	float m_settleDirZ; // +0x538  Guessed: the name.
-	float m_delay; // +0x53C
+	float m_delay; // +0x53C seconds (updates in the original)
 	unsigned int m_armed; // +0x540
 };

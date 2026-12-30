@@ -413,19 +413,8 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	{
 		rate = m_pParams->m_pitchLerp;
 	}
-	// the blends are a 60 Hz step's (SeTickRate: the 60 Hz step's blend, compounded over the step's share)
-	const float n = SeTickRate::N();
-	const float pitchStep = dt / n * rate;
-	float pitchBlend = pitchStep;
-	if (0.0f > pitchStep)
-	{
-		pitchBlend = 0.0f;
-	}
-	else if (1.0f < pitchStep)
-	{
-		pitchBlend = 1.0f;
-	}
-	pitchBlend = SeTickRate::FractionToTarget(pitchBlend, n);
+	// (SeTickRate: the original's rate * dt, the same after a second at any rate; 60 is at once)
+	const float pitchBlend = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(rate), dt);
 	(SlVec::Splat(pitchBlend) * (pitch - SlVec(m_up)) + SlVec(m_up)).Store(m_up);
 	float rollRate;
 	if (fast != 0)
@@ -436,17 +425,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	{
 		rollRate = m_pParams->m_yawRollLerp;
 	}
-	const float rollStep = rollRate * (dt / n);
-	float rollBlend = rollStep;
-	if (0.0f > rollStep)
-	{
-		rollBlend = 0.0f;
-	}
-	else if (1.0f < rollStep)
-	{
-		rollBlend = 1.0f;
-	}
-	rollBlend = SeTickRate::FractionToTarget(rollBlend, n);
+	const float rollBlend = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(rollRate), dt);
 	(SlVec::Splat(rollBlend) * roll + SlVec(m_up)).Store(m_up);
 	Normalise3(SlVec(m_up)).Store(m_up);
 	return m_mode != kSurface_None;

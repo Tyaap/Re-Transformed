@@ -7,7 +7,6 @@
 #include "SlCarSetup.h"
 #include "SlCarWheel.h"
 #include "SlPhysics/Common/Camera/SlCarDriveLineComponent.h"
-#include "SeCore/Common/SeTickRate.h"
 
 CarDifferential::~CarDifferential()
 {
@@ -17,7 +16,7 @@ CarDifferential::~CarDifferential()
 
 void CarDifferential::Reset()
 {
-	m_unlockedSteps = 0;
+	m_unlockedTime = 0.0f;
 	CarDriveLineComponent::Reset();
 	m_torque = 0.0f;
 }
@@ -33,20 +32,21 @@ void CarWheel::SetDriveInertia(float inertia, float peakMix)
 	UpdateEffectiveInertia();
 }
 
-void CarDifferential::ApplyDifferential()
+void CarDifferential::ApplyDifferential(float dt)
 {
 	CarWheel* const wheelA = m_pWheelA;
 	const float slipProduct = wheelA->m_slipRatio * m_pWheelB->m_slipRatio;
 	if (slipProduct <= 0.0f)
 	{
-		++m_unlockedSteps;
+		m_unlockedTime += dt;
 	}
 	else
 	{
-		m_unlockedSteps = 0;
+		m_unlockedTime = 0.0f;
 	}
-	// (10 steps of a 60 Hz tick: as many ticks as fill the same time)
-	if (m_unlockedSteps <= SeTickRate::Ticks(10, SeTickRate::N()) && !((&m_pSetup->m_mFDiffLockingCoeffFront)[m_index] > 0.0f && m_torque > 0.0f))
+	// (seconds: the original locked them at the eleventh of its steps, 60 a second)
+	const float kLockTime = 0.175f;
+	if (m_unlockedTime < kLockTime && !((&m_pSetup->m_mFDiffLockingCoeffFront)[m_index] > 0.0f && m_torque > 0.0f))
 	{
 		return;
 	}
@@ -56,7 +56,7 @@ void CarDifferential::ApplyDifferential()
 	CarWheel* const wheelB = m_pWheelB;
 	wheelB->m_velocity = mean;
 	wheelB->m_velocity = wheelB->ClampRotations(mean);
-	m_unlockedSteps = 0;
+	m_unlockedTime = 0.0f;
 }
 
 void CarDifferential::LockVelocityToWheels()

@@ -138,9 +138,9 @@ void SlCameraComponentImpactInstance::UpdateShake(const SlCameraComponentCommon&
 	float yaw = 0.0f;
 	float pitch = 0.0f;
 	float roll = 0.0f;
-	// the noise clock moves the rate each 60 Hz step: a step dt long moves it that share (SeTickRate)
-	const float n = SeTickRate::NForDt(dt);
-	m_shakeNoise.Update(def.m_shakePerlin, def.m_fShakeRate * n, m_shakeFade * m_shakeAmplitude, yaw, pitch, roll, n);
+	// (the original's noise clock moved on by the rate each update, 60 a second)
+	const float kUpdatesPerSecond = 60.0f;
+	m_shakeNoise.Update(def.m_shakePerlin, def.m_fShakeRate * kUpdatesPerSecond * dt, m_shakeFade * m_shakeAmplitude, yaw, pitch, roll, dt);
 	SlMatrix_RotateLocalY(yaw, m_shakeMatrix);
 	SlMatrix_RotateLocalX(pitch, m_shakeMatrix);
 	SlMatrix_RotateLocalZ(roll, m_shakeMatrix);

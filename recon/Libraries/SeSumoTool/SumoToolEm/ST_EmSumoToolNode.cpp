@@ -417,7 +417,7 @@ void EmSumoToolNode::OnUpdate()
 	const float time = clock->m_time;
 	// (the clock's forced steps are ticks here)
 	const int steps = static_cast<int>(clock->m_frameSteps);
-	const float frames = steps >= 0 ? static_cast<float>(steps) * SeTickRate::N() : (time > 0.0f ? time * 60.0f : 0.0f);
+	const float frames = steps >= 0 ? static_cast<float>(steps) * SeTickRate::Dt() * 60.0f : (time > 0.0f ? time * 60.0f : 0.0f);
 	if (g_SumoToolFrame_node != this || !g_SumoToolFrame_frames.Runs())
 	{
 		g_SumoToolFrame_node = this;

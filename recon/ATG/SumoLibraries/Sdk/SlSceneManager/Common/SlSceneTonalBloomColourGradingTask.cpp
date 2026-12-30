@@ -1728,10 +1728,12 @@ void SlSceneTonalBloomColourGradingTask::FinalCompositeWithMotionBlur(SlRenderCo
 	constants[199] = m_motionBlurParams[3];
 	if (s_dither != 0)
 	{
-		// not in the original: the frame's time for the blur (SlComposite_Get); the original's pass reads neither
+		// not in the original: the frame's time for the blur (SlComposite_Get), in the shutter times its strength is set for
+		// (1/60 s); the original's pass reads neither
 		const float kLeast = 0.01f;
-		const float n = SeTickRate::NForDt(SeTickRate::g_renderFrameDt);
-		constants[198] = n > kLeast ? n : kLeast;
+		const float kShutterTime = 1.0f / 60.0f;
+		const float shutters = SeTickRate::g_renderFrameDt / kShutterTime;
+		constants[198] = shutters > kLeast ? shutters : kLeast;
 		constants[199] = m_historyDrawn != 0 ? s_motionBlurLength : 0.0f;
 	}
 	constants[16] = 0.0f;

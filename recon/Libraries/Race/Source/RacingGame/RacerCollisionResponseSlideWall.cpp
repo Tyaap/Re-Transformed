@@ -580,7 +580,7 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 				{
 					ratio = input.m_holdBack;
 				}
-				ratio = SeTickRate::FractionToTarget(ratio, SeTickRate::N()); // a 60 Hz step's share (SeTickRate)
+				ratio = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(ratio), step.m_timeStep); // (the original's share a step, as a rate a second)
 				(velocity - bounce * ratio).Store(output.m_velocity);
 			}
 

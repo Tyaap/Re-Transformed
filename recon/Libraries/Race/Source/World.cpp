@@ -110,7 +110,7 @@ void World::Update(float dt)
 	m_pTrackManager->PostCarUpdate(dt);
 	m_pDriverManager->OnPreIntegrate(dt);
 	// the cameras (racing, they update at each physics step: CameraManager::OnPostIntegrate; this only while the
-	// physics is paused), their components converted for any step (SeTickRate::NForDt); the weapons' timers and
+	// physics is paused), their eases by the time (SeTickRate); the weapons' timers and
 	// dropped coins, the effects' lifetimes and the particle systems they place, on dt with their per tick blends
 	// converted (the particles step at the display frames: SeParticleManager_Frame; the machine gun's tracer test is
 	// held: WeaponManager::Update); the mini map's camera, as the cameras

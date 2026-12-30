@@ -43,7 +43,7 @@ namespace
 
 	const float kTouchScale = 1000.0f;
 	const float kSwipeEpsilon = 1.1920929e-07f;
-	const float kSwipeDamping = 0.9f;
+	const float kSwipeDamping = 6.3216f;  // a second (the original kept 0.9 of the speed an update)
 }
 
 // the debug front end's resources: the small loading scene (replaced by ui\test.ss when that exists)
@@ -419,6 +419,8 @@ void FrontEndManager::OnUpdate()
 		}
 		m_tracker.Update(pad);
 		// (not in the original: in the units of the screens' 16:9 area)
+		// (not in the original, whose swipe speeds were a move an update: a second's)
+		const float updateTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime > 0.0f ? SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime : SeTickRate::Dt();
 		float x = m_tracker.m_x / kTouchScale;
 		float y = m_tracker.m_y / kTouchScale;
 		SiffScreenFit::PointFromScreen(&x, &y);
@@ -511,11 +513,11 @@ void FrontEndManager::OnUpdate()
 					dragged->m_swipeSpeed = 0.0f;
 					if (dragged->m_swipeKind == SwipeTouch_Horizontal && (deltaX < -kSwipeEpsilon || deltaX > kSwipeEpsilon))
 					{
-						dragged->m_swipeSpeed = rangeX == 0.0f ? 0.0f : deltaX / (rangeX * kTouchScale);
+						dragged->m_swipeSpeed = rangeX == 0.0f ? 0.0f : deltaX / (rangeX * kTouchScale * updateTime);
 					}
 					else if (dragged->m_swipeKind == SwipeTouch_Vertical && (deltaY < -kSwipeEpsilon || deltaY > kSwipeEpsilon))
 					{
-						dragged->m_swipeSpeed = rangeY == 0.0f ? 0.0f : deltaY / (rangeY * kTouchScale);
+						dragged->m_swipeSpeed = rangeY == 0.0f ? 0.0f : deltaY / (rangeY * kTouchScale * updateTime);
 					}
 					else if (dragged->m_swipeKind == SwipeTouch_Follow)
 					{
@@ -541,7 +543,7 @@ void FrontEndManager::OnUpdate()
 			{
 				continue;
 			}
-			item.m_swipePosition += item.m_swipeSpeed;
+			item.m_swipePosition += item.m_swipeSpeed * updateTime;
 			if (item.m_swipePosition < 0.0f)
 			{
 				item.m_swipePosition += 1.0f;
@@ -551,9 +553,7 @@ void FrontEndManager::OnUpdate()
 				item.m_swipePosition -= 1.0f;
 			}
 			scenes->SetObjectKeyframeByHash(item.m_controller, Hash("SWIPE_START"), Hash("SWIPE_END"), item.m_swipePosition, false);
-			// (the speed is the touch's move in an update, kept; the damping a 60 Hz tick's, for the update's share of
-			// it: the menus update at every tick)
-			item.m_swipeSpeed *= SeTickRate::Factor(kSwipeDamping, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime));
+			item.m_swipeSpeed *= SeTickRate::Kept(kSwipeDamping, updateTime);
 		}
 		break;
 	}

@@ -835,7 +835,8 @@ void SeInstanceNodeSlipstream::OnPostUpdate()
 			}
 			fade *= ratio;
 		}
-		float step = SeTickRate::PerTick(0.1f, SeTickRate::N());
+		const float kStartSpeed = 6.0f;  // metres a second (the original's 0.1 a step)
+		float step = kStartSpeed * SeTickRate::Dt();
 		if (m_lastPointTime > 0.001f && m_pointsUsed >= 3 * perBase)
 		{
 			int last = m_nextPoint - 1;

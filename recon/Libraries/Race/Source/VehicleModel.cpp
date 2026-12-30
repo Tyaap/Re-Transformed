@@ -1608,22 +1608,21 @@ void VehicleModel::UpdateTankTracks(float dt)
 	{
 		return;
 	}
-	float scroll = 0.0f;
+	float speed = 0.0f;
 	const CarPhysics* const car = static_cast<const CarPhysics*>(racer->m_models[eVehicleType_Car].m_pBody);
 	if (car != 0)
 	{
-		scroll = -car->m_pWheels[0]->m_forwardSpeed * dt;
+		speed = -car->m_pWheels[0]->m_forwardSpeed;
 	}
-	// not in the original: the scroll's speed for the frame's time. The texture repeats every 1, and at speed a tick
-	// moves it more than half a repeat, so the 60 Hz original shows the step wrapped to -0.5..0.5 (fast tracks seem to
-	// creep or run back); that wrapped step is the speed drawn, so the tracks look as they did. A tick (n of a 60 Hz
-	// tick) moves the tracks its share of the 60 Hz tick's wrapped step.
-	const float n = SeTickRate::NForDt(dt);
+	// not in the original: the scroll's speed a second. The texture repeats every 1, and at speed one of the original's
+	// updates (1/60 s) moved it more than half a repeat, so its step showed wrapped to -0.5..0.5 (fast tracks seem to
+	// creep or run back); that wrapped step is the speed drawn, so the tracks look as they did.
 	float rate = 0.0f;
 	if (dt > 0.0f)
 	{
-		const float step = kTrackScrollRate * scroll / n;
-		rate = (step - floorf(step + 0.5f)) * n / dt;
+		const float kUpdatesPerSecond = 60.0f;
+		const float step = kTrackScrollRate * speed / kUpdatesPerSecond;
+		rate = (step - floorf(step + 0.5f)) * kUpdatesPerSecond;
 	}
 	m_trackScroll = rate * dt + m_trackScroll;
 	const SeGraphNode* const root = m_pEntity;

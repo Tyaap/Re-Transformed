@@ -79,7 +79,7 @@ void GameCamera::Reset()
 	}
 }
 
-// The current camera moves, but over 20 updates only that share of its move is kept: its eye slides
+// The current camera moves, but for a third of a second only a share of its move is kept: its eye slides
 // into its new place.
 void GameCamera::UpdateBlendingIn(float dt)
 {
@@ -87,11 +87,10 @@ void GameCamera::UpdateBlendingIn(float dt)
 	SlCameraBase* const camera = m_pCameras[m_type];
 	const SlVec before(camera->m_info.m_position);
 	camera->Update(dt);
-	float share = 1.0f - m_delay / 20.0f;
-	// Not in the original: the count is of 60 Hz steps and the share kept is a 60 Hz step's, so a step dt long counts
-	// its share of one and keeps that share of the move (SeTickRate; at 60 Hz the original)
-	const float n = SeTickRate::NForDt(dt);
-	m_delay = m_delay + n;
+	// (seconds, and the share as a rate a second: the original counted 20 updates and kept the share at each)
+	const float kBlendTime = 20.0f / 60.0f;
+	float share = 1.0f - m_delay / kBlendTime;
+	m_delay = m_delay + dt;
 	if (share < 0.0f)
 	{
 		share = 0.0f;
@@ -100,7 +99,7 @@ void GameCamera::UpdateBlendingIn(float dt)
 	{
 		share = 1.0f;
 	}
-	share = SeTickRate::FractionToTarget(share, n);
+	share = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(share), dt);
 	(SlVec::Splat(share) * (SlVec(camera->m_info.m_position) - before) + before).Store(camera->m_info.m_position);
 }
 
@@ -375,8 +374,8 @@ void GameCamera::Update(float dt)
 	{
 		if (physics->m_running == 0)
 		{
-			// (the original's 1/60 s an update; above 60 Hz the cameras update at every tick: the tick's)
-			dt = SeTickRate::N() / 60.0f;
+			// (the original's 1/60 s an update: the cameras update at every tick)
+			dt = SeTickRate::Dt();
 		}
 	}
 	else if (physics->m_running == 0)

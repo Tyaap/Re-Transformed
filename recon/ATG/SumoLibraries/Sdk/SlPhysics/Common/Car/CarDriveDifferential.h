@@ -17,7 +17,7 @@ public:
 	virtual void Reset();  // 0x004DB370
 	void CalcForces(float, float, float);  // 0x004DB3B0
 	float GetMaxEngineTorqueForTCS(float, float);  // 0x004DB640
-	void ApplyDifferential();
+	void ApplyDifferential(float dt);
 	void UpdateSetup();  // 0x004DB2D0
 	void LockVelocityToWheels();  // 0x004DB510
 	void UpdateMaxRotations(float);  // 0x004DB580

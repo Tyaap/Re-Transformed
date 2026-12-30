@@ -328,10 +328,9 @@ void SlCameraComponentCollisionInstance::DoBlending()
 					blend = 1.0f;
 				}
 			}
-			// a 60 Hz step's share for a step dt long (SeTickRate)
-			const float n = SeTickRate::NForDt(m_pCommon->m_dt);
+			// (the original's share of the way an update, as a rate a second)
 			const float speed = m_pDef->m_fBlendSpeed / 60.0f;
-			const float scale = SeTickRate::FractionToTarget((1.0f - blend) + blend * speed, n);
+			const float scale = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare((1.0f - blend) + blend * speed), m_pCommon->m_dt);
 			float x = m_localPosition.X();
 			float y = m_localPosition.Y();
 			float z = m_localPosition.Z();

@@ -29,7 +29,6 @@ extern const SlSimdMath::SlVector4 g_SlVector4_YAxis(0.0f, 1.0f, 0.0f, 0.0f); //
 
 namespace
 {
-	const float kDampingTime = 60.0f;
 
 	const double kAeroplaneDragMph = static_cast<double>(2.2367573f);
 
@@ -131,17 +130,9 @@ void SlAeroplane::OnRemoveFromWorld()
 void SlAeroplane::UpdateVelocity(float time)
 {
 	SlBody::UpdateVelocity(time);
-	float damping = 1.0f - m_setup.m_main.m_angularDrag / kDampingTime;
-	if (damping < 0.0f)
-	{
-		damping = 0.0f;
-	}
-	else if (1.0f < damping)
-	{
-		damping = 1.0f;
-	}
-	// (a factor per step: to the power n for a tick, exact at 60 Hz)
-	damping = SeTickRate::Factor(damping, SeTickRate::N());
+	// (the original took a 60th of the drag off each step, 60 a second)
+	const float drag = m_setup.m_main.m_angularDrag > 0.0f ? m_setup.m_main.m_angularDrag : 0.0f;
+	const float damping = SeTickRate::Kept(SeTickRate::RatePerSecond(drag), time);
 	SetAngularVelocity(SlSimdMath::SlVector4(SlSimdMath::SlVec::Splat(damping) * SlSimdMath::SlVec(m_velocity.m_angular)));
 }
 

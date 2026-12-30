@@ -165,9 +165,10 @@ void WeaponObject_RCHomingMissile::UpdateRacingLineOffset(float deltaTime)
 	if (m_setup.m_turnToRacingLineDelay < 0.0f)
 	{
 		// ease the offset back to the middle of the line
+		const float kReturnSpeed = 5.0f;  // a second (the original's twelfth a step)
 		if (m_lineOffset > 0.0f)
 		{
-			m_lineOffset -= SeTickRate::PerTick(0.083333336f, SeTickRate::N()); // per 60 Hz step (SeTickRate)
+			m_lineOffset -= kReturnSpeed * deltaTime;
 			if (m_lineOffset < 0.0f)
 			{
 				m_lineOffset = 0.0f;
@@ -175,7 +176,7 @@ void WeaponObject_RCHomingMissile::UpdateRacingLineOffset(float deltaTime)
 		}
 		else
 		{
-			m_lineOffset += SeTickRate::PerTick(0.083333336f, SeTickRate::N());
+			m_lineOffset += kReturnSpeed * deltaTime;
 			if (m_lineOffset > 0.0f)
 			{
 				m_lineOffset = 0.0f;
@@ -1042,12 +1043,12 @@ void WeaponObject_RCHomingMissile::UpdateAirOrientation()
 // On land and water: both frames start as the identity. A surface below stops the fall, and so
 // does water. With both, the higher wins: the surface point (at or above the water) with its frame,
 // else the water's height with the water's frame; with only one, that one. With neither the
-// missile falls: the fall speed grows by 0.016 each update, and it drops along the track's up (launch kinds
+// missile falls: the fall speed grows, and it drops along the track's up (launch kinds
 // 0 and 1) or (0, 1, 0), normalised.
 void WeaponObject_RCHomingMissile::UpdateLandWaterOrientation()
 {
 	using namespace SlSimdMath;
-	const double kFallStep = 0.016f;
+	const float kFallAcceleration = 57.6f;  // metres a second squared (the original's drop grew by 0.016 each step)
 	if (m_pWeaponObject == 0)
 	{
 		return;
@@ -1079,14 +1080,13 @@ void WeaponObject_RCHomingMissile::UpdateLandWaterOrientation()
 	}
 	else if (onSurface == 0)
 	{
-		// the fall speed is a 60 Hz step's drop, growing each 60 Hz step (SeTickRate: a step's share of both)
-		const float n = SeTickRate::N();
-		m_fallSpeed = static_cast<float>(m_fallSpeed + kFallStep * n);
+		const float dt = SeTickRate::Dt();
+		m_fallSpeed += kFallAcceleration * dt;
 		SlVector4 up;
 		GetTrackUp(&up);
 		Normalise3(SlVec(up)).Store(&up.X());
 		SlVector4& position = m_pWeaponObject->m_position;
-		(SlVec(position) - SlVec::Splat(m_fallSpeed * n) * SlVec(up)).Store(&position.X());
+		(SlVec(position) - SlVec::Splat(m_fallSpeed * dt) * SlVec(up)).Store(&position.X());
 		return;
 	}
 	SlVector4& position = m_pWeaponObject->m_position;

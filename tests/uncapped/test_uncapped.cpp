@@ -58,95 +58,90 @@ namespace
 
 	// ---------------------------------------------------------------- SeTickRate
 
-	void TestIdentityAtBaseRate()
-	{
-		// at n == 1 (a step of the 60 Hz update) every helper must hand its input back bit for bit (the original's numbers)
-		const float values[] = { 0.0f, -0.0f, 1.0f, 0.1f, 0.999999f, 1.5f, -0.3f, 1e-30f, 3.0e38f, 0.123456789f };
-		for (unsigned int i = 0; i < sizeof(values) / sizeof(values[0]); ++i)
-		{
-			const float v = values[i];
-			CHECK(SameBits(SeTickRate::PerTick(v, 1.0f), v));
-			CHECK(SameBits(SeTickRate::Fraction(v, 1.0f), v));
-			CHECK(SameBits(SeTickRate::Factor(v, 1.0f), v));
-		}
-		for (unsigned int t = 0; t < 1000; ++t)
-		{
-			CHECK(SeTickRate::Ticks(t, 1.0f) == t);
-		}
-	}
-
 	void TestRateAccessors()
 	{
 		CHECK(SeTickRate::kMinRate == 60 && SeTickRate::kDefaultRate == 240);
 		SeTickRate::g_rate = 60;
 		CHECK(SeTickRate::TicksPerBaseTick() == 1);
-		CHECK(SeTickRate::N() == 1.0f);
 		SeTickRate::g_rate = 120;
 		CHECK(SeTickRate::TicksPerBaseTick() == 2);
-		CHECK(SeTickRate::N() == 0.5f);
 		SeTickRate::g_rate = 240;
 		CHECK(SeTickRate::TicksPerBaseTick() == 4);
-		CHECK(SeTickRate::N() == 0.25f);
 		CHECK(Near(SeTickRate::Dt(), 1.0 / 240.0, 1e-9));
 		SeTickRate::g_rate = 300;
 		CHECK(SeTickRate::TicksPerBaseTick() == 5);
-		CHECK(SeTickRate::N() == 0.2f);
 		SeTickRate::g_rate = SeTickRate::kDefaultRate;
 	}
 
-	void TestCompounding()
+	// the original's update, 60 a second, against the formulas by the time (FractionPerSecond and the rest)
+	const float kUpdate = 1.0f / 60.0f;
+
+	void TestAsOriginalAt60()
 	{
-		// k ticks of length 1/k must do what one 60 Hz tick did
-		const float ns[] = { 0.5f, 0.25f };
-		const unsigned int counts[] = { 2, 4 };
-		const float rs[] = { 0.01f, 0.1f, 0.3f, 0.5f, 0.9f, 0.99f };
-		for (unsigned int j = 0; j < 2; ++j)
+		const float shares[] = { 0.0f, 0.01f, 0.1f, 0.3f, 0.5f, 0.9f, 0.99f };
+		for (unsigned int i = 0; i < sizeof(shares) / sizeof(shares[0]); ++i)
 		{
-			for (unsigned int i = 0; i < sizeof(rs) / sizeof(rs[0]); ++i)
+			const float share = shares[i];
+			CHECK(Near(SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(share), kUpdate), share, 1e-5));
+			CHECK(Near(SeTickRate::Kept(SeTickRate::RateOfShare(share), kUpdate), 1.0 - share, 1e-5));
+			CHECK(Near(SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(share * 60.0f), kUpdate), share, 1e-5));
+			// "speed += push; speed -= speed * damping"
+			CHECK(Near(SeTickRate::DampedPush(2.0f, 0.7f, share, kUpdate), (2.0 + 0.7) * (1.0 - share), 1e-4));
+		}
+	}
+
+	void TestSameAtAnyRate()
+	{
+		// a second in steps of any length does what 60 of the original's updates did
+		const unsigned int rates[] = { 60, 120, 240, 480 };
+		const float shares[] = { 0.01f, 0.05f, 0.12f, 0.3f };
+		for (unsigned int j = 0; j < sizeof(rates) / sizeof(rates[0]); ++j)
+		{
+			const float dt = 1.0f / static_cast<float>(rates[j]);
+			for (unsigned int i = 0; i < sizeof(shares) / sizeof(shares[0]); ++i)
 			{
-				const float r = rs[i];
-				// blend towards a target: x += (target - x) * r
-				const float p = SeTickRate::Fraction(r, ns[j]);
-				double x = 0.0;
-				for (unsigned int k = 0; k < counts[j]; ++k)
+				const float share = shares[i];
+				double original = 0.0;
+				double originalSpeed = 0.0;
+				for (unsigned int k = 0; k < 20; ++k)
 				{
-					x += (1.0 - x) * p;
+					original += (1.0 - original) * share;
+					originalSpeed = (originalSpeed + 0.5) * (1.0 - share);
 				}
-				CHECK(Near(x, r, 1e-5));
-				// a factor: v *= k
-				const float f = SeTickRate::Factor(1.0f - r, ns[j]);
-				double v = 1.0;
-				for (unsigned int k = 0; k < counts[j]; ++k)
+				double eased = 0.0;
+				float speed = 0.0f;
+				for (unsigned int k = 0; k < rates[j] / 3; ++k)
 				{
-					v *= f;
+					eased += (1.0 - eased) * SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(share), dt);
+					speed = SeTickRate::DampedPush(speed, 0.5f, share, dt);
 				}
-				CHECK(Near(v, 1.0 - r, 1e-5));
-				// an amount per tick
-				double sum = 0.0;
-				for (unsigned int k = 0; k < counts[j]; ++k)
-				{
-					sum += SeTickRate::PerTick(r, ns[j]);
-				}
-				CHECK(Near(sum, r, 1e-6));
+				CHECK(Near(eased, original, 1e-4));
+				CHECK(Near(speed, originalSpeed, 1e-3));
 			}
 		}
 	}
 
 	void TestEdgeCases()
 	{
-		// a blend at or past the ends has no compounding form: scaled
-		CHECK(SeTickRate::Fraction(0.0f, 0.25f) == 0.0f);
-		CHECK(SeTickRate::Fraction(1.0f, 0.25f) == 0.25f);
-		CHECK(SeTickRate::Fraction(1.5f, 0.5f) == 0.75f);
-		// a non-positive factor is kept
-		CHECK(SeTickRate::Factor(0.0f, 0.25f) == 0.0f);
-		CHECK(SeTickRate::Factor(-0.5f, 0.25f) == -0.5f);
-		// counts
-		CHECK(SeTickRate::Ticks(0, 0.25f) == 0);
-		CHECK(SeTickRate::Ticks(1, 0.25f) == 4);
-		CHECK(SeTickRate::Ticks(30, 0.25f) == 120);
-		CHECK(SeTickRate::Ticks(7, 0.5f) == 14);
-		CHECK(SeTickRate::Ticks(1, 4.0f) == 1);  // never rounded down to nothing
+		// a share of the whole way or more is at once in any step
+		CHECK(SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(1.0f), 1.0f / 480.0f) == 1.0f);
+		CHECK(SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(1.5f), 1.0f / 480.0f) == 1.0f);
+		CHECK(SeTickRate::Kept(SeTickRate::RateOfShare(1.0f), 1.0f / 480.0f) == 0.0f);
+		// no time, no change
+		CHECK(SeTickRate::FractionPerSecond(5.0f, 0.0f) == 0.0f);
+		CHECK(SeTickRate::Kept(5.0f, 0.0f) == 1.0f);
+		// a push with no damping adds up; one wholly damped is gone
+		CHECK(Near(SeTickRate::DampedPush(1.0f, 0.5f, 0.0f, kUpdate), 1.5, 1e-6));
+		CHECK(SeTickRate::DampedPush(1.0f, 0.5f, 1.0f, kUpdate) == 0.0f);
+		// waits
+		SeTickRate::g_rate = 60;
+		CHECK(SeTickRate::TicksIn(4.0f / 60.0f) == 4);
+		CHECK(SeTickRate::TicksIn(0.5f) == 30);
+		SeTickRate::g_rate = 240;
+		CHECK(SeTickRate::TicksIn(4.0f / 60.0f) == 16);
+		CHECK(SeTickRate::TicksIn(0.5f) == 120);
+		CHECK(SeTickRate::TicksIn(0.0f) == 1);  // never rounded down to nothing
+		SeTickRate::g_rate = SeTickRate::kDefaultRate;
 	}
 
 	void TestBaseTickService()
@@ -922,9 +917,9 @@ namespace
 
 int main()
 {
-	TestIdentityAtBaseRate();
+	TestAsOriginalAt60();
 	TestRateAccessors();
-	TestCompounding();
+	TestSameAtAnyRate();
 	TestEdgeCases();
 	TestBaseTickService();
 	TestToneMapAdaptation();
