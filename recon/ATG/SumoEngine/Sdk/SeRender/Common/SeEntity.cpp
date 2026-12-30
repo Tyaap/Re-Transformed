@@ -22,7 +22,6 @@
 #include "SlAnimation/Common/SlAnimManager.h"
 #include "SlSkeleton/Common/SlSkeletonPose.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
-#include "SeAnimation/Common/SeAnimationSample.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlRender/Common/SlRenderCommand.h"
 #include "SeAnimation/Common/SeGraphNodeFlagForUpdate.h"
@@ -428,7 +427,7 @@ namespace
 
 		float* Matrices(unsigned int which) const { return m_pMemory + which * m_joints * 16; }
 		float* Floats(unsigned int which) const { return m_pMemory + 5 * m_joints * 16 + which * m_floats; }
-		float* Turns() const { return m_pMemory + 5 * m_joints * 16 + 5 * m_floats; }   // each joint's last turn (a quaternion)
+		float* Turns() const { return m_pMemory + 5 * m_joints * 16 + 5 * m_floats; }   // each joint's last turn (a quaternion) and move
 	};
 
 	struct PosePayload
@@ -470,6 +469,128 @@ namespace
 		}
 	}
 
+	// a 3x3 rotation (rows) as a quaternion, and back: the same convention both ways
+	void SeEntity_ToQuat(const float m[9], float q[4])
+	{
+		const float trace = m[0] + m[4] + m[8];
+		if (trace > 0.0f)
+		{
+			const float s = sqrtf(trace + 1.0f) * 2.0f;
+			q[3] = 0.25f * s;
+			q[0] = (m[5] - m[7]) / s;
+			q[1] = (m[6] - m[2]) / s;
+			q[2] = (m[1] - m[3]) / s;
+		}
+		else if (m[0] > m[4] && m[0] > m[8])
+		{
+			const float s = sqrtf(1.0f + m[0] - m[4] - m[8]) * 2.0f;
+			q[3] = (m[5] - m[7]) / s;
+			q[0] = 0.25f * s;
+			q[1] = (m[3] + m[1]) / s;
+			q[2] = (m[6] + m[2]) / s;
+		}
+		else if (m[4] > m[8])
+		{
+			const float s = sqrtf(1.0f + m[4] - m[0] - m[8]) * 2.0f;
+			q[3] = (m[6] - m[2]) / s;
+			q[0] = (m[3] + m[1]) / s;
+			q[1] = 0.25f * s;
+			q[2] = (m[7] + m[5]) / s;
+		}
+		else
+		{
+			const float s = sqrtf(1.0f + m[8] - m[0] - m[4]) * 2.0f;
+			q[3] = (m[1] - m[3]) / s;
+			q[0] = (m[6] + m[2]) / s;
+			q[1] = (m[7] + m[5]) / s;
+			q[2] = 0.25f * s;
+		}
+	}
+
+	void SeEntity_FromQuat(const float q[4], float m[9])
+	{
+		const float x = q[0], y = q[1], z = q[2], w = q[3];
+		m[0] = 1.0f - 2.0f * (y * y + z * z);
+		m[1] = 2.0f * (x * y + z * w);
+		m[2] = 2.0f * (x * z - y * w);
+		m[3] = 2.0f * (x * y - z * w);
+		m[4] = 1.0f - 2.0f * (x * x + z * z);
+		m[5] = 2.0f * (y * z + x * w);
+		m[6] = 2.0f * (x * z + y * w);
+		m[7] = 2.0f * (y * z - x * w);
+		m[8] = 1.0f - 2.0f * (x * x + y * y);
+	}
+
+	// Bone matrices blended (rows: three scaled axes, then the position): the rotation as a quaternion, the axis lengths and the
+	// position straight; a mirrored or degenerate matrix element by element.
+	// Blending the elements shrinks a part that turns far in a step (a spinning wheel), most midway: a flicker.
+	void SeEntity_BlendMatrices(float* out, const float* from, const float* to, unsigned int count, float f)
+	{
+		for (unsigned int j = 0; j < count; ++j, out += 16, from += 16, to += 16)
+		{
+			float ra[9], rb[9], sa[3], sb[3];
+			int plain = 0;
+			for (int r = 0; r < 3; ++r)
+			{
+				sa[r] = sqrtf(from[r * 4] * from[r * 4] + from[r * 4 + 1] * from[r * 4 + 1] + from[r * 4 + 2] * from[r * 4 + 2]);
+				sb[r] = sqrtf(to[r * 4] * to[r * 4] + to[r * 4 + 1] * to[r * 4 + 1] + to[r * 4 + 2] * to[r * 4 + 2]);
+				if (sa[r] < 1e-6f || sb[r] < 1e-6f)
+				{
+					plain = 1;
+					break;
+				}
+				for (int c = 0; c < 3; ++c)
+				{
+					ra[r * 3 + c] = from[r * 4 + c] / sa[r];
+					rb[r * 3 + c] = to[r * 4 + c] / sb[r];
+				}
+			}
+			if (plain == 0)
+			{
+				const float da = ra[0] * (ra[4] * ra[8] - ra[5] * ra[7]) - ra[1] * (ra[3] * ra[8] - ra[5] * ra[6]) + ra[2] * (ra[3] * ra[7] - ra[4] * ra[6]);
+				const float db = rb[0] * (rb[4] * rb[8] - rb[5] * rb[7]) - rb[1] * (rb[3] * rb[8] - rb[5] * rb[6]) + rb[2] * (rb[3] * rb[7] - rb[4] * rb[6]);
+				plain = da < 0.5f || db < 0.5f ? 1 : 0;
+			}
+			if (plain != 0)
+			{
+				for (int i = 0; i < 16; ++i)
+				{
+					out[i] = from[i] + (to[i] - from[i]) * f;
+				}
+				continue;
+			}
+			float qa[4], qb[4], q[4];
+			SeEntity_ToQuat(ra, qa);
+			SeEntity_ToQuat(rb, qb);
+			const float sign = qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] + qa[3] * qb[3] < 0.0f ? -1.0f : 1.0f;
+			float length = 0.0f;
+			for (int i = 0; i < 4; ++i)
+			{
+				q[i] = qa[i] + (qb[i] * sign - qa[i]) * f;
+				length += q[i] * q[i];
+			}
+			length = length > 1e-12f ? 1.0f / sqrtf(length) : 0.0f;
+			for (int i = 0; i < 4; ++i)
+			{
+				q[i] *= length;
+			}
+			float rm[9];
+			SeEntity_FromQuat(q, rm);
+			for (int r = 0; r < 3; ++r)
+			{
+				const float scale = sa[r] + (sb[r] - sa[r]) * f;
+				out[r * 4] = rm[r * 3] * scale;
+				out[r * 4 + 1] = rm[r * 3 + 1] * scale;
+				out[r * 4 + 2] = rm[r * 3 + 2] * scale;
+				out[r * 4 + 3] = from[r * 4 + 3] + (to[r * 4 + 3] - from[r * 4 + 3]) * f;
+			}
+			for (int i = 12; i < 16; ++i)
+			{
+				out[i] = from[i] + (to[i] - from[i]) * f;
+			}
+		}
+	}
+
 	// a bone matrix's rotation as a unit quaternion: 0 when an axis is degenerate or the matrix is mirrored
 	int SeEntity_JointQuat(const float* m, float q[4])
 	{
@@ -490,7 +611,7 @@ namespace
 		{
 			return 0;
 		}
-		SeAnimationSample::ToQuat(r, q);
+		SeEntity_ToQuat(r, q);
 		return 1;
 	}
 
@@ -505,17 +626,34 @@ namespace
 		d[3] = b[3] * aw - b[0] * ax - b[1] * ay - b[2] * az;
 	}
 
-	// A joint that turns over 90 degrees in one pose, out of step with its last turn, jumped: an animation
+	// a move in a tick this far, and out of step with the one before it, is a jump
+	const float kJointJump = 2.0f;
+
+	// A joint that moves over kJointJump, or turns over 90 degrees in one pose, out of step with its last turn, jumped: an animation
 	// looping back to a start that looks the same (a medal spinning half a turn), or a cut. Blending it would show
 	// the turn halfway for a frame (the medal edge-on and off its path: a flicker), so it shows the new pose at
 	// once, as the original did. A turn in step with the last (a fast spinning wheel) still blends. lastTurn
 	// (the joint's last turn over 10 degrees) becomes this one if it is over 10 degrees: the small turns a wheel
 	// makes on the ticks between its 60 Hz spins (steering, suspension) leave it.
-	int SeEntity_JointJumped(float lastTurn[4], const float* prev, const float* next)
+	// (lastTurn's fifth to seventh are the joint's last move: large scenery goes over kJointJump at every tick)
+	int SeEntity_JointJumped(float lastTurn[8], const float* prev, const float* next)
 	{
 		if (memcmp(prev, next, 16 * sizeof(float)) == 0)
 		{
 			return 0;
+		}
+		float move = 0.0f;
+		float change = 0.0f;
+		for (int i = 0; i < 3; ++i)
+		{
+			const float d = next[12 + i] - prev[12 + i];
+			move += d * d;
+			change += (d - lastTurn[4 + i]) * (d - lastTurn[4 + i]);
+			lastTurn[4 + i] = d;
+		}
+		if (move > kJointJump * kJointJump && change > 0.25f * move)
+		{
+			return 1;
 		}
 		float q1[4], q2[4], turn[4];
 		if (SeEntity_JointQuat(prev, q1) == 0 || SeEntity_JointQuat(next, q2) == 0)
@@ -562,16 +700,17 @@ namespace
 			SeEntity_BuryPose(track.m_pMemory);
 			track.m_joints = joints;
 			track.m_floats = floatCount;
-			track.m_pMemory = static_cast<float*>(_aligned_malloc(5 * (matrixBytes + floatBytes) + joints * 4 * sizeof(float), 16));
+			track.m_pMemory = static_cast<float*>(_aligned_malloc(5 * (matrixBytes + floatBytes) + joints * 8 * sizeof(float), 16));
 			memcpy(track.Matrices(0), bones, matrixBytes);
 			memcpy(track.Matrices(1), bones, matrixBytes);
 			memcpy(track.Floats(0), floats, floatBytes);
 			memcpy(track.Floats(1), floats, floatBytes);
 			for (unsigned int j = 0; j < joints; ++j)
 			{
-				float* const turn = track.Turns() + j * 4;
+				float* const turn = track.Turns() + j * 8;
 				turn[0] = turn[1] = turn[2] = 0.0f;
 				turn[3] = 1.0f;
+				turn[4] = turn[5] = turn[6] = turn[7] = 0.0f;
 			}
 			track.m_tick = SeTickRate::g_simTick;
 			track.m_slot = 0;
@@ -607,7 +746,7 @@ namespace
 		const float* const to = track.Matrices(track.m_newest);
 		for (unsigned int j = 0; j < track.m_joints; ++j)
 		{
-			if (SeEntity_JointJumped(track.Turns() + j * 4, from + j * 16, to + j * 16) != 0)
+			if (SeEntity_JointJumped(track.Turns() + j * 8, from + j * 16, to + j * 16) != 0)
 			{
 				memcpy(from + j * 16, to + j * 16, 16 * sizeof(float));
 			}
@@ -672,40 +811,15 @@ namespace
 			track.m_slot = (track.m_slot + 1) % 3;
 			float* const matrices = track.Matrices(2 + track.m_slot);
 			float* const floats = track.Floats(2 + track.m_slot);
-			// the pose at the frame's time, from the animator's streams; else the two ticks' poses blended
-			const float* sampledBones = 0;
-			const float* sampledFloats = 0;
-			int settled = 0;
-			int sampled = 0;
-			const SePtr<SeNodeBase> held(it->first->m_pAnimator);
-			if (held.Get() != 0)
-			{
-				SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(held.Get());
-				const SlSkeletonPose* const live = animator->m_pAnim;
-				if (live != 0 && live->m_jointCount == track.m_joints && ((live->m_floatCount + 3) & ~3u) == track.m_floats
-					&& SeAnimationSample::Evaluate(animator, tick, alpha, &sampledBones, &sampledFloats, &settled) != 0)
-				{
-					memcpy(matrices, sampledBones, track.m_joints * 16 * sizeof(float));
-					if (track.m_floats != 0)
-					{
-						memset(floats, 0, track.m_floats * sizeof(float));
-						memcpy(floats, sampledFloats, live->m_floatCount * sizeof(float));
-					}
-					sampled = 1;
-				}
-			}
-			if (sampled == 0)
-			{
-				SeAnimationSample::BlendMatrices(matrices, track.Matrices(track.m_newest ^ 1), track.Matrices(track.m_newest), track.m_joints, f);
-				SeEntity_Lerp(floats, track.Floats(track.m_newest ^ 1), track.Floats(track.m_newest), track.m_floats, f);
-				++SeTickRate::g_statPoseBlends;
-			}
+			SeEntity_BlendMatrices(matrices, track.Matrices(track.m_newest ^ 1), track.Matrices(track.m_newest), track.m_joints, f);
+			SeEntity_Lerp(floats, track.Floats(track.m_newest ^ 1), track.Floats(track.m_newest), track.m_floats, f);
+			++SeTickRate::g_statPoseBlends;
 			PosePayload* const payload = SeQueueMemberRenderCommand<SeInstanceEntityNode, PosePayload>(it->first, &SeInstanceEntityNode::OnUpdatePoseTask);
 			payload->m_pBoneMatrices = track.m_joints != 0 ? reinterpret_cast<SlSimdMath::SlMatrix4*>(matrices) : 0;
 			payload->m_pUserFloats = track.m_floats != 0 ? floats : 0;
 			RenderCommand_Submit(payload);
 			++SeTickRate::g_statBlendSends;
-			if (sampled != 0 ? settled != 0 : f >= 1.0f)
+			if (f >= 1.0f)
 			{
 				track.m_done = 1;
 			}
@@ -769,7 +883,6 @@ void SeInstanceEntityNode::OnUpdatedWorldMatrix()
 		pose = animator->m_pAnim;
 		floats = pose != 0 ? pose->m_pWorldFloats[pose->m_current] : 0;
 		SeEntity_RecordPose(this, pose, bones, floats);
-		SeAnimationSample::RecordOverrides(animator);
 	}
 	if (SeTickRate::g_tickLoop == 0)
 	{

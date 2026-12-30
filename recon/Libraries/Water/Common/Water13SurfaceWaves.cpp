@@ -43,7 +43,6 @@ Water13SurfaceWaves::Splash::Splash(const Water13SurfaceWaves::Definition& defin
 	SlSimdMath::SlVec::Zero().Store(m_time);
 	SlSimdMath::SlVec::Zero().Store(m_phase);
 	SlSimdMath::SlVec::Zero().Store(m_renderPhase);
-	SlSimdMath::SlVec::Zero().Store(m_renderPhaseSpeed);
 	OnUpdateDefinition(definition, 0.0f);
 }
 
@@ -80,7 +79,6 @@ namespace
 		Callback m_callback;
 		unsigned int m_reserved;
 		SlSimdMath::SlVector4 m_phase;
-		SlSimdMath::SlVector4 m_phaseSpeed;  // not in the original
 	};
 }
 
@@ -200,22 +198,19 @@ bool Water13SurfaceWaves::Splash::PreIntergrate(const SlSimdMath::SlVector4& ste
 	}
 	SlSimdMath::SplatX(Vec(m_time)).Store(m_phase);
 	(Vec(m_phaseSpeed) * m_phase).Store(m_phase);
-	// (not in the original: 64 bytes with the phase speeds)
-	const WaterTaskLock lock;
+	const WaterTaskLock lock;  // not in the original
 	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(sizeof(ClassWaterTaskHeader) + sizeof(SurfaceWavesUpdateTask)));
 	SurfaceWavesUpdateTask* const task = new (header + 1) SurfaceWavesUpdateTask(this);
 	header->m_dataOffset = offsetof(SurfaceWavesUpdateTask, m_phase);
 	header->m_size = sizeof(ClassWaterTaskHeader) + sizeof(SurfaceWavesUpdateTask);
 	Vec(m_phase).Store(task->m_phase);
-	Vec(m_phaseSpeed).Store(task->m_phaseSpeed);
 	return true;
 }
 
 // the render thread's copy of the phases (the task PreIntergrate sends)
 void Water13SurfaceWaves::Splash::OnUpdate(void* data)
 {
-	m_renderPhase = static_cast<const SlSimdMath::SlVector4*>(data)[0];
-	m_renderPhaseSpeed = static_cast<const SlSimdMath::SlVector4*>(data)[1];  // not in the original
+	m_renderPhase = *static_cast<const SlSimdMath::SlVector4*>(data);
 }
 
 // the height of the four waves at a point (the simulation's phases): each wave's sine, lifted to
@@ -249,9 +244,6 @@ float Water13SurfaceWaves::Splash::GetHeight(const SlSimdMath::SlVector4& point)
 void Water13SurfaceWaves::Splash::Apply(const Water13Renderable_Platform::SimulationJobData& job) const
 {
 	using namespace SlSimdMath;
-	// not in the original: the phases at the frame's time (the water thread's view, g_WaterSceneTask_StepBehind)
-	SlVector4 phase;
-	(SlVec(m_renderPhase) - SlVec(m_renderPhaseSpeed) * SlVec::Splat(g_WaterSceneTask_StepBehind)).Store(phase);
 	for (unsigned int i = 0; i < job.m_count; ++i)
 	{
 		const SlVec position(job.m_pPositions[i]);
@@ -262,7 +254,7 @@ void Water13SurfaceWaves::Splash::Apply(const Water13Renderable_Platform::Simula
 		(SlVec(m_heightScale) * y).Store(height);
 		SlVector4 angle;
 		((SlVec(m_directionSin) * SplatZ(position) + SlVec(m_directionCos) * SplatX(position)) * SlVec(m_frequency)
-			+ SlVec(phase)).Store(angle);
+			+ SlVec(m_renderPhase)).Store(angle);
 		SlVector4 sine;
 		SlVector4 cosine;
 		SlVector4_Fast_SetSinCos4(sine, cosine, angle);

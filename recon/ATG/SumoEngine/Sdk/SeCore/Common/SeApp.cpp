@@ -1870,7 +1870,7 @@ namespace
 		fprintf(test.m_pLog, "%.3f,%u,%u,%u,%u,%.5f,%.2f,%u,%u,%u\n", elapsed, test.m_frames, test.m_renderOnly, test.m_updates,
 			test.m_steps, test.m_simTime, test.m_maxFrame * 1000.0, SeTickRate::g_statBlendSends - test.m_blendSends,
 			SeTickRate::g_statTrackedNodes, SeTickRate::g_statRace);
-		fprintf(test.m_pLog, "# poses %.3f sampled %u blended %u ms %.1f\n", elapsed, SeTickRate::g_statPoseSamples, SeTickRate::g_statPoseBlends,
+		fprintf(test.m_pLog, "# poses %.3f blended %u ms %.1f\n", elapsed, SeTickRate::g_statPoseBlends,
 			SeTickRate::g_statPoseSeconds * 1000.0);
 		if (SlFrameProfile_Active() != 0)
 		{

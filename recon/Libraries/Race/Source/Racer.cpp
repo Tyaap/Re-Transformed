@@ -4182,7 +4182,7 @@ void Racer::DelayedTeleportSettings::Update(float dt)
 		else
 		{
 			m_state = kState_None;
-			RaceHandler::m_pWorld->m_pEffectsManager->SetScreenPortalValue(m_pRacer, 0.0f, 0.0f);
+			RaceHandler::m_pWorld->m_pEffectsManager->SetScreenPortalValue(m_pRacer, 0.0f);
 		}
 	}
 	else
@@ -4196,9 +4196,7 @@ void Racer::DelayedTeleportSettings::Update(float dt)
 		{
 			m_fade = m_timer + m_timer;
 		}
-		// (not in the original: with the fade's rate, 2 a second up as it fades out, down as it fades in, so the frame
-		// draws it at its time)
-		RaceHandler::m_pWorld->m_pEffectsManager->SetScreenPortalValue(m_pRacer, m_fade, state == kState_FadeOut ? 2.0f : -2.0f);
+		RaceHandler::m_pWorld->m_pEffectsManager->SetScreenPortalValue(m_pRacer, m_fade);
 	}
 	m_timer = m_timer - dt;
 }
@@ -5164,7 +5162,7 @@ void Racer::InitialiseRacerServices(bool replay)
 	m_hitTimer1 = 3.4028235e37f;
 	if (m_teleportSettings.m_state != Racer::DelayedTeleportSettings::kState_None)
 	{
-		RaceHandler::m_pWorld->m_pEffectsManager->SetScreenPortalValue(m_teleportSettings.m_pRacer, 0.0f, 0.0f);
+		RaceHandler::m_pWorld->m_pEffectsManager->SetScreenPortalValue(m_teleportSettings.m_pRacer, 0.0f);
 	}
 	m_teleportSettings.m_state = Racer::DelayedTeleportSettings::kState_None;
 	m_stateMachine.m_pOwnerObject = this;

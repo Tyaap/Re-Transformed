@@ -108,9 +108,7 @@ void BoatShadowRenderable::Render(SlRenderContext& context, unsigned int)
 	// not in the original: the quad is laid at the update's boat and water; each corner is drawn moved on by its own
 	// move between the last two updates, by how far the frame is past the last. The move goes into the corners
 	// themselves: the shadow's shader takes them as world positions and ignores the world matrix
-	const float offset = SeTickRate::FrameOffsetSince(m_lastTick);
-	const float shift = m_moveTicks != 0
-		? SeTickRate::ClampFrameOffset(offset) * static_cast<float>(SeTickRate::g_rate) / static_cast<float>(m_moveTicks) : 0.0f;
+	const float shift = SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSince(m_lastTick)) * static_cast<float>(SeTickRate::g_rate);
 	if (m_written == 0 || m_writtenShift != shift)
 	{
 		using SlSimdMath::SlVec;
@@ -227,8 +225,7 @@ void BoatShadow::OnUpdate(SlRenderContext&, void* payload)
 	{
 		using SlSimdMath::SlVec;
 		BoatShadowRenderable* const renderable = m_pRenderable.Get();
-		const unsigned int ticks = update->m_tick - renderable->m_lastTick;
-		bool measured = renderable->m_hasCorners != 0 && update->m_follows != 0 && ticks != 0;
+		bool measured = renderable->m_hasCorners != 0 && update->m_follows != 0 && update->m_tick - renderable->m_lastTick == 1;
 		for (unsigned int i = 0; i < 4; ++i)
 		{
 			const SlVec move = SlVec(update->m_corners[i]) - SlVec(renderable->m_corners[i]);
@@ -236,7 +233,10 @@ void BoatShadow::OnUpdate(SlRenderContext&, void* payload)
 			move.Store(renderable->m_cornerMoves[i]);
 			renderable->m_corners[i] = update->m_corners[i];
 		}
-		renderable->m_moveTicks = measured ? ticks : 0u;
+		for (unsigned int i = 0; i < 4 && !measured; ++i)
+		{
+			SlVec::Zero().Store(renderable->m_cornerMoves[i]);
+		}
 		renderable->m_lastTick = update->m_tick;
 		renderable->m_hasCorners = 1;
 		renderable->m_written = 0;
@@ -277,7 +277,7 @@ void BoatShadowRenderable::OnDestroyStaticData(SlRenderContext&, void*)
 
 // The renderable.
 BoatShadowRenderable::BoatShadowRenderable()
-	: m_passFlags(4), m_buffer(0), m_hasCorners(0), m_lastTick(0), m_moveTicks(0), m_written(0), m_writtenShift(0.0f)
+	: m_passFlags(4), m_buffer(0), m_hasCorners(0), m_lastTick(0), m_written(0), m_writtenShift(0.0f)
 {
 	for (unsigned int i = 0; i < 4; ++i)
 	{

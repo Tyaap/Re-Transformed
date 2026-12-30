@@ -401,7 +401,7 @@ SeLightManager::~SeLightManager()
 
 // Not in the original: uncapped frames blend the lights that changed (Plan A, as SeEntity.cpp blends entities). Each
 // light keeps its last two sends (world and light data) and the ticks they were made in; a display frame between them
-// is given the blend, so a moving spotlight or a pulsing light no longer steps at 60 Hz. Any thread (SeInterpolation::TableGuard).
+// is given the world blended (the light data as the newest tick left it). Any thread (SeInterpolation::TableGuard).
 namespace
 {
 	struct SeLightBlend
@@ -478,10 +478,6 @@ namespace
 		}
 	}
 
-	float SeLight_Lerp(float a, float b, float f)
-	{
-		return a + (b - a) * f;
-	}
 }
 
 // any graph node: a no-op unless it is a light that changed; its blend ends, and its changes in this tick and the next are
@@ -517,7 +513,7 @@ void SeLight_InterpolateRenderFrame(unsigned int tick, float alpha)
 		LightTaskData task;
 		task.m_4 = 0;
 		task.m_0 = 0;
-		// the world and the light data blend apart: a light that stays put still fades its colour and intensity
+		// (the colour and the other light data are the newest tick's)
 		if (f >= 1.0f || SeInterpolation::BlendWorld(blend.m_prevWorld, blend.m_currWorld, f, task.m_world) == SeInterpolation::BlendResult_Snapped)
 		{
 			memcpy(task.m_world, blend.m_currWorld, sizeof(task.m_world));
@@ -527,19 +523,6 @@ void SeLight_InterpolateRenderFrame(unsigned int tick, float alpha)
 		else
 		{
 			task.m_data = blend.m_curr;
-			task.m_data.m_intensity = SeLight_Lerp(blend.m_prev.m_intensity, blend.m_curr.m_intensity, f);
-			task.m_data.m_range = SeLight_Lerp(blend.m_prev.m_range, blend.m_curr.m_range, f);
-			task.m_data.m_falloff = SeLight_Lerp(blend.m_prev.m_falloff, blend.m_curr.m_falloff, f);
-			float* const colour = reinterpret_cast<float*>(&task.m_data.m_colour);
-			const float* const from = reinterpret_cast<const float*>(&blend.m_prev.m_colour);
-			const float* const to = reinterpret_cast<const float*>(&blend.m_curr.m_colour);
-			for (int i = 0; i < 4; ++i)
-			{
-				colour[i] = SeLight_Lerp(from[i], to[i], f);
-			}
-			task.m_data.m_innerAngle = SeLight_Lerp(blend.m_prev.m_innerAngle, blend.m_curr.m_innerAngle, f);
-			task.m_data.m_outerAngle = SeLight_Lerp(blend.m_prev.m_outerAngle, blend.m_curr.m_outerAngle, f);
-			task.m_data.m_attenuation = SeLight_Lerp(blend.m_prev.m_attenuation, blend.m_curr.m_attenuation, f);
 		}
 		SlRenderer::AddRenderTask(node, &SeInstanceLightNode::UpdateTask, &task, sizeof(task));
 		++SeTickRate::g_statBlendSends;

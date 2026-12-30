@@ -91,23 +91,7 @@ public:
 	SlResPtr<SlPrimitive> m_pQuad; // +0x114
 	SlSceneRef<SlSecondPassTask> m_pSecondPass; // +0x118
 	SlSceneRef<SlSceneTonalBloomColourGradingTask> m_toneMappingTask; // +0x11C
-	// Not in the original (render thread, uncapped; on the task, as the node keeps the original's size): the owner's
-	// alpha moves on at this rate (a second), so the frame draws it at its time (ScreenPortalSgNode::SetMaterial)
-	float m_renderAlphaRate;
-	unsigned int m_renderTick; // the update's tick (SeTickRate::FrameOffsetSince)
 };
-
-// Not in the original: what the update sends the render thread (UpdateEnableTask): the parameters and the alpha's rate
-struct ScreenPortalUpdate
-{
-	ScreenPortalParams m_params;
-	float m_alphaRate;
-	unsigned int m_tick; // SeTickRate::g_simTick
-};
-
-// Not in the original (main thread): the rate (a second) the portal's alpha moves at, set with the alpha (the teleport
-// fade, GameEffectsManager::SetScreenPortalValue); kept beside the node, which keeps the original's size
-void ScreenPortal_SetAlphaRate(const ScreenPortalSgNode* node, float rate);
 
 #include "ScreenPortalParams.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
