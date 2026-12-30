@@ -738,8 +738,14 @@ void WeaponCamera::OnUpdate()
 				SlSimdMath::SlMat(target).Store(m_lastWeaponMatrix);
 			}
 			SlSimdMath::SlMatrix4 blended;
-			SlSimdMath::SlMat(BlendMatrices(target, m_lastWeaponMatrix, blended,
-				SeTickRate::Kept(kWeaponMatrixRate, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime))).Store(m_lastWeaponMatrix);
+			const float dt = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+			SlSimdMath::SlMat(BlendMatrices(target, m_lastWeaponMatrix, blended, SeTickRate::Kept(kWeaponMatrixRate, dt))).Store(m_lastWeaponMatrix);
+			// (the blend shortens the up by the forward's length squared; by the time here, not once a tick)
+			const float shortened = SlSimdMath::LengthSq3(SlSimdMath::SlVec(blended.row[2])).X();
+			if (shortened > 0.0f)
+			{
+				(SlSimdMath::SlVec::Splat(powf(shortened, 60.0f * dt - 1.0f)) * SlSimdMath::SlVec(blended.row[1])).Store(m_lastWeaponMatrix.row[1]);
+			}
 			m_lastWeaponMatrix.row[3] = target.row[3];
 			const WeaponObject* const weapon = m_pObject;
 			const int weaponType = GetRealWeaponType(weapon);

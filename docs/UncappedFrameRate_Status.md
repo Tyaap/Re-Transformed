@@ -692,11 +692,12 @@ Blowfish fired by the first car seemed to live longer at 240 Hz: with a car ahea
 
 - The turn in the air by the stick (`CarInAir::ApplyAfterTouch`, on for the cars) added its whole rate to the spin at
   every step, four times as often at 240 Hz as at 60, against a stabiliser that already went by the time. It adds the
-  step's part now, as large against the whole as the stabiliser's part of its share. In a small simulation with made-up
-  settings the turn after a second is 1.226 rad at 240 Hz against the original's 1.242 (1.437 before).
+  step's part now, as large against the whole as the stabiliser's part of its share. Measured in a race with
+  the stick held (about 20 flights each), the turn after 0.25 s is 0.029 rad at 240 Hz against 0.032 at 60 (0.086 before).
 - The DeRez mines went up to 3 m an update towards their places: 180 m/s now, at any rate.
 - The weapon camera's follow (0.9 kept an update), the Billy Hatcher camera's two eases and the egg's growth, and the
-  spin of an animated part go by the time.
+  spin of an animated part go by the time. The weapon camera's blend also shortens its up at every step, by the forward's
+  length squared: by the time as well, or the camera sits lower in a turn the shorter the ticks.
 
 DeRez, Billy Hatcher and the weapon camera were built but not seen running.
 
