@@ -341,12 +341,13 @@ unsigned int RacerCollisionResponseVehicleVehicle::Process(SlCollisionPoint* poi
 		}
 		float amount = excess < k_MAX_MUL ? k_MAX_MUL : (cap < excess ? cap : excess);
 		// A shove is a change of speed: kPushSeconds of the force, given in one tick. While the cars stay in contact the next
-		// one follows when that time is up (not in the original, whose update was that long).
+		// one follows when that time is up (not in the original, whose update was that long). Each point of a contact shoves,
+		// as in the original, so the shoves of one tick all count.
 		const int low = racerA->m_index < racerB->m_index ? racerA->m_index : racerB->m_index;
 		const int high = racerA->m_index < racerB->m_index ? racerB->m_index : racerA->m_index;
 		unsigned int& lastShove = g_VehicleVehicle_shoveTick[low][high];
-		const float sinceShove = static_cast<float>(SeTickRate::g_simTick - lastShove) * SeTickRate::Dt();
-		if (sinceShove > kPushSeconds * 0.99f)
+		const unsigned int ticks = SeTickRate::g_simTick - lastShove;
+		if (ticks == 0 || static_cast<float>(ticks) * SeTickRate::Dt() > kPushSeconds * 0.99f)
 		{
 			lastShove = SeTickRate::g_simTick;
 			amount *= kPushSeconds / SeTickRate::Dt();

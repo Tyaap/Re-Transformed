@@ -1531,7 +1531,8 @@ void WeaponObject_Rocket::MoveAboveGround(float dt)
 		GetTrackUp(&down);
 		down = Normalise3(SlVec(down));
 		SlVector4& position = m_pWeaponObject->m_position;
-		(SlVec(position) - SlVec::Splat(m_fallSpeed) * SlVec(down)).Store(position);
+		// (the fall speed is the original's drop at each of its 60 updates a second)
+		(SlVec(position) - SlVec::Splat(m_fallSpeed * 60.0f * dt) * SlVec(down)).Store(position);
 		hover = false;
 	}
 	if (hover)

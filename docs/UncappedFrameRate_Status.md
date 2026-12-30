@@ -256,8 +256,8 @@ they go by the time alone ("No update's length left in the formulas" below).
   stable to 30 fps at the default stiffnesses.
 - The vehicle's moving parts (wheels rolled, steered and set on their rays, props, rudders, wing flaps, thrusters)
   follow every physics step (`Racer::OnPostIntegrate`), so the display blend moves them smoothly; their blends use
-  the step's share (`VehicleModel_Blend`). The skid marks and the plane near miss stay at 60 Hz. While physics is
-  stopped, all stay in `Racer::Update`.
+  the step's share (`VehicleModel_Blend`). The skid marks and the plane near miss stayed at 60 Hz then; both run
+  at every tick now. While physics is stopped, all stay in `Racer::Update`.
 - The camera, weapons, traffic and game-type objects stay per step: the display records moved nodes and the camera on
   every tick, so anything moved at 60 Hz would step against 240 Hz cars.
 
@@ -627,8 +627,11 @@ A last scan, for counts written as `x = x - 1`, moves made through a local varia
   rounding leaves of a unit vector's length (0.0002 on average, at most 0.001), so the boat turned 0.7 degrees a second
   more at 60 Hz (at most 3.4) and 2.7 more at 240 (at most 13.4). It is now taken over 1/60 s at any rate.
 
-A round after that read every division by the step, direct change of a speed, sum with no time in it, chance drawn in an
-update, count of updates and flag that lasts one update, and found nothing more.
+- A rocket with nothing under it (arena races, or a setup with gravity) moved by its fall speed at every tick, so it fell
+  four times as far in the same time at 240 Hz. The fall speed is the original's drop an update, now 60 a second.
+
+Rereading all the changes against the code before them found one regression, in the shove between two cars: with several
+contact points in a tick only the first shoved, where in the original each does. The shoves of one tick now all count.
 
 What still needs 60 Hz or an update's phase, and why:
 

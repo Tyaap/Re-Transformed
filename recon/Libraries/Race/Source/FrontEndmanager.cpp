@@ -418,9 +418,9 @@ void FrontEndManager::OnUpdate()
 			break;
 		}
 		m_tracker.Update(pad);
-		// (not in the original: in the units of the screens' 16:9 area)
 		// (not in the original, whose swipe speeds were a move an update: a second's)
 		const float updateTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime > 0.0f ? SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime : SeTickRate::Dt();
+		// (not in the original: in the units of the screens' 16:9 area)
 		float x = m_tracker.m_x / kTouchScale;
 		float y = m_tracker.m_y / kTouchScale;
 		SiffScreenFit::PointFromScreen(&x, &y);
