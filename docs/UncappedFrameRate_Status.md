@@ -623,6 +623,12 @@ A last scan, for counts written as `x = x - 1`, moves made through a local varia
 - Two waits counted updates: the fade at a race's end (4) and the plane near miss (2). They are 4/60 and 2/60 s.
 - The rolling road that measures a car's setup steps by 1/60 s whatever the tick, but its differential, traction control and
   weight transfer took the tick's length. They are now given the step's.
+- The boat drift added the angle between a direction and itself, divided by the step, to its turn. The angle is only what
+  rounding leaves of a unit vector's length (0.0002 on average, at most 0.001), so the boat turned 0.7 degrees a second
+  more at 60 Hz (at most 3.4) and 2.7 more at 240 (at most 13.4). It is now taken over 1/60 s at any rate.
+
+A round after that read every division by the step, direct change of a speed, sum with no time in it, chance drawn in an
+update, count of updates and flag that lasts one update, and found nothing more.
 
 What still needs 60 Hz or an update's phase, and why:
 

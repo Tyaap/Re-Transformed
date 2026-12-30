@@ -354,7 +354,10 @@ void BoatDrift::UpdateVelocity(float dt)
 		directionSq = 1.0f;
 	}
 	const float shortfall = m_slideAngle - fabs(angle);
-	const float turnRate = acos(directionSq) / dt;
+	// not in the original, which divided by dt: the direction is a unit vector, so the angle is only what rounding leaves of
+	// its length (up to 0.001), and by a shorter step it turned the boat more. In 1/60 s at any rate, as the original's step
+	const float kTurnsPerSecond = 60.0f;
+	const float turnRate = acos(directionSq) * kTurnsPerSecond;
 	const float correction = turnRate + shortfall + fabs(radians);
 	m_lastCorrection = correction;
 
