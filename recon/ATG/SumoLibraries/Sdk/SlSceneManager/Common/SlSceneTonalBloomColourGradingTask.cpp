@@ -2,6 +2,7 @@
 #include "SlRender/PcDx9/SlDisplayWatch.h"
 #include <d3dcompiler.h>
 #include "SlRender/Common/SlConstantBuffer.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlResPtr.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneTonalBloomColourGradingTask.h"
@@ -435,6 +436,11 @@ namespace
 	// a dark wall shows steps. These are the post material's passes 6 and 7 (7: with motion blur) as they are, from the
 	// same constants and textures, with the rounding up or down spread over the pixels in a fixed pattern (interleaved
 	// gradient noise) so that their average is the exact colour. Pure black and white stay as they are.
+	// The motion blur mixes in the last frame, itself blurred, read a little towards the edges (three samples). The original
+	// did so by a fixed share (75% at full strength) and distance at each frame, so its trail got shorter the higher the
+	// frame rate. Here both follow the frame's time (blur.z, in 1/60 s): the distance in proportion, and a share that keeps
+	// the trail's mean age, share / (1 - share) frames, the same time. At 60 frames a second they are the original's. blur.w:
+	// 0 when the last frame was not blurred and left no history. The history is not dithered: the noise would build up in it.
 	IDirect3DPixelShader9* g_SlComposite_programs[2] = { 0, 0 };
 	int g_SlComposite_broken = 0;
 
@@ -478,9 +484,12 @@ namespace
 			"	float4 c = Tone(uv);\n"
 			"	float2 to = 0.5 - at;\n"
 			"	float amount = saturate(length(to) * blur.x);\n"
-			"	to *= blur.y;\n"
-			"	float4 sum = c + tex2D(last, at - 0.01 * to) + tex2D(last, at - 0.02 * to) + tex2D(last, at - 0.03 * to);\n"
-			"	o0 = o1 = Dither(lerp(c, sum * 0.25, amount), pixel);\n"
+			"	to *= blur.y * blur.z;\n"
+			"	float4 past = (tex2D(last, at - 0.01 * to) + tex2D(last, at - 0.02 * to) + tex2D(last, at - 0.03 * to)) / 3;\n"
+			"	float share = 0.75 * amount;\n"
+			"	share = blur.w * share / (share + blur.z * (1 - share));\n"
+			"	o1 = share > 0 ? lerp(c, saturate(past), share) : c;\n"
+			"	o0 = Dither(o1, pixel);\n"
 			"}\n"
 			"#else\n"
 			"float4 main(float2 uv : TEXCOORD0, float2 pixel : VPOS) : COLOR0\n"
@@ -990,9 +999,13 @@ void SlSceneTonalBloomColourGradingTask::SetTargets(SlRenderContext& context, co
 		creation[i].m_height = source->m_height;
 		creation[i].m_format = 1;
 	}
+	// not in the original (8 bits a colour): the small steps to the new picture at a high frame rate are not rounded away
+	creation[0].m_format = s_dither != 0 ? SlTextureFormat_A16B16G16R16F : 1;
+	creation[1].m_format = creation[0].m_format;
 	SlSceneTaskHelper_Platform::CreateRenderTargets(context, 2, creation, made, 0);
 	m_history[0] = made[0];
 	m_history[1] = made[1];
+	m_historyDrawn = 0;
 	SlSceneTaskHelper_Platform::CreateRenderTargets(context, 1, &creation[2], made, 0);
 	m_composite[0] = made[0];
 	m_output = output;
@@ -1711,13 +1724,23 @@ void SlSceneTonalBloomColourGradingTask::FinalCompositeWithMotionBlur(SlRenderCo
 	constants[197] = m_motionBlurParams[1];
 	constants[198] = m_motionBlurParams[2] * 0.5f;
 	constants[199] = m_motionBlurParams[3];
+	if (s_dither != 0)
+	{
+		// not in the original: the frame's time for the blur (SlComposite_Get); the original's pass reads neither
+		const float kLeast = 0.01f;
+		const float n = SeTickRate::NForDt(SeTickRate::g_renderFrameDt);
+		constants[198] = n > kLeast ? n : kLeast;
+		constants[199] = m_historyDrawn != 0 ? 1.0f : 0.0f;
+	}
 	constants[16] = 0.0f;
 	constants[17] = 0.0f;
 	m_post.Get()->UnlockConstants(0);
 	{
+		// not in the original (point): at a high frame rate the samples lie less than a pixel apart
+		const SlTextureFilter filter = s_dither != 0 ? SlTextureFilter_Linear : SlTextureFilter_Point;
 		SlSamplerState sampler;
-		sampler.SetMinFilter(SlTextureFilter_Point);
-		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMinFilter(filter);
+		sampler.SetMagFilter(filter);
 		sampler.SetMipFilter(SlTextureFilter_Point);
 		sampler.SetAddressU(SlTextureAddress_Clamp);
 		sampler.SetAddressV(SlTextureAddress_Clamp);
@@ -1931,9 +1954,11 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 			FinalCompositeWithMotionBlur(context, scene, m_bloom[1], m_luminance, m_key);
 			m_renderTarget.m_colour[1].m_texture = TexturePtr();
 			m_renderTarget.m_colour[1].m_flags = 0;
+			m_historyDrawn = 1;
 		}
 		else
 		{
+			m_historyDrawn = 0;
 			m_renderTarget.m_colour[0].m_texture = m_output;
 			m_renderTarget.m_colour[0].m_flags = 2;
 			m_renderTarget.m_colour[1].m_texture = TexturePtr();
@@ -2253,4 +2278,5 @@ void SlSceneTonalBloomColourGradingTask::Init(SlRenderContext& context, const Te
 	m_viewport.m_scissorWidth = static_cast<unsigned short>(width);
 	m_viewport.m_scissorHeight = static_cast<unsigned short>(height);
 	m_motionBlur = 0;
+	m_historyDrawn = 0;
 }

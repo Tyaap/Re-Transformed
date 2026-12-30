@@ -573,6 +573,19 @@ turning wheels (5.22), wing flaps, rudders and thrusters. The constants are -60 
 update, so they go as fast as it did; the vehicle data's speeds are converted as they are read (`RatePerSecond`,
 `GameDatabase.cpp`). The vapour trail's spiral turns 24 and grows 1.2 a second, over the time between its points.
 
+### Motion blur by the frame's time, and four steps an update (2026-12-30)
+
+The motion blur mixes in the last frame, itself blurred. The original kept a fixed share of it at each frame (75 % at full
+strength), so its trail got shorter the higher the frame rate: a mean age of 100 ms at 30 frames a second, 50 at 60, 13 at
+240. The share and the distance of its three samples now follow the frame's time (`SlComposite_Get`): the mean age is 50 ms
+at every rate, and at 60 frames a second the numbers are the original's. The history has 16 bits a colour, since at
+a high frame rate the steps to the new picture are too small for 8, and is read with linear filtering, since the samples lie
+less than a pixel apart. The blur's first frame after a pause in it uses no history. `SART_DITHER=0` still gives the original's pass.
+
+A scan for other steps by the frame or update found none by the frame, and four by the update, which ran four times too fast at
+240 Hz: the pilot aid's stick steps and flight path size (`NovicePilotsAid`), the point the pursuit end and versus intro cameras
+aim from, and the DeRez line's velocity (metres a 60 Hz update) and turning. They take a tick's share now.
+
 ### Where the tick rate is decided (2026-12-15)
 
 Every manager runs at every tick. The parts that keep to the 60 Hz tick gate themselves inside, at the part that

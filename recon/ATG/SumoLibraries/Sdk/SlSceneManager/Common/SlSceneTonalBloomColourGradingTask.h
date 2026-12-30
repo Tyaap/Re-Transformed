@@ -136,4 +136,5 @@ public:
 	SlResPtr<SlTexture> m_screenScene;
 	SlResPtr<SlTexture> m_solidScene;  // the scene before smoke, trails, water and the like (SeWindowNode's copy), or 0
 	SlResPtr<SlTexture> m_picture;     // a scene of another size without an upscaler: the finished picture, before it is made the screen's size
+	unsigned int m_historyDrawn;       // the last frame was motion blurred, so the history holds it
 };
