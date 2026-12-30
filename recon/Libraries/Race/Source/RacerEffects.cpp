@@ -47,8 +47,9 @@ namespace
 {
 	const float kStuntEffectTime = 0.1f;
 	const double kBlurTopSpeedScale = 1.25;
-	const float kBlurRise = 0.1f;
-	const float kBlurFall = 0.01f;
+	// the blur's approach to the speed's, a second (the original's 0.1 and 0.01 of the way an update, 60 a second)
+	const float kBlurRise = 6.3216f;
+	const float kBlurFall = 0.60302f;
 	const float kBlurThreshold = 0.01f;
 
 	const char* const kNoTransformEffect = "(none)";
@@ -418,8 +419,7 @@ void RacerEffects::UpdateEffects(float dt)
 	}
 	const float target = speed / blurSpeed;
 	float* const blur = &m_blurColour[0];
-	// not in the original: the blend per 60 Hz tick, for a tick dt long (SeTickRate::Fraction)
-	const float rate = SeTickRate::Fraction(blur[0] < target ? kBlurRise : kBlurFall, SeTickRate::NForDt(dt));
+	const float rate = SeTickRate::FractionPerSecond(blur[0] < target ? kBlurRise : kBlurFall, dt);
 	const float value = target * rate + (1.0f - rate) * blur[0];
 	blur[0] = value;
 	blur[1] = value;

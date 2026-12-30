@@ -343,10 +343,11 @@ void SeInstanceNodeVapourTrail::OnUpdatedWorldMatrixTask(SlRenderContext&, void*
 
 // with a spiral offset set, the point moves by the offset turned (by the spiral angle, about the
 // direction) into the frame of the direction of travel (right = direction x up, then up again), times the spiral
-// scale. The angle then turns on by the speed and the scale grows by 0.02, up to 2 (each 60 Hz tick: a tick's part of
-// them, a point being laid at every tick).
-void SeInstanceNodeVapourTrail::AddSpiral(SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& direction)
+// scale. The angle then turns on by the speed and the scale grows, up to 2, over the time since the last point (not in
+// the original, which laid 60 points a second and moved them by a point's amounts).
+void SeInstanceNodeVapourTrail::AddSpiral(SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& direction, float seconds)
 {
+	const float kSpiralGrowth = 1.2f;  // a second (the original's 0.02 a point)
 	using namespace SlSimdMath;
 	if (LengthSq3(SlVec(m_spiralOffset)).X() < 0.01f)
 	{
@@ -361,8 +362,8 @@ void SeInstanceNodeVapourTrail::AddSpiral(SlSimdMath::SlVector4& position, const
 	const SlMat frame = Multiply(spin, SlMat(right, up, forward, SlVec(cWAxis)));
 	const SlVec offset = TransformPoint(SlVec(m_spiralOffset), frame) * m_spiralScale;
 	SetW(offset + SlVec(position), SlVec(cOne)).Store(position);
-	m_spiralAngle += SeTickRate::PerTick(m_spiralSpeed, SeTickRate::N());
-	float scale = m_spiralScale + SeTickRate::PerTick(0.02f, SeTickRate::N());
+	m_spiralAngle += m_spiralSpeed * seconds;
+	float scale = m_spiralScale + kSpiralGrowth * seconds;
 	m_spiralScale = scale;
 	if (scale < 0.0f)
 	{
@@ -880,7 +881,7 @@ SeInstanceNodeVapourTrail::SeInstanceNodeVapourTrail()
 	m_writeBuffer = 0;
 	m_buffer = 1;  // (the original's 0: VapourTrailHandOver)
 	m_bufferTick = 0;  // not in the original
-	m_spiralSpeed = 0.4f;
+	m_spiralSpeed = 24.0f;  // a second (the original's 0.4 a point)
 	m_emitting = 0;
 	m_unknown184 = 0;
 	m_spiralScale = 0.0f;
@@ -1063,7 +1064,7 @@ void SeInstanceNodeVapourTrail::OnPostUpdate()
 				{
 					alpha = 0.0f;
 				}
-				AddSpiral(point, step);
+				AddSpiral(point, step, since);
 			}
 			if (distance < 0.0001f)
 			{

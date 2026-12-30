@@ -4,6 +4,7 @@
 #include "SeCore/Common/SeFrameScheduler.h"
 #include "SeCore/Common/SeInterpolation.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
+#include "Libraries/Race/Source/ScreenSplashWaterStep.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -200,6 +201,123 @@ namespace
 				CHECK(Near(remaining, exp(-static_cast<double>(speeds[i])), 1e-4));
 				CHECK(Near(remaining, original, 5e-3));
 			}
+		}
+	}
+
+	// the easings whose rates are a second (the motion blur, the drift spray, the wheels' turn): over 1/60 s each goes the
+	// share the original's update went
+	void TestRatesPerSecond()
+	{
+		const float rates[] = { 6.3216f, 0.60302f, 3.0776f, 5.2207f };
+		const float shares[] = { 0.1f, 0.01f, 0.05f, 5.0f / 60.0f };
+		for (unsigned int i = 0; i < sizeof(rates) / sizeof(rates[0]); ++i)
+		{
+			CHECK(Near(SeTickRate::FractionPerSecond(rates[i], 1.0f / 60.0f), shares[i], 2e-6));
+		}
+		// the vehicle data's rates, converted as they are read
+		const float data[] = { 0.0f, 1.0f, 5.0f, 10.0f, 30.0f };
+		for (unsigned int i = 0; i < sizeof(data) / sizeof(data[0]); ++i)
+		{
+			CHECK(Near(SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(data[i]), 1.0f / 60.0f), data[i] / 60.0f, 1e-6));
+		}
+		CHECK(SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(60.0f), 1.0f / 240.0f) > 0.9999f);
+	}
+
+	// ---------------------------------------------------------------- ScreenSplashWaterStep
+
+	// the original's update of a water splash, 60 a second (ScreenSplashSgNode::OnUpdate)
+	void OriginalSplashUpdate(ScreenSplashWater& w, float animTime, const float* scrollAnUpdate, const float* tile)
+	{
+		switch (w.m_phase)
+		{
+		case ScreenSplashWater::kForcedIn:
+		case ScreenSplashWater::kIn:
+			w.m_tint = w.m_phase == ScreenSplashWater::kForcedIn ? 1.0f : 0.0f;
+			if (w.m_alpha >= 1.0f)
+			{
+				w.m_alpha = 1.0f;
+				w.m_phase = ScreenSplashWater::kHold;
+			}
+			else
+			{
+				w.m_alpha += 0.3f;
+			}
+			break;
+		case ScreenSplashWater::kHold:
+			w.m_tint -= 0.06f;
+			w.m_clock += 1.0f / 60.0f;
+			w.m_phase = animTime < w.m_clock ? ScreenSplashWater::kOut : ScreenSplashWater::kHold;
+			break;
+		case ScreenSplashWater::kOut:
+			w.m_alpha -= 0.02f;
+			w.m_tint -= 0.06f;
+			if (w.m_alpha < 0.0f)
+			{
+				w.m_phase = ScreenSplashWater::kOff;
+				w.m_alpha = 0.0f;
+			}
+			break;
+		}
+		w.m_tint = w.m_tint < 0.0f ? 0.0f : w.m_tint;
+		const float speed = (animTime - w.m_clock) / animTime + 0.1f;
+		for (int i = 0; i < 3; ++i)
+		{
+			w.m_scroll[i] -= speed * scrollAnUpdate[i];
+			w.m_scroll[i] = w.m_scroll[i] < 0.0f ? 1.0f / tile[i] : w.m_scroll[i];
+		}
+	}
+
+	void TestScreenSplash()
+	{
+		const float animTime = 2.0f;
+		// (starts far from a wrap, so that the scrolls compare)
+		const float scrollAnUpdate[3] = { 0.002f, 0.003f, 0.001f };
+		const float scrollSpeed[3] = { 0.12f, 0.18f, 0.06f };
+		const float tile[3] = { 0.5f, 0.75f, 1.25f };
+		const unsigned int fps[] = { 30, 60, 144, 240, 500 };
+		for (int forced = 0; forced < 2; ++forced)
+		{
+			const ScreenSplashWater start = { forced != 0 ? ScreenSplashWater::kForcedIn : ScreenSplashWater::kIn, 0.0f, 0.0f,
+				{ 1.0f, 1.0f, 1.0f }, 0.0f };
+			for (float seconds = 0.5f; seconds < 4.0f; seconds += 0.5f)
+			{
+				ScreenSplashWater original = start;
+				for (unsigned int k = 0; k < static_cast<unsigned int>(seconds * 60.0f + 0.5f); ++k)
+				{
+					OriginalSplashUpdate(original, animTime, scrollAnUpdate, tile);
+				}
+				// one step of the whole time: what every frame rate must come to
+				ScreenSplashWater whole = start;
+				ScreenSplashWater_Step(whole, seconds, seconds, animTime, scrollSpeed, tile);
+				CHECK(whole.m_phase == original.m_phase);
+				CHECK(Near(whole.m_alpha, original.m_alpha, 0.07));
+				CHECK(Near(whole.m_tint, original.m_tint, 1e-3));
+				for (unsigned int j = 0; j < sizeof(fps) / sizeof(fps[0]); ++j)
+				{
+					ScreenSplashWater water = start;
+					const unsigned int frames = static_cast<unsigned int>(seconds * static_cast<float>(fps[j]) + 0.5f);
+					for (unsigned int k = 0; k < frames; ++k)
+					{
+						const float dt = seconds / static_cast<float>(frames);
+						ScreenSplashWater_Step(water, dt, dt, animTime, scrollSpeed, tile);
+						CHECK(water.m_alpha >= 0.0f && water.m_alpha <= 1.0f);
+					}
+					CHECK(water.m_phase == whole.m_phase);
+					CHECK(Near(water.m_alpha, whole.m_alpha, 1e-3) && Near(water.m_tint, whole.m_tint, 1e-3));
+					for (int i = 0; i < 3; ++i)
+					{
+						CHECK(Near(water.m_scroll[i], whole.m_scroll[i], 1e-3));
+						CHECK(whole.m_phase == ScreenSplashWater::kOff || Near(water.m_scroll[i], original.m_scroll[i], 0.02));
+					}
+				}
+			}
+			// its own time standing: the fades go on, the hold does not end
+			ScreenSplashWater held = start;
+			for (unsigned int k = 0; k < 1440; ++k)
+			{
+				ScreenSplashWater_Step(held, 1.0f / 144.0f, 0.0f, animTime, scrollSpeed, tile);
+			}
+			CHECK(held.m_phase == ScreenSplashWater::kHold && held.m_alpha == 1.0f && held.m_tint == 0.0f);
 		}
 	}
 
@@ -761,6 +879,8 @@ int main()
 	TestEdgeCases();
 	TestBaseTickService();
 	TestToneMapAdaptation();
+	TestRatesPerSecond();
+	TestScreenSplash();
 	TestSchedulerRates();
 	TestSchedulerSlowDisplay();
 	TestSchedulerHighRate();

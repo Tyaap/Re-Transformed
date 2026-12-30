@@ -1328,6 +1328,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ScoringSystemSetup.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ScreenPortalParams.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ScreenSplashParams.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\ScreenSplashWaterStep.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\SecondaryScreenManager.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ServiceBase.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ServiceFactory.h" />

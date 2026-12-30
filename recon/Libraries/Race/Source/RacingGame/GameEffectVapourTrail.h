@@ -108,7 +108,7 @@ public:
 
 	void IncNodes();  // 0x0069E160
 	float GetTextureUAt(float);  // 0x0069E1A0
-	void AddSpiral(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x0069E440
+	void AddSpiral(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);  // 0x0069E440
 	bool GetLocatorPos(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0069E820
 	void Decay(float);  // 0x0069E8D0
 	void CopyPointsToBuffer();  // 0x0069EAE0

@@ -62,7 +62,7 @@ int GameEffectBoatWaterDriftSpray::Update(float dt)
 	static float s_fSpeedMax = 40.0f;  // 0x00BB3F20
 	static float s_fAngleMin = 0.25f;  // 0x00BB3F1C
 	static float s_fAngleMax = 0.9f;  // 0x00BB3F18
-	static float s_fSmoothing = 0.05f;  // 0x00BB3F10
+	static float s_fSmoothing = 3.0776f;  // 0x00BB3F10 (a second: the original's 0.05 of the way an update, 60 a second)
 	using namespace SlSimdMath;
 	Racer* const racer = m_pRacer;
 	SeInstanceParticleSystemNode* const system = m_pParticleInstance;
@@ -112,8 +112,7 @@ int GameEffectBoatWaterDriftSpray::Update(float dt)
 
 	// eased towards them
 	float* const history = m_history;
-	// not in the original: the easing per 60 Hz tick, for an update dt long (the effects update at every tick)
-	const float smoothing = SeTickRate::Fraction(s_fSmoothing, SeTickRate::NForDt(dt));
+	const float smoothing = SeTickRate::FractionPerSecond(s_fSmoothing, dt);
 	const float keep = 1.0f - smoothing;
 	spawn = history[0] * keep + smoothing * spawn;
 	scale = history[1] * keep + smoothing * scale;

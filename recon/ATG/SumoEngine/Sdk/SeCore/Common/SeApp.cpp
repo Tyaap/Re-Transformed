@@ -2030,7 +2030,7 @@ namespace
 		// "# fades <time> <sends> <references> <visibility>": entity colour changes sent blended to the frame's time;
 		// particle references sent blended; race visibility colours drawn blended; frames the track's racer positions
 		// were sent at the frame's time; skid mark tips drawn for physics steps; water quads drawn with a moving fill
-		// at the frame's time; light-set blends drawn at the frame's time; screen splashes and portals drawn at the frame's time; vehicle lights and tank tracks drawn at the frame's time; mini maps drawn with the camera at the frame's time; cameras blended over a whole 60 Hz tick
+		// at the frame's time; light-set blends drawn at the frame's time; screen splashes and portals drawn at the frame's time; tank tracks drawn at the frame's time; mini maps drawn with the camera at the frame's time; cameras blended over a whole 60 Hz tick
 		fprintf(test.m_pLog, "# fades %.3f %u %u %u %u %u %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statColourBlends, SeTickRate::g_statReferenceBlends,
 			SeTickRate::g_statVisibilityBlends, SeTickRate::g_statRacerFrames, SeTickRate::g_statSkidTips, SeTickRate::g_statFillFrames,
 			SeTickRate::g_statLightSetFrames, SeTickRate::g_statScreenFrames, SeTickRate::g_statVehicleFrames,

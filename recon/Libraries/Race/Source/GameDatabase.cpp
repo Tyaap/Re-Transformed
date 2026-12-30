@@ -3,6 +3,7 @@
 #include "GameDatabase.h"
 #include "CharacterAnimationData.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "AIProfile.h"
 #include "AudioStates.h"
@@ -2262,17 +2263,18 @@ void RacerInfo::Populate(Column* column)
 	m_rudderMaxAngle = static_cast<float>(column->GetFloat("RudderMaxAngle", 0.0f) * static_cast<double>(kPi) / 180.0);
 	m_rudderVelocity = column->GetFloat("RudderVelocity", 0.0f);
 	m_planeRudderMaxAngle = static_cast<float>(column->GetFloat("PlaneRudder_MaxAngle", 0.0f) * static_cast<double>(kPi) / 180.0);
-	m_planeRudderSpeed = column->GetFloat("PlaneRudder_Speed", 0.0f);
+	// (not in the original: this speed, the wing flaps' and the thrusters' as the rates the model eases them at)
+	m_planeRudderSpeed = SeTickRate::RatePerSecond(column->GetFloat("PlaneRudder_Speed", 0.0f));
 	m_wingFlapMaxAngle[0] = static_cast<float>(column->GetFloat("WingFlap1_MaxAngle", 0.0f) * static_cast<double>(kPi) / 180.0);
 	m_wingFlapMaxAngle[1] = static_cast<float>(column->GetFloat("WingFlap2_MaxAngle", 0.0f) * static_cast<double>(kPi) / 180.0);
 	m_wingFlapMaxAngle[2] = static_cast<float>(column->GetFloat("WingFlap3_MaxAngle", 0.0f) * static_cast<double>(kPi) / 180.0);
 	m_wingFlapMaxAngle[3] = static_cast<float>(column->GetFloat("WingFlap4_MaxAngle", 0.0f) * static_cast<double>(kPi) / 180.0);
-	m_wingFlapsSpeed = column->GetFloat("WingFlaps_Speed", 0.0f);
+	m_wingFlapsSpeed = SeTickRate::RatePerSecond(column->GetFloat("WingFlaps_Speed", 0.0f));
 	m_thrusterBrakeAngle = static_cast<float>(column->GetFloat("Thruster_BrakeAngle", 0.0f) * static_cast<double>(kPi) / 180.0);
 	m_thrusterRestAngle = static_cast<float>(column->GetFloat("Thruster_RestAngle", 0.0f) * static_cast<double>(kPi) / 180.0);
 	m_thrusterAccellAngle = static_cast<float>(column->GetFloat("Thruster_AccellAngle", 0.0f) * static_cast<double>(kPi) / 180.0);
 	m_thrusterBoostAngle = static_cast<float>(column->GetFloat("Thruster_BoostAngle", 0.0f) * static_cast<double>(kPi) / 180.0);
-	m_thrusterSpeed = column->GetFloat("Thruster_Speed", 0.0f);
+	m_thrusterSpeed = SeTickRate::RatePerSecond(column->GetFloat("Thruster_Speed", 0.0f));
 	m_pTransformEffect = column->GetString("TransformEffectFile", "");
 	m_pTransformMeshEffectObject = column->GetString("TransformMeshEffectObject", "");
 	m_pTransformParticleEffectObjects[0] = column->GetString("TransformParticleEffectObject", "");

@@ -141,7 +141,7 @@ namespace SeTickRate
 	extern float g_statAdaptMax;
 	// self test: screen splashes (water, lava) and screen portals drawn at the frame's time
 	extern unsigned int g_statScreenFrames;
-	// self test: vehicle lights and tank tracks drawn at the frame's time
+	// self test: tank tracks drawn at the frame's time
 	extern unsigned int g_statVehicleFrames;
 	// self test: lens flare occlusion tests, those whose query answer was read, and those still waiting for it
 	extern unsigned int g_statFlareTests;
@@ -305,6 +305,14 @@ namespace SeTickRate
 	inline float FractionPerSecond(float rate, float dt)
 	{
 		return 1.0f - expf(-rate * dt);
+	}
+
+	// The rate a second (for FractionPerSecond) that goes as fast as the original's "x += (target - x) * rate * dt" did at
+	// 60 updates a second: for the rates the game's data gives. One that reached the target in an update stays at once.
+	inline float RatePerSecond(float rate)
+	{
+		const float share = rate / static_cast<float>(kBaseRate);
+		return share < 1.0f ? -static_cast<float>(kBaseRate) * logf(1.0f - share) : 1.0e6f;
 	}
 
 	// T4 (count down in 60 Hz ticks): a count of 60 Hz ticks as a count of ticks n long, rounded to the

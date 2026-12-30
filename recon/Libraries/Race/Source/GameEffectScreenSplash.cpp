@@ -44,11 +44,13 @@
 #include "MiniMapInstance.h"
 #include "SlRender/Common/SlRenderTarget.h"
 #include "GameEffectScreenSplashShaders.h"
+#include "ScreenSplashWaterStep.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "VehicleAudioTweaks.h"
 #include <string.h>
 #include <new>
 #include <math.h>
+#include <vector>
 
 class SeMenu;
 class SlSceneManager;
@@ -141,15 +143,7 @@ int ScreenSplashDefNode::HasTextures() const
 void ScreenSplashSgNode::UpdateEnableTask(SlRenderContext&, void* data)
 {
 	ScreenSplashRenderTask* const owner = m_renderTask.Get();
-	const ScreenSplashUpdate* const update = static_cast<const ScreenSplashUpdate*>(data);
-	m_renderParams = update->m_params;
-	for (int i = 0; i < 5; ++i)
-	{
-		owner->m_renderRates[i] = update->m_rates[i];
-	}
-	owner->m_renderClock = update->m_clock;
-	owner->m_renderAnimTime = update->m_animTime;
-	owner->m_renderTick = update->m_tick;
+	m_renderParams = *static_cast<const ScreenSplashParams*>(data);
 	owner->m_enabled = 1;
 	owner->m_pSecondPass->m_enabled = 1;
 }
@@ -257,8 +251,6 @@ void ScreenSplashSgNode::Trigger(bool force)
 
 // Before the splash is drawn its material gets the textures of its effect, the texture of the scene and
 // the constants: the effect's three scrolling layers and the fades.
-static void ScreenSplash_LavaValues(const ScreenSplashDefNode* definition, float animTime, float clock, float* values);
-
 void ScreenSplashSgNode::SetMaterial(SlRenderContext& context, const SlResPtr<SlTexture>& sceneTexture)
 {
 	const unsigned int kConstants_Buffer = 0;
@@ -315,44 +307,7 @@ void ScreenSplashSgNode::SetMaterial(SlRenderContext& context, const SlResPtr<Sl
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f)).Store(zeroRow);
 	SlConstantBuffer* const buffer = manager->m_splashMaterial->m_pConstantBuffers[kConstants_Buffer];
 	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
-	const float* params = m_renderParams.m_values;
-	// not in the original: the values at the frame's time (the water's moved on at their rates, clamped as the update
-	// clamps them; the lava's ramps at the frame's clock)
-	ScreenSplashParams framed;
-	const ScreenSplashRenderTask* const task = m_renderTask.Get();
-	if (task != 0)
-	{
-		float offset = SeTickRate::FrameOffsetSince(task->m_renderTick);
-		offset = SeTickRate::ClampFrameOffset(offset);
-		framed = m_renderParams;
-		bool moved = false;
-		if (definition->m_iEffectType == ScreenSplashDefNode::EffectType_WaterSplash)
-		{
-			static const int kMoving[5] = { 0, 1, 2, 3, 7 };
-			for (int i = 0; i < 5; ++i)
-			{
-				if (task->m_renderRates[i] != 0.0f)
-				{
-					framed.m_values[kMoving[i]] += task->m_renderRates[i] * offset;
-					moved = true;
-				}
-			}
-			framed.m_values[0] = framed.m_values[0] < 0.0f ? 0.0f : (framed.m_values[0] > 1.0f ? 1.0f : framed.m_values[0]);
-			framed.m_values[7] = framed.m_values[7] < 0.0f ? 0.0f : (framed.m_values[7] > 1.0f ? 1.0f : framed.m_values[7]);
-		}
-		else if (definition->m_iEffectType == ScreenSplashDefNode::EffectType_LavaSplash && task->m_renderAnimTime > 0.0f)
-		{
-			float clock = task->m_renderClock + offset;
-			clock = clock < 0.0f ? 0.0f : (clock > task->m_renderAnimTime ? task->m_renderAnimTime : clock);
-			ScreenSplash_LavaValues(definition, task->m_renderAnimTime, clock, framed.m_values);
-			moved = true;
-		}
-		if (moved)
-		{
-			params = framed.m_values;
-			++SeTickRate::g_statScreenFrames;
-		}
-	}
+	const float* const params = m_renderParams.m_values;
 	switch (definition->m_iEffectType)
 	{
 	case ScreenSplashDefNode::EffectType_WaterSplash:
@@ -794,8 +749,7 @@ void ScreenSplashDefNode::ScheduleForDeleteTask(SlRenderContext& context, void*)
 	}
 }
 
-// the lava splash's ramps at a clock (values 0 to 3 of its parameters); the update and, uncapped, the frame (at its
-// time) take them
+// the lava splash's ramps at a clock (values 0 to 3 of its parameters)
 static void ScreenSplash_LavaValues(const ScreenSplashDefNode* definition, float animTime, float clock, float* values)
 {
 	const float rampStart = definition->m_fRampUpStartFraction * animTime;
@@ -845,14 +799,66 @@ static void ScreenSplash_LavaValues(const ScreenSplashDefNode* definition, float
 	values[3] = scroll;
 }
 
+// Not in the original: the splash is in the draw group: its update, at every tick, only notes that it runs and how much
+// of its own time a tick is; each display frame moves it on to the time the frame shows (ScreenSplash_FrameUpdate).
+namespace
+{
+	struct ScreenSplashFrame
+	{
+		ScreenSplashSgNode* m_pNode;
+		unsigned int m_tick;  // the last tick that updated it (SeTickRate::g_simTick)
+		float m_localStep;  // the node's own time in that tick
+		// the time last shown: m_shownAlpha of the way through tick m_shownTick
+		unsigned int m_shownTick;
+		float m_shownAlpha;
+	};
+	std::vector<ScreenSplashFrame> g_ScreenSplash_frames;
+
+	void ScreenSplash_ForgetFrame(const ScreenSplashSgNode* node)
+	{
+		for (size_t i = 0; i < g_ScreenSplash_frames.size(); ++i)
+		{
+			if (g_ScreenSplash_frames[i].m_pNode == node)
+			{
+				g_ScreenSplash_frames.erase(g_ScreenSplash_frames.begin() + i);
+				return;
+			}
+		}
+	}
+
+	void ScreenSplash_FrameUpdate()
+	{
+		if (SeTickRate::g_hudPerFrame == 0)
+		{
+			return;
+		}
+		for (size_t i = 0; i < g_ScreenSplash_frames.size(); )
+		{
+			ScreenSplashFrame& frame = g_ScreenSplash_frames[i];
+			if (frame.m_tick != SeTickRate::g_frameTick)
+			{
+				// (not updated in the newest tick: it stands)
+				g_ScreenSplash_frames.erase(g_ScreenSplash_frames.begin() + i);
+				continue;
+			}
+			float ticks = static_cast<float>(static_cast<int>(SeTickRate::g_frameTick - frame.m_shownTick)) +
+				SeTickRate::g_frameAlpha - frame.m_shownAlpha;
+			ticks = ticks < 0.0f ? 0.0f : ticks;
+			frame.m_shownTick = SeTickRate::g_frameTick;
+			frame.m_shownAlpha = SeTickRate::g_frameAlpha;
+			frame.m_pNode->Step(ticks * SeTickRate::Dt(), ticks * frame.m_localStep);
+			++i;
+		}
+	}
+}
+
 void ScreenSplashSgNode::OnUpdate()
 {
 	if ((m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0)
 	{
 		return;
 	}
-	const ScreenSplashDefNode* const definition = static_cast<const ScreenSplashDefNode*>(m_pDefinition.Get());
-	if (definition == 0 || m_renderTask.Get() == 0)
+	if (m_pDefinition.Get() == 0 || m_renderTask.Get() == 0)
 	{
 		return;
 	}
@@ -861,110 +867,90 @@ void ScreenSplashSgNode::OnUpdate()
 		return;
 	}
 	const float dt = GetLocalTimeStep();
-	// Not in the original: updated at every tick (Cache::UpdateNodes), the original's amounts a 60 Hz tick by its
-	// length (SeTickRate). They go on while the game's time stands, as in the original.
-	const float n = SeTickRate::N();
-	const float alphaIn = SeTickRate::PerTick(0.3f, n);
-	const float alphaOut = SeTickRate::PerTick(0.02f, n);
-	const float tintOut = SeTickRate::PerTick(0.06f, n);
-	const float scrollStep[3] = { SeTickRate::PerTick(definition->m_fScrollSpeed, n), SeTickRate::PerTick(definition->m_fScrollSpeed2, n),
-		SeTickRate::PerTick(definition->m_fScrollSpeed3, n) };
+	if (SeTickRate::g_hudPerFrame == 0)
+	{
+		Step(SeTickRate::Dt(), dt);
+		return;
+	}
+	const unsigned int tick = SeTickRate::g_simTick;
+	ScreenSplashFrame* frame = 0;
+	for (size_t i = 0; i < g_ScreenSplash_frames.size(); ++i)
+	{
+		if (g_ScreenSplash_frames[i].m_pNode == this)
+		{
+			frame = &g_ScreenSplash_frames[i];
+			break;
+		}
+	}
+	if (frame == 0)
+	{
+		ScreenSplashFrame added = {};
+		added.m_pNode = this;
+		added.m_tick = tick - 2;
+		g_ScreenSplash_frames.push_back(added);
+		frame = &g_ScreenSplash_frames.back();
+		SeApp_AddFrameUpdate(&ScreenSplash_FrameUpdate, 4);
+	}
+	if (tick - frame->m_tick > 1)
+	{
+		// (new, or it stood: from this tick's start)
+		frame->m_shownTick = tick;
+		frame->m_shownAlpha = 0.0f;
+	}
+	frame->m_tick = tick;
+	frame->m_localStep = dt;
+}
+
+// Not in the original (the body of its update, which moved the splash by an update's amounts): moved on by a time, and
+// handed to the render thread. seconds: the fades' and the scroll's, which go on while the game's time stands, as in the
+// original; localSeconds: the node's own.
+void ScreenSplashSgNode::Step(float seconds, float localSeconds)
+{
+	static_assert(static_cast<int>(kPhase_Off) == static_cast<int>(ScreenSplashWater::kOff) &&
+		static_cast<int>(kPhase_ForcedIn) == static_cast<int>(ScreenSplashWater::kForcedIn) &&
+		static_cast<int>(kPhase_In) == static_cast<int>(ScreenSplashWater::kIn) &&
+		static_cast<int>(kPhase_Hold) == static_cast<int>(ScreenSplashWater::kHold) &&
+		static_cast<int>(kPhase_Out) == static_cast<int>(ScreenSplashWater::kOut), "splash phases");
+	const ScreenSplashDefNode* const definition = (m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 ?
+		static_cast<const ScreenSplashDefNode*>(m_pDefinition.Get()) : 0;
+	if (definition == 0 || m_renderTask.Get() == 0)
+	{
+		return;
+	}
+	float* const values = m_params.m_values;
 	switch (definition->m_iEffectType)
 	{
 	case ScreenSplashDefNode::EffectType_WaterSplash:
-		switch (m_phase)
+	{
+		const float scrollSpeed[3] = { definition->m_fScrollSpeed * kScreenSplash_ScrollScale,
+			definition->m_fScrollSpeed2 * kScreenSplash_ScrollScale, definition->m_fScrollSpeed3 * kScreenSplash_ScrollScale };
+		ScreenSplashWater water = { m_phase, values[0], values[7], { values[1], values[2], values[3] }, m_clock };
+		ScreenSplashWater_Step(water, seconds, localSeconds, m_animTime, scrollSpeed, &values[4]);
+		m_phase = water.m_phase;
+		values[0] = water.m_alpha;
+		values[7] = water.m_tint;
+		values[1] = water.m_scroll[0];
+		values[2] = water.m_scroll[1];
+		values[3] = water.m_scroll[2];
+		m_clock = water.m_clock;
+		if (m_phase == kPhase_Off)
 		{
-		case kPhase_Off:
 			m_showing = 0;
-			break;
-		case kPhase_ForcedIn:
-		case kPhase_In:
-			if (m_phase == kPhase_ForcedIn)
-			{
-				m_params.m_values[7] = 1.0f;
-			}
-			else
-			{
-				m_params.m_values[7] = 0.0f;
-			}
-			if (m_params.m_values[0] >= 1.0f)
-			{
-				m_params.m_values[0] = 1.0f;
-				m_phase = kPhase_Hold;
-			}
-			else
-			{
-				m_params.m_values[0] = m_params.m_values[0] + alphaIn;
-			}
-			break;
-		case kPhase_Hold:
-		{
-			m_params.m_values[7] = m_params.m_values[7] - tintOut;
-			const float clock = m_clock + dt;
-			m_clock = clock;
-			if (m_animTime < clock)
-			{
-				m_phase = kPhase_Out;
-			}
-			if (m_params.m_values[7] < 0.0f)
-			{
-				m_params.m_values[7] = 0.0f;
-			}
-			break;
-		}
-		case kPhase_Out:
-		{
-			const float alpha = m_params.m_values[0] - alphaOut;
-			m_params.m_values[0] = alpha;
-			if (alpha < 0.0f)
-			{
-				m_phase = kPhase_Off;
-				m_params.m_values[0] = 0.0f;
-			}
-			const float tint = m_params.m_values[7] - tintOut;
-			m_params.m_values[7] = tint;
-			if (tint < 0.0f)
-			{
-				m_params.m_values[7] = 0.0f;
-			}
-			break;
-		}
-		}
-		if (m_showing != 0)
-		{
-			const float speed = (m_animTime - m_clock) / m_animTime + 0.1f;
-			const float scroll0 = m_params.m_values[1] - speed * scrollStep[0];
-			m_params.m_values[1] = scroll0;
-			if (scroll0 < 0.0f)
-			{
-				m_params.m_values[1] = 1.0f / m_params.m_values[4];
-			}
-			const float scroll1 = m_params.m_values[2] - scrollStep[1] * speed;
-			m_params.m_values[2] = scroll1;
-			if (scroll1 < 0.0f)
-			{
-				m_params.m_values[2] = 1.0f / m_params.m_values[5];
-			}
-			const float scroll2 = m_params.m_values[3] - scrollStep[2] * speed;
-			m_params.m_values[3] = scroll2;
-			if (scroll2 < 0.0f)
-			{
-				m_params.m_values[3] = 1.0f / m_params.m_values[6];
-			}
 		}
 		break;
+	}
 	case ScreenSplashDefNode::EffectType_LavaSplash:
 		if (m_phase == kPhase_ForcedIn)
 		{
-			const float clock = m_clock + dt;
+			const float clock = m_clock + localSeconds;
 			m_clock = clock;
-			ScreenSplash_LavaValues(definition, m_animTime, clock, m_params.m_values);
-			m_params.m_values[4] = definition->m_lavaParams.X();
-			m_params.m_values[5] = definition->m_lavaParams.Y();
-			m_params.m_values[6] = definition->m_lavaParams.Z();
-			m_params.m_values[7] = definition->m_tintColour.X();
-			m_params.m_values[8] = definition->m_tintColour.Y();
-			m_params.m_values[9] = definition->m_tintColour.Z();
+			ScreenSplash_LavaValues(definition, m_animTime, clock, values);
+			values[4] = definition->m_lavaParams.X();
+			values[5] = definition->m_lavaParams.Y();
+			values[6] = definition->m_lavaParams.Z();
+			values[7] = definition->m_tintColour.X();
+			values[8] = definition->m_tintColour.Y();
+			values[9] = definition->m_tintColour.Z();
 			if (m_animTime < m_clock)
 			{
 				m_showing = 0;
@@ -973,66 +959,14 @@ void ScreenSplashSgNode::OnUpdate()
 		}
 		break;
 	}
-	if (m_phase != kPhase_Off && GetDefinitionPtr() != 0)
+	const float kVisible = 1.1920929e-07f;
+	const bool visible = m_phase != kPhase_Off && (values[0] > kVisible ||
+		(definition->m_iEffectType == ScreenSplashDefNode::EffectType_LavaSplash && values[1] > kVisible));
+	if (visible)
 	{
-		const float kVisible = 1.1920929e-07f;
-		// not in the original: with the parameters go the water values' rates (a second; from the update's own steps,
-		// as they will move by the next update) and the lava clock, for the frame's time (SetMaterial)
-		ScreenSplashUpdate update;
-		update.m_params = m_params;
-		for (int i = 0; i < 5; ++i)
-		{
-			update.m_rates[i] = 0.0f;
-		}
-		update.m_clock = m_clock;
-		update.m_animTime = 0.0f;
-		update.m_tick = SeTickRate::g_simTick;
-		if (dt > 0.0f && definition->m_iEffectType == ScreenSplashDefNode::EffectType_WaterSplash)
-		{
-			switch (m_phase)
-			{
-			case kPhase_ForcedIn:
-			case kPhase_In:
-				update.m_rates[0] = m_params.m_values[0] < 1.0f ? alphaIn / dt : 0.0f;
-				break;
-			case kPhase_Hold:
-				update.m_rates[4] = m_params.m_values[7] > 0.0f ? -tintOut / dt : 0.0f;
-				break;
-			case kPhase_Out:
-				update.m_rates[0] = -alphaOut / dt;
-				update.m_rates[4] = m_params.m_values[7] > 0.0f ? -tintOut / dt : 0.0f;
-				break;
-			}
-			if (m_showing != 0 && m_animTime > 0.0f)
-			{
-				const float speed = (m_animTime - m_clock) / m_animTime + 0.1f;
-				update.m_rates[1] = -speed * scrollStep[0] / dt;
-				update.m_rates[2] = -speed * scrollStep[1] / dt;
-				update.m_rates[3] = -speed * scrollStep[2] / dt;
-			}
-		}
-		else if (definition->m_iEffectType == ScreenSplashDefNode::EffectType_LavaSplash && m_phase == kPhase_ForcedIn)
-		{
-			update.m_animTime = m_animTime;
-		}
-		const ScreenSplashUpdate* const shown = &update;
-		switch (static_cast<const ScreenSplashDefNode*>(m_pDefinition.Get())->m_iEffectType)
-		{
-		case ScreenSplashDefNode::EffectType_WaterSplash:
-			if (shown->m_params.m_values[0] > kVisible)
-			{
-				SlRenderer::AddRenderTask(this, &ScreenSplashSgNode::UpdateEnableTask, shown, sizeof(update));
-				return;
-			}
-			break;
-		case ScreenSplashDefNode::EffectType_LavaSplash:
-			if (shown->m_params.m_values[0] > kVisible || m_params.m_values[1] > kVisible)
-			{
-				SlRenderer::AddRenderTask(this, &ScreenSplashSgNode::UpdateEnableTask, shown, sizeof(update));
-				return;
-			}
-			break;
-		}
+		SlRenderer::AddRenderTask(this, &ScreenSplashSgNode::UpdateEnableTask, &m_params, sizeof(m_params));
+		++SeTickRate::g_statScreenFrames;
+		return;
 	}
 	SlRenderer::AddRenderTask(this, &ScreenSplashSgNode::DisableTask, 0, 0);
 }
@@ -1049,13 +983,6 @@ void ScreenSplashSgNode::OnRegisterAttributes(SeAttribute*, SeMenu*)
 ScreenSplashRenderTask::ScreenSplashRenderTask()
 {
 	m_name = "ScreenSplashRender";
-	for (int i = 0; i < 5; ++i)
-	{
-		m_renderRates[i] = 0.0f;  // not in the original
-	}
-	m_renderClock = 0.0f;
-	m_renderTick = 0;  // not in the original
-	m_renderAnimTime = 0.0f;
 }
 
 // the members, in reverse order
@@ -1383,6 +1310,7 @@ void ScreenSplashDefNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 // the members: the window, then the render task
 ScreenSplashSgNode::~ScreenSplashSgNode()
 {
+	ScreenSplash_ForgetFrame(this);  // not in the original
 }
 
 // render-thread task queued by OnGameStop: the textures are dropped, the texture node hashes
@@ -1511,6 +1439,7 @@ int ScreenSplashManager::OnCreateObjects()
 // drops its window pointer and lets the instance finish.
 int ScreenSplashSgNode::OnScheduledForDeletion()
 {
+	ScreenSplash_ForgetFrame(this);  // not in the original
 	SlRenderer::AddRenderTask(this, &ScreenSplashSgNode::OnDeleteTask, 0, 0);
 	m_window = static_cast<SeWindowNode*>(0);
 	return SeInstanceNode::OnScheduledForDeletion();
