@@ -16,19 +16,17 @@ public:
 	virtual void UpdateSuspension(float) override; // 0x0068CB30
 	virtual void ResetVars() override; // 0x0087F360
 
-	void UpdateCarEngineParams(float, float, float, float, float, float, float, float);  // 0x0087F3E0
+	void UpdateCarEngineParams(float, float, float);  // 0x0087F3E0
 	VehicleAudioCar(Racer*, eVehicleTypes);  // 0x0087FA60
 
 	iSEngAuSim m_engineSim; // +0x248
-	unsigned int m_driftWobbleStep; // +0x330
+	float m_driftWobbleTime; // +0x330  // (the original counted updates)
 	int m_surface; // +0x334
 	int m_lastSurface; // +0x338
-	float m_surfaceBlendFrom; // +0x33C
 	float m_surfaceBlendTime; // +0x340
 	float m_surfaceBlendDuration; // +0x344
 	int m_wasInContact; // +0x348
 	int m_inContact; // +0x34C
-	float m_contactBlendFrom; // +0x350
 	float m_contactBlendTime; // +0x354
 	float m_contactBlendDuration; // +0x358
 	int m_paramsChanged; // +0x35C

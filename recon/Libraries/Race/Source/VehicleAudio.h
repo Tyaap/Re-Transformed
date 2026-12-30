@@ -18,7 +18,7 @@ class VehicleAudioBase
 public:
 	virtual ~VehicleAudioBase(); // 0x00684D00
 	virtual void UpdateEngine(float) = 0;
-	virtual void UpdateEngineParams(float, float, float, float); // 0x006851F0
+	virtual void UpdateEngineParams(float, float, float); // 0x006851F0
 	virtual void UpdateSurfaceContact(float) = 0;
 	virtual float GetCollisionThreshold(CollisionThresholds) = 0;
 	virtual void UpdateCollisions(float); // 0x00683F80
@@ -44,7 +44,6 @@ public:
 	VehicleAudioBase(Racer*, eVehicleTypes);  // 0x006845B0
 	void Transform(int, int);  // 0x00684810
 	void EngineSwitch(bool);  // 0x00684910
-	void PlayEngineEvent(int, bool);  // 0x00684A60
 	void SetActiveListeners(VehicleAudioDefNodes, unsigned int);  // 0x00684C00
 	void Reset();  // 0x00684DB0
 	void KillSwitch(unsigned int);  // 0x00684EB0
@@ -68,6 +67,7 @@ public:
 	float m_volume; // +0x23C
 	int m_stuntsSounded; // +0x240
 	unsigned int m_lastTransforming; // +0x244
+	int m_flipSounded; // not in the original: the landing of the flip under way has sounded
 };
 
 class VehicleAudioGeneral_Tweaks

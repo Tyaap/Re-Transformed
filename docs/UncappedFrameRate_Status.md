@@ -636,6 +636,25 @@ A last scan, for counts written as `x = x - 1`, moves made through a local varia
 Rereading all the changes against the code before them found one regression, in the shove between two cars: with several
 contact points in a tick only the first shoved, where in the original each does. The shoves of one tick now all count.
 
+### The engine's and the surface's sounds at every tick (2026-12-30)
+
+`VehicleAudioBase::Update` has no gate left. The reason given for it, the blow-off, gear and exhaust sounds started by the
+change since the last update, never had an effect: the game's data names no such sound for any vehicle (all 36 are
+"(unknown)"). So the engine's simulation (`iSEngAuSim`) keeps only what is heard, the revs and whether they rise, and
+drops those events, the turbo's load, the exhaust's bangs and the start and stop sequences:
+
+- The engine's position is the exact solution of the equation the original stepped.
+- A gear change's phases last as long as they did in the original's 16 ms updates (six 60ths of a second up and seven down, with most
+  vehicles' times).
+- The drift's wobble and the wake's fade go by the time, and the splash's depth is averaged over 0.083 s.
+- The stops of the tyres' sounds are sent once as the car leaves the ground, not at every update in the air.
+- The landing in a flip (`status_Flippy`) sounds once. In the original each update within its 0.05 s sounded it, three on
+  top of each other at 60 a second, so it is quieter now.
+
+On the same input over ten minutes, the revs are within 0.1 % on average of the original's at 60 to 480 Hz, with as many
+gear changes taking as long. In races 0,0 and 0,1, all cars sounded as players', the tyre, boat and landing events come as often
+as before.
+
 ### What still needs 60 Hz
 
 What still needs 60 Hz or an update's phase, and why:

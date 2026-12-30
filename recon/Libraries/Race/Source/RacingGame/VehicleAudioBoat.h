@@ -22,9 +22,8 @@ public:
 	float m_splashTime; // +0x330
 	int m_splashing; // +0x334
 	float m_splashLevel; // +0x338
-	int m_splashCount; // +0x33C
+	float m_splashSeconds; // +0x33C
 	int m_drifting; // +0x340
-	int m_splashStates[5]; // +0x344
 	int m_underwater; // +0x358
 	int m_firstUpdate; // +0x35C
 	float m_wakeLevel; // +0x360

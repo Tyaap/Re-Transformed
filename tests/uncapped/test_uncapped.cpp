@@ -1,5 +1,6 @@
 // Not from the original game: unit tests for the uncapped frame rate work (docs/UncappedFrameRate*.docx).
 // Built and run by tests\run_tests.bat with the same compiler as the game (Visual Studio 2026, v145).
+#include "Libraries/Race/Source/iSCarClasses/iSEngAuSim.cpp"
 #include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeFrameScheduler.h"
 #include "SeCore/Common/SeInterpolation.h"
@@ -913,6 +914,46 @@ namespace
 		CHECK(SiffScreenFit::InsideShare(1.0f, 1.2f) == 0.0f && SiffScreenFit::InsideShare(-0.3f, 0.0f) == 0.0f);
 		CHECK(Near(SiffScreenFit::InsideShare(0.9925f, 1.2f), 0.5, 1e-4));
 	}
+
+	// the engine sound's revs on the same input at any tick rate: as many gear changes, of the same length, at the same revs
+	void TestEngineRevs()
+	{
+		const unsigned int rate = SeTickRate::g_rate;
+		double rpm60 = 0.0;
+		int shifts60 = 0;
+		for (unsigned int r = 60; r <= 480; r *= 2)
+		{
+			SeTickRate::g_rate = r;
+			iSEngAuSim engine(0);
+			double rpm = 0.0;
+			int shifts = 0;
+			unsigned int length = 0;
+			for (unsigned int i = 1; i <= 120 * r; ++i)
+			{
+				const double t = static_cast<double>(i) / r;
+				engine.Update(SeTickRate::Dt(), static_cast<float>(1.1 + 0.9 * sin(t * 0.35)), fmod(t, 7.0) < 5.2 ? 1.0f : 0.0f);
+				rpm += engine.getRpm() / (120.0 * r);
+				if (engine.m_iShiftState != 0)
+				{
+					shifts += length == 0 ? 1 : 0;
+					++length;
+				}
+				else if (length != 0)
+				{
+					CHECK(length == r / 10 || length == r * 7 / 60);  // up, down
+					length = 0;
+				}
+			}
+			if (r == 60)
+			{
+				rpm60 = rpm;
+				shifts60 = shifts;
+			}
+			CHECK(shifts > 20 && abs(shifts - shifts60) <= 2);
+			CHECK(Near(rpm / rpm60, 1.0, 0.005));
+		}
+		SeTickRate::g_rate = rate;
+	}
 }
 
 int main()
@@ -941,6 +982,7 @@ int main()
 	TestSetOwed();
 	TestSetMany();
 	TestScreenFit();
+	TestEngineRevs();
 	printf("%d checks, %d failed\n", g_checks, g_failures);
 	return g_failures != 0 ? 1 : 0;
 }

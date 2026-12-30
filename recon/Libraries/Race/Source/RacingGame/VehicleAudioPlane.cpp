@@ -64,7 +64,7 @@ float VehicleAudioPlane::GetCollisionThreshold(CollisionThresholds type)
 	return threshold;
 }
 
-void VehicleAudioPlane::UpdateEngine(float dt)
+void VehicleAudioPlane::UpdateEngine(float)
 {
 	Racer* const racer = m_pRacer;
 	if (racer->m_driveMode != eDriveMode_Plane)
@@ -99,7 +99,7 @@ void VehicleAudioPlane::UpdateEngine(float dt)
 		speed = 0.0f;
 		throttle = 0.0f;
 	}
-	UpdateEngineParams(dt, position, speed, throttle);
+	UpdateEngineParams(position, speed, throttle);
 
 	const VehicleAudioDefNodes engine = VehicleAudioDefNodes_Engine;
 	for (unsigned int i = 0; i < static_cast<unsigned int>(GetNumInstances(engine)); ++i)

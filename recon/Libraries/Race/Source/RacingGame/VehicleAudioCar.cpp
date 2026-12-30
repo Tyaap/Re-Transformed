@@ -34,14 +34,6 @@ namespace
 	};
 
 	const double kDriftMinimumThrottle = 0.4f;
-	enum
-	{
-		kSimEvent_PlayBlat,
-		kSimEvent_GearDown,
-		kSimEvent_GearUp,
-		kSimEvent_BOVStart,
-		kSimEvent_BOVStop
-	};
 }
 
 float g_VehicleAudioCar_SkidThreshold = 0.2f;  // 0x00BA63A0  (VehicleAudioCar_Tweaks +0x4, 0.2)
@@ -105,23 +97,22 @@ float VehicleAudioCar::GetCollisionThreshold(CollisionThresholds threshold)
 	return value;
 }
 
-// the first four values go to the base; then for every engine instance the
+// the values go to the base; then for every engine instance the
 // engine's rpm over its maximum, times the rpm scale (100), rounded down to steps of 5, is the seventh
 // value, sent (and the parameters marked changed) when it changed.
-void VehicleAudioCar::UpdateCarEngineParams(float first, float second, float third, float fourth, float, float, float, float)
+void VehicleAudioCar::UpdateCarEngineParams(float rpm, float load, float throttle)
 {
-	VehicleAudioBase::UpdateEngineParams(first, second, third, fourth);
+	UpdateEngineParams(rpm, load, throttle);
 	for (unsigned int i = 0; i < static_cast<unsigned int>(GetNumInstances(VehicleAudioDefNodes_Engine)); ++i)
 	{
 		SeAudio_Wwise_ParamControl_InstanceNode* const instance = GetInstance(VehicleAudioDefNodes_Engine, static_cast<int>(i));
 		if (instance != 0)
 		{
-			float rpm = m_engineSim.getRpm() / m_engineSim.m_pConfig->m_rPMMax;
-			rpm = g_VehicleAudioCar_RpmScale * rpm;
-			rpm = static_cast<float>(static_cast<int>(rpm * kFiveStep) / kFiveStep);
-			if (m_paramValues[6] != rpm)
+			float percent = g_VehicleAudioCar_RpmScale * m_engineSim.getRpm() / m_engineSim.m_pConfig->m_rPMMax;
+			percent = static_cast<float>(static_cast<int>(percent * kFiveStep) / kFiveStep);
+			if (m_paramValues[6] != percent)
 			{
-				m_paramValues[6] = rpm;
+				m_paramValues[6] = percent;
 				m_paramsChanged = 1;
 				SetParam(instance, VehicleAudioParams_SurfaceContactVol);
 			}
@@ -189,14 +180,13 @@ void VehicleAudioCar::UpdateSurfaceContact(float dt)
 	{
 		m_contactBlendTime = 0.0f;
 		m_wasInContact = m_inContact;
-		m_contactBlendFrom = m_contactBlendDuration = g_VehicleAudioCar_BlendTime;
-		m_contactBlendTime = 0.0f;
+		m_contactBlendDuration = g_VehicleAudioCar_BlendTime;
 	}
 
 	const bool grounded = contacts >= 2;
 	const int drifting = m_pRacer->IsDrifting();
 	const bool skid = spinSkid > g_VehicleAudioCar_SkidThreshold && m_pRacer->IsDrifting() == 0;
-	if (!grounded)
+	if (!grounded && m_wasOnWater)  // (the original stopped them at every update in the air)
 	{
 		instance->PlayEvent(kEvent_RollStop, 0);
 		instance->PlayEvent(kEvent_DriftStop, 0);
@@ -221,8 +211,7 @@ void VehicleAudioCar::UpdateSurfaceContact(float dt)
 			if (drifting != 0)
 			{
 				m_surfaceBlendTime = 0.0f;
-				m_surfaceBlendFrom = m_surfaceBlendDuration = g_VehicleAudioCar_BlendTime;
-				m_surfaceBlendTime = 0.0f;
+				m_surfaceBlendDuration = g_VehicleAudioCar_BlendTime;
 				instance->FadeEvent(kEvent_Drift, static_cast<int>(g_VehicleAudioCar_FadeTime));
 				instance->PlayEvent(kEvent_Drift, 1);
 			}
@@ -246,8 +235,7 @@ void VehicleAudioCar::UpdateSurfaceContact(float dt)
 			{
 				instance->SetSwitch(GetAudioMaterialGroup(), material);
 				m_surfaceBlendTime = 0.0f;
-				m_surfaceBlendFrom = m_surfaceBlendDuration = g_VehicleAudioCar_BlendTime;
-				m_surfaceBlendTime = 0.0f;
+				m_surfaceBlendDuration = g_VehicleAudioCar_BlendTime;
 				instance->PlayEvent(kEvent_Drift, 0);
 			}
 		}
@@ -293,11 +281,9 @@ void VehicleAudioCar::UpdateSuspension(float)
 
 VehicleAudioCar::VehicleAudioCar(Racer* racer, eVehicleTypes type) : VehicleAudioBase(racer, type), m_engineSim(0)
 {
-	m_driftWobbleStep = 0;  // not in the original
-	m_surfaceBlendFrom = 0.0f;
+	m_driftWobbleTime = 0.0f;  // not in the original
 	m_surfaceBlendTime = 0.0f;
 	m_surfaceBlendDuration = 0.0f;
-	m_contactBlendFrom = 0.0f;
 	m_contactBlendTime = 0.0f;
 	m_contactBlendDuration = 0.0f;
 	const RacerInfo* const vehicle = racer->m_pRacerInfo;
@@ -316,7 +302,7 @@ VehicleAudioCar::VehicleAudioCar(Racer* racer, eVehicleTypes type) : VehicleAudi
 	}
 }
 
-// the engine simulator runs on the frame time in milliseconds, the load (the speed over half the top speed, times
+// the engine simulator runs on the frame time, the load (the speed over half the top speed, times
 // 1.5, at most 2), the engine's throttle and the brake. While drifting (not for the AI or remote AI controls) the rpm is
 // pulled towards a wobbling target (the maximum rpm plus 250 +- 250 at the wobble rate, times 0.85) by the throttle
 // (at least 0.4) times how far into the drift it is; otherwise the simulator's rpm and rev direction are used. The
@@ -339,8 +325,7 @@ void VehicleAudioCar::UpdateEngine(float deltaTime)
 	}
 	const CarPhysics* const physics = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 	float throttle = physics->m_pDriveLine->m_pEngine->m_throttle;
-	m_engineSim.Update(static_cast<unsigned int>(deltaTime * 1000.0f), load, throttle,
-		physics->m_pControls->m_brakeAxis);
+	m_engineSim.Update(deltaTime, load, throttle);
 	float rpm;
 	if (m_pRacer->IsDrifting() != 0 && m_pRacer->m_control != EControlType_AI &&
 		m_pRacer->m_control != EControlType_RemoteAI)
@@ -348,9 +333,9 @@ void VehicleAudioCar::UpdateEngine(float deltaTime)
 		float drift = ((m_pRacer->GetTotalDriftTime() / g_VehicleAudioCar_DriftFullTime) < 0.0f ? 0.0f
 			: ((m_pRacer->GetTotalDriftTime() / g_VehicleAudioCar_DriftFullTime) > 1.0f ? 1.0f
 			: (m_pRacer->GetTotalDriftTime() / g_VehicleAudioCar_DriftFullTime)));
-		++m_driftWobbleStep;
+		m_driftWobbleTime += deltaTime;
 		const double halfRange = g_VehicleAudioCar_DriftWobbleRange * 0.5f;
-		const float phase = m_driftWobbleStep * g_VehicleAudioCar_DriftWobbleRate * 60.0f;
+		const float phase = m_driftWobbleTime * g_VehicleAudioCar_DriftWobbleRate * 3600.0f;  // (the original: the updates so far, 60 a second, times the rate times 60)
 		const float wave = sinf(phase);
 		float target = static_cast<float>(halfRange + m_engineSim.m_pConfig->m_rPMMax + wave * halfRange);
 		target = target * g_VehicleAudioCar_DriftRpmScale;
@@ -365,36 +350,9 @@ void VehicleAudioCar::UpdateEngine(float deltaTime)
 	}
 	else
 	{
-		m_driftWobbleStep = 0;
+		m_driftWobbleTime = 0.0f;
 		rpm = m_engineSim.getRpm();
 		throttle = m_engineSim.m_fRevDirection;
-	}
-	const float pitch = m_engineSim.m_fPitch;
-	const float engineLoad = m_engineSim.m_fLoad;
-	if (m_engineSim.m_eventFlags[kSimEvent_BOVStart] != 0)
-	{
-		m_engineSim.m_eventFlags[kSimEvent_BOVStart] = 0;
-		PlayEngineEvent(11, true);
-	}
-	if (m_engineSim.m_eventFlags[kSimEvent_BOVStop] != 0)
-	{
-		m_engineSim.m_eventFlags[kSimEvent_BOVStop] = 0;
-		PlayEngineEvent(12, true);
-	}
-	if (m_engineSim.m_eventFlags[kSimEvent_GearDown] != 0)
-	{
-		m_engineSim.m_eventFlags[kSimEvent_GearDown] = 0;
-		PlayEngineEvent(13, true);
-	}
-	if (m_engineSim.m_eventFlags[kSimEvent_GearUp] != 0)
-	{
-		m_engineSim.m_eventFlags[kSimEvent_GearUp] = 0;
-		PlayEngineEvent(14, true);
-	}
-	if (m_engineSim.m_eventFlags[kSimEvent_PlayBlat] != 0)
-	{
-		m_engineSim.m_eventFlags[kSimEvent_PlayBlat] = 0;
-		PlayEngineEvent(15, true);
 	}
 	const RacerAudio* const audio = static_cast<RacerAudio*>(m_pRacer->m_services.GetService(ServiceHash_RACERAUDIO));
 	if (audio != 0 && audio->m_podiumMode != 0)
@@ -403,5 +361,5 @@ void VehicleAudioCar::UpdateEngine(float deltaTime)
 		load = 0.0f;
 		throttle = 0.0f;
 	}
-	UpdateCarEngineParams(deltaTime, rpm, load, throttle, 100.0f, engineLoad, pitch, 0.0f);
+	UpdateCarEngineParams(rpm, load, throttle);
 }

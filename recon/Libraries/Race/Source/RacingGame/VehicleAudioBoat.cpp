@@ -52,7 +52,7 @@ namespace
 float g_VehicleAudioBoat_SlipRpm = 1500.0f;  // 0x00BA5F04
 float g_VehicleAudioBoat_SpeedParam = 100.0f;  // 0x00BA5F08
 float g_VehicleAudioBoat_TopSpeed = 40.0f;  // 0x00BA5F0C
-int g_VehicleAudioBoat_SplashSamples = 4;  // 0x00BA5F14
+float g_VehicleAudioBoat_SplashSeconds = 0.083f;  // 0x00BA5F14  (the original counted updates, 5 at 60 a second: 4)
 float g_VehicleAudioBoat_SplashHard = 0.75f;  // 0x00BA5F18
 float g_VehicleAudioBoat_SplashMedium = 0.5f;  // 0x00BA5F1C
 float g_VehicleAudioBoat_SplashSoft = 0.2f;  // 0x00BA5F20
@@ -63,9 +63,9 @@ float g_VehicleAudioBoat_HardCollision = 8.9f;  // 0x00BA5F30
 // The boat's contact with the water, in boat mode. Going under (submerged 98%) or back up plays the 2D underwater
 // low-pass on/off sound (not with split-screen audio, nor while the racer's control is 7 or 9). Landing on the water
 // plays event 0x12 (after the landing switch), leaving it 0x13. The rear corners' depth (0..1) is summed while
-// splashing: once enough samples are in their average picks the splash strength switch and rumble (above the set
+// splashing: after 0.083 s their average picks the splash strength switch and rumble (above the set
 // values), and the liquid switch and splash event 0x18 play; the first time only the strongest switch is set. Drift
-// start and end play 0x10 / 0x11. The wake level (speed over the top speed, fading 0.05 an update in the air) and the
+// start and end play 0x10 / 0x11. The wake level (speed over the top speed, fading 3 a second in the air) and the
 // speed ratio (the full speed parameter under water) go to parameters 4 and 6. Coming out of a jump (in-air state 3)
 // sets the jump strength switch by the speed ratio and the jump surface's material, then plays event 0x16.
 
@@ -102,14 +102,10 @@ void VehicleAudioBoat::ResetVars()
 	m_splashTime = 0.0f;
 	m_splashing = 0;
 	m_splashLevel = 0.0f;
-	m_splashCount = 0;
+	m_splashSeconds = 0.0f;
 	m_underwater = 0;
 	m_wakeState = 0;
 	m_drifting = 0;
-	for (int i = 0; i < 5; ++i)
-	{
-		m_splashStates[i] = 0;
-	}
 	m_wakeLevel = 0.0f;
 	m_firstUpdate = 1;
 }
@@ -208,11 +204,11 @@ void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 	m_splashTime = level;
 	if (m_splashing == 1)
 	{
-		++m_splashCount;
-		m_splashLevel = level + m_splashLevel;
+		m_splashSeconds += dt;
+		m_splashLevel += level * dt;
 	}
 
-	if (m_splashCount > g_VehicleAudioBoat_SplashSamples)
+	if (m_splashSeconds > g_VehicleAudioBoat_SplashSeconds)
 	{
 		if (m_firstUpdate != 0)
 		{
@@ -221,7 +217,8 @@ void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 		}
 		else
 		{
-			const float average = m_splashLevel / g_VehicleAudioBoat_SplashSamples;
+			// (the original added five samples and divided by four)
+			const float average = m_splashLevel / m_splashSeconds * 1.25f;
 			m_splashLevel = average;
 			if (average > g_VehicleAudioBoat_SplashHard)
 			{
@@ -239,7 +236,7 @@ void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 				m_pRacer->PostRumbleEvent(kPlay_Rumble_Short_Sml, 0);
 			}
 		}
-		m_splashCount = 0;
+		m_splashSeconds = 0.0f;
 		m_splashLevel = 0.0f;
 		m_splashing = 0;
 		instance->SetSwitch(AudioGameSyncs::GetGameSync(AudioSwitch_Liquid_Type), RaceHandler::m_pWorld->m_pAudioManager->GetLiquidSwitch());
@@ -257,17 +254,11 @@ void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 		m_drifting = 0;
 	}
 
-	float ratio = GetSpeedRatio();
-	const SlBody* const body = m_pRacer->m_models[eVehicleType_Boat].m_pBody;
-	float speed = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(body->m_velocity.m_linear))).X();
-	if (!(speed < g_VehicleAudioBoat_TopSpeed))
-	{
-		speed = g_VehicleAudioBoat_TopSpeed;
-	}
-	float wake = speed / g_VehicleAudioBoat_TopSpeed;
+	const float ratio = GetSpeedRatio();
+	float wake = ratio;
 	if (m_pRacer->GetTimeInAir() != 0.0f)
 	{
-		m_wakeLevel = m_wakeLevel - 0.05f;
+		m_wakeLevel = m_wakeLevel - 3.0f * dt;
 		wake = m_wakeLevel < 0.0f ? 0.0f : (m_wakeLevel > 1.0f ? 1.0f : m_wakeLevel);
 	}
 	m_wakeLevel = wake;
@@ -326,25 +317,13 @@ VehicleAudioBoat::VehicleAudioBoat(Racer* racer, eVehicleTypes type) : VehicleAu
 			}
 		}
 	}
-	m_splashing = 0;
-	m_splashTime = 0.0f;
-	m_splashCount = 0;
-	m_splashLevel = 0.0f;
-	m_underwater = 0;
-	m_wakeState = 0;
-	m_drifting = 0;
-	for (int i = 0; i < 5; ++i)
-	{
-		m_splashStates[i] = 0;
-	}
-	m_wakeLevel = 0.0f;
-	m_firstUpdate = 1;
+	ResetVars();
 }
 
 // In boat mode: the engine position runs from the configuration's lowest to highest rpm as the
 // motor's rpm (less its prop slip and how deep the hull sits) runs from the setup's idle to max.
 // A killed engine (the racer's audio) is silent and at rest.
-void VehicleAudioBoat::UpdateEngine(float dt)
+void VehicleAudioBoat::UpdateEngine(float)
 {
 	Racer* const racer = m_pRacer;
 	if (racer->m_driveMode != eDriveMode_Boat)
@@ -391,7 +370,7 @@ void VehicleAudioBoat::UpdateEngine(float dt)
 		speed = 0.0f;
 		position = lowest;
 	}
-	UpdateEngineParams(dt, position, speed, 1.0f - depthRatio);
+	UpdateEngineParams(position, speed, 1.0f - depthRatio);
 
 	const VehicleAudioDefNodes engine = VehicleAudioDefNodes_Engine;
 	for (unsigned int i = 0; i < static_cast<unsigned int>(GetNumInstances(engine)); ++i)
