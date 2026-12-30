@@ -170,6 +170,8 @@
 #include <float.h>
 #include "SeCore/Common/SeMessageManagerTypes.h"
 #include "WeaponType.h"
+#include "WeaponObject.h"
+#include "WeaponObject_Rocket.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include "SlRender/PcDx9/SlFrameProfile.h"
@@ -705,6 +707,101 @@ namespace
 		g_RaceHandler_test.m_driveMode = -1;
 		g_RaceHandler_test.m_transforms = 0;
 		g_RaceHandler_test.m_haveCamera = false;
+	}
+
+	// a test weapon (SART_MACHINEGUN, SART_WEAPON) made the racer's current one, any other thrown away; its launcher, or
+	// 0 when the racer cannot hold it
+	WeaponLauncherBase* RaceHandler_HoldTestWeapon(Racer* racer, int type)
+	{
+		Inventory* const inventory = static_cast<Inventory*>(racer->m_services.GetService(ServiceHash_INVENTORY));
+		if (inventory == 0)
+		{
+			return 0;
+		}
+		WeaponLauncherBase* launcher = inventory->GetCurrentWeaponLauncher();
+		if (launcher == 0 || launcher->GetWeaponType(0) != type)
+		{
+			const int context = inventory->m_context;
+			for (int slot = 0; slot < inventory->m_totalSlots[context]; ++slot)
+			{
+				if (inventory->m_slots[context][slot].m_weapon >= 0 && inventory->m_slots[context][slot].m_weapon != type)
+				{
+					inventory->RemoveWeapon(slot);
+				}
+			}
+			inventory->AddWeapon(static_cast<WeaponType>(type), 0, 0, 0, 0);
+			for (int slot = 0; slot < inventory->m_totalSlots[context]; ++slot)
+			{
+				if (inventory->m_slots[context][slot].m_weapon == type)
+				{
+					inventory->m_selectedSlot[context] = slot;
+				}
+			}
+			launcher = inventory->GetCurrentWeaponLauncher();
+		}
+		return launcher != 0 && launcher->GetWeaponType(0) == type ? launcher : 0;
+	}
+
+	// SART_WEAPON (SartTestHooks.h): the first car fires the listed weapon types in turn, one every four seconds, and
+	// every weapon in the race is written to SART_WEAPONLOG at each 60 Hz tick
+	void RaceHandler_WeaponTestUpdate(Racer* racer, unsigned int racingTicks)
+	{
+		const char* const types = getenv("SART_WEAPON");
+		const char* const path = getenv("SART_WEAPONLOG");
+		if (types == 0 || types[0] == 0 || path == 0 || path[0] == 0 || racer == 0)
+		{
+			return;
+		}
+		static FILE* s_log = 0;
+		if (s_log == 0)
+		{
+			s_log = fopen(path, "w");
+			if (s_log == 0)
+			{
+				return;
+			}
+		}
+		WeaponManager* const weapons = RaceHandler::m_pWorld->m_pWeaponManager;
+		if (racingTicks % 240 == 0)
+		{
+			unsigned int count = 1;
+			for (const char* c = types; *c != 0; ++c)
+			{
+				count += *c == ',' ? 1 : 0;
+			}
+			const char* type = types;
+			for (unsigned int skip = (racingTicks / 240 - 1) % count; skip != 0; --skip)
+			{
+				type = strchr(type, ',') + 1;
+			}
+			if (RaceHandler_HoldTestWeapon(racer, atoi(type)) != 0)
+			{
+				weapons->m_launchers.UpdateLauncher(racer, 1, 0, 1, 0, 0);
+			}
+		}
+		// "<racing tick> <weapon> <type> <surface> <owner> <age> <x> <y> <z> <the owner's speed> <its target, a rocket's> <metres from
+		// the owner to the next car ahead, 0: none>"
+		unsigned int index = 0;
+		for (WeaponObject* weapon = weapons->GetFirstActiveWeapon(index); weapon != 0; weapon = weapons->GetNextActiveWeapon(index))
+		{
+			const Racer* const owner = weapon->m_pOwnerRacer;
+			const SlSimdMath::SlVector4& at = weapon->m_model.row[3];
+			const Racer* const target = WeaponObject::IsTypeRocket(weapon->m_type) != 0 ? weapon->m_pRocket->m_pTarget : 0;
+			float ahead = 0.0f;
+			for (int i = 0; owner != 0 && i < RaceHandler::m_iNumCarsInRace; ++i)
+			{
+				Racer* const other = RaceHandler::m_ppCar[i];
+				const float metres = other != owner ? owner->m_lineTracker.GetTrackDistToMetres(&other->m_lineTracker) : 0.0f;
+				ahead = metres > 0.0f && (ahead == 0.0f || metres < ahead) ? metres : ahead;
+			}
+			fprintf(s_log, "%u %u %d %d %d %.3f %.3f %.3f %.3f %.2f %d %.1f\n", racingTicks, index, static_cast<int>(weapon->m_type),
+				static_cast<int>(weapon->m_surfaceType), owner != 0 ? owner->m_index : -1, weapon->m_age, at.X(), at.Y(), at.Z(),
+				owner != 0 ? owner->m_accelHistory.m_speed : 0.0f, target != 0 ? target->m_index : -1, ahead);
+		}
+		if (racingTicks % 60 == 0)
+		{
+			fflush(s_log);
+		}
 	}
 }
 
@@ -2436,16 +2533,14 @@ void RaceHandler::ChangeNumberOfRacers(int count)
 void RaceHandler::Update(float dt)
 {
 	// Not in the original: at every tick (GameManager::OnUpdate; SeTickRate.h, the whole update at the tick rate),
-	// dt the tick's. The world's update runs at each (World::Update holds its parts still the 60 Hz tick's),
-	// and so does the rest of the race: the play time, the game types, the state machine (its
-	// states time on the clock's frame time, the tick's in the tick view, and count their waits in ticks converted), the
+	// dt the tick's. The world's update runs at each, and so does the rest of the race: the play time, the game types, the state machine (its
+	// states time on the clock's frame time and count their waits in ticks converted), the
 	// director (dt), the navigation (search counters and the 3D racing lines' build steps: done sooner), the vehicle
 	// setups' timer, the cameras and tickers (dt).
 	// the test hooks need a slower tick (60 Hz): they count 60 Hz ticks (the feel line's seconds, the respot and all
 	// star power's due ticks)
 	{
-		SeTickRate::HeldPart part;
-		if (part.m_runs != 0)
+		if (SeTickRate::IsBaseTick())
 		{
 			if (m_eRaceSituation != eRaceSituation_Racing && SartTestHooks::StuntTest())
 			{
@@ -2477,38 +2572,13 @@ void RaceHandler::Update(float dt)
 					m_ppCar[0]->m_driveMode == eDriveMode_Plane)
 				{
 					Racer* const racer = m_ppCar[0];
-					Inventory* const inventory = static_cast<Inventory*>(racer->m_services.GetService(ServiceHash_INVENTORY));
-					if (inventory != 0)
+					if (RaceHandler_HoldTestWeapon(racer, kWPN_AIR_MACHINEGUN) != 0)
 					{
-						WeaponLauncherBase* launcher = inventory->GetCurrentWeaponLauncher();
-						if (launcher == 0 || launcher->GetWeaponType(0) != kWPN_AIR_MACHINEGUN)
-						{
-							const int context = inventory->m_context;
-							for (int slot = 0; slot < inventory->m_totalSlots[context]; ++slot)
-							{
-								if (inventory->m_slots[context][slot].m_weapon >= 0 &&
-									inventory->m_slots[context][slot].m_weapon != kWPN_AIR_MACHINEGUN)
-								{
-									inventory->RemoveWeapon(slot);
-								}
-							}
-							inventory->AddWeapon(kWPN_AIR_MACHINEGUN, 0, 0, 0, 0);
-							for (int slot = 0; slot < inventory->m_totalSlots[context]; ++slot)
-							{
-								if (inventory->m_slots[context][slot].m_weapon == kWPN_AIR_MACHINEGUN)
-								{
-									inventory->m_selectedSlot[context] = slot;
-								}
-							}
-							launcher = inventory->GetCurrentWeaponLauncher();
-						}
-						if (launcher != 0 && launcher->GetWeaponType(0) == kWPN_AIR_MACHINEGUN)
-						{
-							++SeTickRate::g_statGunHeld;
-							RaceHandler::m_pWorld->m_pWeaponManager->m_launchers.UpdateLauncher(racer, 0, 1, 0, 0, 0);
-						}
+						++SeTickRate::g_statGunHeld;
+						RaceHandler::m_pWorld->m_pWeaponManager->m_launchers.UpdateLauncher(racer, 0, 1, 0, 0, 0);
 					}
 				}
+				RaceHandler_WeaponTestUpdate(m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0, racingTicks);
 				if (SartTestHooks::RespotDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
 					m_ppCar[0]->GetPhysicsBody() != 0)
 				{
