@@ -86,6 +86,7 @@ appear in both. Of its 351 notes, 17 turned out not to be bugs of the original a
 | A format that ends in `%` is read past its end | `SlStringT::IntSprintf` 0x00604624 | code | 2026-12-24, "clear intent" |
 | The Reaction row of the animation table has no end mark and runs on into the next row | `AnimationManager::CreateAnimStateDefsFor` 0x007D3D10 | code | 2026-12-24, "clear intent" |
 | The water's ring of 256 quads has no test for full. It is a list now, visited each time it is full | Water quad visitor 0x00464BD6 | code | 2026-12-24, "clear intent" |
+| A splash ring's height at a point takes the ring's radius as its height and its height as the radius, so what floats on the water (pickups, boost pads, crates) and a boat put back on it do not follow the ring that is drawn. In Ocean View they stayed at 0 where the waves rise 2.5 units | `Water13CircularSplash::Splash::GetHeight` 0x0046A6E0; the drawing 0x0046AE60 and the push on the boats 0x0046A820 have it right | code, measured in our build | 2026-12-30 |
 | The index wraps on an empty axis | `SAPEndPointArray::InsertManySpaces` 0x00433FD3 | code | 2026-12-24, "clear intent" |
 | Unregistering resource data uses the next chunk's offset and reads a header past the last chunk | `SlResourceDatabase_UnregisterData` 0x006274D1 | code | 2026-12-24, "clear intent" |
 | A second reward scene of an array of one | `GameState_ShowRewardEarned::OnUpdate` 0x00822722 | code | 2026-12-24, "clear intent" |

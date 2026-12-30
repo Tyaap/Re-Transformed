@@ -124,13 +124,15 @@ bool Water13CircularSplash::Splash::PreIntergrate(const SlSimdMath::SlVector4& s
 
 // The circular splash's height at a position: a ring around its centre (flat, the y of the position
 // does not count), a sine squared across the ring, its top scaled by a ramp clamped to 0..1.
+// (The original took the state's lanes the wrong way round, the height as the radius and the radius as the height, so what
+// floats on the water did not follow the ring that is drawn; 0x0046A6E0.)
 float Water13CircularSplash::Splash::GetHeight(const SlSimdMath::SlVector4& position) const
 {
 	using namespace SlSimdMath;
 	// the position on the water plane: its y and w from (0, 0, 0, 1)
 	const SlVec offset = Select(Swizzle<0xE4>(SlVec(position)), Swizzle<0xE4>(SlVec(g_SlVector4_Origin)), ConstantAt(g_SlVector4_MaskYW)) - SlVec(m_centre);
 	const float distance = Sqrt(LengthSq3(offset)).X();
-	const float across = (m_state.Y() - distance) * m_coefficients.X();
+	const float across = (m_state.X() - distance) * m_coefficients.X();
 	const float angle = static_cast<float>(static_cast<double>(kPi) - across * static_cast<double>(kPi));
 	// past the crest (across above 1) the ramp falls off along y * across + z
 	const float scale = across > 1.0f ? m_coefficients.Y() : 1.0f;
@@ -139,7 +141,7 @@ float Water13CircularSplash::Splash::GetHeight(const SlSimdMath::SlVector4& posi
 	ramp = ramp < 1.0f ? ramp : 1.0f;
 	ramp = ramp > 0.0f ? ramp : 0.0f;
 	const float sine = sinf(angle);
-	return ramp * m_state.X() * sine * sine;
+	return ramp * m_state.Y() * sine * sine;
 }
 
 void Water13CircularSplash::Splash::Apply(const Water13Renderable_Platform::SimulationJobData& job) const
