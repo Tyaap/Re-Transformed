@@ -9,6 +9,7 @@
 #include "NavSpatialGroup.h"
 #include "NavStart.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlCore/Common/SlDebug.h"
 #include "NavLoader.h"
@@ -638,11 +639,11 @@ namespace Siff
 			}
 		}
 
-		// the searches this update; the recent peaks start again every 120th update
+		// the searches this update; the recent peaks start again every two seconds
 		void Navigation::ClearNearestWaypointSearchRequestCount()
 		{
 			ms_iNearestWaypointSearchRequests = 0;
-			if (SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % 120 == 0)
+			if (SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % SeTickRate::TicksIn(2.0f) == 0)
 			{
 				ms_iNearestWaypointSearchRequestRecentPeak = 0;
 			}

@@ -101,7 +101,7 @@ void WaterTrail::OnDestroyStaticData(SlRenderContext&, void*)
 // joins the manager's list and takes the trail definition with this tag, else an untagged one
 WaterTrail::WaterTrail(const char* tag)
 	: m_active(0), m_startAlpha(0.0f), m_alphaSlope(0.0f), m_lastAlpha(0.0f), m_pFirstSegment(0),
-	m_pCurrentSegment(0), m_pNext(0), m_platform(*this), m_emitting(false), m_emitsSinceRow(0)
+	m_pCurrentSegment(0), m_pNext(0), m_platform(*this), m_emitting(false), m_rowTime(0.0f)
 {
 	WaterManager* const manager = WaterManager::ms_pSE_RTTI_SINGLETON;
 	manager->AddTrail(this);
@@ -432,13 +432,11 @@ void WaterTrail::OnEmit(void* taskData)
 			{
 				newRow = true;
 			}
-			// Not in the original: the emits come a tick apart, the head moving a fraction of a
-			// 60 Hz tick's way, so the fade's slope (its change over the way since the last cross-section) is tested
-			// once a 60 Hz tick's emits have passed, as the original's one emit a tick: the cross-sections it starts
-			// keep their spacing (distance and turn above are lengths, the same at any rate)
-			++m_emitsSinceRow;
+			// Not in the original: the fade's slope (its change over the way since the last cross-section) is tested once the
+			// cross-section is as old as the original's shortest, 1/60 s (less a margin for rounding): over a shorter
+			// way it is another slope, and starts more of them
 			const float slope = (alpha - m_startAlpha) / Sqrt(SlVec::Scalar(LengthSq3(SlVec(centre.m_centre) - m_lastCentre).X())).X();
-			if (m_emitsSinceRow >= data->m_emitsPerTick)
+			if (centre.m_centre.W() - m_rowTime > 0.015f)
 			{
 				if (fabs(static_cast<float>(slope - m_alphaSlope)) > static_cast<double>(0.025f))
 				{
@@ -487,7 +485,7 @@ void WaterTrail::OnEmit(void* taskData)
 		Normalise3(SlVec(m_lastAcross)).Store(m_lastAcross);
 		m_pCurrentSegment->m_job.m_count += 3;
 		++SeTickRate::g_statTrailRows;  // not in the original: self test
-		m_emitsSinceRow = 0;
+		m_rowTime = centre.m_centre.W();
 		m_alphaSlope = 0.0f;
 		m_startAlpha = m_lastAlpha;
 	}
@@ -771,8 +769,6 @@ void WaterTrail::Update(const BoatPhysics* boat, float)
 	WaterTrailEmitData* const data = WaterTrail_AllocEmit(WaterManager::ms_pSE_RTTI_SINGLETON, this);
 	const int state = boat->m_pInAir->m_state;
 	const BoatBuoyancy* const buoyancy = boat->m_pBuoyancy;
-	// not in the original: emits at every tick with the world's effects (GameEffectBoat::Update)
-	data->m_emitsPerTick = SeTickRate::TicksPerBaseTick();
 	// the water's time the physics steps moved on since the manager last handed it to the render thread (its task
 	// runs before or after this one in the order they were queued: OnEmit; with the manager at every tick, the
 	// tick's own step when the emit comes before the manager's update, else none)

@@ -1,13 +1,13 @@
 # The scheduler sweep: the game loop (SeApp::RunTickGroupFrame) under artificial loads. A race of Samba Studios
 # (race 0,1, the field seeded) steps through every combination of the loads given, in ms: -Render spins the render
-# thread at each frame's end, -Build the main thread in each frame's build, -Update in each 60 Hz update and -Tick in
-# each tick (SART_LOAD, SeApp.cpp). Each holds -Hold seconds, the first -Settle not measured; at most -PerRun
+# thread at each frame's end, -Build the main thread in each frame's build and -Tick in each tick (SART_LOAD,
+# SeApp.cpp). Each holds -Hold seconds, the first -Settle not measured; at most -PerRun
 # points a race (races are cut short by their end otherwise).
-#   .\tests\scheduler_sweep.ps1 [-Render "0,2,4,6,8,9,10,11,12,14"] [-Build "0,2"] [-Update "0,2"] [-Tick "0"]
+#   .\tests\scheduler_sweep.ps1 [-Render "0,2,4,6,8,9,10,11,12,14"] [-Build "0,2"] [-Tick "0,0.5"]
 #                               [-Players 0] [-Vulkan] [-Label sweep]
 # Each point's frame rate is judged against the most its measured costs allow (bound: a frame a render time, or the
 # main thread's time left by its ticks over a frame's build): below -MinEfficiency of that fails, as when the loop
-# locks to one frame a 60 Hz update with time to spare. More than -MaxLate of the ticks over 1 ms late fails too,
+# locks to one frame a sixtieth of a second with time to spare. More than -MaxLate of the ticks over 1 ms late fails too,
 # unless a build and a tick together take longer than a tick period (-Rate, the tick rate): one thread then cannot
 # fit a build between two ticks, some tick waits for it, and the point is marked "limit" (late ticks cost input
 # latency there, not smoothness: every tick due runs before a build, and the frame is blended to its build's time).
@@ -19,8 +19,7 @@
 param(
     [string]$Render = "0,2,4,6,8,9,10,11,12,14",
     [string]$Build = "0,2",
-    [string]$Update = "0,2",
-    [string]$Tick = "0",
+    [string]$Tick = "0,0.5",
     [double]$Hold = 3.0,
     [double]$Settle = 1.0,
     [int]$PerRun = 30,
@@ -41,9 +40,9 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $mode = $(if ($Vulkan) { "vulkan" } else { "uncapped" })
 $numbers = { param($text) $text.Split(",") | Where-Object { $_.Trim() -ne "" } | ForEach-Object { [double]$_ } }
 $points = @()
-foreach ($r in & $numbers $Render) { foreach ($b in & $numbers $Build) { foreach ($u in & $numbers $Update) { foreach ($t in & $numbers $Tick) {
-    $points += , @($r, $b, $u, $t)
-} } } }
+foreach ($r in & $numbers $Render) { foreach ($b in & $numbers $Build) { foreach ($t in & $numbers $Tick) {
+    $points += , @($r, $b, $t)
+} } }
 $culture = [Globalization.CultureInfo]::InvariantCulture
 $results = @()
 $problems = @()
@@ -74,10 +73,10 @@ for ($first = 0; $first -lt $points.Count; $first += $PerRun) {
     foreach ($line in $lines) {
         $f = $line.Split(" ")
         $value = @{}
-        for ($i = 4; $i + 1 -lt $f.Count; $i += 2) { $value[$f[$i]] = [double]::Parse($f[$i + 1], $culture) }
+        for ($i = 3; $i + 1 -lt $f.Count; $i += 2) { $value[$f[$i]] = [double]::Parse($f[$i + 1], $culture) }
         $point = [pscustomobject]@{
             render = [double]::Parse($f[0], $culture); build = [double]::Parse($f[1], $culture)
-            update = [double]::Parse($f[2], $culture); tick = [double]::Parse($f[3], $culture)
+            tick = [double]::Parse($f[2], $culture)
             fps = $value.fps; bound = $value.bound; renderMs = $value.render; idle = $value.idle; buildMs = $value.build
             ticksMs = $value.ticks; late = $value.late; lateAvg = $value.lateavg; lateMax = $value.latemax; stall = $value.stall
             causes = "{0}/{1}/{2}" -f $value.bybuild, $value.byframeend, $value.byticks
@@ -94,7 +93,7 @@ for ($first = 0; $first -lt $points.Count; $first += $PerRun) {
     }
 }
 $header = "scheduler sweep '$Label': $mode, $(if ($Players -gt 0) { "$Players players" } else { 'all AI' }), $Window, $($points.Count) points, $Hold s each, $(Get-Date -Format s)"
-$table = $results | Format-Table render, build, update, tick,
+$table = $results | Format-Table render, build, tick,
     @{ n = "fps"; e = { "{0:N1}" -f $_.fps } }, @{ n = "bound"; e = { "{0:N1}" -f $_.bound } }, @{ n = "eff"; e = { "{0:P0}" -f $_.efficiency } },
     @{ n = "renderMs"; e = { "{0:N2}" -f $_.renderMs } }, @{ n = "idleMs"; e = { "{0:N2}" -f $_.idle } }, @{ n = "buildMs"; e = { "{0:N2}" -f $_.buildMs } },
     @{ n = "ticksMs/s"; e = { "{0:N0}" -f $_.ticksMs } }, @{ n = "late"; e = { "{0:P1}" -f $_.late } }, @{ n = "lateMax"; e = { "{0:N1}" -f $_.lateMax } },

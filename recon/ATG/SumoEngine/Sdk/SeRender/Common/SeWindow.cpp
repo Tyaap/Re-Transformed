@@ -1228,11 +1228,11 @@ void SeWindowNode::UpdateRenderThreadCamera(SePtr<SeInstanceCameraNode> camera)
 }
 
 // the window's own time, wrapped so a float keeps its precision, then the camera for this frame
-// (not in the original: at every tick, the time by its share of the clock's step; the aiming reads the camera's
+// (not in the original: at every tick; the aiming reads the camera's
 // matrices at each)
 void SeWindowNode::OnUpdate()
 {
-	const double step = static_cast<double>(SeClockManager_EvenFrameTime()) * static_cast<double>(m_speed);
+	const double step = static_cast<double>(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime) * static_cast<double>(m_speed);
 	SeWindowCameraBlend* const blend = SeWindowCamera_Find(this);
 	// (no blend before the window's first record; a time set elsewhere goes on from there)
 	double prev = blend != 0 && static_cast<float>(blend->m_currTime) == m_time ? blend->m_currTime : static_cast<double>(m_time);

@@ -117,7 +117,6 @@ void RacerMarkers::RacerMarkerService::Reset()
 	memset(m_nameTags, 0, sizeof(m_nameTags));
 	memset(m_navTags, 0, sizeof(m_navTags));
 	m_resetHud = 1;
-	m_occlusionTick = 0;
 	m_tick = 0;
 	m_suppressed = 0;
 	ResetSmoothMarkers();
@@ -350,7 +349,7 @@ RacerMarkers::RacerMarkerService::~RacerMarkerService()
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_occlusionRay);
 }
 
-// Whether something solid lies between the two points: one racer's marker is checked per update.
+// Whether something solid lies between the two points.
 int RacerMarkers::RacerMarkerService::CheckOcclusion(const Racer&, const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& to)
 {
 	static const float k_WANTED_MAX_LENGTH = 100.0f;
@@ -532,14 +531,7 @@ static int ConvertWorldPosToScreen(SeInstanceCameraNode* camera, const SlSimdMat
 }
 
 // Not in the original: the markers placed at each display frame (the draw group: RacerMarkers_FrameUpdate). The
-// windows' cameras are as the frame draws them (SeWindowManager_UseFrameCameras), and so are the racers. The occlusion
-// ray, one racer's a 60 Hz tick as the original cast it, is cast on the first frame after each 60 Hz tick.
-namespace
-{
-	unsigned int g_RacerMarkers_newTick = 1;    // 1 on the first frame after a 60 Hz tick (and outside the frames)
-	unsigned int g_RacerMarkers_frameUpdate = 0;
-}
-
+// windows' cameras are as the frame draws them (SeWindowManager_UseFrameCameras), and so are the racers.
 SlSimdMath::SlVector4 RacerMarkers_DrawnPosition(Racer* racer, const SlSimdMath::SlVector4& point)
 {
 	if (SeTickRate::g_inFrameUpdate == 0 || racer == 0)
@@ -560,8 +552,6 @@ void RacerMarkers_FrameUpdate(float dt)
 	{
 		return;
 	}
-	g_RacerMarkers_newTick = g_RacerMarkers_frameUpdate != SeTickRate::g_slowUpdates ? 1u : 0u;
-	g_RacerMarkers_frameUpdate = SeTickRate::g_slowUpdates;
 	for (int i = 0; i < RaceHandler::m_iNumCarsInRace; ++i)
 	{
 		Racer* const racer = RaceHandler::m_ppCar[i];
@@ -585,7 +575,6 @@ void RacerMarkers_FrameUpdate(float dt)
 		markers->Update(dt);
 		racer->UpdatePlaneCrosshair(dt);
 	}
-	g_RacerMarkers_newTick = 1;
 }
 
 // How far a position lies outside the view, 0..1: the worse of the angles off the camera's forward
@@ -738,10 +727,13 @@ void RacerMarkers::RacerMarkerService::UpdateNameTag(int index, float dt, const 
 	if (onScreen == 0 || m_pSetup->m_modes[m_gameMode].m_checkOcclusion == 0 || tag.m_pRacer == 0)
 	{
 		tag.m_occluded = 0;
+		tag.m_occlusionWait = 0.0f;
 	}
-	else if (m_occlusionTick == static_cast<unsigned int>(tag.m_pRacer->m_index) && g_RacerMarkers_newTick != 0)
+	else if ((tag.m_occlusionWait -= dt) <= 0.0f)
 	{
-		// (a display frame casts it on the first frame after a 60 Hz tick: as many as the original)
+		// (not in the original: when the tag comes on screen, then as often as the original, whose one ray an update took
+		// twice as many turns as there were racers)
+		tag.m_occlusionWait = static_cast<float>(RaceHandler::m_iNumActiveRacers) / 30.0f;
 		SeInstanceCameraNode* const cameraNode = camera.Get();
 		const SlVec position(cameraNode->m_world.row[3]);
 		SlVector4 from;
@@ -894,10 +886,6 @@ void RacerMarkers::RacerMarkerService::UpdateNameTags(float dt, const SePtr<SeIn
 	UpdateDepthBasedTargetOpacities(sortedTags, count);
 
 	UpdateOpacities(dt, sorted, count, g_RacerMarkerService_fadeRate, g_RacerMarkerService_fadeRate);
-	if (g_RacerMarkers_newTick != 0)
-	{
-		m_occlusionTick = (m_occlusionTick + 1) % static_cast<unsigned int>(RaceHandler::m_iNumActiveRacers * 2);
-	}
 
 	const HUD::MsgParam message[2] = { HUD::MsgParam(m_nameTags), HUD::MsgParam(count) };
 	RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_NAME_TAGS_SET_PARAMS, m_pRacer->m_view, message, 0);

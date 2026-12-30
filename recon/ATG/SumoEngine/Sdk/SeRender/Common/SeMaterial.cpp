@@ -111,14 +111,14 @@ int SeMaterialManager::OnOpen()
 
 void SeMaterialManager::OnUpdate()
 {
-	// Not in the original: the time moves at every tick by its share of the clock's step, and each display frame
+	// Not in the original: the time moves at every tick, and each display frame
 	// shows it between the last two (SeMaterialManager_InterpolateRenderFrame). Set elsewhere (OnReset): from there.
 	if (static_cast<float>(g_SeMaterial_Time) != m_elapsedTime)
 	{
 		g_SeMaterial_Time = m_elapsedTime;
 	}
 	g_SeMaterial_PrevTime = g_SeMaterial_Time;
-	g_SeMaterial_Time += (m_debugUpdate & 1) != 0 ? SeClockManager::ms_pSE_RTTI_SINGLETON->m_time : SeClockManager_EvenFrameTime();
+	g_SeMaterial_Time += (m_debugUpdate & 1) != 0 ? SeClockManager::ms_pSE_RTTI_SINGLETON->m_time : SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	g_SeMaterial_Tick = SeTickRate::g_simTick;
 	m_elapsedTime = static_cast<float>(g_SeMaterial_Time);
 	if (SeTickRate::g_tickLoop != 0)

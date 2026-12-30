@@ -1369,7 +1369,7 @@ void Cache::DebugDump(unsigned int section)
 // Not in the original: a measuring switch.
 namespace
 {
-	// SART_NODEPROFILE=<file>: each class's updates a 60 Hz tick and their time, written every 600 ticks
+	// SART_NODEPROFILE=<file>: each class's updates a tick and their time, written every 600 ticks
 	struct SceneNodes_ClassTime
 	{
 		unsigned long long m_count;
@@ -1411,7 +1411,7 @@ namespace
 		{
 			total += it->second.m_ms;
 		}
-		fprintf(file, "60 Hz ticks %u, %.4f ms a tick\n", g_SceneNodes_Passes, total / g_SceneNodes_Passes);
+		fprintf(file, "%u ticks, %.4f ms a tick\n", g_SceneNodes_Passes, total / g_SceneNodes_Passes);
 		for (std::map<std::string, SceneNodes_ClassTime>::const_iterator it = g_SceneNodes_Times.begin(); it != g_SceneNodes_Times.end(); ++it)
 		{
 			fprintf(file, "%-48s %10.2f a tick %8.4f ms a tick\n", it->first.c_str(),
@@ -1446,14 +1446,7 @@ void Cache::UpdateNodes()
 	{
 		SceneNodes_Update(*node);
 	}
-	if (SeTickRate::IsBaseTick())
-	{
-		SceneNodes_ProfilePass();
-	}
-	else
-	{
-		SeTickRate::g_statFastTickNodes += nodes.m_uSize;
-	}
+	SceneNodes_ProfilePass();
 }
 
 void Cache::UpdateWorldTransforms()

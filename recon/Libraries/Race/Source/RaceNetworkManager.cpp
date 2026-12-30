@@ -949,7 +949,7 @@ void RaceNetworkManager::HandleError(int error)
 void RaceNetworkManager::UpdatePendingErrors()
 {
 	// (called at a slower tick, 60 Hz: OnPostUpdate)
-	const float frameTime = SeClockManager_BaseFrameTime();
+	const float frameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime * static_cast<float>(SeTickRate::TicksPerBaseTick());
 	for (unsigned int error = 0; error < kNumErrors; ++error)
 	{
 		if (m_errors[error] != kErrorState_Pending)

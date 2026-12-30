@@ -681,13 +681,12 @@ namespace HUD
 	}
 
 	// Not in the original, self test: the name tags' places drawn in three display frames running, and the change of their screen velocity between the frames
-	// (SeTickRate::g_statHudJerk), apart for the frames with a 60 Hz tick since the frame before
+	// (SeTickRate::g_statHudJerk)
 	namespace
 	{
 		struct NameTagShown
 		{
 			unsigned int m_frame;  // SeTickRate::g_frameSerial (0: none)
-			unsigned int m_update; // SeTickRate::g_slowUpdates
 			double m_time;         // the time the frame shows (simulation seconds)
 			float m_x;
 			float m_y;
@@ -742,16 +741,14 @@ namespace HUD
 					{
 						const double vx = (f[2].m_x - f[1].m_x) / t2 - (f[1].m_x - f[0].m_x) / t1;
 						const double vy = (f[2].m_y - f[1].m_y) / t2 - (f[1].m_y - f[0].m_y) / t1;
-						const unsigned int across = f[2].m_update != f[1].m_update ? 1 : 0;
-						++SeTickRate::g_statHudJerkSamples[across];
-						SeTickRate::g_statHudJerk[across] += static_cast<float>(sqrt(vx * vx + vy * vy));
+						++SeTickRate::g_statHudJerkSamples;
+						SeTickRate::g_statHudJerk += static_cast<float>(sqrt(vx * vx + vy * vy));
 					}
 				}
 				f[0] = f[1];
 				f[1] = f[2];
 			}
 			f[2].m_frame = SeTickRate::g_frameSerial;
-			f[2].m_update = SeTickRate::g_slowUpdates;
 			f[2].m_time = (static_cast<double>(SeTickRate::g_simTick) + SeTickRate::g_alpha) / static_cast<double>(SeTickRate::g_rate);
 			f[2].m_x = x;
 			f[2].m_y = y;

@@ -3,9 +3,8 @@
 // docs/UncappedFrameRatePlanC_240Hz.docx and the documents beside it).
 //
 // A tick is one run of the game's whole update, with one physics step: g_rate a second (240 unless set), a whole
-// multiple of 60. The original's update, its constants tuned for 60 a second, is a 60 Hz tick: TicksPerBaseTick()
-// ticks. Where a comment says only "tick" it is the first; the second is always "60 Hz tick", or "a slower tick
-// (60 Hz)" where code needs one and is held to it (IsBaseTick), with the reason.
+// multiple of 60. The original's update, its constants tuned for 60 a second, was one 60 Hz tick. Only the network needs a
+// slower tick (60 Hz) still, and holds itself to it (IsBaseTick).
 //
 // The original's constants per 60 Hz tick are written as amounts, speeds and rates a second, used with the time dt of the
 // step in seconds: an amount an update is 60 times that a second, and an ease that went a share of its way an update goes
@@ -23,11 +22,9 @@ namespace SeTickRate
 	const unsigned int kMinRate = kBaseRate;
 	const unsigned int kMaxRate = 480;
 
-	// Set by the loop (SeApp::RunTickGroupFrame), for the render path. g_renderOnlyFrame: no 60 Hz update ran
-	// since the last frame (ticks may have).
+	// Set by the loop (SeApp::RunTickGroupFrame), for the render path.
 	// g_renderDt: the real time since the last frame rendered, in seconds. g_alpha: how far the
 	// frame is between the last tick and the next, 0 to 1 (for interpolation).
-	extern unsigned int g_renderOnlyFrame;
 	extern float g_renderDt;
 	extern float g_alpha;
 
@@ -36,11 +33,6 @@ namespace SeTickRate
 	// handshake, runs nothing queued after it until the next frame is built, so an update's hand-over to the render
 	// thread must not wait for the last one to be taken (WaterManager::OnPostUpdate).
 	extern unsigned int g_tickLoop;
-
-	// The 60 Hz steps the scheduler owes the update about to run, which the clock then takes exactly
-	// (SeClockManager::OnSynchronisedUpdateClock, called just before that update); 0 (while the app closes) lets the
-	// clock measure its own frame time as the original did (averaged over 10 frames).
-	extern unsigned int g_clockSteps;
 
 	// Render thread: the frame being drawn lies g_renderAlpha of the way through tick g_renderTick (g_simTick's
 	// count). Its time is g_renderTick - 1 + g_renderAlpha ticks. Set by a render task queued with the frame's blended
@@ -69,19 +61,16 @@ namespace SeTickRate
 	extern unsigned int g_statHudStill;
 	// self test: markers placed through the camera as the display frame draws it (RacerMarkers_FrameUpdate), and for the
 	// name tags drawn in three frames running, how many and the sum of the changes of their screen velocity between the
-	// frames (screen units a second, over the times the frames show): [0] the frames with no 60 Hz tick since the frame
-	// before, [1] those with one (a tag placed at it kinks there: its jitter)
+	// frames (screen units a second, over the times the frames show)
 	extern unsigned int g_statHudExact;
-	extern unsigned int g_statHudJerkSamples[2];
-	extern float g_statHudJerk[2];
+	extern unsigned int g_statHudJerkSamples;
+	extern float g_statHudJerk;
 	// self test: the menu test script's steps made so far (SART_MENUKEYS), for captures at a press ("5p")
 	extern unsigned int g_testMenuPresses;
 	// self test: water views drawn (render thread)
 	extern unsigned int g_statWaterViews;
 	// self test: the water simulations the level has (WaterManager), so a track with no water is not judged for it
 	extern unsigned int g_statWaterBodies;
-	// the 60 Hz ticks ended (counted after each)
-	extern unsigned int g_slowUpdates;
 	// self test: particle references sent blended
 	extern unsigned int g_statReferenceBlends;
 	// self test: frames that sent the track shader's racer positions
@@ -95,7 +84,7 @@ namespace SeTickRate
 	// self test: machine-gun sweeps over live tracers, and the tracer flight time they covered (microseconds)
 	extern unsigned int g_statGunSweeps;
 	extern unsigned int g_statGunSweptUs;
-	// self test: machine-gun tracers launched, and the 60 Hz ticks the test held a machine gun's fire (SART_MACHINEGUN)
+	// self test: machine-gun tracers launched, and the ticks the test held a machine gun's fire (SART_MACHINEGUN)
 	extern unsigned int g_statGunShots;
 	extern unsigned int g_statGunHeld;
 	// self test: tone mapper blends of the light sets, the seconds of eye adaptation they added up to (one a
@@ -153,20 +142,19 @@ namespace SeTickRate
 	// (a whole multiple of 60 from kMinRate to kMaxRate). Final at the loop's first pass (SeApp::RunTickGroupFrame).
 	extern unsigned int g_rate;
 
-	// ticks per 60 Hz tick (4 at 240 Hz)
+	// ticks in a sixtieth of a second (4 at 240 Hz)
 	inline unsigned int TicksPerBaseTick()
 	{
 		return g_rate / kBaseRate;
 	}
 
-	// The most a frame's time is taken from the newest tick's, in seconds (about two 60 Hz ticks): a frame shown
+	// The most a frame's time is taken from the newest tick's, in seconds: a frame shown
 	// after a stall is not moved further.
 	const float kMaxFrameOffset = 0.034f;
 
 	// Render thread: how far (seconds) the frame being drawn is past the state an update left at tick dataTick
 	// (g_simTick as that update ran; negative when the frame is behind it, as it is behind the newest tick). For data
-	// handed to the render thread stamped with its tick, whether it is updated at every tick or needs a slower one
-	// (60 Hz). Held within kMaxFrameOffset either way.
+	// handed to the render thread stamped with its tick. Held within kMaxFrameOffset either way.
 	inline float FrameOffsetSince(unsigned int dataTick)
 	{
 		if (g_tickLoop == 0)
@@ -245,27 +233,22 @@ namespace SeTickRate
 		return ticks != 0 ? ticks : 1;
 	}
 
-	// The gate for what needs a slower tick (60 Hz): true on the tick that ends a 60 Hz tick (every one at rate 60).
-	// g_fastTick: the tick's place in its 60 Hz tick, 0 for the first, TicksPerBaseTick() - 1 for the last (set by
-	// SeApp's tick loop; at rate 60 every tick is both).
-	extern unsigned int g_fastTick;
-
+	// The gate for what needs a slower tick (60 Hz), the network: true at 60 ticks a second (every one at rate 60, and
+	// outside the tick loop)
 	inline int IsBaseTick()
 	{
-		return (g_fastTick % TicksPerBaseTick()) == TicksPerBaseTick() - 1;
+		return g_tickLoop == 0 || g_simTick % TicksPerBaseTick() == 0;
 	}
 
 	// The groups: the input group, the interactive systems the players' input drives (the physics, the racers and
 	// their services, the race, the menus' logic, the pause), runs at every tick, its constants converted (the helpers
 	// above). The draw group, the systems whose state affects the displayed image and that need no input to run (the
 	// HUD, the 2D scenes' animations and faders, the markers placed over the world, the particles), runs at each display
-	// frame by the time it shows (SeApp_AddFrameUpdate). What can do neither needs a slower tick (60 Hz) and holds itself to
-	// it, its reason given there.
+	// frame by the time it shows (SeApp_AddFrameUpdate). The network does neither (IsBaseTick).
 	//
 	// The tick loop (SeApp::RunTickGroupFrame) runs every manager's pre-update, update and post-update at every tick, in
-	// the managers' order, with one tick's frame time on the clock (SeClockManager.h). The gates (IsBaseTick) are inside
-	// the managers, as deep as they go: a part that needs a slower tick runs at the last tick of each 60 Hz tick. The
-	// synchronised update follows the 60 Hz tick's frame for every manager.
+	// the managers' order, after the clock has stepped by a tick (SeClockManager.h). The synchronised update follows the
+	// tick's frame, or comes before the next tick when no frame followed.
 
 	// The draw group: what only shows the game (the HUD, the 2D scenes' animations and faders, the markers the HUD
 	// places over the world) updates once a display frame, after the frame's blend (SeApp::RunTickGroupFrame calls the
@@ -297,7 +280,7 @@ namespace SeTickRate
 	extern unsigned int g_statServiceTicks[kStepServiceCount];
 
 	// Counters for the self-test log's "# stuntin" line (SART_STUNTTEST, RaceHandler_StuntTest): the test key's presses
-	// (0 long, 1 a flick shorter than a 60 Hz tick), the stunts started from them, their times from the press (ms, summed;
+	// (0 long, 1 a flick shorter than 1/60 s), the stunts started from them, their times from the press (ms, summed;
 	// the longest) and the stunts started with no new press; the keys found for the car, boat and plane schemes (-1 none)
 	extern unsigned int g_statStuntPresses[2];
 	extern unsigned int g_statStuntStarts[2];
@@ -306,11 +289,10 @@ namespace SeTickRate
 	extern unsigned int g_statStuntExtra;
 	extern int g_statStuntKeys[3];
 	// Counters for the self-test log's "# pause" line (SART_PAUSETEST, GamePause.cpp): the pause key's presses, the
-	// pauses started (those at a tick that is not a 60 Hz tick's last), the pauses ended, the press-to-pause
+	// pauses started, the pauses ended, the press-to-pause
 	// times (ms, summed; the longest) and starts while already paused
 	extern unsigned int g_statPausePresses;
 	extern unsigned int g_statPauseStarts;
-	extern unsigned int g_statPauseFastStarts;
 	extern unsigned int g_statPauseEnds;
 	extern double g_statPauseLatency;
 	extern float g_statPauseLatencyMax;
@@ -320,9 +302,6 @@ namespace SeTickRate
 	extern unsigned int g_statMovieFrames;
 	extern unsigned int g_statMovieMs;
 	extern unsigned int g_statMovieRealMs;
-	// Counter for the self-test log's "# nodes" line: the scene nodes' updates at ticks that are not a 60 Hz
-	// tick's last (SeSceneGraphWindowCache_v2.cpp)
-	extern unsigned int g_statFastTickNodes;
 	// Counters for the self-test log's "# aistunt" line: the AI racers' stunts, by direction (left, right, forward,
 	// back): the requests (a new direction handed to the stunt service), the stunts started, then those failed and
 	// landed

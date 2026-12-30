@@ -80,7 +80,7 @@ public:
 	// The running pass: the ticks that fell due on the real-time timeline, then a frame
 	// when one may be built (SeApp.cpp).
 	void RunTickGroupFrame();
-	// the last 60 Hz update's synchronised update, if it has not run (after its frame, or before the next 60 Hz tick)
+	// the last tick's synchronised update, if it has not run (after its frame, or before the next tick)
 	void RunPendingSynchronisedUpdate();
 	// the last hand-over completed, its frame end run, if the render thread has finished the frame before it and the
 	// work fits before the next tick, or regardless with force (waiting for the render thread: SeApp.cpp); nonzero

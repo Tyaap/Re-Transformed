@@ -81,8 +81,8 @@
 extern int (*g_SlKeyboard_Platform_testHeldKey)();  // SlKeyboard_Platform.cpp: a test run's held key
 namespace
 {
-	// SART_PAUSETEST (SartTestHooks.h): a key held 40 ms every 2.5 s from 6 s into racing, at a random time within a
-	// 60 Hz tick: in turn the racer pad's Start (Escape), pausing, and the menu pad's Start (Space), resuming
+	// SART_PAUSETEST (SartTestHooks.h): a key held 40 ms every 2.5 s from 6 s into racing, at a random time within
+	// 1/60 s: in turn the racer pad's Start (Escape), pausing, and the menu pad's Start (Space), resuming
 	struct PauseTestState
 	{
 		__int64 m_next;       // the next press (microseconds; 0: not started)
@@ -144,10 +144,6 @@ namespace
 		}
 		test.m_paused = 1;
 		++SeTickRate::g_statPauseStarts;
-		if (!SeTickRate::IsBaseTick())
-		{
-			++SeTickRate::g_statPauseFastStarts;
-		}
 		if (test.m_timed == 0)
 		{
 			test.m_timed = 1;

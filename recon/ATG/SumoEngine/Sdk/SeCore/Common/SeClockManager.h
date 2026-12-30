@@ -7,6 +7,9 @@ class SE_RTTI;
 class SeAttribute;
 class SeMenu;
 
+// Not from the original game: the clock steps at every tick (SeApp::RunTickGroupFrame), by the tick's length, as the original's
+// did at every update: m_updateTicks counts ticks, and m_frameSteps, the physics steps the update runs, is 1 (0 at
+// some ticks in slow motion).
 class SeClockManager : public SeManagerBase
 {
 public:
@@ -73,20 +76,3 @@ public:
 	unsigned int m_frameSteps; // +0x178
 	int m_stepRequested; // +0x17C
 };
-
-// Not from the original game: the whole update at the tick rate (SeTickRate.h). The clock steps once a
-// 60 Hz tick, at its first tick (SeApp::RunTickGroupFrame), as the original's did once an update. While a tick runs, its
-// frame fields (m_frameTime, m_time, m_invFrameTime, m_realFrameTime, m_measuredFrameTime, m_frameSteps) are the
-// tick's share of that; between ticks they are the 60 Hz tick's own.
-// the step just computed is the 60 Hz tick's
-void SeClockManager_SaveBaseTick();
-// the share of the tick about to run, which runs steps physics steps
-void SeClockManager_ShowTick(unsigned int steps);
-// back to the 60 Hz tick's, once the tick has run
-void SeClockManager_ShowBaseTick();
-
-// the 60 Hz tick's frame time (the clock's outside the tick loop)
-float SeClockManager_BaseFrameTime();
-// a tick's even share of it, for clocks that only show (in slow motion a tick's own frame time is uneven: its
-// whole steps)
-float SeClockManager_EvenFrameTime();

@@ -1,7 +1,7 @@
 // The CRI sample timer for the PC: the time since its start, in milliseconds.
 //
 // Not in the original, which added up the game's frame time at each reading. The readings are on the render thread, where
-// the frame time seen is a 60 Hz tick's or a faster tick's as it happens (SeClockManager.h), so the movies ran fast. The
+// the frame time seen is a tick's (SeClockManager.h), so the movies ran fast. The
 // movies' sound plays in real time.
 #include "CriSmpTimer.h"
 #include "CriSmpTimerLoc.h"

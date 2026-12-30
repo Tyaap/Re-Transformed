@@ -539,7 +539,7 @@ namespace
 	// new for each race and restart
 	struct RaceHandlerTestState
 	{
-		unsigned int m_racingTicks;  // the updates in eRaceSituation_Racing
+		unsigned int m_racingTicks;  // the ticks in eRaceSituation_Racing
 		int m_driveMode;             // the first car's drive mode at the last update (-1: none yet)
 		unsigned int m_transforms;   // its drive mode changes
 		bool m_haveCamera;           // m_lastCamera is set
@@ -551,8 +551,8 @@ namespace
 	// read as a local player's stunt stick is (Racer_StepStuntInput: at every physics step), its AI's stunt choices dropped (Racer::HandleInputStunt). The key is one the keyboard's
 	// virtual pad and the car's control scheme read as a stunt, found by trying each (one for each drive mode's
 	// scheme). A press is made only while the car could start a stunt (in the air, its stunt stick let go, no stunt
-	// running), at a random time within the next 60 Hz tick from the read that saw it could (so presses fall at every
-	// phase of a tick), alternately held 45 ms and a 10 ms flick (shorter than a 60 Hz tick), at least half a second
+	// running), at a random time within the next 1/60 s from the read that saw it could (so presses fall at every
+	// phase of a tick), alternately held 45 ms and a 10 ms flick (shorter than 1/60 s), at least half a second
 	// apart; a stunt's start is timed from the latest press, once.
 	const double kStuntTestTick = 1.0 / 60.0;
 	const double kStuntTestHold[2] = { 0.045, 0.010 };
@@ -743,7 +743,7 @@ namespace
 	}
 
 	// SART_WEAPON (SartTestHooks.h): the first car fires the listed weapon types in turn, one every four seconds, and
-	// every weapon in the race is written to SART_WEAPONLOG at each 60 Hz tick
+	// every weapon in the race is written to SART_WEAPONLOG at each tick
 	void RaceHandler_WeaponTestUpdate(Racer* racer, unsigned int racingTicks)
 	{
 		const char* const types = getenv("SART_WEAPON");
@@ -762,7 +762,8 @@ namespace
 			}
 		}
 		WeaponManager* const weapons = RaceHandler::m_pWorld->m_pWeaponManager;
-		if (racingTicks % 240 == 0)
+		const unsigned int turn = 4 * SeTickRate::g_rate;
+		if (racingTicks % turn == 0)
 		{
 			unsigned int count = 1;
 			for (const char* c = types; *c != 0; ++c)
@@ -770,7 +771,7 @@ namespace
 				count += *c == ',' ? 1 : 0;
 			}
 			const char* type = types;
-			for (unsigned int skip = (racingTicks / 240 - 1) % count; skip != 0; --skip)
+			for (unsigned int skip = (racingTicks / turn - 1) % count; skip != 0; --skip)
 			{
 				type = strchr(type, ',') + 1;
 			}
@@ -779,7 +780,7 @@ namespace
 				weapons->m_launchers.UpdateLauncher(racer, 1, 0, 1, 0, 0);
 			}
 		}
-		// "<racing tick> <weapon> <type> <surface> <owner> <age> <x> <y> <z> <the owner's speed> <its target, a rocket's> <metres from
+		// "<racing seconds> <weapon> <type> <surface> <owner> <age> <x> <y> <z> <the owner's speed> <its target, a rocket's> <metres from
 		// the owner to the next car ahead, 0: none>"
 		unsigned int index = 0;
 		for (WeaponObject* weapon = weapons->GetFirstActiveWeapon(index); weapon != 0; weapon = weapons->GetNextActiveWeapon(index))
@@ -794,11 +795,12 @@ namespace
 				const float metres = other != owner ? owner->m_lineTracker.GetTrackDistToMetres(&other->m_lineTracker) : 0.0f;
 				ahead = metres > 0.0f && (ahead == 0.0f || metres < ahead) ? metres : ahead;
 			}
-			fprintf(s_log, "%u %u %d %d %d %.3f %.3f %.3f %.3f %.2f %d %.1f\n", racingTicks, index, static_cast<int>(weapon->m_type),
+			fprintf(s_log, "%.4f %u %d %d %d %.3f %.3f %.3f %.3f %.2f %d %.1f\n",
+				static_cast<double>(racingTicks) / SeTickRate::g_rate, index, static_cast<int>(weapon->m_type),
 				static_cast<int>(weapon->m_surfaceType), owner != 0 ? owner->m_index : -1, weapon->m_age, at.X(), at.Y(), at.Z(),
 				owner != 0 ? owner->m_accelHistory.m_speed : 0.0f, target != 0 ? target->m_index : -1, ahead);
 		}
-		if (racingTicks % 60 == 0)
+		if (racingTicks % SeTickRate::g_rate == 0)
 		{
 			fflush(s_log);
 		}
@@ -2537,114 +2539,108 @@ void RaceHandler::Update(float dt)
 	// states time on the clock's frame time and count their waits in ticks converted), the
 	// director (dt), the navigation (search counters and the 3D racing lines' build steps: done sooner), the vehicle
 	// setups' timer, the cameras and tickers (dt).
-	// the test hooks need a slower tick (60 Hz): they count 60 Hz ticks (the feel line's seconds, the respot and all
-	// star power's due ticks)
+	// the test hooks (SartTestHooks.h)
+	if (m_eRaceSituation != eRaceSituation_Racing && SartTestHooks::StuntTest())
 	{
-		if (SeTickRate::IsBaseTick())
+		RaceHandler_StuntTestUpdate(0);
+	}
+	if (m_eRaceSituation == eRaceSituation_Racing)
+	{
+		// a test run's respots (SartTestHooks.h, SART_RESPOT; not in the original game): the first car 6 m back
+		RaceHandlerTestState& test = g_RaceHandler_test;
+		const unsigned int racingTicks = ++test.m_racingTicks;
+		// the stunt test's car (SART_STUNTTEST)
+		if (SartTestHooks::StuntTest())
 		{
-			if (m_eRaceSituation != eRaceSituation_Racing && SartTestHooks::StuntTest())
+			RaceHandler_StuntTestUpdate(m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0);
+		}
+		// and the all star power (SART_ALLSTAR), which the first car's driver (or the AI that took it over) then uses
+		if (SartTestHooks::AllStarDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0)
+		{
+			AllStar::RacerAllStarPower* const power =
+				static_cast<AllStar::RacerAllStarPower*>(m_ppCar[0]->m_services.GetService(ServiceHash_ALLSTARPOWER));
+			if (power != 0)
 			{
-				RaceHandler_StuntTestUpdate(0);
+				power->Enable();
 			}
-			if (m_eRaceSituation == eRaceSituation_Racing)
+		}
+		// and the machine gun (SART_MACHINEGUN): while the first car flies (idle, not transforming) it holds the
+		// machine gun as its current weapon and fires it (the AI never fires one), for the tracer sweep test
+		if (SartTestHooks::ReadEnv("SART_MACHINEGUN", 0) != 0 && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
+			m_ppCar[0]->m_driveMode == eDriveMode_Plane)
+		{
+			Racer* const racer = m_ppCar[0];
+			if (RaceHandler_HoldTestWeapon(racer, kWPN_AIR_MACHINEGUN) != 0)
 			{
-				// a test run's respots (SartTestHooks.h, SART_RESPOT; not in the original game): the first car 6 m back
-				RaceHandlerTestState& test = g_RaceHandler_test;
-				const unsigned int racingTicks = ++test.m_racingTicks;
-				// the stunt test's car (SART_STUNTTEST)
-				if (SartTestHooks::StuntTest())
+				++SeTickRate::g_statGunHeld;
+				RaceHandler::m_pWorld->m_pWeaponManager->m_launchers.UpdateLauncher(racer, 0, 1, 0, 0, 0);
+			}
+		}
+		RaceHandler_WeaponTestUpdate(m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0, racingTicks);
+		if (SartTestHooks::RespotDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
+			m_ppCar[0]->GetPhysicsBody() != 0)
+		{
+			Racer* const racer = m_ppCar[0];
+			const SlSimdMath::SlMatrix4& world = racer->GetPhysicsBody()->m_worldTransform;
+			SlSimdMath::SlMatrix4 rotation = world;
+			SlSimdMath::SlVector4 position = world.row[3];
+			position.X() -= 6.0f * world.row[2].X();
+			position.Y() -= 6.0f * world.row[2].Y();
+			position.Z() -= 6.0f * world.row[2].Z();
+			racer->ResetAtTransform(position, rotation, 1, 1, 1, 1);
+		}
+		// the frame profile's mark (not in the original game): the first car's race distance and its transforms (drive
+		// mode changes) and whether a car has finished, for the benchmark window
+		if (m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 && m_ppCar[0]->m_pRacerStats != 0)
+		{
+			const int driveMode = static_cast<int>(m_ppCar[0]->m_driveMode);
+			if (test.m_driveMode >= 0 && driveMode != test.m_driveMode)
+			{
+				++test.m_transforms;
+			}
+			test.m_driveMode = driveMode;
+			SlFrameProfile_SetMark(m_ppCar[0]->m_pRacerStats->m_raceDistance, test.m_transforms, m_iNumFinishers > 0 ? 1u : 0u);
+		}
+		// the self-test log's feel line (not in the original game), once a second of racing: each car's speed, race
+		// distance, laps done, position and last lap time, for comparing simulation rates (tests\feel_compare.ps1)
+		if (racingTicks % SeTickRate::g_rate == 0 && m_ppCar != 0 && SartTestHooks::SelfTestLog())
+		{
+			char* out = SeTickRate::g_statFeel;
+			const char* const end = out + sizeof(SeTickRate::g_statFeel) - 64;
+			out += sprintf(out, "%u", racingTicks / SeTickRate::g_rate);
+			for (int i = 0; i < m_iNumCarsInRace && out < end; ++i)
+			{
+				const Racer* const car = m_ppCar[i];
+				const RacerStats* const stats = car != 0 ? car->m_pRacerStats : 0;
+				if (stats == 0)
 				{
-					RaceHandler_StuntTestUpdate(m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0);
+					continue;
 				}
-				// and the all star power (SART_ALLSTAR), which the first car's driver (or the AI that took it over) then uses
-				if (SartTestHooks::AllStarDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0)
+				out += sprintf(out, " %d:%.2f,%.1f,%d,%d,%.3f", i, car->m_accelHistory.m_speed, stats->m_raceDistance, stats->m_lapsDone,
+					stats->m_position, stats->m_lastLapTime);
+			}
+			// the first car's camera: "cam:<drive mode>,<camera type>,<previous type>,<blend left>,<armed>,<state>,<camera to
+			// car m>,<camera moved m since the last line>"
+			const Racer* const first = m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
+			if (first != 0 && first->m_pGameCamera != 0 && first->m_pGameCamera->m_pInfo != 0 &&
+				const_cast<Racer*>(first)->GetPhysicsBody() != 0 && out < end)
+			{
+				const GameCamera* const camera = first->m_pGameCamera;
+				const SlSimdMath::SlVector4 at = camera->m_pInfo->m_position;
+				const SlSimdMath::SlVector4 car = const_cast<Racer*>(first)->GetPhysicsBody()->m_worldTransform.row[3];
+				if (!test.m_haveCamera)
 				{
-					AllStar::RacerAllStarPower* const power =
-						static_cast<AllStar::RacerAllStarPower*>(m_ppCar[0]->m_services.GetService(ServiceHash_ALLSTARPOWER));
-					if (power != 0)
-					{
-						power->Enable();
-					}
+					test.m_lastCamera = at;
+					test.m_haveCamera = true;
 				}
-				// and the machine gun (SART_MACHINEGUN): while the first car flies (idle, not transforming) it holds the
-				// machine gun as its current weapon and fires it (the AI never fires one), for the tracer sweep test
-				if (SartTestHooks::ReadEnv("SART_MACHINEGUN", 0) != 0 && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
-					m_ppCar[0]->m_driveMode == eDriveMode_Plane)
-				{
-					Racer* const racer = m_ppCar[0];
-					if (RaceHandler_HoldTestWeapon(racer, kWPN_AIR_MACHINEGUN) != 0)
-					{
-						++SeTickRate::g_statGunHeld;
-						RaceHandler::m_pWorld->m_pWeaponManager->m_launchers.UpdateLauncher(racer, 0, 1, 0, 0, 0);
-					}
-				}
-				RaceHandler_WeaponTestUpdate(m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0, racingTicks);
-				if (SartTestHooks::RespotDue(racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
-					m_ppCar[0]->GetPhysicsBody() != 0)
-				{
-					Racer* const racer = m_ppCar[0];
-					const SlSimdMath::SlMatrix4& world = racer->GetPhysicsBody()->m_worldTransform;
-					SlSimdMath::SlMatrix4 rotation = world;
-					SlSimdMath::SlVector4 position = world.row[3];
-					position.X() -= 6.0f * world.row[2].X();
-					position.Y() -= 6.0f * world.row[2].Y();
-					position.Z() -= 6.0f * world.row[2].Z();
-					racer->ResetAtTransform(position, rotation, 1, 1, 1, 1);
-				}
-				// the frame profile's mark (not in the original game): the first car's race distance and its transforms (drive
-				// mode changes) and whether a car has finished, for the benchmark window
-				if (m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 && m_ppCar[0]->m_pRacerStats != 0)
-				{
-					const int driveMode = static_cast<int>(m_ppCar[0]->m_driveMode);
-					if (test.m_driveMode >= 0 && driveMode != test.m_driveMode)
-					{
-						++test.m_transforms;
-					}
-					test.m_driveMode = driveMode;
-					SlFrameProfile_SetMark(m_ppCar[0]->m_pRacerStats->m_raceDistance, test.m_transforms, m_iNumFinishers > 0 ? 1u : 0u);
-				}
-				// the self-test log's feel line (not in the original game), once a second of racing: each car's speed, race
-				// distance, laps done, position and last lap time, for comparing simulation rates (tests\feel_compare.ps1)
-				if (racingTicks % 60 == 0 && m_ppCar != 0 && SartTestHooks::SelfTestLog())
-				{
-					char* out = SeTickRate::g_statFeel;
-					const char* const end = out + sizeof(SeTickRate::g_statFeel) - 64;
-					out += sprintf(out, "%u", racingTicks / 60);
-					for (int i = 0; i < m_iNumCarsInRace && out < end; ++i)
-					{
-						const Racer* const car = m_ppCar[i];
-						const RacerStats* const stats = car != 0 ? car->m_pRacerStats : 0;
-						if (stats == 0)
-						{
-							continue;
-						}
-						out += sprintf(out, " %d:%.2f,%.1f,%d,%d,%.3f", i, car->m_accelHistory.m_speed, stats->m_raceDistance, stats->m_lapsDone,
-							stats->m_position, stats->m_lastLapTime);
-					}
-					// the first car's camera: "cam:<drive mode>,<camera type>,<previous type>,<blend left>,<armed>,<state>,<camera to
-					// car m>,<camera moved m since the last line>"
-					const Racer* const first = m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
-					if (first != 0 && first->m_pGameCamera != 0 && first->m_pGameCamera->m_pInfo != 0 &&
-						const_cast<Racer*>(first)->GetPhysicsBody() != 0 && out < end)
-					{
-						const GameCamera* const camera = first->m_pGameCamera;
-						const SlSimdMath::SlVector4 at = camera->m_pInfo->m_position;
-						const SlSimdMath::SlVector4 car = const_cast<Racer*>(first)->GetPhysicsBody()->m_worldTransform.row[3];
-						if (!test.m_haveCamera)
-						{
-							test.m_lastCamera = at;
-							test.m_haveCamera = true;
-						}
-						const SlSimdMath::SlVector4 last = test.m_lastCamera;
-						const float dx = at.X() - car.X(), dy = at.Y() - car.Y(), dz = at.Z() - car.Z();
-						const float mx = at.X() - last.X(), my = at.Y() - last.Y(), mz = at.Z() - last.Z();
-						test.m_lastCamera = at;
-						const StateBase* const state = first->m_stateMachine.m_pCurrent;
-						out += sprintf(out, " cam:%d,%u,%u,%.2f,%d,%d,%.1f,%.1f", static_cast<int>(first->m_driveMode), camera->m_type,
-							camera->m_previousType, camera->m_blendTime, static_cast<int>(camera->m_armed), state != 0 ? static_cast<int>(state->m_id) : -1,
-							sqrtf(dx * dx + dy * dy + dz * dz), sqrtf(mx * mx + my * my + mz * mz));
-					}
-				}
+				const SlSimdMath::SlVector4 last = test.m_lastCamera;
+				const float dx = at.X() - car.X(), dy = at.Y() - car.Y(), dz = at.Z() - car.Z();
+				const float mx = at.X() - last.X(), my = at.Y() - last.Y(), mz = at.Z() - last.Z();
+				test.m_lastCamera = at;
+				const StateBase* const state = first->m_stateMachine.m_pCurrent;
+				out += sprintf(out, " cam:%d,%u,%u,%.2f,%d,%d,%.1f,%.1f", static_cast<int>(first->m_driveMode), camera->m_type,
+					camera->m_previousType, camera->m_blendTime, static_cast<int>(camera->m_armed), state != 0 ? static_cast<int>(state->m_id) : -1,
+					sqrtf(dx * dx + dy * dy + dz * dz), sqrtf(mx * mx + my * my + mz * mz));
 			}
 		}
 	}

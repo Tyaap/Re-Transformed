@@ -33,6 +33,7 @@ public:
 	bool TargetInView(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);  // 0x008378F0
 	void UpdateTakeOverCheck();  // 0x0088D9A0
 	BehaviourAIBase();  // 0x0088E120
+	int IsSearchTurn(int racers) const;
 
 	int m_armed; // +0xBC
 	AIArmMessage m_armMessage; // +0xC0

@@ -549,7 +549,7 @@ the audio manager.
 
 Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their
 scratch memory, which the original freed once a display frame. `SART_NODEPROFILE=<file>` writes each class's updates
-and time. The self-test log's `# nodes` line counts the node updates between the 60 Hz ticks.
+and time.
 
 ### Easings at a rate a second (2026-12-30)
 
@@ -665,27 +665,37 @@ is some 6 m behind the original's. At 80 a second the cars were 6 % behind, at 1
 
 ### What still needs 60 Hz
 
-What still needs 60 Hz or an update's phase, and why:
+Only the network, held with `SeTickRate::IsBaseTick` (untested: the harness has no network game):
 
-- The engine's and the surface's sounds (`VehicleAudioBase::Update`): the engine's simulation starts its blow-off, gear and
-  exhaust sounds by how much the revs and the load changed since its last update, and the drift's wobble and the wake's fade
-  count updates. The rest of the vehicles' sounds, the collisions' among them, run at every tick.
-- The network (`RaceNetworkManager::OnPostUpdate`) sends messages once an update, to peers that may run the original, and the
-  network and net replay services' packets carry a clock that counts 60 Hz ticks. Untested without peers.
-- The traction control (`CarDriveDifferential::GetMaxEngineTorqueForTCS`) aims at the aid speed at the end of the 60 Hz tick.
-  Both forms by the time that were tried, one tick and a rolling 1/60 s, changed the grip.
-- The AI's look round the track, one racer each 60 Hz tick in turn, and the conga line's ground probe, one bot an update:
-  shared-out work, not motion.
-- The test hooks, which count 60 Hz ticks.
-- The landing shake's noise is a new value every 1/60 s by design. It is timed, not counted.
-- The water trail tests its fade's slope once a 60 Hz tick's emits, which sets where its cross-sections go.
+- `RaceNetworkManager::OnPostUpdate` sends messages once an update, to peers that may run the original.
+- The network and net replay services' packets carry a clock that counts 60 Hz ticks.
+
+The conga line's ground probe still takes one bot an update: shared-out work, not motion, and not held. The landing
+shake's noise is a new value every 1/60 s by design. It is timed, not counted.
+
+The last other gates went on 2026-12-30:
+
+- The clock (`SeClockManager::OnSynchronisedUpdateClock`) steps at every tick, by the tick, and the synchronised update
+  follows every tick. The 60 Hz frame time beside the tick's, `g_slowUpdates`, `g_fastTick`, `g_clockSteps` and
+  `g_renderOnlyFrame` are gone; ticks are counted by `g_simTick`.
+- The AI's look round the track takes the racers in turn a sixtieth of a second apart, counted in ticks
+  (`BehaviourAIBase::IsSearchTurn`): the same turns and the same work as before.
+- Name tags: each tests whether its racer is hidden when it comes on screen, then as often as the original did (its own
+  timer). The original cast one ray an update, in turns. A ray costs about 0.02 ms, so not all of them each frame.
+- The boat water trail tests its fade's slope once the row is a sixtieth of a second old (3099 rows at 240 Hz, 3140 at
+  60 Hz in the same race).
+- Particle systems the scene graph leaves alone are no longer ended at all: what they were asked for waits for their
+  next step.
+- The test hooks and the self-test log count ticks, and the harness compares them with the tick rate.
+
+Found on the way, too fast above 60 fps because the clock's step was added once a display frame: the game timer's
+flash, the versus score's bar and the pulse of the Knockout mini map's back marker. They go by the time now.
 
 ### Where the tick rate is decided (2026-12-15)
 
-Every manager runs at every tick. The parts that keep to the 60 Hz tick gate themselves inside, at the part that
-needs it: `SeTickRate::IsBaseTick`. Before, the tick loop kept a list of fast managers and held all others whole. That list and the
-switches that held managers whole (`SART_UPDATE60`, `SART_NODES60`) are gone. The closing pass (`SeApp::RunSimulationTick`) counts as a 60 Hz tick's
-last tick, so every held part runs in it.
+Every manager runs at every tick. What keeps to the 60 Hz tick (only the network since 2026-12-30) gates itself
+inside: `SeTickRate::IsBaseTick`. Before, the tick loop kept a list of fast managers and held all others whole. That list and the
+switches that held managers whole (`SART_UPDATE60`, `SART_NODES60`) are gone.
 
 The rate passes down: tick loop, manager, its parts or nodes, then the time `dt` in the formulas.
 The gate that moved from the loop into a manager and is left:
@@ -698,11 +708,11 @@ Material time, window time and the particle nodes left the 60 Hz tick after that
   between the last two ticks (`SeMaterialManager_InterpolateRenderFrame`), no longer one carried on from a 60 Hz tick;
 - windows (`SeWindowNode::OnUpdate`): the time, the aspect and the camera matrices at every tick, so the aiming,
   which reads the matrices, has the tick's own. Only the render thread's camera and its record, which the display
-  frames blend from, are still made once a 60 Hz tick;
-- particles: the nodes stamp their systems with the tick. The systems the scene graph left alone are still ended
-  once a 60 Hz tick, as each end sends their asked-for particles again;
-- `SeClockManager_EvenFrameTime` is a tick's even share of the 60 Hz frame time. The clock's own tick times are
-  whole steps of its timer, so they differ a little from tick to tick, which would show in a scrolling texture.
+  frames blend from, were still made once a 60 Hz tick (at every tick since);
+- particles: the nodes stamp their systems with the tick. The systems the scene graph left alone were still ended
+  once a 60 Hz tick (not ended at all since 2026-12-30);
+- `SeClockManager_EvenFrameTime` was a tick's even share of the 60 Hz frame time (gone 2026-12-30: the clock's own
+  step is the tick's).
 
 Measured over 34 to 39 s at 180, 240 and 300 Hz: both times equal to the clock's, no uneven and no backward step.
 

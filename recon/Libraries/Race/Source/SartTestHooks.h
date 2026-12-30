@@ -43,18 +43,19 @@
 //                    RaceHandler.cpp)
 //   SART_WEAPON      "type,type,...", with SART_AUTORACE: the first car fires these weapons (WeaponType's numbers) in turn,
 //                    one every four racing seconds, and every weapon in the race is written to the file SART_WEAPONLOG
-//                    at each 60 Hz tick, for comparing their flight at two tick rates (tests\compare_weapons.py)
+//                    at each tick, for comparing their flight at two tick rates (tests\compare_weapons.py)
 //   SART_STUNTTEST   nonzero, with SART_AUTORACE: the first car's stunts come from a keyboard key held by a timed
 //                    pattern and read as a player's stunt stick is (RaceHandler.cpp: RaceHandler_StuntTest), its AI's
 //                    stunt choices dropped; each stunt's start is timed from the press ("# stuntin" in the self-test log)
 //   SART_PAUSETEST   nonzero, with SART_AUTORACE and SART_AUTOHUD: from 6 s into racing a key is tapped every 2.5 s,
-//                    at a random phase of a 60 Hz tick: in turn Escape (the racer pad's Start), pausing, and Space
+//                    at a random time within 1/60 s: in turn Escape (the racer pad's Start), pausing, and Space
 //                    (the pause menu's Start), resuming;
-//                    the pauses, those started between 60 Hz ticks, the resumes and the press-to-pause times are counted
+//                    the pauses, the resumes and the press-to-pause times are counted
 //                    ("# pause" in the self-test log; GamePause.cpp: PauseHandler_PauseTest)
 //   SART_DLC         nonzero, with SART_AUTORACE or SART_AUTOMENU: the downloaded characters and tracks without asking
 //                    Steam. Only in a self-test run (SART_SELFTEST_LOG) that ends by itself within ten minutes
 //                    (SART_SELFTEST_SECONDS): for tests, not a way to play them
+#include "SeCore/Common/SeTickRate.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -95,7 +96,7 @@ namespace SartTestHooks
 		return s_value != 0;
 	}
 
-	// SART_AUTOMENU: the main menu tour's step, in 60 Hz updates (0: no tour)
+	// SART_AUTOMENU: the main menu tour's step, in sixtieths of a second (0: no tour)
 	inline unsigned int AutoMenu()
 	{
 		static int s_value = -1;
@@ -190,15 +191,15 @@ namespace SartTestHooks
 		return s_value != 0;
 	}
 
-	// whether one of the times in the variable 'name' ("seconds,seconds,...") is due at racing tick 'tick' (60 a
-	// second from the racing start)
+	// whether one of the times in the variable 'name' ("seconds,seconds,...") is due at racing tick 'tick' (counted from
+	// the racing start)
 	inline bool RacingTimeDue(const char* name, unsigned int tick)
 	{
 		const char* text = getenv(name);
 		while (text != 0 && *text != 0)
 		{
 			const double seconds = atof(text);
-			if (seconds > 0.0 && static_cast<unsigned int>(seconds * 60.0 + 0.5) == tick)
+			if (seconds > 0.0 && static_cast<unsigned int>(seconds * SeTickRate::g_rate + 0.5) == tick)
 			{
 				return true;
 			}

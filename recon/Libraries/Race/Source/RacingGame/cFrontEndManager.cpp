@@ -364,7 +364,7 @@ namespace
 			}
 		}
 		script.m_still = still ? script.m_still + 1 : 0;
-		// (the gap is in 60 Hz ticks: the menus update at every tick)
+		// (the gap is in sixtieths of a second: the menus update at every tick)
 		if (script.m_still < gap * SeTickRate::TicksPerBaseTick())
 		{
 			return 0;

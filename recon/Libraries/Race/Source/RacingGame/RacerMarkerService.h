@@ -51,7 +51,6 @@ public:
 	HUD::NavTagParams m_navTags[4]; // +0x520
 	SlCollisionRay m_occlusionRay; // +0x640
 	int m_resetHud; // +0x890
-	unsigned int m_occlusionTick; // +0x894
 	int m_gameMode; // +0x898
 	unsigned int m_showLaps; // +0x89C
 	int m_useLaps; // +0x8A0

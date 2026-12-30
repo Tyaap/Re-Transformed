@@ -3,6 +3,7 @@
 #include "NavObjectInstance.h"
 #include "NavRacingLineLocation.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "NavRacingLineTracker.h"
 #include "NavSpatialGroup.h"
 #include "Navigation.h"
@@ -878,11 +879,11 @@ SlSimdMath::SlVector4 NavRacingLineLocation::GetPointDownRacingLine(float distan
 	return location->m_position;
 }
 
-// the searches this update; the recent peak starts again every 120th update
+// the searches this update; the recent peak starts again every two seconds
 void NavRacingLineLocation::ClearBigSearchRequestCount()
 {
 	ms_iBigSearchRequests = 0;
-	if (SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % 120 == 0)
+	if (SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % SeTickRate::TicksIn(2.0f) == 0)
 	{
 		ms_iBigSearchRequestRecentPeak = 0;
 	}

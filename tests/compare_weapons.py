@@ -1,6 +1,6 @@
 # Not from the original game: do weapons fly the same at two tick rates? Reads SART_WEAPONLOG files (SartTestHooks.h:
-# "<racing tick> <weapon> <type> <surface> <owner> <life left> <x> <y> <z> <the owner's speed> <its target> <metres to the
-# next car ahead>" at each 60 Hz tick) and compares each weapon type's speed over the ground, climb and life, launch by launch.
+# "<racing seconds> <weapon> <type> <surface> <owner> <life left> <x> <y> <z> <the owner's speed> <its target> <metres to the
+# next car ahead>" at each tick) and compares each weapon type's speed over the ground, climb and life, launch by launch.
 #
 #   python tests\compare_weapons.py 60hz_1.txt,60hz_2.txt 240hz_1.txt,240hz_2.txt
 #
@@ -25,21 +25,21 @@ def launches(path):
         part = line.split()
         if len(part) != 12:
             continue
-        tick, kind, owner = int(part[0]), int(part[2]), int(part[4])
+        now, kind, owner = float(part[0]), int(part[2]), int(part[4])
         x, y, z, speed = (float(v) for v in part[6:10])
-        done += [f for f in flying if tick - f["rows"][-1][0] > 2]
-        flying = [f for f in flying if tick - f["rows"][-1][0] <= 2]
+        done += [f for f in flying if now - f["rows"][-1][0] > 0.035]
+        flying = [f for f in flying if now - f["rows"][-1][0] <= 0.035]
         near, best = None, 20.0
         for f in flying:
             last = f["rows"][-1]
-            if f["kind"] == kind and f["by"] == owner and last[0] < tick:
+            if f["kind"] == kind and f["by"] == owner and last[0] < now:
                 away = math.dist(last[2:], (x, y, z))
                 if away < best:
                     near, best = f, away
         if near is None:
-            near = {"kind": kind, "by": owner, "owner": speed, "first": tick, "rows": []}
+            near = {"kind": kind, "by": owner, "owner": speed, "first": now, "rows": []}
             flying.append(near)
-        near["rows"].append((tick, (tick - near["first"]) / 60.0, x, y, z))
+        near["rows"].append((now, now - near["first"], x, y, z))
     return done  # (the ones still flying at the end have no life)
 
 
@@ -51,7 +51,7 @@ def measures(launch):
         for a, b in zip(rows, rows[1:]):
             if not low <= a[1] < high:
                 continue
-            seconds = (b[0] - a[0]) / 60.0
+            seconds = b[0] - a[0]
             step = math.hypot(b[2] - a[2], b[4] - a[4])
             if seconds <= 0.0 or step > 20.0:  # (placed somewhere else, not flown)
                 continue

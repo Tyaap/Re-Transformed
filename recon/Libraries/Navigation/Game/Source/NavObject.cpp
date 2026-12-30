@@ -11,6 +11,7 @@
 #include "NavRacingLineLocation.h"
 #include "NavRacingLineTracker.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "Navigation.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
@@ -167,7 +168,7 @@ int NavObjectInstance::ProjectForwards(NavRacingLineTracker* tracker, NavRacingL
 
 	const SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
 	int kind = m_pTracker->m_navObjectInfo.m_flags & NavObjectInfo::kKind_Mask;
-	if (m_pTracker->m_lastUpdateTick < clock->m_updateTicks - 5)
+	if (m_pTracker->m_lastUpdateTick < clock->m_updateTicks - SeTickRate::TicksIn(5.0f / 60.0f))
 	{
 		kind = NavObjectInfo::kKind_Static;
 	}

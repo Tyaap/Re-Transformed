@@ -11,17 +11,15 @@
 #include <string.h>
 
 unsigned int SeTickRate::g_rate = SeTickRate::kDefaultRate;
-unsigned int SeTickRate::g_fastTick = 0;
-unsigned int SeTickRate::g_renderOnlyFrame = 0;
 float SeTickRate::g_renderDt = 1.0f / 60.0f;
 float SeTickRate::g_alpha = 0.0f;
 unsigned int SeTickRate::g_simTick = 0;
+unsigned int SeTickRate::g_tickLoop = 0;
 unsigned int SeTickRate::g_frameTick = 0;
 float SeTickRate::g_frameAlpha = 1.0f;
 unsigned int SeTickRate::g_statBlendSends = 0;
 unsigned int SeTickRate::g_statTrackedNodes = 0;
 unsigned int SeTickRate::g_statRace = 0;
-unsigned int SeTickRate::g_clockSteps = 0;
 
 float g_testAspect = 16.0f / 9.0f;
 
@@ -147,30 +145,23 @@ namespace
 
 	void TestBaseTickService()
 	{
-		SeTickRate::g_rate = 240;
-		unsigned int baseTicks = 0;
-		for (SeTickRate::g_fastTick = 0; SeTickRate::g_fastTick < 400; ++SeTickRate::g_fastTick)
+		SeTickRate::g_tickLoop = 1;
+		const unsigned int rates[] = { 60, 180, 240, 480 };
+		for (unsigned int i = 0; i < sizeof(rates) / sizeof(rates[0]); ++i)
 		{
-			if (SeTickRate::IsBaseTick())
+			SeTickRate::g_rate = rates[i];
+			unsigned int baseTicks = 0;
+			for (SeTickRate::g_simTick = 1; SeTickRate::g_simTick <= 10 * rates[i]; ++SeTickRate::g_simTick)
 			{
-				++baseTicks;
-				CHECK(SeTickRate::g_fastTick % 4 == 3);
+				baseTicks += SeTickRate::IsBaseTick();
 			}
+			CHECK(baseTicks == 600);
 		}
-		CHECK(baseTicks == 100);
-		SeTickRate::g_rate = 180;
-		baseTicks = 0;
-		for (SeTickRate::g_fastTick = 0; SeTickRate::g_fastTick < 300; ++SeTickRate::g_fastTick)
-		{
-			if (SeTickRate::IsBaseTick())
-			{
-				++baseTicks;
-				CHECK(SeTickRate::g_fastTick % 3 == 2);
-			}
-		}
-		CHECK(baseTicks == 100);
 		SeTickRate::g_rate = SeTickRate::kDefaultRate;
-		SeTickRate::g_fastTick = 0;
+		SeTickRate::g_simTick = 1;
+		SeTickRate::g_tickLoop = 0;
+		CHECK(SeTickRate::IsBaseTick() != 0);  // outside the loop: always
+		SeTickRate::g_simTick = 0;
 	}
 
 	// the tone mapping adaptation (SeToneMappingRefNode.cpp, FrameAdaptTime): the eye adapts as fast at any frame

@@ -119,5 +119,6 @@ public:
 	unsigned int m_allstar; // +0x74
 	float m_iconScale; // +0x78
 	float m_spin; // +0x7C
+	float m_occlusionWait;  // not in the original: seconds to the next test of m_occluded
 };
 }

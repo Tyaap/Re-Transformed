@@ -15,14 +15,12 @@ SeClockManager* SeClockManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A36C
 
 // Not from the original game: the uncapped frame rate work (SeTickRate.h).
 unsigned int SeTickRate::g_rate = SeTickRate::kDefaultRate;
-unsigned int SeTickRate::g_fastTick = 0;
 unsigned int SeTickRate::g_statFastRecorded = 0;
 unsigned int SeTickRate::g_statFastSkipped = 0;
 unsigned int SeTickRate::g_statFastSkipFlags = 0;
 unsigned int SeTickRate::g_statHeldSlot = 0;
 unsigned int SeTickRate::g_statHeldCap = 0;
 unsigned int SeTickRate::g_statBuildEstimateUs = 0;
-unsigned int SeTickRate::g_renderOnlyFrame = 0;
 unsigned int SeTickRate::g_tickLoop = 0;
 unsigned int SeTickRate::g_inFrameUpdate = 0;
 unsigned int SeTickRate::g_statHudFrames = 0;
@@ -36,7 +34,6 @@ float SeTickRate::g_statStuntLatencyMax[2] = {};
 unsigned int SeTickRate::g_statStuntExtra = 0;
 unsigned int SeTickRate::g_statPausePresses = 0;
 unsigned int SeTickRate::g_statPauseStarts = 0;
-unsigned int SeTickRate::g_statPauseFastStarts = 0;
 unsigned int SeTickRate::g_statPauseEnds = 0;
 double SeTickRate::g_statPauseLatency = 0.0;
 float SeTickRate::g_statPauseLatencyMax = 0.0f;
@@ -44,7 +41,6 @@ unsigned int SeTickRate::g_statPauseDouble = 0;
 unsigned int SeTickRate::g_statMovieFrames = 0;
 unsigned int SeTickRate::g_statMovieMs = 0;
 unsigned int SeTickRate::g_statMovieRealMs = 0;
-unsigned int SeTickRate::g_statFastTickNodes = 0;
 int SeTickRate::g_statStuntKeys[3] = { -1, -1, -1 };
 unsigned int SeTickRate::g_statAIStunts[10] = {};
 float SeTickRate::g_renderDt = 1.0f / static_cast<float>(SeTickRate::kBaseRate);
@@ -60,7 +56,6 @@ unsigned int SeTickRate::g_statSnapCameras = 0;
 unsigned int SeTickRate::g_statRespots = 0;
 char SeTickRate::g_statFeel[1024] = {0};
 unsigned int SeTickRate::g_statRace = 0;
-unsigned int SeTickRate::g_clockSteps = 0;
 unsigned int SeTickRate::g_renderTick = 0;
 float SeTickRate::g_renderAlpha = 1.0f;
 float SeTickRate::g_renderFrameDt = 1.0f / static_cast<float>(SeTickRate::kBaseRate);
@@ -74,12 +69,11 @@ unsigned int SeTickRate::g_statHudAnimated = 0;
 unsigned int SeTickRate::g_statHudCompared = 0;
 unsigned int SeTickRate::g_statHudStill = 0;
 unsigned int SeTickRate::g_statHudExact = 0;
-unsigned int SeTickRate::g_statHudJerkSamples[2] = { 0, 0 };
-float SeTickRate::g_statHudJerk[2] = { 0.0f, 0.0f };
+unsigned int SeTickRate::g_statHudJerkSamples = 0;
+float SeTickRate::g_statHudJerk = 0.0f;
 unsigned int SeTickRate::g_testMenuPresses = 0;
 unsigned int SeTickRate::g_statWaterViews = 0;
 unsigned int SeTickRate::g_statWaterBodies = 0;
-unsigned int SeTickRate::g_slowUpdates = 0;
 unsigned int SeTickRate::g_statReferenceBlends = 0;
 unsigned int SeTickRate::g_statRacerFrames = 0;
 unsigned int SeTickRate::g_statFlareTests = 0;
@@ -241,11 +235,11 @@ void SeClockManager::OnSynchronisedUpdateClock()
 
 	float delta = m_timer.Tick();
 	m_measuredFrameTime = delta;
-	// not in the original: the uncapped loop gives the steps the scheduler counted (SeTickRate::g_clockSteps)
-	const unsigned int forcedSteps = SeTickRate::g_clockSteps;
-	if (forcedSteps != 0)
+	// not in the original: in the tick loop an update is a tick, whose length is the scheduler's
+	const bool tick = SeTickRate::g_tickLoop != 0;
+	if (tick)
 	{
-		delta = static_cast<float>(forcedSteps) / static_cast<float>(SeTickRate::kBaseRate);
+		delta = SeTickRate::Dt();
 	}
 	else if (m_noSync != 0 && delta >= m_maxFrameTime)
 	{
@@ -256,9 +250,9 @@ void SeClockManager::OnSynchronisedUpdateClock()
 		delta += m_lockCarry;
 		m_lockCarry = 0.0f;
 	}
-	if (forcedSteps != 0)
+	if (tick)
 	{
-		// the scheduler paced the frame: no clamp, no wait
+		// the scheduler paced it: no clamp, no wait
 	}
 	else if (m_minFrameTime <= 0.0f)
 	{
@@ -280,15 +274,14 @@ void SeClockManager::OnSynchronisedUpdateClock()
 	}
 
 	m_stepModeChanged = m_prevStepMode != m_stepMode;
-	// (the original's update as a pause starts or ends covers no time. Not in the original: the scheduler
-	// counted the step and the ticks share it out, so nothing is held: a whole 60 Hz tick without time showed as two frozen frames in the pause menu's opening)
-	if (m_stepModeChanged != 0 && forcedSteps == 0)
+	// (the original's update as a pause starts or ends covers no time; not in the original: a tick always covers its own)
+	if (m_stepModeChanged != 0 && !tick)
 	{
 		delta = 0.0f;
 	}
 	m_prevStepMode = m_stepMode;
 
-	if (m_historySize != 0 && forcedSteps == 0)
+	if (m_historySize != 0 && !tick)
 	{
 		if (m_history.GetSize() < m_historySize)
 		{
@@ -318,10 +311,11 @@ void SeClockManager::OnSynchronisedUpdateClock()
 	m_frameTime = frameTime;
 	if (m_lock60th != 0)
 	{
-		// forced: a whole number of steps, kept whole through the float (1/60 * 60 may come out just under 1)
-		const int steps = static_cast<int>(floorf(frameTime * 60.0f + (forcedSteps != 0 ? 0.001f : 0.0f)));
+		// (not in the original: in ticks, a physics step each. The 0.001: a tick's time times the rate may come out just under 1)
+		const float rate = static_cast<float>(SeTickRate::g_rate);
+		const int steps = static_cast<int>(floorf(frameTime * rate + 0.001f));
 		m_frameSteps = steps;
-		const float locked = static_cast<float>(steps) / static_cast<float>(SeTickRate::kBaseRate);
+		const float locked = static_cast<float>(steps) / rate;
 		m_lockCarry = frameTime - locked;
 		m_frameTime = locked;
 		delta = locked / m_timeScale;
@@ -347,81 +341,4 @@ void SeClockManager::OnSynchronisedUpdateClock()
 	{
 		m_clock.Normalise();
 	} while (m_clock.m_fraction <= -1.0f || m_clock.m_fraction >= 1.0f);
-}
-
-// Not from the original game: a tick's share of the 60 Hz tick (SeClockManager.h)
-namespace
-{
-	struct SeClockFields
-	{
-		float m_measuredFrameTime;
-		float m_frameTime;
-		float m_time;
-		float m_invFrameTime;
-		float m_realFrameTime;
-		unsigned int m_frameSteps;
-	};
-	SeClockFields g_SeClock_base;
-
-	void SeClock_Write(const SeClockFields& fields)
-	{
-		SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
-		clock->m_measuredFrameTime = fields.m_measuredFrameTime;
-		clock->m_frameTime = fields.m_frameTime;
-		clock->m_time = fields.m_time;
-		clock->m_invFrameTime = fields.m_invFrameTime;
-		clock->m_realFrameTime = fields.m_realFrameTime;
-		clock->m_frameSteps = fields.m_frameSteps;
-	}
-}
-
-void SeClockManager_SaveBaseTick()
-{
-	const SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
-	g_SeClock_base.m_measuredFrameTime = clock->m_measuredFrameTime;
-	g_SeClock_base.m_frameTime = clock->m_frameTime;
-	g_SeClock_base.m_time = clock->m_time;
-	g_SeClock_base.m_invFrameTime = clock->m_invFrameTime;
-	g_SeClock_base.m_realFrameTime = clock->m_realFrameTime;
-	g_SeClock_base.m_frameSteps = clock->m_frameSteps;
-}
-
-void SeClockManager_ShowTick(unsigned int steps)
-{
-	const SeClockFields& base = g_SeClock_base;
-	const float share = 1.0f / static_cast<float>(SeTickRate::TicksPerBaseTick());
-	SeClockFields tick;
-	tick.m_measuredFrameTime = base.m_measuredFrameTime * share;
-	tick.m_realFrameTime = base.m_realFrameTime * share;
-	tick.m_time = base.m_time * share;
-	if (base.m_frameSteps != 0xFFFFFFFFu)
-	{
-		// whole steps (the 60 Hz tick's, shared out over its ticks: SeApp::RunTickGroupFrame), the frame
-		// time what they cover (none while frame stepping holds the clock)
-		tick.m_frameSteps = steps;
-		tick.m_frameTime = base.m_frameTime == 0.0f ? 0.0f : static_cast<float>(steps) / static_cast<float>(SeTickRate::g_rate);
-	}
-	else
-	{
-		tick.m_frameSteps = 0xFFFFFFFFu;
-		tick.m_frameTime = base.m_frameTime * share;
-	}
-	tick.m_invFrameTime = tick.m_frameTime > 0.0f ? 1.0f / tick.m_frameTime : base.m_invFrameTime * share;
-	SeClock_Write(tick);
-}
-
-void SeClockManager_ShowBaseTick()
-{
-	SeClock_Write(g_SeClock_base);
-}
-
-float SeClockManager_BaseFrameTime()
-{
-	return SeTickRate::g_tickLoop != 0 ? g_SeClock_base.m_frameTime : SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
-}
-
-float SeClockManager_EvenFrameTime()
-{
-	return SeTickRate::g_tickLoop != 0 ? g_SeClock_base.m_frameTime / static_cast<float>(SeTickRate::TicksPerBaseTick())
-		: SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 }
