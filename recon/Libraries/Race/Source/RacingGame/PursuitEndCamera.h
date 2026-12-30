@@ -14,7 +14,7 @@ public:
 	virtual void OnUpdate(float); // 0x0088C500
 
 	PursuitEndCamera(Racer*);  // 0x0088C270
-	void GetTargetPos(SlSimdMath::SlVector4&);  // 0x0088C2E0
+	void GetTargetPos(SlSimdMath::SlVector4&, float dt);  // 0x0088C2E0
 	void CheckCamerPos(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0088C3F0
 
 	SlSimdMath::SlVector4 m_offset; // +0x80

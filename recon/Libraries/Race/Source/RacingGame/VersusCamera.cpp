@@ -10,12 +10,13 @@
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCameraComponentCollisionInstance.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 namespace
 {
 	const float kLookBack = -10.0f;
-	const float kEase = 0.2f;
+	const float kEase = 0.2f;  // a 60 Hz update
 	const float kDistance = 20.0f;
 	const float kHeight = 3.0f;
 }
@@ -28,7 +29,7 @@ VersusCamera::VersusCamera(Racer* racer) : ::SlCameraBase("Versus_Camera"), m_su
 	m_subject.SetParameters(true, false, true, 0.1f, -20.0f, -1.0f, 4.0f, -1.4707963f, 1.4707963f, 1.0f, -2.0f, 2.0f, 1.0f, 1.0f);
 }
 
-void VersusCamera::GetTargetPos(SlSimdMath::SlVector4& target)
+void VersusCamera::GetTargetPos(SlSimdMath::SlVector4& target, float dt)
 {
 	using SlSimdMath::SlVec;
 	SlVec out = SlSimdMath::SlVec(SlSimdMath::cZero);
@@ -45,9 +46,11 @@ void VersusCamera::GetTargetPos(SlSimdMath::SlVector4& target)
 		{
 			SlSimdMath::SlVec(point).Store(m_target);
 		}
+		// (a tick's share, SeTickRate)
+		const float ease = SeTickRate::Fraction(kEase, SeTickRate::NForDt(dt));
 		for (int i = 0; i < 3; ++i)
 		{
-			m_target[i] = m_target[i] + (point[i] - m_target[i]) * kEase;
+			m_target[i] = m_target[i] + (point[i] - m_target[i]) * ease;
 		}
 		out = SlVec(m_target);
 	}
@@ -91,14 +94,14 @@ void VersusCamera::CheckCamerPos(SlSimdMath::SlVector4& position, SlSimdMath::Sl
 	position = below;
 }
 
-void VersusCamera::OnUpdate(float)
+void VersusCamera::OnUpdate(float dt)
 {
 	using namespace SlSimdMath;
 	const SlBody* const body = m_pRacer->GetPhysicsBody();
 	const SlVector4 up = body->m_worldTransform.row[1];
 	const SlVector4 position = body->m_worldTransform.row[3];
 	SlVector4 target;
-	GetTargetPos(target);
+	GetTargetPos(target, dt);
 	SlVector4 camera = Normalise3(SlVec(position) - SlVec(target)) * SlVec::Splat(kDistance) + SlVec(position) + SlVec::Splat(kHeight) * SlVec(up);
 	SlVector4 lookAt = SlVec::Splat(kHeight) * SlVec(up) + SlVec(position);
 	CheckCamerPos(camera, lookAt);

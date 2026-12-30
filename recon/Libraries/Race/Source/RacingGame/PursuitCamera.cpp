@@ -1,8 +1,9 @@
 // The camera that follows a racer after the end of a pursuit: it sits 40 units behind the racer on the line from the
-// point of the racing line below the racer (smoothed, 10% per update) to the racer, 8 units ahead along the racer's
+// point of the racing line below the racer (smoothed, 10% per 60 Hz update) to the racer, 8 units ahead along the racer's
 // heading, and looks at a point 3 units ahead of it. CheckCamerPos pulls the camera in front of anything the ray from
 // the target to it hits. The "subject object" holds a velocity-like vector and the position.
 #include "SlMemory/Common/SlMemory.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "PursuitEndCamera.h"
@@ -19,7 +20,7 @@ namespace
 {
 	const float kRacingLineSearchDistance = 10.0f;
 	const float kRacingLineAcross = 0.5f;               // NavRacingLineLocation::m_across
-	const double kOffsetSmoothing = 0.1f;
+	const float kOffsetSmoothing = 0.1f;  // a 60 Hz update
 	const float kBackDistance = 40.0f;
 	const float kAheadDistance = 8.0f;
 	const float kLookAheadDistance = 3.0f;
@@ -38,7 +39,7 @@ PursuitEndCamera::~PursuitEndCamera()
 
 // The point the camera looks at: the racing line's surface point below the racer, smoothed.
 // Without a tracker it is the zero vector.
-void PursuitEndCamera::GetTargetPos(SlSimdMath::SlVector4& result)
+void PursuitEndCamera::GetTargetPos(SlSimdMath::SlVector4& result, float dt)
 {
 	using namespace SlSimdMath;
 	SlVec target(0.0f, 0.0f, 0.0f, 0.0f);
@@ -58,9 +59,11 @@ void PursuitEndCamera::GetTargetPos(SlSimdMath::SlVector4& result)
 			m_offset = relative;
 		}
 
-		m_offset.X() = static_cast<float>(m_offset.X() + (relative.X() - m_offset.X()) * kOffsetSmoothing);
-		m_offset.Y() = static_cast<float>((relative.Y() - m_offset.Y()) * kOffsetSmoothing + m_offset.Y());
-		m_offset.Z() = static_cast<float>((relative.Z() - m_offset.Z()) * kOffsetSmoothing + m_offset.Z());
+		// (a tick's share, SeTickRate)
+		const double smoothing = SeTickRate::Fraction(kOffsetSmoothing, SeTickRate::NForDt(dt));
+		m_offset.X() = static_cast<float>(m_offset.X() + (relative.X() - m_offset.X()) * smoothing);
+		m_offset.Y() = static_cast<float>((relative.Y() - m_offset.Y()) * smoothing + m_offset.Y());
+		m_offset.Z() = static_cast<float>((relative.Z() - m_offset.Z()) * smoothing + m_offset.Z());
 
 		target = SlVec(m_offset) + subjectPosition;
 	}
@@ -96,7 +99,7 @@ void PursuitEndCamera::OnUpdate(float deltaTime)
 	const SlVector4 position = subject->m_worldTransform.row[3];
 
 	SlVector4 target;
-	GetTargetPos(target);
+	GetTargetPos(target, deltaTime);
 
 	SlVector4 cameraPosition = Normalise3(SlVec(position) - SlVec(target)) * SlVec::Splat(kBackDistance) + SlVec(position) +
 		SlVec::Splat(kAheadDistance) * SlVec(heading);

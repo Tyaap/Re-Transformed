@@ -24,6 +24,7 @@
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SeSceneGraph/Common/SeLocator.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 #include <string.h>
 
@@ -36,7 +37,7 @@ namespace
 	const float kHitSlowFactor = 0.5f;
 
 	const float kLine_LookAhead = 10.5f;
-	const float kLine_Ease = 0.1f;
+	const float kLine_Ease = 0.1f;  // a 60 Hz update
 
 	const unsigned int kNumMines = 64;
 	const int kEvent_HitTrackObject = static_cast<int>(HASH_TargetSmash);
@@ -259,10 +260,13 @@ void DeRezLine::Move(float dt)
 		}
 	}
 	const SlVector4 target = Normalise3(way) * SlVec::Splat(speed);
-	m_velocity.X() = m_velocity.X() + (target.X() - m_velocity.X()) * kLine_Ease;
-	m_velocity.Y() = m_velocity.Y() + (target.Y() - m_velocity.Y()) * kLine_Ease;
-	m_velocity.Z() = m_velocity.Z() + (target.Z() - m_velocity.Z()) * kLine_Ease;
-	(SlVec(m_velocity) + m_position).Store(m_position);
+	// (the velocity is in metres a 60 Hz update: a tick eases and moves by its share, SeTickRate)
+	const float n = SeTickRate::NForDt(dt);
+	const float ease = SeTickRate::Fraction(kLine_Ease, n);
+	m_velocity.X() = m_velocity.X() + (target.X() - m_velocity.X()) * ease;
+	m_velocity.Y() = m_velocity.Y() + (target.Y() - m_velocity.Y()) * ease;
+	m_velocity.Z() = m_velocity.Z() + (target.Z() - m_velocity.Z()) * ease;
+	(SlVec::Splat(n) * SlVec(m_velocity) + m_position).Store(m_position);
 	m_position.W() = 1.0f;
 	UpdatePosition(m_position, 0);
 }

@@ -159,12 +159,14 @@ void NovicePilotsAid::ProjectOntoSegment(SlSimdMath::SlVector4& direction, SlSim
 void NovicePilotsAid::UpdateFlightDimension(float& size, float& wanted)
 {
 	const float delta = wanted - size;
-	if (size == kUnsetSize || fabsf(delta) < ms_fFlightBoundsMaxDelta)
+	// (the original's step at each 60 Hz update: a tick's share of it, SeTickRate)
+	const float step = SeTickRate::PerTick(ms_fFlightBoundsMaxDelta, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime));
+	if (size == kUnsetSize || fabsf(delta) < step)
 	{
 		size = wanted;
 		return;
 	}
-	size += ms_fFlightBoundsMaxDelta * (delta < 0.0f ? -1.0f : 1.0f);
+	size += step * (delta < 0.0f ? -1.0f : 1.0f);
 }
 
 // The debug display's markers: the route's waypoints from the racer's segment on.
@@ -376,9 +378,11 @@ void NovicePilotsAid::CalculateAid(SlSimdMath::SlVector4& driftTarget, SlSimdMat
 	{
 		wantedPitch = 1.0f;
 	}
-	// each input moves towards the wanted one by at most the step (the bigger step when growing)
+	// each input moves towards the wanted one by at most the step (the smaller step when growing; the original's at each
+	// 60 Hz update: a tick's share of it, SeTickRate)
+	const float n = SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
 	const float steerDelta = wantedSteer - m_steer;
-	const float steerStep = fabsf(wantedSteer) > fabsf(m_steer) ? ms_fInputMaxIncDelta : ms_fInputMaxDecDelta;
+	const float steerStep = SeTickRate::PerTick(fabsf(wantedSteer) > fabsf(m_steer) ? ms_fInputMaxIncDelta : ms_fInputMaxDecDelta, n);
 	if (steerStep < fabsf(steerDelta))
 	{
 		const float sign = steerDelta < 0.0f ? -1.0f : 1.0f;
@@ -389,7 +393,7 @@ void NovicePilotsAid::CalculateAid(SlSimdMath::SlVector4& driftTarget, SlSimdMat
 		m_steer = wantedSteer;
 	}
 	const float pitchDelta = wantedPitch - m_pitch;
-	const float pitchStep = fabsf(wantedPitch) > fabsf(m_pitch) ? ms_fInputMaxIncDelta : ms_fInputMaxDecDelta;
+	const float pitchStep = SeTickRate::PerTick(fabsf(wantedPitch) > fabsf(m_pitch) ? ms_fInputMaxIncDelta : ms_fInputMaxDecDelta, n);
 	if (pitchStep < fabsf(pitchDelta))
 	{
 		const float sign = pitchDelta < 0.0f ? -1.0f : 1.0f;
