@@ -712,8 +712,7 @@ Only the network, held with `SeTickRate::IsBaseTick` (untested: the harness has 
 - `RaceNetworkManager::OnPostUpdate` sends messages once an update, to peers that may run the original.
 - The network and net replay services' packets carry a clock that counts 60 Hz ticks.
 
-The conga line's ground probe still takes one bot an update: shared-out work, not motion, and not held. The landing
-shake's noise is a new value every 1/60 s by design. It is timed, not counted.
+The conga line's ground probe still takes one bot an update: shared-out work, not motion, and not held.
 
 The last other gates went on 2026-12-30:
 
@@ -724,8 +723,12 @@ The last other gates went on 2026-12-30:
   (`BehaviourAIBase::IsSearchTurn`): the same turns and the same work as before.
 - Name tags: each tests whether its racer is hidden when it comes on screen, then as often as the original did (its own
   timer). The original cast one ray an update, in turns. A ray costs about 0.02 ms, so not all of them each frame.
-- The boat water trail tests its fade's slope once the row is a sixtieth of a second old (3099 rows at 240 Hz, 3140 at
-  60 Hz in the same race).
+- The boat water trail leaves a row each time its fade has moved by 0.05, with no time or slope in it. The original tested
+  the slope at each update, so a steep fade left a row an update. On the same logged trail the original's rule leaves 3416
+  rows at 60 Hz and this one 3369, and 3495 on a 240 Hz race's (the original's rule: 6106).
+- The landing shake is a curve in the time since the landing (`LandShake_At`), through the values the original's noise
+  jumped to 60 times a second: the same at 60 Hz, moving at every tick above it. Each landing starts the noise at its
+  beginning, where the original went on from the last landing's.
 - Particle systems the scene graph leaves alone are no longer ended at all: what they were asked for waits for their
   next step.
 - The test hooks and the self-test log count ticks, and the harness compares them with the tick rate.

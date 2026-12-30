@@ -1,6 +1,5 @@
 #pragma once
 #include "SlCameraComponentAccel.h"
-#include "SlPhysics/Common/Camera/SlCameraPerlinNoise.h"
 #include "SlCameraLagSpring.h"
 
 class SlCameraComponentAccelDef;
@@ -25,7 +24,6 @@ public:
 	SlCameraSpring m_landSpring; // +0x30
 	float m_landWeight; // +0x48
 	float m_shakeWeight; // +0x4C
-	SlCameraShakePerlinNoiseInstance m_landNoise; // +0x50
 	float m_shakeTime; // +0x64
 	float m_backOffset; // +0x68
 	float m_upOffset; // +0x6C

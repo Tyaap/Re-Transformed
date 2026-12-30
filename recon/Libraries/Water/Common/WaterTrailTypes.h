@@ -106,12 +106,10 @@ public:
 
 	SlSimdMath::SlVector4 m_lastLeft; // +0x00 of the last finished cross-section
 	SlSimdMath::SlVector4 m_lastRight; // +0x10
-	SlSimdMath::SlVector4 m_lastCentre; // +0x20
 	SlSimdMath::SlVector4 m_lastAcross; // +0x30 left to right, normalised
 	char m_unknown40[0x10];
 	unsigned int m_active; // +0x50
-	float m_startAlpha; // +0x54
-	float m_alphaSlope; // +0x58
+	float m_startAlpha; // +0x54 at the last finished cross-section
 	float m_lastAlpha; // +0x5C
 	SePtr<WaterTrailDefinitionNode> m_pDefinition; // +0x60
 	WaterTrailSegment* m_pFirstSegment; // +0x68
@@ -124,5 +122,4 @@ public:
 	bool m_emitting; // +0x90
 	char m_pad91[0x3];
 	char m_unknown94[0xC];
-	float m_rowTime;  // not in the original: the water's time at the last finished cross-section (OnEmit)
 };

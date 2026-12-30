@@ -100,8 +100,8 @@ void WaterTrail::OnDestroyStaticData(SlRenderContext&, void*)
 
 // joins the manager's list and takes the trail definition with this tag, else an untagged one
 WaterTrail::WaterTrail(const char* tag)
-	: m_active(0), m_startAlpha(0.0f), m_alphaSlope(0.0f), m_lastAlpha(0.0f), m_pFirstSegment(0),
-	m_pCurrentSegment(0), m_pNext(0), m_platform(*this), m_emitting(false), m_rowTime(0.0f)
+	: m_active(0), m_startAlpha(0.0f), m_lastAlpha(0.0f), m_pFirstSegment(0),
+	m_pCurrentSegment(0), m_pNext(0), m_platform(*this), m_emitting(false)
 {
 	WaterManager* const manager = WaterManager::ms_pSE_RTTI_SINGLETON;
 	manager->AddTrail(this);
@@ -432,20 +432,12 @@ void WaterTrail::OnEmit(void* taskData)
 			{
 				newRow = true;
 			}
-			// Not in the original: the fade's slope (its change over the way since the last cross-section) is tested once the
-			// cross-section is as old as the original's shortest, 1/60 s (less a margin for rounding): over a shorter
-			// way it is another slope, and starts more of them
-			const float slope = (alpha - m_startAlpha) / Sqrt(SlVec::Scalar(LengthSq3(SlVec(centre.m_centre) - m_lastCentre).X())).X();
-			if (centre.m_centre.W() - m_rowTime > 0.015f)
+			// Not in the original, which tested the fade's slope at each update, so that a steep fade left a cross-section an
+			// update: one is left each time the fade has moved this far (about as many as the original's)
+			const float kFadeStep = 0.05f;
+			if (fabsf(alpha - m_startAlpha) > kFadeStep)
 			{
-				if (fabs(static_cast<float>(slope - m_alphaSlope)) > static_cast<double>(0.025f))
-				{
-					newRow = true;
-				}
-				else
-				{
-					m_alphaSlope = slope;
-				}
+				newRow = true;
 			}
 		}
 		else
@@ -478,15 +470,12 @@ void WaterTrail::OnEmit(void* taskData)
 	{
 		WaterTrailSegment* const segment = m_pCurrentSegment;
 		m_lastLeft = segment->m_positions[segment->m_job.m_count - 3];
-		m_lastCentre = segment->m_positions[segment->m_job.m_count - 2];
 		const SlVec last(segment->m_positions[segment->m_job.m_count - 1]);
 		(SlVec(m_lastLeft) - last).Store(m_lastAcross);
 		last.Store(m_lastRight);
 		Normalise3(SlVec(m_lastAcross)).Store(m_lastAcross);
 		m_pCurrentSegment->m_job.m_count += 3;
 		++SeTickRate::g_statTrailRows;  // not in the original: self test
-		m_rowTime = centre.m_centre.W();
-		m_alphaSlope = 0.0f;
 		m_startAlpha = m_lastAlpha;
 	}
 	m_lastAlpha = alpha;

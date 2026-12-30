@@ -7,6 +7,7 @@
 #include "SlPhysics/Common/Camera/SlCameraSubject.h"
 #include "SlCameraComponentCommonClass.h"
 #include "SlCameraLagSpring.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 #include "SlMaths/Common/SlMathUtils.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
@@ -18,6 +19,28 @@ namespace
 {
 	const double kSpeedScale = static_cast<double>(2.2367573f);     // metres per second to miles per hour
 	const double kMinSpeedChange = static_cast<double>(0.1f);
+
+	// Not in the original, whose noise jumped to its next value at each of 60 updates a second: the landing's shake at a time
+	// since the landing (seconds), on a curve through those values, each eased into the next.
+	void LandShake_At(const SlCameraComponentAccelDef& def, float time, float& x, float& y, float& z)
+	{
+		const float kValuesPerSecond = 60.0f;
+		const float at = time * kValuesPerSecond;
+		const int before = static_cast<int>(at);
+		SlCameraShakePerlinNoiseInstance noise;
+		for (int i = 0; i <= before; ++i)
+		{
+			noise.Update(def.m_landShake, def.m_fLandShakeRate, 1.0f, x, y, z, 1.0f / kValuesPerSecond);
+		}
+		float nextX;
+		float nextY;
+		float nextZ;
+		noise.Update(def.m_landShake, def.m_fLandShakeRate, 1.0f, nextX, nextY, nextZ, 1.0f / kValuesPerSecond);
+		const float blend = (1.0f - cosf((at - static_cast<float>(before)) * kPi)) * 0.5f;
+		x += (nextX - x) * blend;
+		y += (nextY - y) * blend;
+		z += (nextZ - z) * blend;
+	}
 }
 
 void SlCameraComponentAccelInstance::UpdatePositionAcceleration(const SlCameraComponentCommon& common, SlVector4& position,
@@ -147,11 +170,6 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 		m_shakeWeight = 0.0f;
 		m_landSpring.m_speed = 0.0f;
 		m_landSpring.m_offset = 0.0f;
-		m_landNoise.m_previousPitch = 0.0f;
-		m_landNoise.m_previousYaw = 0.0f;
-		m_landNoise.m_previousRoll = 0.0f;
-		m_landNoise.m_time = 0.0f;
-		m_landNoise.m_direction = 1.0f;
 		return;
 	}
 	if (def.m_bAllowJumpOffset == 0)
@@ -248,22 +266,11 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 		if (m_shakeTime > 0.0f && def.m_fLandShakeMaxTime > 0.0f && m_shakeWeight > 0.0f)
 		{
 			const float fade = m_shakeTime / def.m_fLandShakeMaxTime < 0.0f ? 0.0f : (m_shakeTime / def.m_fLandShakeMaxTime > 1.0f ? 1.0f : m_shakeTime / def.m_fLandShakeMaxTime);
-			// Not in the original: the noise jumps by its rate (200 by default: a few jumps' loop through the noise) every
-			// 1/60 s from the landing, as the original's did, and holds its last value between (kRounding: the sum of the
-			// steps is not exact)
-			const float kJumpsPerSecond = 60.0f;
-			const float kRounding = 0.01f;
-			const float shaken = def.m_fLandShakeMaxTime - m_shakeTime;
-			const int steps = static_cast<int>(ceilf((shaken + common.m_dt) * kJumpsPerSecond - kRounding)) -
-				static_cast<int>(ceilf(shaken * kJumpsPerSecond - kRounding));
+			float y;
+			float x;
+			float z;
+			LandShake_At(def, def.m_fLandShakeMaxTime - m_shakeTime, x, y, z);
 			m_shakeTime = m_shakeTime - common.m_dt;
-			float y = m_landNoise.m_previousPitch;
-			float x = m_landNoise.m_previousYaw;
-			float z = m_landNoise.m_previousRoll;
-			for (int step = 0; step < steps; ++step)
-			{
-				m_landNoise.Update(def.m_landShake, def.m_fLandShakeRate, 1.0f, x, y, z, 1.0f / kJumpsPerSecond);
-			}
 			const float scale = fade * m_shakeWeight;
 			y = y * scale;
 			x = x * scale;
