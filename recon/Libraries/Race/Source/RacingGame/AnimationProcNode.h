@@ -21,7 +21,7 @@ public:
 		kInput_Speed = 1
 	};
 
-	void Update();  // 0x008A2F60
+	void Update(float dt);  // 0x008A2F60
 	AnimationProcNode();  // 0x008A3530
 	~AnimationProcNode();  // 0x008A35B0
 	void Init(SePtr<SeInstanceTransformNode>, SePtr<SeInstanceAnimatorNode>, const char*, AnimationProcNode::eAxis, AnimationProcNode::eInput, void*);  // 0x008A3640

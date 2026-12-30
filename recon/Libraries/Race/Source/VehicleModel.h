@@ -110,7 +110,7 @@ public:
 	void ResetAtTransform(const SlSimdMath::SlVector4&, const SlSimdMath::SlMatrix4&, unsigned int, unsigned int);  // 0x007B27D0
 	void OnUpdateVehicleMaterials(SlRenderContext&, void*);  // 0x007B2B00
 	void OnUpdateTankTrackMaterials(SlRenderContext&, void*);  // 0x007B2C20
-	void SynchronisedUpdate();  // 0x007B2F50
+	void UpdateProcNodes(float dt);  // 0x007B2F50 (SynchronisedUpdate in the original)
 	SlBody* CreatePhysicsBody(eVehicleTypes, Racer*);  // 0x007B2F80
 	void Enable(unsigned int, unsigned int);  // 0x007B31C0
 	void Disable(unsigned int, unsigned int);  // 0x007B3280

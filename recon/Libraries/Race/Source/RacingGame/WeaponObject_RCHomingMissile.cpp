@@ -676,11 +676,11 @@ float WeaponObject_RCHomingMissile::GetTargetPitchCos() const
 	return cosine;
 }
 
-void WeaponObject_RCHomingMissile::UpdateSteeringRollForAir()
+void WeaponObject_RCHomingMissile::UpdateSteeringRollForAir(float dt)
 {
 	SlSimdMath::SlMatrix4 rotation;
 	SlSimdMath::SlMat::Identity().Store(rotation);
-	SlMatrix_RotateLocalZ(-m_setup.m_maxRoll * m_speed, rotation);
+	SlMatrix_RotateLocalZ(-m_setup.m_maxRoll * m_speed * GetAirTurnPart(dt), rotation);
 	SlSimdMath::Multiply(rotation, SlSimdMath::SlMat(m_matrix)).Store(m_matrix);
 }
 
@@ -994,50 +994,59 @@ void WeaponObject_RCHomingMissile::Reset()
 	m_location.Clear();
 }
 
-void WeaponObject_RCHomingMissile::UpdateAirOrientation()
+// the share of the way back to level the original takes at an update: none while the missile travels straight ahead, from
+// none to all of it over the last 0.25 s of that, all of it after
+float WeaponObject_RCHomingMissile::GetAirLevelShare()
 {
 	float limit = 0.25f;
 	const RCHomingVehicleSetup* const setup = GetVehicleSetupPtr();
 	if (setup == 0)
 	{
-		return;
+		return 0.0f;
 	}
 	if (setup->m_travelForwardsDuration < 0.25f)
 	{
 		limit = setup->m_travelForwardsDuration;
 	}
 	const float timer = m_setup.m_travelForwardsDuration;
-	if (limit < timer)
+	if (!(timer < limit))
+	{
+		return 0.0f;
+	}
+	return timer > 0.0f ? 1.0f - timer / limit : 1.0f;
+}
+
+// The part of the original's turn an update (its pitch and roll in the air) to take in dt seconds. The turns add up while
+// the missile is not levelled, and are taken whole when each update levels it; between the two they settle where the
+// levelling takes away what they add, so they are scaled as it is.
+float WeaponObject_RCHomingMissile::GetAirTurnPart(float dt)
+{
+	const float share = GetAirLevelShare();
+	return share > 0.0f ? SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(share), dt) / share : 60.0f * dt;
+}
+
+void WeaponObject_RCHomingMissile::UpdateAirOrientation()
+{
+	const float levelShare = GetAirLevelShare();
+	if (!(levelShare > 0.0f))
 	{
 		return;
 	}
 	SlSimdMath::SlVector4 lineUp;
 	GetTrackUp(&lineUp);
 	SlSimdMath::SlVec up(lineUp);
-	if (timer > 0.0f && timer < limit)
+	if (levelShare < 1.0f)
 	{
-		float t = timer / limit;
-		if (t < 0.0f)
-		{
-			t = 0.0f;
-		}
-		else if (t > 1.0f)
-		{
-			t = 1.0f;
-		}
 		const SlSimdMath::SlVec current(m_matrix.row[1]);
 		// (the share is an update's in the original, from the up it left the last time: by the time here)
-		const float share = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(1.0f - t), SeTickRate::Dt());
+		const float share = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(levelShare), SeTickRate::Dt());
 		up = (up - current) * share + current;
 	}
-	if (timer < limit)
-	{
-		const SlSimdMath::SlVec side = SlSimdMath::Normalise3(SlSimdMath::Cross3(up, SlSimdMath::SlVec(m_matrix.row[2])));
-		const SlSimdMath::SlVec ahead = SlSimdMath::Normalise3(SlSimdMath::Cross3(side, up));
-		side.Store(&m_matrix.row[0].X());
-		up.Store(&m_matrix.row[1].X());
-		ahead.Store(&m_matrix.row[2].X());
-	}
+	const SlSimdMath::SlVec side = SlSimdMath::Normalise3(SlSimdMath::Cross3(up, SlSimdMath::SlVec(m_matrix.row[2])));
+	const SlSimdMath::SlVec ahead = SlSimdMath::Normalise3(SlSimdMath::Cross3(side, up));
+	side.Store(&m_matrix.row[0].X());
+	up.Store(&m_matrix.row[1].X());
+	ahead.Store(&m_matrix.row[2].X());
 }
 
 // On land and water: both frames start as the identity. A surface below stops the fall, and so
@@ -1184,7 +1193,7 @@ void WeaponObject_RCHomingMissile::UpdateSteering_Forward()
 	EaseTargetPoint();
 }
 
-void WeaponObject_RCHomingMissile::UpdateSteeringPitch()
+void WeaponObject_RCHomingMissile::UpdateSteeringPitch(float dt)
 {
 	if (m_pWeaponObject == 0)
 	{
@@ -1194,7 +1203,7 @@ void WeaponObject_RCHomingMissile::UpdateSteeringPitch()
 	m_pitch = pitch;
 	SlSimdMath::SlMatrix4 turn;
 	SlSimdMath::SlMat::Identity().Store(turn);
-	SlMatrix_RotateLocalX(-m_setup.m_maxPitch * pitch, turn);
+	SlMatrix_RotateLocalX(-m_setup.m_maxPitch * pitch * GetAirTurnPart(dt), turn);
 	SlSimdMath::Multiply(turn, SlSimdMath::SlMat(m_matrix)).Store(m_matrix);
 }
 
@@ -1411,8 +1420,8 @@ void WeaponObject_RCHomingMissile::UpdateSteering(float dt)
 		break;
 	case eDriveMode_Plane:
 		UpdateSteeringYaw(dt);
-		UpdateSteeringPitch();
-		UpdateSteeringRollForAir();
+		UpdateSteeringPitch(dt);
+		UpdateSteeringRollForAir(dt);
 		break;
 	case eDriveMode_Boat:
 		UpdateSteeringYaw(dt);

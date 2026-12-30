@@ -627,6 +627,13 @@ A last scan, for counts written as `x = x - 1`, moves made through a local varia
   rounding leaves of a unit vector's length (0.0002 on average, at most 0.001), so the boat turned 0.7 degrees a second
   more at 60 Hz (at most 3.4) and 2.7 more at 240 (at most 13.4). It is now taken over 1/60 s at any rate.
 
+- A homing missile in the air pitched and rolled by the original's whole turn an update at every tick, while its levelling
+  went by the time. Once level it is the same, as each update levels it whole, but in its first second it steered and
+  leaned up to four times too much. The turns are now scaled as the levelling is (`GetAirTurnPart`).
+- A boat's fans and a plane's propellers turned in the synchronised update, 60 times a second, so they stepped against the
+  other moving parts. They now turn with those at every tick (`VehicleModel::UpdateProcNodes`).
+- Two eases took a tenth of the way at every tick: the track preview camera's (a command line option) and the turn of a
+  mine that faces a racer (never on in the game).
 - A rocket with nothing under it (arena races, or a setup with gravity) moved by its fall speed at every tick, so it fell
   four times as far in the same time at 240 Hz. The fall speed is the original's drop an update, now 60 a second.
 

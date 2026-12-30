@@ -8,25 +8,24 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlQuaternionSimd.h"
 #include "Libraries/Race/Source/RacerAnimParams.h"
-#include "SeCore/Common/SeClockManager.h"
 #include "SlMaths/Common/SlQuaternion.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// the part's spin speed eases (at most 0.1 a step, by pi times the frame time) towards
+// the part's spin speed eases (by pi times the time, the difference taken as 0.1 at most) towards
 // half its input (the racer's throttle, or its speed over 200) kept within 0.05..0.5. A part on a
 // transform node turns the node's local matrix by the speed about its axis (x, y or z); a part on
-// a bone advances its phase (60 times the speed a second), wrapped at a full turn.
-void AnimationProcNode::Update()
+// a bone advances its phase, wrapped at a full turn. The speed is an update's turn in the original: 60 times it a second.
+// (not in the original: the time is given, and the node turns by it; the original turned it by the speed at each update)
+void AnimationProcNode::Update(float dt)
 {
 	using namespace SlSimdMath;
 	if ((m_boneIndex < 0 && m_pTransform.Get() == 0) || m_pData == 0)
 	{
 		return;
 	}
-	const float dt = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	if (dt == 0.0f)
 	{
 		return;
@@ -76,17 +75,18 @@ void AnimationProcNode::Update()
 		}
 		return;
 	}
+	const float turn = speed * 60.0f * dt;
 	SlQuaternion rotation;
 	switch (m_axis)
 	{
 	case kAxis_X:
-		rotation = QuaternionAxisAngle(SlVec(g_SlVector4_XAxis), speed * 0.5f);
+		rotation = QuaternionAxisAngle(SlVec(g_SlVector4_XAxis), turn * 0.5f);
 		break;
 	case kAxis_Y:
-		rotation = QuaternionAxisAngle(SlVec(g_SlVector4_YAxis), speed * 0.5f);
+		rotation = QuaternionAxisAngle(SlVec(g_SlVector4_YAxis), turn * 0.5f);
 		break;
 	case kAxis_Z:
-		rotation = QuaternionAxisAngle(SlVec(g_SlVector4_ZAxis), speed * 0.5f);
+		rotation = QuaternionAxisAngle(SlVec(g_SlVector4_ZAxis), turn * 0.5f);
 		break;
 	}
 	SlVec row0;

@@ -10,6 +10,7 @@
 #include "SlInput/Common/SlInputDevice.h"
 #include "SlPhysics/Common/Camera/SlCameraInfoClass.h"
 #include "SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "RaceHandler.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
@@ -107,8 +108,10 @@ void TrackPreviewCamera::OnUpdate(float dt)
 	(SlVec(m_gridMatrix.row[3]) + move).Store(m_gridMatrix.row[3]);
 	m_tracker.UpdatePosition(m_gridMatrix.row[3], 0);
 	m_tracker.m_location.GetTrackUp(&side);
-	(0.1f * (SlVec(side) - SlVec(m_side)) + SlVec(m_side)).Store(m_side);
-	(0.1f * (SlVec(lookDir) - SlVec(m_dir)) + SlVec(m_dir)).Store(m_dir);
+	const float kEase = 6.3216f;  // a second (the original's tenth of the way an update)
+	const float share = SeTickRate::FractionPerSecond(kEase, dt);
+	(share * (SlVec(side) - SlVec(m_side)) + SlVec(m_side)).Store(m_side);
+	(share * (SlVec(lookDir) - SlVec(m_dir)) + SlVec(m_dir)).Store(m_dir);
 	(SlVec(m_dir) + SlVec(m_info.m_position)).Store(m_info.m_lookAt);
 	m_info.m_up = m_side;
 }

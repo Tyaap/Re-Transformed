@@ -4090,7 +4090,6 @@ void Racer::UpdateCameras()
 void Racer::SynchronisedUpdate()
 {
 	HandleTransformEvents();
-	m_models[static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current].SynchronisedUpdate();
 	static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->UpdateVehicleTransformation();
 	m_services.SynchronisedUpdateServices();
 }
@@ -6197,6 +6196,7 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 		vehicle->UpdatePropPositions(dt);
 		vehicle->UpdateRudderPositions(dt);
 		vehicle->UpdateThrusterPositions(dt);
+		vehicle->UpdateProcNodes(dt);
 	}
 }
 

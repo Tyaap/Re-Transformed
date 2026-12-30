@@ -747,7 +747,8 @@ void WeaponObject_Mine::UpdateTrackTarget(float dt, int mode)
 		const SlBody* const body = m_pFacing->GetPhysicsBody();
 		SlVector4 delta = SlVec(body->m_shapeTransform.row[3]) - m_position;
 		delta.W() = 1.0f;
-		(SlVec::Splat(0.1f) * (Normalise3(SlVec(delta)) - m_backDirection) + m_backDirection).Store(m_backDirection);
+		const float kEase = 6.3216f;  // a second (the original's tenth of the way an update)
+		(SlVec::Splat(SeTickRate::FractionPerSecond(kEase, dt)) * (Normalise3(SlVec(delta)) - m_backDirection) + m_backDirection).Store(m_backDirection);
 		SlMatrix4_FromDirection(&m_pWeapon->m_model, m_backDirection, normal, g_SlVector4_Origin);
 	}
 	m_pWeapon->m_position = m_position;

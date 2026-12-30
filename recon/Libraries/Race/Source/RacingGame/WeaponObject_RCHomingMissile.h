@@ -74,7 +74,7 @@ public:
 	void UpdateMovementType(float);  // 0x007E6030
 	void UpdateNavTracker();  // 0x007E62D0
 	float GetTargetPitchCos() const;  // 0x007E6420
-	void UpdateSteeringRollForAir();  // 0x007E64F0
+	void UpdateSteeringRollForAir(float dt);  // 0x007E64F0
 	void UpdateSteeringRollForWater(float);  // 0x007E6660
 	float GetTargetYawCos() const;  // 0x007E68A0
 	void UpdateVelocity(float);  // 0x007E6970
@@ -84,11 +84,13 @@ public:
 	void UpdateRacerAvoid(float);  // 0x007E7080
 	void Reset();  // 0x007E72C0
 	void UpdateAirOrientation();  // 0x007E7520
+	float GetAirLevelShare();  // not in the original: a part of UpdateAirOrientation
+	float GetAirTurnPart(float dt);  // not in the original
 	void UpdateLandWaterOrientation();  // 0x007E7780
 	void EaseTargetPoint();  // not in the original: the step both steerings take toward the goal
 	void UpdateSteering_Rear();  // 0x007E7A30
 	void UpdateSteering_Forward();  // 0x007E7AF0
-	void UpdateSteeringPitch();  // 0x007E7C00
+	void UpdateSteeringPitch(float dt);  // 0x007E7C00
 	void UpdateSteeringYaw(float);  // 0x007E7D90
 	void Destroy();  // 0x007E7F20
 	void HitTriggerPhantom(TriggerPhantomCollisionListener*);  // 0x007E8000
