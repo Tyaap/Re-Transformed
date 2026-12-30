@@ -115,93 +115,31 @@ void CarDriveDifferential::UpdateMinRotations(float minRotations)
 	m_pDifferentials[1]->UpdateMinRotations(m_minRotations);
 }
 
-// the most engine torque (at the wheels) that keeps every driven wheel within its aid speed
+// the most engine torque (at the wheels) that brings no driven wheel past its aid speed
 float CarDriveDifferential::GetMaxEngineTorqueForTCS(float dt, float inertia)
 {
 	float limit = kUnlimited;
-	// not in the original: the torque that brings the wheel to its aid speed by the end of the 60 Hz
-	// tick (the time left in it), as the original does over its one step. Over one tick it let the wheel spin up
-	// close to the limit every step, for more grip and quicker starts than the original; over a whole 60 Hz step every
-	// tick it lagged, for less
-	const float kStepTime = 1.0f / 60.0f;
-	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
-	dt = dt * static_cast<float>(perBase - SeTickRate::g_fastTick % perBase);
-	dt = dt < kStepTime ? dt : kStepTime;  // (the rolling road's steps are whole ones at any tick)
-	if (dt > 0.0f)
+	if (!(dt > 0.0f))
 	{
-		for (unsigned int i = 0; i < 2; ++i)
+		return limit;
+	}
+	// (not in the original, whose torque brought a wheel all the way in its step of a 60th of a second: 160 a second brings
+	// it as near over that time, with the original's starts, whatever the steps)
+	const float share = SeTickRate::FractionPerSecond(160.0f, dt) / dt;
+	for (unsigned int i = 0; i < 2; ++i)
+	{
+		const CarDifferential* const differential = m_pDifferentials[i];
+		if (differential->m_torque == 0.0f)
 		{
-			const CarDifferential* const differential = m_pDifferentials[i];
-			if (differential->m_torque != 0.0f)
-			{
-				{
-					// the drive torque that keeps the wheel within its aid speed over the step
-					const CarWheel* const wheel = differential->m_pWheelA;
-					const float headroom = wheel->m_maxVelocityForAids - wheel->m_velocity;
-					if (wheel->m_velocity > 0.0f)
-					{
-						if (headroom > 0.0f)
-						{
-							const float totalInertia = wheel->m_inertia + inertia;
-							const float torque = headroom * totalInertia / dt;
-							if (torque < limit)
-							{
-								limit = torque;
-							}
-						}
-						else
-						{
-							limit = 0.0f;
-						}
-					}
-					else if (headroom < 0.0f)
-					{
-						const float totalInertia = wheel->m_inertia + inertia;
-						const float torque = fabsf(headroom * totalInertia / dt);
-						if (torque < limit)
-						{
-							limit = torque;
-						}
-					}
-					else
-					{
-						limit = 0.0f;
-					}
-				}
-				{
-					const CarWheel* const wheel = differential->m_pWheelB;
-					const float headroom = wheel->m_maxVelocityForAids - wheel->m_velocity;
-					if (wheel->m_velocity > 0.0f)
-					{
-						if (headroom > 0.0f)
-						{
-							const float totalInertia = wheel->m_inertia + inertia;
-							const float torque = headroom * totalInertia / dt;
-							if (torque < limit)
-							{
-								limit = torque;
-							}
-						}
-						else
-						{
-							limit = 0.0f;
-						}
-					}
-					else if (headroom < 0.0f)
-					{
-						const float totalInertia = wheel->m_inertia + inertia;
-						const float torque = fabsf(headroom * totalInertia / dt);
-						if (torque < limit)
-						{
-							limit = torque;
-						}
-					}
-					else
-					{
-						limit = 0.0f;
-					}
-				}
-			}
+			continue;
+		}
+		const CarWheel* const wheels[2] = { differential->m_pWheelA, differential->m_pWheelB };
+		for (unsigned int j = 0; j < 2; ++j)
+		{
+			const CarWheel* const wheel = wheels[j];
+			const float headroom = wheel->m_velocity > 0.0f ? wheel->m_maxVelocityForAids - wheel->m_velocity : wheel->m_velocity - wheel->m_maxVelocityForAids;
+			const float torque = headroom > 0.0f ? headroom * (wheel->m_inertia + inertia) * share : 0.0f;
+			limit = torque < limit ? torque : limit;
 		}
 	}
 	return limit;

@@ -655,6 +655,14 @@ On the same input over ten minutes, the revs are within 0.1 % on average of the 
 gear changes taking as long. In races 0,0 and 0,1, all cars sounded as players', the tyre, boat and landing events come as often
 as before.
 
+### The traction control by the time (2026-12-30)
+
+`CarDriveDifferential::GetMaxEngineTorqueForTCS` gives the torque that takes a wheel to its aid speed at a rate of 160 a
+second, in place of all the way by the end of the 60 Hz tick. The original goes the whole way in its step, which has no
+form by the time, so the rate was picked on race starts (0,0, the 8 or 9 cars that start with a boost, two seeds): metres from the first to the
+eighth second, 362 in the original (+-5), 364 at 240 Hz, 367 at 120 and 363 at 300. At 60 Hz it is 357: a start there
+is some 6 m behind the original's. At 80 a second the cars were 6 % behind, at 120 6 %.
+
 ### What still needs 60 Hz
 
 What still needs 60 Hz or an update's phase, and why:
@@ -847,8 +855,8 @@ would not fit before it, unless the render thread has had nothing to draw for a 
   - traction control (`CarDriveDifferential::GetMaxEngineTorqueForTCS`): the torque that brings the wheel to its
     aid speed in one step. At 60 Hz the wheel spins up, the control cuts the throttle hard, and they oscillate;
     recomputed every 1/240 s it held the wheel smoothly at the limit, so more grip. Dividing by a whole 60 Hz step
-    over-corrected (a lag: starts about 30 % slower). It now uses the time left in the current 60 Hz tick
-    (`g_fastTick`): the wheel reaches the limit by the end of the 60 Hz tick, as in the original.
+    over-corrected (a lag: starts about 30 % slower). It then used the time left in the current 60 Hz tick, and since
+    2026-12-30 goes to the limit at 160 a second (see The traction control by the time).
   - the tyre force stability limit (`CarWheel::CalcForceStability`): the force that stops the slip in one step, 4
     times higher at 240 Hz; now the 60 Hz step's force (a small effect).
   Speeds 1 s and 1.5 s after the start now match 60 Hz within the run-to-run spread (unboosted 8.1 / 8.1, boosted
