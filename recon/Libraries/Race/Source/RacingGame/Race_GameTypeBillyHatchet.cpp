@@ -82,6 +82,7 @@
 #include "eRaceModeEvent.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include "Libraries/Race/Source/GenHashTable_TextHashes.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <new>
 #include <string.h>
 #include <stdio.h>
@@ -482,17 +483,19 @@ void Ball::UpdateCamera(float dt)
 	{
 		return;
 	}
+	// (the eases' rates are a second's, SeTickRate: they go as fast as the original's dt and dt * 5 at 60 updates a second)
+	const float share = SeTickRate::FractionPerSecond(1.0084f, dt);
 	const float rollChange = m_wantedRoll - m_roll;
 	if (rollChange < -0.001f || rollChange > 0.001f)
 	{
-		m_roll = dt * rollChange + m_roll;
+		m_roll = share * rollChange + m_roll;
 	}
 	const float heightChange = m_wantedHeight - m_height;
 	if (heightChange < -0.001f || heightChange > 0.001f)
 	{
-		m_height = dt * heightChange + m_height;
+		m_height = share * heightChange + m_height;
 	}
-	const SlVec direction = Lerp(SlVec(m_viewDirection), SlVec(m_groundNormal), dt * 5.0f);
+	const SlVec direction = Lerp(SlVec(m_viewDirection), SlVec(m_groundNormal), SeTickRate::FractionPerSecond(5.2207f, dt));
 	direction.Store(m_viewDirection);
 	const float halfHeight = m_height * 0.5f;
 	const SlVec d(m_viewDirection);

@@ -243,7 +243,8 @@ as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a bl
 - Kept as they are, on purpose: limits that kill a velocity in one step (tyre stability, the differential's aid torque,
   the outboard clamp, slide-wall depth push: the target is still reached each step); rates that are already per second
   (dt-based MoveTowards, timers, the boat drift turn rate); the powerslide's maintained speed (reset each step); impact
-  impulses (a collision is stopped in one step at any rate: the boat jump limit, camera shake); the warm start and
+  impulses (a collision is stopped in one step at any rate: the boat jump limit, camera shake; not the cars' side shove and
+  the weapon hits' kick, which are forces: "No update's length left in the formulas" below); the warm start and
   solver iterations.
 - Run once a 60 Hz tick, a tick long, instead of per step: the audio (the doppler divides one step's distance by the
   clock's 60 Hz frame time), the network service and net replay (the network clock counts 60 Hz ticks).
@@ -587,7 +588,25 @@ original's), 75 at 4. A settings file from before with `1` now gets a third of t
 
 A scan for other steps by the frame or update found none by the frame, and four by the update, which ran four times too fast at
 240 Hz: the pilot aid's stick steps and flight path size (`NovicePilotsAid`), the point the pursuit end and versus intro cameras
-aim from, and the DeRez line's velocity (metres a 60 Hz update) and turning. They take a tick's share now.
+aim from, and the DeRez line's velocity (metres a 60 Hz update) and turning.
+
+### No update's length left in the formulas (2026-12-30)
+
+Further scans, repeated until two in a row found nothing, looked for blends, moves, forces, turns and random draws with no
+time in them. What they found, and the four above, is now by the time alone: eases take 1 - e^(-rate dt) (`RateOfShare` gives
+the rate of an original's share an update), moves are speeds, and a one-off kick is a change of speed.
+
+- A force lasts one tick, so a force asked for once was a quarter as strong at 240 Hz. A weapon hit's kick
+  (`WeaponEffect_Base::ApplyPhysicsForce`) is now a sixtieth of a second of the setup's acceleration at any rate. A car's
+  shove off another (`RacerCollisionResponseVehicleVehicle`) is the same, and in a longer contact the next shove
+  follows a sixtieth of a second later. The kick is off unless a weapon's setup turns it on, and no hit seen in four test races
+  had it on; forced on, the commonest rocket hit threw a car up at 5.7 to 6.1 m/s at 60 Hz and 5.2 to 5.4 at 240.
+- Weapons: the UFO's acceleration, braking, turns and climb away (checked: 62, 72 and 89 m/s after 0.1, 0.25 and 0.5 s at
+  both rates), the RC missile's target point and levelling, the rocket's respot offset, and the arena rocket's homing
+  flight (60 metres a second; it was a metre an update).
+- Physics: the drift's stick rate, the camera's acceleration offset, and the boat and plane avoid and hover eases.
+- Shown only: the driving animation, the boat's wheel, the racer markers, the Billy Hatcher ball's camera, the jumbo map and
+  the plane's air dust.
 
 ### Where the tick rate is decided (2026-12-15)
 

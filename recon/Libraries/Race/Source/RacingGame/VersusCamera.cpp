@@ -16,7 +16,7 @@
 namespace
 {
 	const float kLookBack = -10.0f;
-	const float kEase = 0.2f;  // a 60 Hz update
+	const float kEase = 13.3886f;  // a second (SeTickRate::FractionPerSecond; the original's 0.2 an update)
 	const float kDistance = 20.0f;
 	const float kHeight = 3.0f;
 }
@@ -46,8 +46,7 @@ void VersusCamera::GetTargetPos(SlSimdMath::SlVector4& target, float dt)
 		{
 			SlSimdMath::SlVec(point).Store(m_target);
 		}
-		// (a tick's share, SeTickRate)
-		const float ease = SeTickRate::Fraction(kEase, SeTickRate::NForDt(dt));
+		const float ease = SeTickRate::FractionPerSecond(kEase, dt);
 		for (int i = 0; i < 3; ++i)
 		{
 			m_target[i] = m_target[i] + (point[i] - m_target[i]) * ease;

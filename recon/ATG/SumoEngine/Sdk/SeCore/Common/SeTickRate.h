@@ -276,12 +276,17 @@ namespace SeTickRate
 		return 1.0f - expf(-rate * dt);
 	}
 
-	// The rate a second (for FractionPerSecond) that goes as fast as the original's "x += (target - x) * rate * dt" did at
-	// 60 updates a second: for the rates the game's data gives. One that reached the target in an update stays at once.
+	// The rate a second (for FractionPerSecond) that goes as fast as the original's "x += (target - x) * share" did at 60
+	// updates a second. One that reached the target in an update stays at once.
+	inline float RateOfShare(float share)
+	{
+		return share < 1.0f ? -static_cast<float>(kBaseRate) * logf(1.0f - share) : 1.0e6f;
+	}
+
+	// The same for "x += (target - x) * rate * dt": for the rates the game's data gives.
 	inline float RatePerSecond(float rate)
 	{
-		const float share = rate / static_cast<float>(kBaseRate);
-		return share < 1.0f ? -static_cast<float>(kBaseRate) * logf(1.0f - share) : 1.0e6f;
+		return RateOfShare(rate / static_cast<float>(kBaseRate));
 	}
 
 	// T4 (count down in 60 Hz ticks): a count of 60 Hz ticks as a count of ticks n long, rounded to the

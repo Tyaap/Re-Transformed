@@ -39,6 +39,7 @@ class SlXMLAttribute;
 namespace
 {
 	const float kUnsetSize = -1.0f;
+	const float kStepsPerSecond = 60.0f;  // not in the original: the settings with a step an update are for 60 a second
 
 	const unsigned int kNumMarkers = 32;
 
@@ -159,8 +160,8 @@ void NovicePilotsAid::ProjectOntoSegment(SlSimdMath::SlVector4& direction, SlSim
 void NovicePilotsAid::UpdateFlightDimension(float& size, float& wanted)
 {
 	const float delta = wanted - size;
-	// (the original's step at each 60 Hz update: a tick's share of it, SeTickRate)
-	const float step = SeTickRate::PerTick(ms_fFlightBoundsMaxDelta, SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime));
+	// (the setting is the original's step at each of 60 updates a second: a speed)
+	const float step = ms_fFlightBoundsMaxDelta * kStepsPerSecond * SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	if (size == kUnsetSize || fabsf(delta) < step)
 	{
 		size = wanted;
@@ -378,11 +379,11 @@ void NovicePilotsAid::CalculateAid(SlSimdMath::SlVector4& driftTarget, SlSimdMat
 	{
 		wantedPitch = 1.0f;
 	}
-	// each input moves towards the wanted one by at most the step (the smaller step when growing; the original's at each
-	// 60 Hz update: a tick's share of it, SeTickRate)
-	const float n = SeTickRate::NForDt(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
+	// each input moves towards the wanted one by at most the step (the smaller step when growing; the settings are the
+	// original's steps at each of 60 updates a second: speeds)
+	const float steps = kStepsPerSecond * SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	const float steerDelta = wantedSteer - m_steer;
-	const float steerStep = SeTickRate::PerTick(fabsf(wantedSteer) > fabsf(m_steer) ? ms_fInputMaxIncDelta : ms_fInputMaxDecDelta, n);
+	const float steerStep = (fabsf(wantedSteer) > fabsf(m_steer) ? ms_fInputMaxIncDelta : ms_fInputMaxDecDelta) * steps;
 	if (steerStep < fabsf(steerDelta))
 	{
 		const float sign = steerDelta < 0.0f ? -1.0f : 1.0f;
@@ -393,7 +394,7 @@ void NovicePilotsAid::CalculateAid(SlSimdMath::SlVector4& driftTarget, SlSimdMat
 		m_steer = wantedSteer;
 	}
 	const float pitchDelta = wantedPitch - m_pitch;
-	const float pitchStep = SeTickRate::PerTick(fabsf(wantedPitch) > fabsf(m_pitch) ? ms_fInputMaxIncDelta : ms_fInputMaxDecDelta, n);
+	const float pitchStep = (fabsf(wantedPitch) > fabsf(m_pitch) ? ms_fInputMaxIncDelta : ms_fInputMaxDecDelta) * steps;
 	if (pitchStep < fabsf(pitchDelta))
 	{
 		const float sign = pitchDelta < 0.0f ? -1.0f : 1.0f;

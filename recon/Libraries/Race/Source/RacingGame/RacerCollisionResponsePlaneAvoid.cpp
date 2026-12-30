@@ -19,6 +19,7 @@
 #include "SlCore/Common/SlColourStatic.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 #include <new>
 #include <string.h>
@@ -176,8 +177,10 @@ void RacerCollisionResponsePlaneAvoid::Update(float dt, SlBody* body)
 		allStarMode = 0;
 		m_phantom.InternalCheckPairs(1);
 	}
-	SlMoveTowards(&m_steerInput, steerTarget, fabsf(steerTarget - m_steerInput) * params->m_collision.m_planeAvoid.m_steerAccelRate * dt);
-	SlMoveTowards(&m_pitchInput, pitchTarget, fabsf(pitchTarget - m_pitchInput) * params->m_collision.m_planeAvoid.m_steerAccelRate * dt);
+	// (SeTickRate: the original's rate * dt, the same after a second at any rate)
+	const float share = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(params->m_collision.m_planeAvoid.m_steerAccelRate), dt);
+	SlMoveTowards(&m_steerInput, steerTarget, fabsf(steerTarget - m_steerInput) * share);
+	SlMoveTowards(&m_pitchInput, pitchTarget, fabsf(pitchTarget - m_pitchInput) * share);
 	if (racer->GetTransformState() == 1 && allStarMode == 0)
 	{
 		racer->m_stickSensitivityX = m_steerInput;

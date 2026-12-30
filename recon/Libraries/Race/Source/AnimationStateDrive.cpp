@@ -13,6 +13,7 @@
 #include "GenHashTable_GameHashes.h"
 #include "AnimSequenceManager.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
@@ -22,6 +23,10 @@ namespace
 	};
 
 	float kFadeTime = 0.2f;  // 0x00BABD14 (writable)
+
+	// the eases' rates a second (SeTickRate::FractionPerSecond): as fast as the original's 15 and 30 * the update's time
+	const float kBlendRate = 17.2609f;
+	const float kSpeedBlendRate = 41.5888f;
 }
 
 inline GenHashTable_AnimationHashes AnimationHash(unsigned int value)
@@ -170,7 +175,7 @@ void AnimationStateDrive::UpdateAnimLoop(float deltaTime, float weightScale)
 	{
 		const float driftTime = m_pParams->m_current.m_driftTime;
 		const float brake = driftTime < 0.0f ? 0.0f : (driftTime > 0.25f ? 0.25f : driftTime);
-		const float brakeBlend = (brake * 4.0f - m_brakeBlend) * 15.0f * deltaTime + m_brakeBlend;
+		const float brakeBlend = (brake * 4.0f - m_brakeBlend) * SeTickRate::FractionPerSecond(kBlendRate, deltaTime) + m_brakeBlend;
 		m_brakeBlend = brakeBlend < 0.0f ? 0.0f : (brakeBlend > 1.0f ? 1.0f : brakeBlend);
 	}
 
@@ -182,7 +187,7 @@ void AnimationStateDrive::UpdateAnimLoop(float deltaTime, float weightScale)
 	{
 		const float ratio = (speed < 0.0f ? 0.0f : (speed > 10.0f ? 10.0f : speed)) / 10.0f;
 		const float slowness = ratio < 0.0f ? 0.0f : (ratio > 1.0f ? 1.0f : ratio);
-		const float speedBlend = ((1.0f - slowness) - m_speedBlend) * 30.0f * deltaTime + m_speedBlend;
+		const float speedBlend = ((1.0f - slowness) - m_speedBlend) * SeTickRate::FractionPerSecond(kSpeedBlendRate, deltaTime) + m_speedBlend;
 		m_speedBlend = speedBlend < 0.0f ? 0.0f : (speedBlend > 1.0f ? 1.0f : speedBlend);
 		m_streams[kStream_Speed]->SetAnimWeight(m_speedBlend);
 	}
@@ -205,7 +210,7 @@ void AnimationStateDrive::UpdateAnimLoop(float deltaTime, float weightScale)
 
 	if (m_streams[kStream_SteerLeft] != 0 && m_streams[kStream_SteerRight] != 0)
 	{
-		const float steerBlend = (steer - m_steerBlend) * 15.0f * deltaTime + m_steerBlend;
+		const float steerBlend = (steer - m_steerBlend) * SeTickRate::FractionPerSecond(kBlendRate, deltaTime) + m_steerBlend;
 		m_steerBlend = steerBlend < -1.0f ? -1.0f : (steerBlend > 1.0f ? 1.0f : steerBlend);
 
 		float rightWeight;

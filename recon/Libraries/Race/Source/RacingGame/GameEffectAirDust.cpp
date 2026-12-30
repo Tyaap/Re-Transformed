@@ -2,6 +2,7 @@
 #include "GameEffectParticleSystem.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
@@ -17,7 +18,7 @@
 
 namespace
 {
-	const float kForwardEase = 16.0f;
+	const float kForwardEase = 3.8723f;  // a second (the original's sixteenth of the way an update)
 
 	// a row of the particle node's local matrix, marked changed first (name guessed): UpdateMatrix
 	// re-reads the node and marks it once per row
@@ -56,7 +57,8 @@ void GameEffectAirDust::UpdateMatrix()
 	SlVector4& position = LocalRow(this, 3);
 	SlVec(g_SlVector4_YAxis).Store(up);
 	forward = racer->GetPhysicsBody()->m_shapeTransform.row[2];
-	const SlVec eased = SlVec(GameEffect::LerpVec3(m_lastForward, forward, kForwardEase));
+	const float share = SeTickRate::FractionPerSecond(kForwardEase, SeTickRate::Dt());
+	const SlVec eased = SlVec::Splat(share) * (SlVec(forward) - m_lastForward) + m_lastForward;
 	eased.Store(forward);
 	const SlVec direction = Normalise3(eased);
 	direction.Store(forward);

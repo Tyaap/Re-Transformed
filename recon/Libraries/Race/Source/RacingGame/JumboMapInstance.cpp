@@ -48,6 +48,7 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <windows.h>
 #include <new>
 #include <math.h>
@@ -209,8 +210,9 @@ void JumboMapInstanceNode::UpdateOrigin(const SlSimdMath::SlMatrix4& target)
 	using namespace SlSimdMath;
 
 	const float frameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
-	const float positionRate = frameTime * 4.0f;
-	const float rotationRate = frameTime + frameTime;
+	// (the rates are a second's, SeTickRate: they go as fast as the original's frameTime * 4 and * 2 at 60 updates a second)
+	const float positionRate = SeTickRate::FractionPerSecond(4.1396f, frameTime);
+	const float rotationRate = SeTickRate::FractionPerSecond(2.0339f, frameTime);
 
 	SlVector4 origin;
 	{

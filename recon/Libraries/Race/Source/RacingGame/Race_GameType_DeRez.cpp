@@ -37,7 +37,8 @@ namespace
 	const float kHitSlowFactor = 0.5f;
 
 	const float kLine_LookAhead = 10.5f;
-	const float kLine_Ease = 0.1f;  // a 60 Hz update
+	const float kLine_Ease = 6.3216f;  // a second (SeTickRate::FractionPerSecond; the original's 0.1 an update)
+	const float kLine_SpeedScale = 60.0f;  // not in the original: the line's speeds are in metres an update of the original's 60 a second
 
 	const unsigned int kNumMines = 64;
 	const int kEvent_HitTrackObject = static_cast<int>(HASH_TargetSmash);
@@ -259,14 +260,13 @@ void DeRezLine::Move(float dt)
 			m_slowFactor = 1.0f;
 		}
 	}
-	const SlVector4 target = Normalise3(way) * SlVec::Splat(speed);
-	// (the velocity is in metres a 60 Hz update: a tick eases and moves by its share, SeTickRate)
-	const float n = SeTickRate::NForDt(dt);
-	const float ease = SeTickRate::Fraction(kLine_Ease, n);
+	const SlVector4 target = Normalise3(way) * SlVec::Splat(speed * kLine_SpeedScale);
+	// (the velocity is in metres a second)
+	const float ease = SeTickRate::FractionPerSecond(kLine_Ease, dt);
 	m_velocity.X() = m_velocity.X() + (target.X() - m_velocity.X()) * ease;
 	m_velocity.Y() = m_velocity.Y() + (target.Y() - m_velocity.Y()) * ease;
 	m_velocity.Z() = m_velocity.Z() + (target.Z() - m_velocity.Z()) * ease;
-	(SlVec::Splat(n) * SlVec(m_velocity) + m_position).Store(m_position);
+	(SlVec::Splat(dt) * SlVec(m_velocity) + m_position).Store(m_position);
 	m_position.W() = 1.0f;
 	UpdatePosition(m_position, 0);
 }

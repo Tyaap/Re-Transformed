@@ -85,6 +85,7 @@ public:
 	void Reset();  // 0x007E72C0
 	void UpdateAirOrientation();  // 0x007E7520
 	void UpdateLandWaterOrientation();  // 0x007E7780
+	void EaseTargetPoint();  // not in the original: the step both steerings take toward the goal
 	void UpdateSteering_Rear();  // 0x007E7A30
 	void UpdateSteering_Forward();  // 0x007E7AF0
 	void UpdateSteeringPitch();  // 0x007E7C00

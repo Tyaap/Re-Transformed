@@ -1882,8 +1882,9 @@ void WeaponObject_Rocket::ApplyAcceleration(float dt)
 			SlVector4& position = m_pWeaponObject->m_position;
 			(SlVec(step) * SlVec(velocity) + position).Store(position);
 		}
+		// (a metre at each of the original's 60 updates a second: 60 metres a second)
 		SlVector4& position = m_pWeaponObject->m_position;
-		(SlVec(m_direction) + position).Store(position);
+		(SlVec::Splat(60.0f * dt) * SlVec(m_direction) + position).Store(position);
 		return;
 	}
 	case kState_HoldOffset:
@@ -1927,7 +1928,8 @@ void WeaponObject_Rocket::ApplyAcceleration(float dt)
 			{
 				limit = distance / SlVec(limit);
 				m_pWeaponObject->m_sinMovement.SetBlend(SlVec(limit).X());
-				m_respotOffset = m_respotOffset * limit.X();
+				// (it shrinks to the limit's share of itself 60 times a second, whatever the ticks)
+				m_respotOffset = m_respotOffset * powf(limit.X(), 60.0f * dt);
 				if (m_respotOffset < m_minHover)
 				{
 					m_respotOffset = m_minHover;

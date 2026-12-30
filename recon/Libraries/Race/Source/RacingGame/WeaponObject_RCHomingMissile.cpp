@@ -1025,7 +1025,9 @@ void WeaponObject_RCHomingMissile::UpdateAirOrientation()
 			t = 1.0f;
 		}
 		const SlSimdMath::SlVec current(m_matrix.row[1]);
-		up = (up - current) * (1.0f - t) + current;
+		// (the share is an update's in the original, from the up it left the last time: by the time here)
+		const float share = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(1.0f - t), SeTickRate::Dt());
+		up = (up - current) * share + current;
 	}
 	if (timer < limit)
 	{
@@ -1095,6 +1097,14 @@ void WeaponObject_RCHomingMissile::UpdateLandWaterOrientation()
 	m_matrix.row[3] = surfaceFrame.row[3];
 }
 
+// not a function of the original's: the target point goes part of the way to the steering goal, by the travel share. The
+// original's share an update as a rate a second (SeTickRate).
+void WeaponObject_RCHomingMissile::EaseTargetPoint()
+{
+	const float share = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(m_travel), SeTickRate::Dt());
+	SlSimdMath::Lerp(SlSimdMath::SlVec(m_targetPoint), SlSimdMath::SlVec(m_steerGoal), share).Store(m_targetPoint);
+}
+
 void WeaponObject_RCHomingMissile::UpdateSteering_Rear()
 {
 	bool chase = true;
@@ -1117,7 +1127,7 @@ void WeaponObject_RCHomingMissile::UpdateSteering_Rear()
 			TurnToTarget_Rear(GetDistanceToTarget(racer), m_setup);
 		}
 	}
-	SlSimdMath::Lerp(SlSimdMath::SlVec(m_targetPoint), SlSimdMath::SlVec(m_steerGoal), m_travel).Store(m_targetPoint);
+	EaseTargetPoint();
 }
 
 void WeaponObject_RCHomingMissile::UpdateSteering_Forward()
@@ -1147,7 +1157,7 @@ void WeaponObject_RCHomingMissile::UpdateSteering_Forward()
 		}
 		if (haveGoal != 0 && m_movementType != RCHomingMissileMovement_Chase)
 		{
-			SlSimdMath::Lerp(SlSimdMath::SlVec(m_targetPoint), SlSimdMath::SlVec(m_steerGoal), m_travel).Store(m_targetPoint);
+			EaseTargetPoint();
 			return;
 		}
 	}
@@ -1171,7 +1181,7 @@ void WeaponObject_RCHomingMissile::UpdateSteering_Forward()
 			m_setup.m_maxPitch = vehicle->m_maxPitch;
 		}
 	}
-	SlSimdMath::Lerp(SlSimdMath::SlVec(m_targetPoint), SlSimdMath::SlVec(m_steerGoal), m_travel).Store(m_targetPoint);
+	EaseTargetPoint();
 }
 
 void WeaponObject_RCHomingMissile::UpdateSteeringPitch()

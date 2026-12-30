@@ -4,6 +4,7 @@
 #include "WeaponAnim_UFO.h"
 #include "GameEffectsManager.inl"
 #include "SeCore/Common/SeNodeBase.inl"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "SlMaths/Common/SlSimd.h"
@@ -63,6 +64,8 @@ namespace
 	const float kLeaveBeamTime = 5.0f;
 	const float kDefaultAhead = 25.0f;
 	const double kPerHour = 1.0f / 3600.0f;               // a float value, held as a double
+	const double kSecondsAMinute = 60.0;                  // not in the original: the accelerations by the time
+	const float kClimbUpdates = 60.0f;                    // not in the original: the updates a second that added the climb
 
 	enum MoveState
 	{
@@ -303,7 +306,9 @@ void WeaponAnim_UFO::UpdateSteering(float dt)
 			m_blend = 1.0f;
 		}
 		const SlVec heading(m_heading);
-		(SlVec::Splat(m_blend) * (direction - heading) + heading).Store(m_heading);
+		// (the original's share an update as a rate a second, SeTickRate)
+		const float turn = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(m_blend), dt);
+		(SlVec::Splat(turn) * (direction - heading) + heading).Store(m_heading);
 		return;
 	}
 	case kMove_Direct:
@@ -325,14 +330,11 @@ void WeaponAnim_UFO::UpdateSteering(float dt)
 		float rate = 1.0f;
 		if (m_pSetup != 0)
 		{
-			rate = m_pSetup->m_turnRate * dt;
+			// (SeTickRate: the original's rate * dt, the same after a second at any rate)
+			rate = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(m_pSetup->m_turnRate), dt);
 			if (rate < 0.0f)
 			{
 				rate = 0.0f;
-			}
-			else if (rate > 1.0f)
-			{
-				rate = 1.0f;
 			}
 		}
 		(SlVec::Splat(rate) * turn + SlVec(m_heading)).Store(m_heading);
@@ -428,8 +430,9 @@ void WeaponAnim_UFO::UpdateVelocity(float dt)
 	{
 		return;
 	}
-	const SlVec accelerate = _mm_set_ss(static_cast<float>(m_acceleration * static_cast<double>(kMphToMetresPerSecond) * kPerHour));
-	const SlVec brake = _mm_set_ss(static_cast<float>(m_braking * static_cast<double>(kMphToMetresPerSecond) * kPerHour));
+	// (the setup's accelerations are in mph a minute: the original took 1 / 3600 of them at each of its 60 updates a second)
+	const SlVec accelerate = _mm_set_ss(static_cast<float>(m_acceleration * static_cast<double>(kMphToMetresPerSecond) * dt / kSecondsAMinute));
+	const SlVec brake = _mm_set_ss(static_cast<float>(m_braking * static_cast<double>(kMphToMetresPerSecond) * dt / kSecondsAMinute));
 	Racer* const racer = m_pTargetRacer;
 	if (racer != 0)
 	{
@@ -474,14 +477,17 @@ void WeaponAnim_UFO::UpdateVelocity(float dt)
 		m_forwardSpeed = topSpeed;
 	}
 	SlVec direction(m_transform.row[2]);
+	float climb = m_climbRate;
 	if (m_moveState == kMove_Leave)
 	{
+		// leaving, the climb adds to the speed all the time, so it is an acceleration; else it is a speed of its own
+		climb = climb * kClimbUpdates * dt;
 		const SlVec current(m_velocity);
 		direction = SlVec(m_transform.row[1]);
 		m_forwardSpeed = Sqrt(Dot3(current, current)).X();
 	}
 	(SlVec::Splat(m_forwardSpeed) * direction).Store(m_velocity);
-	(SlVec::Splat(m_climbRate) * SlVec(m_transform.row[1]) + SlVec(m_velocity)).Store(m_velocity);
+	(SlVec::Splat(climb) * SlVec(m_transform.row[1]) + SlVec(m_velocity)).Store(m_velocity);
 }
 
 SlSimdMath::SlVector4 WeaponAnim_UFO::GetTargetPoint()

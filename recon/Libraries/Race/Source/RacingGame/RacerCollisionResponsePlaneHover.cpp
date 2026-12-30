@@ -193,7 +193,8 @@ void RacerCollisionResponsePlaneHover::UpdateElevation(float dt, Racer* racer, f
 	{
 		distance = -distance;
 	}
-	SlMoveTowards(&m_elevationSpeed, target, m_pParams->m_elevatorAccel * distance * dt);
+	// (SeTickRate: the original's rate * dt, the same after a second at any rate)
+	SlMoveTowards(&m_elevationSpeed, target, distance * SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(m_pParams->m_elevatorAccel), dt));
 	if (pitchInput * m_elevationSpeed > 0.0)
 	{
 		float limit = pitchInput * m_pParams->m_avoidElevatorMul;

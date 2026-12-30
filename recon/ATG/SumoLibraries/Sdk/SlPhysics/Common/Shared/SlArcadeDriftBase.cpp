@@ -2,6 +2,7 @@
 #include "SlPhysics/Common/SlXML.h"
 #include "SlArcadeDriftBaseClass.h"
 #include "SlMaths/Common/SlMathUtils.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 class SlXMLAttribute;
@@ -150,8 +151,9 @@ void SlArcadeDriftStickRate::Update(const SlArcadeDriftStickRateSetup& setup, fl
 			const float sign = m_rate < 0.0f ? -1.0f : 1.0f;
 			m_rate = setup.m_turnRateRateRange * sign;
 		}
-		const float distance = fabsf(m_rate - stick) * setup.m_turnRateOverRateAccel;
-		SlMoveTowards(&m_rate, stick, dt * accel * distance);
+		// (SeTickRate: the original's rate * dt, the same after a second at any rate)
+		SlMoveTowards(&m_rate, stick, fabsf(m_rate - stick) *
+			SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(accel * setup.m_turnRateOverRateAccel), dt));
 	}
 	if (direction > 0.0f)
 	{

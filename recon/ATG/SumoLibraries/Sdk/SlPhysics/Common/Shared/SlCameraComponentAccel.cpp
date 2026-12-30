@@ -125,8 +125,10 @@ void SlCameraComponentAccelInstance::UpdatePositionAcceleration(const SlCameraCo
 		sideways = def.m_fMaxDistOffsetOnAccel * boost;
 	}
 	const float back = sideways - leanBack;
-	SlMoveTowards(&m_backOffset, back, fabsf(m_backOffset - back) * dt * def.m_fSpeedMul);
-	SlMoveTowards(&m_upOffset, leanUp, fabsf(m_upOffset - leanUp) * dt * def.m_fSpeedMul);
+	// (SeTickRate: the original's rate * dt, the same after a second at any rate)
+	const float share = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(def.m_fSpeedMul), dt);
+	SlMoveTowards(&m_backOffset, back, fabsf(m_backOffset - back) * share);
+	SlMoveTowards(&m_upOffset, leanUp, fabsf(m_upOffset - leanUp) * share);
 	(SlSimdMath::SlVec(position) - SlSimdMath::SlVec(0.0f, -m_upOffset, m_backOffset, 0.0f)).Store(position);
 }
 
