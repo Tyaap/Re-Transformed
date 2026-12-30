@@ -15,9 +15,6 @@ SeClockManager* SeClockManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A36C
 
 // Not from the original game: the uncapped frame rate work (SeTickRate.h).
 unsigned int SeTickRate::g_rate = SeTickRate::kDefaultRate;
-unsigned int SeTickRate::g_statFastRecorded = 0;
-unsigned int SeTickRate::g_statFastSkipped = 0;
-unsigned int SeTickRate::g_statFastSkipFlags = 0;
 unsigned int SeTickRate::g_statHeldSlot = 0;
 unsigned int SeTickRate::g_statHeldCap = 0;
 unsigned int SeTickRate::g_statBuildEstimateUs = 0;
@@ -25,8 +22,6 @@ unsigned int SeTickRate::g_tickLoop = 0;
 unsigned int SeTickRate::g_inFrameUpdate = 0;
 unsigned int SeTickRate::g_statHudFrames = 0;
 unsigned int SeTickRate::g_statHudPoints[2] = { 0, 0 };
-unsigned int SeTickRate::g_statServiceSteps[SeTickRate::kStepServiceCount] = {};
-unsigned int SeTickRate::g_statServiceTicks[SeTickRate::kStepServiceCount] = {};
 unsigned int SeTickRate::g_statStuntPresses[2] = {};
 unsigned int SeTickRate::g_statStuntStarts[2] = {};
 double SeTickRate::g_statStuntLatency[2] = {};

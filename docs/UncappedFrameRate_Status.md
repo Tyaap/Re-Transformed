@@ -274,6 +274,10 @@ reads systems that tick at 60 Hz (the line tracker, the AI, animation, particles
   `RacerMarkers_DrawnPosition`). The `# hudframe` log line counts the frames; the harness checks every frame updated the
   HUD (`HUD per frame`) and that no moving marker is held from the frame before (`HUD every frame`). Cost, whole
   race, Vulkan, 4 players, A/B twice: 96.4 fps per frame against 94.1 on the tick (within the run-to-run spread).
+- (2026-12-30: this and "Stunt input per step" below are gone. A tick is one physics step and one update, so the
+  services, the timed statuses and the vehicles' moving parts run in the update again, in the original's order. The
+  stunt buttons are read just before the services (`BehaviourHuman::UpdateStuntInput`), from the pad state the tick
+  has, so a stunt still starts in the tick that reads them. The `# svcsteps` line and `services at steps` check went too.)
 - Racer services per physics step: `ServiceBase::StepService` (empty by default), run by `ServiceList::StepServices`
   over the update list from the start of `Racer::OnPostIntegrate` (after the step, so a service sees the step's own
   collision hit) while physics runs (`Racer_StepServices`); the status timers step with them.
@@ -691,6 +695,11 @@ The last other gates went on 2026-12-30:
 Found on the way, too fast above 60 fps because the clock's step was added once a display frame: the game timer's
 flash, the versus score's bar and the pulse of the Knockout mini map's back marker. They go by the time now.
 
+Cleaned up after it (2026-12-30): the racer services' own physics step (above) with the extra read of the pads it
+needed; the lights' own copy of the blending table (`SeLight.cpp` uses `SeInterpolation::Set` as the entities do, and
+the display frames alone send a moved light); the scene caches cleaned in one place
+(`SeWindowManager_CleanCaches`); log fields that were always 0.
+
 ### Where the tick rate is decided (2026-12-15)
 
 Every manager runs at every tick. What keeps to the 60 Hz tick (only the network since 2026-12-30) gates itself
@@ -904,7 +913,7 @@ lap time +0.26 to +1.80 %), within the 0.5 % aim for the lap time.
 
 - Frames are built only when the render thread is free (paced ticks, above); the tone map's readback no longer
   drains the GPU.
-- The render command ring never filled in testing: `# fast` fields 11-12 count the game thread's waits on a full
+- The render command ring never filled in testing: `# fast` fields 5-6 count the game thread's waits on a full
   ring (`SlRenderer::TaskQueueAlloc`) and `run_game_tests.ps1` checks them (`render ring waits`, 0 in every run).
 - **Slow first** (rates above 60): the 60 Hz tick (pre-update, its last step, the
   update) runs at the first tick of the 60 Hz period, and the next tick's other steps run after it, ahead of its

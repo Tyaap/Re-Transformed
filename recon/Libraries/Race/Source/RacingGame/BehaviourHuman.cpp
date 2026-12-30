@@ -559,33 +559,27 @@ int BehaviourHuman::ReadStuntButtons(const ControlScheme* scheme, SlInputDevice*
 	return stunt;
 }
 
-int BehaviourHuman::StepStuntInput()
+void BehaviourHuman::UpdateStuntInput()
 {
 	Racer* const racer = m_pRacer;
 	if (racer == 0 || racer->m_pUser == 0 || m_tiltSteering != 0 || m_freeCamAllowed != 0 ||
 		(racer->m_statusController.m_activeStatusMask & status_Eliminated) != 0)
 	{
-		return 0;
+		return;
 	}
 	const int control = racer->m_control;
 	if (control == EControlType_AI || control == EControlType_RemoteAI || control == EControlType_Remote ||
 		racer->IsUsingTiltControls() != 0 || racer->IsUsingTouchControls() != 0)
 	{
-		return 0;
+		return;
 	}
 	SlInputDevice* const device = racer->GetGamepad();
 	if (device == 0 || strcmp(device->GetClassName(), "SlGamepadVirtual_Platform") != 0)
 	{
-		return 0;
+		return;
 	}
 	SlGamepadVirtual_Platform* const pad = static_cast<SlGamepadVirtual_Platform*>(device);
-	const int read = pad->BeginSideRead();
-	int stunt = read != 0 ? ReadStuntButtons(racer->GetControlScheme(), pad, racer->m_pUser) : eStuntDirection_None;
-	pad->EndSideRead();
-	if (read == 0)
-	{
-		return 0;
-	}
+	int stunt = ReadStuntButtons(racer->GetControlScheme(), pad, racer->m_pUser);
 	if (g_GameConfig.m_mirrored != 0)
 	{
 		if (stunt == eStuntDirection_Left)
@@ -598,7 +592,6 @@ int BehaviourHuman::StepStuntInput()
 		}
 	}
 	racer->HandleInputStunt(stunt);
-	return 1;
 }
 
 // Not in the original: the weapon's fire, as UpdateControls did it (at the behaviour part's ticks there): the fire buttons
@@ -882,13 +875,7 @@ void BehaviourHuman::UpdateControls()
 		m_pRacer->HandleInputHandBrake(handbrake);
 		m_pRacer->HandleInputClutch(0.0f);
 		m_pRacer->HandleInputGear(gear);
-		// not in the original: the physics steps since the last update set the stunt from fresher reads of the pad
-		// (StepStuntInput), so this tick's older read is not put back over them
-		if (m_pRacer->m_stuntStepRead == 0)
-		{
-			m_pRacer->HandleInputStunt(stunt);
-		}
-		m_pRacer->m_stuntStepRead = 0;
+		m_pRacer->HandleInputStunt(stunt);
 		UpdateCameras(scheme, static_cast<SlGamepad*>(pad));
 		UpdateDebugControls(scheme, static_cast<SlGamepad*>(pad));
 		const GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;

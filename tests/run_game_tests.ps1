@@ -430,7 +430,9 @@ foreach ($mode in $Modes.Split(",")) {
     }
     $steady = @($rows | Where-Object { $_.Time -ge $from + $WarmUp })
     if ($steady.Count -lt 3) { $steady = $rows }
-    $span = $steady[-1].Time - $steady[0].Time + 1.0
+    # (each row covers the time since the one before: the first is longer than a second when the game starts slowly)
+    $firstRow = [array]::IndexOf($rows, $steady[0])
+    $span = $steady[-1].Time - $(if ($firstRow -gt 0) { $rows[$firstRow - 1].Time } else { 0.0 })
     $frames = ($steady | Measure-Object Frames -Sum).Sum
     $renderOnly = ($steady | Measure-Object RenderOnly -Sum).Sum
     $updates = ($steady | Measure-Object Updates -Sum).Sum
@@ -517,9 +519,9 @@ foreach ($mode in $Modes.Split(",")) {
         $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most; {4} render-bound s (without them: {5:P1})" -f $share, $allTicks, ($allLateSum / [math]::Max(1, $allTicks)), $allLateMax, $left, ($onTime / [math]::Max(1, $ticks))
         Result $mode "tick pacing" ($share -ge 0.99) $detail
     }
-    # GPU isolation ("# fast ... <ring waits> <ring wait ms>", fields 11-12): the game thread waiting on a full render
+    # GPU isolation ("# fast ... <ring waits> <ring wait ms>", fields 5-6): the game thread waiting on a full render
     # command ring, i.e. a render thread stall reaching the ticks; shown, and a failure past 1 ms a second on average
-    $ring = @([regex]::Matches($text, "(?m)^# fast ([0-9.]+)(?: [0-9a-f]+){9} ([0-9]+) ([0-9.]+)(?: |\r?$)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    $ring = @([regex]::Matches($text, "(?m)^# fast ([0-9.]+)(?: [0-9]+){3} ([0-9]+) ([0-9.]+) ") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($ring.Count -gt 0) {
         $waits = 0; $waitMs = 0.0
         foreach ($m in $ring) { $waits += [int]$m.Groups[2].Value; $waitMs += [double]$m.Groups[3].Value }
@@ -579,34 +581,8 @@ foreach ($mode in $Modes.Split(",")) {
     $rateText = $(if ($rateMatch.Success) { "$($rateMatch.Groups[1].Value) Hz" } else { "not logged" })
     if ($expectRate -gt 0) { Result $mode "tick rate" ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -eq $expectRate) ("{0} (asked for {1} Hz)" -f $rateText, $expectRate) }
     else { $report.Add("    tick rate: $rateText") }
-    # the racer services of the input group ("# svcsteps <time> <steps> <60 Hz updates>" for each kStepService_*:
-    # boost, slowdown, weapon effects, drift boost, stunt, air shield, targeting, other): racing above 60 Hz, each
-    # must advance at the physics steps (boost, slowdown and drift boost at every step of every car) and not in the
-    # 60 Hz update
-    $svcLines = @([regex]::Matches($text, "(?m)^# svcsteps ([0-9.]+)((?: [0-9]+ [0-9]+)+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
-    if ($svcLines.Count -gt 0) {
-        $svcNames = @("boost", "slowdown", "weapon effects", "drift boost", "stunt", "air shield", "targeting", "other")
-        $svcSteps = New-Object int[] 8; $svcTicks = New-Object int[] 8
-        foreach ($m in $svcLines) {
-            $v = @($m.Groups[2].Value.Trim().Split(" ") | ForEach-Object { [int]$_ })
-            for ($i = 0; $i -lt 8 -and 2 * $i + 1 -lt $v.Count; ++$i) { $svcSteps[$i] += $v[2 * $i]; $svcTicks[$i] += $v[2 * $i + 1] }
-        }
-        $rateNow = $(if ($rateMatch.Success) { [int]$rateMatch.Groups[1].Value } else { 0 })
-        $parts = @(); $ok = $true
-        for ($i = 0; $i -lt 8; ++$i) {
-            if ($svcSteps[$i] + $svcTicks[$i] -eq 0) { continue }
-            $parts += "{0} {1:F0}/s at steps, {2:F1}/s at 60 Hz" -f $svcNames[$i], ($svcSteps[$i] / $svcLines.Count), ($svcTicks[$i] / $svcLines.Count)
-            # (a service switched on in the 60 Hz update, a weapon effect by a hit, has its first update there: up to
-            # 0.5 a second allowed, as a race with many hits has 0.3)
-            if ($rateNow -gt 0) { if ($svcTicks[$i] -gt [math]::Max(($svcSteps[$i] + $svcTicks[$i]) / 100, 0.5 * $svcLines.Count)) { $ok = $false } }
-        }
-        # every car's boost, slowdown and drift boost at every step (10 cars, less a few for transforms and finishes)
-        if ($rateNow -gt 0) { foreach ($i in 0, 1, 3) { if ($svcSteps[$i] / $svcLines.Count -lt 0.5 * $rateNow * 8) { $ok = $false } } }
-        $detail = $(if ($parts.Count -gt 0) { $parts -join "; " } else { "none" })
-        if ($racing) { Result $mode "services at steps" $ok $detail } else { $report.Add("    services at steps: " + $detail) }
-    }
-    # -PauseTest: the pause key's taps ("# pause <time> <presses> <starts> <fast starts> <ends> <latency sum ms> <max
-    # ms> <double starts>"). Every other tap pauses and the next resumes: pauses and resumes both near half the taps,
+    # -PauseTest: the pause key's taps ("# pause <time> <presses> <starts> <ends> <latency sum ms> <max ms>
+    # <double starts>"). Every other tap pauses and the next resumes: pauses and resumes both near half the taps,
     # never a pause started while paused. Above 60 Hz the pause handler runs at every tick, so the press-to-pause
     # time is on average under 8.3 ms (at 60 Hz it is about 12 ms)
     if ($PauseTest -and $racing) {
@@ -629,9 +605,9 @@ foreach ($mode in $Modes.Split(",")) {
     }
     # -StuntTest: the stunt key's presses and the stunts they start ("# stuntin <time> <presses> <starts> <latency sum
     # ms> <max ms>, for a 45 ms hold then a 10 ms flick, <extra starts> <keys: car boat plane>"). Above 60 Hz the stunt
-    # stick is read at the physics steps: every press starts its stunt (a few may not, the car landing first), on
-    # average within about two steps plus the step itself (6.5 ms), the flicks too, and nothing starts without one;
-    # at 60 Hz (the original's read with the 60 Hz input update) only reported
+    # buttons are read at each tick: every press starts its stunt (a few may not, the car landing first), on
+    # average within about a tick and a half (6.5 ms), the flicks too, and nothing starts without one;
+    # at 60 Hz only reported
     if ($StuntTest -and $racing) {
         $sLines = @([regex]::Matches($text, "(?m)^# stuntin [0-9.]+ ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9.]+) ([0-9]+) (-?[0-9]+) (-?[0-9]+) (-?[0-9]+)"))
         $sP = @(0, 0); $sS = @(0, 0); $sSum = @(0.0, 0.0); $sMax = @(0.0, 0.0); $sExtra = 0; $sKeys = "none"
@@ -652,7 +628,7 @@ foreach ($mode in $Modes.Split(",")) {
         }
         if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60 -and $sExtra -gt 0) { $ok = $false }
         $detail = "{0}; {1} without a press; keys {2}" -f ($sParts -join "; "), $sExtra, $sKeys
-        if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60) { Result $mode "stunt input at steps" $ok $detail }
+        if ($rateMatch.Success -and [int]$rateMatch.Groups[1].Value -gt 60) { Result $mode "stunt input at ticks" $ok $detail }
         else { $report.Add("    stunt input: " + $detail) }
     }
     # the shadow texture ("# shadow <time> <size> <columns> <rows> <splits> <farthest>", once a second): a level past 2 must

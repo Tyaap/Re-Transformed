@@ -27,7 +27,6 @@
 #include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
-#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
@@ -55,7 +54,6 @@ void TargetingSystem::SetServiceObject(void* owner)
 
 TargetingSystem::TargetingSystem()
 {
-	m_stepped = 0;
 	m_pRacer = 0;
 	m_pTargetRacer = 0;
 	m_targetingAllowed = 1;
@@ -215,35 +213,9 @@ TargetingSystem::~TargetingSystem()
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_ray);
 }
 
-// Not in the original: a physics step (Racer_StepServices)
-void TargetingSystem::StepService(float dt)
-{
-	m_stepped = 1;
-	if (m_pRacer != 0 && m_pInventory != 0)
-	{
-		++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_Targeting];
-	}
-	AdvanceService(dt);
-}
-
-void TargetingSystem::UpdateService(float dt)
-{
-	if (m_stepped != 0)
-	{
-		m_stepped = 0;
-		return;
-	}
-	if (m_pRacer != 0 && m_pInventory != 0)
-	{
-		++SeTickRate::g_statServiceTicks[SeTickRate::kStepService_Targeting];
-	}
-	AdvanceService(dt);
-}
-
 // Registers the box with the overlay, and with an aimable weapon selected lets the locator pick
 // the racer to mark.
-// (the original's UpdateService)
-void TargetingSystem::AdvanceService(float dt)
+void TargetingSystem::UpdateService(float dt)
 {
 	if (m_pRacer == 0 || m_pInventory == 0)
 	{

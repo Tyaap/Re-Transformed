@@ -548,8 +548,8 @@ namespace
 	RaceHandlerTestState g_RaceHandler_test = { 0, -1, 0, false };
 
 	// SART_STUNTTEST (SartTestHooks.h): the first car takes its stunts from a keyboard key held by a timed pattern and
-	// read as a local player's stunt stick is (Racer_StepStuntInput: at every physics step), its AI's stunt choices dropped (Racer::HandleInputStunt). The key is one the keyboard's
-	// virtual pad and the car's control scheme read as a stunt, found by trying each (one for each drive mode's
+	// read as a local player's stunt buttons are (Racer), its AI's stunt choices dropped (Racer::HandleInputStunt). The key
+	// is one the keyboard's virtual pad and the car's control scheme read as a stunt, found by trying each (one for each drive mode's
 	// scheme). A press is made only while the car could start a stunt (in the air, its stunt stick let go, no stunt
 	// running), at a random time within the next 1/60 s from the read that saw it could (so presses fall at every
 	// phase of a tick), alternately held 45 ms and a 10 ms flick (shorter than 1/60 s), at least half a second
@@ -563,7 +563,6 @@ namespace
 		Racer* m_car;                       // while racing
 		SlGamepadVirtual_Platform* m_pad;   // the keyboard's pad (0: none found)
 		int m_keys[3];                      // a stunt key for the car, boat and plane schemes, -1 none
-		int m_searchKey;                    // the key tried while searching, -1
 		int m_searched;
 		__int64 m_start;                    // no press before this (counter)
 		__int64 m_frequency;
@@ -574,7 +573,7 @@ namespace
 		int m_lastStarted;                  // a stunt started from it
 		unsigned int m_random;
 	};
-	StuntTestState g_RaceHandler_stuntTest = { 0, 0, { -1, -1, -1 }, -1, 0, 0, 0, 0, 0, 0, 0, 0, 12345u };
+	StuntTestState g_RaceHandler_stuntTest = { 0, 0, { -1, -1, -1 }, 0, 0, 0, 0, 0, 0, 0, 0, 12345u };
 
 	// the car could start a stunt now (RacerStunt::AdvanceStunt's test, the stunt stick let go)
 	bool RaceHandler_StuntTestReady(const Racer* car)
@@ -589,14 +588,10 @@ namespace
 		return car->m_driveMode == eDriveMode_Plane ? 2 : (car->m_driveMode == eDriveMode_Boat ? 1 : 0);
 	}
 
-	// SlKeyboard_Platform's test key: the key tried while searching, else the pattern's (counting presses as they begin)
+	// SlKeyboard_Platform's test key: the pattern's (counting presses as they begin)
 	int RaceHandler_StuntTestKey()
 	{
 		StuntTestState& test = g_RaceHandler_stuntTest;
-		if (test.m_searchKey >= 0)
-		{
-			return test.m_searchKey;
-		}
 		if (test.m_car == 0 || test.m_pad == 0 || test.m_start == 0)
 		{
 			return -1;
@@ -624,7 +619,7 @@ namespace
 		return held ? test.m_keys[RaceHandler_StuntTestScheme(test.m_car)] : -1;
 	}
 
-	// the keyboard's virtual pad and a stunt key for each scheme, tried with every key held in turn
+	// the keyboard's virtual pad and a stunt key for each scheme, found by holding every key in turn
 	void RaceHandler_StuntTestSearch(Racer* car)
 	{
 		StuntTestState& test = g_RaceHandler_stuntTest;
@@ -640,35 +635,44 @@ namespace
 				continue;
 			}
 			SlGamepadVirtual_Platform* const pad = static_cast<SlGamepadVirtual_Platform*>(device);
-			bool keyboard = false;
+			SlKeyboard* keyboard = 0;
 			for (unsigned int m = 0; m < pad->m_buttonMappings.size(); ++m)
 			{
 				SlInputDevice* const source = pad->m_buttonMappings[m].m_device;
-				keyboard = keyboard || (source != 0 && source->GetType() == SlInputDeviceType_Keyboard);
+				if (source != 0 && source->GetType() == SlInputDeviceType_Keyboard)
+				{
+					keyboard = static_cast<SlKeyboard*>(source);
+				}
 			}
 			for (unsigned int m = 0; m < pad->m_analogMappings.size(); ++m)
 			{
 				SlInputDevice* const source = pad->m_analogMappings[m].m_device;
-				keyboard = keyboard || (source != 0 && source->GetType() == SlInputDeviceType_Keyboard);
+				if (source != 0 && source->GetType() == SlInputDeviceType_Keyboard)
+				{
+					keyboard = static_cast<SlKeyboard*>(source);
+				}
 			}
-			if (!keyboard)
+			if (keyboard == 0)
 			{
 				continue;
 			}
+			// each key held for a rebuild of the pad's state
+			SlKeyboardRecord& records = keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(10)];
 			for (int scheme = 0; scheme < 3; ++scheme)
 			{
 				const ControlScheme* const controls = &ControlSchemeList::GetPadSchemeList(pad, car->m_pUser)->m_schemes[scheme];
 				for (int key = 0; key < 256 && test.m_keys[scheme] < 0; ++key)
 				{
-					test.m_searchKey = key;
-					const int read = pad->BeginSideRead();
-					const int held = read != 0 ? BehaviourHuman::ReadStuntButtons(controls, pad, 0) : eStuntDirection_None;
-					pad->EndSideRead();
-					if (held != eStuntDirection_None)
+					const unsigned int down = records.m_down[key];
+					records.m_down[key] = 1;
+					pad->ProcessState();
+					if (BehaviourHuman::ReadStuntButtons(controls, pad, 0) != eStuntDirection_None)
 					{
 						test.m_keys[scheme] = key;
 					}
+					records.m_down[key] = down;
 				}
+				pad->ProcessState();
 				SeTickRate::g_statStuntKeys[scheme] = test.m_keys[scheme];
 			}
 			if (test.m_keys[0] >= 0)
@@ -680,7 +684,6 @@ namespace
 				test.m_keys[0] = test.m_keys[1] = test.m_keys[2] = -1;
 			}
 		}
-		test.m_searchKey = -1;
 		LARGE_INTEGER now;
 		LARGE_INTEGER frequency;
 		QueryPerformanceCounter(&now);

@@ -124,11 +124,6 @@ namespace SeTickRate
 	extern unsigned int g_statRespots;
 	// a line for the self-test log's "# feel" (the race code fills it once a second of racing; printed and cleared)
 	extern char g_statFeel[1024];
-	// ticks whose world matrices and cameras were recorded, those skipped (the scene graph's
-	// caches dirty: the flags of the last one skipped)
-	extern unsigned int g_statFastRecorded;
-	extern unsigned int g_statFastSkipped;
-	extern unsigned int g_statFastSkipFlags;
 	// passes of the tick loop that built no frame, by the reason: the render thread busy, or the frame cap (or the build
 	// would hold up the next tick); and the build estimate (microseconds)
 	extern unsigned int g_statHeldSlot;
@@ -260,24 +255,6 @@ namespace SeTickRate
 	// [0] on a node the blend holds, [1] on one it does not (drawn where the tick left it)
 	extern unsigned int g_statHudFrames;
 	extern unsigned int g_statHudPoints[2];
-
-	// The racer services of the input group (Racer_StepServices: what they hold moves the vehicle or is read by its
-	// step) advance at each physics step; their update then only does what the display and the sounds take. Self test, by service (kStepService_*): the steps that advanced a racer's service,
-	// and the 60 Hz updates that advanced it themselves (physics stopped).
-	enum
-	{
-		kStepService_Boost,
-		kStepService_Slowdown,
-		kStepService_WeaponEffects,
-		kStepService_DriftBoost,
-		kStepService_Stunt,
-		kStepService_AirShield,
-		kStepService_Targeting,
-		kStepService_Other,
-		kStepServiceCount
-	};
-	extern unsigned int g_statServiceSteps[kStepServiceCount];
-	extern unsigned int g_statServiceTicks[kStepServiceCount];
 
 	// Counters for the self-test log's "# stuntin" line (SART_STUNTTEST, RaceHandler_StuntTest): the test key's presses
 	// (0 long, 1 a flick shorter than 1/60 s), the stunts started from them, their times from the press (ms, summed;

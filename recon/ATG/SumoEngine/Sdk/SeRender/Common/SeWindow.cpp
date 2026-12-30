@@ -1058,7 +1058,7 @@ void SeWindowManager_InterpolateRenderFrame()
 	}
 	SeInstanceEntityNode::InterpolateRenderFrame(tick, alpha);
 	// the particles stepped to the frame's time, before the systems' blended
-	// matrices: its render pass sends the tick's matrix when the scene's differs, as the 60 Hz tick's did
+	// matrices: its render pass sends the tick's matrix when the scene's differs
 	SeParticleManager_Frame(tick, alpha);
 	SeInstanceParticleSystemNode::InterpolateRenderFrame(tick, alpha);
 	SeInstanceParticleReferenceNode::InterpolateRenderFrame(tick, alpha);
@@ -1086,24 +1086,11 @@ void SeWindowManager_InterpolateRenderFrame()
 	SeMaterialManager_InterpolateRenderFrame(alpha);
 }
 
-// Not in the original: after each tick (SeApp::RunTickGroupFrame, the post updates done), the world matrices of the nodes
-// moved since the window manager's update (racers, the camera, what floats on the water) are brought up to date as that
-// update does, so the interpolation has the tick's state; each active window records its camera.
-void SeWindowManager_RecordTick()
+// the scene graph's caches that a change left dirty, made again (nothing while its flag 8 is set)
+static void SeWindowManager_CleanCaches()
 {
 	using SeSceneGraphCache_v25::Cache;
-	// the caches cleaned as the window manager's update cleans them (they only list the graph's nodes, so cleaning
-	// them earlier changes nothing the update then sees)
 	const unsigned int dirty = SeSceneGraphCache_v2::ms_tDirtyFlags.m_uFlags;
-	if ((dirty & 7) != 0)
-	{
-		++SeTickRate::g_statFastSkipped;
-		SeTickRate::g_statFastSkipFlags = dirty;
-	}
-	else
-	{
-		++SeTickRate::g_statFastRecorded;
-	}
 	if ((dirty & 8) == 0)
 	{
 		if ((dirty & 1) != 0)
@@ -1121,6 +1108,17 @@ void SeWindowManager_RecordTick()
 			Cache::DoCleanRender();
 		}
 	}
+}
+
+// Not in the original: after each tick (SeApp::RunTickGroupFrame, the post updates done), the world matrices of the nodes
+// moved since the window manager's update (racers, the camera, what floats on the water) are brought up to date as that
+// update does, so the interpolation has the tick's state; each active window records its camera.
+void SeWindowManager_RecordTick()
+{
+	using SeSceneGraphCache_v25::Cache;
+	// the caches cleaned as the window manager's update cleans them (they only list the graph's nodes, so cleaning
+	// them earlier changes nothing the update then sees)
+	SeWindowManager_CleanCaches();
 	Cache::UpdateWorldTransforms();
 	for (SeWindowList::const_iterator it = SeWindowManager::ms_pActiveRenderWindows->begin(); it != SeWindowManager::ms_pActiveRenderWindows->end(); ++it)
 	{
@@ -1149,24 +1147,7 @@ void SeWindowManager::OnUpdate()
 	{
 		Cache::DebugDump(3);
 	}
-	const unsigned int dirty = SeSceneGraphCache_v2::ms_tDirtyFlags.m_uFlags;
-	if ((dirty & 8) == 0)
-	{
-		if ((dirty & 1) != 0)
-		{
-			Cache::DoCleanUpdate();
-			Cache::DoCleanRender();
-			Cache::DoCleanGraph();
-		}
-		if ((SeSceneGraphCache_v2::ms_tDirtyFlags.m_uFlags & 2) != 0)
-		{
-			Cache::DoCleanUpdate();
-		}
-		if ((SeSceneGraphCache_v2::ms_tDirtyFlags.m_uFlags & 4) != 0)
-		{
-			Cache::DoCleanRender();
-		}
-	}
+	SeWindowManager_CleanCaches();
 	if (g_SeWindowManager_DumpSceneGraphOnce != 0)
 	{
 		Cache::DebugDump(0);

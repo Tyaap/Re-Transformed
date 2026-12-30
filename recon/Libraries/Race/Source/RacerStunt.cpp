@@ -53,7 +53,6 @@ int RacerStunt::GetNumStuntsThisJump()
 RacerStunt::RacerStunt()
 {
 	m_pRacer = 0;
-	m_stepped = 0;
 	m_inAir = 0;
 	m_pending = 0;
 	m_transformedStunt = 0;
@@ -189,34 +188,7 @@ static const EventInfo* CurrentEvent()
 	return g_GameConfig.m_pEvent;
 }
 
-// Not in the original: a physics step (Racer_StepServices)
-void RacerStunt::StepService(float)
-{
-	if (m_pRacer == 0)
-	{
-		return;
-	}
-	m_stepped = 1;
-	++SeTickRate::g_statServiceSteps[SeTickRate::kStepService_Stunt];
-	AdvanceStunt();
-}
-
 void RacerStunt::UpdateService(float)
-{
-	if (m_stepped != 0)
-	{
-		m_stepped = 0;
-		return;
-	}
-	if (m_pRacer != 0)
-	{
-		++SeTickRate::g_statServiceTicks[SeTickRate::kStepService_Stunt];
-	}
-	AdvanceStunt();
-}
-
-// the original's UpdateService
-void RacerStunt::AdvanceStunt()
 {
 	Racer* const racer = m_pRacer;
 	if (racer == 0 || (CurrentEvent() != 0 && CurrentEvent()->m_nameHash == HASH_ApprovalsViewer) || m_enabled == 0)

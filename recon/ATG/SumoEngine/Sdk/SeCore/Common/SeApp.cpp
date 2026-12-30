@@ -1839,23 +1839,19 @@ namespace
 			test.m_tickLateSum = 0.0;
 			test.m_tickLateMax = 0.0;
 		}
-		// "# fast <time> <recorded> <skipped> <flags> <held: slot cap 0> <0> <build us> <0> <ring waits> <ring wait ms>
-		// <0> <0> <sync max ms>": ticks that recorded the scene and cameras, and skipped; passes that built no frame,
-		// by the reason (the render thread busy; the cap, or the build would hold up the next tick); the build estimate;
-		// the times the game thread found the render command ring full and waited for the render thread (a GPU stall
-		// reaching it); the longest synchronised update. The zeros keep the fields' places (the tests read them by place).
+		// "# fast <time> <held: slot> <cap> <build us> <ring waits> <ring wait ms> <sync max ms>": passes that built no
+		// frame, by the reason (the render thread busy; the cap, or the build would hold up the next tick); the build
+		// estimate; the times the game thread found the render command ring full and waited for the render thread (a GPU
+		// stall reaching it); the longest synchronised update
 		LARGE_INTEGER frequency;
 		QueryPerformanceFrequency(&frequency);
-		fprintf(test.m_pLog, "# fast %.3f %u %u %x %u %u %u %u %u %u %u %.3f %u %.3f %.3f\n", elapsed, SeTickRate::g_statFastRecorded, SeTickRate::g_statFastSkipped,
-			SeTickRate::g_statFastSkipFlags, SeTickRate::g_statHeldSlot, SeTickRate::g_statHeldCap, 0u,
-			0u, SeTickRate::g_statBuildEstimateUs, 0u, g_SlRenderer_ringWaits,
-			static_cast<double>(g_SlRenderer_ringWaitTicks) * 1000.0 / static_cast<double>(frequency.QuadPart), 0u, 0.0,
+		fprintf(test.m_pLog, "# fast %.3f %u %u %u %u %.3f %.3f\n", elapsed, SeTickRate::g_statHeldSlot, SeTickRate::g_statHeldCap,
+			SeTickRate::g_statBuildEstimateUs, g_SlRenderer_ringWaits,
+			static_cast<double>(g_SlRenderer_ringWaitTicks) * 1000.0 / static_cast<double>(frequency.QuadPart),
 			static_cast<double>(g_SeApp_statSyncMax) * 1000.0 / static_cast<double>(frequency.QuadPart));
 		g_SeApp_statSyncMax = 0;
 		g_SlRenderer_ringWaits = 0;
 		g_SlRenderer_ringWaitTicks = 0;
-		SeTickRate::g_statFastRecorded = 0;
-		SeTickRate::g_statFastSkipped = 0;
 		SeTickRate::g_statHeldSlot = 0;
 		SeTickRate::g_statHeldCap = 0;
 		// "# cams <time> <records that snapped> <reasons> <frames that cut>", this second
@@ -1874,16 +1870,6 @@ namespace
 		SeTickRate::g_statHudFrames = 0;
 		SeTickRate::g_statHudPoints[0] = 0;
 		SeTickRate::g_statHudPoints[1] = 0;
-		// "# svcsteps <time> <steps, 60 Hz updates: kStepService_* in turn>": the racer services of the input group,
-		// this second
-		fprintf(test.m_pLog, "# svcsteps %.3f", elapsed);
-		for (unsigned int i = 0; i < SeTickRate::kStepServiceCount; ++i)
-		{
-			fprintf(test.m_pLog, " %u %u", SeTickRate::g_statServiceSteps[i], SeTickRate::g_statServiceTicks[i]);
-			SeTickRate::g_statServiceSteps[i] = 0;
-			SeTickRate::g_statServiceTicks[i] = 0;
-		}
-		fprintf(test.m_pLog, "\n");
 		// "# stuntin <time> <presses, starts, latency sum ms, max ms: long, then flick> <extra starts> <keys: car boat
 		// plane>": the stunt test's key (SART_STUNTTEST), this second
 		fprintf(test.m_pLog, "# stuntin %.3f", elapsed);
