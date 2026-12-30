@@ -582,6 +582,9 @@ at every rate, and at 60 frames a second the numbers are the original's. The his
 a high frame rate the steps to the new picture are too small for 8, and is read with linear filtering, since the samples lie
 less than a pixel apart. The blur's first frame after a pause in it uses no history. `SART_DITHER=0` still gives the original's pass.
 
+`motionblur` has levels 0 to 4 (0 off, the default). A level multiplies the trail's mean age: 17 ms at 1, 33 at 2, 50 at 3 (the
+original's), 75 at 4. A settings file from before with `1` now gets a third of the original's length.
+
 A scan for other steps by the frame or update found none by the frame, and four by the update, which ran four times too fast at
 240 Hz: the pilot aid's stick steps and flight path size (`NovicePilotsAid`), the point the pursuit end and versus intro cameras
 aim from, and the DeRez line's velocity (metres a 60 Hz update) and turning. They take a tick's share now.

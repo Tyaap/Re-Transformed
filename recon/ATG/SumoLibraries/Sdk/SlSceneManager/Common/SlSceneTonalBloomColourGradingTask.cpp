@@ -67,6 +67,7 @@ int SlSceneTonalBloomColourGradingTask::s_bMultiViewportLowQualityEnabled;  // 0
 extern const float g_SlSceneTonalBloomColourGradingTask_FXAASharpness[4][4] = { { 0.125f, 4.0f, 0.0f, 0.0f },{ 0.25f, 4.0f, 0.0f, 0.0f },{ 0.125f, 8.0f, 0.0f, 0.0f },{ 0.25f, 8.0f, 0.0f, 0.0f } }; // 0x009F3C40 (ms_vFXAASharpness)
 
 int SlSceneTonalBloomColourGradingTask::s_dither = 1;
+float SlSceneTonalBloomColourGradingTask::s_motionBlurLength = 1.0f;
 
 // the whole of a texture, scissor included
 void SlSceneTonalBloomColourGradingTask::SetupViewport(const TexturePtr& texture, SlViewport& viewport)
@@ -439,8 +440,8 @@ namespace
 	// The motion blur mixes in the last frame, itself blurred, read a little towards the edges (three samples). The original
 	// did so by a fixed share (75% at full strength) and distance at each frame, so its trail got shorter the higher the
 	// frame rate. Here both follow the frame's time (blur.z, in 1/60 s): the distance in proportion, and a share that keeps
-	// the trail's mean age, share / (1 - share) frames, the same time. At 60 frames a second they are the original's. blur.w:
-	// 0 when the last frame was not blurred and left no history. The history is not dithered: the noise would build up in it.
+	// the trail's mean age, share / (1 - share) frames, the same time. At 60 frames a second they are the original's. blur.w
+	// multiplies that age (the motionblur setting's level; 0 when the last frame was not blurred and left no history). The history is not dithered: the noise would build up in it.
 	IDirect3DPixelShader9* g_SlComposite_programs[2] = { 0, 0 };
 	int g_SlComposite_broken = 0;
 
@@ -487,7 +488,8 @@ namespace
 			"	to *= blur.y * blur.z;\n"
 			"	float4 past = (tex2D(last, at - 0.01 * to) + tex2D(last, at - 0.02 * to) + tex2D(last, at - 0.03 * to)) / 3;\n"
 			"	float share = 0.75 * amount;\n"
-			"	share = blur.w * share / (share + blur.z * (1 - share));\n"
+			"	share *= blur.w;\n"
+			"	share /= share + blur.z * (1 - 0.75 * amount);\n"
 			"	o1 = share > 0 ? lerp(c, saturate(past), share) : c;\n"
 			"	o0 = Dither(o1, pixel);\n"
 			"}\n"
@@ -1730,7 +1732,7 @@ void SlSceneTonalBloomColourGradingTask::FinalCompositeWithMotionBlur(SlRenderCo
 		const float kLeast = 0.01f;
 		const float n = SeTickRate::NForDt(SeTickRate::g_renderFrameDt);
 		constants[198] = n > kLeast ? n : kLeast;
-		constants[199] = m_historyDrawn != 0 ? 1.0f : 0.0f;
+		constants[199] = m_historyDrawn != 0 ? s_motionBlurLength : 0.0f;
 	}
 	constants[16] = 0.0f;
 	constants[17] = 0.0f;

@@ -157,7 +157,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(graphics, "shadowlevel", &m_shadowLevel, 0.0f, 10000.0f, 1.0f);
 		Deserialise(graphics, "ambientocclusion", &m_ambientOcclusion, 0.0f, 3.0f, 1.0f);
 		Deserialise(graphics, "antialias", &m_antialias, 0.0f, static_cast<float>(kSlAntiAliasing_Count - 1), static_cast<float>(kSlAntiAliasing_SMAA));
-		Deserialise(graphics, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
+		Deserialise(graphics, "motionblur", &m_motionBlur, 0.0f, 4.0f, 1.0f);  // (not the original's 0 or 1)
 		Deserialise(graphics, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
 		// not in the original: how the shadows are drawn, whatever their texture's size, the water's reflections and the
 		// anisotropic filtering of textures
@@ -393,6 +393,11 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	GameDataLoader::ms_bestModels = Settings().m_modelLevel >= 2;
 	SeApp::ms_pSingleton->m_settings.m_motionBlurEnabled = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_motionBlur = Settings().m_motionBlur;
+	// not in the original: the blur's length by level, 3 the original's
+	static const float kMotionBlurLengths[] = { 0.0f, 1.0f / 3.0f, 2.0f / 3.0f, 1.0f, 1.5f };
+	const unsigned int kMostMotionBlur = sizeof(kMotionBlurLengths) / sizeof(kMotionBlurLengths[0]) - 1;
+	SlSceneTonalBloomColourGradingTask::s_motionBlurLength =
+		kMotionBlurLengths[Settings().m_motionBlur < kMostMotionBlur ? Settings().m_motionBlur : kMostMotionBlur];
 	SeApp::ms_pSingleton->m_settings.m_screenSplashes = Settings().m_screenSplash;
 	SlSceneSSAOTask::s_quality = Settings().m_ambientOcclusion >= 2 ? static_cast<int>(Settings().m_ambientOcclusion) - 1 : 0;
 	WaterReflections::s_level = Settings().m_reflections;
