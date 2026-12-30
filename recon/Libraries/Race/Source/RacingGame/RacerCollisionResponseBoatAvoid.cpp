@@ -117,8 +117,9 @@ void RacerCollisionResponseBoatAvoid::Update(float dt, BoatPhysics* boat)
 			m_pSphere->m_radius = params->m_collision.m_boatAvoid.m_maxSphereSize;
 			m_phantom.SetWorldTransform(m_pBody->m_shapeTransform);
 			m_phantom.InternalCheckPairs(1);
-			SlMoveTowards(&m_steerInput, steerTarget, 
-				fabsf(steerTarget - m_steerInput) * SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(params->m_collision.m_boatAvoid.m_steerAccelRate), dt)); // (SeTickRate: the original's rate * dt)
+			// (SeTickRate: the original's rate * dt, the same after a second at any rate)
+			SlMoveTowards(&m_steerInput, steerTarget, fabsf(steerTarget - m_steerInput) *
+				SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(params->m_collision.m_boatAvoid.m_steerAccelRate), dt));
 			racer->m_stickSensitivityX = m_steerInput;
 			m_pBody = 0;
 			return;

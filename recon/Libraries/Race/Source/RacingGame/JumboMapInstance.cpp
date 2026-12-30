@@ -212,7 +212,7 @@ void JumboMapInstanceNode::UpdateOrigin(const SlSimdMath::SlMatrix4& target)
 	const float frameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	// (the rates are a second's, SeTickRate: they go as fast as the original's frameTime * 4 and * 2 at 60 updates a second)
 	const float positionRate = SeTickRate::FractionPerSecond(4.1396f, frameTime);
-	const float rotationRate = SeTickRate::FractionPerSecond(2.0339f, frameTime);
+	const float rotationRate = SeTickRate::FractionPerSecond(2.0341f, frameTime);
 
 	SlVector4 origin;
 	{
