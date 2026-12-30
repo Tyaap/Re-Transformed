@@ -22,6 +22,7 @@
 #include "SlPhysics/Common/Camera/SlCameraPerlinNoise.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Water/Common/WaterSceneTaskHD.h"
 #include "Libraries/Race/Source/JumboMapHUD.h"
 #include "SeRender/Common/SePrimManager.h"
@@ -71,7 +72,7 @@ namespace
 	};
 
 	const float kFollowRacerTime = 5.0f;
-	const float kWeaponMatrixKeep = 0.9f;
+	const float kWeaponMatrixRate = 6.3216f;  // a second (the original kept 0.9 an update)
 	const double kRacerEaseRate = 0.75;
 }
 
@@ -737,7 +738,8 @@ void WeaponCamera::OnUpdate()
 				SlSimdMath::SlMat(target).Store(m_lastWeaponMatrix);
 			}
 			SlSimdMath::SlMatrix4 blended;
-			SlSimdMath::SlMat(BlendMatrices(target, m_lastWeaponMatrix, blended, kWeaponMatrixKeep)).Store(m_lastWeaponMatrix);
+			SlSimdMath::SlMat(BlendMatrices(target, m_lastWeaponMatrix, blended,
+				SeTickRate::Kept(kWeaponMatrixRate, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime))).Store(m_lastWeaponMatrix);
 			m_lastWeaponMatrix.row[3] = target.row[3];
 			const WeaponObject* const weapon = m_pObject;
 			const int weaponType = GetRealWeaponType(weapon);

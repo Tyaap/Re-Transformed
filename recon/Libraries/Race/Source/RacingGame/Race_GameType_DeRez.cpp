@@ -516,6 +516,7 @@ void Race_GameTypeDeRez::UpdateTrackObstacles(float dt)
 {
 	static float speed = 3.0f;  // 0x00B8B0EC
 	using namespace SlSimdMath;
+	const float most = speed * 60.0f * dt;  // (the original's 3 m an update, as a speed)
 	TriggerMineWave(dt);
 	for (unsigned int i = 0; i < kNumMines; ++i)
 	{
@@ -529,9 +530,9 @@ void Race_GameTypeDeRez::UpdateTrackObstacles(float dt)
 		{
 			const SlVec d = SlVec(mine.m_matrix.row[3]) - node->m_local.row[3];
 			float step = Sqrt(Dot3(d, d)).X();
-			if (step > speed)
+			if (step > most)
 			{
-				step = speed;
+				step = most;
 			}
 			const SlVec n = SplatX(InvLength(Dot3(d, d)));
 			SlMatrix4R matrix;

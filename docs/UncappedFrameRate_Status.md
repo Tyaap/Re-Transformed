@@ -688,6 +688,18 @@ seeds), and 1.4 % less distance after 60 s (four pairs from +0 to -3.5 %; 1.8 an
 Blowfish fired by the first car seemed to live longer at 240 Hz: with a car ahead to hit, 1 of 16 lived over 8 s against
 1 of 43 at 60 Hz; the rest were fired from first place.
 
+### Steps with no time in them (2026-12-30)
+
+- The turn in the air by the stick (`CarInAir::ApplyAfterTouch`, on for the cars) added its whole rate to the spin at
+  every step, four times as often at 240 Hz as at 60, against a stabiliser that already went by the time. It adds the
+  step's part now, as large against the whole as the stabiliser's part of its share. In a small simulation with made-up
+  settings the turn after a second is 1.226 rad at 240 Hz against the original's 1.242 (1.437 before).
+- The DeRez mines went up to 3 m an update towards their places: 180 m/s now, at any rate.
+- The weapon camera's follow (0.9 kept an update), the Billy Hatcher camera's two eases and the egg's growth, and the
+  spin of an animated part go by the time.
+
+DeRez, Billy Hatcher and the weapon camera were built but not seen running.
+
 ### What still needs 60 Hz
 
 Only the network, held with `SeTickRate::IsBaseTick` (untested: the harness has no network game):

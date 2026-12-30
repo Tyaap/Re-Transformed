@@ -13,16 +13,15 @@ public:
 	void UpdateVelocity(float dt)
 	{
 		ApplyDampen(dt);
-		ApplyOrientate(dt);
-		ApplyAfterTouch(dt);
+		ApplyAfterTouch(dt, ApplyOrientate(dt));
 		m_allowOrientate[0] = 1;
 		m_allowOrientate[1] = 1;
 		m_allowAfterTouch = 1;
 	}
 	void InitialiseAsInAir();  // 0x004C2D70
 	void CalcForces(float);  // 0x004C2D90
-	void ApplyAfterTouch(float);  // 0x004C2E70
-	void ApplyOrientate(float);  // 0x004C3470
+	void ApplyAfterTouch(float dt, float stabilised);  // 0x004C2E70
+	float ApplyOrientate(float);  // 0x004C3470
 	void ApplyDampen(float);  // 0x004C4590
 
 	CarInAirSetup* m_pSetup; // +0x10

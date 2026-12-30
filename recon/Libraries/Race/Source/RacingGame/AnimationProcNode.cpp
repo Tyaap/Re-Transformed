@@ -4,6 +4,7 @@
 #include "AnimationProcNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlQuaternionSimd.h"
@@ -59,7 +60,7 @@ void AnimationProcNode::Update(float dt)
 	{
 		change = 0.1f;
 	}
-	const float speed = static_cast<float>(change * static_cast<double>(kPi) * dt + m_spinSpeed);
+	const float speed = change * SeTickRate::FractionOfRate(kPi, dt) + m_spinSpeed;
 	m_spinSpeed = speed;
 	SeInstanceTransformNode* const node = m_pTransform.Get();
 	if (node == 0)
