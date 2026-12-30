@@ -99,8 +99,7 @@ static void World_FrameUpdate()
 // the tick's, in the original's order. The cars, the track after them, the drivers, the track side objects and
 // the animation update at each (the last four do nothing that counts ticks: they only point the frame at the track,
 // or are empty); so do the track's own update (the visibility fades), the cameras, the weapons, the effects and the
-// mini map; the HUD's clock moves on too; the audio
-// manager needs a slower tick (60 Hz) and holds itself to it.
+// mini map and the audio; the HUD's clock moves on too.
 void World::Update(float dt)
 {
 	// the entities' visibility fades: each update reads the previous one's alpha (the other buffer) and times its fade

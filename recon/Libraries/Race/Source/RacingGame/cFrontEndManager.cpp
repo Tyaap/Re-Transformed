@@ -2219,7 +2219,7 @@ int cFrontEndManager::OnOpen()
 	SeApp::ms_pSingleton->AddCallback(this, 1);
 	SeApp::ms_pSingleton->AddCallback(this, 2);
 	// Not in the original: the menus at every tick (SeTickRate.h), driven by the players' presses, read in the
-	// tick's input view (SeInput); their timers go by the clock's frame time and their animations and fades are
+	// tick's input read (SeInput); their timers go by the clock's frame time and their animations and fades are
 	// drawn at the frame's time (EmSumoToolNode, stepped at every tick too)
 	return 1;
 }
@@ -3151,8 +3151,8 @@ void cFrontEndManager::FruitMachineHandler()
 
 			if ((flags & kFruit_Moving) != 0 && (flags & kFruit_Waiting) == 0)
 			{
-				// the hand animated third reel (not in the original: held by the draw group between the ticks, ST_FramePositions.h)
-				SumoToolFrame_HoldBetween(reel3, start, end, position);
+				// the hand animated third reel
+				ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
 				const float next = dt * speed + position;
 				position = next;
 				if ((flags & kFruit_Bouncing) != 0)
@@ -3182,7 +3182,7 @@ void cFrontEndManager::FruitMachineHandler()
 									hold[0] = wait;
 									hold[1] = 0.0f;
 								}
-								SumoToolFrame_HoldBetween(reel3, start, end, position);
+								ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
 								flags ^= kFruit_MovingDown;
 							}
 							else
@@ -3222,7 +3222,7 @@ void cFrontEndManager::FruitMachineHandler()
 									hold[0] = wait;
 									hold[1] = 0.0f;
 								}
-								SumoToolFrame_HoldBetween(reel3, start, end, position);
+								ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
 								flags ^= kFruit_MovingUp;
 							}
 						}
@@ -3268,7 +3268,7 @@ void cFrontEndManager::FruitMachineHandler()
 					hold[2] = delay;
 					hold[0] = delay;
 					hold[1] = 0.0f;
-					SumoToolFrame_HoldBetween(reel3, start, end, position);
+					ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
 					return;
 				}
 				// still spinning: slow down until the reel reaches its stop

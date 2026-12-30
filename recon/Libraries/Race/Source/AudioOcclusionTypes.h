@@ -35,7 +35,7 @@ public:
 		m_distance = other.m_distance;
 	}
 
-	void Update();  // 0x0080EB80
+	void Update(float dt);  // 0x0080EB80
 
 	// the sort order: true when this sound goes behind `other` (the lower wanted occlusion first, then the
 	// nearer)

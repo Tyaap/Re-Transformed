@@ -75,9 +75,7 @@ public:
 	// Not from the original game: the uncapped frame rate work splits ExecuteTick's running pass in two,
 	// in the original order. One simulation tick, then the frame's render and the end of frame
 	// handshake (particles, the clock).
-	// (begunSteps: a 60 Hz tick the loop began, its pre-update run, with that many of its steps still owed;
-	// 0xFFFFFFFF: none begun)
-	void RunSimulationTick(unsigned int begunSteps);
+	void RunSimulationTick();
 	void RunFrameEnd();
 	// The running pass: the ticks that fell due on the real-time timeline, then a frame
 	// when one may be built (SeApp.cpp).

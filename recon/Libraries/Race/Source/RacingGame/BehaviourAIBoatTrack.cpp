@@ -497,7 +497,8 @@ void BehaviourAIBoatTrack::UpdateSteeringTarget()
 		}
 	}
 	const float speed = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_speed;
-	// (each racer's turn comes at a 60 Hz tick: its last tick, SeTickRate, as the original's update)
+	// (needs a slower tick, 60 Hz: the search is costly, so the racers take turns, one a 60 Hz tick as the original's, and
+	// see the track afresh as often as then)
 	if (m_lineOffsetDirty != 0
 		|| (m_pRacer->m_index == SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % RaceHandler::m_iNumActiveRacers &&
 			SeTickRate::IsBaseTick() != 0))

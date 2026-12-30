@@ -1,4 +1,3 @@
-#include "SlInput.h"
 #include "SlInputDevice.h"
 #include "SlKeyboard.h"
 #include "SlInputDevices.h"
@@ -336,18 +335,12 @@ void SlKeyboard::SetFocusChannel(unsigned int channel)
 	{
 		m_pressedSinceFocus[key] = from.m_down[key] == 0;
 	}
-	// not in the original: the input's views (SlInput.h) dropped when the focus moves (as SlGamepad::SetFocusChannel)
-	if (GetCleanedFocusChannel(channel) != GetCleanedFocusChannel(m_focusChannel))
-	{
-		SlInput_ViewReset(this);
-	}
 	ResetState(m_focusChannel);
 	m_focusChannel = channel;
 }
 
 void SlKeyboard::ResetStates()
 {
-	SlInput_ViewReset(this);  // not in the original: the input's views (SlInput.h)
 	for (unsigned int channel = 0; channel < m_numChannels; ++channel)
 	{
 		ResetState(channel);

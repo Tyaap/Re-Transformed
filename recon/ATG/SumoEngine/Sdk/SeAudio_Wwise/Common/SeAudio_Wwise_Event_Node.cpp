@@ -1,5 +1,4 @@
 #include "SeCore/Common/SeApp.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "SeAudio_WwiseManager.h"
 #include "SeAudio_Wwise_Environment_Node.h"
 #include "SeCore/Common/SeNodeBase.h"
@@ -560,13 +559,6 @@ void SeAudio_Wwise_Event_InstanceNode::UpdateAudioViewCulling()
 
 void SeAudio_Wwise_Event_InstanceNode::OnUpdate()
 {
-	// not in the original: needs a slower tick (60 Hz), as Wwise takes what it sends in its own frames (about 21 ms); but
-	// for the first update, which registers the object: the race's code calls it on a new sound to use it at once
-	SeTickRate::HeldPart held;
-	if (held.m_runs == 0 && m_registered != 0)
-	{
-		return;
-	}
 	if (m_registered == 0)
 	{
 		m_registered = SlAudio_Wwise::RegisterGameObj(m_gameObject, GetName());

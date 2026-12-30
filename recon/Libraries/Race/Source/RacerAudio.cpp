@@ -16,7 +16,6 @@
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "VehicleAudioTweaks.h"
 
 namespace
@@ -185,31 +184,11 @@ void RacerAudio::UpdateAudio(float dt)
 	m_state = m_pRacer->m_driveMode;
 }
 
-void RacerCollisionListener_ShowHeldHits(RacerCollisionListener* listener);  // RacerCollisionListener.cpp
-void RacerCollisionListener_HideHeldHits(RacerCollisionListener* listener);
-
-void RacerAudio::UpdateService(float)
+void RacerAudio::UpdateService(float dt)
 {
-	// not in the original: needs a slower tick (60 Hz): the vehicles' sounds go to Wwise in its frames (1024 samples, about
-	// 21 ms) and the engines' simulation steps in whole milliseconds (RacerAudio.h)
-	SeTickRate::HeldPart held;
-	if (held.m_runs == 0)
-	{
-		return;
-	}
 	if ((GameManager::ms_pSE_RTTI_SINGLETON->m_online == 0 || !m_pRacer->IsUnderAiControl()) && m_muted == 0)
 	{
-		// not in the original: the vehicles' collision sounds see the strongest hit since the last update (above 60 Hz
-		// the steps between clear it; RacerCollisionListener.cpp)
-		for (unsigned int i = 0; i < kVehicles; ++i)
-		{
-			RacerCollisionListener_ShowHeldHits(m_pRacer->m_models[i].m_pListener);
-		}
-		UpdateAudio(held.m_dt);
-		for (unsigned int i = 0; i < kVehicles; ++i)
-		{
-			RacerCollisionListener_HideHeldHits(m_pRacer->m_models[i].m_pListener);
-		}
+		UpdateAudio(dt);
 	}
 }
 

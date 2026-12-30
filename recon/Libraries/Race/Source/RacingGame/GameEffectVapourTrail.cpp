@@ -1233,7 +1233,7 @@ void SeInstanceNodeVapourTrail::RenderTask(SlRenderContext& context)
 		VapourTrailPoints& points = m_pointBuffers[m_buffer];
 		const VapourTrailPoints tick = points;
 		const unsigned int count = m_pointCounts[m_buffer];
-		const float behind = -SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSince(m_bufferTick));
+		const float behind = -SeTickRate::FrameOffsetSince(m_bufferTick);
 		m_pointCounts[m_buffer] = VapourTrail_PinHead(points, tick, count, behind * static_cast<float>(SeTickRate::g_rate));
 		GenerateVerts(context);
 		points = tick;

@@ -7,7 +7,7 @@ as its first stage and Plan B (`UncappedFrameRatePlan.docx`) for the per-tick co
 
 - Tick: one run of the whole update, with one physics step. 240 a second by default, any multiple of 60 up to 480.
 - 60 Hz tick: the original's update, which its constants are tuned for; `rate / 60` ticks. Code that needs a slower tick
-  (60 Hz) holds itself to it, with its reason in a comment (`SeTickRate::HeldPart`).
+  (60 Hz) holds itself to it, with its reason in a comment (`SeTickRate::IsBaseTick`).
 - Input group: what the players' input drives, at every tick. Draw group: what only shows the game, at every frame.
 - The older sections below say "fast group" and "slow group" for what ran at the tick and at the 60 Hz tick then.
 
@@ -68,13 +68,13 @@ original's physics through the same path, the feel test's reference), `SART_FRAM
 | Name tags and nav arrows drawn at the frame's time: the HUD places them once a 60 Hz tick from the tick's camera and racers, so they juddered against the blended cars (most in turns). (Replaced 2026-12-30: "The HUD and menus without the 60 Hz tick".) Each marker the HUD code tracks was drawn moved along its screen velocity over the last tick by how far the frame is from the tick; a jump of over 0.1 screen between two ticks moves nothing; the tick's positions go back after the HUD is drawn. The minimap stays at 60 Hz: its view follows the player at the tick, so the icons would leave the map. Checked in a manual race (up to 7 markers, moved on every frame). | `ST_EmSumoToolNode.cpp` (`SumoToolFrame_Track`, `_Apply`, `_Restore`), `ST_FramePositions.h`, `HUDObject_NameTag.cpp`, `SeWindow.cpp` |
 | HUD and menu animations and screen fades at the frame's time: the 60 Hz update moves each animating SumoTool object's key frame on by whole frames (the playback needs them), so the bars, timers, rings and slide-ins stepped. (Replaced 2026-12-30: the animations step at the display frames.) Before the HUD is drawn each animating object is shown at its frame moved on by the frame's offset from the tick (held at the ends of its range; one-frame ranges left to the ticks), and the faders at their time; after it is drawn the tick's state goes back. Checked in a manual race. | `ST_EmSumoToolNode.cpp` (`SumoToolAnim_Apply`, `_Restore`, `SumoToolFader_Apply`) |
 | Reticles, lock-on and incoming markers and the news ticker at the frame's time: the HUD places them once a tick from the tick's camera. (Replaced 2026-12-30: placed at each display frame.) They are tracked like the name tags; the tracking now also takes the rotation and scale (`SumoToolFrame_Track(hash, parts)`: the lock-on ring and the incoming arrows turn and grow, their icons turn back; a turn over 0.5 rad or a scale step over 0.25 between ticks is a jump). Tracked: the lock-on ring and its icon, the incoming markers and icons, the small air reticle, the homing reticle, the central ticker. The self-test log's `# hud` line counts the markers moved, turned and scaled and the animations shown each second; the harness fails a `-Hud` race with no marker moved. Checked by the harness (`-Hud`: 10940 moves in a minute); the turn and scale paths wait for a race with a lock-on (manual check list) | `ST_EmSumoToolNode.cpp`, `ST_FramePositions.h`, `HUDObject_WarningIndicator.cpp`, `HUDObject_HomingReticule.cpp`, `HUDOverlayText.cpp`, `HUDInstance.cpp`, `SeApp.cpp`, `run_game_tests.ps1` |
-| Water waves at the frame's time: (Since 2026-12-30 only the tidal wave's front and the fill level; the surface waves and rings show the newest tick, "The small blends removed" below.) the surface waves' phases, the tidal wave's front and the circular splashes' rings step on every physics step and were drawn at the newest step's state. The render thread now also gets how far the frame is behind the newest physics step (`g_renderStepBehind`, with the frame's other offsets); each water view's command takes it (clamped to 0..0.034 s) to the water thread, and the splashes draw their state moved back by their rate (the phase speeds, the front's velocity, the ring's rate, which their update tasks now send). The physics' own wave heights are unchanged. The self-test log's `# water` line counts the views drawn and moved; the harness fails a race whose water was never moved. Checked by the harness (8312 of 8318 views in a minute, flicker 0.0%). | `Water13SurfaceWaves.cpp`, `Water13TidalWave.cpp`, `Water13CircularSplash.cpp`, `WaterSceneThread.cpp`, `SeWindow.cpp`, `SeTickRate.h`, `run_game_tests.ps1` |
+| Water waves at the frame's time: (Removed 2026-12-30: all show the newest tick, "The small blends removed" below.) the surface waves' phases, the tidal wave's front and the circular splashes' rings step on every physics step and were drawn at the newest step's state. The render thread now also gets how far the frame is behind the newest physics step (`g_renderStepBehind`, with the frame's other offsets); each water view's command takes it (clamped to 0..0.034 s) to the water thread, and the splashes draw their state moved back by their rate (the phase speeds, the front's velocity, the ring's rate, which their update tasks now send). The physics' own wave heights are unchanged. The self-test log's `# water` line counts the views drawn and moved; the harness fails a race whose water was never moved. Checked by the harness (8312 of 8318 views in a minute, flicker 0.0%). | `Water13SurfaceWaves.cpp`, `Water13TidalWave.cpp`, `Water13CircularSplash.cpp`, `WaterSceneThread.cpp`, `SeWindow.cpp`, `SeTickRate.h`, `run_game_tests.ps1` |
 | Entity colour fades at the frame's time (computed, not blended): (Removed 2026-12-30: the fades step at every tick, "The small blends removed" below.) `SetColourMul` / `SetColourAdd` are render tasks sent once a 60 Hz update. A fade made in the update under a `SeInstanceEntityNode::ColourMotion` (its target and rate per channel) is kept, and each display frame of the tick after it sends the colour moved on toward the target by the frame's time past the tick, so it is where the fade would be then (no lag, never past the target); a fade the next update does not carry on is sent once more as the update left it. The fades tagged are the only ramps: boost speed lines (`SlMoveTowards` toward the boost amount at the boost rate), Ring Race rings (blend 2 a second) and the Pursuit Badnik (fade in 1 a second, shield pulse). Every other change is a step (ghost and knockout 0.5 alpha, drift zone colours, immune blink) and is drawn as the original does. The self-test log's `# fades` line counts the frame sends; the harness shows them (12 in a minute on Samba: sends happen only while a fade moves). | `SeEntity.cpp/.h` (`SeEntity_TrackColour`, `InterpolateColours`, `ColourMotion`), `GameEffectBoost.cpp/.h`, `Race_GameType_RingRace.cpp`, `Race_GameType_PursuitVehicle.cpp`, `SeWindow.cpp`, `SeApp.cpp`, `SeTickRate.h`, `run_game_tests.ps1` |
 | Particle references blended to the frame's time: a reference node (a particle system drawn at another place, e.g. a car's or boat's effects) sent its tick's world matrix, so it stepped at 60 Hz while the systems and cars were blended. Moved references are now kept in their own `SeInterpolation::Set` (recorded in `OnUpdatedWorldMatrix`, forgotten on removal, deletion and destruction, snapped with the tree) and each display frame sends their blended matrix through the same render task. The self-test `# fades` line's third number counts the sends; the harness shows them (about 207000 in a minute's race). A boat capture that failed at 0.5 % flicker was the known foam brightness (same place with the blend off, 0.1 %; two reruns with it on 0.0 %). | `SeParticleReference.cpp/.h`, `SeWindow.cpp`, `SeApp.cpp`, `SeTickRate.h`, `SeClockManager.cpp`, `run_game_tests.ps1` |
 | Race visibility fades at the frame's time (computed, not blended): (Removed 2026-12-30: the fades step at every tick, "The small blends removed" below.) `EntityVisibilityManager` fades scenery in and out by distance along the track with a linear timer the 60 Hz update steps; the render thread drew the last update's alpha at `PreRender`, so the fades moved in 60 Hz steps. The update now also keeps each slot's fade rate per buffer (+1/fade-in time, -1/fade-out time, 0 when shown, hidden, skipped or coloured by the game type), and the render side draws the update's alpha moved on by rate x the frame's time past the update (`g_renderAhead - g_renderBehind`, clamped to two updates), then clamped to 0..1: exactly where the timer would be. The `# fades` line's fourth number counts those draws; the harness shows them (3485 in a minute's race). | `EntityVisibilityManager.cpp/.h`, `SeApp.cpp`, `SeTickRate.h`, `SeClockManager.cpp`, `run_game_tests.ps1` |
 | Track shader racer positions at the physics rate (not extrapolated): (Replaced 2026-12-30: each display frame sends the points the cars are drawn at, `Track::FramePositions`, "The small blends removed" below.) the track shader's `gRacerPosRadius0-9` constants were written once a 60 Hz update by a render task reading the cars' live physics positions. Uncapped, `Track::PostCarUpdate` instead hooks `g_SeWindowManager_GameFrame` (a new engine hook called at the end of each display frame's interpolation), and every display frame sends the cars' positions at the frame's time with the frame's task: the newest physics position (`Racer::GetPhysPosition`) moved back along the car's velocity by the (1 - alpha) of a step the frame is drawn behind it. Sending the newest position as it was left the glow under the car a step ahead of the drawn car at a 60 Hz rate, moving only on tick frames (a campaign burst showed 16.7 % flicker over the road; 0.0 % after). Only Starlight Carnival has a `trackshader` material (a traced sweep of all 20 race tracks). The `# fades` line's fifth number counts the frames; the harness shows them (8583 in a minute on Starlight Carnival; four of five runs 0.0 to 0.1 % flicker, one 3.7 % run not repeated in four more). | `Track.cpp/.h`, `SeWindow.cpp/.h`, `SeApp.cpp`, `SeTickRate.h`, `SeClockManager.cpp`, `run_game_tests.ps1` |
 | Skid marks: a point is laid at every tick after its step, so the marks reach the wheels (`Racer::Update`, `VehicleModel::UpdateSkidMarks`); the provisional points once drawn between the 60 Hz points are gone. | `Racer.cpp`, `VehicleModel.cpp`, `CarSkidMarks.cpp` |
-| Water fill at the frame's time (computed, not blended): a water body's level steps every physics step toward its fill or drain target (`Water13SimulationProperties::TimeStep`, from the physics pre-integrate) and is sent to the renderable as the fill top; the frame, drawn behind the newest step, showed the newest step's level. The fill task now also carries the level's speed (+fill rate, -drain rate, 0 at the target; the task grows from 48 to 64 bytes), kept beside the renderable in a small table (the renderable's layout is the resource's), and the water thread draws the fill top moved back by speed x the view's time behind the newest step (`g_WaterSceneTask_StepBehind`, as the waves). Levels move only when a track trigger fills or drains the water, so the opt-in test `SART_TESTFILL=<seconds>` swings every water body's target down and back up in turn. The `# fades` line's seventh number counts the quads drawn with a moving fill (539856 in a minute on Samba with `SART_TESTFILL=3`, 0 without). Checked and left as is: the shield's per-view facing (its angle and target are reset to 0 every update and its scale is a constant a vehicle, so each view's matrix is fixed and rides the entity's interpolated matrix at draw time) | `Water13SimulationProperties.cpp`, `Water13FillTask.h`, `Water13Renderable.cpp`, `Water13Renderable_PlatformCommon.cpp`, `SeApp.cpp`, `SeTickRate.h`, `SeClockManager.cpp`, `run_game_tests.ps1` |
+| Water fill at the frame's time (computed, not blended): (Removed 2026-12-30, with `SART_TESTFILL`: "The small blends removed" below.) a water body's level steps every physics step toward its fill or drain target (`Water13SimulationProperties::TimeStep`, from the physics pre-integrate) and is sent to the renderable as the fill top; the frame, drawn behind the newest step, showed the newest step's level. The fill task now also carries the level's speed (+fill rate, -drain rate, 0 at the target; the task grows from 48 to 64 bytes), kept beside the renderable in a small table (the renderable's layout is the resource's), and the water thread draws the fill top moved back by speed x the view's time behind the newest step (`g_WaterSceneTask_StepBehind`, as the waves). Levels move only when a track trigger fills or drains the water, so the opt-in test `SART_TESTFILL=<seconds>` swings every water body's target down and back up in turn. The `# fades` line's seventh number counts the quads drawn with a moving fill (539856 in a minute on Samba with `SART_TESTFILL=3`, 0 without). Checked and left as is: the shield's per-view facing (its angle and target are reset to 0 every update and its scale is a constant a vehicle, so each view's matrix is fixed and rides the entity's interpolated matrix at draw time) | `Water13SimulationProperties.cpp`, `Water13FillTask.h`, `Water13Renderable.cpp`, `Water13Renderable_PlatformCommon.cpp`, `SeApp.cpp`, `SeTickRate.h`, `SeClockManager.cpp`, `run_game_tests.ps1` |
 | Boat shadows drawn at the frame's time: the quad is laid on the water under the boat once a 60 Hz tick, so its height and place stepped. The render thread measures how far the quad's middle moved between the last two updates and draws it moved by that times how far the frame is from the tick (`g_renderAhead - g_renderBehind`, clamped to 0.034 s); nothing after a gap (shown again, or the water not found) or a move over 3 units. Not changed: the whole shadow is hidden for a tick when the water is not found under all four corners, as in the original. | `BoatShadow.cpp` (`OnUpdate`, `BoatShadowRenderable::Render`) |
 | Water, lava and afterburner flow at the frame's time: the material clock (`SeMaterialManager`) the water shaders scroll by moved on only at each 60 Hz tick. Every display frame the render thread gets it at the frame's time, offset from the tick at the clock's rate, as the windows' clocks are (queued after the tick's own, so it wins). Wave heights and the tidal wave still move at 60 Hz. | `SeMaterial.cpp` (`SeMaterialManager_InterpolateRenderFrame`), `SeWindow.cpp` |
 | Tone mapping's luminance read back without a GPU drain: an occlusion query counts the pixels a small pass keeps (sqrt(luminance / 10) of 65536), so the render thread no longer waits each frame for the GPU (it did, 2-6 ms a frame, in the original too) | `SlSceneTonalBloomColourGradingTask.cpp` (`SlToneMapping_Measure`) |
@@ -192,7 +192,8 @@ multiple of 60 up to 480). The physics step (the fast group) runs at the rate; e
 AI, animation, audio, HUD) still ticks at 60 Hz, once every rate/60 ticks, through the original managers.
 
 - The fast group is the physics step and the listeners around it (`OnPreIntegrate`/`OnPostIntegrate`):
-  `SlPhysicsManagerClass::BeginTicks/Tick/EndTicks`, driven by `SeApp::RunTickGroupFrame`. After a tick that
+  `SlPhysicsManagerClass::BeginTicks/Tick/EndTicks`, driven by `SeApp::RunTickGroupFrame` (since 2026-12-30 `SePhysicsManager::OnPreUpdate`, a
+  step a tick). After a tick that
   no 60 Hz tick follows, the moved nodes' world matrices and the camera are recorded for blending
   (`SeWindowManager_RecordTick`; since 2026-12-30 after every tick), so a display frame blends between the last two ticks.
 - At rate 60 every tick is a 60 Hz tick. It runs the same code as any other rate, with a multiplier of 1 (it once had
@@ -276,10 +277,8 @@ reads systems that tick at 60 Hz (the line tracker, the AI, animation, particles
 - Racer services per physics step: `ServiceBase::StepService` (empty by default), run by `ServiceList::StepServices`
   over the update list from the start of `Racer::OnPostIntegrate` (after the step, so a service sees the step's own
   collision hit) while physics runs (`Racer_StepServices`); the status timers step with them.
-  The vehicle setups (`UpdateVehicleSetups`) stay at the 60 Hz update: they also give back the wheels' side grip that
-  the arcade drift takes while it turns the car, which the original's physics lacked until the next 60 Hz update. Set
-  at every step (as first done), the cars drifted faster: race 0,0's laps were 37.2-38.7 s at 240 Hz against
-  39.7-40.0 s at 60 Hz, and 39.9-40.1 s without it. Feel test after the services (`tests\feel_compare.ps1`, races
+  The vehicle setups (`UpdateVehicleSetups`) stayed at the 60 Hz update then; since 2026-12-30 they are set at every tick
+  (see What still needs 60 Hz). Feel test after the services (`tests\feel_compare.ps1`, races
   0,0 / 1,2 / 3,1, 150 s, 2 runs each, 240 Hz against 60 Hz): lap time +0.62 %, race distance -0.83 %, speed
   -1.05 % (per run lap time -3.7 to +3.4 %), as before the services (+0.41 to +0.74 %, -0.38 to -0.60 %, -1.0 %). A service a step has advanced
   skips its 60 Hz update (`m_stepped`); with physics stopped the 60 Hz update
@@ -322,25 +321,18 @@ reads systems that tick at 60 Hz (the line tracker, the AI, animation, particles
 The managers that ticked at 60 Hz now update at every tick, and each part that cannot be converted holds itself
 back (`SeTickRate.h`). The section above describes the earlier split; much of what it kept at 60 Hz has moved since.
 
-- Converted code runs at every tick with the tick's dt and the clock's tick view: `Racer::Update`, the player's
+- Converted code runs at every tick with the tick's dt, also on the clock: `Racer::Update`, the player's
   controls and the AI, the racers' services, the world (cameras, weapons, effects, the mini map, the track's fades) and
   the race (`RaceHandler::Update`: play time, game types, state machine, director, navigation, cameras, tickers;
-  `GameManager`'s race pre/post updates, users and messages). A held part (`SeTickRate::HeldPart`, with its reason in a
-  comment where it is held) runs at the 60 Hz tick's last tick (its first for a pre-update part), with the 60 Hz tick's
-  dt and the 60 Hz view (`SeClockManager_UseView(0)`).
+  `GameManager`'s race pre/post updates, users and messages). A held part (`SeTickRate::IsBaseTick`, with
+  its reason in a comment where it is held) runs at the 60 Hz tick's last tick.
 - Converting: every constant that assumed one update per 60 Hz tick is written as an amount, a speed or a rate a second
-  (`SeTickRate.h`: `FractionPerSecond`, `Kept`, `RateOfShare`, `RatePerSecond`, `DampedPush`), and waits as a time (`TicksIn`).
-- Input is read at every tick. Held code sees the 60 Hz view with all presses since the last 60 Hz view.
-  The views also cover the pads' menu pads (`g_InputDevicesByPad`, read by `SlInput_Platform::Update` and not in
-  the device list), which the menus read. Without that, and with the menu pad's focus set at every read dropping
-  its views (`SlGamepad::SetFocusChannel` now drops them only when the focus moves), the menus saw only the presses
-  of the read just before their 60 Hz update: about a third of keyboard taps were lost. `-Menu -KeyTaps`
+  (`SeTickRate.h`: `FractionPerSecond`, `FractionOfShare`, `FractionOfRate`, `Kept`, `DampedPush`), and waits as a time (`TicksIn`).
+- Input is read at every tick. `-Menu -KeyTaps`
   (`SART_KEYTAPS`) taps the arrow keys at the keyboard's read, 15 to 110 ms held, and fails unless the menus take
   every tap (before: 10 of 57; now all, at 240 Hz, 144 Hz frames and 60 Hz).
 - The `# aistunt` log line counts AI stunts.
-- Collision hits: each reader sees the step's own hit. Only the
-  vehicle audio, still held, is shown the strongest hit since its last update (`RacerCollisionListener_ShowHeldHits`).
-  With any of those parts held, the earlier per-tick strongest-hit view is used.
+- Collision hits: each reader sees the step's own hit.
 - HUD racer markers (name tags, nav arrows): the marker service updates at every tick, and each update marked
   it for the frames after the next 60 Hz tick (`g_slowUpdates + 1`), so the frames between the ticks skipped it
   and drew the markers where the last 60 Hz tick placed them (3 of 4 frames at 240 Hz: jitter against the cars). The
@@ -350,7 +342,7 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
 - Things drawn at the frame's time from their update: they measured the frame's offset from the 60 Hz tick
   (`g_renderAhead - g_renderBehind`), right only for data the 60 Hz update
   makes. Now each update stamps what it hands the render thread with its tick (`g_simTick`), and the render side
-  takes `SeTickRate::FrameOffsetSince(tick)` (the main thread `FrameOffsetSinceOnMain`), from the frame's tick and
+  takes `SeTickRate::FrameOffsetSince(tick)`, from the frame's tick and
   alpha (`g_renderTick`, `g_renderAlpha`, sent with `g_renderBehind`). The same at rate 60, and right whether the
   data comes at every tick or at the 60 Hz tick (the visibility fades, the mini map and the light-set blends no
   longer do this, see "The small blends removed"): the visibility fades, the boat shadow (its move between two
@@ -364,18 +356,7 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
     rate, not a converted system, and is about 0.4 pixels a frame at 1080p.
 - Messages (`MessageManager`): every sender asks for delivery at the next update (delay 1), which is a deferral and
   not a time, so per tick they simply arrive sooner.
-- Still held, with the reason:
-  - Vehicle and world audio and the doppler: Wwise mixes in 1024-sample frames.
-  - Network and net replay services: the network clock counts 60 Hz ticks.
-  - Motion steering: its 600-sample tilt history; it can't be reached on PC.
-  - The vehicle setups: setting them at every step makes cars drift faster (feel test).
-  - The AI navigation stagger (a cost spread across racers).
-  - `GameManager`: the boot and loading steps and the debug switches (`HeldUpdate`: they wait on files and the
-    sound bank, and take no input).
-  - The pause handler in a network game: a pause is part of what the peers are sent at a 60 Hz tick.
-  - The audio's scene nodes and the 2D scenes' node, each inside its own `OnUpdate` (see The scene nodes below), and
-    the hand-over of the windows' cameras to the render thread; the cameras are recorded at every tick.
-  - The test hooks in `RaceHandler::Update` (they count 60 Hz ticks).
+- Still held, with the reason: see What still needs 60 Hz.
 - Samples once laid a 60 Hz tick apart, now laid at every tick:
   - Skid marks (`CarSkidMarks.cpp`): a point at every tick, laid with the racer's part. A segment holds
     `CarSkidMarks_PointsPerTick()` times the original's 64 points (and a delta that many times its 2), so a segment
@@ -389,7 +370,7 @@ back (`SeTickRate.h`). The section above describes the earlier split; much of wh
   - The water manager (`WaterManager`): updates at every tick. Its time (moved on by the physics steps,
     `OnPreIntergrate`), its trail updates and its task hand-over (`WaterManager_HandOverBlock`) reach the render
     thread at every tick, so the water's time moves on with the boat's. The trails are drawn from the newest
-    tick: `WaterTrail_FrameOffset` is minus the frame's distance behind it (`g_renderStepBehind`), the same as
+    tick: `WaterTrail_FrameOffset` is minus the frame's distance behind it (from `g_renderAlpha`), the same as
     before at rate 60. An emit's `m_timeAhead` is now at most one tick (its own step, when its task comes before
     the manager's update).
   - The vapour trails and the slipstream (`GameEffectVapourTrail.cpp`, `GameEffectSlipstream.cpp`): a point at every
@@ -466,10 +447,9 @@ and that need no input to run. It runs at each display frame by the time that fr
 - Menu sweep in `sim60_144` (what moves only at ticks stands out): World Tour, Grand Prix, Time Attack, Single Race,
   local Custom Game, options, licence and stickers, loading, race end, reward, World Tour options. Nothing else is
   tick-only but the credits, a movie.
-- The XP bar (`GameStateShowRewardEarned.cpp`) and the fruit machine's third reel (`cFrontEndManager.cpp`), whose key
-  frame the menu sets at each tick, are held between the last two ticks' places at each display frame:
-  `SumoToolFrame_HoldBetween`. That reel's path (a near miss) never runs, as in the original: its chance is compared
-  with a value a percentage never has; it was checked with the test forced.
+- The XP bar and the fruit machine's third reel, whose key frame the menu sets at each tick, show the newest tick's
+  (2026-12-30; they were held between the last two ticks' places before). That reel's path (a near miss) never runs, as
+  in the original: its chance is compared with a value a percentage never has.
 - Swept since, with the scripted presses going on after a race: the fruit machine, reward screen, stickers, the star
   count and unlock back in the World Tour, Grand Prix results, standings and podium, and the pause menu: none tick-only.
   Not run: matchmaking and online lobbies (Steam). The friends button opens Steam's own overlay.
@@ -493,20 +473,35 @@ animations shown ahead or behind). Now nothing in them refers to the 60 Hz tick,
   and those left where the tick had them; the harness fails a `-Hud` race with none placed.
 - Gone: `g_frameOffset`, `UpdateEndStamp`, the tracked markers (`SumoToolFrame_Track`, `TrackHeld`), the animations' shift
   and ended list (`SumoToolAnim_*`), the faders' shift. The bars the HUD holds at a key frame show the newest tick's value.
-- `SumoToolFrame_HoldBetween` stays: the XP bar and the fruit machine's reel are moved by the menus' logic at the
-  ticks (with its bounce and sounds), so a frame shows them between the last two ticks, as it shows the cars.
 
 ### The old 60 Hz paths removed (2026-12-30)
 
 - The HUD's and the 2D scenes' update at the 60 Hz tick (`SART_HUDFRAME=0`, `g_hudPerFrame`, the harness's `hudtick` and
   `vulkanhudtick` modes). They step only at the display frames, so they stand still while the application closes.
-- Holding whole parts of the race to the 60 Hz tick (`SART_HOLDMASK`, `UpdatePart`, `PartFast`, `PartN`). `TickPart` is now
-  `HeldPart`, only for what needs a slower tick.
+- Holding whole parts of the race to the 60 Hz tick (`SART_HOLDMASK`, `UpdatePart`, `PartFast`, `PartN`). `TickPart` became
+  `HeldPart`, only for what needs a slower tick (now gone too: see The gates without a reason removed).
 - What only those paths used: the skid marks' provisional points (`UpdateWheelTip`) and the collision hits kept for readers
-  at the 60 Hz tick (`RacerCollisionListener_RestoreTickHits`; the audio's, `ShowHeldHits`, stay). The skid marks' decay has
+  at the 60 Hz tick (`RacerCollisionListener_RestoreTickHits`; the audio's went later). The skid marks' decay has
   one form for every rate.
 - Kept: `SART_SIMRATE=60` (the general path with a multiplier of 1, the feel test's reference), the parts that need a
   slower tick, and the closing pass (`SeApp::RunSimulationTick`), the application's shutdown.
+
+### The gates without a reason removed (2026-12-30)
+
+Every part still held to the 60 Hz tick was looked at again; most of the reasons did not hold, and these parts now run at every
+tick:
+
+- The vehicle setups (`Racer::UpdateVehicleSetups`). The reason given, that cars drift faster when they are set more often,
+  came from a feel test of 2026-12-15 and does not hold any more: with them at every tick, races 0,0 and 1,2 (150 s, 2 runs
+  each, 240 Hz against 60 Hz) differ by +0.1 % in distance (-1.4 to +2.2 % a run) and -0.7 % in lap time (-2.3 to +1.8 %).
+- The sounds but the engine's and the surface's: the sounds' nodes, the audio manager and its parts, the doppler, the traffic
+  and the wake of the audio thread. Wwise takes what it is sent in its own frames whenever it comes. What moved by a fixed
+  amount an update (the engines' mute, the occlusion, the distance mix, the doppler's eases) goes by the time.
+- The loading steps and the pause of a network game (`GameManager::OnUpdate`): they wait on files and times and send nothing.
+- The physics manager's update: the original's one, a step a tick.
+
+With them went what only they needed: the clock's and the input's second views, the kept collision hits, the split physics
+update and `HeldPart`. What is left is under What still needs 60 Hz.
 
 ### The small blends removed (2026-12-30)
 
@@ -525,6 +520,9 @@ Everything steps at every tick (240 a second), so small changes need no blend of
 - The surface waves' and splash rings' step back to the frame's time (a few millimetres of height, 6 cm of radius a tick at
   most), the teleport portal's turn and fade, and the blend of a light's colour and brightness (its place still blends).
 - The boat shadow's move spread over several ticks.
+- The tidal wave's front and the water's fill level moved back to the frame's time, and what carried that to the water
+  thread. Both show the newest tick, as the waves do.
+- The menus' bar and reel held between two ticks (`SumoToolFrame_HoldBetween`).
 - The racers' positions for the track shader worked out from the velocity. Each frame sends the points it draws the cars at
   (`SeInstanceEntityNode::DrawnPoint`).
 
@@ -532,28 +530,22 @@ Fixed on the way: what floats on the water (pickups, boost pads, crates) moves a
 60 Hz tick nothing recorded it again, so one tick in four reached the frames late, as a double step. Every tick now records after
 its post updates (`SeWindowManager_RecordTick`).
 
-Kept: the blends of the cars, cameras, poses, light positions, particles, trails, boat shadows and tank tracks, the tidal
-wave's front and the water's fill level (neither measured).
-The self-test log's `# fades` line is now `# frames` (references, racers, fill, screen, vehicle); the numbers the rows above
+Kept: the blends of the cars, cameras, poses, light positions, particles, trails, boat shadows and tank tracks.
+The self-test log's `# fades` line is now `# frames` (references, racers, screen, vehicle); the numbers the rows above
 give for `# fades` are from before.
 
 ### The scene nodes (2026-12-15)
 
 The window manager runs at every tick, and its node pass (`Cache::UpdateNodes`, SeSceneGraphWindowCache_v2.cpp)
-updates every node, in the graph's order, with the clock's tick view. A node class that needs the 60 Hz tick holds
-itself to it inside its own `OnUpdate` (`SeTickRate::HeldPart`):
+updates every node, in the graph's order. No node class is held to the 60 Hz tick (the sounds' nodes, the traffic's engine
+sounds and a timeline action's roll speed were until 2026-12-30; only cost spoke for it, as Wwise takes what it is sent in its
+own frames).
 
-- the sounds' nodes (`SeAudio_Wwise_Event`, `ParamControl`, `Event_Volume`, `Environment`): Wwise takes what they send
-  in its own frames (about 21 ms). An event's or parameter control's first update is not held, as it registers the
-  sound with Wwise and the race's code calls it on a new sound to use it at once;
-- the traffic manager's engine sounds, and a timeline action's roll speed, for the same reason; the rest of both runs
-  at every tick.
-
-The 2D scenes' node (`EmSumoToolNode`) is not held: it hands each tick's frames to clocks that the display frames read.
+The 2D scenes' node (`EmSumoToolNode`) hands each tick's frames to clocks that the display frames read.
 
 Before, a list of class names in the node pass said which classes ran at every tick; the rest were held from
-outside. The list is gone, and so are two more of the kind: the services' `UpdatesEveryTick` flag (`RacerAudio` holds
-itself) and the world holding the audio manager (`GameAudioManager` holds itself).
+outside. The list is gone, and so are two more of the kind: the services' `UpdatesEveryTick` flag and the world holding
+the audio manager.
 
 Each pass first waits for the animation jobs the last one queued (`SlAnimManager::EndSync`), freeing their
 scratch memory, which the original freed once a display frame. `SART_NODEPROFILE=<file>` writes each class's updates
@@ -644,32 +636,33 @@ A last scan, for counts written as `x = x - 1`, moves made through a local varia
 Rereading all the changes against the code before them found one regression, in the shove between two cars: with several
 contact points in a tick only the first shoved, where in the original each does. The shoves of one tick now all count.
 
+### What still needs 60 Hz
+
 What still needs 60 Hz or an update's phase, and why:
 
-- Wwise takes what it is sent in frames of about 21 ms: the audio nodes, the racers', traffic's and roll's sounds, the doppler.
-- The network, net replay and a network game's pause: the packets count 60 Hz ticks.
-- The vehicle setups: setting them at every step makes cars drift faster (feel test).
+- The engine's and the surface's sounds (`VehicleAudioBase::Update`): the engine's simulation starts its blow-off, gear and
+  exhaust sounds by how much the revs and the load changed since its last update, and the drift's wobble and the wake's fade
+  count updates. The rest of the vehicles' sounds, the collisions' among them, run at every tick.
+- The network (`RaceNetworkManager::OnPostUpdate`) sends messages once an update, to peers that may run the original, and the
+  network and net replay services' packets carry a clock that counts 60 Hz ticks. Untested without peers.
 - The traction control (`CarDriveDifferential::GetMaxEngineTorqueForTCS`) aims at the aid speed at the end of the 60 Hz tick.
   Both forms by the time that were tried, one tick and a rolling 1/60 s, changed the grip.
 - The AI's look round the track, one racer each 60 Hz tick in turn, and the conga line's ground probe, one bot an update:
   shared-out work, not motion.
-- The loading steps, which wait on files, and the test hooks.
+- The test hooks, which count 60 Hz ticks.
 - The landing shake's noise is a new value every 1/60 s by design. It is timed, not counted.
 - The water trail tests its fade's slope once a 60 Hz tick's emits, which sets where its cross-sections go.
 
 ### Where the tick rate is decided (2026-12-15)
 
 Every manager runs at every tick. The parts that keep to the 60 Hz tick gate themselves inside, at the part that
-needs it: `SeTickRate::HeldPart`, which also shows that tick's clock (`IsBaseTick` alone where no
-clock is read). Before, the tick loop kept a list of fast managers and held all others whole. That list and the
-switches that held managers whole (`SART_UPDATE60`, `SART_NODES60`) are gone. The closing pass (`SeApp::RunSimulationTick`) counts as both a 60 Hz tick's
-first and last tick, so every held part runs in it.
+needs it: `SeTickRate::IsBaseTick`. Before, the tick loop kept a list of fast managers and held all others whole. That list and the
+switches that held managers whole (`SART_UPDATE60`, `SART_NODES60`) are gone. The closing pass (`SeApp::RunSimulationTick`) counts as a 60 Hz tick's
+last tick, so every held part runs in it.
 
-The rate passes down: tick loop, manager, its parts (`HeldPart`) or nodes, then the time `dt` in the formulas.
-The gates that moved from the loop into a manager:
+The rate passes down: tick loop, manager, its parts or nodes, then the time `dt` in the formulas.
+The gate that moved from the loop into a manager and is left:
 
-- physics pre-update (`SePhysicsManager::OnPreUpdate`): begins the steps once a 60 Hz tick, at its first tick;
-- audio (`SeAudio_WwiseManager::OnUpdate`): only the wake of the audio thread; bank loading is checked at every tick;
 - network (`RaceNetworkManager::OnPostUpdate`): its whole post-update. Not tested: the harness has no network game.
 
 Material time, window time and the particle nodes left the 60 Hz tick after that (2026-12-15):
@@ -693,11 +686,11 @@ Review of the changes since 1cde013 (2026-12-15), fixed:
 - A pose is blended over the time between its last two updates, not always a 60 Hz tick.
 - The clock (`SeClockManager::OnSynchronisedUpdateClock`) gave the 60 Hz tick after a pause began or ended no time, so
   the pause menu's opening stood still for a tick (1-3 frames). The tick keeps its time.
-- A collision listener's held hits go with it, and a boost service's reset drops the step changes not yet sounded.
+- A boost service's reset drops the step changes not yet sounded.
 
 One path for every rate (2026-12-16): the branches that ran the original's code at rate 60 are gone, so rate 60 is the
 same code with a multiplier of 1. The racers' services step
-with the physics at rate 60 too (they ran in the update after it); the clock's and the input's tick views are made at
+with the physics at rate 60 too (they ran in the update after it); the clock's tick share is made at
 every rate; the constants' `n == 1` cases use the converted form. Known differences from the original at rate 60: the
 pause menu opens without the tick of no time the original held, and the services' order within a tick.
 

@@ -175,16 +175,10 @@ float GameAudioManager::sfMaxIntroTime = 13.0f;  // 0x00B6ACC4
 int g_GameAudio_AmbienceFadeTime = 200;  // 0x00B6ACC8
 int g_GameAudioManager_WeaponAudioPoolCount = 100;  // 0x00B6ACCC
 
-// after the physics step: the Doppler calculator brought up to date (the step time is not used)
-void GameAudioManager::OnPostIntegrate(float)
+// after the physics step: the Doppler calculator brought up to date
+void GameAudioManager::OnPostIntegrate(float dt)
 {
-	// not in the original: needs a slower tick (60 Hz: the calculator takes the distance moved since its last update over the
-	// clock's 60 Hz frame time)
-	if (!SeTickRate::IsBaseTick())
-	{
-		return;
-	}
-	m_pDoppler->Update();
+	m_pDoppler->Update(dt);
 }
 
 unsigned int GameAudioManager::Play2DSound(unsigned int eventId, unsigned int object, unsigned int flags)
@@ -1645,16 +1639,8 @@ GameAudioManager::GameAudioManager()
 //   Partial / Full restart (Full: the level ambience restarts and every sound stops) -> Wait, five
 //     frames; Wait counts down -> Start; Start the sound manager's game start (retriggers allowed
 //     meanwhile), the racers' audio reset, all ambience faded and the level ambience back -> None.
-void GameAudioManager::Update(float fastDt)
+void GameAudioManager::Update(float dt)
 {
-	// not in the original: needs a slower tick (60 Hz): what it sends Wwise takes in its frames (1024 samples, about 21 ms),
-	// and its speech queues step in whole milliseconds
-	SeTickRate::HeldPart held;
-	if (held.m_runs == 0)
-	{
-		return;
-	}
-	const float dt = held.m_dt;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->UpdateJingleCheck();
 	switch (m_restartState)
 	{
@@ -1730,8 +1716,8 @@ void GameAudioManager::Update(float fastDt)
 		m_pWaterSplashAudio->Update(dt);
 		UpdateAmbienceChanges();
 		m_pDebugEvents->Update();
-		m_pOcclusion->Update(1.0f);
-		m_pDistanceMixer->Update(1.0f);
+		m_pOcclusion->Update(dt);
+		m_pDistanceMixer->Update(dt);
 		m_pAllStarMusic->Update();
 		m_pAllStarSoundBanks->Update();
 		UpdateCarAndWeaponBasedAudio();
@@ -1761,7 +1747,7 @@ void GameAudioManager::Update(float fastDt)
 			}
 		}
 		m_restartState = kRestart_Wait;
-		m_restartDelay = 5;
+		m_restartDelay = SeTickRate::TicksIn(5.0f / 60.0f);  // (five of the original's updates)
 		break;
 	}
 	case kRestart_Wait:

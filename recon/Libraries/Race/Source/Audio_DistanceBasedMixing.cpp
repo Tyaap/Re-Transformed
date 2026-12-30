@@ -30,8 +30,8 @@ namespace
 }
 
 float g_AudioDistanceMixing_MinLevel = -48.0f;  // 0x00B97AD4
-float g_AudioDistanceMixing_RiseStep = 5.5f;  // 0x00B97B94
-float g_AudioDistanceMixing_FallStep = 5.5f;  // 0x00B97C10
+float g_AudioDistanceMixing_RiseStep = 330.0f;  // 0x00B97B94  a second (not in the original: 5.5 an update)
+float g_AudioDistanceMixing_FallStep = 330.0f;  // 0x00B97C10  a second (not in the original: 5.5 an update)
 float g_AudioDistanceMixing_NearSq[kMixTypes] = { 9.0f, 9.0f, 9.0f, 9.0f, 9.0f };  // 0x00B97C14
 float g_AudioDistanceMixing_FarSq[kMixTypes] = { 2500.0f, 100000.0f, 62500.0f, 22500.0f, 90000.0f };  // 0x00B97C28
 const char* g_AudioDistanceMixing_TypeNames[kMixTypes] =
@@ -220,7 +220,7 @@ void AudioDistanceBaseMixing::AddSound(SeInstanceTransformNode* node, void* owne
 // the type's near distance, 0 dB beyond its far distance and in between rising to 0 dB with the distance. The
 // current level moves towards it by a step per update and goes to the type's RTPC when it changes. The debug graph
 // is drawn last.
-void AudioDistanceBaseMixing::Update(float)
+void AudioDistanceBaseMixing::Update(float dt)
 {
 	for (unsigned int type = 0; type < kMixTypes; ++type)
 	{
@@ -255,7 +255,7 @@ void AudioDistanceBaseMixing::Update(float)
 		}
 		if (wanted < level)
 		{
-			level -= g_AudioDistanceMixing_FallStep;
+			level -= g_AudioDistanceMixing_FallStep * dt;
 			if (level < m_wantedLevels[type])
 			{
 				level = m_wantedLevels[type];
@@ -267,7 +267,7 @@ void AudioDistanceBaseMixing::Update(float)
 		}
 		if (level < wanted)
 		{
-			level += g_AudioDistanceMixing_RiseStep;
+			level += g_AudioDistanceMixing_RiseStep * dt;
 			if (level < g_AudioDistanceMixing_MinLevel)
 			{
 				level = g_AudioDistanceMixing_MinLevel;

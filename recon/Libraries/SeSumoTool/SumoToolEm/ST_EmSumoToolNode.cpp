@@ -130,7 +130,7 @@ namespace
 		{
 			return;
 		}
-		SumoToolSlide_Place(g_SumoToolSlide.m_elapsed + SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSinceOnMain(g_SumoToolSlide.m_tick)));
+		SumoToolSlide_Place(g_SumoToolSlide.m_elapsed - (1.0f - SeTickRate::g_frameAlpha) * SeTickRate::Dt());
 	}
 }
 
@@ -171,104 +171,6 @@ void SumoToolFrame_EndSlide()
 		SumoToolSlide_Place(g_SumoToolSlide.m_length);
 		g_SumoToolSlide.m_hash = 0;
 	}
-}
-
-namespace
-{
-	struct SumoToolBetween
-	{
-		unsigned int m_hash;  // the object's, looked up before each use; 0: a free slot
-		unsigned int m_from;
-		unsigned int m_to;
-		unsigned int m_tick;  // SeTickRate::g_simTick at the last update
-		unsigned int m_blends;  // updated in the tick before too, and no jump since
-		float m_last;
-		float m_now;
-		float m_shownFrame;  // the key frame a display frame left the object at
-		unsigned int m_shown;  // a display frame moved it since the last update
-	};
-	const unsigned int kSumoToolBetweens = 16;
-	SumoToolBetween g_SumoToolBetween_slots[kSumoToolBetweens];
-	const float kSumoToolBetween_Jump = 0.25f;
-
-	// the draw group's: each object between its last two updates' places. One not updated any more is put where its
-	// last update had it, unless something else has moved it since, and let go.
-	void SumoToolBetween_FrameUpdate()
-	{
-		for (unsigned int i = 0; i < kSumoToolBetweens; ++i)
-		{
-			SumoToolBetween& slot = g_SumoToolBetween_slots[i];
-			if (slot.m_hash == 0)
-			{
-				continue;
-			}
-			CObjectEntry* const object = g_object_manager.GetSmObject(slot.m_hash);
-			const unsigned int since = SeTickRate::g_simTick - slot.m_tick;
-			if (object == 0 || since != 0)
-			{
-				if (object != 0 && slot.m_shown != 0 && object->m_animStart == object->m_animEnd && object->m_animFrame == slot.m_shownFrame)
-				{
-					object->SetObjectKeyframeByHash(slot.m_from, slot.m_to, slot.m_now, true);
-				}
-				slot.m_hash = 0;
-				continue;
-			}
-			// (moved by something else since its last update or frame)
-			if (slot.m_shown != 0 && (object->m_animStart != object->m_animEnd || object->m_animFrame != slot.m_shownFrame))
-			{
-				slot.m_hash = 0;
-				continue;
-			}
-			if (slot.m_blends == 0 || slot.m_last == slot.m_now)
-			{
-				continue;
-			}
-			object->SetObjectKeyframeByHash(slot.m_from, slot.m_to, slot.m_last + (slot.m_now - slot.m_last) * SeTickRate::g_frameAlpha, true);
-			slot.m_shownFrame = object->m_animFrame;
-			slot.m_shown = 1;
-		}
-	}
-}
-
-void SumoToolFrame_HoldBetween(unsigned int hash, unsigned int from, unsigned int to, float t)
-{
-	g_object_manager.SetObjectKeyframeByHash(hash, from, to, t, true);
-	SumoToolBetween* slot = 0;
-	for (unsigned int i = 0; i < kSumoToolBetweens; ++i)
-	{
-		SumoToolBetween& other = g_SumoToolBetween_slots[i];
-		if (other.m_hash == hash)
-		{
-			slot = &other;
-			break;
-		}
-		if (slot == 0 && other.m_hash == 0)
-		{
-			slot = &other;
-		}
-	}
-	if (slot == 0)
-	{
-		return;
-	}
-	const unsigned int tick = SeTickRate::g_simTick;
-	const bool follows = slot->m_hash == hash && slot->m_from == from && slot->m_to == to;
-	if (!follows || slot->m_tick != tick)
-	{
-		slot->m_last = slot->m_now;
-		slot->m_blends = follows && tick - slot->m_tick == 1 ? 1u : 0u;
-	}
-	if (!(fabsf(t - slot->m_last) <= kSumoToolBetween_Jump))
-	{
-		slot->m_blends = 0;
-	}
-	slot->m_hash = hash;
-	slot->m_from = from;
-	slot->m_to = to;
-	slot->m_tick = tick;
-	slot->m_now = t;
-	slot->m_shown = 0;
-	SeApp_AddFrameUpdate(&SumoToolBetween_FrameUpdate, 3);
 }
 
 int EmSumoToolNode::HaveGlobalsBeenLoaded() const

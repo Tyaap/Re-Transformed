@@ -1,3 +1,4 @@
+#include "SeCore/Common/SeTickRate.h"
 #include "AudioGameSyncs.h"
 #include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
 #include "SlPhysics/Common/Car/SlCarInAir.h"
@@ -325,7 +326,8 @@ void VehicleAudioBase::UpdateCollisions(float dt)
 	}
 	const float transformLeft = m_pRacer->m_statusController.GetTimeLeft(status_Flippy);
 	const unsigned int transforming = m_pRacer->m_statusController.m_activeStatusMask & status_Flippy;
-	if (((transforming != 0 && transformLeft <= 58.85f && transformLeft >= 58.8f) || (transforming == 0 && m_lastTransforming != 0)) && GetTimeInAir() <= 0.0f)
+	// (not in the original: at a slower tick (60 Hz) while transforming, as each update of these moments sounds the landing)
+	if (((transforming != 0 && SeTickRate::IsBaseTick() && transformLeft <= 58.85f && transformLeft >= 58.8f) || (transforming == 0 && m_lastTransforming != 0)) && GetTimeInAir() <= 0.0f)
 	{
 		m_landed = 1;
 	}
@@ -695,18 +697,22 @@ void VehicleAudioBase::Update(float dt)
 			node->SetAudioOutputControllerMask(RaceHandler::m_pWorld->m_pAudioManager->GetAudioCtrlrMaskFromControllerTypeAndSoundCat(static_cast<EControlTypes>(control), channel));
 		}
 	}
-	if (g_VehicleAudio_UpdateEngine != 0)
+	// not in the original: the engine and the surface sounds need a slower tick (60 Hz): the engine's simulation starts
+	// its blow-off, gear and exhaust sounds by how much the revs and the load changed since its last update
+	const bool sixtyHz = SeTickRate::IsBaseTick() != 0;
+	const float heldDt = dt * static_cast<float>(SeTickRate::TicksPerBaseTick());
+	if (g_VehicleAudio_UpdateEngine != 0 && sixtyHz)
 	{
-		UpdateEngine(dt);
+		UpdateEngine(heldDt);
 	}
 	if (m_definitions[1].Get() != 0)
 	{
-		if (g_VehicleAudio_UpdateSurfaceContact != 0)
+		if (g_VehicleAudio_UpdateSurfaceContact != 0 && sixtyHz)
 		{
 			const int control = m_pRacer->m_control;
 			if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
 			{
-				UpdateSurfaceContact(dt);
+				UpdateSurfaceContact(heldDt);
 			}
 		}
 		if (g_VehicleAudio_UpdateCollisions != 0)

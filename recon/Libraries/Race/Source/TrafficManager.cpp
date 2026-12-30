@@ -1,5 +1,4 @@
 #include "SeCore/Common/SeRTTI.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "TrafficManager.h"
@@ -260,13 +259,6 @@ void TrafficManagerInstanceNode::OnUpdate()
 	}
 	Init();
 	if (m_pTrafficCars == 0 || RaceHandler::m_ppCar == 0 || RaceHandler::m_iNumCarsInRace <= 0 || *RaceHandler::m_ppCar == 0)
-	{
-		return;
-	}
-	// not in the original: the engines' sounds, started and faded here, need a slower tick (60 Hz: Wwise's frames,
-	// about 21 ms)
-	SeTickRate::HeldPart held;
-	if (held.m_runs == 0)
 	{
 		return;
 	}

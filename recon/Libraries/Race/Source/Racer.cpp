@@ -5418,7 +5418,7 @@ void Racer::UpdateRacerServices(float dt)
 		}
 		m_stuntStepRead = 0;
 	}
-	// the respot behaviour: its timers run on the clock's frame time (the tick's, in the tick view)
+	// the respot behaviour: its timers run on the clock's frame time (the tick's)
 	m_respotStateMachine.OnUpdate();
 }
 
@@ -6054,7 +6054,7 @@ void Racer::OnUpdateNodeTransform(float dt)
 	}
 	const int mode = m_driveMode;
 	// (the original kept 1 - the fade of the trims an update, here as a rate a second; none with the fade over)
-	const float keep = m_hitFade < 1.0f ? SeTickRate::Kept(SeTickRate::RateOfShare(m_hitFade), dt) : 0.0f;
+	const float keep = SeTickRate::Kept(SeTickRate::RateOfShare(m_hitFade), dt);
 	if (mode == eDriveMode_Car || mode == eDriveMode_Plane)
 	{
 		m_stuntRollTrim = keep * m_stuntRollTrim;
@@ -6156,8 +6156,8 @@ static int Racer_StuntTestRead(Racer* racer, int side)
 
 // Not in the original: the racer services that move the vehicle or that its physics step reads (the input group,
 // SeTickRate: ServiceBase::StepService) advance after each physics step while physics runs, as the 60 Hz
-// update did after its step, and the vehicle's setups are set from them for the next step: the timed statuses,
-// the boosts, the slow downs, the weapon hits' effects, the drift boost and the stunts. They see the step's own
+// update did after its step, and Racer::Update then sets the vehicle's setups from them for the next step: the timed
+// statuses, the boosts, the slow downs, the weapon hits' effects, the drift boost and the stunts. They see the step's own
 // collision hit (the listener holds it until the next step's reset). With physics stopped, the update advances them as the original did.
 static void Racer_StepServices(Racer* racer, float dt)
 {
@@ -6167,10 +6167,6 @@ static void Racer_StepServices(Racer* racer, float dt)
 	racer->m_statusController.UpdateStatus(dt);
 	racer->m_statusStepped = 1;
 	racer->m_services.StepServices(dt);
-	// (the vehicle setups the services' changes make are set at the 60 Hz update, as the original (Racer::Update),
-	// not here: setting them also gives the wheels back the side grip the arcade drift takes away while it turns the
-	// car, which the original's physics lacked until the next 60 Hz update; set at every step the cars drifted faster,
-	// race 0,0's laps 2-6 % shorter)
 }
 
 // the original's part updates for the racer's current vehicle (the car's skid marks only with skidMarks)
@@ -6203,14 +6199,7 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 void Racer::Update(float dt)
 {
 	// Not in the original: at every tick (SeTickRate.h: the whole update at the tick rate; World::Update), dt the
-	// tick's, with the clock's tick view. What needs a slower tick (60 Hz) is held to it (SeTickRate::HeldPart), its reason
-	// given there.
-	if (SeTickRate::IsFirstStepOfTick() == 0)
-	{
-		// the brake scale the all star power sets after the behaviour has read it (PreUpdate clears it before): cleared
-		// at each tick as at each 60 Hz one, so the behaviour never reads it set, as in the original
-		m_brakeScale = 0.0f;
-	}
+	// tick's.
 	UpdateMotionSteering(dt);
 	const int control = m_control;
 	if (RaceHandler::m_eRaceType == eRaceType_Arena || control == EControlType_Remote || control == EControlType_RemoteAI)
@@ -6248,16 +6237,7 @@ void Racer::Update(float dt)
 		UpdatePlaneSetup();
 		m_aiRollingRoad = 0;
 	}
-	{
-		// needs a slower tick (60 Hz), the vehicle setups the services' changes make: setting them gives the wheels back
-		// the side grip the arcade drift takes from them while it turns the car, which the original's physics lacked
-		// until the next 60 Hz update (set more often the cars drift faster: Racer_StepServices)
-		SeTickRate::HeldPart part;
-		if (part.m_runs != 0)
-		{
-			UpdateVehicleSetups();
-		}
-	}
+	UpdateVehicleSetups();
 	m_teleportSettings.Update(dt);
 	HandleRespotEvent(-1, 3, 0);
 	UpdateRacerServices(dt);

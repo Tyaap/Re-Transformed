@@ -277,7 +277,7 @@ void WaterTrailSegment::Attach(WaterTrailSegment* previous)
 // for it.
 static float WaterTrail_FrameOffset()
 {
-	return -SeTickRate::g_renderStepBehind;
+	return (SeTickRate::g_renderAlpha - 1.0f) * SeTickRate::Dt();
 }
 
 void WaterTrail_Render(SlRenderContext& context, WaterTrail* trail, unsigned int pass)
@@ -716,8 +716,7 @@ void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int
 		// laid within the last two ticks (not a trail the boat has left) and after the row before it
 		if (g_Water_RenderTime[0] - newestTime < SeTickRate::kMaxFrameOffset && span > 0.001f)
 		{
-			const float carry = SeTickRate::ClampFrameOffset(frameOffset);
-			const SlVec move = ClearW(newest - before) * SlVec::Splat(carry / span) + SetW(SlVec::Zero(), SlVec::Splat(carry));
+			const SlVec move = ClearW(newest - before) * SlVec::Splat(frameOffset / span) + SetW(SlVec::Zero(), SlVec::Splat(frameOffset));
 			for (unsigned int i = 0; i < 3; ++i)
 			{
 				savedHead[i] = head->m_positions[row + i];

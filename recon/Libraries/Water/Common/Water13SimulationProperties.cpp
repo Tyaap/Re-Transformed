@@ -11,7 +11,6 @@
 #include "WaterManager.h"
 #include "Water13FillTask.h"
 #include <new>
-#include <stdlib.h>
 
 class SeMenu;
 
@@ -76,18 +75,6 @@ void Water13SimulationProperties::TimeStep(float dt)
 		return;
 	}
 	m_time = m_time + dt;
-	// Not in the original, a test (opt-in): SART_TESTFILL=<seconds> sends the water down by its drain depth and back up
-	// in turn, each that many seconds, so a race draws a moving fill level (always-filled water included)
-	static const float testFill = getenv("SART_TESTFILL") != 0 ? static_cast<float>(atof(getenv("SART_TESTFILL"))) : 0.0f;
-	if (testFill > 0.0f)
-	{
-		const int phase = static_cast<int>(m_time / testFill);
-		if (phase != static_cast<int>((m_time - dt) / testFill))
-		{
-			const float full = m_drainDelay * m_drainRate + m_fullOffset;
-			m_target = (phase & 1) != 0 ? full - (m_fillSlope > 4.0f ? m_fillSlope : 4.0f) * 2.0f : full;
-		}
-	}
 	if (m_level < m_target)
 	{
 		m_level = dt * m_fillRate + m_level;
@@ -143,7 +130,7 @@ void Water13SimulationProperties::UpdateRenderableFill()
 	{
 		return;
 	}
-	// (the original's task is 48 bytes; the rate added makes it a 16-byte block larger)
+	// (a whole number of 16-byte blocks, as each task must be)
 	const unsigned int size = (sizeof(ClassWaterTaskHeader) + sizeof(RenderableFillTask) + 15) & ~15u;
 	const WaterTaskLock lock;
 	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(size));
@@ -153,9 +140,6 @@ void Water13SimulationProperties::UpdateRenderableFill()
 	task->m_fill.m_debugFlags = m_debugFlags;
 	task->m_fill.m_invSlope = 1.0f / m_fillSlope;
 	task->m_fill.m_top = m_level + m_fillSlope;
-	// not in the original: the level steps every physics step toward its target; the frame, drawn behind the newest
-	// step, draws it moved back at this rate (Water13Quad_FillVertices)
-	task->m_fill.m_rate = m_level < m_target ? m_fillRate : (m_target < m_level ? -m_drainRate : 0.0f);
 }
 
 void Water13SimulationProperties::SetRenderable(const SlResPtr<Water13Renderable>& renderable)

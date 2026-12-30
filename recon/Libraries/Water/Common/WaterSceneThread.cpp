@@ -33,7 +33,6 @@ SlSemaphoreSlow g_WaterSceneTask_Submitted;  // 0x00EC053C
 SlSemaphoreSlow g_WaterSceneTask_FreeSlots;  // 0x00EC0548
 SlEventSlow g_WaterSceneTask_RenderDone;  // 0x00EC0554
 SlEventSlow g_WaterSceneTask_TrailDone;  // 0x00EC055C
-float g_WaterSceneTask_StepBehind = 0.0f;
 // not in the original: the commands queued and the commands done (WaterSceneTask_WaitIdle)
 static volatile long g_WaterSceneTask_Queued = 0;
 static volatile long g_WaterSceneTask_Done = 0;
@@ -120,14 +119,7 @@ void WaterSceneTask_AddBegin(SlRenderContext& context, WaterSceneTask* task)
 	const SlCamera* const camera = sceneCamera->m_pCamera.Get();
 	const float farPlane = camera->m_far;
 	command->m_streams.m_depthRatio = farPlane / (camera->m_near - farPlane);
-	// not in the original: the waves at the frame's time (the render thread's, set with the frame's matrices)
-	const float behind = SeTickRate::g_renderStepBehind;
-	command->m_streams.m_stepBehind = behind < 0.0f ? 0.0f : (behind > SeTickRate::kMaxFrameOffset ? SeTickRate::kMaxFrameOffset : behind);
 	++SeTickRate::g_statWaterViews;
-	if (command->m_streams.m_stepBehind > 0.0f)
-	{
-		++SeTickRate::g_statWaterShifted;
-	}
 	WaterScene_LockSimulationStreams(context, &command->m_streams.m_pVertices, &command->m_streams.m_pIndices);
 	WaterSceneTask_EndCommand();
 }
@@ -208,7 +200,6 @@ unsigned int WaterSceneTask_ThreadMain(void*)
 			simulationIndices = command->m_streams.m_pIndices;
 			simulationVertices = command->m_streams.m_pVertices;
 			depthRatio = command->m_streams.m_depthRatio;
-			g_WaterSceneTask_StepBehind = command->m_streams.m_stepBehind;
 			simulationVertexCursor = 0;
 			simulationIndexCursor = 0;
 			break;

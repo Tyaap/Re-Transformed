@@ -948,7 +948,8 @@ void RaceNetworkManager::HandleError(int error)
 // An error pending for over a second is handled
 void RaceNetworkManager::UpdatePendingErrors()
 {
-	const float frameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+	// (called at a slower tick, 60 Hz: OnPostUpdate)
+	const float frameTime = SeClockManager_BaseFrameTime();
 	for (unsigned int error = 0; error < kNumErrors; ++error)
 	{
 		if (m_errors[error] != kErrorState_Pending)
@@ -1310,10 +1311,9 @@ int RaceNetworkManager::Init()
 // and invites, timeouts and pending errors are looked after
 void RaceNetworkManager::OnPostUpdate()
 {
-	// Not in the original: the network's update (its messages, the match, the net replay) needs a slower tick (60 Hz), with
-	// its clock: the peers' timing is not converted
-	SeTickRate::HeldPart held;
-	if (held.m_runs == 0)
+	// Not in the original: the network's update needs a slower tick (60 Hz), as the peers, which may run the original,
+	// are sent its messages once an update
+	if (!SeTickRate::IsBaseTick())
 	{
 		return;
 	}

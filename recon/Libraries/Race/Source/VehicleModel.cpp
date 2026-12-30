@@ -116,13 +116,6 @@ namespace
 		unsigned int m_tick;  // not in the original: the update's tick (SeTickRate::g_simTick)
 	};
 
-	// not in the original: the render thread draws the tank tracks at the frame's time (the scroll moved on by its speed
-	// x the frame's offset from the update that sent it, at its tick)
-	float VehicleModel_FrameOffset(unsigned int tick)
-	{
-		return SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSince(tick));
-	}
-
 	// the task data (the original's 36 bytes from the member, then the speed and the tick), plain bytes as the
 	// original copies them (never a constructed VehicleMaterial: its destructor would release the material the bytes
 	// point at)
@@ -415,7 +408,7 @@ void VehicleModel::OnUpdateTankTrackMaterials(SlRenderContext& context, void* da
 	}
 	// not in the original: the scroll at the frame's time
 	float moved = task->m_scroll;
-	const float offset = task->m_rate != 0.0f ? VehicleModel_FrameOffset(task->m_tick) : 0.0f;
+	const float offset = task->m_rate != 0.0f ? SeTickRate::FrameOffsetSince(task->m_tick) : 0.0f;
 	if (offset != 0.0f)
 	{
 		moved += task->m_rate * offset;

@@ -492,8 +492,8 @@ void BoostService::PlayChangeSounds(unsigned int changes)
 }
 
 // Not in the original: a physics step (Racer_StepServices). The boosts run out, and a boost asked for in the 60 Hz
-// update starts, at a step; the boost's own controls and tuning are set then (UpdateBoostSetup), the vehicle setup at
-// the next 60 Hz update's Racer::UpdateVehicleSetups, as the original.
+// update starts, at a step; the boost's own controls and tuning are set then (UpdateBoostSetup), the vehicle setup
+// in the tick's Racer::Update, as the original.
 void BoostService::StepService(float dt)
 {
 	if (m_pRacer == 0)

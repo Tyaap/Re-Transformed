@@ -5,7 +5,6 @@
 #include "VehicleAudioCar.h"
 #include "Libraries/Race/Source/VehicleAudioInfo.h"
 #include "SlCore/Common/SlStringT.h"
-#include "SeCore/Common/SeClockManager.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "SlPhysics/Common/Car/CarDriveLine.h"
 #include "SlPhysics/Common/Car/CarEngine.h"
@@ -340,7 +339,7 @@ void VehicleAudioCar::UpdateEngine(float deltaTime)
 	}
 	const CarPhysics* const physics = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 	float throttle = physics->m_pDriveLine->m_pEngine->m_throttle;
-	m_engineSim.Update(static_cast<unsigned int>(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime * 1000.0f), load, throttle,
+	m_engineSim.Update(static_cast<unsigned int>(deltaTime * 1000.0f), load, throttle,
 		physics->m_pControls->m_brakeAxis);
 	float rpm;
 	if (m_pRacer->IsDrifting() != 0 && m_pRacer->m_control != EControlType_AI &&

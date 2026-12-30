@@ -5,16 +5,13 @@
 // A tick is one run of the game's whole update, with one physics step: g_rate a second (240 unless set), a whole
 // multiple of 60. The original's update, its constants tuned for 60 a second, is a 60 Hz tick: TicksPerBaseTick()
 // ticks. Where a comment says only "tick" it is the first; the second is always "60 Hz tick", or "a slower tick
-// (60 Hz)" where code needs one and is held to it (HeldPart, IsBaseTick), with the reason.
+// (60 Hz)" where code needs one and is held to it (IsBaseTick), with the reason.
 //
 // The original's constants per 60 Hz tick are written as amounts, speeds and rates a second, used with the time dt of the
 // step in seconds: an amount an update is 60 times that a second, and an ease that went a share of its way an update goes
-// 1 - e^(-rate * dt) (FractionPerSecond, Kept, and RateOfShare for the shares the game's data gives). The formulas
-// hold no tick length, and at 60 steps a second give the original's numbers (but for rounding).
+// 1 - e^(-rate * dt) (FractionPerSecond, Kept, and FractionOfShare and FractionOfRate for what the game's data gives).
+// The formulas hold no tick length, and at 60 steps a second give the original's numbers (but for rounding).
 #include <math.h>
-
-unsigned int SeClockManager_UseView(unsigned int fast);  // SeClockManager.h
-float SeClockManager_BaseFrameTime();
 
 namespace SeTickRate
 {
@@ -45,16 +42,12 @@ namespace SeTickRate
 	// clock measure its own frame time as the original did (averaged over 10 frames).
 	extern unsigned int g_clockSteps;
 
-	// Render thread: how far (seconds) the frame being drawn is behind the newest physics step (the newest
-	// tick's, else the end of the last update): what steps every physics step (the water's waves) is drawn
-	// moved back by it. Set by a render task queued with the frame's blended matrices
-	// (SeWindowManager_InterpolateRenderFrame).
-	extern float g_renderStepBehind;
 	// Render thread: the frame being drawn lies g_renderAlpha of the way through tick g_renderTick (g_simTick's
-	// count; set with g_renderStepBehind). Its time is g_renderTick - 1 + g_renderAlpha ticks.
+	// count). Its time is g_renderTick - 1 + g_renderAlpha ticks. Set by a render task queued with the frame's blended
+	// matrices (SeWindowManager_InterpolateRenderFrame).
 	extern unsigned int g_renderTick;
 	extern float g_renderAlpha;
-	// Render thread: g_renderDt of the frame being drawn (set with g_renderStepBehind). g_renderDt itself is the main
+	// Render thread: g_renderDt of the frame being drawn (set with g_renderTick). g_renderDt itself is the main
 	// thread's, which changes it at every pass of the loop.
 	extern float g_renderFrameDt;
 	// Main thread, for the frame being built (set by SeWindowManager_InterpolateRenderFrame before the render traversal):
@@ -83,9 +76,8 @@ namespace SeTickRate
 	extern float g_statHudJerk[2];
 	// self test: the menu test script's steps made so far (SART_MENUKEYS), for captures at a press ("5p")
 	extern unsigned int g_testMenuPresses;
-	// self test: water views drawn (render thread), and those drawn moved back to the frame's time
+	// self test: water views drawn (render thread)
 	extern unsigned int g_statWaterViews;
-	extern unsigned int g_statWaterShifted;
 	// self test: the water simulations the level has (WaterManager), so a track with no water is not judged for it
 	extern unsigned int g_statWaterBodies;
 	// the 60 Hz ticks ended (counted after each)
@@ -106,8 +98,6 @@ namespace SeTickRate
 	// self test: machine-gun tracers launched, and the 60 Hz ticks the test held a machine gun's fire (SART_MACHINEGUN)
 	extern unsigned int g_statGunShots;
 	extern unsigned int g_statGunHeld;
-	// self test: water quads filled with a moving fill level drawn at the frame's time
-	extern unsigned int g_statFillFrames;
 	// self test: tone mapper blends of the light sets, the seconds of eye adaptation they added up to (one a
 	// second for each view inside a pair), and the lowest and highest adaptation rate a frame
 	extern unsigned int g_statAdaptFrames;
@@ -173,33 +163,18 @@ namespace SeTickRate
 	// after a stall is not moved further.
 	const float kMaxFrameOffset = 0.034f;
 
-	// a frame's offset from the newest tick, in seconds, held within kMaxFrameOffset either way
-	inline float ClampFrameOffset(float offset)
-	{
-		return offset < -kMaxFrameOffset ? -kMaxFrameOffset : (offset > kMaxFrameOffset ? kMaxFrameOffset : offset);
-	}
-
 	// Render thread: how far (seconds) the frame being drawn is past the state an update left at tick dataTick
 	// (g_simTick as that update ran; negative when the frame is behind it, as it is behind the newest tick). For data
 	// handed to the render thread stamped with its tick, whether it is updated at every tick or needs a slower one
-	// (60 Hz). Not clamped (ClampFrameOffset).
+	// (60 Hz). Held within kMaxFrameOffset either way.
 	inline float FrameOffsetSince(unsigned int dataTick)
 	{
 		if (g_tickLoop == 0)
 		{
 			return 0.0f;
 		}
-		return (static_cast<float>(static_cast<int>(g_renderTick - dataTick)) - 1.0f + g_renderAlpha) / static_cast<float>(g_rate);
-	}
-
-	// Main thread, for the frame being built: FrameOffsetSince
-	inline float FrameOffsetSinceOnMain(unsigned int dataTick)
-	{
-		if (g_tickLoop == 0)
-		{
-			return 0.0f;
-		}
-		return (static_cast<float>(static_cast<int>(g_frameTick - dataTick)) - 1.0f + g_frameAlpha) / static_cast<float>(g_rate);
+		const float offset = (static_cast<float>(static_cast<int>(g_renderTick - dataTick)) - 1.0f + g_renderAlpha) / static_cast<float>(g_rate);
+		return offset < -kMaxFrameOffset ? -kMaxFrameOffset : (offset > kMaxFrameOffset ? kMaxFrameOffset : offset);
 	}
 
 	// the length of a tick in seconds
@@ -228,6 +203,17 @@ namespace SeTickRate
 		return RateOfShare(rate / static_cast<float>(kBaseRate));
 	}
 
+	// The fraction of the way to go in dt seconds, for the original's share an update, and for its rate * dt
+	inline float FractionOfShare(float share, float dt)
+	{
+		return FractionPerSecond(RateOfShare(share), dt);
+	}
+
+	inline float FractionOfRate(float rate, float dt)
+	{
+		return FractionPerSecond(RatePerSecond(rate), dt);
+	}
+
 	// The part of a value left after dt seconds as it dies away at the rate a second: e^(-rate * dt). (For the original's
 	// "x *= keep" an update the rate is RateOfShare(1 - keep).)
 	inline float Kept(float rate, float dt)
@@ -249,13 +235,13 @@ namespace SeTickRate
 			return 0.0f;
 		}
 		const float settled = push * (1.0f - damping) / damping;
-		return speed + (settled - speed) * FractionPerSecond(RateOfShare(damping), dt);
+		return speed + (settled - speed) * FractionOfShare(damping, dt);
 	}
 
 	// the ticks in a time in seconds, for waits and windows counted in ticks (the nearest whole number, at least one)
-	inline unsigned int TicksIn(float seconds)
+	inline int TicksIn(float seconds)
 	{
-		const unsigned int ticks = static_cast<unsigned int>(seconds * static_cast<float>(g_rate) + 0.5f);
+		const int ticks = static_cast<int>(seconds * static_cast<float>(g_rate) + 0.5f);
 		return ticks != 0 ? ticks : 1;
 	}
 
@@ -269,12 +255,6 @@ namespace SeTickRate
 		return (g_fastTick % TicksPerBaseTick()) == TicksPerBaseTick() - 1;
 	}
 
-	// the tick that begins a 60 Hz tick (every one at rate 60)
-	inline int IsFirstStepOfTick()
-	{
-		return g_fastTick == 0;
-	}
-
 	// The groups: the input group, the interactive systems the players' input drives (the physics, the racers and
 	// their services, the race, the menus' logic, the pause), runs at every tick, its constants converted (the helpers
 	// above). The draw group, the systems whose state affects the displayed image and that need no input to run (the
@@ -283,40 +263,9 @@ namespace SeTickRate
 	// it, its reason given there.
 	//
 	// The tick loop (SeApp::RunTickGroupFrame) runs every manager's pre-update, update and post-update at every tick, in
-	// the managers' order, with the clock's tick view (SeClockManager.h): one tick's frame time. The gates are inside
-	// the managers, as deep as they go: a part that needs a slower tick runs at the last tick of each 60 Hz tick (the
-	// first, for what the original did before the steps) in the clock's 60 Hz view: HeldPart. The synchronised update
-	// follows the 60 Hz tick's frame for every manager. At rate 60 every tick is both first and last.
-
-	// What needs a slower tick (60 Hz) holds itself to it with one of these, made where it would run and kept in scope
-	// while it does: whether it runs at this tick (m_runs: the 60 Hz tick's last, its first with preUpdate) and its dt
-	// (m_dt: the 60 Hz tick's). The clock shows its 60 Hz view while it is in scope.
-	class HeldPart
-	{
-	public:
-		explicit HeldPart(bool preUpdate = false) : m_runs(0), m_dt(0.0f), m_prev(0)
-		{
-			if (preUpdate ? IsFirstStepOfTick() : IsBaseTick())
-			{
-				m_runs = 1;
-				m_prev = SeClockManager_UseView(0);
-				m_dt = SeClockManager_BaseFrameTime();
-			}
-		}
-		~HeldPart()
-		{
-			if (m_runs != 0)
-			{
-				SeClockManager_UseView(m_prev);
-			}
-		}
-		unsigned int m_runs;
-		float m_dt;
-	private:
-		HeldPart(const HeldPart&);
-		HeldPart& operator=(const HeldPart&);
-		unsigned int m_prev;
-	};
+	// the managers' order, with one tick's frame time on the clock (SeClockManager.h). The gates (IsBaseTick) are inside
+	// the managers, as deep as they go: a part that needs a slower tick runs at the last tick of each 60 Hz tick. The
+	// synchronised update follows the 60 Hz tick's frame for every manager.
 
 	// The draw group: what only shows the game (the HUD, the 2D scenes' animations and faders, the markers the HUD
 	// places over the world) updates once a display frame, after the frame's blend (SeApp::RunTickGroupFrame calls the

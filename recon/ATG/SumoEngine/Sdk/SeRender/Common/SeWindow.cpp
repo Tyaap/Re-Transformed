@@ -966,28 +966,26 @@ void SeWindowManager_SnapCameraNode(const SeInstanceCameraNode* camera)
 // the entities that moved, g_alpha of the way from the previous tick to the last one
 namespace
 {
-	struct SeRenderBehindData
+	struct SeRenderTimeData
 	{
-		float m_stepBehind;
 		unsigned int m_tick;
 		float m_alpha;
 		float m_frameDt;
 	};
 
-	// sets SeTickRate::g_renderStepBehind, g_renderTick, g_renderAlpha and g_renderFrameDt on the render thread, in order with the frame's blended matrices
-	class SeRenderBehindTask
+	// sets SeTickRate::g_renderTick, g_renderAlpha and g_renderFrameDt on the render thread, in order with the frame's blended matrices
+	class SeRenderTimeTask
 	{
 	public:
 		void Set(SlRenderContext&, void* data)
 		{
-			const SeRenderBehindData* const times = static_cast<const SeRenderBehindData*>(data);
-			SeTickRate::g_renderStepBehind = times->m_stepBehind;
+			const SeRenderTimeData* const times = static_cast<const SeRenderTimeData*>(data);
 			SeTickRate::g_renderTick = times->m_tick;
 			SeTickRate::g_renderAlpha = times->m_alpha;
 			SeTickRate::g_renderFrameDt = times->m_frameDt;
 		}
 	};
-	SeRenderBehindTask g_SeRenderBehindTask;
+	SeRenderTimeTask g_SeRenderTimeTask;
 
 	// each window's clock for the frame (the shaders' time, SlModelLibrary::SetTime): the window's time between its last
 	// two ticks, so scrolling textures move every frame. Render thread only.
@@ -1065,13 +1063,12 @@ void SeWindowManager_InterpolateRenderFrame()
 	SeInstanceParticleSystemNode::InterpolateRenderFrame(tick, alpha);
 	SeInstanceParticleReferenceNode::InterpolateRenderFrame(tick, alpha);
 	SeLight_InterpolateRenderFrame(tick, alpha);
-	// the frame is between two ticks: how far behind the newest physics step (the newest tick's end)
-	SeRenderBehindData behindData;
-	behindData.m_tick = tick;
-	behindData.m_alpha = alpha;
-	behindData.m_frameDt = SeTickRate::g_renderDt;
-	behindData.m_stepBehind = (1.0f - alpha) / static_cast<float>(SeTickRate::g_rate);
-	SlRenderer::AddRenderTask(&g_SeRenderBehindTask, &SeRenderBehindTask::Set, &behindData, sizeof(behindData));
+	// the frame's place between two ticks, for the render thread
+	SeRenderTimeData timeData;
+	timeData.m_tick = tick;
+	timeData.m_alpha = alpha;
+	timeData.m_frameDt = SeTickRate::g_renderDt;
+	SlRenderer::AddRenderTask(&g_SeRenderTimeTask, &SeRenderTimeTask::Set, &timeData, sizeof(timeData));
 	SeTickRate::g_frameTick = tick;
 	SeTickRate::g_frameAlpha = alpha;
 	++SeTickRate::g_frameSerial;

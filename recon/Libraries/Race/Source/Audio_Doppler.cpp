@@ -4,7 +4,7 @@
 #include "Racer.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Listener_Node.h"
-#include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SeCore/Common/SeNodeRelease.h"
@@ -111,13 +111,12 @@ void DopplerCalcuator::SetSpeedOfSound(float speed)
 	m_speedOfSound = speed;
 }
 
-void DopplerCalcuator::CalcDoppler()
+void DopplerCalcuator::CalcDoppler(float dt)
 {
 	if (m_listener.Get() == 0 || m_active == 0)
 	{
 		return;
 	}
-	const float frameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	const SlSimdMath::SlVec listener(*static_cast<const SlSimdMath::SlVector4*>(m_listener->GetPosition()));
 	for (unsigned int i = 0; i < m_sounds.GetSize(); ++i)
 	{
@@ -125,7 +124,7 @@ void DopplerCalcuator::CalcDoppler()
 		sound.m_prevDistanceSq = sound.m_distanceSq;
 		sound.m_distanceSq = SlSimdMath::LengthSq3(SlSimdMath::SlVec(static_cast<SeInstanceTransformNode*>(sound.m_node.Get())->m_world.row[3]) - listener).X();
 		const float speed = m_speedOfSound;
-		float doppler = (speed - (static_cast<float>(sqrt(sound.m_distanceSq)) - static_cast<float>(sqrt(sound.m_prevDistanceSq))) / frameTime) / m_speedOfSound;
+		float doppler = (speed - (static_cast<float>(sqrt(sound.m_distanceSq)) - static_cast<float>(sqrt(sound.m_prevDistanceSq))) / dt) / m_speedOfSound;
 		if (!(doppler < 0.0f))
 		{
 			if (doppler > kMaxDoppler)
@@ -156,11 +155,12 @@ void DopplerCalcuator::SetActive(int active)
 	Refresh();
 }
 
-void DopplerCalcuator::Update()
+// (the rates are shares of the way an update of the original's, 60 a second)
+void DopplerCalcuator::Update(float dt)
 {
 	if (--m_frameCounter < 0)
 	{
-		CalcDoppler();
+		CalcDoppler(dt);
 	}
 	for (unsigned int i = 0; i < m_sounds.GetSize(); ++i)
 	{
@@ -176,7 +176,7 @@ void DopplerCalcuator::Update()
 			if (sound.m_current != sound.m_target)     // one step towards the target: the rising rate when it goes up
 			{
 				const float rate = sound.m_target - sound.m_current > 0.0f ? m_fastRiseRate : m_fastFallRate;
-				sound.m_current = sound.m_current + rate * (sound.m_target - sound.m_current);
+				sound.m_current = sound.m_current + SeTickRate::FractionOfShare(rate, dt) * (sound.m_target - sound.m_current);
 			}
 		}
 		else
@@ -184,7 +184,7 @@ void DopplerCalcuator::Update()
 			if (sound.m_current != sound.m_target)
 			{
 				const float rate = sound.m_target - sound.m_current > 0.0f ? m_riseRate : m_fallRate;
-				sound.m_current = sound.m_current + rate * (sound.m_target - sound.m_current);
+				sound.m_current = sound.m_current + SeTickRate::FractionOfShare(rate, dt) * (sound.m_target - sound.m_current);
 			}
 		}
 		const unsigned int object = SeAudio_WwiseManager::GetObjectId(sound.m_node.Get());

@@ -108,7 +108,7 @@ void BoatShadowRenderable::Render(SlRenderContext& context, unsigned int)
 	// not in the original: the quad is laid at the update's boat and water; each corner is drawn moved on by its own
 	// move between the last two updates, by how far the frame is past the last. The move goes into the corners
 	// themselves: the shadow's shader takes them as world positions and ignores the world matrix
-	const float shift = SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSince(m_lastTick)) * static_cast<float>(SeTickRate::g_rate);
+	const float shift = SeTickRate::FrameOffsetSince(m_lastTick) * static_cast<float>(SeTickRate::g_rate);
 	if (m_written == 0 || m_writtenShift != shift)
 	{
 		using SlSimdMath::SlVec;

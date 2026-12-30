@@ -7,7 +7,6 @@
 #include "ServiceBase.h"
 #include "ServiceFactory.h"
 #include "ServiceList.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include <string.h>
 
@@ -334,7 +333,7 @@ void ServiceList::PreUpdateServices(float dt)
 void ServiceList::UpdateServices(float dt)
 {
 	// Not in the original: called at every tick (the whole update at the tick rate: Racer::Update), dt the
-	// tick's. Every service updates at each; one that needs a slower tick (60 Hz) holds itself to it (RacerAudio).
+	// tick's. Every service updates at each; what needs a slower tick (60 Hz) holds itself to it (VehicleAudioBase).
 	const ServiceCallbackList& list = m_lists[kList_Update];
 	for (unsigned int i = 0; i < list.m_count; ++i)
 	{

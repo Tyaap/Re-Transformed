@@ -1,5 +1,4 @@
 #include "SeAudio_WwiseManager.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "SeAudio_Wwise_Environment_Node.h"
 #include "SeAudio_Event_ParamControl.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
@@ -203,12 +202,6 @@ int SeAudio_Wwise_ParamControl_InstanceNode::OnScheduledForDeletion()
 
 void SeAudio_Wwise_ParamControl_InstanceNode::OnUpdate()
 {
-	// not in the original: needs a slower tick (60 Hz) but for its first update (SeAudio_Wwise_Event_InstanceNode::OnUpdate)
-	SeTickRate::HeldPart held;
-	if (held.m_runs == 0 && m_registered != 0)
-	{
-		return;
-	}
 	if ((m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0 || m_pDefinition == 0)
 	{
 		return;

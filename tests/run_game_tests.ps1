@@ -721,20 +721,17 @@ foreach ($mode in $Modes.Split(",")) {
         $detail = if ($checks.Count -eq 0) { "nothing compared" } else { "{0} textures: {1}{2}{3}" -f $checks.Count, $counts, $(if ($nearMost) { " (levels under 4 pixels a side: D3DX's encoding within $nearMost of 255)" } else { "" }), $(if ($bad.Count -gt 0) { "; first: " + $bad[0] } else { "" }) }
         Result $mode "textures as D3DX made them" ($checks.Count -gt 0 -and $bad.Count -eq 0) $detail
     }
-    # the water's waves at the frame's time ("# water <time> <views> <shifted> <bodies>", once a second): water drawn
-    # while racing must have been moved back to the frame's time some of the time (a frame exactly on a step is not). A
-    # race on a track with water (bodies: its water simulations) must draw it at all
-    $waterLines = @([regex]::Matches($text, "(?m)^# water ([0-9.]+) ([0-9]+) ([0-9]+)(?: ([0-9]+))?") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
-    if ($waterLines.Count -gt 0) {
-        $views = 0; $shifted = 0; $bodies = 0
+    # the water ("# water <time> <views> <bodies>", once a second): a race on a track with water (bodies: its water
+    # simulations) must draw it
+    $waterLines = @([regex]::Matches($text, "(?m)^# water ([0-9.]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($racing -and $waterLines.Count -gt 0) {
+        $views = 0; $bodies = 0
         foreach ($m in $waterLines) {
-            $views += [int]$m.Groups[2].Value; $shifted += [int]$m.Groups[3].Value
-            if ($m.Groups[4].Success) { $bodies = [math]::Max($bodies, [int]$m.Groups[4].Value) }
+            $views += [int]$m.Groups[2].Value
+            $bodies = [math]::Max($bodies, [int]$m.Groups[3].Value)
         }
-        $detail = "{0} of {1} water views moved to the frame's time over {2} s" -f $shifted, $views, $waterLines.Count
-        if ($racing -and $bodies -gt 0) { Result $mode "water drawn" ($views -gt 0) ("{0} water views over {1} s ({2} water simulations)" -f $views, $waterLines.Count, $bodies) }
-        elseif ($racing) { $report.Add("    water drawn: the track has no water ($views views over $($waterLines.Count) s)") }
-        if ($racing -and $views -gt 0) { Result $mode "water at frame time" ($shifted -gt 0) $detail } else { $report.Add("    water at frame time: " + $detail) }
+        if ($bodies -gt 0) { Result $mode "water drawn" ($views -gt 0) ("{0} water views over {1} s ({2} water simulations)" -f $views, $waterLines.Count, $bodies) }
+        else { $report.Add("    water drawn: the track has no water ($views views over $($waterLines.Count) s)") }
     }
     # skid marks and boat water trails ("# marks <time> <skid points> <overwritten> <trail emits> <trail rows>", once a
     # second): shown (a race need not have them). Points a full delta wrote over must stay few: a delta holds a 60 Hz
@@ -751,13 +748,13 @@ foreach ($mode in $Modes.Split(",")) {
             Result $mode "machine-gun tracer sweeps" ($gunHeld -gt 0 -and $shots -gt 0 -and $sweeps -gt 0) ("fire held {0} 60 Hz ticks, {1} tracers, {2} sweeps, {3:F1} ms of flight swept per tracer" -f $gunHeld, $shots, $sweeps, $perShot)
         }
     }
-    # drawn at the frame's time ("# frames <time> <references> <racers> <fill> <screen> <vehicle>", once a second):
+    # drawn at the frame's time ("# frames <time> <references> <racers> <screen> <vehicle>", once a second):
     # shown (a race need not have them)
-    $frameLines = @([regex]::Matches($text, "(?m)^# frames ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    $frameLines = @([regex]::Matches($text, "(?m)^# frames ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($frameLines.Count -gt 0) {
-        $sums = @(0, 0, 0, 0, 0)
-        foreach ($m in $frameLines) { for ($i = 0; $i -lt 5; $i++) { $sums[$i] += [int]$m.Groups[$i + 2].Value } }
-        $report.Add(("    at the frame's time: particle references blended: {0}; track racer positions: {1} frames; water fill: {2} quads; screen splashes and portals: {3}; tank tracks: {4}" -f $sums[0], $sums[1], $sums[2], $sums[3], $sums[4]))
+        $sums = @(0, 0, 0, 0)
+        foreach ($m in $frameLines) { for ($i = 0; $i -lt 4; $i++) { $sums[$i] += [int]$m.Groups[$i + 2].Value } }
+        $report.Add(("    at the frame's time: particle references blended: {0}; track racer positions: {1} frames; screen splashes: {2}; tank tracks: {3}" -f $sums[0], $sums[1], $sums[2], $sums[3]))
     }
     # the eye's adaptation where the track blends two light sets' tone mappers ("# adapt <time> <blends> <seconds> <lowest>
     # <highest>", once a second): a second of it a second for each blend a frame, at any frame rate (a frame time left

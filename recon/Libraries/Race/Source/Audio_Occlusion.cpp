@@ -50,7 +50,7 @@ void AudioOcclusionManager::RemoveSound(SeInstanceTransformNode* node, void*, in
 // distance is to the first listener. Close sounds are not occluded, sounds in the listener's view
 // a little, others more; the current value moves towards the obstruction by a fixed step and goes
 // to the audio manager.
-void OcclusionSound::Update()
+void OcclusionSound::Update(float dt)
 {
 	using namespace SlSimdMath;
 	int outOfRace = 0;
@@ -138,7 +138,7 @@ adjust:
 	{
 		return;
 	}
-	const double kStep = 0.01f;
+	const double kStep = 0.6f * dt;  // (0.01 an update of the original's, 60 a second)
 	if (m_current < m_obstruction)
 	{
 		m_current = static_cast<float>(m_current + kStep);
@@ -169,11 +169,11 @@ void AudioOcclusionManager::AddSound(SeInstanceTransformNode* node, void* sound,
 	m_sounds.Add(OcclusionSound(sound, node, flags));
 }
 
-void AudioOcclusionManager::Update(float)
+void AudioOcclusionManager::Update(float dt)
 {
 	for (unsigned int i = 0; i < m_sounds.GetSize(); ++i)
 	{
-		m_sounds[i].Update();
+		m_sounds[i].Update(dt);
 	}
 	if (RaceHandler::m_pWorld->m_pAudioManager->m_occlusionOn == 0)
 	{

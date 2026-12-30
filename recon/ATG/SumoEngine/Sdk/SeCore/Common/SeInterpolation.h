@@ -28,8 +28,8 @@ namespace SeInterpolation
 	const float kSnapDistance = 10.0f;
 	const float kSnapCosHalfAngle = 0.70710678f;   // cos(45 degrees): a quaternion dot below this is over 90 degrees
 
-	// Held while any of the blending's tables is used (the Sets here, the entities' poses and colours, the animators'
-	// samples, the lights): the main thread blends while the loading thread makes, places and frees nodes (the particles
+	// Held while any of the blending's tables is used (the Sets here, the entities' poses, the
+	// lights): the main thread blends while the loading thread makes, places and frees nodes (the particles
 	// of a loaded weapon pod or boost pad). One lock for them all; a thread that has it may take it again.
 	class TableGuard
 	{

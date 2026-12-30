@@ -80,40 +80,11 @@ void SePhysicsManager::OnClose()
 
 void SePhysicsManager::OnPreUpdate()
 {
-	// not the original's OnUpdate(frameTime, frameSteps) and UpdateConnection: the tick loop runs the steps, one a tick
-	// (SePhysicsManager_Tick), and the rest at the 60 Hz tick's end (SePhysicsManager_EndTicks). This needs a slower tick
-	// (60 Hz, at its first tick, with its clock): what follows begins the steps of the whole 60 Hz tick
-	SeTickRate::HeldPart held(true);
-	if (held.m_runs == 0)
-	{
-		return;
-	}
-	const SlMutexLock scene(SlSceneLock_Get());  // before the physics manager's (SlSceneLock.h)
+	// not in the original: the scene's lock, which comes before the physics manager's (SlSceneLock.h), as the steps'
+	// callbacks use the scene; and the step's length, a tick (the clock's steps are counted in ticks)
+	const SlMutexLock scene(SlSceneLock_Get());
 	m_pPhysicsManager->m_stepLength = SeTickRate::Dt();
-	m_pPhysicsManager->BeginTicks(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
-}
-
-// Not in the original: one tick's physics step (SeApp::RunTickGroupFrame). The step's callbacks use the scene, whose
-// lock comes before the physics manager's (SlSceneLock.h).
-void SePhysicsManager_Tick()
-{
-	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
-	if (manager != 0 && manager->m_pPhysicsManager != 0)
-	{
-		const SlMutexLock scene(SlSceneLock_Get());
-		manager->m_pPhysicsManager->Tick();
-	}
-}
-
-// the end of OnPreUpdate, after the 60 Hz tick's steps
-void SePhysicsManager_EndTicks()
-{
-	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
-	if (manager != 0 && manager->m_pPhysicsManager != 0)
-	{
-		const SlMutexLock scene(SlSceneLock_Get());
-		manager->m_pPhysicsManager->EndTicks();
-	}
+	m_pPhysicsManager->OnUpdate(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameSteps);
 	SlPhysicsManager::UpdateConnection();
 }
 

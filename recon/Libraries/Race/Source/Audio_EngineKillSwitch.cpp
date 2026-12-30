@@ -5,7 +5,7 @@
 #include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 
-float g_EngineKillSwitch_Step = 0.075f;  // 0x00B971CC
+float g_EngineKillSwitch_Step = 4.5f;  // 0x00B971CC  a second (not in the original: 0.075 an update)
 
 // switched on, no racer, full volume, not killed.
 void EngineKillSwitch::Reset()
@@ -25,14 +25,14 @@ EngineKillSwitch::~EngineKillSwitch()
 {
 }
 
-void EngineKillSwitch::Update(float)
+void EngineKillSwitch::Update(float dt)
 {
 	Racer* const racer = m_pRacer;
 	if (racer == 0)
 	{
 		return;
 	}
-	m_volume = (m_active != 0) ? m_volume + g_EngineKillSwitch_Step : m_volume - g_EngineKillSwitch_Step;
+	m_volume = (m_active != 0) ? m_volume + g_EngineKillSwitch_Step * dt : m_volume - g_EngineKillSwitch_Step * dt;
 	const float volume = m_volume < 0.0f ? 0.0f : (m_volume > 1.0f ? 1.0f : m_volume);
 	m_volume = volume;
 	if (volume == 0.0f)

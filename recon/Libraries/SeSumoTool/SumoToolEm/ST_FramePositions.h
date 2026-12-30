@@ -11,11 +11,6 @@ void SumoToolFrame_StartSlide(unsigned int hash, float targetX, float targetY, f
 void SumoToolFrame_Slide(float elapsed);
 void SumoToolFrame_EndSlide();
 
-// SetObjectKeyframeByHash for a bar or a reel that a menu moves by hand at its updates (t from 0 to 1 between the key
-// frames), in the draw group: each display frame holds the object between its last two updates' places. A change of over
-// a quarter of the way in an update (a bar that starts again) is a jump.
-void SumoToolFrame_HoldBetween(unsigned int hash, unsigned int from, unsigned int to, float t);
-
 // around a draw of SumoTool scenes or render lists (the HUD node's, the views' HUD lists, the front end's and the
 // versus overlay's): the draw hook's state shown, then the tick's back. A draw inside another keeps the outer one's.
 void SumoToolFrame_BeginDraw();

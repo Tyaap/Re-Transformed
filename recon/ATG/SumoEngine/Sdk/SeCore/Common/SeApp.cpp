@@ -352,7 +352,6 @@ namespace
 		SeManagerProfile_PostUpdate,
 		SeManagerProfile_SyncUpdate,
 		SeManagerProfile_Render,
-		SeManagerProfile_AppUpdate,
 		SeManagerProfile_Phases
 	};
 
@@ -368,7 +367,7 @@ namespace
 
 	SeManagerProfileEntry g_SeApp_ManagerProfile[256];
 	unsigned int g_SeApp_ManagerProfileCount;
-	unsigned int g_SeApp_ManagerProfileUpdates;  // updates (RunSimulationTick) counted
+	unsigned int g_SeApp_ManagerProfileUpdates;  // 60 Hz ticks counted
 	unsigned int g_SeApp_ManagerProfileFrames;  // frames rendered counted
 
 	void SeManagerProfile_Add(const void* key, unsigned int phase, const char* name, __int64 ticks)
@@ -448,9 +447,8 @@ void SeApp::ServeRenderWait()
 		} \
 	} while (0)
 
-// Not in the original: every manager runs at every tick (SeTickRate.h), with the clock's tick view; the parts of
-// one that need a slower tick (60 Hz) hold themselves to it (SeTickRate::HeldPart). What runs between the passes reads the
-// 60 Hz view. (Outside the tick loop, the closing pass, there are no views: SeClockManager_ViewsOff.)
+// Not in the original: every manager runs at every tick (SeTickRate.h); the parts of one that need a slower tick (60 Hz)
+// hold themselves to it (SeTickRate::IsBaseTick).
 
 // the open (0x1), active (0x4) managers that asked for the update callback, not suspended
 // (0x20) or held (0x2000), updated
@@ -459,8 +457,11 @@ void SeApp::UpdateManagers()
 	if (SeTickRate::IsBaseTick())
 	{
 		++g_SeApp_managerUpdates;
+		if (SlFrameProfile_Active() != 0)
+		{
+			++g_SeApp_ManagerProfileUpdates;
+		}
 	}
-	SeClockManager_UseView(1);
 	for (unsigned int i = 0; i < static_cast<unsigned int>(InterlockedExchangeAdd(&m_callbacks[1].m_count, 0)); ++i)
 	{
 		SeManagerBase* const manager = m_callbacks[1].m_ppManagers[i];
@@ -471,13 +472,11 @@ void SeApp::UpdateManagers()
 			SE_APP_PROFILED_CALL(SeManagerProfile_Update, manager, OnUpdate);
 		}
 	}
-	SeClockManager_UseView(0);
 }
 
 // as UpdateManagers, the pre-update callback
 void SeApp::PreUpdateManagers()
 {
-	SeClockManager_UseView(1);
 	for (unsigned int i = 0; i < static_cast<unsigned int>(InterlockedExchangeAdd(&m_callbacks[0].m_count, 0)); ++i)
 	{
 		SeManagerBase* const manager = m_callbacks[0].m_ppManagers[i];
@@ -488,13 +487,11 @@ void SeApp::PreUpdateManagers()
 			SE_APP_PROFILED_CALL(SeManagerProfile_PreUpdate, manager, OnPreUpdate);
 		}
 	}
-	SeClockManager_UseView(0);
 }
 
 // as UpdateManagers, the post-update callback
 void SeApp::PostUpdateManagers()
 {
-	SeClockManager_UseView(1);
 	for (unsigned int i = 0; i < static_cast<unsigned int>(InterlockedExchangeAdd(&m_callbacks[2].m_count, 0)); ++i)
 	{
 		SeManagerBase* const manager = m_callbacks[2].m_ppManagers[i];
@@ -505,7 +502,6 @@ void SeApp::PostUpdateManagers()
 			SE_APP_PROFILED_CALL(SeManagerProfile_PostUpdate, manager, OnPostUpdate);
 		}
 	}
-	SeClockManager_UseView(0);
 }
 
 // the open (0x1), visible (0x2) managers that asked for the render callback, rendered
@@ -1181,8 +1177,6 @@ void SeApp::DumpNodeWatermark()
 	SlDebugPrintfNoLevel(kRuleStars);
 }
 
-void SePhysicsManager_Tick();
-void SePhysicsManager_EndTicks();
 unsigned int SePhysicsManager_HashBodies();
 void SeWindowManager_RecordTick();
 namespace
@@ -1190,39 +1184,12 @@ namespace
 	void SeSelfTest_AfterUpdate();
 }
 
-void SeApp::RunSimulationTick(unsigned int begunSteps)
+void SeApp::RunSimulationTick()
 {
-	// outside the tick loop (closing): the update's steps at once, every manager with the clock as it stepped
-	SeClockManager_ViewsOff();
-	unsigned int steps = begunSteps;
-	if (begunSteps == 0xFFFFFFFFu)
-	{
-		// (the pre-update as the 60 Hz tick's first tick, the update as its last: the held parts run in each)
-		SeTickRate::g_fastTick = 0;
-		PreUpdateManagers();
-		const unsigned int frameSteps = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameSteps;
-		steps = (frameSteps != 0xFFFFFFFFu ? frameSteps : 1u) * SeTickRate::TicksPerBaseTick();
-	}
-	for (unsigned int i = 0; i < steps; ++i)
-	{
-		const unsigned int perTick = SeTickRate::TicksPerBaseTick();
-		// the step's place in its 60 Hz tick, counted back from the last (every perTick-th step ends a tick)
-		SeTickRate::g_fastTick = perTick - 1 - (steps - 1 - i) % perTick;
-		SePhysicsManager_Tick();
-	}
+	// outside the tick loop (closing): an update at once, as a 60 Hz tick's last tick (what is held to it runs too)
 	SeTickRate::g_fastTick = SeTickRate::TicksPerBaseTick() - 1;
-	SePhysicsManager_EndTicks();
-	if (SlFrameProfile_Active() != 0)
-	{
-		const __int64 profileStart = SlFrameProfile_Now();
-		OnUpdate();
-		SeManagerProfile_Add(this, SeManagerProfile_AppUpdate, "SeApp::OnUpdate (the game)", SlFrameProfile_Now() - profileStart);
-		++g_SeApp_ManagerProfileUpdates;
-	}
-	else
-	{
-		OnUpdate();
-	}
+	PreUpdateManagers();
+	OnUpdate();
 	UpdateManagers();
 	PostUpdateManagers();
 	SeSelfTest_AfterUpdate();
@@ -1997,11 +1964,9 @@ namespace
 			SeTickRate::g_statHudJerk[i] = 0.0f;
 		}
 		SeTickRate::g_statHudAnimated = 0;
-		// "# water <time> <views> <shifted> <bodies>": water views drawn, those moved back to the frame's time, and the
-		// level's water simulations
-		fprintf(test.m_pLog, "# water %.3f %u %u %u\n", elapsed, SeTickRate::g_statWaterViews, SeTickRate::g_statWaterShifted, SeTickRate::g_statWaterBodies);
+		// "# water <time> <views> <bodies>": water views drawn, and the level's water simulations
+		fprintf(test.m_pLog, "# water %.3f %u %u\n", elapsed, SeTickRate::g_statWaterViews, SeTickRate::g_statWaterBodies);
 		SeTickRate::g_statWaterViews = 0;
-		SeTickRate::g_statWaterShifted = 0;
 		// "# shadow <time> <size> <columns> <rows> <splits> <farthest>": the last shadow task made, its split size and grid,
 		// and the splits and reach of the last drawn
 		fprintf(test.m_pLog, "# shadow %.3f %u %u %u %u %.0f\n", elapsed, g_SlScenePSSMTask_statSize, g_SlScenePSSMTask_statColumns,
@@ -2024,11 +1989,11 @@ namespace
 		// it, and whether the process is DPI aware (the exe's manifest: with either renderer)
 		fprintf(test.m_pLog, "# renderer %.3f %u %u %u\n", elapsed, g_SlDisplay_Vulkan, g_SlDisplay_VulkanUsed,
 			IsProcessDPIAware() ? 1u : 0u);
-		// "# frames <time> <references> <racers> <fill> <screen> <vehicle>": drawn at the frame's time this second: particle
-		// references sent blended; frames that sent the track's racer positions; water quads with a moving fill; screen
+		// "# frames <time> <references> <racers> <screen> <vehicle>": drawn at the frame's time this second: particle
+		// references sent blended; frames that sent the track's racer positions; screen
 		// splashes and portals; tank tracks
-		fprintf(test.m_pLog, "# frames %.3f %u %u %u %u %u\n", elapsed, SeTickRate::g_statReferenceBlends, SeTickRate::g_statRacerFrames,
-			SeTickRate::g_statFillFrames, SeTickRate::g_statScreenFrames, SeTickRate::g_statVehicleFrames);
+		fprintf(test.m_pLog, "# frames %.3f %u %u %u %u\n", elapsed, SeTickRate::g_statReferenceBlends, SeTickRate::g_statRacerFrames,
+			SeTickRate::g_statScreenFrames, SeTickRate::g_statVehicleFrames);
 		// "# adapt <time> <blends> <seconds> <lowest> <highest>": tone mapper blends of the light sets, the seconds of eye
 		// adaptation they added up to, and the lowest and highest adaptation rate of a frame
 		fprintf(test.m_pLog, "# adapt %.3f %u %.4f %.5f %.5f\n", elapsed, SeTickRate::g_statAdaptFrames, SeTickRate::g_statAdaptSeconds,
@@ -2059,7 +2024,6 @@ namespace
 		SeTickRate::g_statFlarePending = 0;
 		SeTickRate::g_statScreenFrames = 0;
 		SeTickRate::g_statVehicleFrames = 0;
-		SeTickRate::g_statFillFrames = 0;
 		SeTickRate::g_statRacerFrames = 0;
 		SeTickRate::g_statReferenceBlends = 0;
 		fflush(test.m_pLog);
@@ -2138,7 +2102,7 @@ namespace
 		{
 			return;
 		}
-		static const char* const kPhases[SeManagerProfile_Phases] = { "pre", "update", "post", "sync", "render", "app" };
+		static const char* const kPhases[SeManagerProfile_Phases] = { "pre", "update", "post", "sync", "render" };
 		fprintf(log, "# profile frames %u %u\n", g_SeApp_ManagerProfileUpdates, g_SeApp_ManagerProfileFrames);
 		bool written[sizeof(g_SeApp_ManagerProfile) / sizeof(g_SeApp_ManagerProfile[0])] = {};
 		for (unsigned int n = 0; n < g_SeApp_ManagerProfileCount; ++n)
@@ -2532,7 +2496,6 @@ void SeApp::RunTickGroupFrame()
 	const double period = static_cast<double>(g_SeApp_CounterFrequency) / static_cast<double>(SeTickRate::g_rate);
 	SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
 	const __int64 updateStart = SlFrameProfile_Now();
-	__int64 profileApp = 0;
 	// (then again for the ticks that fell due meanwhile: SeApp_TakeLate)
 	unsigned int ticked = 0;
 	while (pending != 0 || (pending = SeApp_TakeLate(late, restarted)) != 0)
@@ -2566,50 +2529,27 @@ void SeApp::RunTickGroupFrame()
 		if (first != 0)
 		{
 			// the 60 Hz tick begins: the last one's synchronised update if no frame followed it, or its frame's end has
-			// not yet run (the render thread still on the frame before), the clock (one 60 Hz step: its 60 Hz view)
+			// not yet run (the render thread still on the frame before), the clock (one 60 Hz step)
 			RunPendingSynchronisedUpdate();
 			SeTickRate::g_clockSteps = 1;
 			clock->OnSynchronisedUpdateClock();
 			SeTickRate::g_clockSteps = 0;
-			SeClockManager_SaveBaseView();
+			SeClockManager_SaveBaseTick();
 			const unsigned int frameSteps = clock->m_frameSteps;
 			g_SeApp_stepsOwed = (frameSteps != 0xFFFFFFFFu ? frameSteps : 1u) * perBase;
 		}
 		const unsigned int steps = last != 0 ? g_SeApp_stepsOwed : (g_SeApp_stepsOwed != 0 ? 1u : 0u);
-		SeClockManager_SetFastView(steps);
-		// the pre-update (the physics manager's last: SlPhysicsManager::BeginTicks, at the 60 Hz tick's first tick)
+		// the tick's share of it on the clock, whose steps the physics manager's pre-update, the last, runs
+		SeClockManager_ShowTick(steps);
 		SeTickRate::g_fastTick = tickPhase;
 		PreUpdateManagers();
-		for (unsigned int i = 0; i < steps; ++i)
-		{
-			// SeTickRate::IsBaseTick: the 60 Hz tick's last step (a step's "this tick" flags are cleared there)
-			// (the step's place in its 60 Hz tick; a last tick owing several ticks' steps ends one every perBase steps)
-			SeTickRate::g_fastTick = last != 0 ? perBase - 1 - (steps - 1 - i) % perBase : g_SeApp_fastPhase;
-			SePhysicsManager_Tick();
-		}
 		g_SeApp_stepsOwed -= steps;
-		SeTickRate::g_fastTick = tickPhase;
 		SeLoadSweep_Spin(g_SeApp_LoadSweep.m_tick);
 		g_SeApp_fastPhase = last != 0 ? 0 : tickPhase + 1;
-		if (last != 0)
-		{
-			// the 60 Hz tick ends: the game's own update, held to it
-			SePhysicsManager_EndTicks();
-			if (SlFrameProfile_Active() != 0)
-			{
-				const __int64 profileStart = SlFrameProfile_Now();
-				OnUpdate();
-				profileApp = SlFrameProfile_Now() - profileStart;
-				SeManagerProfile_Add(this, SeManagerProfile_AppUpdate, "SeApp::OnUpdate (the game)", profileApp);
-				++g_SeApp_ManagerProfileUpdates;
-			}
-			else
-			{
-				OnUpdate();
-			}
-		}
+		OnUpdate();
 		UpdateManagers();
 		PostUpdateManagers();
+		SeClockManager_ShowBaseTick();
 		SeWindowManager_RecordTick();
 		if (last == 0)
 		{
@@ -2708,8 +2648,7 @@ unsigned int SeApp::ExecuteTick()
 			RunPendingSynchronisedUpdate();
 			g_SeParticle_FrameSim = 0;
 			SeTickRate::g_tickLoop = 0;
-			// (a 60 Hz tick the loop began is finished, not begun again)
-			RunSimulationTick(g_SeApp_fastPhase != 0 ? g_SeApp_stepsOwed : 0xFFFFFFFFu);
+			RunSimulationTick();
 			g_SeApp_fastPhase = 0;
 			g_SeApp_stepsOwed = 0;
 			RunFrameEnd();

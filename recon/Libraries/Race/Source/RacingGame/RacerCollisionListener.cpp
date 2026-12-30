@@ -40,146 +40,6 @@
 #include <string.h>
 #include <new>
 #include <math.h>
-#include <unordered_map>
-#include "SeCore/Common/SeTickRate.h"
-
-// Not in the original: at every tick (SeTickRate) each physics step clears the listener's hit (Reset(0)). Its readers
-// read it at every tick, as each step left it, but one: the vehicles' audio (RacerAudio) needs a slower tick (60 Hz), and is
-// shown the strongest hit since its last update while it updates (RacerCollisionListener_ShowHeldHits,
-// RacerCollisionListener_HideHeldHits).
-namespace
-{
-	struct RacerTickHit
-	{
-		unsigned int m_vehicleHit;
-		unsigned int m_hitMaterials;
-		unsigned int m_hitSurface;
-		float m_impactAngle;
-		unsigned int m_shuntDirection;
-		unsigned int m_shuntSeverity;
-		float m_impactSpeed;
-		float m_impactBodySpeed;
-		unsigned int m_sustainedContact;
-		char m_respotOnHardHit;
-
-		void From(const RacerCollisionListener& l)
-		{
-			m_vehicleHit = l.m_vehicleHit;
-			m_hitMaterials = l.m_hitMaterials;
-			m_hitSurface = l.m_hitSurface;
-			m_impactAngle = l.m_impactAngle;
-			m_shuntDirection = l.m_shuntDirection;
-			m_shuntSeverity = l.m_shuntSeverity;
-			m_impactSpeed = l.m_impactSpeed;
-			m_impactBodySpeed = l.m_impactBodySpeed;
-			m_sustainedContact = l.m_sustainedContact;
-			m_respotOnHardHit = l.m_respotOnHardHit;
-		}
-
-		void To(RacerCollisionListener& l) const
-		{
-			l.m_vehicleHit = m_vehicleHit;
-			l.m_hitMaterials = m_hitMaterials;
-			l.m_hitSurface = m_hitSurface;
-			l.m_impactAngle = m_impactAngle;
-			l.m_shuntDirection = m_shuntDirection;
-			l.m_shuntSeverity = m_shuntSeverity;
-			l.m_impactSpeed = m_impactSpeed;
-			l.m_impactBodySpeed = m_impactBodySpeed;
-			l.m_sustainedContact = m_sustainedContact;
-			l.m_respotOnHardHit = m_respotOnHardHit;
-		}
-
-		// a stronger hit: any over none, then more severe, then faster
-		bool StrongerThan(const RacerTickHit& o) const
-		{
-			if (m_vehicleHit == RacerCollisionListener::kHit_None || o.m_vehicleHit == RacerCollisionListener::kHit_None)
-			{
-				return o.m_vehicleHit == RacerCollisionListener::kHit_None && m_vehicleHit != RacerCollisionListener::kHit_None;
-			}
-			return m_shuntSeverity > o.m_shuntSeverity || (m_shuntSeverity == o.m_shuntSeverity && m_impactSpeed > o.m_impactSpeed);
-		}
-	};
-
-	// the audio's: the strongest hit of the steps since its last update, the hit it was shown on the listener then
-	// (m_own: put back after it), and whether the listener's hit at its update was seen (not kept again at the reset)
-	struct RacerHeldHits
-	{
-		RacerTickHit m_best;
-		RacerTickHit m_own;
-		unsigned int m_hasBest;
-		unsigned int m_shown;
-		unsigned int m_seen;
-		unsigned char m_respot;
-	};
-
-	std::unordered_map<RacerCollisionListener*, RacerHeldHits> g_RacerHeldHits;
-
-	// before a step clears the hit: keep it for the audio if it is the strongest since its update
-	void RacerHeldHits_Keep(RacerCollisionListener* listener)
-	{
-		RacerHeldHits& hits = g_RacerHeldHits[listener];
-		if (hits.m_seen != 0)
-		{
-			hits.m_seen = 0;
-			return;
-		}
-		if (listener->m_vehicleHit == RacerCollisionListener::kHit_None && listener->m_respotOnHardHit == 0)
-		{
-			return;
-		}
-		RacerTickHit step;
-		step.From(*listener);
-		if (hits.m_hasBest == 0 || step.StrongerThan(hits.m_best))
-		{
-			hits.m_best = step;
-			hits.m_hasBest = 1;
-		}
-		hits.m_respot |= static_cast<unsigned char>(step.m_respotOnHardHit != 0);
-	}
-}
-
-// while the audio updates (at the 60 Hz tick): the listener shows the strongest hit since its last update
-void RacerCollisionListener_ShowHeldHits(RacerCollisionListener* listener)
-{
-	if (listener == 0)
-	{
-		return;
-	}
-	RacerHeldHits& hits = g_RacerHeldHits[listener];
-	hits.m_shown = 0;
-	if (hits.m_hasBest == 0)
-	{
-		return;
-	}
-	hits.m_own.From(*listener);
-	RacerTickHit shown = hits.m_best.StrongerThan(hits.m_own) ? hits.m_best : hits.m_own;
-	shown.m_hitMaterials = hits.m_best.m_hitMaterials | hits.m_own.m_hitMaterials;
-	if (hits.m_respot != 0)
-	{
-		shown.m_respotOnHardHit = 1;
-	}
-	shown.To(*listener);
-	hits.m_shown = 1;
-}
-
-// after: the listener as the step left it, its hit seen, and nothing kept
-void RacerCollisionListener_HideHeldHits(RacerCollisionListener* listener)
-{
-	if (listener == 0)
-	{
-		return;
-	}
-	RacerHeldHits& hits = g_RacerHeldHits[listener];
-	if (hits.m_shown != 0)
-	{
-		hits.m_own.To(*listener);
-	}
-	hits.m_shown = 0;
-	hits.m_hasBest = 0;
-	hits.m_respot = 0;
-	hits.m_seen = 1;
-}
 
 namespace
 {
@@ -277,7 +137,6 @@ void RacerCollisionListener::OnPreIntegrate(float dt)
 		response->Update(dt, m_pBody);
 		m_pResponse->m_threshold = m_contactTime;
 	}
-	RacerHeldHits_Keep(this);
 	Reset(0);
 	if (m_inContact == 0)
 	{
@@ -394,7 +253,6 @@ RacerCollisionListener::RacerCollisionListener(SlBody& body, int kind, Racer* ra
 
 RacerCollisionListener::~RacerCollisionListener()
 {
-	g_RacerHeldHits.erase(this);
 	if (m_pResponse != 0)
 	{
 		delete m_pResponse;

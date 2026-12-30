@@ -17,9 +17,9 @@ public:
 	void SetFrameSkip(int);  // 0x0080D340
 	void GetListenerPos(SlSimdMath::SlVector4*);  // 0x0080D350
 	void Refresh();  // 0x0080D3E0
-	void CalcDoppler();  // 0x0080D420
+	void CalcDoppler(float dt);  // 0x0080D420
 	void SetActive(int);  // 0x0080D570
-	void Update();  // 0x0080D580
+	void Update(float dt);  // 0x0080D580
 	void SetListener(SePtr<SeAudio_Wwise_Listener_InstanceNode>);  // 0x0080D920
 	void Remove(SePtr<SeNodeBase>);  // 0x0080D980
 	void RemoveAll();  // 0x0080DCE0

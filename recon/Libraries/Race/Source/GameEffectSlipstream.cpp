@@ -1071,7 +1071,7 @@ void SeInstanceNodeSlipstream::RenderTask(SlRenderContext& context)
 	{
 		return;
 	}
-	const float behind = -SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSince(m_drawTick));
+	const float behind = -SeTickRate::FrameOffsetSince(m_drawTick);
 	RenderTaskPoints(context, Slipstream_PinHead(m_drawPoints[m_drawBuffer], m_pointCount, m_vertsPerPoint,
 		behind * static_cast<float>(SeTickRate::g_rate)));
 }
