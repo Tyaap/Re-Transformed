@@ -30,6 +30,8 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/Shared/SlPhysicsManager.inl"
 #include "NetworkFEHelpers.h"
+#include "SeRender/Common/SeWindow.h"
+#include "Libraries/Race/Source/RacingGame/ViewportOverlayNode.h"
 #include "VehicleAudioTweaks.h"
 
 class SeInstanceViewportOverlayNode;
@@ -55,38 +57,33 @@ void RacerMarkers_FrameUpdate(float dt);  // RacerMarkerService.cpp
 
 // Not in the original: the HUD is the draw group's (SeTickRate::g_hudPerFrame). Its update runs at each display
 // frame, by the time the frame shows (its clock moved on by the world updates' steps), after the racers' markers are
-// placed over the cars as the frame draws them; a frame two or more world update steps on updates it in about that
-// many steps. It stops with the world's updates.
+// placed over the cars, and before the reticules are, as in the original's update, all through the cameras as the frame
+// draws them. It stops with the world's updates.
 namespace
 {
 	World* g_World_frameWorld = 0;
 	SeTickRate::FrameClock g_World_hudClock;
-	unsigned int g_World_hudUpdate = 0;  // SeTickRate::g_slowUpdates as the world's last update ran
 }
 
 static void World_FrameUpdate()
 {
 	World* const world = g_World_frameWorld;
-	if (world == 0 || world->m_pHUDManager == 0 || SeTickRate::g_hudPerFrame == 0 || g_World_hudUpdate + 1 != SeTickRate::g_slowUpdates)
+	if (world == 0 || world->m_pHUDManager == 0 || SeTickRate::g_hudPerFrame == 0 || !g_World_hudClock.InFrame())
 	{
 		return;
 	}
 	const float dt = g_World_hudClock.Frame();
+	SeWindowManager_UseFrameCameras(true);
 	RacerMarkers_FrameUpdate(dt);
-	const float step = g_World_hudClock.m_step;
-	// whole steps, to the nearest: a frame about a step long (its offset from the tick wobbles a little from frame to
-	// frame) is one update, a frame two steps long (30 fps) two
-	unsigned int steps = 1;
-	if (step > 0.0f)
+	world->m_pHUDManager->Update(dt);
 	{
-		steps = static_cast<unsigned int>(dt / step + 0.5f);
-		steps = steps < 1 ? 1 : (steps > 4 ? 4 : steps);
+		const SePtr<SeInstanceViewportOverlayNode> overlay(world->GetViewportOverlayNodeInstance().Get());
+		if (overlay.Get() != 0)
+		{
+			overlay->PlaceReticules(dt);
+		}
 	}
-	for (unsigned int i = 0; i < steps; ++i)
-	{
-		world->m_pHUDManager->Update(dt / static_cast<float>(steps));
-		++SeTickRate::g_statHudUpdates;
-	}
+	SeWindowManager_UseFrameCameras(false);
 	++SeTickRate::g_statHudFrames;
 }
 
@@ -97,7 +94,7 @@ static void World_FrameUpdate()
 // the tick's, in the original's order. The cars, the track after them, the drivers, the track side objects and
 // the animation update at each (the last four do nothing that counts ticks: they only point the frame at the track,
 // or are empty); so do the track's own update (the visibility fades), the cameras, the weapons, the effects and the
-// mini map (SeTickRate::kPart_World); the HUD's clock moves at the 60 Hz tick (SeTickRate::TickPart); the audio
+// mini map (SeTickRate::kPart_World); the HUD's clock moves on too; the audio
 // manager needs a slower tick (60 Hz) and holds itself to it.
 void World::Update(float fastDt)
 {
@@ -132,27 +129,24 @@ void World::Update(float fastDt)
 		m_pWeaponManager->Update(world.m_dt);
 		m_pEffectsManager->Update(world.m_dt);
 	}
+	if (SeTickRate::g_hudPerFrame != 0)
 	{
+		// (the HUD at the display frames: World_FrameUpdate)
+		if (g_World_frameWorld != this)
+		{
+			g_World_frameWorld = this;
+			g_World_hudClock.Reset();
+		}
+		g_World_hudClock.Tick(fastDt);
+		SeApp_AddFrameUpdate(&World_FrameUpdate, 0);
+	}
+	else
+	{
+		// needs a slower tick (60 Hz), as the original had it: SART_HUDFRAME=0, the display frames' reference
 		SeTickRate::TickPart part(SeTickRate::kPart_Held, fastDt);
 		if (part.m_runs != 0)
 		{
-			const float dt = part.m_dt;
-			if (SeTickRate::g_hudPerFrame != 0)
-			{
-				// (the HUD at the display frames: World_FrameUpdate)
-				if (g_World_frameWorld != this)
-				{
-					g_World_frameWorld = this;
-					g_World_hudClock.Reset();
-				}
-				g_World_hudClock.Tick(dt);
-				g_World_hudUpdate = SeTickRate::g_slowUpdates;
-				SeApp_AddFrameUpdate(&World_FrameUpdate, 0);
-			}
-			else
-			{
-				m_pHUDManager->Update(dt);
-			}
+			m_pHUDManager->Update(part.m_dt);
 		}
 	}
 	m_pAudioManager->Update(fastDt);

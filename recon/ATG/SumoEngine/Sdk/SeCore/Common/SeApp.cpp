@@ -1923,16 +1923,16 @@ namespace
 		SeTickRate::g_statCamSnaps = 0;
 		SeTickRate::g_statCamSnapFlags = 0;
 		SeTickRate::g_statCamCuts = 0;
-		// "# hud <time> <moved> <turned> <scaled> <animated> <compared> <still>": HUD markers and animations at the frame's
-		// time, summed over this second's frames; moving markers drawn in two frames running, and those not moved between
-		fprintf(test.m_pLog, "# hud %.3f %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statHudMoved, SeTickRate::g_statHudTurned,
-			SeTickRate::g_statHudScaled, SeTickRate::g_statHudAnimated, SeTickRate::g_statHudCompared, SeTickRate::g_statHudStill);
+		// "# hud <time> <animated> <compared> <still>": the HUD's and menus' animations stepped at the display frames, summed
+		// over this second's; name tags drawn moving in the frames before, and those not moved since the last
+		fprintf(test.m_pLog, "# hud %.3f %u %u %u\n", elapsed, SeTickRate::g_statHudAnimated, SeTickRate::g_statHudCompared, SeTickRate::g_statHudStill);
 		SeTickRate::g_statHudCompared = 0;
 		SeTickRate::g_statHudStill = 0;
-		// "# hudframe <time> <frames that updated the HUD> <HUD updates>": the draw group, this second
-		fprintf(test.m_pLog, "# hudframe %.3f %u %u\n", elapsed, SeTickRate::g_statHudFrames, SeTickRate::g_statHudUpdates);
+		// "# hudframe <time> <frames that updated the HUD> <points on a blended node> <points on another>", this second
+		fprintf(test.m_pLog, "# hudframe %.3f %u %u %u\n", elapsed, SeTickRate::g_statHudFrames, SeTickRate::g_statHudPoints[0], SeTickRate::g_statHudPoints[1]);
 		SeTickRate::g_statHudFrames = 0;
-		SeTickRate::g_statHudUpdates = 0;
+		SeTickRate::g_statHudPoints[0] = 0;
+		SeTickRate::g_statHudPoints[1] = 0;
 		// "# svcsteps <time> <steps, 60 Hz updates: kStepService_* in turn>": the racer services of the input group,
 		// this second
 		fprintf(test.m_pLog, "# svcsteps %.3f", elapsed);
@@ -1996,9 +1996,6 @@ namespace
 			SeTickRate::g_statHudJerkSamples[i] = 0;
 			SeTickRate::g_statHudJerk[i] = 0.0f;
 		}
-		SeTickRate::g_statHudMoved = 0;
-		SeTickRate::g_statHudTurned = 0;
-		SeTickRate::g_statHudScaled = 0;
 		SeTickRate::g_statHudAnimated = 0;
 		// "# water <time> <views> <shifted> <bodies>": water views drawn, those moved back to the frame's time, and the
 		// level's water simulations

@@ -14,7 +14,6 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "VehicleAudioTweaks.h"
 #include <math.h>
-#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include "GenHashTable_TextHashes.h"
 
 namespace
@@ -225,9 +224,6 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 	ToolSceneManager()->SetOverrideType(g_HUDObjectNames[HUD::HUD_OBJ_VEHICLE_LOCK_ON].m_hashes[m_viewColumn],
 		static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation | OverrideType_Scale | OverrideType_Alpha));
 	SumoTool_ShowBesideArea(g_HUDObjectNames[HUD::HUD_OBJ_VEHICLE_LOCK_ON].m_hashes[m_viewColumn]);  // not in the original
-	// not in the original: the ring drawn at the frame's time (ST_FramePositions.h)
-	SumoToolFrame_Track(g_HUDObjectNames[HUD::HUD_OBJ_VEHICLE_LOCK_ON].m_hashes[m_viewColumn],
-		SumoToolFrame_Position | SumoToolFrame_Rotation | SumoToolFrame_Scale);
 
 	const int pieces[2] = { 524, 522 };
 	for (unsigned int i = 0; i < 2; ++i)
@@ -269,9 +265,6 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 		iconState->m_rotation = -reticleState->m_rotation;
 		ToolSceneManager()->SetOverrideType(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_EXCLAMATION].m_hashes[m_viewColumn],
 			static_cast<OverrideType>(OverrideType_Rotation | OverrideType_Scale));
-		// not in the original: kept upright against the ring at the frame's time
-		SumoToolFrame_Track(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_EXCLAMATION].m_hashes[m_viewColumn],
-			SumoToolFrame_Rotation | SumoToolFrame_Scale);
 	}
 	if (icon == 0)
 	{
@@ -391,7 +384,6 @@ void HUD::HUDObject_IncomingMarker::SetParams(const HUD::WarningIndicatorParams&
 				icon->m_scaleY = params.m_iconScale;
 				const unsigned int iconObject = g_HUDObjectNames[m_icon].m_hashes[m_view];
 				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetOverrideType(iconObject, static_cast<OverrideType>(OverrideType_Rotation | OverrideType_Scale));
-				SumoToolFrame_Track(iconObject, SumoToolFrame_Rotation | SumoToolFrame_Scale);  // not in the original
 			}
 			if (params.m_droplet != 0)
 			{
@@ -420,8 +412,6 @@ void HUD::HUDObject_IncomingMarker::SetParams(const HUD::WarningIndicatorParams&
 			scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			overrideType = 0x18E;
 			SumoTool_ShowBesideArea(object);  // not in the original
-			// not in the original: the marker drawn at the frame's time (ST_FramePositions.h)
-			SumoToolFrame_Track(object, SumoToolFrame_Position | SumoToolFrame_Rotation | SumoToolFrame_Scale);
 		}
 		else
 		{

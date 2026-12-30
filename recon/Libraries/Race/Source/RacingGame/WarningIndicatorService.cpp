@@ -27,6 +27,8 @@
 #include "SeRender/Common/SeWindow.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
+#include "SeRender/Common/SeEntity.h"
 #include <string.h>
 #include <math.h>
 #include <algorithm>
@@ -301,7 +303,16 @@ void WarningIndicatorService::UpdateScreenPos(float dt, HUD::WarningIndicatorPar
 	RacerMarkers::RacerMarkerService::SmoothAndClampPositions(dt, params);
 }
 
+// (not in the original: in the draw group the markers are placed at each display frame instead: RacerMarkers_FrameUpdate)
 void WarningIndicatorService::UpdateService(float dt)
+{
+	if (SeTickRate::g_hudPerFrame == 0)
+	{
+		PlaceMarkers(dt);
+	}
+}
+
+void WarningIndicatorService::PlaceMarkers(float dt)
 {
 	using namespace SlSimdMath;
 	m_incomingLockOn = 0;
@@ -316,7 +327,7 @@ void WarningIndicatorService::UpdateService(float dt)
 	}
 	const SePtr<SeInstanceCameraNode> camera = viewport->m_pCamera;
 	const SlVec centre = SlVec(*m_pOwner->GetTrackUp()) * SplatX(SlVec(SimdFloat(0.5f)))
-		+ SlVec(static_cast<SeInstanceTransformNode*>(m_pOwner->GetNode().Get())->m_local.row[3]);
+		+ SlVec(RacerMarkers_DrawnPosition(m_pOwner, static_cast<SeInstanceTransformNode*>(m_pOwner->GetNode().Get())->m_local.row[3]));
 	const SlMatrix4& viewProjection = camera->m_View_Projection;
 	SlVector4 clip;
 	(SplatY(centre) * SlVec(viewProjection.row[1]) + SplatX(centre) * SlVec(viewProjection.row[0])
@@ -358,7 +369,9 @@ void WarningIndicatorService::UpdateService(float dt)
 			continue;
 		}
 		const SlVec height = SlVec::Splat(m_pSetup->m_mFHeightOffset);
-		const SlVec weaponPosition(m_incoming[i]->m_position);
+		// (not in the original: at a display frame, where the frame draws the weapon)
+		const SlVec weaponPosition(SeTickRate::g_inFrameUpdate != 0 ?
+			SeInstanceEntityNode::DrawnPoint(m_incoming[i]->m_sceneNodes[0].Get(), m_incoming[i]->m_position) : m_incoming[i]->m_position);
 		SlVector4 position;
 		(height * SlVec(*m_pOwner->GetTrackUp()) + weaponPosition).Store(position);
 		UpdateScreenPos(dt, *marker, viewport->m_pCamera.Get(), position, m_pOwner, centreX, centreY);

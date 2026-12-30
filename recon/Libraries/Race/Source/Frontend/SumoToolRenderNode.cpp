@@ -66,7 +66,7 @@ void SumoToolRenderNode::OnRender()
 		SiffRenderer::BeginFrame(0, false);
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->m_node.Get()->RenderFader(eFaderOptions_Under2D);
 
-		SumoToolFrame_BeginDraw();  // not in the original: the animations at the frame's time, as the HUD node's
+		SumoToolFrame_BeginDraw();  // not in the original (ST_FramePositions.h)
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderList(m_renderListId, true, true);
 
 		if (m_list != 0)

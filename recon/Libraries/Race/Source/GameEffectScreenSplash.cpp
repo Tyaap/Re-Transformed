@@ -799,18 +799,15 @@ static void ScreenSplash_LavaValues(const ScreenSplashDefNode* definition, float
 	values[3] = scroll;
 }
 
-// Not in the original: the splash is in the draw group: its update, at every tick, only notes that it runs and how much
-// of its own time a tick is; each display frame moves it on to the time the frame shows (ScreenSplash_FrameUpdate).
+// Not in the original: the splash is in the draw group: its update, at every tick, only moves its clocks on (the tick's
+// time and the node's own); each display frame moves it on to the time the frame shows (ScreenSplash_FrameUpdate).
 namespace
 {
 	struct ScreenSplashFrame
 	{
 		ScreenSplashSgNode* m_pNode;
-		unsigned int m_tick;  // the last tick that updated it (SeTickRate::g_simTick)
-		float m_localStep;  // the node's own time in that tick
-		// the time last shown: m_shownAlpha of the way through tick m_shownTick
-		unsigned int m_shownTick;
-		float m_shownAlpha;
+		SeTickRate::FrameClock m_seconds;
+		SeTickRate::FrameClock m_localSeconds;
 	};
 	std::vector<ScreenSplashFrame> g_ScreenSplash_frames;
 
@@ -832,22 +829,14 @@ namespace
 		{
 			return;
 		}
-		for (size_t i = 0; i < g_ScreenSplash_frames.size(); )
+		for (size_t i = 0; i < g_ScreenSplash_frames.size(); ++i)
 		{
 			ScreenSplashFrame& frame = g_ScreenSplash_frames[i];
-			if (frame.m_tick != SeTickRate::g_frameTick)
+			if (frame.m_seconds.InFrame())
 			{
-				// (not updated in the newest tick: it stands)
-				g_ScreenSplash_frames.erase(g_ScreenSplash_frames.begin() + i);
-				continue;
+				const float seconds = frame.m_seconds.Frame();
+				frame.m_pNode->Step(seconds, frame.m_localSeconds.Frame());
 			}
-			float ticks = static_cast<float>(static_cast<int>(SeTickRate::g_frameTick - frame.m_shownTick)) +
-				SeTickRate::g_frameAlpha - frame.m_shownAlpha;
-			ticks = ticks < 0.0f ? 0.0f : ticks;
-			frame.m_shownTick = SeTickRate::g_frameTick;
-			frame.m_shownAlpha = SeTickRate::g_frameAlpha;
-			frame.m_pNode->Step(ticks * SeTickRate::Dt(), ticks * frame.m_localStep);
-			++i;
 		}
 	}
 }
@@ -872,33 +861,26 @@ void ScreenSplashSgNode::OnUpdate()
 		Step(SeTickRate::Dt(), dt);
 		return;
 	}
-	const unsigned int tick = SeTickRate::g_simTick;
 	ScreenSplashFrame* frame = 0;
-	for (size_t i = 0; i < g_ScreenSplash_frames.size(); ++i)
+	for (size_t i = 0; i < g_ScreenSplash_frames.size() && frame == 0; ++i)
 	{
-		if (g_ScreenSplash_frames[i].m_pNode == this)
-		{
-			frame = &g_ScreenSplash_frames[i];
-			break;
-		}
+		frame = g_ScreenSplash_frames[i].m_pNode == this ? &g_ScreenSplash_frames[i] : 0;
 	}
-	if (frame == 0)
+	const bool added = frame == 0;
+	if (added)
 	{
-		ScreenSplashFrame added = {};
-		added.m_pNode = this;
-		added.m_tick = tick - 2;
-		g_ScreenSplash_frames.push_back(added);
+		g_ScreenSplash_frames.push_back(ScreenSplashFrame());
 		frame = &g_ScreenSplash_frames.back();
+		frame->m_pNode = this;
 		SeApp_AddFrameUpdate(&ScreenSplash_FrameUpdate, 4);
 	}
-	if (tick - frame->m_tick > 1)
+	if (added || !frame->m_seconds.Runs())
 	{
-		// (new, or it stood: from this tick's start)
-		frame->m_shownTick = tick;
-		frame->m_shownAlpha = 0.0f;
+		frame->m_seconds.Reset();
+		frame->m_localSeconds.Reset();
 	}
-	frame->m_tick = tick;
-	frame->m_localStep = dt;
+	frame->m_seconds.Tick(SeTickRate::Dt());
+	frame->m_localSeconds.Tick(dt);
 }
 
 // Not in the original (the body of its update, which moved the splash by an update's amounts): moved on by a time, and

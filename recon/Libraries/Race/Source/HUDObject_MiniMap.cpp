@@ -18,7 +18,6 @@
 #include "SlMaths/Common/SlVector4.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "VehicleAudioTweaks.h"
-#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
@@ -39,7 +38,7 @@ namespace
 static float clipRadiusScale = 1.0f;  // 0x00B7849C
 
 // not in the original: in the draw group (SeTickRate::g_hudPerFrame) the icons are placed at each display frame
-// through the map's view as the frame draws it (MiniMapInstance.cpp), not moved along their 60 Hz screen velocity
+// through the map's view as the frame draws it (MiniMapInstance.cpp)
 bool MiniMap_FrameViewMatrix(SlSimdMath::SlMatrix4& view);
 namespace
 {
@@ -302,12 +301,6 @@ namespace HUD
 			{
 				const float alpha = item.m_alpha * item.m_opacity;
 				OverrideKeyframe(static_cast<HUD::ObjectID>(item.m_type), screen, item.m_depth, item.m_scale, alpha, item.m_rotation);
-				// not in the original: the icon is drawn at the frame's time, with the map (ST_FramePositions.h; placed at
-				// each display frame in the draw group)
-				if (SeTickRate::g_inFrameUpdate == 0)
-				{
-					SumoToolFrame_Track(g_HUDObjectNames[item.m_type].m_hashes[m_viewColumn], SumoToolFrame_Position | SumoToolFrame_Rotation);
-				}
 				const unsigned int texture = item.m_icon;
 				object = g_HUDObjectNames[item.m_type].m_hashes[m_viewColumn];
 				ToolSceneManager()->SetNewTexture(object, texture);

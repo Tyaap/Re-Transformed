@@ -113,9 +113,16 @@ public:
 	// the followers' nodes for this display frame (after every blend, SeWindowManager_InterpolateRenderFrame)
 	static void SendJointFollowers(unsigned int tick, float alpha);
 	static void ForgetInterpolation(SeInstanceEntityNode* node);
+	// Not in the original: a world point that moves with node, where the display frame being built draws it (as it is, for
+	// a node that is neither an entity nor given to TrackDrawn). Main thread, while the draw group runs.
+	static SlSimdMath::SlVector4 DrawnPoint(SeNodeBase* node, const SlSimdMath::SlVector4& point);
+	// Not in the original: a node that is no entity itself (a racer's, over its models) moved to world in this tick:
+	// DrawnPoint has it where the frame draws the entities under it. ForgetDrawn before it goes away.
+	static void TrackDrawn(SeNodeBase* node, const SlSimdMath::SlMatrix4& world);
+	static void ForgetDrawn(SeNodeBase* node);
 	// Not in the original: the colour changes made in the last 60 Hz update under a ColourMotion sent again each
 	// display frame, moved on toward their target by the frame's offset from the tick (seconds,
-	// SeTickRate::g_frameOffset), after the tick's own
+	// negative when behind it), after the tick's own
 	static void InterpolateColours(float offset);
 	// Not in the original: while one is alive, the colour changes made (SetColourMul / SetColourAdd) are fading,
 	// each channel toward target at rate (per second), so they are drawn at the frame's time. Other changes are

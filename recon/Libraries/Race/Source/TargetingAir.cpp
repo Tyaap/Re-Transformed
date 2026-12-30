@@ -3,6 +3,7 @@
 #include "Inventory.h"
 #include "Libraries/Race/Source/RacingGame/ViewportOverlayNode.h"
 #include "Racer.h"
+#include "Libraries/Race/Source/RacingGame/RacerMarkerService.h"
 #include "ServiceList.h"
 #include "World.h"
 #include "SlMaths/Common/SlVector4.h"
@@ -146,7 +147,7 @@ void TargetingAir::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
 		if (launcher != 0)
 		{
 			using namespace SlSimdMath;
-			const SlVector4 position = launcher->GetPosition(weapon_locator_position_Front);
+			const SlVector4 position = RacerMarkers_DrawnPosition(m_pRacer, launcher->GetPosition(weapon_locator_position_Front));
 			const SlVector4 direction = launcher->GetDirection(-1);
 			const float distance = 0.0f;
 			const SlVec aim = SlVec::Splat(distance) * SlVec(direction) + SlVec(position);
@@ -196,7 +197,7 @@ void TargetingAir::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
 			{
 				float x;
 				float y;
-				if (ProjectToWindow(window, racer->GetPhysPosition(), &x, &y) && left < x && x < right && top < y && y < bottom)
+				if (ProjectToWindow(window, RacerMarkers_DrawnPosition(racer), &x, &y) && left < x && x < right && top < y && y < bottom)
 				{
 					m_pTargetRacer = racer;
 				}

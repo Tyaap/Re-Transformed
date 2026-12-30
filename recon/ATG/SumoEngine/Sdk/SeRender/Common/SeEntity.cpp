@@ -997,6 +997,46 @@ void SeInstanceEntityNode::InterpolateRenderFrame(unsigned int tick, float alpha
 	SeTickRate::g_statTrackedNodes = g_SeEntity_Interpolation.Count();
 }
 
+namespace
+{
+	SeInterpolation::Set g_SeEntity_DrawnNodes;  // TrackDrawn's (never emitted)
+}
+
+void SeInstanceEntityNode::TrackDrawn(SeNodeBase* node, const SlSimdMath::SlMatrix4& world)
+{
+	g_SeEntity_DrawnNodes.Record(node, &world.row[0].X(), SeTickRate::g_simTick);
+}
+
+void SeInstanceEntityNode::ForgetDrawn(SeNodeBase* node)
+{
+	g_SeEntity_DrawnNodes.Remove(node);
+}
+
+SlSimdMath::SlVector4 SeInstanceEntityNode::DrawnPoint(SeNodeBase* node, const SlSimdMath::SlVector4& point)
+{
+	if (node == 0)
+	{
+		return point;
+	}
+	float drawn[16];
+	float newest[16];
+	float change[16];
+	const bool entity = node->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) != 0;
+	const SeInterpolation::Set& nodes = entity ? g_SeEntity_Interpolation : g_SeEntity_DrawnNodes;
+	const void* const key = entity ? static_cast<const void*>(static_cast<SeInstanceEntityNode*>(node)) : node;
+	if (!nodes.WorldAt(key, SeTickRate::g_frameTick, SeTickRate::g_frameAlpha, drawn, newest) || !SeEntity_InverseAffine(change, newest))
+	{
+		++SeTickRate::g_statHudPoints[1];
+		return point;
+	}
+	++SeTickRate::g_statHudPoints[0];
+	SeEntity_Multiply(change, change, drawn);
+	return SlSimdMath::SlVector4(
+		point.X() * change[0] + point.Y() * change[4] + point.Z() * change[8] + change[12],
+		point.X() * change[1] + point.Y() * change[5] + point.Z() * change[9] + change[13],
+		point.X() * change[2] + point.Y() * change[6] + point.Z() * change[10] + change[14], point.W());
+}
+
 void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)
 {
 	const SeInterpolation::TableGuard guard;
@@ -1066,9 +1106,10 @@ SeInstanceEntityNode::ColourMotion::~ColourMotion()
 	g_SeEntity_ColourMotion = m_outer;
 }
 
-// any graph node: a no-op unless it is an entity that moved (SeWindowManager_SnapTree)
+// any graph node: a no-op unless it is an entity that moved, or a TrackDrawn node (SeWindowManager_SnapTree)
 void SeEntity_SnapInterpolationKey(void* key)
 {
+	g_SeEntity_DrawnNodes.Snap(key, SeTickRate::g_simTick);
 	SeTickRate::g_statSnapNodes += g_SeEntity_Interpolation.Snap(key, SeTickRate::g_simTick);
 }
 

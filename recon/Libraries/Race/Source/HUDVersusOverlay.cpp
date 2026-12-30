@@ -279,7 +279,7 @@ namespace HUD
 			return;
 		}
 		SiffRenderer::BeginFrame(0, false);
-		SumoToolFrame_BeginDraw();  // not in the original: the overlay's animations at the frame's time, as the HUD's
+		SumoToolFrame_BeginDraw();  // not in the original (ST_FramePositions.h)
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderList(m_renderList, true, true);
 		SumoToolFrame_EndDraw();
 	}

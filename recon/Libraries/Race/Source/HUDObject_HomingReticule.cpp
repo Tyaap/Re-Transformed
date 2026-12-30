@@ -14,7 +14,6 @@
 #include "HUDObject.h"
 #include "WeaponFx.h"
 #include "GenHashTable_HUDHashes.h"
-#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 
 float g_HUDScreenOffsetX;  // 0x00BD4FB0
 float g_HUDScreenOffsetY;  // 0x00BD4FAC
@@ -102,7 +101,6 @@ namespace HUD
 		object = g_HUDObjectNames[m_reticuleObjectID].m_hashes[m_viewColumn];
 		ToolSceneManager()->SetOverrideType(object, OverrideType_Position);
 		SumoTool_ShowBesideArea(object);  // not in the original
-		SumoToolFrame_Track(object);  // not in the original: drawn at the frame's time (ST_FramePositions.h)
 	}
 
 	// the position (box and range) is taken, the target locked, the reticule scaled to it

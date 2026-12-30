@@ -16,6 +16,7 @@ public:
 	virtual void InitialiseService(); // 0x00897840
 	virtual void SetServiceObject(void*); // 0x00609E60
 	virtual void UpdateService(float); // 0x00898260
+	void PlaceMarkers(float dt);  // not in the original: UpdateService's work
 
 	void Reset();  // 0x008977A0
 	HUD::WarningIndicatorParams* GetFreeMarker(WeaponObject*, Racer*);  // 0x00897860

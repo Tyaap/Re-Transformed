@@ -440,6 +440,22 @@ namespace SeInterpolation
 			--m_live;
 		}
 
+		// the node's world on that display frame as Emit gives it to the renderer, and the newest one; false when the
+		// table does not hold the node (it is drawn where it is)
+		bool WorldAt(const void* key, unsigned int tick, float alpha, float* world, float* newest) const
+		{
+			const TableGuard guard;
+			const unsigned int index = Find(key);
+			if (index == kNone)
+			{
+				return false;
+			}
+			const Entry& entry = m_pEntries[index];
+			memcpy(newest, entry.m_curr, sizeof(entry.m_curr));
+			BlendWorld(entry.m_prev, entry.m_curr, tick - entry.m_tick < entry.m_span ? Fraction(entry, tick, alpha) : 1.0f, world, true);
+			return true;
+		}
+
 		// one display frame, 'alpha' of the way from tick 'tick - 1' to tick 'tick': the matrices the renderer needs
 		void Emit(unsigned int tick, float alpha, Sink sink, void* context)
 		{
@@ -468,17 +484,7 @@ namespace SeInterpolation
 				{
 					continue;
 				}
-				// alpha of the way from tick - 1 to tick; a blend spanning several ticks began at the tick it was recorded
-				float fraction = alpha;
-				if (entry.m_span > 1)
-				{
-					fraction = (static_cast<float>(tick - entry.m_tick) + alpha) / static_cast<float>(entry.m_span);
-					if (fraction > 1.0f)
-					{
-						fraction = 1.0f;
-					}
-				}
-				if (BlendWorld(entry.m_prev, entry.m_curr, fraction, world, true) == BlendResult_Blended)
+				if (BlendWorld(entry.m_prev, entry.m_curr, Fraction(entry, tick, alpha), world, true) == BlendResult_Blended)
 				{
 					sink(entry.m_key, world, context);
 					entry.m_renderBlended = 1;
@@ -548,6 +554,17 @@ namespace SeInterpolation
 			unsigned int m_index;
 			unsigned int m_generation;
 		};
+
+		// alpha of the way from tick - 1 to tick; a blend spanning several ticks began at the tick it was recorded
+		static float Fraction(const Entry& entry, unsigned int tick, float alpha)
+		{
+			if (entry.m_span <= 1)
+			{
+				return alpha;
+			}
+			const float fraction = (static_cast<float>(tick - entry.m_tick) + alpha) / static_cast<float>(entry.m_span);
+			return fraction > 1.0f ? 1.0f : fraction;
+		}
 
 		void Advance(unsigned int tick)
 		{

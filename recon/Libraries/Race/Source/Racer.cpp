@@ -187,6 +187,7 @@
 #include "Libraries/SumoNet/SumoNet/SumoNetFloatCompress.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "Libraries/Race/Source/RacingGame/AnimationProcNode.h"
+#include "Libraries/Race/Source/RacingGame/RacerMarkerService.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "VehicleAudioTweaks.h"
@@ -5669,8 +5670,8 @@ ControlScheme* Racer::GetControlScheme() const
 // with the screen position in 0..1000, the racer and whether a target is locked; message 0x21 hides it). With the
 // air machine gun (type 7) the crosshair follows the machine gun's aim point and locks when the aimed-at racer projects
 // within 0.025 of it; with tilt or touch controls the crosshair sits the racer record's distance ahead of the plane.
-// Points behind the camera hide it. The step argument is unused (the clock's step is used).
-void Racer::UpdatePlaneCrosshair(float)
+// Points behind the camera hide it. (dt: the clock's step at a tick, the time since the last at a display frame)
+void Racer::UpdatePlaneCrosshair(float dt)
 {
 	const int control = m_control;
 	if (control == EControlType_AI || control == EControlType_RemoteAI || control == EControlType_Remote || m_view == kNoView)
@@ -5694,8 +5695,8 @@ void Racer::UpdatePlaneCrosshair(float)
 			{
 				Racer* target = 0;
 				SlSimdMath::SlVector4 aim;
-				WeaponObject_MachineGun::GetWeaponTargetPosition(this, aim, m_targetDistance, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime, target);
-				aim = SlSimdMath::TransformPoint(SlSimdMath::SlVec(aim), viewport->m_pCamera->m_View_Projection);
+				WeaponObject_MachineGun::GetWeaponTargetPosition(this, aim, m_targetDistance, dt, target);
+				aim = SlSimdMath::TransformPoint(SlSimdMath::SlVec(RacerMarkers_DrawnPosition(this, aim)), viewport->m_pCamera->m_View_Projection);
 				const SlSimdMath::SlVector4& screen = aim;
 				const float x = screen.X() / screen.W();
 				const float y = screen.Y() / screen.W();
@@ -5704,7 +5705,7 @@ void Racer::UpdatePlaneCrosshair(float)
 					int locked = 0;
 					if (target != 0)
 					{
-						const SlSimdMath::SlVector4 projected = SlSimdMath::TransformPoint(SlSimdMath::SlVec(target->GetPhysPosition()), viewport->m_pCamera->m_View_Projection);
+						const SlSimdMath::SlVector4 projected = SlSimdMath::TransformPoint(SlSimdMath::SlVec(RacerMarkers_DrawnPosition(target)), viewport->m_pCamera->m_View_Projection);
 						const SlSimdMath::SlVector4& other = projected;
 						if (other.Z() > 0.0f)
 						{
@@ -5735,7 +5736,7 @@ void Racer::UpdatePlaneCrosshair(float)
 			{
 				const SlSimdMath::SlVec distance = SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_load_ss(&data.m_crosshairDistance)));
 				const SlSimdMath::SlVec scaled = SlSimdMath::SlVec(GetPhysicsBody()->m_shapeTransform.row[2]) * distance;
-				const SlSimdMath::SlVector4 projected = SlSimdMath::TransformPoint(scaled + GetPhysicsBody()->m_shapeTransform.row[3], viewport->m_pCamera->m_View_Projection);
+				const SlSimdMath::SlVector4 projected = SlSimdMath::TransformPoint(SlSimdMath::SlVec(RacerMarkers_DrawnPosition(this, SlSimdMath::SlVector4(scaled + SlSimdMath::SlVec(GetPhysicsBody()->m_shapeTransform.row[3])))), viewport->m_pCamera->m_View_Projection);
 				const SlSimdMath::SlVector4& screen = projected;
 				if (screen.Z() > 0.0f)
 				{
@@ -5769,6 +5770,7 @@ Racer::~Racer()
 		m_models[static_cast<int>(i)].Destroy();
 	}
 	m_pNode->RemoveFromGraph(1);
+	SeInstanceEntityNode::ForgetDrawn(m_pNode.Get());  // not in the original
 	delete m_pRacerStats;
 	m_pRacerStats = 0;
 	delete m_pGameCamera;
@@ -6290,7 +6292,11 @@ void Racer::Update(float fastDt)
 	HandleRespotEvent(-1, 3, 0);
 	UpdateRacerServices(dt);
 	UpdateAirborneStatus(dt);
-	UpdatePlaneCrosshair(dt);
+	if (SeTickRate::g_hudPerFrame == 0)
+	{
+		// (not in the original: in the draw group at each display frame instead: RacerMarkers_FrameUpdate)
+		UpdatePlaneCrosshair(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
+	}
 	m_pJumpAssist->Update(dt);
 
 	const int model = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;

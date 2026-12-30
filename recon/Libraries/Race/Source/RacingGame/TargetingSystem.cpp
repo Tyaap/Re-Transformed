@@ -12,6 +12,7 @@
 #include "SeRender/Common/SeWindow.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "TargetingSystem.h"
+#include "RacerMarkerService.h"
 #include "WeaponLauncherManager.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "WeaponTargetLocator.h"
@@ -191,14 +192,14 @@ int TargetingSystem::GetTargetBox(SeWindowNode* window, Racer* racer, SlSimdMath
 		SlVector4 from;
 		SlVector4 to;
 		SlVec(SlVec(window->m_pCamera->m_world.row[3]).m).Store(from);
-		SlVec(SlVec(racer->GetPhysPosition()).m).Store(to);
+		SlVec(SlVec(RacerMarkers_DrawnPosition(racer)).m).Store(to);
 		if (IsBlockedBetween(from, to, distance) == 1)
 		{
 			m_boxVisible = 0;
 			return false;
 		}
 		const SlAABB_CE& bounds = racer->GetPhysicsBody()->m_pShape->m_aabb;
-		SlVec(SlVec(bounds.m_centre).m).Store(box.m_centre);
+		SlVec(SlVec(RacerMarkers_DrawnPosition(racer, bounds.m_centre)).m).Store(box.m_centre);
 		SlVec(SlVec(bounds.m_extent).m).Store(box.m_extent);
 	}
 	return ProjectBoxToWindow(window, box, minOut, maxOut);

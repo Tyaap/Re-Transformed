@@ -47,6 +47,8 @@
 #include "WeaponObject_MachineGun.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
+#include "SeCore/Common/SeTickRate.h"
+#include "RacerMarkerService.h"
 #include "WeaponType.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <string.h>
@@ -374,7 +376,7 @@ int SeInstanceViewportOverlayNode::OnCreateObjects()
 	return 1;
 }
 
-void SeInstanceViewportOverlayNode::SendMachineGunReticle(unsigned int view)
+void SeInstanceViewportOverlayNode::SendMachineGunReticle(unsigned int view, float dt)
 {
 	for (unsigned int i = 0; i <RaceHandler::kMaxRacers; ++i)
 	{
@@ -397,8 +399,8 @@ void SeInstanceViewportOverlayNode::SendMachineGunReticle(unsigned int view)
 				{
 					Racer* target = 0;
 					SlSimdMath::SlVector4 aim;
-					WeaponObject_MachineGun::GetWeaponTargetPosition(racer, aim, m_machineGunTracking[view], SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime, target);
-					aim = SlSimdMath::TransformPoint(SlSimdMath::SlVec(aim), window->m_pCamera->m_View_Projection);
+					WeaponObject_MachineGun::GetWeaponTargetPosition(racer, aim, m_machineGunTracking[view], dt, target);
+					aim = SlSimdMath::TransformPoint(SlSimdMath::SlVec(RacerMarkers_DrawnPosition(racer, aim)), window->m_pCamera->m_View_Projection);
 					const float x = aim.X() / aim.W();
 					const float y = aim.Y() / aim.W();
 					if (aim.Z() > 0.0f)
@@ -406,7 +408,7 @@ void SeInstanceViewportOverlayNode::SendMachineGunReticle(unsigned int view)
 						int locked = 0;
 						if (target != 0)
 						{
-							const SlSimdMath::SlVector4 projected = SlSimdMath::TransformPoint(SlSimdMath::SlVec(target->GetPhysPosition()), window->m_pCamera->m_View_Projection);
+							const SlSimdMath::SlVector4 projected = SlSimdMath::TransformPoint(SlSimdMath::SlVec(RacerMarkers_DrawnPosition(target)), window->m_pCamera->m_View_Projection);
 							if (projected.Z() > 0.0f)
 							{
 								const float targetX = projected.X() / projected.W();
@@ -512,7 +514,7 @@ static void ViewportOverlay_ToHud(const SeWindowNode* window, float* x, float* y
 	*y = SiffScreenFit::FromScreen(*y / 1000.0f, fit.m_y) * 1000.0f;
 }
 
-void SeInstanceViewportOverlayNode::SendHudMessages(unsigned int view)
+void SeInstanceViewportOverlayNode::SendHudMessages(unsigned int view, float dt)
 {
 	if (m_updateData[view].m_reticleActive != 0)
 	{
@@ -569,7 +571,7 @@ void SeInstanceViewportOverlayNode::SendHudMessages(unsigned int view)
 	{
 		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_HOMING_RETICULE_HIDE, view, 0, 0);
 	}
-	SendMachineGunReticle(view);
+	SendMachineGunReticle(view, dt);
 }
 
 void SeManagerViewportOverlay::OnPostOnRenderTraversal()
@@ -605,7 +607,16 @@ void SeManagerViewportOverlay::OnDeleteObjects()
 
 // Each frame the renderables fill their view's render data; the views with a window then tell the
 // HUD what to show: the air reticle, the target group, the targeting box and the machine gun's reticle.
+// (not in the original: in the draw group they do at each display frame instead: World_FrameUpdate)
 void SeInstanceViewportOverlayNode::OnPostUpdate()
+{
+	if (SeTickRate::g_hudPerFrame == 0)
+	{
+		PlaceReticules(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
+	}
+}
+
+void SeInstanceViewportOverlayNode::PlaceReticules(float dt)
 {
 	if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0)
 	{
@@ -625,7 +636,7 @@ void SeInstanceViewportOverlayNode::OnPostUpdate()
 	{
 		if (m_updateData[view].m_pWindow != 0)
 		{
-			SendHudMessages(view);
+			SendHudMessages(view, dt);
 		}
 	}
 }

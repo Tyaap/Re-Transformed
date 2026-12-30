@@ -27,6 +27,7 @@
 #include "RacerNavMarker.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "SeRender/Common/SeCamera.h"
+#include "SeRender/Common/SeEntity.h"
 #include "SeRender/Common/SeWindow.h"
 #include "WarningIndicatorService.h"
 #include "WeaponLauncherManager.h"
@@ -117,7 +118,7 @@ void RacerMarkers::RacerMarkerService::Reset()
 	memset(m_navTags, 0, sizeof(m_navTags));
 	m_resetHud = 1;
 	m_occlusionTick = 0;
-	m_frameUpdate = 0;
+	m_tick = 0;
 	m_suppressed = 0;
 	ResetSmoothMarkers();
 	m_canTarget[0] = 1;
@@ -176,9 +177,7 @@ void RacerMarkers::RacerMarkerService::UpdateService(float dt)
 		Update(dt);
 		return;
 	}
-	// (at every tick, the service updating at each: SeTickRate::UpdateEndStamp, so the frames between the ticks
-	// place the markers too)
-	m_frameUpdate = SeTickRate::UpdateEndStamp();
+	m_tick = SeTickRate::g_simTick;
 }
 
 // The sort order of the screen markers (racer markers, incoming weapons): by depth.
@@ -403,21 +402,12 @@ int RacerMarkers_IsInsideSafeArea(float x, float y)
 // Where a world position falls in the view: x and y in -1..1 and the rotation of the arrow pointing
 // at it. A position behind the camera is projected through a view turned upright around the viewer,
 // so that its marker still points the right way. Returns whether it is in front of the camera.
-// (not in the original: the camera's matrices given apart from its node, so a name tag can be projected again with the
-// camera as a display frame draws it: RacerMarkers_FrameShift)
-struct RacerMarkers_CameraView
+static int ConvertWorldPosToScreen(SeInstanceCameraNode* camera, const SlSimdMath::SlVector4& viewerPos, const SlSimdMath::SlVector4& worldPos, HUD::ScreenMarkerBase& marker, unsigned int clampToView, const SlSimdMath::SlVector4& up, unsigned int keepAbove)
 {
-	const SlSimdMath::SlMatrix4* m_world;
-	const SlSimdMath::SlMatrix4* m_view;
-	const SlSimdMath::SlMatrix4* m_projection;
-	const SlSimdMath::SlMatrix4* m_viewProjection;
-};
-
-static int ConvertWorldPosToScreen(const RacerMarkers_CameraView& camera, const SlSimdMath::SlVector4& viewerPos, const SlSimdMath::SlVector4& worldPos, HUD::ScreenMarkerBase& marker, unsigned int clampToView, const SlSimdMath::SlVector4& up, unsigned int keepAbove)
-{
+	SeTickRate::g_statHudExact += SeTickRate::g_inFrameUpdate;  // not in the original
 	using namespace SlSimdMath;
-	const SlVec cameraPos(camera.m_world->row[3]);
-	const SlVec forward(camera.m_world->row[2]);
+	const SlVec cameraPos(camera->m_world.row[3]);
+	const SlVec forward(camera->m_world.row[2]);
 	const float viewerAlong = Dot3(SlVec(viewerPos) - cameraPos, forward).X();
 	const float worldAlong = Dot3(SlVec(worldPos) - cameraPos, forward).X();
 	int between = 0;
@@ -431,14 +421,14 @@ static int ConvertWorldPosToScreen(const RacerMarkers_CameraView& camera, const 
 	const SlVec wy = SplatY(world);
 	const SlVec wz = SplatZ(world);
 	SlVector4 clip;
-	const SlMatrix4& viewProjection = *camera.m_viewProjection;
+	const SlMatrix4& viewProjection = camera->m_View_Projection;
 	((wy * viewProjection.row[1] + wx * viewProjection.row[0])
 		+ (wz * viewProjection.row[2] + SlVec(viewProjection.row[3]))).Store(clip);
 
 	if (0.0f >= clip.Z())
 	{
 		SlMatrix4 view;
-		const SlMatrix4& cameraView = *camera.m_view;
+		const SlMatrix4& cameraView = camera->m_View;
 		InverseAffine(view, SlMat(SlVec(cameraView.row[0]), SlVec(cameraView.row[1]), SlVec(cameraView.row[2]), SlVec(cameraView.row[3])));
 		const SlVec side = Cross3(SlVec(up), SlVec(view.row[2]));
 		SlVec a;
@@ -466,7 +456,7 @@ static int ConvertWorldPosToScreen(const RacerMarkers_CameraView& camera, const 
 		const SlVec newPos = b * offset + SlVec(viewerPos);
 		InverseAffine(view, SlMat(a, b, c, newPos));
 
-		const SlMatrix4& projection = *camera.m_projection;
+		const SlMatrix4& projection = camera->m_Projection;
 		const SlVec v0(view.row[0]);
 		const SlVec v1(view.row[1]);
 		const SlVec v2(view.row[2]);
@@ -546,64 +536,26 @@ static int ConvertWorldPosToScreen(const RacerMarkers_CameraView& camera, const 
 }
 
 // Not in the original: the markers placed at each display frame (the draw group: RacerMarkers_FrameUpdate). The
-// camera is the window's as the frame draws it (SeWindowManager_FrameCamera), and the racers are where the frame
-// draws them: their newest physics step's position moved back along their velocity by the time the frame is behind
-// it (as Track::FramePositions has them). The occlusion ray, one racer's a 60 Hz tick as the original cast it, is
-// cast on the first frame after each 60 Hz tick.
+// windows' cameras are as the frame draws them (SeWindowManager_UseFrameCameras), and so are the racers. The occlusion
+// ray, one racer's a 60 Hz tick as the original cast it, is cast on the first frame after each 60 Hz tick.
 namespace
 {
-	struct RacerMarkers_FrameView
-	{
-		const SeInstanceCameraNode* m_pCamera;  // the camera the frame's matrices stand for (0: none)
-		SlSimdMath::SlMatrix4 m_world;
-		SlSimdMath::SlMatrix4 m_view;
-		SlSimdMath::SlMatrix4 m_projection;
-		SlSimdMath::SlMatrix4 m_viewProjection;
-	};
-	RacerMarkers_FrameView g_RacerMarkers_frameView;
-	unsigned int g_RacerMarkers_inFrame = 0;    // 1 while RacerMarkers_FrameUpdate runs
 	unsigned int g_RacerMarkers_newTick = 1;    // 1 on the first frame after a 60 Hz tick (and outside the frames)
 	unsigned int g_RacerMarkers_frameUpdate = 0;
+}
 
-	// a position of the racer's moved to where the frame draws it (unmoved outside the frames, and for a ghost)
-	SlSimdMath::SlVector4 RacerMarkers_Drawn(const SlSimdMath::SlVector4& position, Racer* racer)
+SlSimdMath::SlVector4 RacerMarkers_DrawnPosition(Racer* racer, const SlSimdMath::SlVector4& point)
+{
+	if (SeTickRate::g_inFrameUpdate == 0 || racer == 0)
 	{
-		if ((g_RacerMarkers_inFrame == 0 && SeTickRate::g_inFrameUpdate == 0) || racer == 0 || racer->GetPhysicsBody() == 0)
-		{
-			return position;
-		}
-		float behind = (1.0f - SeTickRate::g_alpha) / static_cast<float>(SeTickRate::g_rate);
-		const float most = 1.0f / static_cast<float>(SeTickRate::kBaseRate);
-		behind = behind < 0.0f ? 0.0f : (behind > most ? most : behind);
-		const SlSimdMath::SlVector4 velocity(racer->GetLinVelocity());
-		return SlSimdMath::SlVector4(position.X() - velocity.X() * behind, position.Y() - velocity.Y() * behind,
-			position.Z() - velocity.Z() * behind, position.W());
+		return point;
 	}
-
-	// the camera's world matrix as the frame draws it, else the node's
-	const SlSimdMath::SlMatrix4& RacerMarkers_CameraWorld(const SeInstanceCameraNode* camera)
-	{
-		return (g_RacerMarkers_inFrame != 0 && camera == g_RacerMarkers_frameView.m_pCamera) ? g_RacerMarkers_frameView.m_world : camera->m_world;
-	}
+	return SeInstanceEntityNode::DrawnPoint(racer->GetNode().Get(), point);
 }
 
 SlSimdMath::SlVector4 RacerMarkers_DrawnPosition(Racer* racer)
 {
-	return RacerMarkers_Drawn(racer->GetPhysPosition(), racer);
-}
-
-// (at a display frame, through the camera as the frame draws it)
-static int ConvertWorldPosToScreen(SeInstanceCameraNode* camera, const SlSimdMath::SlVector4& viewerPos, const SlSimdMath::SlVector4& worldPos, HUD::ScreenMarkerBase& marker, unsigned int clampToView, const SlSimdMath::SlVector4& up, unsigned int keepAbove)
-{
-	const RacerMarkers_FrameView& frame = g_RacerMarkers_frameView;
-	if (g_RacerMarkers_inFrame != 0 && camera == frame.m_pCamera)
-	{
-		const RacerMarkers_CameraView view = { &frame.m_world, &frame.m_view, &frame.m_projection, &frame.m_viewProjection };
-		++SeTickRate::g_statHudExact;
-		return ConvertWorldPosToScreen(view, viewerPos, worldPos, marker, clampToView, up, keepAbove);
-	}
-	const RacerMarkers_CameraView view = { &camera->m_world, &camera->m_View, &camera->m_Projection, &camera->m_View_Projection };
-	return ConvertWorldPosToScreen(view, viewerPos, worldPos, marker, clampToView, up, keepAbove);
+	return RacerMarkers_DrawnPosition(racer, racer->GetPhysPosition());
 }
 
 void RacerMarkers_FrameUpdate(float dt)
@@ -614,7 +566,6 @@ void RacerMarkers_FrameUpdate(float dt)
 	}
 	g_RacerMarkers_newTick = g_RacerMarkers_frameUpdate != SeTickRate::g_slowUpdates ? 1u : 0u;
 	g_RacerMarkers_frameUpdate = SeTickRate::g_slowUpdates;
-	g_RacerMarkers_inFrame = 1;
 	for (int i = 0; i < RaceHandler::m_iNumCarsInRace; ++i)
 	{
 		Racer* const racer = RaceHandler::m_ppCar[i];
@@ -624,23 +575,20 @@ void RacerMarkers_FrameUpdate(float dt)
 		}
 		RacerMarkers::RacerMarkerService* const markers =
 			static_cast<RacerMarkers::RacerMarkerService*>(racer->m_services.GetService(ServiceHash_RACERMARKERSERVICE));
-		if (markers == 0 || markers->m_frameUpdate != SeTickRate::g_slowUpdates)
+		if (markers == 0 || markers->m_tick != SeTickRate::g_frameTick)
 		{
 			continue;
 		}
-		// the frame's camera of the racer's window (none: the camera node's, as the tick left it)
-		RacerMarkers_FrameView& frame = g_RacerMarkers_frameView;
-		frame.m_pCamera = 0;
-		const SePtr<SeGraphNode> viewport = RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer);
-		const SeWindowNode* const window = static_cast<const SeWindowNode*>(viewport.Get());
-		if (window != 0 && window->m_pCamera.Get() != 0 &&
-			SeWindowManager_FrameCamera(window, frame.m_world, frame.m_view, frame.m_projection, frame.m_viewProjection))
+		// (the incoming weapons first: the name tags read whether there are any)
+		WarningIndicatorService* const warning =
+			static_cast<WarningIndicatorService*>(racer->m_services.GetService(ServiceHash_WARNINGINDICATOR));
+		if (warning != 0)
 		{
-			frame.m_pCamera = window->m_pCamera.Get();
+			warning->PlaceMarkers(dt);
 		}
 		markers->Update(dt);
+		racer->UpdatePlaneCrosshair(dt);
 	}
-	g_RacerMarkers_inFrame = 0;
 	g_RacerMarkers_newTick = 1;
 }
 
@@ -650,7 +598,7 @@ void RacerMarkers_FrameUpdate(float dt)
 static float RacerMarkers_CalcEdgeFade(const SlSimdMath::SlVector4& worldPos, SeInstanceCameraNode* camera)
 {
 	using namespace SlSimdMath;
-	const SlMatrix4& cameraWorld = RacerMarkers_CameraWorld(camera);
+	const SlMatrix4& cameraWorld = camera->m_world;
 	const SlVec d = SlVec(worldPos) - SlVec(cameraWorld.row[3]);
 	const float halfV = camera->GetViewFov() * 0.5f;  // (the original: m_fov)
 	const float halfH = camera->m_aspect * halfV;
@@ -694,8 +642,8 @@ int RacerMarkers::RacerMarkerService::CalculateScreenPositions(float, HUD::Scree
 {
 	const SePtr<SeInstanceNode> node = racer->GetNode();
 	const unsigned int keepAbove = racer->m_driveMode != eDriveMode_Plane;
-	const SlSimdMath::SlVector4* const viewer = &static_cast<SeInstanceTransformNode*>(node.Get())->m_local.row[3];
-	return ConvertWorldPosToScreen(camera, *viewer, pos, marker, 0, *racer->GetTrackUp(), keepAbove);
+	const SlSimdMath::SlVector4 viewer = RacerMarkers_DrawnPosition(racer, static_cast<SeInstanceTransformNode*>(node.Get())->m_local.row[3]);
+	return ConvertWorldPosToScreen(camera, viewer, pos, marker, 0, *racer->GetTrackUp(), keepAbove);
 }
 
 // One racer's (or ghost's) name tag: its place on screen, its size by distance, what it shows.
@@ -706,11 +654,11 @@ void RacerMarkers::RacerMarkerService::UpdateNameTag(int index, float dt, const 
 	tag.m_numLockOns = lockOns;
 	// (not in the original: at a display frame, the target and the viewer where the frame draws them)
 	SlVector4 worldPos;
-	(SlVec::Splat(m_pSetup->m_targetOffset) * SlVec(*m_pRacer->GetTrackUp()) + SlVec(RacerMarkers_Drawn(matrix->row[3], target))).Store(worldPos);
+	(SlVec::Splat(m_pSetup->m_targetOffset) * SlVec(*m_pRacer->GetTrackUp()) + SlVec(RacerMarkers_DrawnPosition(target, matrix->row[3]))).Store(worldPos);
 	SlVector4 viewerPos;
 	{
 		const SePtr<SeInstanceNode> node = m_pRacer->GetNode();
-		viewerPos = RacerMarkers_Drawn(static_cast<SeInstanceTransformNode*>(node.Get())->m_local.row[3], m_pRacer);
+		viewerPos = RacerMarkers_DrawnPosition(m_pRacer, static_cast<SeInstanceTransformNode*>(node.Get())->m_local.row[3]);
 	}
 
 	SlVector4 rel;
@@ -995,7 +943,7 @@ void RacerMarkers::RacerMarkerService::UpdateNavMarkers(float dt, const SePtr<Se
 						const SePtr<SeInstanceNode> node = m_pRacer->GetNode();
 						SeInstanceCameraNode* const cameraNode = camera.Get();
 						const SlVector4* const up = m_pRacer->GetTrackUp();
-						ConvertWorldPosToScreen(cameraNode, RacerMarkers_Drawn(static_cast<SeInstanceTransformNode*>(node.Get())->m_local.row[3], m_pRacer), position, tag, nav->m_clampToView[i], *up, flag);
+						ConvertWorldPosToScreen(cameraNode, RacerMarkers_DrawnPosition(m_pRacer, static_cast<SeInstanceTransformNode*>(node.Get())->m_local.row[3]), position, tag, nav->m_clampToView[i], *up, flag);
 					}
 					UpdateSmoothPosition(dt, tag);
 					tag.m_x = tag.m_x * 0.5f + 0.5f;

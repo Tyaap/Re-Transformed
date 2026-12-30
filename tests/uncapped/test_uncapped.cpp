@@ -15,6 +15,8 @@ unsigned int SeTickRate::g_renderOnlyFrame = 0;
 float SeTickRate::g_renderDt = 1.0f / 60.0f;
 float SeTickRate::g_alpha = 0.0f;
 unsigned int SeTickRate::g_simTick = 0;
+unsigned int SeTickRate::g_frameTick = 0;
+float SeTickRate::g_frameAlpha = 1.0f;
 unsigned int SeTickRate::g_statBlendSends = 0;
 unsigned int SeTickRate::g_statTrackedNodes = 0;
 unsigned int SeTickRate::g_statRace = 0;
@@ -221,6 +223,48 @@ namespace
 			CHECK(Near(SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(data[i]), 1.0f / 60.0f), data[i] / 60.0f, 1e-6));
 		}
 		CHECK(SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(60.0f), 1.0f / 240.0f) > 0.9999f);
+	}
+
+	// the draw group's clock: at any frame rate the frames add up to the time they show, never going back
+	void TestFrameClock()
+	{
+		const unsigned int fps[] = { 30, 60, 144, 240, 1000 };
+		for (unsigned int i = 0; i < sizeof(fps) / sizeof(fps[0]); ++i)
+		{
+			SeTickRate::FrameClock clock;
+			SeTickRate::g_simTick = 101;  // (reset in the first tick that moves it on)
+			clock.Reset();
+			SeTickRate::g_simTick = 100;
+			const float step = 1.0f / 240.0f;
+			double shown = 0.0;
+			for (unsigned int f = 1; f <= 2 * fps[i]; ++f)
+			{
+				// the ticks up to the frame's time, the last at it or past it
+				const double ticks = 240.0 * f / fps[i];
+				while (static_cast<double>(SeTickRate::g_simTick - 100) < ticks - 1e-6)
+				{
+					++SeTickRate::g_simTick;
+					CHECK(clock.Runs());
+					clock.Tick(step);
+				}
+				SeTickRate::g_frameTick = SeTickRate::g_simTick;
+				SeTickRate::g_frameAlpha = static_cast<float>(ticks - static_cast<double>(SeTickRate::g_simTick - 101));
+				CHECK(clock.InFrame());
+				const float dt = clock.Frame();
+				CHECK(Near(dt, 1.0f / fps[i], 1e-5));
+				shown += dt;
+				CHECK(clock.Frame() == 0.0f);
+			}
+			CHECK(Near(static_cast<float>(shown), 2.0f, 1e-4));
+			// its owner did not update in this tick: the frames leave it; after two it starts again
+			SeTickRate::g_frameTick = ++SeTickRate::g_simTick;
+			CHECK(!clock.InFrame() && clock.Runs());
+			++SeTickRate::g_simTick;
+			CHECK(!clock.Runs());
+		}
+		SeTickRate::g_simTick = 0;
+		SeTickRate::g_frameTick = 0;
+		SeTickRate::g_frameAlpha = 1.0f;
 	}
 
 	// ---------------------------------------------------------------- ScreenSplashWaterStep
@@ -664,6 +708,11 @@ namespace
 		set.Record(key, b, 2);
 		set.Emit(2, 0.25f, &RecordSink, &sent);
 		CHECK(sent.m_count == 1 && sent.m_lastKey == key && Near(sent.m_last[12], 0.25f, 1e-6));
+		// (WorldAt: the same world, asked for)
+		float shown[16], newest[16];
+		CHECK(set.WorldAt(key, 2, 0.25f, shown, newest) && SameMatrix(shown, sent.m_last) && SameMatrix(newest, b));
+		CHECK(set.WorldAt(key, 3, 0.25f, shown, newest) && SameMatrix(shown, b));
+		CHECK(!set.WorldAt(&set, 2, 0.25f, shown, newest));
 		set.Emit(2, 0.75f, &RecordSink, &sent);
 		CHECK(sent.m_count == 2 && Near(sent.m_last[12], 0.75f, 1e-6));
 		// still in tick 3: its final matrix once, then nothing
@@ -880,6 +929,7 @@ int main()
 	TestBaseTickService();
 	TestToneMapAdaptation();
 	TestRatesPerSecond();
+	TestFrameClock();
 	TestScreenSplash();
 	TestSchedulerRates();
 	TestSchedulerSlowDisplay();

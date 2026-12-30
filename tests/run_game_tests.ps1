@@ -96,8 +96,8 @@ $modeTable = @{
     "uncapped240" = @{ SART_FRAMECAP = "240"; SART_VSYNC = "0" }
     "uncapped30"  = @{ SART_FRAMECAP = "30"; SART_VSYNC = "0" }
     "uncapped5"   = @{ SART_FRAMECAP = "5"; SART_VSYNC = "0" }
-    # uncapped, the HUD updated with the 60 Hz tick as the original did (SART_HUDFRAME=0), its markers moved along their
-    # 60 Hz screen velocity to the frame's time: the draw group's reference
+    # uncapped, the HUD and the 2D scenes' animations updated with the 60 Hz tick as the original did (SART_HUDFRAME=0):
+    # the draw group's reference
     "hudtick"     = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_HUDFRAME = "0" }
     # the first car respotted 6 m back at 6 s and 10 s of racing, a burst captured across each respot
     "respot144"   = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
@@ -529,8 +529,8 @@ foreach ($mode in $Modes.Split(",")) {
         foreach ($m in $ring) { $waits += [int]$m.Groups[2].Value; $waitMs += [double]$m.Groups[3].Value }
         Result $mode "render ring waits" ($waitMs / $ring.Count -le 1.0) ("{0} waits, {1:F1} ms over {2} s" -f $waits, $waitMs, $ring.Count)
     }
-    # the HUD at the frame's time ("# hud <time> <moved> <turned> <scaled> <animated>", once a second, summed over the
-    # frames): with -Hud the racing HUD's markers (name tags, reticles) must have been moved; the rest is shown
+    # the HUD at the frame's time ("# hud <time> <animated> <compared> <still>", once a second, summed over the frames):
+    # with -Hud the racing HUD's markers must have been placed by the frame's camera; the rest is shown
     # the menu presses ("<seconds since the start> <button> <scenes>"), for choosing capture times
     $menuLog = Join-Path $dir "menu.txt"
     if (Test-Path $menuLog) { foreach ($line in Get-Content $menuLog) { if ($line -notmatch "^keytaps") { $report.Add("    menu press: " + $line) } } }
@@ -542,38 +542,30 @@ foreach ($mode in $Modes.Split(",")) {
         if ($tapLine -match "^keytaps ([0-9]+) ([0-9]+)") { $taps = [int]$Matches[1]; $taken = [int]$Matches[2] }
         Result $mode "keyboard taps taken" ($taps -ge 10 -and $taken -ge $taps - 1 -and $taken -le $taps) ("{0} of {1} taps taken by the menus" -f $taken, $taps)
     }
-    $hudLines = @([regex]::Matches($text, "(?m)^# hud ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    $hudLines = @([regex]::Matches($text, "(?m)^# hud ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    $tickHud = $modeTable[$mode].SART_HUDFRAME -eq "0"
     if ($hudLines.Count -gt 0) {
-        $sum = @(0, 0, 0, 0)
-        foreach ($m in $hudLines) { for ($i = 0; $i -lt 4; $i++) { $sum[$i] += [int]$m.Groups[$i + 2].Value } }
-        # (in the draw group the name tags, nav arrows and map icons are placed at each frame through the camera as the
-        # frame draws it, "# hudjerk"'s second field, rather than moved along their 60 Hz screen velocity)
-        $placed = 0
+        $animated = 0; $compared = 0; $still = 0; $placed = 0
+        foreach ($m in $hudLines) { $animated += [int]$m.Groups[2].Value; $compared += [int]$m.Groups[3].Value; $still += [int]$m.Groups[4].Value }
+        # (the name tags, nav arrows and warnings, placed at each frame through the camera as the frame draws it:
+        # "# hudjerk"'s second field)
         foreach ($m in [regex]::Matches($text, "(?m)^# hudjerk ([0-9.]+) ([0-9]+)")) { if ([double]$m.Groups[1].Value -ge $from + $WarmUp) { $placed += [int]$m.Groups[2].Value } }
-        $detail = "markers moved {0}, turned {1}, scaled {2}, placed by the frame's camera {5}; animations shown {3} (object frames over {4} s)" -f $sum[0], $sum[1], $sum[2], $sum[3], $hudLines.Count, $placed
-        if ($Hud -and $racing) { Result $mode "HUD at frame time" ($sum[0] -gt 0 -or $placed -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
-    }
-    # the HUD markers each frame ("# hud ... <compared> <still>"): a marker moving at the tick and drawn in two frames
-    # running must have moved between them (at most 1% held), so the HUD moves every frame however few ticks fall between
-    $hudFrames = @([regex]::Matches($text, "(?m)^# hud ([0-9.]+) [0-9]+ [0-9]+ [0-9]+ [0-9]+ ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
-    if ($hudFrames.Count -gt 0) {
-        $compared = 0; $still = 0
-        foreach ($m in $hudFrames) { $compared += [int]$m.Groups[2].Value; $still += [int]$m.Groups[3].Value }
+        $detail = "markers placed by the frame's camera {0}; animations stepped {1} (object frames over {2} s)" -f $placed, $animated, $hudLines.Count
+        if ($Hud -and $racing -and -not $tickHud) { Result $mode "HUD at frame time" ($placed -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
+        # a name tag that moved into a frame must move into the next too (at most 1% held), so the HUD moves every frame
+        # however few ticks fall between
         $detail = "{0} of {1} moving markers held from the frame before ({2:F2}%)" -f $still, $compared, $(if ($compared -gt 0) { 100.0 * $still / $compared } else { 0 })
-        if ($Hud -and $racing) { Result $mode "HUD every frame" ($compared -gt 0 -and $still -le $compared / 100) $detail } else { $report.Add("    HUD every frame: " + $detail) }
+        if ($Hud -and $racing -and -not $tickHud) { Result $mode "HUD every frame" ($compared -gt 0 -and $still -le $compared / 100) $detail } else { $report.Add("    HUD every frame: " + $detail) }
     }
-    # the draw group ("# hudframe <time> <frames> <updates>"): with -Hud, racing, the HUD must have updated at (nearly)
-    # every display frame, unless the mode keeps it on the 60 Hz tick (SART_HUDFRAME=0: none); and with about one update
-    # a frame, or one a 60 Hz step when frames are longer (a frame splits only into whole steps)
-    $hudFrameLines = @([regex]::Matches($text, "(?m)^# hudframe ([0-9.]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    # the draw group ("# hudframe <time> <frames> <points on a blended node> <on another>"): with -Hud, racing, the HUD
+    # must have updated at (nearly) every display frame, unless the mode keeps it on the 60 Hz tick (none)
+    $hudFrameLines = @([regex]::Matches($text, "(?m)^# hudframe ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($hudFrameLines.Count -gt 0) {
-        $hudFrameCount = 0; $hudUpdates = 0
-        foreach ($m in $hudFrameLines) { $hudFrameCount += [int]$m.Groups[2].Value; $hudUpdates += [int]$m.Groups[3].Value }
-        $tickHud = $modeTable[$mode].SART_HUDFRAME -eq "0"
+        $hudFrameCount = 0; $onNode = 0; $offNode = 0
+        foreach ($m in $hudFrameLines) { $hudFrameCount += [int]$m.Groups[2].Value; $onNode += [int]$m.Groups[3].Value; $offNode += [int]$m.Groups[4].Value }
         $wanted = $frames * $hudFrameLines.Count / [math]::Max($span, 1.0)
-        $mostUpdates = 1.1 * [math]::Max($hudFrameCount, 60 * $hudFrameLines.Count)
-        $detail = "{0} frames updated the HUD ({1} updates, {2:F2} a frame; at most {3:F0}) of about {4:F0} drawn" -f $hudFrameCount, $hudUpdates, $(if ($hudFrameCount -gt 0) { $hudUpdates / $hudFrameCount } else { 0 }), $mostUpdates, $wanted
-        $ok = $(if ($tickHud) { $hudFrameCount -eq 0 } else { $hudFrameCount -ge 0.9 * $wanted -and $hudUpdates -le $mostUpdates })
+        $detail = "{0} frames updated the HUD of about {1:F0} drawn; {2} points placed where the frame draws the racer or weapon, {3} where the tick left it" -f $hudFrameCount, $wanted, $onNode, $offNode
+        $ok = $(if ($tickHud) { $hudFrameCount -eq 0 } else { $hudFrameCount -ge 0.9 * $wanted -and $onNode -gt 0 })
         # (the HUD stops while -PauseTest holds the race paused: shown, not judged)
         if ($Hud -and $racing -and -not $PauseTest) { Result $mode "HUD per frame" $ok $detail } else { $report.Add("    HUD per frame: " + $detail) }
     }

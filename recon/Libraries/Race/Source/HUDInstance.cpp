@@ -434,7 +434,7 @@ void HUD::DisplayListNode::OnRender()
 	if ((m_viewportMask & SeWindowManager::ms_pActiveWindow->m_renderMask) != 0)
 	{
 		SiffRenderer::BeginFrame(0, false);
-		SumoToolFrame_BeginDraw();  // not in the original: the animations at the frame's time (ST_FramePositions.h)
+		SumoToolFrame_BeginDraw();  // not in the original (ST_FramePositions.h)
 		ToolSceneManager()->RenderList(m_renderList, true, true);
 		SumoToolFrame_EndDraw();
 	}
@@ -825,8 +825,6 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			m_elements[HUDElement_SmallAirReticule]->Show(1);
 			m_elements[HUDElement_SmallAirReticule]->SetOverride2(x, y);
 			SumoTool_ShowBesideArea(g_HUDObjectNames[m_elements[HUDElement_SmallAirReticule]->m_eObjectID].m_hashes[m_viewport]);  // not in the original
-			// not in the original: drawn at the frame's time (ST_FramePositions.h)
-			SumoToolFrame_Track(g_HUDObjectNames[m_elements[HUDElement_SmallAirReticule]->m_eObjectID].m_hashes[m_viewport]);
 			CurrentKeyFrameState* const state = HUD_GetObjectState(m_viewport, 23);
 			if (state != 0)
 			{

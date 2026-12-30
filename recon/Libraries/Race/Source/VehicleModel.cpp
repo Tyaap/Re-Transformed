@@ -1569,6 +1569,7 @@ void VehicleModel::SetTransform(const SlSimdMath::SlMatrix4& matrix)
 		node->SignalDirty();
 		node->m_bLocalChanged = 1;
 		SlSimdMath::CopyMatrix(node->m_local, matrix);
+		SeInstanceEntityNode::TrackDrawn(node, matrix);  // not in the original: the HUD follows it at the display frames
 	}
 }
 

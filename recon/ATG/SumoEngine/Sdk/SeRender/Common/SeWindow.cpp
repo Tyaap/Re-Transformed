@@ -675,7 +675,7 @@ namespace
 	const SeInstanceCameraNode* g_SeWindow_movingCamera = 0;  // SeWindowManager_CameraMoves: the camera, and the tick
 	unsigned int g_SeWindow_movingTick = 0;
 
-	// each window's camera as the display frame being built draws it (SeWindowManager_FrameCamera): set as the blend is
+	// each window's camera as the display frame being built draws it (SeWindowManager_UseFrameCameras): set as the blend is
 	// sent, for the frame numbered m_frame (SeTickRate::g_frameSerial once the frame's interpolation has counted it)
 	struct SeWindowFrameCamera
 	{
@@ -683,7 +683,9 @@ namespace
 		SlSimdMath::SlMatrix4 m_view;
 		SlSimdMath::SlMatrix4 m_projection;
 		SlSimdMath::SlMatrix4 m_viewProjection;
+		float m_values[kCameraValueCount];
 		const SeWindowNode* m_pWindow;
+		SeInstanceCameraNode* m_pCamera;
 		unsigned int m_frame;
 	};
 	SeWindowFrameCamera g_SeWindow_FrameCameras[kSeWindowCameraBlendCount];
@@ -822,7 +824,7 @@ namespace
 			values[i] = alpha >= 1.0f ? blend.m_curr[i] : SeInterpolation::Lerp(blend.m_prev[i], blend.m_curr[i], alpha);
 		}
 		// the blended lens swapped in too (the view does not use it): the projection is then the one the render thread
-		// builds from the payload, kept for SeWindowManager_FrameCamera
+		// builds from the payload, kept for SeWindowManager_UseFrameCameras
 		SlSimdMath::SlMatrix4 saved;
 		float savedValues[kCameraValueCount];
 		SlSimdMath::CopyMatrix(saved, camera->m_world);
@@ -857,6 +859,8 @@ namespace
 			SlSimdMath::CopyMatrix(frame->m_view, view);
 			SlSimdMath::CopyMatrix(frame->m_projection, projection);
 			SlSimdMath::CopyMatrix(frame->m_viewProjection, viewProjection);
+			memcpy(frame->m_values, values, sizeof(frame->m_values));
+			frame->m_pCamera = camera;
 		}
 
 		SeWindowCameraPayload* const payload = SeQueueMemberRenderCommand<SeWindowNode, SeWindowCameraPayload>(window, &SeWindowNode::OnUpdateCameraTask);
@@ -880,22 +884,37 @@ namespace
 	}
 }
 
-bool SeWindowManager_FrameCamera(const SeWindowNode* window, SlSimdMath::SlMatrix4& world, SlSimdMath::SlMatrix4& view,
-	SlSimdMath::SlMatrix4& projection, SlSimdMath::SlMatrix4& viewProjection)
+namespace
+{
+	void SeWindowCamera_SwapMatrix(SlSimdMath::SlMatrix4& a, SlSimdMath::SlMatrix4& b)
+	{
+		SlSimdMath::SlMatrix4 saved;
+		SlSimdMath::CopyMatrix(saved, a);
+		SlSimdMath::CopyMatrix(a, b);
+		SlSimdMath::CopyMatrix(b, saved);
+	}
+}
+
+void SeWindowManager_UseFrameCameras(bool use)
 {
 	for (unsigned int i = 0; i < kSeWindowCameraBlendCount; ++i)
 	{
-		const SeWindowFrameCamera& slot = g_SeWindow_FrameCameras[i];
-		if (slot.m_pWindow == window && window != 0 && slot.m_frame == SeTickRate::g_frameSerial)
+		// (each swapped with its node; swapped back in the opposite order, as two windows may share a camera)
+		SeWindowFrameCamera& slot = g_SeWindow_FrameCameras[use ? i : kSeWindowCameraBlendCount - 1 - i];
+		SeInstanceCameraNode* const camera = slot.m_pCamera;
+		if (camera == 0 || slot.m_frame != SeTickRate::g_frameSerial)
 		{
-			SlSimdMath::CopyMatrix(world, slot.m_world);
-			SlSimdMath::CopyMatrix(view, slot.m_view);
-			SlSimdMath::CopyMatrix(projection, slot.m_projection);
-			SlSimdMath::CopyMatrix(viewProjection, slot.m_viewProjection);
-			return true;
+			continue;
 		}
+		SeWindowCamera_SwapMatrix(slot.m_world, camera->m_world);
+		SeWindowCamera_SwapMatrix(slot.m_view, camera->m_View);
+		SeWindowCamera_SwapMatrix(slot.m_projection, camera->m_Projection);
+		SeWindowCamera_SwapMatrix(slot.m_viewProjection, camera->m_View_Projection);
+		float values[kCameraValueCount];
+		SeWindowCamera_Values(camera, values);
+		SeWindowCamera_SetValues(camera, slot.m_values);
+		memcpy(slot.m_values, values, sizeof(values));
 	}
-	return false;
 }
 
 // the camera of a window is about to jump (a cut): the next camera it records, in this tick or a later one, is
@@ -1080,7 +1099,6 @@ void SeWindowManager_InterpolateRenderFrame()
 	behindData.m_stepBehind = (1.0f - alpha) / static_cast<float>(SeTickRate::g_rate);
 	const float past = (static_cast<float>(static_cast<int>(tick - SeTickRate::g_slowTickSim)) - 1.0f + alpha) / static_cast<float>(SeTickRate::g_rate);
 	SlRenderer::AddRenderTask(&g_SeRenderBehindTask, &SeRenderBehindTask::Set, &behindData, sizeof(behindData));
-	SeTickRate::g_frameOffset = past;
 	SeTickRate::g_frameTick = tick;
 	SeTickRate::g_frameAlpha = alpha;
 	++SeTickRate::g_frameSerial;

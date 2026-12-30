@@ -57,28 +57,20 @@ namespace SeTickRate
 	// thread's, which changes it at every pass of the loop.
 	extern float g_renderFrameDt;
 	// Main thread, for the frame being built (set by SeWindowManager_InterpolateRenderFrame before the render traversal):
-	// how far (seconds) the frame's time is past the last 60 Hz tick, negative when behind it.
-	// The HUD moves the markers it placed at the 60 Hz tick by it (SumoToolFrame_Track).
-	extern float g_frameOffset;
-	// Main thread, for the frame being built (set with g_frameOffset): its tick and alpha (g_renderTick and
-	// g_renderAlpha as the render thread will have them)
+	// its tick and alpha (g_renderTick and g_renderAlpha as the render thread will have them)
 	extern unsigned int g_frameTick;
 	extern float g_frameAlpha;
-	// counts the frames built (SeWindow.cpp, as it sets g_frameOffset)
+	// counts the frames built (SeWindow.cpp, as it sets g_frameTick)
 	extern unsigned int g_frameSerial;
 	// self test: window camera records that started a new blend (and why: 1 new, 2 other camera, 4 skipped ticks,
 	// 8 snapped this tick, 16 snap asked), and frames that cut the blend (over 10 m or 90 degrees)
 	extern unsigned int g_statCamSnaps;
 	extern unsigned int g_statCamSnapFlags;
 	extern unsigned int g_statCamCuts;
-	// self test: HUD markers drawn at the frame's time (SumoToolFrame_Track), summed over the frames: moved,
-	// turned, scaled; and the animating HUD objects shown at the frame's time
-	extern unsigned int g_statHudMoved;
-	extern unsigned int g_statHudTurned;
-	extern unsigned int g_statHudScaled;
+	// self test: the HUD's and menus' animations stepped at the display frames, summed over the frames
 	extern unsigned int g_statHudAnimated;
-	// self test: HUD markers moving at the 60 Hz tick (position) drawn in two frames running, and those of them drawn
-	// where they were in the frame before (SumoToolFrame_Apply): with a frame rate under the tick rate, none
+	// self test: name tags drawn in frames running that moved into the frame before, and those of them drawn where they
+	// were in it (HUDObject_NameTag.cpp): with a frame rate under the tick rate, none
 	extern unsigned int g_statHudCompared;
 	extern unsigned int g_statHudStill;
 	// self test: markers placed through the camera as the display frame draws it (RacerMarkers_FrameUpdate), and for the
@@ -100,13 +92,6 @@ namespace SeTickRate
 	// physics steps to the end of its post update)
 	extern unsigned int g_slowUpdates;
 	extern unsigned int g_inSlowUpdate;
-	// g_slowUpdates as the display frames after the running update will see it: the update that ends a 60 Hz tick is
-	// counted once it ends (g_inSlowUpdate), an update at an earlier tick of the 60 Hz tick is not (its frames
-	// see g_slowUpdates as it is)
-	inline unsigned int UpdateEndStamp()
-	{
-		return g_slowUpdates + (g_inSlowUpdate != 0 ? 1u : 0u);
-	}
 	// self test: entity colour fades sent again moved on to the frame's time
 	extern unsigned int g_statColourBlends;
 	// self test: particle references sent blended
@@ -428,9 +413,10 @@ namespace SeTickRate
 	extern unsigned int g_hudPerFrame;
 	// 1 while the draw group's functions run (things read then are taken as the frame draws them: a racer's position)
 	extern unsigned int g_inFrameUpdate;
-	// self test: frames that updated the HUD, and the HUD updates they ran
+	// self test: frames that updated the HUD; the points they placed on a racer or a weapon where the frame draws it:
+	// [0] on a node the blend holds, [1] on one it does not (drawn where the tick left it)
 	extern unsigned int g_statHudFrames;
-	extern unsigned int g_statHudUpdates;
+	extern unsigned int g_statHudPoints[2];
 
 	// The racer services of the input group (Racer_StepServices: what they hold moves the vehicle or is read by its
 	// step) advance at each physics step; their update then only does what the display and the sounds take. Self test, by service (kStepService_*): the steps that advanced a racer's service,
@@ -482,29 +468,42 @@ namespace SeTickRate
 	// landed
 	extern unsigned int g_statAIStunts[10];
 
-	// A clock that the 60 Hz ticks move on by their steps (seconds, frames: whatever the owner counts, none when
-	// paused), read at each display frame's time: its steps up to the newest tick, and the frame's offset from that tick
-	// at the newest step's rate. Frame() is how far it moved since the last frame; it never goes back.
+	// A clock for the draw group: its owner's update moves it on at each tick by its step (seconds, frames: whatever the
+	// owner counts, none when paused), and each display frame reads how far it moved since the last frame: up to the time
+	// the frame shows, g_frameAlpha of the way through the newest tick.
 	struct FrameClock
 	{
 		double m_atTick;
 		double m_shown;
 		float m_step;
+		unsigned int m_tick;  // g_simTick at the last step
 
 		void Reset()
 		{
 			m_atTick = 0.0;
 			m_shown = 0.0;
 			m_step = 0.0f;
+			m_tick = g_simTick - 1;
+		}
+		// moved on in the newest tick or the one before (a clock that stood starts again: Reset)
+		bool Runs() const
+		{
+			return g_simTick - m_tick <= 1;
 		}
 		void Tick(float step)
 		{
 			m_atTick += step;
 			m_step = step;
+			m_tick = g_simTick;
+		}
+		// moved on in the tick the frame shows (else its owner stands)
+		bool InFrame() const
+		{
+			return m_tick == g_frameTick;
 		}
 		float Frame()
 		{
-			const double target = m_atTick + static_cast<double>(ClampFrameOffset(g_frameOffset)) * static_cast<double>(kBaseRate) * m_step;
+			const double target = m_atTick - static_cast<double>(1.0f - g_frameAlpha) * m_step;
 			const double moved = target - m_shown;
 			if (moved <= 0.0)
 			{
@@ -517,7 +516,7 @@ namespace SeTickRate
 }
 
 // Not in the original: a function called for each display frame the tick loop builds, after the frame's blend (the
-// windows' cameras as the frame draws them: SeWindowManager_FrameCamera) and before its draw; lower orders first.
+// windows' cameras as the frame draws them: SeWindowManager_UseFrameCameras) and before its draw; lower orders first.
 // The same function added again is kept once.
 void SeApp_AddFrameUpdate(void (*fn)(), int order);
 

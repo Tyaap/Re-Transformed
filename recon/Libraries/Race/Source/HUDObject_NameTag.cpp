@@ -28,7 +28,6 @@
 #include "NetworkFEHelpers.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "VehicleAudioTweaks.h"
-#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include "SeCore/Common/SeTickRate.h"
 #include <stdio.h>
 #include <string.h>
@@ -669,13 +668,7 @@ namespace HUD
 		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID),
 			static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation | OverrideType_Scale | OverrideType_Alpha |
 			OverrideType_Depth));
-		// not in the original: drawn at the frame's time (placed at each display frame: moved along its 60 Hz screen
-		// velocity only while the HUD updates with the tick, SeTickRate::g_hudPerFrame)
-		SumoTool_ShowBesideArea(ObjectHash(this, m_eObjectID));
-		if (SeTickRate::g_hudPerFrame == 0)
-		{
-			SumoToolFrame_Track(ObjectHash(this, m_eObjectID));
-		}
+		SumoTool_ShowBesideArea(ObjectHash(this, m_eObjectID));  // not in the original
 		CurrentKeyFrameState* const iconState = ToolSceneManager()->GetObjectState(ObjectHash(this, m_icon));
 		if (iconState != 0)
 		{
@@ -687,8 +680,7 @@ namespace HUD
 		ToolSceneManager()->SetNewTexture(ObjectHash(this, m_markerOutline), HASH_Droplets_Weapon_Lock_Back_tga);
 	}
 
-	// Not in the original, self test: the name tags' places drawn in three display frames running (the last a frame
-	// sets: the HUD may update more than once a frame), and the change of their screen velocity between the frames
+	// Not in the original, self test: the name tags' places drawn in three display frames running, and the change of their screen velocity between the frames
 	// (SeTickRate::g_statHudJerk), apart for the frames with a 60 Hz tick since the frame before
 	namespace
 	{
@@ -814,14 +806,9 @@ namespace HUD
 		OffsetXYByRotation(rotation, scale * frameY, frameW * scale, scale * frameX, &rect, &state->m_x, &state->m_y);
 		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID),
 			static_cast<OverrideType>(OverrideType_Position | OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
-		// not in the original: drawn at the frame's time (placed over the car as each display frame draws it:
-		// RacerMarkers_FrameUpdate; moved along its 60 Hz screen velocity only while the HUD updates with the tick)
+		// not in the original (placed over the car as each display frame draws it: RacerMarkers_FrameUpdate)
 		SumoTool_ShowBesideArea(ObjectHash(this, m_eObjectID));
-		if (SeTickRate::g_hudPerFrame == 0)
-		{
-			SumoToolFrame_Track(ObjectHash(this, m_eObjectID));
-		}
-		else
+		if (SeTickRate::g_hudPerFrame != 0)
 		{
 			NameTag_RecordShown(this, state->m_x, state->m_y);
 		}
