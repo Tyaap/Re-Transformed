@@ -279,7 +279,7 @@ const SlSimdMath::SlVector4* RacerPlaneUpListener::Update(float dt, SlAeroplane&
 			const float nearness = best[1] / (best[0] + best[1]);
 			const float margin = g_RacerPlaneUpListener_BlendMargin;
 			const float target = (nearness - margin) / (1.0f - (margin + margin));
-			const float rate = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(g_RacerPlaneUpListener_BlendRate), SeTickRate::Dt()); // (the original's share a step)
+			const float rate = SeTickRate::FractionOfShare(g_RacerPlaneUpListener_BlendRate, SeTickRate::Dt()); // (the original's share a step)
 			float blend = rate * target + m_blend * (1.0f - rate);
 			if (blend < 0.0f)
 			{

@@ -272,7 +272,7 @@ namespace MiniMap
 				SlVec(cZAxis).Store(&direction.X());
 				m_pRacer->m_lineTracker.m_location.GetTrackDir(&direction);
 				const float kTurnRate = 2.0f;
-				const float share = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(kTurnRate), dt);
+				const float share = SeTickRate::FractionOfRate(kTurnRate, dt);
 				const SlVec along = SlVec(direction);
 				const SlVec up = along - Dot3Splat(along, SlVec(cYAxis)) * SlVec(cYAxis);
 				m_up = SlVector4(up);

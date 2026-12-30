@@ -178,7 +178,7 @@ void RacerCollisionResponsePlaneAvoid::Update(float dt, SlBody* body)
 		m_phantom.InternalCheckPairs(1);
 	}
 	// (SeTickRate: the original's rate * dt, the same after a second at any rate)
-	const float share = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(params->m_collision.m_planeAvoid.m_steerAccelRate), dt);
+	const float share = SeTickRate::FractionOfRate(params->m_collision.m_planeAvoid.m_steerAccelRate, dt);
 	SlMoveTowards(&m_steerInput, steerTarget, fabsf(steerTarget - m_steerInput) * share);
 	SlMoveTowards(&m_pitchInput, pitchTarget, fabsf(pitchTarget - m_pitchInput) * share);
 	if (racer->GetTransformState() == 1 && allStarMode == 0)

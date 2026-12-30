@@ -168,7 +168,7 @@ void SlCameraComponentEulerInstance::Update(float dt, const SlCameraSubject* sub
 	}
 	// (SeTickRate: the original's rate * dt and dt * 60 * amount, the same after a second at any rate)
 	const float lean = static_cast<float>(def.m_fRollAngleFromSteering * kDegreesToRadians * subject->m_steer * fade - m_lean) *
-		SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(def.m_fRollRadsSec), dt) +
+		SeTickRate::FractionOfRate(def.m_fRollRadsSec, dt) +
 		m_lean;
 	m_lean = lean;
 	const float half = static_cast<float>((lean + roll) * 0.5);
@@ -176,9 +176,9 @@ void SlCameraComponentEulerInstance::Update(float dt, const SlCameraSubject* sub
 
 	if (reset == 0)
 	{
-		float lagHeading = subject->m_lagBlend + SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(def.m_fYawFrameLerpAmount), dt);
+		float lagHeading = subject->m_lagBlend + SeTickRate::FractionOfShare(def.m_fYawFrameLerpAmount, dt);
 		lagHeading = lagHeading < 0.0f ? 0.0f : (lagHeading > 1.0f ? 1.0f : lagHeading);
-		float lagOther = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(def.m_fPitchFrameLerpAmount), dt) + subject->m_lagBlend;
+		float lagOther = SeTickRate::FractionOfShare(def.m_fPitchFrameLerpAmount, dt) + subject->m_lagBlend;
 		lagOther = lagOther < 0.0f ? 0.0f : (lagOther > 1.0f ? 1.0f : lagOther);
 		SlVec c0, c1, c2;
 		QuaternionRows(SlQuaternion::At(m_target), c0, c1, c2);

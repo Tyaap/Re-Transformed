@@ -307,7 +307,7 @@ void WeaponAnim_UFO::UpdateSteering(float dt)
 		}
 		const SlVec heading(m_heading);
 		// (the original's share an update as a rate a second, SeTickRate)
-		const float turn = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(m_blend), dt);
+		const float turn = SeTickRate::FractionOfShare(m_blend, dt);
 		(SlVec::Splat(turn) * (direction - heading) + heading).Store(m_heading);
 		return;
 	}
@@ -331,7 +331,7 @@ void WeaponAnim_UFO::UpdateSteering(float dt)
 		if (m_pSetup != 0)
 		{
 			// (SeTickRate: the original's rate * dt, the same after a second at any rate)
-			rate = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(m_pSetup->m_turnRate), dt);
+			rate = SeTickRate::FractionOfRate(m_pSetup->m_turnRate, dt);
 			if (rate < 0.0f)
 			{
 				rate = 0.0f;
@@ -362,7 +362,7 @@ void WeaponAnim_UFO::AdjustVerticalPosition(float dt, float rate, const SlSimdMa
 	const SlVector4 localPoint = InverseTransformPoint(point, surface.AsMatrix4());
 	const SlVector4 localUfo = InverseTransformPoint(m_position, surface.AsMatrix4());
 	const float above = localUfo.Y() - localPoint.Y() - setup->m_hoverHeight;
-	const float correction = -above * SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(rate), dt);
+	const float correction = -above * SeTickRate::FractionOfRate(rate, dt);
 	(SlVec::Splat(correction) * SlVec(surface.r1) + SlVec(m_position)).Store(m_position);
 }
 

@@ -565,7 +565,7 @@ void RacerAnimation::UpdateAnimationParams()
 		}
 		SlMoveTowards(&m_params.m_current.m_steer, target,
 			fabs(target - m_params.m_current.m_steer) *
-			SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(k_WHEEL_SPEED), SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime));
+			SeTickRate::FractionOfRate(k_WHEEL_SPEED, SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime));
 		const BoatControls* const controls = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls;
 		const float throttle = controls->m_throttleAxis > controls->m_throttleAssist ? controls->m_throttleAxis : controls->m_throttleAssist;
 		m_params.m_current.m_throttle = throttle < 0.0f ? 0.0f : (throttle > 1.0f ? 1.0f : throttle);

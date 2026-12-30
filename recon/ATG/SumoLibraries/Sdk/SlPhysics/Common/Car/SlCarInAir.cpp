@@ -112,9 +112,9 @@ void CarInAir::ApplyDampen(float dt)
 	// (the setup gives the share of the spin the original took off each step, here as rates a second)
 	const float inverse = 1.0f / dt;
 	float rate[3];
-	rate[0] = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(setup->m_pitchDampRatePs), dt) * inverse;
-	rate[1] = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(setup->m_yawDampRatePs), dt) * inverse;
-	rate[2] = inverse * SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(setup->m_rollDampRatePs), dt);
+	rate[0] = SeTickRate::FractionOfShare(setup->m_pitchDampRatePs, dt) * inverse;
+	rate[1] = SeTickRate::FractionOfShare(setup->m_yawDampRatePs, dt) * inverse;
+	rate[2] = inverse * SeTickRate::FractionOfShare(setup->m_rollDampRatePs, dt);
 	CarPhysics* const car = m_pCar;
 	const SlVec angular(car->m_velocity.m_angular);
 	SlVec damped = SlVec::Zero();
@@ -408,7 +408,7 @@ void CarInAir::ApplyOrientate(float dt)
 				const SlVec angular(car->m_velocity.m_angular);
 				SlVector4 spin;
 				// (the original's share a step, here as a rate a second)
-				(SlVec::Splat(SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(blend), dt)) * (target - angular) + angular).Store(spin);
+				(SlVec::Splat(SeTickRate::FractionOfShare(blend, dt)) * (target - angular) + angular).Store(spin);
 				car->SetAngularVelocity(spin);
 			}
 		}

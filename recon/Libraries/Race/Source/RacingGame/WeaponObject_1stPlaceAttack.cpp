@@ -46,7 +46,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <new>
-#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {

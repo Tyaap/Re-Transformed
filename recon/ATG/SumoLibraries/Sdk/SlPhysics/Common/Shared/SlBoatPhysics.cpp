@@ -27,7 +27,6 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include <math.h>
 #include <new>
-#include "SeCore/Common/SeTickRate.h"
 
 void BoatPhysics::SetTopSpeedMul(float multiplier)
 {

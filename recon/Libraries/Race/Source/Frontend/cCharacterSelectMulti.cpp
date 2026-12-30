@@ -3387,7 +3387,7 @@ void cCharacterSelectMulti::PostUpdate()
 	{
 		// a short time for the last input to settle (the original's 5 updates)
 		const float kSettleTime = 5.0f / 60.0f;
-		if (static_cast<unsigned int>(++m_settleFrames) >= SeTickRate::TicksIn(kSettleTime))
+		if (++m_settleFrames >= SeTickRate::TicksIn(kSettleTime))
 		{
 			m_postUpdateStep = kPostStep_Close;
 		}

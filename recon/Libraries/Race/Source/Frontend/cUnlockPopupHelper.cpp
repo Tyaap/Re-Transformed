@@ -14,7 +14,6 @@
 // cup's node, the event grid's position on entry, a flag for the grid scroll finished / started, its target
 // (y, x), its time and length, its step, the grid back in place, a touch, the touch helper, the mouse
 // helper, the area list, and the upgrade's "finished" callback.
-#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "cUnlockPopupHelper.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"

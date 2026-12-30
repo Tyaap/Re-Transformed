@@ -1,4 +1,3 @@
-#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameConfig.h"

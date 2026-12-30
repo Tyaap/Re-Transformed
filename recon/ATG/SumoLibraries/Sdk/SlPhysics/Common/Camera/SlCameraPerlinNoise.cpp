@@ -77,7 +77,7 @@ void SlCameraShakePerlinNoiseInstance::Update(const SlCameraPerlinNoise& def, fl
 	const int octaves = def.m_uPerlinOctaves;
 	pitch = static_cast<float>(SlCameraPerlinNoise::GetPerlinNoise(static_cast<float>(m_time + 20.0), def.m_fPerlinPersistence, octaves) * (def.m_fPitchScale * scale));
 	// (the original smoothed by this share a call, here as a rate a second)
-	const float smooth = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(def.m_fSmooth), dt);
+	const float smooth = SeTickRate::FractionOfShare(def.m_fSmooth, dt);
 	const float keep = 1.0f - smooth;
 	const float smoothedPitch = m_previousPitch * keep + smooth * pitch;
 	pitch = smoothedPitch;

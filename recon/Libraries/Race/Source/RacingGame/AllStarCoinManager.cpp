@@ -179,7 +179,7 @@ void DroppedAllStarCoin::Update(float dt)
 	fade = fade < 0.0f ? 0.0f : (fade > 1.0f ? 1.0f : fade);
 	fade = static_cast<float>(pow(static_cast<double>(fade), 2.0));
 	// (the original's share of the velocity lost an update, as a rate a second; all of it at the fade's end)
-	fade = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(fade), dt);
+	fade = SeTickRate::FractionOfShare(fade, dt);
 
 	const SlVec oldVelocity(m_velocity);
 	const SlVec velocity = SlVec::Splat(fade) * (SlSimdMath::SlVec(g_SlVector4_Zero) - oldVelocity) + oldVelocity;

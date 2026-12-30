@@ -32,7 +32,6 @@
 #include "SeRender/Common/SeWindow.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "VehicleAudioTweaks.h"
-#include "SeCore/Common/SeTickRate.h"
 #include <new>
 
 namespace

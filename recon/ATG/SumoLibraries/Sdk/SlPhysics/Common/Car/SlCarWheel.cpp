@@ -16,7 +16,6 @@
 #include "SlCore/Common/SlColourStatic.h"
 #include "SlPhysics/Common/Camera/SlSharedFloats.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 using namespace SlSimdMath;

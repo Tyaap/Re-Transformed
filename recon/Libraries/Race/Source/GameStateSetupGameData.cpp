@@ -47,7 +47,7 @@ void GameState_SetupGameData::OnEnter()
 	}
 	static_cast<SeManagerBase*>(CameoObjectManager::ms_pSE_RTTI_SINGLETON)->OnGameStart(0);
 	const float kWaitTime = 4.0f / 60.0f;  // seconds (the original's 4 updates)
-	m_wait = static_cast<int>(SeTickRate::TicksIn(kWaitTime));
+	m_wait = SeTickRate::TicksIn(kWaitTime);
 	g_GameState_SetupGameData_Step = kSetupStep_ResetRace;
 }
 

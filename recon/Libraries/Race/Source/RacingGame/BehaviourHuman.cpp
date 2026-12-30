@@ -18,7 +18,6 @@
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"

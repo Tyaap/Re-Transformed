@@ -948,7 +948,7 @@ void c3dManager::UpdateIslandAudio()
 	case kAudio_Waiting:
 		m_audioFrames += 1;
 		// (the original's 5 updates)
-		if (static_cast<unsigned int>(m_audioFrames) > SeTickRate::TicksIn(5.0f / 60.0f))
+		if (m_audioFrames > SeTickRate::TicksIn(5.0f / 60.0f))
 		{
 			m_audioState = kAudio_Restart;
 		}

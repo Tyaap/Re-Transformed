@@ -1022,7 +1022,7 @@ float WeaponObject_RCHomingMissile::GetAirLevelShare()
 float WeaponObject_RCHomingMissile::GetAirTurnPart(float dt)
 {
 	const float share = GetAirLevelShare();
-	return share > 0.0f ? SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(share), dt) / share : 60.0f * dt;
+	return share > 0.0f ? SeTickRate::FractionOfShare(share, dt) / share : 60.0f * dt;
 }
 
 void WeaponObject_RCHomingMissile::UpdateAirOrientation()
@@ -1039,7 +1039,7 @@ void WeaponObject_RCHomingMissile::UpdateAirOrientation()
 	{
 		const SlSimdMath::SlVec current(m_matrix.row[1]);
 		// (the share is an update's in the original, from the up it left the last time: by the time here)
-		const float share = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(levelShare), SeTickRate::Dt());
+		const float share = SeTickRate::FractionOfShare(levelShare, SeTickRate::Dt());
 		up = (up - current) * share + current;
 	}
 	const SlSimdMath::SlVec side = SlSimdMath::Normalise3(SlSimdMath::Cross3(up, SlSimdMath::SlVec(m_matrix.row[2])));
@@ -1110,7 +1110,7 @@ void WeaponObject_RCHomingMissile::UpdateLandWaterOrientation()
 // original's share an update as a rate a second (SeTickRate).
 void WeaponObject_RCHomingMissile::EaseTargetPoint()
 {
-	const float share = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(m_travel), SeTickRate::Dt());
+	const float share = SeTickRate::FractionOfShare(m_travel, SeTickRate::Dt());
 	SlSimdMath::Lerp(SlSimdMath::SlVec(m_targetPoint), SlSimdMath::SlVec(m_steerGoal), share).Store(m_targetPoint);
 }
 

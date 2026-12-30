@@ -544,7 +544,7 @@ void GameState_Viewer::OnUpdate()
 						RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Transform)->m_pEntity->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender);
 					}
 					const float kCrowdTime = 16.0f / 60.0f;  // seconds (the original's 16 updates)
-					m_crowdTimer = static_cast<int>(SeTickRate::TicksIn(kCrowdTime));
+					m_crowdTimer = SeTickRate::TicksIn(kCrowdTime);
 					CreateAnimList();
 				}
 			}

@@ -144,7 +144,7 @@ void GameState_RestartRace::OnUpdate()
 	}
 
 	case RestartRaceStage_Settle:
-		if (++m_frames <= SeTickRate::TicksIn(kSettleTime))
+		if (static_cast<int>(++m_frames) <= SeTickRate::TicksIn(kSettleTime))
 		{
 			return;
 		}

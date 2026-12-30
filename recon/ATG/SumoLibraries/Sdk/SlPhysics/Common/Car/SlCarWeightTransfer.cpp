@@ -22,7 +22,7 @@ namespace
 	// not in the original: the part of the way the loads ease in a step (the setup's share a step, as a rate a second)
 	float CarWeightTransfer_Smooth(const CarSetup& setup, float dt)
 	{
-		return SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(setup.m_weightTransfer.m_mFSuspensionWeightTypeSmooth), dt);
+		return SeTickRate::FractionOfShare(setup.m_weightTransfer.m_mFSuspensionWeightTypeSmooth, dt);
 	}
 }
 

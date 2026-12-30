@@ -47,7 +47,6 @@
 #include "WeaponObject_MachineGun.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "RacerMarkerService.h"
 #include "WeaponType.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"

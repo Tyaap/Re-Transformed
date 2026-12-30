@@ -40,7 +40,7 @@ void SlCameraComponentFovInstance::UpdateFOV(unsigned int reset, const SlCameraS
 		if (0.0f < def.m_fFovLerpBackSpeed)
 		{
 			// (SeTickRate: the original's speed * dt, the same after a second at any rate)
-			const float share = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(def.m_fFovLerpBackSpeed), dt);
+			const float share = SeTickRate::FractionOfRate(def.m_fFovLerpBackSpeed, dt);
 			SlMoveTowards(&m_fov, fov, fabsf(m_fov - fov) * share);
 			return;
 		}

@@ -11,7 +11,6 @@
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "SeCore/Common/SeApp.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "VehicleAudioTweaks.h"

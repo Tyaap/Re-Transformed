@@ -168,7 +168,7 @@ bool AnimationStateRaceEndLose::UpdateAnimWeights(float deltaTime)
 				if (m_nextChangeTime <= 0.0f)
 				{
 					// (the original's chance and growth an update, 60 a second, by the time)
-					if (roll <= SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(m_variantProbability), deltaTime))
+					if (roll <= SeTickRate::FractionOfShare(m_variantProbability, deltaTime))
 					{
 						m_currentStream = static_cast<int>(RandDraw.genrand_u32() % m_streamList.size());
 						if (m_streamList.size() > static_cast<unsigned int>(kLongListSize))

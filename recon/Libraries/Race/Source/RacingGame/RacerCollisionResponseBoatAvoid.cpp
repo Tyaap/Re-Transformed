@@ -119,7 +119,7 @@ void RacerCollisionResponseBoatAvoid::Update(float dt, BoatPhysics* boat)
 			m_phantom.InternalCheckPairs(1);
 			// (SeTickRate: the original's rate * dt, the same after a second at any rate)
 			SlMoveTowards(&m_steerInput, steerTarget, fabsf(steerTarget - m_steerInput) *
-				SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(params->m_collision.m_boatAvoid.m_steerAccelRate), dt));
+				SeTickRate::FractionOfRate(params->m_collision.m_boatAvoid.m_steerAccelRate, dt));
 			racer->m_stickSensitivityX = m_steerInput;
 			m_pBody = 0;
 			return;

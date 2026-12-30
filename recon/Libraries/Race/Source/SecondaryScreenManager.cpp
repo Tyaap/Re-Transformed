@@ -7,7 +7,6 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeApp.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "SecondaryScreenManager.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlInput/Common/SlInput.h"

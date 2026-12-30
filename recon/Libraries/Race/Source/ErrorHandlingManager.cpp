@@ -19,7 +19,6 @@
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "PauseHandler.h"
 #include "PopUpManagerTypes.h"
 #include "SoftResetManager.h"

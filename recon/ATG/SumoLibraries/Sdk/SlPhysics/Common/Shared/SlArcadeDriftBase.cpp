@@ -153,7 +153,7 @@ void SlArcadeDriftStickRate::Update(const SlArcadeDriftStickRateSetup& setup, fl
 		}
 		// (SeTickRate: the original's rate * dt, the same after a second at any rate)
 		SlMoveTowards(&m_rate, stick, fabsf(m_rate - stick) *
-			SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(accel * setup.m_turnRateOverRateAccel), dt));
+			SeTickRate::FractionOfRate(accel * setup.m_turnRateOverRateAccel, dt));
 	}
 	if (direction > 0.0f)
 	{

@@ -330,7 +330,7 @@ void SlCameraComponentCollisionInstance::DoBlending()
 			}
 			// (the original's share of the way an update, as a rate a second)
 			const float speed = m_pDef->m_fBlendSpeed / 60.0f;
-			const float scale = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare((1.0f - blend) + blend * speed), m_pCommon->m_dt);
+			const float scale = SeTickRate::FractionOfShare((1.0f - blend) + blend * speed, m_pCommon->m_dt);
 			float x = m_localPosition.X();
 			float y = m_localPosition.Y();
 			float z = m_localPosition.Z();

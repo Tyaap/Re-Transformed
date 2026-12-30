@@ -51,7 +51,7 @@ void SlPhysicsSolverContactConstraint::Setup(SlCollisionPoint* point, const SlBo
 	const float target = (bounce - closing) * m_normal.m_invJacobian;
 	const float depth = point->m_userState != 0 ? 0.0f : m_pPoint->m_depth;
 	// (the part of the depth the original corrected each step, as a rate a second)
-	const float correction = step.m_inverseTimeStep * SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(g_CollisionGlobals.m_penetrationCorrection), step.m_timeStep) * depth * m_normal.m_invJacobian;
+	const float correction = step.m_inverseTimeStep * SeTickRate::FractionOfShare(g_CollisionGlobals.m_penetrationCorrection, step.m_timeStep) * depth * m_normal.m_invJacobian;
 	if (g_CollisionGlobals.m_allowedPenetration < fabsf(depth))
 	{
 		m_normal.m_targetImpulse = target;

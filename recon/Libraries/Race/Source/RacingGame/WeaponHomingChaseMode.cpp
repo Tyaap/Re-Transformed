@@ -14,7 +14,6 @@
 #include <math.h>
 #include <stdio.h>
 #include <xmmintrin.h>
-#include "SeCore/Common/SeTickRate.h"
 
 class SlXMLAttribute;
 

@@ -229,8 +229,8 @@ void RacerMarkers::RacerMarkerService::UpdateSmoothPosition(float dt, HUD::Scree
 		}
 		SlMoveTowards(&marker.m_smoothBlend, target, g_RacerMarkers_SmoothSpeed * dt);
 		// (SeTickRate: the original's share an update as a rate a second)
-		float blend = g_RacerMarkers_BlendSpeed / 60.0f * (1.0f - marker.m_smoothBlend) + marker.m_smoothBlend;
-		blend = blend < 1.0f ? SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(blend < 0.0f ? 0.0f : blend), dt) : 1.0f;
+		const float share = g_RacerMarkers_BlendSpeed / 60.0f * (1.0f - marker.m_smoothBlend) + marker.m_smoothBlend;
+		const float blend = SeTickRate::FractionOfShare(share, dt);
 		if (onScreen != 0)
 		{
 			marker.m_x = (marker.m_x - marker.m_lastX) * blend + marker.m_lastX;
@@ -265,7 +265,7 @@ void RacerMarkers::RacerMarkerService::UpdateSmoothPosition(float dt, HUD::Scree
 		{
 			turn = marker.m_rotation - static_cast<float>(marker.m_lastRotation - static_cast<double>(kTwoPi));
 		}
-		marker.m_rotation = turn * SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(g_RacerMarkers_RotateSpeed), dt) + marker.m_lastRotation;
+		marker.m_rotation = turn * SeTickRate::FractionOfRate(g_RacerMarkers_RotateSpeed, dt) + marker.m_lastRotation;
 	}
 
 	marker.m_lastX = marker.m_x;

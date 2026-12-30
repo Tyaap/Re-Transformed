@@ -99,7 +99,7 @@ void GameCamera::UpdateBlendingIn(float dt)
 	{
 		share = 1.0f;
 	}
-	share = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(share), dt);
+	share = SeTickRate::FractionOfShare(share, dt);
 	(SlVec::Splat(share) * (SlVec(camera->m_info.m_position) - before) + before).Store(camera->m_info.m_position);
 }
 

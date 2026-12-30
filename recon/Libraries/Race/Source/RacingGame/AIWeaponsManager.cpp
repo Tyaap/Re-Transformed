@@ -1414,7 +1414,7 @@ void WeaponBehaviourBlast::OnUpdate()
 		const float chance = (setup->m_blastUseProbabilityMaxCars - setup->m_blastUseProbabilityMinCars) * share +
 			setup->m_blastUseProbabilityMinCars;
 		// (the original's chance an update, 60 a second, by the time)
-		if (RandGame.genrand_f32(0.0f, 1.0f) <= SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(chance), SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime))
+		if (RandGame.genrand_f32(0.0f, 1.0f) <= SeTickRate::FractionOfShare(chance, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime))
 		{
 			UseWeapon(0, 0, 1);
 			m_aimState = kBlast_Fuse;

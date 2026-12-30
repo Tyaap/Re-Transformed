@@ -390,7 +390,7 @@ void GameState_ManageRaceEnd::OnUpdate()
 					m_step = kStep_Leave;
 				}
 			}
-			if (GetGameMode() != eGameMode_TimeAttack && GetGameMode() != eGameMode_WorldTour && static_cast<unsigned int>(++framesAfterFade) >= SeTickRate::TicksIn(4.0f / 60.0f))  // (the original's 4 updates)
+			if (GetGameMode() != eGameMode_TimeAttack && GetGameMode() != eGameMode_WorldTour && ++framesAfterFade >= SeTickRate::TicksIn(4.0f / 60.0f))  // (the original's 4 updates)
 			{
 				framesAfterFade = 0;
 				EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.2f, eFaderOptions_OverEverything);

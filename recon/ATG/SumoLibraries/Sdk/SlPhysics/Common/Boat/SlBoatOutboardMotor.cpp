@@ -423,7 +423,7 @@ void BoatOutboardMotor::UpdateClutch(float engineTorque, float propTorque, float
 	const float step = dt / m_engineInertia;
 	const float propEngineSpeed = setup->m_mFEngineGearRatio * m_propSpeed;
 	// (the original closed this share of the gap each step, here as a rate a second)
-	float coupling = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(1.0f - m_clutchSlip), dt) * (propEngineSpeed - m_engineSpeed) * (1.0f / dt) * m_engineInertia;
+	float coupling = SeTickRate::FractionOfShare(1.0f - m_clutchSlip, dt) * (propEngineSpeed - m_engineSpeed) * (1.0f / dt) * m_engineInertia;
 	coupling = coupling < -maxCoupling ? -maxCoupling : (maxCoupling < coupling ? maxCoupling : coupling);
 	float share = 0.5f;
 	const float total = fabsf(propTorque) + fabsf(engineTorque);

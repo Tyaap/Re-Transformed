@@ -194,7 +194,7 @@ void RacerCollisionResponsePlaneHover::UpdateElevation(float dt, Racer* racer, f
 		distance = -distance;
 	}
 	// (SeTickRate: the original's rate * dt, the same after a second at any rate)
-	SlMoveTowards(&m_elevationSpeed, target, distance * SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(m_pParams->m_elevatorAccel), dt));
+	SlMoveTowards(&m_elevationSpeed, target, distance * SeTickRate::FractionOfRate(m_pParams->m_elevatorAccel, dt));
 	if (pitchInput * m_elevationSpeed > 0.0)
 	{
 		float limit = pitchInput * m_pParams->m_avoidElevatorMul;
@@ -414,7 +414,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 		rate = m_pParams->m_pitchLerp;
 	}
 	// (SeTickRate: the original's rate * dt, the same after a second at any rate; 60 is at once)
-	const float pitchBlend = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(rate), dt);
+	const float pitchBlend = SeTickRate::FractionOfRate(rate, dt);
 	(SlVec::Splat(pitchBlend) * (pitch - SlVec(m_up)) + SlVec(m_up)).Store(m_up);
 	float rollRate;
 	if (fast != 0)
@@ -425,7 +425,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	{
 		rollRate = m_pParams->m_yawRollLerp;
 	}
-	const float rollBlend = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(rollRate), dt);
+	const float rollBlend = SeTickRate::FractionOfRate(rollRate, dt);
 	(SlVec::Splat(rollBlend) * roll + SlVec(m_up)).Store(m_up);
 	Normalise3(SlVec(m_up)).Store(m_up);
 	return m_mode != kSurface_None;

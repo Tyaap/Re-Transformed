@@ -11,7 +11,6 @@
 #include "WeaponPodNode.h"
 #include "Libraries/Race/Source/RacerAllStarPower.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/CarRaceStats.h"

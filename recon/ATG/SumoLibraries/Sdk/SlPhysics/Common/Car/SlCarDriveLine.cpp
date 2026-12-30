@@ -139,7 +139,7 @@ void CarDriveLine::PostWheelIntegration(float dt, float inverseDt, float speed)
 		{
 			const float acceleration = (target - engine->m_velocity) * inverseDt;
 			// (the original closed this share of the gap each step, here as a rate a second)
-			engine->m_acceleration = SeTickRate::FractionPerSecond(SeTickRate::RateOfShare(1.0f - m_clutch), dt) * acceleration;
+			engine->m_acceleration = SeTickRate::FractionOfShare(1.0f - m_clutch, dt) * acceleration;
 		}
 	}
 	m_pEngine->Integrate(dt);

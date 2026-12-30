@@ -11,7 +11,6 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include <stdio.h>
 #include <math.h>
-#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
