@@ -210,6 +210,7 @@ void Race_GameTypePursuit::MineCollisionRacer(int racerIndex, int index)
 void Race_GameTypePursuit::UpdateMines(float dt)
 {
 	using namespace SlSimdMath;
+	const float kMine_FallRate = 60.0f;  // not in the original: the fall steps a second (it made one an update)
 	for (unsigned int i = 0; i < kNumMines; ++i)
 	{
 		GameTypeRace_Trigger& mine = m_mines[i];
@@ -239,7 +240,7 @@ void Race_GameTypePursuit::UpdateMines(float dt)
 			}
 			else
 			{
-				(SlVec(mine.m_strength) + SlVec(world.row[3])).Store(m.row[3]);
+				(SlVec(mine.m_strength) * SlVec::Splat(kMine_FallRate * dt) + SlVec(world.row[3])).Store(m.row[3]);
 			}
 			m.row[3].W() = 1.0f;
 			mine.SetObjectMatrix(m);

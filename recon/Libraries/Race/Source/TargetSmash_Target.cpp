@@ -6,6 +6,7 @@
 #include "TargetSmash_Target.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
+#include "SeCore/Common/SeClockManager.h"
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "GenHashTable_GameHashes.h"
@@ -43,13 +44,13 @@ void TargetSmash_Target::CheckHitByWeapon()
 	}
 }
 
-// With a non-zero argument, raises m_popup by a twentieth of m_popupMax up to m_popupMax; with zero,
+// With a non-zero argument, raises m_popup up to m_popupMax, in a third of a second; with zero,
 // resets it.
 void TargetSmash_Target::SetPopup(unsigned int popup)
 {
 	if (popup != 0)
 	{
-		const float step = static_cast<float>(m_popupMax * 0.05f);
+		const float step = m_popupMax * 3.0f * SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		m_popup = step + m_popup;
 		if (m_popupMax < m_popup)
 		{
@@ -121,10 +122,13 @@ void TargetSmash_Target::MoveTarget()
 		const SlVec axis(m_matrix.row[0]);
 		if (Dot3(fromStart, fromStart).X() > kMaxTravelDistanceSquared)
 		{
-			m_moveFlags ^= kMove_Back;
+			// not in the original: back towards the start (it turned round at every update out there, which with ticks of
+			// uneven length could keep a target past the limit)
+			m_moveFlags = Dot3(fromStart, axis).X() > 0.0f ? (m_moveFlags | kMove_Back) : (m_moveFlags & ~kMove_Back);
 		}
 
-		const SlVec step = axis * m_moveSpeed;
+		// (the speed is metres an update of the original's, 60 a second)
+		const SlVec step = axis * m_moveSpeed * (SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime * 60.0f);
 		SlVec moved(m_matrix.row[3]);
 		if ((m_moveFlags & kMove_Back) != 0)
 		{

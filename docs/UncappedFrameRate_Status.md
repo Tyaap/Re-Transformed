@@ -614,6 +614,16 @@ a tick's length in 60 Hz ticks (`N`, `NForDt`, `PerTick`, `Fraction`, `FractionT
   elevation's (the same stretch of time, a sample a tick).
 - Skid marks' fade is 255 a second, with no least step.
 
+A last scan, for counts written as `x = x - 1`, moves made through a local variable and waits of a few updates, found these:
+
+- Too fast at 240 Hz, by four times: the fall of the Pursuit tank's mines, and the moving targets of Target Smash and Item
+  Collect.
+- The weapon camera's shake took the move of one update as the target's speed, so it was weaker above 60 Hz. It now takes the
+  move over 1/60 s.
+- Two waits counted updates: the fade at a race's end (4) and the plane near miss (2). They are 4/60 and 2/60 s.
+- The rolling road that measures a car's setup steps by 1/60 s whatever the tick, but its differential, traction control and
+  weight transfer took the tick's length. They are now given the step's.
+
 What still needs 60 Hz or an update's phase, and why:
 
 - Wwise takes what it is sent in frames of about 21 ms: the audio nodes, the racers', traffic's and roll's sounds, the doppler.

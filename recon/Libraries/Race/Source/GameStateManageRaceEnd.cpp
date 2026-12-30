@@ -35,6 +35,7 @@
 #include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
 #include "GamePause.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 
 // The state that ends a race: entering it loads its resources, clears a flag, sets the step to 0xE and creates the
 // POST_RACE_STRINGS scene in the state's scene helper; when that works the step goes back to 0 and a flag is set.
@@ -389,7 +390,7 @@ void GameState_ManageRaceEnd::OnUpdate()
 					m_step = kStep_Leave;
 				}
 			}
-			if (GetGameMode() != eGameMode_TimeAttack && GetGameMode() != eGameMode_WorldTour && ++framesAfterFade > 3)
+			if (GetGameMode() != eGameMode_TimeAttack && GetGameMode() != eGameMode_WorldTour && static_cast<unsigned int>(++framesAfterFade) >= SeTickRate::TicksIn(4.0f / 60.0f))  // (the original's 4 updates)
 			{
 				framesAfterFade = 0;
 				EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.2f, eFaderOptions_OverEverything);

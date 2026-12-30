@@ -518,16 +518,20 @@ void WeaponCamera::Disable()
 void WeaponCamera::TrackObject(const SlSimdMath::SlMatrix4& matrix, const CameraOffset& offset)
 {
 	using namespace SlSimdMath;
+	// the move an update of the original's (60 a second), squared: the speed at any tick
+	const float kMaxMoved = 12.0f;
+	const float updates = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime * 60.0f;
 	float moved = LengthSq3(SlVec(matrix.row[3]) - SlVec(m_lastPosition)).X();
+	moved = updates > 0.0f ? moved / (updates * updates) : 0.0f;
 	if (moved < 0.0f)
 	{
 		moved = 0.0f;
 	}
-	else if (moved > 12.0f)
+	else if (moved > kMaxMoved)
 	{
-		moved = 12.0f;
+		moved = kMaxMoved;
 	}
-	moved = moved / 12.0f;
+	moved = moved / kMaxMoved;
 	const float side = SlCameraPerlinNoise::GetPerlinNoise(m_clock + 100.0f, 0.5f, 6) * moved;
 	const float lift = SlCameraPerlinNoise::GetPerlinNoise(m_clock + 50.0f, 0.5f, 6) * moved;
 	const float back = SlCameraPerlinNoise::GetPerlinNoise(m_clock, 0.5f, 6) * moved;

@@ -16,6 +16,7 @@
 #include "SlPhysics/Common/SlCollisionObjectClasses.h"
 #include "GenHashTable_GameHashes.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <new>
 #include <string.h>
 
@@ -98,7 +99,7 @@ void NearMissPlane::Check(unsigned int chained)
 		if (facing < ms_fAlignThreshold)
 		{
 			m_nearMissSeen = 1;
-			m_coolDown = 2;
+			m_coolDown = SeTickRate::TicksIn(2.0f / 60.0f);  // (the original's 2 updates)
 			m_nextChainCount = m_chainCount + 1;
 		}
 	}
