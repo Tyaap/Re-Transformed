@@ -46,8 +46,8 @@ void GameState_SetupGameData::OnEnter()
 		static_cast<SeManagerBase*>(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON)->OnGameStart(0);
 	}
 	static_cast<SeManagerBase*>(CameoObjectManager::ms_pSE_RTTI_SINGLETON)->OnGameStart(0);
-	// (not in the original: 4 60 Hz ticks' worth of the race part's ticks)
-	m_wait = static_cast<int>(SeTickRate::Ticks(4, SeTickRate::PartN(SeTickRate::kPart_Race)));
+	// (not in the original: 4 60 Hz ticks' worth of ticks)
+	m_wait = static_cast<int>(SeTickRate::Ticks(4, SeTickRate::N()));
 	g_GameState_SetupGameData_Step = kSetupStep_ResetRace;
 }
 

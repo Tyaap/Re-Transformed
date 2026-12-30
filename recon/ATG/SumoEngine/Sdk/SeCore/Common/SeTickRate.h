@@ -5,7 +5,7 @@
 // A tick is one run of the game's whole update, with one physics step: g_rate a second (240 unless set), a whole
 // multiple of 60. The original's update, its constants tuned for 60 a second, is a 60 Hz tick: TicksPerBaseTick()
 // ticks. Where a comment says only "tick" it is the first; the second is always "60 Hz tick", or "a slower tick
-// (60 Hz)" where code needs one and is held to it (TickPart, IsBaseTick), with the reason.
+// (60 Hz)" where code needs one and is held to it (HeldPart, IsBaseTick), with the reason.
 //
 // The original's constants per 60 Hz tick are converted with the helpers below. Every helper takes n, the length of
 // one step in 60 Hz ticks (n = 60 / rate for a tick, 0.25 at 240 Hz). At n == 1 (rate 60, or a step at the 60 Hz
@@ -101,7 +101,6 @@ namespace SeTickRate
 	// self test: frames the track shader's racer positions were sent moved to the frame's time
 	extern unsigned int g_statRacerFrames;
 	// self test: skid mark tips drawn for physics steps
-	extern unsigned int g_statSkidTips;
 	// self test: skid mark points laid, those a full delta (a frame's changes) wrote over, the boat water trails'
 	// emits and the cross-sections they left
 	extern unsigned int g_statSkidPoints;
@@ -332,67 +331,33 @@ namespace SeTickRate
 	// their services, the race, the menus' logic, the pause), runs at every tick, its constants converted (the helpers
 	// above). The draw group, the systems whose state affects the displayed image and that need no input to run (the
 	// HUD, the 2D scenes' animations and faders, the markers placed over the world, the particles), runs at each display
-	// frame by the time it shows (g_hudPerFrame). What can do neither needs a slower tick (60 Hz) and holds itself to
+	// frame by the time it shows (SeApp_AddFrameUpdate). What can do neither needs a slower tick (60 Hz) and holds itself to
 	// it, its reason given there.
 	//
 	// The tick loop (SeApp::RunTickGroupFrame) runs every manager's pre-update, update and post-update at every tick, in
 	// the managers' order, with the clock's tick view (SeClockManager.h): one tick's frame time. The gates are inside
 	// the managers, as deep as they go: a part that needs a slower tick runs at the last tick of each 60 Hz tick (the
-	// first, for what the original did before the steps) in the clock's 60 Hz view: TickPart. The synchronised update
+	// first, for what the original did before the steps) in the clock's 60 Hz view: HeldPart. The synchronised update
 	// follows the 60 Hz tick's frame for every manager. At rate 60 every tick is both first and last.
 
-	// The parts of the race's update: each runs at every tick, with the tick's dt and the clock's tick view. kPart_Held
-	// is any part that needs a slower tick (60 Hz); SART_HOLDMASK (a hex mask of the parts, a test switch for bisecting)
-	// holds the others to one too. A held part runs at the 60 Hz tick's last tick (first for a pre-update part) with the
-	// 60 Hz tick's dt and view.
-	enum UpdatePart
-	{
-		kPart_Racer,           // the racers' update (Racer::Update)
-		kPart_RacerBehaviour,  // the racers' behaviours: the player's controls, the AI's (Racer::m_stateMachine)
-		kPart_RacerServices,   // the racers' services (ServiceList::UpdateServices)
-		kPart_World,           // the world's cameras, weapons, effects and mini map (World::Update)
-		kPart_Race,            // the race's state machine, director, navigation, game types (RaceHandler::Update)
-		kPartCount,
-		kPart_Held = 31
-	};
-	extern unsigned int g_partHoldMask;
-
-	inline bool PartFast(unsigned int part)
-	{
-		return part < kPartCount && ((g_partHoldMask >> part) & 1u) == 0;
-	}
-
-	// the length in 60 Hz ticks of the steps a part runs at: a tick's, or 1 when the part is held (for its counts
-	// of updates: Ticks)
-	inline float PartN(unsigned int part)
-	{
-		return PartFast(part) ? N() : 1.0f;
-	}
-
-	// A part at this tick (made where it would run, and kept in scope while it does): whether it runs now
-	// (m_runs), and its dt (m_dt: fastDt, the tick's; the 60 Hz tick's when held). A held part has the 60 Hz view while in
-	// scope. (kPart_Held alone for a part that takes no dt.)
-	class TickPart
+	// What needs a slower tick (60 Hz) holds itself to it with one of these, made where it would run and kept in scope
+	// while it does: whether it runs at this tick (m_runs: the 60 Hz tick's last, its first with preUpdate) and its dt
+	// (m_dt: the 60 Hz tick's). The clock shows its 60 Hz view while it is in scope.
+	class HeldPart
 	{
 	public:
-		explicit TickPart(unsigned int part, float fastDt = 0.0f, bool preUpdate = false) : m_runs(1), m_dt(fastDt), m_switched(0), m_prev(0)
+		explicit HeldPart(bool preUpdate = false) : m_runs(0), m_dt(0.0f), m_prev(0)
 		{
-			if (PartFast(part))
+			if (preUpdate ? IsFirstStepOfTick() : IsBaseTick())
 			{
-				return;
+				m_runs = 1;
+				m_prev = SeClockManager_UseView(0);
+				m_dt = SeClockManager_BaseFrameTime();
 			}
-			if (!(preUpdate ? IsFirstStepOfTick() : IsBaseTick()))
-			{
-				m_runs = 0;
-				return;
-			}
-			m_prev = SeClockManager_UseView(0);
-			m_switched = 1;
-			m_dt = SeClockManager_BaseFrameTime();
 		}
-		~TickPart()
+		~HeldPart()
 		{
-			if (m_switched != 0)
+			if (m_runs != 0)
 			{
 				SeClockManager_UseView(m_prev);
 			}
@@ -400,17 +365,15 @@ namespace SeTickRate
 		unsigned int m_runs;
 		float m_dt;
 	private:
-		TickPart(const TickPart&);
-		TickPart& operator=(const TickPart&);
-		unsigned int m_switched;
+		HeldPart(const HeldPart&);
+		HeldPart& operator=(const HeldPart&);
 		unsigned int m_prev;
 	};
 
 	// The draw group: what only shows the game (the HUD, the 2D scenes' animations and faders, the markers the HUD
 	// places over the world) updates once a display frame, after the frame's blend (SeApp::RunTickGroupFrame calls the
-	// SeApp_AddFrameUpdate functions), by the time that frame shows. 1 while the tick loop runs unless SART_HUDFRAME=0:
-	// then they update with the 60 Hz tick as the original did (a test's reference).
-	extern unsigned int g_hudPerFrame;
+	// SeApp_AddFrameUpdate functions), by the time that frame shows.
+
 	// 1 while the draw group's functions run (things read then are taken as the frame draws them: a racer's position)
 	extern unsigned int g_inFrameUpdate;
 	// self test: frames that updated the HUD; the points they placed on a racer or a weapon where the frame draws it:

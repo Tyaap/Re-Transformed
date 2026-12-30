@@ -77,7 +77,7 @@ void SeAudio_Wwise_Event_Volume_InstanceNode::OnUpdate()
 {
 	using namespace SlSimdMath;
 	// not in the original: needs a slower tick (60 Hz) (Wwise's frames: SeAudio_Wwise_Event_InstanceNode::OnUpdate)
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	SeTickRate::HeldPart held;
 	if (held.m_runs == 0)
 	{
 		return;

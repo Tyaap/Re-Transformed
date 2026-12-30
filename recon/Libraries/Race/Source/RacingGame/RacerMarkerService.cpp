@@ -170,13 +170,8 @@ void RacerMarkers::RacerMarkerSetup::Serialise(SlXMLAttribute* parent, unsigned 
 }
 
 // (not in the original: in the draw group the markers are placed at each display frame instead: RacerMarkers_FrameUpdate)
-void RacerMarkers::RacerMarkerService::UpdateService(float dt)
+void RacerMarkers::RacerMarkerService::UpdateService(float)
 {
-	if (SeTickRate::g_hudPerFrame == 0)
-	{
-		Update(dt);
-		return;
-	}
 	m_tick = SeTickRate::g_simTick;
 }
 

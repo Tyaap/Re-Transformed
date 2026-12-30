@@ -1008,7 +1008,7 @@ unsigned int Race_GameTypeBase::UpdateMiniMapIcons(HUD::Minimap_Item* items, uns
 			const bool remote = racer->m_control == EControlType_AI || racer->m_control == EControlType_RemoteAI || racer->m_control == EControlType_Remote;
 			item.m_alpha = remote ? setup->m_enemyIconOpacity : 1.0f;
 			item.m_depth = remote && target != index ? depth : 0.0f;
-			// (not in the original: at a display frame, where the frame draws the racer: SeTickRate::g_hudPerFrame)
+			// (not in the original: at a display frame, where the frame draws the racer)
 			item.m_position = RacerMarkers_DrawnPosition(racer);
 			item.m_scale = scale;
 			item.m_icon = racer->GetBigIconHash();

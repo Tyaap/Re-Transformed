@@ -83,7 +83,7 @@ void SePhysicsManager::OnPreUpdate()
 	// not the original's OnUpdate(frameTime, frameSteps) and UpdateConnection: the tick loop runs the steps, one a tick
 	// (SePhysicsManager_Tick), and the rest at the 60 Hz tick's end (SePhysicsManager_EndTicks). This needs a slower tick
 	// (60 Hz, at its first tick, with its clock): what follows begins the steps of the whole 60 Hz tick
-	SeTickRate::TickPart held(SeTickRate::kPart_Held, 0.0f, true);
+	SeTickRate::HeldPart held(true);
 	if (held.m_runs == 0)
 	{
 		return;

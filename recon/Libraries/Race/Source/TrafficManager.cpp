@@ -265,7 +265,7 @@ void TrafficManagerInstanceNode::OnUpdate()
 	}
 	// not in the original: the engines' sounds, started and faded here, need a slower tick (60 Hz: Wwise's frames,
 	// about 21 ms)
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	SeTickRate::HeldPart held;
 	if (held.m_runs == 0)
 	{
 		return;

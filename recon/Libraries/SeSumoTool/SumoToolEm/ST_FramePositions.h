@@ -1,5 +1,5 @@
 #pragma once
-// Not in the original: SumoTool objects placed at each display frame (the draw group, SeTickRate::g_hudPerFrame). The
+// Not in the original: SumoTool objects placed at each display frame (the draw group). The
 // animations and faders step there by the frame's time (EmSumoToolNode_FrameUpdate, ST_EmSumoToolNode.cpp), and the HUD
 // updates there, so what they set is drawn as it is. Here is what the menus, which update at the ticks, move by hand.
 

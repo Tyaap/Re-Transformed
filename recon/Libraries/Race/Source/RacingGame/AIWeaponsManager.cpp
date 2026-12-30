@@ -1413,8 +1413,8 @@ void WeaponBehaviourBlast::OnUpdate()
 		const float share = static_cast<float>(nearby - minimum) / static_cast<float>(setup->m_blastMaxCarsForUse - minimum);
 		const float chance = (setup->m_blastUseProbabilityMaxCars - setup->m_blastUseProbabilityMinCars) * share +
 			setup->m_blastUseProbabilityMinCars;
-		// not in the original: the chance in a 60 Hz tick, for the race part's (it is drawn at every update)
-		if (RandGame.genrand_f32(0.0f, 1.0f) <= SeTickRate::FractionToTarget(chance, SeTickRate::PartN(SeTickRate::kPart_Race)))
+		// not in the original: the chance in a 60 Hz tick, for a tick's (it is drawn at every tick)
+		if (RandGame.genrand_f32(0.0f, 1.0f) <= SeTickRate::FractionToTarget(chance, SeTickRate::N()))
 		{
 			UseWeapon(0, 0, 1);
 			m_aimState = kBlast_Fuse;

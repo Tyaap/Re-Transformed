@@ -204,7 +204,7 @@ int SeAudio_Wwise_ParamControl_InstanceNode::OnScheduledForDeletion()
 void SeAudio_Wwise_ParamControl_InstanceNode::OnUpdate()
 {
 	// not in the original: needs a slower tick (60 Hz) but for its first update (SeAudio_Wwise_Event_InstanceNode::OnUpdate)
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	SeTickRate::HeldPart held;
 	if (held.m_runs == 0 && m_registered != 0)
 	{
 		return;

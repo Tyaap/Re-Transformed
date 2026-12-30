@@ -773,7 +773,7 @@ void WaterTrail::Update(const BoatPhysics* boat, float)
 	const int state = boat->m_pInAir->m_state;
 	const BoatBuoyancy* const buoyancy = boat->m_pBuoyancy;
 	// not in the original: emits at every tick with the world's effects (GameEffectBoat::Update)
-	data->m_emitsPerTick = SeTickRate::PartFast(SeTickRate::kPart_World) ? SeTickRate::TicksPerBaseTick() : 1;
+	data->m_emitsPerTick = SeTickRate::TicksPerBaseTick();
 	// the water's time the physics steps moved on since the manager last handed it to the render thread (its task
 	// runs before or after this one in the order they were queued: OnEmit; with the manager at every tick, the
 	// tick's own step when the emit comes before the manager's update, else none)

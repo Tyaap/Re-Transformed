@@ -2433,21 +2433,20 @@ void RaceHandler::ChangeNumberOfRacers(int count)
 // the race state machine (of the handler), the director, the navigation, a pending setup refresh of every
 // racer (after a second) and their cameras, the manual camera (replays, all-AI races, the free camera), the
 // track preview camera toggle (the A button on pad channel 10) and the ticker messages.
-void RaceHandler::Update(float fastDt)
+void RaceHandler::Update(float dt)
 {
 	// Not in the original: at every tick (GameManager::OnUpdate; SeTickRate.h, the whole update at the tick rate),
-	// fastDt the tick's. The world's update runs at each (World::Update holds its parts still the 60 Hz tick's),
-	// and so does the rest of the race (SeTickRate::kPart_Race): the play time, the game types, the state machine (its
+	// dt the tick's. The world's update runs at each (World::Update holds its parts still the 60 Hz tick's),
+	// and so does the rest of the race: the play time, the game types, the state machine (its
 	// states time on the clock's frame time, the tick's in the tick view, and count their waits in ticks converted), the
 	// director (dt), the navigation (search counters and the 3D racing lines' build steps: done sooner), the vehicle
 	// setups' timer, the cameras and tickers (dt).
 	// the test hooks need a slower tick (60 Hz): they count 60 Hz ticks (the feel line's seconds, the respot and all
 	// star power's due ticks)
 	{
-		SeTickRate::TickPart part(SeTickRate::kPart_Held, fastDt);
+		SeTickRate::HeldPart part;
 		if (part.m_runs != 0)
 		{
-			const float dt = part.m_dt;
 			if (m_eRaceSituation != eRaceSituation_Racing && SartTestHooks::StuntTest())
 			{
 				RaceHandler_StuntTestUpdate(0);
@@ -2579,30 +2578,25 @@ void RaceHandler::Update(float fastDt)
 			}
 		}
 	}
-	// the race's part (kPart_Race): at every tick, its dt the tick's
+	if (m_eRaceSituation == eRaceSituation_Racing)
 	{
-		SeTickRate::TickPart race(SeTickRate::kPart_Race, fastDt);
-		const float dt = race.m_dt;
-		if (race.m_runs != 0 && m_eRaceSituation == eRaceSituation_Racing)
+		if (g_ASNProfile != 0)
 		{
-			if (g_ASNProfile != 0)
+			g_ASNProfile->m_totalPlayTime += dt;
+		}
+		if (m_bPauseAsSoonAsReady == 1)
+		{
+			m_bPauseAsSoonAsReady = 0;
+			for (int i = 0; i < m_iNumActiveRacers; ++i)
 			{
-				g_ASNProfile->m_totalPlayTime += dt;
-			}
-			if (m_bPauseAsSoonAsReady == 1)
-			{
-				m_bPauseAsSoonAsReady = 0;
-				for (int i = 0; i < m_iNumActiveRacers; ++i)
+				if (RaceHandler::GetCar(i)->m_control == cFrontEndManager::m_MasterPlayerDevice)
 				{
-					if (RaceHandler::GetCar(i)->m_control == cFrontEndManager::m_MasterPlayerDevice)
+					PauseHandler* const pause = &GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler;
+					if (!pause->IsPaused())
 					{
-						PauseHandler* const pause = &GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler;
-						if (!pause->IsPaused())
-						{
-							pause->StartPause(i, 1, 1);
-						}
-						break;
+						pause->StartPause(i, 1, 1);
 					}
+					break;
 				}
 			}
 		}
@@ -2611,94 +2605,86 @@ void RaceHandler::Update(float fastDt)
 	{
 		if (m_pWorld != 0)
 		{
-			m_pWorld->Update(fastDt);
+			m_pWorld->Update(dt);
 		}
-		// the game type's rules (SeTickRate::kPart_Race: their timers on dt and the clock's frame time, counts of updates
+		// the game type's rules (their timers on dt and the clock's frame time, counts of updates
 		// converted)
-		SeTickRate::TickPart part(SeTickRate::kPart_Race, fastDt);
-		if (part.m_runs != 0 && m_pGameType != 0)
+		if (m_pGameType != 0)
 		{
-			m_pGameType->Update(part.m_dt);
+			m_pGameType->Update(dt);
 			if (m_pGameSecondaryType != 0)
 			{
-				m_pGameSecondaryType->Update(part.m_dt);
+				m_pGameSecondaryType->Update(dt);
 			}
 		}
 	}
 	// the race's state machine, director and navigation, the vehicle setups' timer, the manual cameras and tickers
+	m_pRaceHandler->m_stateMachine->OnUpdate();
+	m_RaceDirector.OnUpdate(dt);
+	Siff::NavData::Navigation::Update();
+	bool cameras = false;
+	if (m_bUpdateVehicles != 0 && (m_fUpdateVehicleTimer += dt, m_fUpdateVehicleTimer > 1.0f))
 	{
-		SeTickRate::TickPart race(SeTickRate::kPart_Race, fastDt);
-		if (race.m_runs != 0)
+		for (int i = 0; i < m_iNumCarsInRace; ++i)
 		{
-			const float dt = race.m_dt;
-			m_pRaceHandler->m_stateMachine->OnUpdate();
-			m_RaceDirector.OnUpdate(dt);
-			Siff::NavData::Navigation::Update();
-			bool cameras = false;
-			if (m_bUpdateVehicles != 0 && (m_fUpdateVehicleTimer += dt, m_fUpdateVehicleTimer > 1.0f))
+			Racer* const racer = RaceHandler::GetCar(i);
+			if (racer != 0)
 			{
-				for (int i = 0; i < m_iNumCarsInRace; ++i)
-				{
-					Racer* const racer = RaceHandler::GetCar(i);
-					if (racer != 0)
-					{
-						racer->UpdateCarSetup();
-						racer->UpdateBoatSetup();
-						racer->UpdatePlaneSetup();
-					}
-				}
-				m_bUpdateVehicles = 0;
-				m_fUpdateVehicleTimer = 0.0f;
-				m_bUpdateCameras = 1;
-				cameras = true;
-			}
-			else if (m_bUpdateCameras != 0)
-			{
-				cameras = true;
-			}
-			if (cameras)
-			{
-				for (int i = 0; i < m_iNumCarsInRace; ++i)
-				{
-					Racer* const racer = RaceHandler::GetCar(i);
-					if (racer != 0)
-					{
-						racer->UpdateCameras();
-					}
-				}
-				m_bUpdateCameras = 0;
-			}
-			if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0 || GameManager::ms_pSE_RTTI_SINGLETON->m_manualCameraMode != 0)
-			{
-				UpdateManualCamera();
-			}
-			if (m_bCmdLineTrackPreview != 0)
-			{
-				Racer* const racer = m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
-				SlInputDevice* const pad = g_pInputDevices->empty() ? 0 : (*g_pInputDevices)[0];
-				if (racer != 0 && pad != 0)
-				{
-					GameCamera* const camera = racer->m_pGameCamera;
-					if (camera != 0 && (static_cast<unsigned char>(pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_pressed) & SlGamepadButton_A) != 0)
-					{
-						if (static_cast<int>(camera->m_type) == GameCamera::kCamera_TrackPreview)
-						{
-							racer->SetDefaultGameCamera(0.0f);
-							racer->GetEntity(eVehicleType_Current)->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
-						}
-						else
-						{
-							camera->SwitchTo(GameCamera::kCamera_TrackPreview);
-							racer->GetEntity(eVehicleType_Current)->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
-						}
-					}
-				}
-			}
-			if (m_eRaceSituation >= eRaceSituation_PreGame && m_eRaceSituation <= eRaceSituation_Finished)
-			{
-				m_TickerManager.Update(dt);
+				racer->UpdateCarSetup();
+				racer->UpdateBoatSetup();
+				racer->UpdatePlaneSetup();
 			}
 		}
+		m_bUpdateVehicles = 0;
+		m_fUpdateVehicleTimer = 0.0f;
+		m_bUpdateCameras = 1;
+		cameras = true;
+	}
+	else if (m_bUpdateCameras != 0)
+	{
+		cameras = true;
+	}
+	if (cameras)
+	{
+		for (int i = 0; i < m_iNumCarsInRace; ++i)
+		{
+			Racer* const racer = RaceHandler::GetCar(i);
+			if (racer != 0)
+			{
+				racer->UpdateCameras();
+			}
+		}
+		m_bUpdateCameras = 0;
+	}
+	if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0 || GameManager::ms_pSE_RTTI_SINGLETON->m_manualCameraMode != 0)
+	{
+		UpdateManualCamera();
+	}
+	if (m_bCmdLineTrackPreview != 0)
+	{
+		Racer* const racer = m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
+		SlInputDevice* const pad = g_pInputDevices->empty() ? 0 : (*g_pInputDevices)[0];
+		if (racer != 0 && pad != 0)
+		{
+			GameCamera* const camera = racer->m_pGameCamera;
+			if (camera != 0 && (static_cast<unsigned char>(pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_pressed) & SlGamepadButton_A) != 0)
+			{
+				if (static_cast<int>(camera->m_type) == GameCamera::kCamera_TrackPreview)
+				{
+					racer->SetDefaultGameCamera(0.0f);
+					racer->GetEntity(eVehicleType_Current)->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
+				}
+				else
+				{
+					camera->SwitchTo(GameCamera::kCamera_TrackPreview);
+					racer->GetEntity(eVehicleType_Current)->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
+				}
+			}
+		}
+	}
+	if (m_eRaceSituation >= eRaceSituation_PreGame && m_eRaceSituation <= eRaceSituation_Finished)
+	{
+		m_TickerManager.Update(dt);
 	}
 }
 

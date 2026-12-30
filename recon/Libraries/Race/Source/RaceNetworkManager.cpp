@@ -1312,7 +1312,7 @@ void RaceNetworkManager::OnPostUpdate()
 {
 	// Not in the original: the network's update (its messages, the match, the net replay) needs a slower tick (60 Hz), with
 	// its clock: the peers' timing is not converted
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	SeTickRate::HeldPart held;
 	if (held.m_runs == 0)
 	{
 		return;

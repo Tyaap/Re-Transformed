@@ -37,7 +37,7 @@ namespace
 // at the HUD setup's in and out rates.
 static float clipRadiusScale = 1.0f;  // 0x00B7849C
 
-// not in the original: in the draw group (SeTickRate::g_hudPerFrame) the icons are placed at each display frame
+// not in the original: in the draw group (World_FrameUpdate) the icons are placed at each display frame
 // through the map's view as the frame draws it (MiniMapInstance.cpp)
 bool MiniMap_FrameViewMatrix(SlSimdMath::SlMatrix4& view);
 namespace

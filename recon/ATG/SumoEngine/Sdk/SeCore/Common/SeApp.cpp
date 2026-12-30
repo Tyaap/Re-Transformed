@@ -449,7 +449,7 @@ void SeApp::ServeRenderWait()
 	} while (0)
 
 // Not in the original: every manager runs at every tick (SeTickRate.h), with the clock's tick view; the parts of
-// one that need a slower tick (60 Hz) hold themselves to it (SeTickRate::TickPart). What runs between the passes reads the
+// one that need a slower tick (60 Hz) hold themselves to it (SeTickRate::HeldPart). What runs between the passes reads the
 // 60 Hz view. (Outside the tick loop, the closing pass, there are no views: SeClockManager_ViewsOff.)
 
 // the open (0x1), active (0x4) managers that asked for the update callback, not suspended
@@ -2026,10 +2026,10 @@ namespace
 			IsProcessDPIAware() ? 1u : 0u);
 		// "# fades <time> <sends> <references> <visibility>": entity colour changes sent blended to the frame's time;
 		// particle references sent blended; race visibility colours drawn blended; frames the track's racer positions
-		// were sent at the frame's time; skid mark tips drawn for physics steps; water quads drawn with a moving fill
+		// were sent at the frame's time; water quads drawn with a moving fill
 		// at the frame's time; light-set blends drawn at the frame's time; screen splashes and portals drawn at the frame's time; tank tracks drawn at the frame's time; mini maps drawn with the camera at the frame's time; cameras blended over a whole 60 Hz tick
-		fprintf(test.m_pLog, "# fades %.3f %u %u %u %u %u %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statColourBlends, SeTickRate::g_statReferenceBlends,
-			SeTickRate::g_statVisibilityBlends, SeTickRate::g_statRacerFrames, SeTickRate::g_statSkidTips, SeTickRate::g_statFillFrames,
+		fprintf(test.m_pLog, "# fades %.3f %u %u %u %u %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statColourBlends, SeTickRate::g_statReferenceBlends,
+			SeTickRate::g_statVisibilityBlends, SeTickRate::g_statRacerFrames, SeTickRate::g_statFillFrames,
 			SeTickRate::g_statLightSetFrames, SeTickRate::g_statScreenFrames, SeTickRate::g_statVehicleFrames,
 			SeTickRate::g_statMapFrames, SeTickRate::g_statCamSpans);
 		SeTickRate::g_statMapFrames = 0;
@@ -2067,7 +2067,6 @@ namespace
 		SeTickRate::g_statFillFrames = 0;
 		SeTickRate::g_statLightSetFrames = 0;
 		SeTickRate::g_statRacerFrames = 0;
-		SeTickRate::g_statSkidTips = 0;
 		SeTickRate::g_statColourBlends = 0;
 		SeTickRate::g_statReferenceBlends = 0;
 		SeTickRate::g_statVisibilityBlends = 0;
@@ -2467,7 +2466,6 @@ unsigned int SeApp::TryTickGroupFrameEnd(__int64 now, unsigned int force)
 void SeApp::RunTickGroupFrame()
 {
 	static unsigned int rateSet = 0;
-	static unsigned int g_SeApp_hudPerFrame = 1;
 	if (rateSet == 0)
 	{
 		// the tick rate: settings.xml's <physicsrate> (PcGameSettings_ApplyToEngine), else SeTickRate::kDefaultRate;
@@ -2483,11 +2481,7 @@ void SeApp::RunTickGroupFrame()
 		SeTickRate::g_rate = valid ? static_cast<unsigned int>(rate) : (setValid ? static_cast<unsigned int>(set) : SeTickRate::kDefaultRate);
 		SeInterpolation::MaxSpan() = SeTickRate::TicksPerBaseTick();
 		SlRenderer_SetHandOverCallback(&SeApp_TickGroupFrameEnd);
-		// the draw group at each display frame, unless SART_HUDFRAME=0 (SeTickRate::g_hudPerFrame)
-		const char* const hudText = getenv("SART_HUDFRAME");
-		g_SeApp_hudPerFrame = (hudText != 0 && hudText[0] == '0') ? 0u : 1u;
 	}
-	SeTickRate::g_hudPerFrame = g_SeApp_hudPerFrame;
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 	g_SeParticle_FrameSim = 1;
 	SeTickRate::g_tickLoop = 1;
@@ -2685,10 +2679,7 @@ void SeApp::RunTickGroupFrame()
 	SeLoadSweep_Spin(g_SeApp_LoadSweep.m_build);
 	SeWindowManager_InterpolateRenderFrame();
 	// the draw group: the HUD and the 2D scenes at the frame's time, before it is drawn
-	if (SeTickRate::g_hudPerFrame != 0)
-	{
-		SeApp_RunFrameUpdates();
-	}
+	SeApp_RunFrameUpdates();
 	// (the frame handed over without waiting: its end, the particles' and the update's synchronised updates, follows
 	// once the render thread has finished the frame before: TryTickGroupFrameEnd)
 	SlRenderer_SetSplitHandOver(1);
@@ -2729,7 +2720,6 @@ unsigned int SeApp::ExecuteTick()
 			RunPendingSynchronisedUpdate();
 			g_SeParticle_FrameSim = 0;
 			SeTickRate::g_tickLoop = 0;
-			SeTickRate::g_hudPerFrame = 0;
 			// (a 60 Hz tick the loop began is finished, not begun again)
 			RunSimulationTick(g_SeApp_fastPhase != 0 ? g_SeApp_stepsOwed : 0xFFFFFFFFu);
 			g_SeApp_fastPhase = 0;

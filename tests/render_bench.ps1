@@ -6,7 +6,7 @@
 # a run may take:
 #   .\tests\render_bench.ps1 [-Runs 1] [-Window 1366x768] [-Players 4] [-Label name] [-Probe] [-Vulkan [-CachedBuffers]]
 # -Vulkan runs it on Direct3D 9 through DXVK (the harness's vulkan mode, also uncapped); -CachedBuffers with it
-# turns <resizablebar> off (the vulkancached mode). -Mode names another of the harness's modes (vulkanhudtick).
+# turns <resizablebar> off (the vulkancached mode). -Mode names another of the harness's modes.
 # -Players (default 4) races that many idle human cars, split screen, which the AI takes over (the harness's -Hud
 # -Players); several views of the field even out how much of it one car's camera sees. -Players 0 is the single
 # camera of an all-AI race (no HUD). Every run is at <modellevel> 2 (SART_MODELLEVEL): the full track and every

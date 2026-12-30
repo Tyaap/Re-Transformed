@@ -543,8 +543,8 @@ void GameState_Viewer::OnUpdate()
 						RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Plane)->m_pEntity->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender);
 						RaceHandler::GetCar(i)->GetVehicleModel(eVehicleType_Transform)->m_pEntity->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender);
 					}
-					// (not in the original: 16 60 Hz ticks' worth of the race part's ticks)
-					m_crowdTimer = static_cast<int>(SeTickRate::Ticks(16, SeTickRate::PartN(SeTickRate::kPart_Race)));
+					// (not in the original: 16 60 Hz ticks' worth of ticks)
+					m_crowdTimer = static_cast<int>(SeTickRate::Ticks(16, SeTickRate::N()));
 					CreateAnimList();
 				}
 			}

@@ -144,8 +144,8 @@ void GameState_RestartRace::OnUpdate()
 	}
 
 	case RestartRaceStage_Settle:
-		// (not in the original: the updates counted as 60 Hz ticks' worth of the race part's ticks)
-		if (++m_frames <= SeTickRate::Ticks(kSettleFrames, SeTickRate::PartN(SeTickRate::kPart_Race)))
+		// (not in the original: 60 Hz ticks' worth of ticks)
+		if (++m_frames <= SeTickRate::Ticks(kSettleFrames, SeTickRate::N()))
 		{
 			return;
 		}

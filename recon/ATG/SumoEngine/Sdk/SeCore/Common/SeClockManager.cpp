@@ -24,18 +24,11 @@ unsigned int SeTickRate::g_statHeldCap = 0;
 unsigned int SeTickRate::g_statBuildEstimateUs = 0;
 unsigned int SeTickRate::g_renderOnlyFrame = 0;
 unsigned int SeTickRate::g_tickLoop = 0;
-unsigned int SeTickRate::g_hudPerFrame = 0;
 unsigned int SeTickRate::g_inFrameUpdate = 0;
 unsigned int SeTickRate::g_statHudFrames = 0;
 unsigned int SeTickRate::g_statHudPoints[2] = { 0, 0 };
 unsigned int SeTickRate::g_statServiceSteps[SeTickRate::kStepServiceCount] = {};
 unsigned int SeTickRate::g_statServiceTicks[SeTickRate::kStepServiceCount] = {};
-static unsigned int SeTickRate_ReadHoldMask()
-{
-	const char* const text = getenv("SART_HOLDMASK");
-	return text != 0 && text[0] != 0 ? static_cast<unsigned int>(strtoul(text, 0, 16)) : 0u;
-}
-unsigned int SeTickRate::g_partHoldMask = SeTickRate_ReadHoldMask();
 unsigned int SeTickRate::g_statStuntPresses[2] = {};
 unsigned int SeTickRate::g_statStuntStarts[2] = {};
 double SeTickRate::g_statStuntLatency[2] = {};
@@ -99,7 +92,6 @@ unsigned int SeTickRate::g_statRacerFrames = 0;
 unsigned int SeTickRate::g_statFlareTests = 0;
 unsigned int SeTickRate::g_statFlareRead = 0;
 unsigned int SeTickRate::g_statFlarePending = 0;
-unsigned int SeTickRate::g_statSkidTips = 0;
 unsigned int SeTickRate::g_statSkidPoints = 0;
 unsigned int SeTickRate::g_statSkidOverwritten = 0;
 unsigned int SeTickRate::g_statTrailEmits = 0;

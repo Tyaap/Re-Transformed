@@ -590,7 +590,7 @@ void SeAudio_Wwise_Environment_InstanceNode::OnUpdate()
 {
 	// not in the original: needs a slower tick (60 Hz): the sounds' nodes send its values on at one (Wwise's frames:
 	// SeAudio_Wwise_Event_InstanceNode::OnUpdate)
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	SeTickRate::HeldPart held;
 	if (held.m_runs == 0)
 	{
 		return;

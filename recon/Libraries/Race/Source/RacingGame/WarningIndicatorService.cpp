@@ -304,12 +304,8 @@ void WarningIndicatorService::UpdateScreenPos(float dt, HUD::WarningIndicatorPar
 }
 
 // (not in the original: in the draw group the markers are placed at each display frame instead: RacerMarkers_FrameUpdate)
-void WarningIndicatorService::UpdateService(float dt)
+void WarningIndicatorService::UpdateService(float)
 {
-	if (SeTickRate::g_hudPerFrame == 0)
-	{
-		PlaceMarkers(dt);
-	}
 }
 
 void WarningIndicatorService::PlaceMarkers(float dt)

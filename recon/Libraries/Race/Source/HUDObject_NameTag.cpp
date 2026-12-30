@@ -808,10 +808,7 @@ namespace HUD
 			static_cast<OverrideType>(OverrideType_Position | OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
 		// not in the original (placed over the car as each display frame draws it: RacerMarkers_FrameUpdate)
 		SumoTool_ShowBesideArea(ObjectHash(this, m_eObjectID));
-		if (SeTickRate::g_hudPerFrame != 0)
-		{
-			NameTag_RecordShown(this, state->m_x, state->m_y);
-		}
+		NameTag_RecordShown(this, state->m_x, state->m_y);
 	}
 
 	HUDObject_NameTag::HUDObject_NameTag(const char* name, unsigned int index, HUD::ObjectID object, const HUD::NameTagSumoToolHashes& hashes)

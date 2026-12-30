@@ -610,10 +610,6 @@ void SeManagerViewportOverlay::OnDeleteObjects()
 // (not in the original: in the draw group they do at each display frame instead: World_FrameUpdate)
 void SeInstanceViewportOverlayNode::OnPostUpdate()
 {
-	if (SeTickRate::g_hudPerFrame == 0)
-	{
-		PlaceReticules(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
-	}
 }
 
 void SeInstanceViewportOverlayNode::PlaceReticules(float dt)

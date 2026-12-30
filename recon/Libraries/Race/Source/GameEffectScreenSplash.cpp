@@ -825,10 +825,6 @@ namespace
 
 	void ScreenSplash_FrameUpdate()
 	{
-		if (SeTickRate::g_hudPerFrame == 0)
-		{
-			return;
-		}
 		for (size_t i = 0; i < g_ScreenSplash_frames.size(); ++i)
 		{
 			ScreenSplashFrame& frame = g_ScreenSplash_frames[i];
@@ -856,11 +852,6 @@ void ScreenSplashSgNode::OnUpdate()
 		return;
 	}
 	const float dt = GetLocalTimeStep();
-	if (SeTickRate::g_hudPerFrame == 0)
-	{
-		Step(SeTickRate::Dt(), dt);
-		return;
-	}
 	ScreenSplashFrame* frame = 0;
 	for (size_t i = 0; i < g_ScreenSplash_frames.size() && frame == 0; ++i)
 	{

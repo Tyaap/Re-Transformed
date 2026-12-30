@@ -53,10 +53,9 @@ float g_Fader_length[2];  // 0x00E9A97C
 float g_Fader_elapsed[2];  // 0x00E9A984
 bool g_EmSumoToolNode_chunksRegistered;  // 0x00EEC470
 
-// Not in the original: the draw group (SeTickRate::g_hudPerFrame): the animations and faders (the menus', the HUD's) step
+// Not in the original: the draw group: the animations and faders (the menus', the HUD's) step
 // at each display frame by the time it shows (EmSumoToolNode_FrameUpdate: the frames and the seconds the node's updates
-// hand over at the ticks). Otherwise (SART_HUDFRAME=0, the tick loop closing) the node's update steps them, as the
-// original.
+// hand over at the ticks).
 namespace
 {
 	EmSumoToolNode* g_SumoToolFrame_node = 0;
@@ -127,7 +126,7 @@ namespace
 	void SumoToolSlide_FrameUpdate()
 	{
 		// (not given its time in the newest tick: the menu is not updating, the object stays where it is)
-		if (g_SumoToolSlide.m_hash == 0 || SeTickRate::g_hudPerFrame == 0 || g_SumoToolSlide.m_tick != SeTickRate::g_simTick)
+		if (g_SumoToolSlide.m_hash == 0 || g_SumoToolSlide.m_tick != SeTickRate::g_simTick)
 		{
 			return;
 		}
@@ -196,10 +195,6 @@ namespace
 	// last update had it, unless something else has moved it since, and let go.
 	void SumoToolBetween_FrameUpdate()
 	{
-		if (SeTickRate::g_hudPerFrame == 0)
-		{
-			return;
-		}
 		for (unsigned int i = 0; i < kSumoToolBetweens; ++i)
 		{
 			SumoToolBetween& slot = g_SumoToolBetween_slots[i];
@@ -402,7 +397,7 @@ static unsigned int EmSumoToolNode_StepAnimations(EmSumoToolNode* sumoNode, floa
 static void EmSumoToolNode_FrameUpdate()
 {
 	EmSumoToolNode* const node = g_SumoToolFrame_node;
-	if (node == 0 || SeTickRate::g_hudPerFrame == 0 || !g_SumoToolFrame_frames.InFrame())
+	if (node == 0 || !g_SumoToolFrame_frames.InFrame())
 	{
 		return;
 	}
@@ -418,37 +413,20 @@ static void EmSumoToolNode_FrameUpdate()
 void EmSumoToolNode::OnUpdate()
 {
 	const SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
-	// (not in the original: in the draw group the tick's frames and seconds go to the clocks the display frames step the
-	// animations by; otherwise the step needs a slower tick (60 Hz), as the original had it)
-	if (SeTickRate::g_hudPerFrame != 0)
-	{
-		const float time = clock->m_time;
-		// (the clock's forced steps are ticks here)
-		const int steps = static_cast<int>(clock->m_frameSteps);
-		const float frames = steps >= 0 ? static_cast<float>(steps) * SeTickRate::N() : (time > 0.0f ? time * 60.0f : 0.0f);
-		if (g_SumoToolFrame_node != this || !g_SumoToolFrame_frames.Runs())
-		{
-			g_SumoToolFrame_node = this;
-			g_SumoToolFrame_frames.Reset();
-			g_SumoToolFrame_seconds.Reset();
-		}
-		g_SumoToolFrame_frames.Tick(frames);
-		g_SumoToolFrame_seconds.Tick(time);
-		SeApp_AddFrameUpdate(&EmSumoToolNode_FrameUpdate, 1);
-		return;
-	}
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
-	if (held.m_runs == 0)
-	{
-		return;
-	}
+	// (not in the original: the tick's frames and seconds go to the clocks the display frames step the animations by)
 	const float time = clock->m_time;
-	float frames = static_cast<float>(static_cast<int>(clock->m_frameSteps));
-	if (frames < 0.0f)
+	// (the clock's forced steps are ticks here)
+	const int steps = static_cast<int>(clock->m_frameSteps);
+	const float frames = steps >= 0 ? static_cast<float>(steps) * SeTickRate::N() : (time > 0.0f ? time * 60.0f : 0.0f);
+	if (g_SumoToolFrame_node != this || !g_SumoToolFrame_frames.Runs())
 	{
-		frames = time > 0.0f ? time * 60.0f : 0.0f;
+		g_SumoToolFrame_node = this;
+		g_SumoToolFrame_frames.Reset();
+		g_SumoToolFrame_seconds.Reset();
 	}
-	EmSumoToolNode_StepAnimations(this, frames, time);
+	g_SumoToolFrame_frames.Tick(frames);
+	g_SumoToolFrame_seconds.Tick(time);
+	SeApp_AddFrameUpdate(&EmSumoToolNode_FrameUpdate, 1);
 }
 
 // The animations' and faders' step (the original's update): by frames (60 Hz frames) and time (seconds). Returns

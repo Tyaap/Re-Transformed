@@ -1649,7 +1649,7 @@ void GameAudioManager::Update(float fastDt)
 {
 	// not in the original: needs a slower tick (60 Hz): what it sends Wwise takes in its frames (1024 samples, about 21 ms),
 	// and its speech queues step in whole milliseconds
-	SeTickRate::TickPart held(SeTickRate::kPart_Held, fastDt);
+	SeTickRate::HeldPart held;
 	if (held.m_runs == 0)
 	{
 		return;

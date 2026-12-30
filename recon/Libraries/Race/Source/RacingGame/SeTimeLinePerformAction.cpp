@@ -126,7 +126,7 @@ void SeInstanceTimeLinePerformAction::OnUpdate()
 	}
 	// not in the original: the event starts and ends at the tick it is due (Cache::UpdateNodes); the roll's speed needs
 	// a slower tick (60 Hz), as Wwise takes it in its own frames (about 21 ms)
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	SeTickRate::HeldPart held;
 	if (held.m_runs == 0)
 	{
 		return;

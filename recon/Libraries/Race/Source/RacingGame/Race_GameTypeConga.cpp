@@ -861,7 +861,7 @@ int Race_GameTypeConga::EnableGameNodes(unsigned int enable)
 
 void Race_GameTypeConga::PostUpdate(float dt)
 {
-	// not in the original: at each of the race part's ticks (SeTickRate::kPart_Race, GameManager::OnPostUpdate), the
+	// not in the original: at every tick (GameManager::OnPostUpdate), the
 	// chain's per update eases converted to the tick's length (n: SeTickRate::NForDt); the ground probe goes round the
 	// bots one an update (sooner at a higher tick rate)
 	const float n = SeTickRate::NForDt(dt);

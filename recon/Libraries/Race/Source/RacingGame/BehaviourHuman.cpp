@@ -228,7 +228,6 @@ void BehaviourHuman::OnEnter()
 		m_tutorialHintTime = 3.0f;
 	}
 	m_stuntHeldTime = 0.0f;
-	m_weaponTransforming = 0;
 	Racer* const owner = m_pRacer;
 	owner->m_pGhostLine->Init(owner);
 	m_pRacer->m_replay = 1;
@@ -374,7 +373,6 @@ BehaviourHuman::BehaviourHuman()
 	m_filterState[1] = 0.0f;
 	m_filterState[2] = 0.0f;
 	m_filterState[3] = 0.0f;
-	m_weaponTransforming = 0;
 	m_stateMachine.SetName("AutoDrive");
 	m_stateMachine.Flush();
 }
@@ -843,21 +841,10 @@ void BehaviourHuman::UpdateControls()
 				}
 			}
 			m_pRacer->m_stuntPressed = scheme->GetInputAmount(eControlFunction_LookBack, pad, eControlButtonType_Down, 0) > 0.5f ? 1 : 0;
-			// not in the original: the weapon's fire at each of the behaviour's ticks (SeTickRate::kPart_RacerBehaviour):
-			// the weapons manager updates at each tick too (World::Update, after the cars) and the weapons move at
-			// each physics step (WeaponManager::OnPostIntegrate), so a weapon launched now takes its first step from
-			// the car's place now. The fire buttons are read in the input's view of the part (each tick's presses
-			// and releases; held to the 60 Hz tick, the 60 Hz view's since the last one: SlInput_UseView), a
-			// transform pending at any tick of the part's blocking them.
-			m_weaponTransforming |= static_cast<unsigned int>(transforming);
-			{
-				SeTickRate::TickPart weaponPart(SeTickRate::kPart_RacerBehaviour, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
-				if (weaponPart.m_runs != 0)
-				{
-					UpdateWeaponControls(scheme, pad, m_weaponTransforming);
-					m_weaponTransforming = 0;
-				}
-			}
+			// (not in the original: at every tick. The weapons manager updates at each tick too (World::Update, after the
+			// cars) and the weapons move at each physics step (WeaponManager::OnPostIntegrate), so a weapon launched now takes
+			// its first step from the car's place now)
+			UpdateWeaponControls(scheme, pad, static_cast<unsigned int>(transforming));
 			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->m_flags = 8;
 		}
 		if (g_GameConfig.m_mirrored != 0)

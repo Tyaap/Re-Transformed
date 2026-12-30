@@ -69,13 +69,6 @@ void BehaviourAIPlaneNights::UpdateControls()
 	float steerX;
 	float steerY;
 	UpdateSteering(steerX, steerY);
-	// not in the original: the weapon's fire at each of the behaviour's ticks (SeTickRate::kPart_RacerBehaviour), as
-	// the player's (BehaviourHuman::UpdateControls)
-	SeTickRate::TickPart weaponPart(SeTickRate::kPart_RacerBehaviour, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
-	if (weaponPart.m_runs == 0)
-	{
-		return;
-	}
 	SlInputDevice* const pad = m_pRacer->GetGamepad();
 	const ControlScheme* const scheme = &ControlSchemeList::GetPadSchemeList(static_cast<SlGamepad*>(pad), m_pRacer->m_pUser)->m_schemes[2];
 	const bool first = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Pressed, 0) > 0.5f;

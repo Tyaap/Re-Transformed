@@ -43,17 +43,10 @@
 #include <unordered_map>
 #include "SeCore/Common/SeTickRate.h"
 
-// Not in the original: at every tick (SeTickRate) each physics step clears the listener's hit (Reset(0)), but readers at
-// the 60 Hz tick (drift loss, shunt animations, effects, audio, scoring, respots when held there) read it once in it.
-// The strongest hit of the 60 Hz tick's earlier steps is kept here and shown to those readers after the 60 Hz
-// tick's last step (RacerCollisionListener_RestoreTickHits), as a 60 Hz step would have left it; at the next step
-// the last step's own hit goes back on the listener just before that step's reset, so the reset sees the listener as
-// the step left it.
-// That is for parts held to the 60 Hz tick by a test (SART_HOLDMASK). With the racers, their services
-// and the world's effects at every tick (RacerTickHits_HeldOnly), they read the listener as each step left it
-// (shown a hit again they would play its effects twice), and the one reader that needs a slower tick (60 Hz), the vehicles'
-// audio (RacerAudio), is shown the strongest hit since its last update only while it updates
-// (RacerCollisionListener_ShowHeldHits, RacerCollisionListener_HideHeldHits).
+// Not in the original: at every tick (SeTickRate) each physics step clears the listener's hit (Reset(0)). Its readers
+// read it at every tick, as each step left it, but one: the vehicles' audio (RacerAudio) needs a slower tick (60 Hz), and is
+// shown the strongest hit since its last update while it updates (RacerCollisionListener_ShowHeldHits,
+// RacerCollisionListener_HideHeldHits).
 namespace
 {
 	struct RacerTickHit
@@ -108,24 +101,6 @@ namespace
 		}
 	};
 
-	struct RacerTickHits
-	{
-		RacerTickHit m_best;    // the strongest of the 60 Hz tick's steps so far
-		RacerTickHit m_own;     // the last step's own hit, while the best is shown
-		unsigned int m_hasBest;
-		unsigned int m_hasOwn;
-		unsigned char m_respot; // any step asked for a respot
-	};
-
-	std::unordered_map<RacerCollisionListener*, RacerTickHits> g_RacerTickHits;
-
-	// the readers of the hits all at every tick but the audio
-	bool RacerTickHits_HeldOnly()
-	{
-		return SeTickRate::PartFast(SeTickRate::kPart_Racer) && SeTickRate::PartFast(SeTickRate::kPart_RacerServices) &&
-			SeTickRate::PartFast(SeTickRate::kPart_World);
-	}
-
 	// the audio's: the strongest hit of the steps since its last update, the hit it was shown on the listener then
 	// (m_own: put back after it), and whether the listener's hit at its update was seen (not kept again at the reset)
 	struct RacerHeldHits
@@ -162,74 +137,12 @@ namespace
 		}
 		hits.m_respot |= static_cast<unsigned char>(step.m_respotOnHardHit != 0);
 	}
-
-	// before a step clears the hit: keep it if it is the 60 Hz tick's strongest so far
-	void RacerTickHits_Keep(RacerCollisionListener* listener)
-	{
-		if (RacerTickHits_HeldOnly())
-		{
-			RacerHeldHits_Keep(listener);
-			return;
-		}
-		std::unordered_map<RacerCollisionListener*, RacerTickHits>::iterator it = g_RacerTickHits.find(listener);
-		if (it != g_RacerTickHits.end() && it->second.m_hasOwn != 0)
-		{
-			// the 60 Hz tick was shown: the last step's own hit back, and a new one begins
-			it->second.m_own.To(*listener);
-			g_RacerTickHits.erase(it);
-			return;
-		}
-		if (SeTickRate::IsFirstStepOfTick())
-		{
-			return; // the last 60 Hz tick's last step, already shown
-		}
-		if (listener->m_vehicleHit == RacerCollisionListener::kHit_None && listener->m_respotOnHardHit == 0)
-		{
-			return;
-		}
-		RacerTickHits& hits = g_RacerTickHits[listener];
-		RacerTickHit step;
-		step.From(*listener);
-		if (hits.m_hasBest == 0 || step.StrongerThan(hits.m_best))
-		{
-			hits.m_best = step;
-			hits.m_hasBest = 1;
-		}
-		hits.m_respot |= static_cast<unsigned char>(step.m_respotOnHardHit != 0);
-	}
-}
-
-// after the 60 Hz tick's last step: its readers see its strongest hit (the step's own is kept for the next step)
-void RacerCollisionListener_RestoreTickHits()
-{
-	if (RacerTickHits_HeldOnly())
-	{
-		return;  // (only the audio is shown them: RacerCollisionListener_ShowHeldHits)
-	}
-	for (std::unordered_map<RacerCollisionListener*, RacerTickHits>::iterator it = g_RacerTickHits.begin(); it != g_RacerTickHits.end(); ++it)
-	{
-		RacerCollisionListener* const listener = it->first;
-		RacerTickHits& hits = it->second;
-		if (hits.m_hasOwn != 0 || hits.m_hasBest == 0)
-		{
-			continue;
-		}
-		hits.m_own.From(*listener);
-		hits.m_hasOwn = 1;
-		RacerTickHit shown = hits.m_best.StrongerThan(hits.m_own) ? hits.m_best : hits.m_own;
-		shown.m_hitMaterials = hits.m_best.m_hitMaterials | hits.m_own.m_hitMaterials;
-		if (hits.m_respot != 0)
-		{
-			shown.m_respotOnHardHit = 1;
-		}
-		shown.To(*listener);
-	}
 }
 
 // while the audio updates (at the 60 Hz tick): the listener shows the strongest hit since its last update
 void RacerCollisionListener_ShowHeldHits(RacerCollisionListener* listener)
 {
-	if (listener == 0 || !RacerTickHits_HeldOnly())
+	if (listener == 0)
 	{
 		return;
 	}
@@ -253,7 +166,7 @@ void RacerCollisionListener_ShowHeldHits(RacerCollisionListener* listener)
 // after: the listener as the step left it, its hit seen, and nothing kept
 void RacerCollisionListener_HideHeldHits(RacerCollisionListener* listener)
 {
-	if (listener == 0 || !RacerTickHits_HeldOnly())
+	if (listener == 0)
 	{
 		return;
 	}
@@ -364,7 +277,7 @@ void RacerCollisionListener::OnPreIntegrate(float dt)
 		response->Update(dt, m_pBody);
 		m_pResponse->m_threshold = m_contactTime;
 	}
-	RacerTickHits_Keep(this);
+	RacerHeldHits_Keep(this);
 	Reset(0);
 	if (m_inContact == 0)
 	{
@@ -481,7 +394,6 @@ RacerCollisionListener::RacerCollisionListener(SlBody& body, int kind, Racer* ra
 
 RacerCollisionListener::~RacerCollisionListener()
 {
-	g_RacerTickHits.erase(this);
 	g_RacerHeldHits.erase(this);
 	if (m_pResponse != 0)
 	{

@@ -3611,7 +3611,7 @@ void Racer::UpdateAccelerationHistory(float dt)
 	const float sum = m_accelHistory.m_samples[m_accelHistory.m_last] + m_accelHistory.m_sum;
 	++m_accelHistory.m_next;
 	m_accelHistory.m_sum = sum;
-	const unsigned int count = SeTickRate::Ticks(30, SeTickRate::PartN(SeTickRate::kPart_Racer));
+	const unsigned int count = SeTickRate::Ticks(30, SeTickRate::N());
 	m_accelHistory.m_average = sum / static_cast<float>(count);
 	m_accelHistory.m_speed = speed;
 	if (m_accelHistory.m_next >= count)
@@ -5409,16 +5409,10 @@ void Racer::UpdateRacerServices(float dt)
 		}
 	}
 	m_lineTracker.m_navObjectInfo.m_velocity = GetPhysicsBody()->m_velocity.m_linear;
-	// (not in the original: the services each at every tick or the 60 Hz tick's, ServiceList::UpdateServices)
+	// (not in the original: the services at every tick, ServiceList::UpdateServices)
 	m_services.UpdateServices(dt);
-	{
-		// the behaviours: the player's controls, the AI's
-		SeTickRate::TickPart part(SeTickRate::kPart_RacerBehaviour, dt);
-		if (part.m_runs != 0)
-		{
-			m_stateMachine.OnUpdate();
-		}
-	}
+	// the behaviours: the player's controls, the AI's
+	m_stateMachine.OnUpdate();
 	// not in the original: a test run's stunt car (RaceHandler_StuntTestCar) reads its key here as a player's stunt
 	// stick is read by its behaviour above, unless the physics steps did (Racer_StepStuntInput)
 	if (this == RaceHandler_StuntTestCar())
@@ -6167,8 +6161,7 @@ static int Racer_StuntTestRead(Racer* racer, int side)
 // SeTickRate: ServiceBase::StepService) advance after each physics step while physics runs, as the 60 Hz
 // update did after its step, and the vehicle's setups are set from them for the next step: the timed statuses,
 // the boosts, the slow downs, the weapon hits' effects, the drift boost and the stunts. They see the step's own
-// collision hit (the listener holds it until the next step's reset; the 60 Hz readers see the 60 Hz tick's strongest,
-// RacerCollisionListener_RestoreTickHits). With physics stopped, the update advances them as the original did.
+// collision hit (the listener holds it until the next step's reset). With physics stopped, the update advances them as the original did.
 static void Racer_StepServices(Racer* racer, float dt)
 {
 	Racer_StepStuntInput(racer);
@@ -6197,13 +6190,6 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 			vehicle->UpdateWheelRoll(dt);
 			vehicle->UpdateWheelTurn(dt);
 			vehicle->UpdateWheelPosition(dt);
-			// with the racer's part held to the 60 Hz tick (SART_HOLDMASK) the skid marks' points are the
-			// 60 Hz update's, and each step draws its own point past them, so the marks reach the wheels every frame;
-			// else each tick lays its point after the step (Racer::Update)
-			if (!SeTickRate::PartFast(SeTickRate::kPart_Racer))
-			{
-				vehicle->UpdateSkidMarks(dt, 1);
-			}
 		}
 		vehicle->UpdatePropPositions(dt);
 		vehicle->UpdateThrusterPositions(dt);
@@ -6216,17 +6202,11 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 	}
 }
 
-void Racer::Update(float fastDt)
+void Racer::Update(float dt)
 {
 	// Not in the original: at every tick (SeTickRate.h: the whole update at the tick rate; World::Update), dt the
-	// tick's, with the clock's tick view. What needs a slower tick (60 Hz) is held to it (SeTickRate::TickPart), its reason
+	// tick's, with the clock's tick view. What needs a slower tick (60 Hz) is held to it (SeTickRate::HeldPart), its reason
 	// given there.
-	SeTickRate::TickPart racerPart(SeTickRate::kPart_Racer, fastDt);
-	if (racerPart.m_runs == 0)
-	{
-		return;
-	}
-	const float dt = racerPart.m_dt;
 	if (SeTickRate::IsFirstStepOfTick() == 0)
 	{
 		// the brake scale the all star power sets after the behaviour has read it (PreUpdate clears it before): cleared
@@ -6236,7 +6216,7 @@ void Racer::Update(float fastDt)
 	{
 		// needs a slower tick (60 Hz): the tilt steering's history holds 600 samples, 10 s of the 60 Hz ticks it was made
 		// for (its window is read back by time)
-		SeTickRate::TickPart part(SeTickRate::kPart_Held, dt);
+		SeTickRate::HeldPart part;
 		if (part.m_runs != 0)
 		{
 			UpdateMotionSteering(part.m_dt);
@@ -6282,7 +6262,7 @@ void Racer::Update(float fastDt)
 		// needs a slower tick (60 Hz), the vehicle setups the services' changes make: setting them gives the wheels back
 		// the side grip the arcade drift takes from them while it turns the car, which the original's physics lacked
 		// until the next 60 Hz update (set more often the cars drift faster: Racer_StepServices)
-		SeTickRate::TickPart part(SeTickRate::kPart_Held, dt);
+		SeTickRate::HeldPart part;
 		if (part.m_runs != 0)
 		{
 			UpdateVehicleSetups();
@@ -6292,11 +6272,7 @@ void Racer::Update(float fastDt)
 	HandleRespotEvent(-1, 3, 0);
 	UpdateRacerServices(dt);
 	UpdateAirborneStatus(dt);
-	if (SeTickRate::g_hudPerFrame == 0)
-	{
-		// (not in the original: in the draw group at each display frame instead: RacerMarkers_FrameUpdate)
-		UpdatePlaneCrosshair(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
-	}
+	// (not in the original: the plane's crosshair is placed at each display frame instead: RacerMarkers_FrameUpdate)
 	m_pJumpAssist->Update(dt);
 
 	const int model = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;
@@ -6304,14 +6280,14 @@ void Racer::Update(float fastDt)
 	{
 		if (!Racer_PhysicsRunning())
 		{
-			// with physics stopped the parts move here, with the racer's part (at every tick, as at each step
+			// with physics stopped the parts move here (at every tick, as at each step
 			// while physics runs), the skid marks with them
 			Racer_UpdateVehicleParts(&m_models[model], model, dt, 1);
 		}
 		else if (model == eVehicleType_Car)
 		{
-			// the parts move with each physics step (OnPostIntegrate); the skid marks' points are laid with the
-			// racer's part: at every tick, a segment holding as many more points (CarSkidMarks_PointsPerTick), so
+			// the parts move with each physics step (OnPostIntegrate); the skid marks' points are laid at
+			// every tick, a segment holding as many more points (CarSkidMarks::CarSkidMarks), so
 			// a mark keeps its length
 			m_models[eVehicleType_Car].UpdateSkidMarks(dt);
 		}

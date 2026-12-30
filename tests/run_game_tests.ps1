@@ -96,9 +96,6 @@ $modeTable = @{
     "uncapped240" = @{ SART_FRAMECAP = "240"; SART_VSYNC = "0" }
     "uncapped30"  = @{ SART_FRAMECAP = "30"; SART_VSYNC = "0" }
     "uncapped5"   = @{ SART_FRAMECAP = "5"; SART_VSYNC = "0" }
-    # uncapped, the HUD and the 2D scenes' animations updated with the 60 Hz tick as the original did (SART_HUDFRAME=0):
-    # the draw group's reference
-    "hudtick"     = @{ SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_HUDFRAME = "0" }
     # the first car respotted 6 m back at 6 s and 10 s of racing, a burst captured across each respot
     "respot144"   = @{ SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
     # the shipped defaults (no SART_SIMRATE: 240 Hz, frames on their own timeline, the settings file's maxfps)
@@ -121,8 +118,6 @@ $modeTable = @{
     "texture0" = @{ SART_VSYNC = "0"; TEXTURELEVEL = "0" }
     # Direct3D 9 on Vulkan (DXVK, linked into the game: the <vulkan> setting), uncapped; DXVK's log in the run's folder
     "vulkan" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
-    # vulkan with the HUD updated with the 60 Hz tick (SART_HUDFRAME=0): the draw group's cost, against vulkan
-    "vulkanhudtick" = @{ SART_VULKAN = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_HUDFRAME = "0" }
     # the Vulkan renderer with <resizablebar> off: dynamic buffers in cached memory (DXVK's profile for the game)
     "vulkancached" = @{ SART_VULKAN = "1"; SART_RESIZABLEBAR = "0"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
     # <lowlatency>: each frame held until the GPU is ready for it, by the game's own method or (vulkanlatencydriver) the
@@ -244,7 +239,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_KEYTAPS", "SART_MACHINEGUN", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_LOWLATENCY", "SART_SEED", "SART_DLC", "SART_HUDFRAME", "SART_STUNTTEST", "SART_PAUSETEST", "DXVK_LOG_PATH", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_KEYTAPS", "SART_MACHINEGUN", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_LOWLATENCY", "SART_SEED", "SART_DLC", "SART_STUNTTEST", "SART_PAUSETEST", "DXVK_LOG_PATH", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     # Vulkan and <lowlatency> are on by default: a mode that does not ask for them runs without, so its results stay
@@ -543,7 +538,6 @@ foreach ($mode in $Modes.Split(",")) {
         Result $mode "keyboard taps taken" ($taps -ge 10 -and $taken -ge $taps - 1 -and $taken -le $taps) ("{0} of {1} taps taken by the menus" -f $taken, $taps)
     }
     $hudLines = @([regex]::Matches($text, "(?m)^# hud ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
-    $tickHud = $modeTable[$mode].SART_HUDFRAME -eq "0"
     if ($hudLines.Count -gt 0) {
         $animated = 0; $compared = 0; $still = 0; $placed = 0
         foreach ($m in $hudLines) { $animated += [int]$m.Groups[2].Value; $compared += [int]$m.Groups[3].Value; $still += [int]$m.Groups[4].Value }
@@ -551,11 +545,11 @@ foreach ($mode in $Modes.Split(",")) {
         # "# hudjerk"'s second field)
         foreach ($m in [regex]::Matches($text, "(?m)^# hudjerk ([0-9.]+) ([0-9]+)")) { if ([double]$m.Groups[1].Value -ge $from + $WarmUp) { $placed += [int]$m.Groups[2].Value } }
         $detail = "markers placed by the frame's camera {0}; animations stepped {1} (object frames over {2} s)" -f $placed, $animated, $hudLines.Count
-        if ($Hud -and $racing -and -not $tickHud) { Result $mode "HUD at frame time" ($placed -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
+        if ($Hud -and $racing) { Result $mode "HUD at frame time" ($placed -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
         # a name tag that moved into a frame must move into the next too (at most 1% held), so the HUD moves every frame
         # however few ticks fall between
         $detail = "{0} of {1} moving markers held from the frame before ({2:F2}%)" -f $still, $compared, $(if ($compared -gt 0) { 100.0 * $still / $compared } else { 0 })
-        if ($Hud -and $racing -and -not $tickHud) { Result $mode "HUD every frame" ($compared -gt 0 -and $still -le $compared / 100) $detail } else { $report.Add("    HUD every frame: " + $detail) }
+        if ($Hud -and $racing) { Result $mode "HUD every frame" ($compared -gt 0 -and $still -le $compared / 100) $detail } else { $report.Add("    HUD every frame: " + $detail) }
     }
     # the draw group ("# hudframe <time> <frames> <points on a blended node> <on another>"): with -Hud, racing, the HUD
     # must have updated at (nearly) every display frame, unless the mode keeps it on the 60 Hz tick (none)
@@ -565,7 +559,7 @@ foreach ($mode in $Modes.Split(",")) {
         foreach ($m in $hudFrameLines) { $hudFrameCount += [int]$m.Groups[2].Value; $onNode += [int]$m.Groups[3].Value; $offNode += [int]$m.Groups[4].Value }
         $wanted = $frames * $hudFrameLines.Count / [math]::Max($span, 1.0)
         $detail = "{0} frames updated the HUD of about {1:F0} drawn; {2} points placed where the frame draws the racer or weapon, {3} where the tick left it" -f $hudFrameCount, $wanted, $onNode, $offNode
-        $ok = $(if ($tickHud) { $hudFrameCount -eq 0 } else { $hudFrameCount -ge 0.9 * $wanted -and $onNode -gt 0 })
+        $ok = $hudFrameCount -ge 0.9 * $wanted -and $onNode -gt 0
         # (the HUD stops while -PauseTest holds the race paused: shown, not judged)
         if ($Hud -and $racing -and -not $PauseTest) { Result $mode "HUD per frame" $ok $detail } else { $report.Add("    HUD per frame: " + $detail) }
     }
@@ -761,9 +755,9 @@ foreach ($mode in $Modes.Split(",")) {
     # once a second): shown (a race need not have them)
     $fadeLines = @([regex]::Matches($text, "(?m)^# fades ([0-9.]+) ([0-9]+)(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($fadeLines.Count -gt 0) {
-        $sends = 0; $busy = 0; $refs = 0; $vis = 0; $racerFrames = 0; $skidTips = 0; $fillFrames = 0; $lightFrames = 0; $splashFrames = 0; $vehicleFrames = 0; $mapFrames = 0; $camSpans = 0
-        foreach ($m in $fadeLines) { $n = [int]$m.Groups[2].Value; $sends += $n; if ($n -gt 0) { $busy++ }; if ($m.Groups[3].Success) { $refs += [int]$m.Groups[3].Value }; if ($m.Groups[4].Success) { $vis += [int]$m.Groups[4].Value }; if ($m.Groups[5].Success) { $racerFrames += [int]$m.Groups[5].Value }; if ($m.Groups[6].Success) { $skidTips += [int]$m.Groups[6].Value }; if ($m.Groups[7].Success) { $fillFrames += [int]$m.Groups[7].Value }; if ($m.Groups[8].Success) { $lightFrames += [int]$m.Groups[8].Value }; if ($m.Groups[9].Success) { $splashFrames += [int]$m.Groups[9].Value }; if ($m.Groups[10].Success) { $vehicleFrames += [int]$m.Groups[10].Value }; if ($m.Groups[11].Success) { $mapFrames += [int]$m.Groups[11].Value }; if ($m.Groups[12].Success) { $camSpans += [int]$m.Groups[12].Value } }
-        $report.Add(("    colour fades at frame time: {0} blended sends, in {1} of {2} s; particle references blended: {3}; visibility fades blended: {4}; track racer positions at frame time: {5} frames; skid mark tips: {6}; water fill at frame time: {7} quads; light-set blends at frame time: {8}; screen splashes and portals at frame time: {9}; tank tracks at frame time: {10}; mini maps at frame time: {11}; cameras over a 60 Hz tick: {12}" -f $sends, $busy, $fadeLines.Count, $refs, $vis, $racerFrames, $skidTips, $fillFrames, $lightFrames, $splashFrames, $vehicleFrames, $mapFrames, $camSpans))
+        $sends = 0; $busy = 0; $refs = 0; $vis = 0; $racerFrames = 0; $fillFrames = 0; $lightFrames = 0; $splashFrames = 0; $vehicleFrames = 0; $mapFrames = 0; $camSpans = 0
+        foreach ($m in $fadeLines) { $n = [int]$m.Groups[2].Value; $sends += $n; if ($n -gt 0) { $busy++ }; if ($m.Groups[3].Success) { $refs += [int]$m.Groups[3].Value }; if ($m.Groups[4].Success) { $vis += [int]$m.Groups[4].Value }; if ($m.Groups[5].Success) { $racerFrames += [int]$m.Groups[5].Value }; if ($m.Groups[6].Success) { $fillFrames += [int]$m.Groups[6].Value }; if ($m.Groups[7].Success) { $lightFrames += [int]$m.Groups[7].Value }; if ($m.Groups[8].Success) { $splashFrames += [int]$m.Groups[8].Value }; if ($m.Groups[9].Success) { $vehicleFrames += [int]$m.Groups[9].Value }; if ($m.Groups[10].Success) { $mapFrames += [int]$m.Groups[10].Value }; if ($m.Groups[11].Success) { $camSpans += [int]$m.Groups[11].Value } }
+        $report.Add(("    colour fades at frame time: {0} blended sends, in {1} of {2} s; particle references blended: {3}; visibility fades blended: {4}; track racer positions at frame time: {5} frames; water fill at frame time: {6} quads; light-set blends at frame time: {7}; screen splashes and portals at frame time: {8}; tank tracks at frame time: {9}; mini maps at frame time: {10}; cameras over a 60 Hz tick: {11}" -f $sends, $busy, $fadeLines.Count, $refs, $vis, $racerFrames, $fillFrames, $lightFrames, $splashFrames, $vehicleFrames, $mapFrames, $camSpans))
     }
     # the eye's adaptation where the track blends two light sets' tone mappers ("# adapt <time> <blends> <seconds> <lowest>
     # <highest>", once a second): a second of it a second for each blend a frame, at any frame rate (a frame time left

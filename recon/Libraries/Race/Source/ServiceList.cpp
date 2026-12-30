@@ -331,19 +331,14 @@ void ServiceList::PreUpdateServices(float dt)
 	CleanCallbackLists();
 }
 
-void ServiceList::UpdateServices(float fastDt)
+void ServiceList::UpdateServices(float dt)
 {
-	// Not in the original: called at every tick (the whole update at the tick rate: Racer::Update), fastDt the
+	// Not in the original: called at every tick (the whole update at the tick rate: Racer::Update), dt the
 	// tick's. Every service updates at each; one that needs a slower tick (60 Hz) holds itself to it (RacerAudio).
-	SeTickRate::TickPart part(SeTickRate::kPart_RacerServices, fastDt);
-	if (part.m_runs == 0)
-	{
-		return;
-	}
 	const ServiceCallbackList& list = m_lists[kList_Update];
 	for (unsigned int i = 0; i < list.m_count; ++i)
 	{
-		list.m_items[i]->m_pService->UpdateService(part.m_dt);
+		list.m_items[i]->m_pService->UpdateService(dt);
 	}
 	CleanCallbackLists();
 }

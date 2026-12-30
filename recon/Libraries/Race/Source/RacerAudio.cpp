@@ -192,7 +192,7 @@ void RacerAudio::UpdateService(float)
 {
 	// not in the original: needs a slower tick (60 Hz): the vehicles' sounds go to Wwise in its frames (1024 samples, about
 	// 21 ms) and the engines' simulation steps in whole milliseconds (RacerAudio.h)
-	SeTickRate::TickPart held(SeTickRate::kPart_Held);
+	SeTickRate::HeldPart held;
 	if (held.m_runs == 0)
 	{
 		return;

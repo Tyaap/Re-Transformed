@@ -424,21 +424,17 @@ void WeaponObject_MachineGun::OnWorldUpdate(float dt)
 		SpawnBullet(dt);
 		m_needsFirstUpdate = 0;
 	}
-	// Not in the original: at every tick (the world's part) each tracer is swept back from its latest place over
+	// Not in the original: at every tick each tracer is swept back from its latest place over
 	// the time its particles moved since the last sweep (they are stepped at the display frames: none, one or more
-	// steps a tick), so the sweeps follow one another along the tracers' paths at any tick and frame rate; with
-	// the world's part held (SART_HOLDMASK), the original's sweep back by the update's dt
+	// steps a tick), so the sweeps follow one another along the tracers' paths at any tick and frame rate
 	float sweep = dt;
-	if (SeTickRate::PartFast(SeTickRate::kPart_World))
+	const double stepped = SeParticleSystem_SteppedTime(m_pTracer.Get());
+	if (stepped >= 0.0)
 	{
-		const double stepped = SeParticleSystem_SteppedTime(m_pTracer.Get());
-		if (stepped >= 0.0)
-		{
-			const double span = m_sweptTime >= 0.0 ? stepped - m_sweptTime : static_cast<double>(dt);
-			const double most = 4.0 / static_cast<double>(SeTickRate::kBaseRate);
-			sweep = static_cast<float>(span < 0.0 ? 0.0 : (span > most ? most : span));
-			m_sweptTime = stepped;
-		}
+		const double span = m_sweptTime >= 0.0 ? stepped - m_sweptTime : static_cast<double>(dt);
+		const double most = 4.0 / static_cast<double>(SeTickRate::kBaseRate);
+		sweep = static_cast<float>(span < 0.0 ? 0.0 : (span > most ? most : span));
+		m_sweptTime = stepped;
 	}
 	m_liveTracers = 0;
 	if (m_pTracer.Get() != 0)

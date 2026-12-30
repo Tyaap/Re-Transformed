@@ -708,8 +708,8 @@ void AllStarMechanics_WaveObject::SetBehaviour(int behaviour)
 		m_speed = m_speed * 1.5f;
 		return;
 	case kBehaviour_Done:
-		// (not in the original: 4 60 Hz ticks' worth of the game type's updates, SeTickRate::kPart_Race)
-		m_hideDelay = static_cast<int>(SeTickRate::Ticks(4, SeTickRate::PartN(SeTickRate::kPart_Race)));
+		// (not in the original: 4 60 Hz ticks' worth of the game type's updates)
+		m_hideDelay = static_cast<int>(SeTickRate::Ticks(4, SeTickRate::N()));
 		if (GetNode() != 0 && m_visible != 0)
 		{
 			SlMatrix4R impact = SlMatrix4R::At(&GetNode()->m_world);
