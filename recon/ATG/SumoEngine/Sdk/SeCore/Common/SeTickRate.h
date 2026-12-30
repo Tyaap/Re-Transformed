@@ -53,6 +53,9 @@ namespace SeTickRate
 	// count; set with g_renderStepBehind). Its time is g_renderTick - 1 + g_renderAlpha ticks.
 	extern unsigned int g_renderTick;
 	extern float g_renderAlpha;
+	// Render thread: g_renderDt of the frame being drawn (set with g_renderStepBehind). g_renderDt itself is the main
+	// thread's, which changes it at every pass of the loop.
+	extern float g_renderFrameDt;
 	// Main thread, for the frame being built (set by SeWindowManager_InterpolateRenderFrame before the render traversal):
 	// how far (seconds) the frame's time is past the last 60 Hz tick, negative when behind it.
 	// The HUD moves the markers it placed at the 60 Hz tick by it (SumoToolFrame_Track).
@@ -130,6 +133,12 @@ namespace SeTickRate
 	extern unsigned int g_statFillFrames;
 	// self test: window light-set blends drawn at the frame's time
 	extern unsigned int g_statLightSetFrames;
+	// self test: tone mapper blends of the light sets, the seconds of eye adaptation they added up to (one a
+	// second for each view inside a pair), and the lowest and highest adaptation rate a frame
+	extern unsigned int g_statAdaptFrames;
+	extern float g_statAdaptSeconds;
+	extern float g_statAdaptMin;
+	extern float g_statAdaptMax;
 	// self test: screen splashes (water, lava) and screen portals drawn at the frame's time
 	extern unsigned int g_statScreenFrames;
 	// self test: vehicle lights and tank tracks drawn at the frame's time
@@ -289,6 +298,13 @@ namespace SeTickRate
 			return k;
 		}
 		return powf(k, n);
+	}
+
+	// The fraction of the way to its target a value goes in dt seconds, approaching it at the given rate a second:
+	// 1 - e^(-rate * dt). The same after a second whatever the steps, with no tick in it.
+	inline float FractionPerSecond(float rate, float dt)
+	{
+		return 1.0f - expf(-rate * dt);
 	}
 
 	// T4 (count down in 60 Hz ticks): a count of 60 Hz ticks as a count of ticks n long, rounded to the

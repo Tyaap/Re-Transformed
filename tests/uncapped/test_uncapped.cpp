@@ -174,40 +174,31 @@ namespace
 		SeTickRate::g_fastTick = 0;
 	}
 
-	// the tone mapping adaptation (SeToneMappingRefNode.cpp): renders at any rate compose to the
-	// fraction one 60 Hz tick moved, so the eye adapts at the original speed
-	float AdaptFrameTime(float tick, float speed, float renderDt)
-	{
-		const float fraction = SeTickRate::Fraction(tick * speed, renderDt / tick);
-		return fraction / speed;
-	}
-
+	// the tone mapping adaptation (SeToneMappingRefNode.cpp, FrameAdaptTime): the eye adapts as fast at any frame
+	// rate, close to the original's speed
 	void TestToneMapAdaptation()
 	{
-		const float tick = 1.0f / 60.0f;
 		const float speeds[] = { 0.5f, 1.0f, 3.0f, 10.0f };
-		const double displays[] = { 60.0, 144.0, 240.0, 500.0 };
+		const double displays[] = { 30.0, 60.0, 144.0, 240.0, 500.0 };
 		for (unsigned int i = 0; i < sizeof(speeds) / sizeof(speeds[0]); ++i)
 		{
-			// at 60 fps exactly the original
-			CHECK(SameBits(AdaptFrameTime(tick, speeds[i], tick) * speeds[i], tick * speeds[i]) ||
-				Near(AdaptFrameTime(tick, speeds[i], tick) * speeds[i], tick * speeds[i], 1e-7));
+			CHECK(SeTickRate::FractionPerSecond(speeds[i], 0.0f) == 0.0f);
+			// a long frame never passes the target
+			CHECK(SeTickRate::FractionPerSecond(speeds[i], 100.0f) <= 1.0f);
+			// the original: 60 updates a second, each 1/60 of the speed of the way
+			const double original = pow(1.0 - speeds[i] / 60.0, 60.0);
 			for (unsigned int j = 0; j < sizeof(displays) / sizeof(displays[0]); ++j)
 			{
-				// one second of renders against one second of 60 Hz ticks: the remaining distance
+				// the distance left after a second of renders is the same at any frame rate, and close to the original's
 				const float renderDt = static_cast<float>(1.0 / displays[j]);
 				double remaining = 1.0;
 				const unsigned int renders = static_cast<unsigned int>(displays[j] + 0.5);
 				for (unsigned int k = 0; k < renders; ++k)
 				{
-					remaining *= 1.0 - AdaptFrameTime(tick, speeds[i], renderDt) * speeds[i];
+					remaining *= 1.0 - SeTickRate::FractionPerSecond(speeds[i], renderDt);
 				}
-				double original = 1.0;
-				for (unsigned int k = 0; k < 60; ++k)
-				{
-					original *= 1.0 - tick * speeds[i];
-				}
-				CHECK(Near(remaining, original, 1e-4));
+				CHECK(Near(remaining, exp(-static_cast<double>(speeds[i])), 1e-4));
+				CHECK(Near(remaining, original, 5e-3));
 			}
 		}
 	}

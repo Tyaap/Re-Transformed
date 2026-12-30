@@ -51,7 +51,7 @@ original's physics through the same path, the feel test's reference), `SART_FRAM
 | Real-time tick scheduler (absolute timeline, catch-up limit, alpha) | `SeCore/Common/SeFrameScheduler.h` |
 | Loop split; uncapped loop: update when a tick is due, else render only | `SeCore/Common/SeApp.cpp` (`RunTickGroupFrame`) |
 | Particles on render-only frames: no wait on the update, buffers swapped without signalling | `SeParticle/Common/SeParticleManager.cpp` |
-| Tone-map eye adaptation at the original speed at any frame rate | `SePostFx/Common/SeToneMappingRefNode.cpp` |
+| Tone-map eye adaptation at the original speed at any frame rate, also where the track blends two light sets (its own time each frame, not the hidden nodes' from loading) | `SePostFx/Common/SeToneMappingRefNode.cpp`, `Track_LightSetInfo.cpp` (`Blend_ToneMapper`) |
 | Present limiter and full screen refresh configurable; `<framerate>` settings | `SlDisplay_Platform.cpp`, `PcGameSettings.cpp` |
 | Interpolation maths (shape/rotation split, nlerp, teleport snap over 10 m or 90 degrees) and the moved-node table | `SeCore/Common/SeInterpolation.h` |
 | Entities re-sent blended on every display frame (poses animated at the frame's time) | `SeRender/Common/SeEntity.cpp` |

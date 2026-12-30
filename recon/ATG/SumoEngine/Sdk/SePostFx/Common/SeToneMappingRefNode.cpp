@@ -1,4 +1,3 @@
-#include "SeCore/Common/SeClockManager.h"
 #include "SeCore/Common/SeTickRate.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeToneMappingRefNode.h"
@@ -192,22 +191,18 @@ int SeToneMappingRefInstanceNode::OnCreate()
 	return SeInstanceNode::OnCreate();
 }
 
+// Not from the original game: each render moves the adapted luminance by the fraction
+// m_adaptFrameTime * m_adaptSpeed of the way. The original's was the update's time times the speed, at 60 fps; here it
+// is the exponential approach at that speed a second over the frame's real time, the same at any frame rate.
+float SeToneMappingRefInstanceNode::FrameAdaptTime(float frameDt, float speed)
+{
+	return speed > 0.0f ? SeTickRate::FractionPerSecond(speed, frameDt) / speed : frameDt;
+}
+
 void SeToneMappingRefInstanceNode::OnRender()
 {
 	m_params.m_pWindow = SeWindowManager::ms_pActiveWindow;
-	m_params.m_adaptFrameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_time;
-	// Not from the original game: each render moves the adapted luminance by the fraction
-	// m_adaptFrameTime * m_adaptSpeed of the way. Rendering more often than the tick, each render
-	// takes the share of the tick's fraction that its real time is of the tick (the fraction rule,
-	// 1 - (1 - r)^n), so the eye adapts as fast as it did at 60 fps. A paused clock (no time)
-	// adapts nothing, as before.
-	const float tick = m_params.m_adaptFrameTime;
-	const float speed = m_params.m_adaptSpeed;
-	if (tick > 0.0f && speed > 0.0f)
-	{
-		const float fraction = SeTickRate::Fraction(tick * speed, SeTickRate::g_renderDt / tick);
-		m_params.m_adaptFrameTime = fraction / speed;
-	}
+	m_params.m_adaptFrameTime = FrameAdaptTime(SeTickRate::g_renderDt, m_params.m_adaptSpeed);
 	SlRenderer::AddRenderTask(this, &SeToneMappingRefInstanceNode::OnUpdateToneMapRefParams, &m_params, sizeof(m_params));
 }
 

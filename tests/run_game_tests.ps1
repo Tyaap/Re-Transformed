@@ -773,6 +773,22 @@ foreach ($mode in $Modes.Split(",")) {
         foreach ($m in $fadeLines) { $n = [int]$m.Groups[2].Value; $sends += $n; if ($n -gt 0) { $busy++ }; if ($m.Groups[3].Success) { $refs += [int]$m.Groups[3].Value }; if ($m.Groups[4].Success) { $vis += [int]$m.Groups[4].Value }; if ($m.Groups[5].Success) { $racerFrames += [int]$m.Groups[5].Value }; if ($m.Groups[6].Success) { $skidTips += [int]$m.Groups[6].Value }; if ($m.Groups[7].Success) { $fillFrames += [int]$m.Groups[7].Value }; if ($m.Groups[8].Success) { $lightFrames += [int]$m.Groups[8].Value }; if ($m.Groups[9].Success) { $splashFrames += [int]$m.Groups[9].Value }; if ($m.Groups[10].Success) { $vehicleFrames += [int]$m.Groups[10].Value }; if ($m.Groups[11].Success) { $mapFrames += [int]$m.Groups[11].Value }; if ($m.Groups[12].Success) { $camSpans += [int]$m.Groups[12].Value } }
         $report.Add(("    colour fades at frame time: {0} blended sends, in {1} of {2} s; particle references blended: {3}; visibility fades blended: {4}; track racer positions at frame time: {5} frames; skid mark tips: {6}; water fill at frame time: {7} quads; light-set blends at frame time: {8}; screen splashes and portals at frame time: {9}; vehicle lights and tank tracks at frame time: {10}; mini maps at frame time: {11}; cameras over a 60 Hz tick: {12}" -f $sends, $busy, $fadeLines.Count, $refs, $vis, $racerFrames, $skidTips, $fillFrames, $lightFrames, $splashFrames, $vehicleFrames, $mapFrames, $camSpans))
     }
+    # the eye's adaptation where the track blends two light sets' tone mappers ("# adapt <time> <blends> <seconds> <lowest>
+    # <highest>", once a second): a second of it a second for each blend a frame, at any frame rate (a frame time left
+    # from loading made it another speed each start). Judged for one car's view of a race that is not paused
+    $adaptLines = @([regex]::Matches($text, "(?m)^# adapt ([0-9.]+) ([0-9]+) ([0-9.]+) ([0-9.]+) ([0-9.]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($adaptLines.Count -gt 5 -and @($adaptLines | Where-Object { [int]$_.Groups[2].Value -eq 0 }).Count -eq 0) {
+        $adaptSeconds = 0.0
+        foreach ($m in ($adaptLines | Select-Object -Skip 1)) { $adaptSeconds += [double]$m.Groups[3].Value }
+        $adaptRate = $adaptSeconds / ([double]$adaptLines[$adaptLines.Count - 1].Groups[1].Value - [double]$adaptLines[0].Groups[1].Value)
+        $adaptViews = [math]::Max(1, [math]::Round($adaptRate))
+        $adaptDetail = "{0:N3} s of adaptation a second, {1} blend(s) a frame" -f $adaptRate, $adaptViews
+        if ($racing -and $Players -eq 1 -and -not $PauseTest) {
+            Result $mode "light-set adaptation" ([math]::Abs($adaptRate / $adaptViews - 1.0) -le 0.05) $adaptDetail
+        } else {
+            $report.Add("    light-set adaptation: $adaptDetail")
+        }
+    }
     # every object of the level files registered: a class whose size differs from the file's ("class size mismatch",
     # SeRTTI.cpp) is refused, and its nodes never join the graph (the NiGHTS portals went missing so)
     $stdoutPath = Join-Path $dir "stdout.txt"

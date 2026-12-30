@@ -563,7 +563,9 @@ void BlendItem::Blend_ToneMapper(SlRenderContext& context, float t, SeWindowNode
 	params.m_bloomSettingA = from->m_params.m_bloomSettingA + t * (to->m_params.m_bloomSettingA - from->m_params.m_bloomSettingA);
 	params.m_bloomSettingB = from->m_params.m_bloomSettingB + t * (to->m_params.m_bloomSettingB - from->m_params.m_bloomSettingB);
 	params.m_adaptSpeed = from->m_params.m_adaptSpeed + t * (to->m_params.m_adaptSpeed - from->m_params.m_adaptSpeed);
-	params.m_adaptFrameTime = from->m_params.m_adaptFrameTime + t * (to->m_params.m_adaptFrameTime - from->m_params.m_adaptFrameTime);
+	// Not from the original game, which mixed the two nodes' frame times: they are hidden and no longer render, so theirs
+	// stay at the last frame they drew, while loading. The original's were all the same; here each frame has its own.
+	params.m_adaptFrameTime = SeToneMappingRefInstanceNode::FrameAdaptTime(SeTickRate::g_renderFrameDt, params.m_adaptSpeed);
 	LerpColour(from->m_params.m_colourGrading, to->m_params.m_colourGrading, params.m_colourGrading, t);
 	LerpColour(from->m_params.m_filter, to->m_params.m_filter, params.m_filter, t);
 	LerpColour(from->m_params.m_curve, to->m_params.m_curve, params.m_curve, t);
@@ -571,6 +573,15 @@ void BlendItem::Blend_ToneMapper(SlRenderContext& context, float t, SeWindowNode
 	LerpColour(from->m_params.m_grade, to->m_params.m_grade, params.m_grade, t);
 	LerpColour(from->m_params.m_colourBalance, to->m_params.m_colourBalance, params.m_colourBalance, t);
 	LerpColour(from->m_params.m_colourOffset, to->m_params.m_colourOffset, params.m_colourOffset, t);
+	// self test: the seconds of adaptation the frame's rate is
+	const float rate = params.m_adaptFrameTime * params.m_adaptSpeed;
+	if (rate >= 0.0f && rate < 1.0f && params.m_adaptSpeed > 0.0f)
+	{
+		SeTickRate::g_statAdaptMin = SeTickRate::g_statAdaptFrames == 0 || rate < SeTickRate::g_statAdaptMin ? rate : SeTickRate::g_statAdaptMin;
+		SeTickRate::g_statAdaptMax = SeTickRate::g_statAdaptFrames == 0 || rate > SeTickRate::g_statAdaptMax ? rate : SeTickRate::g_statAdaptMax;
+		SeTickRate::g_statAdaptSeconds -= logf(1.0f - rate) / params.m_adaptSpeed;
+		++SeTickRate::g_statAdaptFrames;
+	}
 	shown->OnUpdateToneMapRefParams(context, &params);
 }
 

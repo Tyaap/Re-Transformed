@@ -2037,6 +2037,12 @@ namespace
 			SeTickRate::g_statMapFrames, SeTickRate::g_statCamSpans);
 		SeTickRate::g_statMapFrames = 0;
 		SeTickRate::g_statCamSpans = 0;
+		// "# adapt <time> <blends> <seconds> <lowest> <highest>": tone mapper blends of the light sets, the seconds of eye
+		// adaptation they added up to, and the lowest and highest adaptation rate of a frame
+		fprintf(test.m_pLog, "# adapt %.3f %u %.4f %.5f %.5f\n", elapsed, SeTickRate::g_statAdaptFrames, SeTickRate::g_statAdaptSeconds,
+			SeTickRate::g_statAdaptMin, SeTickRate::g_statAdaptMax);
+		SeTickRate::g_statAdaptFrames = 0;
+		SeTickRate::g_statAdaptSeconds = 0.0f;
 		// "# marks <time> <skid points> <overwritten> <trail emits> <trail rows> <gun sweeps> <gun swept us> <gun shots>
 		// <gun held>": skid mark points laid and those a full delta wrote over; the boat water trails' emits and the
 		// cross-sections they left; the machine guns' sweeps over live tracers and the tracer flight time they covered,

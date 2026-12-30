@@ -966,9 +966,10 @@ namespace
 		float m_stepBehind;
 		unsigned int m_tick;
 		float m_alpha;
+		float m_frameDt;
 	};
 
-	// sets SeTickRate::g_renderStepBehind, g_renderTick and g_renderAlpha on the render thread, in order with the frame's blended matrices
+	// sets SeTickRate::g_renderStepBehind, g_renderTick, g_renderAlpha and g_renderFrameDt on the render thread, in order with the frame's blended matrices
 	class SeRenderBehindTask
 	{
 	public:
@@ -978,6 +979,7 @@ namespace
 			SeTickRate::g_renderStepBehind = times->m_stepBehind;
 			SeTickRate::g_renderTick = times->m_tick;
 			SeTickRate::g_renderAlpha = times->m_alpha;
+			SeTickRate::g_renderFrameDt = times->m_frameDt;
 		}
 	};
 	SeRenderBehindTask g_SeRenderBehindTask;
@@ -1074,6 +1076,7 @@ void SeWindowManager_InterpolateRenderFrame()
 	SeRenderBehindData behindData;
 	behindData.m_tick = tick;
 	behindData.m_alpha = alpha;
+	behindData.m_frameDt = SeTickRate::g_renderDt;
 	behindData.m_stepBehind = (1.0f - alpha) / static_cast<float>(SeTickRate::g_rate);
 	const float past = (static_cast<float>(static_cast<int>(tick - SeTickRate::g_slowTickSim)) - 1.0f + alpha) / static_cast<float>(SeTickRate::g_rate);
 	SlRenderer::AddRenderTask(&g_SeRenderBehindTask, &SeRenderBehindTask::Set, &behindData, sizeof(behindData));

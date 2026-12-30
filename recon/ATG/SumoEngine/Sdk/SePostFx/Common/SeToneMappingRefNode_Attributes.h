@@ -32,6 +32,8 @@ public:
 	static void SetSSAOEnable(unsigned int);  // 0x0052D630
 	void OnDeleteToneMap(SlRenderContext&, void*);  // 0x0052D8E0
 	void OnUpdateToneMapRefParams(SlRenderContext&, void*);  // 0x0052DAD0
+	// not in the original: m_adaptFrameTime for a frame frameDt seconds long
+	static float FrameAdaptTime(float frameDt, float speed);
 
 	SeToneMappingRefParams m_params; // +0x80
 	SlStringT<char> m_textureName; // +0x1A8
