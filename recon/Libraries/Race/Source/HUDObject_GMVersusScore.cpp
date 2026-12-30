@@ -17,7 +17,6 @@
 #include "Racer.h"
 #include "CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
-#include "SeCore/Common/SeClockManager.h"
 #include "User.h"
 #include "GenHashTable_HUDHashes.h"
 #include "HUDObject_GMChao.h"
@@ -257,9 +256,9 @@ namespace HUD
 		ToolSceneManager()->SetOverrideType(again, static_cast<OverrideType>(type & ~OverrideType_Position));
 	}
 
-	void HUDObject_GMVersusBar::Update(float)
+	void HUDObject_GMVersusBar::Update(float deltaTime)
 	{
-		m_timer = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime + m_timer;
+		m_timer = deltaTime + m_timer;
 		for (int i = 0; i < 5; ++i)
 		{
 			if (m_active[i] == 0)

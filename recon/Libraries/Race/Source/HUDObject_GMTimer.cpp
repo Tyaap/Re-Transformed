@@ -10,7 +10,6 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
-#include "SeCore/Common/SeClockManager.h"
 #include "World.h"
 #include "HUDManager.h"
 #include "HUDObject_GMTimer.h"
@@ -139,7 +138,7 @@ namespace HUD
 
 		if (m_flashTime > 0.0f)
 		{
-			const float left = m_flashTime - SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+			const float left = m_flashTime - deltaTime;
 			m_flashTime = left;
 			if (left <= 0.0f)
 			{

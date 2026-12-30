@@ -455,9 +455,7 @@ unsigned int Race_GameTypeKnockout::UpdateMiniMapIcons(HUD::Minimap_Item* items,
 	{
 		return used + 1;
 	}
-	const float phase = static_cast<float>(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime * kPulseRate + m_chaseHeading);
-	m_chaseHeading = phase;
-	const float pulse = static_cast<float>(sin(phase));
+	const float pulse = static_cast<float>(sin(m_chaseHeading));
 	item.m_shown = 1;
 	item.m_position = RaceHandler::GetCar(target)->GetPhysPosition();
 	item.m_scale = static_cast<float>(pulse * kPulseAmplitude + kPulseBase);
@@ -1377,6 +1375,9 @@ void Race_GameTypeKnockout::OnPostIntegrate(float dt)
 {
 	m_chaser.UpdateRacerChaseOffset(dt);
 	m_chaser.UpdateState(m_chaser.m_state, dt);
+	// (the back marker's pulse on the mini map. Not in the original: moved on here, not by UpdateMiniMapIcons, which the display
+	// frames call)
+	m_chaseHeading = static_cast<float>(dt * kPulseRate + m_chaseHeading);
 	if (m_modeState == KnockoutModeState_Rounds)
 	{
 		ShowMarkerIcon(static_cast<unsigned int>(m_BackMarkerTarget));
