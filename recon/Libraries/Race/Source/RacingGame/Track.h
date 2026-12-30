@@ -86,10 +86,10 @@ public:
 	void RemoveFromWorld();  // 0x00735FC0
 	void PostCarUpdate();  // 0x00736030
 	// Not in the original (uncapped): the racer position constants written from positions sent with the task, and
-	// the per display frame hook sending the cars' newest physics positions
+	// each display frame's sending of the positions it draws the cars at
 	void WriteRacerPositions(SlRenderContext&, const float* positions, int count);
 	void FramePositions_Task(SlRenderContext&, void*);
-	static void FramePositions(float offset);
+	void FramePositions();
 	void InitMaterials_Task(SlRenderContext&, void*);  // 0x00736050
 	int InitLensFlare();  // 0x007364C0
 	void AddToWorld();  // 0x00737200

@@ -87,20 +87,12 @@ namespace SeTickRate
 	extern unsigned int g_statWaterShifted;
 	// self test: the water simulations the level has (WaterManager), so a track with no water is not judged for it
 	extern unsigned int g_statWaterBodies;
-	extern unsigned int g_slowTickSim;
-	// the 60 Hz updates ended (counted after each), and 1 while one runs (from the end of its
-	// physics steps to the end of its post update)
+	// the 60 Hz ticks ended (counted after each)
 	extern unsigned int g_slowUpdates;
-	extern unsigned int g_inSlowUpdate;
-	// self test: entity colour fades sent again moved on to the frame's time
-	extern unsigned int g_statColourBlends;
 	// self test: particle references sent blended
 	extern unsigned int g_statReferenceBlends;
-	// self test: race visibility fades (EntityVisibilityManager) drawn at the frame's time
-	extern unsigned int g_statVisibilityBlends;
-	// self test: frames the track shader's racer positions were sent moved to the frame's time
+	// self test: frames that sent the track shader's racer positions
 	extern unsigned int g_statRacerFrames;
-	// self test: skid mark tips drawn for physics steps
 	// self test: skid mark points laid, those a full delta (a frame's changes) wrote over, the boat water trails'
 	// emits and the cross-sections they left
 	extern unsigned int g_statSkidPoints;
@@ -115,8 +107,6 @@ namespace SeTickRate
 	extern unsigned int g_statGunHeld;
 	// self test: water quads filled with a moving fill level drawn at the frame's time
 	extern unsigned int g_statFillFrames;
-	// self test: window light-set blends drawn at the frame's time
-	extern unsigned int g_statLightSetFrames;
 	// self test: tone mapper blends of the light sets, the seconds of eye adaptation they added up to (one a
 	// second for each view inside a pair), and the lowest and highest adaptation rate a frame
 	extern unsigned int g_statAdaptFrames;
@@ -131,10 +121,6 @@ namespace SeTickRate
 	extern unsigned int g_statFlareTests;
 	extern unsigned int g_statFlareRead;
 	extern unsigned int g_statFlarePending;
-	// self test: mini map tracks drawn with the camera at the frame's time
-	extern unsigned int g_statMapFrames;
-	// self test: window cameras drawn blended over a whole 60 Hz tick (moved only by the 60 Hz update: the intro)
-	extern unsigned int g_statCamSpans;
 
 	// Above 0 while the game moves a subtree to a new parent where it already is (c3dManager's islands at the end
 	// of a slide): the nodes it removes keep their blend history, so the display frames go on blending them.

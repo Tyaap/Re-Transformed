@@ -1154,29 +1154,17 @@ void Track::RemoveFromWorld()
 	}
 }
 
-namespace
-{
-	// Not in the original: the track whose racer positions the frame hook sends
-	Track* g_Track_FrameTrack = 0;
-}
-
 void Track::PostCarUpdate()
 {
-	if (m_pMaterial == 0)
-	{
-		return;
-	}
-	// Not in the original: every display frame sends the cars' positions at the frame's time (FramePositions) instead
-	// of the original's render task once a 60 Hz update (PostCarUpdate_Task), so the shader's racer effects stay
-	// under the drawn cars
-	g_Track_FrameTrack = this;
-	g_SeWindowManager_GameFrame = &Track::FramePositions;
+	// (not in the original, whose render task (PostCarUpdate_Task) went from here: every display frame sends the cars'
+	// positions as it draws them, FramePositions)
 }
 
-void Track::FramePositions(float)
+// Not in the original: the cars' positions as this display frame draws them, for the track shader's racer effects
+// (World_FrameUpdate)
+void Track::FramePositions()
 {
-	Track* const track = g_Track_FrameTrack;
-	if (track == 0 || track->m_pMaterial == 0)
+	if (m_pMaterial == 0)
 	{
 		return;
 	}
@@ -1187,12 +1175,6 @@ void Track::FramePositions(float)
 	} data;
 	int count = RaceHandler::m_iNumActiveRacers;
 	data.m_count = count < 0 ? 0 : (count > 10 ? 10 : count);
-	// the frame is drawn (1 - alpha) of a physics step behind the newest step (the cars are drawn blended there): each
-	// position is moved back along its velocity by that time, so the glow stays under the drawn car (at a 60 Hz rate
-	// the newest step's position moved only on the frames that ran a tick: a flicker)
-	float behind = (1.0f - SeTickRate::g_alpha) / static_cast<float>(SeTickRate::g_rate);
-	const float most = 1.0f / static_cast<float>(SeTickRate::kBaseRate);
-	behind = behind < 0.0f ? 0.0f : (behind > most ? most : behind);
 	for (int racer = 0; racer < data.m_count; ++racer)
 	{
 		Racer* const car = (RaceHandler::m_ppCar != 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;
@@ -1201,13 +1183,12 @@ void Track::FramePositions(float)
 			data.m_xyz[racer][0] = data.m_xyz[racer][1] = data.m_xyz[racer][2] = -10000.0f;
 			continue;
 		}
-		const SlSimdMath::SlVector4 position(car->GetPhysPosition());
-		const SlSimdMath::SlVector4 velocity(car->GetLinVelocity());
-		data.m_xyz[racer][0] = position.X() - velocity.X() * behind;
-		data.m_xyz[racer][1] = position.Y() - velocity.Y() * behind;
-		data.m_xyz[racer][2] = position.Z() - velocity.Z() * behind;
+		const SlSimdMath::SlVector4 position(SeInstanceEntityNode::DrawnPoint(car->GetNode().Get(), car->GetPhysPosition()));
+		data.m_xyz[racer][0] = position.X();
+		data.m_xyz[racer][1] = position.Y();
+		data.m_xyz[racer][2] = position.Z();
 	}
-	SlRenderer::AddRenderTask(track, &Track::FramePositions_Task, &data, sizeof(data));
+	SlRenderer::AddRenderTask(this, &Track::FramePositions_Task, &data, sizeof(data));
 	++SeTickRate::g_statRacerFrames;
 }
 
@@ -1496,10 +1477,6 @@ void Track::AddToEntityVisibility(const char* tag, eDriveMode mode)
 // no material and no racer position constants.
 Track::~Track()
 {
-	if (g_Track_FrameTrack == this)  // not in the original
-	{
-		g_Track_FrameTrack = 0;
-	}
 	// not in the original: the render tasks queued with this track (FramePositions, up to the last frame) finish before
 	// it goes
 	SlRenderer::FlushQueue(0);

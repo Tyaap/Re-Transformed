@@ -90,17 +90,6 @@ namespace
 		return evaluator;
 	}
 
-	// a record's place between the last two: 0 at the newest's tick, 1 one record interval later (a 60 Hz tick at
-	// most); the newer is newest at tick + alpha
-	float Fraction(unsigned int tick, float alpha, unsigned int older, unsigned int newer)
-	{
-		unsigned int span = newer - older;
-		const unsigned int perBase = SeTickRate::TicksPerBaseTick();
-		span = span < 1 ? 1 : (span > perBase ? perBase : span);
-		float f = (static_cast<float>(static_cast<int>(tick - newer)) + alpha) / static_cast<float>(span);
-		return f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f);
-	}
-
 	// two blend trees alike: the same streams with the same animations, the same branches
 	int SameTree(const Evaluation& a, const Evaluation& b)
 	{
@@ -222,7 +211,7 @@ void SeAnimationSample::RecordEvaluation(SeInstanceAnimatorNode* animator, const
 	}
 	// the first record, or one after a gap (the animator hidden, so not evaluated): nothing to come from
 	Evaluation& older = sample.m_evaluations[sample.m_current ^ 1];
-	if (sample.m_evaluated == 0 || leaf != leafCount || now - older.m_tick > SeTickRate::TicksPerBaseTick() || older.m_tick == now)
+	if (sample.m_evaluated == 0 || leaf != leafCount || now - older.m_tick > 1 || older.m_tick == now)
 	{
 		older = record;
 		if (leaf != leafCount)
@@ -290,7 +279,7 @@ void SeAnimationSample::RecordOverrides(SeInstanceAnimatorNode* animator)
 	}
 	sample.m_overrideTicks[sample.m_overrideCurrent] = now;
 	const unsigned int older = sample.m_overrideCurrent ^ 1;
-	if (sample.m_overridden == 0 || now - sample.m_overrideTicks[older] > SeTickRate::TicksPerBaseTick() || sample.m_overrideTicks[older] == now)
+	if (sample.m_overridden == 0 || now - sample.m_overrideTicks[older] > 1 || sample.m_overrideTicks[older] == now)
 	{
 		memcpy(sample.m_pOverrides + older * joints * 16, overrides, joints * 16 * sizeof(float));
 		memcpy(sample.m_pFlags + older * joints, flags, joints);
@@ -346,7 +335,7 @@ int SeAnimationSample::Evaluate(SeInstanceAnimatorNode* animator, unsigned int t
 	}
 
 	// the leaves and branches at the frame's time
-	const float fa = Fraction(tick, alpha, older.m_tick, newer.m_tick);
+	const float fa = SeInterpolation::Fraction(tick, alpha, newer.m_tick);
 	const unsigned int leafCount = static_cast<unsigned int>(newer.m_leaves.size());
 	const unsigned int branchCount = static_cast<unsigned int>(newer.m_branches.size());
 	static std::vector<SlAnimBlendLeaf> leaves;
@@ -366,7 +355,7 @@ int SeAnimationSample::Evaluate(SeInstanceAnimatorNode* animator, unsigned int t
 	// the joints the game sets, between its last two values
 	const unsigned int joints = sample.m_joints;
 	const unsigned int current = sample.m_overrideCurrent;
-	const float fo = Fraction(tick, alpha, sample.m_overrideTicks[current ^ 1], sample.m_overrideTicks[current]);
+	const float fo = SeInterpolation::Fraction(tick, alpha, sample.m_overrideTicks[current]);
 	const float* const newOverrides = sample.m_pOverrides + current * joints * 16;
 	const float* const oldOverrides = sample.m_pOverrides + (current ^ 1) * joints * 16;
 	const unsigned char* const newFlags = sample.m_pFlags + current * joints;

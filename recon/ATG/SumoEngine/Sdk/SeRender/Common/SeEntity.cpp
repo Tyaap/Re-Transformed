@@ -409,9 +409,9 @@ namespace
 	SeInterpolation::Set g_SeEntity_Interpolation;
 
 	// Not in the original: pose blending for the uncapped loop (docs/UncappedFrameRatePlanA.docx 5.4). A skinned model's
-	// pose changes at its animator's updates (every tick, or the 60 Hz tick); each display frame is sent the pose
-	// blended between the last two (a plain lerp: the bone matrices are model space and a 60 Hz step turns them
-	// little). The pose is shown one such update behind. Each pose has three display buffers,
+	// pose changes at its animator's updates (every tick); each display frame is sent the pose
+	// blended between the last two (a plain lerp: the bone matrices are model space and a tick turns them
+	// little). The pose is shown one tick behind. Each pose has three display buffers,
 	// used in turn: the render thread keeps drawing with the last one sent (SlModel::SetPose keeps the pointer) and at
 	// most one more frame is in flight.
 	struct PoseTrack
@@ -419,7 +419,6 @@ namespace
 		unsigned int m_joints;
 		unsigned int m_floats;   // rounded up to 4
 		unsigned int m_tick;     // g_simTick when the current pose came
-		unsigned int m_span;     // the ticks from the pose before it (a 60 Hz tick's at most): the blend's length
 		unsigned int m_slot;     // the display buffer last sent
 		unsigned int m_done;     // the last send was the current pose itself: nothing more to send until it changes
 		unsigned int m_send;     // the current pose to be sent as it is (a new track, or a pose that jumped to rest)
@@ -441,45 +440,6 @@ namespace
 	};
 
 	std::unordered_map<SeInstanceEntityNode*, PoseTrack> g_SeEntity_Poses;
-
-	// Not in the original: colour fades at the frame's time. A colour change (SetColourMul / SetColourAdd) made in
-	// a 60 Hz update under a ColourMotion is kept with its target and rate; each display frame of the tick after it
-	// sends the colour moved on toward the target by the frame's time past the tick, so the fade is where it would
-	// be then (no lag, never past the target). A fade the next update does not carry on is sent once more as the
-	// update left it. Other changes are drawn as the original does.
-	struct ColourTrack
-	{
-		float m_colour[4];
-		float m_target[4];
-		float m_rate[4];
-		unsigned int m_mask;
-		unsigned int m_tick;   // SeTickRate::g_slowUpdates once the update that made the change has ended
-		unsigned int m_moved;  // a colour moved on was sent last
-	};
-	const SeInstanceEntityNode::ColourMotion* g_SeEntity_ColourMotion = 0;
-	std::unordered_map<SeInstanceEntityNode*, ColourTrack> g_SeEntity_Colours[2];  // multiply, add
-
-	void SeEntity_TrackColour(SeInstanceEntityNode* node, const float* colour, unsigned int mask, unsigned int add)
-	{
-		const SeInterpolation::TableGuard guard;
-		std::unordered_map<SeInstanceEntityNode*, ColourTrack>& colours = g_SeEntity_Colours[add != 0 ? 1 : 0];
-		const SeInstanceEntityNode::ColourMotion* const motion = g_SeEntity_ColourMotion;
-		if (SeTickRate::g_inSlowUpdate == 0 || motion == 0)
-		{
-			colours.erase(node);
-			return;
-		}
-		ColourTrack& track = colours[node];
-		for (int c = 0; c < 4; ++c)
-		{
-			track.m_colour[c] = colour[c];
-			track.m_target[c] = motion->m_target[c];
-			track.m_rate[c] = motion->m_rate[c] < 0.0f ? -motion->m_rate[c] : motion->m_rate[c];
-		}
-		track.m_mask = mask;
-		track.m_tick = SeTickRate::g_slowUpdates + 1;
-		track.m_moved = 0;
-	}
 
 	// display buffers given up, freed once the render thread can no longer draw with them (frames later)
 	struct PoseGrave
@@ -614,7 +574,6 @@ namespace
 				turn[3] = 1.0f;
 			}
 			track.m_tick = SeTickRate::g_simTick;
-			track.m_span = 1;
 			track.m_slot = 0;
 			track.m_newest = 1;
 			track.m_jumps = 0;
@@ -630,9 +589,6 @@ namespace
 		memcpy(track.Matrices(track.m_newest), bones, matrixBytes);
 		memcpy(track.Floats(track.m_newest), floats, floatBytes);
 		track.m_jumps = 1;
-		const unsigned int perBase = SeTickRate::TicksPerBaseTick();
-		const unsigned int span = SeTickRate::g_simTick - track.m_tick;
-		track.m_span = span < 1 ? 1 : (span > perBase ? perBase : span);
 		track.m_tick = SeTickRate::g_simTick;
 		track.m_done = 0;
 		track.m_send = 0;
@@ -668,7 +624,7 @@ namespace
 		}
 	}
 
-	// every pose still blending: the pose at the frame's time, one pose update behind the newest
+	// every pose still blending: the pose at the frame's time
 	void SeEntity_SendPoses(unsigned int tick, float alpha)
 	{
 		const SeInterpolation::TableGuard guard;
@@ -712,8 +668,7 @@ namespace
 				continue;
 			}
 			SeEntity_SettleJumps(track);
-			float f = (static_cast<float>(static_cast<int>(tick - track.m_tick)) + alpha) / static_cast<float>(track.m_span);
-			f = f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f);
+			const float f = SeInterpolation::Fraction(tick, alpha, track.m_tick);
 			track.m_slot = (track.m_slot + 1) % 3;
 			float* const matrices = track.Matrices(2 + track.m_slot);
 			float* const floats = track.Floats(2 + track.m_slot);
@@ -839,21 +794,8 @@ void SeEntity_SendInterpolatedWorld(void* key, const float* world, void*)
 	++SeTickRate::g_statBlendSends;
 }
 
-// SeParticleSystem.cpp, SeParticleReference.cpp
-int SeParticleSystem_SendFrameWorld(SeGraphNode* node, const float* world);
-int SeParticleReference_SendFrameWorld(SeGraphNode* node, const float* world);
-
 namespace
 {
-	// the nodes FollowJointAtFrameTime was given (references held), and whether the last frame sent was the newest
-	// tick's (nothing more to send until the joint moves again)
-	struct JointFollower
-	{
-		SePtr<SeGraphNode> m_pNode;
-		int m_settledSent;
-	};
-	std::vector<JointFollower> g_SeEntity_Followers;
-
 	// out = a * b (16 floats, row-major, row vectors: a's transform then b's)
 	void SeEntity_Multiply(float* out, const float* a, const float* b)
 	{
@@ -889,104 +831,6 @@ namespace
 		r[15] = 1.0f;
 		memcpy(out, r, sizeof(r));
 		return true;
-	}
-
-	// every entity, particle system and particle reference under node (not node itself) sent its tick world moved
-	// by change
-	void SeEntity_SendFollowing(SeGraphNode* node, const float* change)
-	{
-		for (SeGraphNode* child = node->m_pFirstChild.Get(); child != 0; child = child->m_pNextSibling.Get())
-		{
-			if (child->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
-			{
-				float world[16];
-				SeEntity_Multiply(world, &static_cast<SeInstanceTransformNode*>(child)->m_world.row[0].X(), change);
-				if (child->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) != 0)
-				{
-					SeEntity_SendInterpolatedWorld(child, world, 0);
-				}
-				else if (SeParticleSystem_SendFrameWorld(child, world) == 0)
-				{
-					SeParticleReference_SendFrameWorld(child, world);
-				}
-			}
-			SeEntity_SendFollowing(child, change);
-		}
-	}
-
-}
-
-// each follower's joint at the frame's time, against where the tick put it: the nodes under it moved by the
-// difference (after the blends, so these are the ones drawn). Nothing when the animator's streams cannot be
-// sampled (the tick started or stopped one): the tick's matrices stand.
-void SeInstanceEntityNode::SendJointFollowers(unsigned int tick, float alpha)
-{
-	for (size_t i = 0; i < g_SeEntity_Followers.size(); ++i)
-	{
-		JointFollower& follower = g_SeEntity_Followers[i];
-		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(follower.m_pNode.Get());
-		const int joint = static_cast<int>(node->m_flags << 21) >> 22;
-		const SePtr<SeNodeBase> held(node->m_pAnimator);
-		SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(held.Get());
-		if (animator == 0 || (node->m_flags & 1) == 0 || joint < 0 || joint >= static_cast<int>(animator->m_jointCount)
-			|| animator->m_pAnim == 0)
-		{
-			continue;
-		}
-		if (!animator->m_animCompletion.IsDone())
-		{
-			SlAnimManager::InternalWaitForComplete(&animator->m_animCompletion);
-		}
-		// (the joints the game set, which the sample needs: none on a navigator, so recorded once)
-		SeAnimationSample::RecordOverrides(animator);
-		const float* bones = 0;
-		const float* floats = 0;
-		int settled = 0;
-		if (SeAnimationSample::Evaluate(animator, tick, alpha, &bones, &floats, &settled) == 0)
-		{
-			follower.m_settledSent = 0;
-			continue;
-		}
-		if (settled != 0 && follower.m_settledSent != 0)
-		{
-			continue;
-		}
-		float frameWorld[16];
-		SeEntity_Multiply(frameWorld, &node->m_local.row[0].X(), bones + joint * 16);
-		SeEntity_Multiply(frameWorld, frameWorld, &animator->m_world.row[0].X());
-		float change[16];
-		if (!SeEntity_InverseAffine(change, &node->m_world.row[0].X()))
-		{
-			continue;
-		}
-		SeEntity_Multiply(change, change, frameWorld);
-		SeEntity_SendFollowing(node, change);
-		follower.m_settledSent = settled;
-	}
-}
-
-void SeInstanceEntityNode::FollowJointAtFrameTime(SeGraphNode* node, bool follow)
-{
-	for (size_t i = 0; i < g_SeEntity_Followers.size(); ++i)
-	{
-		if (g_SeEntity_Followers[i].m_pNode.Get() == node)
-		{
-			if (!follow)
-			{
-				// the tick's matrices back in the renderer (it may have a frame's, a little behind them)
-				static const float s_identity[16] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
-				SeEntity_SendFollowing(node, s_identity);
-				g_SeEntity_Followers.erase(g_SeEntity_Followers.begin() + i);
-			}
-			return;
-		}
-	}
-	if (follow && node != 0 && node->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
-	{
-		JointFollower follower;
-		follower.m_pNode = SePtr<SeGraphNode>(node);
-		follower.m_settledSent = 0;
-		g_SeEntity_Followers.push_back(follower);
 	}
 }
 
@@ -1042,68 +886,6 @@ void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)
 	const SeInterpolation::TableGuard guard;
 	g_SeEntity_Interpolation.Remove(node);
 	SeEntity_ForgetPose(node);
-	g_SeEntity_Colours[0].erase(node);
-	g_SeEntity_Colours[1].erase(node);
-}
-
-void SeInstanceEntityNode::InterpolateColours(float offset)
-{
-	const SeInterpolation::TableGuard guard;
-	// the time past the tick (not before it, at most two ticks on)
-	const float time = offset < 0.0f ? 0.0f : (offset > SeTickRate::kMaxFrameOffset ? SeTickRate::kMaxFrameOffset : offset);
-	for (unsigned int add = 0; add < 2; ++add)
-	{
-		std::unordered_map<SeInstanceEntityNode*, ColourTrack>& colours = g_SeEntity_Colours[add];
-		for (std::unordered_map<SeInstanceEntityNode*, ColourTrack>::iterator it = colours.begin(); it != colours.end(); )
-		{
-			ColourTrack& track = it->second;
-			ColourChange change;
-			change.add = add;
-			change.mask = track.m_mask;
-			if (track.m_tick != SeTickRate::g_slowUpdates)
-			{
-				// the fade was not carried on: drawn as the update left it
-				if (track.m_moved != 0)
-				{
-					for (int c = 0; c < 4; ++c)
-					{
-						change.colour[c] = track.m_colour[c];
-					}
-					SlRenderer::AddRenderTask(it->first, &SeInstanceEntityNode::OnSetColourTask, &change, sizeof(change));
-				}
-				it = colours.erase(it);
-				continue;
-			}
-			bool moved = false;
-			for (int c = 0; c < 4; ++c)
-			{
-				const float from = track.m_colour[c];
-				const float to = track.m_target[c];
-				const float step = track.m_rate[c] * time;
-				change.colour[c] = from < to ? (from + step < to ? from + step : to) : (from - step > to ? from - step : to);
-				moved = moved || change.colour[c] != from;
-			}
-			// (the tick's own task sent the colour itself)
-			if (moved || track.m_moved != 0)
-			{
-				SlRenderer::AddRenderTask(it->first, &SeInstanceEntityNode::OnSetColourTask, &change, sizeof(change));
-				++SeTickRate::g_statColourBlends;
-			}
-			track.m_moved = moved ? 1 : 0;
-			++it;
-		}
-	}
-}
-
-SeInstanceEntityNode::ColourMotion::ColourMotion(const float* target, const float* rate)
-	: m_target(target), m_rate(rate), m_outer(g_SeEntity_ColourMotion)
-{
-	g_SeEntity_ColourMotion = this;
-}
-
-SeInstanceEntityNode::ColourMotion::~ColourMotion()
-{
-	g_SeEntity_ColourMotion = m_outer;
 }
 
 // any graph node: a no-op unless it is an entity that moved, or a TrackDrawn node (SeWindowManager_SnapTree)
@@ -1443,7 +1225,6 @@ void SeInstanceEntityNode::SetColourMul(const SlColourfRGBA& colour, unsigned in
 	change.add = 0;
 	change.mask = mask;
 	SlRenderer::AddRenderTask(this, &SeInstanceEntityNode::OnSetColourTask, &change, sizeof(change));
-	SeEntity_TrackColour(this, change.colour, mask, 0);  // not in the original
 	if (recurse == 0)
 	{
 		return;
@@ -1506,7 +1287,6 @@ void SeInstanceEntityNode::SetColourAdd(const SlColourfRGBA& colour, unsigned in
 	change.add = 1;
 	change.mask = mask;
 	SlRenderer::AddRenderTask(this, &SeInstanceEntityNode::OnSetColourTask, &change, sizeof(change));
-	SeEntity_TrackColour(this, change.colour, mask, 1);  // not in the original
 	if (recurse == 0)
 	{
 		return;

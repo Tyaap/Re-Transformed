@@ -331,18 +331,6 @@ namespace
 	}
 }
 
-// Not in the original: any graph node; a particle reference is sent world for this display frame (a joint
-// follower's, SeInstanceEntityNode::FollowJointAtFrameTime). 0: not a reference.
-int SeParticleReference_SendFrameWorld(SeGraphNode* node, const float* world)
-{
-	if (node->DerivesFrom(SeInstanceParticleReferenceNode::m_SE_RTTI) == 0)
-	{
-		return 0;
-	}
-	SeParticleReference_SendInterpolatedWorld(static_cast<SeInstanceParticleReferenceNode*>(node), world, 0);
-	return 1;
-}
-
 void SeInstanceParticleReferenceNode::InterpolateRenderFrame(unsigned int tick, float alpha)
 {
 	g_SeParticleReference_Interpolation.Emit(tick, alpha, &SeParticleReference_SendInterpolatedWorld, 0);

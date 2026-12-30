@@ -236,11 +236,6 @@ void GameEffectBoost::UpdateBoostSpeedLines()
 		colour[1] = 1.0f;
 		colour[2] = 1.0f;
 		colour[3] = g_pBoostSystemSetup->m_hudEffectMul * amount;
-		// not in the original: the amount moves toward its target at the boost rate, so the lines fade at the
-		// frame's time
-		const float target[4] = { 1.0f, 1.0f, 1.0f, g_pBoostSystemSetup->m_hudEffectMul * m_targetAmount };
-		const float rate[4] = { 0.0f, 0.0f, 0.0f, g_pBoostSystemSetup->m_hudEffectMul * g_pBoostSystemSetup->m_rate };
-		SeInstanceEntityNode::ColourMotion motion(target, rate);
 		SePtr<SeGraphNode> node(m_speedLines.Get());
 		SeInstanceEntityNode::SetColourMul(node, colour, 1, 1);
 	}

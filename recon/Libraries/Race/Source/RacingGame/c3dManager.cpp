@@ -12,6 +12,7 @@
 #include "cFrontEndManager.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeTickRate.h"
+#include "SeCore/Common/SeInterpolation.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SeRender/Common/SeWindowManager.inl"
@@ -771,13 +772,11 @@ void c3dManager::UnloadFrontendAssets()
 	m_pAudioDefinition = static_cast<SeAudio_Wwise_Event_DefinitionNode*>(0);
 	if (m_pNavigatorFrom.Get() != 0)
 	{
-		SeInstanceEntityNode::FollowJointAtFrameTime(m_pNavigatorFrom.Get(), false);  // not in the original
 		m_pNavigatorFrom->RemoveFromGraph(1);
 	}
 	m_pNavigatorFrom = static_cast<SeGraphNode*>(0);
 	if (m_pNavigatorTo.Get() != 0)
 	{
-		SeInstanceEntityNode::FollowJointAtFrameTime(m_pNavigatorTo.Get(), false);
 		m_pNavigatorTo->RemoveFromGraph(1);
 	}
 	m_pNavigatorTo = static_cast<SeGraphNode*>(0);
@@ -805,6 +804,7 @@ void c3dManager::UnloadFrontendAssets()
 		m_pCameraStream->Stop();
 		m_pCameraStream = 0;
 	}
+	SeInterpolation::AllMoves() = false;  // not in the original (PlayNavigationAnimation)
 	g_c3dManager_zoomStream = 0;
 	cWorldTourChapterSelect_ForgetAnimations();  // not in the original
 	cWorldTourSelectEvent_ForgetAnimations();
@@ -879,13 +879,6 @@ void c3dManager::DisableIslandCamera(bool resetAssets)
 	}
 }
 
-namespace
-{
-	// Not in the original: the navigator's animation has stopped, and its reset waits for the next update
-	// (UpdateNavigationAnimation)
-	bool g_c3dManager_navigationEnding = false;
-}
-
 void c3dManager::UpdateNavigationAnimation()
 {
 	if (m_navigation.m_done != 0)
@@ -899,15 +892,7 @@ void c3dManager::UpdateNavigationAnimation()
 	}
 	if (stream->m_playing == 0)
 	{
-		// not in the original: the reset waits a tick, so the display frames (a tick behind) draw the animation's
-		// last tick first; then the islands at the tick's places again before it (FollowNavigation)
-		if (!g_c3dManager_navigationEnding)
-		{
-			g_c3dManager_navigationEnding = true;
-			return;
-		}
-		g_c3dManager_navigationEnding = false;
-		FollowNavigation(false);
+		SeInterpolation::AllMoves() = false;  // not in the original (PlayNavigationAnimation)
 		stream->OnReset();
 		if (m_navigation.m_forward != 0)
 		{
@@ -1186,25 +1171,15 @@ void c3dManager::AttachAsset(const char* locator, unsigned int asset)
 	}
 }
 
-// Not in the original: while the navigator's animation plays, the islands under its locators are drawn where it
-// has them at each display frame's time (they move too far in a tick to be blended); off, they are at the tick's
-// places again.
-void c3dManager::FollowNavigation(bool follow)
-{
-	SeInstanceEntityNode::FollowJointAtFrameTime(m_pNavigatorFrom.Get(), follow);
-	SeInstanceEntityNode::FollowJointAtFrameTime(m_pNavigatorTo.Get(), follow);
-}
-
 // the navigator's "trigger" animation, forwards or backwards
 void c3dManager::PlayNavigationAnimation(bool forward)
 {
 	m_navigation.m_done = 0;
 	m_navigation.m_forward = forward;
-	g_c3dManager_navigationEnding = false;
-	FollowNavigation(false);  // not in the original (a restart's first tick is not sampled)
+	// not in the original: the islands slide further in a tick than the display frames blend across, unless told
+	SeInterpolation::AllMoves() = true;
 	PlayObjectAnimationOnNode(m_navigationAnimation, "se_animator_frontend_navigator", "trigger", forward,
 		false);
-	FollowNavigation(true);
 	SeInstanceAnimationStreamNode* const stream = m_navigationAnimation.m_pStream;
 	if (stream != 0)
 	{

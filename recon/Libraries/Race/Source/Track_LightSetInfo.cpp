@@ -775,18 +775,7 @@ void LightSetInfo::BlendWindow(SlRenderContext& context, SeWindowNode* window)
 		const LightSetWindowMap::const_iterator found = m_windows[map].find(window);
 		if (found != m_windows[map].end() && found->second.m_pPair != 0)
 		{
-			// not in the original: the blend at the frame's time, moved on from the update's by its speed (clamped to
-			// the transition)
-			float blend = found->second.m_blend;
-			if (found->second.m_rate != 0.0f)
-			{
-				float offset = SeTickRate::FrameOffsetSince(found->second.m_tick);
-				offset = SeTickRate::ClampFrameOffset(offset);
-				blend += found->second.m_rate * offset;
-				blend = blend < 0.0f ? 0.0f : (blend > 1.0f ? 1.0f : blend);
-				++SeTickRate::g_statLightSetFrames;
-			}
-			found->second.m_pPair->Blend(context, window, blend);
+			found->second.m_pPair->Blend(context, window, found->second.m_blend);
 		}
 	}
 	m_lock.Unlock();
@@ -921,7 +910,6 @@ bool LightSetInfo::ForceLightSet(unsigned int id, SePtr<SeNodeBase>& windowPtr, 
 	value.m_pPair = 0;
 	value.m_blend = 0.0f;
 	value.m_set = current;
-	value.m_rate = 0.0f;  // not in the original
 	return true;
 }
 
@@ -999,24 +987,6 @@ void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase>& window
 	}
 	const SlMutexLock lock(m_lock);  // not in the original (GetWindowSet)
 	TrackTransitionPairInfo& value = m_windows[type][window];
-	// Not in the original: inside a transition the blend is linear in the racer's track distance; its speed through
-	// the transition, from the distance moved since the last update (none across a jump of over 8 m, a new pair, or
-	// a gap of over a 60 Hz tick), lets the frame draw the blend at its time from this update's tick (BlendWindow)
-	float rate = 0.0f;
-	const unsigned int ticks = SeTickRate::g_simTick - value.m_tick;
-	if (inside != 0xFFFFFFFF && value.m_pPair == pair && ticks != 0 && ticks <= SeTickRate::TicksPerBaseTick())
-	{
-		const float moved = distance - value.m_distance;
-		const float length = pair->m_endDistance - pair->m_startDistance;
-		const float dt = static_cast<float>(ticks) / static_cast<float>(SeTickRate::g_rate);
-		if (moved > -8.0f && moved < 8.0f && length > 0.0f && dt > 0.0f)
-		{
-			rate = moved / dt / length;
-		}
-	}
-	value.m_distance = distance;
-	value.m_tick = SeTickRate::g_simTick;
-	value.m_rate = rate;
 	value.m_pPair = pair;
 	value.m_blend = blend;
 	value.m_set = current;

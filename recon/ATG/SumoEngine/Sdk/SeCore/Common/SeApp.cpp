@@ -1184,7 +1184,7 @@ void SeApp::DumpNodeWatermark()
 void SePhysicsManager_Tick();
 void SePhysicsManager_EndTicks();
 unsigned int SePhysicsManager_HashBodies();
-void SeWindowManager_RecordFastTick();
+void SeWindowManager_RecordTick();
 namespace
 {
 	void SeSelfTest_AfterUpdate();
@@ -2024,16 +2024,11 @@ namespace
 		// it, and whether the process is DPI aware (the exe's manifest: with either renderer)
 		fprintf(test.m_pLog, "# renderer %.3f %u %u %u\n", elapsed, g_SlDisplay_Vulkan, g_SlDisplay_VulkanUsed,
 			IsProcessDPIAware() ? 1u : 0u);
-		// "# fades <time> <sends> <references> <visibility>": entity colour changes sent blended to the frame's time;
-		// particle references sent blended; race visibility colours drawn blended; frames the track's racer positions
-		// were sent at the frame's time; water quads drawn with a moving fill
-		// at the frame's time; light-set blends drawn at the frame's time; screen splashes and portals drawn at the frame's time; tank tracks drawn at the frame's time; mini maps drawn with the camera at the frame's time; cameras blended over a whole 60 Hz tick
-		fprintf(test.m_pLog, "# fades %.3f %u %u %u %u %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statColourBlends, SeTickRate::g_statReferenceBlends,
-			SeTickRate::g_statVisibilityBlends, SeTickRate::g_statRacerFrames, SeTickRate::g_statFillFrames,
-			SeTickRate::g_statLightSetFrames, SeTickRate::g_statScreenFrames, SeTickRate::g_statVehicleFrames,
-			SeTickRate::g_statMapFrames, SeTickRate::g_statCamSpans);
-		SeTickRate::g_statMapFrames = 0;
-		SeTickRate::g_statCamSpans = 0;
+		// "# frames <time> <references> <racers> <fill> <screen> <vehicle>": drawn at the frame's time this second: particle
+		// references sent blended; frames that sent the track's racer positions; water quads with a moving fill; screen
+		// splashes and portals; tank tracks
+		fprintf(test.m_pLog, "# frames %.3f %u %u %u %u %u\n", elapsed, SeTickRate::g_statReferenceBlends, SeTickRate::g_statRacerFrames,
+			SeTickRate::g_statFillFrames, SeTickRate::g_statScreenFrames, SeTickRate::g_statVehicleFrames);
 		// "# adapt <time> <blends> <seconds> <lowest> <highest>": tone mapper blends of the light sets, the seconds of eye
 		// adaptation they added up to, and the lowest and highest adaptation rate of a frame
 		fprintf(test.m_pLog, "# adapt %.3f %u %.4f %.5f %.5f\n", elapsed, SeTickRate::g_statAdaptFrames, SeTickRate::g_statAdaptSeconds,
@@ -2065,11 +2060,8 @@ namespace
 		SeTickRate::g_statScreenFrames = 0;
 		SeTickRate::g_statVehicleFrames = 0;
 		SeTickRate::g_statFillFrames = 0;
-		SeTickRate::g_statLightSetFrames = 0;
 		SeTickRate::g_statRacerFrames = 0;
-		SeTickRate::g_statColourBlends = 0;
 		SeTickRate::g_statReferenceBlends = 0;
-		SeTickRate::g_statVisibilityBlends = 0;
 		fflush(test.m_pLog);
 		test.m_secondStart = now;
 		test.m_frames = 0;
@@ -2479,7 +2471,6 @@ void SeApp::RunTickGroupFrame()
 		const bool valid = rate >= static_cast<int>(SeTickRate::kMinRate) && rate <= static_cast<int>(SeTickRate::kMaxRate) && rate % base == 0;
 		const bool setValid = set >= static_cast<int>(SeTickRate::kMinRate) && set <= static_cast<int>(SeTickRate::kMaxRate) && set % base == 0;
 		SeTickRate::g_rate = valid ? static_cast<unsigned int>(rate) : (setValid ? static_cast<unsigned int>(set) : SeTickRate::kDefaultRate);
-		SeInterpolation::MaxSpan() = SeTickRate::TicksPerBaseTick();
 		SlRenderer_SetHandOverCallback(&SeApp_TickGroupFrameEnd);
 	}
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
@@ -2599,37 +2590,34 @@ void SeApp::RunTickGroupFrame()
 		g_SeApp_stepsOwed -= steps;
 		SeTickRate::g_fastTick = tickPhase;
 		SeLoadSweep_Spin(g_SeApp_LoadSweep.m_tick);
-		if (last == 0)
+		g_SeApp_fastPhase = last != 0 ? 0 : tickPhase + 1;
+		if (last != 0)
 		{
-			UpdateManagers();
-			PostUpdateManagers();
-			++g_SeApp_fastPhase;
-			SeWindowManager_RecordFastTick();
-			SeApp_TickGroupTickTaken(tickPhase, tickStart.QuadPart);
-			continue;
-		}
-		// the 60 Hz tick ends: the update with the held parts
-		g_SeApp_fastPhase = 0;
-		SePhysicsManager_EndTicks();
-		SeTickRate::g_inSlowUpdate = 1;
-		if (SlFrameProfile_Active() != 0)
-		{
-			const __int64 profileStart = SlFrameProfile_Now();
-			OnUpdate();
-			profileApp = SlFrameProfile_Now() - profileStart;
-			SeManagerProfile_Add(this, SeManagerProfile_AppUpdate, "SeApp::OnUpdate (the game)", profileApp);
-			++g_SeApp_ManagerProfileUpdates;
-		}
-		else
-		{
-			OnUpdate();
+			// the 60 Hz tick ends: the game's own update, held to it
+			SePhysicsManager_EndTicks();
+			if (SlFrameProfile_Active() != 0)
+			{
+				const __int64 profileStart = SlFrameProfile_Now();
+				OnUpdate();
+				profileApp = SlFrameProfile_Now() - profileStart;
+				SeManagerProfile_Add(this, SeManagerProfile_AppUpdate, "SeApp::OnUpdate (the game)", profileApp);
+				++g_SeApp_ManagerProfileUpdates;
+			}
+			else
+			{
+				OnUpdate();
+			}
 		}
 		UpdateManagers();
 		PostUpdateManagers();
+		SeWindowManager_RecordTick();
+		if (last == 0)
+		{
+			SeApp_TickGroupTickTaken(tickPhase, tickStart.QuadPart);
+			continue;
+		}
 		SeLoadSweep_Spin(g_SeApp_LoadSweep.m_update);
 		SeSelfTest_AfterUpdate();
-		SeTickRate::g_slowTickSim = SeTickRate::g_simTick;
-		SeTickRate::g_inSlowUpdate = 0;
 		++SeTickRate::g_slowUpdates;
 		g_SeApp_syncPending = 1;
 		++g_SeApp_updatesSince;

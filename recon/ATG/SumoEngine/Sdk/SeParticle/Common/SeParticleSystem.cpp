@@ -1210,18 +1210,6 @@ void SeParticleSystem_SendInterpolatedWorld(void* key, const float* world, void*
 	++SeTickRate::g_statBlendSends;
 }
 
-// Not in the original: any graph node; a particle system is sent world for this display frame (a joint follower's,
-// SeInstanceEntityNode::FollowJointAtFrameTime). 0: not a particle system.
-int SeParticleSystem_SendFrameWorld(SeGraphNode* node, const float* world)
-{
-	if (node->DerivesFrom(SeInstanceParticleSystemNode::m_SE_RTTI) == 0)
-	{
-		return 0;
-	}
-	SeParticleSystem_SendInterpolatedWorld(static_cast<SeInstanceParticleSystemNode*>(node), world, 0);
-	return 1;
-}
-
 void SeInstanceParticleSystemNode::InterpolateRenderFrame(unsigned int tick, float alpha)
 {
 	g_SeParticleSystem_Interpolation.Emit(tick, alpha, &SeParticleSystem_SendInterpolatedWorld, 0);

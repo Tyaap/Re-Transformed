@@ -82,87 +82,6 @@
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
-#include "SeCore/Common/SeTickRate.h"
-
-namespace MiniMap
-{
-	void LookAtMatrix(SlSimdMath::SlMatrix4& out, const SlSimdMath::SlVector4& eye, const SlSimdMath::SlVector4& target,
-		const SlSimdMath::SlVector4& up);  // MiniMapCamera.cpp
-}
-
-namespace
-{
-	// not in the original: the mini map camera follows the player at each update (once a 60 Hz tick originally), so
-	// the map (and its icons) stepped against the blended cars. Each update sends the camera's eye, target and up (with
-	// its tick) to the scene task, which keeps their speeds and draws the track with the look-at moved on by the
-	// frame's offset from that update. A move of over 5 m (or a turn of the up of over 0.5) in a 60 Hz tick is a jump
-	// (a respot): no speed.
-	struct MiniMapFrameView
-	{
-		float m_values[3][4];
-		unsigned int m_tick; // SeTickRate::g_simTick
-	};
-
-	// the camera's eye, target and up at the tick, and their speeds since the last (a move of over 5 m, or a turn of the
-	// up of over 0.5, is a jump: no speed)
-	void MiniMap_TakeFrameView(const MiniMapFrameView& frame, SlSimdMath::SlVector4* values, SlSimdMath::SlVector4* rates, unsigned int& set,
-		unsigned int& lastTick)
-	{
-		// the time since the last view, and the jump limits for it (a 60 Hz tick's, scaled to its length)
-		const unsigned int ticks = frame.m_tick - lastTick;
-		const float dt = static_cast<float>(ticks) / static_cast<float>(SeTickRate::g_rate);
-		const float share = static_cast<float>(ticks) / static_cast<float>(SeTickRate::TicksPerBaseTick());
-		const float scale = share * share;
-		float moved[3] = { 0.0f, 0.0f, 0.0f };
-		for (int i = 0; i < 3; ++i)
-		{
-			const float* const old = &values[i].X();
-			const float dx = frame.m_values[i][0] - old[0];
-			const float dy = frame.m_values[i][1] - old[1];
-			const float dz = frame.m_values[i][2] - old[2];
-			moved[i] = dx * dx + dy * dy + dz * dz;
-		}
-		const bool still = set == 0 || ticks == 0 || moved[0] > 25.0f * scale || moved[1] > 25.0f * scale || moved[2] > 0.25f * scale;
-		for (int i = 0; i < 3; ++i)
-		{
-			float* const old = &values[i].X();
-			float* const rate = &rates[i].X();
-			for (int c = 0; c < 3; ++c)
-			{
-				rate[c] = still ? 0.0f : (frame.m_values[i][c] - old[c]) / dt;
-				old[c] = frame.m_values[i][c];
-			}
-			rate[3] = 0.0f;
-			old[3] = frame.m_values[i][3];
-		}
-		set = 1;
-		lastTick = frame.m_tick;
-	}
-
-	// the same on the main thread, for the HUD's icons at a display frame (MiniMap_FrameViewMatrix)
-	SlSimdMath::SlVector4 g_MiniMap_frameValues[3];
-	SlSimdMath::SlVector4 g_MiniMap_frameRates[3];
-	unsigned int g_MiniMap_frameSet = 0;
-	unsigned int g_MiniMap_frameTick = 0;  // SeTickRate::g_simTick when taken
-}
-
-// Not in the original: the mini map's view as the display frame draws the map (the tick's look-at moved on by the
-// frame's offset from the tick, as SceneTask::Process does); false before the map has sent a view or once it stops
-bool MiniMap_FrameViewMatrix(SlSimdMath::SlMatrix4& view)
-{
-	if (g_MiniMap_frameSet == 0 || SeTickRate::g_simTick - g_MiniMap_frameTick > 2 * SeTickRate::TicksPerBaseTick())
-	{
-		return false;
-	}
-	const float offset = SeTickRate::ClampFrameOffset(SeTickRate::FrameOffsetSinceOnMain(g_MiniMap_frameTick));
-	SlSimdMath::SlVector4 moved[3];
-	for (int i = 0; i < 3; ++i)
-	{
-		(SlSimdMath::SlVec(g_MiniMap_frameRates[i]) * SlSimdMath::SlVec::Splat(offset) + SlSimdMath::SlVec(g_MiniMap_frameValues[i])).Store(moved[i]);
-	}
-	MiniMap::LookAtMatrix(view, moved[0], moved[1], moved[2]);
-	return true;
-}
 
 class SlSceneManager;
 
@@ -291,31 +210,23 @@ void MiniMap::InstanceNode::OnUpdate()
 	}
 	if (m_ready != 0 && m_task.Get() != 0 && RaceHandler::IsGameStopped() == 0)
 	{
-		m_task->m_view = RaceHandler::m_pWorld->m_pMiniMapManager->m_camera.m_view;
-		m_task->m_projection = RaceHandler::m_pWorld->m_pMiniMapManager->m_camera.m_projection;
-		const SlCameraInfo& info = RaceHandler::m_pWorld->m_pMiniMapManager->m_camera.m_info;
-		MiniMapFrameView frame;
-		memcpy(frame.m_values[0], &info.m_position, sizeof(frame.m_values[0]));
-		memcpy(frame.m_values[1], &info.m_lookAt, sizeof(frame.m_values[1]));
-		memcpy(frame.m_values[2], &info.m_up, sizeof(frame.m_values[2]));
-		frame.m_tick = SeTickRate::g_simTick;
-		SlRenderer::AddRenderTask(this, &InstanceNode::RenderTask_FrameView, &frame, sizeof(frame));
-		if (g_MiniMap_frameTick != frame.m_tick || g_MiniMap_frameSet == 0)
-		{
-			MiniMap_TakeFrameView(frame, g_MiniMap_frameValues, g_MiniMap_frameRates, g_MiniMap_frameSet, g_MiniMap_frameTick);
-		}
+		// not in the original, which set the task's matrices here while the render thread drew with them: sent, so a frame
+		// draws the track with the view its icons were placed through (HUDObject_MiniMap::CalcClipPos)
+		const SlSimdMath::SlMatrix4 matrices[2] = { RaceHandler::m_pWorld->m_pMiniMapManager->m_camera.m_view,
+			RaceHandler::m_pWorld->m_pMiniMapManager->m_camera.m_projection };
+		SlRenderer::AddRenderTask(this, &InstanceNode::RenderTask_SetView, matrices, sizeof(matrices));
 	}
 }
 
-// not in the original: the camera's eye, target and up at this tick, and their speeds since the last (render thread)
-void MiniMap::InstanceNode::RenderTask_FrameView(SlRenderContext&, void* data)
+// not in the original: the tick's view and projection (render thread)
+void MiniMap::InstanceNode::RenderTask_SetView(SlRenderContext&, void* data)
 {
 	MiniMap::SceneTask* const task = m_task.Get();
-	if (task == 0)
+	if (task != 0)
 	{
-		return;
+		memcpy(&task->m_view, data, sizeof(task->m_view));
+		memcpy(&task->m_projection, static_cast<const char*>(data) + sizeof(task->m_view), sizeof(task->m_projection));
 	}
-	MiniMap_TakeFrameView(*static_cast<const MiniMapFrameView*>(data), task->m_frameValues, task->m_frameRates, task->m_frameSet, task->m_frameTick);
 }
 
 void MiniMap::InstanceNode::OnActivateRender()
@@ -357,7 +268,7 @@ void MiniMap::SceneTask::SetMapConstants(float* constants)
 
 void MiniMap::SceneTask::DrawTrack(SlRenderContext& context)
 {
-	SlModelLibrary::SetViewMatrix(context, m_drawView);
+	SlModelLibrary::SetViewMatrix(context, m_view);
 	SlModelLibrary::SetProjectionMatrix(context, m_projection);
 	float* const constants = m_material->LockConstants(context, kConstants_Buffer);
 	SetMapConstants(constants);
@@ -382,7 +293,7 @@ void MiniMap::SceneTask::DrawTrack(SlRenderContext& context)
 
 void MiniMap::SceneTask::DrawHighlightedTrack(SlRenderContext& context)
 {
-	SlModelLibrary::SetViewMatrix(context, m_drawView);
+	SlModelLibrary::SetViewMatrix(context, m_view);
 	SlModelLibrary::SetProjectionMatrix(context, m_projection);
 	if (Siff::NavData::Navigation::s_pNavigation != 0)
 	{
@@ -502,14 +413,6 @@ MiniMap::SceneTask::SceneTask()
 	m_pTrackGen = 0;
 	m_pSetup = 0;
 	m_drawNoise = 0;
-	for (int i = 0; i < 3; ++i)
-	{
-		m_frameValues[i] = g_SlVector4_Zero;
-		m_frameRates[i] = g_SlVector4_Zero;
-	}
-	m_frameSet = 0;
-	m_frameTick = 0;
-	m_drawView = g_SlMatrix4_Identity;
 	m_name = "MiniMap::SceneTask";
 }
 
@@ -641,23 +544,6 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 	if (m_pSetup == 0 || (m_pTrackGen != 0 && m_pTrackGen->m_lineCount == 0))
 	{
 		return;
-	}
-	// not in the original: the view at the frame's time (RenderTask_FrameView)
-	m_drawView = m_view;
-	if (m_frameSet != 0)
-	{
-		float offset = SeTickRate::FrameOffsetSince(m_frameTick);
-		offset = SeTickRate::ClampFrameOffset(offset);
-		if (offset != 0.0f)
-		{
-			SlSimdMath::SlVector4 moved[3];
-			for (int i = 0; i < 3; ++i)
-			{
-				(SlSimdMath::SlVec(m_frameRates[i]) * SlSimdMath::SlVec::Splat(offset) + SlSimdMath::SlVec(m_frameValues[i])).Store(moved[i]);
-			}
-			LookAtMatrix(m_drawView, moved[0], moved[1], moved[2]);
-			++SeTickRate::g_statMapFrames;
-		}
 	}
 	SlDisplay::BeginScene(context, 0);
 	SlRenderer::SetRenderTarget(context, m_renderTarget, 0, 0);

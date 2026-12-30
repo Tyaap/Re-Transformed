@@ -37,9 +37,6 @@ public:
 	EntityVisibilitySlot m_slots[5]; // +0x54
 	unsigned int m_flags; // +0x130
 	EntityVisibilityCallback* m_pCallback; // +0x134
-	// Not in the original: per slot and buffer, how fast the update's alpha is fading (per second: + fading in,
-	// - fading out, 0 otherwise), so the render side draws it at the frame's time
-	float m_alphaRate[5][2];
 	int m_captured;  // not in the original: the constants have been read from a model
 };
 

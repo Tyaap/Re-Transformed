@@ -26,6 +26,7 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "TickerMessage.h"
 #include "Libraries/Race/Source/RacingGame/CarSkidMarks.h"
+#include "Libraries/Race/Source/RacingGame/Track.h"
 #include "GameConfig.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/Shared/SlPhysicsManager.inl"
@@ -73,6 +74,10 @@ static void World_FrameUpdate()
 		return;
 	}
 	const float dt = g_World_hudClock.Frame();
+	if (world->m_pTrackManager->m_pTrack != 0)
+	{
+		world->m_pTrackManager->m_pTrack->FramePositions();
+	}
 	SeWindowManager_UseFrameCameras(true);
 	RacerMarkers_FrameUpdate(dt);
 	world->m_pHUDManager->Update(dt);
@@ -99,8 +104,7 @@ static void World_FrameUpdate()
 void World::Update(float dt)
 {
 	// the entities' visibility fades: each update reads the previous one's alpha (the other buffer) and times its fade
-	// on the clock's frame time, then hands its buffer to the render thread, which moves the alpha on by the frame's
-	// offset from the newest tick (EntityVisibilityManager); a display frame after several updates draws the newest
+	// on the clock's frame time, then hands its buffer to the render thread; a display frame draws the newest
 	m_pTrackManager->Update(dt);
 	m_pCarManager->Update(dt);
 	m_pTrackManager->PostCarUpdate(dt);

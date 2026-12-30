@@ -82,12 +82,8 @@ unsigned int SeTickRate::g_testMenuPresses = 0;
 unsigned int SeTickRate::g_statWaterViews = 0;
 unsigned int SeTickRate::g_statWaterShifted = 0;
 unsigned int SeTickRate::g_statWaterBodies = 0;
-unsigned int SeTickRate::g_slowTickSim = 0;
 unsigned int SeTickRate::g_slowUpdates = 0;
-unsigned int SeTickRate::g_inSlowUpdate = 0;
-unsigned int SeTickRate::g_statColourBlends = 0;
 unsigned int SeTickRate::g_statReferenceBlends = 0;
-unsigned int SeTickRate::g_statVisibilityBlends = 0;
 unsigned int SeTickRate::g_statRacerFrames = 0;
 unsigned int SeTickRate::g_statFlareTests = 0;
 unsigned int SeTickRate::g_statFlareRead = 0;
@@ -101,15 +97,12 @@ unsigned int SeTickRate::g_statGunSweptUs = 0;
 unsigned int SeTickRate::g_statGunShots = 0;
 unsigned int SeTickRate::g_statGunHeld = 0;
 unsigned int SeTickRate::g_statFillFrames = 0;
-unsigned int SeTickRate::g_statLightSetFrames = 0;
 unsigned int SeTickRate::g_statAdaptFrames = 0;
 float SeTickRate::g_statAdaptSeconds = 0.0f;
 float SeTickRate::g_statAdaptMin = 0.0f;
 float SeTickRate::g_statAdaptMax = 0.0f;
 unsigned int SeTickRate::g_statScreenFrames = 0;
 unsigned int SeTickRate::g_statVehicleFrames = 0;
-unsigned int SeTickRate::g_statMapFrames = 0;
-unsigned int SeTickRate::g_statCamSpans = 0;
 
 void SeClockManager::Pause()
 {

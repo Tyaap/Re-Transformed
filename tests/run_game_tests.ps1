@@ -751,13 +751,13 @@ foreach ($mode in $Modes.Split(",")) {
             Result $mode "machine-gun tracer sweeps" ($gunHeld -gt 0 -and $shots -gt 0 -and $sweeps -gt 0) ("fire held {0} 60 Hz ticks, {1} tracers, {2} sweeps, {3:F1} ms of flight swept per tracer" -f $gunHeld, $shots, $sweeps, $perShot)
         }
     }
-    # entity colour fades at the frame's time and particle references blended ("# fades <time> <sends> <references>",
-    # once a second): shown (a race need not have them)
-    $fadeLines = @([regex]::Matches($text, "(?m)^# fades ([0-9.]+) ([0-9]+)(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
-    if ($fadeLines.Count -gt 0) {
-        $sends = 0; $busy = 0; $refs = 0; $vis = 0; $racerFrames = 0; $fillFrames = 0; $lightFrames = 0; $splashFrames = 0; $vehicleFrames = 0; $mapFrames = 0; $camSpans = 0
-        foreach ($m in $fadeLines) { $n = [int]$m.Groups[2].Value; $sends += $n; if ($n -gt 0) { $busy++ }; if ($m.Groups[3].Success) { $refs += [int]$m.Groups[3].Value }; if ($m.Groups[4].Success) { $vis += [int]$m.Groups[4].Value }; if ($m.Groups[5].Success) { $racerFrames += [int]$m.Groups[5].Value }; if ($m.Groups[6].Success) { $fillFrames += [int]$m.Groups[6].Value }; if ($m.Groups[7].Success) { $lightFrames += [int]$m.Groups[7].Value }; if ($m.Groups[8].Success) { $splashFrames += [int]$m.Groups[8].Value }; if ($m.Groups[9].Success) { $vehicleFrames += [int]$m.Groups[9].Value }; if ($m.Groups[10].Success) { $mapFrames += [int]$m.Groups[10].Value }; if ($m.Groups[11].Success) { $camSpans += [int]$m.Groups[11].Value } }
-        $report.Add(("    colour fades at frame time: {0} blended sends, in {1} of {2} s; particle references blended: {3}; visibility fades blended: {4}; track racer positions at frame time: {5} frames; water fill at frame time: {6} quads; light-set blends at frame time: {7}; screen splashes and portals at frame time: {8}; tank tracks at frame time: {9}; mini maps at frame time: {10}; cameras over a 60 Hz tick: {11}" -f $sends, $busy, $fadeLines.Count, $refs, $vis, $racerFrames, $fillFrames, $lightFrames, $splashFrames, $vehicleFrames, $mapFrames, $camSpans))
+    # drawn at the frame's time ("# frames <time> <references> <racers> <fill> <screen> <vehicle>", once a second):
+    # shown (a race need not have them)
+    $frameLines = @([regex]::Matches($text, "(?m)^# frames ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($frameLines.Count -gt 0) {
+        $sums = @(0, 0, 0, 0, 0)
+        foreach ($m in $frameLines) { for ($i = 0; $i -lt 5; $i++) { $sums[$i] += [int]$m.Groups[$i + 2].Value } }
+        $report.Add(("    at the frame's time: particle references blended: {0}; track racer positions: {1} frames; water fill: {2} quads; screen splashes and portals: {3}; tank tracks: {4}" -f $sums[0], $sums[1], $sums[2], $sums[3], $sums[4]))
     }
     # the eye's adaptation where the track blends two light sets' tone mappers ("# adapt <time> <blends> <seconds> <lowest>
     # <highest>", once a second): a second of it a second for each blend a frame, at any frame rate (a frame time left
