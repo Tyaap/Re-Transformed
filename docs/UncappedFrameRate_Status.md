@@ -699,7 +699,11 @@ Blowfish fired by the first car seemed to live longer at 240 Hz: with a car ahea
   spin of an animated part go by the time. The weapon camera's blend also shortens its up at every step, by the forward's
   length squared: by the time as well, or the camera sits lower in a turn the shorter the ticks.
 
-DeRez, Billy Hatcher and the weapon camera were built but not seen running.
+- The conga line's dancers: the follow already went by the time, but the lift and the dance were added whole at every
+  tick to the place the next tick starts from, so the lift settled at 2.75 m at 240 Hz against the original's 0.83 m.
+  They are scaled as the follow is (0.83 m at any rate, computed). No offline event uses the mode.
+
+DeRez, Billy Hatcher, the conga line and the weapon camera were built but not seen running.
 
 ### What still needs 60 Hz
 

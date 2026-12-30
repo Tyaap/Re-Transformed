@@ -575,7 +575,7 @@ namespace
 	};
 	StuntTestState g_RaceHandler_stuntTest = { 0, 0, { -1, -1, -1 }, 0, 0, 0, 0, 0, 0, 0, 0, 12345u };
 
-	// the car could start a stunt now (RacerStunt::AdvanceStunt's test, the stunt stick let go)
+	// the car could start a stunt now (RacerStunt::UpdateService's test, the stunt stick let go)
 	bool RaceHandler_StuntTestReady(const Racer* car)
 	{
 		const RacerStunt* const stunt = static_cast<const RacerStunt*>(car->m_services.GetService(ServiceHash_RACERSTUNT));

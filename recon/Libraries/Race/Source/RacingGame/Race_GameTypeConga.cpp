@@ -154,7 +154,7 @@ namespace
 	const float kDancerSlack = 0.65f;
 	const float kMaxStretch = 1.1f;
 	const float kDancerOverlap = 1.9f;
-	const float kFollowRate = 30.6495f;   // a second (the original's 0.4 of the way an update)
+	const float kFollowShare = 0.4f;  // of the way to its place at each of the original's updates (SeTickRate)
 	const float kStretchRate = 96.5663f;  // a second (the original kept a fifth of the stretch an update)
 	const float kDanceLift = 0.33f;
 	const float kWaveStart = 0.1f;
@@ -1036,10 +1036,14 @@ void Race_GameTypeConga::PostUpdate(float dt)
 					const SePtr<SeNodeBase> node = m_bots[entry].GetNode();
 					current = SlSimdMath::SlVec(static_cast<const SeInstanceTransformNode*>(node.Get())->m_world.row[3]);
 				}
-				placed = (SlSimdMath::SlVec(placed) - current) * SlSimdMath::SlVec::Splat(SeTickRate::FractionPerSecond(kFollowRate, dt)) + current;
-				placed.Y() += kDanceLift;
+				const float follow = SeTickRate::FractionOfShare(kFollowShare, dt);
+				placed = (SlSimdMath::SlVec(placed) - current) * SlSimdMath::SlVec::Splat(follow) + current;
+				// (the lift and the dance are put on the place the next step starts from: scaled as the follow is, they settle
+				// where the original's did)
+				const float part = follow / kFollowShare;
+				placed.Y() += kDanceLift * part;
 				const float phase = bobTime * kTwoPi;
-				const double size = wave * kWaveSize;
+				const double size = wave * kWaveSize * part;
 				const float sway = static_cast<float>(cosf(phase) * size);
 				const float bob = static_cast<float>(sinf(phase) * size);
 				bobTime += kWaveStep;

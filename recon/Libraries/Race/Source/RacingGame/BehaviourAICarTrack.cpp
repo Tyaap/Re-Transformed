@@ -1,4 +1,3 @@
-#include "SeCore/Common/SeTickRate.h"
 #include "BehaviourAICarBase.h"
 #include "Libraries/Race/Source/BehaviourAITrackZone.h"
 #include "BehaviourAICarTrack.h"

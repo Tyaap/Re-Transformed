@@ -174,10 +174,6 @@ namespace SartTestHooks
 		}
 		return static_cast<unsigned int>(s_value);
 	}
-	inline bool AutoHud()
-	{
-		return AutoPlayers() != 0;
-	}
 
 	// SART_SELFTEST_LOG: the self-test log is written (its lines that only it reads are made only then)
 	inline bool SelfTestLog()

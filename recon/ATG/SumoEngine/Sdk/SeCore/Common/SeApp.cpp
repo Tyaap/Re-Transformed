@@ -1238,7 +1238,6 @@ namespace
 		__int64 m_tick;
 		// measured since the settle
 		unsigned int m_measuring;
-		__int64 m_measureStart;
 		unsigned int m_frames;
 		double m_buildMs;
 		double m_tickMs;
@@ -1402,7 +1401,6 @@ namespace
 		if (sweep.m_measuring == 0 && since >= sweep.m_settle)
 		{
 			sweep.m_measuring = 1;
-			sweep.m_measureStart = now;
 			sweep.m_frames = 0;
 			sweep.m_buildMs = sweep.m_tickMs = 0.0;
 			sweep.m_ticks = sweep.m_ticksLate = 0;

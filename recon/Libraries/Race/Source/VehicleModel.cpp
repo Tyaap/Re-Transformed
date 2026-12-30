@@ -476,7 +476,7 @@ static SlSimdMath::SlVector4 GetWheelPosFromRay(SlCollisionRayGroup& group, cons
 }
 
 // the parts that spin by themselves (a boat's fans, a plane's propellers). Not in the original: with the other moving parts
-// at every tick (Racer_UpdateVehicleParts), where the original turned them in its synchronised update, 60 times a second.
+// in the racer's update (Racer.cpp), where the original turned them in its synchronised update, 60 times a second.
 void VehicleModel::UpdateProcNodes(float dt)
 {
 	for (unsigned int i = 0; i < m_parts.size(); ++i)

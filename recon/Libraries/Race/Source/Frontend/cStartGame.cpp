@@ -413,7 +413,7 @@ void cStartGame::QuickRaceStart()
 				}
 			}
 		}
-		// not in the original: a test run with the HUD (SartTestHooks::AutoHud) has car 0 as a human car with no input,
+		// not in the original: a test run with the HUD (SartTestHooks::AutoPlayers) has car 0 as a human car with no input,
 		// which the game's idle takeover hands to the AI; with SART_AUTOHUD 2 to 4 cars 0 to N-1, on pads 0 to N-1 (split screen)
 		if (static_cast<unsigned int>(car) < SartTestHooks::AutoPlayers() && SartTestHooks::AutoRace())
 		{

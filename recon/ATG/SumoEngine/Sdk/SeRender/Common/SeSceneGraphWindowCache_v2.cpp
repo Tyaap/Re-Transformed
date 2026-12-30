@@ -16,7 +16,6 @@
 #include <string.h>
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlAnimation/Common/SlAnimManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
