@@ -362,7 +362,7 @@ void WeaponAnim_UFO::AdjustVerticalPosition(float dt, float rate, const SlSimdMa
 	const SlVector4 localPoint = InverseTransformPoint(point, surface.AsMatrix4());
 	const SlVector4 localUfo = InverseTransformPoint(m_position, surface.AsMatrix4());
 	const float above = localUfo.Y() - localPoint.Y() - setup->m_hoverHeight;
-	const float correction = -above * rate * dt;
+	const float correction = -above * SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(rate), dt);
 	(SlVec::Splat(correction) * SlVec(surface.r1) + SlVec(m_position)).Store(m_position);
 }
 

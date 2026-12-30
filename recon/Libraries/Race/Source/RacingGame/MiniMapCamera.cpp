@@ -12,6 +12,7 @@
 #include "Libraries/Race/Source/MiniMapManager.inl"
 #include "MiniMapTrackGen_Full.h"
 #include "SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "RaceHandler.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
@@ -270,11 +271,12 @@ namespace MiniMap
 				SlVector4 direction;
 				SlVec(cZAxis).Store(&direction.X());
 				m_pRacer->m_lineTracker.m_location.GetTrackDir(&direction);
-				const float rate = dt + dt;
+				const float kTurnRate = 2.0f;
+				const float share = SeTickRate::FractionPerSecond(SeTickRate::RatePerSecond(kTurnRate), dt);
 				const SlVec along = SlVec(direction);
 				const SlVec up = along - Dot3Splat(along, SlVec(cYAxis)) * SlVec(cYAxis);
 				m_up = SlVector4(up);
-				(SlVec::Splat(rate) * (up - SlVec(m_info.m_up)) + SlVec(m_info.m_up)).Store(&m_info.m_up.X());
+				(SlVec::Splat(share) * (up - SlVec(m_info.m_up)) + SlVec(m_info.m_up)).Store(&m_info.m_up.X());
 			}
 			else
 			{

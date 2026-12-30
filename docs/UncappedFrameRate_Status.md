@@ -636,6 +636,10 @@ A last scan, for counts written as `x = x - 1`, moves made through a local varia
   mine that faces a racer (never on in the game).
 - A rocket with nothing under it (arena races, or a setup with gravity) moved by its fall speed at every tick, so it fell
   four times as far in the same time at 240 Hz. The fall speed is the original's drop an update, now 60 a second.
+- An AI racer that over-steers in a drift stays off the throttle until its drift angle falls by more than 0.05 radians in an
+  update. At 240 Hz the angle had to fall four times as fast, so the AI held off longer. The limit is now 3 radians a second.
+- The UFO's height and the turn of a minimap that follows the track eased by their rate times the tick, 7 % and 1 % slower at
+  240 Hz than at 60. They now go by the time (`RatePerSecond`).
 
 Rereading all the changes against the code before them found one regression, in the shove between two cars: with several
 contact points in a tick only the first shoved, where in the original each does. The shoves of one tick now all count.

@@ -290,7 +290,9 @@ void BehaviourAIBoatTrack::UpdateSteeringDrift()
 				&& (m_lastDriftAngle == 0.0f || m_lastDriftAngle < size))
 			{
 				m_offTrack = 1;
-				m_lastDriftAngle = size - 0.05f;
+				// (the angle may fall this fast, in radians a second: the original's 0.05 an update)
+				const float kFallRate = 3.0f;
+				m_lastDriftAngle = size - kFallRate * SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 			}
 		}
 	}
