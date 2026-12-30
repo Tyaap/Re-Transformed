@@ -2,6 +2,7 @@
 #include "SlAeroplaneDrift.h"
 #include "SlAeroplaneSetup.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 void SlAeroplaneDrift::ForceEndDrift(unsigned int reason)
@@ -27,11 +28,11 @@ void SlAeroplaneDrift::UpdateTilt(float dt)
 	const float ratio = rolled < 0.0f ? 0.0f : (rolled > 1.0f ? 1.0f : rolled);
 	const SlAeroplaneSetup* const setup = m_pSetup;
 	const float target = ratio * angle;
-	const double pull = (target - m_tilt) * setup->m_drift.m_fTiltSpring;
 	const float root = sqrtf(setup->m_drift.m_fTiltSpring);
 	const float damping = (root + root) * setup->m_drift.m_fTiltDamping;
-	m_tiltSpeed = static_cast<float>(m_tiltSpeed + dt * (pull - damping * m_tiltSpeed));
-	m_tilt = m_tiltSpeed * dt + m_tilt;
+	float offset = m_tilt - target;
+	SeTickRate::StepSpring(offset, m_tiltSpeed, setup->m_drift.m_fTiltSpring, damping, dt);
+	m_tilt = target + offset;
 	m_pitchTrim = m_tilt;
 }
 

@@ -9,4 +9,5 @@ struct SlCameraLagSpring
 {
 	SlSimdMath::SlVector4 m_position; // +0x00
 	SlSimdMath::SlVector4 m_velocity; // +0x10
+	SlSimdMath::SlVector4 m_lastTarget;  // not in the original: the target at the last update
 };

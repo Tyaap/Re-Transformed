@@ -10,6 +10,7 @@
 #include "SlPhysics/Common/Shared/SlCameraComponentCommonClass.h"
 #include "SlCameraSubject.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 namespace
@@ -76,9 +77,7 @@ void SlCameraComponentBoostInstance::UpdateBoost(const SlCameraComponentCommon& 
 		}
 		else
 		{
-			const float speed = (-boost.m_offset * def.m_fSpringStrRestore - def.m_fSpringDampRestore * boost.m_speed) * common.m_dt + boost.m_speed;
-			boost.m_speed = speed;
-			boost.m_offset = speed * common.m_dt + boost.m_offset;
+			SeTickRate::StepSpring(boost.m_offset, boost.m_speed, def.m_fSpringStrRestore, def.m_fSpringDampRestore, common.m_dt);
 		}
 		boost.m_time = common.m_dt + boost.m_time;
 		if (i != m_newest && def.m_fWeightDecreaseTime > 0.0f)

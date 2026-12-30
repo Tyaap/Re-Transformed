@@ -91,6 +91,7 @@
 #include <stdlib.h>
 #include <new>
 #include "Libraries/Race/Source/GenHashTable_TextHashes.h"
+#include "SeCore/Common/SeTickRate.h"
 
 class Finisher;
 
@@ -1485,7 +1486,7 @@ void Race_GameTypeCaptureChao::UpdateChaoFlight(float dt)
 	if (left > 0.0f)
 	{
 		(SlVec::Splat(dt) * m_flightGravity + m_flightVelocity).Store(m_flightVelocity);
-		(SlVec::Splat(dt) * m_flightVelocity + m_flightStart).Store(m_flightStart);
+		(SlVec::Splat(dt) * (SlVec::Splat(SeTickRate::MoveSpeed(0.0f, 1.0f, dt)) * m_flightGravity + m_flightVelocity) + m_flightStart).Store(m_flightStart);
 		if (m_groundArena.GetNode().Get() != 0)
 		{
 			SlMatrix4R rows;

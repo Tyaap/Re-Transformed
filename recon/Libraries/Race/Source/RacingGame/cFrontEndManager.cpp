@@ -3298,7 +3298,7 @@ void cFrontEndManager::FruitMachineHandler()
 						dt = 9e-07f;
 					}
 					const float drag = threeReels != 0 ? globals->m_fallOffOnWin : globals->m_fallOffOnLose;
-					speed = speed - drag * dt * speed;
+					speed = speed - SeTickRate::FractionOfRate(drag, dt) * speed;
 					if (speed > 0.0f)
 					{
 						speed = SlMax(globals->m_minFallOff, speed);

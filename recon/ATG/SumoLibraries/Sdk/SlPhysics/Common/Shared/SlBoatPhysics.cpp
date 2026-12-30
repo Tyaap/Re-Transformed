@@ -25,6 +25,7 @@
 #include "SlAeroplane.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 #include <new>
 
@@ -449,9 +450,10 @@ void BoatPhysics::UpdateExtraRoll(float dt)
 		target = rest > 0.0f ? 0.0f : rest;
 	}
 	const float rollTarget = (1.0f - setup->m_buoyancy.m_mFAntiRoll) * target;
-	m_extraRollVelocity += dt * ((rollTarget - m_extraRoll) * setup->m_general.m_mFExtraRollSpringStiffness -
-		setup->m_general.m_mFExtraRollSpringDamping * m_extraRollVelocity);
-	m_extraRoll += m_extraRollVelocity * dt;
+	float offset = m_extraRoll - rollTarget;
+	SeTickRate::StepSpring(offset, m_extraRollVelocity, setup->m_general.m_mFExtraRollSpringStiffness,
+		setup->m_general.m_mFExtraRollSpringDamping, dt);
+	m_extraRoll = rollTarget + offset;
 }
 
 BoatPhysics::~BoatPhysics()

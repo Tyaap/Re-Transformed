@@ -1095,7 +1095,7 @@ void WeaponObject_RCHomingMissile::UpdateLandWaterOrientation()
 		GetTrackUp(&up);
 		Normalise3(SlVec(up)).Store(&up.X());
 		SlVector4& position = m_pWeaponObject->m_position;
-		(SlVec(position) - SlVec::Splat(m_fallSpeed * dt) * SlVec(up)).Store(&position.X());
+		(SlVec(position) - SlVec::Splat(SeTickRate::MoveSpeed(m_fallSpeed, kFallAcceleration, dt) * dt) * SlVec(up)).Store(&position.X());
 		return;
 	}
 	SlVector4& position = m_pWeaponObject->m_position;

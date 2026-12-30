@@ -906,6 +906,41 @@ namespace
 		CHECK(Near(SiffScreenFit::InsideShare(0.9925f, 1.2f), 0.5, 1e-4));
 	}
 
+	// a spring steps to the same place at any tick rate, the original's at 60 updates a second: swinging, crawling, critical
+	void TestSprings()
+	{
+		const float springs[][2] = { { 100.0f, 4.0f }, { 30.0f, 25.0f }, { 100.0f, 20.0f }, { 400.0f, 0.0f }, { 0.0f, 5.0f } };
+		for (unsigned int s = 0; s < sizeof(springs) / sizeof(springs[0]); ++s)
+		{
+			for (unsigned int rate = 60; rate <= 480; rate += 60)
+			{
+				float x = 2.0f, v = -3.0f;
+				double ox = 2.0, ov = -3.0;
+				for (unsigned int update = 0; update < 90; ++update)
+				{
+					ov += (-ox * springs[s][0] - ov * springs[s][1]) / 60.0;
+					ox += ov / 60.0;
+					for (unsigned int tick = 0; tick < rate / 60; ++tick)
+					{
+						SeTickRate::StepSpring(x, v, springs[s][0], springs[s][1], 1.0f / rate);
+					}
+					CHECK(fabs(x - ox) < 0.001 && fabs(v - ov) < 0.01);
+				}
+			}
+		}
+		// and a fall
+		for (unsigned int rate = 60; rate <= 480; rate += 60)
+		{
+			float speed = 0.0f, way = 0.0f;
+			for (unsigned int tick = 0; tick < rate; ++tick)
+			{
+				speed += 10.0f / rate;
+				way += SeTickRate::MoveSpeed(speed, 10.0f, 1.0f / rate) / rate;
+			}
+			CHECK(fabs(way - 10.0f * 61.0f / 120.0f) < 0.001f);
+		}
+	}
+
 	// the engine sound's revs on the same input at any tick rate: as many gear changes, of the same length, at the same revs
 	void TestEngineRevs()
 	{
@@ -973,6 +1008,7 @@ int main()
 	TestSetOwed();
 	TestSetMany();
 	TestScreenFit();
+	TestSprings();
 	TestEngineRevs();
 	printf("%d checks, %d failed\n", g_checks, g_failures);
 	return g_failures != 0 ? 1 : 0;

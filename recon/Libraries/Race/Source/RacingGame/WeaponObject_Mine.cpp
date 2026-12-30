@@ -129,8 +129,9 @@ void WeaponObject_Mine::UpdateForwardTargeting(float dt)
 	}
 	using namespace SlSimdMath;
 	const SlVec toTarget = SlVec(target->GetPhysPosition()) - m_position;
-	dt = m_pSetup->m_homingDirBlendRate * dt;
-	(Normalise3(toTarget) * SlVec::Splat(dt) + m_direction).Store(m_direction);
+	// (the original's "direction += to target * rate * dt" at 60 updates a second, as a share of the way)
+	const float pull = m_pSetup->m_homingDirBlendRate / 60.0f;
+	((Normalise3(toTarget) - m_direction) * SlVec::Splat(SeTickRate::FractionOfShare(pull / (1.0f + pull), dt)) + m_direction).Store(m_direction);
 	Normalise3(SlVec(m_direction)).Store(m_direction);
 }
 
@@ -238,8 +239,9 @@ int WeaponObject_Mine::RepositionOnLand(SlSimdMath::SlVector4* position)
 	else
 	{
 		const float clock = SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime;
-		m_fallSpeed = clock * 50.0f + m_fallSpeed;
-		const float step = m_fallSpeed * clock;
+		const float kFallAcceleration = 50.0f;
+		m_fallSpeed = clock * kFallAcceleration + m_fallSpeed;
+		const float step = SeTickRate::MoveSpeed(m_fallSpeed, kFallAcceleration, clock) * clock;
 		start = SlVec::Splat(step) * SlVec(down) + SlVec(start);
 		start.W() = 1.0f;
 		result = SlVec(start);
@@ -894,9 +896,9 @@ int WeaponObject_Mine::Update_Water(float dt, float distance)
 	}
 	else
 	{
-		const float fall = dt * 9.8f + m_fallSpeed;
-		m_fallSpeed = fall;
-		m_position.Y() = m_position.Y() - fall * dt;
+		const float kFallAcceleration = 9.8f;
+		m_fallSpeed = dt * kFallAcceleration + m_fallSpeed;
+		m_position.Y() = m_position.Y() - SeTickRate::MoveSpeed(m_fallSpeed, kFallAcceleration, dt) * dt;
 		m_waterPosition = m_position;
 		SlMatrix4R m;
 		const SlVec w = SlVec(cWAxis);

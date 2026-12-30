@@ -667,6 +667,27 @@ form by the time, so the rate was picked on race starts (0,0, the 8 or 9 cars th
 eighth second, 362 in the original (+-5), 364 at 240 Hz, 367 at 120 and 363 at 300. At 60 Hz it is 357: a start there
 is some 6 m behind the original's. At 80 a second the cars were 6 % behind, at 120 6 %.
 
+### Springs, falls and the slow tyre by the time (2026-12-30)
+
+- Springs: `SeTickRate::StepSpring` gives the original's spring, two lines at each of 60 updates a second, over any time
+  (the lines are a matrix, raised to the updates in it): the same places as the original's at any tick rate, where the
+  same lines at a tick's time are less damped and swing slower or faster. Used by the plane's drift tilt, the boat's extra
+  roll, the boost's camera pull, `SlCameraSpring` (acceleration, landing, impacts, tilt roll) and the camera's lag, which
+  is stepped about the place it settles at behind its moving target (it hung closer the shorter the ticks).
+- Falls: `SeTickRate::MoveSpeed`, as far as the original's updates went, which each moved at the speed they ended with:
+  the homing missile, the mines, the rockets and the dropped chao.
+- The tyre's slip under 5 m/s (`CarWheel::CalcSlipRatio`) closes on its target at up to 55 a second: 92 % of the way in
+  the original's update, 65 % in four ticks of a quarter of it. By the time now.
+- Also: the camera's rise and fall over a jump, the scrape along a wall, the mines' homing turn, the menu reel's drag.
+
+What is left stepped is the rigid body itself (`SlBody`, the suspension, the contacts): the shorter the steps the nearer
+to the exact motion, with no form by the time.
+
+Seeded races, 240 against 60 Hz: 342 to 356 m from the first to the eighth second against 343 to 360 (race 0,0, three
+seeds), and 1.4 % less distance after 60 s (four pairs from +0 to -3.5 %; 1.8 and 2.5 % less in the two batches before).
+Blowfish fired by the first car seemed to live longer at 240 Hz: with a car ahead to hit, 1 of 16 lived over 8 s against
+1 of 43 at 60 Hz; the rest were fired from first place.
+
 ### What still needs 60 Hz
 
 Only the network, held with `SeTickRate::IsBaseTick` (untested: the harness has no network game):

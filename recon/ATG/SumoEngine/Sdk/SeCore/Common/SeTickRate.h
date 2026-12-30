@@ -221,6 +221,49 @@ namespace SeTickRate
 		return speed + (settled - speed) * FractionOfShare(damping, dt);
 	}
 
+	// The original's spring towards 0, "speed -= (offset * stiffness + speed * damping) / 60; offset += speed / 60" at 60
+	// updates a second, for dt seconds: the same swing after a second whatever the steps (stepped by dt, a spring is
+	// damped less the longer the steps). The two lines are a matrix, which is raised here to the updates in dt.
+	inline void StepSpring(float& offset, float& speed, float stiffness, float damping, float dt)
+	{
+		const double kLeast = 1.0e-9;
+		const double h = 1.0 / static_cast<double>(kBaseRate);
+		const double updates = dt * static_cast<double>(kBaseRate);
+		const double kept = 1.0 - h * damping > kLeast ? 1.0 - h * damping : kLeast;
+		const double own = 1.0 - h * h * stiffness;
+		const double half = (own + kept) * 0.5;
+		const double square = half * half - kept;
+		double same;
+		double other;
+		if (square < 0.0)  // it swings
+		{
+			const double root = sqrt(-square) + kLeast;
+			const double size = pow(kept, 0.5 * updates);
+			const double angle = atan2(root, half) * updates;
+			same = size * cos(angle);
+			other = size * sin(angle) / root;
+		}
+		else
+		{
+			const double root = sqrt(square) + 1.0e-6;
+			const double slow = pow(half + root > kLeast ? half + root : kLeast, updates);
+			const double fast = pow(half - root > kLeast ? half - root : kLeast, updates);
+			same = (slow + fast) * 0.5;
+			other = (slow - fast) * 0.5 / root;
+		}
+		const double x = offset;
+		const double v = speed;
+		offset = static_cast<float>(same * x + other * ((own - half) * x + h * kept * v));
+		speed = static_cast<float>(same * v + other * ((kept - half) * v - h * stiffness * x));
+	}
+
+	// The speed to move at for dt seconds under a steady acceleration, from the speed at their end: as far as the original
+	// went, whose 60 updates a second each moved at the speed they ended with.
+	inline float MoveSpeed(float speed, float acceleration, float dt)
+	{
+		return speed + acceleration * 0.5f * (1.0f / static_cast<float>(kBaseRate) - dt);
+	}
+
 	// the ticks in a time in seconds, for waits and windows counted in ticks (the nearest whole number, at least one)
 	inline int TicksIn(float seconds)
 	{

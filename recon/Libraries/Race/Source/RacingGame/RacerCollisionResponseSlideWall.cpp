@@ -557,7 +557,7 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 						slow = amount;
 					}
 				}
-				(velocity * (1.0f - step.m_timeStep * slow)).Store(output.m_velocity);
+				(velocity * SeTickRate::Kept(SeTickRate::RatePerSecond(slow), step.m_timeStep)).Store(output.m_velocity);
 			}
 			if (params.m_impactSlowdown != 0 && m_touching != 0)
 			{

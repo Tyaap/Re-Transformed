@@ -186,7 +186,9 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 			const float step = climb * m_climbRate < 0.0 ? def.m_fDecelerationRate * common.m_dt : def.m_fAccelerationRate * common.m_dt;
 			SlMoveTowards(&m_climbRate, climb, step);
 		}
-		SlMoveTowards(&m_landSpring.m_offset, goal, fabsf(m_climbRate) * common.m_dt);
+		// (at the speed it asks for, its rate times the way left: an ease)
+		SlMoveTowards(&m_landSpring.m_offset, goal, m_climbRate == climb
+			? fabsf(goal - m_landSpring.m_offset) * SeTickRate::FractionOfRate(fabsf(rate), common.m_dt) : fabsf(m_climbRate) * common.m_dt);
 		m_timeInAir = common.m_dt + m_timeInAir;
 	}
 	else
@@ -283,33 +285,20 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 
 void SlCameraSpring::Update(float dt, float target)
 {
-	const float displacement = m_offset - target;
-	const float springForce = -m_stiffness * displacement;
-	const float dampingForce = -m_damping * m_speed;
-	const float force = springForce + dampingForce;
-	const float speed = m_speed + dt * force;
-	m_speed = speed;
-	if (speed > m_maxSpeed)
+	const float before = m_offset < -m_maxOffset ? -m_maxOffset : (m_offset > m_maxOffset ? m_maxOffset : m_offset);
+	float offset = m_offset - target;
+	SeTickRate::StepSpring(offset, m_speed, m_stiffness, m_damping, dt);
+	m_offset = target + offset;
+	if (fabsf(m_speed) > m_maxSpeed)
 	{
-		m_speed = m_maxSpeed;
+		m_speed = m_speed > 0.0f ? m_maxSpeed : -m_maxSpeed;
+		m_offset = before + m_speed * dt;
 	}
-	else if (speed < -m_maxSpeed)
-	{
-		m_speed = -m_maxSpeed;
-	}
-	if (m_offset > m_maxOffset)
-	{
-		m_offset = m_maxOffset;
-	}
-	else if (m_offset < -m_maxOffset)
-	{
-		m_offset = -m_maxOffset;
-	}
+	m_offset = m_offset < -m_maxOffset ? -m_maxOffset : (m_offset > m_maxOffset ? m_maxOffset : m_offset);
 	if (fabsf(m_speed) < 0.01f)
 	{
 		m_speed = m_speed > 0.0f ? 0.01f : -0.01f;
 	}
-	m_offset = dt * m_speed + m_offset;
 }
 
 void SlCameraComponentAccelInstance::UpdateWorldUpPositionLag(const SlCameraComponentCommon& common, SlVector4& position,
@@ -319,9 +308,9 @@ void SlCameraComponentAccelInstance::UpdateWorldUpPositionLag(const SlCameraComp
 	if (common.m_subjectChanged != 0)
 	{
 		SlVec(g_SlVector4_Zero).Store(m_positionLag.m_velocity);
-		m_positionLag.m_position = position;
+		m_positionLag.m_position = m_positionLag.m_lastTarget = position;
 		SlVec(g_SlVector4_Zero).Store(m_lookAtLag.m_velocity);
-		m_lookAtLag.m_position = lookAt;
+		m_lookAtLag.m_position = m_lookAtLag.m_lastTarget = lookAt;
 		return;
 	}
 	if (def.m_bAllowUpLag == 0)
@@ -339,18 +328,32 @@ void SlCameraComponentAccelInstance::UpdateWorldUpPositionLag(const SlCameraComp
 	const SlVec apply = TransformNormal(SlVec(def.m_fApplyXZ, def.m_fApplyY, def.m_fApplyXZ, 0.0f), frame);
 	SlVector4* const targets[2] = { &position, &lookAt };
 	SlCameraLagSpring* const lags[2] = { &m_positionLag, &m_lookAtLag };
+	// not in the original: the spring in the target's own movement (SeTickRate::StepSpring), about the place it settles at
+	// behind a target moving steadily, so the lag is the original's at any tick rate
+	const float kUpdate = 1.0f / 60.0f;
+	const float invDt = common.m_dt > 0.0f ? 1.0f / common.m_dt : 0.0f;
+	const float settles = def.m_fLagStiffness > 0.0f ? def.m_fLagDamping / def.m_fLagStiffness - kUpdate : 0.0f;
 	for (unsigned int i = 0; i < 2; ++i)
 	{
 		SlVector4& target = *targets[i];
 		SlCameraLagSpring& lag = *lags[i];
-		const SlVec offset = SlVec(target) - SlVec(lag.m_position);
-		((SlVec::Splat(def.m_fLagStiffness) * offset - SlVec::Splat(def.m_fLagDamping) * SlVec(lag.m_velocity)) * SlVec::Splat(common.m_dt)
-			+ SlVec(lag.m_velocity)).Store(lag.m_velocity);
+		const SlVec speed = (SlVec(target) - SlVec(lag.m_lastTarget)) * SlVec::Splat(invDt);
+		const SlVec behind = speed * SlVec::Splat(settles);
+		SlVector4 place = SlVec(lag.m_position) - SlVec(lag.m_lastTarget) + behind;
+		SlVector4 velocity = SlVec(lag.m_velocity) - speed;
+		for (unsigned int axis = 0; axis < 3; ++axis)
+		{
+			SeTickRate::StepSpring((&place.X())[axis], (&velocity.X())[axis], def.m_fLagStiffness, def.m_fLagDamping, common.m_dt);
+		}
+		lag.m_lastTarget = target;
+		(SlVec(target) - behind + SlVec(place)).Store(lag.m_position);
+		(SlVec(velocity) + speed).Store(lag.m_velocity);
 		SlVector4 pull;
 		SlVec(g_SlVector4_Zero).Store(pull);
 		const SlVec localVelocity = InverseRotate(SlVec(lag.m_velocity), frame);
 		SlVector4 local;
-		(InverseRotate(offset, frame) + SlVec::Splat(common.m_dt) * localVelocity).Store(local);
+		// (the original measured the way left before its step, and added the step to it)
+		(InverseRotate(SlVec(target) - SlVec(lag.m_position), frame) + SlVec::Splat(2.0f * kUpdate) * localVelocity).Store(local);
 		SlVector4 limits;
 		SlVec(def.m_fMaxExtentXZ, def.m_fMaxExtentY, def.m_fMaxExtentXZ, 0.0f).Store(limits);
 		if (fabsf(local.X()) > limits.X())
@@ -365,10 +368,8 @@ void SlCameraComponentAccelInstance::UpdateWorldUpPositionLag(const SlCameraComp
 		{
 			pull.Z() = (local.Z() < 0.0f ? -1.0f : 1.0f) * limits.Z() - local.Z();
 		}
-		TransformNormal(localVelocity, frame).Store(lag.m_velocity);
 		const SlVec correction = TransformNormal(SlVec(pull), frame);
-		((((SlVec::Splat(common.m_dt) * SlVec(lag.m_velocity) + SlVec(lag.m_position)) - correction) - SlVec(target)) * apply
-			+ SlVec(target)).Store(target);
+		(((SlVec(lag.m_position) - correction) - SlVec(target)) * apply + SlVec(target)).Store(target);
 		lag.m_position = target;
 	}
 }

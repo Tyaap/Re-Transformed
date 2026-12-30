@@ -16,6 +16,7 @@
 #include "SlCore/Common/SlColourStatic.h"
 #include "SlPhysics/Common/Camera/SlSharedFloats.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 using namespace SlSimdMath;
@@ -476,16 +477,12 @@ void CarWheel::CalcSlipRatio(float dt)
 		{
 			m_lowSpeedSlip = m_lowSpeedSlip * -0.2f;
 		}
-		float rate;
-		if (m_forwardSpeed < 0.0f)
-		{
-			rate = m_forwardSpeed * 10.989011f * m_lowSpeedSlip + (wheelSpeed - m_forwardSpeed) * 10.989011f;
-		}
-		else
-		{
-			rate = (m_forwardSpeed - wheelSpeed) * 10.989011f - m_forwardSpeed * 10.989011f * m_lowSpeedSlip;
-		}
-		const float slip = rate * dt + m_lowSpeedSlip;
+		// (the original's "slip += (gap * kRelaxation - slip * settling) * dt")
+		const float kRelaxation = 10.989011f;
+		const float gap = m_forwardSpeed < 0.0f ? wheelSpeed - m_forwardSpeed : m_forwardSpeed - wheelSpeed;
+		const float settling = fabsf(m_forwardSpeed) * kRelaxation;
+		const float time = settling > 0.001f ? SeTickRate::FractionOfRate(settling, dt) / settling : dt;
+		const float slip = (gap * kRelaxation - m_lowSpeedSlip * settling) * time + m_lowSpeedSlip;
 		m_lowSpeedSlip = slip;
 		m_lowSpeedSlip = (slip < -1.0f ? -1.0f : (slip > 1.0f ? 1.0f : slip));
 		ratio = -m_lowSpeedSlip;
