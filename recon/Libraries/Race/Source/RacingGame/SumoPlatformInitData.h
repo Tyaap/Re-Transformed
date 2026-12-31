@@ -1,7 +1,7 @@
 #pragma once
 // What the game gives SumoPlatform::Init, copied whole to SumoPlatform. GameManager::OnPostManagersInitialised fills
-// it: two NP title records (a communication id, then 288 bytes that start with the b9 dd e1 3b header of an NP
-// communication signature: taken as the 160 byte signature and the 128 byte passphrase), the free space a save needs,
+// it: two NP title records (a communication id, then 288 bytes, taken as the
+// 160 byte signature and the 128 byte passphrase), the free space a save needs,
 // a word and a wide text, and the three switches the platform reads. Nothing in the PC build reads the records.
 // Guessed: the names and the signature / passphrase split.
 
