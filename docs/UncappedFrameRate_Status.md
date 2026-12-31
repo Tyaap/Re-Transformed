@@ -1127,6 +1127,9 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
 - `shadowquality` (`SART_SHADOWQUALITY`, `SlScenePSSMTask::s_quality`), each step with the ones before it:
   - 1: the soft shadow filter weighs every shadow texel around the point (5x5, or 7x7 when it is wider)
     instead of a few points turned at random, so there is no grain (`SlScenePSSMMaskTask.cpp`).
+    Each texel is compared with the depth the surface has there, from its slope in the depth buffer. With one depth for all
+    of them a lit surface at a slant to the light shaded itself, more in a split with larger texels: a circular seam at each
+    split's edge, plain on the carrier's deck.
   - 2: casters are left out only under two texels of a split. The original leaves out those under 3 and 7 units in its
     second and third splits.
   - 3 (the default): four splits reaching twice as far as the track's three (the track sets that reach, mostly 320 units), the fourth
