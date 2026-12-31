@@ -1,11 +1,11 @@
 #pragma once
-#include "SlModelWorkInstance.h"
+#include "SlModelInstanceData.h"
 #include "SlSceneRtti.h"
 #include "SlSceneTask.h"
 
 class SlRenderContext;
 class SlSceneManager;
-struct SlModelWorkInstance;
+struct SlModelInstanceData;
 
 class SlSceneForwardRenderAllTask : public SlSceneTask
 {
@@ -18,6 +18,6 @@ public:
 	int Is(unsigned int);  // 0x00637B30
 	void Process(SlRenderContext&, SlSceneManager*);  // 0x00637DB0
 
-	SlModelWorkInstance m_instances[512]; // +0x110
+	SlModelInstanceData m_instances[512]; // +0x110
 	unsigned int m_lightMask; // +0x22110
 };

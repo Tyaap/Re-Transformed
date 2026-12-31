@@ -95,7 +95,7 @@ SlSimdMath::SlVector4 AllStarCoinManager::CalcCoinEndPosition(Racer& racer)
 
 // the pod's pickup test: a coin cannot go back to the racer who dropped it until the recollect
 // time has passed
-int AllStarCoin_CanCollect(WeaponPodInstanceNode* node, Racer* racer)
+int AllStarCoinManager_CoinCollisionCallback(WeaponPodInstanceNode* node, Racer* racer)
 {
 	const AllStarCoinManager& manager = RaceHandler::m_pWorld->m_pWeaponManager->m_allStarCoins;
 	if (manager.m_enabled != 0 && manager.m_active != 0)
@@ -127,7 +127,7 @@ SePtr<SeDefinitionNode> WeaponPodManager::GetDefinitionNode() const
 }
 
 // a coin gets its pod and model instances, the pod starting hidden
-void DroppedAllStarCoin::SetNodes(SePtr<WeaponPodInstanceNode> node, SePtr<SeInstanceTransformNode> extra)
+void DroppedAllStarCoin::Create(SePtr<WeaponPodInstanceNode> node, SePtr<SeInstanceTransformNode> extra)
 {
 	m_node = node;
 	m_extraNode = extra;
@@ -258,7 +258,7 @@ void AllStarCoinManager::Reset()
 	}
 }
 
-void AllStarCoinManager::Shutdown()
+void AllStarCoinManager::Destroy()
 {
 	if (m_enabled != 0)
 	{
@@ -316,7 +316,7 @@ void AllStarCoinManager::CreateCoinPool()
 				if (model.Get() != 0)
 				{
 					m_coinPool->AddChildTail(pod);
-					m_coins[i].SetNodes(pod, model);
+					m_coins[i].Create(pod, model);
 				}
 			}
 		}
@@ -370,7 +370,7 @@ void AllStarCoinManager::Update(float dt)
 }
 
 // the pod's picked-up callback: the coin goes back to the pool
-void AllStarCoin_OnCollected(WeaponPodInstanceNode* node)
+void AllStarCoinManager_CoinCollectionCallback(WeaponPodInstanceNode* node)
 {
 	AllStarCoinManager& manager = RaceHandler::m_pWorld->m_pWeaponManager->m_allStarCoins;
 	if (manager.m_enabled != 0 && manager.m_active != 0)
@@ -389,7 +389,7 @@ void AllStarCoin_OnCollected(WeaponPodInstanceNode* node)
 }
 
 // the first free coin, or else the oldest one
-DroppedAllStarCoin* AllStarCoinManager::AllocateCoin()
+DroppedAllStarCoin* AllStarCoinManager::GetCoinFromPool()
 {
 	DroppedAllStarCoin* best = 0;
 	float bestAge = 0.0f;
@@ -420,8 +420,8 @@ DroppedAllStarCoin* AllStarCoinManager::AllocateCoin()
 		{
 			++m_active;
 		}
-		best->m_node->m_pPickupCallback = AllStarCoin_CanCollect;
-		best->m_node->m_pPickedUpCallback = AllStarCoin_OnCollected;
+		best->m_node->m_pPickupCallback = AllStarCoinManager_CoinCollisionCallback;
+		best->m_node->m_pPickedUpCallback = AllStarCoinManager_CoinCollectionCallback;
 	}
 	return best;
 }
@@ -464,7 +464,7 @@ void AllStarCoinManager::OnMessage_DropAllStarCoins(Racer* racer, unsigned int c
 	const float ranges[3][2] = { { -0.5f, 0.5f },{ -1.0f, -2.0f },{ 1.0f, 2.0f } };
 	for (unsigned int i = 0; i < count; ++i)
 	{
-		DroppedAllStarCoin* const coin = AllocateCoin();
+		DroppedAllStarCoin* const coin = GetCoinFromPool();
 		if (coin == 0)
 		{
 			continue;

@@ -34,10 +34,10 @@ public:
 	int IsTransitionActive() const;  // 0x00711990
 	HUDObject(const char*, unsigned int, HUD::ObjectID, GenHashTable_HUDHashes, GenHashTable_HUDHashes, GenHashTable_HUDHashes, GenHashTable_HUDHashes);  // 0x007119B0
 	int IsActive() const;  // 0x00711B90
-	void SetObjectOverride2(HUD::ObjectID, float, float);  // 0x00711C60
+	void SetPosition(HUD::ObjectID, float, float);  // 0x00711C60
 	void SetObjectOverride8(HUD::ObjectID, float, float);  // 0x00711D00
 	SlColour<0, 1, 2, 3> GetViewportColour();  // 0x00711DA0
-	void SetOverride2(float, float);  // 0x00711E70
+	void SetPosition(float, float);  // 0x00711E70
 	void OffsetObjectPosition(float, float);  // 0x00712780
 
 	int m_showPending; // +0x4

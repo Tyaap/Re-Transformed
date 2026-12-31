@@ -149,13 +149,13 @@ void Race_GameTypeItemCollect::Eliminated(int racerIndex)
 
 void Race_GameTypeItemCollect::SetGhostMode(unsigned int ghost)
 {
-	static unsigned int lastGhost = 0;  // 0x00C4B694 the mode last set
+	static unsigned int oldboo = 0;  // 0x00C4B694 the mode last set
 	const unsigned int numRacers = static_cast<unsigned int>(RaceHandler::m_iNumActiveRacers);
-	if (ghost == lastGhost)
+	if (ghost == oldboo)
 	{
 		return;
 	}
-	lastGhost = ghost;
+	oldboo = ghost;
 
 	// the racers pass through each other: switch the vehicle to vehicle filter bits of all bodies
 	for (unsigned int i = 0; i < numRacers; ++i)
@@ -236,7 +236,7 @@ void Race_GameTypeItemCollect::ReleaseSceneNodes()
 {
 	for (int i = 0; i < 200; ++i)
 	{
-		m_targets[i].Destroy();
+		m_targets[i].Remove();
 	}
 	m_phantom.Release();
 }
@@ -318,7 +318,7 @@ void Race_GameTypeItemCollect::OnNetMessage_RaceModeEvent(int racer, int event, 
 // the node is flagged (1) and its children walked: folders are searched in turn, and every locator
 // (while there is room for another target) gets a banana instanced under the track at its place, with the phantom's
 // collision. Locators named "...Move..." give a moving banana (speed 0.1).
-int Race_GameTypeItemCollect::SpawnTargets(SePtr<SeGraphNode> node)
+int Race_GameTypeItemCollect::SpawnItems(SePtr<SeGraphNode> node)
 {
 	if (node.Get() == 0)
 	{
@@ -330,7 +330,7 @@ int Race_GameTypeItemCollect::SpawnTargets(SePtr<SeGraphNode> node)
 	{
 		if (child->IsA(SeInstanceFolderNode::m_SE_RTTI))
 		{
-			SpawnTargets(child);
+			SpawnItems(child);
 		}
 		else if (child->IsA(SeInstanceLocatorNode::m_SE_RTTI) && m_numTargets < 200)
 		{
@@ -391,7 +391,7 @@ int Race_GameTypeItemCollect::EnableGameNodes(unsigned int enable)
 		const SePtr<SeGraphNode> folder(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance("ItemCollect_InstanceData"));
 		if (folder.Get() != 0)
 		{
-			SpawnTargets(folder);
+			SpawnItems(folder);
 		}
 	}
 	return 1;

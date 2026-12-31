@@ -84,7 +84,7 @@ public:
 	void AddMusicObject(MusicObjectCallBack*);  // 0x004F41D0
 	void OnDeleteObjects();  // 0x004F4450
 	void LoadInitSoundBank();  // 0x004F45A0
-	void RemoveSoundNode(SePtr<SeGraphNode>);  // 0x004F4600
+	void RemoveFromWorld(SePtr<SeGraphNode>);  // 0x004F4600
 	SeAudio_Wwise_SoundBank_InstanceNode* FindOrCreateBank(const SlStringT<char>&);  // 0x004F4670
 	SeAudio_Wwise_SoundBank_InstanceNode* LoadGameBank(const SlStringT<char>&);  // 0x004F48F0
 	SeAudio_Wwise_SoundBank_InstanceNode* PrepareGameBank(const SlStringT<char>&);  // 0x004F4920

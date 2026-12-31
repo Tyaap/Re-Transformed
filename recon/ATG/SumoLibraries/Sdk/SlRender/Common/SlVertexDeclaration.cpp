@@ -17,7 +17,7 @@
 void SlTexturePool_Free(void* texture);  // 0x00440BC0
 
 SlInterlockedS32 g_SlTexturePool_Count;  // 0x00EBEF14  live SlRender allocations
-extern const unsigned int g_SlVertexElementTypeSize[9] = { 1, 2, 1, 2, 2, 4, 4, 1, 1 }; // 0x00A621B0
+const unsigned int ms_pAttributeSize[9] = { 1, 2, 1, 2, 2, 4, 4, 1, 1 }; // 0x00A621B0
 
 SlVertexDeclaration::SlVertexDeclaration()
 {
@@ -74,27 +74,27 @@ void SlTexturePool_Free(void* texture)
 	}
 }
 
-SlVertexElement* SlVertexDeclaration::SetNumElements(SlRenderContext&, unsigned int count)
+SlVertexAttribute* SlVertexDeclaration::Open(SlRenderContext&, unsigned int count)
 {
 	m_numElements = count;
-	m_pElements = static_cast<SlVertexElement*>(g_SlRenderAllocator.Alloc(count * sizeof(SlVertexElement), 16));
+	m_pElements = static_cast<SlVertexAttribute*>(g_SlRenderAllocator.Alloc(count * sizeof(SlVertexAttribute), 16));
 	return m_pElements;
 }
 
-void SlVertexDeclaration::Create(SlRenderContext& context)
+void SlVertexDeclaration::Close(SlRenderContext& context)
 {
-	m_platform.Create(context);
+	m_platform.Commit(context);
 }
 
-unsigned int SlVertexDeclaration::GetStreamStride(unsigned int stream) const
+unsigned int SlVertexDeclaration::GetStride(unsigned int stream) const
 {
 	unsigned int stride = 0;
-	const SlVertexElement* element = m_pElements;
+	const SlVertexAttribute* element = m_pElements;
 	for (unsigned int i = m_numElements; i != 0; --i, ++element)
 	{
 		if (element->m_stream == stream)
 		{
-			const unsigned int end = element->m_count * g_SlVertexElementTypeSize[element->m_type] + element->m_offset;
+			const unsigned int end = element->m_count * ms_pAttributeSize[element->m_type] + element->m_offset;
 			if (end > stride)
 			{
 				stride = end;

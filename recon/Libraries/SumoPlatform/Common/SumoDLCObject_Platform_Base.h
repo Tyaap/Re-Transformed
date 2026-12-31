@@ -13,7 +13,7 @@ public:
 
 	void AddDLCCallbackFunc(void (*callback)(struct SumoDLCCallbackData*));  // 0x0048DF60
 	SumoDLCObject_Platform_Base() : m_unknown30(0), m_bContentChanged(0) {}
-	void NotifyDLCCallbacks(const SumoDLCCallbackData& data);  // 0x0048E040
+	void TriggerDLCCallbacks(const SumoDLCCallbackData& data);  // 0x0048E040
 
 	void ClearDLCCallbacks();  // 0x0048DFF0
 

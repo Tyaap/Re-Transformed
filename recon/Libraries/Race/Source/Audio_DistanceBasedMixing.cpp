@@ -29,12 +29,12 @@ namespace
 	const unsigned int kAllGameObjects = 0xFFFFFFFF;
 }
 
-float g_AudioDistanceMixing_MinLevel = -48.0f;  // 0x00B97AD4
-float g_AudioDistanceMixing_RiseStep = 330.0f;  // 0x00B97B94  a second (not in the original: 5.5 an update)
-float g_AudioDistanceMixing_FallStep = 330.0f;  // 0x00B97C10  a second (not in the original: 5.5 an update)
-float g_AudioDistanceMixing_NearSq[kMixTypes] = { 9.0f, 9.0f, 9.0f, 9.0f, 9.0f };  // 0x00B97C14
-float g_AudioDistanceMixing_FarSq[kMixTypes] = { 2500.0f, 100000.0f, 62500.0f, 22500.0f, 90000.0f };  // 0x00B97C28
-const char* g_AudioDistanceMixing_TypeNames[kMixTypes] =
+float g_fMaxDuck = -48.0f;  // 0x00B97AD4
+float g_DuckAttack = 330.0f;  // 0x00B97B94  a second (not in the original: 5.5 an update)
+float g_DuckDecay = 330.0f;  // 0x00B97C10  a second (not in the original: 5.5 an update)
+float g_fMaxDuckDistance[kMixTypes] = { 9.0f, 9.0f, 9.0f, 9.0f, 9.0f };  // 0x00B97C14
+float g_fMinDuckDistance[kMixTypes] = { 2500.0f, 100000.0f, 62500.0f, 22500.0f, 90000.0f };  // 0x00B97C28
+const char* pParamNames[kMixTypes] =
 {
 	"kMix_VoiceVolume",
 	"kMix_SetPeices",
@@ -42,14 +42,14 @@ const char* g_AudioDistanceMixing_TypeNames[kMixTypes] =
 	"kMix_WeaponFireExpire",
 	"kMix_WeaponFlight",
 };  // 0x00B97C3C
-int g_AudioDistanceMixing_TypeShown[kMixTypes] = { 1, 0, 1, 0, 1 };  // 0x00B97C50
-SlColourRGBA g_AudioDistanceMixing_TypeColours[kMixTypes] =
+int ActiveMixParams[kMixTypes] = { 1, 0, 1, 0, 1 };  // 0x00B97C50
+SlColourRGBA uColours[kMixTypes] =
 {
 	SlColourRGBA(0xFF0000FFu), SlColourRGBA(0xFF0034FFu), SlColourRGBA(0xFF0080FFu), SlColourRGBA(0xFF00C0FFu), SlColourRGBA(0xFF00FFFFu),
 };  // 0x00B97C80
 
 // the RTPC of each mix type
-unsigned int g_DistanceMixingSyncIds[kMixTypes] =
+unsigned int MixParameters[kMixTypes] =
 {
 	AudioGameSyncs::GetGameSync(AudioSwitch_Fast),
 	AudioGameSyncs::GetGameSync(AudioSwitch_Swoosh_Side_Overhang_Size),
@@ -57,14 +57,14 @@ unsigned int g_DistanceMixingSyncIds[kMixTypes] =
 	AudioGameSyncs::GetGameSync(AudioSwitch_Big),
 	AudioGameSyncs::GetGameSync(AudioSwitch_Med_2)
 };  // 0x00C4E880
-float g_AudioDistanceMixing_MaxLevel;  // 0x00C4E834  (0 dB)
+float g_fMinDuck;  // 0x00C4E834  (0 dB)
 
 // with the debug option on, a panel with the mix levels of the last 100 updates (0 dB at the top, -48 dB
 // at the bottom, -24 dB marked) for the mix types that are shown, each in its colour and named at its newest point.
 // The level of this update goes to the end of each history (moving it on once it is full).
-void AudioDistanceBaseMixing::DrawDebug()
+void AudioDistanceBaseMixing::DrawValues()
 {
-	if (g_AudioDistanceMixing_DrawOn == 0)
+	if (m_bDrawValues == 0)
 	{
 		return;
 	}
@@ -100,7 +100,7 @@ void AudioDistanceBaseMixing::DrawDebug()
 	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(label, "-48.0", SlColourStatic<SlColourRGBA>::WHITE, kTextFont, -1.0f, -1.0f);
 	for (unsigned int type = 0; type < kMixTypes; ++type)
 	{
-		if (g_AudioDistanceMixing_TypeShown[type] == 0)
+		if (ActiveMixParams[type] == 0)
 		{
 			continue;
 		}
@@ -127,12 +127,12 @@ void AudioDistanceBaseMixing::DrawDebug()
 			const float x1 = across1 + kGraphLeft;
 			const float down1 = history[i + 1] * kGraphPerDecibel;
 			const float y1 = down1 + kGraphTop;
-			const SlColourRGBA& colour = g_AudioDistanceMixing_TypeColours[type];
+			const SlColourRGBA& colour = uColours[type];
 			SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Line2D(x0, y0, x1, y1, colour, colour);
 			if (i == m_historyCount - 2)
 			{
 				const SlSimdMath::SlVector4 label = SlSimdMath::SlVec(x1, y1, 0.0f, 0.0f);
-				SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(label, g_AudioDistanceMixing_TypeNames[type], colour, kTextFont, -1.0f, -1.0f);
+				SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(label, pParamNames[type], colour, kTextFont, -1.0f, -1.0f);
 			}
 		}
 	}
@@ -191,7 +191,7 @@ void AudioDistanceBaseMixing::RemoveSound(SeInstanceTransformNode* node, void*, 
 }
 
 // The sound's squared distance to the first listener; 0 without a listener.
-void MixEntry::UpdateDistanceSq()
+void MixingSound::Update()
 {
 	m_distanceSq = 0.0f;
 	SeAudio_WwiseManager* const audio = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON;
@@ -207,7 +207,7 @@ void MixEntry::UpdateDistanceSq()
 // AddSound appends an entry (no distance yet: FLT_MAX); the array grows by its grow step.
 void AudioDistanceBaseMixing::AddSound(SeInstanceTransformNode* node, void* owner, eMixType type)
 {
-	MixEntry entry;
+	MixingSound entry;
 	entry.m_owner = owner;
 	entry.m_node = node;
 	entry.m_mixType = static_cast<unsigned int>(type);
@@ -228,7 +228,7 @@ void AudioDistanceBaseMixing::Update(float dt)
 	}
 	for (unsigned int i = 0; i < m_sounds.m_count; ++i)
 	{
-		m_sounds[i].UpdateDistanceSq();
+		m_sounds[i].Update();
 		const float distanceSq = m_sounds[i].m_distanceSq;
 		if (distanceSq < m_nearestDistance[m_sounds[i].m_mixType])
 		{
@@ -237,14 +237,14 @@ void AudioDistanceBaseMixing::Update(float dt)
 	}
 	for (int type = 0; type < kMixTypes; ++type)
 	{
-		float wanted = g_AudioDistanceMixing_MinLevel;
-		if (g_AudioDistanceMixing_NearSq[type] < m_nearestDistance[type])
+		float wanted = g_fMaxDuck;
+		if (g_fMaxDuckDistance[type] < m_nearestDistance[type])
 		{
-			wanted = g_AudioDistanceMixing_MaxLevel;
-			if (g_AudioDistanceMixing_FarSq[type] > m_nearestDistance[type])
+			wanted = g_fMinDuck;
+			if (g_fMinDuckDistance[type] > m_nearestDistance[type])
 			{
-				wanted = (m_nearestDistance[type] - g_AudioDistanceMixing_FarSq[type]) / (g_AudioDistanceMixing_NearSq[type] - g_AudioDistanceMixing_FarSq[type]) *
-					g_AudioDistanceMixing_MinLevel;
+				wanted = (m_nearestDistance[type] - g_fMinDuckDistance[type]) / (g_fMaxDuckDistance[type] - g_fMinDuckDistance[type]) *
+					g_fMaxDuck;
 			}
 		}
 		m_wantedLevels[type] = wanted;
@@ -255,29 +255,29 @@ void AudioDistanceBaseMixing::Update(float dt)
 		}
 		if (wanted < level)
 		{
-			level -= g_AudioDistanceMixing_FallStep * dt;
+			level -= g_DuckDecay * dt;
 			if (level < m_wantedLevels[type])
 			{
 				level = m_wantedLevels[type];
 			}
-			else if (level > g_AudioDistanceMixing_MaxLevel)
+			else if (level > g_fMinDuck)
 			{
-				level = g_AudioDistanceMixing_MaxLevel;
+				level = g_fMinDuck;
 			}
 		}
 		if (level < wanted)
 		{
-			level += g_AudioDistanceMixing_RiseStep * dt;
-			if (level < g_AudioDistanceMixing_MinLevel)
+			level += g_DuckAttack * dt;
+			if (level < g_fMaxDuck)
 			{
-				level = g_AudioDistanceMixing_MinLevel;
+				level = g_fMaxDuck;
 			}
 			else if (level > m_wantedLevels[type])
 			{
 				level = m_wantedLevels[type];
 			}
 		}
-		SlAudio_Wwise::SetRTPCValue(g_DistanceMixingSyncIds[type], level, kAllGameObjects);
+		SlAudio_Wwise::SetRTPCValue(MixParameters[type], level, kAllGameObjects);
 	}
-	DrawDebug();
+	DrawValues();
 }

@@ -17,7 +17,7 @@
 
 class SeMenu;
 // the control types' names by value (the "Type" attribute's enum values). Guessed: the name.
-static const char* const s_DynamicObjectControlTypeNames[4] = { "WaterFloat", "ChevronController", "FormationController", "SonicRing" };  // 0x00B645C8
+const char* const DynamicObjectInstanceNode::m_TypeNames[4] = { "WaterFloat", "ChevronController", "FormationController", "SonicRing" };  // 0x00B645C8
 
 DynamicObjectDefinitionNode::DynamicObjectDefinitionNode()
 {
@@ -142,7 +142,7 @@ int DynamicObjectInstanceNode::OnScheduledForDeletion()
 
 int DynamicObjectInstanceNode::OnReset()
 {
-	m_floaterHandle.ResetInitialised();
+	m_floaterHandle.Reset();
 	ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
 	SeInstanceNode* const broken = m_pBrokenModel.Get();
 	if (broken != 0)
@@ -255,7 +255,7 @@ void DynamicObjectInstanceNode::OnRegisterAttributes(SeAttribute* attributes, Se
 	SeAttribute* const type = attributes->AddChild("Type", SeDataType(0x505, 0, 0x7FFFFFFF), &m_controlType, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		type->AddEnumValue(s_DynamicObjectControlTypeNames[i], static_cast<int>(i));
+		type->AddEnumValue(m_TypeNames[i], static_cast<int>(i));
 	}
 	attributes->AddChild("Radius1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_triggerRadius, 1, -1, -1, 0);
 	attributes->AddChild("Radius2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_releaseRadius, 1, -1, -1, 0);

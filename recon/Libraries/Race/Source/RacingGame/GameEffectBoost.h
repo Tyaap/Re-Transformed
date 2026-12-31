@@ -53,7 +53,7 @@ public:
 	void ToggleLandEffects(unsigned int on);  // 0x008814C0
 	void ToggleBoatEffects(unsigned int on);  // 0x008814E0
 	void InitForViewport();  // 0x00881800
-	void FollowRacer();  // 0x00881B40
+	void UpdateBoostSpeedLinesPosition();  // 0x00881B40
 	void UpdateBoostSpeedLines();  // 0x00881900
 	void Destroy();  // 0x00881F10
 	void UpdatePostIntegrate(float dt);  // 0x00881FF0

@@ -52,14 +52,14 @@ TargetingAir::~TargetingAir()
 
 // a world point in the window, in viewport units; false when it is behind the camera (the near plane
 // is added to the depth, which divides x and y)
-int TargetingAir::ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVector4& point, float* x, float* y)
+int TargetingAir::GetScreenSpaceCoords(SeWindowNode* window, const SlSimdMath::SlVector4& point, float* x, float* y)
 {
 	if (window == 0)
 	{
 		return 0;
 	}
 	SlSimdMath::SlVector4 projected;
-	window->m_pCamera->ProjectPoint(point, projected);
+	window->m_pCamera->TransformWorldPosition(point, projected);
 	const SeInstanceCameraNode* const camera = window->m_pCamera.Get();
 	const SlSimdMath::SlVec v(point);
 	const __m128 rowX = _mm_mul_ps(_mm_shuffle_ps(v.m, v.m, 0x00), SlSimdMath::SlVec(camera->m_View_Projection.row[0]).m);     // the point (w = 1) through the rows
@@ -70,7 +70,7 @@ int TargetingAir::ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVect
 	projected.Z() = camera->m_nearPlane + projected.Z();
 	*x = projected.X() / projected.Z();
 	*y = -projected.Y() / projected.Z();
-	window->ToMouseRange(x, y);
+	window->ConvertClipToVirtualCoordinates(x, y);
 	const SeWindowRect rect = window->m_rect;
 	*x = static_cast<float>(*x / 1000.0) * rect.m_width;
 	*y = static_cast<float>(*y / 1000.0) * rect.m_height;
@@ -136,7 +136,7 @@ void TargetingAir::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
 				SlVec(_mm_div_ps(through.m, _mm_shuffle_ps(w, w, 0))).Store(projected);
 				float x = projected.X();
 				float y = -projected.Y();
-				window->ToMouseRange(&x, &y);
+				window->ConvertClipToVirtualCoordinates(&x, &y);
 				const SeWindowRect rect = window->m_rect;
 				x = (x / 1000.0f) * rect.m_width;
 				y = (y / 1000.0f) * rect.m_height;
@@ -169,7 +169,7 @@ void TargetingAir::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
 			{
 				float x;
 				float y;
-				if (ProjectToWindow(window, RacerMarkers_DrawnPosition(racer), &x, &y) && left < x && x < right && top < y && y < bottom)
+				if (GetScreenSpaceCoords(window, RacerMarkers_DrawnPosition(racer), &x, &y) && left < x && x < right && top < y && y < bottom)
 				{
 					m_pTargetRacer = racer;
 				}

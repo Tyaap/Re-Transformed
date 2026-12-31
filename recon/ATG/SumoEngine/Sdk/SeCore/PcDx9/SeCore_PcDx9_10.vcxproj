@@ -137,7 +137,7 @@
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeRttiTypes.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeTArray.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeTRefCountedPointerArray.h" />
-    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\SeAppPlatform.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\SeApp_Platform.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\SeMemoryManager_Platform.h" />
     <None Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeNodeBase.inl" />
   </ItemGroup>

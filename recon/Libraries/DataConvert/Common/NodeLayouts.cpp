@@ -51,7 +51,7 @@
 #include "SeParticle/Common/SeParticleSystemDrawInfo.h"
 #include "SeParticle/Common/SeParticleSystem_Attributes.h"
 #include "SePhysics/Common/SeCollisionNode.h"
-#include "SePostFx/Common/SeFogInstanceParams.h"
+#include "SePostFx/Common/SeFogParameters.h"
 #include "SePostFx/Common/SeFogNode.h"
 #include "SePostFx/Common/SeLensFlareNode.h"
 #include "SePostFx/Common/SeToneMappingRefNode.h"
@@ -118,7 +118,7 @@ DC_PLAIN_CLASS(Water13CircularSplash::Definition)
 DC_PLAIN_CLASS(Water13WaveSet)
 DC_PLAIN_CLASS(Water13SurfaceWaves::Definition)
 DC_PLAIN_CLASS(Water13TidalWave::Definition)
-DC_PLAIN_CLASS(SlCameraPerlinNoise)
+DC_PLAIN_CLASS(SlCameraShakePerlinNoiseDef)
 DC_PLAIN_CLASS(SlCameraComponentImpactDef)
 DC_PLAIN_CLASS(TriggerPhantomAttachedFlags)
 DC_PLAIN_CLASS(Water13WaveSource)
@@ -130,7 +130,7 @@ DC_PLAIN_CLASS(SlParticleEmitterSpawnParams)
 DC_PLAIN_CLASS(SlParticleEmitterTimingParams)
 DC_PLAIN_CLASS(SlParticleStyleBasics)
 DC_PLAIN_CLASS(SlParticleStyleParams)
-DC_PLAIN_CLASS(SeFogInstanceParams)
+DC_PLAIN_CLASS(SeFogParameters)
 DC_PLAIN_CLASS(SlLensFlareElement)
 DC_PLAIN_CLASS(SlLensFlareState)
 DC_PLAIN_CLASS(SlSSAOSettings)
@@ -142,7 +142,7 @@ DC_PLAIN_CLASS(SlAnimDataSumoBlock)
 DC_PLAIN_CLASS(SlRenderStateBits)
 DC_PLAIN_CLASS(SlRenderStateBlendBits)
 DC_PLAIN_CLASS(SlSamplerStateBits)
-DC_PLAIN_CLASS(SlSamplerWords)
+DC_PLAIN_CLASS(SlSamplerStateBlock)
 
 // SeCore/Common/SeNodeBase.h
 DC_BEGIN(SeNodeBase)
@@ -1053,7 +1053,7 @@ DC_BEGIN(SeParticleNodeRef)
 	DC_FIELD(m_name, 0xC)
 DC_END(0x2C)
 
-DC_BEGIN(SeParticleStyleRenderParams)
+DC_BEGIN(SeParticleStyleUserData)
 	DC_FIELD(m_texture, 0x0)
 	DC_FIELD(m_userDataFlags, 0x8)
 	DC_FIELD(m_velStretchMax, 0xC)
@@ -1312,7 +1312,7 @@ DC_BEGIN(SeShadowSettings)
 	DC_FIELD(m_fBiasScale, 0x4C)
 	DC_FIELD(m_pWindow, 0x50)
 	DC_FIELD(m_unknown54, 0x54)
-	DC_FIELD(m_fScale58, 0x58)
+	DC_FIELD(m_fSoftness, 0x58)
 	DC_FIELD(m_fLightMatrix, 0x60)
 DC_END(0xA0)
 

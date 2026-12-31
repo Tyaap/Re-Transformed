@@ -59,7 +59,7 @@ GameState_PostResultsOnline::GameState_PostResultsOnline()
 
 void GameState_PostResultsOnline::OnExit()
 {
-	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 	if (user != 0)
 	{
 		user->ClearMatchmakingPlayedFlags();
@@ -84,11 +84,11 @@ void GameState_PostResultsOnline::OnUpdate()
 		}
 		if (GetGameMode() != eGameMode_Online && cPartyPlayGameModeSelect::m_bModeIsMinigame)
 		{
-			Goto(StateID_ShowResultsPartyPlay);
+			GotoState(StateID_ShowResultsPartyPlay);
 		}
 		else
 		{
-			Goto(StateID_ShowTopThree);
+			GotoState(StateID_ShowTopThree);
 		}
 		PopupHelper::PlayOffLoadSaveIcon();
 	}
@@ -138,7 +138,7 @@ void GameState_PostResultsOnline::CalcNewRanks()
 		const int index = RaceHandler::m_FinalPositions[place].m_racer;
 		Racer* const racer = RaceHandler::GetCar(index);
 		if (racer == 0 || racer->m_control == EControlType_AI || racer->m_control == EControlType_RemoteAI ||
-			!Network_IsRacerRanked(index))
+			!Network_GetPlayerPlayed(index))
 		{
 			continue;
 		}
@@ -156,7 +156,7 @@ void GameState_PostResultsOnline::CalcNewRanks()
 		for (int other = 0; other != RaceHandler::m_iNumActiveRacers; ++other)
 		{
 			const int otherIndex = RaceHandler::m_FinalPositions[other].m_racer;
-			if (RaceHandler::GetCar(otherIndex) == 0 || otherIndex == index || !Network_IsRacerRanked(otherIndex))
+			if (RaceHandler::GetCar(otherIndex) == 0 || otherIndex == index || !Network_GetPlayerPlayed(otherIndex))
 			{
 				continue;
 			}

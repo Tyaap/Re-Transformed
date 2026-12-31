@@ -28,7 +28,7 @@
 
 class SeMenu;
 
-SlResPtr<SlMaterial2> g_LavaShader1_Material;  // 0x00EC0040
+SlResPtr<SlMaterial2> LavaShader1DefinitionNode::sm_pMaterial;  // 0x00EC0040
 
 void LavaShader1DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
@@ -58,7 +58,7 @@ int LavaShader1DefinitionNode::OnPostLoadResolve()
 	ready &= WaterUtils_TextureReady(m_pFlowMap, m_uiFlowMap);
 	if (ready != 0)
 	{
-		SlRenderer::AddRenderTask(this, &LavaShader1DefinitionNode::OnCreateTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &LavaShader1DefinitionNode::OnUpdateMaterial, 0, 0);
 	}
 	return ready;
 }
@@ -78,7 +78,7 @@ void LavaShader1DefinitionNode::OnScheduledForDeletionTask(SlRenderContext&, voi
 	m_pMaterial.Reset();
 }
 
-void LavaShader1DefinitionNode::OnCreateTask(SlRenderContext& context, void*)
+void LavaShader1DefinitionNode::OnUpdateMaterial(SlRenderContext& context, void*)
 {
 	if (m_pMaterial.Get() == 0)
 	{
@@ -117,7 +117,7 @@ void LavaShader1DefinitionNode::OnCreateTask(SlRenderContext& context, void*)
 
 void LavaShader1DefinitionNode::SetColourShader(SlRenderContext& context)
 {
-	OnCreateTask(context, 0);
+	OnUpdateMaterial(context, 0);
 	SlMaterial2* const material = m_pMaterial.Get();
 	float* const c = WaterUtils_BeginPixelConstants(material);
 	const float time = WaterUtils_MaterialTime()[0] * m_flowSpeed;
@@ -154,7 +154,7 @@ LavaShader1DefinitionNode::~LavaShader1DefinitionNode()
 void LavaShader1DefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
 	SlResourceDatabase_RegisterData(g_LavaShader1_StaticData, g_LavaShader1_StaticDataSize, g_LavaShader1_StaticData2, g_LavaShader1_StaticData2Size, &context, 0);
-	g_LavaShader1_Material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<21>::Calc("lavashader1.material",
+	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<21>::Calc("lavashader1.material",
 		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
 	state.m_bits.m_depthEnable = 1;
@@ -166,9 +166,9 @@ void LavaShader1DefinitionNode::OnCreateStaticData(SlRenderContext& context, voi
 	state.m_bits.m_alphaTestEnable = 0;
 	state.m_bits2.m_alphaTestEnable = 0;
 	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_AlphaTestEnable;
-	if (g_LavaShader1_Material->m_stateCount > 1)
+	if (sm_pMaterial->m_stateCount > 1)
 	{
-		g_LavaShader1_Material->m_pStates[1].Set(state);
+		sm_pMaterial->m_pStates[1].Set(state);
 	}
 	{
 		SlSamplerState change;
@@ -178,7 +178,7 @@ void LavaShader1DefinitionNode::OnCreateStaticData(SlRenderContext& context, voi
 		change.SetMinFilter(SlTextureFilter_Linear);
 		change.SetMagFilter(SlTextureFilter_Linear);
 		change.SetMipFilter(SlTextureFilter_Linear);
-		WaterUtils_ApplySampler(g_LavaShader1_Material->m_samplers[0], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[0], change);
 	}
 	{
 		SlSamplerState change;
@@ -187,7 +187,7 @@ void LavaShader1DefinitionNode::OnCreateStaticData(SlRenderContext& context, voi
 		change.SetMinFilter(SlTextureFilter_Linear);
 		change.SetMagFilter(SlTextureFilter_Linear);
 		change.SetMipFilter(SlTextureFilter_Linear);
-		WaterUtils_ApplySampler(g_LavaShader1_Material->m_samplers[3], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[3], change);
 	}
 	{
 		SlSamplerState change;
@@ -196,7 +196,7 @@ void LavaShader1DefinitionNode::OnCreateStaticData(SlRenderContext& context, voi
 		change.SetMinFilter(SlTextureFilter_Linear);
 		change.SetMagFilter(SlTextureFilter_Linear);
 		change.SetMipFilter(SlTextureFilter_Linear);
-		WaterUtils_ApplySampler(g_LavaShader1_Material->m_samplers[2], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[2], change);
 	}
 	{
 		SlSamplerState change;
@@ -206,13 +206,13 @@ void LavaShader1DefinitionNode::OnCreateStaticData(SlRenderContext& context, voi
 		change.SetMipFilter(SlTextureFilter_Point);
 		change.SetAddressU(SlTextureAddress_Clamp);
 		change.SetAddressV(SlTextureAddress_Clamp);
-		WaterUtils_ApplySampler(g_LavaShader1_Material->m_samplers[1], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[1], change);
 	}
 }
 
 void LavaShader1DefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
-	g_LavaShader1_Material = SlResPtr<SlMaterial2>();
+	sm_pMaterial = SlResPtr<SlMaterial2>();
 	SlResourceDatabase_UnregisterData(g_LavaShader1_StaticData, g_LavaShader1_StaticDataSize, g_LavaShader1_StaticData2, g_LavaShader1_StaticData2Size, &context, 0);
 }
 
@@ -249,20 +249,20 @@ void LavaShader1DefinitionNode::SetMetaFileSerialise(unsigned int serialise)  //
 
 int LavaShader1DefinitionNode::OnCreate()
 {
-	SlRenderer::AddRenderTask(this, &LavaShader1DefinitionNode::CreateDepthMaterialTask, 0, 0);
+	SlRenderer::AddRenderTask(this, &LavaShader1DefinitionNode::OnCreateTask, 0, 0);
 	return 1;
 }
 
 int LavaShader1DefinitionNode::OnCreatedObjectFromFile()
 {
-	SlRenderer::AddRenderTask(this, &LavaShader1DefinitionNode::CreateDepthMaterialTask, 0, 0);
+	SlRenderer::AddRenderTask(this, &LavaShader1DefinitionNode::OnCreateTask, 0, 0);
 	return 1;
 }
 
-void LavaShader1DefinitionNode::CreateDepthMaterialTask(SlRenderContext& context, void*)
+void LavaShader1DefinitionNode::OnCreateTask(SlRenderContext& context, void*)
 {
 	m_pMaterial = SlMaterial2_Allocate();
-	m_pMaterial.Get()->Instance(context, g_LavaShader1_Material);
+	m_pMaterial.Get()->Instance(context, sm_pMaterial);
 }
 
 void LavaShader1DefinitionNode::UnSetColourShader(SlRenderContext& context)

@@ -37,8 +37,8 @@ void SeWindowNode::Begin2DScene(SlRenderContext& context)
 	SlSimdMath::SlMatrixStack::Translate(-1.0f, 1.0f, 0.0f);
 	SlSimdMath::SlMatrixStack::MultiMatrix(projection);
 	SlSimdMath::SlMatrixStack::GetMatrix(&projection);
-	SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
-	SlModelLibrary::SetViewMatrix(context, g_SlMatrix4_Identity);
+	SlModelLibrary::SetWorldMatrix(context, sSlMatrix4Identity);
+	SlModelLibrary::SetViewMatrix(context, sSlMatrix4Identity);
 	SlModelLibrary::SetProjectionMatrix(context, projection);
 	context.m_2dFlags |= SlRenderContext::k2dFlag_SceneOpen;
 }

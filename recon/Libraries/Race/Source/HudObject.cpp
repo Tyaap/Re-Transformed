@@ -36,11 +36,11 @@ namespace HUD
 		m_on = 1;
 	}
 
-	void HUDObject::SetOverride2(float a, float b)
+	void HUDObject::SetPosition(float a, float b)
 	{
 		if (m_on != 0)
 		{
-			SetObjectOverride2(m_eObjectID, a, b);
+			SetPosition(m_eObjectID, a, b);
 		}
 	}
 
@@ -151,7 +151,7 @@ namespace HUD
 
 	// Writes two floats into the state of one of this viewport's scene objects (any HUD object,
 	// not only this one) and switches on its OverrideType_Position for it.
-	void HUDObject::SetObjectOverride2(ObjectID objectID, float x, float y)
+	void HUDObject::SetPosition(ObjectID objectID, float x, float y)
 	{
 		unsigned int object = g_HUDObjectNames[objectID].m_hashes[m_viewColumn];
 		CurrentKeyFrameState* const state = ToolSceneManager()->GetObjectState(object);
@@ -169,7 +169,7 @@ namespace HUD
 			static_cast<OverrideType>(overrideType | OverrideType_Position));
 	}
 
-	// Same as SetObjectOverride2 for the next pair of floats and OverrideType_Scale.
+	// Same as SetPosition for the next pair of floats and OverrideType_Scale.
 	void HUDObject::SetObjectOverride8(ObjectID objectID, float scaleX, float scaleY)
 	{
 		unsigned int object = g_HUDObjectNames[objectID].m_hashes[m_viewColumn];

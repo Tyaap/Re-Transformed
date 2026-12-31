@@ -2,7 +2,7 @@
 #include "WeaponLauncherManager.h"
 
 class WeaponLaunchProperties;
-struct RCHomingVehicleSetup;
+#include "Libraries/Race/Source/WeaponSetup_RCHomingMissile.h"
 
 class WeaponLauncher_RCHomingMissile : public WeaponLauncherBase
 {
@@ -12,7 +12,7 @@ public:
 	virtual void OnLaunch(unsigned int) override; // 0x00816520
 	virtual void CheckForLaunch(unsigned int, unsigned int, unsigned int, unsigned int) override; // 0x008164B0
 
-	RCHomingVehicleSetup* GetSetup();
+	WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* GetSetup();
 
 	WeaponLauncher_RCHomingMissile();  // 0x00816800
 

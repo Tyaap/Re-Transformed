@@ -156,12 +156,12 @@ namespace
 	DC_MEMBERS(NavStart)
 	{
 		DC_PLAIN(NavStart, m_kind, 0x0),
-		DC_PLAIN(NavStart, m_gridA, 0x4),
-		DC_PLAIN(NavStart, m_gridB, 0x14),
+		DC_PLAIN(NavStart, m_rows, 0x4),
+		DC_PLAIN(NavStart, m_spacing, 0x14),
 		DC_PLAIN(NavStart, m_grid28, 0x28),
-		DC_PLAIN(NavStart, m_grid2C, 0x2C),
+		DC_PLAIN(NavStart, m_rowShift, 0x2C),
 		DC_POINTER(NavStart, m_pMarker, 0x30),
-		DC_PLAIN(NavStart, m_grid34, 0x34),
+		DC_PLAIN(NavStart, m_startDistance, 0x34),
 		DC_PLAIN(NavStart, m_unknown38, 0x38),
 	};
 	DC_LAYOUT(NavStart, 0x40);
@@ -203,19 +203,19 @@ namespace
 	};
 	DC_LAYOUT(Navigation, 0x90);
 
-	const DataConvert::Layout* const kAllLayouts[] =
+	const DataConvert::SetupPointerTable* const kAllLayouts[] =
 	{
 		&kNavRacingLineRef, &kNavWaypointLink, &kNavWaypoint, &kNavTri, &kNavRacingLineSeg, &kNavRacingLine,
 		&kNavTrackMarker, &kNavTrafficRoute, &kNavTrafficSpawn, &kNavBlockerMesh, &kNavSpatialGroup, &kNavStart, &kNavigation,
 	};
 }
 
-const DataConvert::Layout* DataConvert::GetNavigationLayout()
+const DataConvert::SetupPointerTable* DataConvert::GetNavigationLayout()
 {
 	return &kNavigation;
 }
 
-const DataConvert::Layout* const* DataConvert::GetNavigationLayouts(unsigned int* count)
+const DataConvert::SetupPointerTable* const* DataConvert::GetNavigationLayouts(unsigned int* count)
 {
 	*count = sizeof(kAllLayouts) / sizeof(kAllLayouts[0]);
 	return kAllLayouts;

@@ -136,7 +136,7 @@ void SeUtilsManager::AddCallback(SeNodeBase* node)
 	m_callbacks.PushBack(node);
 }
 
-void SeInstanceDynamicCubeMapRendererNode::RemoveWindows()
+void SeInstanceDynamicCubeMapRendererNode::RemoveAllWindows()
 {
 	for (unsigned int face = 0; face < 6; ++face)
 	{
@@ -158,7 +158,7 @@ void SeInstanceDynamicCubeMapRendererNode::OnUpdate()
 	}
 }
 
-void SeInstanceDynamicCubeMapRendererNode::HideFace(unsigned int face)
+void SeInstanceDynamicCubeMapRendererNode::DisableWindow(unsigned int face)
 {
 	if (face >= 6 || m_windows[face].Get() == 0)
 	{
@@ -170,7 +170,7 @@ void SeInstanceDynamicCubeMapRendererNode::HideFace(unsigned int face)
 	window->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableUpdate);
 }
 
-void SeInstanceDynamicCubeMapRendererNode::ResetFacesTask(SlRenderContext&, void*)
+void SeInstanceDynamicCubeMapRendererNode::OnStartRenderFaces(SlRenderContext&, void*)
 {
 	m_nextFace = 0;
 	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), kFace_Rendering);
@@ -182,14 +182,14 @@ void SeInstanceDynamicCubeMapRendererNode::ResetFacesTask(SlRenderContext&, void
 		{
 			unsigned int& flags = window->m_flags;
 			flags ^= ((~(definition->m_flags >> 12) << 13) ^ flags) & 0x2000;
-			HideFace(face);
+			DisableWindow(face);
 		}
 	}
 }
 
 void SeInstanceDynamicCubeMapRendererNode::DestroyObjects()
 {
-	RemoveWindows();
+	RemoveAllWindows();
 	for (unsigned int face = 0; face < 6; ++face)
 	{
 		m_depthTextures[face] = 0;
@@ -243,7 +243,7 @@ void SeInstanceDynamicCubeMapRendererNode::CreateObjectsTask(SlRenderContext& co
 		}
 	}
 	_InterlockedOr(reinterpret_cast<volatile long*>(&m_faceFlags), kFace_ObjectsCreated);
-	AddWindows();
+	AddAllWindows();
 }
 
 int SeInstanceDynamicCubeMapRendererNode::OnScheduledForDeletion()
@@ -254,7 +254,7 @@ int SeInstanceDynamicCubeMapRendererNode::OnScheduledForDeletion()
 
 // All faces are drawn: a capture asked for by name is written out and the counter goes back to "not started". The
 // override texture is only for this round.
-void SeInstanceDynamicCubeMapRendererNode::FinishFacesTask(SlRenderContext& context, void*)
+void SeInstanceDynamicCubeMapRendererNode::OnFinishRenderFaces(SlRenderContext& context, void*)
 {
 	if ((m_faceFlags & kFace_Capture) != 0)
 	{
@@ -285,11 +285,11 @@ void SeInstanceDynamicCubeMapRendererNode::FinishFacesTask(SlRenderContext& cont
 // One render step: with the faces not started they are reset; the faces drawn last time are hidden again unless all
 // six go in one step of a repeating renderer; the next faces get their windows shown and the counter steps past them.
 // Once all six are done the frame is finished.
-void SeInstanceDynamicCubeMapRendererNode::RenderFacesTask(SlRenderContext& context, void* data)
+void SeInstanceDynamicCubeMapRendererNode::OnRenderFace(SlRenderContext& context, void* data)
 {
 	if (m_nextFace < 0)
 	{
-		ResetFacesTask(context, data);
+		OnStartRenderFaces(context, data);
 	}
 	const SeDefinitionDynamicCubeMapRendererNode* const definition = GetDefinitionPtr<const SeDefinitionDynamicCubeMapRendererNode*>();
 	if (m_nextFace < 6)
@@ -300,7 +300,7 @@ void SeInstanceDynamicCubeMapRendererNode::RenderFacesTask(SlRenderContext& cont
 			{
 				if (face >= 0)
 				{
-					HideFace(face);
+					DisableWindow(face);
 				}
 			}
 		}
@@ -319,7 +319,7 @@ void SeInstanceDynamicCubeMapRendererNode::RenderFacesTask(SlRenderContext& cont
 	}
 	if (m_nextFace >= 6)
 	{
-		FinishFacesTask(context, data);
+		OnFinishRenderFaces(context, data);
 	}
 }
 
@@ -328,11 +328,11 @@ void SeInstanceDynamicCubeMapRendererNode::OnMessage(SeMessageBase* message)
 	SeInstanceNode::OnMessage(message);
 	if (message->m_group != 0 && message->m_kind == SeMessageKind_Class && message->m_id == SeUtilsManager::kRenderCallback_PostDisplayLists)
 	{
-		SlRenderer::AddRenderTask(this, &SeInstanceDynamicCubeMapRendererNode::RenderFacesTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &SeInstanceDynamicCubeMapRendererNode::OnRenderFace, 0, 0);
 	}
 }
 
-int SeInstanceDynamicCubeMapRendererNode::CreateObjects()
+int SeInstanceDynamicCubeMapRendererNode::Initialise()
 {
 	m_renderTexture = SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode();
 	for (unsigned int face = 0; face < 6; ++face)
@@ -347,7 +347,7 @@ int SeInstanceDynamicCubeMapRendererNode::CreateObjects()
 		camera->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 		m_windows[face] = SeCreateNode<SeWindowNode>();
 		m_windows[face]->m_pCamera = SePtr<SeInstanceCameraNode>(m_cameras[face].Get());
-		m_windows[face]->m_bUnknownBit11 = 0;
+		m_windows[face]->m_bRenderSumoTool = 0;
 		m_windows[face]->AddScene(SePtr<SeInstanceSceneNode>(static_cast<SeInstanceSceneNode*>(m_renderTexture.Get())));
 		m_windows[face]->m_bClearColourRGBA = 1;
 		m_windows[face]->m_bClearDepth = 1;
@@ -383,8 +383,8 @@ void SeInstanceDynamicCubeMapRendererNode::FlushAndResetObjectsTask(SlRenderCont
 	SeNodeBase::AppendTimeStamp(dead);
 	SetObjectNames(dead.AsChar());
 	DestroyObjects();
-	CreateObjects();
-	AddWindows();
+	Initialise();
+	AddAllWindows();
 }
 
 // The definition makes its instance under the given name or under its own (with its timestamp), fills it in and
@@ -404,7 +404,7 @@ SePtr<SeInstanceNode> SeDefinitionDynamicCubeMapRendererNode::Instance(const cha
 	SeInstanceDynamicCubeMapRendererNode* const node = instance.Get();
 	SeDefinitionNode::InstanceDataAndHeirarchy(node, parent, flags);
 	InstanceData(node);
-	node->CreateObjects();
+	node->Initialise();
 	return SePtr<SeInstanceNode>(node);
 }
 
@@ -425,7 +425,7 @@ SeOnGameResult SeInstanceDynamicCubeMapRendererNode::OnGameStop(unsigned int sto
 			}
 			if (m_cubeTexture->GetTexture()->m_format != (definition->m_flags & 0xFF) || changed != 0)
 			{
-				RemoveWindows();
+				RemoveAllWindows();
 				SlRenderer::AddRenderTask(this, &SeInstanceDynamicCubeMapRendererNode::FlushAndResetObjectsTask, 0, 0);
 			}
 		}
@@ -523,7 +523,7 @@ void SeDefinitionDynamicCubeMapRendererNode::OnRegisterAttributes(SeAttribute* a
 	attributes->AddChild("SeDefinitionCubeMapRendererNodeFlags", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_flags, 1, -1, -1, 0);
 }
 
-void SeInstanceDynamicCubeMapRendererNode::AddWindows()
+void SeInstanceDynamicCubeMapRendererNode::AddAllWindows()
 {
 	for (unsigned int face = 0; face < 6; ++face)
 	{

@@ -16,7 +16,7 @@ class WeaponAnim_UFO
 {
 public:
 	void SetTarget(Racer*);  // 0x008AE370
-	void MoveDirectToTarget();  // 0x008AE390
+	void SetTrackInFront();  // 0x008AE390
 	void UpdateRacingLineOffset(float);  // 0x008AE3D0
 	float CalcYDiffInTrackSpace(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x008AE470
 	void UpdateOrientation();  // 0x008AE530

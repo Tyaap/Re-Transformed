@@ -66,13 +66,13 @@ namespace
 	};
 }
 
-unsigned int g_UpdateAllDecalsHash = FnvHashString("UpdateAllDecals");  // 0x00BC4088
-unsigned int g_ToggleDebugGeomHash = FnvHashString("ToggleDebugGeom");  // 0x00BC408C
-unsigned int g_GenerateDecalGeomHash = FnvHashString("GenerateDecalGeom");  // 0x00BC4090
-unsigned int g_DeleteDecalGeomHash = FnvHashString("DeleteDecalGeom");  // 0x00BC4094
-unsigned int g_RebuildMaterialHash = FnvHashString("RebuildMaterial");  // 0x00BC4098
+unsigned int s_hUpdateAllDecals = FnvHashString("UpdateAllDecals");  // 0x00BC4088
+unsigned int s_hToggleDebugGeom = FnvHashString("ToggleDebugGeom");  // 0x00BC408C
+unsigned int s_hGenerateDecalGeom = FnvHashString("GenerateDecalGeom");  // 0x00BC4090
+unsigned int s_hDeleteDecalGeom = FnvHashString("DeleteDecalGeom");  // 0x00BC4094
+unsigned int s_hRebuildMaterial = FnvHashString("RebuildMaterial");  // 0x00BC4098
 // the dynamic decal material's hash
-unsigned int g_SedecalmaterialDynamicMaterialHash = SlStringIdHash<33>::Calc("sedecalmaterial_dynamic.material", kFnvOffsetBasis);  // 0x00BC409C
+unsigned int hsedecalmaterial_dynamic = SlStringIdHash<33>::Calc("sedecalmaterial_dynamic.material", kFnvOffsetBasis);  // 0x00BC409C
 SlMutex SeInstanceDecalNode::ms_ClassMutex;  // 0x00BC40A0  guards the instances' decal geometry
 
 unsigned int g_SlSceneDecalModel_ClassId;  // 0x00BC4080 (ClassId's static)
@@ -168,7 +168,7 @@ SlResPtr<SeDecalGeometry> SeInstanceDecalNode::SetDecalGeometryPtr(SlResPtr<SeDe
 }
 
 // On the render thread: the decal leaves the scene and lets go of its material.
-void SeInstanceDecalNode::AddToSceneTask(SlRenderContext&, void*)
+void SeInstanceDecalNode::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
 	SlSimdMath::SlVec(_mm_set_ps(0.5f, 0.0f, 0.0f, 0.0f)).Store(m_pSceneEntity->m_boundingSphere);
 	m_pSceneEntity->UpdateCullSphere();
@@ -284,9 +284,9 @@ void SeDefinitionDecalNode::SetMetaFileSerialise(unsigned int serialise)  // 0x0
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// Deleting a decal definition drops its material node: on the render thread (ReleaseNodeTask) while its
+// Deleting a decal definition drops its material node: on the render thread (OnDeleteRenderThreadObjects) while its
 // mode is 0, straight away otherwise; then the transform definition finishes.
-void SeDefinitionDecalNode::ReleaseNodeTask(SlRenderContext&, void*)
+void SeDefinitionDecalNode::OnDeleteRenderThreadObjects(SlRenderContext&, void*)
 {
 	m_materialNode = 0;
 }
@@ -353,7 +353,7 @@ int SeDefinitionDecalNode::OnScheduledForDeletion()
 {
 	if (m_mode == 0)
 	{
-		SlRenderer::AddRenderTask(this, &SeDefinitionDecalNode::ReleaseNodeTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &SeDefinitionDecalNode::OnDeleteRenderThreadObjects, 0, 0);
 	}
 	else
 	{
@@ -419,7 +419,7 @@ void SeInstanceDecalNode::OnAddedToGraph()
 	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InGraph) == 0 && m_pSceneEntity.Get() != 0)
 	{
 		SetGraphFlags(SeInstanceNode::kGraphFlag_InGraph);
-		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::AddToSceneTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::OnAddToSceneManagerTask, 0, 0);
 	}
 }
 
@@ -458,20 +458,20 @@ int SlSceneDecalModel::Is(unsigned int id)
 void SeDecalGeometry::CreatePrimData(SeDecalPrimData& data, const SeInstanceDecalNode*, SlRenderContext& context)
 {
 	data.m_declaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = data.m_declaration->SetNumElements(context, 4);
+	SlVertexAttribute* const elements = data.m_declaration->Open(context, 4);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
 	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);
 	elements[2].Set(0, 16, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);
 	elements[3].Set(0, 24, SlVertexElementType_Float, 3, SlVertexElementUsage_Normal);
-	data.m_declaration->Create(context);
+	data.m_declaration->Close(context);
 
 	SlVertexStreamCreationParams vertexParams;
 	vertexParams.vertexCount = m_vertexCount;
-	vertexParams.stride = data.m_declaration->GetStreamStride(0);
+	vertexParams.stride = data.m_declaration->GetStride(0);
 	vertexParams.dynamic = 0;
 	data.m_vertices = SlVertexStream_Create();
 	data.m_vertices->Create(context, &vertexParams);
-	SlVertexStreamLockResult vertexLock;
+	SlVertexLock vertexLock;
 	vertexLock.stride = data.m_vertices->m_stride;
 	data.m_vertices->m_platform.Lock(context, 0, 0, &vertexLock);
 	::SeDecalVertex* const vertices = static_cast<::SeDecalVertex*>(vertexLock.data);
@@ -494,7 +494,7 @@ void SeDecalGeometry::CreatePrimData(SeDecalPrimData& data, const SeInstanceDeca
 	indexParams.dynamic = 0;
 	data.m_indices = SlIndexStream_Create();
 	data.m_indices->Create(context, &indexParams);
-	SlIndexStreamLockResult indexLock;
+	SlIndexLock indexLock;
 	indexLock.indexSize = data.m_indices->m_indexSize;
 	data.m_indices->m_platform.Lock(context, 0, m_indexCount * 2, &indexLock);
 	memcpy(indexLock.data, m_pIndices, m_indexCount * 2);
@@ -546,17 +546,17 @@ void SeDecalManager::RenderTaskOnCreateObjects(SlRenderContext& context, void*)
 	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_SeDecalMaterial_Data, g_SeDecalMaterial_Size,
 		g_SeDecalMaterial_Data2, g_SeDecalMaterial_Size2);
 	m_mesh.m_declaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = m_mesh.m_declaration->SetNumElements(context, 1);
+	SlVertexAttribute* const elements = m_mesh.m_declaration->Open(context, 1);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
-	m_mesh.m_declaration->Create(context);
+	m_mesh.m_declaration->Close(context);
 
 	SlVertexStreamCreationParams vertexParams;
 	vertexParams.vertexCount = 8;
-	vertexParams.stride = m_mesh.m_declaration->GetStreamStride(0);
+	vertexParams.stride = m_mesh.m_declaration->GetStride(0);
 	vertexParams.dynamic = 0;
 	m_mesh.m_vertices = SlVertexStream_Create();
 	m_mesh.m_vertices->Create(context, &vertexParams);
-	SlVertexStreamLockResult vertexLock;
+	SlVertexLock vertexLock;
 	vertexLock.stride = m_mesh.m_vertices->m_stride;
 	m_mesh.m_vertices->m_platform.Lock(context, 0, 0, &vertexLock);
 	::SeDecalCubeVertex* const vertices = static_cast<::SeDecalCubeVertex*>(vertexLock.data);
@@ -583,7 +583,7 @@ void SeDecalManager::RenderTaskOnCreateObjects(SlRenderContext& context, void*)
 	indexParams.dynamic = 0;
 	m_mesh.m_indices = SlIndexStream_Create();
 	m_mesh.m_indices->Create(context, &indexParams);
-	SlIndexStreamLockResult indexLock;
+	SlIndexLock indexLock;
 	indexLock.indexSize = m_mesh.m_indices->m_indexSize;
 	m_mesh.m_indices->m_platform.Lock(context, 0, kNumIndices * 2, &indexLock);
 	memcpy(indexLock.data, indices, sizeof(indices));
@@ -609,7 +609,7 @@ SePtr<SeInstanceNode> SeDefinitionDecalNode::Instance(const char* name, SeInstan
 
 // On the render thread: mode 1 builds the instance's own geometry (once, then it is let go of),
 // mode 0 draws the manager's cube.
-void SeInstanceDecalNode::CreatePrimitiveTask(SlRenderContext& context, void*)
+void SeInstanceDecalNode::OnCreateDecalPrimTask(SlRenderContext& context, void*)
 {
 	const SeDefinitionDecalNode* const definition =
 		GetDefinitionPtr<const SeDefinitionDecalNode*>();
@@ -653,13 +653,13 @@ void SeInstanceDecalNode::CreatePrimitiveTask(SlRenderContext& context, void*)
 }
 
 // On the render thread: the node and its scene decal let go of the primitive.
-void SeInstanceDecalNode::ClearPrimitiveTask(SlRenderContext&, void*)
+void SeInstanceDecalNode::OnDeleteDecalPrimTask(SlRenderContext&, void*)
 {
 	m_primitive = SlResPtr<SlPrimitive>();
 	m_pSceneEntity->SetPrimitive(SlResPtr<SlPrimitive>());
 }
 
-void SeInstanceDecalNode::RemoveFromSceneTask(SlRenderContext&, void*)
+void SeInstanceDecalNode::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
 	if (m_pSceneEntity.Get() != 0)
 	{
@@ -690,7 +690,7 @@ int SeInstanceDecalNode::OnScheduledForDeletion()
 {
 	if (m_primitive.Get() != 0)
 	{
-		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::ClearPrimitiveTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::OnDeleteDecalPrimTask, 0, 0);
 	}
 	m_geometry = SlResPtr<SeDecalGeometry>();
 	return SeInstanceTransformNode::OnScheduledForDeletion();
@@ -719,7 +719,7 @@ void SeInstanceDecalNode::SetDefinitionPtr(SeDefinitionNode* definition)
 	m_pSceneEntity->m_plain = decal->m_mode;
 	if (decal->m_mode == 0)
 	{
-		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::CreatePrimitiveTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::OnCreateDecalPrimTask, 0, 0);
 	}
 }
 
@@ -727,7 +727,7 @@ void SeInstanceDecalNode::OnRemovedFromGraph()
 {
 	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InGraph) != 0)
 	{
-		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::RemoveFromSceneTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &SeInstanceDecalNode::OnRemoveFromSceneManagerTask, 0, 0);
 		ClearGraphFlags(1);
 	}
 	SeGraphNode::OnRemovedFromGraph();
@@ -759,7 +759,7 @@ int SeInstanceEntityDecalsNode::OnCreateObjects()
 void SeDefinitionDecalNode::OnCreateRenderThreadObjects(SlRenderContext& context, void*)
 {
 	const SlResPtr<SlMaterial2> material = SlMaterial2_Allocate();
-	material->Instance(context, g_SedecalmaterialDynamicMaterialHash);
+	material->Instance(context, hsedecalmaterial_dynamic);
 	m_materialNode->SetMaterial(material);
 	SeManagerBase* const manager = SeTextureManager::ms_pSE_RTTI_SINGLETON;
 	const SePtr<SeDefinitionTextureNode> debugTexture =

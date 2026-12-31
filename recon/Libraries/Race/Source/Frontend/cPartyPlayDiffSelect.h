@@ -34,5 +34,3 @@ public:
 	float m_timer; // +0x30
 	bool m_reselected; // +0x34
 };
-
-void PartyPlay_LostConnectionPopupCallback(void* data, int answer);  // 0x0086ABD0

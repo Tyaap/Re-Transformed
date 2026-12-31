@@ -34,7 +34,7 @@ namespace
 	const int kParent_Car = 2;
 
 	// Guessed: the names.
-	enum
+	enum ModifierType
 	{
 		kModifierType_Velocity = 0,
 		kModifierType_Scale = 2
@@ -240,7 +240,7 @@ void GameEffectParticleSystem::SetSpawnModifier(SeInstanceParticleSystemNode* no
 
 // A node goes to the position of the node it is relative to (x, y, z of the local translation; its
 // own w stays) and updates; that node is kept. Nothing happens unless all three exist.
-void GameEffectParticleSystem::AttachNode(SeInstanceTransformNode* node, SeInstanceTransformNode* parent, SeInstanceTransformNode* relativeTo)
+void GameEffectParticleSystem::SetAttach(SeInstanceTransformNode* node, SeInstanceTransformNode* parent, SeInstanceTransformNode* relativeTo)
 {
 	if (node != 0 && parent != 0 && relativeTo != 0)
 	{
@@ -520,7 +520,7 @@ int GameEffectParticleSystem::GetSystemHasParticles(SeInstanceParticleSystemNode
 				break;
 			}
 			const SlParticleContainer* const container = static_cast<const SlParticleContainer*>(system->m_containers.m_ppData[i]);
-			const unsigned int buffer = static_cast<unsigned int>(g_SlParticle_BufferIndex.Get());
+			const unsigned int buffer = static_cast<unsigned int>(SlParticle::ms_ContainerWriteBuffer.Get());
 			const SlParticleContainerBuffer& drawn = container->m_buffers[buffer ^ 1];
 			inactive = drawn.m_count == 0;
 			++i;

@@ -30,7 +30,7 @@ CarManager::CarManager(World* world)
 }
 
 // The slot holding the racer is emptied and the racer deleted.
-void CarManager::RemoveCar(Racer* racer)
+void CarManager::DestroyCar(Racer* racer)
 {
 	for (unsigned int i = 0; i < kMaxCars; ++i)
 	{
@@ -119,7 +119,7 @@ void CarManager::OnPostIntegrate(float deltaTime)
 	}
 }
 
-void CarManager::StopGame()
+void CarManager::OnStopGame()
 {
 	for (unsigned int i = 0; i < kMaxCars; ++i)
 	{
@@ -134,7 +134,7 @@ CarCreation::~CarCreation()
 {
 }
 
-Racer* CarManager::AddPlayerCar(RacerInfo* info, const ResourceName* files)
+Racer* CarManager::CreateNonRacerCar(RacerInfo* info, const ResourceName* files)
 {
 	for (unsigned int i = 0; i < kMaxCars; ++i)
 	{
@@ -195,7 +195,7 @@ Racer* CarManager::AddPlayerCar(RacerInfo* info, const ResourceName* files)
 	return 0;
 }
 
-Racer* CarManager::AddCar(RacerInfo* info, const ResourceName* files)
+Racer* CarManager::CreateCar(RacerInfo* info, const ResourceName* files)
 {
 	for (unsigned int i = 0; i < kMaxCars; ++i)
 	{

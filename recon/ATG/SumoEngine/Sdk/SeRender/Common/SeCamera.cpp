@@ -272,7 +272,7 @@ void SeInstanceCameraNode::BuildCameraMatrices()
 	BuildFrustumPlanes();
 }
 
-void SeInstanceCameraNode::ProjectPoint(const SlSimdMath::SlVector4& point, SlSimdMath::SlVector4& out)
+void SeInstanceCameraNode::TransformWorldPosition(const SlSimdMath::SlVector4& point, SlSimdMath::SlVector4& out)
 {
 	const __m128 previous = SlSimdMath::SlVec(out).m;
 	SlSimdMath::SlVec(_mm_shuffle_ps(previous, _mm_unpackhi_ps(previous, _mm_set1_ps(1.0f)), 0xC4)).Store(out);

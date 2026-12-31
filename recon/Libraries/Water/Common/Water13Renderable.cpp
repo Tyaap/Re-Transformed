@@ -65,7 +65,7 @@ unsigned int Water13Renderable::Register(void* data, unsigned int, void*, unsign
 unsigned int Water13Renderable::UnRegister(void* data, unsigned int, void*, unsigned int, void*)
 {
 	WaterSceneTask_WaitIdle();  // (its data is freed after this)
-	QueueClassWaterObjectTask(WaterManager::ms_pSE_RTTI_SINGLETON, static_cast<Water13Renderable*>(data), &Water13Renderable::OnUnregister, 0);
+	QueueClassWaterObjectTask(WaterManager::ms_pSE_RTTI_SINGLETON, static_cast<Water13Renderable*>(data), &Water13Renderable::OnUnRegister, 0);
 	return 1;
 }
 
@@ -88,12 +88,12 @@ void Water13Renderable::OnRegister(void*)
 }
 
 // a renderable's data unregistered (a render-thread task)
-void Water13Renderable::OnUnregister(void*)
+void Water13Renderable::OnUnRegister(void*)
 {
 	Water13Renderable_OnUnregisterData();
 }
 
-void Water13Renderable::ReleaseNode()
+void Water13Renderable::OnScheduledForDelete()
 {
 	SeNodeRelease::Release(m_shader);
 }
@@ -142,7 +142,7 @@ void Water13Renderable::OnRemoveSplash(void* data)
 	}
 }
 
-void Water13Renderable::DeleteSplashes(SlRenderContext&, void*)
+void Water13Renderable::OnDestroySplashes(SlRenderContext&, void*)
 {
 	while (m_pSplash != 0)
 	{
@@ -153,7 +153,7 @@ void Water13Renderable::DeleteSplashes(SlRenderContext&, void*)
 	}
 }
 
-void Water13Renderable::UpdateLighting(const SlSimdMath::SlMatrix4& world)
+void Water13Renderable::BakeLights(const SlSimdMath::SlMatrix4& world)
 {
 	using SlSimdMath::SlVec;
 	const SlVec zero = SlVec::Zero();

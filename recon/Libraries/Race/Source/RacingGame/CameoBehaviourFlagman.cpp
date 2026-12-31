@@ -37,8 +37,8 @@
 
 namespace
 {
-	// the flagman's state (m_state): set by OnEnter, SetMoveToStartLine, SetWaveFlag, PlayFinalLapAnimation and
-	// PlayFinishAnimation, then stepped by OnUpdate (guessed names)
+	// the flagman's state (m_state): set by OnEnter, SetMoveToStartLine, SetWaveFlag, SetFlagManForFinish and
+	// WaveFinisher, then stepped by OnUpdate (guessed names)
 	enum State
 	{
 		kState_Idle = 0,
@@ -53,7 +53,7 @@ namespace
 	};
 
 	// the animation slots (m_anims; m_nextState), named after the .anim file each loads
-	enum
+	enum FlagManAnims
 	{
 		kAnim_StartFlyIn = 0,
 		kAnim_StartFlagWave = 1,
@@ -65,7 +65,7 @@ namespace
 		kAnim_CameoFlagWave02 = 7
 	};
 
-	// m_animSet: the animation phase, set by Reset, SetMoveToStartLine, SetWaveFlag and PlayFinalLapAnimation
+	// m_animSet: the animation phase, set by Reset, SetMoveToStartLine, SetWaveFlag and SetFlagManForFinish
 	// (1 is never set). Guessed: the names, from those functions.
 	enum
 	{
@@ -76,8 +76,8 @@ namespace
 	};
 }
 
-float g_Flagman_FloatHeight = 3.25f;  // 0x00B7E180
-float g_Flagman_FinalLapCrossSection = 0.5f;  // 0x00B7E184
+float sHeightAboveTrack = 3.25f;  // 0x00B7E180
+float sOffSetFromFinalWave = 0.5f;  // 0x00B7E184
 float g_Flagman_FinalLapHeight = -10.5f;  // 0x00B7E188
 float g_Flagman_RaisedTrackExtra = 35.0f;  // 0x00B7E18C
 
@@ -111,7 +111,7 @@ void CameoBehaviourFlagman::SetWaveFlag()
 	}
 }
 
-void CameoBehaviourFlagman::PlayFinishAnimation()
+void CameoBehaviourFlagman::WaveFinisher()
 {
 	if (m_state == kState_Waiting)
 	{
@@ -128,7 +128,7 @@ void CameoBehaviourFlagman::PlayFinishAnimation()
 
 float CameoBehaviourFlagman::GetFloatHeight()
 {
-	const unsigned int track = g_GameConfig.m_pTrack->m_nameHash;
+	const unsigned int track = GameManager::m_GameConfig.m_pTrack->m_nameHash;
 	float height;
 	if (track == HASH_seasidehill2 && m_onFinalLap != 0)
 	{
@@ -137,11 +137,11 @@ float CameoBehaviourFlagman::GetFloatHeight()
 	else if (track == HASH_burningrangers
 		&& (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLap || RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT))
 	{
-		height = g_Flagman_RaisedTrackExtra + g_Flagman_FloatHeight;
+		height = g_Flagman_RaisedTrackExtra + sHeightAboveTrack;
 	}
 	else
 	{
-		height = g_Flagman_FloatHeight;
+		height = sHeightAboveTrack;
 	}
 	return height;
 }
@@ -150,7 +150,7 @@ CameoBehaviourFlagman::~CameoBehaviourFlagman()
 {
 }
 
-float CameoBehaviourFlagman::UpdateMoveProgress()
+float CameoBehaviourFlagman::UpdateStateTime()
 {
 	float t = 1.0f - (m_timer - m_elapsed) / m_timer;
 	if (t < 0.0f)
@@ -165,7 +165,7 @@ float CameoBehaviourFlagman::UpdateMoveProgress()
 	return t;
 }
 
-int CameoBehaviourFlagman::IsAnimationPlaying(int state)
+int CameoBehaviourFlagman::IsAnimPlaying(int state)
 {
 	SeInstanceAnimationStreamNode* const animation = m_anims[state];
 	return animation != 0 && animation->m_playing != 0;
@@ -279,7 +279,7 @@ void CameoBehaviourFlagman::UpdateFloatyBob()
 	float crossSection = 0.5f;
 	if (m_animSet == kAnimSet_FinalLap)
 	{
-		crossSection = g_Flagman_FinalLapCrossSection;
+		crossSection = sOffSetFromFinalWave;
 	}
 	SlVector4 up;
 	SlVector4 point;
@@ -440,7 +440,7 @@ void CameoBehaviourFlagman::OnUpdate()
 	case kState_Moving:
 		if (m_nextState == kAnim_StartFlyIn)
 		{
-			const float t = UpdateMoveProgress();
+			const float t = UpdateStateTime();
 			m_elapsed = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime + m_elapsed;
 			SlVector4 position;
 			SlVector4_Lerp(&position, &m_moveFrom, &m_moveTo, t);
@@ -485,7 +485,7 @@ void CameoBehaviourFlagman::OnUpdate()
 		}
 		break;
 	case kState_Wave:
-		if (!IsAnimationPlaying(m_nextState))
+		if (!IsAnimPlaying(m_nextState))
 		{
 			if (--m_waveCount < 1)
 			{
@@ -499,21 +499,21 @@ void CameoBehaviourFlagman::OnUpdate()
 		}
 		break;
 	case kState_WaveEnd:
-		if (m_nextState == kAnim_StartIntoFlyOut && !IsAnimationPlaying(kAnim_StartIntoFlyOut))
+		if (m_nextState == kAnim_StartIntoFlyOut && !IsAnimPlaying(kAnim_StartIntoFlyOut))
 		{
 			PlayFlagManAnimation(kAnim_StartFlyOut, 0);
 			m_state = kState_Leave;
 		}
 		break;
 	case kState_Leave:
-		if (!IsAnimationPlaying(m_nextState))
+		if (!IsAnimPlaying(m_nextState))
 		{
 			node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
 		}
 		break;
 	case kState_FinalLap:
 	case kState_Finish:
-		if (!IsAnimationPlaying(m_nextState))
+		if (!IsAnimPlaying(m_nextState))
 		{
 			PlayFlagManAnimation(kAnim_CameoIdle, 1);
 			m_state = kState_Waiting;
@@ -550,7 +550,7 @@ void CameoBehaviourFlagman::SetMoveToStartLine(float time)
 	{
 		NavRacingLineLocation unused;
 		NavRacingLineLocation location;
-		float distance = g_Flagman_FinalLapCrossSection;
+		float distance = sOffSetFromFinalWave;
 		SlVec(m_pRacer->m_pRacerStats->m_pStartInfo->m_tracker.GetPointDownRacingLine(-2.0f, &location, &distance, 0, 0).m).Store(&m_moveTo.X());
 		SlVec(&m_object.Get()->m_world.row[3].X()).Store(&m_moveFrom.X());
 		SlVector4 side;
@@ -562,7 +562,7 @@ void CameoBehaviourFlagman::SetMoveToStartLine(float time)
 	if (racerTracker != 0)
 	{
 		NavRacingLineLocation location;
-		float distance = g_Flagman_FinalLapCrossSection;
+		float distance = sOffSetFromFinalWave;
 		racerTracker->GetPointDownRacingLine(5.0f, &location, &distance, 0, 0);
 		SlVector4 side;
 		location.GetTrackUp(&side);
@@ -587,7 +587,7 @@ void CameoBehaviourFlagman::SetMoveToStartLine(float time)
 	}
 }
 
-void CameoBehaviourFlagman::PlayFinalLapAnimation(Racer* racer)
+void CameoBehaviourFlagman::SetFlagManForFinish(Racer* racer)
 {
 	using namespace SlSimdMath;
 	if (m_animSet == kAnimSet_FinalLap || racer == 0)
@@ -599,7 +599,7 @@ void CameoBehaviourFlagman::PlayFinalLapAnimation(Racer* racer)
 	if (racer->m_pRacerStats != 0 && racer->m_pRacerStats->m_pStartInfo != 0)
 	{
 		NavRacingLineLocation location;
-		float distance = g_Flagman_FinalLapCrossSection;
+		float distance = sOffSetFromFinalWave;
 		SlVec(racer->m_pRacerStats->m_pStartInfo->m_tracker.GetPointDownRacingLine(-2.0f, &location, &distance, 0, 0).m).Store(&m_moveTo.X());
 		const VehicleStartInfo* const startInfo = racer->m_pRacerStats->m_pStartInfo;
 		m_tracker.SetFixedRacingLine(startInfo->m_tracker.m_location.m_pLine, startInfo->m_tracker.m_location.m_segment, 1);

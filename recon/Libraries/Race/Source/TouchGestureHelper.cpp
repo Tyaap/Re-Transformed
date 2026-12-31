@@ -42,7 +42,7 @@ void cGestureBase::AddMovement(float dx, float dy)
 }
 
 // The movement so far and the distance of the swipe.
-void cSwipeFilter::GetSwipe(float* dx, float* dy, float* distance) const
+void cSwipeFilter::GetSwipeLength(float* dx, float* dy, float* distance) const
 {
 	*dx = m_totalDX;
 	*dy = m_totalDY;

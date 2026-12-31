@@ -47,7 +47,7 @@ public:
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x005389E0
 	int OnPostLoadResolve();  // 0x00538ED0
 	SeDefinitionDecalNode();  // 0x00539820
-	void ReleaseNodeTask(SlRenderContext&, void*);  // 0x00539950
+	void OnDeleteRenderThreadObjects(SlRenderContext&, void*);  // 0x00539950
 	~SeDefinitionDecalNode();  // 0x00539C00
 	int OnScheduledForDeletion();  // 0x00539E10
 	SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int);  // 0x0053B040
@@ -80,7 +80,7 @@ public:
 	unsigned int GetMetaFileSerialise() const;
 	void SetMetaFileSerialise(unsigned int);
 	SlResPtr<SeDecalGeometry> SetDecalGeometryPtr(SlResPtr<SeDecalGeometry>);  // 0x00539030
-	void ClearPrimitiveTask(SlRenderContext&, void*);  // 0x0053B530
+	void OnDeleteDecalPrimTask(SlRenderContext&, void*);  // 0x0053B530
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EB0FD8
 	static SlMutex ms_ClassMutex;  // 0x00BC40A0
@@ -88,14 +88,14 @@ public:
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00538400
 	void OnUpdatedWorldMatrix();  // 0x00538EE0
 	int OnCommitCurrentStateToInitialState();  // 0x00538F40
-	void AddToSceneTask(SlRenderContext&, void*);  // 0x00539150
+	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x00539150
 	void OnDelete();  // 0x00539960
 	SeInstanceDecalNode();  // 0x00539E50
 	SlSceneRef<SlSceneObject> GetSlSceneObject();  // 0x00539F10
 	~SeInstanceDecalNode();  // 0x00539F40
 	void OnAddedToGraph();  // 0x0053A030
-	void CreatePrimitiveTask(SlRenderContext&, void*);  // 0x0053B160
-	void RemoveFromSceneTask(SlRenderContext&, void*);  // 0x0053B5E0
+	void OnCreateDecalPrimTask(SlRenderContext&, void*);  // 0x0053B160
+	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x0053B5E0
 	int OnScheduledForDeletion();  // 0x0053B870
 	void SetDefinitionPtr(SeDefinitionNode*);  // 0x0053B920
 	void OnRemovedFromGraph();  // 0x0053BA50

@@ -43,7 +43,7 @@ SeInstanceAnimatorLocatorNode::SeInstanceAnimatorLocatorNode()
 	m_pad16C = 0xBADF00D;
 }
 
-int SeInstanceAnimatorLocatorNode::GetChannel() const
+int SeInstanceAnimatorLocatorNode::GetAnimatorChannelIndex() const
 {
 	return m_channel;
 }
@@ -69,7 +69,7 @@ const SlSimdMath::SlMatrix4* SeInstanceAnimatorNode::GetJointMatrix(unsigned int
 		}
 		return &pose->m_pWorlds[pose->m_current][joint];
 	}
-	return &g_SlMatrix4_Identity;
+	return &sSlMatrix4Identity;
 }
 
 // a joint set from outside: its override matrix replaced and the joint marked (override,
@@ -266,7 +266,7 @@ void SeInstanceAnimatorLocatorNode::OnUpdateWorldTransform()
 				SlAnimManager::InternalWaitForComplete(&animator->m_animCompletion);
 			}
 			SlSimdMath::SlMat local = SlSimdMath::Multiply(m_world, SlSimdMath::Inverse(SlSimdMath::SlMat(animator->m_world)));
-			const int parent = animator->GetJointParent(joint);
+			const int parent = animator->GetParentIndex(joint);
 			if (parent != -1)
 			{
 				local = SlSimdMath::Multiply(local, SlSimdMath::Inverse(SlSimdMath::SlMat(*animator->GetJointMatrix(parent))));
@@ -294,7 +294,7 @@ void SeInstanceAnimatorLocatorNode::OnUpdateWorldTransform()
 					if (last < joints)
 					{
 						animator->SetJointAnimated(last, 1);
-						animator->SetJointMatrix(last, g_SlMatrix4_Identity);
+						animator->SetJointMatrix(last, sSlMatrix4Identity);
 					}
 				}
 			}

@@ -21,7 +21,7 @@ namespace
 	const float kRtpcTolerance = 0.02f;
 }
 
-unsigned int g_AudioDistanceMixing_Rtpc = SlAudio_Wwise::GetIDFromString("Doppler");  // 0x00C4E7E8  DopplerCalcuator::m_uDopplerRTCP
+unsigned int DopplerCalcuator::m_uDopplerRTCP = SlAudio_Wwise::GetIDFromString("Doppler");  // 0x00C4E7E8  DopplerCalcuator::m_uDopplerRTCP
 float g_Doppler_MinFactor = 0.05f;  // 0x00B977FC  0.05: smaller factors are taken as 0
 
 inline void DopplerSound::Reset()
@@ -70,7 +70,7 @@ void DopplerCalcuator::GetListenerPos(SlSimdMath::SlVector4* position)
 	SeAudio_Wwise_Listener_InstanceNode* const listener = m_listener.Get();
 	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing && listener != 0)
 	{
-		const unsigned int index = listener->GetListenerIndex();
+		const unsigned int index = listener->GetViewportIndex();
 		for (int car = 0; car < kMaxCars; ++car)
 		{
 			if (RaceHandler::m_ppCar == 0 || car < 0 || car >= RaceHandler::m_iNumCarsInRace)
@@ -93,11 +93,11 @@ void DopplerCalcuator::GetListenerPos(SlSimdMath::SlVector4* position)
 	SlSimdMath::SlVec(g_SlVector4_Zero).Store(*position);
 }
 
-void DopplerCalcuator::Refresh()
+void DopplerCalcuator::ResetRTPCAll()
 {
 	for (unsigned int i = 0; i < m_sounds.GetSize(); ++i)
 	{
-		SlAudio_Wwise::ResetRTPCValue(g_AudioDistanceMixing_Rtpc, SeAudio_WwiseManager::GetObjectId(m_sounds[i].m_node.Get()));
+		SlAudio_Wwise::ResetRTPCValue(m_uDopplerRTCP, SeAudio_WwiseManager::GetObjectId(m_sounds[i].m_node.Get()));
 	}
 }
 
@@ -152,7 +152,7 @@ void DopplerCalcuator::CalcDoppler(float dt)
 void DopplerCalcuator::SetActive(int active)
 {
 	m_active = active;
-	Refresh();
+	ResetRTPCAll();
 }
 
 // (the rates are shares of the way an update of the original's, 60 a second)
@@ -193,7 +193,7 @@ void DopplerCalcuator::Update(float dt)
 		const float offset = fromUnchanged > 0.0f ? fromUnchanged : -fromUnchanged;
 		if (object != 0 && offset > kRtpcTolerance && rtpc != sound.m_lastRtpc)
 		{
-			SlAudio_Wwise::SetRTPCValue(g_AudioDistanceMixing_Rtpc, rtpc, object);
+			SlAudio_Wwise::SetRTPCValue(m_uDopplerRTCP, rtpc, object);
 			sound.m_lastRtpc = rtpc;
 		}
 	}
@@ -234,7 +234,7 @@ void DopplerCalcuator::RemoveAll()
 {
 	for (unsigned int i = 0; i < m_sounds.GetSize(); ++i)
 	{
-		SlAudio_Wwise::ResetRTPCValue(g_AudioDistanceMixing_Rtpc, SeAudio_WwiseManager::GetObjectId(m_sounds[i].m_node.Get()));
+		SlAudio_Wwise::ResetRTPCValue(m_uDopplerRTCP, SeAudio_WwiseManager::GetObjectId(m_sounds[i].m_node.Get()));
 	}
 	m_sounds.DestroyAll();
 }
@@ -258,7 +258,7 @@ void DopplerCalcuator::Add(SePtr<SeNodeBase> node)
 	}
 	SlSimdMath::SlVector4 listener;
 	GetListenerPos(&listener);
-	SlAudio_Wwise::ResetRTPCValue(g_AudioDistanceMixing_Rtpc, SeAudio_WwiseManager::GetObjectId(sound.m_node.Get()));
+	SlAudio_Wwise::ResetRTPCValue(m_uDopplerRTCP, SeAudio_WwiseManager::GetObjectId(sound.m_node.Get()));
 	sound.m_prevDistanceSq = sound.m_distanceSq;
 	sound.m_distanceSq = SlSimdMath::LengthSq3(SlSimdMath::SlVec(static_cast<SeInstanceTransformNode*>(sound.m_node.Get())->m_world.row[3]) - SlSimdMath::SlVec(listener)).X();
 	m_sounds.Add(sound);

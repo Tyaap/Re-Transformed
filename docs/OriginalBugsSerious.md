@@ -22,7 +22,7 @@ All of the list was fixed on 2026-12-24 (part 7), but for these, which the sourc
 | `cFrontEndManager::SetupFruitMachineScene` 0x006934C2 | `[1][6]` of a one-row table. | The table has both rows. |
 | `VehicleModel`, tank track | The task copies more than the material: the members after it, one of them read as the scroll. | The task has its own data. |
 | Race end "lose" table 0x0089EF90 | Counts go three words past the table. No effect found. | The three words are entries of the table. |
-| `SumoFriendRecord` 0x0048E0BC | Copies 128 and 512 bytes from "NOT_SET". | Copies the text. |
+| `SumoFriend` 0x0048E0BC | Copies 128 and 512 bytes from "NOT_SET". | Copies the text. |
 | `KSiffLoader` | Reads one chunk header past the last. | Its loop ends at the last. |
 | `SlRenderer` `QueueFunctionTask` | Copies the payload's size rounded up. | Copies its size; `AddRenderTask` does too since 2026-12-24. |
 
@@ -78,13 +78,13 @@ known.
 | `GameConfig.cpp:291`<br>`GameConfig::AddTrack` 006A6CD0 | `g_GameModeHash = track->m_nameHash;` dereferences track, which is still 0 when neither the named track nor "DefaultTrack" is found (lines 277-289 only test the fallback). | read | fixed |
 | `GameEffectDriftBoostParticles.cpp:163`<br>`GameEffectDriftBoostParticles::CreateEffect` 007F63A0 | systemDefinition is 0 when SeNodeBaseFlag_DefinitionUnresolved is set (lines 161-162) but `systemDefinition->m_flags &= ~kSystemDefinitionFlag_1;` dereferences it unconditionally | read | fixed |
 | `GamePause.cpp:1428`<br>`PauseHandler::OnControllerOptionExit` 00726160 | OnControllerOptionExit stage != 0 dereferences g_ASNProfile with no null test (stage 0 at 1410 tests it) | read | fixed |
-| `GamePause.cpp:599`<br>`PauseHandler::ShowControllerConfig` 00724470 | `racer->m_pUser->m_controlOptions.m_advanced` is read with no user null test (the test at 586 covers only the pointers branch) | read | fixed |
+| `GamePause.cpp:599`<br>`PauseHandler::ChangeControllerConfigGFX` 00724470 | `racer->m_pUser->m_controlOptions.m_advanced` is read with no user null test (the test at 586 covers only the pointers branch) | read | fixed |
 | `GamePause.cpp:759`<br>`PauseHandler::OnAudioOptionInit` 007248E0 | `m_pushToTalk = g_ASNProfile->m_pushToTalk;` dereferences g_ASNProfile before the null test at 761 (`if (g_ASNProfile != 0)`) | same code | fixed |
 | `GameStateManageRaceEnd.cpp:213`<br>`GameState_ManageRaceEnd::OnUpdate` 0082BC70 | `if (RaceHandler::GetCar(i)->IsHumanControlled() && ...)` dereferences the GetCar result unguarded, while 237 (`Racer* const racer = RaceHandler::GetCar(i);` then `if (racer != 0)`) and 310 treat the same call as nullable | read | fixed |
 | `GameStatePostResults.cpp:296`<br>`GameState_PostResults::OnExit`  | OnExit: g_ASNProfile->OnSave() has no null test; OnUpdate line 199 checks g_ASNProfile != 0 before use **00818542, shared with the online version.** | read | fixed |
 | `GameStateShowRewardEarned.cpp:1228`<br>`GameState_ShowRewardEarned::OnUpdate` 00820F60 | `racer->m_experience` is used outside the `if (racer != 0)` block that starts at line 1203, and `racer` can be 0 from `RaceHandler::GetCar` (line 1202). **00822529.** | read | fixed |
 | `GameStateShowSelectDifficulty.cpp:154`<br>`GameState_ShowSelectDifficulty::TouchMenu_AreaReleased` 008299C0 | and :165 dereference `g_ASNProfile->m_allStarClass` with no `g_ASNProfile != 0` test, while lines 74, 394 and 435 test g_ASNProfile before use (suspected: null when no profile is loaded) | read | fixed |
-| `GenericWeaponEffect.cpp:283`<br>`GenericWeaponEffectSlot::Stop` 007D9A50 | Stop(): the guard at line 278 passes when effect == 0 but m_node is set, so `case kKind_Model: effect->m_linger = 2.0f;` (line 285) dereferences null | read | fixed |
+| `GenericWeaponEffect.cpp:283`<br>`GameEffectWrapper::Stop` 007D9A50 | Stop(): the guard at line 278 passes when effect == 0 but m_node is set, so `case kKind_Model: effect->m_linger = 2.0f;` (line 285) dereferences null | read | fixed |
 | `ItemAllocation.cpp:154`<br>`ItemAllocation::GetNumActiveWeapons` 00491F40 | `Racer* racer = 0;` stays null when `i >= RaceHandler::m_iNumCarsInRace` or `m_ppCar == 0` (lines 155-158), and lines 160-162 then dereference it (`racer->m_services`) with no null test | read | fixed |
 | `JumboMapHUD.cpp:223`<br>`JumboMapHUD::InitPlacingDisplay` 006A35C0 | InitPlacingDisplay: racer is 0 when the index is out of range, and racer->GetBigIconHash() at line 224 is dereferenced with no null test | read | fixed |
 | `NavObject.cpp:1585`<br>`NavObjectSearch::AddSucessorNodes` 004E9A60 | `if (!IsVisible(node, slice, position) \|\| node == 0)` tests `node` for null after IsVisible (line 1418 `node->m_pSlice`) and line 1590 have already dereferenced it, so the null test can never protect anything. | read | fixed |
@@ -97,7 +97,7 @@ known.
 | `Race_GameType_PursuitSweeper.cpp:355`<br>`Race_GameTypePursuit::ImpulseCollisionRacer` 008947A0 | ImpulseCollisionRacer: car may be 0 (line 342 ternary yields 0 when m_ppCar is 0) but car->m_statusController is read at line 355 with no test | read | fixed |
 | `Race_GameType_PursuitVehicle.cpp:1493`<br>`PursuitVehicle::SetStartPos` 008937D0 | `first` is 0 when there are no cars (line 1491 ternary yields 0), then `position = first->GetPhysPosition();` dereferences it with no test (possible; depends on callers) | read | fixed |
 | `Race_GameType_RingRace.cpp:281`<br>`Race_GameTypeRingRace::AddRing` 00788990 | AddRing: car is 0 when m_ppCar is 0 or m_iNumCarsInRace <= 0 (the ternary yields 0), yet line 282 reads car->m_driveMode with no test | read | fixed |
-| `Race_GameType_RingRace.cpp:467`<br>`Race_GameTypeRingRace::AddRingsBetween` 00789310 | AddRingsBetween: same pattern; car may be 0 (line 467 ternary) and line 468 reads car->m_driveMode unguarded | read | fixed |
+| `Race_GameType_RingRace.cpp:467`<br>`Race_GameTypeRingRace::CreateRings` 00789310 | CreateRings: same pattern; car may be 0 (line 467 ternary) and line 468 reads car->m_driveMode unguarded | read | fixed |
 | `Race_GameType_RingRace.cpp:866`<br>`Race_GameTypeRingRace::ModeUpdate` 00789F70 | ModeUpdate: startLine (lines 866, 870) and finishGate (lines 879, 883) are dereferenced with no null test; SetupRings creates them only when a definition is found, and line 874 tests first != -1 but not these pointers **0078A76D for the finish gate; the start line is the same code.** | read | fixed |
 | `Race_GameTypeBarriers.cpp:372`<br>`Race_GameTypeBarriers::BarrierCollision` 007AA710 | `Racer* const racer = RaceHandler::GetCar(racerId);` is used at 373 (`racer->m_statusController`) with no null test; RaceEventInterface (226) and CheckBarrierHitByWeapon (150-151) both test GetCar for 0. **007AA85E.** | read | fixed |
 | `Race_GameTypeBattle.cpp:253`<br>`Race_GameTypeBattle::UpdateCurrentPositions` 007A4270 | racer can be 0: line 249 sets it to 0 when m_ppCar is null or i is past m_iNumCarsInRace, but the HASH_BattleRace branch reads racer->m_pRacerStats (253) and racer->m_statusController (255, 263) and racer->m_pRacerStats (265) with no null test **007A4360 on; the test at 007A42BF belongs to the loop before.** | read | fixed |
@@ -131,14 +131,14 @@ known.
 | `SeAudio_Wwise_Environment_Node.cpp:396`<br>`SeAudio_Wwise_Environment_InstanceNode::UpdateListeners` 004FA080 | `if (definition == 0 && !definition->m_envName.IsEmpty())` dereferences a null definition; OnUpdate (lines 600-602) returns when definition == 0, so the test should be `\|\|`, not `&&` | read | fixed |
 | `SeAudio_Wwise_Environment_Node.cpp:557`<br>`SeAudio_Wwise_Environment_InstanceNode::UpdateListeners` 004FA080 | the same `definition == 0 && !definition->m_envName.IsEmpty()` test in UpdatePatrons dereferences a null definition (should be `\|\|`) | read | fixed |
 | `SeAudio_WwiseManager.cpp:428`<br>`SeAudio_WwiseManager::PrepareGameBank` 004F4920 | PrepareGameBank does "bank->m_bankFlags \|= 8" with no null test, while FindOrCreateBank can return 0 (line 402) and LoadGameBank tests for that (line 414). | read | fixed |
-| `SeCubeMapRenderer.cpp:335`<br>`SeInstanceCubeMapRendererNode::UpdateFaceCamerasTask` 0056E070 | `windowCamera` is null-tested at 335 (`if (windowCamera != 0)`), but 339 `windowCamera->m_world.row[3] = m_world.row[3];` dereferences it unconditionally, so a window without a camera crashes. | same code | fixed |
-| `SeMaterial.cpp:62`<br>`SeMaterialManager::RenderThreadUpdate` 0053EAA0 | `InterlockedDecrement(&material->m_refCount) == 0 && material != 0`: material is dereferenced before the null test in SlMaterial2_ReleaseRef. | read | fixed |
+| `SeCubeMapRenderer.cpp:335`<br>`SeInstanceCubeMapRendererNode::OnRenderFace_Pre` 0056E070 | `windowCamera` is null-tested at 335 (`if (windowCamera != 0)`), but 339 `windowCamera->m_world.row[3] = m_world.row[3];` dereferences it unconditionally, so a window without a camera crashes. | same code | fixed |
+| `SeMaterial.cpp:62`<br>`SeMaterialManager::RenderThreadUpdate` 0053EAA0 | `InterlockedDecrement(&material->m_refCount) == 0 && material != 0`: material is dereferenced before the null test in SeDefinitionMaterialNode_OnScheduledForDeleteRuntimeMaterialTask. | read | fixed |
 | `SeMessageManager.cpp:671`<br>`SeMessageManager::OnOpen` 0050EEC0 | `m_pListeners->clear();` has no null test: the constructor sets m_pListeners to 0 (line 630), and OnOpen returns 0 at line 647 (`if (m_pMemory == 0) { return 0; }`) before m_pListeners is created at line 653, so a failed OnOpen followed by OnClose dereferences null. | read | fixed |
 | `SeParticleSystem.cpp:556`<br>`SeInstanceParticleSystemNode::SetMaterialConstants` 00525B60 | `data` is 0 when buffer is 0 (line 555 `buffer != 0 ? ... : 0`) yet `data->m_colourAdd` is written unconditionally; the same pattern at 569-572 (`data->m_clipNearStart = ...`) | read | fixed |
 | `ServiceFactory.cpp:202`<br>`ServiceFactory::Create` 007F92E0 | `service->m_mask \|= 8;` runs with service still 0 when the hash matches no case (line 60 initialises it to 0, there is no default case); the comment at line 5 says an unknown hash gives no service, so this is a null dereference. | read | fixed |
 | `SeTArray.h:152` | RemoveAtSwap tests `if (m_count == 0 \|\| m_ppItems != 0)` and then runs `m_ppItems[index] = m_ppItems[m_count - 1];`; with m_count 0 that indexes m_count - 1 (unsigned wrap) and m_ppItems may be null. The guard should require m_count != 0 and m_ppItems != 0 (latent: Remove calls it only after IndexOf found the item). **00565E25-00565E32; the callers looked at find the item first, so it is not reached.** | read | fixed |
 | `SeTexture.cpp:123`<br>`SeTextureManager::OnCreateObjects` 00537030 | `if (InterlockedDecrement(&texture->m_refCount) == 0 && texture != 0)` dereferences `texture` before the null test (the test is after the use). | read | fixed |
-| `SeWindow_Tasks_RenderMain.cpp:527`<br>`SeWindowNode::UpdateRenderTasks` 00560660 | m_pssmMaskTask->m_enabled is set with no Get() != 0 test, while the same member is tested at lines 143, 174 and 338 (it is null when no PSSM mask task was made) | read | fixed |
+| `SeWindow_Tasks_RenderMain.cpp:527`<br>`SeWindowNode::OnUpdateWindowTask` 00560660 | m_pssmMaskTask->m_enabled is set with no Get() != 0 test, while the same member is tested at lines 143, 174 and 338 (it is null when no PSSM mask task was made) | read | fixed |
 | `SlAudio_Wwise_AkIOHookAsync.cpp:263`<br>`SlAudio_Wwise_AkIOHookAysnc::OpenBinary` 005A0300 | `fileDesc.iFileSize = file->GetSize();` dereferences `file` from SlFile::OpenBinary (line 259) before any test; the null test `handler->m_pFile != 0` is at line 267, after the dereference. | same code | fixed |
 | `SlCarSuspension.cpp:210`<br>`CarSuspension::PostCalcExtension` 004D4940 | in the else branch of `if (shape != 0)` (line 204) shape is 0, yet line 210 reads `shape->m_worldTransform` (null dereference). Quoted: `const SlSimdMath::SlMatrix4& world = shape->m_worldTransform;` **004D4C4A reads from address 0x10.** | read | fixed |
 | `SlCollisionAlgorithmRayTriangle.cpp:23`<br>`SlRayCastTriangle::ProcessTriangle` 004390B0 | ProcessTriangle: v is dereferenced at lines 23-24 (v[1], v[2]) and in the SlVec on 26, before the "if (v != 0)" test at line 63, so the null branch at line 72 can never run safely and the test is dead in practice. | read | fixed |
@@ -214,7 +214,7 @@ known.
 | Stream -1 is read when nothing plays | `GameEffectAnimation::Update` 0x007D88E0 |
 | Weapon icon -1 reads the word before the table | `HUDObject_NameTag` |
 | A place of -1 indexes the podium table | `CRacerView::Update` 0x008C1223 |
-| Up to 32 route segments are read with no wrap | `NovicePilotsAid::GetRouteMarkers` 0x007D4CD0 |
+| Up to 32 route segments are read with no wrap | `NovicePilotsAid::GenerateWaypointMarkers` 0x007D4CD0 |
 | Index equal to the count gets through | `GameEffectsManager::SetScreenPortalValue` 0x006EAD50, `TriggerScreenSplash` |
 | The same | `GameDatabase`, the racer by its index 0x006D9460 |
 | A cell past the grid | `SeGiInstanceVolume::WorldPositionToGridIndex` 0x005123A0 |
@@ -225,7 +225,7 @@ known.
 | Taking an entry out reads one past the last and skips the next | `DrawEventsOnScreen::Update` 0x0080E564 |
 | Level 3 of 3 effects | `WeaponEffect_IceCannon` 0x007F4FFC |
 | A string assigned or joined to a part of itself reads the buffer after it is freed | `SlStringT::IntAssign` 0x0060342F, `IntConcat`, `SetSubString` 0x00604022 |
-| One of two deleted window lists keeps its pointer | `SeWindowManager::DestroyActiveWindows_Task` 0x0055DFA4 |
+| One of two deleted window lists keeps its pointer | `SeWindowManager::RenderTaskOnDeleteObjects` 0x0055DFA4 |
 | Goes on after destroying itself | `SlDecompBatch_MuxFile::Event` 0x00418570 |
 | An array is freed as a single object | `cTimeAttackSelect::SetupSpectreMetaData` 0x00872762 |
 | With no vertices the box is stack rubbish | `SlCollShapeConvex::UpdateAABB` 0x00436ED0 |

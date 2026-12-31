@@ -27,4 +27,5 @@ public:
 	MessageReceiver* m_pNext; // +0x8
 	unsigned int m_mask; // +0xC
 	int m_validateStamp; // +0x10
+	static int s_iNextValidationCheck;  // 0x00B67EC4
 };

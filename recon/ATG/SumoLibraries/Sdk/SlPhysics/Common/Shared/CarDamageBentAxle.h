@@ -3,7 +3,7 @@
 // camber to put back, and whether the wheel's axle is to be restored (CarDamage::SetBreakWheelAxle
 // stores them; CarDamage::Reset puts them back).
 
-struct CarDamageWheel
+struct CarDamageBentAxle
 {
 	float m_toe; // +0x0
 	float m_camber; // +0x4

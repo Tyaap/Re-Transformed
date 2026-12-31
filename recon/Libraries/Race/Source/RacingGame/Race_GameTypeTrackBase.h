@@ -30,7 +30,7 @@ public:
 
 	GameEffectAnimation m_animation; // +0x0
 	SePtr<SeInstanceTransformNode> m_pEffectNode; // +0x210
-	SePtr<TriggerPhantomInstanceNode> m_node218; // +0x218
+	SePtr<TriggerPhantomInstanceNode> m_pTriggerNode; // +0x218
 	PoolObjectState m_state; // +0x220
 	unsigned int m_unknown224; // +0x224
 	SePtr<SeAudio_Wwise_Event_InstanceNode> m_pAudio; // +0x228
@@ -67,7 +67,7 @@ public:
 		kPlayState_Hit = 2
 	};
 
-	void SetupPhantom(int id, unsigned int definition, unsigned int message, int numActivations, unsigned int link);  // 0x007638F0
+	void AddCollisionNode(int id, unsigned int definition, unsigned int message, int numActivations, unsigned int link);  // 0x007638F0
 	void SetObjectMatrix(SlSimdMath::SlMatrix4& matrix)  // 0x00763880
 	{
 		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_node.Get());

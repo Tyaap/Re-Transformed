@@ -95,7 +95,7 @@ namespace SumoNet
 
 	// Moves slot and localUser on to the next place of the setup holding this character; false at
 	// the end.
-	bool NetMatchRosterGenerator::FindCharacterInSetup(const NetCharacter& character, int& slot, int& localUser) const
+	bool NetMatchRosterGenerator::FindCharacter(const NetCharacter& character, int& slot, int& localUser) const
 	{
 		const int numSlots = m_maxHumans;
 		for (; slot < numSlots; ++slot, localUser = 0)
@@ -113,7 +113,7 @@ namespace SumoNet
 		return false;
 	}
 
-	void NetMatchRosterGenerator::GetFreeCharacters(const NetMatchPeer* peer, bool includeComs, const NetCharacter** characters, int* count) const
+	void NetMatchRosterGenerator::BuildUnusedCharacterArray(const NetMatchPeer* peer, bool includeComs, const NetCharacter** characters, int* count) const
 	{
 		*count = 0;
 		if (characters == 0)
@@ -212,7 +212,7 @@ namespace SumoNet
 			{
 				slot = 0;
 				localUser = 0;
-				if (FindCharacterInSetup(character, slot, localUser) && !m_pSetupState->IsComPlayer(slot, localUser))
+				if (FindCharacter(character, slot, localUser) && !m_pSetupState->IsComPlayer(slot, localUser))
 				{
 					return false;
 				}
@@ -365,7 +365,7 @@ namespace SumoNet
 					{
 						int otherSlot = slot;
 						int otherUser = localUser + 1;
-						if (FindCharacterInSetup(held, otherSlot, otherUser))
+						if (FindCharacter(held, otherSlot, otherUser))
 						{
 							m_pSetupState->ClearPlayer(otherSlot, otherUser);
 						}
@@ -405,7 +405,7 @@ namespace SumoNet
 			const NetMatchPeer* const peer = m_pMatch->m_pPeers[peerIndex];
 			int count = 0;
 			const NetCharacter* characters[64];
-			GetFreeCharacters(peer, false, characters, &count);
+			BuildUnusedCharacterArray(peer, false, characters, &count);
 			if (peer->m_status < SumoNet::NetMatchPeer::kStatus_Waiting)
 			{
 				RaceNetDebugPrintf("Warning: Not selecting a character for peer %d as they haven't joined yet.\n", peerIndex);
@@ -424,7 +424,7 @@ namespace SumoNet
 					{
 						int heldSlot = 0;
 						int heldUser = 0;
-						if (FindCharacterInSetup(*characters[i], heldSlot, heldUser) && m_pSetupState->IsComPlayer(heldSlot, heldUser))
+						if (FindCharacter(*characters[i], heldSlot, heldUser) && m_pSetupState->IsComPlayer(heldSlot, heldUser))
 						{
 							m_pSetupState->ClearPlayer(heldSlot, heldUser);
 						}
@@ -508,7 +508,7 @@ namespace SumoNet
 	{
 		int count = 0;
 		const NetCharacter* characters[64];
-		GetFreeCharacters(0, true, characters, &count);
+		BuildUnusedCharacterArray(0, true, characters, &count);
 		int added = 0;
 		for (int slot = 0; slot < m_maxHumans; ++slot)
 		{

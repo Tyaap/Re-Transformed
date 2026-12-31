@@ -6,7 +6,7 @@
 // leaves out what no vehicle has a sound for: the blow-off valve with the turbo's load, the exhaust's bangs, the gears'
 // own sounds and the start and stop sequences.
 
-extern const iSEngAuSimConfig g_iSEngAuSim_DefaultConfig =
+extern const iSEngAuSimConfig defaultEngineConfig =
 {
 	{ { 0.0f, 0.1f, 0.0f, 12.0f },{ 0.1f, 0.2f, -0.5f, 6.5f },{ 0.2f, 0.3f, -0.4f, 4.25f },{ 0.3f, 0.45f, -0.3f, 3.5f },
 	 { 0.45f, 0.7f, -0.2f, 2.0f },{ 0.7f, 1.0f, -0.1f, 1.1f },{ 0.0f, 0.0f, 0.0f, 1.0f },{ 0.0f, 0.0f, 0.0f, 1.0f } },
@@ -39,7 +39,7 @@ namespace
 	const float kMsPerSecond = static_cast<float>(SeTickRate::kBaseRate * kUpdateMs);
 }
 
-unsigned int iSEngAuSim::GetCurveSegment(float position) const
+unsigned int iSEngAuSim::computeGear(float position) const
 {
 	if (!(position > 0.0f))
 	{
@@ -85,7 +85,7 @@ float iSEngAuSim::getRpm()
 
 iSEngAuSim::iSEngAuSim(const iSEngAuSimConfig* config)
 {
-	m_pConfig = config != 0 && config->m_numGears != 0 ? config : &g_iSEngAuSim_DefaultConfig;
+	m_pConfig = config != 0 && config->m_numGears != 0 ? config : &defaultEngineConfig;
 	m_fEnginePos = 0.0f;
 	m_fRpm = m_pConfig->m_rPMMin;
 	m_fLastRpm = 0.0f;
@@ -107,10 +107,10 @@ void iSEngAuSim::StartShiftPhase(int state, float toRpm, unsigned int ms)
 }
 
 // the rpm dips and recovers over a few phases whenever the curve segment ("gear") under the engine position changes
-void iSEngAuSim::UpdateGearChange(float dt)
+void iSEngAuSim::UpdateGearbox(float dt)
 {
 	const iSEngAuSimConfig& config = *m_pConfig;
-	const unsigned int gear = GetCurveSegment(m_fEnginePos);
+	const unsigned int gear = computeGear(m_fEnginePos);
 	if (gear != m_uLastGear)
 	{
 		m_bShiftUp = gear > m_uLastGear;
@@ -175,7 +175,7 @@ float iSEngAuSim::EvaluateCurve(float position) const
 		t = position;
 	}
 	const iSEngAuSimConfig::Gear* segment = m_pConfig->m_gears;
-	const iSEngAuSimConfig::Gear* const current = segment + GetCurveSegment(t);
+	const iSEngAuSimConfig::Gear* const current = segment + computeGear(t);
 	float value = (t - current->m_speedMin) * current->m_slope + current->m_offset;
 	for (; segment < current; ++segment)
 	{
@@ -184,7 +184,7 @@ float iSEngAuSim::EvaluateCurve(float position) const
 	return value;
 }
 
-float iSEngAuSim::PositionToRpm(float position) const
+float iSEngAuSim::computeBaseRpm(float position) const
 {
 	const float value = (EvaluateCurve(position) - m_fCurveMin) / (m_fCurveMax - m_fCurveMin);
 	float t;
@@ -213,9 +213,9 @@ void iSEngAuSim::Update(float dt, float speed, float drive)
 		float target = drive / (m_pConfig->m_gameAccelRate * 1024.0f * drag);
 		target = target > 0.0f ? (target < 1.0f ? target : 1.0f) : 0.0f;
 		m_fEnginePos += (target - m_fEnginePos) * SeTickRate::FractionPerSecond(drag * kMsPerSecond, dt);
-		m_fRpm = PositionToRpm(m_fEnginePos);
+		m_fRpm = computeBaseRpm(m_fEnginePos);
 	}
-	UpdateGearChange(dt);
+	UpdateGearbox(dt);
 	if (m_fRpm != m_fLastRpm)
 	{
 		m_fRevDirectionTarget = m_fRpm > m_fLastRpm ? 1.0f : 0.0f;

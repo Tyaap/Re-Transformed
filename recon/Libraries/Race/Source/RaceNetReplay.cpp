@@ -132,15 +132,15 @@ void RaceNetReplay::ReadStoredMessages()
 
 void RaceNetReplay::InitialiseRecording()
 {
-	m_numRacers = g_GameConfig.m_numCars;
-	m_event = g_GameConfig.m_pEvent->m_nameHash;
-	m_track = g_GameConfig.m_pTrack->m_nameHash;
+	m_numRacers = GameManager::m_GameConfig.m_numCars;
+	m_event = GameManager::m_GameConfig.m_pEvent->m_nameHash;
+	m_track = GameManager::m_GameConfig.m_pTrack->m_nameHash;
 
 	for (unsigned int i = 0; i < m_numRacers; ++i)
 	{
-		m_racerWords[i] = g_GameConfig.m_teams[i];
-		m_characters[i] = g_GameConfig.m_pRacerInfo[i]->m_hash;
-		const int control = g_GameConfig.m_driverTypes[i];
+		m_racerWords[i] = GameManager::m_GameConfig.m_teams[i];
+		m_characters[i] = GameManager::m_GameConfig.m_pRacerInfo[i]->m_hash;
+		const int control = GameManager::m_GameConfig.m_driverTypes[i];
 		m_aiMask |= (control == EControlType_AI || control == EControlType_RemoteAI) ? (1u << i) : 0;
 	}
 }
@@ -339,7 +339,7 @@ bool RaceNetReplay::ReadLoaded(const char* cursor, unsigned int left)
 	return true;
 }
 
-void RaceNetReplay::OnLoaded()
+void RaceNetReplay::ProcessLoadedFile()
 {
 	m_fileState = RaceNetReplayFileState_Bad;
 	char* const buffer = m_pLoadBuffer;
@@ -446,7 +446,7 @@ void RaceNetReplay::StoreRacersData()
 	++m_numFrames;
 }
 
-void RaceNetReplay::RecordNetMessage(const SumoNet::NetMessage* message)
+void RaceNetReplay::StoreMessage(const SumoNet::NetMessage* message)
 {
 	if (m_mode == RaceNetReplayMode_Recording && m_numMessages < 2048)
 	{
@@ -502,7 +502,7 @@ void ReplayFileEvent::OnEvent(SlAsyncFileJob* job)
 	switch (state)
 	{
 	case RaceNetReplayFileState_Loading:
-		replay->OnLoaded();
+		replay->ProcessLoadedFile();
 		break;
 	case RaceNetReplayFileState_Saving:
 		state = RaceNetReplayFileState_Saved;

@@ -35,14 +35,14 @@ float g_WeaponAnim_IceCannon_TrailParam30 = 0.75f;  // 0x00BAE284 the node's +0x
 float g_WeaponAnim_IceCannon_TrailParam3C = 0.25f;  // 0x00BAE288 the node's +0x3C
 float g_WeaponAnim_IceCannon_TrailWidthScale = 1.0f;  // 0x00BAE28C the width scale
 
-unsigned int g_SeEntityRootSnowballairModelHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair.model");  // 0x00C557BC
-unsigned int g_Idle01AnimHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|idle01.anim");  // 0x00C557C0
-unsigned int g_Hit01AnimHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|hit01.anim");  // 0x00C557C4
-unsigned int g_Hit02AnimHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|hit02.anim");  // 0x00C557C8
-unsigned int g_SeEntityRootSnowballModelHash = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball.model");  // 0x00C557CC
-unsigned int g_Idle01AnimHash_2 = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|idle01.anim");  // 0x00C557D0
-unsigned int g_Hit01AnimHash_2 = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|hit01.anim");  // 0x00C557D4
-unsigned int g_Hit02AnimHash_2 = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|hit02.anim");  // 0x00C557D8
+unsigned int g_ui_se_entity_ice_cannon_air_Hash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair.model");  // 0x00C557BC
+unsigned int g_ui_air_idle01_Hash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|idle01.anim");  // 0x00C557C0
+unsigned int g_ui_air_hit01_Hash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|hit01.anim");  // 0x00C557C4
+unsigned int g_ui_air_hit02_Hash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|hit02.anim");  // 0x00C557C8
+unsigned int g_ui_se_entity_ice_cannon_ground_Hash = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball.model");  // 0x00C557CC
+unsigned int g_ui_ground_idle01_Hash = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|idle01.anim");  // 0x00C557D0
+unsigned int g_ui_ground_hit01_Hash = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|hit01.anim");  // 0x00C557D4
+unsigned int g_ui_ground_hit02_Hash = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|hit02.anim");  // 0x00C557D8
 
 // The non-homing ice cannon plays animation 0 of its effect.
 void WeaponAnim_IceCannon::StartNonHoming(GameEffectAnimation* animation)
@@ -117,7 +117,7 @@ WeaponAnim_IceCannon::WeaponAnim_IceCannon()
 
 // A vapour trail attached to the entity at no offset: width, colour, fade and material set, mode 2
 // and started. The out pointer is cleared first; no world or no definition leaves it so.
-void WeaponAnim_IceCannon::SetupTrail(SeInstanceTransformNode* entity, const char* material, const char*, SePtr<SeInstanceNodeVapourTrail>& trail, float width)
+void WeaponAnim_IceCannon::SetupVapourTrail(SeInstanceTransformNode* entity, const char* material, const char*, SePtr<SeInstanceNodeVapourTrail>& trail, float width)
 {
 	trail = static_cast<SeInstanceNodeVapourTrail*>(0);
 	if (RaceHandler::m_pWorld == 0)
@@ -170,17 +170,17 @@ GameEffectAnimation* WeaponAnim_IceCannon::CreateAnimEffect(WeaponObject* weapon
 	}
 	if (kind == kKind_Airborne)
 	{
-		animation->Instance(g_SeEntityRootSnowballairModelHash, 0);
-		animation->AddAnimation(g_Idle01AnimHash, 0);
-		animation->AddAnimation(g_Hit01AnimHash, 0);
-		animation->AddAnimation(g_Hit02AnimHash, 0);
+		animation->Instance(g_ui_se_entity_ice_cannon_air_Hash, 0);
+		animation->AddAnimation(g_ui_air_idle01_Hash, 0);
+		animation->AddAnimation(g_ui_air_hit01_Hash, 0);
+		animation->AddAnimation(g_ui_air_hit02_Hash, 0);
 	}
 	else
 	{
-		animation->Instance(g_SeEntityRootSnowballModelHash, 0);
-		animation->AddAnimation(g_Idle01AnimHash_2, 0);
-		animation->AddAnimation(g_Hit01AnimHash_2, 0);
-		animation->AddAnimation(g_Hit02AnimHash_2, 0);
+		animation->Instance(g_ui_se_entity_ice_cannon_ground_Hash, 0);
+		animation->AddAnimation(g_ui_ground_idle01_Hash, 0);
+		animation->AddAnimation(g_ui_ground_hit01_Hash, 0);
+		animation->AddAnimation(g_ui_ground_hit02_Hash, 0);
 	}
 	if (animation->m_pRoot != 0)
 	{
@@ -216,7 +216,7 @@ GameEffectAnimation* WeaponAnim_IceCannon::CreateAnimEffect(WeaponObject* weapon
 			const SePtr<SeInstanceTransformNode> root(animation->m_pRoot);
 			if (root.Get() != 0 && root->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI))
 			{
-				SetupTrail(root.Get(), "materials/genericfx/slipstream_constant.dae:slipstream_constant.material",
+				SetupVapourTrail(root.Get(), "materials/genericfx/slipstream_constant.dae:slipstream_constant.material",
 					"assets/default/genericfx/sourceimages/homingtrail_a_diff.tga.texture", m_vapourTrail,
 					weapon->m_hitRadius);
 			}

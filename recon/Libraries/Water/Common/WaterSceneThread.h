@@ -6,10 +6,12 @@
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
 
+class SlSemaphoreSlow;
+
 class SlRenderContext;
 class WaterTrail;
-class WaterSimulationNode;
-class WaterRenderNode;
+class Water13SceneObject;
+class WaterTrailSceneObject;
 struct WaterSimulationBatch;
 
 // the thread's creation parameters and the sizes of the water batches
@@ -18,20 +20,20 @@ class WaterSceneTaskCreationParams_Platform : public SlThreadCreationParams
 public:
 	WaterSceneTaskCreationParams_Platform();  // 0x00469170
 
-	unsigned int m_trailCommands; // +0x18 commands kept for the trails
-	unsigned int m_renderCommands; // +0x1C commands kept for the render nodes
+	unsigned int m_waterCommands; // +0x18 commands kept for the waters
+	unsigned int m_trailCommands; // +0x1C commands kept for the trails
 	unsigned int m_drawMask; // +0x20 the layers drawn
 	unsigned int m_lightPassMask; // +0x24 the passes of the shadow casting light
 };
 
 enum WaterSceneCommandKind
 {
-	kWaterCommand_BeginRender = 0,          // the render streams locked
-	kWaterCommand_DrawRender = 1,           // a render node filled
-	kWaterCommand_EndRender = 2,            // the render pass event set
-	kWaterCommand_BeginTrail = 3,           // the trail streams locked
-	kWaterCommand_DrawTrail = 4,            // a trail filled
-	kWaterCommand_EndTrail = 5,             // the trail pass event set
+	kWaterCommand_StartTrails = 0,          // the trail streams locked for the trails
+	kWaterCommand_BuildTrail = 1,           // a trail filled in
+	kWaterCommand_EndTrails = 2,            // the trails event set
+	kWaterCommand_StartWaters = 3,           // the simulation streams locked
+	kWaterCommand_BuildWater = 4,            // a water filled in
+	kWaterCommand_EndWaters = 5,             // the waters event set
 	kWaterCommand_Exit = 6
 };
 
@@ -62,7 +64,7 @@ struct WaterSceneCommand
 	int m_kind; // +0x84
 };
 
-// the render / trail done events (SlEventSlow.h)
+// the trails / waters done events (SlEventSlow.h)
 #include "SlCore/Common/SlEventSlow.h"
 
 class WaterSceneTask;
@@ -74,18 +76,29 @@ public:
 	WaterSceneTaskCreationParams();  // 0x00460120
 };
 
-extern WaterSceneTaskCreationParams g_WaterSceneTask_Settings;  // 0x00EC0044
+class WaterSceneTask_Platform
+{
+public:
+	static int sm_uiJobIndex;  // 0x00E9A940
+	static unsigned int sm_uiMaxJobCount;  // 0x00E9A944
+	static WaterSceneCommand* sm_pJobs;  // 0x00E9A948
+	static SlSemaphoreSlow sm_tJobsPending;  // 0x00EC053C
+	static SlSemaphoreSlow sm_tJobsFree;  // 0x00EC0548
+	static SlThread_Platform sm_tThread;  // 0x00BC1BCC
+	static SlEventSlow sm_tTrailsBufferLock;  // 0x00EC0554
+	static SlEventSlow sm_tWatersBufferLock;  // 0x00EC055C
+};
 
-void WaterSceneTask_StartThread();  // 0x004691A0
-WaterSceneCommand* WaterSceneTask_BeginCommand();  // 0x004692F0
-void WaterSceneTask_EndCommand();  // 0x00469330
+void WaterSceneTask_Platform_InitialiseStatic();  // 0x004691A0
+WaterSceneCommand* WaterSceneTask_Platform_OpenJob();  // 0x004692F0
+void WaterSceneTask_Platform_CloseJob();  // 0x00469330
 void WaterSceneTask_WaitIdle();
-void WaterSceneTask_AddBeginRender(SlRenderContext& context);  // 0x004693A0
-void WaterSceneTask_AddDrawRender(SlRenderContext& context, const WaterRenderNode* node);  // 0x004693D0
-void WaterSceneTask_AddEndRender();  // 0x00469410
-void WaterSceneTask_AddEndTrail();  // 0x00469660
-void WaterSceneTask_WaitRender();  // 0x00469680
-void WaterSceneTask_WaitTrail();  // 0x00469700
+void WaterSceneTask_Platform_StartTrails(SlRenderContext& context);  // 0x004693A0
+void WaterSceneTask_Platform_Build(SlRenderContext& context, const WaterTrailSceneObject* node);  // 0x004693D0
+void WaterSceneTask_Platform_EndTrails();  // 0x00469410
+void WaterSceneTask_Platform_EndWaters();  // 0x00469660
+void WaterSceneTask_Platform_WaitForTrails();  // 0x00469680
+void WaterSceneTask_Platform_WaitForWaters();  // 0x00469700
 
-void WaterSceneTask_AddBegin(SlRenderContext& context, WaterSceneTask* task);  // 0x00469430
-void WaterSceneTask_AddLitDraw(SlRenderContext& context, const WaterSimulationNode* node);  // 0x004694C0
+void WaterSceneTask_Platform_StartWaters(SlRenderContext& context, WaterSceneTask* task);  // 0x00469430
+void WaterSceneTask_Platform_Build(SlRenderContext& context, const Water13SceneObject* node);  // 0x004694C0

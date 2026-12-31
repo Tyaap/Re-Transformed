@@ -118,7 +118,7 @@ void WeaponLauncher_Mine::UpdateMultiShot(WeaponLaunchProperties& properties)
 		turn = yaw > 90.0f ? 90.0f : yaw;
 	}
 	SlSimdMath::SlMatrix4A turned;
-	SlSimdMath::CopyMatrix(turned, g_SlMatrix4_Identity);
+	SlSimdMath::CopyMatrix(turned, sSlMatrix4Identity);
 	SlMatrix_RotateLocalY(-turn * kDegreesToRadians, turned.AsMatrix4());
 	SlSimdMath::Normalise3(SlSimdMath::TransformNormal(SlSimdMath::SlVec(&properties.m_direction.X()), turned)).Store(&properties.m_direction.X());
 	properties.m_vectorA = GetLaunchOffset(backwards != 0 ? weapon_locator_position_Rear : weapon_locator_position_Front);

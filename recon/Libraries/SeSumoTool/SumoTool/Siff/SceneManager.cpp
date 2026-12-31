@@ -14,7 +14,7 @@
 // lock taken inside. What a search finds stays valid without it: only the main thread uses the entries and takes them out.
 SlMutex g_SiffRegistryLock;
 
-CSceneEntry* SceneManager::FindScene(unsigned int hash) const
+CSceneEntry* SceneManager::GetScene(unsigned int hash) const
 {
 	SlMutexLock lock(g_SiffRegistryLock);
 	return m_scenes.Find(hash);
@@ -23,7 +23,7 @@ CSceneEntry* SceneManager::FindScene(unsigned int hash) const
 // a created scene only counts one more user; otherwise it is created in the given viewport
 bool SceneManager::CreateScene(unsigned int hash, bool active, unsigned int viewport)
 {
-	CSceneEntry* const scene = FindScene(hash);
+	CSceneEntry* const scene = GetScene(hash);
 	if (scene == 0)
 	{
 		return false;
@@ -42,7 +42,7 @@ bool SceneManager::CreateScene(unsigned int hash, bool active, unsigned int view
 
 void SceneManager::KillScene(unsigned int hash)
 {
-	CSceneEntry* const scene = FindScene(hash);
+	CSceneEntry* const scene = GetScene(hash);
 	if (scene != 0)
 	{
 		scene->KillScene();
@@ -51,7 +51,7 @@ void SceneManager::KillScene(unsigned int hash)
 
 void SceneManager::SetSceneActive(unsigned int hash, bool active)
 {
-	CSceneEntry* const scene = FindScene(hash);
+	CSceneEntry* const scene = GetScene(hash);
 	if (scene != 0)
 	{
 		scene->SetSceneActive(active);
@@ -214,7 +214,7 @@ bool SceneManager::ChangeTextObjectString(unsigned int hash, CStringGenerator* g
 bool SceneManager::ChangeTextObjectString(unsigned int hash, unsigned int text, unsigned int sceneHash)
 {
 	CTextObject* const object = g_object_manager.GetTextObject(hash);
-	const CSceneEntry* const scene = FindScene(sceneHash);
+	const CSceneEntry* const scene = GetScene(sceneHash);
 	if (scene == 0 || object == 0)
 	{
 		return false;
@@ -226,7 +226,7 @@ bool SceneManager::ChangeTextObjectString(unsigned int hash, unsigned int text, 
 bool SceneManager::SetNewTexture(unsigned int hash, unsigned int texture, unsigned int sceneHash)
 {
 	CTextureObject* const object = g_object_manager.GetTextureObject(hash);
-	const CSceneEntry* const scene = FindScene(sceneHash);
+	const CSceneEntry* const scene = GetScene(sceneHash);
 	if (scene == 0 || object == 0)
 	{
 		return false;
@@ -257,7 +257,7 @@ unsigned int SceneManager::GetOverrideType(unsigned int hash)
 // a string of the scene's text (CSceneEntry::GetTextString)
 char* SceneManager::GetTextString(unsigned int scene, unsigned int hash)
 {
-	const CSceneEntry* const entry = FindScene(scene);
+	const CSceneEntry* const entry = GetScene(scene);
 	if (entry == 0)
 	{
 		return 0;
@@ -267,7 +267,7 @@ char* SceneManager::GetTextString(unsigned int scene, unsigned int hash)
 
 bool SceneManager::IsSceneCreated(unsigned int hash)
 {
-	const CSceneEntry* const scene = FindScene(hash);
+	const CSceneEntry* const scene = GetScene(hash);
 	if (scene == 0)
 	{
 		return 0;
@@ -287,7 +287,7 @@ int SceneManager::GetStringPixelWidth(unsigned int hash)
 
 bool SceneManager::HideScene(unsigned int hash)
 {
-	CSceneEntry* const scene = FindScene(hash);
+	CSceneEntry* const scene = GetScene(hash);
 	if (scene == 0)
 	{
 		return 0;
@@ -297,7 +297,7 @@ bool SceneManager::HideScene(unsigned int hash)
 
 bool SceneManager::ShowScene(unsigned int hash)
 {
-	CSceneEntry* const scene = FindScene(hash);
+	CSceneEntry* const scene = GetScene(hash);
 	if (scene == 0)
 	{
 		return 0;
@@ -396,12 +396,12 @@ void SceneManager::UnregisterSceneLibrary(const char* library)
 	for (unsigned int i = 0; i < count; ++i)
 	{
 		const unsigned int hash = scenes->m_scenes[i].m_hash;
-		CSceneEntry* const entry = g_SceneManager.FindScene(hash);
+		CSceneEntry* const entry = g_SceneManager.GetScene(hash);
 		if (entry == 0)
 		{
 			continue;
 		}
-		CSceneEntry* const live = g_SceneManager.FindScene(hash);
+		CSceneEntry* const live = g_SceneManager.GetScene(hash);
 		if (live != 0)
 		{
 			live->KillScene();

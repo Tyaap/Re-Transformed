@@ -13,7 +13,7 @@ class OcclusionSound
 {
 public:
 	// what owns the sound (m_kind); Guessed: the names, from the senders
-	enum Kind
+	enum OcclusionSoundType
 	{
 		kKind_Weapon,
 		kKind_Racer,

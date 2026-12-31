@@ -100,7 +100,7 @@ namespace
 	};
 }
 
-JumboMapPlacingEntry g_JumboMapHUD_PlacingEntries[10] = {
+JumboMapPlacingEntry places[10] = {
 	{ HASH_JUMBOMAP_PLACE_0, HASH_JUMBOMAP_ICON_0, DESC_JUMBOMAP_HILIGHT_0, HASH_JUMBOMAP_WEAPON_0,
 		DESC_JUMBOMAP_TOUCH_0, 0, -1, 0, 0, 0, 0 },
 	{ HASH_JUMBOMAP_PLACE_1, HASH_JUMBOMAP_ICON_1, DESC_JUMBOMAP_HILIGHT_1, HASH_JUMBOMAP_WEAPON_1,
@@ -132,7 +132,7 @@ unsigned int g_JumboMapHUD_IconObjects[22] = { HASH_JUMBOMAP_WEAPON_ICON_0, HASH
 	HASH_JUMBOMAP_WEAPON_ICON_16, HASH_JUMBOMAP_WEAPON_ICON_17, HASH_JUMBOMAP_WEAPON_ICON_18,
 	HASH_JUMBOMAP_WEAPON_ICON_19, HASH_JUMBOMAP_WEAPON_ICON_20, HASH_JUMBOMAP_WEAPON_ICON_21 };  // 0x00B674A0
 
-JumboMapWeaponMarker g_JumboMapHUD_WeaponMarkers[12];  // 0x00BC8FA0
+JumboMapWeaponMarker gWeaponEffects[12];  // 0x00BC8FA0
 
 unsigned int g_JumboMapHUD_RacerObjects[12] = { HASH_JUMBOMAP_PLAYER_HEAD_0, HASH_JUMBOMAP_PLAYER_HEAD_1, HASH_JUMBOMAP_PLAYER_HEAD_2, HASH_JUMBOMAP_PLAYER_HEAD_3, HASH_JUMBOMAP_PLAYER_HEAD_4, HASH_JUMBOMAP_PLAYER_HEAD_5,
 	HASH_JUMBOMAP_PLAYER_HEAD_6, HASH_JUMBOMAP_PLAYER_HEAD_7, HASH_JUMBOMAP_PLAYER_HEAD_8, HASH_JUMBOMAP_PLAYER_HEAD_9, HASH_JUMBOMAP_PLAYER_HEAD_10, HASH_JUMBOMAP_PLAYER_HEAD_11 };  // 0x00B67470
@@ -207,7 +207,7 @@ void JumboMapHUD::InitPlacingDisplay()
 {
 	for (int i = 0; i < 10; ++i)
 	{
-		CObjectEntry* const object = ToolSceneManager()->GetSumoObject(g_JumboMapHUD_PlacingEntries[i].m_object);
+		CObjectEntry* const object = ToolSceneManager()->GetSumoObject(places[i].m_object);
 		if (object != 0)
 		{
 			object->HideObject();
@@ -225,7 +225,7 @@ void JumboMapHUD::InitPlacingDisplay()
 	unsigned int place = 0;
 	for (; place < 10 && place < racers; ++place)
 	{
-		JumboMapPlacingEntry& entry = g_JumboMapHUD_PlacingEntries[place];
+		JumboMapPlacingEntry& entry = places[place];
 		ToolSceneManager()->ShowObject(entry.m_object, true);
 		entry.m_swapping = 0;
 		const int index = RaceHandler::m_pRacePositions[place].m_racer;
@@ -236,7 +236,7 @@ void JumboMapHUD::InitPlacingDisplay()
 	}
 	for (; place < 10; ++place)
 	{
-		ToolSceneManager()->HideObject(g_JumboMapHUD_PlacingEntries[place].m_object, true);
+		ToolSceneManager()->HideObject(places[place].m_object, true);
 	}
 	m_placingsMade = 1;
 }
@@ -257,7 +257,7 @@ void JumboMapHUD::UpdatePlacingOrder()
 	}
 	for (unsigned int place = 0; place < racers; ++place)
 	{
-		JumboMapPlacingEntry& entry = g_JumboMapHUD_PlacingEntries[place];
+		JumboMapPlacingEntry& entry = places[place];
 		const int index = entry.m_racer;
 		Racer* const racer = RaceHandler::m_ppCar != 0 && index >= 0 && index < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[index] : 0;
 		unsigned int position = 0;
@@ -283,8 +283,8 @@ void JumboMapHUD::UpdatePlacingOrder()
 	}
 	for (unsigned int place = 0; place < racers - 1; ++place)
 	{
-		JumboMapPlacingEntry& upper = g_JumboMapHUD_PlacingEntries[place];
-		JumboMapPlacingEntry& lower = g_JumboMapHUD_PlacingEntries[place + 1];
+		JumboMapPlacingEntry& upper = places[place];
+		JumboMapPlacingEntry& lower = places[place + 1];
 		if (upper.m_swapping == 0)
 		{
 			CObjectEntry* const upperObject = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(upper.m_object);
@@ -303,8 +303,8 @@ void JumboMapHUD::UpdatePlacingOrder()
 	}
 	for (unsigned int place = 0; place < racers - 1; ++place)
 	{
-		JumboMapPlacingEntry& upper = g_JumboMapHUD_PlacingEntries[place];
-		JumboMapPlacingEntry& lower = g_JumboMapHUD_PlacingEntries[place + 1];
+		JumboMapPlacingEntry& upper = places[place];
+		JumboMapPlacingEntry& lower = places[place + 1];
 		if (upper.m_swapping != 0)
 		{
 			CObjectEntry* const upperObject = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(upper.m_object);
@@ -480,7 +480,7 @@ void JumboMapHUD::UpdateWeaponMarkers()
 			{
 				SlVector4 local;
 				Transform(SlVec(m_weaponIcons[i].m_position), toMap).Store(local);
-				const float mirror = g_GameConfig.m_mirrored != 0 ? -1.0f : 1.0f;
+				const float mirror = GameManager::m_GameConfig.m_mirrored != 0 ? -1.0f : 1.0f;
 				const float scaleX = 1.0f / m_viewSize;
 				const float mapX = -scaleX * local.X() * mirror;
 				const float x = (mapX + 1.0f) * 0.5f;
@@ -514,9 +514,9 @@ void JumboMapHUD::UpdateWeaponMarkers()
 // A racer hit by a status effect: its marker on the map keeps the state it had and for two seconds it
 // spins, green and slowly for 0x48000, blue and shaking at a fixed angle for 0x400. Then the state is
 // put back.
-void JumboMapHUD::UpdateMarkerEffect(int index, Racer* racer, CurrentKeyFrameState* state)
+void JumboMapHUD::DoWeaponEffect(int index, Racer* racer, CurrentKeyFrameState* state)
 {
-	JumboMapWeaponMarker& marker = g_JumboMapHUD_WeaponMarkers[index];
+	JumboMapWeaponMarker& marker = gWeaponEffects[index];
 	const float dt = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	const unsigned int status = racer->m_statusController.m_activeStatusMask & status_WeaponEffects;
 	if (status != 0 && marker.m_active == 0)
@@ -572,7 +572,7 @@ void JumboMapHUD::AddTouchObjects()
 	const unsigned int count = RaceHandler::m_pGameType != 0 ? RaceHandler::m_pGameType->GetJumboMapNumRacers() : RaceHandler::m_iNumActiveRacers;
 	for (unsigned int i = 0; i < count; ++i)
 	{
-		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddTouchObject(g_JumboMapHUD_PlacingEntries[i].m_touchObject,
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RegisterTouchObject(places[i].m_touchObject,
 			static_cast<SecondaryScreenManager::TouchCallback*>(this));
 	}
 }
@@ -650,7 +650,7 @@ void JumboMapHUD::OnUpdate()
 
 void JumboMapHUD::OnTouch(unsigned int object, float, float, int touchEvent)
 {
-	enum
+	enum eTouchEvent
 	{
 		kTouch_Down = 1
 	};
@@ -660,18 +660,18 @@ void JumboMapHUD::OnTouch(unsigned int object, float, float, int touchEvent)
 	}
 	for (unsigned int index = 0; index < 10; ++index)
 	{
-		if (g_JumboMapHUD_PlacingEntries[index].m_touchObject == object)
+		if (places[index].m_touchObject == object)
 		{
 			if (touchEvent == kTouch_Down)
 			{
 				SlDebugPrintfNoLevel("TOUCHED A RACER ON DRC - %d\n", index);
 				Racer* const current = m_weaponCamera->m_followingRacer ? m_weaponCamera->m_pRacer : 0;
-				m_weaponCamera->TrackRacer(0);
-				const int racer = g_JumboMapHUD_PlacingEntries[index].m_racer;
+				m_weaponCamera->ForceTrackRacer(0);
+				const int racer = places[index].m_racer;
 				Racer* const touched = RaceHandler::m_ppCar != 0 && racer >= 0 && racer < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[racer] : 0;
 				if (current != touched)
 				{
-					m_weaponCamera->TrackRacer(touched);
+					m_weaponCamera->ForceTrackRacer(touched);
 				}
 			}
 			return;
@@ -691,7 +691,7 @@ void JumboMapHUD::UpdatePlacingWeapons()
 	}
 	for (int i = 0; i < racers; ++i)
 	{
-		JumboMapPlacingEntry& entry = g_JumboMapHUD_PlacingEntries[i];
+		JumboMapPlacingEntry& entry = places[i];
 		const int index = entry.m_racer;
 		Racer* const racer = RaceHandler::m_ppCar != 0 && index >= 0 && index < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[index] : 0;
 		Inventory* const inventory = static_cast<Inventory*>(racer->m_services.GetService(ServiceHash_INVENTORY));
@@ -745,7 +745,7 @@ void JumboMapHUD::UpdateRacerMarkers()
 			const int human = racer->IsHumanControlled();
 			SlVector4 local;
 			Transform(SlVec(racer->GetPhysPosition()), toMap).Store(local);
-			const float mirror = g_GameConfig.m_mirrored != 0 ? -1.0f : 1.0f;
+			const float mirror = GameManager::m_GameConfig.m_mirrored != 0 ? -1.0f : 1.0f;
 			const float scaleX = 1.0f / m_viewSize;
 			const float mapX = -scaleX * local.X() * mirror;
 			float x = (mapX + 1.0f) * 0.5f;
@@ -774,7 +774,7 @@ void JumboMapHUD::UpdateRacerMarkers()
 			state->m_scaleX = scale;
 			state->m_scaleY = scale;
 			state->m_z = human != 0 ? 0.1f : 0.2f;
-			UpdateMarkerEffect(i, racer, state);
+			DoWeaponEffect(i, racer, state);
 			object->SetOverrideType(OverrideType_Position);
 			object->SetOverrideType(OverrideType_Scale);
 			object->SetOverrideType(OverrideType_Rotation);
@@ -890,12 +890,12 @@ int JumboMapHUD::OnCreate()
 {
 	for (unsigned int i = 0; i < 12; ++i)
 	{
-		g_JumboMapHUD_WeaponMarkers[i].m_unknown4 = 0.0f;
-		g_JumboMapHUD_WeaponMarkers[i].m_active = 0;
+		gWeaponEffects[i].m_unknown4 = 0.0f;
+		gWeaponEffects[i].m_active = 0;
 	}
 	m_placingsMade = 0;
 	m_selectedMarker = -1;
-	if (g_GameConfig.m_secondaryScreenUser < 0 && g_GameConfig.m_splitScreenRender == 0 && g_GameConfig.m_numLocal == 1)
+	if (GameManager::m_GameConfig.m_secondaryScreenUser < 0 && GameManager::m_GameConfig.m_splitScreenRender == 0 && GameManager::m_GameConfig.m_numLocal == 1)
 	{
 		for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 		{
@@ -1007,7 +1007,7 @@ void JumboMapHUD::TimeToDie()
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->StopSumoToolScene(HASH_JUMBOMAP);
 	for (unsigned int i = 0; i < 10; ++i)
 	{
-		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RemoveTouchObjects(g_JumboMapHUD_PlacingEntries[i].m_touchObject);
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->UnRegisterTouchObject(places[i].m_touchObject);
 	}
 }
 

@@ -20,7 +20,7 @@
 // a failure when they did not do all they were asked), and the walk (FindFirstFileEx from the
 // device's root, recursively) that builds the default file system's directory cache.
 
-SlStringT<char> g_SlFile_platformRoot;  // 0x00BC5E3C
+SlStringT<char> SlFile_Platform::m_sRootDeviceString;  // 0x00BC5E3C
 
 // the Win32 file of a handle: no file until Open
 SlFileHandle_Platform::SlFileHandle_Platform()
@@ -83,7 +83,7 @@ unsigned int SlFileHandle_Platform::Close(const char*)
 
 void SlFile_Platform::Init()
 {
-	g_SlFile_platformRoot = ".";
+	m_sRootDeviceString = ".";
 }
 
 void SlFile_Platform::Shutdown()
@@ -92,7 +92,7 @@ void SlFile_Platform::Shutdown()
 	{
 		Sleep(10);
 	}
-	g_SlFile_platformRoot.~SlStringT();
+	m_sRootDeviceString.~SlStringT();
 }
 
 // the root of a device: the files' root for device 1; any other device stops in the debugger
@@ -100,7 +100,7 @@ SlStringT<char> SlFile_Platform::GetDeviceString(SlFileDevice device)
 {
 	if (device == 1)
 	{
-		return SlStringT<char>(g_SlFile_platformRoot);
+		return SlStringT<char>(m_sRootDeviceString);
 	}
 	if (IsDebuggerPresent())
 	{

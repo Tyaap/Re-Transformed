@@ -1,6 +1,6 @@
 #pragma once
-// One channel's counters in the network test bed: g_NetTestBed_Reliable (indexed by
-// packet type) and g_NetTestBed_Unreliable (indexed by packet type - 1).
+// One channel's counters in the network test bed: reliableChannels (indexed by
+// packet type) and unreliableChannels (indexed by packet type - 1).
 
 struct NetTestBedCounters
 {
@@ -21,5 +21,5 @@ struct NetTestBedCounters
 	unsigned char m_pad[3];
 };
 
-extern NetTestBedCounters g_NetTestBed_Reliable[5];  // 0x00EC1B30
-extern NetTestBedCounters g_NetTestBed_Unreliable[5];  // 0x00EC1AC8
+extern NetTestBedCounters reliableChannels[5];  // 0x00EC1B30
+extern NetTestBedCounters unreliableChannels[5];  // 0x00EC1AC8

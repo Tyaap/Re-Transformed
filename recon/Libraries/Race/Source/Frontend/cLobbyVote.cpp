@@ -66,7 +66,7 @@ namespace
 unsigned int cLobbyVote::m_uiSelectedPos[5];  // 0x00C52C98  each pad's highlighted option
 
 // the quit popup's answer: stay, or leave for the main menu
-void cLobbyVote_NotOnlineCallback(void* data, int answer)
+void LobbyVote_PopupCallBack(void* data, int answer)
 {
 	cLobbyVote* const vote = static_cast<cLobbyVote*>(data);
 	if (vote == 0 || vote->m_updateStep != cFrontEndScene::kStep_PopUp)
@@ -800,7 +800,7 @@ void cLobbyVote::Update()
 			{
 				if (pad == cFrontEndManager::m_MasterPlayerDevice)
 				{
-					PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kMATCHMAKINGPOPUPQUIT"), cLobbyVote_NotOnlineCallback, this, -1, 0, 0, -1, 0);
+					PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kMATCHMAKINGPOPUPQUIT"), LobbyVote_PopupCallBack, this, -1, 0, 0, -1, 0);
 					m_updateStep = cFrontEndScene::kStep_PopUp;
 				}
 			}

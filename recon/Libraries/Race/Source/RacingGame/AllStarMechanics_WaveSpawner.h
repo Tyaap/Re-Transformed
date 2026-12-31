@@ -2,7 +2,7 @@
 // The all-stars mechanic mode's wave spawner (Race_GameTypeAllStarsMechanic,
 // Libraries/Race/Source/RacingGame/Race_GameTypeAllStarsMechanic.cpp): once started it activates one free wave object
 // of its type every m_interval seconds at its matrix until m_total have gone, then counts the wave in
-// g_AllStarMechanic_Waves. Guessed: every name.
+// spawncount. Guessed: every name.
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlSimd.h"
 
@@ -41,7 +41,7 @@ public:
 
 	// activates the first free wave object of m_waveType at m_matrix with the place; false when
 	// none is free
-	bool SpawnWave(unsigned int place);  // 0x007AE690
+	bool SpawnObject(unsigned int place);  // 0x007AE690
 	// state 0 starts, 1 spawns, 2 done (counted), 4 idle
 	void Update(float dt);  // 0x007AE700
 

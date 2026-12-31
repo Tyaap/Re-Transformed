@@ -13,7 +13,7 @@ namespace
 	const float kDisplayTime = 6.0f;
 }
 
-CSceneHelper s_podiumSceneHelper;  // 0x00C4F358  only used by this file
+static CSceneHelper g_PostRaceStrings;  // 0x00C4F358  only used by this file
 
 void GameState_ShowPodiumSequence::OnEnter()
 {
@@ -22,7 +22,7 @@ void GameState_ShowPodiumSequence::OnEnter()
 	m_timer.Start(kDisplayTime);
 	m_state = PodiumSequenceState_LeaveNoScene;
 
-	if (s_podiumSceneHelper.CreateScene("POST_RACE_STRINGS", true, 0))
+	if (g_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
 		// the variable part is (button glyph, text hash) pairs ended by 0
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("POST_RACE_STRINGS"), 0, false, 1, false, "{A}", Hash("CONTINUE"), 0);
@@ -66,14 +66,14 @@ void GameState_ShowPodiumSequence::OnUpdate()
 
 	case PodiumSequenceState_Leave:
 	case PodiumSequenceState_LeaveNoScene:
-		Goto(StateID_ShowRewardEarned);
+		GotoState(StateID_ShowRewardEarned);
 		break;
 	}
 }
 
 void GameState_ShowPodiumSequence::OnExit()
 {
-	s_podiumSceneHelper.Release();
+	g_PostRaceStrings.Release();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	ReleaseFocus(m_focus);
 }

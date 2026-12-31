@@ -55,7 +55,7 @@ namespace
 unsigned int cOptionsAudio::m_uiSelectedPos;  // 0x00C57810
 
 // the RTPC ids of the volume sliders: effects, announcer, audience, music (the name is a guess)
-unsigned int g_RtpcSliders[4] =
+unsigned int uVolumeHashes[4] =
 {
 	SlAudio_Wwise::GetIDFromString("Slider_SFX"),
 	SlAudio_Wwise::GetIDFromString("Slider_Announcer"),
@@ -228,7 +228,7 @@ void cOptionsAudio::SetOptionValue(unsigned int row, unsigned int value)
 		}
 		GameAudioManager::PlayVolumeTestSound(GameAudioManager::kVolumeTest_Effects, m_effects < value);
 		m_effects = value;
-		SlAudio_Wwise::SetRTPCValue(g_RtpcSliders[0], static_cast<float>(value), 0xFFFFFFFF);
+		SlAudio_Wwise::SetRTPCValue(uVolumeHashes[0], static_cast<float>(value), 0xFFFFFFFF);
 		SetSoundEffectsVolume(static_cast<float>(m_effects) / 100.0f);
 		shown = m_effects;
 		break;
@@ -238,7 +238,7 @@ void cOptionsAudio::SetOptionValue(unsigned int row, unsigned int value)
 			return;
 		}
 		m_music = value;
-		SlAudio_Wwise::SetRTPCValue(g_RtpcSliders[3], static_cast<float>(value), 0xFFFFFFFF);
+		SlAudio_Wwise::SetRTPCValue(uVolumeHashes[3], static_cast<float>(value), 0xFFFFFFFF);
 		shown = m_music;
 		break;
 	case 2:
@@ -248,7 +248,7 @@ void cOptionsAudio::SetOptionValue(unsigned int row, unsigned int value)
 		}
 		GameAudioManager::PlayVolumeTestSound(GameAudioManager::kVolumeTest_Voice, m_voice < value);
 		m_voice = value;
-		SlAudio_Wwise::SetRTPCValue(g_RtpcSliders[1], static_cast<float>(value), 0xFFFFFFFF);
+		SlAudio_Wwise::SetRTPCValue(uVolumeHashes[1], static_cast<float>(value), 0xFFFFFFFF);
 		shown = m_voice;
 		break;
 	case 3:
@@ -258,7 +258,7 @@ void cOptionsAudio::SetOptionValue(unsigned int row, unsigned int value)
 		}
 		GameAudioManager::PlayVolumeTestSound(GameAudioManager::kVolumeTest_Crowd, m_crowd < value);
 		m_crowd = value;
-		SlAudio_Wwise::SetRTPCValue(g_RtpcSliders[2], static_cast<float>(value), 0xFFFFFFFF);
+		SlAudio_Wwise::SetRTPCValue(uVolumeHashes[2], static_cast<float>(value), 0xFFFFFFFF);
 		shown = m_crowd;
 		break;
 	case 5:
@@ -301,10 +301,10 @@ void cOptionsAudio::Update()
 	if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 	{
 		m_cancelled = 1;
-		SlAudio_Wwise::SetRTPCValue(g_RtpcSliders[0], static_cast<float>(g_ASNProfile->m_sFXVolume), 0xFFFFFFFF);
-		SlAudio_Wwise::SetRTPCValue(g_RtpcSliders[3], static_cast<float>(g_ASNProfile->m_musicVolume), 0xFFFFFFFF);
-		SlAudio_Wwise::SetRTPCValue(g_RtpcSliders[1], static_cast<float>(g_ASNProfile->m_announcerVolume), 0xFFFFFFFF);
-		SlAudio_Wwise::SetRTPCValue(g_RtpcSliders[2], static_cast<float>(g_ASNProfile->m_audienceVolume), 0xFFFFFFFF);
+		SlAudio_Wwise::SetRTPCValue(uVolumeHashes[0], static_cast<float>(g_ASNProfile->m_sFXVolume), 0xFFFFFFFF);
+		SlAudio_Wwise::SetRTPCValue(uVolumeHashes[3], static_cast<float>(g_ASNProfile->m_musicVolume), 0xFFFFFFFF);
+		SlAudio_Wwise::SetRTPCValue(uVolumeHashes[1], static_cast<float>(g_ASNProfile->m_announcerVolume), 0xFFFFFFFF);
+		SlAudio_Wwise::SetRTPCValue(uVolumeHashes[2], static_cast<float>(g_ASNProfile->m_audienceVolume), 0xFFFFFFFF);
 		SoundInputMgr* const microphone = SoundInputMgr::Instance();
 		microphone->SetVolume(static_cast<float>(static_cast<unsigned int>(g_ASNProfile->m_microphoneVolume)));
 		// the profile is read before the platform fetch

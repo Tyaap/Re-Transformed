@@ -39,23 +39,13 @@ namespace
 
 	const unsigned int kModsPerCharacter = 6;
 	const unsigned int kStaffGhostsPerTrack = 8;
-
-	// the filter of GetUnlockedCharactersInternal (four bytes): sorted into the select grid's order, player usable, AI
-	// usable, leave out the DLC characters
-	enum
-	{
-		kFilter_Sorted = 0,
-		kFilter_PlayerUseable = 1,
-		kFilter_AIUseable = 2,
-		kFilter_NoDlc = 3
-	};
 }
 
 // the licence screen's numbers
-FeLicenceInfo g_FeLicenceInfo;  // 0x00BD15E8
+FeLicenceInfo FeGameDatabaseHelpers::g_LicenceData;  // 0x00BD15E8
 
 // the mod bits the racer has unlocked (0 for an unknown racer)
-unsigned int FeGameDatabaseHelpers::GetCharacterModsOwned(unsigned int racerId)
+unsigned int FeGameDatabaseHelpers::GetCharacterModsBits(unsigned int racerId)
 {
 	const RacerInfo* const racer = GameDatabase::GetRacer(racerId);
 	if (racer != 0)
@@ -167,7 +157,7 @@ unsigned int FeGameDatabaseHelpers::GetSuperModTextureHash(unsigned int pack)
 }
 
 // the text hash of the name of a racer's mod, 0 when the record's kind is not known
-unsigned int FeGameDatabaseHelpers::GetModNameHash(RacerInfo* racer, unsigned int mod)
+unsigned int FeGameDatabaseHelpers::GetLevelModTextHash(RacerInfo* racer, unsigned int mod)
 {
 	unsigned int slot = 0;
 	switch (mod)
@@ -400,7 +390,7 @@ void FeGameDatabaseHelpers::GetTimePlayedString(char* buffer, float seconds)
 
 // the title of a mod slot: the name of the racer's fitted mod for the challenge and level up slots,
 // "MOD_TITLE_7" for the super mod, "MOD_TITLE_1" for the default and any other slot.
-unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int slot)
+unsigned int FeGameDatabaseHelpers::GetModNameHash(RacerInfo* racer, unsigned int slot)
 {
 	switch (slot)
 	{
@@ -438,7 +428,7 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 			return 0;
 		}
 	case RacerInfo::kMod_LevelUp1:
-		return GetModNameHash(racer, RacerInfo::kMod_LevelUp1);
+		return GetLevelModTextHash(racer, RacerInfo::kMod_LevelUp1);
 	case RacerInfo::kMod_LevelUp2:
 		{
 			unsigned int kinds[10];
@@ -578,13 +568,13 @@ std::vector<RacerInfo*> FeGameDatabaseHelpers::GetCharacterGridSortedOrder(std::
 	return sorted;
 }
 
-std::vector<RacerInfo*> FeGameDatabaseHelpers::GetUnlockedCharactersInternal(const unsigned char* filter)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetUnlockedCharactersInternal(const CharFilter& filter)
 {
 	std::vector<RacerInfo*> racers;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumRacers; ++i)
 	{
 		RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
-		if (racer->m_dlcPack == kDLCPack_MetalSonicAndOutrun && (GameDatabase::m_bMetalSonicAndOutrunDLCAvailable == 0 || filter[kFilter_NoDlc] != 0))
+		if (racer->m_dlcPack == kDLCPack_MetalSonicAndOutrun && (GameDatabase::m_bMetalSonicAndOutrunDLCAvailable == 0 || filter.m_noDlc != 0))
 		{
 			continue;
 		}
@@ -592,11 +582,11 @@ std::vector<RacerInfo*> FeGameDatabaseHelpers::GetUnlockedCharactersInternal(con
 		{
 			continue;
 		}
-		if (racer->m_dlcPack == kDLCPack_DLC3 && (GameDatabase::m_bDLC3Available == 0 || filter[kFilter_NoDlc] != 0))
+		if (racer->m_dlcPack == kDLCPack_DLC3 && (GameDatabase::m_bDLC3Available == 0 || filter.m_noDlc != 0))
 		{
 			continue;
 		}
-		if (racer->m_dlcPack == kDLCPack_DLC4 && (GameDatabase::m_bDLC4Available == 0 || filter[kFilter_NoDlc] != 0))
+		if (racer->m_dlcPack == kDLCPack_DLC4 && (GameDatabase::m_bDLC4Available == 0 || filter.m_noDlc != 0))
 		{
 			continue;
 		}
@@ -606,7 +596,7 @@ std::vector<RacerInfo*> FeGameDatabaseHelpers::GetUnlockedCharactersInternal(con
 			racers.push_back(racer);
 		}
 	}
-	if (filter[kFilter_Sorted] != 0)
+	if (filter.m_sorted != 0)
 	{
 		return GetCharacterGridSortedOrder(racers);
 	}
@@ -682,7 +672,7 @@ std::vector<RacerInfo*> FeGameDatabaseHelpers::GetLockedCharacters(bool sorted)
 }
 
 // the seven mod bits, 1 to 0x40
-std::vector<unsigned int> FeGameDatabaseHelpers::GetModFlags()
+std::vector<unsigned int> FeGameDatabaseHelpers::GetAllModsVector()
 {
 	std::vector<unsigned int> flags;
 	unsigned int flag = 1;
@@ -1286,13 +1276,13 @@ PPEventInfo* FeGameDatabaseHelpers::GetMatchMakingEventByIndex(unsigned int type
 }
 
 // the fruit machine challenges that can be won with a number of players (0..3 = 1..4)
-std::vector<FruitMachineChallengeInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(int players)
+std::vector<FruitMachineChallengesInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(int players)
 {
-	std::vector<FruitMachineChallengeInfo*> challenges;
+	std::vector<FruitMachineChallengesInfo*> challenges;
 	const unsigned int count = GameDatabase::m_uNumFruitMachineChallenges;
 	for (unsigned int i = 0; i < count; ++i)
 	{
-		FruitMachineChallengeInfo* const challenge = &GameDatabase::m_pFruitMachineChallengesInfo[i];
+		FruitMachineChallengesInfo* const challenge = &GameDatabase::m_pFruitMachineChallengesInfo[i];
 		if (challenge->m_valid == 0)
 		{
 			continue;
@@ -1577,31 +1567,31 @@ std::vector<RacerInfo*> FeGameDatabaseHelpers::GetAllCharactersExcludingDLC(bool
 
 std::vector<RacerInfo*> FeGameDatabaseHelpers::GetAllUnlockedCharacters(bool sorted, bool noDlc)
 {
-	unsigned char filter[4];
-	filter[kFilter_Sorted] = sorted;
-	filter[kFilter_PlayerUseable] = 1;
-	filter[kFilter_AIUseable] = 0;
-	filter[kFilter_NoDlc] = noDlc;
+	CharFilter filter;
+	filter.m_sorted = sorted;
+	filter.m_playerUseable = 1;
+	filter.m_aiUseable = 0;
+	filter.m_noDlc = noDlc;
 	return GetUnlockedCharactersInternal(filter);
 }
 
 std::vector<RacerInfo*> FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(bool sorted)
 {
-	unsigned char filter[4];
-	filter[kFilter_Sorted] = sorted;
-	filter[kFilter_PlayerUseable] = 0;
-	filter[kFilter_AIUseable] = 0;
-	filter[kFilter_NoDlc] = 0;
+	CharFilter filter;
+	filter.m_sorted = sorted;
+	filter.m_playerUseable = 0;
+	filter.m_aiUseable = 0;
+	filter.m_noDlc = 0;
 	return GetUnlockedCharactersInternal(filter);
 }
 
 std::vector<RacerInfo*> FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(bool sorted)
 {
-	unsigned char filter[4] = {};
-	filter[kFilter_AIUseable] = 1;
-	filter[kFilter_NoDlc] = 0;
-	filter[kFilter_PlayerUseable] = 0;
-	filter[kFilter_Sorted] = sorted;
+	CharFilter filter = {};
+	filter.m_aiUseable = 1;
+	filter.m_noDlc = 0;
+	filter.m_playerUseable = 0;
+	filter.m_sorted = sorted;
 	return GetUnlockedCharactersInternal(filter);
 }
 
@@ -1807,7 +1797,7 @@ float FeGameDatabaseHelpers::GetGameCompletePercentage()
 		}
 	}
 	GameManager* const manager = GameManager::ms_pSE_RTTI_SINGLETON;
-	::User* const user = manager->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+	::User* const user = manager->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 	if (manager->CountAwardedStickers(user) == 100)
 	{
 		total = weights[13] + total;
@@ -1852,9 +1842,9 @@ int FeGameDatabaseHelpers::GetFavouriteCharacterHash()
 	return racers[favourite]->m_charSelectIconHash;
 }
 
-std::vector<FruitMachineAwardInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachineAwards(unsigned int pad, unsigned int tier)
+std::vector<FruitMachineAwardsInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachineAwards(unsigned int pad, unsigned int tier)
 {
-	std::vector<FruitMachineAwardInfo*> awards;
+	std::vector<FruitMachineAwardsInfo*> awards;
 	const unsigned int count = GameDatabase::m_uNumFruitMachineAwards;
 	unsigned int member = 0xFFFFFFFF;
 	for (unsigned int i = 0; i <PartyManager::CountMemberNum(); ++i)
@@ -1866,9 +1856,9 @@ std::vector<FruitMachineAwardInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachi
 		}
 	}
 	const RacerModsInfo* selected = 0;
-	if (member != 0xFFFFFFFF && g_GameConfig.m_pRacerInfo[member] != 0 && RaceHandler::m_pCurrentGame != 0)
+	if (member != 0xFFFFFFFF && GameManager::m_GameConfig.m_pRacerInfo[member] != 0 && RaceHandler::m_pCurrentGame != 0)
 	{
-		const RacerInfo* const racer = g_GameConfig.m_pRacerInfo[member];
+		const RacerInfo* const racer = GameManager::m_GameConfig.m_pRacerInfo[member];
 		const RacerModsInfo* const mods[7] =
 		{
 			GameDatabase::GetRacerModsInfo(static_cast<unsigned int>(racer->m_defaultMod)),
@@ -1883,7 +1873,7 @@ std::vector<FruitMachineAwardInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachi
 	}
 	for (unsigned int i = 0; i < count; ++i)
 	{
-		FruitMachineAwardInfo* const award = &GameDatabase::m_pFruitMachineAwardsInfo[i];
+		FruitMachineAwardsInfo* const award = &GameDatabase::m_pFruitMachineAwardsInfo[i];
 		if (award->m_valid == 0)
 		{
 			continue;
@@ -1921,7 +1911,7 @@ std::vector<FruitMachineAwardInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachi
 				}
 			}
 		}
-		const TrackInfo* const track = g_GameConfig.m_pTrack;
+		const TrackInfo* const track = GameManager::m_GameConfig.m_pTrack;
 		if (track != 0)
 		{
 			// the award's track list: "any", or tokens naming tracks ("noarenas" for every arena)
@@ -1960,31 +1950,31 @@ std::vector<FruitMachineAwardInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachi
 // fills the licence screen's numbers
 FeLicenceInfo* FeGameDatabaseHelpers::GetLicenceInfo()
 {
-	g_FeLicenceInfo.m_stickerIds[0] = g_ASNProfile->m_stickers[0];
-	g_FeLicenceInfo.m_stickerIds[1] = g_ASNProfile->m_stickers[1];
-	g_FeLicenceInfo.m_stickerIds[2] = g_ASNProfile->m_stickers[2];
-	g_FeLicenceInfo.m_complete = GetGameCompletePercentage();
-	g_FeLicenceInfo.m_charactersUnlocked = GetAllUnlockedCharacters(false, false).size();
-	g_FeLicenceInfo.m_numCharacters = GetAllCharacters(false, false).size();
-	g_FeLicenceInfo.m_stars = GetStarsEarned();
-	g_FeLicenceInfo.m_modsWon = GetModsWon();
-	g_FeLicenceInfo.m_maxMods = GetMaxModsWon();
+	g_LicenceData.m_stickerIds[0] = g_ASNProfile->m_stickers[0];
+	g_LicenceData.m_stickerIds[1] = g_ASNProfile->m_stickers[1];
+	g_LicenceData.m_stickerIds[2] = g_ASNProfile->m_stickers[2];
+	g_LicenceData.m_complete = GetGameCompletePercentage();
+	g_LicenceData.m_charactersUnlocked = GetAllUnlockedCharacters(false, false).size();
+	g_LicenceData.m_numCharacters = GetAllCharacters(false, false).size();
+	g_LicenceData.m_stars = GetStarsEarned();
+	g_LicenceData.m_modsWon = GetModsWon();
+	g_LicenceData.m_maxMods = GetMaxModsWon();
 	GameManager* const manager = GameManager::ms_pSE_RTTI_SINGLETON;
-	::User* const user = manager->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
-	g_FeLicenceInfo.m_stickersAwarded = manager->CountAwardedStickers(user);
+	::User* const user = manager->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
+	g_LicenceData.m_stickersAwarded = manager->CountAwardedStickers(user);
 	if (GameDatabase::m_bMetalSonicAndOutrunDLCAvailable == 0)
 	{
-		g_FeLicenceInfo.m_maxStickers = 100;
+		g_LicenceData.m_maxStickers = 100;
 	}
 	else
 	{
-		g_FeLicenceInfo.m_stickersAwarded += 20;
-		g_FeLicenceInfo.m_maxStickers = 120;
+		g_LicenceData.m_stickersAwarded += 20;
+		g_LicenceData.m_maxStickers = 120;
 	}
-	g_FeLicenceInfo.m_gpsWon = GetGpsWon();
-	g_FeLicenceInfo.m_staffGhostsBeaten = GetStaffGhostsBeaten();
-	g_FeLicenceInfo.m_maxStaffGhosts = GetMaxStaffGhosts();
-	g_FeLicenceInfo.m_timePlayed = g_ASNProfile == 0 ? 0.0f : g_ASNProfile->m_totalPlayTime;
-	g_FeLicenceInfo.m_favouriteCharacter = static_cast<unsigned int>(GetFavouriteCharacterHash());
-	return &g_FeLicenceInfo;
+	g_LicenceData.m_gpsWon = GetGpsWon();
+	g_LicenceData.m_staffGhostsBeaten = GetStaffGhostsBeaten();
+	g_LicenceData.m_maxStaffGhosts = GetMaxStaffGhosts();
+	g_LicenceData.m_timePlayed = g_ASNProfile == 0 ? 0.0f : g_ASNProfile->m_totalPlayTime;
+	g_LicenceData.m_favouriteCharacter = static_cast<unsigned int>(GetFavouriteCharacterHash());
+	return &g_LicenceData;
 }

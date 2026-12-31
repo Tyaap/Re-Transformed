@@ -156,10 +156,10 @@ namespace
 	}
 }
 
-unsigned int g_SeEntityBombModelHash = FnvHashString("assets/default/weapons/scenes/weapons.mb:em_entity_weapons|se_entity_bomb.model");  // 0x00BCF794
-unsigned int g_WeaponObject_RocketModelHash = FnvHashString("assets/default/weapons/scenes/weapons.mb:em_entity_weapons|se_entity_homing_projectile.model");  // 0x00BCF798
-unsigned int g_SeEntityRcBombModelHash = FnvHashString("assets/default/weapons/scenes/rc_bomb_entity.mb:se_entity_rc_bomb.model");  // 0x00BCF79C
-unsigned int g_WeaponObject_MineModelHash = FnvHashString("assets/default/weapons/scenes/firework_entity.mb:se_entity_root_firework.model");  // 0x00BCF7A0
+unsigned int g_uiBombHash = FnvHashString("assets/default/weapons/scenes/weapons.mb:em_entity_weapons|se_entity_bomb.model");  // 0x00BCF794
+unsigned int g_uiHomingMissileHash = FnvHashString("assets/default/weapons/scenes/weapons.mb:em_entity_weapons|se_entity_homing_projectile.model");  // 0x00BCF798
+unsigned int g_uiRCHomingMissileHash = FnvHashString("assets/default/weapons/scenes/rc_bomb_entity.mb:se_entity_rc_bomb.model");  // 0x00BCF79C
+unsigned int g_uiFireworkHash = FnvHashString("assets/default/weapons/scenes/firework_entity.mb:se_entity_root_firework.model");  // 0x00BCF7A0
 
 // WeaponLaunchProperties(): an empty launch (type -1, no owner or target, position and the second position NaN, firing
 // along +Z with +Y up, one launch, the launcher slot 0, flags 1, source type -1).
@@ -361,7 +361,7 @@ void WeaponObject::Destroy(unsigned int flags)
 	if (-1 < type && type < 47 && RaceNetworkManager::ms_pSE_RTTI_SINGLETON != 0 && WeaponManager::IsTypeContinualFiring(type) == 0)
 	{
 		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.RemoveCollidablePhantom(NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON,
-			&m_collision, s_WeaponTypeNames[m_type]);
+			&m_collision, g_sUniqueWeaponNames[m_type]);
 	}
 	m_effect.Destroy();
 }
@@ -859,7 +859,7 @@ int WeaponObject::AllowCollisionWithRacer(Racer* racer)
 	return 1;
 }
 
-void WeaponObject::CancelOutWith(WeaponObject* other)
+void WeaponObject::OnCollisionNetMessage(WeaponObject* other)
 {
 	if (other != 0 && other->m_type != kWPN_BLAST && other->m_type != kWPN_BLAST_ALLSTAR)
 	{
@@ -993,7 +993,7 @@ void WeaponObject::Explode(Racer* hitRacer)
 		{
 			return;
 		}
-		weapons->LaunchEX(&props);
+		weapons->SendNetMessage_LaunchWeapon(&props);
 		return;
 	}
 	if ((props.m_flags & WeaponLaunchProperties::kLaunchFlag_NoLauncher) != 0)
@@ -1002,12 +1002,12 @@ void WeaponObject::Explode(Racer* hitRacer)
 		{
 			return;
 		}
-		weapons->LaunchEX(&props);
+		weapons->SendNetMessage_LaunchWeapon(&props);
 		return;
 	}
 	if (owner != 0 && owner->IsLocallyControlled() != 0)
 	{
-		weapons->LaunchEX(&props);
+		weapons->SendNetMessage_LaunchWeapon(&props);
 	}
 }
 
@@ -1471,10 +1471,10 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 				{
 					OverrideStatusEffectParticles((GetWeaponEffectPtr(racer, status_HomingMissile)), m_pOwnerRacer);
 				}
-				const float anim = m_pRocket->GetDriverStatusAnim();
-				const int duration = m_pRocket->GetDriverStatusDuration();
+				const float duration = m_pRocket->GetDriverStatusDuration();
+				const int anim = m_pRocket->GetDriverStatusAnim();
 				ApplyWeaponEffect(racer, status_HomingMissile, WeaponHitLevel_1,
-					static_cast<uAnimFlags::sStatusEffects>(duration), anim);
+					static_cast<uAnimFlags::sStatusEffects>(anim), duration);
 			}
 			else
 			{
@@ -1511,10 +1511,10 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 					level = ice->GetWeaponHitLevel();
 				}
 			}
-			const float anim = m_pRocket->GetDriverStatusAnim();
-			const int duration = m_pRocket->GetDriverStatusDuration();
+			const float duration = m_pRocket->GetDriverStatusDuration();
+			const int anim = m_pRocket->GetDriverStatusAnim();
 			ApplyWeaponEffect(racer, status_IceCannon, static_cast<WeaponHitLevel>(level),
-				static_cast<uAnimFlags::sStatusEffects>(duration), anim);
+				static_cast<uAnimFlags::sStatusEffects>(anim), duration);
 			break;
 		}
 		case kWPN_MINE:
@@ -1529,10 +1529,10 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 				}
 			}
 			m_age = -1.0f;
-			const float anim = m_pMine->GetDriverStatusAnim();
-			const int duration = m_pMine->GetDriverStatusDuration();
+			const float duration = m_pMine->GetDriverStatusDuration();
+			const int anim = m_pMine->GetDriverStatusAnim();
 			ApplyWeaponEffect(racer, status_SpinOut, WeaponHitLevel_1,
-				static_cast<uAnimFlags::sStatusEffects>(duration), anim);
+				static_cast<uAnimFlags::sStatusEffects>(anim), duration);
 			hit = 1;
 			break;
 		}
@@ -1545,10 +1545,10 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 				m_age = -1.0f;
 			}
 			OverrideStatusEffectParticles((GetWeaponEffectPtr(racer, status_HomingMissile)), m_pOwnerRacer);
-			const float anim = m_pMine->GetDriverStatusAnim();
-			const int duration = m_pMine->GetDriverStatusDuration();
+			const float duration = m_pMine->GetDriverStatusDuration();
+			const int anim = m_pMine->GetDriverStatusAnim();
 			ApplyWeaponEffect(racer, status_HomingMissile, WeaponHitLevel_1,
-				static_cast<uAnimFlags::sStatusEffects>(duration), anim);
+				static_cast<uAnimFlags::sStatusEffects>(anim), duration);
 			hit = 1;
 			break;
 		}
@@ -1589,10 +1589,10 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 				}
 				level = effect->DetermineHitLevel();
 			}
-			const float anim = m_pBlast->GetDriverStatusAnim();
-			const int duration = m_pBlast->GetDriverStatusDuration();
+			const float duration = m_pBlast->GetDriverStatusDuration();
+			const int anim = m_pBlast->GetDriverStatusAnim();
 			ApplyWeaponEffect(racer, status_Blast, static_cast<WeaponHitLevel>(level),
-				static_cast<uAnimFlags::sStatusEffects>(duration), anim);
+				static_cast<uAnimFlags::sStatusEffects>(anim), duration);
 			hit = 1;
 			break;
 		}
@@ -1792,7 +1792,7 @@ void WeaponObject::SetModelTransform()
 		}
 		break;
 	case kWPN_WATER_WAVEPUSH:
-		CopyMatrix(m_model, g_SlMatrix4_Identity);
+		CopyMatrix(m_model, sSlMatrix4Identity);
 		// fall through
 	case kWPN_MINE: case kWPN_MINE_ALLSTAR: case kWPN_FIREWORK: case kWPN_PURSUIT:
 		m_model.row[3] = m_position;
@@ -2031,7 +2031,7 @@ void StopAllAnimations(SeInstanceEntityNode* model)
 	{
 		return;
 	}
-	const SePtr<SeGraphNode> held(model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
+	const SePtr<SeGraphNode> held(model->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
 	SeGraphNode* const animator = held.Get();
 	if (animator == 0)
 	{
@@ -2058,10 +2058,10 @@ void WeaponObject::CreateModelInstance(int type)
 	{
 	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT:
 	case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_ENEMY_LASER:
-		definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_RocketModelHash).Get();
+		definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_uiHomingMissileHash).Get();
 		break;
 	case kWPN_FIREWORK:
-		definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_MineModelHash).Get();
+		definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_uiFireworkHash).Get();
 		break;
 	default:
 		return;
@@ -2137,7 +2137,7 @@ void WeaponObject::RessolveCollision(const SlBody* body)
 	{
 		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.SendNetMessage_PhantomRacerCollision(NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON,
 			&m_collision, racer,
-			s_WeaponTypeNames[m_type]);
+			g_sUniqueWeaponNames[m_type]);
 	}
 }
 

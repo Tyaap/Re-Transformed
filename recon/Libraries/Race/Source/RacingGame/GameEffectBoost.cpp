@@ -55,9 +55,9 @@ struct NamedNodeSearch
 	Se_TPointerArray<SeInstanceTransformNode> m_nodes; // +0x20 (the transform nodes found)
 };
 
-unsigned int g_TextHash = SlStringIdHash<80>::Calc("assets/default/genericfx/scenes/speedlines_entity.mb:se_entity_speedlines.model", kFnvOffsetBasis);  // 0x00C539B4
+unsigned int k_UI_SE_ENTITY_SPEEDLINES_HASH = SlStringIdHash<80>::Calc("assets/default/genericfx/scenes/speedlines_entity.mb:se_entity_speedlines.model", kFnvOffsetBasis);  // 0x00C539B4
 
-unsigned int g_MaterialsGenericfxSlipstreamConstantDaeSlipstreaHash = SlStringIdHash<73>::Calc("materials/genericfx/slipstream_constant.dae:slipstream_constant.material", kFnvOffsetBasis); // 0x00C539B8
+unsigned int k_SLIPSTREAM_MATERIAL_HASH = SlStringIdHash<73>::Calc("materials/genericfx/slipstream_constant.dae:slipstream_constant.material", kFnvOffsetBasis); // 0x00C539B8
 
 void GameEffectBoost::TriggerFail(float time)
 {
@@ -171,7 +171,7 @@ NamedNodeSearch::~NamedNodeSearch()
 }
 
 // (the traversal's answer is not used)
-int GameEffectBoost_CollectNamedNodeVisitor(void* node, void* data)
+int AddToListByPartialName(void* node, void* data)
 {
 	return GameEffectBoost_CollectNamedNode(static_cast<SeInstanceNode*>(static_cast<SeGraphNode*>(node)), data);
 }
@@ -235,14 +235,14 @@ void GameEffectBoost::UpdateBoostSpeedLines()
 		colour[0] = 1.0f;
 		colour[1] = 1.0f;
 		colour[2] = 1.0f;
-		colour[3] = g_pBoostSystemSetup->m_hudEffectMul * amount;
+		colour[3] = GameDatabase::m_boostSetup->m_hudEffectMul * amount;
 		SePtr<SeGraphNode> node(m_speedLines.Get());
 		SeInstanceEntityNode::SetColourMul(node, colour, 1, 1);
 	}
 }
 
 // The speed lines sit on the racer's camera.
-void GameEffectBoost::FollowRacer()
+void GameEffectBoost::UpdateBoostSpeedLinesPosition()
 {
 	SeInstanceTransformNode* const lines = m_speedLines.Get();
 	if (m_pRacer == 0 || lines == 0)
@@ -304,7 +304,7 @@ void GameEffectBoost::Destroy()
 // the boost effect follows its racer's transform after the physics step
 void GameEffectBoost::UpdatePostIntegrate(float)
 {
-	FollowRacer();
+	UpdateBoostSpeedLinesPosition();
 }
 
 // A vehicle's boost effects: the drift boost level is the highest of the racer's drift level, its stunts
@@ -343,12 +343,12 @@ void GameEffectBoost::Vehicle::Update(float amount, Racer* racer, float dt)
 		m_slipstream->Stop();
 		return;
 	}
-	float scale = amount * g_pBoostSystemSetup->m_slipStreamEffectMul;
-	if (!(scale < g_pBoostSystemSetup->m_scale))
+	float scale = amount * GameDatabase::m_boostSetup->m_slipStreamEffectMul;
+	if (!(scale < GameDatabase::m_boostSetup->m_scale))
 	{
-		scale = g_pBoostSystemSetup->m_scale;
+		scale = GameDatabase::m_boostSetup->m_scale;
 	}
-	SlColour<0, 1, 2, 3> colour = racer->GetSlipStreamColour();
+	SlColour<0, 1, 2, 3> colour = racer->GetCharacterColour();
 	colour.m_v[3] = static_cast<unsigned char>(static_cast<int>(static_cast<float>(colour.m_v[3]) * scale));
 	m_slipstream->m_colour = colour;
 	m_slipstream->Start(0.5f);
@@ -365,15 +365,15 @@ void GameEffectBoost::Update(float dt)
 	float scale = 1.0f;
 	if (mode == eDriveMode_Car)
 	{
-		scale = g_pBoostSystemSetup->m_carScale;
+		scale = GameDatabase::m_boostSetup->m_carScale;
 	}
 	if (mode == eDriveMode_Boat)
 	{
-		scale = g_pBoostSystemSetup->m_boatScale;
+		scale = GameDatabase::m_boostSetup->m_boatScale;
 	}
 	if (mode == eDriveMode_Plane)
 	{
-		scale = g_pBoostSystemSetup->m_planeScale;
+		scale = GameDatabase::m_boostSetup->m_planeScale;
 	}
 	const float speed = racer->GetVehicleSpeedMps();
 	Racer* const owner = m_pRacer;
@@ -384,7 +384,7 @@ void GameEffectBoost::Update(float dt)
 		boosted = top;
 	}
 	bool counts;
-	if (g_pBoostSystemSetup->m_boostWhileBoosting == 0)
+	if (GameDatabase::m_boostSetup->m_boostWhileBoosting == 0)
 	{
 		counts = top < speed;
 	}
@@ -421,7 +421,7 @@ void GameEffectBoost::Update(float dt)
 		amount = 0.0f;
 	}
 	float* const smoothed = &m_amount;
-	SlMoveTowards(smoothed, amount, g_pBoostSystemSetup->m_rate * dt);
+	SlMoveTowards(smoothed, amount, GameDatabase::m_boostSetup->m_rate * dt);
 	m_targetAmount = amount;  // not in the original
 	if (m_pRacer->m_driveMode == eDriveMode_Car)
 	{
@@ -449,7 +449,7 @@ void GameEffectBoost::InitBoostSpeedLines()
 		return;
 	}
 	SeInstanceTransformNode* const entity = racer->m_models[eVehicleType_Car].m_pEntity;
-	const SePtr<SeDefinitionNode> definition(SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_TextHash).Get());
+	const SePtr<SeDefinitionNode> definition(SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_UI_SE_ENTITY_SPEEDLINES_HASH).Get());
 	if (definition.Get() == 0 || definition->DerivesFrom(SeDefinitionNode::m_SE_RTTI) == 0 || entity->GetParent().Get() == 0)
 	{
 		return;
@@ -494,9 +494,9 @@ void GameEffectBoost::Vehicle::InitSlipStream(VehicleModel* model, Racer* racer,
 	m_slipstreamDefinition = SeCreateNode<SeDefinitionNodeSlipstream>();
 	m_slipstream = SePtr<SeInstanceNodeSlipstream>(static_cast<SeInstanceNodeSlipstream*>(m_slipstreamDefinition->Instance(
 		0, static_cast<SeInstanceNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()), 1).Get()));
-	m_slipstream->m_colour = racer->GetSlipStreamColour();
+	m_slipstream->m_colour = racer->GetCharacterColour();
 	m_slipstream->m_pRacer = racer;
-	m_slipstream->SetMaterial(g_MaterialsGenericfxSlipstreamConstantDaeSlipstreaHash);
+	m_slipstream->SetMaterial(k_SLIPSTREAM_MATERIAL_HASH);
 
 	SeFile* const file = model->m_pFile.Get();
 	SeNodeRefArray locators;
@@ -536,7 +536,7 @@ void GameEffectBoost::Vehicle::InitSlipStream(VehicleModel* model, Racer* racer,
 					{
 						SlSimdMath::SlVector4 position;
 						position = static_cast<SeDefinitionTransformNode*>(locators.m_ppItems[i])->m_matrix.row[3];
-						m_slipstream->AddProfilePoint(position);
+						m_slipstream->Addpoint(position);
 						break;
 					}
 				}
@@ -554,12 +554,12 @@ void GameEffectBoost::Vehicle::InitBoostTrails(SeInstanceNode* node)
 		return;
 	}
 	NamedNodeSearch search;
-	const SeGraphVisitFn visit = GameEffectBoost_CollectNamedNodeVisitor;
+	const SeGraphVisitFn visit = AddToListByPartialName;
 	search.m_text = "engine_01";
 	TraverseDepthFirst(node->m_pFirstChild.Get(), visit, &search);
 	search.m_text = "engine_02";
 	TraverseDepthFirst(node->m_pFirstChild.Get(), visit, &search);
-	m_particles.Init(node, search.m_nodes);
+	m_particles.Initialise(node, search.m_nodes);
 }
 
 GameEffectBoost::GameEffectBoost() : m_pRacer(0), m_initialised(0), m_boosting(0), m_amount(0.0f), m_targetAmount(0.0f)

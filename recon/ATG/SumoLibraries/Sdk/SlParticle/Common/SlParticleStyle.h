@@ -19,7 +19,7 @@ public:
 	SlSimdMath::SlVector4 m_cameraOffset; // +0xC0
 	SeWeakPtr<SlRampVector4> m_pColourRamp; // +0xD0
 	SeWeakPtr<SlRampVector4> m_pScaleRamp; // +0xD8
-	SeWeakPtr<SeParticleStyleRenderParams> m_pRenderParams; // +0xE0
+	SeWeakPtr<SeParticleStyleUserData> m_pRenderParams; // +0xE0
 	SeWeakPtr<SlDefinitionParticleEmitter> m_pDeathEmitter; // +0xE8
 	int m_type; // +0xF0
 	unsigned int m_count; // +0xF4

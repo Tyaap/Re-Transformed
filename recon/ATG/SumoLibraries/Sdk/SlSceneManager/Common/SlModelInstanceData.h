@@ -13,9 +13,9 @@ enum SlModelVisibility
 	SlModelVisibility_Inside = 3
 };
 
-struct SlModelWorkInstance;
+struct SlModelInstanceData;
 
-struct __declspec(align(16)) SlModelWorkInstance
+struct __declspec(align(16)) SlModelInstanceData
 {
 	SlSimdMath::SlMatrix4 m_matrix; // +0x00 used for a part with no bone
 	SlSimdMath::SlMatrix4 m_poseBase; // +0x40 what the bones are relative to

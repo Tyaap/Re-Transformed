@@ -15,7 +15,7 @@
 
 int SlSceneEntity::IsVisibleIn(SlRenderContext& context) const
 {
-	const SlPvsData* const grid = g_SeVisibilityData;
+	const SlPvsData* const grid = SlModelLibrary::m_pActivePvs;
 	if (grid == 0)
 	{
 		return -1;

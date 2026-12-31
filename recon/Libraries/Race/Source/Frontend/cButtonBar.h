@@ -27,7 +27,7 @@ public:
 	void ReplaceText(unsigned char*, const unsigned char*, int, SlGamepad*, unsigned int, bool);  // 0x0073EEF0
 	void RemapTextObjButtons(unsigned int, char*, SlGamepad*, unsigned int, bool);  // 0x0073F0D0
 	void RemapTexureObjButton(unsigned int, char, SlGamepad*, unsigned int, bool);  // 0x0073F380
-	void RefreshButtonPrompts(unsigned int, unsigned int);  // 0x0073F4D0
+	void UpdateAfterPadChange(unsigned int, unsigned int);  // 0x0073F4D0
 	void UpdatePartyMemberGfx(bool);  // 0x0073F780
 	void TriggerOnOld();  // 0x00740090
 	void TriggerOff();  // 0x007404F0

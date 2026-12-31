@@ -184,7 +184,7 @@ void Race_GameTypeBase::Reset()
 }
 
 // the positions sorted by their key: falling, or rising with m_sortAscending
-int __cdecl RacePositionCompare(const void* a, const void* b)
+int __cdecl Sort_Race_Positions(const void* a, const void* b)
 {
 	if (static_cast<const RacePosition*>(a)->m_key < static_cast<const RacePosition*>(b)->m_key)
 	{
@@ -197,7 +197,7 @@ int __cdecl RacePositionCompare(const void* a, const void* b)
 	return 0;
 }
 
-int __cdecl RacePositionCompareRising(const void* a, const void* b)
+int __cdecl Reverse_Sort_Race_Positions(const void* a, const void* b)
 {
 	if (static_cast<const RacePosition*>(a)->m_key < static_cast<const RacePosition*>(b)->m_key)
 	{
@@ -214,7 +214,7 @@ void Race_GameTypeBase::UpdateCurrentPositions(RacePosition* positions)
 	{
 		return;
 	}
-	qsort(positions, static_cast<size_t>(numRacers), sizeof(RacePosition), m_sortAscending == 0 ? RacePositionCompare : RacePositionCompareRising);
+	qsort(positions, static_cast<size_t>(numRacers), sizeof(RacePosition), m_sortAscending == 0 ? Sort_Race_Positions : Reverse_Sort_Race_Positions);
 	for (int i = 0; i < numRacers; ++i)
 	{
 		const Racer* const racer = RaceHandler::GetCar(positions[i].m_racer);
@@ -574,11 +574,11 @@ int Race_GameTypeBase::GetWTEventId()
 
 int Race_GameTypeBase::GetWtEventDiff()
 {
-	return g_GameConfig.m_difficulty;
+	return GameManager::m_GameConfig.m_difficulty;
 }
 
 // the online check has an empty loop over the racers and nothing else
-void Race_GameTypeBase::OnFinalPositionsUpdated()
+void Race_GameTypeBase::UpdateResurrectionSticker()
 {
 	if (GetGameMode() == eGameMode_Online)
 	{
@@ -1104,7 +1104,7 @@ void Race_GameTypeBase::ProcessGameWonMessage(int, int)
 
 // The tutorial text on the HUD of every player (or of one) with a viewport who is not an AI or remote racer: the
 // old text is cleared, then the upper-cased new one is set. The scale is unused.
-void Race_GameTypeBase::ShowTutorialText(const char* text, float, int racerIndex)
+void Race_GameTypeBase::ShowTutorialMessageText(const char* text, float, int racerIndex)
 {
 	if (text == 0)
 	{
@@ -1204,12 +1204,12 @@ void Race_GameTypeBase::ExplodeRacer(Racer* racer)
 	props.m_surface = WeaponSurfaceTypes_Land;
 	props.m_launcher = 0;
 	props.m_direction = SlVec(g_SlVector4_YAxis);
-	RaceHandler::m_pWorld->m_pWeaponManager->LaunchEX(&props);
+	RaceHandler::m_pWorld->m_pWeaponManager->SendNetMessage_LaunchWeapon(&props);
 }
 
 // A folder under a track's root folder, by a path of tags or names each ended by a slash. The root
 // is shown on the way. None when a part of the path is not there.
-SePtr<SeInstanceNode> Race_GameTypeBase::FindTrackFolder(const char* trackName, const char* path)
+SePtr<SeInstanceNode> Race_GameTypeBase::GetSubFolderByTag(const char* trackName, const char* path)
 {
 	SePtr<SeInstanceNode> result;
 	SePtr<SeInstanceNode> folder = SePtr<SeGraphNode>(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(FnvHashString(trackName)));

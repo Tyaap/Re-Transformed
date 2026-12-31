@@ -4,11 +4,11 @@
 
 namespace SumoNet
 {
-class NetPeerListEntry
+class PeerInfo
 {
 public:
-	NetPeerListEntry();  // 0x004779E0
-	~NetPeerListEntry();
+	PeerInfo();  // 0x004779E0
+	~PeerInfo();
 
 	SumoNet::NetAddr m_address; // +0x0
 	SumoNet::NetId m_peerId; // +0x10

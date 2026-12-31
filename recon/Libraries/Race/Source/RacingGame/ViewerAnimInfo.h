@@ -3,9 +3,9 @@
 // animations, as pointers into the animation database's stream infos (AnimStateInfo.h).
 #include "Libraries/Race/Source/AnimStateInfo.h"
 
-struct AnimList
+struct ViewerAnimInfo
 {
-	AnimList() : m_count(0), m_entries(0) {}
+	ViewerAnimInfo() : m_count(0), m_entries(0) {}
 
 	int m_count;
 	AnimationControllerStreamInfo** m_entries;

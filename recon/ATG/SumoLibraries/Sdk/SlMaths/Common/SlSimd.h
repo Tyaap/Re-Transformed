@@ -24,7 +24,7 @@ namespace SlSimdMath { class SlSimdFloat; }
 namespace SlSimdMath { class SlVector4; }
 
 // The shared mask constants.
-extern SlSimdMath::SlMatrix4 g_SlMatrix4_Identity;  // 0x00BC13B0 (the shared identity)
+extern SlSimdMath::SlMatrix4 sSlMatrix4Identity;  // 0x00BC13B0 (the shared identity)
 extern __declspec(align(16)) unsigned int g_SlVector4_SignMask[4];  // 0x00BC1B30
 extern __m128i g_SlSimd_LaneMasks[4];  // 0x00EBEE90  all ones in the x, y, z, w lane
 
@@ -451,10 +451,10 @@ namespace SlSimdMath
 	// two locals started from the shared identity: its four rows loaded, then stored to each
 	inline void SetSharedIdentity(SlMatrix4& a, SlMatrix4& b)
 	{
-		const __m128 r0 = SlSimdMath::SlVec(g_SlMatrix4_Identity.row[0]).m;
-		const __m128 r1 = SlSimdMath::SlVec(g_SlMatrix4_Identity.row[1]).m;
-		const __m128 r2 = SlSimdMath::SlVec(g_SlMatrix4_Identity.row[2]).m;
-		const __m128 r3 = SlSimdMath::SlVec(g_SlMatrix4_Identity.row[3]).m;
+		const __m128 r0 = SlSimdMath::SlVec(sSlMatrix4Identity.row[0]).m;
+		const __m128 r1 = SlSimdMath::SlVec(sSlMatrix4Identity.row[1]).m;
+		const __m128 r2 = SlSimdMath::SlVec(sSlMatrix4Identity.row[2]).m;
+		const __m128 r3 = SlSimdMath::SlVec(sSlMatrix4Identity.row[3]).m;
 		_mm_store_ps(&a.row[0].X(), r0); _mm_store_ps(&a.row[1].X(), r1); _mm_store_ps(&a.row[2].X(), r2); _mm_store_ps(&a.row[3].X(), r3);
 		_mm_store_ps(&b.row[0].X(), r0); _mm_store_ps(&b.row[1].X(), r1); _mm_store_ps(&b.row[2].X(), r2); _mm_store_ps(&b.row[3].X(), r3);
 	}

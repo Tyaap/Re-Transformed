@@ -71,19 +71,19 @@ public:
 
 	virtual ~SeAttribute(); // 0x005022C0
 
-	SeAttribute* AddChildInternal(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510290
-	SeAttribute* AddChildValue(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510390
+	SeAttribute* RawAddChild(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510290
+	SeAttribute* RawNoneExpandAddChild(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510390
 	template <class T> SeAttribute* AddChildRuntimeAttribute(const SlStringT<char>& name, SeDataType type, const T& value) { const int size = SeDataType::GetDataTypeSize(type.m_uType & 0xFF); if (size != -1 && size != sizeof(T)) { return 0; } type.m_uType |= kAttributeFlag_Stored; SeAttribute* const attribute = AddChild(name, type, 0, 1, -1, -1, 0); attribute->m_elementSize = sizeof(T); attribute->m_pDefaultValue = new (16) T(value); return attribute; }  // an array attribute of one element with its default
 
 	void AddEnumValue(const char*, int);  // 0x004525D0
 	void ClearEnumValues();  // 0x004F07D0
-	SeAttribute* FindChildByHash(unsigned int, SeAttribute*);  // 0x00500CD0
+	SeAttribute* FindAttributeName(unsigned int, SeAttribute*);  // 0x00500CD0
 	SeAttribute();  // 0x005020E0
-	void Setup(SlStringT<char>, SeDataType, void*, int);  // 0x0050FAB0
+	void Set(SlStringT<char>, SeDataType, void*, int);  // 0x0050FAB0
 	void SetAttributePointer(SeNodeBase*);  // 0x0050FC10
 	SeAttribute* AddChild(const SlStringT<char>&, SeDataType, void*, int, int, unsigned int, SeMessageBase*);  // 0x00510400
 	SeAttribute* AddChildRuntimeAttribute(const SlStringT<char>&, SeDataType);  // 0x005108F0
-	void CollectStoredAttributes(Se_TPointerArray<SeAttribute>*);  // 0x00510940
+	void FindAllRuntimeAttributes(Se_TPointerArray<SeAttribute>*);  // 0x00510940
 	void AddPickerType(const SlStringT<char>&);  // 0x00515F90
 	void CopyEnumValues(const SeAttribute*);  // 0x00544960
 	void SetSteps(float smallStep, float largeStep, float minValue, float maxValue) { m_type.m_fStep = smallStep; m_type.m_fScale = largeStep; m_type.m_fMin = minValue; m_type.m_fMax = maxValue; }  // Guessed: the name.

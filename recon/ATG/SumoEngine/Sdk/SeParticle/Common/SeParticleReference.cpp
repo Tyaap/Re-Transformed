@@ -98,7 +98,7 @@ void SeInstanceParticleReferenceNode::OnRemoveFromSceneManagerTask(SlRenderConte
 
 // The reference draws the particle system its definition names: its task takes that system task's
 // sphere (or none, when the node has no definition or system) and the given matrix.
-void SeInstanceParticleReferenceNode::UpdateEntity(SlRenderContext&, const SlSimdMath::SlMatrix4* matrix)
+void SeInstanceParticleReferenceNode::SetTaskCullSphere(SlRenderContext&, const SlSimdMath::SlMatrix4* matrix)
 {
 	static const __m128 noSphere = { 0.0f, 0.0f, 0.0f, 0.0f };
 	__m128 sphere = noSphere;
@@ -126,7 +126,7 @@ void SeInstanceParticleReferenceNode::UpdateEntity(SlRenderContext&, const SlSim
 	task->UpdateCullSphere();
 }
 
-int SeInstanceParticleReferenceNode::GetLayer() const
+int SeInstanceParticleReferenceNode::GetDrawOrderOffset() const
 {
 	int layer;
 	const SeInstanceParticleSystemNode* system = 0;
@@ -193,15 +193,15 @@ void SeInstanceParticleReferenceNode::OnAddToSceneManagerTask(SlRenderContext& c
 		return;
 	}
 	task->m_pNode = this;
-	UpdateEntity(context, static_cast<const SlSimdMath::SlMatrix4*>(matrix));
+	SetTaskCullSphere(context, static_cast<const SlSimdMath::SlMatrix4*>(matrix));
 	SeWindowManager::ms_pSceneManager->AddEntity(m_sceneTask);
 }
 
 // a system drawn in world space (definition flag 0x40) keeps its reference out of the normal pass
-void SeInstanceParticleReferenceNode::OnUpdateTask(SlRenderContext& context, void* data)
+void SeInstanceParticleReferenceNode::OnUpdateForSceneManagerTask(SlRenderContext& context, void* data)
 {
 	const SlSimdMath::SlMatrix4* const matrix = static_cast<const SlSimdMath::SlMatrix4*>(data);
-	UpdateEntity(context, matrix);
+	SetTaskCullSphere(context, matrix);
 	m_sceneTask->m_passFlags = SlScenePass_Translucent;
 	if (GetDefinitionPtr() == 0)
 	{
@@ -324,7 +324,7 @@ namespace
 
 	void SeParticleReference_SendInterpolatedWorld(void* key, const float* world, void*)
 	{
-		SlRenderer::AddRenderTask(static_cast<SeInstanceParticleReferenceNode*>(key), &SeInstanceParticleReferenceNode::OnUpdateTask,
+		SlRenderer::AddRenderTask(static_cast<SeInstanceParticleReferenceNode*>(key), &SeInstanceParticleReferenceNode::OnUpdateForSceneManagerTask,
 			world, 16 * sizeof(float));
 		++SeTickRate::g_statBlendSends;
 		++SeTickRate::g_statReferenceBlends;
@@ -356,7 +356,7 @@ void SeInstanceParticleReferenceNode::OnUpdate()
 	SeInstanceParticleSystemNode* const system = static_cast<SeInstanceParticleSystemNode*>(static_cast<SeDefinitionParticleReferenceNode*>(m_pDefinition.Get())->m_referenceSystem.Get());
 	if (system != 0 && system->m_pSystem != 0 && system->m_pSystem->m_bActive != 0)
 	{
-		SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnUpdateTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnUpdateForSceneManagerTask, 0, 0);
 	}
 }
 
@@ -378,7 +378,7 @@ void SeInstanceParticleReferenceNode::OnUpdatedWorldMatrix()
 	// not in the original: under the tick loop the display frame sends it (InterpolateRenderFrame)
 	if (SeTickRate::g_tickLoop == 0)
 	{
-		SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnUpdateTask, &m_world, sizeof(m_world));
+		SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnUpdateForSceneManagerTask, &m_world, sizeof(m_world));
 	}
 	g_SeParticleReference_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick, SeTickRate::g_tickLoop);
 }
@@ -422,7 +422,7 @@ void SeInstanceParticleReferenceNode::OnSceneManager_Task(SlRenderContext& conte
 		{
 			continue;
 		}
-		if (container->m_buffers[g_SlParticle_BufferIndex.Get() ^ 1].m_streams[0] == 0 || container->m_buffers[g_SlParticle_BufferIndex.Get() ^ 1].m_count == 0)
+		if (container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1].m_streams[0] == 0 || container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1].m_count == 0)
 		{
 			continue;
 		}
@@ -447,7 +447,7 @@ void SeInstanceParticleReferenceNode::OnSceneManager_Task(SlRenderContext& conte
 			continue;
 		}
 		SlParticleStyle* const style = container->m_pStyle;
-		SeParticleStyleRenderParams* const renderParams = style->m_pRenderParams;
+		SeParticleStyleUserData* const renderParams = style->m_pRenderParams;
 		if (renderParams == 0)
 		{
 			continue;

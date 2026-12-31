@@ -98,4 +98,5 @@ public:
 	Water13CircularSplash::Definition m_definition; // +0x160
 	float m_frequency; // +0x17C
 	float m_clock; // +0x180
+	static float sm_fOldAmplitudeRate;  // 0x00B65F34
 };

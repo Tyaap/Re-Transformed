@@ -24,7 +24,7 @@ int g_SlScene_GiState;  // 0x00BC6994
 SlAllocator::HeapAllocator g_SlScene_TempAllocator;  // 0x00BC6988
 
 // The scene manager's defaults: room for 0x2000 entities, a 0x1000 sort list.
-SlSceneManagerSettings::SlSceneManagerSettings()
+SlSceneManagerInitParams::SlSceneManagerInitParams()
 {
 	m_maxEntities = 8192;
 	m_sortListSize = 4096;
@@ -128,7 +128,7 @@ void SlSceneManager::Process(SlRenderContext& context, void* tasks)
 
 // The window hands over its lights for the frame (the first argument is not used): both arrays are
 // copied whole, each with its count.
-void SlSceneManager::SetLights(void*, unsigned int type1Count, const SlSceneRef<SlSceneLight>* type1Lights, unsigned int count, const SlSceneRef<SlSceneLight>* lights)
+void SlSceneManager::SetViewLights(void*, unsigned int type1Count, const SlSceneRef<SlSceneLight>* type1Lights, unsigned int count, const SlSceneRef<SlSceneLight>* lights)
 {
 	for (int i = 0; i < 8; ++i)
 	{
@@ -154,7 +154,7 @@ void SlSceneManager::Shutdown()
 }
 
 // The sphere tree, the sort list and the entity table are made here; the render thread's Init does the rest.
-void SlSceneManager::Init(const SlSceneManagerSettings& settings)
+void SlSceneManager::Init(const SlSceneManagerInitParams& settings)
 {
 	void* memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneSphereTreeFactory), 16);
 	m_pSphereTreeFactory = new (memory) SlSceneSphereTreeFactory();
@@ -203,10 +203,10 @@ void SlSceneManager::AddLight(const SlSceneRef<SlSceneLight>& light)
 void SlSceneManager::Init(SlRenderContext& context, void*)
 {
 	m_vertexDeclaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = m_vertexDeclaration->SetNumElements(context, 2);
+	SlVertexAttribute* const elements = m_vertexDeclaration->Open(context, 2);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
 	elements[1].Set(0, 12, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);
-	m_vertexDeclaration->Create(context);
+	m_vertexDeclaration->Close(context);
 	m_platform.InitShaders(context);
 	SlSceneThreading::GetInstance().Init(context);
 }
@@ -256,7 +256,7 @@ void SlSceneManager::RemoveLight(const SlSceneRef<SlSceneLight>& light)
 // A new scene manager: the cull matrix is the identity, no sphere tree, sort list, entities or
 // lights yet (Init makes them).
 SlSceneManager::SlSceneManager()
-	: m_cullMatrix(g_SlMatrix4_Identity),
+	: m_cullMatrix(sSlMatrix4Identity),
 	m_pSphereTreeFactory(0),
 	m_renderCount(0),
 	m_type1LightCount(0),

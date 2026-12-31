@@ -20,7 +20,7 @@ T* SeCreateNode()
 		node->OnCreate();
 		node->OnCreateObjects();
 		node->RegisterNode();
-		node->RegisterWithOwner();
+		node->RegisterWithOwnerResource();
 		if ((node->m_nodeFlags & SeNodeBaseFlag_InGraph) != 0)
 		{
 			SeSceneGraphCache_v2::DirtyWorldTransform(node);
@@ -41,7 +41,7 @@ T* SeCreateNode(void* owner, const char* name)
 		node->OnCreate();
 		node->OnCreateObjects();
 		node->RegisterNode();
-		node->RegisterWithOwner();
+		node->RegisterWithOwnerResource();
 		if ((node->m_nodeFlags & SeNodeBaseFlag_InGraph) != 0)
 		{
 			SeSceneGraphCache_v2::DirtyWorldTransform(node);
@@ -62,7 +62,7 @@ T* SeCreateNode(void* owner, const char* name, unsigned int stamp)
 		node->OnCreate();
 		node->OnCreateObjects();
 		node->RegisterNode();
-		node->RegisterWithOwner();
+		node->RegisterWithOwnerResource();
 		if ((node->m_nodeFlags & SeNodeBaseFlag_InGraph) != 0)
 		{
 			SeSceneGraphCache_v2::DirtyWorldTransform(node);

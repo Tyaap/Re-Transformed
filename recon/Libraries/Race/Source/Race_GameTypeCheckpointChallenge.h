@@ -27,15 +27,15 @@ public:
 	void PlayerAddScore(unsigned int, int);  // 0x0076CCF0
 	void ResetScores();  // 0x0076CD40
 	void GenerateQuestion(SeInstanceTransformNode*);  // 0x0076D110
-	void HideItems();  // 0x0076D200
+	void ResetQuestion();  // 0x0076D200
 	void SetAnswer(int, int);  // 0x0076D380
 	Race_GameTypeCheckpointChallenge();  // 0x0076D680
-	void CreateAnswerItem(unsigned int, SeDefinitionNode*, const SlSimdMath::SlMatrix4&, int);  // 0x0076D750
-	void CreateAnswerItems(SeInstanceTransformNode*);  // 0x0076D9E0
+	void SetupAnswer(unsigned int, SeDefinitionNode*, const SlSimdMath::SlMatrix4&, int);  // 0x0076D750
+	void GenerateAnswers(SeInstanceTransformNode*);  // 0x0076D9E0
 	void SetQuestion(int, int);  // 0x0076DAE0
 
 	char m_started; // +0x120
-	CheckpointChallengeItem m_items[8]; // +0x130
+	CheckpointChallenge_Gate m_items[8]; // +0x130
 	CheckpointChallengePlayer m_players[8]; // +0x430
 	float m_clock; // +0x510
 	char m_nodesEnabled; // +0x514

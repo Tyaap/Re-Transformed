@@ -49,7 +49,7 @@ void SeWindowLetterboxWindowTask::Render(SlRenderContext& context)
 	}
 	const SlTexture* const mainWindow = SeWindowManager::ms_pSE_RTTI_SINGLETON->m_pFrameTarget.Get();
 	const unsigned int height = mainWindow != 0 ? mainWindow->m_height : 720;
-	const float scale = static_cast<float>(height) / g_MouseRangeY;
+	const float scale = static_cast<float>(height) / SeWindowManager::ms_vcDimensions[1];
 	const SlViewport& current = *SlRenderer::GetCurrentViewport(context);
 	SlViewport bar = current;
 	const unsigned short top = static_cast<unsigned short>(scale * m_top);
@@ -75,7 +75,7 @@ void SeWindowLetterboxWindowTask::Render(SlRenderContext& context)
 	SlRenderer::PopViewport(context);
 }
 
-void SeWindowLetterboxWindowTask::CreatePrimitive_Task(SlRenderContext& context, void*)
+void SeWindowLetterboxWindowTask::Init_Task(SlRenderContext& context, void*)
 {
 	float edge = 2.0f / m_innerHeight + (1.0f - m_innerHeight / m_height);
 	SlResPtr<SlVertexDeclaration> declaration;
@@ -87,7 +87,7 @@ void SeWindowLetterboxWindowTask::CreatePrimitive_Task(SlRenderContext& context,
 	SlResPtr<SlIndexStream> indices = SlIndexStream_Create();
 	SlIndexStream* const indexStream = indices.Get();
 	indexStream->Create(context, &indexParams);
-	SlIndexStreamLockResult indexLock;
+	SlIndexLock indexLock;
 	indexLock.indexSize = indexStream->m_indexSize;
 	indexStream->m_platform.Lock(context, 0, 0, &indexLock);
 	unsigned short* const index = static_cast<unsigned short*>(indexLock.data);
@@ -106,12 +106,12 @@ void SeWindowLetterboxWindowTask::CreatePrimitive_Task(SlRenderContext& context,
 	indexStream->m_platform.Unlock(context);
 	SlVertexStreamCreationParams vertexParams;
 	vertexParams.vertexCount = 8;
-	vertexParams.stride = declaration->GetStreamStride(0);
+	vertexParams.stride = declaration->GetStride(0);
 	vertexParams.dynamic = 0;
 	SlResPtr<SlVertexStream> vertices = SlVertexStream_Create();
 	SlVertexStream* const vertexStream = vertices.Get();
 	vertexStream->Create(context, &vertexParams);
-	SlVertexStreamLockResult vertexLock;
+	SlVertexLock vertexLock;
 	vertexLock.stride = vertexStream->m_stride;
 	vertexStream->m_platform.Lock(context, 0, 0, &vertexLock);
 	const SlColourfRGBA colour = SlColourStatic<SlColourfRGBA>::BLACK;
@@ -189,7 +189,7 @@ void SeWindowLetterboxWindowTask::CreatePrimitive_Task(SlRenderContext& context,
 	m_primitive = primitive;
 }
 
-void SeWindowLetterboxWindowTask::QueueCreatePrimitive()
+void SeWindowLetterboxWindowTask::Init()
 {
-	SlRenderer::AddRenderTask(this, &SeWindowLetterboxWindowTask::CreatePrimitive_Task, 0, 0);
+	SlRenderer::AddRenderTask(this, &SeWindowLetterboxWindowTask::Init_Task, 0, 0);
 }

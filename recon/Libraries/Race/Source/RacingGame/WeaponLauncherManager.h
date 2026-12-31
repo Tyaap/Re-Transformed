@@ -18,11 +18,11 @@ namespace SlSimdMath { class SlVector4; }
 class WeaponLauncherManager
 {
 public:
-	void CreateLaunchers();  // 0x006FB290
+	void CreateManager();  // 0x006FB290
 	void UpdateRemoteLauncher(Racer*);  // 0x006F8E40
 	void DestroyAll();  // 0x006F91D0
 	~WeaponLauncherManager();  // 0x006F9220
-	SlSimdMath::SlVector4 GetLauncherDirection(int, Racer*, int);  // 0x006F92B0
+	SlSimdMath::SlVector4 GetDirection(int, Racer*, int);  // 0x006F92B0
 	void UpdateMultiShot(WeaponLaunchProperties*);  // 0x006F9350
 	void UpdateLauncher(Racer*, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006F93D0
 	void UpdateInventory(WeaponLaunchProperties*);  // 0x006F9470
@@ -103,6 +103,7 @@ public:
 	float m_heldTime; // +0x3AC
 	int m_launcherId; // +0x3B0
 	int m_pendingLaunch; // +0x3B4
+	static int ms_launcherGroupID;  // 0x00BD0C48
 };
 
 class WeaponLauncher_1stPlaceAttack : public WeaponLauncherBase

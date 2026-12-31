@@ -83,7 +83,23 @@ namespace
 RingRaceSetup Race_GameTypeRingRace::m_Setup = { 10.0f, 50, 5, 15.0f };  // 0x00B89CF8
 
 static const char* SetupSpreadsheetRR = "GameData\\RingRace_Tuning.dat"; // 0x00B89D50
-extern const char* g_RingRace_SoundBank = "RingRace.bnk";  // 0x00B89D54
+const char* RingRaceSounds = "RingRace.bnk";  // 0x00B89D54
+
+// the qsort callback of the checkpoints: along the track
+static int __cdecl SortRingsByDist(const void* a, const void* b)  // 0x006EFEB0 folded with SortDistances on PC
+{
+	const RingRace_Ring* const first = static_cast<const RingRace_Ring*>(a);
+	const RingRace_Ring* const second = static_cast<const RingRace_Ring*>(b);
+	if (first->m_trackDist > second->m_trackDist)
+	{
+		return 1;
+	}
+	if (first->m_trackDist < second->m_trackDist)
+	{
+		return -1;
+	}
+	return 0;
+}
 
 void Race_GameTypeRingRace::PopulateSetup(ExcelData* data, const char* sheet, unsigned int index)
 {
@@ -198,7 +214,7 @@ void Race_GameTypeRingRace::UpdateGameOverCheck()
 
 unsigned int Race_GameTypeRingRace::Succeeded(int racerIndex)
 {
-	if (g_GameConfig.m_allEventsSucceed != 0)
+	if (GameManager::m_GameConfig.m_allEventsSucceed != 0)
 	{
 		return 1;
 	}
@@ -322,7 +338,7 @@ void Race_GameTypeRingRace::AddRing(int index, float distance, NavRacingLineLoca
 void Race_GameTypeRingRace::StartSetupLoad()
 {
 	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheetRR));
-	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_RingRace_SoundBank), eResourceType_SoundBank, false);
+	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(RingRaceSounds), eResourceType_SoundBank, false);
 }
 
 // SetupLoadInit reads the tuning sheet the front end asks for (else the world tour event's sheet,
@@ -336,7 +352,7 @@ void Race_GameTypeRingRace::SetupLoadInit()
 		return;
 	}
 	excel.Load(data);
-	const int difficulty = g_GameConfig.m_difficulty;
+	const int difficulty = GameManager::m_GameConfig.m_difficulty;
 	const char* sheet = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTuningSheet();
 	if (sheet == 0)
 	{
@@ -355,7 +371,7 @@ void Race_GameTypeRingRace::RingTest(int racerIndex)
 {
 	Racer* const racer = RaceHandler::GetCar(racerIndex);
 	const int heading = m_nextRing[racerIndex];
-	const RingRaceRing& ring = m_pRings[heading];
+	const RingRace_Ring& ring = m_pRings[heading];
 	if (racer->IsUnderAiControl())
 	{
 		return;
@@ -452,11 +468,11 @@ void Race_GameTypeRingRace::OnNetMessage_RaceModeEvent(int racerIndex, int event
 	Race_GameTypeBase::OnNetMessage_RaceModeEvent(racerIndex, event, value, extra);
 }
 
-// AddRingsBetween: the rings between two placed ones spread evenly over the track distance between them (past the start
+// CreateRings: the rings between two placed ones spread evenly over the track distance between them (past the start
 // line when the second lies behind the first: plus the start line location's line length, for the first car's vehicle
 // mode). Reset: the base reset, the race flags cleared (with one set), every ring node hidden (flag 1 off) and each
 // player's progress cleared and timer set to the initial time.
-void Race_GameTypeRingRace::AddRingsBetween(int first, int last)
+void Race_GameTypeRingRace::CreateRings(int first, int last)
 {
 	const float from = m_pRings[first].m_trackDist;
 	float to = m_pRings[last].m_trackDist;
@@ -949,15 +965,15 @@ void Race_GameTypeRingRace::SetupRings()
 		}
 		m_numRings += m_numCheckpoints + 2;
 		#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it
-		m_pRings = new RingRaceRing[m_numRings];
+		m_pRings = new RingRace_Ring[m_numRings];
 
-		RingRaceRing* const checkpoints = static_cast<RingRaceRing*>(_alloca(m_numCheckpoints * sizeof(RingRaceRing)));
+		RingRace_Ring* const checkpoints = static_cast<RingRace_Ring*>(_alloca(m_numCheckpoints * sizeof(RingRace_Ring)));
 		for (int i = 0; i < m_numCheckpoints; ++i)
 		{
 			tracker.UpdatePosition(static_cast<SeInstanceTransformNode*>(checkpointNodes[i])->m_world.row[3], 0);
 			checkpoints[i].m_trackDist = tracker.GetTrackDist();
 		}
-		qsort(checkpoints, m_numCheckpoints, sizeof(RingRaceRing), CompareDistance);
+		qsort(checkpoints, m_numCheckpoints, sizeof(RingRace_Ring), SortRingsByDist);
 		int ring = 0;
 		for (int i = 0; i < m_numCheckpoints; ++i)
 		{
@@ -972,7 +988,7 @@ void Race_GameTypeRingRace::SetupRings()
 		{
 			if (m_pRings[i].m_trackDist != 0.0f)
 			{
-				AddRingsBetween(placed, i);
+				CreateRings(placed, i);
 				placed = i;
 			}
 		}

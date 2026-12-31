@@ -24,8 +24,8 @@ public:
 	DynamicGameLoader();
 };
 
-void GameDataLoader_RemovePending(DynamicGameLoader* loader);  // 0x0072D080
-inline DynamicGameLoader::~DynamicGameLoader() { GameDataLoader_RemovePending(this); };  // 0x006EFC80
+void GameDataLoader_RemoveDynamicLoaderObj(DynamicGameLoader* loader);  // 0x0072D080
+inline DynamicGameLoader::~DynamicGameLoader() { GameDataLoader_RemoveDynamicLoaderObj(this); };  // 0x006EFC80
 
 class WaterAmbienceManager;
 
@@ -78,7 +78,7 @@ public:
 		kRestart_Start = 4
 	};
 
-	// the swoosh kinds (SwooshKindFromHash), named from the HASH_AudioSwoosh_ trigger names; Guessed: the type name
+	// the swoosh kinds (GetSwooshEvent), named from the HASH_AudioSwoosh_ trigger names; Guessed: the type name
 	enum SwooshKind
 	{
 		kSwoosh_SmallObjectPan,
@@ -98,9 +98,9 @@ public:
 	unsigned int GetCtrlrMaskFromRacer(Racer* racer, int soundCategory);  // 0x005C3580
 	unsigned int GetAudioCtrlrMaskFromControllerTypeAndSoundCat(EControlTypes control, int soundCategory);  // 0x005C3580
 	void UpdatePlayStartLineBlips(float);  // 0x0068CB30 (empty; called by GameState_ShowGrid::OnUpdate)
-	int IsInListenerView(const SlSimdMath::SlVector4& point);  // 0x006F40A0
+	int InsideFrustum(const SlSimdMath::SlVector4& point);  // 0x006F40A0
 	void AddTaggedSoundsToDoppler();  // 0x006F41C0
-	int SetupAutoAudioNode(AutoGenType, SePtr<SeInstanceNode>, SeAudio_Wwise_Event_InstanceNode*);  // 0x006F5070
+	int AudioNodeCreationHelper(AutoGenType, SePtr<SeInstanceNode>, SeAudio_Wwise_Event_InstanceNode*);  // 0x006F5070
 	OutputRouting GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlTypes control, int soundCategory);
 	int GetLiquidSwitch();  // 0x006F01D0
 	static float sfMaxIntroTime;  // 0x00B6ACC4
@@ -125,7 +125,7 @@ public:
 	void SetUpEngineKillSwitches();  // 0x006F0090
 	void AddAnnouncerEvent(unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, OutputRouting, const char*);  // 0x006F00F0
 	int GetEventId(int, int, unsigned int);  // 0x006F0240
-	int SwooshKindFromHash(unsigned int);  // 0x006F0290
+	int GetSwooshEvent(unsigned int);  // 0x006F0290
 	static void PlayVolumeTestSound(unsigned int, bool);  // 0x006F0320
 	void QuitFromRace();  // 0x006F0570
 	unsigned int Play2DSound(const SlStringT<char>&, unsigned int, unsigned int);  // 0x006F0650
@@ -140,7 +140,7 @@ public:
 	void UpdateAmbienceChanges();  // 0x006F1240
 	void PlaySingleStartLineBlip();  // 0x006F1370
 	void AddAudienceEvent(SlStringT<char>, unsigned char, unsigned int, bool);  // 0x006F14C0
-	void ReleaseRacerSounds();  // 0x006F1680
+	void CleanWeaponAudioPool();  // 0x006F1680
 	SeAudio_Wwise_ParamControl_InstanceNode* CreateWeaponAudio(WeaponObject*);  // 0x006F17D0
 	void ResetWeaponAudioPool();  // 0x006F1800
 	void Reset(unsigned int);  // 0x006F18A0
@@ -163,10 +163,10 @@ public:
 	GameAudioManager();  // 0x006F3840
 	void Update(float);  // 0x006F3D80
 	void AnimationCallback(Racer*, GenHashTable_AnimationHashes, GenHashTable_AnimationHashes, unsigned int);  // 0x006F4340
-	void CreateAudioInstances();  // 0x006F44E0
+	void CreateWeaponAudioPool();  // 0x006F44E0
 	void MoveSwooshTriggers(float);  // 0x006F4710
 	void RegisterHumanRacerCallbacks();  // 0x006F5240
-	void UnregisterHumanRacerCallbacks();  // 0x006F52A0
+	void UnRegisterHumanRacerCallbacks();  // 0x006F52A0
 	void SetUpGameWorld(bool);  // 0x006F57A0
 	void AutoCreateAudioNodes(const char*, const char*, unsigned int, kTriggerType, SeManagerBase*, const SE_RTTI&, AutoGenType, unsigned int);  // 0x006F57F0
 	void AutoPlaceNodesForLevel();  // 0x006F5B60
@@ -216,7 +216,7 @@ public:
 	int m_restartTimer; // +0x4FC
 	int m_listenerState; // +0x500
 	int m_listenerTimer; // +0x504
+	static int m_AudioId;  // 0x00B6ACCC
 };
 
 void SetSoundEffectsVolume(float volume);  // 0x006F05B0
-int __cdecl CompareDistance(const void* a, const void* b);  // 0x006EFEB0

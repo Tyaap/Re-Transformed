@@ -80,7 +80,7 @@ int Race_GameTypeCheckpointChallenge::EnableGameNodes(unsigned int enable)
 // the mode resets and the items go.
 Race_GameTypeCheckpointChallenge::~Race_GameTypeCheckpointChallenge()
 {
-	CheckpointChallengeItem* item = m_items;
+	CheckpointChallenge_Gate* item = m_items;
 	int count = 8;
 	do
 	{
@@ -208,7 +208,7 @@ void Race_GameTypeCheckpointChallenge::Reset()
 	m_started = 0;
 	for (int i = 0; i < 8; ++i)
 	{
-		CheckpointChallengeItem& item = m_items[i];
+		CheckpointChallenge_Gate& item = m_items[i];
 		item.m_pNode = 0;
 		item.m_pTrigger = 0;
 		item.m_flags = 0;
@@ -240,11 +240,11 @@ void Race_GameTypeCheckpointChallenge::GenerateQuestion(SeInstanceTransformNode*
 }
 
 // The items shown so far leave the scene.
-void Race_GameTypeCheckpointChallenge::HideItems()
+void Race_GameTypeCheckpointChallenge::ResetQuestion()
 {
 	for (int i = 0; i < 8; ++i)
 	{
-		CheckpointChallengeItem& item = m_items[i];
+		CheckpointChallenge_Gate& item = m_items[i];
 		if (item.m_shown != 0 && item.m_pNode.Get() != 0)
 		{
 			item.m_pNode.Get()->RemoveFromGraph(1);
@@ -287,7 +287,7 @@ void Race_GameTypeCheckpointChallenge::SetAnswer(int racer, int gateUid)
 }
 
 // An item starts with no cube, no trigger and not active.
-CheckpointChallengeItem::CheckpointChallengeItem()
+CheckpointChallenge_Gate::CheckpointChallenge_Gate()
 {
 	m_pNode = 0;
 	m_pTrigger = 0;
@@ -295,7 +295,7 @@ CheckpointChallengeItem::CheckpointChallengeItem()
 }
 
 // The item's transform, also its cube's local matrix.
-void CheckpointChallengeItem::SetTransform(const SlSimdMath::SlMatrix4& matrix)
+void CheckpointChallenge_Gate::SetObjectMatrix(const SlSimdMath::SlMatrix4& matrix)
 {
 	SlSimdMath::CopyMatrix(m_transform, matrix);
 	SeInstanceTransformNode* const node = m_pNode.Get();
@@ -305,7 +305,7 @@ void CheckpointChallengeItem::SetTransform(const SlSimdMath::SlMatrix4& matrix)
 }
 
 // The item's trigger volume, under its cube: the volume's message and answer index.
-TriggerPhantomInstanceNode* CheckpointChallengeItem::CreateTrigger(unsigned int index, unsigned int definition,
+TriggerPhantomInstanceNode* CheckpointChallenge_Gate::AddCollisionNode(unsigned int index, unsigned int definition,
 	unsigned int message, int numActivations)
 {
 	SeDefinitionNode* const found = TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->FindDefinition(definition).Get();
@@ -336,11 +336,11 @@ Race_GameTypeCheckpointChallenge::Race_GameTypeCheckpointChallenge()
 
 // One answer's cube: beside the gate (alternately left and right, four units per step), dropped
 // on to whatever is below it, with its trigger volume.
-void Race_GameTypeCheckpointChallenge::CreateAnswerItem(unsigned int index, SeDefinitionNode* definition,
+void Race_GameTypeCheckpointChallenge::SetupAnswer(unsigned int index, SeDefinitionNode* definition,
 	const SlSimdMath::SlMatrix4& gate, int)
 {
 	using namespace SlSimdMath;
-	CheckpointChallengeItem& item = m_items[index];
+	CheckpointChallenge_Gate& item = m_items[index];
 	item.m_pNode = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(
 		definition->Instance(0, RaceHandler::m_pTrack->m_pRoot.Get(), 0).Get()));
 	if (item.m_pNode.Get() == 0)
@@ -373,16 +373,16 @@ void Race_GameTypeCheckpointChallenge::CreateAnswerItem(unsigned int index, SeDe
 		transform.row[3] = position;
 	}
 	world.Remove(&ray);
-	item.SetTransform(transform);
+	item.SetObjectMatrix(transform);
 	if (item.m_pNode.Get() != 0)
 	{
-		item.CreateTrigger(index, CheckpointChallenge_HashName("CheckpointChallenge_Collision_Answer", kFnvOffsetBasis),
+		item.AddCollisionNode(index, CheckpointChallenge_HashName("CheckpointChallenge_Collision_Answer", kFnvOffsetBasis),
 			HASH_Checkpoint, 1);
 	}
 }
 
 // The three answers' cubes around a gate.
-void Race_GameTypeCheckpointChallenge::CreateAnswerItems(SeInstanceTransformNode* gate)
+void Race_GameTypeCheckpointChallenge::GenerateAnswers(SeInstanceTransformNode* gate)
 {
 	const char* const kCube = "assets/default/track_furniture/scenes/primcube_entity.mb:se_entity_root_primcube.model";
 	const SlSimdMath::SlMatrix4& world = gate->m_world;
@@ -391,9 +391,9 @@ void Race_GameTypeCheckpointChallenge::CreateAnswerItems(SeInstanceTransformNode
 	SeDefinitionNode* const third = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(kCube).Get();
 	if (first != 0 && second != 0 && third != 0)
 	{
-		CreateAnswerItem(0, first, world, m_answers[0]);
-		CreateAnswerItem(1, second, world, m_answers[1]);
-		CreateAnswerItem(2, third, world, m_answers[2]);
+		SetupAnswer(0, first, world, m_answers[0]);
+		SetupAnswer(1, second, world, m_answers[1]);
+		SetupAnswer(2, third, world, m_answers[2]);
 	}
 }
 
@@ -413,9 +413,9 @@ void Race_GameTypeCheckpointChallenge::SetQuestion(int, int gateUid)
 		return;
 	}
 	const SePtr<SeInstanceTransformNode> held(target);
-	HideItems();
+	ResetQuestion();
 	GenerateQuestion(target);
-	CreateAnswerItems(target);
+	GenerateAnswers(target);
 }
 
 // 0x0077AE30

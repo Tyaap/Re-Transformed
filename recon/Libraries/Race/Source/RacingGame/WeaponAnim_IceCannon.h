@@ -15,7 +15,7 @@ public:
 	void EndNonHoming(GameEffectAnimation*);  // 0x008AC670
 	void UpdateAnimTransform(GameEffectAnimation*, WeaponObject*, const SlSimdMath::SlMatrix4&);  // 0x008AC6F0
 	WeaponAnim_IceCannon();  // 0x008AC8D0
-	void SetupTrail(SeInstanceTransformNode*, const char*, const char*, SePtr<SeInstanceNodeVapourTrail>&, float);  // 0x008AC930
+	void SetupVapourTrail(SeInstanceTransformNode*, const char*, const char*, SePtr<SeInstanceNodeVapourTrail>&, float);  // 0x008AC930
 	GameEffectAnimation* CreateAnimEffect(WeaponObject*, unsigned int);  // 0x008ACB20
 
 	GameEffectParticleSystem* m_pParticles; // +0x0

@@ -37,12 +37,12 @@ DC_PLAIN_CLASS(SlModelCullSphere)
 DC_PLAIN_CLASS(SlResourceMeshCell)
 DC_PLAIN_CLASS(SlResourceMeshCompactNode)
 DC_PLAIN_CLASS(SlResourceMeshNode)
-DC_PLAIN_CLASS(SlResourceMeshTriangle)
+DC_PLAIN_CLASS(SlResourceMeshDataSingleTriangleFloat)
 DC_PLAIN_CLASS(SlResourceMeshWord)
 DC_PLAIN_CLASS(SlConstantRegisterRange)
 DC_PLAIN_CLASS(SlConstantRegisterTable)
 DC_PLAIN_CLASS(SlRenderState)
-DC_PLAIN_CLASS(SlVertexElement)
+DC_PLAIN_CLASS(SlVertexAttribute)
 DC_PLAIN_CLASS(SlDdsFile)
 DC_PLAIN_CLASS(SlSkeletonData)
 
@@ -77,7 +77,7 @@ DC_END(0x88)
 namespace
 {
 	// a node's children have the layout that is not complete before it
-	const DataConvert::Layout* SelectQuadNode(unsigned int quad);
+	const DataConvert::SetupPointerTable* SelectQuadNode(unsigned int quad);
 }
 
 DC_BEGIN(Water13SimulationQuadNode)
@@ -89,7 +89,7 @@ DC_END(0x30)
 
 namespace
 {
-	const DataConvert::Layout* SelectQuadNode(unsigned int)
+	const DataConvert::SetupPointerTable* SelectQuadNode(unsigned int)
 	{
 		return &DataConvert::LayoutOf<Water13SimulationQuadNode>::kLayout;
 	}
@@ -231,7 +231,7 @@ namespace
 template <> struct DataConvert::LayoutOf<ModelWorkAreaByte>
 {
 	static constexpr DataConvert::Member kMembers[] = { DataConvert::MakePlain<char, 0x0, 0>() };
-	static constexpr DataConvert::Layout kLayout = { "ModelWorkAreaByte", 1, SlModel::kWorkAreaScale, 1, kMembers, 1 };
+	static constexpr DataConvert::SetupPointerTable kLayout = { "ModelWorkAreaByte", 1, SlModel::kWorkAreaScale, 1, kMembers, 1 };
 };
 
 DC_BEGIN(SlModel)
@@ -279,7 +279,7 @@ DC_BEGIN(SlResourceMeshStrips)
 	DC_FIELD(m_pMaterials, 0x4)
 DC_END(0x8)
 
-DC_BEGIN(SlResourceMeshLeaf)
+DC_BEGIN(SlCollisionResourceLeafNode)
 	DC_FIELD(m_triangleCount, 0x0)
 	DC_ONE(m_pStrips, 0x4, SlResourceMeshStrips)
 	DC_FIELD(m_leafData, 0x8)
@@ -288,7 +288,7 @@ DC_END(0xC)
 // a leaf of the kinds with a single triangle
 namespace
 {
-	struct SlResourceMeshTriangleLeaf : SlResourceMeshLeaf {};
+	struct SlResourceMeshTriangleLeaf : SlCollisionResourceLeafNode {};
 }
 
 DC_BEGIN(SlResourceMeshTriangleLeaf)
@@ -299,10 +299,10 @@ DC_END(0xC)
 
 namespace
 {
-	const DataConvert::Layout* SelectMeshLeaf(unsigned int kind)
+	const DataConvert::SetupPointerTable* SelectMeshLeaf(unsigned int kind)
 	{
 		return kind == SlResourceMeshSection::kStrippedFloats || kind == SlResourceMeshSection::kStrippedVectors
-			? &DataConvert::LayoutOf<SlResourceMeshLeaf>::kLayout : &DataConvert::LayoutOf<SlResourceMeshTriangleLeaf>::kLayout;
+			? &DataConvert::LayoutOf<SlCollisionResourceLeafNode>::kLayout : &DataConvert::LayoutOf<SlResourceMeshTriangleLeaf>::kLayout;
 	}
 }
 
@@ -315,7 +315,7 @@ DC_BEGIN(SlResourceMeshSection)
 	DC_TO_NEXT_BY_TYPE(m_pLeaves, 0x14, SelectMeshLeaf, m_kind)
 DC_END(0x18)
 
-DC_BEGIN(SlResourceMeshMaterial)
+DC_BEGIN(SlCollisionMaterial)
 	DC_FIELD(m_collisionMaterial, 0x0)
 	DC_FIELD(m_surfaceType, 0x4)
 	DC_FIELD(m_unknown8, 0x8)
@@ -324,7 +324,7 @@ DC_END(0x10)
 
 DC_BEGIN(SlResourceMesh)
 	DC_FIELD(m_materialCount, 0x0)
-	DC_POINTERS_TO(m_ppMaterials, 0x4, SlResourceMeshMaterial, m_materialCount)
+	DC_POINTERS_TO(m_ppMaterials, 0x4, SlCollisionMaterial, m_materialCount)
 	DC_FIELD(m_sectionCount, 0x8)
 	DC_POINTERS_TO(m_ppSections, 0xC, SlResourceMeshSection, m_sectionCount)
 DC_END(0x10)
@@ -352,7 +352,7 @@ DC_END(0x10)
 
 namespace
 {
-	const DataConvert::Layout* SelectShape(unsigned int type)
+	const DataConvert::SetupPointerTable* SelectShape(unsigned int type)
 	{
 		switch (type)
 		{

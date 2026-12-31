@@ -52,7 +52,7 @@ namespace
 }
 
 CSceneHelper g_PostRaceOptions;  // 0x00C50278  "DIFFICULTY_SELECT"
-const unsigned int g_SelectDifficulty_helpHashes[8] = {  // 0x00C5033C
+const unsigned int WTDiffMenuHelpHashes_copy[8] = {  // 0x00C5033C
 	Hash("HIGHLIGHT_GP_CCLASS"),
 	Hash("HIGHLIGHT_GP_BCLASS"),
 	Hash("HIGHLIGHT_GP_ACLASS"),
@@ -336,7 +336,7 @@ void GameState_ShowSelectDifficulty::SetDifficulty(unsigned int move, bool arriv
 	{
 		help = m_selected;
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_SelectDifficulty_helpHashes[help], Hash("DIFFICULTY_SELECT"));
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(WTDiffMenuHelpHashes_copy[help], Hash("DIFFICULTY_SELECT"));
 	g_PostRaceOptions.ShowObject("HILITE", true);
 	DisplayInfo();
 }
@@ -415,7 +415,7 @@ void GameState_ShowSelectDifficulty::OnUpdate()
 		{
 			help = m_selected;
 		}
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("DIFFICULTY_SELECT"), g_SelectDifficulty_helpHashes[help], false, 2, false, "{A}",
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("DIFFICULTY_SELECT"), WTDiffMenuHelpHashes_copy[help], false, 2, false, "{A}",
 			Hash("SELECT"), "{B}", Hash("BACK"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->SetDetails(Hash("DIFFICULTY_SELECT"), Hash("TITLE_DIFFICULTY_SELECT"), Hash("SELECTDIFFICULTY"), 1, 0);
@@ -507,22 +507,22 @@ void GameState_ShowSelectDifficulty::OnUpdate()
 	case kStep_Failed:
 		if (m_goBack)
 		{
-			Goto(StateID_ShowFinalOptionsMenu);
+			GotoState(StateID_ShowFinalOptionsMenu);
 			return;
 		}
 		if (g_ASNProfile != 0)
 		{
 			g_ASNProfile->m_difficulty = m_selected;
 		}
-		g_GameConfig.m_difficulty = m_selected;
-		g_GameConfig.m_aiDifficulty = m_selected;
+		GameManager::m_GameConfig.m_difficulty = m_selected;
+		GameManager::m_GameConfig.m_aiDifficulty = m_selected;
 		if (GetGameMode() == eGameMode_GrandPrix && GrandPrixTournament::m_CurrentRound > 1)
 		{
 			GameManager::ms_pSE_RTTI_SINGLETON->TournamentSetRound(0);
 			m_step = kStep_RestartGrandPrix;
 			return;
 		}
-		Goto(StateID_RestartRace);
+		GotoState(StateID_RestartRace);
 		return;
 	}
 }

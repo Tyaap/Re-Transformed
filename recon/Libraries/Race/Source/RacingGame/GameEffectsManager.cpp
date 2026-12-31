@@ -73,7 +73,7 @@ bool GameEffectsManager::AddToPool(GenHashTable_GameEffectHashes hash, GameEffec
 {
 	for (unsigned int i = 0; i < kPoolSize; ++i)
 	{
-		if (m_pool[i].m_hash == GameEffectPoolEntry::kFreeHash)
+		if (m_pool[i].m_hash == EffectPoolEntry::kFreeHash)
 		{
 			m_pool[i].m_hash = static_cast<unsigned int>(hash);
 			m_pool[i].m_pEffect = effect;
@@ -335,7 +335,7 @@ GameEffectsManager::GameEffectsManager() : m_screenSplashCount(0), m_screenPorta
 	m_limbo.clear();
 	for (unsigned int i = 0; i < kPoolSize; ++i)
 	{
-		m_pool[i].m_hash = GameEffectPoolEntry::kFreeHash;
+		m_pool[i].m_hash = EffectPoolEntry::kFreeHash;
 	}
 }
 
@@ -383,11 +383,11 @@ void GameEffectsManager::ProcessLimboList(float dt)
 void GameEffectsManager::CreateRenderResources_Task(SlRenderContext& context, void*)
 {
 	m_vertexDeclaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = m_vertexDeclaration->SetNumElements(context, 3);
+	SlVertexAttribute* const elements = m_vertexDeclaration->Open(context, 3);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);  // stream 0, offset 0x0: the position
 	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);  // offset 0xC: the colour
 	elements[2].Set(0, 16, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);  // offset 0x10: the texture coordinate
-	m_vertexDeclaration->Create(context);
+	m_vertexDeclaration->Close(context);
 }
 
 void GameEffectsManager::Cleanup()
@@ -420,7 +420,7 @@ void GameEffectsManager::Cleanup()
 	DestroyList(m_limbo);
 	for (unsigned int i = 0; i < kPoolSize; ++i)
 	{
-		m_pool[i].m_hash = GameEffectPoolEntry::kFreeHash;
+		m_pool[i].m_hash = EffectPoolEntry::kFreeHash;
 	}
 	m_vapourTrailDefinition = 0;
 	// the render thread drops the declaration: it holds a reference of its own until then
@@ -750,7 +750,7 @@ void GameEffectsManager::AddEffectToPoolByName(const char* name, GenHashTable_Ga
 			unsigned int i = 0;
 			for (; i < kPoolSize; ++i)
 			{
-				if (m_pool[i].m_hash == GameEffectPoolEntry::kFreeHash)
+				if (m_pool[i].m_hash == EffectPoolEntry::kFreeHash)
 				{
 					m_pool[i].m_hash = static_cast<unsigned int>(hash);
 					m_pool[i].m_pEffect = effect;
@@ -776,7 +776,7 @@ void GameEffectsManager::AddEffectToPoolByName(const char* name, GenHashTable_Ga
 // their own.
 void GameEffectsManager::CreateEffectsPool()
 {
-	if (m_pool[0].m_hash != GameEffectPoolEntry::kFreeHash)
+	if (m_pool[0].m_hash != EffectPoolEntry::kFreeHash)
 	{
 		return;
 	}
@@ -897,9 +897,9 @@ void GameEffectsManager::CreateEffectsFromDatabase(const WeaponFx::WeaponFxDatab
 		return;
 	}
 	EffectPoolRequests requests;
-	for (int racer = 0; racer < g_GameConfig.m_numCars; ++racer)
+	for (int racer = 0; racer < GameManager::m_GameConfig.m_numCars; ++racer)
 	{
-		RacerInfo* const info = g_GameConfig.m_pRacerInfo[racer];
+		RacerInfo* const info = GameManager::m_GameConfig.m_pRacerInfo[racer];
 		if (info == 0)
 		{
 			continue;

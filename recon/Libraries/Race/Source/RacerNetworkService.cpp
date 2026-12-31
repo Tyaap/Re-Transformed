@@ -77,7 +77,7 @@ void RacerNetworkService::InitNetworkMethod()
 	{
 		return;
 	}
-	switch (play->GetNetworkMethod())
+	switch (play->GetNetMethodType())
 	{
 	case RaceNetPlay::kMethod_LinearLeastSquares:
 		#pragma warning(suppress: 4316)  // the global new (4-byte aligned), as the original allocates it

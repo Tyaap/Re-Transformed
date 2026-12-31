@@ -23,8 +23,8 @@ public:
 	void AddScoringMove(ScoringMove::Move move, float scale, unsigned int eventTypes, int value);  // 0x007C7DE0
 
 	void SetPositionOfLastBee(float, int);  // 0x007C7410
-	int GetScoreB() const;  // 0x007C7430
-	int GetScoreA() const;  // 0x007C7440
+	int GetDrivingXPScore() const;  // 0x007C7430
+	int GetWeaponXPScore() const;  // 0x007C7440
 	int GetTotalScore() const;  // 0x007C7450
 	void Reset();  // 0x007C7470
 	void HandleCrash();  // 0x007C7670
@@ -34,7 +34,7 @@ public:
 	void ProcessQueue(float);  // 0x007C7AE0
 	void UpdateCrashMonitor(float);  // 0x007C7BF0
 	void PlayScoringMoveVO(int);  // 0x007C7D20
-	void DisableJump(unsigned int);  // 0x007C7F80
+	void HandleWeaponPickup(unsigned int);  // 0x007C7F80
 	void HandleOvertake(Racer*);  // 0x007C80F0
 	void OnMyWeaponHit(const WeaponObject&, Racer*);  // 0x007C9440
 	void HandleWeaponHitRacer(const WeaponObject&, const Racer&);  // 0x007CB480

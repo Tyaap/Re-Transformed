@@ -20,7 +20,7 @@ SlSceneSortList::SlSceneSortList()
 }
 
 // one byte of the keys: the indices counted per byte value, then placed in order
-void SlSceneSortList::RadixPass(int byte, const unsigned int* from, unsigned int* to)
+void SlSceneSortList::Radix(int byte, const unsigned int* from, unsigned int* to)
 {
 	unsigned int offsets[256];
 	for (int i = 0; i < 256; ++i)

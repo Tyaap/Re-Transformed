@@ -272,7 +272,7 @@ void GameEffectTransform::Init()
 			const SePtr<SeInstanceTransformNode> entity(m_pRacer->GetEntity(static_cast<eVehicleTypes>(i)));
 			if (entity.Get() != 0)
 			{
-				const SePtr<SeGraphNode> node = entity->FindNodeByName(m_pRacerInfo->m_pTransformEffectLocator);
+				const SePtr<SeGraphNode> node = entity->FindFirstDecendantByPartialName(m_pRacerInfo->m_pTransformEffectLocator);
 				if (node.Get() != 0 && node->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
 				{
 					m_locators[i] = node;

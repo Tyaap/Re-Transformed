@@ -13,7 +13,7 @@ public:
 	NetSocket();  // 0x004758A0
 	~NetSocket();  // 0x00475930
 	bool Send(const SumoNet::NetAddr&, const void*, unsigned int) const;  // 0x00475970
-	bool Receive(void*, int*, SumoNet::NetAddr*) const;  // 0x004759F0
+	bool Recv(void*, int*, SumoNet::NetAddr*) const;  // 0x004759F0
 	void OnP2PSessionConnectFail(P2PSessionConnectFail_t*);  // 0x00475AE0
 	void OnP2PSessionRequest(P2PSessionRequest_t*);  // 0x00475B10
 	void Clear() { m_pOpen = 0; m_handle = -1; }  // inline (the end of the constructors)

@@ -63,7 +63,7 @@ namespace
 	const unsigned int kCameo_MaxDropItems = 32;
 }
 
-CameoBehaviourEntry g_CameoBehaviours[8] = {
+CameoBehaviourEntry behaviourList[8] = {
 	{ "StaticFidget", CameoObjectInstanceNode::Behaviour_StaticFidget, StateID_CameoBehaviourStaticFidget },
 	{ "StaticFidgetFacePlayer", CameoObjectInstanceNode::Behaviour_StaticFidgetFacePlayer, StateID_CameoBehaviourStaticFidgetFacePlayer },
 	{ "AnimatedHazard", CameoObjectInstanceNode::Behaviour_AnimatedHazard, StateID_CameoBehaviourAnimatedHazard },
@@ -189,9 +189,9 @@ void CameoObjectInstanceNode::GoToBehaviour(unsigned int type)
 {
 	for (unsigned int i = 0; i < 8; ++i)
 	{
-		if (g_CameoBehaviours[i].m_type == type && m_pStateMachine != 0)
+		if (behaviourList[i].m_type == type && m_pStateMachine != 0)
 		{
-			m_pStateMachine->ReqGoto(g_CameoBehaviours[i].m_state);
+			m_pStateMachine->ReqGoto(behaviourList[i].m_state);
 		}
 	}
 }
@@ -314,7 +314,7 @@ int CameoObjectInstanceNode::OnScheduledForDeletion()
 	return SeInstanceTransformNode::OnScheduledForDeletion();
 }
 
-SePtr<SeNodeBase> CameoObjectInstanceNode::GetDropItem(unsigned int index)
+SePtr<SeNodeBase> CameoObjectInstanceNode::GetItemToDrop(unsigned int index)
 {
 	if (index < kCameo_MaxDropItems && index < m_dropItems.GetSize())
 	{
@@ -482,7 +482,7 @@ SeManagerBase* CameoObjectInstanceNode::GetManager() const
 	return 0;
 }
 
-int CameoObjectInstanceNode::ResolveLinks()
+int CameoObjectInstanceNode::FindPtrsFromUids()
 {
 	int resolved = 1;
 	if (m_spline.Get() == 0 && m_splineUid != 0)
@@ -511,7 +511,7 @@ int CameoObjectInstanceNode::OnPostLoadResolve()
 	}
 	m_cameoFlags &= 0xFF;
 	m_initialCameoFlags = m_cameoFlags;
-	const int links = ResolveLinks();
+	const int links = FindPtrsFromUids();
 	const int base = SeInstanceTransformNode::OnPostLoadResolve();
 	return base != 0 && links != 0;
 }
@@ -560,18 +560,18 @@ void CameoObjectInstanceNode::CreateDropItems()
 	}
 }
 
-void CameoObjectInstanceNode::FindAudioEvent()
+void CameoObjectInstanceNode::InitAudio()
 {
 	if (m_audio.Get() == 0)
 	{
 		m_audio = SePtr<SeAudio_Wwise_Event_InstanceNode>(
-			FindFirstDecendantInternalThatDeriveFrom(SeAudio_Wwise_Event_InstanceNode::m_SE_RTTI));
+			FindFirstDecendantThatDeriveFrom(SeAudio_Wwise_Event_InstanceNode::m_SE_RTTI));
 	}
 }
 
 void CameoObjectInstanceNode::Init()
 {
-	m_animator = SePtr<SeNodeBase>(FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
+	m_animator = SePtr<SeNodeBase>(FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 	SeGraphNode* const animator = static_cast<SeGraphNode*>(m_animator.Get());
 	if (animator == 0)
 	{
@@ -595,14 +595,14 @@ void CameoObjectInstanceNode::Init()
 			}
 		}
 	}
-	FindAudioEvent();
+	InitAudio();
 	if (m_pStateMachine == 0)
 	{
 		m_pStateMachine = new StateMachine();
 		if (m_pStateMachine != 0)
 		{
 			m_pStateMachine->m_pOwnerObject = this;
-			m_pStateMachine->SetName("CameoBehaviour");
+			m_pStateMachine->SetDebugName("CameoBehaviour");
 			m_pStateMachine->Flush();
 			GoToBehaviour(m_initialBehaviour);
 		}
@@ -674,7 +674,7 @@ void CameoObjectInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMe
 	SeAttribute* const type = attributes->AddChild("Type", SeDataType(0x505, 0, 0x7FFFFFFF), &m_initialBehaviour, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 8; ++i)
 	{
-		type->AddEnumValue(g_CameoBehaviours[i].m_name, static_cast<int>(g_CameoBehaviours[i].m_type));
+		type->AddEnumValue(behaviourList[i].m_name, static_cast<int>(behaviourList[i].m_type));
 	}
 	attributes->AddChild("ActivateRadius", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_activateRadius, 1, -1, -1, 0);
 	attributes->AddChild("DeActivateRadius", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_deActivateRadius, 1, -1, -1, 0);

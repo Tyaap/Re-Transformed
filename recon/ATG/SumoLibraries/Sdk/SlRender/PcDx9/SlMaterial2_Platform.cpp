@@ -28,7 +28,7 @@ void SlMaterial2_Platform::Set(SlRenderContext& context, SlMaterial2_Platform* p
 		if ((stages & 1) != 0)
 		{
 			const SlSampler* const bound = (*sampler)->m_pOwner;
-			SlRenderContext_ApplySampler(context, bound->m_stage, &bound->m_state,
+			SlSampler_Platform_Set(context, bound->m_stage, &bound->m_state,
 				bound->m_texture);
 		}
 		++sampler;

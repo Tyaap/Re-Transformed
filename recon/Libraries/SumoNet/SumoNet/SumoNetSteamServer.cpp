@@ -23,9 +23,9 @@ void SumoNet::NetCallback::Invoke(void* data, bool, unsigned long long)
 	m_pfnHandler(m_pObject, data);
 }
 
-int SumoNet::NetEvents::GetInviteMaster() const
+int SumoNet::NetEvents::GetResetPadIndex() const
 {
-	return m_inviteMaster;
+	return m_resetPadIndex;
 }
 
 int SumoNet::NetMatchSearch::GetFoundNum() const

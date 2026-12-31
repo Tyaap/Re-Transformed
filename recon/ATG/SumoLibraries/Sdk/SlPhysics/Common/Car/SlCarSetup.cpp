@@ -266,7 +266,7 @@ CarGeneralSetup::CarGeneralSetup()
 	m_bulletCollisionMask = 0;
 	m_collisionType = 1;
 	m_collisionFlags = 0xFFFFFFFF;
-	m_collisionGroup = 0;
+	m_wallMaterial = 0;
 	m_groundMaterial = 0xFFFFFFFF;
 	m_trackGravityMaterials = 0;
 	m_suspensionFlags = 0;

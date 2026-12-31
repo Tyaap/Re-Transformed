@@ -14,4 +14,5 @@ public:
 	Racer* m_pRacer; // +0x4
 	float m_volume; // +0x8
 	int m_killed; // +0xC
+	static float m_sfFadeInc;  // 0x00B971CC
 };

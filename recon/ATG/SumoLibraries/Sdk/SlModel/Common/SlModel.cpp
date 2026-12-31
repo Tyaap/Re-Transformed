@@ -44,9 +44,9 @@ extern const SlSimdMath::SlVector4 g_SlVector4_Zero2(0.0f, 0.0f, 0.0f, 0.0f);  /
 
 namespace
 {
-	const unsigned int kWorkInstanceSize = sizeof(SlModelWorkInstance);
+	const unsigned int kWorkInstanceSize = sizeof(SlModelInstanceData);
 
-	// the morph vertex elements' SlVertexElement types (Guessed: the names)
+	// the morph vertex elements' SlVertexAttribute types (Guessed: the names)
 	enum
 	{
 		kMorphType_Half = 4,
@@ -59,31 +59,31 @@ namespace
 	const double kSelectLodMinDepth = 0.0001f;
 }
 
-extern const unsigned int g_SlModel_MorphUsages[4] = { 0, 1, 4, 5 };  // 0x00AA8408
+const unsigned int uiAttribList[4] = { 0, 1, 4, 5 };  // 0x00AA8408
 
 // The w lane mask (all ones in the w lane): the frame's own w is kept.
 __m128i g_SlModel_WLaneMask = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1 };  // 0x00BC1350
 
 // the render commands by command type (a command block runs them in turn until the end command)
-SlModel::CommandFunc SlModel::s_commands[17] =
+SlModel::CommandFunc SlModel::ms_pRenderCommands[17] =
 {
-	&SlModel::CmdInstanceNodesSphereSelect,
+	&SlModel::CmdTestVisibility,
 	&SlModel::CmdRenderSegment,
 	0,
 	0,
 	0,
 	&SlModel::CmdSelectLod,
-	&SlModel::CmdExpandInstances,
+	&SlModel::CmdSetupInstances,
 	&SlModel::CmdAllocWorkInstances,
 	0,
-	&SlModel::CmdInstanceNodesSphere,
-	&SlModel::CmdInstanceNodesSelect,
+	&SlModel::CmdTestVisibilityPvs,
+	&SlModel::CmdTestVisibilityNoSphere,
 	&SlModel::CmdCalcBindMatrices,
-	&SlModel::CmdInstanceNodes,
-	&SlModel::CmdDynamicVertexBuffers,
-	&SlModel::CmdRootNodeSphere,
-	&SlModel::CmdRootNode,
-	&SlModel::CmdExpandRoot
+	&SlModel::CmdTestVisibilityNoSpherePvs,
+	&SlModel::CmdSetDynamicVertexBuffers,
+	&SlModel::CmdTestVisibilityPvsSector,
+	&SlModel::CmdTestVisibilityNoSpherePvsSector,
+	&SlModel::CmdSetupInstancesPvs
 };  // 0x00BC1360
 
 // the materials' references dropped, then the array given back to the allocator
@@ -113,7 +113,7 @@ void SlModel::ReleaseWorkArea()
 	{
 		if (command->m_type == SlModelCommandType_DynamicVertexBuffers)
 		{
-			const SlModelCmdDynamicVertexBuffers* const buffers = static_cast<const SlModelCmdDynamicVertexBuffers*>(command);
+			const SlModelCmdSetDynamicVertexBuffers* const buffers = static_cast<const SlModelCmdSetDynamicVertexBuffers*>(command);
 			SlResPtr<SlVertexStream>* const streams =
 				reinterpret_cast<SlResPtr<SlVertexStream>*>(WorkAreaStreams(*buffers));
 			// the count read again each pass
@@ -140,7 +140,7 @@ void SlModel::InitWorkArea(SlRenderContext& context)
 	{
 		if (command->m_type == SlModelCommandType_DynamicVertexBuffers)
 		{
-			const SlModelCmdDynamicVertexBuffers* const buffers = static_cast<const SlModelCmdDynamicVertexBuffers*>(command);
+			const SlModelCmdSetDynamicVertexBuffers* const buffers = static_cast<const SlModelCmdSetDynamicVertexBuffers*>(command);
 			SlResPtr<SlVertexStream>* streams = reinterpret_cast<SlResPtr<SlVertexStream>*>(WorkAreaStreams(*buffers));
 			const SlModelStreamSize* const sizes = reinterpret_cast<const SlModelStreamSize*>(m_pResource->m_pCommands + buffers->m_sizesOffset);
 			for (unsigned short row = 0; row < buffers->m_rows; ++row)
@@ -204,7 +204,7 @@ void SlModel::CmdAllocWorkInstances(SlRenderContext&, SlRenderCommandWork& work)
 	char*& top = g_tlsThreadLocalStorage.m_tops[g_tlsThreadLocalStorage.m_current];
 	char* const instances = reinterpret_cast<char*>((reinterpret_cast<size_t>(top) + 0xF) & ~static_cast<size_t>(0xF));
 	top = instances + ((command->m_count * kWorkInstanceSize + 0xF) & ~0xFu);
-	work.m_pInstances = reinterpret_cast<SlModelWorkInstance*>(instances);
+	work.m_pInstances = reinterpret_cast<SlModelInstanceData*>(instances);
 	work.m_next += work.m_pCommand->m_size;
 }
 
@@ -231,9 +231,9 @@ void SlModel::CmdCalcBindMatrices(SlRenderContext&, SlRenderCommandWork& work)
 
 // Behind the columns x rows of buffers the work area keeps the frame they moved on and the row written. The
 // first time in a frame the rows move on; the work is told the row to write and the one written before.
-void SlModel::CmdDynamicVertexBuffers(SlRenderContext&, SlRenderCommandWork& work)
+void SlModel::CmdSetDynamicVertexBuffers(SlRenderContext&, SlRenderCommandWork& work)
 {
-	const SlModelCmdDynamicVertexBuffers* const command = static_cast<const SlModelCmdDynamicVertexBuffers*>(work.m_pCommand);
+	const SlModelCmdSetDynamicVertexBuffers* const command = static_cast<const SlModelCmdSetDynamicVertexBuffers*>(work.m_pCommand);
 	SlVertexStream** const buffers = reinterpret_cast<SlVertexStream**>(WorkAreaStreams(*command));
 	unsigned int* const state = reinterpret_cast<unsigned int*>(buffers + command->m_rows * command->m_columns);
 	unsigned int previous;
@@ -436,12 +436,12 @@ void __fastcall SlModel_DrawCullTreeList(SlRenderContext& context, const unsigne
 // table, the expand commands make work instances, one per instance and matrix of the command, and
 // the instance node commands walk those; each jumps to its m_skip when nothing is left to draw.
 
-static_assert(sizeof(SlModelWorkInstance) == kWorkInstanceSize, "layout of SlModelWorkInstance");
+static_assert(sizeof(SlModelInstanceData) == kWorkInstanceSize, "layout of SlModelInstanceData");
 
-void SlModel::CmdRootNode(SlRenderContext&, SlRenderCommandWork& work)
+void SlModel::CmdTestVisibilityNoSpherePvsSector(SlRenderContext&, SlRenderCommandWork& work)
 {
-	const SlModelCmdRootNode* const command = static_cast<const SlModelCmdRootNode*>(work.m_pCommand);
-	SlModelWorkInstance& instance = *work.m_state.m_pCurrent;
+	const SlModelCmdTestVisibilityNoSpherePvsSector* const command = static_cast<const SlModelCmdTestVisibilityNoSpherePvsSector*>(work.m_pCommand);
+	SlModelInstanceData& instance = *work.m_state.m_pCurrent;
 	instance.m_visibility = SlModelVisibility_Unknown;
 	if ((command->m_mask & instance.m_mask) != 0)
 	{
@@ -481,10 +481,10 @@ void SlModel::CmdRootNode(SlRenderContext&, SlRenderCommandWork& work)
 	work.m_next = command->m_skip;
 }
 
-void SlModel::CmdRootNodeSphere(SlRenderContext&, SlRenderCommandWork& work)
+void SlModel::CmdTestVisibilityPvsSector(SlRenderContext&, SlRenderCommandWork& work)
 {
-	const SlModelCmdRootNodeSphere* const command = static_cast<const SlModelCmdRootNodeSphere*>(work.m_pCommand);
-	SlModelWorkInstance& instance = *work.m_state.m_pCurrent;
+	const SlModelCmdTestVisibilityPvsSector* const command = static_cast<const SlModelCmdTestVisibilityPvsSector*>(work.m_pCommand);
+	SlModelInstanceData& instance = *work.m_state.m_pCurrent;
 	instance.m_visibility = SlModelVisibility_Unknown;
 	if ((command->m_mask & instance.m_mask) != 0)
 	{
@@ -531,9 +531,9 @@ void SlModel::CmdRootNodeSphere(SlRenderContext&, SlRenderCommandWork& work)
 	work.m_next = command->m_skip;
 }
 
-void SlModel::CmdExpandInstances(SlRenderContext&, SlRenderCommandWork& work)
+void SlModel::CmdSetupInstances(SlRenderContext&, SlRenderCommandWork& work)
 {
-	const SlModelCmdExpandInstances* const command = static_cast<const SlModelCmdExpandInstances*>(work.m_pCommand);
+	const SlModelCmdSetupInstances* const command = static_cast<const SlModelCmdSetupInstances*>(work.m_pCommand);
 	if (command->m_count == 0)
 	{
 		work.m_state.m_pCurrent = work.m_pRoots;
@@ -543,12 +543,12 @@ void SlModel::CmdExpandInstances(SlRenderContext&, SlRenderCommandWork& work)
 	}
 	const SlSimdMath::SlMatrix4* const matrices = reinterpret_cast<const SlSimdMath::SlMatrix4*>(work.m_pData + command->m_matricesOffset);
 	const SlSimdMath::SlVector4& sphere = m_pResource.Get()->m_pCullSpheres[command->m_sphere].m_sphere;
-	SlModelWorkInstance* to = work.m_pInstances;
+	SlModelInstanceData* to = work.m_pInstances;
 	unsigned int total = 0;
 	int anyIn = 0;
 	for (unsigned int i = 0; i < work.m_rootCount; ++i)
 	{
-		const SlModelWorkInstance& root = work.m_pRoots[i];
+		const SlModelInstanceData& root = work.m_pRoots[i];
 		if ((command->m_mask & root.m_mask) == 0)
 		{
 			continue;
@@ -575,14 +575,14 @@ void SlModel::CmdExpandInstances(SlRenderContext&, SlRenderCommandWork& work)
 	work.m_next = command->m_skip;
 }
 
-void SlModel::CmdExpandRoot(SlRenderContext&, SlRenderCommandWork& work)
+void SlModel::CmdSetupInstancesPvs(SlRenderContext&, SlRenderCommandWork& work)
 {
-	const SlModelCmdExpandInstances* const command = static_cast<const SlModelCmdExpandInstances*>(work.m_pCommand);
+	const SlModelCmdSetupInstances* const command = static_cast<const SlModelCmdSetupInstances*>(work.m_pCommand);
 	const SlSimdMath::SlMatrix4* const matrices = reinterpret_cast<const SlSimdMath::SlMatrix4*>(work.m_pData + command->m_matricesOffset);
 	int anyIn = 0;
 	if ((command->m_mask & work.m_pRoots->m_mask) != 0)
 	{
-		SlModelWorkInstance* to = work.m_pInstances;
+		SlModelInstanceData* to = work.m_pInstances;
 		if (command->m_visibleBitsOffset != 0 && work.m_pvsVolume != -1)
 		{
 			// only the instances this level of detail shows
@@ -626,13 +626,13 @@ void SlModel::CmdExpandRoot(SlRenderContext&, SlRenderCommandWork& work)
 	work.m_next = command->m_skip;
 }
 
-void SlModel::CmdInstanceNodes(SlRenderContext&, SlRenderCommandWork& work)
+void SlModel::CmdTestVisibilityNoSpherePvs(SlRenderContext&, SlRenderCommandWork& work)
 {
-	const SlModelCmdInstanceNodes* const command = static_cast<const SlModelCmdInstanceNodes*>(work.m_pCommand);
+	const SlModelCmdTestVisibilityNoSphere* const command = static_cast<const SlModelCmdTestVisibilityNoSphere*>(work.m_pCommand);
 	bool anyIn = false;
 	for (unsigned int i = 0; i < work.m_state.m_currentCount; ++i)
 	{
-		SlModelWorkInstance& instance = work.m_state.m_pCurrent[i];
+		SlModelInstanceData& instance = work.m_state.m_pCurrent[i];
 		if (instance.m_cull == SlModelVisibility_Outside || (command->m_mask & instance.m_mask) == 0)
 		{
 			instance.m_visibility = SlModelVisibility_Outside;
@@ -670,9 +670,9 @@ void SlModel::CmdInstanceNodes(SlRenderContext&, SlRenderCommandWork& work)
 	work.m_next = command->m_skip;
 }
 
-void SlModel::CmdInstanceNodesSelect(SlRenderContext&, SlRenderCommandWork& work)
+void SlModel::CmdTestVisibilityNoSphere(SlRenderContext&, SlRenderCommandWork& work)
 {
-	const SlModelCmdInstanceNodes* const command = static_cast<const SlModelCmdInstanceNodes*>(work.m_pCommand);
+	const SlModelCmdTestVisibilityNoSphere* const command = static_cast<const SlModelCmdTestVisibilityNoSphere*>(work.m_pCommand);
 	if (command->m_floatGate != -1 && !(m_pBoneFloats[command->m_floatGate] > 0.5))
 	{
 		work.m_next = command->m_skip;
@@ -681,7 +681,7 @@ void SlModel::CmdInstanceNodesSelect(SlRenderContext&, SlRenderCommandWork& work
 	bool anyIn = false;
 	for (unsigned int i = 0; i < work.m_state.m_currentCount; ++i)
 	{
-		SlModelWorkInstance& instance = work.m_state.m_pCurrent[i];
+		SlModelInstanceData& instance = work.m_state.m_pCurrent[i];
 		if (instance.m_cull == SlModelVisibility_Outside)
 		{
 			instance.m_visibility = SlModelVisibility_Outside;
@@ -731,13 +731,13 @@ void SlModel::CmdInstanceNodesSelect(SlRenderContext&, SlRenderCommandWork& work
 	work.m_next = command->m_skip;
 }
 
-void SlModel::CmdInstanceNodesSphere(SlRenderContext&, SlRenderCommandWork& work)
+void SlModel::CmdTestVisibilityPvs(SlRenderContext&, SlRenderCommandWork& work)
 {
-	const SlModelCmdInstanceNodesSphere* const command = static_cast<const SlModelCmdInstanceNodesSphere*>(work.m_pCommand);
+	const SlModelCmdTestVisibilityPvs* const command = static_cast<const SlModelCmdTestVisibilityPvs*>(work.m_pCommand);
 	bool anyIn = false;
 	for (unsigned int i = 0; i < work.m_state.m_currentCount; ++i)
 	{
-		SlModelWorkInstance& instance = work.m_state.m_pCurrent[i];
+		SlModelInstanceData& instance = work.m_state.m_pCurrent[i];
 		if (instance.m_cull == SlModelVisibility_Outside)
 		{
 			instance.m_visibility = SlModelVisibility_Outside;
@@ -1224,11 +1224,11 @@ void SlModel_SkinVertices(const SlSimdMath::SlMatrix4* bones, const SlSimdMath::
 	}
 }
 
-// CmdInstanceNodesSelect with the part's cull sphere tested: an instance only partly in tests the sphere through the
+// CmdTestVisibilityNoSphere with the part's cull sphere tested: an instance only partly in tests the sphere through the
 // part's matrix and keeps what the test says (out or in part, or in), building the part's frustum when asked.
-void SlModel::CmdInstanceNodesSphereSelect(SlRenderContext&, SlRenderCommandWork& work)
+void SlModel::CmdTestVisibility(SlRenderContext&, SlRenderCommandWork& work)
 {
-	const SlModelCmdInstanceNodesSphereSelect* const command = static_cast<const SlModelCmdInstanceNodesSphereSelect*>(work.m_pCommand);
+	const SlModelCmdTestVisibility* const command = static_cast<const SlModelCmdTestVisibility*>(work.m_pCommand);
 	if (command->m_floatGate != -1 && !(m_pBoneFloats[command->m_floatGate] > 0.5))
 	{
 		work.m_next = command->m_skip;
@@ -1237,7 +1237,7 @@ void SlModel::CmdInstanceNodesSphereSelect(SlRenderContext&, SlRenderCommandWork
 	bool anyIn = false;
 	for (unsigned int i = 0; i < work.m_state.m_currentCount; ++i)
 	{
-		SlModelWorkInstance& instance = work.m_state.m_pCurrent[i];
+		SlModelInstanceData& instance = work.m_state.m_pCurrent[i];
 		if (instance.m_cull == SlModelVisibility_Outside)
 		{
 			instance.m_visibility = SlModelVisibility_Outside;
@@ -1300,7 +1300,7 @@ void SlModel::CmdInstanceNodesSphereSelect(SlRenderContext&, SlRenderCommandWork
 // model's bounds centre; its pose base is its matrix, or with a root bone the inverse of that
 // bone times its matrix. Then the commands run until the end command; a material they left set
 // is unset.
-void SlModel::DrawInstances(SlRenderContext& context, unsigned int count, SlModelWorkInstance* instances, unsigned int pass)
+void SlModel::RenderInstancesCommon(SlRenderContext& context, unsigned int count, SlModelInstanceData* instances, unsigned int pass)
 {
 	using namespace SlSimdMath;
 	const SlModelResource* const resource = m_pResource.Get();
@@ -1338,7 +1338,7 @@ void SlModel::DrawInstances(SlRenderContext& context, unsigned int count, SlMode
 	work.m_state.m_drawnCount = 0;
 	for (unsigned int i = 0; i < count; ++i)
 	{
-		SlModelWorkInstance& instance = instances[i];
+		SlModelInstanceData& instance = instances[i];
 		if (instance.m_cull == SlModelVisibility_Unknown)
 		{
 			instance.m_cull = static_cast<unsigned short>(SlModel_ClassifySphere(instance.m_matrix, m_centre, work.m_frustum));
@@ -1360,7 +1360,7 @@ void SlModel::DrawInstances(SlRenderContext& context, unsigned int count, SlMode
 	}
 	do
 	{
-		(this->*s_commands[command->m_type])(context, work);
+		(this->*ms_pRenderCommands[command->m_type])(context, work);
 		command = reinterpret_cast<const SlModelCommand*>(work.m_pData + work.m_next);
 		work.m_pCommand = command;
 	} while (command->m_type != SlModelCommandType_End);
@@ -1375,18 +1375,18 @@ void SlModel::Render(SlRenderContext& context, const SlSimdMath::SlMatrix4& matr
 	unsigned int selectors)
 {
 	using namespace SlSimdMath;
-	SlModelWorkInstance instance;
+	SlModelInstanceData instance;
 	SlMat(matrix).Store(instance.m_matrix);
 	instance.m_cull = SlModelVisibility_Unknown;
 	instance.m_mask = mask;
 	instance.m_selectorWord = selectors;
-	m_platform.m_pModel->DrawInstances(context, 1, &instance, pass);
+	m_platform.m_pModel->RenderInstancesCommon(context, 1, &instance, pass);
 }
 
 // The caller's work instances drawn with the model.
-void SlModel_Platform::RenderInstances(SlRenderContext& context, unsigned int count, SlModelWorkInstance* instances, unsigned int mode)
+void SlModel_Platform::RenderInstances(SlRenderContext& context, unsigned int count, SlModelInstanceData* instances, unsigned int mode)
 {
-	m_pModel->DrawInstances(context, count, instances, mode);
+	m_pModel->RenderInstancesCommon(context, count, instances, mode);
 }
 
 // both vertex streams are copied from the sources, then every morph target with a weight (its user float) of at least
@@ -1395,7 +1395,7 @@ void SlModel_Platform::RenderInstances(SlRenderContext& context, unsigned int co
 // delta added, half floats (type 4) are converted, added and converted back, and the packed type (6, three signed
 // 10-bit values in a word) is unpacked to -1..1, added, clamped and packed again. Records of vertices past the mesh's
 // and components of attributes it lacks only skip their deltas.
-void SlModel_ApplyMorphTargets(const SlMeshCullTree& mesh, const SlModelDrawState& state, const void* source0, const void* source1,
+void SlModelSegment_SetMorphStreams(const SlMeshCullTree& mesh, const SlModelDrawState& state, const void* source0, const void* source1,
 	void* dest0, void* dest1)
 {
 	const unsigned int numVertices = mesh.m_pNodes->m_numVertices;
@@ -1426,7 +1426,7 @@ void SlModel_ApplyMorphTargets(const SlMeshCullTree& mesh, const SlModelDrawStat
 	const unsigned short* deltas = reinterpret_cast<const unsigned short*>(lastRecord);
 
 	const SlVertexDeclaration* const declaration = mesh.m_pDeclaration;
-	const SlVertexElement* const elements = declaration->m_pElements;
+	const SlVertexAttribute* const elements = declaration->m_pElements;
 	const unsigned int numElements = declaration->m_numElements;
 	unsigned char counts[4];
 	counts[0] = static_cast<unsigned char>(packedCounts);
@@ -1443,8 +1443,8 @@ void SlModel_ApplyMorphTargets(const SlMeshCullTree& mesh, const SlModelDrawStat
 		bases[a] = 0;
 		for (unsigned int e = 0; e < numElements; ++e)
 		{
-			const SlVertexElement& element = elements[e];
-			if (element.m_usage == g_SlModel_MorphUsages[a] && (element.m_type == kMorphType_Packed || element.m_count >= counts[a]))
+			const SlVertexAttribute& element = elements[e];
+			if (element.m_usage == uiAttribList[a] && (element.m_type == kMorphType_Packed || element.m_count >= counts[a]))
 			{
 				types[a] = element.m_type;
 				strides[a] = streamStrides[element.m_stream];
@@ -1731,7 +1731,7 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 			{
 				source1 = static_cast<const char*>(mesh.m_pFrameStream->m_platform.m_pInitialData) + mesh.m_pFrameStream->m_stride * first;
 			}
-			SlVertexStreamLockResult lock0;
+			SlVertexLock lock0;
 			state.m_pDynamicBuffers[0]->m_platform.Lock(context, 0, root.m_numVertices * state.m_pDynamicBuffers[0]->m_stride, &lock0);
 			if (lock0.data == 0)
 			{
@@ -1740,7 +1740,7 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 			void* out1 = 0;
 			if (state.m_pDynamicBuffers[1] != 0)
 			{
-				SlVertexStreamLockResult lock1;
+				SlVertexLock lock1;
 				state.m_pDynamicBuffers[1]->m_platform.Lock(context, 0, root.m_numVertices * state.m_pDynamicBuffers[1]->m_stride, &lock1);
 				out1 = lock1.data;
 			}
@@ -1750,7 +1750,7 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 				const unsigned int size1 = mesh.m_pFrameStream != 0 ? mesh.m_pFrameStream->m_stride * root.m_numVertices : 0;
 				void* const morphed0 = SlModel_MorphScratchFor(0, size0);
 				void* const morphed1 = size1 != 0 ? SlModel_MorphScratchFor(1, size1) : 0;
-				SlModel_ApplyMorphTargets(mesh, state, source0, source1, morphed0, morphed1);
+				SlModelSegment_SetMorphStreams(mesh, state, source0, source1, morphed0, morphed1);
 				source0 = morphed0;
 				source1 = morphed1;
 				if (mesh.m_pSkinWeights == 0)
@@ -1811,7 +1811,7 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 				}
 				if (count != 0)
 				{
-					SlVertexStreamLockResult lock;
+					SlVertexLock lock;
 					g_SlModelLibrary_instanceStream->m_platform.Lock(context, 0, count * 24, &lock);
 					SlSimdMath::SlVector4* out = static_cast<SlSimdMath::SlVector4*>(lock.data);
 					for (unsigned int i = 0; i < state.m_currentCount; ++i)
@@ -1851,7 +1851,7 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 				}
 				if (count != 0)
 				{
-					SlVertexStreamLockResult lock;
+					SlVertexLock lock;
 					g_SlModelLibrary_instanceStream->m_platform.Lock(context, 0, count * 24, &lock);
 					SlSimdMath::SlVector4* out = static_cast<SlSimdMath::SlVector4*>(lock.data);
 					for (unsigned int i = 0; i < state.m_currentCount; ++i)
@@ -1881,7 +1881,7 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 			{
 				if (state.m_pCurrent[i].m_visibility == SlModelVisibility_Crossing)
 				{
-					SlVertexStreamLockResult lock;
+					SlVertexLock lock;
 					g_SlModelLibrary_instanceStream->m_platform.Lock(context, 0, 24, &lock);
 					SlSimdMath::SlVector4* const out = static_cast<SlSimdMath::SlVector4*>(lock.data);
 					{
@@ -1967,7 +1967,7 @@ void SlModel::CmdSelectLod(SlRenderContext&, SlRenderCommandWork& work)
 	const SlModelCmdSelectLod* const command = static_cast<const SlModelCmdSelectLod*>(work.m_pCommand);
 	for (unsigned int i = 0; i < work.m_state.m_currentCount; ++i)
 	{
-		SlModelWorkInstance& instance = work.m_state.m_pCurrent[i];
+		SlModelInstanceData& instance = work.m_state.m_pCurrent[i];
 		if (instance.m_cull == SlModelVisibility_Outside)
 		{
 			continue;

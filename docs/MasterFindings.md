@@ -15,7 +15,7 @@ did not find.
 | `GameConfig.h:135` `m_markerTextureAircraft` (+0x80), `GameDatabase.cpp:2203` | `int`, `GetInt` | `const char*`, `GetString` | The column `MarkerTextureAircraft` holds a string in all 67 cells. Nothing reads the member. |
 | `SlModelResource.h:31` `SlAnimResource`, `:87` `m_pAnimResource` | a class of its own | `SlSkeleton`, `m_pSkeleton` | The resource at +0x0C is the model's skeleton. |
 | `SlSkeleton.h:97-98` `m_unknown20`, `m_unknown24` | unnamed | the bind pose's bone matrices and user channel values | A model instance starts from them. |
-| `SlResourceMeshMaterial`, fourth word | a value | `const char*` | The material's name, for example `:slideywall.collisionmaterial`. |
+| `SlCollisionMaterial`, fourth word | a value | `const char*` | The material's name, for example `:slideywall.collisionmaterial`. |
 | `SlMaterialBinding`, `SlAnimResource`, first 8 bytes | unknown | the resource header's `m_nameHash` and `m_pName` | Same header as every other resource. |
 | `SiffLoader.cpp:57`, `KSiffLoader.cpp:27` `m_relocationCount` (+0x10) | a count | the id of the data chunk the relocations belong to | In the files it is always the id of a chunk. |
 | `SlShaderConstantDesc` | partly unknown | +0x0 pointer to the structure's `SlConstantBufferDesc`, +0x4 name offset (guessed), +0x8 name hash | |
@@ -77,8 +77,8 @@ Fixed in `master` `0667600`, with `g_cCharacterSelectMulti_selectionChanged` (`0
 ## Lost device
 
 While the graphics device is lost the `Lock` of `SlTexture_Platform`, `SlVertexStream_Platform` and `SlIndexStream_Platform`
-gives no memory (`m_deviceLost`), and many callers write to it anyway: `SeGiInstanceCameraVolume::CreateTexturesTask` and its
-update in `SeGINodes.cpp`, `CarSkidMarks::CreateIndexBuffer`, `SeWindow_Tasks_Create.cpp` (`m_texture290`),
+gives no memory (`m_deviceLost`), and many callers write to it anyway: `SeGiInstanceCameraVolume::CreateObjectsTask` and its
+update in `SeGINodes.cpp`, `CarSkidMarks::CreateIndexBuffer`, `SeWindow_Tasks_Create.cpp` (`m_whiteTexture`),
 `SlScenePSSMMaskTask.cpp` (`m_rotations`), `SlSceneSSAOTask.cpp` (the noise) and others. The enhanced version crashed in the
 first once, and in the second with a simulated loss.
 

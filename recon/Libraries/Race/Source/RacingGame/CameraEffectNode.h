@@ -37,7 +37,7 @@ public:
 	CameraEffectNode();  // 0x00698B00
 	void FindMaterial(SlRenderContext&, void*);  // 0x00698D10
 	void UpdateMaterial(SlRenderContext&, void*);  // 0x006990D0
-	void Setup(Racer*);  // 0x00699270
+	void Create(Racer*);  // 0x00699270
 	void UpdateEffect(float);  // 0x006995B0
 
 	SePtr<SeNodeBase> m_effectRoot; // +0x180

@@ -1440,7 +1440,7 @@ void Cache::UpdateNodes()
 	// Not in the original: the window manager updates at every tick (SeWindowManager::OnUpdate), and so does every
 	// node. The animation jobs the last pass queued are waited for and their scratch memory freed
 	// first (once a display frame in the original, which evaluated once a 60 Hz tick).
-	SlAnimManager::EndSync();
+	SlAnimManager::Sync();
 	for (SeNodeBase** node = nodes.begin(); node != end; ++node)
 	{
 		SceneNodes_Update(*node);

@@ -280,7 +280,7 @@ void WaterReflections::Draw(SlRenderContext& context, const WaterSimulationBatch
 		device->SetRenderState(kStates[i], kValues[i]);
 	}
 	device->SetPixelShader(program);
-	WaterScene_DrawSimulationBatch(context, batch);
+	Water13Renderable_Platform_Render(context, batch);
 
 	// what the engine had
 	for (unsigned int i = 0; i < count; ++i)

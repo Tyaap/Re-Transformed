@@ -43,7 +43,7 @@ public:
 	virtual void SetMetaFileSerialise(unsigned int); // 0x004F04B0
 	virtual void OnUpdateWorldTransform() override; // 0x004F08F0
 
-	int GetChannel() const;  // 0x004F0210
+	int GetAnimatorChannelIndex() const;  // 0x004F0210
 	static SE_RTTI m_SE_RTTI;  // 0x00E9DC48
 
 	SeInstanceAnimatorLocatorNode();  // 0x004F01D0

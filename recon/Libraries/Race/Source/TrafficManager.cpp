@@ -368,7 +368,7 @@ int TrafficManagerInstanceNode::OnReset()
 	for (unsigned int i = 0; i < m_maxTraffic; ++i)
 	{
 		m_pTrafficCars[i].SetActive(1);
-		m_pTrafficCars[i].ResetVisibility();
+		m_pTrafficCars[i].ResetSplinePos();
 	}
 	ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 	return result;

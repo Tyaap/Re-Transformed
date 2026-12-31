@@ -31,7 +31,7 @@ void SlModelResource_Platform::Register(SlRenderContext& context)
 	for (unsigned int i = 0; i < m_numDeclarations; ++i)
 	{
 		InterlockedIncrement(&g_SlVertexDeclarationCounter.m_count);
-		m_pDeclarations[i].m_platform.Create(context);
+		m_pDeclarations[i].m_platform.Commit(context);
 	}
 	if (m_pIndexStream != 0)
 	{

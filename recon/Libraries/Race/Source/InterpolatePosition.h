@@ -138,8 +138,8 @@ public:
 	InterpolatePosition();  // 0x008D9EE0
 	~InterpolatePosition();  // 0x008D9F80
 	void Reset();  // 0x008D9B60
-	SlSimdMath::SlVector4* ConvergeError(SlSimdMath::SlVector4* step, int time);  // 0x008D9C00
-	SlSimdMath::SlVector4* GetPosition(SlSimdMath::SlVector4* out, int time, bool converge);  // 0x008D9F90
+	SlSimdMath::SlVector4* ConvergePositionError(SlSimdMath::SlVector4* step, int time);  // 0x008D9C00
+	SlSimdMath::SlVector4* EvaluatePosition(SlSimdMath::SlVector4* out, int time, bool converge);  // 0x008D9F90
 	void PushBackPosition(unsigned int time, SlSimdMath::SlVector4& position);  // 0x008DA0A0
 
 	SumoNet::NetInterpolate<int, float> m_axes[3]; // +0x00 x, y, z

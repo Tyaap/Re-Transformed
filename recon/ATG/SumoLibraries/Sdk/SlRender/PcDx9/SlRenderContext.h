@@ -102,7 +102,7 @@ public:
 	unsigned int m_vertexConstantSlots; // +0xB68 slots the vertex shader uses (cleared when the material is unset)
 	unsigned int m_pixelConstantSlots; // +0xB6C slots the pixel shader uses (cleared when the material is unset)
 	SlTexture* m_stageTextures[8]; // +0xB70 the texture set in each stage (cleared when a frame is presented)
-	SlSamplerWords m_samplerBits[8]; // +0xB90 the sampler state set in each stage
+	SlSamplerStateBlock m_samplerBits[8]; // +0xB90 the sampler state set in each stage
 	unsigned int m_lockedStages; // +0xBD0 stages given a texture by hand: materials leave them
 	unsigned int m_materialStages; // +0xBD4 stages the material set uses
 	unsigned int m_syncCount; // +0xBD8 the frames this context has synchronised

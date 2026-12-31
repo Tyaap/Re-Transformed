@@ -350,7 +350,7 @@ namespace SeInterpolation
 		void Record(void* key, const float* world, unsigned int tick, unsigned int owed = 0)
 		{
 			const TableGuard guard;
-			Advance(tick);
+			Tick(tick);
 			unsigned int index = Find(key);
 			if (index != kNone && owed != 0)
 			{
@@ -403,7 +403,7 @@ namespace SeInterpolation
 		int Snap(void* key, unsigned int tick)
 		{
 			const TableGuard guard;
-			Advance(tick);
+			Tick(tick);
 			const unsigned int index = Find(key);
 			if (index == kNone)
 			{
@@ -451,7 +451,7 @@ namespace SeInterpolation
 		void Emit(unsigned int tick, float alpha, Sink sink, void* context)
 		{
 			const TableGuard guard;
-			Advance(tick);
+			Tick(tick);
 			m_blendedNext.Clear();
 			// renderer copies still blended from an earlier tick: their final matrix, once
 			for (unsigned int i = 0; i < m_blended.Size(); ++i)
@@ -544,7 +544,7 @@ namespace SeInterpolation
 			unsigned int m_generation;
 		};
 
-		void Advance(unsigned int tick)
+		void Tick(unsigned int tick)
 		{
 			if (tick != m_tick)
 			{

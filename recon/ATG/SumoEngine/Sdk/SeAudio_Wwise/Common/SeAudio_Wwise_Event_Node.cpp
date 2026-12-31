@@ -66,7 +66,7 @@ void SeAudio_Wwise_Event_InstanceNode::FadeEvent(int fadeTime)
 }
 
 // the listeners that hear the emitter, once it is registered
-void SeAudio_Wwise_Event_InstanceNode::SetActiveListeners(unsigned int listenerMask)
+void SeAudio_Wwise_Event_InstanceNode::SetListenerMask(unsigned int listenerMask)
 {
 	if (m_registered != 0)
 	{
@@ -526,14 +526,14 @@ void SeAudio_Wwise_Event_InstanceNode::UpdateAudioViewCulling()
 	}
 	const SeAudio_Wwise_Listener_InstanceNode* const listener =
 		static_cast<const SeAudio_Wwise_Listener_InstanceNode*>(manager->m_pListenerDefinition->GetInstance(0).Get());
-	if (listener->GetAttachedCamera() == 0)
+	if (listener->GetSourceCamera() == 0)
 	{
 		return;
 	}
 	const SlSimdMath::SlVector4& position = m_world.row[3];
 	for (int i = 0; i < 6; ++i)
 	{
-		const SeCameraPlane plane = listener->GetAttachedCamera()->m_frustumPlanes[i];
+		const SeCameraPlane plane = listener->GetSourceCamera()->m_frustumPlanes[i];
 		const float distance = plane.DistanceTo(position);
 		if (distance < 0.0f)
 		{

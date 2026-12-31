@@ -5,13 +5,13 @@
 class SlTouchPad_Platform : public SlTouchPad
 {
 public:
-	virtual void FillInXFormConfig(float*) const override; // 0x00612870
+	virtual void FillInXFormConfig(SlTouchPadXFormConfig&) const override; // 0x00612870
 	virtual const SlTouch* GetTouch(unsigned int, int) const override; // 0x006128E0
 	virtual void ClearAllTouches(int) override; // 0x00612930
 	virtual void ClearTouch(short, int) override; // 0x00612B30
 	virtual void UpdateTouchDatabase() override; // 0x00612DD0
 
-	int FindFreeTouch() const;  // 0x006128B0
+	int ClaimNewSlot() const;  // 0x006128B0
 	SlTouchPad_Platform();  // 0x00612C00
 	static void SetScreenSize(unsigned int, unsigned int);  // 0x00612CC0
 	static void QueueTouchInput(unsigned int, void*);  // 0x00613720

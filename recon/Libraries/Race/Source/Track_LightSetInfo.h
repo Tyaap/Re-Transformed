@@ -12,7 +12,7 @@ class BlendItem
 public:
 	// Guessed: the names (the Blend_* each kind calls). What the item blends, in m_kind (GetType: lights by their
 	// type, fog, the tone mapper, a shadow, or None); 8 (ResetLightBlendVisible) has no producer and no name.
-	enum
+	enum Type
 	{
 		kKind_None = 0,
 		kKind_PointLight = 1,
@@ -27,10 +27,10 @@ public:
 	void Blend_Fog(SlRenderContext& context, float t);
 	void Blend_Shadow(SlRenderContext& context, float t, SeWindowNode* window);
 	void Blend(SlRenderContext& context, float t, SeWindowNode* window);
-	static int GetType(SeNodeBase*, SeNodeBase*, SeNodeBase*);  // 0x00862530
+	static Type GetType(SeNodeBase*, SeNodeBase*, SeNodeBase*);  // 0x00862530
 	void Blend_AmbientLight(SlRenderContext&, float);  // 0x008626E0
 	void ResetLightBlendVisible();  // 0x00862D50
-	void Init(SeNodeBase*, SeNodeBase*, SeNodeBase*, int);  // 0x00862EF0
+	void Init(SeNodeBase*, SeNodeBase*, SeNodeBase*, Type);  // 0x00862EF0
 	void Blend_ToneMapper(SlRenderContext&, float, SeWindowNode*);  // 0x00863560
 	void Blend_PointLight(SlRenderContext&, float);  // 0x00863820
 	void Blend_SpotLight(SlRenderContext&, float);  // 0x008638E0
@@ -64,13 +64,13 @@ public:
 
 	int FindLightSetEndMarker(LightSet*, LightSet*, unsigned int);  // 0x00862250
 	void FirstTimeInit();  // 0x00862310
-	int FindTransitionAt(const LightSetData*, float, unsigned int*, unsigned int*);  // 0x008623A0
+	int GetLightSetPairForRacer(const LightSetData*, float, unsigned int*, unsigned int*);  // 0x008623A0
 	void DisableFolderForWindow(SeWindowNode*, SeGraphNode*, FolderSetFlags*);  // 0x00862A90
 	void SwitchSet(SeWindowNode*, unsigned int, LightSetData*, bool, bool);  // 0x00862BA0
 	void ResetLightBlendVisible();  // 0x008649E0
-	void BlendWindow(SlRenderContext&, SeWindowNode*);  // 0x00864DD0
+	void PreDisplay(SlRenderContext&, SeWindowNode*);  // 0x00864DD0
 	unsigned int GetWindowSet(SeWindowNode* window, int type) const;  // not in the original
-	void FlushTransitions();  // 0x00865210
+	void Flush();  // 0x00865210
 	bool ForceLightSet(unsigned int, SePtr<SeNodeBase>&, int, int, const char*);  // 0x00865740
 	void UpdateLightSetAnims(float, SePtr<SeNodeBase>&, int, int, const char*);  // 0x008659C0
 	void BuildBlendInfo(TrackTransitionPair*);  // 0x00865B90

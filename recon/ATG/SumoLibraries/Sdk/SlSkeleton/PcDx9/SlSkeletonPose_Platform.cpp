@@ -22,7 +22,7 @@ void SlSkeletonPose::EvaluateMatrices() const
 		}
 		if ((m_pJointFlags[joint] & kJoint_Dirty) != 0)
 		{
-			const SlSimdMath::SlMatrix4& parentWorld = parent != kNoParent ? worlds[parent] : g_SlMatrix4_Identity;
+			const SlSimdMath::SlMatrix4& parentWorld = parent != kNoParent ? worlds[parent] : sSlMatrix4Identity;
 			if ((m_pJointFlags[joint] & kJoint_Override) != 0)
 			{
 				const SlSimdMath::SlMat combined = SlSimdMath::Multiply(m_pOverrides[joint], SlSimdMath::SlMat(m_pLocals[joint]));
@@ -75,7 +75,7 @@ void SlSkeletonPose::EvaluateMatrices(const SlSkeletonJointTransform* transforms
 		{
 			SlSimdMath::SlMat::Identity().Store(local);
 		}
-		const SlSimdMath::SlMatrix4& parentWorld = parent != kNoParent ? worlds[parent] : g_SlMatrix4_Identity;
+		const SlSimdMath::SlMatrix4& parentWorld = parent != kNoParent ? worlds[parent] : sSlMatrix4Identity;
 		if ((m_pJointFlags[joint] & kJoint_Override) != 0)
 		{
 			const SlSimdMath::SlMat combined = SlSimdMath::Multiply(m_pOverrides[joint], SlSimdMath::SlMat(m_pLocals[joint]));

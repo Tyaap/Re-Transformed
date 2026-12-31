@@ -8,7 +8,7 @@
 namespace SlSimdMath { class SlQuaternion; }
 namespace SlSimdMath { class SlVector4; }
 
-struct ZeitgeistSample
+struct SpectreLocation
 {
 	SlSimdMath::SlVector4 m_position; // +0x00 (w 1)
 	SlSimdMath::SlQuaternion m_rotation; // +0x10

@@ -44,7 +44,7 @@ void BehaviourAIPlanePanza::UpdateControls()
 	const bool fire = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Pressed, 0) > 0.5f;
 	const bool second = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Down, 0) > 0.5f;
 	const bool third = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Released, 0) > 0.5f;
-	const EventInfo* const event = g_GameConfig.m_pEvent;
+	const EventInfo* const event = GameManager::m_GameConfig.m_pEvent;
 	WeaponLauncherManager* const launchers = &RaceHandler::m_pWorld->m_pWeaponManager->m_launchers;
 	if (event == 0 || event->m_nameHash != HASH_ApprovalsViewer)
 	{
@@ -96,7 +96,7 @@ void BehaviourAIPlanePanza::UpdateSteeringTarget()
 	const float targetDist = navigation->AddTrackDist(trackDist, ahead);
 	SlVector4 target;
 	SlVector4 direction;
-	m_navCluster.m_route.GetSteeringTarget(target, position, targetDist, &direction);
+	m_navCluster.m_route.GetPointAtTrackDist(target, position, targetDist, &direction);
 	m_steeringTarget = target;
 	m_pTracker->GetPointDownRacingLine(ahead, &location, &adjust, 0, m_flightMode == 1);
 	const float height = m_heightOffset;
@@ -107,7 +107,7 @@ void BehaviourAIPlanePanza::UpdateSteeringTarget()
 	const SlVec base(m_steeringTarget);
 	SlVector4 routePoint;
 	SlVector4 routeDirection;
-	m_navCluster.m_route.GetSteeringTarget(routePoint, position, trackDist, &routeDirection);
+	m_navCluster.m_route.GetPointAtTrackDist(routePoint, position, trackDist, &routeDirection);
 	const SlVec offset = Dot3(SlVec(m_pTracker->m_location.m_position) - SlVec(routePoint), SlVec(routeDirection));
 	m_steeringTarget = offset * SlVec(direction) * SlVec::Splat(0.0f) + base;
 	if (m_flightMode != 0)

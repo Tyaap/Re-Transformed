@@ -248,7 +248,7 @@ void RaceNetworkManager::OnRecvNetMessage(const SumoNet::NetMessage* message)
 {
 	if (m_pReplay != 0)
 	{
-		m_pReplay->RecordNetMessage(message);
+		m_pReplay->StoreMessage(message);
 	}
 	switch (message->m_type)
 	{
@@ -262,7 +262,7 @@ void RaceNetworkManager::OnRecvNetMessage(const SumoNet::NetMessage* message)
 		RaceHandler::m_pWorld->m_pWeaponManager->OnNetMessage_DestroyWeapon(static_cast<NetMessage_DestroyWeapon*>(const_cast<SumoNet::NetMessage*>(message)));
 		return;
 	case RaceNetMessageFactory::kMessage_ContinualFiring:
-		RaceHandler::m_pWorld->m_pWeaponManager->OnNetMessage_ContinualFiring(static_cast<NetMessage_ContinualFiring*>(const_cast<SumoNet::NetMessage*>(message)));
+		RaceHandler::m_pWorld->m_pWeaponManager->OnNetMessage_StartContinualFiring(static_cast<NetMessage_ContinualFiring*>(const_cast<SumoNet::NetMessage*>(message)));
 		return;
 	case RaceNetMessageFactory::kMessage_EndContinualFiring:
 	{
@@ -287,7 +287,7 @@ void RaceNetworkManager::OnRecvNetMessage(const SumoNet::NetMessage* message)
 		return;
 	}
 	case RaceNetMessageFactory::kMessage_HandleCollision:
-		m_collisionManager.OnNetMessage_HandleCollision(static_cast<NetMessage_HandleCollision*>(const_cast<SumoNet::NetMessage*>(message)));
+		m_collisionManager.OnNetMessage_PhantomCollision(static_cast<NetMessage_HandleCollision*>(const_cast<SumoNet::NetMessage*>(message)));
 		return;
 	case RaceNetMessageFactory::kMessage_PhantomRacerCollision:
 	case RaceNetMessageFactory::kMessage_RacerWeaponPodCollision:
@@ -935,7 +935,7 @@ void RaceNetworkManager::HandleError(int error)
 		text = Hash("kDIALOG_NETWORK_RACE_STATE");
 		break;
 	}
-	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 	if (user != 0 && user->GetMatchmakingPlayedFlag() != 0 && error != kError_LostConnection)
 	{
 		user->ClearMatchmakingPlayedFlags();
@@ -985,7 +985,7 @@ RaceNetworkManager::RaceNetworkManager()
 	SetUidName("RaceNetworkManager", 1);
 	RaceNetPlay* const netPlay = new RaceNetPlay(5, 2, 7);
 	m_pNetPlay = netPlay;
-	netPlay->SetNetworkMethod(RaceNetPlay::kMethod_Linear);
+	netPlay->SetNetMethodType(RaceNetPlay::kMethod_Linear);
 	ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
 	m_iPriority = 0xFFFFFF;
 	for (unsigned int i = 0; i < kNumErrors; ++i)
@@ -1090,7 +1090,7 @@ void RaceNetworkManager::RecvLicenceCallback(int, SumoNet::NetInPacket& packet, 
 }
 
 // the players coming and going while a game is on, as ticker messages
-void RaceNetworkManager_OnNotification(void*, SumoNet::sNotification* notification)
+void RaceNetworkManager_OnNetNotification(void*, SumoNet::sNotification* notification)
 {
 	if (!Network_IsGameStarted() || notification == 0)
 	{
@@ -1149,7 +1149,7 @@ void RaceNetworkManager_OnMatchInitialised(void* data)
 		match->InitChannel(delivery, kLicenceChannel, true, false);
 	}
 	match->RegisterCallback(delivery, kLicenceChannel, &RaceNetworkManager::RecvLicenceCallback, data);
-	match->GetNotifications()->RegisterCallback(&RaceNetworkManager_OnNotification, 0);
+	match->GetNotifications()->RegisterCallback(&RaceNetworkManager_OnNetNotification, 0);
 }
 
 void RaceNetworkManager::CheckError_Lobby()
@@ -1170,7 +1170,7 @@ void RaceNetworkManager::CheckError_Lobby()
 				if (m_errors[kError_LostConnection] == kErrorState_None)
 				{
 					const unsigned int text = Hash("kDIALOG_NETWORK_LOST_CONNECTION_RETURNING");
-					::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+					::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 					if (user != 0)
 					{
 						user->GetMatchmakingPlayedFlag();   // read and discarded
@@ -1204,7 +1204,7 @@ void RaceNetworkManager::CheckError_Lobby()
 		RegisterError(kError_RaceState, false);
 		return;
 	}
-	if (match->GetErrorCode() == kMatchError_Kicked)
+	if (match->GetError() == kMatchError_Kicked)
 	{
 		RegisterError(kError_HostKicked, false);
 		return;
@@ -1218,7 +1218,7 @@ void RaceNetworkManager::CheckError_Lobby()
 			return;
 		}
 	}
-	if (match->GetErrorCode() == kMatchError_Parental)
+	if (match->GetError() == kMatchError_Parental)
 	{
 		RegisterError(kError_ParentalRestricted, false);
 	}
@@ -1246,7 +1246,7 @@ void RaceNetworkManager::CheckError_Game()
 				if (m_errors[kError_LostConnection] == kErrorState_None)
 				{
 					const unsigned int text = Hash("kDIALOG_NETWORK_LOST_CONNECTION_RETURNING");
-					::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+					::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 					if (user != 0)
 					{
 						user->GetMatchmakingPlayedFlag();   // read and discarded
@@ -1260,7 +1260,7 @@ void RaceNetworkManager::CheckError_Game()
 	}
 	if (match->IsError(true))
 	{
-		if (match->GetErrorCode() == kMatchError_Kicked)
+		if (match->GetError() == kMatchError_Kicked)
 		{
 			RegisterError(kError_HostKicked, false);
 		}
@@ -1293,7 +1293,7 @@ void RaceNetworkManager::ForceCheckError_Lobby()
 
 int RaceNetworkManager::Init()
 {
-	SumoNet::g_NetManager.Initialise(1);
+	SumoNet::g_NetManager.Init(1);
 	SumoNet::g_NetManager.CreateMatchSearch();
 	m_lastTick = GetTickCount();
 	m_messagesSent = 0;
@@ -1393,5 +1393,5 @@ RaceNetworkManager::~RaceNetworkManager()
 		m_pMessageManager->~NetMessageManager();
 		MemFree(m_pMessageManager);
 	}
-	SumoNet::g_NetManager.ClearSession();
+	SumoNet::g_NetManager.Reset();
 }

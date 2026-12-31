@@ -38,7 +38,7 @@ SlSceneEntity::SlSceneEntity()
 	m_unknownB8 = 0;
 	m_viewState = SlSceneViewState_None;
 	m_cell = 0;
-	m_matrix = g_SlMatrix4_Identity;  // the shared identity is a float[16]
+	m_matrix = sSlMatrix4Identity;  // the shared identity is a float[16]
 }
 
 int SlSceneEntity::Id() const

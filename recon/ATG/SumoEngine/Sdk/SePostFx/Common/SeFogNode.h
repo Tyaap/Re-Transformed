@@ -22,7 +22,7 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EB81F8
 };
 
-#include "SeFogInstanceParams.h"
+#include "SeFogParameters.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 
 class SeManagerBase;
@@ -52,5 +52,5 @@ public:
 	void OnUpdateForSceneManagerTask(SlRenderContext&, void*);  // 0x0052AF00
 	void SetBlend(SlRenderContext&, SeFogInstanceNode*, SeFogInstanceNode*, float);  // 0x00862740
 
-	SeFogInstanceParams m_params; // +0x80
+	SeFogParameters m_params; // +0x80
 };

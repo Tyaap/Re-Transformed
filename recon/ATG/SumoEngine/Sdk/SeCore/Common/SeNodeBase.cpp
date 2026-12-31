@@ -48,16 +48,16 @@ namespace
 // flags 0x2107 (current and edit), no id (-1), a zero reference count (set atomically), no name.
 
 int SeNodeBase::ms_SystemIsInEditMode = 0;  // 0x00BC3D04
-SlSceneLock g_SeNodeBase_ResolveLock;  // 0x00BC3D08
+SlSceneLock SeNodeBase::s_NodesRequiringResolvingListMutex;  // 0x00BC3D08
 // not in the original: the scene's lock is made here, before any thread starts (a static in a function has no guard
 // against two threads: /Zc:threadSafeInit-)
 static const SlMutex& g_SeNodeBase_SceneLock = SlSceneLock_Get();
 unsigned int g_SeProject_TypeHash = FnvHashString("SeProject");  // 0x00BC3D24
 
-char g_SeNodeBase_NameStamp[kStampLength] = { 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a' };  // 0x00AF0034
+char scTimeStamp[kStampLength] = { 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a' };  // 0x00AF0034
 
 // the nodes still to resolve (not owned; grows one at a time)
-Se_TPointerArray<SeNodeBase> g_SeNodeBase_Unresolved;  // 0x00AF003C
+Se_TPointerArray<SeNodeBase> s_NodesRequiringResolving;  // 0x00AF003C
 
 // the file (project, workspace) the nodes made on this thread belong to
 void SeNodeBase::SetOwnerFile(SeFile* file)
@@ -77,7 +77,7 @@ void SeNodeBase::SetOwnerWorkspace(SeWorkspace* workspace)
 
 // a new node registers with the thread's owner (Register): the resource being loaded, except for a
 // project while there is a workspace; else the project, else the workspace.
-void SeNodeBase::RegisterWithOwner()
+void SeNodeBase::RegisterWithOwnerResource()
 {
 	SeNodeBase* owner;
 	if (g_tlsThreadLocalStorage.m_pOwnerFile != 0
@@ -101,21 +101,21 @@ void SeNodeBase::RegisterWithOwner()
 
 // The unresolved array emptied under the node lock (GameManager::OnUpdate, between levels): its
 // storage freed unless the array does not own it, the count and capacity cleared.
-void SeNodeBase_ClearUnresolved()
+void SeNodeBase::ClearResolveList()
 {
-	const SlMutexLock lock(g_SeNodeBase_ResolveLock);
-	SeNodeBase** const nodes = g_SeNodeBase_Unresolved.m_ppItems;
-	if (nodes != 0 && (g_SeNodeBase_Unresolved.m_flags & kSeTArray_BorrowedStorage) == 0)
+	const SlMutexLock lock(s_NodesRequiringResolvingListMutex);
+	SeNodeBase** const nodes = s_NodesRequiringResolving.m_ppItems;
+	if (nodes != 0 && (s_NodesRequiringResolving.m_flags & kSeTArray_BorrowedStorage) == 0)
 	{
 		if (g_pGlobalAllocator == 0)
 		{
 			g_pGlobalAllocator = GetGlobalAllocator();
 		}
 		g_pGlobalAllocator->Free(nodes, 1);
-		g_SeNodeBase_Unresolved.m_ppItems = 0;
+		s_NodesRequiringResolving.m_ppItems = 0;
 	}
-	g_SeNodeBase_Unresolved.m_count = 0;
-	g_SeNodeBase_Unresolved.m_capacity = 0;
+	s_NodesRequiringResolving.m_count = 0;
+	s_NodesRequiringResolving.m_capacity = 0;
 }
 
 SeNodeBase::~SeNodeBase()
@@ -240,13 +240,13 @@ void SeNodeBase::SetNameWithTimestampInternal(const char* name, unsigned int has
 	bool carry = true;
 	for (unsigned int i = 0; i < kStampLength; ++i)
 	{
-		char letter = static_cast<char>(g_SeNodeBase_NameStamp[i] + carry);
+		char letter = static_cast<char>(scTimeStamp[i] + carry);
 		carry = letter == '{';
 		if (letter == '{')
 		{
 			letter = 'a';
 		}
-		g_SeNodeBase_NameStamp[i] = letter;
+		scTimeStamp[i] = letter;
 		suffix[1 + i] = letter;
 	}
 	suffix[9] = ']';
@@ -408,7 +408,7 @@ void SeNodeBase::AppendTimeStamp(SlStringT<char>& name)
 	name += stamp;
 }
 
-SeAttribute* SeAttribute::FindChildByHash(unsigned int hash, SeAttribute* from)
+SeAttribute* SeAttribute::FindAttributeName(unsigned int hash, SeAttribute* from)
 {
 	if (from == 0)
 	{
@@ -420,7 +420,7 @@ SeAttribute* SeAttribute::FindChildByHash(unsigned int hash, SeAttribute* from)
 	}
 	for (unsigned int i = 0; i < from->m_children.GetSize(); ++i)
 	{
-		SeAttribute* const found = FindChildByHash(hash, from->m_children[i]);
+		SeAttribute* const found = FindAttributeName(hash, from->m_children[i]);
 		if (found != 0)
 		{
 			return found;
@@ -466,13 +466,13 @@ void SeNode_OnFlagsChanged(SeNodeBase* node, unsigned int oldFlags, unsigned int
 // (once) and takes the unresolved flag (0x10000000).
 void SeNodeBase::AddToResolveList(SeNodeBase* node)
 {
-	const SlMutexLock lock(g_SeNodeBase_ResolveLock);
-	if (g_SeNodeBase_Unresolved.GetSize() == 0 || g_SeNodeBase_Unresolved.m_ppItems != 0)
+	const SlMutexLock lock(s_NodesRequiringResolvingListMutex);
+	if (s_NodesRequiringResolving.GetSize() == 0 || s_NodesRequiringResolving.m_ppItems != 0)
 	{
 		unsigned int index = 0xFFFFFFFF;
-		for (unsigned int j = 0; j < g_SeNodeBase_Unresolved.GetSize(); ++j)
+		for (unsigned int j = 0; j < s_NodesRequiringResolving.GetSize(); ++j)
 		{
-			if (node == g_SeNodeBase_Unresolved[j])
+			if (node == s_NodesRequiringResolving[j])
 			{
 				index = j;
 				break;
@@ -483,22 +483,22 @@ void SeNodeBase::AddToResolveList(SeNodeBase* node)
 			return;
 		}
 	}
-	g_SeNodeBase_Unresolved.Add(node);
+	s_NodesRequiringResolving.Add(node);
 	node->ModifyNodeBaseFlags(SeNodeBaseFlag_NeedsToBeResolved, 0);
 }
 
 // A node that no longer waits to be resolved: under the node lock it leaves the unresolved array
 // (the last element takes its place) and loses its unresolved flag (0x10000000), as ResolveNodes
 // does for the nodes it resolves.
-void SeNodeBase_RemoveUnresolved(SeNodeBase* node)
+void SeNodeBase::RemoveFromResolveList(SeNodeBase* node)
 {
-	g_SeNodeBase_ResolveLock.Lock();
-	if (g_SeNodeBase_Unresolved.GetSize() == 0 || g_SeNodeBase_Unresolved.m_ppItems != 0)
+	s_NodesRequiringResolvingListMutex.Lock();
+	if (s_NodesRequiringResolving.GetSize() == 0 || s_NodesRequiringResolving.m_ppItems != 0)
 	{
 		unsigned int index = 0xFFFFFFFF;
-		for (unsigned int j = 0; j < g_SeNodeBase_Unresolved.GetSize(); ++j)
+		for (unsigned int j = 0; j < s_NodesRequiringResolving.GetSize(); ++j)
 		{
-			if (node == g_SeNodeBase_Unresolved[j])
+			if (node == s_NodesRequiringResolving[j])
 			{
 				index = j;
 				break;
@@ -506,16 +506,16 @@ void SeNodeBase_RemoveUnresolved(SeNodeBase* node)
 		}
 		if (index != 0xFFFFFFFF)
 		{
-			if (g_SeNodeBase_Unresolved.GetSize() == 0 || g_SeNodeBase_Unresolved.m_ppItems != 0)
+			if (s_NodesRequiringResolving.GetSize() == 0 || s_NodesRequiringResolving.m_ppItems != 0)
 			{
-				g_SeNodeBase_Unresolved[index] = g_SeNodeBase_Unresolved[g_SeNodeBase_Unresolved.GetSize() - 1];
-				g_SeNodeBase_Unresolved[g_SeNodeBase_Unresolved.GetSize() - 1] = 0;
-				--g_SeNodeBase_Unresolved.m_count;
+				s_NodesRequiringResolving[index] = s_NodesRequiringResolving[s_NodesRequiringResolving.GetSize() - 1];
+				s_NodesRequiringResolving[s_NodesRequiringResolving.GetSize() - 1] = 0;
+				--s_NodesRequiringResolving.m_count;
 			}
 			node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_NeedsToBeResolved);
 		}
 	}
-	g_SeNodeBase_ResolveLock.Unlock();
+	s_NodesRequiringResolvingListMutex.Unlock();
 }
 
 // under the node lock, the unresolved nodes (a Se_TPointerArray: count, capacity, growth
@@ -530,8 +530,8 @@ void SeNodeBase::ResolveNodes()
 	{
 		int i = 0;
 		{
-			const SlMutexLock lock(g_SeNodeBase_ResolveLock);
-			i = static_cast<int>(g_SeNodeBase_Unresolved.GetSize()) - 1;
+			const SlMutexLock lock(s_NodesRequiringResolvingListMutex);
+			i = static_cast<int>(s_NodesRequiringResolving.GetSize()) - 1;
 		}
 		resolved = 0;
 		if (i < 0)
@@ -540,24 +540,24 @@ void SeNodeBase::ResolveNodes()
 		}
 		do
 		{
-			const SlMutexLock lock(g_SeNodeBase_ResolveLock);
-			const int last = static_cast<int>(g_SeNodeBase_Unresolved.GetSize()) - 1;
+			const SlMutexLock lock(s_NodesRequiringResolvingListMutex);
+			const int last = static_cast<int>(s_NodesRequiringResolving.GetSize()) - 1;
 			if (i > last)
 			{
 				i = last;
 			}
-			SeNodeBase* const node = i >= 0 ? g_SeNodeBase_Unresolved.m_ppItems[i] : 0;
+			SeNodeBase* const node = i >= 0 ? s_NodesRequiringResolving.m_ppItems[i] : 0;
 			if (node != 0)
 			{
 				const int result = node->OnPostLoadResolve();
 				if (result == 1)
 				{
 					int index = -1;
-					if (g_SeNodeBase_Unresolved.GetSize() == 0 || g_SeNodeBase_Unresolved.m_ppItems != 0)
+					if (s_NodesRequiringResolving.GetSize() == 0 || s_NodesRequiringResolving.m_ppItems != 0)
 					{
-						for (unsigned int j = 0; j < g_SeNodeBase_Unresolved.GetSize(); ++j)
+						for (unsigned int j = 0; j < s_NodesRequiringResolving.GetSize(); ++j)
 						{
-							if (node == g_SeNodeBase_Unresolved[j])
+							if (node == s_NodesRequiringResolving[j])
 							{
 								index = static_cast<int>(j);
 								break;
@@ -566,11 +566,11 @@ void SeNodeBase::ResolveNodes()
 					}
 					if (index != -1)
 					{
-						if (g_SeNodeBase_Unresolved.GetSize() == 0 || g_SeNodeBase_Unresolved.m_ppItems != 0)
+						if (s_NodesRequiringResolving.GetSize() == 0 || s_NodesRequiringResolving.m_ppItems != 0)
 						{
-							g_SeNodeBase_Unresolved[index] = g_SeNodeBase_Unresolved[g_SeNodeBase_Unresolved.GetSize() - 1];
-							g_SeNodeBase_Unresolved[g_SeNodeBase_Unresolved.GetSize() - 1] = 0;
-							--g_SeNodeBase_Unresolved.m_count;
+							s_NodesRequiringResolving[index] = s_NodesRequiringResolving[s_NodesRequiringResolving.GetSize() - 1];
+							s_NodesRequiringResolving[s_NodesRequiringResolving.GetSize() - 1] = 0;
+							--s_NodesRequiringResolving.m_count;
 						}
 						node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_NeedsToBeResolved);
 					}
@@ -582,7 +582,7 @@ void SeNodeBase::ResolveNodes()
 	} while (resolved != 0);
 }
 
-void SeNodeBase::FinishInstance()
+void SeNodeBase::Resolve()
 {
 	if ((m_nodeFlags & SeNodeBaseFlag_NeedsToBeResolved) == 0)
 	{
@@ -590,7 +590,7 @@ void SeNodeBase::FinishInstance()
 	}
 	if (OnPostLoadResolve() == 1)
 	{
-		SeNodeBase_RemoveUnresolved(this);
+		RemoveFromResolveList(this);
 	}
 }
 
@@ -637,10 +637,10 @@ void SeNodeBase::OnRefCount0()
 	}
 	if ((m_nodeFlags & SeNodeBaseFlag_NeedsToBeResolved) != 0)
 	{
-		SeNodeBase_RemoveUnresolved(this);
+		RemoveFromResolveList(this);
 	}
 	UnRegisterNode();
-	SeApp::ms_pSingleton->AddToLimbo(this);
+	SeApp::ms_pSingleton->AddNodeToLimbo(this);
 }
 
 void SePtrBase::Release()
@@ -733,7 +733,7 @@ SeExtraData* SeNodeBase::GetExtraData(unsigned int hash, int create)
 	SeAttribute* attribute = 0;
 	for (const SE_RTTI* rtti = GetSE_RTTIPtr(); rtti != 0; rtti = rtti->m_pParent)
 	{
-		attribute = const_cast<SE_RTTI*>(rtti)->m_attributes.FindChildByHash(hash, 0);
+		attribute = const_cast<SE_RTTI*>(rtti)->m_attributes.FindAttributeName(hash, 0);
 		if (attribute != 0)
 		{
 			break;
@@ -806,7 +806,7 @@ void SeLimbo::Close()
 }
 
 // once a frame: the oldest waiting array is emptied and both array indices move on
-void SeLimbo::Advance()
+void SeLimbo::Tick()
 {
 	Empty(m_emptying);
 	m_emptying = (m_emptying + 1) % 3;

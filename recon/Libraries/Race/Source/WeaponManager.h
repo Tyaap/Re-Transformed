@@ -6,13 +6,15 @@
 #include "Libraries/Race/Source/RacingGame/AllStarCoinManager.h"
 #include "WeaponRemoteFiring.h"
 #include "NetMessage_ContinualFiring.h"
-#include "RCHomingVehicleSetup.h"
+#include "WeaponSetup_RCHomingMissile.h"
 #include "Libraries/Race/Source/RacingGame/WeaponSurfaceTypes.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "WeaponSetup_Mine.h"
 #include "WeaponSetup.h"
+
+class ShieldManager;
 
 class NetMessage_ChangeNavLine;
 class NetMessage_DestroyWeapon;
@@ -21,7 +23,7 @@ class NetMessage_EvadeWeapon;
 class NetMessage_LaunchWeapon;
 class NetMessage_RacerCollision;
 class Racer;
-class WeaponAutoAimSetup;
+class WeaponTargetLocatorSetup;
 class WeaponSetupManager;
 namespace Siff { namespace NavData { class NavRacingLine; }}
 namespace SlSimdMath { class SlVector4; }
@@ -30,8 +32,8 @@ class WeaponManager
 {
 public:
 	void OnNetMessage_WeaponChangeNavLine(NetMessage_ChangeNavLine* message);  // 0x006CCDB0
-	void OnNetMessage_ContinualFiring(const NetMessage_ContinualFiring*);  // 0x006CCD10
-	void RecheckFirstPlaceAttackLines();  // 0x006CD9A0
+	void OnNetMessage_StartContinualFiring(const NetMessage_ContinualFiring*);  // 0x006CCD10
+	void RespondToRacingLinesDisabled();  // 0x006CD9A0
 	static WeaponSetupManager* m_weaponSetupManager;  // 0x00BCF940
 	static float m_fPushAndHoldTriggerTime;  // 0x00B69518
 	static int IsTypeContinualFiring(int type);  // 0x0045FC10
@@ -42,7 +44,7 @@ public:
 	static int GetMinConcurrentShotsForWeapon(WeaponType, const Racer*);  // 0x006CC770
 	static int GetMaxConcurrentShotsForWeapon(WeaponType, const Racer*);  // 0x006CC810
 	static int GetDefaultShotsForWeapon(WeaponType, const Racer*);  // 0x006CC8C0
-	void LaunchEX(WeaponLaunchProperties*);  // 0x006CC960
+	void SendNetMessage_LaunchWeapon(WeaponLaunchProperties*);  // 0x006CC960
 	void SendNetMessage_DestroyWeapon(WeaponObject*, Racer*);  // 0x006CCA50
 	void SendNetMessage_EvadeWeapon(Racer*, WeaponObject*, unsigned int, unsigned int);  // 0x006CCB00
 	void NotifyWeaponTypeOfEvadeMessage(WeaponObject*, Racer*, unsigned int, unsigned int);  // 0x006CCBA0
@@ -52,7 +54,7 @@ public:
 	void SendNetMessage_WeaponChangeTarget(WeaponObject*, Racer*);  // 0x006CCDF0
 	void OnNetMessage_WeaponChangeTarget(NetMessage_RacerCollision*);  // 0x006CCE90
 	int GetWeaponDefaultDirection(WeaponType, WeaponSurfaceTypes, Racer*, unsigned int&);  // 0x006CCF40
-	const WeaponAutoAimSetup* GetAimAssistSetupPtr(WeaponType, const Racer*);  // 0x006CD020
+	const WeaponTargetLocatorSetup* GetAimAssistSetupPtr(WeaponType, const Racer*);  // 0x006CD020
 	int GetMainWeaponTypeForAlt(int);  // 0x006CD0E0
 	int GetAltWeaponTypeFromMainType(WeaponType);  // 0x006CD180
 	int IsWeaponFiringBackwards(int, unsigned int, Racer*);  // 0x006CD200
@@ -93,7 +95,7 @@ public:
 	float m_unknownC; // +0xC
 	float m_unknown10; // +0x10
 	WeaponFixedPool<WeaponObject> m_pool; // +0x14
-	WeaponQueuedLaunch m_launchQueue[10]; // +0x20
+	WeaponPattern m_launchQueue[10]; // +0x20
 	int m_unknown7A0; // +0x7A0
 	SePtr<SeInstanceNode> m_pEffectsNode; // +0x7A4
 	SePtr<SeNodeBase> m_unknown7AC; // +0x7AC
@@ -108,6 +110,8 @@ public:
 	int m_forceReload; // +0x8FC
 	unsigned int m_fireworkCounts[10]; // +0x900
 	AllStarCoinManager m_allStarCoins; // +0x930
+	static float m_fArenaRestockTime[3];  // 0x00B69494
+	static ShieldManager m_ShieldManager;  // 0x00BCF98C
 };
 
 class SlXMLAttribute;

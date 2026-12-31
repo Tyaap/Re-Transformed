@@ -156,7 +156,7 @@ void cLicenceStickerGrid::OverrideHighlighterTexture()
 	unsigned int scene;
 	const char* name;
 	GameManager* const manager = GameManager::ms_pSE_RTTI_SINGLETON;
-	if (m_uiSelectedPage != kDlcPage && manager->IsStickerAwardedByIndex(manager->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), sticker) == 0)
+	if (m_uiSelectedPage != kDlcPage && manager->IsStickerAwardedByIndex(manager->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice), sticker) == 0)
 	{
 		scenes = ToolSceneManager();
 		scene = Hash("LICENCE");
@@ -191,7 +191,7 @@ void cLicenceStickerGrid::OverrideHighlighterTexture()
 			ToolSceneManager()->ChangeTextObjectString(Hash("STICKER_GRID\\HELP_TEXT"), m_pHelpText);
 		}
 	}
-	unsigned int value = GameManager::ms_pSE_RTTI_SINGLETON->GetStickerValue(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + m_uiSelectedPos);
+	unsigned int value = GameManager::ms_pSE_RTTI_SINGLETON->GetStickerValue(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + m_uiSelectedPos);
 	if (target == 0)
 	{
 		target = 1;
@@ -210,9 +210,9 @@ void cLicenceStickerGrid::OverrideHighlighterTexture()
 		ToolSceneManager()->ChangeTextObjectString(Hash("STICKER_GRID\\UNLOCKED_STICKERS"), m_pProgressText);
 		ToolSceneManager()->ShowObject(Hash("STICKER_GRID\\UNLOCKED_STICKERS"), true);
 	}
-	if (GameManager::ms_pSE_RTTI_SINGLETON->IsStickerNewByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + m_uiSelectedPos) != 0)
+	if (GameManager::ms_pSE_RTTI_SINGLETON->IsStickerNewByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + m_uiSelectedPos) != 0)
 	{
-		GameManager::ms_pSE_RTTI_SINGLETON->SetStickerNotToBeNewAnyMoreByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + m_uiSelectedPos);
+		GameManager::ms_pSE_RTTI_SINGLETON->SetStickerNotToBeNewAnyMoreByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + m_uiSelectedPos);
 		sprintf_s(texture, sizeof(texture), "STICKER_GRID\\EX_MARK_%d", m_uiSelectedPos + 1);
 		ToolSceneManager()->HideObject(Hash(texture), true);
 	}
@@ -248,7 +248,7 @@ void cLicenceStickerGrid::OverrideStickers()
 	}
 	for (unsigned int i = 0; i < count; ++i)
 	{
-		if (m_uiSelectedPage == kDlcPage || GameManager::ms_pSE_RTTI_SINGLETON->IsStickerAwardedByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + i) != 0)
+		if (m_uiSelectedPage == kDlcPage || GameManager::ms_pSE_RTTI_SINGLETON->IsStickerAwardedByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + i) != 0)
 		{
 			sprintf_s(object, sizeof(object), "STICKER_GRID\\STICKER_%d", i + 1);
 			sprintf_s(texture, sizeof(texture), "PH_%d.tga", m_uiSelectedPage * kPerPage + i + 1);
@@ -260,7 +260,7 @@ void cLicenceStickerGrid::OverrideStickers()
 			ToolSceneManager()->SetNewTexture(Hash(object), Hash("locked.tga"), Hash("STICKERSIMAGES"));
 		}
 		ToolSceneManager()->ShowObject(Hash(object), true);
-		const int isNew = GameManager::ms_pSE_RTTI_SINGLETON->IsStickerNewByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + i);
+		const int isNew = GameManager::ms_pSE_RTTI_SINGLETON->IsStickerNewByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + i);
 		sprintf_s(object, sizeof(object), "STICKER_GRID\\EX_MARK_%d", i + 1);
 		if (isNew == 0)
 		{
@@ -488,7 +488,7 @@ void cLicenceStickerGrid::Update()
 	{
 		// only an earned sticker (or a DLC one) can go on the licence (the game manager read once, before the user)
 		GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
-		if (game->IsStickerAwardedByIndex(game->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice),
+		if (game->IsStickerAwardedByIndex(game->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice),
 			m_uiSelectedPage * kPerPage + m_uiSelectedPos) != 0 || m_uiSelectedPage * kPerPage + m_uiSelectedPos > kNumStickers - 1)
 		{
 			PlaySound(kSound_Select, OutputRouting_Main);

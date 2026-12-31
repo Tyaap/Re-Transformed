@@ -26,7 +26,7 @@ public:
 	void SetModelVisuals_Task(SlRenderContext&, void*);  // 0x008D3230
 	void CleanupAssets_Task(SlRenderContext&, void*);  // 0x008D33E0
 	void Exorcise();  // 0x008D3590
-	void Reset();  // 0x008D36E0
+	void OnGameStop();  // 0x008D36E0
 	void CreateAssets_Task(SlRenderContext&, void*);  // 0x008D36F0
 	void Summon(unsigned int);  // 0x008D3B40
 

@@ -9,7 +9,7 @@
 NetMessage_ChangeNavLine::NetMessage_ChangeNavLine(RaceNetMessageFactory::EMessageType messageType)
 	: SumoNet::NetMessage(static_cast<unsigned char>(messageType))
 {
-	m_racerId = 0;
+	m_racerIndex = 0;
 	m_navLineIndex = 0;
 	m_linePoint = 0;
 	m_pCollidable = 0;
@@ -22,7 +22,7 @@ void NetMessage_ChangeNavLine::Write(SumoNet::NetOutPacket& packet) const
 	switch (m_type)
 	{
 	case RaceNetMessageFactory::kMessage_RacerChangeNavLine:
-		packet.Write(m_racerId, 0, RaceHandler::kMaxRacers);
+		packet.Write(m_racerIndex, 0, RaceHandler::kMaxRacers);
 		packet.Write(static_cast<unsigned int>(m_linePoint), 10);
 		break;
 	case RaceNetMessageFactory::kMessage_WeaponChangeNavLine:
@@ -39,7 +39,7 @@ void NetMessage_ChangeNavLine::Read(SumoNet::NetInPacket& packet)
 	switch (m_type)
 	{
 	case RaceNetMessageFactory::kMessage_RacerChangeNavLine:
-		m_racerId = packet.Read(0, RaceHandler::kMaxRacers);
+		m_racerIndex = packet.Read(0, RaceHandler::kMaxRacers);
 		m_linePoint = packet.Read(10);
 		break;
 	case RaceNetMessageFactory::kMessage_WeaponChangeNavLine:
@@ -60,12 +60,12 @@ void NetMessage_ChangeNavLine::Read(SumoNet::NetInPacket& packet)
 
 void NetMessage_ChangeNavLine::SetRacerIndex(int index)
 {
-	m_racerId = index;
+	m_racerIndex = index;
 }
 
 int NetMessage_ChangeNavLine::GetRacerIndex()
 {
-	return m_racerId;
+	return m_racerIndex;
 }
 
 void NetMessage_ChangeNavLine::SetNavLineIndex(int navLineIndex)

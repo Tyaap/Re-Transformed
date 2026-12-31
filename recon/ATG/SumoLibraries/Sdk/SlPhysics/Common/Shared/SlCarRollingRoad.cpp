@@ -32,7 +32,7 @@ namespace
 	const unsigned int kCurveSamples = 25;
 }
 
-float g_CarRollingRoad_MaxTime = 59.999996f;  // 0x00BC1CF4 (60 seconds)
+float k_ROLLING_ROAD_INV_TIMESTEP = 59.999996f;  // 0x00BC1CF4 (60 seconds)
 
 CarRollingRoad::CarRollingRoad(CarPhysics& car)
 	: m_pCar(&car)
@@ -73,7 +73,7 @@ void CarRollingRoad::DoRollingRoad()
 	m_brakeDistanceCurve.Reserve(kCurveSamples);
 	m_curve84.Reserve(kCurveSamples);
 	m_pCar->m_onRollingRoad = 1;
-	m_pCar->SetWorldTransform(g_SlMatrix4_Identity);
+	m_pCar->SetWorldTransform(sSlMatrix4Identity);
 	m_pCar->ValidateResetPosition(1, 0xFFFFFFFF);
 	m_pCar->m_onRollingRoad = 1;
 	SlBodyTimeStep step;
@@ -113,7 +113,7 @@ void CarRollingRoad::DoRollingRoad()
 	float stuckTime = 0.0f;
 	float bestSpeed = 0.0f;
 	float speedLeft = distanceStep;
-	const unsigned int frames = static_cast<unsigned int>(g_CarRollingRoad_MaxTime * 60.0f * 6.0f);
+	const unsigned int frames = static_cast<unsigned int>(k_ROLLING_ROAD_INV_TIMESTEP * 60.0f * 6.0f);
 	for (unsigned int frame = 0; frame < frames; ++frame)
 	{
 		if (done != 0)

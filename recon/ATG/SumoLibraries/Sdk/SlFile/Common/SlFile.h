@@ -8,6 +8,9 @@ extern unsigned int Sl_File_Version;  // 0x00B12764 the resource file version th
 #include "set"
 #include "SlParticle/Common/SlInterlockedS32.h"
 
+class SlSemaphoreSlow;
+class SlThread_Platform;
+
 class SlFileEventHandler;
 class SlFileHandle;
 class SlFileJobList;
@@ -52,6 +55,13 @@ public:
 	static unsigned int FileThread(void*);  // 0x006087F0
 	static void Init(SlAllocator::HeapAllocator&);  // 0x00608C90
 	static void Shutdown();  // 0x00608F30
+	static int ms_Open;  // 0x00BC59A8
+	static SlFileJobList* ms_pJobsInFlight;  // 0x00BC5980
+	static SlSemaphoreSlow ms_WorkToDoSemaphore;  // 0x00BC5DEC
+	static unsigned long long ms_uiBytesRead;  // 0x00BC59A0
+	static unsigned int ms_uiJobsProcessed;  // 0x00BC599C
+	static SlThread_Platform ms_Thread;  // 0x00B12780
+	static unsigned int ms_uiDefaultChunkSize;  // 0x00BC5998
 };
 
 bool SlFile_IsReady();  // 0x00606510

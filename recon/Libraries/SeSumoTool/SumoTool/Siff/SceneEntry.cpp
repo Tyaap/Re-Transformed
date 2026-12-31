@@ -133,7 +133,7 @@ CSceneEntry::CSceneEntry(const Siff::Object::SceneDefinition* definition, SiffLo
 // the design width and centre vertically, HeightVisible and Height scale by the design height with the
 // border and centre horizontally, Stretch and StretchB stretch. The Visible ones clip to the visible part,
 // the others to the whole view.
-void CSceneEntry::FitToScreen()
+void CSceneEntry::CalculateWidescreenSettings()
 {
 	const SmoToolRenderList* const list = SiffObject_FindByLayer();
 	const Siff::Object::SceneDefinition* const definition = m_pDefinition;
@@ -238,8 +238,8 @@ void CSceneEntry::CreateScene()
 		return;
 	}
 	m_created = true;
-	FitToScreen();
-	CalculateObjectsSize();
+	CalculateWidescreenSettings();
+	CalculateBufferSize();
 	m_pAllocation = SumoToolGlobalMalloc(m_objectsSize + 16, 4, 1, 0);
 	g_SumoToolObjectMemory = static_cast<char*>(m_pAllocation);
 	for (unsigned int i = 0; i < *m_pNumObjects; ++i)

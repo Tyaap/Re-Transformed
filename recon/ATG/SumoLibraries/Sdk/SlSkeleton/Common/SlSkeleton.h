@@ -127,5 +127,5 @@ public:
 	SlSkeletonLibInitParams();
 
 	const SlAllocator::HeapAllocator* m_pAllocator; // +0x00, null keeps the defaults
-	const SlAllocator::HeapAllocator* m_pAllocator04; // +0x04 (the animation's second allocator)
+	const SlAllocator::HeapAllocator* m_pCacheAllocator; // +0x04 (the animation library's cache allocator)
 };

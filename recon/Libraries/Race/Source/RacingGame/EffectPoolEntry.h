@@ -6,7 +6,7 @@
 
 class GameEffect;
 
-struct GameEffectPoolEntry
+struct EffectPoolEntry
 {
 	enum
 	{
@@ -14,7 +14,7 @@ struct GameEffectPoolEntry
 	};
 
 	// every slot starts free and empty (the manager constructor runs this over the whole pool)
-	GameEffectPoolEntry() : m_hash(kFreeHash), m_pEffect(0) {}
+	EffectPoolEntry() : m_hash(kFreeHash), m_pEffect(0) {}
 
 	unsigned int m_hash; // +0x0
 	GameEffect* m_pEffect; // +0x4

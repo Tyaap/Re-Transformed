@@ -7,11 +7,11 @@ SlRenderTarget::ColourTargetInfo::ColourTargetInfo() : m_flags(2), m_mipLevel(0)
 }
 
 // a viewport and scissor covering a whole texture
-void SlViewport_SetFromTexture(const SlResPtr<SlTexture>* texture, SlViewport* viewport)
+void SePostFxTask_SetupViewportFromTex(const SlResPtr<SlTexture>* texture, SlViewport* viewport)
 {
 	int width;
 	int height;
-	(*texture)->m_platform.GetSize(&width, &height);
+	(*texture)->m_platform.GetRenderSize(&width, &height);
 	viewport->m_minZ = 0.0f;
 	viewport->m_maxZ = 1.0f;
 	viewport->m_x = 0;

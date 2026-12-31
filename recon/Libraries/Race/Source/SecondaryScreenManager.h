@@ -38,7 +38,7 @@ public:
 		m_startSpeed = 20.0f;
 		m_swiping = 0;
 	}
-	void GetSwipe(float*, float*, float*) const;  // 0x0075C330
+	void GetSwipeLength(float*, float*, float*) const;  // 0x0075C330
 
 	unsigned int m_swipeDetected; // +0x178
 	int m_swiping; // +0x17C
@@ -67,7 +67,7 @@ class SecondaryScreenManager : public SeManagerBase
 public:
 	// Guessed: the names. What the screen shows, in m_mode (Race_GameTypeBase: ReadyToStart sets Race, Stop and
 	// the dtor FrontEnd).
-	enum
+	enum eMode
 	{
 		kMode_FrontEnd = 0,
 		kMode_Race = 1
@@ -121,7 +121,7 @@ public:
 	virtual void OnDeleteObjects() override; // 0x006A1800
 	virtual void OnClose() override; // 0x00519B60
 
-	void RemoveTouchObjects(unsigned int);  // 0x006A22F0
+	void UnRegisterTouchObject(unsigned int);  // 0x006A22F0
 	static SecondaryScreenManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A40C
 	static SE_RTTI m_SE_RTTI;  // 0x00EAA038
 
@@ -143,8 +143,10 @@ public:
 	void TouchDown(float, float);  // 0x006A2030
 	void TouchOff(float, float);  // 0x006A21E0
 	void CheckTouch();  // 0x006A2360
+	static void SwipePopupCB(void*, int);  // 0x006A18F0
+	static void SwipePopupKilledCB(void*);  // 0x006A18F0 (folded)
 	SecondaryScreenManager();  // 0x006A2850
-	void AddTouchObject(unsigned int, SecondaryScreenManager::TouchCallback*);  // 0x006A2B30
+	void RegisterTouchObject(unsigned int, SecondaryScreenManager::TouchCallback*);  // 0x006A2B30
 	void UpdateCommon();  // 0x006A2B90
 	void CheckForSecondaryScreen();  // 0x006A2F50
 
@@ -179,8 +181,7 @@ public:
 	unsigned int m_swipeScene; // +0x344
 	unsigned int m_swipeObject; // +0x348
 	char m_unknown34C[0x4]; // up to the class size 0x350
+	static unsigned int ms_uiRenderListHash;  // 0x00BC8F30
 };
-
-extern unsigned int g_SecondaryScreen_Viewport;  // 0x00BC8F30
 
 class SlTouchPad;

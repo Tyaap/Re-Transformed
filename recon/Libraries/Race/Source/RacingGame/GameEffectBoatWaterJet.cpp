@@ -13,7 +13,7 @@
 class SeInstanceParticleSystemNode;
 
 // The node an emitter (0 or 1) follows.
-void GameEffectBoatWaterJet::SetNode(int index, SeInstanceTransformNode* node)
+void GameEffectBoatWaterJet::SetAttachEmitter(int index, SeInstanceTransformNode* node)
 {
 	m_pNodes[index] = node;
 }

@@ -6,7 +6,7 @@ namespace SumoNet { class NetMatchOptionsState; }
 // The game type of a net match (NetMatchOptionsState::Get / SetMatchMode, Network_GetGameType, cNetwork::m_gameMode).
 // 0 .. 0xB: after the event names RaceApp_FrontEndManager::GetNetworkTypeName gives them (2, 3, 5 and 0xC unnamed).
 // Guessed: the names from 0xD, after the matchmaking lists (race, battle, lucky dip) and party play.
-enum NetGameType
+enum ENetGameType
 {
 	NetGameType_NetworkRace = 0,
 	NetGameType_CaptureTheChao = 1,
@@ -43,17 +43,17 @@ unsigned int Network_GetMatchmakingGameIndex();  // 0x006FF840
 void Network_SetDifficulty(unsigned int difficulty);  // 0x006FF8A0
 unsigned int Network_GetDifficulty();  // 0x006FF8E0
 void Network_StartGameSearch(bool lan, unsigned char mask, const SumoNet::NetMatchOptionsState& options, bool invited);  // 0x006FF9C0
-bool Network_IsNotSearching();  // 0x006FFAF0
-void Network_SortMatchesFound();  // 0x006FFB10
-int Network_GetFoundNum();  // 0x006FFB40
-bool Network_IsMatchIdle();  // 0x006FFB60
+bool Network_IsSearchFinished();  // 0x006FFAF0
+void Network_SortSearchResults();  // 0x006FFB10
+int Network_GetNumSearchResults();  // 0x006FFB40
+bool Network_IsJoinFailed();  // 0x006FFB60
 unsigned int Network_GetNumPlayingPeers();  // 0x006FFB90
 int Network_GetNumPlayers();  // 0x006FFC10
 int Network_GetNumHumanPlayers();  // 0x006FFC50
 const char* Network_GetPlayerName(unsigned int index);  // 0x006FFC90
-bool Network_IsRacerRanked(int index);  // 0x006FFDE0
+bool Network_GetPlayerPlayed(int index);  // 0x006FFDE0
 bool Network_AmIHost();  // 0x006FFE40
-void Network_ClientMatchNotify();  // 0x006FFE70
+void Network_GainHost();  // 0x006FFE70
 void Network_StartVoteCountDown(unsigned int seconds);  // 0x006FFEB0
 bool Network_HasCountdownStarted();  // 0x006FFF10
 void Network_StopCountdown();  // 0x006FFF50
@@ -70,7 +70,7 @@ void Network_SetMyGameEnded();  // 0x007001D0
 bool Network_HaveAllGamesEnded();  // 0x00700220
 int Network_GetLocalPadIndex(unsigned int index);  // 0x007002A0
 void Network_RequestLocalCharacter(unsigned int pad, unsigned int character);  // 0x00700340
-bool Network_IsLocalCharacterConfirmed(unsigned int pad);  // 0x007003A0
+bool Network_IsLocalCharacterApproved(unsigned int pad);  // 0x007003A0
 void Network_ClearLocalCharacter(unsigned int pad);  // 0x00700460
 unsigned int Network_GetLocalCharacterNetworkId(unsigned int pad);  // 0x007004A0
 unsigned int Network_GetCharacter(unsigned int index);  // 0x007004E0
@@ -98,7 +98,7 @@ int Network_GetRaceProgress();  // 0x00700CF0
 int Network_LobbyGetLocalPadIndex(unsigned int index);  // 0x00700E30
 int Network_LobbyGetNumPlayers();  // 0x00700EB0
 int Network_LobbyGetCharacter(unsigned int index);  // 0x00700F30
-const char* Network_LobbyGetName(unsigned int index);  // 0x00700FC0
+const char* Network_LobbyGetPlayerName(unsigned int index);  // 0x00700FC0
 bool Network_LobbyIsLocal(unsigned int index);  // 0x00701000
 void Network_LobbyTransferHost(unsigned int index);  // 0x00701060
 bool Network_LobbyIsInGame(unsigned int index);  // 0x00701090

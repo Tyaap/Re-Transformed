@@ -6,7 +6,7 @@
 class SlFileSystemEntry
 {
 public:
-	unsigned int GetSize() const;  // 0x00609E30 folded into SumoNet::NetMatch::GetErrorCode on PC
+	unsigned int GetSize() const;  // 0x00609E30 folded into SumoNet::NetMatch::GetError on PC
 	const SlStringT<char>& GetPathAndFilename() const;  // 0x0060C9E0
 	SlFileDevice GetDevice() const;  // 0x0060C9F0
 	~SlFileSystemEntry();  // 0x0060CA00

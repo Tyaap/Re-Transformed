@@ -41,7 +41,7 @@ public:
 	void RacerEliminated(int);  // 0x00788940
 	void AddRing(int, float, NavRacingLineLocation*);  // 0x00788990
 	void RingTest(int);  // 0x00788E70
-	void AddRingsBetween(int, int);  // 0x00789310
+	void CreateRings(int, int);  // 0x00789310
 	Race_GameTypeRingRace();  // 0x00789410
 	void RingScale(SePtr<SeInstanceEntityNode>, int, int);  // 0x007899A0
 	void ResetActual();  // 0x00789CA0
@@ -56,7 +56,7 @@ public:
 	unsigned int m_succeeded; // +0x234
 	int m_numRings; // +0x238
 	int m_numCheckpoints; // +0x23C
-	RingRaceRing* m_pRings; // +0x240
+	RingRace_Ring* m_pRings; // +0x240
 	int m_nextRing[4]; // +0x244
 	int m_combo[4]; // +0x254
 	int m_ringsPassed[4]; // +0x264

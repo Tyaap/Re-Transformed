@@ -68,7 +68,7 @@ unsigned int cPartyPlayMiniGameModeSelect::m_uiSelectedPos;  // 0x00C52BE8
 // eight records of five strings: the game mode name ("Shinobi"), the icon texture
 // ("GameMode_Shinobi.tga"), the title text ("PLAYLIST_14"), the picture ("Mode_Ninjatag.tga")
 // and the help text ("HIGHLIGHT_PARTY_NINJATAG")
-extern const char* g_PartyPlayMiniGames[8][5] = { { "Shinobi", "GameMode_Shinobi.tga", "PLAYLIST_14", "Mode_Ninjatag.tga", "HIGHLIGHT_PARTY_NINJATAG" },{ "BillyHatcher", "GameMode_MonkeyBall.tga", "PLAYLIST_15", "Mode_Monkeyball.tga", "HIGHLIGHT_PARTY_MONKEYBALL" },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 } }; // 0x00BA5368
+static const char* s_kModes[8][5] = { { "Shinobi", "GameMode_Shinobi.tga", "PLAYLIST_14", "Mode_Ninjatag.tga", "HIGHLIGHT_PARTY_NINJATAG" },{ "BillyHatcher", "GameMode_MonkeyBall.tga", "PLAYLIST_15", "Mode_Monkeyball.tga", "HIGHLIGHT_PARTY_MONKEYBALL" },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 } }; // 0x00BA5368
 
 cPartyPlayMiniGameModeSelect::cPartyPlayMiniGameModeSelect()
 {
@@ -80,7 +80,7 @@ cPartyPlayMiniGameModeSelect::cPartyPlayMiniGameModeSelect()
 }
 
 // the answer to "quit the party?": yes leaves the screen, no closes the pop-up
-void cPartyPlayMiniGameModeSelect::QuitPopupCallback(void* data, int answer)
+void PartyPlayMiniGameModeSelect_PopupCallBack(void* data, int answer)
 {
 	cPartyPlayMiniGameModeSelect* const scene = static_cast<cPartyPlayMiniGameModeSelect*>(data);
 	if (scene != 0 && scene->m_updateStep == cFrontEndScene::kStep_PopUp)
@@ -236,7 +236,7 @@ void cPartyPlayMiniGameModeSelect::Navigate(unsigned int direction)
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
 		}
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(Hash(g_PartyPlayMiniGames[m_uiSelectedPos][kGame_Help]), Hash("MENUSCENE"));
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(Hash(s_kModes[m_uiSelectedPos][kGame_Help]), Hash("MENUSCENE"));
 	if (direction != 0)
 	{
 		PlaySound(kSound_Navigate, OutputRouting_Main);
@@ -257,7 +257,7 @@ void cPartyPlayMiniGameModeSelect::OverrideInfo()
 	{
 		for (unsigned int game = 0; game < kNumGames; ++game)
 		{
-			const char* const* const record = g_PartyPlayMiniGames[game];
+			const char* const* const record = s_kModes[game];
 			if (record[kGame_Name] == 0 || modes[i]->m_nameHash != Hash(record[kGame_Name]))
 			{
 				continue;
@@ -374,7 +374,7 @@ void cPartyPlayMiniGameModeSelect::PreUpdate()
 		const unsigned int licence = Hash("LICENCE");
 		const unsigned int back = Hash("BACK");
 		const unsigned int select = Hash("SELECT");
-		const unsigned int help = Hash(g_PartyPlayMiniGames[m_uiSelectedPos][kGame_Help]);
+		const unsigned int help = Hash(s_kModes[m_uiSelectedPos][kGame_Help]);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), help, true, 3, false, "{A}", select, "{B}", back, "{Y}", licence, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		PlaySound(kSound_LargePaneOn, OutputRouting_Main);
@@ -416,7 +416,7 @@ void cPartyPlayMiniGameModeSelect::Update()
 	{
 		if (m_unlocked[m_uiSelectedPos] != 0)
 		{
-			cPartyPlayGameModeSelect::m_uiModeSelectedHash = Hash(g_PartyPlayMiniGames[m_uiSelectedPos][kGame_Name]);
+			cPartyPlayGameModeSelect::m_uiModeSelectedHash = Hash(s_kModes[m_uiSelectedPos][kGame_Name]);
 			if (m_uiSelectedPos == 0)
 			{
 				Announcer::PlayAnnouncerShout(HASH_NinjaKnockout, 0, 0, 2000);
@@ -446,7 +446,7 @@ void cPartyPlayMiniGameModeSelect::Update()
 			NextState();
 			return;
 		}
-		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kPARTYPOPUPQUIT"), QuitPopupCallback, this, -1, 0, 0, -1, 0);
+		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kPARTYPOPUPQUIT"), PartyPlayMiniGameModeSelect_PopupCallBack, this, -1, 0, 0, -1, 0);
 		m_updateStep = cFrontEndScene::kStep_PopUp;
 		return;
 	}

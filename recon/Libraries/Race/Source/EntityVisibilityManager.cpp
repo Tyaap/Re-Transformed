@@ -54,10 +54,10 @@ namespace
 	};
 }
 
-float g_EntityVisibility_FadeInTime = 1.5f;  // 0x00B68364  (1.5)
-float g_EntityVisibility_FadeOutTime = 2.0f;  // 0x00B68424  (2)
-float g_EntityVisibility_NearDistance = -200.0f;  // 0x00B68490  (-200)
-float g_EntityVisibility_FarDistance = 500.0f;  // 0x00B68494  (500)
+float k_FADE_UP_TIME = 1.5f;  // 0x00B68364  (1.5)
+float k_FADE_DOWN_TIME = 2.0f;  // 0x00B68424  (2)
+float k_FADE_DISTANCE_BEHIND = -200.0f;  // 0x00B68490  (-200)
+float k_FADE_DISTANCE_INFRONT = 500.0f;  // 0x00B68494  (500)
 // An info (0x138 bytes) watches one entity node placed on the track by its own racing line tracker. It keeps a colour
 // and, for up to five racers seen in viewports, a slot (0x2C bytes): two colours (one per buffer), the fade timer, the
 // fade state and the racer. Flags: 1 fade by distance, 2 colour by game type, 4 racers in its drive mode never see it,
@@ -76,7 +76,7 @@ void EntityVisibilityManager::OnUpdatedColourMul_Task(SlRenderContext&, void* da
 }
 
 // on the render thread: a record for an entity already listed replaces that entity's record
-void EntityVisibilityManager::AddEntityTask(SlRenderContext&, void* data)
+void EntityVisibilityManager::OnAddedEntity_Task(SlRenderContext&, void* data)
 {
 	EntityVisibilityInfo* record = static_cast<EntityVisibilityInfo*>(data);
 	if (record == 0)
@@ -230,7 +230,7 @@ void EntityVisibilityInfo::OnInit()
 	SeGraphNodeFindVisitor visitor = { &m_nodes };
 	m_node->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	SlSimdMath::SlVector4 location = static_cast<SeInstanceTransformNode*>(m_node.Get())->m_world.row[3];
-	const SePtr<SeNodeBase > trackLocation = m_node->FindChildWithTag("TrackLocation");
+	const SePtr<SeNodeBase > trackLocation = m_node->FindFirstDecendantByTag("TrackLocation");
 	if (trackLocation.Get() != 0)
 	{
 		location = SlSimdMath::SlVector4(static_cast<SeInstanceTransformNode*>(trackLocation.Get())->m_world.row[3]);
@@ -258,7 +258,7 @@ void EntityVisibilityInfo::OnInit()
 		m_pTracker->PickRandomSafeRacingLine(params);
 	}
 	m_pTracker->UpdatePosition(location, 0);
-	m_animator = SePtr<SeNodeBase>(m_node->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
+	m_animator = SePtr<SeNodeBase>(m_node->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 	const SlSkeletonPose* const pose = m_animator.Get() != 0 ? static_cast<SeInstanceAnimatorNode*>(m_animator.Get())->m_pAnim : 0;
 	if (pose != 0)
 	{
@@ -321,7 +321,7 @@ void EntityVisibilityManager::AddEntity(SeNodeBase* entity, int driveMode, unsig
 	record->m_driveMode = static_cast<eDriveMode>(driveMode);
 	record->m_pTracker = new (16) NavRacingLineTracker();
 	record->m_pCallback = callback;
-	SlRenderer::AddRenderTask(this, &EntityVisibilityManager::AddEntityTask, record, 0);
+	SlRenderer::AddRenderTask(this, &EntityVisibilityManager::OnAddedEntity_Task, record, 0);
 }
 
 void EntityVisibilityInfo::UpdateCallbacks(unsigned int buffer)
@@ -382,7 +382,7 @@ void EntityVisibilityInfo::UpdateMainThreadAlpha(unsigned int buffer)
 		// the alpha of the other buffer's colour
 		float alpha = slot.m_colours[buffer ^ 1][3];
 		const float distance = racer->m_lineTracker.GetTrackDistToMetres(&m_pTracker->m_location);
-		bool inRange = g_EntityVisibility_NearDistance < distance && distance < g_EntityVisibility_FarDistance;
+		bool inRange = k_FADE_DISTANCE_BEHIND < distance && distance < k_FADE_DISTANCE_INFRONT;
 		if (racer->m_driveMode == m_driveMode && (m_flags & kInfoFlag_TeamHidden) != 0)
 		{
 			inRange = false;
@@ -393,25 +393,25 @@ void EntityVisibilityInfo::UpdateMainThreadAlpha(unsigned int buffer)
 		{
 		case kFade_In:
 			timer = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime + timer;
-			alpha = timer / g_EntityVisibility_FadeInTime;
+			alpha = timer / k_FADE_UP_TIME;
 			if (!(alpha < 1.0f))
 			{
 				alpha = 1.0f;
 			}
-			if (g_EntityVisibility_FadeInTime < timer)
+			if (k_FADE_UP_TIME < timer)
 			{
 				state = kFade_Shown;
 			}
 			break;
 		case kFade_Out:
 			timer = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime + timer;
-			alpha = timer / g_EntityVisibility_FadeOutTime;
+			alpha = timer / k_FADE_DOWN_TIME;
 			if (!(alpha < 1.0f))
 			{
 				alpha = 1.0f;
 			}
 			alpha = 1.0f - alpha;
-			if (g_EntityVisibility_FadeOutTime < timer)
+			if (k_FADE_DOWN_TIME < timer)
 			{
 				state = kFade_Hidden;
 			}

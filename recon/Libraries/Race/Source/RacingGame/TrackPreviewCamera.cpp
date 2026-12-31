@@ -5,7 +5,7 @@
 #include "TrackPreviewCamera.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Track.h"
-#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInput.h"
 #include "SlInput/Common/SlPadChannelState.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SlPhysics/Common/Camera/SlCameraInfoClass.h"
@@ -20,7 +20,7 @@
 // and direction set to y and z
 TrackPreviewCamera::TrackPreviewCamera() : ::SlCameraBase("TrackPreviewCamera")
 {
-	SlSimdMath::SlVec(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f)).Store(&m_unknown80);
+	SlSimdMath::SlVec(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f)).Store(m_rotation);
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f)).Store(m_gridMatrix.row[0]);
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f)).Store(m_gridMatrix.row[1]);
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f)).Store(m_gridMatrix.row[2]);
@@ -57,9 +57,9 @@ void TrackPreviewCamera::OnUpdate(float dt)
 		m_tracker.m_location.GetTrackDir(&m_dir);
 		m_started = 1;
 	}
-	if (g_pInputDevices->size() > 0)
+	if (SlInput::m_Gamepad->size() > 0)
 	{
-		SlInputDevice* const device = (*g_pInputDevices)[0];
+		SlInputDevice* const device = (*SlInput::m_Gamepad)[0];
 		if (device != 0)
 		{
 			FindRacingLineParams params;

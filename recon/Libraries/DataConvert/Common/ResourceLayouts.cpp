@@ -209,7 +209,7 @@ namespace
 		DataConvert::MakePointer<void*, 0, 0>(0, DataConvert::kCount_None, 0),
 	};
 
-	const DataConvert::Layout* const kAllLayouts[] =
+	const DataConvert::SetupPointerTable* const kAllLayouts[] =
 	{
 		&kSlResourceHeader, &kSlShaderPass, &kSlShaderEntry, &kSlShaderProgram, &kSlShader, &kSlShaderConstantDesc,
 		&kSlConstantBufferDesc,
@@ -218,9 +218,9 @@ namespace
 	};
 
 	// the nodes and models by the hash that is their chunks' type
-	std::map<unsigned int, const DataConvert::Layout*> CollectTypes()
+	std::map<unsigned int, const DataConvert::SetupPointerTable*> CollectTypes()
 	{
-		std::map<unsigned int, const DataConvert::Layout*> types;
+		std::map<unsigned int, const DataConvert::SetupPointerTable*> types;
 		unsigned int count;
 		const DataConvert::ResourceType* list = DataConvert::GetNodeTypes(&count);
 		for (unsigned int i = 0; i < count; ++i)
@@ -236,9 +236,9 @@ namespace
 	}
 }
 
-const DataConvert::Layout DataConvert::g_PointerLayout = DataConvert::MakeLayout<void*, 4>("pointer table", kPointer_Members);
+const DataConvert::SetupPointerTable DataConvert::g_PointerLayout = DataConvert::MakeLayout<void*, 4>("pointer table", kPointer_Members);
 
-const DataConvert::Layout* DataConvert::FindResourceLayout(unsigned int type)
+const DataConvert::SetupPointerTable* DataConvert::FindResourceLayout(unsigned int type)
 {
 	if (type == SlStringIdHash<9>::Calc("SlShader", kFnvOffsetBasis) >> 4)
 	{
@@ -256,19 +256,19 @@ const DataConvert::Layout* DataConvert::FindResourceLayout(unsigned int type)
 	{
 		return &kSlTexture;
 	}
-	static const std::map<unsigned int, const Layout*> types = CollectTypes();
-	const std::map<unsigned int, const Layout*>::const_iterator it = types.find(type);
+	static const std::map<unsigned int, const SetupPointerTable*> types = CollectTypes();
+	const std::map<unsigned int, const SetupPointerTable*>::const_iterator it = types.find(type);
 	return it != types.end() ? it->second : 0;
 }
 
-const DataConvert::Layout* const* DataConvert::GetAllLayouts(unsigned int* count)
+const DataConvert::SetupPointerTable* const* DataConvert::GetAllLayouts(unsigned int* count)
 {
-	static std::vector<const Layout*> all;
+	static std::vector<const SetupPointerTable*> all;
 	if (all.empty())
 	{
 		all.assign(kAllLayouts, kAllLayouts + sizeof(kAllLayouts) / sizeof(kAllLayouts[0]));
-		const std::map<unsigned int, const Layout*> types = CollectTypes();
-		for (std::map<unsigned int, const Layout*>::const_iterator it = types.begin(); it != types.end(); ++it)
+		const std::map<unsigned int, const SetupPointerTable*> types = CollectTypes();
+		for (std::map<unsigned int, const SetupPointerTable*>::const_iterator it = types.begin(); it != types.end(); ++it)
 		{
 			all.push_back(it->second);
 		}

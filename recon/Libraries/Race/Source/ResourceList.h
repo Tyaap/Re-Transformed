@@ -17,7 +17,7 @@ public:
 	bool IsLoading();  // 0x0072A450
 	int GetSize();  // 0x0072A4C0
 	ResourceData* GetResource(unsigned int);  // 0x0072A4E0
-	void Sort();  // 0x0072B570
+	void SortList();  // 0x0072B570
 	void ClearResourceList();  // 0x0072B6D0
 	void AddResource(const SlStringT<char>&);  // 0x0072B710
 	void AddResource(const SlStringT<char>&, eResourceType, bool);  // 0x0072B890

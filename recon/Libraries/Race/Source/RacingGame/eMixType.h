@@ -1,7 +1,7 @@
 #pragma once
 // The distance-mixing group a sound belongs to (AudioDistanceBaseMixing::AddSound:
 // one RTPC level per group, driven by the group's nearest sound). Names and values from
-// g_AudioDistanceMixing_TypeNames.
+// pParamNames.
 enum eMixType
 {
 	kMix_VoiceVolume = 0,

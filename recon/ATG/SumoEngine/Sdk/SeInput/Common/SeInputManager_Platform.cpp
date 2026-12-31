@@ -1,5 +1,5 @@
 #include "SeCore/Common/SeApp.h"
-#include "SeCore/PcDx9/SeAppPlatform.h"
+#include "SeCore/PcDx9/SeApp_Platform.h"
 #include "SeInputManager_Platform.h"
 #include "SlInput/PcDx9/SlInput_Platform.h"
 #include <windows.h>

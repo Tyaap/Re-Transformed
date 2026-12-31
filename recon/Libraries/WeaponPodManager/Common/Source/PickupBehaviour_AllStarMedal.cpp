@@ -72,7 +72,7 @@ void PickupBehaviour_AllStarMedal::OnCollect(Racer& racer, unsigned int, unsigne
 	}
 
 	UserManager* const userManager = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager;
-	if (user != userManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice))
+	if (user != userManager->GetUser(cFrontEndManager::m_MasterPlayerDevice))
 	{
 		return;
 	}

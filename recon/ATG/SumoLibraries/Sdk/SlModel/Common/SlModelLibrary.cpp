@@ -92,14 +92,14 @@ void SlModelLibrary::SetupContext(SlRenderContext& context)
 
 	// the world buffer
 	context.m_buffers[kSlot_World] = SlConstantBuffer_Create();
-	context.m_buffers[kSlot_World]->Initialise(128, 48, SlConstantBufferDescRef());
+	context.m_buffers[kSlot_World]->Create(128, 48, SlConstantBufferDescRef());
 	float* data = context.m_buffers[kSlot_World]->Lock(context);
 	SlMatrix4_StoreTransposed3x4(data, context.m_world);
 	context.m_buffers[kSlot_World]->Unlock();
 
 	// the view buffer
 	context.m_buffers[kSlot_View] = SlConstantBuffer_Create();
-	context.m_buffers[kSlot_View]->Initialise(131, 256, SlConstantBufferDescRef());
+	context.m_buffers[kSlot_View]->Create(131, 256, SlConstantBufferDescRef());
 	data = context.m_buffers[kSlot_View]->Lock(context);
 	SlMatrix4_StoreTransposed3x4(data, context.m_view);
 	SlMatrix4_StoreTransposed(data + 12, context.m_projection);
@@ -116,7 +116,7 @@ void SlModelLibrary::SetupContext(SlRenderContext& context)
 
 	// the lighting buffer: fog, an ambient of half grey, the default light
 	context.m_buffers[kSlot_Lighting] = SlConstantBuffer_Create();
-	context.m_buffers[kSlot_Lighting]->Initialise(147, 688, SlConstantBufferDescRef());
+	context.m_buffers[kSlot_Lighting]->Create(147, 688, SlConstantBufferDescRef());
 	data = context.m_buffers[kSlot_Lighting]->Lock(context);
 	Copy4(data, context.m_fogParams);
 	Copy4(data + 4, context.m_fogColour);
@@ -134,7 +134,7 @@ void SlModelLibrary::SetupContext(SlRenderContext& context)
 
 	// the fourth buffer
 	context.m_buffers[kSlot_Extra] = SlConstantBuffer_Create();
-	context.m_buffers[kSlot_Extra]->Initialise(190, 336, SlConstantBufferDescRef());
+	context.m_buffers[kSlot_Extra]->Create(190, 336, SlConstantBufferDescRef());
 
 	SlRenderer::SetConstantBuffer(context, kSlot_World, context.m_buffers[kSlot_World].Get());
 	SlRenderer::SetConstantBuffer(context, kSlot_View, context.m_buffers[kSlot_View].Get());

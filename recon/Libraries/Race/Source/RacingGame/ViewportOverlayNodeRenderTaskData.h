@@ -18,10 +18,10 @@ class SeWindowNode;
 typedef SlSimdMath::SlVector4 ViewportOverlayVector4;
 
 // one of the ten entries of the render data
-class ViewportOverlayTargetEntry
+class RacerMarkerInfo
 {
 public:
-	ViewportOverlayTargetEntry()
+	RacerMarkerInfo()
 		: m_unknown0(0), m_unknown4(0.0f), m_unknown8(1.0f), m_unknownC(0),
 		m_unknown20(0.0f), m_unknown24(0.0f), m_unknown28(0.0f), m_unknown2C(0)
 	{
@@ -88,6 +88,6 @@ public:
 	ViewportOverlayVector4 m_reticle; // +0xA0 screen position (x, y sent)
 	int m_reticleActive; // +0xB0
 	Racer* m_pReticleTarget; // +0xB4 the racer in the reticle
-	ViewportOverlayTargetEntry m_unknownC0[10]; // +0xC0
+	RacerMarkerInfo m_unknownC0[10]; // +0xC0
 	ViewportOverlayTargetGroup m_targetGroup; // +0x2A0
 };

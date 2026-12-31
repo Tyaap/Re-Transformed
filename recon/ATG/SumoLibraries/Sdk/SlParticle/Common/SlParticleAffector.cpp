@@ -180,7 +180,7 @@ void SlInstanceParticleAffector::ResetVars()
 	m_time = 0.0f;
 }
 
-void SlInstanceParticleAffector::Shutdown()
+void SlInstanceParticleAffector::RemoveFromOwnerSystem()
 {
 	SlInstanceParticleSystem* const system = m_pSystem;
 	if (system != 0)
@@ -188,6 +188,11 @@ void SlInstanceParticleAffector::Shutdown()
 		system->RemoveAffector(this);
 		m_pSystem = 0;
 	}
+}
+
+void SlInstanceParticleAffector::Shutdown()
+{
+	RemoveFromOwnerSystem();
 }
 
 void SlInstanceParticleAffector_Turbulance::ResetVars()

@@ -39,7 +39,7 @@ void CameoBehaviourStaticFidget::OnExit()
 
 // an idle chosen at random and played for two to five loops (once through and ending for a cameo
 // with a delay)
-void CameoBehaviourStaticFidget::PlayIdle()
+void CameoBehaviourStaticFidget::PlayRandomIdle()
 {
 	const unsigned int count = m_idles.size();
 	if (count == 0)
@@ -47,7 +47,7 @@ void CameoBehaviourStaticFidget::PlayIdle()
 		return;
 	}
 	m_loops = (RandGame.genrand_u32() & 3) + 2;
-	const CameoFidgetRecord* const record = &m_idles[RandGame.genrand_u32() % count];
+	const CameoAnim* const record = &m_idles[RandGame.genrand_u32() % count];
 	m_pCurrent = record;
 	if (m_object->m_spawnTime > 0.0f)
 	{
@@ -60,14 +60,14 @@ void CameoBehaviourStaticFidget::PlayIdle()
 }
 
 // a fidget chosen at random: its way in first when it has one
-void CameoBehaviourStaticFidget::PlayFidget()
+void CameoBehaviourStaticFidget::PlayRandomFidget()
 {
 	const unsigned int count = m_fidgets.size();
 	if (count == 0)
 	{
 		return;
 	}
-	const CameoFidgetRecord* const record = &m_fidgets[RandGame.genrand_u32() % count];
+	const CameoAnim* const record = &m_fidgets[RandGame.genrand_u32() % count];
 	m_pCurrent = record;
 	if (record->m_into != -1)
 	{
@@ -87,7 +87,7 @@ void CameoBehaviourStaticFidget::OnUpdate()
 	{
 		UpdateClosestRacers();
 		UpdateVisibility(122500.0f);
-		TurnToClosestRacer();
+		UpdateFacePlayer();
 	}
 	const SeInstanceAnimationStreamNode* const playing = m_animation.Get();
 	switch (m_state)
@@ -98,10 +98,10 @@ void CameoBehaviourStaticFidget::OnUpdate()
 		{
 			if (m_idles.size() == 0)
 			{
-				PlayFidget();
+				PlayRandomFidget();
 				return;
 			}
-			PlayIdle();
+			PlayRandomIdle();
 			return;
 		}
 		break;
@@ -110,10 +110,10 @@ void CameoBehaviourStaticFidget::OnUpdate()
 		{
 			if (m_fidgets.size() != 0)
 			{
-				PlayFidget();
+				PlayRandomFidget();
 				return;
 			}
-			PlayIdle();
+			PlayRandomIdle();
 			return;
 		}
 		break;
@@ -144,14 +144,14 @@ void CameoBehaviourStaticFidget::OnUpdate()
 				m_state = kState_Outof;
 				return;
 			}
-			PlayIdle();
+			PlayRandomIdle();
 			return;
 		}
 		break;
 	case kState_Outof:
 		if (playing == 0 || playing->m_playing == 0)
 		{
-			PlayIdle();
+			PlayRandomIdle();
 			return;
 		}
 		break;
@@ -188,7 +188,7 @@ void CameoBehaviourStaticFidget::OnEnter()
 			continue;
 		}
 		tag.SetChopBeforeLast('|', 1);
-		CameoFidgetRecord record = { -1, static_cast<int>(i), -1 };
+		CameoAnim record = { -1, static_cast<int>(i), -1 };
 		if (tag.FindFirst("idle") != -1)
 		{
 			m_idles.push_back(record);
@@ -223,20 +223,20 @@ void CameoBehaviourStaticFidget::OnEnter()
 	{
 		if ((RandGame.genrand_u32() & 1) != 0 || m_object->m_spawnTime > 0.0f)
 		{
-			PlayIdle();
+			PlayRandomIdle();
 		}
 		else
 		{
-			PlayFidget();
+			PlayRandomFidget();
 		}
 	}
 	else if (haveIdles)
 	{
-		PlayIdle();
+		PlayRandomIdle();
 	}
 	else if (haveFidgets)
 	{
-		PlayFidget();
+		PlayRandomFidget();
 	}
 	else
 	{

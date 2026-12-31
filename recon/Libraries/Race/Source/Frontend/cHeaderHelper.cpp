@@ -31,7 +31,7 @@ const int kHeaderCount = 2;
 static HeaderEntry Hashes[kHeaderCount] =
 {
 	{ 0, Hash("HEADER"), Hash("HEADER\\TITLE_TEXT"), Hash("HEADER\\SUB_TITLE_TEXT"), Hash("HEADER\\MAINGROUP"), Hash("COMPLETED_STAR"), Hash("COMPLETED_STAR\\COMPLETED_STAR_GROUP") },
-	{ g_SecondaryScreen_Viewport, Hash("HEADER_WIIU"), Hash("HEADER_WIIU\\TITLE_TEXT"), Hash("HEADER_WIIU\\SUB_TITLE_TEXT"), Hash("HEADER_WIIU\\MAINGROUP"), Hash("COMPLETED_STAR_WIIU"), Hash("COMPLETED_STAR_WIIU\\COMPLETED_STAR_GROUP") }
+	{ SecondaryScreenManager::ms_uiRenderListHash, Hash("HEADER_WIIU"), Hash("HEADER_WIIU\\TITLE_TEXT"), Hash("HEADER_WIIU\\SUB_TITLE_TEXT"), Hash("HEADER_WIIU\\MAINGROUP"), Hash("COMPLETED_STAR_WIIU"), Hash("COMPLETED_STAR_WIIU\\COMPLETED_STAR_GROUP") }
 };  // 0x00BDF7F4
 
 // Going forward, with a text buffer of 0x100.

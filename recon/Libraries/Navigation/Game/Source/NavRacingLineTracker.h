@@ -25,7 +25,7 @@ public:
 		kIgnore_Timed2 = 2
 	};
 
-	float GetTrackDistToRouteMerge() const;  // 0x004E38A0
+	float GetTrackDistanceToNextJunction() const;  // 0x004E38A0
 	Siff::NavData::NavRacingLineRef* FindRacingLineRef(Siff::NavData::NavRacingLine*) const;  // 0x004E34B0
 	Siff::NavData::NavRacingLineSeg* GetCurrentSeg() const;  // 0x004E2F90
 	Siff::NavData::NavRacingLineSeg* GetOffsetSegFromCurrent(int) const;  // 0x004E2FD0

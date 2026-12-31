@@ -21,7 +21,7 @@ public:
 	JumpAssist(Racer*);  // 0x007D6AC0
 	void CheckForJump(float);  // 0x007D6AF0
 	static void Serialise(SlXMLAttribute*, unsigned int);  // 0x007D6C10
-	void UpdateGravityScale(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int*);  // 0x007D6D80
+	void AlterGravity(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int*);  // 0x007D6D80
 	void ProcessJump(float);  // 0x007D6FE0
 	void Update(float);  // 0x007D7250
 

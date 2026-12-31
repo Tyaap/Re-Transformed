@@ -73,4 +73,4 @@ int Leaderboards_UpdateReadAttachment(int board, int record);  // 0x00703DF0
 bool Leaderboards_HasAttachment(int board, int record);  // 0x00704210
 
 struct HotLapSpectre;
-extern HotLapSpectre g_HotLapSpectre[1];  // 0x00C53080  the ghost fetched by cTimeAttackSelect
+extern HotLapSpectre g_online_spectre_data[1];  // 0x00C53080  the ghost fetched by cTimeAttackSelect

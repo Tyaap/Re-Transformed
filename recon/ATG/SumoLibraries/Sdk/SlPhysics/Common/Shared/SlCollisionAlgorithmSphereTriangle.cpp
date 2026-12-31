@@ -9,7 +9,7 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
 
-void SlCollisionAlgorithmSphereTriangle::ClosestPointOnTriangleToPoint(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4* vertices, SlSimdMath::SlVector4& closest)
+void SlCollisionAlgorithmSphereTriangle::ClosestPointOnTriangleToP(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4* vertices, SlSimdMath::SlVector4& closest)
 {
 	using SlSimdMath::SlVec;
 	const SlVec a(vertices[0]);
@@ -114,7 +114,7 @@ void SlCollisionAlgorithmSphereTriangle::ProcessCollision(const SlCollisionAlgor
 
 	SlSimdMath::SlVector4 nearest;
 	// the sphere's centre is its space's origin
-	ClosestPointOnTriangleToPoint(g_SlVector4_Zero, &local[0], nearest);
+	ClosestPointOnTriangleToP(g_SlVector4_Zero, &local[0], nearest);
 	const SlVec toNearest(nearest.m);
 	const float distanceSq = SlSimdMath::Dot3(toNearest, toNearest).X();
 	const float radius = sphere->m_radius;

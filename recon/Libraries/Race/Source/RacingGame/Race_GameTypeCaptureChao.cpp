@@ -104,7 +104,7 @@ typedef std::map<unsigned int, unsigned int> HashToHashMap;
 
 namespace
 {
-	int __cdecl CompareChaoPositions(const void* left, const void* right);  // 0x0076DCE0 (defined after its user)
+	int __cdecl Sort_Chao_Positions(const void* left, const void* right);  // 0x0076DCE0 (defined after its user)
 
 	const int kEvent_Drop = static_cast<int>(HASH_DropAnObject);
 	const float kHitThrow = 40.0f;
@@ -162,7 +162,7 @@ namespace
 
 	// The qsort callback (passed by UpdateCurrentPositions): most chaos first; then (with chaos) the larger first tie
 	// break, (without) the larger second; then the lower racer index
-	int __cdecl CompareChaoPositions(const void* left, const void* right)  // 0x0076DCE0
+	int __cdecl Sort_Chao_Positions(const void* left, const void* right)  // 0x0076DCE0
 	{
 		const ChaoPosition* const a = static_cast<const ChaoPosition*>(left);
 		const ChaoPosition* const b = static_cast<const ChaoPosition*>(right);
@@ -194,7 +194,7 @@ namespace
 	}
 
 	// the qsort callback: the finisher order by current race position
-	int __cdecl CompareFinishers(const void* a, const void* b)
+	int __cdecl Sort_Finishers_Chao(const void* a, const void* b)
 	{
 		const int first = RaceHandler::GetCurrentPosition(*static_cast<const int*>(a));
 		const int second = RaceHandler::GetCurrentPosition(*static_cast<const int*>(b));
@@ -264,7 +264,7 @@ void Race_GameTypeCaptureChao::UpdateCurrentPositions(RacePosition* positions)
 		rows[i].m_tieBreakA = m_tieBreakA[i];
 		rows[i].m_tieBreakB = m_tieBreakB[i];
 	}
-	qsort(rows, count, sizeof(ChaoPosition), CompareChaoPositions);
+	qsort(rows, count, sizeof(ChaoPosition), Sort_Chao_Positions);
 	for (int i = 0; i < count; ++i)
 	{
 		const float place = static_cast<float>(i);
@@ -1085,7 +1085,7 @@ void Race_GameTypeCaptureChao::CreateEntities()
 			{
 				static_cast<SeInstanceTransformNode*>(m_chaoNode.Get())->m_bInheritTransforms = 0;
 				SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(m_chaoNode.Get());
-				SlSimdMath::CopyMatrix(target->m_local, g_SlMatrix4_Identity);
+				SlSimdMath::CopyMatrix(target->m_local, sSlMatrix4Identity);
 				target->m_bLocalChanged = 1;
 				target->SignalDirty();
 				if (SeNodeBase::ms_SystemIsInEditMode != 0)
@@ -1093,7 +1093,7 @@ void Race_GameTypeCaptureChao::CreateEntities()
 					SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
 				}
 				SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_chaoNode.Get());
-				SlSimdMath::CopyMatrix(node->m_world, g_SlMatrix4_Identity);
+				SlSimdMath::CopyMatrix(node->m_world, sSlMatrix4Identity);
 				node->SignalDirty();
 			}
 		}
@@ -1234,12 +1234,12 @@ void Race_GameTypeCaptureChao::Reset()
 // along the track's up (or the world's) plus the sway and the offset. The chao node takes the
 // turned matrix, the string runs from the engine to the balloon and the balloon arena takes the
 // turned matrix at BalloonScale, lowered by BalloonHeightOffset along its up.
-void Race_GameTypeCaptureChao::UpdateBalloon(Racer* racer, float dt)
+void Race_GameTypeCaptureChao::UpdateCarriedChao(Racer* racer, float dt)
 {
 	using namespace SlSimdMath;
 	SlMat body(racer->GetPhysicsBody()->m_worldTransform);
 	const SePtr<SeInstanceTransformNode> engine(
-		static_cast<SeInstanceTransformNode*>(racer->GetEntity(::eVehicleType_Current)->FindNodeByName("engine_01").Get()));
+		static_cast<SeInstanceTransformNode*>(racer->GetEntity(::eVehicleType_Current)->FindFirstDecendantByPartialName("engine_01").Get()));
 	if (engine.Get() != 0)
 	{
 		const SlVec enginePosition(engine->m_world.row[3]);
@@ -1478,7 +1478,7 @@ void Race_GameTypeCaptureChao::UpdateBalloon(Racer* racer, float dt)
 // A dropped chao's flight (state 7): the time left runs down, the velocity takes the gravity and
 // the chao's node moves (its matrices keep their rotation); when the time is up it lands at the
 // drop point.
-void Race_GameTypeCaptureChao::UpdateChaoFlight(float dt)
+void Race_GameTypeCaptureChao::UpdateChaoThrownToFloor(float dt)
 {
 	using namespace SlSimdMath;
 	const float left = m_flightTime - dt;
@@ -1635,7 +1635,7 @@ void Race_GameTypeCaptureChao::OnPostIntegrate(float dt)
 				Racer* const carrier = RaceHandler::GetCar(m_carrier);
 				if (carrier != 0)
 				{
-					UpdateBalloon(carrier, dt);
+					UpdateCarriedChao(carrier, dt);
 				}
 			}
 			m_groundArena.GetNode().Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
@@ -1654,7 +1654,7 @@ void Race_GameTypeCaptureChao::OnPostIntegrate(float dt)
 			{
 				if (state == CaptureChaoState_Flying)
 				{
-					UpdateChaoFlight(dt);
+					UpdateChaoThrownToFloor(dt);
 				}
 				m_groundArena.GetNode().Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 				if (m_chaoArena.GetNode().Get() != 0)
@@ -2325,6 +2325,6 @@ void Race_GameTypeCaptureChao::SortFinalPositions(Finisher* finishers, int count
 {
 	if (RaceHandler::m_eGameResult == 0)
 	{
-		qsort(finishers, static_cast<size_t>(count), 8, CompareFinishers);
+		qsort(finishers, static_cast<size_t>(count), 8, Sort_Finishers_Chao);
 	}
 }

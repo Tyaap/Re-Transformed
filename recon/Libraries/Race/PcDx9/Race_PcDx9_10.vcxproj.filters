@@ -1602,7 +1602,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\AllStarGenericFxSetupParams.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\AllStarRacerSetup.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\CharacterOverrides.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\AllStarSetup.h">
@@ -1836,7 +1836,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CameoBehaviourStaticFidget.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\CameoFidgetRecord.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\CameoAnim.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CameoObjectManager.h">
@@ -1863,7 +1863,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\cMovingAvg.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\ControlMapping.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\ControlInputChannel.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ControlScheme.h">
@@ -2544,7 +2544,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\JumboMapTables.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\JumboMapWeaponIcon.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\sWeapon.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\kRumbleType.h">
@@ -2577,7 +2577,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MiniMapManager.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\MiniMapMarker.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\MapMarker.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MiniMapSetup.h">
@@ -2589,7 +2589,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MiniMapWindowParams.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\MixEntry.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\MixingSound.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ModelViewerFrontEnd.h">
@@ -2907,7 +2907,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\AnimationProcNode.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\AnimList.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\ViewerAnimInfo.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\ArenaCollisionListener.h">
@@ -3027,10 +3027,10 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\Doppelganger.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\DriftChallengeRacer.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\PlayerScoreDrift.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\DriftZoneVertPair.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\driftNode.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\eCameraGroupType.h">
@@ -3111,7 +3111,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectParticleSystem.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectPoolEntry.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\EffectPoolEntry.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectsManager.h">
@@ -3345,7 +3345,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerParamsClasses.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerPendingReaction.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\ReactionAnim.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerPlaneUpListener.h">
@@ -3513,7 +3513,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaveDef.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaveSoundParams.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaterNoiseParams.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\weapon_locator_positions.h">
@@ -3528,7 +3528,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponAnim_UFO.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponAutoAimSetup.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponTargetLocatorSetup.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponCamera.h">
@@ -3688,9 +3688,6 @@
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RankedMatchSort.h">
-      <Filter>Source</Filter>
-    </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RCHomingVehicleSetup.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ResourceData.h">
@@ -3987,7 +3984,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponFxDefinitionType.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponHitEntry.h">
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponHitType.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponHitResult.h">

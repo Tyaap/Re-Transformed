@@ -115,7 +115,7 @@ int SeTextureManager::OnCreateObjects()
 }
 
 // The texture goes on the render thread: the task keeps a reference until it runs.
-void SlTexture_ReleaseRef(SlRenderContext&, void* data)
+void SeDefinitionTextureNode_OnScheduledForDeleteRuntimeMaterialTask(SlRenderContext&, void* data)
 {
 	SlTexture* const texture = static_cast<SlTexture*>(data);
 	if (texture != 0 && InterlockedDecrement(&texture->m_refCount) == 0)  // (the original tested the pointer last)
@@ -179,7 +179,7 @@ int SeDefinitionTextureNode::OnScheduledForDeletion()
 	if (texture != 0)
 	{
 		InterlockedIncrement(&texture->m_refCount);
-		SlRenderer::QueueFunctionTask(&SlTexture_ReleaseRef, texture, 0);
+		SlRenderer::QueueFunctionTask(&SeDefinitionTextureNode_OnScheduledForDeleteRuntimeMaterialTask, texture, 0);
 	}
 	m_texture = SlResPtr<SlTexture>();
 	return SeDefinitionNode::OnScheduledForDeletion();

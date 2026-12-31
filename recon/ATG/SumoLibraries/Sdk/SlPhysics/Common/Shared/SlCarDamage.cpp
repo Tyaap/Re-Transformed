@@ -68,7 +68,7 @@ void CarDamage::SetDetachWheel(eCarWheel wheel, unsigned int detach, SlSimdMath:
 	shape->m_radius = setup.m_mFWheelRadiusGraphical;
 	shape->m_halfHeight = setup.m_mFWheelWidth * 0.5f;
 
-	SlSimdMath::SlMatrix4 world = transform != 0 ? *transform : g_SlMatrix4_Identity;
+	SlSimdMath::SlMatrix4 world = transform != 0 ? *transform : sSlMatrix4Identity;
 	SlSimdMath::MultiplyStored(world, m_pCar->m_worldTransform).Store(world);
 	body->SetWorldTransform(world);
 
@@ -95,7 +95,7 @@ void CarDamage::SetDetachWheel(eCarWheel wheel, unsigned int detach, SlSimdMath:
 // broken axle's toe and camber are put back
 void CarDamage::SetBreakWheelAxle(eCarWheel wheel, unsigned int breakAxle, float camber, float toe)
 {
-	CarDamageWheel& damage = m_wheels[wheel];
+	CarDamageBentAxle& damage = m_wheels[wheel];
 	if (damage.m_restoreAxle == 0)
 	{
 		if (breakAxle != 0)

@@ -129,7 +129,7 @@ namespace
 	const double kMinStartSpeed = 50.0;
 
 	// racers still in first, by distance (furthest first); the knocked out ones after them, latest first (the qsort callback)
-	int __cdecl CompareVersusPositions(const void* left, const void* right)
+	int __cdecl Sort_Temp_Positions(const void* left, const void* right)
 	{
 		const VersusPosition* const a = static_cast<const VersusPosition*>(left);
 		const VersusPosition* const b = static_cast<const VersusPosition*>(right);
@@ -161,23 +161,23 @@ namespace
 	}
 }
 
-float g_Versus_OvertakeScoreTime = 2.0f;  // 0x00B88508
-float g_Versus_RacerTimerStart = 10.0f;  // 0x00B8850C
-float g_Versus_RoundTime = 30.0f;  // 0x00B88510
-unsigned int g_Versus_RoundLimit = 6;  // 0x00B88514  VersusRoundLimit
-float g_Versus_StartDistance[5] = { 10.0f, 20.0f, 30.0f, 40.0f, 50.0f };  // 0x00B88518  StartDistance_RoundN
-float g_Versus_StartSpeed[5] = { 70.0f, 70.0f, 70.0f, 70.0f, 70.0f };  // 0x00B88540  RoundN_StartSpeed
-float g_Versus_RoundIntroWaitTime = 3.0f;  // 0x00B88568  Round_intro_wait_time
-float g_Versus_RoundWarpWaitTime = 2.0f;  // 0x00B8856C  Round_warp_wait_time
-float g_Versus_OvertakeScoreDistance = 50.0f;  // 0x00B88574
+float BehindEliminationTime = 2.0f;  // 0x00B88508
+float LeadTime = 10.0f;  // 0x00B8850C
+float RoundTime = 30.0f;  // 0x00B88510
+unsigned int VersusRoundLimit = 6;  // 0x00B88514  VersusRoundLimit
+float trackStartingDist[10] = { 10.0f, 20.0f, 30.0f, 40.0f, 50.0f };  // 0x00B88518  StartDistance_RoundN
+float Round_StartSpeeds[10] = { 70.0f, 70.0f, 70.0f, 70.0f, 70.0f, 70.0f };  // 0x00B88540  RoundN_StartSpeed
+float RoundIntroWaitTime = 3.0f;  // 0x00B88568  Round_intro_wait_time
+float RoundWarpWaitTime = 2.0f;  // 0x00B8856C  Round_warp_wait_time
+float Win_Distance_Ahead = 50.0f;  // 0x00B88574
 extern const char* g_Race_GameTypeVersus_overlayPackage = "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"; // 0x00B8857C  "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"
 extern const char* g_Versus_OverlayPrefix = "VERSUS_OVERLAY_SCREENS\\";  // 0x00B88580  "VERSUS_OVERLAY_SCREENS\\"
-float g_Versus_AIClassMultiplier = 1.0f;  // 0x00B88584  (1.0)
+float speedNobble = 1.0f;  // 0x00B88584  (1.0)
 static float RoundWinnerWaitTime = 3.0f;  // 0x00B88570
 static unsigned int AnnounceRoundAnimHash;  // 0x00C4A088
-float g_Versus_RoundDuration[5];  // 0x00C4A010  Round_N_duration
-int g_Versus_RoundNumberAI[5];  // 0x00C4A038  Round_N_number_AI
-int g_Versus_RoundAIProfile[5];  // 0x00C4A060  Round_N_AIProfile
+float Round_duration[10];  // 0x00C4A010  Round_N_duration
+int Round_number_AI[10];  // 0x00C4A038  Round_N_number_AI
+int Round_AIProfile[10];  // 0x00C4A060  Round_N_AIProfile
 
 // The round flow: the winner's picture, the round announcement (the round racer and the players
 // still in), the waits between the steps and the round set-up.
@@ -191,7 +191,7 @@ unsigned int g_Versus_PlayerCountImages[6] =
 	Hash("VERSUS_OVERLAY_SCREENS\\BOTTON_IMAGE_4"),
 	Hash("VERSUS_OVERLAY_SCREENS\\BOTTON_IMAGE_5")
 };  // 0x00C4A0C8
-unsigned int g_Versus_PlayerImages[5][5] =
+unsigned int racerDestImages[5][5] =
 {
 	{ Hash("VERSUS_OVERLAY_SCREENS\\BOTTON_IMAGE_1"), 0, 0, 0, 0 },
 	{ Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_2_P1"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_2_P2"), 0, 0, 0 },
@@ -250,53 +250,53 @@ void Race_GameTypeVersus::PopulateSetup(ExcelData* data, const char* sheet, unsi
 	{
 		return;
 	}
-	g_Versus_RoundIntroWaitTime = column->GetFloat("Round_intro_wait_time", 0.0f);
-	g_Versus_RoundWarpWaitTime = column->GetFloat("Round_warp_wait_time", 0.0f);
+	RoundIntroWaitTime = column->GetFloat("Round_intro_wait_time", 0.0f);
+	RoundWarpWaitTime = column->GetFloat("Round_warp_wait_time", 0.0f);
 	RoundWinnerWaitTime = column->GetFloat("Round_winner_wait_time", 0.0f);
-	g_Versus_RoundLimit = column->GetInt("Number_rounds", 0);
-	if (g_Versus_RoundLimit > kMaxRounds)
+	VersusRoundLimit = column->GetInt("Number_rounds", 0);
+	if (VersusRoundLimit > kMaxRounds)
 	{
-		g_Versus_RoundLimit = kMaxRounds;
+		VersusRoundLimit = kMaxRounds;
 	}
 	for (int round = 0; round < static_cast<int>(kMaxRounds); ++round)
 	{
 		char name[64];
 		sprintf_s(name, sizeof(name), "Round_%d_duration", round + 1);
-		g_Versus_RoundDuration[round] = column->GetFloat(name, 0.0f);
+		Round_duration[round] = column->GetFloat(name, 0.0f);
 		sprintf_s(name, sizeof(name), "Round_%d_number_AI", round + 1);
-		g_Versus_RoundNumberAI[round] = column->GetInt(name, 0);
+		Round_number_AI[round] = column->GetInt(name, 0);
 		sprintf_s(name, sizeof(name), "Round_%d_AIProfile", round + 1);
-		g_Versus_RoundAIProfile[round] = column->GetInt(name, 0);
+		Round_AIProfile[round] = column->GetInt(name, 0);
 		sprintf_s(name, sizeof(name), "Round_%d_rival", round + 1);
 	}
-	g_Versus_RoundDuration[0] = column->GetFloat("Round_1_duration", 0.0f);
-	g_Versus_RoundNumberAI[0] = column->GetInt("Round_1_number_AI", 0);
-	g_Versus_RoundAIProfile[0] = column->GetInt("Round_1_AIProfile", 0);
-	g_Versus_RoundDuration[1] = column->GetFloat("Round_2_duration", 0.0f);
-	g_Versus_RoundNumberAI[1] = column->GetInt("Round_2_number_AI", 0);
-	g_Versus_RoundAIProfile[1] = column->GetInt("Round_2_AIProfile", 0);
-	g_Versus_RoundDuration[2] = column->GetFloat("Round_3_duration", 0.0f);
-	g_Versus_RoundNumberAI[2] = column->GetInt("Round_3_number_AI", 0);
-	g_Versus_RoundAIProfile[2] = column->GetInt("Round_3_AIProfile", 0);
-	g_Versus_RoundDuration[3] = column->GetFloat("Round_4_duration", 0.0f);
-	g_Versus_RoundNumberAI[3] = column->GetInt("Round_4_number_AI", 0);
-	g_Versus_RoundAIProfile[3] = column->GetInt("Round_4_AIProfile", 0);
-	g_Versus_RoundDuration[4] = column->GetFloat("Round_5_duration", 0.0f);
-	g_Versus_RoundNumberAI[4] = column->GetInt("Round_5_number_AI", 0);
-	g_Versus_RoundAIProfile[4] = column->GetInt("Round_5_AIProfile", 0);
+	Round_duration[0] = column->GetFloat("Round_1_duration", 0.0f);
+	Round_number_AI[0] = column->GetInt("Round_1_number_AI", 0);
+	Round_AIProfile[0] = column->GetInt("Round_1_AIProfile", 0);
+	Round_duration[1] = column->GetFloat("Round_2_duration", 0.0f);
+	Round_number_AI[1] = column->GetInt("Round_2_number_AI", 0);
+	Round_AIProfile[1] = column->GetInt("Round_2_AIProfile", 0);
+	Round_duration[2] = column->GetFloat("Round_3_duration", 0.0f);
+	Round_number_AI[2] = column->GetInt("Round_3_number_AI", 0);
+	Round_AIProfile[2] = column->GetInt("Round_3_AIProfile", 0);
+	Round_duration[3] = column->GetFloat("Round_4_duration", 0.0f);
+	Round_number_AI[3] = column->GetInt("Round_4_number_AI", 0);
+	Round_AIProfile[3] = column->GetInt("Round_4_AIProfile", 0);
+	Round_duration[4] = column->GetFloat("Round_5_duration", 0.0f);
+	Round_number_AI[4] = column->GetInt("Round_5_number_AI", 0);
+	Round_AIProfile[4] = column->GetInt("Round_5_AIProfile", 0);
 	m_leadTimerDuration = column->GetFloat("Duration_lead_timer", 0.0f);
 	m_dualTimerDuration = column->GetFloat("Duration_dual_timer", 0.0f);
-	g_Versus_OvertakeScoreDistance = column->GetFloat("Win_Distance_Ahead", 0.0f);
-	g_Versus_StartDistance[0] = column->GetFloat("StartDistance_Round1", 0.0f);
-	g_Versus_StartDistance[1] = column->GetFloat("StartDistance_Round2", 0.0f);
-	g_Versus_StartDistance[2] = column->GetFloat("StartDistance_Round3", 0.0f);
-	g_Versus_StartDistance[3] = column->GetFloat("StartDistance_Round4", 0.0f);
-	g_Versus_StartDistance[4] = column->GetFloat("StartDistance_Round5", 0.0f);
-	g_Versus_StartSpeed[0] = column->GetFloat("Round1_StartSpeed", 0.0f);
-	g_Versus_StartSpeed[1] = column->GetFloat("Round2_StartSpeed", 0.0f);
-	g_Versus_StartSpeed[2] = column->GetFloat("Round3_StartSpeed", 0.0f);
-	g_Versus_StartSpeed[3] = column->GetFloat("Round4_StartSpeed", 0.0f);
-	g_Versus_StartSpeed[4] = column->GetFloat("Round5_StartSpeed", 0.0f);
+	Win_Distance_Ahead = column->GetFloat("Win_Distance_Ahead", 0.0f);
+	trackStartingDist[0] = column->GetFloat("StartDistance_Round1", 0.0f);
+	trackStartingDist[1] = column->GetFloat("StartDistance_Round2", 0.0f);
+	trackStartingDist[2] = column->GetFloat("StartDistance_Round3", 0.0f);
+	trackStartingDist[3] = column->GetFloat("StartDistance_Round4", 0.0f);
+	trackStartingDist[4] = column->GetFloat("StartDistance_Round5", 0.0f);
+	Round_StartSpeeds[0] = column->GetFloat("Round1_StartSpeed", 0.0f);
+	Round_StartSpeeds[1] = column->GetFloat("Round2_StartSpeed", 0.0f);
+	Round_StartSpeeds[2] = column->GetFloat("Round3_StartSpeed", 0.0f);
+	Round_StartSpeeds[3] = column->GetFloat("Round4_StartSpeed", 0.0f);
+	Round_StartSpeeds[4] = column->GetFloat("Round5_StartSpeed", 0.0f);
 }
 
 void Race_GameTypeVersus::GetFinishedReason(unsigned int racerIndex, unsigned int& reason)
@@ -321,7 +321,7 @@ int Race_GameTypeVersus::EnableGameNodes(unsigned int enable)
 
 unsigned int Race_GameTypeVersus::Succeeded(int racerIndex)
 {
-	if (g_GameConfig.m_allEventsSucceed != 0)
+	if (GameManager::m_GameConfig.m_allEventsSucceed != 0)
 	{
 		return 1;
 	}
@@ -417,7 +417,7 @@ void Race_GameTypeVersus::StartGoAnim()
 	{
 		const unsigned int renderList = RaceHandler::m_pWorld->m_pCameraManager->m_renderList;
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(Hash("COUNTDOWN"), true, renderList);
-		if (g_GameConfig.m_secondaryScreenUser >= 0)
+		if (GameManager::m_GameConfig.m_secondaryScreenUser >= 0)
 		{
 			SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetCloneRenderList(1, renderList);
 		}
@@ -515,7 +515,7 @@ void Race_GameTypeVersus::StartAnounceRoundAnim(unsigned int players, const int*
 	ToolSceneManager()->SetNewTexture(g_Versus_PlayerCountImages[players], GetBigIconHash(RaceHandler::GetCar(static_cast<int>(roundRacers[round]))));
 	for (unsigned int i = 0; i < players; ++i)
 	{
-		const unsigned int image = g_Versus_PlayerImages[players - 1][i];
+		const unsigned int image = racerDestImages[players - 1][i];
 		if (image != 0)
 		{
 			const unsigned int icon = GetBigIconHash(RaceHandler::GetCar(racers[i]));
@@ -554,10 +554,10 @@ void Race_GameTypeVersus::StopAnounceRoundAnim()
 }
 
 // announce the round to the players still in (the last five)
-void Race_GameTypeVersus::AnnounceRound()
+void Race_GameTypeVersus::StartAnounceRound()
 {
 	m_state = kState_AnnounceRound;
-	m_stateTimer = g_Versus_RoundIntroWaitTime;
+	m_stateTimer = RoundIntroWaitTime;
 	int racers[kMaxAnnounced];
 	unsigned int players = 0;
 	const int* const eliminated = m_eliminatedRound;
@@ -650,7 +650,7 @@ void Race_GameTypeVersus::UpdateRoundCount()
 		if ((racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0 &&
 			racer->m_view != Racer::kNoView && !racer->IsUnderAiControl())
 		{
-			const HUD::MsgParam params[2] = { HUD::MsgParam(static_cast<int>(m_round)), HUD::MsgParam(static_cast<int>(g_Versus_RoundLimit)) };
+			const HUD::MsgParam params[2] = { HUD::MsgParam(static_cast<int>(m_round)), HUD::MsgParam(static_cast<int>(VersusRoundLimit)) };
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_VERSUS_SCORE_SET_OPPONENT, racer->m_view,
 				params, 2);
 		}
@@ -735,7 +735,7 @@ SlSimdMath::SlMatrix4 Race_GameTypeVersus::GetRoundStartPos(unsigned int racerIn
 float Race_GameTypeVersus::GetVehicleClassMul(Racer* racer, float multiplier)
 {
 	float scale = 1.0f;
-	float speed = g_Versus_StartSpeed[m_round];
+	float speed = Round_StartSpeeds[m_round];
 	if (speed < 50.0)
 	{
 		speed = 50.0f;
@@ -748,7 +748,7 @@ float Race_GameTypeVersus::GetVehicleClassMul(Racer* racer, float multiplier)
 	}
 	if (racer->IsUnderAiControl())
 	{
-		scale = g_Versus_AIClassMultiplier;
+		scale = speedNobble;
 	}
 	return scale * multiplier;
 }
@@ -845,21 +845,21 @@ void Race_GameTypeVersus::EnableVersusRacerVisible(unsigned int round)
 }
 
 // the round's duration, AI count and profile, the time limit and the racers' timers
-void Race_GameTypeVersus::SetupRound(unsigned int)
+void Race_GameTypeVersus::StartRound(unsigned int)
 {
 	const unsigned int round = m_round;
-	if (round >= g_Versus_RoundLimit)
+	if (round >= VersusRoundLimit)
 	{
 		return;
 	}
-	g_Versus_RoundTime = g_Versus_RoundDuration[round];
-	m_roundNumberAI = static_cast<unsigned int>(g_Versus_RoundNumberAI[round]);
-	m_roundAIProfile = static_cast<unsigned int>(g_Versus_RoundAIProfile[round]);
+	RoundTime = Round_duration[round];
+	m_roundNumberAI = static_cast<unsigned int>(Round_number_AI[round]);
+	m_roundAIProfile = static_cast<unsigned int>(Round_AIProfile[round]);
 	m_roundStart = RaceHandler::m_RaceTime.m_fTime;
 	m_state = kState_SetupRound;
 	for (unsigned int i = 0; i < 10; ++i)
 	{
-		m_racerTimers[i] = g_Versus_RacerTimerStart;
+		m_racerTimers[i] = LeadTime;
 	}
 }
 
@@ -920,7 +920,7 @@ void Race_GameTypeVersus::ResetIntroCamera()
 		racer->SetDefaultGameCamera(0.0f);
 		cameras->SetDefaultGameCameraForViewport(view, static_cast<CameraBase*>(camera));
 		cameras->ResetViewportToDefaultCamera(view);
-		cameras->ShowViewportCamera(static_cast<unsigned int>(view));
+		cameras->EnableViewport(static_cast<unsigned int>(view));
 	}
 	if (RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse != 1 && any)
 	{
@@ -993,7 +993,7 @@ void Race_GameTypeVersus::StartNextRound(unsigned int winner)
 	}
 
 	++m_round;
-	if (m_round < g_Versus_RoundLimit)
+	if (m_round < VersusRoundLimit)
 	{
 		StartWinnerAnim(winner);
 	}
@@ -1094,7 +1094,7 @@ void Race_GameTypeVersus::Completed(int)
 	m_gameOverSent = 1;
 }
 
-void Race_GameTypeVersus::UpdateWaitShowRacer(float dt)
+void Race_GameTypeVersus::UpdatePreAnounceRound(float dt)
 {
 	if (m_stateTimer > 0.0f)
 	{
@@ -1102,11 +1102,11 @@ void Race_GameTypeVersus::UpdateWaitShowRacer(float dt)
 		return;
 	}
 	EnableVersusRacerVisible(m_round);
-	m_stateTimer = g_Versus_RoundIntroWaitTime;
+	m_stateTimer = RoundIntroWaitTime;
 	m_state = kState_AnnounceRound;
 }
 
-void Race_GameTypeVersus::UpdateWaitRevealRacer(float dt)
+void Race_GameTypeVersus::UpdatePostAnounceRound1(float dt)
 {
 	if (m_stateTimer > 0.0f)
 	{
@@ -1118,7 +1118,7 @@ void Race_GameTypeVersus::UpdateWaitRevealRacer(float dt)
 	m_state = kState_WaitSetupRound;
 }
 
-void Race_GameTypeVersus::UpdateWaitSetupRound(float dt)
+void Race_GameTypeVersus::UpdatePostAnounceRound2(float dt)
 {
 	if (m_stateTimer > 0.0f)
 	{
@@ -1126,7 +1126,7 @@ void Race_GameTypeVersus::UpdateWaitSetupRound(float dt)
 		return;
 	}
 	m_state = kState_SetupRound;
-	SetupRound(m_round);
+	StartRound(m_round);
 	ResetIntroCamera();
 }
 
@@ -1170,7 +1170,7 @@ void Race_GameTypeVersus::UpdateStart(float)
 		{
 			StartFirstRound();
 		}
-		AnnounceRound();
+		StartAnounceRound();
 		m_roundAnnounced = 1;
 		return;
 	}
@@ -1180,7 +1180,7 @@ void Race_GameTypeVersus::UpdateStart(float)
 }
 
 // the winner's picture goes once its time is up, then the next round is announced
-void Race_GameTypeVersus::StopWinnerAnim(float dt)
+void Race_GameTypeVersus::UpdateRoundResult(float dt)
 {
 	if (m_winnerAnimTimer > 0.0f)
 	{
@@ -1189,7 +1189,7 @@ void Race_GameTypeVersus::StopWinnerAnim(float dt)
 	if (m_winnerAnimTimer <= 0.0f)
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\RESULT"), Hash("KEYFRAME_1"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-		AnnounceRound();
+		StartAnounceRound();
 	}
 }
 
@@ -1278,9 +1278,9 @@ void Race_GameTypeVersus::Init()
 		m_roundRacers[round] = kNoRacer;
 	}
 	m_nodeRef = 0;
-	g_Versus_RoundTime = g_Versus_RoundDuration[0];
-	m_roundNumberAI = static_cast<unsigned int>(g_Versus_RoundNumberAI[0]);
-	m_roundAIProfile = static_cast<unsigned int>(g_Versus_RoundAIProfile[0]);
+	RoundTime = Round_duration[0];
+	m_roundNumberAI = static_cast<unsigned int>(Round_number_AI[0]);
+	m_roundAIProfile = static_cast<unsigned int>(Round_AIProfile[0]);
 	m_leadTimerDuration = 0.0f;
 	m_dualTimerDuration = 0.0f;
 	ResetState();
@@ -1331,7 +1331,7 @@ void Race_GameTypeVersus::UpdateCurrentPositions(RacePosition* positions)
 		places[i].m_distance = distance;
 		places[i].m_racer = static_cast<unsigned int>(i);
 	}
-	qsort(places, count, sizeof(VersusPosition), CompareVersusPositions);
+	qsort(places, count, sizeof(VersusPosition), Sort_Temp_Positions);
 	for (int place = 0; place < count; ++place)
 	{
 		positions[place].m_racer = static_cast<int>(places[place].m_racer);
@@ -1371,7 +1371,7 @@ void Race_GameTypeVersus::OnNetMessage_RaceModeEvent(int racerIndex, int event, 
 
 void Race_GameTypeVersus::UpdateRoundTimer()
 {
-	float remaining = (m_roundStart + g_Versus_RoundTime) - RaceHandler::m_RaceTime.m_fTime;
+	float remaining = (m_roundStart + RoundTime) - RaceHandler::m_RaceTime.m_fTime;
 	if (remaining < 0.0f)
 	{
 		remaining = 0.0f;
@@ -1389,7 +1389,7 @@ void Race_GameTypeVersus::UpdateRoundTimer()
 		{
 			continue;
 		}
-		const float roundTime = g_Versus_RoundTime;
+		const float roundTime = RoundTime;
 		float ahead = GetNormalisedTrackDist(racer, GetCurrentTrackDist(leader));
 		HUD::MsgParam colour(static_cast<int>(kColour_Ahead));
 		if (!(ahead < 0.0f))
@@ -1414,7 +1414,7 @@ void Race_GameTypeVersus::UpdateRoundTimer()
 			const HUD::MsgParam leaderParams[3] = { HUD::MsgParam(0), HUD::MsgParam(static_cast<int>(leaderIndex)), HUD::MsgParam(0) };
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_VERSUS_BAR_SET_RACER_INFO, view, leaderParams, 3);
 		}
-		ahead = ahead / g_Versus_OvertakeScoreDistance;
+		ahead = ahead / Win_Distance_Ahead;
 		for (int j = 0; j < RaceHandler::m_iNumActiveRacers; ++j)
 		{
 			const Racer* const other = RaceHandler::GetCar(j);
@@ -1470,7 +1470,7 @@ unsigned char Race_GameTypeVersus::EliminateLastRacer()
 			SendNetMessage_RaceModeEvent(leaderIndex, kModeEvent_SetWinner, 0, 0);
 		}
 		sound = 0;
-		if (m_round >= g_Versus_RoundLimit - 1)
+		if (m_round >= VersusRoundLimit - 1)
 		{
 			SlDebugPrintfNoLevel("Adding Racer %u finisher. EliminateLastRacer().\n", static_cast<unsigned int>(leader->m_index));
 			RaceHandler::AddFinisher(leader->m_index, eFinishReason_Finished);
@@ -1509,18 +1509,18 @@ unsigned char Race_GameTypeVersus::EliminateLastRacer()
 				SendNetMessage_RaceModeEvent(i, kModeEvent_Eliminate, 0, 0);
 			}
 		}
-		else if (m_round >= g_Versus_RoundLimit - 1)
+		else if (m_round >= VersusRoundLimit - 1)
 		{
 			SlDebugPrintfNoLevel("Adding Racer %u finisher. EliminateLastRacer().\n", static_cast<unsigned int>(racer->m_index));
 			RaceHandler::AddFinisher(racer->m_index, eFinishReason_Finished);
 		}
 	}
-	return static_cast<unsigned char>(m_round < g_Versus_RoundLimit - 1 ? won : 0);
+	return static_cast<unsigned char>(m_round < VersusRoundLimit - 1 ? won : 0);
 }
 
 bool Race_GameTypeVersus::TriggerNextRound()
 {
-	const float timeLeft = (m_roundStart + g_Versus_RoundTime) - RaceHandler::m_RaceTime.m_fTime;
+	const float timeLeft = (m_roundStart + RoundTime) - RaceHandler::m_RaceTime.m_fTime;
 
 	const int leaderIndex = GetLeadingLacer();
 	Racer* const leader = RaceHandler::GetCar(leaderIndex);
@@ -1529,8 +1529,8 @@ bool Race_GameTypeVersus::TriggerNextRound()
 		// the leading player is far enough ahead of the round's opponent, for long enough
 		Racer* const opponent = RaceHandler::GetCar(static_cast<int>(m_roundRacers[m_round]));
 		const float lead = GetNormalisedTrackDist(leader, GetCurrentTrackDist(opponent));
-		if (lead > g_Versus_OvertakeScoreDistance &&
-			m_behindTimers[leaderIndex] > g_Versus_OvertakeScoreTime && m_overtakeScored == 0)
+		if (lead > Win_Distance_Ahead &&
+			m_behindTimers[leaderIndex] > BehindEliminationTime && m_overtakeScored == 0)
 		{
 			m_overtakeScored = 1;
 			leader->HandleScoringMessage(HASH_Score_VsDominated, 0, 1);
@@ -1594,17 +1594,17 @@ void Race_GameTypeVersus::UpdateRacing(float dt)
 		}
 		const float distance = GetNormalisedTrackDist(racer, versusDistance);
 		float& timer = m_behindTimers[i];
-		if (distance < -g_Versus_OvertakeScoreDistance)
+		if (distance < -Win_Distance_Ahead)
 		{
 			timer += dt;
-			if (timer > g_Versus_OvertakeScoreTime && (!Network_IsNetworkGame() || Network_AmIHost()))
+			if (timer > BehindEliminationTime && (!Network_IsNetworkGame() || Network_AmIHost()))
 			{
 				SendNetMessage_RaceModeEvent(static_cast<int>(i), kModeEvent_Eliminate, 0, 0);
 			}
 		}
 		else
 		{
-			timer = distance > g_Versus_OvertakeScoreDistance ? timer + dt : 0.0f;
+			timer = distance > Win_Distance_Ahead ? timer + dt : 0.0f;
 		}
 	}
 	Racer* const leader = RaceHandler::GetCar(GetLeadingLacer());
@@ -1728,7 +1728,7 @@ void Race_GameTypeVersus::ResetHumanTrackPositions()
 			SlSimdMath::SlMat(slots[slot]).Store(transform);
 			const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(slots[slot].row[3]);
 			racer->ResetAtTransform(position, transform.AsMatrix4(), 1, 1, 0, 0);
-			float speed = static_cast<float>(g_Versus_StartSpeed[m_round] * kStartSpeedBoost);
+			float speed = static_cast<float>(Round_StartSpeeds[m_round] * kStartSpeedBoost);
 			if (speed < kMinStartSpeed)
 			{
 				speed = static_cast<float>(kMinStartSpeed);
@@ -1856,7 +1856,7 @@ eDriveMode Race_GameTypeVersus::HandlePreRoundEvents(unsigned int leaderIndex, u
 
 void Race_GameTypeVersus::EnableVersusRacer(unsigned int round)
 {
-	const float startDistance = g_Versus_StartDistance[m_round];
+	const float startDistance = trackStartingDist[m_round];
 	const SlSimdMath::SlMatrix4 start = GetRoundStartPos(static_cast<unsigned int>(GetLeadingLacer()), startDistance, 0.0f);
 	const SlSimdMath::SlVector4 position = start.row[3];
 	const int leaderIndex = GetLeadingLacer();
@@ -1866,7 +1866,7 @@ void Race_GameTypeVersus::EnableVersusRacer(unsigned int round)
 	_mm_store_ss(&speed, SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(velocity))).m);
 	const unsigned int racerIndex = m_roundRacers[round];
 	Racer* const racer = RaceHandler::GetCar(static_cast<int>(racerIndex));
-	const eDriveMode mode = HandlePreRoundEvents(static_cast<unsigned int>(leaderIndex), racerIndex, g_Versus_StartDistance[m_round]);
+	const eDriveMode mode = HandlePreRoundEvents(static_cast<unsigned int>(leaderIndex), racerIndex, trackStartingDist[m_round]);
 	racer->ForceVehicleTransform(mode, 0);
 	racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()));
 	racer->m_statusController.ClearStatus(status_Ghost);
@@ -1913,7 +1913,7 @@ void Race_GameTypeVersus::ModeUpdate(float dt)
 	{
 		const unsigned int renderList = RaceHandler::m_pWorld->m_pCameraManager->m_renderList;
 		m_overlayCreated = static_cast<char>(ToolSceneManager()->CreateScene(Hash("VERSUS_OVERLAY_SCREENS"), true, renderList));
-		if (g_GameConfig.m_secondaryScreenUser >= 0)
+		if (GameManager::m_GameConfig.m_secondaryScreenUser >= 0)
 		{
 			SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetCloneRenderList(1, renderList);
 		}
@@ -1963,26 +1963,26 @@ void Race_GameTypeVersus::ModeUpdate(float dt)
 		UpdateStart(dt);
 		return;
 	case kState_WaitShowRacer:
-		UpdateWaitShowRacer(dt);
+		UpdatePreAnounceRound(dt);
 		return;
 	case kState_WaitRevealRacer:
-		UpdateWaitRevealRacer(dt);
+		UpdatePostAnounceRound1(dt);
 		return;
 	case kState_WaitSetupRound:
-		UpdateWaitSetupRound(dt);
+		UpdatePostAnounceRound2(dt);
 		return;
 	case kState_AnnounceRound:
 		UpdateAnounceRound(dt);
 		return;
 	case kState_SetupRound:
-		m_stateTimer = g_Versus_RoundWarpWaitTime;
+		m_stateTimer = RoundWarpWaitTime;
 		m_state = kState_WaitWarp;
 		return;
 	case kState_WaitWarp:
 		UpdateWaitWarp(dt);
 		return;
 	case kState_WinnerAnim:
-		StopWinnerAnim(dt);
+		UpdateRoundResult(dt);
 		return;
 	case kState_Racing:
 		UpdateRacing(dt);

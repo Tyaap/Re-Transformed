@@ -54,7 +54,7 @@ enum
 };
 
 // The two words of sampler state.
-class SlSamplerWords
+class SlSamplerStateBlock
 {
 public:
 	union
@@ -64,7 +64,7 @@ public:
 	};
 };
 
-class SlSamplerState : public SlSamplerWords
+class SlSamplerState : public SlSamplerStateBlock
 {
 public:
 	// no change marked; the state bits are left as they are

@@ -7,7 +7,7 @@ class SumoUser;
 class AchievementSystem
 {
 public:
-	void Create();  // 0x0048C8F0
+	void Init();  // 0x0048C8F0
 	int IsStatsRequested();  // 0x0048B3A0
 	void Issue(SumoUser*, SumoAchievement*);  // 0x0048CA10
 

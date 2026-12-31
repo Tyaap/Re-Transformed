@@ -26,7 +26,7 @@ namespace
 		return g_presenter;
 	}
 
-	void SetMarker(uint64_t frame, VkLatencyMarkerNV marker)
+	void SetParams(uint64_t frame, VkLatencyMarkerNV marker)
 	{
 		if (g_reflex)
 		{
@@ -148,7 +148,7 @@ namespace dxvk
 		{
 			device->EmitCs([cFrame = frame](DxvkContext*)
 			{
-				SetMarker(cFrame, VK_LATENCY_MARKER_RENDERSUBMIT_START_NV);
+				SetParams(cFrame, VK_LATENCY_MARKER_RENDERSUBMIT_START_NV);
 			});
 		}
 	};
@@ -210,13 +210,13 @@ void SlLatency_RequestFrame(unsigned __int64 frame, void (*ready)(unsigned __int
 
 void SlLatency_BeginBuild(unsigned __int64 frame)
 {
-	SetMarker(frame, VK_LATENCY_MARKER_SIMULATION_START_NV);
-	SetMarker(frame, VK_LATENCY_MARKER_INPUT_SAMPLE_NV);
+	SetParams(frame, VK_LATENCY_MARKER_SIMULATION_START_NV);
+	SetParams(frame, VK_LATENCY_MARKER_INPUT_SAMPLE_NV);
 }
 
 void SlLatency_EndBuild(unsigned __int64 frame)
 {
-	SetMarker(frame, VK_LATENCY_MARKER_SIMULATION_END_NV);
+	SetParams(frame, VK_LATENCY_MARKER_SIMULATION_END_NV);
 }
 
 void SlLatency_BeginRender(IDirect3DDevice9* direct3D, unsigned __int64 frame)

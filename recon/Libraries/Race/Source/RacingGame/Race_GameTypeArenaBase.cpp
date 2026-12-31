@@ -52,7 +52,7 @@ namespace
 // the point the object is heading for now
 SlSimdMath::SlVector4& ArenaNavObject::GetCurrentDest()
 {
-	return m_next;
+	return m_currentDest;
 }
 
 void ArenaNavObject::SetUseLOSTest(unsigned int use)
@@ -216,12 +216,12 @@ void ArenaNavObject::CalculateRoute(SlSimdMath::SlVector4& from, SlSimdMath::SlV
 		{
 			m_hasRoute = 1;
 			m_index = 0;
-			m_next = navPath.GetNodePos(0);
+			m_currentDest = navPath.GetNodePos(0);
 		}
 	}
 	else
 	{
-		m_next = m_goal;
+		m_currentDest = m_goal;
 	}
 }
 
@@ -281,7 +281,7 @@ void ArenaNavObject::Update(SlSimdMath::SlVector4& position, float dt)
 		const NavNodeId node = m_path[m_index];
 		const SlSimdMath::SlVector4 nodePosition = NavigablePathInstance::s_NavPath.GetNodePos(node);
 		const float radius = NavigablePathInstance::s_NavPath.GetNodeRadius(node);
-		m_next = nodePosition;
+		m_currentDest = nodePosition;
 		const SlSimdMath::SlVec toNode = SlSimdMath::SlVec(&nodePosition.X()) - SlSimdMath::SlVec(p);
 		const float gap = SlSimdMath::Sqrt(SlSimdMath::Dot3(toNode, toNode)).X() - radius;
 		if (!(gap < 0.0f))
@@ -296,12 +296,12 @@ void ArenaNavObject::Update(SlSimdMath::SlVector4& position, float dt)
 		m_path.DestroyAll();
 		m_index = 0;
 		m_hasRoute = 0;
-		m_next = m_goal;
+		m_currentDest = m_goal;
 		return;
 	}
 	if (m_useLOSTest == 0)
 	{
-		m_next = m_goal;
+		m_currentDest = m_goal;
 		return;
 	}
 	SlSimdMath::SlVector4 direction;
@@ -312,7 +312,7 @@ void ArenaNavObject::Update(SlSimdMath::SlVector4& position, float dt)
 	{
 		const SlSimdMath::SlVec goal(m_goal);
 		goal.Store(m_lastSeen);
-		goal.Store(m_next);
+		goal.Store(m_currentDest);
 		m_lOSTimer = 1;
 		m_goalSeen = 1;
 		const SlSimdMath::SlVec toGoal = goal - SlSimdMath::SlVec(p);
@@ -325,7 +325,7 @@ void ArenaNavObject::Update(SlSimdMath::SlVector4& position, float dt)
 	if (m_lOSTimer != 0)
 	{
 		const SlSimdMath::SlVec seen(m_lastSeen);
-		seen.Store(m_next);
+		seen.Store(m_currentDest);
 		m_goalSeen = 1;
 		const SlSimdMath::SlVec toLastSeen = seen - SlSimdMath::SlVec(p);
 		if (SlSimdMath::Sqrt(SlSimdMath::Dot3(toLastSeen, toLastSeen)).X() < kReached)
@@ -334,7 +334,7 @@ void ArenaNavObject::Update(SlSimdMath::SlVector4& position, float dt)
 		}
 		return;
 	}
-	m_next = position;
+	m_currentDest = position;
 	m_goalSeen = 0;
 }
 

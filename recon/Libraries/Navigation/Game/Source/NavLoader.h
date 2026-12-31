@@ -14,7 +14,7 @@ public:
 	void CleanUpNavData();  // 0x004E64F0
 
 	void* m_pData; // +0x0
-	NavFileHandle* m_pFile; // +0x4
+	KSiffFileHandle* m_pFile; // +0x4
 	char* m_pNavigation; // +0x8
 };
 

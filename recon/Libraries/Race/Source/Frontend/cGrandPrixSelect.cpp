@@ -77,15 +77,15 @@ namespace
 	const unsigned int kFirstMirrorCup = 5;
 }
 
-unsigned int g_cGrandPrixSelect_DefaultGP;  // 0x00C51D48  Hash("GP1") once
-unsigned int g_cGrandPrixSelect_DefaultGPEvent;  // 0x00C51D4C  Hash("gp1ev1") once
-unsigned int g_cGrandPrixSelect_UnlockCup;  // 0x00C51D50  the cup PlayUnlockAnimations played
-c3dManager::ObjectAnimation g_cGrandPrixSelect_UpgradeAnimation; // 0x00C51D94
+unsigned int cGrandPrixSelect::m_uiCurrentGP;  // 0x00C51D48  Hash("GP1") once
+unsigned int cGrandPrixSelect::m_uiCurrentGPRace;  // 0x00C51D4C  Hash("gp1ev1") once
+unsigned int cGrandPrixSelect::m_UnlockedGP;  // 0x00C51D50  the cup PlayUnlockAnimations played
+c3dManager::ObjectAnimation cGrandPrixSelect::m_UpgradeAnimation; // 0x00C51D94
 unsigned int g_OnLaunchHash = SlStringIdHash<9>::Calc("OnLaunch", kFnvOffsetBasis);  // 0x00C51D28
-SlStringT<char> g_cGrandPrixSelect_GlassStates[10];  // 0x00C51D98  the trophy's glass animation
-c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyStreams[10]; // 0x00C51ED8
-c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyToAnimation; // 0x00C51F00
-c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyIdleAnimation; // 0x00C51F04
+SlStringT<char> cGrandPrixSelect::m_CoinIdleNames[10];  // 0x00C51D98  the trophy's glass animation
+c3dManager::ObjectAnimation cGrandPrixSelect::m_CoinIdles[10]; // 0x00C51ED8
+c3dManager::ObjectAnimation cGrandPrixSelect::m_CoinAnimationFrom; // 0x00C51F00
+c3dManager::ObjectAnimation cGrandPrixSelect::m_CoinAnimationTo; // 0x00C51F04
 unsigned int cGrandPrixSelect::m_uiSelectedGP;  // 0x00C51D44
 
 // shows the mini leaderboard unless it is up
@@ -110,13 +110,13 @@ cGrandPrixSelect::cGrandPrixSelect()
 {
 	m_idleTime = 0.0f;
 	m_back = 0;
-	if (g_cGrandPrixSelect_DefaultGP == 0)
+	if (cGrandPrixSelect::m_uiCurrentGP == 0)
 	{
-		g_cGrandPrixSelect_DefaultGP = Hash("GP1");
+		cGrandPrixSelect::m_uiCurrentGP = Hash("GP1");
 	}
-	if (g_cGrandPrixSelect_DefaultGPEvent == 0)
+	if (cGrandPrixSelect::m_uiCurrentGPRace == 0)
 	{
-		g_cGrandPrixSelect_DefaultGPEvent = Hash("gp1ev1");
+		cGrandPrixSelect::m_uiCurrentGPRace = Hash("gp1ev1");
 	}
 	m_pBestTimeText = new CSizedStringGen(kBestTimeTextSize);
 	m_pPageText = new CSizedStringGen(kPageTextSize);
@@ -335,17 +335,17 @@ void cGrandPrixSelect::PlayUnlockAnimations(unsigned int cup)
 	char animator[64];
 	char animation[64];
 	GetUpgradeAnimationNodes(cup, animator, animation, 64);
-	g_cGrandPrixSelect_UpgradeAnimation.m_pStream = 0;
-	g_cGrandPrixSelect_TrophyToAnimation.m_pStream = 0;
-	g_cGrandPrixSelect_TrophyIdleAnimation.m_pStream = 0;
+	m_UpgradeAnimation.m_pStream = 0;
+	m_CoinAnimationFrom.m_pStream = 0;
+	m_CoinAnimationTo.m_pStream = 0;
 	const char* glass;
-	if (g_cGrandPrixSelect_GlassStates[cup].m_pData == 0 || g_cGrandPrixSelect_GlassStates[cup].m_pData[0] == 0)
+	if (m_CoinIdleNames[cup].m_pData == 0 || m_CoinIdleNames[cup].m_pData[0] == 0)
 	{
 		glass = "glassidle01";
 	}
 	else
 	{
-		glass = g_cGrandPrixSelect_GlassStates[cup].AsChar();
+		glass = m_CoinIdleNames[cup].AsChar();
 	}
 	const char* change = "glassto01";
 	for (unsigned int medal = 0; medal < 4; ++medal)
@@ -365,41 +365,41 @@ void cGrandPrixSelect::PlayUnlockAnimations(unsigned int cup)
 			break;
 		}
 	}
-	SeInstanceAnimationStreamNode*& stream = g_cGrandPrixSelect_TrophyStreams[cup].m_pStream;
+	SeInstanceAnimationStreamNode*& stream = m_CoinIdles[cup].m_pStream;
 	if (stream != 0)
 	{
 		stream->Stop();
 		stream->m_weight = 0.0f;
 		stream = 0;
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cGrandPrixSelect_UpgradeAnimation, animator, animation, true, false);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnDerivedNode(g_cGrandPrixSelect_TrophyToAnimation, animator, change, true, false);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(m_UpgradeAnimation, animator, animation, true, false);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnDerivedNode(m_CoinAnimationFrom, animator, change, true, false);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayCameraAnimation("se_entity_gpmaincam", "se_animator_cameratrophygp",
 		"se_camera_maincameratrophygp", animation, true);
-	g_cGrandPrixSelect_UnlockCup = cup;
+	m_UnlockedGP = cup;
 }
 
 // once the trophy's change has finished: its idle for the best podium of the highest class;
 // true once that idle has finished (or there is none to play)
-bool cGrandPrixSelect_UpdateTrophyIdle()
+bool cGrandPrixSelect_UpdateUnlockAnimations()
 {
-	if (g_cGrandPrixSelect_TrophyToAnimation.m_pStream != 0 && g_cGrandPrixSelect_TrophyToAnimation.m_pStream->m_playing == 0 &&
-		g_cGrandPrixSelect_TrophyIdleAnimation.m_pStream == 0)
+	if (cGrandPrixSelect::m_CoinAnimationFrom.m_pStream != 0 && cGrandPrixSelect::m_CoinAnimationFrom.m_pStream->m_playing == 0 &&
+		cGrandPrixSelect::m_CoinAnimationTo.m_pStream == 0)
 	{
 		char animator[64];
 		if (cGrandPrixSelect::m_uiSelectedGP < 5)
 		{
-			sprintf_s(animator, sizeof(animator), "se_animator_island%02d", g_cGrandPrixSelect_UnlockCup + 1);
+			sprintf_s(animator, sizeof(animator), "se_animator_island%02d", cGrandPrixSelect::m_UnlockedGP + 1);
 		}
 		else
 		{
-			sprintf_s(animator, sizeof(animator), "se_animator_island%02d_reverse", g_cGrandPrixSelect_UnlockCup - 4);
+			sprintf_s(animator, sizeof(animator), "se_animator_island%02d_reverse", cGrandPrixSelect::m_UnlockedGP - 4);
 		}
 		int difficulty = 3;
 		unsigned int position;
 		for (;;)
 		{
-			position = FeGameDatabaseHelpers::GetGpBestPositionByIndex(g_cGrandPrixSelect_UnlockCup, difficulty);
+			position = FeGameDatabaseHelpers::GetGpBestPositionByIndex(cGrandPrixSelect::m_UnlockedGP, difficulty);
 			if (position != 0 && position < 4)
 			{
 				break;
@@ -414,9 +414,9 @@ bool cGrandPrixSelect_UpdateTrophyIdle()
 		{
 			return true;
 		}
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnDerivedNode(g_cGrandPrixSelect_TrophyIdleAnimation, animator, idle, true, false);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnDerivedNode(cGrandPrixSelect::m_CoinAnimationTo, animator, idle, true, false);
 	}
-	return g_cGrandPrixSelect_TrophyIdleAnimation.m_pStream != 0 && g_cGrandPrixSelect_TrophyIdleAnimation.m_pStream->m_playing == 0;
+	return cGrandPrixSelect::m_CoinAnimationTo.m_pStream != 0 && cGrandPrixSelect::m_CoinAnimationTo.m_pStream->m_playing == 0;
 }
 
 // the coins of two cups (relative to the selected one; the second takes the coin's second

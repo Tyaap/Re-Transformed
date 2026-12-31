@@ -1,20 +1,20 @@
 #pragma once
 // A racing line's minimap mesh (0x60 bytes), as MiniMap::MiniMapTrackGen_Full holds them (an array made by new (0x10)
-// RacingLineMesh[n]: 16-aligned, so new[] keeps the count in a 16-byte cookie). Guessed: every name here (from what
+// RacingLine[n]: 16-aligned, so new[] keeps the count in a 16-byte cookie). Guessed: every name here (from what
 // MiniMapTrackGen_Full does with the fields).
 #include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlColourStatic.h"
 #include <float.h>
 
-namespace MiniMap { struct RacingLineMesh; }
+namespace MiniMap { struct RacingLine; }
 namespace SlSimdMath { class SlVector4; }
 
 namespace MiniMap
 {
-	struct __declspec(align(16)) RacingLineMesh
+	struct __declspec(align(16)) RacingLine
 	{
 		// an empty bounding box, no geometry, the default colour, hidden and black
-		RacingLineMesh()
+		RacingLine()
 		{
 			const __m128 largest = _mm_set_ss(FLT_MAX);
 			SlSimdMath::SlVec(_mm_shuffle_ps(largest, largest, 0)).Store(m_boundsMin);
@@ -29,7 +29,7 @@ namespace MiniMap
 			SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f)).Store(m_current);
 			SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f)).Store(m_target);
 		}
-		~RacingLineMesh();  // 0x0075B850
+		~RacingLine();  // 0x0075B850
 
 		enum
 		{

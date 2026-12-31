@@ -36,11 +36,11 @@ public:
 	virtual void ModeUpdate(float) override; // 0x007A07D0
 	virtual void Kill(); // 0x0079C110
 
-	void DestroyArena();  // 0x0079D880
+	void DestroyEntities();  // 0x0079D880
 	void CreateEntities(Se_TPointerArray<SeManagedNode>& nodes);
 
 	void SetGameOver();  // 0x0079C380
-	void SetupCamera(CameraBase*);  // 0x0079C490
+	void SetBallCameraToViewport(CameraBase*);  // 0x0079C490
 	void UpdateNavigationMarkers();  // 0x0079C630
 	int HasBallWon();  // 0x0079C740
 	void HUDUpdate(float, unsigned int);  // 0x0079CD90
@@ -98,7 +98,7 @@ public:
 	void StartRespot();  // 0x0079C830
 	void Respot();  // 0x0079C900
 	void UpdateCamera(float);  // 0x0079CAA0
-	void Reset(const SlSimdMath::SlVector4&);  // 0x0079DCA0
+	void SetupCamera(const SlSimdMath::SlVector4&);  // 0x0079DCA0
 	bool init();  // 0x0079DEA0
 	Ball();  // 0x0079DF00
 	void Move(float, float, float);  // 0x0079E050

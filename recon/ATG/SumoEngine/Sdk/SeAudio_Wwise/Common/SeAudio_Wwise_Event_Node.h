@@ -96,7 +96,7 @@ public:
 
 	int IsPlaying();  // 0x004FC460
 	void FadeEvent(int);  // 0x004FC490
-	void SetActiveListeners(unsigned int);  // 0x004FC550
+	void SetListenerMask(unsigned int);  // 0x004FC550
 	SeAudio_Wwise_Event_InstanceNode();  // 0x004FC680
 	void CleanUp();  // 0x004FC820
 	int PostEventFromDef(unsigned int);  // 0x004FCA10

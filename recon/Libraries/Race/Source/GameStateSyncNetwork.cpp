@@ -50,7 +50,7 @@ void GameState_SyncNetwork::OnEnter()
 
 	if (!Network_IsNetworkGame())
 	{
-		Goto(StateID_ShowInstructions);
+		GotoState(StateID_ShowInstructions);
 		return;
 	}
 
@@ -119,7 +119,7 @@ void GameState_SyncNetwork::OnUpdate()
 	bool allReady = true;
 	if (m_bAwaitingReady == 0)
 	{
-		Goto(StateID_ShowCountdown);
+		GotoState(StateID_ShowCountdown);
 	}
 	else
 	{

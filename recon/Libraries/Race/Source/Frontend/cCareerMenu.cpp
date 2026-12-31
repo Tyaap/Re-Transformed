@@ -62,13 +62,23 @@ namespace
 }
 
 unsigned int cCareerMenu::m_uiSelectedPos;  // 0x00C56890
-unsigned int g_cCareerMenu_helpText[4] =
+unsigned int CareerMenuHelpHashes[4] =
 {
 	Hash("HIGHLIGHT_CAREER_WT"),
 	Hash("HIGHLIGHT_CAREER_GP"),
 	Hash("HIGHLIGHT_CAREER_TA"),
 	Hash("HIGHLIGHT_CAREER_SR")
 };  // 0x00C5693C
+
+// the time attack warning's close: the scene's update step goes back to 0
+void CareerMenuTimeAttack_PopupCallBack(void* data, int)  // 0x00706980 folded with PartyPlayMenuNetWarning_PopupCallBack on PC
+{
+	cFrontEndScene* const scene = static_cast<cFrontEndScene*>(data);
+	if (scene != 0)
+	{
+		scene->m_updateStep = kStep_Input;
+	}
+}
 
 cCareerMenu::cCareerMenu()
 {
@@ -160,7 +170,7 @@ void cCareerMenu::TouchMenu_SelectionChanged(unsigned int position)
 		m_uiSelectedPos = position;
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
-		bar->SetHelpText(g_cCareerMenu_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
+		bar->SetHelpText(CareerMenuHelpHashes[m_uiSelectedPos], Hash("MENUSCENE"));
 		m_idleTime = 0.0f;
 	}
 }
@@ -192,7 +202,7 @@ void cCareerMenu::AnnounceSelection()
 		return;
 	}
 	m_updateStep = cFrontEndScene::kStep_PopUp;
-	PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kTIMEATTACKWARNING"), FrontEnd_ClosePopupCallback, this, -1, 0, 0, -1, 0);
+	PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kTIMEATTACKWARNING"), CareerMenuTimeAttack_PopupCallBack, this, -1, 0, 0, -1, 0);
 }
 
 cCareerMenu::~cCareerMenu()
@@ -229,7 +239,7 @@ void cCareerMenu::Update()
 			if (m_uiSelectedPos < kEntry_SingleRace)
 			{
 				++m_uiSelectedPos;
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_cCareerMenu_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(CareerMenuHelpHashes[m_uiSelectedPos], Hash("MENUSCENE"));
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->SetHighlighter(m_uiSelectedPos, false, true, false);
 				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				m_idleTime = 0.0f;
@@ -240,7 +250,7 @@ void cCareerMenu::Update()
 			if (m_uiSelectedPos != 0)
 			{
 				--m_uiSelectedPos;
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_cCareerMenu_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(CareerMenuHelpHashes[m_uiSelectedPos], Hash("MENUSCENE"));
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->SetHighlighter(m_uiSelectedPos, false, false, false);
 				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				m_idleTime = 0.0f;
@@ -317,7 +327,7 @@ void cCareerMenu::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->TriggerOn();
 
 		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
-		bar->SetText(Hash("MENUSCENE"), g_cCareerMenu_helpText[m_uiSelectedPos], true, 3, false, "{A}", Hash("SELECT"), "{B}",
+		bar->SetText(Hash("MENUSCENE"), CareerMenuHelpHashes[m_uiSelectedPos], true, 3, false, "{A}", Hash("SELECT"), "{B}",
 			Hash("BACK"), "{Y}", Hash("LICENCE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		m_preUpdateStep = kPreStep_Opening;

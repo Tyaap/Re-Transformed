@@ -82,7 +82,7 @@ void BehaviourBase::UpdateCameras(const ControlScheme* scheme, SlGamepad* pad)
 	const float amount = scheme->GetInputAmount(eControlFunction_LookBack, pad,
 		eControlButtonType_Down, 0);
 	// (the cameras are left alone in the ApprovalsViewer event)
-	if (amount != 0.0f && !(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
+	if (amount != 0.0f && !(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 	{
 		look = -1.0f;
 	}
@@ -104,7 +104,7 @@ void BehaviourBase::UpdateDebugControls(const ControlScheme* scheme, SlGamepad* 
 	SlInputDevice* const device = pad;
 	const bool plane = scheme->GetInputAmount(eControlFunction_DebugPlane, device, eControlButtonType_Pressed, 0) > 0.5f;
 	const bool boat = scheme->GetInputAmount(eControlFunction_DebugBoat, device, eControlButtonType_Pressed, 0) > 0.5f;
-	if (g_GameConfig.m_pEvent == 0 || g_GameConfig.m_pEvent->m_nameHash != HASH_ApprovalsViewer)
+	if (GameManager::m_GameConfig.m_pEvent == 0 || GameManager::m_GameConfig.m_pEvent->m_nameHash != HASH_ApprovalsViewer)
 	{
 		if (plane)
 		{
@@ -224,10 +224,10 @@ void BehaviourBase::ZeroControls()
 // the mode the user waits for.
 void BehaviourBase::ProcessFruitMachine()
 {
-	if (g_GameConfig.m_debugFruitMachineAward != 0 && g_GameConfig.m_debugFruitMachineAward <= 44 && m_pRacer->m_pUser != 0)
+	if (GameManager::m_GameConfig.m_debugFruitMachineAward != 0 && GameManager::m_GameConfig.m_debugFruitMachineAward <= 44 && m_pRacer->m_pUser != 0)
 	{
 		m_pRacer->m_pUser->ForceFruitMachineGift(m_pRacer,
-			static_cast<int>(GameDatabase::m_pFruitMachineAwardsInfo[g_GameConfig.m_debugFruitMachineAward - 1].m_nameHash));
+			static_cast<int>(GameDatabase::m_pFruitMachineAwardsInfo[GameManager::m_GameConfig.m_debugFruitMachineAward - 1].m_nameHash));
 		return;
 	}
 	Racer* const racer = m_pRacer;

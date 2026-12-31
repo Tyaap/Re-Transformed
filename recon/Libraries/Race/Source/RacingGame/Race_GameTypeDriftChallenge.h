@@ -5,11 +5,11 @@ class SeGraphNode;
 class SeInstanceEntityNode;
 class TriggerPhantomInstanceNode;
 
-class DriftChallengeZone
+class DriftMarker
 {
 public:
-	DriftChallengeZone();  // 0x0078D640
-	~DriftChallengeZone();  // 0x0078D6C0
+	DriftMarker();  // 0x0078D640
+	~DriftMarker();  // 0x0078D6C0
 
 	float m_splineLength; // +0x0
 	unsigned int m_gateId; // +0x4
@@ -27,7 +27,7 @@ public:
 	char m_unknown88[0x8]; // up to the class size 0x90
 };
 
-#include "DriftChallengeRacer.h"
+#include "PlayerScoreDrift.h"
 #include "GameEffectParticleSystem.h"
 #include "Race_GameTypeTrackBase.h"
 
@@ -110,7 +110,7 @@ public:
 	float m_closestSplinePoint[4]; // +0x120
 	unsigned int m_numGates; // +0x130
 	char m_unknown134[0xC];
-	DriftChallengeZone m_zones[256]; // +0x140
+	DriftMarker m_zones[256]; // +0x140
 	int m_passedGates[12][256]; // +0x9140
 	GameEffectParticleSystem m_effects[12]; // +0xC140
 	unsigned char m_nodesOn; // +0xCBC0
@@ -118,7 +118,7 @@ public:
 	char m_weaponsGiven; // +0xCBC2
 	char m_padCBC3[0x1];
 	char m_unknownCBC4[0xC];
-	DriftChallengeRacer m_racers[12]; // +0xCBD0
+	PlayerScoreDrift m_racers[12]; // +0xCBD0
 	char m_unknownD050[0xC];
 	unsigned int m_leaderLap; // +0xD05C
 	unsigned char m_hudFlag; // +0xD060

@@ -7,11 +7,11 @@ class Race_GameTypeAllStarsMechanic;
 namespace SlSimdMath { class SlVector4; }
 
 // Guessed: the names (behaviour). The kind of an All-Stars wave object, in m_type.
-enum AllStarsWaveType
+enum WaveObject_Type
 {
-	AllStarsWaveType_Grunt = 0,
-	AllStarsWaveType_Bullet = 1,
-	AllStarsWaveType_Ghost = 2,
+	WaveObject_Type_Grunt = 0,
+	WaveObject_Type_Bullet = 1,
+	WaveObject_Type_Ghost = 2,
 };
 
 class AllStarMechanics_WaveObject : public GameTypeRace_Trigger
@@ -33,7 +33,7 @@ public:
 	};
 
 	// Guessed: the names. The behaviour of a wave object, in m_behaviour (SetBehaviour).
-	enum
+	enum WaveBehavior_States
 	{
 		kBehaviour_Start = 0,
 		kBehaviour_Wait = 1,
@@ -47,7 +47,7 @@ public:
 	void CheckHitByWeapon();  // 0x0089C320
 	SeInstanceTransformNode* GetNode() const { return static_cast<SeInstanceTransformNode*>(m_node.Get()); }
 	void FaceTarget(SlSimdMath::SlVector4&, float, bool);  // 0x007ABF30
-	SlSimdMath::SlVector4 GetTargetAhead(float, float, float);  // 0x007AC290
+	SlSimdMath::SlVector4 GetMoveTarget(float, float, float);  // 0x007AC290
 	void OnCreate();  // 0x007ACD80
 	void Deactivate(float);  // 0x007ACE50
 	void FightGrunt(float);  // 0x007AD090
@@ -55,14 +55,14 @@ public:
 	SlSimdMath::SlVector4 MoveToTarget(SlSimdMath::SlVector4&, float);  // 0x007AE770
 	void MoveBullet(float);  // 0x007AE900
 	void MoveGhost(float);  // 0x007AEA10
-	void MoveGrunt(float);  // 0x007AEAF0
-	void WaitToAttack(float);  // 0x007AEB90
+	void MoveDaisyFormation(float);  // 0x007AEAF0
+	void Update_Introduce(float);  // 0x007AEB90
 
 	Race_GameTypeAllStarsMechanic* m_pMode; // +0x560
 	unsigned int m_place; // +0x564
 	int m_hideDelay; // +0x568
 	int m_behaviour; // +0x56C
-	AllStarsWaveType m_type; // +0x570
+	WaveObject_Type m_type; // +0x570
 	float m_timer; // +0x574
 	char m_unknown578[0x4];
 	int m_unknown57C; // +0x57C

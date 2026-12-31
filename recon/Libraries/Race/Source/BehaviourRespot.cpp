@@ -34,7 +34,7 @@ namespace
 	const float kShutterTime = 0.5f;
 	const float kMaxWaitDistanceSq = 306.25f;
 
-	enum SubState
+	enum eSubState
 	{
 		kSub_Wait,
 		kSub_Shutter,

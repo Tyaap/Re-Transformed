@@ -11,7 +11,7 @@ public:
 	virtual void Reset() override; // 0x007196B0
 	virtual void Update(float) override; // 0x007196F0
 
-	void QueueMove(const char*, float);  // 0x00719440
+	void QueueString(const char*, float);  // 0x00719440
 	HUDObject_ScoringMoveText(unsigned int);  // 0x00719560
 
 	HUD::HUDQueuedText m_queue; // +0x2C

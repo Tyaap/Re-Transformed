@@ -77,7 +77,7 @@
 #include <stdlib.h>
 #include <math.h>
 
-float __stdcall BoostChallenge_GetScoreScale(unsigned int index);  // 0x007A7230
+float __stdcall BoostChallenge_GetLapBaseTime(unsigned int index);  // 0x007A7230
 
 namespace
 {
@@ -100,67 +100,67 @@ namespace
 
 	struct BoostSortRecord
 	{
+		int eliminated;
+		float eliminatedTime;
 		int finished;
-		float time;
-		int flag;
-		float best;
+		float finishedTime;
 		float distance;
 		int racer;
 	};
 }
 
-float g_BoostChallenge_CheckpointTimes[10] = {
+float LapPickupTimes[10] = {
 	15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f,
 	15.0f, 15.0f
 };  // 0x00B8B7A8
-unsigned int g_BoostChallenge_num_laps = 4;  // 0x00B8B7D0  Race_GameTypeBoostChallenge::num_laps
+unsigned int num_laps = 4;  // 0x00B8B7D0  Race_GameTypeBoostChallenge::num_laps
 static unsigned int EnableCollision = 1;  // 0x00B8B7D4
 
 static const char* SetupSpreadsheet = "GameData\\BoostChallenge_Tuning.dat"; // 0x00B8B7D8  "GameData\\BoostChallenge_Tuning.dat"
-extern const char* g_BoostChallenge_SoundBank = "BoostChallenge.bnk";  // 0x00B8B7DC  "BoostChallenge.bnk"
+const char* BoostChallengeSounds = "BoostChallenge.bnk";  // 0x00B8B7DC  "BoostChallenge.bnk"
 
-// the order of two sort records (the drift challenge sorts the same records): the finished come
-// first, the lower time first; among the rest the flagged come first, the lower best first;
-// otherwise the one further along the track (qsort order: 1 when a goes after b)
-int __cdecl ChallengePositionCompare(const void* left, const void* right)
+// the order of two sort records (qsort order: 1 when a goes after b): the eliminated go last, the
+// latest out first; among the rest the finished go after those still racing, the lower time first;
+// otherwise the one further along the track goes first
+static int __cdecl Sort_Temp_Positions(const void* left, const void* right)
 {
 	const BoostSortRecord* const a = static_cast<const BoostSortRecord*>(left);
 	const BoostSortRecord* const b = static_cast<const BoostSortRecord*>(right);
-	if (a->finished != 0 && b->finished == 0)
+	if (a->eliminated != 0 && b->eliminated == 0)
 	{
 		return 1;
 	}
-	if (a->finished != 0 || b->finished != 0)
+	if (a->eliminated != 0 || b->eliminated != 0)
 	{
-		if (a->finished == 0)
+		if (a->eliminated == 0)
 		{
 			return -1;
 		}
-		if (a->time < b->time)
+		if (a->eliminatedTime < b->eliminatedTime)
 		{
 			return 1;
 		}
-		if (a->time > b->time)
+		if (a->eliminatedTime > b->eliminatedTime)
 		{
 			return -1;
 		}
 		return 0;
 	}
-	if (a->flag != 0 && b->flag == 0)
+	if (a->finished != 0 && b->finished == 0)
 	{
 		return 1;
 	}
-	if (b->flag != 0 && a->flag == 0)
+	if (b->finished != 0 && a->finished == 0)
 	{
 		return -1;
 	}
-	if (b->flag != 0 && a->flag != 0)
+	if (b->finished != 0 && a->finished != 0)
 	{
-		if (a->best < b->best)
+		if (a->finishedTime < b->finishedTime)
 		{
 			return -1;
 		}
-		return a->best > b->best;
+		return a->finishedTime > b->finishedTime;
 	}
 	if (a->distance < b->distance)
 	{
@@ -190,17 +190,17 @@ void Race_GameTypeBoostChallenge::PopulateSetup(ExcelData* data, const char* she
 		return;
 	}
 
-	g_BoostChallenge_num_laps = static_cast<unsigned int>(column->GetInt("num_laps", 0));
-	g_BoostChallenge_CheckpointTimes[0] = column->GetFloat("CheckpointTime_1", 0.0f);
-	g_BoostChallenge_CheckpointTimes[1] = column->GetFloat("CheckpointTime_2", 0.0f);
-	g_BoostChallenge_CheckpointTimes[2] = column->GetFloat("CheckpointTime_3", 0.0f);
-	g_BoostChallenge_CheckpointTimes[3] = column->GetFloat("CheckpointTime_4", 0.0f);
-	g_BoostChallenge_CheckpointTimes[4] = column->GetFloat("CheckpointTime_5", 0.0f);
-	g_BoostChallenge_CheckpointTimes[5] = column->GetFloat("CheckpointTime_6", 0.0f);
-	g_BoostChallenge_CheckpointTimes[6] = column->GetFloat("CheckpointTime_7", 0.0f);
-	g_BoostChallenge_CheckpointTimes[7] = column->GetFloat("CheckpointTime_8", 0.0f);
-	g_BoostChallenge_CheckpointTimes[8] = column->GetFloat("CheckpointTime_9", 0.0f);
-	g_BoostChallenge_CheckpointTimes[9] = column->GetFloat("CheckpointTime_10", 0.0f);
+	num_laps = static_cast<unsigned int>(column->GetInt("num_laps", 0));
+	LapPickupTimes[0] = column->GetFloat("CheckpointTime_1", 0.0f);
+	LapPickupTimes[1] = column->GetFloat("CheckpointTime_2", 0.0f);
+	LapPickupTimes[2] = column->GetFloat("CheckpointTime_3", 0.0f);
+	LapPickupTimes[3] = column->GetFloat("CheckpointTime_4", 0.0f);
+	LapPickupTimes[4] = column->GetFloat("CheckpointTime_5", 0.0f);
+	LapPickupTimes[5] = column->GetFloat("CheckpointTime_6", 0.0f);
+	LapPickupTimes[6] = column->GetFloat("CheckpointTime_7", 0.0f);
+	LapPickupTimes[7] = column->GetFloat("CheckpointTime_8", 0.0f);
+	LapPickupTimes[8] = column->GetFloat("CheckpointTime_9", 0.0f);
+	LapPickupTimes[9] = column->GetFloat("CheckpointTime_10", 0.0f);
 }
 
 void Race_GameTypeBoostChallenge::SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags)
@@ -285,13 +285,13 @@ void Race_GameTypeBoostChallenge::RaceEventInterface(int racerIndex, int event, 
 }
 
 // a boost challenge score scale (index 0..9) plus one
-float __stdcall BoostChallenge_GetScoreScale(unsigned int index)
+float __stdcall BoostChallenge_GetLapBaseTime(unsigned int index)
 {
 	if (index >= 10)
 	{
 		index = 9;
 	}
-	return g_BoostChallenge_CheckpointTimes[index] + 1.0f;
+	return LapPickupTimes[index] + 1.0f;
 }
 
 void Race_GameTypeBoostChallenge::GiftBoost(unsigned int racerIndex)
@@ -322,7 +322,7 @@ void Race_GameTypeBoostChallenge::UpdateLaps()
 			GiftBoost(i);
 
 			EmSumoToolManager* const tools = EmSumoToolManager::ms_pSE_RTTI_SINGLETON;
-			if (record->m_gatesPassed < g_BoostChallenge_num_laps - 1)
+			if (record->m_gatesPassed < num_laps - 1)
 			{
 				const unsigned int textId = Hash("BOOST_BONUS");
 				const unsigned int tableId = Hash("HUD_1PLAYER_P1");
@@ -341,7 +341,7 @@ void Race_GameTypeBoostChallenge::UpdateLaps()
 			}
 		}
 
-		if (record->m_gatesPassed >= g_BoostChallenge_num_laps && (!Network_IsNetworkGame() || Network_AmIHost()))
+		if (record->m_gatesPassed >= num_laps && (!Network_IsNetworkGame() || Network_AmIHost()))
 		{
 			SendNetMessage_RaceModeEvent(i, eRaceModeEvent_Finished, i, 0);
 		}
@@ -406,7 +406,7 @@ void Race_GameTypeBoostChallenge::UpdateLapTimer()
 		if (record->m_showTimer != 0 && (racer != 0 && racer->m_view != Racer::kNoView &&
 			racer->m_control != EControlType_AI && racer->m_control != EControlType_RemoteAI))
 		{
-			int remaining = static_cast<int>(g_BoostChallenge_num_laps - record->m_gatesPassed);
+			int remaining = static_cast<int>(num_laps - record->m_gatesPassed);
 			if (remaining < 0)
 			{
 				remaining = 0;
@@ -428,7 +428,7 @@ void Race_GameTypeBoostChallenge::UpdateLapTimer()
 
 unsigned int Race_GameTypeBoostChallenge::Succeeded(int racerIndex)
 {
-	if (g_GameConfig.m_allEventsSucceed != 0)
+	if (GameManager::m_GameConfig.m_allEventsSucceed != 0)
 	{
 		return 1;
 	}
@@ -508,13 +508,13 @@ void Race_GameTypeBoostChallenge::UpdateCurrentPositions(RacePosition* positions
 	{
 		const BoostChallengeRecord& entry = m_records[i];
 		records[i].distance = RaceHandler::GetCar(i)->m_pRacerStats->GetCurrentTrackDistance(1);
-		records[i].time = entry.m_eliminatedTime;
-		records[i].best = entry.m_finishedTime;
+		records[i].eliminatedTime = entry.m_eliminatedTime;
+		records[i].finishedTime = entry.m_finishedTime;
 		records[i].racer = i;
-		records[i].finished = static_cast<unsigned char>(entry.m_eliminated);
-		records[i].flag = static_cast<unsigned char>(entry.m_finished);
+		records[i].eliminated = static_cast<unsigned char>(entry.m_eliminated);
+		records[i].finished = static_cast<unsigned char>(entry.m_finished);
 	}
-	qsort(records, static_cast<size_t>(count), sizeof(BoostSortRecord), ChallengePositionCompare);
+	qsort(records, static_cast<size_t>(count), sizeof(BoostSortRecord), Sort_Temp_Positions);
 	for (int i = 0; i < count; ++i)
 	{
 		positions[i].m_racer = records[i].racer;
@@ -543,7 +543,7 @@ void Race_GameTypeBoostChallenge::ResetScores()
 		{
 			record.m_lapGates[j] = 0;
 		}
-		const float scale = BoostChallenge_GetScoreScale(0);
+		const float scale = BoostChallenge_GetLapBaseTime(0);
 		record.m_timeLeft = scale;
 		record.m_previousTime = scale;
 		record.m_timeGiven = scale;
@@ -740,7 +740,7 @@ Race_GameTypeBoostChallenge::~Race_GameTypeBoostChallenge()
 void Race_GameTypeBoostChallenge::StartSetupLoad()
 {
 	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheet));
-	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_BoostChallenge_SoundBank), eResourceType_SoundBank, false);
+	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(BoostChallengeSounds), eResourceType_SoundBank, false);
 }
 
 // SetupLoadInit reads the world tour event's sheet (else "BoostChallenge_1_Tuning") for the
@@ -810,7 +810,7 @@ void Race_GameTypeBoostChallenge::PassTimeGate(unsigned int racerIndex, unsigned
 	lapGates |= bit;
 	++m_records[racerIndex].m_gatesPassed;
 	const unsigned int passed = m_records[racerIndex].m_gatesPassed;
-	const float timer = g_BoostChallenge_CheckpointTimes[passed < 10 ? passed : 9] + 1.0f;
+	const float timer = LapPickupTimes[passed < 10 ? passed : 9] + 1.0f;
 	m_records[racerIndex].m_timeLeft = timer;
 	m_records[racerIndex].m_previousTime = timer;
 	m_records[racerIndex].m_timeGiven = timer;

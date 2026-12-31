@@ -15,6 +15,7 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeParticleManager.h"
 #include "SeCore/Common/SeTickRate.h"
+#include "SlCore/PcDx9/SlClock.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
@@ -103,10 +104,16 @@ struct SeParticleHeapLock
 
 SeParticleHeapLock g_SeParticleHeap_Lock;  // 0x00AF0108 (constructed at start-up)
 
-unsigned int g_SeParticleManager_HeapSize = 0xC00000;  // 0x00BC18F0
-unsigned int g_SeParticleManager_VertexBytes = 0x100000;  // 0x00BC18F4
-unsigned int g_SeParticleManager_NumThreads = 1;  // 0x00BC18F8
-int g_SeParticle_DoubleBuffered = 1;  // 0x00BC18FC
+// The particle settings of the application. Guessed: the type and member names.
+struct SeParticleSetup
+{
+	unsigned int m_heapSize; // +0x0
+	unsigned int m_vertexBytes; // +0x4
+	unsigned int m_numThreads; // +0x8
+	int m_doubleBuffered; // +0xC
+};
+
+SeParticleSetup g_SeParticleSetup = { 0xC00000, 0x100000, 1, 1 };  // 0x00BC18F0
 
 // Not in the original: the particles stepped on each display frame (SeParticleManager.h)
 unsigned int g_SeParticle_FrameSim = 0;
@@ -152,7 +159,7 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 	SeParticleEmitter_InterpolateFrame(tick, alpha);
 	++g_SeParticle_FrameSteps;
 	// the containers' and spawns' random draws (from the frame counter) differ from step to step
-	++g_SlFrameCounter;
+	++SlClock::ms_uiLogicTicks;
 	SlParticle::StartUpdate();
 	const unsigned int bad = SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved;
 	SlSceneLock_Get().Lock();  // (a thread loading adds emitters to the systems with it held)
@@ -207,7 +214,7 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 				// the update gives a container its task only when it has particles or spawns (its emitters' counts
 				// then): an empty one is given it here, or the spawn event would never be granted slots (the
 				// buffers made for it given back at the next synchronised update, the gun's first tracer lost)
-				const LONG index = g_SlParticle_BufferIndex.Get();
+				const LONG index = SlParticle::ms_ContainerWriteBuffer.Get();
 				const unsigned int had = container->m_buffers[index].m_count + container->m_buffers[index ^ 1].m_count + container->m_spawned;
 				container->m_spawned += emitter->m_spawnCount - ratedCount;
 				if (had == 0)
@@ -243,7 +250,7 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 	manager->m_activeLock.Lock();
 	for (unsigned int i = 0; i < manager->m_activeSystems.GetSize(); ++i)
 	{
-		manager->m_activeSystems[i]->RenderSystem();
+		manager->m_activeSystems[i]->OnRenderPrepare();
 	}
 	manager->m_activeLock.Unlock();
 	SlParticle_Platform::EndRenderPrepare();
@@ -264,7 +271,7 @@ void SeParticleManager_FrameEnd()
 // the manager's primitive for this frame: the current one of two when double buffered
 SlResPtr<SlPrimitive>& SeParticleManager::GetCurrentPrimitive(SlRenderContext&)
 {
-	if (g_SeParticle_DoubleBuffered != 0)
+	if (g_SeParticleSetup.m_doubleBuffered != 0)
 	{
 		return m_primitives[m_currentBuffer];
 	}
@@ -282,7 +289,7 @@ void SeParticleManager::OnUpdate()
 }
 
 // Render thread: the material registered and the manager told about the windows.
-void SeParticleManager::RegisterMaterial_Task(SlRenderContext& context, void*)
+void SeParticleManager::RenderTaskOnCreateObjects(SlRenderContext& context, void*)
 {
 	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_SeParticleMaterial_Data, g_SeParticleMaterial_Size,
 		g_SeParticleMaterial_Data2, g_SeParticleMaterial_Size2);
@@ -307,7 +314,7 @@ void SeParticleManager::OnPostUpdate()
 	m_activeLock.Lock();
 	for (unsigned int i = 0; i < m_activeSystems.GetSize(); ++i)
 	{
-		m_activeSystems[i]->RenderSystem();
+		m_activeSystems[i]->OnRenderPrepare();
 	}
 	m_activeLock.Unlock();
 	SlParticle_Platform::EndRenderPrepare();
@@ -378,7 +385,7 @@ void SeParticleManager::OnRenderingComplete(SlRenderContext& context, void* data
 	}
 }
 
-void SeParticleManager::ClearActiveSystems()
+void SeParticleManager::ResetActiveParticleSystem()
 {
 	m_activeLock.Lock();
 	m_activeSystems.FreeStorage();
@@ -443,7 +450,7 @@ void SeParticleReferenceSceneTask::GatherRenderables(SlRenderContext& context, u
 	{
 		return;
 	}
-	const unsigned long long key = SlSceneSortEntry::MakeKey(opaque, node->GetLayer() - 149, -position.Z());
+	const unsigned long long key = SlSceneSortEntry::MakeKey(opaque, node->GetDrawOrderOffset() - 149, -position.Z());
 	entry->m_key[0] = static_cast<unsigned int>(key);
 	entry->m_key[1] = static_cast<unsigned int>(key >> 32);
 	entry->m_pEntity = this;
@@ -549,7 +556,7 @@ void SeParticleManager::AddFlushSystemTask(SlInstanceParticleSystem* system)
 	m_locks[kFlushLock].Unlock();
 }
 
-void SeParticleManager::ResetSystem(SlInstanceParticleSystem* system)
+void SeParticleManager::AddResetSystemTask(SlInstanceParticleSystem* system)
 {
 	m_locks[kResetLock].Lock();
 	if (system != 0 && m_resetSystems.Find(system) == -1)
@@ -559,7 +566,7 @@ void SeParticleManager::ResetSystem(SlInstanceParticleSystem* system)
 	m_locks[kResetLock].Unlock();
 }
 
-void SeParticleManager::AddStyleChange(SeGraphNode* systemNode, SeDefinitionParticleEmitterNode* emitter, SlParticleStyle* style)
+void SeParticleManager::AddChangeStyleTask(SeGraphNode* systemNode, SeDefinitionParticleEmitterNode* emitter, SlParticleStyle* style)
 {
 	SlMutex& lock = m_locks[kStyleLock];
 	lock.Lock();
@@ -629,10 +636,10 @@ void SeParticleManager::ForgetStyleChanges(const SeNodeBase* node)
 	m_locks[kStyleLock].Unlock();
 }
 
-// Render thread: the opposite of RegisterMaterial_Task and CreateResources_Task.
-void SeParticleManager::DestroyResources_Task(SlRenderContext& context, void*)
+// Render thread: the opposite of RenderTaskOnCreateObjects and RenderTaskCreateRenderResources.
+void SeParticleManager::RenderTaskOnDeleteObjects(SlRenderContext& context, void*)
 {
-	SlMaterialRegistration::UnregisterUserDefaultMaterial(context, g_SeParticleMaterial_Data, g_SeParticleMaterial_Size,
+	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, g_SeParticleMaterial_Data, g_SeParticleMaterial_Size,
 		g_SeParticleMaterial_Data2, g_SeParticleMaterial_Size2);
 	m_vertexDecl = SlResPtr<SlVertexDeclaration>();
 	m_material = SlResPtr<SlMaterial2>();
@@ -781,7 +788,7 @@ void SeParticleManager::SynchronisedUpdate()
 			{
 				reinterpret_cast<UpdateCallback>(m_updateCallbacks.m_ppData[j])(system);
 			}
-			system->TickContainers();
+			system->OnSynchronisedUpdate();
 			// not in the original: the buffers swapped below hold the frame steps so far (SeParticleSystem_SteppedTime)
 			if (g_SeParticle_FrameSim != 0)
 			{
@@ -845,13 +852,13 @@ void SeParticleManager::OnDeleteObjects()
 	m_flushSystems.m_uCount = 0;
 	m_resetSystems.m_uCount = 0;
 	m_styleChanges.m_uCount = 0;
-	SlRenderer::AddRenderTask(this, &SeParticleManager::DestroyResources_Task, 0, 0);
+	SlRenderer::AddRenderTask(this, &SeParticleManager::RenderTaskOnDeleteObjects, 0, 0);
 	SeManagerBase::OnDeleteObjects();
 	g_SlParticle_RenderSystems.~SePointerArray();
 	SlParticle_Platform::Shutdown();
 }
 
-void* SeParticleHeap_Alloc(unsigned int size, unsigned int alignment)
+void* SeParticleManager_SeParticle_AlignLow(unsigned int size, unsigned int alignment)
 {
 	g_SeParticleHeap_Lock.m_mutex.Lock();
 	void* const memory = g_SeParticleHeap.AlignLow(size, alignment);
@@ -863,7 +870,7 @@ void* SeParticleHeap_Alloc(unsigned int size, unsigned int alignment)
 	return memory;
 }
 
-void* SeParticleHeap_AllocHigh(unsigned int size, unsigned int alignment)
+void* SeParticleManager_SeParticle_AlignHigh(unsigned int size, unsigned int alignment)
 {
 	g_SeParticleHeap_Lock.m_mutex.Lock();
 	void* const memory = g_SeParticleHeap.AlignHigh(size, alignment);
@@ -875,7 +882,7 @@ void* SeParticleHeap_AllocHigh(unsigned int size, unsigned int alignment)
 	return memory;
 }
 
-void SeParticleHeap_Free(void* memory)
+void SeParticleManager_SeParticle_Free(void* memory)
 {
 	g_SeParticleHeap_Lock.m_mutex.Lock();
 	g_SeParticleHeap.Free(memory);
@@ -888,15 +895,15 @@ void SeParticleHeap_Free(void* memory)
 
 // Render thread: the billboard vertex declaration and material, and the primitive of quads that
 // fills the configured bytes (one for each buffer when double buffered).
-void SeParticleManager::CreateResources_Task(SlRenderContext& context, void*)
+void SeParticleManager::RenderTaskCreateRenderResources(SlRenderContext& context, void*)
 {
 	m_vertexDecl = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = m_vertexDecl->SetNumElements(context, 4);
+	SlVertexAttribute* const elements = m_vertexDecl->Open(context, 4);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
 	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);
 	elements[2].Set(0, 16, SlVertexElementType_Half, 4, SlVertexElementUsage_TexCoord);
 	elements[3].Set(0, 24, SlVertexElementType_Half, 4, SlVertexElementUsage_TexCoord, 1);
-	m_vertexDecl->Create(context);
+	m_vertexDecl->Close(context);
 	m_material = SlMaterial2_Allocate();
 	m_material->Instance(context, SlStringIdHash<33>::Calc("separticle_gpubillboard.material", kFnvOffsetBasis));
 	const SlResPtr<SlVertexDeclaration> declaration = m_vertexDecl;
@@ -905,18 +912,18 @@ void SeParticleManager::CreateResources_Task(SlRenderContext& context, void*)
 	m_usedIndices = 0;
 	m_indexCapacity = 0;
 	m_currentBuffer = 0;
-	unsigned int quads = g_SeParticleManager_VertexBytes / (declaration->GetStreamStride(0) * 4);
-	if (g_SeParticle_DoubleBuffered != 0)
+	unsigned int quads = g_SeParticleSetup.m_vertexBytes / (declaration->GetStride(0) * 4);
+	if (g_SeParticleSetup.m_doubleBuffered != 0)
 	{
 		quads >>= 1;
 	}
-	if (quads >= declaration->GetStreamStride(0) * 4)
+	if (quads >= declaration->GetStride(0) * 4)
 	{
 		SlResPtr<SlVertexStream> vertices;
 		SlResPtr<SlIndexStream> indices;
 		SlVertexStreamCreationParams vertexParams;
 		vertexParams.vertexCount = quads * 4;
-		vertexParams.stride = declaration->GetStreamStride(0);
+		vertexParams.stride = declaration->GetStride(0);
 		vertexParams.noOverwrite = 1;
 		vertices = SlVertexStream_Create();
 		vertices->Create(context, &vertexParams);
@@ -935,7 +942,7 @@ void SeParticleManager::CreateResources_Task(SlRenderContext& context, void*)
 		params.m_streams[0] = vertices;
 		m_primitives[0] = SlPrimitive_Create();
 		m_primitives[0]->Create(context, &params);
-		if (g_SeParticle_DoubleBuffered != 0)
+		if (g_SeParticleSetup.m_doubleBuffered != 0)
 		{
 			vertices = SlVertexStream_Create();
 			vertices->Create(context, &vertexParams);
@@ -955,7 +962,7 @@ void SeParticleManager::CreateResources_Task(SlRenderContext& context, void*)
 
 int SeParticleManager::OnCreateObjects()
 {
-	const unsigned int heapSize = g_SeParticleManager_HeapSize;
+	const unsigned int heapSize = g_SeParticleSetup.m_heapSize;
 	SlParticleInitParams params = { 0, 0, 0, 0 };
 	void* const memory = SeSceneGraphCache_v2::AllocHigh(heapSize, 16);
 	g_SeParticleHeap_Lock.m_pDebugHeap = SeMemoryManager::ms_ptDebugMemory;
@@ -966,10 +973,10 @@ int SeParticleManager::OnCreateObjects()
 	g_SeParticleHeap.Bind(memory, heapSize);
 	SlAllocator::HeapAllocator allocators;
 	params.m_pAllocators = &allocators;
-	allocators.m_pAllocHigh = SeParticleHeap_AllocHigh;
-	allocators.m_pAllocLow = SeParticleHeap_Alloc;
-	allocators.m_pFree = SeParticleHeap_Free;
-	params.m_numThreads = g_SeParticleManager_NumThreads;
+	allocators.m_pAllocHigh = SeParticleManager_SeParticle_AlignHigh;
+	allocators.m_pAllocLow = SeParticleManager_SeParticle_AlignLow;
+	allocators.m_pFree = SeParticleManager_SeParticle_Free;
+	params.m_numThreads = g_SeParticleSetup.m_numThreads;
 	params.m_taskCapacity = 2048;
 	m_tPlatform.PlatformInit(params);
 	SlParticle::Init(params);
@@ -981,7 +988,7 @@ int SeParticleManager::OnCreateObjects()
 	m_styleChanges.m_uGrowBy = 128;
 	m_vertexDecl = SlResPtr<SlVertexDeclaration>();
 	m_material = SlResPtr<SlMaterial2>();
-	SlRenderer::AddRenderTask(this, &SeParticleManager::RegisterMaterial_Task, 0, 0);
-	SlRenderer::AddRenderTask(this, &SeParticleManager::CreateResources_Task, 0, 0);
+	SlRenderer::AddRenderTask(this, &SeParticleManager::RenderTaskOnCreateObjects, 0, 0);
+	SlRenderer::AddRenderTask(this, &SeParticleManager::RenderTaskCreateRenderResources, 0, 0);
 	return SeManagerBase::OnCreateObjects();
 }

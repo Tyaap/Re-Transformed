@@ -50,7 +50,7 @@ ScoreBoardsBase::ScoreBoardsBase()
 
 void ScoreBoardsBase::Init()
 {
-	m_pReadRanks = new SumoNet::NetBoardsReadRanks(SumoNet::g_NetManager.GetRankingsData());
+	m_pReadRanks = new SumoNet::NetBoardsReadRanks(SumoNet::g_NetManager.GetBoardsLocalStore());
 	m_pReadFriends = new SumoNet::NetBoardsReadFriends();
 	if (g_pGlobalAllocator == 0)
 	{
@@ -92,15 +92,15 @@ int ScoreBoardsBase::Read(int kind, int board, int mode)
 	{
 	case kBoard_Top:
 		m_pReadRanks->Read(locals, 0, table, board, 10);
-		failed = m_pReadRanks->HasFailed();
+		failed = m_pReadRanks->IsError();
 		break;
 	case kBoard_Mine:
 		m_pReadRanks->ReadAroundUser(locals, locals.GetPlayerDataA(0), table, board, 10, false);
-		failed = m_pReadRanks->HasFailed();
+		failed = m_pReadRanks->IsError();
 		break;
 	case kBoard_Friends:
 		m_pReadFriends->Read(locals, 0, table, board, 10);
-		failed = m_pReadFriends->HasFailed();
+		failed = m_pReadFriends->IsError();
 		break;
 	default:
 		return 0;
@@ -156,13 +156,13 @@ int ScoreBoardsBase::Update(int, int, int mode)
 		{
 			return 2;
 		}
-		return m_pReadFriends->HasFailed() ? -1 : 1;
+		return m_pReadFriends->IsError() ? -1 : 1;
 	}
 	if (m_pReadRanks->IsBusy())
 	{
 		return 2;
 	}
-	return m_pReadRanks->HasFailed() ? -1 : 1;
+	return m_pReadRanks->IsError() ? -1 : 1;
 }
 
 // GetInfo fills the board entry shown for a row (0x58 bytes) from a downloaded record (boards 0 / 1 the
@@ -170,7 +170,7 @@ int ScoreBoardsBase::Update(int, int, int mode)
 // exists, two flag bytes and the eight value words (the first three also kept in the record).
 ScoreBoardInfo* ScoreBoardsBase::GetInfo(int board, int row)
 {
-	const NetBoardsRecord* record = 0;
+	const NetBoardRecord* record = 0;
 	if (board >= 0)
 	{
 		if (board <= 1)
@@ -207,7 +207,7 @@ ScoreBoardInfo* ScoreBoardsBase::GetInfo(int board, int row)
 
 bool ScoreBoardsBase::HasGameClip(int board, int index)
 {
-	const NetBoardsRecord* record = 0;
+	const NetBoardRecord* record = 0;
 	if (board >= 0)
 	{
 		if (board > 1)
@@ -316,8 +316,8 @@ int ScoreBoardsBase::UploadScore(int kind, int board, int score, SumoNet::NetBoa
 	{
 		return -1;
 	}
-	NetBoardsRankingsData* const rankings = SumoNet::g_NetManager.GetRankingsData();
-	NetBoardsWrite* const writer = new NetBoardsWrite();
+	NetBoardsLocalStore* const rankings = SumoNet::g_NetManager.GetBoardsLocalStore();
+	NetBoardsHiScoresWrite* const writer = new NetBoardsHiScoresWrite();
 	m_pWrite = writer;
 	writer->Write(locals, rankings, table, board, score, userData);
 	return 1;
@@ -329,7 +329,7 @@ int ScoreBoardsBase::UploadScore(int kind, int board, int score, SumoNet::NetBoa
 int ScoreBoardsBase::UploadScoreUpdate(bool reset)
 {
 	static int s_nOldValue = 1;  // 0x00B99CFC
-	NetBoardsWrite* const writer = m_pWrite;
+	NetBoardsHiScoresWrite* const writer = m_pWrite;
 	if (writer == 0)
 	{
 		const int result = s_nOldValue;
@@ -344,7 +344,7 @@ int ScoreBoardsBase::UploadScoreUpdate(bool reset)
 	{
 		return 2;
 	}
-	if (m_pWrite->HasFailed())
+	if (m_pWrite->IsError())
 	{
 		delete m_pWrite;
 		m_pWrite = 0;
@@ -442,7 +442,7 @@ SumoNet::NetOnlineId* ScoreBoardsBase::GetRecordOnlineID(int, int table, int kin
 	{
 		return 0;
 	}
-	NetBoardsRecord* record;
+	NetBoardRecord* record;
 	if (kind <= 1)
 	{
 		record = m_pReadRanks->GetRecord(row);

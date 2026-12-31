@@ -39,8 +39,8 @@ class Message;
 // vehicle type, parameter, delay, next, previous) in a doubly linked list. A command with no delay and an empty queue runs at
 // once. Command flags: 2 switch the visible model, 4 start the "transform complete" phase, 8 switch the physics.
 
-float g_RacerTransformService_CameraBlendTime = 1.0f;  // 0x00B8F7F4 (1)
-float g_RacerTransformService_VisualBlendTime = 0.75f;  // 0x00B8F8B4 (0.75)
+float k_CAMERA_CHANGE_TIME = 1.0f;  // 0x00B8F7F4 (1)
+float k_MODEL_CHANGE_TIME = 0.75f;  // 0x00B8F8B4 (0.75)
 
 // the service object is the racer
 void RacerTransformService::SetServiceObject(void* object)
@@ -111,7 +111,7 @@ void RacerTransformService::SwitchOverDriveMode(eDriveMode mode)
 	m_pRacer->UpdateInventory();
 }
 
-void RacerTransformService::ClearQueuedTransforms()
+void RacerTransformService::FlushCommandQueue()
 {
 	TransformCommand* entry = m_pQueueHead;
 	while (entry != 0)
@@ -177,7 +177,7 @@ static eDriveMode DriveModeFromVehicleType(eVehicleTypes type)
 void RacerTransformService::SwitchOverPhysics(eVehicleTypes type)
 {
 	using namespace SlSimdMath;
-	const EventInfo* const event = g_GameConfig.m_pEvent;
+	const EventInfo* const event = GameManager::m_GameConfig.m_pEvent;
 	if (event != 0 && event->m_nameHash == HASH_ApprovalsViewer)
 	{
 		return;
@@ -199,8 +199,8 @@ void RacerTransformService::SwitchOverPhysics(eVehicleTypes type)
 		// a test run's race (SartTestHooks.h; not in the original game) is all AI but is watched through the first car's
 		// chase camera, so its camera follows the vehicle as a player's does; otherwise an all-AI race leaves the camera
 		// to the manual camera and the chase camera would stay on the body left behind
-		const bool allAI = g_GameConfig.IsAllAI() != 0 && !SartTestHooks::AutoRace();
-		if (g_GameConfig.m_replayMode == EReplayMode_Playing || allAI ||
+		const bool allAI = GameManager::m_GameConfig.IsAllAI() != 0 && !SartTestHooks::AutoRace();
+		if (GameManager::m_GameConfig.m_replayMode == EReplayMode_Playing || allAI ||
 			static_cast<int>(m_pRacer->m_pGameCamera->m_type) >= GameCamera::kCamera_TrackSide ||
 			RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 		{
@@ -310,7 +310,7 @@ void RacerTransformService::SwitchOverPhysics(eVehicleTypes type)
 			}
 			if (blendCamera)
 			{
-				m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_Chase, g_RacerTransformService_CameraBlendTime);
+				m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_Chase, k_CAMERA_CHANGE_TIME);
 			}
 			break;
 		case eVehicleType_Plane:
@@ -334,11 +334,11 @@ void RacerTransformService::SwitchOverPhysics(eVehicleTypes type)
 			{
 				if ((m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 				{
-					m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_AllStar, g_RacerTransformService_CameraBlendTime);
+					m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_AllStar, k_CAMERA_CHANGE_TIME);
 				}
 				else
 				{
-					m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_Plane, g_RacerTransformService_CameraBlendTime);
+					m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_Plane, k_CAMERA_CHANGE_TIME);
 				}
 			}
 			break;
@@ -359,7 +359,7 @@ void RacerTransformService::SwitchOverPhysics(eVehicleTypes type)
 			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pDrift->m_queuedDirection = driftDirection;
 			if (blendCamera)
 			{
-				m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_Boat, g_RacerTransformService_CameraBlendTime);
+				m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_Boat, k_CAMERA_CHANGE_TIME);
 			}
 			break;
 		}
@@ -370,7 +370,7 @@ void RacerTransformService::SwitchOverPhysics(eVehicleTypes type)
 		x.Store(previous.row[0]);
 		z.Store(previous.row[2]);
 		Cross3(z, x).Store(previous.row[1]);
-		m_pRacer->BlendVisualMatrix(previous, g_RacerTransformService_VisualBlendTime);
+		m_pRacer->BlendVisualMatrix(previous, k_MODEL_CHANGE_TIME);
 	}
 
 	for (int i = 0; i < 4; ++i)

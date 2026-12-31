@@ -21,15 +21,15 @@ namespace
 	const int kDropper_MaxDropItems = 32;
 }
 
-unsigned int g_CameoDropper_IdleTimeLine = Hash("Idle");  // 0x00C50D50 (a hash made at start-up)
-unsigned int g_CameoDropper_WarnTimeLine = Hash("ActiveStart");  // 0x00C50D54 (a hash made at start-up)
-unsigned int g_ActiveIdleHash = Hash("ActiveIdle");  // 0x00C50D58
-unsigned int g_ActiveEndHash = Hash("ActiveEnd");  // 0x00C50D5C
-unsigned int g_HitHash_2 = Hash("Hit");  // 0x00C50D60
-unsigned int g_CameoDropper_MoveTimeLine = Hash("Move");  // 0x00C50D64 (a hash made at start-up)
-unsigned int g_ActiveMoveHash = Hash("ActiveMove");  // 0x00C50D68
-unsigned int g_CameoDropper_DropTimeLine = Hash("Drop");  // 0x00C50D6C (a hash made at start-up)
-unsigned int g_CameoDropper_MoveAnim = Hash("DropControl");  // 0x00C50D70 (a hash made at start-up)
+static unsigned int k_HASH_IDLE = Hash("Idle");  // 0x00C50D50 (a hash made at start-up)
+static unsigned int k_HASH_ACTIVESTART = Hash("ActiveStart");  // 0x00C50D54 (a hash made at start-up)
+static unsigned int k_HASH_ACTIVEIDLE = Hash("ActiveIdle");  // 0x00C50D58
+static unsigned int k_HASH_ACTIVEEND = Hash("ActiveEnd");  // 0x00C50D5C
+static unsigned int k_HASH_HIT = Hash("Hit");  // 0x00C50D60
+static unsigned int k_HASH_MOVE = Hash("Move");  // 0x00C50D64 (a hash made at start-up)
+static unsigned int k_HASH_ACTIVEMOVE = Hash("ActiveMove");  // 0x00C50D68
+unsigned int k_HASH_DROP = Hash("Drop");  // 0x00C50D6C (a hash made at start-up)
+unsigned int k_HASH_DROP_CONTROL = Hash("DropControl");  // 0x00C50D70 (a hash made at start-up)
 
 CameoBehaviourDropper::CameoBehaviourDropper()
 {
@@ -58,7 +58,7 @@ void CameoBehaviourDropper::BeginMovement()
 	const int rows = static_cast<int>(m_timeLines.size());
 	for (int i = 0; i != rows; ++i)
 	{
-		if (m_timeLines[i].m_hash != g_CameoDropper_MoveAnim)
+		if (m_timeLines[i].m_hash != k_HASH_DROP_CONTROL)
 		{
 			continue;
 		}
@@ -100,7 +100,7 @@ void CameoBehaviourDropper::OnUpdate()
 			SeGraphNode* const part = m_triggers[i];
 			part->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
 		}
-		if (PlayTimeLine(g_CameoDropper_IdleTimeLine, 1, -1.0f) == 0 && PlayTimeLine(g_CameoDropper_MoveTimeLine, 1, -1.0f) != 0)
+		if (PlayTimeLine(k_HASH_IDLE, 1, -1.0f) == 0 && PlayTimeLine(k_HASH_MOVE, 1, -1.0f) != 0)
 		{
 			BeginMovement();
 			return;
@@ -110,12 +110,12 @@ void CameoBehaviourDropper::OnUpdate()
 	case kState_Idle:
 		if (IsRacerWithinActivateRadius(0) != 0)
 		{
-			if (PlayTimeLine(g_CameoDropper_WarnTimeLine, 0, -1.0f) != 0)
+			if (PlayTimeLine(k_HASH_ACTIVESTART, 0, -1.0f) != 0)
 			{
 				m_hazardState = kState_ActiveStart;
 				return;
 			}
-			PlayTimeLine(g_CameoDropper_MoveTimeLine, 1, -1.0f);
+			PlayTimeLine(k_HASH_MOVE, 1, -1.0f);
 			BeginMovement();
 			return;
 		}
@@ -125,7 +125,7 @@ void CameoBehaviourDropper::OnUpdate()
 		const SeInstanceAnimationStreamNode* const timeLine = m_animation;
 		if (timeLine == 0 || timeLine->m_playing == 0)
 		{
-			PlayTimeLine(g_CameoDropper_MoveTimeLine, 1, -1.0f);
+			PlayTimeLine(k_HASH_MOVE, 1, -1.0f);
 			BeginMovement();
 			return;
 		}
@@ -134,7 +134,7 @@ void CameoBehaviourDropper::OnUpdate()
 	case kState_Moving:
 		if ((m_object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_WaitForTrigger) != 0 && m_splinePosition >= 1.0f)
 		{
-			PlayTimeLine(g_CameoDropper_IdleTimeLine, 1, -1.0f);
+			PlayTimeLine(k_HASH_IDLE, 1, -1.0f);
 			m_hazardState = kState_Waiting;
 			return;
 		}
@@ -144,7 +144,7 @@ void CameoBehaviourDropper::OnUpdate()
 		const SeInstanceAnimationStreamNode* const timeLine = m_animation;
 		if (timeLine == 0 || timeLine->m_playing == 0)
 		{
-			PlayTimeLine(g_CameoDropper_MoveTimeLine, 1, -1.0f);
+			PlayTimeLine(k_HASH_MOVE, 1, -1.0f);
 			m_hazardState = kState_Moving;
 			return;
 		}
@@ -167,7 +167,7 @@ void CameoBehaviourDropper::DropItem()
 	using namespace SlSimdMath;
 	if (m_nextDropItem < kDropper_MaxDropItems)
 	{
-		const SePtr<WeaponPodInstanceNode> item = m_object->GetDropItem(m_nextDropItem);
+		const SePtr<WeaponPodInstanceNode> item = m_object->GetItemToDrop(m_nextDropItem);
 		WeaponPodInstanceNode* const pod = item.Get();
 		if (pod != 0 && pod->DerivesFrom(WeaponPodInstanceNode::m_SE_RTTI) != 0)
 		{
@@ -205,7 +205,7 @@ void CameoBehaviourDropper::Reset()
 	m_resumeState = 0;
 	for (int i = 0; i < kDropper_MaxDropItems; ++i)
 	{
-		const SePtr<WeaponPodInstanceNode> item = m_object->GetDropItem(i);
+		const SePtr<WeaponPodInstanceNode> item = m_object->GetItemToDrop(i);
 		WeaponPodInstanceNode* const node = item.Get();
 		if (node == 0)
 		{
@@ -224,7 +224,7 @@ void CameoBehaviourDropper::OnMsg(Message* message)
 	case MSG_CAMEO_PLAY_DROP_ANIM:
 		if (m_hazardState == kState_Moving)
 		{
-			PlayTimeLine(g_CameoDropper_DropTimeLine, 0, -1.0f);
+			PlayTimeLine(k_HASH_DROP, 0, -1.0f);
 			m_hazardState = kState_Dropping;
 		}
 		break;

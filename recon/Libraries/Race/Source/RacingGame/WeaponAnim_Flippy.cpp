@@ -30,10 +30,10 @@ namespace
 	};
 }
 
-unsigned int g_SeEntityRootFlippyModelHash = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy.model");  // 0x00C55714
-unsigned int g_WeaponiconOnAnimHash_2 = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_on.anim");  // 0x00C55718
-unsigned int g_WeaponiconIdleAnimHash = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_idle.anim");  // 0x00C5571C
-unsigned int g_WeaponiconOffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_off.anim");  // 0x00C55720
+unsigned int g_ui_se_entity_flippy_Hash = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy.model");  // 0x00C55714
+unsigned int g_ui_flippy_anim_on_Hash = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_on.anim");  // 0x00C55718
+unsigned int g_ui_flippy_anim_loop_Hash = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_idle.anim");  // 0x00C5571C
+unsigned int g_ui_flippy_anim_off_Hash = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_off.anim");  // 0x00C55720
 
 WeaponAnim_Flippy::WeaponAnim_Flippy()
 {
@@ -71,10 +71,10 @@ GameEffectAnimation* WeaponAnim_Flippy::CreateAnimEffect(WeaponObject* weapon)
 	{
 		return animation;
 	}
-	animation->Instance(g_SeEntityRootFlippyModelHash, 0);
-	animation->AddAnimation(g_WeaponiconOnAnimHash_2, 0);
-	animation->AddAnimation(g_WeaponiconIdleAnimHash, 1);
-	animation->AddAnimation(g_WeaponiconOffAnimHash_2, 0);
+	animation->Instance(g_ui_se_entity_flippy_Hash, 0);
+	animation->AddAnimation(g_ui_flippy_anim_on_Hash, 0);
+	animation->AddAnimation(g_ui_flippy_anim_loop_Hash, 1);
+	animation->AddAnimation(g_ui_flippy_anim_off_Hash, 0);
 	if (animation->m_pRoot != 0)
 	{
 		const SePtr<SeInstanceNode> parent(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);

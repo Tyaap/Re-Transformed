@@ -610,7 +610,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\AIProfileTypes.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\AllStar_functions.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\AllStarGenericFxSetupParams.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\AllStarRacerSetup.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\CharacterOverrides.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\AllStarSetup.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\AnimationControllerStream.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\AnimationManager.h" />
@@ -688,7 +688,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CameoBehaviourDropperFollowTrack.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CameoBehaviourStaticAttacker.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CameoBehaviourStaticFidget.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\CameoFidgetRecord.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\CameoAnim.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CameoObjectManager.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CarManager.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CarRaceStats.h" />
@@ -697,7 +697,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CharacterXPInfo.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CheckpointChallengeTypes.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\cMovingAvg.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\ControlMapping.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\ControlInputChannel.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ControlScheme.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CSizedStringGen.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\CurrentKeyFrameState.h" />
@@ -924,7 +924,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\iSEngAuSimConfig.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\JumboMapHUD.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\JumboMapTables.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\JumboMapWeaponIcon.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\sWeapon.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\kRumbleType.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\kWeaponAudioEvent.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\LeaderboardFEHelpers.h" />
@@ -935,11 +935,11 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MessageReceiver.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MiniMapInstance.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MiniMapManager.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\MiniMapMarker.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\MapMarker.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MiniMapSetup.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MiniMapSetupRecord.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MiniMapWindowParams.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\MixEntry.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\MixingSound.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ModelViewerFrontEnd.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MotionFXRumble.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\MsgID.h" />
@@ -1045,7 +1045,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\AllStarMechanics_WaveSpawner.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\AllStarMechanicTypes.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\AnimationProcNode.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\AnimList.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\ViewerAnimInfo.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\ArenaCollisionListener.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\ASMMechanic.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\ASNProfileSave.h" />
@@ -1085,8 +1085,8 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\CollisionTypes.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\CustomCamera.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\Doppelganger.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\DriftChallengeRacer.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\DriftZoneVertPair.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\PlayerScoreDrift.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\driftNode.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\eCameraGroupType.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\eDriveMode.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\eFinishReason.h" />
@@ -1113,7 +1113,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectDriftBoostParticles.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectImpactCollision.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectParticleSystem.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectPoolEntry.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\EffectPoolEntry.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectsManager.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectSurfaceCollision.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectTransform.h" />
@@ -1191,7 +1191,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerMarkerSetup.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerNavMarker.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerParamsClasses.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerPendingReaction.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\ReactionAnim.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerPlaneUpListener.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerReactions.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerSlideWallTypes.h" />
@@ -1247,12 +1247,12 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaterSplashAudio.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaveCar.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaveDef.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaveSoundParams.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaterNoiseParams.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\weapon_locator_positions.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponAnim_Flippy.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponAnim_IceCannon.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponAnim_UFO.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponAutoAimSetup.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponTargetLocatorSetup.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponCamera.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponEffect_Base.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponEffect_Blast.h" />
@@ -1306,7 +1306,6 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\WiiURearViewCamera.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RacingGame\ZeitgeistTypes.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\RankedMatchSort.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\RCHomingVehicleSetup.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ResourceData.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ResourceDataBaseEntry.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ResourceEntryMap.h" />
@@ -1405,7 +1404,7 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponFx_functions.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponFxDatabase.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponFxDefinitionType.h" />
-    <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponHitEntry.h" />
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponHitType.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponHitResult.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponHitSetup.h" />
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\WeaponIconService.h" />

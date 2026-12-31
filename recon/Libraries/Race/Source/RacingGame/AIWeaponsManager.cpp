@@ -230,7 +230,7 @@ void WeaponBehaviourBase::OnUpdate()
 	}
 }
 
-int WeaponBehaviourBase::IsUnderCancellableAttack()
+int WeaponBehaviourBase::UpdateBlockWeapon()
 {
 	unsigned int count = 0;
 	WeaponObject* threats[kMaxThreats];
@@ -252,7 +252,7 @@ int WeaponBehaviourBase::IsUnderCancellableAttack()
 	return 0;
 }
 
-void WeaponBehaviourBase::UpdateIgnoredRacers(int ignoreCoolingDown)
+void WeaponBehaviourBase::UpdateExcludedPlayers(int ignoreCoolingDown)
 {
 	m_launchSetting = 0;
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
@@ -393,19 +393,19 @@ int WeaponBehaviourBase::ForceFireWeapon()
 	{
 		if (m_pTarget == 0)
 		{
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 		}
 		return 1;
 	}
 	return 0;
 }
 
-// CanFireWeapon decided yes (kFire_Yes): the ignored racers are rebuilt and the weapon goes.
-int WeaponBehaviourBase::ConfirmFire()
+// ConsiderDefensiveUse decided yes (kFire_Yes): the ignored racers are rebuilt and the weapon goes.
+int WeaponBehaviourBase::UseWeaponDefensively()
 {
 	if (m_fired == kFire_Yes)
 	{
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 		return 1;
 	}
 	return 0;
@@ -475,7 +475,7 @@ void WeaponBehaviourBase::UseWeapon(unsigned int backwards, unsigned int, unsign
 		m_pRacer->SetOverrideWeaponLaunchDirection(0, g_SlVector4_Zero);
 	}
 	(m_pRacer)->m_launchSetting = static_cast<int>(m_launchSetting);
-	if (g_GameConfig.m_pEvent == 0 || g_GameConfig.m_pEvent->m_nameHash != HASH_ApprovalsViewer)
+	if (GameManager::m_GameConfig.m_pEvent == 0 || GameManager::m_GameConfig.m_pEvent->m_nameHash != HASH_ApprovalsViewer)
 	{
 		RaceHandler::m_pWorld->m_pWeaponManager->m_launchers.UpdateLauncher(m_pRacer, 1, 0, 1, backwards, backwards);
 	}
@@ -493,9 +493,9 @@ void WeaponBehaviourBase::UseWeapon(unsigned int backwards, unsigned int, unsign
 	m_pTarget = 0;
 }
 
-void WeaponBehaviourBase::CanFireWeapon(float chance)
+void WeaponBehaviourBase::ConsiderDefensiveUse(float chance)
 {
-	if (IsUnderCancellableAttack() == 0 || m_fired != kFire_Undecided)
+	if (UpdateBlockWeapon() == 0 || m_fired != kFire_Undecided)
 	{
 		return;
 	}
@@ -517,7 +517,7 @@ Racer* WeaponBehaviourBase::GetBestTarget(ProjectileAimingSetup* ahead, Projecti
 	float bestScore = -FLT_MAX;
 	float bestNearness = 1.0f;
 	unsigned int bestAhead = 1;
-	UpdateIgnoredRacers(1);
+	UpdateExcludedPlayers(1);
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		Racer* const racer = RaceHandler::GetCar(i);
@@ -629,7 +629,7 @@ void WeaponBehaviourHomingRocket::OnReset()
 void WeaponBehaviourHomingRocket::OnUpdate()
 {
 	WeaponBehaviourBase::OnUpdate();
-	CanFireWeapon(m_pSetup->m_homingMissile.m_defensiveSkill);
+	ConsiderDefensiveUse(m_pSetup->m_homingMissile.m_defensiveSkill);
 	if (m_pSetup == 0)
 	{
 		return;
@@ -640,7 +640,7 @@ void WeaponBehaviourHomingRocket::OnUpdate()
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 
 	switch (m_aimState)
@@ -682,13 +682,13 @@ void WeaponBehaviourHomingRocket::OnUpdate()
 			}
 			else
 			{
-				UpdateIgnoredRacers(1);
+				UpdateExcludedPlayers(1);
 			}
 		}
 		UseWeapon(hold, 0, 0);
 		if (m_fired == kFire_Yes)
 		{
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 		}
 		else if (m_followUp != 0)
 		{
@@ -764,7 +764,7 @@ void WeaponBehaviourMine::OnMsg(Message* message)
 void WeaponBehaviourMine::OnUpdate()
 {
 	WeaponBehaviourBase::OnUpdate();
-	CanFireWeapon(m_pSetup->m_mine.m_defensiveSkill);
+	ConsiderDefensiveUse(m_pSetup->m_mine.m_defensiveSkill);
 	if (m_pSetup == 0)
 	{
 		return;
@@ -775,14 +775,14 @@ void WeaponBehaviourMine::OnUpdate()
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 
 	switch (m_aimState)
 	{
 	case kAim_FollowBehind:
 	{
-		if (m_pRacer->m_lineTracker.GetTrackDistTo(&m_pTarget->m_lineTracker) < 0.0f || IsUnderCancellableAttack() != 0)
+		if (m_pRacer->m_lineTracker.GetTrackDistTo(&m_pTarget->m_lineTracker) < 0.0f || UpdateBlockWeapon() != 0)
 		{
 			m_aimState = kAim_DropNow;
 			return;
@@ -817,7 +817,7 @@ void WeaponBehaviourMine::OnUpdate()
 				return;
 			}
 		}
-		UseWeapon(ConfirmFire() ? 0 : 1, 0, 0);
+		UseWeapon(UseWeaponDefensively() ? 0 : 1, 0, 0);
 		return;
 	default:
 		break;
@@ -856,7 +856,7 @@ void WeaponBehaviourNonHomingRocket::OnReset()
 void WeaponBehaviourNonHomingRocket::OnUpdate()
 {
 	WeaponBehaviourBase::OnUpdate();
-	CanFireWeapon(m_pSetup->m_nonHomingMissile.m_defensiveSkill);
+	ConsiderDefensiveUse(m_pSetup->m_nonHomingMissile.m_defensiveSkill);
 	if (m_pSetup == 0)
 	{
 		return;
@@ -867,7 +867,7 @@ void WeaponBehaviourNonHomingRocket::OnUpdate()
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 
 	switch (m_aimState)
@@ -884,7 +884,7 @@ void WeaponBehaviourNonHomingRocket::OnUpdate()
 		{
 			if (m_fired == kFire_Yes)
 			{
-				UpdateIgnoredRacers(1);
+				UpdateExcludedPlayers(1);
 				fire = true;
 			}
 			else
@@ -899,7 +899,7 @@ void WeaponBehaviourNonHomingRocket::OnUpdate()
 		}
 		if (m_fired == kFire_Yes)
 		{
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 			return;
 		}
 		if (m_aimState == kAim_Fire &&
@@ -930,13 +930,13 @@ void WeaponBehaviourNonHomingRocket::OnUpdate()
 			}
 			else
 			{
-				UpdateIgnoredRacers(1);
+				UpdateExcludedPlayers(1);
 			}
 		}
 		UseWeapon(hold, 0, 0);
 		if (m_fired == kFire_Yes)
 		{
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 		}
 		else if (m_followUp != 0)
 		{
@@ -982,23 +982,23 @@ void WeaponBehaviourBoost::OnReset()
 void WeaponBehaviourBoost::OnUpdate()
 {
 	WeaponBehaviourBase::OnUpdate();
-	CanFireWeapon(m_pSetup->m_boostDefensiveSkill);
+	ConsiderDefensiveUse(m_pSetup->m_boostDefensiveSkill);
 	if (!(m_heldTime > m_fireDelay))
 	{
 		if (m_fired != kFire_Yes)
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 	if (m_pSetup->m_boostOnlyUseWhenBehindTargetDistance != 0 &&
-		!(RaceHandler::m_RaceDirector.GetRawAggro(m_pRacer->m_index) < 0.0f))
+		!(RaceHandler::m_RaceDirector.GetDistanceFromTargetDistance(m_pRacer->m_index) < 0.0f))
 	{
 		if (m_heldTime > m_maxHoldTime)
 		{
 			if (m_pTarget == 0)
 			{
-				UpdateIgnoredRacers(1);
+				UpdateExcludedPlayers(1);
 			}
 		}
 		else
@@ -1007,7 +1007,7 @@ void WeaponBehaviourBoost::OnUpdate()
 			{
 				return;
 			}
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 		}
 	}
 	UseWeapon(0, 0, 0);
@@ -1026,14 +1026,14 @@ void WeaponBehaviourShield::OnReset()
 void WeaponBehaviourShield::OnUpdate()
 {
 	WeaponBehaviourBase::OnUpdate();
-	CanFireWeapon(m_pSetup->m_shieldDefensiveSkill);
+	ConsiderDefensiveUse(m_pSetup->m_shieldDefensiveSkill);
 	if (!(m_heldTime > m_fireDelay))
 	{
 		if (m_fired != kFire_Yes)
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 	const int nearby = GetNumRacersNearMeTrackSpace(0.0f, m_pSetup->m_shieldUseOtherCarsMaxDist);
 	const AIProfile_Weapons* const setup = m_pSetup;
@@ -1057,11 +1057,11 @@ void WeaponBehaviourShield::OnUpdate()
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 	else if (m_pTarget == 0)
 	{
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 	UseWeapon(0, 0, 0);
 }
@@ -1079,7 +1079,7 @@ void WeaponBehaviourFlippyMissile::OnReset()
 void WeaponBehaviourFlippyMissile::OnUpdate()
 {
 	WeaponBehaviourBase::OnUpdate();
-	CanFireWeapon(m_pSetup->m_flippyMissile.m_defensiveSkill);
+	ConsiderDefensiveUse(m_pSetup->m_flippyMissile.m_defensiveSkill);
 	if (m_pSetup == 0)
 	{
 		return;
@@ -1090,7 +1090,7 @@ void WeaponBehaviourFlippyMissile::OnUpdate()
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 
 	switch (m_aimState)
@@ -1132,13 +1132,13 @@ void WeaponBehaviourFlippyMissile::OnUpdate()
 			}
 			else
 			{
-				UpdateIgnoredRacers(1);
+				UpdateExcludedPlayers(1);
 			}
 		}
 		UseWeapon(hold, 0, 0);
 		if (m_fired == kFire_Yes)
 		{
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 		}
 		else if (m_followUp != 0)
 		{
@@ -1185,7 +1185,7 @@ void WeaponBehaviourUFO::OnReset()
 void WeaponBehaviourUFO::OnUpdate()
 {
 	WeaponBehaviourBase::OnUpdate();
-	CanFireWeapon(m_pSetup->m_ufo.m_defensiveSkill);
+	ConsiderDefensiveUse(m_pSetup->m_ufo.m_defensiveSkill);
 	if (m_pSetup == 0)
 	{
 		return;
@@ -1196,7 +1196,7 @@ void WeaponBehaviourUFO::OnUpdate()
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 
 	switch (m_aimState)
@@ -1238,13 +1238,13 @@ void WeaponBehaviourUFO::OnUpdate()
 			}
 			else
 			{
-				UpdateIgnoredRacers(1);
+				UpdateExcludedPlayers(1);
 			}
 		}
 		UseWeapon(hold, 0, 0);
 		if (m_fired == kFire_Yes)
 		{
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 		}
 		else if (m_followUp != 0)
 		{
@@ -1291,14 +1291,14 @@ void WeaponBehaviourBees::OnReset()
 void WeaponBehaviourBees::OnUpdate()
 {
 	WeaponBehaviourBase::OnUpdate();
-	CanFireWeapon(m_pSetup->m_beesDefensiveSkill);
+	ConsiderDefensiveUse(m_pSetup->m_beesDefensiveSkill);
 	if (!(m_heldTime > m_fireDelay))
 	{
 		if (m_fired != kFire_Yes)
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 	const float draw = RandGame.genrand_f32(0.0f, 1.0f);
 	unsigned int hold = 1;
@@ -1306,7 +1306,7 @@ void WeaponBehaviourBees::OnUpdate()
 	{
 		if (m_fired == kFire_Yes)
 		{
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 			UseWeapon(1, 0, 0);
 			return;
 		}
@@ -1333,14 +1333,14 @@ void WeaponBehaviourBlast::OnReset()
 void WeaponBehaviourBlast::OnUpdate()
 {
 	WeaponBehaviourBase::OnUpdate();
-	CanFireWeapon(m_pSetup->m_blastDefensiveSkill);
+	ConsiderDefensiveUse(m_pSetup->m_blastDefensiveSkill);
 	if (!(m_heldTime > m_fireDelay))
 	{
 		if (m_fired != kFire_Yes)
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 
 	WeaponObject* weapon = m_pActiveBlast;
@@ -1424,7 +1424,7 @@ void WeaponBehaviourBlast::OnUpdate()
 	{
 		if (m_pTarget == 0)
 		{
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 		}
 	}
 	else
@@ -1433,7 +1433,7 @@ void WeaponBehaviourBlast::OnUpdate()
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 	UseWeapon(0, 0, 1);
 	m_aimState = kBlast_Fuse;
@@ -1452,7 +1452,7 @@ void WeaponBehaviourFirework::OnReset()
 void WeaponBehaviourFirework::OnUpdate()
 {
 	WeaponBehaviourBase::OnUpdate();
-	CanFireWeapon(m_pSetup->m_firework.m_defensiveSkill);
+	ConsiderDefensiveUse(m_pSetup->m_firework.m_defensiveSkill);
 	if (m_pSetup == 0)
 	{
 		return;
@@ -1463,7 +1463,7 @@ void WeaponBehaviourFirework::OnUpdate()
 		{
 			return;
 		}
-		UpdateIgnoredRacers(1);
+		UpdateExcludedPlayers(1);
 	}
 
 	switch (m_aimState)
@@ -1480,7 +1480,7 @@ void WeaponBehaviourFirework::OnUpdate()
 		{
 			if (m_fired == kFire_Yes)
 			{
-				UpdateIgnoredRacers(1);
+				UpdateExcludedPlayers(1);
 				fire = true;
 			}
 			else
@@ -1495,7 +1495,7 @@ void WeaponBehaviourFirework::OnUpdate()
 		}
 		if (m_fired == kFire_Yes)
 		{
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 			return;
 		}
 		if (m_aimState == kAim_Fire &&
@@ -1526,13 +1526,13 @@ void WeaponBehaviourFirework::OnUpdate()
 			}
 			else
 			{
-				UpdateIgnoredRacers(1);
+				UpdateExcludedPlayers(1);
 			}
 		}
 		UseWeapon(hold, 0, 0);
 		if (m_fired == kFire_Yes)
 		{
-			UpdateIgnoredRacers(1);
+			UpdateExcludedPlayers(1);
 		}
 		else if (m_followUp != 0)
 		{

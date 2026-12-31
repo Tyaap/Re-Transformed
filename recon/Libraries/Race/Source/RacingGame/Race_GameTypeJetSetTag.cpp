@@ -99,7 +99,7 @@ namespace
 // with the racer's big icon while someone carries the can. Each marker is drawn only in the racer's own viewports
 // (its render mask).
 
-float g_JetSetTag_WarningDistanceSquared = 625.0f;  // 0x00B88F60  (625)
+float fWarnDistSq = 625.0f;  // 0x00B88F60  (625)
 
 static const char* SetupSpreadsheet = "GameData\\JetSetTag_Tuning.dat"; // 0x00B88F40  "GameData\\JetSetTag_Tuning.dat"
 
@@ -203,7 +203,7 @@ void Race_GameTypeJetSetTag::HUDUpdate(float dt, unsigned int)
 			HUD::MsgParam label(static_cast<int>(Hash("TAGS_LEFT_AMOUNT")));
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_HEALTH_BAR_SET_TEXT, racer->m_view, &label, 1);
 		}
-		const int difficulty = g_GameConfig.m_aiDifficulty;
+		const int difficulty = GameManager::m_GameConfig.m_aiDifficulty;
 		const int level = 2 < difficulty ? 0 : difficulty;
 		const HUD::MsgParam clock[3] = { HUD::MsgParam(m_timeLeft), HUD::MsgParam(static_cast<float>(m_targetTimes[level][0])), HUD::MsgParam(HUD::TimerFormat_Fill) };
 		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SET_SIZE, racer->m_view, clock, 3);
@@ -351,7 +351,7 @@ void Race_GameTypeJetSetTag::UpdateBeatNavMarkers(Racer* racer, RacerNavMarker* 
 			target = position;
 		}
 	}
-	if (!(nearest <= g_JetSetTag_WarningDistanceSquared))
+	if (!(nearest <= fWarnDistSq))
 	{
 		if (m_carrier == -1)
 		{
@@ -777,7 +777,7 @@ void Race_GameTypeJetSetTag::Reset()
 			object.GetNode().Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 		}
 	}
-	const unsigned int difficulty = g_GameConfig.m_aiDifficulty;
+	const unsigned int difficulty = GameManager::m_GameConfig.m_aiDifficulty;
 	m_carryDistance = 0.0f;
 	m_cansTakenMask = 0;
 	m_tagsMask = 0;
@@ -1124,7 +1124,7 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 		{
 			m_timeLeft = -1.0f;
 			SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
-			if (static_cast<int>(first->m_pRacerStats->m_lives) >= m_targetTimes[g_GameConfig.m_difficulty][2])
+			if (static_cast<int>(first->m_pRacerStats->m_lives) >= m_targetTimes[GameManager::m_GameConfig.m_difficulty][2])
 			{
 				first->HandleScoringMessage(HASH_Score_EndingJetsettagUntouchable, 0, 1);
 			}

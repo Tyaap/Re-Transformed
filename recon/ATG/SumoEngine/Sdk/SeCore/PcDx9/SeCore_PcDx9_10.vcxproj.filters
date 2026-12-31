@@ -174,7 +174,7 @@
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\Common\SeTRefCountedPointerArray.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\SeAppPlatform.h">
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\SeApp_Platform.h">
       <Filter>PcDx9</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\SeMemoryManager_Platform.h">

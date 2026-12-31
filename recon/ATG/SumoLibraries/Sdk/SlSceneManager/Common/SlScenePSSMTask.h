@@ -1,5 +1,5 @@
 #pragma once
-#include "SlModelWorkInstance.h"
+#include "SlModelInstanceData.h"
 #include "SlSceneManager/PcDx9/SlScenePSSMTask_Platform.h"
 #include "SlMaths/Common/SlCullSphere.h"
 #include "SlSceneViewState.h"
@@ -12,7 +12,7 @@ class SlSceneEntity;
 class SlSceneManager;
 class SlSceneSortList;
 class SlVertexDeclaration;
-struct SlModelWorkInstance;
+struct SlModelInstanceData;
 namespace SlSimdMath { class SlVector4; }
 
 class SlScenePSSMTask : public SlSceneTask
@@ -53,7 +53,7 @@ public:
 	SlResPtr<SlVertexDeclaration> m_vertexDeclaration; // +0x470
 	SlScenePSSMTask_Platform m_platform; // +0x474
 	int m_autoSplitDistances; // +0x480
-	SlModelWorkInstance m_instances[512]; // +0x490
+	SlModelInstanceData m_instances[512]; // +0x490
 	unsigned int m_lightLayerMask; // +0x22490
 	SlCullSphere m_worldSphere; // +0x224A0
 	// Not in the original (one column of splits, so the texture's height capped a split at the most a texture can be

@@ -21,7 +21,7 @@ NetBoardsRankings::NetBoardsRankings()
 }
 
 // the local players of the match are taken over (a guest does not count) and their records read
-void NetBoardsRankings::Init(SumoNet::NetMatch* match, NetBoardsRankingsData* data)
+void NetBoardsRankings::Init(SumoNet::NetMatch* match, NetBoardsLocalStore* data)
 {
 	const int state = m_state;
 	if ((state != kState_Failed && state >= kState_Reading &&
@@ -52,7 +52,7 @@ void NetBoardsRankings::Init(SumoNet::NetMatch* match, NetBoardsRankingsData* da
 	m_state = kState_Reading;
 	m_mode = 1;
 	m_readIndex = 0;
-	m_readUser.Read(m_locals, data, 1, 0);
+	m_readUser.Init(m_locals, data, 1, 0);
 	m_orderFlags &= ~static_cast<unsigned int>(kFlag_OrderChanged | kFlag_OrderFinal);
 }
 

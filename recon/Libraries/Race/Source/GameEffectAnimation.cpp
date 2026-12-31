@@ -45,7 +45,7 @@ void GameEffectAnimation::StopAllAnimation()
 	}
 }
 
-SeInstanceAnimationStreamNode* GameEffectAnimation::FindAnimationStream(unsigned int uid)
+SeInstanceAnimationStreamNode* GameEffectAnimation::FindAnimation(unsigned int uid)
 {
 	if (m_pAnimator != 0)
 	{
@@ -253,7 +253,7 @@ bool GameEffectAnimation::AddAnimation(unsigned int uid, int loop)
 	{
 		return false;
 	}
-	m_streams[m_streamCount] = FindAnimationStream(uid);
+	m_streams[m_streamCount] = FindAnimation(uid);
 	if (m_streams[m_streamCount] == 0)
 	{
 		const SePtr<SeInstanceNode> made = definition->Instance(0, static_cast<SeInstanceNode*>(m_pAnimator.Get()), 1);
@@ -282,7 +282,7 @@ SePtr<SeNodeBase> GameEffectAnimation::GetAnimInstanceForStreamID(int index)
 	return SePtr<SeNodeBase>();
 }
 
-void GameEffectAnimation::SetParent(SeGraphNode* parent)
+void GameEffectAnimation::ChangeParent(SeGraphNode* parent)
 {
 	SeInstanceTransformNode* const root = m_pRoot;
 	if (root == 0 || parent == 0)
@@ -313,7 +313,7 @@ void GameEffectAnimation::Instance(unsigned int uid, SeGraphNode* parent)
 	{
 		parent->AddChildTail(SePtr<SeGraphNode>(m_pRoot.Get()));
 	}
-	m_pAnimator = SePtr<SeGraphNode>(m_pRoot->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
+	m_pAnimator = SePtr<SeGraphNode>(m_pRoot->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
 	if (m_pAnimator == 0)
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameEffectAnimation.cpp", 159);

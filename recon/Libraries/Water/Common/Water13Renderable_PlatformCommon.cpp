@@ -34,7 +34,7 @@ float g_Water13Quad_MantissaScale = 8388608.0f;  // 0x00BC0A8C (2^23)
 SlSimdMath::SlVector4 g_SlVector4_Origin(0.0f, 0.0f, 0.0f, 1.0f);  // 0x00AA27C0 (0, 0, 0, 1)
 
 // the grid update's qsort order for the visible quads (pointers): the highest detail first
-int Water13Quad_CompareDetail(const void* a, const void* b)
+int CompareViewDepth(const void* a, const void* b)
 {
 	const Water13Renderable_Platform::LodJobData* const first = *static_cast<const Water13Renderable_Platform::LodJobData* const*>(a);
 	const Water13Renderable_Platform::LodJobData* const second = *static_cast<const Water13Renderable_Platform::LodJobData* const*>(b);
@@ -145,7 +145,7 @@ void ClosestPointOnQuadToPoint(const SlSimdMath::SlVector4& a, const SlSimdMath:
 // neighbour across each edge (a border edge keeps them on the opposite side). The visible quads
 // are sorted, highest detail first, and sized; the highest detail quads are skipped until the
 // totals fit the vertex and index budgets. The renderable keeps the last quad's detail.
-void Water13Renderable_SelectQuads(Water13Renderable* renderable, float detailScale, const SlSimdMath::SlMatrix4& worldView, const SlSimdMath::SlMatrix4& frustum,
+void Water13Renderable_CalculateQuadLods(Water13Renderable* renderable, float detailScale, const SlSimdMath::SlMatrix4& worldView, const SlSimdMath::SlMatrix4& frustum,
 	int maxLevel, unsigned int vertexBudget, unsigned int indexBudget, unsigned int* first, unsigned int* count,
 	unsigned int* vertexTotal, unsigned int* indexTotal)
 {
@@ -274,7 +274,7 @@ void Water13Renderable_SelectQuads(Water13Renderable* renderable, float detailSc
 	{
 		return;
 	}
-	qsort(Water13Renderable_Platform::sm_pSortedLodJobData, *count, sizeof(Water13Renderable_Platform::LodJobData*), Water13Quad_CompareDetail);
+	qsort(Water13Renderable_Platform::sm_pSortedLodJobData, *count, sizeof(Water13Renderable_Platform::LodJobData*), CompareViewDepth);
 	const unsigned int visible = *count;
 	if (visible != 0)
 	{
@@ -947,7 +947,7 @@ void WaterRenderable_Fill(Water13Renderable* renderable, const SlSimdMath::SlMat
 	const unsigned int vertexBudget = verticesLeft < 65536 ? verticesLeft : 65536;
 	for (;;)
 	{
-		Water13Renderable_SelectQuads(renderable, g_Water13Renderable_DetailScale * detail, worldView, frustum, maxLevel, vertexBudget,
+		Water13Renderable_CalculateQuadLods(renderable, g_Water13Renderable_DetailScale * detail, worldView, frustum, maxLevel, vertexBudget,
 			indicesLeft, &first, &count, &vertexTotal, &indexTotal);
 		// not in the original: with the extra level, a view too large for it goes without instead of losing its far quads
 		if (first == 0 || Water13Renderable_Platform::s_maxLodDrop >= 0 || static_cast<int>(maxLevel) <= Water13Renderable_Platform::sm_iCurrentMaxLod)

@@ -581,7 +581,7 @@ void RaceFinishOrder::SetPlace(int racer, int place)
 
 unsigned char GetTimeTrialBeatenStaffGhosts()
 {
-	const bool mirrored = g_GameConfig.m_mirrored != 0;
+	const bool mirrored = GameManager::m_GameConfig.m_mirrored != 0;
 	if (mirrored)
 	{
 		return RaceHandler::m_pTrack->m_pInfo->m_staffGhostsBeatenMirrored;
@@ -611,7 +611,7 @@ int GetPlayerTimeTrialPosition(unsigned int board)
 			return -1;
 		}
 		if (!g_ASNProfile->ReadGhostLeaderboardRank(RaceHandler::m_pTrack->m_pInfo->m_nameHash, rank,
-			g_GameConfig.m_mirrored != 0))
+			GameManager::m_GameConfig.m_mirrored != 0))
 		{
 			return -1;
 		}
@@ -621,7 +621,7 @@ int GetPlayerTimeTrialPosition(unsigned int board)
 	{
 		unsigned int level = 0;
 		g_ASNProfile->ReadGhostStaffLevel(RaceHandler::m_pTrack->m_pInfo->m_nameHash, &level,
-			g_GameConfig.m_mirrored != 0);
+			GameManager::m_GameConfig.m_mirrored != 0);
 		if (GetTimeTrialBeatenStaffGhosts() == 0)
 		{
 			return 4 - static_cast<int>(level);
@@ -630,7 +630,7 @@ int GetPlayerTimeTrialPosition(unsigned int board)
 	return 0;
 }
 
-int GetIsPlayerTimeTrialPosition(int position, unsigned int board)
+int IsTimeTrialPositionHumanPlayer(int position, unsigned int board)
 {
 	if (PartyManager::IsNetworkAvailableForMaster(false) && board == kBoard_Online)
 	{
@@ -639,13 +639,13 @@ int GetIsPlayerTimeTrialPosition(int position, unsigned int board)
 	return position == GetPlayerTimeTrialPosition(board);
 }
 
-unsigned int GetTimeTrialLeaderboardRow(unsigned int row, unsigned int board)
+unsigned int GetGhostLevelFromPosition(unsigned int row, unsigned int board)
 {
 	if (PartyManager::IsNetworkAvailableForMaster(false) && board == kBoard_Online)
 	{
 		return 0xFFFFFFFF;
 	}
-	if (GetIsPlayerTimeTrialPosition(row, board))
+	if (IsTimeTrialPositionHumanPlayer(row, board))
 	{
 		return 0xFFFFFFFF;
 	}
@@ -704,7 +704,7 @@ void GetPartyPlayScoreValue(int racerIndex, CSizedStringGen* out)
 		sprintf_s(out->m_pBuffer, kScoreTextSize, "%d", static_cast<Race_GameTypeBillyHatchet*>(RaceHandler::m_pGameType)->m_scores[racerIndex]);
 		return;
 	case eEventType_Battle:
-		if (g_GameConfig.m_pEvent->m_nameHash != HASH_BattleRace)
+		if (GameManager::m_GameConfig.m_pEvent->m_nameHash != HASH_BattleRace)
 		{
 			strcpy_s(out->m_pBuffer, kScoreTextSize, CreateStringFromTimeMS(static_cast<Race_GameTypeBattle*>(RaceHandler::m_pGameType)->m_scores[racerIndex], false, false));
 		}
@@ -766,7 +766,7 @@ int GetPlayerEarnedXPDrivingPoints(int index)
 	}
 	ScoringMoveService* const service =
 		static_cast<ScoringMoveService*>(racer->m_services.GetService(ServiceHash_SCORINGMOVESERVICE));
-	return service != 0 ? service->GetScoreB() : 0;
+	return service != 0 ? service->GetDrivingXPScore() : 0;
 }
 
 int GetPlayerEarnedXPWeaponPoints(int index)
@@ -778,7 +778,7 @@ int GetPlayerEarnedXPWeaponPoints(int index)
 	}
 	ScoringMoveService* const service =
 		static_cast<ScoringMoveService*>(racer->m_services.GetService(ServiceHash_SCORINGMOVESERVICE));
-	return service != 0 ? service->GetScoreA() : 0;
+	return service != 0 ? service->GetWeaponXPScore() : 0;
 }
 
 bool GetHasEarnedStickers()
@@ -926,7 +926,7 @@ float GetBestProflieTimeTrialTime()
 		for (int i = 0; i < kNumGhostRecords; ++i)
 		{
 			const ProfileGhost* const record = &g_ASNProfile->m_ghosts[group * kNumGhostRecords + i];
-			if (record->m_track == track && ((record->m_flags & kGhostFlag_Mirrored) != 0) == (g_GameConfig.m_mirrored != 0) && record->m_time < best)
+			if (record->m_track == track && ((record->m_flags & kGhostFlag_Mirrored) != 0) == (GameManager::m_GameConfig.m_mirrored != 0) && record->m_time < best)
 			{
 				best = record->m_time;
 			}
@@ -953,7 +953,7 @@ float GetBestCurrentTimeTrialTime()
 	return best;
 }
 
-unsigned int GetStaffGhostsBeatenByProfile()
+unsigned int GetClosestGhost()
 {
 	const float best = GetBestProflieTimeTrialTime();
 	if (RaceHandler::m_pTrack == 0 || RaceHandler::m_pTrack->m_pInfo == 0)
@@ -961,7 +961,7 @@ unsigned int GetStaffGhostsBeatenByProfile()
 		return 0;
 	}
 	const TrackInfo* const track = RaceHandler::m_pTrack->m_pInfo;
-	const float* const times = g_GameConfig.m_mirrored != 0 ? track->m_staffGhostTimesMirrored : track->m_staffGhostTimes;
+	const float* const times = GameManager::m_GameConfig.m_mirrored != 0 ? track->m_staffGhostTimesMirrored : track->m_staffGhostTimes;
 	for (unsigned int i = 0; i < kNumStaffTimes; ++i)
 	{
 		if (best < times[i])
@@ -1262,7 +1262,7 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 		{
 			first = 6;
 		}
-		const bool beaten = g_GameConfig.m_mirrored == 0 ? RaceHandler::m_pTrack->m_pInfo->m_staffGhostsBeaten : RaceHandler::m_pTrack->m_pInfo->m_staffGhostsBeatenMirrored;
+		const bool beaten = GameManager::m_GameConfig.m_mirrored == 0 ? RaceHandler::m_pTrack->m_pInfo->m_staffGhostsBeaten : RaceHandler::m_pTrack->m_pInfo->m_staffGhostsBeatenMirrored;
 		if ((beaten && (row == 3 || position <= row)) || row < 3)
 		{
 			const int record = first + row;
@@ -1284,7 +1284,7 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 			player.m_position = GetPlayerTimeTrialPosition(1);
 			player.m_valid = 1;
 			if (RaceHandler::m_pTrack != 0 && RaceHandler::m_pTrack->m_pInfo != 0 && g_ASNProfile != 0 &&
-				!g_ASNProfile->GetGhostCharacter(RaceHandler::m_pTrack->m_pInfo->m_nameHash, player.m_racer, g_GameConfig.m_mirrored != 0))
+				!g_ASNProfile->GetGhostCharacter(RaceHandler::m_pTrack->m_pInfo->m_nameHash, player.m_racer, GameManager::m_GameConfig.m_mirrored != 0))
 			{
 				// the first car's racer (there must be one)
 				Racer* const car = RaceHandler::m_ppCar != 0 && RaceHandler::m_iNumCarsInRace > 0 ? RaceHandler::m_ppCar[0] : 0;
@@ -1293,8 +1293,8 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 		}
 		else if (RaceHandler::m_pTrack != 0 && (info = RaceHandler::m_pTrack->m_pInfo) != 0)
 		{
-			const unsigned int level = GetStaffGhostsBeatenByProfile();
-			player.m_time = g_GameConfig.m_mirrored == 0 ? info->m_staffGhostTimes[3 - level] : info->m_staffGhostTimesMirrored[3 - level];
+			const unsigned int level = GetClosestGhost();
+			player.m_time = GameManager::m_GameConfig.m_mirrored == 0 ? info->m_staffGhostTimes[3 - level] : info->m_staffGhostTimesMirrored[3 - level];
 			SlStringT<char>::IntReserve(player.m_name, 32);
 			player.m_racer = info->m_staffChars[3 - level];
 			player.m_valid = 1;
@@ -1318,13 +1318,13 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 	else
 	{
 		player.m_position = row + 1;
-		if (GetIsPlayerTimeTrialPosition(row, board))
+		if (IsTimeTrialPositionHumanPlayer(row, board))
 		{
 			player.m_name = PartyManager::GetMemberName(cFrontEndManager::m_MasterPlayerDevice);
 			player.m_time = GetBestProflieTimeTrialTime();
 			player.m_valid = 1;
 			if (RaceHandler::m_pTrack != 0 && RaceHandler::m_pTrack->m_pInfo != 0 && g_ASNProfile != 0 &&
-				!g_ASNProfile->GetGhostCharacter(RaceHandler::m_pTrack->m_pInfo->m_nameHash, player.m_racer, g_GameConfig.m_mirrored != 0))
+				!g_ASNProfile->GetGhostCharacter(RaceHandler::m_pTrack->m_pInfo->m_nameHash, player.m_racer, GameManager::m_GameConfig.m_mirrored != 0))
 			{
 				// the first car's racer (there must be one)
 				Racer* const car = RaceHandler::m_ppCar != 0 && RaceHandler::m_iNumCarsInRace > 0 ? RaceHandler::m_ppCar[0] : 0;
@@ -1333,8 +1333,8 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 		}
 		else if (RaceHandler::m_pTrack != 0 && (info = RaceHandler::m_pTrack->m_pInfo) != 0)
 		{
-			const unsigned int level = GetTimeTrialLeaderboardRow(row, board);
-			player.m_time = g_GameConfig.m_mirrored == 0 ? info->m_staffGhostTimes[3 - level] : info->m_staffGhostTimesMirrored[3 - level];
+			const unsigned int level = GetGhostLevelFromPosition(row, board);
+			player.m_time = GameManager::m_GameConfig.m_mirrored == 0 ? info->m_staffGhostTimes[3 - level] : info->m_staffGhostTimesMirrored[3 - level];
 			SlStringT<char>::IntReserve(player.m_name, 32);
 			player.m_racer = info->m_staffChars[3 - level];
 			player.m_valid = 1;
@@ -1366,11 +1366,11 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 unsigned int GetTrackEarnedText(int track)
 {
 	char name[128];
-	std::vector<FeUnlock*> tracks = ::cProgressUnlockHelpers::GetUnlockedTracks();
+	std::vector<cProgressUnlockHelpers::UnlockStruct*> tracks = ::cProgressUnlockHelpers::GetTrackUnlockedList();
 	if (static_cast<unsigned int>(track) < tracks.size() && track >= 0)
 	{
 		strcpy_s(name, sizeof(name), GameDatabase::GetTrackFromIndex(FeGameDatabaseHelpers::GetTrackIndex(tracks.at(track)->m_value))->m_pSumoToolRefString);
-		if (g_GameConfig.m_mirrored != 0)
+		if (GameManager::m_GameConfig.m_mirrored != 0)
 		{
 			strcat_s(name, sizeof(name), "_MIRRORED");
 		}
@@ -1381,7 +1381,7 @@ unsigned int GetTrackEarnedText(int track)
 
 unsigned int GetTrackEarnedIcon(int track)
 {
-	std::vector<FeUnlock*> tracks = ::cProgressUnlockHelpers::GetUnlockedTracks();
+	std::vector<cProgressUnlockHelpers::UnlockStruct*> tracks = ::cProgressUnlockHelpers::GetTrackUnlockedList();
 	if (static_cast<unsigned int>(track) < tracks.size() && track >= 0)
 	{
 		return GameDatabase::GetTrackFromIndex(FeGameDatabaseHelpers::GetTrackIndex(tracks.at(track)->m_value))->m_trackLobbyImageHash;
@@ -1392,7 +1392,7 @@ unsigned int GetTrackEarnedIcon(int track)
 // The first unlocked game mode's name.
 const char* GetGameModeEarnedText()
 {
-	std::vector<FeUnlock*> modes = ::cProgressUnlockHelpers::GetUnlockedGameModes();
+	std::vector<cProgressUnlockHelpers::UnlockStruct*> modes = ::cProgressUnlockHelpers::GetGameModeUnlockedList();
 	if (modes.size() != 0)
 	{
 		return GameDatabase::GetEvent(modes[0]->m_value)->m_displayName;
@@ -1402,7 +1402,7 @@ const char* GetGameModeEarnedText()
 
 unsigned int GetGameModeEarnedIcon()
 {
-	std::vector<FeUnlock*> modes = ::cProgressUnlockHelpers::GetUnlockedGameModes();
+	std::vector<cProgressUnlockHelpers::UnlockStruct*> modes = ::cProgressUnlockHelpers::GetGameModeUnlockedList();
 	if (modes.size() != 0)
 	{
 		return GameDatabase::GetEvent(modes[0]->m_value)->m_sumoToolImageHash;

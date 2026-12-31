@@ -4,11 +4,11 @@
 #include "SlPhysics/Common/Aeroplane/SlAeroplaneDrift.h"
 #include "ePlatformControlType.h"
 
-class PlaneControls
+class SlAeroplaneControls
 {
 public:
-	void Update(float, ePlatformControlType);  // 0x004CE570
-	PlaneControls() { Reset(); }
+	void UpdateControls(float, ePlatformControlType);  // 0x004CE570
+	SlAeroplaneControls() { Reset(); }
 	void Reset()
 	{
 		m_stickSensitivityX = 0;
@@ -84,22 +84,22 @@ class SlAeroplane : public SlBody
 {
 public:
 	SlSimdMath::SlVector4 UpdateYaw(float);  // 0x004AB450
-	void UpdateTrackAngles();  // 0x004AA610
-	void ApplyThrust();  // 0x004AAD70
+	void CalculatePitchYawRoll();  // 0x004AA610
+	void UpdateThrust();  // 0x004AAD70
 	SlSimdMath::SlVector4 UpdateRoll(float);  // 0x004AB4F0
-	void UpdateSpeedFraction();  // 0x004ABBF0
+	void CalcSpeedMinMaxDistance();  // 0x004ABBF0
 	void SetupCollisionShape();  // 0x004A9E50
 	void ApplyGravity();  // 0x004AAFA0
 	~SlAeroplane();
 	SlAeroplane();  // 0x004A9730
-	void OnCreate();  // 0x004A9B10
+	void Create();  // 0x004A9B10
 	void Reset();  // 0x004A9B30
 	void InitFromPhysicsBody(SlBody*);  // 0x004A9CF0
 	void UpdateSetup();  // 0x004A9D20
 	void ApplyAllExternalForces(const SlBodyTimeStep&);  // 0x004AA020
 	void UpdateTrackUp(float);  // 0x004AA800
 	void ApplyDrag();  // 0x004AB710
-	void StartStunt(int, float, float);  // 0x004ABB00
+	void TriggerBarrelRoll(int, float, float);  // 0x004ABB00
 	void UpdateVelocity(float);  // 0x004ABCB0
 	void UpdatePosition(float);  // 0x004ABD90
 	void UserCollisionDetect();  // 0x004ABEB0
@@ -110,12 +110,12 @@ public:
 	void SetTopSpeedMul(float);  // 0x004AC860
 
 	SlAeroplaneSetup m_setup; // +0x2F0
-	PlaneControls m_controls; // +0x4E0
+	SlAeroplaneControls m_controls; // +0x4E0
 	SlAeroplaneDrift m_drift; // +0x534
 	SlowDown m_slowDown; // +0x5D0
 	SlSimdMath::SlVector4 m_bodyCorners[3]; // +0x5F0
 	float m_speed; // +0x620
-	float m_multiplier; // +0x624
+	float m_topSpeedMul; // +0x624
 	float m_trackPitch; // +0x628
 	float m_trackRoll; // +0x62C
 	float m_speedFraction; // +0x630

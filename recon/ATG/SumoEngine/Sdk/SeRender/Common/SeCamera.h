@@ -113,7 +113,7 @@ public:
 	SeInstanceCameraNode();  // 0x0053D280
 	void BuildCameraMatrices(SlSimdMath::SlMatrix4&, SlSimdMath::SlMatrix4&, SlSimdMath::SlMatrix4&) const;  // 0x0053D3C0
 	void BuildFrustumPlanes();  // 0x0053D520
-	void ProjectPoint(const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0053D850
+	void TransformWorldPosition(const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0053D850
 	void BuildCameraMatrices();  // 0x0053D8C0
 
 	SlSimdMath::SlMatrix4 m_View; // +0x160

@@ -99,10 +99,10 @@
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SeColourGradingNode_Attributes.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SeDOFNode.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SeDOFParameters.h" />
-    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SeFogInstanceParams.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SeFogParameters.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SeFogNode.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAANode.h" />
-    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAAParams.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAAParameters.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SeLensFlareNode.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SePostFxDataParameters.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoEngine\Sdk\SePostFx\Common\SePostFxManager.h" />

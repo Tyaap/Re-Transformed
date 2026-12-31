@@ -122,7 +122,7 @@ extern const unsigned int g_HUD_ElementFlags[HUD::HUDElement_Count] = {
 	HUD::HUDElementFlag_TiltControls
 };  // 0x009F9350  each HUD element's flag
 
-int g_HUDInstance_SkipIntro;  // 0x00BD0BA4
+int HUD::HUDManager::EnableTransforms;  // 0x00BD0BA4
 
 SE_RTTI* HUD::DisplayListNode::GetSE_RTTI() const
 {
@@ -249,7 +249,7 @@ void HUD::HUDInstance::DisableElements(unsigned int mask)
 }
 
 // deletes every element
-void HUD::HUDInstance::Destroy(SlRenderContext&, void*)
+void HUD::HUDInstance::OnDestroyCleanup(SlRenderContext&, void*)
 {
 	for (unsigned int i = 0; i < HUDElement_Count; ++i)
 	{
@@ -441,7 +441,7 @@ void HUD::DisplayListNode::OnRender()
 }
 
 // the instance's scene killed and its display list taken out of the graph and the scene manager
-void HUD::HUDInstance::KillScene()
+void HUD::HUDInstance::Destroy()
 {
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(m_sceneHash);
 	HUD::DisplayListNode* const node = m_displayList.Get();
@@ -795,7 +795,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			const HUD::WarningIndicatorParams* block = params[0].m_pMarkers;
 			for (unsigned int i = 0; i < markers; ++i)
 			{
-				static_cast<HUD::HUDObject_WarningIndicator*>(m_elements[HUDElement_WarningIndicator])->SetMarker(block, static_cast<int>(i));
+				static_cast<HUD::HUDObject_WarningIndicator*>(m_elements[HUDElement_WarningIndicator])->SetParams(block, static_cast<int>(i));
 				++block;
 			}
 			static_cast<HUD::HUDObject_WarningIndicator*>(m_elements[HUDElement_WarningIndicator])->SetLockOn(params[2].m_int,
@@ -809,7 +809,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			if (reticule != 0 && reticule->m_on != 0 && mode == kHudState_Running)
 			{
 				static_cast<HUD::HUDObject*>(reticule)->Show(1);
-				reticule->SetTargetPosition(params[0].m_float, params[1].m_float);
+				reticule->SetPosition(params[0].m_float, params[1].m_float);
 				static_cast<HUD::HUDObject_Reticule*>(m_elements[HUDElement_Reticule])->SetHasTarget(params[2].m_int);
 			}
 		}
@@ -823,7 +823,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			float y = params[1].m_float * 0.001f;
 			HUD_ScaleToRacerViewport(m_viewport, &x, &y, params[2].m_pRacer);
 			m_elements[HUDElement_SmallAirReticule]->Show(1);
-			m_elements[HUDElement_SmallAirReticule]->SetOverride2(x, y);
+			m_elements[HUDElement_SmallAirReticule]->SetPosition(x, y);
 			SumoTool_ShowBesideArea(g_HUDObjectNames[m_elements[HUDElement_SmallAirReticule]->m_eObjectID].m_hashes[m_viewport]);  // not in the original
 			CurrentKeyFrameState* const state = HUD_GetObjectState(m_viewport, 23);
 			if (state != 0)
@@ -999,7 +999,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_ScoringMoveText]->Enable();
 			m_elements[HUDElement_ScoringMoveText]->Show(1);
-			static_cast<HUD::HUDObject_ScoringMoveText*>(m_elements[HUDElement_ScoringMoveText])->QueueMove(params[0].m_string, params[1].m_float);
+			static_cast<HUD::HUDObject_ScoringMoveText*>(m_elements[HUDElement_ScoringMoveText])->QueueString(params[0].m_string, params[1].m_float);
 		}
 		break;
 	case HUD::HUD_MSG_POPUP_QUEUE_STRING:
@@ -1223,7 +1223,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD::HUDObject_GMChickenLegHealth* const bar = static_cast<HUD::HUDObject_GMChickenLegHealth*>(m_elements[HUDElement_ChickenLegHealth]);
 			if (bar != 0 && bar->m_on != 0)
 			{
-				bar->SetValue(params[0].m_float);
+				bar->SetBarSize(params[0].m_float);
 			}
 		}
 		break;
@@ -1250,7 +1250,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD::HUDObject_GMChickenLegBoost* const bar = static_cast<HUD::HUDObject_GMChickenLegBoost*>(m_elements[HUDElement_ChickenLegBoost]);
 			if (bar != 0 && bar->m_on != 0)
 			{
-				bar->SetValue(params[0].m_float);
+				bar->SetBarSize(params[0].m_float);
 			}
 		}
 		break;
@@ -1349,7 +1349,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD::HUDObject_GMDriftScore* const score = static_cast<HUD::HUDObject_GMDriftScore*>(m_elements[HUDElement_DriftScore]);
 			if (score != 0 && score->m_on != 0)
 			{
-				score->SetScore(params[0].m_float, params[1].m_int);
+				score->SetBarSize(params[0].m_float, params[1].m_int);
 			}
 		}
 		break;
@@ -1749,7 +1749,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD::HUDObject_NameTagGroup* const tags = static_cast<HUD::HUDObject_NameTagGroup*>(m_elements[HUDElement_NameTags]);
 			if (tags != 0 && tags->m_on != 0)
 			{
-				tags->SetName(params[0].m_int, params[1].m_string);
+				tags->ForceName(params[0].m_int, params[1].m_string);
 			}
 		}
 		break;
@@ -1758,7 +1758,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		HUD::HUDObject_NameTagGroup* const tags = static_cast<HUD::HUDObject_NameTagGroup*>(m_elements[HUDElement_NameTags]);
 		if (tags != 0 && tags->m_on != 0)
 		{
-			tags->ResetTags();
+			tags->ResetNameTags();
 		}
 		break;
 	}
@@ -1787,7 +1787,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		HUD::HUDObject_GMBattle* const battle = static_cast<HUD::HUDObject_GMBattle*>(m_elements[HUDElement_Battle]);
 		if (battle != 0 && battle->m_on != 0 && count == 1)
 		{
-			battle->SetBigIcon(params[0].m_pRacer->GetBigIconHash());
+			battle->SetRacerIcon(params[0].m_pRacer->GetBigIconHash());
 		}
 		break;
 	}
@@ -1802,7 +1802,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD::HUDObject_NameTagGroup* const tags = static_cast<HUD::HUDObject_NameTagGroup*>(m_elements[HUDElement_NameTags]);
 			if (tags != 0 && tags->m_on != 0)
 			{
-				tags->UpdateRacer(params[0].m_pRacer);
+				tags->RefreshName(params[0].m_pRacer);
 			}
 		}
 		break;
@@ -1902,7 +1902,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			{
 				const float x = params[0].m_float;
 				const float y = params[1].m_float;
-				CObjectEntry* const object = HUD_GetSumoObject(pad->m_viewColumn, pad->m_object2C);
+				CObjectEntry* const object = HUD_GetSumoObject(pad->m_viewColumn, pad->m_baseObject);
 				if (object != 0)
 				{
 					float corners[8];
@@ -1953,8 +1953,8 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			if (pad != 0 && pad->m_on != 0)
 			{
 				const unsigned int viewport = pad->m_viewColumn;
-				CObjectEntry* const base = HUD_GetSumoObject(viewport, pad->m_object2C);
-				CObjectEntry* const stick = HUD_GetSumoObject(viewport, pad->m_object30);
+				CObjectEntry* const base = HUD_GetSumoObject(viewport, pad->m_baseObject);
+				CObjectEntry* const stick = HUD_GetSumoObject(viewport, pad->m_stickObject);
 				if (base != 0 && stick != 0)
 				{
 					float a[8];
@@ -2104,7 +2104,7 @@ void HUD::HUDInstance::Update(float dt)
 		{
 			return;
 		}
-		m_mode = g_HUDInstance_SkipIntro != 0 ? kHudState_TransitionIn : kHudState_Running;
+		m_mode = HUD::HUDManager::EnableTransforms != 0 ? kHudState_TransitionIn : kHudState_Running;
 		StartTransition(1);
 		// fall through
 	case kHudState_TransitionIn:

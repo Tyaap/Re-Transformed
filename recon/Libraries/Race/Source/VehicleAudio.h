@@ -28,8 +28,8 @@ public:
 	virtual void ResetVars() = 0;
 
 	SeAudio_Wwise_ParamControl_InstanceNode* GetInstance(VehicleAudioDefNodes, int);  // 0x00684B40
-	void ReleaseDefinitions();  // 0x00684510
-	void UpdateParamControls();  // 0x00684FC0
+	void DestroyNodes();  // 0x00684510
+	void ForceUpdateOfNodes();  // 0x00684FC0
 	void Update(float);  // 0x006850E0
 	unsigned int GetAudioMaterialSwitch(unsigned int surfaceType, int& material);  // 0x00683C00
 
@@ -44,7 +44,7 @@ public:
 	VehicleAudioBase(Racer*, eVehicleTypes);  // 0x006845B0
 	void Transform(int, int);  // 0x00684810
 	void EngineSwitch(bool);  // 0x00684910
-	void SetActiveListeners(VehicleAudioDefNodes, unsigned int);  // 0x00684C00
+	void SetListenersMask(VehicleAudioDefNodes, unsigned int);  // 0x00684C00
 	void Reset();  // 0x00684DB0
 	void KillSwitch(unsigned int);  // 0x00684EB0
 	void SetVolume(float);  // 0x00685010
@@ -67,6 +67,9 @@ public:
 	float m_volume; // +0x23C
 	int m_stuntsSounded; // +0x240
 	unsigned int m_lastTransforming; // +0x244
+	static unsigned char ms_bUpdateWheels;  // 0x00B64E7C
+	static unsigned char ms_bUpdateEngine;  // 0x00B64E7D
+	static unsigned char ms_bUpdateCollision;  // 0x00B64E7E
 	int m_flipSounded; // not in the original: the landing of the flip under way has sounded
 };
 

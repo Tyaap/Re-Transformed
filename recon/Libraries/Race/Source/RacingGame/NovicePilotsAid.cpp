@@ -45,7 +45,7 @@ namespace
 
 	const int kMarkerCount = 32;
 
-	class NovicePilotsAidDebugDrawer
+	class SlCoreDebugRenderer
 	{
 	public:
 		virtual void Slot0() = 0;
@@ -54,6 +54,8 @@ namespace
 		virtual void Slot3() = 0;
 		virtual void Slot4() = 0;
 		virtual void DrawTriangles(const SlSimdMath::SlVector4* vertices, const unsigned int* colours, unsigned int count) = 0;
+
+		static SlCoreDebugRenderer* ms_renderer;  // 0x00E9A990
 	};
 }
 
@@ -93,7 +95,7 @@ unsigned int NovicePilotsAid::ms_bDrawDebugTris;  // 0x00C4C76C
 // The debug line: a triangle for each marker, pointing along the up axis of the segment's first waypoint, drawn by a
 // debug drawer the game never creates.
 
-NovicePilotsAidDebugDrawer* g_NovicePilotsAid_DebugDrawer;  // 0x00E9A990
+SlCoreDebugRenderer* SlCoreDebugRenderer::ms_renderer;  // 0x00E9A990
 
 unsigned int g_NovicePilotsAid_useRouteMarkers;  // 0x00C4C814  Guessed: the name.
 
@@ -123,7 +125,7 @@ void NovicePilotsAid::CalculateDistanceThroughSegment(SlSimdMath::SlVector4& dir
 
 // The point on the segment closest to `point`, the way from `start` to it and from it to `point`,
 // and how far along the segment it lies as a fraction (0 .. 1).
-void NovicePilotsAid::ProjectOntoSegment(SlSimdMath::SlVector4& direction, SlSimdMath::SlVector4& point,
+void NovicePilotsAid::CalculateClosestPos(SlSimdMath::SlVector4& direction, SlSimdMath::SlVector4& point,
 	SlSimdMath::SlVector4& start, SlSimdMath::SlVector4& closest,
 	SlSimdMath::SlVector4& fromStart, SlSimdMath::SlVector4& toPoint,
 	float& fraction)
@@ -171,7 +173,7 @@ void NovicePilotsAid::UpdateFlightDimension(float& size, float& wanted)
 }
 
 // The debug display's markers: the route's waypoints from the racer's segment on.
-void NovicePilotsAid::GetRouteMarkers(SlSimdMath::SlVector4* positions, unsigned int* indices, unsigned int count)
+void NovicePilotsAid::GenerateWaypointMarkers(SlSimdMath::SlVector4* positions, unsigned int* indices, unsigned int count)
 {
 	const unsigned int first = m_pRacer->m_lineTracker.m_location.m_segment;
 	for (unsigned int i = 0; i < count; ++i)
@@ -545,7 +547,7 @@ void NovicePilotsAid::GenerateEvenlySpacedMarkers(SlSimdMath::SlVector4* positio
 	} while (more);
 }
 
-void NovicePilotsAid::AddDebugMarker(const SlSimdMath::SlVector4& position, unsigned int segment, unsigned int vertex,
+void NovicePilotsAid::GenerateTriangle(const SlSimdMath::SlVector4& position, unsigned int segment, unsigned int vertex,
 	SlSimdMath::SlVector4* vertices, unsigned int* colours, unsigned int colour, float length, float width)
 {
 	using SlSimdMath::SlVec;
@@ -584,7 +586,7 @@ void NovicePilotsAid::RenderDebug()
 	if (m_pRacer->ForcesNoviceMarkers() == 0)
 	{
 		const ::User* const user = m_pRacer->m_pUser;
-		if (((user == 0 || user->m_controlOptions.m_flightAssist == 0 || g_GameConfig.m_difficulty > 1) &&
+		if (((user == 0 || user->m_controlOptions.m_flightAssist == 0 || GameManager::m_GameConfig.m_difficulty > 1) &&
 			ms_bForceEnable == 0 && m_requested == 0 && ms_bForceEnableLine == 0) ||
 			m_pRacer == 0 || m_pRoute == 0)
 		{
@@ -605,7 +607,7 @@ void NovicePilotsAid::RenderDebug()
 		(reinterpret_cast<size_t>(_alloca(count * 4 + 0x10)) + 0xF) & ~static_cast<size_t>(0xF));
 	if (g_NovicePilotsAid_useRouteMarkers != 0)
 	{
-		GetRouteMarkers(positions, indices, count);
+		GenerateWaypointMarkers(positions, indices, count);
 	}
 	else
 	{
@@ -613,12 +615,12 @@ void NovicePilotsAid::RenderDebug()
 	}
 	for (unsigned int i = 0; i < ms_uNumDebugMarkers; ++i)
 	{
-		AddDebugMarker(positions[i], indices[i], i * 3, vertices, colours, SlColourStatic<SlColourRGBA>::GREEN.m_packed,
+		GenerateTriangle(positions[i], indices[i], i * 3, vertices, colours, SlColourStatic<SlColourRGBA>::GREEN.m_packed,
 			ms_fDebugTriLength, ms_fDebugTriWidth);
 	}
-	if (g_NovicePilotsAid_DebugDrawer != 0)
+	if (SlCoreDebugRenderer::ms_renderer != 0)
 	{
-		g_NovicePilotsAid_DebugDrawer->DrawTriangles(vertices, colours, ms_uNumDebugMarkers * 3);
+		SlCoreDebugRenderer::ms_renderer->DrawTriangles(vertices, colours, ms_uNumDebugMarkers * 3);
 	}
 }
 
@@ -680,7 +682,7 @@ NovicePilotsAid::NovicePilotsAid() : m_pRacer(0), m_requested(0)
 void NovicePilotsAid::UpdateMarkers()
 {
 	if (m_pRacer->ForcesNoviceMarkers() != 0 ||
-		(m_pRacer->m_pUser != 0 && m_pRacer->m_pUser->m_controlOptions.m_flightAssist != 0 && g_GameConfig.m_difficulty <= 1) ||
+		(m_pRacer->m_pUser != 0 && m_pRacer->m_pUser->m_controlOptions.m_flightAssist != 0 && GameManager::m_GameConfig.m_difficulty <= 1) ||
 		ms_bForceEnable != 0 || m_requested != 0 || ms_bForceEnableLine != 0)
 	{
 		const Racer* const owner = m_pRacer;
@@ -764,7 +766,7 @@ void NovicePilotsAid::Update(float& pitchInput, float& rollInput)
 	}
 	const ::User* const user = m_pRacer->m_pUser;
 	const bool aiding = m_pRacer->ForcesNoviceMarkers() != 0
-		|| (user != 0 && user->m_controlOptions.m_flightAssist != 0 && g_GameConfig.m_difficulty <= 1)
+		|| (user != 0 && user->m_controlOptions.m_flightAssist != 0 && GameManager::m_GameConfig.m_difficulty <= 1)
 		|| ms_bForceEnable != 0;
 	if (aiding)
 	{
@@ -790,7 +792,7 @@ void NovicePilotsAid::Update(float& pitchInput, float& rollInput)
 		SlVector4 sideLocal;
 		SlVector4 toPilot;
 		float fraction;
-		ProjectOntoSegment(direction, position, from->m_position, closest, sideLocal, toPilot, fraction);
+		CalculateClosestPos(direction, position, from->m_position, closest, sideLocal, toPilot, fraction);
 		const SlVec fromSide(from->m_side);
 		const SlVec side = (SlVec(to->m_side) - fromSide) * SlVec::Splat(fraction) + fromSide;
 		const SlVec up = Cross3(side, SlVec(direction));

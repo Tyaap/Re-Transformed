@@ -6,7 +6,7 @@
 
 class SeWindowNode;
 
-struct SeFSAAParams
+struct SeFSAAParameters
 {
 	SeWindowNode* m_pWindow; // +0x00 the active window when rendered
 	unsigned int m_sampleQuality; // +0x04
@@ -15,5 +15,5 @@ struct SeFSAAParams
 	unsigned int m_fSAAModel; // +0x10 attribute FSAA_Model
 	int m_enabled; // +0x14 0 once removed from the graph
 
-	SeFSAAParams();
+	SeFSAAParameters();
 };

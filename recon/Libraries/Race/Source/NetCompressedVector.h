@@ -12,7 +12,7 @@ public:
 	virtual ~NetCompressedVector(); // 0x00845EC0
 
 	void Initialise();  // 0x00845D70
-	void Setup(float, float, unsigned int, float, float, unsigned int, float, float, unsigned int);  // 0x00845D80
+	void SetConstraints(float, float, unsigned int, float, float, unsigned int, float, float, unsigned int);  // 0x00845D80
 	void Write(SumoNet::NetOutPacket&) const;  // 0x00845DD0
 	void Read(SumoNet::NetInPacket&);  // 0x00845E20
 	int GetBitSize() const;  // 0x00845E70

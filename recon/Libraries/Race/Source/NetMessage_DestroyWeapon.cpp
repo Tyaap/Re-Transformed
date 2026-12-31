@@ -48,7 +48,7 @@ void NetMessage_DestroyWeapon::Read(SumoNet::NetInPacket& packet)
 	}
 }
 
-Racer* NetMessage_DestroyWeapon::GetRacer() const
+Racer* NetMessage_DestroyWeapon::GetDestroyer() const
 {
 	return m_pRacer;
 }

@@ -93,17 +93,17 @@ namespace
 	}
 }
 
-unsigned int g_CarSkidMarks_MaterialFaded = SlStringIdHash<79>::Calc("materials/genericfx/tyretrack_lambertdn_01.dae:tyretrack_lambertdn_01.material", kFnvOffsetBasis);  // 0x00C4EA04
-unsigned int g_CarSkidMarks_MaterialSolid = SlStringIdHash<75>::Calc("materials/genericfx/tyretrack_blinndn_01.dae:tyretrack_blinndn_01.material", kFnvOffsetBasis);  // 0x00C4EA08
+unsigned int k_LAMBERT_MATERIAL = SlStringIdHash<79>::Calc("materials/genericfx/tyretrack_lambertdn_01.dae:tyretrack_lambertdn_01.material", kFnvOffsetBasis);  // 0x00C4EA04
+unsigned int k_BLINN_MATERIAL = SlStringIdHash<75>::Calc("materials/genericfx/tyretrack_blinndn_01.dae:tyretrack_blinndn_01.material", kFnvOffsetBasis);  // 0x00C4EA08
 // the diffuse and normal textures of the four skid mark materials (the names are guesses)
-unsigned int g_CarSkidMarks_Diffuse0 = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_diff.tga.texture", kFnvOffsetBasis);  // 0x00C4EA0C
-unsigned int g_CarSkidMarks_Normal0 = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_norm.tga.texture", kFnvOffsetBasis);  // 0x00C4EA10
-unsigned int g_CarSkidMarks_Diffuse3 = SlStringIdHash<72>::Calc("assets/default/genericfx/sourceimages/tyretrackssand_a_diff.tga.texture", kFnvOffsetBasis);  // 0x00C4EA14
-unsigned int g_CarSkidMarks_Normal3 = SlStringIdHash<72>::Calc("assets/default/genericfx/sourceimages/tyretrackssand_a_norm.tga.texture", kFnvOffsetBasis);  // 0x00C4EA18
-unsigned int g_CarSkidMarks_Diffuse2 = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_diff.tga.texture", kFnvOffsetBasis);  // 0x00C4EA1C
-unsigned int g_CarSkidMarks_Normal2 = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_norm.tga.texture", kFnvOffsetBasis);  // 0x00C4EA20
-unsigned int g_CarSkidMarks_Diffuse1 = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_diff.tga.texture", kFnvOffsetBasis);  // 0x00C4EA24
-unsigned int g_CarSkidMarks_Normal1 = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_norm.tga.texture", kFnvOffsetBasis);  // 0x00C4EA28
+unsigned int k_TARMAC_DIFF_TEXTURE = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_diff.tga.texture", kFnvOffsetBasis);  // 0x00C4EA0C
+unsigned int k_TARMAC_NORM_TEXTURE = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_norm.tga.texture", kFnvOffsetBasis);  // 0x00C4EA10
+unsigned int k_SAND_DIFF_TEXTURE = SlStringIdHash<72>::Calc("assets/default/genericfx/sourceimages/tyretrackssand_a_diff.tga.texture", kFnvOffsetBasis);  // 0x00C4EA14
+unsigned int k_SAND_NORM_TEXTURE = SlStringIdHash<72>::Calc("assets/default/genericfx/sourceimages/tyretrackssand_a_norm.tga.texture", kFnvOffsetBasis);  // 0x00C4EA18
+unsigned int k_SNOW_DIFF_TEXTURE = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_diff.tga.texture", kFnvOffsetBasis);  // 0x00C4EA1C
+unsigned int k_SNOW_NORM_TEXTURE = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_norm.tga.texture", kFnvOffsetBasis);  // 0x00C4EA20
+unsigned int k_GRASS_DIFF_TEXTURE = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_diff.tga.texture", kFnvOffsetBasis);  // 0x00C4EA24
+unsigned int k_GRASS_NORM_TEXTURE = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_norm.tga.texture", kFnvOffsetBasis);  // 0x00C4EA28
 
 // The marks: 150 segments (one per tyre slot, the interfaces, 0x1C bytes each: "continuing",
 // the segment, the marks). Each segment keeps its newest vertex (0x2C
@@ -379,11 +379,11 @@ int CarSkidMarks::OnReset()
 
 void CarSkidMarks::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
+	if ((GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
 	{
 		return;
 	}
-	m_sceneTask->m_matrix = g_SlMatrix4_Identity;
+	m_sceneTask->m_matrix = sSlMatrix4Identity;
 	m_sceneTask->UpdateCullSphere();
 	m_sceneTask->m_boundingSphere = SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 10000.0f);
 	m_sceneTask->UpdateCullSphere();
@@ -394,7 +394,7 @@ void CarSkidMarks::OnAddToSceneManagerTask(SlRenderContext&, void*)
 // the scene entity taken out of the scene
 void CarSkidMarks::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
+	if ((GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		return;
 	}
@@ -478,7 +478,7 @@ void CarSkidMarks::RefreshVertexStream(SlRenderContext& context, CarSkidMarkDelt
 		if (first <= lastIndex)
 		{
 			SlVertexStream* const stream = m_streams[m_currentStream].Get();
-			SlVertexStreamLockResult lock;
+			SlVertexLock lock;
 			lock.stride = stream->m_stride;
 			stream->m_platform.Lock(context, (segment * kMaxSegmentVertices + first) * 2 * kStreamVertexSize,
 				((lastIndex - first) + 1) * 2 * kStreamVertexSize, &lock);
@@ -688,7 +688,7 @@ SE_RTTI* SeInstanceNode::GetSE_RTTIPtr() const
 
 void CarSkidMarks::OnRemovedFromGraph()
 {
-	if (!(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
+	if (!(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 	{
 		SlRenderer::AddRenderTask(this, &CarSkidMarks::OnRemoveFromSceneManagerTask, 0, 0);
 	}
@@ -696,7 +696,7 @@ void CarSkidMarks::OnRemovedFromGraph()
 
 void CarSkidMarks::OnAddedToGraph()
 {
-	if (!(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
+	if (!(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 	{
 		SeGraphNode::OnAddedToGraph();
 		SlRenderer::AddRenderTask(this, &CarSkidMarks::OnAddToSceneManagerTask, 0, 0);
@@ -742,7 +742,7 @@ CarSkidMarks::CarSkidMarks(bool)
 	memset(info, 0, kNumSegments * sizeof(unsigned int));
 	for (unsigned int i = 0; i < 5; ++i)
 	{
-		SkidMaterialSlot& slot = m_materials[i];
+		SkidMaterial& slot = m_materials[i];
 		slot.m_material.Reset();
 		slot.m_decay = 0xFFFFFFFF;
 		slot.m_colourBuffer = -1;
@@ -829,13 +829,13 @@ void CarSkidMarks::CreateVertexDeclaration(SlRenderContext& context)
 		return;
 	}
 	m_declaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = m_declaration->SetNumElements(context, 5);
+	SlVertexAttribute* const elements = m_declaration->Open(context, 5);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
 	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);
 	elements[2].Set(0, 16, SlVertexElementType_Half, 4, SlVertexElementUsage_Normal);
 	elements[3].Set(0, 24, SlVertexElementType_Half, 4, SlVertexElementUsage_Tangent);
 	elements[4].Set(0, 32, SlVertexElementType_Half, 2, SlVertexElementUsage_TexCoord);
-	m_declaration->Create(context);
+	m_declaration->Close(context);
 }
 
 // the two vertex streams (128 vertices (kVerticesPerSegment) of 0x24 bytes per segment) and their primitives (triangle
@@ -886,7 +886,7 @@ void CarSkidMarks::CreateIndexBuffer(SlRenderContext& context)
 	params.dynamic = 0;
 	m_indices = SlIndexStream_Create();
 	m_indices.Get()->Create(context, &params);
-	SlIndexStreamLockResult lock;
+	SlIndexLock lock;
 	lock.indexSize = m_indices->m_indexSize;
 	m_indices->m_platform.Lock(context, 0, 0, &lock);
 	unsigned short* const data = static_cast<unsigned short*>(lock.data);
@@ -903,13 +903,13 @@ void CarSkidMarks::CreateIndexBuffer(SlRenderContext& context)
 // constant buffer, first element) is remembered for fading.
 void CarSkidMarks::SetupMaterial(SlRenderContext& context, int index, unsigned int texture0, unsigned int texture1, unsigned int solid)
 {
-	SkidMaterialSlot& slot = m_materials[index];
+	SkidMaterial& slot = m_materials[index];
 	if (slot.m_material.Get() != 0)
 	{
 		return;
 	}
 	slot.m_colourBuffer = -1;
-	const unsigned int materialHash = solid != 0 ? g_CarSkidMarks_MaterialSolid : g_CarSkidMarks_MaterialFaded;
+	const unsigned int materialHash = solid != 0 ? k_BLINN_MATERIAL : k_LAMBERT_MATERIAL;
 	const SlResPtr<SlMaterial2> found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(materialHash, SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	const SlResPtr<SlTexture> first = SlResourceDatabase::FindResourceByHash<SlTexture>(texture0, SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4, 1);
 	const SlResPtr<SlTexture> second = SlResourceDatabase::FindResourceByHash<SlTexture>(texture1, SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4, 1);
@@ -954,10 +954,10 @@ void CarSkidMarks::CreateMaterialsOnLoad(SlRenderContext& context, void*)
 	CreateVertexDeclaration(context);
 	CreateIndexBuffer(context);
 	CreateVertexBuffers(context);
-	SetupMaterial(context, 0, g_CarSkidMarks_Diffuse0, g_CarSkidMarks_Normal0, 0);
-	SetupMaterial(context, 1, g_CarSkidMarks_Diffuse1, g_CarSkidMarks_Normal1, 0);
-	SetupMaterial(context, 2, g_CarSkidMarks_Diffuse2, g_CarSkidMarks_Normal2, 0);
-	SetupMaterial(context, 3, g_CarSkidMarks_Diffuse3, g_CarSkidMarks_Normal3, 0);
+	SetupMaterial(context, 0, k_TARMAC_DIFF_TEXTURE, k_TARMAC_NORM_TEXTURE, 0);
+	SetupMaterial(context, 1, k_GRASS_DIFF_TEXTURE, k_GRASS_NORM_TEXTURE, 0);
+	SetupMaterial(context, 2, k_SNOW_DIFF_TEXTURE, k_SNOW_NORM_TEXTURE, 0);
+	SetupMaterial(context, 3, k_SAND_DIFF_TEXTURE, k_SAND_NORM_TEXTURE, 0);
 	unsigned int ready = m_materials[0].m_material.Get() != 0 ? 1u : 0u;
 	for (int i = 1; i < 4; ++i)
 	{
@@ -1012,11 +1012,11 @@ CarTyreMarkSegment::~CarTyreMarkSegment()
 // faded by its decay (gColourMul = 1 - decay / 256, set when the fade changes).
 void CarSkidMarks::OnSceneManager_Task(SlRenderContext& context, const SlSimdMath::SlMatrix4&, unsigned int pass)
 {
-	if ((g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
+	if ((GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 	{
 		return;
 	}
-	SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
+	SlModelLibrary::SetWorldMatrix(context, sSlMatrix4Identity);
 	const unsigned int* const drawn = m_drawn;
 	unsigned int segment = NextBit(drawn, 0);
 	if (segment >= kNumSegments)
@@ -1057,7 +1057,7 @@ void CarSkidMarks::OnSceneManager_Task(SlRenderContext& context, const SlSimdMat
 	for (; segment < kNumSegments; segment = NextBit(drawn, segment + 1))
 	{
 		const unsigned int info = m_pDrawInfo[segment];
-		SkidMaterialSlot& slot = m_materials[info & 0xFF];
+		SkidMaterial& slot = m_materials[info & 0xFF];
 		SlMaterial2* const material = slot.m_material.Get();
 		const unsigned int decay = (info >> 8) & 0xFF;
 		if (decay != slot.m_decay && slot.m_colourBuffer >= 0)
@@ -1113,7 +1113,7 @@ void CarSkidMarks::OnSceneManager_Task(SlRenderContext& context, const SlSimdMat
 
 void CarSkidMarks::OnActivateRender()
 {
-	if (!(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
+	if (!(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 	{
 		SlRenderer::AddRenderTask(this, &CarSkidMarks::CreateMaterialsOnLoad, 0, 0);
 	}
@@ -1134,13 +1134,13 @@ void CarSkidMarks::OnRender()
 {
 	if (m_ready == 0)
 	{
-		if (m_hasMarks != 0 && !(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
+		if (m_hasMarks != 0 && !(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 		{
 			SlRenderer::QueueFunctionTask(&CarSkidMarks::LateInit, 0, 0);
 		}
 		return;
 	}
-	if ((g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (SeWindowManager::ms_pActiveWindow->m_flags & kWindowFlag_NoMarks) != 0)
+	if ((GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (SeWindowManager::ms_pActiveWindow->m_flags & kWindowFlag_NoMarks) != 0)
 	{
 		return;
 	}

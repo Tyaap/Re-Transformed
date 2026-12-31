@@ -117,7 +117,7 @@ void WeaponSetup_1stPlaceAttack::Serialise(SlXMLAttribute* parent, unsigned int 
 
 // One surface's defaults: the ten mine rows construct themselves, then the bee, fly away and
 // avoid tuning.
-WeaponSetup1stPlaceAttackSurface::WeaponSetup1stPlaceAttackSurface()
+TrackTypeMineSetup::TrackTypeMineSetup()
 {
 	m_fireDelay = 0.25f;
 	m_unknown1E4 = 0.33333334f;

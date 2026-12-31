@@ -11,7 +11,7 @@ public:
 	void Clear();
 	void Append(NavObjectRouteNode::eRouteNodeType, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);
 	void Add(NavObjectRouteNode::eRouteNodeType, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);
-	void GetSteeringTarget(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float, SlSimdMath::SlVector4*) const;
+	void GetPointAtTrackDist(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float, SlSimdMath::SlVector4*) const;
 
 	NavObjectRouteNode* m_pFirst; // +0x0
 	NavObjectRouteNode* m_pLast; // +0x4

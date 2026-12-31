@@ -53,7 +53,7 @@ void BoostStart::OnRevEngine()
 	if (countdown != 0)
 	{
 		const float remaining = countdown->GetTotalTimeRemaining();
-		BoostTypeDataStartLine* const setup = &g_pBoostSystemSetup->m_startLine;
+		BoostTypeDataStartLine* const setup = &GameDatabase::m_boostSetup->m_startLine;
 		if (remaining < setup->m_startTimeThreshold)
 		{
 			return;
@@ -118,7 +118,7 @@ void BoostStart::OnExit()
 	{
 		return;
 	}
-	BoostTypeDataStartLine* const setup = &g_pBoostSystemSetup->m_startLine;
+	BoostTypeDataStartLine* const setup = &GameDatabase::m_boostSetup->m_startLine;
 	if (m_boostLevel <= 0)
 	{
 		return;
@@ -213,7 +213,7 @@ void BoostStart::Update()
 		return;
 	}
 	const float remaining = static_cast<GameState_ShowCountdown*>(RaceHandler::m_pRaceHandler->m_stateMachine->m_pCurrent)->GetTotalTimeRemaining();
-	const BoostTriggerCondition* const windows = g_pBoostSystemSetup->m_startLine.m_triggers;
+	const BoostTriggerCondition* const windows = GameDatabase::m_boostSetup->m_startLine.m_triggers;
 	for (int i = 0; i < kNumStages; ++i)
 	{
 		if (m_stageHit[i] != 0)
@@ -354,7 +354,7 @@ void BoostStart::DetermineAutoBoost()
 						}
 						m_autoMask |= kAuto_StopAfterHit;
 						// the threshold of window stage - 1, widened by 0.05 .. 0.25
-						const BoostTriggerCondition& window = (g_pBoostSystemSetup->m_startLine.m_triggers)[stage - 1];
+						const BoostTriggerCondition& window = (GameDatabase::m_boostSetup->m_startLine.m_triggers)[stage - 1];
 						m_autoSlack = RandGame.genrand_f32(static_cast<float>(window.m_triggerThreshold + static_cast<double>(kAutoSlackMin)),
 							static_cast<float>(window.m_triggerThreshold + static_cast<double>(kAutoSlackMax)));
 						m_bAutoBoost = autoBoost;

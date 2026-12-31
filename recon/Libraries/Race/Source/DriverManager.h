@@ -10,7 +10,7 @@ class DriverManager
 {
 public:
 	void Update(float);
-	Driver* AddDriver(RacerInfo*, const SlStringT<char>&);  // 0x0075D1D0
+	Driver* CreateDriver(RacerInfo*, const SlStringT<char>&);  // 0x0075D1D0
 	void RemoveDriver(Driver*);
 	DriverManager(World* world);
 	~DriverManager();  // 0x0075D080

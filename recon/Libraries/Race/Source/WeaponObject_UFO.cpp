@@ -174,7 +174,7 @@ void WeaponObject_UFO::Reset()
 	m_pVictim = 0;
 	for (int row = 0; row < 4; ++row)
 	{
-		m_effectMatrix.row[row] = g_SlMatrix4_Identity.row[row];
+		m_effectMatrix.row[row] = sSlMatrix4Identity.row[row];
 	}
 	m_effectTime = 5.0f;
 	m_setupIndex = 0;
@@ -333,7 +333,7 @@ void WeaponObject_UFO::UpdateState_GoToEntrance(float)
 		}
 		m_beamLife = m_pWeapon->m_age;
 	}
-	m_anim.MoveDirectToTarget();
+	m_anim.SetTrackInFront();
 	m_beamTime = 0.0f;
 	if (GetSurfaceSetup() == 0)
 	{

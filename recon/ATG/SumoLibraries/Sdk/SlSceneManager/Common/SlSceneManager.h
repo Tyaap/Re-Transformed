@@ -4,7 +4,7 @@
 #include "SlSceneSortList.h"
 #include "SlResPtr.h"
 #include "SlSceneRef.h"
-#include "SlSceneManagerSettings.h"
+#include "SlSceneManagerInitParams.h"
 #include "SlSceneManager/PcDx9/SlSceneManager_Platform.h"
 
 struct SlEngineAllocatorParams;
@@ -23,8 +23,8 @@ public:
 	unsigned int GetType1LightCount() const;  // 0x00637240 inline (SlSceneManager/Common/SlSceneManager.inl)
 	void AddLight(const SlSceneRef<SlSceneLight>&);  // 0x0062A780
 	void InitRenderThread(SlRenderContext& context, void* data);
-	void SetLights(void*, unsigned int, const SlSceneRef<SlSceneLight>*, unsigned int, const SlSceneRef<SlSceneLight>*);  // 0x0062A690
-	void Init(const SlSceneManagerSettings& settings);  // 0x0062AE60
+	void SetViewLights(void*, unsigned int, const SlSceneRef<SlSceneLight>*, unsigned int, const SlSceneRef<SlSceneLight>*);  // 0x0062A690
+	void Init(const SlSceneManagerInitParams& settings);  // 0x0062AE60
 	~SlSceneManager();  // 0x0062AB20
 	void RemoveLight(const SlSceneRef<SlSceneLight>&);  // 0x0062A800
 	void CountRender(SlRenderContext&, void*);  // 0x0062A410

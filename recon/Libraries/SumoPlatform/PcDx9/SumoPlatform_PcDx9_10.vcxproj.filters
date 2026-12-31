@@ -57,7 +57,7 @@
     <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoFriendList.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoFriendRecord.h">
+    <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoFriend.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoPlatform.h">

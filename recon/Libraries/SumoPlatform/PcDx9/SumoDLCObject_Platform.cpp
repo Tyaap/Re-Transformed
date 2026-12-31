@@ -20,9 +20,9 @@ int SumoDLCObject_Platform::Update(SumoUser*)
 {
 	if (m_bContentChanged != 0)
 	{
-		// NotifyDLCCallbacks clears m_bContentChanged
+		// TriggerDLCCallbacks clears m_bContentChanged
 		const SumoDLCCallbackData event = { kCallbackEvent_ContentChanged };
-		NotifyDLCCallbacks(event);
+		TriggerDLCCallbacks(event);
 	}
 	return kUpdateResult;
 }

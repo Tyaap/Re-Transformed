@@ -21,10 +21,10 @@ public:
 	void SetMetaFileSerialise(unsigned int);
 	~SeGiInstanceCameraVolume();
 	SePtr<SeDefinitionTextureNode> GetTexture(int index) const;
-	void CreateTexturesTask(SlRenderContext&, void*);  // 0x005135E0
-	void ResizeTexturesTask(SlRenderContext&, void*);  // 0x00513F60
-	void UpdateGiShadingTask(SlRenderContext&, void*);  // 0x00514320
-	void UpdateTexturesTask(SlRenderContext&, void*);  // 0x00514720
+	void CreateObjectsTask(SlRenderContext&, void*);  // 0x005135E0
+	void CheckSampleSizes(SlRenderContext&, void*);  // 0x00513F60
+	void UpdateGiParams_Task(SlRenderContext&, void*);  // 0x00514320
+	void UpdateVolume_Task(SlRenderContext&, void*);  // 0x00514720
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00E9CE08
 	int OnCreatedObjectFromFile();  // 0x0052CCC0 (vtable slot 44)

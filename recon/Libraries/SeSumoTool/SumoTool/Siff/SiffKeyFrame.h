@@ -153,7 +153,7 @@ namespace Siff
 		// at m_objectCount; the two floats give the scene's aspect (m_width / m_height)
 		struct SceneDefinition
 		{
-			// m_fitMode (CSceneEntry::FitToScreen): by the design width, by the design height with the border, or
+			// m_fitMode (CSceneEntry::CalculateWidescreenSettings): by the design width, by the design height with the border, or
 			// stretched; the Visible ones clip to the visible part, the others to the whole view (StretchB is
 			// Stretch). Guessed: the names.
 			enum

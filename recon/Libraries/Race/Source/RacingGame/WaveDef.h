@@ -17,9 +17,9 @@ struct OvertakeWaveData
 
 // one step of the wave order (Race_GameTypeOvertake, 32 of them): the wave to spawn, how far
 // ahead it spawns and the time bonus for reaching it (read by lap)
-struct WaveSequenceEntry
+struct WaveInfo
 {
-	WaveSequenceEntry()
+	WaveInfo()
 	{
 		m_bonusTime = 0;
 		m_targetTime = 0;

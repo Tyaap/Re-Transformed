@@ -250,7 +250,7 @@ int SeInstanceParticleSystemNode::OnReset()
 	const int result = SeInstanceTransformNode::OnReset();
 	if (m_pSystem != 0)
 	{
-		SeParticleManager::ms_pSE_RTTI_SINGLETON->ResetSystem(m_pSystem);
+		SeParticleManager::ms_pSE_RTTI_SINGLETON->AddResetSystemTask(m_pSystem);
 	}
 	return result;
 }
@@ -326,7 +326,7 @@ void SeInstanceParticleSystemNode::SetRenderStateBlend(unsigned int mode, SlRend
 
 // The system's flags follow the node's: bit 0 when node bits 0 and 2 are set, bit 1 when node
 // bits 0 and 1 are.
-void SeInstanceParticleSystemNode::SyncSystemFlags()
+void SeInstanceParticleSystemNode::ReflectAttributeChanges()
 {
 	if (m_pSystem == 0)
 	{
@@ -337,7 +337,7 @@ void SeInstanceParticleSystemNode::SyncSystemFlags()
 }
 
 // the node's particle system ticked, when it has one
-void SeInstanceParticleSystemNode::TickContainers()
+void SeInstanceParticleSystemNode::OnSynchronisedUpdate()
 {
 	SlInstanceParticleSystem* const system = m_pSystem;
 	if (system != 0)
@@ -422,7 +422,7 @@ void SeDefinitionParticleSystemNode::OnDelete()
 }
 
 // The node's system instance is made from its definition's system.
-void SeInstanceParticleSystemNode::CreateSystemInstance()
+void SeInstanceParticleSystemNode::CreateLibraryNode()
 {
 	if (m_pSystem != 0 || GetDefinitionPtr() == 0)
 	{
@@ -440,12 +440,12 @@ void SeInstanceParticleSystemNode::CreateSystemInstance()
 int SeInstanceParticleSystemNode::OnPostLoadResolve()
 {
 	const int result = SeInstanceTransformNode::OnPostLoadResolve();
-	CreateSystemInstance();
+	CreateLibraryNode();
 	if (m_pSystem == 0)
 	{
 		return 0;
 	}
-	SyncSystemFlags();
+	ReflectAttributeChanges();
 	return result;
 }
 
@@ -567,7 +567,7 @@ SeOnGameResult SeInstanceParticleSystemNode::OnGameStop(unsigned int type)
 		}
 		if (m_pSystem != 0)
 		{
-			SeParticleManager::ms_pSE_RTTI_SINGLETON->ResetSystem(m_pSystem);
+			SeParticleManager::ms_pSE_RTTI_SINGLETON->AddResetSystemTask(m_pSystem);
 		}
 	}
 	SeOnGameResult result;
@@ -575,35 +575,35 @@ SeOnGameResult SeInstanceParticleSystemNode::OnGameStop(unsigned int type)
 	return result;
 }
 
-void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context, SeWindowNode* window, SlParticleStyle* style, SeParticleStyleRenderParams* renderParams, SlMaterial2* material, unsigned int flags, const SeInstanceParticleSystemNode* node, const SlSimdMath::SlVector4& colourAdd, const SlSimdMath::SlVector4& colourMul)
+void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context, SeWindowNode* window, SlParticleStyle* style, SeParticleStyleUserData* renderParams, SlMaterial2* material, unsigned int flags, const SeInstanceParticleSystemNode* node, const SlSimdMath::SlVector4& colourAdd, const SlSimdMath::SlVector4& colourMul)
 {
 	SeInstanceCameraNode* const camera = window->m_pCamera.Get();
 	if (camera == 0)
 	{
 		return;
 	}
-	static SlSimdMath::SlVector4 s_lastColourMul;  // 0x00BC4020
-	static SlSimdMath::SlVector4 s_lastColourAdd;  // 0x00BC4030
-	static unsigned int s_lastFlags;  // 0x00BC4040
-	static SeParticleStyleRenderParams* s_lastParams;  // 0x00BC4044
-	static SlMaterial2* s_lastMaterial;  // 0x00BC4048
-	static SeInstanceCameraNode* s_lastCamera;  // 0x00BC404C
-	if (camera == s_lastCamera && material == s_lastMaterial && renderParams == s_lastParams)
+	static SlSimdMath::SlVector4 vLastInstanceColourMul;  // 0x00BC4020
+	static SlSimdMath::SlVector4 vLastInstanceColourAdd;  // 0x00BC4030
+	static unsigned int uiLastNumberOfLights;  // 0x00BC4040
+	static SeParticleStyleUserData* pLastStyleUserData;  // 0x00BC4044
+	static SlMaterial2* pLastDefMat;  // 0x00BC4048
+	static SeInstanceCameraNode* pLastCam;  // 0x00BC404C
+	if (camera == pLastCam && material == pLastDefMat && renderParams == pLastStyleUserData)
 	{
-		if (s_lastFlags == flags && _mm_movemask_ps(_mm_cmpeq_ps(SlSimdMath::SlVec(colourAdd).m,
-			SlSimdMath::SlVec(s_lastColourAdd).m)) == 0xF && _mm_movemask_ps(_mm_cmpeq_ps(SlSimdMath::SlVec(colourMul).m,
-			SlSimdMath::SlVec(s_lastColourMul).m)) == 0xF)
+		if (uiLastNumberOfLights == flags && _mm_movemask_ps(_mm_cmpeq_ps(SlSimdMath::SlVec(colourAdd).m,
+			SlSimdMath::SlVec(vLastInstanceColourAdd).m)) == 0xF && _mm_movemask_ps(_mm_cmpeq_ps(SlSimdMath::SlVec(colourMul).m,
+			SlSimdMath::SlVec(vLastInstanceColourMul).m)) == 0xF)
 		{
 			return;
 		}
-		s_lastFlags = flags;
-		s_lastColourAdd = colourAdd;
-		s_lastColourMul = colourMul;
+		uiLastNumberOfLights = flags;
+		vLastInstanceColourAdd = colourAdd;
+		vLastInstanceColourMul = colourMul;
 		SlConstantBuffer* const buffer = material->m_pConstantBuffers[1];
 		ParticleMaterialConstants* const data = buffer != 0 ? reinterpret_cast<ParticleMaterialConstants*>(buffer->Lock(context)) : 0;
 		if (data == 0)  // not in the original: the test, here and below (nothing was written, so nothing is remembered)
 		{
-			s_lastMaterial = 0;
+			pLastDefMat = 0;
 			return;
 		}
 		data->m_colourAdd = SlSimdMath::SlVector4(SlSimdMath::SlVec(renderParams->m_colourAdd) + SlSimdMath::SlVec(colourAdd));
@@ -612,17 +612,17 @@ void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context
 	}
 	else
 	{
-		s_lastFlags = flags;
-		s_lastColourAdd = colourAdd;
-		s_lastColourMul = colourMul;
-		s_lastMaterial = material;
-		s_lastParams = renderParams;
-		s_lastCamera = camera;
+		uiLastNumberOfLights = flags;
+		vLastInstanceColourAdd = colourAdd;
+		vLastInstanceColourMul = colourMul;
+		pLastDefMat = material;
+		pLastStyleUserData = renderParams;
+		pLastCam = camera;
 		SlConstantBuffer* const buffer = material->m_pConstantBuffers[1];
 		ParticleMaterialConstants* const data = buffer != 0 ? reinterpret_cast<ParticleMaterialConstants*>(buffer->Lock(context)) : 0;
 		if (data == 0)
 		{
-			s_lastMaterial = 0;
+			pLastDefMat = 0;
 			return;
 		}
 		const float nearPlane = camera->m_nearPlane;
@@ -917,7 +917,7 @@ void SeInstanceParticleSystemNode::OnRemovedFromGraph()
 // the style's texture and, for the screen materials, the window's depth (mode 2) or colour copy
 // (mode 3) target as the second texture, then the render state: depth test on, depth write as
 // the style says (never for mode 2, always when opaque), the culling, and the blend.
-void SeInstanceParticleSystemNode::SetupParticleDrawInfo(SlRenderContext&, SeWindowNode* window, SeParticleSystemDrawInfo* drawInfo, SeParticleStyleRenderParams* userData)
+void SeInstanceParticleSystemNode::SetupParticleDrawInfo(SlRenderContext&, SeWindowNode* window, SeParticleSystemDrawInfo* drawInfo, SeParticleStyleUserData* userData)
 {
 	if (GetDefinitionPtr() == 0)
 	{
@@ -1116,18 +1116,18 @@ void SeInstanceParticleSystemNode::OnRender()
 	for (unsigned int i = 0; i < count && !done; ++i)
 	{
 		const SlParticleContainer* const container = static_cast<const SlParticleContainer*>(m_pSystem->m_containers.m_ppData[i]);
-		if (container->m_buffers[g_SlParticle_BufferIndex.Get()].m_streams[0] == 0 ||
-			container->m_buffers[g_SlParticle_BufferIndex.Get()].m_count == 0)
+		if (container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()].m_streams[0] == 0 ||
+			container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()].m_count == 0)
 		{
 			continue;
 		}
-		const SlAABB_MinMax& bounds = m_pSystem->m_bounds[g_SlParticle_BufferIndex.Get() ^ 1];
+		const SlAABB_MinMax& bounds = m_pSystem->m_bounds[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1];
 		if (MoveMask(CmpLe(SlVec(bounds.m_min), SlVec(bounds.m_max))) == 0xF)
 		{
 			SeParticleSystemSceneUpdate* const update =
 				SeQueueMemberRenderCommand<SeInstanceParticleSystemNode, SeParticleSystemSceneUpdate>(this, &SeInstanceParticleSystemNode::OnUpdateForSceneManagerTask);
 			update->m_hasBounds = 1;
-			const SlAABB_MinMax& sent = m_pSystem->m_bounds[g_SlParticle_BufferIndex.Get() ^ 1];
+			const SlAABB_MinMax& sent = m_pSystem->m_bounds[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1];
 			update->m_bounds.m_min = sent.m_min;
 			update->m_bounds.m_max = sent.m_max;
 			const SeNodeBase* const definition = GetDefinition();
@@ -1165,7 +1165,7 @@ void SeInstanceParticleSystemNode::OnUpdatedWorldMatrix()
 	SlInstanceParticleSystem* const system = m_pSystem;
 	if (system != 0)
 	{
-		const SlAABB_MinMax& bounds = system->m_bounds[g_SlParticle_BufferIndex.Get() ^ 1];
+		const SlAABB_MinMax& bounds = system->m_bounds[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1];
 		update->m_bounds.m_min = bounds.m_min;
 		update->m_bounds.m_max = bounds.m_max;
 	}
@@ -1191,7 +1191,7 @@ void SeParticleSystem_SendInterpolatedWorld(void* key, const float* world, void*
 	{
 		return;
 	}
-	const SlAABB_MinMax& bounds = system->m_bounds[g_SlParticle_BufferIndex.Get() ^ 1];
+	const SlAABB_MinMax& bounds = system->m_bounds[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1];
 	if (MoveMask(CmpLe(SlVec(bounds.m_min), SlVec(bounds.m_max))) != 0xF)
 	{
 		return;
@@ -1236,7 +1236,7 @@ void SeInstanceParticleSystemNode::ForgetInterpolation(SeInstanceParticleSystemN
 // back. If the buffer's count changed meanwhile everything is given back and it fails. Without
 // streams nothing is written (and it succeeds); otherwise it succeeds when a quad was written.
 int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, SlResPtr<SlPrimitive>& primitive,
-	SlParticleContainer* container, SeParticleStyleRenderParams* renderParams,
+	SlParticleContainer* container, SeParticleStyleUserData* renderParams,
 	SeParticleSystemDrawInfo* drawInfo)
 {
 	using namespace SlSimdMath;
@@ -1247,7 +1247,7 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 	{
 		return 1;
 	}
-	const SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get() ^ 1];
+	const SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1];
 	const unsigned int count = buffer.m_count;
 	const unsigned int vertexCount = count * 4;
 	const unsigned int indexCount = count * 6;
@@ -1280,13 +1280,13 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 	}
 	unsigned int drawn = 0;
 	unsigned int skipped = 0;
-	SlVertexStreamLockResult vertexLock = { vertexStream.Get()->m_stride, 0 };
+	SlVertexLock vertexLock = { vertexStream.Get()->m_stride, 0 };
 	// Not in the original: the frame's first vertices take new memory. The two primitives take turns, which keeps them apart
 	// only while the GPU is less than two frames behind; further behind, it drew this frame's particles with the older
 	// frame's camera and constants (the menu's worlds white for a frame).
 	vertexStream.Get()->m_platform.Lock(context, vertexLock.stride * baseVertex, vertexLock.stride * vertexCount, &vertexLock,
 		baseVertex == 0 && count != 0);
-	SlIndexStreamLockResult indexLock = { indexStream.Get()->m_indexSize, 0 };
+	SlIndexLock indexLock = { indexStream.Get()->m_indexSize, 0 };
 	indexStream.Get()->m_platform.Lock(context, baseIndex * 2, indexCount * 2, &indexLock, baseIndex == 0 && count != 0);
 	const SlParticleStyleParams& style = container->m_pStyle->m_params;
 	int rotated;
@@ -1417,7 +1417,7 @@ void SeInstanceParticleSystemNode::DrawBillboards(SlRenderContext& context, SlPa
 	{
 		return;
 	}
-	SeParticleStyleRenderParams* const renderParams = style->m_pRenderParams;
+	SeParticleStyleUserData* const renderParams = style->m_pRenderParams;
 	if (renderParams == 0)
 	{
 		return;
@@ -1451,7 +1451,7 @@ void SeInstanceParticleSystemNode::DrawBillboards(SlRenderContext& context, SlPa
 	}
 }
 
-void SeInstanceParticleSystemNode::RenderSystem()
+void SeInstanceParticleSystemNode::OnRenderPrepare()
 {
 	SeInstanceParticleSystemNode::OnRender();
 }
@@ -1499,7 +1499,7 @@ void SeInstanceParticleSystemNode::Draw(SlRenderContext& context, unsigned int f
 	for (unsigned int i = 0; i < count; ++i)
 	{
 		SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_pSystem->m_containers.m_ppData[i]);
-		const SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get() ^ 1];
+		const SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1];
 		if (i < m_drawInfos.m_count && buffer.m_count != 0 && buffer.m_streams[0] != 0)
 		{
 			DrawBillboards(context, container, flags, GetDrawInfo(context, i));
@@ -1551,7 +1551,7 @@ void SeInstanceParticleSystemNode::OnSceneManager_Task(SlRenderContext& context,
 	if (GetDefinitionPtr() == 0
 		|| (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) != 0)
 	{
-		matrix = &g_SlMatrix4_Identity;  // the shared identity is a float[16]
+		matrix = &sSlMatrix4Identity;  // the shared identity is a float[16]
 	}
 	SlModelLibrary::SetWorldMatrix(context, *matrix);
 	Draw(context, flags);

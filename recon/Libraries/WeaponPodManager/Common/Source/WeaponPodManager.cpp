@@ -87,11 +87,11 @@ int WeaponPodManager::OnOpen()
 }
 
 // drops every particle system the manager's cloner made (the world's destructor calls this)
-void WeaponPodManager::ClearParticleClones()
+void WeaponPodManager::FlushParticles()
 {
 	if (m_pParticleCloner != 0)
 	{
-		m_pParticleCloner->Clear();
+		m_pParticleCloner->Flush();
 	}
 }
 

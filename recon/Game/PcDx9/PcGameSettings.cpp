@@ -8,7 +8,7 @@
 #include "SlAnimation/Common/SlEngineInitParams.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlRendererInitCommand.h"
-#include "SlSceneManager/Common/SlSceneManagerSettings.h"
+#include "SlSceneManager/Common/SlSceneManagerInitParams.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "Libraries/SumoPlatform/Common/SumoPlatformLanguage.h"
@@ -304,7 +304,7 @@ namespace
 
 void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitParams& display,
 	SlAnimManagerInitParams& animation, SlResourceDatabaseInitParams& resources,
-	SlEngineAllocatorParams& allocators, SlSceneManagerSettings& scene)
+	SlEngineAllocatorParams& allocators, SlSceneManagerInitParams& scene)
 {
 	Settings().Load();
 	switch (Settings().m_language)
@@ -435,7 +435,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	display.m_window = SeApp::ms_pSingleton->m_platform.GetWindow();
 	display.m_presentInterval = 2;
 	animation.m_pAllocator = &g_SeSceneGraphCacheHeapAllocator;
-	animation.m_pAllocator0C = &g_SeSceneGraphCacheHeapAllocator;
+	animation.m_pCacheAllocator = &g_SeSceneGraphCacheHeapAllocator;
 	resources.m_pCpuAllocator = &g_SeSceneGraphCacheHeapAllocator;
 	resources.m_pGpuAllocator = &g_SeSceneGraphCacheHeapAllocator;
 	resources.m_entryTableSize = 16384;

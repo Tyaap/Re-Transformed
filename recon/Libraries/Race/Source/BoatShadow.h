@@ -32,6 +32,8 @@ class SlRenderContext;
 class SlSceneSortList;
 
 // The shadow quad's resources (0x50 bytes, 16-byte aligned, from the render allocator).
+struct BoatShadowUpdateParams;
+
 class BoatShadowRenderable : public SlResourceHeader
 {
 public:
@@ -48,7 +50,7 @@ public:
 	// the streams, this shadow's material instance and the model's albedo texture
 	void Create(SlRenderContext& context, const SlResPtr<SlModel>& model);  // 0x008A4B10
 	// switches to the other stream and fills it from the four corners
-	void UpdateVertices(SlRenderContext& context, const SlSimdMath::SlVector4* corners);  // 0x008A37B0
+	void Update(SlRenderContext& context, const BoatShadowUpdateParams* params);  // 0x008A37B0
 	void Render(SlRenderContext& context, unsigned int);  // 0x008A3890
 
 	SlAABB_CE m_bounds; // +0x10 what the entity's sphere is made from
@@ -56,6 +58,8 @@ public:
 	int m_buffer; // +0x34 the stream in use
 	SlResPtr<SlMaterial2> m_material; // +0x38
 	SlResPtr<SlVertexStream> m_streams[2]; // +0x3C
+	static int sm_refCountStatic;  // 0x00C54F10
+	static SlResPtr<SlMaterial2> sm_pMaterial;  // 0x00C54F5C
 	// not in the original (render thread): the quad drawn at the frame's time. The last update's corners and how far
 	// each moved (and its strength changed) since the update before (zero after a gap or a jump), the last update's
 	// tick (SeTickRate::g_simTick), and how far on the stream in use holds the corners
@@ -121,9 +125,9 @@ public:
 
 // What Update tells the render thread: the corners (their w is the shadow's strength there) and
 // the sphere around them.
-__declspec(align(16)) struct BoatShadowUpdate
+__declspec(align(16)) struct BoatShadowUpdateParams
 {
-	BoatShadowUpdate();
+	BoatShadowUpdateParams();
 
 	SlSimdMath::SlVector4 m_corners[4]; // +0x00
 	SlCullSphere m_sphere; // +0x40

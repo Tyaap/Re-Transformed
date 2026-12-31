@@ -5,10 +5,10 @@
 
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 
-struct WaveSoundParams
+struct WaterNoiseParams
 {
 	// the manager's constructor builds its two.
-	WaveSoundParams() : m_playWave(0), m_rtpcUnset(0), m_rtpcHeight(0), m_rtpcVolume(0), m_playSplash(0)
+	WaterNoiseParams() : m_playWave(0), m_rtpcUnset(0), m_rtpcHeight(0), m_rtpcVolume(0), m_playSplash(0)
 	{
 		m_playSplash = SlAudio_Wwise::GetIDFromString("Play_MonkeySplash");
 		m_playWave = SlAudio_Wwise::GetIDFromString("Play_TidalWave");

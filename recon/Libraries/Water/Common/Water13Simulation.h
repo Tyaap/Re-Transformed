@@ -22,12 +22,12 @@ class Water13Simulation : public SlResourceHeader
 {
 public:
 	void UpdateFloater(WaterFloaterData&, SlSimdMath::SlVector4&);  // 0x00464270
-	void BlendToWaves(const Water13SurfaceWaves::Definition& waves, float time);  // 0x004644B0
+	void SetSurfaceWaves(const Water13SurfaceWaves::Definition& waves, float time);  // 0x004644B0
 	void SetWorldMatrix(const SlSimdMath::SlMatrix4&);  // 0x0045B2E0
 	int CheckVersion() const;  // 0x004641C0
 	static unsigned int Register(void*, unsigned int, void*, unsigned int, void*);  // 0x00464200
 	static unsigned int UnRegister(void*, unsigned int, void*, unsigned int, void*);  // 0x00464220
-	void SetProperties(Water13SimulationProperties*);  // 0x00464240
+	void SetSimulationProperties(Water13SimulationProperties*);  // 0x00464240
 	Water13Renderable* GetRenderable() const;  // 0x00464260
 	void Splash(const SlSimdMath::SlVector4&, Water13Visitors::SimulationCoordinateQuadVisitor&, const Water13CircularSplash::Definition&);  // 0x00464340
 	void Splash(Water13Visitors::SimulationCoordinateQuadVisitor&, const Water13TidalWave::Definition&);  // 0x00464400

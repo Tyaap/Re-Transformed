@@ -2,13 +2,31 @@
 #include "SlSingleTouchTracker.h"
 #include "SlTouchPadTypes.h"
 
+// How a pad maps onto a screen area: the pad's source rectangle, the part of it that is active, and the area itself.
+// Guessed: the member names.
+struct SlTouchPadXFormConfig
+{
+	float m_sourceLeft; // +0x00
+	float m_sourceTop; // +0x04
+	float m_sourceRight; // +0x08
+	float m_sourceBottom; // +0x0C
+	float m_activeLeft; // +0x10
+	float m_activeTop; // +0x14
+	float m_activeRight; // +0x18
+	float m_activeBottom; // +0x1C
+	float m_left; // +0x20
+	float m_top; // +0x24
+	float m_right; // +0x28
+	float m_bottom; // +0x2C
+};
+
 class SlTouchPad
 {
 public:
 	virtual ~SlTouchPad() {} // 0x00612AF0
 	virtual void SetPowered(unsigned int, unsigned int); // 0x0079C370
 	virtual void SetTransform(float, float, float, float, unsigned int); // 0x00613F60
-	virtual void FillInXFormConfig(float*) const {} // 0x0068CB30
+	virtual void FillInXFormConfig(SlTouchPadXFormConfig&) const {} // 0x0068CB30
 	virtual const SlTouch* GetTouch(unsigned int, int) const = 0;
 	virtual void ClearAllTouches(int); // 0x006139C0
 	virtual void ClearTouch(short, int); // 0x00613A60
@@ -19,9 +37,9 @@ public:
 	int GetDragRange(int index) const;  // 0x00618900 inline (SlInput/Common/SlTouchPad.inl)
 
 	void Transform(float*, float, float);  // 0x006138F0
-	void ProcessState();  // 0x006139A0
+	void Update();  // 0x006139A0
 	int OutDragRange(float, float) const;  // 0x00613BA0
-	void SetTransformHelper(const float*, unsigned int);  // 0x00613C20
+	void SetTransformHelper(const SlTouchPadXFormConfig&, unsigned int);  // 0x00613C20
 	SlTouchPad();  // 0x00613FD0
 
 	SlSingleTouchTracker m_tracker; // +0x4
@@ -51,7 +69,7 @@ public:
 class SlMouseTouchPad : public SlTouchPad
 {
 public:
-	virtual void FillInXFormConfig(float*) const override; // 0x00619B40
+	virtual void FillInXFormConfig(SlTouchPadXFormConfig&) const override; // 0x00619B40
 	virtual const SlTouch* GetTouch(unsigned int, int) const override; // 0x00619ED0
 	virtual void ClearAllTouches(int) override; // 0x00619F10
 	virtual void ClearTouch(short, int) override; // 0x00619F70

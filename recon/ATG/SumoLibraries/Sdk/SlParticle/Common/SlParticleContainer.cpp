@@ -98,7 +98,7 @@ void SlParticleContainer::DeleteBuffers()
 // pending; whether it could be
 int SlParticleContainer::Tick()
 {
-	const LONG current = g_SlParticle_BufferIndex.Get();
+	const LONG current = SlParticle::ms_ContainerWriteBuffer.Get();
 	int result = 1;
 	if (m_buffers[current ^ 1].m_streams[0] != 0)
 	{

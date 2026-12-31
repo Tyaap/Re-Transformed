@@ -33,7 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 
-int g_Driver_InstanceCounter;  // 0x00C49AC8
+int g_DriverNodeCount;  // 0x00C49AC8
 
 // drops the animator node and the bone
 HeadTrackingProcNode::~HeadTrackingProcNode()
@@ -87,12 +87,12 @@ void HeadTrackingProcNode::SetActive(bool active)
 	m_active = active;
 }
 
-void HeadTrackingProcNode::SetHasTarget()
+void HeadTrackingProcNode::SetNewTarget()
 {
 	m_hasTarget = 1;
 }
 
-bool HeadTrackingProcNode::IsTargetInView(const SlSimdMath::SlVector4& target)
+bool HeadTrackingProcNode::IsTargetInRange(const SlSimdMath::SlVector4& target)
 {
 	const SlSimdMath::SlVector4 local = SlSimdMath::TransformPoint(SlSimdMath::SlVec(target), m_localSpace);
 	const float x = local.X();
@@ -384,7 +384,7 @@ inline void HeadTrackingProcNode::Init(SePtr<SeInstanceTransformNode>, SePtr<SeI
 	m_animatorNode = animator;
 	if (m_animatorNode.Get() != 0)
 	{
-		m_boneIndex = m_animatorNode->GetBoneIndex(bone);
+		m_boneIndex = m_animatorNode->GetJointIndexFromName(bone);
 	}
 }
 
@@ -427,14 +427,14 @@ void Driver::InitHeadTracking(const char* bone)
 		{
 			continue;
 		}
-		const SePtr<SeGraphNode> animator(slot->m_model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
+		const SePtr<SeGraphNode> animator(slot->m_model->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
 		if (animator.Get() == 0)
 		{
 			continue;
 		}
 		// the bone's node is looked for under the model, not under the animator
 		SePtr<SeInstanceTransformNode> head;
-		const SePtr<SeGraphNode> node(slot->m_model->FindNodeByName(bone).Get());
+		const SePtr<SeGraphNode> node(slot->m_model->FindFirstDecendantByPartialName(bone).Get());
 		if (node.Get() != 0 && node->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
 		{
 			head = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(node.Get()));
@@ -494,12 +494,12 @@ void Driver::CreateDriverModel(eVehicleTypes type, SlStringT<char>& path, const 
 			{
 				continue;
 			}
-			const int number = g_Driver_InstanceCounter++;
+			const int number = g_DriverNodeCount++;
 			const char* fileName = m_pFile->GetName();
 			char instanceName[64];
 			sprintf_s(instanceName, sizeof(instanceName), "%s%X", fileName, number);
 			node = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(definition->Instance(instanceName, 0, 1).Get()));
-			const SePtr<SeGraphNode> skeleton(node->FindNodeByName(skeletonName).Get());
+			const SePtr<SeGraphNode> skeleton(node->FindFirstDecendantByPartialName(skeletonName).Get());
 			if (skeleton.Get() != 0)
 			{
 				skeleton->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);

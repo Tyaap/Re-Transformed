@@ -187,7 +187,7 @@ void Race_GameTypeBarriers::Adjustdifficulty()
 
 // the first free barrier of the 200 is taken; 0
 // when all are in use.
-void* Race_GameTypeBarriers::AllocBarrier()
+void* Race_GameTypeBarriers::FindFreeBarrierObject()
 {
 	for (unsigned int i = 0; i < kNumBarriers; ++i)
 	{
@@ -257,7 +257,7 @@ void Race_GameTypeBarriers::Init()
 	{
 		PoolObjectEntry& object = m_objects[i];
 		object.m_pEffectNode = static_cast<SeInstanceTransformNode*>(0);
-		object.m_node218 = static_cast<TriggerPhantomInstanceNode*>(0);
+		object.m_pTriggerNode = static_cast<TriggerPhantomInstanceNode*>(0);
 		object.m_state = PoolObjectState_None;
 	}
 	m_counters = 0;
@@ -290,7 +290,7 @@ bool Race_GameTypeBarriers::CreateBarrierObjects()
 		{
 			SePtr<SeInstanceNode> instance(phantomDefinition->Instance(0, static_cast<SeInstanceNode*>(object.m_pEffectNode.Get()), 0));
 			const SePtr<TriggerPhantomInstanceNode> held(static_cast<TriggerPhantomInstanceNode*>(instance.Get()));
-			object.m_node218 = held;
+			object.m_pTriggerNode = held;
 		}
 		object.m_state = PoolObjectState_Free;
 	}
@@ -581,13 +581,13 @@ void Race_GameTypeBarriers::InstanceBarrier(SlSimdMath::SlVector4& position, SlS
 	const SlSimdMath::SlMatrix4A track = GetTrackIntersect(position, side, up, direction);
 	SlSimdMath::SlMatrix4 matrix;
 	SlSimdMath::MultiplyStored(scale, track.AsMatrix4()).Store(matrix);
-	PoolObjectEntry* const object = static_cast<PoolObjectEntry*>(AllocBarrier());
+	PoolObjectEntry* const object = static_cast<PoolObjectEntry*>(FindFreeBarrierObject());
 	if (object != 0)
 	{
 		m_gates[index].m_pNode = object->m_pEffectNode;
 		m_gates[index].SetObjectMatrix(matrix);
 		m_gates[index].m_inUse = 1;
-		m_gates[index].AddCollisionNode(static_cast<SeInstanceTransformNode*>(object->m_node218.Get()), m_counters,
+		m_gates[index].AddCollisionNode(static_cast<SeInstanceTransformNode*>(object->m_pTriggerNode.Get()), m_counters,
 			SlStringIdHash<24>::Calc("Barriers_Collision_Gate", kFnvOffsetBasis), HASH_TargetSmash, 0);
 		SeNodeBase* const node = m_gates[index].m_pNode.Get();
 		node->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);

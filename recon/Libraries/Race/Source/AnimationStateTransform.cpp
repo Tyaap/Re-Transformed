@@ -18,9 +18,9 @@ namespace
 	const int kNoAnim = -1;
 }
 
-int g_transformAnimTableSpecialCount = 6;  // 0x00BAC16C
-int g_transformAnimTableCount = 6;  // 0x00BAC22C
-TransformAnimEntry g_transformAnimTable[6] = {
+int gsNumViewerAnims = 6;  // 0x00BAC16C
+int gsNumAnims = 6;  // 0x00BAC22C
+TransformAnimEntry transform_anims[6] = {
 	{ 0, 1, HASH_Anim_Transform_Car_Plane },
 	{ 0, 2, HASH_Anim_Transform_Car_Boat },
 	{ 1, 0, HASH_Anim_Transform_Plane_Car },
@@ -28,7 +28,7 @@ TransformAnimEntry g_transformAnimTable[6] = {
 	{ 2, 1, HASH_Anim_Transform_Boat_Plane },
 	{ 2, 0, HASH_Anim_Transform_Boat_Car }
 };  // 0x00BAC298, used for every other event
-TransformAnimEntry g_transformAnimTableSpecial[6] = {
+TransformAnimEntry viewer_transform_anims[6] = {
 	{ 0, 1, HASH_Anim_Transform_Car_Plane },
 	{ 0, 2, HASH_Anim_Transform_Car_Boat },
 	{ 1, 0, HASH_Anim_Transform_Plane_Car },
@@ -50,28 +50,28 @@ int AnimationStateTransform::SelectAnimToPlay()
 		return kNoAnim;
 	}
 
-	int count = g_transformAnimTableCount;
+	int count = gsNumAnims;
 	if (GameConfig_IsApprovalsViewerEvent())
 	{
-		count = g_transformAnimTableSpecialCount;
+		count = gsNumViewerAnims;
 	}
 
 	for (int i = 0; i < count; i++)
 	{
 		if (GameConfig_IsApprovalsViewerEvent())
 		{
-			if (g_transformAnimTableSpecial[i].keyA == params->m_current.m_previousVehicle &&
-				g_transformAnimTableSpecial[i].keyB == params->m_current.m_nextVehicle)
+			if (viewer_transform_anims[i].keyA == params->m_current.m_previousVehicle &&
+				viewer_transform_anims[i].keyB == params->m_current.m_nextVehicle)
 			{
-				return g_transformAnimTableSpecial[i].animHash;
+				return viewer_transform_anims[i].animHash;
 			}
 		}
 		else
 		{
-			if (g_transformAnimTable[i].keyA == params->m_previous.m_vehicleType &&
-				g_transformAnimTable[i].keyB == params->m_current.m_vehicleType)
+			if (transform_anims[i].keyA == params->m_previous.m_vehicleType &&
+				transform_anims[i].keyB == params->m_current.m_vehicleType)
 			{
-				return g_transformAnimTable[i].animHash;
+				return transform_anims[i].animHash;
 			}
 		}
 	}

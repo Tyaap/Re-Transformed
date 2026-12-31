@@ -157,9 +157,9 @@ PopUpDialogDef PopupList[83] = {
 	{ Hash("kQUIT_APP"), Hash("HEADER"), 0, Hash("QUIT_HEADER"), Hash("CONFIRM_QUIT"),{ Hash("NO"), Hash("YES"), 0, 0, 0 } }
 };  // 0x00BC7F28
 
-int g_PopUpDialogCount = 83;  // 0x00B66680
-int g_PopUpSceneResourceCount = 2;  // 0x00B66684
-PopUpSceneResource g_PopUpSceneResources[2] =
+int PopUpManager::gs_PopUpListSize = 83;  // 0x00B66680
+int gs_ResourceSize = 2;  // 0x00B66684
+PopUpSceneResource gs_Resources[2] =
 {
 	{ "ui\\frontend\\saveload\\saveload", Hash("SAVELOADTEXT") },
 	{ "ui\\frontend\\saveload\\network", Hash("NETWORKTEXT") }
@@ -187,9 +187,9 @@ void PopUpManager::CloseDialog()
 	}
 }
 
-int PopUpManager::FindDialog(unsigned int id, const void** dialog)
+int PopUpManager::FindPopup(unsigned int id, const void** dialog)
 {
-	for (int i = 0; i < g_PopUpDialogCount; ++i)
+	for (int i = 0; i < gs_PopUpListSize; ++i)
 	{
 		if (PopupList[i].m_id == id)
 		{
@@ -228,7 +228,7 @@ void PopUpManager::TouchMenu_SelectionChanged(unsigned int button)
 		{
 			if (button != static_cast<unsigned int>(m_highlighted))
 			{
-				PopupHelper::StepHighlighter(button, static_cast<unsigned int>(m_highlighted));
+				PopupHelper::PlayHighlighterChange_Touch(button, static_cast<unsigned int>(m_highlighted));
 				m_highlighted = button;
 				m_touchedAgain = 0;
 			}
@@ -308,43 +308,43 @@ void PopUpManager::SetReturnFocus(unsigned int focus)
 	}
 }
 
-void PopUpManager::LoadPopupResources(ResourceList* list)
+void PopUpManager::LoadResources(ResourceList* list)
 {
 	if (list != 0)
 	{
-		for (int i = 0; i < g_PopUpSceneResourceCount; ++i)
+		for (int i = 0; i < gs_ResourceSize; ++i)
 		{
-			const SlStringT<char> name(g_PopUpSceneResources[i].m_resource);
+			const SlStringT<char> name(gs_Resources[i].m_resource);
 			list->AddResource(name, eResourceType_SumoTool, false);
 		}
 	}
 	else
 	{
-		for (int i = 0; i < g_PopUpSceneResourceCount; ++i)
+		for (int i = 0; i < gs_ResourceSize; ++i)
 		{
-			const SlStringT<char> name(g_PopUpSceneResources[i].m_resource);
+			const SlStringT<char> name(gs_Resources[i].m_resource);
 			g_pResourceManager->LoadResource(name, eResourceType_SumoTool, false);
 		}
 	}
 }
 
-int PopUpManager::CreatePopupScenes()
+int PopUpManager::IsLoading()
 {
 	int loading = 0;
-	for (int i = 0; i < g_PopUpSceneResourceCount; ++i)
+	for (int i = 0; i < gs_ResourceSize; ++i)
 	{
-		const SlStringT<char> name(g_PopUpSceneResources[i].m_resource);
+		const SlStringT<char> name(gs_Resources[i].m_resource);
 		loading |= g_pResourceManager->IsLoading(name);
 	}
 	if (loading != 0)
 	{
 		return loading;
 	}
-	for (int i = 0; i < g_PopUpSceneResourceCount; ++i)
+	for (int i = 0; i < gs_ResourceSize; ++i)
 	{
-		if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(g_PopUpSceneResources[i].m_sceneHash))
+		if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(gs_Resources[i].m_sceneHash))
 		{
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(g_PopUpSceneResources[i].m_sceneHash, true, 0);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(gs_Resources[i].m_sceneHash, true, 0);
 		}
 	}
 	return loading;
@@ -402,7 +402,7 @@ void PopUpManager::DisplayDialog()
 // bits 1 / 0 of the channel's word, or the stick past 0.4) move the highlighter, the confirm button
 // presses the highlighted button, and the back button (the two are swapped where the device says so)
 // presses the back button. A pressed button closes and completes the dialog before the callback gets it.
-void PopUpManager::UpdateGamepad()
+void PopUpManager::HandleInput()
 {
 	if (m_current.m_displayed == 0)
 	{
@@ -622,7 +622,7 @@ int PopUpManager::PostOpenRequest(unsigned int id, void (*onClose)(void*, int), 
 	Se_TSortedDataArray<StackDlg>& queue = m_requests;
 	StackDlg request;
 	request.m_displayed = 0;
-	const int found = FindDialog(id, &request.m_pDialogRecord);
+	const int found = FindPopup(id, &request.m_pDialogRecord);
 	if (found != 0 && request.m_dialog->m_textSheet == Hash("WIIUERROR"))
 	{
 		request.m_onClose = onClose;
@@ -720,7 +720,7 @@ void PopUpManager::PostCloseRequest(unsigned int id)
 // The shown dialog back on the queue (no caller found): the pop-up goes off (its scene too when
 // the dialog has no last button), the update step and the shown flag are cleared and the dialog's
 // record is queued again and the queue sorted.
-void PopUpManager::RequeueShownDialog()
+void PopUpManager::SupressCurrent()
 {
 	if (m_current.m_displayed == 0)
 	{
@@ -814,7 +814,7 @@ void PopUpManager::OnUpdate()
 		}
 		if (m_openCounter != 0)
 		{
-			RequeueShownDialog();
+			SupressCurrent();
 			return;
 		}
 		if (m_requests.GetSize() > 0 && m_current.m_dialog->m_priority > m_requests.At(0).m_dialog->m_priority)
@@ -834,14 +834,14 @@ void PopUpManager::OnUpdate()
 		}
 		if (m_inputState == kInputState_Open)
 		{
-			UpdateGamepad();
+			HandleInput();
 			return;
 		}
 		break;
 	}
 }
 
-void PopUpManager::UpdateRenderLists()
+void PopUpManager::SwitchedToViewports()
 {
 	if (RaceHandler::m_pWorld == 0)
 	{
@@ -857,7 +857,7 @@ void PopUpManager::UpdateRenderLists()
 	if (m_current.m_displayed != 0)
 	{
 		m_current.m_defaultButton = renderList;
-		RequeueShownDialog();
+		SupressCurrent();
 	}
 }
 
@@ -870,7 +870,7 @@ void PopUpManager::FlushRequests()
 	if (m_current.m_displayed != 0)
 	{
 		m_current.m_defaultButton = 0;
-		RequeueShownDialog();
+		SupressCurrent();
 	}
 	SlInputDevice* const kept = m_pKeptGamepad;
 	m_pKeptGamepad = 0;

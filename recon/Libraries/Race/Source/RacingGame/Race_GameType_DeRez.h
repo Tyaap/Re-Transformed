@@ -44,8 +44,8 @@ public:
 	virtual void OnNetMessage_RaceModeEvent(int, int, int, int) override; // 0x007A9BC0
 	virtual void ModeUpdate(float) override; // 0x007A2D50
 
-	SeDefinitionNode* FindObjectDefinition(const char*);  // 0x007A2400
-	void SetupMines();  // 0x007A2B60
+	SeDefinitionNode* GetEntityDefinitionForType(const char*);  // 0x007A2400
+	void InitMines();  // 0x007A2B60
 	int SetupTrackObjectsByLap(SePtr<SeInstanceNode>, unsigned int);  // 0x007A24A0
 
 	static void SerialiseModeXmlSheet(SlXMLAttribute*, unsigned int);  // 0x007A12E0

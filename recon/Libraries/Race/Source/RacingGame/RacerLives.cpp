@@ -456,7 +456,7 @@ void RacerLives::UpdateTransform()
 		r3 = r3 + SlVec(x, 0.0f, z, -0.0f);
 
 		SlMatrix4A world;
-		CopyMatrix(world, g_SlMatrix4_Identity);
+		CopyMatrix(world, sSlMatrix4Identity);
 		SlVec(SlVec(world.r3) + SlVec::Splat(m_heartsRise) * SlVec(static_cast<SeInstanceTransformNode*>(m_pRacer->GetNode().Get())->m_local.row[1])).Store(&world.r3.X());
 
 		SeInstanceTransformNode* const heart = static_cast<SeInstanceTransformNode*>(m_hearts[i].Get());

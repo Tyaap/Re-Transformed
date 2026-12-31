@@ -293,8 +293,8 @@ SlScenePSSMTask::SlScenePSSMTask()
 	m_lightLayerMask = 0xFFFFFFFF;
 	m_worldSphere.m_sphere = g_SlVector4_Zero;
 	m_name = "ShadowTask";
-	SlSimdMath::CopyMatrix(m_lightMatrix, g_SlMatrix4_Identity);
-	SlSimdMath::CopyMatrix(m_lightSource, g_SlMatrix4_Identity);
+	SlSimdMath::CopyMatrix(m_lightMatrix, sSlMatrix4Identity);
+	SlSimdMath::CopyMatrix(m_lightSource, sSlMatrix4Identity);
 	m_minModelSize[0] = 0.0f;
 	m_minModelSize[1] = 3.5f;
 	m_minModelSize[2] = 7.0f;
@@ -420,7 +420,7 @@ void SlScenePSSMTask::ThreadProcess(SlRenderContext& context, SlSceneSortList* l
 		for (unsigned int i = 0; i < count; ++i)
 		{
 			const SlSceneModel* const instance = static_cast<const SlSceneModel*>(instances[i]);
-			SlModelWorkInstance& record = m_instances[i];
+			SlModelInstanceData& record = m_instances[i];
 			record.m_matrix.row[0] = instance->m_matrix.row[0];
 			record.m_matrix.row[1] = instance->m_matrix.row[1];
 			record.m_matrix.row[2] = instance->m_matrix.row[2];
@@ -527,7 +527,7 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	sampler.SetMagFilter(SlTextureFilter_Point);
 	sampler.SetMipFilter(SlTextureFilter_Point);
 	sampler.SetDepthCompare(1);
-	SlRenderer_SetSamplerTexture(context, 7, &sampler, &m_shadowTexture);
+	SlRenderer_SetSampler(context, 7, &sampler, &m_shadowTexture);
 	const int kConstantsSlot = 7;
 	context.m_vertexConstantsSet &= ~(1u << kConstantsSlot);
 	context.m_pixelConstantsSet &= ~(1u << kConstantsSlot);
@@ -552,7 +552,7 @@ void SlScenePSSMTask::RangeTestCallback(const SlSimdMath::SlVector4&, float, SlC
 		{
 			if (strstr(sceneModel->GetModel()->m_pName, "entityshadow") != 0)
 			{
-				m_worldSphere.Merge(entity->m_cullSphere);
+				m_worldSphere.Integrate(entity->m_cullSphere);
 				// not in the original: how far towards the light the casters go (UpdateSplits)
 				const SlSimdMath::SlVector4& sphere = entity->m_cullSphere.m_sphere;
 				const SlSimdMath::SlVector4& light = m_lightMatrix.row[2];

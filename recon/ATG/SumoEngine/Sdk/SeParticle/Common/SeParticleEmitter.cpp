@@ -50,8 +50,8 @@ namespace
 // declared extern below. The g_<Class>_RTTI names are descriptive. The member names of the two node
 // classes and of the parameter blocks are the attribute names their OnRegisterAttributes register
 // (SeParticleEmitter_Attributes.cpp); guessed: SePointerArray, SlParticleEmitterSpawnParams /
-// TimingParams as type names, the library functions' names (AddToSystem, RemoveFromSystem, CreateInstance,
-// RegisterParticleStyle, FindAndFixupSpawnEventEmitter, SetPreviousWorld, AddStyleChange,
+// TimingParams as type names, the library functions' names (AddToSystem, RemoveFromOwnerSystem, Instance,
+// RegisterParticleStyle, FindAndFixupSpawnEventEmitter, SetPreviousWorld, AddChangeStyleTask,
 // OnEmitterSystemFound), the k* constants, kApp_ToolMode, the meaning of the instance's members and of the
 // library emitter's flag bits.
 SeManagerBase* SeDefinitionParticleEmitterNode::GetManager() const
@@ -234,7 +234,7 @@ void SeInstanceParticleEmitterNode::OnRemovedFromGraph()
 	SeGraphNode::OnRemovedFromGraph();
 	if (m_pEmitter != 0)
 	{
-		m_pEmitter->RemoveFromSystem();
+		m_pEmitter->RemoveFromOwnerSystem();
 	}
 }
 
@@ -243,8 +243,8 @@ void SeInstanceParticleEmitterNode::OnDelete()
 	g_SeParticleEmitter_Interpolation.Remove(this);
 	if (m_pEmitter != 0)
 	{
-		m_pEmitter->RemoveFromSystem();
-		m_pEmitter->RemoveFromSystem();
+		m_pEmitter->RemoveFromOwnerSystem();
+		m_pEmitter->RemoveFromOwnerSystem();
 		if (m_pEmitter != 0)
 		{
 			SlInstanceParticleEmitter* const emitter = m_pEmitter;
@@ -330,7 +330,7 @@ void SeDefinitionParticleEmitterNode::ReflectAttributeChanges()
 	SeDefinitionParticleStyleNode* const style = m_style;
 	if (style != 0 && m_pEmitter->m_pStyle != style->m_pStyle)
 	{
-		SeParticleManager::ms_pSE_RTTI_SINGLETON->AddStyleChange(m_pSystemNode, this, style->m_pStyle);
+		SeParticleManager::ms_pSE_RTTI_SINGLETON->AddChangeStyleTask(m_pSystemNode, this, style->m_pStyle);
 		if (SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
 		{
 			m_styleName = style->GetName();
@@ -358,7 +358,7 @@ int SeInstanceParticleEmitterNode::FindAndAddToSystem()
 	{
 		if (definition != 0 && definition->m_pEmitter != 0)
 		{
-			SlInstanceParticleEmitter* const emitter = definition->m_pEmitter->CreateInstance(library);
+			SlInstanceParticleEmitter* const emitter = definition->m_pEmitter->Instance(library);
 			m_pEmitter = emitter;
 			added = 1;
 		}
@@ -682,7 +682,7 @@ void SeInstanceParticleEmitterNode::SetParent(const SePtr<SeGraphNode>& parent)
 	}
 	if (m_pEmitter != 0)
 	{
-		m_pEmitter->RemoveFromSystem();
+		m_pEmitter->RemoveFromOwnerSystem();
 	}
 	if (parent.Get() != 0)
 	{

@@ -51,8 +51,8 @@ public:
 	virtual void OnInstance(); // 0x00574F30
 	virtual void OnEventStart() {} // 0x0075B850
 	virtual void OnEventEnd() {} // 0x0075B850
-	virtual void SetStartTime(float); // 0x005748F0
-	virtual void SetDuration(float); // 0x00574910
+	virtual void SetActivationTime(float); // 0x005748F0
+	virtual void SetDurationTime(float); // 0x00574910
 	virtual bool HasStartRecipient() { return true; } // 0x0052CCC0
 	virtual bool HasEndRecipient() { return true; } // 0x0052CCC0
 	virtual void* GetNodePointerA() { return 0; } // 0x0045FC10

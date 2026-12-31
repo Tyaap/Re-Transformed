@@ -59,7 +59,7 @@ namespace HUD
 			m_instances[racer->m_view]->OnLapComplete(*racer);
 			return;
 		}
-		if (static_cast<unsigned int>(kind - MSG_TRANSFORM_BOAT) > 2 || g_HUDInstance_SkipIntro == 0)
+		if (static_cast<unsigned int>(kind - MSG_TRANSFORM_BOAT) > 2 || EnableTransforms == 0)
 		{
 			return;
 		}
@@ -259,7 +259,7 @@ namespace HUD
 		{
 			if (m_instances[i] != 0)
 			{
-				m_instances[i]->KillScene();
+				m_instances[i]->Destroy();
 			}
 		}
 		for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
@@ -333,7 +333,7 @@ namespace HUD
 		{
 			if (m_instances[i] != 0)
 			{
-				m_instances[i]->Destroy(context, data);
+				m_instances[i]->OnDestroyCleanup(context, data);
 				delete m_instances[i];
 				m_instances[i] = 0;
 			}

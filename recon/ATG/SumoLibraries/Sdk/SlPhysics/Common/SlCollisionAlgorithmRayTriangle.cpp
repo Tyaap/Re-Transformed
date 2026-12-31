@@ -27,7 +27,7 @@ void SlRayCastTriangle::ProcessTriangle(const SlCollTriangleData& triangle)
 	(SlVec(vertices[1]) - SlVec(vertices[0])).Store(edge1);
 	(SlVec(vertices[2]) - SlVec(vertices[0])).Store(edge2);
 	float fraction = 1.0e6f;
-	if (!SlRayIntersectTriangle(fraction, m_localStart, edge1, vertices[0], edge2, m_localDirection))
+	if (!SlRayCastTriangle_SegmentTriangleIntersection(fraction, m_localStart, edge1, vertices[0], edge2, m_localDirection))
 	{
 		return;
 	}

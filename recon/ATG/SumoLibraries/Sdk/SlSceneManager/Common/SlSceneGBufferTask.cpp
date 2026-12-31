@@ -1,7 +1,7 @@
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlSceneGBufferTask.h"
 #include "SlRender/Common/SlTexture.h"
-#include "SlModelWorkInstance.h"
+#include "SlModelInstanceData.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlResPtr.h"
 #include "SlMotionVectors.h"
@@ -48,12 +48,12 @@ namespace
 	const unsigned int kInstanceRecordSize = 272;
 
 	// what a model's instance is drawn with
-	static_assert(sizeof(SlModelWorkInstance) == kInstanceRecordSize, "layout of SlModelWorkInstance");
+	static_assert(sizeof(SlModelInstanceData) == kInstanceRecordSize, "layout of SlModelInstanceData");
 }
 
 // The colour planes of the targets the clear asks for (four bits each) cleared to a colour by
 // drawing the clear material over them (the depth too when there is a fourth buffer).
-void SlSceneGBufferTask::ClearTargets(SlRenderContext& context, const float* colour, unsigned int targets)
+void SlSceneGBufferTask::ClearGBuffer(SlRenderContext& context, const float* colour, unsigned int targets)
 {
 	// the clear colour as the shader takes it (blue, green, red, alpha)
 	const float clear[4] = { colour[2], colour[1], colour[0], colour[3] };
@@ -87,7 +87,7 @@ void SlSceneGBufferTask::ClearTargets(SlRenderContext& context, const float* col
 
 // The first three buffers and all the task's targets given up, when the window lets go of its deferred
 // targets.
-void SlSceneGBufferTask::ReleaseTargets()
+void SlSceneGBufferTask::ReleaseRenderTargetsForResize()
 {
 	m_buffer0 = m_buffer1 = m_buffer2 = TexturePtr();
 	m_renderTarget.m_colour[0].m_texture = TexturePtr();
@@ -132,7 +132,7 @@ void SlSceneGBufferTask::Process(SlRenderContext& context, SlSceneManager* manag
 	SlRenderTargetClear clear = m_clear;
 	clear.m_flags &= ~kClear_ColourMask;
 	SlRenderer_Platform::ClearRenderTarget(context, clear);
-	ClearTargets(context, &clear.m_colour[0], m_clear.m_flags & kClear_ColourMask);
+	ClearGBuffer(context, &clear.m_colour[0], m_clear.m_flags & kClear_ColourMask);
 	SlRenderStateManager::PushState(context, m_renderState, 1);
 	// not in the original: every pass from here to the tone mapping is drawn with the same jitter
 	SlUpscaling::BeginView(m_viewport.m_width, m_viewport.m_height, m_outputWidth, m_outputHeight);
@@ -169,7 +169,7 @@ void SlSceneGBufferTask::ThreadProcess(SlRenderContext& context, SlSceneSortList
 	}
 	list->m_platform.Sort();
 	// (both work arrays are taken from the stack once the list is known not to be empty)
-	SlModelWorkInstance* const records = static_cast<SlModelWorkInstance*>(_alloca(kMaxInstances * sizeof(SlModelWorkInstance)));
+	SlModelInstanceData* const records = static_cast<SlModelInstanceData*>(_alloca(kMaxInstances * sizeof(SlModelInstanceData)));
 	SlSceneEntity** const instances = static_cast<SlSceneEntity**>(_alloca(kMaxInstances * sizeof(SlSceneEntity*)));
 	unsigned int next = 0;
 	while (next < list->m_count)
@@ -202,7 +202,7 @@ void SlSceneGBufferTask::ThreadProcess(SlRenderContext& context, SlSceneSortList
 		for (unsigned int i = 0; i < count; ++i)
 		{
 			const SlSceneModel* const instance = static_cast<const SlSceneModel*>(instances[i]);
-			SlModelWorkInstance& record = records[i];
+			SlModelInstanceData& record = records[i];
 			SlSimdMath::CopyMatrix(record.m_matrix, instance->m_matrix);
 			record.m_cull = static_cast<unsigned short>(instance->m_viewState);
 			record.m_mask = instance->m_passFlags & m_modelMask;

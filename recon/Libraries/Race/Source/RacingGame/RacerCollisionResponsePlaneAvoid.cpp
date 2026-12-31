@@ -29,8 +29,8 @@ namespace
 	const float g_PlaneAvoid_RatioLow = 0.707f;
 }
 
-float g_PlaneAvoid_RayStep = 20.0f;  // 0x00BB4884 (20)
-float g_PlaneAvoid_Cooldown = 0.05f;  // 0x00BB4944 (0.05)
+static float k_RAY_SPLIT = 20.0f;  // 0x00BB4884 (20)
+static float k_TIME_BEFORE_ALLOWING_DIRECTION_CHANGE = 0.05f;  // 0x00BB4944 (0.05)
 
 void RacerCollisionResponsePlaneAvoid::Reset()
 {
@@ -120,7 +120,7 @@ void RacerCollisionResponsePlaneAvoid::Update(float dt, SlBody* body)
 	using SlSimdMath::SlVec;
 	SlSimdMath::SlVector4 ray;
 	(SlVec(transform.row[2]) * lookAhead).Store(ray);
-	if (m_ray.RayCast(transform.row[3], ray, CollisionTypes_World, body, 0, g_PlaneAvoid_RayStep, m_materialMask) != 0)
+	if (m_ray.RayCast(transform.row[3], ray, CollisionTypes_World, body, 0, k_RAY_SPLIT, m_materialMask) != 0)
 	{
 		const SlVec normal(m_ray.m_pResults[0].m_normal);
 		const SlSimdMath::SlVector4& groundUp = plane->m_trackFrame.row[1];
@@ -162,7 +162,7 @@ void RacerCollisionResponsePlaneAvoid::Update(float dt, SlBody* body)
 		const float square = 1.0f - quarter;
 		pitchTarget = (1.0f - powf(square, params->m_collision.m_planeAvoid.m_steerPowerForAngle)) * params->m_collision.m_planeAvoid.m_maxSteerAmount * pitchTarget;
 		m_avoiding = 1;
-		m_cooldown = g_PlaneAvoid_Cooldown;
+		m_cooldown = k_TIME_BEFORE_ALLOWING_DIRECTION_CHANGE;
 	}
 	if ((static_cast<unsigned char>(racer->m_statusController.m_activeStatusMask) & status_AllStar) != 0 &&
 		racer->GetAllStarDriveMode() != eDriveMode_Plane)

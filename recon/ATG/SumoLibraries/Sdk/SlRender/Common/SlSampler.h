@@ -34,7 +34,7 @@ public:
 
 	SlResPtr<SlTexture> m_texture; // +0xC
 	unsigned int m_stage; // +0x10
-	SlSamplerWords m_state; // +0x14
+	SlSamplerStateBlock m_state; // +0x14
 	SlSampler* m_pOwner; // +0x1C
 	char m_unknown20[0x8]; // up to the class size 0x28
 };

@@ -24,8 +24,8 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 
-extern const unsigned int g_RocketShotOrder2[6][2] = { { 0, 2 },{ 2, 0 },{ 0, 2 },{ 2, 0 },{ 0, 2 },{ 2, 0 } }; // 0x00A2B168
-extern const unsigned int g_RocketShotOrder3[6][3] = { { 0, 1, 2 },{ 0, 2, 1 },{ 1, 2, 0 },{ 1, 0, 2 },{ 2, 0, 1 },{ 2, 1, 0 } }; // 0x00A2B120
+const unsigned int LaunchPatterns_x2[6][2] = { { 0, 2 },{ 2, 0 },{ 0, 2 },{ 2, 0 },{ 0, 2 },{ 2, 0 } }; // 0x00A2B168
+const unsigned int LaunchPatterns_x3[6][3] = { { 0, 1, 2 },{ 0, 2, 1 },{ 1, 2, 0 },{ 1, 0, 2 },{ 2, 0, 1 },{ 2, 1, 0 } }; // 0x00A2B120
 
 void WeaponLauncher_Rocket::OnCreate()
 {
@@ -107,11 +107,11 @@ void WeaponLauncher_Rocket::UpdateMultiShot(WeaponLaunchProperties& properties)
 		}
 		else if (count == 2 && shot < 2)
 		{
-			shot = g_RocketShotOrder2[order][shot];
+			shot = LaunchPatterns_x2[order][shot];
 		}
 		else
 		{
-			shot = g_RocketShotOrder3[order][shot];
+			shot = LaunchPatterns_x3[order][shot];
 		}
 	}
 	const int backwards = RaceHandler::m_pWorld->m_pWeaponManager->IsWeaponFiringBackwards(static_cast<int>(m_weaponType), properties.m_alternate, properties.m_pRacer);
@@ -133,7 +133,7 @@ void WeaponLauncher_Rocket::UpdateMultiShot(WeaponLaunchProperties& properties)
 		clampedYaw = yaw > 90.0f ? 90.0f : yaw;
 	}
 	SlSimdMath::SlMatrix4A turn;
-	SlSimdMath::CopyMatrix(turn, g_SlMatrix4_Identity);
+	SlSimdMath::CopyMatrix(turn, sSlMatrix4Identity);
 	SlMatrix_RotateLocalY(-clampedYaw * kDegreesToRadians, turn.AsMatrix4());
 	SlMatrix_RotateLocalX(pitchRadians, turn.AsMatrix4());
 	SlSimdMath::Normalise3(SlSimdMath::TransformNormal(SlSimdMath::SlVec(direction), turn)).Store(direction);

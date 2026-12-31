@@ -261,11 +261,11 @@ int Track::GetVehicleTypeForStartPos(int position)
 	}
 	else if (type == 0)
 	{
-		if (_stricmp(g_GameConfig.m_pTrack->m_pStartVehicle, "Boat") == 0)
+		if (_stricmp(GameManager::m_GameConfig.m_pTrack->m_pStartVehicle, "Boat") == 0)
 		{
 			type = eVehicleType_Boat;
 		}
-		if (_stricmp(g_GameConfig.m_pTrack->m_pStartVehicle, "Plane") == 0)
+		if (_stricmp(GameManager::m_GameConfig.m_pTrack->m_pStartVehicle, "Plane") == 0)
 		{
 			type = eVehicleType_Plane;
 		}
@@ -293,11 +293,11 @@ int Track::GetVehicleTypeForStartPos(int position)
 		return type;
 	}
 	int timeAttack = 0;
-	if (_stricmp(g_GameConfig.m_pTrack->m_pTimeAttackStartVehicle, "Boat") == 0)
+	if (_stricmp(GameManager::m_GameConfig.m_pTrack->m_pTimeAttackStartVehicle, "Boat") == 0)
 	{
 		timeAttack = eVehicleType_Boat;
 	}
-	if (_stricmp(g_GameConfig.m_pTrack->m_pTimeAttackStartVehicle, "Plane") == 0)
+	if (_stricmp(GameManager::m_GameConfig.m_pTrack->m_pTimeAttackStartVehicle, "Plane") == 0)
 	{
 		timeAttack = eVehicleType_Plane;
 	}
@@ -452,16 +452,16 @@ void Track::AddVehicleStartLine(unsigned int type, Siff::NavData::NavTrackMarker
 			const Siff::NavData::NavStart* const group = &navigation->m_pGridGroups[i];
 			for (unsigned int k = 0; k < 4; ++k)
 			{
-				start->m_gridA[k] = group->m_gridA[k];
+				start->m_gridA[k] = group->m_rows[k];
 			}
 			for (unsigned int k = 0; k < 5; ++k)
 			{
-				start->m_gridB[k] = group->m_gridB[k];
+				start->m_gridB[k] = group->m_spacing[k];
 			}
-			start->m_grid2C = group->m_grid2C;
+			start->m_grid2C = group->m_rowShift;
 			start->m_grid28 = group->m_grid28;
 			start->m_hasGrid = 1;
-			start->m_grid34 = group->m_kind < 2 ? 0 : group->m_grid34;
+			start->m_grid34 = group->m_kind < 2 ? 0 : group->m_startDistance;
 			break;
 		}
 	}
@@ -477,7 +477,7 @@ void Track::AddVehicleStartLine(unsigned int type, Siff::NavData::NavTrackMarker
 
 // one start configuration per start marker; each marker adds its start line to the vehicle types
 // it is flagged for (0x10 car, 0x8 plane, 0x20 boat)
-void Track::InitStartLines(unsigned int)
+void Track::CreateCheckpoints(unsigned int)
 {
 	const Siff::NavData::Navigation* const navigation = Siff::NavData::Navigation::s_pNavigation;
 	if (navigation == 0)
@@ -807,7 +807,7 @@ int Track::IsRollingStart()
 	return GetVehicleTypeForStartPos(0) == kStartType_Rolling;
 }
 
-void Track::InitGridPositions(unsigned int numRacers)
+void Track::AutoGenerateGridPositions(unsigned int numRacers)
 {
 	using namespace SlSimdMath;
 	Siff::NavData::Navigation* const navigation = Siff::NavData::Navigation::s_pNavigation;
@@ -1254,7 +1254,7 @@ void Track::InitMaterials_Task(SlRenderContext& context, void*)
 	SeEntityManager::ms_pSE_RTTI_SINGLETON->m_instanceLock.Unlock();
 }
 
-TrackObject30::~TrackObject30()
+TrackSFX::~TrackSFX()
 {
 }
 
@@ -1508,7 +1508,7 @@ Track::~Track()
 	m_numCameraRails = 0;
 	if (m_pLights != 0)
 	{
-		m_pLights->FlushTransitions();
+		m_pLights->Flush();
 		m_pLights = 0;
 	}
 	if (m_pPortals != 0)
@@ -1529,10 +1529,10 @@ Track::~Track()
 	m_cameraGroups.clear();
 	if (m_pLights != 0)
 	{
-		m_pLights->FlushTransitions();
+		m_pLights->Flush();
 	}
-	delete m_pHandle2C;
-	delete m_pObject30;
+	delete m_pTrackCubeEnv;
+	delete m_pTrackSFX;
 	delete[] m_pPvs;
 	m_pMaterial = 0;
 	for (int i = 0; i < 10; ++i)
@@ -1551,7 +1551,7 @@ Track::Track(TrackInfo* info, TrackCreation& creation)
 	, m_pNode(0)
 	, m_node1C(0)
 	, m_pEffectsNode(0)
-	, m_pHandle2C(0)
+	, m_pTrackCubeEnv(0)
 	, m_pPvs(0)
 	, m_pCameraRails(0)
 	, m_extentsCentre(SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 1.0f))
@@ -1579,7 +1579,7 @@ Track::Track(TrackInfo* info, TrackCreation& creation)
 	m_node1C = static_cast<SeNodeBase*>(0);
 	m_pLights = 0;
 	m_pNode = static_cast<SeNodeBase*>(0);
-	if (g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer)
+	if (GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer)
 	{
 		for (unsigned int i = 0; i < 3; ++i)
 		{
@@ -1611,8 +1611,8 @@ Track::Track(TrackInfo* info, TrackCreation& creation)
 	InitStarterLocators();
 	InitPVS(creation.m_pPvsFile);
 	InitStartFinish();
-	InitStartLines(kNumStartLineTypes);
-	InitGridPositions(kNumGridPositions);
+	CreateCheckpoints(kNumStartLineTypes);
+	AutoGenerateGridPositions(kNumGridPositions);
 	InitCameraRails();
 	m_pLights = &g_LightSetInfo;
 	m_pLights->InitLightSetAnims();
@@ -1620,7 +1620,7 @@ Track::Track(TrackInfo* info, TrackCreation& creation)
 	InitTrackPortals();
 	InitScenicCameras("TrackIntroCameras", kScenicCameraValue);
 	InitScenicCameras("GridCameras", kScenicCameraValue);
-	m_pObject30 = new TrackObject30(creation);
+	m_pTrackSFX = new TrackSFX(creation);
 	m_pMaterial = 0;
 	for (int i = 0; i < 10; ++i)
 	{

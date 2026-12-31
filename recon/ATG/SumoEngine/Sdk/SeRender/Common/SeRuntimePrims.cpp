@@ -7,14 +7,10 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/PcDx9/SeMemoryManager_Platform.h"
 
 class SlPrimPacket_PosCol;
 class SlPrimPacket_PosColTex;
-
-unsigned int g_SePrimManager_MaxIndices = 0xF4240u;  // 0x00BC18D8
-unsigned int g_SePrimManager_MaxVertices = 0xF4240u;  // 0x00BC18DC
-unsigned int g_SePrimManager_BufferCount0 = 1u;  // 0x00BC18E0
-unsigned int g_SePrimManager_BufferCount1 = 128u;  // 0x00BC18E4
 
 SePrimManager* SePrimManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3A0
 
@@ -28,12 +24,12 @@ SePrimManager::SePrimManager()
 // Guessed: the names of the four settings (only this function reads them).
 int SePrimManager::OnCreateObjects()
 {
-	SlRuntimePrim::ms_Prefs.m_maxPosColIndices = g_SePrimManager_MaxIndices;
-	SlRuntimePrim::ms_Prefs.m_maxPosColVertices = g_SePrimManager_MaxVertices;
-	SlRuntimePrim::ms_Prefs.m_maxPosColTexIndices = g_SePrimManager_MaxIndices;
-	SlRuntimePrim::ms_Prefs.m_maxPosColTexVertices = g_SePrimManager_MaxVertices;
-	SlRuntimePrim::ms_Prefs.m_bufferCounts[0] = g_SePrimManager_BufferCount0;
-	SlRuntimePrim::ms_Prefs.m_bufferCounts[1] = g_SePrimManager_BufferCount1;
+	SlRuntimePrim::ms_Prefs.m_maxPosColIndices = g_SeMemorySetup.m_maxPrimIndices;
+	SlRuntimePrim::ms_Prefs.m_maxPosColVertices = g_SeMemorySetup.m_maxPrimVertices;
+	SlRuntimePrim::ms_Prefs.m_maxPosColTexIndices = g_SeMemorySetup.m_maxPrimIndices;
+	SlRuntimePrim::ms_Prefs.m_maxPosColTexVertices = g_SeMemorySetup.m_maxPrimVertices;
+	SlRuntimePrim::ms_Prefs.m_bufferCounts[0] = g_SeMemorySetup.m_primBufferCounts[0];
+	SlRuntimePrim::ms_Prefs.m_bufferCounts[1] = g_SeMemorySetup.m_primBufferCounts[1];
 	SlRuntimePrim::Init();
 	return 1;
 }

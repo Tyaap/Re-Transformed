@@ -23,7 +23,7 @@ namespace DataConvert
 	struct ResourceType
 	{
 		const char* m_pName;
-		const Layout* m_pLayout;
+		const SetupPointerTable* m_pLayout;
 	};
 	const ResourceType* GetNodeTypes(unsigned int* count);
 	const ResourceType* GetModelTypes(unsigned int* count);
@@ -38,7 +38,7 @@ namespace DataConvert
 			MakePointer<void*, 0x0, 0>(0, kCount_Number, 0),
 			MakePlain<unsigned int, 0x4, sizeof(void*)>(),
 		};
-		static constexpr Layout kLayout = MakeLayout<C, 0x8>("node pointer", kMembers);
+		static constexpr SetupPointerTable kLayout = MakeLayout<C, 0x8>("node pointer", kMembers);
 	};
 	template <class T> struct LayoutOf<SePtr<T> > : PointerAndWord<SePtr<T> > {};
 	template <class T> struct LayoutOf<SeWeakPtr<T> > : PointerAndWord<SeWeakPtr<T> > {};
@@ -48,7 +48,7 @@ namespace DataConvert
 	{
 		static constexpr bool kKnown = true;
 		static constexpr Member kMembers[] = { MakePointer<void*, 0x0, 0>(0, kCount_Number, 0) };
-		static constexpr Layout kLayout = MakeLayout<C, 0x4>("virtual class", kMembers);
+		static constexpr SetupPointerTable kLayout = MakeLayout<C, 0x4>("virtual class", kMembers);
 	};
 	template <> struct LayoutOf<SeBaseClass> : VirtualClass<SeBaseClass> {};
 	template <> struct LayoutOf<SlBaseClass> : VirtualClass<SlBaseClass> {};

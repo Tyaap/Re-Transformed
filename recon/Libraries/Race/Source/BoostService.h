@@ -32,4 +32,3 @@ public:
 };
 
 class BoostSystemSetup;
-extern BoostSystemSetup* g_pBoostSystemSetup;

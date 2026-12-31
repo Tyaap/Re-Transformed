@@ -37,8 +37,7 @@ namespace
 	};
 }
 
-unsigned int g_SlRenderer_targetWidth;  // 0x00E9A908 the width of the render target set
-unsigned int g_SlRenderer_targetHeight;  // 0x00E9A90C its height
+unsigned int SlRenderer_Platform::ms_iRenderTargetSize[2];  // 0x00E9A908 the width and height of the render target set
 SlResourceCounter g_SlTempPrimitiveCounter("SlTempPrimitive");  // 0x00EBFFDC
 
 // the built-in texture (missingtexture.texture): its description and data
@@ -74,7 +73,7 @@ unsigned char missingtexture_texture_cpu_data[384] =
 };  // 0x00B18538
 
 // The clear polygon: a full screen quad of the clear colour at the clear depth.
-void DrawClearPolygon(SlRenderContext& context, const SlRenderTargetClear& clear)
+void SlRenderer_ExecuteTempClearPrimitive(SlRenderContext& context, const SlRenderTargetClear& clear)
 {
 	SlTempPrimitiveCreationParams params;
 	params.m_vertexCount = 4;
@@ -144,7 +143,7 @@ void ClearRenderTargetWithPoly(SlRenderContext& context, const SlRenderTargetCle
 	state.m_masks[1] = SlRenderStateMask1_AlphaFunc;
 	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable;
 	SlRenderStateManager::PushState(context, state, 1);
-	DrawClearPolygon(context, clear);
+	SlRenderer_ExecuteTempClearPrimitive(context, clear);
 	if (context.m_stateDepth != 0)
 	{
 		--context.m_stateDepth;
@@ -648,8 +647,8 @@ void SlRenderer_Platform::SetRenderTarget(SlRenderContext& context, const SlRend
 	current.m_scissorY = static_cast<unsigned short>(scissor.top);
 	current.m_scissorWidth = static_cast<unsigned short>(scissor.right - scissor.left);
 	current.m_scissorHeight = static_cast<unsigned short>(scissor.bottom - scissor.top);
-	g_SlRenderer_targetWidth = current.m_scissorWidth;
-	g_SlRenderer_targetHeight = current.m_scissorHeight;
+	ms_iRenderTargetSize[0] = current.m_scissorWidth;
+	ms_iRenderTargetSize[1] = current.m_scissorHeight;
 	if (viewport != 0)
 	{
 		context.m_viewports[context.m_viewportDepth] = *viewport;

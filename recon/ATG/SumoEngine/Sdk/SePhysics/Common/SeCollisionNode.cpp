@@ -153,7 +153,7 @@ void SeInstanceCollisionNode::OnDeactivateUpdate()
 }
 
 // a shape from its description (see SlResourceCollision.h); none for none or an unknown type
-SlCollShape* SeInstanceCollisionNode::CreateShape(void* data, int type)
+SlCollShape* SeInstanceCollisionNode::CreateShapeFromRes(void* data, int type)
 {
 	SlCollShapeGroup* group = 0;
 	if (data != 0)
@@ -192,7 +192,7 @@ SlCollShape* SeInstanceCollisionNode::CreateShape(void* data, int type)
 				const SlCollisionGroupDesc* const desc = static_cast<const SlCollisionGroupDesc*>(data);
 				for (unsigned int i = 0; i < desc->m_count; ++i)
 				{
-					group->AddShape(desc->m_pTransforms[i], CreateShape(desc->m_pShapes[i], desc->m_pTypes[i]));
+					group->AddShape(desc->m_pTransforms[i], CreateShapeFromRes(desc->m_pShapes[i], desc->m_pTypes[i]));
 				}
 			}
 		}
@@ -239,7 +239,7 @@ void SeInstanceCollisionNode::OnUpdatedWorldMatrix()
 			SlSimdMath::CopyMatrix(*m_pPreviousWorld, m_world);
 		}
 		SlPhysTransformRate rate;
-		m_pBody->GetRateFromTransforms(m_world, *m_pPreviousWorld, timeScale, rate);
+		m_pBody->CalculateVelocities(m_world, *m_pPreviousWorld, timeScale, rate);
 		const float linearSq = SlSimdMath::LengthSq3(SlSimdMath::SlVec(rate.m_linear)).X();
 		const float angularSq = SlSimdMath::LengthSq3(SlSimdMath::SlVec(rate.m_angular)).X();
 		if (linearSq > 40000.0f || angularSq > 1000.0)
@@ -284,7 +284,7 @@ int SeInstanceCollisionNode::OnCreatePhysics(SeDefinitionCollisionNode* definiti
 		return 0;
 	}
 
-	SlCollShape* const shape = CreateShape(resource->m_pShapeData, resource->m_shapeType);
+	SlCollShape* const shape = CreateShapeFromRes(resource->m_pShapeData, resource->m_shapeType);
 	shape->m_friction = 1.0f;
 	shape->m_restitution = 1.0f;
 	shape->m_collisionType = 2;

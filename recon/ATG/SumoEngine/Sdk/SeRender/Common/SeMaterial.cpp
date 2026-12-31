@@ -26,10 +26,10 @@
 
 class SeMenu;
 
-void SlMaterial2_ReleaseRef(SlRenderContext&, void* data);  // 0x0053EAC0
+void SeDefinitionMaterialNode_OnScheduledForDeleteRuntimeMaterialTask(SlRenderContext&, void* data);  // 0x0053EAC0
 
-SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugMaterial;  // 0x00BC40BC  "SeDebugMaterial"
-SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugPosColMaterial;  // 0x00BC40C4  "SeDebug_PosColMaterial"
+SePtr<SeDefinitionMaterialNode> SeMaterialManager::m_pDebugTextureMaterialDef;  // 0x00BC40BC  "SeDebugMaterial"
+SePtr<SeDefinitionMaterialNode> SeMaterialManager::m_pDebug_PosColMaterialDef;  // 0x00BC40C4  "SeDebug_PosColMaterial"
 
 // the time command's payload: one SSE vector (16-byte aligned, so the command block is 0x30)
 struct __declspec(align(16)) SeMaterialManagerTimePayload
@@ -84,7 +84,7 @@ void SeMaterialManager_InterpolateRenderFrame(float alpha)
 	SlRenderer::AddRenderTask(manager, &SeMaterialManager::RenderThreadSetFrameTime, &time, sizeof(time));
 }
 
-void SlMaterial2_ReleaseRef(SlRenderContext&, void* data)
+void SeDefinitionMaterialNode_OnScheduledForDeleteRuntimeMaterialTask(SlRenderContext&, void* data)
 {
 	SlMaterial2* const material = static_cast<SlMaterial2*>(data);
 	if (material != 0 && InterlockedDecrement(&material->m_refCount) == 0)  // (the original tested the pointer last)
@@ -177,7 +177,7 @@ int SeDefinitionMaterialNode::OnScheduledForDeletion()
 	if (material != 0)
 	{
 		InterlockedIncrement(&material->m_refCount);
-		SlRenderer::QueueFunctionTask(&SlMaterial2_ReleaseRef, material, 0);
+		SlRenderer::QueueFunctionTask(&SeDefinitionMaterialNode_OnScheduledForDeleteRuntimeMaterialTask, material, 0);
 	}
 	m_material = SlResPtr<SlMaterial2>();
 	return SeDefinitionNode::OnScheduledForDeletion();
@@ -191,12 +191,12 @@ void SeDefinitionMaterialNode::SetBasicState(const SlRenderState& state)
 
 int SeMaterialManager::OnCreateObjects()
 {
-	g_SeMaterialManager_DebugMaterial = SeCreateNode<SeDefinitionMaterialNode>();
-	g_SeMaterialManager_DebugMaterial.Get()->SetUidName("SeDebugMaterial", 1);
-	g_SeMaterialManager_DebugMaterial->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);   // made at run time (not from a file)
-	g_SeMaterialManager_DebugPosColMaterial = SeCreateNode<SeDefinitionMaterialNode>();
-	g_SeMaterialManager_DebugPosColMaterial.Get()->SetUidName("SeDebug_PosColMaterial", 1);
-	g_SeMaterialManager_DebugPosColMaterial->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);   // made at run time (not from a file)
+	m_pDebugTextureMaterialDef = SeCreateNode<SeDefinitionMaterialNode>();
+	m_pDebugTextureMaterialDef.Get()->SetUidName("SeDebugMaterial", 1);
+	m_pDebugTextureMaterialDef->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);   // made at run time (not from a file)
+	m_pDebug_PosColMaterialDef = SeCreateNode<SeDefinitionMaterialNode>();
+	m_pDebug_PosColMaterialDef.Get()->SetUidName("SeDebug_PosColMaterial", 1);
+	m_pDebug_PosColMaterialDef->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);   // made at run time (not from a file)
 	SlRenderer::QueueFunctionTask(&SeMaterialManager::OnCreateObjects_RT_Task, 0, 0);
 	return 1;
 }
@@ -205,7 +205,7 @@ SePtr<SeDefinitionMaterialNode> SeMaterialManager::CreateRuntimeMaterial(void* d
 {
 	SePtr<SeDefinitionMaterialNode> material(SeCreateNode<SeDefinitionMaterialNode>());
 	material->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
-	SlRenderer::AddRenderTask(material.Get(), &SeDefinitionMaterialNode::CreateRuntimeMaterial_RT_Task, data,
+	SlRenderer::AddRenderTask(material.Get(), &SeDefinitionMaterialNode::OnCreateRuntimeMaterialTask, data,
 		static_cast<unsigned int>(size));
 	return material;
 }
@@ -234,7 +234,7 @@ void SeDefinitionMaterialNode::RenderThreadSetBasicState(SlRenderContext&, void*
 // material is a new instance of "sesimpletex.material" with that texture, alpha blended (source
 // alpha over inverse source alpha, alpha one / one), colour writes on and no culling, sampled
 // linearly with linear mips; the definition keeps it and the same render state.
-void SeDefinitionMaterialNode::CreateRuntimeMaterial_RT_Task(SlRenderContext& context, void* data)
+void SeDefinitionMaterialNode::OnCreateRuntimeMaterialTask(SlRenderContext& context, void* data)
 {
 	const SlResPtr<SlTexture> texture = (*static_cast<SeDefinitionTextureNode* const*>(data))->GetTexture();
 

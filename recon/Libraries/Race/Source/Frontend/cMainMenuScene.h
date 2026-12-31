@@ -25,4 +25,5 @@ public:
 	float m_idleTime; // +0x34
 	unsigned int m_viewerAsset; // +0x38
 	unsigned char m_signingIn; // +0x3C
+	static bool m_bFirstTime;  // 0x00BA1F50
 };

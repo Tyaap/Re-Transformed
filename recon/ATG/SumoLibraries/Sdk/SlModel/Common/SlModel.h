@@ -6,19 +6,19 @@
 // and one more.
 #include "SlRender/Common/SlMaterial2.h"                  // SetMaterial (inline) assigns a material reference
 #include "SlModelResource.h"
-#include "SlSceneManager/Common/SlModelWorkInstance.h"
+#include "SlSceneManager/Common/SlModelInstanceData.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlVector4.h"
 
-struct SlModelWorkInstance;
+struct SlModelInstanceData;
 namespace SlSimdMath { class SlVector4; }
 
 class SlModel;
 class SlRenderContext;
 
-// The type of a command in a model resource's command stream: the index of its handler in SlModel::s_commands (the
+// The type of a command in a model resource's command stream: the index of its handler in SlModel::ms_pRenderCommands (the
 // names after the handlers); MaterialTexTransform / MaterialConstant are the material-anim commands (null slots of
 // the table), 8 has no handler.
 enum SlModelCommandType
@@ -56,7 +56,7 @@ struct SlModelStreamSize
 };
 
 // command 0xD: the dynamic vertex buffers the work area keeps (columns x rows counted streams)
-struct SlModelCmdDynamicVertexBuffers : public SlModelCommand
+struct SlModelCmdSetDynamicVertexBuffers : public SlModelCommand
 {
 	unsigned short m_columns; // +0x04
 	unsigned short m_rows; // +0x06
@@ -91,7 +91,7 @@ struct SlModelCmdRenderSegment : public SlModelCommand
 	unsigned int m_materialAnim; // +0x10 in the command data (0: none)
 };
 
-struct SlModelCmdRootNode : public SlModelCommand
+struct SlModelCmdTestVisibilityNoSpherePvsSector : public SlModelCommand
 {
 	short m_bone; // +0x04 -1: none
 	short m_buildFrustum; // +0x06
@@ -101,7 +101,7 @@ struct SlModelCmdRootNode : public SlModelCommand
 	unsigned int m_volumeTableOffset; // +0x14 in the command data, per visibility volume (0: not drawn)
 };
 
-struct SlModelCmdRootNodeSphere : public SlModelCommand
+struct SlModelCmdTestVisibilityPvsSector : public SlModelCommand
 {
 	unsigned short m_sphere; // +0x04
 	short m_bone; // +0x06 -1: none
@@ -113,7 +113,7 @@ struct SlModelCmdRootNodeSphere : public SlModelCommand
 };
 
 // Each instance times each of the command's matrices.
-struct SlModelCmdExpandInstances : public SlModelCommand
+struct SlModelCmdSetupInstances : public SlModelCommand
 {
 	unsigned short m_count; // +0x04
 	unsigned short m_sphere; // +0x06
@@ -123,18 +123,18 @@ struct SlModelCmdExpandInstances : public SlModelCommand
 	unsigned int m_visibleBitsOffset; // +0x14 of the root form: count bits per visibility volume (0: none)
 };
 
-struct SlModelCmdInstanceNodes : public SlModelCommand
+struct SlModelCmdTestVisibilityNoSphere : public SlModelCommand
 {
 	short m_bone; // +0x04 -1: none
 	short m_floatGate; // +0x06 (Select) a user float that must be over a half, -1: none
 	short m_selector; // +0x08 (Select) an instance byte, -1: none
 	unsigned short m_selectorValue; // +0x0A (Select) what it must be
 	unsigned int m_mask; // +0x0C
-	int m_buildFrustum; // +0x10 (a short in CmdInstanceNodes)
+	int m_buildFrustum; // +0x10 (a short in CmdTestVisibilityNoSpherePvs)
 	unsigned int m_skip; // +0x14
 };
 
-struct SlModelCmdInstanceNodesSphere : public SlModelCommand
+struct SlModelCmdTestVisibilityPvs : public SlModelCommand
 {
 	unsigned short m_sphere; // +0x04
 	short m_bone; // +0x06 -1: none
@@ -147,8 +147,8 @@ struct SlModelCmdInstanceNodesSphere : public SlModelCommand
 	unsigned int m_visibleBitsOffset; // +0x1C in the command data (0: none)
 };
 
-// The selecting form of the sphere command: a user float and an instance byte gate it as in CmdInstanceNodesSelect.
-struct SlModelCmdInstanceNodesSphereSelect : public SlModelCommand
+// The selecting form of the sphere command: a user float and an instance byte gate it as in CmdTestVisibilityNoSphere.
+struct SlModelCmdTestVisibility : public SlModelCommand
 {
 	unsigned short m_sphere; // +0x04
 	short m_bone; // +0x06 -1: none
@@ -236,7 +236,7 @@ struct SlMeshCullTree
 struct SlModelDrawState
 {
 	unsigned int m_currentCount; // +0x00 the instances the commands now run over
-	SlModelWorkInstance* m_pCurrent; // +0x04
+	SlModelInstanceData* m_pCurrent; // +0x04
 	unsigned int m_pass; // +0x08 the pass drawn
 	SlMaterial2* m_pNextMaterial; // +0x0C the material to draw with (written by the command 1, RenderSegment)
 	SlMaterial2* m_pMaterial; // +0x10 the material the commands set (unset at the end)
@@ -258,11 +258,11 @@ struct SlRenderCommandWork
 	SlSimdMath::SlMatrix4 m_frustum; // +0x80 the context's view-projection planes
 	float m_projectionScaleY; // +0xC0 the context's projection [1][1]
 	unsigned int m_rootCount; // +0xC4
-	SlModelWorkInstance* m_pRoots; // +0xC8 the instances drawn
+	SlModelInstanceData* m_pRoots; // +0xC8 the instances drawn
 	const char* m_pData; // +0xCC the command data base
 	const SlModelCommand* m_pCommand; // +0xD0 the command running
 	unsigned int m_next; // +0xD4 the offset of the next one
-	SlModelWorkInstance* m_pInstances; // +0xD8 the work instances
+	SlModelInstanceData* m_pInstances; // +0xD8 the work instances
 	int m_pvsVolume; // +0xDC the visibility volume the camera is in (the context's), -1: none
 	int m_unknownE0; // +0xE0 (-1 at the start)
 	SlModelDrawState m_state; // +0xE4
@@ -272,7 +272,7 @@ struct SlRenderCommandWork
 class SlModel_Platform
 {
 public:
-	void RenderInstances(SlRenderContext& context, unsigned int count, SlModelWorkInstance* instances, unsigned int mode);  // 0x00426840
+	void RenderInstances(SlRenderContext& context, unsigned int count, SlModelInstanceData* instances, unsigned int mode);  // 0x00426840
 
 	SlModel* m_pModel; // +0x00 the model it is part of
 };
@@ -317,7 +317,7 @@ public:
 
 	// The work area's streams and what follows them. The command's offset is for pointers of 4 bytes; larger ones have a room of
 	// their own behind the work area, which is as much larger.
-	char* WorkAreaStreams(const SlModelCmdDynamicVertexBuffers& command) const
+	char* WorkAreaStreams(const SlModelCmdSetDynamicVertexBuffers& command) const
 	{
 		return m_pWorkArea + (sizeof(void*) == 4 ? command.m_workAreaOffset : (m_workAreaSize + 7 & ~7) + command.m_workAreaOffset * (sizeof(void*) / 4));
 	}
@@ -332,26 +332,26 @@ public:
 	void ReleaseWorkArea();  // 0x00421CC0
 	void Render(SlRenderContext& context, const SlSimdMath::SlMatrix4& matrix, unsigned int pass, unsigned int mask, unsigned int selectors);  // 0x00421E10
 	void CmdAllocWorkInstances(SlRenderContext& context, SlRenderCommandWork& work); // 0x00422DB0
-	void CmdInstanceNodesSelect(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004222C0
-	void CmdInstanceNodes(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004226D0
-	void CmdRootNode(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00422A50
-	void CmdExpandInstances(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00422E10
-	void CmdExpandRoot(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004230D0
-	void CmdInstanceNodesSphere(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004239B0
-	void CmdInstanceNodesSphereSelect(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00421EA0
-	void CmdRootNodeSphere(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00423F40
+	void CmdTestVisibilityNoSphere(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004222C0
+	void CmdTestVisibilityNoSpherePvs(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004226D0
+	void CmdTestVisibilityNoSpherePvsSector(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00422A50
+	void CmdSetupInstances(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00422E10
+	void CmdSetupInstancesPvs(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004230D0
+	void CmdTestVisibilityPvs(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004239B0
+	void CmdTestVisibility(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00421EA0
+	void CmdTestVisibilityPvsSector(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00423F40
 	void CmdSelectLod(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00423500
 	const SlSimdMath::SlMatrix4& GetBone(int bone) const
 	{
 		return m_pBones[bone];
 	}
-	void CmdDynamicVertexBuffers(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004242C0
+	void CmdSetDynamicVertexBuffers(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004242C0
 	void CmdCalcBindMatrices(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00424370
 	void CmdRenderSegment(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00424550
 	// the instances drawn: classified, given their pose base, then the commands run over them
-	void DrawInstances(SlRenderContext& context, unsigned int count, SlModelWorkInstance* instances, unsigned int pass);  // 0x00424620
+	void RenderInstancesCommon(SlRenderContext& context, unsigned int count, SlModelInstanceData* instances, unsigned int pass);  // 0x00424620
 	typedef void (SlModel::* CommandFunc)(SlRenderContext&, SlRenderCommandWork&);
-	static CommandFunc s_commands[17];  // 0x00BC1360 by command type
+	static CommandFunc ms_pRenderCommands[17];  // 0x00BC1360 by command type
 	// this instance made from another: its resource, bounds and materials (by the flags)
 	void Instance(SlRenderContext& context, SlResPtr<SlModel> source, unsigned int flags);  // 0x00425350
 	// the materials made the instance's own

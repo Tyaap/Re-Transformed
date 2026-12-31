@@ -48,7 +48,7 @@ void CarArcadeDrift::ForceEndDrift(unsigned int reason)
 
 // The signed angle from the car's forward axis to its velocity, both in the plane of the drift's
 // up vector, and how fast the car is turning about that vector.
-void CarArcadeDrift::UpdateDriftAngle()
+void CarArcadeDrift::CalculateCurrAngleAndAngVel()
 {
 	using namespace SlSimdMath;
 	const SlVec up(m_up);
@@ -99,13 +99,13 @@ void CarArcadeDrift::InternalReset()
 	m_turnRateScale = 1.0f;
 	SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 0.0f).Store(m_up);
 	m_up = m_pCar->m_trackUp;
-	PostCalcForces();
+	RevertCOMTransformAdjust();
 }
 
 // Turns the car by the angle about its up vector, in place: the shape's rows go through the rotation
 // and take the lengths of the world transform's rows. The constraints are locked meanwhile, the
 // previous transform forgets the move and they are reset to the new place.
-void CarArcadeDrift::RotateBody(float angle)
+void CarArcadeDrift::SetCOMTransformAdjust(float angle)
 {
 	using namespace SlSimdMath;
 	m_rotation = angle;
@@ -133,11 +133,11 @@ void CarArcadeDrift::RotateBody(float angle)
 }
 
 // Undoes the turn, when there was one.
-void CarArcadeDrift::PostCalcForces()
+void CarArcadeDrift::RevertCOMTransformAdjust()
 {
 	if (m_rotation != 0.0f)
 	{
-		RotateBody(-m_rotation);
+		SetCOMTransformAdjust(-m_rotation);
 	}
 	m_rotation = 0.0f;
 }
@@ -203,7 +203,7 @@ void CarArcadeDrift::CalcForces(float dt)
 	const float throttle = controls->m_throttleTarget;
 	const SlSimdMath::SlVec up = m_useTrackUp != 0 ? SlSimdMath::SlVec(m_pCar->m_trackUp) : SlSimdMath::SlVec(m_pCar->m_shapeTransform.row[1]);
 	up.Store(m_up);
-	UpdateDriftAngle();
+	CalculateCurrAngleAndAngVel();
 	const float queued = m_queuedSteer;
 	CarDriftState state = m_state;
 	int released = m_driftPhase;
@@ -268,7 +268,7 @@ void CarArcadeDrift::CalcForces(float dt)
 	if (m_state >= CarDriftState_Entering && m_state <= CarDriftState_Ending)
 	{
 		const float exitAngle = config->m_exitAngle * kDegreesToRadians;
-		RotateBody(-m_driftAngle);
+		SetCOMTransformAdjust(-m_driftAngle);
 		if ((state == CarDriftState_Drifting || state == CarDriftState_Ending) && m_state == CarDriftState_None)
 		{
 			m_stateTime = 0.0f;

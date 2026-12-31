@@ -14,7 +14,7 @@
 #include "Libraries/Race/Source/World.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "WeaponAutoAimSetup.h"
+#include "WeaponTargetLocatorSetup.h"
 #include "WeaponLauncher_NonHomingRocket.h"
 #include "WeaponLauncher_WaterIceCannon.h"
 #include "WeaponLauncher_AirIceCannon.h"
@@ -71,7 +71,7 @@ namespace
 	const int kPoolSize = 201;
 }
 
-LauncherTypeEntry g_LauncherTypes[25] = {
+LauncherTypeEntry LauncherPoolSetup[25] = {
 	{ 0, 8, 21 },
 	{ 1, 8, 9 },
 	{ 2, 8, 0 },
@@ -98,9 +98,9 @@ LauncherTypeEntry g_LauncherTypes[25] = {
 	{ 23, 12, 7 },
 	{ 24, 5, 39 }
 };  // 0x00B6BA98 .. 0x00B6BBCC
-const int kNumLauncherTypes = sizeof(g_LauncherTypes) / sizeof(g_LauncherTypes[0]);  // the loops end at the table's end
+const int kNumLauncherTypes = sizeof(LauncherPoolSetup) / sizeof(LauncherPoolSetup[0]);  // the loops end at the table's end
 
-int g_WeaponLauncherBase_NextId;  // 0x00BD0C48
+int WeaponLauncherBase::ms_launcherGroupID;  // 0x00BD0C48
 
 void WeaponLauncherManager::UpdateRemoteLauncher(Racer* racer)
 {
@@ -135,7 +135,7 @@ void WeaponLauncherBase::Update(float deltaTime)
 {
 	if (m_initialised == 0)
 	{
-		const WeaponAutoAimSetup* const setup = RaceHandler::m_pWorld->m_pWeaponManager->GetAimAssistSetupPtr(static_cast<WeaponType>(m_weaponType), m_pOwner);
+		const WeaponTargetLocatorSetup* const setup = RaceHandler::m_pWorld->m_pWeaponManager->GetAimAssistSetupPtr(static_cast<WeaponType>(m_weaponType), m_pOwner);
 		if (setup != 0 && setup->m_enabled == 1)
 		{
 			m_targetLocator.m_pSetup = setup;
@@ -270,7 +270,7 @@ WeaponLauncherManager::~WeaponLauncherManager()
 
 // which way the racer's launcher of a weapon type fires (its GetDirection); without one the
 // racer body's forward axis, with no racer straight up
-SlSimdMath::SlVector4 WeaponLauncherManager::GetLauncherDirection(int weaponType, Racer* racer, int index)
+SlSimdMath::SlVector4 WeaponLauncherManager::GetDirection(int weaponType, Racer* racer, int index)
 {
 	unsigned int slot = 0;
 	FixedPoolObjectBase<WeaponLauncherBase>* object = 0;
@@ -466,9 +466,9 @@ WeaponLauncherBase* WeaponLauncherManager::Create(int weaponType, Racer* owner)
 	int launcherType = -1;
 	for (int i = 0; i < kNumLauncherTypes; ++i)
 	{
-		if (g_LauncherTypes[i].m_weaponType == weaponType)
+		if (LauncherPoolSetup[i].m_weaponType == weaponType)
 		{
-			launcherType = g_LauncherTypes[i].m_launcherType;
+			launcherType = LauncherPoolSetup[i].m_launcherType;
 			break;
 		}
 	}
@@ -543,9 +543,9 @@ void WeaponLauncherBase::OnCreate()
 	m_targetLocator.Reset();
 	m_pPreviousOwner = 0;
 	m_heldTime = 0.0f;
-	++g_WeaponLauncherBase_NextId;
+	++ms_launcherGroupID;
 	m_pendingLaunch = 0;
-	m_launcherId = g_WeaponLauncherBase_NextId;
+	m_launcherId = ms_launcherGroupID;
 }
 
 void WeaponLauncherBase::SetPreviousOwner(Racer* racer)
@@ -968,16 +968,16 @@ SePtr<SeInstanceTransformNode> WeaponLauncherBase::GetLocator(Racer* racer, weap
 		switch (position)
 		{
 		case weapon_locator_position_Front:
-			node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointfront").Get());
+			node = SePtr<SeGraphNode >(entity->FindFirstDecendantByPartialName("se_locator_firepointfront").Get());
 			break;
 		case weapon_locator_position_Rear:
-			node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointrear").Get());
+			node = SePtr<SeGraphNode >(entity->FindFirstDecendantByPartialName("se_locator_firepointrear").Get());
 			break;
 		case weapon_locator_position_Left:
-			node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointleft").Get());
+			node = SePtr<SeGraphNode >(entity->FindFirstDecendantByPartialName("se_locator_firepointleft").Get());
 			break;
 		case weapon_locator_position_Right:
-			node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointright").Get());
+			node = SePtr<SeGraphNode >(entity->FindFirstDecendantByPartialName("se_locator_firepointright").Get());
 			break;
 		default:
 			break;
@@ -992,11 +992,11 @@ SePtr<SeInstanceTransformNode> WeaponLauncherBase::GetLocator(Racer* racer, weap
 }
 
 // The pool's slots get the number of launchers of each type the table asks for; none is pending.
-void WeaponLauncherManager::CreateLaunchers()
+void WeaponLauncherManager::CreateManager()
 {
 	for (int i = 0; i < kNumLauncherTypes; ++i)
 	{
-		const LauncherTypeEntry& entry = g_LauncherTypes[i];
+		const LauncherTypeEntry& entry = LauncherPoolSetup[i];
 		for (int made = 0; made < entry.m_count; ++made)
 		{
 			WeaponLauncherBase* const launcher = CreateLauncherType(static_cast<LauncherTypes>(entry.m_launcherType));

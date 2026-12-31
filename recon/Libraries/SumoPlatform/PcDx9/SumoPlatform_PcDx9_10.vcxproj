@@ -99,7 +99,7 @@
     <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoAchievementData.h" />
     <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoDLCObject_Platform_Base.h" />
     <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoFriendList.h" />
-    <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoFriendRecord.h" />
+    <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoFriend.h" />
     <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoPlatform.h" />
     <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoPlatformLanguage.h" />
     <ClInclude Include="$(SartRecon)Libraries\SumoPlatform\Common\SumoPlatformPreInitData.h" />

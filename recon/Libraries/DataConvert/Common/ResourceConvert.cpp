@@ -84,7 +84,7 @@ void* DataConvert::ConvertResources(const void* data, unsigned int size, unsigne
 			{
 				try
 				{
-					const Layout* const layout = FindResourceLayout(chunk.m_type);
+					const SetupPointerTable* const layout = FindResourceLayout(chunk.m_type);
 					if (layout == 0)
 					{
 						Fail(kError_UnknownType, 0);

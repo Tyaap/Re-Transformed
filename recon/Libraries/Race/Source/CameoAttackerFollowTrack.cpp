@@ -37,11 +37,11 @@ using SlSimdMath::SlMatrix4;
 using SlSimdMath::SlVec;
 using SlSimdMath::SlVector4;
 
-unsigned int g_AttackHash = Hash("Attack");  // 0x00C50CBC
-unsigned int g_IntoAttackHash = Hash("IntoAttack");  // 0x00C50CC0
-unsigned int g_OutOfAttackHash = Hash("OutOfAttack");  // 0x00C50CC4
-unsigned int g_IdleHash = Hash("Idle");  // 0x00C50CC8
-unsigned int g_MoveHash = Hash("Move");  // 0x00C50CCC
+unsigned int k_HASH_ATTACK = Hash("Attack");  // 0x00C50CBC
+unsigned int k_HASH_INTO_ATTACK = Hash("IntoAttack");  // 0x00C50CC0
+unsigned int k_HASH_OUTOF_ATTACK = Hash("OutOfAttack");  // 0x00C50CC4
+static unsigned int k_HASH_IDLE = Hash("Idle");  // 0x00C50CC8
+static unsigned int k_HASH_MOVE = Hash("Move");  // 0x00C50CCC
 
 void CameoBehaviourAttackerFollowTrack::ResetAnimatorLocators(int index)
 {
@@ -53,10 +53,10 @@ void CameoBehaviourAttackerFollowTrack::ResetAnimatorLocators(int index)
 	SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(held.Get());
 	if (animator != 0)
 	{
-		const int joint = m_routes.m_pData[index].m_pLocator->GetChannel() - 1;
+		const int joint = m_routes.m_pData[index].m_pLocator->GetAnimatorChannelIndex() - 1;
 		if (joint >= 0)
 		{
-			const int parent = animator->GetJointParent(joint);
+			const int parent = animator->GetParentIndex(joint);
 			SeInstanceAnimatorLocatorNode* const locator = m_routes.m_pData[index].m_pLocator;
 			if (parent != -1)
 			{
@@ -98,7 +98,7 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 			{
 				m_cooldownTimer = 0.0f;
 				m_attackTimer = 0.0f;
-				PlayTimeLine(g_IntoAttackHash, 0, -1.0f);
+				PlayTimeLine(k_HASH_INTO_ATTACK, 0, -1.0f);
 				m_hazardState = kState_IntoAttack;
 			}
 		}
@@ -109,7 +109,7 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 		const float fraction = m_attackTimer / m_attackDuration;
 		if (fraction >= 1.0f)
 		{
-			PlayTimeLine(g_OutOfAttackHash, 0, -1.0f);
+			PlayTimeLine(k_HASH_OUTOF_ATTACK, 0, -1.0f);
 			m_hazardState = kState_OutOfAttack;
 		}
 		else
@@ -138,10 +138,10 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 
 				if (animator != 0)
 				{
-					const int joint = locator->GetChannel() - 1;
+					const int joint = locator->GetAnimatorChannelIndex() - 1;
 					if (joint >= 0)
 					{
-						const SlSimdMath::SlMatrix4& matrix = *animator->GetJointMatrix(animator->GetJointParent(joint));
+						const SlSimdMath::SlMatrix4& matrix = *animator->GetJointMatrix(animator->GetParentIndex(joint));
 						SlSimdMath::Multiply(SlMat(matrix), world).Store(world);
 					}
 				}
@@ -214,11 +214,11 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 		{
 			if (m_resumeState == kState_Idle)
 			{
-				PlayTimeLine(g_IdleHash, 1, 0.0f);
+				PlayTimeLine(k_HASH_IDLE, 1, 0.0f);
 			}
 			else if (m_resumeState == kState_Moving)
 			{
-				PlayTimeLine(g_MoveHash, 1, 0.0f);
+				PlayTimeLine(k_HASH_MOVE, 1, 0.0f);
 			}
 			m_cooldownTimer = 0.0f;
 			m_attackTimer = 0.0f;
@@ -237,7 +237,7 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 			{
 				break;
 			}
-			PlayTimeLine(g_AttackHash, 1, -1.0f);
+			PlayTimeLine(k_HASH_ATTACK, 1, -1.0f);
 		}
 		m_hazardState = kState_Attacking;
 		break;

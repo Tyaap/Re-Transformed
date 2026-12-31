@@ -14,6 +14,8 @@ public:
 	static void ClearRenderTarget(SlRenderContext&, const SlRenderTargetClear&);  // 0x004487F0
 	static void SetViewport(SlRenderContext&, const SlViewport&);  // 0x004488D0
 	static void SetConstantBuffer(SlRenderContext&, unsigned int, SlConstantBuffer*);  // 0x004489D0
+
+	static unsigned int ms_iRenderTargetSize[2];  // 0x00E9A908
 };
 
 int SlRenderTarget_Equal(const SlRenderTarget& a, const SlRenderTarget& b);  // 0x00442A70

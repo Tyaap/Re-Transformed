@@ -14,7 +14,7 @@ public:
 	virtual void StartTransition(unsigned int) override; // 0x00713860
 	virtual void OnTransitionOnStart() override; // 0x00713CF0
 
-	void SetBigIcon(unsigned int);  // 0x007138F0
+	void SetRacerIcon(unsigned int);  // 0x007138F0
 	void SetLap(unsigned int);  // 0x00713920
 	void SetPosition(unsigned int);  // 0x007139D0
 	void InternalReset();  // 0x00713B80

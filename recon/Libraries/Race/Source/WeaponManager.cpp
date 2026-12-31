@@ -77,37 +77,8 @@ namespace
 
 WeaponSetupManager* WeaponManager::m_weaponSetupManager;  // 0x00BCF940
 
-extern const char* g_WeaponTypeNames[48] =
-{
-	"kWPN_ROCKET", "kWPN_ROCKET_ALT", "kWPN_ARENA_ROCKET", "kWPN_1ST_PLACE_ATTACK_PROJECTILE",
-	"kWPN_TORPEDO", "kWPN_TORPEDO_ALT", "kWPN_ARENA_TORPEDO", "kWPN_AIR_MACHINEGUN",
-	"kWPN_AIR_HOMINGBOLT", "kWPN_NON_HOMING_ROCKET", "kWPN_NON_HOMING_ROCKET_ALT", "kWPN_ARENA_NON_HOMING_ROCKET",
-	"kWPN_WATER_ICE_CANNON", "kWPN_WATER_ICE_CANNON_ALT", "kWPN_AIR_ICE_CANNON", "kWPN_ENEMY_LASER",
-	"kWPN_ROCKET_ALLSTAR", "kWPN_FLIPPY", "kWPN_FLIPPY_ALT", "kWPN_AIR_ICE_CANNON_ALT",
-	"KWPN_MAX_ROCKET_VARIENTS", "kWPN_ALLSTAR", "kWPN_BOOST", "kWPN_SHIELD",
-	"kWPN_MINE", "kWPN_MINE_ALLSTAR", "kWPN_FIREWORK", "kWPN_WATER_WAVEPUSH",
-	"kWPN_STARPOWERBOOST", "kWPN_SHOWBOAT", "kWPN_BLAST", "kWPN_BLAST_ALLSTAR",
-	"kWPN_WARP", "kWPN_CHARGELASER", "KWPN_1ST_PLACE_ATTACK", "kWPN_NON_HOMING_STICKY",
-	"KWPN_RC_HOMING_MISSILE", "kWPN_TIME", "kWPN_SUPER_GLOVE", "kWPN_PURSUIT",
-	"kWPN_MAX_TYPES", "kWPN_EXPLOSION_BOMB", "kWPN_EXPLOSION_ROCKET", "kWPN_EXPLOSION_NON_HOMING_ROCKET",
-	"kWPN_EXPLOSION_PUFFERFISH", "kWPN_EXPLOSION_ALL_STAR_ROCKET", "kWPN_EXPLOSION_ALL_STAR_MINE", "weapons\\weapons",
-}; // 0x00B69318 (descriptive name)
-
-// the weapon setups' names by WeaponType, this file's own copy (WeaponSetupManager has g_WeaponSetupTypeNames)
-static const char* s_WeaponManager_WeaponSetupNames[47] =
-{
-	"Rocket", "RocketAlt", "ArenaRocket", "FirstPlaceAttackProjectile", "Torpedo", "TorpedoAlt",
-	"ArenaTorpedo", "MachineGun", "AirHomingBolt", "IceCannon", "IceCannonAlt", "ArenaNonHomingRocket",
-	"WaterIceCannon", "WaterIceCannonAlt", "AirIceCannon", "EnemyLaser", "AllStarEggmanRocket", "Flippy",
-	"Flippy_Alt", "AirIceCannonAlt", "", "AllStar", "Boost", "Shield",
-	"Mine", "AllStarMine", "Firework", "WaterWavePush", "StarPowerBoost", "ShowBoat",
-	"Blast", "AllStarBlast", "Warp", "ChargeLaser", "FirstPlaceAttack", "NonHomingSticky",
-	"RCHomingMissile", "Time", "SuperGlove", "Pursuit", "", "Bomb_Explosion",
-	"Rocket_Explosion", "Non_Homing_Rocket_Explosion", "Mine_Explosion", "AllStarRocketExplosion", "AllStarMineExplosion"
-};  // 0x00B693D8 (descriptive name)
-
 static int stopped;  // 0x00BCF944 ("stopped", a static of the file)
-float g_WeaponManager_DefaultReloadTime[3] = { 0.0f, 0.001f, 0.0f };  // 0x00B69494  per drive mode (car, plane, boat)
+float WeaponManager::m_fArenaRestockTime[3] = { 0.0f, 0.001f, 0.0f };  // 0x00B69494  per drive mode (car, plane, boat)
 float WeaponManager::m_fPushAndHoldTriggerTime = 0.5f;  // 0x00B69518
 
 namespace Siff { namespace NavData { class NavRacingLine; }}
@@ -234,7 +205,7 @@ int WeaponManager::GetDefaultShotsForWeapon(WeaponType weapon, const Racer* race
 	return 9999;
 }
 
-void WeaponManager::LaunchEX(WeaponLaunchProperties* launch)
+void WeaponManager::SendNetMessage_LaunchWeapon(WeaponLaunchProperties* launch)
 {
 	if (launch == 0)
 	{
@@ -254,11 +225,11 @@ void WeaponManager::LaunchEX(WeaponLaunchProperties* launch)
 	}
 	if ((launch->m_flags & (WeaponLaunchProperties::kLaunchFlag_NoLauncher | WeaponLaunchProperties::kLaunchFlag_HasDirection)) == 0)
 	{
-		launch->m_direction = m_launchers.GetLauncherDirection(launch->m_type, launch->m_pRacer, launch->m_launchGroup);
+		launch->m_direction = m_launchers.GetDirection(launch->m_type, launch->m_pRacer, launch->m_launchGroup);
 	}
 	m_launchers.UpdateMultiShot(launch);
 	message->SetParameters(launch);
-	RaceNetDebugPrintf("Sending launch weapon message (%s)...\n", g_WeaponTypeNames[launch->m_type]);
+	RaceNetDebugPrintf("Sending launch weapon message (%s)...\n", g_sUniqueWeaponNames[launch->m_type]);
 	sender->SendMessage(message, 0);
 }
 
@@ -394,7 +365,7 @@ void WeaponManager::OnNetMessage_DetonateWeapon(NetMessage_DetonateWeapon* messa
 }
 
 // A remote racer's continual firing is kept per racer until its update reads it.
-void WeaponManager::OnNetMessage_ContinualFiring(const NetMessage_ContinualFiring* message)
+void WeaponManager::OnNetMessage_StartContinualFiring(const NetMessage_ContinualFiring* message)
 {
 	int weaponType;
 	int racerId;
@@ -463,7 +434,7 @@ void WeaponManager::SendNetMessage_WeaponChangeTarget(WeaponObject* weapon, Race
 		return;
 	}
 	message->SetParameters(target != 0 ? target->m_index : kNoTarget, collidable);
-	RaceNetDebugPrintf("Sending weapon change target message for weapon 0x%x (%s)\n", weapon, g_WeaponTypeNames[weapon->m_type]);
+	RaceNetDebugPrintf("Sending weapon change target message for weapon 0x%x (%s)\n", weapon, g_sUniqueWeaponNames[weapon->m_type]);
 	sender->SendMessage(message, 0);
 }
 
@@ -547,7 +518,7 @@ int WeaponManager::GetWeaponDefaultDirection(WeaponType weapon, WeaponSurfaceTyp
 }
 
 // The aim assist (auto aim) block of the weapon's setup: rockets, the RC missile and the mine types have one.
-const WeaponAutoAimSetup* WeaponManager::GetAimAssistSetupPtr(WeaponType type, const Racer* owner)
+const WeaponTargetLocatorSetup* WeaponManager::GetAimAssistSetupPtr(WeaponType type, const Racer* owner)
 {
 	switch (type)
 	{
@@ -922,7 +893,7 @@ void WeaponManager::SendNetMessage_WeaponChangeNavLine(WeaponObject* weapon, Sif
 	}
 	message->m_navLineIndex = Siff::NavData::Navigation::s_pNavigation->GetRacingLineIndex(line);
 	message->m_pCollidable = collidable;
-	RaceNetDebugPrintf("Sending weapon change nav line message for weapon 0x%x (%s)\n", weapon, g_WeaponTypeNames[weapon->m_type]);
+	RaceNetDebugPrintf("Sending weapon change nav line message for weapon 0x%x (%s)\n", weapon, g_sUniqueWeaponNames[weapon->m_type]);
 	sender->SendMessage(message, 0);
 }
 
@@ -938,7 +909,7 @@ void WeaponManager::KillAllWeapons()
 }
 
 // Every first place attack in play looks at its racing lines again.
-void WeaponManager::RecheckFirstPlaceAttackLines()
+void WeaponManager::RespondToRacingLinesDisabled()
 {
 	unsigned int index = 0;
 	FixedPoolObjectBase<WeaponObject>* object = 0;
@@ -947,7 +918,7 @@ void WeaponManager::RecheckFirstPlaceAttackLines()
 		WeaponObject* const weapon = static_cast<WeaponObject*>(object);
 		if (weapon != 0 && weapon->m_type == KWPN_1ST_PLACE_ATTACK)
 		{
-			weapon->m_pFirstPlace->RecheckLines();
+			weapon->m_pFirstPlace->CheckForDisabledRacingLines();
 		}
 	}
 }
@@ -979,7 +950,7 @@ void WeaponManager::Reset()
 	{
 		m_fireworkCounts[i] = 0;
 	}
-	g_ShieldManager.QueueReset();
+	m_ShieldManager.RemoveCallback();
 	m_allStarCoins.Reset();
 }
 
@@ -1025,7 +996,7 @@ int WeaponManager::Launch(WeaponLaunchProperties* launch)
 					{
 						::User* const user = racer->m_pUser;
 						SlStringT<char> stat("Wpns fired: ");
-						SlStringT<char> name(g_WeaponTypeNames[launcher->GetWeaponType(static_cast<unsigned int>(launch->m_alternate))]);
+						SlStringT<char> name(g_sUniqueWeaponNames[launcher->GetWeaponType(static_cast<unsigned int>(launch->m_alternate))]);
 						name.SetToUpper();
 						stat += name.AsChar();
 						Stat_Base* const entry = user->m_stats.Get(stat.GetHash(), 0);
@@ -1096,7 +1067,7 @@ void WeaponManager::Update(float dt)
 		}
 		else
 		{
-			reloadTime = g_WeaponManager_DefaultReloadTime[racer->m_driveMode];
+			reloadTime = m_fArenaRestockTime[racer->m_driveMode];
 		}
 		if (((timer == 0.0f && reloadTime > 0.0f) || m_forceReload != 0) &&
 			(racer->m_statusController.m_activeStatusMask & kRacerFlags_NoWeapons) == 0)
@@ -1182,7 +1153,7 @@ int WeaponManager::DoLaunchWeapon(WeaponLaunchProperties* props)
 					const int ownerId = local ? props->m_pRacer->m_index + 1 : 0;
 					RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager
 						.AddCollidablePhantom(NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON, &weapon->m_collision,
-							ownerId, g_WeaponTypeNames[weapon->m_type], NetCollidable::kInvalidUID, 0);
+							ownerId, g_sUniqueWeaponNames[weapon->m_type], NetCollidable::kInvalidUID, 0);
 				}
 				if (40 < weapon->m_type && weapon->m_type < 47)
 				{
@@ -1359,7 +1330,7 @@ void WeaponManager::PlayWeaponAllocationAnnouncerShout(WeaponType weapon, unsign
 			return;
 		default:
 			SlDebugPrintfNoLevel("Failed to play weapon allocation announcer shout for weapon \"%s\", ID=%u.\n",
-				type < 47 ? s_WeaponManager_WeaponSetupNames[type] : "UNKNOWN", type);
+				type < 47 ? g_sDisplayFriendlyWeaponNames[type] : "UNKNOWN", type);
 			return;
 		}
 	}
@@ -1383,7 +1354,7 @@ void WeaponManager::OnPostIntegrate(float dt)
 	m_launchers.Update(dt);
 	for (unsigned int i = 0; i < kNumLaunches; ++i)
 	{
-		WeaponQueuedLaunch& queued = m_launchQueue[i];
+		WeaponPattern& queued = m_launchQueue[i];
 		WeaponLaunchProperties* const launch = &queued.m_props;
 		if (launch->m_pRacer == 0 && (static_cast<unsigned char>(launch->m_flags) & kLaunchFlag_Network) == 0)
 		{
@@ -1413,7 +1384,7 @@ void WeaponManager::OnPostIntegrate(float dt)
 			}
 			if (fire)
 			{
-				LaunchEX(launch);
+				SendNetMessage_LaunchWeapon(launch);
 			}
 			--launch->m_launcher;
 			queued.m_timer = queued.m_interval;
@@ -1489,8 +1460,8 @@ void WeaponManager::OnNetMessage_DestroyWeapon(NetMessage_DestroyWeapon* message
 // node taken out of the graph
 WeaponManager::~WeaponManager()
 {
-	g_ShieldManager.QueueReset();
-	m_allStarCoins.Shutdown();
+	WeaponManager::m_ShieldManager.RemoveCallback();
+	m_allStarCoins.Destroy();
 	Reset();
 	m_activeCount = 0;
 	m_pool.DestroyAll();
@@ -1555,7 +1526,7 @@ void WeaponManager::Create(unsigned int restart)
 {
 	if (restart == 0)
 	{
-		m_launchers.CreateLaunchers();
+		m_launchers.CreateManager();
 		for (int i = 32; i != 0; --i)
 		{
 			WeaponObject* const object = new (16) WeaponObject();

@@ -16,12 +16,12 @@ public:
 	virtual void OnUpdate(float); // 0x00861E50
 	virtual void Update(float); // 0x00861CC0
 
-	void GetLongestMapAxis(SlSimdMath::SlVector4&) const;  // 0x00861D60
+	void GetCameraUp(SlSimdMath::SlVector4&) const;  // 0x00861D60
 
 	MiniMapCamera();  // 0x008613B0
 	void Destroy();  // 0x00861760
 	void BuildProjMatrix();  // 0x008617A0
-	void SetRacer(Racer*);  // 0x00861B30
+	void Create(Racer*);  // 0x00861B30
 
 	Racer* m_pRacer; // +0x80
 	SlCameraSubject* m_subjects[3]; // +0x84

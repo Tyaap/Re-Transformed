@@ -183,7 +183,7 @@ void SlRayCastGroupTriangleCallBack::ProcessTriangle(const SlCollTriangleData& t
 			continue;
 		}
 		float fraction = 1.0e6f;
-		if (!SlRayIntersectTriangle(fraction, ray.m_localStart, edge1, v[0], edge2, ray.m_localDirection))
+		if (!SlRayCastTriangle_SegmentTriangleIntersection(fraction, ray.m_localStart, edge1, v[0], edge2, ray.m_localDirection))
 		{
 			continue;
 		}

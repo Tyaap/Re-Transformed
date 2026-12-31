@@ -7,7 +7,7 @@
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SeApp.h"
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
-#include "SeFSAAParams.h"
+#include "SeFSAAParameters.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeRttiTemplates.h"
@@ -124,7 +124,7 @@ void SeFSAAInstanceNode::OnDeactivateRender()
 }
 
 // the anti-aliasing parameters cleared (called by the node's constructor)
-SeFSAAParams::SeFSAAParams()
+SeFSAAParameters::SeFSAAParameters()
 {
 	m_pWindow = 0;
 	m_sampleQuality = 0;
@@ -155,7 +155,7 @@ void SeFSAAInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 // allows it; the window is then forgotten.
 void SeFSAAInstanceNode::OnUpdateForSceneManagerTask(SlRenderContext&, void* data)
 {
-	SeFSAAParams* const params = static_cast<SeFSAAParams*>(data);
+	SeFSAAParameters* const params = static_cast<SeFSAAParameters*>(data);
 	if (params->m_pWindow == 0)
 	{
 		return;

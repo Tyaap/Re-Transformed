@@ -22,7 +22,7 @@ namespace
 		kStream_LeanLeft = 4, kStream_LeanRight = 5, kStreamCount = 6
 	};
 
-	float kFadeTime = 0.2f;  // 0x00BABD14 (writable)
+	float g_BlendOutTime = 0.2f;  // 0x00BABD14 (writable)
 
 	// the eases' rates a second (SeTickRate::FractionPerSecond): as fast as the original's 15 and 30 * the update's time
 	const float kBlendRate = 17.2609f;
@@ -110,7 +110,7 @@ int AnimationStateDrive::OnEnter()
 
 void AnimationStateDrive::OnLosePriority()
 {
-	if (g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer)
+	if (GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer)
 	{
 		// leaves at once in this game mode
 		m_exitTimer = 0.0f;
@@ -120,7 +120,7 @@ void AnimationStateDrive::OnLosePriority()
 	if (m_phase == AnimationStateDrivePhase_Driving)
 	{
 		m_phase = AnimationStateDrivePhase_Exiting;
-		m_exitTimer = kFadeTime;
+		m_exitTimer = g_BlendOutTime;
 	}
 }
 
@@ -265,7 +265,7 @@ bool AnimationStateDrive::UpdateExitState(float deltaTime)
 	m_exitTimer -= deltaTime;
 	if (!(m_exitTimer < 0.0f))
 	{
-		UpdateAnimLoop(deltaTime, m_exitTimer / kFadeTime);
+		UpdateAnimLoop(deltaTime, m_exitTimer / g_BlendOutTime);
 		return false;
 	}
 

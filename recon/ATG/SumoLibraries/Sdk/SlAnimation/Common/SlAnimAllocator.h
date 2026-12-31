@@ -10,4 +10,7 @@ public:
 	static void TempAllocReset();  // 0x0057BA50
 	static void TempAllocInit(unsigned int);  // 0x0057BA60
 	static void TempAllocShutdown();  // 0x0057BA90
+	static char* m_pTempAllocStart;  // 0x00BC43BC
+	static char* m_pTempAllocPtr;  // 0x00BC43C0
+	static char* m_pTempAllocEnd;  // 0x00BC43C4
 };

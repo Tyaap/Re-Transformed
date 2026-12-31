@@ -21,14 +21,14 @@ class CarArcadeDrift : public SlArcadeDriftBase
 public:
 	virtual void Reset();  // 0x004A6090
 	int GetCanStartDrift() const;  // 0x004A70D0
-	void UpdateDriftAngle();  // 0x004A6F50
+	void CalculateCurrAngleAndAngVel();  // 0x004A6F50
 	explicit CarArcadeDrift(CarPhysics* car);  // 0x004A5FF0
 	void InternalReset();  // 0x004A60B0
 	void CalcForces(float);  // 0x004A6130
 	void UpdateVelocity(float);  // 0x004A6C50
 	void ForceEndDrift(unsigned int);  // 0x004A71B0
-	void RotateBody(float);  // 0x004A71D0
-	void PostCalcForces();  // 0x004A7600
+	void SetCOMTransformAdjust(float);  // 0x004A71D0
+	void RevertCOMTransformAdjust();  // 0x004A7600
 
 	CarPhysics* m_pCar; // +0x34
 	CarArcadeDriftConfig* m_pConfig; // +0x38

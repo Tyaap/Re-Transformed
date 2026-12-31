@@ -585,7 +585,7 @@ void BallOnChain::CreatePhysicsConstraints(SeInstanceTransformNode* root, unsign
 	for (unsigned int i = 0; i < kMaxLinkNodes; ++i)
 	{
 		sprintf_s(name, sizeof(name), "chain0%d_link0%d", chain, i + 1);
-		found = root->FindNodeByName(name);
+		found = root->FindFirstDecendantByPartialName(name);
 		if (found.Get() != 0)
 		{
 			node = SePtr<SeInstanceTransformNode>(found);
@@ -645,7 +645,7 @@ void BallOnChain::CreatePhysicsConstraints(SeInstanceTransformNode* root, unsign
 	}
 
 	sprintf_s(name, sizeof(name), "chain0%d_linkend", chain);
-	found = root->FindNodeByName(name);
+	found = root->FindFirstDecendantByPartialName(name);
 	node = SePtr<SeInstanceTransformNode>(found);
 	float radius = kDefaultBallRadius;
 	if (node.Get() != 0)

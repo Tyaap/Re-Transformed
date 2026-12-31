@@ -57,7 +57,7 @@ public:
 	virtual void OnUpdatedWorldMatrix() override; // 0x0052A210
 	virtual int OnCreatePhysics(SeDefinitionCollisionNode* definition); // 0x0052A680
 
-	SlCollShape* CreateShape(void* data, int type);  // 0x0052A020
+	SlCollShape* CreateShapeFromRes(void* data, int type);  // 0x0052A020
 	static SE_RTTI m_SE_RTTI;  // 0x00EA9918
 
 	SeInstanceCollisionNode();  // 0x00529E30

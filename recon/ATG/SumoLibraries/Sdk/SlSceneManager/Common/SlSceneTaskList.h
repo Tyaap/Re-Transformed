@@ -56,11 +56,11 @@ public:
 	explicit SlSceneTaskList(unsigned int capacity);  // 0x00636770
 	~SlSceneTaskList();  // 0x00636790
 
-	void Remove(const SlSceneRef<SlSceneTask>& task);  // 0x00636540
+	void RemoveTask(const SlSceneRef<SlSceneTask>& task);  // 0x00636540
 	void ClearTasks();  // 0x00636600
 	void Process(SlRenderContext& context, SlSceneManager* manager);  // 0x00636680
-	void Add(const SlSceneRef<SlSceneTask>& task);  // 0x00636800
-	void AddFront(const SlSceneRef<SlSceneTask>& task);  // 0x00636860
+	void AddTask(const SlSceneRef<SlSceneTask>& task);  // 0x00636800
+	void AddTaskFront(const SlSceneRef<SlSceneTask>& task);  // 0x00636860
 	int InsertBefore(const SlSceneRef<SlSceneTask>& task, const SlSceneRef<SlSceneTask>& before);  // 0x006368C0
 	int InsertAfter(const SlSceneRef<SlSceneTask>& task, const SlSceneRef<SlSceneTask>& after);  // 0x00636940
 };

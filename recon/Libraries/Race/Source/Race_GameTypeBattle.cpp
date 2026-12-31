@@ -75,7 +75,7 @@ namespace
 
 	// The qsort callback (passed by SortFinalPositions):
 	// the finisher order by current race position
-	int __cdecl CompareFinishers(const void* a, const void* b)
+	int __cdecl Sort_Finishers(const void* a, const void* b)
 	{
 		const int first = RaceHandler::GetCurrentPosition(*static_cast<const int*>(a));
 		const int second = RaceHandler::GetCurrentPosition(*static_cast<const int*>(b));
@@ -90,15 +90,15 @@ namespace
 static int m_LastManTime = 31;  // 0x00B8B560  "Last_man_timer"
 static int m_Lives = 3;  // 0x00B8B564 (file static), "Lives"
 static int m_InvulnerableTime = 4;  // 0x00B8B568  "Invulnerable_time"
-extern const char* g_Battle_ArenaTuningFile = "GameData\\BattleArena_Tuning.dat"; // 0x00B8B558  "GameData\\BattleArena_Tuning.dat"
-extern const char* g_Battle_RaceTuningFile = "GameData\\BattleRace_Tuning.dat"; // 0x00B8B55C  "GameData\\BattleRace_Tuning.dat"
-int g_Battle_DogfightTime = 240;  // 0x00B8B56C  "DogfightTime"
+static const char* SetupSpreadsheet = "GameData\\BattleArena_Tuning.dat"; // 0x00B8B558  "GameData\\BattleArena_Tuning.dat"
+const char* SetupSpreadsheetWT = "GameData\\BattleRace_Tuning.dat"; // 0x00B8B55C  "GameData\\BattleRace_Tuning.dat"
+int m_DogFightTime = 240;  // 0x00B8B56C  "DogfightTime"
 float g_Battle_HitTextTime = 1.0f;  // 0x00B8B574  how long the hit texts show
-float g_Battle_LastManTextTime = 2.0f;  // 0x00B8B578  (2)
+float k_TEXT_DISPLAY_TIME_GLOBAL = 2.0f;  // 0x00B8B578  (2)
 static int m_DogFightLives = 30;  // 0x00B8B570  "DogfightLives"
-int g_Battle_AITuning;  // 0x00C4B748  "AI_Tuning"
+int m_AIProfileHash;  // 0x00C4B748  "AI_Tuning"
 
-HashToHashMap g_GhostHashes;  // 0x00C4B790
+HashToHashMap g_GhostedHashes;  // 0x00C4B790
 HashToHashMap g_ResurrectHashes;  // 0x00C4B7A0
 HashToHashMap g_YouHitHashes;  // 0x00C4B7B0
 
@@ -106,7 +106,7 @@ void Race_GameTypeBattle::SortFinalPositions(Finisher* finishers, int count)
 {
 	if (RaceHandler::m_eGameResult == 0)
 	{
-		qsort(finishers, static_cast<size_t>(count), 8, CompareFinishers);
+		qsort(finishers, static_cast<size_t>(count), 8, Sort_Finishers);
 	}
 }
 
@@ -159,7 +159,7 @@ void Race_GameTypeBattle::PopulateSetup(ExcelData* data, const char* sheetName, 
 			{
 				if (RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace)
 				{
-					g_Battle_AITuning = column->GetUint("AI_Tuning", g_Battle_AITuning);
+					m_AIProfileHash = column->GetUint("AI_Tuning", m_AIProfileHash);
 					Reset();
 					return;
 				}
@@ -168,7 +168,7 @@ void Race_GameTypeBattle::PopulateSetup(ExcelData* data, const char* sheetName, 
 				m_InvulnerableTime = column->GetInt("Invulnerable_time", m_InvulnerableTime);
 				m_Lives = column->GetInt("Lives", m_Lives);
 				m_DogFightLives = column->GetInt("DogfightLives", m_DogFightLives);
-				g_Battle_DogfightTime = column->GetInt("DogfightTime", g_Battle_DogfightTime);
+				m_DogFightTime = column->GetInt("DogfightTime", m_DogFightTime);
 				m_ghostLives = static_cast<unsigned char>(
 					column->GetInt("Ghost_lives", m_ghostLives));
 				m_ghostHitRadius = static_cast<unsigned char>(
@@ -204,13 +204,13 @@ void Race_GameTypeBattle::Reset()
 	m_lastRacerWithLives = 0;
 	m_finished = 0;
 	m_completeDelay = 0.0f;
-	m_timeLeft = m_useLaps != 0 ? static_cast<float>(g_Battle_DogfightTime) : -1.0f;
+	m_timeLeft = m_useLaps != 0 ? static_cast<float>(m_DogFightTime) : -1.0f;
 
 	Race_GameTypeBase::Reset();
 
-	if (g_Battle_AITuning != 0)
+	if (m_AIProfileHash != 0)
 	{
-		RaceHandler::m_RaceDirector.SetCurrentGame(static_cast<unsigned int>(g_Battle_AITuning));
+		RaceHandler::m_RaceDirector.SetCurrentGame(static_cast<unsigned int>(m_AIProfileHash));
 	}
 
 	for (int i = 0; i < 10; ++i)
@@ -278,7 +278,7 @@ void Race_GameTypeBattle::UpdateCurrentPositions(RacePosition* positions)
 		positions[i].m_racer = i;
 		positions[i].m_key = score;
 	}
-	qsort(positions, static_cast<size_t>(count), sizeof(RacePosition), RacePositionCompare);
+	qsort(positions, static_cast<size_t>(count), sizeof(RacePosition), Sort_Race_Positions);
 	// the queued finishers go to the front, the first queued last so it ends up first
 	for (unsigned int f = m_numFinishers; f != 0; --f)
 	{
@@ -461,7 +461,7 @@ void Race_GameTypeBattle::UpdateLastManStanding(float dt)
 					const unsigned int text = Hash("LAST_MAN_STANDING");
 					const unsigned int scene = Hash("HUD_OVERLAY_SCENE");
 					const char* const message = scenes->GetTextString(scene, text);
-					Race_GameTypeBase::ShowGlobalText(message, g_Battle_LastManTextTime, 0, 0);
+					Race_GameTypeBase::ShowGlobalText(message, k_TEXT_DISPLAY_TIME_GLOBAL, 0, 0);
 				}
 				const float left = m_timer - dt;
 				m_timer = left;
@@ -515,7 +515,7 @@ void Race_GameTypeBattle::UpdateLastManStanding(float dt)
 void Race_GameTypeBattle::CompletedDelay()
 {
 	RaceHandler::UpdateCurrentPositions();
-	OnFinalPositionsUpdated();
+	UpdateResurrectionSticker();
 	UpdateFinishers();
 	m_gameOver = 1;
 
@@ -560,7 +560,7 @@ void Race_GameTypeBattle::Completed()
 	if (m_gameOver == 0)
 	{
 		RaceHandler::UpdateCurrentPositions();
-		OnFinalPositionsUpdated();
+		UpdateResurrectionSticker();
 		UpdateFinishers();
 		m_gameOver = 1;
 	}
@@ -643,7 +643,7 @@ void Race_GameTypeBattle::UpdateHUD(unsigned int reset)
 
 void Race_GameTypeBattle::StartSetupLoad()
 {
-	const char* const tuning = RaceHandler::m_pCurrentEvent->m_nameHash != HASH_BattleRace ? g_Battle_ArenaTuningFile : g_Battle_RaceTuningFile;
+	const char* const tuning = RaceHandler::m_pCurrentEvent->m_nameHash != HASH_BattleRace ? SetupSpreadsheet : SetupSpreadsheetWT;
 	if (ResourceManager::FileExists(SlStringT<char>(tuning)))
 	{
 		Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(tuning));
@@ -654,11 +654,11 @@ void Race_GameTypeBattle::StartSetupLoad()
 void Race_GameTypeBattle::SetupLoadInit()
 {
 	ExcelData excel;
-	const char* tuning = g_Battle_ArenaTuningFile;
+	const char* tuning = SetupSpreadsheet;
 	const char* sheet = "BattleArena_Events";
 	if (RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace)
 	{
-		tuning = g_Battle_RaceTuningFile;
+		tuning = SetupSpreadsheetWT;
 		sheet = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTuningSheet();
 		if (sheet == 0)
 		{
@@ -676,7 +676,7 @@ void Race_GameTypeBattle::SetupLoadInit()
 		return;
 	}
 	excel.Load(data);
-	PopulateSetup(&excel, sheet, g_GameConfig.m_difficulty);
+	PopulateSetup(&excel, sheet, GameManager::m_GameConfig.m_difficulty);
 }
 
 void Race_GameTypeBattle::ResetRacers()
@@ -729,7 +729,7 @@ void Race_GameTypeBattle::OnCustomForceFinish()
 	if (m_gameOver == 0)
 	{
 		RaceHandler::UpdateCurrentPositions();
-		OnFinalPositionsUpdated();
+		UpdateResurrectionSticker();
 		UpdateFinishers();
 		m_gameOver = 1;
 	}
@@ -820,49 +820,49 @@ void Race_GameTypeBattle::OnNetMessage_RaceModeEvent(int racer, int event, int v
 
 void PopulateGhostHashes()
 {
-	g_GhostHashes[Hash("aiai")] = HASH_aiai_Ghosted;
-	g_GhostHashes[Hash("avatar")] = HASH_avatar_Ghosted;
-	g_GhostHashes[Hash("alexkidd")] = HASH_alexkidd_Ghosted;
-	g_GhostHashes[Hash("amigo")] = HASH_amigo_Ghosted;
-	g_GhostHashes[Hash("amy")] = HASH_amy_Ghosted;
-	g_GhostHashes[Hash("bdjoe")] = HASH_bdjoe_Ghosted;
-	g_GhostHashes[Hash("beat")] = HASH_beat_Ghosted;
-	g_GhostHashes[Hash("danicapatrick")] = HASH_danicapatrick_Ghosted;
-	g_GhostHashes[Hash("eggman")] = HASH_eggman_Ghosted;
-	g_GhostHashes[Hash("footballmanager")] = HASH_footballmanager_Ghosted;
-	g_GhostHashes[Hash("gilius")] = HASH_gilius_Ghosted;
-	g_GhostHashes[Hash("gum")] = HASH_gum_Ghosted;
-	g_GhostHashes[Hash("joemusashi")] = HASH_joemusashi_Ghosted;
-	g_GhostHashes[Hash("knuckles")] = HASH_knuckles_Ghosted;
-	g_GhostHashes[Hash("meemee")] = HASH_meemee_Ghosted;
-	g_GhostHashes[Hash("metalsonic")] = HASH_metalsonic_Ghosted;
-	g_GhostHashes[Hash("mii")] = HASH_mii_Ghosted;
-	g_GhostHashes[Hash("nights")] = HASH_nights_Ghosted;
-	g_GhostHashes[Hash("pudding")] = HASH_pudding_Ghosted;
-	g_GhostHashes[Hash("reala")] = HASH_reala_Ghosted;
-	g_GhostHashes[Hash("segabot")] = HASH_segabot_Ghosted;
-	g_GhostHashes[Hash("shadow")] = HASH_shadow_Ghosted;
-	g_GhostHashes[Hash("shogun")] = HASH_shogun_Ghosted;
-	g_GhostHashes[Hash("sonic")] = HASH_sonic_Ghosted;
-	g_GhostHashes[Hash("tails")] = HASH_tails_Ghosted;
-	g_GhostHashes[Hash("teamfortress")] = HASH_teamfortress_Ghosted;
-	g_GhostHashes[Hash("ulala")] = HASH_ulala_Ghosted;
-	g_GhostHashes[Hash("vyse")] = HASH_vyse_Ghosted;
-	g_GhostHashes[Hash("wreckitralph")] = HASH_wreckitralph_Ghosted;
+	g_GhostedHashes[Hash("aiai")] = HASH_aiai_Ghosted;
+	g_GhostedHashes[Hash("avatar")] = HASH_avatar_Ghosted;
+	g_GhostedHashes[Hash("alexkidd")] = HASH_alexkidd_Ghosted;
+	g_GhostedHashes[Hash("amigo")] = HASH_amigo_Ghosted;
+	g_GhostedHashes[Hash("amy")] = HASH_amy_Ghosted;
+	g_GhostedHashes[Hash("bdjoe")] = HASH_bdjoe_Ghosted;
+	g_GhostedHashes[Hash("beat")] = HASH_beat_Ghosted;
+	g_GhostedHashes[Hash("danicapatrick")] = HASH_danicapatrick_Ghosted;
+	g_GhostedHashes[Hash("eggman")] = HASH_eggman_Ghosted;
+	g_GhostedHashes[Hash("footballmanager")] = HASH_footballmanager_Ghosted;
+	g_GhostedHashes[Hash("gilius")] = HASH_gilius_Ghosted;
+	g_GhostedHashes[Hash("gum")] = HASH_gum_Ghosted;
+	g_GhostedHashes[Hash("joemusashi")] = HASH_joemusashi_Ghosted;
+	g_GhostedHashes[Hash("knuckles")] = HASH_knuckles_Ghosted;
+	g_GhostedHashes[Hash("meemee")] = HASH_meemee_Ghosted;
+	g_GhostedHashes[Hash("metalsonic")] = HASH_metalsonic_Ghosted;
+	g_GhostedHashes[Hash("mii")] = HASH_mii_Ghosted;
+	g_GhostedHashes[Hash("nights")] = HASH_nights_Ghosted;
+	g_GhostedHashes[Hash("pudding")] = HASH_pudding_Ghosted;
+	g_GhostedHashes[Hash("reala")] = HASH_reala_Ghosted;
+	g_GhostedHashes[Hash("segabot")] = HASH_segabot_Ghosted;
+	g_GhostedHashes[Hash("shadow")] = HASH_shadow_Ghosted;
+	g_GhostedHashes[Hash("shogun")] = HASH_shogun_Ghosted;
+	g_GhostedHashes[Hash("sonic")] = HASH_sonic_Ghosted;
+	g_GhostedHashes[Hash("tails")] = HASH_tails_Ghosted;
+	g_GhostedHashes[Hash("teamfortress")] = HASH_teamfortress_Ghosted;
+	g_GhostedHashes[Hash("ulala")] = HASH_ulala_Ghosted;
+	g_GhostedHashes[Hash("vyse")] = HASH_vyse_Ghosted;
+	g_GhostedHashes[Hash("wreckitralph")] = HASH_wreckitralph_Ghosted;
 	{
-		unsigned int& value = g_GhostHashes[Hash("winter")];
+		unsigned int& value = g_GhostedHashes[Hash("winter")];
 		value = Hash("winter_Ghosted");
 	}
 	{
-		unsigned int& value = g_GhostHashes[Hash("summer")];
+		unsigned int& value = g_GhostedHashes[Hash("summer")];
 		value = Hash("summer_Ghosted");
 	}
 	{
-		unsigned int& value = g_GhostHashes[Hash("yogscast")];
+		unsigned int& value = g_GhostedHashes[Hash("yogscast")];
 		value = Hash("yogscast_Ghosted");
 	}
 	{
-		unsigned int& value = g_GhostHashes[Hash("dragon")];
+		unsigned int& value = g_GhostedHashes[Hash("dragon")];
 		value = Hash("dragon_Ghosted");
 	}
 }
@@ -1001,7 +1001,7 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 			}
 			SlStringT<char> upper(text);
 			upper.SetToUpper();
-			const HUD::MsgParam message[4] = { HUD::MsgParam(upper.AsChar()), HUD::MsgParam(g_Battle_LastManTextTime), HUD::MsgParam(0), HUD::MsgParam(0) };
+			const HUD::MsgParam message[4] = { HUD::MsgParam(upper.AsChar()), HUD::MsgParam(k_TEXT_DISPLAY_TIME_GLOBAL), HUD::MsgParam(0), HUD::MsgParam(0) };
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_POPUP_QUEUE_STRING, other->m_view,
 				message, 4);
 		}
@@ -1050,13 +1050,13 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 			const char* const format = scenes->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("BATTLE_GHOSTED"));
 			GetPlayerName(player, name);
 			sprintf_s(text, sizeof(text), format != 0 ? format : "", name);
-			ShowMessageText(text, g_Battle_LastManTextTime, -1, 0, 0, 1);
+			ShowMessageText(text, k_TEXT_DISPLAY_TIME_GLOBAL, -1, 0, 0, 1);
 		}
 		if (racer->m_view != Racer::kNoView)
 		{
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_POWERUP_HIDE, racer->m_view, 0, 0);
 		}
-		Announcer::PlayAnnouncerShout(g_GhostHashes[racer->m_pRacerInfo->m_hash], 0, 1000, 2000);
+		Announcer::PlayAnnouncerShout(g_GhostedHashes[racer->m_pRacerInfo->m_hash], 0, 1000, 2000);
 		RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_GM_Battle_Ghost"), 0, 0);
 		break;
 	}
@@ -1120,7 +1120,7 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 		const char* const format = scenes->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("BATTLE_RESURRECT"));
 		GetPlayerName(player, name);
 		sprintf_s(text, sizeof(text), format != 0 ? format : "", name);
-		ShowGlobalText(text, g_Battle_LastManTextTime, 0, 0);
+		ShowGlobalText(text, k_TEXT_DISPLAY_TIME_GLOBAL, 0, 0);
 		Announcer::PlayAnnouncerShout(g_ResurrectHashes[racer->m_pRacerInfo->m_hash], 0, 1000, 2000);
 		RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_GM_Battle_ReSpawn"), 0, 0);
 		break;

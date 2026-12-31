@@ -198,7 +198,7 @@ bool Race_GameTypePanza::CreateSpawnersFromPhantom(const TriggerPhantomInstanceN
 }
 
 // Every trigger phantom directly under the folder makes its spawners; the folder is marked first.
-void Race_GameTypePanza::CreateSpawnersFromFolder(SePtr<SeGraphNode> folder)
+void Race_GameTypePanza::SetupSpawners(SePtr<SeGraphNode> folder)
 {
 	Worksheet* const worksheet = static_cast<ExcelData*>(0)->GetWorksheet("Panza_1");
 	if (worksheet == 0 || worksheet->GetColumnByIndex(0) == 0 || folder.Get() == 0)

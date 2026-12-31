@@ -164,8 +164,8 @@ public:
 
 	void AddAnimationCallback(void (*)(void*, GenHashTable_AnimationHashes, GenHashTable_AnimationHashes, unsigned int));  // 0x006B41B0
 	void RemoveAnimationCallback(void (*)(void*, GenHashTable_AnimationHashes, GenHashTable_AnimationHashes, unsigned int));  // 0x006B4210
-	int IsAnyStatModified();  // 0x008B4E30
-	SlColour<0, 1, 2, 3> GetSlipStreamColour() const;  // 0x006B8F20
+	int IsHandlingStatModified();  // 0x008B4E30
+	SlColour<0, 1, 2, 3> GetCharacterColour() const;  // 0x006B8F20
 	int IsDRCPlayer() const;
 	void OnNetMessage_StopAllStar(unsigned int);
 	SlGamepad* GetGamepad() const;  // 0x006BC280
@@ -194,13 +194,13 @@ public:
 	int IsUsingTouchControls() const;  // 0x006B21B0
 	static int GetWaterProperties(const SlSimdMath::SlVector4&, const SlSimdMath::SlSimdFloat&, WaterSurfaceProperties&);  // 0x006B2390
 	static void GetWaterProperties2(const SlSimdMath::SlVector4*, const SlSimdMath::SlSimdFloat*, WaterSurfaceProperties**, unsigned int);  // 0x006B2480
-	int GetHandlingStat() const;  // 0x006B2580
+	int GetVehicleClass() const;  // 0x006B2580
 	void ApplyFMStatPerks();  // 0x006B2C30
 	void SetDefaultAnimations();  // 0x006B2D70
 	void PreUpdate(float);  // 0x006B2DB0
 	void resetSkidMarks();  // 0x006B2DD0
 	void PostUpdate(float);  // 0x006B2DE0
-	void RequestTransformPrompt(unsigned int);  // 0x006B2E00
+	void InitialiseTransformPrompt(unsigned int);  // 0x006B2E00
 	void ResetHandOfGod();  // 0x006B2E20
 	int TestBoatGrounded(float);  // 0x006B2E40
 	SlSimdMath::SlVector4* GetTrackUp() const;  // 0x006B2E70
@@ -243,7 +243,7 @@ public:
 	void SendNetMessage_CameoHitRacer();  // 0x006B3C60
 	void SendNetMessage_Respot(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float, bool, unsigned int, int, unsigned int);  // 0x006B3CC0
 	void SetKeepMinimalImmunity();  // 0x006B3D60
-	void SendPerformStuntMessage(int);  // 0x006B3DC0
+	void SendNetMessage_PerformStunt(int);  // 0x006B3DC0
 	void SendStartBoostLevel(int);  // 0x006B3E30
 	void OnNetMessage_StartBoostLevel(int);  // 0x006B3EA0
 	unsigned int IsBoosting() const;  // 0x006B3EF0
@@ -265,7 +265,7 @@ public:
 	int GetIsBraking() const;  // 0x006B4320
 	void ClearNetRacingLine();  // 0x006B4400
 	void ClearFixedRacingLine();  // 0x006B4410
-	void StartStunt(unsigned int, float, float);  // 0x006B4430
+	void TriggerStunt(unsigned int, float, float);  // 0x006B4430
 	int GetCurrentNumberOfStunts() const;  // 0x006B44D0
 	unsigned int* GetStuntsCompletedArray() const;  // 0x006B4510
 	void ResetNumberOfStunts();  // 0x006B4550
@@ -355,7 +355,7 @@ public:
 	int GetAllStarDriveMode() const;  // 0x006B8790
 	void SetAllStarDriveMode(eDriveMode);  // 0x006B87B0
 	unsigned int IsInAllStarIntro() const;  // 0x006B87D0
-	int GetNumBoostLevels() const;  // 0x006B8800
+	int GetHandlingStat() const;  // 0x006B8800
 	int TurnToTargetPoint(const SlSimdMath::SlVector4&, float&, unsigned int, unsigned int);  // 0x006B8890
 	int GetDriveMode(unsigned int) const;  // 0x006B8D30
 	void UpdateAccelerationHistory(float);  // 0x006B8D70
@@ -428,8 +428,8 @@ public:
 	int m_unknownC144; // +0xC144
 	eDriveMode m_driveMode; // +0xC148
 	int m_respotDriveMode; // +0xC14C  Guessed: the name.
-	int m_handlingStatApplied; // +0xC150
-	int m_handlingStatOverride; // +0xC154
+	int m_vehicleClassApplied; // +0xC150
+	int m_vehicleClassOverride; // +0xC154
 	int m_lap; // +0xC158
 	float m_boostLevelsAbove; // +0xC15C
 	float m_speedMul; // +0xC160

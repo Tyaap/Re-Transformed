@@ -60,11 +60,11 @@ namespace SumoNet
 		// the voice parts of a packet, each after a 16 bit {user, size} header, into the users' rings
 		void ReadVoice(SumoNet::NetInPacket& packet);  // 0x0047FE40
 		// when a flag changed, the {user, part} flag headers broadcast on channel 3
-		void SendFlags();  // 0x0047FFE0
+		void UpdateLocalVoiceFlagsPacket();  // 0x0047FFE0
 		// the users of these ids, all their flags up and nothing pending
 		void Init(const SumoNet::NetOnlineId* const* ids, int count);  // 0x0047FF50
 		// the pending voice of each part, each after a 16 bit {part, size} header
-		void WriteParts(SumoNet::NetOutPacket& packet);  // 0x0047FD40
+		void WriteVoice(SumoNet::NetOutPacket& packet);  // 0x0047FD40
 		// a local player's voice added to its outgoing part, after a 16 bit size
 		void AddVoiceData(int part, const void* data, int size);
 		bool IsInitialised() const
@@ -86,7 +86,7 @@ namespace SumoNet
 		unsigned char m_pad1[7];
 		User m_users[MAX_USERS]; // +0x0008
 		unsigned char m_numUsers; // +0x1068
-		unsigned int m_lastWriteTime; // +0x106C the SumoNet clock at WriteParts
+		unsigned int m_lastWriteTime; // +0x106C the SumoNet clock at WriteVoice
 		Part m_parts[MAX_PARTS]; // +0x1070
 	};
 }

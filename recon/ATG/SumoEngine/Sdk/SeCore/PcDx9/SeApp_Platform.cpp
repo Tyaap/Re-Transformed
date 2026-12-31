@@ -1,10 +1,10 @@
-// The application's platform layer on the PC (Windows): the SeAppPlatform object embedded in SeApp, its
+// The application's platform layer on the PC (Windows): the SeApp_Platform object embedded in SeApp, its
 // settings, the main window and its message procedure, and the entry points WinMain runs
 // (SeApp_Initialise / SeApp_Run / SeApp_Shutdown). A file of its own, so SeApp.cpp sees
 // only the declarations.
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "SeAppPlatform.h"
+#include "SeApp_Platform.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeMemoryManager.h"
@@ -26,25 +26,25 @@
 #include <string.h>
 #include <windows.h>
 
-typedef BOOL(WINAPI* SeAppPlatform_RegisterTouchWindowFn)(HWND window, ULONG flags);
+typedef BOOL(WINAPI* SeApp_Platform_RegisterTouchWindowFn)(HWND window, ULONG flags);
 
 int SeApp_Run();  // 0x00502F30
 
 // The platform layer embedded in SeApp (the PC's Windows side; SeApp::OpenPlatform, ClosePlatform and
 // ExitPlatform forward to it):
-// Guessed: the class name SeAppPlatform, the member names, the meaning of the main window member and of the
+// Guessed: the class name SeApp_Platform, the member names, the meaning of the main window member and of the
 // member set while it exists, and of the flag (COM was initialised).
-int g_SeAppPlatform_ComInitialised;  // 0x00BC3E04
+int g_SeApp_Platform_ComInitialised;  // 0x00BC3E04
 
-SeAppWindowTitle g_SeAppPlatform_WindowTitle;  // 0x00BC3E10
+SeAppWindowTitle g_SeApp_Platform_WindowTitle;  // 0x00BC3E10
 
-int g_SeAppPlatform_ResizePending;  // 0x00BC3E1C (a resize seen while the window was being dragged)
-bool g_SeAppPlatform_InSizeMove;  // 0x00BC3E20 (between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE)
+int g_SeApp_Platform_ResizePending;  // 0x00BC3E1C (a resize seen while the window was being dragged)
+bool g_SeApp_Platform_InSizeMove;  // 0x00BC3E20 (between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE)
 
 // the debug heap's exhausted-report flag (SlDebugHeap.h; gFastRun is in SlMemoryManager_FasterList.cpp)
 int g_SlDebugHeap_ExhaustedReported;  // 0x00BC3E18
 
-int SeAppPlatform::Open()
+int SeApp_Platform::OnOpen()
 {
 	SlDebugPrintfNoLevel("-----------------------------------------------------------------------------------------------------------------------------------------------\n");
 	SlDebugPrintfNoLevel(" Opening Plugins...\n");
@@ -55,39 +55,39 @@ int SeAppPlatform::Open()
 	return 1;
 }
 
-int SeAppPlatform::Exit()
+int SeApp_Platform::OnExit()
 {
 	abort();
 	return 1;
 }
 
-void* SeAppPlatform::GetWindow() const
+void* SeApp_Platform::GetWindow() const
 {
 	return m_hWnd;
 }
 
 // the window the device renders to
-void* SeAppPlatform::GetRenderWindow() const
+void* SeApp_Platform::GetRenderWindow() const
 {
 	return m_hWndRender;
 }
 
 // whether messages are polled without waiting
-int SeAppPlatform::GetPollWithoutWait() const
+int SeApp_Platform::GetPollWithoutWait() const
 {
 	return m_pollWithoutWait;
 }
 
 // the render thread titles the window
-void SeAppPlatform::SetWindowTitle_RT_Task(SlRenderContext&, void* data)
+void SeApp_Platform::SetWindowTitle_RT_Task(SlRenderContext&, void* data)
 {
 	const SeAppWindowTitle* const title = static_cast<const SeAppWindowTitle*>(data);
 	SetWindowTextA(static_cast<HWND>(title->m_hWnd), title->m_pTitle);
 }
 
-int SeAppPlatform::Close()
+int SeApp_Platform::OnClose()
 {
-	if (g_SeAppPlatform_ComInitialised != 0)
+	if (g_SeApp_Platform_ComInitialised != 0)
 	{
 		CoUninitialize();
 	}
@@ -134,7 +134,7 @@ void SeApp_Shutdown()
 // on the desktop (windowed) or a popup covering the desktop (windowed + desktop full screen, the
 // size is written back). Outside tool mode it is shown and kept by the platform; touch input is
 // registered when user32 has it. 0 when the window could not be made.
-int SeAppPlatform_CreateMainWindow(void* instance)
+int SeApp_Platform_CreateMainWindow(void* instance)
 {
 	int height = SeApp::ms_pSingleton->m_settings.m_height;
 	int width = SeApp::ms_pSingleton->m_settings.m_width;
@@ -197,8 +197,8 @@ int SeAppPlatform_CreateMainWindow(void* instance)
 	HMODULE user32 = GetModuleHandleA("user32.dll");
 	if (user32 != 0)
 	{
-		SeAppPlatform_RegisterTouchWindowFn registerTouchWindow =
-			reinterpret_cast<SeAppPlatform_RegisterTouchWindowFn>(GetProcAddress(user32, "RegisterTouchWindow"));
+		SeApp_Platform_RegisterTouchWindowFn registerTouchWindow =
+			reinterpret_cast<SeApp_Platform_RegisterTouchWindowFn>(GetProcAddress(user32, "RegisterTouchWindow"));
 		if (registerTouchWindow != 0)
 		{
 			registerTouchWindow(window, TWF_FINETOUCH | TWF_WANTPALM);
@@ -207,18 +207,18 @@ int SeAppPlatform_CreateMainWindow(void* instance)
 	const HRESULT result = CoInitialize(0);
 	if (result == S_OK || result == S_FALSE)
 	{
-		g_SeAppPlatform_ComInitialised = 1;
+		g_SeApp_Platform_ComInitialised = 1;
 	}
 	return 1;
 }
 
 // the right button does nothing in this build
-static void SeAppPlatform_OnRightButtonDown(HWND)
+static void SeApp_Platform_OnRightButtonDown(HWND)
 {
 }
 
 // Tells the user another copy of the application is running.
-void SeAppPlatform::ShowAlreadyRunning()
+void SeApp_Platform::ShowAlreadyRunning()
 {
 	char text[512];
 	const char* name = m_pApp->GetName();
@@ -229,7 +229,7 @@ void SeAppPlatform::ShowAlreadyRunning()
 // Outside tool mode: waits up to 10 ms for input (unless the platform polls), then handles every
 // queued message, the active windows' accelerators first; WM_QUIT makes the application quit
 // (state 9).
-void SeAppPlatform::PumpMessages()
+void SeApp_Platform::HandleOsMessages()
 {
 	if (m_pApp->m_settings.m_toolMode != 0)
 	{
@@ -306,7 +306,7 @@ SeAppSettings::SeAppSettings()
 }
 
 // The platform of the application: a 1280 x 720 window wanted, windowed, the application's icon.
-SeAppPlatform::SeAppPlatform(SeApp* app)
+SeApp_Platform::SeApp_Platform(SeApp* app)
 {
 	m_pApp = app;
 	m_unknown8 = 0;
@@ -349,7 +349,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 // the switches the engine knows: "noaudio" (the settings' flag and the audio layer's), "norumble",
 // "resolution <width> <height>" (a value that does not parse as a number, or 0, keeps the size) and
 // "fullscreen" (alone or "true": full screen; "false": windowed)
-void SeAppPlatform::ProcessCommandLineArgs()
+void SeApp_Platform::ProcessCommandLineArgs()
 {
 	if (SeApp::ms_pSingleton->FindCommandLineArg("noaudio") != 0)
 	{
@@ -399,17 +399,17 @@ void SeAppPlatform::ProcessCommandLineArgs()
 }
 
 // outside the editor the window is titled with the application's name (on the render thread)
-void SeAppPlatform::QueueWindowTitle()
+void SeApp_Platform::SetApplicationName()
 {
 	if (m_pApp->m_settings.m_toolMode == 0)
 	{
-		g_SeAppPlatform_WindowTitle.m_hWnd = m_hWnd;
-		g_SeAppPlatform_WindowTitle.m_pTitle = m_pApp->GetName();
-		SlRenderer::AddRenderTask(this, &SeAppPlatform::SetWindowTitle_RT_Task, &g_SeAppPlatform_WindowTitle, 0);
+		g_SeApp_Platform_WindowTitle.m_hWnd = m_hWnd;
+		g_SeApp_Platform_WindowTitle.m_pTitle = m_pApp->GetName();
+		SlRenderer::AddRenderTask(this, &SeApp_Platform::SetWindowTitle_RT_Task, &g_SeApp_Platform_WindowTitle, 0);
 	}
 }
 
-LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK SeApp_Platform_WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	switch (message)
 	{
@@ -430,9 +430,9 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 	case WM_ERASEBKGND:
 		return 1;
 	case WM_SIZE:
-		if (g_SeAppPlatform_InSizeMove)
+		if (g_SeApp_Platform_InSizeMove)
 		{
-			g_SeAppPlatform_ResizePending = 1;
+			g_SeApp_Platform_ResizePending = 1;
 		}
 		else if (wParam == SIZE_MAXIMIZED || wParam == SIZE_RESTORED || wParam == SIZE_MINIMIZED)
 		{
@@ -441,7 +441,7 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 			unsigned int size[2];
 			size[0] = client.right;
 			size[1] = client.bottom;
-			if (g_SlRenderer_Initialised != 0)
+			if (SlRenderer::ms_bExternal_Running != 0)
 			{
 				SlRenderer::QueueFunctionTask(&SlDisplay_Platform::ResizeTask, size, sizeof(size));
 			}
@@ -517,7 +517,7 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 		load->m_pSender = viewer;
 		load->m_name = asset;
 		load->m_parameter = parameter;
-		SeMessageManager::ms_pSE_RTTI_SINGLETON->QueueTimed(load);
+		SeMessageManager::ms_pSE_RTTI_SINGLETON->PostMessageToEngineThread(load);
 		break;
 	}
 	case WM_SYSKEYDOWN:
@@ -539,7 +539,7 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 		}
 		return 0;
 	case WM_RBUTTONDOWN:
-		SeAppPlatform_OnRightButtonDown(window);
+		SeApp_Platform_OnRightButtonDown(window);
 		break;
 	case WM_SYSCOMMAND:
 		if (SeApp::ms_pSingleton->m_settings.m_toolMode == 0)
@@ -565,17 +565,17 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 		SlTouchPad_Platform::QueueTouchInput(LOWORD(wParam), reinterpret_cast<void*>(lParam));
 		return 0;
 	case WM_EXITSIZEMOVE:
-		g_SeAppPlatform_InSizeMove = false;
-		if (g_SeAppPlatform_ResizePending != 0)
+		g_SeApp_Platform_InSizeMove = false;
+		if (g_SeApp_Platform_ResizePending != 0)
 		{
-			g_SeAppPlatform_ResizePending = 0;
+			g_SeApp_Platform_ResizePending = 0;
 			// as WM_SIZE
 			RECT client;
 			GetClientRect(window, &client);
 			unsigned int size[2];
 			size[0] = client.right;
 			size[1] = client.bottom;
-			if (g_SlRenderer_Initialised != 0)
+			if (SlRenderer::ms_bExternal_Running != 0)
 			{
 				SlRenderer::QueueFunctionTask(&SlDisplay_Platform::ResizeTask, size, sizeof(size));
 			}
@@ -584,7 +584,7 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 		}
 		break;
 	case WM_ENTERSIZEMOVE:
-		g_SeAppPlatform_InSizeMove = true;
+		g_SeApp_Platform_InSizeMove = true;
 		break;
 	}
 	return DefWindowProcA(window, message, wParam, lParam);
@@ -592,15 +592,15 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 
 // The main window's class: redrawn on resize, double clicks, the platform's icon, the arrow cursor and a
 // black background, named after the application (SeApp's name, else "NoName").
-void SeAppPlatform_RegisterWindowClass(void* instance)
+void SeApp_Platform_RegisterWindowClass(void* instance)
 {
 	WNDCLASSA windowClass;
 	windowClass.hInstance = static_cast<HINSTANCE>(instance);
 	windowClass.style = CS_VREDRAW | CS_HREDRAW | CS_DBLCLKS;
-	windowClass.lpfnWndProc = SeAppPlatform_WindowProc;
+	windowClass.lpfnWndProc = SeApp_Platform_WindowProc;
 	windowClass.cbClsExtra = 0;
 	windowClass.cbWndExtra = 0;
-	SeAppPlatform* const platform = &SeApp::ms_pSingleton->m_platform;
+	SeApp_Platform* const platform = &SeApp::ms_pSingleton->m_platform;
 	windowClass.hIcon = static_cast<HICON>(platform->GetIcon());
 	windowClass.hCursor = LoadCursorA(0, IDC_ARROW);
 	windowClass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
@@ -617,12 +617,12 @@ void SeAppPlatform_RegisterWindowClass(void* instance)
 
 // When the application wants a window, its class is registered and the main window made
 // with the module instance; 0 when the window could not be made.
-int SeAppPlatform::InitWindow()
+int SeApp_Platform::InitWindow()
 {
 	if (m_hasWindow != 0)
 	{
-		SeAppPlatform_RegisterWindowClass(m_hInstance);
-		if (SeAppPlatform_CreateMainWindow(m_hInstance) == 0)
+		SeApp_Platform_RegisterWindowClass(m_hInstance);
+		if (SeApp_Platform_CreateMainWindow(m_hInstance) == 0)
 		{
 			return 0;
 		}

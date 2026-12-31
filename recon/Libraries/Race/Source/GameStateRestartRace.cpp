@@ -35,7 +35,7 @@
 namespace
 {
 	const float kSettleTime = 10.0f / 60.0f;  // seconds (the original's 10 updates)
-	const float kFadeTime = 0.3f;
+	const float g_BlendOutTime = 0.3f;
 }
 
 void GameState_RestartRace::ResetAudio()
@@ -66,7 +66,7 @@ void GameState_RestartRace::OnEnter()
 	GameManager::ms_pSE_RTTI_SINGLETON->StickersReset();
 	CameoObjectManager::ms_pSE_RTTI_SINGLETON->OnReset();
 	m_stage = RestartRaceStage_WaitForFade;
-	EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, eFaderOptions_OverEverything);
+	EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, g_BlendOutTime, eFaderOptions_OverEverything);
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running = 0;
 	SeClockManager::ms_pSE_RTTI_SINGLETON->Pause();
 	m_frames = 0;
@@ -92,42 +92,42 @@ void GameState_RestartRace::OnUpdate()
 	case RestartRaceStage_Rebuild:
 	{
 		SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running = 1;
-		SeClockManager::ms_pSE_RTTI_SINGLETON->Resume();
+		SeClockManager::ms_pSE_RTTI_SINGLETON->UnPause();
 		const int timeLimit = RaceHandler::m_pCurrentGame->m_timeLimit;
 		int numLaps = RaceHandler::m_pCurrentGame->m_numLaps;
-		const EventInfo* const event = g_GameConfig.m_pEvent;
-		const int numRacers = g_GameConfig.m_numCars;
+		const EventInfo* const event = GameManager::m_GameConfig.m_pEvent;
+		const int numRacers = GameManager::m_GameConfig.m_numCars;
 		if (event->m_numRounds > 1)
 		{
-			g_GameConfig.AddTrack(event->m_tracks[0], g_GameConfig.m_mirrored != 0);
+			GameManager::m_GameConfig.AddTrack(event->m_tracks[0], GameManager::m_GameConfig.m_mirrored != 0);
 		}
-		const int difficulty = g_GameConfig.m_difficulty;
+		const int difficulty = GameManager::m_GameConfig.m_difficulty;
 		unsigned int game;
-		if (g_GameConfig.m_useTrackGames == 0 && g_GameConfig.m_games[difficulty] != 0)
+		if (GameManager::m_GameConfig.m_useTrackGames == 0 && GameManager::m_GameConfig.m_games[difficulty] != 0)
 		{
-			game = g_GameConfig.m_game;
+			game = GameManager::m_GameConfig.m_game;
 			if (game == 0)
 			{
-				game = g_GameConfig.m_games[difficulty];
+				game = GameManager::m_GameConfig.m_games[difficulty];
 			}
 		}
 		else
 		{
-			game = g_GameConfig.m_game;
+			game = GameManager::m_GameConfig.m_game;
 			if (game == 0)
 			{
-				const int mirrored = g_GameConfig.m_mirrored;
-				g_GameConfig.m_games[0] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassCProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassCProfile;
-				g_GameConfig.m_games[1] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassBProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassBProfile;
-				g_GameConfig.m_games[2] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassAProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassAProfile;
-				g_GameConfig.m_games[3] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassASProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassASProfile;
-				game = g_GameConfig.m_games[difficulty];
+				const int mirrored = GameManager::m_GameConfig.m_mirrored;
+				GameManager::m_GameConfig.m_games[0] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassCProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassCProfile;
+				GameManager::m_GameConfig.m_games[1] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassBProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassBProfile;
+				GameManager::m_GameConfig.m_games[2] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassAProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassAProfile;
+				GameManager::m_GameConfig.m_games[3] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassASProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassASProfile;
+				game = GameManager::m_GameConfig.m_games[difficulty];
 			}
 		}
 		RaceHandler::m_RaceDirector.SetCurrentGame(game);
-		if (g_GameConfig.m_numLapsOverride >= 0 && numLaps >= 0)
+		if (GameManager::m_GameConfig.m_numLapsOverride >= 0 && numLaps >= 0)
 		{
-			numLaps = g_GameConfig.m_numLapsOverride;
+			numLaps = GameManager::m_GameConfig.m_numLapsOverride;
 		}
 		WeaponPodManager::ms_pSE_RTTI_SINGLETON->Restart();
 		RaceHandler::Reset();
@@ -135,7 +135,7 @@ void GameState_RestartRace::OnUpdate()
 		RaceHandler::SetupGameWorld(true);
 		RaceHandler::InitCarRaceStats();
 		RaceHandler::UpdateCurrentPositions();
-		GrandPrixTournament::Init(&g_GameConfig);
+		GrandPrixTournament::Init(&GameManager::m_GameConfig);
 		RaceHandler::m_pWorld->m_pWeaponManager->Reset();
 		RaceHandler::m_pWorld->m_pEffectsManager->ResetScreenSplashes();
 		RaceHandler::m_pWorld->m_pEffectsManager->ResetScreenPortalEffects();
@@ -149,8 +149,8 @@ void GameState_RestartRace::OnUpdate()
 			return;
 		}
 		RaceHandler::InitStartingGrid(0);
-		Goto(StateID_ShowPreGameSequence);
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, kFadeTime, eFaderOptions_OverEverything);
+		GotoState(StateID_ShowPreGameSequence);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, g_BlendOutTime, eFaderOptions_OverEverything);
 		return;
 	}
 }

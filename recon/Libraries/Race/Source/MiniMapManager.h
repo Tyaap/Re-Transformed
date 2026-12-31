@@ -6,7 +6,7 @@
 #include "InstanceNode.h"
 #include "SeRender/Common/SeMaterial.h"
 #include "Libraries/Race/Source/RacingGame/MiniMapCamera.h"
-#include "MiniMapMarker.h"
+#include "MapMarker.h"
 #include "MiniMapWindowParams.h"
 
 class SeDefinitionTextureNode;
@@ -42,7 +42,7 @@ public:
 	SePtr<SeDefinitionMaterialNode> m_material; // +0x48
 	MiniMap::MiniMapCamera m_camera; // +0x50
 	unsigned int m_racerDisplay[5]; // +0x180
-	MiniMapMarker m_markers[8]; // +0x1A0
+	MapMarker m_markers[8]; // +0x1A0
 	char m_unknown3A0[0x4];
 	int m_isFinale; // +0x3A4
 };

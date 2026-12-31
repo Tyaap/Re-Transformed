@@ -25,7 +25,7 @@ int MessageManager::s_iCurSentThisFrame;  // 0x00BCF530
 int MessageManager::s_iMaxSentPerFrame;  // 0x00BCF534
 MessageAllocator MessageManager::s_MessagePool;  // 0x00BCF578
 MessageAllocator MessageManager::s_MessageDataPool;  // 0x00BCF590
-int g_MessageReceiver_ValidateStamp = 1;  // 0x00B67EC4
+int MessageReceiver::s_iNextValidationCheck = 1;  // 0x00B67EC4
 
 // a message goes back to the pool it came from
 void MessageManager::FreeMsg(Message* message)
@@ -54,12 +54,12 @@ MessageAllocator::MessageAllocator()
 
 unsigned char MessageReceiver::Validate()
 {
-	++g_MessageReceiver_ValidateStamp;
+	++s_iNextValidationCheck;
 	unsigned char valid = 1;
 	MessageReceiver* previous = 0;
 	for (MessageReceiver* receiver = MessageReceiver::s_pMessageReceivers; receiver != 0; receiver = receiver->m_pNext)
 	{
-		if (receiver->m_validateStamp == g_MessageReceiver_ValidateStamp)
+		if (receiver->m_validateStamp == s_iNextValidationCheck)
 		{
 			valid = 0;      // visited twice: the list loops
 		}
@@ -67,7 +67,7 @@ unsigned char MessageReceiver::Validate()
 		{
 			valid = 0;
 		}
-		receiver->m_validateStamp = g_MessageReceiver_ValidateStamp;
+		receiver->m_validateStamp = s_iNextValidationCheck;
 		previous = receiver;
 	}
 	return valid;

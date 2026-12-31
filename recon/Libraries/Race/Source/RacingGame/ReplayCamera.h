@@ -18,6 +18,3 @@ public:
 };
 
 extern float g_ReplayCamera_Roll;  // 0x00C57340
-
-extern float g_ReplayCamera_Back;  // 0x00BB4348  (-7.5)
-extern float g_ReplayCamera_Up;  // 0x00BB434C  (0.6)

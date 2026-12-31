@@ -72,9 +72,8 @@ const unsigned int PPDiffMenuHelpHashes[4] = {
 	Hash("HIGHLIGHT_GP_ASCLASS")
 };  // 0x00C56BC4
 
-// the lost connection pop-up's callback (shared by the party play screens): leave to the net type
-// selection
-void PartyPlay_LostConnectionPopupCallback(void* data, int)  // 0x0086ABD0
+// the lost connection pop-up's callback: leave to the net type selection
+void cPartyPlayDiffSelect_NotOnlineCallback(void* data, int)  // 0x0086ABD0
 {
 	if (data != 0)
 	{
@@ -368,7 +367,7 @@ void cPartyPlayDiffSelect::Update()
 	if (!cPartyPlayChooseNetType::m_bIsLocal && !PartyManager::IsNetworkAvailableForAll(false))
 	{
 		if (PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"),
-			PartyPlay_LostConnectionPopupCallback, this,
+			cPartyPlayDiffSelect_NotOnlineCallback, this,
 			0xFFFFFFFF, 0, 0, 0xFFFFFFFF, 0) != 0)
 		{
 			m_updateStep = cFrontEndScene::kStep_PopUp;

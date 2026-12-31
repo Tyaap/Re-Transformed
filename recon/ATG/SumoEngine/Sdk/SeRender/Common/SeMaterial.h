@@ -7,8 +7,6 @@
 
 class SeDefinitionMaterialNode;
 
-extern SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugPosColMaterial;  // 0x00BC40C4
-
 class SE_RTTI;
 class SeAttribute;
 class SeMenu;
@@ -33,7 +31,7 @@ public:
 	void SetBasicState(const SlRenderState&);  // 0x0053ECD0
 	~SeDefinitionMaterialNode();  // 0x0053EE80
 	void RenderThreadSetBasicState(SlRenderContext&, void*);  // 0x0054D230
-	void CreateRuntimeMaterial_RT_Task(SlRenderContext&, void*);  // 0x0054D720
+	void OnCreateRuntimeMaterialTask(SlRenderContext&, void*);  // 0x0054D720
 
 	SlResPtr<SlMaterial2> m_material; // +0x80
 };
@@ -73,10 +71,12 @@ public:
 	SlSimdMath::SlVector4 m_renderTime; // +0xD0
 	float m_elapsedTime; // +0xE0
 	unsigned int m_debugUpdate; // +0xE4
+
+	static SePtr<SeDefinitionMaterialNode> m_pDebugTextureMaterialDef;  // 0x00BC40BC
+	static SePtr<SeDefinitionMaterialNode> m_pDebug_PosColMaterialDef;  // 0x00BC40C4
 };
+
 
 // Not in the original (every display frame, after the update): the material clock (water, lava and afterburner flow) at
 // the frame's time, alpha of the way from the last tick but one to the last, given to the render thread.
 void SeMaterialManager_InterpolateRenderFrame(float alpha);
-
-extern SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugMaterial;  // 0x00BC40BC  "SeDebugMaterial"

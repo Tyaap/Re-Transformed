@@ -2,7 +2,7 @@
 // SumoNet::NetMatchOptions: the bit fields of the match options state (NetMatchOptionsState, four words). Layout from
 // the getters and setters (masks and shifts of each property); the names follow the state's accessors (the original's
 // symbols: GetPlayerMax, GetLevelOption, GetCountDown, GetRoundState, GetRandomSeed...). Bit 0 of the first word is
-// read by NetMatch::InitRankings and written first in the packet; "ranked" is a descriptive name. The bits past the
+// read by NetMatch::StartRankingsCheck and written first in the packet; "ranked" is a descriptive name. The bits past the
 // last field of each word are not seen used.
 
 namespace SumoNet

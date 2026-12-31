@@ -12,7 +12,7 @@
 #include "SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
-#include "SeCore/PcDx9/SeAppPlatform.h"
+#include "SeCore/PcDx9/SeApp_Platform.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlDisplayCapture.h"
 #include "SlRender/PcDx9/SlDisplayVrr.h"
@@ -74,7 +74,7 @@ namespace
 	const char* const kRule4 = "-----------------------------------------------------------------------------------------------------------------------------------------------\n";
 }
 
-unsigned int g_SeApp_GameStopTimeout = 10000;  // 0x00AF0054 (game stop attempts)
+unsigned int SeApp::ms_GameStartStopTimeout = 10000;  // 0x00AF0054 (game stop attempts)
 
 // Not in the original: the managers' updates run (UpdateManagers), for the limbo. The original advances the limbo once
 // a frame, each frame one update: a released node is destroyed two advances later, after the window manager's update
@@ -328,7 +328,7 @@ unsigned int SeApp::OnTerminateUpdate()
 	return done;
 }
 
-void SeApp::AddToLimbo(SeNodeBase* node)
+void SeApp::AddNodeToLimbo(SeNodeBase* node)
 {
 	m_limbo.AddNode(node);
 }
@@ -618,7 +618,7 @@ SeNodeBase* SeManagerBase::CreateNode(unsigned int classId, unsigned int registe
 		}
 		node->OnCreate();
 		node->OnCreateObjects();
-		node->RegisterWithOwner();
+		node->RegisterWithOwnerResource();
 		if (registerNode != 0)
 		{
 			node->RegisterNode();
@@ -2331,7 +2331,7 @@ static void SeApp_AdvanceLimbo(SeLimbo& limbo)
 	{
 		g_SeApp_limboUpdates = g_SeApp_syncedUpdates;
 		g_SeApp_limboFrames = g_SeApp_framesEnded;
-		limbo.Advance();
+		limbo.Tick();
 	}
 }
 
@@ -2573,13 +2573,13 @@ unsigned int SeApp::ExecuteTick()
 		{
 			g_SeApp_limboUpdates = g_SeApp_syncedUpdates;
 			g_SeApp_limboFrames = g_SeApp_framesEnded;
-			m_limbo.Advance();
+			m_limbo.Tick();
 		}
 		else
 		{
 			SeApp_AdvanceLimbo(m_limbo);
 		}
-		Sl_SML::ResetAllocationCount();
+		SlGlobalMallocStatTick();
 		if (g_bExitGameRequestReceived != 0)
 		{
 			ms_pSingleton->SetAppState(SeAppState_Quit);
@@ -2608,7 +2608,7 @@ unsigned int SeApp::ExecuteTick()
 					more = 1;
 					break;
 				}
-				if (m_gameStopAttempts >= g_SeApp_GameStopTimeout)
+				if (m_gameStopAttempts >= ms_GameStartStopTimeout)
 				{
 					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 2155);
 					SlDebugPrintf(SlDebugLevel_Error, "Game Stop Failure (timeout)");
@@ -2709,7 +2709,7 @@ SeApp::~SeApp()
 // double quote runs to the next one; the first word and every unquoted word with a '-' or '+'
 // (which are dropped) start an argument, the other words are values of the last argument. Words
 // are lower-cased, except the last one. The arguments found are printed.
-int SeApp::ReadCommandLineArgs()
+int SeApp::ParseCommandLineArgs()
 {
 	SlDebugPrintfNoLevel("Command line is:%s\n", m_commandLine.AsChar());
 	if (m_commandLine.m_pData != 0 && *m_commandLine.m_pData != 0)
@@ -2986,7 +2986,7 @@ int SeApp::AppStart()
 	SlDebugPrintfNoLevel(kRule4);
 	SlDebugPrintfNoLevel(" Opening Platform...\n");
 	SlDebugPrintfNoLevel(kRule4);
-	ReadCommandLineArgs();
+	ParseCommandLineArgs();
 	m_platform.ProcessCommandLineArgs();
 	if (OpenPlatform() != 1)
 	{
@@ -3049,7 +3049,7 @@ int SeApp::ExecuteStart()
 	{
 		m_appFlags &= ~kAppFlag_EditMode;
 		SeNodeBase::ms_SystemIsInEditMode = 0;
-		m_platform.QueueWindowTitle();
+		m_platform.SetApplicationName();
 		if (static_cast<int>(m_state) != SeAppState_Inactive)
 		{
 			SetAppState(SeAppState_Running);

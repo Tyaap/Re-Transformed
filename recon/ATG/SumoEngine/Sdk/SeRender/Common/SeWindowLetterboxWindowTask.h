@@ -7,13 +7,13 @@ class SlRenderContext;
 class SeWindowLetterboxWindowTask
 {
 public:
-	void CreatePrimitive_Task(SlRenderContext& context, void* data);  // 0x0054DCC0
+	void Init_Task(SlRenderContext& context, void* data);  // 0x0054DCC0
 	SeWindowLetterboxWindowTask(float, float, float, float);  // 0x0054D9C0
 	~SeWindowLetterboxWindowTask();  // 0x00517150
 	void Render(SlRenderContext&);  // 0x0054D9F0
 	void Exit_Task(SlRenderContext&, void*);  // 0x0054DB80
 	void ShutdownRenderable();  // 0x0054DCA0
-	void QueueCreatePrimitive();  // 0x0054E2D0
+	void Init();  // 0x0054E2D0
 
 	SlResPtr<SlPrimitive> m_primitive; // +0x0
 	float m_top; // +0x4

@@ -102,11 +102,11 @@ public:
 	void DisableElements(unsigned int);  // 0x0066F710
 	void Reset();  // 0x0066F750
 	void Setup(unsigned int);  // 0x0066F790
-	void Destroy(SlRenderContext&, void*);  // 0x0066F7D0
+	void OnDestroyCleanup(SlRenderContext&, void*);  // 0x0066F7D0
 	void StartTransition(unsigned int);  // 0x0066F800
 	int IsTransitionActive() const;  // 0x0066F840
 	void OnTransform(Racer&);  // 0x0066F880
-	void KillScene();  // 0x0066FB80
+	void Destroy();  // 0x0066FB80
 	HUDInstance(unsigned int);  // 0x0066FDF0
 	~HUDInstance();  // 0x0066FE50
 	void HandleMessage(HUD::MsgID, const HUD::MsgParam*, unsigned int);  // 0x0066FE70
@@ -129,5 +129,4 @@ public:
 CObjectEntry* HUD_GetSumoObject(unsigned int viewport, unsigned int object);  // 0x0066FA80
 bool HUD_SetObjectKeyframe(unsigned int viewport, unsigned int object, unsigned int keyA, unsigned int keyB, float time);  // 0x0066F9C0
 
-extern int g_HUDInstance_SkipIntro; // 0x00BD0BA4
 bool HUD_SetObjectText(unsigned int viewport, unsigned int object, unsigned int text);

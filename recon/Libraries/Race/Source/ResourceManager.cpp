@@ -413,8 +413,8 @@ int ResourceManager::LoadSumoToolResource(ResourceDataBaseEntry* entry, bool asy
 	SumoToolResourceLoadEvent* const loader = new SumoToolResourceLoadEvent;
 	entry->m_loader = loader;
 	entry->m_resource.m_data = new SiffLoadSet;
-	loader->SetEntry(entry);
-	if (!loader->StartLoad(async))
+	loader->Reset(entry);
+	if (!loader->LoadNextFile(async))
 	{
 		if (entry->m_resource.m_data != 0)
 		{

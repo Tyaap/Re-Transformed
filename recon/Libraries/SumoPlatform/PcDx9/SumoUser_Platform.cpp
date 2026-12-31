@@ -40,7 +40,7 @@ void SumoUser_Platform::PlatformUpdate()
 			m_isAllowedOnlinePlay = master->IsAllowedOnlinePlay();
 			if (master->m_pImpl != 0)
 			{
-				master->GetPlatformName(m_platformName);
+				master->GetProfileName(m_platformName);
 				if (master->m_pImpl != 0)
 				{
 					m_language = master->m_pImpl->m_language;

@@ -74,11 +74,11 @@ SeInputManager::~SeInputManager()
 // the number of mice
 int SlInput_GetMouseCount()
 {
-	if (g_pMouseDevices == 0)
+	if (SlInput::m_Mouse == 0)
 	{
 		return 0;
 	}
-	return static_cast<int>(g_pMouseDevices->size());
+	return static_cast<int>(SlInput::m_Mouse->size());
 }
 
 // Starts SlInput and lists every device it found (all devices, keyboards, mice and gamepads) with
@@ -102,21 +102,21 @@ int SeInputManager::OnOpen()
 		SlDebugPrintfNoLevel("Device[%02d] Name: %s (%s) State:%s\n", index, device->m_name.AsChar(), device->GetClassName(), state);
 	}
 	SlDebugPrintfNoLevel("\n-------------------------------------------------------------------------------\n");
-	SlDebugPrintfNoLevel("Found: %d Keyboard Devices.\n", g_pKeyboardDevices->size());
+	SlDebugPrintfNoLevel("Found: %d Keyboard Devices.\n", SlInput::m_Keyboard->size());
 	SlDebugPrintfNoLevel("-------------------------------------------------------------------------------\n");
-	for (unsigned int index = 0; index < g_pKeyboardDevices->size(); ++index)
+	for (unsigned int index = 0; index < SlInput::m_Keyboard->size(); ++index)
 	{
-		const SlInputDeviceVector& devices = *g_pKeyboardDevices;
+		const SlInputDeviceVector& devices = *SlInput::m_Keyboard;
 		SlInputDevice* const device = devices.size() == 0 || index >= devices.size() ? 0 : devices[index];  // none past the end
 		const char* const state = device->m_present != 0 ? "Connected" : "Disconnected";
 		SlDebugPrintfNoLevel("Device[%02d] Name: %s State:%s\n", index, device->m_name.AsChar(), state);
 	}
 	SlDebugPrintfNoLevel("\n-------------------------------------------------------------------------------\n");
-	SlDebugPrintfNoLevel("Found: %d Mouse Devices.\n", g_pMouseDevices != 0 ? static_cast<unsigned int>(g_pMouseDevices->size()) : 0);
+	SlDebugPrintfNoLevel("Found: %d Mouse Devices.\n", SlInput::m_Mouse != 0 ? static_cast<unsigned int>(SlInput::m_Mouse->size()) : 0);
 	SlDebugPrintfNoLevel("-------------------------------------------------------------------------------\n");
 	for (unsigned int index = 0; index < static_cast<unsigned int>(SlInput_GetMouseCount()); ++index)
 	{
-		const SlInputDeviceVector& devices = *g_pMouseDevices;
+		const SlInputDeviceVector& devices = *SlInput::m_Mouse;
 		SlInputDevice* const device = devices.size() == 0 || index >= devices.size() ? 0 : devices[index];  // none past the end
 		const char* const state = device->m_present != 0 ? "Connected" : "Disconnected";
 		SlDebugPrintfNoLevel("Device[%02d] Name: %s State:%s\n", index, device->m_name.AsChar(), state);

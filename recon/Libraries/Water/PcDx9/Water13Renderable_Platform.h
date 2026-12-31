@@ -25,7 +25,7 @@ public:
 	};
 	// One quad of a water renderable's level-of-detail grid, 0x30 bytes. The renderables share an array of them
 	// (sm_pLodJobData) and an array of pointers to the visible ones (sm_pSortedLodJobData), which
-	// the grid update (Water13Renderable_SelectQuads) sorts by detail, highest first, and then sizes: 1 << level cells
+	// the grid update (Water13Renderable_CalculateQuadLods) sorts by detail, highest first, and then sizes: 1 << level cells
 	// a side, (cells + 1)^2 vertices, the indices of the inner cells plus the edges stitched to each neighbour's level.
 	// Guessed: the member names.
 	struct LodJobData
@@ -66,14 +66,12 @@ public:
 
 void Water13Renderable_OnRegisterData(Water13Renderable** data);  // 0x00469D90
 void Water13Renderable_OnUnregisterData();  // 0x00469E10
-void WaterScene_LockSimulationStreams(SlRenderContext& context, void** vertices, unsigned short** indices);  // 0x00469EC0
-void WaterScene_UnlockSimulationStreams();  // 0x00469F10
-void WaterScene_DrawSimulationBatch(SlRenderContext& context, const WaterSimulationBatch* batch);  // 0x00469F70
-void WaterScene_CreateTrailStreams(SlRenderContext& context);  // 0x0046A090
-void WaterScene_DestroyTrailStreams();  // 0x0046A240
-void WaterScene_LockRenderStreams(SlRenderContext& context, void** vertices, unsigned short** indices);  // 0x0046A2B0
-void WaterScene_UnlockRenderStreams();  // 0x0046A300
+void Water13Renderable_Platform_LockBuffers(SlRenderContext& context, void** vertices, unsigned short** indices);  // 0x00469EC0
+void Water13Renderable_Platform_UnlockBuffers();  // 0x00469F10
+void Water13Renderable_Platform_Render(SlRenderContext& context, const WaterSimulationBatch* batch);  // 0x00469F70
+void WaterTrail_Platform_OnCreateStaticData(SlRenderContext& context);  // 0x0046A090
+void WaterTrail_Platform_OnDestroyStaticData();  // 0x0046A240
+void WaterTrail_Platform_LockBuffers(SlRenderContext& context, void** vertices, unsigned short** indices);  // 0x0046A2B0
+void WaterTrail_Platform_UnlockBuffers();  // 0x0046A300
 
-extern SlResPtr<SlVertexStream> g_WaterScene_RenderVertices;  // 0x00EC0590
-extern SlResPtr<SlIndexStream> g_WaterScene_RenderIndices;  // 0x00EC0594
-void WaterScene_DrawSimulation(WaterSimulationBatch* batch, unsigned int* indexCursor, void* vertices, const SlSimdMath::SlMatrix4& worldView, const SlSimdMath::SlMatrix4& frustum, float depthRatio, unsigned int* vertexCursor, unsigned short* indices);
+void Water13Renderable_Platform_BuildMesh(WaterSimulationBatch* batch, unsigned int* indexCursor, void* vertices, const SlSimdMath::SlMatrix4& worldView, const SlSimdMath::SlMatrix4& frustum, float depthRatio, unsigned int* vertexCursor, unsigned short* indices);

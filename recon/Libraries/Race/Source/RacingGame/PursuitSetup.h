@@ -65,9 +65,9 @@ struct PursuitRacerRecord
 
 // a used time pickup (32 of them): its node and the time it stays away
 class TriggerPhantomInstanceNode;
-struct PursuitUsedPickup
+struct TimePickup
 {
-	PursuitUsedPickup() : m_time(0.0f), m_pNode(0) {}
+	TimePickup() : m_time(0.0f), m_pNode(0) {}
 
 	float m_time;
 	TriggerPhantomInstanceNode* m_pNode;

@@ -120,9 +120,9 @@ static_assert(offsetof(ProfileStaffGhost, m_level) == 0x8, "layout of ProfileSta
 static_assert(sizeof(ZeitgeistModeChange) == 0x8, "layout of ZeitgeistModeChange");
 static_assert(offsetof(ZeitgeistModeChange, m_time) == 0x0, "layout of ZeitgeistModeChange");
 static_assert(offsetof(ZeitgeistModeChange, m_driveMode) == 0x4, "layout of ZeitgeistModeChange");
-static_assert(sizeof(ZeitgeistSample) == 0x20, "layout of ZeitgeistSample");
-static_assert(offsetof(ZeitgeistSample, m_position) == 0x0, "layout of ZeitgeistSample");
-static_assert(offsetof(ZeitgeistSample, m_rotation) == 0x10, "layout of ZeitgeistSample");
+static_assert(sizeof(SpectreLocation) == 0x20, "layout of SpectreLocation");
+static_assert(offsetof(SpectreLocation, m_position) == 0x0, "layout of SpectreLocation");
+static_assert(offsetof(SpectreLocation, m_rotation) == 0x10, "layout of SpectreLocation");
 
 // Libraries/Race/Source/ZeitgeistFile.h
 static_assert(sizeof(ZeitgeistFileHeader) == 0x28, "layout of ZeitgeistFileHeader");

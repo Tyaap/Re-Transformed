@@ -1,5 +1,5 @@
 // Guessed: m_racerId, m_pCollidable, the k* constants, RaceNetDebugPrintf and
-// NetCollisionManager::FindCollidablePhantomObjectFromID / GetNextUIDIndex.
+// NetCollisionManager::FindCollidablePhantomObjectFromID / GetIndexCount.
 #include "NetMessage_RacerCollision.h"
 #include "NetCollisionManager.h"
 #include "NetCollidableObject.h"
@@ -83,7 +83,7 @@ void NetMessage_RacerCollision::Read(SumoNet::NetInPacket& packet)
 			// has been handed out before, so the object existed and is already gone.
 			const unsigned int owner = uid.m_value & NetCollidable::NetCollidableUID::kOwnerMask;
 			const unsigned int index = static_cast<unsigned int>(uid.m_value) >> 4;
-			if (index < collisionManager->GetNextUIDIndex(owner))
+			if (index < collisionManager->GetIndexCount(owner))
 			{
 				RaceNetDebugPrintf("WARNING: Collision with this object has already been handled!\n");
 			}

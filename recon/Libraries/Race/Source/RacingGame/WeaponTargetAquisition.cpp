@@ -288,7 +288,7 @@ Racer* WeaponTargetAquisition::GetHomingTargetCar()
 	}
 	SlSimdMath::SlVector4 nearest = SlSimdMath::SlVec(_mm_set_ss(3.4028235e+37f));       // the distance in the x lane
 	Racer* target = 0;
-	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 	{
 		if (RaceHandler::m_ppCar == 0 || i < 0 || i >= RaceHandler::m_iNumCarsInRace)
 		{

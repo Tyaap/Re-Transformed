@@ -48,8 +48,8 @@
 // composite (the Uncharted 2 filmic curve, A..F, white point) writes the full size target, with motion blur (its
 // history the pair, swapped each frame) when a flag is set. FXAA (a flag turns it on, the version: 0 "fxaa3", 1 "fxaa",
 // above that none) or a plain copy then writes the output. The luminance is read back a few frames late through the
-// four lockable surfaces to set the context's inverse tone mapping scale. Guessed: the member names (m_target1B8 /
-// m_target1BC / m_composite[1] / m_texture220..22C by offset, m_colourBalance / m_colourOffset / m_toe, m_bloomSettingA
+// four lockable surfaces to set the context's inverse tone mapping scale. Guessed: the member names (m_depth /
+// m_gBuffer2 / m_composite[1] / m_texture220..22C by offset, m_colourBalance / m_colourOffset / m_toe, m_bloomSettingA
 // / m_bloomSettingB).
 
 class SlSceneManager;
@@ -798,8 +798,8 @@ void SlSceneTonalBloomColourGradingTask::SetInverseToneMappingValue(SlRenderCont
 
 // The texture coordinates {u0, v0, u1, v1} of a source rectangle (left, top, right, bottom in
 // texels), widened by a destination rectangle's margins.
-void SlSceneTonalBloomColourGradingTask::GetTextureCoords(const TexturePtr& source, const unsigned int* sourceRectangle, const TexturePtr& destination,
-	const unsigned int* destinationRectangle, float* coords)
+void SlSceneTonalBloomColourGradingTask::GetTextureCoords(const TexturePtr& source, const IntRect* sourceRectangle, const TexturePtr& destination,
+	const IntRect* destinationRectangle, float* coords)
 {
 	coords[0] = 0.0f;
 	coords[1] = 0.0f;
@@ -809,19 +809,19 @@ void SlSceneTonalBloomColourGradingTask::GetTextureCoords(const TexturePtr& sour
 	{
 		const float tu = 1.0f / static_cast<float>(source.Get()->m_width);
 		const float tv = 1.0f / static_cast<float>(source.Get()->m_height);
-		coords[0] = tu * static_cast<float>(static_cast<int>(sourceRectangle[0])) + 0.0f;
-		coords[1] = tv * static_cast<float>(static_cast<int>(sourceRectangle[1])) + 0.0f;
-		coords[2] = 1.0f - static_cast<float>(source.Get()->m_width - sourceRectangle[2]) * tu;
-		coords[3] = 1.0f - static_cast<float>(source.Get()->m_height - sourceRectangle[3]) * tv;
+		coords[0] = tu * static_cast<float>(sourceRectangle->m_left) + 0.0f;
+		coords[1] = tv * static_cast<float>(sourceRectangle->m_top) + 0.0f;
+		coords[2] = 1.0f - static_cast<float>(source.Get()->m_width - sourceRectangle->m_right) * tu;
+		coords[3] = 1.0f - static_cast<float>(source.Get()->m_height - sourceRectangle->m_bottom) * tv;
 	}
 	if (destinationRectangle != 0)
 	{
 		const float tu = 1.0f / static_cast<float>(destination.Get()->m_width);
 		const float tv = 1.0f / static_cast<float>(destination.Get()->m_height);
-		coords[0] -= tu * static_cast<float>(static_cast<int>(destinationRectangle[0]));
-		coords[1] -= tv * static_cast<float>(static_cast<int>(destinationRectangle[1]));
-		coords[2] += static_cast<float>(destination.Get()->m_width - destinationRectangle[2]) * tu;
-		coords[3] += static_cast<float>(destination.Get()->m_height - destinationRectangle[3]) * tv;
+		coords[0] -= tu * static_cast<float>(destinationRectangle->m_left);
+		coords[1] -= tv * static_cast<float>(destinationRectangle->m_top);
+		coords[2] += static_cast<float>(destination.Get()->m_width - destinationRectangle->m_right) * tu;
+		coords[3] += static_cast<float>(destination.Get()->m_height - destinationRectangle->m_bottom) * tv;
 	}
 }
 
@@ -898,19 +898,19 @@ void SlSceneTonalBloomColourGradingTaskDeviceListener::OnDeviceLost(SlRenderCont
 	if (m_pOwner != 0)
 	{
 		m_pOwner->ReleaseReadbackSurfaces(context);
-		SlAntiAliasing::ReleaseTargets();  // not from the original game
-		SlMotionVectors::ReleaseTargets();
+		SlAntiAliasing::ReleaseRenderTargetsForResize();  // not from the original game
+		SlMotionVectors::ReleaseRenderTargetsForResize();
 		SlUpscaling::OnDeviceLost();
 	}
 }
 
 // the colour grading texture replaced
-void SlSceneTonalBloomColourGradingTask::SetColourGradingTexture(SlRenderContext&, const TexturePtr& texture)
+void SlSceneTonalBloomColourGradingTask::SetColourGradeTexture(SlRenderContext&, const TexturePtr& texture)
 {
 	m_colourGrading = texture;
 }
 
-SlResPtr<SlTexture> SlSceneTonalBloomColourGradingTask::GetColourGradingTexture(SlRenderContext&) const
+SlResPtr<SlTexture> SlSceneTonalBloomColourGradingTask::GetColourGradeTexture(SlRenderContext&) const
 {
 	return m_colourGrading;
 }
@@ -918,9 +918,9 @@ SlResPtr<SlTexture> SlSceneTonalBloomColourGradingTask::GetColourGradingTexture(
 void SlSceneTonalBloomColourGradingTask::ReleaseRenderTargetsForResize()
 {
 	SlToneMapping_Release();  // not from the original game
-	SlAntiAliasing::ReleaseTargets();  // not from the original game
-	SlMotionVectors::ReleaseTargets();
-	SlUpscaling::ReleaseTargets();
+	SlAntiAliasing::ReleaseRenderTargetsForResize();  // not from the original game
+	SlMotionVectors::ReleaseRenderTargetsForResize();
+	SlUpscaling::ReleaseRenderTargetsForResize();
 	m_screenScene.Reset();
 	m_solidScene.Reset();
 	m_picture.Reset();
@@ -932,9 +932,9 @@ void SlSceneTonalBloomColourGradingTask::ReleaseRenderTargetsForResize()
 	m_bloom[0] = m_bloom[1];
 	m_brightPass = m_bloom[0];
 	m_quarter = m_brightPass;
-	m_target1BC = m_quarter;
-	m_target1B8 = m_target1BC;
-	m_scene = m_target1B8;
+	m_gBuffer2 = m_quarter;
+	m_depth = m_gBuffer2;
+	m_scene = m_depth;
 	m_colourGrading = m_scene;
 	for (unsigned int i = 0; i < kNumSurfaces; ++i)
 	{
@@ -953,8 +953,8 @@ void SlSceneTonalBloomColourGradingTask::SetTargets(SlRenderContext& context, co
 {
 	m_colourGrading = first;
 	m_scene = scene;
-	m_target1B8 = second;
-	m_target1BC = fourth;
+	m_depth = second;
+	m_gBuffer2 = fourth;
 	// not in the original: the luminance and the bloom of a larger scene from it at the screen's size, so that they stay the same
 	m_screenScene.Reset();
 	if (m_sceneSize != kSlSceneSize_Screen)
@@ -1197,12 +1197,12 @@ void SlSceneTonalBloomColourGradingTask::Downsample4x4TextureFilter(SlRenderCont
 	const float* rectangle = 0;
 	if (source.Get() == (m_sceneSize != kSlSceneSize_Screen ? m_screenScene : m_scene).Get())
 	{
-		unsigned int sourceRectangle[4];
-		sourceRectangle[0] = (source.Get()->m_width - m_width) >> 1;
-		sourceRectangle[1] = (source.Get()->m_height - m_height) >> 1;
-		sourceRectangle[2] = m_width + sourceRectangle[0];
-		sourceRectangle[3] = m_height + sourceRectangle[1];
-		GetTextureCoords(source, sourceRectangle, destination, 0, coords);
+		IntRect sourceRectangle;
+		sourceRectangle.m_left = (source.Get()->m_width - m_width) >> 1;
+		sourceRectangle.m_top = (source.Get()->m_height - m_height) >> 1;
+		sourceRectangle.m_right = m_width + sourceRectangle.m_left;
+		sourceRectangle.m_bottom = m_height + sourceRectangle.m_top;
+		GetTextureCoords(source, &sourceRectangle, destination, 0, coords);
 		rectangle = coords;
 	}
 	{
@@ -1256,12 +1256,12 @@ void SlSceneTonalBloomColourGradingTask::Downsample4x4Texture(SlRenderContext& c
 	const float* rectangle = 0;
 	if (source.Get() == m_scene.Get())
 	{
-		unsigned int sourceRectangle[4];
-		sourceRectangle[0] = (source.Get()->m_width - m_width) >> 1;
-		sourceRectangle[1] = (source.Get()->m_height - m_height) >> 1;
-		sourceRectangle[2] = m_width + sourceRectangle[0];
-		sourceRectangle[3] = m_height + sourceRectangle[1];
-		GetTextureCoords(source, sourceRectangle, destination, 0, coords);
+		IntRect sourceRectangle;
+		sourceRectangle.m_left = (source.Get()->m_width - m_width) >> 1;
+		sourceRectangle.m_top = (source.Get()->m_height - m_height) >> 1;
+		sourceRectangle.m_right = m_width + sourceRectangle.m_left;
+		sourceRectangle.m_bottom = m_height + sourceRectangle.m_top;
+		GetTextureCoords(source, &sourceRectangle, destination, 0, coords);
 		rectangle = coords;
 	}
 	{
@@ -1419,8 +1419,8 @@ void SlSceneTonalBloomColourGradingTask::AdaptLuminance(SlRenderContext& context
 	m_post->SetSamplerState(context, 0, point);
 	m_post->SetTexture(context, 1, &current);
 	m_post->SetSamplerState(context, 1, point);
-	m_post->RemoveTexture(context, adapted);
-	m_post->RemoveTexture(context, luminance);
+	m_post->ClearTexture(context, adapted);
+	m_post->ClearTexture(context, luminance);
 	float* constants = m_post.Get()->LockConstants(context, 0);
 	for (unsigned int i = 0; i < 4; ++i)
 	{
@@ -1916,7 +1916,7 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 	SlDisplay::BeginScene(context, 0);
 	// not from the original game
 	SlMotionPicture motion;
-	const bool moved = SlMotionVectors::Draw(context, m_target1B8, m_scene, m_solidScene, motion);
+	const bool moved = SlMotionVectors::Draw(context, m_depth, m_scene, m_solidScene, motion);
 	SlToneMapping_Measure(context, this, m_adapted[m_adaptIndex].Get());  // not from the original game
 	{
 		const TexturePtr scene = m_sceneSize == kSlSceneSize_Upscaled ? m_screenScene : m_scene;
@@ -2016,7 +2016,7 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 		ResolveToTarget(context, m_composite[0], m_output);
 		SlAntiAliasing::SetUsed(m_composite[0], kSlAntiAliasing_Off);
 	}
-	else if (m_fxaaOn != 0 && SlAntiAliasing::Apply(context, m_composite[0], m_target1B8, m_target1BC, m_output, m_viewport))
+	else if (m_fxaaOn != 0 && SlAntiAliasing::Apply(context, m_composite[0], m_depth, m_gBuffer2, m_output, m_viewport))
 	{
 	}
 	else if (m_fxaaOn != 0 && (m_fxaaVersion < 2 || SlAntiAliasing::s_mode > kSlAntiAliasing_FXAA))
@@ -2090,8 +2090,8 @@ void SlSceneTonalBloomColourGradingTask::OnRefCount0()
 	}
 	m_colourGrading.Reset();
 	m_scene.Reset();
-	m_target1B8.Reset();
-	m_target1BC.Reset();
+	m_depth.Reset();
+	m_gBuffer2.Reset();
 	m_quarter.Reset();
 	m_brightPass.Reset();
 	m_brightBlur.Reset();
@@ -2193,10 +2193,10 @@ void SlSceneTonalBloomColourGradingTask::Init(SlRenderContext& context, const Te
 	SetTargets(context, scene, second, first, output, fourth);
 	m_declaration = SlVertexDeclaration_Create();
 	SlVertexDeclaration* const declaration = m_declaration.Get();
-	SlVertexElement* const elements = declaration->SetNumElements(context, 2);
+	SlVertexAttribute* const elements = declaration->Open(context, 2);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
 	elements[1].Set(0, 8, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);
-	declaration->Create(context);
+	declaration->Close(context);
 	{
 		m_downscale = SlMaterial2_Allocate();
 		SlMaterial2* const made = m_downscale.Get();

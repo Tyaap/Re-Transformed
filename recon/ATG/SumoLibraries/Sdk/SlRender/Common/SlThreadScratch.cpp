@@ -7,7 +7,7 @@
 #include "SlCore/PcDx9/SlThread_Platform.h"
 
 // the address arrays follow the slots: every slot starts empty and ends where the next one begins
-void SlScratchLanes::Layout()
+void TempAllocMemoryBlock::SetupPointerTable()
 {
 	m_starts = reinterpret_cast<char**>(m_memory + m_stride * m_count);
 	m_tops = m_starts + m_count;
@@ -24,7 +24,7 @@ void SlScratchLanes::Layout()
 const unsigned int kLanePointersSize = 3 * sizeof(char*);
 
 // the slots are "size" apart in the arrays the thread uses, whatever the lanes' aligned stride
-void SlThreadScratch_Init(unsigned int count, unsigned int size)
+void SlGraphicsAllocator_Platform_TempAllocInit(unsigned int count, unsigned int size)
 {
 	const unsigned int stride = size + 0xF & ~0xFu;
 	g_tlsThreadLocalStorage.m_lanes.m_stride = stride;
@@ -34,7 +34,7 @@ void SlThreadScratch_Init(unsigned int count, unsigned int size)
 	g_tlsThreadLocalStorage.m_lanes.m_usableSize = stride * count;
 	g_tlsThreadLocalStorage.m_lanes.m_allocatedSize = (stride + kLanePointersSize) * count;
 	g_tlsThreadLocalStorage.m_lanes.m_memory = static_cast<char*>(g_SlRenderAllocator.Alloc((stride + kLanePointersSize) * count, 16));
-	g_tlsThreadLocalStorage.m_lanes.Layout();
+	g_tlsThreadLocalStorage.m_lanes.SetupPointerTable();
 	char* memory = g_tlsThreadLocalStorage.m_lanes.m_memory;
 	char** starts = reinterpret_cast<char**>(memory + size * count);
 	char** tops = starts + count;
@@ -51,7 +51,7 @@ void SlThreadScratch_Init(unsigned int count, unsigned int size)
 	}
 }
 
-void SlThreadScratch_BeginMove()
+void SlGraphicsAllocator_Platform_TempAllocRequestDoubleSize()
 {
 	if (g_tlsThreadLocalStorage.m_moveState == kScratchMove_Idle && g_tlsThreadLocalStorage.m_count == 2)
 	{
@@ -62,12 +62,12 @@ void SlThreadScratch_BeginMove()
 		g_tlsThreadLocalStorage.m_moveLanes.m_usableSize = stride * count;
 		g_tlsThreadLocalStorage.m_moveLanes.m_allocatedSize = (stride + kLanePointersSize) * count;
 		g_tlsThreadLocalStorage.m_moveLanes.m_memory = static_cast<char*>(g_SlRenderAllocator.Alloc2((stride + kLanePointersSize) * count, 16));
-		g_tlsThreadLocalStorage.m_moveLanes.Layout();
+		g_tlsThreadLocalStorage.m_moveLanes.SetupPointerTable();
 		g_tlsThreadLocalStorage.m_moveState = kScratchMove_TakeSlot0;
 	}
 }
 
-void SeThread_ResumeIfWaiting()
+void SlGraphicsAllocator_Platform_TempAllocRestoreOriginal()
 {
 	if (g_tlsThreadLocalStorage.m_moveState == kScratchMove_Waiting && g_tlsThreadLocalStorage.m_count == 2)
 	{
@@ -76,7 +76,7 @@ void SeThread_ResumeIfWaiting()
 }
 
 // the end of a frame: a move goes one stage on, and the next slot starts empty
-void SlThreadScratch_Advance()
+void SlGraphicsAllocator_Platform_TempAllocSwitchBuffers()
 {
 	switch (g_tlsThreadLocalStorage.m_moveState)
 	{
@@ -101,7 +101,7 @@ void SlThreadScratch_Advance()
 	case kScratchMove_Relayout:
 		if (g_tlsThreadLocalStorage.m_current == 0)
 		{
-			g_tlsThreadLocalStorage.m_lanes.Layout();
+			g_tlsThreadLocalStorage.m_lanes.SetupPointerTable();
 			g_tlsThreadLocalStorage.m_moveState = kScratchMove_Release;
 		}
 		break;
@@ -122,7 +122,7 @@ void SlThreadScratch_Advance()
 	g_tlsThreadLocalStorage.m_tops[g_tlsThreadLocalStorage.m_current] = g_tlsThreadLocalStorage.m_starts[g_tlsThreadLocalStorage.m_current];
 }
 
-void* SlThreadScratch_Alloc(unsigned int size, unsigned int alignment, unsigned int)
+void* SlGraphicsAllocator_Platform_TempAlloc(unsigned int size, unsigned int alignment, unsigned int)
 {
 	char*& top = g_tlsThreadLocalStorage.m_tops[g_tlsThreadLocalStorage.m_current];
 	const size_t start = (reinterpret_cast<size_t>(top) + alignment - 1) & ~static_cast<size_t>(alignment - 1);
@@ -130,7 +130,7 @@ void* SlThreadScratch_Alloc(unsigned int size, unsigned int alignment, unsigned 
 	return reinterpret_cast<void*>(start);
 }
 
-void SlThreadScratch_Free(void* memory, unsigned int size, unsigned int alignment)
+void SlGraphicsAllocator_Platform_TempFree(void* memory, unsigned int size, unsigned int alignment)
 {
 	char*& top = g_tlsThreadLocalStorage.m_tops[g_tlsThreadLocalStorage.m_current];
 	if (top - ((size + alignment - 1) & ~(alignment - 1)) == memory)

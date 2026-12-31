@@ -45,5 +45,5 @@ public:
 	// the scene made the output's size: by the upscaler when it can be used and there is a motion (0 without), else stretched
 	static void Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& scene, const SlMotionPicture* motion, const SlResPtr<SlTexture>& output);
 	static void OnDeviceLost();
-	static void ReleaseTargets();
+	static void ReleaseRenderTargetsForResize();
 };

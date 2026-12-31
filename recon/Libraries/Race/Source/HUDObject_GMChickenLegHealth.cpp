@@ -37,7 +37,7 @@ namespace HUD
 	}
 
 	// the bar's object hides while the new value animates in
-	void HUDObject_GMChickenLegHealth::SetValue(float value)
+	void HUDObject_GMChickenLegHealth::SetBarSize(float value)
 	{
 		if (m_on == 0)
 		{

@@ -34,5 +34,5 @@ public:
 	// the mode a picture was drawn with, for the test log
 	static void SetUsed(const SlResPtr<SlTexture>& picture, unsigned int mode);
 	// the work targets go (the device lost, or the targets' sizes changing)
-	static void ReleaseTargets();
+	static void ReleaseRenderTargetsForResize();
 };

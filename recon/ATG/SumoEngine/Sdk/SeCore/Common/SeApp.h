@@ -3,7 +3,7 @@
 #include "SeLimbo.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeManagerBaseTypes.h"
-#include "SeCore/PcDx9/SeAppPlatform.h"
+#include "SeCore/PcDx9/SeApp_Platform.h"
 #include "SeAppCmdLineArg.h"
 #include "SlCore/Common/SlEventSlow.h"
 #include "SeTArray.h"
@@ -40,9 +40,9 @@ public:
 	virtual int Main() { return 0; } // 0x0045FC10
 	virtual int UserControledMain() { return 0; } // 0x0045FC10
 	virtual int OnManagerOpenFailure(SeManagerBase*); // 0x00586D10
-	virtual int OpenPlatform() { return m_platform.Open(); } // 0x00401A00
-	virtual int ClosePlatform() { return m_platform.Close(); } // 0x00401A10
-	virtual int ExitPlatform() { return m_platform.Exit(); } // 0x00401A20
+	virtual int OpenPlatform() { return m_platform.OnOpen(); } // 0x00401A00
+	virtual int ClosePlatform() { return m_platform.OnClose(); } // 0x00401A10
+	virtual int ExitPlatform() { return m_platform.OnExit(); } // 0x00401A20
 	virtual int OpenApplication() { return 1; } // 0x0052CCC0
 	virtual int CloseApplication() { return 1; } // 0x0052CCC0
 
@@ -66,7 +66,7 @@ public:
 	void DumpNodeWatermark();  // 0x00507300
 	int AppStart();  // 0x00509480
 	void AppFinish();  // 0x005064C0
-	int ReadCommandLineArgs();  // 0x00508000
+	int ParseCommandLineArgs();  // 0x00508000
 	void SortManagers();  // 0x00504850
 	void UpdateManagers();  // 0x00504C30
 	void PreUpdateManagers();  // 0x00504C90
@@ -97,7 +97,7 @@ public:
 	SeOnGameResult GameStop(unsigned int);  // 0x005049F0
 	void SetAppState(unsigned int);  // 0x00504AB0
 	static unsigned int OnTerminateUpdate();  // 0x00504B70
-	void AddToLimbo(SeNodeBase*);  // 0x00504BA0
+	void AddNodeToLimbo(SeNodeBase*);  // 0x00504BA0
 	int RTTIDerivesFrom(const SE_RTTI&, const SE_RTTI&);  // 0x00504E60
 	void InitialiseRTTIObjects(int);  // 0x00505290
 	static void InitialiseRTTIObjectsTail();  // 0x0050535F
@@ -127,7 +127,8 @@ public:
 	SlEventSlow m_resumeEvent; // +0x264
 	SeManagerBase* m_pManagers; // +0x26C
 	unsigned int m_gameStopAttempts; // +0x270
-	SeAppPlatform m_platform; // +0x274
+	SeApp_Platform m_platform; // +0x274
+	static unsigned int ms_GameStartStopTimeout;  // 0x00AF0054
 };
 
 // SeNodeBase's RTTI test through the application: the node's RTTI against another RTTI (defined here,

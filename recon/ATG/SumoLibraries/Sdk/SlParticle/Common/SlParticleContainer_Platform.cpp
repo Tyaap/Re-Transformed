@@ -290,13 +290,13 @@ extern const float g_SlParticle_CosTable[1024] =
 }; // 0x009F2300
 
 // each spawn event given the particle slots that fit (data: the container)
-unsigned int SlParticle_ContainerReserve(void* data)
+unsigned int SLP::SpawnEventReserveAll_ThreadFunc(void* data)
 {
 	SlParticleContainer* const container = static_cast<SlParticleContainer*>(data);
 	for (unsigned int i = 0; i < container->m_events.m_used; ++i)
 	{
 		SlParticleSpawnEvent& event = container->m_events.m_pData[i];
-		SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get()];
+		SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()];
 		if (buffer.m_streams[kStream_Age] != 0)
 		{
 			const unsigned int first = buffer.m_count + buffer.m_spawned;
@@ -313,16 +313,16 @@ unsigned int SlParticle_ContainerReserve(void* data)
 	return 0;
 }
 
-unsigned int SlParticle_ContainerUpdate_Sprite(void* data)
+unsigned int SLP::ContainerUpdate_Sprite_ThreadFunc_Platform(void* data)
 {
 	const SpriteTaskData& task = *static_cast<const SpriteTaskData*>(data);
 	SlParticleContainer* const container = task.m_pContainer;
 	unsigned int random = task.m_random;
 	const SlParticleStyle* const style = container->m_pStyle;
 	const SlParticleStyleParams& params = style->m_params;
-	const LONG index = g_SlParticle_BufferIndex.Get();
+	const LONG index = SlParticle::ms_ContainerWriteBuffer.Get();
 	SlParticleContainerBuffer& buffer = container->m_buffers[index];
-	const LONG previousIndex = g_SlParticle_BufferIndex.Get() ^ 1;
+	const LONG previousIndex = SlParticle::ms_ContainerWriteBuffer.Get() ^ 1;
 	const SlParticleContainerBuffer& previous = container->m_buffers[previousIndex];
 	if (buffer.m_streams[kStream_Age] == 0)
 	{
@@ -562,9 +562,9 @@ unsigned int SlParticle_ContainerUpdate_Sprite(void* data)
 }
 
 // the sprites' corner vectors from their size, scale and rotation (data: the container)
-unsigned int SlParticle_ContainerRenderPrepare(void* data)
+unsigned int SLP::RenderPrepare_Sprite_ThreadFunc_Platform(void* data)
 {
-	SlParticleContainerBuffer& buffer = static_cast<SlParticleContainer*>(data)->m_buffers[g_SlParticle_BufferIndex.Get()];
+	SlParticleContainerBuffer& buffer = static_cast<SlParticleContainer*>(data)->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()];
 	if (buffer.m_streams[kStream_Age] == 0)
 	{
 		return 1;
@@ -591,10 +591,10 @@ unsigned int SlParticle_ContainerRenderPrepare(void* data)
 
 // the spawned particles made live and the bounds of the live ones (data: the container); 1 when
 // the container has no buffers
-unsigned int SlParticle_ContainerUpdateAABB(void* data)
+unsigned int SLP::ContainerOnUpdateEnd_ThreadTask(void* data)
 {
 	SlParticleContainer* const container = static_cast<SlParticleContainer*>(data);
-	SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get()];
+	SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()];
 	if (buffer.m_streams[kStream_Age] == 0)
 	{
 		return 1;
@@ -623,11 +623,11 @@ unsigned int SlParticle_ContainerUpdateAABB(void* data)
 }
 
 // a system's bounds from its containers' (data: the system)
-unsigned int SlParticle_SystemUpdateAABB(void* data)
+unsigned int SLP::ParticleSystemUpdateAABB(void* data)
 {
 	using namespace SlSimdMath;
 	SlInstanceParticleSystem* const system = static_cast<SlInstanceParticleSystem*>(data);
-	SlAABB_MinMax& reset = system->m_bounds[g_SlParticle_BufferIndex.Get()];
+	SlAABB_MinMax& reset = system->m_bounds[SlParticle::ms_ContainerWriteBuffer.Get()];
 	reset.m_min = SlVec::Splat(kBoundsEmpty);
 	reset.m_max = SlVec::Splat(-kBoundsEmpty);
 	volatile LONG& count = system->m_semaphore.m_count;
@@ -638,8 +638,8 @@ unsigned int SlParticle_SystemUpdateAABB(void* data)
 	for (unsigned int i = 0; i < system->m_containers.m_uCount; ++i)
 	{
 		const SlParticleContainer* const container = static_cast<const SlParticleContainer*>(system->m_containers.m_ppData[i]);
-		const SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get()];
-		SlAABB_MinMax& bounds = system->m_bounds[g_SlParticle_BufferIndex.Get()];
+		const SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()];
+		SlAABB_MinMax& bounds = system->m_bounds[SlParticle::ms_ContainerWriteBuffer.Get()];
 		bounds.m_min = Min(SlVec(buffer.m_min), SlVec(bounds.m_min));
 		bounds.m_max = Max(SlVec(buffer.m_max), SlVec(bounds.m_max));
 	}

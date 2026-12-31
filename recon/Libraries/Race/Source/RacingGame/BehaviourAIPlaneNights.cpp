@@ -74,7 +74,7 @@ void BehaviourAIPlaneNights::UpdateControls()
 	const bool first = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Pressed, 0) > 0.5f;
 	const bool second = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Down, 0) > 0.5f;
 	const bool third = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Released, 0) > 0.5f;
-	if (g_GameConfig.m_pEvent == 0 || g_GameConfig.m_pEvent->m_nameHash != HASH_ApprovalsViewer)
+	if (GameManager::m_GameConfig.m_pEvent == 0 || GameManager::m_GameConfig.m_pEvent->m_nameHash != HASH_ApprovalsViewer)
 	{
 		RaceHandler::m_pWorld->m_pWeaponManager->m_launchers.UpdateLauncher(m_pRacer, first, second, third, 0, 0);
 	}
@@ -175,7 +175,7 @@ void BehaviourAIPlaneNights::UpdateSteering(float&, float&)
 	SlVec(body->m_worldTransform.row[2]).Store(frame.row[2]);
 	SlVec(body->m_worldTransform.row[3]).Store(frame.row[3]);
 	body->m_stateFlags |= SlBody::kState_Static;
-	static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody)->m_setup.m_general.m_collisionFilter94 = -1;
+	static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody)->m_setup.m_general.m_wallMaterial = -1;
 	racer->m_models[eVehicleType_Plane].m_pBody->m_pShape->m_collisionFlags = CollisionTypes_Trigger;
 	toward = SlVec::Splat(0.0f);
 	racer->SetLinVelocity(toward);
@@ -316,7 +316,7 @@ void BehaviourAIPlaneNights::UpdateSteeringTarget()
 	const float targetDist = navigation->AddTrackDist(trackDist, ahead);
 	SlVector4 target;
 	SlVector4 direction;
-	m_navCluster.m_route.GetSteeringTarget(target, position, targetDist, &direction);
+	m_navCluster.m_route.GetPointAtTrackDist(target, position, targetDist, &direction);
 	m_steeringTarget = target;
 	m_pTracker->GetPointDownRacingLine(ahead, &location, &adjust, 0, m_newLine == 1);
 	const float height = m_heightOffset;
@@ -327,7 +327,7 @@ void BehaviourAIPlaneNights::UpdateSteeringTarget()
 	const SlVec base(m_steeringTarget);
 	SlVector4 routePoint;
 	SlVector4 routeDirection;
-	m_navCluster.m_route.GetSteeringTarget(routePoint, position, trackDist, &routeDirection);
+	m_navCluster.m_route.GetPointAtTrackDist(routePoint, position, trackDist, &routeDirection);
 	const SlVec offset = Dot3(SlVec(m_pTracker->m_location.m_position) - SlVec(routePoint), SlVec(routeDirection));
 	m_steeringTarget = offset * SlVec(direction) * SlVec::Splat(0.0f) + base;
 	if (m_newLine != 0)

@@ -86,7 +86,7 @@ void OcclusionSound::Update(float dt)
 		}
 		break;
 	}
-	const int inView = RaceHandler::m_pWorld->m_pAudioManager->IsInListenerView(m_node->m_world.row[3]);
+	const int inView = RaceHandler::m_pWorld->m_pAudioManager->InsideFrustum(m_node->m_world.row[3]);
 	m_distance = 0.0f;
 	SeAudio_WwiseManager* const audio = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON;
 	if (audio->m_pListenerDefinition.Get() != 0 && audio->m_pListenerDefinition.Get()->GetInstances()->GetSize() != 0 &&

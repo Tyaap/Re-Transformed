@@ -83,7 +83,7 @@ public:
 
 	ScreenPortalRenderTask();  // 0x00688160
 	void Destroy(SlRenderContext&);  // 0x006883C0
-	// 0x00655BE0 folded on PC with ScreenSplashRenderTask::Init
+	// 0x00655BE0 folded on PC with ScreenSplashRenderTask::Initialise
 	void Init(SlRenderContext&, ScreenPortalSgNode*, const SePtr<SeWindowNode>&);
 
 	ScreenPortalSgNode* m_pOwner; // +0x108
@@ -122,7 +122,7 @@ public:
 	void UpdateEnableTask(SlRenderContext&, void*);  // 0x00687450
 	ScreenPortalSgNode();  // 0x006877D0
 	void OnDeleteTask(SlRenderContext&, void*);  // 0x00688900
-	void CreateTasks(SlRenderContext&, void*);  // 0x006889A0
+	void CreateSplashTask(SlRenderContext&, void*);  // 0x006889A0
 	void SetViewPort(unsigned int);  // 0x00689A00
 
 	SlSceneRef<ScreenPortalRenderTask> m_renderTask; // +0x80

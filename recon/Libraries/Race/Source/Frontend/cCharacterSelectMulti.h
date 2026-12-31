@@ -2,6 +2,7 @@
 #include "SeCore/Common/SePtr.h"
 #include "vector"
 #include "cFrontEndScene.h"
+#include <vector>
 
 class CSizedStringGen;
 class RacerInfo;
@@ -29,13 +30,13 @@ public:
 	unsigned int GetNumSelectingPlayers();  // 0x008461B0
 	int IsDRCPlayerInParty() { return 0; }  // always 0
 	int GetNumScreens();  // 0x008461D0
-	int HasSwitchFinished();  // 0x00846200
+	int GetNonSelectingPlayerIdx();  // 0x00846200
 	void FillOutOldPlayerArray();  // 0x00846230
 	unsigned int FindNewPlayerPadIndex();  // 0x00846270
 	void PlayModAudio(unsigned int, RacerInfo*);  // 0x008462D0
-	bool IsMainGroupAnimFinished();  // 0x00846530
+	bool HasSwitchFinished();  // 0x00846530
 	bool IsOnRandomSlot(unsigned int);  // 0x008465C0
-	static int GetRandomSlotWidth();  // 0x008465E0
+	static int GetRandomButtonSize();  // 0x008465E0
 	bool DoesPlayerNeedToPick(unsigned int);  // 0x00846600
 	void GetPlayerScreenInfo(unsigned int, char**, unsigned int&, bool&, unsigned int&);  // 0x00846640
 	bool IsCharacterMii(unsigned int);  // 0x00846740
@@ -81,4 +82,7 @@ public:
 	SePtr<SeWindowNode> m_characterNode; // +0x4B4
 	int m_unknown4BC; // +0x4BC
 	char m_unknown4C0[0x4]; // up to the class size 0x4C4
+	static std::vector<RacerInfo*> m_allchars;  // 0x00C51C18
+	static unsigned int m_uiNumChars;  // 0x00C51BC0
+	static unsigned int m_allcharsize;  // 0x00C51BC4
 };

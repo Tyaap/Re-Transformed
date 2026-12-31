@@ -30,7 +30,7 @@ namespace
 	const float kQuarterTurn = 1.5707964f;
 }
 
-int g_GameCameraChase_UseElevation;  // 0x00C4E46C
+int m_bElevationDef;  // 0x00C4E46C
 
 // the look-steer, drift and weapon values
 GameCameraChaseDef::GameCameraChaseDef()
@@ -209,7 +209,7 @@ void GameCameraChase::OnUpdate(float dt)
 	const float distance = m_params.m_fDistanceOffset;
 	const float fov = m_fovInstance.m_fov;
 	const SlCameraComponentCollisionDef collisionDef = m_params.m_collisionDef;
-	if (g_GameCameraChase_UseElevation != 0)
+	if (m_bElevationDef != 0)
 	{
 		m_elevation.Update(dt, m_pRacer, m_pSubject, m_subjectChanged, m_chaseDef.m_elevationDef);
 		elevation = m_elevation.CalcOffsetElevation(m_chaseDef.m_elevationDef, elevation);

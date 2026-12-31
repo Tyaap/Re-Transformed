@@ -226,7 +226,7 @@ void SlPhysicsManager::DoTimeStep(float dt)
 	{
 		SlBody* const body = m_activeBodies[i];
 		SlSimdMath::SlMat(body->m_previousTransform).Store(body->m_bodyTransform);
-		SlBody_UpdateWorldInertia(body);
+		SlBody_UpdateInertiaMatrix(body);
 	}
 	NotifyBodiesOfCollisions();
 	SolveConstraints(step, m_solverIterations);

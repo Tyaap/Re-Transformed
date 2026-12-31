@@ -8,28 +8,23 @@
 class SlRenderContext;
 class SlSceneObject;
 class WaterSceneTaskCreationParams;
-class WaterSimulationNode;
-struct WaterValueListNode;
+class Water13SceneObject;
+struct SceneEntityListNode;
 
 // WaterSceneTaskHD.cpp: its free functions
-void WaterSceneTask_SetSettings(const WaterSceneTaskCreationParams* settings);  // 0x00460140
-void WaterSceneTask_FrameTask(SlRenderContext&, void*);  // 0x00460170
-void WaterManager_QueueFlush();  // 0x004603F0
-void WaterManager_FlushScene();  // not in the original: WaterManager_Flush's work after the tasks (render thread)
-void WaterSceneTaskHD_QueueAdd(const SlSimdMath::SlMatrix4& matrix, WaterSimulationNode* entity);  // 0x004609F0
-void WaterSceneTaskHD_QueueMove(const SlSimdMath::SlMatrix4& matrix, WaterSimulationNode* entity);  // 0x00460B20
-void WaterSceneTaskHD_QueueBegin(SlSceneObject* object);  // 0x00460BF0
-void WaterSceneTaskHD_BeginTask(SlRenderContext&, void* data);  // 0x00460C10
-void WaterSceneTaskHD_QueueEnd(SlSceneObject* object);  // 0x00460C50
-void WaterSceneTaskHD_EndTask(SlRenderContext&, void* data);  // 0x00460C70
-void WaterSceneTaskHD_QueueRemove(WaterSimulationNode* entity);  // 0x00460CB0
-void WaterSceneTaskHD_AddUnique(WaterValueListNode** list, void* value);  // 0x00460E00
-void WaterSceneTaskHD_RemoveValue(WaterValueListNode** list, void* value);  // 0x00460E40
-
-extern bool g_Water_bLatePass;  // 0x00BC0984
-extern __m128 g_Water13_LightVector;  // 0x00EC0070
-extern WaterValueListNode* g_WaterSceneTask_DrawList;  // 0x00E9A920
-extern unsigned int g_WaterSceneTask_ActiveCount;  // 0x00E9A92C
+void WaterSceneTask_InitialiseStatic(const WaterSceneTaskCreationParams* settings);  // 0x00460140
+void WaterSceneTask_InitialiseStatic(SlRenderContext&, void*);  // 0x00460170
+void WaterSceneTask_PostUpdate();  // 0x004603F0
+void WaterManager_FlushScene();  // not in the original: WaterSceneTask_PostUpdateTask's work after the tasks (render thread)
+void WaterSceneTask_AddWater(const SlSimdMath::SlMatrix4& matrix, Water13SceneObject* entity);  // 0x004609F0
+void WaterSceneTask_UpdateWaterMatrix(const SlSimdMath::SlMatrix4& matrix, Water13SceneObject* entity);  // 0x00460B20
+void WaterSceneTask_ActivateRenderWater(SlSceneObject* object);  // 0x00460BF0
+void WaterSceneTask_ActivateRenderWater(SlRenderContext&, void* data);  // 0x00460C10
+void WaterSceneTask_DeactivateRenderWater(SlSceneObject* object);  // 0x00460C50
+void WaterSceneTask_DeactivateRenderWater(SlRenderContext&, void* data);  // 0x00460C70
+void WaterSceneTask_RemoveWater(Water13SceneObject* entity);  // 0x00460CB0
+void WaterSceneTask_AddEntity(SceneEntityListNode** list, void* value);  // 0x00460E00
+void WaterSceneTask_RemoveEntity(SceneEntityListNode** list, void* value);  // 0x00460E40
 
 class SlSceneManager;
 
@@ -47,4 +42,16 @@ public:
 	void Process(SlRenderContext&, SlSceneManager*);  // 0x00461030
 
 	WaterSceneTaskWindow m_window; // +0x108
+	static SceneEntityListNode* sm_pSceneWaterList;  // 0x00E9A91C
+	static SceneEntityListNode* sm_pSceneTrailList;  // 0x00E9A920
+	static WaterSceneTaskWindow* sm_pInactiveWindowAndTaskList;  // 0x00E9A924
+	static WaterSceneTaskWindow* sm_pActiveWindowAndTaskList;  // 0x00E9A928
+	static unsigned int sm_uiActiveWindowCount;  // 0x00E9A92C
+	static unsigned int sm_uiBuildTrailsFrameId;  // 0x00E9A930
+	static unsigned int sm_uiTrailsBuiltFrameId;  // 0x00E9A934
+	static WaterSceneTaskCreationParams sm_tParams;  // 0x00EC0044
+	static SlSceneRef<WaterSceneTask::GuardSceneObject> sm_pGuardSceneObject;  // 0x00EC006C
+	static SlMutex sm_tWindowAndTaskListMutex;  // 0x00EC0080
+	static bool sm_bWaterIsTranslucent;  // 0x00BC0984
+	static __m128 sm_vShadowLightColour;  // 0x00EC0070
 };

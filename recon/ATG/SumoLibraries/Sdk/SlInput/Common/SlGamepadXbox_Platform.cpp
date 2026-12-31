@@ -24,22 +24,22 @@
 #include <new>
 
 int g_SlInput_xinputAvailable = 1;  // 0x00B147B0
-SlStringT<char> g_SlInput_disconnectedEvent(" Xbox360 Controller device has been removed. ");  // 0x00BC60D4
-SlStringT<char> g_SlInput_connectedEvent(" Xbox360 Controller device has been re-inserted. ");  // 0x00BC60F4
-unsigned int g_SlGamepadXbox_ButtonPairs[28] = { 1, 1, 2, 2, 4, 4, 8, 8, 0x10, 0x400, 0x20, 0x800, 0x40, 0x100, 0x80, 0x200, 0x100, 0x1000, 0x200, 0x4000, 0x1000, 0x10, 0x2000, 0x80, 0x4000, 0x20, 0x8000, 0x40 }; // 0x00B15260
-unsigned int g_SlGamepadXbox_AnalogPairs[20] = { 0, 14, 1, 16, 2, 0, 3, 1, 4, 3, 5, 4, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B152D0
-unsigned int g_SlGamepadXbox_AnalogMappings[40] =
+SlStringT<char> csDisconnected(" Xbox360 Controller device has been removed. ");  // 0x00BC60D4
+SlStringT<char> csReconneced(" Xbox360 Controller device has been re-inserted. ");  // 0x00BC60F4
+SlInputRemap g_SlGamepadXbox_ButtonPairs[14] = { 1, 1, 2, 2, 4, 4, 8, 8, 0x10, 0x400, 0x20, 0x800, 0x40, 0x100, 0x80, 0x200, 0x100, 0x1000, 0x200, 0x4000, 0x1000, 0x10, 0x2000, 0x80, 0x4000, 0x20, 0x8000, 0x40 }; // 0x00B15260
+SlInputRemap g_SlGamepadXbox_AnalogPairs[10] = { 0, 14, 1, 16, 2, 0, 3, 1, 4, 3, 5, 4, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B152D0
+SlInputAnalogConfig g_SlGamepadXbox_AnalogConfigs[10] =
 {
-	0xE, SlInputAnalogMapping::kShape_DeadZone, 0x3DF0F0F1, 0xFFFFFFFF,
-	0x10, SlInputAnalogMapping::kShape_DeadZone, 0x3DF0F0F1, 0xFFFFFFFF,
-	0, SlInputAnalogMapping::kShape_Round, 0x3E754800, 1,
-	1, SlInputAnalogMapping::kShape_Round, 0x3E754800, 0,
-	3, SlInputAnalogMapping::kShape_Round, 0x3E87C400, 4,
-	4, SlInputAnalogMapping::kShape_Round, 0x3E87C400, 3,
-	0xA, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xB, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xC, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xD, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0xE, SlInputAnalogConfig::kShape_DeadZone, 30.0f / 255.0f, 0xFFFFFFFF,
+	0x10, SlInputAnalogConfig::kShape_DeadZone, 30.0f / 255.0f, 0xFFFFFFFF,
+	0, SlInputAnalogConfig::kShape_Round, 7849.0f / 32768.0f, 1,
+	1, SlInputAnalogConfig::kShape_Round, 7849.0f / 32768.0f, 0,
+	3, SlInputAnalogConfig::kShape_Round, 8689.0f / 32768.0f, 4,
+	4, SlInputAnalogConfig::kShape_Round, 8689.0f / 32768.0f, 3,
+	0xA, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xB, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xC, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xD, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
 }; // 0x00B15320
 extern const char* g_SlGamepadXbox_ButtonNames[16] = { "DPad Up", "DPad Down", "DPad Left", "DPad Right", "A", "X", "Y", "B", "Left Thumb", "Right Thumb", "Start", "Back", "Left Trigger", "Unknown", "Right Trigger", "Unknown" }; // 0x00B153C0  "DPad Up", ...
 extern const char* g_SlGamepadXbox_AnalogNamesNegative[10] = {
@@ -73,7 +73,7 @@ void SlGamepadXbox_Platform::ProcessState()
 	analogs[7] = (m_state.Gamepad.wButtons & XINPUT_GAMEPAD_X) != 0 ? 1.0f : 0.0f;
 	analogs[8] = (m_state.Gamepad.wButtons & XINPUT_GAMEPAD_Y) != 0 ? 1.0f : 0.0f;
 	analogs[9] = (m_state.Gamepad.wButtons & XINPUT_GAMEPAD_B) != 0 ? 1.0f : 0.0f;
-	SlGamepad::UpdateState(m_state.Gamepad.wButtons, analogs);
+	SlGamepad::SetState(m_state.Gamepad.wButtons, analogs);
 }
 
 void SlGamepadXbox_Platform::ResetStates()
@@ -86,8 +86,8 @@ void SlGamepadXbox_Platform::ResetStates()
 
 void SlGamepadXbox_Platform::SetDefaultRemapTable()
 {
-	SlInputDevice::SetChannelMappings(14, g_SlGamepadXbox_ButtonPairs, 10, g_SlGamepadXbox_AnalogPairs);
-	SlInputDevice::SetButtonMappings(10, g_SlGamepadXbox_AnalogMappings);
+	SlInputDevice::SetRemapTable(14, g_SlGamepadXbox_ButtonPairs, 10, g_SlGamepadXbox_AnalogPairs);
+	SlInputDevice::SetAnalogConfig(10, g_SlGamepadXbox_AnalogConfigs);
 }
 
 const char* SlGamepadXbox_Platform::GetClassName() const
@@ -108,11 +108,11 @@ void SlGamepadXbox_Platform::Update()
 		{
 			if (connected == 0)
 			{
-				SlInput::SendEvent(*this, SlInputEvent::SlEventType_Disconnected, g_SlInput_disconnectedEvent);
+				SlInput::SendEvent(*this, SlInputEvent::SlEventType_Disconnected, csDisconnected);
 			}
 			if (m_present != 0)
 			{
-				SlInput::SendEvent(*this, SlInputEvent::SlEventType_Connected, g_SlInput_connectedEvent);
+				SlInput::SendEvent(*this, SlInputEvent::SlEventType_Connected, csReconneced);
 			}
 		}
 	}

@@ -175,7 +175,7 @@
     <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetPartyPeer.h" />
     <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetPartyPlayer.h" />
     <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetPartyPresence.h" />
-    <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetPeerListEntry.h" />
+    <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\PeerInfo.h" />
     <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetPeerListState.h" />
     <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetPlay.h" />
     <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetQuickMatch.h" />

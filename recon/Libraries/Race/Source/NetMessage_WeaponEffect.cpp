@@ -14,7 +14,7 @@ namespace
 
 NetMessage_WeaponEffect::NetMessage_WeaponEffect()
 	: SumoNet::NetMessage(RaceNetMessageFactory::kMessage_WeaponEffect)
-	, m_racerId(0)
+	, m_racerIndex(0)
 	, m_variant(1)
 	, m_position(-500.0f, 500.0f, kVectorBits)
 	, m_velocity(-10.0f, 10.0f, kVectorBits)
@@ -27,7 +27,7 @@ NetMessage_WeaponEffect::NetMessage_WeaponEffect()
 
 void NetMessage_WeaponEffect::Write(SumoNet::NetOutPacket& packet) const
 {
-	packet.Write(m_racerId, 0, RaceHandler::kMaxRacers);
+	packet.Write(m_racerIndex, 0, RaceHandler::kMaxRacers);
 	packet.Write(m_variant, 0, 1);
 	packet.WriteBool(m_effectFlag == 1);
 	packet.Write(m_severity, 0, 2);
@@ -37,7 +37,7 @@ void NetMessage_WeaponEffect::Write(SumoNet::NetOutPacket& packet) const
 
 void NetMessage_WeaponEffect::Read(SumoNet::NetInPacket& packet)
 {
-	m_racerId = packet.Read(0, RaceHandler::kMaxRacers);
+	m_racerIndex = packet.Read(0, RaceHandler::kMaxRacers);
 	m_variant = packet.Read(0, 1);
 	m_effectFlag = packet.ReadBool();
 	m_severity = packet.Read(0, 2);
@@ -51,7 +51,7 @@ NetMessage_WeaponEffect::~NetMessage_WeaponEffect()
 
 int NetMessage_WeaponEffect::GetRacerIndex()
 {
-	return m_racerId;
+	return m_racerIndex;
 }
 
 void NetMessage_WeaponEffect::GetEffectParameters(status_type& type, SlSimdMath::SlVector4& position,

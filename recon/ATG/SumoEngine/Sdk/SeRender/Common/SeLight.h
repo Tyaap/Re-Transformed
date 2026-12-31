@@ -42,7 +42,7 @@ public:
 	unsigned int GetMetaFileSerialise() const;  // 0x00549080
 	void SetMetaFileSerialise(unsigned int);  // 0x00549090
 	void RemoveLight(SlRenderContext& context, SeInstanceLightNode* light);  // 0x00548D30
-	void SetSceneLights(SlRenderContext& context, void* window);  // 0x00549220
+	void SetViewportsLights(SlRenderContext& context, void* window);  // 0x00549220
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EB54D0
 	static SeLightManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A380
@@ -88,10 +88,10 @@ public:
 	SeInstanceLightNode() { m_group = 0; }
 	static SE_RTTI m_SE_RTTI;  // 0x00EA8D38
 
-	void RemoveFromSceneTask(SlRenderContext&, void*);  // 0x00548E10
-	void SetLightParams(SlRenderContext&, const SeLightData*);  // 0x00549790
-	void AddToSceneTask(SlRenderContext&, void*);  // 0x00549FE0
-	void UpdateTask(SlRenderContext&, void*);  // 0x0054A300
+	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x00548E10
+	void UpdateLightDataInner(SlRenderContext&, const SeLightData*);  // 0x00549790
+	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x00549FE0
+	void OnUpdateForSceneManagerTask(SlRenderContext&, void*);  // 0x0054A300
 
 	SlSceneRef<SlSceneLight> m_sceneLight; // +0x190
 	char m_unknown194[0x4];

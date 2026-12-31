@@ -37,7 +37,7 @@ namespace
 	}
 
 	// the bytes after a class's last member
-	unsigned int TailPadding(const Layout& layout)
+	unsigned int TailPadding(const SetupPointerTable& layout)
 	{
 		unsigned int end = 0;
 		for (unsigned int i = 0; i < layout.m_memberCount; ++i)
@@ -66,7 +66,7 @@ size_t DataConvert::AlignUp(size_t value, size_t align)
 
 // A place in an object of the files, in this build's. False for bytes that belong to no member. A trailing array is as long
 // as the offset asks for.
-bool DataConvert::MapMember(const Layout& layout, unsigned int offset, size_t& mapped, bool& pointer)
+bool DataConvert::MapMember(const SetupPointerTable& layout, unsigned int offset, size_t& mapped, bool& pointer)
 {
 	for (unsigned int i = 0; i < layout.m_memberCount; ++i)
 	{
@@ -88,7 +88,7 @@ bool DataConvert::MapMember(const Layout& layout, unsigned int offset, size_t& m
 			pointer = true;
 			return into % kFilePointer == 0;
 		}
-		const Layout& item = *member.m_pLayout;
+		const SetupPointerTable& item = *member.m_pLayout;
 		if (!MapMember(item, into % item.m_fileSize, mapped, pointer))
 		{
 			return false;
@@ -129,13 +129,13 @@ namespace DataConvert
 		std::sort(m_targets.begin(), m_targets.end());
 	}
 
-	unsigned int ChunkConverter::CountToNext(unsigned int target, const Layout& layout) const
+	unsigned int ChunkConverter::CountToNext(unsigned int target, const SetupPointerTable& layout) const
 	{
 		const std::vector<unsigned int>::const_iterator next = std::upper_bound(m_targets.begin(), m_targets.end(), target);
 		return ((next != m_targets.end() ? *next : m_size) - target) / layout.m_fileSize;
 	}
 
-	unsigned int ChunkConverter::ReadCount(unsigned int object, const Layout& layout, const Member& member, unsigned int target) const
+	unsigned int ChunkConverter::ReadCount(unsigned int object, const SetupPointerTable& layout, const Member& member, unsigned int target) const
 	{
 		if (member.m_countKind == kCount_ToNext)
 		{
@@ -170,7 +170,7 @@ namespace DataConvert
 	}
 
 	// Objects found: once each, though several pointers may lead to them.
-	void ChunkConverter::AddObjects(unsigned int start, const Layout& layout, unsigned int count)
+	void ChunkConverter::AddObjects(unsigned int start, const SetupPointerTable& layout, unsigned int count)
 	{
 		Piece piece = { start, 0, &layout, count, 0, 0 };
 		unsigned long long size = static_cast<unsigned long long>(count) * layout.m_fileSize;
@@ -227,7 +227,7 @@ namespace DataConvert
 		}
 	}
 
-	void ChunkConverter::FollowPointers(unsigned int object, const Layout& layout)
+	void ChunkConverter::FollowPointers(unsigned int object, const SetupPointerTable& layout)
 	{
 		for (unsigned int i = 0; i < layout.m_memberCount; ++i)
 		{
@@ -271,7 +271,7 @@ namespace DataConvert
 						}
 						else if (member.m_countKind == kCount_ByType || member.m_countKind == kCount_ToNextByType)
 						{
-							const Layout* const target = member.m_pSelect(ReadCount(object, layout, member, value));
+							const SetupPointerTable* const target = member.m_pSelect(ReadCount(object, layout, member, value));
 							if (target == 0)
 							{
 								Fail(kError_UnknownType, slot);
@@ -373,7 +373,7 @@ namespace DataConvert
 	}
 
 	// the members but the pointers, which stay 0 for the relocations; whole: the class of the object they are all in
-	void ChunkConverter::CopyObject(unsigned int object, const Layout& layout, size_t newObject, const Layout& whole)
+	void ChunkConverter::CopyObject(unsigned int object, const SetupPointerTable& layout, size_t newObject, const SetupPointerTable& whole)
 	{
 		for (unsigned int i = 0; i < layout.m_memberCount; ++i)
 		{
@@ -411,7 +411,7 @@ namespace DataConvert
 		}
 	}
 
-	void ChunkConverter::Convert(const Layout& root)
+	void ChunkConverter::Convert(const SetupPointerTable& root)
 	{
 		ReadRelocs();
 		AddObjects(0, root, 1);
@@ -460,7 +460,7 @@ namespace DataConvert
 				size_t target = 0;
 				if (value != 0)
 				{
-					const Layout* const other = FindResourceLayout(reloc.m_flags >> kReloc_TypeShift);
+					const SetupPointerTable* const other = FindResourceLayout(reloc.m_flags >> kReloc_TypeShift);
 					if (other == 0 || !MapMember(*other, ReadWord(reloc.m_offset + kFilePointer), target, ignored))
 					{
 						Fail(kError_UnknownTarget, reloc.m_offset);

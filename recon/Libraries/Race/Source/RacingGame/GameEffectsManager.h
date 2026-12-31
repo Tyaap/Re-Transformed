@@ -1,6 +1,6 @@
 #pragma once
 #include "SeCore/Common/SePtr.h"
-#include "GameEffectPoolEntry.h"
+#include "EffectPoolEntry.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
@@ -61,7 +61,7 @@ public:
 	SePtr<ScreenPortalSgNode> m_screenPortals[5]; // +0x48
 	unsigned int m_screenPortalCount; // +0x70
 	SePtr<ASNInstanceScreenFadeNode> m_screenFades[4]; // +0x74
-	GameEffectPoolEntry m_pool[1024]; // +0x94
+	EffectPoolEntry m_pool[1024]; // +0x94
 	SlResPtr<SlVertexDeclaration> m_vertexDeclaration; // +0x2094
 	SePtr<SeNodeBase> m_vapourTrailDefinition; // +0x2098
 	SePtr<SeInstanceTransformNode> m_effectsNode; // +0x20A0

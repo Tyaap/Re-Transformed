@@ -9,6 +9,8 @@
 #include "SlInput/Common/SlInputEvent.h"
 #include "SlInput/Common/SlInputEventHandler.h"
 
+class GameConfig;
+
 class SlRenderContext;
 
 class Column;
@@ -177,9 +179,10 @@ public:
 	int m_voiceIconState; // +0x1E84
 	float m_voiceIconTimer; // +0x1E88
 	char m_unknown1E8C[0x4]; // up to the class size 0x1E90
+	static GameConfig m_GameConfig;  // 0x00BC7430
 };
 
-void FrontEndRenderTask(SlRenderContext&, void*);  // 0x00675070
+void RequestDoubleTempAllocBufferSize(SlRenderContext&, void*);  // 0x00675070
 
 extern int g_SignInDebugDrawEnabled;  // 0x00BC7388 (GameManager.cpp)
 extern int g_PresenceDebugDrawEnabled;  // 0x00BC7384 (GameManager.cpp)

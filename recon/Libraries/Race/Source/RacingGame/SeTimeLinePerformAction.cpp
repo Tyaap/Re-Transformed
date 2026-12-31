@@ -34,13 +34,13 @@ int SeDefinitionTimeLinePerformAction::OnCreatedObjectFromFile()
 }
 
 // an event's start and duration; the end follows
-void SeInstanceTimeLineEventNodeBase::SetStartTime(float start)
+void SeInstanceTimeLineEventNodeBase::SetActivationTime(float start)
 {
 	m_activation = start;
 	m_end = start + m_duration;
 }
 
-void SeInstanceTimeLineEventNodeBase::SetDuration(float duration)
+void SeInstanceTimeLineEventNodeBase::SetDurationTime(float duration)
 {
 	m_duration = duration;
 	m_end = duration + m_activation;
@@ -284,7 +284,7 @@ void SeInstanceTimeLinePerformAction::PerformAction(SePtr<SeNodeBase> target, un
 	case Action_PlayAnim:
 		if (node != 0 && node->DerivesFrom(SeInstanceAnimationStreamNode::m_SE_RTTI))
 		{
-			RaceHandler_TriggerAnimationStream(SePtr<SeNodeBase>(node));
+			RaceHandler_PlayLinkedAnimation(SePtr<SeNodeBase>(node));
 		}
 		break;
 	case Action_PauseAnim:

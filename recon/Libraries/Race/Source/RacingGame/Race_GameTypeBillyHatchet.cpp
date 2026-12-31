@@ -132,12 +132,19 @@ namespace
 	const unsigned int kGrowStream = 1;
 }
 
+static const char* BillyHatcherEntities[7] = {
+	"assets/default/gamemodes/scenes/primcube_entity.mb:se_entity_root_primcube.model",
+	"assets/default/gamemodes/scenes/primcylinder_entity.mb:se_entity_root_primcylinder.model",
+	"assets/default/gamemodes/scenes/primpyramid_entity.mb:se_entity_root_primpyramid.model",
+	"assets/default/gamemodes/scenes/primsphere_entity.mb:se_entity_root_primsphere.model",
+	"assets/default/gamemodes/scenes/genericstar_entity.mb:se_entity_root_genericstar.model",
+	"assets/default/gamemodes/scenes/monkeyball_red_entity.mb:se_entity_monkeyball_red.model",
+	"assets/default/gamemodes/scenes/monkeyball_banana_entity.mb:se_entity_monkeyball_banana.model"
+};  // 0x00B8AC60
 static const char* SetupSpreadsheet = "GameData\\BillyHatcher_Tuning.dat"; // 0x00B8AC7C  "GameData\\BillyHatcher_Tuning.dat"
-extern const char* g_BillyHatchet_BallEntityPath = "assets/default/gamemodes/scenes/monkeyball_red_entity.mb:se_entity_monkeyball_red.model";  // 0x00B8AC74
-extern const char* g_BillyHatchet_BananaEntityPath = "assets/default/gamemodes/scenes/monkeyball_banana_entity.mb:se_entity_monkeyball_banana.model";  // 0x00B8AC78 ("assets/default/gamemodes/scenes/monkeyball_banana_entity.mb:se_entity_monkeyball_banana.model")
-extern const char* g_BillyHatchet_SoundBank = "MonkeyBall.bnk";  // 0x00B8AC80  "MonkeyBall.bnk"
+const char* MonkeyBallSounds = "MonkeyBall.bnk";  // 0x00B8AC80  "MonkeyBall.bnk"
 
-BillyHatchetShout g_BillyHatchet_CaptureShouts[33] = {
+BillyHatchetShout CrushArray[33] = {
 	{ HASH_segabot, HASH_segabot_Crushed },
 	{ HASH_aiai, HASH_aiai_Crushed },
 	{ HASH_alexkidd, HASH_alexkidd_Crushed },
@@ -281,7 +288,7 @@ void Race_GameTypeBillyHatchet::SetGameOver()
 
 // the ball's camera becomes the first player's view's game camera, unless it is
 // attached to a viewport already.
-void Race_GameTypeBillyHatchet::SetupCamera(CameraBase* camera)
+void Race_GameTypeBillyHatchet::SetBallCameraToViewport(CameraBase* camera)
 {
 	if (camera == 0)
 	{
@@ -353,7 +360,7 @@ void Race_GameTypeBillyHatchet::OnNetMessage_Respot(Racer* racer)
 	{
 		return;
 	}
-	const int difficulty = g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty;
+	const int difficulty = GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty;
 	int& score = m_scores[index];
 	score -= m_events[difficulty].m_respawnPenalty;
 	if (score < 0)
@@ -709,7 +716,7 @@ void Ball::OnPreSolveSetup(SlCollisionResult* result, const SlBodyTimeStep&)
 void Race_GameTypeBillyHatchet::StartSetupLoad()
 {
 	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheet));
-	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_BillyHatchet_SoundBank),
+	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(MonkeyBallSounds),
 		eResourceType_SoundBank, false);
 }
 
@@ -757,7 +764,7 @@ void Race_GameTypeBillyHatchet::SetupLoadInit()
 }
 
 // the arena objects destroyed, and the ball's node out of the graph and let go
-void Race_GameTypeBillyHatchet::DestroyArena()
+void Race_GameTypeBillyHatchet::DestroyEntities()
 {
 	for (int i = 0; i < m_numArenaObjects; ++i)
 	{
@@ -802,7 +809,7 @@ void BallCamera::Update(float)
 
 // the ball at the start of a game: its camera made when missing, the difficulty's first ball
 // size, upright at the position with the body still
-void Ball::Reset(const SlSimdMath::SlVector4& position)
+void Ball::SetupCamera(const SlSimdMath::SlVector4& position)
 {
 	using namespace SlSimdMath;
 	if (m_pCamera == 0)
@@ -812,7 +819,7 @@ void Ball::Reset(const SlSimdMath::SlVector4& position)
 	const float start = -9.0f;
 	m_baseRoll = start;
 	SlVec(0.0f, 0.0f, 0.0f, 1.0f).Store(m_orientation);
-	const int difficulty = g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty;
+	const int difficulty = GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty;
 	const float size = m_pMode->m_events[difficulty].m_ballSizes[0];
 	SlVec(0.0f, 0.0f, 1.0f, 0.0f).Store(m_up);
 	SlVec(0.0f, 0.0f, 1.0f, 0.0f).Store(m_heading);
@@ -1050,7 +1057,7 @@ void Ball::Move(float dt, float forward, float sideways)
 // The arena goes, the HUD overlay is destroyed and freed, and every racer the mode disabled is back.
 Race_GameTypeBillyHatchet::~Race_GameTypeBillyHatchet()
 {
-	DestroyArena();
+	DestroyEntities();
 	Kill();
 	HUD::HUDOverlay* const overlay = HUD::HUDOverlay::m_Instance;
 	if (overlay != 0)
@@ -1106,7 +1113,7 @@ void Race_GameTypeBillyHatchet::Reset()
 	m_captureDelay = 0.0f;
 	m_isActive = 1;
 	m_modeTime = 0.0f;
-	const int difficulty = g_GameConfig.m_aiDifficulty;
+	const int difficulty = GameManager::m_GameConfig.m_aiDifficulty;
 	const float timeLimit = static_cast<float>(m_events[difficulty >= 3 ? 0 : difficulty].m_timeLimit);
 	m_openPanel = 1;
 	for (int i = 0; i < m_numArenaObjects; ++i)
@@ -1195,8 +1202,8 @@ void Race_GameTypeBillyHatchet::StartGame(int index)
 			position = node->m_world.row[3];
 		}
 	}
-	m_pBall->Reset(position);
-	SetupCamera(m_pBall->m_pCamera);
+	m_pBall->SetupCamera(position);
+	SetBallCameraToViewport(m_pBall->m_pCamera);
 	m_pBall->m_pBody->SetBall(m_pBall->m_size * 0.5f);
 }
 
@@ -1236,7 +1243,7 @@ void Race_GameTypeBillyHatchet::OnPostIntegrate(float dt)
 void Ball::CreateEntities(Race_GameTypeBase*)
 {
 	using namespace SlSimdMath;
-	SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_BillyHatchet_BallEntityPath).Get();
+	SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(BillyHatcherEntities[5]).Get();
 	if (definition == 0)
 	{
 		return;
@@ -1286,7 +1293,7 @@ Race_GameTypeBillyHatchet::Race_GameTypeBillyHatchet()
 // scaled by 1.25; then the ball's entities.
 void Race_GameTypeBillyHatchet::CreateEntities(Se_TPointerArray<SeManagedNode>& nodes)
 {
-	SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_BillyHatchet_BananaEntityPath).Get();
+	SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(BillyHatcherEntities[6]).Get();
 	if (definition != 0)
 	{
 		SeInstanceNode* const root = static_cast<SeInstanceNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
@@ -1376,7 +1383,7 @@ void Race_GameTypeBillyHatchet::SetBallScale()
 	{
 		outCount = kMaxBallSizeIndex;
 	}
-	const int difficulty = g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty;
+	const int difficulty = GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty;
 	const float size = m_events[difficulty].m_ballSizes[outCount];
 	m_pBall->m_wantedSize = size;
 	m_pBall->m_wantedRoll = m_pBall->m_baseRoll - m_pBall->m_wantedSize * 0.5f;
@@ -1481,11 +1488,11 @@ void Race_GameTypeBillyHatchet::CaptureRacer(unsigned int index)
 		RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(racer, kVoice_Captured, kVoiceId_Captured, 128, 2000);
 		for (int i = 0; i < 33; ++i)
 		{
-			if (g_BillyHatchet_CaptureShouts[i].m_character == racer->m_pRacerInfo->m_hash)
+			if (CrushArray[i].m_character == racer->m_pRacerInfo->m_hash)
 			{
-				if (g_BillyHatchet_CaptureShouts[i].m_shout != 0)
+				if (CrushArray[i].m_shout != 0)
 				{
-					Announcer::PlayAnnouncerShout(g_BillyHatchet_CaptureShouts[i].m_shout, 1, 0, 2000);
+					Announcer::PlayAnnouncerShout(CrushArray[i].m_shout, 1, 0, 2000);
 				}
 				break;
 			}
@@ -1720,7 +1727,7 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 					const SePtr<SeNodeBase> node = arena.GetNode();
 					node.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 				}
-				m_objectRespawnTime[obj] = m_events[(g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty)].m_bananaRespawn;
+				m_objectRespawnTime[obj] = m_events[(GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty)].m_bananaRespawn;
 				{
 					const SlStringT<char> sound("Play_Banana");
 					RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(sound, 0, 0);
@@ -1731,7 +1738,7 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 					effect->Reparent(racer->GetEntity(eVehicleType_Current));
 					effect->Restart();
 				}
-				if (m_scores[i] >= m_events[(g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty)].m_targetScore)
+				if (m_scores[i] >= m_events[(GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty)].m_targetScore)
 				{
 					SetGameOver();
 				}
@@ -1766,13 +1773,13 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 			(SlVec(position) - SlVec(ball)).Store(flat);
 			flat.Y() = 0.0f;
 			const float distanceSq = LengthSq3(SlVec(flat)).X();
-			if (distanceSq < m_events[(g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty)].m_warningDistanceSq && m_out[i] == 0)
+			if (distanceSq < m_events[(GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty)].m_warningDistanceSq && m_out[i] == 0)
 			{
-				warning->SetBlockingWarning(1, ball);
+				warning->SetMonkeyBallWarning(1, ball);
 			}
 			else
 			{
-				warning->SetBlockingWarning(0, ball);
+				warning->SetMonkeyBallWarning(0, ball);
 			}
 		}
 		if (m_out[i] == 0)
@@ -1810,7 +1817,7 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 				}
 				time += dt;
 				near = 1;
-				if (m_events[(g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty)].m_reviveTime <= time)
+				if (m_events[(GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty)].m_reviveTime <= time)
 				{
 					RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_REVIVE_END, other->m_view, 0, 0);
 					RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_REVIVE_END, racer->m_view, 0, 0);
@@ -1821,7 +1828,7 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 					reaction = static_cast<GenHashTable_AnimationHashes>(HASH_React_SuccessfulStunt_Lvl_2);
 					other->RequestRacerReaction(reaction, 0.0f, 1);
 					RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(other, 71, 550, 128, 2000);
-					m_scores[j] += m_events[(g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty)].m_reviveBonus;
+					m_scores[j] += m_events[(GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty)].m_reviveBonus;
 					break;
 				}
 			}

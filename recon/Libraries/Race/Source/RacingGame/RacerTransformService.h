@@ -45,7 +45,7 @@ public:
 	void RequestTransform(int);
 
 	void SwitchOverDriveMode(eDriveMode);  // 0x007C6100
-	void ClearQueuedTransforms();  // 0x007C61D0
+	void FlushCommandQueue();  // 0x007C61D0
 	RacerTransformService();  // 0x007C6220
 	void SwitchOverPhysics(eVehicleTypes);  // 0x007C62B0
 	void DispatchTransformCommand(int, unsigned int, unsigned int);  // 0x007C6D60

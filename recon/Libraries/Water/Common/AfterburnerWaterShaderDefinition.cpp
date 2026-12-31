@@ -29,7 +29,7 @@
 
 class SeMenu;
 
-SlResPtr<SlMaterial2> g_AfterburnerWaterShader_Material;  // 0x00EC0034
+SlResPtr<SlMaterial2> AfterburnerWaterShaderDefinitionNode::sm_pMaterial;  // 0x00EC0034
 
 void AfterburnerWaterShaderDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
@@ -70,7 +70,7 @@ int AfterburnerWaterShaderDefinitionNode::OnPostLoadResolve()
 	ready &= WaterUtils_TextureReady(m_pFoamMapping, m_uiFoamMapping);
 	if (ready != 0)
 	{
-		SlRenderer::AddRenderTask(this, &AfterburnerWaterShaderDefinitionNode::OnCreateTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &AfterburnerWaterShaderDefinitionNode::OnUpdateMaterial, 0, 0);
 	}
 	return ready;
 }
@@ -90,7 +90,7 @@ void AfterburnerWaterShaderDefinitionNode::OnScheduledForDeletionTask(SlRenderCo
 	m_pMaterial.Reset();
 }
 
-void AfterburnerWaterShaderDefinitionNode::OnCreateTask(SlRenderContext& context, void*)
+void AfterburnerWaterShaderDefinitionNode::OnUpdateMaterial(SlRenderContext& context, void*)
 {
 	if (m_pMaterial.Get() == 0)
 	{
@@ -228,9 +228,9 @@ void AfterburnerWaterShaderDefinitionNode::OnCreateStaticData(SlRenderContext& c
 {
 	SlResourceDatabase_RegisterData(g_AfterburnerWaterShader_StaticData, g_AfterburnerWaterShader_StaticDataSize,
 		g_AfterburnerWaterShader_StaticData2, g_AfterburnerWaterShader_StaticData2Size, &context, 0);
-	g_AfterburnerWaterShader_Material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<sizeof("afterburnerwatershader.material")>::Calc("afterburnerwatershader.material", kFnvOffsetBasis), SlStringIdHash<sizeof("SlMaterial2")>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<sizeof("afterburnerwatershader.material")>::Calc("afterburnerwatershader.material", kFnvOffsetBasis), SlStringIdHash<sizeof("SlMaterial2")>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
-	WaterUtils_SetPassStates(state, g_AfterburnerWaterShader_Material);
+	WaterUtils_SetPassStates(state, sm_pMaterial);
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
@@ -239,7 +239,7 @@ void AfterburnerWaterShaderDefinitionNode::OnCreateStaticData(SlRenderContext& c
 		change.SetMipFilter(SlTextureFilter_Point);
 		change.SetAddressU(SlTextureAddress_Clamp);
 		change.SetAddressV(SlTextureAddress_Clamp);
-		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[0], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[0], change);
 	}
 	{
 		SlSamplerState change;
@@ -249,25 +249,25 @@ void AfterburnerWaterShaderDefinitionNode::OnCreateStaticData(SlRenderContext& c
 		change.SetMipFilter(SlTextureFilter_Point);
 		change.SetAddressU(SlTextureAddress_Clamp);
 		change.SetAddressV(SlTextureAddress_Clamp);
-		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[1], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[1], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
 		change.SetAddressU(SlTextureAddress_Wrap);
 		change.SetAddressV(SlTextureAddress_Wrap);
-		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[2], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[2], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
-		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[3], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[3], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetAddressU(SlTextureAddress_Wrap);
 		change.SetAddressV(SlTextureAddress_Wrap);
-		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[5], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[5], change);
 	}
 	{
 		SlSamplerState change;
@@ -277,13 +277,13 @@ void AfterburnerWaterShaderDefinitionNode::OnCreateStaticData(SlRenderContext& c
 		change.SetMipFilter(SlTextureFilter_Linear);
 		change.SetAddressU(SlTextureAddress_Clamp);
 		change.SetAddressV(SlTextureAddress_Clamp);
-		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[4], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[4], change);
 	}
 }
 
 void AfterburnerWaterShaderDefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
-	g_AfterburnerWaterShader_Material = SlResPtr<SlMaterial2>();
+	sm_pMaterial = SlResPtr<SlMaterial2>();
 	SlResourceDatabase_UnregisterData(g_AfterburnerWaterShader_StaticData, g_AfterburnerWaterShader_StaticDataSize,
 		g_AfterburnerWaterShader_StaticData2, g_AfterburnerWaterShader_StaticData2Size, &context, 0);
 }
@@ -319,21 +319,21 @@ void AfterburnerWaterShaderDefinitionNode::SetMetaFileSerialise(unsigned int ser
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-void AfterburnerWaterShaderDefinitionNode::CreateDepthMaterialTask(SlRenderContext& context, void*)
+void AfterburnerWaterShaderDefinitionNode::OnCreateTask(SlRenderContext& context, void*)
 {
 	m_pMaterial = SlMaterial2_Allocate();
-	m_pMaterial.Get()->Instance(context, g_AfterburnerWaterShader_Material);
+	m_pMaterial.Get()->Instance(context, sm_pMaterial);
 }
 
 int AfterburnerWaterShaderDefinitionNode::OnCreate()
 {
-	SlRenderer::AddRenderTask(this, &AfterburnerWaterShaderDefinitionNode::CreateDepthMaterialTask, 0, 0);
+	SlRenderer::AddRenderTask(this, &AfterburnerWaterShaderDefinitionNode::OnCreateTask, 0, 0);
 	return 1;
 }
 
 int AfterburnerWaterShaderDefinitionNode::OnCreatedObjectFromFile()
 {
-	SlRenderer::AddRenderTask(this, &AfterburnerWaterShaderDefinitionNode::CreateDepthMaterialTask, 0, 0);
+	SlRenderer::AddRenderTask(this, &AfterburnerWaterShaderDefinitionNode::OnCreateTask, 0, 0);
 	return 1;
 }
 

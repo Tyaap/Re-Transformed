@@ -282,7 +282,7 @@ SlInstanceParticleSystem* SlDefinitionParticleSystem::CreateAddInstance(unsigned
 	{
 		for (unsigned int i = 0; i < m_emitters.m_uCount; ++i)
 		{
-			static_cast<SlDefinitionParticleEmitter*>(m_emitters.m_ppData[i])->CreateInstance(instance);
+			static_cast<SlDefinitionParticleEmitter*>(m_emitters.m_ppData[i])->Instance(instance);
 		}
 		for (unsigned int i = 0; i < m_affectors.m_uCount; ++i)
 		{
@@ -346,7 +346,7 @@ void SlInstanceParticleSystem::FlushAndRebuildContainers()
 // anything to do
 void SlInstanceParticleSystem::Update(float dt)
 {
-	const LONG buffer = g_SlParticle_BufferIndex.Get();
+	const LONG buffer = SlParticle::ms_ContainerWriteBuffer.Get();
 	SlSimdMath::SlVec(_mm_load1_ps(&kBoundsEmptyMin)).Store(m_bounds[static_cast<unsigned int>(buffer)].m_min);
 	SlSimdMath::SlVec(_mm_load1_ps(&kBoundsEmptyMax)).Store(m_bounds[static_cast<unsigned int>(buffer)].m_max);
 	if (m_bActive == 0)
@@ -380,7 +380,7 @@ void SlInstanceParticleSystem::Update(float dt)
 		for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 		{
 			SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_containers.m_ppData[i]);
-			if (static_cast<int>(container->m_buffers[g_SlParticle_BufferIndex.Get()].m_count) != 0 && static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->m_pStyle != 0)
+			if (static_cast<int>(container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()].m_count) != 0 && static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->m_pStyle != 0)
 			{
 				for (unsigned int j = 0; j < m_affectors.m_uCount; ++j)
 				{
@@ -401,7 +401,7 @@ void SlInstanceParticleSystem::Update(float dt)
 			}
 			for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 			{
-				if (static_cast<int>(static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->m_buffers[g_SlParticle_BufferIndex.Get()].m_count) == 0)
+				if (static_cast<int>(static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()].m_count) == 0)
 				{
 					continue;
 				}
@@ -417,9 +417,9 @@ void SlInstanceParticleSystem::Update(float dt)
 	for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 	{
 		SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_containers.m_ppData[i]);
-		g_SlParticle_BufferIndex.Get();
-		const int live = static_cast<int>(container->m_buffers[g_SlParticle_BufferIndex.Get()].m_count);
-		const LONG other = g_SlParticle_BufferIndex.Get() ^ 1;
+		SlParticle::ms_ContainerWriteBuffer.Get();
+		const int live = static_cast<int>(container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()].m_count);
+		const LONG other = SlParticle::ms_ContainerWriteBuffer.Get() ^ 1;
 		if (static_cast<int>(container->m_buffers[other].m_count) + static_cast<int>(container->m_spawned) + live != 0)
 		{
 			SlParticle_Platform::AddContainerUpdateTask(container);

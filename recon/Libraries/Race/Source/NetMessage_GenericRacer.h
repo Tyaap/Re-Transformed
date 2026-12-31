@@ -16,5 +16,5 @@ public:
 	void SetRacerIndex(int index);
 	int GetRacerIndex();  // 0x00707470 folded into SeNodeBase::GetFileClassSize on PC
 
-	int m_racerId; // +0x8
+	int m_racerIndex; // +0x8
 };

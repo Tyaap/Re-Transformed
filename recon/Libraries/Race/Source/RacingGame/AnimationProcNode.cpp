@@ -122,7 +122,7 @@ void AnimationProcNode::Init(SePtr<SeInstanceTransformNode> transform, SePtr<SeI
 	m_pTransform = transform;
 	if (m_pAnimator.Get() != 0)
 	{
-		m_boneIndex = m_pAnimator->GetBoneIndex(name);
+		m_boneIndex = m_pAnimator->GetJointIndexFromName(name);
 	}
 	m_pData = static_cast<RacerAnimParams*>(data);
 	m_axis = axis;

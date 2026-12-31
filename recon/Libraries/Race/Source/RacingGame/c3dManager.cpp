@@ -65,7 +65,7 @@ struct c3dManagerAssetEntry
 };
 
 // The materials the front end can change. A row names the material and the trophy model it is on (no model:
-// any model) and is given its slot in that model by OnMapMaterialSlots; no slot until then.
+// any model) and is given its slot in that model by OnGetMaterial; no slot until then.
 struct c3dManagerMaterialRow
 {
 	unsigned int m_materialHash;
@@ -102,9 +102,9 @@ static bool g_c3dManager_zoomPlayed = false;
 
 // an asset's island audio: its event instance, the fade towards silence (0 for the island nearest
 // the listener) and the obstruction last given to the sound engine
-struct c3dManagerAssetAudio
+struct IslandAudio
 {
-	c3dManagerAssetAudio()  // 0x00741B20
+	IslandAudio()  // 0x00741B20
 	{
 		m_pInstance = 0;
 		m_fade = 0.0f;
@@ -197,7 +197,7 @@ namespace
 	const char kTrophyGrandPrix5[] = "assets/default/frontend/trophies/scenes/gptrophy_5.mb:se_entity_gptrophy05|se_animator_gptrophy05|se_locator_effects|se_entity_gptrophy05.model";
 
 	SePtr<SeGraphNode> gAssetNodes[c3dManager::kNumAssets];  // 0x00BDF870  (anonymous namespace gAssetNodes; constructed at start-up)
-	c3dManagerAssetAudio gAudioNodes[c3dManager::kNumAssets];  // 0x00BDFA60  (constructed at start-up)
+	IslandAudio gAudioNodes[c3dManager::kNumAssets];  // 0x00BDFA60  (constructed at start-up)
 	const char* gFe3dFileName = "frontend\\fe3d\\fe3d";   // 0x00B7B350  "frontend\fe3d\fe3d"
 	const char* gFlyThruCameraEntityNode = "se_entity_island_mainscreen_cam_%01d"; // 0x00B7B354
 	const char* gFlyThruCameraAnimatorNode = "se_animator_island_mainscreen_cam_%01d"; // 0x00B7B358
@@ -603,7 +603,7 @@ void c3dManager::StopAllAudio()
 }
 
 // every active island audio: full volume, its range and its track's three ambience events
-void c3dManager::RestartIslandAudio(bool)
+void c3dManager::PlayAllAudio(bool)
 {
 	if (!cFrontEndManager::ms_pSE_RTTI_SINGLETON->IsInFrontEnd() || MoviePlayer2::IsMovieRunning())
 	{
@@ -682,7 +682,7 @@ void c3dManager::PlayObjectAnimationOnNode(ObjectAnimation& held, const char* an
 	{
 		return;
 	}
-	SePtr<SeInstanceAnimatorNode> animator(static_cast<SeInstanceAnimatorNode*>(root->FindNodeByName(animatorName).Get()));
+	SePtr<SeInstanceAnimatorNode> animator(static_cast<SeInstanceAnimatorNode*>(root->FindFirstDecendantByPartialName(animatorName).Get()));
 	if (animator.Get() != 0)
 	{
 		SetupAnimation(held, animator, name, loop, once, true);
@@ -698,7 +698,7 @@ void c3dManager::PlayObjectAnimationOnNode(ObjectAnimation& held, const SeGraphN
 		return;
 	}
 	SePtr<SeInstanceAnimatorNode> animator(
-		static_cast<SeInstanceAnimatorNode*>(const_cast<SeGraphNode*>(node)->FindNodeByName(animatorName).Get()));
+		static_cast<SeInstanceAnimatorNode*>(const_cast<SeGraphNode*>(node)->FindFirstDecendantByPartialName(animatorName).Get()));
 	if (animator.Get() != 0)
 	{
 		SetupAnimation(held, animator, name, loop, once, true);
@@ -954,7 +954,7 @@ void c3dManager::UpdateIslandAudio()
 		}
 		return;
 	case kAudio_Restart:
-		RestartIslandAudio(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_listenerOnCamera != 0);
+		PlayAllAudio(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_listenerOnCamera != 0);
 		m_audioState = kAudio_Fading;
 		return;
 	case kAudio_Fading:
@@ -1071,7 +1071,7 @@ void c3dManager::UnlockJoin(unsigned int island, bool unlocked)
 	{
 		sprintf_s(name, sizeof(name), "SeDefinitionParticleSystemNode_island%02d_Red", island);
 	}
-	const SePtr<SeGraphNode> particles(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())->FindNodeByName(name).Get());
+	const SePtr<SeGraphNode> particles(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())->FindFirstDecendantByPartialName(name).Get());
 	if (particles.Get() != 0)
 	{
 		particles->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -1079,9 +1079,9 @@ void c3dManager::UnlockJoin(unsigned int island, bool unlocked)
 }
 
 // the joins between the islands shown (bit 0 of their entity's flags) or hidden
-void c3dManager::ShowIslandJoins(bool show)
+void c3dManager::WTShowJoins(bool show)
 {
-	const SePtr<SeGraphNode > joins(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())->FindNodeByName("se_entity_islandjoin").Get());
+	const SePtr<SeGraphNode > joins(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())->FindFirstDecendantByPartialName("se_entity_islandjoin").Get());
 	if (joins.Get() != 0)
 	{
 		if (show)
@@ -1096,14 +1096,14 @@ void c3dManager::ShowIslandJoins(bool show)
 }
 
 // the scene node of that name (a raw pointer: the reference is released before returning)
-SeGraphNode* c3dManager::FindSceneNode(const char* name)
+SeGraphNode* c3dManager::GetNode(const char* name)
 {
 	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
 	if (root.Get() == 0)
 	{
 		return 0;
 	}
-	const SePtr<SeGraphNode> found(root->FindNodeByName(name).Get());
+	const SePtr<SeGraphNode> found(root->FindFirstDecendantByPartialName(name).Get());
 	return found.Get();
 }
 
@@ -1145,7 +1145,7 @@ void c3dManager::AttachAsset(unsigned int parent, unsigned int child, const char
 		gAssetNodes[child].Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
 		return;
 	}
-	const SePtr<SeGraphNode> node(gAssetNodes[parent].Get()->FindNodeByName(nodeName).Get());
+	const SePtr<SeGraphNode> node(gAssetNodes[parent].Get()->FindFirstDecendantByPartialName(nodeName).Get());
 	if (node.Get() != 0)
 	{
 		node.Get()->AddChildTail(gAssetNodes[child]);
@@ -1161,7 +1161,7 @@ void c3dManager::AttachAsset(const char* locator, unsigned int asset)
 		return;
 	}
 	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
-	const SePtr<SeGraphNode> node(root->FindNodeByName(locator).Get());
+	const SePtr<SeGraphNode> node(root->FindFirstDecendantByPartialName(locator).Get());
 	if (node.Get() != 0)
 	{
 		gAssetNodes[asset].Get()->RemoveFromGraph(0);
@@ -1197,7 +1197,7 @@ void c3dManager::SetNodeRotation(const char* name, float angle)
 	{
 		return;
 	}
-	const SePtr<SeGraphNode> found(root->FindNodeByName(name).Get());
+	const SePtr<SeGraphNode> found(root->FindFirstDecendantByPartialName(name).Get());
 	SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(found.Get());
 	if (node == 0)
 	{
@@ -1217,7 +1217,7 @@ void c3dManager::RotateNode(const char* name, float angle)
 	{
 		return;
 	}
-	const SePtr<SeGraphNode> found(root->FindNodeByName(name).Get());
+	const SePtr<SeGraphNode> found(root->FindFirstDecendantByPartialName(name).Get());
 	SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(found.Get());
 	if (node == 0)
 	{
@@ -1243,7 +1243,7 @@ void c3dManager::SetLighting(unsigned int asset)
 	{
 		gAssetNodes[lit].Get()->RemoveFromGraph(0);
 	}
-	SeGraphNode* const lighting = FindSceneNode(gLightingNode);
+	SeGraphNode* const lighting = GetNode(gLightingNode);
 	if (lighting != 0 && asset != kNoAsset && gAssetNodes[asset].Get() != 0 &&
 		(gAssetNodes[asset]->m_nodeFlags & SeNodeBaseFlag_InGraph) == 0)
 	{
@@ -1305,7 +1305,7 @@ void c3dManager::PlayObjectAnimationOnDerivedNode(ObjectAnimation& held, const c
 	{
 		return;
 	}
-	const SePtr<SeGraphNode> node(root->FindNodeByName(nodeName).Get());
+	const SePtr<SeGraphNode> node(root->FindFirstDecendantByPartialName(nodeName).Get());
 	if (node.Get() == 0)
 	{
 		return;
@@ -1323,7 +1323,7 @@ void c3dManager::PlayObjectAnimationOnDerivedNode(ObjectAnimation& held, const c
 
 // A render task: each material of the model takes its place in the table of materials that can be
 // changed. A table row names the material and the model (or no model: any), and gets the slot.
-void c3dManager::OnMapMaterialSlots(SlRenderContext& context, void* data)
+void c3dManager::OnGetMaterial(SlRenderContext& context, void* data)
 {
 	const c3dManagerSetMaterialTaskData task = *static_cast<const c3dManagerSetMaterialTaskData*>(data);
 	const SlModel* const model = task.m_pModel;
@@ -1455,14 +1455,14 @@ void c3dManager::UpdateIslandCamera()
 	PlayCameraAnimation(entity, animator, camera, "camerapowerup", true, false);
 }
 
-void c3dManager::AttachFrontendAssets()
+void c3dManager::InitialiseAssets()
 {
 	const unsigned int kIslands = 3;
 
 	const SePtr<SeGraphNode> root = SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode();
 	for (unsigned int asset = 0; asset < kNumAssets; ++asset)
 	{
-		const SePtr<SeGraphNode> node(root->FindNodeByName(gAssetInfo[asset].m_entity).Get());
+		const SePtr<SeGraphNode> node(root->FindFirstDecendantByPartialName(gAssetInfo[asset].m_entity).Get());
 		gAssetNodes[asset] = node;
 		if (node.Get() == 0)
 		{
@@ -1480,21 +1480,21 @@ void c3dManager::AttachFrontendAssets()
 			if (model != 0)
 			{
 				const c3dManagerSetMaterialTaskData task = { model, 0, 0 };
-				SlRenderer::AddRenderTask(this, &c3dManager::OnMapMaterialSlots, &task, sizeof(task));
+				SlRenderer::AddRenderTask(this, &c3dManager::OnGetMaterial, &task, sizeof(task));
 			}
 		}
 		node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate);
 		node->RemoveFromGraph(0);
 	}
-	m_pNavigatorFrom = SePtr<SeGraphNode>(root->FindNodeByName(gNavigationLocator1).Get());
-	m_pNavigatorTo = SePtr<SeGraphNode>(root->FindNodeByName(gNavigationLocator2).Get());
+	m_pNavigatorFrom = SePtr<SeGraphNode>(root->FindFirstDecendantByPartialName(gNavigationLocator1).Get());
+	m_pNavigatorTo = SePtr<SeGraphNode>(root->FindFirstDecendantByPartialName(gNavigationLocator2).Get());
 	for (unsigned int island = 0; island < kIslands; ++island)
 	{
 		for (unsigned int locator = 0; locator < kLocatorsPerSet; ++locator)
 		{
 			char name[128];
 			sprintf_s(name, sizeof(name), gFlyThruLocators[island], locator + 1);
-			m_islandLocators[island][locator] = SePtr<SeGraphNode>(root->FindNodeByName(name).Get());
+			m_islandLocators[island][locator] = SePtr<SeGraphNode>(root->FindFirstDecendantByPartialName(name).Get());
 		}
 	}
 }
@@ -1589,8 +1589,8 @@ void c3dManager::PlayCameraAnimation(const char* entity, const char* animator, c
 	{
 		return;
 	}
-	const SePtr<SeNodeBase> entityNode(root->FindNodeByName(entity).Get());
-	SePtr<SeInstanceAnimatorNode> animatorNode(static_cast<SeInstanceAnimatorNode*>(root->FindNodeByName(animator).Get()));
+	const SePtr<SeNodeBase> entityNode(root->FindFirstDecendantByPartialName(entity).Get());
+	SePtr<SeInstanceAnimatorNode> animatorNode(static_cast<SeInstanceAnimatorNode*>(root->FindFirstDecendantByPartialName(animator).Get()));
 	if (animatorNode.Get() == 0)
 	{
 		return;
@@ -1701,7 +1701,7 @@ bool c3dManager::AreFrontendAssetsLoading()
 		return true;
 	}
 	m_frontEndAssetsLoaded = 1;
-	AttachFrontendAssets();
+	InitialiseAssets();
 	m_assetInView = kNoAsset;
 	SetLighting(55);
 	return false;

@@ -27,7 +27,7 @@ namespace
 	const char* const kSortListFile = "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h";
 }
 
-unsigned int g_SlSceneForwardRenderAll_Passes = 7u;  // 0x00B192E8 (7: all three passes)
+unsigned int g_RenderMasks = 7u;  // 0x00B192E8 (7: all three passes)
 
 SlSceneForwardRenderAllTask::SlSceneForwardRenderAllTask()
 {
@@ -56,7 +56,7 @@ void SlSceneForwardRenderAllTask::SetTargets(SlRenderContext&, const SlResPtr<Sl
 	m_renderTarget.m_depth = depth;
 	int width;
 	int height;
-	colour->m_platform.GetSize(&width, &height);
+	colour->m_platform.GetRenderSize(&width, &height);
 	m_viewport.m_x = 0;
 	m_viewport.m_y = 0;
 	m_viewport.m_width = static_cast<unsigned short>(width);
@@ -84,7 +84,7 @@ void SlSceneForwardRenderAllTask::Init(SlRenderContext&, const SlResPtr<SlTextur
 	m_clear.m_flags = kClear_Depth | kClear_Stencil;
 	int width;
 	int height;
-	colour->m_platform.GetSize(&width, &height);
+	colour->m_platform.GetRenderSize(&width, &height);
 	m_viewport.m_x = 0;
 	m_viewport.m_y = 0;
 	m_viewport.m_width = static_cast<unsigned short>(width);
@@ -197,7 +197,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 			}
 			if (renderable->Is(SlSceneModel::ClassId()) == 0 || renderable->NeedsProcess() != 0)
 			{
-				if ((renderable->m_passFlags & (SlScenePass_Opaque | SlScenePass_ForceForward)) != 0 && (g_SlSceneForwardRenderAll_Passes & SlScenePass_Opaque) != 0)
+				if ((renderable->m_passFlags & (SlScenePass_Opaque | SlScenePass_ForceForward)) != 0 && (g_RenderMasks & SlScenePass_Opaque) != 0)
 				{
 					renderable->Process(context, m_renderMode + lightOffset, entry->m_data, 1);
 				}
@@ -229,14 +229,14 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 				for (unsigned int i = 0; i < count; ++i)
 				{
 					const SlSceneModel* const instance = static_cast<const SlSceneModel*>(instances[i]);
-					SlModelWorkInstance& record = m_instances[i];
+					SlModelInstanceData& record = m_instances[i];
 					SlSimdMath::CopyMatrix(record.m_matrix, instance->m_matrix);
 					record.m_cull = static_cast<unsigned short>(instance->m_viewState);
 					record.m_mask = 1;
 					record.m_selectorWord = instance->m_lod;
 				}
 				const SlResPtr<SlModel> model = static_cast<SlSceneModel*>(instances[0])->GetModel();
-				if ((g_SlSceneForwardRenderAll_Passes & SlScenePass_Opaque) != 0)
+				if ((g_RenderMasks & SlScenePass_Opaque) != 0)
 				{
 					model->m_platform.RenderInstances(context, count, m_instances, m_renderMode + lightOffset);
 				}
@@ -266,7 +266,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 			}
 			if (renderable->Is(SlSceneModel::ClassId()) == 0 || renderable->NeedsProcess() != 0)
 			{
-				if ((renderable->m_passFlags & SlScenePass_AlphaTest) != 0 && (g_SlSceneForwardRenderAll_Passes & SlScenePass_AlphaTest) != 0)
+				if ((renderable->m_passFlags & SlScenePass_AlphaTest) != 0 && (g_RenderMasks & SlScenePass_AlphaTest) != 0)
 				{
 					renderable->Process(context, m_renderMode + lightOffset, entry->m_data, 2);
 				}
@@ -298,14 +298,14 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 				for (unsigned int i = 0; i < count; ++i)
 				{
 					const SlSceneModel* const instance = static_cast<const SlSceneModel*>(instances[i]);
-					SlModelWorkInstance& record = m_instances[i];
+					SlModelInstanceData& record = m_instances[i];
 					SlSimdMath::CopyMatrix(record.m_matrix, instance->m_matrix);
 					record.m_cull = static_cast<unsigned short>(instance->m_viewState);
 					record.m_mask = 2;
 					record.m_selectorWord = instance->m_lod;
 				}
 				const SlResPtr<SlModel> model = static_cast<SlSceneModel*>(instances[0])->GetModel();
-				if ((g_SlSceneForwardRenderAll_Passes & SlScenePass_AlphaTest) != 0)
+				if ((g_RenderMasks & SlScenePass_AlphaTest) != 0)
 				{
 					model->m_platform.RenderInstances(context, count, m_instances, m_renderMode + lightOffset);
 				}
@@ -339,7 +339,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 				unlit = 0;
 				SlModelLibrary::SetAmbient(context, ambient);
 			}
-			if ((renderable->m_passFlags & SlScenePass_Translucent) != 0 && (g_SlSceneForwardRenderAll_Passes & SlScenePass_Translucent) != 0)
+			if ((renderable->m_passFlags & SlScenePass_Translucent) != 0 && (g_RenderMasks & SlScenePass_Translucent) != 0)
 			{
 				renderable->Process(context, m_renderMode + lightOffset, entry->m_data, 4);
 			}

@@ -94,7 +94,7 @@ public:
 	virtual void ModeUpdate(float) override; // 0x0076FE40
 
 	virtual void OnShow(float& time, CSizedStringGen& text, unsigned int id) override;
-	void UpdateBalloon(Racer* racer, float dt);  // 0x00771B60
+	void UpdateCarriedChao(Racer* racer, float dt);  // 0x00771B60
 	static unsigned int m_Duration;  // 0x00B88C2C
 	static unsigned int m_ScoreLimit;  // 0x00B88C30
 	static float m_ChaoMarkerScale;  // 0x00B88C34
@@ -144,7 +144,7 @@ public:
 	void DropMessage(int, const SlSimdMath::SlVector4&, unsigned int);  // 0x007704D0
 	void SetChaoOnFloor(const SlSimdMath::SlVector4&, bool);  // 0x00770620
 	void CreateEntities();  // 0x00770F20
-	void UpdateChaoFlight(float);  // 0x007732B0
+	void UpdateChaoThrownToFloor(float);  // 0x007732B0
 	void Spawn(int);  // 0x007736C0
 	Race_GameTypeCaptureChao();  // 0x007756D0
 	void Collect(int, int, unsigned int);  // 0x00775860

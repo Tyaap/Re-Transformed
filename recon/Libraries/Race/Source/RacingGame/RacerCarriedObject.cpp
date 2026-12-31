@@ -28,7 +28,7 @@ namespace
 	const float kPulseRate = 8.0f;
 }
 
-float g_RacerCarriedObject_Height = 2.5f;  // 0x00BA9A14  (2.5)
+float DefaultCarryHeight = 2.5f;  // 0x00BA9A14  (2.5)
 
 void RacerCarriedObject::UpdateService(float dt)
 {
@@ -37,7 +37,7 @@ void RacerCarriedObject::UpdateService(float dt)
 	{
 		return;
 	}
-	float height = g_RacerCarriedObject_Height;
+	float height = DefaultCarryHeight;
 	if (m_bob != 0)
 	{
 		height = sinf(m_bobPhase) * kBobHeight + height;

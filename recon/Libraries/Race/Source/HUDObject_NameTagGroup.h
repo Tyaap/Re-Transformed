@@ -23,10 +23,10 @@ public:
 	virtual void SetParams(const HUD::NameTagParams*, unsigned int); // 0x00713520
 
 	HUDObject_NameTagGroup(unsigned int);  // 0x00712F20
-	void SetName(unsigned int, const char*);  // 0x007136A0
-	void ResetTags();  // 0x007136C0
+	void ForceName(unsigned int, const char*);  // 0x007136A0
+	void ResetNameTags();  // 0x007136C0
 	void SetRacerInfo(unsigned int, RacerInfo*, const char*);  // 0x007136E0
-	void UpdateRacer(Racer*);  // 0x00713710
+	void RefreshName(Racer*);  // 0x00713710
 
 	HUD::HUDObject_NameTag* m_tags[10]; // +0x2C
 };

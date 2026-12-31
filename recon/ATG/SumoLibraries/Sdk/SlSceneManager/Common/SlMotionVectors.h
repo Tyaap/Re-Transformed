@@ -45,7 +45,7 @@ public:
 	// it without a motion of its own (0: nothing was)
 	static bool Draw(SlRenderContext& context, const SlResPtr<SlTexture>& depth, const SlResPtr<SlTexture>& picture,
 		const SlResPtr<SlTexture>& solid, SlMotionPicture& made);
-	static void ReleaseTargets();
+	static void ReleaseRenderTargetsForResize();
 
 	// a skinned mesh's vertices moved on; previous: whether the ones before are the last frame's
 	static void NoteVertices(SlVertexStream* const* buffers, bool previous);

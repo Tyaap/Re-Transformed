@@ -1,6 +1,6 @@
 #pragma once
 
-class DriftChallengeRacer
+class PlayerScoreDrift
 {
 public:
 	int m_score; // +0x0

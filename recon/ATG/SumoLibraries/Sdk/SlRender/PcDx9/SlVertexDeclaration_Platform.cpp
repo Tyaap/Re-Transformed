@@ -32,11 +32,11 @@ void SlVertexDeclaration_Platform::Set(SlRenderContext& context)
 	context.m_pDevice->SetVertexDeclaration(m_pDeclaration);
 }
 
-void __stdcall SlVertexDeclaration_Platform::Create(SlRenderContext& context)
+void __stdcall SlVertexDeclaration_Platform::Commit(SlRenderContext& context)
 {
 	D3DVERTEXELEMENT9* const elements = static_cast<D3DVERTEXELEMENT9*>(
-		SlThreadScratch_Alloc((m_pOwner->m_numElements + 1) * sizeof(D3DVERTEXELEMENT9), 16));
-	const SlVertexElement* const source = m_pOwner->m_pElements;
+		SlGraphicsAllocator_Platform_TempAlloc((m_pOwner->m_numElements + 1) * sizeof(D3DVERTEXELEMENT9), 16));
+	const SlVertexAttribute* const source = m_pOwner->m_pElements;
 	unsigned int i;
 	for (i = 0; i < m_pOwner->m_numElements; ++i)
 	{

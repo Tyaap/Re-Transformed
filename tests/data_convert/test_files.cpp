@@ -55,14 +55,14 @@ namespace
 	std::map<std::string, unsigned int> g_problems;
 	bool IsRelocated(const Pair& p, unsigned int slot) { return p.m_pSlots == 0 || p.m_pSlots->find(slot) != p.m_pSlots->end(); }
 
-	void Note(const char* what, const Layout& layout, unsigned int offset)
+	void Note(const char* what, const SetupPointerTable& layout, unsigned int offset)
 	{
 		char text[128];
 		sprintf(text, "%s: %s, offset %x", what, layout.m_pName, offset);
 		++g_problems[text];
 	}
 
-	unsigned int CountOf(const Pair& p, unsigned int file, const Layout& layout, const Member& member)
+	unsigned int CountOf(const Pair& p, unsigned int file, const SetupPointerTable& layout, const Member& member)
 	{
 		for (unsigned int i = 0; i < layout.m_memberCount; ++i)
 		{
@@ -85,7 +85,7 @@ namespace
 
 	// The words of an object that no member names are padding: any others are told, they may be a missing member, which would be lost
 	// in a 64-bit build. (WeaponPodDefinitionNode's before m_modelOffset is 0.4 in every file and nothing reads it.)
-	void CheckGaps(const Pair& p, unsigned int file, const Layout& layout)
+	void CheckGaps(const Pair& p, unsigned int file, const SetupPointerTable& layout)
 	{
 		std::vector<bool> named(layout.m_fileSize);
 		for (unsigned int i = 0; i < layout.m_memberCount; ++i)
@@ -105,7 +105,7 @@ namespace
 		}
 	}
 
-	void Compare(Pair& p, unsigned int file, size_t here, const Layout& layout)
+	void Compare(Pair& p, unsigned int file, size_t here, const SetupPointerTable& layout)
 	{
 		const char* const where = p.m_pName;
 		CheckGaps(p, file, layout);
@@ -159,7 +159,7 @@ namespace
 					{
 						continue;
 					}
-					const Layout* layoutThere = m.m_pLayout;
+					const SetupPointerTable* layoutThere = m.m_pLayout;
 					unsigned int count = m.m_countKind == kCount_One || m.m_countKind == kCount_ByType ? 1 : m.m_countKind == kCount_None || m.m_countKind == kCount_Number || m.m_countKind == kCount_ToNext || m.m_countKind == kCount_ToNextByType || m.m_countKind == kCount_Relocated ? 0 : CountOf(p, file, layout, m);
 					if (m.m_countKind == kCount_ByType)
 					{
@@ -198,7 +198,7 @@ namespace
 		printf("  %s, chunk %x, type %x, offset %x\n", GetErrorText(failure.m_error), failure.m_chunk, failure.m_type, failure.m_offset);
 	}
 
-	void CompareChunk(const char* where, const char* file, const char* here, const Layout& layout)
+	void CompareChunk(const char* where, const char* file, const char* here, const SetupPointerTable& layout)
 	{
 		CHECK(Word(file, 0) == Word(here, 0) && Word(file, 12) == Word(here, 12));
 		Pair p = { file + 16, Word(file, 8), here + 16, Word(here, 8), where, 0, {}, 0, 0, 0 };
@@ -271,7 +271,7 @@ namespace
 			unsigned int newSize = 0;
 			Failure failure = {};
 			char* const block = static_cast<char*>(ConvertResources(&chunk, size, &newSize, &failure));
-			const Layout* const layout = FindResourceLayout(chunk.m_type);
+			const SetupPointerTable* const layout = FindResourceLayout(chunk.m_type);
 			CHECK(block != 0 && failure.m_error == kError_None);
 			if (block == 0 || failure.m_error != kError_None)
 			{

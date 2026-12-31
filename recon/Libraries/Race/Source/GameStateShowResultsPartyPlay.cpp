@@ -43,7 +43,7 @@ namespace
 	const char* const kStickersResource = "ui\\frontend\\Stickers\\Stickers";
 }
 
-CSceneHelper g_ResultsPartyPlay_stringsScene;  // 0x00C4FA08  "POST_RACE_STRINGS"
+static CSceneHelper g_PostRaceStrings;  // 0x00C4FA08  "POST_RACE_STRINGS"
 static CSceneHelper g_ResultsPartyPlay;  // 0x00C4FA68  "RESULTS_GENERIC"
 
 void GameState_ShowResultsPartyPlay::OnEnter()
@@ -60,7 +60,7 @@ void GameState_ShowResultsPartyPlay::OnEnter()
 	}
 	RaceHandler::m_pWorld->m_pHUDManager->HideHud();
 	m_step = kStep_Failed;
-	if (g_ResultsPartyPlay_stringsScene.CreateScene("POST_RACE_STRINGS", true, 0))
+	if (g_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
 		m_step = kStep_WaitResources;
 	}
@@ -105,10 +105,10 @@ void GameState_ShowResultsPartyPlay::OnUpdate()
 		}
 		scene.SetRacerPoints("POINTS_NUMBER_", m_pointsTexts, kTextSize);
 		scene.SetRacerImage("PLAYER_IMAGE_", false);
-		scene.SetAIPlayerObjectColour("POS_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("GAMERTAG_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("OUTCOME_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("POINTS_NUMBER_", g_ResultsColour_AI);
+		scene.SetAIPlayerObjectColour("POS_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("GAMERTAG_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("OUTCOME_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("POINTS_NUMBER_", PLAYER_AI_ARGB);
 		scene.SetPlayerObjectColour("PLAYER_ICON_", 0, g_ResultsColour_Player[0], 1, 0);
 		scene.SetPlayerObjectColour("PLAYER_ICON_", 1, g_ResultsColour_Player[1], 1, 0);
 		scene.SetPlayerObjectColour("PLAYER_ICON_", 2, g_ResultsColour_Player[2], 1, 0);
@@ -169,7 +169,7 @@ void GameState_ShowResultsPartyPlay::OnUpdate()
 		break;
 	case kStep_Done:
 	case kStep_Failed:
-		Goto(StateID_ShowStandingsPartyPlay);
+		GotoState(StateID_ShowStandingsPartyPlay);
 		break;
 	}
 }
@@ -177,7 +177,7 @@ void GameState_ShowResultsPartyPlay::OnUpdate()
 void GameState_ShowResultsPartyPlay::OnExit()
 {
 	g_ResultsPartyPlay.Release();
-	g_ResultsPartyPlay_stringsScene.Release();
+	g_PostRaceStrings.Release();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->Kill();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	CSizedStringGen** text = m_nameTexts;

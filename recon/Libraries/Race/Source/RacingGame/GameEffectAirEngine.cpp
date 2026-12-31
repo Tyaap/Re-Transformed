@@ -117,7 +117,7 @@ int GameEffectAirEngine::Update(float dt)
 // the particle system's node goes to the engine node.
 void GameEffectAirEngine::Attach(SeInstanceTransformNode* parent, SeInstanceTransformNode* engine, SlSimdMath::SlVector4*)
 {
-	AttachNode(m_pParticleInstance.Get(), parent, engine);
+	SetAttach(m_pParticleInstance.Get(), parent, engine);
 }
 
 void GameEffectAirEngine::Start(float)

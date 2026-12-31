@@ -94,18 +94,18 @@ int PickupMagnet::IsEnabled(Racer* racer)
 
 int PickupMagnet::IsPodAttractable(const WeaponPodInstanceNode& pod, const Racer&)
 {
-	return pod.m_state == WeaponPodState_Waiting && pod.IsAttractable() != 0;
+	return pod.m_state == WeaponPodState_Waiting && pod.IsMagnetic() != 0;
 }
 
 void PickupMagnet::Reset()
 {
 	m_contactPosition = g_SlVector4_Zero;
-	m_podMatrix = g_SlMatrix4_Identity;
+	m_podMatrix = sSlMatrix4Identity;
 	m_offset = g_SlVector4_Zero;
 	m_lateral = 0.0f;
 	m_longitudinal = 0.0f;
 	m_podPosition = g_SlVector4_Zero;
-	m_frame = g_SlMatrix4_Identity;
+	m_frame = sSlMatrix4Identity;
 	m_contactTimer = 0.0f;
 	m_attractTime = 0.0f;
 	m_doneTime = 0.0f;
@@ -247,7 +247,7 @@ int WeaponPodMagnet::IsPodAttractable(const WeaponPodInstanceNode& pod, const Ra
 	// weapon pods only, not during an All-Star move, and only when the racer has room for the
 	// weapon (or holds one a super pick-up may replace)
 	int attractable = 0;
-	if (pod.m_state == WeaponPodState_Waiting && pod.IsAttractable() != 0 && pod.IsAllStarCoin() == 0 && (racer.m_statusController.m_activeStatusMask & status_AllStar) == 0)
+	if (pod.m_state == WeaponPodState_Waiting && pod.IsMagnetic() != 0 && pod.IsAllStarCoin() == 0 && (racer.m_statusController.m_activeStatusMask & status_AllStar) == 0)
 	{
 		if (racer.IsArmed() == 0)
 		{
@@ -269,7 +269,7 @@ int WeaponPodMagnet::IsPodAttractable(const WeaponPodInstanceNode& pod, const Ra
 int AllStarCoinMagnet::IsPodAttractable(const WeaponPodInstanceNode& pod, const Racer& racer)
 {
 	int attractable = 0;
-	if (pod.m_state == WeaponPodState_Waiting && pod.IsAttractable() != 0 && pod.IsAllStarCoin() != 0)
+	if (pod.m_state == WeaponPodState_Waiting && pod.IsMagnetic() != 0 && pod.IsAllStarCoin() != 0)
 	{
 		// the coin may have a filter of its own
 		const WeaponPodInstanceNode::PickupCallback filter = pod.m_pPickupCallback;

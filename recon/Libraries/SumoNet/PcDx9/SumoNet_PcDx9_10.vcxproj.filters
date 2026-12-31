@@ -282,7 +282,7 @@
     <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetPartyPresence.h">
       <Filter>SumoNet</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetPeerListEntry.h">
+    <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\PeerInfo.h">
       <Filter>SumoNet</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetPeerListState.h">

@@ -2,7 +2,7 @@
 // A counted constant buffer and its platform part:
 // - SlConstantBuffer_Create allocates one from the render allocator and constructs
 // it (the platform part pointing back at the buffer itself);
-// - SlConstantBuffer::Initialise gives it its description (the chunk it is counted
+// - SlConstantBuffer::Create gives it its description (the chunk it is counted
 // in and the description, a SlResPtrPair<SlConstantBufferDescChunk,
 // SlConstantBufferDesc> in the original's SlConstantBuffer::Create), its size and
 // its data (allocated with 16-byte alignment);
@@ -124,9 +124,9 @@ public:
 	}
 
 	// its register, size and description (the data allocated)
-	void Initialise(unsigned int reg, unsigned int size, SlConstantBufferDescRef desc);  // 0x00449280
+	void Create(unsigned int reg, unsigned int size, SlConstantBufferDescRef desc);  // 0x00449280
 	// a material instance's buffer from the one it was made from: the description shared, the data its own copy
-	void CopyFrom(const SlResPtr<SlConstantBuffer>& source);  // 0x004491A0
+	void Instance(const SlResPtr<SlConstantBuffer>& source);  // 0x004491A0
 
 	SlConstantBufferDescRef m_desc; // +0x0C
 	int m_slot; // +0x14 the material's buffer slot (-1 once initialised)

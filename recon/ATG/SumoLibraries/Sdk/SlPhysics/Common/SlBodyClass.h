@@ -99,7 +99,7 @@ public:
 	void PredictTransform(SlSimdMath::SlMatrix4& out, const SlPhysTransformRate& rate, float dt);  // 0x0042EA20
 	void UpdateBaseClassTransform(unsigned int force);  // 0x0042EDE0
 	void SetWorldTransformInternal(const SlSimdMath::SlMatrix4& transform, unsigned int atCentreOfMass);  // 0x0042EF90
-	float GetImpulseDenominator(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& normal) const;  // 0x0042F490
+	float GetPointInertiaInDir(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& normal) const;  // 0x0042F490
 	int BodyPracticallyStill();  // 0x0042F540
 	void RemoveConstraint(SlConstraintBase* constraint);  // 0x0042FCA0
 	void ResetConstraints();  // 0x0042FD00
@@ -117,7 +117,7 @@ public:
 	// the solver's gathered velocity change made the velocity
 	void SolverWriteVelocities();
 	// the velocity that moves previous to current (the time scale's x is 1 / the time step)
-	void GetRateFromTransforms(const SlSimdMath::SlMatrix4& current, const SlSimdMath::SlMatrix4& previous,
+	void CalculateVelocities(const SlSimdMath::SlMatrix4& current, const SlSimdMath::SlMatrix4& previous,
 		const SlSimdMath::SlVector4& timeScale, SlPhysTransformRate& rate);  // 0x0042F5D0
 
 	SlSimdMath::SlMatrix4 m_bodyTransform; // +0xF0 at the centre of mass

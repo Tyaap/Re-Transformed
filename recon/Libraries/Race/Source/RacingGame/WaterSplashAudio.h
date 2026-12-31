@@ -1,6 +1,6 @@
 #pragma once
 #include "SeCore/Common/SeTArray.h"
-#include "WaveSoundParams.h"
+#include "WaterNoiseParams.h"
 
 class Water13Simulation;
 class Water13Splash;
@@ -17,7 +17,7 @@ public:
 	WaterSplashAudioManager();  // 0x006CA5F0
 
 	Se_TPointerArray<WaveAudio> m_waves; // +0x0
-	WaveSoundParams m_params[2]; // +0x18
+	WaterNoiseParams m_params[2]; // +0x18
 };
 
 #include "SeCore/Common/SePtr.h"

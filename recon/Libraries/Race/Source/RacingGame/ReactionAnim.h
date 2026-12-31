@@ -14,7 +14,7 @@ struct ReactionDefinition
 	float m_chance;
 };
 
-struct RacerPendingReaction
+struct ReactionAnim
 {
 	// m_flags. Guessed: the names.
 	enum
@@ -23,8 +23,8 @@ struct RacerPendingReaction
 		kPending_Delayed = 2
 	};
 
-	RacerPendingReaction();     // empty, out of line
-	~RacerPendingReaction();    // empty, out of line
+	ReactionAnim();     // empty, out of line
+	~ReactionAnim();    // empty, out of line
 
 	const ReactionDefinition* m_pDefinition;
 	Racer* m_pOther;

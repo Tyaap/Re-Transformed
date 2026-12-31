@@ -83,12 +83,12 @@ namespace
 	}
 }
 
-const char* g_AllStarCameraEffect_sceneName = "assets/default/weapons/scenes/asm_speedlines_entity.mb:se_entity_asm_speed.model";  // 0x00B6626C the camera effect's scene
+const char* defName = "assets/default/weapons/scenes/asm_speedlines_entity.mb:se_entity_asm_speed.model";  // 0x00B6626C the camera effect's scene
 // the particle systems' name hashes
-unsigned int g_ASMExitAsmPSHash = SlStringIdHash<16>::Calc("ASM_exit_asm_PS", kFnvOffsetBasis);  // 0x00BC7E90
-unsigned int g_ASMTriggerPSHash = SlStringIdHash<15>::Calc("ASM_trigger_PS", kFnvOffsetBasis);  // 0x00BC7E94 the trigger system
-unsigned int g_ASMConstantPSHash = SlStringIdHash<16>::Calc("ASM_constant_PS", kFnvOffsetBasis);  // 0x00BC7E98 the vehicle system
-unsigned int g_ASMExitAsmPSHash_2 = SlStringIdHash<16>::Calc("ASM_exit_asm_PS", kFnvOffsetBasis);  // 0x00BC7E9C the exit system
+unsigned int TransformEffectUid = SlStringIdHash<16>::Calc("ASM_exit_asm_PS", kFnvOffsetBasis);  // 0x00BC7E90
+unsigned int TriggerEffectUid = SlStringIdHash<15>::Calc("ASM_trigger_PS", kFnvOffsetBasis);  // 0x00BC7E94 the trigger system
+unsigned int VehicleEffectUid = SlStringIdHash<16>::Calc("ASM_constant_PS", kFnvOffsetBasis);  // 0x00BC7E98 the vehicle system
+unsigned int ExitEffectUid = SlStringIdHash<16>::Calc("ASM_exit_asm_PS", kFnvOffsetBasis);  // 0x00BC7E9C the exit system
 
 SE_RTTI* AllStarFX::CameraEffectNode::GetSE_RTTI() const
 {
@@ -350,13 +350,13 @@ SePtr<SeInstanceParticleSystemNode> GameEffectAllStar_CreateParticleSystem(unsig
 
 // The node goes under the scene's root with the effect's scene instanced under it, in place; its
 // material follows on the render thread.
-void AllStarFX::CameraEffectNode::Setup(Racer* racer)
+void AllStarFX::CameraEffectNode::Create(Racer* racer)
 {
 	m_active = 0;
 	m_pRacer = racer;
 	if (m_effectRoot.Get() == 0)
 	{
-		static const unsigned int s_hash = FnvHashString(g_AllStarCameraEffect_sceneName);
+		static const unsigned int s_hash = FnvHashString(defName);
 		SeManagerBase* const manager = SeEntityManager::ms_pSE_RTTI_SINGLETON;
 		m_effectRoot = SePtr<SeNodeBase>(manager->FindDefinition(s_hash));
 	}
@@ -375,7 +375,7 @@ void AllStarFX::CameraEffectNode::Setup(Racer* racer)
 				AddChildTail(child);
 			}
 			SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_model.Get());
-			SlSimdMath::CopyMatrix(node->m_local, g_SlMatrix4_Identity);
+			SlSimdMath::CopyMatrix(node->m_local, sSlMatrix4Identity);
 			node->m_bLocalChanged = 1;
 			node->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
@@ -432,7 +432,7 @@ void GameEffectAllStar::StopAllEffects(unsigned int immediately)
 	GameEffect::Stop();
 }
 
-void AllStarCameraEffect_SetMaterialVector(SlRenderContext& context, SlResPtr<SlMaterial2> material, const SlMaterialMemberRef& member, const SlColourf<0, 1, 2, 3>* value)
+void CameraEffectNode_SetMaterialColour(SlRenderContext& context, SlResPtr<SlMaterial2> material, const SlMaterialMemberRef& member, const SlColourf<0, 1, 2, 3>* value)
 {
 	const SlShaderConstantDesc* const description = member.m_pDescription;
 	if (description != 0 && description->m_class == 1 && description->m_columns == 4)
@@ -469,8 +469,8 @@ void AllStarFX::CameraEffectNode::UpdateMaterial(SlRenderContext& context, void*
 	{
 		m_colourMul[3] = m_strength * m_blend;
 		m_colourAdd[3] = 0.0f;
-		AllStarCameraEffect_SetMaterialVector(context, m_material, m_mulMember, &m_colourMul);
-		AllStarCameraEffect_SetMaterialVector(context, m_material, m_addMember, &m_colourAdd);
+		CameraEffectNode_SetMaterialColour(context, m_material, m_mulMember, &m_colourMul);
+		CameraEffectNode_SetMaterialColour(context, m_material, m_addMember, &m_colourAdd);
 	}
 }
 
@@ -573,12 +573,12 @@ void GameEffectAllStar::Init()
 		m_cameraEffect = SeCreateNode<AllStarFX::CameraEffectNode>();
 		if (m_cameraEffect.Get() != 0)
 		{
-			m_cameraEffect->Setup(m_pRacer);
+			m_cameraEffect->Create(m_pRacer);
 		}
 	}
-	m_triggerSystem = GameEffectAllStar_CreateParticleSystem(g_ASMTriggerPSHash);
-	m_vehicleSystem = GameEffectAllStar_CreateParticleSystem(g_ASMConstantPSHash);
-	m_exitSystem = GameEffectAllStar_CreateParticleSystem(g_ASMExitAsmPSHash_2);
+	m_triggerSystem = GameEffectAllStar_CreateParticleSystem(TriggerEffectUid);
+	m_vehicleSystem = GameEffectAllStar_CreateParticleSystem(VehicleEffectUid);
+	m_exitSystem = GameEffectAllStar_CreateParticleSystem(ExitEffectUid);
 	m_transformPlaying = 0;
 	m_triggerPlaying = 0;
 	m_vehiclePlaying = 0;

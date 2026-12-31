@@ -6,7 +6,7 @@
 namespace SlSimdMath { class SlVector4; }
 
 // one plane of the penetration solver: a normal and the distance along it
-struct RacerSlideWallPlane
+struct PenetrationSolver
 {
 	SlSimdMath::SlVector4 m_normal; // +0x00
 	float m_distance; // +0x10

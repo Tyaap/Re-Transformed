@@ -394,7 +394,7 @@ namespace
 		}
 		if (popup)
 		{
-			// a pop-up reads its pad itself (PopUpManager::UpdateGamepad), not the front end's buttons
+			// a pop-up reads its pad itself (PopUpManager::HandleInput), not the front end's buttons
 			SartTestHooks::PopupPress() = script.m_button;
 			return 0;
 		}
@@ -433,12 +433,12 @@ namespace
 		}
 		g_frameCursor.m_pState = 0;
 		cFrontEndManager* const manager = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
-		if (manager == 0 || manager->m_pMouseCursor == 0 || g_pMouseDevices == 0 || g_pMouseDevices->empty())
+		if (manager == 0 || manager->m_pMouseCursor == 0 || SlInput::m_Mouse == 0 || SlInput::m_Mouse->empty())
 		{
 			return;
 		}
 		const cMouseCursor& cursor = *manager->m_pMouseCursor;
-		const SlInputDevice* const mouse = (*g_pMouseDevices)[0];
+		const SlInputDevice* const mouse = (*SlInput::m_Mouse)[0];
 		if (cursor.m_shown == 0 || cursor.m_showPending != 0 || mouse == 0 || mouse->m_present == 0 ||
 			SumoPlatform::GetInstance()->m_pPlatform->m_overlayActive != 0)
 		{
@@ -458,8 +458,8 @@ namespace
 		g_frameCursor.m_pState = state;
 		g_frameCursor.m_x = state->m_x;
 		g_frameCursor.m_y = state->m_y;
-		x = x / g_MouseRangeX;
-		y = y / g_MouseRangeY;
+		x = x / SeWindowManager::ms_vcDimensions[0];
+		y = y / SeWindowManager::ms_vcDimensions[1];
 		SiffScreenFit::PointFromScreen(&x, &y);
 		state->m_x = x;
 		state->m_y = y;
@@ -469,7 +469,7 @@ namespace
 
 SePtr<SeInstanceCameraNode> cFrontEndManager::m_MainCamera;  // 0x00BC7BC8  cFrontEndManager::m_MainCamera
 SePtr<SeInstanceCameraNode> cFrontEndManager::m_pDefaultViewportCamera;  // 0x00BC7BD0  cFrontEndManager::m_pDefaultViewportCamera
-SlStringT<char> g_IslandsSoundBank("ASN_Frontend_TrackBank.bnk");  // 0x00BC7BD8  IslandsSoundBank
+SlStringT<char> IslandsSoundBank("ASN_Frontend_TrackBank.bnk");  // 0x00BC7BD8  IslandsSoundBank
 bool cFrontEndManager::m_bGoneThroughFrontEnd;  // 0x00BC7B7C
 
 int g_LastMenuDeviceType;  // 0x00BC7B80  type of the device that last pressed something
@@ -602,7 +602,7 @@ unsigned int FruitMachineHashes[2][122] =
 	Hash("FRUIT_MACHINE\\POINTER_P4")
 };  // 0x00BC7C60
 
-extern const char* g_FrontEndAttractCharacters[33] = {
+const char* sz_char_list[33] = {
 	"aiai", "alexkidd", "amigo", "amy",
 	"avatar", "bdjoe", "beat", "danicapatrick",
 	"eggman", "footballmanager", "gilius", "gum",
@@ -614,7 +614,7 @@ extern const char* g_FrontEndAttractCharacters[33] = {
 	"yogscast"
 };  // 0x00B65EB0
 
-int g_cFrontEndManager_TerminateStep;  // 0x00BC7B84
+int doneOnePassShutdowns;  // 0x00BC7B84
 
 int cFrontEndManager::m_bIsCheatOn;  // 0x00BC7B78
 
@@ -669,35 +669,35 @@ enum
 // its last frames (steps 1 to 0x31 update it), then the sound and file systems close.
 int cFrontEndManager::OnTerminate()
 {
-	if (static_cast<unsigned int>(g_cFrontEndManager_TerminateStep - 1) <= 48)
+	if (static_cast<unsigned int>(doneOnePassShutdowns - 1) <= 48)
 	{
-		SlAudio_Wwise::Update();
+		SlAudio_Wwise::FlushSystem();
 	}
-	switch (g_cFrontEndManager_TerminateStep)
+	switch (doneOnePassShutdowns)
 	{
 	case kTerminate_Stop:
 		MoviePlayer2::Shutdown();
-		SumoNet::g_NetManager.ClearSession();
+		SumoNet::g_NetManager.Reset();
 		SumoPlatform::GetInstance()->Shutdown();
 		SlAudio_Wwise::StopAll(0xFFFFFFFF);
-		++g_cFrontEndManager_TerminateStep;
+		++doneOnePassShutdowns;
 		return 0;
 	case kTerminate_DrainFiles:
 		if (SlFile::GetJobsToProcess() == 0)
 		{
-			++g_cFrontEndManager_TerminateStep;
+			++doneOnePassShutdowns;
 			return 0;
 		}
 		return 0;
 	case kTerminate_Close:
 		SlAudio_Wwise::Shutdown();
 		SlFile::Shutdown();
-		++g_cFrontEndManager_TerminateStep;
+		++doneOnePassShutdowns;
 		return 1;
 	case kTerminate_Done:
 		return 1;
 	default:
-		++g_cFrontEndManager_TerminateStep;
+		++doneOnePassShutdowns;
 		return 0;
 	}
 }
@@ -738,17 +738,17 @@ unsigned int cFrontEndManager::GetControllerState(unsigned int pad)
 
 void cFrontEndManager::StartLoadingFESoundBank()
 {
-	g_pResourceManager->LoadResource(g_IslandsSoundBank, eResourceType_SoundBank, false);
+	g_pResourceManager->LoadResource(IslandsSoundBank, eResourceType_SoundBank, false);
 }
 
 int cFrontEndManager::IsLoadingFESoundBank()
 {
-	return g_pResourceManager->IsLoading(g_IslandsSoundBank);
+	return g_pResourceManager->IsLoading(IslandsSoundBank);
 }
 
 void cFrontEndManager::UnloadFESoundBank()
 {
-	g_pResourceManager->UnloadResource(g_IslandsSoundBank);
+	g_pResourceManager->UnloadResource(IslandsSoundBank);
 }
 
 // copies a goal description into the goal text buffer (and returns it), replacing "{n}" with the number (or
@@ -892,7 +892,7 @@ int cFrontEndManager::GetFruitMachineWinItemHash(unsigned int member)
 	{
 		return static_cast<int>(m_pFruitWinItem[pad]->m_nameHash);
 	}
-	const FruitMachineChallengeInfo* const gift = m_pFruitWinGift[pad];
+	const FruitMachineChallengesInfo* const gift = m_pFruitWinGift[pad];
 	if (gift != 0 && m_fruitWinState[pad] == ::User::kFruitMachine_Challenge)
 	{
 		return static_cast<int>(gift->m_nameHash);
@@ -1279,7 +1279,7 @@ void cFrontEndManager::SetMasterPlayer(unsigned int pad)
 	cButtonBar* const bar = ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 	bar->m_pGamepad = static_cast<SlGamepad*>(g_InputDevicesByPad[pad]);
 	bar->m_gamepadIndex = 0;
-	bar->RefreshButtonPrompts(pad, 0xFFFFFFFF);
+	bar->UpdateAfterPadChange(pad, 0xFFFFFFFF);
 }
 
 // true when every party member has finished with the fruit machine (state 0, 1 or 5; 7 =
@@ -1598,19 +1598,19 @@ void cFrontEndManager::HandleCursorMovement(unsigned int pad, bool held, unsigne
 	{
 		state |= Button_Back;
 	}
-	if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed & SlGamepadButton_Unknown13)
+	if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed & SlGamepadButton_LeftTrigger)
 	{
 		state |= Button_LeftTrigger;
 	}
-	if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed & SlGamepadButton_Unknown15)
+	if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed & SlGamepadButton_RightTrigger)
 	{
 		state |= Button_RightTrigger;
 	}
-	if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed & SlGamepadButton_RightTrigger)
+	if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed & SlGamepadButton_RightShoulder)
 	{
 		state |= Button_RightShoulder;
 	}
-	if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed & SlGamepadButton_LeftTrigger)
+	if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed & SlGamepadButton_LeftShoulder)
 	{
 		state |= Button_LeftShoulder;
 	}
@@ -1631,7 +1631,7 @@ void cFrontEndManager::HandleCursorMovement(unsigned int pad, bool held, unsigne
 void cFrontEndManager::UpdateControllers(unsigned int channel, bool held)
 {
 	const int lastType = g_LastMenuDeviceType;
-	unsigned int count = g_pInputDevices != 0 ? static_cast<unsigned int>(g_pInputDevices->size()) : 0;
+	unsigned int count = SlInput::m_Gamepad != 0 ? static_cast<unsigned int>(SlInput::m_Gamepad->size()) : 0;
 	if (g_UsePadSlots == 1)
 	{
 		count = 4;
@@ -1656,29 +1656,29 @@ void cFrontEndManager::UpdateControllers(unsigned int channel, bool held)
 			cButtonBar* const bar = m_pButtonBar;
 			bar->m_pGamepad = static_cast<SlGamepad*>(g_InputDevicesByPad[m_MasterPlayerDevice]);
 			bar->m_gamepadIndex = 0;
-			bar->RefreshButtonPrompts(m_MasterPlayerDevice, 0xFFFFFFFF);
+			bar->UpdateAfterPadChange(m_MasterPlayerDevice, 0xFFFFFFFF);
 		}
 	}
 	cFrontEndManager_GamePress(*this);  // not in the original: a test run's press (SART_MENUKEYS)
 
 	// the first mouse moves the cursor
-	const unsigned int mice = g_pMouseDevices != 0 ? static_cast<unsigned int>(g_pMouseDevices->size()) : 0;
+	const unsigned int mice = SlInput::m_Mouse != 0 ? static_cast<unsigned int>(SlInput::m_Mouse->size()) : 0;
 	for (unsigned int i = 0; i < mice; ++i)
 	{
-		const unsigned int listed = static_cast<unsigned int>(g_pMouseDevices->size());
+		const unsigned int listed = static_cast<unsigned int>(SlInput::m_Mouse->size());
 		if (listed == 0 || i >= listed)
 		{
 			continue;
 		}
-		SlInputDevice* const mouse = (*g_pMouseDevices)[i];
+		SlInputDevice* const mouse = (*SlInput::m_Mouse)[i];
 		if (mouse == 0 || m_pMouseCursor == 0 || m_pMouseHelper == 0)
 		{
 			continue;
 		}
 		mouse->Update();
 		const unsigned int focus = SlInput::ms_uCurrentFocusChannel;
-		const float rangeX = g_MouseRangeX;
-		const float rangeY = g_MouseRangeY;
+		const float rangeX = SeWindowManager::ms_vcDimensions[0];
+		const float rangeY = SeWindowManager::ms_vcDimensions[1];
 		float x = static_cast<SlMouse*>(mouse)->m_pMousePositions[mouse->GetCleanedFocusChannelRead(focus)].m_x / rangeX;
 		float y = static_cast<SlMouse*>(mouse)->m_pMousePositions[mouse->GetCleanedFocusChannelRead(focus)].m_y / rangeY;
 		SiffScreenFit::PointFromScreen(&x, &y);  // not in the original
@@ -1704,7 +1704,7 @@ void cFrontEndManager::SetLights(bool islands)
 	{
 		return;
 	}
-	SePtr<SeNodeBase> lighting(root->FindNodeByName("IslandLighting"));
+	SePtr<SeNodeBase> lighting(root->FindFirstDecendantByPartialName("IslandLighting"));
 	if (lighting.Get() != 0)
 	{
 		if (islands)
@@ -1716,7 +1716,7 @@ void cFrontEndManager::SetLights(bool islands)
 			lighting.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 		}
 	}
-	lighting = SePtr<SeNodeBase>(root->FindNodeByName("CharacterLighting"));
+	lighting = SePtr<SeNodeBase>(root->FindFirstDecendantByPartialName("CharacterLighting"));
 	if (lighting.Get() != 0)
 	{
 		if (!islands)
@@ -1809,7 +1809,7 @@ bool cFrontEndManager::DoesSceneExist(const char* name)
 	return 0;
 }
 
-cFrontEndScene* cFrontEndManager::FindScene(const char* name)
+cFrontEndScene* cFrontEndManager::GetScene(const char* name)
 {
 	if (DoesSceneExist(name))
 	{
@@ -2126,7 +2126,7 @@ cFrontEndManager::cFrontEndManager()
 	}
 	for (int i = 0; i < 5; ++i)
 	{
-		m_pTexts1FC0[i] = new CSizedStringGen(512);
+		m_pTipTexts[i] = new CSizedStringGen(512);
 	}
 	for (int i = 0; i < 10; ++i)
 	{
@@ -2185,7 +2185,7 @@ cFrontEndManager::~cFrontEndManager()
 	}
 	for (int i = 0; i < 5; ++i)
 	{
-		delete m_pTexts1FC0[i];
+		delete m_pTipTexts[i];
 	}
 	for (int i = 0; i < 10; ++i)
 	{
@@ -2368,7 +2368,7 @@ void cFrontEndManager::KillAllScenes()
 void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, unsigned int spun)
 {
 	UserManager* const users = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager;
-	m_fruitWinState[pad] = users->GetOrAddUser(pad)->GetFruitMachineType();
+	m_fruitWinState[pad] = users->GetUser(pad)->GetFruitMachineType();
 	// the pay line positions of this spin, and where the reels stop
 	unsigned int lines[9];
 	if (IsMainScreenMultiplayer() && m_fruitReelChoice[pad].m_reelSet != 1)
@@ -2441,7 +2441,7 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 	}
 
 	// the prize tier
-	::User* const user = users->GetOrAddUser(pad);
+	::User* const user = users->GetUser(pad);
 	int tier = 0;
 	switch (m_mode)
 	{
@@ -2485,7 +2485,7 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 	m_fruitGiftValue[pad] = tier;
 	user->m_fruitMachineIndex = tier;
 
-	std::vector<FruitMachineChallengeInfo*> challenges = FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(m_fruitGiftValue[pad]);
+	std::vector<FruitMachineChallengesInfo*> challenges = FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(m_fruitGiftValue[pad]);
 	if (m_fruitWinState[pad] == ::User::kFruitMachine_Gift)
 	{
 		// an award
@@ -2534,7 +2534,7 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 				}
 			}
 		}
-		std::vector<FruitMachineAwardInfo*> awards = FeGameDatabaseHelpers::GetValidWinFruitMachineAwards(pad, awardTier);
+		std::vector<FruitMachineAwardsInfo*> awards = FeGameDatabaseHelpers::GetValidWinFruitMachineAwards(pad, awardTier);
 		const unsigned int count = static_cast<unsigned int>(awards.size());
 		if (count == 0)
 		{
@@ -3351,7 +3351,7 @@ void cFrontEndManager::FruitMachineHandler()
 		case kFruitPad_Stopped:
 			if (m_fruitPadDone[pad] != 0)
 			{
-				::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(pad);
+				::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(pad);
 				user->m_fruitMachineMode = m_mode;
 				ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerText +
 					(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], Hash("TITLE_YOU_WON"));
@@ -3366,7 +3366,7 @@ void cFrontEndManager::FruitMachineHandler()
 					Hash("Reel6.tga");
 					Hash("Reel7.tga");
 					Hash("Reel8.tga");
-					const FruitMachineAwardInfo* const item = m_pFruitWinItem[pad];
+					const FruitMachineAwardsInfo* const item = m_pFruitWinItem[pad];
 					ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerText +
 						(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], item->m_titleHash);
 					ToolSceneManager()->SetNewTexture(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopupIcon +
@@ -3398,7 +3398,7 @@ void cFrontEndManager::FruitMachineHandler()
 				{
 					// a gift: its text with the value put in for {n}
 					SceneManager* const scenes = ToolSceneManager();
-					const FruitMachineChallengeInfo* const gift = m_pFruitWinGift[pad];
+					const FruitMachineChallengesInfo* const gift = m_pFruitWinGift[pad];
 					const unsigned int textId = gift->m_nameHash;
 					SlStringT<char> text(scenes->GetTextString(Hash("FRUIT_MACHINE"), textId));
 					char value[8];  // (left unset for other values)
@@ -3586,7 +3586,7 @@ int cFrontEndManager::SoftReset()
 // that runs under the name
 cFrontEndScene* cFrontEndManager::AddScene(const char* name, cFrontEndScene* scene, unsigned int priority)
 {
-	cFrontEndScene* const existing = FindScene(name);
+	cFrontEndScene* const existing = GetScene(name);
 	if (existing != 0)
 	{
 		return existing;
@@ -3636,7 +3636,7 @@ void cFrontEndManager::SoftResetCallBack(SoftResetType type)
 void cFrontEndManager::OnTrigger()
 {
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetClone(1);
-	SlRenderer::QueueFunctionTask(&FrontEndRenderTask, 0, 0);
+	SlRenderer::QueueFunctionTask(&RequestDoubleTempAllocBufferSize, 0, 0);
 	if (m_firstStart != 0)
 	{
 		m_bGoneThroughFrontEnd = true;
@@ -3665,13 +3665,13 @@ void cFrontEndManager::OnTrigger()
 		const int attract = GameManager::ms_pSE_RTTI_SINGLETON->m_tournamentRound;
 		if (attract >= 0)
 		{
-			g_GameConfig.Reset();
-			g_GameConfig.SetEventInfo(SlStringT<char>("GrandPrix"));
+			GameManager::m_GameConfig.Reset();
+			GameManager::m_GameConfig.SetEventInfo(SlStringT<char>("GrandPrix"));
 			for (int i = 0; i < 10; ++i)
 			{
-				g_GameConfig.AddCar(Hash(g_FrontEndAttractCharacters[(i + attract) % 33]), EControlType_AI, 0);
+				GameManager::m_GameConfig.AddCar(Hash(sz_char_list[(i + attract) % 33]), EControlType_AI, 0);
 			}
-			GrandPrixTournament::Init(&g_GameConfig);
+			GrandPrixTournament::Init(&GameManager::m_GameConfig);
 			ms_pSE_RTTI_SINGLETON->AddScene("cGrandPrixPodium", new ::cGrandPrixPodium(), 0);
 		}
 		else

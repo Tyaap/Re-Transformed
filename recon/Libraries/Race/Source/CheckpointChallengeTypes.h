@@ -1,5 +1,5 @@
 #pragma once
-// The checkpoint challenge's records (Race_GameTypeCheckpointChallenge). CheckpointChallengeItem (eight of them): an
+// The checkpoint challenge's records (Race_GameTypeCheckpointChallenge). CheckpointChallenge_Gate (eight of them): an
 // answer's cube in the track, its trigger volume and where it stands. CheckpointChallengePlayer (eight of them): a
 // player's score. Guessed: the names.
 #include "SeSceneGraph/Common/SeTransform.h"
@@ -7,13 +7,13 @@
 #include "SeCore/Common/SePtr.h"
 #include "SlMaths/Common/SlMatrix4.h"
 
-class CheckpointChallengeItem
+class CheckpointChallenge_Gate
 {
 public:
-	CheckpointChallengeItem();  // 0x0076D450
+	CheckpointChallenge_Gate();  // 0x0076D450
 
-	void SetTransform(const SlSimdMath::SlMatrix4& matrix);  // 0x0076D4C0
-	TriggerPhantomInstanceNode* CreateTrigger(unsigned int index, unsigned int definition,
+	void SetObjectMatrix(const SlSimdMath::SlMatrix4& matrix);  // 0x0076D4C0
+	TriggerPhantomInstanceNode* AddCollisionNode(unsigned int index, unsigned int definition,
 		unsigned int message, int numActivations);  // 0x0076D550
 
 	SePtr<SeInstanceTransformNode> m_pNode; // +0x00 the cube

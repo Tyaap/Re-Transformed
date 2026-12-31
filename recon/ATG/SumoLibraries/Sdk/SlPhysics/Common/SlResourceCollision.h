@@ -1,6 +1,6 @@
 #pragma once
 // A collision resource (resource type "SlResourceCollision") as SeDefinitionCollisionNode finds it by its id and
-// SeInstanceCollisionNode::CreateShape reads it: the shape's type and its description, whose layout the type gives:
+// SeInstanceCollisionNode::CreateShapeFromRes reads it: the shape's type and its description, whose layout the type gives:
 //   0 a collision mesh (the description is the mesh resource),
 //   1 a box (its half extents),
 //   3 a sphere (its radius),

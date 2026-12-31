@@ -79,7 +79,7 @@ enum WeaponPodState
 	WeaponPodState_Off = 0,
 	WeaponPodState_Waiting = 1,  // enabled, for a racer to take
 	WeaponPodState_Attracted = 2,  // pulled to a magnetic racer
-	WeaponPodState_Collected = 3,  // OnPickedUp
+	WeaponPodState_Collected = 3,  // OnCollisionNetMessage
 };
 
 class WeaponPodInstanceNode : public SeInstanceTransformNode
@@ -115,16 +115,16 @@ public:
 	void UpdateRespawnTimer(float);  // 0x00490290
 	void ResolveCollision(const SlBody*);  // 0x004902D0
 	void OnCollision(Racer&);  // 0x00490390
-	void OnPickedUp(Racer*, unsigned long long);  // 0x00490620
-	int IsAnimationPlaying();  // 0x00490B40
-	void PlayAnimation(const char*, unsigned int);  // 0x00490C90
-	void StopAnimations();  // 0x00490E20
+	void OnCollisionNetMessage(Racer*, unsigned long long);  // 0x00490620
+	int IsRunningAnimations();  // 0x00490B40
+	void PlayAnimationByTag(const char*, unsigned int);  // 0x00490C90
+	void StopAllAnims();  // 0x00490E20
 	void BeginAttract(Racer*);  // 0x00491090
 	void UpdateAttract(const SlSimdMath::SlMatrix4&);  // 0x004910D0
 	void EndAttract();  // 0x004911A0
 	void OnBeginAttract(Racer*);  // 0x004911E0
 	void OnEndAttract();  // 0x00491210
-	int IsAttractable() const;  // 0x00491350
+	int IsMagnetic() const;  // 0x00491350
 	int IsAllStarCoin() const;  // 0x00491370
 	void SetWeaponPodHash(unsigned int);  // 0x00491380
 	int IsSuperWeaponPod() const;  // 0x00491470

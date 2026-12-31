@@ -35,7 +35,7 @@ SlCameraTrackSide::SlCameraTrackSide()
 	, m_canSee(0)
 	, m_lastPosition(SlSimdMath::SlVec(g_SlVector4_Origin))
 	, m_up(SlSimdMath::SlVec(g_SlVector4_YAxis))
-	, m_matrix(::g_SlMatrix4_Identity)
+	, m_matrix(::sSlMatrix4Identity)
 	, m_shakeIntensity(0.0f)
 	, m_shot(0)
 {

@@ -21,7 +21,7 @@ namespace
 
 	// the callback lists
 	// Guessed: the names.
-	enum
+	enum CallbackType
 	{
 		kList_PreIntegrate = 0,
 		kList_PostIntegrate = 1,

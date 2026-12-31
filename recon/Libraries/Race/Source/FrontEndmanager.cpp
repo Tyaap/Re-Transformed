@@ -47,13 +47,13 @@ namespace
 }
 
 // the debug front end's resources: the small loading scene (replaced by ui\test.ss when that exists)
-sGameFile g_FrontEndManager_TestResources[2] =
+sGameFile sFrontEndResources[2] =
 {
 	{ ::eResourceType_SumoTool, "ui\\frontend\\smallloading\\smallloading" },
 	{ ::eResourceType_None, "" },
 };  // 0x00B64D50
-ResourceList g_GameDataResources;  // 0x00BC7870
-ExcelData g_GameExcelData;  // 0x00BC7874
+ResourceList FrontEndManager::m_FrontEndResources;  // 0x00BC7870
+ExcelData FrontEndManager::m_FrontEndExcelData;  // 0x00BC7874
 
 SeManagerBase* FrontEndManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A414
 
@@ -77,7 +77,7 @@ void FrontEndManager::AddFrontEndResources(sGameFile* resources)
 {
 	for (int i = 0; resources[i].m_type != 0; ++i)
 	{
-		g_GameDataResources.AddResource(resources[i].m_name.m_text, resources[i].m_type, false);
+		m_FrontEndResources.AddResource(resources[i].m_name.m_text, resources[i].m_type, false);
 	}
 }
 
@@ -100,7 +100,7 @@ void FrontEndManager::StartSceneTransition(bool closing)
 	}
 }
 
-int FrontEndManager::IsTransitionFinished() const
+int FrontEndManager::IsSceneTransitionFinished() const
 {
 	SceneManager* const scenes = ToolSceneManager();
 	if (scenes == 0 || m_pScene == 0)
@@ -196,7 +196,7 @@ void FrontEndManager::SetupScene(unsigned int name)
 		delete m_pScene;
 		m_pScene = 0;
 	}
-	Worksheet* const scenes = g_GameExcelData.GetWorksheet(Hash("Scenes"));
+	Worksheet* const scenes = m_FrontEndExcelData.GetWorksheet(Hash("Scenes"));
 	if (scenes == 0)
 	{
 		return;
@@ -209,7 +209,7 @@ void FrontEndManager::SetupScene(unsigned int name)
 	m_pScene = new SceneRecord;
 	m_pScene->m_scene = column->GetUint(Hash("SceneName"), 0);
 	m_pScene->m_transition = column->GetUint(Hash("TransitionObject"), 0);
-	Worksheet* const items = g_GameExcelData.GetWorksheet(column->GetUint("SceneItems", 0));
+	Worksheet* const items = m_FrontEndExcelData.GetWorksheet(column->GetUint("SceneItems", 0));
 	if (items == 0)
 	{
 		return;
@@ -270,18 +270,18 @@ void FrontEndManager::Start_Game(CollisionInfo&)
 		return;
 	}
 	const SlStringT<char> event("SingleRace");
-	g_GameConfig.Reset();
-	g_GameConfig.SetEventInfo(event);
-	g_GameConfig.m_limit = 0;
-	g_GameConfig.m_numLapsOverride = 1;
-	g_GameConfig.m_missing = 0;
+	GameManager::m_GameConfig.Reset();
+	GameManager::m_GameConfig.SetEventInfo(event);
+	GameManager::m_GameConfig.m_limit = 0;
+	GameManager::m_GameConfig.m_numLapsOverride = 1;
+	GameManager::m_GameConfig.m_missing = 0;
 	for (int i = 0; i < 4; ++i)
 	{
-		g_GameConfig.m_games[i] = 0;
+		GameManager::m_GameConfig.m_games[i] = 0;
 	}
-	g_GameConfig.AddCar(m_car, EControlType_AI, 0);
-	g_GameConfig.CompleteGrid();
-	g_GameConfig.AddTrack(m_track, false);
+	GameManager::m_GameConfig.AddCar(m_car, EControlType_AI, 0);
+	GameManager::m_GameConfig.CompleteGrid();
+	GameManager::m_GameConfig.AddTrack(m_track, false);
 	m_nextScene = 0;
 	StartSceneTransition(false);
 	m_state = kState_TransitionOut;
@@ -337,16 +337,16 @@ void FrontEndManager::OnUpdate()
 		const SlStringT<char> testScene("ui\\test.ss");
 		if (ResourceManager::FileExists(testScene))
 		{
-			g_FrontEndManager_TestResources[0].m_name.m_text.Sprintf("%s", "ui\\test.ss");
+			sFrontEndResources[0].m_name.m_text.Sprintf("%s", "ui\\test.ss");
 		}
-		AddFrontEndResources(g_FrontEndManager_TestResources);
-		g_GameDataResources.StartLoadResources();
+		AddFrontEndResources(sFrontEndResources);
+		m_FrontEndResources.StartLoadResources();
 		m_state = kState_Voting;
 		SlAudio_Wwise::ms_DisableAudio = 1;
 		break;
 	}
 	case kState_Voting:
-		if (g_GameDataResources.IsLoaded() && !votingCreated)
+		if (m_FrontEndResources.IsLoaded() && !votingCreated)
 		{
 			scenes->CreateScene(Hash("VOTING"), true, 0);
 			scenes->SetToKeyframe(Hash("VOTING\\MAINGROUP"), Hash("ON"), true);
@@ -356,7 +356,7 @@ void FrontEndManager::OnUpdate()
 		}
 		break;
 	case kState_ResourcesLoaded:
-		if (g_GameDataResources.IsLoaded())
+		if (m_FrontEndResources.IsLoaded())
 		{
 			SlTouchPad* const pad = device != 0 && static_cast<SlGamepad*>(device)->m_touchConnected != 0
 				? static_cast<SlTouchPad*>(static_cast<SlGamepad*>(device)->m_pTouchPads[0]) : 0;
@@ -381,7 +381,7 @@ void FrontEndManager::OnUpdate()
 		}
 		break;
 	case kState_TransitionIn:
-		if (scenes != 0 && m_pScene != 0 && IsTransitionFinished() != 0)
+		if (scenes != 0 && m_pScene != 0 && IsSceneTransitionFinished() != 0)
 		{
 			m_state = kState_Running;
 		}
@@ -394,7 +394,7 @@ void FrontEndManager::OnUpdate()
 		}
 		break;
 	case kState_TransitionOut:
-		if (scenes != 0 && m_pScene != 0 && IsTransitionFinished() != 0)
+		if (scenes != 0 && m_pScene != 0 && IsSceneTransitionFinished() != 0)
 		{
 			scenes->KillScene(m_pScene->m_scene);
 			SetupScene(m_nextScene);

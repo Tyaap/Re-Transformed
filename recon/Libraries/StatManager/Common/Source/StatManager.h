@@ -10,7 +10,7 @@ public:
 	int Add(const Stat_BaseParams&);  // 0x004EBAE0
 	Stat_Base* Get(unsigned int, int*);  // 0x004EBBE0
 	Stat_Base* GetByIndex(unsigned int);  // 0x004EBC30
-	void Pause(int);  // 0x004EBC50
+	void SetPauseState(int);  // 0x004EBC50
 	static Stat_Base* CreateStat(const Stat_BaseParams&);  // 0x004EBE90
 
 	Se_TDataArray<Stat_Base*> m_stats; // +0x0

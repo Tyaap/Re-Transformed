@@ -179,13 +179,13 @@ void Race_GameTypeTargetSmash::UpdateTargets()
 
 void Race_GameTypeTargetSmash::SetGhostMode(unsigned int ghost)
 {
-	static unsigned int lastGhost = 0;  // 0x00C4A594 the mode last set
+	static unsigned int oldboo = 0;  // 0x00C4A594 the mode last set
 	const unsigned int numRacers = RaceHandler::m_iNumActiveRacers;
-	if (ghost == lastGhost)
+	if (ghost == oldboo)
 	{
 		return;
 	}
-	lastGhost = ghost;
+	oldboo = ghost;
 
 	// the racers pass through each other: switch the vehicle to vehicle filter bits of all bodies
 	for (unsigned int i = 0; i < numRacers; ++i)
@@ -327,7 +327,7 @@ void Race_GameTypeTargetSmash::SetupLoadInit()
 		return;
 	}
 	excel.Load(data);
-	const int difficulty = g_GameConfig.m_difficulty;
+	const int difficulty = GameManager::m_GameConfig.m_difficulty;
 	const char* sheet = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTuningSheet();
 	if (sheet == 0)
 	{
@@ -573,7 +573,7 @@ void Race_GameTypeTargetSmash::SetupTrackTargets()
 	m_pTargets = new TargetSmash_Target[m_numTargets];
 	m_numTargets = 0;
 	SetupTrackTargetsByLap(folder, 0);
-	folder = FindTrackFolder("TargetSmash", "TargetSmash_Pickups/");
+	folder = GetSubFolderByTag("TargetSmash", "TargetSmash_Pickups/");
 	if (SeInstanceNode* const pickups = folder.Get())
 	{
 		pickups->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -633,7 +633,7 @@ void Race_GameTypeTargetSmash::ReleaseSceneNodes()
 {
 	for (unsigned int i = 0; i < m_numTargets; ++i)
 	{
-		m_pTargets[i].Destroy();
+		m_pTargets[i].Remove();
 	}
 	delete[] m_pTargets;
 	for (int i = 0; i < 6; ++i)

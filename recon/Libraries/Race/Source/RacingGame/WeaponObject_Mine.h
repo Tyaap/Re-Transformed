@@ -34,15 +34,15 @@ public:
 	int RepositionOnLand(SlSimdMath::SlVector4*);  // 0x007388D0
 	SlSimdMath::SlVector4 PushApartGroupMates(float, const SlSimdMath::SlVector4&);  // 0x00738AF0
 	static void CalculateScaleTransform(SlSimdMath::SlMatrix4&, const WeaponObject*);  // 0x00738BD0
-	SlSimdMath::SlVector4 CalcSurfacePoint();  // 0x00738DA0
-	SlSimdMath::SlVector4 LimitToTrackWidth(const SlSimdMath::SlVector4&);  // 0x00738E60
+	SlSimdMath::SlVector4 CalcSurfaceNormal();  // 0x00738DA0
+	SlSimdMath::SlVector4 CalcSurfacePoint(const SlSimdMath::SlVector4&);  // 0x00738E60
 	void OnCollisionWithOwner();  // 0x00738F20
 	static int IsWeaponFiringBackwards(unsigned int, const WeaponSetup_Mine&);  // 0x00738F40
 	SlSimdMath::SlMatrix4 GetTransform();  // 0x00738F80
-	int GetDriverStatusDuration();  // 0x00738FC0
-	float GetDriverStatusAnim();  // 0x00738FD0
+	int GetDriverStatusAnim();  // 0x00738FC0
+	float GetDriverStatusDuration();  // 0x00738FD0
 	int RepositionOnWater(SlSimdMath::SlVector4*);  // 0x00738FE0
-	SlSimdMath::SlVector4 CalcSurfaceNormal(NavRacingLineLocation*, const SlSimdMath::SlVector4&);  // 0x007390C0
+	SlSimdMath::SlVector4 LimitToTrackWidth(NavRacingLineLocation*, const SlSimdMath::SlVector4&);  // 0x007390C0
 	SlSimdMath::SlVector4 CalculateSinMovementOffset(float, float);  // 0x00739230
 	void SetupLaunchDirection(const SlSimdMath::SlVector4&);  // 0x007392D0
 	void Init_Mine(WeaponLaunchProperties*, SlSimdMath::SlVector4*);  // 0x00739440

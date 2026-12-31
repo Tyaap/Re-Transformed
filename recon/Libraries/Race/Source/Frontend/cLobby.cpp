@@ -92,7 +92,7 @@ namespace
 unsigned int cLobby::m_uiSelectedPos;  // 0x00C51A00
 bool cLobby::m_bFromLobby;  // 0x00C51A04
 PPEventInfo* cLobby::m_PartyPlayEvent;  // 0x00C519F8
-TrackInfo* g_PartyPlaySelectedTrack;  // 0x00C519FC  the chosen track record
+TrackInfo* cLobby::m_PartyTrack;  // 0x00C519FC  the chosen track record
 unsigned int g_LobbyRecentTracks[3];  // 0x00C51A0C  the tracks of the last vote (not offered again)
 // the events of the play list last confirmed
 std::vector<PPEventInfo*> cLobby::m_MatchMakingPlayList;  // 0x00C51A58
@@ -100,7 +100,7 @@ std::vector<PPEventInfo*> cLobby::m_MatchMakingPlayList;  // 0x00C51A58
 bool cLobby::m_bBeenToCharSelect;  // 0x00C51A05
 
 // the quit popup's answer (shared with cLobbyVote)
-void cLobby_NotOnlineCallback(void* data, int answer)
+void Lobby_PopupCallBack(void* data, int answer)
 {
 	cFrontEndScene* const scene = static_cast<cFrontEndScene*>(data);
 	if (scene == 0 || scene->m_updateStep != cFrontEndScene::kStep_PopUp)
@@ -768,7 +768,7 @@ void cLobby::OverrideInfo()
 		{
 			mirrored = partyEvent->m_mirrored;
 			track = GameDatabase::GetTrack(partyEvent->m_track);
-			g_PartyPlaySelectedTrack = const_cast<TrackInfo*>(track);
+			m_PartyTrack = const_cast<TrackInfo*>(track);
 		}
 		header = "LOBBY_SCORE";
 	}
@@ -945,7 +945,7 @@ void cLobby::OverridePlayers()
 		const char* name;
 		if (!cPartyPlayChooseNetType::m_bIsLocal)
 		{
-			name = Network_LobbyGetName(GetSortedPlayerId(row));
+			name = Network_LobbyGetPlayerName(GetSortedPlayerId(row));
 		}
 		else
 		{
@@ -1164,11 +1164,11 @@ void cLobby::GenerateNextPlayListIndexes()
 	const unsigned int list = Network_GetMatchmakingGameIndex();
 	const std::vector<PPEventInfo*> events = FeGameDatabaseHelpers::GetAllMatchMakingEvents(list);
 	const unsigned int total = static_cast<unsigned int>(FeGameDatabaseHelpers::GetAllMatchMakingEvents(list).size());
-	++g_PartyPlayGameModeSelect_customEventCounter;
+	++m_playednormalracescount;
 	unsigned int first = 0;
 	unsigned int end = total;
 	stFrontEndExposedGlobals* const globals = stFrontEndExposedGlobals::GetInstance();
-	if (g_PartyPlayGameModeSelect_customEventCounter == static_cast<int>(globals->m_customEventTrigger))
+	if (m_playednormalracescount == static_cast<int>(globals->m_customEventTrigger))
 	{
 		switch (list)
 		{
@@ -1179,7 +1179,7 @@ void cLobby::GenerateNextPlayListIndexes()
 			first = GameDatabase::m_uNumOPLuckySingleRaceNonMirrored;
 			break;
 		}
-		g_PartyPlayGameModeSelect_customEventCounter = 0;
+		m_playednormalracescount = 0;
 	}
 	else if (list == cASNProfile::kMatchmaking_Race)
 	{
@@ -1388,7 +1388,7 @@ void cLobby::Update()
 		PlaySound(kSound_Back, OutputRouting_Main);
 		const char* const popup = !cPartyPlayChooseNetType::m_bIsLocal &&
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ? "kMATCHMAKINGPOPUPQUIT" : "kPARTYPOPUPQUIT";
-		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash(popup), cLobby_NotOnlineCallback, this, -1, 0, 0, -1, 0);
+		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash(popup), Lobby_PopupCallBack, this, -1, 0, 0, -1, 0);
 		m_updateStep = cFrontEndScene::kStep_PopUp;
 		return;
 	}
@@ -1492,7 +1492,7 @@ void cLobby::TouchMenu_AreaPressed(unsigned int id)
 	}
 	else if (m_updateStep == kStep_PopupShown && area == PopupHelper::kArea_Options && m_popupSelection != index)
 	{
-		PopupHelper::StepHighlighter(index, m_popupSelection);
+		PopupHelper::PlayHighlighterChange_Touch(index, m_popupSelection);
 		m_popupSelection = index;
 	}
 }

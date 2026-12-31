@@ -30,7 +30,7 @@ void NavLoader::SetupNavData(void* data, unsigned int size)
 	{
 		return;
 	}
-	NavFileHandle* const file = new NavFileHandle(m_pData, size);
+	KSiffFileHandle* const file = new KSiffFileHandle(m_pData, size);
 	m_pFile = file;
 	KSiffLoader_LinkFile(*file);
 	const std::multimap<unsigned int, char*>::iterator found = g_NavigationDataLoader_Chunks.find(Hash("NavData"));
@@ -45,7 +45,7 @@ void NavLoader::SetupNavData(void* data, unsigned int size)
 void NavLoader::CleanUpNavData()
 {
 	NavRacingLineTracker::DetachAll();  // not in the original
-	NavFileHandle* const file = m_pFile;
+	KSiffFileHandle* const file = m_pFile;
 	if (file != 0)
 	{
 		KSiffLoader_UnlinkFile(*file);

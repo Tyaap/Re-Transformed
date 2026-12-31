@@ -47,7 +47,7 @@ public:
 	SlSceneSortList();  // 0x0062AF50
 	~SlSceneSortList();  // 0x0062B040
 	void Init(unsigned int capacity);  // 0x0062B080
-	void RadixPass(int byte, const unsigned int* from, unsigned int* to);  // 0x0062AF70
+	void Radix(int byte, const unsigned int* from, unsigned int* to);  // 0x0062AF70
 
 	// the next entry, or the spare one (counted) when the list is full
 	SlSceneSortEntry* Add();

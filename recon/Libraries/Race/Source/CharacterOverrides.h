@@ -6,10 +6,10 @@ namespace SlSimdMath { class SlVector4; }
 
 namespace AllStar
 {
-class AllStarRacerSetup
+class CharacterOverrides
 {
 public:
-	AllStarRacerSetup() : m_topSpeedMul(1.0f) { SlSimdMath::SlVec(g_SlVector4_Zero).Store(m_modelOffset); }
+	CharacterOverrides() : m_topSpeedMul(1.0f) { SlSimdMath::SlVec(g_SlVector4_Zero).Store(m_modelOffset); }
 
 	SlSimdMath::SlVector4 m_modelOffset; // +0x0
 	float m_topSpeedMul; // +0x10

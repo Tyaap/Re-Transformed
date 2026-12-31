@@ -54,7 +54,7 @@ namespace
 	typedef std::vector< Water13Simulation*> SimulationVector;
 }
 
-bool g_WaterManager_bAddDefaultWindow = true;  // 0x00BC22BD  bAddDefaultWindow, a static of OnUpdate
+bool bAddDefaultWindow = true;  // 0x00BC22BD  bAddDefaultWindow, a static of OnUpdate
 WaterManager* WaterManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3F8
 
 void WaterManager::FillAllWater(bool immediately)
@@ -191,7 +191,7 @@ void WaterManager::EmptyAllWater(bool immediately)
 	m_instanceLock.Unlock();
 }
 
-void WaterManager::ClearWaterNodeFlags(unsigned int flags)
+void WaterManager::ResetNodeBaseFlagOnAllWater(unsigned int flags)
 {
 	m_instanceLock.Lock();
 	++m_instanceWalks;
@@ -205,7 +205,7 @@ void WaterManager::ClearWaterNodeFlags(unsigned int flags)
 	m_instanceLock.Unlock();
 }
 
-void WaterManager::SetWaterNodeFlags(unsigned int flags)
+void WaterManager::SetNodeBaseFlagOnAllWater(unsigned int flags)
 {
 	m_instanceLock.Lock();
 	++m_instanceWalks;
@@ -350,7 +350,7 @@ void WaterManager::OnPostManagersInitialised()
 	WaterRegistration::Create();
 	SlRenderer::AddRenderTask(this, &WaterManager::OnCreateStaticData, 0, 0);
 	const WaterSceneTaskCreationParams params;
-	WaterSceneTask_SetSettings(&params);
+	WaterSceneTask_InitialiseStatic(&params);
 }
 
 // a water task that calls a function with its data
@@ -400,15 +400,15 @@ namespace
 	static_assert(offsetof(StaticTaskSlot, m_data) == sizeof(ClassWaterCallbackSlot), "a static task's data follows the slot");
 
 	// the render thread's water time moved on by the task's time vector
-	void AddRenderTime(void* task)
+	void WaterTrail_OnUpdateTime(void* task)
 	{
-		g_Water_RenderTime = SlSimdMath::SlVec(*static_cast<const SlSimdMath::SlVector4*>(task)) + g_Water_RenderTime;
+		WaterTrail::sm_vTime = SlSimdMath::SlVec(*static_cast<const SlSimdMath::SlVector4*>(task)) + WaterTrail::sm_vTime;
 	}
 
 	// the render thread's water time back to zero (its address queued)
-	void ClearRenderTime(void*)
+	void WaterTrail_OnReset(void*)
 	{
-		g_Water_RenderTime = SlSimdMath::SlVec::Zero();
+		WaterTrail::sm_vTime = SlSimdMath::SlVec::Zero();
 	}
 }
 
@@ -481,7 +481,7 @@ void WaterManager::OnPostUpdate()
 	m_tasksQueued.Signal();
 	m_instanceLock.Lock();
 	m_instanceLock.Unlock();
-	WaterManager_QueueFlush();
+	WaterSceneTask_PostUpdate();
 	{
 		const WaterTaskLock lock;
 		m_taskWrite ^= 1;
@@ -563,7 +563,7 @@ int WaterManager::OnReset()
 	const int result = SeManagerBase::OnReset();
 	const WaterTaskLock lock;
 	TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(sizeof(TaskHeader) + offsetof(StaticTaskSlot, m_data)));
-	new (header + 1) StaticTaskSlot(ClearRenderTime);
+	new (header + 1) StaticTaskSlot(WaterTrail_OnReset);
 	header->m_dataOffset = offsetof(StaticTaskSlot, m_data);
 	header->m_size = sizeof(TaskHeader) + offsetof(StaticTaskSlot, m_data);
 	for (int i = 0; i < 4; ++i)
@@ -578,10 +578,10 @@ int WaterManager::OnReset()
 // zeroed.
 void WaterManager::OnUpdate()
 {
-	if (g_WaterManager_bAddDefaultWindow && SeWindowManager::GetDefaultWindow().Get() != 0)
+	if (bAddDefaultWindow && SeWindowManager::GetDefaultWindow().Get() != 0)
 	{
 		WaterSceneTask::AddWindow(SeWindowManager::GetDefaultWindow());
-		g_WaterManager_bAddDefaultWindow = false;
+		bAddDefaultWindow = false;
 	}
 	// no lane of the time above zero: nothing to move on
 	const SlSimdMath::SlVec zero = SlSimdMath::SlVec::Zero();
@@ -591,7 +591,7 @@ void WaterManager::OnUpdate()
 	}
 	const WaterTaskLock lock;
 	TaskHeader* const stepHeader = static_cast<TaskHeader*>(AllocTask(sizeof(TaskHeader) + offsetof(StaticTaskSlot, m_data) + sizeof(m_time)));
-	StaticTaskSlot* const slot = new (stepHeader + 1) StaticTaskSlot(AddRenderTime);
+	StaticTaskSlot* const slot = new (stepHeader + 1) StaticTaskSlot(WaterTrail_OnUpdateTime);
 	stepHeader->m_dataOffset = offsetof(StaticTaskSlot, m_data);
 	stepHeader->m_size = sizeof(TaskHeader) + offsetof(StaticTaskSlot, m_data) + sizeof(m_time);
 	SlSimdMath::SlVec(m_time).Store(reinterpret_cast<float*>(slot->m_data));

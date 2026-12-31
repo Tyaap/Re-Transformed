@@ -5,9 +5,9 @@
 // text hash of each dialog's name, indexed by the dialog enum (kDIALOG_NONE = 0 ...). Each includer fills its own
 // copy at start-up.
 
-// Guessed: the type name; the enumerators are the table's strings. The load/save dialogs (SeMemoryCardManager::ShowDialog
+// Guessed: the type name; the enumerators are the table's strings. The load/save dialogs (SeMemoryCardManager::CallForOpenDialog
 // and the rest).
-enum LoadSaveDialog
+enum LoadSaveDialogs
 {
 	kDIALOG_NONE = 0,
 	kDIALOG_DEVICE_ERROR = 1,

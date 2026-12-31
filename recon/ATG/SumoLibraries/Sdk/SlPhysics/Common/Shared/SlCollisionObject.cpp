@@ -15,8 +15,8 @@ class SlCollisionListener;
 
 SlCollisionObject::SlCollisionObject()
 {
-	m_worldTransform = g_SlMatrix4_Identity;
-	m_shapeTransform = g_SlMatrix4_Identity;
+	m_worldTransform = sSlMatrix4Identity;
+	m_shapeTransform = sSlMatrix4Identity;
 	m_shapeOffset = g_SlVector4_Zero;
 	m_typeFlags |= kType_CollisionObject;
 	m_pShape = 0;

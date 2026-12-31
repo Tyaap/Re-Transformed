@@ -26,7 +26,7 @@ public:
 	WeaponTarget* UpdatePotentialTargets();  // 0x00814F70
 	void UpdateTargetLocator(float);  // 0x008151C0
 
-	const WeaponAutoAimSetup* m_pSetup; // +0x10
+	const WeaponTargetLocatorSetup* m_pSetup; // +0x10
 	int m_planesBuilt; // +0x14
 	SlSimdMath::SlVector4 m_planes[4]; // +0x20
 	Racer* m_pRacer; // +0x60

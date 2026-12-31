@@ -27,12 +27,12 @@ namespace
 }
 
 // the blend factor fields (SlBlendFactor) -> D3DBLEND
-unsigned int g_RenderStateTableA[10] = { D3DBLEND_ZERO, D3DBLEND_ONE, D3DBLEND_SRCCOLOR, D3DBLEND_INVSRCCOLOR, D3DBLEND_SRCALPHA, D3DBLEND_INVSRCALPHA,
+unsigned int ms_uiBlendTable[10] = { D3DBLEND_ZERO, D3DBLEND_ONE, D3DBLEND_SRCCOLOR, D3DBLEND_INVSRCCOLOR, D3DBLEND_SRCALPHA, D3DBLEND_INVSRCALPHA,
 	D3DBLEND_DESTCOLOR, D3DBLEND_INVDESTCOLOR, D3DBLEND_DESTALPHA, D3DBLEND_INVDESTALPHA };  // 0x00BC12D8
 // the blend operation field (3 bits) -> D3DBLENDOP
-unsigned int g_RenderStateTableB[5] = { D3DBLENDOP_ADD, D3DBLENDOP_SUBTRACT, D3DBLENDOP_MIN, D3DBLENDOP_MAX, D3DBLENDOP_REVSUBTRACT };  // 0x00BC0C1C
+unsigned int ms_uBlendOpTable[5] = { D3DBLENDOP_ADD, D3DBLENDOP_SUBTRACT, D3DBLENDOP_MIN, D3DBLENDOP_MAX, D3DBLENDOP_REVSUBTRACT };  // 0x00BC0C1C
 // the cull enable and counter-clockwise bits -> D3DCULL
-unsigned int g_RenderStateTableC[4] = { D3DCULL_NONE, D3DCULL_NONE, D3DCULL_CW, D3DCULL_CCW };  // 0x00BC1300
+unsigned int ms_uiCullTable[4] = { D3DCULL_NONE, D3DCULL_NONE, D3DCULL_CW, D3DCULL_CCW };  // 0x00BC1300
 
 // not in the original: the states that a disabled switch makes moot (the blend factors and operations without
 // blending, the alpha function and reference without the alpha test, the stencil function, operations, masks and
@@ -54,10 +54,10 @@ void SlRenderStateManager_Platform::SetState(SlRenderContext& context, SlRenderS
 	unsigned int moot[4] = { 0, 0, 0, 0 };
 	if (applyAll == 0)
 	{
-		changed.m_values[0] = (wanted[0] ^ g_AppliedState[0]) | g_DeferredState[0];
-		changed.m_values[1] = (wanted[1] ^ g_AppliedState[1]) | g_DeferredState[1];
-		changed.m_values[2] = (wanted[2] ^ g_AppliedState[2]) | g_DeferredState[2];
-		changed.m_values[3] = (wanted[3] ^ g_AppliedState[3]) | g_DeferredState[3];
+		changed.m_values[0] = (wanted[0] ^ ms_tCurrentState[0]) | g_DeferredState[0];
+		changed.m_values[1] = (wanted[1] ^ ms_tCurrentState[1]) | g_DeferredState[1];
+		changed.m_values[2] = (wanted[2] ^ ms_tCurrentState[2]) | g_DeferredState[2];
+		changed.m_values[3] = (wanted[3] ^ ms_tCurrentState[3]) | g_DeferredState[3];
 		if ((wanted[0] & 1) == 0)
 		{
 			moot[0] |= 0x3FFFFF0;  // SRCBLEND to BLENDOPALPHA
@@ -94,18 +94,18 @@ void SlRenderStateManager_Platform::SetState(SlRenderContext& context, SlRenderS
 	if (high)
 	{
 		SetHighFrequencyStateBlock(context, block, changed);
-		g_AppliedState[0] = wanted[0];
+		ms_tCurrentState[0] = wanted[0];
 	}
 	if (changed.m_values[1] != 0)
 	{
 		SetMidFrequencyStateBlock(context, block, changed);
-		g_AppliedState[1] = wanted[1];
+		ms_tCurrentState[1] = wanted[1];
 	}
 	if (changed.m_values[3] != 0 || changed.m_values[2] != 0)
 	{
 		SetLowFrequencyStateBlock(context, block, changed);
-		g_AppliedState[2] = wanted[2];
-		g_AppliedState[3] = wanted[3];
+		ms_tCurrentState[2] = wanted[2];
+		ms_tCurrentState[3] = wanted[3];
 	}
 }
 
@@ -117,27 +117,27 @@ void SlRenderStateManager_Platform::SetHighFrequencyStateBlock(SlRenderContext& 
 	}
 	if (changedBlock.m_bits.m_srcBlend != 0)
 	{
-		Apply(context, D3DRS_SRCBLEND, g_RenderStateTableA[block.m_bits.m_srcBlend]);
+		Apply(context, D3DRS_SRCBLEND, ms_uiBlendTable[block.m_bits.m_srcBlend]);
 	}
 	if (changedBlock.m_bits.m_destBlend != 0)
 	{
-		Apply(context, D3DRS_DESTBLEND, g_RenderStateTableA[block.m_bits.m_destBlend]);
+		Apply(context, D3DRS_DESTBLEND, ms_uiBlendTable[block.m_bits.m_destBlend]);
 	}
 	if (changedBlock.m_bits.m_blendOp != 0)
 	{
-		Apply(context, D3DRS_BLENDOP, g_RenderStateTableB[block.m_bits.m_blendOp]);
+		Apply(context, D3DRS_BLENDOP, ms_uBlendOpTable[block.m_bits.m_blendOp]);
 	}
 	if (changedBlock.m_bits.m_srcBlendAlpha != 0)
 	{
-		Apply(context, D3DRS_SRCBLENDALPHA, g_RenderStateTableA[block.m_bits.m_srcBlendAlpha]);
+		Apply(context, D3DRS_SRCBLENDALPHA, ms_uiBlendTable[block.m_bits.m_srcBlendAlpha]);
 	}
 	if (changedBlock.m_bits.m_destBlendAlpha != 0)
 	{
-		Apply(context, D3DRS_DESTBLENDALPHA, g_RenderStateTableA[block.m_bits.m_destBlendAlpha]);
+		Apply(context, D3DRS_DESTBLENDALPHA, ms_uiBlendTable[block.m_bits.m_destBlendAlpha]);
 	}
 	if (changedBlock.m_bits.m_blendOpAlpha != 0)
 	{
-		Apply(context, D3DRS_BLENDOPALPHA, g_RenderStateTableB[block.m_bits.m_blendOpAlpha]);
+		Apply(context, D3DRS_BLENDOPALPHA, ms_uBlendOpTable[block.m_bits.m_blendOpAlpha]);
 	}
 	if (changedBlock.m_bits.m_depthEnable != 0)
 	{
@@ -149,7 +149,7 @@ void SlRenderStateManager_Platform::SetHighFrequencyStateBlock(SlRenderContext& 
 	}
 	if ((changedBlock.m_bits.m_cullEnable | changedBlock.m_bits.m_cullCounterClockwise) != 0)
 	{
-		Apply(context, D3DRS_CULLMODE, g_RenderStateTableC[(block.m_bits.m_cullEnable * 2) | block.m_bits.m_cullCounterClockwise]);
+		Apply(context, D3DRS_CULLMODE, ms_uiCullTable[(block.m_bits.m_cullEnable * 2) | block.m_bits.m_cullCounterClockwise]);
 	}
 	if (changedBlock.m_bits.m_alphaTestEnable != 0)
 	{

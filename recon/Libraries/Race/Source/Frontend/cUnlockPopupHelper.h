@@ -48,7 +48,7 @@ public:
 	unsigned char m_cupOpening; // +0x3E
 	int m_eventsDone; // +0x40
 	int m_cupsDone; // +0x44
-	FeUnlock* m_pUnlock; // +0x48
+	cProgressUnlockHelpers::UnlockStruct* m_pUnlock; // +0x48
 	unsigned char m_hasExtraAnim; // +0x4C
 	char m_extraAnimStart[50]; // +0x4D
 	char m_extraAnimEnd[50]; // +0x7F

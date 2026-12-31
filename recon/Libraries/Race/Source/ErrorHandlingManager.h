@@ -66,19 +66,19 @@ public:
 
 	int IsPopUpDisplayed();  // 0x00699F60
 	void CloseDialog();  // 0x00699F70
-	int FindDialog(unsigned int, const void**);  // 0x00699FA0
+	int FindPopup(unsigned int, const void**);  // 0x00699FA0
 	void DialogComplete();  // 0x00699FF0
 	int PopCloseRequest(unsigned int);  // 0x0069A180
 	void SetReturnFocus(unsigned int);  // 0x0069A1E0
-	void LoadPopupResources(ResourceList*);  // 0x0069A220
-	static int CreatePopupScenes();  // 0x0069A370
+	void LoadResources(ResourceList*);  // 0x0069A220
+	static int IsLoading();  // 0x0069A370
 	void DisplayDialog();  // 0x0069A4A0
-	void UpdateGamepad();  // 0x0069A630
+	void HandleInput();  // 0x0069A630
 	void SetBackIndex(unsigned int, int);  // 0x0069A910
 	PopUpManager();  // 0x0069A960
 	void PostCloseRequest(unsigned int);  // 0x0069B4D0
-	void RequeueShownDialog();  // 0x0069B670
-	void UpdateRenderLists();  // 0x0069C010
+	void SupressCurrent();  // 0x0069B670
+	void SwitchedToViewports();  // 0x0069C010
 	void FlushRequests();  // 0x0069C2F0
 
 	Se_TSortedDataArray<StackDlg> m_requests; // +0xD8
@@ -99,4 +99,5 @@ public:
 	int m_touchedAgain; // +0x178
 	SlInputDevice* m_pKeptGamepad; // +0x17C
 	SlInputDevice* m_pGamepad; // +0x180
+	static int gs_PopUpListSize;  // 0x00B66680
 };

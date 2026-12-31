@@ -32,7 +32,7 @@ void WaterRenderable_DrawColour(SlRenderContext& context, Water13Renderable* ren
 		SlRenderStateManager::PushState(context, state, 1);
 	}
 	renderable->m_shader->SetColourShader(context);
-	WaterScene_DrawSimulationBatch(context, &renderable->m_batch);
+	Water13Renderable_Platform_Render(context, &renderable->m_batch);
 	WaterReflections::Draw(context, &renderable->m_batch);  // not in the original
 	renderable->m_shader->UnSetColourShader(context);
 	if (wireframe)
@@ -55,7 +55,7 @@ void WaterRenderable_DrawDepth(SlRenderContext& context, Water13Renderable* rend
 		SlRenderStateManager::PushState(context, state, 1);
 	}
 	renderable->m_shader->SetDepthShader(context);
-	WaterScene_DrawSimulationBatch(context, &renderable->m_batch);
+	Water13Renderable_Platform_Render(context, &renderable->m_batch);
 	renderable->m_shader->UnSetDepthShader(context);
 	if (wireframe)
 	{
@@ -74,27 +74,27 @@ void WaterTrailPoint_Lerp(Water13GridCell* out, const Water13GridCell* from, con
 	(SplatX(SlVec(*t)) * (SlVec(to->m_lighting) - SlVec(from->m_lighting)) + SlVec(from->m_lighting)).Store(out->m_lighting);
 }
 
-int WaterRenderNode::Id() const
+int WaterTrailSceneObject::Id() const
 {
-	return WaterRenderNode::ClassId();
+	return WaterTrailSceneObject::ClassId();
 }
 
-int WaterRenderNode::Is(unsigned int id)
+int WaterTrailSceneObject::Is(unsigned int id)
 {
-	return id == static_cast<unsigned int>(WaterRenderNode::ClassId()) || SlSceneEntity::Is(id) != 0;
+	return id == static_cast<unsigned int>(WaterTrailSceneObject::ClassId()) || SlSceneEntity::Is(id) != 0;
 }
 
-SlSceneRef<WaterRenderNode> WaterRenderNode_Create()
+SlSceneRef<WaterTrailSceneObject> WaterTrailSceneObject_Create()
 {
-	return SlSceneRef<WaterRenderNode>(new (g_SlSceneAllocator.m_pAllocLow(sizeof(WaterRenderNode), 16)) WaterRenderNode());
+	return SlSceneRef<WaterTrailSceneObject>(new (g_SlSceneAllocator.m_pAllocLow(sizeof(WaterTrailSceneObject), 16)) WaterTrailSceneObject());
 }
 
-WaterRenderNode::WaterRenderNode()
+WaterTrailSceneObject::WaterTrailSceneObject()
 {
 	m_pTrail = 0;
 }
 
-void WaterRenderNode::GatherRenderables(SlRenderContext&, unsigned int flags, unsigned int pass, SlSceneSortList* list)
+void WaterTrailSceneObject::GatherRenderables(SlRenderContext&, unsigned int flags, unsigned int pass, SlSceneSortList* list)
 {
 	if ((m_passFlags & flags) != 0)
 	{
@@ -107,33 +107,33 @@ void WaterRenderNode::GatherRenderables(SlRenderContext&, unsigned int flags, un
 	}
 }
 
-void WaterRenderNode::Process(SlRenderContext& context, unsigned int, unsigned int pass, unsigned int)
+void WaterTrailSceneObject::Process(SlRenderContext& context, unsigned int, unsigned int pass, unsigned int)
 {
 	SlModelLibrary::SetWorldMatrix(context, m_matrix);
 	WaterTrail_Render(context, m_pTrail, pass);
 }
 
-int WaterSimulationNode::Id() const
+int Water13SceneObject::Id() const
 {
-	return WaterSimulationNode::ClassId();
+	return Water13SceneObject::ClassId();
 }
 
-int WaterSimulationNode::Is(unsigned int id)
+int Water13SceneObject::Is(unsigned int id)
 {
-	return id == static_cast<unsigned int>(WaterSimulationNode::ClassId()) || SlSceneEntity::Is(id) != 0;
+	return id == static_cast<unsigned int>(Water13SceneObject::ClassId()) || SlSceneEntity::Is(id) != 0;
 }
 
-WaterSimulationNode::WaterSimulationNode()
+Water13SceneObject::Water13SceneObject()
 {
 	m_passFlags = SlScenePass_Translucent;
 }
 
-WaterSimulationNode::~WaterSimulationNode()
+Water13SceneObject::~Water13SceneObject()
 {
 	m_renderable = SlResPtr<Water13Renderable>();
 }
 
-void WaterSimulationNode::GatherRenderables(SlRenderContext&, unsigned int flags, unsigned int pass, SlSceneSortList* list)
+void Water13SceneObject::GatherRenderables(SlRenderContext&, unsigned int flags, unsigned int pass, SlSceneSortList* list)
 {
 	if ((m_passFlags & flags) != 0)
 	{
@@ -157,7 +157,7 @@ void WaterSimulationNode::GatherRenderables(SlRenderContext&, unsigned int flags
 	}
 }
 
-void WaterSimulationNode::Process(SlRenderContext& context, unsigned int, unsigned int pass, unsigned int)
+void Water13SceneObject::Process(SlRenderContext& context, unsigned int, unsigned int pass, unsigned int)
 {
 	if (m_renderable.Get() != 0)
 	{
@@ -173,7 +173,7 @@ void WaterSimulationNode::Process(SlRenderContext& context, unsigned int, unsign
 	}
 }
 
-SlResPtr<Water13Renderable> WaterSimulationNode::GetRenderable() const
+SlResPtr<Water13Renderable> Water13SceneObject::GetRenderable() const
 {
 	return m_renderable;
 }

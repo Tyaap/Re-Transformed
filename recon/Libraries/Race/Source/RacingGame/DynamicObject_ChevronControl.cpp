@@ -9,7 +9,7 @@
 #include "Libraries/Race/Source/GameManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "SeCore/PcDx9/SeAppPlatform.h"
+#include "SeCore/PcDx9/SeApp_Platform.h"
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SeRender/Common/SeEntityManager.h"
 #include "SeSceneGraph/Common/SeFolder.h"
@@ -33,9 +33,9 @@ namespace
 	};
 }
 
-int g_DynamicObject_ChevronsByDistance;  // 0x00BDF240 (first dword of 0x38 bytes; InitChevronControl reads it too)
+int cDynamicChevrons;  // 0x00BDF240 (first dword of 0x38 bytes; InitChevronControl reads it too)
 
-unsigned int g_DefaultFolderHash = FnvHashString("DefaultFolder");  // 0x00BDF284
+unsigned int g_ui_DefaultFolder_01_Hash = FnvHashString("DefaultFolder");  // 0x00BDF284
 
 // (not in the tools, or when racing) the object's first child, a folder of
 // entity locators, is hidden and the chevron folders are made after it: with chevrons by
@@ -69,14 +69,14 @@ int DynamicObjectInstanceNode::InitChevronControl()
 	{
 		return 0;
 	}
-	SeDefinitionNode* const folderDefinition = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_DefaultFolderHash).Get();
+	SeDefinitionNode* const folderDefinition = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_ui_DefaultFolder_01_Hash).Get();
 	SePtr<SeInstanceTransformNode > folder1(folderDefinition->Instance("Folder1", this, 1));
 	folder.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	if (folder1.Get() == 0)
 	{
 		return 0;
 	}
-	if (g_DynamicObject_ChevronsByDistance != 0)
+	if (cDynamicChevrons != 0)
 	{
 		SePtr<SeInstanceTransformNode > folder2(folderDefinition->Instance("Folder2", this, 1));
 		SePtr<SeInstanceTransformNode > folder3(folderDefinition->Instance("Folder3", this, 1));
@@ -164,7 +164,7 @@ void DynamicObjectInstanceNode::UpdateChevronControl()
 	SePtr<SeGraphNode> farChevron(m_pFirstChild);
 	SePtr<SeGraphNode> nearChevron;
 	SePtr<SeGraphNode> closeChevron;
-	if (g_DynamicObject_ChevronsByDistance != 0 && farChevron.Get() != 0)
+	if (cDynamicChevrons != 0 && farChevron.Get() != 0)
 	{
 		farChevron.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 		farChevron = SePtr<SeGraphNode>(farChevron->m_pNextSibling);

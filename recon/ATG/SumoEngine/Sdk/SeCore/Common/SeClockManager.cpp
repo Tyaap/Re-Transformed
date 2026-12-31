@@ -7,6 +7,7 @@
 #include "SeTickRate.h"
 #include "SlParticle/Common/SlParticle_Platform.h"
 #include <math.h>
+#include "SlCore/PcDx9/SlClock.h"
 #include <stdlib.h>
 
 class SeMenu;
@@ -95,7 +96,7 @@ void SeClockManager::Pause()
 	m_paused = 1;
 }
 
-void SeClockManager::Resume()
+void SeClockManager::UnPause()
 {
 	m_paused = 0;
 	m_running = 1;
@@ -226,7 +227,7 @@ void SeClockManager::OnSynchronisedUpdateClock()
 	++m_updateTicks;
 	m_running = 0;
 	m_paused = 0;
-	++g_SlFrameCounter;
+	++SlClock::ms_uiLogicTicks;
 
 	float delta = m_timer.Tick();
 	m_measuredFrameTime = delta;

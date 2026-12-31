@@ -23,7 +23,7 @@ public:
 	int Id() const;  // 0x0060D700
 	int Is(unsigned int);  // 0x0060D730
 	void OnRefCount0();  // 0x0060D890
-	void ReleaseTargets();  // 0x0060DBD0
+	void ReleaseRenderTargetsForResize();  // 0x0060DBD0
 	void RenderGiLight(SlRenderContext&, SlSceneManager*);  // 0x0060DCE0
 	void RenderLights(SlRenderContext&, SlSceneManager*);  // 0x0060E9A0
 	void Process(SlRenderContext&, SlSceneManager*);  // 0x0060EA60

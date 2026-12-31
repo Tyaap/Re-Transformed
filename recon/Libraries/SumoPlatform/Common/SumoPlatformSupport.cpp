@@ -52,7 +52,7 @@ int AchievementSystem::IsStatsRequested()
 	return m_pPlatform->m_statsRequested;
 }
 
-void SumoPlatform::AddEventListener(void (*function)(int, void*, void*), void* user)
+void SumoPlatform::AddEventCallbackFunc(void (*function)(int, void*, void*), void* user)
 {
 	SumoPlatformListener listener;
 	listener.function = function;
@@ -89,7 +89,7 @@ void SumoUserManager::SetPresenceCallbackFunc(SumoPresence::CallbackFunc callbac
 }
 
 // the platform's name for the user: 2 without platform data, 3 while it is not valid, else 0
-int SumoUser::GetPlatformName(SlStringT<char>& name)
+int SumoUser::GetProfileName(SlStringT<char>& name)
 {
 	SumoUser_Platform* const impl = m_pImpl;
 	if (impl == 0)
@@ -151,7 +151,7 @@ SumoAchievement::SumoAchievement(int id, int achieved, const SlStringT<char>& na
 }
 
 // the Steam achievements object made and the user's stats asked for
-void AchievementSystem::Create()
+void AchievementSystem::Init()
 {
 	AchievementSystem_Platform* const platform = new AchievementSystem_Platform();
 	m_pPlatform = platform;
@@ -195,7 +195,7 @@ int AchievementSystem_Platform::FreeData()
 }
 
 //  Steam takes the name, the id in decimal; the platform thread stores the stats
-void AchievementSystem_Platform::Issue(SumoUser* user, SumoAchievement* achievement)
+void AchievementSystem_Platform::IssueAchievement(SumoUser* user, SumoAchievement* achievement)
 {
 	if (user->m_pImpl->m_isMaster && achievement->m_achieved == 0 && SteamUserStats() != 0)
 	{

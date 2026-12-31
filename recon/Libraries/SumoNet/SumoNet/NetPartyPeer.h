@@ -30,13 +30,13 @@ public:
 	void SendPing();  // 0x00489CC0
 	void SendPacket(unsigned int type, const SumoNet::NetOutPacket& packet)
 	{
-		if (m_active != kStatus_None || type == 1 || type == 2 || type == 3)
+		if (m_status != kStatus_None || type == 1 || type == 2 || type == 3)
 		{
 			m_outPacket.AddPacket(type, packet);
 		}
 	}
 	void ReadPeerData(SumoNet::NetInPacket& packet);  // 0x00489E40
-	// Guessed: the names. GetStatus / SetStatus (m_active): not joined, joined, in the party, gone.
+	// Guessed: the names. GetStatus / SetStatus (m_status): not joined, joined, in the party, gone.
 	enum
 	{
 		kStatus_None = 0,
@@ -70,7 +70,7 @@ public:
 	unsigned int m_heartBeatTime; // +0x4FC
 	bool m_visible; // +0x500
 	unsigned int m_lastPingTime; // +0x504
-	int m_active; // +0x508
+	int m_status; // +0x508
 	unsigned int m_numPlayers; // +0x50C
 	SumoNet::NetPartyPlayer m_players[4]; // +0x510
 };

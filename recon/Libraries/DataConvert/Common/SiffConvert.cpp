@@ -128,7 +128,7 @@ bool DataConvert::ConvertSumoTool(const char* data, unsigned int size, const cha
 			ChunkConverter converter(chunkData, chunk.m_dataSize, list.empty() ? 0 : &list[0], static_cast<unsigned int>(list.size()));
 			try
 			{
-				const Layout* const layout = FindSumoToolLayout(chunk.m_id);
+				const SetupPointerTable* const layout = FindSumoToolLayout(chunk.m_id);
 				if (layout != 0)
 				{
 					converter.Convert(*layout);

@@ -79,7 +79,7 @@ int SeInstanceParticleEmitterNode::OnCreatedObjectFromFile()
 	SlInstanceParticleSystem* library;
 	if (m_pSystemNode != 0 && (library = static_cast<SeInstanceParticleSystemNode*>(m_pSystemNode.Get())->m_pSystem) != 0)
 	{
-		SlInstanceParticleEmitter* const emitter = definition->m_pEmitter->CreateInstance(library);
+		SlInstanceParticleEmitter* const emitter = definition->m_pEmitter->Instance(library);
 		m_pEmitter = emitter;
 		return 1;
 	}

@@ -119,7 +119,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\GenHashTable_SceneManagerHashes.h" />
-    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlModelWorkInstance.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlModelInstanceData.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlResPtr.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSamplerState.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneAllocator.h" />
@@ -137,7 +137,7 @@
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneLight.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManager.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManagerMaterials.h" />
-    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManagerSettings.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManagerInitParams.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneModel.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePassThroughTask.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePostObject.h" />

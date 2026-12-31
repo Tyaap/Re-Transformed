@@ -84,6 +84,7 @@ namespace Siff
 				TurnType m_driftSide; // +0x4C drift markers (type 6): the side the AI drifts to (0 = from the track)
 			};
 			char m_name[16]; // +0x50 (a named grid marker's grid name)
+			static char ms_szSeachText[16];  // 0x00E9A304
 		};
 	}
 }

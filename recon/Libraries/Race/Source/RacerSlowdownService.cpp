@@ -24,7 +24,7 @@
 class Message;
 
 RacerSlowdownSetup RacerSlowdownService::defaultSetup;  // 0x00C4BEF0  RacerSlowdownService::defaultSetup
-extern const char* const g_RacerSlowdownSetup_severityNames[3] = { "Light", "Medium", "Heavy" }; // 0x00A23BC4  "Light", "Medium", "Heavy"
+const char* const SlowdownSeverityNames[3] = { "Light", "Medium", "Heavy" }; // 0x00A23BC4  "Light", "Medium", "Heavy"
 
 RacerSlowdownProfile::Params::Params()
 {
@@ -384,7 +384,7 @@ void RacerSlowdownSetup::Serialise(SlXMLAttribute* parent, unsigned int flags)
 	}
 	for (int i = 2; i >= 0; --i)
 	{
-		name.Sprintf("%s_%d", g_RacerSlowdownSetup_severityNames[i], i);
+		name.Sprintf("%s_%d", SlowdownSeverityNames[i], i);
 		SlXMLAttribute* const child = SlXML::AccessAttribute(profiles, name.AsChar(), flags, 1);
 		if (child != 0)
 		{
@@ -394,7 +394,7 @@ void RacerSlowdownSetup::Serialise(SlXMLAttribute* parent, unsigned int flags)
 	SlXMLAttribute* const surfaces = SlXML::AccessAttribute(parent, "SurfaceSlowDown", flags, 1);
 	for (int i = 2; i >= 0; --i)
 	{
-		name.Sprintf("%s_%d", g_RacerSlowdownSetup_severityNames[i], i);
+		name.Sprintf("%s_%d", SlowdownSeverityNames[i], i);
 		SlXMLAttribute* const child = SlXML::AccessAttribute(surfaces, name.AsChar(), flags, 1);
 		if (child != 0)
 		{

@@ -40,9 +40,9 @@ extern unsigned int g_SlDisplay_LowLatency;
 
 // SlDisplay::Present's data (SlDisplay_Platform_Present): the window IDirect3DDevice9::Present
 // draws to and whether the back buffer flips (no data: the device's own window, flipped)
-struct SlDisplayPresentParams
+struct SlPresentParams
 {
-	explicit SlDisplayPresentParams(void* hDestWindow) : m_hDestWindow(hDestWindow), m_flip(1) {}
+	explicit SlPresentParams(void* hDestWindow) : m_hDestWindow(hDestWindow), m_flip(1) {}
 
 	void* m_hDestWindow; // +0x00
 	int m_flip; // +0x04

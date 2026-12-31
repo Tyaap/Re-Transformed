@@ -145,7 +145,7 @@ bool SaveGameFileSystem::Command_CheckSaveFileExists()
 }
 
 // The save file removed from the Steam cloud; the device closes and the outcome is shown as a message for 180.
-void SaveGameFileSystem::DeleteSaveFile()
+void SaveGameFileSystem::SaveGame_DeleteData()
 {
 	// not in the original: a test run (SartTestHooks.h) never touches the player's save in the Steam cloud
 	const bool deleted = SartTestHooks::SaveFile() != 0 ? remove(SartTestHooks::SaveFile()) == 0 :

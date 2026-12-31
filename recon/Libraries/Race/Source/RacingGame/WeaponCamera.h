@@ -80,12 +80,10 @@ public:
 	void Disable();  // 0x00686330
 	SePtr<SeDefinitionMaterialNode> GetMaterial() const;  // 0x00685EC0
 	void EnsureWindowIsDisabled();  // 0x00685B50
-	static void NotifyWeaponDestroyed(WeaponObject* weapon);  // 0x00686160
-	static void NotifyWeaponLaunched(WeaponObject* weapon);  // 0x00686180
 	static SePtr<SeWindowNode> ms_pDRCWindow;  // 0x00BC79B4
 	static SE_RTTI m_SE_RTTI;  // 0x00EA70B8
 
-	void TrackRacer(Racer*);  // 0x00685590
+	void ForceTrackRacer(Racer*);  // 0x00685590
 	int GetRealWeaponType(const WeaponObject*);  // 0x00685640
 	SlSimdMath::SlMatrix4 GetWeaponTrackMatrix(WeaponObject*);  // 0x00685710
 	void EnsureWindowIsEnabled();  // 0x00685800
@@ -121,4 +119,6 @@ public:
 	unsigned char m_callbacksInstalled; // +0x1C8
 	bool m_weaponSoundPlaying; // +0x1C9
 	int m_weaponSoundType; // +0x1CC
+	static char alreadyExists;  // 0x00BC796C
+	static WeaponCamera::CameraOffset ms_offsets[3];  // 0x00B650CC
 };

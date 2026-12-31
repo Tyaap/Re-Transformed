@@ -34,7 +34,7 @@ public:
 	};
 
 	// Guessed: the names. The round of the match, in m_options.m_roundState (Get / SetRoundState); Voting the track vote count down.
-	enum RoundState { RoundState_Idle = 0, RoundState_Starting = 1, RoundState_Voting = 2, RoundState_Started = 3 };
+	enum RoundStateType { RoundState_Idle = 0, RoundState_Starting = 1, RoundState_Voting = 2, RoundState_Started = 3 };
 	virtual void Write(SumoNet::NetOutPacket&) const override; // 0x00470430
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x00470730
 	virtual void WriteProperty(unsigned int, SumoNet::NetOutPacket&) const override; // 0x00470A10

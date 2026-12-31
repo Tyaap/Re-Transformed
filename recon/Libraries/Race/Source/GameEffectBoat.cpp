@@ -79,9 +79,9 @@ void GameEffectBoat::Update(float dt)
 		{
 			// not in the original: the trail emits at every tick (with the world's effects): an emit moves the
 			// cross-section under way with the hull and leaves a new one once it has strayed far enough (by distance,
-			// turn and fade: WaterTrail::OnEmit), so the rows keep their spacing; the water's time moves on at each
+			// turn and fade: WaterTrail::OnUpdateBoatTrail), so the rows keep their spacing; the water's time moves on at each
 			// physics step (WaterManager::OnPreIntergrate), the head carried between emits by the frame's offset
-			// (WaterTrail_Fill)
+			// (WaterTrail_BuildMesh)
 			if (m_pWaterTrail != 0)
 			{
 				m_pWaterTrail->Update(boat, dt);
@@ -203,7 +203,7 @@ void GameEffectBoat::ToggleBoatEffects(unsigned int on)
 		if (trail != 0)
 		{
 			trail->m_emitting = false;
-			QueueClassWaterTask(WaterManager::ms_pSE_RTTI_SINGLETON, trail, &WaterTrail::EndSegment);
+			QueueClassWaterTask(WaterManager::ms_pSE_RTTI_SINGLETON, trail, &WaterTrail::OnHide);
 		}
 		if (m_pRipples[0] != 0)
 		{
@@ -320,15 +320,15 @@ void GameEffectBoat::Init(Racer* racer)
 	{
 		return;
 	}
-	m_sprayNodes[0] = SePtr<SeInstanceTransformNode >(boat->FindChildWithTag("Spray_02"));
-	m_sprayNodes[1] = SePtr<SeInstanceTransformNode >(boat->FindChildWithTag("Spray_01"));
+	m_sprayNodes[0] = SePtr<SeInstanceTransformNode >(boat->FindFirstDecendantByTag("Spray_02"));
+	m_sprayNodes[1] = SePtr<SeInstanceTransformNode >(boat->FindFirstDecendantByTag("Spray_01"));
 
 	if (m_pSpray == 0)
 	{
 		m_pSpray = new (16) GameEffectBoatWaterJet();
 		m_pSpray->OnInstance(boat, "EmDefVParticleSystem_Spray02", 0, 1);
-		m_pSpray->SetNode(0, m_sprayNodes[0].Get());
-		m_pSpray->SetNode(1, m_sprayNodes[1].Get());
+		m_pSpray->SetAttachEmitter(0, m_sprayNodes[0].Get());
+		m_pSpray->SetAttachEmitter(1, m_sprayNodes[1].Get());
 		m_pSpray->m_pRacer = m_pRacer;
 		m_pSpray->m_boostMinimum = kJetBoostMinimum;
 		m_pSpray->m_boostMask = kBoostMask;
@@ -337,10 +337,10 @@ void GameEffectBoat::Init(Racer* racer)
 	}
 	if (m_pExhaust == 0)
 	{
-		const SePtr<SeInstanceTransformNode > exhaust(static_cast<SeInstanceTransformNode*>(boat->FindChildWithTag("Exhaust_01").Get()));
+		const SePtr<SeInstanceTransformNode > exhaust(static_cast<SeInstanceTransformNode*>(boat->FindFirstDecendantByTag("Exhaust_01").Get()));
 		m_pExhaust = new (16) GameEffectBoatWaterJet();
 		m_pExhaust->OnInstance(boat, "EmDefParticleSystem_BoatExhaust01", 0, 1);
-		m_pExhaust->SetNode(0, exhaust.Get());
+		m_pExhaust->SetAttachEmitter(0, exhaust.Get());
 		m_pExhaust->m_pRacer = m_pRacer;
 		m_pExhaust->Stop();
 		RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(m_pExhaust);

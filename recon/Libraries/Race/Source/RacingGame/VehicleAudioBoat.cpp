@@ -69,8 +69,8 @@ float g_VehicleAudioBoat_HardCollision = 8.9f;  // 0x00BA5F30
 // speed ratio (the full speed parameter under water) go to parameters 4 and 6. Coming out of a jump (in-air state 3)
 // sets the jump strength switch by the speed ratio and the jump surface's material, then plays event 0x16.
 
-SlStringT<char> g_SetLPFUnderwaterOnName("Set_LPF_Underwater_On");  // 0x00C5383C
-SlStringT<char> g_SetLPFUnderwaterOffName("Set_LPF_Underwater_Off");  // 0x00C5385C
+SlStringT<char> sUnderWaterEffectStart("Set_LPF_Underwater_On");  // 0x00C5383C
+SlStringT<char> sUnderWaterEffectStop("Set_LPF_Underwater_Off");  // 0x00C5385C
 // three character names (not read by this file; the name is a guess)
 unsigned int g_CharacterHashes[3] =
 {
@@ -159,7 +159,7 @@ void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 		if (underwater != m_underwater)
 		{
 			const unsigned int output = static_cast<unsigned int>(audio->Get2DOutputIndexFromRacer(racer, kSoundCategory_Underwater));
-			const char* const name = underwater != 0 ? g_SetLPFUnderwaterOnName.AsChar() : g_SetLPFUnderwaterOffName.AsChar();
+			const char* const name = underwater != 0 ? sUnderWaterEffectStart.AsChar() : sUnderWaterEffectStop.AsChar();
 			SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(name, 0, output);
 			m_underwater = underwater;
 		}

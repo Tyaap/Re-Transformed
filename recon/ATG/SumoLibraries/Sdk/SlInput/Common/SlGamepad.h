@@ -28,7 +28,7 @@ public:
 		return m_pPadChannels[GetCleanedFocusChannelRead(channel)].m_analogs[index];
 	}
 	~SlGamepad();  // 0x00611DF0
-	void UpdateState(unsigned int, const float*);  // 0x00611E30
+	void SetState(unsigned int, const float*);  // 0x00611E30
 	void ResetState(unsigned int);  // 0x00612340
 	void SetFocusChannel(unsigned int);  // 0x006123C0
 	void ResetStates();  // 0x006124F0

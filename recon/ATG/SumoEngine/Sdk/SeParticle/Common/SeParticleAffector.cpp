@@ -133,7 +133,7 @@ void SeInstanceParticleAffectorNode::OnRemovedFromGraph()
 	SeGraphNode::OnRemovedFromGraph();
 	if (m_pAffector != 0)
 	{
-		m_pAffector->SlInstanceParticleAffector::Shutdown();
+		m_pAffector->SlInstanceParticleAffector::RemoveFromOwnerSystem();
 	}
 }
 
@@ -281,7 +281,7 @@ void SeInstanceParticleAffectorNode::SetParent(const SePtr<SeGraphNode>& parent)
 	}
 	if (m_pAffector != 0)
 	{
-		m_pAffector->SlInstanceParticleAffector::Shutdown();
+		m_pAffector->SlInstanceParticleAffector::RemoveFromOwnerSystem();
 	}
 	if (parent.Get() != 0)
 	{

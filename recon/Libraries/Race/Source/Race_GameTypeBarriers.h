@@ -55,7 +55,7 @@ public:
 	void CheckBarrierHitByWeapon(TriggerPhantomInstanceNode*);  // 0x007A9DA0
 	void ResetScores();  // 0x007A9E10
 	void Adjustdifficulty();  // 0x007A9F10
-	void* AllocBarrier();  // 0x007A9F90
+	void* FindFreeBarrierObject();  // 0x007A9F90
 	bool CreateBarrierObjects();  // 0x007AA310
 	void ReleaseBarrier(int);  // 0x007AA500
 	void BarrierCollision(int, int);  // 0x007AA710

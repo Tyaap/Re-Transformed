@@ -1,7 +1,7 @@
 #pragma once
 #include "SeCore/Common/SePtr.h"
 #include "CurrentKeyFrameState.h"
-#include "JumboMapWeaponIcon.h"
+#include "sWeapon.h"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SecondaryScreenManager.h"
@@ -34,7 +34,7 @@ public:
 	virtual void OnAddedToGraph() override; // 0x006A5A80
 
 	void SetMapRect(float, float, float, float);  // 0x006676A0
-	void UpdateMarkerEffect(int index, Racer* racer, CurrentKeyFrameState* state);  // 0x006A42B0
+	void DoWeaponEffect(int index, Racer* racer, CurrentKeyFrameState* state);  // 0x006A42B0
 	virtual void OnTouch(unsigned int object, float x, float y, int touchEvent) override;
 	void SetViewMatrix(const SlSimdMath::SlMatrix4& matrix);  // 0x00667660
 	static SE_RTTI m_SE_RTTI;  // 0x00EB2538
@@ -80,5 +80,5 @@ public:
 	int m_rearViewWindow; // +0x108
 	int m_teleport; // +0x10C
 	int m_selectedMarker; // +0x110
-	JumboMapWeaponIcon m_weaponIcons[22]; // +0x120
+	sWeapon m_weaponIcons[22]; // +0x120
 };

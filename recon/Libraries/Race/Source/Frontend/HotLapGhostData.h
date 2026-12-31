@@ -1,5 +1,5 @@
 #pragma once
-// The hot lap globals cTimeAttackSelect fills before a time attack race and Race_GameTypeHotLap reads, g_HotLapSpectre
+// The hot lap globals cTimeAttackSelect fills before a time attack race and Race_GameTypeHotLap reads, g_online_spectre_data
 // and g_online_friend_times (the ghost data is a copy of the leaderboard attachment; the name is the gamer tag).
 // Guessed: the record and member names.
 

@@ -10,9 +10,9 @@ class World;
 class CarManager
 {
 public:
-	Racer* AddCar(RacerInfo*, const ResourceName*);  // 0x0075DA20
-	Racer* AddPlayerCar(RacerInfo*, const ResourceName*);  // 0x0075D610
-	void RemoveCar(Racer*);  // 0x0075D120
+	Racer* CreateCar(RacerInfo*, const ResourceName*);  // 0x0075DA20
+	Racer* CreateNonRacerCar(RacerInfo*, const ResourceName*);  // 0x0075D610
+	void DestroyCar(Racer*);  // 0x0075D120
 	CarManager(World* world);  // 0x0075D060
 	~CarManager();  // 0x0075D410
 	void PreUpdate(float);  // 0x0075D430
@@ -21,7 +21,7 @@ public:
 	void SynchronisedUpdate();  // 0x0075D4C0
 	void OnPreIntegrate(float);  // 0x0075D4E0
 	void OnPostIntegrate(float);  // 0x0075D510
-	void StopGame();  // 0x0075D540
+	void OnStopGame();  // 0x0075D540
 
 	Racer* m_pCars[100]; // +0x0
 	World* m_pWorld; // +0x190

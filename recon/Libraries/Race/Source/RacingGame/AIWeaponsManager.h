@@ -36,14 +36,14 @@ public:
 	virtual void OnMsg(Message* message) override;
 
 	WeaponBehaviourBase();  // 0x00819D30
-	int IsUnderCancellableAttack();  // 0x00819E00
-	void UpdateIgnoredRacers(int);  // 0x00819E90
+	int UpdateBlockWeapon();  // 0x00819E00
+	void UpdateExcludedPlayers(int);  // 0x00819E90
 	int GetNumRacersNearMe(float, float);  // 0x00819F90
 	int GetNumRacersNearMeTrackSpace(float, float);  // 0x0081A0C0
 	int ForceFireWeapon();  // 0x0081A270
-	int ConfirmFire();  // 0x0081A2A0
+	int UseWeaponDefensively();  // 0x0081A2A0
 	int CheckAngleToTarget(float, Racer*);  // 0x0081A2C0
-	void CanFireWeapon(float);  // 0x0081A760
+	void ConsiderDefensiveUse(float);  // 0x0081A760
 	Racer* GetBestTarget(ProjectileAimingSetup*, ProjectileAimingSetup*, float&, unsigned int&, unsigned int);  // 0x0081A800
 
 	float m_heldTime; // +0x24

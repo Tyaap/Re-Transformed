@@ -18,7 +18,7 @@
 #include "SeCore/Common/SeCreateNode.h"
 #include <xmmintrin.h>
 
-void SeParticleCloner::Clear()
+void SeParticleCloner::Flush()
 {
 	for (SeParticleClonerMap::iterator it = m_map.begin(); it != m_map.end(); ++it)
 	{
@@ -54,9 +54,9 @@ bool SeParticleCloner::Instance(unsigned int hash, SePtr<SeInstanceTransformNode
 			root = SePtr<SeGraphNode>(root->GetParent().Get());
 		}
 		static const __m128 hidden = { 0.0f, 20000.0f, 0.0f, 1.0f };
-		const __m128 row0 = SlSimdMath::SlVec(g_SlMatrix4_Identity.row[0]).m;
-		const __m128 row1 = SlSimdMath::SlVec(g_SlMatrix4_Identity.row[1]).m;
-		const __m128 row2 = SlSimdMath::SlVec(g_SlMatrix4_Identity.row[2]).m;
+		const __m128 row0 = SlSimdMath::SlVec(sSlMatrix4Identity.row[0]).m;
+		const __m128 row1 = SlSimdMath::SlVec(sSlMatrix4Identity.row[1]).m;
+		const __m128 row2 = SlSimdMath::SlVec(sSlMatrix4Identity.row[2]).m;
 		SeInstanceParticleSystemNode* const node = static_cast<SeInstanceParticleSystemNode*>(instance.Get());
 		node->SignalDirty();
 		node->m_bLocalChanged = 1;
@@ -109,5 +109,5 @@ bool SeParticleCloner::Instance(unsigned int hash, SePtr<SeInstanceTransformNode
 
 SeParticleCloner::~SeParticleCloner()
 {
-	Clear();
+	Flush();
 }

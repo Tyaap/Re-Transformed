@@ -36,7 +36,7 @@ public:
 	};
 	// Guessed: the names. Host / Join flags (kFlag_Party is passed but read by neither).
 	enum { kFlag_Lan = 0x1, kFlag_Invited = 0x2, kFlag_PresenceOption = 0x4, kFlag_Party = 0x8 };
-	void WriteLobbyData(SumoNet::NetOutPacket&);  // 0x00474520
+	void WriteQosPacket(SumoNet::NetOutPacket&);  // 0x00474520
 	void InitChannel(SumoNet::NetPacketManager::DeliveryType, int, bool, bool);  // 0x004733E0
 	void UnregisterCallback(SumoNet::NetPacketManager::DeliveryType, int);  // 0x00473420
 	bool IsChannelInitialised(SumoNet::NetPacketManager::DeliveryType, int, bool, bool) const;  // 0x00473550
@@ -105,7 +105,7 @@ public:
 	void EndRound();  // 0x00474450
 	void OnHostChanged(SumoNet::NetMatchPeer*, bool);  // 0x00472350
 	bool HasRoundStarted() const;  // 0x004744E0
-	void InitRankings();  // 0x004745F0
+	void StartRankingsCheck();  // 0x004745F0
 	static void PacketManagerSend(const SumoNet::NetOutPacket&, void*, void*);  // 0x00474620
 	SumoNet::NetNotifications* GetNotifications();  // 0x00474690
 	static void PeerJoinSyncCB(void*);  // 0x004746A0
@@ -126,7 +126,7 @@ public:
 	bool host_got_packet(SumoNet::NetPacket::Type, SumoNet::NetInPacket&, SumoNet::NetMatchPeer*);  // 0x0047FAD0
 	bool AreRankedPlayersReady();  // 0x00482050
 	bool IsInitialised() const;  // 0x00484480
-	int GetErrorCode() const;  // 0x00609E30
+	int GetError() const;  // 0x00609E30
 
 	StateType m_state; // +0x0
 	int m_errorCode; // +0x4

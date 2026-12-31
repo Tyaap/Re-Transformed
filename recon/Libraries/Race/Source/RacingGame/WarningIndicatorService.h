@@ -20,7 +20,7 @@ public:
 
 	void Reset();  // 0x008977A0
 	HUD::WarningIndicatorParams* GetFreeMarker(WeaponObject*, Racer*);  // 0x00897860
-	void SetBlockingWarning(int, const SlSimdMath::SlVector4&);  // 0x00897910
+	void SetMonkeyBallWarning(int, const SlSimdMath::SlVector4&);  // 0x00897910
 	void SetShinobiWarning(unsigned int, unsigned int, const SlSimdMath::SlVector4&);  // 0x00897940
 	WarningIndicatorService();  // 0x00897BF0
 	void UpdateBlockingTutorial();  // 0x00897CA0

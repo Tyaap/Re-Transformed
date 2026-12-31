@@ -7,7 +7,7 @@
 
 namespace SlSimdMath { class SlVector4; }
 
-struct MiniMapMarker
+struct MapMarker
 {
 	int m_active; // +0x00
 	char _pad04[0xC];

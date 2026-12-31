@@ -51,11 +51,11 @@ public:
 	static void Reset();  // 0x00703250
 	static bool IsNetworkAvailableForAll(bool);  // 0x00703290
 	static bool IsNetworkAvailableForMaster(bool);  // 0x007032E0
-	static bool RemoveMember(unsigned int);  // 0x00703300
-	static void UpdateMemberName(unsigned int);  // 0x00703350
+	static bool DisableMember(unsigned int);  // 0x00703300
+	static void PopulateMemberName(unsigned int);  // 0x00703350
 	static char* GetMemberName(unsigned int);  // 0x00703520
 	static void UpdateMemberPadType(unsigned int);  // 0x00703560
-	static bool AddMember(unsigned int);  // 0x00703A10
+	static bool EnableMember(unsigned int);  // 0x00703A10
 	static void Initialise(unsigned int, unsigned int);  // 0x00703A90
 	static void Shutdown();  // 0x00703BB0
 };

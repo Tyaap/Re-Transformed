@@ -150,6 +150,7 @@ public:
 	virtual void Trigger();  // 0x0061BB00
 	virtual void ResetVars();  // 0x0061BB20
 	void AddToSystem(SlInstanceParticleSystem* system);  // 0x00529650
+	void RemoveFromOwnerSystem();  // 0x0061BB30 folded with Shutdown on PC
 
 	SlSimdMath::SlMatrix4 m_transform; // +0x10
 	SeWeakPtr<SlDefinitionParticleAffector> m_pDefinition; // +0x50 (8 bytes)

@@ -48,7 +48,7 @@ void RacerCollisionResponseCar::Reset()
 {
 	RacerCollisionResponseBase::Reset();
 	m_vehicleVehicle.Reset();
-	m_slideWall.ResetAll();
+	m_slideWall.Reset();
 	m_timeSinceWallHit = kNever;
 	m_justLanded = 0;
 	m_runningTime = 0.0f;

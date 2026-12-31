@@ -74,6 +74,8 @@ public:
 	unsigned int m_maxRow; // +0xAC
 	float m_idleTime; // +0xB0
 	char m_secondStage; // +0xB4
+	static unsigned int m_UnlockedEvent;  // 0x00C4E610
+	static c3dManager::ObjectAnimation m_UpgradeAnimation;  // 0x00C4E658
 };
 
 void cWorldTourSelectEvent_ForgetAnimations();  // not in the original

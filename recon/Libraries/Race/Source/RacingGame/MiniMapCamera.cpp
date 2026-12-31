@@ -38,7 +38,7 @@ namespace MiniMap
 		const float halfWidth = top * aspect;
 		float right = halfWidth;
 		float left = -halfWidth;
-		if (g_GameConfig.m_mirrored != 0)
+		if (GameManager::m_GameConfig.m_mirrored != 0)
 		{
 			right = -halfWidth;
 			left = halfWidth;
@@ -56,7 +56,7 @@ namespace MiniMap
 		float farPlane)
 	{
 		using namespace SlSimdMath;
-		if (g_GameConfig.m_mirrored != 0)
+		if (GameManager::m_GameConfig.m_mirrored != 0)
 		{
 			const float swap = left;
 			left = right;
@@ -72,7 +72,7 @@ namespace MiniMap
 	}
 
 	// a right-handed look-at view matrix
-	void LookAtMatrix(SlSimdMath::SlMatrix4& out, const SlSimdMath::SlVector4& eye, const SlSimdMath::SlVector4& target,
+	void ViewMatrix(SlSimdMath::SlMatrix4& out, const SlSimdMath::SlVector4& eye, const SlSimdMath::SlVector4& target,
 		const SlSimdMath::SlVector4& up)
 	{
 		using namespace SlSimdMath;
@@ -130,9 +130,9 @@ namespace MiniMap
 		if (m_pSetup->m_orthographic != 0)
 		{
 			float halfSize = m_pSetup->m_orthoSize;
-			if (g_GameConfig.m_pTrack != 0)
+			if (GameManager::m_GameConfig.m_pTrack != 0)
 			{
-				halfSize -= g_GameConfig.m_pTrack->m_miniMapZoom;
+				halfSize -= GameManager::m_GameConfig.m_pTrack->m_miniMapZoom;
 			}
 			OrthographicMatrix(m_projection, -halfSize, halfSize, -halfSize, halfSize,
 				m_pSetup->m_nearPlane, m_pSetup->m_farPlane);
@@ -167,8 +167,8 @@ namespace MiniMap
 	MiniMapCamera::MiniMapCamera() : ::SlCameraBase("MiniMapCamera")
 	{
 		m_pRacer = 0;
-		m_view = g_SlMatrix4_Identity;
-		m_projection = g_SlMatrix4_Identity;
+		m_view = sSlMatrix4Identity;
+		m_projection = sSlMatrix4Identity;
 		m_pSetup = 0;
 		SlSimdMath::SlVec(SlSimdMath::cZAxis).Store(m_up);
 		m_subjects[0] = 0;
@@ -177,7 +177,7 @@ namespace MiniMap
 	}
 
 	// the axis along which the track is longer (x wins only if it is strictly longer than z)
-	void MiniMapCamera::GetLongestMapAxis(SlSimdMath::SlVector4& axis) const
+	void MiniMapCamera::GetCameraUp(SlSimdMath::SlVector4& axis) const
 	{
 		using namespace SlSimdMath;
 		const SePtr<MiniMap::InstanceNode> node = RaceHandler::m_pWorld->m_pMiniMapManager->GetInstanceNode();
@@ -197,7 +197,7 @@ namespace MiniMap
 
 	// The racer to follow: a subject for each of its vehicles, the game type's camera in a game mode that has one (or
 	// the HUD's), and the subject of the vehicle it is in.
-	void MiniMapCamera::SetRacer(Racer* racer)
+	void MiniMapCamera::Create(Racer* racer)
 	{
 		m_pRacer = racer;
 		void* const carMemory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCameraCarSubject), 16);
@@ -236,7 +236,7 @@ namespace MiniMap
 		float offsetX = 0.0f;
 		float offsetY = 0.0f;
 		float offsetZ = 0.0f;
-		const TrackInfo* const track = g_GameConfig.m_pTrack;
+		const TrackInfo* const track = GameManager::m_GameConfig.m_pTrack;
 		if (track != 0)
 		{
 			offsetX = track->m_miniMapRoll;
@@ -250,7 +250,7 @@ namespace MiniMap
 			offsetZ = setup->m_positionZ + offsetZ;
 			SlVec(offsetX, offsetY, offsetZ, 1.0f).Store(&m_info.m_position.X());
 			SlVec(setup->m_targetX, setup->m_targetY, setup->m_targetZ, 1.0f).Store(&m_info.m_lookAt.X());
-			GetLongestMapAxis(m_info.m_up);
+			GetCameraUp(m_info.m_up);
 			SetW(SlVec(m_info.m_position), SlVec(cOne)).Store(&m_info.m_position.X());
 			SetW(SlVec(m_info.m_lookAt), SlVec(cOne)).Store(&m_info.m_lookAt.X());
 		}
@@ -280,7 +280,7 @@ namespace MiniMap
 			}
 			else
 			{
-				GetLongestMapAxis(m_info.m_up);
+				GetCameraUp(m_info.m_up);
 			}
 			SlVec(target).Store(&m_info.m_lookAt.X());
 			SlVec(eye).Store(&m_info.m_position.X());
@@ -308,6 +308,6 @@ namespace MiniMap
 			target.Store(&m_info.m_lookAt.X());
 			eye.Store(&m_info.m_position.X());
 		}
-		LookAtMatrix(m_view, m_info.m_position, m_info.m_lookAt, m_info.m_up);
+		ViewMatrix(m_view, m_info.m_position, m_info.m_lookAt, m_info.m_up);
 	}
 }

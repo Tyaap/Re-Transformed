@@ -117,7 +117,7 @@ All need a hostile peer. Files are in `recon/Libraries/SumoNet/SumoNet/` unless 
 | 3.4 | `SumoNetMatchSetupState.cpp:157-172` `ReadProperty` | E M O | 4-bit slot (0 to 15) and 1-bit local user index `m_playerIds[10][1]` and `m_characters[10][1]`. | Run |
 | 3.5 | `recon/Libraries/Race/Source/NetworkLogFileEvent.cpp:35` `RaceNetDebugPrintf` | E M O | `vsprintf` into `text[1024]`: a long remote string, such as a lobby name, overruns the stack. The stack check then ends the game (seen in the original's and `enhanced`'s code). | Run |
 | 3.6 | the same, `:36` | E M O | The finished text is passed on as a format string, so `%s` in a remote string is acted on. | Run |
-| 3.7 | `SumoNetMatchPeer.cpp:736` `ReadPeerData`, then `SetupPlayers` (`:418`) | E M O | 3-bit player count (up to 7) into `m_players[4]`. `ReadJoinFlags` (`:271`) takes the count the same way. | Read |
+| 3.7 | `SumoNetMatchPeer.cpp:736` `ReadPeerData`, then `ReadPlayers` (`:418`) | E M O | 3-bit player count (up to 7) into `m_players[4]`. `ReadJoinFlags` (`:271`) takes the count the same way. | Read |
 | 3.8 | `recon/Libraries/Race/Source/RacingGame/RaceHandler.cpp:1219-1221` `OnNetMessage_RacerFinished` | E M O | `m_FinalPositions[m_iNumFinishers]` (10 entries) is written and the count raised with no limit, so repeated messages run past it. | Read |
 | 3.9 | `recon/Libraries/Race/Source/NetCollisionManager.cpp:469`, `:480` `OnNetMessage_BeginWeaponPodAttract`, `EndWeaponPodAttract` | E M O | Casts any object's listener to a pod listener without testing `m_type`, then calls through it. | Read |
 | 3.10 | `recon/Libraries/Race/Source/WeaponManager.cpp:372`, `:422`, `:468`, `:885` | E M O | The detonate, change line, change target and evade messages cast any listener to a weapon's without testing its type. | Read |
@@ -179,7 +179,7 @@ All Read. Timing decides whether any of them shows.
 
 | Data | In | One thread | The other | Result |
 |---|---|---|---|---|
-| `EntityVisibilityManager::m_infos` | E M O | Render: `AddEntityTask` adds and deletes (`EntityVisibilityManager.cpp:87`) | Main: `OnMainThreadUpdate` walks it (`:451`) | Use of a deleted record or a moved array |
+| `EntityVisibilityManager::m_infos` | E M O | Render: `OnAddedEntity_Task` adds and deletes (`EntityVisibilityManager.cpp:87`) | Main: `OnMainThreadUpdate` walks it (`:451`) | Use of a deleted record or a moved array |
 | `SeInstanceLensFlareNode::m_pFlareData` (a map) | E M O | Render: `CreateTask_Task`, `RemoveWindow_Task` (`SeLensFlareNode.cpp:1168`) | Main: `find` in `OnRender` (`:1349`) | Search of a map being changed |
 | `SeAudio_WwiseManager::m_banks` | E M O | Wwise: `RemoveBank` from the bank callback (`SeAudio_Wwise_SoundBank_Node.cpp:48`) | Main: adds, removes, walks | Lost or repeated entry |
 | `SeAudio_WwiseManager::m_musicObjects` | E M O | Wwise: `OnCallBack` walks it (`SeAudio_WwiseManager.cpp:785`) | Main: `RemoveMusicObject`, then `delete` (`GameAudioManager.cpp:2270-2271`) | Call on a deleted object or a null entry |
@@ -214,7 +214,7 @@ All Read. **Fixed:** each is tested before use.
 | `WeaponManager.cpp:417` `OnNetMessage_EndContinualFiring` | E M O | Racer passed on untested by `RaceNetworkManager.cpp:270`. | Hostile peer |
 | `WeaponManager.cpp:1454` | E M O | A launch with a null racer goes on when flag bit 2 is set. | Hostile peer |
 | Item Collect, Boost Challenge and Conga handlers (3.11) | E M O | `GetCar` result used untested. | Hostile peer |
-| `SumoNetMessageManager.cpp:241-242` `ReceiveMessage` | E M O | `CreateMessage` can return null, used untested. | Hostile peer: the game itself never sends delayed messages |
+| `SumoNetMessageManager.cpp:241-242` `OnMessageReceived` | E M O | `CreateMessage` can return null, used untested. | Hostile peer: the game itself never sends delayed messages |
 | `GameStatePostResults.cpp:152` | E M O | `user` is tested in only one of the three conditions that lead here. | A racer with no `RacerInfo` |
 | `BoostService.cpp:234` | E M O | `levelTime` is null when the data has fewer levels than asked for. | Tuning data |
 
@@ -234,7 +234,7 @@ the navigation line index a launch message gives a weapon's path (`WeaponObject.
 | 6.6 | `SumoNetVoiceSteam.cpp:132-135` `PlayReceivedVoice` | E M O | Chunk size unchecked; `remaining` wraps and the loop runs on. | Hostile peer | Read |
 | 6.7 | `SumoNetMessageManager.cpp:241` | E M O | 6-bit message type, 33 slots: types 33 to 63 read past `m_slots`. | Hostile peer | Read |
 | 6.8 | `cLobbyVote.cpp:145`, `:266` | E M O | `m_events` indexed with a byte from the host. | Hostile host | Read |
-| 6.9 | `RaceNetReplay.cpp:258` `OnLoaded` | E M O | Racer and frame counts from the file are unchecked; this one also writes. | Bad local replay, opened from the debug menu | Read |
+| 6.9 | `RaceNetReplay.cpp:258` `ProcessLoadedFile` | E M O | Racer and frame counts from the file are unchecked; this one also writes. | Bad local replay, opened from the debug menu | Read |
 | 6.10 | `Tournament.cpp:94` | E M | Reads 12 entries of `m_placePoints[10]`. The original's array has 12: a wrong length of the reconstruction. Lands in padding: harmless. | Always | Read |
 | 6.11 | `Race_GameTypeTargetSmash.cpp:272` | E M | Types 4 to 12 read past `m_targetValues[4]`. The original's array has 13: a wrong length of the reconstruction. The values read are the right ones. | Those target types | Read |
 | 6.12 | `RaceDirector.cpp:438` | E M O | `m_progress[-1]` when `GetBestHumanRacer` returns -1. | No human racer | Read |
@@ -383,7 +383,7 @@ Part 13, in its table's order:
 | `cGameDatabaseHelpers.cpp` `GetPartyPlayEventByIndex` | `00708440` |
 | `NetworkFEHelpers.cpp` `Network_LobbyGetStickers` | `00701150` |
 | `RaceNetReplay.cpp` `Rewind` | `00701EA0` |
-| `User.cpp` `RecordFinishPosition` | `006D2E00` |
+| `User.cpp` `AddFinishPosition` | `006D2E00` |
 | `Tournament.cpp` `RoundComplete`, `cProgressUnlockHelpers.cpp` `UpdatePartyPlayStats`, `RaceHandler.cpp` `ForceRacersToFinish`, `PerformTimeOutAction` | `006A97B0`, `006A9820`, `006A7E40`; `00722B50`; `007FD190` |
 | `TextObject.cpp` `CText_Utf8ToWide` | `0049A0F0` |
 | `NetworkFEHelpers.cpp`, `SumoNetMatch.cpp` local players | `007003A0`, `007007E0`, `00700A70`, `00700AC0`, `00700B20`; `00479750`, `004731C0`, `00473200` |
@@ -520,7 +520,7 @@ replaced, and in the original executable, by reading its code at the addresses i
 | `cGameDatabaseHelpers.cpp` `GetPartyPlayEventByIndex` | E M O | The host's event number, 0 to 255, is looked up in the list of events without a test. | Past the list it is the first event. | Read |
 | `NetworkFEHelpers.cpp` `Network_LobbyGetStickers` | E M O | For a player who has just left, the three stickers are not set and the callers use whatever was there. | They start as "no sticker". | Read |
 | `RaceNetReplay.cpp` `Rewind` | E M O | Going back copies each earlier frame over the current one, and after 3,000 frames starts from one past the last. The replays are only in the developers' menu. | It only moves the position, and stays inside the frames. | Read |
-| `User.cpp` `RecordFinishPosition` | E M O | A player's rating goes down with each win and is meant to stop at 0, but it is put through an unsigned byte first. Below 0 is undefined and comes out as 100: two wins from the start are enough, and the fruit machine then treats the player as the weakest instead of the strongest. | It is kept signed, so it stops at 0. | Run, in the game |
+| `User.cpp` `AddFinishPosition` | E M O | A player's rating goes down with each win and is meant to stop at 0, but it is put through an unsigned byte first. Below 0 is undefined and comes out as 100: two wins from the start are enough, and the fruit machine then treats the player as the weakest instead of the strongest. | It is kept signed, so it stops at 0. | Run, in the game |
 | `Tournament.cpp` `RoundComplete`, `cProgressUnlockHelpers.cpp` `UpdatePartyPlayStats`, `RaceHandler.cpp` `ForceRacersToFinish`, `PerformTimeOutAction` | E M O | When a race ends with racers still driving, the rest are listed as finishers from the place after the last one, as if the finishers held the first places. A finisher whose place has dropped back leaves one racer out. Its place is then -1: the Grand Prix table is written one entry before its start, and party play adds an unknown number of points. The finisher itself is given an estimated time, or none, over its own. | Every place is looked at, and -1 is tested for. | Run, forced |
 | `TextObject.cpp` `CText_Utf8ToWide` | E M O | A name cut inside a character (names are cut at 15, 16 or 31 bytes), or ending in a four byte character such as an emoji, makes the decoder step over the end of the text and show whatever follows in memory. | It stops at the end. | Run, outside the game |
 | `NetworkFEHelpers.cpp`, `SumoNetMatch.cpp` local players | E M O | A pad that is not one of the match's players gives -1, and the vote, score, rank and stickers are written before the list of players. `GetLocalCharacterNetworkId` also takes the pad's number for the player's place in the list, so somebody alone on the second pad reads an empty one. | -1 is tested for, and the place is used. | Read |
@@ -612,5 +612,5 @@ replaced, and in the original executable, by reading its code at the addresses i
   held until the next message; each voice chat stream that is closed leaks its 176 KB buffer (the sound thread may still be reading it);
   `SlInput_IsXInputDevice` leaks a few bytes for each device it checks;
   without the DLC track, `cFriendsMenu::GetTrackHash` takes the wrong track for boards 17 to 20 (and their mirrors), so the player's rank is kept under another track;
-  a network packet over 1,200 bytes is never taken from Steam's queue (`NetSocket::Receive`), so it blocks those behind it; a replaced or timed out sound clip transfer leaks its object;
+  a network packet over 1,200 bytes is never taken from Steam's queue (`NetSocket::Recv`), so it blocks those behind it; a replaced or timed out sound clip transfer leaks its object;
   Capture the Chao divides by zero in an arena without Chao markers; if a weapon object cannot be set up, its pool entry stays in use (`WeaponManager::CreateWeaponObject`).

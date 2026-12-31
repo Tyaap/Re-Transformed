@@ -79,7 +79,7 @@ Race_GameTypePanza::~Race_GameTypePanza()
 	m_setUp = 0;
 	m_gameOverSent = 0;
 	m_random.Seed(1234);
-	ResetPanzas();
+	ResetScores();
 }
 
 void Race_GameTypePanza::SerialiseModeXmlData(SlXMLAttribute* attribute, unsigned int mode)
@@ -138,7 +138,7 @@ int Race_GameTypePanza::EnableGameNodes(unsigned int enable)
 }
 
 // Every player starts again: no score, no combo, the mode's starting health.
-void Race_GameTypePanza::ResetPanzas()
+void Race_GameTypePanza::ResetScores()
 {
 	for (int i = 0; i < 8; ++i)
 	{
@@ -223,7 +223,7 @@ unsigned int Race_GameTypePanza::AddPhantomForType(Panza_WaveObject* objects, in
 	const unsigned int definition = _stricmp(name, "Panza_EggRobo") == 0
 		? SlStringIdHash<22>::Calc("panza_eggrobo_phantom", kFnvOffsetBasis)
 		: SlStringIdHash<20>::Calc("PanzaTriggerPhantom", kFnvOffsetBasis);
-	objects[index].SetupPhantom(index, definition, HASH_Checkpoint, 0, 0);
+	objects[index].AddCollisionNode(index, definition, HASH_Checkpoint, 0, 0);
 	return definition;
 }
 
@@ -264,7 +264,7 @@ void Race_GameTypePanza::Reset()
 	m_setUp = 0;
 	m_gameOverSent = 0;
 	m_random.Seed(1234);
-	ResetPanzas();
+	ResetScores();
 }
 
 // A score for a player: scores within two seconds of each other build a combo that multiplies it.
@@ -380,7 +380,7 @@ void Race_GameTypePanza::OnNetMessage_RaceModeEvent(int racer, int event, int da
 
 // The definition of an enemy from its model, 0 for another name. The reference found is released:
 // the entity manager keeps the definition alive.
-SeDefinitionNode* Race_GameTypePanza::FindEnemyDefinition(const char* name)
+SeDefinitionNode* Race_GameTypePanza::GetEntityDefinitionForType(const char* name)
 {
 	const char* path = 0;
 	if (_stricmp(name, "Panza_Grunt") == 0)
@@ -410,14 +410,14 @@ SeDefinitionNode* Race_GameTypePanza::FindEnemyDefinition(const char* name)
 // the mode's weapons go on and the track's default targets (only known by the hash) off.
 int Race_GameTypePanza::SetupTrackTargetsByFolder(char* folderName)
 {
-	const SePtr<SeInstanceNode> triggers = FindTrackFolder(folderName, "SpawnTriggers/");
-	CreateSpawnersFromFolder(SePtr<SeGraphNode>(triggers.Get()));
+	const SePtr<SeInstanceNode> triggers = GetSubFolderByTag(folderName, "SpawnTriggers/");
+	SetupSpawners(SePtr<SeGraphNode>(triggers.Get()));
 	const SePtr<SeInstanceNode> folder = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(FnvHashString(folderName));
 	if (folder.Get() != 0)
 	{
 		folder.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 	}
-	const SePtr<SeInstanceNode> pickups = FindTrackFolder(folderName, "Panza_Pickups/");
+	const SePtr<SeInstanceNode> pickups = GetSubFolderByTag(folderName, "Panza_Pickups/");
 	if (pickups.Get() != 0)
 	{
 		pickups.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -444,7 +444,7 @@ void Race_GameTypePanza::InitEnemyPool(char* name, int kind)
 	{
 		return;
 	}
-	SeDefinitionNode* const definition = FindEnemyDefinition(name);
+	SeDefinitionNode* const definition = GetEntityDefinitionForType(name);
 	if (definition == 0)
 	{
 		SlDebugPrintfNoLevel("InitEnemyPool Failed : %s\n", name);

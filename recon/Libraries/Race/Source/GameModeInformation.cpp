@@ -35,7 +35,7 @@ int GetGameMode()
 
 int GetEventType()
 {
-	switch (g_GameConfig.m_pEvent->m_nameHash)
+	switch (GameManager::m_GameConfig.m_pEvent->m_nameHash)
 	{
 	case HASH_SingleRace: return 1;
 	case HASH_BattleArena: return 2;

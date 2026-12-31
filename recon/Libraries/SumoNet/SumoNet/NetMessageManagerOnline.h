@@ -16,7 +16,7 @@ public:
 
 	NetMessageManagerOnline(unsigned int maxMessages, SumoNet::INetMessageFactory* factory, void (*onRecv)(const SumoNet::NetMessage*, const void*), void* recvData, int channel, SumoNet::NetMatch* match, SumoNet::NetPlay* play, void (*onSent)(const SumoNet::NetMessage*, const void*), void* sentData);
 
-	void ReceiveMessage(SumoNet::NetInPacket&);  // 0x004ECA00
+	void OnMessageReceived(SumoNet::NetInPacket&);  // 0x004ECA00
 
 	unsigned char m_channel; // +0x220
 	SumoNet::NetMatch* m_pMatch; // +0x224

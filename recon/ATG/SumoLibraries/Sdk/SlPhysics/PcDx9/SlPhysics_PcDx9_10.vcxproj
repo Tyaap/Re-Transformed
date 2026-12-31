@@ -242,7 +242,7 @@
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\BoatDrift.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\BoatPhysicsParts.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarArcadeDrift.h" />
-    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarDamageWheel.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarDamageBentAxle.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarPhysics.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarPowerslide.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarWeightTransfer.h" />

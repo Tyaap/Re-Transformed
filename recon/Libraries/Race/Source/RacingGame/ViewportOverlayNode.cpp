@@ -195,7 +195,7 @@ ViewportOverlayTargetGroup::ViewportOverlayTargetGroup()
 
 // a viewport's render data starts with nothing shown and no window
 ViewportOverlayNodeRenderTaskData::ViewportOverlayNodeRenderTaskData()
-	: m_unknown60(g_SlMatrix4_Identity), m_reticle(g_SlVector4_Zero), m_reticleActive(0), m_pReticleTarget(0)
+	: m_unknown60(sSlMatrix4Identity), m_reticle(g_SlVector4_Zero), m_reticleActive(0), m_pReticleTarget(0)
 {
 	m_pWindow = 0;
 }
@@ -375,7 +375,7 @@ int SeInstanceViewportOverlayNode::OnCreateObjects()
 	return 1;
 }
 
-void SeInstanceViewportOverlayNode::SendMachineGunReticle(unsigned int view, float dt)
+void SeInstanceViewportOverlayNode::UpdateAirReticule(unsigned int view, float dt)
 {
 	for (unsigned int i = 0; i <RaceHandler::kMaxRacers; ++i)
 	{
@@ -513,7 +513,7 @@ static void ViewportOverlay_ToHud(const SeWindowNode* window, float* x, float* y
 	*y = SiffScreenFit::FromScreen(*y / 1000.0f, fit.m_y) * 1000.0f;
 }
 
-void SeInstanceViewportOverlayNode::SendHudMessages(unsigned int view, float dt)
+void SeInstanceViewportOverlayNode::UpdateReticules(unsigned int view, float dt)
 {
 	if (m_updateData[view].m_reticleActive != 0)
 	{
@@ -570,7 +570,7 @@ void SeInstanceViewportOverlayNode::SendHudMessages(unsigned int view, float dt)
 	{
 		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_HOMING_RETICULE_HIDE, view, 0, 0);
 	}
-	SendMachineGunReticle(view, dt);
+	UpdateAirReticule(view, dt);
 }
 
 void SeManagerViewportOverlay::OnPostOnRenderTraversal()
@@ -613,7 +613,7 @@ void SeInstanceViewportOverlayNode::OnPostUpdate()
 
 void SeInstanceViewportOverlayNode::PlaceReticules(float dt)
 {
-	if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0)
+	if (GameManager::m_GameConfig.m_replayMode == EReplayMode_Playing || GameManager::m_GameConfig.IsAllAI() != 0)
 	{
 		return;
 	}
@@ -631,7 +631,7 @@ void SeInstanceViewportOverlayNode::PlaceReticules(float dt)
 	{
 		if (m_updateData[view].m_pWindow != 0)
 		{
-			SendHudMessages(view, dt);
+			UpdateReticules(view, dt);
 		}
 	}
 }
@@ -648,11 +648,11 @@ void SeManagerViewportOverlay::OnClose()
 void SeManagerViewportOverlay::RenderTaskCreateRenderResources(SlRenderContext& context, void*)
 {
 	m_vertexDeclaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = m_vertexDeclaration->SetNumElements(context, 3);
+	SlVertexAttribute* const elements = m_vertexDeclaration->Open(context, 3);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
 	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);
 	elements[2].Set(0, 16, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);
-	m_vertexDeclaration->Create(context);
+	m_vertexDeclaration->Close(context);
 	if (m_material.Get() == 0)
 	{
 		m_material = SlMaterial2_Allocate();

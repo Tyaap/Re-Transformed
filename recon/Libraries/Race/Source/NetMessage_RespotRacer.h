@@ -19,7 +19,7 @@ public:
 	void SetParameters(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float, bool, unsigned int, int, unsigned int);  // 0x00707480
 	void GetParameters(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float&, bool&, unsigned int&, int&, unsigned int&);  // 0x00707510
 
-	int m_racerId; // +0x8
+	int m_racerIndex; // +0x8
 	RacerCompressedPosition m_position; // +0xC
 	int m_compressedForward; // +0x94
 	int m_compressedUp; // +0x98

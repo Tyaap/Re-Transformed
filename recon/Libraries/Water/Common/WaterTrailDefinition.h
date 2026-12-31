@@ -48,5 +48,6 @@ public:
 	unsigned int m_debugFlags; // +0xEC
 	SlStringT<char> m_unknownF0; // +0xF0
 	SlStringT<char> m_unknown110; // +0x110
+	static SlResPtr<SlMaterial2> sm_pMaterial;  // 0x00EC0030
 };
-void __fastcall WaterTrailDefinition_InstanceMaterial(SlResPtr<SlMaterial2>& material, int, const WaterTrailDefinitionNode* definition, SlRenderContext& context);
+void __fastcall WaterTrailDefinitionNode_CreateMaterial(SlResPtr<SlMaterial2>& material, int, const WaterTrailDefinitionNode* definition, SlRenderContext& context);

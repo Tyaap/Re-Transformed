@@ -372,7 +372,7 @@ void SeAudio_WwiseManager::OnDeleteObjects()
 // each frame: the sound system flushed, then the bank loading advanced
 void SeAudio_WwiseManager::OnUpdate()
 {
-	SlAudio_Wwise::FlushSystem();
+	SlAudio_Wwise::Update();
 	UpdateBankLoading();
 }
 
@@ -389,7 +389,7 @@ void SeAudio_WwiseManager::LoadInitSoundBank()
 }
 
 // a playing sound's node, out of the graph (the wave audio's entries are dropped through this)
-void SeAudio_WwiseManager::RemoveSoundNode(SePtr<SeGraphNode> node)
+void SeAudio_WwiseManager::RemoveFromWorld(SePtr<SeGraphNode> node)
 {
 	if (node != 0)
 	{
@@ -658,15 +658,15 @@ void SeAudio_WwiseManager::SetActiveListeners(unsigned int listeners)
 		SeNodeBase* const node = entry->second;
 		if (node->GetSE_RTTIPtr()->IsA(SeAudio_Wwise_Event_InstanceNode::m_SE_RTTI))
 		{
-			static_cast<SeAudio_Wwise_Event_InstanceNode*>(node)->SetActiveListeners(listeners);
+			static_cast<SeAudio_Wwise_Event_InstanceNode*>(node)->SetListenerMask(listeners);
 		}
 		else if (node->GetSE_RTTIPtr()->IsA(SeAudio_Wwise_ParamControl_InstanceNode::m_SE_RTTI))
 		{
-			static_cast<SeAudio_Wwise_ParamControl_InstanceNode*>(node)->SetActiveListeners(listeners);
+			static_cast<SeAudio_Wwise_ParamControl_InstanceNode*>(node)->SetListenerMask(listeners);
 		}
 		else if (node->GetSE_RTTIPtr()->IsA(SeAudio_Wwise_Event_Volume_InstanceNode::m_SE_RTTI))
 		{
-			static_cast<SeAudio_Wwise_Event_InstanceNode*>(node)->SetActiveListeners(listeners);
+			static_cast<SeAudio_Wwise_Event_InstanceNode*>(node)->SetListenerMask(listeners);
 		}
 	}
 	--m_instanceWalks;
@@ -686,7 +686,7 @@ SePtr<SeNodeBase> SeAudio_WwiseManager::GetListener(unsigned int index)
 		for (unsigned int i = 0; i < m_pListenerDefinition->GetInstances()->GetSize(); ++i)
 		{
 			const SePtr<SeNodeBase> listener(m_pListenerDefinition->GetInstance(i));
-			if (listener.Get() != 0 && static_cast<const SeAudio_Wwise_Listener_InstanceNode*>(listener.Get())->GetListenerIndex() == index)
+			if (listener.Get() != 0 && static_cast<const SeAudio_Wwise_Listener_InstanceNode*>(listener.Get())->GetViewportIndex() == index)
 			{
 				return listener;
 			}
@@ -706,7 +706,7 @@ void SeAudio_WwiseManager::OnPostManagersInitialised()
 	const SePtr<SeWindowNode> attached(SeWindowManager::GetDefaultWindow().Get());
 	if (attached.Get() != 0)
 	{
-		static_cast<SeAudio_Wwise_Listener_InstanceNode*>(listener.Get())->SetAttachedNode(attached.Get());
+		static_cast<SeAudio_Wwise_Listener_InstanceNode*>(listener.Get())->SetWindow(attached.Get());
 	}
 }
 

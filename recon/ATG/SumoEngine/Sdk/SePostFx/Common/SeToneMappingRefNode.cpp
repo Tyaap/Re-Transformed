@@ -95,8 +95,8 @@ void SeToneMappingRefInstanceNode::OnDeleteToneMap(SlRenderContext& context, voi
 		const SlSceneRef<SlSceneTonalBloomColourGradingTask> task = window->GetToneMappingTask();
 		if (task.Get() != 0)
 		{
-			const SlResPtr<SlTexture> old = task->GetColourGradingTexture(context);
-			task->SetColourGradingTexture(context, SlResPtr<SlTexture>());
+			const SlResPtr<SlTexture> old = task->GetColourGradeTexture(context);
+			task->SetColourGradeTexture(context, SlResPtr<SlTexture>());
 			task->m_lum = SlColourf<0, 1, 2, 3>(0.0f, 0.0f, 0.0f, 0.0f);
 		}
 		++node;
@@ -117,12 +117,12 @@ void SeToneMappingRefInstanceNode::OnUpdateToneMapRefParams(SlRenderContext& con
 			const SeDefinitionTextureNode* const textureNode = static_cast<const SeDefinitionTextureNode*>(params->m_colourGradingTexture.Get());
 			if (textureNode != 0 && textureNode->GetTexture().Get() != 0)
 			{
-				task->SetColourGradingTexture(context, textureNode->GetTexture());
+				task->SetColourGradeTexture(context, textureNode->GetTexture());
 			}
 			else
 			{
 				params->m_colourGrading[3] = 0.0f;
-				task->SetColourGradingTexture(context, SlResPtr<SlTexture>());
+				task->SetColourGradeTexture(context, SlResPtr<SlTexture>());
 			}
 			task->m_key = params->m_middleGrey;
 			task->m_exposure = params->m_bloomScale;

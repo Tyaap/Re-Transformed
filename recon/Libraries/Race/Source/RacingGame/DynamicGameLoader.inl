@@ -3,9 +3,9 @@
 // its resources once the level's own resources are in. The destructor (GameAudioManager.cpp) takes it out again.
 #include "GameAudioManager.h"
 
-void GameDataLoader_AddPending(DynamicGameLoader* loader);  // 0x0072D380
+void GameDataLoader_AddDynamicLoaderObj(DynamicGameLoader* loader);  // 0x0072D380
 
 inline DynamicGameLoader::DynamicGameLoader()
 {
-	GameDataLoader_AddPending(this);
+	GameDataLoader_AddDynamicLoaderObj(this);
 }

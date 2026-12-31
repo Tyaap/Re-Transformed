@@ -25,14 +25,14 @@ namespace DataConvert
 	size_t AlignUp(size_t value, size_t align);
 
 	// a place in an object of the files, in this build's; false for bytes that belong to no member
-	bool MapMember(const Layout& layout, unsigned int offset, size_t& mapped, bool& pointer);
+	bool MapMember(const SetupPointerTable& layout, unsigned int offset, size_t& mapped, bool& pointer);
 
 	// a run of a chunk's data: objects of one layout, or plain bytes (no layout)
 	struct Piece
 	{
 		unsigned int m_start;
 		unsigned int m_size;
-		const Layout* m_pLayout;
+		const SetupPointerTable* m_pLayout;
 		unsigned int m_count;
 		size_t m_newStart;
 		size_t m_newSize;
@@ -49,7 +49,7 @@ namespace DataConvert
 		{
 		}
 
-		void Convert(const Layout& root);
+		void Convert(const SetupPointerTable& root);
 
 		std::vector<unsigned char> m_newData;
 		std::vector<SlResourceReloc> m_newRelocs;
@@ -67,12 +67,12 @@ namespace DataConvert
 		}
 
 		void ReadRelocs();
-		unsigned int CountToNext(unsigned int target, const Layout& layout) const;
-		unsigned int ReadCount(unsigned int object, const Layout& layout, const Member& member, unsigned int target) const;
-		void AddObjects(unsigned int start, const Layout& layout, unsigned int count);
-		void FollowPointers(unsigned int object, const Layout& layout);
+		unsigned int CountToNext(unsigned int target, const SetupPointerTable& layout) const;
+		unsigned int ReadCount(unsigned int object, const SetupPointerTable& layout, const Member& member, unsigned int target) const;
+		void AddObjects(unsigned int start, const SetupPointerTable& layout, unsigned int count);
+		void FollowPointers(unsigned int object, const SetupPointerTable& layout);
 		void PlacePieces();
-		void CopyObject(unsigned int object, const Layout& layout, size_t newObject, const Layout& whole);
+		void CopyObject(unsigned int object, const SetupPointerTable& layout, size_t newObject, const SetupPointerTable& whole);
 		const Piece& FindPiece(unsigned int offset) const;
 		size_t MapOffset(unsigned int offset, bool& pointer) const;
 		void Put(size_t offset, const void* value, size_t size);

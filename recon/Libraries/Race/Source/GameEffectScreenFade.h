@@ -54,11 +54,11 @@ public:
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EB7870
 
-	void SetTasksEnabled(SlRenderContext&, void*);  // 0x00659950
+	void EnableRenderTask(SlRenderContext&, void*);  // 0x00659950
 	ASNInstanceScreenFadeNode();  // 0x00659AB0
 	void OnDeleteTask(SlRenderContext&, void*);  // 0x0065A1C0
 	void AddFadeTask(SlRenderContext&, void*);  // 0x0065A720
-	void CreateTasks(SlRenderContext&, void*);  // 0x0065AAA0
+	void CreateFadeRenderTask(SlRenderContext&, void*);  // 0x0065AAA0
 	void FeedFadeValue(SlRenderContext&, void*);  // not in the original (OnUpdate)
 
 	int m_viewport; // +0x80
@@ -91,9 +91,9 @@ public:
 	void SetFadeValue(SlRenderContext&, void*);  // 0x00659920
 	void Draw(SlRenderContext&, ASNInstanceScreenFadeNode*);  // 0x00659990
 	ScreenFadeRenderTask();  // 0x00659F60
-	void Init(SlRenderContext&, ASNInstanceScreenFadeNode*);  // 0x0065A480
+	void InitialiseTask(SlRenderContext&, ASNInstanceScreenFadeNode*);  // 0x0065A480
 
 	ASNInstanceScreenFadeNode* m_pNode; // +0x108
 	SlResPtr<SlPrimitive> m_quad; // +0x10C
-	float m_alpha; // +0x110
+	float m_fadeValue; // +0x110
 };

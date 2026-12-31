@@ -99,14 +99,14 @@ void CameoObjectManager::WaveFlagMan()
 	}
 }
 
-void CameoObjectManager::OnRacerFinalLap(Racer* racer)
+void CameoObjectManager::SetFlagManForFinish(Racer* racer)
 {
 	if (m_pFlagMan != 0)
 	{
 		CameoBehaviourFlagman* const flagMan = static_cast<CameoBehaviourFlagman*>(m_pFlagMan->GetBehaviour());
 		if (flagMan != 0)
 		{
-			flagMan->PlayFinalLapAnimation(racer);
+			flagMan->SetFlagManForFinish(racer);
 		}
 	}
 }
@@ -136,14 +136,14 @@ int CameoObjectManager::OnOpen()
 	return 1;
 }
 
-void CameoObjectManager::OnRacerFinished()
+void CameoObjectManager::WaveFinisher()
 {
 	if (m_pFlagMan != 0)
 	{
 		CameoBehaviourFlagman* const flagMan = static_cast<CameoBehaviourFlagman*>(m_pFlagMan->GetBehaviour());
 		if (flagMan != 0)
 		{
-			flagMan->PlayFinishAnimation();
+			flagMan->WaveFinisher();
 		}
 	}
 }

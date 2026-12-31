@@ -69,7 +69,7 @@ public:
 	void UpdateTrackPortals(unsigned int, float, int);  // 0x007332A0
 	void* SetCurrentCameraGroup(const char*);  // 0x007333D0
 	void AddVehicleStartLine(unsigned int, Siff::NavData::NavTrackMarker*);  // 0x00733470
-	void InitStartLines(unsigned int);  // 0x00733700
+	void CreateCheckpoints(unsigned int);  // 0x00733700
 	void InitStartFinish();  // 0x00733820
 	SlSimdMath::SlMatrix4 GenerateGridWorldMatrix(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x00733A10
 	bool GenerateGridPosition(int, SlSimdMath::SlMatrix4&, unsigned int, unsigned int, Racer*, unsigned int);  // 0x00733DE0
@@ -77,7 +77,7 @@ public:
 	VehicleStartInfo* CalcCurrentCheckpoint(float, int&, unsigned int, unsigned int, int&);  // 0x007340F0
 	void CalculateNetworkExtents();  // 0x00734530
 	int IsRollingStart();  // 0x007346A0
-	void InitGridPositions(unsigned int);  // 0x00734790
+	void AutoGenerateGridPositions(unsigned int);  // 0x00734790
 	void Disable();  // 0x007352B0
 	void Enable();  // 0x00735320
 	void InitPVS(SlFileHandle*);  // 0x00735390
@@ -104,8 +104,8 @@ public:
 	SePtr<SeNodeBase> m_pNode; // +0x14
 	SePtr<SeNodeBase> m_node1C; // +0x1C
 	SePtr<SeInstanceNode> m_pEffectsNode; // +0x24
-	TrackHandle2C* m_pHandle2C; // +0x2C
-	TrackObject30* m_pObject30; // +0x30
+	TrackCubeEnv* m_pTrackCubeEnv; // +0x2C
+	TrackSFX* m_pTrackSFX; // +0x30
 	unsigned char* m_pPvs; // +0x34
 	Se_TPointerArray<SeInstanceTransformNode> m_startLocators; // +0x38
 	SlSimdMath::SlVector4 m_gateFirst; // +0x50

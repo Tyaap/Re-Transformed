@@ -48,7 +48,7 @@ namespace MiniMap
 	MiniMapTrackGen_Full::~MiniMapTrackGen_Full()
 	{
 		ReleaseMeshes();
-		RacingLineMesh* const meshes = m_pMeshes;
+		RacingLine* const meshes = m_pMeshes;
 		m_lineCount = 0;
 		if (meshes != 0)
 		{
@@ -115,19 +115,19 @@ namespace MiniMap
 			if (hidden)
 			{
 				m_pMeshes[i].m_target = hiddenColour;
-				if ((m_pMeshes[i].m_fadeFlags & RacingLineMesh::kFade_Shown) != 0)
+				if ((m_pMeshes[i].m_fadeFlags & RacingLine::kFade_Shown) != 0)
 				{
-					m_pMeshes[i].m_fadeFlags &= ~RacingLineMesh::kFade_In;
-					m_pMeshes[i].m_fadeFlags |= RacingLineMesh::kFade_Out;
+					m_pMeshes[i].m_fadeFlags &= ~RacingLine::kFade_In;
+					m_pMeshes[i].m_fadeFlags |= RacingLine::kFade_Out;
 				}
 			}
 			else
 			{
 				m_pMeshes[i].m_target = shown;
-				if ((m_pMeshes[i].m_fadeFlags & RacingLineMesh::kFade_Shown) == 0)
+				if ((m_pMeshes[i].m_fadeFlags & RacingLine::kFade_Shown) == 0)
 				{
-					m_pMeshes[i].m_fadeFlags |= RacingLineMesh::kFade_In;
-					m_pMeshes[i].m_fadeFlags &= ~RacingLineMesh::kFade_Out;
+					m_pMeshes[i].m_fadeFlags |= RacingLine::kFade_In;
+					m_pMeshes[i].m_fadeFlags &= ~RacingLine::kFade_Out;
 				}
 			}
 			const float step = setup->m_racingLineFadeSpeed * frameTime;
@@ -135,21 +135,21 @@ namespace MiniMap
 			SlMoveTowards(&m_pMeshes[i].m_current.Y(), m_pMeshes[i].m_target.Y(), step);
 			SlMoveTowards(&m_pMeshes[i].m_current.Z(), m_pMeshes[i].m_target.Z(), step);
 			SlMoveTowards(&m_pMeshes[i].m_current.W(), m_pMeshes[i].m_target.W(), step);
-			RacingLineMesh* const mesh = &m_pMeshes[i];
+			RacingLine* const mesh = &m_pMeshes[i];
 			const float currentAlpha = mesh->m_current.W();
 			const float targetAlpha = mesh->m_target.W();
-			if ((mesh->m_fadeFlags & RacingLineMesh::kFade_In) == 0)
+			if ((mesh->m_fadeFlags & RacingLine::kFade_In) == 0)
 			{
-				if ((mesh->m_fadeFlags & RacingLineMesh::kFade_Out) != 0 && targetAlpha == currentAlpha && setup->m_inactiveRacingLineAlpha == targetAlpha)
+				if ((mesh->m_fadeFlags & RacingLine::kFade_Out) != 0 && targetAlpha == currentAlpha && setup->m_inactiveRacingLineAlpha == targetAlpha)
 				{
-					mesh->m_fadeFlags &= ~RacingLineMesh::kFade_Shown;
-					m_pMeshes[i].m_fadeFlags &= ~RacingLineMesh::kFade_Out;
+					mesh->m_fadeFlags &= ~RacingLine::kFade_Shown;
+					m_pMeshes[i].m_fadeFlags &= ~RacingLine::kFade_Out;
 				}
 			}
 			else if (targetAlpha == currentAlpha && 1.0f == targetAlpha)
 			{
-				mesh->m_fadeFlags |= RacingLineMesh::kFade_Shown;
-				m_pMeshes[i].m_fadeFlags &= ~RacingLineMesh::kFade_In;
+				mesh->m_fadeFlags |= RacingLine::kFade_Shown;
+				m_pMeshes[i].m_fadeFlags &= ~RacingLine::kFade_In;
 			}
 		}
 	}
@@ -240,8 +240,8 @@ namespace MiniMap
 		}
 		const unsigned int lines = navigation->m_lineCount;
 		m_lineCount = lines;
-		m_pMeshes = new (16) RacingLineMesh[lines];
-		unsigned int bytes = m_lineCount * sizeof(RacingLineMesh);
+		m_pMeshes = new (16) RacingLine[lines];
+		unsigned int bytes = m_lineCount * sizeof(RacingLine);
 		for (unsigned int i = 0; i < m_lineCount; ++i)
 		{
 			const Siff::NavData::NavRacingLine* const line = &navigation->m_pRacingLines[i];

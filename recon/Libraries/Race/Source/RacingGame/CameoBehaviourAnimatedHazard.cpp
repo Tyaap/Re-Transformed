@@ -33,13 +33,13 @@ namespace
 	const float kExplosionLeadScale = 0.25f;
 }
 
-unsigned int g_IdleHash_2 = Hash("Idle");  // 0x00C50DB8 "Idle"
-unsigned int g_ActiveStartHash = Hash("ActiveStart");  // 0x00C50DBC "ActiveStart"
-unsigned int g_ActiveIdleHash_2 = Hash("ActiveIdle");  // 0x00C50DC0 "ActiveIdle"
-unsigned int g_ActiveEndHash_2 = Hash("ActiveEnd");  // 0x00C50DC4 "ActiveEnd"
-unsigned int g_CameoBehaviourAnimatedHazard_ExplosionTimeLine = Hash("Hit");  // 0x00C50DC8 "Hit"
-unsigned int g_MoveHash_2 = Hash("Move");  // 0x00C50DCC "Move"
-unsigned int g_ActiveMoveHash_2 = Hash("ActiveMove");  // 0x00C50DD0
+static unsigned int k_HASH_IDLE = Hash("Idle");  // 0x00C50DB8 "Idle"
+static unsigned int k_HASH_ACTIVESTART = Hash("ActiveStart");  // 0x00C50DBC "ActiveStart"
+static unsigned int k_HASH_ACTIVEIDLE = Hash("ActiveIdle");  // 0x00C50DC0 "ActiveIdle"
+static unsigned int k_HASH_ACTIVEEND = Hash("ActiveEnd");  // 0x00C50DC4 "ActiveEnd"
+static unsigned int k_HASH_HIT = Hash("Hit");  // 0x00C50DC8 "Hit"
+static unsigned int k_HASH_MOVE = Hash("Move");  // 0x00C50DCC "Move"
+static unsigned int k_HASH_ACTIVEMOVE = Hash("ActiveMove");  // 0x00C50DD0
 
 void CameoBehaviourAnimatedHazard::Reset()
 {
@@ -160,7 +160,7 @@ void CameoBehaviourAnimatedHazard::OnEnter()
 // with its render and update flags set.
 void CameoBehaviourAnimatedHazard::TriggerExplosion(SlSimdMath::SlMatrix4&)
 {
-	if (PlayTimeLine(g_CameoBehaviourAnimatedHazard_ExplosionTimeLine, 0, -1.0f) == 0 && m_object->m_pFader != 0)
+	if (PlayTimeLine(k_HASH_HIT, 0, -1.0f) == 0 && m_object->m_pFader != 0)
 	{
 		if (m_showPending == 0)
 		{
@@ -323,7 +323,7 @@ void CameoBehaviourAnimatedHazard::OnUpdate()
 	case kState_ActiveStart:
 		if (m_animation->m_playing == 0)
 		{
-			if (PlayTimeLine(g_ActiveIdleHash_2, 1, -1.0f) != 0)
+			if (PlayTimeLine(k_HASH_ACTIVEIDLE, 1, -1.0f) != 0)
 			{
 				m_hazardState = kState_ActiveIdle;
 			}
@@ -336,11 +336,11 @@ void CameoBehaviourAnimatedHazard::OnUpdate()
 	case kState_ActiveEnd:
 		if (m_animation->m_playing == 0)
 		{
-			if (PlayTimeLine(g_IdleHash_2, 1, -1.0f) != 0)
+			if (PlayTimeLine(k_HASH_IDLE, 1, -1.0f) != 0)
 			{
 				m_hazardState = kState_Idle;
 			}
-			else if (PlayTimeLine(g_MoveHash_2, 1, -1.0f) != 0)
+			else if (PlayTimeLine(k_HASH_MOVE, 1, -1.0f) != 0)
 			{
 				m_hazardState = kState_Moving;
 			}
@@ -349,11 +349,11 @@ void CameoBehaviourAnimatedHazard::OnUpdate()
 	case kState_ActiveIdle:
 		if (IsRacerWithinActivateRadius(0) == 0 || IsRacerWithinDeActivateRadius(0) != 0)
 		{
-			if (PlayTimeLine(g_ActiveEndHash_2, 0, -1.0f) != 0)
+			if (PlayTimeLine(k_HASH_ACTIVEEND, 0, -1.0f) != 0)
 			{
 				m_hazardState = kState_ActiveEnd;
 			}
-			else if (PlayTimeLine(g_IdleHash_2, 1, -1.0f) != 0)
+			else if (PlayTimeLine(k_HASH_IDLE, 1, -1.0f) != 0)
 			{
 				m_hazardState = kState_Idle;
 			}
@@ -362,11 +362,11 @@ void CameoBehaviourAnimatedHazard::OnUpdate()
 	case kState_Idle:
 		if (IsRacerWithinActivateRadius(0) != 0 && IsRacerWithinDeActivateRadius(0) == 0)
 		{
-			if (PlayTimeLine(g_ActiveStartHash, 0, -1.0f) != 0)
+			if (PlayTimeLine(k_HASH_ACTIVESTART, 0, -1.0f) != 0)
 			{
 				m_hazardState = kState_ActiveStart;
 			}
-			else if (PlayTimeLine(g_ActiveIdleHash_2, 1, -1.0f) != 0)
+			else if (PlayTimeLine(k_HASH_ACTIVEIDLE, 1, -1.0f) != 0)
 			{
 				m_hazardState = kState_ActiveIdle;
 			}
@@ -375,11 +375,11 @@ void CameoBehaviourAnimatedHazard::OnUpdate()
 	case kState_Moving:
 		if (IsRacerWithinActivateRadius(0) != 0 && IsRacerWithinDeActivateRadius(0) == 0)
 		{
-			if (PlayTimeLine(g_ActiveStartHash, 0, -1.0f) != 0)
+			if (PlayTimeLine(k_HASH_ACTIVESTART, 0, -1.0f) != 0)
 			{
 				m_hazardState = kState_ActiveStart;
 			}
-			else if (PlayTimeLine(g_ActiveIdleHash_2, 1, -1.0f) != 0)
+			else if (PlayTimeLine(k_HASH_ACTIVEIDLE, 1, -1.0f) != 0)
 			{
 				m_hazardState = kState_ActiveIdle;
 			}
@@ -425,23 +425,23 @@ void CameoBehaviourAnimatedHazard::OnUpdate()
 		}
 		if (IsRacerWithinActivateRadius(0) != 0 && IsRacerWithinDeActivateRadius(0) == 0)
 		{
-			if (PlayTimeLine(g_ActiveStartHash, 0, -1.0f) != 0)
+			if (PlayTimeLine(k_HASH_ACTIVESTART, 0, -1.0f) != 0)
 			{
 				m_hazardState = kState_ActiveStart;
 				break;
 			}
-			if (PlayTimeLine(g_ActiveIdleHash_2, 1, -1.0f) != 0)
+			if (PlayTimeLine(k_HASH_ACTIVEIDLE, 1, -1.0f) != 0)
 			{
 				m_hazardState = kState_ActiveIdle;
 				break;
 			}
 		}
-		if (PlayTimeLine(g_IdleHash_2, 1, -1.0f) != 0)
+		if (PlayTimeLine(k_HASH_IDLE, 1, -1.0f) != 0)
 		{
 			m_hazardState = kState_Idle;
 			break;
 		}
-		m_hazardState = PlayTimeLine(g_MoveHash_2, 1, -1.0f) != 0 ? kState_Moving : kState_Idle;
+		m_hazardState = PlayTimeLine(k_HASH_MOVE, 1, -1.0f) != 0 ? kState_Moving : kState_Idle;
 		break;
 	}
 	if (m_object->m_pFader != 0)

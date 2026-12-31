@@ -6,7 +6,7 @@
 
 namespace SlSimdMath { class SlVector4; }
 
-struct DriftZoneVertPair
+struct driftNode
 {
 	SlSimdMath::SlVector4 m_edges[2]; // +0x00
 	float m_v; // +0x20

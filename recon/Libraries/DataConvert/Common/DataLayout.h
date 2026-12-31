@@ -8,7 +8,7 @@
 
 namespace DataConvert
 {
-	struct Layout;
+	struct SetupPointerTable;
 
 	enum MemberKind
 	{
@@ -37,13 +37,13 @@ namespace DataConvert
 		unsigned int m_fileOffset;
 		size_t m_offset;
 		size_t m_size;             // in this build, the whole array
-		const Layout* m_pLayout;   // the nested or pointed to object's
+		const SetupPointerTable* m_pLayout;   // the nested or pointed to object's
 		CountKind m_countKind;
 		size_t m_count;            // the counting member's offset in this build
-		const Layout* (*m_pSelect)(unsigned int);
+		const SetupPointerTable* (*m_pSelect)(unsigned int);
 	};
 
-	struct Layout
+	struct SetupPointerTable
 	{
 		const char* m_pName;
 		unsigned int m_fileSize;
@@ -59,19 +59,19 @@ namespace DataConvert
 	template <class T> struct IsPlainClass : std::false_type {};
 
 	// the layout of a table of pointers
-	extern const Layout g_PointerLayout;
+	extern const SetupPointerTable g_PointerLayout;
 
 	// a chunk's object by its resource type, 0 for a type not known
-	const Layout* FindResourceLayout(unsigned int type);
+	const SetupPointerTable* FindResourceLayout(unsigned int type);
 
 	// a SumoTool file's chunk by its four character code, 0 for a code not known; the navigation data
-	const Layout* FindSumoToolLayout(unsigned int id);
-	const Layout* GetNavigationLayout();
+	const SetupPointerTable* FindSumoToolLayout(unsigned int id);
+	const SetupPointerTable* GetNavigationLayout();
 
 	// every layout of each kind of file, for the tests
-	const Layout* const* GetAllLayouts(unsigned int* count);
-	const Layout* const* GetSumoToolLayouts(unsigned int* count);
-	const Layout* const* GetNavigationLayouts(unsigned int* count);
+	const SetupPointerTable* const* GetAllLayouts(unsigned int* count);
+	const SetupPointerTable* const* GetSumoToolLayouts(unsigned int* count);
+	const SetupPointerTable* const* GetNavigationLayouts(unsigned int* count);
 
 	template <class T> struct IsPointer : std::is_pointer<T> {};
 	template <class T> struct IsPointer<SlResPtr<T> > : std::true_type {};
@@ -86,7 +86,7 @@ namespace DataConvert
 	}
 
 	template <class T, size_t kFileOffset, size_t kOffset>
-	constexpr Member MakePointer(const Layout* layout, CountKind countKind, size_t count, const Layout* (*select)(unsigned int) = 0)
+	constexpr Member MakePointer(const SetupPointerTable* layout, CountKind countKind, size_t count, const SetupPointerTable* (*select)(unsigned int) = 0)
 	{
 		static_assert(IsPointer<std::remove_all_extents_t<T> >::value, "not a pointer");
 		static_assert(sizeof(void*) != 4 || kFileOffset == kOffset, "layout of a class in the data files");
@@ -94,7 +94,7 @@ namespace DataConvert
 	}
 
 	template <class T, size_t kFileOffset, size_t kOffset>
-	constexpr Member MakeNested(const Layout* layout, CountKind countKind, size_t count)
+	constexpr Member MakeNested(const SetupPointerTable* layout, CountKind countKind, size_t count)
 	{
 		static_assert(sizeof(void*) != 4 || kFileOffset == kOffset, "layout of a class in the data files");
 		return Member{ kMember_Nested, kFileOffset, kOffset, sizeof(T), layout, countKind, count, 0 };
@@ -126,23 +126,23 @@ namespace DataConvert
 	}
 
 	template <class T, size_t kFileSize, size_t kMembers>
-	constexpr Layout MakeLayout(const char* name, const Member (&members)[kMembers])
+	constexpr SetupPointerTable MakeLayout(const char* name, const Member (&members)[kMembers])
 	{
 		static_assert(sizeof(void*) != 4 || kFileSize == sizeof(T), "size of a class in the data files");
-		return Layout{ name, kFileSize, sizeof(T), alignof(T), members, kMembers };
+		return SetupPointerTable{ name, kFileSize, sizeof(T), alignof(T), members, kMembers };
 	}
 
 	// one entry of a table of pointers to objects
 	template <class T> struct PointerTo
 	{
 		static constexpr Member kMembers[] = { MakePointer<T*, 0, 0>(&LayoutOf<T>::kLayout, kCount_One, 0) };
-		static constexpr Layout kLayout = MakeLayout<T*, 4>("pointer", kMembers);
+		static constexpr SetupPointerTable kLayout = MakeLayout<T*, 4>("pointer", kMembers);
 	};
 }
 
 // A class's members, each with its offset in the files; then the class with its size there
 #define DC_MEMBERS(T) static constexpr DataConvert::Member k##T##_Members[] =
-#define DC_LAYOUT(T, fileSize) static constexpr DataConvert::Layout k##T = DataConvert::MakeLayout<T, fileSize>(#T, k##T##_Members)
+#define DC_LAYOUT(T, fileSize) static constexpr DataConvert::SetupPointerTable k##T = DataConvert::MakeLayout<T, fileSize>(#T, k##T##_Members)
 
 // plain data
 #define DC_PLAIN(T, member, fileOffset) DataConvert::MakePlain<decltype(T::member), fileOffset, offsetof(T, member)>()
@@ -181,7 +181,7 @@ namespace DataConvert
 		static constexpr DataConvert::Member kMembers[] = {
 #define DC_END(fileSize) \
 		}; \
-		static constexpr DataConvert::Layout kLayout = DataConvert::MakeLayout<Class, fileSize>(kName, kMembers); \
+		static constexpr DataConvert::SetupPointerTable kLayout = DataConvert::MakeLayout<Class, fileSize>(kName, kMembers); \
 	};
 // for every instance of a class template: DC_BEGIN_TEMPLATE(Array<T>)
 #define DC_BEGIN_TEMPLATE(C) \

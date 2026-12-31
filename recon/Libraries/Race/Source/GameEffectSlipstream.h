@@ -32,10 +32,10 @@ public:
 
 namespace SlSimdMath { class SlVector4; }
 
-class SlipstreamPoint
+class slipNode
 {
 public:
-	SlipstreamPoint();  // 0x0067D5E0
+	slipNode();  // 0x0067D5E0
 
 	SlSimdMath::SlVector4 m_position; // +0x0
 	SlSimdMath::SlVector4 m_vertices[9]; // +0x10
@@ -87,14 +87,14 @@ public:
 
 	void OnUpdatedWorldMatrixTask(SlRenderContext&, void*);  // 0x0067D6C0
 	void SetRenderBuffer(SlRenderContext&, void*);  // 0x0067D510
-	SlSimdMath::SlVector4 GetRacerPosition() const;  // 0x0067D700
+	SlSimdMath::SlVector4 GetRacerPositon() const;  // 0x0067D700
 	void GenerateVerts(SlRenderContext&, SlSimdMath::SlVector4*, SlColour<0, 1, 2, 3>*, SlSimdMath::SlVector4*);  // 0x0067E290
 	void AddVertPair(int, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0067DC30
-	void FadeOldPoints(float);  // 0x0067D100
-	void CopyPointsToDrawBuffer();  // 0x0067D2C0
+	void Decay(float);  // 0x0067D100
+	void CollectNodes();  // 0x0067D2C0
 	static SE_RTTI m_SE_RTTI;  // 0x00EA2970
 
-	void AddProfilePoint(const SlSimdMath::SlVector4&);  // 0x0067D290
+	void Addpoint(const SlSimdMath::SlVector4&);  // 0x0067D290
 	void SetMaterial(unsigned int);  // 0x0067D5B0
 	void GeneratePoints(unsigned int);  // 0x0067D760
 	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x0067E110
@@ -102,7 +102,7 @@ public:
 	SeInstanceNodeSlipstream();  // 0x0067E4B0
 	void OnScheduledForDeletionTask(SlRenderContext&, void*);  // 0x0067E920
 	void FindTex();  // 0x0067ED50
-	void DrawVerts(SlRenderContext&);  // 0x0067F1D0
+	void RenderTask1(SlRenderContext&);  // 0x0067F1D0
 	void RenderTask(SlRenderContext&);  // 0x0067F840
 	void RenderTaskPoints(SlRenderContext&, unsigned int);  // the original RenderTask; RenderTask pins the head first
 
@@ -122,8 +122,8 @@ public:
 	float m_fadeInTime; // +0x1A4
 	float m_activeTime; // +0x1A8
 	float m_distance; // +0x1AC
-	SlipstreamPoint m_points[kMaxPoints]; // +0x1B0
-	SlipstreamPoint m_drawPoints[2][kMaxPoints]; // +0xF70
+	slipNode m_points[kMaxPoints]; // +0x1B0
+	slipNode m_drawPoints[2][kMaxPoints]; // +0xF70
 	int m_buildBuffer; // +0x2AF0
 	int m_drawBuffer; // +0x2AF4
 	SlColour<0, 1, 2, 3> m_colour; // +0x2AF8

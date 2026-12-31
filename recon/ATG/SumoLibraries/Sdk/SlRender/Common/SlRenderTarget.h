@@ -98,4 +98,4 @@ public:
 	unsigned int m_stencil; // +0x18 the stencil value cleared to
 };
 
-void SlViewport_SetFromTexture(const SlResPtr<SlTexture>* texture, SlViewport* viewport);  // 0x008F4110
+void SePostFxTask_SetupViewportFromTex(const SlResPtr<SlTexture>* texture, SlViewport* viewport);  // 0x008F4110

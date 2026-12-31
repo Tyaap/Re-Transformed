@@ -29,12 +29,12 @@ public:
 	AfterburnerWaterShaderDefinitionNode();  // 0x00458640
 	~AfterburnerWaterShaderDefinitionNode();  // 0x004587E0
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00458950
-	void CreateDepthMaterialTask(SlRenderContext&, void*);  // 0x00459360
+	void OnCreateTask(SlRenderContext&, void*);  // 0x00459360
 	int OnCreate();  // 0x00459440
 	int OnPostLoadResolve();  // 0x00459460
 	int OnScheduledForDeletion();  // 0x00459540
 	void OnScheduledForDeletionTask(SlRenderContext&, void*);  // 0x00459590
-	void OnCreateTask(SlRenderContext&, void*);  // 0x00459620
+	void OnUpdateMaterial(SlRenderContext&, void*);  // 0x00459620
 	void SetColourShader(SlRenderContext&);  // 0x004598F0
 	void SetDepthShader(SlRenderContext&);  // 0x00459C40
 	void UnSetDepthShader(SlRenderContext&);  // 0x00459C60
@@ -70,4 +70,5 @@ public:
 	WaterShaderTextureName m_unknown160; // +0x160
 	WaterShaderTextureName m_unknown180; // +0x180
 	WaterShaderTextureName m_unknown1A0; // +0x1A0
+	static SlResPtr<SlMaterial2> sm_pMaterial;  // 0x00EC0034
 };

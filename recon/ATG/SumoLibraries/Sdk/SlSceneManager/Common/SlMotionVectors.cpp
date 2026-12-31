@@ -1,6 +1,6 @@
 #include "SlMotionVectors.h"
 #include "SlMotionProgram.h"
-#include "SlModelWorkInstance.h"
+#include "SlModelInstanceData.h"
 #include "SlSceneGBufferTask.h"
 #include "SlSceneModel.h"
 #include "SlSceneSortList.h"
@@ -776,7 +776,7 @@ bool SlMotionVectors::Draw(SlRenderContext& context, const SlResPtr<SlTexture>& 
 			continue;
 		}
 		g_pEntity = entity;
-		SlModelWorkInstance record;
+		SlModelInstanceData record;
 		SlSimdMath::CopyMatrix(record.m_matrix, sceneModel->m_matrix);
 		record.m_cull = static_cast<unsigned short>(sceneModel->m_viewState);
 		record.m_mask = sceneModel->m_passFlags & task->m_modelMask;
@@ -802,7 +802,7 @@ bool SlMotionVectors::Draw(SlRenderContext& context, const SlResPtr<SlTexture>& 
 	return true;
 }
 
-void SlMotionVectors::ReleaseTargets()
+void SlMotionVectors::ReleaseRenderTargetsForResize()
 {
 	s_pTask = 0;
 	for (unsigned int i = 0; i < kMostViews; ++i)

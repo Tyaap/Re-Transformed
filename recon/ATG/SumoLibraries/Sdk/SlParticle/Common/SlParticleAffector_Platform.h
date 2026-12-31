@@ -1,9 +1,12 @@
 #pragma once
 #include "SlMaths/Common/SlVector4.h"
 
-unsigned int SlParticle_AffectorTask_Basic(void* data);  // 0x0061EE10
-unsigned int SlParticle_AffectorTask_Collision(void* data);  // 0x0061FD50
-unsigned int SlParticle_AffectorTask_Turbulance(void* data);  // 0x00620890
+namespace SLP
+{
+	unsigned int AffectorUpdate_Basic_ThreadFunc_Platform(void* data);  // 0x0061EE10
+	unsigned int AffectorUpdate_Collision_ThreadFunc_Platform(void* data);  // 0x0061FD50
+	unsigned int AffectorUpdate_Turbulance_ThreadFunc_Platform(void* data);  // 0x00620890
+}
 
 class SlParticlePlane
 {

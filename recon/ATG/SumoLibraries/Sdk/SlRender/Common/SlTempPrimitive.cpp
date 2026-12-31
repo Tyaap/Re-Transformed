@@ -33,7 +33,7 @@ void SlTempPrimitive::Create(SlRenderContext&, SlTempPrimitiveCreationParams& pa
 	m_material = params.m_material;
 	m_pass = params.m_pass;
 	m_passArg = params.m_passArg;
-	const unsigned int stride = params.m_declaration->GetStreamStride(0);
+	const unsigned int stride = params.m_declaration->GetStride(0);
 	char*& top = g_tlsThreadLocalStorage.m_tops[g_tlsThreadLocalStorage.m_current];
 	const size_t vertices = (reinterpret_cast<size_t>(top) + 3) & ~static_cast<size_t>(3);
 	top = reinterpret_cast<char*>(((stride * params.m_vertexCount + 3) & ~3u) + vertices);

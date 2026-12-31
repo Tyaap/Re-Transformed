@@ -18,7 +18,7 @@ class SlMaterial2 : public SlResourceHeader
 public:
 	void SetTexture(SlRenderContext&, unsigned int, const void*);  // 0x004465A0
 	void Instance(SlRenderContext&, const SlResPtr<SlMaterial2>&);  // 0x004461C0
-	void RemoveTexture(SlRenderContext&, const SlResPtr<SlTexture>&);  // 0x004465D0
+	void ClearTexture(SlRenderContext&, const SlResPtr<SlTexture>&);  // 0x004465D0
 	void SetBinding(SlRenderContext&, const SlResPtr<SlMaterialBinding>&);  // 0x0049DF40
 	SlResPtr<SlShader> GetShader(SlRenderContext&) const;  // 0x0049DF90
 	SlResPtr<SlSampler> GetSampler(SlRenderContext&, unsigned int) const;  // 0x004618E0
@@ -64,4 +64,4 @@ public:
 };
 
 SlResPtr<SlMaterial2> SlMaterial2_Allocate();  // 0x004258A0
-void SlMaterial2_PlatformRegister(SlMaterial2* material, SlRenderContext* context);  // 0x00445F70
+void SlMaterial2_Register(SlMaterial2* material, SlRenderContext* context);  // 0x00445F70

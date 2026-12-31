@@ -120,7 +120,7 @@
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\GenHashTable_SceneManagerHashes.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlModelWorkInstance.h">
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlModelInstanceData.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlResPtr.h">
@@ -174,7 +174,7 @@
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManagerMaterials.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManagerSettings.h">
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManagerInitParams.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneModel.h">

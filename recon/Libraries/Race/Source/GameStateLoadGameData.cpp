@@ -59,14 +59,14 @@ void GameState_LoadGameData::OnExit()
 
 // unless the tools are running (SeApp flag), the game manager checks the race's track (the name of the game config's
 // track info); an invalid level is traced.
-void GameState_LoadGameData::ValidateLevel()
+void GameState_LoadGameData::ValidateGameWorld()
 {
 	if (m_levelValidated != 0 || RaceHandler::m_pWorld->m_pTrackManager->IsLoading() != 0 ||
 		SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
 	{
 		return;
 	}
-	SlStringT<char> level(g_GameConfig.m_pTrack->m_pTrackDirectory);
+	SlStringT<char> level(GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory);
 	const int valid = GameManager::ValidateGame(SePtr<SeInstanceEntityNode>(), &level, 0);
 	m_levelValidated = 1;
 	if (valid == 0)
@@ -83,8 +83,8 @@ void GameState_LoadGameData::OnUpdate()
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameStateLoadGameData.cpp", 84);
 		SlDebugPrintf(SlDebugLevel_Info, "-> GameState_LoadGameData loading finished.");
-		ValidateLevel();
-		Goto(StateID_SetupGameData);
+		ValidateGameWorld();
+		GotoState(StateID_SetupGameData);
 	}
 	else if (m_fruitMachineState == kFruitMachine_Running)
 	{

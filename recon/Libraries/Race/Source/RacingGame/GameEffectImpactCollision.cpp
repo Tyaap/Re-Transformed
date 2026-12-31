@@ -27,8 +27,8 @@
 #include <string.h>
 #include <math.h>
 
-float g_ImpactCollision_NormalOffset = -0.1f;  // 0x00BA6F8C  -0.1
-float g_ImpactCollision_MaxAngle = 80.0f;  // 0x00BA704C  80 (degrees)
+static float k_BRING_IN = -0.1f;  // 0x00BA6F8C  -0.1
+float k_IMPACT_ANGLE = 80.0f;  // 0x00BA704C  80 (degrees)
 
 void GameEffectImpactCollision::Init()
 {
@@ -123,7 +123,7 @@ int GameEffectImpactCollision::Update(float deltaTime)
 					cosine = Dot3(heading, SlVec(normal)).X();
 				}
 				const float angle = acosf(cosine);
-				if (angle < g_ImpactCollision_MaxAngle * static_cast<double>(kDegreesToRadians) && !GetSystemHasParticles(m_pParticleInstance.Get()) &&
+				if (angle < k_IMPACT_ANGLE * static_cast<double>(kDegreesToRadians) && !GetSystemHasParticles(m_pParticleInstance.Get()) &&
 					m_impactTimer <= 0.0f)
 				{
 					SeInstanceParticleSystemNode* const node = m_pParticleInstance.Get();
@@ -139,7 +139,7 @@ int GameEffectImpactCollision::Update(float deltaTime)
 					local.X() = 0.0f;
 					const SlVec p = SlVec(local);
 					const SlVec world = SplatX(p) * SlVec(frame.row[0]) + SplatY(p) * SlVec(frame.row[1]) +
-						(SplatZ(p) * SlVec(frame.row[2]) + SlVec(frame.row[3])) + g_ImpactCollision_NormalOffset * SlVec(normal);
+						(SplatZ(p) * SlVec(frame.row[2]) + SlVec(frame.row[3])) + k_BRING_IN * SlVec(normal);
 					InverseTransformPoint(world, frame).Store(m_impactPosition);
 					SlMatrix4 transform;
 					Normalise3(Cross3(tangent, SlVec(normal))).Store(transform.row[0]);

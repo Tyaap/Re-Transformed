@@ -87,7 +87,7 @@ namespace
 		float distanceSquared;
 	};
 
-	int __cdecl CompareTrafficDistance(const void* a, const void* b)  // 0x0077AE60
+	int __cdecl TrafficSort(const void* a, const void* b)  // 0x0077AE60
 	{
 		const TrafficSortEntry* const ea = static_cast<const TrafficSortEntry*>(a);
 		const TrafficSortEntry* const eb = static_cast<const TrafficSortEntry*>(b);
@@ -166,7 +166,7 @@ void Race_GameTypeOvertake::TrafficAudio()
 				SlSimdMath::LengthSq3(SlSimdMath::SlVec(position) - SlSimdMath::SlVec(RaceHandler::GetCar(0)->GetPhysPosition())).X();
 		}
 	}
-	qsort(sorted, kNumTraffic, sizeof(TrafficSortEntry), CompareTrafficDistance);
+	qsort(sorted, kNumTraffic, sizeof(TrafficSortEntry), TrafficSort);
 	for (int i = 0; i < kNumTraffic; ++i)
 	{
 		if (sorted[i].traffic->m_active != 0)
@@ -178,7 +178,7 @@ void Race_GameTypeOvertake::TrafficAudio()
 
 unsigned int Race_GameTypeOvertake::Succeeded(int racerIndex)
 {
-	if (g_GameConfig.m_allEventsSucceed != 0)
+	if (GameManager::m_GameConfig.m_allEventsSucceed != 0)
 	{
 		return 1;
 	}
@@ -1033,7 +1033,7 @@ void Race_GameTypeOvertake::SetupFromDatabase(ExcelData* data)
 		}
 		int count = 0;
 		const char* cursor = text;
-		WaveSequenceEntry* entry = m_sequence;
+		WaveInfo* entry = m_sequence;
 		do
 		{
 			if (*cursor == 0 || entry == m_sequence + sizeof(m_sequence) / sizeof(m_sequence[0]))  // not in the original: the second test
@@ -1071,7 +1071,7 @@ void Race_GameTypeOvertake::SetupFromDatabase(ExcelData* data)
 			}
 		}
 		const char* cursor = text;
-		WaveSequenceEntry* entry = m_sequence;
+		WaveInfo* entry = m_sequence;
 		do
 		{
 			if (*cursor == 0 || entry == m_sequence + sizeof(m_sequence) / sizeof(m_sequence[0]))  // not in the original: the second test
@@ -1212,7 +1212,7 @@ void Race_GameTypeOvertake::SetupLoadInit()
 	if (data != 0)
 	{
 		excel.Load(data);
-		const unsigned int difficulty = g_GameConfig.m_difficulty;
+		const unsigned int difficulty = GameManager::m_GameConfig.m_difficulty;
 		const int event = GetWTEventId();
 		if (event != -1)
 		{

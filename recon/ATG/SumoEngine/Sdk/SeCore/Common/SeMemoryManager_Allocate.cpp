@@ -38,7 +38,7 @@ void SlCpuHeap::Free(void* memory)
 
 void* SeMemoryManager::CpuAllocate(unsigned int size, unsigned int alignment, int, int fromHigh)
 {
-	SlCpuHeap* const heap = g_SeMemoryManager_cpuHeap;
+	SlCpuHeap* const heap = ms_ptCpuMemory;
 	heap->m_tMutex.Lock();
 	void* memory = heap->m_tSmallBlock.Alloc(size, alignment);
 	if (fromHigh == 0)
@@ -66,9 +66,9 @@ void SeMemoryManager::CpuFree(void* memory, int flags)
 	{
 		return;
 	}
-	if (g_SeMemoryManager_cpuHeap->IsOurs(memory))
+	if (ms_ptCpuMemory->IsOurs(memory))
 	{
-		g_SeMemoryManager_cpuHeap->Free(memory);
+		ms_ptCpuMemory->Free(memory);
 		return;
 	}
 	if (g_pGlobalAllocator == 0)

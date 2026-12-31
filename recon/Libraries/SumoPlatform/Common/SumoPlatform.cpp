@@ -16,7 +16,7 @@ int SumoPlatform::m_bIsRunning;  // 0x00E9A96C
 int g_SumoPlatform_threadSuspended;  // 0x00E9A970
 SlSemaphoreSlow SumoPlatform::ms_EndThreadSemaphore;  // 0x00EC1B94 the platform thread waits on it for work
 int g_bExitGameRequestReceived;  // 0x00BC3E24 (set while the game quits)
-SlThread_Platform SumoPlatform::ms_UpdateThread;  // 0x00BC1C04 runs SumoPlatform_ThreadMain (statically initialised)
+SlThread_Platform SumoPlatform::ms_UpdateThread;  // 0x00BC1C04 runs SumoPlatform_UpdateThreadFunc (statically initialised)
 
 SumoPlatform::SumoPlatform()
 	: m_unknown2E0(0)
@@ -26,7 +26,7 @@ SumoPlatform::SumoPlatform()
 	, m_localeCountry(0)
 {
 	m_achievements.m_pPlatform = 0;
-	g_SumoPlatform_Instance = this;
+	SumoPlatform::ms_pSingletonObj = this;
 }
 
 // the platform thread stopped, then the achievements and the platform data destroyed
@@ -73,7 +73,7 @@ int SumoPlatform::PreInit(SumoPlatformPreInitData& data)
 
 // The platform thread: stores the stats when asked, updates the users, and hands a user the
 // achievement list once the stats have arrived. Once a second, until SumoPlatform::Shutdown.
-unsigned int SumoPlatform_ThreadMain(void* data)
+unsigned int SumoPlatform_UpdateThreadFunc(void* data)
 {
 	SumoPlatform* const platform = static_cast<SumoPlatform*>(data);
 	SumoPlatform::m_bIsRunning = 1;
@@ -133,13 +133,13 @@ int SumoPlatform::Init(SumoPlatformInitData& data)
 	m_userManager.Init();
 	if (data.m_achievementsEnabled != 0)
 	{
-		m_achievements.Create();
+		m_achievements.Init();
 	}
 	SlThreadCreationParams params;
 	params.m_stackSize = 0;
 	params.m_priority = -99999;
 	params.m_affinity = platformData != 0 ? platformData->m_threadParam : 0;  // not in the original: the null test
-	params.m_pEntry = SumoPlatform_ThreadMain;
+	params.m_pEntry = SumoPlatform_UpdateThreadFunc;
 	params.m_pName = "SumoPlatform";
 	params.m_pData = this;
 	ms_EndThreadSemaphore.Create(1, 0);

@@ -25,11 +25,11 @@ namespace
 	const unsigned int kObjectFlag_Camera = 0x10;
 }
 
-float g_TrackSideCamera_ShakeOuter = 8.0f;  // 0x00B87C9C  (8)
-float g_TrackSideCamera_ShakeInner = 5.0f;  // 0x00B87D5C  (5)
-float g_TrackSideCamera_ShakeSpeedLow = 15.0f;  // 0x00B87DD8  (15)
-float g_TrackSideCamera_ShakeSpeedHigh = 30.0f;  // 0x00B87DDC  (30)
-float g_TrackSideCamera_ShakeThreshold = 0.25f;  // 0x00B87DE0  (0.25)
+float k_SHAKE_DIST_MIN_INTENTSITY = 8.0f;  // 0x00B87C9C  (8)
+float k_SHAKE_DIST_MAX_INTENTSITY = 5.0f;  // 0x00B87D5C  (5)
+float k_SHAKE_MIN_SPEED = 15.0f;  // 0x00B87DD8  (15)
+float k_SHAKE_MAX_SPEED = 30.0f;  // 0x00B87DDC  (30)
+float k_INTENSITY_FOR_SWOOSH = 0.25f;  // 0x00B87DE0  (0.25)
 
 int TrackSideCamera::OnDistanceToFar(float distance)
 {
@@ -45,19 +45,19 @@ float TrackSideCamera::OnGetShakeIntensity()
 	float intensity = 0.0f;
 	const SlCameraSubject* const subject = m_pSubject;
 	const float squared = LengthSq3(SlVec(m_info.m_position) - SlVec(subject->m_transform.row[3])).X();
-	if (squared < g_TrackSideCamera_ShakeOuter * g_TrackSideCamera_ShakeOuter)
+	if (squared < k_SHAKE_DIST_MIN_INTENTSITY * k_SHAKE_DIST_MIN_INTENTSITY)
 	{
-		const float range = g_TrackSideCamera_ShakeOuter - g_TrackSideCamera_ShakeInner;
+		const float range = k_SHAKE_DIST_MIN_INTENTSITY - k_SHAKE_DIST_MAX_INTENTSITY;
 		if (range > 0.0f)
 		{
-			float closeness = 1.0f - (sqrtf(squared) - g_TrackSideCamera_ShakeInner) / range;
+			float closeness = 1.0f - (sqrtf(squared) - k_SHAKE_DIST_MAX_INTENTSITY) / range;
 			closeness = closeness < 0.0f ? 0.0f : (closeness > 1.0f ? 1.0f : closeness);
 			const float speed = static_cast<float>(Sqrt(LengthSq3(SlVec(subject->m_velocity))).X() * static_cast<double>(kMetresPerSecondToMph));
-			if (speed > g_TrackSideCamera_ShakeSpeedLow)
+			if (speed > k_SHAKE_MIN_SPEED)
 			{
-				if (!(speed > g_TrackSideCamera_ShakeSpeedHigh))
+				if (!(speed > k_SHAKE_MAX_SPEED))
 				{
-					float fast = (speed - g_TrackSideCamera_ShakeSpeedLow) / (g_TrackSideCamera_ShakeSpeedHigh - g_TrackSideCamera_ShakeSpeedLow);
+					float fast = (speed - k_SHAKE_MIN_SPEED) / (k_SHAKE_MAX_SPEED - k_SHAKE_MIN_SPEED);
 					fast = fast < 0.0f ? 0.0f : (fast > 1.0f ? 1.0f : fast);
 					closeness = fast * closeness;
 				}
@@ -73,7 +73,7 @@ float TrackSideCamera::OnGetShakeIntensity()
 			intensity = 1.0f;
 		}
 	}
-	if (g_TrackSideCamera_ShakeThreshold < intensity && m_shot != m_currentShake)
+	if (k_INTENSITY_FOR_SWOOSH < intensity && m_shot != m_currentShake)
 	{
 		m_currentShake = m_shot;
 	}

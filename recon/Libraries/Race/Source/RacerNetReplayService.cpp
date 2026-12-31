@@ -50,11 +50,11 @@ void RacerNetReplayService::UpdateServicePostIntegrate(float deltaTime)
 	NetworkMethodBase* const method = m_pMethod;
 	if (method != 0)
 	{
-		if (g_GameConfig.m_replayMode == EReplayMode_Recording)
+		if (GameManager::m_GameConfig.m_replayMode == EReplayMode_Recording)
 		{
 			method->UpdateLocal(deltaTime);
 		}
-		else if (g_GameConfig.m_replayMode == EReplayMode_Playing)
+		else if (GameManager::m_GameConfig.m_replayMode == EReplayMode_Playing)
 		{
 			method->UpdateRemote(deltaTime);
 		}

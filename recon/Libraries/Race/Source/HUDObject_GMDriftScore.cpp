@@ -79,7 +79,7 @@ namespace HUD
 			m_scoreId = kNoScoreId;
 		}
 	}
-	void HUDObject_GMDriftScore::SetScore(float score, int multiplier)
+	void HUDObject_GMDriftScore::SetBarSize(float score, int multiplier)
 	{
 		if (m_on == 0)
 		{

@@ -223,7 +223,7 @@ void SeDefinitionTransformNode::InstanceData(SeInstanceTransformNode* instance)
 	instance->m_bInheritTransforms = m_inheritTransforms;
 	if ((instance->m_flags & SeInstanceTransformNode::kAnim_JointAnimated) != 0)
 	{
-		SlSimdMath::CopyMatrix(instance->m_local, g_SlMatrix4_Identity);
+		SlSimdMath::CopyMatrix(instance->m_local, sSlMatrix4Identity);
 	}
 	else
 	{

@@ -6,10 +6,10 @@ class Racer;
 class TriggerPhantomCollisionListener;
 
 // one row of mines
-struct WeaponSetup1stPlaceAttackRow
+struct FirstPlaceMine
 {
 	// the defaults; the all-star time is left unset
-	WeaponSetup1stPlaceAttackRow()
+	FirstPlaceMine()
 	{
 		m_timeToHitMineA = 1.0f;
 		m_timeToHitMineB = 1.0f;
@@ -37,11 +37,11 @@ struct WeaponSetup1stPlaceAttackRow
 	float m_maxRandYOffset; // +0x2C
 };
 
-struct WeaponSetup1stPlaceAttackSurface
+struct TrackTypeMineSetup
 {
-	WeaponSetup1stPlaceAttackSurface();  // 0x008B3F70
+	TrackTypeMineSetup();  // 0x008B3F70
 	float m_fireDelay; // +0x00
-	WeaponSetup1stPlaceAttackRow m_rows[10]; // +0x04
+	FirstPlaceMine m_rows[10]; // +0x04
 	float m_unknown1E4; // +0x1E4
 	float m_unknown1E8; // +0x1E8
 	float m_unknown1EC; // +0x1EC

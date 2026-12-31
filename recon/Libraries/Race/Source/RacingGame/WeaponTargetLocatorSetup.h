@@ -1,11 +1,11 @@
 #pragma once
-// WeaponAutoAimSetup: the auto aim block the rocket, mine and RC missile setups share (XML "AutoAim_*").
+// WeaponTargetLocatorSetup: the auto aim block the rocket, mine and RC missile setups share (XML "AutoAim_*").
 #include "SlPhysics/Common/SlCoreDataCurve.h"
 
-class WeaponAutoAimSetup
+class WeaponTargetLocatorSetup
 {
 public:
-	WeaponAutoAimSetup();  // 0x008146C0
+	WeaponTargetLocatorSetup();  // 0x008146C0
 
 	unsigned int m_systemDebugRender; // +0x00
 	float m_fov; // +0x04

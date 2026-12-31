@@ -31,7 +31,7 @@ namespace
 
 	const unsigned int kButtons_AcceptBack = 0x60;
 	const int kSceneTransition = 3;
-	const float kFadeTime = 0.5f;
+	const float g_BlendOutTime = 0.5f;
 	const float kSkipAfter = 2.0f;
 }
 
@@ -56,7 +56,7 @@ void cOptionsCredits::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, g_BlendOutTime, eFaderOptions_OverEverything);
 		m_preUpdateStep = kPreStep_Fading;
 	}
 	else if (step == kPreStep_Fading && EmSumoToolNode::IsFadeActive() == 0)
@@ -131,7 +131,7 @@ void cOptionsCredits::Update()
 	MoviePlayer2::Update();
 	const float time = SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime + m_time;
 	m_time = time;
-	if (time > kFadeTime && MoviePlayer2::ms_bRunning)
+	if (time > g_BlendOutTime && MoviePlayer2::ms_bRunning)
 	{
 		EmSumoToolNode::ResetFade();
 	}

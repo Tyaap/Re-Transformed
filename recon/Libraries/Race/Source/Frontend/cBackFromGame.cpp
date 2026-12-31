@@ -255,9 +255,9 @@ void cBackFromGame::PreUpdate()
 			unsigned char* const text = reinterpret_cast<unsigned char*>(ToolSceneManager()->GetTextString(Hash("BUTTON_BAR"), Hash(tip)));
 			if (text != 0)
 			{
-				CSizedStringGen* const generator = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTexts1FC0[i];
+				CSizedStringGen* const generator = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTipTexts[i];
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->ReplaceTipText(reinterpret_cast<unsigned char*>(generator->m_pBuffer), text);
-				CSizedStringGen* const shown = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTexts1FC0[i];
+				CSizedStringGen* const shown = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTipTexts[i];
 				ToolSceneManager()->ChangeTextObjectString(Hash(object), shown);
 			}
 			g_ASNProfile->m_nextTip += 1;

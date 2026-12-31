@@ -11,7 +11,7 @@ public:
 	void SetRacerIndex(int);  // 0x008C07A0
 	bool SequenceStarted();  // 0x008C07B0
 	bool SequenceComplete();  // 0x008C07D0
-	void UpdateTimerAndWaiting(int, int);  // 0x008C07F0
+	void DisplayCoundown(int, int);  // 0x008C07F0
 	void Hide();  // 0x008C0A80
 	void Show();  // 0x008C0AA0
 	void SetHudVisible(int);  // 0x008C0AC0

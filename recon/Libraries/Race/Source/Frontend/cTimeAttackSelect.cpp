@@ -119,7 +119,7 @@ TimeAttackBoardCache cTimeAttackSelect::m_SelectedLeaderboardCache;  // 0x00C52D
 
 unsigned int cTimeAttackSelect::m_uiSelectedTA;  // 0x00C52D58
 unsigned int cTimeAttackSelect::m_uiSelectedTATrack;  // 0x00C52D5C
-HotLapSpectre g_HotLapSpectre[1];  // 0x00C53080  the ghost the hot lap races
+HotLapSpectre g_online_spectre_data[1];  // 0x00C53080  the ghost the hot lap races
 unsigned int TimeAttackHelpHashes[2] =
 {
 	Hash("HIGHLIGHT_TIMEATTACK_OFFLINE"),
@@ -254,7 +254,7 @@ void cTimeAttackSelect::SetupSpectreMetaData(int record)
 	{
 		++index;
 	}
-	HotLapSpectre* const spectre = g_HotLapSpectre;
+	HotLapSpectre* const spectre = g_online_spectre_data;
 	if (spectre->m_pData != 0)
 	{
 		delete[] static_cast<char*>(spectre->m_pData);
@@ -289,8 +289,8 @@ void cTimeAttackSelect::SetupGhost()
 {
 	const void* const source = Leaderboards_GetAttachmentPtr();
 	const unsigned int size = Leaderboards_GetAttachmentSize();
-	delete[] static_cast<char*>(g_HotLapSpectre[m_ghostsLeft].m_pData);
-	g_HotLapSpectre[m_ghostsLeft].m_pData = 0;
+	delete[] static_cast<char*>(g_online_spectre_data[m_ghostsLeft].m_pData);
+	g_online_spectre_data[m_ghostsLeft].m_pData = 0;
 	if (source == 0 || size > kGhostDataSize)
 	{
 		return;
@@ -298,7 +298,7 @@ void cTimeAttackSelect::SetupGhost()
 	char* const data = new char[kGhostDataSize];
 	memcpy(data, source, size);
 	memset(data + size, 0, kGhostDataSize - size);
-	g_HotLapSpectre[m_ghostsLeft].m_pData = data;
+	g_online_spectre_data[m_ghostsLeft].m_pData = data;
 }
 
 void cTimeAttackSelect::ClearData()
@@ -1142,7 +1142,7 @@ void cTimeAttackSelect::LeaderboardUpdate()
 		const int result = Leaderboards_StartReadAttachment(filter, m_selectedBoard, m_list, id);
 		const int ghost = m_ghostRecord;
 		m_boardState = result != -1 ? kBoard_ReadingGhost : kBoard_Failed;
-		HotLapSpectre* const spectre = g_HotLapSpectre;
+		HotLapSpectre* const spectre = g_online_spectre_data;
 		spectre->m_time = static_cast<float>(Leaderboards_GetScore(m_list, ghost)) / 1000.0f;
 		spectre->m_character = Leaderboards_GetCharacter(m_list, m_ghostRecord);
 		spectre->m_rank = Leaderboards_GetRank(m_list, m_ghostRecord);

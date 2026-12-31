@@ -149,7 +149,7 @@ void Network_Init()
 
 // The pads in the mask (bit n for pad n; on LAN pad 0 always, the locals added as guests) are
 // added to the locals.
-void Network_AddLocals(SumoNet::NetLocals& locals, unsigned char mask, bool lan)
+void CreateLocalsFromPadMask(SumoNet::NetLocals& locals, unsigned char mask, bool lan)
 {
 	unsigned char bit = 1;
 	for (unsigned int pad = 0; pad < 4; ++pad)
@@ -331,7 +331,7 @@ void Network_StartGameSearch(bool lan, unsigned char mask, const SumoNet::NetMat
 	};
 	SumoNet::NetMatchFilters filters;
 	SumoNet::NetLocals locals;
-	Network_AddLocals(locals, mask, lan);
+	CreateLocalsFromPadMask(locals, mask, lan);
 	SumoNet::NetMatchSearch* const search = SumoNet::g_NetManager.GetMatchSearch();
 	if (search != 0)
 	{
@@ -361,28 +361,28 @@ void Network_StartGameSearch(bool lan, unsigned char mask, const SumoNet::NetMat
 
 // The match search: done when there is no search or it is not searching; the matches found
 // sorted by the ranked weighting; their number; and the match idle (none busy or running).
-bool Network_IsNotSearching()
+bool Network_IsSearchFinished()
 {
 	const SumoNet::NetMatchSearch* const search = SumoNet::g_NetManager.GetMatchSearch();
-	return search == 0 || !search->IsSearching();
+	return search == 0 || !search->IsBusy();
 }
 
-void Network_SortMatchesFound()
+void Network_SortSearchResults()
 {
 	SumoNet::NetMatchSearch* const search = SumoNet::g_NetManager.GetMatchSearch();
-	if (search != 0 && !search->IsSearching())
+	if (search != 0 && !search->IsBusy())
 	{
 		search->WeightedSort(&RankedMatchSort::PerformWeighting);
 	}
 }
 
-int Network_GetFoundNum()
+int Network_GetNumSearchResults()
 {
 	const SumoNet::NetMatchSearch* const search = SumoNet::g_NetManager.GetMatchSearch();
 	return search != 0 ? search->GetFoundNum() : 0;
 }
 
-bool Network_IsMatchIdle()
+bool Network_IsJoinFailed()
 {
 	const SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
 	return match != 0 && !match->IsBusy() && !match->IsRunning();
@@ -484,7 +484,7 @@ unsigned int Network_GetRacerRank(unsigned int index)
 }
 
 // whether the racer's place has a player
-bool Network_IsRacerRanked(int index)
+bool Network_GetPlayerPlayed(int index)
 {
 	const SumoNet::NetMatchPlayer* player = 0;
 	SumoNet::NetMatch* const match = GetUsableMatch();
@@ -510,7 +510,7 @@ bool Network_AmIHost()
 }
 
 // a client in a working match calls a match function that is empty, so nothing happens
-void Network_ClientMatchNotify()
+void Network_GainHost()
 {
 	SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
 	if (match != 0 && !match->IsError(true) && !match->IsHost())
@@ -725,7 +725,7 @@ void Network_RequestLocalCharacter(unsigned int pad, unsigned int character)
 }
 
 // The local player's request has come back: the setup state holds the character the player asked for.
-bool Network_IsLocalCharacterConfirmed(unsigned int pad)
+bool Network_IsLocalCharacterApproved(unsigned int pad)
 {
 	SumoNet::NetMatch* const match = GetUsableMatch();
 	if (match == 0 || match->IsError(true))
@@ -841,7 +841,7 @@ int Network_GetInviteAcceptedPad()
 	const SumoNet::NetEvents* const events = SumoNet::g_NetManager.GetEvents();
 	if (events != 0 && events->IsResetEvent())
 	{
-		return events->GetInviteMaster();
+		return events->GetResetPadIndex();
 	}
 	return -1;
 }
@@ -1160,7 +1160,7 @@ int Network_LobbyGetCharacter(unsigned int index)
 }
 
 // the lobby player's name, or ""
-const char* Network_LobbyGetName(unsigned int index)
+const char* Network_LobbyGetPlayerName(unsigned int index)
 {
 	SumoNet::NetMatchPeer* const peer = GetPeerFromLobbyIndex(index);
 	if (peer != 0 && static_cast<int>(index) < peer->GetNumPlayers())
@@ -1352,7 +1352,7 @@ void Network_InitGame()
 			play->Init(match);
 			SumoNet::g_NetManager.RegisterPlay(play);
 			RandNet.Seed(match->GetOptionsState()->GetRandomSeed());
-			static_cast<RaceNetPlay*>(play)->RandomiseGridPositions();
+			static_cast<RaceNetPlay*>(play)->GenerateGridPositions();
 		}
 	}
 	PostResultsOnline_ClearRanks();
@@ -1396,7 +1396,7 @@ void Network_StartGameCountDown(unsigned int seconds)
 // the voice chat asks whether a pad has just pressed or keeps its right thumb button
 bool Network_IsTalkButtonDown(int pad)
 {
-	const int count = g_pInputDevices != 0 ? static_cast<int>(g_pInputDevices->size()) : 0;
+	const int count = SlInput::m_Gamepad != 0 ? static_cast<int>(SlInput::m_Gamepad->size()) : 0;
 	if (count <= pad)
 	{
 		return false;
@@ -1424,7 +1424,7 @@ void Network_CreateGame(bool lan, unsigned char mask, unsigned int levelId, unsi
 	unsigned int difficulty)
 {
 	SumoNet::NetLocals locals;
-	Network_AddLocals(locals, mask, lan);
+	CreateLocalsFromPadMask(locals, mask, lan);
 	const bool party = gameType - NetGameType_Race > NetGameType_LuckyDip - NetGameType_Race;
 	const SumoNet::NetMatchOptionsState options(false, party, playerMax, privateMax, comMax, levelId, gameType, subMode,
 		numRounds, difficulty, locals.GetPlayerDataActive(0));
@@ -1449,7 +1449,7 @@ void Network_CreateGame(bool lan, unsigned char mask, unsigned int levelId, unsi
 void Network_JoinSearchResultGame(bool lan, unsigned int index, unsigned char mask, bool invited)
 {
 	SumoNet::NetLocals locals;
-	Network_AddLocals(locals, mask, lan);
+	CreateLocalsFromPadMask(locals, mask, lan);
 	SumoNet::NetMatchSearch* const search = SumoNet::g_NetManager.GetMatchSearch();
 	SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
 	if (search == 0 || match == 0 || index >= static_cast<unsigned int>(search->GetFoundNum()))

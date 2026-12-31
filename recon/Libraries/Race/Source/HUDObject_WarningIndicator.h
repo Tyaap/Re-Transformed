@@ -52,7 +52,7 @@ public:
 
 	void SetLockOn(int, float, float, float, Racer*);  // 0x0071C320
 	void InternalReset();  // 0x0071CE10
-	void SetMarker(const HUD::WarningIndicatorParams*, int);  // 0x0071CEE0
+	void SetParams(const HUD::WarningIndicatorParams*, int);  // 0x0071CEE0
 	HUDObject_WarningIndicator(unsigned int);  // 0x0071CF30
 
 	HUD::WarningIndicatorLockState m_lockState; // +0x2C

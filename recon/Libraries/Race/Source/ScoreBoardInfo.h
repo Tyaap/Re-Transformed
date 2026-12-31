@@ -1,10 +1,10 @@
 #pragma once
 // ScoreBoardInfo: the board entry ScoreBoardsBase::GetInfo fills for one row.
-// 0x58 bytes, in ScoreBoardsBase, filled from a downloaded NetBoardsRecord: the rank, the score halves, the name, whether
+// 0x58 bytes, in ScoreBoardsBase, filled from a downloaded NetBoardRecord: the rank, the score halves, the name, whether
 // a game clip exists, two detail bytes and the eight detail words from m_details[2] (the first three again in the entry).
 struct ScoreBoardInfo
 {
-	int m_rank; // +0x00 (NetBoardsRecord::m_globalRank)
+	int m_rank; // +0x00 (NetBoardRecord::m_globalRank)
 	char m_unknown4[0x4];
 	int m_scoreLow; // +0x08
 	int m_scoreHigh; // +0x0C

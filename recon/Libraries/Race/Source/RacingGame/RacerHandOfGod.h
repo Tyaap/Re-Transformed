@@ -11,10 +11,10 @@ public:
 	virtual void UpdateService(float); // 0x007BC4D0
 	virtual void Render(); // 0x0075B850
 
-	void UpdateGroundedTime(float dt);  // 0x007BBFB0
-	void UpdateInvertedTime(float dt);  // 0x007BBD00
+	void HandOfGodBoat(float dt);  // 0x007BBFB0
+	void HandOfGodCar(float dt);  // 0x007BBD00
 	unsigned int TestDrivingWrongWay();  // 0x007BBE30
-	void UpdateRespotChecks(float dt);  // 0x007BC0B0
+	void UpdateHandOfGod(float dt);  // 0x007BC0B0
 	static int ms_bForceHandOfGodOn;  // 0x00C4BDF8
 
 	void Reset();  // 0x007BBBF0

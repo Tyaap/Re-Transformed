@@ -44,7 +44,7 @@ public:
 
 class ShaderDefinitionBaseNode;
 class SlSceneObject;
-class WaterSimulationNode;
+class Water13SceneObject;
 
 class Water13InstanceNode : public SeInstanceTransformNode
 {
@@ -62,9 +62,9 @@ public:
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
 	void SetMetaFileSerialise(unsigned int);
-	void CreateSceneEntity();  // 0x0045CAB0
+	void AddToGraph();  // 0x0045CAB0
 	void OnSetShader(SlRenderContext&, void*);  // 0x0045CD50
-	void BlendToWaves(const Water13SurfaceWaves::Definition& waves, float time);  // 0x0045CD10
+	void SetSurfaceWaves(const Water13SurfaceWaves::Definition& waves, float time);  // 0x0045CD10
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00E9EF48
 	int OnCreatedObjectFromFile();  // 0x0052CCC0 folded into SeNodeBase::IsANode on PC (vtable slot 44)
@@ -88,7 +88,7 @@ public:
 	void Fill(bool);  // 0x0045CCE0
 	void Empty(bool);  // 0x0045CCF0
 
-	SlSceneRef<WaterSimulationNode> m_sceneEntity; // +0x160
+	SlSceneRef<Water13SceneObject> m_sceneEntity; // +0x160
 	char m_unknown164[0xC];
 	Water13SimulationProperties m_properties; // +0x170
 	SePtr<Water13SurfaceWavesDefNode> m_waves; // +0x1C0

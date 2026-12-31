@@ -2,8 +2,9 @@
 #include "SlPvsData.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
+#include "SlModel/Common/SlModelLibrary.h"
 
-SlPvsData* g_SeVisibilityData;  // 0x00E9A468
+SlPvsData* SlModelLibrary::m_pActivePvs;  // 0x00E9A468
 
 int SlPvsData::GetPvsVolume(const SlSimdMath::SlVector4& point) const
 {

@@ -90,12 +90,12 @@ namespace SumoNet
 			{
 				m_pMatch->InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, kMigrateChannel, true, false);
 			}
-			m_pMatch->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, kMigrateChannel, &NetMatchPresence::OnMigratePacket, this);
+			m_pMatch->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, kMigrateChannel, &NetMatchPresence::OnHostMigrationPacket, this);
 		}
 	}
 
 	// everything shut: the sockets, the lobby, the client and the game server
-	void NetMatchPresence::Close()
+	void NetMatchPresence::Reset()
 	{
 		m_locals.m_count = 0;
 		m_open &= ~kOpenBit;
@@ -170,7 +170,7 @@ namespace SumoNet
 	}
 
 	// this machine takes over as the host
-	void NetMatchPresence::BecomeHost()
+	void NetMatchPresence::TransferHost()
 	{
 		m_open |= kOpenBit;
 		m_matchSocket.Clear();
@@ -319,7 +319,7 @@ namespace SumoNet
 					if (peer == match->m_pMyPeer)
 					{
 						RaceNetDebugPrintf("Im the host!\n");
-						BecomeHost();
+						TransferHost();
 					}
 					match->OnHostChanged(peer, false);
 				}
@@ -344,7 +344,7 @@ namespace SumoNet
 	}
 
 	// the packet channel's callback (context: the presence)
-	void NetMatchPresence::OnMigratePacket(int, SumoNet::NetInPacket& packet, void* from, void* context)
+	void NetMatchPresence::OnHostMigrationPacket(int, SumoNet::NetInPacket& packet, void* from, void* context)
 	{
 		static_cast<NetMatchPresence*>(context)->ReadMigratePacket(packet, static_cast<NetMatchPeer*>(from));
 	}
@@ -456,7 +456,7 @@ namespace SumoNet
 		{
 			m_lobbyDataTime = SumoNet::GetNetTime();
 			NetSizedOutPacket<256> packet;
-			m_pMatch->WriteLobbyData(packet);
+			m_pMatch->WriteQosPacket(packet);
 			const unsigned int bits = static_cast<unsigned int>(packet.m_bitPos);
 			char* const encoded = SumoNet_Base64Encode(packet.m_pData, (bits >> 3) + ((bits & 7) != 0));
 			SteamMatchmaking()->SetLobbyData(CSteamID(m_lobby.m_lobbyId), "lobbydata", encoded);
@@ -470,7 +470,7 @@ namespace SumoNet
 
 	// the free public slots (4 bits), the players of the peers still in the match (4 bits) and their
 	// average score (16 bits), after the match options
-	void NetMatch::WriteLobbyData(SumoNet::NetOutPacket& packet)
+	void NetMatch::WriteQosPacket(SumoNet::NetOutPacket& packet)
 	{
 		const int freeSlots = GetPublicSlots(0);
 		int players = 0;

@@ -33,11 +33,11 @@
 #include <vector>
 #include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 
-int GenericWeaponEffect_IsAssetHash(unsigned int hash, const GenericWeaponEffectSlot* slot);  // 0x007D91B0
+int GenericWeaponEffect_IsAssetHash(unsigned int hash, const GameEffectWrapper* slot);  // 0x007D91B0
 
 unsigned int g_SlStringT_EmptyHash = FNVHASH_none;  // 0x00B916C0
 
-GenericWeaponEffectSlot* GenericWeaponEffect::AllocAsset()
+GameEffectWrapper* GenericWeaponEffect::AllocAsset()
 {
 	if (m_numAssets < 16)
 	{
@@ -49,7 +49,7 @@ GenericWeaponEffectSlot* GenericWeaponEffect::AllocAsset()
 
 // An animation (by name hash; the empty name's hash means none) added to an asset's
 // animation effect: its index (the effect's count less one), or -1.
-int GenericWeaponEffect_AddAnimation(unsigned int animation, GenericWeaponEffectSlot* slot, int flags)
+int GenericWeaponEffect_AddAnimation(unsigned int animation, GameEffectWrapper* slot, int flags)
 {
 	int index = -1;
 	if (animation != g_SlStringT_EmptyHash && slot != 0)
@@ -68,7 +68,7 @@ void GenericWeaponEffect::TriggerAnims(unsigned int)
 {
 	for (unsigned int i = 0; i < m_numAssets; ++i)
 	{
-		if (m_slots[i].m_kind == GenericWeaponEffectSlot::kKind_AnimTrigger)
+		if (m_slots[i].m_kind == GameEffectWrapper::kKind_AnimTrigger)
 		{
 			GameEffectAnimation* const animation = static_cast<GameEffectAnimation*>(m_slots[i].m_pEffect);
 			const int anim = m_slots[i].m_anim;
@@ -84,7 +84,7 @@ void GenericWeaponEffect::StopAnims()
 {
 	for (unsigned int i = 0; i < m_numAssets; ++i)
 	{
-		if (m_slots[i].m_kind == GenericWeaponEffectSlot::kKind_AnimTrigger)
+		if (m_slots[i].m_kind == GameEffectWrapper::kKind_AnimTrigger)
 		{
 			GameEffectAnimation* const effect = static_cast<GameEffectAnimation*>(m_slots[i].m_pEffect);
 			if (effect != 0)
@@ -117,7 +117,7 @@ void GenericWeaponEffect::Update(const SlSimdMath::SlVector4& position)
 		return;
 	}
 	SlSimdMath::SlMatrix4 matrix;
-	matrix = g_SlMatrix4_Identity;
+	matrix = sSlMatrix4Identity;
 	matrix.row[3].X() = position.X();
 	matrix.row[3].Y() = position.Y();
 	matrix.row[3].Z() = position.Z();
@@ -132,14 +132,14 @@ void GenericWeaponEffect::Update(const SlSimdMath::SlVector4& position)
 }
 
 // whether a slot's setup column name has the hash (never the empty name's)
-int GenericWeaponEffect_IsAssetHash(unsigned int hash, const GenericWeaponEffectSlot* slot)
+int GenericWeaponEffect_IsAssetHash(unsigned int hash, const GameEffectWrapper* slot)
 {
 	return hash != g_SlStringT_EmptyHash && slot != 0 && slot->m_pSetup->m_column.GetHash() == hash;
 }
 
 // once the effect has its model, the asset (0x18 bytes each) whose name hashes (FNV-1a, cached in it) to the one asked
 // for; none otherwise.
-GenericWeaponEffectSlot* GenericWeaponEffect::FindAsset(unsigned int hash)
+GameEffectWrapper* GenericWeaponEffect::FindAsset(unsigned int hash)
 {
 	if (m_hasModel == 0)
 	{
@@ -193,7 +193,7 @@ void GenericWeaponEffect::StopParticleSystems()
 {
 	for (unsigned int i = 0; i < m_numAssets; ++i)
 	{
-		if (m_slots[i].m_kind == GenericWeaponEffectSlot::kKind_ParticleSystem)
+		if (m_slots[i].m_kind == GameEffectWrapper::kKind_ParticleSystem)
 		{
 			GameEffectParticleSystem* const effect = static_cast<GameEffectParticleSystem*>(m_slots[i].m_pEffect);
 			if (effect != 0)
@@ -207,7 +207,7 @@ void GenericWeaponEffect::StopParticleSystems()
 // The effect keeps sixteen effect slots (0x18 bytes each: two words, a node pointer, an id (-1 when free)
 // and a word) and clears its own words after them. A slot going away first stops its effect, then drops
 // the node.
-GenericWeaponEffectSlot::GenericWeaponEffectSlot()
+GameEffectWrapper::GameEffectWrapper()
 {
 	m_kind = kKind_None;
 	m_pEffect = 0;
@@ -217,7 +217,7 @@ GenericWeaponEffectSlot::GenericWeaponEffectSlot()
 }
 
 // a weapon effect slot's scene node, counted
-SePtr<SeGraphNode> GenericWeaponEffectSlot::GetNode() const
+SePtr<SeGraphNode> GameEffectWrapper::GetNode() const
 {
 	return m_node;
 }
@@ -251,17 +251,17 @@ SePtr<SeInstanceNodeVapourTrail> GenericWeaponEffect_CreateVapourTrail(const Vap
 // and its setup.
 SePtr<SeGraphNode> GenericWeaponEffect_FindLocator(const char* name, SePtr<SeGraphNode> root)
 {
-	return SePtr<SeGraphNode>(root->FindNodeByName(name).Get());
+	return SePtr<SeGraphNode>(root->FindFirstDecendantByPartialName(name).Get());
 }
 
-void GenericWeaponEffectSlot::SetVapourTrail(SePtr<SeGraphNode> node, const void* setup)
+void GameEffectWrapper::SetPolyTrail(SePtr<SeGraphNode> node, const void* setup)
 {
 	m_kind = kKind_PolyTrail;
 	m_node = SePtr<SeGraphNode>(node.Get());
 	m_pSetup = static_cast<WeaponFx::FxAsset*>(const_cast<void*>(setup));
 }
 
-void GenericWeaponEffectSlot::SetLocator(SePtr<SeGraphNode> node, const void* setup)
+void GameEffectWrapper::SetLocator(SePtr<SeGraphNode> node, const void* setup)
 {
 	m_kind = kKind_Locator;
 	m_node = SePtr<SeGraphNode>(node.Get());
@@ -272,7 +272,7 @@ void GenericWeaponEffectSlot::SetLocator(SePtr<SeGraphNode> node, const void* se
 // end in two seconds, a particle system (2) is stopped through the weapon helpers and a
 // vapour trail (3) stops and fades over two seconds; then the slot is
 // emptied (no effect or node, no animation, kind 0, no setup).
-void GenericWeaponEffectSlot::Stop()
+void GameEffectWrapper::Destroy()
 {
 	const int kind = m_kind;
 	GameEffect* const effect = m_pEffect;
@@ -315,7 +315,7 @@ void GenericWeaponEffectSlot::Stop()
 	m_pSetup = 0;
 }
 
-SePtr<SeGraphNode> GenericWeaponEffectSlot::GetSceneNode() const
+SePtr<SeGraphNode> GameEffectWrapper::GetInstanceNode() const
 {
 	SePtr<SeGraphNode> node;
 	const int kind = m_kind;
@@ -346,10 +346,10 @@ SePtr<SeGraphNode> GenericWeaponEffectSlot::GetSceneNode() const
 // it follows the parent with the row's material and texture, "(none)" meaning none), a locator node
 // (4), an animation of the parent's model (5) or a trigger on the parent's animation (6). The slot is
 // the next free one; no slot when the effect is full or nothing could be made.
-GenericWeaponEffectSlot* GenericWeaponEffect::CreateAsset(WeaponFx::FxAsset* setup, SePtr<SeInstanceNode> parent,
-	GenericWeaponEffectSlot* parentSlot, GenericWeaponEffect* effect, float scale, const VapourTrailParams* trailParams)
+GameEffectWrapper* GenericWeaponEffect::CreateAsset(WeaponFx::FxAsset* setup, SePtr<SeInstanceNode> parent,
+	GameEffectWrapper* parentSlot, GenericWeaponEffect* effect, float scale, const VapourTrailParams* trailParams)
 {
-	GenericWeaponEffectSlot* slot = 0;
+	GameEffectWrapper* slot = 0;
 	const unsigned int type = setup->m_type;
 	if (type == WeaponFx::AssetType_Model)
 	{
@@ -363,7 +363,7 @@ GenericWeaponEffectSlot* GenericWeaponEffect::CreateAsset(WeaponFx::FxAsset* set
 			slot = effect->AllocAsset();
 			if (slot != 0)
 			{
-				slot->m_kind = GenericWeaponEffectSlot::kKind_Model;
+				slot->m_kind = GameEffectWrapper::kKind_Model;
 				slot->m_pEffect = model;
 				slot->m_pSetup = setup;
 			}
@@ -383,7 +383,7 @@ GenericWeaponEffectSlot* GenericWeaponEffect::CreateAsset(WeaponFx::FxAsset* set
 				slot = effect->AllocAsset();
 				if (slot != 0)
 				{
-					slot->m_kind = GenericWeaponEffectSlot::kKind_ParticleSystem;
+					slot->m_kind = GameEffectWrapper::kKind_ParticleSystem;
 					slot->m_pEffect = system;
 					slot->m_pSetup = setup;
 				}
@@ -406,7 +406,7 @@ GenericWeaponEffectSlot* GenericWeaponEffect::CreateAsset(WeaponFx::FxAsset* set
 			slot = effect->AllocAsset();
 			if (slot != 0)
 			{
-				slot->SetVapourTrail(trail, setup);
+				slot->SetPolyTrail(trail, setup);
 			}
 		}
 	}
@@ -434,7 +434,7 @@ GenericWeaponEffectSlot* GenericWeaponEffect::CreateAsset(WeaponFx::FxAsset* set
 			slot = effect->AllocAsset();
 			if (slot != 0)
 			{
-				slot->m_kind = GenericWeaponEffectSlot::kKind_Animation;
+				slot->m_kind = GameEffectWrapper::kKind_Animation;
 				slot->m_pEffect = parentSlot->m_pEffect;
 				slot->m_anim = animation;
 				slot->m_pSetup = setup;
@@ -448,7 +448,7 @@ GenericWeaponEffectSlot* GenericWeaponEffect::CreateAsset(WeaponFx::FxAsset* set
 			slot = effect->AllocAsset();
 			if (slot != 0)
 			{
-				slot->m_kind = GenericWeaponEffectSlot::kKind_AnimTrigger;
+				slot->m_kind = GameEffectWrapper::kKind_AnimTrigger;
 				slot->m_pEffect = parentSlot->m_pEffect;
 				slot->m_anim = parentSlot->m_anim;
 				slot->m_pSetup = setup;
@@ -460,8 +460,8 @@ GenericWeaponEffectSlot* GenericWeaponEffect::CreateAsset(WeaponFx::FxAsset* set
 
 // CreateAssetTree: the rows under a parent are made and each goes on to the rows under it, those with
 // a node of their own (or an animation, which adds to the same model) hanging from it.
-void GenericWeaponEffect_CreateAssetTree(std::vector<WeaponFx::FxAsset>& assets, unsigned int parentHash, SePtr<SeInstanceNode> parent,
-	GenericWeaponEffectSlot* parentSlot, GenericWeaponEffect* effect, float scale, const VapourTrailParams* trailParams)
+void CreateAssetAndChildren(std::vector<WeaponFx::FxAsset>& assets, unsigned int parentHash, SePtr<SeInstanceNode> parent,
+	GameEffectWrapper* parentSlot, GenericWeaponEffect* effect, float scale, const VapourTrailParams* trailParams)
 {
 	for (unsigned int i = 0; i < assets.size(); ++i)
 	{
@@ -470,16 +470,16 @@ void GenericWeaponEffect_CreateAssetTree(std::vector<WeaponFx::FxAsset>& assets,
 		{
 			continue;
 		}
-		GenericWeaponEffectSlot* const slot = GenericWeaponEffect::CreateAsset(&asset, parent, parentSlot, effect, scale, trailParams);
-		if (slot == 0 || slot->m_kind == GenericWeaponEffectSlot::kKind_None || (slot->m_pEffect == 0 && slot->m_node.Get() == 0) ||
-			slot->m_pSetup == 0 || slot->m_kind == GenericWeaponEffectSlot::kKind_AnimTrigger)
+		GameEffectWrapper* const slot = GenericWeaponEffect::CreateAsset(&asset, parent, parentSlot, effect, scale, trailParams);
+		if (slot == 0 || slot->m_kind == GameEffectWrapper::kKind_None || (slot->m_pEffect == 0 && slot->m_node.Get() == 0) ||
+			slot->m_pSetup == 0 || slot->m_kind == GameEffectWrapper::kKind_AnimTrigger)
 		{
 			continue;
 		}
-		const SePtr<SeGraphNode> node(slot->GetSceneNode().Get());
-		if (node.Get() != 0 || slot->m_kind == GenericWeaponEffectSlot::kKind_Animation)
+		const SePtr<SeGraphNode> node(slot->GetInstanceNode().Get());
+		if (node.Get() != 0 || slot->m_kind == GameEffectWrapper::kKind_Animation)
 		{
-			GenericWeaponEffect_CreateAssetTree(assets, asset.m_column.GetHash(), SePtr<SeInstanceNode>(static_cast<SeInstanceNode*>(node.Get())),
+			CreateAssetAndChildren(assets, asset.m_column.GetHash(), SePtr<SeInstanceNode>(static_cast<SeInstanceNode*>(node.Get())),
 				slot, effect, scale, trailParams);
 		}
 	}
@@ -509,7 +509,7 @@ void GenericWeaponEffect::Create(SePtr<SeInstanceNode> parent, const WeaponFx::F
 	}
 	parent->AddChildTail(SePtr<SeGraphNode>(m_model.Get()));
 	m_pDefinition = definition;
-	GenericWeaponEffect_CreateAssetTree(definition->m_assets, WeaponFx::FxRootId, SePtr<SeInstanceNode>(m_model.Get()), 0, this,
+	CreateAssetAndChildren(definition->m_assets, WeaponFx::FxRootId, SePtr<SeInstanceNode>(m_model.Get()), 0, this,
 		scale, trailParams);
 	if (previous != 0 && previous->m_pDefinition != 0)
 	{
@@ -517,9 +517,9 @@ void GenericWeaponEffect::Create(SePtr<SeInstanceNode> parent, const WeaponFx::F
 		for (unsigned int i = 0; i < earlier.size(); ++i)
 		{
 			const unsigned int hash = earlier[i].m_column.GetHash();
-			GenericWeaponEffectSlot* const slot = previous->FindAsset(hash);
-			const SePtr<SeInstanceNode> node(slot != 0 ? SePtr<SeInstanceNode>(slot->GetSceneNode()) : SePtr<SeInstanceNode>(SePtr<SeGraphNode>()));
-			GenericWeaponEffect_CreateAssetTree(definition->m_assets, hash, node, slot, this, scale, trailParams);
+			GameEffectWrapper* const slot = previous->FindAsset(hash);
+			const SePtr<SeInstanceNode> node(slot != 0 ? SePtr<SeInstanceNode>(slot->GetInstanceNode()) : SePtr<SeInstanceNode>(SePtr<SeGraphNode>()));
+			CreateAssetAndChildren(definition->m_assets, hash, node, slot, this, scale, trailParams);
 		}
 	}
 	if (entities != 0 && entityIds != 0 && entityCount != 0)
@@ -528,7 +528,7 @@ void GenericWeaponEffect::Create(SePtr<SeInstanceNode> parent, const WeaponFx::F
 		{
 			if (entities[i] != 0)
 			{
-				GenericWeaponEffect_CreateAssetTree(definition->m_assets, entityIds[i], SePtr<SeInstanceNode>(entities[i]), 0, this, scale, trailParams);
+				CreateAssetAndChildren(definition->m_assets, entityIds[i], SePtr<SeInstanceNode>(entities[i]), 0, this, scale, trailParams);
 			}
 		}
 	}
@@ -567,16 +567,16 @@ void GenericWeaponEffect::Destroy()
 	}
 	for (unsigned int i = 0; i < m_numAssets; ++i)
 	{
-		if (m_slots[i].m_kind == GenericWeaponEffectSlot::kKind_ParticleSystem)
+		if (m_slots[i].m_kind == GameEffectWrapper::kKind_ParticleSystem)
 		{
-			m_slots[i].Stop();
+			m_slots[i].Destroy();
 		}
 	}
 	for (unsigned int i = 0; i < m_numAssets; ++i)
 	{
-		if (m_slots[i].m_kind != GenericWeaponEffectSlot::kKind_ParticleSystem)
+		if (m_slots[i].m_kind != GameEffectWrapper::kKind_ParticleSystem)
 		{
-			m_slots[i].Stop();
+			m_slots[i].Destroy();
 		}
 	}
 	m_numAssets = 0;
@@ -586,9 +586,9 @@ void GenericWeaponEffect::Destroy()
 	m_hasModel = 0;
 }
 
-GenericWeaponEffectSlot::~GenericWeaponEffectSlot()
+GameEffectWrapper::~GameEffectWrapper()
 {
-	Stop();
+	Destroy();
 }
 
 GenericWeaponEffect::~GenericWeaponEffect()

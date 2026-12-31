@@ -66,7 +66,7 @@ namespace SumoNet
 		NetMatchSearch();  // 0x004866E0
 		~NetMatchSearch();  // 0x00486830
 		void Reset();  // 0x00486910
-		bool IsSearching() const;  // 0x00486E20
+		bool IsBusy() const;  // 0x00486E20
 		int GetFoundNum() const;  // 0x0048A6C0
 		const SumoNet::NetMatchFound* GetMatchFound(int) const;  // 0x0048A6D0
 		// copies the search's parameters and empties the found list

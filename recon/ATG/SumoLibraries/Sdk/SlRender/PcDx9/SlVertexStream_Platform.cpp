@@ -64,7 +64,7 @@ void SlVertexStream_Platform::CreateFromInitialData(SlRenderContext& context)
 // the frames the GPU has yet to draw keep what was written for them.
 void SlVertexStream_Platform::Lock(SlRenderContext& context, unsigned int offset, unsigned int size, void* lockResult, bool newMemory)
 {
-	SlVertexStreamLockResult* const result = static_cast<SlVertexStreamLockResult*>(lockResult);
+	SlVertexLock* const result = static_cast<SlVertexLock*>(lockResult);
 	unsigned int tries = 0;
 	result->data = 0;
 	// (the original gave no data while the device is lost, and most callers wrote to it anyway. Direct3D's locks work then

@@ -48,7 +48,7 @@ void Sl_SML::DoInitialise()
 }
 
 // the allocation count starts again (once a frame, by SeApp::ExecuteTick)
-void Sl_SML::ResetAllocationCount()
+void SlGlobalMallocStatTick()
 {
 	malloc_count = 0;
 }

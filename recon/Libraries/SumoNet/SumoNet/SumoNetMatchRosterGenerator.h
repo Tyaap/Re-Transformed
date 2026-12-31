@@ -68,10 +68,10 @@ namespace SumoNet
 		void SortPlayers();  // 0x0047D4B0
 		int GetNumComsInSetup() const;  // 0x0047D880
 		bool FindFreeSlot(int& slot, int& localUser) const;  // 0x0047D780
-		bool FindCharacterInSetup(const SumoNet::NetCharacter& character, int& slot, int& localUser) const;  // 0x0047D6F0
+		bool FindCharacter(const SumoNet::NetCharacter& character, int& slot, int& localUser) const;  // 0x0047D6F0
 		// the roster characters not in the setup (with includeComs also those computers hold) that the peer has
 		// unlocked, shuffled
-		void GetFreeCharacters(const NetMatchPeer* peer, bool includeComs, const NetCharacter** characters, int* count) const;  // 0x0047D8F0
+		void BuildUnusedCharacterArray(const NetMatchPeer* peer, bool includeComs, const NetCharacter** characters, int* count) const;  // 0x0047D8F0
 		void SetUsedFlagOnce(bool* used, const SumoNet::NetCharacter& character) const;  // 0x0047D6A0
 
 		NetMatch* m_pMatch; // +0x00

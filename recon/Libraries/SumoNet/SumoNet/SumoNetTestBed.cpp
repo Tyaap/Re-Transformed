@@ -19,8 +19,8 @@
 #include "SeCore/Common/SeDebugRenderManager.h"
 #include <new>
 
-NetTestBedCounters g_NetTestBed_Reliable[5];  // 0x00EC1B30
-NetTestBedCounters g_NetTestBed_Unreliable[5];  // 0x00EC1AC8
+NetTestBedCounters reliableChannels[5];  // 0x00EC1B30
+NetTestBedCounters unreliableChannels[5];  // 0x00EC1AC8
 unsigned short g_NetTestBed_Seed = 42462;  // 0x00BC1C00
 
 void SumoNet::NetTestBed::UpdateReliableTest()
@@ -29,13 +29,13 @@ void SumoNet::NetTestBed::UpdateReliableTest()
 	int line = 12;
 	for (int i = 0; i < 5; ++i, ++line)
 	{
-		const NetTestBedCounters& c = g_NetTestBed_Reliable[i];
+		const NetTestBedCounters& c = reliableChannels[i];
 		SeDebugText(0.15f, static_cast<float>(line) / 59.0f, 0xFFFFFFFF, "%d: S %4u, O %10u, R %4u, I %10u", c.m_id, c.m_sent, c.m_out, c.m_received, c.m_in);
 	}
 	--line;
 	SeDebugText(0.125f, static_cast<float>(line + 3) / 59.0f, 0xFFFFFFFF, "NetTestBed Unreliable Test");
 	line += 5;
-	for (const NetTestBedCounters* c = g_NetTestBed_Unreliable; c < g_NetTestBed_Unreliable + 5; ++c, ++line)
+	for (const NetTestBedCounters* c = unreliableChannels; c < unreliableChannels + 5; ++c, ++line)
 	{
 		SeDebugText(0.15f, static_cast<float>(line) / 59.0f, 0xFFFFFFFF, "%d: S %4u, O %10u, R %4u, I %10u", c->m_id, c->m_sent, c->m_out, c->m_received, c->m_in);
 	}
@@ -61,9 +61,9 @@ namespace
 // 1 to 32 bits goes out to the peer, both reliably (acknowledged here again) and unreliably on the next
 // channel, at a random priority. The counters add up what was sent, multiplied by the count for a
 // channel with an id.
-void SumoNetStats_SendNextTest(int channel, SumoNet::NetInPacket&, void* peer, void* data)
+void reliable_ack(int channel, SumoNet::NetInPacket&, void* peer, void* data)
 {
-	if (g_NetTestBed_Reliable[channel].m_sent >= 1000)
+	if (reliableChannels[channel].m_sent >= 1000)
 	{
 		return;
 	}
@@ -78,30 +78,30 @@ void SumoNetStats_SendNextTest(int channel, SumoNet::NetInPacket&, void* peer, v
 
 	SumoNet::NetMatch* const match = static_cast<SumoNet::NetMatch*>(data);
 	const SumoNet::NetId& to = static_cast<SumoNet::NetMatchPeer*>(peer)->m_id;
-	match->ReliableSend(to, packet, channel, SumoNet::NetReliable::PriorityType_Default, SumoNetStats_SendNextTest, match);
+	match->ReliableSend(to, packet, channel, SumoNet::NetReliable::PriorityType_Default, reliable_ack, match);
 	match->UnreliableSend(to, packet, channel + 1, static_cast<SumoNet::NetUnreliable::PriorityType>(NextTestRandom() % 3), 0);
 
-	AddTestSent(g_NetTestBed_Reliable[channel], value);
-	AddTestSent(g_NetTestBed_Unreliable[channel], value);
+	AddTestSent(reliableChannels[channel], value);
+	AddTestSent(unreliableChannels[channel], value);
 }
 
 // The tests begin: the odd channels get their ids, every channel its callbacks, and each of the
 // first two peers (other than this machine) five empty packets on every channel, reliably and
 // unreliably. An acknowledged reliable packet sends the next one.
-void SumoNetStats_StartTests()
+void init_channels_and_send_messages()
 {
 	SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
 	for (int channel = 0; channel < 5; ++channel)
 	{
 		if ((channel & 1) != 0)
 		{
-			g_NetTestBed_Reliable[channel].m_id = true;
-			g_NetTestBed_Unreliable[channel].m_id = true;
+			reliableChannels[channel].m_id = true;
+			unreliableChannels[channel].m_id = true;
 		}
-		match->InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, channel, g_NetTestBed_Reliable[channel].m_id, true);
-		match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, channel, SumoNetStats_RecordReceived, 0);
-		match->InitChannel(SumoNet::NetPacketManager::DeliveryType_Unreliable, channel + 1, g_NetTestBed_Unreliable[channel].m_id, false);
-		match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Unreliable, channel + 1, SumoNetStats_RecordSent, 0);
+		match->InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, channel, reliableChannels[channel].m_id, true);
+		match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, channel, reliable_recv, 0);
+		match->InitChannel(SumoNet::NetPacketManager::DeliveryType_Unreliable, channel + 1, unreliableChannels[channel].m_id, false);
+		match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Unreliable, channel + 1, unreliable_recv, 0);
 	}
 	for (int i = 0; i < 2; ++i)
 	{
@@ -115,10 +115,10 @@ void SumoNetStats_StartTests()
 			for (int count = 0; count < 5; ++count)
 			{
 				SumoNet::NetSizedOutPacket<128> packet;
-				match->ReliableSend(peer->m_id, packet, channel, SumoNet::NetReliable::PriorityType_Default, SumoNetStats_SendNextTest, match);
-				++g_NetTestBed_Reliable[channel].m_sent;
+				match->ReliableSend(peer->m_id, packet, channel, SumoNet::NetReliable::PriorityType_Default, reliable_ack, match);
+				++reliableChannels[channel].m_sent;
 				match->UnreliableSend(peer->m_id, packet, channel + 1, SumoNet::NetUnreliable::PriorityType_Medium, 0);
-				++g_NetTestBed_Unreliable[channel].m_sent;
+				++unreliableChannels[channel].m_sent;
 			}
 		}
 	}
@@ -174,7 +174,7 @@ void SumoNet::NetTestBed::UpdateReliableTestStartup()
 			if (peer1->m_status != SumoNet::NetMatchPeer::kStatus_None && peer1->m_status != SumoNet::NetMatchPeer::kStatus_Kicked &&
 				peer1->m_status != SumoNet::NetMatchPeer::kStatus_Gone && first)
 			{
-				SumoNetStats_StartTests();
+				init_channels_and_send_messages();
 				m_state = StateType_ReliableTest;
 				return;
 			}

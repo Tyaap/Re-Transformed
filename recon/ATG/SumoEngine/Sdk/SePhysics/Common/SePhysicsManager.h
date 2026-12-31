@@ -28,7 +28,7 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00E9AA58
 
 	SePhysicsManager();  // 0x0052AAC0
-	int ResetWorld();  // 0x0052AC30
+	int Reset();  // 0x0052AC30
 
 	SlPhysicsManager* m_pPhysicsManager; // +0xD0
 	SlCollisionRay m_ray; // +0xE0

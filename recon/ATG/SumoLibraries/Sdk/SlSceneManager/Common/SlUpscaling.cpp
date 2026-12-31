@@ -222,11 +222,11 @@ void SlUpscaling::Upscale(SlRenderContext& context, const SlResPtr<SlTexture>& s
 
 void SlUpscaling::OnDeviceLost()
 {
-	ReleaseTargets();
+	ReleaseRenderTargetsForResize();
 	g_failed = false;
 }
 
-void SlUpscaling::ReleaseTargets()
+void SlUpscaling::ReleaseRenderTargetsForResize()
 {
 	for (unsigned int i = 0; i < SlMotionVectors::kMostViews; ++i)
 	{

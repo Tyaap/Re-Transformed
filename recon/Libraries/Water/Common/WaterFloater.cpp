@@ -22,7 +22,7 @@ void WaterFloaterHandle::Destroy()
 	}
 }
 
-void WaterFloaterHandle::ResetInitialised()
+void WaterFloaterHandle::Reset()
 {
 	if (m_pData != 0)
 	{

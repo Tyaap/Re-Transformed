@@ -319,6 +319,17 @@ void cPartyPlayNoneGPTrackSelect::PreUpdate()
 	}
 }
 
+// the lost connection pop-up's callback: leave to the net type selection
+void cPartyPlayNoneGPTrackSelect_NotOnlineCallback(void* data, int)  // 0x0086ABD0 folded with cPartyPlayDiffSelect_NotOnlineCallback on PC
+{
+	if (data != 0)
+	{
+		cPartyPlayNoneGPTrackSelect* const scene = static_cast<cPartyPlayNoneGPTrackSelect*>(data);
+		scene->m_backToNetType = true;
+		scene->NextState();
+	}
+}
+
 void cPartyPlayNoneGPTrackSelect::Update()
 {
 	if (m_updateStep != kStep_Input || cLicence::m_bTriggeredLicence || cPartyMenu::m_bDoingPartyMinigamePopup)
@@ -338,7 +349,7 @@ void cPartyPlayNoneGPTrackSelect::Update()
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
 	if (!cPartyPlayChooseNetType::m_bIsLocal && !PartyManager::IsNetworkAvailableForAll(false))
 	{
-		if (PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), PartyPlay_LostConnectionPopupCallback, this, -1, 0, 0,
+		if (PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), cPartyPlayNoneGPTrackSelect_NotOnlineCallback, this, -1, 0, 0,
 			-1, 0) != 0)
 		{
 			m_updateStep = cFrontEndScene::kStep_PopUp;
@@ -357,7 +368,7 @@ void cPartyPlayNoneGPTrackSelect::Update()
 			return;
 		}
 		PlaySound(kSound_Select, OutputRouting_Main);
-		g_PartyPlaySelectedTrack = track;
+		cLobby::m_PartyTrack = track;
 		Announcer::PlayAnnouncerShout(track->m_announcerNameHash, 0, 0, 2000);
 		cLobby::m_PartyPlayEvent = FeGameDatabaseHelpers::GetPartyPlayEventForGameModeAndTrack(cPartyPlayGameModeSelect::m_uiModeSelectedHash, track->m_nameHash,
 			m_AvailTracks[m_uiSelectedTrack]->m_mirrored);

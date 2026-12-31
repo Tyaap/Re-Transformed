@@ -8,7 +8,7 @@ namespace SlSimdMath { class SlVector4; }
 class DroppedAllStarCoin
 {
 public:
-	void SetNodes(SePtr<WeaponPodInstanceNode> node, SePtr<SeInstanceTransformNode> extra);  // 0x006D1930
+	void Create(SePtr<WeaponPodInstanceNode> node, SePtr<SeInstanceTransformNode> extra);  // 0x006D1930
 	void Reset();  // 0x006D19F0
 	void Update(float);  // 0x006D1B70
 	DroppedAllStarCoin();  // 0x006D2850
@@ -35,8 +35,8 @@ class SlXMLAttribute;
 class AllStarCoinManager
 {
 public:
-	DroppedAllStarCoin* AllocateCoin();  // 0x006D2A00
-	void Shutdown();  // 0x006D22D0
+	DroppedAllStarCoin* GetCoinFromPool();  // 0x006D2A00
+	void Destroy();  // 0x006D22D0
 	static AllStarCoinSetup m_setup;  // 0x00B69A20
 	SlSimdMath::SlVector4 CalcCoinEndPosition(Racer&);  // 0x006D1710
 	static void Serialise(SlXMLAttribute*, unsigned int);  // 0x006D18D0

@@ -52,9 +52,6 @@ void SeWindowManager_CameraMoves(const SeInstanceCameraNode* camera);
 // frame's interpolation.
 void SeWindowManager_UseFrameCameras(bool use);
 
-extern float g_MouseRangeY;  // 0x00B063D0  1000.0 (the virtual screen height)
-extern float g_MouseRangeX;  // 0x00B063CC  1000.0
-
 class SE_RTTI;
 class SeAttribute;
 class SeInstanceSceneNode;
@@ -112,8 +109,8 @@ public:
 	static void AddActiveWindowHead_Task(SlRenderContext&, void*);  // 0x00558FB0
 	static void AddActiveWindow_Task(SlRenderContext&, void*);  // 0x005590E0
 	static void RemoveActiveWindow_Task(SlRenderContext&, void*);  // 0x00559200
-	void DestroyActiveWindows_Task(SlRenderContext&, void*);  // 0x0055DDA0
-	void CreateObjects_Task(SlRenderContext&, void*);  // 0x0055E030
+	void RenderTaskOnDeleteObjects(SlRenderContext&, void*);  // 0x0055DDA0
+	void RenderTaskOnCreateObjects(SlRenderContext&, void*);  // 0x0055E030
 	void RenderTaskRenderDisplayLists(SlRenderContext&, void*);  // 0x005610B0
 
 	SlResPtr<SlTexture> m_pFrameTarget; // +0xD0
@@ -122,6 +119,7 @@ public:
 	Se_TPointerArray<SeBaseClass> m_callbackObjects[2]; // +0xF8
 	SeWindowCallbackEntries m_callbackEntries[2]; // +0x128
 	SeWindowDisplaySetup m_displaySetup; // +0x168
+	static float ms_vcDimensions[2];  // 0x00B063CC
 };
 
 class SeDefinitionTextureNode;
@@ -157,8 +155,8 @@ public:
 	SlResPtr<SlTexture> GetTargetTexture(SlRenderContext&) const;  // 0x005319B0
 	SlSceneSize GetSceneSize(SlRenderContext&, const SlResPtr<SlTexture>&, unsigned int&, unsigned int&) const;  // not in the original
 	SlSceneRef<SlSceneTask> GetLastTask() const;  // 0x004616B0
-	int AddBaseRenderTaskAfter(SlRenderContext&, const SlSceneRef<SlSceneTask>&, const SlSceneRef<SlSceneTask>&);  // 0x0053F090
-	void RemoveBaseRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>&);  // 0x0053F0C0
+	int AddForwardRenderTaskAfter(SlRenderContext&, const SlSceneRef<SlSceneTask>&, const SlSceneRef<SlSceneTask>&);  // 0x0053F090
+	void RemoveForwardRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>&);  // 0x0053F0C0
 	void OnUpdateCameraTask(SlRenderContext&, void*);  // 0x00558F50
 	int AddDeferredRenderTaskBefore(SlRenderContext&, const SlSceneRef<SlSceneTask>&, const SlSceneRef<SlSceneTask>&);  // 0x0053F0E0
 	int AddDeferredRenderTaskAfter(SlRenderContext&, const SlSceneRef<SlSceneTask>&, const SlSceneRef<SlSceneTask>&);  // 0x0053F110
@@ -166,9 +164,9 @@ public:
 	void AddUserRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>&);  // 0x0053F160
 	void RemoveUserRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>&);  // 0x0053F180
 	SlSceneRef<SlSceneDeferredGIShadingTask> GetDeferredGiTask() const;
-	void ToMouseRange(float* x, float* y) const;  // 0x0053F2A0
+	void ConvertClipToVirtualCoordinates(float* x, float* y) const;  // 0x0053F2A0
 	SlResPtr<SlTexture> GetDepthTexture(SlRenderContext&) const;  // 0x00531BA0
-	void DeleteRenderTasks(SlRenderContext& context);  // 0x0055A660
+	void DeleteForwardRenderTasks(SlRenderContext& context);  // 0x0055A660
 	void SetDeferredTaskTargets(SlRenderContext& context, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>);  // 0x0055F010
 	void DeleteDeferredRenderTasks(SlRenderContext& context);  // 0x00559C70
 	static SE_RTTI m_SE_RTTI;  // 0x00EB7610
@@ -190,13 +188,13 @@ public:
 	void CreateForwardRenderTasks(SlRenderContext&);  // 0x0055CA50
 	void RemoveDOFTask();  // 0x0055D780
 	static void AddDOFTaskWrapper(SlRenderContext&, void*);  // 0x0055D7A0
-	void UpdateTargets_Task(SlRenderContext&, void*);  // 0x0055D7B0
+	void OnCreateWindowTask(SlRenderContext&, void*);  // 0x0055D7B0
 	void AddDOFTask();  // 0x0055DD80
 	void UpdatePvsVolume(SlRenderContext&, const SlSimdMath::SlVector4&);  // 0x0055E460
 	void ReleaseDeferredTaskTargets(SlRenderContext&);  // 0x0055ED50
 	void UpdateDeferredRenderTasks(SlRenderContext&);  // 0x0055F490
 	void UpdateForwardRenderTasks(SlRenderContext&);  // 0x00560010
-	void UpdateRenderTasks(SlRenderContext&, void*);  // 0x00560660
+	void OnUpdateWindowTask(SlRenderContext&, void*);  // 0x00560660
 	void End2DScene(SlRenderContext&);  // 0x00561AD0
 	void Begin2DScene(SlRenderContext&);  // 0x00561AF0
 	void SetUseSceneManagerTasks(SlRenderContext&, void*);  // 0x006A8840
@@ -238,7 +236,7 @@ public:
 			unsigned int : 5;
 			unsigned int m_bUserTasks : 1;  // guessed
 			unsigned int : 1;
-			unsigned int m_bUnknownBit11 : 1;  // the creation params' m_unknown5C
+			unsigned int m_bRenderSumoTool : 1;  // guessed: EmSumoToolNode draws in this window
 			unsigned int m_bAutoAspectCamera : 1;
 			unsigned int m_bRenderDeferred : 1;
 			unsigned int m_bRenderTaskDeferred : 1;
@@ -289,7 +287,7 @@ public:
 	SlSceneRef<SlSceneCopyRenderTargetTask> m_copyTargetTask; // +0x238
 	SlSceneRef<SlSceneTask> m_flareBeforeTask; // +0x23C
 	SlSceneRef<SlSceneTonalBloomColourGradingTask> m_toneMappingTask; // +0x240
-	SlSceneRef<SlSceneTask> m_task244; // +0x244
+	SlSceneRef<SlSceneTask> m_shadowMapsTask; // +0x244
 	SlSceneTaskList* m_pTaskList; // +0x248
 	SlSceneRef<SlSceneGBufferTask> m_gBufferTask; // +0x24C
 	SlSceneRef<SlSceneDeferredShadingTask> m_deferredShadingTask; // +0x250
@@ -308,7 +306,7 @@ public:
 	SlSceneRef<SlSceneUnlitModelsTask> m_unlitModelsTask; // +0x284
 	SlSceneRef<SlSceneTask> m_task288; // +0x288
 	SlSceneTaskList* m_pUserTaskList; // +0x28C
-	SlResPtr<SlTexture> m_texture290; // +0x290
+	SlResPtr<SlTexture> m_whiteTexture; // +0x290
 	SeWindowRenderSettings m_settings; // +0x294
 	SeWindowLetterboxWindowTask* m_pLetterbox; // +0x2B8
 };

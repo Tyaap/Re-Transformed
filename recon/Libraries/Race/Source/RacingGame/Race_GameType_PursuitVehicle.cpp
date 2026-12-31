@@ -28,7 +28,7 @@
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SePtr.h"
 #include "SlPhysics/Common/SlBodyClass.h"
-#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInput.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "PursuitClassTuning.h"
@@ -121,7 +121,7 @@ namespace
 // from their own tables). UpdateFire returns true once the last wave is out. Barrier waves wait while the mode's flag 2
 // is set. SetTrackDistanceMine and SetAccuracyImpulse are empty.
 
-float g_PursuitVehicle_HurtMaxSpeed = 70.0f;  // 0x00BA8EEC
+float HurtMaxSpeed = 70.0f;  // 0x00BA8EEC
 
 // The model follows the physics: the phantom's matrix scaled by the tank scale (1, the position row kept) goes to the model's
 // trigger object; the position is kept and the tank's tracker follows it.
@@ -403,15 +403,15 @@ float PursuitVehicle::GetZoneSpeed(float distance, ZoneInfo*, float dt)
 	{
 		if (m_speedB > distance)
 		{
-			m_speed = g_PursuitVehicle_HurtMaxSpeed;
-			return g_PursuitVehicle_HurtMaxSpeed;
+			m_speed = HurtMaxSpeed;
+			return HurtMaxSpeed;
 		}
 		m_starting = 0;
 	}
 	if (distance < kMinZoneDistance)
 	{
-		m_speed = g_PursuitVehicle_HurtMaxSpeed;
-		return g_PursuitVehicle_HurtMaxSpeed;
+		m_speed = HurtMaxSpeed;
+		return HurtMaxSpeed;
 	}
 	const unsigned int round = m_round;
 	const unsigned int skillRound = round < kLastSkillRound ? round : kLastSkillRound;
@@ -921,7 +921,7 @@ void PursuitVehicle::UpdateAttackTimer(float dt)
 // the colour of the vehicle's level.
 void PursuitVehicle::CalcBadnikColour(SlColourfRGBA& colour)
 {
-	colour = *reinterpret_cast<const SlColourfRGBA*>(&g_Pursuit_LevelColours[m_level]);
+	colour = *reinterpret_cast<const SlColourfRGBA*>(&BAdnikColours[m_level + 1]);
 }
 
 void PursuitVehicle::Init(Race_GameTypePursuit* mode)
@@ -1023,7 +1023,7 @@ void PursuitVehicle::UpdateBadNik(float dt)
 			cooldown = cooldown - dt;
 		}
 	}
-	const SlInputDeviceVector& keyboards = *g_pKeyboardDevices;
+	const SlInputDeviceVector& keyboards = *SlInput::m_Keyboard;
 	const SlKeyboard* const keyboard = !keyboards.empty() ? static_cast<const SlKeyboard*>(keyboards[0]) : 0;
 	if (keyboard != 0)
 	{
@@ -1081,7 +1081,7 @@ void PursuitVehicle::UpdateBadNik(float dt)
 
 // The vehicle's body, made once: a sphere of a metre's radius in a group, flying without gravity a metre
 // above the vehicle at its velocity, damped in its turning only.
-bool PursuitVehicle::CreatePhysicsBody()
+bool PursuitVehicle::SetupPhysics()
 {
 	using namespace SlSimdMath;
 	const unsigned int kCollidesWith = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_PursuitVehicle;
@@ -1370,7 +1370,7 @@ void PursuitVehicle::UpdateAttackColour(float dt)
 	if (m_hitShake > 0.0f)
 	{
 		m_hitShake = m_hitShake - dt;
-		colour = *reinterpret_cast<const SlColourfRGBA*>(&g_Pursuit_HitColour);
+		colour = *reinterpret_cast<const SlColourfRGBA*>(&BAdnikColours[0]);
 	}
 	if (m_shielded != 0)
 	{
@@ -1524,7 +1524,7 @@ bool PursuitVehicle::SetStartPos()
 		phantom->SetWorldTransform(matrix);
 		SetObjectFromPhysics();
 		float colour[4];
-		const SlSimdMath::SlVector4& levelColour = g_Pursuit_LevelColours[m_level];
+		const SlSimdMath::SlVector4& levelColour = BAdnikColours[m_level + 1];
 		for (int i = 0; i < 4; ++i)
 		{
 			colour[i] = levelColour[i];

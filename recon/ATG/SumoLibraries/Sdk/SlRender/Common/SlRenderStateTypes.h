@@ -1,7 +1,7 @@
 #pragma once
 // The values of the render state fields (SlRenderStateManager_Platform::SetState): the compare functions, stencil
 // operations and fill modes are the D3D values less one, the blend factors and operations go through
-// g_RenderStateTableA / B. Factors 10-15 have no D3D9 meaning and are left out. Guessed: every name.
+// ms_uiBlendTable / B. Factors 10-15 have no D3D9 meaning and are left out. Guessed: every name.
 
 // ALPHAFUNC / ZFUNC / STENCILFUNC (D3DCMP - 1)
 enum SlCompareFunc
@@ -29,7 +29,7 @@ enum SlStencilOp
 	SlStencilOp_Decr = 7
 };
 
-// SRCBLEND / DESTBLEND (+ the alpha ones) through g_RenderStateTableA
+// SRCBLEND / DESTBLEND (+ the alpha ones) through ms_uiBlendTable
 enum SlBlendFactor
 {
 	SlBlendFactor_Zero = 0,
@@ -44,7 +44,7 @@ enum SlBlendFactor
 	SlBlendFactor_InvDestAlpha = 9
 };
 
-// BLENDOP / BLENDOPALPHA through g_RenderStateTableB
+// BLENDOP / BLENDOPALPHA through ms_uBlendOpTable
 enum SlBlendOp
 {
 	SlBlendOp_Add = 0,

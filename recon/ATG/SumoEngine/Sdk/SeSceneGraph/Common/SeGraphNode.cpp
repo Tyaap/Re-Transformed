@@ -40,7 +40,7 @@ namespace
 // name); the second is what an instance whose definition is not resolved yet (flag 0x02000000) reads as its
 // definition: a plain definition pointer (m_pDefinition).
 static SePtr<SeNodeBase> s_emptyNodeRef;  // 0x00BC42A0
-SeWeakPtr<SeDefinitionNode> SeInstanceNode::ms_pNullDefinition;  // 0x00BC42A8
+SeWeakPtr<SeDefinitionNode> SeInstanceNode::ms_EmptyFilePtr;  // 0x00BC42A8
 
 // attribute names the file keeps but nothing reads (only constructed and destroyed)
 SlStringT<char> g_DirtyName("Dirty");  // 0x00BC42D0
@@ -170,7 +170,7 @@ int SeGraphNodeRenderMaskVisitor::Visit(SeGraphNode* node)
 	return 1;
 }
 
-void SeGraphNode_ModifyRenderMaskTask(SlRenderContext&, SeGraphNodeRenderMaskVisitor* visitor)
+void SeGraphNode_OnModifyRenderMask(SlRenderContext&, SeGraphNodeRenderMaskVisitor* visitor)
 {
 	visitor->Visit(visitor->m_pRoot);
 }
@@ -244,7 +244,7 @@ SeGraphNode::SeGraphNode()
 
 // Searches by type (the node's DerivesFrom): the first node from this one on (itself, then its next siblings,
 // then its children) and the first descendant (from the first child on) as a new reference.
-SeGraphNode* SeGraphNode::FindNodeThatDerivesFrom(const SE_RTTI& type)
+SeGraphNode* SeGraphNode::FindFirstDecendantInternalThatDeriveFrom(const SE_RTTI& type)
 {
 	if (DerivesFrom(type) != 0)
 	{
@@ -253,7 +253,7 @@ SeGraphNode* SeGraphNode::FindNodeThatDerivesFrom(const SE_RTTI& type)
 	SeGraphNode* found = 0;
 	if (m_pNextSibling != 0)
 	{
-		found = m_pNextSibling->FindNodeThatDerivesFrom(type);
+		found = m_pNextSibling->FindFirstDecendantInternalThatDeriveFrom(type);
 		if (found != 0)
 		{
 			return found;
@@ -261,17 +261,17 @@ SeGraphNode* SeGraphNode::FindNodeThatDerivesFrom(const SE_RTTI& type)
 	}
 	if (m_pFirstChild != 0)
 	{
-		found = m_pFirstChild->FindNodeThatDerivesFrom(type);
+		found = m_pFirstChild->FindFirstDecendantInternalThatDeriveFrom(type);
 	}
 	return found;
 }
 
-SePtr<SeGraphNode> SeGraphNode::FindFirstDecendantInternalThatDeriveFrom(const SE_RTTI& type)
+SePtr<SeGraphNode> SeGraphNode::FindFirstDecendantThatDeriveFrom(const SE_RTTI& type)
 {
 	SeGraphNode* const child = m_pFirstChild;
 	if (child != 0)
 	{
-		return SePtr<SeGraphNode>(child->FindNodeThatDerivesFrom(type));
+		return SePtr<SeGraphNode>(child->FindFirstDecendantInternalThatDeriveFrom(type));
 	}
 	return SePtr<SeGraphNode>();
 }
@@ -322,7 +322,7 @@ SeGraphNode::~SeGraphNode()
 {
 }
 
-void SeGraphNode_ModifyRenderMaskRecursiveTask(SlRenderContext&, SeGraphNodeRenderMaskVisitor* visitor)
+void SeGraphNode_OnModifyRenderMaskRecursive(SlRenderContext&, SeGraphNodeRenderMaskVisitor* visitor)
 {
 	SeGraphNode* const root = visitor->m_pRoot;
 	if (visitor->Visit(root) && root->m_pFirstChild != 0)
@@ -337,7 +337,7 @@ void SeGraphNode_ModifyRenderMaskRecursiveTask(SlRenderContext&, SeGraphNodeRend
 void SeGraphNode::ModifyRenderMask(unsigned int set, unsigned int clear, unsigned int recursive)
 {
 	void (* const function)(SlRenderContext&, SeGraphNodeRenderMaskVisitor*) =
-		recursive != 0 ? &SeGraphNode_ModifyRenderMaskRecursiveTask : &SeGraphNode_ModifyRenderMaskTask;
+		recursive != 0 ? &SeGraphNode_OnModifyRenderMaskRecursive : &SeGraphNode_OnModifyRenderMask;
 	SlRenderer::ms_tTaskMutex.Lock();
 	SeGraphNodeRenderMaskCommand* const command = static_cast<SeGraphNodeRenderMaskCommand*>(SlRenderer::TaskQueueAlloc(sizeof(SeGraphNodeRenderMaskCommand)));
 	SeGraphNodeRenderMaskVisitor* const payload = &command->m_payload;

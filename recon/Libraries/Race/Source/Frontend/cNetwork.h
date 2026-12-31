@@ -5,7 +5,7 @@ class cNetwork
 public:
 	// Guessed: the names (the state comment in cNetwork.cpp). The online state, in m_networkState; Failed has no
 	// writer.
-	enum
+	enum ENetFEState
 	{
 		kNetworkState_Idle = 0,
 		kNetworkState_Start = 1,

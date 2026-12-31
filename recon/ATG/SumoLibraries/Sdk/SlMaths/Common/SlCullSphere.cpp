@@ -5,7 +5,7 @@
 using namespace SlSimdMath;
 
 // whether the inner sphere lies fully inside the outer one
-int SlCullSphere::Contains(const SlCullSphere& inner, const SlCullSphere& outer)
+int SlCullSphere::InSphere(const SlCullSphere& inner, const SlCullSphere& outer)
 {
 	const SlVec a(inner.m_sphere);
 	const SlVec b(outer.m_sphere);
@@ -39,7 +39,7 @@ void SlCullSphere::Set(const SlAABB_MinMax& box)
 }
 
 // this sphere = the smallest sphere around it and other; an empty sphere has radius 0
-void SlCullSphere::Merge(const SlCullSphere& other)
+void SlCullSphere::Integrate(const SlCullSphere& other)
 {
 	const SlVec self(m_sphere);
 	const SlVec radius = SplatW(self);
@@ -48,12 +48,12 @@ void SlCullSphere::Merge(const SlCullSphere& other)
 		m_sphere = other.m_sphere;
 		return;
 	}
-	if (Contains(*this, other) != 0)
+	if (InSphere(*this, other) != 0)
 	{
 		m_sphere = other.m_sphere;
 		return;
 	}
-	if (Contains(other, *this) != 0)
+	if (InSphere(other, *this) != 0)
 	{
 		return;
 	}

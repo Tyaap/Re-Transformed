@@ -101,7 +101,7 @@ void NetworkMethodLinearNew::UpdateRemote(float dt)
 	const unsigned int time = m_pService->GetUIntTime();
 	const SlVector4 position = SlVec(m_pRacer->GetPhysicsBody()->m_shapeTransform.row[3]);
 	SlVector4 predicted;
-	m_interpolation.GetPosition(&predicted, time, true);
+	m_interpolation.EvaluatePosition(&predicted, time, true);
 	if (IsBadFloat(predicted.X()) || IsBadFloat(predicted.Y()) || IsBadFloat(predicted.Z()) || IsBadFloat(predicted.W()))
 	{
 		RaceNetDebugPrintf("ERROR IN FLOAT\n");

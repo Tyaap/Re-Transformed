@@ -50,7 +50,7 @@ public:
 	virtual ~EntityVisibilityManager(); // 0x006B1A70
 	virtual void OnSeCallback(SeCallback, void*); // 0x006B10C0
 
-	void AddEntityTask(SlRenderContext&, void*);  // 0x00452300
+	void OnAddedEntity_Task(SlRenderContext&, void*);  // 0x00452300
 	static EntityVisibilityManager ms_Singleton;  // 0x00B684B4
 	void Attach_Task(SlRenderContext&, void*);
 	void Detach_Task(SlRenderContext& context, void*)

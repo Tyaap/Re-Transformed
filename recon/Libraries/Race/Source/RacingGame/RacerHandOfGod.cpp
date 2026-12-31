@@ -83,7 +83,7 @@ RacerHandOfGod::RacerHandOfGod()
 }
 
 // A car off its wheels and against another vehicle for too long is respotted.
-void RacerHandOfGod::UpdateInvertedTime(float dt)
+void RacerHandOfGod::HandOfGodCar(float dt)
 {
 	const CarPhysics* const car = static_cast<const CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 	if (car != 0 && !(car->m_pInAir->m_groundTimer > 0.0f) && car->m_pInAir->m_airTime > 0.0f)
@@ -164,7 +164,7 @@ unsigned int RacerHandOfGod::TestDrivingWrongWay()
 }
 
 // A boat grounded and nearly still for too long is respotted.
-void RacerHandOfGod::UpdateGroundedTime(float dt)
+void RacerHandOfGod::HandOfGodBoat(float dt)
 {
 	if (TestBoatGrounded(5.0f) != 0)
 	{
@@ -214,7 +214,7 @@ unsigned int RacerHandOfGod::TestSurfaceVehicleInAir(Racer& racer)
 //    z, its track distance jumped more than the track's limit since the last update, or it drives
 //    faster than 5 m/s for over 5 s on a racing line not meant for its vehicle.
 //  - Then the car's inverted or the boat's grounded time.
-void RacerHandOfGod::UpdateRespotChecks(float dt)
+void RacerHandOfGod::UpdateHandOfGod(float dt)
 {
 	using namespace SlSimdMath;
 	m_pRacer->GetVehicleModel(eVehicleType_Car);
@@ -353,12 +353,12 @@ void RacerHandOfGod::UpdateRespotChecks(float dt)
 	switch (m_pRacer->m_driveMode)
 	{
 	case eDriveMode_Car:
-		UpdateInvertedTime(dt);
+		HandOfGodCar(dt);
 		break;
 	case eDriveMode_Plane:
 		return;
 	case eDriveMode_Boat:
-		UpdateGroundedTime(dt);
+		HandOfGodBoat(dt);
 		break;
 	}
 }
@@ -376,7 +376,7 @@ void RacerHandOfGod::UpdateService(float dt)
 		}
 		if (m_enabled != 0)
 		{
-			UpdateRespotChecks(dt);
+			UpdateHandOfGod(dt);
 		}
 	}
 }

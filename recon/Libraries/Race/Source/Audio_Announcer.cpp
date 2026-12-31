@@ -44,7 +44,7 @@ unsigned int Announcer::PlayAnnouncerShout(unsigned int shout, unsigned int queu
 	{
 		return 0;
 	}
-	AnnouncerShout* const entry = GameDatabase_GetAnnouncerEntry(static_cast<int>(shout));
+	AnnouncerShout* const entry = GameDatabase_GetAnnouncerShout(static_cast<int>(shout));
 	if (entry == 0)
 	{
 		return 0;

@@ -50,7 +50,7 @@ void SlIndexStream_Platform::Create(SlRenderContext& context, void* creationPara
 // the frames the GPU has yet to draw keep what was written for them.
 void SlIndexStream_Platform::Lock(SlRenderContext& context, unsigned int offset, unsigned int size, void* lockResult, bool newMemory)
 {
-	SlIndexStreamLockResult* const result = static_cast<SlIndexStreamLockResult*>(lockResult);
+	SlIndexLock* const result = static_cast<SlIndexLock*>(lockResult);
 	unsigned int tries = 0;
 
 	result->indexSize = m_pOwner->m_indexSize;

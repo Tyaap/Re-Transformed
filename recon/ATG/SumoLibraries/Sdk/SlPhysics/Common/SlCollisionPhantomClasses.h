@@ -140,7 +140,7 @@ public:
 	virtual void ProcessCollision(const SlCollisionAlgorithmData& data) const;  // 0x0043DE60
 
 	// the point of the triangle (three vertices) nearest a point
-	static void ClosestPointOnTriangleToPoint(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4* vertices, SlSimdMath::SlVector4& closest);  // 0x0043DAF0
+	static void ClosestPointOnTriangleToP(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4* vertices, SlSimdMath::SlVector4& closest);  // 0x0043DAF0
 };
 
 // The world's algorithm table: the algorithm for each pairing of shape kinds (m_table[kindA + kindB * 8], none for
@@ -170,7 +170,7 @@ public:
 
 // What a convex shape (shape A of the data) is tested with against each triangle of a concave one (shape B): a triangle
 // shape carrying the concave's transform and collision flags, and the table's algorithm for the convex and a triangle
-// (none when the flags rule the pair out). Guessed: the member names and SetupForProcess's name.
+// (none when the flags rule the pair out). Guessed: the member names.
 class SlCollConcaveTriangleCallBack : public SlTriangleCallBack
 {
 public:
@@ -182,7 +182,7 @@ public:
 	virtual ~SlCollConcaveTriangleCallBack();  // 0x0043CBB0 (deleting 0x0043CBC0)
 	virtual void ProcessTriangle(const SlCollTriangleData& triangle);  // 0x0043CCC0
 
-	void SetupForProcess();  // 0x0043CC00
+	void PrepareForProcess();  // 0x0043CC00
 
 	SlCollisionAlgorithmData m_data; // +0x08
 	SlCollShapeTriangle m_triangle; // +0x30

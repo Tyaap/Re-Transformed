@@ -33,7 +33,7 @@ public:
 	void ExposeVariables() const;  // 0x006CBBC0
 	int GetFreeSlot(unsigned int&, WeaponType);  // 0x006CBC40
 	int AllowPickup();  // 0x006CBCF0
-	void SendWeaponToHUD(int, int, unsigned int);  // 0x006CBD50
+	void ChangeHUDPrimaryWeapon(int, int, unsigned int);  // 0x006CBD50
 	bool HasEmptySlot(WeaponType);  // 0x006CBE70
 	void UpdateHUD(unsigned int) const;  // 0x006CBE90
 	int AddWeapon(int, unsigned int, Racer*, unsigned int, unsigned int);  // 0x006CBF10

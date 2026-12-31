@@ -46,7 +46,7 @@ public:
 	virtual int StreamCallback(SlDecompressStream* stream, SlDecompressStreamClient::EReasonCode reason, SlDecompressStreamBlock* block) = 0;
 };
 
-// SlJobProgress: how far a batch has got, shared with whoever watches it: reference counted (the first
+// SlDecompressStats: how far a batch has got, shared with whoever watches it: reference counted (the first
 // reference is the creator's), each total kept as a pair of counters, the upper one in units of 0x400.
 // guessed name: a long that its constructor clears with InterlockedExchange.
 struct SlAtomicLong
@@ -56,18 +56,18 @@ struct SlAtomicLong
 	long volatile m_value;
 };
 
-class SlJobProgress
+class SlDecompressStats
 {
 public:
-	SlJobProgress();  // 0x00564970
-	unsigned __int64 GetCompleted() const;  // 0x00418C10
-	unsigned __int64 GetQueued() const;  // 0x00418C50
+	SlDecompressStats();  // 0x00564970
+	unsigned __int64 GetCompDone() const;  // 0x00418C10
+	unsigned __int64 GetCompTarget() const;  // 0x00418C50
 
 	SlAtomicLong m_refCount; // +0x00
-	SlAtomicLong m_unknown4[2]; // +0x04
-	mutable SlAtomicLong m_completed[2]; // +0x0C
-	SlAtomicLong m_unknown14[2]; // +0x14
-	mutable SlAtomicLong m_queued[2]; // +0x1C
+	SlAtomicLong m_decompDone[2]; // +0x04
+	mutable SlAtomicLong m_compDone[2]; // +0x0C
+	SlAtomicLong m_decompTarget[2]; // +0x14
+	mutable SlAtomicLong m_compTarget[2]; // +0x1C
 };
 
 // a batch on the decompression threads' queue (SlDecompress): reference counted (the last
@@ -134,10 +134,10 @@ public:
 	SlDecompBatch_MuxFile();  // 0x00417C50
 	virtual ~SlDecompBatch_MuxFile();  // 0x00417D80 (deleting 0x00417D40)
 	void Wait();  // 0x00417EA0
-	void SetProgress(SlJobProgress* progress);    // empty on PC (0x0068CB30)
-	void SetInstallCallback(bool run);  // 0x00417E60
-	bool IsDone(bool dequeued) const;  // 0x00417E70
-	int Start(bool immediately, SlDecompBufferSet* set, const SlStringT<char>& name, bool performInstall, SlFileDevice device, unsigned int priority);  // 0x00418080
+	void SetStats(SlDecompressStats* progress);    // empty on PC (0x0068CB30)
+	void SetPerformInstall(bool run);  // 0x00417E60
+	bool HasFinished(bool dequeued) const;  // 0x00417E70
+	int Start(bool immediately, SlDecompBufferSet* set, const SlStringT<char>& name, bool temporary, SlFileDevice device, unsigned int priority);  // 0x00418080
 	virtual int Batch_WarmUpInput(SlMutex* mutex);  // 0x00418120
 	int InternalStart(int bits);  // 0x00418160
 	virtual int StreamCallback(SlDecompressStream* stream, SlDecompressStreamClient::EReasonCode reason, SlDecompressStreamBlock* block);  // 0x004182F0
@@ -149,9 +149,9 @@ public:
 	virtual int Batch_DoWork(int thread, SlMutex* mutex);  // 0x00418930
 
 	SlStringT<char> m_name; // +0x30
-	bool m_performInstall; // +0x50
+	bool m_temporary; // +0x50 the buffers are temporary ones
 	bool m_started; // +0x51
-	bool m_installCallback; // +0x52 run the buffer set's install callback
+	bool m_performInstall; // +0x52 run the buffer set's install callback
 	char m_pad53[0x1]; // +0x53
 	SlFileDevice m_device; // +0x54
 	unsigned int m_priority; // +0x58

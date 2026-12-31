@@ -48,6 +48,6 @@ struct AnnouncerShout
 };
 
 // the group whose name hash is the one given (0 when none)
-DatabaseGroup* GameDatabase_GetGroupData(int hash);  // 0x006DAC50
+DatabaseGroup* GameDatabase_GetGroup(int hash);  // 0x006DAC50
 // the announcer shout of the hash (0 when none)
-AnnouncerShout* GameDatabase_GetAnnouncerEntry(int hash);  // 0x006DAD90
+AnnouncerShout* GameDatabase_GetAnnouncerShout(int hash);  // 0x006DAD90

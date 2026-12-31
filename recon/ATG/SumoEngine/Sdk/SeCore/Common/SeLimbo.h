@@ -28,12 +28,12 @@ public:
 	void Empty(int which);  // 0x00501570
 	void Close();  // 0x00501710
 	int HasNodes() const;  // 0x00500990
-	void Advance();  // 0x00501810
+	void Tick();  // 0x00501810
 
 	Se_TPointerArray<SeNodeBase> m_busy; // +0x00
 	Se_TPointerArray<SeNodeBase> m_waiting[3]; // +0x18
 	int m_open; // +0x60
 	SlSceneLock m_mutex; // +0x64
-	unsigned int m_emptying; // +0x80 the array the next Advance empties
+	unsigned int m_emptying; // +0x80 the array the next Tick empties
 	unsigned int m_current; // +0x84
 };

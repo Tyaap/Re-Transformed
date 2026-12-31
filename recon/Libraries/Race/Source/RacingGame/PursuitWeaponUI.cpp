@@ -14,16 +14,16 @@ namespace
 }
 
 // {from, to} key frame pairs (the first object, then the others), and the four objects (every 16 bytes)
-unsigned int g_PursuitUI_FirstPair[2] = { DESC_Pursuit_On_Start, DESC_Pursuit_On_End };  // 0x00BA8D70
-unsigned int g_PursuitUI_OtherPair[2] = { HASH_NOT_SELECTED, HASH_NOT_SELECTED };  // 0x00BA8D78
-unsigned int g_PursuitUI_Objects[4][4] = {
+unsigned int uWeaponActivate[2] = { DESC_Pursuit_On_Start, DESC_Pursuit_On_End };  // 0x00BA8D70
+unsigned int uWeaponNotSelected[2] = { HASH_NOT_SELECTED, HASH_NOT_SELECTED };  // 0x00BA8D78
+unsigned int uWeaponHashes[4][4] = {
 	{ DESC_Pursuit_Weapon_0, DESC_Pursuit_Weapon_0_Touch, DESC_Pursuit_Weapon_0_Part2, DESC_Pursuit_Weapon_0_Part3 },
 	{ DESC_Pursuit_Weapon_1, DESC_Pursuit_Weapon_1_Touch, DESC_Pursuit_Weapon_1_Part2, DESC_Pursuit_Weapon_1_Part3 },
 	{ DESC_Pursuit_Weapon_2, DESC_Pursuit_Weapon_2_Touch, DESC_Pursuit_Weapon_2_Part2, DESC_Pursuit_Weapon_2_Part3 },
 	{ DESC_Pursuit_Weapon_3, DESC_Pursuit_Weapon_3_Touch, DESC_Pursuit_Weapon_3_Part2, DESC_Pursuit_Weapon_3_Part3 },
 };  // 0x00BA8D80
 // the cannons
-unsigned int g_PursuitUI_Cannons[4][3] = {
+unsigned int uFireHashes[4][3] = {
 	{ DESC_Pursuit_Cannon_3, DESC_Pursuit_Cannon_3_Touch, DESC_Pursuit_Cannon_3_Part2 },
 	{ DESC_Pursuit_Cannon_2, DESC_Pursuit_Cannon_2_Touch, DESC_Pursuit_Cannon_2_Part2 },
 	{ DESC_Pursuit_Cannon_1, DESC_Pursuit_Cannon_1_Touch, DESC_Pursuit_Cannon_1_Part2 },
@@ -202,7 +202,7 @@ void PursuitWeaponUI::OnTouch(unsigned int id, float, float, int event)
 	}
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		if (g_PursuitUI_Objects[i][1] == id)
+		if (uWeaponHashes[i][1] == id)
 		{
 			PursuitVehicle* const vehicle = m_pVehicle;
 			if (vehicle != 0)
@@ -214,7 +214,7 @@ void PursuitWeaponUI::OnTouch(unsigned int id, float, float, int event)
 	}
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		if (g_PursuitUI_Cannons[i][1] == id)
+		if (uFireHashes[i][1] == id)
 		{
 			PursuitVehicle* const vehicle = m_pVehicle;
 			if (vehicle != 0)
@@ -230,8 +230,8 @@ void PursuitWeaponUI::Reset()
 {
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		const unsigned int* const pair = i != 0 ? g_PursuitUI_OtherPair : g_PursuitUI_FirstPair;
-		ToolSceneManager()->PlayObjectAnimByHash(g_PursuitUI_Objects[i][0], pair[0], pair[1], PLAYBACK_LINEAR, true);
+		const unsigned int* const pair = i != 0 ? uWeaponNotSelected : uWeaponActivate;
+		ToolSceneManager()->PlayObjectAnimByHash(uWeaponHashes[i][0], pair[0], pair[1], PLAYBACK_LINEAR, true);
 	}
 
 	m_reloadTime = kReloadDuration;
@@ -393,7 +393,7 @@ PursuitWeaponUI::PursuitWeaponUI()
 	ToolSceneManager()->PlayObjectAnimByHash(DESC_Pursuit_Intro, HUDHash_OFF, HUDHash_ON, PLAYBACK_LINEAR, true);
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddTouchObject(g_PursuitUI_Objects[i][1], this);
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RegisterTouchObject(uWeaponHashes[i][1], this);
 	}
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(DESC_Pursuit_Weapon_3, true);
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(DESC_Pursuit_Weapon_3_Touch, true);
@@ -401,9 +401,9 @@ PursuitWeaponUI::PursuitWeaponUI()
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(DESC_Pursuit_Weapon_3_Part3, true);
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddTouchObject(g_PursuitUI_Cannons[i][1], this);
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RegisterTouchObject(uFireHashes[i][1], this);
 	}
-	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddTouchObject(HASH_RELOAD, this);
+	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RegisterTouchObject(HASH_RELOAD, this);
 	UpdateHealth();
 	Reset();
 }
@@ -414,10 +414,10 @@ PursuitWeaponUI::~PursuitWeaponUI()
 	// not in the original: no touch reaches this once it is gone (as ShinobiUI does)
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RemoveTouchObjects(g_PursuitUI_Objects[i][1]);
-		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RemoveTouchObjects(g_PursuitUI_Cannons[i][1]);
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->UnRegisterTouchObject(uWeaponHashes[i][1]);
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->UnRegisterTouchObject(uFireHashes[i][1]);
 	}
-	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RemoveTouchObjects(HASH_RELOAD);
+	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->UnRegisterTouchObject(HASH_RELOAD);
 }
 
 // a reload blend started over the duration from no time

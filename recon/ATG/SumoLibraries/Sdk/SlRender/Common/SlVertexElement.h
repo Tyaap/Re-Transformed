@@ -32,7 +32,7 @@ enum SlVertexElementUsage
 	SlVertexElementUsage_Fog = 9,
 };
 
-struct SlVertexElement
+struct SlVertexAttribute
 {
 	// the element written as its two words
 	void Set(unsigned int stream, unsigned int offset, unsigned int type, unsigned int count, unsigned int usage, unsigned int usageIndex = 0)

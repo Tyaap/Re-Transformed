@@ -32,8 +32,8 @@ public:
 	};  // the tree links
 	static void* operator new(size_t size) { return SumoToolGlobalMalloc(size, 1, 0, 0); }
 	static void operator delete(void* memory) { SumoToolGlobalFree(memory, 0); }
-	void CalculateObjectsSize();  // 0x00498D50
-	void FitToScreen();  // 0x00498710
+	void CalculateBufferSize();  // 0x00498D50
+	void CalculateWidescreenSettings();  // 0x00498710
 	bool ShowScene()
 	{
 		for (unsigned int i = 0; i < *m_pNumObjects; ++i)

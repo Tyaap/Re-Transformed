@@ -29,7 +29,7 @@ public:
 	static SeTrailManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A430
 
 	SeTrailManager();  // 0x0067F9A0
-	void CreateObjectsTask(SlRenderContext&, void*);  // 0x0067FB90
+	void RenderTaskCreateRenderResources(SlRenderContext&, void*);  // 0x0067FB90
 
 	SlResPtr<SlVertexDeclaration> m_vertexDeclaration; // +0xD0
 };

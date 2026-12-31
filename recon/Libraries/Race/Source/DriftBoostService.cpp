@@ -157,7 +157,7 @@ void DriftBoostService::UpdateService(float dt)
 		}
 	}
 	const unsigned int previousLevel = m_driftState;
-	const BoostSystemSetup* const setup = g_pBoostSystemSetup;
+	const BoostSystemSetup* const setup = GameDatabase::m_boostSetup;
 	const RacerParams* const params = GameDatabase::m_pRacerParams;
 	int holding = m_pRacer->IsHoldingDrift();
 	if ((m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) != 0 &&

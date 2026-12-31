@@ -11,9 +11,9 @@
 
 class RacerInfo;
 
-extern const HUD::NameTagSumoToolHashes g_HUDNameTagHashes[10];  // 0x00B751A8
+extern const HUD::NameTagSumoToolHashes k_NAME_TAG_HASHES[10];  // 0x00B751A8
 // sprite indices of the name-tag parts, one record per racer slot (each field steps by 1)
-const HUD::NameTagSumoToolHashes g_HUDNameTagHashes[10] =
+const HUD::NameTagSumoToolHashes k_NAME_TAG_HASHES[10] =
 {
 	{ 68, 58, 78, 88, 98, 108, 38, 48, 118, 128, 148, 158, 168, 178, 188, 208, 198, 138 },
 	{ 69, 59, 79, 89, 99, 109, 39, 49, 119, 129, 149, 159, 169, 179, 189, 209, 199, 139 },
@@ -49,16 +49,16 @@ namespace HUD
 		m_tags[7] = 0;
 		m_tags[8] = 0;
 		m_tags[9] = 0;
-		m_tags[0] = new (16) HUDObject_NameTag("NameTag0", index, HUD::HUD_OBJ_OPPONENT_MARKER0, g_HUDNameTagHashes[0]);
-		m_tags[1] = new (16) HUDObject_NameTag("NameTag1", index, HUD::HUD_OBJ_OPPONENT_MARKER1, g_HUDNameTagHashes[1]);
-		m_tags[2] = new (16) HUDObject_NameTag("NameTag2", index, HUD::HUD_OBJ_OPPONENT_MARKER2, g_HUDNameTagHashes[2]);
-		m_tags[3] = new (16) HUDObject_NameTag("NameTag3", index, HUD::HUD_OBJ_OPPONENT_MARKER3, g_HUDNameTagHashes[3]);
-		m_tags[4] = new (16) HUDObject_NameTag("NameTag4", index, HUD::HUD_OBJ_OPPONENT_MARKER4, g_HUDNameTagHashes[4]);
-		m_tags[5] = new (16) HUDObject_NameTag("NameTag5", index, HUD::HUD_OBJ_OPPONENT_MARKER5, g_HUDNameTagHashes[5]);
-		m_tags[6] = new (16) HUDObject_NameTag("NameTag6", index, HUD::HUD_OBJ_OPPONENT_MARKER6, g_HUDNameTagHashes[6]);
-		m_tags[7] = new (16) HUDObject_NameTag("NameTag7", index, HUD::HUD_OBJ_OPPONENT_MARKER7, g_HUDNameTagHashes[7]);
-		m_tags[8] = new (16) HUDObject_NameTag("NameTag8", index, HUD::HUD_OBJ_OPPONENT_MARKER8, g_HUDNameTagHashes[8]);
-		m_tags[9] = new (16) HUDObject_NameTag("NameTag9", index, HUD::HUD_OBJ_OPPONENT_MARKER9, g_HUDNameTagHashes[9]);
+		m_tags[0] = new (16) HUDObject_NameTag("NameTag0", index, HUD::HUD_OBJ_OPPONENT_MARKER0, k_NAME_TAG_HASHES[0]);
+		m_tags[1] = new (16) HUDObject_NameTag("NameTag1", index, HUD::HUD_OBJ_OPPONENT_MARKER1, k_NAME_TAG_HASHES[1]);
+		m_tags[2] = new (16) HUDObject_NameTag("NameTag2", index, HUD::HUD_OBJ_OPPONENT_MARKER2, k_NAME_TAG_HASHES[2]);
+		m_tags[3] = new (16) HUDObject_NameTag("NameTag3", index, HUD::HUD_OBJ_OPPONENT_MARKER3, k_NAME_TAG_HASHES[3]);
+		m_tags[4] = new (16) HUDObject_NameTag("NameTag4", index, HUD::HUD_OBJ_OPPONENT_MARKER4, k_NAME_TAG_HASHES[4]);
+		m_tags[5] = new (16) HUDObject_NameTag("NameTag5", index, HUD::HUD_OBJ_OPPONENT_MARKER5, k_NAME_TAG_HASHES[5]);
+		m_tags[6] = new (16) HUDObject_NameTag("NameTag6", index, HUD::HUD_OBJ_OPPONENT_MARKER6, k_NAME_TAG_HASHES[6]);
+		m_tags[7] = new (16) HUDObject_NameTag("NameTag7", index, HUD::HUD_OBJ_OPPONENT_MARKER7, k_NAME_TAG_HASHES[7]);
+		m_tags[8] = new (16) HUDObject_NameTag("NameTag8", index, HUD::HUD_OBJ_OPPONENT_MARKER8, k_NAME_TAG_HASHES[8]);
+		m_tags[9] = new (16) HUDObject_NameTag("NameTag9", index, HUD::HUD_OBJ_OPPONENT_MARKER9, k_NAME_TAG_HASHES[9]);
 	}
 
 	HUDObject_NameTagGroup::~HUDObject_NameTagGroup()
@@ -208,7 +208,7 @@ namespace HUD
 		}
 	}
 
-	void HUDObject_NameTagGroup::SetName(unsigned int index, const char* name)
+	void HUDObject_NameTagGroup::ForceName(unsigned int index, const char* name)
 	{
 		if (static_cast<int>(index) >= 0 && index < kNumTags)
 		{
@@ -216,11 +216,11 @@ namespace HUD
 		}
 	}
 
-	void HUDObject_NameTagGroup::ResetTags()
+	void HUDObject_NameTagGroup::ResetNameTags()
 	{
 		for (unsigned int i = 0; i < kNumTags; ++i)
 		{
-			m_tags[i]->Refresh();
+			m_tags[i]->ResetNameTags();
 		}
 	}
 
@@ -232,7 +232,7 @@ namespace HUD
 		}
 	}
 
-	void HUDObject_NameTagGroup::UpdateRacer(Racer* racer)
+	void HUDObject_NameTagGroup::RefreshName(Racer* racer)
 	{
 		for (unsigned int i = 0; i < kNumTags; ++i)
 		{

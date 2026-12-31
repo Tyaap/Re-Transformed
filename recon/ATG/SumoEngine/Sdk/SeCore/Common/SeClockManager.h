@@ -41,7 +41,7 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EB6570
 
 	void Pause();  // 0x0050BB20
-	void Resume();  // 0x0050BB40
+	void UnPause();  // 0x0050BB40
 	SeClockManager();  // 0x0050BE10
 	int IsFrameStepping() const;  // 0x00653260
 

@@ -10,7 +10,7 @@ public:
 
 	GameState_LoadGameData() {}
 
-	void ValidateLevel();  // 0x0081CBC0
+	void ValidateGameWorld();  // 0x0081CBC0
 
 	int m_fruitMachineState; // +0x10
 	unsigned int m_levelValidated; // +0x14

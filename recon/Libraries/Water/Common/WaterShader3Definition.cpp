@@ -30,7 +30,7 @@
 
 class SeMenu;
 
-SlResPtr<SlMaterial2> g_WaterShader3_Material;  // 0x00EC003C
+SlResPtr<SlMaterial2> WaterShader3DefinitionNode::sm_pMaterial;  // 0x00EC003C
 
 void WaterShader3DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
@@ -66,7 +66,7 @@ int WaterShader3DefinitionNode::OnPostLoadResolve()
 	ready &= WaterUtils_TextureReady(m_pFlowMap, m_uiFlowMap);
 	if (ready != 0)
 	{
-		SlRenderer::AddRenderTask(this, &WaterShader3DefinitionNode::OnCreateTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &WaterShader3DefinitionNode::OnUpdateMaterial, 0, 0);
 	}
 	return ready;
 }
@@ -86,7 +86,7 @@ void WaterShader3DefinitionNode::OnScheduledForDeletionTask(SlRenderContext&, vo
 	m_pMaterial.Reset();
 }
 
-void WaterShader3DefinitionNode::OnCreateTask(SlRenderContext& context, void*)
+void WaterShader3DefinitionNode::OnUpdateMaterial(SlRenderContext& context, void*)
 {
 	if (m_pMaterial.Get() == 0)
 	{
@@ -219,9 +219,9 @@ WaterShader3DefinitionNode::~WaterShader3DefinitionNode()
 void WaterShader3DefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
 	SlResourceDatabase_RegisterData(g_WaterShader3_StaticData, g_WaterShader3_StaticDataSize, g_WaterShader3_StaticData2, g_WaterShader3_StaticData2Size, &context, 0);
-	g_WaterShader3_Material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<sizeof("watershader3.material")>::Calc("watershader3.material", kFnvOffsetBasis), SlStringIdHash<sizeof("SlMaterial2")>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<sizeof("watershader3.material")>::Calc("watershader3.material", kFnvOffsetBasis), SlStringIdHash<sizeof("SlMaterial2")>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
-	WaterUtils_SetPassStates(state, g_WaterShader3_Material);
+	WaterUtils_SetPassStates(state, sm_pMaterial);
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
@@ -230,7 +230,7 @@ void WaterShader3DefinitionNode::OnCreateStaticData(SlRenderContext& context, vo
 		change.SetMipFilter(SlTextureFilter_Point);
 		change.SetAddressU(SlTextureAddress_Clamp);
 		change.SetAddressV(SlTextureAddress_Clamp);
-		WaterUtils_ApplySampler(g_WaterShader3_Material->m_samplers[0], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[0], change);
 	}
 	{
 		SlSamplerState change;
@@ -240,25 +240,25 @@ void WaterShader3DefinitionNode::OnCreateStaticData(SlRenderContext& context, vo
 		change.SetMipFilter(SlTextureFilter_Point);
 		change.SetAddressU(SlTextureAddress_Clamp);
 		change.SetAddressV(SlTextureAddress_Clamp);
-		WaterUtils_ApplySampler(g_WaterShader3_Material->m_samplers[1], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[1], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
 		change.SetAddressU(SlTextureAddress_Wrap);
 		change.SetAddressV(SlTextureAddress_Wrap);
-		WaterUtils_ApplySampler(g_WaterShader3_Material->m_samplers[2], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[2], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
-		WaterUtils_ApplySampler(g_WaterShader3_Material->m_samplers[3], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[3], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetAddressU(SlTextureAddress_Wrap);
 		change.SetAddressV(SlTextureAddress_Wrap);
-		WaterUtils_ApplySampler(g_WaterShader3_Material->m_samplers[5], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[5], change);
 	}
 	{
 		SlSamplerState change;
@@ -268,13 +268,13 @@ void WaterShader3DefinitionNode::OnCreateStaticData(SlRenderContext& context, vo
 		change.SetMipFilter(SlTextureFilter_Point);
 		change.SetAddressU(SlTextureAddress_Clamp);
 		change.SetAddressV(SlTextureAddress_Clamp);
-		WaterUtils_ApplySampler(g_WaterShader3_Material->m_samplers[4], change);
+		WaterUtils_ApplySampler(sm_pMaterial->m_samplers[4], change);
 	}
 }
 
 void WaterShader3DefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
-	g_WaterShader3_Material = SlResPtr<SlMaterial2>();
+	sm_pMaterial = SlResPtr<SlMaterial2>();
 	SlResourceDatabase_UnregisterData(g_WaterShader3_StaticData, g_WaterShader3_StaticDataSize, g_WaterShader3_StaticData2, g_WaterShader3_StaticData2Size, &context, 0);
 }
 
@@ -309,21 +309,21 @@ void WaterShader3DefinitionNode::SetMetaFileSerialise(unsigned int serialise)  /
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-void WaterShader3DefinitionNode::CreateDepthMaterialTask(SlRenderContext& context, void*)
+void WaterShader3DefinitionNode::OnCreateTask(SlRenderContext& context, void*)
 {
 	m_pMaterial = SlMaterial2_Allocate();
-	m_pMaterial.Get()->Instance(context, g_WaterShader3_Material);
+	m_pMaterial.Get()->Instance(context, sm_pMaterial);
 }
 
 int WaterShader3DefinitionNode::OnCreate()
 {
-	SlRenderer::AddRenderTask(this, &WaterShader3DefinitionNode::CreateDepthMaterialTask, 0, 0);
+	SlRenderer::AddRenderTask(this, &WaterShader3DefinitionNode::OnCreateTask, 0, 0);
 	return 1;
 }
 
 int WaterShader3DefinitionNode::OnCreatedObjectFromFile()
 {
-	SlRenderer::AddRenderTask(this, &WaterShader3DefinitionNode::CreateDepthMaterialTask, 0, 0);
+	SlRenderer::AddRenderTask(this, &WaterShader3DefinitionNode::OnCreateTask, 0, 0);
 	return 1;
 }
 

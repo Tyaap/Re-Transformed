@@ -200,7 +200,7 @@ bool CTextureObject::Render()
 		return false;
 	}
 	SiffRendererEm* const renderer = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetRenderer();
-	SiffRendererEm_DrawTexture(renderer, m_state, *this, parent);
+	SiffRendererEm_RenderKeyframeQuad(renderer, m_state, *this, parent);
 	m_dirty = 0;
 	return true;
 }

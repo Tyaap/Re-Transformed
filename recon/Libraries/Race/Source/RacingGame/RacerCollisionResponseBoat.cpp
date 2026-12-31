@@ -42,7 +42,7 @@ void RacerCollisionResponseBoat::Reset()
 {
 	RacerCollisionResponseBase::Reset();
 	m_vehicleVehicle.Reset();
-	m_slideWall.ResetAll();
+	m_slideWall.Reset();
 	m_avoid.Reset();
 	m_jumpMaterial = 0;
 }
@@ -102,7 +102,7 @@ void RacerCollisionResponseBoat::OnPostSolve(SlCollisionResult*, SlBody* body, c
 // impulse would do to the angular velocity, in the body's frame, is held to a limit that falls from
 // 1 at rest to m_boatJumpMaxAngImpulse at m_boatJumpMaxSpeedForMaxAngReactionMph. The point's last
 // two impulse scales take the factor, it shows orange in debug and its material is remembered.
-void RacerCollisionResponseBoat::LimitJumpReaction(SlCollisionPoint* point, SlBody* body, const SlBodyTimeStep& step)
+void RacerCollisionResponseBoat::UpdateOnLand(SlCollisionPoint* point, SlBody* body, const SlBodyTimeStep& step)
 {
 	using namespace SlSimdMath;
 	if (point->m_userTag != 0)
@@ -166,7 +166,7 @@ void RacerCollisionResponseBoat::Process(SlCollisionResult* result, SlBody* body
 	BoatPhysics* const boat = static_cast<BoatPhysics*>(body);
 	for (unsigned int i = 0; i < result->m_points.m_count; ++i)
 	{
-		boat->OnContact(result->m_points.m_pData[i]);
+		boat->OnCollision(result->m_points.m_pData[i]);
 	}
 	const SlSimdMath::SlVector4& up = boat->m_waterSurface.m_found != 0 ? boat->m_waterSurface.m_normal : g_SlVector4_YAxis;
 	m_slideWall.SolverIterate(result, body);
@@ -178,7 +178,7 @@ void RacerCollisionResponseBoat::Process(SlCollisionResult* result, SlBody* body
 		{
 			if (point->m_userTag != body)
 			{
-				LimitJumpReaction(point, body, step);
+				UpdateOnLand(point, body, step);
 			}
 			if ((point->m_material[0] & CollisionMaterial_Ground) != 0 && boat->m_barrelRoll.m_performingStunt != 0)
 			{

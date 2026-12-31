@@ -12,7 +12,7 @@ public:
 	virtual void Update(float) override; // 0x007176E0
 	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
-	void SetScore(float, int);  // 0x007174D0
+	void SetBarSize(float, int);  // 0x007174D0
 	void SetTimer(float, float);  // 0x00717510
 	HUDObject_GMDriftScore(unsigned int);  // 0x00717530
 

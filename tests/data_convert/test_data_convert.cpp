@@ -65,7 +65,7 @@ unsigned int FileSize(const DataConvert::Member& m)
 }
 
 // every byte of a class belongs to one member, in the files and (but for padding) in this build
-static void CheckLayouts(const DataConvert::Layout* const* all, unsigned int count)
+static void CheckLayouts(const DataConvert::SetupPointerTable* const* all, unsigned int count)
 {
 	for (unsigned int i = 0; i < count; ++i)
 	{
@@ -267,7 +267,7 @@ static void CheckBlock(const char* where, unsigned char* data, unsigned int size
 int main(int argc, char** argv)
 {
 	unsigned int count;
-	const DataConvert::Layout* const* layouts = DataConvert::GetAllLayouts(&count);
+	const DataConvert::SetupPointerTable* const* layouts = DataConvert::GetAllLayouts(&count);
 	CheckLayouts(layouts, count);
 	layouts = DataConvert::GetSumoToolLayouts(&count);
 	CheckLayouts(layouts, count);

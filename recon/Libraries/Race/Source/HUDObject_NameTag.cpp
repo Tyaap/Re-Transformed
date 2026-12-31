@@ -54,8 +54,8 @@ float g_NavTag_OffsetA = 31.0f;  // 0x00BA2738  (31)
 float g_NavTag_OffsetB = 23.0f;  // 0x00BA273C  (23)
 float g_NavTag_OffsetC = 23.0f;  // 0x00BA2740  (23)
 
-extern const int g_WeaponIconIndex[40] = { 4, -1, 4, 7, 4, -1, 4, -1, -1, 0, -1, 0, 0, -1, 0, -1, 15, 12, 12, -1, -1, 14, 3, 2, 5, 5, 10, -1, -1, -1, 6, 6, 8, 1, -1, -1, 4, 9, 11, 13 }; // 0x00A303C0
-extern const unsigned int g_WeaponIconHashes[16] = {
+static const int WeaponIconTable[40] = { 4, -1, 4, 7, 4, -1, 4, -1, -1, 0, -1, 0, 0, -1, 0, -1, 15, 12, 12, -1, -1, 14, 3, 2, 5, 5, 10, -1, -1, -1, 6, 6, 8, 1, -1, -1, 4, 9, 11, 13 }; // 0x00A303C0
+static const unsigned int k_WEAPON_TEXTURES[16] = {
 	HASH_HUD_Weapon_Ice_tga, HASH_HUD_Weapon_Charge_tga, HASH_HUD_Weapon_Shield_tga, HASH_HUD_Weapon_Boost_tga,
 	HASH_HUD_Weapon_Homing_tga, HASH_HUD_Weapon_Mine_tga, DESC_Weapon_Drone, DESC_Weapon_Hornet,
 	HASH_HUD_Weapon_UFO_tga, HASH_HUD_Weapon_Arrow_tga, HASH_HUD_Weapon_Firework_tga, DESC_Weapon_Glove_Faded,
@@ -165,7 +165,7 @@ namespace HUD
 		m_markerOutline = third;
 	}
 
-	void HUDObject_NameTag::ResetState()
+	void HUDObject_NameTag::InternalReset()
 	{
 		m_alpha = -1.0f;
 		m_allstarState = kAllstar_Off;
@@ -194,7 +194,7 @@ namespace HUD
 	void HUDObject_NameTag::Reset()
 	{
 		HUDObject::Reset();
-		ResetState();
+		InternalReset();
 	}
 
 	void HUDObject_NameTag::SetName(const char* name)
@@ -379,8 +379,8 @@ namespace HUD
 		memset(this, 0, sizeof(NameTagParams));
 	}
 
-	// Refresh flags the tag for an update.
-	void HUDObject_NameTag::Refresh()
+	// ResetNameTags flags the tag for an update.
+	void HUDObject_NameTag::ResetNameTags()
 	{
 		m_refresh = 1;
 	}
@@ -583,9 +583,9 @@ namespace HUD
 		OverrideRotation(static_cast<HUD::ObjectID>(m_hashes.m_main), rotation);
 
 		unsigned int weapon = HUDHash_None;
-		if (params.m_weapon != -1 && g_WeaponIconIndex[params.m_weapon] >= 0)  // not in the original: the icon's test
+		if (params.m_weapon != -1 && WeaponIconTable[params.m_weapon] >= 0)  // not in the original: the icon's test
 		{
-			weapon = g_WeaponIconHashes[g_WeaponIconIndex[params.m_weapon]];
+			weapon = k_WEAPON_TEXTURES[WeaponIconTable[params.m_weapon]];
 		}
 		const float alpha = params.m_fade * params.m_alpha;
 		if (m_currentWeapon == weapon && m_refresh == 0 && alpha == m_alpha)
@@ -813,7 +813,7 @@ namespace HUD
 			HUDHash_None, HUDHash_None),
 		m_hashes(hashes), m_nameText(50)
 	{
-		ResetState();
+		InternalReset();
 	}
 
 	HUDObject_NameTag::~HUDObject_NameTag()

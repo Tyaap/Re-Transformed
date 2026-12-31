@@ -31,7 +31,7 @@ void SlTempPrimitive_Platform::End(SlRenderContext& context)
 	const int type = g_SlTempPrimitive_D3DPrimitiveType[m_pPrimitive->m_type];
 	context.m_pDevice->DrawIndexedPrimitiveUP(static_cast<D3DPRIMITIVETYPE>(type), 0, m_pPrimitive->m_vertexCount,
 		(m_pPrimitive->m_indexCount - g_SlTempPrimitive_D3DPrimitiveCount[type][1]) / g_SlTempPrimitive_D3DPrimitiveCount[type][0], m_pIndices,
-		m_pPrimitive->m_indexSize != 2 ? D3DFMT_INDEX32 : D3DFMT_INDEX16, m_pVertices, m_pPrimitive->m_declaration->GetStreamStride(0));
+		m_pPrimitive->m_indexSize != 2 ? D3DFMT_INDEX32 : D3DFMT_INDEX16, m_pVertices, m_pPrimitive->m_declaration->GetStride(0));
 	if (m_pPrimitive->m_material.IsValid())
 	{
 		m_pPrimitive->m_material->Unset(context);

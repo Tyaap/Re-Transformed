@@ -15,7 +15,7 @@ public:
 
 	NetMessage_HandleCollision(RaceNetMessageFactory::EMessageType messageType);  // 0x007AFE30
 	void SetObjects(NetCollidable::NetCollidableObject*, NetCollidable::NetCollidableObject*);
-	void GetParameters(NetCollidable::NetCollidableObject*& a, NetCollidable::NetCollidableObject*& b);
+	void GetObjects(NetCollidable::NetCollidableObject*& a, NetCollidable::NetCollidableObject*& b);
 
 	NetCollidable::NetCollidableObject* m_pCollidableA; // +0x8
 	NetCollidable::NetCollidableObject* m_pCollidableB; // +0xC

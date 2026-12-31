@@ -23,7 +23,7 @@ WeaponObject_Boost::WeaponObject_Boost()
 
 void WeaponObject_Boost::StartBoost()
 {
-	BoostSystemSetup* const boostSetup = g_pBoostSystemSetup;
+	BoostSystemSetup* const boostSetup = GameDatabase::m_boostSetup;
 	const unsigned int level = boostSetup->m_pickUp.m_boostLevel;     // 1-based
 	const BoostLevelSetup* const levelData = level > boostSetup->m_numLevels || level == 0 ? 0 : &boostSetup->m_levels[level - 1];
 

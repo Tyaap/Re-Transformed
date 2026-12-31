@@ -2,10 +2,10 @@
 // The fog instance node's parameters (0x30 bytes), copied whole to the render thread
 // (SeFogInstanceNode::OnUpdateForSceneManagerTask) and mixed by the light set blend (BlendItem::BlendFog). Guessed: the
 // class and member names.
-class SeFogInstanceParams
+class SeFogParameters
 {
 public:
-	SeFogInstanceParams();  // 0x0052AEA0
+	SeFogParameters();  // 0x0052AEA0
 
 	float m_colour[4]; // +0x00 white
 	float m_intensity; // +0x10 0.3 (the colour is scaled by it)

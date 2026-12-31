@@ -408,7 +408,7 @@ void NetMatchPeer_UpdateVoice(SumoNet::NetMatchPeer* peer)
 // taken from the send credit.
 namespace SumoNet
 {
-	void NetMatchPeer::Flush()
+	void NetMatchPeer::flush_packet()
 	{
 		if (m_outPacket.m_payload.m_bitPos == 0)
 		{
@@ -423,7 +423,7 @@ namespace SumoNet
 	}
 
 	// The names and online ids of the peer's players; each id joins the match's recent players.
-	void NetMatchPeer::SetupPlayers(SumoNet::NetInPacket& packet)
+	void NetMatchPeer::ReadPlayers(SumoNet::NetInPacket& packet)
 	{
 		RaceNetDebugPrintf("NetMatchPeer: setting up peer: %d\n", m_id.m_uData >> 3);
 		for (int i = 0; i < m_numPlayers; ++i)
@@ -436,12 +436,12 @@ namespace SumoNet
 	}
 
 	// The peer's pending voice joins the outgoing packet.
-	void NetMatchPeer::flush_packet()
+	void NetMatchPeer::send_voice()
 	{
 		SumoNet::NetSizedOutPacket<2048> packet;
 		if (m_voice.m_numUsers != 0)
 		{
-			m_voice.WriteParts(packet);
+			m_voice.WriteVoice(packet);
 			if (packet.GetByteSize() != 0 && !m_outPacket.AddVoicePacket(packet))
 			{
 				RaceNetDebugPrintf("NetMatchPeer::flush_packet - No room for voice, discarding!\n");
@@ -471,7 +471,7 @@ namespace SumoNet
 	}
 
 	// The peer is sent a kick with the reason in 3 bits, once, and is forgotten (kStatus_Kicked).
-	void NetMatchPeer::Kick(int reason)
+	void NetMatchPeer::KickYou(int reason)
 	{
 		if (m_status == kStatus_Kicked || m_status == kStatus_Gone)
 		{
@@ -480,7 +480,7 @@ namespace SumoNet
 		SumoNet::NetSizedOutPacket<4> packet;
 		packet.Write(reason, 3);
 		send_packet(SumoNet::NetPacket::Type_Kick, &packet);
-		Flush();
+		flush_packet();
 		const bool changed = m_status != kStatus_Kicked;
 		m_status = kStatus_Kicked;
 		if (changed)
@@ -491,7 +491,7 @@ namespace SumoNet
 	}
 
 	// A peer's slot cleared for reuse.
-	void NetMatchPeer::Reset()
+	void NetMatchPeer::reset()
 	{
 		m_heartBeatTime = 0;
 		m_lastHeard = 0;
@@ -580,17 +580,17 @@ namespace SumoNet
 {
 	NetMatchPeer::NetMatchPeer()
 	{
-		Reset();
+		reset();
 	}
 
 	NetMatchPeer::~NetMatchPeer()
 	{
-		Reset();
+		reset();
 	}
 
 	// A ping every quarter second while connecting, every second after; the sent time is kept by its id
 	// to work out the latency from the answer.
-	void NetMatchPeer::SendPing()
+	void NetMatchPeer::UpdatePing()
 	{
 		const int time = static_cast<int>(SumoNet::GetNetTime());
 		const int index = m_pingIndex;
@@ -611,7 +611,7 @@ namespace SumoNet
 	}
 
 	// A ping is answered with its id.
-	void NetMatchPeer::ReceivePing(SumoNet::NetInPacket& packet)
+	void NetMatchPeer::ReadPing(SumoNet::NetInPacket& packet)
 	{
 		SumoNet::NetSizedOutPacket<4> ack;
 		const int id = packet.Read(6);
@@ -623,7 +623,7 @@ namespace SumoNet
 	// The answer to a ping: half the time it took, by the id's kept time, is the latency. While the
 	// quality is unknown it takes three answers in a row under half a second to settle; after that the
 	// latency is averaged with each new answer and gives the quality.
-	void NetMatchPeer::ReceivePingAck(SumoNet::NetInPacket& packet)
+	void NetMatchPeer::ReadPingAck(SumoNet::NetInPacket& packet)
 	{
 		enum
 		{
@@ -745,7 +745,7 @@ namespace SumoNet
 		}
 		if (Writes(type, kProperty_Players))
 		{
-			SetupPlayers(*packet);
+			ReadPlayers(*packet);
 		}
 		if (Writes(type, kProperty_Status))
 		{
@@ -814,7 +814,7 @@ namespace SumoNet
 	}
 
 	// This peer tells the one it is talking to, once, that it is leaving (a leave packet with no data), and is gone (kStatus_Gone).
-	void NetMatchPeer::SendLeave()
+	void NetMatchPeer::KickMe()
 	{
 		if (m_status == kStatus_Kicked || m_status == kStatus_Gone)
 		{
@@ -822,7 +822,7 @@ namespace SumoNet
 		}
 		SumoNet::NetSizedOutPacket<4> packet;
 		send_packet(SumoNet::NetPacket::Type_Leave, &packet);
-		Flush();
+		flush_packet();
 		const bool changed = m_status != kStatus_Gone;
 		m_status = kStatus_Gone;
 		if (changed)

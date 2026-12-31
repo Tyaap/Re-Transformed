@@ -239,7 +239,7 @@ void SeLightManager::RemoveLight(SlRenderContext&, SeInstanceLightNode* light)
 
 // render thread: an added light of a real type leaves the main window (ambient / directional) or
 // the scene manager
-void SeInstanceLightNode::RemoveFromSceneTask(SlRenderContext& context, void*)
+void SeInstanceLightNode::OnRemoveFromSceneManagerTask(SlRenderContext& context, void*)
 {
 	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0 || (m_libraryType & kLightFlag_TypeMask) == kLightType_None)
 	{
@@ -343,7 +343,7 @@ int SeInstanceLightNode::OnCreateObjects()
 
 // The window about to draw hands the scene manager the switched on lights: up to eight of the first type and eight
 // of the second.
-void SeLightManager::SetSceneLights(SlRenderContext& context, void*)
+void SeLightManager::SetViewportsLights(SlRenderContext& context, void*)
 {
 	SlSceneRef<SlSceneLight> firstType[8];
 	SlSceneRef<SlSceneLight> secondType[8];
@@ -374,7 +374,7 @@ void SeLightManager::SetSceneLights(SlRenderContext& context, void*)
 			}
 		}
 	}
-	SeWindowManager::ms_pSceneManager->SetLights(&context, firstCount, firstType, secondCount, secondType);
+	SeWindowManager::ms_pSceneManager->SetViewLights(&context, firstCount, firstType, secondCount, secondType);
 }
 
 // A new library light: no type, a black colour, and bounds that hold everything (a box of ten
@@ -412,7 +412,7 @@ namespace
 		task.m_0 = 0;
 		memcpy(task.m_world, world, sizeof(task.m_world));
 		task.m_data = *static_cast<SeLightData*>(node);
-		SlRenderer::AddRenderTask(node, &SeInstanceLightNode::UpdateTask, &task, sizeof(task));
+		SlRenderer::AddRenderTask(node, &SeInstanceLightNode::OnUpdateForSceneManagerTask, &task, sizeof(task));
 		++SeTickRate::g_statBlendSends;
 	}
 }
@@ -434,7 +434,7 @@ void SeInstanceLightNode::OnRemovedFromGraph()
 	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InGraph) != 0)
 	{
 		ClearGraphFlags(1);
-		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::RemoveFromSceneTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::OnRemoveFromSceneManagerTask, 0, 0);
 	}
 }
 
@@ -451,7 +451,7 @@ void SeInstanceLightNode::OnDelete()
 	}
 }
 
-void SeInstanceLightNode::SetLightParams(SlRenderContext& context, const SeLightData* data)
+void SeInstanceLightNode::UpdateLightDataInner(SlRenderContext& context, const SeLightData* data)
 {
 	switch (m_lightFlags & kLightFlag_TypeMask)
 	{
@@ -564,7 +564,7 @@ SlResPtr<SlLight> SlLight_CreateSpot()
 // one of the type is made and given to the scene light, and the scene light takes the "cast shadows" bit;
 // then the light is updated and, unless it is already added or has no type, it is added to the main window's
 // ambient / directional lights (at most 64) or to the scene manager.
-void SeInstanceLightNode::AddToSceneTask(SlRenderContext& context, void* parameters)
+void SeInstanceLightNode::OnAddToSceneManagerTask(SlRenderContext& context, void* parameters)
 {
 	const LightTaskData* const task = static_cast<const LightTaskData*>(parameters);
 	if (((m_libraryType ^ task->m_data.m_lightFlags) & kLightFlag_TypeMask) != 0 || m_library.Get() == 0)
@@ -589,7 +589,7 @@ void SeInstanceLightNode::AddToSceneTask(SlRenderContext& context, void* paramet
 		m_sceneLight->m_castShadows = (m_lightFlags & kLightFlag_CastShadows) != 0;
 		m_libraryType ^= (m_libraryType ^ task->m_data.m_lightFlags) & kLightFlag_TypeMask;  // the light data's type bits (bit-field)
 	}
-	UpdateTask(context, parameters);
+	OnUpdateForSceneManagerTask(context, parameters);
 	if ((m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		const unsigned int type = m_lightFlags & kLightFlag_TypeMask;
@@ -617,15 +617,15 @@ void SeInstanceLightNode::AddToSceneTask(SlRenderContext& context, void* paramet
 // a changed type remakes the library light; then the light data goes to the library light, its
 // bounding sphere and the world matrix to the scene light, each followed by the
 // scene object's bounds update
-void SeInstanceLightNode::UpdateTask(SlRenderContext& context, void* parameters)
+void SeInstanceLightNode::OnUpdateForSceneManagerTask(SlRenderContext& context, void* parameters)
 {
 	const LightTaskData* const task = static_cast<const LightTaskData*>(parameters);
 	if (((m_libraryType ^ task->m_data.m_lightFlags) & kLightFlag_TypeMask) != 0 || m_library.Get() == 0)
 	{
-		RemoveFromSceneTask(context, parameters);
-		AddToSceneTask(context, parameters);
+		OnRemoveFromSceneManagerTask(context, parameters);
+		OnAddToSceneManagerTask(context, parameters);
 	}
-	SetLightParams(context, &task->m_data);
+	UpdateLightDataInner(context, &task->m_data);
 	SlSceneLight* const scene = m_sceneLight.Get();
 	scene->m_boundingSphere = m_library->m_boundingSphere.m_sphere;
 	scene->UpdateCullSphere();
@@ -638,9 +638,9 @@ void SeInstanceLightNode::UpdateTask(SlRenderContext& context, void* parameters)
 }
 
 // Added to the graph: a light without light groups (bits 15 .. 26 of the light data) takes the default ones
-// (0x1F8000), and the render thread is asked to add it (AddToSceneTask) with a copy of the world matrix and the
+// (0x1F8000), and the render thread is asked to add it (OnAddToSceneManagerTask) with a copy of the world matrix and the
 // light data. A moved light that casts shadows moves the shadow camera; an added (or queued) one queues an
-// update (UpdateTask).
+// update (OnUpdateForSceneManagerTask).
 void SeInstanceLightNode::OnAddedToGraph()
 {
 	SeGraphNode::OnAddedToGraph();
@@ -658,7 +658,7 @@ void SeInstanceLightNode::OnAddedToGraph()
 		SlSimdMath::SlVec(m_world.row[2]).Store(&task.m_world[8]);
 		SlSimdMath::SlVec(m_world.row[3]).Store(&task.m_world[12]);
 		task.m_data = *static_cast<SeLightData*>(this);
-		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::AddToSceneTask, &task, sizeof(task));
+		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::OnAddToSceneManagerTask, &task, sizeof(task));
 		SetGraphFlags(SeInstanceNode::kGraphFlag_InGraph);
 	}
 }
@@ -689,7 +689,7 @@ void SeInstanceLightNode::OnUpdatedWorldMatrix()
 		SlSimdMath::SlVec(m_world.row[2]).Store(&task.m_world[8]);
 		SlSimdMath::SlVec(m_world.row[3]).Store(&task.m_world[12]);
 		task.m_data = *static_cast<SeLightData*>(this);
-		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::UpdateTask, &task, sizeof(task));
+		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::OnUpdateForSceneManagerTask, &task, sizeof(task));
 	}
 }
 

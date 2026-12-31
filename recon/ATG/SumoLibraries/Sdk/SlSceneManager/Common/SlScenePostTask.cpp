@@ -54,8 +54,8 @@ void SlScenePostTask::Process(SlRenderContext& context, SlSceneManager* scene)
 	SlSimdMath::SlMatrixStack::Translate(-1.0f, 1.0f, 0.0f);
 	SlSimdMath::SlMatrixStack::MultiMatrix(projection);
 	SlSimdMath::SlMatrixStack::GetMatrix(&projection);
-	SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
-	SlModelLibrary::SetViewMatrix(context, g_SlMatrix4_Identity);
+	SlModelLibrary::SetWorldMatrix(context, sSlMatrix4Identity);
+	SlModelLibrary::SetViewMatrix(context, sSlMatrix4Identity);
 	SlModelLibrary::SetProjectionMatrix(context, projection);
 	for (unsigned int i = 0; i < m_numObjects; ++i)
 	{

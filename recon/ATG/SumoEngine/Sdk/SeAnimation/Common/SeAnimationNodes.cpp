@@ -76,7 +76,7 @@ void SeInstanceAnimatorNode::SetMetaFileSerialise(unsigned int serialise)  // 0x
 }
 
 // the animation state made for the definition's skeleton: every joint starts at identity
-void SeInstanceAnimatorNode::CreateAnimator()
+void SeInstanceAnimatorNode::CreateEvaluationFrames()
 {
 	delete[] m_pMatrices;
 	m_pMatrices = 0;
@@ -111,7 +111,7 @@ void* SeAnimation_TempAlloc(unsigned int size, unsigned int alignment)
 	const long state = SlAnimManager::ms_State.m_syncState.CompareExchange(2, 1);
 	if (state == 1)
 	{
-		SlAnimManager::Sync();
+		SlAnimManager::EndSync();
 	}
 	else if (state == 2)
 	{
@@ -153,7 +153,7 @@ SeInstanceAnimatorNode::SeInstanceAnimatorNode()
 
 // the joint's parent in the model (the definition's skeleton: its header's joint count and
 // parent table); -1 for none
-int SeInstanceAnimatorNode::GetJointParent(unsigned int joint)
+int SeInstanceAnimatorNode::GetParentIndex(unsigned int joint)
 {
 	if ((m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0 || m_pDefinition == 0)
 	{
@@ -168,7 +168,7 @@ int SeInstanceAnimatorNode::GetJointParent(unsigned int joint)
 	return parent != 0xFFFF ? parent : -1;
 }
 
-int SeInstanceAnimatorNode::GetBoneIndex(const char* name)
+int SeInstanceAnimatorNode::GetJointIndexFromName(const char* name)
 {
 	if ((m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0)
 	{
@@ -221,7 +221,7 @@ SePtr<SeInstanceNode> SeDefinitionAnimatorNode::Instance(const char* name, SeIns
 	}
 	SeDefinitionTransformNode::InstanceDataAndHeirarchy(instance.Get(), parent, flags);
 	InstanceData(static_cast<SeInstanceTransformNode*>(instance.Get()));
-	static_cast<SeInstanceAnimatorNode*>(instance.Get())->CreateAnimator();
+	static_cast<SeInstanceAnimatorNode*>(instance.Get())->CreateEvaluationFrames();
 	return SePtr<SeInstanceNode>(instance.Get());
 }
 
@@ -234,7 +234,7 @@ int SeInstanceAnimatorNode::OnPostLoadResolve()
 		const SeDefinitionAnimatorNode* const definition = static_cast<const SeDefinitionAnimatorNode*>(m_pDefinition.Get());
 		if (definition != 0 && definition->m_pSkeleton.Get() != 0)
 		{
-			CreateAnimator();
+			CreateEvaluationFrames();
 			SeGraphNode_FlagForUpdate(this);
 		}
 	}

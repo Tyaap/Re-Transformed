@@ -13,7 +13,7 @@ extern "C"
 	int criMvEasyPlayer_CompareFrameTime(CriMvEasyPlayer* self, const CriMvPlayerFrameInfo* frame, unsigned __int64 time, unsigned __int64 timeUnit, void* user);
 
 	const char* g_crimveasy_VersionString;  // 0x00C57EB8
-	unsigned int g_crimveasy_PlayerCount;  // 0x00C57E58
+	unsigned int num_mveasy_handle;  // 0x00C57E58
 }
 
 #define ERR(e) ((e).m_code)
@@ -192,7 +192,7 @@ void CriMvEasyPlayer::Destroy(CriError& err)
 	mvply = 0;
 	criMvPly_Destroy(player);
 	heap = 0;
-	--g_crimveasy_PlayerCount;
+	--num_mveasy_handle;
 	delete this;
 }
 
@@ -681,7 +681,7 @@ int CriMvEasyPlayer::GetMovieInfo(CriMvStreamingParameters& params, CriError& er
 		float buffering;
 		if (!(user_buffering_sec > 0.0f))
 		{
-			buffering = static_cast<float>(g_crimveasy_PlayerCount);
+			buffering = static_cast<float>(num_mveasy_handle);
 		}
 		else
 		{
@@ -1387,7 +1387,7 @@ CriMvEasyPlayer* crimveasy_Create(_criheap_struct* heap, CriMvFileReaderInterfac
 	}
 	self->if_subaudio = 0;
 	self->initializeHandleParameters();
-	++g_crimveasy_PlayerCount;
+	++num_mveasy_handle;
 	return easy;
 }
 

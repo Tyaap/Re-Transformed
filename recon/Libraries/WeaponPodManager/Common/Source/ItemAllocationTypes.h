@@ -12,7 +12,7 @@ struct ItemAllocElement
 };
 
 // one record of an allocation table (0x91C bytes)
-struct ItemAllocTable
+struct AllocTable
 {
 	void* m_pSheet; // +0x000 the sheet data
 	unsigned int m_sheetHeader; // +0x004

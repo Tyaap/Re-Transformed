@@ -76,12 +76,16 @@ public:
 	static void PopViewport(SlRenderContext&);  // 0x004424A0
 	static void SetViewport(SlRenderContext&, const SlViewport&);  // 0x004424D0
 	static SlViewport* GetCurrentViewport(SlRenderContext&);  // 0x00442520
+	static int ms_bInternal_Initialised;  // 0x00E9A8C8
+	static int ms_bExternal_Running;  // 0x00E9A8CC
+	static int ms_bShuttingDown;  // 0x00E9A8D0
 };
 
 void RenderCommand_Submit(void*);  // 0x00440D50
 void __stdcall SlRenderTarget_Assign(SlRenderTarget& destination, const SlRenderTarget& source);  // 0x00442290
-void SlRenderer_SetSamplerTexture(SlRenderContext& context, int stage, const SlSamplerState* state, const SlResPtr<SlTexture>* texture);  // 0x00442820
+void SlRenderer_SetSampler(SlRenderContext& context, int stage, const SlSamplerState* state, const SlResPtr<SlTexture>* texture);  // 0x00442820
 int SlRenderer_IsDeferredShading();  // 0x004428C0
+
 // Not from the original game: paced ticks (docs/UncappedFrameRatePlanC_240Hz.docx 5.4). The render thread has
 // answered a handshake the main thread has not yet waited for: with no hand-over pending, it has finished every frame
 // it was given (SlRenderer::Sync would not wait); with one, it has finished the frame before the one handed over
@@ -93,8 +97,8 @@ unsigned int SlRenderer_WaitFrameSlot(__int64 deadline);
 unsigned int SlRenderer_RingHalfFull();
 // Not in the original: the hand-over split in two (SeApp::RunTickGroupFrame). While set, SlRenderer::Sync hands the
 // frame over without waiting: the render thread may go on to it as soon as it has finished the one before, and the
-// main thread waits for that (the original Sync's wait) only at SlRenderer_CompleteHandOver, before it builds the
-// next frame. Any other handshake (Sync unset, FlushQueue) completes a pending hand-over first; so does
+// main thread waits for that (the original EndSync's wait) only at SlRenderer_CompleteHandOver, before it builds the
+// next frame. Any other handshake (EndSync unset, FlushQueue) completes a pending hand-over first; so does
 // SlRenderer_CompleteHandOver, which then runs the callback given (the main thread's work that needs the frame
 // before finished: the particles' frame end).
 void SlRenderer_SetSplitHandOver(unsigned int split);
@@ -107,5 +111,3 @@ void SlRenderer_RenderTimes(__int64* busy, __int64* idle);
 // render thread spins this long (performance counter) at each frame's end, before it answers the handshake
 void SlRenderer_SetLoad(__int64 counts);
 
-extern unsigned int g_AppliedState[4];  // 0x00E990E8
-extern int g_SlRenderer_Initialised;  // 0x00E9A8CC

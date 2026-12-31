@@ -24,11 +24,11 @@ template class std::vector<WeaponFx::FxAsset>;
 template class std::vector<WeaponFx::FxDefinition>;
 
 // The resource name (a static string of this file) and the database.
-SlStringT<char> g_WeaponFx_resourceName("GameData\\WeaponFX.dat");  // 0x00C4CCAC
+SlStringT<char> ResourcePath("GameData\\WeaponFX.dat");  // 0x00C4CCAC
 
 void WeaponFx::WeaponFxDatabase::SetupSpreadsheets(ResourceList& resources)
 {
-	ExcelDataHeader* const data = static_cast<ExcelDataHeader*>(resources.GetResourceData(g_WeaponFx_resourceName));
+	ExcelDataHeader* const data = static_cast<ExcelDataHeader*>(resources.GetResourceData(ResourcePath));
 	if (data != 0)
 	{
 		Load(data);
@@ -205,9 +205,9 @@ void WeaponFx::WeaponFxDatabase::SetupDatabase()
 }
 
 // the weapon effects resource added to a list
-void __stdcall WeaponFx_AddResources(ResourceList* list)
+void __stdcall WeaponFxDatabase_AddResources(ResourceList* list)
 {
-	list->AddResource(g_WeaponFx_resourceName);
+	list->AddResource(ResourcePath);
 }
 
 // Lookups.

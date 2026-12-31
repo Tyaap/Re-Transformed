@@ -79,7 +79,7 @@ void SeFogInstanceNode::SetMetaFileSerialise(unsigned int serialise)
 }
 
 // white fog at 0.3 intensity from 150 to 2000, density 0.5, the ground fog from -500
-SeFogInstanceParams::SeFogInstanceParams()
+SeFogParameters::SeFogParameters()
 {
 	m_colour[0] = 1.0f;
 	m_enabled = 0;
@@ -105,7 +105,7 @@ void SeFogDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 // intensity and the ground fog.
 void SeFogInstanceNode::OnUpdateForSceneManagerTask(SlRenderContext& context, void* data)
 {
-	const SeFogInstanceParams* const fog = static_cast<const SeFogInstanceParams*>(data);
+	const SeFogParameters* const fog = static_cast<const SeFogParameters*>(data);
 	const float inverseRange = fog->m_far != fog->m_near ? 1.0f / (fog->m_far - fog->m_near) : 0.0f;
 	const float density = fog->m_enabled != 0 ? fog->m_density : 0.0f;
 	SlSimdMath::SlVector4 params;

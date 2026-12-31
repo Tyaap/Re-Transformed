@@ -25,7 +25,7 @@ SlFileSystemEntry::~SlFileSystemEntry()
 {
 }
 
-// 0x00609E30 folded into SumoNet::NetMatch::GetErrorCode on PC (identical code)
+// 0x00609E30 folded into SumoNet::NetMatch::GetError on PC (identical code)
 unsigned int SlFileSystemEntry::GetSize() const
 {
 	return m_size;

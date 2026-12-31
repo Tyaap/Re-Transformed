@@ -37,9 +37,9 @@ namespace
 	float kImpulseRemoteLookAhead = -1.0f;  // 0x00BA92D8
 }
 
-unsigned int g_WeaponOnAnimHash_4 = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_on.anim");  // 0x00C5461C
-unsigned int g_WeaponIdleAnimHash_4 = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_idle.anim");  // 0x00C54620
-unsigned int g_WeaponOffAnimHash_3 = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_off.anim");  // 0x00C54624
+static unsigned int on_Hash = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_on.anim");  // 0x00C5461C
+static unsigned int idle_Hash = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_idle.anim");  // 0x00C54620
+static unsigned int off_Hash = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_off.anim");  // 0x00C54624
 
 static int ImpulseHits;  // 0x00C545D4
 
@@ -58,7 +58,7 @@ void __stdcall Race_GameTypePursuit::SetHitsImpulse(unsigned int hits)
 
 // The impulse to fire next: of those not already fired, the one with the least time left (-1 when
 // all have been fired).
-int Race_GameTypePursuit::FindImpulseToFire()
+int Race_GameTypePursuit::FindFreeImpulse()
 {
 	float least = FLT_MAX;
 	int found = -1;
@@ -78,7 +78,7 @@ int Race_GameTypePursuit::FindImpulseToFire()
 void Race_GameTypePursuit::TriggerImpulseEX(SlSimdMath::SlVector4& position, float strength)
 {
 	WeaponLaunchProperties props;
-	props.m_type = static_cast<WeaponType>(g_Race_GameTypePursuit_ImpulseWeaponType);
+	props.m_type = static_cast<WeaponType>(WEAPON_ID_IMPULSE);
 	props.m_pRacer = 0;
 	props.m_position = position;
 	RaceNetMessageFactory* const factory = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageFactory;
@@ -286,7 +286,7 @@ void Race_GameTypePursuit::UpdateImpulses(float dt)
 void Race_GameTypePursuit::TriggerImpulse(SlSimdMath::SlVector4& position, float strength)
 {
 	using namespace SlSimdMath;
-	const int index = FindImpulseToFire();
+	const int index = FindFreeImpulse();
 	if (index < 0)
 	{
 		return;
@@ -391,9 +391,9 @@ void Race_GameTypePursuit::InitImpulse()
 		static const unsigned int hash = SlStringIdHash<90>::Calc("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small.model", kFnvOffsetBasis);
 		impulse.m_animation.Instance(hash, RaceHandler::m_pTrack->m_pRoot.Get());
 		impulse.m_node = impulse.m_animation.m_pRoot.Get();
-		impulse.m_animation.AddAnimation(g_WeaponOnAnimHash_4, 0);
-		impulse.m_animation.AddAnimation(g_WeaponIdleAnimHash_4, 0);
-		impulse.m_animation.AddAnimation(g_WeaponOffAnimHash_3, 0);
+		impulse.m_animation.AddAnimation(on_Hash, 0);
+		impulse.m_animation.AddAnimation(idle_Hash, 0);
+		impulse.m_animation.AddAnimation(off_Hash, 0);
 		impulse.m_animation.m_options = GameEffectAnimation::kOption_KeepAlive;
 		if (impulse.m_node.Get() == 0)
 		{

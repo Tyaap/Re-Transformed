@@ -121,11 +121,11 @@ namespace
 
 float g_ShowReward_PictureTime;  // 0x00C4F420
 
-CSceneHelper g_ShowReward_PostRaceStrings;  // 0x00C4F468
+static CSceneHelper g_PostRaceStrings;  // 0x00C4F468
 // the rewards scene helper: an array of one
-CSceneHelper g_ShowReward_Rewards[1];  // 0x00C4F4C8
+CSceneHelper g_ProgressionRewards[1];  // 0x00C4F4C8
 // qsort comparisons of two standings, by score then racer (higher first, lower first)
-int CompareUInt64Descending(const void* first, const void* second)
+int sortMiniLeaderboardHighToLow(const void* first, const void* second)
 {
 	const RewardStanding* const a = static_cast<const RewardStanding*>(first);
 	const RewardStanding* const b = static_cast<const RewardStanding*>(second);
@@ -144,7 +144,7 @@ int CompareUInt64Descending(const void* first, const void* second)
 	return a->m_racer < b->m_racer ? -1 : 0;
 }
 
-int CompareUInt64Ascending(const void* first, const void* second)
+int sortMiniLeaderboardLowToHigh(const void* first, const void* second)
 {
 	const RewardStanding* const a = static_cast<const RewardStanding*>(first);
 	const RewardStanding* const b = static_cast<const RewardStanding*>(second);
@@ -207,7 +207,7 @@ void GameState_ShowRewardEarned::OnEnter()
 	CaptureFocus(m_uFocus);
 	OnLoadResources();
 	m_iState = kState_Leave;
-	if (!g_ShowReward_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
+	if (!g_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
 		return;
 	}
@@ -736,8 +736,8 @@ void GameState_ShowRewardEarned::OnExit()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Stop(true);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
-	g_ShowReward_Rewards[0].Release();
-	g_ShowReward_PostRaceStrings.Release();
+	g_ProgressionRewards[0].Release();
+	g_PostRaceStrings.Release();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\Stickers\\Stickers"));
 	g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\ProgressionRewards\\ProgressionRewards"));
@@ -779,7 +779,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 	{
 		return;
 	}
-	CSceneHelper& rewards = g_ShowReward_Rewards[0];
+	CSceneHelper& rewards = g_ProgressionRewards[0];
 	switch (m_iState)
 	{
 	case kState_Load:
@@ -931,15 +931,15 @@ void GameState_ShowRewardEarned::OnUpdate()
 						type == eEventType_SkiesOfArcadia || type == eEventType_JetSetTag || type == eEventType_Shinobi || type == eEventType_WiiUPursuit;
 					if (descending)
 					{
-						qsort(standings, members, sizeof(RewardStanding), CompareUInt64Descending);
+						qsort(standings, members, sizeof(RewardStanding), sortMiniLeaderboardHighToLow);
 					}
 					else if (type == eEventType_Versus || type == eEventType_BoostChallenge || type == eEventType_BillyHatcher || type == eEventType_GoldenAxe)
 					{
-						qsort(standings, members, sizeof(RewardStanding), CompareUInt64Descending);
+						qsort(standings, members, sizeof(RewardStanding), sortMiniLeaderboardHighToLow);
 					}
 					else
 					{
-						qsort(standings, members, sizeof(RewardStanding), CompareUInt64Ascending);
+						qsort(standings, members, sizeof(RewardStanding), sortMiniLeaderboardLowToHigh);
 						for (unsigned int row = 1; row < 6; ++row)
 						{
 							sprintf(text, "POS_P%d", row);
@@ -1056,7 +1056,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		break;
 	case kState_EventResultIn:
 		m_bSkipping = (m_bSkipping != 0 || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0);
-		if (g_ShowReward_Rewards[0].ObjectAnimFinished() || m_bSkipping != 0)
+		if (g_ProgressionRewards[0].ObjectAnimFinished() || m_bSkipping != 0)
 		{
 			m_bTouchSkip = 0;
 			const char* group;
@@ -1078,7 +1078,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		break;
 	case kState_Medal:
 		m_bSkipping = (m_bSkipping != 0 || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0);
-		if (g_ShowReward_Rewards[0].ObjectAnimFinished() || m_bSkipping != 0)
+		if (g_ProgressionRewards[0].ObjectAnimFinished() || m_bSkipping != 0)
 		{
 			m_bTouchSkip = 0;
 			if (m_bMedalImproved == 0)
@@ -1096,7 +1096,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		break;
 	case kState_Stars:
 		m_bSkipping = (m_bSkipping != 0 || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0);
-		if (g_ShowReward_Rewards[0].ObjectAnimFinished() || m_bSkipping != 0)
+		if (g_ProgressionRewards[0].ObjectAnimFinished() || m_bSkipping != 0)
 		{
 			m_bTouchSkip = 0;
 			int star = g_ASNProfile != 0 ? (g_ASNProfile != 0 ? static_cast<int>(g_ASNProfile->m_difficulty) : 0) + 1 : 2;
@@ -1125,7 +1125,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		break;
 	case kState_StarsDone:
 		m_bSkipping = (m_bSkipping != 0 || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0);
-		if (g_ShowReward_Rewards[0].ObjectAnimFinished() || m_bSkipping != 0)
+		if (g_ProgressionRewards[0].ObjectAnimFinished() || m_bSkipping != 0)
 		{
 			m_bTouchSkip = 0;
 			fTransparency -= SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime * 0.5f;
@@ -1316,7 +1316,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		}
 		break;
 	case kState_ModHold:
-		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if ((g_ProgressionRewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			rewards.PlayObjectAnim("MOD_EARNED", "MOD_OFF_START", "MOD_OFF_END", PLAYBACK_LINEAR, true);
@@ -1370,7 +1370,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		}
 		break;
 	case kState_LicenceHold:
-		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if ((g_ProgressionRewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			rewards.PlayObjectAnim("LICENCE_UPGRADE", "MOD_OFF_START", "MOD_OFF_END", PLAYBACK_LINEAR, true);
@@ -1450,7 +1450,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 			RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_New_Sticker"), 0, 0);
 			m_bSoundPlayed = 1;
 		}
-		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if ((g_ProgressionRewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			rewards.PlayObjectAnim("STICKERS_EARNED_MOVE", "OFF_START", "OFF_END", PLAYBACK_LINEAR, false);
@@ -1514,7 +1514,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		break;
 	}
 	case kState_TracksHold:
-		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if ((g_ProgressionRewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			switch (GetNumberOfTracksEarned())
@@ -1559,7 +1559,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		m_iState = kState_GameModeHold;
 		break;
 	case kState_GameModeHold:
-		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if ((g_ProgressionRewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			rewards.PlayObjectAnim("GAME_MODE_EARNED", "MOD_OFF_START", "MOD_OFF_END", PLAYBACK_LINEAR, true);
@@ -1669,7 +1669,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("GRADS\\MAINGROUP"), off, on, PLAYBACK_LINEAR, true);
 				}
 			}
-			Goto(StateID_ShowFinalOptionsMenu);
+			GotoState(StateID_ShowFinalOptionsMenu);
 			return;
 		case eGameMode_Online:
 		case eGameMode_PartyPlay:
@@ -1690,7 +1690,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 					const unsigned int off = Hash("OFF");
 					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("GRADS\\MAINGROUP"), off, on, PLAYBACK_LINEAR, true);
 				}
-				Goto(StateID_ShowFinalOptionsMenu);
+				GotoState(StateID_ShowFinalOptionsMenu);
 				return;
 			}
 			break;

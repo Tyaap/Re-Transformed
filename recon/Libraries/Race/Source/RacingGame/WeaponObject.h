@@ -84,7 +84,7 @@ public:
 	void AddEffects_WeaponCancelledOut();  // 0x006C32E0
 	void RessolveCollisionWithWeapon(WeaponObjectCollision*);  // 0x006C33A0
 	int AllowCollisionWithRacer(Racer*);  // 0x006C35F0
-	void CancelOutWith(WeaponObject*);  // 0x006C3650
+	void OnCollisionNetMessage(WeaponObject*);  // 0x006C3650
 	void UpdateWeaponBlocking();  // 0x006C36C0
 	void Explode(Racer*);  // 0x006C3770
 	int GetSurfacePoint(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x006C3A20

@@ -3,15 +3,15 @@
 #include "SumoUserInfoCache.h"
 #include <vector>
 
-struct SumoUserEvent;
+struct SumoUserCallbackData;
 
 class SumoUserManager
 {
 public:
-	typedef void (*UserCallbackFunc)(SumoUserEvent*);
+	typedef void (*UserCallbackFunc)(SumoUserCallbackData*);
 	void AddUserCallbackFunc(UserCallbackFunc callback);  // 0x0048BF60
 	void RemoveUserCallbackFunc(UserCallbackFunc callback);  // 0x0048BFF0
-	void TriggerUserCallbacks(SumoUserEvent* event);
+	void TriggerUserCallbacks(SumoUserCallbackData* event);
 	void Update();  // 0x0048BC60
 	void SetPresenceCallbackFunc(SumoPresence::CallbackFunc callback);  // 0x0048C050
 	SumoUserManager() : m_pUsers(0), m_count(4) {}

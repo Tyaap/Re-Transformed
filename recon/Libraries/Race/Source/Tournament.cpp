@@ -122,7 +122,7 @@ int GrandPrixTournament::GetPositionScore(unsigned int position)
 }
 
 // the higher score first; on a tie the lower total time
-int __cdecl CompareTournamentStandings(const void* left, const void* right)
+int __cdecl sort_scores(const void* left, const void* right)
 {
 	const Standing a = *static_cast<const Standing*>(left);
 	const Standing b = *static_cast<const Standing*>(right);
@@ -170,7 +170,7 @@ unsigned int GrandPrixTournament::GetRacerPosition(int racer)
 		rows[i].m_racer = i;
 		rows[i].m_time = GetRacerTime(i, -1);
 	}
-	qsort(rows, numRacers, sizeof(Standing), CompareTournamentStandings);
+	qsort(rows, numRacers, sizeof(Standing), sort_scores);
 	for (unsigned int i = 0; i < m_NumRacers; ++i)
 	{
 		if (rows[i].m_racer == static_cast<unsigned int>(racer))
@@ -250,7 +250,7 @@ void GrandPrixTournament::RoundComplete()
 		{
 			m_Rounds[m_CurrentRound].m_times[i] = racer->m_pRacerStats->m_finishTime;
 		}
-		if (racer->m_pUser != 0 && racer->m_pUser->m_challengeSuccess != 0)
+		if (racer->m_pUser != 0 && racer->m_pUser->m_completedSecondaryGoal != 0)
 		{
 			m_Rounds[m_CurrentRound].m_secondaryGoal[i] = 1;
 		}
@@ -268,6 +268,6 @@ unsigned int GrandPrixTournament::GetRacerInPosition(unsigned int position)
 		rows[racer].m_racer = racer;
 		rows[racer].m_time = GetRacerTime(racer, -1);
 	}
-	qsort(rows, numRacers, sizeof(Standing), CompareTournamentStandings);
+	qsort(rows, numRacers, sizeof(Standing), sort_scores);
 	return rows[position].m_racer;
 }

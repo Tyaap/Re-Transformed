@@ -50,7 +50,7 @@ namespace
 		float time;
 	};
 
-	int __cdecl CompareStandings(const void* a, const void* b)
+	int __cdecl _GrandPrixSort(const void* a, const void* b)
 	{
 		const StandingsEntry* const first = static_cast<const StandingsEntry*>(a);
 		const StandingsEntry* const second = static_cast<const StandingsEntry*>(b);
@@ -228,7 +228,7 @@ void CSceneHelper::SortPlayersForGandPrixStandings()
 			entries[i].racer = i;
 		}
 	}
-	qsort(entries, RaceHandler::m_iNumActiveRacers, sizeof(StandingsEntry), CompareStandings);
+	qsort(entries, RaceHandler::m_iNumActiveRacers, sizeof(StandingsEntry), _GrandPrixSort);
 	for (unsigned int row = 0; row < static_cast<unsigned int>(RaceHandler::m_iNumActiveRacers); ++row)
 	{
 		m_order[row] = entries[row].racer;
@@ -1007,7 +1007,7 @@ void CSceneHelper::SetTimeTrialStats(const char* position, const char* name, con
 	}
 	for (unsigned int row = 0; row < 5; ++row, texts += 4)
 	{
-		if (!PartyManager::IsNetworkAvailableForMaster(false) && GetIsPlayerTimeTrialPosition(row, board))
+		if (!PartyManager::IsNetworkAvailableForMaster(false) && IsTimeTrialPositionHumanPlayer(row, board))
 		{
 			SetTimeTrialLocalPosition(localPosition, row);
 		}

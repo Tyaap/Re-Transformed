@@ -14,11 +14,14 @@ namespace
 	const unsigned int kNone = 0xFFFFFFFF;
 }
 
-unsigned int g_ExplosionAnim_04 = HASH_Anim_Explosion_Right;  // 0x00BAAD04  bit 0
-unsigned int g_ExplosionAnim_08 = HASH_Anim_Explosion_Left;  // 0x00BAAD08  bit 1
-unsigned int g_ExplosionAnim_0C = HASH_Anim_Shunt_Front_Medium;  // 0x00BAAD0C  bit 2
-unsigned int g_ExplosionAnim_10 = HASH_Anim_Shunt_Back_Medium;  // 0x00BAAD10  bit 3
-unsigned int g_ExplosionAnim_14 = HASH_Anim_Flipout;  // 0x00BAAD14  bit 4
+// one animation per direction bit
+unsigned int s_ExplosionAnimations[5] = {  // 0x00BAAD04
+	HASH_Anim_Explosion_Right,
+	HASH_Anim_Explosion_Left,
+	HASH_Anim_Shunt_Front_Medium,
+	HASH_Anim_Shunt_Back_Medium,
+	HASH_Anim_Flipout
+};
 
 inline GenHashTable_AnimationHashes AnimationHash(unsigned int value)
 {
@@ -42,23 +45,23 @@ int AnimationStateExplosion::SelectAnimToPlay()
 	const unsigned int direction = m_pParams->m_request.m_blastDirection;
 	if ((direction & eBlastDirection_Front) != 0)
 	{
-		result = g_ExplosionAnim_0C;
+		result = s_ExplosionAnimations[2];
 	}
 	else if ((direction & eBlastDirection_Rear) != 0)
 	{
-		result = g_ExplosionAnim_10;
+		result = s_ExplosionAnimations[3];
 	}
 	else if ((direction & eBlastDirection_Left) != 0)
 	{
-		result = g_ExplosionAnim_04;
+		result = s_ExplosionAnimations[0];
 	}
 	else if ((direction & eBlastDirection_Right) != 0)
 	{
-		result = g_ExplosionAnim_08;
+		result = s_ExplosionAnimations[1];
 	}
 	else if ((direction & eBlastDirection_Up) != 0)
 	{
-		result = g_ExplosionAnim_14;
+		result = s_ExplosionAnimations[4];
 	}
 	else
 	{

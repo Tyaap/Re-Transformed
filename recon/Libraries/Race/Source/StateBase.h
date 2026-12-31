@@ -19,11 +19,11 @@ public:
 	virtual void OnGosub() {} // 0x0075B850
 
 	StateBase();  // 0x00704460
-	static char* GetStateName(StateID);  // 0x00704480
+	static char* GetName(StateID);  // 0x00704480
 	void* GetOwnerObject() const;  // 0x00704B70
 	StateBase* ProcessMachineStateChanges();  // 0x00705530
 	static void* Create(StateID, StateMachine*);  // 0x00705650
-	void Goto(StateID);  // 0x00706650
+	void GotoState(StateID);  // 0x00706650
 
 	StateID m_id; // +0x4
 	StateBase* m_below; // +0x8

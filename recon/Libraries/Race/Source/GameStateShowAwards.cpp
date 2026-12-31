@@ -54,7 +54,7 @@ namespace
 	const char* const kStickerScene = "STICKERSIMAGES";
 }
 
-CSceneHelper g_ShowAwards_stringsScene;  // 0x00C4F5D0  "POST_RACE_STRINGS"
+static CSceneHelper g_PostRaceStrings;  // 0x00C4F5D0  "POST_RACE_STRINGS"
 static CSceneHelper g_Awards;  // 0x00C4F630  "AWARDS"
 
 void GameState_ShowAwards::OnEnter()
@@ -67,7 +67,7 @@ void GameState_ShowAwards::OnEnter()
 	OnLoadResources();
 	m_timer.Start(kShowTime);
 	m_step = kStep_Failed;
-	if (g_ShowAwards_stringsScene.CreateScene("POST_RACE_STRINGS", true, 0))
+	if (g_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("POST_RACE_STRINGS"), 0, false, 1, false, "{A}", Hash("CONTINUE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
@@ -226,7 +226,7 @@ void GameState_ShowAwards::OnUpdate()
 
 void GameState_ShowAwards::OnExit()
 {
-	g_ShowAwards_stringsScene.Release();
+	g_PostRaceStrings.Release();
 	g_Awards.Release();
 	for (unsigned int i = 0; i < kNumTexts; ++i)
 	{

@@ -17,11 +17,11 @@ class NetParty
 public:
 	virtual ~NetParty(); // 0x00485040
 
-	void Update();  // 0x00485670
+	void PreUpdate();  // 0x00485670
 	void ReadPackets();  // 0x00485E00
 	void UpdatePartyMatch();  // 0x00485C30
 	void Init(bool joining);  // 0x00485390
-	void UpdateState();  // 0x004856C0
+	void Update();  // 0x004856C0
 	static void HeartBeatCB(int channel, SumoNet::NetInPacket& packet, void* peer, void* data);
 
 	NetParty();  // 0x00484E70

@@ -107,7 +107,7 @@ void SlCameraTrackSideDef::Serialise(SlXMLAttribute* parent, unsigned int flags)
 // Saves one Perlin noise block: a gap named by name, then its values keyed as name.field.
 namespace
 {
-	void AddPerlinNoise(SlCameraPerlinNoise* noise, SlXMLAttribute* parent, const char* name, unsigned int flags)
+	void AddPerlinNoise(SlCameraShakePerlinNoiseDef* noise, SlXMLAttribute* parent, const char* name, unsigned int flags)
 	{
 		char key[256];
 		SlXML::AccessGap(parent, name, flags);

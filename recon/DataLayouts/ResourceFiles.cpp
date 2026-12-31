@@ -69,7 +69,7 @@
 #include "SeParticle/Common/SeParticleSystem_Attributes.h"
 #include "SeParticle/Common/SeParticleSystemDrawInfo.h"
 #include "SePhysics/Common/SeCollisionNode.h"
-#include "SePostFx/Common/SeFogInstanceParams.h"
+#include "SePostFx/Common/SeFogParameters.h"
 #include "SePostFx/Common/SeFogNode.h"
 #include "SePostFx/Common/SeLensFlareNode.h"
 #include "SePostFx/Common/SeToneMappingRefNode.h"
@@ -232,15 +232,15 @@ static_assert(sizeof(SeNodeBaseBits) == 0x4, "layout of SeNodeBaseBits");
 static_assert(sizeof(SeGiLightingCell) == 0x30, "layout of SeGiLightingCell");
 static_assert(offsetof(SeGiLightingCell, m_rows) == 0x0, "layout of SeGiLightingCell");
 
-// SePostFx/Common/SeFogInstanceParams.h
-static_assert(sizeof(SeFogInstanceParams) == 0x30, "layout of SeFogInstanceParams");
-static_assert(offsetof(SeFogInstanceParams, m_colour) == 0x0, "layout of SeFogInstanceParams");
-static_assert(offsetof(SeFogInstanceParams, m_intensity) == 0x10, "layout of SeFogInstanceParams");
-static_assert(offsetof(SeFogInstanceParams, m_enabled) == 0x14, "layout of SeFogInstanceParams");
-static_assert(offsetof(SeFogInstanceParams, m_near) == 0x18, "layout of SeFogInstanceParams");
-static_assert(offsetof(SeFogInstanceParams, m_far) == 0x1C, "layout of SeFogInstanceParams");
-static_assert(offsetof(SeFogInstanceParams, m_density) == 0x20, "layout of SeFogInstanceParams");
-static_assert(offsetof(SeFogInstanceParams, m_groundFog) == 0x24, "layout of SeFogInstanceParams");
+// SePostFx/Common/SeFogParameters.h
+static_assert(sizeof(SeFogParameters) == 0x30, "layout of SeFogParameters");
+static_assert(offsetof(SeFogParameters, m_colour) == 0x0, "layout of SeFogParameters");
+static_assert(offsetof(SeFogParameters, m_intensity) == 0x10, "layout of SeFogParameters");
+static_assert(offsetof(SeFogParameters, m_enabled) == 0x14, "layout of SeFogParameters");
+static_assert(offsetof(SeFogParameters, m_near) == 0x18, "layout of SeFogParameters");
+static_assert(offsetof(SeFogParameters, m_far) == 0x1C, "layout of SeFogParameters");
+static_assert(offsetof(SeFogParameters, m_density) == 0x20, "layout of SeFogParameters");
+static_assert(offsetof(SeFogParameters, m_groundFog) == 0x24, "layout of SeFogParameters");
 
 // SePostFx/Common/SlLensFlareState.h
 static_assert(sizeof(SlLensFlareElement) == 0x50, "layout of SlLensFlareElement");
@@ -453,13 +453,13 @@ static_assert(offsetof(SlParticleStyleParams, m_rotOffsetX) == 0x68, "layout of 
 static_assert(offsetof(SlParticleStyleParams, m_rotOffsetY) == 0x6C, "layout of SlParticleStyleParams");
 
 // SlPhysics/Common/Camera/SlCameraPerlinNoise.h
-static_assert(sizeof(SlCameraPerlinNoise) == 0x18, "layout of SlCameraPerlinNoise");
-static_assert(offsetof(SlCameraPerlinNoise, m_fYawScale) == 0x0, "layout of SlCameraPerlinNoise");
-static_assert(offsetof(SlCameraPerlinNoise, m_fPitchScale) == 0x4, "layout of SlCameraPerlinNoise");
-static_assert(offsetof(SlCameraPerlinNoise, m_fRollScale) == 0x8, "layout of SlCameraPerlinNoise");
-static_assert(offsetof(SlCameraPerlinNoise, m_fPerlinPersistence) == 0xC, "layout of SlCameraPerlinNoise");
-static_assert(offsetof(SlCameraPerlinNoise, m_uPerlinOctaves) == 0x10, "layout of SlCameraPerlinNoise");
-static_assert(offsetof(SlCameraPerlinNoise, m_fSmooth) == 0x14, "layout of SlCameraPerlinNoise");
+static_assert(sizeof(SlCameraShakePerlinNoiseDef) == 0x18, "layout of SlCameraShakePerlinNoiseDef");
+static_assert(offsetof(SlCameraShakePerlinNoiseDef, m_fYawScale) == 0x0, "layout of SlCameraShakePerlinNoiseDef");
+static_assert(offsetof(SlCameraShakePerlinNoiseDef, m_fPitchScale) == 0x4, "layout of SlCameraShakePerlinNoiseDef");
+static_assert(offsetof(SlCameraShakePerlinNoiseDef, m_fRollScale) == 0x8, "layout of SlCameraShakePerlinNoiseDef");
+static_assert(offsetof(SlCameraShakePerlinNoiseDef, m_fPerlinPersistence) == 0xC, "layout of SlCameraShakePerlinNoiseDef");
+static_assert(offsetof(SlCameraShakePerlinNoiseDef, m_uPerlinOctaves) == 0x10, "layout of SlCameraShakePerlinNoiseDef");
+static_assert(offsetof(SlCameraShakePerlinNoiseDef, m_fSmooth) == 0x14, "layout of SlCameraShakePerlinNoiseDef");
 
 // SlPhysics/Common/Camera/SlCameraSaveLoad.h
 static_assert(sizeof(SlCameraComponentImpactDef) == 0x48, "layout of SlCameraComponentImpactDef");
@@ -497,9 +497,9 @@ static_assert(offsetof(SlResourceMeshNode, m_left) == 0x20, "layout of SlResourc
 static_assert(offsetof(SlResourceMeshNode, m_right) == 0x24, "layout of SlResourceMeshNode");
 static_assert(offsetof(SlResourceMeshNode, m_leaf) == 0x28, "layout of SlResourceMeshNode");
 static_assert(offsetof(SlResourceMeshNode, m_mask) == 0x2C, "layout of SlResourceMeshNode");
-static_assert(sizeof(SlResourceMeshTriangle) == 0x28, "layout of SlResourceMeshTriangle");
-static_assert(offsetof(SlResourceMeshTriangle, m_vertices) == 0x0, "layout of SlResourceMeshTriangle");
-static_assert(offsetof(SlResourceMeshTriangle, m_material) == 0x24, "layout of SlResourceMeshTriangle");
+static_assert(sizeof(SlResourceMeshDataSingleTriangleFloat) == 0x28, "layout of SlResourceMeshDataSingleTriangleFloat");
+static_assert(offsetof(SlResourceMeshDataSingleTriangleFloat, m_vertices) == 0x0, "layout of SlResourceMeshDataSingleTriangleFloat");
+static_assert(offsetof(SlResourceMeshDataSingleTriangleFloat, m_material) == 0x24, "layout of SlResourceMeshDataSingleTriangleFloat");
 static_assert(sizeof(SlResourceMeshWord) == 0x4, "layout of SlResourceMeshWord");
 static_assert(offsetof(SlResourceMeshWord, m_count) == 0x0, "layout of SlResourceMeshWord");
 static_assert(offsetof(SlResourceMeshWord, m_value) == 0x0, "layout of SlResourceMeshWord");
@@ -527,16 +527,16 @@ static_assert(sizeof(SlRenderStateBits) == 0x10, "layout of SlRenderStateBits");
 static_assert(sizeof(SlRenderStateBlendBits) == 0x4, "layout of SlRenderStateBlendBits");
 
 // SlRender/Common/SlVertexElement.h
-static_assert(sizeof(SlVertexElement) == 0x8, "layout of SlVertexElement");
-static_assert(offsetof(SlVertexElement, m_stream) == 0x0, "layout of SlVertexElement");
-static_assert(offsetof(SlVertexElement, m_pad1) == 0x1, "layout of SlVertexElement");
-static_assert(offsetof(SlVertexElement, m_offset) == 0x2, "layout of SlVertexElement");
-static_assert(offsetof(SlVertexElement, m_type) == 0x4, "layout of SlVertexElement");
-static_assert(offsetof(SlVertexElement, m_count) == 0x5, "layout of SlVertexElement");
-static_assert(offsetof(SlVertexElement, m_usageAndIndex) == 0x6, "layout of SlVertexElement");
-static_assert(offsetof(SlVertexElement, m_usage) == 0x6, "layout of SlVertexElement");
-static_assert(offsetof(SlVertexElement, m_usageIndex) == 0x7, "layout of SlVertexElement");
-static_assert(offsetof(SlVertexElement, m_words) == 0x0, "layout of SlVertexElement");
+static_assert(sizeof(SlVertexAttribute) == 0x8, "layout of SlVertexAttribute");
+static_assert(offsetof(SlVertexAttribute, m_stream) == 0x0, "layout of SlVertexAttribute");
+static_assert(offsetof(SlVertexAttribute, m_pad1) == 0x1, "layout of SlVertexAttribute");
+static_assert(offsetof(SlVertexAttribute, m_offset) == 0x2, "layout of SlVertexAttribute");
+static_assert(offsetof(SlVertexAttribute, m_type) == 0x4, "layout of SlVertexAttribute");
+static_assert(offsetof(SlVertexAttribute, m_count) == 0x5, "layout of SlVertexAttribute");
+static_assert(offsetof(SlVertexAttribute, m_usageAndIndex) == 0x6, "layout of SlVertexAttribute");
+static_assert(offsetof(SlVertexAttribute, m_usage) == 0x6, "layout of SlVertexAttribute");
+static_assert(offsetof(SlVertexAttribute, m_usageIndex) == 0x7, "layout of SlVertexAttribute");
+static_assert(offsetof(SlVertexAttribute, m_words) == 0x0, "layout of SlVertexAttribute");
 
 // SlRender/PcDx9/SlDdsFile.h
 static_assert(sizeof(SlDdsFile) == 0x20, "layout of SlDdsFile");
@@ -551,9 +551,9 @@ static_assert(offsetof(SlDdsFile, m_mipMapCount) == 0x1C, "layout of SlDdsFile")
 
 // SlSceneManager/Common/SlSamplerState.h
 static_assert(sizeof(SlSamplerStateBits) == 0x4, "layout of SlSamplerStateBits");
-static_assert(sizeof(SlSamplerWords) == 0x8, "layout of SlSamplerWords");
-static_assert(offsetof(SlSamplerWords, m_values) == 0x0, "layout of SlSamplerWords");
-static_assert(offsetof(SlSamplerWords, m_bits) == 0x0, "layout of SlSamplerWords");
+static_assert(sizeof(SlSamplerStateBlock) == 0x8, "layout of SlSamplerStateBlock");
+static_assert(offsetof(SlSamplerStateBlock, m_values) == 0x0, "layout of SlSamplerStateBlock");
+static_assert(offsetof(SlSamplerStateBlock, m_bits) == 0x0, "layout of SlSamplerStateBlock");
 
 // SlSceneManager/Common/SlSSAOSettings.h
 static_assert(sizeof(SlSSAOSettings) == 0x40, "layout of SlSSAOSettings");

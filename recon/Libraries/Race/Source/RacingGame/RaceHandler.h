@@ -93,7 +93,7 @@ public:
 	static void PreUpdate(float);  // 0x006A7480
 	static void PostUpdate(float);  // 0x006A74B0
 	static void Render();  // 0x006A7510
-	static void StartShake();  // 0x006A7580
+	static void ApplyEventCameraShake();  // 0x006A7580
 	static int GetCurrentStateID();  // 0x006A75D0
 	static void SetFullScreen(bool);  // 0x006A75F0
 	static int IsFullScreen();  // 0x006A7620
@@ -193,7 +193,7 @@ void ShowNode(SePtr<SeNodeBase> node);  // 0x006AD760
 void DisableNode(SePtr<SeNodeBase> node);  // 0x006AD820
 void EnableNode(SePtr<SeNodeBase> node);  // 0x006AD8E0
 void SetTaggedNodesActive(SePtr<SeNodeBase> node, int enable);  // 0x006AD9A0
-void RaceHandler_TriggerAnimationStream(SePtr<SeNodeBase> stream);  // 0x006ADBA0
+void RaceHandler_PlayLinkedAnimation(SePtr<SeNodeBase> stream);  // 0x006ADBA0
 bool RaceHandler_PostRaceTimeUp();  // 0x0082B8B0
 
 // Not in the original: the stunt test (SART_STUNTTEST, RaceHandler.cpp): its car while racing (else 0), the keyboard's

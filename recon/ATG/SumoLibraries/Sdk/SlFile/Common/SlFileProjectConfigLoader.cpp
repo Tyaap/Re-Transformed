@@ -38,19 +38,19 @@ namespace
 	const char kConfigFile[] = "runtimesumoengine.config";
 }
 
-int g_SlRuntimeConfig_loaded;  // 0x00BC5E08
-SlStringT<char> g_SlRuntimeConfig_script;  // 0x00BC5E0C
-std::vector<SlRuntimeConfigCategory> g_SlRuntimeConfig_categories;  // 0x00BC5E2C
+int SlRuntimeProjectConfigLoader::ms_bConfigFileValid;  // 0x00BC5E08
+SlStringT<char> SlRuntimeProjectConfigLoader::ms_ConfigFile;  // 0x00BC5E0C
+std::vector<SlRuntimeConfigCategory> SlRuntimeProjectConfigLoader::m_Categories;  // 0x00BC5E2C
 
 // the category of a name (by its hash), 0 when there is none
 SlRuntimeConfigCategory* SlRuntimeProjectConfigLoader::FindCategory(const SlStringT<char>& name)
 {
 	const unsigned int hash = const_cast<SlStringT<char>&>(name).GetHash();
-	for (unsigned int i = 0; i < g_SlRuntimeConfig_categories.size(); ++i)
+	for (unsigned int i = 0; i < m_Categories.size(); ++i)
 	{
-		if (g_SlRuntimeConfig_categories[i].m_name.GetHash() == hash)
+		if (m_Categories[i].m_name.GetHash() == hash)
 		{
-			return &g_SlRuntimeConfig_categories[i];
+			return &m_Categories[i];
 		}
 	}
 	return 0;
@@ -58,9 +58,9 @@ SlRuntimeConfigCategory* SlRuntimeProjectConfigLoader::FindCategory(const SlStri
 
 void SlRuntimeProjectConfigLoader::Clear()
 {
-	g_SlRuntimeConfig_loaded = 0;
-	g_SlRuntimeConfig_script = "";
-	g_SlRuntimeConfig_categories.clear();
+	ms_bConfigFileValid = 0;
+	ms_ConfigFile = "";
+	m_Categories.clear();
 }
 
 // a property added to its category (a new category when the name is new)
@@ -73,7 +73,7 @@ void SlRuntimeProjectConfigLoader::AddProperty(const SlStringT<char>& category, 
 		SlRuntimeConfigCategory added;
 		added.m_name = category;
 		added.m_properties.push_back(property);
-		g_SlRuntimeConfig_categories.push_back(added);
+		m_Categories.push_back(added);
 	}
 	else
 	{
@@ -152,7 +152,7 @@ int SlRuntimeProjectConfigLoader::ParseConfigScript(const SlStringT<char>& scrip
 int SlRuntimeProjectConfigLoader::LoadProjectConfig()
 {
 	Clear();
-	g_SlRuntimeConfig_loaded = 0;
+	ms_bConfigFileValid = 0;
 	SlFileDevice device = SlFileDevice_Disk;
 	const bool exists = SlFile::DoesFileExist(SlStringT<char>(kConfigFile), device) != 0;
 	if (!exists)
@@ -175,11 +175,11 @@ int SlRuntimeProjectConfigLoader::LoadProjectConfig()
 		handle->Close(0, 0);
 		SlFile::DeleteHandle(handle);
 		text[size - 1] = '\0';
-		g_SlRuntimeConfig_script = text;
-		ParseConfigScript(g_SlRuntimeConfig_script);
+		ms_ConfigFile = text;
+		ParseConfigScript(ms_ConfigFile);
 		free(text);
 	}
-	g_SlRuntimeConfig_loaded = 1;
+	ms_bConfigFileValid = 1;
 	SlDebugPrintfNoLevel("SlRuntimeProjectConfigLoader::LoadProject Success.\n");
 	return 1;
 }

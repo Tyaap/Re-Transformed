@@ -38,7 +38,7 @@ namespace
 	const char* const kStickersResource = "ui\\frontend\\Stickers\\Stickers";
 }
 
-CSceneHelper g_StandingsPartyPlay_stringsScene;  // 0x00C4FE40  "POST_RACE_STRINGS"
+static CSceneHelper g_PostRaceStrings;  // 0x00C4FE40  "POST_RACE_STRINGS"
 static CSceneHelper g_StandingsPartyPlay;  // 0x00C4FEA0  "PARTY_PLAY"
 
 void GameState_ShowStandingsPartyPlay::OnEnter()
@@ -54,7 +54,7 @@ void GameState_ShowStandingsPartyPlay::OnEnter()
 	CaptureFocus(m_focus);
 	OnLoadResources();
 	m_step = kStep_Failed;
-	if (g_StandingsPartyPlay_stringsScene.CreateScene("POST_RACE_STRINGS", true, 0))
+	if (g_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
 		m_step = kStep_WaitResources;
 	}
@@ -98,10 +98,10 @@ void GameState_ShowStandingsPartyPlay::OnUpdate()
 		scene.SetRacerSticker("STICKER_1_BAR_", 0);
 		scene.SetRacerSticker("STICKER_2_BAR_", 1);
 		scene.SetRacerSticker("STICKER_3_BAR_", 2);
-		scene.SetAIPlayerObjectColour("STANDINGS_PLAYER_NAME_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("PARTY_PLAY_POINTS_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("STANDINGS_ARROW_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("STANDINGS_RESULTS_POS_", g_ResultsColour_AI);
+		scene.SetAIPlayerObjectColour("STANDINGS_PLAYER_NAME_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("PARTY_PLAY_POINTS_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("STANDINGS_ARROW_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("STANDINGS_RESULTS_POS_", PLAYER_AI_ARGB);
 		scene.SetPlayerObjectColour("STANDINGS_POS_PLAYER_ICON_", 0, g_ResultsColour_Player[0], 1, 0);
 		scene.SetPlayerObjectColour("STANDINGS_POS_PLAYER_ICON_", 1, g_ResultsColour_Player[1], 1, 0);
 		scene.SetPlayerObjectColour("STANDINGS_POS_PLAYER_ICON_", 2, g_ResultsColour_Player[2], 1, 0);
@@ -158,7 +158,7 @@ void GameState_ShowStandingsPartyPlay::OnUpdate()
 		break;
 	case kStep_Done:
 	case kStep_Failed:
-		Goto(StateID_ShowRewardEarned);
+		GotoState(StateID_ShowRewardEarned);
 		break;
 	}
 }
@@ -166,7 +166,7 @@ void GameState_ShowStandingsPartyPlay::OnUpdate()
 void GameState_ShowStandingsPartyPlay::OnExit()
 {
 	g_StandingsPartyPlay.Release();
-	g_StandingsPartyPlay_stringsScene.Release();
+	g_PostRaceStrings.Release();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->Kill();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	g_pResourceManager->UnloadResource(SlStringT<char>(kStickersResource));

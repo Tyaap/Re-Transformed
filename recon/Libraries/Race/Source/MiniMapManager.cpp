@@ -223,10 +223,10 @@ namespace MiniMap
 			}
 		}
 		m_isFinale = 0;
-		if (g_GameConfig.m_pTrack != 0)
+		if (GameManager::m_GameConfig.m_pTrack != 0)
 		{
 			static const unsigned int allStarFinaleHash = Hash("asnfinale");
-			if (g_GameConfig.m_pTrack->m_nameHash == allStarFinaleHash)
+			if (GameManager::m_GameConfig.m_pTrack->m_nameHash == allStarFinaleHash)
 			{
 				m_isFinale = 1;
 			}
@@ -261,7 +261,7 @@ namespace MiniMap
 		window.m_backgroundColour = SlColourStatic<SlColourfRGBA>::BLUE;
 		window.m_pName = "MiniMapWindow";
 		window.m_addRootScene = 0;
-		window.m_unknown5C = 1;
+		window.m_renderSumoTool = 1;
 		window.m_enableRenderDebug = 0;
 		window.m_useRectAspect = 1;
 		window.m_clearDepth = 1;
@@ -285,6 +285,6 @@ namespace MiniMap
 		m_material = SeMaterialManager::ms_pSE_RTTI_SINGLETON
 			->CreateRuntimeMaterial(&m_textureNode, sizeof(m_textureNode));
 		m_running = 1;
-		m_camera.SetRacer(racer);
+		m_camera.Create(racer);
 	}
 }

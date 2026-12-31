@@ -19,7 +19,7 @@ public:
 	static void Create(SlRenderContext&, unsigned int, SlTextureCreationParams*, SlResPtr<SlTexture>*);
 	IDirect3DSurface9* GetSurfaceLevel(SlRenderContext&, unsigned int, unsigned int);  // 0x00444A80
 	void SetSurface(IDirect3DSurface9* surface);  // 0x00444720
-	void GetSize(int*, int*);  // 0x00444340
+	void GetRenderSize(int*, int*);  // 0x00444340
 	void Create(SlRenderContext&, const SlTextureCreationParams*);  // 0x00444360
 	void Lock(SlRenderContext&, SlTextureLock*, unsigned int, unsigned int, unsigned int);  // 0x004447E0
 	void Unlock(SlRenderContext&, SlTextureLock*, unsigned int, unsigned int);  // 0x00444A00

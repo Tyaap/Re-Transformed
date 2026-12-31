@@ -30,13 +30,13 @@ public:
 	};
 	NetMatchPresence();  // 0x004780D0
 	~NetMatchPresence();  // 0x004781E0
-	void Close();  // 0x004782E0
+	void Reset();  // 0x004782E0
 	void Host(SumoNet::NetMatch*, const SumoNet::NetLocals&, bool);  // 0x004783B0
 	void Join(SumoNet::NetMatch*, const SumoNet::NetMatchId&, const SumoNet::NetLocals&, bool);  // 0x00478490
-	void BecomeHost();  // 0x00478580
+	void TransferHost();  // 0x00478580
 	void Update();  // 0x004785F0
 	void OnMatchInitialised();
-	static void OnMigratePacket(int, SumoNet::NetInPacket&, void*, void*);  // 0x00478BE0
+	static void OnHostMigrationPacket(int, SumoNet::NetInPacket&, void*, void*);  // 0x00478BE0
 	void ReadMigratePacket(SumoNet::NetInPacket&, SumoNet::NetMatchPeer*);  // 0x00478C00
 	void UpdateMigrate();  // 0x00478D00
 	void SendMigrateResponse(SumoNet::NetMatchPeer*, unsigned char);  // 0x00478F10

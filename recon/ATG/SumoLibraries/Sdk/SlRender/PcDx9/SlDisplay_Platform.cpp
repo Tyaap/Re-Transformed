@@ -184,7 +184,7 @@ void SlDisplay_Platform::ResetLostDevice(SlRenderContext& context)
 	context.m_deviceLost = result != D3D_OK;
 }
 
-// the window was resized (SeAppPlatform_WindowProc queues this on the render thread with the
+// the window was resized (SeApp_Platform_WindowProc queues this on the render thread with the
 // client width and height): the next present resets the device to that size
 void SlDisplay_Platform::ResizeTask(SlRenderContext&, void* data)
 {
@@ -556,8 +556,8 @@ void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 			}
 			SlTexturePlatform_CreateDeviceTexture(&depth->m_platform, &context);
 		}
-		g_SlRenderer_targetWidth = description.Width;
-		g_SlRenderer_targetHeight = description.Height;
+		SlRenderer_Platform::ms_iRenderTargetSize[0] = description.Width;
+		SlRenderer_Platform::ms_iRenderTargetSize[1] = description.Height;
 		SlRenderDevice_RestoreResources(&context);
 		SlDebugPrintfNoLevel("SlDisplay_Platform::ResetDevice... Successfull!\n");
 		g_SlDisplay_D3DDevice->CreateQuery(D3DQUERYTYPE_EVENT, &g_SlDisplay_EventQuery);
@@ -837,7 +837,7 @@ unsigned int SlDisplay_CaptureBusy()
 // (the old state is compared with its complement) as the device may have lost them.
 void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 {
-	const SlDisplayPresentParams* const params = static_cast<const SlDisplayPresentParams*>(data);
+	const SlPresentParams* const params = static_cast<const SlPresentParams*>(data);
 	if (context.m_deviceLost != 0 || SlDisplay_Platform_SimulatedLoss() != 0)
 	{
 		SlDisplay_Platform::ResetLostDevice(context);
@@ -908,10 +908,10 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 	}
 	for (unsigned int stage = 0; stage < 8; ++stage)
 	{
-		const SlSamplerWords words = context.m_samplerBits[stage];
+		const SlSamplerStateBlock words = context.m_samplerBits[stage];
 		context.m_samplerBits[stage].m_values[0] = ~words.m_values[0];
 		context.m_samplerBits[stage].m_values[1] = ~words.m_values[1];
-		SlRenderContext_ApplySampler(context, stage, &words, SlResPtr<SlTexture>());
+		SlSampler_Platform_Set(context, stage, &words, SlResPtr<SlTexture>());
 	}
 	context.m_vertexConstantsSet = 0;
 	context.m_pixelConstantsSet = 0;

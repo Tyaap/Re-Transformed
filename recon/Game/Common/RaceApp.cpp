@@ -1,6 +1,6 @@
 #include "RaceApp.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "SeCore/PcDx9/SeAppPlatform.h"
+#include "SeCore/PcDx9/SeApp_Platform.h"
 #include "SeCore/Common/SeBaseClass.h"
 #include "SeCore/Common/SeMessageManager.h"
 #include "Libraries/Race/Source/SecondaryScreenManager.h"

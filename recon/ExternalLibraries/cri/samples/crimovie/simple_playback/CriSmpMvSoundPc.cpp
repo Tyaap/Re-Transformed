@@ -17,7 +17,7 @@ extern "C"
 	LONG g_criSmpMvSoundPc_Users;  // 0x00E9A9AC
 	IXAudio2* g_criSmpMvSoundPc_XAudio2;  // 0x00E9A9B0
 	IXAudio2MasteringVoice* g_criSmpMvSoundPc_MasteringVoice;  // 0x00E9A9B4
-	_criheap_struct* g_criSmpMv_Heap;  // 0x00E99918
+	_criheap_struct* g_sHeap;  // 0x00E99918
 	// the planes interleaved in the speaker order (front left / right, center, LFE, back left / right)
 	int g_criSmpMvSoundPc_ChannelMap[6] = { 0, 1, 4, 5, 2, 3 };  // 0x00BC35E0
 	LONG g_criSmpMvSound_DeviceUsers;  // 0x00E9A9B8
@@ -92,7 +92,7 @@ CriSmpMvSoundPc* criSmpMvSoundPc_Create()
 	{
 		return 0;
 	}
-	CriSmpMvSoundPc* const sound = new (g_criSmpMv_Heap, "CriSmpMvSoundPc", 4) CriSmpMvSoundPc;
+	CriSmpMvSoundPc* const sound = new (g_sHeap, "CriSmpMvSoundPc", 4) CriSmpMvSoundPc;
 	if (sound != 0)
 	{
 		InitializeCriticalSection(&sound->m_lock);

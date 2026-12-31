@@ -81,7 +81,7 @@ void GameCamera::Reset()
 
 // The current camera moves, but for a third of a second only a share of its move is kept: its eye slides
 // into its new place.
-void GameCamera::UpdateBlendingIn(float dt)
+void GameCamera::HandleRespotFreeze(float dt)
 {
 	using namespace SlSimdMath;
 	SlCameraBase* const camera = m_pCameras[m_type];
@@ -224,9 +224,9 @@ void GameCamera::SwitchTo(int type)
 	m_pCameras[m_previousType]->SetSubject(subject, false);
 	m_pCameras[m_type]->SetSubject(subject, true);
 	bool approvals = false;
-	if (g_GameConfig.m_pEvent != 0)
+	if (GameManager::m_GameConfig.m_pEvent != 0)
 	{
-		approvals = g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer;
+		approvals = GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer;
 	}
 	if (approvals)
 	{
@@ -370,7 +370,7 @@ void GameCamera::Update(float dt)
 	}
 	const SlPhysicsManager* const physics = SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager;
 	bool run = true;
-	if (g_GameConfig.m_replayMode == EReplayMode_Playing)
+	if (GameManager::m_GameConfig.m_replayMode == EReplayMode_Playing)
 	{
 		if (physics->m_running == 0)
 		{
@@ -390,7 +390,7 @@ void GameCamera::Update(float dt)
 		m_pSubjectCar->Update(dt);
 		m_pSubjectAir->Update(dt);
 		m_pSubjectBoat->Update(dt);
-		const bool preview = g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer;
+		const bool preview = GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer;
 		if (preview)
 		{
 			m_pSubjectPreview->Update(dt);
@@ -399,7 +399,7 @@ void GameCamera::Update(float dt)
 		{
 			if (static_cast<int>(m_armed) != 0)
 			{
-				UpdateBlendingIn(dt);
+				HandleRespotFreeze(dt);
 			}
 			else if (preview)
 			{

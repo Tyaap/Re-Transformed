@@ -1,5 +1,5 @@
 #pragma once
-// The save-game commands (SaveGameFileSystemCommon::SetCmd, SeMemoryCardManager::IssueCommand): hashes whose
+// The save-game commands (SaveGameFileSystemCommon::SetCmd, SeMemoryCardManager::SetWaitingForCommand): hashes whose
 // names are not found, given descriptive names from the Command_ function each one runs (two run
 // Command_AsyncCheckFreeSpace; ContinueWithoutSaving turns autosave off). These names do NOT hash to the
 // values: replace an entry with a HASH_ name when its real name is found.

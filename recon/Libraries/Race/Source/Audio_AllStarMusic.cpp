@@ -35,7 +35,7 @@ namespace
 float g_AudioAllStarMusic_DefaultTakeOverDistance = 500.0f;  // 0x00AB43D0
 
 // a bank that belongs to no racer and is not loaded
-AllStarSoundBank::AllStarSoundBank()
+AllStarBankSetup::AllStarBankSetup()
 {
 	m_pRacerInfo = 0;
 	m_loaded = 0;
@@ -61,7 +61,7 @@ Racer* AudioAllStarMusic::GetLeadingLocal()
 	return leading;
 }
 
-AllStarSoundBank::~AllStarSoundBank()
+AllStarBankSetup::~AllStarBankSetup()
 {
 }
 
@@ -94,7 +94,7 @@ void AllStarSoundBanks::Update()
 		}
 		for (int pass = 0; pass < 10; ++pass)
 		{
-			AllStarSoundBank& bank = m_banks[i];
+			AllStarBankSetup& bank = m_banks[i];
 			if (bank.m_pRacerInfo == RaceHandler::GetCar(i)->m_pRacerInfo)
 			{
 				const int loaded = RaceHandler::GetCar(i)->m_statusController.m_activeStatusMask & status_AllStar;
@@ -138,7 +138,7 @@ void AudioAllStarMusic::RequestStop(Racer* racer)
 		m_musicFlag = kMusicStep_Choose;
 		return;
 	}
-	switch (g_GameConfig.m_pTrack->m_musicKind)
+	switch (GameManager::m_GameConfig.m_pTrack->m_musicKind)
 	{
 	case TrackInfo::kMusicType_BasicLoop:
 		RaceHandler::m_pWorld->m_pAudioManager->SetMusicState(AudioState_Basic_Looping);
@@ -164,9 +164,9 @@ void AudioAllStarMusic::RequestStop(Racer* racer)
 	case TrackInfo::kMusicType_PerLap:
 	{
 		const unsigned int lap = static_cast<unsigned int>(leading->m_lap);
-		if (lap < static_cast<unsigned int>(g_GameConfig.m_pTrack->m_numLapStates))
+		if (lap < static_cast<unsigned int>(GameManager::m_GameConfig.m_pTrack->m_numLapStates))
 		{
-			const unsigned int state = static_cast<unsigned int>(g_GameConfig.m_pTrack->m_lapStates[lap]);
+			const unsigned int state = static_cast<unsigned int>(GameManager::m_GameConfig.m_pTrack->m_lapStates[lap]);
 			if (static_cast<unsigned int>(RaceHandler::m_pWorld->m_pAudioManager->m_musicState) != state)
 			{
 				RaceHandler::m_pWorld->m_pAudioManager->SetMusicState(static_cast<AudioStates>(state));
@@ -204,7 +204,7 @@ AllStarSoundBanks::~AllStarSoundBanks()
 	Reset();
 }
 
-void AudioAllStarMusic::RequestMusic(Racer* racer)
+void AudioAllStarMusic::SetNewMusicMaster(Racer* racer)
 {
 	if (racer != m_pMusicRacer)
 	{
@@ -276,7 +276,7 @@ void AudioAllStarMusic::RequestStart(Racer* racer)
 			}
 		}
 	}
-	RequestMusic(racer);
+	SetNewMusicMaster(racer);
 }
 
 // The steps of the All Star music: choosing the racer nearest the leading local player, setting
@@ -338,7 +338,7 @@ void AudioAllStarMusic::Update()
 	case kMusicStep_Start:
 	{
 		RaceHandler::m_pWorld->m_pAudioManager->SetMusicState(AudioState_ALLSTAR);
-		const TrackInfo* const track = g_GameConfig.m_pTrack;
+		const TrackInfo* const track = GameManager::m_GameConfig.m_pTrack;
 		const OutputRouting routing = RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None, 19);
 		int seek = 0;
 		if (m_pMusicRacer->m_control == EControlType_AI || m_pMusicRacer->m_control == EControlType_RemoteAI ||
@@ -363,9 +363,9 @@ void AudioAllStarMusic::Update()
 AllStarSoundBanks::AllStarSoundBanks()
 {
 	m_enabled = 1;
-	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 	{
-		RacerInfo* const racer = g_GameConfig.m_pRacerInfo[i];
+		RacerInfo* const racer = GameManager::m_GameConfig.m_pRacerInfo[i];
 		if (racer == 0)
 		{
 			continue;
@@ -375,7 +375,7 @@ AllStarSoundBanks::AllStarSoundBanks()
 		{
 			continue;
 		}
-		AllStarSoundBank& bank = m_banks[i];
+		AllStarBankSetup& bank = m_banks[i];
 		bank.m_bank.m_pBankName = audio->m_soundBank;
 		bank.m_loaded = 0;
 		bank.m_pRacerInfo = racer;

@@ -2,9 +2,9 @@
 // whose hash is `hash` and optionally reports its index; GetByIndex returns the stat at an index, or
 // 0 beyond the end. Add creates a stat from its parameters (by their type: 1 a drift total, 2 a timer,
 // 3 a simple stat) and appends it, growing the storage first (16-byte aligned); it returns 5 when the
-// type is unknown (the null stat is added all the same). Pause sets or clears the paused flag (m_flag)
+// type is unknown (the null stat is added all the same). SetPauseState sets or clears the paused flag (m_flag)
 // of every enabled stat.
-// The names Add, Pause, CreateStat and the error value are descriptive.
+// The names Add, CreateStat and the error value are descriptive.
 #include "StatDriftTotal.h"
 #include "StatManager.h"
 #include "StatSimple.h"
@@ -71,7 +71,7 @@ int StatManager::Add(const Stat_BaseParams& params)
 	return result;
 }
 
-void StatManager::Pause(int pause)
+void StatManager::SetPauseState(int pause)
 {
 	if (pause == 1)
 	{

@@ -17,7 +17,7 @@ void SumoDLCObject_Platform_Base::ClearDLCCallbacks()
 }
 
 // every DLC callback told under the lock; the pending flag cleared under the second lock
-void SumoDLCObject_Platform_Base::NotifyDLCCallbacks(const SumoDLCCallbackData& data)
+void SumoDLCObject_Platform_Base::TriggerDLCCallbacks(const SumoDLCCallbackData& data)
 {
 	m_callbackLock.Lock();
 	for (std::vector<void (*)(struct SumoDLCCallbackData*)>::iterator it = m_callbacks.begin(); it != m_callbacks.end(); ++it)

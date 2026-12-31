@@ -42,21 +42,21 @@
 
 // the movie's two frame textures, filled in turn by the render thread's update and released by its
 // shutdown. Guessed: the name.
-SlResPtr<SlTexture> g_MoviePlayer2_FrameTextures[2];
-SlResPtr<SlMaterial2> g_MoviePlayer2_Material;  // 0x00EC202C the instance drawing them
+SlResPtr<SlTexture> g_pTextures[2];
+SlResPtr<SlMaterial2> g_pMaterial;  // 0x00EC202C the instance drawing them
 
-CriMvEasyPlayer* g_MoviePlayer2_Player;  // 0x00E9A9A4 (the CRI movie player while one exists)
-SlSceneRef<SlScenePostTask> g_MoviePlayer2_PostTask;  // 0x00EC2028 the scene task
+CriMvEasyPlayer* g_spMvEasy;  // 0x00E9A9A4 (the CRI movie player while one exists)
+SlSceneRef<SlScenePostTask> g_pPostTask;  // 0x00EC2028 the scene task
 
-unsigned char* g_MoviePlayer2_HeapMemory;  // 0x00E9A994
-CriSmpMvFileReaderWin32fsLoc* g_MoviePlayer2_Reader;  // 0x00E9A998
+unsigned char* g_spHeapBuffer;  // 0x00E9A994
+CriSmpMvFileReaderWin32fsLoc* g_spReader;  // 0x00E9A998
 CriSmpMvSystemTimerLoc* g_MoviePlayer2_Timer;  // 0x00E9A99C
-CriSmpMvSoundPc* g_MoviePlayer2_Sound;  // 0x00E9A9A0
-unsigned int g_MoviePlayer2_FrameIndex;  // 0x00E9A9A8 the frame texture written next
-SlSceneRef<SlScenePostObject> g_MoviePlayer2_PostObject;  // 0x00EC2038 its one post object
+CriSmpMvSoundPc* g_spSound;  // 0x00E9A9A0
+unsigned int g_uiBuffer;  // 0x00E9A9A8 the frame texture written next
+SlSceneRef<SlScenePostObject> g_pPostObject;  // 0x00EC2038 its one post object
 
 // set by the first CRI error (the render-side shutdown and update then leave the player alone)
-bool g_MoviePlayer2_CriFailed;  // 0x00E9A95E
+bool g_sbDiskError;  // 0x00E9A95E
 
 // Not in the original: the movie's clock at the last update (MoviePlayer2_FollowSound)
 unsigned __int64 g_MoviePlayer2_LastClock;
@@ -64,18 +64,18 @@ unsigned __int64 g_MoviePlayer2_LastClock;
 // the stop task: the render thread stops the movie player, if there is one
 void MoviePlayer2::StopMovie(SlRenderContext&, void*)
 {
-	if (g_MoviePlayer2_Player)
+	if (g_spMvEasy)
 	{
-		g_MoviePlayer2_Player->Stop(CriMv::ErrorContainer);
+		g_spMvEasy->Stop(CriMv::ErrorContainer);
 	}
 }
 
 // the CRI error callback the render-side initialise registers
-void MoviePlayer2_OnCriError(const char*, size_t, size_t, void*)
+void ErrorFunc(const char*, size_t, size_t, void*)
 {
-	if (!g_MoviePlayer2_CriFailed)
+	if (!g_sbDiskError)
 	{
-		g_MoviePlayer2_CriFailed = true;
+		g_sbDiskError = true;
 	}
 }
 
@@ -86,20 +86,20 @@ void MoviePlayer2::PlayMovie(SlRenderContext& context, void* data)
 	const int loop = request->m_loop;
 	char path[256];
 	sprintf(path, "Data\\Movies\\%s.usm", request->m_name);
-	if (g_MoviePlayer2_Player != 0)
+	if (g_spMvEasy != 0)
 	{
 		CriError error;
-		g_MoviePlayer2_Player->SetFile(path, error);
-		g_MoviePlayer2_Player->Prepare(error);
-		g_MoviePlayer2_Player->Start(error);
-		g_MoviePlayer2_Player->SetLoop(loop, CriMv::ErrorContainer);
+		g_spMvEasy->SetFile(path, error);
+		g_spMvEasy->Prepare(error);
+		g_spMvEasy->Start(error);
+		g_spMvEasy->SetLoop(loop, CriMv::ErrorContainer);
 	}
 }
 
 // the movie material on the post object, in pass 0
 void MoviePlayer2_SetPostMaterial(SlScenePostObject* object)
 {
-	object->m_material = g_MoviePlayer2_Material;
+	object->m_material = g_pMaterial;
 	object->m_pass = 0;
 	object->m_passArg = 0;
 }
@@ -136,16 +136,16 @@ public:
 void MoviePlayer2::Initialise(SlRenderContext& context, void* data)
 {
 	const bool sound = data != 0;
-	criErr_SetCallback(&MoviePlayer2_OnCriError);
-	g_MoviePlayer2_HeapMemory = new(4) unsigned char[0xA00000];
+	criErr_SetCallback(&ErrorFunc);
+	g_spHeapBuffer = new(4) unsigned char[0xA00000];
 	criheap_initialize();
-	g_criSmpMv_Heap = criHeap_Create(g_MoviePlayer2_HeapMemory, 0xA00000);
+	g_sHeap = criHeap_Create(g_spHeapBuffer, 0xA00000);
 	CriMv::Initialize(CriMv::ErrorContainer);
 	criSmpMvSound_InitializeDevice();
 	criSmpMvSoundPc_Initialize();
 	criHeap_InitializeUsers(&g_criHeap_UsersError);
-	g_MoviePlayer2_Reader = criSmpMvFileReaderWin32fsLoc_Create(g_criSmpMv_Heap);
-	_criheap_struct* const heap = g_criSmpMv_Heap;
+	g_spReader = criSmpMvFileReaderWin32fsLoc_Create(g_sHeap);
+	_criheap_struct* const heap = g_sHeap;
 	CriSmpMvSystemTimerLoc* const timer = new (heap, "CriSmpMvSystemTimerLoc", 4) CriSmpMvSystemTimerLoc;
 	timer->m_heap = heap;
 	timer->m_pTimer = 0;
@@ -154,9 +154,9 @@ void MoviePlayer2::Initialise(SlRenderContext& context, void* data)
 	g_MoviePlayer2_Timer = timer;
 	if (sound)
 	{
-		g_MoviePlayer2_Sound = criSmpMvSoundPc_Create();
+		g_spSound = criSmpMvSoundPc_Create();
 	}
-	g_MoviePlayer2_Player = crimveasy_Create(g_criSmpMv_Heap, g_MoviePlayer2_Reader, g_MoviePlayer2_Timer, g_MoviePlayer2_Sound, CriMv::ErrorContainer);
+	g_spMvEasy = crimveasy_Create(g_sHeap, g_spReader, g_MoviePlayer2_Timer, g_spSound, CriMv::ErrorContainer);
 	SlResPtr<SlMaterial2> material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<15>::Calc("movie.material",
 		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	if (material.Get() == 0)
@@ -165,15 +165,15 @@ void MoviePlayer2::Initialise(SlRenderContext& context, void* data)
 		material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<15>::Calc("movie.material", kFnvOffsetBasis),
 			SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	}
-	g_MoviePlayer2_Material = SlMaterial2_Allocate();
-	g_MoviePlayer2_Material->Instance(context, material);
+	g_pMaterial = SlMaterial2_Allocate();
+	g_pMaterial->Instance(context, material);
 	MoviePlayer2::ms_bRunning = false;
 	MoviePlayer2::ms_bStopped = false;
-	g_MoviePlayer2_PostObject = SlScenePostObject_Create();
-	MoviePlayer2_SetPostMaterial(g_MoviePlayer2_PostObject.Get());
-	g_MoviePlayer2_PostTask = SlSceneRef<SlScenePostTask>(new (g_SlSceneAllocator.m_pAllocLow(sizeof(MoviePostTask), 16)) MoviePostTask());
-	g_MoviePlayer2_PostTask->m_enabled = 0;
-	SlScenePostTask* const task = g_MoviePlayer2_PostTask.Get();
+	g_pPostObject = SlScenePostObject_Create();
+	MoviePlayer2_SetPostMaterial(g_pPostObject.Get());
+	g_pPostTask = SlSceneRef<SlScenePostTask>(new (g_SlSceneAllocator.m_pAllocLow(sizeof(MoviePostTask), 16)) MoviePostTask());
+	g_pPostTask->m_enabled = 0;
+	SlScenePostTask* const task = g_pPostTask.Get();
 	task->m_numObjects = 1;
 	unsigned int count = task->m_numObjects;
 	SlSceneRef<SlScenePostObject>* const objects = static_cast<SlSceneRef<SlScenePostObject>*>(g_SlSceneAllocator.m_pAllocLow(count * sizeof(SlSceneRef<SlScenePostObject>), 16));
@@ -186,18 +186,18 @@ void MoviePlayer2::Initialise(SlRenderContext& context, void* data)
 		}
 	}
 	task->m_pObjects = objects;
-	g_MoviePlayer2_PostTask->SetObject(0, g_MoviePlayer2_PostObject);
-	g_MoviePlayer2_PostTask->m_renderTarget.m_colour[0].m_texture = g_SlDefaultColourTarget;
+	g_pPostTask->SetObject(0, g_pPostObject);
+	g_pPostTask->m_renderTarget.m_colour[0].m_texture = g_SlDefaultColourTarget;
 	const SlTexture* const target = g_SlDefaultColourTarget.Get();
-	MoviePlayer2_FitBand(g_MoviePlayer2_PostTask->m_viewport, target->m_width, target->m_height);
-	g_MoviePlayer2_PostTask->m_clear.m_flags = 0;
-	SlScenePostTask* const states = g_MoviePlayer2_PostTask.Get();
+	MoviePlayer2_FitBand(g_pPostTask->m_viewport, target->m_width, target->m_height);
+	g_pPostTask->m_clear.m_flags = 0;
+	SlScenePostTask* const states = g_pPostTask.Get();
 	states->m_renderState.m_bits.m_depthEnable = 0;
 	states->m_renderState.m_bits2.m_depthEnable = 0;
 	states->m_renderState.m_bits.m_depthWriteEnable = 0;
 	states->m_renderState.m_bits2.m_depthWriteEnable = 0;
 	states->m_renderState.m_masks[0] |= SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable;
-	MoviePlayer2::AddSceneTask(context, g_MoviePlayer2_PostTask);
+	MoviePlayer2::AddSceneTask(context, g_pPostTask);
 	g_MoviePlayer2_RenderReady = true;
 }
 
@@ -208,60 +208,60 @@ void MoviePlayer2::Shutdown(SlRenderContext& context, void*)
 	{
 		return;
 	}
-	if (g_MoviePlayer2_PostTask.Get() != 0)
+	if (g_pPostTask.Get() != 0)
 	{
-		g_MoviePlayer2_PostTask->SetObject(0, SlSceneRef<SlScenePostObject>());
-		MoviePlayer2::RemoveSceneTask(context, g_MoviePlayer2_PostTask);
-		g_MoviePlayer2_PostTask = SlSceneRef<SlScenePostTask>();
+		g_pPostTask->SetObject(0, SlSceneRef<SlScenePostObject>());
+		MoviePlayer2::RemoveSceneTask(context, g_pPostTask);
+		g_pPostTask = SlSceneRef<SlScenePostTask>();
 	}
-	g_MoviePlayer2_PostObject = SlSceneRef<SlScenePostObject>();
-	if (g_MoviePlayer2_Player != 0)
+	g_pPostObject = SlSceneRef<SlScenePostObject>();
+	if (g_spMvEasy != 0)
 	{
-		g_MoviePlayer2_Player->Stop(CriMv::ErrorContainer);
-		if (!g_MoviePlayer2_CriFailed)
+		g_spMvEasy->Stop(CriMv::ErrorContainer);
+		if (!g_sbDiskError)
 		{
-			int status = g_MoviePlayer2_Player->GetStatus(CriMv::ErrorContainer);
+			int status = g_spMvEasy->GetStatus(CriMv::ErrorContainer);
 			while (status != 6 && status != 0 && status != 7)
 			{
-				g_MoviePlayer2_Player->SyncMasterTimer(CriMv::ErrorContainer);
-				g_MoviePlayer2_Player->executeUpdate(CriMv::ErrorContainer);
-				g_MoviePlayer2_Player->Update(CriMv::ErrorContainer);
-				status = g_MoviePlayer2_Player->GetStatus(CriMv::ErrorContainer);
+				g_spMvEasy->SyncMasterTimer(CriMv::ErrorContainer);
+				g_spMvEasy->executeUpdate(CriMv::ErrorContainer);
+				g_spMvEasy->Update(CriMv::ErrorContainer);
+				status = g_spMvEasy->GetStatus(CriMv::ErrorContainer);
 			}
 		}
-		g_MoviePlayer2_Player->Destroy(CriMv::ErrorContainer);
-		g_MoviePlayer2_Player = 0;
+		g_spMvEasy->Destroy(CriMv::ErrorContainer);
+		g_spMvEasy = 0;
 	}
-	if (g_MoviePlayer2_Sound != 0)
+	if (g_spSound != 0)
 	{
-		g_MoviePlayer2_Sound->Destroy();
-		g_MoviePlayer2_Sound = 0;
+		g_spSound->Destroy();
+		g_spSound = 0;
 	}
 	if (g_MoviePlayer2_Timer != 0)
 	{
 		g_MoviePlayer2_Timer->Destroy();
 		g_MoviePlayer2_Timer = 0;
 	}
-	if (g_MoviePlayer2_Reader != 0)
+	if (g_spReader != 0)
 	{
-		g_MoviePlayer2_Reader->Destroy();
-		g_MoviePlayer2_Reader = 0;
+		g_spReader->Destroy();
+		g_spReader = 0;
 	}
-	g_MoviePlayer2_FrameTextures[0] = SlResPtr<SlTexture>();
-	g_MoviePlayer2_FrameTextures[1] = SlResPtr<SlTexture>();
-	g_MoviePlayer2_Material = SlResPtr<SlMaterial2>();
+	g_pTextures[0] = SlResPtr<SlTexture>();
+	g_pTextures[1] = SlResPtr<SlTexture>();
+	g_pMaterial = SlResPtr<SlMaterial2>();
 	criSmpMvSound_FinalizeDevice();
 	CriMv::Finalize(CriMv::ErrorContainer);
-	if (g_criSmpMv_Heap != 0)
+	if (g_sHeap != 0)
 	{
-		criHeap_Destroy(g_criSmpMv_Heap);
-		g_criSmpMv_Heap = 0;
+		criHeap_Destroy(g_sHeap);
+		g_sHeap = 0;
 	}
 	criheap_finalize();
-	if (g_MoviePlayer2_HeapMemory != 0)
+	if (g_spHeapBuffer != 0)
 	{
-		delete[] g_MoviePlayer2_HeapMemory;
-		g_MoviePlayer2_HeapMemory = 0;
+		delete[] g_spHeapBuffer;
+		g_spHeapBuffer = 0;
 	}
 	MoviePlayer2::ms_bRunning = false;
 	MoviePlayer2::ms_bStopped = false;
@@ -316,14 +316,14 @@ void MoviePlayer2_FollowSound()
 	const unsigned __int64 last = g_MoviePlayer2_LastClock;
 	g_MoviePlayer2_LastClock = clock;
 	// (a clock before the last one is a new movie's; once the sound has ended the picture has the stream to itself)
-	if (clock < last + kStallMs || g_MoviePlayer2_Sound == 0 || g_MoviePlayer2_Sound->GetStatus() != 1
-		|| g_MoviePlayer2_Player->GetStatus(CriMv::ErrorContainer) != CriMvEasyPlayer::MVEASY_STATUS_PLAYING
-		|| crimvply_AudioReset0(g_MoviePlayer2_Player->mvply) == 1)
+	if (clock < last + kStallMs || g_spSound == 0 || g_spSound->GetStatus() != 1
+		|| g_spMvEasy->GetStatus(CriMv::ErrorContainer) != CriMvEasyPlayer::MVEASY_STATUS_PLAYING
+		|| crimvply_AudioReset0(g_spMvEasy->mvply) == 1)
 	{
 		return;
 	}
 	unsigned __int64 sound;
-	g_MoviePlayer2_Sound->GetTime(&sound, &unit);
+	g_spSound->GetTime(&sound, &unit);
 	if (sound < clock)
 	{
 		// never to before the last update
@@ -338,45 +338,45 @@ void MoviePlayer2_FollowSound()
 // and when it has ended the task goes off
 void MoviePlayer2::Update(SlRenderContext& context, void*)
 {
-	if (g_MoviePlayer2_Player != 0 && !g_MoviePlayer2_CriFailed && context.m_deviceLost == 0)
+	if (g_spMvEasy != 0 && !g_sbDiskError && context.m_deviceLost == 0)
 	{
 		MoviePlayer2_FollowSound();
-		g_MoviePlayer2_Player->SyncMasterTimer(CriMv::ErrorContainer);
-		g_MoviePlayer2_Player->executeUpdate(CriMv::ErrorContainer);
-		const int status = g_MoviePlayer2_Player->GetStatus(CriMv::ErrorContainer);
+		g_spMvEasy->SyncMasterTimer(CriMv::ErrorContainer);
+		g_spMvEasy->executeUpdate(CriMv::ErrorContainer);
+		const int status = g_spMvEasy->GetStatus(CriMv::ErrorContainer);
 		if (status == 7)
 		{
 			return;
 		}
-		if (g_MoviePlayer2_Player->IsNextFrameOnTime(CriMv::ErrorContainer) != 0)
+		if (g_spMvEasy->IsNextFrameOnTime(CriMv::ErrorContainer) != 0)
 		{
-			if (g_MoviePlayer2_FrameTextures[g_MoviePlayer2_FrameIndex] != SlResPtr<SlTexture>() && context.m_deviceLost == 0)
+			if (g_pTextures[g_uiBuffer] != SlResPtr<SlTexture>() && context.m_deviceLost == 0)
 			{
 				SlTextureLock lock;
-				g_MoviePlayer2_FrameTextures[g_MoviePlayer2_FrameIndex]->m_platform.Lock(context, &lock, 0, 0, 2);
+				g_pTextures[g_uiBuffer]->m_platform.Lock(context, &lock, 0, 0, 2);
 				if (lock.m_pBits != 0)
 				{
 					CriMvPlayerFrameInfo frame;
-					if (g_MoviePlayer2_Player->GetFrameOnTimeAsARGB32(reinterpret_cast<unsigned char*>(lock.m_pBits), lock.m_pitch,
-						g_MoviePlayer2_FrameTextures[g_MoviePlayer2_FrameIndex]->m_height * lock.m_pitch, &frame, CriMv::ErrorContainer) != 0)
+					if (g_spMvEasy->GetFrameOnTimeAsARGB32(reinterpret_cast<unsigned char*>(lock.m_pBits), lock.m_pitch,
+						g_pTextures[g_uiBuffer]->m_height * lock.m_pitch, &frame, CriMv::ErrorContainer) != 0)
 					{
 						MoviePlayer2_CountFrame(frame);
 					}
 				}
-				g_MoviePlayer2_FrameTextures[g_MoviePlayer2_FrameIndex]->m_platform.Unlock(context, &lock, 0, 0);
-				if (g_MoviePlayer2_Material->m_samplers[0] != 0)
+				g_pTextures[g_uiBuffer]->m_platform.Unlock(context, &lock, 0, 0);
+				if (g_pMaterial->m_samplers[0] != 0)
 				{
-					g_MoviePlayer2_Material->m_samplers[0]->SetTexture(context, g_MoviePlayer2_FrameTextures[g_MoviePlayer2_FrameIndex]);
+					g_pMaterial->m_samplers[0]->SetTexture(context, g_pTextures[g_uiBuffer]);
 				}
-				g_MoviePlayer2_FrameIndex ^= 1;
-				g_MoviePlayer2_PostTask->m_enabled = 1;
+				g_uiBuffer ^= 1;
+				g_pPostTask->m_enabled = 1;
 			}
 		}
-		else if (status == 3 && g_MoviePlayer2_FrameTextures[0] == SlResPtr<SlTexture>())
+		else if (status == 3 && g_pTextures[0] == SlResPtr<SlTexture>())
 		{
 			CriError error;
 			CriMvStreamingParameters info;
-			g_MoviePlayer2_Player->GetMovieInfo(info, error);
+			g_spMvEasy->GetMovieInfo(info, error);
 			SlTextureCreationParams params;
 			params.m_format = 1;
 			params.m_compressed = 0;
@@ -386,20 +386,20 @@ void MoviePlayer2::Update(SlRenderContext& context, void*)
 			params.m_arraySize = 1;
 			params.m_cubeMap = 0;
 			params.m_renderTarget = 0;
-			g_MoviePlayer2_FrameTextures[0] = SlTexture_Create();
-			g_MoviePlayer2_FrameTextures[0]->Create(context, params);
-			g_MoviePlayer2_FrameTextures[1] = SlTexture_Create();
-			g_MoviePlayer2_FrameTextures[1]->Create(context, params);
-			g_MoviePlayer2_Player->Resume(error);
+			g_pTextures[0] = SlTexture_Create();
+			g_pTextures[0]->Create(context, params);
+			g_pTextures[1] = SlTexture_Create();
+			g_pTextures[1]->Create(context, params);
+			g_spMvEasy->Resume(error);
 		}
-		g_MoviePlayer2_Player->Update(CriMv::ErrorContainer);
-		if (g_MoviePlayer2_Player->GetStatus(CriMv::ErrorContainer) == 6 || g_MoviePlayer2_Player->GetStatus(CriMv::ErrorContainer) == 0)
+		g_spMvEasy->Update(CriMv::ErrorContainer);
+		if (g_spMvEasy->GetStatus(CriMv::ErrorContainer) == 6 || g_spMvEasy->GetStatus(CriMv::ErrorContainer) == 0)
 		{
-			g_MoviePlayer2_PostTask->m_enabled = 0;
+			g_pPostTask->m_enabled = 0;
 			MoviePlayer2::ms_bStopped = true;
 			MoviePlayer2::ms_bRunning = false;
 		}
-		else if (g_MoviePlayer2_Player->GetStatus(CriMv::ErrorContainer) != 1 && g_MoviePlayer2_Player->GetStatus(CriMv::ErrorContainer) != 3)
+		else if (g_spMvEasy->GetStatus(CriMv::ErrorContainer) != 1 && g_spMvEasy->GetStatus(CriMv::ErrorContainer) != 3)
 		{
 			MoviePlayer2::ms_bRunning = true;
 		}
@@ -408,8 +408,8 @@ void MoviePlayer2::Update(SlRenderContext& context, void*)
 	{
 		MoviePlayer2::ms_bRunning = false;
 	}
-	if (g_criSmpMv_Heap != 0)
+	if (g_sHeap != 0)
 	{
-		MoviePlayer2::ms_iPeakMemoryUsgage = criHeap_GetPeakUsedSize(g_criSmpMv_Heap);
+		MoviePlayer2::ms_iPeakMemoryUsgage = criHeap_GetPeakUsedSize(g_sHeap);
 	}
 }

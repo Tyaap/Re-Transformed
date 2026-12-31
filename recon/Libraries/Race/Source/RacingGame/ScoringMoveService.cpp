@@ -106,12 +106,12 @@ void ScoringMoveService::SetPositionOfLastBee(float distance, int racer)
 }
 
 // Two of the score totals on their own (the UI's XP breakdown reads them).
-int ScoringMoveService::GetScoreB() const
+int ScoringMoveService::GetDrivingXPScore() const
 {
 	return m_scores[1];
 }
 
-int ScoringMoveService::GetScoreA() const
+int ScoringMoveService::GetWeaponXPScore() const
 {
 	return m_scores[0];
 }
@@ -460,8 +460,8 @@ void ScoringMoveService::AddScoringMove(ScoringMove::Move move, float scale, uns
 	}
 }
 
-// clears the jump state, then awards the SOA collector move
-void ScoringMoveService::DisableJump(unsigned int)
+// a weapon was picked up: the hit chain and the swarm's hits start again, and the SOA collector move is awarded
+void ScoringMoveService::HandleWeaponPickup(unsigned int)
 {
 	m_hitChainCount = 0;
 	m_swarmHitCount = 0;
@@ -1182,11 +1182,11 @@ void ScoringMoveService::OnMsg(Message* message)
 		RacerStats* stats = m_pRacer->m_pRacerStats;
 		if (stats != 0 && stats->m_currentLap == stats->m_numLaps - 1)
 		{
-			CameoObjectManager::ms_pSE_RTTI_SINGLETON->OnRacerFinalLap(m_pRacer);
+			CameoObjectManager::ms_pSE_RTTI_SINGLETON->SetFlagManForFinish(m_pRacer);
 		}
 		if (RaceHandler::GetIsFinished(m_pRacer->m_index) != 0)
 		{
-			CameoObjectManager::ms_pSE_RTTI_SINGLETON->OnRacerFinished();
+			CameoObjectManager::ms_pSE_RTTI_SINGLETON->WaveFinisher();
 		}
 		// a lap without hits, crashes or respots
 		const unsigned int lap = static_cast<unsigned int>(m_pRacer->m_pRacerStats->m_currentLap) - 1;
@@ -1460,7 +1460,7 @@ void ScoringMoveService::UpdateChallenges()
 		::User* const user = m_pRacer->m_pUser;
 		if (user != 0)
 		{
-			user->SetFruitMachineChallengeSuccess(1);
+			user->SetCompletedSecondaryGoal(1);
 		}
 	}
 }
@@ -1483,7 +1483,7 @@ void ScoringMoveService::HandleMessage(int message, const SMS::MsgParam* params,
 	case HASH_Score_WeaponPickup:
 		if (params != 0 && count == 2)
 		{
-			DisableJump(params[0].m_uint);
+			HandleWeaponPickup(params[0].m_uint);
 		}
 		break;
 	case HASH_Score_CapturechaoDeliverchao:

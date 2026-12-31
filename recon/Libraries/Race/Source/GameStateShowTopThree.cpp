@@ -35,7 +35,7 @@ namespace
 	const unsigned int kNameBufferSize = 64;
 }
 
-CSceneHelper s_sceneHelper;  // 0x00C50B68  only used by this file
+CSceneHelper g_TopThreeSequence;  // 0x00C50B68  only used by this file
 
 void GameState_ShowTopThree::OnEnter()
 {
@@ -59,7 +59,7 @@ void GameState_ShowTopThree::OnUpdate()
 		if (GameDataLoader::IsLoadedDynamicUIResources())
 		{
 			m_state = kState_SceneRequested;
-			if (s_sceneHelper.CreateScene("TOP_3_SEQUENCE", true, 0))
+			if (g_TopThreeSequence.CreateScene("TOP_3_SEQUENCE", true, 0))
 			{
 				char objectName[64];
 				const char* placeNames[kPodiumPlaces] = { "1ST", "2ND", "3RD" };
@@ -73,13 +73,13 @@ void GameState_ShowTopThree::OnUpdate()
 				for (int place = kPodiumPlaces - 1; place >= numPlaces; --place)
 				{
 					const char* const placeName = placeNames[place];
-					s_sceneHelper.HideObject(placeName, true);
+					g_TopThreeSequence.HideObject(placeName, true);
 					sprintf(objectName, "GAMERTAG_%s", placeName);
-					s_sceneHelper.HideObject(objectName, true);
+					g_TopThreeSequence.HideObject(objectName, true);
 					for (int sticker = kStickersPerPlayer; sticker != 0; --sticker)
 					{
 						sprintf(objectName, "STICKER_%d_%s", sticker, placeName);
-						s_sceneHelper.HideObject(objectName, true);
+						g_TopThreeSequence.HideObject(objectName, true);
 					}
 				}
 
@@ -93,19 +93,19 @@ void GameState_ShowTopThree::OnUpdate()
 						sprintf(objectName, "GAMERTAG_%s", placeName);
 						strcpy_s(m_pNameString->m_pBuffer,
 							kNameBufferSize, GetTopThreePlayerNameString(place));
-						s_sceneHelper.ChangeObjectString(objectName, m_pNameString);
+						g_TopThreeSequence.ChangeObjectString(objectName, m_pNameString);
 						for (int sticker = kStickersPerPlayer; sticker != 0;)
 						{
 							--sticker;
 							sprintf(objectName, "STICKER_%d_%s", sticker + 1, placeName);
-							s_sceneHelper.SetNewTexture(objectName, GetTopThreePlayerSticker(place, sticker),
+							g_TopThreeSequence.SetNewTexture(objectName, GetTopThreePlayerSticker(place, sticker),
 								"STICKERSIMAGES");
 						}
 					}
 					else
 					{
 						sprintf(objectName, "POS_%d", place + 1);
-						s_sceneHelper.HideObject(objectName, true);
+						g_TopThreeSequence.HideObject(objectName, true);
 					}
 				}
 
@@ -141,16 +141,16 @@ void GameState_ShowTopThree::OnUpdate()
 		switch (GetGameMode())
 		{
 		case eGameMode_Online:
-			Goto(StateID_ShowResultsMatchMaking);
+			GotoState(StateID_ShowResultsMatchMaking);
 			break;
 		case eGameMode_PartyPlay:
-			Goto(StateID_ShowResultsPartyPlay);
+			GotoState(StateID_ShowResultsPartyPlay);
 			break;
 		case eGameMode_SingleRace:
-			Goto(StateID_ShowResultsSingleRace);
+			GotoState(StateID_ShowResultsSingleRace);
 			break;
 		case eGameMode_GrandPrix:
-			Goto(StateID_ShowResultsGrandPrix);
+			GotoState(StateID_ShowResultsGrandPrix);
 			break;
 		default:
 			GameManager::ms_pSE_RTTI_SINGLETON->QuitGame();

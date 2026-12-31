@@ -206,11 +206,11 @@ void SlAudio_Wwise_AkIOHookAysnc::PurgeDeleteQueue()
 	for (unsigned int i = 0; i < m_uMaxDeleteQueue; ++i)
 	{
 		SlFileHandle* const file = m_ppDeleteQueue[i];
-		if (file == 0 || file->GetNumJobs() != 0)
+		if (file == 0 || file->GetJobCount() != 0)
 		{
 			continue;
 		}
-		SlFileEventHandler* const handler = file->GetEventHandler();
+		SlFileEventHandler* const handler = file->GetEventHandlerPtr();
 		SlFile::DeleteHandle(file);
 		{
 			const SlMutexLock lock(SlAudio_Wwise_AkIOHookAysnc::ms_MemPoolLock);
@@ -284,7 +284,7 @@ AKRESULT SlAudio_Wwise_AkIOHookAysnc::Open(const AkOSChar* fileName, AkOpenMode 
 {
 	SlStringT<char> name;
 	SlStringT<char> path;
-	SlAudio_Wwise_OSCharToString(fileName, name);
+	SlAudio_Wwise_AkIOHook_Platform_ConvertAkOCharToSlString8(fileName, name);
 	m_location.GetFullFilePath(name, path, flags, openMode);
 	SlFileDevice device = SlFileDevice_Disk;
 	if (!SlFile::DoesFileExist(path, device))
@@ -311,7 +311,7 @@ AKRESULT SlAudio_Wwise_AkIOHookAysnc::Open(AkFileID fileID, AkOpenMode openMode,
 	return OpenBinary(fileDesc, openMode, path);
 }
 
-void SlAudio_Wwise_OSCharToString(const wchar_t* text, SlStringT<char>& string)
+void SlAudio_Wwise_AkIOHook_Platform_ConvertAkOCharToSlString8(const wchar_t* text, SlStringT<char>& string)
 {
 	SlStringT<wchar_t> wide;
 	wide.Sprintf(text);

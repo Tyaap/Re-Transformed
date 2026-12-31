@@ -2,6 +2,7 @@
 #include "cTouchMenuHelper.h"
 #include "vector"
 #include "cFrontEndScene.h"
+#include <vector>
 
 class CSizedStringGen;
 class PPEventInfo;
@@ -57,7 +58,8 @@ public:
 	int m_glyphPositions[8]; // +0x2C4
 	int m_glyphCount; // +0x2E4
 	cTouchMenuHelper m_touchHelper; // +0x2E8
+	static TrackInfo* m_PartyTrack;  // 0x00C519FC
+	static int m_playednormalracescount;  // 0x00C51A08
 };
 
 extern unsigned int g_LobbyRecentTracks[3];  // 0x00C51A0C
-extern TrackInfo* g_PartyPlaySelectedTrack;  // 0x00C519FC  the chosen track record

@@ -587,7 +587,7 @@ static void SiffRendererEm_GradedTexture(SlPrimVertex_PosColTex& vertex, const f
 // Drawing an object's quad. The texture and Gouraud objects fill a quad from their data and state; its
 // corners go through the object's transform and, with a scissor, are clamped to the scissor's rectangle,
 // the texture coordinates and corner colours following them. Positions are drawn in thousandths.
-void SiffRendererEm_DrawQuad(SiffRendererEm* renderer, const CObjectEntry& object, const SiffRenderQuad& quad)
+void SiffRendererEm_RenderQuad(SiffRendererEm* renderer, const CObjectEntry& object, const SiffRenderQuad& quad)
 {
 	const float* const m = object.m_transform.m_matrix;
 	const float left = -quad.m_originX;
@@ -637,7 +637,7 @@ void SiffRendererEm_DrawQuad(SiffRendererEm* renderer, const CObjectEntry& objec
 	if (quad.m_pTexture == 0)
 	{
 		static SlPrimPacket_PosCol s_packet;
-		SeDefinitionMaterialNode* const material = quad.m_style != 0 ? renderer->m_materials[quad.m_style][0].Get() : g_SeMaterialManager_DebugPosColMaterial.Get();
+		SeDefinitionMaterialNode* const material = quad.m_style != 0 ? renderer->m_materials[quad.m_style][0].Get() : SeMaterialManager::m_pDebug_PosColMaterialDef.Get();
 		if (SePrimManager::ms_pSE_RTTI_SINGLETON->GetPosColBuffer(material, SlPrimitiveType_TriangleList, indexCount, vertexCount, s_packet, 1, 0, 0) == 0 || s_packet.m_pVertices == 0)
 		{
 			return;
@@ -726,7 +726,7 @@ void SiffRendererEm_DrawQuad(SiffRendererEm* renderer, const CObjectEntry& objec
 }
 
 // A texture object is drawn if its scissor (if any) is ready, in its colour scaled by its group's.
-void SiffRendererEm_DrawTexture(SiffRendererEm* renderer, const Siff::KeyFrame::KeyFrameData& state, const CTextureObject& object, const CObjectEntry* parent)
+void SiffRendererEm_RenderKeyframeQuad(SiffRendererEm* renderer, const Siff::KeyFrame::KeyFrameData& state, const CTextureObject& object, const CObjectEntry* parent)
 {
 	const Siff::Object::TextureObject* const data = static_cast<const Siff::Object::TextureObject*>(object.GetData());
 	const CScissorObject* const scissor = static_cast<const CScissorObject*>(data->m_pTarget);
@@ -777,12 +777,12 @@ void SiffRendererEm_DrawTexture(SiffRendererEm* renderer, const Siff::KeyFrame::
 	SlSimdMath::SlVec(texture->m_insetUv[0], texture->m_insetUv[2], texture->m_insetUv[4], texture->m_insetUv[6]).Store(s_quad.m_u);
 	SlSimdMath::SlVec(texture->m_insetUv[1], texture->m_insetUv[3], texture->m_insetUv[5], texture->m_insetUv[7]).Store(s_quad.m_v);
 	object.GetLayer();
-	SiffRendererEm_DrawQuad(renderer, object, s_quad);
+	SiffRendererEm_RenderQuad(renderer, object, s_quad);
 }
 
 // A Gouraud object: its four corner colours scaled by its colour and its group's. Its corners are kept in
 // the order round the quad; the record's run top left, bottom left, top right, bottom right.
-void SiffRendererEm_DrawGouraud(SiffRendererEm* renderer, const Siff::KeyFrame::GouraudKeyFrameData& state, const CObjectEntry* parent, const CGouraudObject& object)
+void SiffRendererEm_RenderKeyframeGouraud(SiffRendererEm* renderer, const Siff::KeyFrame::GouraudKeyFrameData& state, const CObjectEntry* parent, const CGouraudObject& object)
 {
 	static SiffRenderQuad s_quad;
 	const Siff::Object::GouraudObject* const data = static_cast<const Siff::Object::GouraudObject*>(object.GetData());
@@ -827,7 +827,7 @@ void SiffRendererEm_DrawGouraud(SiffRendererEm* renderer, const Siff::KeyFrame::
 	s_quad.m_depth = renderer->m_styleDepths[s_quad.m_style];
 	s_quad.m_pTexture = 0;
 	object.GetLayer();
-	SiffRendererEm_DrawQuad(renderer, object, s_quad);
+	SiffRendererEm_RenderQuad(renderer, object, s_quad);
 }
 
 void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int, SiffRendererEm* renderer, const unsigned short* string,

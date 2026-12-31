@@ -70,6 +70,7 @@ public:
 	unsigned int m_effectHash; // +0x90
 	unsigned int m_statusParticles; // +0x94
 	SlowdownOriginator m_originator; // +0x98
+	static int m_VariablesExposed;  // 0x00C55078
 };
 
 class WeaponEffectHelpers

@@ -113,8 +113,8 @@ public:
 	virtual void SyncModeUpdate() {} // 0x0075B850
 	virtual void UpdateGameTimer(float); // 0x0071DFC0
 
-	SePtr<SeInstanceNode> FindTrackFolder(const char*, const char*);  // 0x0071F0C0
-	void ShowTutorialText(const char* text, float scale, int racerIndex);  // 0x0071EBF0
+	SePtr<SeInstanceNode> GetSubFolderByTag(const char*, const char*);  // 0x0071F0C0
+	void ShowTutorialMessageText(const char* text, float scale, int racerIndex);  // 0x0071EBF0
 	static NetMessage_RaceModeComplex* SendNetMessage_CreateComplex();  // 0x0071D530
 	static ResourceList m_GameModeResources;  // 0x00BD5144
 	static ResourceList m_GameModeResourcesReload;  // 0x00BD5148
@@ -132,7 +132,7 @@ public:
 	static void SerialiseXmlData(SlXMLAttribute*, unsigned int);  // 0x0071D950
 	int GetWTEventId();  // 0x0071DA30
 	int GetWtEventDiff();  // 0x0071DA40
-	static void OnFinalPositionsUpdated();  // 0x0071DA50
+	static void UpdateResurrectionSticker();  // 0x0071DA50
 	void ResetEliminationDisable(unsigned int);  // 0x0071DA70
 	void ShowEliminatedSwipe(unsigned int, eFinishReason);  // 0x0071DAE0
 	void HideEliminatedSwipe(unsigned int);  // 0x0071DC90
@@ -182,4 +182,4 @@ public:
 	float m_eliminationTimers[10]; // +0xE0
 };
 
-int __cdecl RacePositionCompare(const void* a, const void* b);  // 0x0071D240
+int __cdecl Sort_Race_Positions(const void* a, const void* b);  // 0x0071D240

@@ -319,7 +319,7 @@ namespace
 		return true;
 	}
 
-	void ReleaseTargets(WorkTargets& targets)
+	void ReleaseRenderTargetsForResize(WorkTargets& targets)
 	{
 		Release(targets.m_textures[0]);
 		Release(targets.m_textures[1]);
@@ -348,12 +348,12 @@ namespace
 		{
 			return targets;
 		}
-		ReleaseTargets(*targets);
+		ReleaseRenderTargetsForResize(*targets);
 		for (unsigned int i = 0; i < 2; ++i)
 		{
 			if (device->CreateTexture(width, height, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &targets->m_textures[i], 0) != D3D_OK)
 			{
-				ReleaseTargets(*targets);
+				ReleaseRenderTargetsForResize(*targets);
 				return 0;
 			}
 		}
@@ -567,10 +567,10 @@ bool SlAntiAliasing::Apply(SlRenderContext& context, const SlResPtr<SlTexture>& 
 	return true;
 }
 
-void SlAntiAliasing::ReleaseTargets()
+void SlAntiAliasing::ReleaseRenderTargetsForResize()
 {
 	for (unsigned int i = 0; i < kMostSizes; ++i)
 	{
-		::ReleaseTargets(g_targets[i]);
+		::ReleaseRenderTargetsForResize(g_targets[i]);
 	}
 }

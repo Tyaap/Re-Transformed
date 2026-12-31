@@ -19,9 +19,9 @@ public:
 	};
 
 	static void OnDestroyStaticData(SlRenderContext&, void*);  // 0x00461B20
-	void OnUnregister(void*);  // 0x00461B70
-	void ReleaseNode();  // 0x00461B60
-	void UpdateLighting(const SlSimdMath::SlMatrix4&);  // 0x00468B60
+	void OnUnRegister(void*);  // 0x00461B70
+	void OnScheduledForDelete();  // 0x00461B60
+	void BakeLights(const SlSimdMath::SlMatrix4&);  // 0x00468B60
 	int CheckVersion() const;  // 0x00461A40
 	static unsigned int Register(void*, unsigned int, void*, unsigned int, void*);  // 0x00461A80
 	static unsigned int UnRegister(void*, unsigned int, void*, unsigned int, void*);  // 0x00461AD0
@@ -30,7 +30,7 @@ public:
 	void UpdateFill(void*);  // 0x00461B80
 	void OnAddSplash(void*);  // 0x00461BB0
 	void OnRemoveSplash(void*);  // 0x00461BC0
-	void DeleteSplashes(SlRenderContext&, void*);  // 0x00461C10
+	void OnDestroySplashes(SlRenderContext&, void*);  // 0x00461C10
 
 	int m_version; // +0xC
 	float m_bounds[8]; // +0x10

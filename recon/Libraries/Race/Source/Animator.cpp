@@ -590,7 +590,7 @@ void Animator::Create(SeInstanceTransformNode* node, sAnimStateInfo* info, void*
 	}
 	else
 	{
-		m_animatorNode = SePtr<SeInstanceAnimatorNode>(node->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
+		m_animatorNode = SePtr<SeInstanceAnimatorNode>(node->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 	}
 	SeInstanceAnimatorNode* const animatorNode = m_animatorNode.Get();
 	if (animatorNode == 0)

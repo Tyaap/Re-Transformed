@@ -165,7 +165,7 @@ void SeDefinitionNode::InstanceDataAndHeirarchy(SeInstanceNode* instance, SeInst
 	{
 		SeSceneManager::ms_pSE_RTTI_SINGLETON->m_listeners[i]->OnInstance(SePtr<SeInstanceNode>(instance));
 	}
-	node->FinishInstance();
+	node->Resolve();
 }
 
 void SeDefinitionNode::OnMessage(SeMessageBase* message)

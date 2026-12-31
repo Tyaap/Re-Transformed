@@ -87,15 +87,13 @@ bool cFriendsMenu::m_bTriggeredFriends;                                     // c
 
 unsigned int cFriendsMenu::m_uLeaderboardMode;  // 0x00BE03A4
 unsigned int cFriendsMenu::m_uLeaderboardID;  // 0x00BE03A8
-// by mode: "LEADERBOARD_RACE", "LEADERBOARD_BATTLE", "LEADERBOARD_LUCKYDIP" (the matchmaking
-// boards' names), then the subtitle text objects of modes 3..5
-extern const char* g_LeaderboardNames[6] = {
-	"LEADERBOARD_RACE", "LEADERBOARD_BATTLE", "LEADERBOARD_LUCKYDIP", "FRIENDSMENU\\GP_MAINSUB_TITLE_TEXT",
-	"FRIENDSMENU\\TIME_MAINSUB_TITLE_TEXT", "FRIENDSMENU\\MAINSUB_TITLE_TEXT"
-};  // 0x00B7CD90
-extern const char* g_LeaderboardSubtitles[3] = { "LEADERBOARD_SUBTITLE_TOP", "LEADERBOARD_SUBTITLE_ME", "LEADERBOARD_SUBTITLE_FRIENDS" };  // 0x00B7CDA8  "LEADERBOARD_SUBTITLE_TOP", ..._ME, ..._FRIENDS
+const char* cFriendsMenu::m_FilterTitleHash[3] = { "LEADERBOARD_RACE", "LEADERBOARD_BATTLE", "LEADERBOARD_LUCKYDIP" };  // 0x00B7CD90  the matchmaking boards' names
+const char* cFriendsMenu::m_FilterSubtitleObjectHash[3] = {
+	"FRIENDSMENU\\GP_MAINSUB_TITLE_TEXT", "FRIENDSMENU\\TIME_MAINSUB_TITLE_TEXT", "FRIENDSMENU\\MAINSUB_TITLE_TEXT"
+};  // 0x00B7CD9C  the text objects of modes 3..5
+const char* cFriendsMenu::m_FilterSubtitleHash[3] = { "LEADERBOARD_SUBTITLE_TOP", "LEADERBOARD_SUBTITLE_ME", "LEADERBOARD_SUBTITLE_FRIENDS" };  // 0x00B7CDA8  "LEADERBOARD_SUBTITLE_TOP", ..._ME, ..._FRIENDS
 extern const char* g_LeaderboardOnlineSubtitles[3] = { "LEADERBOARD_SUBTITLE_TOP", "LEADERBOARD_SUBTITLE_ME", "LEADERBOARD_SUBTITLE_FRIENDS_ONLINE" }; // 0x00B7CDB4  ..._TOP, ..._ME, ..._FRIENDS_ONLINE
-extern const char* g_LeaderboardToggles[3] = { "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS" };  // 0x00B7CDC0  "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS"
+const char* cFriendsMenu::m_FilterButtonText[3] = { "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS" };  // 0x00B7CDC0  "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS"
 
 // slides the highlight one row towards 'row' (the rows of the three lists move as one)
 void cFriendsMenu::ChangeSelection(unsigned int row)
@@ -380,13 +378,13 @@ void cFriendsMenu::SetNextFilterButton()
 		return;
 	}
 	cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
-	const unsigned int toggle = Hash(g_LeaderboardToggles[next]);
+	const unsigned int toggle = Hash(m_FilterButtonText[next]);
 	bar->SetText(Hash("FRIENDSMENU"), 0, true, 2, false, "{B}", Hash("BACK"), "{Y}", toggle, 0);
 }
 
 // the name hash of the track whose (1 based) board number is 'board' + 1, mirror boards taken as the
 // normal ones
-int cFriendsMenu::GetGPNameHash(int board)
+int cFriendsMenu::GetTrackNameHash(int board)
 {
 	const int track = board >= 21 ? board - kMirrorBoardOffset : board;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
@@ -421,7 +419,7 @@ cFriendsMenu::~cFriendsMenu()
 }
 
 // the network-lost popup's close callback: leave the screen
-void cFriendsMenu_OnNetworkLostClosed(void* data, int)  // 0x0074EED0
+void FriendMenuScene_PopupCallBack(void* data, int)  // 0x0074EED0
 {
 	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 	cFriendsMenu* const menu = static_cast<cFriendsMenu*>(data);
@@ -481,7 +479,7 @@ cFriendsMenu::cFriendsMenu()
 }
 
 // the name hash of the 'index'th grand prix
-int cFriendsMenu::GetGPHash(int index)
+int cFriendsMenu::GetGPNameHash(int index)
 {
 	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	return gps[index]->m_nameHash;
@@ -584,20 +582,20 @@ void cFriendsMenu::SetSubtitle()
 	case LeaderboardMode_GrandPrix:
 	{
 		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int text = static_cast<unsigned int>(GetGPHash(static_cast<int>(m_uLeaderboardID)));
+		const unsigned int text = static_cast<unsigned int>(GetGPNameHash(static_cast<int>(m_uLeaderboardID)));
 		strcpy_s(subtitle, sizeof(subtitle), scenes->GetTextString(Hash("ALT_TRACK_SELECT"), text));
 		break;
 	}
 	case LeaderboardMode_TimeAttack:
 	{
 		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int text = static_cast<unsigned int>(GetGPNameHash(static_cast<int>(m_uLeaderboardID)));
+		const unsigned int text = static_cast<unsigned int>(GetTrackNameHash(static_cast<int>(m_uLeaderboardID)));
 		strcpy_s(subtitle, sizeof(subtitle), scenes->GetTextString(Hash("BUTTON_BAR"), text));
 		break;
 	}
 	case LeaderboardMode_Matchmaking:
 		// the board's own name is shown elsewhere; only the filter
-		ToolSceneManager()->ChangeTextObjectString(Hash(g_LeaderboardNames[m_uLeaderboardMode]),
+		ToolSceneManager()->ChangeTextObjectString(Hash(m_FilterSubtitleObjectHash[m_uLeaderboardMode - LeaderboardMode_GrandPrix]),
 			Hash(g_LeaderboardOnlineSubtitles[m_filter]));
 		return;
 	default:
@@ -608,10 +606,10 @@ void cFriendsMenu::SetSubtitle()
 	}
 	strcat_s(subtitle, sizeof(subtitle), " - ");
 	SceneManager* const scenes = ToolSceneManager();
-	const unsigned int filterText = Hash(g_LeaderboardSubtitles[m_filter]);
+	const unsigned int filterText = Hash(m_FilterSubtitleHash[m_filter]);
 	strcat_s(subtitle, sizeof(subtitle), scenes->GetTextString(Hash("FRIENDSMENU"), filterText));
 	strcpy_s(m_pSubtitle->m_pBuffer, kSubtitleSize, subtitle);
-	ToolSceneManager()->ChangeTextObjectString(Hash(g_LeaderboardNames[m_uLeaderboardMode]), m_pSubtitle);
+	ToolSceneManager()->ChangeTextObjectString(Hash(m_FilterSubtitleObjectHash[m_uLeaderboardMode - LeaderboardMode_GrandPrix]), m_pSubtitle);
 }
 
 // switches to the filter {Y} offers and starts reading it; false when there is no other
@@ -729,7 +727,7 @@ void cFriendsMenu::PreUpdate()
 			::GetSceneManager()->ShowObject(Hash("FRIENDSMENU\\HEADER_GROUP"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\GP_HEADER_GROUP"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\TIME_HEADER_GROUP"), true);
-			::GetSceneManager()->ChangeTextObjectString(Hash("FRIENDSMENU\\ONLINEFRIENDS_TEXT"), Hash(g_LeaderboardNames[m_uLeaderboardID]));
+			::GetSceneManager()->ChangeTextObjectString(Hash("FRIENDSMENU\\ONLINEFRIENDS_TEXT"), Hash(m_FilterTitleHash[m_uLeaderboardID]));
 			::GetSceneManager()->ShowObject(Hash("FRIENDSMENU\\MAINSUB_TITLE_TEXT"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\GP_MAINSUB_TITLE_TEXT"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\TIME_MAINSUB_TITLE_TEXT"), true);
@@ -792,7 +790,7 @@ void cFriendsMenu::Update()
 	if (!PartyManager::IsNetworkAvailableForMaster(false) && !m_lostShown)
 	{
 		PopUpManager* const popups = PopUpManager::ms_pSE_RTTI_SINGLETON;
-		popups->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), cFriendsMenu_OnNetworkLostClosed, this, -1, 0, 0, -1, 0);
+		popups->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), FriendMenuScene_PopupCallBack, this, -1, 0, 0, -1, 0);
 		m_lostShown = true;
 	}
 	if (buttons & cFrontEndManager::Button_Cancel)

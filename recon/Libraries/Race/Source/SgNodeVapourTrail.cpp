@@ -110,19 +110,19 @@ void SeTrailManager::OnPostUpdate()
 	m_instanceLock.Unlock();
 }
 
-void SeTrailManager::CreateObjectsTask(SlRenderContext& context, void*)
+void SeTrailManager::RenderTaskCreateRenderResources(SlRenderContext& context, void*)
 {
 	m_vertexDeclaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = m_vertexDeclaration.Get()->SetNumElements(context, 3);
+	SlVertexAttribute* const elements = m_vertexDeclaration.Get()->Open(context, 3);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
 	elements[1].Set(0, 12, SlVertexElementType_Float, 4, SlVertexElementUsage_Colour);
 	elements[2].Set(0, 28, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);
-	m_vertexDeclaration.Get()->Create(context);
+	m_vertexDeclaration.Get()->Close(context);
 }
 
 // the trails' render objects made on the render thread
 int SeTrailManager::OnCreateObjects()
 {
-	SlRenderer::AddRenderTask(this, &SeTrailManager::CreateObjectsTask, 0, 0);
+	SlRenderer::AddRenderTask(this, &SeTrailManager::RenderTaskCreateRenderResources, 0, 0);
 	return 1;
 }

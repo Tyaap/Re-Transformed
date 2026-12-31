@@ -73,7 +73,7 @@ struct SlParticleSpawnEvent
 
 class SlInstanceParticleAffector;
 
-// the data of the particle tasks: a spawn event's (SlParticle_SpawnParticles), an affector's
+// the data of the particle tasks: a spawn event's (SLP::EmitterSpawn_Basic_ThreadFunc_Platform), an affector's
 // (SlParticle_Platform::ms_AffectorThreadFuncs) and a container update's (eight bytes of the
 // frame's particle memory)
 struct SlParticleSpawnTaskData

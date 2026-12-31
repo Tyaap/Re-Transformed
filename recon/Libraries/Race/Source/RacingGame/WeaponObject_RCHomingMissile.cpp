@@ -88,9 +88,9 @@ namespace
 	}
 }
 
-unsigned int g_WeaponObject_RCHomingMissile_effectModelA = FNVHASH_Car;  // 0x00B929B4 the vehicle model of m_pEffectA
-unsigned int g_WeaponObject_RCHomingMissile_effectModelB = FNVHASH_Boat;  // 0x00B929B8 the vehicle model of m_pEffectB
-unsigned int g_WeaponObject_RCHomingMissile_effectModelC = FNVHASH_Plane;  // 0x00B929BC the vehicle model of m_pEffectC
+unsigned int CarHash = FNVHASH_Car;  // 0x00B929B4 the vehicle model of m_pEffectA
+unsigned int BoatHash = FNVHASH_Boat;  // 0x00B929B8 the vehicle model of m_pEffectB
+unsigned int PlaneHash = FNVHASH_Plane;  // 0x00B929BC the vehicle model of m_pEffectC
 
 void WeaponObject_RCHomingMissile::UpdateChaseMode(float dt)
 {
@@ -357,7 +357,7 @@ int WeaponObject_RCHomingMissile::IsChasing() const
 
 // the setup of a variant for a surface: the air block for 1, the water block for 2, else the
 // land block
-RCHomingVehicleSetup* WeaponObject_RCHomingMissile::GetVehicleSetup(RCHomingVarients variant, WeaponSurfaceTypes surface)
+WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* WeaponObject_RCHomingMissile::GetVehicleSetup(RCHomingVarients variant, WeaponSurfaceTypes surface)
 {
 	WeaponSetup_RCHomingMissile* const setup = WeaponHelpers::GetWeaponSetupManager()->GetRCHomingMissileSetup(variant);
 	switch (surface)
@@ -614,7 +614,7 @@ void WeaponObject_RCHomingMissile::UpdateNavTracker()
 	m_location.LocalToWorldSurface();
 }
 
-const RCHomingVehicleSetup* WeaponObject_RCHomingMissile::GetVehicleSetupPtr()
+const WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* WeaponObject_RCHomingMissile::GetVehicleSetupPtr()
 {
 	const int driveMode = m_driveMode;
 	if (driveMode == eDriveMode_Boat)
@@ -631,7 +631,7 @@ const RCHomingVehicleSetup* WeaponObject_RCHomingMissile::GetVehicleSetupPtr()
 			static_cast<RCHomingVarients>(m_launchKind))->m_car;
 }
 
-void WeaponObject_RCHomingMissile::TurnToTarget_Rear(float distance, RCHomingVehicleSetup& setup)
+void WeaponObject_RCHomingMissile::TurnToTarget_Rear(float distance, WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle& setup)
 {
 	const int kind = m_launchKind;
 	if (kind == RCHomingVarients_Rear || kind == RCHomingVarients_ArenaRear)
@@ -640,7 +640,7 @@ void WeaponObject_RCHomingMissile::TurnToTarget_Rear(float distance, RCHomingVeh
 	}
 	if (distance >= 0.0f && setup.m_turnToTargetThreshold > distance)
 	{
-		const RCHomingVehicleSetup* const surface = GetVehicleSetupPtr();
+		const WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* const surface = GetVehicleSetupPtr();
 		if (surface != 0)
 		{
 			setup.m_steeringYawRate = surface->m_steeringYawRate;
@@ -656,7 +656,7 @@ void WeaponObject_RCHomingMissile::TurnToTarget_Rear(float distance, RCHomingVeh
 // How far the direction to the target point leans along a row of the missile's matrix:
 // the cosine, clamped to [-1, 1] (0 without a weapon object). The up row gives the pitch,
 // the side row the yaw.
-float WeaponObject_RCHomingMissile::GetTargetPitchCos() const
+float WeaponObject_RCHomingMissile::CalculateSteeringPitch() const
 {
 	const WeaponObject* const weapon = m_pWeaponObject;
 	if (weapon == 0)
@@ -718,7 +718,7 @@ void WeaponObject_RCHomingMissile::UpdateSteeringRollForWater(float dt)
 	SlSimdMath::Multiply(rotation, SlSimdMath::SlMat(m_matrix)).Store(m_matrix);
 }
 
-float WeaponObject_RCHomingMissile::GetTargetYawCos() const
+float WeaponObject_RCHomingMissile::CalculateSteeringYaw() const
 {
 	const WeaponObject* const weapon = m_pWeaponObject;
 	if (weapon == 0)
@@ -928,7 +928,7 @@ void WeaponObject_RCHomingMissile::UpdateRacerAvoid(float)
 	if (weapon->m_pOwnerRacer != 0)
 	{
 		const SlSimdMath::SlVec targetDistance = SlSimdMath::SlVec::Splat(CalcDistanceToTarget(target));
-		for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+		for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 		{
 			if (RaceHandler::m_ppCar == 0 || i < 0 || i >= RaceHandler::m_iNumCarsInRace)
 			{
@@ -960,7 +960,7 @@ void WeaponObject_RCHomingMissile::UpdateRacerAvoid(float)
 
 void WeaponObject_RCHomingMissile::Reset()
 {
-	m_matrix = g_SlMatrix4_Identity;
+	m_matrix = sSlMatrix4Identity;
 	m_speed = 0.0f;
 	m_pitch = 0.0f;
 	m_velocity = g_SlVector4_Zero;
@@ -999,7 +999,7 @@ void WeaponObject_RCHomingMissile::Reset()
 float WeaponObject_RCHomingMissile::GetAirLevelShare()
 {
 	float limit = 0.25f;
-	const RCHomingVehicleSetup* const setup = GetVehicleSetupPtr();
+	const WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* const setup = GetVehicleSetupPtr();
 	if (setup == 0)
 	{
 		return 0.0f;
@@ -1183,7 +1183,7 @@ void WeaponObject_RCHomingMissile::UpdateSteering_Forward()
 			GetTargetPointInZDirection(m_targetPoint);
 			m_steerGoal = m_targetPoint;
 		}
-		const RCHomingVehicleSetup* const vehicle = GetVehicleSetupPtr();
+		const WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* const vehicle = GetVehicleSetupPtr();
 		if (m_movementType == RCHomingMissileMovement_Chase && vehicle != 0)
 		{
 			m_setup.m_steeringYawRate = m_chaseMode.m_yawTurnSpeed;
@@ -1199,7 +1199,7 @@ void WeaponObject_RCHomingMissile::UpdateSteeringPitch(float dt)
 	{
 		return;
 	}
-	const float pitch = GetTargetPitchCos();
+	const float pitch = CalculateSteeringPitch();
 	m_pitch = pitch;
 	SlSimdMath::SlMatrix4 turn;
 	SlSimdMath::SlMat::Identity().Store(turn);
@@ -1213,7 +1213,7 @@ void WeaponObject_RCHomingMissile::UpdateSteeringYaw(float dt)
 	{
 		return;
 	}
-	const float yaw = GetTargetYawCos();
+	const float yaw = CalculateSteeringYaw();
 	m_speed = yaw;
 	SlSimdMath::SlMatrix4 turn;
 	SlSimdMath::SlMat::Identity().Store(turn);
@@ -1335,7 +1335,7 @@ void WeaponObject_RCHomingMissile::SetupVapourTrail(SeInstanceTransformNode* par
 	unsigned int colour = SlColourStatic<SlColourRGBA>::WHITE.m_packed;
 	if (m_pWeaponObject != 0 && m_pWeaponObject->m_pOwnerRacer != 0)
 	{
-		colour = m_pWeaponObject->m_pOwnerRacer->GetSlipStreamColour().m_packed;
+		colour = m_pWeaponObject->m_pOwnerRacer->GetCharacterColour().m_packed;
 	}
 	instance->m_colour = colour;
 	instance->m_trailParam30 = 0.25f;
@@ -1493,11 +1493,11 @@ void WeaponObject_RCHomingMissile::InitialiseVFX(WeaponLaunchProperties* propert
 	{
 		racer = m_pWeaponObject->m_pLastDeflector;
 	}
-	CreateAnimEffect(&m_pEffectA, GetVehicleModelDefinitionUid(racer, g_WeaponObject_RCHomingMissile_effectModelA));
+	CreateAnimEffect(&m_pEffectA, GetVehicleModelDefinitionUid(racer, CarHash));
 	if (m_trail.Get() == 0 && m_pEffectA->m_pRoot != 0)
 	{
 		const SePtr<SeInstanceTransformNode> root(m_pEffectA->m_pRoot);
-		const SePtr<SeGraphNode> locator(root->FindNodeByName("se_locator_trail_01").Get());
+		const SePtr<SeGraphNode> locator(root->FindFirstDecendantByPartialName("se_locator_trail_01").Get());
 		if (locator.Get() != 0 && locator->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI))
 		{
 			SetupVapourTrail(static_cast<SeInstanceTransformNode*>(locator.Get()),
@@ -1505,8 +1505,8 @@ void WeaponObject_RCHomingMissile::InitialiseVFX(WeaponLaunchProperties* propert
 				"assets/default/genericfx/sourceimages/slipstream_a_diff.tga.texture", m_trail);
 		}
 	}
-	CreateAnimEffect(&m_pEffectB, GetVehicleModelDefinitionUid(racer, g_WeaponObject_RCHomingMissile_effectModelB));
-	CreateAnimEffect(&m_pEffectC, GetVehicleModelDefinitionUid(racer, g_WeaponObject_RCHomingMissile_effectModelC));
+	CreateAnimEffect(&m_pEffectB, GetVehicleModelDefinitionUid(racer, BoatHash));
+	CreateAnimEffect(&m_pEffectC, GetVehicleModelDefinitionUid(racer, PlaneHash));
 	const SePtr<SeInstanceNode> parent(properties->m_pRacer != 0 ? properties->m_pRacer->GetAttachNode(eVehicleType_Current) : 0);
 	if (parent.Get() != 0)
 	{
@@ -1546,7 +1546,7 @@ void WeaponObject_RCHomingMissile::ChangeVFXForSurfaceType()
 			m_pBoostParticles->SetSystemActive(m_pBoostParticles->GetSystem()->Get(), false);
 		}
 	}
-	SePtr<SeInstanceTransformNode> locator = parent->FindNodeByName("se_locator_sparks");
+	SePtr<SeInstanceTransformNode> locator = parent->FindFirstDecendantByPartialName("se_locator_sparks");
 	if (locator.Get() != 0 && locator->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0 && m_pParticlesA != 0)
 	{
 		if (m_pParticlesA->GetSystem()->Get() != 0)
@@ -1561,7 +1561,7 @@ void WeaponObject_RCHomingMissile::ChangeVFXForSurfaceType()
 		m_pParticlesA->Start(0.0f);
 		m_pParticlesA->SetDuration(m_pWeaponObject->m_age);
 	}
-	locator = SePtr<SeInstanceTransformNode>(parent->FindNodeByName("se_locator_trail_01"));
+	locator = SePtr<SeInstanceTransformNode>(parent->FindFirstDecendantByPartialName("se_locator_trail_01"));
 	if (locator.Get() != 0 && locator->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0 && m_trail.Get() != 0)
 	{
 		const SlSimdMath::SlVector4 origin = SlSimdMath::SlVec(SlSimdMath::cZero);

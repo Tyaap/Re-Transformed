@@ -60,21 +60,21 @@ namespace
 	const float kAnimationLinger = 5.0f;
 }
 
-unsigned int g_Blast_DefaultModel = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown.model");  // 0x00C4D1A4
-unsigned int g_Blast_ModelC = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt.model");  // 0x00C4D1A8
-unsigned int g_Blast_ModelB = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt.model");  // 0x00C4D1AC
-unsigned int g_WeaponiconOnAnimHash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weaponicon_on.anim");  // 0x00C4D1B0
-unsigned int g_WeaponiconIdleAnimHash_2 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weaponicon_idle.anim");  // 0x00C4D1B4
-unsigned int g_WeaponOffAnimHash_5 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weapon_off.anim");  // 0x00C4D1B8
-unsigned int g_WeaponExplodeAnimHash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weapon_explode.anim");  // 0x00C4D1BC
-unsigned int g_WeaponiconOnAnimHash_3 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weaponicon_on.anim");  // 0x00C4D1C0
-unsigned int g_WeaponiconIdleAnimHash_3 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weaponicon_idle.anim");  // 0x00C4D1C4
-unsigned int g_WeaponOffAnimHash_6 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weapon_off.anim");  // 0x00C4D1C8
-unsigned int g_WeaponExplodeAnimHash_2 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weapon_explode.anim");  // 0x00C4D1CC
-unsigned int g_WeaponiconOnAnimHash_4 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weaponicon_on.anim");  // 0x00C4D1D0
-unsigned int g_WeaponiconIdleAnimHash_4 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weaponicon_idle.anim");  // 0x00C4D1D4
-unsigned int g_WeaponOffAnimHash_7 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weapon_off.anim");  // 0x00C4D1D8
-unsigned int g_WeaponExplodeAnimHash_3 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weapon_explode.anim");  // 0x00C4D1DC
+unsigned int g_ui_se_entity_tntcountdown_Hash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown.model");  // 0x00C4D1A4
+unsigned int g_ui_se_entity_tntcountdownAirAlt_Hash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt.model");  // 0x00C4D1A8
+unsigned int g_ui_se_entity_tntcountdownHoverAlt_Hash = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt.model");  // 0x00C4D1AC
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_on_Hash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weaponicon_on.anim");  // 0x00C4D1B0
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_idle_Hash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weaponicon_idle.anim");  // 0x00C4D1B4
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_off_Hash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weapon_off.anim");  // 0x00C4D1B8
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_explode_Hash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weapon_explode.anim");  // 0x00C4D1BC
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_on_HoverHash = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weaponicon_on.anim");  // 0x00C4D1C0
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_idle_HoverHash = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weaponicon_idle.anim");  // 0x00C4D1C4
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_off_HoverHash = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weapon_off.anim");  // 0x00C4D1C8
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_explode_HoverHash = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weapon_explode.anim");  // 0x00C4D1CC
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_on_AirHash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weaponicon_on.anim");  // 0x00C4D1D0
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_idle_AirHash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weaponicon_idle.anim");  // 0x00C4D1D4
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_off_AirHash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weapon_off.anim");  // 0x00C4D1D8
+unsigned int g_ui_se_anim_clip_tntcountdown_weaponicon_explode_AirHash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weapon_explode.anim");  // 0x00C4D1DC
 
 void WeaponObject_Blast::Destroy()
 {
@@ -86,26 +86,26 @@ void WeaponObject_Blast::Destroy()
 
 void WeaponObject_Blast::GetAnimsForModel(unsigned int model, unsigned int* anims)
 {
-	if (model == g_Blast_ModelB)
+	if (model == g_ui_se_entity_tntcountdownHoverAlt_Hash)
 	{
-		anims[0] = g_WeaponiconOnAnimHash_3;
-		anims[1] = g_WeaponiconIdleAnimHash_3;
-		anims[2] = g_WeaponOffAnimHash_6;
-		anims[3] = g_WeaponExplodeAnimHash_2;
+		anims[0] = g_ui_se_anim_clip_tntcountdown_weaponicon_on_HoverHash;
+		anims[1] = g_ui_se_anim_clip_tntcountdown_weaponicon_idle_HoverHash;
+		anims[2] = g_ui_se_anim_clip_tntcountdown_weaponicon_off_HoverHash;
+		anims[3] = g_ui_se_anim_clip_tntcountdown_weaponicon_explode_HoverHash;
 	}
-	else if (model == g_Blast_ModelC)
+	else if (model == g_ui_se_entity_tntcountdownAirAlt_Hash)
 	{
-		anims[0] = g_WeaponiconOnAnimHash_4;
-		anims[1] = g_WeaponiconIdleAnimHash_4;
-		anims[2] = g_WeaponOffAnimHash_7;
-		anims[3] = g_WeaponExplodeAnimHash_3;
+		anims[0] = g_ui_se_anim_clip_tntcountdown_weaponicon_on_AirHash;
+		anims[1] = g_ui_se_anim_clip_tntcountdown_weaponicon_idle_AirHash;
+		anims[2] = g_ui_se_anim_clip_tntcountdown_weaponicon_off_AirHash;
+		anims[3] = g_ui_se_anim_clip_tntcountdown_weaponicon_explode_AirHash;
 	}
 	else
 	{
-		anims[0] = g_WeaponiconOnAnimHash;
-		anims[1] = g_WeaponiconIdleAnimHash_2;
-		anims[2] = g_WeaponOffAnimHash_5;
-		anims[3] = g_WeaponExplodeAnimHash;
+		anims[0] = g_ui_se_anim_clip_tntcountdown_weaponicon_on_Hash;
+		anims[1] = g_ui_se_anim_clip_tntcountdown_weaponicon_idle_Hash;
+		anims[2] = g_ui_se_anim_clip_tntcountdown_weaponicon_off_Hash;
+		anims[3] = g_ui_se_anim_clip_tntcountdown_weaponicon_explode_Hash;
 	}
 }
 
@@ -149,12 +149,12 @@ void WeaponObject_Blast::SendDetonateRequest(unsigned int detonated)
 	}
 }
 
-int WeaponObject_Blast::GetDriverStatusDuration()
+int WeaponObject_Blast::GetDriverStatusAnim()
 {
 	return m_pSetup->m_driverStatusEffect;
 }
 
-float WeaponObject_Blast::GetDriverStatusAnim()
+float WeaponObject_Blast::GetDriverStatusDuration()
 {
 	return m_pSetup->m_driverStatusDuration;
 }
@@ -183,7 +183,7 @@ int WeaponObject_Blast::GetModelForOwner()
 			}
 		}
 	}
-	return static_cast<int>(g_Blast_DefaultModel);
+	return static_cast<int>(g_ui_se_entity_tntcountdown_Hash);
 }
 
 void WeaponObject_Blast::InitState_Explosion()
@@ -452,7 +452,7 @@ void WeaponObject_Blast::EndState_Boost()
 	if (inventory != 0 && m_pickupsTaken != 0)
 	{
 		inventory->m_hudEnabled = 1;
-		inventory->SendWeaponToHUD(-1, 1, 1);
+		inventory->ChangeHUDPrimaryWeapon(-1, 1, 1);
 		m_pickupsTaken = 0;
 	}
 	m_driftParticles.ResetEffect();
@@ -608,7 +608,7 @@ void WeaponObject_Blast::EndExplosionEffects()
 	if (inventory != 0 && m_pickupsTaken != 0)
 	{
 		inventory->m_hudEnabled = 1;
-		inventory->SendWeaponToHUD(-1, 1, 1);
+		inventory->ChangeHUDPrimaryWeapon(-1, 1, 1);
 		m_pickupsTaken = 0;
 	}
 }
@@ -673,7 +673,7 @@ void WeaponObject_Blast::InitState_Boost()
 	if (inventory != 0)
 	{
 		inventory->m_hudEnabled = 0;
-		inventory->SendWeaponToHUD(54, 1, 1);
+		inventory->ChangeHUDPrimaryWeapon(54, 1, 1);
 		m_pickupsTaken = 1;
 	}
 	m_stageDone[0] = 0;
@@ -843,7 +843,7 @@ void WeaponObject_Blast::AddBoostEffects()
 	GameEffectParticleSystem** system = m_boostSystems;
 	for (const char* const* name = sideLocatorNames; name < sideLocatorNames + kNumBoostSystems; ++name, ++system)
 	{
-		SeGraphNode* const locator = m_pWeaponObject->m_pAnimation->m_pRoot->FindNodeByName(*name).Get();
+		SeGraphNode* const locator = m_pWeaponObject->m_pAnimation->m_pRoot->FindFirstDecendantByPartialName(*name).Get();
 		if (locator != 0)
 		{
 			WeaponHelpers::CreateParticleSystem(*system, GameEffectHash_HotRod_Flame_01,
@@ -854,12 +854,12 @@ void WeaponObject_Blast::AddBoostEffects()
 	{
 		return;
 	}
-	SeGraphNode* const first = m_pWeaponObject->m_pAnimation->m_pRoot->FindNodeByName("se_locator_exhaustpos_01").Get();
-	SeGraphNode* const second = m_pWeaponObject->m_pAnimation->m_pRoot->FindNodeByName("se_locator_exhaustpos_02").Get();
+	SeGraphNode* const first = m_pWeaponObject->m_pAnimation->m_pRoot->FindFirstDecendantByPartialName("se_locator_exhaustpos_01").Get();
+	SeGraphNode* const second = m_pWeaponObject->m_pAnimation->m_pRoot->FindFirstDecendantByPartialName("se_locator_exhaustpos_02").Get();
 	Se_TPointerArray<SeInstanceTransformNode> exhausts;
 	exhausts.Add(static_cast<SeInstanceTransformNode*>(first));
 	exhausts.Add(static_cast<SeInstanceTransformNode*>(second));
-	m_driftParticles.Init(m_pWeaponObject->m_pAnimation->m_pRoot.Get(), exhausts);
+	m_driftParticles.Initialise(m_pWeaponObject->m_pAnimation->m_pRoot.Get(), exhausts);
 }
 
 // The animation's node moves under the owner's current vehicle model when it is not already there.
@@ -917,7 +917,7 @@ void WeaponObject_Blast::ConfigureLocators(Racer* racer)
 		SePtr<SeInstanceNode>& locator = m_locators[vehicle];
 		{
 			const SePtr<SeGraphNode> found =
-				racer->GetEntity(static_cast<::eVehicleTypes>(vehicle))->FindNodeByName("se_locator_hotrod");
+				racer->GetEntity(static_cast<::eVehicleTypes>(vehicle))->FindFirstDecendantByPartialName("se_locator_hotrod");
 			const SePtr<SeInstanceNode> copy(static_cast<SeInstanceNode*>(found.Get()));
 			locator = copy;
 		}

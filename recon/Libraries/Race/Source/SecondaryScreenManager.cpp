@@ -51,7 +51,7 @@
 
 class SeMenu;
 
-unsigned int g_SecondaryScreen_Viewport = SlStringIdHash<16>::Calc("SecondaryScreen", kFnvOffsetBasis);  // 0x00BC8F30  the pad screen's viewport
+unsigned int SecondaryScreenManager::ms_uiRenderListHash = SlStringIdHash<16>::Calc("SecondaryScreen", kFnvOffsetBasis);  // 0x00BC8F30  the pad screen's viewport
 SecondaryScreenManager* SecondaryScreenManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A40C
 
 void SecondaryScreenManager::OnClose()
@@ -97,7 +97,7 @@ void SecondaryScreenManager::StartSumoToolScene(unsigned int scene, unsigned int
 	}
 	if (!ToolSceneManager()->IsSceneCreated(scene))
 	{
-		const unsigned int viewport = anyViewport != 0 ? 0 : g_SecondaryScreen_Viewport;
+		const unsigned int viewport = anyViewport != 0 ? 0 : ms_uiRenderListHash;
 		ToolSceneManager()->CreateScene(scene, active != 0, viewport);
 	}
 }
@@ -169,8 +169,9 @@ int SecondaryScreenManager::OnOpen()
 
 // Both answers of the "play on DRC" dialogs: the clone list comes back and, when the dialog paused a
 // running single player race, the pause ends.
-void SecondaryScreenManager_OnPlayOnDrcDialogDone(SecondaryScreenManager* manager)
+void SecondaryScreenManager::SwipePopupCB(void* data, int)
 {
+	SecondaryScreenManager* const manager = static_cast<SecondaryScreenManager*>(data);
 	if (manager->m_dialogOpen != 0)
 	{
 		manager->m_dialogOpen = 0;
@@ -180,6 +181,12 @@ void SecondaryScreenManager_OnPlayOnDrcDialogDone(SecondaryScreenManager* manage
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler.EndLittlePause(0);
 	}
+}
+
+// the dialogs closed without an answer
+void SecondaryScreenManager::SwipePopupKilledCB(void* data)  // 0x006A18F0 folded with SwipePopupCB on PC
+{
+	SwipePopupCB(data, -1);
 }
 
 // the render list the clone node shows (it keeps its own while the pad acts as the primary display)
@@ -237,7 +244,7 @@ void SecondaryScreenManager::SetSwipeScene(int side)
 		if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(DESC_Swipe_Right_Scene))
 		{
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(DESC_Swipe_Right_Scene, false,
-				cloned ? 0 : g_SecondaryScreen_Viewport);
+				cloned ? 0 : ms_uiRenderListHash);
 		}
 		m_swipeScene = DESC_Swipe_Right_Scene;
 		m_swipeObject = DESC_Swipe_Right_Object;
@@ -335,7 +342,7 @@ void SecondaryScreenManager::OnFlipDisplay()
 			m_pauseFrame = 0;
 			if (!ToolSceneManager()->IsSceneCreated(HASH_PRI_DRCMSG_FE))
 			{
-				ToolSceneManager()->CreateScene(HASH_PRI_DRCMSG_FE, true, g_SecondaryScreen_Viewport);
+				ToolSceneManager()->CreateScene(HASH_PRI_DRCMSG_FE, true, ms_uiRenderListHash);
 			}
 		}
 		else if (m_mode == kMode_Race)
@@ -345,7 +352,7 @@ void SecondaryScreenManager::OnFlipDisplay()
 			m_pauseFrame = 0;
 			if (!ToolSceneManager()->IsSceneCreated(HASH_PRI_DRCMSG_FE))
 			{
-				ToolSceneManager()->CreateScene(HASH_PRI_DRCMSG_FE, true, g_SecondaryScreen_Viewport);
+				ToolSceneManager()->CreateScene(HASH_PRI_DRCMSG_FE, true, ms_uiRenderListHash);
 			}
 		}
 		SetSwipeScene(0);
@@ -410,9 +417,9 @@ void SecondaryScreenManager::SetClone(unsigned int clone)
 // The number of input devices: the size of the device list, 0 before it exists.
 unsigned int SlInput::GetNumInputDevices()
 {
-	if (g_pInputDevices != 0)
+	if (m_Gamepad != 0)
 	{
-		return static_cast<int>(g_pInputDevices->size());
+		return static_cast<int>(m_Gamepad->size());
 	}
 	return 0;
 }
@@ -464,7 +471,7 @@ void SecondaryScreenManager::TouchOff(float x, float y)
 }
 
 // every touch object registered for this object leaves the list
-void SecondaryScreenManager::RemoveTouchObjects(unsigned int object)
+void SecondaryScreenManager::UnRegisterTouchObject(unsigned int object)
 {
 	for (std::list<sTouchRegister>::iterator it = m_touchObjects.begin(); it != m_touchObjects.end();)
 	{
@@ -501,11 +508,9 @@ void SecondaryScreenManager::CheckTouch()
 		float dx;
 		float dy;
 		float distance;
-		m_swipeFilter.GetSwipe(&dx, &dy, &distance);
+		m_swipeFilter.GetSwipeLength(&dx, &dy, &distance);
 		if (distance >= 250.0 && fabsf(dy) < 40.0f)
 		{
-			void (* const onDone)(void*, int) = reinterpret_cast<void (*)(void*, int)>(&SecondaryScreenManager_OnPlayOnDrcDialogDone);
-			void (* const onCancel)(void*) = reinterpret_cast<void (*)(void*)>(&SecondaryScreenManager_OnPlayOnDrcDialogDone);
 			if (dx > 230.0)
 			{
 				SlDebugPrintfNoLevel("SWIPE UP \n");
@@ -542,7 +547,7 @@ void SecondaryScreenManager::CheckTouch()
 							}
 						}
 					}
-					PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_PLAYONDRC_OFF"), onDone, this, 0, 0, onCancel, list, 0);
+					PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_PLAYONDRC_OFF"), &SwipePopupCB, this, 0, 0, &SwipePopupKilledCB, list, 0);
 				}
 			}
 			else if (dx < -230.0)
@@ -563,7 +568,7 @@ void SecondaryScreenManager::CheckTouch()
 					{
 						GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler.StartLittlePause(0);
 					}
-					PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_PLAYONDRC_ON"), onDone, this, 0, 0, onCancel, -1, 0);
+					PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_PLAYONDRC_ON"), &SwipePopupCB, this, 0, 0, &SwipePopupKilledCB, -1, 0);
 				}
 			}
 		}
@@ -668,7 +673,7 @@ void SecondaryScreenManager::SetMetaFileSerialise(unsigned int serialise)
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-void SecondaryScreenManager::AddTouchObject(unsigned int object, TouchCallback* callback)
+void SecondaryScreenManager::RegisterTouchObject(unsigned int object, TouchCallback* callback)
 {
 	sTouchRegister value;
 	value.m_object = object;
@@ -773,12 +778,12 @@ void SecondaryScreenManager::CheckForSecondaryScreen()
 	}
 	for (unsigned int i = 0; i <SlInput::GetNumInputDevices(); ++i)
 	{
-		const unsigned int count = static_cast<unsigned int>(g_pInputDevices->size());
+		const unsigned int count = static_cast<unsigned int>(SlInput::m_Gamepad->size());
 		if (count == 0 || i >= count)
 		{
 			continue;
 		}
-		SlGamepad* const device = static_cast<SlGamepad*>((*g_pInputDevices)[i]);
+		SlGamepad* const device = static_cast<SlGamepad*>((*SlInput::m_Gamepad)[i]);
 		if (device != 0 && device->IsViewport() != 0 && device->m_present != 0)
 		{
 			m_pGamepad = device;
@@ -803,7 +808,7 @@ void SecondaryScreenManager::CheckForSecondaryScreen()
 	g_pResourceManager->LoadResource(SlStringT<char>("ui\\frontend\\secondaryscreen\\secondaryscreen"), ::eResourceType_SumoTool, false);
 
 	m_pCloneNode = SeCreateNode<SumoToolRenderNode>();
-	m_pCloneNode->SetRenderList(g_SecondaryScreen_Viewport);
+	m_pCloneNode->SetRenderList(ms_uiRenderListHash);
 	m_pScene = SeCreateNode<SeInstanceSceneNode>();
 	m_pScene.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_DontShow, 0);
 	m_pScene.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
@@ -819,7 +824,7 @@ void SecondaryScreenManager::CheckForSecondaryScreen()
 	window.m_backgroundColour = SlColourStatic<SlColourfRGBA>::BLUE;
 	window.m_pName = "SecondaryScreenWindow";
 	window.m_addRootScene = 0;
-	window.m_unknown5C = 1;
+	window.m_renderSumoTool = 1;
 	window.m_enableRenderDebug = 0;
 	window.m_useRectAspect = 1;
 	window.m_clearDepth = 1;

@@ -109,7 +109,7 @@ public:
 	unsigned int m_bulletCollisionMask; // +0x7C
 	unsigned int m_collisionType; // +0x80
 	unsigned int m_collisionFlags; // +0x84
-	int m_collisionGroup; // +0x88
+	int m_wallMaterial; // +0x88 never read  Guessed: the name.
 	unsigned int m_groundMaterial; // +0x8C
 	unsigned int m_trackGravityMaterials; // +0x90
 	unsigned int m_suspensionFlags; // +0x94

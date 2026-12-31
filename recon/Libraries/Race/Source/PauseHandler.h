@@ -15,7 +15,7 @@ public:
 	void ChangeRumbleValue(void*);  // 0x00724380
 	void ChangeStuntInverse(void*);  // 0x007243F0
 	void ChangeFlightAssist(void*);  // 0x00724430
-	void ShowControllerConfig(Racer*);  // 0x00724470
+	void ChangeControllerConfigGFX(Racer*);  // 0x00724470
 	void ChangeButtonPosition(void*);  // 0x00724570
 	void ChangePilotAid(void*);  // 0x00724660
 	void ChangeSoundEffectVolume(void*);  // 0x007246C0
@@ -31,7 +31,7 @@ public:
 	void OnDisplayOptionExit(PauseMenu*, unsigned int);  // 0x00724DA0
 	void DisplayGPInfo();  // 0x00724DF0
 	void DisplaySRInfo();  // 0x00724FC0
-	static unsigned int GetPauseRenderList();  // 0x007250F0
+	static unsigned int GetRenderListHash();  // 0x007250F0
 	~PauseHandler();  // 0x00725400
 	bool CanRacerPause(Racer*);  // 0x00725510
 	static void StopTheClock();  // 0x00725620
@@ -47,7 +47,7 @@ public:
 	void TimeTrialEnd(void*);  // 0x00725F90
 	void ChangeConfiguration(void*);  // 0x00726030
 	void OnControllerOptionExit(PauseMenu*, unsigned int);  // 0x00726160
-	int GetPausingRacer();  // 0x00726890
+	int TestRequestPause();  // 0x00726890
 	void StartPause(int, unsigned int, unsigned int);  // 0x00726910
 	void HandlePause();  // 0x00726CD0
 	void ChangeTiltValue(void*);  // 0x00726DC0

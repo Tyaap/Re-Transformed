@@ -17,7 +17,7 @@ enum ReticuleState
 class HUDObject_Reticule : public HUD::HUDObject
 {
 public:
-	void SetTargetPosition(float, float);  // 0x0071BAF0
+	void SetPosition(float, float);  // 0x0071BAF0
 	void SetHasTarget(unsigned int);  // 0x0071BB20
 	void SetOverheating(unsigned int);  // 0x0071BBB0
 

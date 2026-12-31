@@ -71,20 +71,20 @@ void GameState_PlayGame::OnEnter()
 	RaceNetReplay* const replay = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pReplay;
 	if (replay != 0)
 	{
-		if (g_GameConfig.m_replayMode == EReplayMode_Recording)
+		if (GameManager::m_GameConfig.m_replayMode == EReplayMode_Recording)
 		{
 			replay->StartRecording();
 		}
-		else if (g_GameConfig.m_replayMode == EReplayMode_Playing)
+		else if (GameManager::m_GameConfig.m_replayMode == EReplayMode_Playing)
 		{
 			replay->StartPlaying();
 		}
 	}
-	if (g_GameConfig.m_forceRaceComplete != 0)
+	if (GameManager::m_GameConfig.m_forceRaceComplete != 0)
 	{
 		RaceHandler::m_pWorld->m_pHUDManager->HideHud();
 		RaceHandler::ForceRaceComplete();
-		Goto(StateID_ManageRaceEnd);
+		GotoState(StateID_ManageRaceEnd);
 	}
 }
 
@@ -256,6 +256,6 @@ void GameState_PlayGame::OnUpdate()
 	if ((RaceHandler::m_fTimeLimit > 0.0f && RaceHandler::m_RaceTime.m_fTime >= RaceHandler::m_RaceTime.m_fEndTime) ||
 		RaceHandler::m_eGameResult != 0 || RaceHandler::m_iNumFinishers > 0)
 	{
-		Goto(StateID_ManageRaceEnd);
+		GotoState(StateID_ManageRaceEnd);
 	}
 }

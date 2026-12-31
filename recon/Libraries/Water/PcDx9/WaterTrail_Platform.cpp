@@ -18,7 +18,7 @@ void WaterTrail_Platform::BuildMesh(unsigned int& vertexCursor, unsigned int& in
 {
 	m_firstVertex = vertexCursor;
 	m_firstIndex = indexCursor;
-	WaterTrail_Fill(m_pOwner, &vertexCursor, &indexCursor, vertices, indices);
+	WaterTrail_BuildMesh(m_pOwner, &vertexCursor, &indexCursor, vertices, indices);
 	m_vertexCount = vertexCursor - m_firstVertex;
 }
 
@@ -30,15 +30,15 @@ void WaterTrail_Platform::Render(SlRenderContext& context)
 		return;
 	}
 	IDirect3DDevice9* const device = context.m_pDevice;
-	device->SetVertexDeclaration(g_WaterTrail_VertexDeclaration->m_platform.m_pDeclaration);
-	if (g_WaterScene_RenderVertices->m_platform.m_pVertexBuffer != 0)
+	device->SetVertexDeclaration(WaterTrail::sm_pVertexDeclaration->m_platform.m_pDeclaration);
+	if (sm_pVertexStream->m_platform.m_pVertexBuffer != 0)
 	{
-		const unsigned int stride = g_WaterScene_RenderVertices->m_platform.m_pOwner->m_stride;
-		device->SetStreamSource(0, g_WaterScene_RenderVertices->m_platform.m_pVertexBuffer, m_firstVertex * stride, stride);
+		const unsigned int stride = sm_pVertexStream->m_platform.m_pOwner->m_stride;
+		device->SetStreamSource(0, sm_pVertexStream->m_platform.m_pVertexBuffer, m_firstVertex * stride, stride);
 	}
-	if (g_WaterScene_RenderIndices->m_platform.m_pIndexBuffer != 0)
+	if (sm_pIndexStream->m_platform.m_pIndexBuffer != 0)
 	{
-		device->SetIndices(g_WaterScene_RenderIndices->m_platform.m_pIndexBuffer);
+		device->SetIndices(sm_pIndexStream->m_platform.m_pIndexBuffer);
 	}
 	device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, m_vertexCount, m_firstIndex, (m_vertexCount * 4 - 12) / 3);
 }

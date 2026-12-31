@@ -734,12 +734,12 @@ void SlSceneTask_LensFlare::Process(SlRenderContext& context, SlSceneManager* ma
 			if (vertexStream.Get() != 0 && indexStream.Get() != 0 && m_viewport.m_height != 0)
 			{
 				const float aspect = static_cast<float>(m_viewport.m_height) / static_cast<float>(static_cast<int>(m_viewport.m_width));
-				SlVertexStreamLockResult vertexLock;
+				SlVertexLock vertexLock;
 				vertexLock.stride = vertexStream->m_stride;
 				// Not in the original: new memory for each drawing (the GPU may still have the one before last to draw,
 				// SeParticleSystem.cpp)
 				vertexStream->m_platform.Lock(context, 0, vertexLock.stride << 6, &vertexLock, true);
-				SlIndexStreamLockResult indexLock;
+				SlIndexLock indexLock;
 				indexLock.indexSize = indexStream->m_indexSize;
 				indexStream->m_platform.Lock(context, 0, 192, &indexLock, true);
 				if (vertexLock.data != 0 && indexLock.data != 0)
@@ -859,8 +859,8 @@ void SlSceneTask_LensFlare::Process(SlRenderContext& context, SlSceneManager* ma
 						SlSimdMath::SlMatrix4 projection;
 						SlSimdMath::SlMatrixStack::GetMatrix(&projection);
 						SlSimdMath::SlMatrixStack::PopMatrix();
-						SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
-						SlModelLibrary::SetViewMatrix(context, g_SlMatrix4_Identity);
+						SlModelLibrary::SetWorldMatrix(context, sSlMatrix4Identity);
+						SlModelLibrary::SetViewMatrix(context, sSlMatrix4Identity);
 						SlModelLibrary::SetProjectionMatrix(context, projection);
 						SlConstantBuffer* buffer = primitive->m_material->m_pConstantBuffers[0];
 						if (buffer != 0)
@@ -1005,9 +1005,9 @@ void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSi
 		}
 		task->BeginOcclusionQuery(context);
 		SlSimdMath::SlMatrix4 placed;
-		placed.row[0] = g_SlMatrix4_Identity.row[0];
-		placed.row[1] = g_SlMatrix4_Identity.row[1];
-		placed.row[2] = g_SlMatrix4_Identity.row[2];
+		placed.row[0] = sSlMatrix4Identity.row[0];
+		placed.row[1] = sSlMatrix4Identity.row[1];
+		placed.row[2] = sSlMatrix4Identity.row[2];
 		placed.row[3] = world.row[3];
 		SlModelLibrary::SetWorldMatrix(context, placed);
 		SlRenderState state;
@@ -1065,7 +1065,7 @@ void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSi
 				task->m_queryInFlight = 0;
 				task->m_visibleShare = SlLensFlare_VisibleShare(samples, task->m_queryPixels);
 			}
-			SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
+			SlModelLibrary::SetWorldMatrix(context, sSlMatrix4Identity);
 		}
 	}
 	definition->m_lastVisibleSamples = samples;
@@ -1139,11 +1139,11 @@ void SlLensFlareResources::Create_Task(SlRenderContext& context, void* unused)
 	if (m_declaration.Get() == 0)
 	{
 		m_declaration = SlVertexDeclaration_Create();
-		SlVertexElement* const elements = m_declaration->SetNumElements(context, 3);
+		SlVertexAttribute* const elements = m_declaration->Open(context, 3);
 		elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
 		elements[1].Set(0, 12, SlVertexElementType_Float, 4, SlVertexElementUsage_Colour);
 		elements[2].Set(0, 28, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);
-		m_declaration->Create(context);
+		m_declaration->Close(context);
 	}
 	if (m_material.Get() == 0)
 	{
@@ -1189,7 +1189,7 @@ void SeInstanceLensFlareNode::RemoveWindow_Task(SlRenderContext&, void* data)
 			if (it != data->end())
 			{
 				SlSceneRef<SlSceneTask_LensFlare>& task = it->second;
-				list->Remove(SlSceneRef<SlSceneTask>(task));
+				list->RemoveTask(SlSceneRef<SlSceneTask>(task));
 				if (task->m_pQuery != 0)
 				{
 					task->m_pQuery->Release();
@@ -1239,7 +1239,7 @@ void SlSceneTask_LensFlare::Init(SlRenderContext& context, const SlResPtr<SlText
 	SlResPtr<SlIndexStream> indices;
 	SlVertexStreamCreationParams vertexParams;
 	vertexParams.vertexCount = 64;
-	vertexParams.stride = declaration->GetStreamStride(0);
+	vertexParams.stride = declaration->GetStride(0);
 	vertexParams.noOverwrite = 1;
 	vertices = SlVertexStream_Create();
 	vertices->Create(context, &vertexParams);

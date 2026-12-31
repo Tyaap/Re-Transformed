@@ -6,13 +6,13 @@
 enum CollisionTypes
 {
 	CollisionTypes_World = 0x2,             // what every ground ray hits; Ball::OnAddResult ignores it
-	CollisionTypes_Unknown4 = 0x4,
+	CollisionTypes_Unknown4 = 0x4,          // no setter; nearly every ray that hits World tests it, the arena rocket's alone
 	CollisionTypes_Racer = 0x10,            // a racer's car setup; the chain ball and the Billy Hatchet ball
 	CollisionTypes_Boat = 0x20,             // no setter; every ray that hits a racer tests it
 	CollisionTypes_Plane = 0x40,            // the same
 	CollisionTypes_Weapon = 0x80,           // a weapon object's phantom (WeaponObjectCollision)
 	CollisionTypes_Pickup = 0x100,          // a weapon pod's phantom
-	CollisionTypes_Unknown200 = 0x200,
+	CollisionTypes_Unknown200 = 0x200,      // no setter; the arena modes' ground rays and the versus camera, with World
 	CollisionTypes_PursuitVehicle = 0x800,  // the pursuit vehicle's shapes
 	CollisionTypes_Trigger = 0x1000,        // a trigger phantom
 	CollisionTypes_VehicleRay = 0x2000,     // VehicleModel's ray group

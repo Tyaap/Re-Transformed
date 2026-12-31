@@ -86,7 +86,6 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EB92A0
 	void AdjustThreadParams(SlThreadCreationParams&);  // 0x0068CB30 (empty body)
 
-	static unsigned int Thread(void*);  // 0x00562640
 	SeResourceManager();  // 0x00562800
 	void RegisterResourceTypeHandler(const char*, SeRegisteredFileResourceType*);  // 0x00563480
 

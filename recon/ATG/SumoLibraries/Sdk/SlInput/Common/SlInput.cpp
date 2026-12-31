@@ -25,10 +25,10 @@ namespace
 }
 
 // the device lists (SlInput::Init makes them, SlInput::Shutdown deletes them)
-SlInputDeviceVector* g_pInputDevices;  // 0x00BC5E64
-SlInputDeviceVector* g_pKeyboardDevices;  // 0x00BC5E68
+SlInputDeviceVector* SlInput::m_Gamepad;  // 0x00BC5E64
+SlInputDeviceVector* SlInput::m_Keyboard;  // 0x00BC5E68
 SlInputDeviceVector* SlInput::m_Device;  // 0x00BC5E6C  SlInput::m_Device
-SlInputDeviceVector* g_pMouseDevices;  // 0x00BC5E70
+SlInputDeviceVector* SlInput::m_Mouse;  // 0x00BC5E70
 SlInputEventHandler* SlInput::ms_pEventHandler;  // 0x00BC5E88
 unsigned int SlInput::ms_uCurrentFocusChannel;  // 0x00BC5E80  SlInput::ms_uCurrentFocusChannel
 
@@ -47,7 +47,7 @@ void SlUserDefaultMaterial_RegisterTask(SlRenderContext& context, void*)
 
 void SlUserDefaultMaterial_UnregisterTask(SlRenderContext& context, void*)
 {
-	SlMaterialRegistration::UnregisterUserDefaultMaterial(context, g_SlUserDefaultMaterial_data, g_SlUserDefaultMaterial_size, g_SlUserDefaultMaterial_data2,
+	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, g_SlUserDefaultMaterial_data, g_SlUserDefaultMaterial_size, g_SlUserDefaultMaterial_data2,
 		g_SlUserDefaultMaterial_size2);
 }
 
@@ -91,12 +91,12 @@ void SlInput::Update()
 
 SlInputDevice* SlInput_GetMotionDevice(unsigned int index)
 {
-	const unsigned int count = static_cast<unsigned int>(g_pKeyboardDevices->size());
+	const unsigned int count = static_cast<unsigned int>(SlInput::m_Keyboard->size());
 	if (count == 0 || index >= count)
 	{
 		return 0;
 	}
-	return (*g_pKeyboardDevices)[index];
+	return (*SlInput::m_Keyboard)[index];
 }
 
 void SlInput::RefreshPower()
@@ -122,9 +122,9 @@ void SlInput::SetFocusChannel(unsigned int channel)
 void SlInput::Init()
 {
 	m_Device = new SlInputDeviceVector();
-	g_pMouseDevices = new SlInputDeviceVector();
-	g_pKeyboardDevices = new SlInputDeviceVector();
-	g_pInputDevices = new SlInputDeviceVector();
+	m_Mouse = new SlInputDeviceVector();
+	m_Keyboard = new SlInputDeviceVector();
+	m_Gamepad = new SlInputDeviceVector();
 	ms_uNumberOfFocusChannels = kNumFocusChannels;
 	SlInput_Platform::Init();
 	for (SlInputDeviceVector::iterator it = SlInput::m_Device->begin(); it != SlInput::m_Device->end(); ++it)
@@ -147,30 +147,28 @@ void SlInput::Shutdown()
 	}
 	SlInput_Platform::Shutdown();
 	delete m_Device;
-	delete g_pMouseDevices;
-	delete g_pKeyboardDevices;
-	delete g_pInputDevices;
+	delete m_Mouse;
+	delete m_Keyboard;
+	delete m_Gamepad;
 	// the list pointers are cleared once they are freed
 	m_Device = 0;
-	g_pMouseDevices = 0;
-	g_pKeyboardDevices = 0;
-	g_pInputDevices = 0;
+	m_Mouse = 0;
+	m_Keyboard = 0;
+	m_Gamepad = 0;
 }
 
 // the channel maps (each a count of {from, to} pairs)
-void SlInputDevice::SetChannelMappings(unsigned int count, const unsigned int* pairs, unsigned int count2, const unsigned int* pairs2)
+void SlInputDevice::SetRemapTable(unsigned int count, const SlInputRemap* pairs, unsigned int count2, const SlInputRemap* pairs2)
 {
 	m_numButtonPairs = count;
 	m_numAnalogPairs = count2;
 	for (unsigned int i = 0; i < m_numButtonPairs; ++i)
 	{
-		m_buttonPairs[i].m_from = pairs[i * 2];
-		m_buttonPairs[i].m_to = pairs[i * 2 + 1];
+		m_buttonPairs[i] = pairs[i];
 	}
 	for (unsigned int i = 0; i < m_numAnalogPairs; ++i)
 	{
-		m_analogPairs[i].m_from = pairs2[i * 2];
-		m_analogPairs[i].m_to = pairs2[i * 2 + 1];
+		m_analogPairs[i] = pairs2[i];
 	}
 }
 

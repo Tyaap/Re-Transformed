@@ -22,10 +22,10 @@ class SlSceneSortList;
 
 class WaterTrail;
 
-class WaterRenderNode : public SlSceneEntity
+class WaterTrailSceneObject : public SlSceneEntity
 {
 public:
-	WaterRenderNode();  // 0x00461F90
+	WaterTrailSceneObject();  // 0x00461F90
 	// the class id (made on first use)
 	static int ClassId()
 	{
@@ -42,11 +42,11 @@ public:
 	char m_unknownD4[0xC];
 };
 
-class WaterSimulationNode : public SlSceneEntity
+class Water13SceneObject : public SlSceneEntity
 {
 public:
-	WaterSimulationNode();  // 0x00468EA0
-	virtual ~WaterSimulationNode();  // 0x00468F10
+	Water13SceneObject();  // 0x00468EA0
+	virtual ~Water13SceneObject();  // 0x00468F10
 	// the class id (made on first use)
 	static int ClassId()
 	{
@@ -85,7 +85,7 @@ public:
 struct WaterEntityPlacement
 {
 	SlSimdMath::SlMatrix4 m_matrix; // +0x00
-	WaterSimulationNode* m_pEntity; // +0x40
+	Water13SceneObject* m_pEntity; // +0x40
 	char m_unknown44[0xC];
 };
 
@@ -120,4 +120,4 @@ inline void WaterRenderState_SetWireframe(SlRenderState& state)
 }
 
 void WaterTrailPoint_Lerp(Water13GridCell* out, const Water13GridCell* from, const Water13GridCell* to, const SlSimdMath::SlVector4* t);  // 0x00461DE0
-SlSceneRef<WaterRenderNode> WaterRenderNode_Create();  // 0x00461F10
+SlSceneRef<WaterTrailSceneObject> WaterTrailSceneObject_Create();  // 0x00461F10

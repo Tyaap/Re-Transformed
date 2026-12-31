@@ -95,6 +95,9 @@ public:
 	SlSceneRef<SlSceneTask> m_sceneTask; // +0x230
 	Racer* m_pRacer; // +0x234
 	int m_started; // +0x238
+	static int m_bResetOrigin;  // 0x00B62F2C
+	static int g_bTheRenderTaskAdded;  // 0x00BC6F64
+	static SePtr<SeWindowNode> g_pTheWindow;  // 0x00BC7040
 };
 
 #include "SlCore/Common/SlMutex.h"

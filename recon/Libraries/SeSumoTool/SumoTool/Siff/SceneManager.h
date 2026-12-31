@@ -30,7 +30,7 @@ public:
 	CurrentKeyFrameState* GetObjectState(unsigned int);  // 0x00493C40
 	void RegisterSceneLibrary(const char*, SiffLoadSet*);  // 0x004935E0
 	void UnregisterSceneLibrary(const char*);  // 0x004936B0
-	CSceneEntry* FindScene(unsigned int hash) const;  // the scene, found under the lock
+	CSceneEntry* GetScene(unsigned int hash) const;  // the scene, found under the lock
 	bool CreateScene(unsigned int, bool, unsigned int);  // 0x00493780
 	void KillScene(unsigned int);  // 0x004937F0
 	void SetSceneActive(unsigned int, bool);  // 0x00493830

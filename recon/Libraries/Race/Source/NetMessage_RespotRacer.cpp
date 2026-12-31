@@ -32,7 +32,7 @@ namespace
 
 // A new message: nothing to respot yet, driving mode eDriveMode_Any.
 NetMessage_RespotRacer::NetMessage_RespotRacer()
-	: SumoNet::NetMessage(RaceNetMessageFactory::kMessage_RespotRacer), m_racerId(0), m_position(0)
+	: SumoNet::NetMessage(RaceNetMessageFactory::kMessage_RespotRacer), m_racerIndex(0), m_position(0)
 {
 	m_compressedForward = 0;
 	m_compressedUp = 0;
@@ -45,7 +45,7 @@ NetMessage_RespotRacer::NetMessage_RespotRacer()
 
 void NetMessage_RespotRacer::Write(SumoNet::NetOutPacket& packet) const
 {
-	packet.Write(m_racerId, 0, RaceHandler::kMaxRacers - 1);
+	packet.Write(m_racerIndex, 0, RaceHandler::kMaxRacers - 1);
 	m_position.Write(packet);
 	packet.Write(static_cast<unsigned int>(m_compressedForward), static_cast<int>(kDirectionBits));
 	packet.Write(static_cast<unsigned int>(m_compressedUp), static_cast<int>(kDirectionBits));
@@ -58,7 +58,7 @@ void NetMessage_RespotRacer::Write(SumoNet::NetOutPacket& packet) const
 
 void NetMessage_RespotRacer::Read(SumoNet::NetInPacket& packet)
 {
-	m_racerId = packet.Read(0, RaceHandler::kMaxRacers - 1);
+	m_racerIndex = packet.Read(0, RaceHandler::kMaxRacers - 1);
 	m_position.Read(packet);
 	m_compressedForward = packet.Read(static_cast<int>(kDirectionBits));
 	m_compressedUp = packet.Read(static_cast<int>(kDirectionBits));
@@ -71,12 +71,12 @@ void NetMessage_RespotRacer::Read(SumoNet::NetInPacket& packet)
 
 void NetMessage_RespotRacer::SetRacerIndex(unsigned int index)
 {
-	m_racerId = index;
+	m_racerIndex = index;
 }
 
 int NetMessage_RespotRacer::GetRacerIndex()
 {
-	return m_racerId;
+	return m_racerIndex;
 }
 
 void NetMessage_RespotRacer::SetParameters(const SlVector4& position, const SlVector4& forward, const SlVector4& up,

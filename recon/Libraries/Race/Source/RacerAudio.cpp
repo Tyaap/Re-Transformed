@@ -116,7 +116,7 @@ void RacerAudio::SetListenersMask(VehicleAudioDefNodes nodes, unsigned int mask)
 	{
 		if (m_pVehicles[i] != 0)
 		{
-			m_pVehicles[i]->SetActiveListeners(nodes, mask);
+			m_pVehicles[i]->SetListenersMask(nodes, mask);
 		}
 	}
 }
