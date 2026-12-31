@@ -130,14 +130,8 @@ extern const char* g_GameManager_soundPackages[7] = {
 	"StreamsMulti.pck", "SoundBanks.pck", "StreamsEng.pck", "StreamsFra.pck",
 	"StreamsIta.pck", "StreamsGer.pck", "StreamsSpa.pck"
 };  // 0x00B63C2C
-SumoPlatformTitleId g_GameManager_titleIds[7] =
+SumoPlatformTitleId g_GameManager_titleIds[1] =
 {
-	{ "BLES01646", "BLES01646", 7 },
-	{ "BLUS30839", "BLUS30839", 10 },
-	{ "BLAS50540", "BLAS50540", 10 },
-	{ "NPEB01232", "BLES01646", 7 },
-	{ "NPUB31090", "BLUS30839", 10 },
-	{ "NPHB00519", "BLAS50540", 10 },
 	{ 0, 0, 0 }
 };  // 0x00B63C48
 int g_bDLCCorrupt;  // 0x00BC7390
