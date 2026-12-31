@@ -1554,9 +1554,7 @@ SumoPresenceData PresenceCallBackFunc(SumoUser* user)
 void GameManager::OnPostManagersInitialised()
 {
 	SumoPlatform* const platform = SumoPlatform::GetInstance();
-	SumoPlatformInitData init = { 0 }; // the title records stay empty: nothing reads them
-	init.m_unknown25C = 0x10111F00;
-	memcpy(init.m_wideText260, L"b26a3421", sizeof(L"b26a3421"));
+	SumoPlatformInitData init = { 0 }; // the NP and NEX data stays empty: nothing reads it
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
 	{
 		init.m_friendsEnabled = 0;
