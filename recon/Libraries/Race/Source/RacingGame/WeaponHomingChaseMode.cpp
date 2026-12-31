@@ -65,9 +65,9 @@ void WeaponSetupChaseMode::Serialise(char* name, SlXMLAttribute* parent, unsigne
 	sprintf_s(key, sizeof(key), "%s_ChaseDccn", name);
 	SlXML::AccessF32(parent, key, &m_dccn, flags, 0.0f, 60000.0f, 0.001f);
 	sprintf_s(key, sizeof(key), "%s_ChaseYawTurnMinSpeed", name);
-	SlXML::AccessF32(parent, key, &m_yawTurnMinSpeed, flags, 0.0f, 50.265484f, 0.001f);
+	SlXML::AccessF32(parent, key, &m_yawTurnMinSpeed, flags, 0.0f, 8.0f * kTwoPi, 0.001f);
 	sprintf_s(key, sizeof(key), "%s_ChaseYawTurnMaxSpeed", name);
-	SlXML::AccessF32(parent, key, &m_yawTurnMaxSpeed, flags, 0.0f, 50.265484f, 0.001f);
+	SlXML::AccessF32(parent, key, &m_yawTurnMaxSpeed, flags, 0.0f, 8.0f * kTwoPi, 0.001f);
 	sprintf_s(key, sizeof(key), "%s_ChaseTurnModTime", name);
 	SlXML::AccessF32(parent, key, &m_turnModTime, flags, 0.0f, 30.0f, 0.001f);
 	sprintf_s(key, sizeof(key), "%s_ChaseTurnDccnAngle", name);

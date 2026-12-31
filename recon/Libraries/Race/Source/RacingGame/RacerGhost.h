@@ -12,14 +12,14 @@ class RacerGhost : public ServiceBase
 public:
 	virtual ~RacerGhost(); // 0x007BF950
 	virtual void InitialiseService(); // 0x007BF1D0
-	virtual void SetServiceObject(void*); // 0x007BEF10
-	virtual void UpdateService(float); // 0x007BF480
+	virtual void SetServiceObject(void* object); // 0x007BEF10
+	virtual void UpdateService(float dt); // 0x007BF480
 
 	void Disable();  // 0x007BEF20
 	void UpdateLifeContainer();  // 0x007BEF90
 	RacerGhost();  // 0x007BF000
 	void UpdateTransform();  // 0x007BF570
-	void Enable(unsigned int);  // 0x007BF870
+	void Enable(unsigned int count);  // 0x007BF870
 
 	char m_unknown14[0xC];
 	GameEffectParticleSystem m_ghostEffect; // +0x20

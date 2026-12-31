@@ -796,7 +796,8 @@ void SlModel::CmdTestVisibilityPvs(SlRenderContext&, SlRenderCommandWork& work)
 
 // Vertex positions through their blended bones, four at a time, while more than four are left: the streams move past
 // what was done and the number done is returned, the rest going one by one.
-int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights, const int** indices, SlSimdMath::SlVector4** output)
+int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights,
+	const int** indices, SlSimdMath::SlVector4** output)
 {
 	const int kBatch = 4;
 	const int kIndicesPerVertex = 4;
@@ -826,7 +827,8 @@ int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, c
 	return done;
 }
 
-int SlModel_SkinOneFrame4(const SlSimdMath::SlVector4** positions, SlSimdMath::SlVector4** outPositions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights, const SlSimdMath::SlVector4** frames, SlSimdMath::SlVector4** outFrames, const int** indices)
+int SlModel_SkinOneFrame4(const SlSimdMath::SlVector4** positions, SlSimdMath::SlVector4** outPositions, int count, const SlSimdMath::SlMatrix4* bones,
+	const SlSimdMath::SlVector4** weights, const SlSimdMath::SlVector4** frames, SlSimdMath::SlVector4** outFrames, const int** indices)
 {
 	const int kBatch = 4;
 	const int kIndicesPerVertex = 4;
@@ -861,7 +863,8 @@ int SlModel_SkinOneFrame4(const SlSimdMath::SlVector4** positions, SlSimdMath::S
 	return done;
 }
 
-int SlModel_SkinTwoFrames2(const SlSimdMath::SlVector4** positions, const SlSimdMath::SlVector4** frames, int count, const SlSimdMath::SlMatrix4* bones, const int** indices, const SlSimdMath::SlVector4** weights, SlSimdMath::SlVector4** outPositions, SlSimdMath::SlVector4** outFrames)
+int SlModel_SkinTwoFrames2(const SlSimdMath::SlVector4** positions, const SlSimdMath::SlVector4** frames, int count, const SlSimdMath::SlMatrix4* bones,
+	const int** indices, const SlSimdMath::SlVector4** weights, SlSimdMath::SlVector4** outPositions, SlSimdMath::SlVector4** outFrames)
 {
 	const int kBatch = 2;
 	const int kFrames = 2;
@@ -903,7 +906,8 @@ int SlModel_SkinTwoFrames2(const SlSimdMath::SlVector4** positions, const SlSimd
 
 // Vertices with their frame vectors (normal and so on) through their blended bones: four at a time with one frame
 // vector, two at a time with two, whatever remains one by one. A frame vector's w is kept in the batches.
-void SlModel_SkinVertices(const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4* frames, const SlMeshCullTree* mesh, const SlSimdMath::SlVector4* positions, SlSimdMath::SlVector4* outPositions, SlSimdMath::SlVector4* outFrames)
+void SlModel_SkinVertices(const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4* frames, const SlMeshCullTree* mesh,
+	const SlSimdMath::SlVector4* positions, SlSimdMath::SlVector4* outPositions, SlSimdMath::SlVector4* outFrames)
 {
 	const int kMaxFrames = 8;
 	const int kIndicesPerVertex = 4;

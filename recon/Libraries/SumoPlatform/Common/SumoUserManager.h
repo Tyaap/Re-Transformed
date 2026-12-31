@@ -16,9 +16,9 @@ public:
 	void SetPresenceCallbackFunc(SumoPresence::CallbackFunc callback);  // 0x0048C050
 	SumoUserManager() : m_pUsers(0), m_count(4) {}
 	void Init();  // 0x0048BB60
-	SumoUser* GetUser(unsigned int);  // 0x0048BC40
+	SumoUser* GetUser(unsigned int index);  // 0x0048BC40
 	SumoUser* GetMasterUser();  // 0x0048BEE0
-	void SetMasterUser(SumoUser*);  // 0x0048BF10
+	void SetMasterUser(SumoUser* user);  // 0x0048BF10
 
 	SumoUser** m_pUsers; // +0x0
 	unsigned int m_count; // +0x4

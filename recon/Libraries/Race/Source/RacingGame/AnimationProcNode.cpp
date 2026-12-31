@@ -114,7 +114,8 @@ AnimationProcNode::~AnimationProcNode()
 	m_boneIndex = -1;
 }
 
-void AnimationProcNode::Init(SePtr<SeInstanceTransformNode> transform, SePtr<SeInstanceAnimatorNode> animator, const char* name, AnimationProcNode::eAxis axis, AnimationProcNode::eInput input, void* data)
+void AnimationProcNode::Init(SePtr<SeInstanceTransformNode> transform, SePtr<SeInstanceAnimatorNode> animator, const char* name, AnimationProcNode::eAxis axis,
+	AnimationProcNode::eInput input, void* data)
 {
 	m_boneIndex = -1;
 	m_pAnimator = animator;

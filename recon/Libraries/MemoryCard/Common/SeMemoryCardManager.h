@@ -55,14 +55,14 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EBA800
 
 	SeMemoryCardManager();  // 0x0046D330
-	void Initialise(SeMemoryCardSave*);  // 0x0046D6A0
+	void Initialise(SeMemoryCardSave* save);  // 0x0046D6A0
 	void StartAutoLoad();  // 0x0046D6D0
 	void StartAutoSave();  // 0x0046D750
-	void SetDialogResult(int);  // 0x0046D800
-	void UpdateFlowDelay(float);  // 0x0046D850
-	void CallForOpenDialog(int, int);  // 0x0046D8C0
-	void CallForCloseDialog(int);  // 0x0046D920
-	void SetWaitingForCommand(unsigned int);  // 0x0046D940
+	void SetDialogResult(int result);  // 0x0046D800
+	void UpdateFlowDelay(float frameTime);  // 0x0046D850
+	void CallForOpenDialog(int dialog, int wait);  // 0x0046D8C0
+	void CallForCloseDialog(int dialog);  // 0x0046D920
+	void SetWaitingForCommand(unsigned int command);  // 0x0046D940
 	int GetErrorDialog();  // 0x0046D980
 	static const char* GetSaveDetail();  // 0x0046DAB0
 	static void UpdateSaveFlow();  // 0x0046DC40

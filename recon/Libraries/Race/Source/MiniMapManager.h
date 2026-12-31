@@ -23,12 +23,12 @@ public:
 	static MiniMapWindowParams m_windowParams;
 	SePtr<SeWindowNode> GetWindow() const;  // 0x0067AE40
 	SlResPtr<SlTexture> GetMapTexture() const;  // 0x0067B540
-	void Update(float);  // 0x0072F560
-	void SetRacerDisplay(unsigned int, unsigned int, unsigned int);  // 0x0072F580
-	int GetRacerDisplay(unsigned int, unsigned int);  // 0x0072F5B0
+	void Update(float dt);  // 0x0072F560
+	void SetRacerDisplay(unsigned int viewer, unsigned int racer, unsigned int show);  // 0x0072F580
+	int GetRacerDisplay(unsigned int viewer, unsigned int racer);  // 0x0072F5B0
 	void Stop();  // 0x0072F5E0
 	int IsRunning() const;  // 0x0072F600
-	void SetSumoToolCallback(unsigned int);  // 0x0072FCB0
+	void SetSumoToolCallback(unsigned int id);  // 0x0072FCB0
 	void Create();  // 0x0072FCE0
 	void Destroy();  // 0x00730100
 

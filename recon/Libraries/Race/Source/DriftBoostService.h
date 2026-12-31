@@ -8,12 +8,12 @@ class DriftBoostService : public ServiceBase
 public:
 	virtual ~DriftBoostService(); // 0x007C4FB0
 	virtual void InitialiseService(); // 0x007C4FF0
-	virtual void SetServiceObject(void*); // 0x00609E50
-	virtual void UpdateService(float); // 0x007C5160
+	virtual void SetServiceObject(void* object); // 0x00609E50
+	virtual void UpdateService(float dt); // 0x007C5160
 
 	void Reset();  // 0x007C4F60
 	DriftBoostService();  // 0x007C4F80
-	float GetRequiredDriftTime(float);  // 0x007C5020
+	float GetRequiredDriftTime(float time);  // 0x007C5020
 
 	Racer* m_pRacer; // +0x14
 	int m_driftState; // +0x18

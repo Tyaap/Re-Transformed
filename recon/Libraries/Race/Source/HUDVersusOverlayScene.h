@@ -20,7 +20,7 @@ public:
 
 	HUDVersusOverlayScene() : m_pName(0), m_state(kState_WaitSetup), m_timer(0.0f) {}
 	~HUDVersusOverlayScene();  // 0x006744C0
-	void Update(float);  // 0x00674790
+	void Update(float time);  // 0x00674790
 
 	const char* m_pName; // +0x0
 	unsigned int m_index; // +0x4

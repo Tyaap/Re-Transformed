@@ -40,15 +40,15 @@ public:
 	void CreateEntities(Se_TPointerArray<SeManagedNode>& nodes);
 
 	void SetGameOver();  // 0x0079C380
-	void SetBallCameraToViewport(CameraBase*);  // 0x0079C490
+	void SetBallCameraToViewport(CameraBase* camera);  // 0x0079C490
 	void UpdateNavigationMarkers();  // 0x0079C630
 	int HasBallWon();  // 0x0079C740
-	void HUDUpdate(float, unsigned int);  // 0x0079CD90
-	void StartGame(int);  // 0x0079EDD0
+	void HUDUpdate(float dt, unsigned int);  // 0x0079CD90
+	void StartGame(int index);  // 0x0079EDD0
 	Race_GameTypeBillyHatchet();  // 0x0079F670
 	void SetBallScale();  // 0x0079FD40
-	void ResurrectRacer(unsigned int);  // 0x007A0090
-	void CaptureRacer(unsigned int);  // 0x007A0240
+	void ResurrectRacer(unsigned int index);  // 0x007A0090
+	void CaptureRacer(unsigned int index);  // 0x007A0240
 
 	Ball* m_pBall; // +0x120
 	unsigned int m_savedTiltOn; // +0x124
@@ -97,11 +97,11 @@ public:
 
 	void StartRespot();  // 0x0079C830
 	void Respot();  // 0x0079C900
-	void UpdateCamera(float);  // 0x0079CAA0
-	void SetupCamera(const SlSimdMath::SlVector4&);  // 0x0079DCA0
+	void UpdateCamera(float dt);  // 0x0079CAA0
+	void SetupCamera(const SlSimdMath::SlVector4& position);  // 0x0079DCA0
 	bool init();  // 0x0079DEA0
 	Ball();  // 0x0079DF00
-	void Move(float, float, float);  // 0x0079E050
+	void Move(float dt, float forward, float sideways);  // 0x0079E050
 
 	float m_scale; // +0x8
 	float m_size; // +0xC
@@ -153,7 +153,7 @@ public:
 
 	BallPhysics() : m_pSphere(0) {}
 
-	void SetBall(float);  // 0x0079D130
+	void SetBall(float radius);  // 0x0079D130
 	void InitBall();  // 0x0079D2C0
 
 	SlCollShapeSphere* m_pSphere; // +0x2F0

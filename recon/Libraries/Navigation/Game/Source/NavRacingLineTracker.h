@@ -26,47 +26,47 @@ public:
 	};
 
 	float GetTrackDistanceToNextJunction() const;  // 0x004E38A0
-	Siff::NavData::NavRacingLineRef* FindRacingLineRef(Siff::NavData::NavRacingLine*) const;  // 0x004E34B0
+	Siff::NavData::NavRacingLineRef* FindRacingLineRef(Siff::NavData::NavRacingLine* line) const;  // 0x004E34B0
 	Siff::NavData::NavRacingLineSeg* GetCurrentSeg() const;  // 0x004E2F90
-	Siff::NavData::NavRacingLineSeg* GetOffsetSegFromCurrent(int) const;  // 0x004E2FD0
+	Siff::NavData::NavRacingLineSeg* GetOffsetSegFromCurrent(int offset) const;  // 0x004E2FD0
 	Siff::NavData::NavRacingLineSeg* GetNextSeg() const;  // 0x004E2FB0
 	NavRacingLineTracker();  // 0x004E1860
 	~NavRacingLineTracker();  // 0x004E1A90
 	void RemoveFromToGlobalList();  // 0x004E1AB0
 	void Reset();  // 0x004E1AF0
-	int PickRandomSafeRacingLine(FindRacingLineParams&);  // 0x004E1C10
-	int GetTrackDir(SlSimdMath::SlVector4*) const;  // 0x004E2430
-	void SetFixedRacingLine(Siff::NavData::NavRacingLine*, unsigned int, unsigned int);  // 0x004E2480
-	void UpdatePositionInternal(const SlSimdMath::SlVector4&, unsigned int);  // 0x004E24C0
+	int PickRandomSafeRacingLine(FindRacingLineParams& params);  // 0x004E1C10
+	int GetTrackDir(SlSimdMath::SlVector4* direction) const;  // 0x004E2430
+	void SetFixedRacingLine(Siff::NavData::NavRacingLine* line, unsigned int segment, unsigned int limitSearch);  // 0x004E2480
+	void UpdatePositionInternal(const SlSimdMath::SlVector4& position, unsigned int force);  // 0x004E24C0
 	void RemoveTrackerFromWaypointLink();  // 0x004E2670
 	void UpdateWaypointLinkAssociation();  // 0x004E26D0
 	void RemoveTrackerFromSpatialGroup();  // 0x004E2720
 	void UpdateSpatialGroupAssociation();  // 0x004E2780
 	void UpdateRespotPostion();  // 0x004E27D0
-	void UpdatePosition(const SlSimdMath::SlVector4&, unsigned int);  // 0x004E2830
+	void UpdatePosition(const SlSimdMath::SlVector4& position, unsigned int force);  // 0x004E2830
 	float GetTrackDist() const;  // 0x004E2980
-	float GetTrackDistTo(const NavRacingLineTracker*) const;  // 0x004E29A0
-	float GetTrackDistToMetres(const NavRacingLineLocation*) const;  // 0x004E2A20
-	float GetTrackDistToMetres(const NavRacingLineTracker*) const;  // 0x004E2B00
-	float GetTrackDistTo(float) const;  // 0x004E2B20
-	SlSimdMath::SlVector4 GetSmoothPointOnRacingLine(const NavRacingLineLocation&, unsigned int, float) const;  // 0x004E2B60
-	SlSimdMath::SlVector4 GetSmoothPointOnSafeRacingLine(const NavRacingLineLocation&, unsigned int, float) const;  // 0x004E2C00
-	SlSimdMath::SlVector4 GetPointDownRacingLine(float, NavRacingLineLocation*, float*, NavRacingLineTracker*, int) const;  // 0x004E2CA0
+	float GetTrackDistTo(const NavRacingLineTracker* other) const;  // 0x004E29A0
+	float GetTrackDistToMetres(const NavRacingLineLocation* target) const;  // 0x004E2A20
+	float GetTrackDistToMetres(const NavRacingLineTracker* other) const;  // 0x004E2B00
+	float GetTrackDistTo(float target) const;  // 0x004E2B20
+	SlSimdMath::SlVector4 GetSmoothPointOnRacingLine(const NavRacingLineLocation& location, unsigned int segment, float t) const;  // 0x004E2B60
+	SlSimdMath::SlVector4 GetSmoothPointOnSafeRacingLine(const NavRacingLineLocation& location, unsigned int segment, float t) const;  // 0x004E2C00
+	SlSimdMath::SlVector4 GetPointDownRacingLine(float distance, NavRacingLineLocation* location, float* offset, NavRacingLineTracker* other, int safe) const;  // 0x004E2CA0
 	Siff::NavData::NavWaypointLink* GetCurrentWaypointLink() const;  // 0x004E3000
 	void ClearRespot();  // 0x004E3010
-	void SetRespotPosition(SlSimdMath::SlVector4&, unsigned int);  // 0x004E3020
-	int GetRespotPosition(SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, float*);  // 0x004E30C0
-	int IsOnTrack(float, float, float) const;  // 0x004E3440
+	void SetRespotPosition(SlSimdMath::SlVector4& position, unsigned int force);  // 0x004E3020
+	int GetRespotPosition(SlSimdMath::SlVector4* position, SlSimdMath::SlVector4* direction, SlSimdMath::SlVector4* up, float* width);  // 0x004E30C0
+	int IsOnTrack(float a, float b, float c) const;  // 0x004E3440
 	SlSimdMath::SlVector4 GetWorldPos() const;  // 0x004E3470
-	void AddInstancesToCluster(NavObjectCluster*, float) const;  // 0x004E34E0
-	int IsLowerPriority(const NavRacingLineTracker*) const;  // 0x004E3550
+	void AddInstancesToCluster(NavObjectCluster* cluster, float range) const;  // 0x004E34E0
+	int IsLowerPriority(const NavRacingLineTracker* other) const;  // 0x004E3550
 	float GetTrackSpeedMps() const;  // 0x004E35B0
 	float GetRacingLineOffset() const;  // 0x004E3670
-	float EstimateTimeToLanding(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float) const;  // 0x004E36A0
+	float EstimateTimeToLanding(const SlSimdMath::SlVector4& velocity, const SlSimdMath::SlVector4& gravity, float time) const;  // 0x004E36A0
 	void UpdateIgnoreFlags();  // 0x004E36D0
-	float GetDistanceOnTargetRacingLine(const Siff::NavData::NavRacingLine*) const;  // 0x004E3720
-	void SelectShortestRacingLineFromCurrentLink(unsigned int, unsigned int);  // 0x004E3730
-	int PickRandomRacingLineFromCurrentWaypoint(unsigned int, unsigned int);  // 0x004E37C0
+	float GetDistanceOnTargetRacingLine(const Siff::NavData::NavRacingLine* line) const;  // 0x004E3720
+	void SelectShortestRacingLineFromCurrentLink(unsigned int wantedFlags, unsigned int excludedFlags);  // 0x004E3730
+	int PickRandomRacingLineFromCurrentWaypoint(unsigned int wanted, unsigned int unwanted);  // 0x004E37C0
 
 	NavRacingLineLocation m_location; // +0x0
 	NavRacingLineLocation m_lastLocation; // +0x50

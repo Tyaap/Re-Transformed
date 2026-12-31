@@ -116,10 +116,14 @@ void GameState_RestartRace::OnUpdate()
 			if (game == 0)
 			{
 				const int mirrored = GameManager::m_GameConfig.m_mirrored;
-				GameManager::m_GameConfig.m_games[0] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassCProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassCProfile;
-				GameManager::m_GameConfig.m_games[1] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassBProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassBProfile;
-				GameManager::m_GameConfig.m_games[2] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassAProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassAProfile;
-				GameManager::m_GameConfig.m_games[3] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassASProfile : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassASProfile;
+				GameManager::m_GameConfig.m_games[0] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassCProfile
+					: RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassCProfile;
+				GameManager::m_GameConfig.m_games[1] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassBProfile
+					: RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassBProfile;
+				GameManager::m_GameConfig.m_games[2] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassAProfile
+					: RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassAProfile;
+				GameManager::m_GameConfig.m_games[3] = mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassASProfile
+					: RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassASProfile;
 				game = GameManager::m_GameConfig.m_games[difficulty];
 			}
 		}

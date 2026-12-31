@@ -14,8 +14,8 @@ namespace SlSimdMath { class SlVector4; }
 class SlRampf32
 {
 public:
-	void GetValue(float, float*) const;  // 0x0061DA00
-	void Init(unsigned char, unsigned int);  // 0x0064FF20
+	void GetValue(float position, float* value) const;  // 0x0061DA00
+	void Init(unsigned char keyCount, unsigned int withLookup);  // 0x0064FF20
 	void ShutDown();  // 0x00650000
 
 	float* m_pPositions; // +0x0

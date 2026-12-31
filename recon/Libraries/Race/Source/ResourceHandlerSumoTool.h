@@ -22,7 +22,7 @@ public:
 	bool LoadNextFile(bool async);  // 0x00817290
 	const char* GetSumoToolLanguageExtension();
 
-	void MarkFileAsLoaded(SlRenderContext&, void*);  // 0x00816AE0
+	void MarkFileAsLoaded(SlRenderContext& context, void* data);  // 0x00816AE0
 	void LinkSumoToolFile();  // 0x00816CA0
 	void UnlinkSumoToolFile();  // 0x00817870
 

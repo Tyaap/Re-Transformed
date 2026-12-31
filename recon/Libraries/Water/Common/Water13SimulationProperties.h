@@ -8,14 +8,14 @@ class Water13Renderable;
 class Water13SimulationProperties
 {
 public:
-	void SetRenderable(const SlResPtr<Water13Renderable>&);  // 0x00465F10
+	void SetRenderable(const SlResPtr<Water13Renderable>& renderable);  // 0x00465F10
 	Water13SimulationProperties();  // 0x00465E60
 	void UpdateRenderableFill();  // 0x00465EB0
-	void RegisterAttributes(SeAttribute*, SeMenu*);  // 0x00465F80
-	void TimeStep(float);  // 0x004665E0
-	void Fill(bool);  // 0x004666C0
-	void Empty(bool);  // 0x00466700
-	void SetMaxFillValue(float);  // 0x00466740
+	void RegisterAttributes(SeAttribute* parent, SeMenu*);  // 0x00465F80
+	void TimeStep(float dt);  // 0x004665E0
+	void Fill(bool immediately);  // 0x004666C0
+	void Empty(bool immediately);  // 0x00466700
+	void SetMaxFillValue(float value);  // 0x00466740
 
 	float m_physicsVelocityX; // +0x0
 	float m_physicsVelocityZ; // +0x4

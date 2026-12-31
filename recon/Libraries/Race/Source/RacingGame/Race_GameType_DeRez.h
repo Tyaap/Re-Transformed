@@ -9,7 +9,7 @@ class DeRezLine : public NavRacingLineTracker
 public:
 	DeRezLine();
 	void Reset();  // 0x007A1900
-	void Move(float);  // 0x007A1990
+	void Move(float dt);  // 0x007A1990
 	bool SetStartPos();  // 0x007A1C20
 
 	SlSimdMath::SlVector4 m_position; // +0x1D0
@@ -44,23 +44,23 @@ public:
 	virtual void OnNetMessage_RaceModeEvent(int, int, int, int) override; // 0x007A9BC0
 	virtual void ModeUpdate(float) override; // 0x007A2D50
 
-	SeDefinitionNode* GetEntityDefinitionForType(const char*);  // 0x007A2400
+	SeDefinitionNode* GetEntityDefinitionForType(const char* name);  // 0x007A2400
 	void InitMines();  // 0x007A2B60
-	int SetupTrackObjectsByLap(SePtr<SeInstanceNode>, unsigned int);  // 0x007A24A0
+	int SetupTrackObjectsByLap(SePtr<SeInstanceNode> folder, unsigned int lap);  // 0x007A24A0
 
-	static void SerialiseModeXmlSheet(SlXMLAttribute*, unsigned int);  // 0x007A12E0
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x007A1440
-	void CheckRacerElimination(unsigned int);  // 0x007A14C0
+	static void SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags);  // 0x007A12E0
+	static void SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags);  // 0x007A1440
+	void CheckRacerElimination(unsigned int index);  // 0x007A14C0
 	void UpdateTrackObjects();  // 0x007A1560
-	float GetderezDistance(unsigned int);  // 0x007A1720
+	float GetderezDistance(unsigned int index);  // 0x007A1720
 	void CheckObjectCollision();  // 0x007A1790
-	unsigned int AddPhantomForType(GameTypeRace_Trigger*, int, const char*);  // 0x007A1870
+	unsigned int AddPhantomForType(GameTypeRace_Trigger* triggers, int index, const char* name);  // 0x007A1870
 	Race_GameTypeDeRez();  // 0x007A1D00
-	void TriggerMine(unsigned int, SlSimdMath::SlMatrix4&);  // 0x007A1FC0
-	void UpdateDeRezLine(float);  // 0x007A2170
-	void TriggerMineWave(float);  // 0x007A21E0
-	int SetupTrackObjectsByFolder(char*);  // 0x007A2840
-	void UpdateTrackObstacles(float);  // 0x007A2950
+	void TriggerMine(unsigned int wave, SlSimdMath::SlMatrix4& matrix);  // 0x007A1FC0
+	void UpdateDeRezLine(float delta);  // 0x007A2170
+	void TriggerMineWave(float dt);  // 0x007A21E0
+	int SetupTrackObjectsByFolder(char* name);  // 0x007A2840
+	void UpdateTrackObstacles(float dt);  // 0x007A2950
 
 	DeRezLine m_line; // +0x120
 	unsigned char m_started; // +0x360

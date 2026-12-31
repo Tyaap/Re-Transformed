@@ -7,7 +7,7 @@
 #include "SlParticleContainer.h"
 #include "SlParticleAllocator.h"
 #include "SlCore/Common/SlDebug.h"
-#include "SlParticleAffector.h"
+#include "SlParticle.h"
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
@@ -268,8 +268,8 @@ void SlInstanceParticleEmitter::Update(float dt)
 		const float fraction = t - base;
 		const float smooth = 3.0f * fraction * fraction - 2.0f * pow(fraction, 3.0f);
 		const float behind = t - next;
-		const float upper = behind * g_SlParticle_NoiseTable[static_cast<unsigned int>(static_cast<int>(next)) & 0xFF];
-		const float lower = g_SlParticle_NoiseTable[static_cast<unsigned int>(static_cast<int>(base)) & 0xFF] * fraction;
+		const float upper = behind * SlNoise::m_Values[static_cast<unsigned int>(static_cast<int>(next)) & 0xFF];
+		const float lower = SlNoise::m_Values[static_cast<unsigned int>(static_cast<int>(base)) & 0xFF] * fraction;
 		const float noise = smooth * upper + lower * (1.0f - smooth);
 		const float mix = (1.0f - (1.0f - noise) * (1.0f - noise)) * 0.5f + 0.5f;
 		const float noisyRate = mix * definition->m_timingParams.m_fSpawnRateNoiseAdd + perSecond * (1.0f - mix);

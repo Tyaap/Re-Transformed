@@ -24,13 +24,13 @@ public:
 	};
 	NetSteamLobby();  // 0x0046FBB0
 	~NetSteamLobby();  // 0x0046FC70
-	void Create(SumoNet::NetMatch*);  // 0x0046FD30
-	void Join(CSteamID);  // 0x0046FDE0
+	void Create(SumoNet::NetMatch* match);  // 0x0046FD30
+	void Join(CSteamID lobby);  // 0x0046FDE0
 	void Leave();  // 0x0046FE90
-	void OnLobbyCreated(LobbyCreated_t*, bool);  // 0x0046FED0
-	void OnLobbyEntered(LobbyEnter_t*, bool);  // 0x00470130
-	void OnLobbyDataUpdate(LobbyDataUpdate_t*);  // 0x00470210
-	void OnLobbyChatUpdate(LobbyChatUpdate_t*);  // 0x00470240
+	void OnLobbyCreated(LobbyCreated_t* result, bool ioFailure);  // 0x0046FED0
+	void OnLobbyEntered(LobbyEnter_t* result, bool ioFailure);  // 0x00470130
+	void OnLobbyDataUpdate(LobbyDataUpdate_t* update);  // 0x00470210
+	void OnLobbyChatUpdate(LobbyChatUpdate_t* update);  // 0x00470240
 
 	StateType m_state; // +0x0
 	SumoNet::NetMatch* m_pMatch; // +0x4

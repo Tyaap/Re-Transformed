@@ -16,7 +16,8 @@ public:
 
 	bool VisitSimulation(Water13Simulation* simulation);  // 0x00464EC0
 
-	SimulationVisitor(const SlSimdMath::SlVector4&, const SlSimdMath::SlSimdFloat&, WaterSurfacePropertiesBase*, Water13Visitors::QuadVisitorBase*, unsigned int);  // 0x00464E10
+	SimulationVisitor(const SlSimdMath::SlVector4& point, const SlSimdMath::SlSimdFloat& depth, WaterSurfacePropertiesBase* properties,
+		Water13Visitors::QuadVisitorBase* quad, unsigned int mask);  // 0x00464E10
 
 	SlSimdMath::SlVector4 m_boundsMin; // +0x10
 	SlSimdMath::SlVector4 m_boundsMax; // +0x20

@@ -195,7 +195,7 @@ WaterShader2DefinitionNode::~WaterShader2DefinitionNode()
 // sampler states when the first node of the class is made.
 void WaterShader2DefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
-	SlResourceDatabase_RegisterData(g_WaterShader2_StaticData, g_WaterShader2_StaticDataSize, g_WaterShader2_StaticData2, g_WaterShader2_StaticData2Size, &context, 0);
+	SlResourceDatabase_RegisterData(_watershader2_material_cpu_ptr, _watershader2_material_cpu_size, _watershader2_material_gpu_ptr, _watershader2_material_gpu_size, &context, 0);
 	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<22>::Calc("watershader2.material",
 		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
@@ -250,7 +250,8 @@ void WaterShader2DefinitionNode::OnCreateStaticData(SlRenderContext& context, vo
 void WaterShader2DefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
 	sm_pMaterial = SlResPtr<SlMaterial2>();
-	SlResourceDatabase_UnregisterData(g_WaterShader2_StaticData, g_WaterShader2_StaticDataSize, g_WaterShader2_StaticData2, g_WaterShader2_StaticData2Size, &context, 0);
+	SlResourceDatabase_UnregisterData(_watershader2_material_cpu_ptr, _watershader2_material_cpu_size, _watershader2_material_gpu_ptr,
+		_watershader2_material_gpu_size, &context, 0);
 }
 
 unsigned int WaterShader2DefinitionNode::GetMetaFileSerialise() const  // 0x00459CE0

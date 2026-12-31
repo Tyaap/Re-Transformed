@@ -14,25 +14,25 @@ public:
 	};
 
 	~cButtonBar();  // 0x0073E450
-	void ShowFriendsListPrompt(bool);  // 0x0073E4D0
-	void SetFriendsPromptFlash(bool);  // 0x0073E570
+	void ShowFriendsListPrompt(bool show);  // 0x0073E4D0
+	void SetFriendsPromptFlash(bool flash);  // 0x0073E570
 	void UpdateFriendsListFlash();  // 0x0073E580
-	void SetHelpText(unsigned int, unsigned int);  // 0x0073E610
+	void SetHelpText(unsigned int text, unsigned int scene);  // 0x0073E610
 	bool HasFinished();  // 0x0073E6E0
 	void Kill();  // 0x0073E760
-	int GetReplacedButtonPosition(int, int);  // 0x0073E7A0
-	unsigned int GetReplacedButton(int, int);  // 0x0073E7C0
+	int GetReplacedButtonPosition(int slot, int index);  // 0x0073E7A0
+	unsigned int GetReplacedButton(int slot, int index);  // 0x0073E7C0
 	cButtonBar();  // 0x0073E7E0
-	void SetupTouchAreas(cTouchAreaList*, int);  // 0x0073EC10
-	void ReplaceText(unsigned char*, const unsigned char*, int, SlGamepad*, unsigned int, bool);  // 0x0073EEF0
-	void RemapTextObjButtons(unsigned int, char*, SlGamepad*, unsigned int, bool);  // 0x0073F0D0
-	void RemapTexureObjButton(unsigned int, char, SlGamepad*, unsigned int, bool);  // 0x0073F380
-	void UpdateAfterPadChange(unsigned int, unsigned int);  // 0x0073F4D0
-	void UpdatePartyMemberGfx(bool);  // 0x0073F780
+	void SetupTouchAreas(cTouchAreaList* areas, int line);  // 0x0073EC10
+	void ReplaceText(unsigned char* out, const unsigned char* text, int line, SlGamepad* gamepad, unsigned int player, bool touch);  // 0x0073EEF0
+	void RemapTextObjButtons(unsigned int object, char* letters, SlGamepad* gamepad, unsigned int player, bool touch);  // 0x0073F0D0
+	void RemapTexureObjButton(unsigned int object, char letter, SlGamepad* gamepad, unsigned int player, bool touch);  // 0x0073F380
+	void UpdateAfterPadChange(unsigned int, unsigned int buttonSet);  // 0x0073F4D0
+	void UpdatePartyMemberGfx(bool reset);  // 0x0073F780
 	void TriggerOnOld();  // 0x00740090
 	void TriggerOff();  // 0x007404F0
-	void SetText(unsigned int, unsigned int, bool, int, bool, ...);  // 0x00740590
-	void TriggerOn(bool, bool, bool, unsigned int, unsigned int, cTouchAreaList*);  // 0x00740950
+	void SetText(unsigned int scene, unsigned int helpText, bool party, int count, bool remember, ...);  // 0x00740590
+	void TriggerOn(bool refreshOnly, bool full, bool showBack, unsigned int barMask, unsigned int renderList, cTouchAreaList* areas);  // 0x00740950
 
 	bool m_remember; // +0x0
 	unsigned int m_helpText; // +0x4

@@ -30,6 +30,7 @@
 #include "SeRender/Common/SeWindow_Tasks_Create.h"
 #include "VehicleAudioTweaks.h"
 #include <new>
+#include <float.h>
 
 class SeMenu;
 class SlSceneManager;
@@ -38,9 +39,9 @@ SlSceneRef<ScreenFadeRenderTask> ScreenFadeRenderTask_Create();  // 0x0065A560
 
 namespace
 {
-	const float kMinAlpha = 1.1920929e-07f;
+	const float kMinAlpha = FLT_EPSILON;
 
-	const float kMinFadeAlpha = 1.1920929e-07f;         // FLT_EPSILON
+	const float kMinFadeAlpha = FLT_EPSILON;         // FLT_EPSILON
 
 	typedef SlSceneRef<ScreenFadeRenderTask> FadeTaskRef;
 	typedef SlSceneRef<SlSceneTask> SceneTaskRef;

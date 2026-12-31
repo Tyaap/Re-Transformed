@@ -2353,7 +2353,8 @@ void PauseMenu::Update()
 		Callback(m_selected, 0);
 		return;
 	}
-	if (type == PauseMenuOptionType_Three && (((buttons & cFrontEndManager::Button_Accept) != 0 && !compact) || (buttons & (cFrontEndManager::Button_Left | cFrontEndManager::Button_Right)) != 0))
+	if (type == PauseMenuOptionType_Three && (((buttons & cFrontEndManager::Button_Accept) != 0 && !compact) ||
+		(buttons & (cFrontEndManager::Button_Left | cFrontEndManager::Button_Right)) != 0))
 	{
 		const unsigned short count = option->m_choiceCount;
 		short value = static_cast<short>((((buttons & (cFrontEndManager::Button_Left | cFrontEndManager::Button_Accept)) != 0) ? 1 : -1) + option->m_choice);
@@ -2491,7 +2492,8 @@ void PauseHandler::SetDifficulty(unsigned int move, bool arrived)
 		{
 			sprintf_s(from, sizeof(from), "%d_TO_%d_START", selected + 1, selected + 2);
 		}
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(from), Hash(from), PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(from), Hash(from),
+			PLAYBACK_LINEAR, true);
 	}
 	else
 	{
@@ -2512,11 +2514,13 @@ void PauseHandler::SetDifficulty(unsigned int move, bool arrived)
 		sprintf_s(to, sizeof(to), "%d_TO_%d_END", first, last + 1);
 		if (arrived)
 		{
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(to), Hash(to), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(to), Hash(to),
+				PLAYBACK_LINEAR, true);
 		}
 		else
 		{
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(from), Hash(to), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(from),
+				Hash(to), PLAYBACK_LINEAR, true);
 		}
 	}
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash("DIFFICULTY_SELECT\\HILITE"), true);
@@ -2911,14 +2915,19 @@ PauseHandler::PauseHandler()
 	m_fadeTime = 0.0f;
 
 	// controller options
-	m_controllerMenu.AddOption(&PauseHandler::ChangeTiltValue, HASH_IN_GAME_CONTROLS, 0, PauseMenuOptionType_Three, HASH_OPTIONS_CONTROLLERTYPE_DESC);        // IN_GAME_CONTROLS, OPTIONS_CONTROLLERTYPE_DESC
-	m_controllerMenu.AddOption(&PauseHandler::ChangeInverseYValue, HASH_OPTIONS_INVERT_FLIGHT, 0, PauseMenuOptionType_Toggle, HASH_INVERT_Y_DESC);    // OPTIONS_INVERT_FLIGHT, INVERT_Y_DESC
+	// IN_GAME_CONTROLS, OPTIONS_CONTROLLERTYPE_DESC
+	m_controllerMenu.AddOption(&PauseHandler::ChangeTiltValue, HASH_IN_GAME_CONTROLS, 0, PauseMenuOptionType_Three, HASH_OPTIONS_CONTROLLERTYPE_DESC);
+	// OPTIONS_INVERT_FLIGHT, INVERT_Y_DESC
+	m_controllerMenu.AddOption(&PauseHandler::ChangeInverseYValue, HASH_OPTIONS_INVERT_FLIGHT, 0, PauseMenuOptionType_Toggle, HASH_INVERT_Y_DESC);
 	m_controllerMenu.AddOption(&PauseHandler::ChangeRumbleValue, HASH_RUMBLE, 0, PauseMenuOptionType_Toggle, HASH_RUMBLE_DESC);      // RUMBLE, RUMBLE_DESC
-	m_controllerMenu.AddOption(&PauseHandler::ChangeStuntInverse, HASH_OPTIONS_INVERT_STUNTS, 0, PauseMenuOptionType_Toggle, HASH_INVERT_STUNT_DESC);     // OPTIONS_INVERT_STUNTS, INVERT_STUNT_DESC
+	// OPTIONS_INVERT_STUNTS, INVERT_STUNT_DESC
+	m_controllerMenu.AddOption(&PauseHandler::ChangeStuntInverse, HASH_OPTIONS_INVERT_STUNTS, 0, PauseMenuOptionType_Toggle, HASH_INVERT_STUNT_DESC);
 	m_controllerMenu.AddOption(&PauseHandler::ChangeFlightAssist, HASH_FLIGHT_ASSIST, 0, PauseMenuOptionType_Toggle, HASH_FLIGHT_ASSIST_DESC);
-	m_controllerMenu.AddOption(&PauseHandler::ChangeConfiguration, HASH_OPTIONS_CONTROLLERTYPE, 0, PauseMenuOptionType_Three, HASH_CONFIGURATION_DESC);    // OPTIONS_CONTROLLERTYPE, CONFIGURATION_DESC
+	// OPTIONS_CONTROLLERTYPE, CONFIGURATION_DESC
+	m_controllerMenu.AddOption(&PauseHandler::ChangeConfiguration, HASH_OPTIONS_CONTROLLERTYPE, 0, PauseMenuOptionType_Three, HASH_CONFIGURATION_DESC);
 	m_controllerMenu.AddOption(&PauseHandler::ChangeButtonPosition, HASH_BUTTON_POS, 0, PauseMenuOptionType_Three, HASH_BUTTON_POS_DESC);   // BUTTON_POS, BUTTON_POS_DESC
-	m_controllerMenu.AddOption(&PauseHandler::ChangePilotAid, HASH_STEERING_ASSIST, 0, PauseMenuOptionType_Three, HASH_STEERING_ASSIST_DESC);         // STEERING_ASSIST, STEERING_ASSIST_DESC
+	// STEERING_ASSIST, STEERING_ASSIST_DESC
+	m_controllerMenu.AddOption(&PauseHandler::ChangePilotAid, HASH_STEERING_ASSIST, 0, PauseMenuOptionType_Three, HASH_STEERING_ASSIST_DESC);
 	m_tiltTexts[0] = HASH_CONTROLS_DEFAULT;        // CONTROLS_DEFAULT
 	m_tiltTexts[1] = HASH_CONTROLS_TILT;        // CONTROLS_TILT
 	m_tiltTexts[2] = HASH_CONTROLS_TOUCH;        // CONTROLS_TOUCH
@@ -2977,7 +2986,8 @@ PauseHandler::PauseHandler()
 	m_audioMenu.AddOption(&PauseHandler::ChangeMusicVolume, HASH_MUSIC, 100, PauseMenuOptionType_Slider, HASH_MUSIC_DESC);         // MUSIC, MUSIC_DESC
 	m_audioMenu.AddOption(&PauseHandler::ChangeVoiceVolume, HASH_VOICE, 100, PauseMenuOptionType_Slider, HASH_VOICE_DESC);         // VOICE, VOICE_DESC
 	m_audioMenu.AddOption(&PauseHandler::ChangeCrowdVolume, HASH_CROWD, 100, PauseMenuOptionType_Slider, HASH_CROWD_DESC);         // CROWD, CROWD_DESC
-	m_audioMenu.AddOption(&PauseHandler::ChangeMicrophoneEnabled, HASH_MICROPHONE_ENABLED, 1, PauseMenuOptionType_Toggle, HASH_MICROPHONE_ENABLED_DESC);     // MICROPHONE_ENABLED(_DESC)
+	// MICROPHONE_ENABLED(_DESC)
+	m_audioMenu.AddOption(&PauseHandler::ChangeMicrophoneEnabled, HASH_MICROPHONE_ENABLED, 1, PauseMenuOptionType_Toggle, HASH_MICROPHONE_ENABLED_DESC);
 	m_audioMenu.AddOption(&PauseHandler::ChangeMicrophoneVolume, HASH_MICROPHONE_VOLUME, 100, PauseMenuOptionType_Slider, HASH_MICROPHONE_VOLUME_DESC);    // MICROPHONE_VOLUME(_DESC)
 	m_audioMenu.AddOption(&PauseHandler::ChangePushToTalk, HASH_PUSH_TO_TALK, 1, PauseMenuOptionType_Toggle, HASH_PUSH_TO_TALK);            // PUSH_TO_TALK
 	m_audioMenu.m_initCallback = &PauseHandler::OnAudioOptionInit;

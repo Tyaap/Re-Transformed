@@ -14,7 +14,7 @@ public:
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x007B0350
 
 	NetMessage_GenericCollidable(RaceNetMessageFactory::EMessageType messageType);  // 0x007B02F0
-	void SetObject(NetCollidable::NetCollidableObject*);
+	void SetObject(NetCollidable::NetCollidableObject* object);
 	NetCollidable::NetCollidableObject* GetObject();
 
 	NetCollidable::NetCollidableObject* m_pCollidable; // +0x8

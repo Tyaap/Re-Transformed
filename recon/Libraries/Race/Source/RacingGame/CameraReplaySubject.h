@@ -9,9 +9,10 @@ public:
 	virtual void Update(float) override; // 0x008D2180
 	virtual void Reset() override; // 0x0075B850
 
-	void SetParameters(bool, bool, bool, float, float, float, float, float, float, float, float, float, float, float);
+	void SetParameters(bool zoomEnabled, bool roll, bool panButtonEnabled, float deadZone, float minZoom, float maxZoom, float backSpeed, float pitchMin,
+		float pitchMax, float turnSpeed, float offsetMin, float offsetMax, float moveSpeed, float rollSpeed);
 
-	CameraReplaySubject(Racer*);  // 0x008D2100
+	CameraReplaySubject(Racer* racer);  // 0x008D2100
 
 	Racer* m_pRacer; // +0x130
 	bool m_zoomEnabled; // +0x134

@@ -88,7 +88,8 @@ extern "C"
 		if (field->m_perRecord != 0 && record < utf->m_recordCount)
 		{
 			const unsigned char* const data = utf->m_rows + utf->m_rowSize * record + field->m_rowOffset;
-			return static_cast<unsigned __int64>(static_cast<unsigned int>(data[0] << 24 | data[1] << 16 | data[2] << 8 | data[3])) << 32 | static_cast<unsigned int>(data[4] << 24 | data[5] << 16 | data[6] << 8 | data[7]);
+			return static_cast<unsigned __int64>(static_cast<unsigned int>(data[0] << 24 | data[1] << 16 | data[2] << 8 | data[3])) << 32 |
+				static_cast<unsigned int>(data[4] << 24 | data[5] << 16 | data[6] << 8 | data[7]);
 		}
 		if (field->m_hasConstant != 0)
 		{
@@ -134,7 +135,8 @@ extern "C"
 			value->m_u32 = static_cast<unsigned int>(data[0] << 24 | data[1] << 16 | data[2] << 8 | data[3]);
 			break;
 		case 9:
-			value->m_u64 = static_cast<unsigned __int64>(static_cast<unsigned int>(data[0] << 24 | data[1] << 16 | data[2] << 8 | data[3])) << 32 | static_cast<unsigned int>(data[4] << 24 | data[5] << 16 | data[6] << 8 | data[7]);
+			value->m_u64 = static_cast<unsigned __int64>(static_cast<unsigned int>(data[0] << 24 | data[1] << 16 | data[2] << 8 | data[3])) << 32 |
+				static_cast<unsigned int>(data[4] << 24 | data[5] << 16 | data[6] << 8 | data[7]);
 			break;
 		case 10:
 		{

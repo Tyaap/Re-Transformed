@@ -19,17 +19,17 @@ public:
 	SeManagerBase* GetManager() const;  // 0x004F8E20
 	int GetManagerListVisible();  // 0x004F8E40
 	unsigned int GetMetaFileSerialise() const;  // 0x004F8E50
-	void SetMetaFileSerialise(unsigned int);  // 0x004F8E60
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x004F8E60
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA3C70
 	int OnCreatedObjectFromFile();  // 0x004F63B0
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x004F6BE0
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x004F6BE0
 	int OnCreate();  // 0x004F8D20
 	SeAudio_Wwise_Environment_DefinitionNode();  // 0x004F94A0
 	~SeAudio_Wwise_Environment_DefinitionNode();  // 0x004F9530
 	void SetVolumeRTCPFromEnvironmentName();  // 0x004F95C0
 	int OnPostLoadResolve();  // 0x004F9D90
-	SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int);  // 0x004F9E20
+	SePtr<SeInstanceNode> Instance(const char* name, SeInstanceNode* parent, unsigned int flags);  // 0x004F9E20
 	void OnTrigger();  // 0x004F9F50
 
 	unsigned int m_environmentId; // +0xD0
@@ -72,10 +72,10 @@ public:
 	float GetScaledRadius();  // 0x004F8F60
 	float GetScaledHeight();  // 0x004F9000
 	float GetScaledLength();  // 0x004F90A0
-	float GetEffectValue(const SlSimdMath::SlMatrix4&);  // 0x004F9710
-	void RemovePatron(SeInstanceTransformNode*);  // 0x004FA020
+	float GetEffectValue(const SlSimdMath::SlMatrix4& matrix);  // 0x004F9710
+	void RemovePatron(SeInstanceTransformNode* node);  // 0x004FA020
 	void UpdateListeners();  // 0x004FA080
-	void AddPatron(SeInstanceTransformNode*);  // 0x004FA390
+	void AddPatron(SeInstanceTransformNode* node);  // 0x004FA390
 	void UpdatePatrons();  // 0x004FA990
 	void StopProcessing();  // 0x004FAA30
 
@@ -96,11 +96,11 @@ class SeInstanceTransformNode;
 class SeAudio_Wwise_Environment_Object
 {
 public:
-	void SetObject(SeInstanceTransformNode*);  // 0x004F8D40
+	void SetObject(SeInstanceTransformNode* node);  // 0x004F8D40
 	void Reset();  // 0x004F9E10
 	SeAudio_Wwise_Environment_Object();  // 0x004FA240
 	~SeAudio_Wwise_Environment_Object();  // 0x004FA2B0
-	void SetEnvironmentValue(unsigned int, float);  // 0x004FA4B0
+	void SetEnvironmentValue(unsigned int environment, float value);  // 0x004FA4B0
 	void SendValuesToWise();  // 0x004FA680
 
 	SeAudio_WwiseEnvironmentValues m_values; // +0x0

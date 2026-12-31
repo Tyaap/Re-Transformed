@@ -35,11 +35,11 @@ public:
 	void OnWorldUpdate(float);  // 0x007E1800
 	void Update(float);  // 0x007E1840
 	WeaponObject_Shield();  // 0x007E22D0
-	void Init_Shield(WeaponLaunchProperties*);  // 0x007E23B0
-	int Hit(const SlSimdMath::SlVector4&, unsigned int);  // 0x007E2570
+	void Init_Shield(WeaponLaunchProperties* launch);  // 0x007E23B0
+	int Hit(const SlSimdMath::SlVector4& at, unsigned int absorbed);  // 0x007E2570
 	void AddParticleFX();  // 0x007E2940
-	int ExtendTime(unsigned int);  // 0x007E2B10
-	void AddEffects(int);  // 0x007E2BE0
+	int ExtendTime(unsigned int type);  // 0x007E2B10
+	void AddEffects(int type);  // 0x007E2BE0
 
 	WeaponObject* m_pWeapon; // +0x10
 	const WeaponSetup_Shield* m_pSetup; // +0x14

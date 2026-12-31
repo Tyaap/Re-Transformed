@@ -344,7 +344,7 @@ static float SurfaceWaveHeight(unsigned int surfaceFlags, float* phase, float tr
 		}
 	}
 	const float frequency = wavelength > 0.0f ? 1.0f / (wavelength + wavelength) : 0.0f;
-	float limit = waveSpeed > 0.0f ? wavelength / waveSpeed : 3.4028235e37f;
+	float limit = waveSpeed > 0.0f ? wavelength / waveSpeed : SL_F32_MAX;
 	if (travel < limit)
 	{
 		limit = travel;
@@ -3462,9 +3462,12 @@ int Racer::GetHandlingStat() const
 	const StateID state = current == 0 ? StateID_None : current->m_id;
 	switch (state)
 	{
-	case StateID_BehaviourAICarBase: case StateID_BehaviourAICarTrack: case StateID_BehaviourAICarTrackLowLod: case StateID_BehaviourAICarArena: case StateID_BehaviourAIBoatBase: case StateID_BehaviourAIBoatTrackLowLod: case StateID_BehaviourAIBoatTrack:
-	case StateID_BehaviourAIBoatArena: case StateID_BehaviourAIPlaneBase: case StateID_BehaviourAIPlaneTrackLowLod: case StateID_BehaviourAIPlaneTrack: case StateID_BehaviourAIPlaneArena: case StateID_BehaviourAIPlanePanza: case StateID_BehaviourAIPlaneNights:
-	case StateID_BehaviourAIVersusCar: case StateID_BehaviourAIVersusCarStart: case StateID_BehaviourAIVersusBoat: case StateID_BehaviourAIVersusBoatStart: case StateID_BehaviourAIVersusPlane: case StateID_BehaviourAIVersusPlaneStart: case StateID_BehaviourRollingStart:
+	case StateID_BehaviourAICarBase: case StateID_BehaviourAICarTrack: case StateID_BehaviourAICarTrackLowLod: case StateID_BehaviourAICarArena:
+	case StateID_BehaviourAIBoatBase: case StateID_BehaviourAIBoatTrackLowLod: case StateID_BehaviourAIBoatTrack:
+	case StateID_BehaviourAIBoatArena: case StateID_BehaviourAIPlaneBase: case StateID_BehaviourAIPlaneTrackLowLod: case StateID_BehaviourAIPlaneTrack:
+	case StateID_BehaviourAIPlaneArena: case StateID_BehaviourAIPlanePanza: case StateID_BehaviourAIPlaneNights:
+	case StateID_BehaviourAIVersusCar: case StateID_BehaviourAIVersusCarStart: case StateID_BehaviourAIVersusBoat: case StateID_BehaviourAIVersusBoatStart:
+	case StateID_BehaviourAIVersusPlane: case StateID_BehaviourAIVersusPlaneStart: case StateID_BehaviourRollingStart:
 	case StateID_BehaviourRollingStartBoat: case StateID_BehaviourRollingStartPlane:
 		return 5;
 	default:
@@ -3695,9 +3698,12 @@ inline int Racer::IsAIState() const
 	const StateBase* const state = m_stateMachine.m_pCurrent;
 	switch (state == 0 ? StateID_None : state->m_id)
 	{
-	case StateID_BehaviourAICarBase: case StateID_BehaviourAICarTrack: case StateID_BehaviourAICarTrackLowLod: case StateID_BehaviourAICarArena: case StateID_BehaviourAIBoatBase: case StateID_BehaviourAIBoatTrackLowLod: case StateID_BehaviourAIBoatTrack:
-	case StateID_BehaviourAIBoatArena: case StateID_BehaviourAIPlaneBase: case StateID_BehaviourAIPlaneTrackLowLod: case StateID_BehaviourAIPlaneTrack: case StateID_BehaviourAIPlaneArena: case StateID_BehaviourAIPlanePanza: case StateID_BehaviourAIPlaneNights:
-	case StateID_BehaviourAIVersusCar: case StateID_BehaviourAIVersusCarStart: case StateID_BehaviourAIVersusBoat: case StateID_BehaviourAIVersusBoatStart: case StateID_BehaviourAIVersusPlane: case StateID_BehaviourAIVersusPlaneStart: case StateID_BehaviourRollingStart:
+	case StateID_BehaviourAICarBase: case StateID_BehaviourAICarTrack: case StateID_BehaviourAICarTrackLowLod: case StateID_BehaviourAICarArena:
+	case StateID_BehaviourAIBoatBase: case StateID_BehaviourAIBoatTrackLowLod: case StateID_BehaviourAIBoatTrack:
+	case StateID_BehaviourAIBoatArena: case StateID_BehaviourAIPlaneBase: case StateID_BehaviourAIPlaneTrackLowLod: case StateID_BehaviourAIPlaneTrack:
+	case StateID_BehaviourAIPlaneArena: case StateID_BehaviourAIPlanePanza: case StateID_BehaviourAIPlaneNights:
+	case StateID_BehaviourAIVersusCar: case StateID_BehaviourAIVersusCarStart: case StateID_BehaviourAIVersusBoat: case StateID_BehaviourAIVersusBoatStart:
+	case StateID_BehaviourAIVersusPlane: case StateID_BehaviourAIVersusPlaneStart: case StateID_BehaviourRollingStart:
 	case StateID_BehaviourRollingStartBoat: case StateID_BehaviourRollingStartPlane:
 		return 1;
 	default:
@@ -3741,7 +3747,8 @@ void Racer::UpdateCarSetupNoRollingRoad(unsigned int apply)
 		setup->m_arcadeDrift.m_stickRate.m_turnRateAccelNoSteer = base.m_arcadeDrift.m_stickRate.m_turnRateAccelNoSteer * curve[6];
 		setup->m_arcadeDrift.m_stickRate.m_turnRateAccelCounterSteer = base.m_arcadeDrift.m_stickRate.m_turnRateAccelCounterSteer * curve[6];
 		setup->m_arcadeDrift.m_stickRate.m_turnRateOverRateAccel = curve[6] * base.m_arcadeDrift.m_stickRate.m_turnRateOverRateAccel;
-		setup->m_arcadeDrift.m_turnRateDefaultPower = SlArcadeDriftBase::GetPowerToKeepDefaultTheSame(base.m_arcadeDrift.m_turnRateDefaultMin, base.m_arcadeDrift.m_turnRateDefaultMax,
+		setup->m_arcadeDrift.m_turnRateDefaultPower = SlArcadeDriftBase::GetPowerToKeepDefaultTheSame(base.m_arcadeDrift.m_turnRateDefaultMin,
+			base.m_arcadeDrift.m_turnRateDefaultMax,
 			base.m_arcadeDrift.m_turnRateDefaultPower, setup->m_arcadeDrift.m_turnRateDefaultMax);
 	}
 	if (apply != 0)
@@ -5116,7 +5123,7 @@ void Racer::InitialiseRacerServices(bool replay)
 	m_respotGiven = 0;
 	m_lineTracker.ClearRespot();
 	m_targetDistance = 100.0f;
-	m_hitTimer1 = 3.4028235e37f;
+	m_hitTimer1 = SL_F32_MAX;
 	if (m_teleportSettings.m_state != Racer::DelayedTeleportSettings::kState_None)
 	{
 		RaceHandler::m_pWorld->m_pEffectsManager->SetScreenPortalValue(m_teleportSettings.m_pRacer, 0);
@@ -5131,31 +5138,32 @@ void Racer::InitialiseRacerServices(bool replay)
 	m_respotStateMachine.Flush();
 	m_lineTracker.m_lookAhead = 20;
 	m_lineTracker.m_targetWaypoint = 0xFFFFFFF6;
-	m_lineTracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 0.8f, -20.0f, 300.0f, NavObjectInfo::kFlag_HasVelocity | NavObjectInfo::kKind_SameLine | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 100.0f);
+	m_lineTracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 0.8f, -20.0f, 300.0f, NavObjectInfo::kFlag_HasVelocity | NavObjectInfo::kKind_SameLine |
+		NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 100.0f);
 
 	if (!replay)
 	{
 		if (!(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 		{
-			m_services.CreateService("INVENTORY", this, 0x140);
-			m_services.CreateService("EFFECT_SPINOUT", this, 8);
-			m_services.CreateService("EFFECT_STUN", this, 8);
-			m_services.CreateService("EFFECT_EXPLOSION", this, 8);
-			m_services.CreateService("EFFECT_HOMINGMISSILE", this, 8);
-			m_services.CreateService("EFFECT_ICECANNON", this, 0xC);
-			m_services.CreateService("EFFECT_1STPLACEATTACK", this, 8);
-			m_services.CreateService("EFFECT_BLAST", this, 8);
-			m_services.CreateService("EFFECT_FLIPPY", this, 8);
-			m_services.CreateService("EFFECT_SQUASH", this, 8);
-			m_services.CreateService("EFFECT_SLOWDOWNSHUNT", this, 8);
-			m_services.CreateService("EFFECT_UFO", this, 8);
-			m_services.CreateService("RACEREFFECTS", this, 0x10C);
+			m_services.CreateService("INVENTORY", this, service_item::kCallback_Message | service_item::kCallback_Activate);
+			m_services.CreateService("EFFECT_SPINOUT", this, service_item::kCallback_Update);
+			m_services.CreateService("EFFECT_STUN", this, service_item::kCallback_Update);
+			m_services.CreateService("EFFECT_EXPLOSION", this, service_item::kCallback_Update);
+			m_services.CreateService("EFFECT_HOMINGMISSILE", this, service_item::kCallback_Update);
+			m_services.CreateService("EFFECT_ICECANNON", this, service_item::kCallback_PostIntegrate | service_item::kCallback_Update);
+			m_services.CreateService("EFFECT_1STPLACEATTACK", this, service_item::kCallback_Update);
+			m_services.CreateService("EFFECT_BLAST", this, service_item::kCallback_Update);
+			m_services.CreateService("EFFECT_FLIPPY", this, service_item::kCallback_Update);
+			m_services.CreateService("EFFECT_SQUASH", this, service_item::kCallback_Update);
+			m_services.CreateService("EFFECT_SLOWDOWNSHUNT", this, service_item::kCallback_Update);
+			m_services.CreateService("EFFECT_UFO", this, service_item::kCallback_Update);
+			m_services.CreateService("RACEREFFECTS", this, service_item::kCallback_PostIntegrate | service_item::kCallback_Update | service_item::kCallback_Activate);
 		}
-		m_services.CreateService("MOTIONFX_RUMBLE", this, 0x140);
-		m_services.CreateService("RACERAUDIO", this, 0x108);
-		m_services.CreateService("TRANSFORMBUTTON", this, 0x188);
-		m_services.CreateService("RACERSTUNT", this, 0x108);
-		m_services.CreateService("RACERNAVMARKER", this, 0x10C);
+		m_services.CreateService("MOTIONFX_RUMBLE", this, service_item::kCallback_Message | service_item::kCallback_Activate);
+		m_services.CreateService("RACERAUDIO", this, service_item::kCallback_Update | service_item::kCallback_Activate);
+		m_services.CreateService("TRANSFORMBUTTON", this, service_item::kCallback_Update | service_item::kCallback_Render | service_item::kCallback_Activate);
+		m_services.CreateService("RACERSTUNT", this, service_item::kCallback_Update | service_item::kCallback_Activate);
+		m_services.CreateService("RACERNAVMARKER", this, service_item::kCallback_PostIntegrate | service_item::kCallback_Update | service_item::kCallback_Activate);
 		bool lives = false;
 		unsigned int livesSize = 264;
 		bool arena = false;
@@ -5164,7 +5172,7 @@ void Racer::InitialiseRacerServices(bool replay)
 			arena = true;
 			if (RaceHandler::m_pCurrentGame->m_mode == HASH_Tilt)
 			{
-				m_services.CreateService("RACERCARRIEDOBJECT", this, 0x108);
+				m_services.CreateService("RACERCARRIEDOBJECT", this, service_item::kCallback_Update | service_item::kCallback_Activate);
 			}
 			const unsigned int mode = RaceHandler::m_pCurrentGame->m_mode;
 			if (mode == HASH_BattleArena || mode == HASH_RingRace || mode == HASH_JetSetTag)
@@ -5184,43 +5192,43 @@ void Racer::InitialiseRacerServices(bool replay)
 		}
 		if (arena)
 		{
-			m_services.CreateService("RACERCOLLISIONSPHERE", this, 0x108);
-			m_services.CreateService("RACERGHOST", this, 0x108);
+			m_services.CreateService("RACERCOLLISIONSPHERE", this, service_item::kCallback_Update | service_item::kCallback_Activate);
+			m_services.CreateService("RACERGHOST", this, service_item::kCallback_Update | service_item::kCallback_Activate);
 		}
 		if (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLap ||
 			RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT)
 		{
-			m_services.CreateService("SPECTRESERVICE", this, 0x10C);
+			m_services.CreateService("SPECTRESERVICE", this, service_item::kCallback_PostIntegrate | service_item::kCallback_Update | service_item::kCallback_Activate);
 		}
 		const bool allStars = (RaceHandler::m_pCurrentGame->m_flags & HUD::HUDElementFlag_StarBar) != 0;
 		if (!(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 		{
-			m_services.CreateService("RACER_REACTIONS", this, 0x108);
+			m_services.CreateService("RACER_REACTIONS", this, service_item::kCallback_Update | service_item::kCallback_Activate);
 			if (GameManager::ms_pSE_RTTI_SINGLETON->m_transformsLocked == 0)
 			{
-				m_services.CreateService("RACERHANDOFGOD", this, 0x108);
+				m_services.CreateService("RACERHANDOFGOD", this, service_item::kCallback_Update | service_item::kCallback_Activate);
 			}
 			if (allStars)
 			{
-				m_services.CreateService("ALLSTARPOWER", this, 0x108);
+				m_services.CreateService("ALLSTARPOWER", this, service_item::kCallback_Update | service_item::kCallback_Activate);
 			}
-			m_services.CreateService("SCORINGMOVESERVICE", this, 0x148);
-			m_services.CreateService("BOOSTSERVICE", this, 0x108);
-			m_services.CreateService("DRIFTBOOSTSERVICE", this, 0x108);
-			m_services.CreateService("WEAPONPODMAGNET", this, 0x104);
-			m_services.CreateService("ALLSTARCOINMAGNET", this, 0x104);
-			m_services.CreateService("RACERSLOWDOWNSERVICE", this, 0x108);
-			m_services.CreateService("VEHICLESCALINGSERVICE", this, 0x108);
+			m_services.CreateService("SCORINGMOVESERVICE", this, service_item::kCallback_Update | service_item::kCallback_Message | service_item::kCallback_Activate);
+			m_services.CreateService("BOOSTSERVICE", this, service_item::kCallback_Update | service_item::kCallback_Activate);
+			m_services.CreateService("DRIFTBOOSTSERVICE", this, service_item::kCallback_Update | service_item::kCallback_Activate);
+			m_services.CreateService("WEAPONPODMAGNET", this, service_item::kCallback_PostIntegrate | service_item::kCallback_Activate);
+			m_services.CreateService("ALLSTARCOINMAGNET", this, service_item::kCallback_PostIntegrate | service_item::kCallback_Activate);
+			m_services.CreateService("RACERSLOWDOWNSERVICE", this, service_item::kCallback_Update | service_item::kCallback_Activate);
+			m_services.CreateService("VEHICLESCALINGSERVICE", this, service_item::kCallback_Update | service_item::kCallback_Activate);
 			const int control = m_control;
 			if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
 			{
-				m_services.CreateService("RACERMARKERSERVICE", this, 0x108);
-				m_services.CreateService("WARNINGINDICATOR", this, 0x108);
+				m_services.CreateService("RACERMARKERSERVICE", this, service_item::kCallback_Update | service_item::kCallback_Activate);
+				m_services.CreateService("WARNINGINDICATOR", this, service_item::kCallback_Update | service_item::kCallback_Activate);
 				if (!Network_IsNetworkGame() && m_pUser != 0 && m_pUser->m_novicePilot != 0)
 				{
-					m_services.CreateService("NOVICEPILOTDETECTOR", this, 0x108);
+					m_services.CreateService("NOVICEPILOTDETECTOR", this, service_item::kCallback_Update | service_item::kCallback_Activate);
 				}
-				m_services.CreateService("RACERMODS", this, 0x108);
+				m_services.CreateService("RACERMODS", this, service_item::kCallback_Update | service_item::kCallback_Activate);
 			}
 		}
 	}
@@ -5830,7 +5838,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_hitTimer0 = 0.0f;
 	m_respotGiven = 0;
 	m_burnAttacker = -1;
-	m_hitTimer1 = 3.4028235e37f;
+	m_hitTimer1 = SL_F32_MAX;
 	m_burnTime = 0.0f;
 	m_pNode = SeCreateNode<SeInstanceTransformNode>();
 	m_pShadowNode = SeCreateNode<SeInstanceTransformNode>();
@@ -5868,8 +5876,8 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_statusController.ClearAllStatus();
 	m_mask |= MessageReceiver::kGroup_Racers;
 
-	m_services.CreateService("RACERTRANSFORMSERVICE", this, 0x108);
-	m_services.CreateService("RACERANIMATION", this, 0x120);
+	m_services.CreateService("RACERTRANSFORMSERVICE", this, service_item::kCallback_Update | service_item::kCallback_Activate);
+	m_services.CreateService("RACERANIMATION", this, service_item::kCallback_SynchronisedUpdate | service_item::kCallback_Activate);
 	RacerAnimation* const animation = static_cast<RacerAnimation*>(m_services.GetService(ServiceHash_RACERANIMATION));
 	if (animation != 0)
 	{
@@ -5916,7 +5924,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->RemoveBody(m_models[eVehicleType_Car].m_pBody);
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world
 		.Add(&m_collisionRay);
-	m_services.CreateService(Network_IsNetworkGame() ? "RACERNETWORK" : "RACENETREPLAY", this, 0x104);
+	m_services.CreateService(Network_IsNetworkGame() ? "RACERNETWORK" : "RACENETREPLAY", this, service_item::kCallback_PostIntegrate | service_item::kCallback_Activate);
 	memset(&m_accelHistory, 0, sizeof(m_accelHistory));
 	m_lowLod = 0;
 	m_keepLives = 0;
@@ -6120,7 +6128,7 @@ void Racer::Update(float dt)
 		}
 	}
 	m_models[static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current].UpdateShadow();
-	if (m_hitTimer1 != 3.4028235e37f)
+	if (m_hitTimer1 != SL_F32_MAX)
 	{
 		m_hitTimer1 = dt + m_hitTimer1;
 	}

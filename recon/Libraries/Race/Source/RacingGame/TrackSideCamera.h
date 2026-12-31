@@ -8,12 +8,12 @@ class TrackSideCamera : public SlCameraTrackSide
 {
 public:
 	virtual ~TrackSideCamera(); // 0x00766710
-	virtual int OnFindNewPosition(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float); // 0x00766790
+	virtual int OnFindNewPosition(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& up, float); // 0x00766790
 	virtual int OnGetIsCameraValid(); // 0x007665A0
-	virtual int OnDistanceToFar(float); // 0x00766380
+	virtual int OnDistanceToFar(float distance); // 0x00766380
 	virtual float OnGetShakeIntensity(); // 0x007663B0
 
-	void SetParameters(float, float, float, float);  // 0x00766630
+	void SetParameters(float randomRangeMax, float randomRangeMin, float invalidDistance, float tooFarDistance);  // 0x00766630
 	TrackSideCamera();  // 0x007666A0
 
 	TrackSideCameraCollisionListener m_listener; // +0x280

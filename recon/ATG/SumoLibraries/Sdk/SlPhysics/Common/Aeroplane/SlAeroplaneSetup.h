@@ -9,7 +9,7 @@ class SlAeroplaneGeneralSetup
 {
 public:
 	SlAeroplaneGeneralSetup();  // 0x004B8A50
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004B8AF0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004B8AF0
 
 	SlSimdMath::SlVector4 m_centerOfMass; // +0x0
 	SlSimdMath::SlVector4 m_inertia; // +0x10
@@ -36,7 +36,7 @@ class SlAeroplaneMainSetup
 {
 public:
 	SlAeroplaneMainSetup();  // 0x004B8480
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004B8620
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004B8620
 
 	float m_pitchRate; // +0x0
 	float m_rollRate; // +0x4
@@ -67,7 +67,7 @@ class SlAeroplaneControlSetup
 {
 public:
 	SlAeroplaneControlSetup();  // 0x004B7F90
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004B8000
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004B8000
 
 	float m_rudderSpeed; // +0x0
 	float m_rudderRestoreSpeed; // +0x4
@@ -89,7 +89,7 @@ class SlAeroplaneDriftSetup
 {
 public:
 	SlAeroplaneDriftSetup();  // 0x004B8D70
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004B8E40
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004B8E40
 
 	unsigned int m_allow; // +0x0
 	float m_enterTime; // +0x4
@@ -118,7 +118,7 @@ class SlAeroplaneSetup
 public:
 	typedef void (*GetWaterPropertiesBatchFn)(const SlSimdMath::SlVector4*, const SlSimdMath::SlSimdFloat*, WaterSurfaceProperties**, unsigned int);
 	SlAeroplaneSetup();  // 0x004B7F00
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004B7F40
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004B7F40
 
 	SlAeroplaneGeneralSetup m_general; // +0x0
 	SlAeroplaneMainSetup m_main; // +0xA0

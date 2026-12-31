@@ -13,14 +13,14 @@ public:
 	SeManagerBase* GetManager() const;  // 0x00578F50
 	int GetManagerListVisible();  // 0x00578F70
 	unsigned int GetMetaFileSerialise() const;  // 0x00578F80
-	void SetMetaFileSerialise(unsigned int);  // 0x00578F90
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x00578F90
 	int Register(SeNodeBase* node, unsigned int flags);  // 0x00578B40
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA18D0
 	int OnScheduledForDeletion();  // 0x00578C70
 	SeWorkspace();  // 0x00578EF0
 	~SeWorkspace();  // 0x00578FA0
-	int UnRegister(SeNodeBase*, unsigned int);  // 0x00579100
+	int UnRegister(SeNodeBase* node, unsigned int);  // 0x00579100
 	int OnCreatedObjectFromFile();  // 0x00579180
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x005791B0
 

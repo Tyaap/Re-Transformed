@@ -40,10 +40,10 @@ public:
 		return static_cast<SlInputDevice*>((*SlInput::m_Gamepad)[index]);
 	}
 	static unsigned int GetNumInputDevices();  // 0x00415340
-	static void SetEventHandler(SlInputEventHandler*);  // 0x0060F3C0
+	static void SetEventHandler(SlInputEventHandler* handler);  // 0x0060F3C0
 	static void SendEvent(const SlInputDevice& device, SlInputEvent::SlEventType event, const SlStringT<char>& text);  // 0x0060F3D0
 	static void RefreshPower();  // 0x0060F440
-	static void SetFocusChannel(unsigned int);  // 0x0060F470
+	static void SetFocusChannel(unsigned int channel);  // 0x0060F470
 	static void Init();  // 0x0060F4B0
 	static void Shutdown();  // 0x0060F5E0
 	static SlInputDeviceVector* m_Gamepad;  // 0x00BC5E64

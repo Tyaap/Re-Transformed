@@ -50,12 +50,12 @@ public:
 	int GetIndexForCar(const char* name);
 
 	void UpdateMenu_TestSaveLoad();  // 0x0065B8A0
-	void OnRaceMode_Unselect(unsigned int);  // 0x0065BA20
-	void OnRaceMode_Select(unsigned int);  // 0x0065BBA0
-	void GetGameTypeName(unsigned int, char*);  // 0x0065BE40
-	void ForceArenaTrack(char*);  // 0x0065BEE0
-	void OnWTEventSelect(int);  // 0x0065C0F0
-	int HandleCursorMovement(int&, int, int, bool, bool, unsigned int);  // 0x0065C6D0
+	void OnRaceMode_Unselect(unsigned int mode);  // 0x0065BA20
+	void OnRaceMode_Select(unsigned int mode);  // 0x0065BBA0
+	void GetGameTypeName(unsigned int type, char* name);  // 0x0065BE40
+	void ForceArenaTrack(char* gameType);  // 0x0065BEE0
+	void OnWTEventSelect(int event);  // 0x0065C0F0
+	int HandleCursorMovement(int& cursor, int min, int count, bool wrap, bool held, unsigned int pad);  // 0x0065C6D0
 	void UpdateMenu_SelectSpecificPlayer();  // 0x0065CEA0
 	void UpdateMenu_SelectTrack();  // 0x0065CF90
 	void UpdateMenu_SelectGameProfile();  // 0x0065D010
@@ -64,7 +64,7 @@ public:
 	void UpdateMenu_StartGameCountdown();  // 0x0065D3B0
 	void UpdateMenu_NetGame();  // 0x0065D9D0
 	void UpdateMenu_Boards();  // 0x0065E230
-	void GetNetworkTypeName(unsigned int, char*, char*);  // 0x0065E810
+	void GetNetworkTypeName(unsigned int type, char* name, char* display);  // 0x0065E810
 	void LoadConfiguredDemo();  // 0x0065EDD0
 	RaceApp_FrontEndManager();  // 0x0065F490
 	void PopulateCarList();  // 0x0065F6E0

@@ -18,7 +18,7 @@ public:
 
 	static unsigned int m_uiSelectedPos;  // 0x00BB3C50
 
-	void HandleMovement(unsigned int);  // 0x008CEEA0
+	void HandleMovement(unsigned int direction);  // 0x008CEEA0
 	void OverrideStickers();  // 0x008CF010
 	cLicenceStickerAssign();  // 0x008CF700
 

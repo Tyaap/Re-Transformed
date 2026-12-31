@@ -23,7 +23,7 @@ public:
 	void DoCopy(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0062CE70
 	void Init(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0062D890
 	int Id() const;  // 0x0062D300
-	int Is(unsigned int);  // 0x0062D330
+	int Is(unsigned int id);  // 0x0062D330
 	static bool ms_bEnabled;  // 0x00BC6A00
 	static bool ms_bFullResolution;  // 0x00BC6A01
 	static bool ms_bTrackPosition;  // 0x00BC6A02
@@ -37,11 +37,12 @@ public:
 	float GaussianDistribution(float x, float y, float rho);
 	void SetupViewport(const SlResPtr<SlTexture>&, SlViewport&);
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
-	void GetSampleOffsetsGaussBlur5x5(unsigned int, unsigned int, float*, float*, float);  // 0x0062B170
-	static void SetDOFParams(bool, float, float, float, float, float, float, float, float, float, bool, bool, const SlSimdMath::SlVector4&);  // 0x0062B3F0
-	void SetShaderConstants(SlRenderContext&);  // 0x0062B4D0
-	void DoApplyDepthOfField(SlRenderContext&);  // 0x0062CAC0
-	void Process(SlRenderContext&, SlSceneManager*);  // 0x0062D190
+	void GetSampleOffsetsGaussBlur5x5(unsigned int width, unsigned int height, float* offsets, float* weights, float multiplier);  // 0x0062B170
+	static void SetDOFParams(bool enabled, float nearStart, float nearEnd, float farStart, float farEnd, float nearStrength, float farStrength, float lerpA,
+		float lerpB, float lerpC, bool fullResolution, bool trackPosition, const SlSimdMath::SlVector4& position);  // 0x0062B3F0
+	void SetShaderConstants(SlRenderContext& context);  // 0x0062B4D0
+	void DoApplyDepthOfField(SlRenderContext& context);  // 0x0062CAC0
+	void Process(SlRenderContext& context, SlSceneManager*);  // 0x0062D190
 	SlSceneDOFTask();  // 0x0062D240
 	void OnRefCount0();  // 0x0062D5A0
 

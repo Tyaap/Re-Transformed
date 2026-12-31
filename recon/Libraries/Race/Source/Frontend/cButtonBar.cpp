@@ -1036,9 +1036,9 @@ void cButtonBar::SetText(unsigned int scene, unsigned int helpText, bool party, 
 		length += static_cast<int>(strlen(piece));
 	}
 	strncpy_s(m_text2, sizeof(m_text2), m_text1, 256);
-	const int count3 = va_arg(args, int);
+	const int text3Count = va_arg(args, int);
 	length = 0;
-	for (int i = 0; i < count3; ++i)
+	for (int i = 0; i < text3Count; ++i)
 	{
 		const char* const prefix = va_arg(args, const char*);
 		const unsigned int hash = va_arg(args, unsigned int);

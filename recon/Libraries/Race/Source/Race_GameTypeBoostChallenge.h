@@ -33,25 +33,25 @@ public:
 	Race_GameTypeBoostChallenge();  // 0x007A8A40
 	void HideRoundTimer();
 
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x007A6EB0
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x007A6FF0
+	void PopulateSetup(ExcelData* data, const char* sheetName, unsigned int columnIndex);  // 0x007A6EB0
+	static void SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags);  // 0x007A6FF0
 	void ResetRacers();  // 0x007A7040
-	void GiftBoost(unsigned int);  // 0x007A7260
+	void GiftBoost(unsigned int racerIndex);  // 0x007A7260
 	void UpdateLaps();  // 0x007A72B0
-	void ShowRoundTimer(int);  // 0x007A7430
-	void ShowLapTimer(int);  // 0x007A74B0
+	void ShowRoundTimer(int racerIndex);  // 0x007A7430
+	void ShowLapTimer(int racerIndex);  // 0x007A74B0
 	void HideLapTimer();  // 0x007A7530
 	void UpdateLapTimer();  // 0x007A75A0
 	void Completed(int);  // 0x007A77C0
 	void ResetScores();  // 0x007A79B0
-	void EliminatePlayer(unsigned int);  // 0x007A7A10
-	void RacerFinished(unsigned int);  // 0x007A7A70
+	void EliminatePlayer(unsigned int racerIndex);  // 0x007A7A10
+	void RacerFinished(unsigned int racerIndex);  // 0x007A7A70
 	void UpdateTime();  // 0x007A7AF0
 	void UpdateRoundTimer();  // 0x007A7D70
 	void ResetState();  // 0x007A82A0
-	void PassTimeGate(unsigned int, unsigned int);  // 0x007A8320
+	void PassTimeGate(unsigned int racerIndex, unsigned int gate);  // 0x007A8320
 	void SetupMapMarkers();  // 0x007A8640
-	void SetGhostMode(unsigned int);  // 0x007A8800
+	void SetGhostMode(unsigned int ghost);  // 0x007A8800
 
 	char m_setUp; // +0x120
 	BoostChallengeRecord m_records[12]; // +0x124

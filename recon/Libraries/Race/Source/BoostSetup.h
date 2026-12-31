@@ -9,10 +9,10 @@ class BoostSystemSetup
 {
 public:
 	~BoostSystemSetup();  // 0x00802DD0
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x00802E20
-	int GetDefaultLevel(BoostType) const;  // 0x008031A0
-	float GetTimeOverride(BoostType) const;  // 0x00803240
-	int GetUseCameraEffects(BoostType) const;  // 0x008032E0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x00802E20
+	int GetDefaultLevel(BoostType type) const;  // 0x008031A0
+	float GetTimeOverride(BoostType type) const;  // 0x00803240
+	int GetUseCameraEffects(BoostType type) const;  // 0x008032E0
 	void ValidateSetup();  // 0x00803350
 	BoostSystemSetup();  // 0x008033E0
 

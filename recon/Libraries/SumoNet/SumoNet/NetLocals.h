@@ -6,13 +6,13 @@ namespace SumoNet
 class NetLocals
 {
 public:
-	const NetBoardsUserId* GetPlayerDataA(int);  // 0x00479710
-	const char* GetPlayerDataActive(int);  // 0x00479730
+	const NetBoardsUserId* GetPlayerDataA(int slot);  // 0x00479710
+	const char* GetPlayerDataActive(int slot);  // 0x00479730
 	void Reset() { m_count = 0; }
 	NetLocals();  // 0x004794D0
-	bool Add(int, bool);  // 0x00479500
-	int GetPadIndex(int) const;  // 0x004796F0
-	int GetPlayerIndexFromPadIndex(int) const;  // 0x00479750
+	bool Add(int padIndex, bool guest);  // 0x00479500
+	int GetPadIndex(int slot) const;  // 0x004796F0
+	int GetPlayerIndexFromPadIndex(int padIndex) const;  // 0x00479750
 	int GetNumLocals() const { return m_count; }
 	bool IsGuest(const SumoNet::NetLocalPlayer &local) const
 	{

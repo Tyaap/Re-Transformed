@@ -16,14 +16,14 @@ class SlTextureCreationParams;
 class SlTexture_Platform
 {
 public:
-	static void Create(SlRenderContext&, unsigned int, SlTextureCreationParams*, SlResPtr<SlTexture>*);
-	IDirect3DSurface9* GetSurfaceLevel(SlRenderContext&, unsigned int, unsigned int);  // 0x00444A80
+	static void Create(SlRenderContext& context, unsigned int count, SlTextureCreationParams* params, SlResPtr<SlTexture>* textures);
+	IDirect3DSurface9* GetSurfaceLevel(SlRenderContext&, unsigned int level, unsigned int face);  // 0x00444A80
 	void SetSurface(IDirect3DSurface9* surface);  // 0x00444720
-	void GetRenderSize(int*, int*);  // 0x00444340
-	void Create(SlRenderContext&, const SlTextureCreationParams*);  // 0x00444360
-	void Lock(SlRenderContext&, SlTextureLock*, unsigned int, unsigned int, unsigned int);  // 0x004447E0
-	void Unlock(SlRenderContext&, SlTextureLock*, unsigned int, unsigned int);  // 0x00444A00
-	int SaveToFile(SlRenderContext&, const char*);  // 0x00444C60
+	void GetRenderSize(int* width, int* height);  // 0x00444340
+	void Create(SlRenderContext& context, const SlTextureCreationParams* params);  // 0x00444360
+	void Lock(SlRenderContext& context, SlTextureLock* lock, unsigned int level, unsigned int face, unsigned int);  // 0x004447E0
+	void Unlock(SlRenderContext& context, SlTextureLock* lock, unsigned int level, unsigned int face);  // 0x00444A00
+	int SaveToFile(SlRenderContext& context, const char* name);  // 0x00444C60
 
 	SlTexture* m_pOwner; // +0x0
 	union

@@ -17,7 +17,7 @@ public:
 	SeManagerBase* GetManager() const;  // 0x00510E20
 	int GetManagerListVisible();  // 0x00510E40
 	unsigned int GetMetaFileSerialise() const;  // 0x00510E50
-	void SetMetaFileSerialise(unsigned int);  // 0x00510E60
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x00510E60
 	~SeGIManager();  // 0x005114A0
 	void AddVolume(SeGiInstanceVolume* volume);
 	void RemoveVolume(SeGiInstanceVolume* volume);

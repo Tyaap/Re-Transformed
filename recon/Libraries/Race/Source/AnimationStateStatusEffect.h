@@ -22,7 +22,7 @@ public:
 	virtual bool UpdateAnimWeights(float) override; // 0x0089E510
 	virtual int ShouldWeExitState(); // 0x0089E370
 
-	AnimationStateStatusEffect(GenHashTable_AnimationHashes, char*);  // 0x0089E340
+	AnimationStateStatusEffect(GenHashTable_AnimationHashes stateHash, char* name);  // 0x0089E340
 
 	AnimationStateStatusEffectPhase m_phase; // +0x54
 	unsigned int m_effect; // +0x58

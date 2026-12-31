@@ -4,5 +4,4 @@
 #include "Libraries/Water/Common/WaterManager.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 
-SE_RTTI WaterManager::m_SE_RTTI("WaterManager", &SeManagerBase::m_SE_RTTI, "WaterManager", reinterpret_cast<SeManagerBase**>(&WaterManager::ms_pSE_RTTI_SINGLETON), sizeof(WaterManager), 208, 0, static_cast<SeManagerBase*>(0),
-	&SeCreateObject<WaterManager>, &SePlacementNew<WaterManager>, &RttiSlRegisterHandler<WaterManager>, &RttiOnCreateObjectFromFile<WaterManager>);  // 0x00EB48F0
+SE_RTTI_DEFINE(WaterManager, SeManagerBase, WaterManager);  // 0x00EB48F0

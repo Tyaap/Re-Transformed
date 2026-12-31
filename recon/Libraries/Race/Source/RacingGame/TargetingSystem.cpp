@@ -25,6 +25,7 @@
 #include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace
 {
@@ -116,10 +117,10 @@ bool TargetingSystem::CalcScreenSpaceCoords(SeWindowNode* window, const SlAABB_C
 	SlVec((centre + extentXZ * SlVec(flipY)).m).Store(corners[6]);
 	SlVec((centre + extentZ * SlVec(flipY)).m).Store(corners[7]);
 
-	float minX = 3.4028235e+37f;
-	float minY = 3.4028235e+37f;
-	float maxX = -3.4028235e+37f;
-	float maxY = -3.4028235e+37f;
+	float minX = SL_F32_MAX;
+	float minY = SL_F32_MAX;
+	float maxX = -SL_F32_MAX;
+	float maxY = -SL_F32_MAX;
 	SlMatrix4 view;
 	SlMatrix4 projection;
 	SlMatrix4 viewProjection;

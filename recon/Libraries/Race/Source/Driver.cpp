@@ -401,7 +401,7 @@ HeadTrackingProcNode::HeadTrackingProcNode()
 	m_hasTarget = 0;
 	m_pitchLimit = kQuarterPi;
 	m_unknown30 = -1.0f;
-	m_yawLimit = 1.3962634f;
+	m_yawLimit = 80.0f * kDegreesToRadians;
 	m_blendWeight = 0.0f;
 	m_blendRate = 0.1f;
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f)).Store(m_localSpace.row[0]);

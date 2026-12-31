@@ -14,7 +14,7 @@ public:
 	virtual void UpdateSuspension(float) override; // 0x0068CB30
 	virtual void ResetVars() override; // 0x0087EEC0
 
-	VehicleAudioPlane(Racer*, eVehicleTypes);  // 0x0087EEA0
+	VehicleAudioPlane(Racer* racer, eVehicleTypes vehicleType);  // 0x0087EEA0
 
 	int m_bDrifting; // +0x248
 };

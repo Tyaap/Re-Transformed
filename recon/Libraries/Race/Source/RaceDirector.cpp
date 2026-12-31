@@ -709,7 +709,8 @@ void RaceDirector::UpdateCatchup(float dt)
 		if (takeShortcut && (racer->IsUnderAiControl()) &&
 			racer->IsLocallyControlled())
 		{
-			racer->m_lineTracker.SelectShortestRacingLineFromCurrentLink(0xFFFFFFFF, 0x280);
+			racer->m_lineTracker.SelectShortestRacingLineFromCurrentLink(0xFFFFFFFF,
+				Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked);
 		}
 
 		// a "no catchup" track marker holds the racer at full skill for ten seconds

@@ -12,13 +12,13 @@ public:
 		m_masks[3] = 0;
 	}  // no state change marked (0x00636320)
 	// Guessed: the setter names, after the field each sets in both value sets
-	void SetDepthWriteEnable(int, int);  // 0x00448EF0
-	void SetCullCounterClockwise(int, int);  // 0x00524CF0
-	void SetCullEnable(int, int);  // 0x00448EC0
-	void SetColourWriteMask(int, int);  // 0x00454760
-	void SetSrcBlend(int, int);  // 0x00458010
-	void SetDestBlend(int, int);  // 0x00457FE0
-	void Set(const SlRenderState&);  // 0x00447A50
+	void SetDepthWriteEnable(int value, int second);  // 0x00448EF0
+	void SetCullCounterClockwise(int value, int second);  // 0x00524CF0
+	void SetCullEnable(int value, int second);  // 0x00448EC0
+	void SetColourWriteMask(int value, int second);  // 0x00454760
+	void SetSrcBlend(int value, int second);  // 0x00458010
+	void SetDestBlend(int value, int second);  // 0x00457FE0
+	void Set(const SlRenderState& other);  // 0x00447A50
 
 	union
 	{

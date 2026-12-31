@@ -13,20 +13,20 @@ class RacerAudio : public ServiceBase
 public:
 	virtual ~RacerAudio(); // 0x0075E2C0
 	virtual void InitialiseService(); // 0x0075EAC0
-	virtual void SetServiceObject(void*); // 0x00609E50
-	virtual void UpdateService(float); // 0x0075E470
+	virtual void SetServiceObject(void* object); // 0x00609E50
+	virtual void UpdateService(float dt); // 0x0075E470
 
-	void KillSwitch(unsigned int);  // 0x0075E0C0
-	void SetVolume(float);  // 0x0075E120
+	void KillSwitch(unsigned int killed);  // 0x0075E0C0
+	void SetVolume(float volume);  // 0x0075E120
 	void DoRespot();  // 0x0075E150
 	void ResetDriverMode();  // 0x0075E1A0
-	void PlayAudioOnRacerEngine(const char*);  // 0x0075E1B0
-	void SetListenersMask(VehicleAudioDefNodes, unsigned int);  // 0x0075E210
+	void PlayAudioOnRacerEngine(const char* event);  // 0x0075E1B0
+	void SetListenersMask(VehicleAudioDefNodes nodes, unsigned int mask);  // 0x0075E210
 	RacerAudio();  // 0x0075E240
-	void UpdateAudio(float);  // 0x0075E300
+	void UpdateAudio(float dt);  // 0x0075E300
 	void CreateAudioNodes();  // 0x0075E4E0
 	void PopulateAudioNodes();  // 0x0075E710
-	void AddEntityIfValid(VehicleAudio_InstanceMap*, SePtr<SeInstanceTransformNode>);
+	void AddEntityIfValid(VehicleAudio_InstanceMap* map, SePtr<SeInstanceTransformNode> entity);
 
 	Racer* m_pRacer; // +0x14
 	VehicleAudioBase* m_pVehicles[4]; // +0x18

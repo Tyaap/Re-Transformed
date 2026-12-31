@@ -24,26 +24,26 @@ public:
 	virtual ~ScoreBoardsBase(); // 0x00819A00
 	virtual void Init(); // 0x00818D60
 	virtual void Release(); // 0x008197E0
-	virtual int Read(int, int, int); // 0x00818E60
-	virtual int Update(int, int, int); // 0x00819020
-	virtual int ReadGameClip(int, int, int, SumoNet::NetOnlineId*); // 0x00819610
-	virtual int ReadGameClipUpdate(int, int); // 0x00819920
-	virtual bool HasGameClip(int, int); // 0x00819170
+	virtual int Read(int kind, int board, int mode); // 0x00818E60
+	virtual int Update(int, int, int mode); // 0x00819020
+	virtual int ReadGameClip(int kind, int board, int, SumoNet::NetOnlineId* player); // 0x00819610
+	virtual int ReadGameClipUpdate(int, int board); // 0x00819920
+	virtual bool HasGameClip(int board, int index); // 0x00819170
 
 	ScoreBoardsBase();  // 0x00818D30
-	unsigned char ReadNext(int);  // 0x00818F80
-	unsigned char ReadPrevious(int);  // 0x00818FD0
-	ScoreBoardInfo* GetInfo(int, int);  // 0x008190A0
-	int GetMyRecordNumber(int);  // 0x008191B0
-	int GetStartIndex(int);  // 0x00819200
-	int GetNumRecords(int);  // 0x00819250
-	int GetTableSize(int);  // 0x00819280
-	int UploadScore(int, int, int, SumoNet::NetBoards::UserData*, double);  // 0x008192A0
-	int UploadScoreUpdate(bool);  // 0x008193E0
-	int WriteGameClip(int, int, int, void*, int);  // 0x008194B0
+	unsigned char ReadNext(int board);  // 0x00818F80
+	unsigned char ReadPrevious(int board);  // 0x00818FD0
+	ScoreBoardInfo* GetInfo(int board, int row);  // 0x008190A0
+	int GetMyRecordNumber(int board);  // 0x008191B0
+	int GetStartIndex(int board);  // 0x00819200
+	int GetNumRecords(int board);  // 0x00819250
+	int GetTableSize(int board);  // 0x00819280
+	int UploadScore(int kind, int board, int score, SumoNet::NetBoards::UserData* userData, double);  // 0x008192A0
+	int UploadScoreUpdate(bool reset);  // 0x008193E0
+	int WriteGameClip(int kind, int board, int score, void* data, int size);  // 0x008194B0
 	unsigned int GetGameClipSize();  // 0x00819780
 	char* GetGameClipBuffer();  // 0x004DDBA0 (folded)
-	SumoNet::NetOnlineId* GetRecordOnlineID(int, int, int, int);  // 0x00819790
+	SumoNet::NetOnlineId* GetRecordOnlineID(int, int table, int kind, int row);  // 0x00819790
 	int WriteGameClipUpdate();  // 0x00819880
 
 	char m_unknown4[0x4];

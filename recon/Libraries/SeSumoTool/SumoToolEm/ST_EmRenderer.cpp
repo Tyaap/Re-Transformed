@@ -88,7 +88,7 @@ namespace Siff { namespace KeyFrame { class GouraudKeyFrameData; }}
 // Beginning a frame only records its number; the bool argument is not used.
 void SiffRenderer::BeginFrame(unsigned int frame, bool)
 {
-	g_SceneManager.m_currentListId = frame;
+	g_scene_manager.m_currentListId = frame;
 }
 
 // The tool renderer's start (from EmSumoToolManager::OnPostManagersInitialised): the renderer the
@@ -118,11 +118,11 @@ void SiffRendererEm_Initialise()
 // the custom texture chunks' handler goes with the renderer ("PTEX" in the file's byte order)
 SiffRendererEm::~SiffRendererEm()
 {
-	const std::map<unsigned int, SiffChunkHandler*>::iterator handler = g_SiffLoader_ChunkHandlers.find(0x58455450);
-	if (handler != g_SiffLoader_ChunkHandlers.end())
+	const std::map<unsigned int, SiffChunkHandler*>::iterator handler = g_siff_loader.find(0x58455450);
+	if (handler != g_siff_loader.end())
 	{
 		delete handler->second;
-		g_SiffLoader_ChunkHandlers.erase(handler);
+		g_siff_loader.erase(handler);
 	}
 }
 
@@ -250,7 +250,8 @@ void SiffRendererEmMaterialData::CreateMaterial(SlRenderContext& context) const
 	values.m_blendOpAlpha = SlBlendOp_Add;
 	values.m_colourWriteMask = m_colourWriteMask;
 	values.m_cullEnable = 0;
-	state.m_masks[0] = SlRenderStateMask0_BlendSeparate | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable | SlRenderStateMask0_AlphaTestEnable;
+	state.m_masks[0] = SlRenderStateMask0_BlendSeparate | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable |
+		SlRenderStateMask0_CullEnable | SlRenderStateMask0_AlphaTestEnable;
 	state.m_masks[1] = SlRenderStateMask1_AlphaRef | SlRenderStateMask1_AlphaFunc | SlRenderStateMask1_DepthFunc | SlRenderStateMask1_ColourWriteMask;
 	state.m_masks[2] = 0;
 	state.m_masks[3] = 0;

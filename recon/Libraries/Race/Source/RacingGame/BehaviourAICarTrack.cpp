@@ -537,7 +537,8 @@ void BehaviourAICarTrack::UpdateSteeringTarget()
 		location.m_across = m_rejoinAcross;
 		location.LocalToWorldSurface();
 		m_rejoinTracker.m_location = location;
-		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_Rejoin, 2.0f, 0.0f, 200.0f, NavObjectInfo::kFlag_InstancePlain | NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level4, -200.0f);
+		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_Rejoin, 2.0f, 0.0f, 200.0f, NavObjectInfo::kFlag_InstancePlain | NavObjectInfo::kKind_Static |
+			NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level4, -200.0f);
 		m_rejoinTracker.UpdatePosition(m_rejoinTracker.GetWorldPos(), 1);
 		const Racer* const owner = m_pRacer;
 		m_rejoinTracker.m_navObjectInfo.m_objectMask = 1 << owner->m_index;
@@ -666,7 +667,8 @@ void BehaviourAICarTrack::UpdateSteeringTarget()
 
 void BehaviourAICarTrack::UpdateSteering()
 {
-	m_navCluster.m_searchMask |= NavObjectCluster::kSearch_SkipBoatPods | NavObjectCluster::kSearch_SkipPlanePods | NavObjectCluster::kSearch_SkipBoatOnly | NavObjectCluster::kSearch_SkipPlaneOnly;
+	m_navCluster.m_searchMask |= NavObjectCluster::kSearch_SkipBoatPods | NavObjectCluster::kSearch_SkipPlanePods | NavObjectCluster::kSearch_SkipBoatOnly |
+		NavObjectCluster::kSearch_SkipPlaneOnly;
 	if (m_driftState != AIDriftState_Start && m_driftState != AIDriftState_TurnIn)
 	{
 		const CarArcadeDrift* const drift = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift;

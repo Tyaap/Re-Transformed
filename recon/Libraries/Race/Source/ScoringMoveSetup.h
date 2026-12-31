@@ -76,5 +76,5 @@ public:
 		static float maxTimeToClassifyAsMultiKill;
 		static unsigned int minLivesToGetUntouched;
 	};
-	static void SerialiseStatics(SlXMLAttribute*, unsigned int);  // 0x0075EC90
+	static void SerialiseStatics(SlXMLAttribute* parent, unsigned int flags);  // 0x0075EC90
 };

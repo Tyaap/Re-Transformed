@@ -11,8 +11,8 @@ public:
 	virtual ~WeaponObjectCollision(); // 0x007F15D0
 	virtual void OnAddPoint(SlCollisionPoint*) override; // 0x007F1160
 
-	void DoPhantomCheck(unsigned int, const SlSimdMath::SlVector4&, const SlSimdMath::SlMatrix4*);  // 0x007F1200
-	void InitCollision(unsigned int);  // 0x007F1300
+	void DoPhantomCheck(unsigned int, const SlSimdMath::SlVector4&, const SlSimdMath::SlMatrix4* matrix);  // 0x007F1200
+	void InitCollision(unsigned int flags);  // 0x007F1300
 	void OnCreate();  // 0x007F1330
 	void OnDelete();  // 0x007F1380
 	WeaponObjectCollision();  // 0x007F1430

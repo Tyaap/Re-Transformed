@@ -7,8 +7,8 @@ class DopplerSound
 {
 public:
 	void Reset();
-	DopplerSound(const DopplerSound&);  // 0x0080D740
-	DopplerSound(SePtr<SeNodeBase>);  // 0x0080D7E0
+	DopplerSound(const DopplerSound& other);  // 0x0080D740
+	DopplerSound(SePtr<SeNodeBase> node);  // 0x0080D7E0
 	~DopplerSound();  // 0x0080D8B0
 
 	SePtr<SeNodeBase> m_node; // +0x0

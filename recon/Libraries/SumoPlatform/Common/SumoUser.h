@@ -25,10 +25,10 @@ public:
 
 	void CleanUpAchievementData();  // 0x0048C600
 	int IsConnectionLost();  // 0x0048B380
-	SumoUser(int);  // 0x0048C3D0
-	int Init(int);  // 0x0048C510
-	int GetProfileName(SlStringT<char>&);  // 0x0048C740
-	int GetOnlineName(SlStringT<char>&);  // 0x0048C780
+	SumoUser(int index);  // 0x0048C3D0
+	int Init(int index);  // 0x0048C510
+	int GetProfileName(SlStringT<char>& name);  // 0x0048C740
+	int GetOnlineName(SlStringT<char>& name);  // 0x0048C780
 	int IsOnline();  // 0x0048C7B0
 	int GetStatus();  // 0x0048C7C0
 	int IsAllowedOnlinePlay();  // 0x0048C7D0
@@ -36,7 +36,7 @@ public:
 	int IsAllowedCommunicationWithFriends();  // 0x0048C7F0
 	int IsAllowedToViewOthersProfiles();  // 0x0048C800
 	int IsAllowedToViewFriendsProfiles();  // 0x0048C810
-	void SetAllowedCommunication(int);  // 0x0048C820
+	void SetAllowedCommunication(int allowed);  // 0x0048C820
 
 	SumoUser_Platform* m_pImpl; // +0x0
 	unsigned int m_achievementCount; // +0x4

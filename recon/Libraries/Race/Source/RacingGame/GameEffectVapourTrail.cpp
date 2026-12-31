@@ -1110,7 +1110,8 @@ void SeInstanceNodeVapourTrail::CreateLocalMaterial(SlRenderContext& context)
 	renderState.m_bits2.m_destBlend = 0;
 	renderState.m_bits.m_alphaTestEnable = 0;
 	renderState.m_bits2.m_alphaTestEnable = 0;
-	renderState.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable | SlRenderStateMask0_AlphaTestEnable;
+	renderState.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable |
+		SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable | SlRenderStateMask0_AlphaTestEnable;
 	if (m_pMaterial->m_stateCount != 0)
 	{
 		m_pMaterial->m_pStates[0].Set(renderState);

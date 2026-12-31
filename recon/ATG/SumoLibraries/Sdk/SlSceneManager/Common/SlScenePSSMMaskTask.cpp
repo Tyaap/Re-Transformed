@@ -973,7 +973,8 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	state.m_masks[1] = SlRenderStateMask1_DepthFunc | SlRenderStateMask1_ColourWriteMask;
 	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
-	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask |
+		SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
 	SlRenderStateManager::PushState(context, state, 0);
 	filter->SetSamplerState(context, 0, pointSampler);
 	filter->SetTexture(context, 0, m_altDepth.Get() != 0 ? &m_altDepth : &m_depth);
@@ -1022,7 +1023,8 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	firstSplit.m_bits.m_stencilPass = SlStencilOp_Replace;
 	firstSplit.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable;
 	firstSplit.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
-	firstSplit.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	firstSplit.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask |
+		SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
 	laterSplit.m_bits.m_depthEnable = 1;
 	laterSplit.m_bits2.m_depthEnable = 0;
 	laterSplit.m_bits.m_depthWriteEnable = 0;
@@ -1045,7 +1047,8 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	laterSplit.m_bits2.m_stencilPass = 0;
 	laterSplit.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable;
 	laterSplit.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
-	laterSplit.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	laterSplit.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask |
+		SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
 	edge.m_bits.m_colourWriteMask = 0;
 	edge.m_bits2.m_colourWriteMask = 0;
 	edge.m_bits.m_depthEnable = 1;
@@ -1071,7 +1074,8 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	edge.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable;
 	edge.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	edge.m_masks[1] = SlRenderStateMask1_ColourWriteMask;
-	edge.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	edge.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc |
+		SlRenderStateMask2_StencilFail;
 	for (unsigned int i = 0; i < splits; ++i)
 	{
 		const SlSimdMath::SlVector4& sphere = shadowTask->m_viewSpheres[i];
@@ -1220,9 +1224,11 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	state.m_bits.m_stencilPass = SlStencilOp_Replace;
 	state.m_bits2.m_stencilPass = 0;
 	state.m_masks[1] = SlRenderStateMask1_AlphaRef | SlRenderStateMask1_AlphaFunc;
-	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable | SlRenderStateMask0_AlphaTestEnable;
+	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise |
+		SlRenderStateMask0_CullEnable | SlRenderStateMask0_AlphaTestEnable;
 	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
-	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask |
+		SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
 	SlRenderStateManager::PushState(context, state, 0);
 	{
 		mask->Set(context, m_altDepth.Get() != 0 ? 0x1C : 0xD, 0);
@@ -1272,7 +1278,8 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	stencil2.m_bits.m_stencilFail = SlStencilOp_Keep;
 	stencil2.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	stencil2.m_masks[1] = SlRenderStateMask1_ColourWriteMask;
-	stencil2.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	stencil2.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask |
+		SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
 	stencil2.m_bits2.m_stencilEnable = 0;
 	stencil2.m_bits2.m_stencilRef = 0;
 	stencil2.m_bits2.m_stencilWriteMask = 0;

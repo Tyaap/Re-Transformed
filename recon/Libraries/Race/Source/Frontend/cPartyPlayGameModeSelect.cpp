@@ -56,7 +56,7 @@ bool cPartyPlayGameModeSelect::m_bModeIsMinigame;  // 0x00BE0190
 unsigned int cPartyPlayGameModeSelect::m_uiModeSelectedHash;  // 0x00BE018C
 
 unsigned int cPartyPlayGameModeSelect::m_uiSelectedPos;  // 0x00BE0188
-unsigned int g_PartyPlayModeHelpTexts[5] =
+unsigned int PPMenuHelpHashes[5] =
 {
 	Hash("HIGHLIGHT_PARTY_RACE"),
 	Hash("HIGHLIGHT_PARTY_BATTLEARENA"),
@@ -376,7 +376,7 @@ void cPartyPlayGameModeSelect::Navigate(unsigned int direction)
 	}
 	if (direction != 0)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_PartyPlayModeHelpTexts[cPartyPlayGameModeSelect::m_uiSelectedPos], Hash("MENUSCENE"));
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(PPMenuHelpHashes[cPartyPlayGameModeSelect::m_uiSelectedPos], Hash("MENUSCENE"));
 		PlaySound(kSound_Navigate, OutputRouting_Main);
 	}
 }
@@ -435,7 +435,7 @@ void cPartyPlayGameModeSelect::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"),
-			g_PartyPlayModeHelpTexts[cPartyPlayGameModeSelect::m_uiSelectedPos], true, 3, false, "{A}", Hash("SELECT"), "{B}",
+			PPMenuHelpHashes[cPartyPlayGameModeSelect::m_uiSelectedPos], true, 3, false, "{A}", Hash("SELECT"), "{B}",
 			Hash("BACK"), "{Y}",
 			Hash("LICENCE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);

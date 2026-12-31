@@ -43,9 +43,9 @@ static SePtr<SeNodeBase> s_emptyNodeRef;  // 0x00BC42A0
 SeWeakPtr<SeDefinitionNode> SeInstanceNode::ms_EmptyFilePtr;  // 0x00BC42A8
 
 // attribute names the file keeps but nothing reads (only constructed and destroyed)
-SlStringT<char> g_DirtyName("Dirty");  // 0x00BC42D0
-SlStringT<char> g_EditStateName("EditState");  // 0x00BC42F0
-SlStringT<char> g_SaveableName("Saveable");  // 0x00BC42B0
+SlStringT<char> sDirty("Dirty");  // 0x00BC42D0
+SlStringT<char> sEditState("EditState");  // 0x00BC42F0
+SlStringT<char> sSaveable("Saveable");  // 0x00BC42B0
 
 // The class mutex and the parent of a node whose parent is
 // not resolved yet (always empty).

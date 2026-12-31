@@ -13,11 +13,11 @@ public:
 	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
 	void InternalReset();  // 0x00717910
-	void ShowText(unsigned int);  // 0x00717DC0
-	void SetBarSize(float, float, unsigned int, unsigned int);  // 0x00717E20
-	void SetRGB(unsigned int);  // 0x00717F00
+	void ShowText(unsigned int show);  // 0x00717DC0
+	void SetBarSize(float time, float maximum, unsigned int showFrame, unsigned int mode);  // 0x00717E20
+	void SetRGB(unsigned int colour);  // 0x00717F00
 	void FlashTimer();  // 0x00717F10
-	HUDObject_GMTimer(unsigned int);  // 0x00717F60
+	HUDObject_GMTimer(unsigned int index);  // 0x00717F60
 
 	float m_maxTime; // +0x2C
 	float m_time; // +0x30

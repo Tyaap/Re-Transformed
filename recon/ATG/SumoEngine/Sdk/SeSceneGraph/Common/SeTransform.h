@@ -20,13 +20,13 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0056AAC0
 	virtual int GetManagerListVisible(); // 0x0056AAE0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0056AAF0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0056AB00
-	virtual void InstanceDataAndHeirarchy(SeInstanceNode*, SeInstanceNode*, unsigned int); // 0x0056AEE0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0056AB00
+	virtual void InstanceDataAndHeirarchy(SeInstanceNode* instance, SeInstanceNode* parent, unsigned int flags); // 0x0056AEE0
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EAC638
 
 	SeDefinitionTransformNode();  // 0x0056AC00
-	void InstanceData(SeInstanceTransformNode*);  // 0x0056B130
+	void InstanceData(SeInstanceTransformNode* instance);  // 0x0056B130
 
 	SlSimdMath::SlMatrix4 m_matrix; // +0x80
 	unsigned int m_inheritTransforms; // +0xC0
@@ -63,7 +63,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0056AB20
 	virtual int GetManagerListVisible(); // 0x0056AB40
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0056AB50
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0056AB60
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0056AB60
 	virtual void OnRemovedFromGraphInternal(); // 0x0056ADB0
 	virtual void OnAddedToGraphInternal() override; // 0x0056ADD0
 	virtual void OnUpdateWorldTransform(); // 0x0056B290
@@ -135,7 +135,7 @@ public:
 	SeManagerBase* GetManager() const;  // 0x0056AA60
 	int GetManagerListVisible();  // 0x0056AA80
 	unsigned int GetMetaFileSerialise() const;  // 0x0056AA90
-	void SetMetaFileSerialise(unsigned int);  // 0x0056AAA0
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x0056AAA0
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EBB8A8
 	static SeTransformManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A370

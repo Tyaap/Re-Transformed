@@ -673,7 +673,8 @@ int mpvhdec_DecEscSj(MpvDecoder* dec, SJ sj)
 	sj->vtbl->GetChunk(sj, 1, 0x7FFFFFFF, chunk);
 	const unsigned int aligned = reinterpret_cast<unsigned int>(chunk->data) & 0xFFFFFFFC;
 	SJCK rest;
-	SJ_SplitChunk(chunk, ((static_cast<int>((reinterpret_cast<unsigned int>(chunk->data) - aligned) * 8 + 7) >> 3) - reinterpret_cast<int>(chunk->data)) + aligned + 4, chunk, &rest);
+	SJ_SplitChunk(chunk, ((static_cast<int>((reinterpret_cast<unsigned int>(chunk->data) - aligned) * 8 + 7) >> 3) - reinterpret_cast<int>(chunk->data))
+		+ aligned + 4, chunk, &rest);
 	sj->vtbl->PutChunk(sj, 0, chunk);
 	sj->vtbl->UngetChunk(sj, 1, &rest);
 	MPV_GoNextDelimSj(sj);

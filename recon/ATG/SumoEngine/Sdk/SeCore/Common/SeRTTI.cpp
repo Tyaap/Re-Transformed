@@ -304,33 +304,33 @@ void SE_RTTI::Init(const SE_RTTI* base)
 // Construct puts the record at the head of the type list, takes the name, parent, class id, size, manager
 // slot and the four callbacks, and resets the flags (manager list visible, the other words set; index -1).
 SE_RTTI::SE_RTTI(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size,
-	unsigned int unknown, const char* description, SeNodeBase*, SeRttiCreateFn create,
+	unsigned int parentSize, const char* description, SeNodeBase*, SeRttiCreateFn create,
 	SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler,
 	SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile)
 	: m_unknown64(0), m_unknown68(0),
 	m_classId(0xFFFFFFFF), m_size(0), m_pObjectVtable(0)
 {
-	Construct(name, parent, id, ppManager, size, unknown, description, kKind_Node, create, placementCreate, registerHandler, onCreateObjectFromFile);
+	Construct(name, parent, id, ppManager, size, parentSize, description, kKind_Node, create, placementCreate, registerHandler, onCreateObjectFromFile);
 }
 
 SE_RTTI::SE_RTTI(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size,
-	unsigned int unknown, const char* description, SeBaseClass*, SeRttiCreateFn create,
+	unsigned int parentSize, const char* description, SeBaseClass*, SeRttiCreateFn create,
 	SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler,
 	SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile)
 	: m_unknown64(0), m_unknown68(0),
 	m_classId(0xFFFFFFFF), m_size(0), m_pObjectVtable(0)
 {
-	Construct(name, parent, id, ppManager, size, unknown, description, kKind_Class, create, placementCreate, registerHandler, onCreateObjectFromFile);
+	Construct(name, parent, id, ppManager, size, parentSize, description, kKind_Class, create, placementCreate, registerHandler, onCreateObjectFromFile);
 }
 
 SE_RTTI::SE_RTTI(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size,
-	unsigned int unknown, const char* description, SeManagerBase*, SeRttiCreateFn create,
+	unsigned int parentSize, const char* description, SeManagerBase*, SeRttiCreateFn create,
 	SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler,
 	SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile)
 	: m_unknown64(0), m_unknown68(0),
 	m_classId(0xFFFFFFFF), m_size(0), m_pObjectVtable(0)
 {
-	Construct(name, parent, id, ppManager, size, unknown, description, kKind_Singleton, create, placementCreate, registerHandler, onCreateObjectFromFile);
+	Construct(name, parent, id, ppManager, size, parentSize, description, kKind_Singleton, create, placementCreate, registerHandler, onCreateObjectFromFile);
 }
 
 // a class with an id adds its record to its manager's list.

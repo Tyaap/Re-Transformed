@@ -22,57 +22,57 @@ public:
 	static int ms_bExitThread;  // 0x00BC4A00
 	static SlThreadGate ms_AudioUpdateThreadGate;  // 0x00B0AF64
 	static SlAudio_Wwise_AkIOHookAysnc_PackageFile ms_IOHookAsync;  // 0x00BC4A10
-	static bool LoadBank(const char*, unsigned int&, SlAudio_WwiseCallBackObject*);  // 0x0057E390
-	static bool UnLoadBank(const char*, SlAudio_WwiseCallBackObject*);  // 0x0057E3D0
-	static bool CancelBankCallBack(SlAudio_WwiseCallBackObject*);  // 0x0057E400
-	static bool RegisterGameObj(unsigned int);  // 0x0057E420
-	static bool RegisterGameObj(unsigned int, const char*);  // 0x0057E440
-	static bool UnRegisterGameObj(unsigned int);  // 0x0057E470
-	static bool SetGameObjAttenuationScale(unsigned int, float);  // 0x0057E490
-	static unsigned long PostEvent(const char*, unsigned int, unsigned int, SlAudio_WwiseCallBackObject*);  // 0x0057E4C0
-	static unsigned long PostEvent(unsigned int, unsigned int, unsigned int, SlAudio_WwiseCallBackObject*);  // 0x0057E500
-	static bool PrepareEvents(unsigned int*, unsigned int, SlAudio_WwiseCallBackObject*);  // 0x0057E540
-	static bool UnPrepareEvents(unsigned int*, unsigned int, SlAudio_WwiseCallBackObject*);  // 0x0057E580
-	static void CancelEventCallBack(SlAudio_WwiseCallBackObject*);  // 0x0057E5C0
-	static void CancelEventCallBack(unsigned int);  // 0x0057E5D0
-	static int SeekOnEvent(unsigned int, unsigned int, float, bool);  // 0x0057E5E0
-	static int SeekOnEvent(unsigned int, unsigned int, int, bool);  // 0x0057E620
+	static bool LoadBank(const char* name, unsigned int& bankID, SlAudio_WwiseCallBackObject* callBack);  // 0x0057E390
+	static bool UnLoadBank(const char* name, SlAudio_WwiseCallBackObject* callBack);  // 0x0057E3D0
+	static bool CancelBankCallBack(SlAudio_WwiseCallBackObject* callBack);  // 0x0057E400
+	static bool RegisterGameObj(unsigned int gameObject);  // 0x0057E420
+	static bool RegisterGameObj(unsigned int gameObject, const char* name);  // 0x0057E440
+	static bool UnRegisterGameObj(unsigned int gameObject);  // 0x0057E470
+	static bool SetGameObjAttenuationScale(unsigned int gameObject, float scale);  // 0x0057E490
+	static unsigned long PostEvent(const char* eventName, unsigned int gameObject, unsigned int flags, SlAudio_WwiseCallBackObject* callBack);  // 0x0057E4C0
+	static unsigned long PostEvent(unsigned int eventID, unsigned int gameObject, unsigned int flags, SlAudio_WwiseCallBackObject* callBack);  // 0x0057E500
+	static bool PrepareEvents(unsigned int* events, unsigned int count, SlAudio_WwiseCallBackObject* callBack);  // 0x0057E540
+	static bool UnPrepareEvents(unsigned int* events, unsigned int count, SlAudio_WwiseCallBackObject* callBack);  // 0x0057E580
+	static void CancelEventCallBack(SlAudio_WwiseCallBackObject* callBack);  // 0x0057E5C0
+	static void CancelEventCallBack(unsigned int playingID);  // 0x0057E5D0
+	static int SeekOnEvent(unsigned int eventID, unsigned int gameObject, float percent, bool snapToMarker);  // 0x0057E5E0
+	static int SeekOnEvent(unsigned int eventID, unsigned int gameObject, int position, bool snapToMarker);  // 0x0057E620
 	static bool ClearPreparedEvents();  // 0x0057E650
-	static void StopAll(unsigned int);  // 0x0057E670
-	static void StopPlayingID(unsigned int, int);  // 0x0057E680
-	static bool SetListenerPipeLine(unsigned int, bool, bool);  // 0x0057E6A0
-	static bool SetActiveListeners(unsigned int, unsigned int);  // 0x0057E6D0
-	static bool SetListenerSpatialization(unsigned int, bool, SpeakerVolumes*);  // 0x0057E700
-	static bool SetSwitch(unsigned int, unsigned int, unsigned int);  // 0x0057E790
-	static bool SetState(unsigned int, unsigned int);  // 0x0057E7C0
-	static bool SetRTPCValue(unsigned int, float, unsigned int);  // 0x0057E7F0
-	static bool SetRTPCValue(const char*, float, unsigned int);  // 0x0057E830
-	static bool ResetRTPCValue(unsigned int, unsigned int);  // 0x0057E870
-	static bool SetEnvironmentsValues(unsigned int, EnvironmentVal*, unsigned int);  // 0x0057E8A0
-	static bool SetObjectObstructionAndOcclusion(unsigned int, unsigned int, float, float);  // 0x0057E950
-	static unsigned long ResolveDialogueEvent(unsigned int, unsigned int*, unsigned int, unsigned int);  // 0x0057E990
-	static unsigned long OpenDynamicSequence(unsigned int, unsigned int, SlAudio_WwiseCallBackObject*);  // 0x0057E9B0
-	static unsigned long OpenDynamicSequence(unsigned int);  // 0x0057E9E0
-	static bool CloseDynamicSequence(unsigned int);  // 0x0057EA10
-	static bool PlayDynamicSequence(unsigned int);  // 0x0057EA30
-	static void SetStreamManagerLanguageDirectory(const char*);  // 0x0057EB20
-	static unsigned long GetIDFromString(const char*);  // 0x0057EB90
-	static unsigned long GetEventIDFromPlayingID(unsigned int);  // 0x0057EBB0
-	static bool GetPlayingIDsFromGameObject(unsigned int, unsigned int&, unsigned int*);  // 0x0057EBD0
+	static void StopAll(unsigned int gameObject);  // 0x0057E670
+	static void StopPlayingID(unsigned int playingId, int fadeMs);  // 0x0057E680
+	static bool SetListenerPipeLine(unsigned int listener, bool audio, bool feedback);  // 0x0057E6A0
+	static bool SetActiveListeners(unsigned int gameObject, unsigned int listenerMask);  // 0x0057E6D0
+	static bool SetListenerSpatialization(unsigned int listener, bool spatialized, SpeakerVolumes* volumesIn);  // 0x0057E700
+	static bool SetSwitch(unsigned int group, unsigned int state, unsigned int gameObject);  // 0x0057E790
+	static bool SetState(unsigned int group, unsigned int state);  // 0x0057E7C0
+	static bool SetRTPCValue(unsigned int rtpc, float value, unsigned int gameObject);  // 0x0057E7F0
+	static bool SetRTPCValue(const char* rtpc, float value, unsigned int gameObject);  // 0x0057E830
+	static bool ResetRTPCValue(unsigned int rtpc, unsigned int gameObject);  // 0x0057E870
+	static bool SetEnvironmentsValues(unsigned int gameObject, EnvironmentVal* values, unsigned int count);  // 0x0057E8A0
+	static bool SetObjectObstructionAndOcclusion(unsigned int gameObject, unsigned int listener, float obstruction, float occlusion);  // 0x0057E950
+	static unsigned long ResolveDialogueEvent(unsigned int eventID, unsigned int* arguments, unsigned int count, unsigned int playingID);  // 0x0057E990
+	static unsigned long OpenDynamicSequence(unsigned int gameObject, unsigned int flags, SlAudio_WwiseCallBackObject* callBack);  // 0x0057E9B0
+	static unsigned long OpenDynamicSequence(unsigned int gameObject);  // 0x0057E9E0
+	static bool CloseDynamicSequence(unsigned int playingID);  // 0x0057EA10
+	static bool PlayDynamicSequence(unsigned int playingID);  // 0x0057EA30
+	static void SetStreamManagerLanguageDirectory(const char* language);  // 0x0057EB20
+	static unsigned long GetIDFromString(const char* name);  // 0x0057EB90
+	static unsigned long GetEventIDFromPlayingID(unsigned int playingID);  // 0x0057EBB0
+	static bool GetPlayingIDsFromGameObject(unsigned int gameObject, unsigned int& count, unsigned int* playingIDs);  // 0x0057EBD0
 	static void FlushSystem();  // 0x0057EC20
 	static void Update();  // 0x0057EE00
-	static bool PrepareBank(const char*, unsigned int&, SlAudio_WwiseCallBackObject*);  // 0x0057EE20
-	static bool UnPrepareBank(const char*, unsigned int&, SlAudio_WwiseCallBackObject*);  // 0x0057EE60
-	static bool SetGameObjPosition(unsigned int, const SlSimdMath::SlMatrix4&, unsigned int);  // 0x0057EEA0
+	static bool PrepareBank(const char* name, unsigned int& bankID, SlAudio_WwiseCallBackObject* callBack);  // 0x0057EE20
+	static bool UnPrepareBank(const char* name, unsigned int& bankID, SlAudio_WwiseCallBackObject* callBack);  // 0x0057EE60
+	static bool SetGameObjPosition(unsigned int gameObject, const SlSimdMath::SlMatrix4& matrix, unsigned int listenerMask);  // 0x0057EEA0
 	static bool SetGameObjControllerMask(unsigned int, unsigned int);  // 0x0057EF50
-	static bool SetListenersPosition(const SlSimdMath::SlMatrix4&, unsigned int);  // 0x0057EF60
-	static void SetBasePath(const SlStringT<char>&);  // 0x0057EFC0
-	static void SetLanuageDirectory(const SlStringT<char>&);  // 0x0057F010
-	static bool Init(const SlAudio_WwiseInitParams&);  // 0x0057F4E0
-	static bool DynamicPlayListEnqueue(unsigned int, unsigned int);  // 0x0057FE70
+	static bool SetListenersPosition(const SlSimdMath::SlMatrix4& matrix, unsigned int listener);  // 0x0057EF60
+	static void SetBasePath(const SlStringT<char>& path);  // 0x0057EFC0
+	static void SetLanuageDirectory(const SlStringT<char>& directory);  // 0x0057F010
+	static bool Init(const SlAudio_WwiseInitParams& params);  // 0x0057F4E0
+	static bool DynamicPlayListEnqueue(unsigned int playingID, unsigned int nodeID);  // 0x0057FE70
 	static void Shutdown();  // 0x00580530
 	static bool UnloadAllFilePackages();  // 0x00580620
-	static bool LoadFilePackage(const char*, unsigned int&, int);  // 0x005807C0
+	static bool LoadFilePackage(const char* name, unsigned int& packageID, int pool);  // 0x005807C0
 	static SlAudio_Wwise_AkIOHookBlocking_PackageFile ms_IOHookBlock;  // 0x00BC4A78
 	static int ms_bMirrorAudio;  // 0x00BC4A08
 };

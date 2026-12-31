@@ -852,7 +852,8 @@ void Cache::DoCleanUpdate()
 				CacheLine& line = lines[u];
 				SeGraphNode* const node = line.m_pNode;
 				const unsigned int flags = node->m_nodeFlags;
-				if (((~flags & kFlags_Excluded) | (flags & (SeNodeBaseFlag_InGraph | SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate))) == ((SeNodeBaseFlag_InGraph | SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) | kFlags_Excluded))
+				if (((~flags & kFlags_Excluded) | (flags & (SeNodeBaseFlag_InGraph | SeNodeBaseFlag_Enabled |
+					SeNodeBaseFlag_EnableUpdate))) == ((SeNodeBaseFlag_InGraph | SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) | kFlags_Excluded))
 				{
 					// active: open it; its own entry follows its children (post-order)
 					activate.PushBack(end);
@@ -1083,7 +1084,8 @@ void Cache::DoCleanRender()
 				CacheLine& line = lines[u];
 				SeGraphNode* const node = line.m_pNode;
 				const unsigned int flags = node->m_nodeFlags;
-				if (((~flags & kFlags_Excluded) | (flags & (SeNodeBaseFlag_InGraph | SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender))) == ((SeNodeBaseFlag_InGraph | SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender) | kFlags_Excluded))
+				if (((~flags & kFlags_Excluded) | (flags & (SeNodeBaseFlag_InGraph | SeNodeBaseFlag_Enabled |
+					SeNodeBaseFlag_EnableRender))) == ((SeNodeBaseFlag_InGraph | SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender) | kFlags_Excluded))
 				{
 					activate.PushBack(end);
 					activate.PushBack(u);

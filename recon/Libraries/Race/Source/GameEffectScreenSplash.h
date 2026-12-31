@@ -34,16 +34,16 @@ public:
 	virtual void SetMetaFileSerialise(unsigned int) override; // 0x00654ED0
 	virtual SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int) override; // 0x00655000
 
-	void FindTextureByHash(unsigned int, unsigned int, SePtr<SeDefinitionTextureNode>&, SlResPtr<SlTexture>&);
+	void FindTextureByHash(unsigned int nameHash, unsigned int nodeHash, SePtr<SeDefinitionTextureNode>& node, SlResPtr<SlTexture>& texture);
 	int HasTextures() const;  // 0x00653280 (name guessed)
 	static SE_RTTI m_SE_RTTI;  // 0x00EB0B18
 
-	void StoreOrRestoreHashes(unsigned int);  // 0x006540A0
+	void StoreOrRestoreHashes(unsigned int store);  // 0x006540A0
 	ScreenSplashDefNode();  // 0x00654C90
-	void ScheduleForDeleteTask(SlRenderContext&, void*);  // 0x006550E0
+	void ScheduleForDeleteTask(SlRenderContext& context, void*);  // 0x006550E0
 	void UpdateTextureNodeHashes();  // 0x00656350
-	void InitialiseTextures(unsigned int);  // 0x006567A0
-	void OnGameStopTask(SlRenderContext&, void*);  // 0x00659060
+	void InitialiseTextures(unsigned int useDefault);  // 0x006567A0
+	void OnGameStopTask(SlRenderContext& context, void*);  // 0x00659060
 
 	SePtr<SeDefinitionTextureNode> m_normalTextureNodes[3]; // +0x80
 	SePtr<SeDefinitionTextureNode> m_colourTextureNodes[3]; // +0x98
@@ -113,10 +113,10 @@ public:
 	void CreateFadeObject();  // 0x00654070
 	void DeleteScreenPortalObject();  // 0x00654090
 	ScreenSplashManager();  // 0x006547D0
-	void DestroyStaticData(SlRenderContext&, void*);  // 0x00654B50
+	void DestroyStaticData(SlRenderContext& context, void*);  // 0x00654B50
 	void CreateSplashObject();  // 0x00656190
 	void CreateScreenPortalObject();  // 0x00656270
-	void CreateStaticData(SlRenderContext&, void*);  // 0x00659400
+	void CreateStaticData(SlRenderContext& context, void*);  // 0x00659400
 
 	SePtr<ScreenSplashDefNode> m_splashDefinition; // +0xD0
 	SePtr<ASNDefinitionScreenFadeNode> m_fadeDefinition; // +0xD8
@@ -143,15 +143,15 @@ public:
 	virtual ~ScreenSplashRenderTask(); // 0x00656BA0
 	virtual int Id() const override; // 0x00655A20
 	virtual int Is(unsigned int) override; // 0x00655A50
-	virtual void Process(SlRenderContext&, SlSceneManager*); // 0x00656BE0
-	virtual void Process2(SlRenderContext&, SlSceneManager*); // 0x00656DA0
+	virtual void Process(SlRenderContext& context, SlSceneManager*); // 0x00656BE0
+	virtual void Process2(SlRenderContext& context, SlSceneManager*); // 0x00656DA0
 
-	void Render(SlRenderContext&, const SlResPtr<SlTexture>&);  // 0x00653BC0
+	void Render(SlRenderContext& context, const SlResPtr<SlTexture>& texture);  // 0x00653BC0
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
-	void Destroy(SlRenderContext&);
+	void Destroy(SlRenderContext& context);
 
 	ScreenSplashRenderTask();  // 0x00655980
-	void Initialise(SlRenderContext&, ScreenSplashSgNode*, const SePtr<SeWindowNode>&);  // 0x00655BE0
+	void Initialise(SlRenderContext& context, ScreenSplashSgNode* owner, const SePtr<SeWindowNode>& window);  // 0x00655BE0
 
 	ScreenSplashSgNode* m_pOwner; // +0x108
 	SePtr<SeWindowNode> m_pWindow; // +0x10C
@@ -196,16 +196,16 @@ public:
 	virtual unsigned int GetMetaFileSerialise() const override; // 0x006543D0
 	virtual void SetMetaFileSerialise(unsigned int) override; // 0x006543E0
 
-	void SetMaterial(SlRenderContext&, const SlResPtr<SlTexture>&);  // 0x00653790
+	void SetMaterial(SlRenderContext& context, const SlResPtr<SlTexture>& sceneTexture);  // 0x00653790
 	static SE_RTTI m_SE_RTTI;  // 0x00EA1670
-	void OnDeleteTask(SlRenderContext&, void*);
+	void OnDeleteTask(SlRenderContext& context, void*);
 
-	void UpdateEnableTask(SlRenderContext&, void*);  // 0x006532D0
+	void UpdateEnableTask(SlRenderContext&, void* data);  // 0x006532D0
 	void DisableTask(SlRenderContext&, void*);  // 0x00653310
-	void Trigger(bool);  // 0x006533A0
+	void Trigger(bool force);  // 0x006533A0
 	ScreenSplashSgNode();  // 0x00654370
-	void CreateSplashTask(SlRenderContext&, void*);  // 0x00656AA0
-	void SetViewPort(unsigned int);  // 0x00659350
+	void CreateSplashTask(SlRenderContext& context, void*);  // 0x00656AA0
+	void SetViewPort(unsigned int viewport);  // 0x00659350
 
 	SlSceneRef<ScreenSplashRenderTask> m_renderTask; // +0x80
 	SePtr<SeWindowNode> m_window; // +0x84
@@ -223,10 +223,10 @@ public:
 	virtual ~SlSecondPassTask(); // 0x00653E60
 	virtual int Id() const override; // 0x00653C30
 	virtual int Is(unsigned int) override; // 0x00653C60
-	virtual void Process(SlRenderContext&, SlSceneManager*); // 0x00653CE0
+	virtual void Process(SlRenderContext& context, SlSceneManager* manager); // 0x00653CE0
 
 	SlSecondPassTask();
-	void SetTask(SlRenderContext&, SlSceneRef<SlSceneTask>);  // 0x00653D90
+	void SetTask(SlRenderContext&, SlSceneRef<SlSceneTask> task);  // 0x00653D90
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 
 	SlSceneRef<SlSceneTask> m_task; // +0x108

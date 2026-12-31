@@ -5,7 +5,7 @@ class Column;
 class WTEventInfo
 {
 public:
-	void Populate(Column*);  // 0x006D5830
+	void Populate(Column* column);  // 0x006D5830
 
 	unsigned int m_nameHash; // +0x0
 	unsigned int m_eventType; // +0x4

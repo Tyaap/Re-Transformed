@@ -43,6 +43,7 @@
 #include "VehicleAudioTweaks.h"
 #include <math.h>
 #include <intrin.h>
+#include <float.h>
 
 class SeMenu;
 
@@ -214,7 +215,7 @@ void SeInstanceNodeSlipstream::CollectNodes()
 				length += SlSimdMath::Sqrt(SlSimdMath::LengthSq3(previous - position)).X();
 				const float fade = m_points[index].m_fade;
 				m_drawPoints[m_buildBuffer][count].m_fade = fade;
-				if (fade > 1.1920929e-07f)
+				if (fade > FLT_EPSILON)
 				{
 					visible = count + 2;
 				}
@@ -929,7 +930,7 @@ void SeInstanceNodeSlipstream::RenderTask(SlRenderContext& context)
 	// nothing to draw until a point has faded in; then the strips, a batch of vertices at a time
 	for (unsigned int i = 0; i < m_pointCount; ++i)
 	{
-		if (m_drawPoints[m_drawBuffer][i].m_fade > 1.1920929e-07f)
+		if (m_drawPoints[m_drawBuffer][i].m_fade > FLT_EPSILON)
 		{
 			while (GenerateVerts(context, m_vertPositions, m_vertColours, m_vertUVs), m_vertCount >= 4)
 			{

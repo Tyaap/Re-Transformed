@@ -24,7 +24,7 @@ public:
 	enum StateType { StateType_Off = 0, StateType_LoggingOn = 1, StateType_Connected = 2, StateType_Failed = 3 };
 	NetSteamServer();  // 0x00480CA0
 	~NetSteamServer();  // 0x00480EA0
-	void Init(SumoNet::NetMatch*);  // 0x00481010
+	void Init(SumoNet::NetMatch* match);  // 0x00481010
 	void ReceiveMessages();  // 0x004810B0
 	void Update();  // 0x00481200
 	static unsigned long long GetSteamID();  // 0x004812A0
@@ -32,12 +32,12 @@ public:
 	void OnServersDisconnected(SteamServersDisconnected_t*);  // 0x004812F0
 	void OnConnectFailure(SteamServerConnectFailure_t*);  // 0x00481310
 	void OnPolicyResponse(GSPolicyResponse_t*);  // 0x00481330
-	void OnValidateAuthTicketResponse(ValidateAuthTicketResponse_t*);  // 0x004813B0
-	void OnP2PSessionRequest(P2PSessionRequest_t*);  // 0x00481580
+	void OnValidateAuthTicketResponse(ValidateAuthTicketResponse_t* response);  // 0x004813B0
+	void OnP2PSessionRequest(P2PSessionRequest_t* request);  // 0x00481580
 	void OnP2PSessionConnectFail(P2PSessionConnectFail_t*);
-	bool SendToClient(const SumoNet::NetMessage&, unsigned long long);  // 0x004815E0
-	void OnClientConnect(unsigned long long);  // 0x00481710
-	void OnClientBeginAuth(SumoNet::NetInPacket&, unsigned long long);  // 0x004817E0
+	bool SendToClient(const SumoNet::NetMessage& message, unsigned long long user);  // 0x004815E0
+	void OnClientConnect(unsigned long long user);  // 0x00481710
+	void OnClientBeginAuth(SumoNet::NetInPacket& packet, unsigned long long user);  // 0x004817E0
 
 	StateType m_state; // +0x0
 	SumoNet::NetMatch* m_pMatch; // +0x4

@@ -21,15 +21,15 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0057A2C0
 	virtual int GetManagerListVisible(); // 0x0057A2E0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0057A2F0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0057A300
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0057A300
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EB7D30
 
-	void RegisterNodeWithProject(SeNodeBase*);  // 0x005792A0
-	void RegisterChildrenWithProject(SeGraphNode*);  // 0x005795D0
+	void RegisterNodeWithProject(SeNodeBase* node);  // 0x005792A0
+	void RegisterChildrenWithProject(SeGraphNode* first);  // 0x005795D0
 	SeProject();  // 0x0057A200
-	void UnRegisterNodeWithProject(SeNodeBase*);  // 0x0057A680
-	void UnRegisterChildrenWithProject(SeGraphNode*);  // 0x0057A760
+	void UnRegisterNodeWithProject(SeNodeBase* node);  // 0x0057A680
+	void UnRegisterChildrenWithProject(SeGraphNode* first);  // 0x0057A760
 
 	Se_TRefCountPtrArray<SeNodeBase> m_files; // +0x80
 	char m_unknown8C[0x4];

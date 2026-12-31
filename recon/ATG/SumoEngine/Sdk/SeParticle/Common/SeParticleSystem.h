@@ -31,15 +31,16 @@ public:
 	SeManagerBase* GetManager() const;  // 0x00526280
 	int GetManagerListVisible();  // 0x005262A0
 	unsigned int GetMetaFileSerialise() const;  // 0x005262B0
-	void SetMetaFileSerialise(unsigned int);  // 0x005262C0
-	void SubmitDraw(SlRenderContext&, SlResPtr<SlPrimitive>&, SlMaterial2*, SeParticleSystemDrawInfo*);  // 0x00526DD0
-	int SetRenderVertexData(SlRenderContext&, SlResPtr<SlPrimitive>&, SlParticleContainer*, SeParticleStyleUserData*, SeParticleSystemDrawInfo*);  // 0x00527570
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x005262C0
+	void SubmitDraw(SlRenderContext& context, SlResPtr<SlPrimitive>& primitive, SlMaterial2* material, SeParticleSystemDrawInfo* info);  // 0x00526DD0
+	int SetRenderVertexData(SlRenderContext& context, SlResPtr<SlPrimitive>& primitive, SlParticleContainer* container, SeParticleStyleUserData* renderParams,
+		SeParticleSystemDrawInfo* drawInfo);  // 0x00527570
 	int GetLayer() const;  // 0x005164F0
-	SeParticleSystemDrawInfo* GetDrawInfo(SlRenderContext&, unsigned int);  // 0x005168C0
+	SeParticleSystemDrawInfo* GetDrawInfo(SlRenderContext&, unsigned int index);  // 0x005168C0
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EAE778
 	int OnCreatedObjectFromFile();  // 0x00524460
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00524820
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x00524820
 	void OnUpdate();  // 0x00524ED0
 	void OnEndUpdate();  // 0x00524F40
 	void OnActivateUpdate();  // 0x00524FA0
@@ -48,36 +49,38 @@ public:
 	void OnActivateRender();  // 0x00525000
 	int OnReset();  // 0x00525020
 	SeOnGameResult OnGameStart(unsigned int);  // 0x00525050
-	void SetRenderStateBlend(unsigned int, SlRenderState&);  // 0x00525070
+	void SetRenderStateBlend(unsigned int mode, SlRenderState& state);  // 0x00525070
 	void ReflectAttributeChanges();  // 0x00525170
 	void OnSynchronisedUpdate();  // 0x005251B0
 	void CreateLibraryNode();  // 0x005253B0
 	int OnPostLoadResolve();  // 0x005253F0
-	void SetAABB(SlRenderContext&, SeSceneManagerTask*, const SlAABB_MinMax&, SlSimdMath::SlMatrix4*);  // 0x00525480
+	void SetAABB(SlRenderContext&, SeSceneManagerTask* task, const SlAABB_MinMax& bounds, SlSimdMath::SlMatrix4* matrix);  // 0x00525480
 	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x005259A0
 	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x00525A60
-	SeOnGameResult OnGameStop(unsigned int);  // 0x00525B10
-	void SetMaterialConstants(SlRenderContext&, SeWindowNode*, SlParticleStyle*, SeParticleStyleUserData*, SlMaterial2*, unsigned int, const SeInstanceParticleSystemNode*, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x00525B60
+	SeOnGameResult OnGameStop(unsigned int type);  // 0x00525B10
+	void SetMaterialConstants(SlRenderContext& context, SeWindowNode* window, SlParticleStyle* style, SeParticleStyleUserData* renderParams,
+		SlMaterial2* material, unsigned int flags, const SeInstanceParticleSystemNode* node, const SlSimdMath::SlVector4& colourAdd,
+		const SlSimdMath::SlVector4& colourMul);  // 0x00525B60
 	void OnScheduledForDeletion_Task(SlRenderContext&, void*);  // 0x005260C0
 	SeInstanceParticleSystemNode();  // 0x00526200
 	void OnTrigger();  // 0x005262D0
 	SlSceneRef<SlSceneObject> GetSlSceneObject();  // 0x005262E0
 	~SeInstanceParticleSystemNode();  // 0x00526310
 	int OnCreate();  // 0x00526420
-	void OnUpdateForSceneManagerTask(SlRenderContext&, void*);  // 0x00526490
+	void OnUpdateForSceneManagerTask(SlRenderContext& context, void* data);  // 0x00526490
 	void OnDelete();  // 0x005264F0
 	int OnCreateObjects();  // 0x005269B0
 	void OnAddedToGraph();  // 0x00526B20
 	void OnRemovedFromGraph();  // 0x00526B40
-	void SetupParticleDrawInfo(SlRenderContext&, SeWindowNode*, SeParticleSystemDrawInfo*, SeParticleStyleUserData*);  // 0x00526B60
+	void SetupParticleDrawInfo(SlRenderContext&, SeWindowNode* window, SeParticleSystemDrawInfo* drawInfo, SeParticleStyleUserData* userData);  // 0x00526B60
 	int OnScheduledForDeletion();  // 0x00527020
 	void OnRender();  // 0x00527260
 	void OnUpdatedWorldMatrix();  // 0x00527480
-	void DrawBillboards(SlRenderContext&, SlParticleContainer*, unsigned int, SeParticleSystemDrawInfo*);  // 0x00527FD0
+	void DrawBillboards(SlRenderContext& context, SlParticleContainer* container, unsigned int flags, SeParticleSystemDrawInfo* drawInfo);  // 0x00527FD0
 	void OnRenderPrepare();  // 0x00528160
 	void OnStyleVertexDeclChanged(SeDefinitionParticleStyleNode*);  // 0x00528180
-	void Draw(SlRenderContext&, unsigned int);  // 0x005282A0
-	void OnSceneManager_Task(SlRenderContext&, const SlSimdMath::SlMatrix4&, unsigned int);  // 0x005284E0
+	void Draw(SlRenderContext& context, unsigned int flags);  // 0x005282A0
+	void OnSceneManager_Task(SlRenderContext& context, const SlSimdMath::SlMatrix4& world, unsigned int flags);  // 0x005284E0
 	void OnRenderingComplete(SlRenderContext&);  // 0x00528570
 
 	SeWeakPtr<SlInstanceParticleSystem> m_pSystem; // +0x160
@@ -96,7 +99,7 @@ class SeParticleSystemSceneTask : public SeSceneManagerTask
 public:
 	static SlSceneRef<SeParticleSystemSceneTask> Create();  // 0x005265D0
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
-	void GatherRenderables(SlRenderContext&, unsigned int, unsigned int, SlSceneSortList*);  // 0x00519EE0
+	void GatherRenderables(SlRenderContext& context, unsigned int, unsigned int reverse, SlSceneSortList* list);  // 0x00519EE0
 	int Id() const;  // 0x005252E0
-	int Is(unsigned int);  // 0x00525310
+	int Is(unsigned int id);  // 0x00525310
 };

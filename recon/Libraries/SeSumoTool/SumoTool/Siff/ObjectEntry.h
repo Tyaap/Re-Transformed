@@ -59,12 +59,12 @@ static CObjectEntry::ActiveListNode*& GetPrevious(CObjectEntry::ActiveListNode* 
 	virtual void CreateObject(); // 0x00494BB0
 	virtual void CreateObjectUnsorted(); // 0x00494C10
 	virtual void KillObject(); // 0x00494C70
-	virtual void PlayAnim(float, float, float, PLAYBACKTYPE, int, bool); // 0x00494FD0
-	virtual bool PlayAnimByHash(unsigned int, unsigned int, unsigned int, PLAYBACKTYPE, int, bool); // 0x00494C90
-	virtual bool MoveToKeyFrame(unsigned int, PLAYBACKTYPE, bool); // 0x00494E40
-	virtual bool SetObjectKeyframeByHash(unsigned int, unsigned int, float, bool); // 0x00494EE0
+	virtual void PlayAnim(float start, float loopStart, float end, PLAYBACKTYPE type, int loops, bool); // 0x00494FD0
+	virtual bool PlayAnimByHash(unsigned int start, unsigned int end, unsigned int loopStart, PLAYBACKTYPE type, int loops, bool reverse); // 0x00494C90
+	virtual bool MoveToKeyFrame(unsigned int id, PLAYBACKTYPE type, bool reverse); // 0x00494E40
+	virtual bool SetObjectKeyframeByHash(unsigned int from, unsigned int to, float t, bool reverse); // 0x00494EE0
 	virtual void StopAnim(); // 0x00495080
-	virtual void Update(float); // 0x00495090
+	virtual void Update(float dt); // 0x00495090
 	virtual bool Render() = 0;
 	virtual void ActivateObject(); // 0x00495930
 	virtual void DeactivateObject(); // 0x00495950
@@ -73,32 +73,32 @@ static CObjectEntry::ActiveListNode*& GetPrevious(CObjectEntry::ActiveListNode* 
 	virtual void RemoveFromRenderQueue(bool); // 0x004955A0
 	virtual void AddToActiveList(); // 0x00495440
 	virtual void RemoveFromActiveList(); // 0x004954A0
-	virtual void ShowObject(bool); // 0x00495860
+	virtual void ShowObject(bool followParent); // 0x00495860
 	virtual void ShowObject(); // 0x004958D0
 	virtual void HideObject(bool); // 0x004958E0
 	virtual void HideObject(); // 0x00495900
-	virtual void GetObjectPosition(SmoVector2&); // 0x00495970
-	virtual bool GetKeyframeDataAtKeyframe(Siff::KeyFrame::KeyFrameData&, unsigned int); // 0x004955D0
-	virtual bool GetNormalisedDeltaValuesFromPosition(float&, float&, unsigned int, unsigned int); // 0x00495670
-	virtual bool GetKeyframeDataAtFrame(Siff::KeyFrame::KeyFrameData&, unsigned int); // 0x00495780
-	virtual bool SetPositionAtKeyframe(unsigned int, float, float); // 0x00495710
+	virtual void GetObjectPosition(SmoVector2& position); // 0x00495970
+	virtual bool GetKeyframeDataAtKeyframe(Siff::KeyFrame::KeyFrameData& data, unsigned int id); // 0x004955D0
+	virtual bool GetNormalisedDeltaValuesFromPosition(float& dx, float& dy, unsigned int from, unsigned int to); // 0x00495670
+	virtual bool GetKeyframeDataAtFrame(Siff::KeyFrame::KeyFrameData& data, unsigned int frame); // 0x00495780
+	virtual bool SetPositionAtKeyframe(unsigned int keyFrameId, float x, float y); // 0x00495710
 	virtual const void * GetData() const = 0;
 	virtual int GetLayer() const = 0;
 	virtual void SetLayer(int) = 0;
 	virtual int GetObjectSize() = 0;
-	virtual void ResetObject(bool); // 0x004953D0
-	virtual void SetOverrideType(OverrideType); // 0x00495830
+	virtual void ResetObject(bool visible); // 0x004953D0
+	virtual void SetOverrideType(OverrideType type); // 0x00495830
 	virtual unsigned int GetOverrideType(); // 0x00494950
 	virtual float GetObjectWidth(); // 0x005937E0
 	virtual float GetObjectHeight() { return 0.0f; } // 0x005937E0
 	virtual void FixupPointers(); // 0x0075B850
 	virtual bool GetCornerVerts(float*) const { return false; } // 0x00494960
 	virtual bool IsPointInsideObject(float, float) const; // 0x00494970
-	virtual void SetScene(const CSceneEntry*); // 0x00494980
+	virtual void SetScene(const CSceneEntry* scene); // 0x00494980
 	virtual float GetZPosition(); // 0x004959C0
 	virtual void UpdateRenderProperties() {} // 0x0075B850
-	virtual void SetPaused(bool); // 0x00494990
-	virtual void UpdateAnimation(float); // 0x00495150
+	virtual void SetPaused(bool paused); // 0x00494990
+	virtual void UpdateAnimation(float dt); // 0x00495150
 	virtual void GetKeyframeProperties(); // 0x004957E0
 
 	static void operator delete(void* memory) { SumoToolGlobalFree(memory, 0); }
@@ -106,7 +106,7 @@ static CObjectEntry::ActiveListNode*& GetPrevious(CObjectEntry::ActiveListNode* 
 	CObjectEntry();  // 0x004949A0
 	void BaseInit(const Siff::Object::TableEntry*);  // 0x00494A90
 	bool IsAnimFinished() const;  // 0x00494BA0
-	unsigned int GetObjectKeyFrameActualFrame(unsigned int);  // 0x00494DF0
+	unsigned int GetObjectKeyFrameActualFrame(unsigned int keyFrameId);  // 0x00494DF0
 	CurrentKeyFrameState* GetKeyFrameState();  // 0x00495910
 
 	CObjectEntry::RenderListNode m_renderNode; // +0x18

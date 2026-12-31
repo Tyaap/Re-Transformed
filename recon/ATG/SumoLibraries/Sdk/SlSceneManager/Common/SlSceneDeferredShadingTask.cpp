@@ -218,7 +218,8 @@ void SlSceneDeferredShadingTask::RenderPointLight(SlRenderContext& context, SlSc
 	state.m_bits2.m_stencilPass = 0;
 	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	state.m_masks[1] = SlRenderStateMask1_DepthFunc | SlRenderStateMask1_ColourWriteMask;
-	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask |
+		SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
 	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	SlRenderStateManager::PushState(context, state, 1);
 	m_point->Set(context, 0, 0);
@@ -253,7 +254,8 @@ void SlSceneDeferredShadingTask::RenderPointLight(SlRenderContext& context, SlSc
 	state.m_bits2.m_stencilPass = 0;
 	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	state.m_masks[1] = SlRenderStateMask1_DepthFunc;
-	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask |
+		SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
 	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	SlRenderStateManager::PushState(context, state, 1);
 	unsigned int technique = 1;
@@ -329,7 +331,8 @@ void SlSceneDeferredShadingTask::RenderSpotLight(SlRenderContext& context, SlSce
 	state.m_bits2.m_stencilPass = 0;
 	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	state.m_masks[1] = SlRenderStateMask1_DepthFunc | SlRenderStateMask1_ColourWriteMask;
-	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask |
+		SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
 	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	SlRenderStateManager::PushState(context, state, 1);
 	m_spot->Set(context, 0, 0);
@@ -363,7 +366,8 @@ void SlSceneDeferredShadingTask::RenderSpotLight(SlRenderContext& context, SlSce
 	state.m_bits2.m_stencilPass = 0;
 	state.m_masks[0] = SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	state.m_masks[1] = SlRenderStateMask1_DepthFunc;
-	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
+	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilRef | SlRenderStateMask2_StencilWriteMask |
+		SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
 	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;
 	SlRenderStateManager::PushState(context, state, 1);
 	unsigned int technique = 1;
@@ -783,7 +787,8 @@ void SlSceneDeferredShadingTask::Init(SlRenderContext& context, SlSceneManager* 
 		platform->Unlock(context, &lock, 0, 0);
 	}
 	{
-		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<34>::Calc("deferreddirectionallight.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<34>::Calc("deferreddirectionallight.material",
+			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		const MaterialPtr made = SlMaterial2_Allocate();
 		made.Get()->Instance(context, found);
 		const BindingPtr binding = SlMaterialBinding_Create();
@@ -813,7 +818,8 @@ void SlSceneDeferredShadingTask::Init(SlRenderContext& context, SlSceneManager* 
 		CreateSpherePrim(context, declaration);
 	}
 	{
-		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<28>::Calc("deferredpointlight.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<28>::Calc("deferredpointlight.material", kFnvOffsetBasis),
+			SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		const MaterialPtr made = SlMaterial2_Allocate();
 		made.Get()->Instance(context, found);
 		const BindingPtr binding = SlMaterialBinding_Create();
@@ -893,7 +899,8 @@ void SlSceneDeferredShadingTask::SetTargets(SlRenderContext& context, SlSceneMan
 			*lock.m_pBits = '\xFF';
 			platform->Unlock(context, &lock, 0, 0);
 		}
-		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<34>::Calc("deferreddirectionallight.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<34>::Calc("deferreddirectionallight.material",
+			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		const MaterialPtr made = SlMaterial2_Allocate();
 		made.Get()->Instance(context, found);
 		const BindingPtr binding = SlMaterialBinding_Create();
@@ -926,7 +933,8 @@ void SlSceneDeferredShadingTask::SetTargets(SlRenderContext& context, SlSceneMan
 	const TexturePtr& lightDepth = depthAlternative.Get() != 0 ? depthAlternative : depth;
 	if (m_point.Get() == 0)
 	{
-		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<28>::Calc("deferredpointlight.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<28>::Calc("deferredpointlight.material", kFnvOffsetBasis),
+			SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		const MaterialPtr made = SlMaterial2_Allocate();
 		made.Get()->Instance(context, found);
 		const BindingPtr binding = SlMaterialBinding_Create();

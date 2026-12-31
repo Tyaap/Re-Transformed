@@ -11,7 +11,7 @@ public:
 	virtual float GetQueueTime() override; // 0x0089EBB0
 	virtual int SelectAnimToPlay() override; // 0x0089EBC0
 
-	AnimationStateSuperSonic(GenHashTable_AnimationHashes, char*);  // 0x0089EB80
+	AnimationStateSuperSonic(GenHashTable_AnimationHashes stateHash, char* name);  // 0x0089EB80
 
 	float m_timeInState; // +0x6C
 };

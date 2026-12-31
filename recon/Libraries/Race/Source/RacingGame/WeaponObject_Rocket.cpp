@@ -64,7 +64,7 @@ namespace
 {
 	const int kMaxIgnored = 10;
 
-	const float kNotifyForever = 3.4028235e37f;
+	const float kNotifyForever = SL_F32_MAX;
 
 	const float kRespotTrackMiddle = 0.5f;
 
@@ -81,7 +81,7 @@ namespace
 
 	const int kChaseMode_On = 1;
 
-	const float kNoDistance = 3.4028235e37f;
+	const float kNoDistance = SL_F32_MAX;
 
 	const float kTargetLookAhead = 20.0f;
 
@@ -122,7 +122,8 @@ void WeaponObject_Rocket::UpdateEffects(const SlSimdMath::SlMatrix4& transform)
 {
 	switch (static_cast<unsigned int>(m_pWeaponObject->m_type))
 	{
-	case kWPN_ROCKET: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON:
+	case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_AIR_ICE_CANNON_ALT:
 		m_iceCannon.UpdateAnimTransform(m_pWeaponObject->m_pAnimation, m_pWeaponObject, transform);
 		break;
 	case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
@@ -422,7 +423,8 @@ void WeaponObject_Rocket::EndEffects()
 	WeaponObject* const weapon = m_pWeaponObject;
 	switch (static_cast<unsigned int>(weapon->m_type))
 	{
-	case kWPN_ROCKET: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON:
+	case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_AIR_ICE_CANNON_ALT:
 		m_iceCannon.EndNonHoming(weapon->m_pAnimation);
 		break;
 	case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
@@ -505,7 +507,8 @@ void WeaponObject_Rocket::CreateEffects(const WeaponLaunchProperties& properties
 	AddEffects_Rocket_Muzzle(properties);
 	switch (static_cast<unsigned int>(properties.m_type))
 	{
-	case kWPN_ROCKET: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON:
+	case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_AIR_ICE_CANNON_ALT:
 		m_pWeaponObject->m_pAnimation = m_iceCannon.CreateAnimEffect(m_pWeaponObject, 0);
 		m_iceCannon.StartNonHoming(m_pWeaponObject->m_pAnimation);
 		break;

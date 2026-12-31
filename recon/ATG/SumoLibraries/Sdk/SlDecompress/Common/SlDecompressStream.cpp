@@ -156,7 +156,7 @@ void SlDecompressStream::operator delete(void* memory)
 	g_pGlobalAllocator->Free(memory, 0);
 }
 
-// the file opened for reading (mode 0x204) with the stream as its event handler; fails (1) when
+// the file opened for reading with the stream as its event handler; fails (1) when
 // the manager is not running
 int SlDecompressStream::OpenAndBegin(const SlStringT<char>& name, SlFileDevice device, unsigned int priority)
 {
@@ -164,7 +164,7 @@ int SlDecompressStream::OpenAndBegin(const SlStringT<char>& name, SlFileDevice d
 	m_error = SlDecompressStreamError_None;
 	m_state = SlDecompressStreamState_Opening;
 	if (SlDecompressStreamManager::ms_Instance.m_shuttingDown != 0 || SlDecompressStreamManager::ms_Instance.m_enabled == 0 ||
-		(m_pFile = SlFile::OpenBinary(name, 0x204, device, priority, this)) == 0)
+		(m_pFile = SlFile::OpenBinary(name, SlFileHandle::kFlag_Read | SlFileHandle::kFlag_NotifyCancelled, device, priority, this)) == 0)
 	{
 		m_error = SlDecompressStreamError_OpenFailed;
 		m_state = SlDecompressStreamState_Idle;

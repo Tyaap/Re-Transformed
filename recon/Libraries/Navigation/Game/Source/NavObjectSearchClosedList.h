@@ -7,9 +7,9 @@ class NavObjectSearchClosedList
 {
 public:
 	NavObjectSearchClosedList() : m_pHead(0) {}
-	void Add(NavObjectSearchNode*);
-	NavObjectSearchNode* Find(NavObjectSearchSlice*, NavObjectSearchNode::NavChoice) const;
-	void RemoveNoDelete(NavObjectSearchNode*);
+	void Add(NavObjectSearchNode* node);
+	NavObjectSearchNode* Find(NavObjectSearchSlice* slice, NavObjectSearchNode::NavChoice choice) const;
+	void RemoveNoDelete(NavObjectSearchNode* node);
 
 	NavObjectSearchNode* m_pHead; // +0x0
 };

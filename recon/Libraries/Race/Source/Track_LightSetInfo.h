@@ -27,14 +27,14 @@ public:
 	void Blend_Fog(SlRenderContext& context, float t);
 	void Blend_Shadow(SlRenderContext& context, float t, SeWindowNode* window);
 	void Blend(SlRenderContext& context, float t, SeWindowNode* window);
-	static Type GetType(SeNodeBase*, SeNodeBase*, SeNodeBase*);  // 0x00862530
-	void Blend_AmbientLight(SlRenderContext&, float);  // 0x008626E0
+	static Type GetType(SeNodeBase* node, SeNodeBase* from, SeNodeBase* to);  // 0x00862530
+	void Blend_AmbientLight(SlRenderContext& context, float t);  // 0x008626E0
 	void ResetLightBlendVisible();  // 0x00862D50
-	void Init(SeNodeBase*, SeNodeBase*, SeNodeBase*, Type);  // 0x00862EF0
-	void Blend_ToneMapper(SlRenderContext&, float, SeWindowNode*);  // 0x00863560
-	void Blend_PointLight(SlRenderContext&, float);  // 0x00863820
-	void Blend_SpotLight(SlRenderContext&, float);  // 0x008638E0
-	void Blend_DirectionLight(SlRenderContext&, float);  // 0x00863C50
+	void Init(SeNodeBase* from, SeNodeBase* to, SeNodeBase* shown, Type kind);  // 0x00862EF0
+	void Blend_ToneMapper(SlRenderContext& context, float t, SeWindowNode* window);  // 0x00863560
+	void Blend_PointLight(SlRenderContext& context, float t);  // 0x00863820
+	void Blend_SpotLight(SlRenderContext& context, float t);  // 0x008638E0
+	void Blend_DirectionLight(SlRenderContext& context, float t);  // 0x00863C50
 	~BlendItem();  // 0x008644E0
 
 	SlSimdMath::SlVector4 m_fromRotation; // +0x0
@@ -57,24 +57,24 @@ struct LightSetInfo : public SeBaseClass
 {
 public:
 	virtual ~LightSetInfo(); // 0x00867040
-	virtual void OnSeCallback(SeCallback, void*); // 0x00864E70
+	virtual void OnSeCallback(SeCallback callback, void* data); // 0x00864E70
 
-	void Attach_Task(SlRenderContext&, void*);
+	void Attach_Task(SlRenderContext& context, void*);
 	void EnableFolderForWindow(SeWindowNode* window, SeGraphNode* folder, FolderSetFlags* flags);
 
-	int FindLightSetEndMarker(LightSet*, LightSet*, unsigned int);  // 0x00862250
+	int FindLightSetEndMarker(LightSet* record, LightSet* entries, unsigned int count);  // 0x00862250
 	void FirstTimeInit();  // 0x00862310
-	int GetLightSetPairForRacer(const LightSetData*, float, unsigned int*, unsigned int*);  // 0x008623A0
-	void DisableFolderForWindow(SeWindowNode*, SeGraphNode*, FolderSetFlags*);  // 0x00862A90
-	void SwitchSet(SeWindowNode*, unsigned int, LightSetData*, bool, bool);  // 0x00862BA0
+	int GetLightSetPairForRacer(const LightSetData* pairs, float distance, unsigned int* inside, unsigned int* before);  // 0x008623A0
+	void DisableFolderForWindow(SeWindowNode* window, SeGraphNode* folder, FolderSetFlags* flags);  // 0x00862A90
+	void SwitchSet(SeWindowNode* window, unsigned int index, LightSetData* pairs, bool showFrom, bool showTo);  // 0x00862BA0
 	void ResetLightBlendVisible();  // 0x008649E0
-	void PreDisplay(SlRenderContext&, SeWindowNode*);  // 0x00864DD0
+	void PreDisplay(SlRenderContext& context, SeWindowNode* window);  // 0x00864DD0
 	void Flush();  // 0x00865210
-	bool ForceLightSet(unsigned int, SePtr<SeNodeBase>&, int, int, const char*);  // 0x00865740
-	void UpdateLightSetAnims(float, SePtr<SeNodeBase>&, int, int, const char*);  // 0x008659C0
-	void BuildBlendInfo(TrackTransitionPair*);  // 0x00865B90
+	bool ForceLightSet(unsigned int id, SePtr<SeNodeBase>& windowPtr, int type, int, const char*);  // 0x00865740
+	void UpdateLightSetAnims(float distance, SePtr<SeNodeBase>& windowPtr, int type, int, const char*);  // 0x008659C0
+	void BuildBlendInfo(TrackTransitionPair* pair);  // 0x00865B90
 	void InitLightSetAnims();  // 0x008664F0
-	void Update(Racer*);  // 0x00866D60
+	void Update(Racer* racer);  // 0x00866D60
 	LightSetInfo();  // 0x00866EE0
 	void DestructorBody();  // 0x00866FA0
 
@@ -97,10 +97,10 @@ class TrackTransitionPair
 public:
 	// operator=(const TrackTransitionPair&);  // 0x008629F0
 	void Flush();  // 0x00864110
-	void Blend(SlRenderContext&, SeWindowNode*, float);  // 0x00864560
+	void Blend(SlRenderContext& context, SeWindowNode* window, float t);  // 0x00864560
 	TrackTransitionPair();  // 0x00865010
 	~TrackTransitionPair();  // 0x00865080
-	TrackTransitionPair(const TrackTransitionPair&);  // 0x008652C0
+	TrackTransitionPair(const TrackTransitionPair& other);  // 0x008652C0
 
 	float m_startMarker; // +0x0
 	float m_endMarker; // +0x4

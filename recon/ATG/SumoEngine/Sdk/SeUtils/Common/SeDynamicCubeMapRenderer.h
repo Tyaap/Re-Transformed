@@ -95,15 +95,15 @@ public:
 		m_faceFlags |= 0xFF;
 	}
 	void RemoveAllWindows();  // 0x0056BDD0
-	void DisableWindow(unsigned int);  // 0x0056BE50
+	void DisableWindow(unsigned int face);  // 0x0056BE50
 	void OnStartRenderFaces(SlRenderContext&, void*);  // 0x0056BED0
 	void DestroyObjects();  // 0x0056C130
-	void CreateObjectsTask(SlRenderContext&, void*);  // 0x0056C3B0
-	void OnFinishRenderFaces(SlRenderContext&, void*);  // 0x0056C6D0
-	void OnRenderFace(SlRenderContext&, void*);  // 0x0056C840
+	void CreateObjectsTask(SlRenderContext& context, void*);  // 0x0056C3B0
+	void OnFinishRenderFaces(SlRenderContext& context, void*);  // 0x0056C6D0
+	void OnRenderFace(SlRenderContext& context, void* data);  // 0x0056C840
 	int Initialise();  // 0x0056CA30
 	void FlushAndResetObjectsTask(SlRenderContext&, void*);  // 0x0056CD90
-	void SetObjectNames(const char*);  // 0x0056D7B0
+	void SetObjectNames(const char* name);  // 0x0056D7B0
 	void AddAllWindows();  // 0x0056DC00
 
 	SePtr<SeWindowNode> m_windows[6]; // +0x160

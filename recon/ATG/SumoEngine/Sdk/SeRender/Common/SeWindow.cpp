@@ -493,7 +493,8 @@ void SeWindowManager::OnRender()
 			window->OnDeactivateRender();
 		}
 		const unsigned int now = window->m_nodeFlags;
-		if (((~now & SeNodeBaseFlag_DisableThisRender) | (now & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender))) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_DisableThisRender) && window->m_pCamera.Get() != 0)
+		if (((~now & SeNodeBaseFlag_DisableThisRender) | (now & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender))) == (SeNodeBaseFlag_Enabled |
+			SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_DisableThisRender) && window->m_pCamera.Get() != 0)
 		{
 			window->OnRender();
 		}

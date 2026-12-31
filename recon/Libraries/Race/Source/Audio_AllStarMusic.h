@@ -19,14 +19,14 @@ class Racer;
 class AudioAllStarMusic
 {
 public:
-	static int __stdcall CanPlay(Racer*);  // 0x00810000
+	static int __stdcall CanPlay(Racer* racer);  // 0x00810000
 	AudioAllStarMusic();  // 0x0080FEA0
 	~AudioAllStarMusic() { Reset(); }
 	void Reset();  // 0x0080FD60
 	Racer* GetLeadingLocal();  // 0x0080FD70
-	void RequestStop(Racer*);  // 0x0080FEC0
-	void SetNewMusicMaster(Racer*);  // 0x00810100
-	void RequestStart(Racer*);  // 0x00810210
+	void RequestStop(Racer* racer);  // 0x0080FEC0
+	void SetNewMusicMaster(Racer* racer);  // 0x00810100
+	void RequestStart(Racer* racer);  // 0x00810210
 	void Update();  // 0x008103C0
 
 	Racer* m_pMusicRacer; // +0x0

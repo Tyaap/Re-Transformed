@@ -236,7 +236,7 @@ void WaterShader4DefinitionNode::SetColourShader(SlRenderContext& context)
 // sampler states when the first node of the class is made.
 void WaterShader4DefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
-	SlResourceDatabase_RegisterData(g_WaterShader4_StaticData, g_WaterShader4_StaticDataSize, g_WaterShader4_StaticData2, g_WaterShader4_StaticData2Size, &context, 0);
+	SlResourceDatabase_RegisterData(_watershader4_material_cpu_ptr, _watershader4_material_cpu_size, _watershader4_material_gpu_ptr, _watershader4_material_gpu_size, &context, 0);
 	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<22>::Calc("watershader4.material",
 		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
@@ -298,7 +298,8 @@ void WaterShader4DefinitionNode::OnCreateStaticData(SlRenderContext& context, vo
 void WaterShader4DefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
 	sm_pMaterial = SlResPtr<SlMaterial2>();
-	SlResourceDatabase_UnregisterData(g_WaterShader4_StaticData, g_WaterShader4_StaticDataSize, g_WaterShader4_StaticData2, g_WaterShader4_StaticData2Size, &context, 0);
+	SlResourceDatabase_UnregisterData(_watershader4_material_cpu_ptr, _watershader4_material_cpu_size, _watershader4_material_gpu_ptr,
+		_watershader4_material_gpu_size, &context, 0);
 }
 
 SE_RTTI* WaterShader4DefinitionNode::GetSE_RTTI() const  // 0x00452BE0

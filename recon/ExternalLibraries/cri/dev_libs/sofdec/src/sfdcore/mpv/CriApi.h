@@ -50,8 +50,10 @@ extern "C"
 	void criAdec_Stop(CriAdec* adec);
 
 	// cri_adxdec.cpp
-	int criAdxDecCore_DecodeFloat32(CriAdxDecCore* core, int samples, const unsigned char* data, unsigned int size, int* used, unsigned int channels, float** buffers, unsigned int room);
-	int criAdxDecCore_DecodeSint16(CriAdxDecCore* core, int samples, const unsigned char* data, unsigned int size, int* used, unsigned int channels, short** buffers, unsigned int room);
+	int criAdxDecCore_DecodeFloat32(CriAdxDecCore* core, int samples, const unsigned char* data, unsigned int size, int* used, unsigned int channels,
+		float** buffers, unsigned int room);
+	int criAdxDecCore_DecodeSint16(CriAdxDecCore* core, int samples, const unsigned char* data, unsigned int size, int* used, unsigned int channels,
+		short** buffers, unsigned int room);
 	void criAdxDecCore_Reset(void* core);
 	void criAdxDecCore_SetCutoffFreqency(CriAdxDecCore* core, unsigned int cutoff, unsigned int rate);
 	void criAdxDecCore_SetDlyVal(CriAdxDecCore* core, int channel, short first, short second);
@@ -205,7 +207,8 @@ extern "C"
 	void criUtfRtv_DeleteIndexTableForFastSearch(CriUtfRtv* utf, unsigned int table);
 
 	// cri_utfrtv_obj.cpp
-	CriUtfRtv* criUtfRtv_SetupMembers(CriUtfRtv* utf, void* allocation, unsigned int, CriUtfField* fields, void* tableAllocation, const unsigned char* data, unsigned int size, const CriUtfHeap* heap, int type);
+	CriUtfRtv* criUtfRtv_SetupMembers(CriUtfRtv* utf, void* allocation, unsigned int, CriUtfField* fields, void* tableAllocation, const unsigned char* data,
+		unsigned int size, const CriUtfHeap* heap, int type);
 
 	// cri_utfrtv_obj_criheap.cpp
 	CriUtfRtv* criUtfRtv_Create(_criheap_struct* heap, const void* data, unsigned int size);
@@ -224,8 +227,10 @@ extern "C"
 	void criMvPlyAmng_DestroyAudioDecoder(CriMvPlyAmngObj* amng, _criheap_struct* heap, int track);
 	void criMvPlyAmng_ExecuteAudioServer(CriMvPlyAmngObj* amng, CriMvPlayer* player);
 	unsigned int criMvPlyAmng_GetDataSizeWave(CriMvPlyAmngObj* amng, int track, CriMvPlayer* player, unsigned int channels);
-	unsigned int criMvPlyAmng_GetWaveFloat(CriMvPlyAmngObj* amng, int track, CriMvPlayer* player, unsigned int channels, void** buffers, unsigned int samples, CriMvPlyWaveInfo* info);
-	unsigned int criMvPlyAmng_GetWaveInt16(CriMvPlyAmngObj* amng, int track, CriMvPlayer* player, unsigned int channels, void** buffers, unsigned int samples, CriMvPlyWaveInfo* info);
+	unsigned int criMvPlyAmng_GetWaveFloat(CriMvPlyAmngObj* amng, int track, CriMvPlayer* player, unsigned int channels, void** buffers, unsigned int samples,
+		CriMvPlyWaveInfo* info);
+	unsigned int criMvPlyAmng_GetWaveInt16(CriMvPlyAmngObj* amng, int track, CriMvPlayer* player, unsigned int channels, void** buffers, unsigned int samples,
+		CriMvPlyWaveInfo* info);
 	int criMvPlyAmng_IsEnd(CriMvPlyAmngObj* amng, CriMvPlayer* player);
 	int criMvPlyAmng_IsEndTrack(CriMvPlyAmngObj* amng, CriMvPlayer* player, int track);
 	void criMvPlyAmng_Finalize();

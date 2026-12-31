@@ -10,7 +10,7 @@ class WeaponSetup_Rocket
 {
 public:
 	WeaponSetup_Rocket();  // 0x008B2220
-	void Serialise(SlXMLAttribute*, const char*, unsigned int);  // 0x008B11A0
+	void Serialise(SlXMLAttribute* parent, const char* name, unsigned int flags);  // 0x008B11A0
 
 	const char* m_pDebugName; // +0x0
 	WeaponObjectSetup m_objectSetup; // +0x4

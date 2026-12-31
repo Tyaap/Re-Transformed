@@ -26,31 +26,31 @@ public:
 	void PlayUfoBeamOff();  // forwards to m_anim
 	void AddEffects();  // 0x0075B850 (folded empty body; called by WeaponObject::AddEffects)
 	void PlayUfoBeamOff(GameEffectAnimation*);
-	void UpdateTargeting(float);  // 0x007E9B00
+	void UpdateTargeting(float dt);  // 0x007E9B00
 	void PackUpAndLeave();  // 0x007E9B50
 	WeaponSetup_UFOSurface* GetSurfaceSetup();  // 0x007E9BD0
-	void SetWeaponObject(WeaponObject*);  // 0x007E9C10
+	void SetWeaponObject(WeaponObject* object);  // 0x007E9C10
 	void PlayUfoBeamOn();  // 0x007E9C30
 	void Destroy();  // 0x007E9C80
-	void AddUniqueVictim(Racer*);  // 0x007E9CC0
+	void AddUniqueVictim(Racer* racer);  // 0x007E9CC0
 	void Reset();  // 0x007E9D00
 	void InitAlternate();  // 0x007E9DC0
-	void InitialiseTargetting(Racer*);  // 0x007E9E10
+	void InitialiseTargetting(Racer* racer);  // 0x007E9E10
 	void InitCollision();  // 0x007E9EC0
 	void InitMovement();  // 0x007E9F40
 	void InitUFOObject();  // 0x007E9FE0
-	int AllowLockOn(Racer*);  // 0x007EA050
+	int AllowLockOn(Racer* racer);  // 0x007EA050
 	void UpdateState_GoToEntrance(float);  // 0x007EA0A0
 	void ResetForNewTarget();  // 0x007EA200
 	void UpdateMovement(float);  // 0x007EA260
 	void UpdateNavTracker();  // 0x007EA320
-	void UpdateAnimation(float);  // 0x007EA3C0
-	int CollideWithRacer(Racer*);  // 0x007EA410
-	void Init_UFO(WeaponLaunchProperties*, unsigned int);  // 0x007EA540
+	void UpdateAnimation(float dt);  // 0x007EA3C0
+	int CollideWithRacer(Racer* racer);  // 0x007EA410
+	void Init_UFO(WeaponLaunchProperties* launch, unsigned int);  // 0x007EA540
 	void MoveOrLeave();  // 0x007EA680
-	void UpdateState_TriggerBeam(float);  // 0x007EA6C0
+	void UpdateState_TriggerBeam(float dt);  // 0x007EA6C0
 	WeaponObject_UFO();  // 0x007EA7D0
-	void Update(float);  // 0x007EA840
+	void Update(float dt);  // 0x007EA840
 
 	WeaponObject* m_pWeapon; // +0x0
 	Racer* m_pVictim; // +0x4

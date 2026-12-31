@@ -16,9 +16,9 @@ public:
 	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
 	void InternalReset();  // 0x00715910
-	HUDObject_GMShinobi(unsigned int);  // 0x00715980
-	void SetShinobiIDs(int, int);  // 0x00715C40
-	void SetTexture(HUD::ObjectID, Racer*);  // 0x007161B0
+	HUDObject_GMShinobi(unsigned int index);  // 0x00715980
+	void SetShinobiIDs(int racerIndex, int rivalIndex);  // 0x00715C40
+	void SetTexture(HUD::ObjectID object, Racer* racer);  // 0x007161B0
 
 	CSizedStringGen m_positionText; // +0x2C
 	HUD::HUDTextObject m_leftScore; // +0x40

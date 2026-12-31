@@ -15,7 +15,7 @@ public:
 	virtual bool IsPointInsideObject(float, float) const override; // 0x0049B260
 	virtual void UpdateRenderProperties() override; // 0x0049AFB0
 
-	CPointerAreaObject(const Siff::Object::TableEntry*);  // 0x0049AED0
+	CPointerAreaObject(const Siff::Object::TableEntry* entry);  // 0x0049AED0
 
 	Siff::Object::PointerAreaObject* m_pData; // +0x138
 };

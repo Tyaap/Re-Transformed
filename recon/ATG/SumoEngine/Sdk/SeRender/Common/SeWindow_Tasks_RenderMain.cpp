@@ -265,7 +265,8 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 	}
 	m_targets[2] = GetTargetTexture(context);
 
-	m_gBufferTask->m_clear.m_flags = (m_bClearColourRGBA || m_bForceRenderWireFrame ? kClear_ColourMask : 0) | (m_flags & kWindowFlags_ClearDepthStencil) * (kClear_Depth / kWindowFlag_ClearDepth);
+	m_gBufferTask->m_clear.m_flags = (m_bClearColourRGBA || m_bForceRenderWireFrame ? kClear_ColourMask : 0) |
+		(m_flags & kWindowFlags_ClearDepthStencil) * (kClear_Depth / kWindowFlag_ClearDepth);
 	const SlColourfRGBA clearColour(static_cast<float>(m_backgroundColour[0] / (m_backgroundColour[0] + 0.5)),
 		static_cast<float>(m_backgroundColour[1] / (m_backgroundColour[1] + 0.5)),
 		m_backgroundColour[2] / (m_backgroundColour[2] + 0.5f), m_backgroundColour[3]);

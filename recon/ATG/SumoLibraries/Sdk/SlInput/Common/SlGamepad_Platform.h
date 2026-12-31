@@ -15,7 +15,7 @@ public:
 	SlGamepad_Platform();  // 0x00617A10
 	const char* GetClassName() const;  // 0x00617A50
 	void Update();  // 0x00617A60
-	int Init(const void*);  // 0x00617B30
+	int Init(const void* instanceIn);  // 0x00617B30
 	void SetDefaultRemapTable();  // 0x00617CE0
 
 	unsigned int m_hatUp; // +0x598

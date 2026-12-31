@@ -1518,7 +1518,8 @@ void c3dManager::SetAssetTexture(int asset, unsigned int material, unsigned int 
 		{
 			continue;
 		}
-		const SlResPtr<SlMaterial2> materialResource = SlResourceDatabase::FindResourceByHash<SlMaterial2>(gMaterials[material].m_materialHash, SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const SlResPtr<SlMaterial2> materialResource = SlResourceDatabase::FindResourceByHash<SlMaterial2>(gMaterials[material].m_materialHash,
+			SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		if (materialResource.Get() != 0)
 		{
 			const SlResPtr<SlTexture> textureResource = SlResourceDatabase::FindResourceByHash<SlTexture>(gTextures[texture],

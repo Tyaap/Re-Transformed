@@ -25,7 +25,7 @@ public:
 		kStep_PopUp = 10
 	};
 
-	// Guessed: the enum (the names follow the Wwise events of g_FrontEndSoundPlayEvents)
+	// Guessed: the enum (the names follow the Wwise events of PlaySoundFx)
 	enum
 	{
 		kSound_Error = 0,
@@ -85,8 +85,8 @@ public:
 	virtual void MouseMenu_Progress() override;
 	virtual void MouseMenu_AreaClicked(unsigned int) override;
 
-	static void PlaySound(int, OutputRouting);  // 0x00721870
-	static void StopSound(int, OutputRouting);  // 0x007218A0
+	static void PlaySound(int sound, OutputRouting routing);  // 0x00721870
+	static void StopSound(int sound, OutputRouting routing);  // 0x007218A0
 	void NextState();  // 0x007218D0
 
 	int m_state; // +0x8

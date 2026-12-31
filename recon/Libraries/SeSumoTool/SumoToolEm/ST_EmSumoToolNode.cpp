@@ -205,7 +205,8 @@ void EmSumoToolNode::UpdateFader(float time)
 			elapsed = m_fCurrentFadeTime[i] + time;
 		}
 		m_fCurrentFadeTime[i] = elapsed;
-		const float t = m_fCurrentFadeTime[i] / m_fFadeDuration[i] < 0.0f ? 0.0f : (m_fCurrentFadeTime[i] / m_fFadeDuration[i] > 1.0f ? 1.0f : m_fCurrentFadeTime[i] / m_fFadeDuration[i]);
+		const float t = m_fCurrentFadeTime[i] / m_fFadeDuration[i] < 0.0f ? 0.0f : (m_fCurrentFadeTime[i] / m_fFadeDuration[i] > 1.0f ? 1.0f
+			: m_fCurrentFadeTime[i] / m_fFadeDuration[i]);
 		m_CurrentFadeColour[i].m_value = m_StartFadeColour[i];
 		SlColour_Lerp(m_CurrentFadeColour[i].m_bytes, m_EndFadeColor[i].m_bytes, t);
 	}
@@ -264,7 +265,7 @@ void EmSumoToolNode::OnRender()
 	{
 		return;
 	}
-	g_SceneManager.m_currentListId = 0;
+	g_scene_manager.m_currentListId = 0;
 	if (m_CurrentFadeColour[1].m_bytes[3] != 0)
 	{
 		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, m_CurrentFadeColour[1].m_value);

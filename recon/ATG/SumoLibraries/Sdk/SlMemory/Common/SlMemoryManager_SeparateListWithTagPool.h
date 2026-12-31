@@ -5,7 +5,7 @@ class SlMemoryManager_SeparateListWithTagPool
 {
 public:
 	bool FullSanityCheck() const;  // 0x0041ECB0
-	static bool CheckIntegrity(const SlMemoryManager_SeparateListWithTagPool*);  // 0x0041ECC0
+	static bool CheckIntegrity(const SlMemoryManager_SeparateListWithTagPool* pool);  // 0x0041ECC0
 
 	char m_unknown0[0x10];
 	unsigned int m_usedBytes; // +0x10

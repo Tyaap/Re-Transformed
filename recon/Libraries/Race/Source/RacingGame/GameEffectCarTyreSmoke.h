@@ -19,8 +19,8 @@ public:
 
 	GameEffectCarTyreSmoke();  // 0x00884910
 
-	void SetSurfaceParams(unsigned int, unsigned int, unsigned int, const CarWheel&, const SlSimdMath::SlVector4&);  // 0x00883F10
-	void InstanceSystem(SeInstanceNode*, const char*, const char*, unsigned int);  // 0x00884AF0
+	void SetSurfaceParams(unsigned int wheel, unsigned int surface, unsigned int, const CarWheel& carWheel, const SlSimdMath::SlVector4& position);  // 0x00883F10
+	void InstanceSystem(SeInstanceNode* parent, const char* systemName, const char* emitterName, unsigned int count);  // 0x00884AF0
 
 	unsigned int m_surfaceCount; // +0xE0
 	unsigned int m_wheelCount; // +0xE4

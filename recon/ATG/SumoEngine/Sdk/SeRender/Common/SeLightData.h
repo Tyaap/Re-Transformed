@@ -15,7 +15,7 @@ class SeLightData;
 class __declspec(align(16)) SeLightData
 {
 public:
-	void SetLightGroupFlags(unsigned int);  // 0x00548A50
+	void SetLightGroupFlags(unsigned int groups);  // 0x00548A50
 	SeLightData();  // 0x00548AD0
 
 	unsigned int m_lightFlags; // +0x0

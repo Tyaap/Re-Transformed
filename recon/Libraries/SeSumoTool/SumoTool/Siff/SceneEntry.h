@@ -56,9 +56,9 @@ public:
 		}
 		return true;
 	}
-	CSceneEntry(const Siff::Object::SceneDefinition*, SiffLoadSet*);  // 0x004984E0
+	CSceneEntry(const Siff::Object::SceneDefinition* definition, SiffLoadSet* data);  // 0x004984E0
 	void CreateScene();  // 0x00498AA0
-	void SetSceneActive(bool);  // 0x00498BF0
+	void SetSceneActive(bool active);  // 0x00498BF0
 	void KillScene();  // 0x00498C70
 
 	int m_height; // +0x0

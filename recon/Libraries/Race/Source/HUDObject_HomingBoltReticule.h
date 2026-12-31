@@ -19,8 +19,8 @@ enum HomingBoltReticuleState
 class HUDObject_HomingBoltReticule : public HUD::HUDObject
 {
 public:
-	void SetHasTarget(unsigned int);  // 0x0071B9C0
-	void SetParams(const HUD::HomingBoltReticuleParams&);  // 0x0071BA70
+	void SetHasTarget(unsigned int hasTarget);  // 0x0071B9C0
+	void SetParams(const HUD::HomingBoltReticuleParams& params);  // 0x0071BA70
 
 	HUD::HUDObject_LockOnReticule* m_locks[5]; // +0x2C
 	int m_objectRow; // +0x40

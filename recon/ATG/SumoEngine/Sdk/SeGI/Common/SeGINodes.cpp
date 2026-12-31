@@ -24,6 +24,7 @@
 #include "SlRender/Common/SlTexture.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 // The volume that follows the camera: three textures it fills with lighting on the render thread.
 //
@@ -266,8 +267,10 @@ SeGiInstanceVolume::~SeGiInstanceVolume()
 SeGiInstanceCameraVolume::SeGiInstanceCameraVolume()
 	: m_width(1024.0f), m_height(1024.0f), m_depth(1024.0f), m_snappedWidth(1024.0f), m_snappedHeight(1024.0f),
 	m_snappedDepth(1024.0f), m_metersPerVoxel(64), m_voxelsX(16), m_voxelsY(16), m_voxelsZ(16),
-	m_boundsMin(SlSimdMath::SlVec(1e7f, 1e7f, 1e7f, 1e7f)), m_boundsMax(SlSimdMath::SlVec(-1e7f, -1e7f, -1e7f, -1e7f)),
-	m_worldMin(SlSimdMath::SlVec(1e7f, 1e7f, 1e7f, 1e7f)), m_worldMax(SlSimdMath::SlVec(-1e7f, -1e7f, -1e7f, -1e7f)),
+	m_boundsMin(SlSimdMath::SlVec(SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX)),
+	m_boundsMax(SlSimdMath::SlVec(-SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX)),
+	m_worldMin(SlSimdMath::SlVec(SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX)),
+	m_worldMax(SlSimdMath::SlVec(-SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX)),
 	m_snappedPosition(SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f)),
 	m_diffuseWeight(1.0f), m_giDiffuseIntensityMul(1.0f), m_giSpecularIntensityMul(1.0f), m_giSpecularPowerMul(1.0f)
 {

@@ -20,7 +20,7 @@ public:
 	HUDOverlay();  // 0x00674080
 	void Setup();  // 0x006742B0
 	void Destroy();  // 0x00674730
-	void Update(float);  // 0x006749D0
+	void Update(float time);  // 0x006749D0
 
 	int m_setUp; // +0x0
 	int m_count; // +0x4

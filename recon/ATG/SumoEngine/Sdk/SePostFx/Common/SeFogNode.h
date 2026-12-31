@@ -49,8 +49,8 @@ public:
 	SeFogInstanceNode() {}
 	static SE_RTTI m_SE_RTTI;  // 0x00EAE058
 
-	void OnUpdateForSceneManagerTask(SlRenderContext&, void*);  // 0x0052AF00
-	void SetBlend(SlRenderContext&, SeFogInstanceNode*, SeFogInstanceNode*, float);  // 0x00862740
+	void OnUpdateForSceneManagerTask(SlRenderContext& context, void* data);  // 0x0052AF00
+	void SetBlend(SlRenderContext& renderContext, SeFogInstanceNode* from, SeFogInstanceNode* to, float t);  // 0x00862740
 
 	SeFogParameters m_params; // +0x80
 };

@@ -65,18 +65,19 @@ public:
 	}
 
 	NetMatchOptionsState();  // 0x00470450
-	NetMatchOptionsState(bool, bool, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, const char*);  // 0x00470490
-	void Write(SumoNet::NetOutPacket&, bool) const;  // 0x00470590
-	void SetParty(bool);  // 0x00470EE0
-	void SetMatchMode(unsigned int);  // 0x00470F40
-	void SetSubMatchMode(unsigned int);  // 0x00470F90
-	void SetRoundState(int);  // 0x00470FF0
-	void SetLevelId(int);  // 0x00471050
-	void SetLevelOptions(int, int, int);  // 0x004710B0
-	void SetCountDown(int);  // 0x00471120
-	void SetDifficulty(int);  // 0x00471190
-	void SetRoundProgress(int);  // 0x004711F0
-	void SetRandomSeed(unsigned short);  // 0x00471250
+	NetMatchOptionsState(bool ranked, bool party, unsigned int playerMax, unsigned int privateMax, unsigned int comMax, unsigned int levelId,
+		unsigned int matchMode, unsigned int subMode, unsigned int numRounds, unsigned int difficulty, const char* lobbyName);  // 0x00470490
+	void Write(SumoNet::NetOutPacket& packet, bool countDown) const;  // 0x00470590
+	void SetParty(bool party);  // 0x00470EE0
+	void SetMatchMode(unsigned int mode);  // 0x00470F40
+	void SetSubMatchMode(unsigned int mode);  // 0x00470F90
+	void SetRoundState(int state);  // 0x00470FF0
+	void SetLevelId(int level);  // 0x00471050
+	void SetLevelOptions(int a, int b, int c);  // 0x004710B0
+	void SetCountDown(int countDown);  // 0x00471120
+	void SetDifficulty(int difficulty);  // 0x00471190
+	void SetRoundProgress(int progress);  // 0x004711F0
+	void SetRandomSeed(unsigned short seed);  // 0x00471250
 	unsigned int IsParty() const;  // 0x004712A0
 	unsigned int GetMatchMode() const;  // 0x004712B0
 	unsigned int GetSubMatchMode() const;  // 0x004712C0
@@ -85,7 +86,7 @@ public:
 	unsigned int GetComMax() const;  // 0x004712F0
 	int GetRoundState() const;  // 0x00471300
 	unsigned int GetLevelId() const;  // 0x00471310
-	unsigned int GetLevelOption(int) const;  // 0x00471320
+	unsigned int GetLevelOption(int option) const;  // 0x00471320
 	unsigned int GetCountDown() const;  // 0x00471340
 	unsigned int GetDifficulty() const;  // 0x00471350
 	int GetNumRounds() const;  // 0x00471360

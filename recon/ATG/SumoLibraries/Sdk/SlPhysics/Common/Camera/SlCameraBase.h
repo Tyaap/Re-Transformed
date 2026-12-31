@@ -15,9 +15,9 @@ public:
 	virtual void Serialise(SlXMLAttribute*, unsigned int) {}
 	virtual void OnUpdate(float) = 0;
 
-	SlCameraBase(const char*);  // 0x004BE630
-	void Update(float);  // 0x004BE6B0
-	void SetSubject(SlCameraSubject*, bool);  // 0x004BE6E0
+	SlCameraBase(const char* name);  // 0x004BE630
+	void Update(float dt);  // 0x004BE6B0
+	void SetSubject(SlCameraSubject* subject, bool changed);  // 0x004BE6E0
 
 	SlCameraInfo m_info; // +0x10
 	char m_name[32]; // +0x50

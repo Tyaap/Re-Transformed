@@ -44,20 +44,12 @@
 // m_loaded; "Random" and "Locked" show a white or holographic question mark, any other one the racer's "<name>_fe"
 // model) and the display slot (m_extraA) plus one more word (m_extraB). Loading keeps the soft reset polling off. The
 // zoom animates from one view to another (state 7, m_zoomFrom -> m_zoomTo, timer m_zoomTimer, scale m_zoomScaleA from B
-// to C); the views of the five display slots are run-time vectors with three rotation angles each (0xC bytes per slot).
+// to C); the views of the five display slots are run-time vectors with three rotation angles each.
 // Guessed: the names of the views, of the rotation angles and of m_window. The first angle is returned but not used by
 // Update; the second turns about z, the third about x.
 
 namespace
 {
-	// the three rotation angles of a display slot's view, in degrees
-	struct ViewRotation
-	{
-		float m_angleY; // +0x0 (not used)
-		float m_angleZ; // +0x4
-		float m_angleX; // +0x8
-	};
-
 	const float kZoomTime = 0.25f;
 }
 
@@ -71,13 +63,22 @@ static const SlSimdMath::SlVec s_slot2View(4.4f, 1.2f, -13.0f, 1.0f);  // 0x00C5
 static const SlSimdMath::SlVec s_slot3View(-4.4f, -1.7f, -13.0f, 1.0f);  // 0x00C569E0
 static const SlSimdMath::SlVec s_slot4View(4.4f, -1.7f, -13.0f, 1.0f);  // 0x00C569F0
 
-static ViewRotation s_viewRotations[5] = {
-	{ -45.0f, 4.0f, 15.0f },
-	{ -10.0f, -2.2f, 15.0f },
-	{ -40.0f, 4.4f, 15.0f },
-	{ -15.0f, -2.0f, 4.0f },
-	{ -45.0f, 4.0f, 4.0f },
-};  // 0x00BB3150
+// the views' rotations in degrees, about y (v), z and x: the default view's, then slots 1 .. 4's
+float g_vRot1 = -45.0f;  // 0x00BB3150
+float g_zRot1 = 4.0f;  // 0x00BB3154
+float g_xRot1 = 15.0f;  // 0x00BB3158
+float g_vRot2 = -10.0f;  // 0x00BB315C
+float g_zRot2 = -2.2f;  // 0x00BB3160
+float g_xRot2 = 15.0f;  // 0x00BB3164
+float g_vRot3 = -40.0f;  // 0x00BB3168
+float g_zRot3 = 4.4f;  // 0x00BB316C
+float g_xRot3 = 15.0f;  // 0x00BB3170
+float g_vRot4 = -15.0f;  // 0x00BB3174
+float g_zRot4 = -2.0f;  // 0x00BB3178
+float g_xRot4 = 4.0f;  // 0x00BB317C
+float g_vRot5 = -45.0f;  // 0x00BB3180
+float g_zRot5 = 4.0f;  // 0x00BB3184
+float g_xRot5 = 4.0f;  // 0x00BB3188
 
 void cCharacterLoader::TriggerZoomIn()
 {
@@ -128,33 +129,33 @@ void cCharacterLoader::GetViewPositionAndRotation(int slot, SlSimdMath::SlVector
 	{
 	case 1:
 		s_slot1View.Store(position);
-		angleY = s_viewRotations[1].m_angleY;
-		angleZ = s_viewRotations[1].m_angleZ;
-		angleX = s_viewRotations[1].m_angleX;
+		angleY = g_vRot2;
+		angleZ = g_zRot2;
+		angleX = g_xRot2;
 		return;
 	case 2:
 		s_slot2View.Store(position);
-		angleY = s_viewRotations[2].m_angleY;
-		angleZ = s_viewRotations[2].m_angleZ;
-		angleX = s_viewRotations[2].m_angleX;
+		angleY = g_vRot3;
+		angleZ = g_zRot3;
+		angleX = g_xRot3;
 		return;
 	case 3:
 		s_slot3View.Store(position);
-		angleY = s_viewRotations[3].m_angleY;
-		angleZ = s_viewRotations[3].m_angleZ;
-		angleX = s_viewRotations[3].m_angleX;
+		angleY = g_vRot4;
+		angleZ = g_zRot4;
+		angleX = g_xRot4;
 		return;
 	case 4:
 		s_slot4View.Store(position);
-		angleY = s_viewRotations[4].m_angleY;
-		angleZ = s_viewRotations[4].m_angleZ;
-		angleX = s_viewRotations[4].m_angleX;
+		angleY = g_vRot5;
+		angleZ = g_zRot5;
+		angleX = g_xRot5;
 		return;
 	default:
 		s_defaultView.Store(position);
-		angleY = s_viewRotations[0].m_angleY;
-		angleZ = s_viewRotations[0].m_angleZ;
-		angleX = s_viewRotations[0].m_angleX;
+		angleY = g_vRot1;
+		angleZ = g_zRot1;
+		angleX = g_xRot1;
 		return;
 	}
 }

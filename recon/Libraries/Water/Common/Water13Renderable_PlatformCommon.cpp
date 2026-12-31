@@ -441,14 +441,14 @@ void __fastcall Water13Quad_BuildVertices(Water13Vertex* vertices, const Water13
 	for (unsigned int row = side + 1; row != 0; --row)
 	{
 		const SlVec tv = SplatX(SlVec(v));
-		const SlVec a20 = (SlVec(c0.m_axis) - SlVec(c3.m_axis)) * tv + SlVec(c3.m_axis);
-		const SlVec a40 = (SlVec(c0.m_lighting) - SlVec(c3.m_lighting)) * tv + SlVec(c3.m_lighting);
-		const SlVec b00 = (SlVec(c1.m_centre) - SlVec(c2.m_centre)) * tv + SlVec(c2.m_centre);
-		const SlVec a00 = (SlVec(c0.m_centre) - SlVec(c3.m_centre)) * tv + SlVec(c3.m_centre);
-		const SlVec a10 = (SlVec(c0.m_normal) - SlVec(c3.m_normal)) * tv + SlVec(c3.m_normal);
-		const SlVec b10 = (SlVec(c1.m_normal) - SlVec(c2.m_normal)) * tv + SlVec(c2.m_normal);
-		const SlVec b20 = (SlVec(c1.m_axis) - SlVec(c2.m_axis)) * tv + SlVec(c2.m_axis);
-		const SlVec b40 = (SlVec(c1.m_lighting) - SlVec(c2.m_lighting)) * tv + SlVec(c2.m_lighting);
+		const SlVec axisA = (SlVec(c0.m_axis) - SlVec(c3.m_axis)) * tv + SlVec(c3.m_axis);
+		const SlVec lightingA = (SlVec(c0.m_lighting) - SlVec(c3.m_lighting)) * tv + SlVec(c3.m_lighting);
+		const SlVec centreB = (SlVec(c1.m_centre) - SlVec(c2.m_centre)) * tv + SlVec(c2.m_centre);
+		const SlVec centreA = (SlVec(c0.m_centre) - SlVec(c3.m_centre)) * tv + SlVec(c3.m_centre);
+		const SlVec normalA = (SlVec(c0.m_normal) - SlVec(c3.m_normal)) * tv + SlVec(c3.m_normal);
+		const SlVec normalB = (SlVec(c1.m_normal) - SlVec(c2.m_normal)) * tv + SlVec(c2.m_normal);
+		const SlVec axisB = (SlVec(c1.m_axis) - SlVec(c2.m_axis)) * tv + SlVec(c2.m_axis);
+		const SlVec lightingB = (SlVec(c1.m_lighting) - SlVec(c2.m_lighting)) * tv + SlVec(c2.m_lighting);
 		v = SlVec(v) + SlVec(step);
 		SlVector4 u(SlVec(_mm_set_ss(0.0f)));
 		unsigned int count = quad->m_cells + 1;
@@ -456,18 +456,18 @@ void __fastcall Water13Quad_BuildVertices(Water13Vertex* vertices, const Water13
 		{
 			continue;
 		}
-		const SlVec d00 = a00 - b00;
-		const SlVec d10 = a10 - b10;
-		const SlVec d20 = a20 - b20;
-		const SlVec d40 = a40 - b40;
+		const SlVec centreStep = centreA - centreB;
+		const SlVec normalStep = normalA - normalB;
+		const SlVec axisStep = axisA - axisB;
+		const SlVec lightingStep = lightingA - lightingB;
 		const __m128* heights = &block->m_pBulges[vertex];
 		vertex += count;
 		do
 		{
 			const SlVec tu = SplatX(SlVec(u));
-			CopyFloats(vertices->m_lighting, SlVector4(d40 * tu + b40));
-			const SlVec p10 = d10 * tu + b10;
-			const SlVec p20 = d20 * tu + b20;
+			CopyFloats(vertices->m_lighting, SlVector4(lightingStep * tu + lightingB));
+			const SlVec pointNormal = normalStep * tu + normalB;
+			const SlVec pointAxis = axisStep * tu + axisB;
 			const SlVec h(*heights);
 			const SlVec q = h * h + SlVec(g_SlVector4_One);
 			const SlVec r = _mm_rsqrt_ps(q.m);
@@ -477,16 +477,16 @@ void __fastcall Water13Quad_BuildVertices(Water13Vertex* vertices, const Water13
 				ConstantAt(&kMaskXW).m), Swizzle<0x10>(slopes).m);
 			const SlVec across = _mm_xor_ps(_mm_and_ps(_mm_xor_ps(Swizzle<0x0B>(SlVec(cZero)).m, Swizzle<0x0B>(slopes).m), ConstantAt(&kMaskZW).m), Swizzle<0x0B>(slopes).m);
 			const SlVec side2 = Cross3(along, across);
-			const SlVec normal = Normalise3(Cross3(p20, p10));
-			const SlVec axis = ClearW(p10);
-			const SlVec axis2 = ClearW(p20);
+			const SlVec normal = Normalise3(Cross3(pointAxis, pointNormal));
+			const SlVec axis = ClearW(pointNormal);
+			const SlVec axis2 = ClearW(pointAxis);
 			const SlVec frameNormal = ClearW(normal);
 			const SlVec binormal = SplatY(along) * axis + SplatX(along) * frameNormal + SplatZ(along) * axis2;
 			const SlVec tangent = SplatY(side2) * axis + SplatX(side2) * frameNormal + SplatZ(side2) * axis2;
-			CopyFloats(vertices->m_tangent, SlVector4(SetW(tangent, p10)));
-			CopyFloats(vertices->m_binormal, SlVector4(SetW(binormal, p20)));
-			const SlVec p00 = d00 * tu + b00;
-			CopyFloats(vertices->m_position, SlVector4(SplatX(SplatY(SlVec(*heights))) * SetW(p10, SlVec(one)) + p00));
+			CopyFloats(vertices->m_tangent, SlVector4(SetW(tangent, pointNormal)));
+			CopyFloats(vertices->m_binormal, SlVector4(SetW(binormal, pointAxis)));
+			const SlVec pointCentre = centreStep * tu + centreB;
+			CopyFloats(vertices->m_position, SlVector4(SplatX(SplatY(SlVec(*heights))) * SetW(pointNormal, SlVec(one)) + pointCentre));
 			++vertices;
 			++heights;
 			u = SlVec(u) + SlVec(step);
@@ -502,7 +502,8 @@ void __fastcall Water13Quad_BuildVertices(Water13Vertex* vertices, const Water13
 // is coarser, by the smaller blend when it is the same level, else by the quad's own; a coarser
 // neighbour widens the step. The vertices are then built as the full-detail ones, but with the
 // morphed slopes.
-void __fastcall Water13Quad_BuildMorphedVertices(const Water13Renderable_Platform::LodJobData* quad, Water13Renderable_Platform::SimulationJobData* block, const Water13Renderable* renderable,
+void __fastcall Water13Quad_BuildMorphedVertices(const Water13Renderable_Platform::LodJobData* quad, Water13Renderable_Platform::SimulationJobData* block,
+	const Water13Renderable* renderable,
 	Water13Vertex* vertices, const Water13QuadPatch* patch)
 {
 	using namespace SlSimdMath;
@@ -626,7 +627,7 @@ void __fastcall Water13Quad_BuildMorphedVertices(const Water13Renderable_Platfor
 		do
 		{
 			const SlVec tu = SplatX(SlVec(u));
-			const SlVec p00 = d00 * tu + b00;
+			const SlVec pointCentre = d00 * tu + b00;
 			const SlVec p10 = d10 * tu + b10;
 			const SlVec p20 = d20 * tu + b20;
 			const SlVec slopes(*slopeRecords);
@@ -634,7 +635,7 @@ void __fastcall Water13Quad_BuildMorphedVertices(const Water13Renderable_Platfor
 			const SlVec across = _mm_xor_ps(_mm_and_ps(_mm_xor_ps(Swizzle<0x0B>(SlVec(cZero)).m, Swizzle<0x0B>(slopes).m), ConstantAt(&kMaskZW).m), Swizzle<0x0B>(slopes).m);
 			const SlVec side2 = Cross3(along, across);
 			const SlVec normal = Normalise3(Cross3(p20, p10));
-			CopyFloats(vertices->m_position, SlVector4(SplatX(SplatY(SlVec(*heights))) * SetW(p10, SlVec(one)) + p00));
+			CopyFloats(vertices->m_position, SlVector4(SplatX(SplatY(SlVec(*heights))) * SetW(p10, SlVec(one)) + pointCentre));
 			const SlVec axis = ClearW(p10);
 			const SlVec axis2 = ClearW(p20);
 			const SlVec frameNormal = ClearW(normal);

@@ -35,11 +35,11 @@ public:
 	void DisableSystem();  // 0x0069D4E0
 	void EnablePolling();  // 0x0069D4F0
 	void DisablePolling();  // 0x0069D500
-	int Reset(SoftResetType);  // 0x0069D510
+	int Reset(SoftResetType type);  // 0x0069D510
 	int IsResetInProgress() const;  // 0x0069D550
 	void ClearSoftResetCallbackFunc();  // 0x0069D570
-	int RemoveListener(SoftResetInterface*);  // 0x0069D790
-	int AddListener(SoftResetInterface*);  // 0x0069D870
+	int RemoveListener(SoftResetInterface* listener);  // 0x0069D790
+	int AddListener(SoftResetInterface* listener);  // 0x0069D870
 	SoftResetManager();  // 0x0069D980
 
 	SoftResetState* m_pState; // +0xD0

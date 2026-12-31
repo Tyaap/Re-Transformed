@@ -34,15 +34,6 @@
 
 namespace
 {
-	// Guessed: the names.
-	enum
-	{
-		kInfoFlag_Fade = 1,
-		kInfoFlag_Colour = 2,
-		kInfoFlag_TeamHidden = 4,
-		kInfoFlag_Callback = 8
-	};
-
 	const unsigned int kNumSlots = 5;
 
 	enum FadeState

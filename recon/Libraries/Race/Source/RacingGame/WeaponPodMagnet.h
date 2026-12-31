@@ -24,20 +24,20 @@ public:
 
 	virtual ~PickupMagnet(); // 0x006E6860
 	virtual void InitialiseService(); // 0x006E7490
-	virtual void SetServiceObject(void*); // 0x006E5E10
-	virtual void UpdateServicePostIntegrate(float); // 0x006E6920
-	virtual int IsEnabled(Racer*); // 0x006E5E30
-	virtual int IsPodAttractable(const WeaponPodInstanceNode&, const Racer&); // 0x006E5E70
+	virtual void SetServiceObject(void* racer); // 0x006E5E10
+	virtual void UpdateServicePostIntegrate(float dt); // 0x006E6920
+	virtual int IsEnabled(Racer* racer); // 0x006E5E30
+	virtual int IsPodAttractable(const WeaponPodInstanceNode& pod, const Racer&); // 0x006E5E70
 
-	virtual void OnAddResult(const SlCollisionResultInfo&);  // 0x006E63B0
-	virtual void OnAddPoint(SlCollisionPoint*);  // 0x006E6440
+	virtual void OnAddResult(const SlCollisionResultInfo& info);  // 0x006E63B0
+	virtual void OnAddPoint(SlCollisionPoint* point);  // 0x006E6440
 
 	void SetDone();  // 0x006E5E20
 	void Reset();  // 0x006E5F60
 	void UpdateLateralAttraction(float);  // 0x006E6100
 	void UpdateLongitudinalAttraction(float);  // 0x006E6250
-	PickupMagnet(const void*);  // 0x006E67C0
-	static void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x006E7460
+	PickupMagnet(const void* setup);  // 0x006E67C0
+	static void SerialiseSetup(SlXMLAttribute* parent, unsigned int mode);  // 0x006E7460
 
 	SlSimdMath::SlVector4 m_contactPosition; // +0x20
 	SlSimdMath::SlMatrix4 m_podMatrix; // +0x30

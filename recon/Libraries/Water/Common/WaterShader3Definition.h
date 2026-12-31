@@ -16,24 +16,24 @@ public:
 	SeManagerBase* GetManager() const;  // 0x0045D4A0
 	int GetManagerListVisible();  // 0x0045D4C0
 	unsigned int GetMetaFileSerialise() const;  // 0x0045D4D0
-	void SetMetaFileSerialise(unsigned int);  // 0x0045D4E0
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x0045D4E0
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EACFB8
-	void UnSetColourShader(SlRenderContext&);  // 0x0045EE00
-	static void OnCreateStaticData(SlRenderContext&, void*);  // 0x0045D4F0
-	static void OnDestroyStaticData(SlRenderContext&, void*);  // 0x0045D890
+	void UnSetColourShader(SlRenderContext& context);  // 0x0045EE00
+	static void OnCreateStaticData(SlRenderContext& context, void*);  // 0x0045D4F0
+	static void OnDestroyStaticData(SlRenderContext& context, void*);  // 0x0045D890
 	WaterShader3DefinitionNode();  // 0x0045D940
 	~WaterShader3DefinitionNode();  // 0x0045DAD0
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x0045DC40
-	void OnCreateTask(SlRenderContext&, void*);  // 0x0045E480
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x0045DC40
+	void OnCreateTask(SlRenderContext& context, void*);  // 0x0045E480
 	int OnCreate();  // 0x0045E560
 	int OnPostLoadResolve();  // 0x0045E580
 	int OnScheduledForDeletion();  // 0x0045E660
 	void OnScheduledForDeletionTask(SlRenderContext&, void*);  // 0x0045E6B0
-	void OnUpdateMaterial(SlRenderContext&, void*);  // 0x0045E740
-	void SetColourShader(SlRenderContext&);  // 0x0045EAA0
-	void SetDepthShader(SlRenderContext&);  // 0x0045EDE0
-	void UnSetDepthShader(SlRenderContext&);  // 0x0045EE00
+	void OnUpdateMaterial(SlRenderContext& context, void*);  // 0x0045E740
+	void SetColourShader(SlRenderContext& context);  // 0x0045EAA0
+	void SetDepthShader(SlRenderContext& context);  // 0x0045EDE0
+	void UnSetDepthShader(SlRenderContext& context);  // 0x0045EE00
 
 	unsigned int m_uiCubeEnv; // +0x80
 	unsigned int m_uiWhiteWater; // +0x84

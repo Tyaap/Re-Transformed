@@ -1158,24 +1158,24 @@ void cLobby::GenerateNextPlayListIndexes()
 	const unsigned int* const recent = g_LobbyRecentTracks;
 	// (drawn from a copy of the game generator, stored back after the third pick)
 	SlQuickRand32 random = RandGame;
-	unsigned int a = random.genrand_u32() % range;
+	unsigned int firstPick = random.genrand_u32() % range;
 	if (avoidRecent)
 	{
 		for (;;)
 		{
-			const unsigned int track = events[a]->m_track;
+			const unsigned int track = events[firstPick]->m_track;
 			if (track != recent[0] && track != recent[1] && track != recent[2])
 			{
 				break;
 			}
-			a = random.genrand_u32() % range;
+			firstPick = random.genrand_u32() % range;
 		}
 	}
-	unsigned int b = random.genrand_u32() % range;
+	unsigned int secondPick = random.genrand_u32() % range;
 	for (;;)
 	{
-		const unsigned int track = events[b]->m_track;
-		bool clash = b == a || track == events[a]->m_track;
+		const unsigned int track = events[secondPick]->m_track;
+		bool clash = secondPick == firstPick || track == events[firstPick]->m_track;
 		if (avoidRecent)
 		{
 			clash = clash || track == recent[0] || track == recent[1] || track == recent[2];
@@ -1184,15 +1184,15 @@ void cLobby::GenerateNextPlayListIndexes()
 		{
 			break;
 		}
-		b = b + 1 < range - 1 ? b + 1 : 0;
+		secondPick = secondPick + 1 < range - 1 ? secondPick + 1 : 0;
 	}
 	const unsigned int draw = random.genrand_u32();
 	RandGame = random;
-	unsigned int c = draw % range;
+	unsigned int thirdPick = draw % range;
 	for (;;)
 	{
-		const unsigned int track = events[c]->m_track;
-		bool clash = c == a || c == b || track == events[a]->m_track || track == events[b]->m_track;
+		const unsigned int track = events[thirdPick]->m_track;
+		bool clash = thirdPick == firstPick || thirdPick == secondPick || track == events[firstPick]->m_track || track == events[secondPick]->m_track;
 		if (avoidRecent)
 		{
 			clash = clash || track == recent[0] || track == recent[1] || track == recent[2];
@@ -1201,12 +1201,12 @@ void cLobby::GenerateNextPlayListIndexes()
 		{
 			break;
 		}
-		c = c + 1 < range - 1 ? c + 1 : 0;
+		thirdPick = thirdPick + 1 < range - 1 ? thirdPick + 1 : 0;
 	}
-	g_LobbyRecentTracks[0] = events[first + a]->m_track;
-	g_LobbyRecentTracks[1] = events[first + b]->m_track;
-	g_LobbyRecentTracks[2] = events[first + c]->m_track;
-	Network_SetGameVoteOptions(first + a, first + b, first + c);
+	g_LobbyRecentTracks[0] = events[first + firstPick]->m_track;
+	g_LobbyRecentTracks[1] = events[first + secondPick]->m_track;
+	g_LobbyRecentTracks[2] = events[first + thirdPick]->m_track;
+	Network_SetGameVoteOptions(first + firstPick, first + secondPick, first + thirdPick);
 }
 
 void cLobby::Update()
@@ -1218,7 +1218,8 @@ void cLobby::Update()
 			// the network failed
 			if (m_updateStep == cFrontEndScene::kStep_PopUp)
 			{
-				PopUpManager::ms_pSE_RTTI_SINGLETON->PostCloseRequest(Hash(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ? "kMATCHMAKINGPOPUPQUIT" : "kPARTYPOPUPQUIT"));
+				PopUpManager::ms_pSE_RTTI_SINGLETON->PostCloseRequest(Hash(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online
+					? "kMATCHMAKINGPOPUPQUIT" : "kPARTYPOPUPQUIT"));
 			}
 			Network_ResetVotes();
 			NextState();

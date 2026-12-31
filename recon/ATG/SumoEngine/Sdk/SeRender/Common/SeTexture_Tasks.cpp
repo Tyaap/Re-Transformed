@@ -21,8 +21,8 @@
 #include <string.h>
 
 SePtr<SeDefinitionTextureNode> SeTextureManager::m_pDefaultColourGrade;  // 0x00BC4068
-unsigned int g_SeDefaultColourGrade_Size = 0x180u;  // 0x00BB7720
-unsigned int g_SeDefaultColourGrade_Size2 = 0x900u;  // 0x00BB7724
+unsigned int _defaultcolourgrading256_texture_cpu_size = 0x180u;  // 0x00BB7720
+unsigned int _defaultcolourgrading256_texture_gpu_size = 0x900u;  // 0x00BB7724
 
 // Render thread: a system node holds the default colour grade, its material is registered from the
 // file bytes built into the game, and the node takes the texture that registration made.
@@ -32,8 +32,8 @@ void SeTextureManager::OnCreateObjects_RT_Task(SlRenderContext& context, void*)
 	m_pDefaultColourGrade = SeCreateNode<SeDefinitionTextureNode>();
 	m_pDefaultColourGrade->SetUidName("SeDefaultColourGrade", 1);
 	m_pDefaultColourGrade.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
-	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_SeDefaultColourGrade_Data, g_SeDefaultColourGrade_Size,
-		g_SeDefaultColourGrade_Data2, g_SeDefaultColourGrade_Size2);
+	SlMaterialRegistration::RegisterUserDefaultMaterial(context, _defaultcolourgrading256_texture_cpu_ptr, _defaultcolourgrading256_texture_cpu_size,
+		_defaultcolourgrading256_texture_gpu_ptr, _defaultcolourgrading256_texture_gpu_size);
 	const unsigned int name = SlStringIdHash<56>::Calc("defaultcolourgrading256.defaultcolourgrading256.texture", kFnvOffsetBasis);
 	texture = SlResourceDatabase::FindResourceByHash<SlTexture>(name, SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4, 1);
 	m_pDefaultColourGrade->SetTexture(texture);
@@ -59,8 +59,8 @@ void SeTextureManager::OnDeleteObjects_RT_Task(SlRenderContext& context, void*)
 		m_pDefaultColourGrade->m_texture = SlResPtr<SlTexture>();
 	}
 	m_pDefaultColourGrade = static_cast<SeDefinitionTextureNode*>(0);
-	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, g_SeDefaultColourGrade_Data, g_SeDefaultColourGrade_Size,
-		g_SeDefaultColourGrade_Data2, g_SeDefaultColourGrade_Size2);
+	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, _defaultcolourgrading256_texture_cpu_ptr, _defaultcolourgrading256_texture_cpu_size,
+		_defaultcolourgrading256_texture_gpu_ptr, _defaultcolourgrading256_texture_gpu_size);
 }
 
 void SeTextureManager::OnCreateRuntimeTextureTask(SlRenderContext& context, void* data)

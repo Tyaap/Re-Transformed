@@ -38,23 +38,23 @@ public:
 	virtual ~RacerTransformService(); // 0x007C6270
 	virtual void OnMsg(Message*) override; // 0x0068CB30
 	virtual void InitialiseService(); // 0x0075B850
-	virtual void SetServiceObject(void*); // 0x007C6060
+	virtual void SetServiceObject(void* object); // 0x007C6060
 	virtual void UpdateService(float); // 0x0068CB30
 	virtual void SynchronisedUpdateService(); // 0x0075B850
 
-	void RequestTransform(int);
+	void RequestTransform(int vehicle);
 
-	void SwitchOverDriveMode(eDriveMode);  // 0x007C6100
+	void SwitchOverDriveMode(eDriveMode mode);  // 0x007C6100
 	void FlushCommandQueue();  // 0x007C61D0
 	RacerTransformService();  // 0x007C6220
-	void SwitchOverPhysics(eVehicleTypes);  // 0x007C62B0
-	void DispatchTransformCommand(int, unsigned int, unsigned int);  // 0x007C6D60
+	void SwitchOverPhysics(eVehicleTypes type);  // 0x007C62B0
+	void DispatchTransformCommand(int flags, unsigned int vehicleType, unsigned int);  // 0x007C6D60
 	void UpdateTransformCommandQueue();  // 0x007C6E20
-	void AddTransformCommand(float, int, unsigned int, unsigned int);  // 0x007C6EE0
+	void AddTransformCommand(float delay, int flags, unsigned int vehicleType, unsigned int param);  // 0x007C6EE0
 	void UpdateVehicleTransformation();  // 0x007C6FA0
 	void ResetCurrentModel();  // 0x007C70D0
-	void StartVehicleTransform(eDriveMode, unsigned int, unsigned int);  // 0x007C7110
-	void AnimViewerSwitchVehicle(eVehicleTypes);  // 0x007C7280
+	void StartVehicleTransform(eDriveMode mode, unsigned int withEffect, unsigned int instant);  // 0x007C7110
+	void AnimViewerSwitchVehicle(eVehicleTypes type);  // 0x007C7280
 
 	eVehicleTypes m_model; // +0x14
 	int m_current; // +0x18

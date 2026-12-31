@@ -54,7 +54,6 @@
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle_Platform.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle_TaskListThread.h" />
-    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector_Platform.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffectorClasses.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAllocator.h" />
@@ -74,6 +73,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlInstanceParticleSystem.inl" />
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleCosTable.inl" />
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleSinTable.inl" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

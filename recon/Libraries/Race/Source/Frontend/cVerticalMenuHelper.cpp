@@ -74,43 +74,43 @@ void cVerticalMenuHelper::ShowRow(unsigned int row)
 {
 	char name[100];
 	const char* const path = m_sceneName;
-	const unsigned int n = row + 1;
-	sprintf_s(name, sizeof(name), "%s\\%d", path, n);
+	const unsigned int number = row + 1;
+	sprintf_s(name, sizeof(name), "%s\\%d", path, number);
 	ToolSceneManager()->ShowObject(Hash(name), true);
 	const int kind = m_types[row];
 	if (kind == PauseMenuOptionType_Toggle || kind == PauseMenuOptionType_OnOff)
 	{
-		sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, n);
+		sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, number);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", path, n);
+		sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", path, number);
 		ToolSceneManager()->ShowObject(Hash(name), true);
-		sprintf_s(name, sizeof(name), "%s\\TOGGLE_3_OPTION_%d", path, n);
+		sprintf_s(name, sizeof(name), "%s\\TOGGLE_3_OPTION_%d", path, number);
 		ToolSceneManager()->HideObject(Hash(name), true);
 		return;
 	}
 	if (kind == PauseMenuOptionType_Slider)
 	{
-		sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, n);
+		sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, number);
 		ToolSceneManager()->ShowObject(Hash(name), true);
 	}
 	else
 	{
 		if (kind == PauseMenuOptionType_Three)
 		{
-			sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, n);
+			sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, number);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", path, n);
+			sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", path, number);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, sizeof(name), "%s\\TOGGLE_3_OPTION_%d", path, n);
+			sprintf_s(name, sizeof(name), "%s\\TOGGLE_3_OPTION_%d", path, number);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			return;
 		}
-		sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, n);
+		sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, number);
 		ToolSceneManager()->HideObject(Hash(name), true);
 	}
-	sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", path, n);
+	sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", path, number);
 	ToolSceneManager()->HideObject(Hash(name), true);
-	sprintf_s(name, sizeof(name), "%s\\TOGGLE_3_OPTION_%d", path, n);
+	sprintf_s(name, sizeof(name), "%s\\TOGGLE_3_OPTION_%d", path, number);
 	ToolSceneManager()->HideObject(Hash(name), true);
 }
 

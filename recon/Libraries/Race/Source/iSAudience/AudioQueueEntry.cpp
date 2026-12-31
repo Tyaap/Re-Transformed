@@ -51,7 +51,7 @@ void AudioQueueEntry::MarkAsDead()
 void AudioQueueEntryDialogue::Trigger()
 {
 	iSQueueEntryPriTTL::Trigger();
-	const unsigned int sequence = SlAudio_Wwise::OpenDynamicSequence(m_gameObject, 3, this);
+	const unsigned int sequence = SlAudio_Wwise::OpenDynamicSequence(m_gameObject, AK_EndOfEvent | AK_EndOfDynamicSequenceItem, this);
 	m_sequence = sequence;
 	if (sequence == 0)
 	{
@@ -86,7 +86,7 @@ void AudioQueueEntryDialogue::MarkAsDead()
 void AudioCharacerVoiceEvent::Trigger()
 {
 	iSQueueEntryPriTTL::Trigger();
-	const unsigned int sequence = SlAudio_Wwise::OpenDynamicSequence(m_gameObject, 3, this);
+	const unsigned int sequence = SlAudio_Wwise::OpenDynamicSequence(m_gameObject, AK_EndOfEvent | AK_EndOfDynamicSequenceItem, this);
 	m_sequence = sequence;
 	if (sequence == 0)
 	{

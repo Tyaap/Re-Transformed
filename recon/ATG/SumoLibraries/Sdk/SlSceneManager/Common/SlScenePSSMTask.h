@@ -21,16 +21,16 @@ public:
 	int Id() const;  // 0x00643D70
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 	void Invalidate();  // 0x00642F90
-	void SetLightMatrix(const SlSimdMath::SlMatrix4&);  // 0x00642FC0
-	void EstimateWorldSphere(SlRenderContext&, SlSceneManager*);  // 0x006430C0
-	void Init(SlRenderContext&, unsigned int, unsigned int);  // 0x006431A0
+	void SetLightMatrix(const SlSimdMath::SlMatrix4& matrix);  // 0x00642FC0
+	void EstimateWorldSphere(SlRenderContext&, SlSceneManager* manager);  // 0x006430C0
+	void Init(SlRenderContext& context, unsigned int size, unsigned int splits);  // 0x006431A0
 	void UpdateSplits(SlRenderContext&, SlSceneManager*);  // 0x00643350
 	SlScenePSSMTask();  // 0x00643B90
-	int Is(unsigned int);  // 0x00643DA0
-	void RenderScene(SlRenderContext&, SlSceneManager*, unsigned int, float);  // 0x00643F20
-	void ThreadProcess(SlRenderContext&, SlSceneSortList*, unsigned int);  // 0x006440C0
-	void Process(SlRenderContext&, SlSceneManager*);  // 0x00644370
-	void RangeTestCallback(const SlSimdMath::SlVector4&, float, SlCullSphere*, SlSceneEntity*, SlSceneViewState);  // 0x00644760
+	int Is(unsigned int id);  // 0x00643DA0
+	void RenderScene(SlRenderContext& context, SlSceneManager* manager, unsigned int split, float minimumSize);  // 0x00643F20
+	void ThreadProcess(SlRenderContext& context, SlSceneSortList* list, unsigned int minimumSize);  // 0x006440C0
+	void Process(SlRenderContext& context, SlSceneManager* manager);  // 0x00644370
+	void RangeTestCallback(const SlSimdMath::SlVector4&, float, SlCullSphere*, SlSceneEntity* entity, SlSceneViewState);  // 0x00644760
 
 	SlSimdMath::SlMatrix4 m_lightMatrix; // +0x110
 	SlSimdMath::SlMatrix4 m_lightSource; // +0x150

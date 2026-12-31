@@ -27,17 +27,17 @@ class BoatBuoyancy
 public:
 	~BoatBuoyancy();  // 0x004CF210
 	void Reset();  // 0x004CF230
-	void UpdateSetup(BoatPhysicsWaterTest*, SlSimdMath::SlSimdFloat*, WaterSurfaceProperties**);  // 0x004CF300
-	void CollectWaterTests(SlSimdMath::SlVector4*);  // 0x004CF400
+	void UpdateSetup(BoatPhysicsWaterTest* waterTest, SlSimdMath::SlSimdFloat* radii, WaterSurfaceProperties** properties);  // 0x004CF300
+	void CollectWaterTests(SlSimdMath::SlVector4* positions);  // 0x004CF400
 	void FindWaterIntersections();  // 0x004CF480
-	static float FindSubmergedRatioFromArea(float, float, float, float);  // 0x004CF7A0
+	static float FindSubmergedRatioFromArea(float depth0, float depth1, float depth2, float depth3);  // 0x004CF7A0
 	void FindSubmergedVolume();  // 0x004CF910
 	void ApplyLongDragForces();  // 0x004D0710
-	float CalcDrag(float) const;  // 0x004D08C0
+	float CalcDrag(float speed) const;  // 0x004D08C0
 	void ApplyBuoyancyForces();  // 0x004CFC50
 	void ApplyLateralDragForces();  // 0x004D09C0
 	explicit BoatBuoyancy(BoatPhysics* boat) : m_pWaterTest(0), m_pBoat(boat) { Reset(); }
-	float GetBoatDepthAtForce(float, float);  // 0x004D13B0
+	float GetBoatDepthAtForce(float force, float density);  // 0x004D13B0
 
 	BoatPhysicsWaterTest* m_pWaterTest; // +0x0
 	BoatPhysics* m_pBoat; // +0x4

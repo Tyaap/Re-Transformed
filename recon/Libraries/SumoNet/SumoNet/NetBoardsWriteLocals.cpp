@@ -162,7 +162,8 @@ NetBoardsHiScoresWrite::~NetBoardsHiScoresWrite()
 
 // a score for every local player (the locals must not be guests, and every one signed in): the
 // users' own rows are read first; each local's record gets the score and the details
-void NetBoardsHiScoresWrite::Write(const SumoNet::NetLocals& locals, NetBoardsLocalStore* rankings, int table, int column, unsigned long long score, const SumoNet::NetBoards::UserData* details)
+void NetBoardsHiScoresWrite::Write(const SumoNet::NetLocals& locals, NetBoardsLocalStore* rankings, int table, int column, unsigned long long score,
+	const SumoNet::NetBoards::UserData* details)
 {
 	if (!IsBusy() && !locals.IsGuest(0))
 	{

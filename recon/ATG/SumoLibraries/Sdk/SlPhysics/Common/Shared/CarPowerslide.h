@@ -6,7 +6,9 @@
 class CarPowerslide
 {
 public:
-	CarPowerslide(CarPhysics& car) : m_pCar(&car), m_useTrackUp(0), m_slideAmount(0.0f), m_steeringIntoSlide(0), m_severity(0.0f), m_forcedSteer(0.0f), m_forcedTime(0.0f), m_forcedHold(0.0f), m_forcedSlideStarted(0), m_rearSideSpeed(0.0f), m_previousRearSideSpeed(0.0f), m_yawRate(0.0f), m_yawAcceleration(0.0f), m_maintainedSpeed(0.0f), m_timeSinceCollision(0.0f), m_slideStartTimer(0.0f) {}
+	CarPowerslide(CarPhysics& car) : m_pCar(&car), m_useTrackUp(0), m_slideAmount(0.0f), m_steeringIntoSlide(0), m_severity(0.0f), m_forcedSteer(0.0f),
+		m_forcedTime(0.0f), m_forcedHold(0.0f), m_forcedSlideStarted(0), m_rearSideSpeed(0.0f), m_previousRearSideSpeed(0.0f), m_yawRate(0.0f),
+		m_yawAcceleration(0.0f), m_maintainedSpeed(0.0f), m_timeSinceCollision(0.0f), m_slideStartTimer(0.0f) {}
 	const CarPowerSlideConfig* GetConfig() const;
 	int GetCanPowerslide();  // 0x004D7360
 	void UpdateSeverity() { m_severity = static_cast<float>(fabsf(m_pCar->m_slipAngle) * 0.033333335f); }
@@ -24,10 +26,10 @@ public:
 			UpdateSeverity();
 		}
 	}
-	void CalcForces(float);  // 0x004D69A0
-	void UpdateYaw(float);  // 0x004D6AC0
-	void UpdateMaintainSpeed(float);  // 0x004D6F70
-	void UpdateDampSideVelocity(float);  // 0x004D71F0
+	void CalcForces(float dt);  // 0x004D69A0
+	void UpdateYaw(float dt);  // 0x004D6AC0
+	void UpdateMaintainSpeed(float speed);  // 0x004D6F70
+	void UpdateDampSideVelocity(float dt);  // 0x004D71F0
 
 	CarPhysics* m_pCar; // +0x0
 	CarPowerSlideConfig* m_pConfig; // +0x4

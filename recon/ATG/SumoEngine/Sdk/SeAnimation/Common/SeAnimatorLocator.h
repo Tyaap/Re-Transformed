@@ -17,7 +17,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x004F03F0
 	virtual int GetManagerListVisible(); // 0x004F0410
 	virtual unsigned int GetMetaFileSerialise() const; // 0x004F0440
-	virtual void SetMetaFileSerialise(unsigned int); // 0x004F0450
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x004F0450
 	virtual SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int) override; // 0x004F0810
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EB2078
@@ -40,7 +40,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x004F0470
 	virtual int GetManagerListVisible(); // 0x004F0490
 	virtual unsigned int GetMetaFileSerialise() const; // 0x004F04A0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x004F04B0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x004F04B0
 	virtual void OnUpdateWorldTransform() override; // 0x004F08F0
 
 	int GetAnimatorChannelIndex() const;  // 0x004F0210

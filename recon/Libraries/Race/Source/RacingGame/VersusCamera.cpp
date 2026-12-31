@@ -11,6 +11,7 @@
 #include "SlPhysics/Common/Shared/SlCameraComponentCollisionInstance.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace
 {
@@ -25,7 +26,7 @@ VersusCamera::VersusCamera(Racer* racer) : ::SlCameraBase("Versus_Camera"), m_su
 	m_pRacer = racer;
 	m_subject.m_pOwner = racer;
 	SetSubject(&m_subject, true);
-	m_subject.SetParameters(true, false, true, 0.1f, -20.0f, -1.0f, 4.0f, -1.4707963f, 1.4707963f, 1.0f, -2.0f, 2.0f, 1.0f, 1.0f);
+	m_subject.SetParameters(true, false, true, 0.1f, -20.0f, -1.0f, 4.0f, -(kHalfPi - 0.1f), kHalfPi - 0.1f, 1.0f, -2.0f, 2.0f, 1.0f, 1.0f);
 }
 
 void VersusCamera::GetTargetPos(SlSimdMath::SlVector4& target)

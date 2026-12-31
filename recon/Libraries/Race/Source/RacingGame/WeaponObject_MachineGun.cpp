@@ -482,7 +482,8 @@ void WeaponObject_MachineGun::CreateEffects(Racer* racer)
 		SeDefinitionParticleSystemNode* const tracer = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_TRACER_DEF).Get());
 		SeDefinitionParticleSystemNode* const flash = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_MUZZLE_DEF).Get());
 		SeDefinitionParticleSystemNode* const spare = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_SHRAPNEL_DEF).Get());
-		SeDefinitionParticleSystemNode* const impact = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_EXPLOSION_DEF).Get());
+		SeDefinitionParticleSystemNode* const impact =
+			static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_EXPLOSION_DEF).Get());
 		m_pTracer = SePtr<SeInstanceParticleSystemNode>(static_cast<SeInstanceParticleSystemNode*>(
 			tracer != 0 ? tracer->Instance(0, 0, 1).Get() : 0));
 		m_pFlash = SePtr<SeInstanceParticleSystemNode>(static_cast<SeInstanceParticleSystemNode*>(

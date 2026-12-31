@@ -10,7 +10,7 @@ public:
 	virtual void Reset() override; // 0x008B6470
 	virtual void EffectEnabled() override; // 0x008B6340
 	virtual void UpdateEffect(float) override; // 0x008B6D90
-	virtual float FilterAccn(float); // 0x008B6520
+	virtual float FilterAccn(float value); // 0x008B6520
 
 	WeaponEffect_SpinOut();  // 0x008B6360
 

@@ -27,17 +27,17 @@ public:
 
 	static TargetSmashSetup m_Setup;  // 0x00B89420
 	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x0075B850 (empty body)
-	void Eliminated(int);
+	void Eliminated(int racerIndex);
 
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x0077DFC0
-	void TargetRegenerate(int);  // 0x0077E120
+	void PopulateSetup(ExcelData* data, const char* sheetName, unsigned int columnIndex);  // 0x0077DFC0
+	void TargetRegenerate(int targetIndex);  // 0x0077E120
 	void UpdateTargets();  // 0x0077E160
-	void SetGhostMode(unsigned int);  // 0x0077E250
-	void TargetSmash(int, int);  // 0x0077E400
+	void SetGhostMode(unsigned int ghost);  // 0x0077E250
+	void TargetSmash(int racer, int target);  // 0x0077E400
 	Race_GameTypeTargetSmash();  // 0x0077E7C0
 	void ResetActual();  // 0x0077E980
-	void CountTargets(SePtr<SeInstanceNode>);  // 0x0077EA60
-	int SetupTrackTargetsByLap(SePtr<SeInstanceNode>, unsigned int);  // 0x0077EBA0
+	void CountTargets(SePtr<SeInstanceNode> folder);  // 0x0077EA60
+	int SetupTrackTargetsByLap(SePtr<SeInstanceNode> folder, unsigned int lap);  // 0x0077EBA0
 	void SetupTrackTargets();  // 0x0077F270
 	void ReleaseSceneNodes();  // 0x0077F5F0
 

@@ -16,7 +16,7 @@ public:
 	static int SetTouchTiltSensorA(_GUID);  // 0x00610080
 	static SlInputDevice* FindDevice(_GUID);  // 0x006100C0
 	static void CreateMenuGamepads();  // 0x00610190
-	static int __stdcall EnumDevicesCallback(const DIDEVICEINSTANCEA*, void*);  // 0x00610230
+	static int __stdcall EnumDevicesCallback(const DIDEVICEINSTANCEA* instance, void*);  // 0x00610230
 	static void Init();  // 0x00610510
 	static void EnumerateDevices();  // 0x006107F0
 };

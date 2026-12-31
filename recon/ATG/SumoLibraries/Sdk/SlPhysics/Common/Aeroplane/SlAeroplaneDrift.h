@@ -16,14 +16,14 @@ enum AeroplaneDriftState
 class SlAeroplaneDrift : public SlArcadeDriftBase
 {
 public:
-	void UpdateTilt(float);
+	void UpdateTilt(float dt);
 	explicit SlAeroplaneDrift(SlAeroplane* plane);  // 0x004A7A50
 	void InternalCalcDriftForces(float dt);  // 0x004A8000
 	virtual void Reset();  // 0x004A7B00
 	void CalculateTelem();  // 0x004A7B60
 	void CalcForces(float dt);  // 0x004A7C60
 	int GetCanStartDrift() const;  // 0x004A8230
-	void ForceEndDrift(unsigned int);  // 0x004A7FD0
+	void ForceEndDrift(unsigned int reason);  // 0x004A7FD0
 
 	SlAeroplane* m_pPlane; // +0x34
 	SlAeroplaneSetup* m_pSetup; // +0x38

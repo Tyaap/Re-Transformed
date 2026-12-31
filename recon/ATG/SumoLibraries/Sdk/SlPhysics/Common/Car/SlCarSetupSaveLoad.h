@@ -14,7 +14,7 @@ public:
 		m_mFWeightMulAtSpeed = 2.0f;
 		m_mFAerodynamicCoeff = 2.0f;
 	}
-	void SerialiseSetup(SlXMLAttribute*, unsigned int, const char*);  // 0x004BD9C0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, const char* name);  // 0x004BD9C0
 
 	unsigned int m_mBApplyForce; // +0x0
 	float m_mFForceYPos; // +0x4
@@ -35,7 +35,7 @@ public:
 		m_mFLongitudinalGripMultiple = 2.0f;
 		m_mFAntiPitch = 0.9f;
 	}
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BDF60
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BDF60
 
 	unsigned int m_mBAllowNitro; // +0x0
 	float m_mFTorqueMul; // +0x4
@@ -66,7 +66,7 @@ public:
 		m_mBWeightRearStabilise = 1;
 		m_mUWeightTransferType = kWeightTransfer_Calculated;
 	}
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BD6A0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BD6A0
 
 	float m_mFCalcWeightTranferY; // +0x0
 	float m_mFCalcWeightTranferZ; // +0x4
@@ -85,7 +85,7 @@ class CarWheelSetup
 public:
 	CarWheelSetup& operator=(const CarWheelSetup& other);
 	CarWheelSetup();  // 0x004B9F30
-	void SerialiseSetup(SlXMLAttribute*, unsigned int, unsigned int);  // 0x004BCAC0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, unsigned int wheel);  // 0x004BCAC0
 
 	float m_mFMaxSteerAngle; // +0x0
 	float m_mFFwdFrictionMul; // +0x4
@@ -117,7 +117,7 @@ public:
 		m_mFOverSpeedDrag = 15.0f;
 		m_mFOverSpeedDragPower = 2.0f;
 	}
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BDAD0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BDAD0
 
 	float m_mFTerminalVelocityMph; // +0x0
 	float m_mFExtraAccelerationRate; // +0x4

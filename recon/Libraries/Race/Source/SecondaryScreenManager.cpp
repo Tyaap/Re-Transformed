@@ -736,9 +736,9 @@ void SecondaryScreenManager::UpdateCommon()
 							y = (static_cast<float>(rand() % 10) / 10.0f) * 0.8f + 0.1f;
 						} while (!(fabsf(x - state->m_x) > 0.1f));
 					} while (!(fabsf(y - state->m_y) > 0.1f));
-					unsigned int r = RandGame.genrand_u32();
+					unsigned int random = RandGame.genrand_u32();
 					state->m_x = x;
-					const unsigned int pick = r & 7;
+					const unsigned int pick = random & 7;
 					state->m_y = y;
 					state->m_red = colours[pick][0];
 					state->m_blue = colours[pick][2];

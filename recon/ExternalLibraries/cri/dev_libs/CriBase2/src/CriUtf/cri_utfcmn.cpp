@@ -9,7 +9,7 @@
 
 extern "C"
 {
-	int g_criUtf_TypeSizes[0xC] = {
+	int CRIUTF_FTYPE_SIZE_TABLE[0xC] = {
 		1, 1, 2, 2, 4, 4, 8, 8,
 		4, 8, 4, 8
 	};  // 0x00BBD1B4
@@ -23,7 +23,7 @@ extern "C"
 		{
 			return 0;
 		}
-		return g_criUtf_TypeSizes[type];
+		return CRIUTF_FTYPE_SIZE_TABLE[type];
 	}
 
 	// a UTF table's field count (from its header)

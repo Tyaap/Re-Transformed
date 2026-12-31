@@ -6,5 +6,4 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "Libraries/Water/Common/WaterManager.h"
 
-SE_RTTI Water13SurfaceWavesDefNode::m_SE_RTTI("Water13SurfaceWavesDefNode", &SeDefinitionNode::m_SE_RTTI, "Water13SurfaceWavesDefNode", reinterpret_cast<SeManagerBase**>(&WaterManager::ms_pSE_RTTI_SINGLETON), sizeof(Water13SurfaceWavesDefNode), 128, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<Water13SurfaceWavesDefNode>, &SePlacementNew<Water13SurfaceWavesDefNode>, &RttiSlRegisterHandler<Water13SurfaceWavesDefNode>, &RttiOnCreateObjectFromFile<Water13SurfaceWavesDefNode>);  // 0x00EBC488
+SE_RTTI_DEFINE(Water13SurfaceWavesDefNode, SeDefinitionNode, WaterManager);  // 0x00EBC488

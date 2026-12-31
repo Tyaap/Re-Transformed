@@ -224,8 +224,8 @@ AfterburnerWaterShaderDefinitionNode::~AfterburnerWaterShaderDefinitionNode()
 // sampler states when the first node of the class is made.
 void AfterburnerWaterShaderDefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
-	SlResourceDatabase_RegisterData(g_AfterburnerWaterShader_StaticData, g_AfterburnerWaterShader_StaticDataSize,
-		g_AfterburnerWaterShader_StaticData2, g_AfterburnerWaterShader_StaticData2Size, &context, 0);
+	SlResourceDatabase_RegisterData(_afterburnerwatershader_material_cpu_ptr, _afterburnerwatershader_material_cpu_size,
+		_afterburnerwatershader_material_gpu_ptr, _afterburnerwatershader_material_gpu_size, &context, 0);
 	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<sizeof("afterburnerwatershader.material")>::Calc("afterburnerwatershader.material", kFnvOffsetBasis), SlStringIdHash<sizeof("SlMaterial2")>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
 	WaterUtils_SetPassStates(state, sm_pMaterial);
@@ -282,8 +282,8 @@ void AfterburnerWaterShaderDefinitionNode::OnCreateStaticData(SlRenderContext& c
 void AfterburnerWaterShaderDefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
 	sm_pMaterial = SlResPtr<SlMaterial2>();
-	SlResourceDatabase_UnregisterData(g_AfterburnerWaterShader_StaticData, g_AfterburnerWaterShader_StaticDataSize,
-		g_AfterburnerWaterShader_StaticData2, g_AfterburnerWaterShader_StaticData2Size, &context, 0);
+	SlResourceDatabase_UnregisterData(_afterburnerwatershader_material_cpu_ptr, _afterburnerwatershader_material_cpu_size,
+		_afterburnerwatershader_material_gpu_ptr, _afterburnerwatershader_material_gpu_size, &context, 0);
 }
 
 SE_RTTI* AfterburnerWaterShaderDefinitionNode::GetSE_RTTI() const  // 0x00458180

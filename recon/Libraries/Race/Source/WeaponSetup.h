@@ -12,7 +12,7 @@ class WeaponSetup_Boost
 {
 public:
 	WeaponSetup_Boost();  // 0x008B3510
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x008B3520
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x008B3520
 
 	float m_multiShotDelay; // +0x0
 };
@@ -21,7 +21,7 @@ class WeaponSetup_Shield
 {
 public:
 	WeaponSetup_Shield();  // 0x008B3270
-	void Serialise(SlXMLAttribute*, const char*, unsigned int);  // 0x008B32C0
+	void Serialise(SlXMLAttribute* parent, const char* name, unsigned int flags);  // 0x008B32C0
 
 	float m_time; // +0x0
 	int m_numShields; // +0x4

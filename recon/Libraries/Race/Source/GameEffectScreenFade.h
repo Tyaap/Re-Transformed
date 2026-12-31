@@ -54,11 +54,11 @@ public:
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EB7870
 
-	void EnableRenderTask(SlRenderContext&, void*);  // 0x00659950
+	void EnableRenderTask(SlRenderContext&, void* enable);  // 0x00659950
 	ASNInstanceScreenFadeNode();  // 0x00659AB0
-	void OnDeleteTask(SlRenderContext&, void*);  // 0x0065A1C0
-	void AddFadeTask(SlRenderContext&, void*);  // 0x0065A720
-	void CreateFadeRenderTask(SlRenderContext&, void*);  // 0x0065AAA0
+	void OnDeleteTask(SlRenderContext& context, void*);  // 0x0065A1C0
+	void AddFadeTask(SlRenderContext& context, void*);  // 0x0065A720
+	void CreateFadeRenderTask(SlRenderContext& context, void* data);  // 0x0065AAA0
 
 	int m_viewport; // +0x80
 	bool m_active; // +0x84
@@ -83,14 +83,14 @@ public:
 	virtual ~ScreenFadeRenderTask(); // 0x0065A6C0
 	virtual int Id() const override; // 0x0065A000
 	virtual int Is(unsigned int) override; // 0x0065A030
-	virtual void Process(SlRenderContext&, SlSceneManager*); // 0x00659D20
+	virtual void Process(SlRenderContext& context, SlSceneManager*); // 0x00659D20
 
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 
-	void SetFadeValue(SlRenderContext&, void*);  // 0x00659920
-	void Draw(SlRenderContext&, ASNInstanceScreenFadeNode*);  // 0x00659990
+	void SetFadeValue(SlRenderContext&, void* data);  // 0x00659920
+	void Draw(SlRenderContext& context, ASNInstanceScreenFadeNode* node);  // 0x00659990
 	ScreenFadeRenderTask();  // 0x00659F60
-	void InitialiseTask(SlRenderContext&, ASNInstanceScreenFadeNode*);  // 0x0065A480
+	void InitialiseTask(SlRenderContext& context, ASNInstanceScreenFadeNode* node);  // 0x0065A480
 
 	ASNInstanceScreenFadeNode* m_pNode; // +0x108
 	SlResPtr<SlPrimitive> m_quad; // +0x10C

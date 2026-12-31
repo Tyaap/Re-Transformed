@@ -11,15 +11,15 @@ class BoatOutboardMotor
 {
 public:
 	void Reset();  // 0x004CC780
-	void UpdateSetup(BoatPhysicsWaterTest*, SlSimdMath::SlSimdFloat*, WaterSurfaceProperties**);  // 0x004CC8E0
-	void CalcForces(float, const WaterSurfaceProperties&);  // 0x004CC9A0
+	void UpdateSetup(BoatPhysicsWaterTest* waterTest, SlSimdMath::SlSimdFloat* radius, WaterSurfaceProperties** properties);  // 0x004CC8E0
+	void CalcForces(float dt, const WaterSurfaceProperties& water);  // 0x004CC9A0
 	void ApplyForces(float);  // 0x004CCA10
 	float CalculatePitchFromSpeed(float speed) const;
 	void UpdateTransform(float);  // 0x004CD030
-	void UpdateEngine(float);  // 0x004CDC80
-	void UpdateClutch(float, float, float);  // 0x004CDEE0
+	void UpdateEngine(float dt);  // 0x004CDC80
+	void UpdateClutch(float engineTorque, float propTorque, float dt);  // 0x004CDEE0
 	void CalculateIdleThrottle();  // 0x004CE010
-	void UpdateProp(float);  // 0x004CE080
+	void UpdateProp(float dt);  // 0x004CE080
 	void CalcPropSlip();  // 0x004CE250
 	float GetAndCalcNoSlipSteerAngle() const;  // 0x004CE320
 	explicit BoatOutboardMotor(SlBody* body) : m_pWaterTest(0), m_pBody(body), m_pSetup(0), m_water(0) {}

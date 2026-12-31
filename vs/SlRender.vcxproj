@@ -124,6 +124,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlTexture.inl" />
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\missingtexture_cpu.inl" />
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\missingtexture_gpu.inl" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

@@ -73,8 +73,8 @@ namespace
 }
 
 SeLightManager* SeLightManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A380
-float g_fSeLightRangeScale = 1.0f;  // 0x00B063D4 (1.0)
-float g_fSeLightSpotAngleScale = 1.0f;  // 0x00B063D8 (1.0)
+float g_DEBUG_LightScale = 1.0f;  // 0x00B063D4 (1.0)
+float g_DEBUG_LightScale2 = 1.0f;  // 0x00B063D8 (1.0)
 
 SE_RTTI* SeInstanceLightNode::GetSE_RTTI() const
 {
@@ -437,14 +437,14 @@ void SeInstanceLightNode::UpdateLightDataInner(SlRenderContext& context, const S
 		}
 		{
 			SlResPtr<SlLight> light(m_library);
-			SlLight_SetSpotAngle(context, &light, static_cast<float>(data->m_outerAngle * g_fSeLightSpotAngleScale * kDegreesToRadians));
+			SlLight_SetSpotAngle(context, &light, static_cast<float>(data->m_outerAngle * g_DEBUG_LightScale2 * kDegreesToRadians));
 		}
 		break;
 	case kLightType_Point:
 		SlResPtr<SlLight>(m_library)->m_params.X() = data->m_range;
 		{
 			SlResPtr<SlLight> light(m_library);
-			SlLight_SetRange(context, &light, data->m_falloff * g_fSeLightRangeScale);
+			SlLight_SetRange(context, &light, data->m_falloff * g_DEBUG_LightScale);
 		}
 		SlResPtr<SlLight>(m_library)->m_params.Z() = data->m_attenuation;
 		break;

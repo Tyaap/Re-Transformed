@@ -14,9 +14,9 @@ public:
 
 	eFinishReason GetReason();  // 0x007B02A0
 
-	void SetReason(eFinishReason);  // 0x00609E80
+	void SetReason(eFinishReason reason);  // 0x00609E80
 	NetMessage_RacerFinished();  // 0x0075EB30
-	void SetFinishTime(float);  // 0x0075EBB0
+	void SetFinishTime(float time);  // 0x0075EBB0
 	float GetFinishTime();  // 0x0075EBC0
 
 	float m_finishTime; // +0xC

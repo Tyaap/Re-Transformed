@@ -42,21 +42,21 @@ public:
 	~BoatPhysics();  // 0x004AD000
 	void Reset();  // 0x004AD140
 	void UserCollisionDetect();  // 0x004AD290
-	void OnCollision(const SlCollisionPoint&);  // 0x004AD2B0
-	void ApplyAllExternalForces(const SlBodyTimeStep&);  // 0x004AD430
-	void UpdatePosition(float);  // 0x004ADC90
-	void UpdateVelocity(float);  // 0x004ADCC0
-	void SetupCollisionBox(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x004AE760
+	void OnCollision(const SlCollisionPoint& point);  // 0x004AD2B0
+	void ApplyAllExternalForces(const SlBodyTimeStep& step);  // 0x004AD430
+	void UpdatePosition(float dt);  // 0x004ADC90
+	void UpdateVelocity(float dt);  // 0x004ADCC0
+	void SetupCollisionBox(const SlSimdMath::SlVector4& minimum, const SlSimdMath::SlVector4& maximum);  // 0x004AE760
 	void UpdateSetup();  // 0x004AE8E0
-	void InitFromPhysicsBody(SlBody*);  // 0x004AEA10
+	void InitFromPhysicsBody(SlBody* body);  // 0x004AEA10
 	void ValidateResetPosition(unsigned int, unsigned int);  // 0x004AEA40
-	void SetTopSpeedMul(float);  // 0x004AEBD0
-	void TriggerBarrelRoll(int, float, float);  // 0x004AEC80
-	void UpdateExtraRoll(float);  // 0x004AECE0
+	void SetTopSpeedMul(float multiplier);  // 0x004AEBD0
+	void TriggerBarrelRoll(int type, float duration, float amount);  // 0x004AEC80
+	void UpdateExtraRoll(float dt);  // 0x004AECE0
 	void OnAddToWorld();  // 0x004AEEB0
 	void OnRemoveFromWorld();  // 0x004AEED0
-	void UpdateSAPVisibility(unsigned int);  // 0x004AEEF0
-	void SetLowLod(unsigned int);  // 0x004AEF20
+	void UpdateSAPVisibility(unsigned int visible);  // 0x004AEEF0
+	void SetLowLod(unsigned int lowLod);  // 0x004AEF20
 
 	BoatPhysicsParts* m_pParts; // +0x2F0
 	BoatSetup* m_pSetup; // +0x2F4

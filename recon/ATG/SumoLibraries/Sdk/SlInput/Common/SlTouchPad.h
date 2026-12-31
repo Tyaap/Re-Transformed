@@ -25,21 +25,21 @@ class SlTouchPad
 public:
 	virtual ~SlTouchPad() {} // 0x00612AF0
 	virtual void SetPowered(unsigned int, unsigned int); // 0x0079C370
-	virtual void SetTransform(float, float, float, float, unsigned int); // 0x00613F60
+	virtual void SetTransform(float x, float y, float width, float height, unsigned int rotation); // 0x00613F60
 	virtual void FillInXFormConfig(SlTouchPadXFormConfig&) const {} // 0x0068CB30
 	virtual const SlTouch* GetTouch(unsigned int, int) const = 0;
-	virtual void ClearAllTouches(int); // 0x006139C0
-	virtual void ClearTouch(short, int); // 0x00613A60
+	virtual void ClearAllTouches(int keep); // 0x006139C0
+	virtual void ClearTouch(short id, int keep); // 0x00613A60
 	virtual void UpdateTouchDatabase() = 0;
 
 	int GetEndedRange(int index) const;  // 0x0065BAF0 inline (SlInput/Common/SlTouchPad.inl)
 	unsigned short GetMovedRange(int index) const;  // 0x0075A8A0 inline (SlInput/Common/SlTouchPad.inl)
 	int GetDragRange(int index) const;  // 0x00618900 inline (SlInput/Common/SlTouchPad.inl)
 
-	void Transform(float*, float, float);  // 0x006138F0
+	void Transform(float* out, float x, float y);  // 0x006138F0
 	void Update();  // 0x006139A0
-	int OutDragRange(float, float) const;  // 0x00613BA0
-	void SetTransformHelper(const SlTouchPadXFormConfig&, unsigned int);  // 0x00613C20
+	int OutDragRange(float dx, float dy) const;  // 0x00613BA0
+	void SetTransformHelper(const SlTouchPadXFormConfig& config, unsigned int rotation);  // 0x00613C20
 	SlTouchPad();  // 0x00613FD0
 
 	SlSingleTouchTracker m_tracker; // +0x4

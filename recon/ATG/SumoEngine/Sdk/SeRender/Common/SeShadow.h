@@ -20,13 +20,13 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0054A680
 	virtual int GetManagerListVisible(); // 0x0054A6A0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0054A6B0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0054A6C0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0054A6C0
 
 	static SE_RTTI m_SE_RTTI;  // 0x00E9B3E0
 
 	SeInstanceShadowNode();  // 0x0054A8C0
-	void OnUpdateShadowParams(SlRenderContext&, void*);  // 0x0054A8E0
-	void SetBlend(SlRenderContext&, SeInstanceShadowNode*, SeInstanceShadowNode*, float, SeWindowNode*);  // 0x00863FA0
+	void OnUpdateShadowParams(SlRenderContext&, void* data);  // 0x0054A8E0
+	void SetBlend(SlRenderContext& renderContext, SeInstanceShadowNode* from, SeInstanceShadowNode* to, float t, SeWindowNode* window);  // 0x00863FA0
 
 	SeShadowSettings m_settings; // +0x160
 };
@@ -44,7 +44,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0054A5B0
 	virtual int GetManagerListVisible(); // 0x0054A5D0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0054A5E0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0054A5F0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0054A5F0
 	virtual int OnOpen() { return 1; } // 0x0052CCC0
 	virtual void OnPostManagersInitialised() override; // 0x0054A730
 	virtual void OnDeleteObjects() {} // 0x0075B850

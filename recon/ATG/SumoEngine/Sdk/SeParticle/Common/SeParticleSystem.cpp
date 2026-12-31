@@ -548,7 +548,9 @@ SeOnGameResult SeInstanceParticleSystemNode::OnGameStop(unsigned int type)
 	return result;
 }
 
-void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context, SeWindowNode* window, SlParticleStyle* style, SeParticleStyleUserData* renderParams, SlMaterial2* material, unsigned int flags, const SeInstanceParticleSystemNode* node, const SlSimdMath::SlVector4& colourAdd, const SlSimdMath::SlVector4& colourMul)
+void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context, SeWindowNode* window, SlParticleStyle* style,
+	SeParticleStyleUserData* renderParams, SlMaterial2* material, unsigned int flags, const SeInstanceParticleSystemNode* node,
+	const SlSimdMath::SlVector4& colourAdd, const SlSimdMath::SlVector4& colourMul)
 {
 	SeInstanceCameraNode* const camera = window->m_pCamera.Get();
 	if (camera == 0)

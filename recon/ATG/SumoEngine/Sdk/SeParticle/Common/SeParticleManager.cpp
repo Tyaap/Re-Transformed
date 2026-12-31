@@ -127,8 +127,8 @@ void SeParticleManager::OnUpdate()
 // Render thread: the material registered and the manager told about the windows.
 void SeParticleManager::RenderTaskOnCreateObjects(SlRenderContext& context, void*)
 {
-	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_SeParticleMaterial_Data, g_SeParticleMaterial_Size,
-		g_SeParticleMaterial_Data2, g_SeParticleMaterial_Size2);
+	SlMaterialRegistration::RegisterUserDefaultMaterial(context, _separticle_gpubillboard_material_cpu_ptr, _separticle_gpubillboard_material_cpu_size,
+		_separticle_gpubillboard_material_gpu_ptr, _separticle_gpubillboard_material_gpu_size);
 	SeWindowManager::ms_pSE_RTTI_SINGLETON->AddWindowCallback(context, 1, this);
 }
 
@@ -404,8 +404,8 @@ void SeParticleManager::AddChangeStyleTask(SeGraphNode* systemNode, SeDefinition
 // Render thread: the opposite of RenderTaskOnCreateObjects and RenderTaskCreateRenderResources.
 void SeParticleManager::RenderTaskOnDeleteObjects(SlRenderContext& context, void*)
 {
-	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, g_SeParticleMaterial_Data, g_SeParticleMaterial_Size,
-		g_SeParticleMaterial_Data2, g_SeParticleMaterial_Size2);
+	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, _separticle_gpubillboard_material_cpu_ptr, _separticle_gpubillboard_material_cpu_size,
+		_separticle_gpubillboard_material_gpu_ptr, _separticle_gpubillboard_material_gpu_size);
 	m_vertexDecl = SlResPtr<SlVertexDeclaration>();
 	m_material = SlResPtr<SlMaterial2>();
 	SeWindowManager::ms_pSE_RTTI_SINGLETON->RemoveWindowCallback(context, 1, this);

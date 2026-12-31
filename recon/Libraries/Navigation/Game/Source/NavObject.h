@@ -48,10 +48,10 @@ class NavObjectSearchOpenQueue
 {
 public:
 	NavObjectSearchOpenQueue() : m_pHead(0) {}
-	void Push(NavObjectSearchNode*);  // 0x004E86A0
+	void Push(NavObjectSearchNode* node);  // 0x004E86A0
 	NavObjectSearchNode* Pop();
-	NavObjectSearchNode* Find(NavObjectSearchSlice*, NavObjectSearchNode::NavChoice) const;
-	void RemoveNoDelete(NavObjectSearchNode*);
+	NavObjectSearchNode* Find(NavObjectSearchSlice* slice, NavObjectSearchNode::NavChoice choice) const;
+	void RemoveNoDelete(NavObjectSearchNode* node);
 
 	NavObjectSearchNode* m_pHead; // +0x0
 };
@@ -129,11 +129,11 @@ class NavObjectSearch
 {
 public:
 	NavObjectSearch() {}
-	void GenerateRoute(NavObjectRoute*, NavObjectSearchSlice*, NavObjectSearchSlice*, int);  // 0x004E92D0
-	void AddStartingSearchNodes(NavObjectSearchSlice*);  // 0x004E8DE0
-	int IsVisible(NavObjectSearchNode*, NavObjectSearchSlice*, const SlSimdMath::SlVector4&) const;  // 0x004E95D0
-	void AddSucessorNodes(NavObjectSearchNode*);  // 0x004E9A60
-	int AddSucessor(NavObjectSearchNode*, NavObjectSearchSlice*, NavObjectSearchNode::NavChoice, const SlSimdMath::SlVector4&);  // 0x004E9D80
+	void GenerateRoute(NavObjectRoute* route, NavObjectSearchSlice* first, NavObjectSearchSlice* goal, int objects);  // 0x004E92D0
+	void AddStartingSearchNodes(NavObjectSearchSlice* slice);  // 0x004E8DE0
+	int IsVisible(NavObjectSearchNode* node, NavObjectSearchSlice* slice, const SlSimdMath::SlVector4& position) const;  // 0x004E95D0
+	void AddSucessorNodes(NavObjectSearchNode* node);  // 0x004E9A60
+	int AddSucessor(NavObjectSearchNode* node, NavObjectSearchSlice* slice, NavObjectSearchNode::NavChoice choice, const SlSimdMath::SlVector4& position);  // 0x004E9D80
 
 	NavObjectSearchOpenQueue m_openQueue; // +0x0
 	NavObjectSearchClosedList m_closedList; // +0x4

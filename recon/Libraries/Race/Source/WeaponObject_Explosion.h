@@ -16,11 +16,11 @@ public:
 
 	void SendBlastScoringMoveMessage();  // 0x007E9340
 	void Update(float);  // 0x007E93B0
-	void Init(WeaponLaunchProperties*);  // 0x007E9440
+	void Init(WeaponLaunchProperties* properties);  // 0x007E9440
 	void Destroy();  // 0x007E9510
-	void AddEffects_Explosion(GenHashTable_GameEffectHashes);  // 0x007E9540
+	void AddEffects_Explosion(GenHashTable_GameEffectHashes effect);  // 0x007E9540
 	WeaponObject_Explosion();  // 0x007E95F0
-	void AddEffects_Explosion(WeaponLaunchProperties*);  // 0x007E96B0
+	void AddEffects_Explosion(WeaponLaunchProperties* properties);  // 0x007E96B0
 
 	WeaponObject* m_pWeaponObject; // +0x4
 	const WeaponSetup_Explosion* m_pSetup; // +0x8

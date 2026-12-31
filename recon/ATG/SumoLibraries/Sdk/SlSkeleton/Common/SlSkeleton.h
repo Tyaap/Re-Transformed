@@ -67,7 +67,8 @@ public:
 
 inline unsigned short SlSkeletonData::ParentOf(unsigned int joint) const
 {
-	return *reinterpret_cast<const unsigned short*>(reinterpret_cast<const char*>(this) + (m_parents.m_offset + offsetof(SlSkeletonData, m_parents) + joint * sizeof(unsigned short)));
+	return *reinterpret_cast<const unsigned short*>(reinterpret_cast<const char*>(this) + (m_parents.m_offset + offsetof(SlSkeletonData, m_parents)
+		+ joint * sizeof(unsigned short)));
 }
 
 inline const SlSkeletonOrderEntry* SlSkeletonData::Order() const

@@ -33,7 +33,7 @@ public:
 	void OverrideInfo();  // 0x0085F760
 	void StoreLeaderboardStats();  // 0x0085F920
 	void UpdateScreenRank();  // 0x0085FA10
-	void Navigate(unsigned int);  // 0x0085FB10
+	void Navigate(unsigned int move);  // 0x0085FB10
 	void GetLeaderboard();  // 0x0085FF60
 	void LeaderboardUpdate();  // 0x0085FF80
 

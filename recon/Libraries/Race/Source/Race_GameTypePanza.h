@@ -30,20 +30,20 @@ public:
 	void SetupSpawners(SePtr<SeGraphNode> folder);  // 0x0089B6E0
 	int FindFreeObject();  // 0x007A8E70
 
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x007A8B30
+	static void SerialiseModeXmlData(SlXMLAttribute* attribute, unsigned int mode);  // 0x007A8B30
 	void ResetScores();  // 0x007A8C30
-	unsigned int FindInactiveObject(unsigned int);  // 0x007A8E30
-	unsigned int AddPhantomForType(Panza_WaveObject*, int, const char*);  // 0x007A8E90
-	void AddPopupScore(SlSimdMath::SlVector4&, unsigned int);  // 0x007A8EF0
-	bool ActivateSpawner(const char*);  // 0x007A8F90
-	int CalculateBonusScore(unsigned int, unsigned int);  // 0x007A9000
-	void* RacerHitCollision(int, int);  // 0x007A9070
-	void PlayerAddScore(unsigned int, int);  // 0x007A90E0
-	int SetupTrackTargetsByFolder(char*);  // 0x007A9320
-	void InitEnemyPool(char*, int);  // 0x007A9690
+	unsigned int FindInactiveObject(unsigned int kind);  // 0x007A8E30
+	unsigned int AddPhantomForType(Panza_WaveObject* objects, int index, const char* name);  // 0x007A8E90
+	void AddPopupScore(SlSimdMath::SlVector4& position, unsigned int score);  // 0x007A8EF0
+	bool ActivateSpawner(const char* tag);  // 0x007A8F90
+	int CalculateBonusScore(unsigned int player, unsigned int score);  // 0x007A9000
+	void* RacerHitCollision(int racer, int object);  // 0x007A9070
+	void PlayerAddScore(unsigned int player, int score);  // 0x007A90E0
+	int SetupTrackTargetsByFolder(char* folderName);  // 0x007A9320
+	void InitEnemyPool(char* name, int kind);  // 0x007A9690
 	Race_GameTypePanza();  // 0x007A99B0
-	void UpdatePopupScores(float);  // 0x007ABC80
-	unsigned int CreateEnemyFromDataBase(char*, const char*);  // 0x0089B8B0
+	void UpdatePopupScores(float deltaTime);  // 0x007ABC80
+	unsigned int CreateEnemyFromDataBase(char* sheet, const char* enemy);  // 0x0089B8B0
 
 	PopupScore m_popups[64]; // +0x120
 	Panza_WaveSpawner m_spawners[128]; // +0x920

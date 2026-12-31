@@ -55,7 +55,7 @@ public:
 	void StartRecording();  // 0x00701E40
 	void StartPlaying();  // 0x00701E60
 	void Stop();  // 0x00701E70
-	void Pause(bool);  // 0x00701E80
+	void Pause(bool paused);  // 0x00701E80
 	unsigned char IsPaused();  // 0x00701E90
 	void Rewind();  // 0x00701EA0
 	bool ValidRacersData();  // 0x00701FC0
@@ -66,7 +66,7 @@ public:
 	void Render();  // 0x00702460
 	void StoreRacersData();  // 0x00702520
 	RaceNetReplay();  // 0x00702910
-	void Update(unsigned int);  // 0x00702B70
+	void Update(unsigned int ms);  // 0x00702B70
 
 	ReplayFileEvent m_fileEvents; // +0x4
 	int m_mode; // +0xC

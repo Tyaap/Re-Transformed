@@ -9,10 +9,10 @@ namespace SlSimdMath { class SlVector4; }
 class WeaponObjectAllStarEffects
 {
 public:
-	void Update(const SlSimdMath::SlMatrix4&, float);  // 0x007DAD40
+	void Update(const SlSimdMath::SlMatrix4& matrix, float distance);  // 0x007DAD40
 	void Destroy();  // 0x007DADE0
 	WeaponObjectAllStarEffects();  // 0x007DAE00
-	void Create(const WeaponObject&, const SlSimdMath::SlVector4&, WeaponLauncherAllStarEffects&);  // 0x007DAE70
+	void Create(const WeaponObject& weapon, const SlSimdMath::SlVector4& position, WeaponLauncherAllStarEffects& launcher);  // 0x007DAE70
 
 	Racer* m_pRacer; // +0x0
 	GenericWeaponEffect m_first; // +0x4

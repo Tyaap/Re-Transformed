@@ -13,8 +13,9 @@ class SimulationGroupVisitor
 {
 public:
 	virtual ~SimulationGroupVisitor() {}
-	SimulationGroupVisitor(const SlSimdMath::SlVector4*, const SlSimdMath::SlSimdFloat*, WaterSurfacePropertiesBase**, unsigned int, Water13Visitors::QuadVisitorBase&, unsigned int);  // 0x00464900
-	bool VisitSimulation(Water13Simulation*);  // 0x004649F0
+	SimulationGroupVisitor(const SlSimdMath::SlVector4* points, const SlSimdMath::SlSimdFloat* depths, WaterSurfacePropertiesBase** properties,
+		unsigned int count, Water13Visitors::QuadVisitorBase& quad, unsigned int mask);  // 0x00464900
+	bool VisitSimulation(Water13Simulation* simulation);  // 0x004649F0
 
 	SlSimdMath::SlVector4 m_boundsMin; // +0x10
 	SlSimdMath::SlVector4 m_boundsMax; // +0x20

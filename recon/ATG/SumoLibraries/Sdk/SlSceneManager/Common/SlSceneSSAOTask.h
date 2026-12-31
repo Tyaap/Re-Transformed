@@ -12,7 +12,8 @@ class SlVertexDeclaration;
 class SlSceneSSAOTask : public SlSceneTask
 {
 public:
-	void SetTargets(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0063EF10
+	void SetTargets(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&,
+		const SlResPtr<SlTexture>&);  // 0x0063EF10
 	void CreateRenderTargets(SlRenderContext&, const SlResPtr<SlTexture>&);  // 0x0063EBE0
 	static void AssignBoth(SlResPtr<SlTexture>&, SlResPtr<SlTexture>&);  // 0x0063EE40
 	struct FloatRect
@@ -28,17 +29,18 @@ public:
 	void SSAO2(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0063FF40
 	void LinearDepth(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x00640A00
 	void SSAOBlur(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x00641090
-	void Init(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x006415B0
+	void Init(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&,
+		const SlResPtr<SlTexture>&);  // 0x006415B0
 	int Id() const;  // 0x0063E560
 	static int s_bMultiViewportLowQualityEnabled;  // 0x00BC6A78
 	void SetupViewport(const SlResPtr<SlTexture>&, SlViewport&);
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
-	void SSAOBlurWeightAndOffsets(unsigned int, unsigned int, float*);  // 0x0063E380
+	void SSAOBlurWeightAndOffsets(unsigned int width, unsigned int height, float* out);  // 0x0063E380
 	SlSceneSSAOTask();  // 0x0063E460
-	int Is(unsigned int);  // 0x0063E590
+	int Is(unsigned int id);  // 0x0063E590
 	void ReleaseRenderTargetsForResize();  // 0x0063E970
-	void Finalise(SlRenderContext&, unsigned int);  // 0x006413D0
-	void Process(SlRenderContext&, SlSceneManager*);  // 0x00641400
+	void Finalise(SlRenderContext& context, unsigned int final);  // 0x006413D0
+	void Process(SlRenderContext& context, SlSceneManager*);  // 0x00641400
 
 	SlSSAOSettings m_settings; // +0x108
 	int m_enabled; // +0x148

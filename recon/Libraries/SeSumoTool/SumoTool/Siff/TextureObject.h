@@ -16,10 +16,10 @@ public:
 	virtual bool IsPointInsideObject(float, float) const override; // 0x00496410
 	virtual void UpdateRenderProperties() override; // 0x00496010
 
-	bool SetNewTexture(unsigned int, const SiffLoadSet*);  // 0x00495F90
+	bool SetNewTexture(unsigned int id, const SiffLoadSet* scene);  // 0x00495F90
 
-	CTextureObject(const Siff::Object::TableEntry*);  // 0x00495C20
-	bool SetNewTexture(unsigned int);  // 0x00495F00
+	CTextureObject(const Siff::Object::TableEntry* entry);  // 0x00495C20
+	bool SetNewTexture(unsigned int id);  // 0x00495F00
 
 	Siff::Object::TextureObject* m_pData; // +0x138
 };

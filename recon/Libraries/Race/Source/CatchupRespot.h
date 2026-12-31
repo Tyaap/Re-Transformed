@@ -49,7 +49,7 @@ public:
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EB67D0
 
-	void RespotRacer(Racer*, NavRacingLineLocation*);  // 0x006817B0
+	void RespotRacer(Racer* racer, NavRacingLineLocation* location);  // 0x006817B0
 	CatchupRespotInstanceNode();  // 0x00681D40
 
 	int m_lap; // +0x160
@@ -92,7 +92,7 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EAC898
 
 	DistanceRespotInstanceNode();  // 0x00681680
-	void RespotRacer(Racer*);  // 0x00681910
+	void RespotRacer(Racer* racer);  // 0x00681910
 
 	unsigned int m_radius; // +0x160
 	unsigned int m_count; // +0x164

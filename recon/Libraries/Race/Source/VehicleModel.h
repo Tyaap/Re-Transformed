@@ -59,7 +59,7 @@ class VehicleMaterial
 public:
 	VehicleMaterial();  // 0x007B6F20
 	~VehicleMaterial();  // 0x007B6FC0
-	SlResPtr<SlMaterial2> FindMaterial(SeInstanceTransformNode*, const char*);  // 0x007B9F30
+	SlResPtr<SlMaterial2> FindMaterial(SeInstanceTransformNode* root, const char* name);  // 0x007B9F30
 
 	const char* m_name; // +0x0
 	SlColour< 2, 1, 0, 3 > m_colour; // +0x4
@@ -101,42 +101,42 @@ public:
 	};
 
 	void ResetRotations();  // 0x007B2370
-	void OnPostIntegrate(float);  // 0x007B2440
+	void OnPostIntegrate(float dt);  // 0x007B2440
 	void resetSkidMarks();  // 0x007B2470
 	void UpdateShadow();  // 0x007B2520
-	void GetPivotOffset(SlSimdMath::SlVector4&);  // 0x007B2550
+	void GetPivotOffset(SlSimdMath::SlVector4& offset);  // 0x007B2550
 	void RemoveFromWorld();  // 0x007B2660
-	void SetLinVelocity(const SlSimdMath::SlVector4&);  // 0x007B2750
-	void ResetAtTransform(const SlSimdMath::SlVector4&, const SlSimdMath::SlMatrix4&, unsigned int, unsigned int);  // 0x007B27D0
-	void OnUpdateVehicleMaterials(SlRenderContext&, void*);  // 0x007B2B00
-	void OnUpdateTankTrackMaterials(SlRenderContext&, void*);  // 0x007B2C20
+	void SetLinVelocity(const SlSimdMath::SlVector4& velocity);  // 0x007B2750
+	void ResetAtTransform(const SlSimdMath::SlVector4& position, const SlSimdMath::SlMatrix4& rotation, unsigned int flags, unsigned int validate);  // 0x007B27D0
+	void OnUpdateVehicleMaterials(SlRenderContext& context, void* data);  // 0x007B2B00
+	void OnUpdateTankTrackMaterials(SlRenderContext& context, void* data);  // 0x007B2C20
 	void SynchronisedUpdate();  // 0x007B2F50
-	SlBody* CreatePhysicsBody(eVehicleTypes, Racer*);  // 0x007B2F80
-	void Enable(unsigned int, unsigned int);  // 0x007B31C0
-	void Disable(unsigned int, unsigned int);  // 0x007B3280
-	void UpdateSkidMarks(float);  // 0x007B3340
-	void AddToWorld(SeInstanceNode*);  // 0x007B3B90
+	SlBody* CreatePhysicsBody(eVehicleTypes type, Racer* racer);  // 0x007B2F80
+	void Enable(unsigned int physics, unsigned int visual);  // 0x007B31C0
+	void Disable(unsigned int physics, unsigned int visual);  // 0x007B3280
+	void UpdateSkidMarks(float dt);  // 0x007B3340
+	void AddToWorld(SeInstanceNode* parent);  // 0x007B3B90
 	void UpdateWheelRoll(float);  // 0x007B3DC0
-	void UpdateWheelTurn(float);  // 0x007B3F50
+	void UpdateWheelTurn(float dt);  // 0x007B3F50
 	void UpdateWheelPosition(float);  // 0x007B44D0
-	void UpdateRudderPositions(float);  // 0x007B6040
-	void UpdateThrusterPositions(float);  // 0x007B67D0
-	void UpdatePropPositions(float);  // 0x007B6AC0
-	void UpdateWheelPositions(float);  // 0x007B6E00
-	void SetTransform(const SlSimdMath::SlMatrix4&);  // 0x007B6E50
-	void UpdateTankTracks(float);  // 0x007B7220
-	void UpdateBrakeLights(float);  // 0x007B7290
+	void UpdateRudderPositions(float dt);  // 0x007B6040
+	void UpdateThrusterPositions(float dt);  // 0x007B67D0
+	void UpdatePropPositions(float dt);  // 0x007B6AC0
+	void UpdateWheelPositions(float dt);  // 0x007B6E00
+	void SetTransform(const SlSimdMath::SlMatrix4& matrix);  // 0x007B6E50
+	void UpdateTankTracks(float dt);  // 0x007B7220
+	void UpdateBrakeLights(float dt);  // 0x007B7290
 	VehicleModel();  // 0x007B74A0
-	void Update(float);  // 0x007B78A0
-	void SetupModel(eVehicleTypes, RacerInfo*, const char*);  // 0x007B78F0
+	void Update(float dt);  // 0x007B78A0
+	void SetupModel(eVehicleTypes type, RacerInfo* info, const char* bodyName);  // 0x007B78F0
 	void CleanupProcNodes();  // 0x007B9660
-	void OnSetRegionLogo(SlRenderContext&, void*);  // 0x007B96E0
+	void OnSetRegionLogo(SlRenderContext& context, void*);  // 0x007B96E0
 	void Destroy();  // 0x007BA2F0
-	void AddProcNode(const char*, AnimationProcNode::eAxis, AnimationProcNode::eInput, void*);  // 0x007BA780
-	void OnCreateVehicleMaterial(SlRenderContext&, void*);  // 0x007BA9A0
-	void OnCreateTankTrackMaterial(SlRenderContext&, void*);  // 0x007BAAB0
+	void AddProcNode(const char* name, AnimationProcNode::eAxis axis, AnimationProcNode::eInput input, void* data);  // 0x007BA780
+	void OnCreateVehicleMaterial(SlRenderContext& context, void* data);  // 0x007BA9A0
+	void OnCreateTankTrackMaterial(SlRenderContext& context, void* data);  // 0x007BAAB0
 	~VehicleModel();  // 0x007BABC0
-	void Create(Racer*, eVehicleTypes, SeFile*, sAnimStateInfo*, RacerAnimParams*, RacerInfo*);  // 0x007BAD80
+	void Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimStateInfo* animState, RacerAnimParams* animParams, RacerInfo* info);  // 0x007BAD80
 
 	Racer* m_pRacer; // +0x0
 	int m_type; // +0x4

@@ -24,12 +24,12 @@ public:
 
 	virtual ~SeApp(); // 0x005089A0
 	virtual int OnReset() override { return 1; } // 0x0052CCC0
-	virtual SePtr<SeNodeBase> FindNodeByName(const char*, const char*, unsigned int, unsigned int); // 0x00505AF0
-	virtual SePtr<SeNodeBase> FindNodeByName(const char*, unsigned int, unsigned int); // 0x00505BB0
-	virtual SePtr<SeNodeBase> FindNodeByUid(unsigned int, unsigned int, unsigned int); // 0x00505970
-	virtual SePtr<SeNodeBase> FindNodeByTag(const char*, unsigned int, unsigned int) const; // 0x005069F0
-	virtual SeManagerBase* FindManager(const char*); // 0x005048D0
-	virtual SeManagerBase* FindManager(unsigned int); // 0x00504BB0
+	virtual SePtr<SeNodeBase> FindNodeByName(const char* managerName, const char* name, unsigned int definitions, unsigned int instances); // 0x00505AF0
+	virtual SePtr<SeNodeBase> FindNodeByName(const char* name, unsigned int definitions, unsigned int instances); // 0x00505BB0
+	virtual SePtr<SeNodeBase> FindNodeByUid(unsigned int uid, unsigned int definitions, unsigned int instances); // 0x00505970
+	virtual SePtr<SeNodeBase> FindNodeByTag(const char* tag, unsigned int definitions, unsigned int instances) const; // 0x005069F0
+	virtual SeManagerBase* FindManager(const char* name); // 0x005048D0
+	virtual SeManagerBase* FindManager(unsigned int classId); // 0x00504BB0
 	virtual int IsEditorOwnedNode(SeNodeBase*) const { return 0; } // 0x00586D10
 	virtual SePtr<SeNodeBase> CreateObject(const SlStringT<char>& type, unsigned int first, const char* second); // 0x00505D70
 	virtual int ExecuteStart(); // 0x00509630
@@ -61,7 +61,7 @@ public:
 		SeAppState_Idle = 8,
 		SeAppState_Quit = 9
 	};
-	const SeAppCmdLineArg* FindCommandLineArg(const char*) const;  // 0x00505660
+	const SeAppCmdLineArg* FindCommandLineArg(const char* name) const;  // 0x00505660
 	void CollectManagedNodes(Se_TPointerArray<SeNodeBase>* nodes);  // 0x00506D70
 	void DumpNodeWatermark();  // 0x00507300
 	int AppStart();  // 0x00509480
@@ -72,22 +72,22 @@ public:
 	void PreUpdateManagers();  // 0x00504C90
 	void PostUpdateManagers();  // 0x00504CF0
 	void RenderManagers();  // 0x00504D50
-	int ASCIISanitiseString(SlStringT<char>&);  // 0x00504DA0
+	int ASCIISanitiseString(SlStringT<char>& string);  // 0x00504DA0
 	void OnSynchronisedUpdate();  // 0x00504EB0
 	int LimboHasNodes() const;  // 0x00504C00
 	int CloseManagers();  // 0x00505F20
 	static SeApp* ms_pSingleton;  // 0x00BC3E28
 
-	SeOnGameResult GameStart(unsigned int);  // 0x00504980
-	SeOnGameResult GameStop(unsigned int);  // 0x005049F0
-	void SetAppState(unsigned int);  // 0x00504AB0
+	SeOnGameResult GameStart(unsigned int type);  // 0x00504980
+	SeOnGameResult GameStop(unsigned int type);  // 0x005049F0
+	void SetAppState(unsigned int state);  // 0x00504AB0
 	static unsigned int OnTerminateUpdate();  // 0x00504B70
-	void AddNodeToLimbo(SeNodeBase*);  // 0x00504BA0
-	int RTTIDerivesFrom(const SE_RTTI&, const SE_RTTI&);  // 0x00504E60
-	void InitialiseRTTIObjects(int);  // 0x00505290
+	void AddNodeToLimbo(SeNodeBase* node);  // 0x00504BA0
+	int RTTIDerivesFrom(const SE_RTTI& derived, const SE_RTTI& base);  // 0x00504E60
+	void InitialiseRTTIObjects(int type);  // 0x00505290
 	static void InitialiseRTTIObjectsTail();  // 0x0050535F
-	void SetCommandLine(const char*);  // 0x00505530
-	void AddCallback(SeManagerBase*, int);  // 0x005056B0
+	void SetCommandLine(const char* commandLine);  // 0x00505530
+	void AddCallback(SeManagerBase* manager, int kind);  // 0x005056B0
 	void CollectAllNodes();  // 0x00506C00
 	int OpenManagers();  // 0x00508A60
 

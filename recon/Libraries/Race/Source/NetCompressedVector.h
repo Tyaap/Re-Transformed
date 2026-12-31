@@ -12,13 +12,13 @@ public:
 	virtual ~NetCompressedVector(); // 0x00845EC0
 
 	void Initialise();  // 0x00845D70
-	void SetConstraints(float, float, unsigned int, float, float, unsigned int, float, float, unsigned int);  // 0x00845D80
-	void Write(SumoNet::NetOutPacket&) const;  // 0x00845DD0
-	void Read(SumoNet::NetInPacket&);  // 0x00845E20
+	void SetConstraints(float minX, float maxX, unsigned int bitsX, float minY, float maxY, unsigned int bitsY, float minZ, float maxZ, unsigned int bitsZ);  // 0x00845D80
+	void Write(SumoNet::NetOutPacket& packet) const;  // 0x00845DD0
+	void Read(SumoNet::NetInPacket& packet);  // 0x00845E20
 	int GetBitSize() const;  // 0x00845E70
 	NetCompressedVector();  // 0x00845E80
-	NetCompressedVector(float, float, unsigned int);  // 0x00845F00
-	bool SetVector(const SlSimdMath::SlVector4&);  // 0x00845F50
+	NetCompressedVector(float minimum, float maximum, unsigned int bits);  // 0x00845F00
+	bool SetVector(const SlSimdMath::SlVector4& vector);  // 0x00845F50
 	SlSimdMath::SlVector4 GetVector() const;  // 0x00846100
 
 	unsigned char m_bInitialised; // +0x4

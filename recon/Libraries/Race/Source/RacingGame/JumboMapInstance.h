@@ -65,15 +65,15 @@ public:
 	static SlSceneRef<JumboMapSceneTask> g_pTheRenderTask;  // 0x00BC6FBC
 	static int m_bNoDRCPlayerMode;  // 0x00BC6F70
 
-	void UpdateOrigin(const SlSimdMath::SlMatrix4&);  // 0x00667780
+	void UpdateOrigin(const SlSimdMath::SlMatrix4& target);  // 0x00667780
 	void OnWorldEnd();  // 0x006680E0
-	void RenderTask_Remove(SlRenderContext&, void*);  // 0x006682E0
+	void RenderTask_Remove(SlRenderContext& context, void*);  // 0x006682E0
 	JumboMapInstanceNode();  // 0x00668750
 	SlResPtr<SlTexture> GetMapTexture();  // 0x00668B60
-	void RenderTask_Add(SlRenderContext&, void*);  // 0x006697B0
-	void RenderTask_Delete(SlRenderContext&, void*);  // 0x00669920
-	void RenderTask_Create(SlRenderContext&, void*);  // 0x0066B980
-	void Start(int);  // 0x0066BAD0
+	void RenderTask_Add(SlRenderContext& context, void*);  // 0x006697B0
+	void RenderTask_Delete(SlRenderContext& context, void*);  // 0x00669920
+	void RenderTask_Create(SlRenderContext& context, void* data);  // 0x0066B980
+	void Start(int racerIndex);  // 0x0066BAD0
 	void CheckToStart();  // 0x0066BC70
 
 	SlStringT<char> m_name1; // +0x160
@@ -122,18 +122,18 @@ public:
 	virtual ~JumboMapSceneTask(); // 0x0066A7D0
 	virtual int Id() const override; // 0x00668E80
 	virtual int Is(unsigned int) override; // 0x00668EB0
-	virtual void Process(SlRenderContext&, SlSceneManager*); // 0x0066AB10
+	virtual void Process(SlRenderContext& context, SlSceneManager*); // 0x0066AB10
 
-	void SetMapTexture(SlResPtr<SlTexture>);  // 0x006685A0
-	void SetPreviousMapTexture(SlResPtr<SlTexture>);  // 0x00668660
+	void SetMapTexture(SlResPtr<SlTexture> texture);  // 0x006685A0
+	void SetPreviousMapTexture(SlResPtr<SlTexture> texture);  // 0x00668660
 	SlResPtr<SlTexture> GetMapTexture() const;  // 0x00668720
-	void DrawFullScreenQuad(SlRenderContext&, const SlResPtr<SlTexture>&, const uv*);  // 0x0066A450
+	void DrawFullScreenQuad(SlRenderContext& context, const SlResPtr<SlTexture>& target, const uv* uvs);  // 0x0066A450
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 
-	void SetFocusXForm(const SlSimdMath::SlMatrix4&);  // 0x00668040
+	void SetFocusXForm(const SlSimdMath::SlMatrix4& focus);  // 0x00668040
 	JumboMapSceneTask();  // 0x00668DA0
-	void Destroy(SlRenderContext&);  // 0x006690E0
-	void Create(SlRenderContext&);  // 0x0066B6F0
+	void Destroy(SlRenderContext& context);  // 0x006690E0
+	void Create(SlRenderContext& context);  // 0x0066B6F0
 
 	SlMutex m_lock; // +0x108
 	SlSimdMath::SlMatrix4 m_focus; // +0x130

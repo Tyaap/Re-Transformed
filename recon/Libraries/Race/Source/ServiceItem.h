@@ -6,7 +6,7 @@ class ServiceBase;
 class service_item
 {
 public:
-	// m_flags: the callbacks the service wants; kCallback_Registered puts it on their lists at once. Guessed: the names.
+	// m_flags: the callbacks the service wants; kCallback_Activate puts it on their lists at once. Guessed: the names.
 	enum
 	{
 		kCallback_PreUpdate = 1,

@@ -18,6 +18,7 @@
 #include <float.h>
 #include <malloc.h>
 #include <stdlib.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace
 {
@@ -41,11 +42,12 @@ bool Water13Visitors::WaterPropertiesQuadVisitor::Visit()
 	return VisitFull();
 }
 
-Water13Visitors::SimulationVisitor::SimulationVisitor(const SlSimdMath::SlVector4& point, const SlSimdMath::SlSimdFloat& depth, WaterSurfacePropertiesBase* properties, Water13Visitors::QuadVisitorBase* quad, unsigned int mask)
+Water13Visitors::SimulationVisitor::SimulationVisitor(const SlSimdMath::SlVector4& point, const SlSimdMath::SlSimdFloat& depth,
+	WaterSurfacePropertiesBase* properties, Water13Visitors::QuadVisitorBase* quad, unsigned int mask)
 {
 	using namespace SlSimdMath;
-	SlVec(1.0e7f, 1.0e7f, 1.0e7f, 1.0e7f).Store(m_boundsMin);
-	SlVec(-1.0e7f, -1.0e7f, -1.0e7f, -1.0e7f).Store(m_boundsMax);
+	SlVec(SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX).Store(m_boundsMin);
+	SlVec(-SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX).Store(m_boundsMax);
 	m_point = point;
 	m_pQuadVisitor = quad;
 	m_mask = mask;
@@ -62,19 +64,20 @@ Water13Visitors::SimulationVisitor::SimulationVisitor(const SlSimdMath::SlVector
 // the quad visitor, a bit per point still to find, the mask and the bounds (starting empty) over
 // every point and the point its depth below; the scratch size is room for the points in the
 // simulation's space, aligned.
-Water13Visitors::SimulationGroupVisitor::SimulationGroupVisitor(const SlSimdMath::SlVector4* points, const SlSimdMath::SlSimdFloat* depths, WaterSurfacePropertiesBase** properties, unsigned int count, Water13Visitors::QuadVisitorBase& quad, unsigned int mask)
+Water13Visitors::SimulationGroupVisitor::SimulationGroupVisitor(const SlSimdMath::SlVector4* points, const SlSimdMath::SlSimdFloat* depths,
+	WaterSurfacePropertiesBase** properties, unsigned int count, Water13Visitors::QuadVisitorBase& quad, unsigned int mask)
 {
 	using namespace SlSimdMath;
-	SlVec(_mm_set1_ps(1.0e7f)).Store(m_boundsMin);
-	SlVec(_mm_set1_ps(-1.0e7f)).Store(m_boundsMax);
+	SlVec(_mm_set1_ps(SL_F32_AABB_MAX)).Store(m_boundsMin);
+	SlVec(_mm_set1_ps(-SL_F32_AABB_MAX)).Store(m_boundsMax);
 	m_pPoints = points;
 	m_pDepths = depths;
 	m_ppProperties = properties;
 	m_pQuadVisitor = &quad;
 	m_remaining = (1u << count) - 1;
 	m_mask = mask;
-	SlVec::Splat(1.0e7f).Store(m_boundsMin);
-	SlVec::Splat(-1.0e7f).Store(m_boundsMax);
+	SlVec::Splat(SL_F32_AABB_MAX).Store(m_boundsMin);
+	SlVec::Splat(-SL_F32_AABB_MAX).Store(m_boundsMax);
 	for (unsigned int i = 0; i < count; ++i)
 	{
 		Min(SlVec(m_boundsMin), SlVec(points[i])).Store(m_boundsMin);

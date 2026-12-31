@@ -11,12 +11,12 @@ class SlSceneCamera : public SlSceneObject
 {
 public:
 	int Id() const;  // 0x00637120
-	void Apply(SlRenderContext&);  // 0x004615C0
+	void Apply(SlRenderContext& context);  // 0x004615C0
 	void SetWorldMatrix(SlRenderContext&, const SlSimdMath::SlMatrix4& world);
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 	void SetWorldMatrix(unsigned int, const SlSimdMath::SlMatrix4&);  // 0x00636D60
 	SlSceneCamera();  // 0x00637080
-	int Is(unsigned int);  // 0x00637150
+	int Is(unsigned int id);  // 0x00637150
 
 	// stores the mask only when it changes; Guessed: the name
 	void SetGatherMask(unsigned int mask)

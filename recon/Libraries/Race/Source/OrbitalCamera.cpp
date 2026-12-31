@@ -7,6 +7,7 @@
 #include "SlMaths/Common/SlMathUtils.h"
 #include "VehicleAudioTweaks.h"
 #include <new>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 using SlSimdMath::SlVector4;
 
@@ -15,7 +16,7 @@ OrbitalCamera::OrbitalCamera(Racer* racer) : ::SlCameraBase("Orbital_Camera"), m
 	m_pRacer = racer;
 	m_subject.m_pOwner = racer;
 	SetSubject(&m_subject, true);
-	m_subject.SetParameters(true, false, true, 0.1f, -20.0f, -1.0f, 4.0f, -1.4707963f, 1.4707963f, 1.0f, -2.0f, 2.0f, 1.0f, 1.0f);
+	m_subject.SetParameters(true, false, true, 0.1f, -20.0f, -1.0f, 4.0f, -(kHalfPi - 0.1f), kHalfPi - 0.1f, 1.0f, -2.0f, 2.0f, 1.0f, 1.0f);
 }
 
 // (the subject member is destroyed automatically)

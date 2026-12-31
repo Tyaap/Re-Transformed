@@ -380,11 +380,11 @@ void CarArcadeDrift::CalcForces(float dt)
 			m_driftRate = rate;
 			if (rate < static_cast<double>(-12.566371f))
 			{
-				rate = -12.566371f;
+				rate = -(2.0f * kTwoPi);
 			}
 			else if (rate > static_cast<double>(12.566371f))
 			{
-				rate = 12.566371f;
+				rate = 2.0f * kTwoPi;
 			}
 			m_driftRate = rate;
 			m_extraYawRate = rate + m_yawRateBias - m_yawRate;

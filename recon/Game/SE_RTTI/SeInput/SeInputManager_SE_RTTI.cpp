@@ -4,5 +4,4 @@
 #include "SeInput/Common/SeInputManager.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 
-SE_RTTI SeInputManager::m_SE_RTTI("SeInputManager", &SeManagerBase::m_SE_RTTI, "SeInputManager", (&SeInputManager::ms_pSE_RTTI_SINGLETON), sizeof(SeInputManager), 208, 0, static_cast<SeManagerBase*>(0),
-	&SeCreateObject<SeInputManager>, &SePlacementNew<SeInputManager>, &RttiSlRegisterHandler<SeInputManager>, &RttiOnCreateObjectFromFile<SeInputManager>);  // 0x00EAB7F8
+SE_RTTI_DEFINE(SeInputManager, SeManagerBase, SeInputManager);  // 0x00EAB7F8

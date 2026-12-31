@@ -96,7 +96,7 @@ void CObjectEntry::AddToActiveList()
 		return;
 	}
 
-	g_SceneManager.m_activeList.InsertEnd(&m_activeNode);
+	g_scene_manager.m_activeList.InsertEnd(&m_activeNode);
 	m_inActiveList = 1;
 }
 
@@ -107,7 +107,7 @@ void CObjectEntry::RemoveFromActiveList()
 		return;
 	}
 
-	g_SceneManager.m_activeList.Remove(&m_activeNode);
+	g_scene_manager.m_activeList.Remove(&m_activeNode);
 	m_inActiveList = 0;
 }
 
@@ -202,7 +202,7 @@ float CObjectEntry::GetZPosition()
 void CObjectEntry::CreateObject()
 {
 	// the render list of the id (0: the default one)
-	m_pRenderEntry = m_renderListId == 0 ? &g_SceneManager.m_defaultLists : g_SceneManager.m_renderLists.Find(m_renderListId);
+	m_pRenderEntry = m_renderListId == 0 ? &g_scene_manager.m_defaultLists : g_scene_manager.m_renderLists.Find(m_renderListId);
 	ResetObject(true);
 	AddToRenderQueue(false);
 }
@@ -210,7 +210,7 @@ void CObjectEntry::CreateObject()
 void CObjectEntry::CreateObjectUnsorted()
 {
 	// the render list of the id (0: the default one)
-	m_pRenderEntry = m_renderListId == 0 ? &g_SceneManager.m_defaultLists : g_SceneManager.m_renderLists.Find(m_renderListId);
+	m_pRenderEntry = m_renderListId == 0 ? &g_scene_manager.m_defaultLists : g_scene_manager.m_renderLists.Find(m_renderListId);
 	ResetObject(false);
 	AddToRenderQueueUnsorted(false);
 }
@@ -447,9 +447,9 @@ void CObjectEntry::BaseInit(const Siff::Object::TableEntry*)
 	m_pScene = 0;
 	m_locked = 0;
 	m_paused = false;
-	m_renderListId = g_SceneManager.m_currentListId;
+	m_renderListId = g_scene_manager.m_currentListId;
 	// the render list of the id (0: the default one)
-	m_pRenderEntry = m_renderListId == 0 ? &g_SceneManager.m_defaultLists : g_SceneManager.m_renderLists.Find(m_renderListId);
+	m_pRenderEntry = m_renderListId == 0 ? &g_scene_manager.m_defaultLists : g_scene_manager.m_renderLists.Find(m_renderListId);
 	m_pTarget = 0;
 	for (int i = 0; i < 3; ++i)
 	{
@@ -550,7 +550,7 @@ void CObjectEntry::UpdateAnimation(float dt)
 	{
 		for (int i = 0; i < m_queuedCount; ++i)
 		{
-			g_SceneManager.PlayObjectAnimByHash(m_queuedObject[i], m_queuedStart[i], m_queuedEnd[i], m_queuedLoopStart[i],
+			g_scene_manager.PlayObjectAnimByHash(m_queuedObject[i], m_queuedStart[i], m_queuedEnd[i], m_queuedLoopStart[i],
 				m_queuedPlayback[i], m_queuedLoops[i], true);
 		}
 		m_queuedCount = 0;

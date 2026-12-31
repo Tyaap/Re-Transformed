@@ -17,7 +17,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00567F30
 	virtual int GetManagerListVisible(); // 0x00567F50
 	virtual unsigned int GetMetaFileSerialise() const; // 0x00567F60
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00567F70
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00567F70
 	virtual long RemoveFromGraph(unsigned int) override; // 0x00568390
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EAE2B8
@@ -42,7 +42,7 @@ public:
 	SeManagerBase* GetManager() const;  // 0x00568160
 	int GetManagerListVisible();  // 0x00568180
 	unsigned int GetMetaFileSerialise() const;  // 0x00568190
-	void SetMetaFileSerialise(unsigned int);  // 0x005681A0
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x005681A0
 	~SeSceneManager();
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SeSceneManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A37C

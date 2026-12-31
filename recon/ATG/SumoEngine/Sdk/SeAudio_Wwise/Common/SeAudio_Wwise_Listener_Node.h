@@ -14,13 +14,13 @@ public:
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EAF358
 	void OnUpdate();  // 0x0075B850 (vtable slot 19)
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x004F6510
 	SeAudio_Wwise_Listener_DefinitionNode();  // 0x004FBD00
-	SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int);  // 0x004FC350
+	SePtr<SeInstanceNode> Instance(const char* name, SeInstanceNode* parent, unsigned int flags);  // 0x004FC350
 };
 
 #include "SlAudio_Wwise/Common/SpeakerVolumes.h"
@@ -36,7 +36,7 @@ public:
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA4858
 	int OnReset();  // 0x0052CCC0 (vtable slot 20)
@@ -44,14 +44,14 @@ public:
 	int OnCreatedObjectFromFile();  // 0x0052CCC0 (vtable slot 44)
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x004F6520
 	SeAudio_Wwise_Listener_InstanceNode();  // 0x004FBAB0
-	void SetWindow(SeWindowNode*);  // 0x004FBB20
-	void SetListenerIndex(unsigned int);  // 0x004FBB30
+	void SetWindow(SeWindowNode* window);  // 0x004FBB20
+	void SetListenerIndex(unsigned int index);  // 0x004FBB30
 	SlSimdMath::SlVector4* GetPosition();  // 0x004FBB50
 	unsigned int GetViewportIndex() const;  // 0x004FBB60
-	void SetSpatialized(int);  // 0x004FBB70
-	void SetSpeakerVolumes(const SpeakerVolumes&);  // 0x004FBBA0
-	void SetActiveSound(int);  // 0x004FBC00
-	void SetActiveMotion(int);  // 0x004FBC40
+	void SetSpatialized(int spatialized);  // 0x004FBB70
+	void SetSpeakerVolumes(const SpeakerVolumes& volumes);  // 0x004FBBA0
+	void SetActiveSound(int enabled);  // 0x004FBC00
+	void SetActiveMotion(int enabled);  // 0x004FBC40
 	SeInstanceCameraNode* GetSourceCamera() const;  // 0x004FBCE0
 	int OnCreate();  // 0x004FBDB0
 	void OnRender();  // 0x004FBE50

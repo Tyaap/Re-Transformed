@@ -17,7 +17,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0053E570
 	virtual int GetManagerListVisible(); // 0x0053E590
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0053E5A0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0053E5B0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0053E5B0
 
 	static SE_RTTI m_SE_RTTI;  // 0x00E9FD88
 

@@ -43,20 +43,20 @@ public:
 		kBehaviour_Done = 5,
 		kBehaviour_Inactive = 6
 	};
-	void SetBehaviour(int);
+	void SetBehaviour(int behaviour);
 	void CheckHitByWeapon();  // 0x0089C320
 	SeInstanceTransformNode* GetNode() const { return static_cast<SeInstanceTransformNode*>(m_node.Get()); }
-	void FaceTarget(SlSimdMath::SlVector4&, float, bool);  // 0x007ABF30
-	SlSimdMath::SlVector4 GetMoveTarget(float, float, float);  // 0x007AC290
+	void FaceTarget(SlSimdMath::SlVector4& target, float, bool away);  // 0x007ABF30
+	SlSimdMath::SlVector4 GetMoveTarget(float ahead, float offset, float sway);  // 0x007AC290
 	void OnCreate();  // 0x007ACD80
 	void Deactivate(float);  // 0x007ACE50
-	void FightGrunt(float);  // 0x007AD090
-	void FightGhost(float);  // 0x007AD1A0
-	SlSimdMath::SlVector4 MoveToTarget(SlSimdMath::SlVector4&, float);  // 0x007AE770
-	void MoveBullet(float);  // 0x007AE900
-	void MoveGhost(float);  // 0x007AEA10
-	void MoveDaisyFormation(float);  // 0x007AEAF0
-	void Update_Introduce(float);  // 0x007AEB90
+	void FightGrunt(float dt);  // 0x007AD090
+	void FightGhost(float dt);  // 0x007AD1A0
+	SlSimdMath::SlVector4 MoveToTarget(SlSimdMath::SlVector4& target, float maxStep);  // 0x007AE770
+	void MoveBullet(float dt);  // 0x007AE900
+	void MoveGhost(float dt);  // 0x007AEA10
+	void MoveDaisyFormation(float dt);  // 0x007AEAF0
+	void Update_Introduce(float dt);  // 0x007AEB90
 
 	Race_GameTypeAllStarsMechanic* m_pMode; // +0x560
 	unsigned int m_place; // +0x564

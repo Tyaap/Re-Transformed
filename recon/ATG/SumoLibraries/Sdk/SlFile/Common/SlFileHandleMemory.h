@@ -16,7 +16,7 @@ public:
 	virtual unsigned int FileThread_Close() override; // 0x0045FC10
 	virtual ~SlFileHandleMemory() {} // 0x008F55D0
 
-	SlFileHandleMemory(const SlStringT<char>&, const void*, unsigned int);  // 0x008F5540
+	SlFileHandleMemory(const SlStringT<char>& path, const void* data, unsigned int size);  // 0x008F5540
 
 	SlStringT<char> m_path; // +0x40
 	const char* m_pData; // +0x60

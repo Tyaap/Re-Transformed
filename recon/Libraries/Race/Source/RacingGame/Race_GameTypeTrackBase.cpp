@@ -87,7 +87,8 @@ bool Race_GameTypeTrackBase::IsPlayerBoosting(unsigned int index)
 	return false;
 }
 
-SlSimdMath::SlMatrix4A Race_GameTypeTrackBase::GetTrackIntersect(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& row0, SlSimdMath::SlVector4& row1, SlSimdMath::SlVector4& row2)
+SlSimdMath::SlMatrix4A Race_GameTypeTrackBase::GetTrackIntersect(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& row0, SlSimdMath::SlVector4& row1,
+	SlSimdMath::SlVector4& row2)
 {
 	using namespace SlSimdMath;
 	SlMatrix4A result;

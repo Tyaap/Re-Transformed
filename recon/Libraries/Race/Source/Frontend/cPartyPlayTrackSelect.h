@@ -23,9 +23,9 @@ public:
 	cPartyPlayTrackSelect();  // 0x00867480
 	void SetTrackNewToFalse();  // 0x008675F0
 	static TrackInfo* GetSelectedTrack();  // 0x00867890
-	void OverrideTrackTextures(bool);  // 0x008679B0
+	void OverrideTrackTextures(bool gpScene);  // 0x008679B0
 	void HideAllGpStuff();  // 0x00868050
-	void Navigate(unsigned int);  // 0x00868440
+	void Navigate(unsigned int direction);  // 0x00868440
 	void OverrideTrophyTextures();  // 0x008689A0
 
 	unsigned char m_backToNetType; // +0x1C

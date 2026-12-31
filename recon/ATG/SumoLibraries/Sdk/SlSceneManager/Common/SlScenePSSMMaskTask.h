@@ -21,14 +21,14 @@ public:
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 	void SetupViewport(const SlResPtr<SlTexture>&, SlViewport&);
 	SlScenePSSMMaskTask();  // 0x00644ED0
-	int Is(unsigned int);  // 0x00645040
+	int Is(unsigned int id);  // 0x00645040
 	void OnRefCount0();  // 0x00645090
-	void RenderSplits(SlRenderContext&);  // 0x00645340
+	void RenderSplits(SlRenderContext& context);  // 0x00645340
 	void ReleaseHemiSphere();  // 0x00646F00
 	~SlScenePSSMMaskTask();  // 0x00646FB0
 	void ReleaseRenderTargetsForResize();  // 0x00647250
-	void RenderSplits2(SlRenderContext&);  // 0x00647F30
-	void Process(SlRenderContext&, SlSceneManager*);  // 0x00649EE0
+	void RenderSplits2(SlRenderContext& context);  // 0x00647F30
+	void Process(SlRenderContext& context, SlSceneManager*);  // 0x00649EE0
 
 	SlSceneRef<SlScenePSSMTask> m_shadowTask; // +0x108
 	SlResPtr<SlMaterial2> m_shadowsMaterial; // +0x10C

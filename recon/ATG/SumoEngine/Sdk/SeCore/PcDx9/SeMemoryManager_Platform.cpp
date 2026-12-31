@@ -10,7 +10,7 @@
 SlHeap_SeperateList* SeMemoryManager_Platform::ms_ptGpuMemory;  // 0x00BC3EFC
 
 // the small block pools: block size, blocks, the most bytes a block may waste
-extern const SlMemoryManager_SmallBlockSize g_SeMemoryManager_SmallBlockSizeTable[8] = {
+extern const SlMemoryManager_SmallBlockSize s_tSmallBlockSizes[8] = {
 	{ 4, 4096, 4 },
 	{ 8, 16384, 8 },
 	{ 16, 8192, 16 },
@@ -26,7 +26,7 @@ SeMemorySetup g_SeMemorySetup = {
 	0,
 	0x2000000u,
 	0,
-	g_SeMemoryManager_SmallBlockSizeTable,
+	s_tSmallBlockSizes,
 	8,
 	1000000u,
 	1000000u,

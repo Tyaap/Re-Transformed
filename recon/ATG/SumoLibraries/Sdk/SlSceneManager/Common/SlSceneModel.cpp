@@ -7,9 +7,6 @@
 #include "SlSceneSortList.h"
 #include "SlMaths/Common/SlSimd.h"
 
-unsigned int g_SlSceneModelEntity_ClassId;  // 0x00BC4070 (ClassId's static)
-unsigned int g_SlSceneModelEntity_ClassIdGuard;  // 0x00BC4074
-
 void SlSceneModel::SetModel(SlResPtr<SlModel> model)
 {
 	m_model = model;

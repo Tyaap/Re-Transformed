@@ -26,7 +26,7 @@ public:
 	SeManagerBase* GetManager() const;  // 0x0051B320
 	int GetManagerListVisible();  // 0x0051B340
 	unsigned int GetMetaFileSerialise() const;  // 0x0051B350
-	void SetMetaFileSerialise(unsigned int);  // 0x0051B360
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x0051B360
 	SlResPtr<SlPrimitive>& GetCurrentPrimitive(SlRenderContext&);  // 0x005163F0
 	void ReleaseVertices(SlRenderContext&, unsigned int count)
 	{
@@ -46,24 +46,24 @@ public:
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SeParticleManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A3C0
 	static SE_RTTI m_SE_RTTI;  // 0x00EAB0D8
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x005199F0
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x005199F0
 	void OnUpdate();  // 0x00519B70
-	void RenderTaskOnCreateObjects(SlRenderContext&, void*);  // 0x00519BD0
+	void RenderTaskOnCreateObjects(SlRenderContext& context, void*);  // 0x00519BD0
 	void OnPostUpdate();  // 0x00519C10
-	void NotifyVertexDeclChanged(SeDefinitionParticleStyleNode*);  // 0x00519CA0
+	void NotifyVertexDeclChanged(SeDefinitionParticleStyleNode* style);  // 0x00519CA0
 	void RenderTaskOnRender(SlRenderContext&, void*);  // 0x00519CF0
-	void OnRenderingComplete(SlRenderContext&, void*);  // 0x00519D20
+	void OnRenderingComplete(SlRenderContext& context, void*);  // 0x00519D20
 	void ResetActiveParticleSystem();  // 0x00519E00
-	void OnSeCallback(SeCallback, void*);  // 0x0051A0C0
-	void RemoveActiveParticleSystem(SeInstanceParticleSystemNode*);  // 0x0051A0E0
-	void AddActiveParticleSystem(SeInstanceParticleSystemNode*);  // 0x0051A180
+	void OnSeCallback(SeCallback kind, void* args);  // 0x0051A0C0
+	void RemoveActiveParticleSystem(SeInstanceParticleSystemNode* system);  // 0x0051A0E0
+	void AddActiveParticleSystem(SeInstanceParticleSystemNode* system);  // 0x0051A180
 	int OnOpen();  // 0x0051A2A0
 	void OnClose();  // 0x00519B60
-	void AddFlushSystemTask(SlInstanceParticleSystem*);  // 0x0051A5A0
-	void AddResetSystemTask(SlInstanceParticleSystem*);  // 0x0051A630
-	void AddChangeStyleTask(SeGraphNode*, SeDefinitionParticleEmitterNode*, SlParticleStyle*);  // 0x0051A6C0
-	void RenderTaskOnDeleteObjects(SlRenderContext&, void*);  // 0x0051A7D0
-	void AddDeletingNode(const SePtr<SeNodeBase>&);  // 0x0051A8F0
+	void AddFlushSystemTask(SlInstanceParticleSystem* system);  // 0x0051A5A0
+	void AddResetSystemTask(SlInstanceParticleSystem* system);  // 0x0051A630
+	void AddChangeStyleTask(SeGraphNode* systemNode, SeDefinitionParticleEmitterNode* emitter, SlParticleStyle* style);  // 0x0051A6C0
+	void RenderTaskOnDeleteObjects(SlRenderContext& context, void*);  // 0x0051A7D0
+	void AddDeletingNode(const SePtr<SeNodeBase>& node);  // 0x0051A8F0
 	void OnRender();  // 0x0051AAC0
 	void OnPostOnRenderTraversal();  // 0x0082AA10
 	void OnPostRenderDisplayLists();  // 0x0051AAE0
@@ -71,7 +71,7 @@ public:
 	void OnSynchronisedUpdate();  // 0x0051AE50
 	SeParticleManager();  // 0x0051B0F0
 	void OnDeleteObjects();  // 0x0051B720
-	void RenderTaskCreateRenderResources(SlRenderContext&, void*);  // 0x0051B8B0
+	void RenderTaskCreateRenderResources(SlRenderContext& context, void*);  // 0x0051B8B0
 	int OnCreateObjects();  // 0x0051C1A0
 
 	float m_paramsScale; // +0xD0

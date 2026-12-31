@@ -15,7 +15,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00576830
 	virtual int GetManagerListVisible(); // 0x00576850
 	virtual unsigned int GetMetaFileSerialise() const; // 0x00576860
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00576870
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00576870
 	virtual int OnOpen() override; // 0x005768C0
 
 	static SeTimeLineManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A3B8

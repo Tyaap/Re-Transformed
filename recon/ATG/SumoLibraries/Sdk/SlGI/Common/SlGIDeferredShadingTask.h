@@ -14,19 +14,21 @@ class SlSceneDeferredGIShadingTask : public SlSceneTask
 {
 public:
 	void SetGiTexture(SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>);  // 0x0060D9E0
-	void Init(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0060EB00
-	void SetTargets(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0060EEF0
+	void Init(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&,
+		const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0060EB00
+	void SetTargets(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&,
+		const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0060EEF0
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
-	void SetEnableGi(unsigned int);  // 0x0060D450
-	void SetEnableGi(unsigned int, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlAABB_MinMax&, const SlSimdMath::SlVector4&);  // 0x0060D590
+	void SetEnableGi(unsigned int enable);  // 0x0060D450
+	void SetEnableGi(unsigned int enable, const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, const SlAABB_MinMax& box, const SlSimdMath::SlVector4& c);  // 0x0060D590
 	SlSceneDeferredGIShadingTask();  // 0x0060D5F0
 	int Id() const;  // 0x0060D700
-	int Is(unsigned int);  // 0x0060D730
+	int Is(unsigned int id);  // 0x0060D730
 	void OnRefCount0();  // 0x0060D890
 	void ReleaseRenderTargetsForResize();  // 0x0060DBD0
-	void RenderGiLight(SlRenderContext&, SlSceneManager*);  // 0x0060DCE0
-	void RenderLights(SlRenderContext&, SlSceneManager*);  // 0x0060E9A0
-	void Process(SlRenderContext&, SlSceneManager*);  // 0x0060EA60
+	void RenderGiLight(SlRenderContext& context, SlSceneManager* scene);  // 0x0060DCE0
+	void RenderLights(SlRenderContext& context, SlSceneManager* scene);  // 0x0060E9A0
+	void Process(SlRenderContext& context, SlSceneManager* scene);  // 0x0060EA60
 
 	SlResPtr<SlMaterial2> m_material; // +0x108
 	SlResPtr<SlTexture> m_giTexture0; // +0x10C

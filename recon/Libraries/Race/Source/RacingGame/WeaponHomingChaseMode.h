@@ -7,7 +7,7 @@ class WeaponSetupChaseMode
 {
 public:
 	WeaponSetupChaseMode();  // 0x007E5350
-	void Serialise(char*, SlXMLAttribute*, unsigned int);  // 0x008ACF30
+	void Serialise(char* name, SlXMLAttribute* parent, unsigned int flags);  // 0x008ACF30
 
 	float m_targetSpeedMod; // +0x0
 	float m_maxSpeedMph; // +0x4
@@ -37,21 +37,21 @@ class WeaponHomingChaseMode
 {
 public:
 	void ResetFOVTest();
-	SlSimdMath::SlVector4 CalcTurnBraking(float);  // 0x008AD3D0
-	int IsPointInFOV(const SlSimdMath::SlVector4&);  // 0x008AD4C0
+	SlSimdMath::SlVector4 CalcTurnBraking(float dt);  // 0x008AD3D0
+	int IsPointInFOV(const SlSimdMath::SlVector4& point);  // 0x008AD4C0
 	void UpdateSteering(float);  // 0x008AD620
-	void UpdateVelocity(float);  // 0x008AD700
-	int IsInFOV(Racer*);  // 0x008ADA10
+	void UpdateVelocity(float dt);  // 0x008AD700
+	int IsInFOV(Racer* racer);  // 0x008ADA10
 	void CalculateFOVPlanes();  // 0x008ADAD0
-	void SetTarget(Racer*);  // 0x008ADC90
-	void ForceActiveTarget(Racer*);  // 0x008ADCD0
+	void SetTarget(Racer* racer);  // 0x008ADC90
+	void ForceActiveTarget(Racer* racer);  // 0x008ADCD0
 	void Reset();  // 0x008ADD20
-	void ForceTargetLost(Racer*);  // 0x008ADE00
-	int TargetStillValid(float);  // 0x008ADE40
+	void ForceTargetLost(Racer* racer);  // 0x008ADE00
+	int TargetStillValid(float dt);  // 0x008ADE40
 	WeaponHomingChaseMode();  // 0x008ADEB0
-	void UpdateActiveState(float, unsigned int&);  // 0x008ADED0
-	void UpdateActivation(float, unsigned int&);  // 0x008ADF40
-	unsigned int Update(float, const SlSimdMath::SlVector4&, float, const SlSimdMath::SlMatrix4&, unsigned int&);  // 0x008ADFD0
+	void UpdateActiveState(float dt, unsigned int& lost);  // 0x008ADED0
+	void UpdateActivation(float, unsigned int& lost);  // 0x008ADF40
+	unsigned int Update(float dt, const SlSimdMath::SlVector4& velocity, float steering, const SlSimdMath::SlMatrix4& matrix, unsigned int& lost);  // 0x008ADFD0
 
 	WeaponObject* m_pWeapon; // +0x0
 	SlSimdMath::SlVector4 m_velocity; // +0x10

@@ -25,7 +25,7 @@ public:
 	static bool m_bTriggeredUnlockPopup;  // 0x00C560B8
 
 	void HideAllObjects();  // 0x008BBF80
-	void StartFocus(unsigned int, unsigned int, float, float, bool);  // 0x008BC160
+	void StartFocus(unsigned int column, unsigned int row, float x, float y, bool toPosition);  // 0x008BC160
 	void UpdateFocus();  // 0x008BC320
 	cUnlockPopupHelper();  // 0x008BC420
 	void OverrideData();  // 0x008BC880

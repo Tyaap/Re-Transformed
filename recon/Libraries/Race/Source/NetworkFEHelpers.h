@@ -117,5 +117,7 @@ void Network_JoinSearchResultGame(bool lan, unsigned int index, unsigned char ma
 void Network_SetUnlockedCharacters();  // 0x007019D0
 unsigned char Network_GetAllInvitePads();
 int Network_GetInviteAcceptedPad();
-void Network_CreateGame(bool lan, unsigned char mask, unsigned int levelId, unsigned int gameType, unsigned int subMode, unsigned int playerMax, unsigned int privateMax, unsigned int comMax, unsigned int numRounds, unsigned int difficulty);
-void Network_GetOptions(unsigned int& playerMax, unsigned int& privateMax, unsigned int& track, unsigned int& gameType, unsigned int& comMax, unsigned int& numRounds, unsigned int& round, unsigned int& difficulty);
+void Network_CreateGame(bool lan, unsigned char mask, unsigned int levelId, unsigned int gameType, unsigned int subMode, unsigned int playerMax,
+	unsigned int privateMax, unsigned int comMax, unsigned int numRounds, unsigned int difficulty);
+void Network_GetOptions(unsigned int& playerMax, unsigned int& privateMax, unsigned int& track, unsigned int& gameType, unsigned int& comMax,
+	unsigned int& numRounds, unsigned int& round, unsigned int& difficulty);

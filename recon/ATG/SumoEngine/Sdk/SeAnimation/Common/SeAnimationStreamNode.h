@@ -21,7 +21,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x004F2390
 	virtual int GetManagerListVisible(); // 0x004F23B0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x004F23C0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x004F23D0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x004F23D0
 	virtual SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int) override; // 0x004F2470
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EA9458
@@ -65,7 +65,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x004F1E90
 	virtual int GetManagerListVisible(); // 0x004F1EB0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x004F1EC0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x004F1ED0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x004F1ED0
 	virtual void OnRemovedFromGraph(); // 0x004F22B0
 	virtual void OnAddedToGraph() override; // 0x004F22F0
 
@@ -90,7 +90,7 @@ public:
 	void Pause();  // 0x004F1E70
 	void Stop();  // 0x004F1F50
 	int Initialise();  // 0x004F2170
-	void Play(SeInstanceAnimationStreamNode::PlayType);  // 0x004F27B0
+	void Play(SeInstanceAnimationStreamNode::PlayType type);  // 0x004F27B0
 	float GetFraction() const;  // 0x00741AD0
 
 	int m_playing; // +0x80

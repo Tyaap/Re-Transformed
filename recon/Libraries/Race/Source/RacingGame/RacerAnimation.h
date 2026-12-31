@@ -35,12 +35,12 @@ public:
 
 	virtual ~RacerAnimation(); // 0x008B5930
 	virtual void InitialiseService(); // 0x008B52A0
-	virtual void SetServiceObject(void*); // 0x008B5450
+	virtual void SetServiceObject(void* racer); // 0x008B5450
 	virtual void UpdateService(float); // 0x0068CB30
 	virtual void SynchronisedUpdateService(); // 0x008B6300
 
-	void UpdateAnimFlags_Collisions(RacerCollisionListener*);  // 0x008B5460
-	void CheckWeaponEffects(WeaponEffect_Base*);  // 0x008B54F0
+	void UpdateAnimFlags_Collisions(RacerCollisionListener* listener);  // 0x008B5460
+	void CheckWeaponEffects(WeaponEffect_Base* effect);  // 0x008B54F0
 	void ProcessAnimationParams();  // 0x008B5560
 	RacerAnimation();  // 0x008B58C0
 	void UpdateAnimFlags_Explosions();  // 0x008B5970

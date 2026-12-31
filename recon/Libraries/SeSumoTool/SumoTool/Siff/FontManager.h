@@ -12,8 +12,8 @@ public:
 	FontManager() {}
 	void UnregisterFontPack(Siff::Font::Header* header);
 	~FontManager() {}
-	void RegisterFontPack(Siff::Font::Header*, SiffLoadSet*);  // 0x00499950
-	Siff::Font::FontData* FindFont(unsigned int);  // 0x00499B00
+	void RegisterFontPack(Siff::Font::Header* header, SiffLoadSet* loadSet);  // 0x00499950
+	Siff::Font::FontData* FindFont(unsigned int hash);  // 0x00499B00
 
 	SumoList<Siff::Font::Header, Siff::Font::Header::listHook> m_fontPacks; // +0x0
 };

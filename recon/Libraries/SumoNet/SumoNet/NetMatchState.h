@@ -32,7 +32,7 @@ public:
 	}
 	NetMatchState() { Reset(); }
 
-	void SetLenientTimeouts(bool);  // 0x0047ED70
+	void SetLenientTimeouts(bool lenient);  // 0x0047ED70
 	bool GetLenientTimeouts() const;  // 0x0047EDC0
 	void StartRound();  // in line only (console build: NetMatchState::StartRound)
 	void EndRound();  // in line only (console build: NetMatchState::EndRound)

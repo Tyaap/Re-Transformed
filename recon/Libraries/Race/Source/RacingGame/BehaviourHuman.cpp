@@ -637,7 +637,7 @@ void BehaviourHuman::UpdateControls()
 				if (deadZone < stick)
 				{
 					const float angle = fabsf(atan2f(x, y));
-					if (angle <= 2.3561945f)
+					if (angle <= 135.0f * kDegreesToRadians)
 					{
 						if (angle < kQuarterPi)
 						{

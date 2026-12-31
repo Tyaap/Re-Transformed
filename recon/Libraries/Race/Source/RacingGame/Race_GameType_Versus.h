@@ -44,51 +44,51 @@ public:
 
 	void StartFirstRound();
 
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x00768240
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x00768270
+	static void SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags);  // 0x00768240
+	void PopulateSetup(ExcelData* data, const char* sheet, unsigned int index);  // 0x00768270
 	void StartRoundInterval();  // 0x00768790
 	void EndRoundInterval();  // 0x00768880
 	static void StartGoAnim();  // 0x007689C0
-	void StartWinnerAnim(unsigned int);  // 0x00768AA0
+	void StartWinnerAnim(unsigned int winner);  // 0x00768AA0
 	void KillWinnerAnim();  // 0x00768B60
 	void ShowSplitLetterBox();  // 0x00768D10
 	void ShowRoundTimer();  // 0x00768DE0
-	void HideRoundTimer(int);  // 0x00768E70
-	void StartAnounceRoundAnim(unsigned int, const int*);  // 0x00768F10
+	void HideRoundTimer(int racerIndex);  // 0x00768E70
+	void StartAnounceRoundAnim(unsigned int players, const int* racers);  // 0x00768F10
 	void StopAnounceRoundAnim();  // 0x007691D0
 	void StartAnounceRound();  // 0x00769220
 	void ShowRoundCount();  // 0x007693F0
-	void HideRoundCount(int);  // 0x00769470
+	void HideRoundCount(int racerIndex);  // 0x00769470
 	void UpdateRoundCount();  // 0x007694F0
 	int GetLeadingLacer();  // 0x00769610
-	SlSimdMath::SlMatrix4 GetRoundStartPos(unsigned int, float, float);  // 0x00769680
+	SlSimdMath::SlMatrix4 GetRoundStartPos(unsigned int racerIndex, float distance, float height);  // 0x00769680
 	void InitVersusRacers();  // 0x007698E0
-	void EnableVersusRacerVisible(unsigned int);  // 0x00769B60
+	void EnableVersusRacerVisible(unsigned int round);  // 0x00769B60
 	void StartRound(unsigned int);  // 0x00769CA0
 	void SetIntroCamera();  // 0x00769D30
 	void ResetIntroCamera();  // 0x00769E30
-	void EliminateRacer(unsigned int);  // 0x00769F40
-	void SetWinner(unsigned int);  // 0x00769FD0
-	void StartNextRound(unsigned int);  // 0x0076A020
+	void EliminateRacer(unsigned int racerIndex);  // 0x00769F40
+	void SetWinner(unsigned int racerIndex);  // 0x00769FD0
+	void StartNextRound(unsigned int winner);  // 0x0076A020
 	void ResetState();  // 0x0076A180
 	void Completed(int);  // 0x0076A3B0
-	void UpdatePreAnounceRound(float);  // 0x0076A400
-	void UpdatePostAnounceRound1(float);  // 0x0076A450
-	void UpdatePostAnounceRound2(float);  // 0x0076A4A0
-	void UpdateWaitWarp(float);  // 0x0076A4E0
+	void UpdatePreAnounceRound(float dt);  // 0x0076A400
+	void UpdatePostAnounceRound1(float dt);  // 0x0076A450
+	void UpdatePostAnounceRound2(float dt);  // 0x0076A4A0
+	void UpdateWaitWarp(float deltaTime);  // 0x0076A4E0
 	void UpdateStart(float);  // 0x0076A560
-	void UpdateRoundResult(float);  // 0x0076A5D0
-	float GetCurrentTrackDist(Racer*);  // 0x0076A660
-	float GetNormalisedTrackDist(Racer*, float);  // 0x0076A700
+	void UpdateRoundResult(float dt);  // 0x0076A5D0
+	float GetCurrentTrackDist(Racer* racer);  // 0x0076A660
+	float GetNormalisedTrackDist(Racer* racer, float reference);  // 0x0076A700
 	void UpdateRoundTimer();  // 0x0076AEF0
 	unsigned char EliminateLastRacer();  // 0x0076B290
 	bool TriggerNextRound();  // 0x0076B4A0
-	void UpdateRacing(float);  // 0x0076B620
+	void UpdateRacing(float dt);  // 0x0076B620
 	void ResetHumanTrackPositions();  // 0x0076B900
 	Race_GameTypeVersus();  // 0x0076BFD0
-	eDriveMode HandlePreRoundEvents(unsigned int, unsigned int, float);  // 0x0076C2E0
-	void EnableVersusRacer(unsigned int);  // 0x0076C6D0
-	void UpdateAnounceRound(float);  // 0x0076C8C0
+	eDriveMode HandlePreRoundEvents(unsigned int leaderIndex, unsigned int racerIndex, float distance);  // 0x0076C2E0
+	void EnableVersusRacer(unsigned int round);  // 0x0076C6D0
+	void UpdateAnounceRound(float deltaTime);  // 0x0076C8C0
 
 	SePtr<HUD::DisplayListNode> m_pDisplayList; // +0x120
 	float m_stateTimer; // +0x128

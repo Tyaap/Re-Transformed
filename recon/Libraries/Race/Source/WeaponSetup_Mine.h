@@ -11,7 +11,7 @@ public:
 	WeaponSetup_Mine();  // 0x008B3040
 	~WeaponSetup_Mine() {}  // 0x006CD2A0: only the members and the bases to let go of
 	// operator=(WeaponSetup_Mine const&);  // 0x007F1CA0
-	void Serialise(SlXMLAttribute*, const char*, unsigned int);  // 0x008B2550
+	void Serialise(SlXMLAttribute* parent, const char* name, unsigned int flags);  // 0x008B2550
 
 	const char* m_pDebugName; // +0x0
 	float m_time; // +0x4

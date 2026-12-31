@@ -12,18 +12,18 @@ class DopplerCalcuator
 {
 public:
 	unsigned int GetActive() const;
-	void SetSpeedOfSound(float);
-	void SetSmoothing(float);  // 0x0080D330
-	void SetFrameSkip(int);  // 0x0080D340
-	void GetListenerPos(SlSimdMath::SlVector4*);  // 0x0080D350
+	void SetSpeedOfSound(float speed);
+	void SetSmoothing(float smoothing);  // 0x0080D330
+	void SetFrameSkip(int frames);  // 0x0080D340
+	void GetListenerPos(SlSimdMath::SlVector4* position);  // 0x0080D350
 	void ResetRTPCAll();  // 0x0080D3E0
 	void CalcDoppler();  // 0x0080D420
-	void SetActive(int);  // 0x0080D570
+	void SetActive(int active);  // 0x0080D570
 	void Update();  // 0x0080D580
-	void SetListener(SePtr<SeAudio_Wwise_Listener_InstanceNode>);  // 0x0080D920
-	void Remove(SePtr<SeNodeBase>);  // 0x0080D980
+	void SetListener(SePtr<SeAudio_Wwise_Listener_InstanceNode> listener);  // 0x0080D920
+	void Remove(SePtr<SeNodeBase> node);  // 0x0080D980
 	void RemoveAll();  // 0x0080DCE0
-	void Add(SePtr<SeNodeBase>);  // 0x0080DF60
+	void Add(SePtr<SeNodeBase> node);  // 0x0080DF60
 	DopplerCalcuator();  // 0x0080E2C0
 	~DopplerCalcuator();  // 0x0080E380
 

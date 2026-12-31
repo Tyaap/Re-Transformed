@@ -364,7 +364,8 @@ void CRacerView::Update()
 			case eGameMode_Online:
 				switch (GetEventType())
 				{
-				case eEventType_SingleRace: case eEventType_Battle: case eEventType_Knockout: case eEventType_RingRace: case eEventType_CaptureTheChao: case eEventType_CrazyConga: case eEventType_Swag: case eEventType_DriftChallenge: case eEventType_BoostChallenge: case eEventType_BoostRace:
+				case eEventType_SingleRace: case eEventType_Battle: case eEventType_Knockout: case eEventType_RingRace: case eEventType_CaptureTheChao:
+				case eEventType_CrazyConga: case eEventType_Swag: case eEventType_DriftChallenge: case eEventType_BoostChallenge: case eEventType_BoostRace:
 					m_step = kStep_Placing;
 					break;
 				default:

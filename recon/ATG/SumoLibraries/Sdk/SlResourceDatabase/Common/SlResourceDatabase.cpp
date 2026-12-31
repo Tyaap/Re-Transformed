@@ -78,9 +78,21 @@ namespace
 		unsigned int m_secondSize; // +0x14
 		unsigned int m_unknown18; // +0x18
 		unsigned int m_isResource; // +0x1C its data starts with a resource header
-		unsigned int m_data[1]; // +0x20 (a relocations chunk: the count, then the entries)
+		union
+		{
+			char m_data[1]; // +0x20
+			unsigned int m_nameHash; // +0x20 a resource's, the first field of its header
+			struct
+			{
+				unsigned int m_relocationCount; // +0x20
+				SlResourceReloc m_relocations[1]; // +0x24
+			};
+		};
+
+		SlResourceChunk* Next() { return reinterpret_cast<SlResourceChunk*>(reinterpret_cast<char*>(this) + m_size); }
+		SlResourceHeader* GetResource() { return reinterpret_cast<SlResourceHeader*>(m_data); }
 	};
-	static_assert(sizeof(SlResourceChunk) == 0x24 && offsetof(SlResourceChunk, m_data) == 0x20, "resource file chunk");
+	static_assert(offsetof(SlResourceChunk, m_data) == 0x20 && offsetof(SlResourceChunk, m_relocations) == 0x24, "resource file chunk");
 }
 
 SlMutex SlResourceDatabase::m_tMutex;  // 0x00BC68F8 SlResourceDatabase::m_tMutex
@@ -315,7 +327,7 @@ void SlResourceDatabase_UnregisterData(void* data, unsigned int size, void* seco
 		::SlResourceChunk* const end = reinterpret_cast<::SlResourceChunk*>(static_cast<char*>(data) + size);
 		while (chunk != end)
 		{
-			::SlResourceChunk* const relocs = reinterpret_cast<::SlResourceChunk*>(reinterpret_cast<char*>(chunk) + chunk->m_size);
+			::SlResourceChunk* const relocs = chunk->Next();
 			SlResourceDatabase::m_tMutex.Lock();
 			SlResourceHandlerMap& handlers = SlResourceDatabase::m_pUnregisterHandlers->m_map;
 			const std::pair<SlResourceHandlerMap::iterator, SlResourceHandlerMap::iterator> range = handlers.equal_range(chunk->m_type);
@@ -324,23 +336,23 @@ void SlResourceDatabase_UnregisterData(void* data, unsigned int size, void* seco
 			{
 				for (SlResourceHandlerMap::iterator it = range.first; it != range.second; ++it)
 				{
-					it->second.m_pFunction(reinterpret_cast<char*>(chunk->m_data), chunk->m_dataSize, secondData, chunk->m_secondSize, owner);
+					it->second.m_pFunction(chunk->m_data, chunk->m_dataSize, secondData, chunk->m_secondSize, owner);
 				}
 				handled = true;
 			}
 			SlResourceDatabase::m_tMutex.Unlock();
 			if (chunk->m_isResource != 0 && handled)
 			{
-				SlResourceDatabase::UnRegisterResource(reinterpret_cast<SlResourceHeader*>(chunk->m_data), chunk->m_type);
+				SlResourceDatabase::UnRegisterResource(chunk->GetResource(), chunk->m_type);
 			}
 			if (chunk->m_version == Sl_File_Version)
 			{
-				::SlResourceReloc* reloc = reinterpret_cast<::SlResourceReloc*>(&relocs->m_data[1]);
-				for (unsigned int i = 0; i < relocs->m_data[0]; ++i, ++reloc)
+				::SlResourceReloc* reloc = relocs->m_relocations;
+				for (unsigned int i = 0; i < relocs->m_relocationCount; ++i, ++reloc)
 				{
 					if ((reloc->m_flags & kReloc_KindMask) - 1 <= 2)
 					{
-						SlResourceHeader* const resource = *reinterpret_cast<SlResourceHeader**>(reinterpret_cast<char*>(chunk->m_data) + reloc->m_offset);
+						SlResourceHeader* const resource = *reinterpret_cast<SlResourceHeader**>(chunk->m_data + reloc->m_offset);
 						if (resource != 0)
 						{
 							InterlockedDecrement(&resource->m_refCount);
@@ -348,7 +360,7 @@ void SlResourceDatabase_UnregisterData(void* data, unsigned int size, void* seco
 					}
 				}
 			}
-			chunk = reinterpret_cast<::SlResourceChunk*>(reinterpret_cast<char*>(relocs) + relocs->m_size);
+			chunk = relocs->Next();
 			secondData += chunk->m_secondOffset;
 		}
 		if (sync == 0)
@@ -419,7 +431,8 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 				if (chunk->m_version != Sl_File_Version)
 				{
 					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlResourceDatabase.cpp", 312);
-					SlDebugPrintf(SlDebugLevel_Error, "Problem: ChunkId:0x%x FileVersion is invalid, Expected:%d found :%d.  Solution: Please reconvert this asset. <RegisterData File Rejected>",
+					SlDebugPrintf(SlDebugLevel_Error,
+						"Problem: ChunkId:0x%x FileVersion is invalid, Expected:%d found :%d.  Solution: Please reconvert this asset. <RegisterData File Rejected>",
 						chunk->m_type, Sl_File_Version, chunk->m_version);
 					if (sync != 0)
 					{
@@ -430,22 +443,22 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 			}
 			do
 			{
-				::SlResourceChunk* const relocs = reinterpret_cast<::SlResourceChunk*>(reinterpret_cast<char*>(chunk) + chunk->m_size);
+				::SlResourceChunk* const relocs = chunk->Next();
 				SlResourceDatabase::m_tMutex.Lock();
 				SlResourceHandlerMap& handlers = SlResourceDatabase::m_pRegisterHandlers->m_map;
 				const std::pair<SlResourceHandlerMap::iterator, SlResourceHandlerMap::iterator> range = handlers.equal_range(chunk->m_type);
 				if (chunk->m_version == Sl_File_Version)
 				{
-					::SlResourceReloc* reloc = reinterpret_cast<::SlResourceReloc*>(&relocs->m_data[1]);
-					for (unsigned int i = relocs->m_data[0]; i != 0; --i, ++reloc)
+					::SlResourceReloc* reloc = relocs->m_relocations;
+					for (unsigned int i = relocs->m_relocationCount; i != 0; --i, ++reloc)
 					{
 						const unsigned int flags = reloc->m_flags;
-						unsigned int* const cell = reinterpret_cast<unsigned int*>(reinterpret_cast<char*>(chunk->m_data) + reloc->m_offset);
+						unsigned int* const cell = reinterpret_cast<unsigned int*>(chunk->m_data + reloc->m_offset);
 						const unsigned int nameHash = *cell;
 						switch (flags & kReloc_KindMask)
 						{
 						case kReloc_Offset:
-							*cell += reinterpret_cast<unsigned int>((flags & 0xFFFFFFF0) != 0 ? secondData : reinterpret_cast<char*>(chunk->m_data));
+							*cell += reinterpret_cast<unsigned int>((flags & 0xFFFFFFF0) != 0 ? secondData : chunk->m_data);
 							break;
 						case kReloc_Null:
 							*cell = 0;
@@ -507,7 +520,8 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 					{
 						SlResourceDatabase::m_tMutex.Unlock();
 						SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlResourceDatabase.cpp", 512);
-						SlDebugPrintf(SlDebugLevel_Error, "Problem: Embedded ChunkId:0x%x FileVersion is invalid, Expected:%d found :%d.  Solution: Please reconvert this asset. <RegisterData File Rejected>",
+						SlDebugPrintf(SlDebugLevel_Error,
+							"Problem: Embedded ChunkId:0x%x FileVersion is invalid, Expected:%d found :%d.  Solution: Please reconvert this asset. <RegisterData File Rejected>",
 							chunk->m_type, Sl_File_Version, chunk->m_version);
 						if (sync != 0 && InterlockedDecrement(&sync->m_refCount) == 0)
 						{
@@ -519,7 +533,7 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 					{
 						for (SlResourceHandlerMap::iterator it = range.first; it != range.second; ++it)
 						{
-							it->second.m_pFunction(reinterpret_cast<char*>(chunk->m_data), chunk->m_dataSize, secondData, chunk->m_secondSize, context);
+							it->second.m_pFunction(chunk->m_data, chunk->m_dataSize, secondData, chunk->m_secondSize, context);
 						}
 						SlResourceDatabase::m_tMutex.Unlock();
 					}
@@ -530,7 +544,7 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 							SlResourceDatabase::m_tMutex.Lock();
 							SlResourceEntryMap& entries = SlResourceDatabase::m_pDatabase->m_map;
 							const std::pair<SlResourceEntryMap::iterator, SlResourceEntryMap::iterator> existing =
-								entries.equal_range(SlResourceKey(chunk->m_data[0], chunk->m_type));
+								entries.equal_range(SlResourceKey(chunk->m_nameHash, chunk->m_type));
 							if (existing.first == existing.second)
 							{
 								SlResourceDatabase::m_tMutex.Unlock();
@@ -542,15 +556,16 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 								SlResourceDatabase::m_tMutex.Unlock();
 								if (last->second.m_pResource != 0)
 								{
-									SlTexture_AdoptDeviceTexture(static_cast<SlTexture*>(reinterpret_cast<SlResourceHeader*>(chunk->m_data)), static_cast<const SlTexture*>(last->second.m_pResource));
+									SlTexture_AdoptDeviceTexture(static_cast<SlTexture*>(chunk->GetResource()),
+										static_cast<const SlTexture*>(last->second.m_pResource));
 								}
 							}
 						}
 						SlResourceDatabase::DatabaseEntry* const entry =
-							SlResourceDatabase::RegisterResourceInternal(reinterpret_cast<SlResourceHeader*>(chunk->m_data), chunk->m_type);
+							SlResourceDatabase::RegisterResourceInternal(chunk->GetResource(), chunk->m_type);
 						for (SlResourceHandlerMap::iterator it = range.first; it != range.second; ++it)
 						{
-							if (it->second.m_pFunction(reinterpret_cast<char*>(chunk->m_data), chunk->m_dataSize, secondData, chunk->m_secondSize, context) != 0)
+							if (it->second.m_pFunction(chunk->m_data, chunk->m_dataSize, secondData, chunk->m_secondSize, context) != 0)
 							{
 								++entry->m_neededCount;
 							}
@@ -560,7 +575,7 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 					}
 				}
 				secondData += chunk->m_secondOffset;
-				chunk = reinterpret_cast<::SlResourceChunk*>(reinterpret_cast<char*>(relocs) + relocs->m_size);
+				chunk = relocs->Next();
 			} while (chunk != end);
 		}
 		if (sync == 0)

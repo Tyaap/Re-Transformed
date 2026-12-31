@@ -24,7 +24,7 @@ void SlDebugPrintf(int level, const char* format, ...);  // 0x00605A10
 class SlDebugListenerList
 {
 public:
-	void Notify(unsigned int, const char*, const char*, int);  // 0x00606110
+	void Notify(unsigned int level, const char* prefix, const char* text, int channel);  // 0x00606110
 	~SlDebugListenerList();  // 0x006061A0
 
 	std::vector<SlDebugListener*> m_listeners; // +0x0
@@ -38,5 +38,5 @@ class SlThread
 public:
 	typedef void (*TweakCallback)(SlThreadCreationParams& params, const char* name);
 	static TweakCallback ms_pTweakCallback[4]; // 0x00BC592C
-	static void TweakParams(SlThreadCreationParams&);  // 0x00605A30
+	static void TweakParams(SlThreadCreationParams& params);  // 0x00605A30
 };

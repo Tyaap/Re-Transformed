@@ -30,8 +30,8 @@ public:
 	void Show();  // 0x008BFEB0
 	void Hide();  // 0x008BFEE0
 	void Reset();  // 0x008BFF10
-	void Update(float);  // 0x008BFFB0
-	void QueueString(const char*, float);  // 0x008C0280
+	void Update(float dt);  // 0x008BFFB0
+	void QueueString(const char* text, float duration);  // 0x008C0280
 	HUDOverlay_Text();  // 0x008C03B0
 
 	QueuedItem m_items[8]; // +0x4

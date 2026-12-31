@@ -17,14 +17,14 @@ public:
 	virtual void Finish() override; // 0x008CA450
 	virtual void OnSceneData(void*) {}  // guessed: PC-only empty function after AfterUpdate, no caller found
 
-	virtual void MouseMenu_AreaClicked(unsigned int);
+	virtual void MouseMenu_AreaClicked(unsigned int area);
 	virtual void MouseMenu_AreaPressed(unsigned int) override {};  // IMouseMenu slot 1
 	virtual void MouseMenu_AreaRollOver(unsigned int) override;
 
 	cGrandPrixDiffSelect();  // 0x008C9F80
 	void Setup3dScene();  // 0x008CA0E0
 	void DisplayInfo();  // 0x008CA620
-	void SetDifficulty(unsigned int, bool);  // 0x008CAA00
+	void SetDifficulty(unsigned int move, bool arrived);  // 0x008CAA00
 
 	bool m_goBack; // +0x1C
 	unsigned int m_selected; // +0x20

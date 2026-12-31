@@ -17,11 +17,11 @@ public:
 	};
 
 	explicit SlVertexStream_Platform(SlVertexStream& owner);
-	void Set(SlRenderContext&, unsigned int, const SlResPtr<SlVertexDeclaration>&, unsigned int);  // 0x00447430
-	void Create(SlRenderContext&, void*);  // 0x004472D0
-	void Lock(SlRenderContext&, unsigned int, unsigned int, void*);  // 0x00447360
+	void Set(SlRenderContext& context, unsigned int stream, const SlResPtr<SlVertexDeclaration>&, unsigned int first);  // 0x00447430
+	void Create(SlRenderContext& context, void* creationParams);  // 0x004472D0
+	void Lock(SlRenderContext& context, unsigned int offset, unsigned int size, void* lockResult);  // 0x00447360
 	void Unlock(SlRenderContext&);  // 0x00447400
-	void CreateFromInitialData(SlRenderContext&);  // 0x00447460
+	void CreateFromInitialData(SlRenderContext& context);  // 0x00447460
 
 	SlVertexStream* m_pOwner; // +0x0
 	IDirect3DVertexBuffer9* m_pVertexBuffer; // +0x4

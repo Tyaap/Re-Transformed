@@ -23,7 +23,15 @@ public:
 	static SlResPtr<SlVertexDeclaration> ms_pClearVertexDeclaration;  // 0x00EBEF5C
 	static SlResPtr<SlMaterial2> ms_pClearMaterial;  // 0x00EBFF84
 	static SlThread_Platform ms_tThread;  // 0x00BC1B64 the render thread
-	template <class T> static void AddRenderTask(T* pObject, typename classCallbackCallback<T>::M member, const void* pData, unsigned int uiSize) { ms_tTaskMutex.Lock(); const unsigned int uiDataSize = (uiSize + 3) & ~3u; const unsigned int uiTaskSize = ((uiDataSize + sizeof(classCallbackCallback<T>) + 0xF) & ~0xFu) + sizeof(SlRenderCommand); SlRenderCommand* const pTask = static_cast<SlRenderCommand*>(TaskQueueAlloc(uiTaskSize)); classCallbackCallback<T>* const pCallback = reinterpret_cast< classCallbackCallback<T>*>(reinterpret_cast<char*>(pTask + 1) + uiDataSize); void* pPayload = const_cast<void*>(pData); if (uiDataSize != 0) { pPayload = pTask + 1; memcpy(pPayload, pData, uiDataSize); } pCallback->m_member = member; pCallback->m_pObject = pObject; pTask->m_function.m_pDataTask = &classCallbackCallback<T>::CallCall; pTask->m_pData = pCallback; pTask->m_pPayload = pPayload; pTask->m_size = uiTaskSize; ms_tTaskMutex.Unlock(); ms_uiRenderTaskWrite.Increment(); while (ms_uiMakingDecision.Get() != 0) { } if (ms_uiWaitEvent.Get() != 0) { ms_tRenderEvent.Signal(); } }
+	template <class T> static void AddRenderTask(T* pObject, typename classCallbackCallback<T>::M member, const void* pData,
+		unsigned int uiSize) { ms_tTaskMutex.Lock(); const unsigned int uiDataSize = (uiSize + 3) & ~3u; const unsigned int uiTaskSize =
+		((uiDataSize + sizeof(classCallbackCallback<T>) + 0xF) & ~0xFu) + sizeof(SlRenderCommand); SlRenderCommand* const pTask =
+		static_cast<SlRenderCommand*>(TaskQueueAlloc(uiTaskSize)); classCallbackCallback<T>* const pCallback =
+		reinterpret_cast< classCallbackCallback<T>*>(reinterpret_cast<char*>(pTask + 1) + uiDataSize); void* pPayload =
+		const_cast<void*>(pData); if (uiDataSize != 0) { pPayload = pTask + 1; memcpy(pPayload, pData, uiDataSize); } pCallback->m_member =
+		member; pCallback->m_pObject = pObject; pTask->m_function.m_pDataTask = &classCallbackCallback<T>::CallCall; pTask->m_pData =
+		pCallback; pTask->m_pPayload = pPayload; pTask->m_size =
+		uiTaskSize; ms_tTaskMutex.Unlock(); ms_uiRenderTaskWrite.Increment(); while (ms_uiMakingDecision.Get() != 0) { } if (ms_uiWaitEvent.Get() != 0) { ms_tRenderEvent.Signal(); } }
 	template <class T> static void* AllocRenderTask(T* pObject, typename classCallbackCallback<T>::M member, unsigned int uiSize) { ms_tTaskMutex.Lock(); const unsigned int uiDataSize = (uiSize + 3) & ~3u; const unsigned int uiTaskSize = ((uiDataSize + sizeof(classCallbackCallback<T>) + 0xF) & ~0xFu) + sizeof(SlRenderCommand); SlRenderCommand* const pTask = static_cast<SlRenderCommand*>(TaskQueueAlloc(uiTaskSize)); void* const pPayload = pTask + 1; classCallbackCallback<T>* const pCallback = reinterpret_cast< classCallbackCallback<T>*>(static_cast<char*>(pPayload) + uiDataSize); pCallback->m_member = member; pCallback->m_pObject = pObject; pTask->m_size = uiTaskSize; pTask->m_function.m_pDataTask = &classCallbackCallback<T>::CallCall; pTask->m_pData = pCallback; pTask->m_pPayload = pPayload; return pPayload; }  // the payload of a member task built in place, the lock held until RenderCommand_Submit (name guessed; the folded single-inheritance copy 0x00542740)
 	static void QueueFunctionTask(SlRenderTaskFn function, const void* payload, unsigned int size);  // 0x004266A0
 	static ISlRenderEventCallback* ms_pEventCallbacks[kSlRenderEvent_Count];  // 0x00E98FD8
@@ -61,21 +69,21 @@ public:
 		context.m_pixelConstantsSet &= ~bit;
 		SlRenderer_Platform::SetConstantBuffer(context, slot, buffer);
 	}
-	static void AddRenderTask(ISlRenderCallback*, void*);  // 0x00441340
+	static void AddRenderTask(ISlRenderCallback* ready, void* payload);  // 0x00441340
 	static void Sync();  // 0x004413D0
-	static void FlushQueue(unsigned int);  // 0x00441490
+	static void FlushQueue(unsigned int flushPrims);  // 0x00441490
 	static void TaskBufferWrap(SlRenderContext&, void*);  // 0x004416B0
-	static void ClearAssetReferences(SlRenderContext&);  // 0x004416C0
-	static void RenderTaskShutdown(SlRenderContext&, void*);  // 0x004417B0
-	static void SetupClearPoly(SlRenderContext&, void*);  // 0x00441E40
-	static void Sync(SlRenderContext&, void*);  // 0x00442000
-	static void FlushQueue(SlRenderContext&, void*);  // 0x004420B0
-	static void SetRenderTarget(SlRenderContext&, const SlRenderTarget&, const SlViewport*, unsigned int);  // 0x00442140
-	static void InvalidateCurrentRenderTarget(SlRenderContext&);  // 0x00442390
-	static void PushViewport(SlRenderContext&, const SlViewport&);  // 0x00442450
-	static void PopViewport(SlRenderContext&);  // 0x004424A0
-	static void SetViewport(SlRenderContext&, const SlViewport&);  // 0x004424D0
-	static SlViewport* GetCurrentViewport(SlRenderContext&);  // 0x00442520
+	static void ClearAssetReferences(SlRenderContext& context);  // 0x004416C0
+	static void RenderTaskShutdown(SlRenderContext& context, void*);  // 0x004417B0
+	static void SetupClearPoly(SlRenderContext& context, void*);  // 0x00441E40
+	static void Sync(SlRenderContext& context, void*);  // 0x00442000
+	static void FlushQueue(SlRenderContext& context, void*);  // 0x004420B0
+	static void SetRenderTarget(SlRenderContext& context, const SlRenderTarget& target, const SlViewport* viewport, unsigned int force);  // 0x00442140
+	static void InvalidateCurrentRenderTarget(SlRenderContext& context);  // 0x00442390
+	static void PushViewport(SlRenderContext& context, const SlViewport& viewport);  // 0x00442450
+	static void PopViewport(SlRenderContext& context);  // 0x004424A0
+	static void SetViewport(SlRenderContext& context, const SlViewport& viewport);  // 0x004424D0
+	static SlViewport* GetCurrentViewport(SlRenderContext& context);  // 0x00442520
 	static int ms_bInternal_Initialised;  // 0x00E9A8C8
 	static int ms_bExternal_Running;  // 0x00E9A8CC
 	static int ms_bShuttingDown;  // 0x00E9A8D0

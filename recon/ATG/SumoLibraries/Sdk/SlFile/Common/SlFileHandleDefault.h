@@ -17,7 +17,7 @@ public:
 	virtual unsigned int FileThread_Seek(unsigned int) override; // 0x0060C7B0
 	virtual unsigned int FileThread_Close() override; // 0x0060C800
 
-	SlFileHandleDefault(const SlStringT<char>&, SlFileSystemEntry*);  // 0x0060C840
+	SlFileHandleDefault(const SlStringT<char>& name, SlFileSystemEntry* cached);  // 0x0060C840
 
 	SlFileSystemEntry m_entry; // +0x40
 	SlFileHandle_Platform m_file; // +0x8C

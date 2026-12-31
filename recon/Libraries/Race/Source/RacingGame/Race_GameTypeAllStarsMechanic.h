@@ -26,8 +26,8 @@ public:
 	virtual void OnNetMessage_RaceModeEvent(int, int, int, int) override; // 0x007ADC70
 	virtual void ModeUpdate(float) override; // 0x007AED80
 
-	SeDefinitionNode* GetEntityDefinitionForType(const char*);  // 0x007ADCD0
-	int SetupTrackTargetsByFolder(const char*);  // 0x007ADD80
+	SeDefinitionNode* GetEntityDefinitionForType(const char* name);  // 0x007ADCD0
+	int SetupTrackTargetsByFolder(const char* trackName);  // 0x007ADD80
 	void UpdateControls();  // 0x007ADA10
 	int FindFreeObject();  // 0x007ABBB0
 	unsigned int AddPhantomForType(AllStarMechanics_WaveObject* waves, unsigned int index, const char* name);  // 0x007ABBD0
@@ -36,20 +36,20 @@ public:
 	void InitGrunts();  // 0x007AE250
 	void InitGhosts();  // 0x007AE470
 	void DebugDrawScores();  // 0x007AD620
-	void AddPopupScore(SlSimdMath::SlVector4&, unsigned int);
-	void UpdatePopupScores(float);
+	void AddPopupScore(SlSimdMath::SlVector4& position, unsigned int score);
+	void UpdatePopupScores(float deltaTime);
 	Race_GameTypeAllStarsMechanic();  // 0x007AC9D0
 	int GetClass();
 	void SetupTrackObjects();
 
 	void ResetScores();  // 0x007ABAB0
-	void FixDamage(int);  // 0x007ABE80
+	void FixDamage(int fault);  // 0x007ABE80
 	int GetProbableRacer();  // 0x007ACC00
-	int GetProbableFault(int);  // 0x007ACC80
-	void DamageRacer(int, unsigned int);  // 0x007ACD00
-	void ObjectHitByWeapon(int, int);  // 0x007AD510
-	void RacerHitCollision(int, int);  // 0x007AD5C0
-	void TriggerObjectUpdate(float);  // 0x007AEC30
+	int GetProbableFault(int total);  // 0x007ACC80
+	void DamageRacer(int racer, unsigned int fault);  // 0x007ACD00
+	void ObjectHitByWeapon(int, int index);  // 0x007AD510
+	void RacerHitCollision(int racer, int object);  // 0x007AD5C0
+	void TriggerObjectUpdate(float dt);  // 0x007AEC30
 
 	ASMPopupScore m_popups[64]; // +0x120
 	AllStarMechanics_WaveSpawner m_spawner; // +0x920

@@ -13,7 +13,7 @@
 #include "SiffLoader.h"
 #include <map>
 
-SiffLoader g_SiffLoader_ChunkHandlers;  // 0x00EC1F34
+SiffLoader g_siff_loader;  // 0x00EC1F34
 
 template class std::_Tree<std::_Tmap_traits<unsigned int, SiffChunkHandler*, std::less<unsigned int>, std::allocator<std::pair<const unsigned int, SiffChunkHandler*> >, false> >;
 template class std::map<unsigned int, SiffChunkHandler*>;
@@ -22,9 +22,9 @@ template class std::map<unsigned int, SiffChunkHandler*>;
 template <typename T>
 void SiffLoader_RegisterChunkHandler(unsigned int id)
 {
-	if (g_SiffLoader_ChunkHandlers.find(id) == g_SiffLoader_ChunkHandlers.end())
+	if (g_siff_loader.find(id) == g_siff_loader.end())
 	{
-		g_SiffLoader_ChunkHandlers.insert(std::make_pair(id, static_cast<SiffChunkHandler*>(new T)));
+		g_siff_loader.insert(std::make_pair(id, static_cast<SiffChunkHandler*>(new T)));
 	}
 }
 
@@ -55,9 +55,11 @@ namespace
 			struct
 			{
 				unsigned int m_dataId; // +0x10 the id of the data chunk the relocations belong to
-				char m_relocations[1]; // +0x14 Siff::Relocation::Entry array
+				Siff::Relocation::Entry m_relocations[1]; // +0x14
 			};
 		};
+
+		SiffChunk* Next() { return reinterpret_cast<SiffChunk*>(reinterpret_cast<char*>(this) + m_size); }
 	};
 	static_assert(offsetof(SiffChunk, m_data) == 0x10 && offsetof(SiffChunk, m_relocations) == 0x14, "SumoTool file chunk");
 }
@@ -76,23 +78,23 @@ void KSiffChunkHandler::Relocate(char* base, const Siff::Relocation::Entry* entr
 void SiffLoader::LinkFile(char* data, unsigned int size, char* relocations, unsigned int relocationsSize, bool isAsync, void* file, const char* name)
 {
 	SiffChunk* relocation = reinterpret_cast<SiffChunk*>(relocations);
-	for (SiffChunk* chunk = reinterpret_cast<SiffChunk*>(data); chunk != reinterpret_cast<SiffChunk*>(data + size) &&
-		chunk->m_magic == SiffChunk::kMagic; chunk = reinterpret_cast<SiffChunk*>(reinterpret_cast<char*>(chunk) + chunk->m_size))
+	for (SiffChunk* chunk = reinterpret_cast<SiffChunk*>(data); chunk != reinterpret_cast<SiffChunk*>(data + size) && chunk->m_magic == SiffChunk::kMagic;
+		chunk = chunk->Next())
 	{
 		const iterator found = find(chunk->m_id);
 		if (found != end())
 		{
-			found->second->Relocate(chunk->m_data, reinterpret_cast<const Siff::Relocation::Entry*>(relocation->m_relocations));
+			found->second->Relocate(chunk->m_data, relocation->m_relocations);
 			found->second->Link(chunk->m_data, chunk->m_dataSize, isAsync, file, name);
 		}
-		relocation = reinterpret_cast<SiffChunk*>(reinterpret_cast<char*>(relocation) + relocation->m_size);
+		relocation = relocation->Next();
 	}
 }
 
 void SiffLoader::UnlinkFile(char* data, unsigned int size, void* file)
 {
-	for (SiffChunk* chunk = reinterpret_cast<SiffChunk*>(data); chunk != reinterpret_cast<SiffChunk*>(data + size) &&
-		chunk->m_magic == SiffChunk::kMagic; chunk = reinterpret_cast<SiffChunk*>(reinterpret_cast<char*>(chunk) + chunk->m_size))
+	for (SiffChunk* chunk = reinterpret_cast<SiffChunk*>(data); chunk != reinterpret_cast<SiffChunk*>(data + size) && chunk->m_magic == SiffChunk::kMagic;
+		chunk = chunk->Next())
 	{
 		const iterator found = find(chunk->m_id);
 		if (found != end())

@@ -13,10 +13,10 @@ public:
 	static unsigned int Hash_Int; // 0x00BD014C
 	static unsigned int Hash_Uint; // 0x00BD0150
 	void FixupData();  // 0x006D4A00
-	Worksheet* GetWorksheet(unsigned int);  // 0x006D4AA0
-	Worksheet* GetWorksheet(const char*);  // 0x006D4AE0
-	Worksheet* GetWorksheetByIndex(unsigned int);  // 0x006D4B20
-	void Load(void*);  // 0x006DA3D0
+	Worksheet* GetWorksheet(unsigned int hash);  // 0x006D4AA0
+	Worksheet* GetWorksheet(const char* name);  // 0x006D4AE0
+	Worksheet* GetWorksheetByIndex(unsigned int index);  // 0x006D4B20
+	void Load(void* data);  // 0x006DA3D0
 
 	ExcelDataHeader* m_base; // +0x0
 	int m_unknown4; // +0x4

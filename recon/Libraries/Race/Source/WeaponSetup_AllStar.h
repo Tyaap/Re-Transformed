@@ -22,11 +22,11 @@ public:
 	#include "WeaponSetupAllStarParams.inl"
 	~WeaponSetup_AllStar();  // 0x007F1700
 	WeaponSetup_AllStar();  // 0x007F1C80
-	void GetWeaponHitSetup(SlowdownSeverity&, unsigned int&, WeaponHitLevel) const;  // 0x007F17C0
-	void GetExplosionHitSetup(SlowdownSeverity&, unsigned int&) const;  // 0x007F17E0
-	void Serialise(SlXMLAttribute*, unsigned int, unsigned int);  // 0x007F23E0
-	void Create(WeaponType, RacerInfo*);  // 0x007F24F0
-	void CopySetup(const WeaponSetup_AllStar&, const WeaponSetup_AllStar&, const WeaponSetup_AllStar&, const WeaponSetup_AllStar&);  // 0x007F26D0
+	void GetWeaponHitSetup(SlowdownSeverity& severity, unsigned int& coins, WeaponHitLevel) const;  // 0x007F17C0
+	void GetExplosionHitSetup(SlowdownSeverity& severity, unsigned int& coins) const;  // 0x007F17E0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags, unsigned int withParams);  // 0x007F23E0
+	void Create(WeaponType type, RacerInfo* racer);  // 0x007F24F0
+	void CopySetup(const WeaponSetup_AllStar& blast, const WeaponSetup_AllStar& mine, const WeaponSetup_AllStar& rocket, const WeaponSetup_AllStar& params);  // 0x007F26D0
 
 	int m_weaponType; // +0x0
 	union
@@ -45,7 +45,7 @@ class WeaponSetup_RocketGroup : public WeaponSetup
 public:
 	virtual ~WeaponSetup_RocketGroup(); // 0x007F1BF0
 
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x008B21E0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x008B21E0
 
 	WeaponSetup_Rocket m_landWaterAir; // +0x4
 };

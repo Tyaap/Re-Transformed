@@ -241,7 +241,8 @@ void cGrandPrixPodium::PlayAnimation(SeProject* project, SeInstanceNode* node, c
 }
 
 // A car at the locator and, unless told not to, its driver at the driver's locator in it applauding.
-void cGrandPrixPodium::AttachCar(int, int, void*, Character* record, const char* driverFile, const char* carName, const char* character, const char* locator, const char* driverLocator, int noDriver)
+void cGrandPrixPodium::AttachCar(int, int, void*, Character* record, const char* driverFile, const char* carName, const char* character, const char* locator,
+	const char* driverLocator, int noDriver)
 {
 	const ResourceData* const resource = g_pResourceManager->GetResource(record->m_resourceName);
 	SeProject* const project = resource != 0 ? static_cast<SeProject*>(resource->m_data) : 0;

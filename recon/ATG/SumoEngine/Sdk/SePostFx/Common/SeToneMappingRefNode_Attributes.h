@@ -29,9 +29,9 @@ public:
 	static unsigned int ms_bEnableSSAO;  // 0x00B063C8
 
 	static int GetEnableMotionBlur();  // 0x0052D620
-	static void SetSSAOEnable(unsigned int);  // 0x0052D630
-	void OnDeleteToneMap(SlRenderContext&, void*);  // 0x0052D8E0
-	void OnUpdateToneMapRefParams(SlRenderContext&, void*);  // 0x0052DAD0
+	static void SetSSAOEnable(unsigned int enable);  // 0x0052D630
+	void OnDeleteToneMap(SlRenderContext& context, void*);  // 0x0052D8E0
+	void OnUpdateToneMapRefParams(SlRenderContext& context, void* data);  // 0x0052DAD0
 
 	SeToneMappingRefParams m_params; // +0x80
 	SlStringT<char> m_textureName; // +0x1A8

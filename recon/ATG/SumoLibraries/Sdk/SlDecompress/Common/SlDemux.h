@@ -14,11 +14,11 @@ public:
 	static void* operator new(unsigned int size);
 	static void operator delete(void* memory);
 	void CleanUp();  // 0x00418E30
-	int ProcessHeader(const unsigned char*, unsigned int);  // 0x00418F00
-	int ProcessBuffer(SlDemuxBuffer**, const unsigned char*, unsigned int, unsigned int);  // 0x00419250
-	SlDecompBufferSetEl* GetBufferForFragment(unsigned char, unsigned char*&, unsigned int&, unsigned int*);  // 0x00419610
-	int Dispatch(SlDemuxBuffer*, unsigned int);  // 0x00419690
-	static int CustomFlushFunc(void*, unsigned char*, const unsigned char*, unsigned int);  // 0x004197F0
+	int ProcessHeader(const unsigned char* data, unsigned int);  // 0x00418F00
+	int ProcessBuffer(SlDemuxBuffer** out, const unsigned char* data, unsigned int size, unsigned int index);  // 0x00419250
+	SlDecompBufferSetEl* GetBufferForFragment(unsigned char chunk, unsigned char*& out, unsigned int& size, unsigned int* base);  // 0x00419610
+	int Dispatch(SlDemuxBuffer* record, unsigned int index);  // 0x00419690
+	static int CustomFlushFunc(void* context, unsigned char* to, const unsigned char* from, unsigned int size);  // 0x004197F0
 
 	unsigned int m_skip; // +0x0
 	unsigned int m_interleave; // +0x4

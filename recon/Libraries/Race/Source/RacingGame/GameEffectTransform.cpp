@@ -255,7 +255,8 @@ void GameEffectTransform::Init()
 	}
 	for (unsigned int i = 0; i < 3; ++i)
 	{
-		const SePtr<SeDefinitionParticleSystemNode> particleDefinition = SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_pRacerInfo->m_pTransformParticleEffectObjects[i]);
+		const SePtr<SeDefinitionParticleSystemNode> particleDefinition =
+			SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_pRacerInfo->m_pTransformParticleEffectObjects[i]);
 		if (particleDefinition.Get() != 0)
 		{
 			const SePtr<SeInstanceParticleSystemNode> instance = particleDefinition->Instance(0, 0, 1);

@@ -33,9 +33,6 @@
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector.cpp">
       <Filter>Common</Filter>
     </ClCompile>
-    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector.h">
-      <Filter>Common</Filter>
-    </ClInclude>
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector_Platform.cpp">
       <Filter>Common</Filter>
     </ClCompile>
@@ -66,6 +63,9 @@
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleContainerTypes.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleCosTable.inl">
+      <Filter>Common</Filter>
+    </None>
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleEmitter.cpp">
       <Filter>Common</Filter>
     </ClCompile>
@@ -84,6 +84,9 @@
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleInitParams.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleSinTable.inl">
+      <Filter>Common</Filter>
+    </None>
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleSpawnFlags.h">
       <Filter>Common</Filter>
     </ClInclude>

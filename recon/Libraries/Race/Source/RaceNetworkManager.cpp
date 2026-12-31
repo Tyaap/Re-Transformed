@@ -320,7 +320,8 @@ void RaceNetworkManager::OnRecvNetMessage(const SumoNet::NetMessage* message)
 		return;
 	}
 	case RaceNetMessageFactory::kMessage_RaceModeComplex:
-		(RaceHandler::m_pGameSecondaryType != 0 ? RaceHandler::m_pGameSecondaryType : RaceHandler::m_pGameType)->OnNetMessage_RaceModeComplex(static_cast<NetMessage_RaceModeComplex*>(const_cast<SumoNet::NetMessage*>(message)));
+		(RaceHandler::m_pGameSecondaryType != 0 ? RaceHandler::m_pGameSecondaryType
+			: RaceHandler::m_pGameType)->OnNetMessage_RaceModeComplex(static_cast<NetMessage_RaceModeComplex*>(const_cast<SumoNet::NetMessage*>(message)));
 		return;
 	case RaceNetMessageFactory::kMessage_Score:
 	{

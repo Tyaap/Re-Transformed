@@ -9,16 +9,18 @@ class BoatControls
 {
 public:
 	void UpdateSetup();  // 0x004CEDC0
-	void Update(float, float, float, ePlatformControlType);  // 0x004CEE40
-	BoatControls() : m_throttleAxis(0.0f), m_pitchAxis(0.0f), m_brakeAxis(0.0f), m_steerAxis(0.0f), m_boost(0.0f), m_drift(0.0f), m_throttle(0.0f), m_pitch(0.0f), m_brake(0.0f), m_steer(0.0f), m_boostActive(0.0f), m_throttleAssist(0.0f), m_stickSensitivity(0), m_steerReduction(0.0f), m_easedSteer(0.0f), m_steerMode(0) {}
-	void SetThrottleAxis(float);  // 0x004CED00
-	void SetBrakeAxis(float);  // 0x004CED40
-	void SetSteerAxis(float);  // 0x004CED80
-	void SetThrottle(float);  // 0x006B2070
-	void SetBrake(float);  // 0x006B20B0
-	void SetSteer(float);  // 0x006B20F0
-	void SetDrift(float);  // 0x006B2130
-	void SetBoost(float);  // 0x007BF990
+	void Update(float dt, float speed, float steerReduction, ePlatformControlType controlType);  // 0x004CEE40
+	BoatControls() : m_throttleAxis(0.0f), m_pitchAxis(0.0f), m_brakeAxis(0.0f), m_steerAxis(0.0f), m_boost(0.0f), m_drift(0.0f), m_throttle(0.0f),
+		m_pitch(0.0f), m_brake(0.0f), m_steer(0.0f), m_boostActive(0.0f), m_throttleAssist(0.0f), m_stickSensitivity(0), m_steerReduction(0.0f),
+		m_easedSteer(0.0f), m_steerMode(0) {}
+	void SetThrottleAxis(float value);  // 0x004CED00
+	void SetBrakeAxis(float value);  // 0x004CED40
+	void SetSteerAxis(float value);  // 0x004CED80
+	void SetThrottle(float throttle);  // 0x006B2070
+	void SetBrake(float brake);  // 0x006B20B0
+	void SetSteer(float steer);  // 0x006B20F0
+	void SetDrift(float drift);  // 0x006B2130
+	void SetBoost(float amount);  // 0x007BF990
 
 	const BoatControlsSetup* m_pSetup; // +0x0
 	float m_throttleAxis; // +0x4

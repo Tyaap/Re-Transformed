@@ -13,9 +13,11 @@ public:
 
 	void UpdateFlightDimension(float& size, float& wanted);  // 0x007D4C40
 	void CalculateFlightPathSize(float lateral, float* vertical);  // 0x007D54E0
-	void CalculateClosestPos(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float&);  // 0x007D4B40
+	void CalculateClosestPos(SlSimdMath::SlVector4& direction, SlSimdMath::SlVector4& point, SlSimdMath::SlVector4& start, SlSimdMath::SlVector4& closest,
+		SlSimdMath::SlVector4& fromStart, SlSimdMath::SlVector4& toPoint, float& fraction);  // 0x007D4B40
 	void GenerateWaypointMarkers(SlSimdMath::SlVector4* positions, unsigned int* indices, unsigned int count);  // 0x007D4CD0
-	void GenerateTriangle(const SlSimdMath::SlVector4& position, unsigned int segment, unsigned int vertex, SlSimdMath::SlVector4* vertices, unsigned int* colours, unsigned int colour, float length, float width);  // 0x007D5E60
+	void GenerateTriangle(const SlSimdMath::SlVector4& position, unsigned int segment, unsigned int vertex, SlSimdMath::SlVector4* vertices,
+		unsigned int* colours, unsigned int colour, float length, float width);  // 0x007D5E60
 	void Reset();  // 0x007D6120
 	static float ms_fDeadZoneLat;  // 0x00B90C74
 	static float ms_fLiveZoneLat;  // 0x00B90D34
@@ -47,20 +49,22 @@ public:
 	static unsigned int ms_bMovingMarkers;  // 0x00C4C768
 	static unsigned int ms_bDrawDebugTris;  // 0x00C4C76C
 
-	void CalculateDistanceThroughSegment(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float&);  // 0x007D49F0
-	static void Serialise(SlXMLAttribute*, unsigned int);  // 0x007D4D30
-	void CalculateSteeringPoint(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, unsigned int, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x007D52A0
-	void CalculateAid(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float, float);  // 0x007D5520
-	void ApplyAid(float, float, float&, float&);  // 0x007D59C0
+	void CalculateDistanceThroughSegment(SlSimdMath::SlVector4& direction, SlSimdMath::SlVector4& point, SlSimdMath::SlVector4& start,
+		SlSimdMath::SlVector4& along, float& length);  // 0x007D49F0
+	static void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x007D4D30
+	void CalculateSteeringPoint(SlSimdMath::SlVector4& origin, SlSimdMath::SlVector4& from, SlSimdMath::SlVector4& to, unsigned int segment,
+		SlSimdMath::SlVector4& point, SlSimdMath::SlVector4& offset);  // 0x007D52A0
+	void CalculateAid(SlSimdMath::SlVector4& driftTarget, SlSimdMath::SlVector4& target, float lateral, float vertical);  // 0x007D5520
+	void ApplyAid(float pitch, float roll, float& pitchInput, float& rollInput);  // 0x007D59C0
 	void ApplySlowdown();  // 0x007D5AD0
-	void GenerateEvenlySpacedMarkers(SlSimdMath::SlVector4*, unsigned int*, unsigned int);  // 0x007D5BB0
+	void GenerateEvenlySpacedMarkers(SlSimdMath::SlVector4* positions, unsigned int* indices, unsigned int count);  // 0x007D5BB0
 	void DisableMarkers();  // 0x007D5F30
 	void RenderDebug();  // 0x007D5F90
-	void UpdateEffects(GameEffectAnimation*, const SlSimdMath::SlVector4&, unsigned int);  // 0x007D6180
+	void UpdateEffects(GameEffectAnimation* effect, const SlSimdMath::SlVector4& position, unsigned int index);  // 0x007D6180
 	NovicePilotsAid();  // 0x007D6270
 	void UpdateMarkers();  // 0x007D6360
-	void Init(Racer*);  // 0x007D6470
-	void Update(float&, float&);  // 0x007D65E0
+	void Init(Racer* racer);  // 0x007D6470
+	void Update(float& pitchInput, float& rollInput);  // 0x007D65E0
 
 	Siff::NavData::NavRacingLine* m_pRoute; // +0x4
 	Racer* m_pRacer; // +0x8

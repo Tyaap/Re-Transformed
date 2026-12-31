@@ -35,12 +35,12 @@ public:
 
 	void UpdateNavMarkers(float);  // 0x00777120
 
-	void HostUpdate(float);  // 0x00776890
+	void HostUpdate(float deltaTime);  // 0x00776890
 	void DropSprayCan();  // 0x00776910
-	void HUDUpdate(float, unsigned int);  // 0x00776A10
-	void SetCentralString(char*);  // 0x00776EA0
-	void UpdateBeatNavMarkers(Racer*, RacerNavMarker*);  // 0x00776F10
-	void UpdatePoliceNavMarkers(Racer*, RacerNavMarker*);  // 0x00777090
+	void HUDUpdate(float dt, unsigned int);  // 0x00776A10
+	void SetCentralString(char* text);  // 0x00776EA0
+	void UpdateBeatNavMarkers(Racer* racer, RacerNavMarker* marker);  // 0x00776F10
+	void UpdatePoliceNavMarkers(Racer* racer, RacerNavMarker* marker);  // 0x00777090
 	Race_GameTypeJetSetTag();  // 0x007778D0
 	void CreateEntities();  // 0x00779750
 

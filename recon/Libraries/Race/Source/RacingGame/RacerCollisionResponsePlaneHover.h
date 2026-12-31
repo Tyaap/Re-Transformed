@@ -17,15 +17,15 @@ public:
 	virtual ~RacerCollisionResponsePlaneHover(); // 0x007C3230
 
 	void Reset();  // 0x007C23C0
-	void InitialiseForUse(const SlSimdMath::SlVector4&);  // 0x007C2460
-	float GetHeightAboveTrack(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x007C2560
+	void InitialiseForUse(const SlSimdMath::SlVector4& up);  // 0x007C2460
+	float GetHeightAboveTrack(const SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& direction);  // 0x007C2560
 	void UpdateTargetHeight();  // 0x007C2630
-	void UpdateRoll(float, unsigned int);  // 0x007C2930
-	void UpdateElevation(float, Racer*, float);  // 0x007C2C90
-	void ApplyForces(float);  // 0x007C2E40
+	void UpdateRoll(float, unsigned int enabled);  // 0x007C2930
+	void UpdateElevation(float dt, Racer* racer, float pitchInput);  // 0x007C2C90
+	void ApplyForces(float dt);  // 0x007C2E40
 	RacerCollisionResponsePlaneHover();  // 0x007C3120
-	unsigned int FindCurrentSurface(float, Racer*);  // 0x007C3270
-	void Update(float, SlAeroplane*, float);  // 0x007C3DF0
+	unsigned int FindCurrentSurface(float dt, Racer* racer);  // 0x007C3270
+	void Update(float dt, SlAeroplane* plane, float pitchInput);  // 0x007C3DF0
 
 	HoverPlaneParams* m_pParams; // +0x8
 	SlCollisionObject* m_pGround; // +0xC
@@ -57,7 +57,7 @@ class RacerPlaneUserCollision : public SlAeroplaneUserCollisionListener
 public:
 	virtual void OnUserCollision(SlAeroplane*) override; // 0x007C39F0
 
-	RacerPlaneUserCollision(Racer*);  // 0x007C24B0
+	RacerPlaneUserCollision(Racer* racer);  // 0x007C24B0
 
 	Racer* m_pRacer; // +0x4
 };

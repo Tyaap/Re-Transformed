@@ -8,7 +8,5 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 
-SE_RTTI SeDefinitionTextureNode::m_SE_RTTI("SeDefinitionTextureNode", &SeDefinitionNode::m_SE_RTTI, "SeDefinitionTextureNode", reinterpret_cast<SeManagerBase**>(&SeTextureManager::ms_pSE_RTTI_SINGLETON), sizeof(SeDefinitionTextureNode), 128, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<SeDefinitionTextureNode>, &SePlacementNew<SeDefinitionTextureNode>, &RttiSlRegisterHandler<SeDefinitionTextureNode>, &RttiOnCreateObjectFromFile<SeDefinitionTextureNode>);  // 0x00E9D068
-SE_RTTI SeInstanceTextureNode::m_SE_RTTI("SeInstanceTextureNode", &SeInstanceNode::m_SE_RTTI, "SeInstanceTextureNode", reinterpret_cast<SeManagerBase**>(&SeTextureManager::ms_pSE_RTTI_SINGLETON), sizeof(SeInstanceTextureNode), 128, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<SeInstanceTextureNode>, &SePlacementNew<SeInstanceTextureNode>, &RttiSlRegisterHandler<SeInstanceTextureNode>, &RttiOnCreateObjectFromFile<SeInstanceTextureNode>);  // 0x00EB73B0
+SE_RTTI_DEFINE(SeDefinitionTextureNode, SeDefinitionNode, SeTextureManager);  // 0x00E9D068
+SE_RTTI_DEFINE(SeInstanceTextureNode, SeInstanceNode, SeTextureManager);  // 0x00EB73B0

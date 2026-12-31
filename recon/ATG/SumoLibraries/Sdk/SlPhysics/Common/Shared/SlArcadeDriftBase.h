@@ -7,8 +7,8 @@ class SlArcadeDriftExtraRate
 public:
 	SlArcadeDriftExtraRate() { m_value = 0.0f; }
 	void Reset();  // 0x004A56B0
-	float Update(const SlArcadeDriftExtraRateSetup&, float, float, float);  // 0x004A56C0
-	void DecTimer(float, float);  // 0x004A57B0
+	float Update(const SlArcadeDriftExtraRateSetup& setup, float stick, float dt, float rate);  // 0x004A56C0
+	void DecTimer(float a, float b);  // 0x004A57B0
 
 	float m_value; // +0x0
 };
@@ -19,7 +19,7 @@ class SlArcadeDriftExtraRateSetup
 {
 public:
 	SlArcadeDriftExtraRateSetup();
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004A55F0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004A55F0
 
 	float m_stickAdjust; // +0x0
 	float m_distanceBeforeStart; // +0x4
@@ -64,7 +64,7 @@ class SlArcadeDriftStickRateSetup
 {
 public:
 	SlArcadeDriftStickRateSetup();
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004A5220
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004A5220
 
 	float m_turnRateAccelNoSteer; // +0x0
 	float m_turnRateAccelCounterSteer; // +0x4

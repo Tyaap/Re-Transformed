@@ -12,10 +12,10 @@ public:
 	static float ms_fMultiTimeThreshold;  // 0x00B8D280
 	static float ms_fTimeThreshold;  // 0x00B8D214
 	void Reset();  // 0x007B1D10
-	static void Serialise(SlXMLAttribute*, unsigned int);  // 0x007B1D40
-	NearMissPlane(Racer*);  // 0x007B1E10
+	static void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x007B1D40
+	NearMissPlane(Racer* racer);  // 0x007B1E10
 	~NearMissPlane();  // 0x007B1F00
-	void Check(unsigned int);  // 0x007B1F70
+	void Check(unsigned int chained);  // 0x007B1F70
 	void Update(float);  // 0x007B20C0
 
 	SlCollisionRay m_ray; // +0x0

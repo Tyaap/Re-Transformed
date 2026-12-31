@@ -17,12 +17,12 @@ class SlCameraComponentCollisionInstance : public SlCollisionListener
 public:
 	SlCameraComponentCollisionInstance();  // 0x004BF6F0
 	virtual ~SlCameraComponentCollisionInstance();
-	virtual void OnAddPoint(SlCollisionPoint*);  // 0x004BFD10
-	void SetName(const char*, const char*);  // 0x004BF920
-	void AddCollisionToWorld(SlPhysicsManager*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x004BF9A0
-	void Update(const SlCameraComponentCommon&, SlCameraInfo&, const SlCameraComponentCollisionDef&);  // 0x004BFAA0
-	void UpdatePhantomOverlap(const SlSimdMath::SlVector4&);  // 0x004BFE40
-	void DoRayCast(const SlSimdMath::SlVector4&);  // 0x004BFF90
+	virtual void OnAddPoint(SlCollisionPoint* point);  // 0x004BFD10
+	void SetName(const char* name, const char* rayName);  // 0x004BF920
+	void AddCollisionToWorld(SlPhysicsManager* manager, unsigned int add, unsigned int rayFlags, unsigned int flags, unsigned int type);  // 0x004BF9A0
+	void Update(const SlCameraComponentCommon& common, SlCameraInfo& info, const SlCameraComponentCollisionDef& def);  // 0x004BFAA0
+	void UpdatePhantomOverlap(const SlSimdMath::SlVector4& push);  // 0x004BFE40
+	void DoRayCast(const SlSimdMath::SlVector4& from);  // 0x004BFF90
 	void DoMinDistCheckSimple();  // 0x004C0070
 	void DoMinDistCheck();  // 0x004C0150
 	void DoBlending();  // 0x004C03C0

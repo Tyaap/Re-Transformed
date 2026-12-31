@@ -17,9 +17,9 @@ public:
 	void Shutdown();  // 0x0075B850 (folded empty body; called by SlDefinitionParticleSystem::Shutdown)
 	~SlDefinitionParticleEmitter();
 	SlDefinitionParticleEmitter();  // 0x0051E540
-	void AddToSystem(SePointerArray*);  // 0x0051F530
+	void AddToSystem(SePointerArray* system);  // 0x0051F530
 	void Init();  // 0x0061D7B0
-	SlInstanceParticleEmitter* Instance(SlInstanceParticleSystem*);  // 0x0061E1C0
+	SlInstanceParticleEmitter* Instance(SlInstanceParticleSystem* system);  // 0x0061E1C0
 
 	SlSimdMath::SlMatrix4 m_transform; // +0x0
 	SlParticleEmitterSpawnParams m_spawnParams; // +0x40
@@ -48,15 +48,15 @@ public:
 
 	virtual ~SlInstanceParticleEmitter() {} // 0x00586470
 
-	void SetPreviousWorld(const SlSimdMath::SlMatrix4&);  // 0x0051E170
-	void SpawnFixedNumParticles(unsigned int, float);  // 0x0061D790
+	void SetPreviousWorld(const SlSimdMath::SlMatrix4& world);  // 0x0051E170
+	void SpawnFixedNumParticles(unsigned int count, float);  // 0x0061D790
 	SlInstanceParticleEmitter();  // 0x0061D7E0
-	void AddToSystem(SlInstanceParticleSystem*);  // 0x0061D8F0
+	void AddToSystem(SlInstanceParticleSystem* system);  // 0x0061D8F0
 	void ResetTimingVariables();  // 0x0061D920
 	void Trigger();  // 0x0061D9A0
-	void SendSpawnEvent(float);  // 0x0061D9C0
-	void Init(SlDefinitionParticleEmitter*, SlInstanceParticleSystem*);  // 0x0061DBC0
-	void Update(float);  // 0x0061DC50
+	void SendSpawnEvent(float dt);  // 0x0061D9C0
+	void Init(SlDefinitionParticleEmitter* definition, SlInstanceParticleSystem* system);  // 0x0061DBC0
+	void Update(float dt);  // 0x0061DC50
 	void RemoveFromOwnerSystem();  // 0x0061E200
 
 	SlSimdMath::SlMatrix4 m_world; // +0x10

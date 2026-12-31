@@ -63,10 +63,10 @@ namespace
 }
 
 // the split screen windows' size and the right / lower windows' origin (a 5 by 8 gap between them)
-float g_CameraManager_splitWidth = 497.5f;  // 0x00B68D5C
-float g_CameraManager_splitHeight = 496.0f;  // 0x00B68D60
-float g_CameraManager_splitRight = 502.5f;  // 0x00B68D64
-float g_CameraManager_splitLower = 504.0f;  // 0x00B68D68
+float fXViewportHalfSize = 497.5f;  // 0x00B68D5C
+float fYViewportHalfSize = 496.0f;  // 0x00B68D60
+float fXViewportMidPos = 502.5f;  // 0x00B68D64
+float fYViewportMidPos = 504.0f;  // 0x00B68D68
 
 // the windows' origin and the window of a view that is not there: never written (the names are guesses)
 static float s_viewportOrigin = 0.0f;
@@ -74,15 +74,15 @@ static SeWindowRect s_viewportUnused = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 SeWindowRect g_CameraManager_viewportRects[4][4] = {
 	{ { 0.0f, 0.0f, 1000.0f, 1000.0f } },
-	{ { 0.0f, 0.0f, 1000.0f, g_CameraManager_splitHeight },{ 0.0f, g_CameraManager_splitLower, 1000.0f, g_CameraManager_splitHeight }, s_viewportUnused, s_viewportUnused },
-	{ { s_viewportOrigin, s_viewportOrigin, g_CameraManager_splitWidth, g_CameraManager_splitHeight },
-	 { g_CameraManager_splitRight, s_viewportOrigin, g_CameraManager_splitWidth, g_CameraManager_splitHeight },
-	 { (s_viewportOrigin + 250.0f + 2.5f), g_CameraManager_splitLower, g_CameraManager_splitWidth, g_CameraManager_splitHeight },
+	{ { 0.0f, 0.0f, 1000.0f, fYViewportHalfSize },{ 0.0f, fYViewportMidPos, 1000.0f, fYViewportHalfSize }, s_viewportUnused, s_viewportUnused },
+	{ { s_viewportOrigin, s_viewportOrigin, fXViewportHalfSize, fYViewportHalfSize },
+	 { fXViewportMidPos, s_viewportOrigin, fXViewportHalfSize, fYViewportHalfSize },
+	 { (s_viewportOrigin + 250.0f + 2.5f), fYViewportMidPos, fXViewportHalfSize, fYViewportHalfSize },
 	 s_viewportUnused },
-	{ { s_viewportOrigin, s_viewportOrigin, g_CameraManager_splitWidth, g_CameraManager_splitHeight },
-	 { g_CameraManager_splitRight, s_viewportOrigin, g_CameraManager_splitWidth, g_CameraManager_splitHeight },
-	 { s_viewportOrigin, g_CameraManager_splitLower, g_CameraManager_splitWidth, g_CameraManager_splitHeight },
-	 { g_CameraManager_splitRight, g_CameraManager_splitLower, g_CameraManager_splitWidth, g_CameraManager_splitHeight } }
+	{ { s_viewportOrigin, s_viewportOrigin, fXViewportHalfSize, fYViewportHalfSize },
+	 { fXViewportMidPos, s_viewportOrigin, fXViewportHalfSize, fYViewportHalfSize },
+	 { s_viewportOrigin, fYViewportMidPos, fXViewportHalfSize, fYViewportHalfSize },
+	 { fXViewportMidPos, fYViewportMidPos, fXViewportHalfSize, fYViewportHalfSize } }
 };  // 0x00B68D70 [views - 1][view]
 
 int CameraManager::IsRunning()

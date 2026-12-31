@@ -177,6 +177,12 @@
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlVertexStream.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\missingtexture_cpu.inl">
+      <Filter>PcDx9</Filter>
+    </None>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\missingtexture_gpu.inl">
+      <Filter>PcDx9</Filter>
+    </None>
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlConstantBuffer_Platform.cpp">
       <Filter>PcDx9</Filter>
     </ClCompile>

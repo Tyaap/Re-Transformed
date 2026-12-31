@@ -641,7 +641,8 @@ void MiniMap::SceneTask::Create(SlRenderContext& context)
 
 	// blend, depth and cull states (word 0 bits 0..29) all set: alpha blending (src alpha, inverse
 	// src alpha; one, one for alpha), no depth test or write, no culling
-	const unsigned int kStates = SlRenderStateMask0_BlendSeparate | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	const unsigned int kStates = SlRenderStateMask0_BlendSeparate | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable |
+		SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	const unsigned int kAlphaBlend = 0x88541;
 	m_renderState.m_masks[0] |= kStates;
 	m_renderState.m_values2[0] &= ~kStates;

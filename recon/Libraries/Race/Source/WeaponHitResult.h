@@ -15,8 +15,8 @@ public:
 	};
 
 	WeaponHitResult() : m_slowdownSeverity(kSlowdown_None), m_numCoinsToDrop(0) {}
-	void SerialiseSlowdownSeverity(SlXMLAttribute*, const char*, unsigned int);  // 0x007F3F60
-	void SerialiseNumCoinsToDrop(SlXMLAttribute*, const char*, unsigned int);  // 0x007F3F80
+	void SerialiseSlowdownSeverity(SlXMLAttribute* attribute, const char* name, unsigned int flags);  // 0x007F3F60
+	void SerialiseNumCoinsToDrop(SlXMLAttribute* attribute, const char* name, unsigned int flags);  // 0x007F3F80
 
 	int m_slowdownSeverity; // +0x0
 	unsigned int m_numCoinsToDrop; // +0x4

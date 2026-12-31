@@ -10,7 +10,7 @@ public:
 	virtual void OnEnter() override; // 0x0082DAA0
 	virtual void OnUpdate() override; // 0x0082CEB0
 
-	void ResetAnimatorLocators(int);  // 0x0082CC60
+	void ResetAnimatorLocators(int index);  // 0x0082CC60
 	CameoBehaviourAttackerFollowTrack();  // 0x0082D8F0
 
 	Se_TDataArray<AttackerRoute> m_routes; // +0x6E0

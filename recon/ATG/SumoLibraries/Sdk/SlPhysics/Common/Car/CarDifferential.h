@@ -16,8 +16,8 @@ public:
 	virtual ~CarDifferential();  // 0x004DB280
 	virtual void Reset();  // 0x004DB0F0
 	void ApplyDifferential();  // 0x004DB120
-	void UpdateMaxRotations(float);
-	void UpdateMinRotations(float);
+	void UpdateMaxRotations(float maxRotations);
+	void UpdateMinRotations(float minRotations);
 	void LockVelocityToWheels();  // 0x004DB220
 
 	CarDrivelineSetup* m_pSetup; // +0x20

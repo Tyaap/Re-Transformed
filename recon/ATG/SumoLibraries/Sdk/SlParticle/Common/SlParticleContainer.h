@@ -27,18 +27,19 @@ class SlParticleContainer
 {
 public:
 	virtual ~SlParticleContainer();
-	virtual void Init(SlInstanceParticleSystem*, SlParticleStyle*, unsigned int);  // 0x0061E8A0
-	void InitBuffers(unsigned int, unsigned int);  // 0x0061E240
+	virtual void Init(SlInstanceParticleSystem* system, SlParticleStyle* style, unsigned int count);  // 0x0061E8A0
+	void InitBuffers(unsigned int streams, unsigned int);  // 0x0061E240
 	void ResetParticles();  // 0x0061E250
-	void Update(float);  // 0x0061E270
+	void Update(float dt);  // 0x0061E270
 	void AllocateBuffers();  // 0x0061E2A0
 	void DeleteBuffers();  // 0x0061E350
 	int Tick();  // 0x0061E3B0
 	void Shutdown();  // 0x0061E510
 	void ClearCaches();  // 0x0061E530
 	SlParticleContainer();  // 0x0061E560
-	void AddSpawnEvent(unsigned int, SlInstanceParticleEmitter*, const SlSimdMath::SlMatrix4&, const SlSimdMath::SlMatrix4&, float);  // 0x0061E680
-	void AddAffectorTask(SlInstanceParticleAffector*);  // 0x0061E750
+	void AddSpawnEvent(unsigned int count, SlInstanceParticleEmitter* emitter, const SlSimdMath::SlMatrix4& world, const SlSimdMath::SlMatrix4& previousWorld,
+		float dt);  // 0x0061E680
+	void AddAffectorTask(SlInstanceParticleAffector* affector);  // 0x0061E750
 	int FindAndFixupSpawnEventEmitter();  // 0x0061E780
 
 	SlSimdMath::SlVector4 m_dtSplat; // +0x10
@@ -63,6 +64,6 @@ public:
 class SlParticleContainer_Sprite : public SlParticleContainer
 {
 public:
-	void Init(SlInstanceParticleSystem*, SlParticleStyle*, unsigned int);  // 0x006245B0
+	void Init(SlInstanceParticleSystem* system, SlParticleStyle* style, unsigned int count);  // 0x006245B0
 	SlParticleContainer_Sprite();  // 0x006245E0
 };

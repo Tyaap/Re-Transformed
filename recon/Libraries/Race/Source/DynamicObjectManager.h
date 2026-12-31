@@ -27,7 +27,7 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EB9040
 
 	DynamicObjectManager();  // 0x00697870
-	void Enable(unsigned int);  // 0x00697940
+	void Enable(unsigned int enable);  // 0x00697940
 
 	unsigned int m_enabled; // +0xD0
 };

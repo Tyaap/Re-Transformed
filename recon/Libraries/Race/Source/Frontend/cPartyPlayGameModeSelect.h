@@ -20,7 +20,7 @@ public:
 	void PlayGameModeSelectAudio();  // 0x00748410
 	void OverrideInfo();  // 0x00748560
 	void MarkAsOld();  // 0x00748CF0
-	void Navigate(unsigned int);  // 0x00749000
+	void Navigate(unsigned int direction);  // 0x00749000
 
 	bool m_goBack; // +0x1C
 	unsigned char m_unlocked[8]; // +0x1D

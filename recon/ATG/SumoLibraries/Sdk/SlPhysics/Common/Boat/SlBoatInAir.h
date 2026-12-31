@@ -18,15 +18,15 @@ public:
 	};
 
 	void Reset();  // 0x004D14B0
-	void SetState(int);  // 0x004D1510
-	void UpdateTimers(float);  // 0x004D1570
+	void SetState(int state);  // 0x004D1510
+	void UpdateTimers(float dt);  // 0x004D1570
 	void ApplyDragAndDownforce();  // 0x004D16B0
 	void ApplyForwardForcePreserve();  // 0x004D19C0
-	void UpdateVelocity(float);  // 0x004D1C10
+	void UpdateVelocity(float dt);  // 0x004D1C10
 	void CalculateOrientMatrices();  // 0x004D1D90
-	void UpdateAftertouchPitch(float, const SlSimdMath::SlMatrix4&, SlSimdMath::SlVector4&);  // 0x004D1F60
-	void UpdateAftertouchYaw(float, const SlSimdMath::SlMatrix4&, SlSimdMath::SlVector4&);  // 0x004D2200
-	void UpdateAftertouchRoll(float, const SlSimdMath::SlMatrix4&, SlSimdMath::SlVector4&);  // 0x004D2430
+	void UpdateAftertouchPitch(float dt, const SlSimdMath::SlMatrix4& orient, SlSimdMath::SlVector4& angularVelocity);  // 0x004D1F60
+	void UpdateAftertouchYaw(float dt, const SlSimdMath::SlMatrix4&, SlSimdMath::SlVector4& angularVelocity);  // 0x004D2200
+	void UpdateAftertouchRoll(float dt, const SlSimdMath::SlMatrix4& orient, SlSimdMath::SlVector4& angularVelocity);  // 0x004D2430
 	explicit BoatInAir(BoatPhysics* boat) : m_pBoat(boat) { Reset(); }
 
 	BoatPhysics* m_pBoat; // +0x0

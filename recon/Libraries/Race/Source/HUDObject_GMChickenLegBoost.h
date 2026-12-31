@@ -12,8 +12,8 @@ public:
 	virtual void Update(float) override; // 0x0071ADA0
 	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
-	HUDObject_GMChickenLegBoost(unsigned int);  // 0x0071ABE0
-	void SetBarSize(float);  // 0x0071AEC0
+	HUDObject_GMChickenLegBoost(unsigned int index);  // 0x0071ABE0
+	void SetBarSize(float value);  // 0x0071AEC0
 
 	int m_count; // +0x2C
 	unsigned int m_unknown30; // +0x30

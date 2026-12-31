@@ -14,16 +14,17 @@ public:
 	virtual ~WarningIndicatorService(); // 0x00897C60
 	virtual void OnMsg(Message*) override; // 0x0068CB30
 	virtual void InitialiseService(); // 0x00897840
-	virtual void SetServiceObject(void*); // 0x00609E60
-	virtual void UpdateService(float); // 0x00898260
+	virtual void SetServiceObject(void* object); // 0x00609E60
+	virtual void UpdateService(float dt); // 0x00898260
 
 	void Reset();  // 0x008977A0
-	HUD::WarningIndicatorParams* GetFreeMarker(WeaponObject*, Racer*);  // 0x00897860
-	void SetMonkeyBallWarning(int, const SlSimdMath::SlVector4&);  // 0x00897910
-	void SetShinobiWarning(unsigned int, unsigned int, const SlSimdMath::SlVector4&);  // 0x00897940
+	HUD::WarningIndicatorParams* GetFreeMarker(WeaponObject* weapon, Racer* racer);  // 0x00897860
+	void SetMonkeyBallWarning(int on, const SlSimdMath::SlVector4& position);  // 0x00897910
+	void SetShinobiWarning(unsigned int index, unsigned int on, const SlSimdMath::SlVector4& position);  // 0x00897940
 	WarningIndicatorService();  // 0x00897BF0
 	void UpdateBlockingTutorial();  // 0x00897CA0
-	void UpdateScreenPos(float, HUD::WarningIndicatorParams&, SeInstanceCameraNode*, const SlSimdMath::SlVector4&, Racer*, float, float);  // 0x00897DA0
+	void UpdateScreenPos(float dt, HUD::WarningIndicatorParams& params, SeInstanceCameraNode* camera, const SlSimdMath::SlVector4& position, Racer*,
+		float centreX, float centreY);  // 0x00897DA0
 
 	WarningIndicatorSetup* m_pSetup; // +0x14
 	Racer* m_pOwner; // +0x18
@@ -46,7 +47,7 @@ class WarningIndicatorSetup
 {
 public:
 	WarningIndicatorSetup();  // 0x00897970
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x008979D0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x008979D0
 
 	float m_mFHeightOffset; // +0x0
 	float m_mFMarkerScaleMin; // +0x4

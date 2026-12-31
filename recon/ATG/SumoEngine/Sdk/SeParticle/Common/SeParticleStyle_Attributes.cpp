@@ -5,6 +5,7 @@
 #include "SeParticleEmitter.h"
 #include "SeUtils/Common/SeRamp.h"
 #include "SeRender/Common/SeTexture.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 
 class SeMenu;
 
@@ -34,10 +35,10 @@ void SeDefinitionParticleStyleNode::OnRegisterAttributes(SeAttribute* attributes
 	attributes->AddChild("Misc Params", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	SeAttribute* const lifetime = attributes->AddChild("Lifetime", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_basics.m_lifetime, 1, -1, -1, 0);
 	lifetime->m_type.m_fMin = 0.0f;
-	lifetime->m_type.m_fMax = 3.4028235e+37f;
+	lifetime->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const lifetimeRandom = attributes->AddChild("Lifetime_Random", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_basics.m_lifetimeRandom, 1, -1, -1, 0);
 	lifetimeRandom->m_type.m_fMin = 0.0f;
-	lifetimeRandom->m_type.m_fMax = 3.4028235e+37f;
+	lifetimeRandom->m_type.m_fMax = SL_F32_MAX;
 	attributes->AddChild("Acceleration", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_acceleration, 1, -1, -1, 0);
 	attributes->AddChild("CameraOffset", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_cameraOffset, 1, -1, -1, 0);
 	attributes->AddChild("Scale Params", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
@@ -87,7 +88,7 @@ void SeDefinitionParticleStyleNode::OnRegisterAttributes(SeAttribute* attributes
 	attributes->AddChild("Alpha_Fade_Start", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_alphaFadeStart, 1, -1, -1, 0);
 	SeAttribute* const alphaFadeDuration = attributes->AddChild("Alpha_Fade_Duration", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_alphaFadeDuration, 1, -1, -1, 0);
 	alphaFadeDuration->m_type.m_fMin = 0.0f;
-	alphaFadeDuration->m_type.m_fMax = 3.4028235e+37f;
+	alphaFadeDuration->m_type.m_fMax = SL_F32_MAX;
 	attributes->AddChild("AlphaNoise", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_params.m_flags, 1, 27, -1, 0);
 	SeAttribute* const alphaNoiseBase = attributes->AddChild("AlphaNoiseBase", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_alphaNoiseBase, 1, -1, -1, 0);
 	alphaNoiseBase->m_type.m_fMin = 0.0f;
@@ -140,17 +141,17 @@ void SeDefinitionParticleStyleNode::OnRegisterAttributes(SeAttribute* attributes
 	attributes->AddChild("LightMul", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_render.m_lightMul, 1, -1, -1, 0);
 	attributes->AddChild("Tonemapping Off", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_render.m_userDataFlags, 1, 22, -1, 0);
 	SeAttribute* const clipNearStart = attributes->AddChild("ClipNearStart", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_render.m_clipNearStart, 1, -1, -1, 0);
-	clipNearStart->m_type.m_fMin = -3.4028235e+37f;
-	clipNearStart->m_type.m_fMax = 3.4028235e+37f;
+	clipNearStart->m_type.m_fMin = -SL_F32_MAX;
+	clipNearStart->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const clipNearDist = attributes->AddChild("ClipNearDist", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_render.m_clipNearDist, 1, -1, -1, 0);
 	clipNearDist->m_type.m_fMin = 0.0001f;
-	clipNearDist->m_type.m_fMax = 3.4028235e+37f;
+	clipNearDist->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const clipNFarStart = attributes->AddChild("ClipNFarStart", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_render.m_clipFarStart, 1, -1, -1, 0);
-	clipNFarStart->m_type.m_fMin = -3.4028235e+37f;
-	clipNFarStart->m_type.m_fMax = 3.4028235e+37f;
+	clipNFarStart->m_type.m_fMin = -SL_F32_MAX;
+	clipNFarStart->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const clipFarDist = attributes->AddChild("ClipFarDist", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_render.m_clipFarDist, 1, -1, -1, 0);
 	clipFarDist->m_type.m_fMin = 0.0001f;
-	clipFarDist->m_type.m_fMax = 3.4028235e+37f;
+	clipFarDist->m_type.m_fMax = SL_F32_MAX;
 	attributes->AddChild("MaxClipSize", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_render.m_maxClipSize, 1, -1, -1, 0);
 	attributes->AddChild("MaxClipSizeDisabed", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_render.m_userDataFlags, 1, 25, -1, 0);
 	SeAttribute* const faceMode = attributes->AddChild("FaceMode", SeDataType(0x10505, 0, 0x7FFFFFFF), &m_render.m_userDataFlags, 4, 4, -1, 0);
@@ -165,18 +166,18 @@ void SeDefinitionParticleStyleNode::OnRegisterAttributes(SeAttribute* attributes
 	backfaceCulling->AddEnumValue("OFF", 2);
 	SeAttribute* const velStretchMax = attributes->AddChild("VelStretchMax", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_render.m_velStretchMax, 1, -1, -1, 0);
 	velStretchMax->m_type.m_fMin = 1.0f;
-	velStretchMax->m_type.m_fMax = 3.4028235e+37f;
+	velStretchMax->m_type.m_fMax = SL_F32_MAX;
 	attributes->AddChild("DepthWrite", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_render.m_userDataFlags, 1, 8, -1, 0);
 	SeAttribute* const alphaRef = attributes->AddChild("AlphaRef", SeDataType(0x10005, 0, 0x7FFFFFFF), &m_render.m_userDataFlags, 8, 9, -1, 0);
 	alphaRef->m_type.m_iMin = 0;
 	alphaRef->m_type.m_iMax = 255;
 	SeAttribute* const softParticlesOffset = attributes->AddChild("SoftParticlesOffset", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_render.m_softParticlesOffset, 1, -1, -1, 0);
 	softParticlesOffset->m_type.m_fMin = 0.0f;
-	softParticlesOffset->m_type.m_fMax = 3.4028235e+37f;
+	softParticlesOffset->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const softParticlesMultiply = attributes->AddChild("SoftParticlesMultiply", SeDataType(kDataType_Float, 0, 0x7FFFFFFF),
 		&m_render.m_softParticlesMultiply, 1, -1, -1, 0);
 	softParticlesMultiply->m_type.m_fMin = 0.01f;
-	softParticlesMultiply->m_type.m_fMax = 3.4028235e+37f;
+	softParticlesMultiply->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const renderBlendOp = attributes->AddChild("Render_Blend_Op", SeDataType(0x10505, 0, 0x7FFFFFFF), &m_render.m_userDataFlags, 4, 0, -1, 0);
 	renderBlendOp->AddEnumValue("MOD", 0);
 	renderBlendOp->AddEnumValue("ADD", 1);
@@ -195,10 +196,10 @@ void SeDefinitionParticleStyleNode::OnRegisterAttributes(SeAttribute* attributes
 	attributes->AddChild("ScreenRGBAspect", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_render.m_userDataFlags, 1, 18, -1, 0);
 	SeAttribute* const screenRGBScX = attributes->AddChild("ScreenRGB_ScX", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_render.m_screenRGBScX, 1, -1, -1, 0);
 	screenRGBScX->m_type.m_fMin = 0.0f;
-	screenRGBScX->m_type.m_fMax = 3.4028235e+37f;
+	screenRGBScX->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const screenRGBScY = attributes->AddChild("ScreenRGB_ScY", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_render.m_screenRGBScY, 1, -1, -1, 0);
 	screenRGBScY->m_type.m_fMin = 0.0f;
-	screenRGBScY->m_type.m_fMax = 3.4028235e+37f;
+	screenRGBScY->m_type.m_fMax = SL_F32_MAX;
 	attributes->AddChild("Affector Params", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	attributes->AddChild("Affector_Set_0", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_affectorSets, 1, 0, -1, 0);
 	attributes->AddChild("Affector_Set_1", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_affectorSets, 1, 1, -1, 0);

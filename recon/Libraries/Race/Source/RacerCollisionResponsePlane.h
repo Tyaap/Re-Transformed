@@ -19,7 +19,7 @@ public:
 	virtual void OnPostSolve(SlCollisionResult*, SlBody*, const SlBodyTimeStep&) override; // 0x008A56E0
 	virtual int GetType() const { return 1; } // 0x0052CCC0
 
-	RacerCollisionResponsePlane(Racer*);  // 0x008A54A0
+	RacerCollisionResponsePlane(Racer* racer);  // 0x008A54A0
 
 	RacerCollisionResponseSlideWall m_slideWall; // +0x10
 	RacerCollisionResponseVehicleVehicle m_vehicleVehicle; // +0x1E0

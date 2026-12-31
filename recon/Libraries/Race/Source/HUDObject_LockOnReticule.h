@@ -8,8 +8,8 @@ namespace HUD
 class HUDObject_LockOnReticule : public HUD::HUDObject
 {
 public:
-	void SetPosition(const HUD::Point&);  // 0x00855380
-	void SetNumLockons(unsigned int);  // 0x008553B0
+	void SetPosition(const HUD::Point& position);  // 0x00855380
+	void SetNumLockons(unsigned int count);  // 0x008553B0
 
 	char m_unknown2C[0x4];
 	int m_pipObjectRow; // +0x30

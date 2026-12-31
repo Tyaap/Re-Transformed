@@ -3,7 +3,7 @@
 class SlCameraPerlinNoise
 {
 public:
-	static float GetPerlinNoise(float, float, int);  // 0x004A5000
+	static float GetPerlinNoise(float x, float persistence, int octaves);  // 0x004A5000
 };
 
 // how a camera shakes: the scale of each axis and the noise

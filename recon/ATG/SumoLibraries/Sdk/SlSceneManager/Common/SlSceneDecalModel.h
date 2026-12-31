@@ -15,7 +15,7 @@ public:
 	// the class id (made on first use)
 	static unsigned int ClassId()
 	{
-		static int s_id = SlSceneRtti::CreateId();
+		static int s_id = SlSceneRtti::CreateId();  // 0x00BC4080
 		return s_id;
 	}
 

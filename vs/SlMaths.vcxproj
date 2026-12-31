@@ -43,6 +43,7 @@
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\SlSoftwareHalf.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\eLut.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\SlAABB_MinMax.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\SlAABBCE.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\SlCullSphere.h" />
@@ -60,6 +61,7 @@
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\SlSimdTrig.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\SlSoftwareHalf.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\SlVector4.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\toFloat.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

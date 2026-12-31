@@ -91,7 +91,8 @@ unsigned int NetCollisionManager::GetIndexCount(int owner)
 	return m_nextUIDIndex[owner];
 }
 
-void NetCollisionManager::SendNetMessage_PhantomCollision(NetCollidable::ENetCollidableType kindA, SlCollisionListener* phantomA, NetCollidable::ENetCollidableType kindB, SlCollisionListener* phantomB)
+void NetCollisionManager::SendNetMessage_PhantomCollision(NetCollidable::ENetCollidableType kindA, SlCollisionListener* phantomA,
+	NetCollidable::ENetCollidableType kindB, SlCollisionListener* phantomB)
 {
 	SumoNet::NetMessageManager* const sender = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageManager;
 	RaceNetMessageFactory* const factory = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageFactory;
@@ -289,7 +290,8 @@ NetCollisionManager::NetCollisionManager()
 	Reset();
 }
 
-void NetCollisionManager::AddCollidablePhantom(NetCollidable::ENetCollidableType kind, SlCollisionListener* phantom, int owner, const char*, NetCollidable::NetCollidableUID, unsigned int phantomId)
+void NetCollisionManager::AddCollidablePhantom(NetCollidable::ENetCollidableType kind, SlCollisionListener* phantom, int owner, const char*,
+	NetCollidable::NetCollidableUID, unsigned int phantomId)
 {
 	if (FindCollidablePhantomObject(kind, phantom) != 0)
 	{
@@ -348,30 +350,30 @@ void NetCollisionManager::RemoveCollidablePhantom(NetCollidable::ENetCollidableT
 // phantom hears of the weapon that hit it, or of the continual weapon.
 void NetCollisionManager::OnNetMessage_PhantomCollision(NetMessage_HandleCollision* message)
 {
-	NetCollidable::NetCollidableObject* a = 0;
-	NetCollidable::NetCollidableObject* b = 0;
-	message->GetObjects(a, b);
-	if (a == 0 || b == 0)
+	NetCollidable::NetCollidableObject* first = 0;
+	NetCollidable::NetCollidableObject* second = 0;
+	message->GetObjects(first, second);
+	if (first == 0 || second == 0)
 	{
 		return;
 	}
-	switch (a->m_type)
+	switch (first->m_type)
 	{
 	case NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON:
-		if (b->m_type == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON)
+		if (second->m_type == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON)
 		{
-			WeaponObjectCollision* const weaponCollision = static_cast<WeaponObjectCollision*>(a->m_pListener);
+			WeaponObjectCollision* const weaponCollision = static_cast<WeaponObjectCollision*>(first->m_pListener);
 			WeaponObject* const weapon = weaponCollision != 0 ? weaponCollision->m_pWeapon : 0;
-			WeaponObjectCollision* const otherCollision = static_cast<WeaponObjectCollision*>(b->m_pListener);
+			WeaponObjectCollision* const otherCollision = static_cast<WeaponObjectCollision*>(second->m_pListener);
 			WeaponObject* const other = otherCollision != 0 ? otherCollision->m_pWeapon : 0;
 			if (weapon != 0 && other != 0)
 			{
 				weapon->OnCollisionNetMessage(other);
 			}
 		}
-		else if (b->m_type == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON_CONTINUAL)
+		else if (second->m_type == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON_CONTINUAL)
 		{
-			WeaponObjectCollision* const weaponCollision = static_cast<WeaponObjectCollision*>(a->m_pListener);
+			WeaponObjectCollision* const weaponCollision = static_cast<WeaponObjectCollision*>(first->m_pListener);
 			WeaponObject* const weapon = weaponCollision != 0 ? weaponCollision->m_pWeapon : 0;
 			if (weapon != 0)
 			{
@@ -380,9 +382,9 @@ void NetCollisionManager::OnNetMessage_PhantomCollision(NetMessage_HandleCollisi
 		}
 		break;
 	case NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON_CONTINUAL:
-		if (b->m_type == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON)
+		if (second->m_type == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON)
 		{
-			WeaponObjectCollision* const weaponCollision = static_cast<WeaponObjectCollision*>(b->m_pListener);
+			WeaponObjectCollision* const weaponCollision = static_cast<WeaponObjectCollision*>(second->m_pListener);
 			WeaponObject* const weapon = weaponCollision != 0 ? weaponCollision->m_pWeapon : 0;
 			if (weapon != 0)
 			{
@@ -392,19 +394,19 @@ void NetCollisionManager::OnNetMessage_PhantomCollision(NetMessage_HandleCollisi
 		break;
 	case NetCollidable::NET_COLLIDABLE_PHANTOM_TRIGGER:
 	{
-		const TriggerPhantomCollisionListener* const listener = static_cast<TriggerPhantomCollisionListener*>(a->m_pListener);
+		const TriggerPhantomCollisionListener* const listener = static_cast<TriggerPhantomCollisionListener*>(first->m_pListener);
 		if (listener != 0 && listener->m_pObject != 0)
 		{
-			if (b->m_type == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON)
+			if (second->m_type == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON)
 			{
-				WeaponObjectCollision* const weaponCollision = static_cast<WeaponObjectCollision*>(b->m_pListener);
+				WeaponObjectCollision* const weaponCollision = static_cast<WeaponObjectCollision*>(second->m_pListener);
 				WeaponObject* const weapon = weaponCollision != 0 ? weaponCollision->m_pWeapon : 0;
 				if (weapon != 0)
 				{
 					listener->m_pObject->OnCollisionNetMessage(weapon);
 				}
 			}
-			else if (b->m_type == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON_CONTINUAL)
+			else if (second->m_type == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON_CONTINUAL)
 			{
 				listener->m_pObject->OnCollisionNetMessage(0);
 			}

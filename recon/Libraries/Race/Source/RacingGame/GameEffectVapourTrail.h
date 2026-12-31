@@ -44,10 +44,10 @@ public:
 			m_pairs[i * 2 + 1] = 0.0f;
 		}
 	}
-	void SetPosition(unsigned int, const SlSimdMath::SlVector4&);  // 0x0069E220
-	void GetPosition(SlSimdMath::SlVector4*, unsigned int) const;  // 0x0069E250
-	float* GetFirst(unsigned int);  // 0x0069E290
-	float* GetSecond(unsigned int);  // 0x0069E2B0
+	void SetPosition(unsigned int index, const SlSimdMath::SlVector4& position);  // 0x0069E220
+	void GetPosition(SlSimdMath::SlVector4* position, unsigned int index) const;  // 0x0069E250
+	float* GetFirst(unsigned int index);  // 0x0069E290
+	float* GetSecond(unsigned int index);  // 0x0069E2B0
 
 	SlSimdMath::SlVector4 m_positions[20]; // +0x0
 	float m_pairs[40]; // +0x140
@@ -90,40 +90,40 @@ public:
 	virtual void Init(); // 0x006A08C0
 	virtual void Destroy(); // 0x0069E1D0
 	virtual void Start(); // 0x0069E1F0
-	virtual void Start(float); // 0x0069FE80
+	virtual void Start(float time); // 0x0069FE80
 	virtual void Stop(); // 0x0069FF10
 	virtual void Render(); // 0x0075B850
 	virtual void Respot(); // 0x0069F7E0
-	virtual void Attach(SeInstanceTransformNode*, SeInstanceTransformNode*, SlSimdMath::SlVector4*); // 0x0069E400
-	virtual void Attach(SeInstanceTransformNode*, const SlSimdMath::SlVector4&); // 0x0069E130
+	virtual void Attach(SeInstanceTransformNode* node, SeInstanceTransformNode* second, SlSimdMath::SlVector4*); // 0x0069E400
+	virtual void Attach(SeInstanceTransformNode* node, const SlSimdMath::SlVector4& offset); // 0x0069E130
 
-	void OnUpdatedWorldMatrixTask(SlRenderContext&, void*);  // 0x0069E3C0
-	void SetRenderBuffer(SlRenderContext&, void*);  // 0x0069E210
+	void OnUpdatedWorldMatrixTask(SlRenderContext&, void* data);  // 0x0069E3C0
+	void SetRenderBuffer(SlRenderContext&, void* data);  // 0x0069E210
 	static SE_RTTI m_SE_RTTI;  // 0x00EB4430
 	static unsigned int DefaultTextureHash;  // 0x00BC8EDC
 
 	void IncNodes();  // 0x0069E160
-	float GetTextureUAt(float);  // 0x0069E1A0
-	void RotatePosition(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x0069E440
-	bool GetLocatorPos(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0069E820
-	void Decay(float);  // 0x0069E8D0
+	float GetTextureUAt(float distance);  // 0x0069E1A0
+	void RotatePosition(SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& direction);  // 0x0069E440
+	bool GetLocatorPos(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& back);  // 0x0069E820
+	void Decay(float dt);  // 0x0069E8D0
 	void CollectNodes();  // 0x0069EAE0
-	void InsertVerts(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float, float, float);  // 0x0069EE90
-	bool SubdivideSegmentNearPlane(int, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0069F080
-	bool SubdivideSegmentStart(int, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0069F3F0
+	void InsertVerts(SlSimdMath::SlVector4& a, SlSimdMath::SlVector4& b, SlSimdMath::SlVector4& side, float u, float v, float alpha);  // 0x0069EE90
+	bool SubdivideSegmentNearPlane(int index, SlSimdMath::SlVector4& origin, SlSimdMath::SlVector4& facing);  // 0x0069F080
+	bool SubdivideSegmentStart(int index, SlSimdMath::SlVector4& origin, SlSimdMath::SlVector4&);  // 0x0069F3F0
 	unsigned int SubdivideSegmentStartTail();  // 0x0069F64C
-	void AddVertPair(int, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0069F690
-	void SetMaterial(const char*);  // 0x0069F8B0
-	void SetTexture(const char*);  // 0x0069F8E0
-	void SetParams(const VapourTrailParams&);  // 0x0069F910
+	void AddVertPair(int index, SlSimdMath::SlVector4& origin, SlSimdMath::SlVector4& facing);  // 0x0069F690
+	void SetMaterial(const char* name);  // 0x0069F8B0
+	void SetTexture(const char* name);  // 0x0069F8E0
+	void SetParams(const VapourTrailParams& trail);  // 0x0069F910
 	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x0069FA70
 	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x0069FB40
-	void GenerateVerts(SlRenderContext&);  // 0x0069FBF0
+	void GenerateVerts(SlRenderContext& context);  // 0x0069FBF0
 	SeInstanceNodeVapourTrail();  // 0x0069FF60
 	void OnScheduledForDeletionTask(SlRenderContext&, void*);  // 0x006A0380
 	void FindTex();  // 0x006A07D0
-	void CreateLocalMaterial(SlRenderContext&);  // 0x006A0C60
-	void RenderTask(SlRenderContext&);  // 0x006A10D0
+	void CreateLocalMaterial(SlRenderContext& context);  // 0x006A0C60
+	void RenderTask(SlRenderContext& context);  // 0x006A10D0
 
 	SlSimdMath::SlVector4 m_offset; // +0x160
 	char m_unknown170[0x10];

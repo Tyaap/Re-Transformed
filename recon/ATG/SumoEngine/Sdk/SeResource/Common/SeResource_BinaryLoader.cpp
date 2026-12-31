@@ -253,12 +253,14 @@ void SeResourceManager::ResourceHandler(SePtr<SeResourceHandle> job)
 		{
 			SlDebugPrintf(SlDebugLevel_Info, "SeResourceManager::ResourceHandler: Waiting for Render Thread to register data for Binary File: %s.", job->m_fileName.AsChar());
 			job->WaitForRegistered();
-			SlDebugPrintf(SlDebugLevel_Info, "SeResourceManager::ResourceHandler: Waiting for Render Thread to register data for Binary File: %s <done>.", job->m_fileName.AsChar());
+			SlDebugPrintf(SlDebugLevel_Info, "SeResourceManager::ResourceHandler: Waiting for Render Thread to register data for Binary File: %s <done>.",
+				job->m_fileName.AsChar());
 			if (file->m_pJob->m_result == 1)
 			{
 				SlDebugPrintfNoLevel("****************************************************************************************************************************************************************\n");
 				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeResource_BinaryLoader.cpp", 309);
-				SlDebugPrintf(SlDebugLevel_Error, "SeResourceManager::ResourceHandler File:%s has one or more chunks with a version number not as :%d as expected. Please reconvert this file with the latest tools.", job->m_fileName.AsChar(), Sl_File_Version);
+				SlDebugPrintf(SlDebugLevel_Error,
+					"SeResourceManager::ResourceHandler File:%s has one or more chunks with a version number not as :%d as expected. Please reconvert this file with the latest tools.", job->m_fileName.AsChar(), Sl_File_Version);
 				SlDebugPrintfNoLevel("****************************************************************************************************************************************************************\n");
 				SeMessageBase* const message = static_cast<SeMessageBase*>(SeMessageManager::ms_pSE_RTTI_SINGLETON->AllocMessage(0, 0));
 				if (message != 0)

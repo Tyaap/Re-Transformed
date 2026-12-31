@@ -32,5 +32,6 @@ namespace WeaponHelpers
 	void CreateParticleSystem(GameEffectParticleSystem*&, GenHashTable_GameEffectHashes, SePtr<SeInstanceNode>, float);  // 0x007F3AD0
 	void CreateGenericEffect_Launch(GenericWeaponEffect&, const WeaponObject&, const SlSimdMath::SlVector4&);  // 0x007F3C00
 	void CreateGenericEffect_Impact(SePtr<SeInstanceNode>, GenericWeaponEffect&, const WeaponObject&, const SlSimdMath::SlVector4&);  // 0x007F3CC0
-	void CreateGenericEffect_ExplosionStatus(GenericWeaponEffect&, WeaponFx::FxDefinitionType, const Racer&, WeaponType, const SlSimdMath::SlVector4&, SePtr<SeInstanceNode>);  // 0x007F3D70
+	void CreateGenericEffect_ExplosionStatus(GenericWeaponEffect&, WeaponFx::FxDefinitionType, const Racer&, WeaponType, const SlSimdMath::SlVector4&,
+		SePtr<SeInstanceNode>);  // 0x007F3D70
 }

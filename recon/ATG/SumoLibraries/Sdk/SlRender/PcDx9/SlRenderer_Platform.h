@@ -9,11 +9,11 @@ class SlViewport;
 class SlRenderer_Platform
 {
 public:
-	static void PreShutdown(SlRenderContext&, void*);  // 0x00448450
-	static void SetRenderTarget(SlRenderContext&, const SlRenderTarget&, const SlViewport*);  // 0x00448490
-	static void ClearRenderTarget(SlRenderContext&, const SlRenderTargetClear&);  // 0x004487F0
-	static void SetViewport(SlRenderContext&, const SlViewport&);  // 0x004488D0
-	static void SetConstantBuffer(SlRenderContext&, unsigned int, SlConstantBuffer*);  // 0x004489D0
+	static void PreShutdown(SlRenderContext& context, void*);  // 0x00448450
+	static void SetRenderTarget(SlRenderContext& context, const SlRenderTarget& target, const SlViewport* viewport);  // 0x00448490
+	static void ClearRenderTarget(SlRenderContext& context, const SlRenderTargetClear& clear);  // 0x004487F0
+	static void SetViewport(SlRenderContext& context, const SlViewport& viewport);  // 0x004488D0
+	static void SetConstantBuffer(SlRenderContext& context, unsigned int slot, SlConstantBuffer* buffer);  // 0x004489D0
 
 	static unsigned int ms_iRenderTargetSize[2];  // 0x00E9A908
 };

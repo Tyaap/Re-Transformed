@@ -7,7 +7,7 @@
 class SlMaterialBinding : public SlResourceHeader
 {
 public:
-	void Create(SlRenderContext&, const SlResPtr<SlShader>&, SlResPtr<SlVertexDeclaration>);  // 0x004471B0
+	void Create(SlRenderContext&, const SlResPtr<SlShader>& shader, SlResPtr<SlVertexDeclaration> declaration);  // 0x004471B0
 	~SlMaterialBinding();  // 0x00425AA0
 
 	SlResPtr<SlShader> m_shader; // +0xC

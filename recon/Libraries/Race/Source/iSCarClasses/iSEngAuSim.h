@@ -6,19 +6,19 @@ class iSEngAuSim
 public:
 	typedef iSEngAuSimConfig Config;
 	void UpdateEngine(unsigned int);  // 0x008CF8B0
-	unsigned int computeGear(float) const;  // 0x008CF9A0
+	unsigned int computeGear(float position) const;  // 0x008CF9A0
 	void computeRpmRanges();  // 0x008CFA10
-	void TriggerEvent(int, float, float, float, float);  // 0x008CFDE0
+	void TriggerEvent(int event, float value1, float value2, float value3, float value4);  // 0x008CFDE0
 	float getRpm();  // 0x008CFE40
-	iSEngAuSim(const iSEngAuSimConfig*);  // 0x008CFE60
-	void UpdateExhaust(unsigned int);  // 0x008CFF20
-	void UpdateGearbox(unsigned int);  // 0x008D01F0
+	iSEngAuSim(const iSEngAuSimConfig* config);  // 0x008CFE60
+	void UpdateExhaust(unsigned int dtMs);  // 0x008CFF20
+	void UpdateGearbox(unsigned int dtMs);  // 0x008D01F0
 	static void UpdateGearChange_Case3();  // 0x008D071F
-	void UpdateTurboCharger(unsigned int);  // 0x008D0990
-	float computeAcceleration(float, float, float, float) const;  // 0x008D0BB0
-	float EvaluateCurve(float) const;  // 0x008D0C20
-	float computeBaseRpm(float) const;  // 0x008D0D40
-	void Update(unsigned int, float, float, float);  // 0x008D0DC0
+	void UpdateTurboCharger(unsigned int dtMs);  // 0x008D0990
+	float computeAcceleration(float position, float speed, float drive, float) const;  // 0x008D0BB0
+	float EvaluateCurve(float position) const;  // 0x008D0C20
+	float computeBaseRpm(float position) const;  // 0x008D0D40
+	void Update(unsigned int dtMs, float speed, float drive, float unused);  // 0x008D0DC0
 
 	const iSEngAuSimConfig* m_pConfig; // +0x0
 	float m_fEnginePos; // +0x4

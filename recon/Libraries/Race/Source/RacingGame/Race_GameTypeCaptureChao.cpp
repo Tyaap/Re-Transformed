@@ -137,7 +137,7 @@ namespace
 	__declspec(align(16)) const float kNoOffset[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 	const float kChaoSpinRate = 3.0f;
-	const float kCarrierCantFireTime = 3.4028235e+37f;
+	const float kCarrierCantFireTime = SL_F32_MAX;
 	// marker icon hashes
 	const unsigned int kIcon_Deposit = HASH_HUD_Weapon_UFO_Large_tga;
 	const unsigned int kIcon_Chao = HASH_HUD_Map_Chao_Large_tga;
@@ -493,7 +493,8 @@ void Race_GameTypeCaptureChao::ProcessVehicleTovehicleCollision(Racer* first, Ra
 
 // a ray (offset + from, along dir) against the world, ignoring the racer's own body; on a hit the
 // point of the first result (the binary always copies result 0's point, whichever result hit)
-int Race_GameTypeCaptureChao::InternalRayCast(Racer* racer, SlSimdMath::SlVector4* hit, const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& dir, unsigned int flags, const SlSimdMath::SlVector4& offset)
+int Race_GameTypeCaptureChao::InternalRayCast(Racer* racer, SlSimdMath::SlVector4* hit, const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& dir,
+	unsigned int flags, const SlSimdMath::SlVector4& offset)
 {
 	SlSimdMath::SlVector4 start;
 	(SlSimdMath::SlVec(offset) + SlSimdMath::SlVec(from)).Store(start);

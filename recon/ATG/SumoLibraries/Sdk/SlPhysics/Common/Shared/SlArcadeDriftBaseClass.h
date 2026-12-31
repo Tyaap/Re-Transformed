@@ -18,7 +18,7 @@ public:
 	virtual ~SlArcadeDriftBase();  // 0x004A5810 (+ the unwind copy 0x004A6080)
 	virtual void Reset();  // 0x004A5200
 
-	static float GetPowerToKeepDefaultTheSame(float, float, float, float);  // 0x004A5820
+	static float GetPowerToKeepDefaultTheSame(float start, float target, float time, float end);  // 0x004A5820
 
 	// the two rates back to their start
 	void InternalReset()

@@ -90,22 +90,22 @@ public:
 		}
 		return 0;
 	}
-	static void PreUpdate(float);  // 0x006A7480
-	static void PostUpdate(float);  // 0x006A74B0
+	static void PreUpdate(float deltaTime);  // 0x006A7480
+	static void PostUpdate(float dt);  // 0x006A74B0
 	static void Render();  // 0x006A7510
 	static void ApplyEventCameraShake();  // 0x006A7580
 	static int GetCurrentStateID();  // 0x006A75D0
-	static void SetFullScreen(bool);  // 0x006A75F0
+	static void SetFullScreen(bool useGameCamera);  // 0x006A75F0
 	static int IsFullScreen();  // 0x006A7620
 	static void EmOnMessage(SeMessageBase*);  // 0x0075B850
 	static void SetGameViewports();  // 0x006A7640
-	static int StartGame(GameConfig*);  // 0x006A7660
+	static int StartGame(GameConfig* config);  // 0x006A7660
 	static int IsGameStopped();  // 0x006A76B0
 	static void ResetGameCameras();  // 0x006A7790
-	static void CreateRacer(int);  // 0x006A77F0
+	static void CreateRacer(int index);  // 0x006A77F0
 	static void CreateTrack();  // 0x006A78A0
-	static void SetAllRacersAlternateState(unsigned int);  // 0x006A78F0
-	static Racer* GetCarWithPhysicsBody(const SlBody*);  // 0x006A7950
+	static void SetAllRacersAlternateState(unsigned int alternate);  // 0x006A78F0
+	static Racer* GetCarWithPhysicsBody(const SlBody* body);  // 0x006A7950
 	static void RestartRace();  // 0x006A79B0
 	static void StartRollingStart();  // 0x006A79C0
 	static void Reset();  // 0x006A7A00
@@ -116,39 +116,39 @@ public:
 	static void UpdateTimers();  // 0x006A7C80
 	static void UpdatePostRaceTimer();  // 0x006A7D00
 	static void UpdateCurrentPositions();  // 0x006A7D20
-	static int GetCurrentPosition(int);  // 0x006A7D80
-	static float GetDistanceBetweenPositions(int, int);  // 0x006A7DB0
-	static bool GetIsFinished(int);  // 0x006A7DE0
-	static int GetFinishReason(int);  // 0x006A7E10
-	static int GetFinalPositionForRacer(int);  // 0x006A7E40
+	static int GetCurrentPosition(int racerIndex);  // 0x006A7D80
+	static float GetDistanceBetweenPositions(int first, int second);  // 0x006A7DB0
+	static bool GetIsFinished(int racer);  // 0x006A7DE0
+	static int GetFinishReason(int racerIndex);  // 0x006A7E10
+	static int GetFinalPositionForRacer(int racerIndex);  // 0x006A7E40
 	static int GetNumHumanFinishers();  // 0x006A7E70
 	static unsigned int GetNumHumanRacers();  // 0x006A7EE0
 	static int GetBestHumanRacer();  // 0x006A7F30
 	static int GetBestAIRacer();  // 0x006A7FA0
-	static int GetPositionAI(int, int);  // 0x006A8010
-	static RacePosition* GetRacerInFront(int, unsigned int, unsigned int);  // 0x006A80A0
-	static RacePosition* GetRacerBehind(int, unsigned int, unsigned int);  // 0x006A8110
-	static float EstimateTime(int, float, float);  // 0x006A8190
+	static int GetPositionAI(int index, int id);  // 0x006A8010
+	static RacePosition* GetRacerInFront(int place, unsigned int humans, unsigned int ai);  // 0x006A80A0
+	static RacePosition* GetRacerBehind(int place, unsigned int humans, unsigned int ai);  // 0x006A8110
+	static float EstimateTime(int racerIndex, float leaderTime, float leaderDistance);  // 0x006A8190
 	static void SortFinalPositions();  // 0x006A8370
 	static void OnNetMessage_FillWater();  // 0x006A8470
-	static void SendNetMessage_RacerFinished(Racer*, eFinishReason);  // 0x006A8480
-	static void OnNetMessage_RacerFinished(NetMessage_RacerFinished*);  // 0x006A8500
-	static void SendNetMessage_RaceComplete(eGameResult, unsigned int);  // 0x006A8630
-	static void RaceEventInterface(int, int, int, void*);  // 0x006A8690
-	static int IsLeadingHuman(Racer*);  // 0x006A86E0
-	static int IsLeadingAI(Racer*);  // 0x006A8750
-	static Racer* GetRacerOfControlType(EControlTypes);  // 0x006A87C0
-	static Racer* GetCarForViewport(int);  // 0x006A8800
+	static void SendNetMessage_RacerFinished(Racer* racer, eFinishReason reason);  // 0x006A8480
+	static void OnNetMessage_RacerFinished(NetMessage_RacerFinished* message);  // 0x006A8500
+	static void SendNetMessage_RaceComplete(eGameResult result, unsigned int all);  // 0x006A8630
+	static void RaceEventInterface(int racerIndex, int event, int param, void* data);  // 0x006A8690
+	static int IsLeadingHuman(Racer* racer);  // 0x006A86E0
+	static int IsLeadingAI(Racer* racer);  // 0x006A8750
+	static Racer* GetRacerOfControlType(EControlTypes type);  // 0x006A87C0
+	static Racer* GetCarForViewport(int viewport);  // 0x006A8800
 	static void ExposeVariables();  // 0x006A8890
 	static void OnCreate();  // 0x006A8BE0
 	static void OnDelete();  // 0x006A8D80
 	static void CreateGameViewports();  // 0x006A8DF0
-	static void InitCar1(Racer*, bool);  // 0x006A9070
-	static void InitDriver(Racer*, Driver*, bool);  // 0x006A9110
-	static void InitGridPosition(Racer*, int, int, int, unsigned int);  // 0x006A9180
-	static void SetInitialRaceState(int, int, float);  // 0x006A9480
-	static void AddFinisher(int, eFinishReason);  // 0x006A94F0
-	static float GetDistanceBetweenRacers(int, int);  // 0x006A9570
+	static void InitCar1(Racer* racer, bool replay);  // 0x006A9070
+	static void InitDriver(Racer* racer, Driver* driver, bool replay);  // 0x006A9110
+	static void InitGridPosition(Racer* racer, int slot, int maxStarts, int columns, unsigned int variant);  // 0x006A9180
+	static void SetInitialRaceState(int numRacers, int numLaps, float timeLimit);  // 0x006A9480
+	static void AddFinisher(int racerIndex, eFinishReason reason);  // 0x006A94F0
+	static float GetDistanceBetweenRacers(int first, int second);  // 0x006A9570
 	static int GetNumLocalHumanFinishers();  // 0x006A95D0
 	static unsigned int GetNumLocalHumanRacers();  // 0x006A9640
 	static char StartPostRaceTimer();  // 0x006A96A0
@@ -156,32 +156,32 @@ public:
 	static void ForceRacersToFinish();  // 0x006A9820
 	static void ForceRaceComplete();  // 0x006A9920
 	static void UpdateRaceCompleteStatus();  // 0x006A9930
-	static bool StartScenicCameras(const char*, eCameraGroupType, int);  // 0x006A99F0
-	static void OnNetMessage_RaceComplete(NetMessage_RaceComplete*);  // 0x006A9AA0
-	static int IsLeadingLocal(Racer*);  // 0x006A9AF0
-	static void ApplyFruitMachineEffect(Racer*, int, int);  // 0x006A9B60
-	static void ProcessLapFMGifts(Racer*, int, int);  // 0x006A9E10
-	static void InitStartingGrid(unsigned int);  // 0x006A9F20
-	static void InitCar2(::User*, Racer*, Driver*, bool);  // 0x006AA270
+	static bool StartScenicCameras(const char* name, eCameraGroupType type, int index);  // 0x006A99F0
+	static void OnNetMessage_RaceComplete(NetMessage_RaceComplete* message);  // 0x006A9AA0
+	static int IsLeadingLocal(Racer* racer);  // 0x006A9AF0
+	static void ApplyFruitMachineEffect(Racer* racer, int item, int challenge);  // 0x006A9B60
+	static void ProcessLapFMGifts(Racer* racer, int award, int lap);  // 0x006A9E10
+	static void InitStartingGrid(unsigned int variant);  // 0x006A9F20
+	static void InitCar2(::User* user, Racer* racer, Driver* driver, bool replay);  // 0x006AA270
 	static void StopRace();  // 0x006AA340
 	static int CoopInventory();  // 0x006AA6C0
 	static void UpdateManualCamera();  // 0x006AA700
-	static void ChangeNumberOfRacers(int);  // 0x006AAA90
-	static void Update(float);  // 0x006AAE40
+	static void ChangeNumberOfRacers(int count);  // 0x006AAA90
+	static void Update(float dt);  // 0x006AAE40
 	static void DestroyOverlayEffectWindow();  // 0x006AB200
 	static void StartRace();  // 0x006AB2E0
-	static void StopScenicCameras(bool);  // 0x006AB760
+	static void StopScenicCameras(bool stopAnimations);  // 0x006AB760
 	static void UpdateScenicCameras();  // 0x006ABAE0
 	static void SynchronisedUpdate();  // 0x006ABDA0
 	static void DestroyGameWorld();  // 0x006ABDE0
-	static int PlayAnimationStream(SePtr<SeInstanceAnimationStreamNode>, bool, bool);  // 0x006ABEC0
+	static int PlayAnimationStream(SePtr<SeInstanceAnimationStreamNode> stream, bool, bool keepVisible);  // 0x006ABEC0
 	static void Disable3DRendering();  // 0x006AC2F0
 	static void Enable3DRendering();  // 0x006AC380
 	static void StopGame();  // 0x006AC770
 	static void PreLoadCreateGameWorld();  // 0x006AC890
-	static void ResetEverything(bool);  // 0x006AD530
-	static int SetupGameWorld_Internal(bool);  // 0x006ADC50
-	static int SetupGameWorld(bool);  // 0x006AE240
+	static void ResetEverything(bool restart);  // 0x006AD530
+	static int SetupGameWorld_Internal(bool immediately);  // 0x006ADC50
+	static int SetupGameWorld(bool immediately);  // 0x006AE240
 
 	char m_unknown0[0xB2C]; // up to the class size 0xB2C
 };

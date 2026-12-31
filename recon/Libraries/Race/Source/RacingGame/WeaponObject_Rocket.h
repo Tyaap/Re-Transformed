@@ -27,74 +27,74 @@ class WeaponObject_Rocket
 {
 public:
 	virtual ~WeaponObject_Rocket(); // 0x007E0D30
-	virtual void AddEffects(SeInstanceEntityNode*, SeInstanceEntityNode*, SeInstanceEntityNode*, const WeaponLaunchProperties&); // 0x007E0FB0
-	virtual void CreateEffects(const WeaponLaunchProperties&); // 0x007DBF10
-	virtual void UpdateEffects(const SlSimdMath::SlMatrix4&); // 0x007DB160
+	virtual void AddEffects(SeInstanceEntityNode* a, SeInstanceEntityNode* b, SeInstanceEntityNode* c, const WeaponLaunchProperties& properties); // 0x007E0FB0
+	virtual void CreateEffects(const WeaponLaunchProperties& properties); // 0x007DBF10
+	virtual void UpdateEffects(const SlSimdMath::SlMatrix4& transform); // 0x007DB160
 	virtual void EndEffects(); // 0x007DBCF0
 
-	int GetTargetRespotLocation(Racer*, NavRacingLineLocation&);  // 0x007DB0E0
+	int GetTargetRespotLocation(Racer* racer, NavRacingLineLocation& location);  // 0x007DB0E0
 	void UpdateBarrelRollStatus();  // 0x007DB200
-	void UpdateMatchSpeed(SlSimdMath::SlSimdFloat&, float);  // 0x007DB240
+	void UpdateMatchSpeed(SlSimdMath::SlSimdFloat& speed, float scale);  // 0x007DB240
 	void NotifyTargetPlayer();  // 0x007DB310
-	SlSimdMath::SlVector4 Distance(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int);  // 0x007DB340
-	void CheckTurnToTargetThreshold(float);  // 0x007DB390
-	int GetSplineBasis(SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*);  // 0x007DB640
-	int GetTargetSplineBasis(SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*);  // 0x007DB760
-	void UpdateDirectionToTarget(const SlSimdMath::SlVector4&, float);  // 0x007DB870
-	float GetTrackDistInMeters(NavRacingLineTracker*);  // 0x007DBA10
-	int AllowLockOn(Racer*);  // 0x007DBBA0
-	int BlockedForLockOn(Racer*, unsigned int&);  // 0x007DBBD0
-	void SetWeaponObject(WeaponObject*);  // 0x007DBCD0
+	SlSimdMath::SlVector4 Distance(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, unsigned int withHeight);  // 0x007DB340
+	void CheckTurnToTargetThreshold(float dt);  // 0x007DB390
+	int GetSplineBasis(SlSimdMath::SlVector4* point, SlSimdMath::SlVector4* direction, SlSimdMath::SlVector4* up, SlSimdMath::SlVector4* crossSection);  // 0x007DB640
+	int GetTargetSplineBasis(SlSimdMath::SlVector4* position, SlSimdMath::SlVector4* direction, SlSimdMath::SlVector4* up, SlSimdMath::SlVector4* cross);  // 0x007DB760
+	void UpdateDirectionToTarget(const SlSimdMath::SlVector4& target, float dt);  // 0x007DB870
+	float GetTrackDistInMeters(NavRacingLineTracker* other);  // 0x007DBA10
+	int AllowLockOn(Racer* racer);  // 0x007DBBA0
+	int BlockedForLockOn(Racer* racer, unsigned int& lockStrength);  // 0x007DBBD0
+	void SetWeaponObject(WeaponObject* weapon);  // 0x007DBCD0
 	int CanBeCancelled() const;  // 0x007DBD70
 	void Detonate1stPlace();  // 0x007DBD80
 	void ClearNotifyTargetPlayer();  // 0x007DBE40
-	void AddEffects_Rocket_Muzzle(const WeaponLaunchProperties&);  // 0x007DBE70
+	void AddEffects_Rocket_Muzzle(const WeaponLaunchProperties& properties);  // 0x007DBE70
 	float GetDistanceToTarget() const;  // 0x007DBFE0
-	void OnRacerEvade(Racer*, unsigned int, unsigned int);  // 0x007DC030
+	void OnRacerEvade(Racer* racer, unsigned int destroyed, unsigned int award);  // 0x007DC030
 	int GetDriverStatusAnim();  // 0x007DC0D0
 	float GetDriverStatusDuration();  // 0x007DC0E0
 	int GetIsInBlockingDistance() const;  // 0x007DC0F0
-	void AddIgnoreRacer(Racer*);  // 0x007DC170
-	void RemoveIgnoreRacer(Racer*);  // 0x007DC1B0
-	int ShouldIgnoreRacer(Racer*);  // 0x007DC1E0
+	void AddIgnoreRacer(Racer* racer);  // 0x007DC170
+	void RemoveIgnoreRacer(Racer* racer);  // 0x007DC1B0
+	int ShouldIgnoreRacer(Racer* racer);  // 0x007DC1E0
 	int GetIsRearFiring() const;  // 0x007DC210
 	void InitVelocityDirection();  // 0x007DC270
-	void InitIgnoreTargets(WeaponLaunchProperties*);  // 0x007DC530
+	void InitIgnoreTargets(WeaponLaunchProperties* properties);  // 0x007DC530
 	void RespotWeapon();  // 0x007DC5D0
 	float CalculateSteeringYaw();  // 0x007DC720
-	void UpdateChaseMode(float);  // 0x007DC820
-	void UpdateNavTracker(float);  // 0x007DC8E0
-	void GetTrackUp(SlSimdMath::SlVector4*);  // 0x007DC9E0
-	int HitWater(SlSimdMath::SlSimdFloat&, SlSimdMath::SlMatrix4&);  // 0x007DCA50
-	int HitGround(SlSimdMath::SlVector4&, SlSimdMath::SlMatrix4&);  // 0x007DCC50
-	void MoveDirectlyToTarget(float);  // 0x007DCF40
-	void MoveDirectlyToOffset(float);  // 0x007DCF80
-	void UpdateChasePosition(float);  // 0x007DCFA0
-	void GetNearestSplineBasis(SlSimdMath::SlVector4*, SlSimdMath::SlVector4*);  // 0x007DD260
-	float CalcDistanceToTarget(Racer*);  // 0x007DD310
-	void Detonate(Racer*);  // 0x007DD3D0
+	void UpdateChaseMode(float dt);  // 0x007DC820
+	void UpdateNavTracker(float dt);  // 0x007DC8E0
+	void GetTrackUp(SlSimdMath::SlVector4* up);  // 0x007DC9E0
+	int HitWater(SlSimdMath::SlSimdFloat& height, SlSimdMath::SlMatrix4& m);  // 0x007DCA50
+	int HitGround(SlSimdMath::SlVector4& point, SlSimdMath::SlMatrix4& m);  // 0x007DCC50
+	void MoveDirectlyToTarget(float dt);  // 0x007DCF40
+	void MoveDirectlyToOffset(float dt);  // 0x007DCF80
+	void UpdateChasePosition(float dt);  // 0x007DCFA0
+	void GetNearestSplineBasis(SlSimdMath::SlVector4* side, SlSimdMath::SlVector4* up);  // 0x007DD260
+	float CalcDistanceToTarget(Racer* racer);  // 0x007DD310
+	void Detonate(Racer* victim);  // 0x007DD3D0
 	void StartVapourTrails();  // 0x007DD460
-	int AllowCollision(Racer*);  // 0x007DD4B0
-	void ChangeLaunchGroupTargetting(Racer*, unsigned int);  // 0x007DD5D0
-	void ProcessTransform(TriggerPhantomCollisionListener*);  // 0x007DD670
-	int HandleCollisionWithSurface(const SlCollisionPoint&, const SlCollisionObject&);  // 0x007DD780
-	void Init_Rocket(WeaponLaunchProperties*, SlSimdMath::SlVector4*);  // 0x007DD7B0
-	void UpdateRespot(float);  // 0x007DE180
-	void MoveAboveGround(float);  // 0x007DE320
-	void UpdateSteeringYaw(float);  // 0x007DE5E0
+	int AllowCollision(Racer* racer);  // 0x007DD4B0
+	void ChangeLaunchGroupTargetting(Racer* racer, unsigned int release);  // 0x007DD5D0
+	void ProcessTransform(TriggerPhantomCollisionListener* listener);  // 0x007DD670
+	int HandleCollisionWithSurface(const SlCollisionPoint& point, const SlCollisionObject&);  // 0x007DD780
+	void Init_Rocket(WeaponLaunchProperties* props, SlSimdMath::SlVector4* direction);  // 0x007DD7B0
+	void UpdateRespot(float dt);  // 0x007DE180
+	void MoveAboveGround(float dt);  // 0x007DE320
+	void UpdateSteeringYaw(float dt);  // 0x007DE5E0
 	Racer* GetHomingTargetCar();  // 0x007DE6F0
 	void Destroy();  // 0x007DE840
 	void UpdateTransform();  // 0x007DE950
-	void OnChangeTarget(Racer*);  // 0x007DEC90
-	void HitTriggerPhantom(TriggerPhantomCollisionListener*);  // 0x007DECE0
-	void UpdateCollision(float);  // 0x007DEDC0
+	void OnChangeTarget(Racer* target);  // 0x007DEC90
+	void HitTriggerPhantom(TriggerPhantomCollisionListener* listener);  // 0x007DECE0
+	void UpdateCollision(float dt);  // 0x007DEDC0
 	void UpdateTargets();  // 0x007DF0E0
-	void ApplyAcceleration(float);  // 0x007DF2A0
-	void ApplyDirectionChanges(float);  // 0x007DFE60
-	void SetupVapourTrail(SeInstanceEntityNode*, const char*, const char*, SePtr<SeInstanceNodeVapourTrail>&, int);  // 0x007E03F0
-	void CreateVapourTrails(SeInstanceEntityNode*, SeInstanceEntityNode*, SeInstanceEntityNode*, WeaponType);  // 0x007E05D0
+	void ApplyAcceleration(float dt);  // 0x007DF2A0
+	void ApplyDirectionChanges(float dt);  // 0x007DFE60
+	void SetupVapourTrail(SeInstanceEntityNode* entity, const char* material, const char* texture, SePtr<SeInstanceNodeVapourTrail>& trail, int);  // 0x007E03F0
+	void CreateVapourTrails(SeInstanceEntityNode* a, SeInstanceEntityNode* b, SeInstanceEntityNode* c, WeaponType type);  // 0x007E05D0
 	WeaponObject_Rocket();  // 0x007E0660
-	void Update(float);  // 0x007E0DF0
+	void Update(float dt);  // 0x007E0DF0
 
 	SlSimdMath::SlVector4 m_direction; // +0x10
 	SlSimdMath::SlVector4 m_up; // +0x20

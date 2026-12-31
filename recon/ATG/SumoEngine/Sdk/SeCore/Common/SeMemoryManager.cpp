@@ -1,6 +1,7 @@
 // Stores the CPU heap pointer in a global. The parameter's real type is a pointer to a templated
 // heap (SlHeap_ListSmbCombined<...>).
 #include "SeMemoryManager.h"
+#include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlMemory/Common/SlHeapListSmbCombined.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeRTTI.h"
@@ -17,8 +18,6 @@ SeManagerBase* SeMemoryManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A368
 int SeMemoryManager::ms_bCreated;  // 0x00BC3E40
 
 SlCpuHeap* SeMemoryManager::ms_ptCpuMemory;  // 0x00BC3E3C
-LONG g_SeMemoryManager_ls_bCreated;  // 0x00BC3E4C (CreateMemoryManager's once-only flag)
-unsigned int g_SeMemoryManager_ls_bCreated_Guard;  // 0x00BC3E50 (its static local guard)
 
 void SeMemoryManager::SetCpuMemoryPtr(SlCpuHeap* heap)
 {
@@ -119,12 +118,8 @@ bool SeMemoryManager::ValidateHeaps()
 // once only: the memory is made, then the engine's allocation hooks are installed
 void SeMemoryManager::CreateMemoryManager()
 {
-	if ((g_SeMemoryManager_ls_bCreated_Guard & 1) == 0)
-	{
-		g_SeMemoryManager_ls_bCreated_Guard |= 1;
-		InterlockedExchange(&g_SeMemoryManager_ls_bCreated, 0);
-	}
-	if (InterlockedExchange(&g_SeMemoryManager_ls_bCreated, 1) != 0)
+	static SlInterlockedS32 ls_bCreated;  // 0x00BC3E4C
+	if (ls_bCreated.Set(1) != 0)
 	{
 		return;
 	}

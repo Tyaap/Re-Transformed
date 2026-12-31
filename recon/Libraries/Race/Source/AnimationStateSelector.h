@@ -19,12 +19,12 @@ public:
 	virtual bool UpdateAnimWeights(float) override; // 0x0089E0A0
 	virtual bool SelectNewAnimByPriority() override; // 0x0089DEF0
 	virtual int SelectAnimToPlay(); // 0x0045FC10
-	virtual int GetStreamIndex(int); // 0x0089DF40
+	virtual int GetStreamIndex(int nameHash); // 0x0089DF40
 	virtual unsigned int GetRandomStreamIndex(); // 0x0089E100
 	virtual int GetProbabilityStreamIndex(); // 0x0089E160
 
-	AnimationStateSelector(GenHashTable_AnimationHashes, char*, int);  // 0x0089DE70
-	void SetAnimTable(GenHashTable_AnimationHashes*, int);  // 0x0089DEB0
+	AnimationStateSelector(GenHashTable_AnimationHashes stateHash, char* name, int selectMode);  // 0x0089DE70
+	void SetAnimTable(GenHashTable_AnimationHashes* table, int count);  // 0x0089DEB0
 
 	int m_selectMode; // +0x54
 	int m_lastRandomIndex; // +0x58
@@ -39,5 +39,5 @@ class AnimationStateFidget : public AnimationStateSelector
 public:
 	virtual unsigned int GetRandomStreamIndex() override; // 0x0089E250
 
-	AnimationStateFidget(GenHashTable_AnimationHashes, char*);
+	AnimationStateFidget(GenHashTable_AnimationHashes hash, char* name);
 };

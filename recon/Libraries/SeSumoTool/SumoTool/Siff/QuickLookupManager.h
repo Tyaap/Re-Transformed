@@ -11,7 +11,7 @@ public:
 	void RegisterQuickLookupLibrary(Siff::QuickLookup::Header* header);
 	void UnregisterQuickLookupLibrary(Siff::QuickLookup::Header* header);
 	~QuickLookupManager() {}
-	void LinkObjectToQuickList(CObjectEntry*);  // 0x0049AE50
+	void LinkObjectToQuickList(CObjectEntry* object);  // 0x0049AE50
 
 	SumoList<Siff::QuickLookup::Header, Siff::QuickLookup::Header::listHook> m_libraries; // +0x0
 };

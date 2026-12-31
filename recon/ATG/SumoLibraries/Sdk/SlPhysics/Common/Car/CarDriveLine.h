@@ -2,6 +2,7 @@
 #include "CarEngine.h"
 #include "CarGearbox.h"
 #include "CarDriveDifferential.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 
 class CarDifferential;
 class CarDriveLineComponents;
@@ -19,8 +20,8 @@ public:
 		m_pGearbox->UpdateSetup(static_cast<float>(m_pEngine->m_maxRotations * 9.549296f));
 		m_pDifferential->UpdateSetup();
 	}
-	void CalcForces(float);  // 0x004D5D10
-	void PostWheelIntegration(float, float, float);  // 0x004D5FB0
+	void CalcForces(float dt);  // 0x004D5D10
+	void PostWheelIntegration(float dt, float inverseDt, float speed);  // 0x004D5FB0
 	void LockSystemToWheels();  // 0x004D6150
 
 	CarDrivelineSetup* m_pSetup; // +0x4

@@ -52,8 +52,14 @@ float OffsetY = 1.2f;  // 0x00B9532C  (1.2)
 // is set.
 static int EnableWeaponIconForLocalHuman;  // 0x00C4DF34
 const char* WeaponIconAnim::ModelNames[kNumIconModels] = {
-	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_ice_cannon.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_charge.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_shield.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_boost.model",
-	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_homing.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_mine.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_blast.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_first.model",
+	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_ice_cannon.model",
+	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_charge.model",
+	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_shield.model",
+	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_boost.model",
+	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_homing.model",
+	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_mine.model",
+	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_blast.model",
+	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_first.model",
 	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_warp.model", 0, 0, 0,
 	0, 0, 0, 0
 };  // 0x00A28320  "assets\default\weapons\scenes\..."

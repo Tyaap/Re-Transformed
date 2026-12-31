@@ -5,6 +5,7 @@
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <math.h>
 #include <string.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 extern "C"
 {
@@ -56,7 +57,8 @@ extern "C"
 	}
 
 	// The same blocks decoded into 16-bit samples, the delay values being the history.
-	int criAdxDecCore_DecodeSint16(CriAdxDecCore* core, int samples, const unsigned char* data, unsigned int size, int* used, unsigned int channels, short** buffers, unsigned int room)
+	int criAdxDecCore_DecodeSint16(CriAdxDecCore* core, int samples, const unsigned char* data, unsigned int size, int* used, unsigned int channels,
+		short** buffers, unsigned int room)
 	{
 		const unsigned int own = core->m_channels;
 		if (channels != own)
@@ -120,7 +122,8 @@ extern "C"
 	// ADX blocks (18 bytes a channel: a scale, then 32 4-bit samples) decoded into float samples, as
 	// many whole blocks as the data, the room and the samples asked for allow; an end block (its top
 	// bit set) stops; the bytes used; the samples decoded
-	int criAdxDecCore_DecodeFloat32(CriAdxDecCore* core, int samples, const unsigned char* data, unsigned int size, int* used, unsigned int channels, float** buffers, unsigned int room)
+	int criAdxDecCore_DecodeFloat32(CriAdxDecCore* core, int samples, const unsigned char* data, unsigned int size, int* used, unsigned int channels,
+		float** buffers, unsigned int room)
 	{
 		const unsigned int own = core->m_channels;
 		if (channels != own)
@@ -232,7 +235,8 @@ extern "C"
 		{
 			return -2;
 		}
-		if (static_cast<short>(static_cast<unsigned short>((reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) >> 8 | (reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) << 8)) < 0x10)
+		if (static_cast<short>(static_cast<unsigned short>((reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) >> 8 |
+			(reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) << 8)) < 0x10)
 		{
 			return -1;
 		}
@@ -243,7 +247,8 @@ extern "C"
 
 	// the header's basic information: the data's offset, the encoding, the bits per sample, the block
 	// size, the channels, the rate, the samples, the samples per block
-	int criAdxDec_DecodeBasicInfo(const unsigned char* data, unsigned int len, short* offset, unsigned char* encoding, char* bits, char* blockSize, char* channels, unsigned int* rate, unsigned int* samples, int* samplesPerBlock)
+	int criAdxDec_DecodeBasicInfo(const unsigned char* data, unsigned int len, short* offset, unsigned char* encoding, char* bits, char* blockSize,
+		char* channels, unsigned int* rate, unsigned int* samples, int* samplesPerBlock)
 	{
 		if (len < 0x10)
 		{
@@ -281,7 +286,8 @@ extern "C"
 		{
 			if (version >= 4)
 			{
-				if (static_cast<short>(static_cast<unsigned short>((reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) >> 8 | (reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) << 8)) < 0x1C)
+				if (static_cast<short>(static_cast<unsigned short>((reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) >> 8 |
+					(reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) << 8)) < 0x1C)
 				{
 					return -1;
 				}
@@ -314,7 +320,8 @@ extern "C"
 
 	// the loop information: the alignment, whether it loops, its type, its start and end samples and
 	// bytes
-	int criAdxDec_DecodeInfoLoop(const unsigned char* data, unsigned int len, unsigned int* alignment, unsigned short* loops, unsigned short* type, unsigned int* startSample, unsigned int* startByte, unsigned int* endSample, unsigned int* endByte)
+	int criAdxDec_DecodeInfoLoop(const unsigned char* data, unsigned int len, unsigned int* alignment, unsigned short* loops, unsigned short* type,
+		unsigned int* startSample, unsigned int* startByte, unsigned int* endSample, unsigned int* endByte)
 	{
 		*loops = 0;
 		unsigned char version;
@@ -342,9 +349,11 @@ extern "C"
 		{
 			at = 0x20;
 		}
-		*alignment = static_cast<short>(static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + at)) >> 8 | (*reinterpret_cast<const unsigned short*>(data + at)) << 8));
+		*alignment = static_cast<short>(static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + at)) >> 8 |
+			(*reinterpret_cast<const unsigned short*>(data + at)) << 8));
 		at += 2;
-		const unsigned short looping = static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + at)) >> 8 | (*reinterpret_cast<const unsigned short*>(data + at)) << 8);
+		const unsigned short looping = static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + at)) >> 8 |
+			(*reinterpret_cast<const unsigned short*>(data + at)) << 8);
 		*loops = looping;
 		if (looping != 1)
 		{
@@ -353,13 +362,17 @@ extern "C"
 		at += 4;
 		*type = static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + at)) >> 8 | (*reinterpret_cast<const unsigned short*>(data + at)) << 8);
 		at += 2;
-		*startSample = ((*reinterpret_cast<const unsigned int*>(data + at)) << 0x10 | (*reinterpret_cast<const unsigned int*>(data + at)) & 0xFF00) << 8 | (*reinterpret_cast<const unsigned int*>(data + at)) >> 0x18 | ((*reinterpret_cast<const unsigned int*>(data + at)) >> 0x10 & 0xFF) << 8;
+		*startSample = ((*reinterpret_cast<const unsigned int*>(data + at)) << 0x10 | (*reinterpret_cast<const unsigned int*>(data + at)) & 0xFF00) << 8 |
+			(*reinterpret_cast<const unsigned int*>(data + at)) >> 0x18 | ((*reinterpret_cast<const unsigned int*>(data + at)) >> 0x10 & 0xFF) << 8;
 		at += 4;
-		*startByte = ((*reinterpret_cast<const unsigned int*>(data + at)) << 0x10 | (*reinterpret_cast<const unsigned int*>(data + at)) & 0xFF00) << 8 | (*reinterpret_cast<const unsigned int*>(data + at)) >> 0x18 | ((*reinterpret_cast<const unsigned int*>(data + at)) >> 0x10 & 0xFF) << 8;
+		*startByte = ((*reinterpret_cast<const unsigned int*>(data + at)) << 0x10 | (*reinterpret_cast<const unsigned int*>(data + at)) & 0xFF00) << 8 |
+			(*reinterpret_cast<const unsigned int*>(data + at)) >> 0x18 | ((*reinterpret_cast<const unsigned int*>(data + at)) >> 0x10 & 0xFF) << 8;
 		at += 4;
-		*endSample = ((*reinterpret_cast<const unsigned int*>(data + at)) << 0x10 | (*reinterpret_cast<const unsigned int*>(data + at)) & 0xFF00) << 8 | (*reinterpret_cast<const unsigned int*>(data + at)) >> 0x18 | ((*reinterpret_cast<const unsigned int*>(data + at)) >> 0x10 & 0xFF) << 8;
+		*endSample = ((*reinterpret_cast<const unsigned int*>(data + at)) << 0x10 | (*reinterpret_cast<const unsigned int*>(data + at)) & 0xFF00) << 8 |
+			(*reinterpret_cast<const unsigned int*>(data + at)) >> 0x18 | ((*reinterpret_cast<const unsigned int*>(data + at)) >> 0x10 & 0xFF) << 8;
 		at += 4;
-		*endByte = ((*reinterpret_cast<const unsigned int*>(data + at)) << 0x10 | (*reinterpret_cast<const unsigned int*>(data + at)) & 0xFF00) << 8 | (*reinterpret_cast<const unsigned int*>(data + at)) >> 0x18 | ((*reinterpret_cast<const unsigned int*>(data + at)) >> 0x10 & 0xFF) << 8;
+		*endByte = ((*reinterpret_cast<const unsigned int*>(data + at)) << 0x10 | (*reinterpret_cast<const unsigned int*>(data + at)) & 0xFF00) << 8 |
+			(*reinterpret_cast<const unsigned int*>(data + at)) >> 0x18 | ((*reinterpret_cast<const unsigned int*>(data + at)) >> 0x10 & 0xFF) << 8;
 		return 0;
 	}
 
@@ -405,11 +418,17 @@ extern "C"
 				const unsigned char* const ainf = data + block;
 				if ((ainf[0] << 24 | ainf[1] << 16 | ainf[2] << 8 | ainf[3]) == 0x41494E46)
 				{
-					*size = ((*reinterpret_cast<const unsigned int*>(data + block + 4)) << 0x10 | (*reinterpret_cast<const unsigned int*>(data + block + 4)) & 0xFF00) << 8 | (*reinterpret_cast<const unsigned int*>(data + block + 4)) >> 0x18 | ((*reinterpret_cast<const unsigned int*>(data + block + 4)) >> 0x10 & 0xFF) << 8;
+					*size = ((*reinterpret_cast<const unsigned int*>(data + block + 4)) << 0x10 |
+						(*reinterpret_cast<const unsigned int*>(data + block + 4)) & 0xFF00) << 8 |
+						(*reinterpret_cast<const unsigned int*>(data + block + 4)) >> 0x18 |
+						((*reinterpret_cast<const unsigned int*>(data + block + 4)) >> 0x10 & 0xFF) << 8;
 					memcpy(info, data + block + 8, 0x10);
-					*volume = static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + block + 0x18)) >> 8 | (*reinterpret_cast<const unsigned short*>(data + block + 0x18)) << 8);
-					pan[0] = static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + block + 0x1C)) >> 8 | (*reinterpret_cast<const unsigned short*>(data + block + 0x1C)) << 8);
-					pan[1] = static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + block + 0x1E)) >> 8 | (*reinterpret_cast<const unsigned short*>(data + block + 0x1E)) << 8);
+					*volume = static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + block + 0x18)) >> 8 |
+						(*reinterpret_cast<const unsigned short*>(data + block + 0x18)) << 8);
+					pan[0] = static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + block + 0x1C)) >> 8 |
+						(*reinterpret_cast<const unsigned short*>(data + block + 0x1C)) << 8);
+					pan[1] = static_cast<unsigned short>((*reinterpret_cast<const unsigned short*>(data + block + 0x1E)) >> 8 |
+						(*reinterpret_cast<const unsigned short*>(data + block + 0x1E)) << 8);
 					result = 0;
 				}
 				else
@@ -431,7 +450,8 @@ extern "C"
 		{
 			return -2;
 		}
-		if (static_cast<short>(static_cast<unsigned short>((reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) >> 8 | (reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) << 8)) < 0xE)
+		if (static_cast<short>(static_cast<unsigned short>((reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) >> 8 |
+			(reinterpret_cast<const CriAdxFileHeader*>(data)->m_headerSize) << 8)) < 0xE)
 		{
 			return -1;
 		}
@@ -445,9 +465,11 @@ extern "C"
 		unsigned int offset = 0;
 		g_criAdxDec_VersionString = "\nCRI ADX Decoder/PCx86 Ver.1.00.04 Build:Mar 12 2009 21:35:28\n\0Append: MSC1400\n";
 		criAdxDec_DecodeInfoVer(data, len, &header->m_version, &header->m_flags);
-		criAdxDec_DecodeBasicInfo(data, len, reinterpret_cast<short*>(&offset), &header->m_encoding, &header->m_bits, &header->m_blockSize, &header->m_channels, &header->m_rate, &header->m_samples, &header->m_samplesPerBlock);
+		criAdxDec_DecodeBasicInfo(data, len, reinterpret_cast<short*>(&offset), &header->m_encoding, &header->m_bits, &header->m_blockSize,
+			&header->m_channels, &header->m_rate, &header->m_samples, &header->m_samplesPerBlock);
 		criAdxDec_DecodeInfoInitialDelay(data, len, header->m_delayFirst, header->m_delaySecond);
-		criAdxDec_DecodeInfoLoop(data, len, &header->m_loopAlignment, &header->m_loops, &header->m_loopType, &header->m_loopStartSample, &header->m_loopStartByte, &header->m_loopEndSample, &header->m_loopEndByte);
+		criAdxDec_DecodeInfoLoop(data, len, &header->m_loopAlignment, &header->m_loops, &header->m_loopType, &header->m_loopStartSample,
+			&header->m_loopStartByte, &header->m_loopEndSample, &header->m_loopEndByte);
 		unsigned int ainf;
 		criAdxDec_DecodeInfoAinf(data, len, &ainf, header->m_ainf, &header->m_volume, header->m_pan);
 		criAdxDec_DecodeInfoExADPCM2(data, static_cast<int>(len), &header->m_cutoff);

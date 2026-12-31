@@ -18,7 +18,8 @@ extern "C"
 	int crimvply_IsDecodeIdle(CriMvPlayer* player);
 	void crimvply_RequestStop(CriMvPlayer* player);
 	void crimvply_SetStopFlags(CriMvPlayer* player);
-	void crimvply_FillFrameInfo(CriMvPlayerFrameInfo* info, const CriMvFrameInfo* frame, const CriMvPlayer* player, const CriMvAlphaFrameInfo* alpha, unsigned char* image, unsigned int pitch);
+	void crimvply_FillFrameInfo(CriMvPlayerFrameInfo* info, const CriMvFrameInfo* frame, const CriMvPlayer* player, const CriMvAlphaFrameInfo* alpha,
+		unsigned char* image, unsigned int pitch);
 	int crimvply_SkipFramesTo(CriMvPlayer* player, CriMvAlphaFrameInfo* alpha, int target);
 	void crimvply_DiscardFrames(CriMvPlayer* player);
 	unsigned int crimvply_AudioCall0A(CriMvPlayer* player, unsigned int channels, void** buffers, unsigned int samples, CriMvPlyWaveInfo* info);
@@ -131,7 +132,8 @@ void criMvPly_GetStreamingParameters(CriMvPlayer* player, CriMvStreamingParamete
 {
 	memset(out, 0, sizeof(CriMvStreamingParameters));
 	const int state = player->m_state;
-	if (state == CRIMVPLY_STATUS_STOP || state == CRIMVPLY_STATUS_DECHDR || state == CRIMVPLY_STATUS_STOP_PROCESSING || state == CRIMVPLY_STATUS_WAIT_STOP || state == CRIMVPLY_STATUS_ERROR)
+	if (state == CRIMVPLY_STATUS_STOP || state == CRIMVPLY_STATUS_DECHDR || state == CRIMVPLY_STATUS_STOP_PROCESSING || state == CRIMVPLY_STATUS_WAIT_STOP ||
+		state == CRIMVPLY_STATUS_ERROR)
 	{
 		return;
 	}
@@ -707,7 +709,8 @@ void crimvply_SetStopFlags(CriMvPlayer* player)
 
 // the frame information handed out: the frame's number, sizes, frame rate and time, its
 // concatenated movie and colour-space flag, the display size and whether the alpha frame has one
-void crimvply_FillFrameInfo(CriMvPlayerFrameInfo* info, const CriMvFrameInfo* frame, const CriMvPlayer* player, const CriMvAlphaFrameInfo* alpha, unsigned char* image, unsigned int pitch)
+void crimvply_FillFrameInfo(CriMvPlayerFrameInfo* info, const CriMvFrameInfo* frame, const CriMvPlayer* player, const CriMvAlphaFrameInfo* alpha,
+	unsigned char* image, unsigned int pitch)
 {
 	info->m_image = image;
 	info->m_frameId = frame->m_frameId;
@@ -1852,7 +1855,8 @@ unsigned int crimvply_AllocateWorkBufferInCs(CriMvPlayer* player, _criheap_struc
 		player->m_videoStreamId = 0x40534656;
 		player->m_videoChannel = 0;
 		const bool own = player->m_concatenating == 0;
-		CriVmpv* const video = criVdec_Create(heap, params->max_width, params->max_height, params->num_frame_pool, own ? player->m_decoderBuffer : 0, own ? player->m_decoderBufferSize : 0, own ? player->m_decoderExtraSize : 0);
+		CriVmpv* const video = criVdec_Create(heap, params->max_width, params->max_height, params->num_frame_pool, own ? player->m_decoderBuffer : 0,
+			own ? player->m_decoderBufferSize : 0, own ? player->m_decoderExtraSize : 0);
 		player->m_video = video;
 		if (video == 0)
 		{
@@ -1876,7 +1880,8 @@ unsigned int crimvply_AllocateWorkBufferInCs(CriMvPlayer* player, _criheap_struc
 				crimvply_InitAlpha();
 			}
 			crimvply_AlphaInitialize();
-			CriVmpv* const alpha = crimvply_AlphaCreate(heap, params->max_width, params->max_height, params->num_frame_pool, player->m_decoderBuffer, player->m_decoderBufferSize, player->m_decoderExtraSize);
+			CriVmpv* const alpha = crimvply_AlphaCreate(heap, params->max_width, params->max_height, params->num_frame_pool, player->m_decoderBuffer,
+				player->m_decoderBufferSize, player->m_decoderExtraSize);
 			player->m_alpha = alpha;
 			if (alpha == 0)
 			{
@@ -1963,7 +1968,8 @@ int crimvply_AnalyseMetaHeader(CriMvPlayer* player)
 		player->m_cuePointInfo.m_points = 0;
 		return 1;
 	}
-	CriMvCuePoint* const table = static_cast<CriMvCuePoint*>(criHeap_AllocFix(player->m_heap, static_cast<int>(player->m_header.m_cue.m_totalPoints) * sizeof(CriMvCuePoint), "CriMvPly: EventTable", 4));
+	CriMvCuePoint* const table = static_cast<CriMvCuePoint*>(criHeap_AllocFix(player->m_heap,
+		static_cast<int>(player->m_header.m_cue.m_totalPoints) * sizeof(CriMvCuePoint), "CriMvPly: EventTable", 4));
 	player->m_cuePointInfo.m_points = table;
 	if (table == 0)
 	{
@@ -2094,7 +2100,8 @@ unsigned int crimvply_GetSubtitleIfPlaying(CriMvPlayer* player)
 		return 0;
 	}
 	const int state = player->m_state;
-	if (state == CRIMVPLY_STATUS_STOP || state == CRIMVPLY_STATUS_DECHDR || state == CRIMVPLY_STATUS_WAIT_PREP || state == CRIMVPLY_STATUS_PREP || state == CRIMVPLY_STATUS_WAIT_PLAYING)
+	if (state == CRIMVPLY_STATUS_STOP || state == CRIMVPLY_STATUS_DECHDR || state == CRIMVPLY_STATUS_WAIT_PREP || state == CRIMVPLY_STATUS_PREP ||
+		state == CRIMVPLY_STATUS_WAIT_PLAYING)
 	{
 		return 0;
 	}

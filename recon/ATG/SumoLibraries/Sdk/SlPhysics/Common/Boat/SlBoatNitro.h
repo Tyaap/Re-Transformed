@@ -7,7 +7,7 @@ class BoatNitro
 {
 public:
 	explicit BoatNitro(BoatPhysics* boat) : m_pBoat(boat), m_amount(0.0f) {}
-	void CalcForces(float);  // 0x004D2610
+	void CalcForces(float dt);  // 0x004D2610
 
 	BoatPhysics* m_pBoat; // +0x0
 	const BoatNitroSetup* m_pSetup; // +0x4

@@ -263,11 +263,11 @@ void CSceneEntry::CreateScene()
 		g_object_manager.CreateObject(m_pObjects[i].m_pEntry->m_id, m_pData, false);
 		m_pObjects[i].m_pObject = g_object_manager.GetSmObject(m_pObjects[i].m_pEntry->m_id);
 	}
-	const unsigned int listId = g_SceneManager.m_currentListId;
-	SmoToolRenderList* lists = &g_SceneManager.m_defaultLists;
+	const unsigned int listId = g_scene_manager.m_currentListId;
+	SmoToolRenderList* lists = &g_scene_manager.m_defaultLists;
 	if (listId != 0)
 	{
-		lists = g_SceneManager.m_renderLists.Find(listId);
+		lists = g_scene_manager.m_renderLists.Find(listId);
 	}
 	lists->SortAll();
 	for (unsigned int i = 0; i < *m_pNumObjects; ++i)
@@ -285,10 +285,10 @@ void CSceneEntry::CreateScene()
 // the render list of the current id, the default one for id 0
 SmoToolRenderList* SiffObject_FindByLayer()
 {
-	const unsigned int id = g_SceneManager.m_currentListId;
+	const unsigned int id = g_scene_manager.m_currentListId;
 	if (id == 0)
 	{
-		return &g_SceneManager.m_defaultLists;
+		return &g_scene_manager.m_defaultLists;
 	}
-	return g_SceneManager.m_renderLists.Find(id);
+	return g_scene_manager.m_renderLists.Find(id);
 }

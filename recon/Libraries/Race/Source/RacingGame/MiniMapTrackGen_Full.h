@@ -12,7 +12,7 @@ public:
 	virtual void Update() override; // 0x007307B0
 	virtual void ReleaseMeshes() override; // 0x00730710
 
-	void CreateRacingLines(std::map<void*, unsigned short>&);
+	void CreateRacingLines(std::map<void*, unsigned short>& indices);
 
 	MiniMapTrackGen_Full();  // 0x007306F0
 	void CreateVertices();  // 0x00730A50

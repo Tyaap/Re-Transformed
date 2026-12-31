@@ -7,7 +7,7 @@ class CarRollingRoad
 {
 public:
 	virtual ~CarRollingRoad();
-	CarRollingRoad(CarPhysics&);  // 0x004D8520
+	CarRollingRoad(CarPhysics& car);  // 0x004D8520
 	void DoRollingRoad();  // 0x004D88A0
 	void UpdateSetup();  // 0x004D8740
 

@@ -27,13 +27,13 @@ public:
 	SeManagerBase* GetManager() const;  // 0x004548F0
 	int GetManagerListVisible();  // 0x00454910
 	unsigned int GetMetaFileSerialise() const;  // 0x00454920
-	void SetMetaFileSerialise(unsigned int);  // 0x00454930
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x00454930
 	virtual void Close() {}  // slot 79, 0x00446D10 (folded: empty)
 	void AddTrail(WaterTrail* trail);  // 0x00455A70
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static WaterManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A3F8
 	static SE_RTTI m_SE_RTTI;  // 0x00EB48F0
-	void* AllocTask(unsigned int);  // 0x00454940
+	void* AllocTask(unsigned int size);  // 0x00454940
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00454A80
 	WaterManager();  // 0x00454AA0
 	~WaterManager();  // 0x00454BB0
@@ -41,28 +41,30 @@ public:
 	void OnDeleteObjects();  // 0x00454D70
 	void OnDelete();  // 0x0050CA90
 	void OnPostManagersInitialised();  // 0x00454D90
-	void OnCreateStaticData(SlRenderContext&, void*);  // 0x00454DC0
-	void OnDestroyStaticData(SlRenderContext&, void*);  // 0x00454E20
+	void OnCreateStaticData(SlRenderContext& context, void* data);  // 0x00454DC0
+	void OnDestroyStaticData(SlRenderContext& context, void* data);  // 0x00454E20
 	int OnReset();  // 0x00454E60
 	void OnUpdate();  // 0x00454EB0
-	void AddSimulation(Water13Simulation*);  // 0x004550A0
-	void RemoveSimulation(Water13Simulation*);  // 0x00455100
-	void OnPreIntergrate(float);  // 0x00455180
+	void AddSimulation(Water13Simulation* simulation);  // 0x004550A0
+	void RemoveSimulation(Water13Simulation* simulation);  // 0x00455100
+	void OnPreIntergrate(float dt);  // 0x00455180
 	void OnPostUpdate();  // 0x00455240
 	void ExecuteWaterTasks();  // 0x00455330
 	void Splash(const SlSimdMath::SlVector4&, const Water13CircularSplash::Definition&, unsigned int);  // 0x00455420
 	void Splash(const SlSimdMath::SlVector4&, const Water13TidalWave::Definition&, unsigned int);  // 0x00455550
-	void GetWaterProperties(const SlSimdMath::SlVector4*, const SlSimdMath::SlSimdFloat*, WaterSurfacePropertiesBase**, unsigned int, unsigned int) const;  // 0x00455660
-	bool GetWaterProperties(const SlSimdMath::SlVector4&, const SlSimdMath::SlSimdFloat&, WaterSurfacePropertiesBase*, unsigned int) const;  // 0x00455750
+	void GetWaterProperties(const SlSimdMath::SlVector4* points, const SlSimdMath::SlSimdFloat* ranges, WaterSurfacePropertiesBase** properties,
+		unsigned int count, unsigned int mask) const;  // 0x00455660
+	bool GetWaterProperties(const SlSimdMath::SlVector4& point, const SlSimdMath::SlSimdFloat& range, WaterSurfacePropertiesBase* properties,
+		unsigned int mask) const;  // 0x00455750
 	WaterFloaterData* AllocFloater();  // 0x00455840
-	void FreeFloater(WaterFloaterData*);  // 0x004558A0
-	void InitialiseFloater(const SlSimdMath::SlVector4&, WaterFloaterData&, SlSimdMath::SlVector4&, unsigned int);  // 0x00455910
-	void RemoveTrail(WaterTrail*);  // 0x00455A80
-	void FillAllWater(bool);  // 0x00455AC0
-	void EmptyAllWater(bool);  // 0x00455B80
+	void FreeFloater(WaterFloaterData* floater);  // 0x004558A0
+	void InitialiseFloater(const SlSimdMath::SlVector4& point, WaterFloaterData& floater, SlSimdMath::SlVector4& normal, unsigned int mask);  // 0x00455910
+	void RemoveTrail(WaterTrail* trail);  // 0x00455A80
+	void FillAllWater(bool immediately);  // 0x00455AC0
+	void EmptyAllWater(bool immediately);  // 0x00455B80
 	void ToggleAllWater();  // 0x00455C40
-	void ResetNodeBaseFlagOnAllWater(unsigned int);  // 0x00455C60
-	void SetNodeBaseFlagOnAllWater(unsigned int);  // 0x00455D30
+	void ResetNodeBaseFlagOnAllWater(unsigned int flags);  // 0x00455C60
+	void SetNodeBaseFlagOnAllWater(unsigned int flags);  // 0x00455D30
 
 	SlSimdMath::SlVector4 m_time; // +0xD0
 	std::vector< Water13Simulation*> m_simulations; // +0xE0

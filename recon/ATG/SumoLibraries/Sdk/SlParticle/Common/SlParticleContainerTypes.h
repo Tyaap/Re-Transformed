@@ -14,6 +14,7 @@
 #include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlSimd.h"
 #include <string.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace SlSimdMath { class SlVector4; }
 
@@ -40,10 +41,10 @@ struct SlParticleContainerBuffer
 	// the bounds set twice, as constant vectors and then as splats.
 	SlParticleContainerBuffer() : m_capacity(0), m_count(0), m_spawned(0), m_frameCount(0)
 	{
-		SlSimdMath::SlVec(10000000.0f, 10000000.0f, 10000000.0f, 10000000.0f).Store(m_min);
-		SlSimdMath::SlVec(-10000000.0f, -10000000.0f, -10000000.0f, -10000000.0f).Store(m_max);
-		SlSimdMath::SlVec::Splat(10000000.0f).Store(m_min);
-		SlSimdMath::SlVec::Splat(-10000000.0f).Store(m_max);
+		SlSimdMath::SlVec(SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX).Store(m_min);
+		SlSimdMath::SlVec(-SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX).Store(m_max);
+		SlSimdMath::SlVec::Splat(SL_F32_AABB_MAX).Store(m_min);
+		SlSimdMath::SlVec::Splat(-SL_F32_AABB_MAX).Store(m_max);
 		memset(m_streams, 0, sizeof(m_streams));
 	}
 

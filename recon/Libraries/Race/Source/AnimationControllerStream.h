@@ -17,15 +17,15 @@ public:
 		return 0;
 	}
 	int HasLoopedEnd() const;  // 0x0089E3C0
-	void SetAnimWeight(float);  // 0x007D2740
-	void SetAnimLooped(unsigned int);  // 0x007D2790
-	void SetAnimSpeed(float);  // 0x007D27B0
+	void SetAnimWeight(float weight);  // 0x007D2740
+	void SetAnimLooped(unsigned int looped);  // 0x007D2790
+	void SetAnimSpeed(float speed);  // 0x007D27B0
 	float GetAnimWeight() const;  // 0x007D27C0
-	void Trigger(float, bool);  // 0x007D27D0
+	void Trigger(float speed, bool forceLoop);  // 0x007D27D0
 	void StopTrigger();  // 0x007D2830
 	void Stop();  // 0x007D2850
 	void Reset();  // 0x007D2860
-	void Create(const SePtr<SeInstanceAnimationStreamNode>&, const AnimationControllerStreamInfo&);  // 0x007D28B0
+	void Create(const SePtr<SeInstanceAnimationStreamNode>& streamNode, const AnimationControllerStreamInfo& info);  // 0x007D28B0
 	float GetAnimFraction() const;  // 0x007D2930
 	AnimationControllerStream();  // 0x007D2940
 	~AnimationControllerStream();  // 0x007D2960

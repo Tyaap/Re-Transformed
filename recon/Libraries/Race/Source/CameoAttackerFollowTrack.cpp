@@ -79,7 +79,8 @@ void CameoBehaviourAttackerFollowTrack::ResetAnimatorLocators(int index)
 	{
 		firstChild->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
-	m_routes.m_pData[index].m_tracker.m_navObjectInfo.Setup(eNavObjectType_None, 1.0f, 0.0f, 250.0f, NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 50.0f);
+	m_routes.m_pData[index].m_tracker.m_navObjectInfo.Setup(eNavObjectType_None, 1.0f, 0.0f, 250.0f, NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High |
+		NavObjectInfo::kFlag_Level1, 50.0f);
 }
 
 void CameoBehaviourAttackerFollowTrack::OnUpdate()
@@ -145,7 +146,8 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 				SlVector4 direction;
 				(SlVec(locator->m_world.row[3]) - SlVec(world.row[3])).Store(direction);
 				route.m_tracker.UpdatePosition(locator->m_world.row[3], 0);
-				route.m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, 1.0f, 0.0f, 250.0f, NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 100.0f);
+				route.m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, 1.0f, 0.0f, 250.0f, NavObjectInfo::kKind_Static |
+					NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 100.0f);
 
 				bool hit = false;
 				if (m_ray.RayCast(world.row[3], direction, CollisionTypes_World | CollisionTypes_Racer | CollisionTypes_Boat |

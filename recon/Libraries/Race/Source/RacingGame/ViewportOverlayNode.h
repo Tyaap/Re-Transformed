@@ -51,13 +51,13 @@ public:
 	virtual void OnAddedToGraph() override; // 0x00652A50
 	virtual void OnSceneManager_Task(SlRenderContext&, const SlSimdMath::SlMatrix4&, unsigned int) override; // 0x00651480
 
-	void OnUpdateWriteBufferIndexTask(SlRenderContext&, void*);  // 0x00651CE0
+	void OnUpdateWriteBufferIndexTask(SlRenderContext&, void* data);  // 0x00651CE0
 	void UpdateAirReticule(unsigned int view);  // 0x006524A0
 	void UpdateReticules(unsigned int view);  // 0x00652A70
 	static SE_RTTI m_SE_RTTI;  // 0x00EB8B80
 
-	bool AddInstance(ViewportOverlayNodeRenderable*, unsigned int);  // 0x00650F50
-	bool RemoveInstance(ViewportOverlayNodeRenderable*);  // 0x00650FA0
+	bool AddInstance(ViewportOverlayNodeRenderable* renderable, unsigned int viewport);  // 0x00650F50
+	bool RemoveInstance(ViewportOverlayNodeRenderable* renderable);  // 0x00650FA0
 	SeInstanceViewportOverlayNode();  // 0x00651AD0
 	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x00651B60
 	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x00651C30
@@ -101,7 +101,7 @@ public:
 
 	SeManagerViewportOverlay();  // 0x006527E0
 	void RenderTaskOnDeleteObjects(SlRenderContext&, void*);  // 0x00652950
-	void RenderTaskCreateRenderResources(SlRenderContext&, void*);  // 0x00652F20
+	void RenderTaskCreateRenderResources(SlRenderContext& context, void*);  // 0x00652F20
 
 	SlResPtr<SlMaterial2> m_material; // +0xD0
 	SlResPtr<SlVertexDeclaration> m_vertexDeclaration; // +0xD4

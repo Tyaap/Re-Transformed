@@ -7,7 +7,7 @@
 class SlAeroplaneControls
 {
 public:
-	void UpdateControls(float, ePlatformControlType);  // 0x004CE570
+	void UpdateControls(float dt, ePlatformControlType controlType);  // 0x004CE570
 	SlAeroplaneControls() { Reset(); }
 	void Reset()
 	{
@@ -32,16 +32,16 @@ public:
 		m_drift = 0.0f;
 		m_throttleAssist = 1.0f;
 	}
-	void SetPitch(float);  // 0x004A96C0
+	void SetPitch(float value);  // 0x004A96C0
 	float GetThrottle() const;  // 0x004A9700
-	void SetThrottle(float);  // 0x006B1E30
-	void SetRoll(float);  // 0x006B1E70
-	void SetBrake(float);  // 0x006B1EB0
-	void SetDrift(float);  // 0x006B1EF0
-	void SetBoost(float);  // 0x007BF9D0
-	void SetThrottleAxis(float);  // 0x007C5FA0
-	void SetSteerAxis(float);  // 0x007C5FE0
-	void SetBrakeAxis(float);  // 0x007C6020
+	void SetThrottle(float value);  // 0x006B1E30
+	void SetRoll(float value);  // 0x006B1E70
+	void SetBrake(float value);  // 0x006B1EB0
+	void SetDrift(float value);  // 0x006B1EF0
+	void SetBoost(float amount);  // 0x007BF9D0
+	void SetThrottleAxis(float value);  // 0x007C5FA0
+	void SetSteerAxis(float value);  // 0x007C5FE0
+	void SetBrakeAxis(float value);  // 0x007C6020
 
 	const SlAeroplaneControlSetup* m_pSetup; // +0x0
 	float m_roll; // +0x4
@@ -83,10 +83,10 @@ namespace SlSimdMath { class SlVector4; }
 class SlAeroplane : public SlBody
 {
 public:
-	SlSimdMath::SlVector4 UpdateYaw(float);  // 0x004AB450
+	SlSimdMath::SlVector4 UpdateYaw(float dt);  // 0x004AB450
 	void CalculatePitchYawRoll();  // 0x004AA610
 	void UpdateThrust();  // 0x004AAD70
-	SlSimdMath::SlVector4 UpdateRoll(float);  // 0x004AB4F0
+	SlSimdMath::SlVector4 UpdateRoll(float dt);  // 0x004AB4F0
 	void CalcSpeedMinMaxDistance();  // 0x004ABBF0
 	void SetupCollisionShape();  // 0x004A9E50
 	void ApplyGravity();  // 0x004AAFA0
@@ -94,20 +94,20 @@ public:
 	SlAeroplane();  // 0x004A9730
 	void Create();  // 0x004A9B10
 	void Reset();  // 0x004A9B30
-	void InitFromPhysicsBody(SlBody*);  // 0x004A9CF0
+	void InitFromPhysicsBody(SlBody* body);  // 0x004A9CF0
 	void UpdateSetup();  // 0x004A9D20
-	void ApplyAllExternalForces(const SlBodyTimeStep&);  // 0x004AA020
-	void UpdateTrackUp(float);  // 0x004AA800
+	void ApplyAllExternalForces(const SlBodyTimeStep& step);  // 0x004AA020
+	void UpdateTrackUp(float deltaTime);  // 0x004AA800
 	void ApplyDrag();  // 0x004AB710
-	void TriggerBarrelRoll(int, float, float);  // 0x004ABB00
-	void UpdateVelocity(float);  // 0x004ABCB0
-	void UpdatePosition(float);  // 0x004ABD90
+	void TriggerBarrelRoll(int type, float duration, float amount);  // 0x004ABB00
+	void UpdateVelocity(float time);  // 0x004ABCB0
+	void UpdatePosition(float time);  // 0x004ABD90
 	void UserCollisionDetect();  // 0x004ABEB0
 	void OnAddToWorld();  // 0x004AC330
 	void OnRemoveFromWorld();  // 0x004AC360
-	void UpdateSAPVisibility(unsigned int);  // 0x004AC390
+	void UpdateSAPVisibility(unsigned int visible);  // 0x004AC390
 	void UpdateWaterPushAway();  // 0x004AC3D0
-	void SetTopSpeedMul(float);  // 0x004AC860
+	void SetTopSpeedMul(float multiplier);  // 0x004AC860
 
 	SlAeroplaneSetup m_setup; // +0x2F0
 	SlAeroplaneControls m_controls; // +0x4E0

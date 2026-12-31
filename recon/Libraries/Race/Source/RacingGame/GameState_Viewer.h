@@ -16,12 +16,12 @@ public:
 	void HideCars();  // 0x0083D520
 	void ShowCars();  // 0x0083D6A0
 	void SetupTooltips();  // 0x0083D760
-	bool AnimExists(GenHashTable_AnimationHashes, const char**);  // 0x0083D890
+	bool AnimExists(GenHashTable_AnimationHashes hash, const char** set);  // 0x0083D890
 	GameState_Viewer();  // 0x0083D920
-	void PlayAnim(int, bool, bool);  // 0x0083D9C0
+	void PlayAnim(int index, bool loop, bool resetVehicle);  // 0x0083D9C0
 	void CreateAnimList();  // 0x0083DBD0
 	void UpdateVehiclePositions();  // 0x0083E2B0
-	void ShowSurface(int);  // 0x0083E9A0
+	void ShowSurface(int display);  // 0x0083E9A0
 	void UpdateDebugRaceControls();  // 0x0083EAC0
 
 	unsigned char m_tooltipsOn; // +0x10

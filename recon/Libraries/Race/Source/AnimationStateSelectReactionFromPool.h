@@ -7,7 +7,7 @@ class AnimationStateSelectReactionFromPool : public AnimationStateSelector
 public:
 	virtual int SelectAnimToPlay() override; // 0x0089F880
 
-	AnimationStateSelectReactionFromPool(GenHashTable_AnimationHashes, char*);  // 0x0089F840
+	AnimationStateSelectReactionFromPool(GenHashTable_AnimationHashes stateHash, char* name);  // 0x0089F840
 
 	int m_lastAnimHash; // +0x6C
 };

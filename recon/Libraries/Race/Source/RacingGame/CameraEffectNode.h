@@ -32,13 +32,13 @@ public:
 
 	void InitForViewport();  // 0x006980C0
 	void StartEffect();  // 0x00698160
-	void StopEffect(unsigned int);  // 0x006981C0
+	void StopEffect(unsigned int fadeOut);  // 0x006981C0
 	void UpdatePostIntegrate(float);  // 0x00698230
 	CameraEffectNode();  // 0x00698B00
-	void FindMaterial(SlRenderContext&, void*);  // 0x00698D10
-	void UpdateMaterial(SlRenderContext&, void*);  // 0x006990D0
-	void Create(Racer*);  // 0x00699270
-	void UpdateEffect(float);  // 0x006995B0
+	void FindMaterial(SlRenderContext& context, void*);  // 0x00698D10
+	void UpdateMaterial(SlRenderContext& context, void*);  // 0x006990D0
+	void Create(Racer* racer);  // 0x00699270
+	void UpdateEffect(float dt);  // 0x006995B0
 
 	SePtr<SeNodeBase> m_effectRoot; // +0x180
 	SePtr<SeGraphNode> m_model; // +0x188

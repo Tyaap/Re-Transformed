@@ -75,15 +75,15 @@ void RacerNavMarker::UpdateServicePostIntegrate(float time)
 	SlMatrix4R matrix;
 	CopyMatrix(matrix.AsMatrix4(), node->m_local);
 	SlMatrix4_PreRotateY(&matrix.AsMatrix4(), time * kSpinRate);
-	SeInstanceTransformNode* const n = static_cast<SeInstanceTransformNode*>(m_pArrow.Get());
-	SlMatrix4& out = n->m_local;
+	SeInstanceTransformNode* const arrow = static_cast<SeInstanceTransformNode*>(m_pArrow.Get());
+	SlMatrix4& out = arrow->m_local;
 	static const __m128 kMarkerOffset = { 0.0f, 3.0f, 0.0f, 0.0f };
 	const SlVec position = SlVec(kMarkerOffset) + m_targets[0];
 	SlVec(matrix.row[0]).Store(out.row[0]);
 	SlVec(matrix.row[1]).Store(out.row[1]);
 	SlVec(matrix.row[2]).Store(out.row[2]);
 	position.Store(out.row[3]);
-	n->LocalMatrixChanged();
+	arrow->LocalMatrixChanged();
 }
 
 // the arrow is shown only in the viewport of the racer it marks: its render mask

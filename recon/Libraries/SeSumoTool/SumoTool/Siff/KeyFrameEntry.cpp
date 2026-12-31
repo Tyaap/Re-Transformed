@@ -16,7 +16,8 @@ namespace
 
 namespace Siff { namespace KeyFrame { class GouraudKeyFrameData; }}
 
-void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, Siff::KeyFrame::GouraudKeyFrameData& gouraud, float time, int playback, OverrideType flags, unsigned int listId) const
+void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, Siff::KeyFrame::GouraudKeyFrameData& gouraud, float time, int playback,
+	OverrideType flags, unsigned int listId) const
 {
 	const unsigned int last = m_count - 1;
 	const unsigned int frame = static_cast<unsigned int>(time);

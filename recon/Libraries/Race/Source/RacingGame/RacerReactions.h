@@ -21,18 +21,18 @@ public:
 	virtual ~RacerReactionService(); // 0x007C1600
 	virtual void OnMsg(Message*) override; // 0x0068CB30
 	virtual void InitialiseService(); // 0x007C11A0
-	virtual void SetServiceObject(void*); // 0x007C0920
-	virtual void UpdateService(float); // 0x007C1640
+	virtual void SetServiceObject(void* racer); // 0x007C0920
+	virtual void UpdateService(float dt); // 0x007C1640
 
 	bool PlayNextReaction();  // 0x007C0930
 	void CalcCanDoReaction();  // 0x007C09F0
-	void UpdateReactionStack(float);  // 0x007C0A50
+	void UpdateReactionStack(float deltaTime);  // 0x007C0A50
 	void Reset();  // 0x007C0AE0
-	bool RequestReaction(GenHashTable_AnimationHashes, Racer*, float, unsigned int);  // 0x007C0BD0
-	void MonitorReactionTriggers(float);  // 0x007C0DC0
+	bool RequestReaction(GenHashTable_AnimationHashes animation, Racer* other, float delay, unsigned int force);  // 0x007C0BD0
+	void MonitorReactionTriggers(float dt);  // 0x007C0DC0
 	RacerReactionService();  // 0x007C1070
-	SeInstanceTransformNode* FindHeadTrackTarget(SePtr<SeInstanceTransformNode>, float, float);  // 0x007C11B0
-	void UpdateHeadTracking(float);  // 0x007C1380
+	SeInstanceTransformNode* FindHeadTrackTarget(SePtr<SeInstanceTransformNode> current, float rangeSq, float);  // 0x007C11B0
+	void UpdateHeadTracking(float dt);  // 0x007C1380
 
 	unsigned int m_count; // +0x14
 	unsigned int m_flags; // +0x18
@@ -57,5 +57,6 @@ public:
 	float m_headTrackTimer; // +0xDC
 	SePtr<SeInstanceTransformNode> m_headTarget; // +0xE0
 	SePtr<SeInstanceTransformNode> m_lastHeadTarget; // +0xE8
+	static int s_uReactionDictionarySize;  // 0x00B8E544
 	static ReactionDefinition s_aReactionDictionary[30];  // ?
 };

@@ -9,6 +9,6 @@ class HUDObject_TabletWeaponForward : public HUD::TabletObject
 public:
 	virtual unsigned int GetTexture() { return DESC_Bubble_Red; } // 0x00721980
 
-	HUDObject_TabletWeaponForward(unsigned int);  // 0x007218E0
+	HUDObject_TabletWeaponForward(unsigned int index);  // 0x007218E0
 };
 }

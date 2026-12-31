@@ -32,62 +32,62 @@ class WeaponManager
 {
 public:
 	void OnNetMessage_WeaponChangeNavLine(NetMessage_ChangeNavLine* message);  // 0x006CCDB0
-	void OnNetMessage_StartContinualFiring(const NetMessage_ContinualFiring*);  // 0x006CCD10
+	void OnNetMessage_StartContinualFiring(const NetMessage_ContinualFiring* message);  // 0x006CCD10
 	void RespondToRacingLinesDisabled();  // 0x006CD9A0
 	static WeaponSetupManager* m_weaponSetupManager;  // 0x00BCF940
 	static float m_fPushAndHoldTriggerTime;  // 0x00B69518
 	static int IsTypeContinualFiring(int type);  // 0x0045FC10
-	static int IsUniqueWeapon(unsigned int);  // 0x006C2B00
+	static int IsUniqueWeapon(unsigned int type);  // 0x006C2B00
 	static void CreateSetupManager();  // 0x006CC570
 	static void Serialise();  // 0x006CC620
-	bool ShieldCanCollectWeapon(int, unsigned int);  // 0x006CC700
-	static int GetMinConcurrentShotsForWeapon(WeaponType, const Racer*);  // 0x006CC770
-	static int GetMaxConcurrentShotsForWeapon(WeaponType, const Racer*);  // 0x006CC810
-	static int GetDefaultShotsForWeapon(WeaponType, const Racer*);  // 0x006CC8C0
-	void SendNetMessage_LaunchWeapon(WeaponLaunchProperties*);  // 0x006CC960
-	void SendNetMessage_DestroyWeapon(WeaponObject*, Racer*);  // 0x006CCA50
-	void SendNetMessage_EvadeWeapon(Racer*, WeaponObject*, unsigned int, unsigned int);  // 0x006CCB00
-	void NotifyWeaponTypeOfEvadeMessage(WeaponObject*, Racer*, unsigned int, unsigned int);  // 0x006CCBA0
-	void SendNetMessage_DetonateWeapon(WeaponObject*, unsigned int);  // 0x006CCC30
-	void OnNetMessage_DetonateWeapon(NetMessage_DetonateWeapon*);  // 0x006CCCC0
-	void OnNetMessage_EndContinualFiring(Racer*);  // 0x006CCD90
-	void SendNetMessage_WeaponChangeTarget(WeaponObject*, Racer*);  // 0x006CCDF0
-	void OnNetMessage_WeaponChangeTarget(NetMessage_RacerCollision*);  // 0x006CCE90
-	int GetWeaponDefaultDirection(WeaponType, WeaponSurfaceTypes, Racer*, unsigned int&);  // 0x006CCF40
-	const WeaponTargetLocatorSetup* GetAimAssistSetupPtr(WeaponType, const Racer*);  // 0x006CD020
-	int GetMainWeaponTypeForAlt(int);  // 0x006CD0E0
-	int GetAltWeaponTypeFromMainType(WeaponType);  // 0x006CD180
-	int IsWeaponFiringBackwards(int, unsigned int, Racer*);  // 0x006CD200
-	WeaponObject* CreateWeaponObject(WeaponType);  // 0x006CD2B0
-	void ShieldHit(Racer*, int, const SlSimdMath::SlVector4&, Racer*);  // 0x006CD300
-	void ShieldHitNonWeapon(Racer*, const SlSimdMath::SlVector4&);  // 0x006CD430
-	void GetClosestWeaponsTargetedAtPlayer(Racer*, WeaponObject**, unsigned int, unsigned int&);  // 0x006CD4E0
-	int GetActiveWeaponsOfType(int);  // 0x006CD5B0
-	void GetActiveWeaponsFromLaunchGroup(Racer*, int, WeaponObject**, int, int&);  // 0x006CD600
-	int GetNumActiveWeapons(unsigned int);  // 0x006CD680
-	WeaponObject* GetActiveWeapon(unsigned int, Racer*);  // 0x006CD6D0
-	WeaponObject* FindExistingWeapon(Racer*, unsigned int);  // 0x006CD720
-	WeaponObject* GetFirstActiveWeapon(unsigned int&);  // 0x006CD770
-	WeaponObject* GetNextActiveWeapon(unsigned int&);  // 0x006CD7B0
-	void OnNetMessage_EvadeWeapon(NetMessage_EvadeWeapon*);  // 0x006CD800
-	void SendNetMessage_WeaponChangeNavLine(WeaponObject*, Siff::NavData::NavRacingLine*);  // 0x006CD8A0
+	bool ShieldCanCollectWeapon(int type, unsigned int fromOwner);  // 0x006CC700
+	static int GetMinConcurrentShotsForWeapon(WeaponType weapon, const Racer* racer);  // 0x006CC770
+	static int GetMaxConcurrentShotsForWeapon(WeaponType weapon, const Racer* racer);  // 0x006CC810
+	static int GetDefaultShotsForWeapon(WeaponType weapon, const Racer* racer);  // 0x006CC8C0
+	void SendNetMessage_LaunchWeapon(WeaponLaunchProperties* launch);  // 0x006CC960
+	void SendNetMessage_DestroyWeapon(WeaponObject* weapon, Racer* destroyer);  // 0x006CCA50
+	void SendNetMessage_EvadeWeapon(Racer* racer, WeaponObject* weapon, unsigned int destroyWeapon, unsigned int evaded);  // 0x006CCB00
+	void NotifyWeaponTypeOfEvadeMessage(WeaponObject* weapon, Racer* racer, unsigned int destroyed, unsigned int award);  // 0x006CCBA0
+	void SendNetMessage_DetonateWeapon(WeaponObject* weapon, unsigned int detonated);  // 0x006CCC30
+	void OnNetMessage_DetonateWeapon(NetMessage_DetonateWeapon* message);  // 0x006CCCC0
+	void OnNetMessage_EndContinualFiring(Racer* racer);  // 0x006CCD90
+	void SendNetMessage_WeaponChangeTarget(WeaponObject* weapon, Racer* target);  // 0x006CCDF0
+	void OnNetMessage_WeaponChangeTarget(NetMessage_RacerCollision* message);  // 0x006CCE90
+	int GetWeaponDefaultDirection(WeaponType weapon, WeaponSurfaceTypes surface, Racer* racer, unsigned int& backwards);  // 0x006CCF40
+	const WeaponTargetLocatorSetup* GetAimAssistSetupPtr(WeaponType type, const Racer* owner);  // 0x006CD020
+	int GetMainWeaponTypeForAlt(int type);  // 0x006CD0E0
+	int GetAltWeaponTypeFromMainType(WeaponType type);  // 0x006CD180
+	int IsWeaponFiringBackwards(int type, unsigned int backwards, Racer* racer);  // 0x006CD200
+	WeaponObject* CreateWeaponObject(WeaponType type);  // 0x006CD2B0
+	void ShieldHit(Racer* racer, int type, const SlSimdMath::SlVector4& point, Racer* attacker);  // 0x006CD300
+	void ShieldHitNonWeapon(Racer* racer, const SlSimdMath::SlVector4& point);  // 0x006CD430
+	void GetClosestWeaponsTargetedAtPlayer(Racer* racer, WeaponObject** weapons, unsigned int max, unsigned int& count);  // 0x006CD4E0
+	int GetActiveWeaponsOfType(int type);  // 0x006CD5B0
+	void GetActiveWeaponsFromLaunchGroup(Racer* owner, int launchGroup, WeaponObject** weapons, int maxWeapons, int& numWeapons);  // 0x006CD600
+	int GetNumActiveWeapons(unsigned int type);  // 0x006CD680
+	WeaponObject* GetActiveWeapon(unsigned int type, Racer* owner);  // 0x006CD6D0
+	WeaponObject* FindExistingWeapon(Racer* owner, unsigned int type);  // 0x006CD720
+	WeaponObject* GetFirstActiveWeapon(unsigned int& index);  // 0x006CD770
+	WeaponObject* GetNextActiveWeapon(unsigned int& index);  // 0x006CD7B0
+	void OnNetMessage_EvadeWeapon(NetMessage_EvadeWeapon* message);  // 0x006CD800
+	void SendNetMessage_WeaponChangeNavLine(WeaponObject* weapon, Siff::NavData::NavRacingLine* line);  // 0x006CD8A0
 	void KillAllWeapons();  // 0x006CD950
 	void Reset();  // 0x006CDCB0
-	int Launch(WeaponLaunchProperties*);  // 0x006CDE20
-	void Update(float);  // 0x006CE060
-	int AttemptExtendWeapon(Racer*, unsigned int);  // 0x006CE2A0
-	int DoLaunchWeapon(WeaponLaunchProperties*);  // 0x006CE300
-	void DestroyWeapon(WeaponObject*, Racer*);  // 0x006CE4C0
-	void WeaponTimeUp(WeaponObject*);  // 0x006CE510
-	void PlayWeaponAllocationAnnouncerShout(WeaponType, unsigned int, unsigned int);  // 0x006CE610
-	void OnPostIntegrate(float);  // 0x006CE890
-	int OnNetMessage_LaunchWeapon(NetMessage_LaunchWeapon*);  // 0x006CE9E0
-	void OnNetMessage_DestroyWeapon(NetMessage_DestroyWeapon*);  // 0x006CEA90
+	int Launch(WeaponLaunchProperties* launch);  // 0x006CDE20
+	void Update(float dt);  // 0x006CE060
+	int AttemptExtendWeapon(Racer* owner, unsigned int type);  // 0x006CE2A0
+	int DoLaunchWeapon(WeaponLaunchProperties* props);  // 0x006CE300
+	void DestroyWeapon(WeaponObject* weapon, Racer* racer);  // 0x006CE4C0
+	void WeaponTimeUp(WeaponObject* weapon);  // 0x006CE510
+	void PlayWeaponAllocationAnnouncerShout(WeaponType weapon, unsigned int levelUp, unsigned int viewport);  // 0x006CE610
+	void OnPostIntegrate(float dt);  // 0x006CE890
+	int OnNetMessage_LaunchWeapon(NetMessage_LaunchWeapon* message);  // 0x006CE9E0
+	void OnNetMessage_DestroyWeapon(NetMessage_DestroyWeapon* message);  // 0x006CEA90
 	~WeaponManager();  // 0x006CEBB0
 	static void DestroySetupManager();  // 0x006CECF0
 	void Init();  // 0x006CED30
 	WeaponManager();  // 0x006CEF00
-	void Create(unsigned int);  // 0x006CF000
+	void Create(unsigned int restart);  // 0x006CF000
 
 	char m_unknown0[0x4];
 	float m_unknown4; // +0x4
@@ -124,7 +124,7 @@ public:
 
 	WeaponSetup_MineGroup();  // 0x007F2470
 
-	void Serialise(SlXMLAttribute*, const char*, unsigned int);  // 0x008B2FE0
+	void Serialise(SlXMLAttribute* parent, const char* name, unsigned int flags);  // 0x008B2FE0
 
 	WeaponSetup_Mine m_land; // +0x4
 	WeaponSetup_Mine m_water; // +0x1DC

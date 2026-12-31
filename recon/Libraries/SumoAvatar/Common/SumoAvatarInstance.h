@@ -42,7 +42,7 @@ public:
 
 	SumoAvatarInstance();  // 0x0044C610
 	void DeleteTask(SlRenderContext&, void*);  // 0x0044CA00
-	void OnUpdatedWorldMatrixTask(SlRenderContext&, void*);  // 0x0044CAB0
+	void OnUpdatedWorldMatrixTask(SlRenderContext&, void* data);  // 0x0044CAB0
 	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x0044CB10
 	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x0044CBE0
 
@@ -61,7 +61,7 @@ public:
 	virtual ~SumoAvatarSceneManagerTask(); // 0x0044C4B0
 	virtual int Id() const override; // 0x0044C370
 	virtual int Is(unsigned int) override; // 0x0044C3A0
-	virtual void Process(SlRenderContext&, unsigned int, unsigned int, unsigned int); // 0x0044C5E0
+	virtual void Process(SlRenderContext& context, unsigned int pass, unsigned int, unsigned int flags); // 0x0044C5E0
 	virtual int NeedsProcess() const { return 1; } // 0x0052CCC0
 
 	SumoAvatarSceneManagerTask() {}

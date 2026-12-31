@@ -14,15 +14,15 @@ public:
 	BackMarkerChaser();
 	void UpdateEnd(float);  // 0x00796BA0
 	void StartEffects();  // 0x00797F30
-	void UpdateRacerChaseOffset(float);  // 0x00796020
-	void MoveToTarget(SlSimdMath::SlVector4&, float, float);  // 0x007960D0
-	void UpdateExecuting(float);  // 0x007965A0
+	void UpdateRacerChaseOffset(float dt);  // 0x00796020
+	void MoveToTarget(SlSimdMath::SlVector4& target, float dt, float speed);  // 0x007960D0
+	void UpdateExecuting(float dt);  // 0x007965A0
 	SlSimdMath::SlVector4 GetWorldChaseOffset();  // 0x00796630
-	void ResetChaserPosition(unsigned int);  // 0x007966A0
+	void ResetChaserPosition(unsigned int racerIndex);  // 0x007966A0
 	void Init();  // 0x007975E0
 	void MoveEffects();  // 0x00797660
-	void UpdateWaiting(float);  // 0x00797B70
-	void UpdateState(int, float);  // 0x00798110
+	void UpdateWaiting(float dt);  // 0x00797B70
+	void UpdateState(int, float dt);  // 0x00798110
 
 	int m_state; // +0x0
 	float m_phaseA; // +0x4
@@ -78,35 +78,35 @@ public:
 	virtual void ModeUpdate(float) override; // 0x00797130
 
 	Race_GameTypeKnockout();  // 0x00797D10
-	bool IsEliminated(unsigned int);
-	unsigned int GetEliminatedRound(unsigned int);
+	bool IsEliminated(unsigned int racer);
+	unsigned int GetEliminatedRound(unsigned int racer);
 	void HideMarkerIcon();
 	static int m_BackMarkerTarget;  // 0x00B8A79C
 
-	static void SerialiseModeXmlSheet(SlXMLAttribute*, unsigned int);  // 0x007953F0
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x007954A0
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x007954E0
+	static void SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags);  // 0x007953F0
+	static void SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags);  // 0x007954A0
+	void PopulateSetup(ExcelData* data, const char* sheet, unsigned int index);  // 0x007954E0
 	float GetRoundTimeRemaining();  // 0x00795900
 	int GetBackMarkerId();  // 0x00795930
 	int CountActiveHumans();  // 0x00795990
-	void SendMessage_ResetTimer(unsigned int);  // 0x00795A10
+	void SendMessage_ResetTimer(unsigned int racer);  // 0x00795A10
 	int GetLeadingLacer();  // 0x00795A40
 	void UpdateLaps();  // 0x00795A90
 	void ShowRoundTimer();  // 0x00795CA0
 	void HideRoundTimer();  // 0x00795D20
 	void UpdateRoundTimer();  // 0x00795D80
 	int GetBackMarkerRacer();  // 0x00795ED0
-	void SortCurrentPositions(RacePosition*);  // 0x007961B0
+	void SortCurrentPositions(RacePosition* positions);  // 0x007961B0
 	void SetSucceeded();  // 0x00796380
-	void ResetTimer(unsigned int);  // 0x007964D0
+	void ResetTimer(unsigned int target);  // 0x007964D0
 	int GetNextVictimId();  // 0x00796820
 	void UpdateRace(float);  // 0x00796950
 	void ResetGhostEffects();  // 0x00796C20
 	void Completed(int);  // 0x00796DB0
-	void RemoveBackMarker(unsigned int);  // 0x00796E20
-	void EliminateBackMarker(unsigned int);  // 0x00796F40
+	void RemoveBackMarker(unsigned int id);  // 0x00796E20
+	void EliminateBackMarker(unsigned int id);  // 0x00796F40
 	void UpdateWarmup(float);  // 0x007970B0
-	void ShowMarkerIcon(unsigned int);  // 0x00797280
+	void ShowMarkerIcon(unsigned int racerIndex);  // 0x00797280
 	void ResetState();  // 0x00797D90
 
 	float m_roundStartTime; // +0x120

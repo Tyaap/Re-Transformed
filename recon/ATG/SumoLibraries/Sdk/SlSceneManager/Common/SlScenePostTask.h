@@ -13,7 +13,7 @@ public:
 	virtual ~SlScenePostTask(); // 0x004DC560
 	virtual int Id() const override; // 0x004DC3C0
 	virtual int Is(unsigned int) override; // 0x004DC3F0
-	virtual void Process(SlRenderContext&, SlSceneManager*); // 0x00928FB0
+	virtual void Process(SlRenderContext& context, SlSceneManager* scene); // 0x00928FB0
 
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 

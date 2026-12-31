@@ -15,31 +15,31 @@ public:
 	virtual void TouchMenu_AreaReleased(unsigned int) override; // 0x0074B430
 	virtual void TouchMenu_ValueChanged(unsigned int, unsigned int) override; // 0x0074B4E0
 
-	virtual void MouseMenu_AreaClicked(unsigned int);  // 0x0074B660 (IMouseMenu slot 4)
-	virtual void MouseMenu_AreaRollOver(unsigned int);  // 0x0074B5D0 (IMouseMenu slot 6)
-	virtual void MouseMenu_ValueChanged(unsigned int, unsigned int);  // 0x0074B990 (IMouseMenu slot 9)
+	virtual void MouseMenu_AreaClicked(unsigned int area);  // 0x0074B660 (IMouseMenu slot 4)
+	virtual void MouseMenu_AreaRollOver(unsigned int area);  // 0x0074B5D0 (IMouseMenu slot 6)
+	virtual void MouseMenu_ValueChanged(unsigned int area, unsigned int value);  // 0x0074B990 (IMouseMenu slot 9)
 	cVerticalMenuHelper();  // 0x0074B7F0
 
-	void SetThreeOptionText(unsigned int, unsigned int, unsigned int);  // 0x00749E50
-	void HideOption(unsigned int);  // 0x00749E80
-	void ShowRow(unsigned int);  // 0x00749F70
-	unsigned int GetNextVisibleRow(unsigned int);  // 0x0074A270
-	unsigned int GetPreviousVisibleRow(unsigned int);  // 0x0074A330
+	void SetThreeOptionText(unsigned int row, unsigned int option, unsigned int text);  // 0x00749E50
+	void HideOption(unsigned int row);  // 0x00749E80
+	void ShowRow(unsigned int row);  // 0x00749F70
+	unsigned int GetNextVisibleRow(unsigned int row);  // 0x0074A270
+	unsigned int GetPreviousVisibleRow(unsigned int row);  // 0x0074A330
 	bool HasVerticalMenuHelperAnimFinished();  // 0x0074A3F0
-	void SetHighlighter(unsigned int, bool, bool, bool, bool, bool);  // 0x0074A490
-	void SetHighlighterTouch(unsigned int);  // 0x0074A9D0
-	void MoveSlider(unsigned int, unsigned int);  // 0x0074AA70
-	void MoveToggle(unsigned int);  // 0x0074AC00
-	void MoveToggle(unsigned int, unsigned int);  // 0x0074ACC0
-	void SetThreeOptionValue(unsigned int, unsigned int, bool);  // 0x0074ACE0
-	void StepThreeOption(unsigned int, bool, bool);  // 0x0074AE80
-	void TriggerOff(bool, bool, bool);  // 0x0074AED0
+	void SetHighlighter(unsigned int row, bool instant, bool down, bool snap, bool noAnim, bool checkActive);  // 0x0074A490
+	void SetHighlighterTouch(unsigned int row);  // 0x0074A9D0
+	void MoveSlider(unsigned int row, unsigned int value);  // 0x0074AA70
+	void MoveToggle(unsigned int row);  // 0x0074AC00
+	void MoveToggle(unsigned int row, unsigned int value);  // 0x0074ACC0
+	void SetThreeOptionValue(unsigned int row, unsigned int value, bool instant);  // 0x0074ACE0
+	void StepThreeOption(unsigned int row, bool forward, bool instant);  // 0x0074AE80
+	void TriggerOff(bool off, bool backer, bool releaseInput);  // 0x0074AED0
 	void Kill();  // 0x0074B270
 	unsigned int UpdateTouchpad();  // 0x0074B5A0
-	static void SetDetails(cVerticalMenuHelper*, unsigned int, bool, unsigned int, unsigned int, int, int, ...);  // 0x0074BA60
-	void SetOption(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x0074C2E0
-	static void SetThreeOptionTexts(cVerticalMenuHelper*, int, ...);  // 0x0074C8F0
-	void TriggerOn(bool, bool);  // 0x0074CAD0
+	static void SetDetails(cVerticalMenuHelper* menu, unsigned int viewport, bool small, unsigned int backer, unsigned int position, int textScene, int count, ...);  // 0x0074BA60
+	void SetOption(unsigned int row, unsigned int text, unsigned int type, unsigned int value);  // 0x0074C2E0
+	static void SetThreeOptionTexts(cVerticalMenuHelper* menu, int rowArgument, ...);  // 0x0074C8F0
+	void TriggerOn(bool back, bool backer);  // 0x0074CAD0
 
 	unsigned int m_selected; // +0x8
 	char m_sceneName[40]; // +0xC

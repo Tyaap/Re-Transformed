@@ -104,27 +104,27 @@ public:
 		kFruitMachine_Gift = 2
 	};
 
-	void ForceFruitMachineGift(Racer*, int);  // 0x006D3090
+	void ForceFruitMachineGift(Racer* racer, int item);  // 0x006D3090
 	int GetFruitMachineChallenge() const;  // 0x0088D6B0
-	void AddFinishPosition(unsigned char, unsigned char);  // 0x006D2E00
+	void AddFinishPosition(unsigned char position, unsigned char count);  // 0x006D2E00
 	Racer* FindMyRacer();  // 0x006D30C0
-	void SetPlayedFlag(unsigned char);  // 0x006D3110
+	void SetPlayedFlag(unsigned char bit);  // 0x006D3110
 	void ClearMatchmakingPlayedFlags();  // 0x006D3140
 	unsigned char GetMatchmakingPlayedFlag() const;  // 0x006D3160
-	int HasPassedTutorial(unsigned char);  // 0x006D31B0
+	int HasPassedTutorial(unsigned char tutorial);  // 0x006D31B0
 	unsigned int GetTutorialIcon();  // 0x006D31F0
 	unsigned int GetTutorialTick();  // 0x006D3250
 	void ShowTutIcon();  // 0x006D32B0
 	void HideTutIcon();  // 0x006D3360
 	void DestroyTutIcon();  // 0x006D33A0
-	void SetCompletedSecondaryGoal(int);  // 0x006D3410
-	void Initialise(unsigned int);  // 0x006D3420
-	void SetTutorialState(int, unsigned int);  // 0x006D3620
-	void DeactivateTutorial(int, float);  // 0x006D3700
+	void SetCompletedSecondaryGoal(int success);  // 0x006D3410
+	void Initialise(unsigned int stats);  // 0x006D3420
+	void SetTutorialState(int tutorial, unsigned int passed);  // 0x006D3620
+	void DeactivateTutorial(int tutorial, float time);  // 0x006D3700
 	void UpdateTutorials();  // 0x006D3790
 	void Update();  // 0x006D3B20
 	int GetFruitMachineType();  // 0x006D3B60
-	int ActivateTutorial(int, float, unsigned int);  // 0x006D3E70
+	int ActivateTutorial(int tutorial, float time, unsigned int flags);  // 0x006D3E70
 	User();  // 0x006D4070
 	~User();  // 0x006D4140
 	void UpdateProgressionAwards();  // 0x006D41A0

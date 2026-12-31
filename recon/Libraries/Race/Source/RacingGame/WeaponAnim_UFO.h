@@ -15,38 +15,38 @@ namespace SlSimdMath { class SlVector4; }
 class WeaponAnim_UFO
 {
 public:
-	void SetTarget(Racer*);  // 0x008AE370
+	void SetTarget(Racer* racer);  // 0x008AE370
 	void SetTrackInFront();  // 0x008AE390
-	void UpdateRacingLineOffset(float);  // 0x008AE3D0
-	float CalcYDiffInTrackSpace(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x008AE470
+	void UpdateRacingLineOffset(float step);  // 0x008AE3D0
+	float CalcYDiffInTrackSpace(const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& to, const SlSimdMath::SlVector4& up);  // 0x008AE470
 	void UpdateOrientation();  // 0x008AE530
 	void UpdateNavTracker(float);  // 0x008AE6B0
 	void MoveToNewTarget();  // 0x008AE720
 	void InitUFOMovement();  // 0x008AE740
-	void PlayAnimBeamOn(GameEffectAnimation*);  // 0x008AE8F0
-	void PlayAnimBeamOff(GameEffectAnimation*);  // 0x008AE910
-	void PlayAnimDisappear(GameEffectAnimation*);  // 0x008AE930
+	void PlayAnimBeamOn(GameEffectAnimation* animation);  // 0x008AE8F0
+	void PlayAnimBeamOff(GameEffectAnimation* animation);  // 0x008AE910
+	void PlayAnimDisappear(GameEffectAnimation* animation);  // 0x008AE930
 	void UpdateStates();  // 0x008AE990
-	void UpdateSteering(float);  // 0x008AE9F0
-	void AdjustVerticalPosition(float, float, const SlSimdMath::SlVector4&);  // 0x008AED10
-	void UpdateAnimStates(GameEffectAnimation*, float);  // 0x008AEE70
-	int LimitSpeedToHitTargetPosition(float&, float);  // 0x008AEEF0
+	void UpdateSteering(float dt);  // 0x008AE9F0
+	void AdjustVerticalPosition(float dt, float rate, const SlSimdMath::SlVector4& point);  // 0x008AED10
+	void UpdateAnimStates(GameEffectAnimation* animation, float);  // 0x008AEE70
+	int LimitSpeedToHitTargetPosition(float& speed, float dt);  // 0x008AEEF0
 	SlSimdMath::SlVector4 GetTargetSplinePoint();  // 0x008AEFE0
-	void UpdateVelocity(float);  // 0x008AF190
+	void UpdateVelocity(float dt);  // 0x008AF190
 	SlSimdMath::SlVector4 GetTargetPoint();  // 0x008AF380
 	void Reset();  // 0x008AF4B0
-	void Initialise(Racer*, WeaponSetup_UFOAnim*, unsigned int);  // 0x008AF5C0
+	void Initialise(Racer* racer, WeaponSetup_UFOAnim* setup, unsigned int target);  // 0x008AF5C0
 	GameEffectAnimation* CreateAnim(unsigned int);  // 0x008AF5F0
-	void PlayAnimAppear(GameEffectAnimation*);  // 0x008AF810
-	void DestroyAnimEffect(GameEffectAnimation*);  // 0x008AF8B0
-	void UpdatePosition(float);  // 0x008AF930
-	void UpdateModelTransform(GameEffectAnimation*, float);  // 0x008AFBA0
+	void PlayAnimAppear(GameEffectAnimation* animation);  // 0x008AF810
+	void DestroyAnimEffect(GameEffectAnimation* animation);  // 0x008AF8B0
+	void UpdatePosition(float dt);  // 0x008AF930
+	void UpdateModelTransform(GameEffectAnimation* animation, float dt);  // 0x008AFBA0
 	void UpdateTargetPoint();  // 0x008AFE20
 	WeaponAnim_UFO();  // 0x008AFF00
-	void SetupVapourTrail(SeInstanceTransformNode*, char*, char*, SePtr<SeInstanceNodeVapourTrail>&, float);  // 0x008AFF70
-	GameEffectAnimation* CreateAnimEffect(Racer*, unsigned int, unsigned int);  // 0x008B0150
-	void Update(GameEffectAnimation*, float);  // 0x008B0440
-	void UpdateAnim(GameEffectAnimation*, float);  // 0x008B0540
+	void SetupVapourTrail(SeInstanceTransformNode* parent, char* material, char* texture, SePtr<SeInstanceNodeVapourTrail>& trail, float width);  // 0x008AFF70
+	GameEffectAnimation* CreateAnimEffect(Racer* racer, unsigned int, unsigned int mode);  // 0x008B0150
+	void Update(GameEffectAnimation* animation, float dt);  // 0x008B0440
+	void UpdateAnim(GameEffectAnimation* animation, float dt);  // 0x008B0540
 
 	int m_animState; // +0x0
 	int m_lastAnimState; // +0x4

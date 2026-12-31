@@ -18,6 +18,6 @@ public:
 	{
 		ms_ThreadGates.SignalMask(static_cast<unsigned int>(InterlockedExchange(&batch->m_wakeMask, 0)));
 	}  // callers hold ms_BatchMutex
-	static void AddBatch(SlDecompBatch_Base*);  // 0x00418C90
-	static void CancelBatch(SlDecompBatch_Base*);  // 0x00418D00
+	static void AddBatch(SlDecompBatch_Base* batch);  // 0x00418C90
+	static void CancelBatch(SlDecompBatch_Base* batch);  // 0x00418D00
 };

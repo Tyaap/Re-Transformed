@@ -12,7 +12,7 @@ public:
 	virtual int GetStatSize() override; // 0x004EB9F0
 	virtual void SetData(void*) override; // 0x004EC000
 
-	StatSimple_Params(SlStringT<char>, unsigned int);  // 0x004EFFD0
+	StatSimple_Params(SlStringT<char> name, unsigned int value);  // 0x004EFFD0
 
 	unsigned int m_value; // +0x54
 };

@@ -43,13 +43,13 @@ unsigned int g_SlMaterialRegistration_Platform_anisotropy[8];  // 0x00E99064 the
 unsigned int g_SlMaterialRegistration_Platform_filters[6][4];  // 0x00E99088 the filters
 
 // the address modes by the sampler's address bits
-extern const unsigned int g_SlMaterialRegistration_Platform_addressModes[3] =
+extern const unsigned int ms_tTextureAddress[3] =
 {
 	D3DTADDRESS_WRAP, D3DTADDRESS_MIRROR, D3DTADDRESS_CLAMP
 };  // 0x00A62004
 
 // the anisotropy levels (by the sampler's anisotropy bits)
-extern const unsigned int g_SlMaterialRegistration_Platform_anisotropyLevels[8] = { 1, 2, 4, 6, 8, 10, 12, 16 };  // 0x00A62010
+extern const unsigned int ms_tAnisoRatio[8] = { 1, 2, 4, 6, 8, 10, 12, 16 };  // 0x00A62010
 
 // What the device can do decides the sampler states: each of a filter's four settings (off, point,
 // linear, anisotropic) takes the best the device has up to it, and each anisotropy level takes the
@@ -189,7 +189,7 @@ void SlSampler_Platform_Set(SlRenderContext& context, int stage, const SlSampler
 	{
 		if ((changed & SlSamplerMask_AddressU) != 0)
 		{
-			const unsigned int value = g_SlMaterialRegistration_Platform_addressModes[words->m_bits.m_addressU];
+			const unsigned int value = ms_tTextureAddress[words->m_bits.m_addressU];
 			if (context.m_samplerStates[stage][D3DSAMP_ADDRESSU] != value)
 			{
 				context.m_samplerStates[stage][D3DSAMP_ADDRESSU] = value;
@@ -198,7 +198,7 @@ void SlSampler_Platform_Set(SlRenderContext& context, int stage, const SlSampler
 		}
 		if ((changed & SlSamplerMask_AddressV) != 0)
 		{
-			const unsigned int value = g_SlMaterialRegistration_Platform_addressModes[words->m_bits.m_addressV];
+			const unsigned int value = ms_tTextureAddress[words->m_bits.m_addressV];
 			if (context.m_samplerStates[stage][D3DSAMP_ADDRESSV] != value)
 			{
 				context.m_samplerStates[stage][D3DSAMP_ADDRESSV] = value;
@@ -207,7 +207,7 @@ void SlSampler_Platform_Set(SlRenderContext& context, int stage, const SlSampler
 		}
 		if ((changed & SlSamplerMask_AddressW) != 0)
 		{
-			const unsigned int value = g_SlMaterialRegistration_Platform_addressModes[words->m_bits.m_addressW];
+			const unsigned int value = ms_tTextureAddress[words->m_bits.m_addressW];
 			if (context.m_samplerStates[stage][D3DSAMP_ADDRESSW] != value)
 			{
 				context.m_samplerStates[stage][D3DSAMP_ADDRESSW] = value;

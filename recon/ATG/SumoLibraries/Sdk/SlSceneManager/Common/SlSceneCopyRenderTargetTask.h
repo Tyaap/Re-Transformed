@@ -15,10 +15,10 @@ public:
 	int Id() const;  // 0x0064AC60
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 	SlSceneCopyRenderTargetTask();  // 0x0064ABD0
-	int Is(unsigned int);  // 0x0064AC90
+	int Is(unsigned int id);  // 0x0064AC90
 	void OnRefCount0();  // 0x0064ACE0
 	void ReleaseRenderTargetsForResize();  // 0x0064AE20
-	void Process(SlRenderContext&, SlSceneManager*);  // 0x0064AEF0
+	void Process(SlRenderContext& context, SlSceneManager* manager);  // 0x0064AEF0
 
 	SlResPtr<SlMaterial2> m_material; // +0x108
 };

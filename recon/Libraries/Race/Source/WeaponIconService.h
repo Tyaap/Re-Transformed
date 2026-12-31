@@ -14,13 +14,13 @@ public:
 	virtual ~WeaponIconService(); // 0x007F9E00
 	virtual void OnMsg(Message*) override; // 0x0068CB30
 	virtual void InitialiseService(); // 0x007FAA40
-	virtual void SetServiceObject(void*); // 0x00609E50
+	virtual void SetServiceObject(void* object); // 0x00609E50
 	virtual void UpdateService(float); // 0x0068CB30
-	virtual void UpdateServicePostIntegrate(float); // 0x007FA2E0
+	virtual void UpdateServicePostIntegrate(float dt); // 0x007FA2E0
 	virtual void Render(); // 0x0075B850
 
 	void Deactivate();  // 0x007F9E40
-	void Activate(WeaponType);  // 0x007FA730
+	void Activate(WeaponType weapon);  // 0x007FA730
 	WeaponIconService();  // 0x007FA9F0
 
 	Racer* m_pRacer; // +0x14
@@ -42,13 +42,13 @@ public:
 		m_angle = 0.0f;
 		DisableModels();
 	}
-	SePtr<SeNodeBase> GetModel(unsigned int) const;  // 0x007FA300
-	SePtr<SeNodeBase> GetModelForWeapon(unsigned int) const;  // 0x007FA4A0
+	SePtr<SeNodeBase> GetModel(unsigned int index) const;  // 0x007FA300
+	SePtr<SeNodeBase> GetModelForWeapon(unsigned int weapon) const;  // 0x007FA4A0
 	void DisableModels();  // 0x007FA340
 	void Stop();  // 0x007F9DC0
-	void Update(float);  // 0x007F9E90
-	int Play(WeaponType);  // 0x007FA530
-	void Create(Racer*);  // 0x007FA7A0
+	void Update(float dt);  // 0x007F9E90
+	int Play(WeaponType weapon);  // 0x007FA530
+	void Create(Racer* racer);  // 0x007FA7A0
 
 	SePtr<SeNodeBase> m_models[16]; // +0x0
 	GameEffectAnimation* m_pEffect; // +0x80

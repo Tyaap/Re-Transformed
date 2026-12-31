@@ -10,10 +10,10 @@ public:
 	virtual void Update(float) {} // 0x0068CB30
 	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
-	HUDObject_GMDRCReticule(unsigned int);  // 0x00718090
+	HUDObject_GMDRCReticule(unsigned int index);  // 0x00718090
 	void ShowReticule();  // 0x007180D0
 	void HideReticule();  // 0x007181D0
-	void SetPosition(float, float);  // 0x00718200
+	void SetPosition(float x, float y);  // 0x00718200
 
 	float m_x; // +0x2C
 	float m_y; // +0x30

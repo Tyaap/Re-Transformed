@@ -12,7 +12,7 @@ public:
 	virtual void SetLayer(int) override; // 0x0049CD50
 	virtual int GetObjectSize() override; // 0x0049CE00
 
-	CMarkerObject(const Siff::Object::TableEntry*);  // 0x0049CD60
+	CMarkerObject(const Siff::Object::TableEntry* entry);  // 0x0049CD60
 
 	Siff::Object::MarkerObject* m_pDefinition; // +0x138
 };

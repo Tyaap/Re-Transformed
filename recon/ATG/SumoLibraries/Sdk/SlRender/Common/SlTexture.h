@@ -11,7 +11,7 @@ class SlTexture : public SlResourceHeader
 public:
 	SlTexture();  // 0x00440CA0
 	~SlTexture();  // 0x00440CF0
-	void Create(SlRenderContext&, const SlTextureCreationParams&);  // 0x00440DB0
+	void Create(SlRenderContext& context, const SlTextureCreationParams& params);  // 0x00440DB0
 
 	unsigned int m_width; // +0xC
 	unsigned int m_height; // +0x10

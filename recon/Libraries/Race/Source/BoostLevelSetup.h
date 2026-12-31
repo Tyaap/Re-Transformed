@@ -6,7 +6,7 @@ class BoostLevelSetup
 {
 public:
 	BoostLevelSetup();
-	void Serialise(SlXMLAttribute*, const char*, unsigned int);  // 0x008B8EB0
+	void Serialise(SlXMLAttribute* parent, const char* name, unsigned int flags);  // 0x008B8EB0
 
 	float m_duration; // +0x0
 	float m_carTorque; // +0x4

@@ -18,13 +18,13 @@ public:
 	// the class id (made on first use)
 	static unsigned int ClassId()
 	{
-		static int s_id = SlSceneRtti::CreateId();
+		static int s_id = SlSceneRtti::CreateId();  // 0x00BC4070
 		return s_id;
 	}
 
 	virtual int Id() const;  // 0x00542C70
 	virtual int Is(unsigned int id);  // 0x00542CA0
-	virtual void Process(SlRenderContext& context, unsigned int pass, unsigned int, unsigned int flags);  // 0x00542D00
+	virtual void Process(SlRenderContext& context, unsigned int pass, unsigned int unused, unsigned int flags);  // 0x00542D00
 	virtual int NeedsProcess() const;  // 0x00542CF0
 
 	// a new one, referenced

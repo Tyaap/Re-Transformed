@@ -8,11 +8,11 @@ void SceneLoader::Link(char* data, unsigned int size, bool flag, void* loadSet, 
 {
 	if (loadSet != 0)
 	{
-		g_SceneManager.RegisterSceneLibrary(data, static_cast<SiffLoadSet*>(loadSet));
+		g_scene_manager.RegisterSceneLibrary(data, static_cast<SiffLoadSet*>(loadSet));
 	}
 }
 
 void SceneLoader::Unlink(char* data, unsigned int size, void* loadSet) const
 {
-	g_SceneManager.UnregisterSceneLibrary(data);
+	g_scene_manager.UnregisterSceneLibrary(data);
 }

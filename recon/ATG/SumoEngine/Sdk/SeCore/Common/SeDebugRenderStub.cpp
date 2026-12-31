@@ -76,7 +76,8 @@ void SeDebugRenderManager::Quad3D(const SlSimdMath::SlVector4&, const SlSimdMath
 {
 }
 
-void SeDebugRenderManager::QuadTex3D(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlColourRGBA&, SlTexture*) const
+void SeDebugRenderManager::QuadTex3D(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&,
+	const SlColourRGBA&, SlTexture*) const
 {
 }
 
@@ -221,7 +222,8 @@ void SeDebugRenderManager::RectTex2D(const Se_TRect<float>&, const Se_TRect<floa
 {
 }
 
-void SeDebugRenderManager::RectTex2D(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlColourRGBA&) const
+void SeDebugRenderManager::RectTex2D(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&,
+	const SlColourRGBA&) const
 {
 }
 
@@ -269,7 +271,8 @@ void SeDebugRenderManager::TriLine3D(const SlSimdMath::SlVector4&, const SlSimdM
 {
 }
 
-void SeDebugRenderManager::QuadLine3D(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlColourRGBA&) const
+void SeDebugRenderManager::QuadLine3D(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&,
+	const SlColourRGBA&) const
 {
 }
 

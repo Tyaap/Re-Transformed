@@ -320,7 +320,9 @@ void WeaponObject::Destroy(unsigned int flags)
 {
 	switch (m_type)
 	{
-	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT:
+	case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
 	case kWPN_ENEMY_LASER: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		m_pRocket->Destroy();
 		break;
@@ -345,7 +347,8 @@ void WeaponObject::Destroy(unsigned int flags)
 	case kWPN_BOOST:
 		m_pBoost->Destroy();
 		break;
-	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH:
+	case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		m_pExplosion->Destroy();
 		break;
 	case KWPN_RC_HOMING_MISSILE:
@@ -706,7 +709,9 @@ int WeaponObject::IsPlayerCentric()
 	int result = 0;
 	switch (m_type)
 	{
-	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT:
+	case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT:
+	case kWPN_AIR_ICE_CANNON:
 	case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 	{
 		Racer* const target = m_pRocket->m_pTarget;
@@ -716,7 +721,9 @@ int WeaponObject::IsPlayerCentric()
 		}
 		break;
 	}
-	case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_MINE: case kWPN_FIREWORK: case KWPN_1ST_PLACE_ATTACK: case KWPN_RC_HOMING_MISSILE: case kWPN_PURSUIT: case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_MINE: case kWPN_FIREWORK: case KWPN_1ST_PLACE_ATTACK: case KWPN_RC_HOMING_MISSILE: case kWPN_PURSUIT:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH:
+	case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		result = 1;
 		break;
 	default:
@@ -803,7 +810,9 @@ void WeaponObject::RessolveCollisionWithWeapon(WeaponObjectCollision* collision)
 				return;
 			}
 			break;
-		case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_MACHINEGUN: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+		case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO:
+		case kWPN_AIR_MACHINEGUN: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET:
+		case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
 		case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT: case KWPN_RC_HOMING_MISSILE:
 			if (!(IsTypeMine(other->m_type) != 0 || other->m_type == kWPN_NON_HOMING_ROCKET || other->m_type == kWPN_NON_HOMING_ROCKET_ALT || other->m_type == kWPN_WATER_ICE_CANNON
 				|| other->m_type == kWPN_WATER_ICE_CANNON_ALT || other->m_type == KWPN_RC_HOMING_MISSILE ||
@@ -1160,7 +1169,8 @@ void WeaponObject::HandleCollisionWithSurface(const SlCollisionPoint& point, con
 {
 	switch (m_type)
 	{
-	case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_FLIPPY: case kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_FLIPPY: case kWPN_AIR_ICE_CANNON_ALT:
 		if (m_pRocket->HandleCollisionWithSurface(point, object) && m_pRocket->m_noAcceleration == 0)
 		{
 			const SlCollisionObject* const surface = point.m_pObjectA;
@@ -1371,7 +1381,9 @@ void WeaponObject::AddEffects(WeaponLaunchProperties* props, const SlSimdMath::S
 	}
 	switch (props->m_type)
 	{
-	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT:
+	case kWPN_ARENA_TORPEDO: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON:
+	case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
 	case kWPN_ENEMY_LASER: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		m_pRocket->AddEffects(static_cast<SeInstanceEntityNode*>(m_sceneNodes[0].Get()),
 			static_cast<SeInstanceEntityNode*>(m_sceneNodes[1].Get()),
@@ -1486,7 +1498,8 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 			}
 			hit = 1;
 			break;
-		case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_AIR_ICE_CANNON_ALT:
+		case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON:
+		case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_AIR_ICE_CANNON_ALT:
 		{
 			m_age = -1.0f;
 			counted = 1;
@@ -1624,7 +1637,8 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 			hit = 1;
 			break;
 		}
-		case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
+		case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH:
+		case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		{
 			const WeaponSurfaceTypes surface = m_pExplosion->m_surfaceType;
 			const WeaponSetup_Explosion* const setup =
@@ -1775,7 +1789,9 @@ void WeaponObject::SetModelTransform()
 	int noAudioTransform = 0;
 	switch (m_type)
 	{
-	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT:
+	case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
 	case kWPN_ENEMY_LASER: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		SlMat(m_pRocket->m_matrix).Store(model);
 		break;
@@ -2141,7 +2157,9 @@ void WeaponObject::Update(float dt)
 	m_age0 += dt;
 	switch (m_type)
 	{
-	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT:
+	case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
 	case kWPN_ENEMY_LASER: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		m_pRocket->Update(dt);
 		break;
@@ -2182,7 +2200,8 @@ void WeaponObject::Update(float dt)
 	case KWPN_RC_HOMING_MISSILE:
 		m_pRCVehicle->Update_RCHomingMissile(dt);
 		break;
-	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH:
+	case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		m_pExplosion->Update(dt);
 		break;
 	default:
@@ -2242,7 +2261,9 @@ void WeaponObject::Init(WeaponLaunchProperties* props)
 	bool launchEvent = false;
 	switch (m_type)
 	{
-	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT:
+	case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT:
+	case kWPN_AIR_ICE_CANNON:
 	case kWPN_ENEMY_LASER: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		m_pRocket->SetWeaponObject(this);
 		m_pRocket->Init_Rocket(props, &direction);
@@ -2346,7 +2367,8 @@ void WeaponObject::Init(WeaponLaunchProperties* props)
 		RaceHandler::m_pGameType->TimePickupUsed(m_pOwnerRacer);
 		break;
 	}
-	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH:
+	case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		m_pExplosion->m_pWeaponObject = this;
 		m_pExplosion->Init(props);
 		break;

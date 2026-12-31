@@ -6,6 +6,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\eLut.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\SlAABB_MinMax.h">
       <Filter>Common</Filter>
     </ClInclude>
@@ -76,6 +79,9 @@
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\SlVector4.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMaths\Common\toFloat.h">
       <Filter>Common</Filter>
     </ClInclude>
   </ItemGroup>

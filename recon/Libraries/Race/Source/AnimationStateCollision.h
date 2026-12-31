@@ -9,6 +9,6 @@ public:
 	virtual float GetQueueTime() override; // 0x0089F800
 	virtual int SelectAnimToPlay() override; // 0x0089F720
 
-	AnimationStateCollision(GenHashTable_AnimationHashes, char*);  // 0x0089F690
-	int GetCollisionAnim(int);  // 0x0089F6C0
+	AnimationStateCollision(GenHashTable_AnimationHashes stateHash, char* name);  // 0x0089F690
+	int GetCollisionAnim(int variant);  // 0x0089F6C0
 };

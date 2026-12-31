@@ -16,15 +16,15 @@ public:
 	SeManagerBase* GetManager() const;  // 0x00516B60
 	int GetManagerListVisible();  // 0x00516B80
 	unsigned int GetMetaFileSerialise() const;  // 0x00516B90
-	void SetMetaFileSerialise(unsigned int);  // 0x00516BA0
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x00516BA0
 	virtual ~SeDefinitionParticleReferenceNode();
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EB03F8
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00516130
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x00516130
 	SeDefinitionParticleReferenceNode();  // 0x00516B00
 	void SetReferenceSystem(SePtr<SeGraphNode> const&);  // 0x00516BB0
 	int OnScheduledForDeletion();  // 0x00516C30
-	SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int);  // 0x00517180
+	SePtr<SeInstanceNode> Instance(const char* name, SeInstanceNode* parent, unsigned int flags);  // 0x00517180
 	int OnPostLoadResolve();  // 0x00517D90
 
 	SlStringT<char> m_referenceSystemName; // +0xD0

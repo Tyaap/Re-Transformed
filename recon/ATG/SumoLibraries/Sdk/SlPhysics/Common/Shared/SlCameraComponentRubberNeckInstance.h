@@ -7,7 +7,7 @@ class SlCameraSubject;
 class SlCameraComponentRubberNeckInstance
 {
 public:
-	int Update(float, const SlCameraSubject*, unsigned int, SlCameraInfo&, float, const SlCameraComponentRubberNeckDef&);  // 0x004D9A60
+	int Update(float dt, const SlCameraSubject* subject, unsigned int, SlCameraInfo& info, float distance, const SlCameraComponentRubberNeckDef& def);  // 0x004D9A60
 
 	// Guessed: the names. m_state: off, blending to the look back, looking back, blending back.
 	enum

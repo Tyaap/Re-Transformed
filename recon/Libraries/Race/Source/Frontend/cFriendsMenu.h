@@ -22,18 +22,18 @@ public:
 	static unsigned int m_uLeaderboardID;  // 0x00BE03A8
 	static unsigned int m_uLeaderboardMode;  // 0x00BE03A4
 
-	void ChangeSelection(unsigned int);  // 0x0074DC80
+	void ChangeSelection(unsigned int row);  // 0x0074DC80
 	void SetCursor();  // 0x0074DF30
-	void ClearSlots(int);  // 0x0074E180
+	void ClearSlots(int first);  // 0x0074E180
 	void OverrideInfo();  // 0x0074E440
 	void PageUp();  // 0x0074EBF0
 	void PageDown();  // 0x0074EC30
 	void SetNextFilterButton();  // 0x0074EC90
-	int GetTrackNameHash(int);  // 0x0074ED40
-	static void SetLeaderboard(unsigned int, unsigned int);  // 0x0074ED90
+	int GetTrackNameHash(int board);  // 0x0074ED40
+	static void SetLeaderboard(unsigned int mode, unsigned int board);  // 0x0074ED90
 	cFriendsMenu();  // 0x0074EF60
-	int GetGPNameHash(int);  // 0x0074F300
-	int GetTrackHash(int);  // 0x0074F360
+	int GetGPNameHash(int index);  // 0x0074F300
+	int GetTrackHash(int board);  // 0x0074F360
 	void UpdateProfileRank();  // 0x0074F3D0
 	void SetNextFilter();  // 0x0074F470
 	void SetSubtitle();  // 0x0074F590

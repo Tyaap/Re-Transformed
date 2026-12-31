@@ -5,7 +5,7 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlPrimitive.h"
 
-int g_PrimitiveTypeToEntry[8] = { 1, 2, 3, 4, 5, 6, 1, 1 };  // 0x00A6205C
+int ms_tPrimitiveType[8] = { 1, 2, 3, 4, 5, 6, 1, 1 };  // 0x00A6205C
 // per entry: the indices one primitive takes and the leading indices before the first
 extern const PrimitiveEntry g_PrimitiveEntries[7] = {
 	{ 0, 0 },{ 1, 0 },{ 2, 0 },{ 1, 1 },{ 3, 0 },{ 1, 2 },{ 1, 2 }
@@ -13,6 +13,6 @@ extern const PrimitiveEntry g_PrimitiveEntries[7] = {
 
 void SlPrimitive_Platform::CalcNumPrims()
 {
-	const PrimitiveEntry& entry = g_PrimitiveEntries[g_PrimitiveTypeToEntry[m_pPrimitive->m_type]];
+	const PrimitiveEntry& entry = g_PrimitiveEntries[ms_tPrimitiveType[m_pPrimitive->m_type]];
 	m_primCount = (m_pPrimitive->m_indexCount - entry.m_leadingIndices) / entry.m_indicesPerPrimitive;
 }

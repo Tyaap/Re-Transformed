@@ -6,5 +6,4 @@
 #include "Libraries/Water/Common/WaterManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 
-SE_RTTI ShaderDefinitionBaseNode::m_SE_RTTI("ShaderDefinitionBaseNode", &SeDefinitionNode::m_SE_RTTI, "ShaderDefinitionBaseNode", reinterpret_cast<SeManagerBase**>(&WaterManager::ms_pSE_RTTI_SINGLETON), sizeof(ShaderDefinitionBaseNode), 128, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<ShaderDefinitionBaseNode>, &SePlacementNew<ShaderDefinitionBaseNode>, &RttiSlRegisterHandler<ShaderDefinitionBaseNode>, &RttiOnCreateObjectFromFile<ShaderDefinitionBaseNode>);  // 0x00EABF18
+SE_RTTI_DEFINE(ShaderDefinitionBaseNode, SeDefinitionNode, WaterManager);  // 0x00EABF18

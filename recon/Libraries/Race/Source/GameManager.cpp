@@ -144,7 +144,7 @@ ResourceList g_ResourceList_Static;  // 0x00BC7428
 // the dynamic initializer of the game's configuration (no destructor is registered)
 GameConfig GameManager::m_GameConfig;  // 0x00BC7430
 static ResourceList m_GlobalAudioData;  // 0x00BC742C
-SlStringT<char> g_StatdataTxtName("statdata.txt");  // 0x00BC7548  only constructed and destroyed
+SlStringT<char> pathToStatFile("statdata.txt");  // 0x00BC7548  only constructed and destroyed
 
 char stickerName[64];  // 0x00BC75D0
 
@@ -986,9 +986,9 @@ void GameManager::ModifySticker(::User* user, const char* name, int amount, unsi
 									profile->m_stickers[slot] = index;
 									if (Network_IsJoinedGame())
 									{
-										const cASNProfile* const p = g_ASNProfile;
-										Network_SetLocalStickers(PartyManager::GetMasterMember(), p->m_stickers[0],
-											p->m_stickers[1], p->m_stickers[2]);
+										const cASNProfile* const current = g_ASNProfile;
+										Network_SetLocalStickers(PartyManager::GetMasterMember(), current->m_stickers[0],
+											current->m_stickers[1], current->m_stickers[2]);
 									}
 									break;
 								}

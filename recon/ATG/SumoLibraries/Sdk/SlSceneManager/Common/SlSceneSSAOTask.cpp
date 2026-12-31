@@ -654,7 +654,8 @@ void SlSceneSSAOTask::Init(SlRenderContext& context, const TexturePtr& source, c
 		m_postMaterial = SlMaterial2_Allocate();
 		SlMaterial2* const material = m_postMaterial.Get();
 		{
-			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("scenepostprocess.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("scenepostprocess.material",
+				kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 			material->Instance(context, found);
 		}
 		const SsaoBindingPtr binding = SlMaterialBinding_Create();
@@ -672,7 +673,8 @@ void SlSceneSSAOTask::Init(SlRenderContext& context, const TexturePtr& source, c
 		}
 		else
 		{
-			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<21>::Calc("mrssaodepth.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<21>::Calc("mrssaodepth.material",
+				kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 			material->Instance(context, found);
 		}
 		const SsaoBindingPtr binding = SlMaterialBinding_Create();

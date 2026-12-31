@@ -17,15 +17,15 @@ public:
 	virtual int HaveGlobalsBeenLoaded() const; // 0x0049D4E0
 	virtual void OnRenderDeferred(); // 0x0075B850
 
-	void UnloadFile(SumoToolFile*);  // 0x0049D860
+	void UnloadFile(SumoToolFile* file);  // 0x0049D860
 
 	EmSumoToolNode();  // 0x0049D4F0
-	static void FadeScreen(unsigned char, unsigned char, unsigned char, unsigned char, float, eFaderOptions);  // 0x0049D990
-	static void SetCurrentFadeState(unsigned int, unsigned int);  // 0x0049D9F0
+	static void FadeScreen(unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, float time, eFaderOptions fader);  // 0x0049D990
+	static void SetCurrentFadeState(unsigned int colour, unsigned int fader);  // 0x0049D9F0
 	static void ResetFade();  // 0x0049DA30
 	static int IsFadeActive();  // 0x0049DA50
-	void UpdateFader(float);  // 0x0049DA70
-	void RenderFader(eFaderOptions);  // 0x0049DC40
+	void UpdateFader(float time);  // 0x0049DA70
+	void RenderFader(eFaderOptions fader);  // 0x0049DC40
 
 	Se_TPointerArray<SumoToolFile> m_files; // +0x80
 	float m_unknown98; // +0x98

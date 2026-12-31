@@ -18,7 +18,7 @@ public:
 	static bool m_bFirstTime;  // 0x00B7D4A0
 
 	void InviteStart();  // 0x00753190
-	void SelectInputDevice(unsigned int);  // 0x007542A0
+	void SelectInputDevice(unsigned int pad);  // 0x007542A0
 	cTitleScreen();  // 0x00754350
 
 	int m_unknown1C; // +0x1C

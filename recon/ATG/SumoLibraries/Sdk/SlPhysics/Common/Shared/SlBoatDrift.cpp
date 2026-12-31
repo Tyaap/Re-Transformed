@@ -374,13 +374,13 @@ void BoatDrift::UpdateVelocity(float dt)
 	m_yawRate = error * strength + m_yawRate;
 	m_yawRate -= dampening * m_yawRate;
 	float yawRate = m_yawRate;
-	if (yawRate < -12.566371f)
+	if (yawRate < -(2.0f * kTwoPi))
 	{
-		yawRate = -12.566371f;
+		yawRate = -(2.0f * kTwoPi);
 	}
-	else if (yawRate > 12.566371f)
+	else if (yawRate > 2.0f * kTwoPi)
 	{
-		yawRate = 12.566371f;
+		yawRate = 2.0f * kTwoPi;
 	}
 	m_yawRate = yawRate;
 

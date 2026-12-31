@@ -76,7 +76,7 @@ public:
 	};
 
 	WeaponSetup_RCHomingMissile();  // 0x007F2FC0
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x008B4310
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x008B4310
 
 	unsigned int m_renderDebug; // +0x0
 	float m_time; // +0x4

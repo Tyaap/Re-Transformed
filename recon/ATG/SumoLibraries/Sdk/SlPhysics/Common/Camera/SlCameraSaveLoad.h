@@ -6,7 +6,7 @@ class SlXMLAttribute;
 class SlCameraComponentAccelDef
 {
 public:
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B6810
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B6810
 	SlCameraComponentAccelDef();  // 0x004C5230
 
 	unsigned int m_bAllowAccelSpring; // +0x0
@@ -61,7 +61,7 @@ public:
 class SlCameraComponentBoostDef
 {
 public:
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B66F0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B66F0
 	SlCameraComponentBoostDef();  // 0x004C53C0
 
 	unsigned int m_bEnabled; // +0x0
@@ -76,7 +76,7 @@ public:
 class SlCameraComponentCollisionDef
 {
 public:
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B7980
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B7980
 
 	float m_fMinDistToFocalPoint; // +0x0
 	float m_fSphereSize; // +0x4
@@ -105,7 +105,7 @@ public:
 		m_fPitchFrameLerpAmount = 0.1f;
 		m_fYawFrameLerpAmount = 0.1f;
 	}
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B6510
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B6510
 
 	float m_fYawFrameLerpAmount; // +0x0
 	float m_fPitchFrameLerpAmount; // +0x4
@@ -132,7 +132,7 @@ public:
 		m_fFovAdjustScaleDistance = 0.25f;
 		m_fFovLerpBackSpeed = 50.0f;
 	}
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B7260
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B7260
 
 	unsigned int m_mBEnabled; // +0x0
 	float m_fFovAtMinSpeed; // +0x4
@@ -146,7 +146,7 @@ public:
 class SlCameraComponentGenShakeDef
 {
 public:
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B76F0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B76F0
 	SlCameraComponentGenShakeDef();  // 0x004C51C0
 
 	unsigned int m_bEnabled; // +0x0
@@ -170,7 +170,7 @@ public:
 		m_fMinFov = 5.0f;
 		m_fMaxFov = 80.0f;
 	}
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B7880
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B7880
 
 	float m_fPosYOffset; // +0x0
 	float m_fBlendTime; // +0x4
@@ -187,7 +187,7 @@ namespace SlSimdMath { class SlVector4; }
 class SlCameraComponentShakeDef
 {
 public:
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B7380
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B7380
 	SlCameraComponentShakeDef();  // 0x004C06D0
 
 	unsigned int m_bEnabled; // +0x0
@@ -222,7 +222,7 @@ public:
 		m_fTargetOffsetAmount = 1.5f;
 		m_fRate = 2.5f;
 	}
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B77C0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B77C0
 
 	float m_fTargetOffsetAngle; // +0x0
 	float m_fTargetOffsetAmount; // +0x4
@@ -234,7 +234,7 @@ class SlCameraComponentImpactDef
 {
 public:
 	SlCameraComponentImpactDef();  // 0x00451CC0
-	void Serialise(const char*, SlXMLAttribute*, unsigned int);  // 0x004B6FE0
+	void Serialise(const char* name, SlXMLAttribute* parent, unsigned int flags);  // 0x004B6FE0
 
 	unsigned int m_bEnabled; // +0x0
 	float m_fImpactStiffnessIn; // +0x4
@@ -255,7 +255,7 @@ class SlCameraChaseParams
 {
 public:
 	~SlCameraChaseParams();
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B7C90
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B7C90
 	SlCameraChaseParams();  // 0x004C55F0
 
 	SlSimdMath::SlVector4 m_vTarget; // +0x0
@@ -289,7 +289,7 @@ public:
 class SlCameraTrackSideDef
 {
 public:
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x004B7AA0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x004B7AA0
 	SlCameraTrackSideDef();  // 0x004C07C0
 
 	unsigned int m_uPercentageUsed; // +0x0

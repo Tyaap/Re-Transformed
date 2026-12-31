@@ -22,10 +22,10 @@ public:
 	static bool m_bTriggeredLicence;
 	static unsigned int m_uiIndex;  // 0x00BE045C
 
-	void ChangeLicenceBadge(unsigned int);  // 0x00750420
-	static void SetLicenceType(bool, unsigned int);  // 0x00750990
+	void ChangeLicenceBadge(unsigned int player);  // 0x00750420
+	static void SetLicenceType(bool networkEntry, unsigned int index);  // 0x00750990
 	void OverrideData();  // 0x007509B0
-	void SetupLicenceView(bool);  // 0x00751680
+	void SetupLicenceView(bool entering);  // 0x00751680
 	cLicence();  // 0x00751A60
 
 	char m_unknown1C[0x1];

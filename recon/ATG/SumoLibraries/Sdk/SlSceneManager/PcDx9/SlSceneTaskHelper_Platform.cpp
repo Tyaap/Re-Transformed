@@ -20,7 +20,8 @@
 // target, filled from the scene task's (width, height, format) triples as render targets
 // (width, height, format, and a field set to 1), then created together by
 // SlTexture_Platform::Create into the given pointers. The last argument is not used here.
-void SlSceneTaskHelper_Platform::CreateRenderTargets(SlRenderContext& context, unsigned int count, SlSceneTaskHelper::TextureCreationParams* requests, SlResPtr<SlTexture>* textures, unsigned int)
+void SlSceneTaskHelper_Platform::CreateRenderTargets(SlRenderContext& context, unsigned int count, SlSceneTaskHelper::TextureCreationParams* requests,
+	SlResPtr<SlTexture>* textures, unsigned int)
 {
 	SlTextureCreationParams* const params = new (_alloca(count * sizeof(SlTextureCreationParams))) SlTextureCreationParams[count];
 	for (unsigned int i = 0; i < count; ++i)

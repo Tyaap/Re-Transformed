@@ -485,7 +485,8 @@ int User::ActivateTutorial(int tutorial, float time, unsigned int flags)
 	{
 		return 1;
 	}
-	if (GameManager::m_GameConfig.m_replayMode == EReplayMode_Playing || GameManager::m_GameConfig.m_replayMode == EReplayMode_Recording || RaceHandler::GetNumLocalHumanRacers() > 1)
+	if (GameManager::m_GameConfig.m_replayMode == EReplayMode_Playing || GameManager::m_GameConfig.m_replayMode == EReplayMode_Recording ||
+		RaceHandler::GetNumLocalHumanRacers() > 1)
 	{
 		return 1;
 	}

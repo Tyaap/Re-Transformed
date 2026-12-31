@@ -30,7 +30,7 @@ public:
 	TriggerPhantomManager();  // 0x0044CE90
 	void FlushParticles();  // 0x0044D110
 	void OnPostIntegrate(float);  // 0x0044D120
-	void TriggerToLap(int);  // 0x0044D2A0
+	void TriggerToLap(int lap);  // 0x0044D2A0
 	void TriggerOnLoads();  // 0x0044D4D0
 
 	SeParticleCloner* m_pParticleCloner; // +0xD0

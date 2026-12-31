@@ -14,9 +14,10 @@ public:
 	virtual ~NetMessageManagerOnline(); // 0x004EC680
 	virtual void SendMessage(SumoNet::NetMessage*, int) override; // 0x004EC770
 
-	NetMessageManagerOnline(unsigned int maxMessages, SumoNet::INetMessageFactory* factory, void (*onRecv)(const SumoNet::NetMessage*, const void*), void* recvData, int channel, SumoNet::NetMatch* match, SumoNet::NetPlay* play, void (*onSent)(const SumoNet::NetMessage*, const void*), void* sentData);
+	NetMessageManagerOnline(unsigned int maxMessages, SumoNet::INetMessageFactory* factory, void (*onRecv)(const SumoNet::NetMessage*, const void*),
+		void* recvData, int channel, SumoNet::NetMatch* match, SumoNet::NetPlay* play, void (*onSent)(const SumoNet::NetMessage*, const void*), void* sentData);
 
-	void OnMessageReceived(SumoNet::NetInPacket&);  // 0x004ECA00
+	void OnMessageReceived(SumoNet::NetInPacket& packet);  // 0x004ECA00
 
 	unsigned char m_channel; // +0x220
 	SumoNet::NetMatch* m_pMatch; // +0x224

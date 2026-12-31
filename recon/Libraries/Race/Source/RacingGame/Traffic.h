@@ -30,19 +30,19 @@ public:
 	};
 
 	void Destroy();  // 0x0075B850 (folded empty body; called by TrafficManagerInstanceNode::OnDelete)
-	void PlayEngineAudio(unsigned int);  // 0x0073BBA0
-	float GetTrackDistEX(float);  // 0x0073BCF0
-	void Explode(unsigned int);  // 0x0073BD70
+	void PlayEngineAudio(unsigned int play);  // 0x0073BBA0
+	float GetTrackDistEX(float distance);  // 0x0073BCF0
+	void Explode(unsigned int withEffect);  // 0x0073BD70
 	Traffic();  // 0x0073BEC0
 	~Traffic();  // 0x0073C000
-	void SpawnSpline(int, float, float, float, SeInstanceSplineNode*, int);  // 0x0073C0E0
-	void SetActive(unsigned int);  // 0x0073C740
-	void UpdatePhantom(float);  // 0x0073C7C0
-	void Traffic:: Init(unsigned int, unsigned int);  // 0x0073CC00
-	void UpdateSpline(float, unsigned int);  // 0x0073CE80
+	void SpawnSpline(int model, float height, float speed, float along, SeInstanceSplineNode* spline, int outRun);  // 0x0073C0E0
+	void SetActive(unsigned int active);  // 0x0073C740
+	void UpdatePhantom(float dt);  // 0x0073C7C0
+	void Traffic:: Init(unsigned int definitionHash, unsigned int visible);  // 0x0073CC00
+	void UpdateSpline(float dt, unsigned int snapToGround);  // 0x0073CE80
 	void ResetSplinePos();  // 0x0073D160
-	void Spawn(int, float, float, float, Traffic*, float, int);  // 0x0073D270
-	void Update(float);  // 0x0073D810
+	void Spawn(int model, float height, float speed, float ahead, Traffic* follow, float rate, int wave);  // 0x0073D270
+	void Update(float dt);  // 0x0073D810
 
 	SePtr<TriggerPhantomInstanceNode> m_node; // +0x0
 	SePtr<SeInstanceNode> m_model; // +0x8

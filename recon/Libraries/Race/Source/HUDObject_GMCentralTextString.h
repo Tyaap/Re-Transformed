@@ -19,10 +19,10 @@ public:
 	virtual void Update(float) override; // 0x00718440
 	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
-	HUDObject_GMCentralTextString(unsigned int);  // 0x00718290
+	HUDObject_GMCentralTextString(unsigned int index);  // 0x00718290
 	void ShowString();  // 0x00718310
 	void HideString();  // 0x00718380
-	void SetText(unsigned int, float);  // 0x007183C0
+	void SetText(unsigned int textId, float displayTime);  // 0x007183C0
 	int IsFinished();  // 0x00718410
 
 	HUD::CentralTextState m_eState; // +0x2C

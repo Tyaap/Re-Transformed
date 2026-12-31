@@ -17,12 +17,12 @@ public:
 	void ToggleLandEffects(unsigned int);  // 0x0068CB30 (empty; called by RacerEffects)
 	void UpdatePostIntegrate(float);  // 0x0068CB30 (empty; called by RacerEffects)
 	void Reset();  // 0x00880200
-	void Update(float);  // 0x00880270
-	void ToggleBoatEffects(unsigned int);  // 0x008805E0
+	void Update(float dt);  // 0x00880270
+	void ToggleBoatEffects(unsigned int on);  // 0x008805E0
 	void Destroy();  // 0x00880710
 	GameEffectBoat();  // 0x008807C0
 	~GameEffectBoat();  // 0x008808B0
-	void Init(Racer*);  // 0x00880990
+	void Init(Racer* racer);  // 0x00880990
 
 	Racer* m_pRacer; // +0x0
 	unsigned int m_initialised; // +0x4

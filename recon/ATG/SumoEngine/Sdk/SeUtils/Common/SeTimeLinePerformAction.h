@@ -58,7 +58,7 @@ public:
 	virtual void OnEventEnd() override; // 0x00661FF0
 	virtual bool HasStartRecipient() override; // 0x00661EF0
 	virtual bool HasEndRecipient() override; // 0x00661F00
-	virtual void PerformAction(SePtr<SeNodeBase>, unsigned int); // 0x00662580
+	virtual void PerformAction(SePtr<SeNodeBase> target, unsigned int action); // 0x00662580
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EAAE78
 

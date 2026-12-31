@@ -27,13 +27,13 @@ public:
 	virtual void SortFinalPositions(Finisher*, int) override; // 0x007A3EC0
 	virtual void DoModeTutorial() override; // 0x007A3F90
 	virtual void ModeUpdate(float) override; // 0x007A5470
-	virtual void UpdateLastManStanding(float); // 0x007A4840
+	virtual void UpdateLastManStanding(float dt); // 0x007A4840
 
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x007A3FB0
+	void PopulateSetup(ExcelData* data, const char* sheetName, unsigned int columnIndex);  // 0x007A3FB0
 	void UpdateFinishers();  // 0x007A4560
 	void CompletedDelay();  // 0x007A4B80
 	void Completed();  // 0x007A4CB0
-	void UpdateHUD(unsigned int);  // 0x007A4DF0
+	void UpdateHUD(unsigned int reset);  // 0x007A4DF0
 	void ResetRacers();  // 0x007A52B0
 	Race_GameTypeBattle();  // 0x007A6560
 

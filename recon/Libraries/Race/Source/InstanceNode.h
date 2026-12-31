@@ -33,11 +33,11 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EACAF8
 
 	InstanceNode();  // 0x0067AE70
-	void RenderTask_Add(SlRenderContext&, void*);  // 0x0067AFD0
-	void RenderTask_Remove(SlRenderContext&, void*);  // 0x0067B0E0
+	void RenderTask_Add(SlRenderContext& context, void*);  // 0x0067AFD0
+	void RenderTask_Remove(SlRenderContext& context, void*);  // 0x0067B0E0
 	void RenderTask_Delete(SlRenderContext&, void*);  // 0x0067B1E0
 	void RemoveRenderTask();  // 0x0067B2C0
-	void RenderTask_Create(SlRenderContext&, void*);  // 0x0067CDF0
+	void RenderTask_Create(SlRenderContext& context, void* data);  // 0x0067CDF0
 
 	int m_ready; // +0x80
 	SlSceneRef<MiniMap::SceneTask> m_task; // +0x84

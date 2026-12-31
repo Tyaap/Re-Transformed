@@ -33,18 +33,18 @@ public:
 	virtual int GetInterestedInVehicularCollision() override; // 0x007A3F40
 	virtual void ProcessVehicleTovehicleCollision(Racer*, Racer*) override; // 0x00793A80
 	virtual void ModeUpdate(float) override; // 0x00794920
-	virtual void OnNetMessage_RaceModePosn(int, SlSimdMath::SlVector4&); // 0x00794B50
+	virtual void OnNetMessage_RaceModePosn(int, SlSimdMath::SlVector4& offset); // 0x00794B50
 	virtual void UpdateNavigationMarkers(); // 0x00793EE0
 
 	void Completed();  // 0x00793A00
-	void Explode(int);  // 0x00793D40
-	void SetBombHolder(unsigned int);  // 0x00793DD0
+	void Explode(int racerIndex);  // 0x00793D40
+	void SetBombHolder(unsigned int racerIndex);  // 0x00793DD0
 	void SetTargetToClosest();  // 0x007941E0
-	void HostUpdate(float);  // 0x00794310
+	void HostUpdate(float dt);  // 0x00794310
 	Race_GameTypeTilt();  // 0x00794790
 	void RemoveObject();  // 0x00794F10
 	void CreateObject();  // 0x00794F80
-	void Spawn(int);  // 0x007950F0
+	void Spawn(int point);  // 0x007950F0
 
 	SePtr<SeInstanceTransformNode> m_spawnNodes[8]; // +0x120
 	SePtr<SeInstanceTransformNode> m_pObjectNode; // +0x160

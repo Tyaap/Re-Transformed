@@ -13,12 +13,12 @@ public:
 			Kill();
 		}
 	}
-	void Wait(int);  // 0x00605E10
-	void Signal(int);  // 0x00605E90
+	void Wait(int index);  // 0x00605E10
+	void Signal(int index);  // 0x00605E90
 	void SignalAll();  // 0x00605ED0
-	void SignalMask(unsigned int);  // 0x00605F10
+	void SignalMask(unsigned int mask);  // 0x00605F10
 	void Kill();  // 0x00605F70
-	void Init(int);  // 0x00605FF0
+	void Init(int count);  // 0x00605FF0
 
 	int m_count; // +0x0
 	SlThreadGateSlow* m_pGates; // +0x4

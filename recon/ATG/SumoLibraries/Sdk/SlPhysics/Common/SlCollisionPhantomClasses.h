@@ -52,7 +52,8 @@ public:
 	virtual void AddOverlap(const SlCollisionResultInfo&) {}
 	virtual void AddPenetration(const SlCollisionResultInfo&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&) {}
 
-	void GenerateContactInfo(SlCollisionPointContact& contact, SlCollisionResult& result, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB);  // 0x00439B20
+	void GenerateContactInfo(SlCollisionPointContact& contact, SlCollisionResult& result, const SlSimdMath::SlVector4& normal,
+		const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB);  // 0x00439B20
 
 	const SlCollTriangleData* m_pTriangle; // +0x04
 };
@@ -315,7 +316,8 @@ public:
 	virtual ~SlCollisionPhantom();  // 0x00439590 (deleting 0x00439550)
 	virtual void UpdateSAPVisibility(unsigned int visible);  // 0x00439800
 	virtual void AddOverlap(const SlCollisionResultInfo& info);  // 0x004398D0
-	virtual void AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB);  // 0x00439910
+	virtual void AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA,
+		const SlSimdMath::SlVector4& pointB);  // 0x00439910
 
 	void InternalCheckPairs(unsigned int update);  // 0x00439640
 	void AddCollisionPair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB);  // 0x004399E0
@@ -406,7 +408,8 @@ public:
 	}
 	virtual void ProcessTriangle(const SlCollTriangleData& triangle);  // 0x004390B0
 
-	void SetupForProcess(SlCollisionObject* object, const SlCollShape* shape, const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction, unsigned int doubleSided, unsigned short sapHandle, SlRayCastTriangleListener* listener, unsigned int collisionMask);  // 0x00438C20
+	void SetupForProcess(SlCollisionObject* object, const SlCollShape* shape, const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction,
+		unsigned int doubleSided, unsigned short sapHandle, SlRayCastTriangleListener* listener, unsigned int collisionMask);  // 0x00438C20
 
 	SlSimdMath::SlVector4 m_localStart; // +0x10
 	SlSimdMath::SlVector4 m_localDirection; // +0x20
@@ -422,7 +425,8 @@ namespace SlCollisionConvexRayCast
 	// the shape's furthest point along a direction, both in world space
 	void GetWorldSupport(const SlCollShapeConvex* shape, const SlSimdMath::SlVector4& direction,
 		const SlSimdMath::SlMatrix4& transform, SlSimdMath::SlVector4& out);  // 0x00438220
-	void PerformRayCast(SlCollShapeConvex* shape, const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction, const SlCollisionObject* object, unsigned short sapHandle, SlRayCastTriangleListener* listener);  // 0x004382F0
+	void PerformRayCast(SlCollShapeConvex* shape, const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction, const SlCollisionObject* object,
+		unsigned short sapHandle, SlRayCastTriangleListener* listener);  // 0x004382F0
 }
 
 // a phantom tested against the objects its pairs name: those that pass the filter, and are not the
@@ -454,7 +458,8 @@ public:
 	virtual void RayTestAllPairsObjectCallback(SlCollisionObject* object, SlCollShape* shape, unsigned short sapHandle);  // 0x00431850
 	virtual SlCollisionRayCastResult* GetRayResultFillIn(float& distance);  // 0x004319B0
 
-	int RayCast(const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction, unsigned int collisionType, SlCollisionObject* ignore, unsigned int doubleSided, float stepLength, unsigned int collisionMask);  // 0x004312D0
+	int RayCast(const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction, unsigned int collisionType, SlCollisionObject* ignore,
+		unsigned int doubleSided, float stepLength, unsigned int collisionMask);  // 0x004312D0
 	void SetResultPointers(SlCollisionRayCastResult* results, unsigned int count);  // 0x00431AE0
 
 	SlSimdMath::SlVector4 m_start; // +0x180

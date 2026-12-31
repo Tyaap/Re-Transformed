@@ -6,7 +6,7 @@ class KSiffChunkHandler
 {
 public:
 	virtual ~KSiffChunkHandler() {} // 0x004E63E0
-	virtual void Relocate(char*, const Siff::Relocation::Entry*) const; // 0x00497B10
+	virtual void Relocate(char* base, const Siff::Relocation::Entry* entries) const; // 0x00497B10
 	virtual void Link(char*, unsigned int, void*) const = 0;
 	virtual void Unlink(char*, unsigned int) const = 0;
 };

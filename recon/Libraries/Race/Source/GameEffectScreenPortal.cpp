@@ -47,6 +47,7 @@
 #include "VehicleAudioTweaks.h"
 #include <math.h>
 #include <new>
+#include <float.h>
 
 class SeMenu;
 class SlSceneManager;
@@ -61,7 +62,7 @@ class SlSceneManager;
 
 namespace
 {
-	const float kMinAlpha = 1.1920929e-07f;
+	const float kMinAlpha = FLT_EPSILON;
 
 	const unsigned int kPortalTextureSlots = 8;
 

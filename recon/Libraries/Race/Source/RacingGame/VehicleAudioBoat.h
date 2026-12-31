@@ -16,7 +16,7 @@ public:
 	virtual void ResetVars() override; // 0x0087E2D0
 
 	float GetSpeedRatio();  // 0x0087E370
-	VehicleAudioBoat(Racer*, eVehicleTypes);  // 0x0087E9A0
+	VehicleAudioBoat(Racer* racer, eVehicleTypes type);  // 0x0087E9A0
 
 	iSEngAuSim m_engineSim; // +0x248
 	float m_splashTime; // +0x330

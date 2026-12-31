@@ -28,21 +28,21 @@ public:
 	void Reset();  // 0x004851E0
 	void PartyUpdate();  // 0x004857C0
 	void UpdatePeers();  // 0x00485CB0
-	void ReadPacket(SumoNet::NetInCoalescePacket&, const SumoNet::NetAddr&);  // 0x00485ED0
-	void ReadPacket_JoinResponse(SumoNet::NetInPacket&, SumoNet::NetPartyPeer*);  // 0x00486130
-	void ReadPacket_Ping(SumoNet::NetPartyPeer*);  // 0x004861A0
+	void ReadPacket(SumoNet::NetInCoalescePacket& packet, const SumoNet::NetAddr& sender);  // 0x00485ED0
+	void ReadPacket_JoinResponse(SumoNet::NetInPacket& packet, SumoNet::NetPartyPeer* peer);  // 0x00486130
+	void ReadPacket_Ping(SumoNet::NetPartyPeer* peer);  // 0x004861A0
 	void InParty();  // 0x00486230
-	void RemovePeer(SumoNet::NetPartyPeer*);  // 0x00486270
-	static void NewPeerCB(const SumoNet::NetAddr&, const int&, void*);  // 0x00486310
-	void OnNewPeer(const SumoNet::NetAddr&, const int&);  // 0x00486330
-	static void PeerDeadCB(const int&, void*);  // 0x004864A0
-	SumoNet::NetPartyPeer* GetPeer(const SumoNet::NetAddr&);  // 0x004864E0
-	static void PacketManagerSend(const SumoNet::NetOutPacket&, void*, void*);  // 0x00486520
-	static int PacketHeaderSize(int, void*);  // 0x00486550
-	static void PeerJoinSyncCB(void*);  // 0x00486570
-	static void PeerDataCB(int, SumoNet::NetInPacket&, void*, void*);  // 0x00486580
-	static void LocalPeerDataChangedCB(const SumoNet::NetOutPacket&, void*);  // 0x004865A0
-	void SendPeerData(const SumoNet::NetPartyPeer*);  // 0x004865C0
+	void RemovePeer(SumoNet::NetPartyPeer* player);  // 0x00486270
+	static void NewPeerCB(const SumoNet::NetAddr& addr, const int& id, void* data);  // 0x00486310
+	void OnNewPeer(const SumoNet::NetAddr& addr, const int& id);  // 0x00486330
+	static void PeerDeadCB(const int& id, void* data);  // 0x004864A0
+	SumoNet::NetPartyPeer* GetPeer(const SumoNet::NetAddr& addr);  // 0x004864E0
+	static void PacketManagerSend(const SumoNet::NetOutPacket& packet, void* peer, void*);  // 0x00486520
+	static int PacketHeaderSize(int bits, void*);  // 0x00486550
+	static void PeerJoinSyncCB(void* data);  // 0x00486570
+	static void PeerDataCB(int, SumoNet::NetInPacket& packet, void* data, void*);  // 0x00486580
+	static void LocalPeerDataChangedCB(const SumoNet::NetOutPacket& packet, void* party);  // 0x004865A0
+	void SendPeerData(const SumoNet::NetPartyPeer* to);  // 0x004865C0
 
 	// Guessed: the names. m_state: Init runs from Starting (Joining after it), Joined when the host synced
 	// my states, Running when my peer runs; Offline is Init without the network.

@@ -47,31 +47,31 @@ public:
 	void OnNetworkReset();  // 0x0066D330
 	void CreateNetReplay();  // 0x0066D380
 	void DestroyInGameNetManagers();  // 0x0066D410
-	void OnRecvNetMessage(const SumoNet::NetMessage*);  // 0x0066D470
+	void OnRecvNetMessage(const SumoNet::NetMessage* message);  // 0x0066D470
 	int LobbyCountDownTimeUp();  // 0x0066DA20
 	void UpdateRaceProgress();  // 0x0066DAB0
 	void DistributeAIRacers();  // 0x0066DBD0
 	void HandleInvites();  // 0x0066DD20
 	void CheckLenientTimeouts();  // 0x0066DD90
 	void VerifyRound();  // 0x0066DE40
-	void OnReceivedLicence(SumoNet::NetInPacket&, const SumoNet::NetId&);  // 0x0066DEB0
+	void OnReceivedLicence(SumoNet::NetInPacket& packet, const SumoNet::NetId& from);  // 0x0066DEB0
 	bool IsLicenceReceived() const;  // 0x0066DF40
 	bool IsLicenceError() const;  // 0x0066DF50
 	const FeLicenceInfo* GetReceivedLicence() const;  // 0x0066DF90
 	void DestroyActiveDialogs();  // 0x0066DFA0
 	void ClearPendingErrors();  // 0x0066E010
-	int IsNetworkError(bool) const;  // 0x0066E090
-	int IsNetworkError(int) const;  // 0x0066E0E0
-	int AreErrorsHandled(bool) const;  // 0x0066E110
-	void HandleLobbyCountDown(unsigned int);  // 0x0066E240
+	int IsNetworkError(bool all) const;  // 0x0066E090
+	int IsNetworkError(int error) const;  // 0x0066E0E0
+	int AreErrorsHandled(bool all) const;  // 0x0066E110
+	void HandleLobbyCountDown(unsigned int elapsed);  // 0x0066E240
 	void CheckPeers();  // 0x0066E320
-	void RequestLicenceData(const SumoNet::NetId&);  // 0x0066E4F0
-	void OnLicenceRequest(const SumoNet::NetId&);  // 0x0066E600
+	void RequestLicenceData(const SumoNet::NetId& peer);  // 0x0066E4F0
+	void OnLicenceRequest(const SumoNet::NetId& peer);  // 0x0066E600
 	void UpdatePendingErrors();  // 0x0066E700
 	RaceNetworkManager();  // 0x0066E850
-	void Update_InLobby(unsigned int);  // 0x0066E9F0
+	void Update_InLobby(unsigned int elapsed);  // 0x0066E9F0
 	void CreateInGameNetManagers();  // 0x0066EAB0
-	static void RecvLicenceCallback(int, SumoNet::NetInPacket&, void*, void*);  // 0x0066EC10
+	static void RecvLicenceCallback(int, SumoNet::NetInPacket& packet, void* peer, void* data);  // 0x0066EC10
 	void CheckError_Lobby();  // 0x0066EE20
 	void CheckError_Game();  // 0x0066F050
 	void ForceCheckError_Lobby();  // 0x0066F220

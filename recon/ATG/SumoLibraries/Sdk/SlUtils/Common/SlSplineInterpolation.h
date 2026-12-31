@@ -15,11 +15,16 @@ namespace SlSplineInterpolation
 		static float sm_fWeights[27];
 	};
 
-	SlSimdMath::SlVector4 HermiteInterp4(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);
-	void CalculateTangents4(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);
-	SlSimdMath::SlVector4 KBInterp4(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);
-	SlSimdMath::SlVector4 CatmullRomInterp4(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);
-	SlSimdMath::SlVector4 HermiteDerivativeInterp4(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);
+	SlSimdMath::SlVector4 HermiteInterp4(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&,
+		const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);
+	void CalculateTangents4(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&,
+		const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);
+	SlSimdMath::SlVector4 KBInterp4(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&,
+		const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);
+	SlSimdMath::SlVector4 CatmullRomInterp4(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&,
+		const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);
+	SlSimdMath::SlVector4 HermiteDerivativeInterp4(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&,
+		const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);
 	// The speed along a segment, the integrated function.
 	struct HermiteSpeed
 	{

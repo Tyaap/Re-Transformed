@@ -44,32 +44,32 @@ public:
 	static float m_Frequency;  // 0x00B8AA2C
 	static unsigned int m_UpdateAlways;  // 0x00C4B498
 
-	static void SerialiseModeXmlSheet(SlXMLAttribute*, unsigned int);  // 0x00798400
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x00798460
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x007984A0
-	void ShowBeatenMessage(const char*, int);  // 0x007985B0
-	void Completed(int);  // 0x00798650
-	void ResetSplitTimes(int);  // 0x00798750
-	SlSimdMath::SlMatrix4 GetSpectreStaffMatrix(Racer*);  // 0x007987A0
-	const char* GetSpectreStaffName(Racer*);  // 0x00798830
-	RacerInfo* GetSpectreStaffRacerInfo(Racer*);  // 0x00798910
-	int GetSpectreStaffActive(Racer*);  // 0x00798950
-	SlSimdMath::SlMatrix4 GetSpectreMatrix(Racer*);  // 0x00798990
-	const char* GetSpectreName(Racer*);  // 0x00798A10
-	RacerInfo* GetSpectreRacerInfo(Racer*);  // 0x00798A40
-	int GetSpectreActive(Racer*);  // 0x00798A60
-	SlSimdMath::SlMatrix4 GetSpectreLeaderboardMatrix(Racer*);  // 0x00798A80
-	const char* GetSpectreLeaderboardName(Racer*);  // 0x00798B10
-	RacerInfo* GetSpectreLeaderboardRacerInfo(Racer*);  // 0x00798B30
-	int GetSpectreLeaderboardActive(Racer*);  // 0x00798B70
+	static void SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags);  // 0x00798400
+	static void SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags);  // 0x00798460
+	void PopulateSetup(ExcelData* data, const char* sheetName, unsigned int index);  // 0x007984A0
+	void ShowBeatenMessage(const char* name, int player);  // 0x007985B0
+	void Completed(int racer);  // 0x00798650
+	void ResetSplitTimes(int racer);  // 0x00798750
+	SlSimdMath::SlMatrix4 GetSpectreStaffMatrix(Racer* racer);  // 0x007987A0
+	const char* GetSpectreStaffName(Racer* racer);  // 0x00798830
+	RacerInfo* GetSpectreStaffRacerInfo(Racer* racer);  // 0x00798910
+	int GetSpectreStaffActive(Racer* racer);  // 0x00798950
+	SlSimdMath::SlMatrix4 GetSpectreMatrix(Racer* racer);  // 0x00798990
+	const char* GetSpectreName(Racer* racer);  // 0x00798A10
+	RacerInfo* GetSpectreRacerInfo(Racer* racer);  // 0x00798A40
+	int GetSpectreActive(Racer* racer);  // 0x00798A60
+	SlSimdMath::SlMatrix4 GetSpectreLeaderboardMatrix(Racer* racer);  // 0x00798A80
+	const char* GetSpectreLeaderboardName(Racer* racer);  // 0x00798B10
+	RacerInfo* GetSpectreLeaderboardRacerInfo(Racer* racer);  // 0x00798B30
+	int GetSpectreLeaderboardActive(Racer* racer);  // 0x00798B70
 	void ResetLaps();  // 0x00798DE0
 	void ChangeDoppelgangerCharacter();  // 0x00799010
-	void PickRacingLineForSpectre(unsigned int, const SlSimdMath::SlVector4&);  // 0x00799280
-	int GetSpectreVehicleMode(Racer*);  // 0x00799540
+	void PickRacingLineForSpectre(unsigned int mode, const SlSimdMath::SlVector4& near);  // 0x00799280
+	int GetSpectreVehicleMode(Racer* racer);  // 0x00799540
 	void ConjureGhosts();  // 0x00799F50
-	void LoadSpectreResource(unsigned int);  // 0x0079A740
-	void StartActual(int);  // 0x0079B350
-	void UpdateSplitTimes(Racer*, float);  // 0x0079B400
+	void LoadSpectreResource(unsigned int racerHash);  // 0x0079A740
+	void StartActual(int racerIndex);  // 0x0079B350
+	void UpdateSplitTimes(Racer* racer, float time);  // 0x0079B400
 	Race_GameTypeHotLap();  // 0x0079B810
 
 	int m_finalLevels; // +0x120

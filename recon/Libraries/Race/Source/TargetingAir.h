@@ -27,7 +27,7 @@ class TargetingAir : public ServiceBase, public ViewportOverlayNodeRenderable
 public:
 	virtual ~TargetingAir(); // 0x008B6D30
 	virtual void InitialiseService(); // 0x008B6590
-	virtual void SetServiceObject(void*); // 0x005028B0
+	virtual void SetServiceObject(void* object); // 0x005028B0
 	virtual void UpdateService(float); // 0x008B6840
 
 	int GetScreenSpaceCoords(SeWindowNode* window, const SlSimdMath::SlVector4& point, float* x, float* y);  // 0x008B6620

@@ -3,7 +3,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
 #include <map>
 
-extern std::multimap<unsigned int, char*> g_NavigationDataLoader_Chunks;  // 0x00EEC460
+extern std::multimap<unsigned int, char*> g_navigationDataManager;  // 0x00EEC460
 
 class NavigationDataLoader : public KSiffChunkHandler
 {

@@ -20,9 +20,9 @@ public:
 
 	signed char GetMechanicRacerID(signed char index) { return m_order.m_racers[index]; }  // no PC copy (inlined)
 	signed char GetMechanicRacerIndex() { return m_mechanicRacerIndex; }  // no PC copy (inlined)
-	void FixFault(int, int);  // 0x007AB950
+	void FixFault(int racer, int fault);  // 0x007AB950
 	void ResetAll();  // 0x007ABA30
-	int AddDamage(int, bool, unsigned int);  // 0x007ACB30
+	int AddDamage(int racer, bool force, unsigned int fault);  // 0x007ACB30
 
 	signed char m_mechanicRacerIndex; // +0x0
 	int m_selectedFault; // +0x4

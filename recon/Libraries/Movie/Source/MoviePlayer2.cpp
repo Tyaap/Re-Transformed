@@ -155,7 +155,7 @@ void MoviePlayer2::CheckResize(SlRenderContext& context, void*)
 	float top = 0.0f;
 	if (g_SlDisplay_isWidescreen != 1)
 	{
-		height = static_cast<float>(target->m_height) * (static_cast<float>(target->m_width) / static_cast<float>(target->m_height) / 1.7777778f);
+		height = static_cast<float>(target->m_height) * (static_cast<float>(target->m_width) / static_cast<float>(target->m_height) / (16.0f / 9.0f));
 		top = (static_cast<float>(target->m_height) - height) * 0.5f;
 		if (top < 0.0f)
 		{

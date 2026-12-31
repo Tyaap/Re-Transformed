@@ -11,11 +11,11 @@ class PursuitEndCamera : public SlCameraBase
 {
 public:
 	virtual ~PursuitEndCamera(); // 0x0088C2A0
-	virtual void OnUpdate(float); // 0x0088C500
+	virtual void OnUpdate(float deltaTime); // 0x0088C500
 
-	PursuitEndCamera(Racer*);  // 0x0088C270
-	void GetTargetPos(SlSimdMath::SlVector4&);  // 0x0088C2E0
-	void CheckCamerPos(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0088C3F0
+	PursuitEndCamera(Racer* racer);  // 0x0088C270
+	void GetTargetPos(SlSimdMath::SlVector4& result);  // 0x0088C2E0
+	void CheckCamerPos(SlSimdMath::SlVector4& cameraPosition, SlSimdMath::SlVector4& targetPosition);  // 0x0088C3F0
 
 	SlSimdMath::SlVector4 m_offset; // +0x80
 	SlBody* m_pSubjectObject; // +0x90

@@ -22,6 +22,7 @@
 #include "eVehicleTypes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 class SlBodyTimeStep;
 
@@ -33,7 +34,7 @@ class SlBodyTimeStep;
 
 namespace
 {
-	const float kNever = 3.4028235e+37f;
+	const float kNever = SL_F32_MAX;
 }
 
 RacerCollisionResponseCar::RacerCollisionResponseCar(Racer* racer)
@@ -293,9 +294,9 @@ void RacerCollisionResponseCar::UpdateInWater(CarPhysics* car, float dt)
 		{
 			clamped = -15.0f;
 		}
-		else if (clamped > 3.4028235e+37f)
+		else if (clamped > SL_F32_MAX)
 		{
-			clamped = 3.4028235e+37f;
+			clamped = SL_F32_MAX;
 		}
 		float depthFactor = water->m_depth;
 		if (depthFactor < 0.3f)

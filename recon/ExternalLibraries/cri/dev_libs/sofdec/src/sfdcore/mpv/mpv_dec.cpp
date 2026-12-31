@@ -649,7 +649,8 @@ extern "C"
 
 			if ((dec->m_macroblockType & kMbTypeKnown) == 0)
 			{
-				const unsigned int typeEntry = static_cast<unsigned int>(static_cast<short>(g_mpvvlc_Pointers.mbTypeB[(bits.used > 26 ? bits.current >> 26 | bits.next >> (58 - bits.used) : bits.current >> 26)]));
+				const unsigned int typeEntry = static_cast<unsigned int>(static_cast<short>(g_mpvvlc_Pointers.mbTypeB[(bits.used > 26 ? bits.current >> 26 |
+					bits.next >> (58 - bits.used) : bits.current >> 26)]));
 				dec->m_macroblockType = typeEntry >> 8;
 				bits.used += static_cast<unsigned char>(typeEntry);
 				if (bits.used < 32)
@@ -715,7 +716,8 @@ extern "C"
 			const unsigned int type = dec->m_macroblockType;
 			if ((type & kMbPattern) != 0)
 			{
-				const unsigned int patternEntry = static_cast<unsigned int>(static_cast<short>(g_mpvvlc_Pointers.codedBlockPattern[(bits.used > 23 ? bits.current >> 23 | bits.next >> (55 - bits.used) : bits.current >> 23)]));
+				const unsigned int patternEntry = static_cast<unsigned int>(static_cast<short>(g_mpvvlc_Pointers.codedBlockPattern[(bits.used > 23
+					? bits.current >> 23 | bits.next >> (55 - bits.used) : bits.current >> 23)]));
 				dec->m_codedBlockPattern = (patternEntry & 0xFFFFFFF0) << 16;
 				bits.used += static_cast<unsigned char>(patternEntry);
 				if (bits.used < 32)
@@ -917,7 +919,8 @@ extern "C"
 
 			if ((dec->m_macroblockType & kMbTypeKnown) == 0)
 			{
-				const unsigned int typeEntry = static_cast<unsigned int>(static_cast<short>(g_mpvvlc_Pointers.mbTypeP[(bits.used > 27 ? bits.current >> 27 | bits.next >> (59 - bits.used) : bits.current >> 27)]));
+				const unsigned int typeEntry = static_cast<unsigned int>(static_cast<short>(g_mpvvlc_Pointers.mbTypeP[(bits.used > 27 ? bits.current >> 27 |
+					bits.next >> (59 - bits.used) : bits.current >> 27)]));
 				dec->m_macroblockType = typeEntry >> 8;
 				bits.used += static_cast<unsigned char>(typeEntry);
 				if (bits.used < 32)
@@ -975,7 +978,8 @@ extern "C"
 
 			if ((dec->m_macroblockType & kMbPattern) != 0)
 			{
-				const unsigned int patternEntry = static_cast<unsigned int>(static_cast<short>(g_mpvvlc_Pointers.codedBlockPattern[(bits.used > 23 ? bits.current >> 23 | bits.next >> (55 - bits.used) : bits.current >> 23)]));
+				const unsigned int patternEntry = static_cast<unsigned int>(static_cast<short>(g_mpvvlc_Pointers.codedBlockPattern[(bits.used > 23
+					? bits.current >> 23 | bits.next >> (55 - bits.used) : bits.current >> 23)]));
 				dec->m_codedBlockPattern = (patternEntry & 0xFFFFFFF0) << 16;
 				bits.used += static_cast<unsigned char>(patternEntry);
 				if (bits.used < 32)

@@ -45,6 +45,7 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <string.h>
 #include <math.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 // the nine menu rows of the viewer's second screen: the row's highlight object, its text object
 // and the text generator made by OnEnter
@@ -656,15 +657,15 @@ void GameState_Viewer::ShowSurface(int display)
 	case -1:
 	default:
 		RaceHandler::m_pTrack->GetRootNode()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableRenderDebug);
-		WaterManager::ms_pSE_RTTI_SINGLETON->ResetNodeBaseFlagOnAllWater(2);
+		WaterManager::ms_pSE_RTTI_SINGLETON->ResetNodeBaseFlagOnAllWater(SeNodeBaseFlag_EnableRender);
 		break;
 	case eVehicleType_Car:
 		RaceHandler::m_pTrack->GetRootNode()->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableRenderDebug, 0);
-		WaterManager::ms_pSE_RTTI_SINGLETON->ResetNodeBaseFlagOnAllWater(2);
+		WaterManager::ms_pSE_RTTI_SINGLETON->ResetNodeBaseFlagOnAllWater(SeNodeBaseFlag_EnableRender);
 		break;
 	case eVehicleType_Boat:
 		RaceHandler::m_pTrack->GetRootNode()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableRenderDebug);
-		WaterManager::ms_pSE_RTTI_SINGLETON->SetNodeBaseFlagOnAllWater(2);
+		WaterManager::ms_pSE_RTTI_SINGLETON->SetNodeBaseFlagOnAllWater(SeNodeBaseFlag_EnableRender);
 		break;
 	}
 }
@@ -751,7 +752,7 @@ void GameState_Viewer::UpdateDebugRaceControls()
 			if (g_bShowSurface == 0)
 			{
 				RaceHandler::m_pTrack->GetRootNode()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableRenderDebug);
-				WaterManager::ms_pSE_RTTI_SINGLETON->ResetNodeBaseFlagOnAllWater(2);
+				WaterManager::ms_pSE_RTTI_SINGLETON->ResetNodeBaseFlagOnAllWater(SeNodeBaseFlag_EnableRender);
 			}
 			else
 			{
@@ -1016,7 +1017,7 @@ void GameState_Viewer::OnEnter()
 	CreateAnimList();
 	SetupTooltips();
 	RaceHandler::m_pTrack->GetRootNode()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableRenderDebug);
-	WaterManager::ms_pSE_RTTI_SINGLETON->ResetNodeBaseFlagOnAllWater(2);
+	WaterManager::ms_pSE_RTTI_SINGLETON->ResetNodeBaseFlagOnAllWater(SeNodeBaseFlag_EnableRender);
 }
 
 void GameState_Viewer::OnSynchronisedUpdate()

@@ -12,7 +12,7 @@ public:
 	virtual void OnDestroy(unsigned int); // 0x00811680
 	virtual ~AudioFixedPoolItem(); // 0x008116E0
 
-	void SetParent(WeaponObject*);  // 0x008115B0
+	void SetParent(WeaponObject* weapon);  // 0x008115B0
 	void SetOrphaned();  // 0x008115E0
 	AudioFixedPoolItem();  // 0x00811610
 

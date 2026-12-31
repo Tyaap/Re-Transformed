@@ -16,7 +16,7 @@ public:
 
 	cPartyPlayMiniGameModeSelect();  // 0x0086DAF0
 	void MarkAsOld();  // 0x0086DCE0
-	void Navigate(unsigned int);  // 0x0086DE60
+	void Navigate(unsigned int direction);  // 0x0086DE60
 	void OverrideInfo();  // 0x0086E290
 
 	unsigned char m_unlocked[8]; // +0x1C

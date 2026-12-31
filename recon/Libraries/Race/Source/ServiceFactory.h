@@ -8,7 +8,7 @@ class ServiceBase;
 class ServiceFactory
 {
 public:
-	ServiceBase* Create(unsigned int, void*);  // 0x007F92E0
+	ServiceBase* Create(unsigned int type, void*);  // 0x007F92E0
 };
 
 class Racer;

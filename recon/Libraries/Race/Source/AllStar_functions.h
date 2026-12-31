@@ -4,5 +4,5 @@ class SlXMLAttribute;
 
 namespace AllStar
 {
-void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x006CF990
+void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x006CF990
 }

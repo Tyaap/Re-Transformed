@@ -75,11 +75,6 @@ unsigned int s_hRebuildMaterial = FnvHashString("RebuildMaterial");  // 0x00BC40
 unsigned int hsedecalmaterial_dynamic = SlStringIdHash<33>::Calc("sedecalmaterial_dynamic.material", kFnvOffsetBasis);  // 0x00BC409C
 SlMutex SeInstanceDecalNode::ms_ClassMutex;  // 0x00BC40A0  guards the instances' decal geometry
 
-unsigned int g_SlSceneDecalModel_ClassId;  // 0x00BC4080 (ClassId's static)
-unsigned int g_SlSceneDecalModel_ClassIdGuard;  // 0x00BC4084
-unsigned int g_SlSceneDecal_ClassId;  // 0x00BC4078 (ClassId's static)
-unsigned int g_SlSceneDecal_ClassIdGuard;  // 0x00BC407C
-
 int SeDefinitionDecalNode::OnPostLoadResolve()
 {
 	return SeGraphNode::OnPostLoadResolve();
@@ -543,8 +538,8 @@ void SeDecalManager::OnDeleteObjects()
 
 void SeDecalManager::RenderTaskOnCreateObjects(SlRenderContext& context, void*)
 {
-	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_SeDecalMaterial_Data, g_SeDecalMaterial_Size,
-		g_SeDecalMaterial_Data2, g_SeDecalMaterial_Size2);
+	SlMaterialRegistration::RegisterUserDefaultMaterial(context, _sedecalmaterial_dynamic_material_cpu_ptr, _sedecalmaterial_dynamic_material_cpu_size,
+		_sedecalmaterial_dynamic_material_gpu_ptr, _sedecalmaterial_dynamic_material_gpu_size);
 	m_mesh.m_declaration = SlVertexDeclaration_Create();
 	SlVertexAttribute* const elements = m_mesh.m_declaration->Open(context, 1);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
@@ -797,7 +792,8 @@ void SeDefinitionDecalNode::OnCreateRenderThreadObjects(SlRenderContext& context
 	state.m_bits2.m_stencilDepthFail = 0;
 	state.m_bits.m_stencilFail = SlStencilOp_Keep;
 	state.m_bits2.m_stencilFail = 0;
-	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable |
+		SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	state.m_masks[1] = SlRenderStateMask1_ColourWriteMask;
 	state.m_masks[2] = SlRenderStateMask2_StencilEnable | SlRenderStateMask2_StencilFunc | SlRenderStateMask2_StencilFail;
 	state.m_masks[3] = SlRenderStateMask3_StencilDepthFail | SlRenderStateMask3_StencilPass;

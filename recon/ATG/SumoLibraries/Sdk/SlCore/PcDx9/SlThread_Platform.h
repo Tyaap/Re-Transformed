@@ -64,9 +64,9 @@ public:
 	{
 	}
 
-	int Wait(int);  // 0x00605CD0
-	static unsigned long __stdcall ThreadMain(void*);  // 0x00605D20
-	void Run(SlThreadCreationParams&);  // 0x00605D40
+	int Wait(int timeout);  // 0x00605CD0
+	static unsigned long __stdcall ThreadMain(void* data);  // 0x00605D20
+	void Run(SlThreadCreationParams& params);  // 0x00605D40
 
 	// the entry and its data kept, then the thread made
 	void Start(SlThreadCreationParams& creation)

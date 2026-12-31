@@ -9,13 +9,13 @@ namespace SlSimdMath { class SlVector4; }
 class SlBarrelRoll
 {
 public:
-	SlBarrelRoll(SlBody*);  // 0x004B5010
+	SlBarrelRoll(SlBody* body);  // 0x004B5010
 	void Reset();  // 0x004B5040
-	int GetCanTriggerStunt(float) const;  // 0x004B51F0
-	void Trigger(int, float, float, const SlSimdMath::SlVector4*, float);  // 0x004B5250
-	void Update(float, unsigned int);  // 0x004B53B0
-	void OnCollision(const SlSimdMath::SlVector4*);  // 0x004B5B60
-	void CopyFrom(SlBarrelRoll*);  // 0x004B5BD0
+	int GetCanTriggerStunt(float fraction) const;  // 0x004B51F0
+	void Trigger(int type, float duration, float amount, const SlSimdMath::SlVector4* spin, float alternate);  // 0x004B5250
+	void Update(float dt, unsigned int moveBody);  // 0x004B53B0
+	void OnCollision(const SlSimdMath::SlVector4* normal);  // 0x004B5B60
+	void CopyFrom(SlBarrelRoll* other);  // 0x004B5BD0
 	void InvalidateCurrentStunt();  // 0x004B5C90
 	void ResetNumStunts();  // 0x004B5CE0
 

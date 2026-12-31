@@ -12,8 +12,8 @@ public:
 		m_next = 0;
 		m_count = 0;
 	}
-	void Add(float, float);  // 0x0083A660
-	void GetRateAndRange(float, float*, float*);  // 0x0083A6C0
+	void Add(float value, float time);  // 0x0083A660
+	void GetRateAndRange(float window, float* rate, float* range);  // 0x0083A6C0
 
 	float m_values[240]; // +0x0
 	float m_times[240]; // +0x3C0
@@ -40,7 +40,7 @@ public:
 	void UpdateAssist();  // 0x0083A970
 	void ReadMotionControls(float* pitch, float* steer, int* stunt, float dt);  // 0x0083B140
 	void BlendFlightWithAssist(float* steer, float* pitch);  // 0x0083AD30
-	void AssistPedals(float*, float*, float);  // 0x0083A480
+	void AssistPedals(float* accel, float* brake, float steer);  // 0x0083A480
 
 	BehaviourHuman();  // 0x0083AEC0
 

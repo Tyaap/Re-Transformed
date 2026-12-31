@@ -13,13 +13,13 @@ class CarSuspension
 public:
 	CarSuspension(SlBody& body) : m_pBody(&body), m_pSetup(0), m_pWheel(0), m_pRayGroup(0), m_rayIndex(0xFFFFFFFF), m_restCompression(0.0f) {}
 	virtual ~CarSuspension();  // 0x004D4680
-	void UserCollisionDetectFullCompression(unsigned int, SlCollisionWorld&, unsigned int);  // 0x004D5340
-	static float GetExtensionAtForce(float, const CarSuspensionSetup&);  // 0x004D5800
-	void OnCreate(CarWheel*, CarWheelSetup*, SlCollisionRayGroup&);  // 0x004D46F0
-	void UpdateSetup(unsigned int);  // 0x004D4790
-	void PreCalcExtension(unsigned int);  // 0x004D4820
-	void PostCalcExtension(unsigned int, const SlCollisionRayCastResult*);  // 0x004D4940
-	void CalculateContact(float);  // 0x004D5050
+	void UserCollisionDetectFullCompression(unsigned int lowDetail, SlCollisionWorld& world, unsigned int hardCollision);  // 0x004D5340
+	static float GetExtensionAtForce(float force, const CarSuspensionSetup& setup);  // 0x004D5800
+	void OnCreate(CarWheel* wheel, CarWheelSetup* setup, SlCollisionRayGroup& rays);  // 0x004D46F0
+	void UpdateSetup(unsigned int flags);  // 0x004D4790
+	void PreCalcExtension(unsigned int lowDetail);  // 0x004D4820
+	void PostCalcExtension(unsigned int lowDetail, const SlCollisionRayCastResult* result);  // 0x004D4940
+	void CalculateContact(float dt);  // 0x004D5050
 	void CalcForces();  // 0x004D5120
 	void ApplyForces();  // 0x004D5280
 

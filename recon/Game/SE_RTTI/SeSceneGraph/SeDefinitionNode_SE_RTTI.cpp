@@ -5,5 +5,4 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 
-SE_RTTI SeDefinitionNode::m_SE_RTTI("SeDefinitionNode", &SeGraphNode::m_SE_RTTI, "SeDefinitionNode", 0, sizeof(SeDefinitionNode), 104, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<SeDefinitionNode>, &SePlacementNew<SeDefinitionNode>, &RttiSlRegisterHandler<SeDefinitionNode>, &RttiOnCreateObjectFromFile<SeDefinitionNode>);  // 0x00EB5270
+SE_RTTI_DEFINE_UNMANAGED(SeDefinitionNode, SeGraphNode);  // 0x00EB5270

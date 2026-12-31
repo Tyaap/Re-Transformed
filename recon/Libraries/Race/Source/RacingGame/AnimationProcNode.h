@@ -24,7 +24,8 @@ public:
 	void Update();  // 0x008A2F60
 	AnimationProcNode();  // 0x008A3530
 	~AnimationProcNode();  // 0x008A35B0
-	void Init(SePtr<SeInstanceTransformNode>, SePtr<SeInstanceAnimatorNode>, const char*, AnimationProcNode::eAxis, AnimationProcNode::eInput, void*);  // 0x008A3640
+	void Init(SePtr<SeInstanceTransformNode> transform, SePtr<SeInstanceAnimatorNode> animator, const char* name, AnimationProcNode::eAxis axis,
+		AnimationProcNode::eInput input, void* data);  // 0x008A3640
 
 	SePtr<SeInstanceAnimatorNode> m_pAnimator; // +0x0
 	SePtr<SeInstanceTransformNode> m_pTransform; // +0x8

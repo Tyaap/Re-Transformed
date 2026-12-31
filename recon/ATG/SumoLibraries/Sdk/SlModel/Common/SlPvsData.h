@@ -7,7 +7,7 @@ namespace SlSimdMath { class SlVector4; }
 class SlPvsData
 {
 public:
-	int GetPvsVolume(const SlSimdMath::SlVector4&) const;  // 0x00426170
+	int GetPvsVolume(const SlSimdMath::SlVector4& point) const;  // 0x00426170
 
 	unsigned int m_nameHash; // +0x0
 	const char* m_pName; // +0x4

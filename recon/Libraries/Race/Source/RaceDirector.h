@@ -29,8 +29,8 @@ public:
 	virtual ~RaceDirector(); // 0x00766FE0
 	virtual void OnMsg(Message*) override; // 0x00766C90
 
-	AIProfile_Opponent* GetOpponentProfileForRacer(int);  // 0x00766C50
-	float UpdateZonal(const AIProfile_Opponent*, int, int, float, float);  // 0x00766D60
+	AIProfile_Opponent* GetOpponentProfileForRacer(int index);  // 0x00766C50
+	float UpdateZonal(const AIProfile_Opponent* profile, int mode, int racer, float dt, float distance);  // 0x00766D60
 	static float ms_fMaxSkill;  // 0x00B8803C
 	static float ms_fMinSkill;  // 0x00B87F7C
 	static void* m_ExposedGroupHandle;  // 0x00C49E98
@@ -43,14 +43,14 @@ public:
 	static int ms_bForceAIShortestRoute;  // 0x00C49EEC
 
 	RaceDirector();  // 0x00766A60
-	int GetOpponentIndex(int);  // 0x00766B70
-	float GetDistanceFromTargetDistance(int);  // 0x00766E80
-	float GetAggroValue(int);  // 0x00766E90
+	int GetOpponentIndex(int index);  // 0x00766B70
+	float GetDistanceFromTargetDistance(int index);  // 0x00766E80
+	float GetAggroValue(int index);  // 0x00766E90
 	void OnStop();  // 0x00767080
 	static void ExposeValues();  // 0x007670E0
-	void SetCurrentGame(unsigned int);  // 0x00767280
-	void UpdateCatchup(float);  // 0x00767450
-	void OnUpdate(float);  // 0x007680D0
+	void SetCurrentGame(unsigned int hash);  // 0x00767280
+	void UpdateCatchup(float dt);  // 0x00767450
+	void OnUpdate(float dt);  // 0x007680D0
 
 	AIProfile_Game* m_pGame; // +0x14
 	const AIProfile_CatchupSegment* m_pNodes[11]; // +0x18

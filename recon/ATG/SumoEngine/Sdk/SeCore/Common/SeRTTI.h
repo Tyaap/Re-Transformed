@@ -18,14 +18,22 @@ public:
 	virtual ~SE_RTTI(); // 0x00501FE0
 	virtual void Close(); // 0x00501C90
 
-	SE_RTTI(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size, unsigned int unknown, const char* description, SeNodeBase* kind, SeRttiCreateFn create, SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler, SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile);
-	SE_RTTI(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size, unsigned int unknown, const char* description, SeBaseClass* kind, SeRttiCreateFn create, SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler, SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile);
-	SE_RTTI(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size, unsigned int unknown, const char* description, SeManagerBase* kind, SeRttiCreateFn create, SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler, SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile);
-	void Construct(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size, unsigned int unknown, const char* description, int objectType, SeRttiCreateFn create, SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler, SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile);
+	SE_RTTI(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size, unsigned int parentSize,
+		const char* description, SeNodeBase* kind, SeRttiCreateFn create, SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler,
+		SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile);
+	SE_RTTI(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size, unsigned int parentSize,
+		const char* description, SeBaseClass* kind, SeRttiCreateFn create, SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler,
+		SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile);
+	SE_RTTI(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size, unsigned int parentSize,
+		const char* description, SeManagerBase* kind, SeRttiCreateFn create, SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler,
+		SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile);
+	void Construct(const char* name, const SE_RTTI* parent, SeClassId id, SeManagerBase** ppManager, unsigned int size, unsigned int parentSize,
+		const char* description, int objectType, SeRttiCreateFn create, SeRttiPlacementCreateFn placementCreate, SeRttiRegisterHandlerFn registerHandler,
+		SeRttiOnCreateObjectFromFileFn onCreateObjectFromFile);
 	static SE_RTTI* ms_pFirstRTTI;  // 0x00BC3D28
 
-	int IsA(const SE_RTTI&) const;  // 0x00501850
-	void SetRTTIIndex(int);  // 0x00501860
+	int IsA(const SE_RTTI& other) const;  // 0x00501850
+	void SetRTTIIndex(int index);  // 0x00501860
 	static SE_RTTI* GetFirstRTTI();  // 0x00501870
 	SE_RTTI* GetNextRTTI() const;  // 0x00501880
 	int GetObjectType() const;  // 0x00501890
@@ -33,8 +41,8 @@ public:
 	void RegisterSlResourceNodeHandler();  // 0x005018B0
 	void UnregisterSlResourceNodeHandler();  // 0x005018D0
 	static void Shutdown();  // 0x005018F0
-	int DerivesFrom(const char*) const;  // 0x00501A20
-	void Init(const SE_RTTI*);  // 0x00501E80
+	int DerivesFrom(const char* name) const;  // 0x00501A20
+	void Init(const SE_RTTI* base);  // 0x00501E80
 
 	unsigned int m_unknown4; // +0x4
 	Se_TPointerArray<SE_RTTI> m_owned; // +0x8

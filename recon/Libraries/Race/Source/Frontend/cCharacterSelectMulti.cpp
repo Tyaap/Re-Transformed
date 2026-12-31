@@ -2810,13 +2810,16 @@ void cCharacterSelectMulti::SwitchToMultiPlayer()
 		::cTouchMenuArea::AreaType_Touch, 0x23, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	if (cFrontEndManager::m_MasterPlayerDevice == 1)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL_"), 0x100, 2, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL_"), 0x100, 2,
+			::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	}
 	else
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL"), 0x100, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL"), 0x100,
+			(cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_RIGHT_NORMAL"), 0x200, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_RIGHT_NORMAL"), 0x200,
+		(cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_MOD_ICON"), 0x300,
 		(cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1,
 		TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
@@ -3037,13 +3040,16 @@ void cCharacterSelectMulti::PreUpdate()
 				0, 0, ::cTouchMenuArea::AreaType_Touch, 0x23, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			if (cFrontEndManager::m_MasterPlayerDevice == 1)
 			{
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL_"), 0x100, 2, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL_"),
+					0x100, 2, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			}
 			else
 			{
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL"), 0x100, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL"), 0x100,
+					(cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			}
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_RIGHT_NORMAL"), 0x200, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_RIGHT_NORMAL"), 0x200,
+				(cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_MOD_ICON"),
 				0x300, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1,
 				TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);

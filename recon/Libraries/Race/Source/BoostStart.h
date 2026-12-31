@@ -25,7 +25,7 @@ public:
 	void OnExit();  // 0x008C2A70
 	void Update();  // 0x008C2B60
 	void DetermineAutoBoost();  // 0x008C2DB0
-	BoostStart(Racer*);  // 0x008C30D0
+	BoostStart(Racer* racer);  // 0x008C30D0
 
 	Racer* m_pRacer; // +0x0
 	int m_bRevHeld; // +0x4

@@ -14,14 +14,14 @@ public:
 
 	void InternalReset();
 
-	void SetBarSize(float);  // 0x00718900
-	void SetBarCount(unsigned int);  // 0x00718950
-	void ShowPursuitIcon(unsigned int);  // 0x007189A0
-	void SetText(unsigned int);  // 0x00718A00
-	void ShowText(unsigned int);  // 0x00718A60
-	void SetRGB(unsigned int);  // 0x00718AC0
+	void SetBarSize(float size);  // 0x00718900
+	void SetBarCount(unsigned int count);  // 0x00718950
+	void ShowPursuitIcon(unsigned int show);  // 0x007189A0
+	void SetText(unsigned int text);  // 0x00718A00
+	void ShowText(unsigned int show);  // 0x00718A60
+	void SetRGB(unsigned int colour);  // 0x00718AC0
 	void SetCentered();  // 0x00718D00
-	HUDObject_GMHealthBar(unsigned int);  // 0x00718F00
+	HUDObject_GMHealthBar(unsigned int index);  // 0x00718F00
 
 	int m_barCount; // +0x2C
 	int m_lastBarCount; // +0x30

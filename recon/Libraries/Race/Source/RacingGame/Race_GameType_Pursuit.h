@@ -58,81 +58,81 @@ public:
 	void UpdateRocketTarget(float);  // 0x0068CB30 (empty body; called by PursuitVehicle::UpdateAttackTimer)
 	void UpdateMineTarget(float);  // 0x0068CB30 (empty body; called by PursuitVehicle::UpdateAttackTimer)
 	bool FullScreenHud(int);  // 0x00494960 (return-false body; called by PursuitVehicle::UpdateAttackColour)
-	static void __stdcall SetSpeedImpulse(float);  // 0x008939F0
-	static void __stdcall SetHitsImpulse(unsigned int);  // 0x00893A00
+	static void __stdcall SetSpeedImpulse(float speed);  // 0x008939F0
+	static void __stdcall SetHitsImpulse(unsigned int hits);  // 0x00893A00
 	int FindFreeImpulse();  // 0x00893A10
 	void DestroyBarriers();  // 0x00895F10
-	int CheckRacerElimination(unsigned int);
-	void WaitEliminateRacer(float, unsigned int);
-	void ResetEliminateRacer(unsigned int);
+	int CheckRacerElimination(unsigned int racer);
+	void WaitEliminateRacer(float dt, unsigned int racer);
+	void ResetEliminateRacer(unsigned int racer);
 
-	static void SerialiseModeXmlSheet(SlXMLAttribute*, unsigned int);  // 0x0077F7B0
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x0077FAC0
-	int GetWeaponSlowdownLevel(RoundInfo::pursuitAttacks);  // 0x0077FB00
-	void ReadWeaponFormations(Worksheet*);  // 0x0077FCB0
-	void ReadWeaponWaves(Worksheet*);  // 0x0077FDF0
-	void TriggerLocalHitEffect(Racer*);  // 0x00780010
+	static void SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags);  // 0x0077F7B0
+	static void SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags);  // 0x0077FAC0
+	int GetWeaponSlowdownLevel(RoundInfo::pursuitAttacks attack);  // 0x0077FB00
+	void ReadWeaponFormations(Worksheet* worksheet);  // 0x0077FCB0
+	void ReadWeaponWaves(Worksheet* worksheet);  // 0x0077FDF0
+	void TriggerLocalHitEffect(Racer* racer);  // 0x00780010
 	void ResetEndCamera();  // 0x00780120
 	void RegisterKillTank();  // 0x007801F0
-	void WeaponPursuitEntityCollision(unsigned int, unsigned int);  // 0x007802E0
-	float GetderezDistance(unsigned int);  // 0x00780340
-	void ApplyRacerSlowdown(unsigned int, SlowdownSeverity);  // 0x00780430
-	void EliminatePlayer(unsigned int);  // 0x00780590
+	void WeaponPursuitEntityCollision(unsigned int racer, unsigned int);  // 0x007802E0
+	float GetderezDistance(unsigned int racer);  // 0x00780340
+	void ApplyRacerSlowdown(unsigned int racer, SlowdownSeverity severity);  // 0x00780430
+	void EliminatePlayer(unsigned int racer);  // 0x00780590
 	unsigned int GetClass();  // 0x00780610
 	void SetPursuitVariables();  // 0x00780630
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x00780760
+	void PopulateSetup(ExcelData* data, const char* sheet, unsigned int index);  // 0x00780760
 	void ResetState();  // 0x00780BF0
 	void StartGame();  // 0x00780EC0
-	void RegisterWeaponShot(unsigned int, unsigned int, unsigned int);  // 0x00780F30
-	void PursuitCollisionRacer(int, int);  // 0x00781020
+	void RegisterWeaponShot(unsigned int racer, unsigned int weapon, unsigned int attack);  // 0x00780F30
+	void PursuitCollisionRacer(int racer, int);  // 0x00781020
 	void Completed(int);  // 0x007810B0
 	void SetEndCamera();  // 0x007811C0
 	void UpdateHud(float);  // 0x007812E0
-	void UpdateTime(float);  // 0x00781630
-	unsigned int AddPhantomForType(GameTypeRace_Trigger*, unsigned int, const char*);  // 0x00781760
-	void LocalTimePickupUsed(Racer*, TriggerPhantomInstanceNode*);  // 0x007820F0
-	void UpdatePickups(float);  // 0x007822F0
-	void RegisterWeaponHit(unsigned int, unsigned int, unsigned int);  // 0x00782380
+	void UpdateTime(float dt);  // 0x00781630
+	unsigned int AddPhantomForType(GameTypeRace_Trigger* triggers, unsigned int index, const char* name);  // 0x00781760
+	void LocalTimePickupUsed(Racer* racer, TriggerPhantomInstanceNode* pickup);  // 0x007820F0
+	void UpdatePickups(float dt);  // 0x007822F0
+	void RegisterWeaponHit(unsigned int racer, unsigned int weapon, unsigned int attack);  // 0x00782380
 	void SetPersuitCamera();  // 0x00782B00
 	void InitPursuitEntities();  // 0x00782BE0
-	void CheckAttackHitByWeapon(TriggerPhantomInstanceNode*);  // 0x00782E70
+	void CheckAttackHitByWeapon(TriggerPhantomInstanceNode* phantom);  // 0x00782E70
 	void InitStarlight();  // 0x00782FB0
 	Race_GameTypePursuit();  // 0x007830B0
-	void UpdatePursuitLine(float);  // 0x00783250
-	void TriggerImpulseEX(SlSimdMath::SlVector4&, float);  // 0x00893AE0
-	void TriggerImpulseWave(float, unsigned int);  // 0x00893BB0
-	void UpdateImpulses(float);  // 0x00893EB0
-	void TriggerImpulse(SlSimdMath::SlVector4&, float);  // 0x00894570
-	void ImpulseCollisionRacer(int, int);  // 0x008947A0
+	void UpdatePursuitLine(float dt);  // 0x00783250
+	void TriggerImpulseEX(SlSimdMath::SlVector4& position, float strength);  // 0x00893AE0
+	void TriggerImpulseWave(float, unsigned int lane);  // 0x00893BB0
+	void UpdateImpulses(float dt);  // 0x00893EB0
+	void TriggerImpulse(SlSimdMath::SlVector4& position, float strength);  // 0x00894570
+	void ImpulseCollisionRacer(int racer, int index);  // 0x008947A0
 	void InitImpulse();  // 0x008949C0
-	void ImpulseCollisionWeapon(int, int);  // 0x00894D50
-	void SetMineHits(unsigned int);  // 0x00894E40
-	void TriggerMineEX(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x00894E50
-	void TriggerMineWave(float, unsigned int);  // 0x00894FB0
-	void GetOrientationAtTrackPos(SlSimdMath::SlVector4*, SlSimdMath::SlMatrix4*);  // 0x00895120
-	void MineCollisionRacer(int, int);  // 0x008952B0
-	void UpdateMines(float);  // 0x00895440
-	void TriggerMine(unsigned int, SlSimdMath::SlMatrix4&, SlSimdMath::SlVector4&);  // 0x00895650
+	void ImpulseCollisionWeapon(int, int impulse);  // 0x00894D50
+	void SetMineHits(unsigned int hits);  // 0x00894E40
+	void TriggerMineEX(SlSimdMath::SlVector4& from, SlSimdMath::SlVector4& to);  // 0x00894E50
+	void TriggerMineWave(float, unsigned int index);  // 0x00894FB0
+	void GetOrientationAtTrackPos(SlSimdMath::SlVector4* position, SlSimdMath::SlMatrix4* out);  // 0x00895120
+	void MineCollisionRacer(int racerIndex, int index);  // 0x008952B0
+	void UpdateMines(float dt);  // 0x00895440
+	void TriggerMine(unsigned int, SlSimdMath::SlMatrix4& matrix, SlSimdMath::SlVector4& from);  // 0x00895650
 	void InitMines();  // 0x008958E0
-	void MineCollisionWeapon(int, int);  // 0x00895BE0
-	void SetRandomOffsetBarrier(unsigned int);  // 0x00895C90
-	void SetBarrierHits(unsigned int);  // 0x00895CA0
-	void TriggerBarrierEX(SlSimdMath::SlVector4&);  // 0x00895CB0
-	void CheckBarrierHitByWeapon(Barrier_Gate*);  // 0x00895D50
+	void MineCollisionWeapon(int racerIndex, int mine);  // 0x00895BE0
+	void SetRandomOffsetBarrier(unsigned int offset);  // 0x00895C90
+	void SetBarrierHits(unsigned int hits);  // 0x00895CA0
+	void TriggerBarrierEX(SlSimdMath::SlVector4& point);  // 0x00895CB0
+	void CheckBarrierHitByWeapon(Barrier_Gate* gate);  // 0x00895D50
 	void InitBarriers();  // 0x00895DE0
-	void GetGapLocations(NavRacingLineLocation&, unsigned int*, unsigned int);  // 0x00895FC0
-	void SetupBarriers(SlSimdMath::SlVector4&, NavRacingLineLocation&);  // 0x00896110
+	void GetGapLocations(NavRacingLineLocation& location, unsigned int* gaps, unsigned int count);  // 0x00895FC0
+	void SetupBarriers(SlSimdMath::SlVector4& point, NavRacingLineLocation& location);  // 0x00896110
 	void TriggerBarrierWave(float);  // 0x00896340
-	void ReleaseBarrier(int);  // 0x00896470
+	void ReleaseBarrier(int index);  // 0x00896470
 	bool CreateBarrierObjects();  // 0x00896580
-	void BarrierCollision(int, int);  // 0x00896900
-	void BarrierCollisionWeapon(int, int);  // 0x00896AE0
-	void AgeBarrier(unsigned int);  // 0x00896C20
-	void UpdateBarriers(float);  // 0x00896EE0
-	void InstanceBarrier(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x00896F40
+	void BarrierCollision(int racerIndex, int index);  // 0x00896900
+	void BarrierCollisionWeapon(int, int index);  // 0x00896AE0
+	void AgeBarrier(unsigned int index);  // 0x00896C20
+	void UpdateBarriers(float dt);  // 0x00896EE0
+	void InstanceBarrier(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& side, SlSimdMath::SlVector4& up, SlSimdMath::SlVector4& axis);  // 0x00896F40
 	void ResetBarriers();  // 0x00897480
-	void TriggerBarrier(WeaponLaunchProperties*);  // 0x00897660
-	bool HitTarget(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);  // 0x008D2670
+	void TriggerBarrier(WeaponLaunchProperties* props);  // 0x00897660
+	bool HitTarget(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& origin, const SlSimdMath::SlVector4& normal, float radius);  // 0x008D2670
 
 	PursuitVehicle m_vehicle; // +0x120
 	unsigned char m_tankStarted; // +0x24D0

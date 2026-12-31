@@ -1,5 +1,6 @@
 #include "CameraBase.inl"
 #include "Libraries/Race/Source/RacingGame/CollisionMaterial.h"
+#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "CameraApprovalViewerSubject.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
@@ -140,7 +141,9 @@ GameCamera::~GameCamera()
 // The camera's collision probe joins the physics world.
 void GameCamera::AddToWorld()
 {
-	m_collision.AddCollisionToWorld(SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager, 1, 0x206, 0x276, 0x400);
+	m_collision.AddCollisionToWorld(SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager, 1,
+		CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Unknown200,
+		CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Racer | CollisionTypes_Boat | CollisionTypes_Plane | CollisionTypes_Unknown200, 0x400);
 }
 
 void GameCamera::OnAddPoint(SlCollisionPoint* point)
@@ -314,7 +317,7 @@ GameCamera::GameCamera(Racer* racer)
 		m_pSubjectPreview = 0;
 	}
 	static_cast<CameraApprovalViewerSubject*>(m_pSubjectPreview)->SetParameters(
-		true, false, true, 0.25f, -15.0f, -5.0f, 4.0f, 0.0f, 0.7853982f, 4.0f, -2.0f, 2.0f, 1.0f, 1.0f);
+		true, false, true, 0.25f, -15.0f, -5.0f, 4.0f, 0.0f, kQuarterPi, 4.0f, -2.0f, 2.0f, 1.0f, 1.0f);
 	m_pSubjectCar->m_pOwner = racer;
 	m_pSubjectAir->m_pOwner = racer;
 	m_pSubjectBoat->m_pOwner = racer;

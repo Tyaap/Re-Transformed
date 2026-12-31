@@ -5,5 +5,4 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
 
-SE_RTTI SeManagedNode::m_SE_RTTI("SeManagedNode", &SeNodeBase::m_SE_RTTI, "SeManagedNode", 0, sizeof(SeManagedNode), 64, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<SeManagedNode>, &SePlacementNew<SeManagedNode>, &RttiSlRegisterHandler<SeManagedNode>, &RttiOnCreateObjectFromFile<SeManagedNode>);  // 0x00EB9C20
+SE_RTTI_DEFINE_UNMANAGED(SeManagedNode, SeNodeBase);  // 0x00EB9C20

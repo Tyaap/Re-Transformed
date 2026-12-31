@@ -35,28 +35,28 @@ public:
 	virtual void MouseMenu_AreaReleased(unsigned int) override;
 	virtual void MouseMenu_ValueChanged(unsigned int, unsigned int) override;
 	virtual void MouseMenu_Progress() override;
-	unsigned int GetTextHash(unsigned int) const;  // the text hash of an option, or the hash of DUMMY past the end
+	unsigned int GetTextHash(unsigned int option) const;  // the text hash of an option, or the hash of DUMMY past the end
 
 	PauseMenu();  // 0x00723570
-	void ChangeOptionValue(unsigned int, unsigned int);  // 0x00723700
-	void AddOption(unsigned int, PauseMenu*, unsigned int);  // 0x007237D0
-	void AddOption(PauseMenuCallback, unsigned int, unsigned int, PauseMenuOptionType, unsigned int);  // 0x007238B0
-	PauseMenuCallback GetCallback(unsigned int) const;  // 0x00723990
-	int GetType(unsigned int) const;  // 0x007239F0
-	PauseMenu* GetSubMenu(unsigned int) const;  // 0x00723A30
-	const PauseMenuOption* GetOption(unsigned int) const;  // 0x00723AA0
-	const PauseMenuOption* GetOptionFromHash(unsigned int) const;  // 0x00723AD0
+	void ChangeOptionValue(unsigned int hash, unsigned int value);  // 0x00723700
+	void AddOption(unsigned int hash, PauseMenu* subMenu, unsigned int text);  // 0x007237D0
+	void AddOption(PauseMenuCallback callback, unsigned int hash, unsigned int value, PauseMenuOptionType type, unsigned int text);  // 0x007238B0
+	PauseMenuCallback GetCallback(unsigned int option) const;  // 0x00723990
+	int GetType(unsigned int option) const;  // 0x007239F0
+	PauseMenu* GetSubMenu(unsigned int option) const;  // 0x00723A30
+	const PauseMenuOption* GetOption(unsigned int option) const;  // 0x00723AA0
+	const PauseMenuOption* GetOptionFromHash(unsigned int hash) const;  // 0x00723AD0
 	bool UpdateTiltCalibration();  // 0x00723B60
-	void CallExit(unsigned int);  // 0x00723C40
-	void HideOption(unsigned int);  // 0x00723CA0
+	void CallExit(unsigned int option);  // 0x00723C40
+	void HideOption(unsigned int hash);  // 0x00723CA0
 	void Hibernate();  // 0x00723CE0
-	void SetHelperText(unsigned int);  // 0x00723DB0
-	unsigned int GetValue(unsigned int) const;  // 0x007251D0
-	void GoBack(unsigned int);  // 0x00725290
-	void Init(PauseHandler*, PauseMenu*, bool, bool, bool, int);  // 0x00726390
+	void SetHelperText(unsigned int option);  // 0x00723DB0
+	unsigned int GetValue(unsigned int option) const;  // 0x007251D0
+	void GoBack(unsigned int option);  // 0x00725290
+	void Init(PauseHandler* handler, PauseMenu* parent, bool animate, bool fromSide, bool playSound, int selected);  // 0x00726390
 	void Awaken();  // 0x00726830
-	void HandlePopupCallback(int);  // 0x00727C50
-	void Callback(unsigned int, unsigned int);  // 0x00727D50
+	void HandlePopupCallback(int answer);  // 0x00727C50
+	void Callback(unsigned int option, unsigned int confirmed);  // 0x00727D50
 	void Update();  // 0x00727F20
 
 	char m_unknown8[0x38];

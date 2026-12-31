@@ -1,7 +1,6 @@
 // The classes are laid out in SlParticle/Common/SlParticleAffectorClasses.h. A definition's instance
 // works out its strength each update: the definition's, or noisy from the shared noise table
 // as its time runs.
-#include "SlParticleAffector.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SePointerArray.h"
 #include "SlParticleAffectorClasses.h"
@@ -18,7 +17,7 @@ namespace
 	const unsigned int kContainerReserve = 16;
 }
 
-extern const float g_SlParticle_NoiseTable[256] =
+const float SlNoise::m_Values[256] =
 {
 	-0.819608f, 0.827451f, -0.427451f, -0.615686f, 0.239216f, -0.490196f, 0.262745f, -0.286274f,
 	-0.835294f, -0.694118f, 0.678431f, -0.623529f, -0.858824f, -0.960784f, 0.529412f, 0.709804f,
@@ -119,7 +118,7 @@ void SlInstanceParticleAffector::Update(float dt)
 	m_time = time;
 	const unsigned int index = static_cast<unsigned int>(static_cast<int>(time));
 	const float fraction = time - static_cast<float>(floor(time));
-	const float noise = fraction * g_SlParticle_NoiseTable[(index + 1) & 0xFF] + (1.0f - fraction) * g_SlParticle_NoiseTable[index & 0xFF];
+	const float noise = fraction * SlNoise::m_Values[(index + 1) & 0xFF] + (1.0f - fraction) * SlNoise::m_Values[index & 0xFF];
 	const float wave = noise * 0.5f + 0.5f;
 	m_strength = (wave * tuning.m_noiseAmplitude + tuning.m_strength) * m_scale;
 }

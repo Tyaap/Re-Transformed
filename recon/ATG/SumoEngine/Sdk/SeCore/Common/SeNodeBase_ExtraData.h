@@ -39,19 +39,20 @@ public:
 	virtual int GetClassShowInEditor() const; // 0x00401800
 	virtual int GetManagerListVisible(); // 0x00401810
 	virtual int GetNodeNameIsAFilename() const; // 0x00401820
-	virtual int DerivesFrom(const SE_RTTI&) const; // 0x00401830
-	virtual int DerivesFrom(const unsigned int&) const; // 0x00401850
-	virtual int DerivesFrom(const char*) const; // 0x00401880
-	virtual int IsA(const SE_RTTI&) const; // 0x004018A0
+	virtual int DerivesFrom(const SE_RTTI& rtti) const; // 0x00401830
+	virtual int DerivesFrom(const unsigned int& classId) const; // 0x00401850
+	virtual int DerivesFrom(const char* className) const; // 0x00401880
+	virtual int IsA(const SE_RTTI& rtti) const; // 0x004018A0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x004018C0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x004018D0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x004018D0
 
-	SeExtraData() : m_unknown4(0), m_objectSize(0), m_size(0), m_pName(0), m_unknown14(0), m_attributeFlags(0), m_flags(0), m_pOwnedObject(0), m_unknown3C(0) {}   // the SE_RTTI factories' empty extra data, every field 0
+	// the SE_RTTI factories' empty extra data, every field 0
+	SeExtraData() : m_unknown4(0), m_objectSize(0), m_size(0), m_pName(0), m_unknown14(0), m_attributeFlags(0), m_flags(0), m_pOwnedObject(0), m_unknown3C(0) {}
 	static SE_RTTI m_SE_RTTI;  // 0x00EAEC38
 	void SetName(const char* text);  // inline in SeNodeBase_ExtraData.cpp
 	void SetClassName(const char* text);  // inline in SeNodeBase_ExtraData.cpp
 
-	void CopyDataFrom(const SeExtraData*);  // 0x00502540
+	void CopyDataFrom(const SeExtraData* other);  // 0x00502540
 	// Guessed: the name
 	void SetAttribute(SeAttribute* attribute)
 	{
@@ -60,7 +61,7 @@ public:
 			m_pAttribute = attribute;
 		}
 	}
-	SeExtraData(const SlStringT<char>&, unsigned int, unsigned int, const void*, unsigned int);  // 0x00502580
+	SeExtraData(const SlStringT<char>& name, unsigned int attributeFlags, unsigned int size, const void* initial, unsigned int flags);  // 0x00502580
 
 	unsigned int m_unknown4; // +0x4
 	unsigned int m_objectSize; // +0x8

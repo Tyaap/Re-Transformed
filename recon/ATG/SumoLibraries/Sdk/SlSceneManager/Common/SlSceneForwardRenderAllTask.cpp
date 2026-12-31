@@ -313,7 +313,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 		}
 
 		// pass 4: the models of pass 4 gathered and drawn one by one
-		manager->GatherRenderables(context, m_sceneCamera.Get()->m_gatherMask, 4, 1, 0);
+		manager->GatherRenderables(context, m_sceneCamera.Get()->m_gatherMask, SlScenePass_Translucent, 1, 0);
 		if (list->m_capacity <= list->m_count)
 		{
 			SlDebugPrintfNoLevel("%s(%d)\n", kSortListFile, 154);

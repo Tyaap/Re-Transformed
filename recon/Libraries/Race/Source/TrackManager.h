@@ -9,11 +9,11 @@ class TrackManager
 {
 public:
 	int IsLoading();  // 0x0045FC10 returns 0
-	TrackManager(World*);  // 0x0075DE30
+	TrackManager(World* world);  // 0x0075DE30
 	void Update(float);  // 0x0075DE50
 	void PostCarUpdate(float);  // 0x0075DE60
 	~TrackManager();  // 0x0075DE70
-	Track* CreateTrack(TrackInfo*, SlStringT<char>&);  // 0x0075DED0
+	Track* CreateTrack(TrackInfo* info, SlStringT<char>& navResource);  // 0x0075DED0
 
 	Track* m_pTrack; // +0x0
 	World* m_pWorld; // +0x4

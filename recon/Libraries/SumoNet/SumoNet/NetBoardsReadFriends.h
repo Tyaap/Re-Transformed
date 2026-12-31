@@ -9,13 +9,13 @@ namespace SumoNet
 class NetBoardsReadFriends
 {
 public:
-	void OnFindLeaderboard(LeaderboardFindResult_t*, bool);  // 0x004ED120
-	void OnEntriesDownloaded(LeaderboardScoresDownloaded_t*, bool);  // 0x004ED190
+	void OnFindLeaderboard(LeaderboardFindResult_t* result, bool ioFailure);  // 0x004ED120
+	void OnEntriesDownloaded(LeaderboardScoresDownloaded_t* result, bool ioFailure);  // 0x004ED190
 	void Update();  // 0x0075B850 (empty body)
 	NetBoardRecord* GetRecord(int index) const;  // 0x004ED890
 	NetBoardsReadFriends();  // 0x004ECC00
 	~NetBoardsReadFriends();  // 0x004ECC90
-	void Read(const SumoNet::NetLocals&, int, int, int, unsigned char);  // 0x004ECD10
+	void Read(const SumoNet::NetLocals& locals, int firstRank, int table, int column, unsigned char pageSize);  // 0x004ECD10
 	void Reset();  // 0x004ECE60
 	bool IsBusy() const;  // 0x004ECE80
 	bool IsError() const;  // 0x004ECEA0
@@ -25,7 +25,7 @@ public:
 	void ReadPrevious();  // 0x004ECF00
 	bool CanReadNext() const;  // 0x004ECF60
 	void ReadNext();  // 0x004ECFA0
-	bool GetLocalRecord(int&) const;  // 0x004ED000
+	bool GetLocalRecord(int& index) const;  // 0x004ED000
 	void ReadRequest();  // 0x004ED070
 	bool RequestEntries();  // 0x004ED0B0
 

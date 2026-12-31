@@ -17,7 +17,8 @@ public:
 
 	NetMessage_WeaponEffect();  // 0x00707690
 	int GetRacerIndex();  // 0x00707470 folded into SeNodeBase::GetFileClassSize on PC
-	void GetEffectParameters(status_type&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, unsigned int&, SlowdownSeverity&);  // 0x007078D0
+	void GetEffectParameters(status_type& type, SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& velocity, unsigned int& effectFlag,
+		SlowdownSeverity& severity);  // 0x007078D0
 
 	int m_racerIndex; // +0x8
 	int m_variant; // +0xC

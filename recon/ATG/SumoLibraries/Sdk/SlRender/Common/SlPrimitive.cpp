@@ -22,7 +22,7 @@ SlResourceCounter g_SlPrimitiveCounter("SlPrimitive");  // 0x00EBFF94
 // with a material its pass is set; the declaration's Direct3D declaration is set on the
 // device, each stream with a Direct3D buffer is bound from the first vertex at its stride, the
 // index buffer is set and then it is drawn indexed or not with the Direct3D type for its type
-// (g_PrimitiveTypeToEntry); the material is unset afterwards.
+// (ms_tPrimitiveType); the material is unset afterwards.
 void SlPrimitive::Draw(SlRenderContext& context)
 {
 	if (m_material.IsValid())
@@ -47,12 +47,12 @@ void SlPrimitive::Draw(SlRenderContext& context)
 	SlPrimitive* const primitive = m_platform.m_pPrimitive;
 	if (primitive->m_indices.IsValid())
 	{
-		context.m_pDevice->DrawIndexedPrimitive(static_cast<D3DPRIMITIVETYPE>(g_PrimitiveTypeToEntry[primitive->m_type]), 0,
+		context.m_pDevice->DrawIndexedPrimitive(static_cast<D3DPRIMITIVETYPE>(ms_tPrimitiveType[primitive->m_type]), 0,
 			primitive->m_minIndex, primitive->m_vertexCount, primitive->m_startIndex, m_platform.m_primCount);
 	}
 	else
 	{
-		context.m_pDevice->DrawPrimitive(static_cast<D3DPRIMITIVETYPE>(g_PrimitiveTypeToEntry[primitive->m_type]), primitive->m_startIndex,
+		context.m_pDevice->DrawPrimitive(static_cast<D3DPRIMITIVETYPE>(ms_tPrimitiveType[primitive->m_type]), primitive->m_startIndex,
 			m_platform.m_primCount);
 	}
 	if (m_material.IsValid())
@@ -92,7 +92,7 @@ void SlPrimitive::Create(SlRenderContext&, SlPrimitiveCreationParams* params)
 		m_streams[stream] = params->m_streams[stream];
 	}
 	const SlPrimitive* const primitive = m_platform.m_pPrimitive;
-	const PrimitiveEntry& entry = g_PrimitiveEntries[g_PrimitiveTypeToEntry[primitive->m_type]];
+	const PrimitiveEntry& entry = g_PrimitiveEntries[ms_tPrimitiveType[primitive->m_type]];
 	m_platform.m_primCount = (primitive->m_indexCount - entry.m_leadingIndices) / entry.m_indicesPerPrimitive;
 }
 

@@ -152,7 +152,7 @@ void TargetingAir::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
 		}
 	}
 	const float boxWidth = GameDatabase::m_HUDSetup->m_reticuleSize;
-	const float boxHeight = static_cast<float>(boxWidth * 1.7777778f);
+	const float boxHeight = static_cast<float>(boxWidth * (16.0f / 9.0f));
 	const float left = data->m_reticle.X() - boxWidth * 0.5f;
 	const float right = data->m_reticle.X() + boxWidth * 0.5f;
 	const float top = data->m_reticle.Y() - boxHeight * 0.5f;

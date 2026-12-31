@@ -16,7 +16,7 @@ public:
 	virtual void OnLaunch(unsigned int) override; // 0x00815A20
 	virtual void CheckForLaunch(unsigned int, unsigned int, unsigned int, unsigned int) override; // 0x00815CD0
 
-	int IsTargetedByGroup(int, int);  // 0x008152D0
+	int IsTargetedByGroup(int group, int target);  // 0x008152D0
 	WeaponLauncher_Rocket();  // 0x00815AA0
 
 	int m_inFlightA; // +0x3C0

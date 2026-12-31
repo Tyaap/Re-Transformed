@@ -45,7 +45,8 @@ void SlCollisionRay::ClearCachedTris()
 	}
 }
 
-int SlCollisionRay::RayCast(const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction, unsigned int collisionType, SlCollisionObject* ignore, unsigned int doubleSided, float stepLength, unsigned int collisionMask)
+int SlCollisionRay::RayCast(const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction, unsigned int collisionType, SlCollisionObject* ignore,
+	unsigned int doubleSided, float stepLength, unsigned int collisionMask)
 {
 	if (m_pWorld == 0)
 	{

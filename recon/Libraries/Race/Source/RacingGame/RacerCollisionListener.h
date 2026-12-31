@@ -40,15 +40,15 @@ public:
 	virtual void OnAddPoint(SlCollisionPoint*) override; // 0x007C4110
 	virtual void OnPreSolveSetup(SlCollisionResult*, const SlBodyTimeStep&) override; // 0x007C4460
 	virtual void OnPostSolve(SlCollisionResult*, const SlBodyTimeStep&) override; // 0x007C4080
-	virtual void OnPreIntegrate(float); // 0x007C3FE0
-	virtual void Reset(unsigned int); // 0x007C3F20
+	virtual void OnPreIntegrate(float dt); // 0x007C3FE0
+	virtual void Reset(unsigned int full); // 0x007C3F20
 
-	static unsigned int RemoveIgnoredFlags(unsigned int);  // 0x007C3EB0
-	static unsigned int GetVehicleInterestedCollisionMaterials(Racer*);  // 0x007C3ED0
+	static unsigned int RemoveIgnoredFlags(unsigned int materials);  // 0x007C3EB0
+	static unsigned int GetVehicleInterestedCollisionMaterials(Racer* racer);  // 0x007C3ED0
 	RacerCollisionResponsePlane* GetPlaneResponse();  // 0x007C40B0
 	RacerCollisionResponseBoat* GetBoatResponse();  // 0x007C40E0
-	void UpdateVehicleToVehicleCollisionGameplay(SlCollisionPoint*, eCollisionSeverity&, eCollisionDirn&);  // 0x007C4190
-	RacerCollisionListener(SlBody&, int, Racer*);  // 0x007C4260
+	void UpdateVehicleToVehicleCollisionGameplay(SlCollisionPoint* point, eCollisionSeverity&, eCollisionDirn&);  // 0x007C4190
+	RacerCollisionListener(SlBody& body, int kind, Racer* racer);  // 0x007C4260
 
 	SlSimdMath::SlVector4 m_normals[8]; // +0x10
 	unsigned int m_numNormals; // +0x90

@@ -9,12 +9,12 @@ class SlXMLFileLoader
 public:
 	unsigned int ReadBytes(unsigned char* buffer, unsigned int count);
 	SlXMLFileLoader();  // 0x00429FF0
-	SlXMLFileLoader(const unsigned char*, unsigned int);  // 0x0042A030
+	SlXMLFileLoader(const unsigned char* data, unsigned int size);  // 0x0042A030
 	~SlXMLFileLoader();  // 0x0042A0C0
-	SlXMLAttribute* FindAttribute(const char*, unsigned int);  // 0x0042A180
-	void LoadFile(const unsigned char*, unsigned int);  // 0x0042A330
+	SlXMLAttribute* FindAttribute(const char* name, unsigned int recurse);  // 0x0042A180
+	void LoadFile(const unsigned char* data, unsigned int size);  // 0x0042A330
 	bool ReadAttributeName();  // 0x0042A490
-	bool Parse(SlXMLAttribute*, unsigned int);  // 0x0042A610
+	bool Parse(SlXMLAttribute* attribute, unsigned int depth);  // 0x0042A610
 	bool ReadAttribute();  // 0x0042A740
 
 	SlStringT<char> m_value; // +0x0

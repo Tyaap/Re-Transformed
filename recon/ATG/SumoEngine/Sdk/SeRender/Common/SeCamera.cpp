@@ -31,7 +31,7 @@ SeDefinitionCameraNode::SeDefinitionCameraNode()
 {
 	m_fov = 6e+01f;
 	m_flags = 1;
-	m_aspect = 1.7777778f;
+	m_aspect = 16.0f / 9.0f;
 	m_padEC = 0xBADF00D;
 	m_nearPlane = 0.1f;
 	m_farPlane = 2e+04f;
@@ -137,7 +137,7 @@ SeInstanceCameraNode::SeInstanceCameraNode()
 	StoreIdentity(m_View_Projection);
 	m_fov = 60.0f;
 	m_cameraFlags.m_bSeInstanceCameraNodeFlags = 1;
-	m_aspect = 1.7777778f;
+	m_aspect = 16.0f / 9.0f;
 	m_pad23C = 0x0BADF00D;
 	m_nearPlane = 0.1f;
 	m_farPlane = 20000.0f;

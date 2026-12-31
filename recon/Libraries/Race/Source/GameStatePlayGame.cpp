@@ -39,6 +39,7 @@
 #include "VehicleAudioTweaks.h"
 #include <float.h>
 #include <math.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace
 {

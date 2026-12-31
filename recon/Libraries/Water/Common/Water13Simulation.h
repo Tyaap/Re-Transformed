@@ -21,19 +21,19 @@ namespace Water13Visitors { class SimulationCoordinateQuadVisitor; }
 class Water13Simulation : public SlResourceHeader
 {
 public:
-	void UpdateFloater(WaterFloaterData&, SlSimdMath::SlVector4&);  // 0x00464270
+	void UpdateFloater(WaterFloaterData& floater, SlSimdMath::SlVector4& out);  // 0x00464270
 	void SetSurfaceWaves(const Water13SurfaceWaves::Definition& waves, float time);  // 0x004644B0
-	void SetWorldMatrix(const SlSimdMath::SlMatrix4&);  // 0x0045B2E0
+	void SetWorldMatrix(const SlSimdMath::SlMatrix4& world);  // 0x0045B2E0
 	int CheckVersion() const;  // 0x004641C0
-	static unsigned int Register(void*, unsigned int, void*, unsigned int, void*);  // 0x00464200
-	static unsigned int UnRegister(void*, unsigned int, void*, unsigned int, void*);  // 0x00464220
-	void SetSimulationProperties(Water13SimulationProperties*);  // 0x00464240
+	static unsigned int Register(void* data, unsigned int, void*, unsigned int, void*);  // 0x00464200
+	static unsigned int UnRegister(void* data, unsigned int, void*, unsigned int, void*);  // 0x00464220
+	void SetSimulationProperties(Water13SimulationProperties* properties);  // 0x00464240
 	Water13Renderable* GetRenderable() const;  // 0x00464260
-	void Splash(const SlSimdMath::SlVector4&, Water13Visitors::SimulationCoordinateQuadVisitor&, const Water13CircularSplash::Definition&);  // 0x00464340
-	void Splash(Water13Visitors::SimulationCoordinateQuadVisitor&, const Water13TidalWave::Definition&);  // 0x00464400
-	void PreIntergrate(const SlSimdMath::SlVector4&, float);  // 0x004645F0
+	void Splash(const SlSimdMath::SlVector4& point, Water13Visitors::SimulationCoordinateQuadVisitor& quad, const Water13CircularSplash::Definition& definition);  // 0x00464340
+	void Splash(Water13Visitors::SimulationCoordinateQuadVisitor& quad, const Water13TidalWave::Definition& definition);  // 0x00464400
+	void PreIntergrate(const SlSimdMath::SlVector4& step, float dt);  // 0x004645F0
 	void DestroySplashes();  // 0x00464700
-	static void DeleteRenderableSplashes(Water13Renderable*);  // 0x00464720
+	static void DeleteRenderableSplashes(Water13Renderable* renderable);  // 0x00464720
 
 	int m_version; // +0xC
 	SlSimdMath::SlMatrix4 m_matrix; // +0x10

@@ -60,6 +60,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 // The saved tuning values of this file's setup classes.
 // Knockout: every round has a time limit; when it runs out the back marker (the racer in last place among those

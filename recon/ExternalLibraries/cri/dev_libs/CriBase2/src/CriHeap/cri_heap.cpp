@@ -12,9 +12,9 @@ extern "C"
 	static _criheap_struct* criheap_InitMemory(_criheap_struct* heap, int size);
 
 	CRITICAL_SECTION* g_criheap_cs;  // 0x00C57E68
-	int g_criheap_InitCount;  // 0x00C57E64
+	int g_criheap_init_count;  // 0x00C57E64
 	const char* g_criheap_VersionString;  // 0x00C57E60
-	unsigned char g_criheap_CsWork[0x48];  // 0x00C57E70
+	unsigned char g_criheap_cs_work[0x48];  // 0x00C57E70
 	extern CriHeapInterface g_criheap_Interface;  // 0x00BBC0E8
 
 	int criheap_freeUnsafe(_criheap_struct* heap, char* data);
@@ -466,8 +466,8 @@ extern "C"
 
 	void criheap_finalize()
 	{
-		--g_criheap_InitCount;
-		if (g_criheap_InitCount == 0 && g_criheap_cs != 0)
+		--g_criheap_init_count;
+		if (g_criheap_init_count == 0 && g_criheap_cs != 0)
 		{
 			criCs_Destroy(g_criheap_cs);
 			g_criheap_cs = 0;
@@ -577,12 +577,12 @@ extern "C"
 
 	void criheap_initialize()
 	{
-		++g_criheap_InitCount;
-		if (g_criheap_InitCount == 1)
+		++g_criheap_init_count;
+		if (g_criheap_init_count == 1)
 		{
 			g_criheap_VersionString = "\nCRI Heap/PCx86 Ver.1.20.05 Build:Mar 12 2009 21:35:28\n\0Append: MSC1400\n";
 			criBaseVersion_ImplantVersionInformation();
-			g_criheap_cs = criCs_Create(g_criheap_CsWork, 0x48);
+			g_criheap_cs = criCs_Create(g_criheap_cs_work, 0x48);
 			if (g_criheap_cs == 0)
 			{
 				criErr_Notify(0, "E08021401H:Faild to create critical section.");

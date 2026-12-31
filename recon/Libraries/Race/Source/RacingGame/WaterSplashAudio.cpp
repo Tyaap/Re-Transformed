@@ -25,7 +25,7 @@ namespace
 	const int kWaveCount = 16;
 }
 
-int g_WaveAudio_NextId;  // 0x00BCF8B4
+int WaterSplashId;  // 0x00BCF8B4
 
 int WaveAudio::GetCircularWaveDimensions()
 {
@@ -207,7 +207,7 @@ WaveAudio::WaveAudio(WaterSplashAudioManager* manager)
 	m_volume->m_environmental = 1;
 	m_volume->m_simultaneousPlay = 1;
 	SlStringT<char> name;
-	name.Sprintf("WaterSplash_Audio_%i_", g_WaveAudio_NextId++);
+	name.Sprintf("WaterSplash_Audio_%i_", WaterSplashId++);
 	m_volume->SetUidName(name.AsChar(), 1);
 	for (int i = 0; i < 2; ++i)
 	{

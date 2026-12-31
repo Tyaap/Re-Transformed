@@ -16,8 +16,8 @@ public:
 	virtual void UpdateSuspension(float) override; // 0x0068CB30
 	virtual void ResetVars() override; // 0x0087F360
 
-	void UpdateCarEngineParams(float, float, float, float, float, float, float, float);  // 0x0087F3E0
-	VehicleAudioCar(Racer*, eVehicleTypes);  // 0x0087FA60
+	void UpdateCarEngineParams(float first, float second, float third, float fourth, float, float, float, float);  // 0x0087F3E0
+	VehicleAudioCar(Racer* racer, eVehicleTypes type);  // 0x0087FA60
 
 	iSEngAuSim m_engineSim; // +0x248
 	unsigned int m_driftWobbleStep; // +0x330

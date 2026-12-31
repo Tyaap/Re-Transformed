@@ -19,10 +19,10 @@ public:
 	~Panza_WaveSpawner();  // 0x007A98F0
 	void Reset();  // 0x0089AFD0
 	void Activate();  // 0x0089AFF0
-	void Init(Race_GameTypePanza*);  // 0x0089B000
-	bool CreateFromDataBase(const char*, const char*, char*, unsigned int);  // 0x0089B080
-	bool SpawnObject(unsigned int);  // 0x0089B3F0
-	void Update(float);  // 0x0089B550
+	void Init(Race_GameTypePanza* mode);  // 0x0089B000
+	bool CreateFromDataBase(const char* tag, const char* prefix, char* sheet, unsigned int splineUid);  // 0x0089B080
+	bool SpawnObject(unsigned int index);  // 0x0089B3F0
+	void Update(float dt);  // 0x0089B550
 	Panza_WaveSpawner();  // 0x0089B840
 
 	unsigned int m_enemyType; // +0x0

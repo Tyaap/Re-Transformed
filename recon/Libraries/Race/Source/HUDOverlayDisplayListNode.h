@@ -25,7 +25,7 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EBD2C8
 
 	HUDOverlayDisplayListNode();  // 0x006740A0
-	void CreateDisplayList(const char*, unsigned int);  // 0x00674590
+	void CreateDisplayList(const char* name, unsigned int index);  // 0x00674590
 
 	unsigned int m_renderList; // +0x80
 	unsigned int m_windowMask; // +0x84

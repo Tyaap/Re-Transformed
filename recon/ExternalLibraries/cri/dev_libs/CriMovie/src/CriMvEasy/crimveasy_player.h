@@ -13,7 +13,9 @@ class CriMvEasyPlayer : public CriAllocator
 public:
 	virtual ~CriMvEasyPlayer(); // 0x008F89C0
 
-	enum Status { MVEASY_STATUS_STOP = 0, MVEASY_STATUS_DECHDR = 1, MVEASY_STATUS_WAIT_PREP = 2, MVEASY_STATUS_PREP = 3, MVEASY_STATUS_READY = 4, MVEASY_STATUS_PLAYING = 5, MVEASY_STATUS_PLAYEND = 6, MVEASY_STATUS_ERROR = 7 };  // the names: CRI Movie 2.68 (CriMvEasyPlayer::Status); the game's values agree (GetStatus)
+	// the names: CRI Movie 2.68 (CriMvEasyPlayer::Status); the game's values agree (GetStatus)
+	enum Status { MVEASY_STATUS_STOP = 0, MVEASY_STATUS_DECHDR = 1, MVEASY_STATUS_WAIT_PREP = 2, MVEASY_STATUS_PREP = 3, MVEASY_STATUS_READY = 4,
+		MVEASY_STATUS_PLAYING = 5, MVEASY_STATUS_PLAYEND = 6, MVEASY_STATUS_ERROR = 7 };
 	CriMvPlayer* mvply; // +0x8
 	_criheap_struct* heap; // +0xC
 	int user_stmprm_flag; // +0x10
@@ -117,27 +119,28 @@ public:
 	void executeFileOpenServer();  // 0x008F8850
 	void Resume(CriError& err);  // 0x008F8DA0
 
-	void SetCompareFrameTimeCallback(CriMvCompareFrameTimeCallback, void*, CriError&);  // 0x008F6400
-	int GetStatus(CriError&);  // 0x008F6A70
+	void SetCompareFrameTimeCallback(CriMvCompareFrameTimeCallback callback, void* user, CriError& err);  // 0x008F6400
+	int GetStatus(CriError& err);  // 0x008F6A70
 	void startModules();  // 0x008F7290
 	void setNormalErrorStatus();  // 0x008F7300
 	int closeFileIfOpening();  // 0x008F7360
-	int GetMasterTimer(CriError&);  // 0x008F7480
-	int GetMovieInfo(CriMvStreamingParameters&, CriError&);  // 0x008F7630
+	int GetMasterTimer(CriError& err);  // 0x008F7480
+	int GetMovieInfo(CriMvStreamingParameters& params, CriError& err);  // 0x008F7630
 	int isEndReadFile();  // 0x008F7750
 	void executeCuePointServer();  // 0x008F7870
-	void crimveasy_occurError(const char*);  // 0x008F7A60
-	void crimveasy_occurWarning(void*, const char*, unsigned int);  // 0x008F7A90
-	void crimveasy_copyToGlobalErrMsg(const char*, const char*);  // 0x008F7AB0
+	void crimveasy_occurError(const char* message);  // 0x008F7A60
+	void crimveasy_occurWarning(void* object, const char* message, unsigned int code);  // 0x008F7A90
+	void crimveasy_copyToGlobalErrMsg(const char* message, const char* detail);  // 0x008F7AB0
 	int isCompleteStopModules();  // 0x008F7E30
-	void SyncMasterTimer(CriError&);  // 0x008F7FF0
+	void SyncMasterTimer(CriError& err);  // 0x008F7FF0
 	void startInputAndDecoding();  // 0x008F83C0
-	void GetStreamingParameters(CriMvStreamingParameters&, CriError&);  // 0x008F84A0
+	void GetStreamingParameters(CriMvStreamingParameters& params, CriError& err);  // 0x008F84A0
 	void supplyDataFromStreamer();  // 0x008F8500
 	void executeFileCloseServer();  // 0x008F8750
 	int allocAndCreateModules();  // 0x008F8B10
-	void executeUpdate(CriError&);  // 0x008F8DE0
+	void executeUpdate(CriError& err);  // 0x008F8DE0
 };
 
 class CriMvFileReaderInterface;
-CriMvEasyPlayer* crimveasy_Create(_criheap_struct* heap, CriMvFileReaderInterface* reader, CriMvSystemTimerInterface* timer, CriMvSoundInterface* sound, CriError& err);  // 0x008F89F0
+CriMvEasyPlayer* crimveasy_Create(_criheap_struct* heap, CriMvFileReaderInterface* reader, CriMvSystemTimerInterface* timer, CriMvSoundInterface* sound,
+	CriError& err);  // 0x008F89F0

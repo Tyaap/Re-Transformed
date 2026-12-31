@@ -15,8 +15,8 @@ public:
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x007FADA0
 
 	NetMessage_LaunchWeapon();  // 0x007FAB30
-	void SetParameters(const WeaponLaunchProperties*);  // 0x007FAEE0
-	void GetParameters(WeaponLaunchProperties*);  // 0x007FAFF0
+	void SetParameters(const WeaponLaunchProperties* props);  // 0x007FAEE0
+	void GetParameters(WeaponLaunchProperties* props);  // 0x007FAFF0
 
 	int m_direction; // +0x8
 	int m_type; // +0xC

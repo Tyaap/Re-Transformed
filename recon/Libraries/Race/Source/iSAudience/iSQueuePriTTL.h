@@ -9,8 +9,8 @@ public:
 	virtual ~iSQueuePriTTL(); // 0x00810B10
 
 	iSQueuePriTTL();
-	void Update(unsigned int);
-	int AddEntry(iSQueueEntryPriTTL*);
+	void Update(unsigned int elapsed);
+	int AddEntry(iSQueueEntryPriTTL* entry);
 
 	int ClearAllEntries();  // 0x00810AA0
 
@@ -26,7 +26,7 @@ class iSQueueEntryPriTTL
 public:
 	virtual ~iSQueueEntryPriTTL() {} // 0x00810E10
 	virtual void Trigger(); // 0x00810700
-	virtual int Update(unsigned int); // 0x00810710
+	virtual int Update(unsigned int elapsed); // 0x00810710
 	virtual void DrawDebug(int&, int&) = 0;
 	virtual bool IsMatch(iSQueueEntryPriTTL*) { return false; } // 0x00494960
 	virtual void MarkAsDead(); // 0x00810750

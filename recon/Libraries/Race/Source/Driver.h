@@ -12,11 +12,11 @@ class HeadTrackingProcNode
 {
 public:
 	~HeadTrackingProcNode();
-	void Init(SePtr<SeInstanceTransformNode>, SePtr<SeInstanceAnimatorNode>, const char*);
-	void SetTarget(SlSimdMath::SlVector4&);  // 0x0046A6D0
-	void SetActive(bool);  // 0x007611F0
+	void Init(SePtr<SeInstanceTransformNode>, SePtr<SeInstanceAnimatorNode> animator, const char* bone);
+	void SetTarget(SlSimdMath::SlVector4& target);  // 0x0046A6D0
+	void SetActive(bool active);  // 0x007611F0
 	void SetNewTarget();  // 0x00761200
-	bool IsTargetInRange(const SlSimdMath::SlVector4&);  // 0x00761210
+	bool IsTargetInRange(const SlSimdMath::SlVector4& target);  // 0x00761210
 	unsigned char IsCapable();  // 0x00761880
 	HeadTrackingProcNode();  // 0x007621B0
 
@@ -83,25 +83,25 @@ public:
 	HeadTrackingProcNode* GetHeadTrackingProcNode();  // 0x00761140
 	DriverModelInfo* GetDriverModelInfo();
 
-	void SetAnimParams(void*);  // 0x00761160
+	void SetAnimParams(void* params);  // 0x00761160
 	void UpdateAnimations();  // 0x007611A0
 	Animator* GetMyAnimator();  // 0x00761640
 	SeInstanceNode* GetDriverModel();  // 0x00761670
 	SeInstanceNode* GetAltDriverModel();  // 0x00761690
 	void SetDefaultAnimation();  // 0x007616A0
 	void RemoveFromWorld();  // 0x00761760
-	void RequestAnimation(GenHashTable_AnimationHashes);  // 0x00761810
+	void RequestAnimation(GenHashTable_AnimationHashes state);  // 0x00761810
 	void Destroy();  // 0x007618A0
-	void Enable(unsigned int, unsigned int);  // 0x00761AA0
-	void Disable(unsigned int, unsigned int);  // 0x00761B60
-	void AddToWorld(eVehicleTypes, SeInstanceNode*, SeInstanceNode*);  // 0x00761C20
-	void SwitchVehicle(eVehicleTypes);  // 0x00762010
+	void Enable(unsigned int models, unsigned int alternate);  // 0x00761AA0
+	void Disable(unsigned int models, unsigned int alternate);  // 0x00761B60
+	void AddToWorld(eVehicleTypes type, SeInstanceNode* entity, SeInstanceNode* parentNode);  // 0x00761C20
+	void SwitchVehicle(eVehicleTypes type);  // 0x00762010
 	void DestructorBody();  // 0x007623E0
-	void InitHeadTracking(const char*);  // 0x007624B0
-	void CreateDriverModel(eVehicleTypes, SlStringT<char>&, const char*, const char*, const char*, RacerAnimParams*);  // 0x00762710
-	void Create(RacerAnimParams*, SePtr<SeFile>);  // 0x00762D30
-	void LinkDriverAnimatorToVehicleAnimator(Animator*);  // 0x00762FE0
-	Driver(DriverCreation&, RacerInfo*);  // 0x00763050
+	void InitHeadTracking(const char* bone);  // 0x007624B0
+	void CreateDriverModel(eVehicleTypes type, SlStringT<char>& path, const char* scene, const char* model, const char* animations, RacerAnimParams* params);  // 0x00762710
+	void Create(RacerAnimParams* params, SePtr<SeFile> file);  // 0x00762D30
+	void LinkDriverAnimatorToVehicleAnimator(Animator* vehicleAnimator);  // 0x00762FE0
+	Driver(DriverCreation& creation, RacerInfo* info);  // 0x00763050
 
 	Racer* m_pRacer; // +0x10
 	RacerInfo* m_pInfo; // +0x14

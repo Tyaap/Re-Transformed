@@ -12,8 +12,8 @@ public:
 	void Reset();  // 0x0080F710
 	AudioDistanceBaseMixing();  // 0x0080F7A0
 	~AudioDistanceBaseMixing();  // 0x0080F7D0
-	void RemoveSound(SeInstanceTransformNode*, void*, eMixType);  // 0x0080F830
-	void AddSound(SeInstanceTransformNode*, void*, eMixType);  // 0x0080F980
+	void RemoveSound(SeInstanceTransformNode* node, void*, eMixType);  // 0x0080F830
+	void AddSound(SeInstanceTransformNode* node, void* owner, eMixType type);  // 0x0080F980
 	void Update(float);  // 0x0080FB90
 
 	Se_TDataArray<MixingSound> m_sounds; // +0x0

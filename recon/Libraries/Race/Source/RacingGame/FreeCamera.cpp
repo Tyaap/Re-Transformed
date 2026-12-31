@@ -6,6 +6,7 @@
 #include "SlInput/Common/SlPadChannelState.h"
 #include "SlMaths/Common/SlSimd.h"
 #include <math.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 FreeCamera::FreeCamera() : ::SlCameraBase("Free_Camera")
 {
@@ -67,13 +68,13 @@ void FreeCamera::OnUpdate(float)
 	}
 	heading = heading - pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[3] * turnSpeed * frameTime;
 	bank = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[4] * turnSpeed * frameTime + bank;
-	if (bank < -1.4707963f)
+	if (bank < -(kHalfPi - 0.1f))
 	{
-		bank = -1.4707963f;
+		bank = -(kHalfPi - 0.1f);
 	}
-	else if (bank > 1.4707963f)
+	else if (bank > kHalfPi - 0.1f)
 	{
-		bank = 1.4707963f;
+		bank = kHalfPi - 0.1f;
 	}
 	float forward = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[1] * moveSpeed * frameTime;
 	const float sideways = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[0] * moveSpeed * frameTime;

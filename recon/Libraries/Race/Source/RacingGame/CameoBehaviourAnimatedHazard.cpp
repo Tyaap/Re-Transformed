@@ -24,6 +24,7 @@
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <float.h>
 
 class SeInstanceEntityNode;
 
@@ -219,13 +220,14 @@ void CameoBehaviourAnimatedHazard::UpdateSplinePosition()
 			}
 		}
 	}
-	if (speed > 1.1920929e-07f)
+	if (speed > FLT_EPSILON)
 	{
 		const float position = m_object->m_spline->CatmullRomSplineParameterFromArcLength(
 			m_splinePosition, speed * SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime, m_arcLengths);
 		m_splinePosition = position;
 		SetSplinePostion(position, 1);
-		if (m_splinePosition >= 1.0f && (m_object->m_spline->m_splineFlags & SeInstanceSplineNode::kSpline_Looped) == 0 && (m_object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_ExplodeAtEnd) != 0)
+		if (m_splinePosition >= 1.0f && (m_object->m_spline->m_splineFlags & SeInstanceSplineNode::kSpline_Looped) == 0 &&
+			(m_object->m_cameoFlags & CameoObjectInstanceNode::kCameoFlag_ExplodeAtEnd) != 0)
 		{
 			SlSimdMath::SlMatrix4R transform(SlSimdMath::SlMatrix4R::At(&m_object->m_local));
 			TriggerExplosion(transform.AsMatrix4());
