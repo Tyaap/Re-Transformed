@@ -1,3 +1,3 @@
 #pragma once
-extern unsigned char g_SeDefaultColourGrade_Data[];  // 0x00BB7728
-extern unsigned char g_SeDefaultColourGrade_Data2[]; // 0x00BB78A8
+extern unsigned char _defaultcolourgrading256_texture_cpu_ptr[];  // 0x00BB7728
+extern unsigned char _defaultcolourgrading256_texture_gpu_ptr[]; // 0x00BB78A8

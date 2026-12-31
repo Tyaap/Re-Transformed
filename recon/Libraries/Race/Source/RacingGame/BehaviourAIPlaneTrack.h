@@ -22,7 +22,7 @@ public:
 
 	BehaviourAIPlaneTrack();  // 0x00833360
 	void UpdateDrift();  // 0x00833450
-	static float UpdateSteeringDrift(Racer*, const SlSimdMath::SlVector4&, float*, float*, unsigned int*);  // 0x00833880
+	static float UpdateSteeringDrift(Racer* racer, const SlSimdMath::SlVector4& target, float* angleOut, float* offsetOut, unsigned int* insideOut);  // 0x00833880
 	void ChangeRacingLineOffsets();  // 0x008343A0
 
 	float m_lookAhead; // +0x190

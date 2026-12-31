@@ -5,5 +5,4 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 
-SE_RTTI WiiURearViewCamera::m_SE_RTTI("WiiURearViewCamera", &SeInstanceNode::m_SE_RTTI, "WiiURearViewCamera", 0, sizeof(WiiURearViewCamera), 128, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<WiiURearViewCamera>, &SePlacementNew<WiiURearViewCamera>, &RttiSlRegisterHandler<WiiURearViewCamera>, &RttiOnCreateObjectFromFile<WiiURearViewCamera>);  // 0x00EBBD68
+SE_RTTI_DEFINE_UNMANAGED(WiiURearViewCamera, SeInstanceNode);  // 0x00EBBD68

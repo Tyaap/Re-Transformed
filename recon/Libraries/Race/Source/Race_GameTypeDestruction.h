@@ -14,6 +14,6 @@ public:
 	virtual int EnableGameNodes(unsigned int) override; // 0x00768710
 	virtual void OnNetMessage_RaceModeEvent(int, int, int, int) override; // 0x007A9BC0
 
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x0076DC00
+	static void SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags);  // 0x0076DC00
 	Race_GameTypeDestruction();  // 0x0076DC30
 };

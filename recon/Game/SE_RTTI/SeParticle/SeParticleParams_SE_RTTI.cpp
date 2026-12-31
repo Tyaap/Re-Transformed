@@ -8,7 +8,5 @@
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 
-SE_RTTI SeDefinitionParticleParamsNode::m_SE_RTTI("SeDefinitionParticleParamsNode", &SeDefinitionNode::m_SE_RTTI, "SeDefinitionParticleParamsNode", reinterpret_cast<SeManagerBase**>(&SeParticleManager::ms_pSE_RTTI_SINGLETON), sizeof(SeDefinitionParticleParamsNode), 128, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<SeDefinitionParticleParamsNode>, &SePlacementNew<SeDefinitionParticleParamsNode>, &RttiSlRegisterHandler<SeDefinitionParticleParamsNode>, &RttiOnCreateObjectFromFile<SeDefinitionParticleParamsNode>);  // 0x00EBC6E8
-SE_RTTI SeInstanceParticleParamsNode::m_SE_RTTI("SeInstanceParticleParamsNode", &SeInstanceNode::m_SE_RTTI, "SeInstanceParticleParamsNode", reinterpret_cast<SeManagerBase**>(&SeParticleManager::ms_pSE_RTTI_SINGLETON), sizeof(SeInstanceParticleParamsNode), 128, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<SeInstanceParticleParamsNode>, &SePlacementNew<SeInstanceParticleParamsNode>, &RttiSlRegisterHandler<SeInstanceParticleParamsNode>, &RttiOnCreateObjectFromFile<SeInstanceParticleParamsNode>);  // 0x00EA2710
+SE_RTTI_DEFINE(SeDefinitionParticleParamsNode, SeDefinitionNode, SeParticleManager);  // 0x00EBC6E8
+SE_RTTI_DEFINE(SeInstanceParticleParamsNode, SeInstanceNode, SeParticleManager);  // 0x00EA2710

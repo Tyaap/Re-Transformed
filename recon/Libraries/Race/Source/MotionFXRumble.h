@@ -19,10 +19,10 @@ public:
 	void SetupForGame();  // 0x007AF7C0
 	void StopParamControl();  // 0x007AF5A0
 
-	static int GetEventId(int, int);  // 0x007AF550
-	void PostRumbleEvent(kRumbleType, int);  // 0x007AF560
+	static int GetEventId(int event, int kind);  // 0x007AF550
+	void PostRumbleEvent(kRumbleType type, int kind);  // 0x007AF560
 	MotionFXRumble();  // 0x007AF5B0
-	void SetEnabled(unsigned int);  // 0x007AF620
+	void SetEnabled(unsigned int enabled);  // 0x007AF620
 
 	int m_enabled; // +0x14
 	Racer* m_pRacer; // +0x18

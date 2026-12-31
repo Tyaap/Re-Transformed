@@ -15,8 +15,8 @@ public:
 	virtual void SetData(void*) = 0;
 
 	SlStringT<char> GetName() const;  // 0x004EBA00
-	void WriteHeader(unsigned char*&, unsigned int&);  // 0x004EBA30
-	Stat_BaseParams(int, unsigned int, SlStringT<char>, int);  // 0x004EFEF0
+	void WriteHeader(unsigned char*& buffer, unsigned int& size);  // 0x004EBA30
+	Stat_BaseParams(int type, unsigned int hash, SlStringT<char> name, int flags);  // 0x004EFEF0
 
 	int m_type; // +0x4
 	unsigned int m_hash; // +0x8

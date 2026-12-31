@@ -54,7 +54,7 @@ namespace
 	const double kTouchRange = 1000.0;              // the pad's touch area (Start)
 }
 
-SlSingleTouchTracker g_FrontEndTouchTracker;  // 0x00BDFF98
+SlSingleTouchTracker cTouchMenuHelper::s_DefaultTouchTracker;  // 0x00BDFF98
 unsigned int g_MouseCursorSceneHash = Hash("CURSOR");  // 0x00BE0034
 
 // cTouchMenuHelper
@@ -185,7 +185,7 @@ void cTouchMenuHelper::Stop(bool powerDown)
 void cTouchMenuHelper::SetDefaultPadAndTracker()
 {
 	m_pAreas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
-	m_pTracker = &g_FrontEndTouchTracker;
+	m_pTracker = &s_DefaultTouchTracker;
 	SlInputDevice* device = 0;
 	if (SlInput::m_Gamepad->size() > 0)
 	{

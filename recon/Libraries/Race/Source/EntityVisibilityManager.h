@@ -15,16 +15,25 @@ class SeGraphNode;
 class SeNodeBase;
 class SlRenderContext;
 
+// EntityVisibilityInfo::m_flags, and what AddEntity is given. Guessed: the names.
+enum EntityVisibilityInfoFlags
+{
+	kInfoFlag_Fade = 1,
+	kInfoFlag_Colour = 2,
+	kInfoFlag_TeamHidden = 4,
+	kInfoFlag_Callback = 8
+};
+
 class EntityVisibilityInfo
 {
 public:
-	void UpdateColourMul(SlRenderContext&, const EntityVisibilityColour&, bool);
+	void UpdateColourMul(SlRenderContext& context, const EntityVisibilityColour& colour, bool capture);
 	~EntityVisibilityInfo();  // 0x00452170
 	EntityVisibilityInfo();  // 0x006B12B0
 	void OnInit();  // 0x006B1450
-	void UpdateCallbacks(unsigned int);  // 0x006B1AB0
-	void UpdateMainThreadColour(unsigned int);  // 0x006B1B10
-	void UpdateMainThreadAlpha(unsigned int);  // 0x006B1B90
+	void UpdateCallbacks(unsigned int buffer);  // 0x006B1AB0
+	void UpdateMainThreadColour(unsigned int buffer);  // 0x006B1B10
+	void UpdateMainThreadAlpha(unsigned int buffer);  // 0x006B1B90
 
 	SlColourfRGBA m_colour; // +0x0
 	NavRacingLineTracker* m_pTracker; // +0x10
@@ -48,11 +57,11 @@ class EntityVisibilityManager : public SeBaseClass
 {
 public:
 	virtual ~EntityVisibilityManager(); // 0x006B1A70
-	virtual void OnSeCallback(SeCallback, void*); // 0x006B10C0
+	virtual void OnSeCallback(SeCallback callback, void* data); // 0x006B10C0
 
-	void OnAddedEntity_Task(SlRenderContext&, void*);  // 0x00452300
+	void OnAddedEntity_Task(SlRenderContext&, void* data);  // 0x00452300
 	static EntityVisibilityManager ms_Singleton;  // 0x00B684B4
-	void Attach_Task(SlRenderContext&, void*);
+	void Attach_Task(SlRenderContext& context, void*);
 	void Detach_Task(SlRenderContext& context, void*)
 	{
 		if (SeWindowManager::ms_pSE_RTTI_SINGLETON != 0)
@@ -75,8 +84,8 @@ public:
 		m_infos.DeleteAll();
 	}
 
-	void AddEntity(SeNodeBase*, int, unsigned int, EntityVisibilityCallback*);  // 0x004523E0
-	void OnUpdatedColourMul_Task(SlRenderContext&, void*);  // 0x006B0EE0
+	void AddEntity(SeNodeBase* entity, int driveMode, unsigned int flags, EntityVisibilityCallback* callback);  // 0x004523E0
+	void OnUpdatedColourMul_Task(SlRenderContext&, void* data);  // 0x006B0EE0
 	void OnMainThreadUpdate();  // 0x006B1D80
 
 	char m_unknown4[0x4];

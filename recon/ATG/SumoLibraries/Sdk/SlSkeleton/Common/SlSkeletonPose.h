@@ -8,12 +8,12 @@ class SlSkeletonPose
 {
 public:
 	void EvaluateMatrices() const;  // 0x0064F170
-	void EvaluateMatrices(const SlSkeletonJointTransform*);  // 0x0064F580
-	void EvaluateUserData(float*);  // 0x0064FBA0
+	void EvaluateMatrices(const SlSkeletonJointTransform* transforms);  // 0x0064F580
+	void EvaluateUserData(float* values);  // 0x0064FBA0
 	SlSkeletonPose();  // 0x0064FC30
 	void Clean();  // 0x0064FC60
 	~SlSkeletonPose();  // 0x0064FD10
-	void Init(const SlSkeleton*);  // 0x0064FD20
+	void Init(const SlSkeleton* skeleton);  // 0x0064FD20
 
 	const SlSkeleton* m_pSkeleton; // +0x0
 	unsigned int m_jointCount; // +0x4

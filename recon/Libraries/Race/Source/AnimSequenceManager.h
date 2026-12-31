@@ -26,8 +26,8 @@ public:
 	void SetupWinnerVehicles();  // 0x0072D540
 	void UpdateRacerAnimations();  // 0x0072D5B0
 	void DisableLosingRacers();  // 0x0072D620
-	void StopCameraAnim(int);  // 0x0072D810
-	void PlayCameraAnim(int);  // 0x0072D850
+	void StopCameraAnim(int index);  // 0x0072D810
+	void PlayCameraAnim(int index);  // 0x0072D850
 	void SetupLoserAnimations();  // 0x0072D8B0
 	void SetupWinnerAnimations();  // 0x0072DA10
 	void SetUpEnginesForPodium();  // 0x0072DB50

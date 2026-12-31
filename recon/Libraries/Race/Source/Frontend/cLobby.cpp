@@ -1208,13 +1208,10 @@ void cLobby::GenerateNextPlayListIndexes()
 	const unsigned int draw = random.genrand_u32();
 	RandGame = random;
 	picks[2] = FindFreeEvent(events, range, draw % range, avoidRecent, picks, 2);
-	const unsigned int a = picks[0];
-	const unsigned int b = picks[1];
-	const unsigned int c = picks[2];
-	g_LobbyRecentTracks[0] = events[first + a]->m_track;
-	g_LobbyRecentTracks[1] = events[first + b]->m_track;
-	g_LobbyRecentTracks[2] = events[first + c]->m_track;
-	Network_SetGameVoteOptions(first + a, first + b, first + c);
+	g_LobbyRecentTracks[0] = events[first + picks[0]]->m_track;
+	g_LobbyRecentTracks[1] = events[first + picks[1]]->m_track;
+	g_LobbyRecentTracks[2] = events[first + picks[2]]->m_track;
+	Network_SetGameVoteOptions(first + picks[0], first + picks[1], first + picks[2]);
 }
 
 void cLobby::Update()
@@ -1226,7 +1223,8 @@ void cLobby::Update()
 			// the network failed
 			if (m_updateStep == cFrontEndScene::kStep_PopUp)
 			{
-				PopUpManager::ms_pSE_RTTI_SINGLETON->PostCloseRequest(Hash(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ? "kMATCHMAKINGPOPUPQUIT" : "kPARTYPOPUPQUIT"));
+				PopUpManager::ms_pSE_RTTI_SINGLETON->PostCloseRequest(Hash(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online
+					? "kMATCHMAKINGPOPUPQUIT" : "kPARTYPOPUPQUIT"));
 			}
 			Network_ResetVotes();
 			NextState();

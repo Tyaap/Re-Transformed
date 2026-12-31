@@ -14,10 +14,10 @@ public:
 	}
 	virtual ~CarEngine();  // 0x004A5AD0
 	virtual void Reset();  // 0x004A5B10
-	float GetMinTorque(float) const;
-	float GetMaxTorque(float) const;
-	void CalcCurrentTorques(float);  // 0x004A5C50
-	float GetThrottleForTorque(float) const;  // 0x004A5D40
+	float GetMinTorque(float rpm) const;
+	float GetMaxTorque(float rpm) const;
+	void CalcCurrentTorques(float dt);  // 0x004A5C50
+	float GetThrottleForTorque(float torque) const;  // 0x004A5D40
 	void UpdateSetup()
 	{
 		const CarDrivelineSetup* const setup = m_pSetup;

@@ -9,15 +9,15 @@ namespace SlSimdMath { class SlVector4; }
 class SlCameraTrackSide : public SlCameraBase
 {
 public:
-	virtual void OnUpdate(float);
+	virtual void OnUpdate(float dt);
 	virtual int OnFindNewPosition(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float) { return 0; }
 	virtual int OnGetIsCameraValid() { return 1; }
 	virtual int OnDistanceToFar(float) { return 1; }
 	virtual float OnGetShakeIntensity() { return 0.0f; }
 	void UpdateMatrix();  // 0x004C0BF0
-	void UpdateShake(float);  // 0x004C0CD0
+	void UpdateShake(float dt);  // 0x004C0CD0
 	void UpdateInfo();  // 0x004C0FB0
-	void FindNewPosition(float);  // 0x004C10C0
+	void FindNewPosition(float dt);  // 0x004C10C0
 	int GetCanSeeTarget();  // 0x004C1200
 
 	SlCameraTrackSide();  // 0x004C0880

@@ -381,82 +381,82 @@ void AIProfileManager::Init()
 		{
 			continue;
 		}
-		AIProfile_Weapons* const p = AddWeapons(column->m_nameHash);
-		strcpy(p->m_name, column->m_name);
-		p->m_aiLaunchCoolDownTime = column->GetFloat("AILaunchCoolDownTime", 5.0f);
-		p->m_humanLaunchCoolDownTime = column->GetFloat("HumanLaunchCoolDownTime", 10.0f);
-		p->m_aiHitCoolDownTime = column->GetFloat("AIHitCoolDownTime", 5.0f);
-		p->m_humanHitCoolDownTime = column->GetFloat("HumanHitCoolDownTime", 10.0f);
-		p->m_canTargetAI = column->GetUint("CanTargetAI", 1);
-		p->m_canTargetHumans = column->GetUint("CanTargetHumans", 1);
-		p->m_nonHomingMissile.m_minTimeBeforeUse = column->GetFloat("NonHomingMissileMinTimeBeforeUse", 0.0f);
-		p->m_nonHomingMissile.m_maxTimeBeforeUse = column->GetFloat("NonHomingMissileMaxTimeBeforeUse", 0.0f);
-		p->m_nonHomingMissile.m_aggroMultiplier = column->GetFloat("NonHomingMissileAggroMultiplier", 0.0f);
-		p->m_nonHomingMissile.m_defensiveSkill = column->GetFloat("NonHomingMissileDefensiveSkill", 0.5f);
-		GetProjectileAimingSetup(&p->m_nonHomingMissile.m_forwards, "NonHomingMissile", "Forwards", column);
-		GetProjectileAimingSetup(&p->m_nonHomingMissile.m_backwards, "NonHomingMissile", "Backwards", column);
-		p->m_firework.m_minTimeBeforeUse = column->GetFloat("FireworkMinTimeBeforeUse", 0.0f);
-		p->m_firework.m_maxTimeBeforeUse = column->GetFloat("FireworkMaxTimeBeforeUse", 0.0f);
-		p->m_firework.m_aggroMultiplier = column->GetFloat("FireworkAggroMultiplier", 0.0f);
-		p->m_firework.m_defensiveSkill = column->GetFloat("FireworkDefensiveSkill", 0.5f);
-		GetProjectileAimingSetup(&p->m_firework.m_forwards, "Firework", "Forwards", column);
-		GetProjectileAimingSetup(&p->m_firework.m_backwards, "Firework", "Backwards", column);
-		p->m_homingMissile.m_minTimeBeforeUse = column->GetFloat("HomingMissileMinTimeBeforeUse", 0.0f);
-		p->m_homingMissile.m_maxTimeBeforeUse = column->GetFloat("HomingMissileMaxTimeBeforeUse", 0.0f);
-		p->m_homingMissile.m_aggroMultiplier = column->GetFloat("HomingMissileAggroMultiplier", 0.0f);
-		p->m_homingMissile.m_defensiveSkill = column->GetFloat("HomingMissileDefensiveSkill", 0.5f);
-		GetProjectileAimingSetup(&p->m_homingMissile.m_forwards, "HomingMissile", "Forwards", column);
-		GetProjectileAimingSetup(&p->m_homingMissile.m_backwards, "HomingMissile", "Backwards", column);
+		AIProfile_Weapons* const weapons = AddWeapons(column->m_nameHash);
+		strcpy(weapons->m_name, column->m_name);
+		weapons->m_aiLaunchCoolDownTime = column->GetFloat("AILaunchCoolDownTime", 5.0f);
+		weapons->m_humanLaunchCoolDownTime = column->GetFloat("HumanLaunchCoolDownTime", 10.0f);
+		weapons->m_aiHitCoolDownTime = column->GetFloat("AIHitCoolDownTime", 5.0f);
+		weapons->m_humanHitCoolDownTime = column->GetFloat("HumanHitCoolDownTime", 10.0f);
+		weapons->m_canTargetAI = column->GetUint("CanTargetAI", 1);
+		weapons->m_canTargetHumans = column->GetUint("CanTargetHumans", 1);
+		weapons->m_nonHomingMissile.m_minTimeBeforeUse = column->GetFloat("NonHomingMissileMinTimeBeforeUse", 0.0f);
+		weapons->m_nonHomingMissile.m_maxTimeBeforeUse = column->GetFloat("NonHomingMissileMaxTimeBeforeUse", 0.0f);
+		weapons->m_nonHomingMissile.m_aggroMultiplier = column->GetFloat("NonHomingMissileAggroMultiplier", 0.0f);
+		weapons->m_nonHomingMissile.m_defensiveSkill = column->GetFloat("NonHomingMissileDefensiveSkill", 0.5f);
+		GetProjectileAimingSetup(&weapons->m_nonHomingMissile.m_forwards, "NonHomingMissile", "Forwards", column);
+		GetProjectileAimingSetup(&weapons->m_nonHomingMissile.m_backwards, "NonHomingMissile", "Backwards", column);
+		weapons->m_firework.m_minTimeBeforeUse = column->GetFloat("FireworkMinTimeBeforeUse", 0.0f);
+		weapons->m_firework.m_maxTimeBeforeUse = column->GetFloat("FireworkMaxTimeBeforeUse", 0.0f);
+		weapons->m_firework.m_aggroMultiplier = column->GetFloat("FireworkAggroMultiplier", 0.0f);
+		weapons->m_firework.m_defensiveSkill = column->GetFloat("FireworkDefensiveSkill", 0.5f);
+		GetProjectileAimingSetup(&weapons->m_firework.m_forwards, "Firework", "Forwards", column);
+		GetProjectileAimingSetup(&weapons->m_firework.m_backwards, "Firework", "Backwards", column);
+		weapons->m_homingMissile.m_minTimeBeforeUse = column->GetFloat("HomingMissileMinTimeBeforeUse", 0.0f);
+		weapons->m_homingMissile.m_maxTimeBeforeUse = column->GetFloat("HomingMissileMaxTimeBeforeUse", 0.0f);
+		weapons->m_homingMissile.m_aggroMultiplier = column->GetFloat("HomingMissileAggroMultiplier", 0.0f);
+		weapons->m_homingMissile.m_defensiveSkill = column->GetFloat("HomingMissileDefensiveSkill", 0.5f);
+		GetProjectileAimingSetup(&weapons->m_homingMissile.m_forwards, "HomingMissile", "Forwards", column);
+		GetProjectileAimingSetup(&weapons->m_homingMissile.m_backwards, "HomingMissile", "Backwards", column);
 		// the UFO's times are read from the homing missile's cells.
-		p->m_ufo.m_minTimeBeforeUse = column->GetFloat("HomingMissileMinTimeBeforeUse", 0.0f);
-		p->m_ufo.m_maxTimeBeforeUse = column->GetFloat("HomingMissileMaxTimeBeforeUse", 0.0f);
-		p->m_ufo.m_aggroMultiplier = column->GetFloat("UFOAggroMultiplier", 0.0f);
-		p->m_ufo.m_defensiveSkill = column->GetFloat("UFODefensiveSkill", 0.5f);
-		GetProjectileAimingSetup(&p->m_ufo.m_forwards, "UFO", "Forwards", column);
-		GetProjectileAimingSetup(&p->m_ufo.m_backwards, "UFO", "Backwards", column);
-		p->m_mine.m_minTimeBeforeUse = column->GetFloat("MineMinTimeBeforeUse", 0.0f);
-		p->m_mine.m_maxTimeBeforeUse = column->GetFloat("MineMaxTimeBeforeUse", 0.0f);
-		p->m_mine.m_maxDropDistanceFromRacingLine = column->GetFloat("MineMaxDropDistanceFromRacingLine", 0.0f);
-		p->m_mine.m_minDropDistanceFromRacingLine = column->GetFloat("MineMinDropDistanceFromRacingLine", 0.0f);
-		p->m_mine.m_aggroMultiplier = column->GetFloat("MineAggroMultiplier", 0.0f);
-		p->m_mine.m_onlyUseWhenBehindTargetDistance = column->GetInt("MineOnlyUseWhenBehindTargetDistance", 0);
-		p->m_mine.m_defensiveSkill = column->GetFloat("MineDefensiveSkill", 0.5f);
-		p->m_mine.m_boostProbabilityDrop = column->GetFloat("BoostProbabilityDrop", 0.6f);
-		p->m_mine.m_weaponPodProbabilityDrop = column->GetFloat("WeaponPodProbabilityDrop", 0.4f);
-		p->m_mine.m_transformGateProbabilityDrop = column->GetFloat("TransformGateProbabilityDrop", 0.3f);
-		GetProjectileAimingSetup(&p->m_mine.m_forwards, "Mine", "Forwards", column);
-		p->m_shieldMinTimeBeforeUse = column->GetFloat("ShieldMinTimeBeforeUse", 0.0f);
-		p->m_shieldMaxTimeBeforeUse = column->GetFloat("ShieldMaxTimeBeforeUse", 0.0f);
-		p->m_shieldUseProbabilityWhenTargeted = column->GetFloat("ShieldUseProbabilityWhenTargeted", 0.0f);
-		p->m_shieldMinCarsForUse = column->GetInt("ShieldMinCarsForUse", 0);
-		p->m_shieldMaxCarsForUse = column->GetInt("ShieldMaxCarsForUse", 0);
-		p->m_shieldUseProbabilityMinCars = column->GetFloat("ShiledUseProbabilityMinCars", 0.0f);
-		p->m_shieldUseProbabilityMaxCars = column->GetFloat("ShieldUseProbabilityMaxCars", 0.0f);
-		p->m_shieldUseOtherCarsMaxDist = column->GetFloat("ShieldUseOtherCarsMaxDist", 0.0f);
-		p->m_shieldDefensiveSkill = column->GetFloat("ShieldDefensiveSkill", 0.5f);
-		p->m_boostMinTimeBeforeUse = column->GetFloat("BoostMinTimeBeforeUse", 0.0f);
-		p->m_boostMaxTimeBeforeUse = column->GetFloat("BoostMaxTimeBeforeUse", 0.0f);
-		p->m_boostOnlyUseWhenBehindTargetDistance = column->GetInt("BoostOnlyUseWhenBehindTargetDistance", 0);
-		p->m_boostDefensiveSkill = column->GetFloat("BoostDefensiveSkill", 0.5f);
-		p->m_flippyMissile.m_minTimeBeforeUse = column->GetFloat("FlippyMissileMinTimeBeforeUse", 0.0f);
-		p->m_flippyMissile.m_maxTimeBeforeUse = column->GetFloat("FlippyMissileMaxTimeBeforeUse", 0.0f);
-		p->m_flippyMissile.m_aggroMultiplier = column->GetFloat("FlippyMissileAggroMultiplier", 0.0f);
-		p->m_flippyMissile.m_defensiveSkill = column->GetFloat("FlippyMissileDefensiveSkill", 0.5f);
-		GetProjectileAimingSetup(&p->m_flippyMissile.m_forwards, "FlippyMissile", "Forwards", column);
-		GetProjectileAimingSetup(&p->m_flippyMissile.m_backwards, "FlippyMissile", "Backwards", column);
-		p->m_blastMinTimeBeforeUse = column->GetFloat("BlastMinTimeBeforeUse", 0.0f);
-		p->m_blastMaxTimeBeforeUse = column->GetFloat("BlastMaxTimeBeforeUse", 0.0f);
-		p->m_blastMinCarsForUse = column->GetInt("BlastMinCarsForUse", 0);
-		p->m_blastMaxCarsForUse = column->GetInt("BlastMaxCarsForUse", 0);
+		weapons->m_ufo.m_minTimeBeforeUse = column->GetFloat("HomingMissileMinTimeBeforeUse", 0.0f);
+		weapons->m_ufo.m_maxTimeBeforeUse = column->GetFloat("HomingMissileMaxTimeBeforeUse", 0.0f);
+		weapons->m_ufo.m_aggroMultiplier = column->GetFloat("UFOAggroMultiplier", 0.0f);
+		weapons->m_ufo.m_defensiveSkill = column->GetFloat("UFODefensiveSkill", 0.5f);
+		GetProjectileAimingSetup(&weapons->m_ufo.m_forwards, "UFO", "Forwards", column);
+		GetProjectileAimingSetup(&weapons->m_ufo.m_backwards, "UFO", "Backwards", column);
+		weapons->m_mine.m_minTimeBeforeUse = column->GetFloat("MineMinTimeBeforeUse", 0.0f);
+		weapons->m_mine.m_maxTimeBeforeUse = column->GetFloat("MineMaxTimeBeforeUse", 0.0f);
+		weapons->m_mine.m_maxDropDistanceFromRacingLine = column->GetFloat("MineMaxDropDistanceFromRacingLine", 0.0f);
+		weapons->m_mine.m_minDropDistanceFromRacingLine = column->GetFloat("MineMinDropDistanceFromRacingLine", 0.0f);
+		weapons->m_mine.m_aggroMultiplier = column->GetFloat("MineAggroMultiplier", 0.0f);
+		weapons->m_mine.m_onlyUseWhenBehindTargetDistance = column->GetInt("MineOnlyUseWhenBehindTargetDistance", 0);
+		weapons->m_mine.m_defensiveSkill = column->GetFloat("MineDefensiveSkill", 0.5f);
+		weapons->m_mine.m_boostProbabilityDrop = column->GetFloat("BoostProbabilityDrop", 0.6f);
+		weapons->m_mine.m_weaponPodProbabilityDrop = column->GetFloat("WeaponPodProbabilityDrop", 0.4f);
+		weapons->m_mine.m_transformGateProbabilityDrop = column->GetFloat("TransformGateProbabilityDrop", 0.3f);
+		GetProjectileAimingSetup(&weapons->m_mine.m_forwards, "Mine", "Forwards", column);
+		weapons->m_shieldMinTimeBeforeUse = column->GetFloat("ShieldMinTimeBeforeUse", 0.0f);
+		weapons->m_shieldMaxTimeBeforeUse = column->GetFloat("ShieldMaxTimeBeforeUse", 0.0f);
+		weapons->m_shieldUseProbabilityWhenTargeted = column->GetFloat("ShieldUseProbabilityWhenTargeted", 0.0f);
+		weapons->m_shieldMinCarsForUse = column->GetInt("ShieldMinCarsForUse", 0);
+		weapons->m_shieldMaxCarsForUse = column->GetInt("ShieldMaxCarsForUse", 0);
+		weapons->m_shieldUseProbabilityMinCars = column->GetFloat("ShiledUseProbabilityMinCars", 0.0f);
+		weapons->m_shieldUseProbabilityMaxCars = column->GetFloat("ShieldUseProbabilityMaxCars", 0.0f);
+		weapons->m_shieldUseOtherCarsMaxDist = column->GetFloat("ShieldUseOtherCarsMaxDist", 0.0f);
+		weapons->m_shieldDefensiveSkill = column->GetFloat("ShieldDefensiveSkill", 0.5f);
+		weapons->m_boostMinTimeBeforeUse = column->GetFloat("BoostMinTimeBeforeUse", 0.0f);
+		weapons->m_boostMaxTimeBeforeUse = column->GetFloat("BoostMaxTimeBeforeUse", 0.0f);
+		weapons->m_boostOnlyUseWhenBehindTargetDistance = column->GetInt("BoostOnlyUseWhenBehindTargetDistance", 0);
+		weapons->m_boostDefensiveSkill = column->GetFloat("BoostDefensiveSkill", 0.5f);
+		weapons->m_flippyMissile.m_minTimeBeforeUse = column->GetFloat("FlippyMissileMinTimeBeforeUse", 0.0f);
+		weapons->m_flippyMissile.m_maxTimeBeforeUse = column->GetFloat("FlippyMissileMaxTimeBeforeUse", 0.0f);
+		weapons->m_flippyMissile.m_aggroMultiplier = column->GetFloat("FlippyMissileAggroMultiplier", 0.0f);
+		weapons->m_flippyMissile.m_defensiveSkill = column->GetFloat("FlippyMissileDefensiveSkill", 0.5f);
+		GetProjectileAimingSetup(&weapons->m_flippyMissile.m_forwards, "FlippyMissile", "Forwards", column);
+		GetProjectileAimingSetup(&weapons->m_flippyMissile.m_backwards, "FlippyMissile", "Backwards", column);
+		weapons->m_blastMinTimeBeforeUse = column->GetFloat("BlastMinTimeBeforeUse", 0.0f);
+		weapons->m_blastMaxTimeBeforeUse = column->GetFloat("BlastMaxTimeBeforeUse", 0.0f);
+		weapons->m_blastMinCarsForUse = column->GetInt("BlastMinCarsForUse", 0);
+		weapons->m_blastMaxCarsForUse = column->GetInt("BlastMaxCarsForUse", 0);
 		// the shield's misspelt cell.
-		p->m_blastUseProbabilityMinCars = column->GetFloat("ShiledUseProbabilityMinCars", 0.0f);
-		p->m_blastUseProbabilityMaxCars = column->GetFloat("BlastUseProbabilityMaxCars", 0.0f);
-		p->m_blastUseCarDistance = column->GetFloat("BlastUseCarDistance", 100.0f);
-		p->m_blastDefensiveSkill = column->GetFloat("BlastDefensiveSkill", 0.5f);
-		p->m_beesMinTimeBeforeUse = column->GetFloat("BeesMinTimeBeforeUse", 0.0f);
-		p->m_beesMaxTimeBeforeUse = column->GetFloat("BeesMaxTimeBeforeUse", 0.0f);
-		p->m_beesDefensiveSkill = column->GetFloat("BeesDefensiveSkill", 0.5f);
-		p->m_beesAttackFirstPlaceProbability = column->GetFloat("BeesAttackFirstPlaceProbability", 0.5f);
+		weapons->m_blastUseProbabilityMinCars = column->GetFloat("ShiledUseProbabilityMinCars", 0.0f);
+		weapons->m_blastUseProbabilityMaxCars = column->GetFloat("BlastUseProbabilityMaxCars", 0.0f);
+		weapons->m_blastUseCarDistance = column->GetFloat("BlastUseCarDistance", 100.0f);
+		weapons->m_blastDefensiveSkill = column->GetFloat("BlastDefensiveSkill", 0.5f);
+		weapons->m_beesMinTimeBeforeUse = column->GetFloat("BeesMinTimeBeforeUse", 0.0f);
+		weapons->m_beesMaxTimeBeforeUse = column->GetFloat("BeesMaxTimeBeforeUse", 0.0f);
+		weapons->m_beesDefensiveSkill = column->GetFloat("BeesDefensiveSkill", 0.5f);
+		weapons->m_beesAttackFirstPlaceProbability = column->GetFloat("BeesAttackFirstPlaceProbability", 0.5f);
 	}
 
 	sheet = GameDatabase::m_AIProfileExcelData.GetWorksheet(Hash("AbilitiesProfile"));
@@ -472,17 +472,17 @@ void AIProfileManager::Init()
 		{
 			continue;
 		}
-		AIProfile_Abilities* const p = static_cast<AIProfile_Abilities*>(AddAbilities(column->m_nameHash));
-		strcpy(p->m_name, column->m_name);
-		p->m_abilityBlocking = column->GetFloat("AbilityBlocking", 0.0f);
-		p->m_abilitySideSwipe = column->GetFloat("AbilitySideSwipe", 0.0f);
-		p->m_abilitySlipStream = column->GetFloat("AbilitySlipStream", 0.0f);
-		p->m_abilityDrift = column->GetFloat("AbilityDrift", 0.0f);
-		p->m_flippyMinSteeringError = column->GetFloat("FlippyMinSteeringError", 0.9f);
-		p->m_flippyMaxSteeringError = column->GetFloat("FlippyMaxSteeringError", 1.0f);
-		p->m_flippySpeedMul = column->GetFloat("FlippySppedMul", 1.0f);
-		p->m_flippyErrorChangeTimeMin = column->GetFloat("FlippyErrorChangeTimeMin", 0.5f);
-		p->m_flippyErrorChangeTimeMax = column->GetFloat("FlippyErrorChangeTimeMax", 1.5f);
+		AIProfile_Abilities* const abilities = static_cast<AIProfile_Abilities*>(AddAbilities(column->m_nameHash));
+		strcpy(abilities->m_name, column->m_name);
+		abilities->m_abilityBlocking = column->GetFloat("AbilityBlocking", 0.0f);
+		abilities->m_abilitySideSwipe = column->GetFloat("AbilitySideSwipe", 0.0f);
+		abilities->m_abilitySlipStream = column->GetFloat("AbilitySlipStream", 0.0f);
+		abilities->m_abilityDrift = column->GetFloat("AbilityDrift", 0.0f);
+		abilities->m_flippyMinSteeringError = column->GetFloat("FlippyMinSteeringError", 0.9f);
+		abilities->m_flippyMaxSteeringError = column->GetFloat("FlippyMaxSteeringError", 1.0f);
+		abilities->m_flippySpeedMul = column->GetFloat("FlippySppedMul", 1.0f);
+		abilities->m_flippyErrorChangeTimeMin = column->GetFloat("FlippyErrorChangeTimeMin", 0.5f);
+		abilities->m_flippyErrorChangeTimeMax = column->GetFloat("FlippyErrorChangeTimeMax", 1.5f);
 	}
 
 	// every "...ZoneProfile..." sheet is a chain of catch-up zones
@@ -564,41 +564,41 @@ void AIProfileManager::Init()
 			{
 				continue;
 			}
-			AIProfile_Opponent* const p = AddOpponent(column->m_nameHash);
-			strcpy(p->m_name, column->m_name);
-			container->m_opponents[slot] = p;
-			p->m_skills[0].m_default = column->GetFloat("DefaultSkillCar", 0.0f);
-			p->m_skills[0].m_min = column->GetFloat("MinSkillCar", 0.0f);
-			p->m_skills[0].m_max = column->GetFloat("MaxSkillCar", 0.0f);
-			p->m_skills[2].m_default = column->GetFloat("DefaultSkillBoat", 0.0f);
-			p->m_skills[2].m_min = column->GetFloat("MinSkillBoat", 0.0f);
-			p->m_skills[2].m_max = column->GetFloat("MaxSkillBoat", 0.0f);
-			p->m_skills[1].m_default = column->GetFloat("DefaultSkillAircraft", 0.0f);
-			p->m_skills[1].m_min = column->GetFloat("MinSkillAircraft", 0.0f);
-			p->m_skills[1].m_max = column->GetFloat("MaxSkillAircraft", 0.0f);
-			p->m_aroundHumanAheadDistance = column->GetFloat("AroundHumanAheadDistance", 30.0f);
-			p->m_aroundHumanBehindDistance = column->GetFloat("AroundHumanBehindDistance", -30.0f);
-			p->m_aroundHumanSkill = column->GetFloat("AroundHumanSkill", 1.1f);
-			p->m_segmentType = column->GetUint("SegmentType", 0);
-			p->m_racePercentageTracker = column->GetUint("RacePercentageTracker", 0);
-			p->m_tolerance = column->GetFloat("Tolerance", 0.0f);
-			p->m_defaultSegmentTime = column->GetFloat("DefaultSegmentTime", p->m_defaultSegmentTime);
-			p->m_segmentBlendTime = column->GetFloat("SegmentBlendTime", p->m_segmentBlendTime);
-			p->m_pWeapons = static_cast<AIProfile_Weapons*>(FindByHash(ms_pWeapons, column->GetUint("WeaponsProfile", 0)));
-			p->m_pWeaponsAllStar = static_cast<AIProfile_Weapons*>(FindByHash(ms_pWeapons, column->GetUint("WeaponsProfileAllStar", 0)));
-			p->m_startBoostFailChance = column->GetFloat("StartBoostFailChance", 0.5f);
-			p->m_startBoostLevel = column->GetInt("StartBoostLevel", RandGame.genrand_u32() % 3 + 1);
-			if (p->m_pWeaponsAllStar == 0 && p->m_pWeapons != 0)
+			AIProfile_Opponent* const opponent = AddOpponent(column->m_nameHash);
+			strcpy(opponent->m_name, column->m_name);
+			container->m_opponents[slot] = opponent;
+			opponent->m_skills[0].m_default = column->GetFloat("DefaultSkillCar", 0.0f);
+			opponent->m_skills[0].m_min = column->GetFloat("MinSkillCar", 0.0f);
+			opponent->m_skills[0].m_max = column->GetFloat("MaxSkillCar", 0.0f);
+			opponent->m_skills[2].m_default = column->GetFloat("DefaultSkillBoat", 0.0f);
+			opponent->m_skills[2].m_min = column->GetFloat("MinSkillBoat", 0.0f);
+			opponent->m_skills[2].m_max = column->GetFloat("MaxSkillBoat", 0.0f);
+			opponent->m_skills[1].m_default = column->GetFloat("DefaultSkillAircraft", 0.0f);
+			opponent->m_skills[1].m_min = column->GetFloat("MinSkillAircraft", 0.0f);
+			opponent->m_skills[1].m_max = column->GetFloat("MaxSkillAircraft", 0.0f);
+			opponent->m_aroundHumanAheadDistance = column->GetFloat("AroundHumanAheadDistance", 30.0f);
+			opponent->m_aroundHumanBehindDistance = column->GetFloat("AroundHumanBehindDistance", -30.0f);
+			opponent->m_aroundHumanSkill = column->GetFloat("AroundHumanSkill", 1.1f);
+			opponent->m_segmentType = column->GetUint("SegmentType", 0);
+			opponent->m_racePercentageTracker = column->GetUint("RacePercentageTracker", 0);
+			opponent->m_tolerance = column->GetFloat("Tolerance", 0.0f);
+			opponent->m_defaultSegmentTime = column->GetFloat("DefaultSegmentTime", opponent->m_defaultSegmentTime);
+			opponent->m_segmentBlendTime = column->GetFloat("SegmentBlendTime", opponent->m_segmentBlendTime);
+			opponent->m_pWeapons = static_cast<AIProfile_Weapons*>(FindByHash(ms_pWeapons, column->GetUint("WeaponsProfile", 0)));
+			opponent->m_pWeaponsAllStar = static_cast<AIProfile_Weapons*>(FindByHash(ms_pWeapons, column->GetUint("WeaponsProfileAllStar", 0)));
+			opponent->m_startBoostFailChance = column->GetFloat("StartBoostFailChance", 0.5f);
+			opponent->m_startBoostLevel = column->GetInt("StartBoostLevel", RandGame.genrand_u32() % 3 + 1);
+			if (opponent->m_pWeaponsAllStar == 0 && opponent->m_pWeapons != 0)
 			{
-				p->m_pWeaponsAllStar = p->m_pWeapons;
+				opponent->m_pWeaponsAllStar = opponent->m_pWeapons;
 			}
-			p->m_pAbilities = static_cast<AIProfile_Abilities*>(FindByHash(ms_pAbilities, column->GetUint("AbilitiesProfile", 0)));
-			p->m_targetPlayer = column->GetUint("TargetPlayer", 0);
-			p->m_pZones[0] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetUint("ZoneProfileCar", 0)));
-			p->m_pZones[2] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetUint("ZoneProfileBoat", 0)));
-			p->m_pZones[1] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetUint("ZoneProfileAircraft", 0)));
-			p->m_pickShortestRouteProbability = column->GetFloat("PickShortestRouteProbability", 0.0f);
-			p->m_pickShortestRouteTime = column->GetFloat("PickShortestRouteTime", 15.0f);
+			opponent->m_pAbilities = static_cast<AIProfile_Abilities*>(FindByHash(ms_pAbilities, column->GetUint("AbilitiesProfile", 0)));
+			opponent->m_targetPlayer = column->GetUint("TargetPlayer", 0);
+			opponent->m_pZones[0] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetUint("ZoneProfileCar", 0)));
+			opponent->m_pZones[2] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetUint("ZoneProfileBoat", 0)));
+			opponent->m_pZones[1] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetUint("ZoneProfileAircraft", 0)));
+			opponent->m_pickShortestRouteProbability = column->GetFloat("PickShortestRouteProbability", 0.0f);
+			opponent->m_pickShortestRouteTime = column->GetFloat("PickShortestRouteTime", 15.0f);
 
 			// the catch-up segments "Segment1", "Segment2", ... while the column has them
 			AIProfile_CatchupSegment* previous = 0;
@@ -607,23 +607,23 @@ void AIProfileManager::Init()
 			sprintf(cell, "Segment%u", 1);
 			if (column->GetCellType(Hash(cell)) != 0)
 			{
-				unsigned int n = 1;
+				unsigned int number = 1;
 				do
 				{
 					AIProfile_CatchupSegment* const segment = AddCatchupSegment(Hash(cell));
 					strcpy(segment->m_name, cell);
 					segment->m_distance = column->GetFloat(Hash(cell), 0.0f);
-					sprintf(cell, "Segment%uTime", n);
+					sprintf(cell, "Segment%uTime", number);
 					if (column->GetCellType(Hash(cell)) != 0)
 					{
 						segment->m_time = column->GetFloat(Hash(cell), 0.0f);
 					}
-					sprintf(cell, "Segment%uPercentage", n);
+					sprintf(cell, "Segment%uPercentage", number);
 					if (column->GetCellType(Hash(cell)) != 0)
 					{
 						segment->m_percentage = column->GetFloat(Hash(cell), 0.0f);
 					}
-					sprintf(cell, "Segment%uShortestRouteProbability", n);
+					sprintf(cell, "Segment%uShortestRouteProbability", number);
 					if (column->GetCellType(Hash(cell)) != 0)
 					{
 						segment->m_shortestRouteProbability = column->GetFloat(Hash(cell), -1.0f);
@@ -631,45 +631,45 @@ void AIProfileManager::Init()
 					segment->m_pZones[0] = 0;
 					segment->m_pZones[2] = 0;
 					segment->m_pZones[1] = 0;
-					sprintf(cell, "Segment%uZoneProfileCar", n);
+					sprintf(cell, "Segment%uZoneProfileCar", number);
 					if (column->GetCellType(Hash(cell)) != 0)
 					{
 						segment->m_pZones[0] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetInt(cell, 0)));
 					}
-					sprintf(cell, "Segment%uZoneProfileBoat", n);
+					sprintf(cell, "Segment%uZoneProfileBoat", number);
 					if (column->GetCellType(Hash(cell)) != 0)
 					{
 						segment->m_pZones[2] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetInt(cell, 0)));
 					}
-					sprintf(cell, "Segment%uZoneProfileAircraft", n);
+					sprintf(cell, "Segment%uZoneProfileAircraft", number);
 					if (column->GetCellType(Hash(cell)) != 0)
 					{
 						segment->m_pZones[1] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetInt(cell, 0)));
 					}
-					sprintf(cell, "Segment%uZoneProfileAll", n);
+					sprintf(cell, "Segment%uZoneProfileAll", number);
 					if (column->GetCellType(Hash(cell)) != 0)
 					{
 						segment->m_pZones[0] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetInt(cell, 0)));
 						segment->m_pZones[2] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetInt(cell, 0)));
 						segment->m_pZones[1] = static_cast<AIProfile_CatchupZoneContainer*>(FindByHash(ms_pCatchupZoneContainer, column->GetInt(cell, 0)));
 					}
-					sprintf(cell, "Segment%uWeaponsProfile", n);
+					sprintf(cell, "Segment%uWeaponsProfile", number);
 					if (column->GetCellType(Hash(cell)) != 0)
 					{
 						segment->m_pWeapons = static_cast<AIProfile_Weapons*>(FindByHash(ms_pWeapons, column->GetInt(cell, 0)));
 					}
 					if (previousIndex == 0)
 					{
-						p->m_pFirstSegment = segment;
+						opponent->m_pFirstSegment = segment;
 					}
 					if (previous != 0)
 					{
 						previous->m_pNextSegment = segment;
 					}
-					previousIndex = n;
-					++n;
+					previousIndex = number;
+					++number;
 					previous = segment;
-					sprintf(cell, "Segment%u", n);
+					sprintf(cell, "Segment%u", number);
 				} while (column->GetCellType(Hash(cell)) != 0);
 			}
 		}
@@ -688,10 +688,10 @@ void AIProfileManager::Init()
 		{
 			continue;
 		}
-		AIProfile_Game* const p = AddGame(column->m_nameHash);
-		strcpy(p->m_name, column->m_name);
-		p->m_pOpponents = static_cast<AIProfile_OpponentContainer*>(FindByHash(ms_pOpponentContainer, column->GetUint("OpponentsProfile", 0)));
-		p->m_swapRacingLineTimeMin = column->GetFloat("SwapRacingLineTimeMin", 0.0f);
-		p->m_swapRacingLineTimeMax = column->GetFloat("SwapRacingLineTimeMax", 0.0f);
+		AIProfile_Game* const game = AddGame(column->m_nameHash);
+		strcpy(game->m_name, column->m_name);
+		game->m_pOpponents = static_cast<AIProfile_OpponentContainer*>(FindByHash(ms_pOpponentContainer, column->GetUint("OpponentsProfile", 0)));
+		game->m_swapRacingLineTimeMin = column->GetFloat("SwapRacingLineTimeMin", 0.0f);
+		game->m_swapRacingLineTimeMax = column->GetFloat("SwapRacingLineTimeMax", 0.0f);
 	}
 }

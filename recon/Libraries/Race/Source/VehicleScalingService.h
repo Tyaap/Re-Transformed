@@ -11,13 +11,13 @@ public:
 	virtual ~VehicleScalingService(); // 0x007C1D50
 	virtual void OnMsg(Message*) override; // 0x0068CB30
 	virtual void InitialiseService(); // 0x007C1CE0
-	virtual void SetServiceObject(void*); // 0x00609E50
+	virtual void SetServiceObject(void* object); // 0x00609E50
 	virtual void UpdateService(float); // 0x0068CB30
 	virtual void Render(); // 0x0075B850
 
-	void CustomScaleModify(float, float, float);  // 0x007C1D00
+	void CustomScaleModify(float x, float y, float z);  // 0x007C1D00
 	VehicleScalingService();  // 0x007C1D20
-	void ApplyScale(SlSimdMath::SlMatrix4&);  // 0x007C1D90
+	void ApplyScale(SlSimdMath::SlMatrix4& matrix);  // 0x007C1D90
 
 	Racer* m_pRacer; // +0x14
 	int m_bEnabled; // +0x18

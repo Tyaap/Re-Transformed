@@ -103,8 +103,10 @@ void Water13Renderable_OnRegisterData(Water13Renderable** data)
 			}
 		}
 		Water13Renderable_Platform::sm_uiMaxLodJobCount = (*data)->m_quadCount;
-		Water13Renderable_Platform::sm_pLodJobData = static_cast<Water13Renderable_Platform::LodJobData*>(g_SlRenderAllocator.Alloc2(Water13Renderable_Platform::sm_uiMaxLodJobCount * sizeof(Water13Renderable_Platform::LodJobData), 16));
-		Water13Renderable_Platform::sm_pSortedLodJobData = static_cast<Water13Renderable_Platform::LodJobData**>(g_SlRenderAllocator.Alloc2(Water13Renderable_Platform::sm_uiMaxLodJobCount * sizeof(Water13Renderable_Platform::LodJobData*), 16));
+		Water13Renderable_Platform::sm_pLodJobData =
+			static_cast<Water13Renderable_Platform::LodJobData*>(g_SlRenderAllocator.Alloc2(Water13Renderable_Platform::sm_uiMaxLodJobCount * sizeof(Water13Renderable_Platform::LodJobData), 16));
+		Water13Renderable_Platform::sm_pSortedLodJobData =
+			static_cast<Water13Renderable_Platform::LodJobData**>(g_SlRenderAllocator.Alloc2(Water13Renderable_Platform::sm_uiMaxLodJobCount * sizeof(Water13Renderable_Platform::LodJobData*), 16));
 	}
 	++Water13Renderable_Platform::sm_uiInstanceCount;
 }
@@ -129,7 +131,8 @@ void Water13Renderable_OnUnregisterData()
 	}
 }
 
-void Water13Renderable_Platform_BuildMesh(WaterSimulationBatch* batch, unsigned int* indexCursor, void* vertices, const SlSimdMath::SlMatrix4& worldView, const SlSimdMath::SlMatrix4& frustum,
+void Water13Renderable_Platform_BuildMesh(WaterSimulationBatch* batch, unsigned int* indexCursor, void* vertices, const SlSimdMath::SlMatrix4& worldView,
+	const SlSimdMath::SlMatrix4& frustum,
 	float depthRatio, unsigned int* vertexCursor, unsigned short* indices)
 {
 	batch->m_firstVertex = *vertexCursor;

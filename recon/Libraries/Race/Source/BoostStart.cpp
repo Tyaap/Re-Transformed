@@ -184,7 +184,8 @@ void BoostStart::Update()
 			ControlSchemeList* const schemes = ControlSchemeList::GetPadSchemeList(static_cast<SlGamepad*>(pad), m_pRacer->m_pUser);
 			float amount = schemes->m_schemes[scheme].GetInputAmount(
 				eControlFunction_Accelerate, pad, eControlButtonType_Down, 0);
-			if (m_pRacer->m_pUser != 0 && m_pRacer->m_pUser->m_controlOptions.GetActiveAltControl() != UserControlOptions::kAltControl_Pad && RaceHandler::GetCurrentStateID() == StateID_ShowCountdown &&
+			if (m_pRacer->m_pUser != 0 && m_pRacer->m_pUser->m_controlOptions.GetActiveAltControl() != UserControlOptions::kAltControl_Pad &&
+				RaceHandler::GetCurrentStateID() == StateID_ShowCountdown &&
 				static_cast<GameState_ShowCountdown*>(RaceHandler::m_pRaceHandler->m_stateMachine->m_pCurrent) != 0 &&
 					static_cast<GameState_ShowCountdown*>(RaceHandler::m_pRaceHandler->m_stateMachine->m_pCurrent)->TakeRevRequest() != 0)
 			{

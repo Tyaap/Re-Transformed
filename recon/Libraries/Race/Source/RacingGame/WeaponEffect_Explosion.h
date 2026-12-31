@@ -19,9 +19,9 @@ public:
 	virtual void UpdateEffect(float) override; // 0x007F7980
 	virtual void InitialiseSetupParams(WeaponEffectSetup*) override; // 0x007F7A30
 	virtual unsigned int GetSlowdownHalved(int) override; // 0x007F7B00
-	virtual float FilterAccn(float); // 0x008B6520
+	virtual float FilterAccn(float value); // 0x008B6520
 
-	void SetExplosionData(Racer*, WeaponType, WeaponType, const WeaponSetup_Explosion*);  // 0x007F7AC0
+	void SetExplosionData(Racer* owner, WeaponType type, WeaponType secondaryType, const WeaponSetup_Explosion* setup);  // 0x007F7AC0
 	void DoBlastRepel();  // 0x007F7B20
 	void TriggerStatusEffects();  // 0x007F7CB0
 	WeaponEffect_Explosion()  // 0x007F8F40

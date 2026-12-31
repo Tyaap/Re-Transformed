@@ -10,9 +10,10 @@ namespace SlSimdMath { class SlVector4; }
 class SlCameraComponentImpactInstance
 {
 public:
-	void UpdateImpactShake(const SlCameraComponentCommon&, const SlSimdMath::SlMatrix4&, SlSimdMath::SlVector4&, const SlCameraComponentImpactDef&);  // 0x004CB0E0
-	void TriggerImpactShake(const SlCameraComponentCommon&, const SlCameraComponentImpactDef&, float);  // 0x004CB420
-	void UpdateShake(const SlCameraComponentCommon&, const SlCameraComponentImpactDef&);  // 0x004CB490
+	void UpdateImpactShake(const SlCameraComponentCommon& common, const SlSimdMath::SlMatrix4& matrix, SlSimdMath::SlVector4& position,
+		const SlCameraComponentImpactDef& def);  // 0x004CB0E0
+	void TriggerImpactShake(const SlCameraComponentCommon&, const SlCameraComponentImpactDef& def, float strength);  // 0x004CB420
+	void UpdateShake(const SlCameraComponentCommon& common, const SlCameraComponentImpactDef& def);  // 0x004CB490
 
 	SlSimdMath::SlVector4 m_direction; // +0x0
 	SlCameraSpring m_spring; // +0x10

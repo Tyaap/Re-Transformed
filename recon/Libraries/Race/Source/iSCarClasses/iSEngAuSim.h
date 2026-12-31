@@ -6,14 +6,14 @@ class iSEngAuSim
 public:
 	typedef iSEngAuSimConfig Config;
 
-	unsigned int computeGear(float) const;  // 0x008CF9A0
+	unsigned int computeGear(float position) const;  // 0x008CF9A0
 	void computeRpmRanges();  // 0x008CFA10
 	float getRpm();  // 0x008CFE40
-	iSEngAuSim(const iSEngAuSimConfig*);  // 0x008CFE60
+	iSEngAuSim(const iSEngAuSimConfig* config);  // 0x008CFE60
 	void StartShiftPhase(int state, float toRpm, unsigned int ms);  // not in the original
 	void UpdateGearbox(float);  // 0x008D01F0
-	float EvaluateCurve(float) const;  // 0x008D0C20
-	float computeBaseRpm(float) const;  // 0x008D0D40
+	float EvaluateCurve(float position) const;  // 0x008D0C20
+	float computeBaseRpm(float position) const;  // 0x008D0D40
 	void Update(float dt, float speed, float drive);  // 0x008D0DC0
 
 	const iSEngAuSimConfig* m_pConfig;

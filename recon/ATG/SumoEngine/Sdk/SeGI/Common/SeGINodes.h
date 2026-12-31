@@ -18,18 +18,18 @@ public:
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	~SeGiInstanceCameraVolume();
 	SePtr<SeDefinitionTextureNode> GetTexture(int index) const;
-	void CreateObjectsTask(SlRenderContext&, void*);  // 0x005135E0
-	void CheckSampleSizes(SlRenderContext&, void*);  // 0x00513F60
-	void UpdateGiParams_Task(SlRenderContext&, void*);  // 0x00514320
-	void UpdateVolume_Task(SlRenderContext&, void*);  // 0x00514720
+	void CreateObjectsTask(SlRenderContext& context, void*);  // 0x005135E0
+	void CheckSampleSizes(SlRenderContext& context, void*);  // 0x00513F60
+	void UpdateGiParams_Task(SlRenderContext&, void* data);  // 0x00514320
+	void UpdateVolume_Task(SlRenderContext& context, void* data);  // 0x00514720
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00E9CE08
 	int OnCreatedObjectFromFile();  // 0x0052CCC0 (vtable slot 44)
 	int OnCreate();  // 0x0056DC50 (vtable slot 8)
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00511A80
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x00511A80
 	SeGiInstanceCameraVolume();  // 0x00512C50
 	void OnScheduledForDeletionTask(SlRenderContext&, void*);  // 0x00514590
 	int OnCreateObjects();  // 0x00514FA0
@@ -85,7 +85,7 @@ public:
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	int WorldPositionToGridIndex(const SlSimdMath::SlVector4& position) const;
 	bool InterpolationSamplesFromWorldPosition(const SlSimdMath::SlVector4& position, InterpolationIndexResult& corners) const;
 	SeGiLightingCell *GetSamplePtrForWorldPoint(const SlSimdMath::SlVector4 &position)
@@ -101,7 +101,7 @@ public:
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EBDC48
 	int OnCreatedObjectFromFile();  // 0x005114F0
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00511790
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x00511790
 	void OnRegisterNode();  // 0x00512370
 	int OnScheduledForDeletion();  // 0x00512380
 	SeGiInstanceVolume();  // 0x00512AC0

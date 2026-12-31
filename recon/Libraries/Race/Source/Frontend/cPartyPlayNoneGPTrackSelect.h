@@ -20,7 +20,7 @@ public:
 	void MarkAsOld();
 
 	void OverrideInfo();  // 0x0086AE80
-	void Navigate(unsigned int);  // 0x0086B1D0
+	void Navigate(unsigned int direction);  // 0x0086B1D0
 	cPartyPlayNoneGPTrackSelect();  // 0x0086C0C0
 
 	unsigned char m_backToNetType; // +0x1C

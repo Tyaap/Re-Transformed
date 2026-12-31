@@ -95,12 +95,15 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\PcDx9\SlParticle_TaskList_Platform.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleCosTable.inl" />
+    <None Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleSinTable.inl" />
+  </ItemGroup>
+  <ItemGroup>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SePointerArray.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlInterlockedS32.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle_Platform.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle_TaskListThread.h" />
-    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector_Platform.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffectorClasses.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAllocator.h" />

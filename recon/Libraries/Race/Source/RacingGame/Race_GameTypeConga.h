@@ -60,9 +60,9 @@ public:
 	virtual void ResolveCollision(Racer*, unsigned int) override; // 0x00784150
 	virtual SlSimdMath::SlVector4 GetPosn() override; // 0x00786B80
 
-	void Update(float);  // 0x007846C0
+	void Update(float dt);  // 0x007846C0
 	CongaBot();  // 0x00786990
-	void Init(Race_GameTypeBase*, SePtr<SeInstanceEntityNode>, SlSimdMath::SlVector4&, int);  // 0x00786BA0
+	void Init(Race_GameTypeBase* game, SePtr<SeInstanceEntityNode> node, SlSimdMath::SlVector4& position, int index);  // 0x00786BA0
 
 	GameEffectParticleSystem m_hoverGlow; // +0x1B0
 	GameEffectParticleSystem m_pickUpEffect; // +0x290
@@ -85,7 +85,7 @@ public:
 	virtual void ResolveCollision(Racer*, unsigned int) override; // 0x00784280
 
 	CongaGoal();  // 0x00786E50
-	void Init(Race_GameTypeBase*, SePtr<SeInstanceEntityNode>, SlSimdMath::SlVector4&, int);  // 0x00787030
+	void Init(Race_GameTypeBase* game, SePtr<SeInstanceEntityNode> node, SlSimdMath::SlVector4& position, int index);  // 0x00787030
 
 	GameEffectParticleSystem m_targetZone; // +0x1B0
 	GameEffectParticleSystem m_spawnEffect; // +0x290
@@ -122,23 +122,23 @@ public:
 	static int m_ScoreLimit;  // 0x00B89A40
 	static int m_TargetZoneSwitchTime;  // 0x00B89A44
 
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x007834F0
-	void UnparentBots(int);  // 0x00783740
-	void DestroyCongaBots(int, int);  // 0x007837D0
-	void Collect(int, int);  // 0x00783810
-	void ReParent(int, int);  // 0x00783890
-	void Drop(int, int);  // 0x00783A80
-	void ResetCounters(int, unsigned int);  // 0x00783C80
+	void PopulateSetup(ExcelData* data, const char* sheetName, unsigned int columnIndex);  // 0x007834F0
+	void UnparentBots(int mask);  // 0x00783740
+	void DestroyCongaBots(int mask, int);  // 0x007837D0
+	void Collect(int racer, int bot);  // 0x00783810
+	void ReParent(int racer, int bot);  // 0x00783890
+	void Drop(int racer, int bot);  // 0x00783A80
+	void ResetCounters(int racerIndex, unsigned int release);  // 0x00783C80
 	void Completed();  // 0x00783E90
 	void UpdateHud(float);  // 0x00783FB0
-	void Touchdown(int);  // 0x007844F0
-	void HostUpdate(float);  // 0x00785FC0
+	void Touchdown(int bot);  // 0x007844F0
+	void HostUpdate(float dt);  // 0x00785FC0
 	void DestroyCongaGoals();  // 0x00786410
-	void MoveGoal(int);  // 0x00786480
+	void MoveGoal(int active);  // 0x00786480
 	Race_GameTypeConga();  // 0x00787460
-	void CreateGoal(int);  // 0x007876F0
-	void CreateBot(int);  // 0x00787A60
-	void CreateCongaBots(int);  // 0x00788140
+	void CreateGoal(int index);  // 0x007876F0
+	void CreateBot(int index);  // 0x00787A60
+	void CreateCongaBots(int mask);  // 0x00788140
 
 	SlCollisionRay m_ray; // +0x120
 	SePtr<SeNodeBase> m_botSpawns[32]; // +0x370

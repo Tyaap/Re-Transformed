@@ -9,11 +9,9 @@
 #include "SeParticle/Common/SeParticleManager.h"
 #include "SeParticle/Common/SeParticleAffector.h"
 
-SE_RTTI SeDefinitionParticleAffectorTurbulanceNode::m_SE_RTTI("SeDefinitionParticleAffectorTurbulanceNode", &SeDefinitionParticleAffectorNode::m_SE_RTTI, "SeDefinitionParticleAffectorTurbulanceNode", reinterpret_cast<SeManagerBase**>(&SeParticleManager::ms_pSE_RTTI_SINGLETON), sizeof(SeDefinitionParticleAffectorTurbulanceNode), 272, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<SeDefinitionParticleAffectorTurbulanceNode>, &SePlacementNew<SeDefinitionParticleAffectorTurbulanceNode>, &RttiSlRegisterHandler<SeDefinitionParticleAffectorTurbulanceNode>, &RttiOnCreateObjectFromFile<SeDefinitionParticleAffectorTurbulanceNode>);  // 0x00E9C940
+SE_RTTI_DEFINE(SeDefinitionParticleAffectorTurbulanceNode, SeDefinitionParticleAffectorNode, SeParticleManager);  // 0x00E9C940
 
-SE_RTTI SeInstanceParticleAffectorTurbulanceNode::m_SE_RTTI("SeInstanceParticleAffectorTurbulanceNode", &SeInstanceParticleAffectorNode::m_SE_RTTI, "SeInstanceParticleAffectorTurbulanceNode", reinterpret_cast<SeManagerBase**>(&SeParticleManager::ms_pSE_RTTI_SINGLETON), sizeof(SeInstanceParticleAffectorTurbulanceNode), 384, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<SeInstanceParticleAffectorTurbulanceNode>, &SePlacementNew<SeInstanceParticleAffectorTurbulanceNode>, &RttiSlRegisterHandler<SeInstanceParticleAffectorTurbulanceNode>, &RttiOnCreateObjectFromFile<SeInstanceParticleAffectorTurbulanceNode>);  // 0x00EAA9B8
+SE_RTTI_DEFINE(SeInstanceParticleAffectorTurbulanceNode, SeInstanceParticleAffectorNode, SeParticleManager);  // 0x00EAA9B8
 
 SeDefinitionParticleAffectorTurbulanceNode::SeDefinitionParticleAffectorTurbulanceNode()
 {

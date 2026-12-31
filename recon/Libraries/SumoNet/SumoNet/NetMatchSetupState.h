@@ -27,7 +27,7 @@ public:
 	virtual void ReadProperty(SumoNet::NetInPacket&) override; // 0x0047E2A0
 	virtual int CalculateChecksum() const override; // 0x0047E3D0
 
-	bool IsPeerPlayerPresent(const SumoNet::NetMatchPeer*) const;  // 0x0047DA50
+	bool IsPeerPlayerPresent(const SumoNet::NetMatchPeer* peer) const;  // 0x0047DA50
 	void ClearPlayer(int slot, int localUser);  // 0x0047DAA0
 	void SetCharacter(int slot, int localUser, const SumoNet::NetCharacter& character);  // 0x0047DE70
 	void SetHumanPlayer(int slot, int localUser, const SumoNet::NetId& id, const SumoNet::NetCharacter& character);  // 0x0047DBA0
@@ -44,12 +44,12 @@ public:
 
 	int GetTotalPlayerNumber() const;  // 0x0047DFB0
 	int GetHumanPlayerNumber() const;  // 0x0047DFD0
-	bool IsPlayer(const SumoNet::NetId&) const;  // 0x0047E000
-	bool IsPlayer(const SumoNet::NetId&, int&, int&) const;  // 0x0047E020
-	bool IsHumanPlayer(int, int) const;  // 0x0047E080
-	bool IsComPlayer(int, int) const;  // 0x0047E0B0
-	const SumoNet::NetId& GetPlayerId(int, int) const;  // 0x0047E0E0
-	const SumoNet::NetCharacter& GetCharacter(int, int) const;  // 0x0047E100
+	bool IsPlayer(const SumoNet::NetId& id) const;  // 0x0047E000
+	bool IsPlayer(const SumoNet::NetId& id, int& slot, int& localUser) const;  // 0x0047E020
+	bool IsHumanPlayer(int slot, int localUser) const;  // 0x0047E080
+	bool IsComPlayer(int slot, int localUser) const;  // 0x0047E0B0
+	const SumoNet::NetId& GetPlayerId(int slot, int localUser) const;  // 0x0047E0E0
+	const SumoNet::NetCharacter& GetCharacter(int slot, int localUser) const;  // 0x0047E100
 
 	SumoNet::NetId m_playerIds[10][1]; // +0x8
 	SumoNet::NetCharacter m_characters[10][1]; // +0x1C

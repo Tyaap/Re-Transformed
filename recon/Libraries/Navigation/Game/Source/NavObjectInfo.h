@@ -22,8 +22,8 @@ public:
 	};
 
 	NavObjectInfo() {}
-	NavObjectInfo(const NavObjectInfo&);  // 0x004E38E0
-	void Setup(eNavObjectType, float, float, float, unsigned int, float);  // 0x004E3940
+	NavObjectInfo(const NavObjectInfo& other);  // 0x004E38E0
+	void Setup(eNavObjectType type, float a, float b, float c, unsigned int flags, float d);  // 0x004E3940
 
 	// m_flags: 0xF0 the priority class, 0xF the level in it (IsLowerPriority). kFlag_Inactive is set while the
 	// tracker's object is switched off (NavObject skips such trackers); activation clears it only for the levels

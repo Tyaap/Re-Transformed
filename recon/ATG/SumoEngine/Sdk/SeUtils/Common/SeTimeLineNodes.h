@@ -14,7 +14,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x005749C0
 	virtual int GetManagerListVisible(); // 0x005749E0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x005749F0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00574A00
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00574A00
 	virtual void OnAddedToGraph(); // 0x005767A0
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EB3840
@@ -46,13 +46,13 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00575AD0
 	virtual int GetManagerListVisible(); // 0x00575AF0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x00575B00
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00575B10
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00575B10
 	virtual void OnAddedToGraph() override; // 0x005767A0
 	virtual void OnInstance(); // 0x00574F30
 	virtual void OnEventStart() {} // 0x0075B850
 	virtual void OnEventEnd() {} // 0x0075B850
-	virtual void SetActivationTime(float); // 0x005748F0
-	virtual void SetDurationTime(float); // 0x00574910
+	virtual void SetActivationTime(float start); // 0x005748F0
+	virtual void SetDurationTime(float duration); // 0x00574910
 	virtual bool HasStartRecipient() { return true; } // 0x0052CCC0
 	virtual bool HasEndRecipient() { return true; } // 0x0052CCC0
 	virtual void* GetNodePointerA() { return 0; } // 0x0045FC10
@@ -62,7 +62,7 @@ public:
 
 	float GetActivationTime() const;  // 0x00574930
 	float GetDurationTime() const;  // 0x00574940
-	int RecipientIsAncestor(SeNodeBase*);  // 0x005750D0
+	int RecipientIsAncestor(SeNodeBase* recipient);  // 0x005750D0
 	SeInstanceTimeLineEventNodeBase();  // 0x00575A90
 	void DestructorBody();  // 0x00575B20
 
@@ -94,13 +94,13 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00574A80
 	virtual int GetManagerListVisible(); // 0x00574AA0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x00574AB0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00574AC0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00574AC0
 	virtual int GetBoundingBox(SlAABB&); // 0x00586D10
 
 	static SE_RTTI m_SE_RTTI;  // 0x00E9BFC0
 
 	SeInstanceTimelineNode();  // 0x00574970
-	float GetGroupEndTime(SeGraphNode*) const;  // 0x00574B90
+	float GetGroupEndTime(SeGraphNode* group) const;  // 0x00574B90
 	void FindEndTime();  // 0x00575810
 
 	float m_endTime; // +0x80
@@ -128,7 +128,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00575A40
 	virtual int GetManagerListVisible(); // 0x00575A60
 	virtual unsigned int GetMetaFileSerialise() const; // 0x00575A70
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00575A80
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00575A80
 	virtual SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int) override; // 0x00576410
 
 	static SE_RTTI m_SE_RTTI;  // 0x00E9BB00
@@ -154,7 +154,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00575EE0
 	virtual int GetManagerListVisible(); // 0x00575F00
 	virtual unsigned int GetMetaFileSerialise() const; // 0x00575F10
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00575F20
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00575F20
 	virtual void OnInstance() override; // 0x005751D0
 	virtual void OnEventStart() override; // 0x005752D0
 	virtual void OnEventEnd() override; // 0x005753D0

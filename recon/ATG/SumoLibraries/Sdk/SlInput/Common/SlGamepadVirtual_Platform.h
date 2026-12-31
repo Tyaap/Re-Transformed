@@ -18,19 +18,19 @@ public:
 		}
 		return 0;
 	}
-	int Init(int);  // 0x006110D0
+	int Init(int index);  // 0x006110D0
 	void SetDefaultRemapTable();  // 0x00611100
 	void Update();  // 0x00611160
 	void ResetStates();  // 0x00611180
-	int IsMappedButtonDown(int);  // 0x00611200
-	float GetMappedAnalog(int);  // 0x006112C0
+	int IsMappedButtonDown(int index);  // 0x00611200
+	float GetMappedAnalog(int index);  // 0x006112C0
 	void ProcessState();  // 0x006113C0
-	int UsesDevice(SlInputDevice*) const;  // 0x00611630
+	int UsesDevice(SlInputDevice* device) const;  // 0x00611630
 	void ClearMappings();  // 0x00611830
 	SlGamepadVirtual_Platform();  // 0x00611940
 	const char* GetClassName() const;  // 0x006119E0
-	int MapButton(SlInputDevice*, unsigned int, unsigned int, unsigned int, int);  // 0x00611B20
-	int MapAnalog(SlInputDevice*, unsigned int, unsigned int, unsigned int, int);  // 0x00611C80
+	int MapButton(SlInputDevice* device, unsigned int source, unsigned int target, unsigned int kind, int invert);  // 0x00611B20
+	int MapAnalog(SlInputDevice* device, unsigned int source, unsigned int target, unsigned int kind, int invert);  // 0x00611C80
 	void Open();  // 0x0082AA10
 	void Close();  // 0x0082AA10
 
@@ -51,8 +51,8 @@ public:
 	SlGamepadMenu_Platform();  // 0x00610820
 	void Close();  // 0x00610860
 	void SetDefaultRemapTable();  // 0x006108B0
-	void SetKeyboard(SlInputDevice*);  // 0x006108E0
-	void SetGamepad(SlInputDevice*);  // 0x00610B00
+	void SetKeyboard(SlInputDevice* keyboard);  // 0x006108E0
+	void SetGamepad(SlInputDevice* gamepad);  // 0x00610B00
 	int HasSubPads() const;  // 0x00610C00
 	const char* GetClassName() const;  // 0x00610C60
 	unsigned int GetType();  // 0x00610C70

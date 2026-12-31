@@ -10,7 +10,7 @@ public:
 	virtual ~cGestureBase() {} // 0x006A18B0
 	virtual void Update(); // 0x0075C390
 
-	void AddMovement(float, float);
+	void AddMovement(float dx, float dy);
 	cGestureBase() : m_avgX(4), m_avgY(4), m_pTouchPad(0) {}
 
 	cMovingAvg m_avgX; // +0x4
@@ -38,7 +38,7 @@ public:
 		m_startSpeed = 20.0f;
 		m_swiping = 0;
 	}
-	void GetSwipeLength(float*, float*, float*) const;  // 0x0075C330
+	void GetSwipeLength(float* dx, float* dy, float* distance) const;  // 0x0075C330
 
 	unsigned int m_swipeDetected; // +0x178
 	int m_swiping; // +0x17C
@@ -121,32 +121,32 @@ public:
 	virtual void OnDeleteObjects() override; // 0x006A1800
 	virtual void OnClose() override; // 0x00519B60
 
-	void UnRegisterTouchObject(unsigned int);  // 0x006A22F0
+	void UnRegisterTouchObject(unsigned int object);  // 0x006A22F0
 	static SecondaryScreenManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A40C
 	static SE_RTTI m_SE_RTTI;  // 0x00EAA038
 
 	SePtr<SeWindowNode> GetWindow();  // 0x00668390
-	void AddToScene(SePtr<SeInstanceNode>);  // 0x006683C0
-	void SetPaused(unsigned int);  // 0x006A1640
-	void StartSumoToolScene(unsigned int, unsigned int, unsigned int);  // 0x006A16A0
-	void StopSumoToolScene(unsigned int);  // 0x006A1720
-	void ShowSumoToolScene(unsigned int, unsigned int);  // 0x006A1780
+	void AddToScene(SePtr<SeInstanceNode> node);  // 0x006683C0
+	void SetPaused(unsigned int paused);  // 0x006A1640
+	void StartSumoToolScene(unsigned int scene, unsigned int active, unsigned int anyViewport);  // 0x006A16A0
+	void StopSumoToolScene(unsigned int scene);  // 0x006A1720
+	void ShowSumoToolScene(unsigned int scene, unsigned int show);  // 0x006A1780
 	int GetAllowedToUse();  // 0x006A17D0
-	void SetCloneRenderList(unsigned int, unsigned int);  // 0x006A1950
-	void SetMode(int);  // 0x006A1990
-	void SetSwipeScene(int);  // 0x006A19C0
-	void ShowSwipeScene(unsigned int, float, float);  // 0x006A1B10
-	void CloneP(unsigned int);  // 0x006A1CA0
+	void SetCloneRenderList(unsigned int list, unsigned int cloneList);  // 0x006A1950
+	void SetMode(int mode);  // 0x006A1990
+	void SetSwipeScene(int side);  // 0x006A19C0
+	void ShowSwipeScene(unsigned int show, float x, float y);  // 0x006A1B10
+	void CloneP(unsigned int clone);  // 0x006A1CA0
 	void OnFlipDisplay();  // 0x006A1D10
-	void SetActAsPrimaryDisplay(unsigned int);  // 0x006A1F00
-	void SetClone(unsigned int);  // 0x006A1F70
-	void TouchDown(float, float);  // 0x006A2030
-	void TouchOff(float, float);  // 0x006A21E0
+	void SetActAsPrimaryDisplay(unsigned int primary);  // 0x006A1F00
+	void SetClone(unsigned int clone);  // 0x006A1F70
+	void TouchDown(float x, float y);  // 0x006A2030
+	void TouchOff(float x, float y);  // 0x006A21E0
 	void CheckTouch();  // 0x006A2360
-	static void SwipePopupCB(void*, int);  // 0x006A18F0
-	static void SwipePopupKilledCB(void*);  // 0x006A18F0 (folded)
+	static void SwipePopupCB(void* data, int);  // 0x006A18F0
+	static void SwipePopupKilledCB(void* data);  // 0x006A18F0 (folded)
 	SecondaryScreenManager();  // 0x006A2850
-	void RegisterTouchObject(unsigned int, SecondaryScreenManager::TouchCallback*);  // 0x006A2B30
+	void RegisterTouchObject(unsigned int object, SecondaryScreenManager::TouchCallback* callback);  // 0x006A2B30
 	void UpdateCommon();  // 0x006A2B90
 	void CheckForSecondaryScreen();  // 0x006A2F50
 

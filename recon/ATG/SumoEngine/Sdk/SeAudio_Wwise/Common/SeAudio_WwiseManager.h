@@ -15,7 +15,7 @@ class SoundManagerCallBack : public SlAudio_WwiseCallBackObject
 {
 public:
 	SoundManagerCallBack() : m_pManager(0) {}
-	virtual void OnCallBack(unsigned int, int, unsigned int*, float*);  // 0x004FEFA0
+	virtual void OnCallBack(unsigned int request, int type, unsigned int*, float* values);  // 0x004FEFA0
 
 	SeAudio_WwiseManager* m_pManager; // +0x4
 };
@@ -53,7 +53,7 @@ public:
 	SeManagerBase* GetManager() const;  // 0x004F4FC0
 	int GetManagerListVisible();  // 0x004F4FE0
 	unsigned int GetMetaFileSerialise() const;  // 0x004F4FF0
-	void SetMetaFileSerialise(unsigned int);  // 0x004F5000
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x004F5000
 	int OnStartBanksReady();  // 0x004F3EC0
 	void UpdateBankLoading();  // 0x004F40D0
 	void RemoveMusicObject(MusicObjectCallBack* object);  // 0x004F4210
@@ -61,50 +61,50 @@ public:
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SeAudio_WwiseManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A3E4
 	static SE_RTTI m_SE_RTTI;  // 0x00E9BD60
-	SeOnGameResult OnGameStart(unsigned int);  // 0x00689AB0 folded into RaceApp_FrontEndManager::OnGameStart on PC (vtable slot 14)
+	SeOnGameResult OnGameStart(unsigned int flags);  // 0x00689AB0 folded into RaceApp_FrontEndManager::OnGameStart on PC (vtable slot 14)
 	void OnClose();  // 0x004F3BB0
-	void UpdateEventPicker(SeDefinitionNode*);  // 0x004F3BC0
-	SeOnGameResult OnGameStop(unsigned int);  // 0x004F3BF0
-	int Play2DSound(unsigned int, unsigned int, unsigned int);  // 0x004F3C30
-	void Set2DParameter(unsigned int, float, unsigned int);  // 0x004F3C90
-	unsigned int Play2DSound(const char*, unsigned int, unsigned int);  // 0x004F3CD0
-	int Is2DSoundPlaying(unsigned int, unsigned int);  // 0x004F3D00
-	unsigned int GetNumPlayingOnChannel(int);  // 0x004F3DA0
+	void UpdateEventPicker(SeDefinitionNode* definition);  // 0x004F3BC0
+	SeOnGameResult OnGameStop(unsigned int type);  // 0x004F3BF0
+	int Play2DSound(unsigned int eventId, unsigned int callbacks, unsigned int slot);  // 0x004F3C30
+	void Set2DParameter(unsigned int parameter, float value, unsigned int slot);  // 0x004F3C90
+	unsigned int Play2DSound(const char* name, unsigned int a, unsigned int b);  // 0x004F3CD0
+	int Is2DSoundPlaying(unsigned int playingId, unsigned int channel);  // 0x004F3D00
+	unsigned int GetNumPlayingOnChannel(int channel);  // 0x004F3DA0
 	int OnOpen();  // 0x004F3DF0
 	int OnReset();  // 0x004F3E10
 	void LoadOnStartSoundBanks();  // 0x004F3E40
 	void UnLoadOnStartSoundBanks();  // 0x004F3E80
-	SeAudio_Wwise_SoundBank_InstanceNode* FindGameBank(const SlStringT<char>&);  // 0x004F3F10
-	void AddEnvironmentSubscriber(SeInstanceTransformNode*);  // 0x004F3F70
-	void RemoveEnvironmentSubscriber(SeInstanceTransformNode*);  // 0x004F3FB0
-	static unsigned int GetObjectId(SeNodeBase*);  // 0x004F3FF0
-	static SeAudio_Wwise_Environment_Object* GetEnvironmentObject(SeNodeBase*);  // 0x004F4070
-	void AddBank(SeAudio_Wwise_SoundBank_InstanceNode*);  // 0x004F4130
-	void RemoveBank(SeAudio_Wwise_SoundBank_InstanceNode*);  // 0x004F4160
-	void AddMusicObject(MusicObjectCallBack*);  // 0x004F41D0
+	SeAudio_Wwise_SoundBank_InstanceNode* FindGameBank(const SlStringT<char>& name);  // 0x004F3F10
+	void AddEnvironmentSubscriber(SeInstanceTransformNode* node);  // 0x004F3F70
+	void RemoveEnvironmentSubscriber(SeInstanceTransformNode* node);  // 0x004F3FB0
+	static unsigned int GetObjectId(SeNodeBase* node);  // 0x004F3FF0
+	static SeAudio_Wwise_Environment_Object* GetEnvironmentObject(SeNodeBase* node);  // 0x004F4070
+	void AddBank(SeAudio_Wwise_SoundBank_InstanceNode* bank);  // 0x004F4130
+	void RemoveBank(SeAudio_Wwise_SoundBank_InstanceNode* bank);  // 0x004F4160
+	void AddMusicObject(MusicObjectCallBack* object);  // 0x004F41D0
 	void OnDeleteObjects();  // 0x004F4450
 	void LoadInitSoundBank();  // 0x004F45A0
-	void RemoveFromWorld(SePtr<SeGraphNode>);  // 0x004F4600
-	SeAudio_Wwise_SoundBank_InstanceNode* FindOrCreateBank(const SlStringT<char>&);  // 0x004F4670
-	SeAudio_Wwise_SoundBank_InstanceNode* LoadGameBank(const SlStringT<char>&);  // 0x004F48F0
-	SeAudio_Wwise_SoundBank_InstanceNode* PrepareGameBank(const SlStringT<char>&);  // 0x004F4920
+	void RemoveFromWorld(SePtr<SeGraphNode> node);  // 0x004F4600
+	SeAudio_Wwise_SoundBank_InstanceNode* FindOrCreateBank(const SlStringT<char>& name);  // 0x004F4670
+	SeAudio_Wwise_SoundBank_InstanceNode* LoadGameBank(const SlStringT<char>& name);  // 0x004F48F0
+	SeAudio_Wwise_SoundBank_InstanceNode* PrepareGameBank(const SlStringT<char>& name);  // 0x004F4920
 	SeAudio_WwiseManager();  // 0x004F4A50
 	~SeAudio_WwiseManager();  // 0x004F5010
-	void AddToWorld(SePtr<SeGraphNode>);  // 0x004F5410
-	void SendAudioEventMessage(int, int);  // 0x004F54E0
-	SePtr<SeAudio_Wwise_Listener_InstanceNode> CreateListener(unsigned int);  // 0x004F5600
+	void AddToWorld(SePtr<SeGraphNode> node);  // 0x004F5410
+	void SendAudioEventMessage(int kind, int value);  // 0x004F54E0
+	SePtr<SeAudio_Wwise_Listener_InstanceNode> CreateListener(unsigned int index);  // 0x004F5600
 	void CreateAudioObjects();  // 0x004F58F0
 	void OnTrigger();  // 0x004F5BA0
-	void OnMessage(SeMessageBase*);  // 0x004F5C30
-	void StopAllSounds(unsigned int);  // 0x004F5CD0
-	void SetActiveListeners(unsigned int);  // 0x004F5E80
-	SePtr<SeNodeBase> GetListener(unsigned int);  // 0x004F5F80
+	void OnMessage(SeMessageBase* message);  // 0x004F5C30
+	void StopAllSounds(unsigned int keepChannels);  // 0x004F5CD0
+	void SetActiveListeners(unsigned int listeners);  // 0x004F5E80
+	SePtr<SeNodeBase> GetListener(unsigned int index);  // 0x004F5F80
 	void OnPostManagersInitialised();  // 0x004F61A0
-	SeAudio_Wwise_SoundBank_InstanceNode* UnLoadGameBank(const SlStringT<char>&);  // 0x004F62A0
-	SeAudio_Wwise_SoundBank_InstanceNode* UnPrepareGameBank(const SlStringT<char>&);  // 0x004F6380
+	SeAudio_Wwise_SoundBank_InstanceNode* UnLoadGameBank(const SlStringT<char>& name);  // 0x004F62A0
+	SeAudio_Wwise_SoundBank_InstanceNode* UnPrepareGameBank(const SlStringT<char>& name);  // 0x004F6380
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x004F63D0
 	int OnCreatedObjectFromFile();  // 0x004F66C0
-	static void DestroyEventLists(SeAudio_WwiseManager*);  // 0x004FEDD0
+	static void DestroyEventLists(SeAudio_WwiseManager* manager);  // 0x004FEDD0
 
 	SlAudio_WwiseCallBackObject* m_pCallbackObject; // +0xD0
 	SeAudio_WwiseSoundFrame* m_pFrame; // +0xD4

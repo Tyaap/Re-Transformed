@@ -10,15 +10,15 @@ class RacerCarriedObject : public ServiceBase
 public:
 	virtual ~RacerCarriedObject(); // 0x00898E90
 	virtual void InitialiseService(); // 0x0075B850
-	virtual void SetServiceObject(void*); // 0x005028B0
-	virtual void UpdateService(float); // 0x00898BD0
+	virtual void SetServiceObject(void* object); // 0x005028B0
+	virtual void UpdateService(float dt); // 0x00898BD0
 
 	void RemoveObject();
 
 	void Disable();  // 0x00898DE0
 	RacerCarriedObject();  // 0x00898E10
-	void CreateObject(int);  // 0x00898F50
-	void Enable(int);  // 0x008990D0
+	void CreateObject(int definitionHash);  // 0x00898F50
+	void Enable(int object);  // 0x008990D0
 
 	SePtr<SeInstanceTransformNode> m_pNode; // +0x14
 	Racer* m_pRacer; // +0x1C

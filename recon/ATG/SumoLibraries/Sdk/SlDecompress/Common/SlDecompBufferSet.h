@@ -6,7 +6,7 @@
 class SlDecompBufferSet
 {
 public:
-	static SlDecompBufferSet* Create(bool);  // 0x00564E50 inline (SlDecompress/Common/SlDecompBufferSet.inl)
+	static SlDecompBufferSet* Create(bool temporary);  // 0x00564E50 inline (SlDecompress/Common/SlDecompBufferSet.inl)
 	void Release()
 	{
 		if (InterlockedDecrement(&m_refCount) == 0)
@@ -15,7 +15,7 @@ public:
 			g_SlDecompressAllocator.m_pFree(this);
 		}
 	}  // guessed name: in line at every PC site
-	int AllocateBuffer(int, unsigned int, unsigned int, unsigned int, bool);  // 0x00417AF0
+	int AllocateBuffer(int group, unsigned int type, unsigned int slot, unsigned int size, bool temporary);  // 0x00417AF0
 	void FreeSet();  // 0x00417BE0
 
 	SlMuxFileTypeGroup* m_pTypes; // +0x0

@@ -781,7 +781,8 @@ namespace AllStar
 			m_pOwner->m_control != EControlType_Remote) && RaceHandler::GetIsFinished(m_pOwner->m_index) == 0)
 		{
 			RaceHandler::m_pWorld->m_pAudioManager->SetMixingState(AudioState_All_Star);
-			RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlAudio_Wwise::GetIDFromString("Play_AS_Activate"), 0, RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(static_cast<EControlTypes>(m_pOwner->m_control), 3));
+			RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlAudio_Wwise::GetIDFromString("Play_AS_Activate"), 0,
+				RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(static_cast<EControlTypes>(m_pOwner->m_control), 3));
 		}
 		if (m_stickerGiven == 0 && (m_pOwner->m_control != EControlType_AI && m_pOwner->m_control != EControlType_RemoteAI && m_pOwner->m_control != EControlType_Remote))
 		{

@@ -37,12 +37,12 @@ public:
 	void DiscardBits(int bits) { m_bitPos += Clamp(bits); }
 	bool EndOfBits() const { return m_bitPos >= m_numBits; }  // the original tests for exactly the end
 	void ReadString(char* string, int count);
-	NetInPacket(const unsigned char*, int, bool);  // 0x00474D20
-	int Read(int);  // 0x00474D60
-	int Read(int, int);  // 0x00474D90
-	void ReadBytes(unsigned char*, int);  // 0x00474DD0
+	NetInPacket(const unsigned char* data, int size, bool bytes);  // 0x00474D20
+	int Read(int bitCount);  // 0x00474D60
+	int Read(int minValue, int maxValue);  // 0x00474D90
+	void ReadBytes(unsigned char* data, int count);  // 0x00474DD0
 	bool ReadBool();  // 0x00474E00
-	void PeekString(char*, int) const;  // 0x00474E30
+	void PeekString(char* string, int count) const;  // 0x00474E30
 
 private:
 	unsigned int ReadBits(int bitCount);

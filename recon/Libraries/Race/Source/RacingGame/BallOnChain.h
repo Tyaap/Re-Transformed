@@ -20,10 +20,10 @@ public:
 	void ApplySphereDrag();  // 0x008A0B00
 	void UpdateSystemSetup();  // 0x008A0CF0
 	void Reset();  // 0x008A1110
-	void SetEnabled(unsigned int);  // 0x008A13E0
-	void Update(float);  // 0x008A14E0
-	void CreatePhysicsConstraints(SeInstanceTransformNode*, unsigned int);  // 0x008A2610
-	BallOnChain(VehicleModel*, Racer*, SeInstanceTransformNode*, int);  // 0x008A2E20
+	void SetEnabled(unsigned int enabled);  // 0x008A13E0
+	void Update(float dt);  // 0x008A14E0
+	void CreatePhysicsConstraints(SeInstanceTransformNode* root, unsigned int chain);  // 0x008A2610
+	BallOnChain(VehicleModel* model, Racer* racer, SeInstanceTransformNode* root, int chain);  // 0x008A2E20
 
 	VehicleModel* m_pVehicleModel; // +0x10
 	Racer* m_pRacer; // +0x14

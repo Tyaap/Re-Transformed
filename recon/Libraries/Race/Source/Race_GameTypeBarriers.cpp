@@ -286,7 +286,9 @@ bool Race_GameTypeBarriers::CreateBarrierObjects()
 			const SePtr<SeInstanceTransformNode> held(static_cast<SeInstanceTransformNode*>(instance.Get()));
 			object.m_pEffectNode = held;
 		}
-		SeDefinitionNode* const phantomDefinition = static_cast<SeManagerBase*>(TriggerPhantomManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(SlStringIdHash<22>::Calc("BarrierTriggerPhantom", kFnvOffsetBasis)).Get();
+		SeDefinitionNode* const phantomDefinition =
+			static_cast<SeManagerBase*>(TriggerPhantomManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(SlStringIdHash<22>::Calc("BarrierTriggerPhantom",
+			kFnvOffsetBasis)).Get();
 		{
 			SePtr<SeInstanceNode> instance(phantomDefinition->Instance(0, static_cast<SeInstanceNode*>(object.m_pEffectNode.Get()), 0));
 			const SePtr<TriggerPhantomInstanceNode> held(static_cast<TriggerPhantomInstanceNode*>(instance.Get()));

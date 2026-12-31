@@ -22,8 +22,8 @@ public:
 	virtual bool UpdateExitState(float) override; // 0x008A0290
 	virtual bool HasStopped() const override; // 0x0089FAE0
 
-	AnimationStateDrive(GenHashTable_AnimationHashes, char*);  // 0x0089FA70
-	void UpdateAnimLoop(float, float);  // 0x0089FCB0
+	AnimationStateDrive(GenHashTable_AnimationHashes stateHash, char* name);  // 0x0089FA70
+	void UpdateAnimLoop(float deltaTime, float weightScale);  // 0x0089FCB0
 
 	AnimationStateDrivePhase m_phase; // +0x54
 	float m_exitTimer; // +0x58

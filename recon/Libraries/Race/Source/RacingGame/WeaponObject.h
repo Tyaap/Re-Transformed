@@ -46,33 +46,34 @@ class WeaponObject : public FixedPoolObjectBase<WeaponObject>
 {
 public:
 	virtual void OnCreate(); // 0x006C3FA0
-	virtual void OnDestroy(unsigned int); // 0x006C7590
+	virtual void OnDestroy(unsigned int flags); // 0x006C7590
 	virtual ~WeaponObject(); // 0x006C7800
 
 	SePtr<SeNodeBase> GetSceneNode(int index) const;  // 0x007F8640
 
 	unsigned int GetMaxWeaponObjectSize();  // 0x006C2220
-	void PlaySound(int, AudioNodesType, unsigned int, unsigned int);  // 0x006C22D0
-	int ExtendTime(unsigned int);  // 0x006C23E0
-	int HasCollidedWithRacerBefore(Racer*);  // 0x006C2440
-	void RegisterCollidedRacer(Racer*);  // 0x006C2480
-	void OnWorldUpdate(float);  // 0x006C24E0
-	void Destroy(unsigned int);  // 0x006C2520
-	void Detonate(Racer*);  // 0x006C26A0
-	void CheckCollision(unsigned int, const SlSimdMath::SlVector4&, const SlSimdMath::SlMatrix4*);  // 0x006C2730
-	static void CreateScaleModel(SlSimdMath::SlMatrix4*, const SlSimdMath::SlSimdFloat&, const SlSimdMath::SlSimdFloat&, const SlSimdMath::SlSimdFloat&);  // 0x006C28F0
-	static int IsTypeRocket(int);  // 0x006C2A40
-	static int IsTypeMine(int);  // 0x006C2A80
-	static int IsTypeNonHomingRocket(int);  // 0x006C2AB0
-	static int IsTypeBlast(int);  // 0x006C2AE0
-	int GetSurfacePointInfo(const SlSimdMath::SlVector4&, NavRacingLineLocation**);  // 0x006C2B20
-	static int GetWeaponEffectHash(status_type);  // 0x006C2B60
-	static WeaponEffect_Base* GetWeaponEffectPtr(Racer*, status_type);  // 0x006C2C30
-	int CheckRacingLineChange(Siff::NavData::NavRacingLine*, unsigned int);  // 0x006C2C60
-	static void GetWeaponHitResult(WeaponType, WeaponHitLevel, Racer*, SlowdownSeverity&, unsigned int&);  // 0x006C2C90
+	void PlaySound(int kind, AudioNodesType onRacer, unsigned int once, unsigned int flags);  // 0x006C22D0
+	int ExtendTime(unsigned int type);  // 0x006C23E0
+	int HasCollidedWithRacerBefore(Racer* racer);  // 0x006C2440
+	void RegisterCollidedRacer(Racer* racer);  // 0x006C2480
+	void OnWorldUpdate(float dt);  // 0x006C24E0
+	void Destroy(unsigned int flags);  // 0x006C2520
+	void Detonate(Racer* victim);  // 0x006C26A0
+	void CheckCollision(unsigned int flags, const SlSimdMath::SlVector4& position, const SlSimdMath::SlMatrix4* matrix);  // 0x006C2730
+	static void CreateScaleModel(SlSimdMath::SlMatrix4* matrix, const SlSimdMath::SlSimdFloat& x, const SlSimdMath::SlSimdFloat& y,
+		const SlSimdMath::SlSimdFloat& z);  // 0x006C28F0
+	static int IsTypeRocket(int type);  // 0x006C2A40
+	static int IsTypeMine(int type);  // 0x006C2A80
+	static int IsTypeNonHomingRocket(int type);  // 0x006C2AB0
+	static int IsTypeBlast(int type);  // 0x006C2AE0
+	int GetSurfacePointInfo(const SlSimdMath::SlVector4& point, NavRacingLineLocation** location);  // 0x006C2B20
+	static int GetWeaponEffectHash(status_type status);  // 0x006C2B60
+	static WeaponEffect_Base* GetWeaponEffectPtr(Racer* racer, status_type effect);  // 0x006C2C30
+	int CheckRacingLineChange(Siff::NavData::NavRacingLine* line, unsigned int param);  // 0x006C2C60
+	static void GetWeaponHitResult(WeaponType type, WeaponHitLevel level, Racer* racer, SlowdownSeverity& severity, unsigned int& coins);  // 0x006C2C90
 	int IsFiringBackwards() const;  // 0x006C2D20
 	int AllowCollisionWithSurface();  // 0x006C2D40
-	int AllowLockOn(Racer*);  // 0x006C2E20
+	int AllowLockOn(Racer* racer);  // 0x006C2E20
 	const WeaponObjectSetup* GetWeaponObjectSetup() const;  // 0x006C2E60
 	WeaponFx::FxDefinitionType GetFxDefinitionType() const;  // 0x006C2FB0
 	void SetKill(unsigned int);  // 0x006C3010
@@ -82,34 +83,36 @@ public:
 	void RemoveFromWorld();  // 0x006C31C0
 	int IsPlayerCentric();  // 0x006C3240
 	void AddEffects_WeaponCancelledOut();  // 0x006C32E0
-	void RessolveCollisionWithWeapon(WeaponObjectCollision*);  // 0x006C33A0
-	int AllowCollisionWithRacer(Racer*);  // 0x006C35F0
-	void OnCollisionNetMessage(WeaponObject*);  // 0x006C3650
+	void RessolveCollisionWithWeapon(WeaponObjectCollision* collision);  // 0x006C33A0
+	int AllowCollisionWithRacer(Racer* racer);  // 0x006C35F0
+	void OnCollisionNetMessage(WeaponObject* other);  // 0x006C3650
 	void UpdateWeaponBlocking();  // 0x006C36C0
-	void Explode(Racer*);  // 0x006C3770
-	int GetSurfacePoint(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x006C3A20
-	void PickRandomSafeRacingLineForDriveMode(eDriveMode, unsigned int);  // 0x006C3AF0
-	void InitRacingLine(Racer*);  // 0x006C3C40
-	void ChangeNetRacingLine(unsigned int);  // 0x006C3CB0
+	void Explode(Racer* hitRacer);  // 0x006C3770
+	int GetSurfacePoint(const SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& direction, const SlSimdMath::SlVector4& length,
+		const SlSimdMath::SlVector4& offset, SlSimdMath::SlVector4& point, SlSimdMath::SlVector4& normal);  // 0x006C3A20
+	void PickRandomSafeRacingLineForDriveMode(eDriveMode mode, unsigned int useOwnersLine);  // 0x006C3AF0
+	void InitRacingLine(Racer* racer);  // 0x006C3C40
+	void ChangeNetRacingLine(unsigned int lineIndex);  // 0x006C3CB0
 	void HandleCollisionWithTriggerPhantom(TriggerPhantomInstanceNode*);  // 0x006C3D00
-	void HandleCollisionWithSurface(const SlCollisionPoint&, const SlCollisionObject&);  // 0x006C3D50
-	static void ApplyFullWeaponEffect(Racer*, status_type, SlowdownSeverity, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int, Racer*);  // 0x006C3EA0
-	void ApplyWeaponEffect(Racer*, status_type, WeaponHitLevel, uAnimFlags::sStatusEffects, float);  // 0x006C4170
-	static void ApplyFullWeaponEffect(Racer*, status_type, SlowdownSeverity);  // 0x006C4270
+	void HandleCollisionWithSurface(const SlCollisionPoint& point, const SlCollisionObject& object);  // 0x006C3D50
+	static void ApplyFullWeaponEffect(Racer* racer, status_type status, SlowdownSeverity severity, const SlSimdMath::SlVector4& position,
+		const SlSimdMath::SlVector4& direction, unsigned int force, Racer* attacker);  // 0x006C3EA0
+	void ApplyWeaponEffect(Racer* racer, status_type status, WeaponHitLevel level, uAnimFlags::sStatusEffects extra, float time);  // 0x006C4170
+	static void ApplyFullWeaponEffect(Racer* racer, status_type status, SlowdownSeverity severity);  // 0x006C4270
 	WeaponObject();  // 0x006C43C0
 	void AddToWorld();  // 0x006C4700
-	void SetUpAudioInstance(const SlSimdMath::SlVector4&);  // 0x006C4890
-	void AddEffects(WeaponLaunchProperties*, const SlSimdMath::SlVector4&);  // 0x006C48F0
-	void OnCollisionNetMessage(Racer*);  // 0x006C4B50
+	void SetUpAudioInstance(const SlSimdMath::SlVector4& position);  // 0x006C4890
+	void AddEffects(WeaponLaunchProperties* props, const SlSimdMath::SlVector4&);  // 0x006C48F0
+	void OnCollisionNetMessage(Racer* racer);  // 0x006C4B50
 	void SetModelTransform();  // 0x006C54D0
-	int SetupWeaponObject(WeaponType);  // 0x006C5F20
-	void CreateModelInstance(int);  // 0x006C6470
-	void RessolveCollision(const SlBody*);  // 0x006C6780
-	void Update(float);  // 0x006C6890
-	void Init(WeaponLaunchProperties*);  // 0x006C6B20
-	void RessolveCollisionForObject(const SlCollisionPoint*, const SlCollisionObject*);  // 0x006C71D0
-	void DestroyWeaponObject(WeaponType);  // 0x006C7400
-	void SetModelMatrix(const SlSimdMath::SlMatrix4&);  // 0x007381F0
+	int SetupWeaponObject(WeaponType type);  // 0x006C5F20
+	void CreateModelInstance(int type);  // 0x006C6470
+	void RessolveCollision(const SlBody* body);  // 0x006C6780
+	void Update(float dt);  // 0x006C6890
+	void Init(WeaponLaunchProperties* props);  // 0x006C6B20
+	void RessolveCollisionForObject(const SlCollisionPoint* point, const SlCollisionObject* object);  // 0x006C71D0
+	void DestroyWeaponObject(WeaponType type);  // 0x006C7400
+	void SetModelMatrix(const SlSimdMath::SlMatrix4& matrix);  // 0x007381F0
 	int CanBeCancelled() const;  // 0x007BD640
 
 	SlSimdMath::SlVector4 m_position; // +0x10

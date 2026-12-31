@@ -412,7 +412,8 @@ void Race_GameTypePursuit::InitImpulse()
 		impulse.m_unknown373 = 1;
 		impulse.m_tracker.m_lookAhead = 20;
 		impulse.m_tracker.m_targetWaypoint = static_cast<unsigned int>(-10);
-		impulse.m_tracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, NavObjectInfo::kKind_SameLine | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 0.0f);
+		impulse.m_tracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, NavObjectInfo::kKind_SameLine | NavObjectInfo::kClass_High |
+			NavObjectInfo::kFlag_Level1, 0.0f);
 		impulse.m_particles.OnInstance(0, "SeDefinitionParticleSystem_PURSUIT_IMPULSE_TRAIL", 0, 1);
 		impulse.m_particles.Reparent(impulse.m_node.Get());
 		impulse.m_particles.Stop();

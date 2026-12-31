@@ -188,7 +188,8 @@ public:
 	};
 	explicit ScoringMove(Move move);  // 0x00880070
 	ScoringMove(int move = 0);  // 0x0087FFD0
-	ScoringMove(int, int, const char*, const char*, int, int, int, int, unsigned int, int, unsigned int);  // 0x00880110
+	ScoringMove(int id, int score, const char* name, const char* text, int level, int enabled, int total, int audienceEvent, unsigned int allStarValue,
+		int shout, unsigned int shoutByLevel);  // 0x00880110
 
 	int m_id; // +0x0
 	int m_total; // +0x4

@@ -6,11 +6,11 @@ class Racer;
 class RewardProcessing
 {
 public:
-	void ProcessStickers(Racer*, int);  // 0x008C2890
-	void AwardEndOfRaceStickers(Racer*, int);  // 0x008C1750
-	static void __stdcall UpdatePerformance(Racer*, int);  // 0x008C1C50
-	void AwardWinningStickers(Racer*);  // 0x008C1C90
-	void FindInterestingStuff(int);  // 0x008C2610
+	void ProcessStickers(Racer* racer, int place);  // 0x008C2890
+	void AwardEndOfRaceStickers(Racer* racer, int place);  // 0x008C1750
+	static void __stdcall UpdatePerformance(Racer* racer, int position);  // 0x008C1C50
+	void AwardWinningStickers(Racer* racer);  // 0x008C1C90
+	void FindInterestingStuff(int numRacers);  // 0x008C2610
 
 	RewardInteresting m_shown[5]; // +0x0
 	int m_count; // +0x3C

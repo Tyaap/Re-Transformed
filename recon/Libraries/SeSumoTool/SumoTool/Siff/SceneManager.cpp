@@ -339,7 +339,7 @@ void SceneManager::RenderBGScenes()
 	}
 }
 
-// the one scene manager is made empty when the program starts (g_SceneManager)
+// the one scene manager is made empty when the program starts (g_scene_manager)
 SceneManager::SceneManager()
 {
 	m_renderLists.m_pRoot = 0;
@@ -383,8 +383,8 @@ void SceneManager::RegisterSceneLibrary(const char* library, SiffLoadSet* loadSe
 	{
 		CSceneEntry* const entry = new CSceneEntry(&scenes->m_scenes[i], loadSet);
 		SlMutexLock lock(g_SiffRegistryLock);
-		g_SceneManager.m_scenes.Find(entry->m_hash);
-		g_SceneManager.m_scenes.Insert(entry);
+		g_scene_manager.m_scenes.Find(entry->m_hash);
+		g_scene_manager.m_scenes.Insert(entry);
 	}
 }
 
@@ -396,19 +396,19 @@ void SceneManager::UnregisterSceneLibrary(const char* library)
 	for (unsigned int i = 0; i < count; ++i)
 	{
 		const unsigned int hash = scenes->m_scenes[i].m_hash;
-		CSceneEntry* const entry = g_SceneManager.GetScene(hash);
+		CSceneEntry* const entry = g_scene_manager.GetScene(hash);
 		if (entry == 0)
 		{
 			continue;
 		}
-		CSceneEntry* const live = g_SceneManager.GetScene(hash);
+		CSceneEntry* const live = g_scene_manager.GetScene(hash);
 		if (live != 0)
 		{
 			live->KillScene();
 		}
 		{
 			SlMutexLock lock(g_SiffRegistryLock);
-			g_SceneManager.m_scenes.Remove(entry);
+			g_scene_manager.m_scenes.Remove(entry);
 		}
 		if (entry->m_pObjects != 0)
 		{

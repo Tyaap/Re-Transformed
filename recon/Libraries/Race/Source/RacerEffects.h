@@ -20,9 +20,9 @@ class RacerEffects : public ServiceBase
 public:
 	virtual ~RacerEffects(); // 0x007610F0
 	virtual void InitialiseService(); // 0x00761130
-	virtual void SetServiceObject(void*); // 0x0075F760
-	virtual void UpdateService(float); // 0x0075FEF0
-	virtual void UpdateServicePostIntegrate(float); // 0x0075F790
+	virtual void SetServiceObject(void* object); // 0x0075F760
+	virtual void UpdateService(float dt); // 0x0075FEF0
+	virtual void UpdateServicePostIntegrate(float dt); // 0x0075F790
 
 	void DisableAllStarEffects();
 
@@ -30,18 +30,18 @@ public:
 	void DisableLandEffects();  // 0x0075F890
 	void EnableWaterEffects();  // 0x0075F920
 	void DisableWaterEffects();  // 0x0075F980
-	void StartTransformEffect(eDriveMode, eDriveMode);  // 0x0075F9D0
-	int GetMotionBlurParams(SlColourf<0, 1, 2, 3>*);  // 0x0075FA50
-	void TriggerBoostFailEffect(float);  // 0x0075FA80
-	void TriggerWaterSplashEffect(float, const SlSimdMath::SlVector4&);  // 0x0075FAA0
-	void EnableBoostTrails(unsigned int);  // 0x0075FAE0
+	void StartTransformEffect(eDriveMode from, eDriveMode to);  // 0x0075F9D0
+	int GetMotionBlurParams(SlColourf<0, 1, 2, 3>* colour);  // 0x0075FA50
+	void TriggerBoostFailEffect(float time);  // 0x0075FA80
+	void TriggerWaterSplashEffect(float strength, const SlSimdMath::SlVector4&);  // 0x0075FAA0
+	void EnableBoostTrails(unsigned int enable);  // 0x0075FAE0
 	void ResetBoosteffects();  // 0x0075FAF0
 	void InitForViewport();  // 0x0075FB00
 	void EnableAirEffects();  // 0x0075FB20
 	void DisableAirEffects();  // 0x0075FC00
-	void EffectsTransform(eDriveMode, eDriveMode);  // 0x0075FCC0
+	void EffectsTransform(eDriveMode to, eDriveMode from);  // 0x0075FCC0
 	void DoRespot();  // 0x0075FD20
-	void UpdateEffects(float);  // 0x0075FD60
+	void UpdateEffects(float dt);  // 0x0075FD60
 	void DestroyEffects();  // 0x0075FF10
 	void CreateAircraftWake();  // 0x00760020
 	RacerEffects();  // 0x00760110

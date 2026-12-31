@@ -12,6 +12,7 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
 #include <math.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 using SlSimdMath::SlVector4;
 

@@ -18,7 +18,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00537690
 	virtual int GetManagerListVisible(); // 0x005376B0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x005376C0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x005376D0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x005376D0
 	virtual SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int) override; // 0x00537B40
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EAC178
@@ -40,13 +40,13 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00537770
 	virtual int GetManagerListVisible(); // 0x00537790
 	virtual unsigned int GetMetaFileSerialise() const; // 0x005377A0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x005377B0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x005377B0
 	virtual void OnRemovedFromGraph() override; // 0x00538230
 	virtual void OnAddedToGraph() override; // 0x00538170
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EA91F8
 
 	SeInstanceSkyNode();  // 0x005377C0
-	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x00537DB0
+	void OnAddToSceneManagerTask(SlRenderContext& context, void* data);  // 0x00537DB0
 	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x005380A0
 };

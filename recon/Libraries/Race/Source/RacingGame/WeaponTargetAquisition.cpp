@@ -10,6 +10,7 @@
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 // What a homing weapon locks on to (a WeaponObject holds one by value, its m_targetting): how long after launch it may search
 // (negative: always), the lock range, the blocking distance, the owner weapon, a target handed over from outside (taken at the next
@@ -286,7 +287,7 @@ Racer* WeaponTargetAquisition::GetHomingTargetCar()
 	{
 		return 0;
 	}
-	SlSimdMath::SlVector4 nearest = SlSimdMath::SlVec(_mm_set_ss(3.4028235e+37f));       // the distance in the x lane
+	SlSimdMath::SlVector4 nearest = SlSimdMath::SlVec(_mm_set_ss(SL_F32_MAX));       // the distance in the x lane
 	Racer* target = 0;
 	for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 	{

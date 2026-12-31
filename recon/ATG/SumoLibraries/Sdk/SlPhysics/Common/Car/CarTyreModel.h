@@ -8,7 +8,7 @@ public:
 	virtual ~CarTyreModel();
 	CarTyreModel();
 	void UpdateSetup() { m_pFriction->UpdateSetup(); m_pCurve->UpdateSetup(); }
-	void OnCreate(CarTyreSetup&);  // 0x004D5970
+	void OnCreate(CarTyreSetup& setup);  // 0x004D5970
 
 	CarTyreModelInputParams m_input; // +0x4
 	CarTyreCurveBase* m_pCurve; // +0x20

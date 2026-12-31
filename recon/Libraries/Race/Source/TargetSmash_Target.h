@@ -18,14 +18,14 @@ public:
 	};
 
 	void CheckHitByWeapon();  // 0x0088F2D0
-	void SetPopup(unsigned int);  // 0x0088F340
+	void SetPopup(unsigned int popup);  // 0x0088F340
 	void Init();  // 0x0088F390
 	void Remove();  // 0x0088F3F0
-	void SetObjectMatrix(SlSimdMath::SlMatrix4&);  // 0x0088F430
+	void SetObjectMatrix(SlSimdMath::SlMatrix4& matrix);  // 0x0088F430
 	void MoveTarget();  // 0x0088F4A0
 	TargetSmash_Target();  // 0x0088F570
-	void Activate(unsigned int);  // 0x0088F620
-	void AddCollisionNode(unsigned int, SeDefinitionNode*);  // 0x0088F6A0
+	void Activate(unsigned int active);  // 0x0088F620
+	void AddCollisionNode(unsigned int targetIndex, SeDefinitionNode* definition);  // 0x0088F6A0
 	void Reset();  // 0x0088F7A0
 
 	SePtr<SeInstanceTransformNode> m_pObjectNode; // +0x0

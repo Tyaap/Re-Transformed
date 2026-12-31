@@ -10,7 +10,7 @@ public:
 	virtual ~RacerCollisionResponsePlaneAvoid(); // 0x008D4B40
 	virtual void OnAddPoint(SlCollisionPoint*) override; // 0x008D4760
 
-	void Update(float, SlBody*);  // 0x008D3FC0
+	void Update(float dt, SlBody* body);  // 0x008D3FC0
 
 	void Reset();  // 0x008D3ED0
 	RacerCollisionResponsePlaneAvoid();  // 0x008D48B0

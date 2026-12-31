@@ -12,7 +12,7 @@ class SlScenePostObject : public SlSceneRtti
 public:
 	virtual int Id() const override; // 0x004DC600
 	virtual int Is(unsigned int) override; // 0x004DC630
-	virtual void Process(SlRenderContext&, SlSceneManager*); // 0x00929140
+	virtual void Process(SlRenderContext& context, SlSceneManager* manager); // 0x00929140
 
 	SlScenePostObject() : m_pass(0), m_passArg(0), m_enabled(1) {}
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }

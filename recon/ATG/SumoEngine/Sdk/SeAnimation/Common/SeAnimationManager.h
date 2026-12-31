@@ -15,7 +15,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x004F3B20
 	virtual int GetManagerListVisible(); // 0x004F3B40
 	virtual unsigned int GetMetaFileSerialise() const; // 0x004F3B50
-	virtual void SetMetaFileSerialise(unsigned int); // 0x004F3B60
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x004F3B60
 	virtual int OnOpen() { return 1; } // 0x0052CCC0
 	virtual void OnDeleteObjects() {} // 0x0075B850
 	virtual void OnClose() {} // 0x0075B850

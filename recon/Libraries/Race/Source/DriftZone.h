@@ -65,8 +65,8 @@ public:
 	virtual void Stop(); // 0x00665DF0
 	virtual void Render(); // 0x0075B850
 
-	void OnUpdatedWorldMatrixTask(SlRenderContext&, void*);  // 0x00665E60
-	void SetRenderBuffer(SlRenderContext&, void*);  // 0x00665DC0
+	void OnUpdatedWorldMatrixTask(SlRenderContext&, void* data);  // 0x00665E60
+	void SetRenderBuffer(SlRenderContext&, void* data);  // 0x00665DC0
 	static SE_RTTI m_SE_RTTI;  // 0x00EB7F98
 
 	void GenerateVerts(SlRenderContext&, SlSimdMath::SlVector4*, unsigned int*, SlSimdMath::SlVector4*);  // 0x00665EA0
@@ -75,8 +75,8 @@ public:
 	SeInstanceNodeDriftZone();  // 0x00666640
 	void OnScheduledForDeletionTask(SlRenderContext&, void*);  // 0x006669C0
 	void FindTex();  // 0x00666DB0
-	void RenderTask1(SlRenderContext&);  // 0x00666F60
-	void RenderTask(SlRenderContext&);  // 0x00667580
+	void RenderTask1(SlRenderContext& context);  // 0x00666F60
+	void RenderTask(SlRenderContext& context);  // 0x00667580
 
 	int m_started; // +0x160
 	SlSceneRef<SeSceneManagerTask> m_sceneTask; // +0x164

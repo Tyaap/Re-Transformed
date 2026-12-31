@@ -96,23 +96,23 @@ class HUDInstance
 public:
 	void Show() const;  // 0x0066F5D0
 	void Hide() const;  // 0x0066F600
-	void HideElements(unsigned int);  // 0x0066F630
-	void ShowElements(unsigned int);  // 0x0066F680
-	void EnableElements(unsigned int);  // 0x0066F6D0
-	void DisableElements(unsigned int);  // 0x0066F710
+	void HideElements(unsigned int mask);  // 0x0066F630
+	void ShowElements(unsigned int mask);  // 0x0066F680
+	void EnableElements(unsigned int mask);  // 0x0066F6D0
+	void DisableElements(unsigned int mask);  // 0x0066F710
 	void Reset();  // 0x0066F750
 	void Setup(unsigned int);  // 0x0066F790
 	void OnDestroyCleanup(SlRenderContext&, void*);  // 0x0066F7D0
-	void StartTransition(unsigned int);  // 0x0066F800
+	void StartTransition(unsigned int transition);  // 0x0066F800
 	int IsTransitionActive() const;  // 0x0066F840
-	void OnTransform(Racer&);  // 0x0066F880
+	void OnTransform(Racer& racer);  // 0x0066F880
 	void Destroy();  // 0x0066FB80
-	HUDInstance(unsigned int);  // 0x0066FDF0
+	HUDInstance(unsigned int viewport);  // 0x0066FDF0
 	~HUDInstance();  // 0x0066FE50
-	void HandleMessage(HUD::MsgID, const HUD::MsgParam*, unsigned int);  // 0x0066FE70
-	void OnLapComplete(Racer&);  // 0x00672E10
-	void Update(float);  // 0x00672F20
-	void Create(unsigned int, GenHashTable_HUDHashes);  // 0x00673360
+	void HandleMessage(HUD::MsgID id, const HUD::MsgParam* params, unsigned int count);  // 0x0066FE70
+	void OnLapComplete(Racer& racer);  // 0x00672E10
+	void Update(float dt);  // 0x00672F20
+	void Create(unsigned int enabled, GenHashTable_HUDHashes scene);  // 0x00673360
 
 	unsigned int m_viewport; // +0x0
 	int m_mode; // +0x4

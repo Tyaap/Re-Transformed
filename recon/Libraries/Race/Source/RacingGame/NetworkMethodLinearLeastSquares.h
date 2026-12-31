@@ -25,8 +25,8 @@ public:
 	virtual void ResetMethod() override; // 0x008A7EF0
 
 	void ExtrapolateAndCompress();  // 0x008A7F60
-	void DecompressAndInterpolate(SumoNet::NetMatchPeer*);  // 0x008A8020
-	NetworkMethodLinearLeastSquares(Racer*, RacerNetworkService*);  // 0x008A8120
+	void DecompressAndInterpolate(SumoNet::NetMatchPeer* peer);  // 0x008A8020
+	NetworkMethodLinearLeastSquares(Racer* racer, RacerNetworkService* service);  // 0x008A8120
 
 	float m_time; // +0xC
 	VecLinearLeastSquares m_positionFit; // +0x10

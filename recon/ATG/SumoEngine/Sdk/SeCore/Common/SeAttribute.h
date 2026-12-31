@@ -6,8 +6,8 @@ public:
 	// the defaults of an attribute's type before Setup / AddChild (SeAttribute::SeAttribute)
 	SeDataType() : m_uType(0), m_fStep(0.1f), m_fScale(1.0f), m_fMin(0.0f), m_fMax(0.0f) {}
 	SeDataType(const SeDataType& o) : m_uType(o.m_uType), m_fStep(o.m_fStep), m_fScale(o.m_fScale), m_uMin(o.m_uMin), m_uMax(o.m_uMax) {}
-	static int GetDataTypeSize(unsigned int);
-	SeDataType(unsigned int, unsigned int, unsigned int);  // 0x0050FB70
+	static int GetDataTypeSize(unsigned int typeId);
+	SeDataType(unsigned int type, unsigned int minimum, unsigned int maximum);  // 0x0050FB70
 
 	unsigned int m_uType; // +0x0
 	float m_fStep; // +0x4
@@ -71,22 +71,39 @@ public:
 
 	virtual ~SeAttribute(); // 0x005022C0
 
-	SeAttribute* RawAddChild(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510290
-	SeAttribute* RawNoneExpandAddChild(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510390
-	template <class T> SeAttribute* AddChildRuntimeAttribute(const SlStringT<char>& name, SeDataType type, const T& value) { const int size = SeDataType::GetDataTypeSize(type.m_uType & 0xFF); if (size != -1 && size != sizeof(T)) { return 0; } type.m_uType |= kAttributeFlag_Stored; SeAttribute* const attribute = AddChild(name, type, 0, 1, -1, -1, 0); attribute->m_elementSize = sizeof(T); attribute->m_pDefaultValue = new (16) T(value); return attribute; }  // an array attribute of one element with its default
+	SeAttribute* RawAddChild(const SlStringT<char>& name, SeDataType type, int offset, int arraySize, int bitIndex, int bitMask, const SeMessageBase* message,
+		SlStringT<char>* extraDataName, void* value);  // 0x00510290
+	SeAttribute* RawNoneExpandAddChild(const SlStringT<char>& name, SeDataType type, int offset, int arraySize, int bitIndex, int bitMask,
+		const SeMessageBase* message, SlStringT<char>* extraDataName, void* value);  // 0x00510390
+	template <class T> SeAttribute* AddChildRuntimeAttribute(const SlStringT<char>& name, SeDataType type, const T& value)
+	{
+		const int size = SeDataType::GetDataTypeSize(type.m_uType & 0xFF);
+		if (size != -1 && size != sizeof(T)) { return 0;
+		} type.m_uType |= kAttributeFlag_Stored;
+		SeAttribute* const attribute = AddChild(name, type, 0, 1, -1, -1, 0);
+		attribute->m_elementSize = sizeof(T);
+		attribute->m_pDefaultValue = new (16) T(value);
+		return attribute;
+	}  // an array attribute of one element with its default
 
-	void AddEnumValue(const char*, int);  // 0x004525D0
+	void AddEnumValue(const char* name, int value);  // 0x004525D0
 	void ClearEnumValues();  // 0x004F07D0
-	SeAttribute* FindAttributeName(unsigned int, SeAttribute*);  // 0x00500CD0
+	SeAttribute* FindAttributeName(unsigned int hash, SeAttribute* from);  // 0x00500CD0
 	SeAttribute();  // 0x005020E0
-	void Set(SlStringT<char>, SeDataType, void*, int);  // 0x0050FAB0
-	void SetAttributePointer(SeNodeBase*);  // 0x0050FC10
-	SeAttribute* AddChild(const SlStringT<char>&, SeDataType, void*, int, int, unsigned int, SeMessageBase*);  // 0x00510400
-	SeAttribute* AddChildRuntimeAttribute(const SlStringT<char>&, SeDataType);  // 0x005108F0
-	void FindAllRuntimeAttributes(Se_TPointerArray<SeAttribute>*);  // 0x00510940
-	void AddPickerType(const SlStringT<char>&);  // 0x00515F90
-	void CopyEnumValues(const SeAttribute*);  // 0x00544960
-	void SetSteps(float smallStep, float largeStep, float minValue, float maxValue) { m_type.m_fStep = smallStep; m_type.m_fScale = largeStep; m_type.m_fMin = minValue; m_type.m_fMax = maxValue; }  // Guessed: the name.
+	void Set(SlStringT<char> name, SeDataType type, void* value, int arraySize);  // 0x0050FAB0
+	void SetAttributePointer(SeNodeBase* node);  // 0x0050FC10
+	SeAttribute* AddChild(const SlStringT<char>& name, SeDataType type, void* value, int arraySize, int bitIndex, unsigned int bitMask, SeMessageBase* message);  // 0x00510400
+	SeAttribute* AddChildRuntimeAttribute(const SlStringT<char>& name, SeDataType type);  // 0x005108F0
+	void FindAllRuntimeAttributes(Se_TPointerArray<SeAttribute>* list);  // 0x00510940
+	void AddPickerType(const SlStringT<char>& type);  // 0x00515F90
+	void CopyEnumValues(const SeAttribute* source);  // 0x00544960
+	void SetSteps(float smallStep, float largeStep, float minValue, float maxValue)
+	{
+		m_type.m_fStep = smallStep;
+		m_type.m_fScale = largeStep;
+		m_type.m_fMin = minValue;
+		m_type.m_fMax = maxValue;
+	}  // Guessed: the name.
 	void SetRange(float minValue, float maxValue) { m_type.m_fMin = minValue; m_type.m_fMax = maxValue; }  // Guessed: the name.
 
 	char m_unknown4[0x4];

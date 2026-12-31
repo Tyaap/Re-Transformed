@@ -7,9 +7,9 @@ class DrawEventsOnScreen
 {
 public:
 	void Update();  // 0x0080E500
-	DrawEventsOnScreen(float, float, float);  // 0x0080E610
+	DrawEventsOnScreen(float x, float y, float z);  // 0x0080E610
 	~DrawEventsOnScreen();  // 0x0080E6B0
-	void Add(const SlStringT<char>&);  // 0x0080E760
+	void Add(const SlStringT<char>& text);  // 0x0080E760
 
 	Se_TDataArray<DrawEventsOnScreenEvent> m_events; // +0x0
 	char m_unknown18[0x8];

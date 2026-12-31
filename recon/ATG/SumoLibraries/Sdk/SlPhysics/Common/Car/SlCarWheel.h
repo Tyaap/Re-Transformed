@@ -24,29 +24,31 @@ public:
 		kContact_BrakeLocked = 8  // the brake torque is more than stops the wheel
 	};
 
-	CarWheel(SlBody&);
+	CarWheel(SlBody& body);
 	void UpdateEffectiveInertia();  // 0x004D2B00
-	static float SignedAngle(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);  // 0x004D2BA0
-	static void InternalCalcTyreDirection(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x004D2C80
+	static float SignedAngle(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, float sign);  // 0x004D2BA0
+	static void InternalCalcTyreDirection(const SlSimdMath::SlVector4& axis, const SlSimdMath::SlVector4& normal, SlSimdMath::SlVector4& forward,
+		SlSimdMath::SlVector4& side);  // 0x004D2C80
 	void Reset();  // 0x004D2FC0
-	float SetContact(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlBody*, unsigned int, unsigned int, float);  // 0x004D31B0
+	float SetContact(const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& point, SlBody* body, unsigned int surface, unsigned int surfaceType,
+		float dt);  // 0x004D31B0
 	void CalcTyreVelocity();  // 0x004D3350
 	void CalcTyreDirection();  // 0x004D35C0
 	void CalcTyreVelContributions();  // 0x004D3770
-	void CalcInputTorques(float);  // 0x004D37E0
+	void CalcInputTorques(float dt);  // 0x004D37E0
 	void CalcZeroSlipAngle();  // 0x004D3AD0
-	void CalcSlipRatio(float);  // 0x004D3B70
+	void CalcSlipRatio(float dt);  // 0x004D3B70
 	void CalcTyreFriction();  // 0x004D3D60
 	void CalcTyreCurveAndForces();  // 0x004D3DE0
-	void CalcForceStability(float);  // 0x004D4010
+	void CalcForceStability(float inverseDt);  // 0x004D4010
 	void CalcSkidRatio();  // 0x004D41E0
-	void ApplyForces(float);  // 0x004D4350
-	void SetDriveInertia(float, float);  // 0x004DB060
+	void ApplyForces(float dt);  // 0x004D4350
+	void SetDriveInertia(float inertia, float peakMix);  // 0x004DB060
 	~CarWheel();
 	void UpdateSetup();  // 0x004D2E70
-	void CalcAndApplyForces(float, float);  // 0x004D3500
+	void CalcAndApplyForces(float dt, float inverseDt);  // 0x004D3500
 	void CalculateMinAndMaxVelsForAids();  // 0x004D3A50
-	void UpdateGfxRotation(float);  // 0x004D4500
+	void UpdateGfxRotation(float dt);  // 0x004D4500
 	float GetSkidLeftWidth() const;  // 0x007B22F0
 	float GetSkidRightWidth() const;  // 0x007B2330
 

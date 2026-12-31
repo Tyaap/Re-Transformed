@@ -6,7 +6,7 @@ class SlRenderContext;
 class SlMaterial2_Platform
 {
 public:
-	static void Set(SlRenderContext&, SlMaterial2_Platform*, unsigned int, unsigned int, bool);  // 0x00449BA0
+	static void Set(SlRenderContext& context, SlMaterial2_Platform* platform, unsigned int technique, unsigned int pass, bool setConstants);  // 0x00449BA0
 
 	SlMaterial2* m_pMaterial; // +0x0
 };

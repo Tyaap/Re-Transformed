@@ -7,14 +7,14 @@
 
 extern "C"
 {
-	int g_sjmem_InitCount;  // 0x00CDC21C
+	int sjmem_init_cnt;  // 0x00CDC21C
 	void SJMEM_Error(void* object, int code);
 	void sjmem_Init();
 	void sjmem_Finish();
 
-	SjMem g_sjmem_Pool[0x60];  // 0x00FED120
+	SjMem sjmem_obj[0x60];  // 0x00FED120
 	extern SJ_IF g_sjmem_Interface;  // 0x00BBD100
-	extern const unsigned char g_sjmem_Uuid[0x10] =
+	extern const unsigned char sjmem_uuid[0x10] =
 	{
 		0x41, 0xEE, 0x9E, 0xDD, 0x79, 0x16, 0xD2, 0x11, 0x93, 0x6C, 0x00, 0x60, 0x08, 0x94, 0x48, 0xBC,
 	};  // 0x00A5D0A4
@@ -32,18 +32,18 @@ extern "C"
 	// the pool cleared for the first user
 	void sjmem_Init()
 	{
-		if (g_sjmem_InitCount == 0)
+		if (sjmem_init_cnt == 0)
 		{
-			memset(g_sjmem_Pool, 0, sizeof(g_sjmem_Pool));
+			memset(sjmem_obj, 0, sizeof(sjmem_obj));
 		}
-		++g_sjmem_InitCount;
+		++sjmem_init_cnt;
 	}
 
 	void sjmem_Finish()
 	{
-		if (--g_sjmem_InitCount == 0)
+		if (--sjmem_init_cnt == 0)
 		{
-			memset(g_sjmem_Pool, 0, sizeof(g_sjmem_Pool));
+			memset(sjmem_obj, 0, sizeof(sjmem_obj));
 		}
 	}
 
@@ -323,7 +323,7 @@ extern "C"
 		int i = 0;
 		for (; i < 0x60; ++i)
 		{
-			if (g_sjmem_Pool[i].m_inUse == 0)
+			if (sjmem_obj[i].m_inUse == 0)
 			{
 				break;
 			}
@@ -332,12 +332,12 @@ extern "C"
 		{
 			return 0;
 		}
-		SjMem* const sj = &g_sjmem_Pool[i];
+		SjMem* const sj = &sjmem_obj[i];
 		sj->m_data = static_cast<unsigned char*>(data);
 		sj->m_inUse = 1;
 		sj->vtbl = &g_sjmem_Interface;
 		sj->m_size = size;
-		sj->m_uuid = g_sjmem_Uuid;
+		sj->m_uuid = sjmem_uuid;
 		sj->m_errorFn = SJMEM_Error;
 		sj->m_errorObject = sj;
 		sjmem_Reset(sj);

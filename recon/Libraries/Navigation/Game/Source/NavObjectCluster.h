@@ -24,19 +24,19 @@ public:
 		kSearch_SkipLevel1 = 0x20000
 	};
 
-	void DropLowerPriorityObject(NavRacingLineTracker*);  // 0x004E74E0
-	void AddInstance(NavRacingLineTracker*);  // 0x004E75D0
+	void DropLowerPriorityObject(NavRacingLineTracker* tracker);  // 0x004E74E0
+	void AddInstance(NavRacingLineTracker* tracker);  // 0x004E75D0
 	void ProjectForwards();  // 0x004E7760
-	void PlotRoute(float*);  // 0x004E7CE0
-	NavObjectInstance* SortInstances(NavObjectInstance*);  // 0x004E7970
+	void PlotRoute(float* lineOffset);  // 0x004E7CE0
+	NavObjectInstance* SortInstances(NavObjectInstance* list);  // 0x004E7970
 	NavObjectSearchSlice* AddSlice();  // 0x004E7B90
-	NavObjectSearchSlice* InsertSlice(NavObjectSearchSlice*);  // 0x004E7C20
+	NavObjectSearchSlice* InsertSlice(NavObjectSearchSlice* before);  // 0x004E7C20
 	void Clear();  // 0x004E7420
 	~NavObjectCluster() { Clear(); }
 	void SetSearchFlags(unsigned int flags) { m_searchMask |= flags; }
 	void ClearSearchFlags(unsigned int flags) { m_searchMask &= ~flags; }
 	NavObjectCluster();  // 0x004E73B0
-	void OnUpdate(NavRacingLineTracker*, float, float*);  // 0x004E7440
+	void OnUpdate(NavRacingLineTracker* tracker, float speed, float* lineOffset);  // 0x004E7440
 
 	NavObjectInstance* m_pInstances; // +0x0
 	NavRacingLineTracker* m_pTracker; // +0x4

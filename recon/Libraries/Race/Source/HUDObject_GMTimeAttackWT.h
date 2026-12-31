@@ -14,10 +14,10 @@ public:
 
 	void InternalReset();  // 0x007146E0
 
-	HUDObject_GMTimeAttackWT(unsigned int);  // 0x00714770
-	void SetTimes(float, float, float, float);  // 0x00714AB0
-	void SetText(float, float, int);  // 0x00714C20
-	void SetIcons(unsigned int, unsigned int);  // 0x00714E80
+	HUDObject_GMTimeAttackWT(unsigned int index);  // 0x00714770
+	void SetTimes(float, float time, float, float target);  // 0x00714AB0
+	void SetText(float time, float best, int medal);  // 0x00714C20
+	void SetIcons(unsigned int target, unsigned int medal);  // 0x00714E80
 
 	CSizedStringGen* m_text0; // +0x2C
 	CSizedStringGen* m_time; // +0x30

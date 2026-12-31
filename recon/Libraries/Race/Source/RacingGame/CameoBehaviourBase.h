@@ -31,13 +31,13 @@ public:
 	void GenerateCameoTimeLineList();  // 0x0087D970
 	virtual void OnMsg(Message* message) override;
 
-	int IsRacerWithinActivateRadius(unsigned int);  // 0x0087C020
-	int IsRacerWithinDeActivateRadius(unsigned int);  // 0x0087C120
+	int IsRacerWithinActivateRadius(unsigned int first);  // 0x0087C020
+	int IsRacerWithinDeActivateRadius(unsigned int first);  // 0x0087C120
 	void UpdateClosestRacers();  // 0x0087C220
-	SeInstanceAnimationStreamNode* PlayAnimation(SeInstanceAnimationStreamNode*, unsigned int, float);  // 0x0087C350
-	SeInstanceAnimationStreamNode* PlayAnimation(unsigned int, unsigned int, float);  // 0x0087C380
-	void UpdateVisibility(float);  // 0x0087C3B0
-	SeInstanceNode* PlayTimeLine(unsigned int, unsigned int, float);  // 0x0087C480
+	SeInstanceAnimationStreamNode* PlayAnimation(SeInstanceAnimationStreamNode* stream, unsigned int start, float speed);  // 0x0087C350
+	SeInstanceAnimationStreamNode* PlayAnimation(unsigned int index, unsigned int loops, float blendTime);  // 0x0087C380
+	void UpdateVisibility(float distanceSq);  // 0x0087C3B0
+	SeInstanceNode* PlayTimeLine(unsigned int hash, unsigned int mode, float time);  // 0x0087C480
 	void UpdateFacePlayer();  // 0x0087C5F0
 	CameoBehaviourBase();  // 0x0087CE50
 

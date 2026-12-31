@@ -7,7 +7,7 @@ class RacerParamsAirShield
 {
 public:
 	RacerParamsAirShield();  // 0x00801EA0
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x00801EB0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x00801EB0
 
 	float m_regenPointsPerSec; // +0x0
 	float m_regenDelaySeconds; // +0x4
@@ -17,7 +17,7 @@ class RacerParamsStunt
 {
 public:
 	RacerParamsStunt();  // 0x00801F30
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x00801F70
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x00801F70
 
 	float m_stuntLengthCar; // +0x0
 	float m_stuntLengthBoat; // +0x4
@@ -32,7 +32,7 @@ class RacerParamsTransformGate
 {
 public:
 	RacerParamsTransformGate();  // 0x008020D0
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x00802100
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x00802100
 
 	float m_totalTime; // +0x0
 	float m_startBoostSec; // +0x4
@@ -55,7 +55,7 @@ class RacerParamsHandOfGod
 {
 public:
 	RacerParamsHandOfGod();  // 0x00802390
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x008023F0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x008023F0
 
 	float m_minTimeWrongWay; // +0x0
 	float m_maxTimeWrongWay; // +0x4
@@ -76,7 +76,7 @@ class RacerParamsClassSettings
 {
 public:
 	RacerParamsClassSettings();  // 0x00802650
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x008026C0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x008026C0
 
 	float m_carClass[5]; // +0x0
 	float m_boatClass[5]; // +0x14
@@ -108,7 +108,7 @@ class RacerParams
 {
 public:
 	RacerParams();
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x00802A90
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x00802A90
 
 	RacerParamsCollision m_collision; // +0x0
 	RacerParamsAirShield m_airShield; // +0x1F8

@@ -21,14 +21,14 @@ public:
 	};
 	NetSteamClient();
 	~NetSteamClient();  // 0x004805B0
-	void Connect(unsigned long long);  // 0x00480610
+	void Connect(unsigned long long server);  // 0x00480610
 	void ReceiveMessages();  // 0x004806D0
 	bool IsAuthorised() const;  // 0x004808A0
 	bool IsFailed() const;  // 0x004808C0
 	void Disconnect();  // 0x004808E0
-	bool SendToServer(const SumoNet::NetMessage&);  // 0x00480980
-	void OnP2PSessionConnectFail(P2PSessionConnectFail_t*);  // 0x00480AC0
-	void OnServerDetails(SumoNet::NetInPacket&);  // 0x00480AF0
+	bool SendToServer(const SumoNet::NetMessage& message);  // 0x00480980
+	void OnP2PSessionConnectFail(P2PSessionConnectFail_t* failure);  // 0x00480AC0
+	void OnServerDetails(SumoNet::NetInPacket& packet);  // 0x00480AF0
 
 	StateType m_state; // +0x0
 	unsigned long long m_serverId; // +0x8

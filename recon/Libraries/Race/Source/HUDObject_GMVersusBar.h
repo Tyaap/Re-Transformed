@@ -10,8 +10,8 @@ public:
 	virtual void Update(float) override; // 0x00717060
 	virtual void OnTransitionOnStart() override; // 0x007168E0
 
-	HUDObject_GMVersusBar(unsigned int);  // 0x00716F80
-	void SetRacerInfo(unsigned int, unsigned int, float);  // 0x00717280
+	HUDObject_GMVersusBar(unsigned int index);  // 0x00716F80
+	void SetRacerInfo(unsigned int slot, unsigned int racer, float value);  // 0x00717280
 
 	int m_active[5]; // +0x2C
 	int m_blink[5]; // +0x40

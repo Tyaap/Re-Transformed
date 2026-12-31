@@ -218,8 +218,9 @@ WaterShader3DefinitionNode::~WaterShader3DefinitionNode()
 // sampler states when the first node of the class is made.
 void WaterShader3DefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
-	SlResourceDatabase_RegisterData(g_WaterShader3_StaticData, g_WaterShader3_StaticDataSize, g_WaterShader3_StaticData2, g_WaterShader3_StaticData2Size, &context, 0);
-	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<sizeof("watershader3.material")>::Calc("watershader3.material", kFnvOffsetBasis), SlStringIdHash<sizeof("SlMaterial2")>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+	SlResourceDatabase_RegisterData(_watershader3_material_cpu_ptr, _watershader3_material_cpu_size, _watershader3_material_gpu_ptr, _watershader3_material_gpu_size, &context, 0);
+	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<sizeof("watershader3.material")>::Calc("watershader3.material",
+		kFnvOffsetBasis), SlStringIdHash<sizeof("SlMaterial2")>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
 	WaterUtils_SetPassStates(state, sm_pMaterial);
 	{
@@ -275,7 +276,8 @@ void WaterShader3DefinitionNode::OnCreateStaticData(SlRenderContext& context, vo
 void WaterShader3DefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
 	sm_pMaterial = SlResPtr<SlMaterial2>();
-	SlResourceDatabase_UnregisterData(g_WaterShader3_StaticData, g_WaterShader3_StaticDataSize, g_WaterShader3_StaticData2, g_WaterShader3_StaticData2Size, &context, 0);
+	SlResourceDatabase_UnregisterData(_watershader3_material_cpu_ptr, _watershader3_material_cpu_size, _watershader3_material_gpu_ptr,
+		_watershader3_material_gpu_size, &context, 0);
 }
 
 SE_RTTI* WaterShader3DefinitionNode::GetSE_RTTI() const  // 0x0045D490

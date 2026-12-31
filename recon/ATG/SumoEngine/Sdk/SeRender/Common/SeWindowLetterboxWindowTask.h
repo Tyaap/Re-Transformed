@@ -8,9 +8,9 @@ class SeWindowLetterboxWindowTask
 {
 public:
 	void Init_Task(SlRenderContext& context, void* data);  // 0x0054DCC0
-	SeWindowLetterboxWindowTask(float, float, float, float);  // 0x0054D9C0
+	SeWindowLetterboxWindowTask(float top, float fittedTop, float height, float fittedHeight);  // 0x0054D9C0
 	~SeWindowLetterboxWindowTask();  // 0x00517150
-	void Render(SlRenderContext&);  // 0x0054D9F0
+	void Render(SlRenderContext& context);  // 0x0054D9F0
 	void Exit_Task(SlRenderContext&, void*);  // 0x0054DB80
 	void ShutdownRenderable();  // 0x0054DCA0
 	void Init();  // 0x0054E2D0

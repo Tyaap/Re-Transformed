@@ -7,7 +7,7 @@ class CarArcadeDriftConfig
 {
 public:
 	CarArcadeDriftConfig();  // 0x004B9D70
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BE070
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BE070
 
 	unsigned int m_mBAllowDrift; // +0x0
 	float m_mFSpeedMinForDrifting; // +0x4
@@ -40,7 +40,7 @@ class CarControlSetup
 {
 public:
 	CarControlSetup();  // 0x004BA4B0
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BD490
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BD490
 
 	SlCoreDataCurve m_maxSteerAtSpeed; // +0x0
 	SlCoreDataCurve m_analogGradientCurves[7]; // +0x28
@@ -56,7 +56,7 @@ class CarDrivelineSetup
 public:
 	~CarDrivelineSetup();  // 0x004AFA60
 	CarDrivelineSetup();  // 0x004BA230
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BCEC0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BCEC0
 
 	float m_mFDriveRatioFront; // +0x0
 	float m_mFDiffLockingCoeffFront; // +0x4
@@ -88,7 +88,7 @@ class CarGeneralSetup
 {
 public:
 	CarGeneralSetup();  // 0x004BA710
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BD7C0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BD7C0
 
 	float m_mFMass; // +0x0
 	SlSimdMath::SlVector4 m_mVCenterOfMass; // +0x10
@@ -119,7 +119,7 @@ class CarInAirSetup
 {
 public:
 	CarInAirSetup();  // 0x004B9D10
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BC740
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BC740
 
 	unsigned int m_mBOrientateUpWithSurface; // +0x0
 	unsigned int m_mBOrientateFwdWithVelocity; // +0x4
@@ -142,7 +142,7 @@ class CarPowerSlideConfig
 {
 public:
 	CarPowerSlideConfig();  // 0x004B9E90
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BDBD0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BDBD0
 
 	unsigned int m_mBAllowPowerSlide; // +0x0
 	char m_unknown4[0x4];
@@ -182,7 +182,7 @@ public:
 	};
 
 	CarTyreSetup();  // 0x004B9FF0
-	void SerialiseSetup(SlXMLAttribute*, unsigned int, unsigned int);  // 0x004BC980
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, unsigned int tyre);  // 0x004BC980
 
 	SlCoreDataCurve m_slipRatioCurve; // +0x0
 	SlCoreDataCurve m_slipAngleCurve; // +0x28
@@ -201,7 +201,7 @@ class CarSetup
 public:
 	~CarSetup();  // 0x004AF900
 	CarSetup();  // 0x004BA7C0
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BE460
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BE460
 
 	CarTyreSetup m_tyres[2]; // +0x0
 	CarWheelSetup m_wheels[4]; // +0xD0

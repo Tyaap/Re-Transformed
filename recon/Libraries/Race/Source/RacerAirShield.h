@@ -9,9 +9,9 @@ public:
 	virtual ~RacerAirShield(); // 0x008B8770
 	virtual void OnMsg(Message*) override; // 0x0068CB30
 	virtual void InitialiseService(); // 0x0075B850
-	virtual void SetServiceObject(void*); // 0x008B8730
+	virtual void SetServiceObject(void* serviceObject); // 0x008B8730
 	virtual void PreUpdateService(float); // 0x0068CB30
-	virtual void UpdateService(float); // 0x008B86D0
+	virtual void UpdateService(float dt); // 0x008B86D0
 	virtual void PostUpdateService(float); // 0x0068CB30
 	virtual void UpdateServicePreIntegrate(float); // 0x0068CB30
 	virtual void UpdateServicePostIntegrate(float); // 0x0068CB30

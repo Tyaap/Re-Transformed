@@ -34,6 +34,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "VehicleAudioTweaks.h"
 #include <new>
+#include <float.h>
 
 class SeMenu;
 
@@ -42,7 +43,7 @@ namespace
 	const unsigned int kOverrideType_Dragged = 0xF2;
 
 	const float kTouchScale = 1000.0f;
-	const float kSwipeEpsilon = 1.1920929e-07f;
+	const float kSwipeEpsilon = FLT_EPSILON;
 	const float kSwipeDamping = 6.3216f;  // a second (the original kept 0.9 of the speed an update)
 }
 

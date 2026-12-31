@@ -1150,7 +1150,8 @@ void SlLensFlareResources::Create_Task(SlRenderContext& context, void* unused)
 		m_material = SlMaterial2_Allocate();
 		m_material->Instance(context, SlStringIdHash<19>::Calc("simpletex.material", kFnvOffsetBasis));
 		SlRenderState* const state = m_material->m_stateCount != 0 ? m_material->m_pStates : 0;
-		state->m_masks[0] |= SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable;
+		state->m_masks[0] |= SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable |
+			SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullEnable;
 		state->m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 		state->m_bits2.m_blendEnable = 0;
 		state->m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;

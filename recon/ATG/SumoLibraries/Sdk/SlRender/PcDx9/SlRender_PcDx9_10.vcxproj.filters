@@ -9,6 +9,14 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <None Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\missingtexture_cpu.inl">
+      <Filter>PcDx9</Filter>
+    </None>
+    <None Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\missingtexture_gpu.inl">
+      <Filter>PcDx9</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\Common\SlVertexDeclaration.cpp">
       <Filter>Common</Filter>
     </ClCompile>

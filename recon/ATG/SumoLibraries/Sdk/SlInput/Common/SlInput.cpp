@@ -41,14 +41,14 @@ SlInputCallback* SlInput::ms_pCallbackHandler;  // 0x00BC5E8C  SlInput::ms_pCall
 // The user default material (two blobs) registered and unregistered on the render thread.
 void SlUserDefaultMaterial_RegisterTask(SlRenderContext& context, void*)
 {
-	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_SlUserDefaultMaterial_data, g_SlUserDefaultMaterial_size, g_SlUserDefaultMaterial_data2,
-		g_SlUserDefaultMaterial_size2);
+	SlMaterialRegistration::RegisterUserDefaultMaterial(context, _deferredgilight_material_cpu_ptr, _deferredgilight_material_cpu_size, _deferredgilight_material_gpu_ptr,
+		_deferredgilight_material_gpu_size);
 }
 
 void SlUserDefaultMaterial_UnregisterTask(SlRenderContext& context, void*)
 {
-	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, g_SlUserDefaultMaterial_data, g_SlUserDefaultMaterial_size, g_SlUserDefaultMaterial_data2,
-		g_SlUserDefaultMaterial_size2);
+	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, _deferredgilight_material_cpu_ptr, _deferredgilight_material_cpu_size, _deferredgilight_material_gpu_ptr,
+		_deferredgilight_material_gpu_size);
 }
 
 void SlUserDefaultMaterial_QueueRegister()
@@ -158,17 +158,17 @@ void SlInput::Shutdown()
 }
 
 // the channel maps (each a count of {from, to} pairs)
-void SlInputDevice::SetRemapTable(unsigned int count, const SlInputRemap* pairs, unsigned int count2, const SlInputRemap* pairs2)
+void SlInputDevice::SetRemapTable(unsigned int buttonCount, const SlInputRemap* buttonPairs, unsigned int analogCount, const SlInputRemap* analogPairs)
 {
-	m_numButtonPairs = count;
-	m_numAnalogPairs = count2;
+	m_numButtonPairs = buttonCount;
+	m_numAnalogPairs = analogCount;
 	for (unsigned int i = 0; i < m_numButtonPairs; ++i)
 	{
-		m_buttonPairs[i] = pairs[i];
+		m_buttonPairs[i] = buttonPairs[i];
 	}
 	for (unsigned int i = 0; i < m_numAnalogPairs; ++i)
 	{
-		m_analogPairs[i] = pairs2[i];
+		m_analogPairs[i] = analogPairs[i];
 	}
 }
 

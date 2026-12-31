@@ -19,7 +19,7 @@
 
 namespace
 {
-	const float kNoLimit = 3.4028235e+37f;
+	const float kNoLimit = SL_F32_MAX;
 	const float kNewShotTime = 0.01f;
 	const float kMinShake = 0.01f;
 	// the view's height over width (9 / 16)

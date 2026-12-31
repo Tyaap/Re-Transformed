@@ -38,15 +38,15 @@ public:
 	virtual void Reset() override; // 0x0082EAD0
 	virtual void UpdateVisibility(SeInstanceEntityNode*, SlColourf<0, 1, 2, 3>&) override; // 0x0082EAF0
 	virtual void UpdateSplinePosition(); // 0x0082F070
-	virtual float SetSplinePostion(float, unsigned int); // 0x0082EC00
+	virtual float SetSplinePostion(float position, unsigned int spline); // 0x0082EC00
 
 	void UpdateFade();  // 0x0082EB20
 	void UpdateBlink();  // 0x0082EC90
 
 	CameoBehaviourAnimatedHazard();  // 0x0082ED30
 	void TriggerExplosion(SlSimdMath::SlMatrix4&);  // 0x0082EF50
-	void TriggerExplosionWithRacer(Racer*, SlSimdMath::SlMatrix4&);  // 0x0082F220
-	Racer* CheckForCollisionWithRacer(int, Racer*);  // 0x0082F340
+	void TriggerExplosionWithRacer(Racer* racer, SlSimdMath::SlMatrix4& transform);  // 0x0082F220
+	Racer* CheckForCollisionWithRacer(int force, Racer* racer);  // 0x0082F340
 
 	int m_hazardState; // +0x430
 	char m_unknown434[0x4];

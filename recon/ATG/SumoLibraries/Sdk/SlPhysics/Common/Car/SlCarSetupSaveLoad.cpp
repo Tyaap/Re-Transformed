@@ -211,8 +211,8 @@ void CarWheelSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, u
 	SlXML::AccessF32(group, "m_fBrakeTorque", &m_mFBrakeTorque, flags, 0.0f, 100000.0f, 100.0f);
 	SlXML::AccessF32(group, "m_fHandbrakeTorque", &m_mFHandbrakeTorque, flags, 0.0f, 100000.0f, 100.0f);
 	SlXML::AccessF32(group, "m_fRollingResistanceForce", &m_mFRollingResistanceForce, flags, 0.0f, 10000.0f, 0.1f);
-	SlXML::AccessF32(group, "m_fCamber", &m_mFCamber, flags, -kQuarterPi, kQuarterPi, 0.0017453292f);
-	SlXML::AccessF32(group, "m_fToe", &m_mFToe, flags, -kQuarterPi, kQuarterPi, 0.0017453292f);
+	SlXML::AccessF32(group, "m_fCamber", &m_mFCamber, flags, -kQuarterPi, kQuarterPi, 0.1f * kDegreesToRadians);
+	SlXML::AccessF32(group, "m_fToe", &m_mFToe, flags, -kQuarterPi, kQuarterPi, 0.1f * kDegreesToRadians);
 	SlXMLAttribute* const suspensionGroup = SlXML::AccessAttribute(parent, k_SUSP[wheel], flags, 0);
 	SlXML::AccessF32(suspensionGroup, "m_fMaxLength", &m_suspension.m_mFMaxLength, flags, 0.0f, 1.0f, 0.01f);
 	SlXML::AccessF32(suspensionGroup, "m_fExtraGraphicalMoveInY", &m_suspension.m_mFExtraGraphicalMoveInY, flags, 0.0f, 1.0f, 0.01f);

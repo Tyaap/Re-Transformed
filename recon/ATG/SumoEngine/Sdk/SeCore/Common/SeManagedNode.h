@@ -20,7 +20,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0050F850
 	virtual int GetManagerListVisible(); // 0x0050F870
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0050F880
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0050F890
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0050F890
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EB9C20
 

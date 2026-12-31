@@ -29,7 +29,7 @@ public:
 	void CalcForcesIsDrifting(float dt);  // 0x004A89C0
 	void CalculateMaintainSlideAngle();  // 0x004A93E0
 	void UpdateVelocity(float dt);  // 0x004A8BC0
-	void ForceEndDrift(unsigned int);  // 0x004A9510
+	void ForceEndDrift(unsigned int reason);  // 0x004A9510
 
 	BoatPhysics* m_pBoat; // +0x34
 	const BoatDriftSetup* m_pSetup; // +0x38

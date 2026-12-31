@@ -14,7 +14,7 @@ public:
 	virtual void cb_RT_Unlock(SlRenderContext&) {}
 	virtual void cb_Present_DeviceReset(SlRenderContext&) {}
 	virtual ~ISlRenderBufferCB();  // 0x004DC120
-	void BeginRead(SlRenderContext&);  // 0x0055E3E0
+	void BeginRead(SlRenderContext& context);  // 0x0055E3E0
 	ISlRenderBufferCB();  // 0x004DC0B0
 
 	int m_index; // +0x4

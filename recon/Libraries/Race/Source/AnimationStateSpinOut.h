@@ -20,9 +20,9 @@ public:
 	virtual void OnLosePriority() override; // 0x0089E850
 	virtual bool UpdateAnimWeights(float) override; // 0x0089E8E0
 
-	void SwitchAnim(unsigned int, unsigned int, AnimationStateSpinOutPhase);
+	void SwitchAnim(unsigned int fromStream, unsigned int toStream, AnimationStateSpinOutPhase phase);
 
-	AnimationStateSpinOut(GenHashTable_AnimationHashes, char*);  // 0x0089E6C0
+	AnimationStateSpinOut(GenHashTable_AnimationHashes stateHash, char* name);  // 0x0089E6C0
 	void IncreaseSpins();  // 0x0089E700
 
 	unsigned int m_spinsLeft; // +0x54

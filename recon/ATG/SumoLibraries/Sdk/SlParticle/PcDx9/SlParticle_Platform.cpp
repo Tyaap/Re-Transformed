@@ -99,7 +99,7 @@ unsigned int SlParticle_Platform::ms_uiCurrentTaskThread;  // 0x00BC6640
 unsigned int g_unknown00BC6648;  // 0x00BC6648
 unsigned int g_unknown00BC664C;  // 0x00BC664C
 unsigned int SlClock::ms_uiLogicTicks;  // 0x00BC5940
-extern const unsigned int g_SlParticle_RandomTable[512] =
+const unsigned int SlParticleTable::ms_RandomTableInt[512] =
 {
 	22, 206, 86, 146, 164, 436, 36, 458, 300, 496, 328, 304, 272, 134, 314, 184,
 	212, 160, 316, 72, 494, 124, 178, 318, 16, 470, 176, 256, 346, 218, 402, 292,
@@ -359,7 +359,7 @@ void SlParticle_Platform::AddContainerUpdateTask(SlParticleContainer* container)
 	if (buffer.m_count != 0 && ms_TaskThread[ms_uiCurrentTaskThread].m_running != 0)
 	{
 		const SlParticleTaskFn function = ms_ContainerUpdateThreadFuncs[container->m_updateFuncIndex];
-		const unsigned int random = g_SlParticle_RandomTable[(SlClock::ms_uiLogicTicks + reinterpret_cast<size_t>(container)) & 0x1FF];
+		const unsigned int random = SlParticleTable::ms_RandomTableInt[(SlClock::ms_uiLogicTicks + reinterpret_cast<size_t>(container)) & 0x1FF];
 		// eight bytes of task data from the frame's particle memory
 		SlParticleContainerTaskData* data = 0;
 		if (ms_uiTaskDataBufferFilled + sizeof(SlParticleContainerTaskData) <= ms_uiTaskDataBufferSize)
@@ -409,7 +409,7 @@ unsigned int SlParticle_Platform::UpdateFrameEnd_Task(void*)
 			{
 				SlParticleSpawnTaskData task;
 				task.m_pEvent = &container->m_events.m_pData[event];
-				task.m_random = g_SlParticle_RandomTable[frame & 0x1FF];
+				task.m_random = SlParticleTable::ms_RandomTableInt[frame & 0x1FF];
 				++frame;
 				SLP::EmitterSpawn_Basic_ThreadFunc_Platform(&task);
 				count = ms_UpdatingContainers.m_uCount;

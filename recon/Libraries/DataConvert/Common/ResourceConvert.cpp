@@ -45,6 +45,7 @@ void* DataConvert::ConvertResources(const void* data, unsigned int size, unsigne
 {
 	const unsigned char* const bytes = static_cast<const unsigned char*>(data);
 	const unsigned int kHeader = offsetof(SlResourceChunk, m_data);
+	const unsigned int kRelocHeader = offsetof(SlResourceChunk, m_relocations);   // with the count
 	std::vector<unsigned char> out;
 	Failure at = { kError_None, 0, 0, 0 };
 	if (failure != 0)
@@ -64,22 +65,21 @@ void* DataConvert::ConvertResources(const void* data, unsigned int size, unsigne
 			SlResourceChunk chunk;
 			memcpy(&chunk, bytes + start, kHeader);
 			at.m_type = chunk.m_type;
-			const unsigned int kRelocHeader = sizeof(SlResourceChunk);   // with the count
 			if (chunk.m_size < kHeader || chunk.m_size > size - start || chunk.m_dataSize > chunk.m_size - kHeader
 				|| size - start - chunk.m_size < kRelocHeader)
 			{
 				Fail(kError_Damaged, 0);
 			}
 			SlResourceChunk relocs;
-			memcpy(&relocs, bytes + start + chunk.m_size, sizeof(relocs));
+			memcpy(&relocs, bytes + start + chunk.m_size, kRelocHeader);
 			if (relocs.m_size < kRelocHeader || relocs.m_size > size - start - chunk.m_size
-				|| relocs.m_data[0] > (relocs.m_size - kRelocHeader) / sizeof(SlResourceReloc))
+				|| relocs.m_relocationCount > (relocs.m_size - kRelocHeader) / sizeof(SlResourceReloc))
 			{
 				Fail(kError_Damaged, 0);
 			}
 			const unsigned char* const relocBytes = bytes + start + chunk.m_size;
 			ChunkConverter converter(bytes + start + kHeader, chunk.m_dataSize,
-				reinterpret_cast<const SlResourceReloc*>(relocBytes + kRelocHeader), relocs.m_data[0]);
+				reinterpret_cast<const SlResourceReloc*>(relocBytes + kRelocHeader), relocs.m_relocationCount);
 			if (chunk.m_version == kFileVersion)
 			{
 				try
@@ -117,7 +117,7 @@ void* DataConvert::ConvertResources(const void* data, unsigned int size, unsigne
 			{
 				memcpy(&out[newStart + kHeader], &converter.m_newData[0], converter.m_newData.size());
 			}
-			memcpy(&out[newStart + newChunkSize], &relocs, sizeof(relocs));
+			memcpy(&out[newStart + newChunkSize], &relocs, kRelocHeader);
 			const unsigned int relocCount = static_cast<unsigned int>(converter.m_newRelocs.size());
 			memcpy(&out[newStart + newChunkSize + kHeader], &relocCount, sizeof(relocCount));
 			if (!converter.m_newRelocs.empty())

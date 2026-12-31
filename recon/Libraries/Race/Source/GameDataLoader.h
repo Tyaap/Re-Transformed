@@ -39,15 +39,15 @@ public:
 	static bool IsLoadedDynamicUIResources();  // 0x0072BBB0
 	static bool IsLoadingDynamicUIResources();  // 0x0072BBC0
 	static void RemoveDynamicUIResources();  // 0x0072BBD0
-	static void LoadTransformEffect(RacerInfo*, int);  // 0x0072BBE0
+	static void LoadTransformEffect(RacerInfo* racer, int index);  // 0x0072BBE0
 	static void Reset();  // 0x0072BC70
 	static void UnloadGameResources();  // 0x0072BD10
-	static void AddDynamicResource(const char*, eResourceType);  // 0x0072BD60
-	static void AddDynamicUIResource(const char*, eResourceType);  // 0x0072BE10
-	static void CreateVehicleAudioSet(RacerInfo*, int, const char*);  // 0x0072BEC0
-	static void LoadVehicleAudio(RacerInfo*, int);  // 0x0072BFF0
-	static void LoadTrack(TrackInfo*);  // 0x0072C0E0
-	static void LoadCharacterFromOneFile(int, RacerInfo*, bool);  // 0x0072CD20
+	static void AddDynamicResource(const char* name, eResourceType type);  // 0x0072BD60
+	static void AddDynamicUIResource(const char* name, eResourceType type);  // 0x0072BE10
+	static void CreateVehicleAudioSet(RacerInfo*, int, const char* bank);  // 0x0072BEC0
+	static void LoadVehicleAudio(RacerInfo* racer, int index);  // 0x0072BFF0
+	static void LoadTrack(TrackInfo* track);  // 0x0072C0E0
+	static void LoadCharacterFromOneFile(int index, RacerInfo* racer, bool checkAvatar);  // 0x0072CD20
 	static int IsLoadingFinished();  // 0x0072CFB0
 	static void LoadGameResources();  // 0x0072D090
 };

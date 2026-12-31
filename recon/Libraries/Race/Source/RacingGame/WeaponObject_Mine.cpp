@@ -523,12 +523,12 @@ void WeaponObject_Mine::Init_Mine(WeaponLaunchProperties* props, SlSimdMath::SlV
 	if (m_dropped == 0)
 	{
 		InitialiseTargeting(props);
-		const WeaponSetup_Mine* const s = m_pSetup;
-		m_scaleStart = s->m_projStartScale;
-		m_scaleEnd = s->m_projModelScale;
-		m_scale = s->m_projStartScale;
-		m_scaleTime = s->m_projScaleUpTime;
-		m_pWeapon->m_armTime = s->m_fwdFireTimeToPrimed;
+		const WeaponSetup_Mine* const forward = m_pSetup;
+		m_scaleStart = forward->m_projStartScale;
+		m_scaleEnd = forward->m_projModelScale;
+		m_scale = forward->m_projStartScale;
+		m_scaleTime = forward->m_projScaleUpTime;
+		m_pWeapon->m_armTime = forward->m_fwdFireTimeToPrimed;
 		m_pWeapon->m_armDelay = m_pSetup->m_fwdFireChargeUpDuration;
 		m_pWeapon->m_dropBack = m_pSetup->m_fwdFireChargeUpOffsetDistance;
 	}
@@ -543,43 +543,43 @@ void WeaponObject_Mine::Init_Mine(WeaponLaunchProperties* props, SlSimdMath::SlV
 		m_pWeapon->m_dropBack = m_pSetup->m_rearFireChargeUpOffsetDistance;
 	}
 	weapon = m_pWeapon;
-	const WeaponSetup_Mine* s = m_pSetup;
-	weapon->m_age = s->m_time;
+	const WeaponSetup_Mine* current = m_pSetup;
+	weapon->m_age = current->m_time;
 	weapon->m_lifetime = weapon->m_age;
-	weapon->m_hitRadius = m_dropped == 0 ? s->m_projHitRadius : s->m_hitRadius;
-	weapon->m_hitRadius = m_dropped == 0 ? s->m_projHitRadius : s->m_hitRadius;
+	weapon->m_hitRadius = m_dropped == 0 ? current->m_projHitRadius : current->m_hitRadius;
+	weapon->m_hitRadius = m_dropped == 0 ? current->m_projHitRadius : current->m_hitRadius;
 	weapon->m_modelScale = m_scale;
-	weapon->m_defaultAsForwardStick = s->m_defaultAsForwardStick;
-	weapon->m_unknownC0 = s->m_unknown3C;
-	weapon->m_unknownC4 = s->m_unknown40;
-	weapon->m_unknownC8 = s->m_unknown44;
+	weapon->m_defaultAsForwardStick = current->m_defaultAsForwardStick;
+	weapon->m_unknownC0 = current->m_unknown3C;
+	weapon->m_unknownC4 = current->m_unknown40;
+	weapon->m_unknownC8 = current->m_unknown44;
 	weapon->m_pAnimation = 0;
-	m_innerTrackingRadius = s->m_innerTrackingRadius;
+	m_innerTrackingRadius = current->m_innerTrackingRadius;
 	m_pFacing = 0;
-	m_outerTrackingRadius = s->m_outerTrackingRadius;
-	m_homingStartDelay = s->m_homingStartDelay;
+	m_outerTrackingRadius = current->m_outerTrackingRadius;
+	m_homingStartDelay = current->m_homingStartDelay;
 	m_reevaluateTimer = 0;
-	m_reevaluateTargetTime = s->m_reevaluateTargetTime;
-	m_hoverLow = s->m_rearInitialOffset;
-	m_hoverHigh = s->m_rearFinalOffset;
-	m_hoverTime = s->m_rearOffsetTime;
-	m_acceleration = s->m_projAcceleration;
-	m_maxSpeed = s->m_projMaxSpeed;
+	m_reevaluateTargetTime = current->m_reevaluateTargetTime;
+	m_hoverLow = current->m_rearInitialOffset;
+	m_hoverHigh = current->m_rearFinalOffset;
+	m_hoverTime = current->m_rearOffsetTime;
+	m_acceleration = current->m_projAcceleration;
+	m_maxSpeed = current->m_projMaxSpeed;
 	SlVec(g_SlVector4_Zero).Store(m_groundOffset);
 	m_hoverAge = 0.0f;
 	m_age = 0.0f;
 	m_stallTime = 0;
 	SlVec::Splat(0.0f).Store(weapon->m_vector20);
 	m_start = m_pWeapon->m_position;
-	s = m_pSetup;
+	current = m_pSetup;
 	SlVec(g_SlVector4_Zero).Store(m_velocity);
-	m_homingAcceleration = s->m_homingAcceleration;
-	m_topSpeed = s->m_homingMaxSpeed;
-	m_deceleration = s->m_homingDeceleration;
-	m_bounces = s->m_reflectOnCollision;
-	m_damping = s->m_reflectRestitution;
+	m_homingAcceleration = current->m_homingAcceleration;
+	m_topSpeed = current->m_homingMaxSpeed;
+	m_deceleration = current->m_homingDeceleration;
+	m_bounces = current->m_reflectOnCollision;
+	m_damping = current->m_reflectRestitution;
 	m_fallSpeed = 0.0f;
-	m_maxBounces = s->m_reflectMaxBounces;
+	m_maxBounces = current->m_reflectMaxBounces;
 	m_bounceCount = 0;
 	SetupLaunchDirection(*direction);
 	weapon = m_pWeapon;
@@ -635,7 +635,8 @@ void WeaponObject_Mine::Init_Mine(WeaponLaunchProperties* props, SlSimdMath::SlV
 		m_pWeapon->PickRandomSafeRacingLineForDriveMode(racer->m_driveMode, 0);
 	}
 	m_pWeapon->m_tracker.UpdatePosition(m_pWeapon->m_position, 0);
-	m_pWeapon->m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, 2.0f, 0.0f, 200.0f, NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 50.0f);
+	m_pWeapon->m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, 2.0f, 0.0f, 200.0f, NavObjectInfo::kKind_Static | NavObjectInfo::kClass_High |
+		NavObjectInfo::kFlag_Level1, 50.0f);
 	const SlVec placed = SlVec(m_pWeapon->m_position);
 	placed.Store(m_position);
 	placed.Store(m_delta);
@@ -1267,12 +1268,12 @@ void WeaponObject_Mine::Update_Mine(float dt)
 				(-SlVec(m.row[0])).Store(m.row[0]);
 				(-SlVec(m.row[2])).Store(m.row[2]);
 			}
-			WeaponObject* const w = m_pWeapon;
-			w->m_position = p;
+			WeaponObject* const mine = m_pWeapon;
+			mine->m_position = p;
 			m_position = m_pWeapon->m_position;
 			m_start = p;
 			m_waterPosition = p;
-			w->m_pPhysicsBody->ResetWorldTransform(m.AsMatrix4());
+			mine->m_pPhysicsBody->ResetWorldTransform(m.AsMatrix4());
 			CopyMatrix(m_pWeapon->m_model, m.AsMatrix4());
 		}
 		UpdateEffect(m_pWeapon->m_pAnimation, m_pWeapon);

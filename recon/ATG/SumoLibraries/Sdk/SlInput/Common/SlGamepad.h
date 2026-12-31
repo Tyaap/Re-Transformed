@@ -14,26 +14,26 @@ public:
 	virtual void SetRumble(float, int) {}
 	virtual void SetRumbleEX(float, float) {}
 	virtual SlStringT<char> GetDeviceFriendlyName() const;  // 0x00612580
-	virtual SlStringT<char> GetButtonFriendlyName(unsigned int) const;  // 0x00612600
-	virtual SlStringT<char> GetAnalogFriendlyName(unsigned int, bool) const;  // 0x00612680
+	virtual SlStringT<char> GetButtonFriendlyName(unsigned int button) const;  // 0x00612600
+	virtual SlStringT<char> GetAnalogFriendlyName(unsigned int channel, bool negative) const;  // 0x00612680
 	virtual void ProcessState() {}
 	virtual int IsViewport() const { return 0; }
 	virtual int IsAudioCapable() const { return 0; }
-	virtual int GetPadType(unsigned int&);  // 0x00610C20
+	virtual int GetPadType(unsigned int& type);  // 0x00610C20
 	virtual int UseAlternativePrimaryUIButton() const { return 0; }
-	virtual unsigned int GetRawAnalogFromChannel(unsigned int) const;  // 0x00610C30
+	virtual unsigned int GetRawAnalogFromChannel(unsigned int channel) const;  // 0x00610C30
 	static unsigned int ms_bDisableRumble;  // 0x00BC5EC4
 	float GetAnalogValue(unsigned int channel, unsigned int index) const  // 0x00610D50
 	{
 		return m_pPadChannels[GetCleanedFocusChannelRead(channel)].m_analogs[index];
 	}
 	~SlGamepad();  // 0x00611DF0
-	void SetState(unsigned int, const float*);  // 0x00611E30
-	void ResetState(unsigned int);  // 0x00612340
-	void SetFocusChannel(unsigned int);  // 0x006123C0
+	void SetState(unsigned int buttons, const float* analogs);  // 0x00611E30
+	void ResetState(unsigned int channel);  // 0x00612340
+	void SetFocusChannel(unsigned int channel);  // 0x006123C0
 	void ResetStates();  // 0x006124F0
 	SlGamepad();  // 0x00612700
-	void Remove(bool);  // 0x006127D0
+	void Remove(bool all);  // 0x006127D0
 	void Add();  // 0x00612830
 
 	int m_unknown580; // +0x580

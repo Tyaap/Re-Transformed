@@ -139,7 +139,8 @@ CameoObjectDefinitionNode::~CameoObjectDefinitionNode()
 {
 }
 
-void CameoObjectInstanceNode::AlignCameoToSpline(const SlSimdMath::SlVector4& direction, const SlSimdMath::SlVector4& up, const SlSimdMath::SlVector4& fallback, SlSimdMath::SlMatrix4& out)
+void CameoObjectInstanceNode::AlignCameoToSpline(const SlSimdMath::SlVector4& direction, const SlSimdMath::SlVector4& up,
+	const SlSimdMath::SlVector4& fallback, SlSimdMath::SlMatrix4& out)
 {
 	using namespace SlSimdMath;
 	const SlVec forward = Normalise3(SlVec(direction));

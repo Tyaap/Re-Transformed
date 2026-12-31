@@ -6,14 +6,14 @@ public:
 	SlCoreDataCurve& operator=(const SlCoreDataCurve& other);  // 0x00432C80
 	virtual ~SlCoreDataCurve();
 	virtual void OnInitialise() {}
-	float GetSplineValue(float) const;  // 0x004AC990
+	float GetSplineValue(float x) const;  // 0x004AC990
 	SlCoreDataCurve();  // 0x00432BC0
 	void SetNullData();  // 0x00432CC0
-	void Reserve(unsigned int);  // 0x00432D10
-	void Initialise(unsigned int, const float*);  // 0x00432DC0
-	void SetXLimits(float, float);  // 0x00432EA0
-	void GetYLimits(float&, float&) const;  // 0x00432EE0
-	float GetValue(float) const;  // 0x004A59F0
+	void Reserve(unsigned int count);  // 0x00432D10
+	void Initialise(unsigned int count, const float* samples);  // 0x00432DC0
+	void SetXLimits(float minimum, float maximum);  // 0x00432EA0
+	void GetYLimits(float& minimum, float& maximum) const;  // 0x00432EE0
+	float GetValue(float x) const;  // 0x004A59F0
 
 	float* m_pSamples; // +0x4
 	int m_usingDefault; // +0x8

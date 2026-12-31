@@ -1262,7 +1262,8 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 		{
 			first = 6;
 		}
-		const bool beaten = GameManager::m_GameConfig.m_mirrored == 0 ? RaceHandler::m_pTrack->m_pInfo->m_staffGhostsBeaten : RaceHandler::m_pTrack->m_pInfo->m_staffGhostsBeatenMirrored;
+		const bool beaten = GameManager::m_GameConfig.m_mirrored == 0 ? RaceHandler::m_pTrack->m_pInfo->m_staffGhostsBeaten
+			: RaceHandler::m_pTrack->m_pInfo->m_staffGhostsBeatenMirrored;
 		if ((beaten && (row == 3 || position <= row)) || row < 3)
 		{
 			const int record = first + row;

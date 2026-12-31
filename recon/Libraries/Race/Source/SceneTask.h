@@ -21,18 +21,18 @@ public:
 	virtual ~SceneTask(); // 0x0067BDC0
 	virtual int Id() const override; // 0x0067B420
 	virtual int Is(unsigned int) override; // 0x0067B450
-	virtual void Process(SlRenderContext&, SlSceneManager*); // 0x0067BEF0
+	virtual void Process(SlRenderContext& context, SlSceneManager*); // 0x0067BEF0
 
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 
-	void GetDefaultShaderParams(float*);  // 0x0067AA50
-	void DrawInactiveTrack(SlRenderContext&);  // 0x0067AB30
-	void DrawActiveTrack(SlRenderContext&);  // 0x0067AC50
-	void DrawBackground(SlRenderContext&);  // 0x0067AD40
+	void GetDefaultShaderParams(float* constants);  // 0x0067AA50
+	void DrawInactiveTrack(SlRenderContext& context);  // 0x0067AB30
+	void DrawActiveTrack(SlRenderContext& context);  // 0x0067AC50
+	void DrawBackground(SlRenderContext& context);  // 0x0067AD40
 	SceneTask();  // 0x0067B2E0
-	void DrawCircularBorder(SlRenderContext&, float, float, unsigned int);  // 0x0067B9B0
-	void DrawBorder(SlRenderContext&);  // 0x0067BE00
-	void Create(SlRenderContext&);  // 0x0067C380
+	void DrawCircularBorder(SlRenderContext& context, float radius, float thickness, unsigned int segments);  // 0x0067B9B0
+	void DrawBorder(SlRenderContext& context);  // 0x0067BE00
+	void Create(SlRenderContext& context);  // 0x0067C380
 
 	SlResPtr<SlTexture> m_mapTexture; // +0x108
 	SlResPtr<SlTexture> m_depthTexture; // +0x10C

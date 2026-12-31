@@ -19,7 +19,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0052AA70
 	virtual int GetManagerListVisible(); // 0x0052AA90
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0052AAA0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0052AAB0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0052AAB0
 	virtual int OnOpen() override; // 0x0052AD50
 	virtual void OnDeleteObjects() override; // 0x0075B850
 	virtual void OnClose() override; // 0x0052ABC0

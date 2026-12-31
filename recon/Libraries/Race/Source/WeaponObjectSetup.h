@@ -7,7 +7,7 @@ class WeaponObjectSetup
 {
 public:
 	WeaponObjectSetup();  // 0x007F4220
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x007F4250
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x007F4250
 
 	Weapons::SinMovementSetup m_sinUp; // +0x0
 	Weapons::SinMovementSetup m_sinRight; // +0x24

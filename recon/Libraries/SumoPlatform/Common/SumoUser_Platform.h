@@ -5,7 +5,7 @@ class SumoUser_Platform
 {
 public:
 	void PlatformUpdate();  // 0x0048DE30
-	SumoUser_Platform(int);  // 0x0048DC00
+	SumoUser_Platform(int index);  // 0x0048DC00
 
 	unsigned int m_guest : 1; // +0x0
 	unsigned int m_userChanged : 1;

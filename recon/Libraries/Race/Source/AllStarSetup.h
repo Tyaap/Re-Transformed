@@ -11,7 +11,7 @@ class AllStarSetup
 public:
 	AllStarSetup();  // 0x006D01A0
 	static __declspec(align(16)) AllStar::AllStarSetup m_defaultSetup;  // 0x00BCFA70
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x006CF4A0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x006CF4A0
 
 	unsigned int m_unknown0; // +0x0
 	unsigned int m_unknown4; // +0x4

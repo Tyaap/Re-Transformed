@@ -3,6 +3,7 @@
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
+#include "SlAudio_Wwise/Common/WwiseSdk.h"  // AK_MusicSyncAll
 #include "SeGameResult.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeRTTI.h"
@@ -240,7 +241,7 @@ int SeAudio_WwiseManager::Play2DSound(unsigned int eventId, unsigned int callbac
 	{
 		if (callbacks != 0)
 		{
-			return static_cast<int>(SlAudio_Wwise::PostEvent(eventId, m_2DObjects[slot], 0xFF00, m_pCallbackObject));
+			return static_cast<int>(SlAudio_Wwise::PostEvent(eventId, m_2DObjects[slot], AK_MusicSyncAll, m_pCallbackObject));
 		}
 		return static_cast<int>(SlAudio_Wwise::PostEvent(eventId, m_2DObjects[slot], 0, 0));
 	}

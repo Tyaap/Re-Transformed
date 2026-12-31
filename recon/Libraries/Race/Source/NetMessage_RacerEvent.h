@@ -12,8 +12,8 @@ public:
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x00707BD0
 
 	NetMessage_RacerEvent();  // 0x007079F0
-	int ConvertEventToIndex(int) const;  // 0x00707A30
-	int ConvertIndexToEvent(int) const;  // 0x00707AE0
+	int ConvertEventToIndex(int event) const;  // 0x00707A30
+	int ConvertIndexToEvent(int index) const;  // 0x00707AE0
 
 	int m_racerId; // +0x8
 	int m_event; // +0xC

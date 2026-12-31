@@ -3,7 +3,7 @@
 #include "SlParticleStyleTypes.h"
 #include "SlUtils/Common/SlRamp.h"
 #include "SlParticleUtils.h"
-#include "SlParticleAffector.h"
+#include "SlParticle.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>
 
@@ -525,7 +525,7 @@ void SLP::PerformScaleAndAlphaNoise(const SlParticleStyle& style, SlParticleCont
 			const float position = params.m_alphaNoiseSpeed * times.X() + times.W();
 			const unsigned int index = static_cast<unsigned int>(position);
 			const float fraction = position - static_cast<float>(floor(position));
-			const float sample = fraction * g_SlParticle_NoiseTable[(index + 1) & 0xFF] + (1.0f - fraction) * g_SlParticle_NoiseTable[index & 0xFF];
+			const float sample = fraction * SlNoise::m_Values[(index + 1) & 0xFF] + (1.0f - fraction) * SlNoise::m_Values[index & 0xFF];
 			const float noise = sample * 0.5f + 0.5f;
 			((SlVec(0.0f, 0.0f, 0.0f, noise) * range + base) * SlVec(*c)).Store(*c);
 		}
@@ -543,7 +543,7 @@ void SLP::PerformScaleAndAlphaNoise(const SlParticleStyle& style, SlParticleCont
 			const float position = times.X() * params.m_scaleNoiseSpeed + times.W();
 			const unsigned int index = static_cast<unsigned int>(position);
 			const float fraction = position - static_cast<float>(floor(position));
-			const float sample = fraction * g_SlParticle_NoiseTable[(index + 1) & 0xFF] + (1.0f - fraction) * g_SlParticle_NoiseTable[index & 0xFF];
+			const float sample = fraction * SlNoise::m_Values[(index + 1) & 0xFF] + (1.0f - fraction) * SlNoise::m_Values[index & 0xFF];
 			const float noise = sample * 0.5f + 0.5f;
 			((SlVec::Splat(noise) * range + base) * SlVec(*v)).Store(*v);
 		}

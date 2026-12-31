@@ -14,10 +14,12 @@ public:
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x007073D0
 
 	NetMessage_RespotRacer();  // 0x007072A0
-	void SetRacerIndex(unsigned int);
+	void SetRacerIndex(unsigned int index);
 	int GetRacerIndex();  // 0x00707470 folded into SeNodeBase::GetFileClassSize on PC
-	void SetParameters(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float, bool, unsigned int, int, unsigned int);  // 0x00707480
-	void GetParameters(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float&, bool&, unsigned int&, int&, unsigned int&);  // 0x00707510
+	void SetParameters(const SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& forward, const SlSimdMath::SlVector4& up, float speed, bool flag,
+		unsigned int respotType, int value, unsigned int driveMode);  // 0x00707480
+	void GetParameters(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& forward, SlSimdMath::SlVector4& up, float& speed, bool& flag,
+		unsigned int& respotType, int& value, unsigned int& driveMode);  // 0x00707510
 
 	int m_racerIndex; // +0x8
 	RacerCompressedPosition m_position; // +0xC

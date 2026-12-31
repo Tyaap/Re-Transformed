@@ -26,14 +26,14 @@ public:
 		StateType_Outro = 6,
 		StateType_Zoom = 7
 	};
-	SePtr<SeDefinitionNode> FindDefBySubString(SeProject*, const char*);  // 0x008C7C10
-	SePtr<SeDefinitionNode> FindDefByTag(SeProject*, const char*);  // 0x008C7D00
+	SePtr<SeDefinitionNode> FindDefBySubString(SeProject* project, const char* text);  // 0x008C7C10
+	SePtr<SeDefinitionNode> FindDefByTag(SeProject* project, const char* tag);  // 0x008C7D00
 	void TriggerZoomIn();  // 0x008C73C0
 	void TriggerZoomOut();  // 0x008C73D0
 	void PerformZoomIn();  // 0x008C73E0
 	void PerformZoomOut();  // 0x008C7430
 	int IsLoadingFinished();  // 0x008C7480
-	void GetViewPositionAndRotation(int, SlSimdMath::SlVector4&, float&, float&, float&);  // 0x008C74B0
+	void GetViewPositionAndRotation(int slot, SlSimdMath::SlVector4& position, float& angleY, float& angleZ, float& angleX);  // 0x008C74B0
 	void FinishLoading();  // 0x008C75E0
 	void PerformLoad();  // 0x008C7710
 	void UnloadCharacter();  // 0x008C7800
@@ -41,7 +41,7 @@ public:
 	cCharacterLoader();  // 0x008C7920
 	~cCharacterLoader();  // 0x008C79D0
 	void UnloadCharacterAndHideBase();  // 0x008C7B30
-	void TriggerLoad(unsigned int, unsigned int, unsigned int);  // 0x008C7B70
+	void TriggerLoad(unsigned int character, unsigned int extraA, unsigned int extraB);  // 0x008C7B70
 	void TriggerUnLoad();  // 0x008C7BB0
 	void SetupBaseWhenLoaded();  // 0x008C7DA0
 	void SetupCharacterWhenLoaded();  // 0x008C8150

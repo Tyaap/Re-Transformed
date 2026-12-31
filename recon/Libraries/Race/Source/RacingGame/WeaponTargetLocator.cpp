@@ -76,7 +76,7 @@ void WeaponTargetLocator::Reset()
 		target.m_pRacer = 0;
 		target.m_numLocks = 0;
 		// "very far away"
-		SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_set_ss(3.4028235e37f))).Store(target.m_score);
+		SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_set_ss(SL_F32_MAX))).Store(target.m_score);
 		target.m_inView = 0;
 		m_pTargetSlots[i] = 0;
 	}
@@ -159,7 +159,7 @@ WeaponTargetLocator::WeaponTargetLocator()
 		target->m_pName = "";
 		target->m_pRacer = 0;
 		target->m_numLocks = 0;
-		SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_set_ss(3.4028235e37f))).Store(target->m_score);
+		SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_set_ss(SL_F32_MAX))).Store(target->m_score);
 		target->m_inView = 0;
 		++target;
 	} while (--count >= 0);
@@ -189,13 +189,13 @@ WeaponTarget* WeaponTargetLocator::UpdatePotentialTargets()
 	m_numCandidates = 0;
 	SlMatrix4A weapon;
 	GetWeaponTransform(weapon.AsMatrix4());
-	SlVector4 best = SlVec::Splat(3.4028235e+37f);
+	SlVector4 best = SlVec::Splat(SL_F32_MAX);
 	WeaponTarget* bestEntry = 0;
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		WeaponTarget* const entry = &m_targets[i];
 		entry->m_inView = 0;
-		SlVec::Splat(3.4028235e+37f).Store(&entry->m_score.X());
+		SlVec::Splat(SL_F32_MAX).Store(&entry->m_score.X());
 		Racer* const racer = entry->m_pRacer;
 		if (racer == 0 || racer == m_pRacer || (racer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) != 0 ||
 			(racer->m_statusController.m_activeStatusMask & status_AllStar) != 0 || !IsCarInFront(racer))
@@ -255,7 +255,7 @@ void WeaponTargetLocator::UpdateTargetLocator(float)
 			target->m_pName = "";
 			target->m_pRacer = 0;
 			target->m_numLocks = 0;
-			SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_set_ss(3.4028235e37f))).Store(target->m_score);
+			SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_set_ss(SL_F32_MAX))).Store(target->m_score);
 			target->m_inView = 0;
 			target->m_pRacer = car;
 			target->m_pName = car == 0 ? 0 : car->m_pRacerInfo->m_pDisplayName;

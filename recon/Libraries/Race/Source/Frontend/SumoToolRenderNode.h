@@ -30,8 +30,8 @@ public:
 	}
 	static SE_RTTI m_SE_RTTI;  // 0x00EA0708
 
-	void SetCloneRenderList(unsigned int);  // 0x00697A70
-	void SetRenderList(unsigned int);  // 0x00697B60
+	void SetCloneRenderList(unsigned int renderList);  // 0x00697A70
+	void SetRenderList(unsigned int renderList);  // 0x00697B60
 
 	unsigned int m_list; // +0x80
 	unsigned int m_renderListId; // +0x84

@@ -15,6 +15,7 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 float g_ReplayCamera_Roll;  // 0x00C57340
 float CameraReplaySubject::m_fZoom = -7.5f;  // 0x00BB4348  (-7.5)
@@ -27,7 +28,7 @@ ReplayCamera::ReplayCamera(Racer* racer)
 	m_pRacer = racer;
 	m_replaySubject.m_pOwner = racer;
 	SetSubject(&m_replaySubject, true);
-	m_replaySubject.SetParameters(true, false, true, 0.15f, -20.0f, -1.0f, 4.0f, -1.4707963f, 1.4707963f, 1.0f, -2.0f, 2.0f, 1.0f, 1.0f);
+	m_replaySubject.SetParameters(true, false, true, 0.15f, -20.0f, -1.0f, 4.0f, -(kHalfPi - 0.1f), kHalfPi - 0.1f, 1.0f, -2.0f, 2.0f, 1.0f, 1.0f);
 }
 
 ReplayCamera::~ReplayCamera()

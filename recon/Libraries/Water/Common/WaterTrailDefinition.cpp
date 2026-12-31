@@ -54,8 +54,10 @@ int WaterTrailDefinitionNode::OnScheduledForDeletion()
 // registers the shader's data and finds the material: alpha blending, wrapping samplers
 void WaterTrailDefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
-	SlResourceDatabase_RegisterData(g_WaterTrail_StaticData, g_WaterTrail_StaticDataSize, g_WaterTrail_StaticData2, g_WaterTrail_StaticData2Size, &context, 0);
-	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("watertrailshader.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+	SlResourceDatabase_RegisterData(_watertrailshader_material_cpu_ptr, _watertrailshader_material_cpu_size, _watertrailshader_material_gpu_ptr,
+		_watertrailshader_material_gpu_size, &context, 0);
+	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("watertrailshader.material", kFnvOffsetBasis),
+		SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	if (sm_pMaterial.Get() != 0)
 	{
 		SlRenderState state;
@@ -83,7 +85,8 @@ void WaterTrailDefinitionNode::OnCreateStaticData(SlRenderContext& context, void
 
 void WaterTrailDefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
-	SlResourceDatabase_UnregisterData(g_WaterTrail_StaticData, g_WaterTrail_StaticDataSize, g_WaterTrail_StaticData2, g_WaterTrail_StaticData2Size, &context, 0);
+	SlResourceDatabase_UnregisterData(_watertrailshader_material_cpu_ptr, _watertrailshader_material_cpu_size, _watertrailshader_material_gpu_ptr,
+		_watertrailshader_material_gpu_size, &context, 0);
 	sm_pMaterial = SlResPtr<SlMaterial2>();
 }
 

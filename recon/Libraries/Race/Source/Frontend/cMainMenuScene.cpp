@@ -89,7 +89,7 @@ namespace
 }
 
 unsigned int cMainMenuScene::m_uiSelectedPos;  // 0x00C51AD0
-unsigned int g_cMainMenuScene_helpText[4] =
+unsigned int MainMenuHelpHashes[4] =
 {
 	Hash("HIGHLIGHT_MAINMENU_CAREER"),
 	Hash("HIGHLIGHT_MAINMENU_MATCH"),
@@ -144,7 +144,7 @@ void cMainMenuScene::TouchMenu_SelectionChanged(unsigned int position)
 	{
 		m_uiSelectedPos = position;
 		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
-		bar->SetHelpText(g_cMainMenuScene_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
+		bar->SetHelpText(MainMenuHelpHashes[m_uiSelectedPos], Hash("MENUSCENE"));
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 	}
 }
@@ -298,7 +298,7 @@ void cMainMenuScene::Update()
 				{
 					m_uiSelectedPos += 1;
 					m_idleTime = 0.0f;
-					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_cMainMenuScene_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
+					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(MainMenuHelpHashes[m_uiSelectedPos], Hash("MENUSCENE"));
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->SetHighlighter(m_uiSelectedPos, false, true, false);
 					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				}
@@ -323,7 +323,7 @@ void cMainMenuScene::Update()
 				{
 					m_uiSelectedPos -= 1;
 					m_idleTime = 0.0f;
-					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_cMainMenuScene_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
+					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(MainMenuHelpHashes[m_uiSelectedPos], Hash("MENUSCENE"));
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->SetHighlighter(m_uiSelectedPos, false, false, false);
 					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				}
@@ -439,7 +439,7 @@ void cMainMenuScene::PreUpdate()
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->m_pMouseListener = this;
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->TriggerOn();
 			cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
-			bar->SetText(Hash("MENUSCENE"), g_cMainMenuScene_helpText[m_uiSelectedPos], true, 3, false, "{A}",
+			bar->SetText(Hash("MENUSCENE"), MainMenuHelpHashes[m_uiSelectedPos], true, 3, false, "{A}",
 				Hash("SELECT"), "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), 0);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		}

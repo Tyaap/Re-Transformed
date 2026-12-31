@@ -1279,7 +1279,7 @@ void TriggerPhantomInstanceNode::SetupNavObject()
 		const SePtr<SeNodeBase> entity(static_cast<SeNodeBase*>(FindAncestorThatDerivesFrom(SeInstanceEntityNode::m_SE_RTTI)));
 		if (entity.Get() != 0)
 		{
-			EntityVisibilityManager::ms_Singleton.AddEntity(entity.Get(), 3, 1, 0);
+			EntityVisibilityManager::ms_Singleton.AddEntity(entity.Get(), eDriveMode_Any, kInfoFlag_Fade, 0);
 		}
 	}
 }

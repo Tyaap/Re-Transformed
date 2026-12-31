@@ -18,18 +18,18 @@ public:
 		kDebug_NoMorph = 2
 	};
 
-	static void OnDestroyStaticData(SlRenderContext&, void*);  // 0x00461B20
+	static void OnDestroyStaticData(SlRenderContext& context, void* data);  // 0x00461B20
 	void OnUnRegister(void*);  // 0x00461B70
 	void OnScheduledForDelete();  // 0x00461B60
-	void BakeLights(const SlSimdMath::SlMatrix4&);  // 0x00468B60
+	void BakeLights(const SlSimdMath::SlMatrix4& world);  // 0x00468B60
 	int CheckVersion() const;  // 0x00461A40
-	static unsigned int Register(void*, unsigned int, void*, unsigned int, void*);  // 0x00461A80
-	static unsigned int UnRegister(void*, unsigned int, void*, unsigned int, void*);  // 0x00461AD0
-	static void OnCreateStaticData(SlRenderContext&, void*);  // 0x00461B10
+	static unsigned int Register(void* data, unsigned int, void*, unsigned int, void*);  // 0x00461A80
+	static unsigned int UnRegister(void* data, unsigned int, void*, unsigned int, void*);  // 0x00461AD0
+	static void OnCreateStaticData(SlRenderContext& context, void* data);  // 0x00461B10
 	void OnRegister(void*);  // 0x00461B30
-	void UpdateFill(void*);  // 0x00461B80
-	void OnAddSplash(void*);  // 0x00461BB0
-	void OnRemoveSplash(void*);  // 0x00461BC0
+	void UpdateFill(void* data);  // 0x00461B80
+	void OnAddSplash(void* data);  // 0x00461BB0
+	void OnRemoveSplash(void* data);  // 0x00461BC0
 	void OnDestroySplashes(SlRenderContext&, void*);  // 0x00461C10
 
 	int m_version; // +0xC

@@ -203,7 +203,7 @@ float CarPhysics::GetSpeedMaxMps() const
 	CarDriveLine* const drive = m_pDriveLine;
 	const CarGearbox* const gearbox = drive->m_pGearbox;
 	const int top = static_cast<int>(gearbox->m_pSetup->m_mUNumGears);
-	float speed = top == -1 ? 3.4028235e+37f : gearbox->m_topRotations[top] / gearbox->m_finalRatios[top];
+	float speed = top == -1 ? SL_F32_MAX : gearbox->m_topRotations[top] / gearbox->m_finalRatios[top];
 	speed = m_averageWheelRadius * speed;
 	const float factor = drive->m_pDifferential->m_ratio;
 	if (factor != 0.0f)
@@ -406,8 +406,8 @@ void CarPhysics::SetDriveLineToMatchSpeed()
 	{
 		CarWheel* const wheel = m_pWheels[i];
 		float spin = speed / m_pSetup->m_wheels[i].m_mFWheelRadiusLogic;
-		wheel->m_minRotations = -3.4028235e+37f;
-		wheel->m_maxRotations = 3.4028235e+37f;
+		wheel->m_minRotations = -SL_F32_MAX;
+		wheel->m_maxRotations = SL_F32_MAX;
 		wheel->m_velocity = spin;
 		if (wheel->m_minRotations > spin)
 		{
@@ -1323,7 +1323,7 @@ void CarPhysics::CalculateOnEdgeOfTrack()
 	}
 	if (count == 0)
 	{
-		float highest = 3.4028235e+37f;
+		float highest = SL_F32_MAX;
 		for (unsigned int i = 0; i < m_rayGroup.m_rays.m_count; ++i)
 		{
 			const InternalRay& ray = m_rayGroup.m_rays.m_pData[i];
@@ -1331,7 +1331,7 @@ void CarPhysics::CalculateOnEdgeOfTrack()
 			{
 				const SlCollisionRayCastResult& result = *ray.m_pResults;
 				const float height = Dot3(SlVec(result.m_point), SlVec(result.m_normal)).X();
-				if (highest == 3.4028235e+37f || height > highest)
+				if (highest == SL_F32_MAX || height > highest)
 				{
 					highest = height;
 					point = SlVec(result.m_point);

@@ -6,5 +6,4 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 
-SE_RTTI SeAudio_Wwise_Event_Volume_InstanceNode::m_SE_RTTI("SeAudio_Wwise_Event_Volume_InstanceNode", &SeAudio_Wwise_Event_InstanceNode::m_SE_RTTI, "SeAudio_Wwise_Event_Volume_InstanceNode", reinterpret_cast<SeManagerBase**>(&SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON), sizeof(SeAudio_Wwise_Event_Volume_InstanceNode), 400, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<SeAudio_Wwise_Event_Volume_InstanceNode>, &SePlacementNew<SeAudio_Wwise_Event_Volume_InstanceNode>, &RttiSlRegisterHandler<SeAudio_Wwise_Event_Volume_InstanceNode>, &RttiOnCreateObjectFromFile<SeAudio_Wwise_Event_Volume_InstanceNode>);  // 0x00EA4F78
+SE_RTTI_DEFINE(SeAudio_Wwise_Event_Volume_InstanceNode, SeAudio_Wwise_Event_InstanceNode, SeAudio_WwiseManager);  // 0x00EA4F78

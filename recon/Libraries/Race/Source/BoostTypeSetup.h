@@ -16,7 +16,7 @@ class BoostTypeDataDefault : public BoostTypeData
 public:
 	virtual void Serialise(SlXMLAttribute*, const char*, unsigned int) override; // 0x008B90F0
 
-	BoostTypeDataDefault(BoostType, unsigned int, const char*, float, unsigned int);  // 0x008B90C0
+	BoostTypeDataDefault(BoostType type, unsigned int boostLevel, const char* name, float durationOverride, unsigned int useCameraEffects);  // 0x008B90C0
 
 	BoostType m_type; // +0x4
 	const char* m_pName; // +0x8
@@ -35,7 +35,7 @@ class BoostTypeDataDrift : public BoostTypeData
 public:
 	virtual void Serialise(SlXMLAttribute*, const char*, unsigned int) override; // 0x008B9620
 
-	BoostTypeDataDrift(BoostType, const char*);  // 0x008B9580
+	BoostTypeDataDrift(BoostType type, const char* name);  // 0x008B9580
 
 	BoostType m_type; // +0x4
 	const char* m_pName; // +0x8
@@ -51,7 +51,7 @@ class BoostTypeDataPad : public BoostTypeData
 public:
 	virtual void Serialise(SlXMLAttribute*, const char*, unsigned int) override; // 0x008B9190
 
-	BoostTypeDataPad(BoostType, const char*);  // 0x008B9160
+	BoostTypeDataPad(BoostType type, const char* name);  // 0x008B9160
 	unsigned int GetLevel() const;  // 0x008B91E0
 
 	BoostType m_type; // +0x4
@@ -67,9 +67,9 @@ class BoostTypeDataStartLine : public BoostTypeData
 public:
 	virtual void Serialise(SlXMLAttribute*, const char*, unsigned int) override; // 0x008B92B0
 
-	BoostTypeDataStartLine(BoostType, const char*);  // 0x008B9220
-	float GetBoostDuration(unsigned int) const;  // 0x008B9540
-	unsigned int GetBoostLevel(unsigned int) const;  // 0x008B9560
+	BoostTypeDataStartLine(BoostType type, const char* name);  // 0x008B9220
+	float GetBoostDuration(unsigned int count) const;  // 0x008B9540
+	unsigned int GetBoostLevel(unsigned int count) const;  // 0x008B9560
 
 	BoostType m_type; // +0x4
 	const char* m_pName; // +0x8
@@ -87,7 +87,7 @@ class BoostTypeDataStunts : public BoostTypeData
 public:
 	virtual void Serialise(SlXMLAttribute*, const char*, unsigned int) override; // 0x008B9830
 
-	BoostTypeDataStunts(BoostType, const char*);  // 0x008B97F0
+	BoostTypeDataStunts(BoostType type, const char* name);  // 0x008B97F0
 
 	BoostType m_type; // +0x4
 	const char* m_pName; // +0x8

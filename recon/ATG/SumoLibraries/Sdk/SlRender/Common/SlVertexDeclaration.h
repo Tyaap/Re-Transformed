@@ -12,9 +12,9 @@ class SlVertexDeclaration : public SlResourceHeader
 public:
 	SlVertexDeclaration();
 	~SlVertexDeclaration();  // 0x00445B70
-	SlVertexAttribute* Open(SlRenderContext&, unsigned int);  // 0x00445BF0
-	void Close(SlRenderContext&);  // 0x00445C20
-	unsigned int GetStride(unsigned int) const;  // 0x00445C40
+	SlVertexAttribute* Open(SlRenderContext&, unsigned int count);  // 0x00445BF0
+	void Close(SlRenderContext& context);  // 0x00445C20
+	unsigned int GetStride(unsigned int stream) const;  // 0x00445C40
 
 	unsigned int m_numElements; // +0xC
 	SlVertexAttribute* m_pElements; // +0x10

@@ -13,4 +13,4 @@ public:
 	void UnlinkFile(char* data, unsigned int size, void* file);  // 0x00497C10
 };
 
-extern SiffLoader g_SiffLoader_ChunkHandlers;  // 0x00EC1F34
+extern SiffLoader g_siff_loader;  // 0x00EC1F34

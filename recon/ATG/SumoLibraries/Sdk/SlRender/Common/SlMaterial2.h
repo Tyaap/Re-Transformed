@@ -16,21 +16,21 @@ class SlTexture;
 class SlMaterial2 : public SlResourceHeader
 {
 public:
-	void SetTexture(SlRenderContext&, unsigned int, const void*);  // 0x004465A0
-	void Instance(SlRenderContext&, const SlResPtr<SlMaterial2>&);  // 0x004461C0
-	void ClearTexture(SlRenderContext&, const SlResPtr<SlTexture>&);  // 0x004465D0
-	void SetBinding(SlRenderContext&, const SlResPtr<SlMaterialBinding>&);  // 0x0049DF40
+	void SetTexture(SlRenderContext& context, unsigned int slot, const void* texture);  // 0x004465A0
+	void Instance(SlRenderContext&, const SlResPtr<SlMaterial2>& source);  // 0x004461C0
+	void ClearTexture(SlRenderContext& context, const SlResPtr<SlTexture>& texture);  // 0x004465D0
+	void SetBinding(SlRenderContext&, const SlResPtr<SlMaterialBinding>& binding);  // 0x0049DF40
 	SlResPtr<SlShader> GetShader(SlRenderContext&) const;  // 0x0049DF90
-	SlResPtr<SlSampler> GetSampler(SlRenderContext&, unsigned int) const;  // 0x004618E0
-	const SlShaderConstantDesc* FindBufferMember(SlRenderContext&, unsigned int, unsigned int*) const;  // 0x00446690
+	SlResPtr<SlSampler> GetSampler(SlRenderContext&, unsigned int index) const;  // 0x004618E0
+	const SlShaderConstantDesc* FindBufferMember(SlRenderContext&, unsigned int hash, unsigned int* buffer) const;  // 0x00446690
 	SlMaterial2();  // 0x00425B90
-	SlResPtr<SlConstantBuffer> GetConstantBuffer(unsigned int) const;  // 0x00425C50
+	SlResPtr<SlConstantBuffer> GetConstantBuffer(unsigned int index) const;  // 0x00425C50
 	~SlMaterial2();  // 0x00445E50
-	void Set(SlRenderContext&, unsigned int, unsigned int);  // 0x00446030
-	void Unset(SlRenderContext&);  // 0x00446050
-	void Instance(SlRenderContext&, unsigned int);  // 0x004460E0
-	void SetSamplerState(SlRenderContext&, unsigned int, const SlSamplerState&);  // 0x00446650
-	SlResPtr<SlTexture> GetTexture(SlRenderContext&, unsigned int) const;  // 0x004618A0
+	void Set(SlRenderContext& context, unsigned int pass, unsigned int flags);  // 0x00446030
+	void Unset(SlRenderContext& context);  // 0x00446050
+	void Instance(SlRenderContext& context, unsigned int hash);  // 0x004460E0
+	void SetSamplerState(SlRenderContext&, unsigned int slot, const SlSamplerState& state);  // 0x00446650
+	SlResPtr<SlTexture> GetTexture(SlRenderContext&, unsigned int index) const;  // 0x004618A0
 
 	// A constant buffer's data opened for writing (0 when the material has no such buffer) and closed again
 	// (names guessed)

@@ -6,5 +6,4 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 
-SE_RTTI SeInstanceParticleSystemNode::m_SE_RTTI("SeInstanceParticleSystemNode", &SeInstanceTransformNode::m_SE_RTTI, "SeInstanceParticleSystemNode", reinterpret_cast<SeManagerBase**>(&SeParticleManager::ms_pSE_RTTI_SINGLETON), sizeof(SeInstanceParticleSystemNode), 352, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<SeInstanceParticleSystemNode>, &SePlacementNew<SeInstanceParticleSystemNode>, &RttiSlRegisterHandler<SeInstanceParticleSystemNode>, &RttiOnCreateObjectFromFile<SeInstanceParticleSystemNode>);  // 0x00EAE778
+SE_RTTI_DEFINE(SeInstanceParticleSystemNode, SeInstanceTransformNode, SeParticleManager);  // 0x00EAE778

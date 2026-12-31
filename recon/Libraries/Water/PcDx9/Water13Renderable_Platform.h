@@ -44,7 +44,7 @@ public:
 		unsigned int m_vertices; // +0x28
 		unsigned int m_indices; // +0x2C
 	};
-	static void OnCreateStaticData(SlRenderContext&, void*);  // 0x00469A20
+	static void OnCreateStaticData(SlRenderContext& context, void*);  // 0x00469A20
 	static void OnDestroyStaticData(SlRenderContext&, void*);  // 0x00469CD0
 
 	static int sm_iCurrentMaxLod;  // 0x00BC02B4
@@ -74,4 +74,5 @@ void WaterTrail_Platform_OnDestroyStaticData();  // 0x0046A240
 void WaterTrail_Platform_LockBuffers(SlRenderContext& context, void** vertices, unsigned short** indices);  // 0x0046A2B0
 void WaterTrail_Platform_UnlockBuffers();  // 0x0046A300
 
-void Water13Renderable_Platform_BuildMesh(WaterSimulationBatch* batch, unsigned int* indexCursor, void* vertices, const SlSimdMath::SlMatrix4& worldView, const SlSimdMath::SlMatrix4& frustum, float depthRatio, unsigned int* vertexCursor, unsigned short* indices);
+void Water13Renderable_Platform_BuildMesh(WaterSimulationBatch* batch, unsigned int* indexCursor, void* vertices, const SlSimdMath::SlMatrix4& worldView,
+	const SlSimdMath::SlMatrix4& frustum, float depthRatio, unsigned int* vertexCursor, unsigned short* indices);

@@ -20,7 +20,7 @@ class WeaponObject_Blast
 public:
 	virtual ~WeaponObject_Blast() {} // 0x006C4320
 	virtual void CreateExplosionEffects(); // 0x007EC730
-	virtual void UpdateExplosionEffects(const SlSimdMath::SlMatrix4&, float); // 0x007EC740
+	virtual void UpdateExplosionEffects(const SlSimdMath::SlMatrix4& matrix, float); // 0x007EC740
 	virtual void EndExplosionEffects(); // 0x007EB9D0
 
 	// the names after the InitState_ functions (Boost, Explosion, Implosion), Finished guessed
@@ -35,18 +35,18 @@ public:
 	void SetupForSurfaceType();
 
 	void Destroy();  // 0x007EA8C0
-	void GetAnimsForModel(unsigned int, unsigned int*);  // 0x007EA900
-	void UpdateAnimEffect(GameEffectAnimation*, WeaponObject*);  // 0x007EA990
+	void GetAnimsForModel(unsigned int model, unsigned int* anims);  // 0x007EA900
+	void UpdateAnimEffect(GameEffectAnimation* animation, WeaponObject*);  // 0x007EA990
 	SlSimdMath::SlVector4 GetPosition();  // 0x007EA9F0
 	float GetTimeRemaining();  // 0x007EAA10
-	void SendDetonateRequest(unsigned int);  // 0x007EAA20
+	void SendDetonateRequest(unsigned int detonated);  // 0x007EAA20
 	int GetDriverStatusAnim();  // 0x007EAA60
 	float GetDriverStatusDuration();  // 0x007EAA70
 	int GetModelForOwner();  // 0x007EAA80
 	void InitState_Explosion();  // 0x007EAAD0
 	void InitState_Implosion();  // 0x007EACF0
-	void UpdatePFX(float, float);  // 0x007EAE20
-	GameEffectAnimation* CreateCountdownAnimEffect(WeaponObject*);  // 0x007EB1E0
+	void UpdatePFX(float height, float dt);  // 0x007EAE20
+	GameEffectAnimation* CreateCountdownAnimEffect(WeaponObject* weapon);  // 0x007EB1E0
 	float CalcHitRadiusMin();  // 0x007EB370
 	float CalcHitRadiusMax();  // 0x007EB3A0
 	float CalcHitStrengthMin();  // 0x007EB3D0
@@ -56,20 +56,20 @@ public:
 	int Update_Water(float);  // 0x007EB5F0
 	int Update_Land(float);  // 0x007EB770
 	int Update_Air(float);  // 0x007EB8D0
-	void OnDetonateRequest(unsigned int);  // 0x007EB9A0
+	void OnDetonateRequest(unsigned int explode);  // 0x007EB9A0
 	WeaponObject_Blast();  // 0x007EBAC0
 	void InitState_Boost();  // 0x007EBC80
-	void UpdateState_Explosion(float);  // 0x007EBDD0
-	void AddExplosionEffects(unsigned int);  // 0x007EBF80
-	SlSimdMath::SlMatrix4A GenerateLocatorOffset(eVehicleTypes);  // 0x007EC100
+	void UpdateState_Explosion(float dt);  // 0x007EBDD0
+	void AddExplosionEffects(unsigned int imploded);  // 0x007EBF80
+	SlSimdMath::SlMatrix4A GenerateLocatorOffset(eVehicleTypes vehicle);  // 0x007EC100
 	void AddBoostEffects();  // 0x007EC820
 	void CheckForParentChange();  // 0x007ECAC0
 	int UpdateLocatorMatrix();  // 0x007ECBF0
-	void ConfigureLocators(Racer*);  // 0x007ECD40
+	void ConfigureLocators(Racer* racer);  // 0x007ECD40
 	void UpdateHotRodModel();  // 0x007ECE60
 	void Init_Blast(WeaponLaunchProperties*);  // 0x007ED040
-	void UpdateState_Boost(float);  // 0x007ED1F0
-	void Update(float);  // 0x007ED6B0
+	void UpdateState_Boost(float dt);  // 0x007ED1F0
+	void Update(float dt);  // 0x007ED6B0
 
 	WeaponSetup_Blast* m_pSetup; // +0x10
 	WeaponSurfaceTypes m_surface; // +0x14

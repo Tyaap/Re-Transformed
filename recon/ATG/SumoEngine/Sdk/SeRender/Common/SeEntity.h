@@ -22,7 +22,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00542860
 	virtual int GetManagerListVisible(); // 0x00542880
 	virtual unsigned int GetMetaFileSerialise() const override; // 0x00542890
-	virtual void SetMetaFileSerialise(unsigned int); // 0x005428A0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x005428A0
 	virtual SePtr<SeInstanceNode> Instance(const char* name, SeInstanceNode* parent, unsigned int flags); // 0x00542AB0
 
 	void BindSlModel(SlResPtr<SlModel> model);  // 0x005429F0
@@ -62,14 +62,14 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00542330
 	virtual int GetManagerListVisible(); // 0x00542350
 	virtual unsigned int GetMetaFileSerialise() const; // 0x00542360
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00542370
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00542370
 	virtual void OnRemovedFromGraph(); // 0x00543950
 	virtual void OnAddedToGraph(); // 0x00544640
 	virtual SlSceneRef<SlSceneObject> GetSlSceneObject(); // 0x0045BAE0
 	virtual void OnUpdatedWorldMatrix(); // 0x00542F80
 	virtual int SetAnimatorPtr(SeGraphNode* animator); // 0x00544750
 
-	void OnSetDebugDynamicLodTask(SlRenderContext&, void*);  // 0x00542380
+	void OnSetDebugDynamicLodTask(SlRenderContext&, void* data);  // 0x00542380
 	union Flags
 	{
 		unsigned int m_SeInstanceEntityNodeFlagsStorage;
@@ -80,24 +80,24 @@ public:
 			unsigned int m_isHidden : 1;
 		};
 	}; // the flag word. Guessed: the bit names.
-	static void SetColourMul(SlRenderContext&, const Se_TPointerArray<SeGraphNode>&, const SlColourfRGBA&, unsigned int);
+	static void SetColourMul(SlRenderContext& context, const Se_TPointerArray<SeGraphNode>& nodes, const SlColourfRGBA& colour, unsigned int mask);
 	static SE_RTTI m_SE_RTTI;  // 0x00E9D9E8
 
 	SeInstanceEntityNode();  // 0x005422D0
-	void SetForceForwardRenderTask(SlRenderContext&, void*);  // 0x005423B0
+	void SetForceForwardRenderTask(SlRenderContext&, void* data);  // 0x005423B0
 	void OnCleanupTask(SlRenderContext&, void*);  // 0x005426B0
 	void DebugDisableDynamicLods();  // 0x00542BB0
-	void OnUpdateWorldMatrixTask(SlRenderContext&, void*);  // 0x00542EC0
+	void OnUpdateWorldMatrixTask(SlRenderContext& context, void* data);  // 0x00542EC0
 	// Not in the original: the uncapped loop's blended pose for one display frame (render thread)
 	void OnUpdatePoseTask(SlRenderContext&, void*);
-	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x00543100
-	void OnSetColourTask(SlRenderContext&, void*);  // 0x00543280
+	void OnRemoveFromSceneManagerTask(SlRenderContext& context, void*);  // 0x00543100
+	void OnSetColourTask(SlRenderContext& context, void* data);  // 0x00543280
 	void SetColourMul(const SlColourf<0, 1, 2, 3>&, unsigned int, int);  // 0x00543970
 	static void SetColourMul(SePtr<SeGraphNode>&, const SlColourf<0, 1, 2, 3>&, unsigned int, unsigned int);  // 0x00543B80
 	void SetColourAdd(const SlColourf<0, 1, 2, 3>&, unsigned int, int);  // 0x00543E00
 	static void SetColourAdd(SePtr<SeGraphNode>&, const SlColourf<0, 1, 2, 3>&, unsigned int, unsigned int);  // 0x00544010
-	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x00544210
-	void OnAddToSceneManagerTaskNullModel(SlRenderContext&, void*);  // 0x00544710
+	void OnAddToSceneManagerTask(SlRenderContext& context, void* data);  // 0x00544210
+	void OnAddToSceneManagerTaskNullModel(SlRenderContext& context, void* data);  // 0x00544710
 
 	// Uncapped frame rate (not in the original game): the entities that moved in the last tick are sent to the
 	// render thread again on each display frame, blended alpha of the way from their previous world matrix

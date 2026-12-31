@@ -11,7 +11,7 @@ public:
 	virtual ~StatSimple(); // 0x004EC040
 	virtual int Update() override; // 0x0045FC10
 
-	StatSimple(Stat_BaseParams*);  // 0x004EC080
+	StatSimple(Stat_BaseParams* params);  // 0x004EC080
 
 	StatSimple_Params m_params; // +0x10
 };

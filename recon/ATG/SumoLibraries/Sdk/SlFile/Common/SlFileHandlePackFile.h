@@ -18,7 +18,7 @@ public:
 	virtual unsigned int FileThread_Close() override; // 0x0045FC10
 	virtual ~SlFileHandlePackFile() {} // 0x008F5830
 
-	SlFileHandlePackFile(const SlPackFileTOCEntry*, SlFileHandle*, const SlStringT<char>&);  // 0x008F57A0
+	SlFileHandlePackFile(const SlPackFileTOCEntry* entry, SlFileHandle* pack, const SlStringT<char>& path);  // 0x008F57A0
 
 	SlFileHandle* m_pPack; // +0x40
 	const SlPackFileTOCEntry* m_pEntry; // +0x44

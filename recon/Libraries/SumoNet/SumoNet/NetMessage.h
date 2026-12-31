@@ -12,7 +12,7 @@ public:
 	virtual void Write(SumoNet::NetOutPacket&) const {} // 0x0068CB30
 	virtual void Read(SumoNet::NetInPacket&) {} // 0x0068CB30
 
-	NetMessage(unsigned char);  // 0x0048B130
+	NetMessage(unsigned char type);  // 0x0048B130
 
 	unsigned char m_type; // +0x4
 };

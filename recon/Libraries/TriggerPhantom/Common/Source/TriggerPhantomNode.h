@@ -172,21 +172,21 @@ public:
 
 	TriggerPhantomInstanceNode();  // 0x0044E0A0
 	void SetupShape();  // 0x0044E620
-	void UpdateShape(unsigned int);  // 0x0044E750
-	void UpdateRacingLineTracker(unsigned int);  // 0x0044E910
-	void SendMessageToRacer(Racer*);  // 0x0044EC00
-	void SendTransformMessages(Racer*);  // 0x0044FB90
+	void UpdateShape(unsigned int kind);  // 0x0044E750
+	void UpdateRacingLineTracker(unsigned int force);  // 0x0044E910
+	void SendMessageToRacer(Racer* racer);  // 0x0044EC00
+	void SendTransformMessages(Racer* racer);  // 0x0044FB90
 	void UdpatePrediction();  // 0x0044FD40
-	void ReallySendMessage(Racer*);  // 0x0044FE40
+	void ReallySendMessage(Racer* racer);  // 0x0044FE40
 	int GetCollidedRacer();  // 0x0044FF80
-	void OnCollisionNetMessage(WeaponObject*);  // 0x0044FEC0
-	int ContainsMessageHash(unsigned int) const;  // 0x0044FF30
+	void OnCollisionNetMessage(WeaponObject* weapon);  // 0x0044FEC0
+	int ContainsMessageHash(unsigned int hash) const;  // 0x0044FF30
 	int GetWeaponHitOwner();  // 0x0044FF50
 	void SetupNavObject();  // 0x00450000
 	unsigned int AttachBoostPadParticleSystems();  // 0x00450F30
 	unsigned int AttachPursuitHeartParticleSystems();  // 0x004511E0
 	int ForceActivation(unsigned int);  // 0x00451400
-	int CanRacerTriggerMe(Racer*);  // 0x004514B0
+	int CanRacerTriggerMe(Racer* racer);  // 0x004514B0
 
 	unsigned int m_messageHashes[8]; // +0x160
 	int m_lapEnabled[4]; // +0x180

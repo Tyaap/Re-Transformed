@@ -33,7 +33,8 @@ void NetCollidable::NetCollidableList::RemoveObject(SlCollisionListener* listene
 	}
 }
 
-void NetCollidable::NetCollidableList::AddObject(NetCollidable::ENetCollidableType type, NetCollidable::NetCollidableUID uid, SlCollisionListener* listener, unsigned char handled, unsigned int phantomId)
+void NetCollidable::NetCollidableList::AddObject(NetCollidable::ENetCollidableType type, NetCollidable::NetCollidableUID uid, SlCollisionListener* listener,
+	unsigned char handled, unsigned int phantomId)
 {
 	if (m_count < m_capacity)
 	{

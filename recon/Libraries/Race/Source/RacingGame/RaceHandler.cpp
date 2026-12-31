@@ -2442,7 +2442,8 @@ void RaceHandler::UpdateManualCamera()
 			replay->Pause(paused);
 		}
 	}
-	else if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_pressed) & SlGamepadButton_DPadLeft) != 0 && replay != 0 && replay->IsPaused() != 0)
+	else if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_pressed) & SlGamepadButton_DPadLeft) != 0 &&
+		replay != 0 && replay->IsPaused() != 0)
 	{
 		replay->Rewind();
 	}

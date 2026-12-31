@@ -10,7 +10,7 @@ class HUDSetup
 {
 public:
 	HUDSetup();  // 0x00803920
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x00803AC0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x00803AC0
 
 	float m_unknown0; // +0x0
 	float m_unknown4; // +0x4

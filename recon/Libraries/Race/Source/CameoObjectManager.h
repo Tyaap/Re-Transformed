@@ -29,9 +29,9 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EB0198
 
 	CameoObjectManager();  // 0x00699B60
-	void MoveFlagManToLine(float);  // 0x00699C40
+	void MoveFlagManToLine(float time);  // 0x00699C40
 	void WaveFlagMan();  // 0x00699C70
-	void SetFlagManForFinish(Racer*);  // 0x00699C90
+	void SetFlagManForFinish(Racer* racer);  // 0x00699C90
 	void WaveFinisher();  // 0x00699CB0
 	CameoObjectInstanceNode* FindFlagMan();  // 0x00699D30
 	void SetUpFlagMan();  // 0x00699F40

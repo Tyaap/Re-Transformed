@@ -41,7 +41,7 @@ public:
 	void UpdateMenu_EnvironmentSubItemList();  // 0x00689DB0
 	void PopulateTrackList();  // 0x00689EF0
 	void PopulateDriverList();  // 0x00689FA0
-	int HandleCursorMovement(int*, int, int, char, char);  // 0x0068A090
+	int HandleCursorMovement(int* selection, int first, int count, char wrap, char repeat);  // 0x0068A090
 	ModelViewer_FrontEndManager();  // 0x0068B210
 
 	unsigned int m_state; // +0xD0

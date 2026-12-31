@@ -56,8 +56,9 @@ public:
 	virtual void SetMetaFileSerialise(unsigned int) override; // 0x0069AC20
 	virtual int OnOpen() override; // 0x005768C0
 
-	int PostOpenRequest(unsigned int id, void (*onClose)(void*, int), void* data, int pad, unsigned int closeLower, void (*onCancel)(void*), int defaultButton, int allPads);  // 0x0069ADC0
-	virtual void TouchMenu_SelectionChanged(unsigned int);
+	int PostOpenRequest(unsigned int id, void (*onClose)(void*, int), void* data, int pad, unsigned int closeLower, void (*onCancel)(void*), int defaultButton,
+		int allPads);  // 0x0069ADC0
+	virtual void TouchMenu_SelectionChanged(unsigned int button);
 	virtual void TouchMenu_Progress();
 	virtual void MouseMenu_Progress();
 	virtual void MouseMenu_SelectionChanged(unsigned int) override;
@@ -66,17 +67,17 @@ public:
 
 	int IsPopUpDisplayed();  // 0x00699F60
 	void CloseDialog();  // 0x00699F70
-	int FindPopup(unsigned int, const void**);  // 0x00699FA0
+	int FindPopup(unsigned int id, const void** dialog);  // 0x00699FA0
 	void DialogComplete();  // 0x00699FF0
-	int PopCloseRequest(unsigned int);  // 0x0069A180
-	void SetReturnFocus(unsigned int);  // 0x0069A1E0
-	void LoadResources(ResourceList*);  // 0x0069A220
+	int PopCloseRequest(unsigned int dialog);  // 0x0069A180
+	void SetReturnFocus(unsigned int focus);  // 0x0069A1E0
+	void LoadResources(ResourceList* list);  // 0x0069A220
 	static int IsLoading();  // 0x0069A370
 	void DisplayDialog();  // 0x0069A4A0
 	void HandleInput();  // 0x0069A630
-	void SetBackIndex(unsigned int, int);  // 0x0069A910
+	void SetBackIndex(unsigned int dialog, int index);  // 0x0069A910
 	PopUpManager();  // 0x0069A960
-	void PostCloseRequest(unsigned int);  // 0x0069B4D0
+	void PostCloseRequest(unsigned int id);  // 0x0069B4D0
 	void SupressCurrent();  // 0x0069B670
 	void SwitchedToViewports();  // 0x0069C010
 	void FlushRequests();  // 0x0069C2F0

@@ -20,7 +20,7 @@ public:
 	void StopTriggerEffect();
 	void StopExitEffect();
 
-	void SetCameraEffectSpeedRange(float, float);  // 0x00697CB0
+	void SetCameraEffectSpeedRange(float minSpeed, float maxSpeed);  // 0x00697CB0
 	void PlayTransformEffect();  // 0x00697E90
 	void StopTransformEffect();  // 0x00697EF0
 	void PlayTriggerEffect();  // 0x00697F40
@@ -29,10 +29,10 @@ public:
 	void PlayExitEffect();  // 0x00698050
 	GameEffectAllStar();  // 0x00698330
 	void InitForViewport();  // 0x00698630
-	void UpdatePostIntegrate(float);  // 0x00698640
+	void UpdatePostIntegrate(float dt);  // 0x00698640
 	void StartCameraEffect();  // 0x00698660
-	void StopCameraEffect(unsigned int);  // 0x00698670
-	void StopAllEffects(unsigned int);  // 0x00698680
+	void StopCameraEffect(unsigned int fadeOut);  // 0x00698670
+	void StopAllEffects(unsigned int immediately);  // 0x00698680
 
 	char m_unknown54[0xC];
 	SePtr<AllStarFX::CameraEffectNode> m_cameraEffect; // +0x60

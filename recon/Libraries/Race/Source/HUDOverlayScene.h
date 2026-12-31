@@ -16,8 +16,8 @@ public:
 	static void Create();  // 0x00814590
 	static void Destroy();  // 0x008145D0
 	void Reset();  // 0x00814600
-	void HandleMessage(HUD::MsgID, const HUD::MsgParam*, unsigned int);  // 0x00814610
-	void Update(float);  // 0x00814640
+	void HandleMessage(HUD::MsgID message, const HUD::MsgParam* params, unsigned int paramCount);  // 0x00814610
+	void Update(float deltaTime);  // 0x00814640
 	void Show();  // 0x00814660
 	void Hide();  // 0x00814670
 

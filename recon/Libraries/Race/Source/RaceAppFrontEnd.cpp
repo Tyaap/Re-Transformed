@@ -2102,7 +2102,8 @@ bool RaceApp_FrontEndManager::NetParty_Update()
 	{
 		SlInputDevice* const device = SlInput::GetInputDevice(pad);
 		if (device != 0 && _stricmp(device->GetClassName(), "SlGamepadMenu_Platform") != 0 &&
-			!PartyManager::IsMemberEnabled(pad) && (device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_pressed & (SlGamepadButton_A | SlGamepadButton_X | SlGamepadButton_Y | SlGamepadButton_B | SlGamepadButton_Start)) != 0)
+			!PartyManager::IsMemberEnabled(pad) && (device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_pressed & (SlGamepadButton_A |
+			SlGamepadButton_X | SlGamepadButton_Y | SlGamepadButton_B | SlGamepadButton_Start)) != 0)
 		{
 			PartyManager::EnableMember(pad);
 			return false;

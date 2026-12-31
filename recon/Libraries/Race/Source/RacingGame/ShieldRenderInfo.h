@@ -11,8 +11,8 @@ class SlRenderContext;
 class ShieldRenderInfo
 {
 public:
-	SlSimdMath::SlMatrix4A GetRenderMatrix(unsigned int);  // 0x007FB5D0
-	void PreRenderCallback(SlRenderContext*, SeWindowNode*);  // 0x007FB7F0
+	SlSimdMath::SlMatrix4A GetRenderMatrix(unsigned int window);  // 0x007FB5D0
+	void PreRenderCallback(SlRenderContext*, SeWindowNode* window);  // 0x007FB7F0
 
 	SePtr<SeInstanceEntityNode> m_entity; // +0x0
 	SlSimdMath::SlMatrix4 m_savedMatrix; // +0x10

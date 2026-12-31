@@ -12,7 +12,7 @@ class NetPlay
 {
 public:
 	virtual ~NetPlay(); // 0x00486FF0
-	virtual void Init(SumoNet::NetMatch*); // 0x00487040
+	virtual void Init(SumoNet::NetMatch* match); // 0x00487040
 	virtual void Reset(); // 0x00487100
 	void Release();  // 0x004873F0
 	virtual void PreUpdate(); // 0x00487120
@@ -38,30 +38,30 @@ public:
 		StateType_PostTurn = 6
 	};
 	struct Peer { Peer() : m_id(0) {} union { unsigned short m_id; unsigned char m_idBytes[2]; }; unsigned short m_unused; unsigned int m_flags; };
-	void SendReliablePreTurnMessage(Peer&);  // 0x00487CA0
-	void UpdatePreTurnCountDown(int, Peer&);  // 0x00488410
+	void SendReliablePreTurnMessage(Peer& target);  // 0x00487CA0
+	void UpdatePreTurnCountDown(int countDown, Peer& peer);  // 0x00488410
 	SumoNet::NetMatch* GetMatch() { return m_pMatch; }
 
-	NetPlay(int, int);  // 0x00486FB0
-	void StartTurn(int);  // 0x00487250
+	NetPlay(int reliableChannel, int unreliableChannel);  // 0x00486FB0
+	void StartTurn(int turn);  // 0x00487250
 	bool IsTurnRunning() const;  // 0x00487280
-	void RecvPacket(SumoNet::NetInPacket&, void*);  // 0x004872B0
+	void RecvPacket(SumoNet::NetInPacket& packet, void* data);  // 0x004872B0
 	int GetPreTurnPeerNum() const;  // 0x004873D0
-	void* GetPreTurnPeer(int) const;  // 0x004873E0
+	void* GetPreTurnPeer(int peer) const;  // 0x004873E0
 	void Join();  // 0x004874F0
-	static void RecvMessageCallback(int, SumoNet::NetInPacket&, void*, void*);  // 0x004876B0
-	static void RecvUnreliableCallback(int, SumoNet::NetInPacket&, void*, void*);  // 0x00487770
+	static void RecvMessageCallback(int, SumoNet::NetInPacket& packet, void*, void* data);  // 0x004876B0
+	static void RecvUnreliableCallback(int, SumoNet::NetInPacket& packet, void* peer, void* data);  // 0x00487770
 	void UpdatePreTurn();  // 0x00487790
 	void UpdateTurn();  // 0x00487900
 	void UpdatePostTurn();  // 0x00487A80
 	bool HavePeersStarted();  // 0x00487BA0
-	void RecvReliablePreTurnMessage(SumoNet::NetInPacket&);  // 0x00487FD0
-	void RecvReliablePostTurnMessage(SumoNet::NetInPacket&);  // 0x00488110
+	void RecvReliablePreTurnMessage(SumoNet::NetInPacket& packet);  // 0x00487FD0
+	void RecvReliablePostTurnMessage(SumoNet::NetInPacket& packet);  // 0x00488110
 	void RecvReliableMidTurnMessage(SumoNet::NetInPacket&);  // in line only (console build: NetPlay::RecvReliableMidTurnMessage)
 	bool FindPreTurnPeer(const SumoNet::NetId& id, int& index) const;  // in line only (console build: NetPlay::FindPreTurnPeer)
 	void SendPreTurnStartedUpdatePacket();  // 0x00488160
 	void SendTurnUpdatePacket();  // 0x00488270
-	void SendUnreliablePacket(const SumoNet::NetOutPacket&);  // 0x00488350
+	void SendUnreliablePacket(const SumoNet::NetOutPacket& packet);  // 0x00488350
 
 	unsigned char m_channelA; // +0x4
 	unsigned char m_channelB; // +0x5

@@ -23,7 +23,7 @@ public:
 	virtual int IsValidData() override; // 0x008A9060
 	virtual void ResetMethod() override; // 0x008A9E90
 
-	NetworkMethodLinear(Racer*, RacerNetworkService*);  // 0x008A9EB0
+	NetworkMethodLinear(Racer* racer, RacerNetworkService* service);  // 0x008A9EB0
 
 	unsigned int m_time; // +0xC
 	SlSimdMath::SlVector4 m_position; // +0x10

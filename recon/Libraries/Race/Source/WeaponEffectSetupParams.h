@@ -6,7 +6,7 @@ class WeaponEffectSetupParams
 {
 public:
 	WeaponEffectSetupParams();  // 0x008D8FC0
-	void Serialise(SlXMLAttribute*, const char*, unsigned int);  // 0x008D9000
+	void Serialise(SlXMLAttribute* attribute, const char* prefix, unsigned int flags);  // 0x008D9000
 
 	float m_totalDuration; // +0x0
 	float m_playerDurationModifier; // +0x4

@@ -28,13 +28,13 @@ public:
 	static unsigned int m_uiSelectedPos;  // 0x00C57760
 
 	cOptionsController();  // 0x008DD040
-	void AnimControllerOn(unsigned int);  // 0x008DD110
+	void AnimControllerOn(unsigned int padType);  // 0x008DD110
 	static void SetupHeaderAndButtons();  // 0x008DD250
 	void SetupMenu();  // 0x008DD330
 	void UpdateControlMethod();  // 0x008DD590
 	void UpdatePadAnim();  // 0x008DDC80
 	void ShowButtonPosition();  // 0x008DDDA0
-	void ShowControlRows(int);  // 0x008DDF40
+	void ShowControlRows(int controlType);  // 0x008DDF40
 
 	bool m_back; // +0x1C
 	unsigned char m_vibration; // +0x1D

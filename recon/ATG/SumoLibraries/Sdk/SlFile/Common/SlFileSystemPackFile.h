@@ -19,13 +19,14 @@ public:
 	virtual bool DoesFileExist(const SlStringT<char>&) const override; // 0x008F5490
 	virtual bool GetFileSize(unsigned int&, const SlStringT<char>&) const override; // 0x008F5200
 
-	static void MaybeUnmungeTOCData(void*, unsigned int);  // 0x008F4870
-	void Construct(const SlStringT<char>&, const SlStringT<char>&);
-	const SlPackFileTOCEntry* FindTOCEntryByName(const SlStringT<char>&, bool, std::vector<SlStringT<char>>*) const;  // 0x008F4F60
-	void GetThingNamesInDirectory(std::vector<SlStringT<char>>*, const SlStringT<char>&, bool) const;  // 0x008F5240
+	static void MaybeUnmungeTOCData(void* data, unsigned int size);  // 0x008F4870
+	void Construct(const SlStringT<char>& name, const SlStringT<char>& mountPath);
+	const SlPackFileTOCEntry* FindTOCEntryByName(const SlStringT<char>& name, bool listMountPart, std::vector<SlStringT<char>>* names) const;  // 0x008F4F60
+	void GetThingNamesInDirectory(std::vector<SlStringT<char>>* names, const SlStringT<char>& path, bool directories) const;  // 0x008F5240
 
-	SlFileSystemPackFile(const SlStringT<char>&, const SlStringT<char>&, bool);  // 0x008F4A00
-	SlFileSystemPackFile(const SlStringT<char>&, const SlStringT<char>&, const void*, unsigned int, SlFileHandle**, bool);  // 0x008F4AD0
+	SlFileSystemPackFile(const SlStringT<char>& name, const SlStringT<char>& mountPath, bool ownsPackHandles);  // 0x008F4A00
+	SlFileSystemPackFile(const SlStringT<char>& name, const SlStringT<char>& mountPath, const void* toc, unsigned int tocSize, SlFileHandle** packHandles,
+		bool ownsPackHandles);  // 0x008F4AD0
 
 	int m_state; // +0x4
 	SlStringT<char> m_name; // +0x8

@@ -14,14 +14,14 @@ public:
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA96B8
 	static SeDecalManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A3B0
 	void OnDeleteObjects();  // 0x0075B850 folded into SeNodeBase::OnInit on PC (vtable slot 62)
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x005386F0
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x005386F0
 	SeDecalManager();  // 0x0053A9F0
-	void RenderTaskOnCreateObjects(SlRenderContext&, void*);  // 0x0053AB20
+	void RenderTaskOnCreateObjects(SlRenderContext& context, void*);  // 0x0053AB20
 	int OnCreateObjects();  // 0x0053B850
 
 	SeDecalPrimData m_mesh; // +0xD8
@@ -41,17 +41,17 @@ public:
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA64D8
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x005389E0
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu* menu);  // 0x005389E0
 	int OnPostLoadResolve();  // 0x00538ED0
 	SeDefinitionDecalNode();  // 0x00539820
 	void OnDeleteRenderThreadObjects(SlRenderContext&, void*);  // 0x00539950
 	~SeDefinitionDecalNode();  // 0x00539C00
 	int OnScheduledForDeletion();  // 0x00539E10
-	SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int);  // 0x0053B040
-	void OnCreateRenderThreadObjects(SlRenderContext&, void*);  // 0x0053BCA0
+	SePtr<SeInstanceNode> Instance(const char* name, SeInstanceNode* parent, unsigned int flags);  // 0x0053B040
+	void OnCreateRenderThreadObjects(SlRenderContext& context, void*);  // 0x0053BCA0
 	int OnCreateObjects();  // 0x0053BFD0
 
 	SePtr<SeDefinitionMaterialNode> m_materialNode; // +0xD8
@@ -78,14 +78,14 @@ public:
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
-	SlResPtr<SeDecalGeometry> SetDecalGeometryPtr(SlResPtr<SeDecalGeometry>);  // 0x00539030
+	void SetMetaFileSerialise(unsigned int serialise);
+	SlResPtr<SeDecalGeometry> SetDecalGeometryPtr(SlResPtr<SeDecalGeometry> geometry);  // 0x00539030
 	void OnDeleteDecalPrimTask(SlRenderContext&, void*);  // 0x0053B530
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EB0FD8
 	static SlMutex ms_ClassMutex;  // 0x00BC40A0
 	int OnCreatedObjectFromFile();  // 0x0052CCC0 folded into SeNodeBase::IsANode on PC (vtable slot 44)
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00538400
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu* menu);  // 0x00538400
 	void OnUpdatedWorldMatrix();  // 0x00538EE0
 	int OnCommitCurrentStateToInitialState();  // 0x00538F40
 	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x00539150
@@ -94,10 +94,10 @@ public:
 	SlSceneRef<SlSceneObject> GetSlSceneObject();  // 0x00539F10
 	~SeInstanceDecalNode();  // 0x00539F40
 	void OnAddedToGraph();  // 0x0053A030
-	void OnCreateDecalPrimTask(SlRenderContext&, void*);  // 0x0053B160
+	void OnCreateDecalPrimTask(SlRenderContext& context, void*);  // 0x0053B160
 	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x0053B5E0
 	int OnScheduledForDeletion();  // 0x0053B870
-	void SetDefinitionPtr(SeDefinitionNode*);  // 0x0053B920
+	void SetDefinitionPtr(SeDefinitionNode* definition);  // 0x0053B920
 	void OnRemovedFromGraph();  // 0x0053BA50
 
 	unsigned int m_sortValue; // +0x168
@@ -120,7 +120,7 @@ public:
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EBBFC8
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x0079C370 folded into SeBaseClass::OnSeCallback on PC (vtable slot 2)

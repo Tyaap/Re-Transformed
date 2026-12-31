@@ -35,8 +35,8 @@ class RacerAllStarPower : public ServiceBase
 public:
 	virtual ~RacerAllStarPower(); // 0x006D0D30
 	virtual void InitialiseService(); // 0x006CF9E0
-	virtual void SetServiceObject(void*); // 0x00609E60
-	virtual void UpdateService(float); // 0x006D1400
+	virtual void SetServiceObject(void* object); // 0x00609E60
+	virtual void UpdateService(float dt); // 0x006D1400
 	virtual void OnGameStop(); // 0x006D0D70
 
 	void SwitchState(AllStar::State state);
@@ -44,30 +44,30 @@ public:
 
 	void UpdateState_Inactive(float);  // 0x006CF100
 	void Start();  // 0x006CF130
-	void SetCurrentDriveMode(eDriveMode);  // 0x006CF150
+	void SetCurrentDriveMode(eDriveMode mode);  // 0x006CF150
 	int StopCameraAnim();  // 0x006CF1A0
 	float GetTopSpeedMul() const;  // 0x006CF200
-	void ApplyModelOffset(SlSimdMath::SlMatrix4&) const;  // 0x006CF290
+	void ApplyModelOffset(SlSimdMath::SlMatrix4& matrix) const;  // 0x006CF290
 	unsigned int CalcSegementPoints();  // 0x006CF400
 	unsigned int GetCurrentSegment();  // 0x006CF440
 	void UpdateState_InitTrigger(float);  // 0x006CFAD0
 	void UpdateState_Intro(float);  // 0x006CFC80
-	void UpdateAutoBraking(float);  // 0x006CFD50
+	void UpdateAutoBraking(float dt);  // 0x006CFD50
 	void Enable();  // 0x006CFEE0
-	void StopAllStarSounds(unsigned int);  // 0x006CFF90
+	void StopAllStarSounds(unsigned int quiet);  // 0x006CFF90
 	void UpdateAwardAllStar(float);  // 0x006D0070
 	void SetupAllStarSegments();  // 0x006D0140
-	void UpdateState_Active(float);  // 0x006D0310
+	void UpdateState_Active(float dt);  // 0x006D0310
 	int StartCameraAnim();  // 0x006D03F0
 	void ResetAfterStop();  // 0x006D04B0
-	void ExitAllStarDriveMode(unsigned int);  // 0x006D0540
-	int CheckAwardAllStar(float);  // 0x006D0640
-	void StartRace(unsigned int);  // 0x006D0750
+	void ExitAllStarDriveMode(unsigned int immediate);  // 0x006D0540
+	int CheckAwardAllStar(float chance);  // 0x006D0640
+	void StartRace(unsigned int points);  // 0x006D0750
 	RacerAllStarPower();  // 0x006D07B0
 	void UpdateState_Trigger(float);  // 0x006D09A0
 	void UpdateState_OutroStage1(float);  // 0x006D0B20
 	void UpdateState_OutroStage2(float);  // 0x006D0BD0
-	void Stop(unsigned int);  // 0x006D0C40
+	void Stop(unsigned int immediately);  // 0x006D0C40
 	int CreateCameraAnim();  // 0x006D0D90
 	void UpdateState_Init(float);  // 0x006D13C0
 

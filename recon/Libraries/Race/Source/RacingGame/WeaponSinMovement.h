@@ -35,8 +35,8 @@ public:
 		m_blend = blend;
 	}
 	SinMovementController();  // 0x007F7520
-	void Initialise(const Weapons::SinMovementSetup&, const Weapons::SinMovementSetup&);  // 0x007F7730
-	SlSimdMath::SlVector4 CalculateSinMovementOffset(float, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x007F7770
+	void Initialise(const Weapons::SinMovementSetup& first, const Weapons::SinMovementSetup& second);  // 0x007F7730
+	SlSimdMath::SlVector4 CalculateSinMovementOffset(float time, const SlSimdMath::SlVector4& up, const SlSimdMath::SlVector4& right);  // 0x007F7770
 
 	SinMovementData m_data[2]; // +0x0
 	SlSimdMath::SlVector4 m_offset; // +0x20

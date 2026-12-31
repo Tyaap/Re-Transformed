@@ -23,7 +23,7 @@ public:
 	cPartyPlayDiffSelect();  // 0x008CB440
 	void Setup3dScene();  // 0x008CB530
 	void OverrideInfo();  // 0x008CB8D0
-	void SetDifficulty(unsigned int, bool);  // 0x008CBFA0
+	void SetDifficulty(unsigned int move, bool arrived);  // 0x008CBFA0
 
 	bool m_leaveToNetType; // +0x1C
 	bool m_goBack; // +0x1D

@@ -37,9 +37,9 @@ public:
 	virtual void GetTime(unsigned long long*, unsigned long long*) override; // 0x004DE0C0
 	virtual ~CriSmpMvSoundPc(); // 0x004DDCD0
 	virtual void Destroy(); // 0x004DDE90
-	virtual void SetVolume(float); // 0x004DE1F0
+	virtual void SetVolume(float volume); // 0x004DE1F0
 	virtual float GetVolume(); // 0x004DE220
-	virtual void SetFrequency(unsigned int); // 0x004DE250
+	virtual void SetFrequency(unsigned int frequency); // 0x004DE250
 	virtual unsigned int GetFrequency(); // 0x004DE2D0
 
 	IXAudio2SourceVoice* m_voice;  // +0x4

@@ -11,9 +11,9 @@ public:
 	virtual void Update(float) override; // 0x0071B730
 	virtual void OnTransitionOffEnd() override; // 0x0071B6B0
 
-	HUDObject_HomingReticule(unsigned int);  // 0x0071B6C0
+	HUDObject_HomingReticule(unsigned int index);  // 0x0071B6C0
 	void ApplyScaling() const;  // 0x0071B800
-	void SetPosition(const HUD::HomingReticulePosition&);  // 0x0071B970
+	void SetPosition(const HUD::HomingReticulePosition& position);  // 0x0071B970
 
 	int m_reticuleObjectID; // +0x2C
 	int m_lockState; // +0x30

@@ -27,7 +27,7 @@ public:
 
 	DisplayListNode();  // 0x0066F8D0
 	void RemoveDisplayList();  // 0x0066F970
-	void CreateDisplayList(const char*, unsigned int, unsigned int);  // 0x00673190
+	void CreateDisplayList(const char* name, unsigned int viewport, unsigned int atHead);  // 0x00673190
 
 	unsigned int m_renderList; // +0x80
 	unsigned int m_viewportMask; // +0x84

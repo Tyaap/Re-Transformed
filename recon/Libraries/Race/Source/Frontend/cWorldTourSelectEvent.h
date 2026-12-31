@@ -21,26 +21,26 @@ public:
 	static bool m_bReturnToWorldTourSelectEvent;  // 0x00C4E616
 	static unsigned int m_uiSelectedEvent[10];  // 0x00B96EA0
 
-	static int GetIslandLocator(int);  // 0x00804EB0
-	static int GetAbsoluteIslandLocator(unsigned int);  // 0x00805060
+	static int GetIslandLocator(int direction);  // 0x00804EB0
+	static int GetAbsoluteIslandLocator(unsigned int index);  // 0x00805060
 	void CheckFurtherIslandUnlock();  // 0x008051F0
 	void HighlightIslandInfo();  // 0x00805310
 	void Update2dMove();  // 0x00805420
-	static void PlayCameraZoom(bool);  // 0x008058F0
-	static void PlayUnlockAnimations(unsigned int);  // 0x00805910
-	void PlayCharacterAnimation(unsigned int);  // 0x00805940
+	static void PlayCameraZoom(bool zoomIn);  // 0x008058F0
+	static void PlayUnlockAnimations(unsigned int node);  // 0x00805910
+	void PlayCharacterAnimation(unsigned int asset);  // 0x00805940
 	void StopCharacterAnimation();  // 0x008059E0
 	static void Setup3dScene();  // 0x00805A40
 	void UpdateCharacterAnimation();  // 0x00805EB0
 	bool IsCharacterAnimationPlaying();  // 0x00805F70
-	void ResetPadlockUnlockAnimation(bool);  // 0x00805F90
+	void ResetPadlockUnlockAnimation(bool unlocked);  // 0x00805F90
 	cWorldTourSelectEvent();  // 0x008060F0
-	void PlayAppropriate3dPadlockAnim(bool);  // 0x00806540
-	void OverrideDetails(bool);  // 0x008066F0
+	void PlayAppropriate3dPadlockAnim(bool checkEvents);  // 0x00806540
+	void OverrideDetails(bool animate);  // 0x008066F0
 	void BuildUpGrid();  // 0x00808590
-	void CheckAndMoveCam(unsigned int, bool);  // 0x0080ADD0
-	void Trigger2dMove(unsigned int);  // 0x0080B280
-	void MoveDirectlyToNode(unsigned int);  // 0x0080C3F0
+	void CheckAndMoveCam(unsigned int direction, bool silent);  // 0x0080ADD0
+	void Trigger2dMove(unsigned int direction);  // 0x0080B280
+	void MoveDirectlyToNode(unsigned int target);  // 0x0080C3F0
 
 	CSizedStringGen* m_pStarText; // +0x1C
 	CSizedStringGen* m_pTexts[10]; // +0x20

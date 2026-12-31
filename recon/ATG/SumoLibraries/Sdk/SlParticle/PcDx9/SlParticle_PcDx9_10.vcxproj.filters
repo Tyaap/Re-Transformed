@@ -9,6 +9,14 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <None Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleCosTable.inl">
+      <Filter>Common</Filter>
+    </None>
+    <None Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleSinTable.inl">
+      <Filter>Common</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\PcDx9\SlParticle_Platform.cpp">
       <Filter>PcDx9</Filter>
     </ClCompile>
@@ -61,9 +69,6 @@
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle_TaskListThread.h">
-      <Filter>Common</Filter>
-    </ClInclude>
-    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector_Platform.h">

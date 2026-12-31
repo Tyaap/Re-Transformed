@@ -6,7 +6,7 @@ class Experience
 {
 public:
 	void Reset();  // 0x007680E0
-	void StartRace(Racer*);  // 0x007681E0
+	void StartRace(Racer* racer);  // 0x007681E0
 
 	int m_totalMoveCounts[178]; // +0x0
 	int m_moveCounts[178]; // +0x2C8

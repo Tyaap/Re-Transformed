@@ -34,7 +34,7 @@ enum SlScenePass
 class SlSceneObject : public SlSceneRtti
 {
 public:
-	virtual int Is(unsigned int);  // 0x0044C1B0
+	virtual int Is(unsigned int id);  // 0x0044C1B0
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 
 	unsigned int m_layerMask; // +0x8

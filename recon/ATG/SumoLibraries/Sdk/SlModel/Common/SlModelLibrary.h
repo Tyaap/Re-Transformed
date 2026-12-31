@@ -20,19 +20,19 @@ public:
 	// the lights the lighting buffer has room for (SetLight's index)
 	enum { kMaxLights = 8 };
 
-	static void Init(SlRenderContext&, void*);  // 0x0041F2C0
-	static void SetupContext(SlRenderContext&);  // 0x0041F2E0
-	static void Shutdown(SlRenderContext&);  // 0x00420140
-	static void SetWorldMatrix(SlRenderContext&, const SlSimdMath::SlMatrix4&);  // 0x004201E0
-	static void SetViewMatrix(SlRenderContext&, const SlSimdMath::SlMatrix4&);  // 0x00420550
-	static void SetTime(SlRenderContext&, float);  // 0x00420C50
-	static void SetProjectionMatrix(SlRenderContext&, const SlSimdMath::SlMatrix4&);  // 0x00420C80
-	static void SetFogParams(SlRenderContext&, const SlSimdMath::SlVector4&);  // 0x00421070
-	static void SetFogColour(SlRenderContext&, const SlSimdMath::SlVector4&);  // 0x00421100
-	static void SetLight(SlRenderContext&, const SlSimdMath::SlMatrix4&, unsigned int, SlLight*);  // 0x00421190
-	static void SetAmbient(SlRenderContext&, const SlSimdMath::SlVector4&);  // 0x00421330
-	static void SetInverseToneMappingMul(SlRenderContext&, float);  // 0x004213C0
-	static void SetGroundFogParams(SlRenderContext&, float, float, float);  // 0x00421400
+	static void Init(SlRenderContext& context, void*);  // 0x0041F2C0
+	static void SetupContext(SlRenderContext& context);  // 0x0041F2E0
+	static void Shutdown(SlRenderContext& context);  // 0x00420140
+	static void SetWorldMatrix(SlRenderContext& context, const SlSimdMath::SlMatrix4& matrix);  // 0x004201E0
+	static void SetViewMatrix(SlRenderContext& context, const SlSimdMath::SlMatrix4& matrix);  // 0x00420550
+	static void SetTime(SlRenderContext& context, float time);  // 0x00420C50
+	static void SetProjectionMatrix(SlRenderContext& context, const SlSimdMath::SlMatrix4& matrix);  // 0x00420C80
+	static void SetFogParams(SlRenderContext& context, const SlSimdMath::SlVector4& params);  // 0x00421070
+	static void SetFogColour(SlRenderContext& context, const SlSimdMath::SlVector4& colour);  // 0x00421100
+	static void SetLight(SlRenderContext& context, const SlSimdMath::SlMatrix4& matrix, unsigned int index, SlLight* light);  // 0x00421190
+	static void SetAmbient(SlRenderContext& context, const SlSimdMath::SlVector4& colour);  // 0x00421330
+	static void SetInverseToneMappingMul(SlRenderContext& context, float scale);  // 0x004213C0
+	static void SetGroundFogParams(SlRenderContext& context, float a, float b, float c);  // 0x00421400
 	static SlPvsData* m_pActivePvs;  // 0x00E9A468
 };
 

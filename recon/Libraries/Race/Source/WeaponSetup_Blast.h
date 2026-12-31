@@ -7,7 +7,7 @@ class WeaponSetup_Blast
 {
 public:
 	WeaponSetup_Blast();  // 0x008B0560
-	void Serialise(SlXMLAttribute*, const char*, unsigned int);  // 0x008B06B0
+	void Serialise(SlXMLAttribute* parent, const char* name, unsigned int flags);  // 0x008B06B0
 
 	const char* m_pDebugName; // +0x0
 	float m_timer; // +0x4
@@ -65,7 +65,7 @@ class WeaponSetup_BlastGroup : public WeaponSetup
 public:
 	WeaponSetup_BlastGroup() {}  // 0x007F1690, a header inline
 
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x008B0F20
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x008B0F20
 
 	WeaponSetup_Blast m_land; // +0x4
 	WeaponSetup_Blast m_water; // +0xD8

@@ -9,25 +9,25 @@ namespace SumoNet
 class NetBoardsReadRanks
 {
 public:
-	void OnFindLeaderboard(LeaderboardFindResult_t*, bool);  // 0x004EDB20
-	void OnUserEntryDownloaded(LeaderboardScoresDownloaded_t*, bool);  // 0x004EDBB0
-	void OnEntriesDownloaded(LeaderboardScoresDownloaded_t*, bool);  // 0x004EDD80
+	void OnFindLeaderboard(LeaderboardFindResult_t* result, bool ioFailure);  // 0x004EDB20
+	void OnUserEntryDownloaded(LeaderboardScoresDownloaded_t* result, bool ioFailure);  // 0x004EDBB0
+	void OnEntriesDownloaded(LeaderboardScoresDownloaded_t* result, bool ioFailure);  // 0x004EDD80
 	void Update();  // 0x0075B850 (empty body)
-	void ReadAroundUser(const SumoNet::NetLocals&, const NetBoardsUserId*, int, int, unsigned char, bool);  // 0x004ED6C0
-	NetBoardsReadRanks(NetBoardsLocalStore*);  // 0x004ED3D0
+	void ReadAroundUser(const SumoNet::NetLocals& locals, const NetBoardsUserId*, int table, int column, unsigned char pageSize, bool aroundFlag);  // 0x004ED6C0
+	NetBoardsReadRanks(NetBoardsLocalStore* rankings);  // 0x004ED3D0
 	~NetBoardsReadRanks();  // 0x004ED4A0
-	void Read(const SumoNet::NetLocals&, int, int, int, unsigned char);  // 0x004ED550
+	void Read(const SumoNet::NetLocals& locals, int firstRank, int table, int column, unsigned char pageSize);  // 0x004ED550
 	void Reset();  // 0x004ED820
 	bool IsBusy() const;  // 0x004ED840
 	bool IsError() const;  // 0x004ED860
 	unsigned int GetTableSize() const;  // 0x004ED870
 	int GetRecordNum() const;  // 0x004ED880
-	NetBoardRecord* GetRecord(int) const;  // 0x004ED890
+	NetBoardRecord* GetRecord(int index) const;  // 0x004ED890
 	bool CanReadPrevious() const;  // 0x004ED8B0
 	void ReadPrevious();  // 0x004ED8E0
 	bool CanReadNext() const;  // 0x004ED950
 	void ReadNext();  // 0x004ED990
-	bool GetLocalRecord(int&) const;  // 0x004ED9F0
+	bool GetLocalRecord(int& index) const;  // 0x004ED9F0
 	void RequestRead();  // 0x004EDA60
 	bool RequestEntries();  // 0x004EDAA0
 

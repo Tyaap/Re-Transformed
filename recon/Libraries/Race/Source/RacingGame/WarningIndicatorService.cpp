@@ -59,7 +59,7 @@ namespace
 
 	const unsigned int kShinobiMode_Blocking = 2;
 
-	const float kNoMarker = 3.4028235e37f;     // a tenth of FLT_MAX
+	const float kNoMarker = SL_F32_MAX;     // a tenth of FLT_MAX
 	const unsigned int kShinobiIcon_Mode1 = HASH_HUD_Map_Shinobi_Disk_tga;
 	const unsigned int kShinobiIcon = DESC_Ball_Red_White;
 }
@@ -251,7 +251,8 @@ void WarningIndicatorService::UpdateBlockingTutorial()
 	}
 }
 
-void WarningIndicatorService::UpdateScreenPos(float dt, HUD::WarningIndicatorParams& params, SeInstanceCameraNode* camera, const SlSimdMath::SlVector4& position, Racer*, float centreX, float centreY)
+void WarningIndicatorService::UpdateScreenPos(float dt, HUD::WarningIndicatorParams& params, SeInstanceCameraNode* camera,
+	const SlSimdMath::SlVector4& position, Racer*, float centreX, float centreY)
 {
 	const int inFront = RacerMarkers::RacerMarkerService::CalculateScreenPositions(dt, params, camera, position, m_pOwner);
 	params.m_onScreen = fabsf(params.m_x) < 1.0f && fabsf(params.m_y) < 1.0f;

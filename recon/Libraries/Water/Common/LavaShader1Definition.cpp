@@ -153,7 +153,7 @@ LavaShader1DefinitionNode::~LavaShader1DefinitionNode()
 // sampler states when the first node of the class is made.
 void LavaShader1DefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
-	SlResourceDatabase_RegisterData(g_LavaShader1_StaticData, g_LavaShader1_StaticDataSize, g_LavaShader1_StaticData2, g_LavaShader1_StaticData2Size, &context, 0);
+	SlResourceDatabase_RegisterData(_lavashader1_material_cpu_ptr, _lavashader1_material_cpu_size, _lavashader1_material_gpu_ptr, _lavashader1_material_gpu_size, &context, 0);
 	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<21>::Calc("lavashader1.material",
 		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
@@ -213,7 +213,7 @@ void LavaShader1DefinitionNode::OnCreateStaticData(SlRenderContext& context, voi
 void LavaShader1DefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
 	sm_pMaterial = SlResPtr<SlMaterial2>();
-	SlResourceDatabase_UnregisterData(g_LavaShader1_StaticData, g_LavaShader1_StaticDataSize, g_LavaShader1_StaticData2, g_LavaShader1_StaticData2Size, &context, 0);
+	SlResourceDatabase_UnregisterData(_lavashader1_material_cpu_ptr, _lavashader1_material_cpu_size, _lavashader1_material_gpu_ptr, _lavashader1_material_gpu_size, &context, 0);
 }
 
 SE_RTTI* LavaShader1DefinitionNode::GetSE_RTTI() const  // 0x0045EE10

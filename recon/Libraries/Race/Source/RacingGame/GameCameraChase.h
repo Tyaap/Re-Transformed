@@ -8,7 +8,7 @@ class GameCameraChaseDef
 {
 public:
 	GameCameraChaseDef();  // 0x006D6620
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x007FFC70
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x007FFC70
 
 	float m_mFYawLookSteerScale; // +0x0
 	float m_unknown4; // +0x4
@@ -36,9 +36,9 @@ class GameCameraChase : public SlCameraChase
 {
 public:
 	virtual ~GameCameraChase(); // 0x007FFF80
-	virtual void OnUpdate(float); // 0x00800030
+	virtual void OnUpdate(float dt); // 0x00800030
 
-	GameCameraChase(const char*, Racer*, int);  // 0x007FFE80
+	GameCameraChase(const char* name, Racer* racer, int index);  // 0x007FFE80
 
 	GameCameraChaseDef m_chaseDef; // +0x6E0
 	Racer* m_pRacer; // +0x7D8

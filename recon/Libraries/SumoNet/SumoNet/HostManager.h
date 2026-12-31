@@ -53,14 +53,14 @@ public:
 		m_pHostPeer = 0;
 	}
 
-	void Init(SumoNet::NetPacketManager*, bool, void*);  // 0x00475320
-	void OnHostChanged(bool, void*);  // no body here; see NetMatch::OnHostChanged
-	void StateChanged(unsigned int, unsigned int, const SumoNet::NetOutPacket*);  // 0x00475380
-	static void ChannelCallback(int, SumoNet::NetInPacket&, void*, void*);  // 0x00475460
-	void OnStateChange(SumoNet::NetInPacket&);  // 0x004754A0
-	void SyncStates(void*);  // 0x004755A0
-	void OnSyncStates(SumoNet::NetInPacket&);  // 0x004756B0
-	void FlushStateBuffer(unsigned int);  // 0x00475760
+	void Init(SumoNet::NetPacketManager* packetManager, bool joining, void* hostPeer);  // 0x00475320
+	void OnHostChanged(bool isHost, void* hostPeer);  // no body here; see NetMatch::OnHostChanged
+	void StateChanged(unsigned int slot, unsigned int property, const SumoNet::NetOutPacket* extra);  // 0x00475380
+	static void ChannelCallback(int, SumoNet::NetInPacket& packet, void* peer, void* data);  // 0x00475460
+	void OnStateChange(SumoNet::NetInPacket& packet);  // 0x004754A0
+	void SyncStates(void* peer);  // 0x004755A0
+	void OnSyncStates(SumoNet::NetInPacket& packet);  // 0x004756B0
+	void FlushStateBuffer(unsigned int slot);  // 0x00475760
 
 	unsigned char m_channel; // +0x4
 	SumoNet::HostState* m_pStates[16]; // +0x8

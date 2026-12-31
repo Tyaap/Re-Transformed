@@ -41,14 +41,14 @@ public:
 	unsigned int GetSizeOfData();  // 0x007FB300 folded into NetMessage_DestroyWeapon::GetDestroyer on PC
 	void SetUserDataPtr(void* data);  // 0x00609E60 folded into AllStar::RacerAllStarPower::SetServiceObject on PC
 	void* GetUserDataPtr();  // 0x00609E70 folded into StatTimer::GetHash on PC
-	SlAsyncFileJob(SlFileHandle*, int);  // 0x00609DF0
+	SlAsyncFileJob(SlFileHandle* fileHandle, int op);  // 0x00609DF0
 	void SetJobCancelled();  // 0x00609E20
-	void SetSizeOfData(unsigned int);  // 0x00609E40
+	void SetSizeOfData(unsigned int size);  // 0x00609E40
 	unsigned int GetJobChunkSize();  // 0x00609E90
 	void CleanUp();  // 0x00609EB0
-	void SetMaxProcessSize(unsigned int);  // 0x00707460
+	void SetMaxProcessSize(unsigned int size);  // 0x00707460
 	int GetOp();  // 0x007D2EA0
-	void SetFlags(unsigned int);  // 0x007EDA40
+	void SetFlags(unsigned int flags);  // 0x007EDA40
 
 	unsigned int m_flags; // +0x0
 	unsigned int m_cancelled; // +0x4

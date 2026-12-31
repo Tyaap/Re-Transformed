@@ -397,7 +397,8 @@ int RacerMarkers_IsInsideSafeArea(float x, float y)
 // Where a world position falls in the view: x and y in -1..1 and the rotation of the arrow pointing
 // at it. A position behind the camera is projected through a view turned upright around the viewer,
 // so that its marker still points the right way. Returns whether it is in front of the camera.
-static int ConvertWorldPosToScreen(SeInstanceCameraNode* camera, const SlSimdMath::SlVector4& viewerPos, const SlSimdMath::SlVector4& worldPos, HUD::ScreenMarkerBase& marker, unsigned int clampToView, const SlSimdMath::SlVector4& up, unsigned int keepAbove)
+static int ConvertWorldPosToScreen(SeInstanceCameraNode* camera, const SlSimdMath::SlVector4& viewerPos, const SlSimdMath::SlVector4& worldPos,
+	HUD::ScreenMarkerBase& marker, unsigned int clampToView, const SlSimdMath::SlVector4& up, unsigned int keepAbove)
 {
 	SeTickRate::g_statHudExact += SeTickRate::g_inFrameUpdate;  // not in the original
 	using namespace SlSimdMath;
@@ -632,7 +633,8 @@ int RacerMarkers::RacerMarkerService::CalculateScreenPositions(float, HUD::Scree
 }
 
 // One racer's (or ghost's) name tag: its place on screen, its size by distance, what it shows.
-void RacerMarkers::RacerMarkerService::UpdateNameTag(int index, float dt, const SlSimdMath::SlMatrix4* matrix, Racer* target, NavRacingLineTracker*, const SePtr<SeInstanceCameraNode>& camera, unsigned int flag, float& minDepth, float& maxDepth, unsigned int lockOns)
+void RacerMarkers::RacerMarkerService::UpdateNameTag(int index, float dt, const SlSimdMath::SlMatrix4* matrix, Racer* target, NavRacingLineTracker*,
+	const SePtr<SeInstanceCameraNode>& camera, unsigned int flag, float& minDepth, float& maxDepth, unsigned int lockOns)
 {
 	using namespace SlSimdMath;
 	HUD::NameTagParams& tag = m_nameTags[index];
@@ -693,7 +695,7 @@ void RacerMarkers::RacerMarkerService::UpdateNameTag(int index, float dt, const 
 		tag.m_lives = 0;
 		tag.m_maxLives = 0;
 	}
-	tag.m_spin = target != 0 ? target->m_hitTimer1 : 3.4028235e37f;
+	tag.m_spin = target != 0 ? target->m_hitTimer1 : SL_F32_MAX;
 	tag.m_fadeIn = target != 0 ? target->m_statusController.m_activeStatusMask & status_Immune : 0;
 	tag.m_targetFade = scale > m_pSetup->m_fNameDisplayScale ? 1.0f : 0.0f;
 	// x is tested twice and y never.

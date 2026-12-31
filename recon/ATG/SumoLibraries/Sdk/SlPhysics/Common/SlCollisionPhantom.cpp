@@ -144,7 +144,8 @@ void SlCollisionPhantom::AddOverlap(const SlCollisionResultInfo& info)
 
 // the contact worked out into the result between the two objects; the listeners told; the point
 // added to the result for the second object (the result emptied again afterwards)
-void SlCollisionPhantom::AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB)
+void SlCollisionPhantom::AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA,
+	const SlSimdMath::SlVector4& pointB)
 {
 	SlCollisionObject* const objectA = info.m_pObjectA;
 	SlCollisionObject* const objectB = info.m_pObjectB;
@@ -210,7 +211,8 @@ void SlCollisionPhantom::AddCollisionPair(unsigned short idA, unsigned short idB
 // taken into world space by the object with the mesh or plane shape (pointing away from that object
 // when it is the first), and the triangle goes along in world space. The third material word stays
 // as it was without a triangle.
-void SlCollisionResultInterface::GenerateContactInfo(SlCollisionPointContact& contact, SlCollisionResult& result, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB)
+void SlCollisionResultInterface::GenerateContactInfo(SlCollisionPointContact& contact, SlCollisionResult& result, const SlSimdMath::SlVector4& normal,
+	const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB)
 {
 	using SlSimdMath::SlVec;
 	contact.m_pointA = pointA;

@@ -4,7 +4,7 @@ class SlMemoryManagerBase
 {
 public:
 	static unsigned int m_sAllocTime;  // 0x00E98EC8
-	unsigned int FloorLog2(unsigned int) const;  // 0x0041E1F0
+	unsigned int FloorLog2(unsigned int value) const;  // 0x0041E1F0
 
 	const char* m_pszHeapName; // +0x0
 	const char* m_pszName; // +0x4

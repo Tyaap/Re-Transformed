@@ -26,7 +26,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x005670F0
 	virtual int GetManagerListVisible(); // 0x00567110
 	virtual unsigned int GetMetaFileSerialise() const; // 0x00567120
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00567130
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00567130
 	// the parent pointer is replaced (any parent still to be resolved by name is dropped first); in
 	// edit mode the initial-state copy follows it
 	virtual void SetParent(const SePtr<SeGraphNode>& parent) // 0x00401A60
@@ -38,15 +38,15 @@ public:
 			m_pInitialParent = m_pParent;
 		}
 	}
-	virtual void AddChildHead(const SePtr<SeGraphNode>&); // 0x00567300
-	virtual void AddChildTail(const SePtr<SeGraphNode>&); // 0x005677B0
-	virtual void InsertAfter(const SePtr<SeGraphNode>&); // 0x005674D0
-	virtual long RemoveFromGraph(unsigned int); // 0x00567A50
+	virtual void AddChildHead(const SePtr<SeGraphNode>& child); // 0x00567300
+	virtual void AddChildTail(const SePtr<SeGraphNode>& child); // 0x005677B0
+	virtual void InsertAfter(const SePtr<SeGraphNode>& child); // 0x005674D0
+	virtual long RemoveFromGraph(unsigned int recursive); // 0x00567A50
 	virtual void OnRemovedFromGraphInternal() { OnRemovedFromGraph(); } // 0x00401A90
 	virtual void OnAddedToGraphInternal() { OnAddedToGraph(); } // 0x00401AA0
 	virtual void OnRemovedFromGraph(); // 0x0082AA10
 	virtual void OnAddedToGraph(); // 0x0082AA10
-	virtual void TraverseUpdateWorldTransforms(bool); // 0x00566D20
+	virtual void TraverseUpdateWorldTransforms(bool siblings); // 0x00566D20
 	virtual void OnActivateUpdate() {} // 0x0075B850
 	virtual void OnDeactivateUpdate() {} // 0x0075B850
 	virtual void OnActivateRender(); // 0x00566EC0
@@ -54,7 +54,7 @@ public:
 	virtual SlSceneRef<SlSceneObject> GetSlSceneObject(); // 0x00566E00
 
 	int OnReset();
-	void TraverseDepthFirst(SeGraphNode*, void (SeGraphNode::*)());  // 0x00566D90
+	void TraverseDepthFirst(SeGraphNode* node, void (SeGraphNode::*visit)());  // 0x00566D90
 	int Traverse(SeGraphNodeRenderMaskVisitor& visitor, bool siblings);  // 0x00567020
 	bool VisitDecendantsThatDeriveFrom(const SE_RTTI& type, SeGraphNodeFindVisitor& visitor, SeGraphNode* node);  // 0x00542790
 	static SlSceneLock m_ClassMutex;
@@ -71,21 +71,21 @@ public:
 	const SePtr<SeGraphNode>& GetParent() const { return m_nodeBits.m_parentUnresolved ? ms_EmptyParent : m_pParent; }
 	static SE_RTTI m_SE_RTTI;  // 0x00EAC3D8
 
-	SeGraphNode* FindFirstDecendantByPartialNameInternal(const char*);  // 0x00451850
-	SePtr<SeGraphNode> FindFirstDecendantByPartialName(const char*);  // 0x004518A0
-	SeGraphNode* FindAncestorThatDerivesFrom(const SE_RTTI&);  // 0x00451DF0
-	SeGraphNode* FindFirstDecendantInternalByTag(const char*);  // 0x00451FA0
+	SeGraphNode* FindFirstDecendantByPartialNameInternal(const char* text);  // 0x00451850
+	SePtr<SeGraphNode> FindFirstDecendantByPartialName(const char* text);  // 0x004518A0
+	SeGraphNode* FindAncestorThatDerivesFrom(const SE_RTTI& rtti);  // 0x00451DF0
+	SeGraphNode* FindFirstDecendantInternalByTag(const char* tag);  // 0x00451FA0
 	SePtr<SeGraphNode> GetFirstChild();  // 0x00451FF0
-	SePtr<SeGraphNode> FindFirstDecendantByTag(const char*);  // 0x00452010
-	SeGraphNode* FindFirstDecendantInternalThatDeriveFrom(const SE_RTTI&);  // 0x004524F0
-	SePtr<SeGraphNode> FindFirstDecendantThatDeriveFrom(const SE_RTTI&);  // 0x00452540
+	SePtr<SeGraphNode> FindFirstDecendantByTag(const char* tag);  // 0x00452010
+	SeGraphNode* FindFirstDecendantInternalThatDeriveFrom(const SE_RTTI& type);  // 0x004524F0
+	SePtr<SeGraphNode> FindFirstDecendantThatDeriveFrom(const SE_RTTI& type);  // 0x00452540
 	SePtr<SeGraphNode> GetPrevSibling() const;  // 0x0054FC00
 	void ResetUnResolvedParent();  // 0x005668C0
-	void ResolveParent(SePtr<SeGraphNode>);  // 0x00566940
+	void ResolveParent(SePtr<SeGraphNode> parent);  // 0x00566940
 	SeGraphNode();  // 0x005670B0
-	void ModifyRenderMask(unsigned int, unsigned int, unsigned int);  // 0x00567220
+	void ModifyRenderMask(unsigned int set, unsigned int clear, unsigned int recursive);  // 0x00567220
 	SePtr<SeGraphNode> GetLastChild();  // 0x00567280
-	SeGraphNode* FindFirstDecendantInternalByType(unsigned int);  // 0x00758D70
+	SeGraphNode* FindFirstDecendantInternalByType(unsigned int typeId);  // 0x00758D70
 
 	SePtr<SeGraphNode> m_pParent; // +0x40
 	SePtr<SeGraphNode> m_pFirstChild; // +0x48

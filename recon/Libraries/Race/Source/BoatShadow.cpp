@@ -496,7 +496,8 @@ void BoatShadowRenderable::Create(SlRenderContext& context, const SlResPtr<SlMod
 	{
 		return;
 	}
-	state->m_masks[0] |= SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable;
+	state->m_masks[0] |= SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable |
+		SlRenderStateMask0_DepthWriteEnable;
 	state->m_bits.m_blendEnable = SlRenderStateBlendEnable_Target0;
 	state->m_bits2.m_blendEnable = 0;
 	state->m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;

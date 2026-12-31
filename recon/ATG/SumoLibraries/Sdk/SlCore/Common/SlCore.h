@@ -8,7 +8,7 @@ class SlFallBackHeader
 {
 public:
 	unsigned int GetExpectedSignature();  // 0x00602E00
-	static SlFallBackHeader* Create(void*, unsigned int, unsigned int, unsigned int);  // 0x00602E90
+	static SlFallBackHeader* Create(void* block, unsigned int, unsigned int alignment, unsigned int flags);  // 0x00602E90
 
 	unsigned int m_alignAndFlags; // +0x0
 	unsigned int m_dataOffset; // +0x4

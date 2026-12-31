@@ -231,7 +231,8 @@ void AnimationState::Create(Animator* animator, SeInstanceTransformNode* node, A
 				if (animationJoints != skeletonJoints)
 				{
 					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\AnimationState.cpp", 239);
-					SlDebugPrintf(SlDebugLevel_Warning, "The animaiton has a different number of joints to the skeleton suggesting that the skeleton file used to export is wrong, check skeleton attribute in maya/dae file!!");
+					SlDebugPrintf(SlDebugLevel_Warning,
+						"The animaiton has a different number of joints to the skeleton suggesting that the skeleton file used to export is wrong, check skeleton attribute in maya/dae file!!");
 					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\AnimationState.cpp", 240);
 					const char* const skeletonName = animatorDefinition->GetName();
 					const char* const animationName = definition->GetName();

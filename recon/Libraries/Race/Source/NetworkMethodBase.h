@@ -19,7 +19,7 @@ public:
 	virtual int IsValidData() = 0;
 	virtual void ResetMethod() {} // 0x0075B850
 
-	NetworkMethodBase(Racer*, RacerNetworkService*);  // 0x008D9580
+	NetworkMethodBase(Racer* racer, RacerNetworkService* service);  // 0x008D9580
 
 	Racer* m_pRacer; // +0x4
 	RacerNetworkService* m_pService; // +0x8

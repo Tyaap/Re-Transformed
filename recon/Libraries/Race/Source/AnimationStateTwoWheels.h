@@ -21,8 +21,8 @@ public:
 	virtual void OnLosePriority() override; // 0x008A05C0
 	virtual bool UpdateAnimWeights(float) override; // 0x008A0600
 
-	AnimationStateTwoWheels(GenHashTable_AnimationHashes, char*);  // 0x008A03B0
-	unsigned int AdjustForDirection(unsigned int);  // 0x008A03F0
+	AnimationStateTwoWheels(GenHashTable_AnimationHashes stateHash, char* name);  // 0x008A03B0
+	unsigned int AdjustForDirection(unsigned int index);  // 0x008A03F0
 
 	unsigned int m_repeatCount; // +0x54
 	int m_firstSet; // +0x58

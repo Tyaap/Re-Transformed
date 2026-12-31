@@ -12,7 +12,7 @@ class SlIndexStream : public SlResourceHeader
 public:
 	SlIndexStream();  // 0x00445D70
 	~SlIndexStream();  // 0x00445E00
-	void Create(SlRenderContext&, void*);  // 0x00445E30
+	void Create(SlRenderContext& context, void* params);  // 0x00445E30
 
 	unsigned int m_indexCount; // +0xC
 	unsigned int m_indexSize; // +0x10

@@ -90,6 +90,8 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlMaths\Common\SlSoftwareHalf.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlMaths\Common\eLut.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlMaths\Common\toFloat.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlMaths\Common\SlAABB_MinMax.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlMaths\Common\SlAABBCE.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlMaths\Common\SlCullSphere.h" />

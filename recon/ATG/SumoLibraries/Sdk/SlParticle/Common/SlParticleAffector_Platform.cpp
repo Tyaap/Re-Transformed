@@ -4,7 +4,6 @@
 #include "SlParticleContainer.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
-#include "SlParticleAffector.h"
 #include "SlParticle.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include <math.h>
@@ -24,7 +23,7 @@ namespace
 // drifting velocity and position, minus its position scaled by the definition's
 // frequency; the trilinear sample times the strength, the definition's amount
 // and the frame time is added to the velocity.
-extern const float g_SlParticle_NoiseTable1[256] =
+const float SlNoise::m_ValuesAltA[256] =
 {
 	0.623529f, -0.231373f, -0.945098f, -0.858824f, -0.113725f, -0.011765f, 0.145098f, 0.294118f,
 	-0.756863f, -0.403922f, 0.168627f, 0.364706f, -0.027451f, -0.584314f, 0.121569f, -0.780392f,
@@ -60,7 +59,7 @@ extern const float g_SlParticle_NoiseTable1[256] =
 	0.788235f, 0.905882f, 0.803922f, -0.984314f, -0.003922f, -0.560784f, -0.34902f, 0.003922f,
 }; // 0x009F4A08
 
-extern const float g_SlParticle_NoiseTable2[256] =
+const float SlNoise::m_ValuesAltB[256] =
 {
 	-0.137255f, 0.341176f, 0.623529f, 0.866667f, -0.301961f, 0.215686f, -0.686275f, -0.819608f,
 	0.537255f, -0.756863f, 0.843137f, 0.835294f, 0.254902f, -0.929412f, -0.733333f, -0.019608f,
@@ -96,7 +95,7 @@ extern const float g_SlParticle_NoiseTable2[256] =
 	0.47451f, -0.87451f, -0.764706f, 0.372549f, -0.615686f, 0.490196f, -0.858824f, -0.6f,
 }; // 0x009F4E08
 
-extern const float g_SlParticle_NoiseTable3[256] =
+const float SlNoise::m_ValuesAltC[256] =
 {
 	-0.843137f, -0.411765f, 0.490196f, -0.898039f, 0.576471f, 0.764706f, 0.843137f, -0.654902f,
 	-0.066667f, 0.87451f, -0.929412f, 0.568627f, -0.552941f, -0.639216f, 0.066667f, -0.670588f,
@@ -132,7 +131,7 @@ extern const float g_SlParticle_NoiseTable3[256] =
 	0.74902f, -0.027451f, -0.396078f, -0.498039f, 0.584314f, 0.129412f, -0.827451f, 0.560784f,
 }; // 0x009F5208
 
-extern const unsigned char g_SlParticle_NoiseHashY[256] =
+const unsigned char SlNoise::m_ScrambleTable[256] =
 {
 	156, 79, 88, 74, 181, 194, 254, 73, 24, 255, 89, 0, 34, 59, 244, 162,
 	46, 54, 6, 119, 182, 106, 122, 36, 208, 68, 209, 78, 53, 131, 145, 128,
@@ -152,7 +151,7 @@ extern const unsigned char g_SlParticle_NoiseHashY[256] =
 	246, 253, 147, 84, 186, 69, 81, 20, 9, 177, 220, 214, 107, 42, 72, 174,
 };  // 0x009F5608
 
-extern const unsigned char g_SlParticle_NoiseHashZ[256] =
+const unsigned char SlNoise::m_ScrambleTableAltA[256] =
 {
 	19, 125, 215, 234, 254, 111, 73, 255, 1, 209, 147, 52, 20, 80, 208, 157,
 	179, 40, 184, 98, 36, 155, 15, 7, 86, 102, 127, 72, 151, 100, 42, 163,
@@ -689,10 +688,10 @@ unsigned int SLP::AffectorUpdate_Turbulance_ThreadFunc_Platform(void* data)
 		const int y1 = static_cast<int>(floorY + 1.0f);
 		const int z0 = static_cast<int>(floorZ);
 		const int z1 = static_cast<int>(floorZ + 1.0f);
-		const int h00 = z0 + y0 + g_SlParticle_NoiseHashY[y0 & 0xFF] + g_SlParticle_NoiseHashZ[z0 & 0xFF];
-		const int h10 = z0 + y1 + g_SlParticle_NoiseHashY[y1 & 0xFF] + g_SlParticle_NoiseHashZ[z0 & 0xFF];
-		const int h11 = z1 + y1 + g_SlParticle_NoiseHashY[y1 & 0xFF] + g_SlParticle_NoiseHashZ[z1 & 0xFF];
-		const int h01 = z1 + y0 + g_SlParticle_NoiseHashY[y0 & 0xFF] + g_SlParticle_NoiseHashZ[z1 & 0xFF];
+		const int h00 = z0 + y0 + SlNoise::m_ScrambleTable[y0 & 0xFF] + SlNoise::m_ScrambleTableAltA[z0 & 0xFF];
+		const int h10 = z0 + y1 + SlNoise::m_ScrambleTable[y1 & 0xFF] + SlNoise::m_ScrambleTableAltA[z0 & 0xFF];
+		const int h11 = z1 + y1 + SlNoise::m_ScrambleTable[y1 & 0xFF] + SlNoise::m_ScrambleTableAltA[z1 & 0xFF];
+		const int h01 = z1 + y0 + SlNoise::m_ScrambleTable[y0 & 0xFF] + SlNoise::m_ScrambleTableAltA[z1 & 0xFF];
 		const unsigned int i000 = (x0 + h00) & 0xFF;
 		const unsigned int i100 = (x1 + h00) & 0xFF;
 		const unsigned int i010 = (x0 + h10) & 0xFF;
@@ -701,14 +700,14 @@ unsigned int SLP::AffectorUpdate_Turbulance_ThreadFunc_Platform(void* data)
 		const unsigned int i101 = (x1 + h01) & 0xFF;
 		const unsigned int i011 = (x0 + h11) & 0xFF;
 		const unsigned int i111 = (x1 + h11) & 0xFF;
-		const SlVec l000(g_SlParticle_NoiseTable[i000], g_SlParticle_NoiseTable1[i000], g_SlParticle_NoiseTable2[i000], g_SlParticle_NoiseTable3[i000]);
-		const SlVec l100(g_SlParticle_NoiseTable[i100], g_SlParticle_NoiseTable1[i100], g_SlParticle_NoiseTable2[i100], g_SlParticle_NoiseTable3[i100]);
-		const SlVec l010(g_SlParticle_NoiseTable[i010], g_SlParticle_NoiseTable1[i010], g_SlParticle_NoiseTable2[i010], g_SlParticle_NoiseTable3[i010]);
-		const SlVec l110(g_SlParticle_NoiseTable[i110], g_SlParticle_NoiseTable1[i110], g_SlParticle_NoiseTable2[i110], g_SlParticle_NoiseTable3[i110]);
-		const SlVec l001(g_SlParticle_NoiseTable[i001], g_SlParticle_NoiseTable1[i001], g_SlParticle_NoiseTable2[i001], g_SlParticle_NoiseTable3[i001]);
-		const SlVec l101(g_SlParticle_NoiseTable[i101], g_SlParticle_NoiseTable1[i101], g_SlParticle_NoiseTable2[i101], g_SlParticle_NoiseTable3[i101]);
-		const SlVec l011(g_SlParticle_NoiseTable[i011], g_SlParticle_NoiseTable1[i011], g_SlParticle_NoiseTable2[i011], g_SlParticle_NoiseTable3[i011]);
-		const SlVec l111(g_SlParticle_NoiseTable[i111], g_SlParticle_NoiseTable1[i111], g_SlParticle_NoiseTable2[i111], g_SlParticle_NoiseTable3[i111]);
+		const SlVec l000(SlNoise::m_Values[i000], SlNoise::m_ValuesAltA[i000], SlNoise::m_ValuesAltB[i000], SlNoise::m_ValuesAltC[i000]);
+		const SlVec l100(SlNoise::m_Values[i100], SlNoise::m_ValuesAltA[i100], SlNoise::m_ValuesAltB[i100], SlNoise::m_ValuesAltC[i100]);
+		const SlVec l010(SlNoise::m_Values[i010], SlNoise::m_ValuesAltA[i010], SlNoise::m_ValuesAltB[i010], SlNoise::m_ValuesAltC[i010]);
+		const SlVec l110(SlNoise::m_Values[i110], SlNoise::m_ValuesAltA[i110], SlNoise::m_ValuesAltB[i110], SlNoise::m_ValuesAltC[i110]);
+		const SlVec l001(SlNoise::m_Values[i001], SlNoise::m_ValuesAltA[i001], SlNoise::m_ValuesAltB[i001], SlNoise::m_ValuesAltC[i001]);
+		const SlVec l101(SlNoise::m_Values[i101], SlNoise::m_ValuesAltA[i101], SlNoise::m_ValuesAltB[i101], SlNoise::m_ValuesAltC[i101]);
+		const SlVec l011(SlNoise::m_Values[i011], SlNoise::m_ValuesAltA[i011], SlNoise::m_ValuesAltB[i011], SlNoise::m_ValuesAltC[i011]);
+		const SlVec l111(SlNoise::m_Values[i111], SlNoise::m_ValuesAltA[i111], SlNoise::m_ValuesAltB[i111], SlNoise::m_ValuesAltC[i111]);
 		const SlVec front = Lerp(Lerp(l000, l100, fx), Lerp(l010, l110, fx), fy);
 		const SlVec back = Lerp(Lerp(l001, l101, fx), Lerp(l011, l111, fx), fy);
 		(Lerp(front, back, fz) * scale + SlVec(*velocity)).Store(*velocity);

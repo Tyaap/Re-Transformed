@@ -9,23 +9,23 @@ namespace SlSimdMath { class SlVector4; }
 class WeaponTargetAquisition
 {
 public:
-	void Initialise(WeaponObject*, unsigned int);  // 0x007F4540
+	void Initialise(WeaponObject* weapon, unsigned int mode);  // 0x007F4540
 	int GetIsInBlockingDistance() const;  // 0x007F4630
-	int IsBlockedForLockOn(Racer*, unsigned int&);  // 0x007F46A0
-	float CalcDistanceToTarget(Racer*);  // 0x007F4710
-	int HasBeenEvaded(Racer*);  // 0x007F47D0
-	void AddIgnoreRacer(Racer*);  // 0x007F4800
-	int ShouldIgnoreRacer(Racer*);  // 0x007F4840
-	void ChangeLaunchGroupTargetting(Racer*, unsigned int);  // 0x007F4870
-	void SetIgnoreRacers(WeaponLaunchProperties*);  // 0x007F4940
+	int IsBlockedForLockOn(Racer* racer, unsigned int& reason);  // 0x007F46A0
+	float CalcDistanceToTarget(Racer* racer);  // 0x007F4710
+	int HasBeenEvaded(Racer* racer);  // 0x007F47D0
+	void AddIgnoreRacer(Racer* racer);  // 0x007F4800
+	int ShouldIgnoreRacer(Racer* racer);  // 0x007F4840
+	void ChangeLaunchGroupTargetting(Racer* racer, unsigned int remove);  // 0x007F4870
+	void SetIgnoreRacers(WeaponLaunchProperties* props);  // 0x007F4940
 	WeaponTargetAquisition();  // 0x007F49D0
-	void EvadeCurrentTarget(unsigned int, unsigned int);  // 0x007F49F0
+	void EvadeCurrentTarget(unsigned int a, unsigned int b);  // 0x007F49F0
 	Racer* GetHomingTargetCar();  // 0x007F4A90
-	void OnChangeTarget(Racer*);  // 0x007F4BE0
+	void OnChangeTarget(Racer* racer);  // 0x007F4BE0
 	void CheckAndNotifyTargetChange();  // 0x007F4C30
 	void SearchForTarget();  // 0x007F4CB0
 	void UpdateTargetValidity();  // 0x007F4CE0
-	void Update(float);  // 0x007F4D70
+	void Update(float deltaTime);  // 0x007F4D70
 
 	float m_searchTime; // +0x0
 	float m_maxLockDistance; // +0x4

@@ -33,7 +33,7 @@ public:
 	virtual void OnRemovedFromGraph() override; // 0x006A5CD0
 	virtual void OnAddedToGraph() override; // 0x006A5A80
 
-	void SetMapRect(float, float, float, float);  // 0x006676A0
+	void SetMapRect(float x, float y, float width, float height);  // 0x006676A0
 	void DoWeaponEffect(int index, Racer* racer, CurrentKeyFrameState* state);  // 0x006A42B0
 	virtual void OnTouch(unsigned int object, float x, float y, int touchEvent) override;
 	void SetViewMatrix(const SlSimdMath::SlMatrix4& matrix);  // 0x00667660
@@ -43,7 +43,7 @@ public:
 	void InitPlacingDisplay();  // 0x006A35C0
 	void UpdatePlacingOrder();  // 0x006A3730
 	void UpdatePlayerHiLight();  // 0x006A3AB0
-	int GetWeaponTextureHash(int);  // 0x006A3BB0
+	int GetWeaponTextureHash(int weapon);  // 0x006A3BB0
 	void UpdateWeaponMarkers();  // 0x006A3CA0
 	void AddTouchObjects();  // 0x006A4470
 	int CameraWindowIsOn();  // 0x006A44D0
@@ -58,7 +58,7 @@ public:
 	void CameraWindowOff();  // 0x006A4F80
 	void RearViewWindowOn();  // 0x006A4FC0
 	void RearViewWindowOff();  // 0x006A5000
-	void UpdateHUD(bool);  // 0x006A5040
+	void UpdateHUD(bool showPlacings);  // 0x006A5040
 	void TimeToDie();  // 0x006A5BA0
 
 	SePtr<WeaponCamera> m_weaponCamera; // +0x84

@@ -19,7 +19,7 @@ public:
 	virtual void OnLosePriority() override; // 0x0089F520
 	virtual bool UpdateAnimWeights(float) override; // 0x0089F560
 
-	AnimationStateSquash(GenHashTable_AnimationHashes, char*);  // 0x0089F440
+	AnimationStateSquash(GenHashTable_AnimationHashes stateHash, char* name);  // 0x0089F440
 
 	int m_phase; // +0x54
 	float m_holdTimeLeft; // +0x58

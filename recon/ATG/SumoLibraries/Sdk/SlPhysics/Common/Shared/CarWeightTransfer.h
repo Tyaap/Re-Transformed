@@ -12,10 +12,10 @@ public:
 	void Reset();
 	void UpdateRestForces();  // 0x004D7880
 	void UpdateSuspensionForces();  // 0x004D7970
-	void UpdateCalculatedWeight(float);  // 0x004D7B60
-	float CalcWeight(unsigned int, float, float, float, float, float);  // 0x004D7F60
+	void UpdateCalculatedWeight(float inverseTimeStep);  // 0x004D7B60
+	float CalcWeight(unsigned int wheel, float longAccel, float latAccel, float height, float offset, float mass);  // 0x004D7F60
 	void UpdateSetup();  // 0x004D7490
-	void CalcForces(float);  // 0x004D76D0
+	void CalcForces(float inverseTimeStep);  // 0x004D76D0
 
 	CarPhysics* m_pCar; // +0x10
 	SlSimdMath::SlVector4 m_previousVelocityChange; // +0x20

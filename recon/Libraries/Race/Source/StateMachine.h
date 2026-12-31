@@ -18,17 +18,17 @@ public:
 	virtual void OnUpdate(); // 0x007054D0
 	virtual void OnSynchronisedUpdate(); // 0x00704BE0
 	virtual void OnRender(); // 0x00704C00
-	virtual void OnMsg(Message*); // 0x00705500
+	virtual void OnMsg(Message* message); // 0x00705500
 
 	StateMachine();  // 0x00704B80
-	void SetDebugName(const char*);  // 0x00704BC0
-	StateBase* FindState(StateID) const;  // 0x00704C20
-	void FlushXLevels(unsigned int);  // 0x00704C50
-	void FlushToDepth(unsigned int);  // 0x00704CC0
-	void FlushToState(StateID);  // 0x00704D30
+	void SetDebugName(const char* name);  // 0x00704BC0
+	StateBase* FindState(StateID id) const;  // 0x00704C20
+	void FlushXLevels(unsigned int levels);  // 0x00704C50
+	void FlushToDepth(unsigned int depth);  // 0x00704CC0
+	void FlushToState(StateID id);  // 0x00704D30
 	void Flush();  // 0x00705270
 	void ProcessStateChanges();  // 0x00705310
-	StateBase* ReqGoto(StateID);  // 0x00706620
+	StateBase* ReqGoto(StateID id);  // 0x00706620
 
 	char m_name[32]; // +0x4
 	void* m_pOwnerObject; // +0x24
@@ -71,8 +71,8 @@ public:
 	}
 	void WaitForFinishersOnUpdate();  // 0x0082BA00
 	void StopGameMusic();  // 0x0082BAC0
-	static void Hide(unsigned int);  // 0x0082BBE0
-	static void Show(unsigned int);  // 0x0082BBF0
+	static void Hide(unsigned int viewport);  // 0x0082BBE0
+	static void Show(unsigned int viewport);  // 0x0082BBF0
 
 	int m_step; // +0x24
 	float m_unknown28; // +0x28

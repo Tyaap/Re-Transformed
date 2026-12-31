@@ -1296,8 +1296,8 @@ void Race_GameTypeConga::MoveGoal(int active)
 		{
 			{
 				const SePtr<SeNodeBase> node = goal->GetNode();
-				SeNodeBase* const n = node.Get();
-				n->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
+				SeNodeBase* const goalNode = node.Get();
+				goalNode->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 			}
 			if (goal->GetNode().Get() != 0)
 			{
@@ -1313,8 +1313,8 @@ void Race_GameTypeConga::MoveGoal(int active)
 		{
 			{
 				const SePtr<SeNodeBase> node = goal->GetNode();
-				SeNodeBase* const n = node.Get();
-				n->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
+				SeNodeBase* const goalNode = node.Get();
+				goalNode->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 			}
 			goal->m_targetZone.Stop();
 		}
@@ -1512,7 +1512,8 @@ void Race_GameTypeConga::CreateGoal(int index)
 	goal->m_despawnEffect.OnInstance(0, "SeDefinitionParticleSystem_CONGA_UFO_DESPAWN_01", 0, 1);
 	goal->m_despawnEffect.Reparent(trackRoot);
 	goal->m_despawnEffect.Stop();
-	const SePtr<SeInstanceEntityNode > instance = InstanceModel(SlStringIdHash<84>::Calc("assets/default/gamemodes/scenes/morolianship_entity.mb:se_entity_morolianship.model", kFnvOffsetBasis));
+	const SePtr<SeInstanceEntityNode > instance =
+		InstanceModel(SlStringIdHash<84>::Calc("assets/default/gamemodes/scenes/morolianship_entity.mb:se_entity_morolianship.model", kFnvOffsetBasis));
 	if (instance.Get() == 0)
 	{
 		return;
@@ -1541,7 +1542,8 @@ void Race_GameTypeConga::CreateBot(int index)
 	{
 		bot->Destroy();
 	}
-	const SePtr<SeInstanceEntityNode > instance = InstanceModel(SlStringIdHash<81>::Calc("assets/default/gamemodes/scenes/morolian_entity.mb:se_entity_root_morolian.model", kFnvOffsetBasis));
+	const SePtr<SeInstanceEntityNode > instance =
+		InstanceModel(SlStringIdHash<81>::Calc("assets/default/gamemodes/scenes/morolian_entity.mb:se_entity_root_morolian.model", kFnvOffsetBasis));
 	if (instance.Get() != 0)
 	{
 		// the spawn point dropped onto the world below it

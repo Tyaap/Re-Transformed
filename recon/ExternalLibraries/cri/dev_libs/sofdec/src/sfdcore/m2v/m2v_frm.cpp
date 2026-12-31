@@ -403,7 +403,8 @@ extern "C"
 			}
 			if (known)
 			{
-				const M2vVlc& entry = table[(bits.used > 32 - indexBits ? bits.current >> (32 - indexBits) | bits.next >> (64 - indexBits - bits.used) : bits.current >> (32 - indexBits))];
+				const M2vVlc& entry = table[(bits.used > 32 - indexBits ? bits.current >> (32 - indexBits) | bits.next >> (64 - indexBits - bits.used)
+					: bits.current >> (32 - indexBits))];
 				if (entry.value == kInvalidMbType)
 				{
 					++m2v->m_errors;

@@ -22,9 +22,10 @@ class SlAnimEvaluateSumo
 public:
 	SlAnimEvaluateSumo();  // 0x0057BB40
 	~SlAnimEvaluateSumo();  // 0x0057BB60
-	void Init(SlAnimManagerInitParams*);  // 0x0057BBD0
+	void Init(SlAnimManagerInitParams* params);  // 0x0057BBD0
 	void Shutdown();  // 0x0057BC00
-	void Evaluate2(SlSkeletonPose*, unsigned int, SlAnimBlendBranch*, unsigned int, SlAnimBlendLeaf*, SlAnimCompletion*);  // 0x0057BC30
+	void Evaluate2(SlSkeletonPose* pose, unsigned int branchCount, SlAnimBlendBranch* branches, unsigned int leafCount, SlAnimBlendLeaf* leaves,
+		SlAnimCompletion* completion);  // 0x0057BC30
 
 	SlAnimEvaluateSumoPlatform m_platform; // +0x0
 	unsigned int m_bufferSize; // +0x4

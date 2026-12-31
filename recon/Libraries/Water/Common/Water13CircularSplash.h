@@ -9,10 +9,10 @@ namespace Water13CircularSplash
 class Splash : public Water13Splash
 {
 public:
-	virtual bool PreIntergrate(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x0046A5D0
+	virtual bool PreIntergrate(const SlSimdMath::SlVector4& step, const SlSimdMath::SlVector4& inverseStep);  // 0x0046A5D0
 	virtual float GetHeight(const SlSimdMath::SlVector4&) const;  // 0x0046A6E0
 	virtual void Apply(const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&) const;
-	virtual void Apply(const Water13Renderable_Platform::SimulationJobData&) const;
+	virtual void Apply(const Water13Renderable_Platform::SimulationJobData& job) const;
 	virtual unsigned int GetClassUid() const;  // 0x0046A480
 	virtual const void* GetRenderData() const;
 	Splash(const Water13CircularSplash::Definition& definition, const SlSimdMath::SlVector4& coordinate);  // 0x0046A4A0

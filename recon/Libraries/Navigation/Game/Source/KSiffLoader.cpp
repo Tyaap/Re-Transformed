@@ -37,7 +37,7 @@ namespace
 	static_assert(offsetof(KSiffChunk, m_data) == 0x10 && offsetof(KSiffChunk, m_relocations) == 0x14, "navigation file chunk");
 }
 
-std::map<unsigned int, KSiffChunkHandler*> g_KSiffLoader_ChunkHandlers;  // 0x00EEC450
+std::map<unsigned int, KSiffChunkHandler*> g_ksiff_loader;  // 0x00EEC450
 
 // Each chunk with a handler is relocated and linked.
 void __stdcall KSiffLoader_LinkFile(KSiffFileHandle file)
@@ -46,8 +46,8 @@ void __stdcall KSiffLoader_LinkFile(KSiffFileHandle file)
 	while (chunk != reinterpret_cast<KSiffChunk*>(static_cast<char*>(file.m_data) + file.m_size))
 	{
 		KSiffChunk* const relocations = chunk->Next();
-		const std::map<unsigned int, KSiffChunkHandler*>::iterator found = g_KSiffLoader_ChunkHandlers.find(chunk->m_id);
-		if (found != g_KSiffLoader_ChunkHandlers.end())
+		const std::map<unsigned int, KSiffChunkHandler*>::iterator found = g_ksiff_loader.find(chunk->m_id);
+		if (found != g_ksiff_loader.end())
 		{
 			found->second->Relocate(chunk->m_data, relocations->m_relocations);
 			found->second->Link(chunk->m_data, chunk->m_dataSize, file.m_pLinkData);
@@ -61,8 +61,8 @@ void __stdcall KSiffLoader_UnlinkFile(KSiffFileHandle file)
 {
 	for (KSiffChunk* chunk = static_cast<KSiffChunk*>(file.m_data); chunk != reinterpret_cast<KSiffChunk*>(static_cast<char*>(file.m_data) + file.m_size); chunk = chunk->Next())
 	{
-		const std::map<unsigned int, KSiffChunkHandler*>::iterator found = g_KSiffLoader_ChunkHandlers.find(chunk->m_id);
-		if (found != g_KSiffLoader_ChunkHandlers.end())
+		const std::map<unsigned int, KSiffChunkHandler*>::iterator found = g_ksiff_loader.find(chunk->m_id);
+		if (found != g_ksiff_loader.end())
 		{
 			found->second->Unlink(chunk->m_data, chunk->m_dataSize);
 		}

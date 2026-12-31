@@ -13,7 +13,7 @@ class BoatPhysicsWaterTest
 {
 public:
 	void Update(float);  // 0x004D27C0
-	void GetWaterProperties(const SlSimdMath::SlVector4*, const SlSimdMath::SlSimdFloat*, WaterSurfaceProperties**, unsigned int);  // 0x004D2890
+	void GetWaterProperties(const SlSimdMath::SlVector4* positions, const SlSimdMath::SlSimdFloat* radii, WaterSurfaceProperties** results, unsigned int count);  // 0x004D2890
 	explicit BoatPhysicsWaterTest(BoatPhysics* boat) : m_pBoat(boat), m_pSetup(0) {}
 
 	BoatPhysics* m_pBoat; // +0x0

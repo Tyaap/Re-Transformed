@@ -11,7 +11,7 @@ class BoatBuoyancySetup
 public:
 	BoatBuoyancySetup();  // 0x004B9780
 	~BoatBuoyancySetup();  // 0x004ACDC0
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BB970
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BB970
 
 	float m_mFAntiRoll; // +0x0
 	float m_mFAntiPitch; // +0x4

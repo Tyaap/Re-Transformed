@@ -18,15 +18,15 @@ class SlSceneSortList;
 class SlSceneTask : public SlSceneRtti, public SlSceneSphereTreeCallback
 {
 public:
-	virtual void VisibilityCallback(SlRenderContext&, const SlSimdMath::SlMatrix4&, SlCullSphere*, SlSceneEntity*, SlSceneViewState);
-	int Is(unsigned int);  // 0x004616F0
+	virtual void VisibilityCallback(SlRenderContext& context, const SlSimdMath::SlMatrix4&, SlCullSphere*, SlSceneEntity* entity, SlSceneViewState state);
+	int Is(unsigned int id);  // 0x004616F0
 	int Id() const;  // 0x006362F0
-	virtual void Process(SlRenderContext&, SlSceneManager*);  // 0x00636090
+	virtual void Process(SlRenderContext& context, SlSceneManager* manager);  // 0x00636090
 	virtual void Process2(SlRenderContext&, SlSceneManager*) {}
 	virtual void ThreadProcess(SlRenderContext&, SlSceneSortList*, unsigned int) {}
 	SlSceneRef<SlSceneCamera> GetSceneCamera() const;  // 0x00461630
-	void SetSceneCamera(const SlSceneRef<SlSceneCamera>&);  // 0x00461650
-	void SetColourTexture(unsigned int, const SlResPtr<SlTexture>&);  // 0x004DC360
+	void SetSceneCamera(const SlSceneRef<SlSceneCamera>& camera);  // 0x00461650
+	void SetColourTexture(unsigned int index, const SlResPtr<SlTexture>& texture);  // 0x004DC360
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 
 	~SlSceneTask();  // 0x006361F0

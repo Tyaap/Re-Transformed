@@ -66,10 +66,10 @@ void SmoToolRenderList::SetSortFlag(unsigned int id)
 {
 	if (id == 0)
 	{
-		memset(g_SceneManager.m_defaultLists.m_dirty, 1, sizeof(g_SceneManager.m_defaultLists.m_dirty));
+		memset(g_scene_manager.m_defaultLists.m_dirty, 1, sizeof(g_scene_manager.m_defaultLists.m_dirty));
 		return;
 	}
-	SmoToolRenderList* const lists = g_SceneManager.m_renderLists.Find(id);
+	SmoToolRenderList* const lists = g_scene_manager.m_renderLists.Find(id);
 	if (lists != 0)
 	{
 		memset(lists->m_dirty, 1, sizeof(lists->m_dirty));

@@ -8,7 +8,7 @@ class TrackPreviewCamera : public SlCameraBase
 {
 public:
 	virtual ~TrackPreviewCamera(); // 0x0088BD40
-	virtual void OnUpdate(float); // 0x0088BDD0
+	virtual void OnUpdate(float dt); // 0x0088BDD0
 
 	TrackPreviewCamera();  // 0x0088BC70
 

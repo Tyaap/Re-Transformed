@@ -2516,7 +2516,9 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 		}
 		else
 		{
-			const unsigned int draw = m_shoutRandom.genrand_u32() % static_cast<unsigned int>(stFrontEndExposedGlobals::GetInstance()->m_chance0Percentage + stFrontEndExposedGlobals::GetInstance()->m_chance1Percentage + stFrontEndExposedGlobals::GetInstance()->m_chance2Percentage + stFrontEndExposedGlobals::GetInstance()->m_chance3Percentage) + 1;
+			const unsigned int draw = m_shoutRandom.genrand_u32() % static_cast<unsigned int>(stFrontEndExposedGlobals::GetInstance()->m_chance0Percentage
+				+ stFrontEndExposedGlobals::GetInstance()->m_chance1Percentage + stFrontEndExposedGlobals::GetInstance()->m_chance2Percentage
+				+ stFrontEndExposedGlobals::GetInstance()->m_chance3Percentage) + 1;
 			if (draw <= static_cast<unsigned int>(stFrontEndExposedGlobals::GetInstance()->m_chance0Percentage))
 			{
 				awardTier = 0;
@@ -3005,7 +3007,8 @@ void cFrontEndManager::FruitMachineHandler()
 		case kFruitPad_Ready:
 		{
 			cASNProfile* const profile = g_ASNProfile;
-			if (m_mode != eFrontEndMode_WorldTour && GameDataLoader::IsLoadingFinished() != 0 && (m_fruitTimer >= 10.0f || g_ASNProfile == 0 || g_ASNProfile->m_experience < stFrontEndExposedGlobals::GetInstance()->m_tokenCost))
+			if (m_mode != eFrontEndMode_WorldTour && GameDataLoader::IsLoadingFinished() != 0 &&
+				(m_fruitTimer >= 10.0f || g_ASNProfile == 0 || g_ASNProfile->m_experience < stFrontEndExposedGlobals::GetInstance()->m_tokenCost))
 			{
 				m_fruitPadState[pad] = kFruitPad_Leave;
 				break;
@@ -3052,7 +3055,8 @@ void cFrontEndManager::FruitMachineHandler()
 					const unsigned int other = PartyManager::GetPadIndexByCount(i);
 					CSizedStringGen* const text = m_pFruitTexts[other * 2];
 					sprintf_s(text->m_pBuffer, 64, "%02d", g_ASNProfile->m_experience);
-					ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpCoinCountText + (m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], m_pFruitTexts[other * 2]);
+					ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpCoinCountText
+						+ (m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], m_pFruitTexts[other * 2]);
 					if (g_ASNProfile->m_experience < stFrontEndExposedGlobals::GetInstance()->m_tokenCost &&
 						static_cast<int>(m_fruitPadState[other]) <= kFruitPad_Ready && other != pad)
 					{
@@ -3066,7 +3070,8 @@ void cFrontEndManager::FruitMachineHandler()
 							Hash("COIN_COUNT_ANIM_START"), Hash("COIN_COUNT_ANIM_START"), PLAYBACK_LINEAR, true);
 						ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpButton +
 							(m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], true);
-						ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpCoinPlaceholderLarge + (m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], true);
+						ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpCoinPlaceholderLarge
+							+ (m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], true);
 					}
 				}
 				ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonText +
@@ -3497,7 +3502,8 @@ void cFrontEndManager::FruitMachineHandler()
 					m_fruitPadState[pad] = kFruitPad_Popup;
 				}
 			}
-			else if ((GameDataLoader::IsLoadingFinished() == 0 || !(m_fruitTimer >= 10.0f || g_ASNProfile == 0 || g_ASNProfile->m_experience < stFrontEndExposedGlobals::GetInstance()->m_tokenCost)) && m_fruitPadDone[pad] == 0)
+			else if ((GameDataLoader::IsLoadingFinished() == 0 || !(m_fruitTimer >= 10.0f || g_ASNProfile == 0 ||
+				g_ASNProfile->m_experience < stFrontEndExposedGlobals::GetInstance()->m_tokenCost)) && m_fruitPadDone[pad] == 0)
 			{
 				m_fruitPadState[pad] = kFruitPad_Intro;
 			}

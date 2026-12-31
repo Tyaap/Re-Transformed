@@ -22,12 +22,12 @@ public:
 	static unsigned int m_uiSelectedPos;  // 0x00C52B38
 
 	void UpdateArrows();  // 0x0086C3A0
-	void ParseStickerString(char*, char*, unsigned int);  // 0x0086C6B0
+	void ParseStickerString(char* text, char* out, unsigned int number);  // 0x0086C6B0
 	void OverrideHighlighterTexture();  // 0x0086C9B0
 	cLicenceStickerGrid();  // 0x0086CD50
 	void OverrideHighlight();  // 0x0086CF70
 	void OverrideStickers();  // 0x0086D010
-	void Highlighter(unsigned int);  // 0x0086D430
+	void Highlighter(unsigned int direction);  // 0x0086D430
 
 	unsigned char m_goBack; // +0x1C
 	cMouseMenuHelper m_mouseHelper; // +0x20

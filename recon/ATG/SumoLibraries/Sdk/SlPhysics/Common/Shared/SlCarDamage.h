@@ -28,7 +28,7 @@ public:
 			manager->RemoveBody(m_pBody);
 		}
 	}
-	CarDamage(CarPhysics&);  // 0x004D80D0
+	CarDamage(CarPhysics& car);  // 0x004D80D0
 
 	CarPhysics* m_pCar; // +0x4
 	float m_savedLinearDamping; // +0x8

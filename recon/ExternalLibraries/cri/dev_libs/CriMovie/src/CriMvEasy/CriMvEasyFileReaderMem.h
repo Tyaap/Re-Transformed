@@ -19,7 +19,7 @@ public:
 	virtual ~CriMvEasyFileReaderMem(); // 0x008FF200
 	virtual void Destroy(); // 0x008FF0C0
 
-	CriMvEasyFileReaderMem(_criheap_struct*);
+	CriMvEasyFileReaderMem(_criheap_struct* heap);
 	char* m_pData; // +0x4
 	long long m_fileSize; // +0x8
 	_criheap_struct* m_pHeap; // +0x10
@@ -29,6 +29,6 @@ public:
 	int m_closeStatus; // +0x2C
 	int m_readStatus; // +0x30
 
-	static void* Create(_criheap_struct*);  // 0x008FF230
-	int parsePath(char*, size_t*, long long*);  // 0x008FF280
+	static void* Create(_criheap_struct* heap);  // 0x008FF230
+	int parsePath(char* path, size_t* address, long long* size);  // 0x008FF280
 };

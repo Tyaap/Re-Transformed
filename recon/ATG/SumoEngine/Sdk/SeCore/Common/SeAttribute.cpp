@@ -5,6 +5,7 @@
 #include "SlCore/Common/SlStringT.h"
 #include "SeNodeBase_ExtraData.h"
 #include <string.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace
 {
@@ -12,10 +13,10 @@ namespace
 }
 
 // the suffix that marks a platform-specific attribute name (constructed at start-up)
-SlStringT<char> g_PlatformName("Platform");  // 0x00BC3ED4
-unsigned int g_SePlatformIndex;  // 0x00BC3ED0 the running platform (index into g_SePlatformSuffixes)
+SlStringT<char> gPlatformString("Platform");  // 0x00BC3ED4
+unsigned int g_SePlatformIndex;  // 0x00BC3ED0 the running platform (index into sPlatform)
 // the platform name suffixes, indexed by platform (0 is the default)
-extern const char* g_SePlatformSuffixes[7] = { "Default", "PcDx9", "Xb360", "Ps3", "WiiU", "Vita", "3DS" };  // 0x00AF0084
+extern const char* sPlatform[7] = { "Default", "PcDx9", "Xb360", "Ps3", "WiiU", "Vita", "3DS" };  // 0x00AF0084
 
 SeAttribute::SeAttribute()
 {
@@ -69,13 +70,13 @@ int SeDataType::GetDataTypeSize(unsigned int typeId)
 // does the name end in the platform's name?
 int SeAttribute_HasPlatformSuffix(const SlStringT<char>& name)
 {
-	const int start = name.m_uLength - g_PlatformName.m_uLength;
-	return start > 0 && _stricmp(name.AsChar() + start, g_PlatformName.AsChar()) == 0;
+	const int start = name.m_uLength - gPlatformString.m_uLength;
+	return start > 0 && _stricmp(name.AsChar() + start, gPlatformString.AsChar()) == 0;
 }
 
 void SeAttribute_ReplacePlatformSuffix(const SlStringT<char>& name, SlStringT<char>& result, const char* suffix)
 {
-	result.SetSubString(name.AsChar(), 0, name.m_uLength - g_PlatformName.m_uLength);
+	result.SetSubString(name.AsChar(), 0, name.m_uLength - gPlatformString.m_uLength);
 	SlStringT<char>::IntConcat(result, suffix, SlStringT<char>::IntGetLength(suffix));
 }
 
@@ -114,8 +115,8 @@ SeDataType::SeDataType(unsigned int type, unsigned int minimum, unsigned int max
 	case kDataType_Vector3:
 	case kDataType_Quaternion:
 	case kDataType_Vector4:
-		m_fMin = -3.4028235e37f;
-		m_fMax = 3.4028235e37f;
+		m_fMin = -SL_F32_MAX;
+		m_fMax = SL_F32_MAX;
 		m_fStep = 0.1f;
 		m_fScale = 1.0f;
 		return;
@@ -176,7 +177,7 @@ void SeAttribute::SetAttributePointer(SeNodeBase* node)
 			{
 				platform = 0;
 			}
-			SeAttribute_ReplacePlatformSuffix(m_name, platformName, g_SePlatformSuffixes[platform]);
+			SeAttribute_ReplacePlatformSuffix(m_name, platformName, sPlatform[platform]);
 			SeExtraData* const source = node->FindExtraData(platformName.GetHash());
 			SeExtraData* const target = node->FindExtraData(m_name.GetHash());
 			if (source != 0 && target != 0)
@@ -192,7 +193,8 @@ void SeAttribute::SetAttributePointer(SeNodeBase* node)
 	}
 }
 
-SeAttribute* SeAttribute::RawAddChild(const SlStringT<char>& name, SeDataType type, int offset, int arraySize, int bitIndex, int bitMask, const SeMessageBase* message, SlStringT<char>* extraDataName, void* value)
+SeAttribute* SeAttribute::RawAddChild(const SlStringT<char>& name, SeDataType type, int offset, int arraySize, int bitIndex, int bitMask,
+	const SeMessageBase* message, SlStringT<char>* extraDataName, void* value)
 {
 	SeAttribute* const child = new SeAttribute;
 	child->m_name = name;
@@ -217,7 +219,8 @@ SeAttribute* SeAttribute::RawAddChild(const SlStringT<char>& name, SeDataType ty
 	return child;
 }
 
-SeAttribute* SeAttribute::RawNoneExpandAddChild(const SlStringT<char>& name, SeDataType type, int offset, int arraySize, int bitIndex, int bitMask, const SeMessageBase* message, SlStringT<char>* extraDataName, void* value)
+SeAttribute* SeAttribute::RawNoneExpandAddChild(const SlStringT<char>& name, SeDataType type, int offset, int arraySize, int bitIndex, int bitMask,
+	const SeMessageBase* message, SlStringT<char>* extraDataName, void* value)
 {
 	SeAttribute* const child = RawAddChild(name, type, offset, arraySize, bitIndex, bitMask, message, extraDataName, value);
 	if ((type.m_uType & kAttributeTypeMask) != kAttributeType_Group)

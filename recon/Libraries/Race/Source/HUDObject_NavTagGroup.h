@@ -17,8 +17,8 @@ public:
 	virtual void Enable() override; // 0x0071BFB0
 	virtual void Disable() override; // 0x0071BFE0
 
-	HUDObject_NavTagGroup(unsigned int);  // 0x0071BC50
-	void SetParams(const HUD::NavTagParams*, unsigned int) const;  // 0x0071C020
+	HUDObject_NavTagGroup(unsigned int index);  // 0x0071BC50
+	void SetParams(const HUD::NavTagParams* params, unsigned int count) const;  // 0x0071C020
 
 	HUD::HUDObject_NavTag* m_tags[4]; // +0x2C
 };

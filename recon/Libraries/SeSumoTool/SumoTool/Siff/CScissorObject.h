@@ -11,7 +11,7 @@ public:
 	virtual int GetObjectSize() override; // 0x0049C3A0
 	virtual void UpdateRenderProperties() override; // 0x0049C3B0
 
-	CScissorObject(const Siff::Object::TableEntry*);  // 0x0049C2D0
+	CScissorObject(const Siff::Object::TableEntry* entry);  // 0x0049C2D0
 
 	float m_clipTop; // +0x138
 	float m_clipLeft; // +0x13C

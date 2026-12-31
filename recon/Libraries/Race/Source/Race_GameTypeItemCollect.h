@@ -24,13 +24,13 @@ public:
 
 	static TargetSmashDifficulty m_Setup[4];  // 0x00B8B2E8
 
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x007A2E80
+	static void SerialiseModeXmlData(SlXMLAttribute* xml, unsigned int flags);  // 0x007A2E80
 	void UpdateTargets();  // 0x007A30E0
-	void Eliminated(int);  // 0x007A3190
-	void SetGhostMode(unsigned int);  // 0x007A31E0
+	void Eliminated(int racerIndex);  // 0x007A3190
+	void SetGhostMode(unsigned int ghost);  // 0x007A31E0
 	void ReleaseSceneNodes();  // 0x007A33E0
-	void TargetSmash(int, int);  // 0x007A36A0
-	int SpawnItems(SePtr<SeGraphNode>);  // 0x007A3850
+	void TargetSmash(int racerIndex, int targetIndex);  // 0x007A36A0
+	int SpawnItems(SePtr<SeGraphNode> node);  // 0x007A3850
 	Race_GameTypeItemCollect();  // 0x007A3CB0
 
 	SePtr<TriggerPhantomDefinitionNode> m_phantom; // +0x120

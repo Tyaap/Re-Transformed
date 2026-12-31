@@ -78,7 +78,7 @@ public:
 	virtual void OnClose() override; // 0x00675BD0
 	virtual void OnSynchronisedUpdate() override; // 0x006757E0
 
-	virtual void OnEvent(const SlInputDevice&, SlInputEvent::SlEventType, const SlStringT<char>&);  // 0x00677080 (the input event handler slot 1, this at +0xD4)
+	virtual void OnEvent(const SlInputDevice& device, SlInputEvent::SlEventType event, const SlStringT<char>&);  // 0x00677080 (the input event handler slot 1, this at +0xD4)
 	virtual int SoftReset();  // 0x00676900 (the SoftResetInterface slot 1, this at +0xD0)
 	static int m_bPassingTitleScreen;  // 0x00BC73C4
 	static unsigned int m_sAnyAward;  // 0x00B63C28
@@ -92,38 +92,38 @@ public:
 
 	int IsGameDataLoading() const;  // 0x004F3BE0
 	unsigned int IsE3Demo();  // 0x006750F0
-	void SetE3Demo(unsigned int);  // 0x00675100
-	int CountAwardedStickers(::User*);  // 0x00675110
-	unsigned int GetStickerValue(::User*, unsigned int);  // 0x00675190
-	int IsStickerAwardedByIndex(::User*, unsigned int);  // 0x006751E0
-	Column* GetStickerSpreadsheetInfo(int);  // 0x00675230
-	unsigned int GetJustAwardedStickerValueByIndex(::User*, unsigned int);  // 0x00675250
-	int IsStickerNewByIndex(::User*, unsigned int);  // 0x006752E0
-	void SetStickerNotToBeNewAnyMoreByIndex(::User*, unsigned int);  // 0x00675340
-	void AwardAchievement(const char*, int);  // 0x006753A0
-	int GetStickerCriteria(const char*);  // 0x00675430
+	void SetE3Demo(unsigned int demo);  // 0x00675100
+	int CountAwardedStickers(::User* user);  // 0x00675110
+	unsigned int GetStickerValue(::User* user, unsigned int index);  // 0x00675190
+	int IsStickerAwardedByIndex(::User* user, unsigned int index);  // 0x006751E0
+	Column* GetStickerSpreadsheetInfo(int index);  // 0x00675230
+	unsigned int GetJustAwardedStickerValueByIndex(::User* user, unsigned int index);  // 0x00675250
+	int IsStickerNewByIndex(::User* user, unsigned int index);  // 0x006752E0
+	void SetStickerNotToBeNewAnyMoreByIndex(::User* user, unsigned int index);  // 0x00675340
+	void AwardAchievement(const char* name, int id);  // 0x006753A0
+	int GetStickerCriteria(const char* name);  // 0x00675430
 	void StickersReset();  // 0x00675470
 	void TutorialInit();  // 0x006754B0
-	char* GetTutorialString(unsigned char, unsigned char);  // 0x006754F0
+	char* GetTutorialString(unsigned char index, unsigned char);  // 0x006754F0
 	void StatsInit();  // 0x00675550
 	static void DLCUpdate();  // 0x006756C0
 	int IsPreLoadComplete();  // 0x00675710
 	void StartLoadResidentData();  // 0x00675730
 	int IsResidentDataLoaded();  // 0x00675740
 	void ReturnToFrontEnd();  // 0x00675750
-	void ChangeTagString(const char*);  // 0x00675810
+	void ChangeTagString(const char* text);  // 0x00675810
 	static int IsGameTournament();  // 0x00675870
-	void InitTournamentRound(unsigned int);  // 0x00675890
+	void InitTournamentRound(unsigned int round);  // 0x00675890
 	void InitNextTournamentRound();  // 0x006758C0
-	int WasJustAwarded(::User*, const char*);  // 0x00675C20
-	void ZeroSticker(::User*, const char*);  // 0x00675CA0
-	void ModifySticker(::User*, const char*, int, unsigned int);  // 0x00675D00
+	int WasJustAwarded(::User* user, const char* name);  // 0x00675C20
+	void ZeroSticker(::User* user, const char* name);  // 0x00675CA0
+	void ModifySticker(::User* user, const char* name, int amount, unsigned int setBits);  // 0x00675D00
 	void QuitGame();  // 0x00676020
 	GameManager();  // 0x00676640
 	void ConfigParse();  // 0x00676C10
-	void TournamentSetRound(unsigned int);  // 0x00676DD0
+	void TournamentSetRound(unsigned int round);  // 0x00676DD0
 	void TournamentProgressRound();  // 0x00677060
-	static int ValidateGame(SePtr<SeInstanceEntityNode>, SlStringT<char>*, unsigned int);  // 0x00677290
+	static int ValidateGame(SePtr<SeInstanceEntityNode> entity, SlStringT<char>* level, unsigned int entityRequired);  // 0x00677290
 	void TriggerNextRound();  // 0x00679160
 
 	int m_state; // +0xD8
@@ -209,6 +209,7 @@ namespace SlSimdMath { class SlVector4; }
 class TemporaryMathHelpers
 {
 public:
-	static void SetRotationXYZ(const SlSimdMath::SlVector4&, SlSimdMath::SlMatrix4&);  // 0x00674C80
-	static SlSimdMath::SlVector4 GetClosestPointOnLineSegment(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x00674E40
+	static void SetRotationXYZ(const SlSimdMath::SlVector4& angles, SlSimdMath::SlMatrix4& matrix);  // 0x00674C80
+	static SlSimdMath::SlVector4 GetClosestPointOnLineSegment(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& start,
+		const SlSimdMath::SlVector4& end);  // 0x00674E40
 };

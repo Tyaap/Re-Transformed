@@ -35,7 +35,7 @@ enum RCHomingMissileMovement
 class WeaponObject_RCHomingMissile
 {
 public:
-	void TurnToTarget_Rear(float, WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle&);  // 0x007E63B0
+	void TurnToTarget_Rear(float distance, WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle& setup);  // 0x007E63B0
 	const WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* GetVehicleSetupPtr();  // 0x007E6350
 	void UpdateTargets(float dt);
 	void UpdateSurfaceOrientation();
@@ -45,42 +45,42 @@ public:
 	void UpdateCollision();
 	void InitialiseNavTracker();
 	void SetupSurfaceVehicle();
-	void SetupVapourTrail(SeInstanceTransformNode*, const char*, const char*, SePtr<SeInstanceNodeVapourTrail>&);  // 0x007E81F0
-	int HitGround(SlSimdMath::SlVector4&, SlSimdMath::SlMatrix4&);  // 0x007E54E0
-	int HitWater(SlSimdMath::SlSimdFloat&, SlSimdMath::SlMatrix4&);  // 0x007E60E0
+	void SetupVapourTrail(SeInstanceTransformNode* parent, const char* material, const char* texture, SePtr<SeInstanceNodeVapourTrail>& trail);  // 0x007E81F0
+	int HitGround(SlSimdMath::SlVector4& point, SlSimdMath::SlMatrix4& m);  // 0x007E54E0
+	int HitWater(SlSimdMath::SlSimdFloat& height, SlSimdMath::SlMatrix4& m);  // 0x007E60E0
 	void GetTrackUp(SlSimdMath::SlVector4* up);
 	void ShowEntity(GameEffectAnimation* effect, unsigned int show);
-	void UpdateChaseMode(float);  // 0x007E53D0
-	float GetDistanceToTarget(Racer*);  // 0x007E5450
-	void UpdateRacingLineOffset(float);  // 0x007E5780
-	int GetTargetSplinePoint(SlSimdMath::SlVector4&);  // 0x007E5800
-	int GetTargetPointInZDirection(SlSimdMath::SlVector4&);  // 0x007E58A0
+	void UpdateChaseMode(float dt);  // 0x007E53D0
+	float GetDistanceToTarget(Racer* racer);  // 0x007E5450
+	void UpdateRacingLineOffset(float deltaTime);  // 0x007E5780
+	int GetTargetSplinePoint(SlSimdMath::SlVector4& point);  // 0x007E5800
+	int GetTargetPointInZDirection(SlSimdMath::SlVector4& point);  // 0x007E58A0
 	void UpdateMatchSpeed();  // 0x007E58E0
-	void Detonate_RCHomingMissile(Racer*);  // 0x007E5970
-	void SetWeaponObject(WeaponObject*);  // 0x007E59B0
+	void Detonate_RCHomingMissile(Racer* victim);  // 0x007E5970
+	void SetWeaponObject(WeaponObject* weapon);  // 0x007E59B0
 	int AllowCollisionWithSurface();  // 0x007E59C0
-	int AllowLockOn(Racer*);  // 0x007E59E0
-	int AllowCollisionWithRacer(Racer*);  // 0x007E5A30
+	int AllowLockOn(Racer* racer);  // 0x007E59E0
+	int AllowCollisionWithRacer(Racer* racer);  // 0x007E5A30
 	int IsChasing() const;  // 0x007E5A70
-	static WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* GetVehicleSetup(RCHomingVarients, WeaponSurfaceTypes);  // 0x007E5AA0
-	static int DetermineVarient(unsigned int);  // 0x007E5AD0
-	int CheckHitVehicle(Racer*);  // 0x007E5AF0
-	float CalcDistanceToTarget(Racer*);  // 0x007E5C10
+	static WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* GetVehicleSetup(RCHomingVarients variant, WeaponSurfaceTypes surface);  // 0x007E5AA0
+	static int DetermineVarient(unsigned int backwards);  // 0x007E5AD0
+	int CheckHitVehicle(Racer* racer);  // 0x007E5AF0
+	float CalcDistanceToTarget(Racer* racer);  // 0x007E5C10
 	static WeaponSetup_RCHomingMissile* GetDefaultSetup();  // 0x007E5C80
-	void InitialiseMovementVariables(Racer*);  // 0x007E5C90
+	void InitialiseMovementVariables(Racer* racer);  // 0x007E5C90
 	void InitialiseWeaponObject();  // 0x007E5E20
-	void InitialiseTargetting(WeaponLaunchProperties*);  // 0x007E5EA0
-	void UpdateTravelForward(float);  // 0x007E5FC0
+	void InitialiseTargetting(WeaponLaunchProperties* properties);  // 0x007E5EA0
+	void UpdateTravelForward(float dt);  // 0x007E5FC0
 	void UpdateMovementType(float);  // 0x007E6030
 	void UpdateNavTracker();  // 0x007E62D0
 	float CalculateSteeringPitch() const;  // 0x007E6420
 	void UpdateSteeringRollForAir(float dt);  // 0x007E64F0
-	void UpdateSteeringRollForWater(float);  // 0x007E6660
+	void UpdateSteeringRollForWater(float dt);  // 0x007E6660
 	float CalculateSteeringYaw() const;  // 0x007E68A0
-	void UpdateVelocity(float);  // 0x007E6970
-	void HandleTrackWallCollision(const SlCollisionPoint&, const SlCollisionObject&);  // 0x007E6B80
-	void ProcessTransform(TriggerPhantomCollisionListener*);  // 0x007E6E80
-	void OnRacerEvade(Racer*, unsigned int, unsigned int);  // 0x007E6F90
+	void UpdateVelocity(float dt);  // 0x007E6970
+	void HandleTrackWallCollision(const SlCollisionPoint& point, const SlCollisionObject& object);  // 0x007E6B80
+	void ProcessTransform(TriggerPhantomCollisionListener* listener);  // 0x007E6E80
+	void OnRacerEvade(Racer* racer, unsigned int destroyed, unsigned int award);  // 0x007E6F90
 	void UpdateRacerAvoid(float);  // 0x007E7080
 	void Reset();  // 0x007E72C0
 	void UpdateAirOrientation();  // 0x007E7520
@@ -91,21 +91,21 @@ public:
 	void UpdateSteering_Rear();  // 0x007E7A30
 	void UpdateSteering_Forward();  // 0x007E7AF0
 	void UpdateSteeringPitch(float dt);  // 0x007E7C00
-	void UpdateSteeringYaw(float);  // 0x007E7D90
+	void UpdateSteeringYaw(float dt);  // 0x007E7D90
 	void Destroy();  // 0x007E7F20
-	void HitTriggerPhantom(TriggerPhantomCollisionListener*);  // 0x007E8000
+	void HitTriggerPhantom(TriggerPhantomCollisionListener* listener);  // 0x007E8000
 	WeaponObject_RCHomingMissile();  // 0x007E8050
-	int CreateAnimEffect(GameEffectAnimation**, unsigned int);  // 0x007E80D0
+	int CreateAnimEffect(GameEffectAnimation** slot, unsigned int model);  // 0x007E80D0
 	void UpdateModelTransforms();  // 0x007E8410
-	void UpdateSteering(float);  // 0x007E8550
+	void UpdateSteering(float dt);  // 0x007E8550
 	SePtr<SeNodeBase> GetParentNode() const;  // 0x007E85E0
-	void InitialiseVFX(WeaponLaunchProperties*);  // 0x007E8670
+	void InitialiseVFX(WeaponLaunchProperties* properties);  // 0x007E8670
 	void ChangeVFXForSurfaceType();  // 0x007E8900
 	void ChangeModelForSurfaceType();  // 0x007E8CD0
-	void UpdateSurfaceType(float);  // 0x007E8F90
-	void InitialiseSurfaceVariables(Racer*);  // 0x007E9050
-	void Update_RCHomingMissile(float);  // 0x007E90D0
-	void Init_RCHomingMissile(WeaponLaunchProperties*);  // 0x007E9250
+	void UpdateSurfaceType(float dt);  // 0x007E8F90
+	void InitialiseSurfaceVariables(Racer* racer);  // 0x007E9050
+	void Update_RCHomingMissile(float dt);  // 0x007E90D0
+	void Init_RCHomingMissile(WeaponLaunchProperties* properties);  // 0x007E9250
 
 	WeaponObject* m_pWeaponObject; // +0x0
 	SlSimdMath::SlMatrix4 m_matrix; // +0x10

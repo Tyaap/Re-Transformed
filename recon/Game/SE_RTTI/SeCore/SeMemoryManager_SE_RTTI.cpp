@@ -4,5 +4,4 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 
-SE_RTTI SeMemoryManager::m_SE_RTTI("SeMemoryManager", &SeManagerBase::m_SE_RTTI, "SeMemoryManager", (&SeMemoryManager::ms_pSE_RTTI_SINGLETON), sizeof(SeMemoryManager), 208, 0, static_cast<SeManagerBase*>(0),
-	&SeCreateObject<SeMemoryManager>, &SePlacementNew<SeMemoryManager>, &RttiSlRegisterHandler<SeMemoryManager>, &RttiOnCreateObjectFromFile<SeMemoryManager>);  // 0x00EAA298
+SE_RTTI_DEFINE(SeMemoryManager, SeManagerBase, SeMemoryManager);  // 0x00EAA298

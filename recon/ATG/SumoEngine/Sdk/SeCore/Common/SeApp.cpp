@@ -2717,10 +2717,10 @@ int SeApp::ParseCommandLineArgs()
 		SlStringT<char> word;
 		bool quoted = false;
 		bool isSwitch = false;
-		const char* c = m_commandLine.AsChar();
+		const char* text = m_commandLine.AsChar();
 		do
 		{
-			const char ch = *c;
+			const char ch = *text;
 			bool separator = false;
 			if (ch != 0)
 			{
@@ -2752,7 +2752,7 @@ int SeApp::ParseCommandLineArgs()
 				{
 					word.AppendChar(ch);
 				}
-				++c;
+				++text;
 				if (!separator)
 				{
 					continue;
@@ -2777,7 +2777,7 @@ int SeApp::ParseCommandLineArgs()
 				quoted = false;
 				isSwitch = false;
 			}
-		} while (*c != 0);
+		} while (*text != 0);
 		if (word.m_pData != 0 && *word.m_pData != 0)
 		{
 			if (m_args.GetSize() == 0)
@@ -2899,7 +2899,8 @@ int SeApp::OpenManagers()
 					{
 						SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 935);
 						const char* const type = second->m_rttiBlocks[j]->m_pName;
-						SlDebugPrintf(SlDebugLevel_Fatal, "SeApp::OpenManagers: Object Id Clash Object Type:%s\n Id In Use by Manager:%s And Manager:%s\nId Is \nName: \"%s\" Id:%x",
+						SlDebugPrintf(SlDebugLevel_Fatal,
+							"SeApp::OpenManagers: Object Id Clash Object Type:%s\n Id In Use by Manager:%s And Manager:%s\nId Is \nName: \"%s\" Id:%x",
 							type, second->GetName(),
 							first->GetName(), type, id);
 					}

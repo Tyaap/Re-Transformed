@@ -210,7 +210,7 @@ void SumoToolResourceLoadEvent::LinkSumoToolFile()
 	char* const commonRelocations = common.m_pRelocations;
 	if (commonData != 0 && commonRelocations != 0)
 	{
-		g_SiffLoader_ChunkHandlers.LinkFile(commonData, common.m_size, commonRelocations, common.m_relocationSize, m_async != 0, loadSet, m_path.GetFilename());
+		g_siff_loader.LinkFile(commonData, common.m_size, commonRelocations, common.m_relocationSize, m_async != 0, loadSet, m_path.GetFilename());
 		if (common.m_pRelocations != 0)
 		{
 			char* const relocations = common.m_pRelocations;
@@ -238,7 +238,7 @@ void SumoToolResourceLoadEvent::LinkSumoToolFile()
 	char* const languageRelocations = language.m_pRelocations;
 	if (languageData != 0 && languageRelocations != 0)
 	{
-		g_SiffLoader_ChunkHandlers.LinkFile(languageData, language.m_size, languageRelocations, language.m_relocationSize, m_async != 0, loadSet, m_path.GetFilename());
+		g_siff_loader.LinkFile(languageData, language.m_size, languageRelocations, language.m_relocationSize, m_async != 0, loadSet, m_path.GetFilename());
 		if (language.m_pRelocations != 0)
 		{
 			char* const relocations = language.m_pRelocations;
@@ -448,7 +448,7 @@ void SumoToolResourceLoadEvent::UnlinkSumoToolFile()
 	{
 		if (loadSet->m_state.m_linked != 0)
 		{
-			g_SiffLoader_ChunkHandlers.UnlinkFile(loadSet->m_files[0].m_pData, loadSet->m_files[0].m_size, loadSet);
+			g_siff_loader.UnlinkFile(loadSet->m_files[0].m_pData, loadSet->m_files[0].m_size, loadSet);
 		}
 		delete[] loadSet->m_files[0].m_pData;
 		loadSet->m_files[0].m_pData = 0;
@@ -469,7 +469,7 @@ void SumoToolResourceLoadEvent::UnlinkSumoToolFile()
 	{
 		if (loadSet->m_state.m_linked != 0)
 		{
-			g_SiffLoader_ChunkHandlers.UnlinkFile(loadSet->m_files[1].m_pData, loadSet->m_files[1].m_size, loadSet);
+			g_siff_loader.UnlinkFile(loadSet->m_files[1].m_pData, loadSet->m_files[1].m_size, loadSet);
 		}
 		delete[] loadSet->m_files[1].m_pData;
 		loadSet->m_files[1].m_pData = 0;

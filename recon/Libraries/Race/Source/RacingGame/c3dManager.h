@@ -38,54 +38,54 @@ public:
 	void UnloadFrontendAssets();  // 0x00741CC0
 	void OnSetTexture(SlRenderContext& context, void* data);  // 0x00744A90
 	void OnGetMaterial(SlRenderContext& context, void* data);  // 0x00744950
-	void ShowTitleScreenIslands(bool);  // 0x007415B0
-	unsigned int GetAssetByDisplayName(const char*);  // 0x007415C0
-	unsigned int GetAssetByLocation(unsigned int);  // 0x00741620
-	c3dManagerAssetInfo GetAssetInfo(unsigned int);  // 0x00741650
-	static unsigned int GetMaterialSlot(unsigned int);  // 0x00741690
+	void ShowTitleScreenIslands(bool show);  // 0x007415B0
+	unsigned int GetAssetByDisplayName(const char* name);  // 0x007415C0
+	unsigned int GetAssetByLocation(unsigned int location);  // 0x00741620
+	c3dManagerAssetInfo GetAssetInfo(unsigned int asset);  // 0x00741650
+	static unsigned int GetMaterialSlot(unsigned int material);  // 0x00741690
 	void ResetAudio();  // 0x007416A0
 	void StopAllAudioAndDontRestart();  // 0x007416B0
 	void RestartAllAudioFromStopDontRestart();  // 0x007416C0
 	bool IsCameraAnimating();  // 0x00741740
 	bool IsNavigating();  // 0x00741760
-	void DetachAsset(unsigned int);  // 0x00741780
-	SeGraphNode* GetAssetRootNode(unsigned int);  // 0x007417B0
+	void DetachAsset(unsigned int asset);  // 0x00741780
+	SeGraphNode* GetAssetRootNode(unsigned int asset);  // 0x007417B0
 	static void StopAllAudio();  // 0x007417D0
 	void PlayAllAudio(bool);  // 0x00741820
 	void ResetAssets();  // 0x00741A70
-	void LoadFrontendAssets(ResourceList*);  // 0x00741B80
+	void LoadFrontendAssets(ResourceList* list);  // 0x00741B80
 	void AttachIslands();  // 0x00742110
-	void DisableIslandCamera(bool);  // 0x00742280
+	void DisableIslandCamera(bool resetAssets);  // 0x00742280
 	void UpdateNavigationAnimation();  // 0x007422D0
 	void UpdateIslandAudio();  // 0x00742410
 	void AttachIslandAudio();  // 0x007426D0
 	void SetStaticCamera();  // 0x00742890
-	void UnlockJoin(unsigned int, bool);  // 0x007429A0
-	void WTShowJoins(bool);  // 0x00742AD0
-	SeGraphNode* GetNode(const char*);  // 0x00742BE0
-	void AttachAssetsForNavigation(unsigned int, unsigned int);  // 0x00742EF0
-	void PlayNavigationAnimation(bool);  // 0x00743090
-	void AttachAsset(unsigned int, unsigned int, const char*);  // 0x007430D0
-	void SetNodeRotation(const char*, float);  // 0x007433B0
-	void RotateNode(const char*, float);  // 0x00743740
-	void ResetLighting(unsigned int);  // 0x00743C70
+	void UnlockJoin(unsigned int island, bool unlocked);  // 0x007429A0
+	void WTShowJoins(bool show);  // 0x00742AD0
+	SeGraphNode* GetNode(const char* name);  // 0x00742BE0
+	void AttachAssetsForNavigation(unsigned int from, unsigned int to);  // 0x00742EF0
+	void PlayNavigationAnimation(bool forward);  // 0x00743090
+	void AttachAsset(unsigned int parent, unsigned int child, const char* nodeName);  // 0x007430D0
+	void SetNodeRotation(const char* name, float angle);  // 0x007433B0
+	void RotateNode(const char* name, float angle);  // 0x00743740
+	void ResetLighting(unsigned int clearAsset);  // 0x00743C70
 	int IsDOFEnabled() const;  // 0x00743C90
 	void EnableDOF();  // 0x00743CE0
 	void DisableDOF();  // 0x00743D60
-	void PlayCameraAnimation(const char*, const char*, const char*, const char*, bool, bool);  // 0x00743EB0
+	void PlayCameraAnimation(const char* entity, const char* animator, const char* camera, const char* animation, bool loop, bool fromEnd);  // 0x00743EB0
 	void UnloadAllResources();  // 0x007444D0
-	void PlayNavigationZoomAnimation(bool);  // 0x00744A20
-	void PlayCameraAnimationLooped(const char*, const char*, const char*, const char*);  // 0x00744BE0
-	void PlayCameraAnimation(const char*, const char*, const char*, const char*, bool);  // 0x00744C00
+	void PlayNavigationZoomAnimation(bool reverse);  // 0x00744A20
+	void PlayCameraAnimationLooped(const char* entity, const char* animator, const char* camera, const char* animation);  // 0x00744BE0
+	void PlayCameraAnimation(const char* a, const char* b, const char* c, const char* d, bool loop);  // 0x00744C00
 	void GetUnlockIslands();  // 0x00744C30
-	void EnableIslandCamera(bool);  // 0x00744F00
+	void EnableIslandCamera(bool unlock);  // 0x00744F00
 	void UpdateIslandCamera();  // 0x00744FE0
 	void InitialiseAssets();  // 0x007450F0
-	void SetAssetMaterial(int, unsigned int, unsigned int);  // 0x007455C0
-	void SetAssetTexture(int, unsigned int, unsigned int, unsigned int);  // 0x00745870
+	void SetAssetMaterial(int asset, unsigned int material, unsigned int slot);  // 0x007455C0
+	void SetAssetTexture(int asset, unsigned int material, unsigned int sampler, unsigned int texture);  // 0x00745870
 	~c3dManager();  // 0x00745B90
 	void Update();  // 0x00745D20
-	void SetActiveCamera(const char*, const char*, const char*);  // 0x00745D50
+	void SetActiveCamera(const char* entity, const char* animator, const char* camera);  // 0x00745D50
 	bool AreFrontendAssetsLoading();  // 0x00745DA0
 	void PlayFrontEndShotCamera();  // 0x00745E90
 	c3dManager();  // 0x00745EE0

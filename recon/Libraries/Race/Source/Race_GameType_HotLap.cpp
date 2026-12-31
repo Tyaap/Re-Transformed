@@ -119,8 +119,14 @@ namespace
 	}
 }
 
-extern const char* g_HotLap_GhostNames[4] = { "ghost_class_c.dat", "ghost_class_b.dat", "ghost_class_a.dat", "ghost_class_as.dat" };  // 0x00B8AA08  "ghost_class_c.dat", B, C, D
-extern const char* g_HotLap_GhostNamesWT[4] = { "ghost_wt_class_c.dat", "ghost_wt_class_b.dat", "ghost_wt_class_a.dat", "ghost_wt_class_as.dat" };  // 0x00B8AA18  "ghost_wt_class_c.dat", B, C, D
+const char* defaultGhostAName = "ghost_class_c.dat";  // 0x00B8AA08
+const char* defaultGhostBName = "ghost_class_b.dat";  // 0x00B8AA0C
+const char* defaultGhostCName = "ghost_class_a.dat";  // 0x00B8AA10
+const char* defaultGhostDName = "ghost_class_as.dat";  // 0x00B8AA14
+const char* defaultGhostANameWT = "ghost_wt_class_c.dat";  // 0x00B8AA18
+const char* defaultGhostBNameWT = "ghost_wt_class_b.dat";  // 0x00B8AA1C
+const char* defaultGhostCNameWT = "ghost_wt_class_a.dat";  // 0x00B8AA20
+const char* defaultGhostDNameWT = "ghost_wt_class_as.dat";  // 0x00B8AA24
 float Race_GameTypeHotLap::m_Frequency = 5.0f;  // 0x00B8AA2C
 const char* HotLapSounds = "HotLap.bnk";  // 0x00B8AA30  "HotLap.bnk"
 unsigned int Race_GameTypeHotLap::m_UpdateAlways;  // 0x00C4B498
@@ -707,7 +713,7 @@ void Race_GameTypeHotLap::Init()
 	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), "levels\\%s\\%s", GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory,
-			(RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0]));
+			(RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? defaultGhostANameWT : defaultGhostAName));
 	}
 	if (!ResourceManager::FileExists(SlStringT<char>(path)))
 	{
@@ -716,7 +722,7 @@ void Race_GameTypeHotLap::Init()
 		if (GameManager::m_GameConfig.m_pTrack != 0)
 		{
 			sprintf_s(path, sizeof(path), "finallevels\\%s\\%s", GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory,
-				(RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0]));
+				(RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? defaultGhostANameWT : defaultGhostAName));
 		}
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
@@ -728,7 +734,7 @@ void Race_GameTypeHotLap::Init()
 	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
-			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[1] : g_HotLap_GhostNames[1]));
+			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? defaultGhostBNameWT : defaultGhostBName));
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
 	{
@@ -738,7 +744,7 @@ void Race_GameTypeHotLap::Init()
 	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
-			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[2] : g_HotLap_GhostNames[2]));
+			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? defaultGhostCNameWT : defaultGhostCName));
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
 	{
@@ -748,7 +754,7 @@ void Race_GameTypeHotLap::Init()
 	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
-			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[3] : g_HotLap_GhostNames[3]));
+			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? defaultGhostDNameWT : defaultGhostDName));
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
 	{
@@ -764,7 +770,7 @@ void Race_GameTypeHotLap::Init()
 void Race_GameTypeHotLap::ConjureGhosts()
 {
 	char path[256];
-	const char* const nameA = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0];
+	const char* const nameA = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? defaultGhostANameWT : defaultGhostAName;
 	path[0] = '\0';
 	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
@@ -772,7 +778,7 @@ void Race_GameTypeHotLap::ConjureGhosts()
 			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, nameA);
 	}
 	void* const ghostA = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
-	const char* const nameB = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[1] : g_HotLap_GhostNames[1];
+	const char* const nameB = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? defaultGhostBNameWT : defaultGhostBName;
 	path[0] = '\0';
 	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
@@ -780,7 +786,7 @@ void Race_GameTypeHotLap::ConjureGhosts()
 			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, nameB);
 	}
 	void* const ghostB = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
-	const char* const nameC = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[2] : g_HotLap_GhostNames[2];
+	const char* const nameC = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? defaultGhostCNameWT : defaultGhostCName;
 	path[0] = '\0';
 	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
@@ -788,7 +794,7 @@ void Race_GameTypeHotLap::ConjureGhosts()
 			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, nameC);
 	}
 	void* const ghostC = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
-	const char* const nameD = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[3] : g_HotLap_GhostNames[3];
+	const char* const nameD = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? defaultGhostDNameWT : defaultGhostDName;
 	path[0] = '\0';
 	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
@@ -1209,7 +1215,8 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 			inventory->AddWeapon(kWPN_BOOST, 0, 0, 0, 1);
 		}
 		m_timing = 1;
-		m_spectreTracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -20.0f, 300.0f, NavObjectInfo::kFlag_HasVelocity | NavObjectInfo::kKind_SameLine | NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 100.0f);
+		m_spectreTracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -20.0f, 300.0f, NavObjectInfo::kFlag_HasVelocity | NavObjectInfo::kKind_SameLine |
+			NavObjectInfo::kClass_High | NavObjectInfo::kFlag_Level1, 100.0f);
 		break;
 	}
 }

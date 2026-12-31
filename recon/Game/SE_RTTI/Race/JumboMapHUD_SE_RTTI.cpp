@@ -5,5 +5,4 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 
-SE_RTTI JumboMapHUD::m_SE_RTTI("JumboMapHUD", &SeInstanceNode::m_SE_RTTI, "JumboMapHUD", 0, sizeof(JumboMapHUD), 128, 0, static_cast<SeNodeBase*>(0),
-	&SeCreateObject<JumboMapHUD>, &SePlacementNew<JumboMapHUD>, &RttiSlRegisterHandler<JumboMapHUD>, &RttiOnCreateObjectFromFile<JumboMapHUD>);  // 0x00EB2538
+SE_RTTI_DEFINE_UNMANAGED(JumboMapHUD, SeInstanceNode);  // 0x00EB2538

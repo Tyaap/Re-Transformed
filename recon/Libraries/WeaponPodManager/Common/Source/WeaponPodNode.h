@@ -112,27 +112,27 @@ public:
 	int CreateLightColumnParticles();  // 0x0048FC80
 	void UpdatePhantomPosition();  // 0x0048FE50
 	void DoPhantomCheck();  // 0x0048FEB0
-	void UpdateRespawnTimer(float);  // 0x00490290
-	void ResolveCollision(const SlBody*);  // 0x004902D0
-	void OnCollision(Racer&);  // 0x00490390
+	void UpdateRespawnTimer(float dt);  // 0x00490290
+	void ResolveCollision(const SlBody* body);  // 0x004902D0
+	void OnCollision(Racer& racer);  // 0x00490390
 	void OnCollisionNetMessage(Racer*, unsigned long long);  // 0x00490620
 	int IsRunningAnimations();  // 0x00490B40
-	void PlayAnimationByTag(const char*, unsigned int);  // 0x00490C90
+	void PlayAnimationByTag(const char* tag, unsigned int value);  // 0x00490C90
 	void StopAllAnims();  // 0x00490E20
-	void BeginAttract(Racer*);  // 0x00491090
-	void UpdateAttract(const SlSimdMath::SlMatrix4&);  // 0x004910D0
+	void BeginAttract(Racer* racer);  // 0x00491090
+	void UpdateAttract(const SlSimdMath::SlMatrix4& matrix);  // 0x004910D0
 	void EndAttract();  // 0x004911A0
-	void OnBeginAttract(Racer*);  // 0x004911E0
+	void OnBeginAttract(Racer* racer);  // 0x004911E0
 	void OnEndAttract();  // 0x00491210
 	int IsMagnetic() const;  // 0x00491350
 	int IsAllStarCoin() const;  // 0x00491370
-	void SetWeaponPodHash(unsigned int);  // 0x00491380
+	void SetWeaponPodHash(unsigned int hash);  // 0x00491380
 	int IsSuperWeaponPod() const;  // 0x00491470
-	void SetBoxSize(const SlSimdMath::SlVector4&);  // 0x00491480
+	void SetBoxSize(const SlSimdMath::SlVector4& size);  // 0x00491480
 	void Enable();  // 0x004914A0
 	void Disable();  // 0x004914F0
 	void InitialisePickupBehaviour();  // 0x00491540
-	int CanRacerPickMeUp(Racer*);  // 0x00491600
+	int CanRacerPickMeUp(Racer* racer);  // 0x00491600
 
 	float m_podColourRed; // +0x160
 	float m_podColourGreen; // +0x164

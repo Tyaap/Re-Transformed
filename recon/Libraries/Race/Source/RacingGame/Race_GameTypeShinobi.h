@@ -38,16 +38,16 @@ public:
 	virtual void SortFinalPositions(Finisher*, int) override; // 0x00790050
 	virtual void ModeUpdate(float) override; // 0x00792840
 
-	void AddCapturePoints(unsigned int);  // 0x0078FC60
+	void AddCapturePoints(unsigned int racerIndex);  // 0x0078FC60
 	void AddSurvivePoints();  // 0x0078FD50
-	void HUDUpdate(float);  // 0x007900F0
-	void SetCentralString(char*);  // 0x00790500
-	void ShowTargetedMessage(int);  // 0x00790590
+	void HUDUpdate(float dt);  // 0x007900F0
+	void SetCentralString(char* textName);  // 0x00790500
+	void ShowTargetedMessage(int racerIndex);  // 0x00790590
 	Race_GameTypeShinobi();  // 0x00790F10
 	void ActiveReset();  // 0x00791790
-	void MarkPlayer(int);  // 0x00791870
+	void MarkPlayer(int racerIndex);  // 0x00791870
 	void StartGame();  // 0x007919F0
-	void CaptureRacer(int, int);  // 0x00791E00
+	void CaptureRacer(int racerIndex, int captorIndex);  // 0x00791E00
 	void CreateEntities();  // 0x00793520
 
 	GameEffectParticleSystem m_bursts[6]; // +0x120

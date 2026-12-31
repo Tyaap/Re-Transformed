@@ -8,7 +8,7 @@ class ST_EmRuntimeTextureManager
 public:
 	ST_EmRuntimeTextureManager() : m_unknown10(0), m_closed(false) {}
 	void OnClose() { m_closed = true; }
-	ST_EmTextureEntry* GetTexture(unsigned int) const;  // 0x004A1730
+	ST_EmTextureEntry* GetTexture(unsigned int hash) const;  // 0x004A1730
 
 	t2DSysMap<ST_EmTextureEntry*> m_textures; // +0x0
 	unsigned int m_unknown10; // +0x10

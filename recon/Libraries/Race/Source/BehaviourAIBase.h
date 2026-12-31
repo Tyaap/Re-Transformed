@@ -30,7 +30,7 @@ public:
 	virtual float GetBrake() { return 0.0f; } // 0x005937E0
 	virtual void SetDriftAllowed(int) {} // 0x0068CB30
 
-	bool TargetInView(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);  // 0x008378F0
+	bool TargetInView(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& target, float threshold);  // 0x008378F0
 	void UpdateTakeOverCheck();  // 0x0088D9A0
 	BehaviourAIBase();  // 0x0088E120
 	int IsSearchTurn(int racers) const;

@@ -576,7 +576,8 @@ void cProgressUnlockHelpers::UpdateOnlineStats()
 	const unsigned int list = Network_GetMatchmakingGameIndex();
 	for (unsigned int i = 0; i < static_cast<unsigned int>(GameManager::m_GameConfig.m_numCars); ++i)
 	{
-		if (GameManager::m_GameConfig.m_driverTypes[i] == EControlType_AI || GameManager::m_GameConfig.m_driverTypes[i] == EControlType_RemoteAI || GameManager::m_GameConfig.m_driverTypes[i] == EControlType_Remote)
+		if (GameManager::m_GameConfig.m_driverTypes[i] == EControlType_AI || GameManager::m_GameConfig.m_driverTypes[i] == EControlType_RemoteAI ||
+			GameManager::m_GameConfig.m_driverTypes[i] == EControlType_Remote)
 		{
 			continue;
 		}
@@ -674,7 +675,8 @@ void cProgressUnlockHelpers::SetCurrentPlayersPlayed()
 {
 	for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 	{
-		if (GameManager::m_GameConfig.m_driverTypes[i] != EControlType_AI && GameManager::m_GameConfig.m_driverTypes[i] != EControlType_RemoteAI && GameManager::m_GameConfig.m_driverTypes[i] != EControlType_Remote)
+		if (GameManager::m_GameConfig.m_driverTypes[i] != EControlType_AI && GameManager::m_GameConfig.m_driverTypes[i] != EControlType_RemoteAI &&
+			GameManager::m_GameConfig.m_driverTypes[i] != EControlType_Remote)
 		{
 			GameManager::m_GameConfig.m_pRacerInfo[i]->m_played = true;
 		}

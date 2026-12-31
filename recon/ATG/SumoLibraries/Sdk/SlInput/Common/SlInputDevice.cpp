@@ -82,7 +82,8 @@ void SlInputDevice::SetAnalogConfig(unsigned int count, const SlInputAnalogConfi
 				{
 					m_analogConfigs[i].m_deadZone = 0.0f;
 					m_analogConfigs[i].m_otherChannel = 0xFFFFFFFF;
-					m_analogConfigs[i].m_kind = m_analogConfigs[i].m_kind != SlInputAnalogConfig::kShape_Round ? SlInputAnalogConfig::kShape_Negate : SlInputAnalogConfig::kShape_Direct;
+					m_analogConfigs[i].m_kind = m_analogConfigs[i].m_kind != SlInputAnalogConfig::kShape_Round ? SlInputAnalogConfig::kShape_Negate
+						: SlInputAnalogConfig::kShape_Direct;
 					break;
 				}
 			}

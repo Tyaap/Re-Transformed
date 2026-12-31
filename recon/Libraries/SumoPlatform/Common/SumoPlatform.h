@@ -40,10 +40,10 @@ public:
 	static SlSemaphoreSlow ms_EndThreadSemaphore;  // 0x00EC1B94
 	static SumoPlatform* GetInstance();  // 0x004173C0
 	SumoPlatform();  // 0x0048B3B0
-	int PreInit(SumoPlatformPreInitData&);  // 0x0048B440
-	int Init(SumoPlatformInitData&);  // 0x0048B500
-	int ShowSignInUI(unsigned int, unsigned int);  // 0x0048B830
-	int ShowUI(int, unsigned int, void*);  // 0x0048B860
+	int PreInit(SumoPlatformPreInitData& data);  // 0x0048B440
+	int Init(SumoPlatformInitData& data);  // 0x0048B500
+	int ShowSignInUI(unsigned int, unsigned int flags);  // 0x0048B830
+	int ShowUI(int type, unsigned int, void*);  // 0x0048B860
 
 	SlMutex m_lock; // +0x0
 	std::vector<SumoPlatformListener> m_eventListeners; // +0x1C

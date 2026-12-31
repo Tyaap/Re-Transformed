@@ -6,7 +6,7 @@ class WeaponLaunchData
 {
 public:
 	WeaponLaunchData();
-	void Serialise(SlXMLAttribute*, unsigned int, const char*, unsigned int);  // 0x008AE0F0
+	void Serialise(SlXMLAttribute* group, unsigned int flags, const char* name, unsigned int first);  // 0x008AE0F0
 
 	float m_launchAngle; // +0x0
 	float m_launchElevation; // +0x4

@@ -1220,26 +1220,26 @@ void GameAudioManager::SetUpListeners(int numViews, SePtr<SeWindowNode>* windows
 
 int GameAudioManager::ShouldCreateNode(AutoGenType kind, SePtr<SeInstanceNode> node)
 {
-	SeInstanceNode* const n = node.Get();
-	if (n == 0)
+	SeInstanceNode* const instance = node.Get();
+	if (instance == 0)
 	{
 		return 0;
 	}
 	if (kind == AutoGenType_WeaponPod)
 	{
-		if (n->GetSE_RTTIPtr()->IsA(WeaponPodInstanceNode::m_SE_RTTI) && static_cast<WeaponPodInstanceNode*>(n)->m_typeHash != HASH_WeaponPod_AllStarMedal)
+		if (instance->GetSE_RTTIPtr()->IsA(WeaponPodInstanceNode::m_SE_RTTI) && static_cast<WeaponPodInstanceNode*>(instance)->m_typeHash != HASH_WeaponPod_AllStarMedal)
 		{
-			if (n->GetDefinitionPtr() != 0)
+			if (instance->GetDefinitionPtr() != 0)
 			{
-				static_cast<WeaponPodDefinitionNode*>(n->m_pDefinition.Get())->m_sendChildMessages = 1;
+				static_cast<WeaponPodDefinitionNode*>(instance->m_pDefinition.Get())->m_sendChildMessages = 1;
 			}
 			return 1;
 		}
 	}
 	else if (kind == AutoGenType_TransformGate)
 	{
-		const TriggerPhantomInstanceNode* const trigger = static_cast<const TriggerPhantomInstanceNode*>(n);
-		if (n->GetSE_RTTIPtr()->IsA(TriggerPhantomInstanceNode::m_SE_RTTI) && trigger != 0)
+		const TriggerPhantomInstanceNode* const trigger = static_cast<const TriggerPhantomInstanceNode*>(instance);
+		if (instance->GetSE_RTTIPtr()->IsA(TriggerPhantomInstanceNode::m_SE_RTTI) && trigger != 0)
 		{
 			for (int i = 0; i < 8; ++i)
 			{
@@ -1253,11 +1253,11 @@ int GameAudioManager::ShouldCreateNode(AutoGenType kind, SePtr<SeInstanceNode> n
 	}
 	else if (kind == AutoGenType_Asteroid)
 	{
-		if (n->GetSE_RTTIPtr()->IsA(SeInstanceEntityNode::m_SE_RTTI))
+		if (instance->GetSE_RTTIPtr()->IsA(SeInstanceEntityNode::m_SE_RTTI))
 		{
-			const SePtr<SeGraphNode> parent(n->GetParent());
-			const SeGraphNode* const p = parent.Get();
-			if (p != 0 && p->GetSE_RTTIPtr()->IsA(SeInstanceFolderNode::m_SE_RTTI) && p->m_uid == uAsteroidsHash)
+			const SePtr<SeGraphNode> parent(instance->GetParent());
+			const SeGraphNode* const folder = parent.Get();
+			if (folder != 0 && folder->GetSE_RTTIPtr()->IsA(SeInstanceFolderNode::m_SE_RTTI) && folder->m_uid == uAsteroidsHash)
 			{
 				return 1;
 			}

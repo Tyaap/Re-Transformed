@@ -52,14 +52,14 @@ public:
 
 	void SwitchTo(int cameraType);  // 0x00764840
 	void BlendTo(int cameraType, float time);  // 0x007649A0
-	virtual void OnAddPoint(SlCollisionPoint*);  // 0x007646C0
-	virtual bool OnRayHit(const SlCollisionRayCastResult&);  // 0x00764710
+	virtual void OnAddPoint(SlCollisionPoint* point);  // 0x007646C0
+	virtual bool OnRayHit(const SlCollisionRayCastResult& result);  // 0x00764710
 	void HandleRespotFreeze(float dt);  // 0x007644B0
-	virtual void OnCustomCollision(SlCameraInfo*, SlCameraComponentCollisionInstance*);  // 0x00764750
+	virtual void OnCustomCollision(SlCameraInfo* info, SlCameraComponentCollisionInstance* collision);  // 0x00764750
 
 	void Reset();  // 0x00764420
 	void AddToWorld();  // 0x00764690
-	GameCamera(Racer*);  // 0x00764A40
+	GameCamera(Racer* racer);  // 0x00764A40
 
 	Racer* m_pRacer; // +0x10
 	SlCameraSubject* m_pSubjectCar; // +0x14

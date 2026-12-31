@@ -1,4 +1,5 @@
 #pragma once
+#include "SlMaths/Common/SlMathsConstants.h"
 // The drive line parts' base (the original's CarDriveLineComponent): a rotation speed
 // kept within its limits (min, max) and changed by its acceleration each step,
 // with a ratio to the next part, an inertia and its inverse.
@@ -10,8 +11,8 @@ public:
 	// unlimited and still, 1:1 with a unit inertia
 	CarDriveLineComponent()
 	{
-		m_minRotations = -3.4028235e+37f;
-		m_maxRotations = 3.4028235e+37f;
+		m_minRotations = -SL_F32_MAX;
+		m_maxRotations = SL_F32_MAX;
 		m_velocity = 0.0f;
 		m_acceleration = 0.0f;
 		m_ratio = 1.0f;
@@ -23,8 +24,8 @@ public:
 
 	virtual void Reset()  // 0x004A5920
 	{
-		m_maxRotations = 3.4028235e+37f;
-		m_minRotations = -3.4028235e+37f;
+		m_maxRotations = SL_F32_MAX;
+		m_minRotations = -SL_F32_MAX;
 		m_acceleration = 0.0f;
 		m_velocity = 0.0f;
 	}
@@ -55,4 +56,4 @@ public:
 };
 
 // no limit (a top speed / rotation rate)
-const float kUnlimited = 3.4028235e37f;
+const float kUnlimited = SL_F32_MAX;

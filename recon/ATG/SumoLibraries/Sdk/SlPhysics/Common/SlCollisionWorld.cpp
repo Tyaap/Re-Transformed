@@ -47,7 +47,8 @@ void SlCollisionResultWorldInterface::AddOverlap(const SlCollisionResultInfo& in
 	m_pManager->AddResult(info);
 }
 
-void SlCollisionResultWorldInterface::AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB)
+void SlCollisionResultWorldInterface::AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4& normal,
+	const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB)
 {
 	SlCollisionResult* const result = m_pManager->AddResult(info);
 	SlCollisionPointContact contact;
@@ -215,7 +216,10 @@ void SlCollisionWorld::Update(unsigned int detect)
 			{
 				continue;
 			}
-			const unsigned int frozen = (((a->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen || (a->m_stateFlags & SlBody::kState_Asleep) != 0)) + (((b->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen || (b->m_stateFlags & SlBody::kState_Asleep) != 0));
+			const unsigned int frozen = (((a->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen ||
+				(a->m_stateFlags & SlBody::kState_Asleep) != 0))
+				+ (((b->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == SlCollisionObjectBase::kState_Frozen ||
+				(b->m_stateFlags & SlBody::kState_Asleep) != 0));
 			if ((a->m_stateFlags & SlCollisionObjectBase::kState_Active) == 0 || (b->m_stateFlags & SlCollisionObjectBase::kState_Active) == 0 || frozen >= 2)
 			{
 				continue;

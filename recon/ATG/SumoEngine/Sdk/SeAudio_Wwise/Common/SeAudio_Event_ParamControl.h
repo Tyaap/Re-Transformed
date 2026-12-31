@@ -18,16 +18,16 @@ public:
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EAA4F8
 	void OnUpdate();  // 0x0075B850 folded into SeNodeBase::OnInit on PC (vtable slot 19)
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x004F6530
-	SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int);  // 0x004FE500
-	SeAudio_Wwise_ParamControl_InstanceNode* GetInstanceFromData(int);  // 0x004FE600
+	SePtr<SeInstanceNode> Instance(const char* name, SeInstanceNode* parent, unsigned int flags);  // 0x004FE500
+	SeAudio_Wwise_ParamControl_InstanceNode* GetInstanceFromData(int data);  // 0x004FE600
 	SeAudio_Wwise_ParamControl_DefinitionNode();  // 0x004FE760
 	~SeAudio_Wwise_ParamControl_DefinitionNode();  // 0x004FE880
-	void AddEvent(const SlStringT<char>&, int);  // 0x004FE9C0
+	void AddEvent(const SlStringT<char>& name, int index);  // 0x004FE9C0
 
 	Se_TDataArray<Wwise_ControlEvent> m_events; // +0xD0
 	char m_unknownE8[0x8];
@@ -49,21 +49,21 @@ public:
 	SeManagerBase* GetManager() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	int IsAnyEventPlaying();  // 0x004FD9F0
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EAD6D8
 	int OnCreatedObjectFromFile();  // 0x004F6540
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x004F6660
-	void SetAudioOutputControllerMask(unsigned int);  // 0x004FD900
-	int PostEvent(const char*);  // 0x004FD930
-	int PostEvent(unsigned int);  // 0x004FD960
-	int IsPlaying(Wwise_ControlEvent*);  // 0x004FD990
+	void SetAudioOutputControllerMask(unsigned int mask);  // 0x004FD900
+	int PostEvent(const char* name);  // 0x004FD930
+	int PostEvent(unsigned int id);  // 0x004FD960
+	int IsPlaying(Wwise_ControlEvent* event);  // 0x004FD990
 	void StopAll();  // 0x004FDA30
-	int SetParameter(const char*, float);  // 0x004FDA40
-	int SetParameter(unsigned int, float);  // 0x004FDA70
-	int SetSwitch(unsigned int, unsigned int);  // 0x004FDAA0
-	void SetListenerMask(unsigned int);  // 0x004FDAC0
+	int SetParameter(const char* name, float value);  // 0x004FDA40
+	int SetParameter(unsigned int id, float value);  // 0x004FDA70
+	int SetSwitch(unsigned int group, unsigned int state);  // 0x004FDAA0
+	void SetListenerMask(unsigned int listeners);  // 0x004FDAC0
 	SeAudio_Wwise_ParamControl_InstanceNode();  // 0x004FDAE0
 	void CleanUp();  // 0x004FDC50
 	int OnScheduledForDeletion();  // 0x004FDD10
@@ -71,13 +71,13 @@ public:
 	void OnUpdateWorldTransform();  // 0x004FDEE0
 	int OnReset();  // 0x004FDF10
 	int OnPostLoadResolve();  // 0x004FDF40
-	Wwise_ControlEvent* GetEvent(int);  // 0x004FDFF0
-	int PlayEvent(int, unsigned int);  // 0x004FE040
-	int IsPlaying(int);  // 0x004FE0C0
-	int FadeEvent(int, int);  // 0x004FE100
+	Wwise_ControlEvent* GetEvent(int index);  // 0x004FDFF0
+	int PlayEvent(int index, unsigned int force);  // 0x004FE040
+	int IsPlaying(int event);  // 0x004FE0C0
+	int FadeEvent(int index, int fadeTime);  // 0x004FE100
 	~SeAudio_Wwise_ParamControl_InstanceNode();  // 0x004FE370
 	int OnCreate();  // 0x004FE400
-	void OnMessage(SeMessageBase*);  // 0x004FE470
+	void OnMessage(SeMessageBase* message);  // 0x004FE470
 
 	unsigned int m_gameObject; // +0x160
 	int m_registered; // +0x164

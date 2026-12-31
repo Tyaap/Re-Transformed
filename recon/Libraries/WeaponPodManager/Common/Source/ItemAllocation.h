@@ -18,16 +18,17 @@ public:
 	void Reset();  // 0x00491ED0
 	~ItemAllocation();  // 0x00491930
 	void Update();  // 0x00492010
-	int GetWeaponForPlayer(Racer*, unsigned int&);  // 0x00492790
-	int GetRandomItem(unsigned int, unsigned int, int, const Racer&, unsigned int&);  // 0x004923F0
-	int GetItem(float, unsigned int, unsigned int, unsigned int&);  // 0x004928D0
-	void Initialise(AllocTable&, Worksheet*, int);  // 0x00491990
-	int ProcessWorksheet(Worksheet*, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00492210
-	void SortRow(ItemAllocElement*);  // 0x00492360
+	int GetWeaponForPlayer(Racer* racer, unsigned int& count);  // 0x00492790
+	int GetRandomItem(unsigned int tableIndex, unsigned int band, int lastWeapon, const Racer& racer, unsigned int& count);  // 0x004923F0
+	int GetItem(float roll, unsigned int tableIndex, unsigned int band, unsigned int& count);  // 0x004928D0
+	void Initialise(AllocTable& table, Worksheet* sheet, int record);  // 0x00491990
+	int ProcessWorksheet(Worksheet* sheet, unsigned int sheetHash, unsigned int modeHash, unsigned int allowSameTwice, unsigned int tableIndex,
+		unsigned int modeIndex);  // 0x00492210
+	void SortRow(ItemAllocElement* row);  // 0x00492360
 	static unsigned int GetGameModeHash();  // 0x00491FE0
-	const ItemAllocModeEntry* FindModeSheetByModeHash(unsigned int) const;
-	unsigned int FindAllocTableByModeHash(unsigned int) const;
-	int GetNumActiveWeapons(int);  // 0x00491F40
+	const ItemAllocModeEntry* FindModeSheetByModeHash(unsigned int modeHash) const;
+	unsigned int FindAllocTableByModeHash(unsigned int modeHash) const;
+	int GetNumActiveWeapons(int weaponType);  // 0x00491F40
 
 	unsigned int m_loaded; // +0x0
 	AllocTable* m_pTables[128]; // +0x4

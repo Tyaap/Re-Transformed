@@ -18,34 +18,34 @@ public:
 	virtual ~WeaponEffect_Base(); // 0x008A7720
 	virtual void InitialiseService(); // 0x008A7120
 	virtual void SetServiceObject(void* value) { m_pRacer = static_cast<Racer*>(value); } // 0x008B8730
-	virtual void UpdateService(float); // 0x008A77C0
-	virtual void SetStatusEffect(status_type); // 0x008A7BF0
-	virtual void SetSlowdownSeverity(SlowdownSeverity, SlowdownOriginator); // 0x007F4E40
+	virtual void UpdateService(float deltaTime); // 0x008A77C0
+	virtual void SetStatusEffect(status_type status); // 0x008A7BF0
+	virtual void SetSlowdownSeverity(SlowdownSeverity severity, SlowdownOriginator originator); // 0x007F4E40
 	virtual void CancelEffects(); // 0x008A74A0
 	virtual int ReadyToDisable() { return 1; } // 0x0052CCC0
-	virtual int GetCollisionDir(const SlSimdMath::SlVector4&); // 0x008A78D0
+	virtual int GetCollisionDir(const SlSimdMath::SlVector4& delta); // 0x008A78D0
 	virtual int GetCollisionMag(const SlSimdMath::SlVector4&); // 0x006A7780
 	virtual void Reset(); // 0x008A70F0
 	virtual void EffectEnabled(); // 0x008A7D90
 	virtual void UpdateEffect(float); // 0x0068CB30
-	virtual void StartStatusParticleEffect(GenHashTable_GameEffectHashes); // 0x008A74B0
+	virtual void StartStatusParticleEffect(GenHashTable_GameEffectHashes effect); // 0x008A74B0
 	virtual void StopStatusParticleEffect(); // 0x008A7530
-	virtual void InitialiseSetupParams(WeaponEffectSetup*); // 0x008A7490
+	virtual void InitialiseSetupParams(WeaponEffectSetup* setup); // 0x008A7490
 	virtual unsigned int GetSlowdownHalved(int)
 	{
 		return 0;
 	}  // the base returns 0 and TriggerSlowdown passes it on as it is.
-	virtual void ApplyStatus(unsigned int); // 0x008A72C0
+	virtual void ApplyStatus(unsigned int status); // 0x008A72C0
 	virtual unsigned int StatusActive(); // 0x008A71F0
 
 	WeaponEffectSetupParams* GetVehicleSetup();  // 0x008A7290
 	static WeaponEffectSetup m_setup;  // 0x00C550C0
 
-	void TriggerLocalHitEffect(GenHashTable_GameEffectHashes, GenHashTable_GameEffectHashes);  // 0x008A7150
+	void TriggerLocalHitEffect(GenHashTable_GameEffectHashes effect, GenHashTable_GameEffectHashes planeEffect);  // 0x008A7150
 	void CheckForEnable();  // 0x008A7200
-	void GetCollisionInfo(unsigned int*, unsigned int*);  // 0x008A7260
-	void StartParticleSystem(char*, float, float);  // 0x008A7340
-	WeaponEffect_Base(GenHashTable_GameEffectHashes);  // 0x008A7620
+	void GetCollisionInfo(unsigned int* infoA, unsigned int* infoB);  // 0x008A7260
+	void StartParticleSystem(char* system, float life, float stopSpawnTime);  // 0x008A7340
+	WeaponEffect_Base(GenHashTable_GameEffectHashes effect);  // 0x008A7620
 	void TriggerSlowdown();  // 0x008A77F0
 	void ApplyPhysicsForce();  // 0x008A7A40
 
@@ -76,5 +76,5 @@ public:
 class WeaponEffectHelpers
 {
 public:
-	static void CancelRacerWeaponEffects(Racer&);  // 0x008A7C50
+	static void CancelRacerWeaponEffects(Racer& racer);  // 0x008A7C50
 };

@@ -45,7 +45,7 @@ public:
 	SeDOFInstanceNode() {}
 	static SE_RTTI m_SE_RTTI;  // 0x00EB4DB0
 
-	void OnUpdateForSceneManagerTask(SlRenderContext&, void*);  // 0x0052B7E0
+	void OnUpdateForSceneManagerTask(SlRenderContext&, void* taskData);  // 0x0052B7E0
 
 	SeDOFParameters m_parameters; // +0x80
 };

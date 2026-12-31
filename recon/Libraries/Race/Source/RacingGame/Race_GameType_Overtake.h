@@ -38,14 +38,14 @@ public:
 	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x0075B850 (empty body)
 	Traffic* GetLeadingTraffic();  // 0x0077B120
 
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x0077ACD0
+	void PopulateSetup(ExcelData* data, const char* sheetName, unsigned int columnIndex);  // 0x0077ACD0
 	void TrafficAudio();  // 0x0077AEA0
-	void AddTime(int, int);  // 0x0077B020
+	void AddTime(int racerIndex, int seconds);  // 0x0077B020
 	int GetFreeTraffic();  // 0x0077B1C0
-	int WaveSpawn(int);  // 0x0077BDE0
+	int WaveSpawn(int waveNumber);  // 0x0077BDE0
 	Race_GameTypeOvertake();  // 0x0077C160
 	void HideTraffic();  // 0x0077C740
-	void SetupFromDatabase(ExcelData*);  // 0x0077D2A0
+	void SetupFromDatabase(ExcelData* data);  // 0x0077D2A0
 
 	Traffic* m_traffic[128]; // +0x120
 	SePtr<TriggerPhantomDefinitionNode> m_phantomDefinition; // +0x320

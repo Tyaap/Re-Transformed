@@ -12,7 +12,7 @@ public:
 	virtual void OnAddPoint(SlCollisionPoint*) override; // 0x008D8BC0
 
 	void Reset();  // 0x008D8680
-	void Update(float, BoatPhysics*);  // 0x008D8760
+	void Update(float dt, BoatPhysics* boat);  // 0x008D8760
 	RacerCollisionResponseBoatAvoid();  // 0x008D8D10
 
 	unsigned int m_listenerPad[2]; // +0x8

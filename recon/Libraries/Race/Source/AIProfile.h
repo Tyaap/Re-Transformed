@@ -23,11 +23,11 @@ public:
 	static AIProfile_Game* AddGame(unsigned int hash);  // return type guessed
 	static AIProfile_CatchupZone* AddCatchupZone(unsigned int hash);  // return type guessed
 	static void Shutdown();  // 0x006FB6A0
-	static unsigned int Count(AIProfile_Base*);  // 0x006FB870
-	static AIProfile_Base* FindByIndex(AIProfile_Base*, unsigned int);  // 0x006FB890
-	static AIProfile_Base* FindByHash(AIProfile_Base*, unsigned int);  // 0x006FB8C0
-	static AIProfile_Base* AddVehicleHandling(unsigned int);  // 0x006FBC40
-	static AIProfile_Base* AddAbilities(unsigned int);  // 0x006FBC90
-	static void GetProjectileAimingSetup(ProjectileAimingSetup*, const char*, const char*, Column*);  // 0x006FBD20
+	static unsigned int Count(AIProfile_Base* list);  // 0x006FB870
+	static AIProfile_Base* FindByIndex(AIProfile_Base* list, unsigned int index);  // 0x006FB890
+	static AIProfile_Base* FindByHash(AIProfile_Base* list, unsigned int hash);  // 0x006FB8C0
+	static AIProfile_Base* AddVehicleHandling(unsigned int hash);  // 0x006FBC40
+	static AIProfile_Base* AddAbilities(unsigned int hash);  // 0x006FBC90
+	static void GetProjectileAimingSetup(ProjectileAimingSetup* setup, const char* weapon, const char* direction, Column* column);  // 0x006FBD20
 	static void Init();  // 0x006FBFA0
 };

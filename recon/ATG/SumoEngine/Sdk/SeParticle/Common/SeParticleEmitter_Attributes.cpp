@@ -7,6 +7,7 @@
 #include "SeParticleSystem.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
 #include "SeCore/Common/SeNodeBase.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 
 // The editor attributes of the particle emitter nodes: each AddChild names a member, gives its
 // data type (SeDataType: a type id in the low byte plus flags; 0x700 starts a group with no data)
@@ -55,7 +56,7 @@ void SeInstanceParticleEmitterNode::OnRegisterAttributes(SeAttribute* attributes
 	attributes->AddChild("Velocity_Mul", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_velocityMul, 1, -1, -1, 0);
 	attributes->AddChild("OffsetU", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fOffsetU, 1, -1, -1, 0);
 	attributes->AddChild("OffsetV", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fOffsetV, 1, -1, -1, 0);
-	attributes->AddChild("NoiseOffset", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNoiseOffset, 1, -1, -1, 0)->SetRange(0.0f, 3.4028235e+37f);
+	attributes->AddChild("NoiseOffset", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNoiseOffset, 1, -1, -1, 0)->SetRange(0.0f, SL_F32_MAX);
 	attributes->AddChild("m_AnimParams_m_iSpawnRateChannel", SeDataType(0x30005, 0, 0x7FFFFFFF), &m_iSpawnRateChannel, 1, -1, -1, 0);
 	attributes->AddChild("m_AnimParams_m_iSpawnSpeedChannel", SeDataType(0x30005, 0, 0x7FFFFFFF), &m_iSpawnSpeedChannel, 1, -1, -1, 0);
 }
@@ -101,20 +102,20 @@ void SeDefinitionParticleEmitterNode::OnRegisterAttributes(SeAttribute* attribut
 	attributes->AddChild("SpawnRateNoise", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_timingParams.m_uiFlags, 1, 3, -1, 0);
 	SeAttribute* const spawnRate = attributes->AddChild("SpawnRate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_timingParams.m_fSpawnRate, 1, -1, -1, 0);
 	spawnRate->m_type.m_fMin = 0.0f;
-	spawnRate->m_type.m_fMax = 3.4028235e+37f;
+	spawnRate->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const spawnDuration = attributes->AddChild("SpawnDuration", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_timingParams.m_fSpawnDuration, 1, -1, -1, 0);
 	spawnDuration->m_type.m_fMin = 0.0f;
-	spawnDuration->m_type.m_fMax = 3.4028235e+37f;
+	spawnDuration->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const spawnDurationRandom = attributes->AddChild("SpawnDuration_Random", SeDataType(kDataType_Float, 0, 0x7FFFFFFF),
 		&m_timingParams.m_fSpawnDurationRandom, 1, -1, -1, 0);
 	spawnDurationRandom->m_type.m_fMin = 0.0f;
-	spawnDurationRandom->m_type.m_fMax = 3.4028235e+37f;
+	spawnDurationRandom->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const spawnDelay = attributes->AddChild("SpawnDelay", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_timingParams.m_fSpawnDelay, 1, -1, -1, 0);
 	spawnDelay->m_type.m_fMin = 0.0f;
-	spawnDelay->m_type.m_fMax = 3.4028235e+37f;
+	spawnDelay->m_type.m_fMax = SL_F32_MAX;
 	SeAttribute* const spawnDelayRandom = attributes->AddChild("SpawnDelay_Random", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_timingParams.m_fSpawnDelayRandom, 1, -1, -1, 0);
 	spawnDelayRandom->m_type.m_fMin = 0.0f;
-	spawnDelayRandom->m_type.m_fMax = 3.4028235e+37f;
+	spawnDelayRandom->m_type.m_fMax = SL_F32_MAX;
 	attributes->AddChild("InitialDelay", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_timingParams.m_fInitialDelay, 1, -1, -1, 0);
 	attributes->AddChild("InitialDelay_Random", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_timingParams.m_fInitialDelayRandom, 1, -1, -1, 0);
 	SeAttribute* const numSpawns = attributes->AddChild("NumSpawns", SeDataType(kDataType_Int, 0, 0x7FFFFFFF), &m_timingParams.m_iNumSpawns, 1, -1, -1, 0);
@@ -124,7 +125,7 @@ void SeDefinitionParticleEmitterNode::OnRegisterAttributes(SeAttribute* attribut
 	attributes->AddChild("ParticlesPerMetre", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_timingParams.m_uiFlags, 1, 2, -1, 0);
 	SeAttribute* const ppm = attributes->AddChild("PPM", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_timingParams.m_fPPM, 1, -1, -1, 0);
 	ppm->m_type.m_fMin = 0.0f;
-	ppm->m_type.m_fMax = 3.4028235e+37f;
+	ppm->m_type.m_fMax = SL_F32_MAX;
 	attributes->AddChild("SpawnRateNoiseAdd", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_timingParams.m_fSpawnRateNoiseAdd, 1, -1, -1, 0);
 	attributes->AddChild("SpawnRateNoiseSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_timingParams.m_fSpawnRateNoiseSpeed, 1, -1, -1, 0);
 	attributes->AddChild("Shape Params", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);

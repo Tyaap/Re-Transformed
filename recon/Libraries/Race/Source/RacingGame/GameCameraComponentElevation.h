@@ -19,7 +19,7 @@ public:
 		m_uNumSegments = 12;
 		m_uHistoryLength = 10;
 	}
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x008B87B0
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x008B87B0
 
 	unsigned int m_calculateElevationOffset; // +0x0
 	unsigned int m_useTrackDirection; // +0x4
@@ -39,9 +39,9 @@ class SlCameraSubject;
 class RuCameraComponentElevationInstance
 {
 public:
-	float CalcOffsetElevation(const RuCameraComponentElevationDef&, float);  // 0x008B88D0
+	float CalcOffsetElevation(const RuCameraComponentElevationDef& definition, float elevation);  // 0x008B88D0
 	RuCameraComponentElevationInstance();  // 0x008B8930
-	void Update(float dt, Racer*, const SlCameraSubject*, unsigned int, const RuCameraComponentElevationDef&);  // 0x008B8960
+	void Update(float dt, Racer* racer, const SlCameraSubject* subject, unsigned int reset, const RuCameraComponentElevationDef& definition);  // 0x008B8960
 
 	float m_elevationOffset; // +0x0
 	float m_samples[32]; // +0x4

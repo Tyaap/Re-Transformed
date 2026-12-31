@@ -14,7 +14,7 @@ public:
 
 	virtual void TouchMenu_AreaPressed(unsigned int) override;
 	virtual void TouchMenu_AreaReleased(unsigned int) override;
-	virtual void MouseMenu_AreaClicked(unsigned int);  // 0x00829A10
+	virtual void MouseMenu_AreaClicked(unsigned int area);  // 0x00829A10
 	virtual void MouseMenu_AreaRollOver(unsigned int) override;
 
 	GameState_ShowSelectDifficulty() {}  // 0x00704B00
@@ -22,7 +22,7 @@ public:
 	void DisplaySRInfo();  // 0x00829890
 	void DisplayWTInfo();  // 0x00829A50
 	void DisplayInfo();  // 0x00829F80
-	void SetDifficulty(unsigned int, bool);  // 0x00829FD0
+	void SetDifficulty(unsigned int move, bool arrived);  // 0x00829FD0
 
 	int m_step; // +0x18
 	unsigned int m_maxSelection; // +0x1C

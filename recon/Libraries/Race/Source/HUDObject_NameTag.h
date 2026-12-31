@@ -23,26 +23,26 @@ public:
 	virtual void Hide(unsigned int) override; // 0x00852F80
 	virtual void Show(unsigned int) override; // 0x00852FA0
 
-	float GetGamerTagBGSizeRatio(const HUD::NameTagParams&);  // 0x00852EA0
+	float GetGamerTagBGSizeRatio(const HUD::NameTagParams& params);  // 0x00852EA0
 	void ResetNameTags();  // 0x00852F70
 	void InternalReset();  // 0x00853010
-	void SetName(const char*);  // 0x008530E0
-	void UpdateAllstar(unsigned int);  // 0x00853260
-	void UpdateLockOn(const HUD::NameTagParams&);  // 0x00853420
-	static void OffsetXYByRotation(float, float, float, float, void*, float*, float*);  // 0x00853630
-	void OverrideColour(HUD::ObjectID, const SlColour<0, 1, 2, 3>&) const;  // 0x008539C0
-	void OverrideScale(HUD::ObjectID, float) const;  // 0x00853A40
-	void OverrideAlpha(HUD::ObjectID, float) const;  // 0x00853AB0
-	void OverrideRotation(HUD::ObjectID, float) const;  // 0x00853B50
-	HUDObject_NameTag(const char*, unsigned int, HUD::ObjectID, const HUD::NameTagSumoToolHashes&);  // 0x00853C50
-	void SetRacer(Racer*);  // 0x00853DF0
-	void SetRacerInfo(RacerInfo*, const char*);  // 0x00853EB0
-	void UpdateIcon(const HUD::NameTagParams&);  // 0x00853EF0
-	void UpdateGamerTag(const HUD::NameTagParams&);  // 0x008542B0
-	void UpdateLives(const HUD::NameTagParams&);  // 0x008544F0
-	static void GetScreenSpacePositions(float&, float&, void*, Racer*, int, HUD::ObjectID);  // 0x00854970
-	void UpdateMainObject(const HUD::NameTagParams&, CurrentKeyFrameState*);  // 0x00854B50
-	void SetParams(const HUD::NameTagParams&);  // 0x00855240
+	void SetName(const char* name);  // 0x008530E0
+	void UpdateAllstar(unsigned int active);  // 0x00853260
+	void UpdateLockOn(const HUD::NameTagParams& params);  // 0x00853420
+	static void OffsetXYByRotation(float rotation, float distance, float width, float height, void* rect, float* x, float* y);  // 0x00853630
+	void OverrideColour(HUD::ObjectID object, const SlColour<0, 1, 2, 3>& colour) const;  // 0x008539C0
+	void OverrideScale(HUD::ObjectID object, float scale) const;  // 0x00853A40
+	void OverrideAlpha(HUD::ObjectID object, float alpha) const;  // 0x00853AB0
+	void OverrideRotation(HUD::ObjectID object, float rotation) const;  // 0x00853B50
+	HUDObject_NameTag(const char* name, unsigned int index, HUD::ObjectID object, const HUD::NameTagSumoToolHashes& hashes);  // 0x00853C50
+	void SetRacer(Racer* racer);  // 0x00853DF0
+	void SetRacerInfo(RacerInfo* info, const char* name);  // 0x00853EB0
+	void UpdateIcon(const HUD::NameTagParams& params);  // 0x00853EF0
+	void UpdateGamerTag(const HUD::NameTagParams& params);  // 0x008542B0
+	void UpdateLives(const HUD::NameTagParams& params);  // 0x008544F0
+	static void GetScreenSpacePositions(float& x, float& y, void* rect, Racer* racer, int column, HUD::ObjectID object);  // 0x00854970
+	void UpdateMainObject(const HUD::NameTagParams& params, CurrentKeyFrameState* keyframe);  // 0x00854B50
+	void SetParams(const HUD::NameTagParams& params);  // 0x00855240
 
 	HUD::NameTagSumoToolHashes m_hashes; // +0x2C
 	CSizedStringGen m_nameText; // +0x74
@@ -86,9 +86,9 @@ namespace HUD
 class HUDObject_NavTag : public HUD::HUDObject
 {
 public:
-	HUDObject_NavTag(const char*, unsigned int, HUD::ObjectID, HUD::ObjectID, HUD::ObjectID, HUD::ObjectID);  // 0x00852FC0
-	void SetMarkerColour(const SlColour<0, 1, 2, 3>&);  // 0x00853BC0
-	void SetParams(const HUD::NavTagParams&);  // 0x00854F00
+	HUDObject_NavTag(const char* name, unsigned int index, HUD::ObjectID id, HUD::ObjectID first, HUD::ObjectID second, HUD::ObjectID third);  // 0x00852FC0
+	void SetMarkerColour(const SlColour<0, 1, 2, 3>& colour);  // 0x00853BC0
+	void SetParams(const HUD::NavTagParams& params);  // 0x00854F00
 
 	int m_icon; // +0x2C
 	int m_marker; // +0x30

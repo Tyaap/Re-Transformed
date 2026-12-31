@@ -10,8 +10,8 @@ public:
 	virtual ~NetMessage_RaceModeEvent2(); // 0x00852DC0
 	virtual void Write(SumoNet::NetOutPacket&) const override; // 0x00852920
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x00852980
-	virtual void SetParameters(int, int, int, int); // 0x008529E0
-	virtual void GetParameters(int&, int&, int&, int&); // 0x00852A00
+	virtual void SetParameters(int racer, int event, int first, int second); // 0x008529E0
+	virtual void GetParameters(int& racer, int& event, int& first, int& second); // 0x00852A00
 
 	NetMessage_RaceModeEvent2();  // 0x008528F0
 

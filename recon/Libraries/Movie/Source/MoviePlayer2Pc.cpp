@@ -161,7 +161,7 @@ void MoviePlayer2::Initialise(SlRenderContext& context, void* data)
 		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	if (material.Get() == 0)
 	{
-		SlResourceDatabase_RegisterData(g_MoviePlayer2_MaterialData, g_MoviePlayer2_MaterialDataSize, g_MoviePlayer2_MaterialData2, g_MoviePlayer2_MaterialData2Size, &context, 0);
+		SlResourceDatabase_RegisterData(_movie_material_cpu_ptr, _movie_material_cpu_size, _movie_material_gpu_ptr, _movie_material_gpu_size, &context, 0);
 		material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<15>::Calc("movie.material", kFnvOffsetBasis),
 			SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	}

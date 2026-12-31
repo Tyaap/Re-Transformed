@@ -104,7 +104,8 @@ void SeInstanceParticleReferenceNode::SetTaskCullSphere(SlRenderContext&, const 
 	__m128 sphere = noSphere;
 	if (GetDefinitionPtr() != 0)
 	{
-		SeInstanceParticleSystemNode* const system = static_cast<SeInstanceParticleSystemNode*>(static_cast<SeDefinitionParticleReferenceNode*>(m_pDefinition.Get())->m_referenceSystem.Get());
+		SeInstanceParticleSystemNode* const system =
+			static_cast<SeInstanceParticleSystemNode*>(static_cast<SeDefinitionParticleReferenceNode*>(m_pDefinition.Get())->m_referenceSystem.Get());
 		if (system != 0)
 		{
 			SeSceneManagerTask* const systemTask = system->m_sceneTask.Get();
@@ -367,7 +368,8 @@ void SeInstanceParticleReferenceNode::OnUpdatedWorldMatrix()
 	SlSimdMath::StoreIdentity(m_relativeToSystem);
 	if (GetDefinitionPtr() != 0)
 	{
-		SeInstanceParticleSystemNode* const system = static_cast<SeInstanceParticleSystemNode*>(static_cast<SeDefinitionParticleReferenceNode*>(m_pDefinition.Get())->m_referenceSystem.Get());
+		SeInstanceParticleSystemNode* const system =
+			static_cast<SeInstanceParticleSystemNode*>(static_cast<SeDefinitionParticleReferenceNode*>(m_pDefinition.Get())->m_referenceSystem.Get());
 		if (system != 0 && system->GetDefinitionPtr() != 0 &&
 			(static_cast<SeDefinitionParticleSystemNode*>(system->m_pDefinition.Get())->m_flags & SeDefinitionParticleSystemNode::kSystemFlag_WorldSpace) != 0)
 		{
@@ -422,7 +424,8 @@ void SeInstanceParticleReferenceNode::OnSceneManager_Task(SlRenderContext& conte
 		{
 			continue;
 		}
-		if (container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1].m_streams[0] == 0 || container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1].m_count == 0)
+		if (container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1].m_streams[0] == 0 ||
+			container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1].m_count == 0)
 		{
 			continue;
 		}

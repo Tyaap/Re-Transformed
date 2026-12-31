@@ -16,7 +16,7 @@ public:
 	virtual bool IsMatch(iSQueueEntryPriTTL*) override; // 0x00811330
 	virtual void MarkAsDead() override; // 0x00810C00
 
-	AudioQueueEntry(SlStringT<char>, unsigned int);
+	AudioQueueEntry(SlStringT<char> name, unsigned int gameObject);
 	SlStringT<char> GetEventName() const;
 	virtual void OnCallBack(unsigned int, int, unsigned int*, float*);
 
@@ -34,7 +34,7 @@ public:
 	virtual bool IsMatch(iSQueueEntryPriTTL*) override; // 0x00810CB0
 	virtual void MarkAsDead() override; // 0x00810CE0
 
-	AudioQueueEntryDialogue(unsigned int, unsigned int, unsigned int, const char*);
+	AudioQueueEntryDialogue(unsigned int event, unsigned int argument, unsigned int gameObject, const char* text);
 
 	unsigned int m_event; // +0x48
 	unsigned int m_argument; // +0x4C
@@ -56,7 +56,8 @@ public:
 	virtual ~AudioCharacerVoiceEvent(); // 0x00811520
 	virtual void Trigger() override; // 0x00810D20
 
-	AudioCharacerVoiceEvent(unsigned int, unsigned int, unsigned int, unsigned int, SeInstanceTransformNode*, eDriveMode, VoiceGender);
+	AudioCharacerVoiceEvent(unsigned int event, unsigned int argument, unsigned int gameObject, unsigned int isHuman, SeInstanceTransformNode* sound,
+		eDriveMode driveMode, VoiceGender gender);
 
 	unsigned int m_isHuman; // +0x58  Guessed: the name.
 	SeInstanceTransformNode* m_pSound; // +0x5C  Guessed: the name.

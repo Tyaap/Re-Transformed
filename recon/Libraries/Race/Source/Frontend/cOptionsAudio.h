@@ -17,7 +17,7 @@ public:
 	static unsigned int m_uiSelectedPos;  // 0x00C57810
 
 	cOptionsAudio();  // 0x008DE980
-	void SetOptionValue(unsigned int, unsigned int);  // 0x008DEFB0
+	void SetOptionValue(unsigned int row, unsigned int value);  // 0x008DEFB0
 
 	unsigned int m_effects; // +0x1C
 	unsigned int m_music; // +0x20

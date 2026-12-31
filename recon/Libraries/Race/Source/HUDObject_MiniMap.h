@@ -9,7 +9,7 @@ class Minimap_Item
 public:
 	Minimap_Item();
 	void Reset();
-	void UpdateOpacityMul(unsigned int, float);  // 0x007220E0
+	void UpdateOpacityMul(unsigned int hide, float dt);  // 0x007220E0
 
 	unsigned int m_type; // +0x0
 	unsigned int m_icon; // +0x4
@@ -38,14 +38,14 @@ public:
 	virtual void Show(unsigned int) override; // 0x00721E60
 	virtual void OnTransitionOnStart() override; // 0x00721C90
 
-	void CalcMiniMapViewport(float*);
+	void CalcMiniMapViewport(float* viewport);
 	static void CalcScreenPos(SlSimdMath::SlVector4& screen, const SlSimdMath::SlVector4& projected, const SlSimdMath::SlVector4& viewport, float offsetX, float offsetY);
 
-	static void CalcClipPos(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x00721B50
+	static void CalcClipPos(SlSimdMath::SlVector4& clip, const SlSimdMath::SlVector4& world);  // 0x00721B50
 	void InternalReset();  // 0x00721CA0
-	void OverrideKeyframe(HUD::ObjectID, const SlSimdMath::SlVector4&, float, float, float, float);  // 0x00721FA0
-	HUDObject_MiniMap(unsigned int);  // 0x00722190
-	void UpdateIcon(HUD::Minimap_Item&, float);  // 0x007222A0
+	void OverrideKeyframe(HUD::ObjectID object, const SlSimdMath::SlVector4& position, float depth, float scale, float alpha, float rotation);  // 0x00721FA0
+	HUDObject_MiniMap(unsigned int index);  // 0x00722190
+	void UpdateIcon(HUD::Minimap_Item& item, float dt);  // 0x007222A0
 
 	HUD::Minimap_Item m_items[26]; // +0x30
 	SlSimdMath::SlVector4 m_viewport; // +0x6B0

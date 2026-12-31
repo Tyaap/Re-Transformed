@@ -45,6 +45,7 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include "SeCore/Common/SeTickRate.h"
 #include <math.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 void RacerAnimation::InitialiseService()
 {
@@ -349,7 +350,8 @@ void RacerAnimation::UpdateAnimFlags_Explosions()
 	}
 	if ((m_pSlowdownShunt != 0 && m_pSlowdownShunt->m_effectWasEnabled))
 	{
-		request = (request & ~(uAnimFlags::kRequest_ShuntLeft | uAnimFlags::kRequest_ShuntRight | uAnimFlags::kRequest_ShuntRear | uAnimFlags::kRequest_SeverityMedium)) | uAnimFlags::kRequest_ShuntFront | uAnimFlags::kRequest_SeverityHeavy;
+		request = (request & ~(uAnimFlags::kRequest_ShuntLeft | uAnimFlags::kRequest_ShuntRight | uAnimFlags::kRequest_ShuntRear |
+			uAnimFlags::kRequest_SeverityMedium)) | uAnimFlags::kRequest_ShuntFront | uAnimFlags::kRequest_SeverityHeavy;
 	}
 
 	const WeaponEffect_Explosion* const explosion = m_pExplosion;
@@ -391,7 +393,8 @@ void RacerAnimation::UpdateAnimFlags_Explosions()
 		}
 		else
 		{
-			request = (request & ~(uAnimFlags::kRequest_BlastLeft | uAnimFlags::kRequest_BlastRight | uAnimFlags::kRequest_BlastFront | uAnimFlags::kRequest_BlastRear)) | uAnimFlags::kRequest_BlastUp | uAnimFlags::kRequest_Explosion;
+			request = (request & ~(uAnimFlags::kRequest_BlastLeft | uAnimFlags::kRequest_BlastRight | uAnimFlags::kRequest_BlastFront |
+				uAnimFlags::kRequest_BlastRear)) | uAnimFlags::kRequest_BlastUp | uAnimFlags::kRequest_Explosion;
 		}
 	}
 
@@ -402,7 +405,8 @@ void RacerAnimation::UpdateAnimFlags_Explosions()
 		{
 			if (flippy->m_landed != 0)
 			{
-				request = (request & ~(uAnimFlags::kRequest_ShuntLeft | uAnimFlags::kRequest_ShuntRight | uAnimFlags::kRequest_ShuntRear | uAnimFlags::kRequest_SeverityMedium)) | uAnimFlags::kRequest_ShuntFront | uAnimFlags::kRequest_SeverityHeavy;
+				request = (request & ~(uAnimFlags::kRequest_ShuntLeft | uAnimFlags::kRequest_ShuntRight | uAnimFlags::kRequest_ShuntRear |
+					uAnimFlags::kRequest_SeverityMedium)) | uAnimFlags::kRequest_ShuntFront | uAnimFlags::kRequest_SeverityHeavy;
 			}
 		}
 		else

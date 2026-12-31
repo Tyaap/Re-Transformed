@@ -50,6 +50,7 @@
 #include <string.h>
 #include <new>
 #include <math.h>
+#include <float.h>
 #include <vector>
 
 class SeMenu;
@@ -619,10 +620,10 @@ void ScreenSplashManager::DestroyStaticData(SlRenderContext& context, void*)
 	m_splashMaterial = MaterialRef();
 	m_fadeMaterial = MaterialRef();
 	m_fadeDefinition = static_cast<ASNDefinitionScreenFadeNode*>(0);
-	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, g_ScreenSplashMaterial_Data, g_ScreenSplashMaterial_Size,
-		g_ScreenSplashMaterial_Data2, g_ScreenSplashMaterial_Size2);
-	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, g_ScreenFadeMaterial_Data, g_ScreenFadeMaterial_Size,
-		g_ScreenFadeMaterial_Data2, g_ScreenFadeMaterial_Size2);
+	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, _asr2_screensplash_material_cpu_ptr, _asr2_screensplash_material_cpu_size,
+		_asr2_screensplash_material_gpu_ptr, _asr2_screensplash_material_gpu_size);
+	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, _asr2_screenfade_material_cpu_ptr, _asr2_screenfade_material_cpu_size,
+		_asr2_screenfade_material_gpu_ptr, _asr2_screenfade_material_gpu_size);
 }
 
 // the definitions are dropped, then the members released in reverse order
@@ -932,7 +933,7 @@ void ScreenSplashSgNode::Step(float seconds, float localSeconds)
 		}
 		break;
 	}
-	const float kVisible = 1.1920929e-07f;
+	const float kVisible = FLT_EPSILON;
 	const bool visible = m_phase != kPhase_Off && (values[0] > kVisible ||
 		(definition->m_iEffectType == ScreenSplashDefNode::EffectType_LavaSplash && values[1] > kVisible));
 	if (visible)
@@ -1346,20 +1347,21 @@ void ScreenSplashSgNode::SetViewPort(unsigned int viewport)
 void ScreenSplashManager::CreateStaticData(SlRenderContext& context, void*)
 {
 	const unsigned int kBlendAndDepth = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_AlphaTestEnable;
-	const unsigned int kFadeStates = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_AlphaTestEnable;
+	const unsigned int kFadeStates = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend |
+		SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_AlphaTestEnable;
 	const unsigned int kFadeBlend = 0x541;
 
-	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_BoatShadowShaderMaterial_Data, g_BoatShadowShaderMaterial_Size,
-		g_BoatShadowShaderMaterial_Data2, g_BoatShadowShaderMaterial_Size2);
-	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_MiniMapTrackShaderMaterial_Data, g_MiniMapTrackShaderMaterial_Size,
-		g_MiniMapTrackShaderMaterial_Data2, g_MiniMapTrackShaderMaterial_Size2);
-	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_ScreenSplashMaterial_Data, g_ScreenSplashMaterial_Size,
-		g_ScreenSplashMaterial_Data2, g_ScreenSplashMaterial_Size2);
-	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_ScreenFadeMaterial_Data, g_ScreenFadeMaterial_Size,
-		g_ScreenFadeMaterial_Data2, g_ScreenFadeMaterial_Size2);
-	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_ScreenPortalMaterial_Data, g_ScreenPortalMaterial_Size,
-		g_ScreenPortalMaterial_Data2, g_ScreenPortalMaterial_Size2);
-	SlMaterialRegistration::RegisterUserDefaultMaterial(context, g_JumboMapMaterial_Data, g_JumboMapMaterial_Size, g_JumboMapMaterial_Data2, g_JumboMapMaterial_Size2);
+	SlMaterialRegistration::RegisterUserDefaultMaterial(context, _boatshadowshader_material_cpu_ptr, _boatshadowshader_material_cpu_size,
+		_boatshadowshader_material_gpu_ptr, _boatshadowshader_material_gpu_size);
+	SlMaterialRegistration::RegisterUserDefaultMaterial(context, _minimaptrackshader_material_cpu_ptr, _minimaptrackshader_material_cpu_size,
+		_minimaptrackshader_material_gpu_ptr, _minimaptrackshader_material_gpu_size);
+	SlMaterialRegistration::RegisterUserDefaultMaterial(context, _asr2_screensplash_material_cpu_ptr, _asr2_screensplash_material_cpu_size,
+		_asr2_screensplash_material_gpu_ptr, _asr2_screensplash_material_gpu_size);
+	SlMaterialRegistration::RegisterUserDefaultMaterial(context, _asr2_screenfade_material_cpu_ptr, _asr2_screenfade_material_cpu_size,
+		_asr2_screenfade_material_gpu_ptr, _asr2_screenfade_material_gpu_size);
+	SlMaterialRegistration::RegisterUserDefaultMaterial(context, _asr2_screenportal_material_cpu_ptr, _asr2_screenportal_material_cpu_size,
+		_asr2_screenportal_material_gpu_ptr, _asr2_screenportal_material_gpu_size);
+	SlMaterialRegistration::RegisterUserDefaultMaterial(context, _jumbomap_material_cpu_ptr, _jumbomap_material_cpu_size, _jumbomap_material_gpu_ptr, _jumbomap_material_gpu_size);
 
 	m_splashMaterial = SlMaterial2_Allocate();
 	m_splashMaterial->Instance(context, SlStringIdHash<27>::Calc("asr2_screensplash.material", kFnvOffsetBasis));

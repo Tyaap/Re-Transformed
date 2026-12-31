@@ -11,8 +11,8 @@ public:
 	virtual void Write(SumoNet::NetOutPacket&) const override; // 0x007B0220
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x007B0260
 
-	void SetWeaponType(unsigned int);
-	void SetWeaponCount(unsigned int);
+	void SetWeaponType(unsigned int weaponType);
+	void SetWeaponCount(unsigned int weaponCount);
 
 	NetMessage_RacerWeaponPodCollision();  // 0x007B01F0
 	int GetWeaponType() const;  // 0x007B02A0

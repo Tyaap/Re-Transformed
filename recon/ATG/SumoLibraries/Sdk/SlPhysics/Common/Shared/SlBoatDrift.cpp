@@ -378,13 +378,13 @@ void BoatDrift::UpdateVelocity(float dt)
 	// (the original's spring a step, "rate += error * strength; rate -= rate * dampening", by the time)
 	m_yawRate = SeTickRate::DampedPush(m_yawRate, error * strength, dampening, dt);
 	float yawRate = m_yawRate;
-	if (yawRate < -12.566371f)
+	if (yawRate < -(2.0f * kTwoPi))
 	{
-		yawRate = -12.566371f;
+		yawRate = -(2.0f * kTwoPi);
 	}
-	else if (yawRate > 12.566371f)
+	else if (yawRate > 2.0f * kTwoPi)
 	{
-		yawRate = 12.566371f;
+		yawRate = 2.0f * kTwoPi;
 	}
 	m_yawRate = yawRate;
 

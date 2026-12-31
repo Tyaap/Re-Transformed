@@ -28,20 +28,20 @@ public:
 	virtual void Stop() override; // 0x007D8680
 	virtual void Kill(); // 0x007D8270
 
-	void SetLocalTransform(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x007D89A0
-	void PlayAnimationInternal(unsigned int);
+	void SetLocalTransform(const SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& angles);  // 0x007D89A0
+	void PlayAnimationInternal(unsigned int index);
 
 	void StopAllAnimation();  // 0x007D8280
-	SeInstanceAnimationStreamNode* FindAnimation(unsigned int);  // 0x007D82C0
+	SeInstanceAnimationStreamNode* FindAnimation(unsigned int uid);  // 0x007D82C0
 	void StopAnimation();  // 0x007D8320
-	void PlayAnimation(unsigned int, bool);  // 0x007D8340
+	void PlayAnimation(unsigned int index, bool queue);  // 0x007D8340
 	int PlayNextAnimation();  // 0x007D83D0
 	GameEffectAnimation();  // 0x007D86C0
-	void SetLocalTransform(const SlSimdMath::SlVector4&);  // 0x007D8B20
-	bool AddAnimation(unsigned int, int);  // 0x007D8B90
-	SePtr<SeNodeBase> GetAnimInstanceForStreamID(int);  // 0x007D8D40
-	void ChangeParent(SeGraphNode*);  // 0x007D8D90
-	void Instance(unsigned int, SeGraphNode*);  // 0x007D8E90
+	void SetLocalTransform(const SlSimdMath::SlVector4& position);  // 0x007D8B20
+	bool AddAnimation(unsigned int uid, int loop);  // 0x007D8B90
+	SePtr<SeNodeBase> GetAnimInstanceForStreamID(int index);  // 0x007D8D40
+	void ChangeParent(SeGraphNode* parent);  // 0x007D8D90
+	void Instance(unsigned int uid, SeGraphNode* parent);  // 0x007D8E90
 
 	char m_unknown54[0xC];
 	SePtr<SeInstanceTransformNode> m_pRoot; // +0x60

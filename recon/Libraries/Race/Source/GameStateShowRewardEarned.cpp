@@ -27,6 +27,7 @@
 #include "AnimSequenceManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/EmSumoToolNode.h"
 #include "GameManager.h"
+#include "HUDInstance.h"
 #include "HUDManager.h"
 #include "PartyManager.h"
 #include "Libraries/Race/Source/RacingGame/ScoringMoveService.h"
@@ -848,7 +849,8 @@ void GameState_ShowRewardEarned::OnUpdate()
 				char text[64];
 				if (info.m_pEvent->m_timeBased)
 				{
-					sprintf_s(m_apTexts[15]->m_pBuffer, 64, "%s", ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalString(g_ASNProfile != 0 ? static_cast<int>(g_ASNProfile->m_difficulty) : 0));
+					sprintf_s(m_apTexts[15]->m_pBuffer, 64, "%s", ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalString(g_ASNProfile != 0
+						? static_cast<int>(g_ASNProfile->m_difficulty) : 0));
 					rewards.ChangeObjectString("EVENT_TARGET", m_apTexts[15]);
 				}
 				else
@@ -1592,7 +1594,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		m_iState = kState_WaitForPlayers;
 		HUD::HUDManager* const hud = RaceHandler::m_pWorld->m_pHUDManager;
 		hud->ShowHud();
-		hud->HideHudElements(0xFFFF7FFF);
+		hud->HideHudElements(~HUD::HUDElementFlag_CentralText);
 		for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 		{
 			Racer* const racer = RaceHandler::GetCar(i);

@@ -83,7 +83,8 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 				material = 8;
 			}
 			const SlCollisionPoint& point = listener->m_lastPoint;
-			if ((material & point.m_material[0]) != 0 && (point.m_material[0] & (CollisionMaterial_NoEffects | CollisionMaterial_PlaneAvoid)) == 0 && listener->m_contactTime > 0.0f)
+			if ((material & point.m_material[0]) != 0 && (point.m_material[0] & (CollisionMaterial_NoEffects | CollisionMaterial_PlaneAvoid)) == 0 &&
+				listener->m_contactTime > 0.0f)
 			{
 				// the normal, pointing away from what was hit
 				SlVector4 normal = point.m_normal;

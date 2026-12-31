@@ -9,13 +9,14 @@ class NetMessageManager
 {
 public:
 	virtual ~NetMessageManager(); // 0x004EC3A0
-	virtual void SendMessage(SumoNet::NetMessage*, int); // 0x004EC3F0
+	virtual void SendMessage(SumoNet::NetMessage* message, int deliveryType); // 0x004EC3F0
 
-	NetMessageManager(unsigned int maxMessages, SumoNet::INetMessageFactory* factory, void (*onRecv)(const SumoNet::NetMessage*, const void*), void* recvData, void (*onSent)(const SumoNet::NetMessage*, const void*), void* sentData);
+	NetMessageManager(unsigned int maxMessages, SumoNet::INetMessageFactory* factory, void (*onRecv)(const SumoNet::NetMessage*, const void*), void* recvData,
+		void (*onSent)(const SumoNet::NetMessage*, const void*), void* sentData);
 
-	void DelayMessage(SumoNet::NetMessage*, unsigned int);  // 0x004EC440
-	void Update(unsigned int);  // 0x004EC500
-	void UpdateStoredMessages(unsigned int);  // 0x004EC520
+	void DelayMessage(SumoNet::NetMessage* message, unsigned int delay);  // 0x004EC440
+	void Update(unsigned int elapsed);  // 0x004EC500
+	void UpdateStoredMessages(unsigned int elapsed);  // 0x004EC520
 
 	unsigned int m_maxMessages; // +0x4
 	SumoNet::INetMessageFactory* m_pFactory; // +0x8

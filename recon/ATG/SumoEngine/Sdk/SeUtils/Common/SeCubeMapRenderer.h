@@ -87,9 +87,9 @@ public:
 	virtual void SetMetaFileSerialise(unsigned int) override; // 0x00402340
 
 	void RemoveWindows();
-	void HideFace(unsigned int);
+	void HideFace(unsigned int face);
 	void DestroyObjects();
-	void SetObjectNames(const char*);
+	void SetObjectNames(const char* name);
 	void AddWindows();
 	static SE_RTTI m_SE_RTTI;  // 0x00EA7578
 
@@ -100,12 +100,12 @@ public:
 	{
 		m_faceFlags |= 0xFF;
 	}
-	void SetFace(unsigned int);  // 0x0056DCF0
+	void SetFace(unsigned int face);  // 0x0056DCF0
 	void OnStartRenderFaces(SlRenderContext&, void*);  // 0x0056DF40
 	void OnRenderFace_Pre(SlRenderContext&, void*);  // 0x0056E070
-	void CreateObjectsTask(SlRenderContext&, void*);  // 0x0056E310
-	void OnFinishRenderFaces(SlRenderContext&, void*);  // 0x0056E5E0
-	void OnRenderFace(SlRenderContext&, void*);  // 0x0056E8B0
+	void CreateObjectsTask(SlRenderContext& context, void*);  // 0x0056E310
+	void OnFinishRenderFaces(SlRenderContext& context, void* data);  // 0x0056E5E0
+	void OnRenderFace(SlRenderContext& context, void* data);  // 0x0056E8B0
 	int Initialise();  // 0x0056EA90
 	void FlushAndResetObjectsTask(SlRenderContext&, void*);  // 0x0056EF10
 

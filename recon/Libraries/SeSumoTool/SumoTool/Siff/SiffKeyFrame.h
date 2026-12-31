@@ -287,8 +287,9 @@ namespace Siff
 class CKeyFrameEntry
 {
 public:
-	void GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData&, Siff::KeyFrame::GouraudKeyFrameData&, float, int, OverrideType, unsigned int) const;
-	void GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData&, float, int, OverrideType, unsigned int) const;
+	void GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, Siff::KeyFrame::GouraudKeyFrameData& gouraud, float time, int playback, OverrideType flags,
+		unsigned int listId) const;
+	void GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, float time, int playback, OverrideType flags, unsigned int listId) const;
 	const Siff::KeyFrame::GouraudKeyFrameData* GetGouraudKeyFrameDataByFrame(unsigned int frame) const;  // 0x00498EA0 (this in EAX)
 	// the key frame with the id, or none
 	Siff::KeyFrame::KeyFrameData* GetKeyFrameDataByHash(unsigned int id) const

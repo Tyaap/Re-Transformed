@@ -18,7 +18,7 @@ public:
 
 	explicit PickupBehaviour(WeaponPodInstanceNode* pod) : m_pPod(pod) {}
 
-	void TriggerPickupEffect(Racer&, GenHashTable_GameEffectHashes);  // 0x004930E0
+	void TriggerPickupEffect(Racer& racer, GenHashTable_GameEffectHashes hash);  // 0x004930E0
 
 	WeaponPodInstanceNode* m_pPod; // +0x4
 };

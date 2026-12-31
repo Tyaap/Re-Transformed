@@ -16,8 +16,8 @@ class TargetingSystem : public ServiceBase, public ViewportOverlayNodeRenderable
 public:
 	virtual ~TargetingSystem(); // 0x008B8690
 	virtual void InitialiseService(); // 0x008B7A70
-	virtual void SetServiceObject(void*); // 0x008B7AB0
-	virtual void UpdateService(float); // 0x008B8250
+	virtual void SetServiceObject(void* owner); // 0x008B7AB0
+	virtual void UpdateService(float dt); // 0x008B8250
 
 	int CheckTargetOccluded(const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& to, float* distance);  // 0x008B7BB0
 	bool CalcScreenSpaceCoords(SeWindowNode* window, const SlAABB_CE& box, SlSimdMath::SlVector4* minOut, SlSimdMath::SlVector4* maxOut);  // 0x008B7CC0

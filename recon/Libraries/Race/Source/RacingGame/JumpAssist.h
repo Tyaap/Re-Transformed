@@ -18,12 +18,12 @@ public:
 	static float ms_fMaxSpeedLoss;  // 0x00B90FBC
 	static float ms_fMinGravityScale;  // 0x00B91028
 
-	JumpAssist(Racer*);  // 0x007D6AC0
+	JumpAssist(Racer* racer);  // 0x007D6AC0
 	void CheckForJump(float);  // 0x007D6AF0
-	static void Serialise(SlXMLAttribute*, unsigned int);  // 0x007D6C10
-	void AlterGravity(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int*);  // 0x007D6D80
-	void ProcessJump(float);  // 0x007D6FE0
-	void Update(float);  // 0x007D7250
+	static void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x007D6C10
+	void AlterGravity(const SlSimdMath::SlVector4& offset, const SlSimdMath::SlVector4& target, unsigned int* pFailed);  // 0x007D6D80
+	void ProcessJump(float dt);  // 0x007D6FE0
+	void Update(float dt);  // 0x007D7250
 
 	Racer* m_pRacer; // +0x4
 	Siff::NavData::NavTrackMarker* m_pMarker; // +0x8

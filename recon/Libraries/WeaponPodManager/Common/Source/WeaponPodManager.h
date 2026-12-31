@@ -35,16 +35,16 @@ public:
 
 	static WeaponPodManagerSetup m_Setup;  // 0x00BC1C38
 	void UpdateFirstPlaceAttackCheck();  // 0x0048EA60
-	int CheckAwardFirstPlaceAttack(Racer*);  // 0x0048EB50
-	int CheckAwardAllStar(Racer*);  // 0x0048ECE0
-	int GetNextWeaponForPlayer(Racer*, unsigned int&);  // 0x0048ED90
+	int CheckAwardFirstPlaceAttack(Racer* racer);  // 0x0048EB50
+	int CheckAwardAllStar(Racer* racer);  // 0x0048ECE0
+	int GetNextWeaponForPlayer(Racer* racer, unsigned int& count);  // 0x0048ED90
 	SePtr<SeDefinitionNode> GetDefinitionNode() const;  // 0x006D1900
 	static WeaponPodManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A3DC
 	static SE_RTTI m_SE_RTTI;  // 0x00EB5730
 
 	WeaponPodManager();  // 0x0048E4B0
 	void FlushParticles();  // 0x0048E7E0
-	static void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x0048E7F0
+	static void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x0048E7F0
 	void Restart();  // 0x0048EA30
 
 	unsigned char m_hasUpdated; // +0xD0

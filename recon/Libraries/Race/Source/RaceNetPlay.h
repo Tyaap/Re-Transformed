@@ -31,13 +31,13 @@ public:
 	void GenerateGridPositions();  // 0x0070F170
 	void RequestResults();  // 0x0070EDF0
 
-	RaceNetPlay(int, int, int);  // 0x0070E700
-	void OnHostReceivedResult(int, float);  // 0x0070E9D0
+	RaceNetPlay(int a, int b, int localIndex);  // 0x0070E700
+	void OnHostReceivedResult(int racer, float time);  // 0x0070E9D0
 	bool AllResultsReceived();  // 0x0070EA00
 	unsigned char AreResultsSynchronised() const;  // 0x0070EA40
 	void ApplySyncResults();  // 0x0070EA50
-	unsigned char GetGridPosition(unsigned int);  // 0x0070EAA0
-	void SetNetMethodType(int);  // 0x0070EAC0
+	unsigned char GetGridPosition(unsigned int racer);  // 0x0070EAA0
+	void SetNetMethodType(int method);  // 0x0070EAC0
 	int GetNetMethodType() const;  // 0x0070EAD0
 	void SendHostMyResults();  // 0x0070EB20
 	void SyncResults();  // 0x0070EF50

@@ -20,8 +20,8 @@ public:
 	virtual void Stop() override; // 0x0075B850
 	virtual void Render(unsigned int); // 0x0068CB30
 
-	void TriggerTransformEffect(int);  // 0x008831E0
-	GameEffectTransform(RacerInfo*);  // 0x00883560
+	void TriggerTransformEffect(int vehicle);  // 0x008831E0
+	GameEffectTransform(RacerInfo* racer);  // 0x00883560
 
 	char m_unknown54[0xC];
 	RacerInfo* m_pRacerInfo; // +0x60

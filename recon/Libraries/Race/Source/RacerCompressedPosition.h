@@ -23,15 +23,15 @@ public:
 	bool CompressAbsolute(const SlSimdMath::SlVector4& vector);
 
 	void Initialise();  // 0x0075C650
-	void Write(SumoNet::NetOutPacket&) const;  // 0x0075C670
+	void Write(SumoNet::NetOutPacket& packet) const;  // 0x0075C670
 	int GetPacketSize() const;  // 0x0075C6D0
-	RacerCompressedPosition(unsigned int);  // 0x0075C700
-	int CompressRelative(const SlSimdMath::SlVector4&, unsigned int);  // 0x0075C830
+	RacerCompressedPosition(unsigned int relativeAllowed);  // 0x0075C700
+	int CompressRelative(const SlSimdMath::SlVector4& vector, unsigned int waypoint);  // 0x0075C830
 	SlSimdMath::SlVector4 GetVector() const;  // 0x0075C920
 	void SetAbsoluteConstraints();  // 0x0075C9B0
-	bool SetVector(const SlSimdMath::SlVector4&);  // 0x0075CA10
-	void Read(SumoNet::NetInPacket&);  // 0x0075CB30
-	static void OnTrackSetup(Track*);  // 0x0075CB90
+	bool SetVector(const SlSimdMath::SlVector4& vector);  // 0x0075CA10
+	void Read(SumoNet::NetInPacket& packet);  // 0x0075CB30
+	static void OnTrackSetup(Track* track);  // 0x0075CB90
 
 	unsigned int m_relativeAllowed; // +0x4
 	int m_relative; // +0x8

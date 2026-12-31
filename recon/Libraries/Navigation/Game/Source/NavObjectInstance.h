@@ -19,7 +19,7 @@ public:
 
 	void CalculateSides();  // forwards to m_location
 	void Clear();  // 0x004E6CF0
-	int ProjectForwards(NavRacingLineTracker*, NavRacingLineLocation*);  // 0x004E6DA0
+	int ProjectForwards(NavRacingLineTracker* tracker, NavRacingLineLocation* out);  // 0x004E6DA0
 	static NavObjectInstance* Allocate();  // 0x004E7360
 	static unsigned int ms_uiAllocatedInstances;  // 0x00E9AA28
 	static unsigned int ms_uiAllocatedInstancesMax;  // 0x00E9AA2C

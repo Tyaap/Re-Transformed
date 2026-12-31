@@ -256,7 +256,8 @@ namespace Siff
 				{
 					found = marker;
 				}
-				else if (type == Siff::NavData::NavTrackMarker::eType_NamedGrid && NavTrackMarker::ms_szSeachText[0] != '\0' && strcmp(marker->m_name, NavTrackMarker::ms_szSeachText) == 0)
+				else if (type == Siff::NavData::NavTrackMarker::eType_NamedGrid && NavTrackMarker::ms_szSeachText[0] != '\0' &&
+					strcmp(marker->m_name, NavTrackMarker::ms_szSeachText) == 0)
 				{
 					return &m_pMarkers[i];
 				}

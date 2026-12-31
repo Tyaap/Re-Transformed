@@ -9,14 +9,14 @@ namespace SlSimdMath { class SlVector4; }
 class CarAerodynamics
 {
 public:
-	CarAerodynamics(SlBody&);  // 0x004C4750
+	CarAerodynamics(SlBody& body);  // 0x004C4750
 	virtual ~CarAerodynamics();
 	void Reset();
 	unsigned int GetApplyingFrontDownforce() const;
 	unsigned int GetApplyingRearDownforce() const;
-	void UpdateSetup(float);  // 0x004C49C0
-	void GenerateDownforceCurve(SlCoreDataCurve&, const CarAerodynamicsDownforceSetup&, float);  // 0x004C4A80
-	float CalculateDrag(float) const;  // 0x004C4BD0
+	void UpdateSetup(float topSpeed);  // 0x004C49C0
+	void GenerateDownforceCurve(SlCoreDataCurve& curve, const CarAerodynamicsDownforceSetup& setup, float topSpeed);  // 0x004C4A80
+	float CalculateDrag(float speed) const;  // 0x004C4BD0
 	float CalculateDownforce() const;  // 0x004C4D40
 	void CalcForces();  // 0x004C4DC0
 	void ApplyForces();  // 0x004C5010

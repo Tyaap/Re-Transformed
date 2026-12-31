@@ -25,18 +25,18 @@ class SlXMLAttribute
 public:
 	SlXMLAttribute();
 	void UnexposeVariables(SlRcListener*, unsigned int);
-	SlXMLAttribute(const SlStringT<char>&);  // 0x00429700
+	SlXMLAttribute(const SlStringT<char>& name);  // 0x00429700
 	~SlXMLAttribute();  // 0x00429770
-	SlXMLAttribute* CreateChildAttribute(int*, const SlStringT<char>&, int, int);  // 0x00429830
-	SlXMLAttribute* CreateChildAttribute(unsigned int*, const SlStringT<char>&, unsigned int, unsigned int);  // 0x004298D0
-	SlXMLAttribute* CreateChildAttribute(float*, const SlStringT<char>&, float, float, float);  // 0x00429990
-	SlXMLAttribute* CreateChildAttribute(SlSimdMath::SlVector4*, const SlStringT<char>&, float, float, float);  // 0x00429A30
-	SlXMLAttribute* CreateChildAttribute(SlCoreDataCurve*, const SlStringT<char>&, float, float, float);  // 0x00429AD0
-	SlXMLAttribute* CreateChildAttribute(const SlStringT<char>&);  // 0x00429B70
-	SlXMLAttribute* CreateChildAttribute(unsigned int*, const SlStringT<char>&);  // 0x00429C00
-	SlXMLAttribute* FindChild(const SlStringT<char>&);  // 0x00429E60
-	SlXMLAttribute* FindChildConst(const SlStringT<char>&) const;  // 0x00429E80
-	SlXMLAttribute* FindChildRecurse(const SlStringT<char>&);  // 0x00429ED0
+	SlXMLAttribute* CreateChildAttribute(int* data, const SlStringT<char>& name, int minimum, int maximum);  // 0x00429830
+	SlXMLAttribute* CreateChildAttribute(unsigned int* data, const SlStringT<char>& name, unsigned int minimum, unsigned int maximum);  // 0x004298D0
+	SlXMLAttribute* CreateChildAttribute(float* data, const SlStringT<char>& name, float minimum, float maximum, float step);  // 0x00429990
+	SlXMLAttribute* CreateChildAttribute(SlSimdMath::SlVector4* data, const SlStringT<char>& name, float minimum, float maximum, float step);  // 0x00429A30
+	SlXMLAttribute* CreateChildAttribute(SlCoreDataCurve* data, const SlStringT<char>& name, float minimum, float maximum, float step);  // 0x00429AD0
+	SlXMLAttribute* CreateChildAttribute(const SlStringT<char>& name);  // 0x00429B70
+	SlXMLAttribute* CreateChildAttribute(unsigned int* data, const SlStringT<char>& name);  // 0x00429C00
+	SlXMLAttribute* FindChild(const SlStringT<char>& name);  // 0x00429E60
+	SlXMLAttribute* FindChildConst(const SlStringT<char>& name) const;  // 0x00429E80
+	SlXMLAttribute* FindChildRecurse(const SlStringT<char>& name);  // 0x00429ED0
 	void RecurseExposeVariabes(SlRcListener*, void*, void (*)(void*), void*);  // 0x00429F50
 	int ExposeVariabes(SlRcListener*, void*, void (*)(void*), void*, unsigned int);  // 0x00429FD0
 

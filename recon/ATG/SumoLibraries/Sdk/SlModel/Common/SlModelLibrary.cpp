@@ -62,7 +62,7 @@ void SlModelLibrary::SetupContext(SlRenderContext& context)
 	using namespace SlSimdMath;
 	// the default camera from the matrix stack
 	SlMatrixStack::PushMatrix();
-	SlMatrixStack::PerspectiveRH(0.72025f, 1.7777778f, 1.0f, 100000.0f, 0.0f, 0.0f);
+	SlMatrixStack::PerspectiveRH(0.72025f, 16.0f / 9.0f, 1.0f, 100000.0f, 0.0f, 0.0f);
 	SlMatrixStack::GetMatrix(&context.m_projection);
 	const SlVector4 eye = SlVec(0.0f, 0.0f, 10.0f, 1.0f);
 	const SlVector4 target = SlVec(0.0f, 0.0f, 0.0f, 1.0f);
@@ -83,7 +83,7 @@ void SlModelLibrary::SetupContext(SlRenderContext& context)
 	SlMatrix4 identity;
 	SlMat::Identity().Store(identity);
 	SlMatrixStack::PushLoadMatrix(identity);
-	SlMatrixStack::RotateX(2.3550000f);
+	SlMatrixStack::RotateX(2.355f);
 	SlMatrix4 light;
 	SlMatrixStack::GetMatrix(&light);
 	SlMatrixStack::PopMatrix();

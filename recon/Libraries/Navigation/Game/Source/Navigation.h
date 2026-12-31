@@ -16,10 +16,10 @@ class NavWaypointLink
 {
 public:
 	void FixupPointers();
-	SlSimdMath::SlVector4 GetPositionOnSurface(float, SlSimdMath::SlVector4*) const;
-	SlSimdMath::SlVector4 GetPointOnCrossSection(float) const;
-	SlSimdMath::SlVector4 GetCrossSectionUp(float) const;  // 0x004DF720
-	Siff::NavData::NavRacingLineRef* FindRacingLineRef(const Siff::NavData::NavRacingLine*) const;  // 0x004DF590
+	SlSimdMath::SlVector4 GetPositionOnSurface(float t, SlSimdMath::SlVector4* up) const;
+	SlSimdMath::SlVector4 GetPointOnCrossSection(float t) const;
+	SlSimdMath::SlVector4 GetCrossSectionUp(float t) const;  // 0x004DF720
+	Siff::NavData::NavRacingLineRef* FindRacingLineRef(const Siff::NavData::NavRacingLine* line) const;  // 0x004DF590
 
 	SlSimdMath::SlVector4 m_direction; // +0x0
 	SlSimdMath::SlVector4 m_crossSectionEnd; // +0x10
@@ -54,7 +54,7 @@ namespace NavData
 class NavRacingLineSeg
 {
 public:
-	float GetRacingLineAcross(float*) const;  // 0x004DF860
+	float GetRacingLineAcross(float* offset) const;  // 0x004DF860
 
 	SlSimdMath::SlVector4 m_position; // +0x0
 	SlSimdMath::SlVector4 m_safePosition; // +0x10
@@ -87,25 +87,26 @@ class Navigation
 public:
 	void FixupPointers();
 	void CalcTurnTypes();  // 0x004E0B20
-	Siff::NavData::NavTrackMarker* FindTrackMarkerLinkedTo(Siff::NavData::NavTrackMarker*, Siff::NavData::NavTrackMarker::eType, unsigned int) const;  // 0x004E08D0
-	Siff::NavData::NavWaypoint* GetWaypoint(int);  // 0x004E03C0
+	Siff::NavData::NavTrackMarker* FindTrackMarkerLinkedTo(Siff::NavData::NavTrackMarker* linked, Siff::NavData::NavTrackMarker::eType type,
+		unsigned int nodeUid) const;  // 0x004E08D0
+	Siff::NavData::NavWaypoint* GetWaypoint(int index);  // 0x004E03C0
 	static Siff::NavData::Navigation* s_pNavigation;  // 0x00E9A9D8
 	static void ClearNearestWaypointSearchRequestCount();
 	static int ms_iNearestWaypointSearchRequests;  // 0x00E9A9F8
 	static int ms_iNearestWaypointSearchRequestRecentPeak;  // 0x00E9AA00
-	static void SetNavigation(Siff::NavData::Navigation*);  // 0x004E0270
+	static void SetNavigation(Siff::NavData::Navigation* navigation);  // 0x004E0270
 	static void Update();  // 0x004E02C0
 	static void OnUpdate();  // 0x004E0370
-	int EnableRacingLinesUsingMarker(const char*, unsigned int);  // 0x004E03E0
-	int DisableRacingLinesUsingMarker(const char*, unsigned int);  // 0x004E05B0
-	Siff::NavData::NavTrackMarker* FindGridPosition(unsigned int);  // 0x004E0780
-	Siff::NavData::NavTrackMarker* FindTrackMarker(Siff::NavData::NavTrackMarker::eType) const;  // 0x004E0820
-	Siff::NavData::NavTrackMarker* FindNextTrackMarker(void*, unsigned int) const;  // 0x004E0860
-	unsigned int CountTrackMarkersOfType(Siff::NavData::NavTrackMarker::eType) const;  // 0x004E0920
-	int GetRacingLineIndex(Siff::NavData::NavRacingLine*) const;  // 0x004E0950
-	float GetTrackDistTo(float, float) const;  // 0x004E0970
-	float GetTrackDistToMetres(float, float, float) const;  // 0x004E0A10
-	float AddTrackDist(float, float) const;  // 0x004E0AA0
+	int EnableRacingLinesUsingMarker(const char* name, unsigned int also200);  // 0x004E03E0
+	int DisableRacingLinesUsingMarker(const char* name, unsigned int also200);  // 0x004E05B0
+	Siff::NavData::NavTrackMarker* FindGridPosition(unsigned int slot);  // 0x004E0780
+	Siff::NavData::NavTrackMarker* FindTrackMarker(Siff::NavData::NavTrackMarker::eType type) const;  // 0x004E0820
+	Siff::NavData::NavTrackMarker* FindNextTrackMarker(void* marker, unsigned int sameGroup) const;  // 0x004E0860
+	unsigned int CountTrackMarkersOfType(Siff::NavData::NavTrackMarker::eType type) const;  // 0x004E0920
+	int GetRacingLineIndex(Siff::NavData::NavRacingLine* line) const;  // 0x004E0950
+	float GetTrackDistTo(float from, float to) const;  // 0x004E0970
+	float GetTrackDistToMetres(float from, float to, float length) const;  // 0x004E0A10
+	float AddTrackDist(float position, float add) const;  // 0x004E0AA0
 	void EnableAllRacingLines();  // 0x004E1730
 
 	char m_unknown0[0x4];
@@ -178,7 +179,7 @@ namespace NavData
 class NavBuild3DRacingLineSeg
 {
 public:
-	void Shift(float);  // 0x004E0D60
+	void Shift(float distance);  // 0x004E0D60
 
 	SlSimdMath::SlVector4 m_position; // +0x0
 	float m_across; // +0x10
@@ -208,12 +209,12 @@ public:
 		eLineFlag_Blocked = 0x200
 	};
 
-	void GetPositionOnSurface(int, float, float, float, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*) const;
-	void GetPointOnCrossSection(int, float, float, float, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*) const;
-	Siff::NavData::NavRacingLineSeg* GetSegment(unsigned int) const;  // 0x004DF980
-	int GetNext(int) const;  // 0x004DF960
-	void GetPosition(int, float, float, SlSimdMath::SlVector4*) const;  // 0x004DF9A0
-	int GetNearestSeg(SlSimdMath::SlVector4&);  // 0x004DFEC0
+	void GetPositionOnSurface(int segment, float across, float nextAcross, float along, SlSimdMath::SlVector4* position, SlSimdMath::SlVector4* up) const;
+	void GetPointOnCrossSection(int segment, float across, float nextAcross, float along, SlSimdMath::SlVector4* point, SlSimdMath::SlVector4* up) const;
+	Siff::NavData::NavRacingLineSeg* GetSegment(unsigned int index) const;  // 0x004DF980
+	int GetNext(int index) const;  // 0x004DF960
+	void GetPosition(int segment, float across, float along, SlSimdMath::SlVector4* out) const;  // 0x004DF9A0
+	int GetNearestSeg(SlSimdMath::SlVector4& point);  // 0x004DFEC0
 
 	unsigned int m_count; // +0x0
 	Siff::NavData::NavRacingLineSeg* m_pSegments; // +0x4
@@ -262,7 +263,7 @@ public:
 	};
 
 	void FixupPointers();
-	Siff::NavData::NavTrackMarker* FindTrackMarker(Siff::NavData::NavTrackMarker::eType) const;  // 0x004DF040
+	Siff::NavData::NavTrackMarker* FindTrackMarker(Siff::NavData::NavTrackMarker::eType type) const;  // 0x004DF040
 
 	SlSimdMath::SlVector4 m_position; // +0x0
 	SlSimdMath::SlVector4 m_up; // +0x10

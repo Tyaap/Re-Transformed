@@ -6,7 +6,7 @@ namespace SumoNet
 class NetMatchesBlocked
 {
 public:
-	bool IsBlocked(const SumoNet::NetMatchId&) const;  // 0x004884A0
+	bool IsBlocked(const SumoNet::NetMatchId& id) const;  // 0x004884A0
 
 	SumoNet::NetMatchId m_ids[10]; // +0x0
 	unsigned char m_count; // +0x50

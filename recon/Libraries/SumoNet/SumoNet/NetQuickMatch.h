@@ -20,7 +20,7 @@ public:
 		StateType_Failed = 5
 	};
 	void UpdateHosting();  // 0x004887F0
-	void Init(const SumoNet::NetMatchFilters&, const SumoNet::NetMatchOptionsState&, const SumoNet::NetLocals&);  // 0x004885F0
+	void Init(const SumoNet::NetMatchFilters& filters, const SumoNet::NetMatchOptionsState& options, const SumoNet::NetLocals& locals);  // 0x004885F0
 	void UpdateSearching();  // 0x004886F0
 	void UpdateJoining();  // 0x00488780
 	~NetQuickMatch()
@@ -30,7 +30,7 @@ public:
 			m_pMatch->Reset();
 		}
 	}
-	NetQuickMatch(SumoNet::NetMatchesBlocked*, SumoNet::NetMatch*);  // 0x00488530
+	NetQuickMatch(SumoNet::NetMatchesBlocked* blocked, SumoNet::NetMatch* match);  // 0x00488530
 	void Reset();  // 0x00488680
 
 	SumoNet::NetMatchesBlocked* m_pBlocked; // +0x0

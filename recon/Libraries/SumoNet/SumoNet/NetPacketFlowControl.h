@@ -22,10 +22,10 @@ public:
 	}
 	void Reset() { m_bandwidth = 0; }
 	NetPacketFlowControl() { Reset(); }
-	void Init(int, int, int, int, int);  // 0x00475B90
+	void Init(int bandwidth, int maxRounds, int updateRate, int granularity, int maxPacketBytes);  // 0x00475B90
 	void Update();  // 0x00475BF0
-	void UnregisterPeer(const void*);  // 0x00475CC0
-	int GetPacketByteSize(int);  // 0x00475D40
+	void UnregisterPeer(const void* peer);  // 0x00475CC0
+	int GetPacketByteSize(int headerBytes);  // 0x00475D40
 
 	unsigned int m_bandwidth; // +0x0
 	float m_credit; // +0x4

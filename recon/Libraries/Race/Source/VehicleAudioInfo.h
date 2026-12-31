@@ -5,7 +5,7 @@ class Column;
 class VehicleAudioInfo
 {
 public:
-	void Populate(Column*);  // 0x006D99A0
+	void Populate(Column* column);  // 0x006D99A0
 
 	unsigned int m_nameHash; // +0x0
 	const char* m_pEventNames[78]; // +0x4

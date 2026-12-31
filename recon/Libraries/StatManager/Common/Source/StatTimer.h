@@ -28,7 +28,7 @@ public:
 	virtual ~StatTimer(); // 0x004EC040
 	virtual int Update() override; // 0x004EBDE0
 
-	StatTimer(Stat_BaseParams*);  // 0x004EBD60
+	StatTimer(Stat_BaseParams* params);  // 0x004EBD60
 	void Start();  // 0x004EBE30
 	void Stop();  // 0x004EBE70
 

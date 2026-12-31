@@ -2025,7 +2025,8 @@ void cWorldTourSelectEvent::Update()
 		if (m_warpUnlocking != 0)
 		{
 			// a warp gate's unlock animation: on to the next chapter once it has played
-			sprintf_s(name, sizeof(name), "EVENT_SELECT_NEW\\NODE_GROUP_%d", GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_index + 1);
+			sprintf_s(name, sizeof(name), "EVENT_SELECT_NEW\\NODE_GROUP_%d",
+				GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_index + 1);
 			if (ToolSceneManager()->IsObjectAnimFinished(Hash(name)) != 0)
 			{
 				if (g_ASNProfile->m_allStarDifficultyUnlocked == 0 && cWorldTourChapterSelect::m_uiSelectedChapter == 4)
@@ -2182,7 +2183,8 @@ void cWorldTourSelectEvent::Update()
 					NextState();
 					return;
 				}
-				sprintf_s(name, sizeof(name), "EVENT_SELECT_NEW\\NODE_GROUP_%d", GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_index + 1);
+				sprintf_s(name, sizeof(name), "EVENT_SELECT_NEW\\NODE_GROUP_%d",
+					GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_index + 1);
 				const unsigned int end = Hash("UNLOCK_ANIM_END");
 				const unsigned int start = Hash("UNLOCK_ANIM_START");
 				const unsigned int hash = Hash(name);
@@ -2200,7 +2202,8 @@ void cWorldTourSelectEvent::Update()
 							cWorldTourChapterSelect::m_uiSelectedChapter,
 							m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter], false))
 					{
-						sprintf_s(name, sizeof(name), "EVENT_SELECT_NEW\\NODE_GROUP_%d", GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_index + 1);
+						sprintf_s(name, sizeof(name), "EVENT_SELECT_NEW\\NODE_GROUP_%d",
+							GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]].m_index + 1);
 						const unsigned int end = Hash("UNLOCK_ANIM_END");
 						const unsigned int start = Hash("UNLOCK_ANIM_START");
 						const unsigned int hash = Hash(name);

@@ -15,11 +15,11 @@ public:
 	virtual void Show(unsigned int) override; // 0x00721120
 	virtual void Disable() override; // 0x007211B0
 
-	HUDObject_Position(unsigned int);  // 0x00720CE0
-	void StartNewLap(unsigned int);  // 0x007211F0
-	void SetLapProgress(unsigned int, float);  // 0x00721380
-	void SetPositionString(CSizedStringGen&, HUD::ObjectID, unsigned int) const;  // 0x00721410
-	void SetPosition(unsigned int);  // 0x00721500
+	HUDObject_Position(unsigned int index);  // 0x00720CE0
+	void StartNewLap(unsigned int lap);  // 0x007211F0
+	void SetLapProgress(unsigned int lap, float progress);  // 0x00721380
+	void SetPositionString(CSizedStringGen& string, HUD::ObjectID row, unsigned int position) const;  // 0x00721410
+	void SetPosition(unsigned int position);  // 0x00721500
 
 	CSizedStringGen m_positionString; // +0x2C
 	CSizedStringGen m_previousString; // +0x40

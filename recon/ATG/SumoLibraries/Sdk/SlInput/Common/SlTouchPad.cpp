@@ -11,6 +11,7 @@
 #include <string.h>
 #include <vector>
 #include <new>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace
 {
@@ -275,10 +276,10 @@ SlTouchPad::SlTouchPad()
 	m_yOffset = 0.0f;
 	m_doubleTapTicks = 300;
 	m_yFromY = 1.0f;
-	m_minX = -3.4028235e+37f;
-	m_minY = -3.4028235e+37f;
-	m_maxX = 3.4028235e+37f;
-	m_maxY = 3.4028235e+37f;
+	m_minX = -SL_F32_MAX;
+	m_minY = -SL_F32_MAX;
+	m_maxX = SL_F32_MAX;
+	m_maxY = SL_F32_MAX;
 	m_dragRangeFactor = 10.0f;
 	m_dragDelay = 0.6f;
 	m_rangeScale = 1.0f;

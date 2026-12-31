@@ -18,39 +18,39 @@ class VehicleAudioBase
 public:
 	virtual ~VehicleAudioBase(); // 0x00684D00
 	virtual void UpdateEngine(float) = 0;
-	virtual void UpdateEngineParams(float, float, float); // 0x006851F0
+	virtual void UpdateEngineParams(float first, float second, float third); // 0x006851F0
 	virtual void UpdateSurfaceContact(float) = 0;
 	virtual float GetCollisionThreshold(CollisionThresholds) = 0;
-	virtual void UpdateCollisions(float); // 0x00683F80
+	virtual void UpdateCollisions(float dt); // 0x00683F80
 	virtual RacerCollisionListener* GetCollisionListener(); // 0x00683BD0
 	virtual SeAudio_Wwise_ParamControl_InstanceNode* GetClosestContactPoint(unsigned int); // 0x00683ED0
 	virtual void UpdateSuspension(float) = 0;
 	virtual void ResetVars() = 0;
 
-	SeAudio_Wwise_ParamControl_InstanceNode* GetInstance(VehicleAudioDefNodes, int);  // 0x00684B40
+	SeAudio_Wwise_ParamControl_InstanceNode* GetInstance(VehicleAudioDefNodes node, int index);  // 0x00684B40
 	void DestroyNodes();  // 0x00684510
 	void ForceUpdateOfNodes();  // 0x00684FC0
-	void Update(float);  // 0x006850E0
+	void Update(float dt);  // 0x006850E0
 	unsigned int GetAudioMaterialSwitch(unsigned int surfaceType, int& material);  // 0x00683C00
 
-	unsigned int GetTransformSwitch(int, int);  // 0x00683B40
+	unsigned int GetTransformSwitch(int from, int to);  // 0x00683B40
 	unsigned int GetAudioMaterialGroup();  // 0x00683E20
 	float GetTimeInAir();  // 0x00683E30
 	unsigned int GetCollisionSwitch();  // 0x00683E60
-	void AddParamMap(VehicleAudioParams, const char*);  // 0x00683EF0
-	void SetParam(SeAudio_Wwise_ParamControl_InstanceNode*, VehicleAudioParams);  // 0x00683F20
-	int GetNumInstances(VehicleAudioDefNodes);  // 0x00683F60
-	void CreateInstanceNodes(VehicleAudio_InstanceMap*);  // 0x00684330
-	VehicleAudioBase(Racer*, eVehicleTypes);  // 0x006845B0
-	void Transform(int, int);  // 0x00684810
-	void EngineSwitch(bool);  // 0x00684910
-	void SetListenersMask(VehicleAudioDefNodes, unsigned int);  // 0x00684C00
+	void AddParamMap(VehicleAudioParams param, const char* name);  // 0x00683EF0
+	void SetParam(SeAudio_Wwise_ParamControl_InstanceNode* control, VehicleAudioParams param);  // 0x00683F20
+	int GetNumInstances(VehicleAudioDefNodes node);  // 0x00683F60
+	void CreateInstanceNodes(VehicleAudio_InstanceMap* map);  // 0x00684330
+	VehicleAudioBase(Racer* racer, eVehicleTypes type);  // 0x006845B0
+	void Transform(int from, int to);  // 0x00684810
+	void EngineSwitch(bool on);  // 0x00684910
+	void SetListenersMask(VehicleAudioDefNodes node, unsigned int listeners);  // 0x00684C00
 	void Reset();  // 0x00684DB0
-	void KillSwitch(unsigned int);  // 0x00684EB0
-	void SetVolume(float);  // 0x00685010
+	void KillSwitch(unsigned int kill);  // 0x00684EB0
+	void SetVolume(float volume);  // 0x00685010
 	void Enable();  // 0x00685420
 	void Disable();  // 0x00685440
-	SePtr<SeDefinitionNode> GetDefinition(VehicleAudioDefNodes);  // 0x0075E4B0
+	SePtr<SeDefinitionNode> GetDefinition(VehicleAudioDefNodes node);  // 0x0075E4B0
 
 	Racer* m_pRacer; // +0x4
 	SePtr<SeDefinitionNode> m_definitions[3]; // +0x8

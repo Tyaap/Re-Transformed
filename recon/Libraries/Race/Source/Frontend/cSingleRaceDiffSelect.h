@@ -23,7 +23,7 @@ public:
 	cSingleRaceDiffSelect();  // 0x008CC9A0
 	void Setup3dScene();  // 0x008CCAB0
 	void OverrideInfo();  // 0x008CCE90
-	void SetDifficulty(unsigned int, bool);  // 0x008CD0F0
+	void SetDifficulty(unsigned int move, bool arrived);  // 0x008CD0F0
 
 	bool m_goBack; // +0x1C
 	unsigned int m_selected; // +0x20

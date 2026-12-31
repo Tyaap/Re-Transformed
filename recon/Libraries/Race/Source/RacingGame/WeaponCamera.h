@@ -83,15 +83,15 @@ public:
 	static SePtr<SeWindowNode> ms_pDRCWindow;  // 0x00BC79B4
 	static SE_RTTI m_SE_RTTI;  // 0x00EA70B8
 
-	void ForceTrackRacer(Racer*);  // 0x00685590
-	int GetRealWeaponType(const WeaponObject*);  // 0x00685640
-	SlSimdMath::SlMatrix4 GetWeaponTrackMatrix(WeaponObject*);  // 0x00685710
+	void ForceTrackRacer(Racer* racer);  // 0x00685590
+	int GetRealWeaponType(const WeaponObject* weapon);  // 0x00685640
+	SlSimdMath::SlMatrix4 GetWeaponTrackMatrix(WeaponObject* weapon);  // 0x00685710
 	void EnsureWindowIsEnabled();  // 0x00685800
-	void WeaponDestroyed(WeaponObject*);  // 0x00685870
-	void WeaponLaunched(WeaponObject*);  // 0x00685CC0
+	void WeaponDestroyed(WeaponObject* weapon);  // 0x00685870
+	void WeaponLaunched(WeaponObject* weapon);  // 0x00685CC0
 	WeaponCamera();  // 0x006861A0
-	void SetJumboMapHUD(SePtr<JumboMapHUD>);  // 0x006862C0
-	void TrackObject(const SlSimdMath::SlMatrix4&, const WeaponCamera::CameraOffset&);  // 0x00686480
+	void SetJumboMapHUD(SePtr<JumboMapHUD> hud);  // 0x006862C0
+	void TrackObject(const SlSimdMath::SlMatrix4& matrix, const WeaponCamera::CameraOffset& offset);  // 0x00686480
 
 	WeaponCamSTCB* m_pCallback; // +0x80
 	unsigned int m_unknown84; // +0x84

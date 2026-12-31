@@ -11,8 +11,8 @@ public:
 	explicit SlowDown(SlBody* body) : m_pBody(body), m_surfaceTopSpeed(0.0f), m_surfaceDecel(0.0f) {}
 
 	void Reset();  // 0x004C2A40
-	void StartSlowdown(float, float, float);  // 0x004C2A60
-	void CalcAndApplyForces(float, const SlSimdMath::SlVector4&);  // 0x004C2A80
+	void StartSlowdown(float decelRate, float duration, float minSpeed);  // 0x004C2A60
+	void CalcAndApplyForces(float dt, const SlSimdMath::SlVector4& trackUp);  // 0x004C2A80
 
 	SlBody* m_pBody; // +0x4
 	float m_duration; // +0x8

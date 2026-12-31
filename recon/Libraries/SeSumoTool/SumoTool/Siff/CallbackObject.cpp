@@ -53,7 +53,7 @@ CCallbackObject::CCallbackObject(const Siff::Object::TableEntry* entry)
 	m_pKeyFrames = m_pRecord->m_pKeyFrames;
 	m_pRecord->m_pTarget = g_object_manager.GetSmObject(m_pRecord->m_targetId);
 	const unsigned int key = m_pRecord->m_callbackKey;
-	CSumoToolCallbackClass* const callback = g_SceneManager.m_callbacks.Find(key);
+	CSumoToolCallbackClass* const callback = g_scene_manager.m_callbacks.Find(key);
 	m_pCallback = callback;
 	ResetObject(true);
 }

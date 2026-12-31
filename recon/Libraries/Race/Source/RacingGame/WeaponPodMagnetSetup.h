@@ -9,7 +9,7 @@ public:
 	class VehicleParams
 	{
 	public:
-    	void Serialise(SlXMLAttribute*, unsigned int, const char*);  // 0x006E5EA0
+    	void Serialise(SlXMLAttribute* attribute, unsigned int mode, const char* name);  // 0x006E5EA0
 
     	unsigned int m_enabled; // +0x0
     	float m_coneAngle; // +0x4
@@ -17,7 +17,7 @@ public:
     	float m_coneOffset; // +0xC
 	};
 
-	void Serialise(SlXMLAttribute*, unsigned int, const char*);  // 0x006E6580
+	void Serialise(SlXMLAttribute* parent, unsigned int mode, const char* name);  // 0x006E6580
 
 	WeaponPodMagnetSetup::VehicleParams m_vehicles[3]; // +0x0
 	unsigned int m_renderDebug; // +0x30

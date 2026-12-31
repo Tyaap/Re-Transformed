@@ -15,8 +15,8 @@ public:
 
 	NetMessage_RacerCollision(RaceNetMessageFactory::EMessageType messageType);  // 0x007B0050
 
-	void SetParameters(int, NetCollidable::NetCollidableObject*);  // 0x007B0080
-	void GetParameters(int&, NetCollidable::NetCollidableObject*&);  // 0x007B00A0
+	void SetParameters(int racerId, NetCollidable::NetCollidableObject* pCollidable);  // 0x007B0080
+	void GetParameters(int& racerId, NetCollidable::NetCollidableObject*& pCollidable);  // 0x007B00A0
 
 	int m_racerId; // +0x8
 	NetCollidable::NetCollidableObject* m_pCollidable; // +0xC

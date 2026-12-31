@@ -56,7 +56,7 @@ public:
 
 	void Init();  // 0x0068BC60
 	TrafficManagerInstanceNode();  // 0x0068C060
-	void OnPostIntegrate(float);  // 0x0068C370
+	void OnPostIntegrate(float dt);  // 0x0068C370
 
 	SePtr<SeInstanceSplineNode> m_spline; // +0x80
 	int m_splineHash; // +0x88

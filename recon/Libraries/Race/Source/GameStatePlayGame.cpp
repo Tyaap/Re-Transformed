@@ -40,6 +40,7 @@
 #include "SeCore/Common/SeTickRate.h"
 #include <float.h>
 #include <math.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace
 {

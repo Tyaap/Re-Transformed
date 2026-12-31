@@ -25,8 +25,8 @@ public:
 	static void WaitForUpdateFrameEnd();  // 0x0061BE50
 	static unsigned int TaskSyncController_ThreadFunc(void*);  // 0x0061BEA0
 	static void Shutdown();  // 0x0061C0B0
-	static void Init(const SlParticleInitParams&);  // 0x0061C200
-	static void AddContainerUpdateTask(SlParticleContainer*);  // 0x0061C470
+	static void Init(const SlParticleInitParams& params);  // 0x0061C200
+	static void AddContainerUpdateTask(SlParticleContainer* container);  // 0x0061C470
 	static unsigned int UpdateFrameEnd_Task(void*);  // 0x0061C630
 	static void EndUpdate();  // 0x0061C7E0
 	static SlSemaphore ms_UpdateRenderPrepareEndSemaphore;  // 0x00B154E8
@@ -46,4 +46,13 @@ public:
 };
 
 extern SePointerArray g_SlParticle_RenderSystems;  // 0x00B1546C
-extern const unsigned int g_SlParticle_RandomTable[512];  // 0x009F0B00
+
+// the particle tasks' tables: random numbers, and the sine and cosine of a turn in 1024 steps
+class SlParticleTable
+{
+public:
+	static const __declspec(align(16)) float ms_RandomTableF32[512];  // 0x009F0300
+	static const unsigned int ms_RandomTableInt[512];  // 0x009F0B00
+	static const float ms_SinTable[1024];  // 0x009F1300
+	static const float ms_CosTable[1024];  // 0x009F2300
+};

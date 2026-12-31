@@ -19,8 +19,8 @@ public:
 	virtual void Reset(); // 0x0089CE90
 	virtual int OnEnter(); // 0x0089CE20
 	virtual void OnExit(); // 0x0075B850
-	virtual void OnTriggerStream(int); // 0x0089CF00
-	virtual void OnStopStream(int); // 0x0089CF40
+	virtual void OnTriggerStream(int stream); // 0x0089CF00
+	virtual void OnStopStream(int stream); // 0x0089CF40
 	virtual void OnLosePriority(); // 0x0075B850
 	virtual void OnRestorePriority(); // 0x0075B850
 	virtual bool UpdateAnimWeights(float); // 0x0068D5E0
@@ -28,14 +28,15 @@ public:
 	virtual float GetQueueTime(); // 0x0089CE30
 	virtual bool SelectNewAnimByPriority(); // 0x005D77E0
 	virtual bool HasStopped() const; // 0x005FE060
-	virtual void SetAnimLogicParams(void*); // 0x0089F870
+	virtual void SetAnimLogicParams(void* params); // 0x0089F870
 
 	void AddAnimStateCallback(void (*)(void*, GenHashTable_AnimationHashes, GenHashTable_AnimationHashes, unsigned int));  // 0x0089DB60
 	void RemoveAnimStateCallback(void (*)(void*, GenHashTable_AnimationHashes, GenHashTable_AnimationHashes, unsigned int));  // 0x0089CF80
 
-	AnimationControllerStream* GetMyStream(GenHashTable_AnimationHashes);  // 0x0089CEC0
-	AnimationState(GenHashTable_AnimationHashes, char*);  // 0x0089CFD0
-	void Create(Animator*, SeInstanceTransformNode*, AnimationControllerStreamInfo*, void*, int, const char*, const char*);  // 0x0089D080
+	AnimationControllerStream* GetMyStream(GenHashTable_AnimationHashes hash);  // 0x0089CEC0
+	AnimationState(GenHashTable_AnimationHashes hash, char* name);  // 0x0089CFD0
+	void Create(Animator* animator, SeInstanceTransformNode* node, AnimationControllerStreamInfo* streams, void* params, int priority, const char* fileName,
+		const char* entityName);  // 0x0089D080
 
 	char* m_pName; // +0x4
 	unsigned int m_hash; // +0x8

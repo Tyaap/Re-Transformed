@@ -27,7 +27,7 @@ namespace
 }
 
 // names of the ten weapon effects
-const char* g_WeaponEffectNames[10] = {
+const char* WeaponEffectTypeNames[10] = {
 	"Default", "HomingMissile", "IceCannon", "ExplosionBomb", "ExplosionMine", "ExplosionRocket",
 	"ExplosionNonHomingRocket", "ExplosionAllStarMine", "ExplosionAllStarRocket", "FirstPlaceAttack"
 };  // 0x00A3B204
@@ -97,7 +97,7 @@ void WeaponEffectSetup::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
 	for (int effect = kNumEffects - 1; effect >= 0; --effect)
 	{
-		SlXMLAttribute* const attribute = SlXML::AccessAttribute(parent, g_WeaponEffectNames[effect], flags, kAttributeCreate);
+		SlXMLAttribute* const attribute = SlXML::AccessAttribute(parent, WeaponEffectTypeNames[effect], flags, kAttributeCreate);
 		if (attribute != 0)
 		{
 			m_effects[effect].Serialise(attribute, flags);

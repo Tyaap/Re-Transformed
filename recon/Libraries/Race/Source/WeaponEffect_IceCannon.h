@@ -37,14 +37,14 @@ public:
 	virtual void ApplyStatus(unsigned int) override; // 0x007F51B0
 	virtual unsigned int StatusActive() override; // 0x007F51D0
 
-	void ChangeParent(SePtr<SeInstanceTransformNode>, SePtr<SeInstanceTransformNode>);  // 0x007EC640
+	void ChangeParent(SePtr<SeInstanceTransformNode> parent, SePtr<SeInstanceTransformNode> child);  // 0x007EC640
 	WeaponEffect_IceCannon();  // 0x007F4DD0
-	void EndAnimEffects(unsigned int);  // 0x007F5050
+	void EndAnimEffects(unsigned int fast);  // 0x007F5050
 	int GetWeaponHitLevel();  // 0x007F50D0
-	void CheckForParentChange(GameEffectAnimation*);  // 0x007F5200
-	void UpdateAnimEffects(float);  // 0x007F5280
+	void CheckForParentChange(GameEffectAnimation* animation);  // 0x007F5200
+	void UpdateAnimEffects(float deltaTime);  // 0x007F5280
 	void InitEffects();  // 0x007F5340
-	void StartAnimEffects(GameEffectAnimation*);  // 0x007F55F0
+	void StartAnimEffects(GameEffectAnimation* animation);  // 0x007F55F0
 	void IncrementStrength();  // 0x007F56C0
 
 	unsigned int m_frozen; // +0xA0

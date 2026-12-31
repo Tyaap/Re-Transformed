@@ -10,8 +10,8 @@ class Barrier_Gate : public PoolObjectEntry
 {
 public:
 	Barrier_Gate();  // 0x007AAD00
-	void AddCollisionNode(SeInstanceTransformNode*, unsigned int, unsigned int, unsigned int, int);  // 0x007AAD80
-	void SetObjectMatrix(SlSimdMath::SlMatrix4&);  // 0x008963D0
+	void AddCollisionNode(SeInstanceTransformNode* node, unsigned int barrier, unsigned int, unsigned int message, int numActivations);  // 0x007AAD80
+	void SetObjectMatrix(SlSimdMath::SlMatrix4& matrix);  // 0x008963D0
 
 	SePtr<SeInstanceTransformNode> m_pNode; // +0x230
 	SePtr<TriggerPhantomInstanceNode> m_pCollisionNode; // +0x238
@@ -50,21 +50,21 @@ public:
 	int FindObjectbyInstanceId(int instanceId);
 	void TriggerCollision(int racer, int value);
 
-	static void SerialiseModeXmlSheet(SlXMLAttribute*, unsigned int);  // 0x007A9C00
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x007A9D30
-	void CheckBarrierHitByWeapon(TriggerPhantomInstanceNode*);  // 0x007A9DA0
+	static void SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags);  // 0x007A9C00
+	static void SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags);  // 0x007A9D30
+	void CheckBarrierHitByWeapon(TriggerPhantomInstanceNode* phantom);  // 0x007A9DA0
 	void ResetScores();  // 0x007A9E10
 	void Adjustdifficulty();  // 0x007A9F10
 	void* FindFreeBarrierObject();  // 0x007A9F90
 	bool CreateBarrierObjects();  // 0x007AA310
-	void ReleaseBarrier(int);  // 0x007AA500
-	void BarrierCollision(int, int);  // 0x007AA710
-	void BarrierCollisionWeapon(int, int);  // 0x007AA8B0
-	void AgeBarrier(unsigned int);  // 0x007AAA20
+	void ReleaseBarrier(int index);  // 0x007AA500
+	void BarrierCollision(int racerId, int instanceId);  // 0x007AA710
+	void BarrierCollisionWeapon(int, int instanceId);  // 0x007AA8B0
+	void AgeBarrier(unsigned int index);  // 0x007AAA20
 	void SetupTrackGates();  // 0x007AAE40
 	Race_GameTypeBarriers();  // 0x007AAF00
-	void InstanceBarrier(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x007AB080
-	void SetupBarriers(SlSimdMath::SlVector4&, NavRacingLineLocation&);  // 0x007AB500
+	void InstanceBarrier(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& side, SlSimdMath::SlVector4& up, SlSimdMath::SlVector4& direction);  // 0x007AB080
+	void SetupBarriers(SlSimdMath::SlVector4& position, NavRacingLineLocation& location);  // 0x007AB500
 	void UpdateBarriers();  // 0x007AB6E0
 
 	unsigned char m_gatesSetUp; // +0x120

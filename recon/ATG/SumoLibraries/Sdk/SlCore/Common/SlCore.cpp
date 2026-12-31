@@ -20,7 +20,7 @@ const unsigned int kFallbackMinAlignment = sizeof(void*) == 8 ? 16 : 0;
 void _FallbackFree(void* memory, int);
 void* _FallbackMallocAlign(unsigned int size, unsigned int alignment, int flags, int);
 
-int g_LowestBitNibbleTable[16] = {
+int s_nLowestBit[16] = {
 	32, 28, 29, 28, 30, 28, 29, 28,
 	31, 28, 29, 28, 30, 28, 29, 28
 };  // 0x009EE850
@@ -28,7 +28,7 @@ int g_LowestBitNibbleTable[16] = {
 GameAllocatorFunctions g_SlCoreGlobals = { _FallbackMallocAlign, _FallbackFree, _FallbackMallocAlign, _FallbackFree, 0, 0xFBFF, 0, 0, 0, 0, 0, 0, true };  // 0x00B11E38
 extern const char* g_pEmptyString = "";  // 0x00B11E6C
 extern const wchar_t* g_pEmptyString16 = L"";  // 0x00B11E70 (name guessed; folded with the narrow one)
-int g_HighestBitNibbleTable[16] = { -1, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3 }; // 0x009EE810
+int s_nHighestBit[16] = { -1, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3 }; // 0x009EE810
 unsigned int g_uSlFallBackSignature;  // 0x00BC58C4
 unsigned int g_uSlFallBackSignatureInit;  // 0x00BC58C8
 
@@ -77,7 +77,7 @@ int SlHighestBit_Slow(unsigned int value)
 		shifted += 4;
 		value >>= 4;
 	}
-	return g_HighestBitNibbleTable[value] + shifted;
+	return s_nHighestBit[value] + shifted;
 }
 
 // Index of the lowest set bit of the argument (32 for zero). The word is shifted left by 16, 8 and 4
@@ -102,7 +102,7 @@ int SlLowestBit_Slow(unsigned int value)
 		shifted += 4;
 		value <<= 4;
 	}
-	return g_LowestBitNibbleTable[value >> 28] - shifted;
+	return s_nLowestBit[value >> 28] - shifted;
 }
 
 unsigned int SlFallBackHeader::GetExpectedSignature()

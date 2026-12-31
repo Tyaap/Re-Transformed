@@ -28,9 +28,9 @@ public:
 		m_state.m_bits.m_srgb = 0;
 		m_state.m_bits.m_depthCompare = 0;
 	}
-	void SetTexture(SlRenderContext&, const SlResPtr<SlTexture>&);  // 0x00447CB0
+	void SetTexture(SlRenderContext&, const SlResPtr<SlTexture>& texture);  // 0x00447CB0
 	~SlSampler();  // 0x00447BE0
-	void SetSamplerState(SlRenderContext&, const SlSamplerState&);  // 0x00447D20
+	void SetSamplerState(SlRenderContext&, const SlSamplerState& state);  // 0x00447D20
 
 	SlResPtr<SlTexture> m_texture; // +0xC
 	unsigned int m_stage; // +0x10

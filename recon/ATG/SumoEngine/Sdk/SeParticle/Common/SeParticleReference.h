@@ -14,7 +14,7 @@ public:
 	virtual ~SeSceneManagerTask(); // 0x00526160
 	virtual int Id() const override; // 0x00516420
 	virtual int Is(unsigned int) override; // 0x00516450
-	virtual void Process(SlRenderContext&, unsigned int, unsigned int, unsigned int); // 0x005164C0
+	virtual void Process(SlRenderContext& context, unsigned int flags, unsigned int, unsigned int); // 0x005164C0
 
 	SeSceneManagerTask() {}
 	// a new scene manager task (from the scene allocator) handed back counted
@@ -44,27 +44,27 @@ public:
 	SeManagerBase* GetManager() const;  // 0x00516620
 	int GetManagerListVisible();  // 0x00516640
 	unsigned int GetMetaFileSerialise() const;  // 0x00516650
-	void SetMetaFileSerialise(unsigned int);  // 0x00516660
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x00516660
 	virtual ~SeInstanceParticleReferenceNode();
 	void SetTaskCullSphere(SlRenderContext&, const SlSimdMath::SlMatrix4* matrix);  // 0x00516740
-	void OnUpdateForSceneManagerTask(SlRenderContext&, void* data);  // 0x00516DF0
+	void OnUpdateForSceneManagerTask(SlRenderContext& context, void* data);  // 0x00516DF0
 	int GetDrawOrderOffset() const;  // 0x005167B0
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA5B58
 	int OnCreatedObjectFromFile();  // 0x0052CCC0
 	int OnCreate();  // 0x00687920
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00515D20
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x00515D20
 	SeInstanceParticleReferenceNode();  // 0x005165C0
 	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x00516670
 	SlSceneRef<SlSceneObject> GetSlSceneObject();  // 0x005168E0
-	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x00516D10
+	void OnAddToSceneManagerTask(SlRenderContext& context, void* matrix);  // 0x00516D10
 	void OnDelete();  // 0x00516E70
 	int OnCreateObjects();  // 0x00517430
 	void OnAddedToGraph();  // 0x005175A0
 	void OnRemovedFromGraph();  // 0x005175C0
 	void OnUpdate();  // 0x005175E0
 	void OnUpdatedWorldMatrix();  // 0x00517620
-	void OnSceneManager_Task(SlRenderContext&, const SlSimdMath::SlMatrix4&, unsigned int);  // 0x00517AC0
+	void OnSceneManager_Task(SlRenderContext& context, const SlSimdMath::SlMatrix4& world, unsigned int flags);  // 0x00517AC0
 	// Not in the original: the uncapped loop's blending of moved references (as SeInstanceParticleSystemNode's)
 	static void InterpolateRenderFrame(unsigned int tick, float alpha);
 	static void ForgetInterpolation(SeInstanceParticleReferenceNode* node);

@@ -379,7 +379,8 @@ int CarSkidMarks::OnReset()
 
 void CarSkidMarks::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
+	if ((GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) ||
+		(m_graphFlags & SeInstanceNode::kGraphFlag_InScene) != 0)
 	{
 		return;
 	}
@@ -394,7 +395,8 @@ void CarSkidMarks::OnAddToSceneManagerTask(SlRenderContext&, void*)
 // the scene entity taken out of the scene
 void CarSkidMarks::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 {
-	if ((GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
+	if ((GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) ||
+		(m_graphFlags & SeInstanceNode::kGraphFlag_InScene) == 0)
 	{
 		return;
 	}
@@ -1050,7 +1052,8 @@ void CarSkidMarks::OnSceneManager_Task(SlRenderContext& context, const SlSimdMat
 	state.m_bits2.m_cullCounterClockwise = 0;
 	state.m_bits.m_stencilEnable = 0;
 	state.m_bits2.m_stencilEnable = 0;
-	state.m_masks[0] = SlRenderStateMask0_Blend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable | SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
+	state.m_masks[0] = SlRenderStateMask0_Blend | SlRenderStateMask0_DepthEnable | SlRenderStateMask0_DepthWriteEnable |
+		SlRenderStateMask0_CullCounterClockwise | SlRenderStateMask0_CullEnable;
 	state.m_masks[2] = SlRenderStateMask2_StencilEnable;
 	SlRenderStateManager::PushState(context, state, 0);
 	SlMaterial2* current = 0;
@@ -1140,7 +1143,8 @@ void CarSkidMarks::OnRender()
 		}
 		return;
 	}
-	if ((GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || (SeWindowManager::ms_pActiveWindow->m_flags & kWindowFlag_NoMarks) != 0)
+	if ((GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) ||
+		(SeWindowManager::ms_pActiveWindow->m_flags & kWindowFlag_NoMarks) != 0)
 	{
 		return;
 	}

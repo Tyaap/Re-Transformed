@@ -13,7 +13,7 @@ public:
 	virtual int Update(float) override; // 0x008853F0
 	virtual void Start(float) override; // 0x00885210
 	virtual void Stop() override; // 0x00885AD0
-	virtual void OnInstance2(SeInstanceNode*, char*, unsigned int); // 0x00885250
+	virtual void OnInstance2(SeInstanceNode* parent, char* name, unsigned int); // 0x00885250
 
 	GameEffectImpactCollision();  // 0x00885220
 

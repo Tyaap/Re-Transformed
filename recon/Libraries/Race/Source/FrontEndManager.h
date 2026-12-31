@@ -48,14 +48,14 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EB3AA0
 	int IsSceneTransitionFinished() const;  // 0x006829C0 (the transition and every item anim finished)
 
-	void AddFrontEndResources(sGameFile*);  // 0x006828B0
-	void StartSceneTransition(bool);  // 0x00682920
-	void CharSel_SelectCharacter(CollisionInfo&);  // 0x00682A50
-	void TrackSel_SelectTrack(CollisionInfo&);  // 0x00682AC0
+	void AddFrontEndResources(sGameFile* resources);  // 0x006828B0
+	void StartSceneTransition(bool closing);  // 0x00682920
+	void CharSel_SelectCharacter(CollisionInfo& info);  // 0x00682A50
+	void TrackSel_SelectTrack(CollisionInfo& info);  // 0x00682AC0
 	FrontEndManager();  // 0x00682B90
-	void SetupScene(unsigned int);  // 0x00682C90
+	void SetupScene(unsigned int name);  // 0x00682C90
 	void Start_Game(CollisionInfo&);  // 0x006830B0
-	void Call(CollisionInfo&);  // 0x00683200
+	void Call(CollisionInfo& info);  // 0x00683200
 
 	SceneRecord* m_pScene; // +0xD0
 	SlSingleTouchTracker m_tracker; // +0xD4

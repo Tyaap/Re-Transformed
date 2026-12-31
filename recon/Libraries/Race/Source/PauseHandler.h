@@ -11,51 +11,51 @@ public:
 	bool IsPaused();  // 0x00724230
 	void AudioStartPause();  // 0x00724260
 	void AudioEndPause();  // 0x007242D0
-	void ChangeInverseYValue(void*);  // 0x00724340
-	void ChangeRumbleValue(void*);  // 0x00724380
-	void ChangeStuntInverse(void*);  // 0x007243F0
-	void ChangeFlightAssist(void*);  // 0x00724430
-	void ChangeControllerConfigGFX(Racer*);  // 0x00724470
-	void ChangeButtonPosition(void*);  // 0x00724570
-	void ChangePilotAid(void*);  // 0x00724660
-	void ChangeSoundEffectVolume(void*);  // 0x007246C0
-	void ChangeMusicVolume(void*);  // 0x00724750
-	void ChangeVoiceVolume(void*);  // 0x007247B0
-	void ChangeCrowdVolume(void*);  // 0x00724810
-	void ChangeMicrophoneVolume(void*);  // 0x00724870
-	void ChangePushToTalk(void*);  // 0x007248A0
-	void ChangeGamma(void*);  // 0x007248B0
-	void OnAudioOptionInit(PauseMenu*, unsigned int);  // 0x007248E0
-	void OnAudioOptionExit(PauseMenu*, unsigned int);  // 0x00724AC0
-	void OnDisplayOptionInit(PauseMenu*, unsigned int);  // 0x00724D40
-	void OnDisplayOptionExit(PauseMenu*, unsigned int);  // 0x00724DA0
+	void ChangeInverseYValue(void* value);  // 0x00724340
+	void ChangeRumbleValue(void* value);  // 0x00724380
+	void ChangeStuntInverse(void* value);  // 0x007243F0
+	void ChangeFlightAssist(void* value);  // 0x00724430
+	void ChangeControllerConfigGFX(Racer* racer);  // 0x00724470
+	void ChangeButtonPosition(void* value);  // 0x00724570
+	void ChangePilotAid(void* value);  // 0x00724660
+	void ChangeSoundEffectVolume(void* value);  // 0x007246C0
+	void ChangeMusicVolume(void* value);  // 0x00724750
+	void ChangeVoiceVolume(void* value);  // 0x007247B0
+	void ChangeCrowdVolume(void* value);  // 0x00724810
+	void ChangeMicrophoneVolume(void* value);  // 0x00724870
+	void ChangePushToTalk(void* value);  // 0x007248A0
+	void ChangeGamma(void* value);  // 0x007248B0
+	void OnAudioOptionInit(PauseMenu* menu, unsigned int stage);  // 0x007248E0
+	void OnAudioOptionExit(PauseMenu* menu, unsigned int stage);  // 0x00724AC0
+	void OnDisplayOptionInit(PauseMenu* menu, unsigned int stage);  // 0x00724D40
+	void OnDisplayOptionExit(PauseMenu* menu, unsigned int stage);  // 0x00724DA0
 	void DisplayGPInfo();  // 0x00724DF0
 	void DisplaySRInfo();  // 0x00724FC0
 	static unsigned int GetRenderListHash();  // 0x007250F0
 	~PauseHandler();  // 0x00725400
-	bool CanRacerPause(Racer*);  // 0x00725510
+	bool CanRacerPause(Racer* racer);  // 0x00725510
 	static void StopTheClock();  // 0x00725620
 	void StartTheClock();  // 0x00725640
-	void StartLittlePause(unsigned int);  // 0x00725660
-	void EndLittlePause(unsigned int);  // 0x00725730
-	void StartPausePlatformCallback(int, unsigned int, unsigned int, unsigned int);  // 0x007257A0
-	void EndPauseImmediately(unsigned int, unsigned int);  // 0x00725810
-	void SetupControllers(unsigned int);  // 0x00725B40
+	void StartLittlePause(unsigned int withAudio);  // 0x00725660
+	void EndLittlePause(unsigned int withAudio);  // 0x00725730
+	void StartPausePlatformCallback(int racer, unsigned int controller, unsigned int a, unsigned int b);  // 0x007257A0
+	void EndPauseImmediately(unsigned int showHud, unsigned int restart);  // 0x00725810
+	void SetupControllers(unsigned int device);  // 0x00725B40
 	void EndPause(void*);  // 0x00725C50
 	void RestartGP(void*);  // 0x00725EE0
 	void QuitRace(void*);  // 0x00725F30
 	void TimeTrialEnd(void*);  // 0x00725F90
-	void ChangeConfiguration(void*);  // 0x00726030
-	void OnControllerOptionExit(PauseMenu*, unsigned int);  // 0x00726160
+	void ChangeConfiguration(void* value);  // 0x00726030
+	void OnControllerOptionExit(PauseMenu* menu, unsigned int stage);  // 0x00726160
 	int TestRequestPause();  // 0x00726890
-	void StartPause(int, unsigned int, unsigned int);  // 0x00726910
+	void StartPause(int racerIndex, unsigned int takeFocus, unsigned int openMenu);  // 0x00726910
 	void HandlePause();  // 0x00726CD0
-	void ChangeTiltValue(void*);  // 0x00726DC0
-	void ChangeMicrophoneEnabled(void*);  // 0x00727050
-	void OnControllerOptionInit(PauseMenu*, unsigned int);  // 0x007270E0
+	void ChangeTiltValue(void* value);  // 0x00726DC0
+	void ChangeMicrophoneEnabled(void* value);  // 0x00727050
+	void OnControllerOptionInit(PauseMenu* menu, unsigned int stage);  // 0x007270E0
 	void DisplayWTInfo();  // 0x007275C0
 	void DisplayInfo();  // 0x00727CC0
-	void SetDifficulty(unsigned int, bool);  // 0x00728770
+	void SetDifficulty(unsigned int move, bool arrived);  // 0x00728770
 	void Update();  // 0x00728BC0
 	void RestartRace(void*);  // 0x00729160
 	PauseHandler();  // 0x007295D0

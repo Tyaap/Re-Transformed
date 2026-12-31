@@ -37,7 +37,7 @@ public:
 	virtual void UpdateRenderProperties() override; // 0x0049C010
 	virtual void SetPaused(bool) override; // 0x0049BCB0
 
-	CGroupObject(const Siff::Object::TableEntry*);  // 0x0049B4A0
+	CGroupObject(const Siff::Object::TableEntry* entry);  // 0x0049B4A0
 
 	Siff::Object::GroupObject* m_pDefinition; // +0x138
 	CObjectEntry** m_pChildren; // +0x13C

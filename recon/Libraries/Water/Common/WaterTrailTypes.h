@@ -95,14 +95,14 @@ public:
 	explicit WaterTrail(const char* tag);  // 0x00462600
 	~WaterTrail();  // 0x004640E0
 
-	static void OnCreateStaticData(SlRenderContext&, void*);  // 0x00462350
+	static void OnCreateStaticData(SlRenderContext& context, void*);  // 0x00462350
 	static void OnDestroyStaticData(SlRenderContext&, void*);  // 0x00462510
 	void Destroy();  // 0x00462870
-	void OnCreateTrail(SlRenderContext&, void*);  // 0x004628D0
+	void OnCreateTrail(SlRenderContext& context, void*);  // 0x004628D0
 	void OnDestroyTrail(SlRenderContext&, void*);  // 0x004629A0
 	void DeleteTask(void*);  // 0x00462A90
-	void Update(const BoatPhysics*, float);  // 0x00462BB0
-	void OnUpdateBoatTrail(void*);  // 0x00462E40
+	void Update(const BoatPhysics* boat, float);  // 0x00462BB0
+	void OnUpdateBoatTrail(void* taskData);  // 0x00462E40
 	void OnUpdate(void*);  // 0x00463460
 	void OnHide(void*);  // 0x004634E0
 

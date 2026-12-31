@@ -13,7 +13,7 @@ public:
 	SeManagerBase* GetManager() const;  // 0x005157E0
 	int GetManagerListVisible();  // 0x00515800
 	unsigned int GetMetaFileSerialise() const;  // 0x00515810
-	void SetMetaFileSerialise(unsigned int);  // 0x00515820
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x00515820
 	virtual ~SeInputManager();
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SeManagerBase* ms_pSE_RTTI_SINGLETON;  // 0x00E9A3BC

@@ -58,22 +58,22 @@ public:
 	void SetLastStatus(int status);  // 0x007C6060 folded into RacerTransformService::SetServiceObject on PC
 	void QueueJob(SlAsyncFileJob* job);
 
-	void SetEventHandler(SlFileEventHandler*);  // 0x00609450
+	void SetEventHandler(SlFileEventHandler* handler);  // 0x00609450
 	SlFileSystem* GetFileSystem();  // 0x00609460
-	void SetFileSystem(SlFileSystem*);  // 0x00609470
-	void CancelJobs(bool);  // 0x00609480
+	void SetFileSystem(SlFileSystem* fileSystem);  // 0x00609470
+	void CancelJobs(bool wait);  // 0x00609480
 	unsigned int GetPositionInFile();  // 0x006094A0
-	void SetPositionInFile(unsigned int);  // 0x006094B0
+	void SetPositionInFile(unsigned int position);  // 0x006094B0
 	SlFileEventHandler* GetEventHandlerPtr();  // 0x006094D0
 	unsigned int GetJobCount();  // 0x006094E0
 	SlFileHandle();  // 0x00609540
 	void WaitForJobs();  // 0x00609660
 	void RetireJob(SlAsyncFileJob*);  // 0x006098F0
-	void Open(unsigned int);  // 0x006099F0
-	void Read(void*, unsigned int, unsigned int, unsigned int, void*);  // 0x00609AA0
-	void Write(void*, unsigned int, unsigned int, unsigned int, void*);  // 0x00609B90
-	void Seek(unsigned int, unsigned int, void*);  // 0x00609C80
-	void Close(unsigned int, void*);  // 0x00609D40
+	void Open(unsigned int flags);  // 0x006099F0
+	void Read(void* buffer, unsigned int size, unsigned int chunkSize, unsigned int flags, void* userData);  // 0x00609AA0
+	void Write(void* buffer, unsigned int size, unsigned int chunkSize, unsigned int flags, void* userData);  // 0x00609B90
+	void Seek(unsigned int position, unsigned int flags, void* userData);  // 0x00609C80
+	void Close(unsigned int flags, void* userData);  // 0x00609D40
 
 	SlMutex m_lock; // +0x4
 	unsigned int m_flags; // +0x20

@@ -500,7 +500,8 @@ void SAPEndPointArray::RemoveOverlapsAbove(eSlSAPAxis index, unsigned int handle
 
 // a box's two endpoints taken from their old slots and slots opened at the new ones (the caller
 // then writes them)
-void SAPEndPointArray::ShuffleSpaces(unsigned int oldMinimum, unsigned int oldMaximum, unsigned int newMinimum, unsigned int newMaximum, eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
+void SAPEndPointArray::ShuffleSpaces(unsigned int oldMinimum, unsigned int oldMaximum, unsigned int newMinimum, unsigned int newMaximum, eSlSAPAxis index,
+	SlCollisionSweepAndPrune& sap)
 {
 	if (newMinimum > oldMinimum)
 	{

@@ -16,9 +16,9 @@ public:
 	virtual void Reset(SlAeroplane&) override; // 0x007D34D0
 	virtual const SlSimdMath::SlVector4* Update(float, SlAeroplane&) override; // 0x007D3820
 
-	RacerPlaneUpListener(Racer*);  // 0x007D3530
-	void BlendWaypointsUpVector(SlSimdMath::SlVector4&, Siff::NavData::NavWaypoint*, Siff::NavData::NavWaypoint*);  // 0x007D3620
-	unsigned int FindFlightMarker(Siff::NavData::NavRacingLine*, int, int);  // 0x007D3760
+	RacerPlaneUpListener(Racer* racer);  // 0x007D3530
+	void BlendWaypointsUpVector(SlSimdMath::SlVector4& up, Siff::NavData::NavWaypoint* from, Siff::NavData::NavWaypoint* to);  // 0x007D3620
+	unsigned int FindFlightMarker(Siff::NavData::NavRacingLine* line, int start, int direction);  // 0x007D3760
 
 	unsigned int m_nextMarker; // +0x4
 	unsigned int m_prevMarker; // +0x8

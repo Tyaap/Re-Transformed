@@ -182,7 +182,7 @@ int Round_AIProfile[10];  // 0x00C4A060  Round_N_AIProfile
 // The round flow: the winner's picture, the round announcement (the round racer and the players
 // still in), the waits between the steps and the round set-up.
 // the round racer's picture, per player count
-unsigned int g_Versus_PlayerCountImages[6] =
+unsigned int opponentDestImages[6] =
 {
 	0,
 	Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_1"),
@@ -196,10 +196,12 @@ unsigned int racerDestImages[5][5] =
 	{ Hash("VERSUS_OVERLAY_SCREENS\\BOTTON_IMAGE_1"), 0, 0, 0, 0 },
 	{ Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_2_P1"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_2_P2"), 0, 0, 0 },
 	{ Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_3_P1"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_3_P2"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_3_P3"), 0, 0 },
-	{ Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P1"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P2"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P3"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P4"), 0 },
-	{ Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P1"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P2"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P3"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P4"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P5") }
+	{ Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P1"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P2"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P3"),
+		Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P4"), 0 },
+	{ Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P1"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P2"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P3"),
+		Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P4"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P5") }
 };  // 0x00C4A158  the players' pictures, per player count (row 0 = 1 player)
-unsigned int g_Versus_RoundNameTexts[6] =
+unsigned int roundText[6] =
 {
 	0,
 	Hash("VERSUS_OVERLAY_SCREENS\\HEADER"),
@@ -208,7 +210,7 @@ unsigned int g_Versus_RoundNameTexts[6] =
 	Hash("VERSUS_OVERLAY_SCREENS\\HEADER_4"),
 	Hash("VERSUS_OVERLAY_SCREENS\\HEADER_5")
 };  // 0x00C4A140  the round name's text object, per player count
-unsigned int g_Versus_RoundNames[5] =
+unsigned int roundStrings[5] =
 {
 	Hash("ROUND_1"),
 	Hash("ROUND_2"),
@@ -508,11 +510,11 @@ void Race_GameTypeVersus::StartAnounceRoundAnim(unsigned int players, const int*
 {
 	ToolSceneManager()->ShowScene(Hash("VERSUS_OVERLAY_SCREENS"));
 	const unsigned int round = m_round;
-	ToolSceneManager()->ChangeTextObjectString(g_Versus_RoundNameTexts[players], g_Versus_RoundNames[round]);
+	ToolSceneManager()->ChangeTextObjectString(roundText[players], roundStrings[round]);
 	char group[256];
 	sprintf(group, "%s%d", g_Versus_OverlayPrefix, players);
 	const unsigned int* const roundRacers = m_roundRacers;
-	ToolSceneManager()->SetNewTexture(g_Versus_PlayerCountImages[players], GetBigIconHash(RaceHandler::GetCar(static_cast<int>(roundRacers[round]))));
+	ToolSceneManager()->SetNewTexture(opponentDestImages[players], GetBigIconHash(RaceHandler::GetCar(static_cast<int>(roundRacers[round]))));
 	for (unsigned int i = 0; i < players; ++i)
 	{
 		const unsigned int image = racerDestImages[players - 1][i];
@@ -1943,8 +1945,8 @@ void Race_GameTypeVersus::ModeUpdate(float dt)
 	{
 		InitVersusRacers();
 	}
-	RaceHandler::m_pWorld->m_pHUDManager->HideHudElements(2);
-	RaceHandler::m_pWorld->m_pHUDManager->HideHudElements(8);
+	RaceHandler::m_pWorld->m_pHUDManager->HideHudElements(HUD::HUDElementFlag_MiniMap);
+	RaceHandler::m_pWorld->m_pHUDManager->HideHudElements(HUD::HUDElementFlag_StarBar);
 	if (m_numVersusRacers == 0)
 	{
 		return;  // not in the original: the rounds need an opponent

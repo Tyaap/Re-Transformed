@@ -4,6 +4,7 @@
 #include "SlSimd.h"
 #include "SlVector4.h"
 #include <xmmintrin.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace SlSimdMath { class SlVector4; }
 
@@ -11,8 +12,8 @@ struct SlAABB_MinMax
 {
 	SlAABB_MinMax()
 	{
-		SlSimdMath::SlVec(10000000.0f, 10000000.0f, 10000000.0f, 10000000.0f).Store(m_min);
-		SlSimdMath::SlVec(-10000000.0f, -10000000.0f, -10000000.0f, -10000000.0f).Store(m_max);
+		SlSimdMath::SlVec(SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX).Store(m_min);
+		SlSimdMath::SlVec(-SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX).Store(m_max);
 	}
 
 	// a box from its two corners

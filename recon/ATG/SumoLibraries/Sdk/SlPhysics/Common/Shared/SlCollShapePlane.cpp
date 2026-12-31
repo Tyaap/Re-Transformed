@@ -12,12 +12,13 @@
 #include "SlMaths/Common/SlVector4.h"
 #include <malloc.h>
 #include <math.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 void SlCollShapePlane::UpdateAABB(const SlSimdMath::SlMatrix4&)
 {
 	// a plane has no bounds: a box at the origin with a tenth of the largest float as its half size
 	using namespace SlSimdMath;
-	m_aabb.Set(SlVec(g_SlVector4_Zero), SlVec(_mm_set_ps(0.0f, 3.4028235e37f, 3.4028235e37f, 3.4028235e37f)));
+	m_aabb.Set(SlVec(g_SlVector4_Zero), SlVec(_mm_set_ps(0.0f, SL_F32_MAX, SL_F32_MAX, SL_F32_MAX)));
 }
 
 // a plane normal's two perpendicular directions (unit p, and q = n x p scaled by the

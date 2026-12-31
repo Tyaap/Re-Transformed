@@ -19,19 +19,19 @@ public:
 
 	cGrandPrixSelect();  // 0x00856040
 	void SortOutArrows();  // 0x008563A0
-	void MoveNavPanel(bool, bool);  // 0x00856480
+	void MoveNavPanel(bool forward, bool holding);  // 0x00856480
 	void SortOutHighlighter();  // 0x008565F0
-	static void GetUpgradeAnimationNodes(unsigned int, char*, char*, unsigned int);  // 0x00856680
-	void SetupTrophyMaterials(unsigned int);  // 0x00856700
-	void SetCoinMaterial(unsigned int, int, unsigned int, unsigned int, unsigned int);  // 0x00856800
-	static void PlayUnlockAnimations(unsigned int);  // 0x00856950
-	void SetupTrophyCoins(int, int);  // 0x00856C20
+	static void GetUpgradeAnimationNodes(unsigned int cup, char* animatorName, char* animationName, unsigned int bufferSize);  // 0x00856680
+	void SetupTrophyMaterials(unsigned int cup);  // 0x00856700
+	void SetCoinMaterial(unsigned int asset, int kind, unsigned int material, unsigned int slot, unsigned int texture);  // 0x00856800
+	static void PlayUnlockAnimations(unsigned int cup);  // 0x00856950
+	void SetupTrophyCoins(int first, int second);  // 0x00856C20
 	void Setup3dScene();  // 0x00856D00
-	void MoveCamera(unsigned int, bool);  // 0x00856DA0
+	void MoveCamera(unsigned int cup, bool forward);  // 0x00856DA0
 	bool IsGPSelectable();  // 0x00856E80
 	void OverrideInfo();  // 0x00856F60
 	void SortOutNavPanel();  // 0x00857340
-	void Navigate(unsigned int);  // 0x00857730
+	void Navigate(unsigned int move);  // 0x00857730
 
 	bool m_back; // +0x1C
 	float m_idleTime; // +0x20

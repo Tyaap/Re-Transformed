@@ -35,11 +35,11 @@ public:
 	class GuardSceneObject;
 	~WaterSceneTask();
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
-	int Is(unsigned int);  // 0x0045FF30
-	static void AddWindow(const SePtr<SeWindowNode>&);  // 0x00460270
-	static void RemoveWindow(const SePtr<SeWindowNode>&);  // 0x00460390
+	int Is(unsigned int id);  // 0x0045FF30
+	static void AddWindow(const SePtr<SeWindowNode>& window);  // 0x00460270
+	static void RemoveWindow(const SePtr<SeWindowNode>& window);  // 0x00460390
 	WaterSceneTask();  // 0x00460E90
-	void Process(SlRenderContext&, SlSceneManager*);  // 0x00461030
+	void Process(SlRenderContext& context, SlSceneManager* manager);  // 0x00461030
 
 	WaterSceneTaskWindow m_window; // +0x108
 	static SceneEntityListNode* sm_pSceneWaterList;  // 0x00E9A91C

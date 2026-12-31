@@ -27,6 +27,12 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlMaths\Common\SlSoftwareHalf.cpp">
       <Filter>Common</Filter>
     </ClCompile>
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlMaths\Common\eLut.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlMaths\Common\toFloat.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlMaths\Common\SlAABB_MinMax.h">
       <Filter>Common</Filter>
     </ClInclude>

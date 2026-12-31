@@ -68,7 +68,7 @@ namespace SumoNet
 		void Reset();  // 0x00486910
 		bool IsBusy() const;  // 0x00486E20
 		int GetFoundNum() const;  // 0x0048A6C0
-		const SumoNet::NetMatchFound* GetMatchFound(int) const;  // 0x0048A6D0
+		const SumoNet::NetMatchFound* GetMatchFound(int index) const;  // 0x0048A6D0
 		// copies the search's parameters and empties the found list
 		void InitCommon(const SumoNet::NetMatchFilters& filters, const SumoNet::NetMatchOptionsState& optionsState,
 			const SumoNet::NetLocals& locals, const SumoNet::NetMatchesBlocked* pBlocked, bool primary);  // 0x0048A6F0

@@ -17,10 +17,10 @@ public:
 		StateType_Sharing = 4,
 		StateType_Failed = 5
 	};
-	void OnUGCSet(LeaderboardUGCSet_t*, bool);  // 0x004EF160
-	void OnFileShared(RemoteStorageFileShareResult_t*, bool);  // 0x004EF190
-	void OnScoreUploaded(LeaderboardScoreUploaded_t*, bool);  // 0x004EF210
-	void OnFindLeaderboard(LeaderboardFindResult_t*, bool);  // 0x004EF300
+	void OnUGCSet(LeaderboardUGCSet_t* result, bool ioFailure);  // 0x004EF160
+	void OnFileShared(RemoteStorageFileShareResult_t* result, bool ioFailure);  // 0x004EF190
+	void OnScoreUploaded(LeaderboardScoreUploaded_t* result, bool ioFailure);  // 0x004EF210
+	void OnFindLeaderboard(LeaderboardFindResult_t* result, bool ioFailure);  // 0x004EF300
 	NetClipOutFile();  // 0x004EEF80
 	~NetClipOutFile();  // 0x004EF080
 
@@ -46,8 +46,8 @@ namespace SumoNet
 class NetClipInFile
 {
 public:
-	void OnDownloaded(RemoteStorageDownloadUGCResult_t*, bool);  // 0x004EF500
-	void Start(const unsigned long long*, void*, unsigned int);  // 0x004EF490
+	void OnDownloaded(RemoteStorageDownloadUGCResult_t* result, bool ioFailure);  // 0x004EF500
+	void Start(const unsigned long long* handle, void* buffer, unsigned int size);  // 0x004EF490
 
 	unsigned char m_flags; // +0x0
 	void* m_pBuffer; // +0x4
@@ -72,11 +72,11 @@ public:
 	};
 	NetClipOutFile();  // 0x004EE350
 	~NetClipOutFile();  // 0x004EE3A0
-	void Start(unsigned long long, const void*, unsigned int, const SumoNet::NetLocals&, const unsigned int*);  // 0x004EE3D0
+	void Start(unsigned long long score, const void* clip, unsigned int size, const SumoNet::NetLocals& locals, const unsigned int* boardId);  // 0x004EE3D0
 	void Update();  // 0x004EE4E0
 	bool IsBusy() const;  // 0x004EE550
 	bool HasFailed() const;  // 0x004EE570
-	void Write(const unsigned int*);  // 0x004EE580
+	void Write(const unsigned int* boardId);  // 0x004EE580
 	void FinishWrite();  // 0x004EE710
 	bool AreUploadsBusy();  // 0x004EE760
 	void FreeBuffers();  // 0x004EE7B0
@@ -111,7 +111,7 @@ public:
 	};
 	NetClipInFile();  // 0x004EE810
 	~NetClipInFile();  // 0x004EE840
-	void Start(const unsigned long long*, const SumoNet::NetLocals&, const unsigned int*, void*, unsigned int);  // 0x004EE870
+	void Start(const unsigned long long* handle, const SumoNet::NetLocals& locals, const unsigned int*, void* buffer, unsigned int size);  // 0x004EE870
 	void Update();  // 0x004EE8D0
 	bool IsBusy() const;  // 0x004EE910
 	bool HasFailed() const;  // 0x004EE930

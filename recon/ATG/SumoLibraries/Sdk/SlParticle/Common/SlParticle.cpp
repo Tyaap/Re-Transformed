@@ -14,7 +14,7 @@
 
 SlInterlockedS32 SlParticle::ms_ContainerWriteBuffer;  // 0x00BC661C
 SlAllocator::HeapAllocator g_SlParticleAllocator;  // 0x00BC6620
-SlParticleStaticInit g_SlParticle_StaticInit;  // 0x00BC6AFC
+SlNoise SlNoise::g_SlInterpolatedNoiseSingleton;  // 0x00BC6AFC
 
 void SlParticle::EndFrame()
 {
@@ -37,14 +37,14 @@ void SlParticle::Init(const SlParticleInitParams& params)
 	g_SlParticle_RenderSystems.m_uGrowBy = 32;
 	SlParticle_Platform::Init(params);
 	ms_ContainerWriteBuffer.Set(0);
-	if (g_SlParticle_StaticInit.m_initialised == 0)
+	if (SlNoise::g_SlInterpolatedNoiseSingleton.m_initialised == 0)
 	{
-		g_SlParticle_StaticInit.Init();
+		SlNoise::g_SlInterpolatedNoiseSingleton.Init();
 	}
 }
 
 // the library's one-time set-up
-void SlParticleStaticInit::Init()
+void SlNoise::Init()
 {
 	if (m_initialised == 0)
 	{

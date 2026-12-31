@@ -19,27 +19,27 @@ class WeaponSetupManager
 {
 public:
 	~WeaponSetupManager() {}  // 0x006CDBB0
-	void SerialiseAllStar(SlXMLAttribute*, SlXMLAttribute*);  // 0x007F2800
-	WeaponSetup_Rocket* GetRocketSetup(WeaponType) const;  // 0x007F29B0
-	WeaponSetup_Mine* GetAllStarMineSetup(WeaponSurfaceTypes, const Racer&) const;  // 0x007F29D0
-	WeaponSetup_Blast* GetAllStarBlastSetup(WeaponSurfaceTypes, const Racer&) const;  // 0x007F2A20
+	void SerialiseAllStar(SlXMLAttribute* saveRoot, SlXMLAttribute* loadRoot);  // 0x007F2800
+	WeaponSetup_Rocket* GetRocketSetup(WeaponType type) const;  // 0x007F29B0
+	WeaponSetup_Mine* GetAllStarMineSetup(WeaponSurfaceTypes surface, const Racer& racer) const;  // 0x007F29D0
+	WeaponSetup_Blast* GetAllStarBlastSetup(WeaponSurfaceTypes surface, const Racer& racer) const;  // 0x007F2A20
 	WeaponSetup_Boost* GetBoostSetup(WeaponSurfaceTypes) const;  // 0x007F2A70
-	WeaponSetup_1stPlaceAttack* Get1stPlaceAttackSetup(FirstPlaceAttackVarients) const;  // 0x007F2A80
-	WeaponSetup_RCHomingMissile* GetRCHomingMissileSetup(RCHomingVarients) const;  // 0x007F2AA0
-	WeaponSetup_Shield* GetShieldSetup(WeaponType, WeaponSurfaceTypes) const;  // 0x007F2AC0
-	void SerialiseRocketVariants(SlXMLAttribute*, unsigned int);  // 0x007F2AD0
-	WeaponSetup_AllStar* GetAllStarSetup(const Racer*) const;  // 0x007F2BB0
-	void Serialise1stPlaceAttackVariants(SlXMLAttribute*, unsigned int);  // 0x007F2BE0
-	void SerialiseRCHomingMissileVariants(SlXMLAttribute*, unsigned int);  // 0x007F2C40
+	WeaponSetup_1stPlaceAttack* Get1stPlaceAttackSetup(FirstPlaceAttackVarients variant) const;  // 0x007F2A80
+	WeaponSetup_RCHomingMissile* GetRCHomingMissileSetup(RCHomingVarients variant) const;  // 0x007F2AA0
+	WeaponSetup_Shield* GetShieldSetup(WeaponType type, WeaponSurfaceTypes) const;  // 0x007F2AC0
+	void SerialiseRocketVariants(SlXMLAttribute* parent, unsigned int flags);  // 0x007F2AD0
+	WeaponSetup_AllStar* GetAllStarSetup(const Racer* racer) const;  // 0x007F2BB0
+	void Serialise1stPlaceAttackVariants(SlXMLAttribute* parent, unsigned int flags);  // 0x007F2BE0
+	void SerialiseRCHomingMissileVariants(SlXMLAttribute* parent, unsigned int flags);  // 0x007F2C40
 	void Create();  // 0x007F2CB0
-	void Serialise(SlXMLAttribute*, unsigned int);  // 0x007F2D20
-	WeaponSetup_Rocket* GetRocketSetup(unsigned int, const Racer*) const;  // 0x007F2E50
-	WeaponSetup_Mine* GetMineSetup(WeaponType, WeaponSurfaceTypes, const Racer*) const;  // 0x007F2EA0
-	WeaponSetup_Blast* GetBlastSetup(WeaponType, WeaponSurfaceTypes, const Racer*) const;  // 0x007F2F00
-	WeaponSetup_Explosion* GetExplosionSetup(WeaponType, WeaponSurfaceTypes, const Racer*) const;  // 0x007F2F50
+	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x007F2D20
+	WeaponSetup_Rocket* GetRocketSetup(unsigned int type, const Racer* racer) const;  // 0x007F2E50
+	WeaponSetup_Mine* GetMineSetup(WeaponType type, WeaponSurfaceTypes surface, const Racer* racer) const;  // 0x007F2EA0
+	WeaponSetup_Blast* GetBlastSetup(WeaponType type, WeaponSurfaceTypes surface, const Racer* racer) const;  // 0x007F2F00
+	WeaponSetup_Explosion* GetExplosionSetup(WeaponType type, WeaponSurfaceTypes surface, const Racer* racer) const;  // 0x007F2F50
 	WeaponSetupManager();  // 0x007F3020
 	void SetDebugNames() const;  // 0x007F31E0
-	void Serialise(const char*);  // 0x007F34E0
+	void Serialise(const char* name);  // 0x007F34E0
 
 	const char* m_pName; // +0x0
 	WeaponSetup_Boost m_boost; // +0x4

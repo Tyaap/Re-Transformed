@@ -12,7 +12,7 @@ class BoatSetup
 public:
 	~BoatSetup();  // 0x004ACC70
 	BoatSetup();  // 0x004B9C30
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BC6A0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BC6A0
 
 	BoatGeneralSetup m_general; // +0x0
 	BoatControlsSetup m_controls; // +0x90

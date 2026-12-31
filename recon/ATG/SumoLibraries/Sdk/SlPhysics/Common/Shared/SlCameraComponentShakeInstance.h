@@ -11,10 +11,10 @@ namespace SlSimdMath { class SlVector4; }
 class SlCameraComponentShakeInstance
 {
 public:
-	void UpdateSpeedShake(const SlCameraComponentCommon&, SlSimdMath::SlMatrix4&, const SlCameraComponentShakeDef&);  // 0x004C9CA0
-	void UpdateGenericShake(const SlCameraComponentCommon&, SlSimdMath::SlMatrix4&, const SlCameraComponentGenShakeDef&, float);  // 0x004CA360
-	void UpdateCollisionBump(const SlCameraComponentCommon&, SlSimdMath::SlVector4&, const SlCameraComponentShakeDef&);  // 0x004CA910
-	void UpdateCollisionLean(const SlCameraComponentCommon&, SlSimdMath::SlVector4&, const SlCameraComponentShakeDef&);  // 0x004CAB70
+	void UpdateSpeedShake(const SlCameraComponentCommon& common, SlSimdMath::SlMatrix4& matrix, const SlCameraComponentShakeDef& def);  // 0x004C9CA0
+	void UpdateGenericShake(const SlCameraComponentCommon& common, SlSimdMath::SlMatrix4& matrix, const SlCameraComponentGenShakeDef& def, float weight);  // 0x004CA360
+	void UpdateCollisionBump(const SlCameraComponentCommon& common, SlSimdMath::SlVector4& position, const SlCameraComponentShakeDef& def);  // 0x004CA910
+	void UpdateCollisionLean(const SlCameraComponentCommon& common, SlSimdMath::SlVector4& position, const SlCameraComponentShakeDef& def);  // 0x004CAB70
 
 	SlCameraShakePerlinNoiseInstance m_speedNoise; // +0x0
 	SlCameraShakePerlinNoiseInstance m_genericNoise; // +0x14

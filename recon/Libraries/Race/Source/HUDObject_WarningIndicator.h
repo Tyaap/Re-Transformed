@@ -10,7 +10,7 @@ public:
 
 	int IsFlashOn() const;  // 0x0071C0D0
 	void Reset();  // 0x0071C950
-	void SetParams(const HUD::WarningIndicatorParams&);  // 0x0071C9E0
+	void SetParams(const HUD::WarningIndicatorParams& params);  // 0x0071C9E0
 	HUDObject_IncomingMarker();  // 0x0071CF00
 
 	int m_view; // +0x4
@@ -50,10 +50,10 @@ public:
 	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 	virtual void Show(unsigned int) override; // 0x0071CE80
 
-	void SetLockOn(int, float, float, float, Racer*);  // 0x0071C320
+	void SetLockOn(int index, float x, float y, float rotation, Racer* racer);  // 0x0071C320
 	void InternalReset();  // 0x0071CE10
-	void SetParams(const HUD::WarningIndicatorParams*, int);  // 0x0071CEE0
-	HUDObject_WarningIndicator(unsigned int);  // 0x0071CF30
+	void SetParams(const HUD::WarningIndicatorParams* params, int index);  // 0x0071CEE0
+	HUDObject_WarningIndicator(unsigned int view);  // 0x0071CF30
 
 	HUD::WarningIndicatorLockState m_lockState; // +0x2C
 	float m_flashTimer; // +0x30

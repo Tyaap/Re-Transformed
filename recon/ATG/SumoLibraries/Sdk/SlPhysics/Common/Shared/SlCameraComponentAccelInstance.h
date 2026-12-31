@@ -10,9 +10,12 @@ namespace SlSimdMath { class SlVector4; }
 class SlCameraComponentAccelInstance
 {
 public:
-	void UpdatePositionAcceleration(const SlCameraComponentCommon&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, const SlCameraComponentAccelDef&);  // 0x004C6280
-	void UpdateJumpHeightOffset(const SlCameraComponentCommon&, const SlSimdMath::SlMatrix4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, const SlCameraComponentAccelDef&, unsigned int);  // 0x004C66E0
-	void UpdateWorldUpPositionLag(const SlCameraComponentCommon&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, const SlCameraComponentAccelDef&);  // 0x004C6C40
+	void UpdatePositionAcceleration(const SlCameraComponentCommon& common, SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& lookAt,
+		const SlCameraComponentAccelDef& def);  // 0x004C6280
+	void UpdateJumpHeightOffset(const SlCameraComponentCommon& common, const SlSimdMath::SlMatrix4&, SlSimdMath::SlVector4& position,
+		SlSimdMath::SlVector4& lookAt, const SlCameraComponentAccelDef& def, unsigned int landed);  // 0x004C66E0
+	void UpdateWorldUpPositionLag(const SlCameraComponentCommon& common, SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& lookAt,
+		const SlCameraComponentAccelDef& def);  // 0x004C6C40
 
 	float m_lastSpeed; // +0x0
 	SlCameraSpring m_spring; // +0x4

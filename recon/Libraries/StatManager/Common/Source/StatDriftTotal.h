@@ -11,7 +11,7 @@ public:
 	virtual ~StatDriftTotal(); // 0x004EC040
 	virtual int Update() override; // 0x004EBFD0
 
-	StatDriftTotal(Stat_BaseParams*);  // 0x004EBF60
+	StatDriftTotal(Stat_BaseParams* params);  // 0x004EBF60
 
 	StatDriftTotal_Params m_params; // +0x10
 };

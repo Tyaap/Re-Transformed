@@ -60,4 +60,4 @@ public:
 };
 
 // the one scene manager, which owns the default list and the tree of the others
-extern SceneManager g_SceneManager;
+extern SceneManager g_scene_manager;

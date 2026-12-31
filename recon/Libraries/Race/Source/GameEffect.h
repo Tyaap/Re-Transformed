@@ -41,10 +41,10 @@ public:
 	virtual void Attach(SeInstanceTransformNode*, SlSimdMath::SlVector4&) {} // 0x0079C370
 	virtual void Reparent(SeInstanceNode*) {} // 0x0068CB30
 	virtual void Restart() {} // 0x0075B850
-	virtual void SetDuration(float); // 0x0080D320
+	virtual void SetDuration(float duration); // 0x0080D320
 
 	GameEffect();  // 0x007583D0
-	SlSimdMath::SlVector4 LerpVec3(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float);  // 0x00758410
+	SlSimdMath::SlVector4 LerpVec3(SlSimdMath::SlVector4& from, SlSimdMath::SlVector4& to, float divisor);  // 0x00758410
 
 	char m_unknown4[0xC];
 	unsigned int m_unknown10; // +0x10

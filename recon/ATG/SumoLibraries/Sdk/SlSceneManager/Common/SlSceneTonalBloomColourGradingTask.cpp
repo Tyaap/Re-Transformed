@@ -2216,7 +2216,8 @@ void SlSceneTonalBloomColourGradingTask::Init(SlRenderContext& context, const Te
 		m_post = SlMaterial2_Allocate();
 		SlMaterial2* const made = m_post.Get();
 		{
-			const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("scenepostprocess.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("scenepostprocess.material",
+				kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 			made->Instance(context, found);
 		}
 		m_postBinding = SlMaterialBinding_Create();

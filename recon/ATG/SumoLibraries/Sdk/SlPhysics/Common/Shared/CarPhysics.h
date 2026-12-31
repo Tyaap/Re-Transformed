@@ -42,44 +42,44 @@ class CarPhysics : public SlBody
 public:
 	void SetSurfaceFunctions(WheelSurfaceFunction surface);
 	void SetSurfaceFunctions(void (*surface)(const void* input, void* result));
-	void SetLinearVelocityChange(const SlSimdMath::SlVector4&);  // 0x004A5EB0
-	void SetAngularVelocityChange(const SlSimdMath::SlVector4&);  // 0x004A5F80
+	void SetLinearVelocityChange(const SlSimdMath::SlVector4& change);  // 0x004A5EB0
+	void SetAngularVelocityChange(const SlSimdMath::SlVector4& change);  // 0x004A5F80
 	CarPhysics();  // 0x004AFA90
 	~CarPhysics();  // 0x004AFDD0
-	void RayCalcWheelAndSuspension(float);  // 0x004AFF80
+	void RayCalcWheelAndSuspension(float dt);  // 0x004AFF80
 	void CalculateOnEdgeOfTrack();  // 0x004B09E0
 	void ApplySurfaceForces();  // 0x004B0DE0
-	void ApplyAllExternalForces(const SlBodyTimeStep&);  // 0x004B12D0
-	void ApplyControls(float);  // 0x004B1740
-	void PostPhysics(float);  // 0x004B1B70
-	void UpdatePosition(float);  // 0x004B1BA0
-	void UpdateVelocity(float);  // 0x004B1BD0
-	void UpdateWheelVelocityWithDrag(float);  // 0x004B1E00
+	void ApplyAllExternalForces(const SlBodyTimeStep& step);  // 0x004B12D0
+	void ApplyControls(float dt);  // 0x004B1740
+	void PostPhysics(float dt);  // 0x004B1B70
+	void UpdatePosition(float dt);  // 0x004B1BA0
+	void UpdateVelocity(float dt);  // 0x004B1BD0
+	void UpdateWheelVelocityWithDrag(float dt);  // 0x004B1E00
 	void UpdateRollStabiliser();  // 0x004B1F30
 	void OnAddToWorld();  // 0x004B2290
 	void OnRemoveFromWorld();  // 0x004B22D0
-	void UpdateSAPVisibility(unsigned int);  // 0x004B2310
+	void UpdateSAPVisibility(unsigned int visible);  // 0x004B2310
 	void OnCreate();  // 0x004B23C0
-	void SetupCollisionBox(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x004B25D0
-	void UpdateSetup(unsigned int);  // 0x004B27F0
+	void SetupCollisionBox(const SlSimdMath::SlVector4& minimum, const SlSimdMath::SlVector4& maximum);  // 0x004B25D0
+	void UpdateSetup(unsigned int updateRollingRoad);  // 0x004B27F0
 	void CalculateRestHeight();  // 0x004B2B30
 	float GetSpeedMaxMps() const;  // 0x004B2C80
-	int RayCastInternal(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int, unsigned int);  // 0x004B2CE0
-	void ValidateResetPosition(unsigned int, unsigned int);  // 0x004B2EF0
-	void SetSpeedMph(float);  // 0x004B32C0
-	void SetTopSpeedMul(float);  // 0x004B3360
+	int RayCastInternal(const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction, unsigned int collisionType, unsigned int collisionMask);  // 0x004B2CE0
+	void ValidateResetPosition(unsigned int placeOnGround, unsigned int collisionType);  // 0x004B2EF0
+	void SetSpeedMph(float mph);  // 0x004B32C0
+	void SetTopSpeedMul(float mul);  // 0x004B3360
 	void SetDriveLineToMatchSpeed();  // 0x004B3380
 	void Reset();  // 0x004B3540
-	void InitFromPhysicsBody(SlBody*);  // 0x004B3880
+	void InitFromPhysicsBody(SlBody* other);  // 0x004B3880
 	void UserCollisionDetect();  // 0x004B3920
 	void UpdateSelfRightCar();  // 0x004B39A0
 	void UpdateAutoHandbrake();  // 0x004B3BB0
 	int UpdateAutoVelocityHold();  // 0x004B3C40
 	void UpdateLowLOD();  // 0x004B3E60
 	void PostApplyForces();  // 0x004B4990
-	int GetCarPracticallyStill(unsigned int) const;  // 0x004B4DD0
-	void TriggerBarrelRoll(int, float, float);  // 0x004B4E90
-	void SetControlLowLODAuto(unsigned int);  // 0x004B4EF0
+	int GetCarPracticallyStill(unsigned int ignoreVelocity) const;  // 0x004B4DD0
+	void TriggerBarrelRoll(int type, float duration, float amount);  // 0x004B4E90
+	void SetControlLowLODAuto(unsigned int mode);  // 0x004B4EF0
 
 	CarPhysicsParts* m_pParts; // +0x2F0
 	CarWheel* m_pWheels[4]; // +0x2F4

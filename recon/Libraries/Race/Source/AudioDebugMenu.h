@@ -38,7 +38,7 @@ public:
 	void Reset();  // 0x00858140
 	AudioDebugMenu();  // 0x00858720
 	int UpdateControls();  // 0x00858CE0
-	void UpdateMenu(float);  // 0x00859350
+	void UpdateMenu(float elapsed);  // 0x00859350
 
 	unsigned int m_selectedPage; // +0x0
 	unsigned int m_pad; // +0x4

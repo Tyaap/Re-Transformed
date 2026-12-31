@@ -8,7 +8,7 @@ class BoatControlsSetup
 public:
 	BoatControlsSetup();  // 0x004B9440
 	~BoatControlsSetup();  // 0x004ACD00
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BB630
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BB630
 
 	float m_mFNitroSpeed; // +0x0
 	float m_mFRestoreSteerSpeed; // +0x4

@@ -6,6 +6,6 @@ namespace HUD
 class HUDObject_TabletPause : public HUD::TabletObject
 {
 public:
-	HUDObject_TabletPause(unsigned int);  // 0x00721AA0
+	HUDObject_TabletPause(unsigned int index);  // 0x00721AA0
 };
 }

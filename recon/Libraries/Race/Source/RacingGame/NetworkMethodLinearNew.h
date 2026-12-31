@@ -22,7 +22,7 @@ public:
 	virtual int IsValidData() override; // 0x008AA020
 	virtual void ResetMethod() override; // 0x008AA030
 
-	NetworkMethodLinearNew(Racer*, RacerNetworkService*);  // 0x008AA050
+	NetworkMethodLinearNew(Racer* racer, RacerNetworkService* service);  // 0x008AA050
 
 	InterpolatePosition m_interpolation; // +0x10
 	SlSimdMath::SlVector4 m_remoteOrientation; // +0xB0

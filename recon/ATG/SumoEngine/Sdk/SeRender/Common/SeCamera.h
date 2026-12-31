@@ -18,7 +18,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0053DE70
 	virtual int GetManagerListVisible(); // 0x0053DE90
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0053DEA0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0053DEB0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0053DEB0
 	virtual int OnOpen() override; // 0x0052CCC0
 	virtual void OnDeleteObjects() override; // 0x0053DFE0
 	virtual void OnClose() override; // 0x0075B850
@@ -41,9 +41,9 @@ class SeCameraPlane
 {
 public:
 	SeCameraPlane();  // 0x0053D0E0
-	void Set(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x0053D100
-	void Set(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x0053D150
-	float DistanceTo(const SlSimdMath::SlVector4&) const;  // 0x0053D240
+	void Set(const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& point);  // 0x0053D100
+	void Set(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, const SlSimdMath::SlVector4& c);  // 0x0053D150
+	float DistanceTo(const SlSimdMath::SlVector4& point) const;  // 0x0053D240
 
 	SlSimdMath::SlVector4 m_plane; // +0x0
 };
@@ -62,7 +62,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0053CFF0
 	virtual int GetManagerListVisible(); // 0x0053D010
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0053D020
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0053D030
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0053D030
 	virtual SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int) override; // 0x0053E000
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EB5990
@@ -93,7 +93,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x0053D050
 	virtual int GetManagerListVisible(); // 0x0053D070
 	virtual unsigned int GetMetaFileSerialise() const; // 0x0053D080
-	virtual void SetMetaFileSerialise(unsigned int); // 0x0053D090
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x0053D090
 
 	union Flags
 	{
@@ -108,12 +108,12 @@ public:
 	}; // the flag word (attribute names: the word m_bSeInstanceCameraNodeFlags, Perspective bit 0; m_leftHanded (bit 3, LookAtLH) is descriptive)
 	static SE_RTTI m_SE_RTTI;  // 0x00EB1958
 
-	void SetAspect(float);  // 0x0053CFC0
+	void SetAspect(float aspect);  // 0x0053CFC0
 	float GetViewFov() const;  // not in the original: the vertical field of view drawn (degrees)
 	SeInstanceCameraNode();  // 0x0053D280
-	void BuildCameraMatrices(SlSimdMath::SlMatrix4&, SlSimdMath::SlMatrix4&, SlSimdMath::SlMatrix4&) const;  // 0x0053D3C0
+	void BuildCameraMatrices(SlSimdMath::SlMatrix4& view, SlSimdMath::SlMatrix4& projection, SlSimdMath::SlMatrix4& viewProjection) const;  // 0x0053D3C0
 	void BuildFrustumPlanes();  // 0x0053D520
-	void TransformWorldPosition(const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0053D850
+	void TransformWorldPosition(const SlSimdMath::SlVector4& point, SlSimdMath::SlVector4& out);  // 0x0053D850
 	void BuildCameraMatrices();  // 0x0053D8C0
 
 	SlSimdMath::SlMatrix4 m_View; // +0x160

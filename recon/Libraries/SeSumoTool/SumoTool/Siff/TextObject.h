@@ -18,8 +18,8 @@ public:
 	virtual void FixupPointers() override; // 0x00496AD0
 	virtual void UpdateRenderProperties() override; // 0x004970F0
 
-	bool ChangeString(unsigned int);  // 0x00496EB0
-	bool ChangeString(unsigned int, const SiffLoadSet*);  // 0x00496F30
+	bool ChangeString(unsigned int id);  // 0x00496EB0
+	bool ChangeString(unsigned int id, const SiffLoadSet* loadSet);  // 0x00496F30
 	int GetStringPixelWidth(unsigned int maxLength);  // 0x00497040
 	void SetStringGenerator(CStringGenerator* generator)
 	{
@@ -42,8 +42,8 @@ public:
 		}
 	}
 
-	CTextObject(const Siff::Object::TableEntry*);  // 0x00496910
-	void CopyStringGenerator(CStringGenerator*);  // 0x00496C90
+	CTextObject(const Siff::Object::TableEntry* entry);  // 0x00496910
+	void CopyStringGenerator(CStringGenerator* source);  // 0x00496C90
 	int GetStringPixelWidth();  // 0x00496FA0
 
 	Siff::Object::TextObject* m_pRecord; // +0x138

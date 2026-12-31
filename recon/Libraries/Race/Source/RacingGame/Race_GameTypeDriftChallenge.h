@@ -68,41 +68,41 @@ public:
 	void ResetState();
 	float GetZoneWidthMax(unsigned int zone);
 
-	static void SerialiseModeXmlSheet(SlXMLAttribute*, unsigned int);  // 0x0078B5E0
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x0078B660
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x0078B730
-	void ShowGateCounter(unsigned int);  // 0x0078BA60
-	void UpdateGateCounter(unsigned int);  // 0x0078BAB0
-	void ShowTimer(unsigned int);  // 0x0078BBC0
-	void UpdateTimer(unsigned int);  // 0x0078BC10
-	void ShowDriftScore(unsigned int);  // 0x0078BE30
-	void FinishDriftScore(unsigned int);  // 0x0078BEA0
-	void UpdateDriftScore(unsigned int, float);  // 0x0078BF10
+	static void SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags);  // 0x0078B5E0
+	void PopulateSetup(ExcelData* data, const char* sheet, unsigned int index);  // 0x0078B660
+	static void SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags);  // 0x0078B730
+	void ShowGateCounter(unsigned int racer);  // 0x0078BA60
+	void UpdateGateCounter(unsigned int racer);  // 0x0078BAB0
+	void ShowTimer(unsigned int racer);  // 0x0078BBC0
+	void UpdateTimer(unsigned int racer);  // 0x0078BC10
+	void ShowDriftScore(unsigned int racer);  // 0x0078BE30
+	void FinishDriftScore(unsigned int racer);  // 0x0078BEA0
+	void UpdateDriftScore(unsigned int racer, float bonus);  // 0x0078BF10
 	void UpdateLaps();  // 0x0078C020
-	void SendFinishPlayerMessage(unsigned int);  // 0x0078C100
-	void RacerFinished(unsigned int);  // 0x0078C160
-	float GetTimeBonus(unsigned int);  // 0x0078C1F0
+	void SendFinishPlayerMessage(unsigned int racer);  // 0x0078C100
+	void RacerFinished(unsigned int racer);  // 0x0078C160
+	float GetTimeBonus(unsigned int racer);  // 0x0078C1F0
 	void Completed(int);  // 0x0078C250
-	float GetSplineWidthAtDistance(float, float, float);  // 0x0078C3B0
-	float GetZoneWidth(unsigned int);  // 0x0078C5F0
-	void SetColourZone(unsigned int, unsigned int);  // 0x0078C640
+	float GetSplineWidthAtDistance(float along, float near, float far);  // 0x0078C3B0
+	float GetZoneWidth(unsigned int zone);  // 0x0078C5F0
+	void SetColourZone(unsigned int zone, unsigned int racer);  // 0x0078C640
 	void ResetScores();  // 0x0078C6A0
 	void UpdateHud();  // 0x0078C790
-	void SendEliminatePlayerMessage(unsigned int);  // 0x0078C820
-	void FailZoneGate(unsigned int, int);  // 0x0078C890
-	void PassZoneGate(unsigned int, int, bool);  // 0x0078CA70
+	void SendEliminatePlayerMessage(unsigned int racer);  // 0x0078C820
+	void FailZoneGate(unsigned int racer, int gate);  // 0x0078C890
+	void PassZoneGate(unsigned int racer, int gate, bool scored);  // 0x0078CA70
 	void ReleaseSceneNodes();  // 0x0078CE50
 	void HideZones();  // 0x0078D530
-	bool CreateSplineFromDataBase(unsigned int, const char*, const char*, char*, unsigned int);  // 0x0078DA90
-	float GetDistanceFromSpline(unsigned int, unsigned int, float&);  // 0x0078DB70
-	int GetCurrentZone(Racer*);  // 0x0078DE70
-	void UpdateCurrentZone(int, float);  // 0x0078E010
+	bool CreateSplineFromDataBase(unsigned int zone, const char*, const char*, char*, unsigned int id);  // 0x0078DA90
+	float GetDistanceFromSpline(unsigned int racerIndex, unsigned int zone, float& along);  // 0x0078DB70
+	int GetCurrentZone(Racer* racer);  // 0x0078DE70
+	void UpdateCurrentZone(int racerIndex, float dt);  // 0x0078E010
 	Race_GameTypeDriftChallenge();  // 0x0078E210
-	bool CreateSplinePhantom(SeInstanceSplineNode*, unsigned int);  // 0x0078E340
-	SePtr<SeInstanceEntityNode> EnableRenerForDifficulty(SeInstanceSplineNode*, unsigned int);  // 0x0078EB00
-	bool CreateSplinesFromPhantom(SeInstanceSplineNode*, char*);  // 0x0078ED90
-	void SetupSplines(SePtr<SeInstanceNode>);  // 0x0078EEE0
-	int SetupTrackByFolder(char*);  // 0x0078F020
+	bool CreateSplinePhantom(SeInstanceSplineNode* spline, unsigned int index);  // 0x0078E340
+	SePtr<SeInstanceEntityNode> EnableRenerForDifficulty(SeInstanceSplineNode* spline, unsigned int);  // 0x0078EB00
+	bool CreateSplinesFromPhantom(SeInstanceSplineNode* spline, char* category);  // 0x0078ED90
+	void SetupSplines(SePtr<SeInstanceNode> folder);  // 0x0078EEE0
+	int SetupTrackByFolder(char* trackName);  // 0x0078F020
 	void SetupTrack();  // 0x0078F3E0
 	void ResetZones();  // 0x0078F560
 	void ResetRacers();  // 0x0078F7E0

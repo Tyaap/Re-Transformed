@@ -111,7 +111,8 @@ void HUD::HUDObject_Tutorial::HideString(unsigned int index)
 		return;
 	}
 
-	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_MISSION_POP_UP_BOX].m_hashes[m_viewColumn], HUDHash_ANIM_ON_END, HUDHash_ANIM_ON_START, PLAYBACK_LINEAR, true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_MISSION_POP_UP_BOX].m_hashes[m_viewColumn],
+		HUDHash_ANIM_ON_END, HUDHash_ANIM_ON_START, PLAYBACK_LINEAR, true);
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(g_HUDObjectNames[HUD::HUD_OBJ_MISSON_POP_UP_ICON].m_hashes[m_viewColumn], true);
 }
 

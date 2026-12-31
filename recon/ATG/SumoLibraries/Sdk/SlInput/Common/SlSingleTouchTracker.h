@@ -39,10 +39,10 @@ public:
 	~SlSingleTouchTracker() {}
 	void Reset();  // 0x006188C0
 	SlSingleTouchTracker();  // 0x00618930
-	void EndTouch(unsigned int);  // 0x00618970
-	void SetEnabled(unsigned int);  // 0x006189A0
-	void Update(SlTouchPad*);  // 0x006189E0
-	void Update(SlTouchPad*, unsigned int);  // 0x0075B460
+	void EndTouch(unsigned int update);  // 0x00618970
+	void SetEnabled(unsigned int enabled);  // 0x006189A0
+	void Update(SlTouchPad* pad);  // 0x006189E0
+	void Update(SlTouchPad* pad, unsigned int id);  // 0x0075B460
 
 	unsigned short m_repeatCount; // +0x0
 	unsigned short m_touchId; // +0x2

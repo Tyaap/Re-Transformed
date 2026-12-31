@@ -8,15 +8,15 @@ class RacerStunt : public ServiceBase
 public:
 	virtual ~RacerStunt(); // 0x007C17F0
 	virtual void InitialiseService(); // 0x007C1770
-	virtual void SetServiceObject(void*); // 0x00609E50
+	virtual void SetServiceObject(void* object); // 0x00609E50
 	virtual void UpdateService(float); // 0x007C1B80
 	virtual void Render(); // 0x0075B850
 
 	int GetNumStuntsThisJump();  // 0x007C17A0
 	RacerStunt();  // 0x007C17B0
-	void OnFaliedStunt(unsigned int, unsigned int);  // 0x007C1830
+	void OnFaliedStunt(unsigned int landed, unsigned int quiet);  // 0x007C1830
 	void OnSuccessfulStunt();  // 0x007C1910
-	void InvalidateStunt(unsigned int, unsigned int);  // 0x007C1B70
+	void InvalidateStunt(unsigned int landed, unsigned int quiet);  // 0x007C1B70
 
 	Racer* m_pRacer; // +0x14
 	int m_enabled; // +0x18

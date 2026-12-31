@@ -626,7 +626,8 @@ int CriMvEasyPlayer::GetMasterTimer(CriError& err)
 	case 0:
 		return 0;
 	case 2:
-		if ((GetStatus(CriMv::ErrorContainer) == MVEASY_STATUS_STOP || GetStatus(CriMv::ErrorContainer) == MVEASY_STATUS_DECHDR || (stmprm.num_audio != 0 && stmprm.track_play_audio != -1 && sndout != 0)) && sndout != 0)
+		if ((GetStatus(CriMv::ErrorContainer) == MVEASY_STATUS_STOP || GetStatus(CriMv::ErrorContainer) == MVEASY_STATUS_DECHDR ||
+			(stmprm.num_audio != 0 && stmprm.track_play_audio != -1 && sndout != 0)) && sndout != 0)
 		{
 			return 2;
 		}

@@ -22,8 +22,8 @@ public:
 	void Setup3dScene();  // 0x0086F9A0
 	void UpdateVotes();  // 0x0086FA50
 	void OverrideInfo();  // 0x0086FE20
-	void SortOutHighlighters(bool);  // 0x008701C0
-	void Navigate(unsigned int, unsigned int);  // 0x00871580
+	void SortOutHighlighters(bool animate);  // 0x008701C0
+	void Navigate(unsigned int direction, unsigned int pad);  // 0x00871580
 
 	unsigned char m_networkFailed; // +0x1C
 	bool m_quit; // +0x1D

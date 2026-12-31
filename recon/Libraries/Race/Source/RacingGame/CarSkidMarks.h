@@ -29,22 +29,22 @@ public:
 	virtual SlSceneRef<SlSceneObject> GetSlSceneObject() override; // 0x00812D20
 	virtual void OnSceneManager_Task(SlRenderContext&, const SlSimdMath::SlMatrix4&, unsigned int) override; // 0x00814100
 
-	static void LateInit(SlRenderContext&, void*);  // 0x00814490
-	void SealedBuffer(SlRenderContext&, void*);  // 0x00812D50
-	void ReceivedNewDeltaBuffer(SlRenderContext&, CarSkidMarkDelta*);  // 0x00812980
+	static void LateInit(SlRenderContext& context, void* data);  // 0x00814490
+	void SealedBuffer(SlRenderContext& context, void* data);  // 0x00812D50
+	void ReceivedNewDeltaBuffer(SlRenderContext& context, CarSkidMarkDelta* delta);  // 0x00812980
 	CarSkidMarks(bool);   // the flag (more than two local players) is not read
 	static CarSkidMarks* ms_pInstance;  // 0x00C4E9C0
 
 	CarSkidMarkDelta* OpenDelta();  // 0x008118E0
 	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x008120A0
 	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x008121C0
-	void RefreshVertexStream(SlRenderContext&, CarSkidMarkDelta**, int);  // 0x00812290
+	void RefreshVertexStream(SlRenderContext& context, CarSkidMarkDelta** deltas, int count);  // 0x00812290
 	void OnScheduledForDeletionTask(SlRenderContext&, void*);  // 0x00812DE0
-	void CreateVertexDeclaration(SlRenderContext&);  // 0x00813670
-	void CreateVertexBuffers(SlRenderContext&);  // 0x008137A0
-	void CreateIndexBuffer(SlRenderContext&);  // 0x00813B60
-	void SetupMaterial(SlRenderContext&, int, unsigned int, unsigned int, unsigned int);  // 0x00813CC0
-	void CreateMaterialsOnLoad(SlRenderContext&, void*);  // 0x00813FD0
+	void CreateVertexDeclaration(SlRenderContext& context);  // 0x00813670
+	void CreateVertexBuffers(SlRenderContext& context);  // 0x008137A0
+	void CreateIndexBuffer(SlRenderContext& context);  // 0x00813B60
+	void SetupMaterial(SlRenderContext& context, int index, unsigned int texture0, unsigned int texture1, unsigned int solid);  // 0x00813CC0
+	void CreateMaterialsOnLoad(SlRenderContext& context, void*);  // 0x00813FD0
 
 	SlSceneRef<SeSceneManagerTask> m_sceneTask; // +0x80
 	CarSkidMarkInterface* m_pInterfaces; // +0x84
@@ -84,7 +84,7 @@ public:
 	void AddVertex(const SkidMarkVertex* vertex);  // 0x00811930
 
 	CarSkidMarkInterface();  // 0x008117D0
-	void SetDecay(unsigned char);  // 0x00811A00
+	void SetDecay(unsigned char decay);  // 0x00811A00
 	void ResetSegment();  // 0x00811A80
 
 	unsigned int m_segment; // +0x14

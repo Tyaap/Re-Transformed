@@ -35,12 +35,12 @@ public:
 	SumoNet::NetEvents* GetEvents();  // 0x008FF170
 	~NetManager() { Release(); }
 	NetManager();  // 0x0047E480
-	void Init(int);  // 0x0047E4E0
+	void Init(int gameId);  // 0x0047E4E0
 	void Reset();  // 0x0047E670
-	void SoftReset(bool);  // 0x0047E6B0
+	void SoftReset(bool resetParty);  // 0x0047E6B0
 	void Update();  // 0x0047E7D0
 	NetBoardsLocalStore* GetBoardsLocalStore();  // 0x0047E930
-	void RegisterPlay(SumoNet::NetPlay*);  // 0x0047E940
+	void RegisterPlay(SumoNet::NetPlay* play);  // 0x0047E940
 	void DestoryQuickMatch();  // 0x0047E9C0
 	void CreateMatchInviteJoin();  // 0x0047EA50
 	void DestoryMatchInviteJoin();  // 0x0047EAF0

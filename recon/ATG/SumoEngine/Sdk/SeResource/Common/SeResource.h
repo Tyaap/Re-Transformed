@@ -68,26 +68,27 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x005628D0
 	virtual int GetManagerListVisible(); // 0x005628F0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x00562900
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00562910
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00562910
 	virtual int OnOpen() override; // 0x00563610
 	virtual void OnPostManagersInitialised() override; // 0x005635E0
 	virtual void OnDeleteObjects() override; // 0x0075B850
 	virtual void OnClose() override; // 0x00563760
-	virtual SePtr<SeResourceHandle> LoadResourceFile(const char*, unsigned int, unsigned int, SeResourceHandle*, SePtr<SeDefinitionNode>); // 0x00562D50
-	virtual int CanHandle(const char*); // 0x00562BF0
+	virtual SePtr<SeResourceHandle> LoadResourceFile(const char* name, unsigned int priority, unsigned int flags, SeResourceHandle* handle,
+		SePtr<SeDefinitionNode> parent);  // 0x00562D50
+	virtual int CanHandle(const char* name); // 0x00562BF0
 
-	static int __stdcall LoadCpuFile(SePtr<SeBinaryFile>&, SlStringT<char>);  // 0x005649F0
-	static int __stdcall LoadGpuFile(SePtr<SeBinaryFile>&, SlStringT<char>);  // 0x00564C20
-	void AddJob(SePtr<SeResourceHandle>);  // 0x00562380
+	static int __stdcall LoadCpuFile(SePtr<SeBinaryFile>& file, SlStringT<char> name);  // 0x005649F0
+	static int __stdcall LoadGpuFile(SePtr<SeBinaryFile>& file, SlStringT<char> name);  // 0x00564C20
+	void AddJob(SePtr<SeResourceHandle> job);  // 0x00562380
 	SePtr<SeResourceHandle> PopJob();  // 0x00562580
-	virtual void ResourceHandler(SePtr<SeResourceHandle>);  // 0x005652F0
-	int LoadMuxFile(SePtr<SeBinaryFile>&, SlStringT<char>);  // 0x00564FA0
+	virtual void ResourceHandler(SePtr<SeResourceHandle> job);  // 0x005652F0
+	int LoadMuxFile(SePtr<SeBinaryFile>& file, SlStringT<char> name);  // 0x00564FA0
 	static SeResourceManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A3AC
 	static SE_RTTI m_SE_RTTI;  // 0x00EB92A0
 	void AdjustThreadParams(SlThreadCreationParams&);  // 0x0068CB30 (empty body)
 
 	SeResourceManager();  // 0x00562800
-	void RegisterResourceTypeHandler(const char*, SeRegisteredFileResourceType*);  // 0x00563480
+	void RegisterResourceTypeHandler(const char* extension, SeRegisteredFileResourceType* handler);  // 0x00563480
 
 	std::map<unsigned int, SeRegisteredFileResourceType*>* m_pFileHandlers; // +0xD4
 	Se_TRefCountPtrArray<SeNodeBase> m_jobs; // +0xD8

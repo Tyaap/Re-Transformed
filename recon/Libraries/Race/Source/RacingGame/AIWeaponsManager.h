@@ -31,20 +31,20 @@ public:
 	virtual void OnEnter() override; // 0x0081A210
 	virtual void OnUpdate() override; // 0x00819DB0
 	virtual void OnReset(); // 0x0081A170
-	virtual void UseWeapon(unsigned int, unsigned int, unsigned int); // 0x0081A4E0
+	virtual void UseWeapon(unsigned int backwards, unsigned int, unsigned int keepSlot); // 0x0081A4E0
 
 	virtual void OnMsg(Message* message) override;
 
 	WeaponBehaviourBase();  // 0x00819D30
 	int UpdateBlockWeapon();  // 0x00819E00
-	void UpdateExcludedPlayers(int);  // 0x00819E90
-	int GetNumRacersNearMe(float, float);  // 0x00819F90
-	int GetNumRacersNearMeTrackSpace(float, float);  // 0x0081A0C0
+	void UpdateExcludedPlayers(int ignoreCoolingDown);  // 0x00819E90
+	int GetNumRacersNearMe(float ahead, float radius);  // 0x00819F90
+	int GetNumRacersNearMeTrackSpace(float offset, float range);  // 0x0081A0C0
 	int ForceFireWeapon();  // 0x0081A270
 	int UseWeaponDefensively();  // 0x0081A2A0
-	int CheckAngleToTarget(float, Racer*);  // 0x0081A2C0
-	void ConsiderDefensiveUse(float);  // 0x0081A760
-	Racer* GetBestTarget(ProjectileAimingSetup*, ProjectileAimingSetup*, float&, unsigned int&, unsigned int);  // 0x0081A800
+	int CheckAngleToTarget(float limit, Racer* target);  // 0x0081A2C0
+	void ConsiderDefensiveUse(float chance);  // 0x0081A760
+	Racer* GetBestTarget(ProjectileAimingSetup* ahead, ProjectileAimingSetup* behind, float& aimOffset, unsigned int& aimStraight, unsigned int);  // 0x0081A800
 
 	float m_heldTime; // +0x24
 	float m_fireDelay; // +0x28

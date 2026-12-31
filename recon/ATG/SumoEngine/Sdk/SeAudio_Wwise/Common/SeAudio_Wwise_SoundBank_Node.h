@@ -17,12 +17,12 @@ public:
 	SeManagerBase* GetManager() const;  // 0x004F8550
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA9B78
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x004F63E0
 	SeAudio_Wwise_SoundBank_DefinitionNode();  // 0x004F8430
-	SePtr<SeInstanceNode> Instance(const char*, SeInstanceNode*, unsigned int);  // 0x004F8C40
+	SePtr<SeInstanceNode> Instance(const char* name, SeInstanceNode* parent, unsigned int flags);  // 0x004F8C40
 };
 
 class SeManagerBase;
@@ -42,11 +42,11 @@ public:
 	SE_RTTI* GetSE_RTTI() const;
 	int GetManagerListVisible();
 	unsigned int GetMetaFileSerialise() const;
-	void SetMetaFileSerialise(unsigned int);
+	void SetMetaFileSerialise(unsigned int serialise);
 	void CleanUp();
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA24B0
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x004F6720
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x004F6720
 	int OnCreatedObjectFromFile();  // 0x004F6E40
 	void OnUnloaded();  // 0x004F8340
 	int IsReady();  // 0x004F8370
@@ -74,7 +74,7 @@ class SoundBankCallback : public SlAudio_WwiseCallBackObject
 {
 public:
 	SoundBankCallback() : m_pBank(0) {}
-	void OnCallBack(unsigned int, int, unsigned int*, float*);  // 0x004F8390
+	void OnCallBack(unsigned int bankId, int result, unsigned int*, float*);  // 0x004F8390
 
 	SeAudio_Wwise_SoundBank_InstanceNode* m_pBank; // +0x4
 };

@@ -15,10 +15,10 @@ public:
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x00852BB0
 
 	NetMessage_RaceModeComplex();  // 0x00852A30
-	void SetChaoDropped(const SlSimdMath::SlVector4&, float, int);  // 0x00852CF0
-	void GetChaoDropped(SlSimdMath::SlVector4&, float&, int&) const;  // 0x00852D40
-	void SetChaoTransferred(int, int);  // 0x00852D80
-	void GetChaoTransferred(int&, int&) const;  // 0x00852DA0
+	void SetChaoDropped(const SlSimdMath::SlVector4& point, float speed, int racer);  // 0x00852CF0
+	void GetChaoDropped(SlSimdMath::SlVector4& point, float& speed, int& racer) const;  // 0x00852D40
+	void SetChaoTransferred(int from, int to);  // 0x00852D80
+	void GetChaoTransferred(int& from, int& to) const;  // 0x00852DA0
 
 	int m_kind; // +0x8
 	int m_racer; // +0xC

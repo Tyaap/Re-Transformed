@@ -292,14 +292,14 @@ namespace
 				for (unsigned int at = 0; same && at < chunk.m_dataSize; ++at)
 				{
 					// (the padding is not copied)
-					if (block[32 + at] != reinterpret_cast<const char*>(chunk.m_data)[at] && Word(block + 32, at / 4 * 4) != 0)
+					if (block[32 + at] != chunk.m_data[at] && Word(block + 32, at / 4 * 4) != 0)
 					{
 						Note("other byte in the data", *layout, at < layout->m_fileSize ? at / 4 * 4 : 0xFFFF);
 						break;
 					}
 				}
 			}
-			const SlResourceReloc* const relocs = reinterpret_cast<const SlResourceReloc*>(relocData + sizeof(SlResourceChunk));
+			const SlResourceReloc* const relocs = reinterpret_cast<const SlResourceReloc*>(relocData + offsetof(SlResourceChunk, m_relocations));
 			std::set<unsigned int> slots;
 			std::set<unsigned int> all;
 			for (unsigned int i = 0; i < Word(relocData, 32); ++i)
@@ -314,7 +314,7 @@ namespace
 					slots.insert(relocs[i].m_offset);
 				}
 			}
-			Pair p = { reinterpret_cast<const char*>(chunk.m_data), chunk.m_dataSize, block + 32, Word(block, 12), where,
+			Pair p = { chunk.m_data, chunk.m_dataSize, block + 32, Word(block, 12), where,
 				static_cast<unsigned int>(layout->m_size), {}, 0, &all, &slots };
 			Compare(p, 0, 0, *layout);
 			FreeBlock(block);

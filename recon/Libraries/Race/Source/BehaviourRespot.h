@@ -10,7 +10,7 @@ public:
 	virtual void OnExit() override; // 0x00831B10
 	virtual void UpdateControls() override; // 0x008312D0
 
-	void ChangeSubState(int);  // 0x00831670
+	void ChangeSubState(int subState);  // 0x00831670
 
 	BehaviourRespot();  // 0x00831240
 	unsigned int GetSceneHash();  // 0x008313D0

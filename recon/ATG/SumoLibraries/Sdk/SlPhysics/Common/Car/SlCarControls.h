@@ -19,7 +19,7 @@ public:
 
 	~CarControls();  // 0x004D6430
 	CarControls();
-	void SetBoost(float);
+	void SetBoost(float amount);
 	void Reset()
 	{
 		m_throttleAxis = 0.0f;
@@ -43,17 +43,17 @@ public:
 		m_steerScale = 1.0f;
 		m_throttleAssist = 0.0f;
 	}
-	void SetHandbrake(float);  // 0x004AF0B0
+	void SetHandbrake(float value);  // 0x004AF0B0
 	void ClampBrake();  // 0x004AF0F0
-	void SetThrottleAxis(float);  // 0x004D6360
-	void SetSteerAxis(float);  // 0x004D63A0
-	void SetBrakeAxis(float);  // 0x004D63F0
+	void SetThrottleAxis(float value);  // 0x004D6360
+	void SetSteerAxis(float value);  // 0x004D63A0
+	void SetBrakeAxis(float value);  // 0x004D63F0
 	void UpdateSetup();  // 0x004D6440
-	void UpdateControls(float, const CarControlsUpdateParams&, ePlatformControlType);  // 0x004D64D0
-	void SetThrottleTarget(float);  // 0x004D84A0
-	void SetBrakeTarget(float);  // 0x004D84E0
-	void SetSteer(float);  // 0x006B1FE0
-	void SetDrift(float);  // 0x006B2030
+	void UpdateControls(float dt, const CarControlsUpdateParams& params, ePlatformControlType controlType);  // 0x004D64D0
+	void SetThrottleTarget(float value);  // 0x004D84A0
+	void SetBrakeTarget(float value);  // 0x004D84E0
+	void SetSteer(float steer);  // 0x006B1FE0
+	void SetDrift(float drift);  // 0x006B2030
 
 	CarControlSetup* m_pSetup; // +0x0
 	float m_throttleAxis; // +0x4

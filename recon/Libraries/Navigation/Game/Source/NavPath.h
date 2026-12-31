@@ -114,7 +114,7 @@ public:
 
 	NavPathNodeInstanceNode();  // 0x0044B7F0
 	int GetNumLinks();  // 0x0044BF60
-	SePtr<NavPathNodeInstanceNode> GetLink(unsigned int);  // 0x0044BFA0
+	SePtr<NavPathNodeInstanceNode> GetLink(unsigned int index);  // 0x0044BFA0
 
 	SePtr<NavPathNodeInstanceNode> m_links[8]; // +0x160
 	unsigned int m_linkHashes[8]; // +0x1A0
@@ -135,13 +135,13 @@ public:
 
 	static NavigablePathInstance s_NavPath;  // 0x00BC1B8C
 
-	NavPathNodeInstanceNode* GetNode(NavNodeId) const;  // 0x0044B230
+	NavPathNodeInstanceNode* GetNode(NavNodeId node) const;  // 0x0044B230
 	NavNodeId GetNodeId(NavPathNodeInstanceNode * node) const
 	{
 		return m_pPath != 0 ? reinterpret_cast<NavNodeId>(node) : 0;
 	}
-	const SlSimdMath::SlVector4& GetNodePos(NavNodeId) const;  // 0x0044B250
-	float GetNodeRadius(NavNodeId) const;  // 0x0044B2A0
+	const SlSimdMath::SlVector4& GetNodePos(NavNodeId node) const;  // 0x0044B250
+	float GetNodeRadius(NavNodeId node) const;  // 0x0044B2A0
 
 	NavPathInstanceNode* m_pPath; // +0x4
 };

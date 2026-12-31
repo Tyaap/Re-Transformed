@@ -119,6 +119,10 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlVertexStream_Platform.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\missingtexture_cpu.inl" />
+    <None Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\missingtexture_gpu.inl" />
+  </ItemGroup>
+  <ItemGroup>
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\Common\classCallbackCallback.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\Common\SlConstantBuffer.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\Common\SlDefaultTextureEntry.h" />

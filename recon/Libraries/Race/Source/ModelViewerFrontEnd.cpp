@@ -147,14 +147,22 @@ ModelViewerMenuItem enviromentSubMenu[5] = {
 };  // 0x00B6576C
 // the ten menus: eight character slots, the environment and the start menu
 ModelViewerMenu viewerMainMenu[10] = {
-	{ ModelViewerMenu::kType_Character, 0, HASH_SCREEN_1_CHAR_BAR_1_GROUP, HASH_SCREEN_1_CHAR_TEXT_1, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS1, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 1, HASH_SCREEN_1_CHAR_BAR_2_GROUP, HASH_SCREEN_1_CHAR_TEXT_2, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS2, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 2, HASH_SCREEN_1_CHAR_BAR_3_GROUP, HASH_SCREEN_1_CHAR_TEXT_3, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS3, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 3, HASH_SCREEN_1_CHAR_BAR_4_GROUP, HASH_SCREEN_1_CHAR_TEXT_4, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS4, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 4, HASH_SCREEN_1_CHAR_BAR_5_GROUP, HASH_SCREEN_1_CHAR_TEXT_5, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS5, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 5, HASH_SCREEN_1_CHAR_BAR_6_GROUP, HASH_SCREEN_1_CHAR_TEXT_6, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS6, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 6, HASH_SCREEN_1_CHAR_BAR_7_GROUP, HASH_SCREEN_1_CHAR_TEXT_7, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS7, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 7, HASH_SCREEN_1_CHAR_BAR_8_GROUP, HASH_SCREEN_1_CHAR_TEXT_8, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS8, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 0, HASH_SCREEN_1_CHAR_BAR_1_GROUP, HASH_SCREEN_1_CHAR_TEXT_1, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS,
+		HASH_POS1, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 1, HASH_SCREEN_1_CHAR_BAR_2_GROUP, HASH_SCREEN_1_CHAR_TEXT_2, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS,
+		HASH_POS2, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 2, HASH_SCREEN_1_CHAR_BAR_3_GROUP, HASH_SCREEN_1_CHAR_TEXT_3, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS,
+		HASH_POS3, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 3, HASH_SCREEN_1_CHAR_BAR_4_GROUP, HASH_SCREEN_1_CHAR_TEXT_4, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS,
+		HASH_POS4, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 4, HASH_SCREEN_1_CHAR_BAR_5_GROUP, HASH_SCREEN_1_CHAR_TEXT_5, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS,
+		HASH_POS5, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 5, HASH_SCREEN_1_CHAR_BAR_6_GROUP, HASH_SCREEN_1_CHAR_TEXT_6, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS,
+		HASH_POS6, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 6, HASH_SCREEN_1_CHAR_BAR_7_GROUP, HASH_SCREEN_1_CHAR_TEXT_7, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS,
+		HASH_POS7, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 7, HASH_SCREEN_1_CHAR_BAR_8_GROUP, HASH_SCREEN_1_CHAR_TEXT_8, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS,
+		HASH_POS8, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
 	{ ModelViewerMenu::kType_Environment, 0, HASH_SCREEN_1_ENVIRO_BAR_1_GROUP, HASH_SCREEN_1_ENVIRO_TEXT_1, 5, enviromentSubMenu, 0, 0, HASH_SCREEN_1_SUB_MENU_ENVIRO_GROUP, 0 },
 	{ ModelViewerMenu::kType_Start, 0, HASH_SCREEN_1_START_GROUP, 0, 0, 0, 0, 0, 0, 0 },
 };  // 0x00B657A8
@@ -564,7 +572,8 @@ void ModelViewer_FrontEndManager::OnUpdate()
 						m_carList[m_selections[viewerMainMenu[m_currentMenu].m_selection]].GetFilename());
 				}
 			}
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject, Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject, Hash("ANIM_ON_END"),
+				Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
 			m_state = kState_Menu;
 		}
 		UpdateMenu_CharacterSubItemList();
@@ -589,7 +598,8 @@ void ModelViewer_FrontEndManager::OnUpdate()
 					sprintf(viewerMainMenu[m_currentMenu].m_pText->m_pBuffer, "*![%s]!*", m_trackList[m_selections[8]].GetFilename());
 				}
 			}
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject, Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject, Hash("ANIM_ON_END"),
+				Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
 			m_state = kState_Menu;
 		}
 		UpdateMenu_EnvironmentSubItemList();
@@ -610,7 +620,8 @@ void ModelViewer_FrontEndManager::OnUpdate()
 			{
 			case ModelViewerMenu::kType_Environment:
 				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(menu.m_openObject, menu.m_openAnim, menu.m_openAnim, PLAYBACK_LINEAR, false);
-				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject, Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject,
+					Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
 				UpdateMenu_EnvironmentSubItemList();
 				m_state = kState_EnvironmentItems;
 				break;
@@ -624,7 +635,8 @@ void ModelViewer_FrontEndManager::OnUpdate()
 				else
 				{
 					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(menu.m_openObject, menu.m_openAnim, menu.m_openAnim, PLAYBACK_LINEAR, false);
-					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject, Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject,
+						Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
 					if (m_selections[m_currentMenu] < 0)
 					{
 						m_selections[m_currentMenu] = m_selectedCar;

@@ -4,5 +4,4 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 
-SE_RTTI GameManager::m_SE_RTTI("GameManager", &SeManagerBase::m_SE_RTTI, "GameManager", reinterpret_cast<SeManagerBase**>(&GameManager::ms_pSE_RTTI_SINGLETON), sizeof(GameManager), 208, 0, static_cast<SeManagerBase*>(0),
-	&SeCreateObject<GameManager>, &SePlacementNew<GameManager>, &RttiSlRegisterHandler<GameManager>, &RttiOnCreateObjectFromFile<GameManager>);  // 0x00EA7EF8
+SE_RTTI_DEFINE(GameManager, SeManagerBase, GameManager);  // 0x00EA7EF8

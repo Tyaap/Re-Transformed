@@ -10,7 +10,7 @@ public:
 		  m_lastHumanTopSpeedMul(1.0f)
 	{
 	}
-	void Populate(Column*);  // 0x006D9630
+	void Populate(Column* column);  // 0x006D9630
 
 	unsigned int m_nameHash; // +0x0
 	const char* m_pDisplayName; // +0x4

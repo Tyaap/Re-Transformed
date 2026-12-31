@@ -1,6 +1,11 @@
 #pragma once
 // The maths constants (float). Guessed: SlMathsConstants.h.
 
+// "no limit", and the extent an empty bounding box starts from (minimum; the maximum is its negative)
+// (macros: VC10 reads a constant initialised from another const float from memory)
+#define SL_F32_MAX 3.4028235e+37f
+#define SL_F32_AABB_MAX 10000000.0f
+
 const float kPi = 3.1415927f;
 const float kTwoPi = 6.2831855f;
 const float kHalfPi = 1.5707964f;

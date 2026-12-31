@@ -10,7 +10,7 @@ public:
 	void StartBoost();  // 0x007E9790
 	void StopBoost();  // 0x007E9820
 	void Init_Boost(int, int);  // 0x007E98A0
-	void Update(float);  // 0x007E98F0
+	void Update(float dt);  // 0x007E98F0
 	void Destroy();  // 0x007E9940
 
 	float m_unknown0; // +0x0

@@ -204,7 +204,8 @@ BlendItem::Type BlendItem::GetType(SeNodeBase* node, SeNodeBase* from, SeNodeBas
 	if (node->IsA(SeInstanceLightNode::m_SE_RTTI) != 0)
 	{
 		const unsigned int type = static_cast<SeInstanceLightNode*>(node)->m_lightFlags & kLightFlag_TypeMask;
-		if (type == (static_cast<SeInstanceLightNode*>(from)->m_lightFlags & kLightFlag_TypeMask) && type == (static_cast<SeInstanceLightNode*>(to)->m_lightFlags & kLightFlag_TypeMask))
+		if (type == (static_cast<SeInstanceLightNode*>(from)->m_lightFlags & kLightFlag_TypeMask) &&
+			type == (static_cast<SeInstanceLightNode*>(to)->m_lightFlags & kLightFlag_TypeMask))
 		{
 			if (type == 2)
 			{
@@ -1212,11 +1213,13 @@ void LightSetInfo::InitLightSetAnims()
 						}
 					}
 					{
-						const SePtr<SeGraphNode> folder = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstanceByShortName(slot->m_fromSet.AsChar());   // the type guessed (a converting copy)
+						// the type guessed (a converting copy)
+						const SePtr<SeGraphNode> folder = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstanceByShortName(slot->m_fromSet.AsChar());
 						slot->m_pFromFolder = folder.Get();
 					}
 					{
-						const SePtr<SeGraphNode> folder = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstanceByShortName(slot->m_toSet.AsChar());   // the type guessed (a converting copy)
+						// the type guessed (a converting copy)
+						const SePtr<SeGraphNode> folder = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstanceByShortName(slot->m_toSet.AsChar());
 						slot->m_pToFolder = folder.Get();
 					}
 					++paired;

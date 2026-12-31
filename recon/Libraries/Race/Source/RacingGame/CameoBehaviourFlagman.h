@@ -16,19 +16,19 @@ public:
 	virtual void OnExit() override; // 0x0075B850
 	virtual void Reset() override; // 0x00759600
 
-	float CosineInterpolate(float, float, float);  // 0x00758A90
-	void PlayFlagManAnimation(int, unsigned int);  // 0x00758AE0
+	float CosineInterpolate(float a, float b, float t);  // 0x00758A90
+	void PlayFlagManAnimation(int state, unsigned int start);  // 0x00758AE0
 	void SetWaveFlag();  // 0x00758B10
 	void WaveFinisher();  // 0x00758B60
 	float GetFloatHeight();  // 0x00758BB0
 	float UpdateStateTime();  // 0x00758CE0
-	int IsAnimPlaying(int);  // 0x00758D40
+	int IsAnimPlaying(int state);  // 0x00758D40
 	void UpdateFloatyBob();  // 0x00759080
 	void UpdateScailing();  // 0x007592A0
 	void EnsureNoRotationOnModel();  // 0x00759790
 	CameoBehaviourFlagman();  // 0x00759870
-	void SetMoveToStartLine(float);  // 0x00759CE0
-	void SetFlagManForFinish(Racer*);  // 0x0075A010
+	void SetMoveToStartLine(float time);  // 0x00759CE0
+	void SetFlagManForFinish(Racer* racer);  // 0x0075A010
 
 	NavRacingLineTracker m_tracker; // +0x430
 	int m_state; // +0x600

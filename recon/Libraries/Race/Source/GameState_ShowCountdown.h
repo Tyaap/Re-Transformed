@@ -24,12 +24,12 @@ public:
 
 	GameState_ShowCountdown() {}  // 0x00704830
 	void EnableRollingStartCameras();  // 0x00803E40
-	void UpdateGridStartCamera(GameCameraChase*, int);  // 0x00803EC0
+	void UpdateGridStartCamera(GameCameraChase* chase, int racer);  // 0x00803EC0
 	void TriggerCountDownAnim();  // 0x008041D0
 	float GetTotalTimeRemaining();  // 0x00804480
-	static void Serialise(SlXMLAttribute*, unsigned int);  // 0x008044E0
+	static void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x008044E0
 	int TakeRevRequest();  // 0x00804A20
-	void UpdateRollingStartCamera(GameCameraChase*, int);  // 0x00804A30
+	void UpdateRollingStartCamera(GameCameraChase* chase, int);  // 0x00804A30
 	void UpdateCamera();  // 0x00804B10
 
 	char m_sceneCreated; // +0x18

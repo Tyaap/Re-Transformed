@@ -7,15 +7,15 @@
 
 extern "C"
 {
-	int g_sjrbf_InitCount;  // 0x00CDC220
+	int sjrbf_init_cnt;  // 0x00CDC220
 	void sjrbf_ErrCallback(void* object, int code);
 	void sjrbf_Error(const char* code, const char* detail);
 	void sjrbf_Init();
 	void sjrbf_Finish();
 
-	SjRbf g_sjrbf_Pool[0x300];  // 0x00FDF920
+	SjRbf sjrbf_obj[0x300];  // 0x00FDF920
 	extern SJ_IF g_sjrbf_Interface;  // 0x00BBD130
-	extern const unsigned char g_sjrbf_Uuid[0x10] =
+	extern const unsigned char sjrbf_uuid[0x10] =
 	{
 		0x81, 0x9E, 0x9A, 0x3B, 0xBB, 0x0D, 0xD2, 0x11, 0xA6, 0xBF, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00,
 	};  // 0x00A5D1C8
@@ -42,18 +42,18 @@ extern "C"
 	// the pool cleared for the first user
 	void sjrbf_Init()
 	{
-		if (g_sjrbf_InitCount == 0)
+		if (sjrbf_init_cnt == 0)
 		{
-			memset(g_sjrbf_Pool, 0, sizeof(g_sjrbf_Pool));
+			memset(sjrbf_obj, 0, sizeof(sjrbf_obj));
 		}
-		++g_sjrbf_InitCount;
+		++sjrbf_init_cnt;
 	}
 
 	void sjrbf_Finish()
 	{
-		if (--g_sjrbf_InitCount == 0)
+		if (--sjrbf_init_cnt == 0)
 		{
-			memset(g_sjrbf_Pool, 0, sizeof(g_sjrbf_Pool));
+			memset(sjrbf_obj, 0, sizeof(sjrbf_obj));
 		}
 	}
 
@@ -432,7 +432,7 @@ extern "C"
 		int i = 0;
 		for (; i < 0x300; ++i)
 		{
-			if (g_sjrbf_Pool[i].m_inUse == 0)
+			if (sjrbf_obj[i].m_inUse == 0)
 			{
 				break;
 			}
@@ -441,13 +441,13 @@ extern "C"
 		{
 			return 0;
 		}
-		SjRbf* const sj = &g_sjrbf_Pool[i];
+		SjRbf* const sj = &sjrbf_obj[i];
 		sj->m_buffer = static_cast<unsigned char*>(buffer);
 		sj->m_extra = extra;
 		sj->m_inUse = 1;
 		sj->vtbl = &g_sjrbf_Interface;
 		sj->m_size = size;
-		sj->m_uuid = g_sjrbf_Uuid;
+		sj->m_uuid = sjrbf_uuid;
 		sj->m_errorFn = sjrbf_ErrCallback;
 		sj->m_errorObject = sj;
 		sj->m_putCallback = 0;

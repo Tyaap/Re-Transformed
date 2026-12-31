@@ -14,11 +14,12 @@
 #include <windows.h>
 #include <string.h>
 #include <new>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace
 {
-	const float kBoundsEmptyMin = 10000000.0f;              // an empty box's minimum and maximum, splatted
-	const float kBoundsEmptyMax = -10000000.0f;
+	const float kBoundsEmptyMin = SL_F32_AABB_MAX;              // an empty box's minimum and maximum, splatted
+	const float kBoundsEmptyMax = -SL_F32_AABB_MAX;
 }
 
 namespace
@@ -380,7 +381,8 @@ void SlInstanceParticleSystem::Update(float dt)
 		for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 		{
 			SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_containers.m_ppData[i]);
-			if (static_cast<int>(container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()].m_count) != 0 && static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->m_pStyle != 0)
+			if (static_cast<int>(container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()].m_count) != 0 &&
+				static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->m_pStyle != 0)
 			{
 				for (unsigned int j = 0; j < m_affectors.m_uCount; ++j)
 				{

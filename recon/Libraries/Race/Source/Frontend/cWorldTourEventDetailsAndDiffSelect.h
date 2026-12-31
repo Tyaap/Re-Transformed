@@ -22,7 +22,7 @@ public:
 
 	cWorldTourEventDetailsAndDiffSelect();  // 0x008BDA80
 	void DisplayInfo();  // 0x008BDFB0
-	void SetDifficulty(unsigned int, bool);  // 0x008BE710
+	void SetDifficulty(unsigned int move, bool arrived);  // 0x008BE710
 
 	unsigned int m_maxClass; // +0x1C
 	unsigned char m_noAI; // +0x20

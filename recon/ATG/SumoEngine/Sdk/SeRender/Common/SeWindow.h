@@ -67,7 +67,7 @@ public:
 	SeManagerBase* GetManager() const;  // 0x0053FB90
 	int GetManagerListVisible();  // 0x0053FBB0
 	unsigned int GetMetaFileSerialise() const;  // 0x0053FBC0
-	void SetMetaFileSerialise(unsigned int);  // 0x0053FBD0
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x0053FBD0
 	~SeWindowManager();
 	static SePtr<SeWindowNode> ms_pDefaultWindow;  // 0x00BC40E8
 	static SePtr<SeWindowNode> GetDefaultWindow();  // 0x00401C70 inline (SeRender/Common/SeWindowManager.inl)
@@ -85,12 +85,12 @@ public:
 	static std::list<SePtr<SeWindowNode> >* ms_pActiveRenderWindows;  // 0x00BC40D0
 	static std::list<SePtr<SeWindowNode> >* ms_pActiveRenderTaskWindows;  // 0x00BC40CC
 	static unsigned int m_bPreClearBackBuffer;  // 0x00BC40D8
-	void OnRendererFlush(int);  // 0x0053F020
-	static void SetPreRenderClearBackBuffer(unsigned int);  // 0x0053F280
+	void OnRendererFlush(int event);  // 0x0053F020
+	static void SetPreRenderClearBackBuffer(unsigned int clear);  // 0x0053F280
 	int OnOpen();  // 0x0053F3C0
 	void OnClose();  // 0x0053F740
-	void RemoveWindowCallback(SlRenderContext&, int, SeBaseClass*);  // 0x0053F780
-	void AddWindowCallback(SlRenderContext&, int, SeBaseClass*);  // 0x0053F840
+	void RemoveWindowCallback(SlRenderContext&, int type, SeBaseClass* object);  // 0x0053F780
+	void AddWindowCallback(SlRenderContext&, int type, SeBaseClass* object);  // 0x0053F840
 	SeWindowManager();  // 0x0053FAB0
 	int OnCreateObjects();  // 0x0053FD00
 	void OnDeleteObjects();  // 0x0053FE90
@@ -98,20 +98,20 @@ public:
 	static void UpdateCombinedItemVisData();  // 0x00540000
 	void OnLevelUnloaded();  // 0x005402E0
 	void OnUpdate();  // 0x005403A0
-	static int AddActiveWindowHead(SePtr<SeWindowNode>);  // 0x00540850
-	static int AddActiveWindow(SePtr<SeWindowNode>);  // 0x00540920
-	void RemoveScene(SePtr<SeInstanceSceneNode>);  // 0x00540BF0
-	void OnMessage(SeMessageBase*);  // 0x00540D60
-	static int RemoveActiveWindow(SePtr<SeWindowNode>);  // 0x00540E60
+	static int AddActiveWindowHead(SePtr<SeWindowNode> window);  // 0x00540850
+	static int AddActiveWindow(SePtr<SeWindowNode> window);  // 0x00540920
+	void RemoveScene(SePtr<SeInstanceSceneNode> scene);  // 0x00540BF0
+	void OnMessage(SeMessageBase* message);  // 0x00540D60
+	static int RemoveActiveWindow(SePtr<SeWindowNode> window);  // 0x00540E60
 	void OnPostManagersInitialised();  // 0x00542040
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x0054C250
-	static void SetPreRenderClearBackBuffer_Task(SlRenderContext&, void*);  // 0x00558F40
-	static void AddActiveWindowHead_Task(SlRenderContext&, void*);  // 0x00558FB0
-	static void AddActiveWindow_Task(SlRenderContext&, void*);  // 0x005590E0
-	static void RemoveActiveWindow_Task(SlRenderContext&, void*);  // 0x00559200
+	static void SetPreRenderClearBackBuffer_Task(SlRenderContext&, void* data);  // 0x00558F40
+	static void AddActiveWindowHead_Task(SlRenderContext&, void* window);  // 0x00558FB0
+	static void AddActiveWindow_Task(SlRenderContext&, void* window);  // 0x005590E0
+	static void RemoveActiveWindow_Task(SlRenderContext&, void* window);  // 0x00559200
 	void RenderTaskOnDeleteObjects(SlRenderContext&, void*);  // 0x0055DDA0
-	void RenderTaskOnCreateObjects(SlRenderContext&, void*);  // 0x0055E030
-	void RenderTaskRenderDisplayLists(SlRenderContext&, void*);  // 0x005610B0
+	void RenderTaskOnCreateObjects(SlRenderContext& context, void*);  // 0x0055E030
+	void RenderTaskRenderDisplayLists(SlRenderContext& context, void* data);  // 0x005610B0
 
 	SlResPtr<SlTexture> m_pFrameTarget; // +0xD0
 	SlResPtr<SlTexture> m_pFrameTarget2; // +0xD4
@@ -145,59 +145,61 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00541290
 	virtual int GetManagerListVisible(); // 0x005412B0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x005412C0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x005412D0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x005412D0
 	virtual void AddChildHead(const SePtr<SeGraphNode>&) override; // 0x0053F060
 	virtual void AddChildTail(const SePtr<SeGraphNode>&) override; // 0x005409E0
 	virtual void OnDeactivateRender() override; // 0x00652930
-	virtual void OnRenderDisplayList(SlRenderContext&, void*); // 0x005614A0
+	virtual void OnRenderDisplayList(SlRenderContext& context, void* data); // 0x005614A0
 
 	static SeWindowNode* Create(const SeWindowNodeCreationParams& params);  // 0x00541AB0
 	SlResPtr<SlTexture> GetTargetTexture(SlRenderContext&) const;  // 0x005319B0
 	SlSceneSize GetSceneSize(SlRenderContext&, const SlResPtr<SlTexture>&, unsigned int&, unsigned int&) const;  // not in the original
 	SlSceneRef<SlSceneTask> GetLastTask() const;  // 0x004616B0
-	int AddForwardRenderTaskAfter(SlRenderContext&, const SlSceneRef<SlSceneTask>&, const SlSceneRef<SlSceneTask>&);  // 0x0053F090
-	void RemoveForwardRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>&);  // 0x0053F0C0
-	void OnUpdateCameraTask(SlRenderContext&, void*);  // 0x00558F50
-	int AddDeferredRenderTaskBefore(SlRenderContext&, const SlSceneRef<SlSceneTask>&, const SlSceneRef<SlSceneTask>&);  // 0x0053F0E0
-	int AddDeferredRenderTaskAfter(SlRenderContext&, const SlSceneRef<SlSceneTask>&, const SlSceneRef<SlSceneTask>&);  // 0x0053F110
-	void RemoveDeferredRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>&);  // 0x0053F140
-	void AddUserRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>&);  // 0x0053F160
-	void RemoveUserRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>&);  // 0x0053F180
+	int AddForwardRenderTaskAfter(SlRenderContext&, const SlSceneRef<SlSceneTask>& task, const SlSceneRef<SlSceneTask>& after);  // 0x0053F090
+	void RemoveForwardRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>& task);  // 0x0053F0C0
+	void OnUpdateCameraTask(SlRenderContext&, void* data);  // 0x00558F50
+	int AddDeferredRenderTaskBefore(SlRenderContext&, const SlSceneRef<SlSceneTask>& task, const SlSceneRef<SlSceneTask>& before);  // 0x0053F0E0
+	int AddDeferredRenderTaskAfter(SlRenderContext&, const SlSceneRef<SlSceneTask>& task, const SlSceneRef<SlSceneTask>& after);  // 0x0053F110
+	void RemoveDeferredRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>& task);  // 0x0053F140
+	void AddUserRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>& task);  // 0x0053F160
+	void RemoveUserRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>& task);  // 0x0053F180
 	SlSceneRef<SlSceneDeferredGIShadingTask> GetDeferredGiTask() const;
 	void ConvertClipToVirtualCoordinates(float* x, float* y) const;  // 0x0053F2A0
 	SlResPtr<SlTexture> GetDepthTexture(SlRenderContext&) const;  // 0x00531BA0
 	void DeleteForwardRenderTasks(SlRenderContext& context);  // 0x0055A660
-	void SetDeferredTaskTargets(SlRenderContext& context, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>, SlResPtr<SlTexture>);  // 0x0055F010
+	void SetDeferredTaskTargets(SlRenderContext& context, SlResPtr<SlTexture> colour, SlResPtr<SlTexture> gBuffer0, SlResPtr<SlTexture> gBuffer1,
+		SlResPtr<SlTexture> gBuffer2, SlResPtr<SlTexture> gBuffer3, SlResPtr<SlTexture> shadowMask, SlResPtr<SlTexture> copy, SlResPtr<SlTexture> gi,
+		SlResPtr<SlTexture> depth, SlResPtr<SlTexture> output);  // 0x0055F010
 	void DeleteDeferredRenderTasks(SlRenderContext& context);  // 0x00559C70
 	static SE_RTTI m_SE_RTTI;  // 0x00EB7610
 	void OnDeactivateTaskList(SlRenderContext&, void*);  // 0x0079C370 (folded empty body)
 
 	SlSceneRef<SlSceneTonalBloomColourGradingTask> GetToneMappingTask() const;  // 0x0052D640
-	void SetRenderTargetFaceOrSlice(unsigned int, unsigned int);  // 0x0053F070
-	void SetRenderTarget(unsigned int, SePtr<SeDefinitionTextureNode>);  // 0x0053F970
-	void SetCamera(SePtr<SeInstanceCameraNode>);  // 0x0053FA40
-	int HasScene(SePtr<SeInstanceSceneNode>);  // 0x00540140
-	void UpdateRenderThreadCamera(SePtr<SeInstanceCameraNode>);  // 0x005404E0
-	void AddScene(SePtr<SeInstanceSceneNode>);  // 0x00540730
+	void SetRenderTargetFaceOrSlice(unsigned int target, unsigned int face);  // 0x0053F070
+	void SetRenderTarget(unsigned int index, SePtr<SeDefinitionTextureNode> texture);  // 0x0053F970
+	void SetCamera(SePtr<SeInstanceCameraNode> camera);  // 0x0053FA40
+	int HasScene(SePtr<SeInstanceSceneNode> scene);  // 0x00540140
+	void UpdateRenderThreadCamera(SePtr<SeInstanceCameraNode> camera);  // 0x005404E0
+	void AddScene(SePtr<SeInstanceSceneNode> scene);  // 0x00540730
 	SeWindowNode();  // 0x00540F10
 	void RemoveDOFTaskInternal();  // 0x00559B60
-	static void RemoveDOFTaskWrapper(SlRenderContext&, void*);  // 0x0055AA00
-	void AddDOFTaskInternal(SlRenderContext&);  // 0x0055AA10
-	void OnDeleteWindowTask(SlRenderContext&, void*);  // 0x0055ACD0
-	void CreateDeferredRenderTasks(SlRenderContext&);  // 0x0055AF90
-	void CreateForwardRenderTasks(SlRenderContext&);  // 0x0055CA50
+	static void RemoveDOFTaskWrapper(SlRenderContext&, void* window);  // 0x0055AA00
+	void AddDOFTaskInternal(SlRenderContext& context);  // 0x0055AA10
+	void OnDeleteWindowTask(SlRenderContext& context, void*);  // 0x0055ACD0
+	void CreateDeferredRenderTasks(SlRenderContext& context);  // 0x0055AF90
+	void CreateForwardRenderTasks(SlRenderContext& context);  // 0x0055CA50
 	void RemoveDOFTask();  // 0x0055D780
-	static void AddDOFTaskWrapper(SlRenderContext&, void*);  // 0x0055D7A0
-	void OnCreateWindowTask(SlRenderContext&, void*);  // 0x0055D7B0
+	static void AddDOFTaskWrapper(SlRenderContext& context, void* window);  // 0x0055D7A0
+	void OnCreateWindowTask(SlRenderContext& context, void* data);  // 0x0055D7B0
 	void AddDOFTask();  // 0x0055DD80
-	void UpdatePvsVolume(SlRenderContext&, const SlSimdMath::SlVector4&);  // 0x0055E460
+	void UpdatePvsVolume(SlRenderContext& context, const SlSimdMath::SlVector4& position);  // 0x0055E460
 	void ReleaseDeferredTaskTargets(SlRenderContext&);  // 0x0055ED50
-	void UpdateDeferredRenderTasks(SlRenderContext&);  // 0x0055F490
-	void UpdateForwardRenderTasks(SlRenderContext&);  // 0x00560010
-	void OnUpdateWindowTask(SlRenderContext&, void*);  // 0x00560660
-	void End2DScene(SlRenderContext&);  // 0x00561AD0
-	void Begin2DScene(SlRenderContext&);  // 0x00561AF0
-	void SetUseSceneManagerTasks(SlRenderContext&, void*);  // 0x006A8840
+	void UpdateDeferredRenderTasks(SlRenderContext& context);  // 0x0055F490
+	void UpdateForwardRenderTasks(SlRenderContext& context);  // 0x00560010
+	void OnUpdateWindowTask(SlRenderContext& context, void*);  // 0x00560660
+	void End2DScene(SlRenderContext& context);  // 0x00561AD0
+	void Begin2DScene(SlRenderContext& context);  // 0x00561AF0
+	void SetUseSceneManagerTasks(SlRenderContext& context, void* data);  // 0x006A8840
 
 	// Not in the original: the main and render threads both change the flags while the window is drawn, and a plain
 	// change (a one-bit field's too) writes the whole word back, undoing one the other thread made meanwhile. Changes

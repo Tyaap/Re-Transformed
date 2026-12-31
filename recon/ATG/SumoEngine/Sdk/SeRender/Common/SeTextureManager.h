@@ -26,7 +26,7 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00536F00
 	virtual int GetManagerListVisible(); // 0x00536F20
 	virtual unsigned int GetMetaFileSerialise() const; // 0x00536F30
-	virtual void SetMetaFileSerialise(unsigned int); // 0x00536F40
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x00536F40
 	virtual int OnOpen() override; // 0x0052CCC0
 	virtual void OnDeleteObjects() override; // 0x00537080
 	virtual void OnClose() override; // 0x0075B850
@@ -38,7 +38,7 @@ public:
 	static SeTextureManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A388
 
 	SeTextureManager();  // 0x00536EB0
-	static void OnCreateObjects_RT_Task(SlRenderContext&, void*);  // 0x0054CD50
-	void OnDeleteObjects_RT_Task(SlRenderContext&, void*);  // 0x0054CF10
+	static void OnCreateObjects_RT_Task(SlRenderContext& context, void*);  // 0x0054CD50
+	void OnDeleteObjects_RT_Task(SlRenderContext& context, void*);  // 0x0054CF10
 	static SePtr<SeDefinitionTextureNode> m_pDefaultColourGrade;  // 0x00BC4068
 };

@@ -52,10 +52,10 @@ public:
 	}
 
 	SlDecompressStream();  // 0x00419D50
-	int OpenAndBegin(const SlStringT<char>&, SlFileDevice, unsigned int);  // 0x00419E30
-	void SetError(SlDecompressStreamError);  // 0x00419EB0
+	int OpenAndBegin(const SlStringT<char>& name, SlFileDevice device, unsigned int priority);  // 0x00419E30
+	void SetError(SlDecompressStreamError error);  // 0x00419EB0
 	void PerformTopUp();  // 0x00419EF0
-	void Dispose(SlDecompressStreamBlock*);  // 0x00419FF0
+	void Dispose(SlDecompressStreamBlock* block);  // 0x00419FF0
 	void Cancel();  // 0x0041A070
 	void CloseComplete();  // 0x0041A130
 

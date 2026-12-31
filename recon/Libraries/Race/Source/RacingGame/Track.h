@@ -55,32 +55,32 @@ public:
 	void InitScenicCameras(const char* name, float value);  // 0x00736790
 	SePtr<SeNodeBase> GetRoot() const;  // 0x008329A0
 	SePtr<SeNodeBase> GetRootNode() const;
-	VehicleStartInfo* GetVehicleStartPos(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00732BC0
-	int GetNumCheckpoints(unsigned int, unsigned int);  // 0x00732C50
-	int GetNumGridPositions(unsigned int, unsigned int);  // 0x00732C80
-	float GetStartlineTrackDist(unsigned int, unsigned int);  // 0x00732CB0
-	NavRacingLineTracker* GetStartlineLocation(unsigned int, unsigned int);  // 0x00732CF0
+	VehicleStartInfo* GetVehicleStartPos(unsigned int a, unsigned int b, unsigned int c, unsigned int d);  // 0x00732BC0
+	int GetNumCheckpoints(unsigned int mode, unsigned int variant);  // 0x00732C50
+	int GetNumGridPositions(unsigned int mode, unsigned int variant);  // 0x00732C80
+	float GetStartlineTrackDist(unsigned int mode, unsigned int variant);  // 0x00732CB0
+	NavRacingLineTracker* GetStartlineLocation(unsigned int mode, unsigned int variant);  // 0x00732CF0
 	const SlSimdMath::SlVector4* GetNetworkExtents() const;  // 0x00732D20
 	void ResetLightBlendVisible();  // 0x00732D30
-	void UpdateLightSetAnims(Racer*);  // 0x00732D40
+	void UpdateLightSetAnims(Racer* racer);  // 0x00732D40
 	float GetRollingStartSpeedMps();  // 0x00732D60
-	int GetVehicleTypeForStartPos(int);  // 0x00732D70
+	int GetVehicleTypeForStartPos(int position);  // 0x00732D70
 	void InitCameraRails();  // 0x00732ED0
-	void UpdateTrackPortals(unsigned int, float, int);  // 0x007332A0
-	void* SetCurrentCameraGroup(const char*);  // 0x007333D0
-	void AddVehicleStartLine(unsigned int, Siff::NavData::NavTrackMarker*);  // 0x00733470
+	void UpdateTrackPortals(unsigned int renderMask, float distance, int player);  // 0x007332A0
+	void* SetCurrentCameraGroup(const char* name);  // 0x007333D0
+	void AddVehicleStartLine(unsigned int type, Siff::NavData::NavTrackMarker* trackMarker);  // 0x00733470
 	void CreateCheckpoints(unsigned int);  // 0x00733700
 	void InitStartFinish();  // 0x00733820
-	SlSimdMath::SlMatrix4 GenerateGridWorldMatrix(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x00733A10
-	bool GenerateGridPosition(int, SlSimdMath::SlMatrix4&, unsigned int, unsigned int, Racer*, unsigned int);  // 0x00733DE0
-	bool GetGridPosition(unsigned int, SlSimdMath::SlMatrix4&);  // 0x00734060
-	VehicleStartInfo* CalcCurrentCheckpoint(float, int&, unsigned int, unsigned int, int&);  // 0x007340F0
+	SlSimdMath::SlMatrix4 GenerateGridWorldMatrix(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& up, SlSimdMath::SlVector4& forward);  // 0x00733A10
+	bool GenerateGridPosition(int slot, SlSimdMath::SlMatrix4& matrix, unsigned int mode, unsigned int variant, Racer* racer, unsigned int rolling);  // 0x00733DE0
+	bool GetGridPosition(unsigned int index, SlSimdMath::SlMatrix4& matrix);  // 0x00734060
+	VehicleStartInfo* CalcCurrentCheckpoint(float distance, int& current, unsigned int mode, unsigned int variant, int& lap);  // 0x007340F0
 	void CalculateNetworkExtents();  // 0x00734530
 	int IsRollingStart();  // 0x007346A0
-	void AutoGenerateGridPositions(unsigned int);  // 0x00734790
+	void AutoGenerateGridPositions(unsigned int numRacers);  // 0x00734790
 	void Disable();  // 0x007352B0
 	void Enable();  // 0x00735320
-	void InitPVS(SlFileHandle*);  // 0x00735390
+	void InitPVS(SlFileHandle* file);  // 0x00735390
 	void InitStarterLocators();  // 0x00735460
 	void InitTrackPortals();  // 0x00735E10
 	void RemoveFromWorld();  // 0x00735FC0
@@ -90,12 +90,12 @@ public:
 	void WriteRacerPositions(SlRenderContext&, const float* positions, int count);
 	void FramePositions_Task(SlRenderContext&, void*);
 	void FramePositions();
-	void InitMaterials_Task(SlRenderContext&, void*);  // 0x00736050
+	void InitMaterials_Task(SlRenderContext& context, void*);  // 0x00736050
 	int InitLensFlare();  // 0x007364C0
 	void AddToWorld();  // 0x00737200
 	void Update();  // 0x00737320
 	~Track();  // 0x00737600
-	Track(TrackInfo*, TrackCreation&);  // 0x00737AB0
+	Track(TrackInfo* info, TrackCreation& creation);  // 0x00737AB0
 
 	unsigned int m_unknown0; // +0x0
 	TrackInfo* m_pInfo; // +0x4

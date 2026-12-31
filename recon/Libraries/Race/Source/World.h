@@ -29,9 +29,9 @@ public:
 	World();
 
 	void StopGame();  // 0x006F5BE0
-	void PreUpdate(float);  // 0x006F5C00
-	void Update(float);  // 0x006F5C20
-	void PostUpdate(float);  // 0x006F5CE0
+	void PreUpdate(float dt);  // 0x006F5C00
+	void Update(float dt);  // 0x006F5C20
+	void PostUpdate(float dt);  // 0x006F5CE0
 	void SynchronisedUpdate();  // 0x006F5D00
 	void OnReset();  // 0x006F5E80
 	SePtr<SeInstanceViewportOverlayNode> GetViewportOverlayNodeInstance();  // 0x006F6230

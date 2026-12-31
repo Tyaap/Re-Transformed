@@ -17,9 +17,9 @@ public:
 	virtual void Hide(unsigned int) override; // 0x00715FF0
 	virtual void Show(unsigned int) override; // 0x00716010
 
-	HUDObject_GMChao(unsigned int);  // 0x00716030
-	void SetIDs(int, int, int, int);  // 0x00716200
-	void SetTexture(HUD::ObjectID, Racer*);  // 0x007161B0 folded into HUD::HUDObject_GMShinobi::SetTexture
+	HUDObject_GMChao(unsigned int index);  // 0x00716030
+	void SetIDs(int racerIndex, int rivalIndex, int, int mode);  // 0x00716200
+	void SetTexture(HUD::ObjectID object, Racer* racer);  // 0x007161B0 folded into HUD::HUDObject_GMShinobi::SetTexture
 
 	CSizedStringGen m_positionText; // +0x2C
 	HUD::HUDTextObject m_leftScore; // +0x40

@@ -153,11 +153,11 @@ void VehicleAudioCar::UpdateSurfaceContact(float dt)
 	CarWheel* const* wheel = static_cast<const CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pWheels;
 	for (int i = kCarWheels; i != 0; --i, ++wheel)
 	{
-		const CarWheel* const w = *wheel;
-		if (w->m_surface != 0)
+		const CarWheel* const contact = *wheel;
+		if (contact->m_surface != 0)
 		{
-			const float spin = w->m_spinSkid > w->m_slideGrip ? w->m_spinSkid : w->m_slideGrip;
-			const float slide = w->m_slideSkid > w->m_slideGrip ? w->m_slideSkid : w->m_slideGrip;
+			const float spin = contact->m_spinSkid > contact->m_slideGrip ? contact->m_spinSkid : contact->m_slideGrip;
+			const float slide = contact->m_slideSkid > contact->m_slideGrip ? contact->m_slideSkid : contact->m_slideGrip;
 			if (spin > 0.0f)
 			{
 				++spinning;

@@ -49,7 +49,7 @@ public:
 	SeFSAAInstanceNode() {}
 	static SE_RTTI m_SE_RTTI;  // 0x00EB8920
 
-	void OnUpdateForSceneManagerTask(SlRenderContext&, void*);  // 0x00536740
+	void OnUpdateForSceneManagerTask(SlRenderContext&, void* data);  // 0x00536740
 
 	SeFSAAParameters m_params; // +0x80
 };

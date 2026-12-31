@@ -130,7 +130,7 @@ unsigned int g_DrcSceneObjects[32] =
 	Hash("OFF_START"),
 	Hash("OFF_END")
 };  // 0x00C523C0
-unsigned int g_cMatchMakingMenu_HelpTexts[3] =
+unsigned int MatchMenuHelpHashes[3] =
 {
 	Hash("HIGHLIGHT_MATCH_RACE"),
 	Hash("HIGHLIGHT_MATCH_ARENA"),
@@ -393,7 +393,7 @@ void cMatchMakingMenu::Navigate(unsigned int move)
 	}
 	if (move != 0)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_cMatchMakingMenu_HelpTexts[m_uiSelectedPos], Hash("MENUSCENE"));
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(MatchMenuHelpHashes[m_uiSelectedPos], Hash("MENUSCENE"));
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 		OverrideInfo();
 		UpdateScreenRank();
@@ -499,7 +499,7 @@ void cMatchMakingMenu::PreUpdate()
 		touch->SetDefaultPadAndTracker();
 		touch->Start();
 		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
-		bar->SetText(Hash("MENUSCENE"), g_cMatchMakingMenu_HelpTexts[m_uiSelectedPos], true, 3, false, "{A}", Hash("SELECT"), "{B}",
+		bar->SetText(Hash("MENUSCENE"), MatchMenuHelpHashes[m_uiSelectedPos], true, 3, false, "{A}", Hash("SELECT"), "{B}",
 			Hash("BACK"), "{Y}", Hash("LICENCE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);

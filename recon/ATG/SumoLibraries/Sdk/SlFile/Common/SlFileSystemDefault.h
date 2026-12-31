@@ -29,9 +29,9 @@ public:
 	virtual bool DoesFileExist(const SlStringT<char>&) const override; // 0x0060B880
 	virtual bool GetFileSize(unsigned int&, const SlStringT<char>&) const override; // 0x0060B8B0
 
-	static unsigned int BuildDirectoryCacheThread(void*);  // 0x0060B930
+	static unsigned int BuildDirectoryCacheThread(void* data);  // 0x0060B930
 
-	SlFileSystemDefault(SlFileDevice);  // 0x0060B8F0
+	SlFileSystemDefault(SlFileDevice device);  // 0x0060B8F0
 
 	int m_state; // +0x4
 	SlFileDevice m_device; // +0x8

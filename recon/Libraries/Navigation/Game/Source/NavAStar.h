@@ -25,11 +25,11 @@ class NavAStarLinkedList
 public:
 	NavAStarLinkedList(Se_TDataArray<NavAStarNode>& pool) : m_pPool(&pool), m_head(0xFFFFFFFF) {}
 	~NavAStarLinkedList() {}
-	void AddHead(unsigned int);
-	void Insert(unsigned int);  // 0x004EAA60
-	void Remove(unsigned int);  // 0x004EAB10
+	void AddHead(unsigned int index);
+	void Insert(unsigned int index);  // 0x004EAA60
+	void Remove(unsigned int index);  // 0x004EAB10
 	unsigned int Pop();
-	unsigned int Contains(NavNodeId) const;
+	unsigned int Contains(NavNodeId navNode) const;
 	void EmptyList();
 
 	Se_TDataArray<NavAStarNode>* m_pPool; // +0x0

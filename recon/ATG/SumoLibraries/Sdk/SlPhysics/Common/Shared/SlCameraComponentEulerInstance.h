@@ -10,10 +10,11 @@ namespace SlSimdMath { class SlVector4; }
 class SlCameraComponentEulerInstance
 {
 public:
-	static void GetQuaternionfromEulers(SlSimdMath::SlQuaternion&, float, float, float);  // 0x004C71B0
-	static void GetEulersFromQuaternion(const SlSimdMath::SlQuaternion&, float&, float&, float&);  // 0x004C7360
-	void Update(float, const SlCameraSubject*, unsigned int, const SlCameraComponentEulerDef&, const SlSimdMath::SlVector4&);  // 0x004C74E0
-	void UpdateFreeLook(const SlCameraComponentCommon&, SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x004C9240
+	static void GetQuaternionfromEulers(SlSimdMath::SlQuaternion& result, float a, float b, float c);  // 0x004C71B0
+	static void GetEulersFromQuaternion(const SlSimdMath::SlQuaternion& quaternion, float& heading, float& attitude, float& bank);  // 0x004C7360
+	void Update(float dt, const SlCameraSubject* subject, unsigned int reset, const SlCameraComponentEulerDef& def, const SlSimdMath::SlVector4& upVector);  // 0x004C74E0
+	void UpdateFreeLook(const SlCameraComponentCommon& common, SlSimdMath::SlVector4& eye, const SlSimdMath::SlVector4& pivot, SlSimdMath::SlVector4& target,
+		SlSimdMath::SlVector4& up, const SlSimdMath::SlVector4& axis);  // 0x004C9240
 
 	char m_unknown0[0x40];
 	float m_rawHeading; // +0x40

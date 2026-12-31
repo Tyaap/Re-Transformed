@@ -22,13 +22,13 @@ public:
 		StateType_Sharing = 4,
 		StateType_Failed = 5
 	};
-	void OnUGCSet(LeaderboardUGCSet_t*, bool);  // 0x004EEBE0
-	void OnFileShared(RemoteStorageFileShareResult_t*, bool);  // 0x004EEC10
-	void OnScoreUploaded(LeaderboardScoreUploaded_t*, bool);  // 0x004EEC80
-	void OnFindLeaderboard(LeaderboardFindResult_t*, bool);  // 0x004EEDA0
+	void OnUGCSet(LeaderboardUGCSet_t* result, bool ioFailure);  // 0x004EEBE0
+	void OnFileShared(RemoteStorageFileShareResult_t* result, bool ioFailure);  // 0x004EEC10
+	void OnScoreUploaded(LeaderboardScoreUploaded_t* result, bool ioFailure);  // 0x004EEC80
+	void OnFindLeaderboard(LeaderboardFindResult_t* result, bool ioFailure);  // 0x004EEDA0
 	NetBoardsWriteLocals();  // 0x004EE980
 	~NetBoardsWriteLocals();  // 0x004EEA20
-	void Init(const SumoNet::NetLocals&, NetBoardsLocalStore*, int, int, NetBoardRecord**);  // 0x004EEAD0
+	void Init(const SumoNet::NetLocals& locals, NetBoardsLocalStore* rankings, int table, int column, NetBoardRecord** records);  // 0x004EEAD0
 	bool IsError() const { return m_state == StateType_Failed; }
 	bool IsBusy() const
 	{
@@ -59,10 +59,11 @@ public:
 	bool IsError() const { return m_state == StateType_Failed; }  // 0x004EE930
 	NetBoardsHiScoresWrite();  // 0x004EDFF0
 	~NetBoardsHiScoresWrite();  // 0x004EE030
-	void Write(const SumoNet::NetLocals&, NetBoardsLocalStore*, int, int, unsigned long long, const SumoNet::NetBoards::UserData*);  // 0x004EE050
+	void Write(const SumoNet::NetLocals& locals, NetBoardsLocalStore* rankings, int table, int column, unsigned long long score,
+		const SumoNet::NetBoards::UserData* details);  // 0x004EE050
 	void Update();  // 0x004EE130
 	bool IsBusy() const;  // 0x004EE180
-	void SetupRecord(int, unsigned long long, const SumoNet::NetBoards::UserData*);  // 0x004EE1A0
+	void SetupRecord(int index, unsigned long long score, const SumoNet::NetBoards::UserData* details);  // 0x004EE1A0
 	void SetupWrite();  // 0x004EE270
 	void UpdateWrite();  // 0x004EE310
 

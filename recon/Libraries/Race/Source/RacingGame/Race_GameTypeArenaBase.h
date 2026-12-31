@@ -48,11 +48,11 @@ class ArenaNavObject
 public:
 	ArenaNavObject();  // 0x0088EAF0
 	SlSimdMath::SlVector4& GetCurrentDest();  // 0x0088E530
-	void SetUseLOSTest(unsigned int);  // 0x0088E540
-	void CalculateRoute(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0088E920
-	void SetTarget(Racer*, SlSimdMath::SlVector4&, float);  // 0x0088E9F0
+	void SetUseLOSTest(unsigned int use);  // 0x0088E540
+	void CalculateRoute(SlSimdMath::SlVector4& from, SlSimdMath::SlVector4& to);  // 0x0088E920
+	void SetTarget(Racer* racer, SlSimdMath::SlVector4& from, float speed);  // 0x0088E9F0
 	~ArenaNavObject();  // 0x0088EB90
-	void Update(SlSimdMath::SlVector4&, float);  // 0x0088EC40
+	void Update(SlSimdMath::SlVector4& position, float dt);  // 0x0088EC40
 
 	Se_TDataArray<NavNodeId> m_path; // +0x0
 	SlCollisionRay m_ray; // +0x20

@@ -12,13 +12,13 @@ public:
 	virtual void Hide(unsigned int) override; // 0x0071FE00
 	virtual void Show(unsigned int) override; // 0x007209E0
 
-	HUDObject_PowerUp(unsigned int);  // 0x0071FC30
-	void ShowPowerUP(unsigned int);  // 0x0071FC90
-	int ChangeWeaponTexture(HUD::ObjectID, unsigned int);  // 0x0071FE70
-	void ChangeMultTexture(HUD::ObjectID, unsigned int);  // 0x007200F0
-	void OverrideWeapon(unsigned int, unsigned int);  // 0x007201C0
-	void SetPrimaryWeapon(unsigned int, unsigned int, unsigned int);  // 0x007204A0
-	void SetSecondaryWeapon(unsigned int, unsigned int);  // 0x00720810
+	HUDObject_PowerUp(unsigned int index);  // 0x0071FC30
+	void ShowPowerUP(unsigned int show);  // 0x0071FC90
+	int ChangeWeaponTexture(HUD::ObjectID object, unsigned int weapon);  // 0x0071FE70
+	void ChangeMultTexture(HUD::ObjectID object, unsigned int multiplier);  // 0x007200F0
+	void OverrideWeapon(unsigned int enable, unsigned int texture);  // 0x007201C0
+	void SetPrimaryWeapon(unsigned int weapon, unsigned int count, unsigned int secondSlot);  // 0x007204A0
+	void SetSecondaryWeapon(unsigned int weapon, unsigned int count);  // 0x00720810
 
 	int m_overrideShowObject; // +0x2C
 	int m_overrideHideObjectA; // +0x30

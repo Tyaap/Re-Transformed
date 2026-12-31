@@ -27,7 +27,7 @@ namespace SlSimdMath { class SlVector4; }
 class SeSplinePoint
 {
 public:
-	void OnRegisterAttributes(SeAttribute*);  // 0x0056F210
+	void OnRegisterAttributes(SeAttribute* attributes);  // 0x0056F210
 
 	SlSimdMath::SlVector4 m_position; // +0x0
 	SlSimdMath::SlVector4 m_normal; // +0x10

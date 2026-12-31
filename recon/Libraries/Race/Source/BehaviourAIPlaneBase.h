@@ -17,8 +17,8 @@ public:
 	virtual float GetSteering() override; // 0x0082FA00
 	virtual float GetPitch() override; // 0x0082FA10
 	virtual float GetThrottle() override; // 0x0082FA20
-	virtual void UpdateSteering(float&, float&); // 0x00834C00
-	virtual void ApplySteeringDamping(float&, float&); // 0x00834B30
+	virtual void UpdateSteering(float& steering, float& pitch); // 0x00834C00
+	virtual void ApplySteeringDamping(float& steering, float& pitch); // 0x00834B30
 	virtual void UpdateSteeringTarget(); // 0x0075B850
 	virtual void UpdateSpeed(); // 0x00834AA0
 

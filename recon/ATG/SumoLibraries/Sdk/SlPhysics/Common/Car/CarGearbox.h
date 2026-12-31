@@ -6,16 +6,16 @@ class CarGearbox : public CarDriveLineComponent
 {
 public:
 	virtual void Reset();  // 0x004B5D10
-	virtual void Integrate(float);  // 0x004B5E70
+	virtual void Integrate(float dt);  // 0x004B5E70
 	CarGearbox() { m_pSetup = 0; m_gear = 0; }
 	virtual ~CarGearbox();
-	void UpdateSetup(float);  // 0x004B5DB0
+	void UpdateSetup(float topRpm);  // 0x004B5DB0
 	float GetMaxSpeed() const;  // 0x004B5E40
-	void CalcAutomaticGears(float, float, float);  // 0x004B5FA0
-	void ChangeGearAutoClutch(int);  // 0x004B61A0
-	void ChangeGearToAutoClutch(int, float);  // 0x004B61F0
-	void SetGear(int);  // 0x004B6260
-	unsigned int GetBestGear(float) const;  // 0x004B62C0
+	void CalcAutomaticGears(float speed, float target, float scale);  // 0x004B5FA0
+	void ChangeGearAutoClutch(int change);  // 0x004B61A0
+	void ChangeGearToAutoClutch(int gear, float time);  // 0x004B61F0
+	void SetGear(int gear);  // 0x004B6260
+	unsigned int GetBestGear(float speed) const;  // 0x004B62C0
 
 	CarDrivelineSetup* m_pSetup; // +0x20
 	float m_shiftDownRotations[8]; // +0x24

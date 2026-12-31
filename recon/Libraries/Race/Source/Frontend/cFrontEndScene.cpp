@@ -6,7 +6,7 @@
 
 // sound event ids indexed by the front end sound number: one table of events that start the
 // sound and one of events that stop it
-unsigned int g_FrontEndSoundPlayEvents[37] =
+unsigned int PlaySoundFx[37] =
 {
 	SlAudio_Wwise::GetIDFromString("Play_FE_Error"),
 	SlAudio_Wwise::GetIDFromString("Play_FE_Extra"),
@@ -46,7 +46,7 @@ unsigned int g_FrontEndSoundPlayEvents[37] =
 	SlAudio_Wwise::GetIDFromString("Play_HUD_Fruitmachine_stop02"),
 	SlAudio_Wwise::GetIDFromString("Play_HUD_Fruitmachine_stop03")
 };  // 0x00BD5348
-unsigned int g_FrontEndSoundStopEvents[37] =
+unsigned int StopSoundFx[37] =
 {
 	SlAudio_Wwise::GetIDFromString("Stop_FE_Error"),
 	SlAudio_Wwise::GetIDFromString("Stop_FE_Extra"),
@@ -91,7 +91,7 @@ void cFrontEndScene::PlaySound(int sound, OutputRouting routing)
 {
 	if (SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON != 0)
 	{
-		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(g_FrontEndSoundPlayEvents[sound], 0, routing);
+		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(PlaySoundFx[sound], 0, routing);
 	}
 }
 
@@ -99,7 +99,7 @@ void cFrontEndScene::StopSound(int sound, OutputRouting routing)
 {
 	if (SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON != 0)
 	{
-		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(g_FrontEndSoundStopEvents[sound], 0, routing);
+		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(StopSoundFx[sound], 0, routing);
 	}
 }
 

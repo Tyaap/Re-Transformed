@@ -11,9 +11,10 @@ class ManagedParticleSystem
 public:
 	ManagedParticleSystem();  // 0x007584B0
 	void Shutdown();  // 0x007584D0
-	void Trigger(unsigned int);  // 0x00758660
-	void Initialise(Racer*, unsigned int, float, float, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SeInstanceTransformNode*);  // 0x00758780
-	void Update(float);  // 0x007589D0
+	void Trigger(unsigned int attach);  // 0x00758660
+	void Initialise(Racer* racer, unsigned int hash, float duration, float fadeTime, const SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4&,
+		SeInstanceTransformNode* parent);  // 0x00758780
+	void Update(float dt);  // 0x007589D0
 
 	SePtr<SeInstanceParticleSystemNode> m_pSystem; // +0x0
 	Racer* m_pRacer; // +0x8
@@ -26,6 +27,6 @@ public:
 class ParticleSystemHelpers
 {
 public:
-	static void SetActive(SePtr<SeInstanceParticleSystemNode>, unsigned int);  // 0x007584F0
-	static void Trigger(SePtr<SeInstanceParticleSystemNode>);  // 0x00758560
+	static void SetActive(SePtr<SeInstanceParticleSystemNode> system, unsigned int active);  // 0x007584F0
+	static void Trigger(SePtr<SeInstanceParticleSystemNode> system);  // 0x00758560
 };

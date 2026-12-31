@@ -15,10 +15,10 @@ class SlXMLAttribute;
 class SlCameraChase : public SlCameraBase
 {
 public:
-	virtual void Serialise(SlXMLAttribute*, unsigned int);
-	SlCameraChase(const char*);  // 0x004C5800
+	virtual void Serialise(SlXMLAttribute* parent, unsigned int flags);
+	SlCameraChase(const char* name);  // 0x004C5800
 	virtual ~SlCameraChase();
-	virtual void OnUpdate(float);  // 0x004C5AD0
+	virtual void OnUpdate(float dt);  // 0x004C5AD0
 
 	SlCameraChaseParams m_params; // +0x80
 	SlCameraComponentFovInstance m_fovInstance; // +0x390

@@ -160,53 +160,53 @@ public:
 	void FinishTransition();  // 0x0068CD20
 	void KillTransitionScene();  // 0x0068CD80
 	void RemoveListener();  // 0x0068CEA0
-	void SetInFrontEnd(bool);  // 0x0068CEE0
+	void SetInFrontEnd(bool inFrontEnd);  // 0x0068CEE0
 	unsigned char IsInFrontEnd();  // 0x0068CF00
-	void AddButtonPress(unsigned int, unsigned int);  // 0x0068CF10
-	unsigned int GetControllerState(unsigned int);  // 0x0068CF30
+	void AddButtonPress(unsigned int pad, unsigned int buttons);  // 0x0068CF10
+	unsigned int GetControllerState(unsigned int pad);  // 0x0068CF30
 	static void StartLoadingFESoundBank();  // 0x0068CF40
 	static int IsLoadingFESoundBank();  // 0x0068CF60
 	static void UnloadFESoundBank();  // 0x0068CF80
-	char* GoalParse(char*, bool, unsigned int, char*);  // 0x0068CFA0
+	char* GoalParse(char* description, bool useText, unsigned int number, char* text);  // 0x0068CFA0
 	const char* GetTuningSheet();  // 0x0068D2A0
-	void SetTuningSheet(const char*);  // 0x0068D300
-	int HandleNetworkUpdate(int);  // 0x0068D380
-	void GetTimeStringFromFloat(float, char*, unsigned int);  // 0x0068D480
-	int GetFruitMachineWinItemHash(unsigned int);  // 0x0068D5F0
-	void SetupFruitMachineBackground(unsigned int, unsigned int, unsigned int);  // 0x0068D670
-	void SpinReels(unsigned int);  // 0x0068D870
-	void ReplaceTipText(unsigned char*, unsigned char*);  // 0x0068DB50
-	unsigned char HasSelectedRandomCharacterByPadIndex(unsigned int);  // 0x0068DB80
-	void PlayFEMusic(cFrontEndManager::FE_Music, OutputRouting);  // 0x0068DB90
-	void PlayJingle(unsigned int, OutputRouting);  // 0x0068DC90
+	void SetTuningSheet(const char* sheet);  // 0x0068D300
+	int HandleNetworkUpdate(int mode);  // 0x0068D380
+	void GetTimeStringFromFloat(float time, char* text, unsigned int millis);  // 0x0068D480
+	int GetFruitMachineWinItemHash(unsigned int member);  // 0x0068D5F0
+	void SetupFruitMachineBackground(unsigned int texture, unsigned int textureSet, unsigned int gradient);  // 0x0068D670
+	void SpinReels(unsigned int pad);  // 0x0068D870
+	void ReplaceTipText(unsigned char* tag, unsigned char* text);  // 0x0068DB50
+	unsigned char HasSelectedRandomCharacterByPadIndex(unsigned int pad);  // 0x0068DB80
+	void PlayFEMusic(cFrontEndManager::FE_Music music, OutputRouting routing);  // 0x0068DB90
+	void PlayJingle(unsigned int sound, OutputRouting routing);  // 0x0068DC90
 	void UpdateJingleCheck();  // 0x0068DD20
 	void CreateVoiceScene();  // 0x0068DD60
 	void KillVoiceScene();  // 0x0068DE00
-	static void SetMasterPlayer(unsigned int);  // 0x0068EC20
+	static void SetMasterPlayer(unsigned int pad);  // 0x0068EC20
 	int HasFinishedFruitMachine();  // 0x0068EC90
-	void UpdateDirections(bool, SlGamepad*, unsigned int, bool, unsigned int);  // 0x0068EDC0
-	void OverrideFruitMachineDetails(unsigned int, bool);  // 0x0068F110
-	void HandleCursorMovement(unsigned int, bool, unsigned int, SlInputDevice*);  // 0x0068F730
-	void UpdateControllers(unsigned int, bool);  // 0x0068FA00
+	void UpdateDirections(bool repeating, SlGamepad* gamepad, unsigned int pad, bool held, unsigned int channel);  // 0x0068EDC0
+	void OverrideFruitMachineDetails(unsigned int pad, bool restartCounter);  // 0x0068F110
+	void HandleCursorMovement(unsigned int pad, bool held, unsigned int channel, SlInputDevice* device);  // 0x0068F730
+	void UpdateControllers(unsigned int channel, bool held);  // 0x0068FA00
 	void SetCamera();  // 0x0068FB90
-	void SetLights(bool);  // 0x0068FC70
+	void SetLights(bool islands);  // 0x0068FC70
 	void RestoreCamera();  // 0x0068FFA0
-	bool DoesSceneExist(const char*);  // 0x00690130
-	cFrontEndScene* GetScene(const char*);  // 0x006901A0
-	void PauseScene(const char*);  // 0x00690210
-	void UnPauseScene(const char*);  // 0x00690260
-	int HandleNetworkFlow(int, bool);  // 0x006902B0
+	bool DoesSceneExist(const char* name);  // 0x00690130
+	cFrontEndScene* GetScene(const char* name);  // 0x006901A0
+	void PauseScene(const char* name);  // 0x00690210
+	void UnPauseScene(const char* name);  // 0x00690260
+	int HandleNetworkFlow(int mode, bool showWaiting);  // 0x006902B0
 	void TurnOff3D();  // 0x00690B60
 	void TurnOn3D();  // 0x00690C40
 	cFrontEndManager();  // 0x00690D80
-	void KillScene(const char*);  // 0x006919D0
+	void KillScene(const char* name);  // 0x006919D0
 	void KillAllScenes();  // 0x00691A90
-	void SetupFruitMachineReelsForSinglePlayer(unsigned int, unsigned int);  // 0x00691B70
+	void SetupFruitMachineReelsForSinglePlayer(unsigned int pad, unsigned int spun);  // 0x00691B70
 	void SetupFruitMachineReels();  // 0x00692D40
 	int SetupFruitMachineScene();  // 0x006931D0
 	void FruitMachineHandler();  // 0x006939A0
-	cFrontEndScene* AddScene(const char*, cFrontEndScene*, unsigned int);  // 0x00695690
-	static void SoftResetCallBack(SoftResetType);  // 0x00695CF0
+	cFrontEndScene* AddScene(const char* name, cFrontEndScene* scene, unsigned int priority);  // 0x00695690
+	static void SoftResetCallBack(SoftResetType type);  // 0x00695CF0
 	void AddListener();  // 0x00696170
 
 	unsigned char m_networkErrorShown; // +0xD4
@@ -294,7 +294,7 @@ class stFrontEndExposedGlobals
 {
 public:
 	static stFrontEndExposedGlobals* GetInstance();  // 0x00492EC0
-	void SerialiseStatics(SlXMLAttribute*, unsigned int);  // 0x0068DE60
+	void SerialiseStatics(SlXMLAttribute* parent, unsigned int flags);  // 0x0068DE60
 	stFrontEndExposedGlobals();  // 0x0068EA30
 
 	float m_percentChanceOfTensionOnWin; // +0x0

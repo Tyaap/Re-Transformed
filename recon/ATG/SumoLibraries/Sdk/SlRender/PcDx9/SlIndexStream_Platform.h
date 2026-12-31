@@ -17,12 +17,12 @@ public:
 	explicit SlIndexStream_Platform(SlIndexStream& owner);
 	void Register(SlRenderContext& context);
 	void UnRegister();
-	void Create(SlRenderContext&, void*);  // 0x00447560
+	void Create(SlRenderContext& context, void* creationParams);  // 0x00447560
 	// newMemory: not in the original (the .cpp)
-	void Lock(SlRenderContext&, unsigned int, unsigned int, void*, bool newMemory = false);  // 0x00447600
+	void Lock(SlRenderContext& context, unsigned int offset, unsigned int size, void* lockResult, bool newMemory = false);  // 0x00447600
 	void Unlock(SlRenderContext&);  // 0x004476A0
-	void Set(SlRenderContext&);  // 0x004476D0
-	void CreateFromInitialData(SlRenderContext&);  // 0x004476F0
+	void Set(SlRenderContext& context);  // 0x004476D0
+	void CreateFromInitialData(SlRenderContext& context);  // 0x004476F0
 
 	SlIndexStream* m_pOwner; // +0x0
 	IDirect3DIndexBuffer9* m_pIndexBuffer; // +0x4

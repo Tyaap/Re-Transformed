@@ -49,7 +49,8 @@ namespace
 	}
 }
 
-SumoNet::NetMessageManager::NetMessageManager(unsigned int maxMessages, SumoNet::INetMessageFactory* factory, void (*onRecv)(const SumoNet::NetMessage*, const void*), void* recvData, void (*onSent)(const SumoNet::NetMessage*, const void*), void* sentData)
+SumoNet::NetMessageManager::NetMessageManager(unsigned int maxMessages, SumoNet::INetMessageFactory* factory,
+	void (*onRecv)(const SumoNet::NetMessage*, const void*), void* recvData, void (*onSent)(const SumoNet::NetMessage*, const void*), void* sentData)
 {
 	m_maxMessages = maxMessages;
 	m_sentData = sentData;
@@ -139,7 +140,9 @@ void SumoNet::NetMessageManager::Update(unsigned int elapsed)
 
 // the online manager
 
-SumoNet::NetMessageManagerOnline::NetMessageManagerOnline(unsigned int maxMessages, SumoNet::INetMessageFactory* factory, void (*onRecv)(const SumoNet::NetMessage*, const void*), void* recvData, int channel, SumoNet::NetMatch* match, SumoNet::NetPlay* play, void (*onSent)(const SumoNet::NetMessage*, const void*), void* sentData)
+SumoNet::NetMessageManagerOnline::NetMessageManagerOnline(unsigned int maxMessages, SumoNet::INetMessageFactory* factory,
+	void (*onRecv)(const SumoNet::NetMessage*, const void*), void* recvData, int channel, SumoNet::NetMatch* match, SumoNet::NetPlay* play,
+	void (*onSent)(const SumoNet::NetMessage*, const void*), void* sentData)
 	: NetMessageManager(maxMessages, factory, onRecv, recvData, onSent, sentData)
 {
 	m_channel = static_cast<unsigned char>(channel);

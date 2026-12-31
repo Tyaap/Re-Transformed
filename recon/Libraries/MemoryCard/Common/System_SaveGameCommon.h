@@ -91,17 +91,19 @@ public:
 	virtual int GetFormatState() { return 0; } // 0x0045FC10
 	virtual void SetSoftResetPadChecks(unsigned int value) { m_softResetPadChecks = value; } // 0x008B8730
 
-	unsigned int VerifySaveFile(unsigned int);  // 0x0046F750
-	void SetErrorState(unsigned int, bool);  // was ReportFailure
-	void ChangeState(unsigned int);
-	void ChangeState(unsigned int, unsigned int, unsigned int);
+	unsigned int VerifySaveFile(unsigned int size);  // 0x0046F750
+	void SetErrorState(unsigned int message, bool closeDevice);  // was ReportFailure
+	void ChangeState(unsigned int state);
+	void ChangeState(unsigned int state, unsigned int operation, unsigned int step);
 	void Command_Repair();  // 0x0046F9C0
 	void Command_OnBootCheckFreeSpace();  // 0x0046F7A0
-	SaveGameFileSystemCommon() : m_idle(1), m_haveSave(1), m_enabled(1), m_profileOk(0), m_userSignedIn(1), m_errorShown(0), m_unknownB(0), m_started(1), m_refreshSave(false), m_pendingOperation(0), m_lastError(0), m_unknown18(0), m_saveChecksum(-1), m_softResetPadChecks(0), m_result(kResult_None), m_command(0), m_previousCommand(0), m_operation(0), m_operationStep(0), m_pSaveBuffer(0) {}
+	SaveGameFileSystemCommon() : m_idle(1), m_haveSave(1), m_enabled(1), m_profileOk(0), m_userSignedIn(1), m_errorShown(0), m_unknownB(0), m_started(1),
+		m_refreshSave(false), m_pendingOperation(0), m_lastError(0), m_unknown18(0), m_saveChecksum(-1), m_softResetPadChecks(0), m_result(kResult_None),
+		m_command(0), m_previousCommand(0), m_operation(0), m_operationStep(0), m_pSaveBuffer(0) {}
 	void Initialise(SeMemoryCardSave* save);  // 0x0046F210
 
 	void DestroySaveData();  // 0x0046F2B0
-	void SetCmd(unsigned int);  // 0x0046F550
+	void SetCmd(unsigned int command);  // 0x0046F550
 
 	char m_idle; // +0x4
 	char m_haveSave; // +0x5

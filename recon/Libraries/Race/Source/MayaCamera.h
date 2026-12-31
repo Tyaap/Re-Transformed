@@ -11,7 +11,7 @@ public:
 	virtual bool IsGameCamera() const { return false; } // 0x005D77E0
 
 	MayaCamera();  // 0x007F8D20
-	void SetBaseCamera(SeInstanceCameraNode*);  // 0x007F8D90
+	void SetBaseCamera(SeInstanceCameraNode* camera);  // 0x007F8D90
 
 	SeInstanceCameraNode* m_pBaseCamera; // +0x4
 	float m_fov; // +0x8

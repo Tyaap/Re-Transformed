@@ -46,18 +46,18 @@ public:
 	virtual int GetSaveDataSize() override; // 0x006E7670
 
 	static void ReInitialiseGamedatabase();  // 0x006E7680
-	void SetBrightness(unsigned int, bool);  // 0x006E78B0
-	bool WriteGhostData(unsigned int, float, unsigned int, void*, unsigned int, bool);  // 0x006E78E0
-	bool ReadGhostData(unsigned int, void*, unsigned int, bool);  // 0x006E79B0
-	bool GetGhostTime(unsigned int, float&, bool);  // 0x006E7A30
-	bool GetGhostCharacter(unsigned int, unsigned int&, bool);  // 0x006E7A90
-	bool ReadGhostLeaderboardRank(unsigned int, unsigned int&, bool);  // 0x006E7AF0
-	bool WriteGhostLeaderboardRank(unsigned int, unsigned int, bool);  // 0x006E7B50
-	bool WriteGhostStaffLevel(unsigned int, unsigned int, bool);  // 0x006E7BB0
-	bool ReadGhostStaffLevel(unsigned int, unsigned int*, bool);  // 0x006E7C30
+	void SetBrightness(unsigned int brightness, bool store);  // 0x006E78B0
+	bool WriteGhostData(unsigned int track, float time, unsigned int character, void* data, unsigned int size, bool mirrored);  // 0x006E78E0
+	bool ReadGhostData(unsigned int track, void* buffer, unsigned int size, bool mirrored);  // 0x006E79B0
+	bool GetGhostTime(unsigned int track, float& time, bool mirrored);  // 0x006E7A30
+	bool GetGhostCharacter(unsigned int track, unsigned int& character, bool mirrored);  // 0x006E7A90
+	bool ReadGhostLeaderboardRank(unsigned int track, unsigned int& rank, bool mirrored);  // 0x006E7AF0
+	bool WriteGhostLeaderboardRank(unsigned int track, unsigned int rank, bool mirrored);  // 0x006E7B50
+	bool WriteGhostStaffLevel(unsigned int track, unsigned int level, bool mirrored);  // 0x006E7BB0
+	bool ReadGhostStaffLevel(unsigned int track, unsigned int* level, bool mirrored);  // 0x006E7C30
 	void OnLoad();  // 0x006E7C90
 	void InitialiseOptions();  // 0x006E89F0
-	void InitialisePlayerGameOptions(unsigned int);  // 0x006E8DD0
+	void InitialisePlayerGameOptions(unsigned int keepDatabase);  // 0x006E8DD0
 	void Reset();  // 0x006E8F40
 	cASNProfile();  // 0x006E8FD0
 	void OnSave();  // 0x006E90A0

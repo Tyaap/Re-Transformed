@@ -14,7 +14,7 @@ public:
 	SeManagerBase* GetManager() const;  // 0x005370E0
 	int GetManagerListVisible();  // 0x00537100
 	unsigned int GetMetaFileSerialise() const;  // 0x00537110
-	void SetMetaFileSerialise(unsigned int);  // 0x00537120
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x00537120
 	void SetTexture(const SlResPtr<SlTexture>& texture);
 	void OnCopyDataRuntimeTextureTask(SlRenderContext& context, void* data);  // 0x0054D130
 	void SetTexture(SlTexture* texture);

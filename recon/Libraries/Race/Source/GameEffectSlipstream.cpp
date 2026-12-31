@@ -45,6 +45,7 @@
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+#include <float.h>
 
 class SeMenu;
 
@@ -1085,7 +1086,7 @@ void SeInstanceNodeSlipstream::RenderTaskPoints(SlRenderContext& context, unsign
 	// nothing to draw until a point has faded in; then the strips, a batch of vertices at a time
 	for (unsigned int i = 0; i < pointCount; ++i)
 	{
-		if (Slipstream_DrawPoint(i).m_fade > 1.1920929e-07f)
+		if (Slipstream_DrawPoint(i).m_fade > FLT_EPSILON)
 		{
 			while (GenerateVerts(context, g_Slipstream_vertPositions, g_Slipstream_vertColours, g_Slipstream_vertUVs), m_vertCount >= 4)
 			{

@@ -41,8 +41,8 @@ public:
 
 	void EndTransitionPFX();  // 0x007D74B0
 	void EndStatusPFX();  // 0x007D74F0
-	void OnTriggerPhantomCollision(unsigned int);  // 0x007D7520
-	void UpdateFlippyOffset(float);  // 0x007D7720
+	void OnTriggerPhantomCollision(unsigned int hash);  // 0x007D7520
+	void UpdateFlippyOffset(float time);  // 0x007D7720
 	void UpdateParticleEffect();  // 0x007D7830
 	void StartTransitionPFX();  // 0x007D7980
 	void StartStatusPFX();  // 0x007D7B60

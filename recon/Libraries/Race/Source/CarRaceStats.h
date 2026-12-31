@@ -8,24 +8,24 @@ class RacerStats
 {
 public:
 	~RacerStats();  // 0x0075B850
-	float GetLapTime(unsigned int);
-	void Reset(unsigned int);  // 0x006AE280
-	void Init(int, int);  // 0x006AE3A0
-	void SetCurrentLap(int, unsigned int);  // 0x006AE3D0
-	void UpdateLapTime(float);  // 0x006AE440
-	float GetCurrentTrackDistance(unsigned int);  // 0x006AE460
-	int GetLapPosition(unsigned int);  // 0x006AE490
+	float GetLapTime(unsigned int lap);
+	void Reset(unsigned int keepResults);  // 0x006AE280
+	void Init(int position, int numLaps);  // 0x006AE3A0
+	void SetCurrentLap(int lap, unsigned int resetMarks);  // 0x006AE3D0
+	void UpdateLapTime(float time);  // 0x006AE440
+	float GetCurrentTrackDistance(unsigned int forPositions);  // 0x006AE460
+	int GetLapPosition(unsigned int lapsAgo);  // 0x006AE490
 	unsigned int GetIsMyRaceComplete();  // 0x006AE4B0
-	void SetFruitMachineChallenge(int, int);  // 0x006AE4E0
-	void ModifyFruitMachineChallenge(int, int);  // 0x006AEEE0
+	void SetFruitMachineChallenge(int challenge, int target);  // 0x006AE4E0
+	void ModifyFruitMachineChallenge(int move, int count);  // 0x006AEEE0
 	int GetFruitMachineChallengeSuccess();  // 0x006AEF00
-	RacerStats(Racer*);  // 0x006AEF20
+	RacerStats(Racer* racer);  // 0x006AEF20
 	float GetCurrentLapTime();  // 0x006AEF50
 	float CalculateCurrentRaceDistance();  // 0x006AEFC0
-	static float GetCurrentTrackDistance(float, int, unsigned int);  // 0x006AF0C0
+	static float GetCurrentTrackDistance(float trackDistance, int lap, unsigned int driveMode);  // 0x006AF0C0
 	float GetDistanceToStartFinishLineMetres();  // 0x006AF160
 	float GetDistanceFromStartFinishLineMetres();  // 0x006AF250
-	float GetRaceDistanceInMetresTo(Racer*);  // 0x006AF330
+	float GetRaceDistanceInMetresTo(Racer* other);  // 0x006AF330
 	void UpdateLaps();  // 0x006AF5B0
 	float GetRacePercentage() const;  // 0x006AF700
 	void Update();  // 0x006AF790

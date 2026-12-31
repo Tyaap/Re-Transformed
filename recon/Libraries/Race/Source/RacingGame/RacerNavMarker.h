@@ -13,18 +13,18 @@ class RacerNavMarker : public ServiceBase
 public:
 	virtual ~RacerNavMarker(); // 0x007C5D90
 	virtual void InitialiseService(); // 0x0075B850
-	virtual void SetServiceObject(void*); // 0x005028B0
+	virtual void SetServiceObject(void* object); // 0x005028B0
 	virtual void UpdateService(float); // 0x0068CB30
-	virtual void UpdateServicePostIntegrate(float); // 0x007C5770
+	virtual void UpdateServicePostIntegrate(float time); // 0x007C5770
 
 	void Reset();  // 0x007C5700
-	unsigned int IsEnabled(unsigned int);  // 0x007C5730
-	void SetTargetPosn(const SlSimdMath::SlVector4&, unsigned int);  // 0x007C5750
-	void SetTargetRacerID(int);  // 0x007C58C0
+	unsigned int IsEnabled(unsigned int player);  // 0x007C5730
+	void SetTargetPosn(const SlSimdMath::SlVector4& position, unsigned int player);  // 0x007C5750
+	void SetTargetRacerID(int racerIndex);  // 0x007C58C0
 	RacerNavMarker();  // 0x007C59F0
-	int CreateObject(unsigned int);  // 0x007C5BF0
-	void Enable(unsigned int, unsigned int, unsigned int);  // 0x007C5E50
-	void Disable(unsigned int);  // 0x007C5F20
+	int CreateObject(unsigned int instance);  // 0x007C5BF0
+	void Enable(unsigned int show, unsigned int player, unsigned int enable);  // 0x007C5E50
+	void Disable(unsigned int player);  // 0x007C5F20
 
 	SePtr<SeInstanceNode> m_pArrow; // +0x14
 	Racer* m_pRacer; // +0x1C

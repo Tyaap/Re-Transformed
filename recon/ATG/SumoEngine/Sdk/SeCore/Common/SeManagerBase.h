@@ -35,8 +35,8 @@ public:
 
 	virtual ~SeManagerBase(); // 0x00403030
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x005097D0
-	virtual SeOnGameResult OnGameStart(unsigned int); // 0x0050ABD0
-	virtual SeOnGameResult OnGameStop(unsigned int); // 0x0050AD30
+	virtual SeOnGameResult OnGameStart(unsigned int type); // 0x0050ABD0
+	virtual SeOnGameResult OnGameStop(unsigned int type); // 0x0050AD30
 	virtual void OnUpdate() override; // 0x0075B850
 	virtual int OnReset(); // 0x0050AA90
 	virtual void OnMessage(SeMessageBase*) override; // 0x004019F0
@@ -46,21 +46,21 @@ public:
 	virtual SeManagerBase* GetManager() const; // 0x00509980
 	virtual int GetManagerListVisible(); // 0x005099A0
 	virtual unsigned int GetMetaFileSerialise() const; // 0x005099B0
-	virtual void SetMetaFileSerialise(unsigned int); // 0x005099C0
+	virtual void SetMetaFileSerialise(unsigned int serialise); // 0x005099C0
 	virtual int OnOpen(); // 0x0050B3E0
 	virtual void OnPostManagersInitialised(); // 0x0075B850
 	virtual void OnRendererFlush(int) {} // 0x0068CB30
 	virtual void OnDeleteObjects(); // 0x0050B380
 	virtual void OnClose(); // 0x0050B940
 	virtual int OnTerminate() { return 1; } // 0x0052CCC0
-	virtual SePtr<SeDefinitionNode> FindDefinition(unsigned int) const; // 0x0050A1C0
-	virtual unsigned int FindDefinitionsByTag(const char*, Se_TPointerArray<SeManagedNode>&) const; // 0x0050A220
-	virtual SePtr<SeManagedNode> FindNodeByName(unsigned int, unsigned int, unsigned int); // 0x00509DE0
-	virtual SePtr<SeInstanceNode> FindInstance(unsigned int) const; // 0x0050A350
-	virtual SePtr<SeInstanceNode> FindInstanceByShortName(const char*) const; // 0x0050A3C0
-	virtual unsigned int FindInstancesByTag(const char*, Se_TPointerArray<SeManagedNode>&) const; // 0x0050A720
-	virtual unsigned int FindInstancesByTagPrefix(const char*, Se_TPointerArray<SeManagedNode>&) const; // 0x0050A860
-	virtual SePtr<SeInstanceNode> FindInstanceByPartialName(const char*, unsigned int) const; // 0x0050A570
+	virtual SePtr<SeDefinitionNode> FindDefinition(unsigned int hash) const; // 0x0050A1C0
+	virtual unsigned int FindDefinitionsByTag(const char* tag, Se_TPointerArray<SeManagedNode>& found) const; // 0x0050A220
+	virtual SePtr<SeManagedNode> FindNodeByName(unsigned int hash, unsigned int definitions, unsigned int instances); // 0x00509DE0
+	virtual SePtr<SeInstanceNode> FindInstance(unsigned int hash) const; // 0x0050A350
+	virtual SePtr<SeInstanceNode> FindInstanceByShortName(const char* shortName) const; // 0x0050A3C0
+	virtual unsigned int FindInstancesByTag(const char* tag, Se_TPointerArray<SeManagedNode>& found) const; // 0x0050A720
+	virtual unsigned int FindInstancesByTagPrefix(const char* prefix, Se_TPointerArray<SeManagedNode>& found) const; // 0x0050A860
+	virtual SePtr<SeInstanceNode> FindInstanceByPartialName(const char* text, unsigned int) const; // 0x0050A570
 	virtual void OnSynchronisedUpdate() {} // 0x0075B850
 	virtual void OnEndUpdate(); // 0x0075B850
 	virtual int OnDump(); // 0x0050AEA0
@@ -69,20 +69,20 @@ public:
 	virtual void OnPostRenderDisplayLists() {} // 0x0075B850
 
 	virtual int OnCreateObjects(); // 0x0052CCC0 (folded)
-	int RegisterManagedNode(SeManagedNode*, SeManagedNodeMap*);  // 0x0050B590
-	int UnRegisterManagedNode(SeManagedNode*, SeManagedNodeMap*);
-	int UnRegisterManagedNode(SeManagedNode*);
-	SePtr<SeNodeBase> CreateObject(unsigned int, unsigned int, const char*);  // 0x00505840
-	SeNodeBase* CreateNode(unsigned int, unsigned int, const char*);  // 0x005051B0
+	int RegisterManagedNode(SeManagedNode* node, SeManagedNodeMap* map);  // 0x0050B590
+	int UnRegisterManagedNode(SeManagedNode* node, SeManagedNodeMap* map);
+	int UnRegisterManagedNode(SeManagedNode* node);
+	SePtr<SeNodeBase> CreateObject(unsigned int classId, unsigned int registerNode, const char* name);  // 0x00505840
+	SeNodeBase* CreateNode(unsigned int classId, unsigned int registerNode, const char* name);  // 0x005051B0
 	static SeManagerBase* ms_pSE_RTTI_SINGLETON;  // 0x00E9A35C
 	static SE_RTTI m_SE_RTTI;  // 0x00EB1BB8
 
 	SeManagerBase();  // 0x00509850
-	SePtr<SeDefinitionNode> FindDefinition(const char*) const;  // 0x00509F10
-	SePtr<SeDefinitionNode> FindDefinition(const SlStringT<char>&) const;  // 0x00509FF0
-	SePtr<SeInstanceNode> FindInstance(const char*) const;  // 0x0050A0E0
+	SePtr<SeDefinitionNode> FindDefinition(const char* name) const;  // 0x00509F10
+	SePtr<SeDefinitionNode> FindDefinition(const SlStringT<char>& name) const;  // 0x00509FF0
+	SePtr<SeInstanceNode> FindInstance(const char* name) const;  // 0x0050A0E0
 	void Empty();  // 0x0050A9C0
-	int RegisterManagedNode(SeManagedNode*);  // 0x0050B7E0
+	int RegisterManagedNode(SeManagedNode* node);  // 0x0050B7E0
 
 	Se_TPointerArray<SeMessageHandlerBase> m_nodeTypes; // +0x40
 	SeManagerBase* m_pNextManager; // +0x58

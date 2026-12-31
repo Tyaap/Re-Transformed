@@ -34,8 +34,8 @@ public:
 	}
 
 	void Shutdown();  // 0x0061BD90
-	void Init(unsigned int);  // 0x00624260
-	int Push(const void*);  // 0x00624300
+	void Init(unsigned int capacity);  // 0x00624260
+	int Push(const void* taskIn);  // 0x00624300
 
 	unsigned int m_read; // +0x00
 	unsigned int m_write; // +0x04
@@ -54,10 +54,10 @@ public:
 	SlParticle_TaskListThread();  // 0x0061C5A0
 	~SlParticle_TaskListThread();  // 0x0061C010
 	void ReleaseSync();  // 0x0061BD00
-	static unsigned int ThreadFunction_Task(void*);  // 0x00624390
-	static unsigned int ThreadTask_ShutdownThread(void*);  // 0x0061BD80
-	int AddTask(SlParticleTaskFn, void*);  // 0x00624480
-	void Init(const char*, unsigned int);  // 0x006244E0
+	static unsigned int ThreadFunction_Task(void* data);  // 0x00624390
+	static unsigned int ThreadTask_ShutdownThread(void* thread);  // 0x0061BD80
+	int AddTask(SlParticleTaskFn function, void* data);  // 0x00624480
+	void Init(const char* name, unsigned int capacity);  // 0x006244E0
 
 	const char* m_pName; // +0x00
 	SlThread_Platform m_thread; // +0x04

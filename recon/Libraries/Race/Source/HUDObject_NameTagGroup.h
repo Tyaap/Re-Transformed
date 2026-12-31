@@ -20,13 +20,13 @@ public:
 	virtual void Show(unsigned int) override; // 0x00713470
 	virtual void Enable() override; // 0x007134B0
 	virtual void Disable() override; // 0x007134E0
-	virtual void SetParams(const HUD::NameTagParams*, unsigned int); // 0x00713520
+	virtual void SetParams(const HUD::NameTagParams* params, unsigned int count); // 0x00713520
 
-	HUDObject_NameTagGroup(unsigned int);  // 0x00712F20
-	void ForceName(unsigned int, const char*);  // 0x007136A0
+	HUDObject_NameTagGroup(unsigned int index);  // 0x00712F20
+	void ForceName(unsigned int index, const char* name);  // 0x007136A0
 	void ResetNameTags();  // 0x007136C0
-	void SetRacerInfo(unsigned int, RacerInfo*, const char*);  // 0x007136E0
-	void RefreshName(Racer*);  // 0x00713710
+	void SetRacerInfo(unsigned int index, RacerInfo* info, const char* name);  // 0x007136E0
+	void RefreshName(Racer* racer);  // 0x00713710
 
 	HUD::HUDObject_NameTag* m_tags[10]; // +0x2C
 };

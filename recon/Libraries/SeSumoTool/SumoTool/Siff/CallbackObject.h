@@ -69,7 +69,7 @@ public:
 	virtual void UpdateRenderProperties() override; // 0x0049CC10
 	virtual void GetKeyframeProperties() override; // 0x0049A7E0
 
-	CCallbackObject(const Siff::Object::TableEntry*);  // 0x0049C5D0
+	CCallbackObject(const Siff::Object::TableEntry* entry);  // 0x0049C5D0
 
 	Siff::KeyFrame::GouraudKeyFrameData m_gouraudState; // +0x138
 	Siff::Object::CallbackObject* m_pRecord; // +0x170

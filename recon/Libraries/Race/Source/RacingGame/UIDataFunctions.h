@@ -107,9 +107,9 @@ public:
 		}
 		return m_points[index];
 	}
-	void SetPoints(int, int);  // 0x0085CEB0
+	void SetPoints(int racer, int points);  // 0x0085CEB0
 	RaceFinishOrder();  // 0x0085CEC0
-	void SetPlace(int, int);  // 0x0085CF30
+	void SetPlace(int racer, int place);  // 0x0085CF30
 
 	int m_points[10]; // +0x0
 	unsigned int m_places[10]; // +0x28

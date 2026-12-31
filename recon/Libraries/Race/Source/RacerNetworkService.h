@@ -28,15 +28,15 @@ public:
 
 	virtual ~RacerNetworkService(); // 0x007D2FD0
 	virtual void InitialiseService(); // 0x007D2A30
-	virtual void SetServiceObject(void*); // 0x007D2A60
-	virtual void UpdateServicePostIntegrate(float); // 0x007D3060
+	virtual void SetServiceObject(void* racer); // 0x007D2A60
+	virtual void UpdateServicePostIntegrate(float dt); // 0x007D3060
 	virtual void InitNetworkMethod(); // 0x007D2A80
 	virtual unsigned int GetUIntTime(); // 0x004DDBA0
 	virtual float GetFloatTime(); // 0x007D2EB0
 	virtual bool PacketReady(); // 0x007D2ED0
 
-	void WritePacket(SumoNet::NetOutPacket&);  // 0x007D2BF0
-	void ReadPacket(SumoNet::NetInPacket&, SumoNet::NetMatchPeer*, bool);  // 0x007D2D50
+	void WritePacket(SumoNet::NetOutPacket& packet);  // 0x007D2BF0
+	void ReadPacket(SumoNet::NetInPacket& packet, SumoNet::NetMatchPeer* peer, bool replay);  // 0x007D2D50
 	int IsValidData();  // 0x007D2E80
 	RacerNetworkService();  // 0x007D2EE0
 	void UpdateControls();  // 0x007D3270

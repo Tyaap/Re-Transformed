@@ -19,16 +19,16 @@ public:
 	}
 	int OnLaunchRequested();  // 0x008AAD20
 	int OnUpdatePendingLaunch();  // 0x008AAD70
-	int IsAbleToReload(WeaponType) const;  // 0x008AADD0
+	int IsAbleToReload(WeaponType type) const;  // 0x008AADD0
 	void DestroyEffects();  // 0x008AAE20
 	void OnDestroy(unsigned int);  // 0x008AB010
 	void OnCreate();  // 0x008AB050
 	WeaponLauncherAllStarEffects();  // 0x008AB450
 	void OnAllocate();  // 0x008AB510
-	void UpdateModels(float, SlSimdMath::SlMatrix4&);  // 0x008AB790
+	void UpdateModels(float dt, SlSimdMath::SlMatrix4& out);  // 0x008AB790
 	void OnReload();  // 0x008AB950
 	int ReadyToDestroy();  // 0x008ABB10
-	void Update(float);  // 0x008ABC70
+	void Update(float dt);  // 0x008ABC70
 
 	Racer* m_pRacer; // +0x0
 	const WeaponFx::FxDefinitionGroup* m_pGroup; // +0x4

@@ -31,19 +31,19 @@ public:
 
 	virtual ~RacerLives(); // 0x007BEA50
 	virtual void InitialiseService(); // 0x007BE290
-	virtual void SetServiceObject(void*); // 0x00609E50
-	virtual void UpdateService(float); // 0x007BDDD0
+	virtual void SetServiceObject(void* object); // 0x00609E50
+	virtual void UpdateService(float dt); // 0x007BDDD0
 
-	void Damage(float, WeaponObject*, int);  // 0x007BD690
+	void Damage(float, WeaponObject* weapon, int attacker);  // 0x007BD690
 	void UpdatePanicStatus();  // 0x007BD790
 	void RemoveAllHearts();  // 0x007BDF60
 	RacerLives();  // 0x007BDFD0
 	void UpdateTransform();  // 0x007BE520
 	void Disable();  // 0x007BE9D0
-	void ShowHearts(unsigned int);  // 0x007BE9E0
+	void ShowHearts(unsigned int count);  // 0x007BE9E0
 	void OnNetMessage_LoseLife();  // 0x007BEA90
 	void GainLife();  // 0x007BEB90
-	void Enable(float);  // 0x007BEBC0
+	void Enable(float lifeLossTime);  // 0x007BEBC0
 
 	Racer* m_pRacer; // +0x14
 	float m_lifeLossTime; // +0x18

@@ -93,7 +93,8 @@ public:
 	void AddOverlapsAbove(eSlSAPAxis index, unsigned int handle, unsigned int first, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);  // 0x00434490
 	void RemoveOverlapsBelow(eSlSAPAxis index, unsigned int handle, unsigned int last, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);  // 0x00434570
 	void RemoveOverlapsAbove(eSlSAPAxis index, unsigned int handle, unsigned int first, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);  // 0x00434650
-	void ShuffleSpaces(unsigned int oldMinimum, unsigned int oldMaximum, unsigned int newMinimum, unsigned int newMaximum, eSlSAPAxis index, SlCollisionSweepAndPrune& sap);  // 0x00434930
+	void ShuffleSpaces(unsigned int oldMinimum, unsigned int oldMaximum, unsigned int newMinimum, unsigned int newMaximum, eSlSAPAxis index,
+		SlCollisionSweepAndPrune& sap);  // 0x00434930
 
 	SAPEndPoint* m_pData;
 	unsigned int m_count;
@@ -167,7 +168,8 @@ class SlCollisionResultWorldInterface : public SlCollisionResultInterface
 public:
 	explicit SlCollisionResultWorldInterface(SlCollisionResultPairManager& manager) : m_unknown8(0), m_pManager(&manager) {}
 	virtual void AddOverlap(const SlCollisionResultInfo& info);  // 0x00431CB0
-	virtual void AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB);  // 0x00431CC0
+	virtual void AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA,
+		const SlSimdMath::SlVector4& pointB);  // 0x00431CC0
 
 	unsigned int m_unknown8; // +0x08 cleared by the constructor
 	SlCollisionResultPairManager* m_pManager; // +0x0C

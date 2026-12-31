@@ -22,16 +22,17 @@
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <stdio.h>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 static int WaterAmbId;  // 0x00C4E744
-SlStringT<char> g_WaterSimName("WaterSim_");  // 0x00C4E788  only constructed and destroyed
+SlStringT<char> WaterName("WaterSim_");  // 0x00C4E788  only constructed and destroyed
 
 // bounds open (1e7 / -1e7), no instance, a still surface; the owner set last
 inline WaterAmbience::WaterAmbience(WaterAmbienceManager* owner)
 	: m_properties(0)
 {
-	SlSimdMath::SlVec(1.0e7f, 1.0e7f, 1.0e7f, 1.0e7f).Store(&m_boundsMin.X());
-	SlSimdMath::SlVec(-1.0e7f, -1.0e7f, -1.0e7f, -1.0e7f).Store(&m_boundsMax.X());
+	SlSimdMath::SlVec(SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX).Store(&m_boundsMin.X());
+	SlSimdMath::SlVec(-SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX).Store(&m_boundsMax.X());
 	m_pOwner = owner;
 }
 

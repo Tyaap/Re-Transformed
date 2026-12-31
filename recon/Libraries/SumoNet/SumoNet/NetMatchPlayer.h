@@ -22,9 +22,9 @@ public:
 	bool has_vote() const;  // 0x0047B700
 	void reset_vote();  // 0x0047B710
 	int get_score() const;  // 0x0047B720
-	void read_rankstats(SumoNet::NetInPacket&);  // 0x0047B730
-	void get_rankstats(unsigned int&, unsigned int&, unsigned int&, unsigned int&, unsigned int&) const;  // 0x0047B7E0
-	void get_stickers(int&, int&, int&) const;  // 0x0047B810
+	void read_rankstats(SumoNet::NetInPacket& packet);  // 0x0047B730
+	void get_rankstats(unsigned int& stat0, unsigned int& stat1, unsigned int& stat2, unsigned int& stat3, unsigned int& stat4) const;  // 0x0047B7E0
+	void get_stickers(int& sticker0, int& sticker1, int& sticker2) const;  // 0x0047B810
 	// the talk hold counted down, the microphone bit, talking held
 	void Update()
 	{
@@ -37,11 +37,11 @@ public:
 	void SetTalking() { m_talkTimer = 30; }
 	const SumoNet::NetOnlineId& GetOnlineId() const { return m_onlineId; }
 	// WritePeerData writes the properties with them
-	void write_character(SumoNet::NetOutPacket*) const;
-	void write_vote(SumoNet::NetOutPacket*) const;
-	void write_score(SumoNet::NetOutPacket*) const;
-	void write_stickers(SumoNet::NetOutPacket*) const;
-	void write_rankstats(SumoNet::NetOutPacket*) const;
+	void write_character(SumoNet::NetOutPacket* packet) const;
+	void write_vote(SumoNet::NetOutPacket* packet) const;
+	void write_score(SumoNet::NetOutPacket* packet) const;
+	void write_stickers(SumoNet::NetOutPacket* packet) const;
+	void write_rankstats(SumoNet::NetOutPacket* packet) const;
 
 	char m_name[32]; // +0x0
 	unsigned int m_rankStats[5]; // +0x20

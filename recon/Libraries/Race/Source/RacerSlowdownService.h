@@ -14,8 +14,8 @@ public:
 	virtual ~RacerSlowdownService(); // 0x007BCC20
 	virtual void OnMsg(Message*) override; // 0x0068CB30
 	virtual void InitialiseService(); // 0x007BC540
-	virtual void SetServiceObject(void*); // 0x00609E50
-	virtual void UpdateService(float); // 0x007BCC60
+	virtual void SetServiceObject(void* object); // 0x00609E50
+	virtual void UpdateService(float dt); // 0x007BCC60
 	virtual void Render(); // 0x0075B850
 
 	float GetPositionModifier(const RacerSlowdownSetup::SlowdownModifier* modifier) const;  // 0x007BC610
@@ -23,10 +23,10 @@ public:
 	static RacerSlowdownSetup defaultSetup;  // 0x00C4BEF0
 
 	void Reset();  // 0x007BC5B0
-	float GetImmunityDuration(unsigned int);  // 0x007BC690
+	float GetImmunityDuration(unsigned int byHuman);  // 0x007BC690
 	RacerSlowdownService();  // 0x007BCBB0
-	void ActivateSlowdown(SlowdownSeverity, SlowdownOriginator);  // 0x007BCE30
-	static void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x007BD620
+	void ActivateSlowdown(SlowdownSeverity severity, SlowdownOriginator originator);  // 0x007BCE30
+	static void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x007BD620
 
 	Racer* m_pRacer; // +0x14
 	int m_initialised; // +0x18

@@ -18,7 +18,7 @@ public:
 	virtual void OnLosePriority() override; // 0x0089F0B0
 	virtual bool UpdateAnimWeights(float) override; // 0x0089F0F0
 
-	AnimationStateRaceEnd(GenHashTable_AnimationHashes, char*);  // 0x0089EF30
+	AnimationStateRaceEnd(GenHashTable_AnimationHashes stateHash, char* name);  // 0x0089EF30
 
 	AnimationStateRaceEndPhase m_phase; // +0x54
 };

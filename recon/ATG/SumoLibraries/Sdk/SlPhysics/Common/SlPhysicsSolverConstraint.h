@@ -1,5 +1,6 @@
 #pragma once
 #include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 
 class SlBody;
 class SlPhysicsReaction;
@@ -8,13 +9,14 @@ namespace SlSimdMath { class SlVector4; }
 class SlPhysicsSolverConstraint
 {
 public:
-	void GetBodyVelocitiesAlongConstraint(float&, float&);  // 0x00437610
-	void GetBodyImpulseVelocitiesAlongConstraint(float&, float&);  // 0x004376E0
-	void GetBodyCorrectionVelocitiesAlongConstraint(float&, float&);  // 0x004377C0
-	void Setup(SlBody*, SlBody*, SlPhysicsReaction*);  // 0x0043B610
-	void SetupRelative(SlBody*, SlBody*, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlPhysicsReaction*);  // 0x0043B6A0
+	void GetBodyVelocitiesAlongConstraint(float& velocityA, float& velocityB);  // 0x00437610
+	void GetBodyImpulseVelocitiesAlongConstraint(float& velocityA, float& velocityB);  // 0x004376E0
+	void GetBodyCorrectionVelocitiesAlongConstraint(float& velocityA, float& velocityB);  // 0x004377C0
+	void Setup(SlBody* bodyA, SlBody* bodyB, SlPhysicsReaction* reaction);  // 0x0043B610
+	void SetupRelative(SlBody* bodyA, SlBody* bodyB, const SlSimdMath::SlVector4& direction, const SlSimdMath::SlVector4& armA,
+		const SlSimdMath::SlVector4& armB, SlPhysicsReaction* reaction);  // 0x0043B6A0
 	void SetImpulsePreviousApplied(float);  // 0x0043B720
-	void UpdateJacobian(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x0043B7E0
+	void UpdateJacobian(const SlSimdMath::SlVector4& armA, const SlSimdMath::SlVector4& armB);  // 0x0043B7E0
 	void UpdateAngularComponent();  // 0x0043B8F0
 
 	SlSimdMath::SlVector4 m_direction; // +0x0
@@ -39,4 +41,4 @@ public:
 };
 
 // the solvers' unlimited impulse
-const float kImpulseLimit = 3.4028235e37f;
+const float kImpulseLimit = SL_F32_MAX;

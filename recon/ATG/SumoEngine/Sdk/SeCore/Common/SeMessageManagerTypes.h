@@ -116,7 +116,7 @@ public:
 	SeMessageHandlerBase(SeManagerBase* manager);  // 0x0050DB10
 	virtual ~SeMessageHandlerBase();  // 0x0050DBB0 (deleting form 0x0050ECB0)
 	virtual void OnMessage(SeMessageBase*) {}  // 0x0068CB30 (empty)
-	void AddMessage(SlStringT<char>, unsigned int);  // 0x0050E390
+	void AddMessage(SlStringT<char> name, unsigned int id);  // 0x0050E390
 
 	SeManagerBase* m_pManager; // +0x4
 	SlStringT<char> m_name; // +0x8

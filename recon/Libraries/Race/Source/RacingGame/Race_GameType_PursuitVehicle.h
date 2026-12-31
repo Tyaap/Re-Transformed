@@ -94,40 +94,40 @@ public:
 	static float maxAcceleration;  // 0x00B896F4
 	void CalcBadnikColour(SlColourfRGBA& colour);
 	void GetBadNikCamera();  // 0x00890400
-	bool GetTrackBeyondVehicle(float, NavRacingLineLocation&, SlSimdMath::SlVector4&);  // 0x00890750
+	bool GetTrackBeyondVehicle(float distance, NavRacingLineLocation& location, SlSimdMath::SlVector4& position);  // 0x00890750
 	void ResetAmmo();  // 0x008907D0
 	void ReloadWeapon();  // 0x00890810
-	void FirePressed(unsigned int);  // 0x00890900
-	void SetUI(PursuitWeaponUI*);  // 0x008909D0
-	void ResetRoundInfo(unsigned int);  // 0x008909F0
+	void FirePressed(unsigned int cannon);  // 0x00890900
+	void SetUI(PursuitWeaponUI* ui);  // 0x008909D0
+	void ResetRoundInfo(unsigned int round);  // 0x008909F0
 	void KillTank();  // 0x00890AF0
 	unsigned int CalcBadnikHealthLevel();  // 0x00890B80
-	float ApplyAcceleration(float, float, float);  // 0x00890C30
-	float GetZoneSpeed(float, ZoneInfo*, float);  // 0x00890CF0
-	float GetPursuitSpeed(float);  // 0x00890E90
-	SlSimdMath::SlVector4 GetPursuitVelocity(float);  // 0x00890EF0
+	float ApplyAcceleration(float target, float scale, float fraction);  // 0x00890C30
+	float GetZoneSpeed(float distance, ZoneInfo*, float dt);  // 0x00890CF0
+	float GetPursuitSpeed(float dt);  // 0x00890E90
+	SlSimdMath::SlVector4 GetPursuitVelocity(float speed);  // 0x00890EF0
 	void StartRace();  // 0x00891060
-	void SetRoundFormation(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float);  // 0x00891070
-	Attack_Base* ConstructAttack(unsigned int, unsigned int);  // 0x008910D0
-	void UpdateDeadTank(float);  // 0x00891210
+	void SetRoundFormation(unsigned int count, unsigned int level, unsigned int slot, unsigned int attack, unsigned int exposed, unsigned int param, float time);  // 0x00891070
+	Attack_Base* ConstructAttack(unsigned int attack, unsigned int param);  // 0x008910D0
+	void UpdateDeadTank(float dt);  // 0x00891210
 	void HitByWeapon(unsigned int);  // 0x00891300
-	void PickRandomSafeRacingLineForDriveMode(eDriveMode);  // 0x008913B0
-	void SetPhysicsOrientation(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x008914A0
+	void PickRandomSafeRacingLineForDriveMode(eDriveMode mode);  // 0x008913B0
+	void SetPhysicsOrientation(SlSimdMath::SlVector4& rowC, SlSimdMath::SlVector4& rowB, SlSimdMath::SlVector4& rowA);  // 0x008914A0
 	void SetObjectFromPhysics();  // 0x00891530
 	Attack_Base* GetNextAttack();  // 0x00891700
-	bool ShowAngry(float);  // 0x008917F0
-	void UpdateAttackTimer(float);  // 0x008918A0
-	void Init(Race_GameTypePursuit*);  // 0x00891C80
+	bool ShowAngry(float dt);  // 0x008917F0
+	void UpdateAttackTimer(float dt);  // 0x008918A0
+	void Init(Race_GameTypePursuit* mode);  // 0x00891C80
 	void Reset();  // 0x00891CD0
-	void UpdateBadNik(float);  // 0x00891ED0
+	void UpdateBadNik(float dt);  // 0x00891ED0
 	bool SetupPhysics();  // 0x00892140
-	void SetPhysicsVel(SlSimdMath::SlVector4&);  // 0x008923D0
+	void SetPhysicsVel(SlSimdMath::SlVector4& velocity);  // 0x008923D0
 	PursuitVehicle();  // 0x00892960
 	~PursuitVehicle();  // 0x00892AA0
-	void UpdateTurret(float);  // 0x00892BD0
-	void UpdateAttackColour(float);  // 0x00893180
+	void UpdateTurret(float dt);  // 0x00892BD0
+	void UpdateAttackColour(float dt);  // 0x00893180
 	void UpdateSound();  // 0x00893530
-	void Update(float);  // 0x00893640
+	void Update(float dt);  // 0x00893640
 	bool SetStartPos();  // 0x008937D0
 
 	SlSimdMath::SlVector4 m_position; // +0x1D0

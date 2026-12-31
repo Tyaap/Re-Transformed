@@ -8,13 +8,13 @@ class TransformButton : public ServiceBase
 public:
 	virtual ~TransformButton(); // 0x007BB8A0
 	virtual void InitialiseService(); // 0x0075B850
-	virtual void SetServiceObject(void*); // 0x00609E50
-	virtual void UpdateService(float); // 0x007BB8E0
+	virtual void SetServiceObject(void* object); // 0x00609E50
+	virtual void UpdateService(float dt); // 0x007BB8E0
 	virtual void Render(); // 0x007BB920
 
 	void DoSlowdown();
 
-	void Enable(unsigned int);  // 0x007BB760
+	void Enable(unsigned int prompt);  // 0x007BB760
 	bool DoTransform();  // 0x007BB780
 	TransformButton();  // 0x007BB880
 

@@ -244,7 +244,8 @@ extern "C"
 				adec = amng->m_pAdec[i];
 				if (adec != 0 && adec->m_inUse != 0)
 				{
-					criAdec_InsertDummyHeader(adec->m_pDecoder, player->m_params.audio_prm[adec->m_track].m_channels, player->m_params.audio_prm[adec->m_track].m_samplingRate, player->m_params.audio_prm[adec->m_track].m_totalSamples);
+					criAdec_InsertDummyHeader(adec->m_pDecoder, player->m_params.audio_prm[adec->m_track].m_channels,
+						player->m_params.audio_prm[adec->m_track].m_samplingRate, player->m_params.audio_prm[adec->m_track].m_totalSamples);
 				}
 			}
 		}
@@ -433,7 +434,8 @@ extern "C"
 			if (adec != 0 && player != 0 && adec->m_inUse != 0)
 			{
 				const int status = criAdec_GetStatus(adec->m_pDecoder);
-				if (status == 0 || status == 1 || (static_cast<unsigned int>(criSj_GetTotalSize(adec->m_pOutputSj[0], 1)) < player->m_audioSampleBytes * adec->m_samplesPerBlock && player->m_demuxStopRequested == 0))
+				if (status == 0 || status == 1 || (static_cast<unsigned int>(criSj_GetTotalSize(adec->m_pOutputSj[0],
+					1)) < player->m_audioSampleBytes * adec->m_samplesPerBlock && player->m_demuxStopRequested == 0))
 				{
 					return 0;
 				}
@@ -452,7 +454,8 @@ extern "C"
 		for (int i = 0; i < static_cast<int>(amng->m_numAdec); ++i)
 		{
 			const CriMvPlyAdecObj* const adec = amng->m_pAdec[i];
-			if (adec != 0 && player != 0 && adec->m_inUse != 0 && (criAdec_GetStatus(adec->m_pDecoder) != 3 || static_cast<unsigned int>(criSj_GetTotalSize(adec->m_pOutputSj[0], 1)) > 0))
+			if (adec != 0 && player != 0 && adec->m_inUse != 0 && (criAdec_GetStatus(adec->m_pDecoder) != 3 ||
+				static_cast<unsigned int>(criSj_GetTotalSize(adec->m_pOutputSj[0], 1)) > 0))
 			{
 				return 0;
 			}
@@ -631,12 +634,14 @@ extern "C"
 
 extern "C"
 {
-	unsigned int criMvPlyAmng_GetWaveInt16(CriMvPlyAmngObj* amng, int track, CriMvPlayer* player, unsigned int channels, void** buffers, unsigned int samples, CriMvPlyWaveInfo* info)
+	unsigned int criMvPlyAmng_GetWaveInt16(CriMvPlyAmngObj* amng, int track, CriMvPlayer* player, unsigned int channels, void** buffers, unsigned int samples,
+		CriMvPlyWaveInfo* info)
 	{
 		return mvPlyAdec_GetWaveInt16(amng->m_pAdec[track], player, channels, buffers, info, samples);
 	}
 
-	unsigned int criMvPlyAmng_GetWaveFloat(CriMvPlyAmngObj* amng, int track, CriMvPlayer* player, unsigned int channels, void** buffers, unsigned int samples, CriMvPlyWaveInfo* info)
+	unsigned int criMvPlyAmng_GetWaveFloat(CriMvPlyAmngObj* amng, int track, CriMvPlayer* player, unsigned int channels, void** buffers, unsigned int samples,
+		CriMvPlyWaveInfo* info)
 	{
 		return mvPlyAdec_GetWaveFloat(amng->m_pAdec[track], player, channels, buffers, info, samples);
 	}

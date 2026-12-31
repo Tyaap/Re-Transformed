@@ -126,7 +126,8 @@ public:
 	static float det(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, const SlSimdMath::SlVector4& c);
 	static float projectorigin(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, float* w, unsigned int& m);
 	static float projectorigin(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, const SlSimdMath::SlVector4& c, float* w, unsigned int& m);
-	static float projectorigin(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, const SlSimdMath::SlVector4& c, const SlSimdMath::SlVector4& d, float* w, unsigned int& m);
+	static float projectorigin(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, const SlSimdMath::SlVector4& c, const SlSimdMath::SlVector4& d,
+		float* w, unsigned int& m);
 
 	const MinkowskiDiff* m_shape; // +0x00
 	SlSimdMath::SlVector4 m_ray; // +0x10

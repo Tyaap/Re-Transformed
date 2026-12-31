@@ -24,10 +24,10 @@ public:
 	void CalculateCurrAngleAndAngVel();  // 0x004A6F50
 	explicit CarArcadeDrift(CarPhysics* car);  // 0x004A5FF0
 	void InternalReset();  // 0x004A60B0
-	void CalcForces(float);  // 0x004A6130
-	void UpdateVelocity(float);  // 0x004A6C50
-	void ForceEndDrift(unsigned int);  // 0x004A71B0
-	void SetCOMTransformAdjust(float);  // 0x004A71D0
+	void CalcForces(float dt);  // 0x004A6130
+	void UpdateVelocity(float dt);  // 0x004A6C50
+	void ForceEndDrift(unsigned int reason);  // 0x004A71B0
+	void SetCOMTransformAdjust(float angle);  // 0x004A71D0
 	void RevertCOMTransformAdjust();  // 0x004A7600
 
 	CarPhysics* m_pCar; // +0x34

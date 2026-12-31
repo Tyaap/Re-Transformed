@@ -10,15 +10,15 @@
 template class std::_Tree<std::_Tmap_traits<unsigned int, char*, std::less<unsigned int>, std::allocator<std::pair<const unsigned int, char*> >, true> >;
 template class std::multimap<unsigned int, char*>;
 
-std::multimap<unsigned int, char*> g_NavigationDataLoader_Chunks;  // 0x00EEC460
+std::multimap<unsigned int, char*> g_navigationDataManager;  // 0x00EEC460
 
 void NavigationDataLoader::Link(char* data, unsigned int, void*) const
 {
-	g_NavigationDataLoader_Chunks.insert(std::make_pair(*reinterpret_cast<const unsigned int*>(data), data));
+	g_navigationDataManager.insert(std::make_pair(*reinterpret_cast<const unsigned int*>(data), data));
 }
 
 // every chunk of the id taken out
 void NavigationDataLoader::Unlink(char* data, unsigned int) const
 {
-	g_NavigationDataLoader_Chunks.erase(*reinterpret_cast<const unsigned int*>(data));
+	g_navigationDataManager.erase(*reinterpret_cast<const unsigned int*>(data));
 }

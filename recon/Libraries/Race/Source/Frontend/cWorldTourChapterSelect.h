@@ -20,15 +20,15 @@ public:
 
 	void OverrideGlobalsInfo();  // 0x008B9D10
 	void SortOutArrows();  // 0x008B9D70
-	void MoveNavPanel(bool, bool);  // 0x008B9E40
+	void MoveNavPanel(bool forward, bool holding);  // 0x008B9E40
 	void SortOutHighlighter();  // 0x008B9FC0
-	void SetupTrophyCoins(int, int, bool);  // 0x008BA050
-	static int GetCoin(unsigned int);  // 0x008BA380
+	void SetupTrophyCoins(int first, int second, bool forced);  // 0x008BA050
+	static int GetCoin(unsigned int chapter);  // 0x008BA380
 	cWorldTourChapterSelect();  // 0x008BA4A0
 	void Setup3dScene();  // 0x008BA710
 	void SortOutNavPanel();  // 0x008BA800
-	void MoveCamera(unsigned int, bool);  // 0x008BAB20
-	static void PlayUnlockAnimations(unsigned int, bool);  // 0x008BAC50
+	void MoveCamera(unsigned int, bool forward);  // 0x008BAB20
+	static void PlayUnlockAnimations(unsigned int chapter, bool flag);  // 0x008BAC50
 	void OverrideChapterInfo();  // 0x008BB010
 
 	CSizedStringGen* m_pStarsText; // +0x1C

@@ -15,7 +15,7 @@ public:
 	};
 
 	WeaponSetup_Explosion();  // 0x008B0F80
-	void Serialise(SlXMLAttribute*, const char*, unsigned int);  // 0x008B0FD0
+	void Serialise(SlXMLAttribute* parent, const char* name, unsigned int flags);  // 0x008B0FD0
 
 	unsigned int m_hasCollision; // +0x0
 	float m_time; // +0x4

@@ -1512,11 +1512,11 @@ bool Race_GameTypeDriftChallenge::CreateSplinePhantom(SeInstanceSplineNode* spli
 			}
 			if (zone.m_graphB.Get() != 0)
 			{
-				EntityVisibilityManager::ms_Singleton.AddEntity(zone.m_graphB.Get(), 3, 1, 0);
+				EntityVisibilityManager::ms_Singleton.AddEntity(zone.m_graphB.Get(), eDriveMode_Any, kInfoFlag_Fade, 0);
 			}
 			if (zone.m_graphA.Get() != 0)
 			{
-				EntityVisibilityManager::ms_Singleton.AddEntity(zone.m_graphA.Get(), 3, 1, 0);
+				EntityVisibilityManager::ms_Singleton.AddEntity(zone.m_graphA.Get(), eDriveMode_Any, kInfoFlag_Fade, 0);
 			}
 			if (zone.m_graphB.Get() != 0)
 			{
@@ -1571,7 +1571,7 @@ SePtr<SeInstanceEntityNode> Race_GameTypeDriftChallenge::EnableRenerForDifficult
 				SeGraphNode* const decals = folder->m_pFirstChild.Get();
 				if (decals != 0 && decals->DerivesFrom(SeInstanceEntityDecalsNode::m_SE_RTTI) != 0)
 				{
-					EntityVisibilityManager::ms_Singleton.AddEntity(decals, 3, 2, 0);
+					EntityVisibilityManager::ms_Singleton.AddEntity(decals, eDriveMode_Any, kInfoFlag_Colour, 0);
 				}
 			}
 			SePtr<SeGraphNode> next = child->m_pNextSibling;

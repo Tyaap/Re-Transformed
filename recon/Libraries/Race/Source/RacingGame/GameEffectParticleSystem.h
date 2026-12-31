@@ -20,7 +20,7 @@ public:
 	virtual void Reparent(SeInstanceNode*) override; // 0x006EEF80
 	virtual void Restart() override; // 0x006EF040
 	virtual void SetDuration(float) override; // 0x006EEF50
-	virtual void OnInstance(SeInstanceNode*, const char*, const char*, unsigned int); // 0x006EE150
+	virtual void OnInstance(SeInstanceNode* parent, const char* systemName, const char* emitterName, unsigned int count); // 0x006EE150
 
 	void SetAttach(SeInstanceTransformNode* node, SeInstanceTransformNode* parent, SeInstanceTransformNode* relativeTo);  // 0x006EE7A0
 	void SetColourModifier(SeInstanceParticleSystemNode* node, float r, float g, float b, float a, int emitter);  // 0x006EE470
@@ -29,28 +29,28 @@ public:
 	SlInstanceParticleEmitter* GetEmitter(SeInstanceParticleSystemNode* node, unsigned int index);
 
 	SePtr<SeInstanceParticleSystemNode>* GetSystem();  // 0x006EE010
-	void SetStopSpawnTime(float);  // 0x006EE020
-	void SetModifierMinMax(int, float, float, float, float);  // 0x006EE030
-	int GetEmitterCount(SeInstanceParticleSystemNode*);  // 0x006EE060
+	void SetStopSpawnTime(float time);  // 0x006EE020
+	void SetModifierMinMax(int type, float minA, float maxA, float minB, float maxB);  // 0x006EE030
+	int GetEmitterCount(SeInstanceParticleSystemNode* node);  // 0x006EE060
 	int IsValid();  // 0x006EE080
 	GameEffectParticleSystem();  // 0x006EE0A0
-	void SetLifeModifier(SeInstanceParticleSystemNode*, float, int);  // 0x006EE570
-	void SetSpawnModifier(SeInstanceParticleSystemNode*, float, int);  // 0x006EE6C0
+	void SetLifeModifier(SeInstanceParticleSystemNode* node, float life, int emitter);  // 0x006EE570
+	void SetSpawnModifier(SeInstanceParticleSystemNode* node, float spawn, int emitter);  // 0x006EE6C0
 	void ModifyVelocitySpeed();  // 0x006EE820
 	void ModifySpawnSpeed();  // 0x006EE920
 	void ModifyLifeSpeed();  // 0x006EEAA0
 	void ModifyScaleSpeed();  // 0x006EEC20
 	void ModifySpawnTime();  // 0x006EED20
-	void EmitterEnable(SeInstanceParticleSystemNode*, unsigned int);  // 0x006EEDF0
-	void EmitterDisable(SeInstanceParticleSystemNode*, unsigned int);  // 0x006EEE20
-	void SetSystemActive(SeInstanceParticleSystemNode*, bool);  // 0x006EEE50
+	void EmitterEnable(SeInstanceParticleSystemNode* node, unsigned int emitter);  // 0x006EEDF0
+	void EmitterDisable(SeInstanceParticleSystemNode* node, unsigned int emitter);  // 0x006EEE20
+	void SetSystemActive(SeInstanceParticleSystemNode* node, bool active);  // 0x006EEE50
 	float GetSystemDuration();  // 0x006EEEC0
-	void SetParticleSystemWorldTransform(const SlSimdMath::SlVector4&, unsigned int);  // 0x006EF0C0
-	void SetParticleSystemWorldTransform(const SlSimdMath::SlMatrix4&, unsigned int);  // 0x006EF150
-	int GetSystemHasParticles(SeInstanceParticleSystemNode*) const;  // 0x006EF1F0
-	SeInstanceParticleEmitterNode* GetEngineEmitter(SeInstanceParticleSystemNode*, unsigned int);  // 0x006EF260
-	void SetLocalMatrix(SeInstanceParticleSystemNode*, unsigned int, SlSimdMath::SlMatrix4&);  // 0x006EF310
-	void CalcLocalMatrix(SeInstanceParticleSystemNode*, unsigned int, SeInstanceTransformNode*);  // 0x006EF5D0
+	void SetParticleSystemWorldTransform(const SlSimdMath::SlVector4& position, unsigned int update);  // 0x006EF0C0
+	void SetParticleSystemWorldTransform(const SlSimdMath::SlMatrix4& matrix, unsigned int update);  // 0x006EF150
+	int GetSystemHasParticles(SeInstanceParticleSystemNode* node) const;  // 0x006EF1F0
+	SeInstanceParticleEmitterNode* GetEngineEmitter(SeInstanceParticleSystemNode* node, unsigned int index);  // 0x006EF260
+	void SetLocalMatrix(SeInstanceParticleSystemNode* node, unsigned int emitter, SlSimdMath::SlMatrix4& matrix);  // 0x006EF310
+	void CalcLocalMatrix(SeInstanceParticleSystemNode* system, unsigned int emitter, SeInstanceTransformNode* follow);  // 0x006EF5D0
 
 	char m_unknown54[0xC];
 	int m_velocityMode; // +0x60

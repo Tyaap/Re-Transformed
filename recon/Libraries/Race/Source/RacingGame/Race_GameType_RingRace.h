@@ -34,16 +34,16 @@ public:
 	static RingRaceSetup m_Setup;  // 0x00B89CF8
 	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x0075B850 (empty body)
 
-	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x00788220
-	void ShowCheckPointCount(unsigned int);  // 0x00788360
-	void UpdateCheckPointCount(unsigned int);  // 0x007883E0
-	void RacerFinished(int);  // 0x00788840
-	void RacerEliminated(int);  // 0x00788940
-	void AddRing(int, float, NavRacingLineLocation*);  // 0x00788990
-	void RingTest(int);  // 0x00788E70
-	void CreateRings(int, int);  // 0x00789310
+	void PopulateSetup(ExcelData* data, const char* sheet, unsigned int index);  // 0x00788220
+	void ShowCheckPointCount(unsigned int racerIndex);  // 0x00788360
+	void UpdateCheckPointCount(unsigned int racerIndex);  // 0x007883E0
+	void RacerFinished(int racerIndex);  // 0x00788840
+	void RacerEliminated(int racerIndex);  // 0x00788940
+	void AddRing(int index, float distance, NavRacingLineLocation* at);  // 0x00788990
+	void RingTest(int racerIndex);  // 0x00788E70
+	void CreateRings(int first, int last);  // 0x00789310
 	Race_GameTypeRingRace();  // 0x00789410
-	void RingScale(SePtr<SeInstanceEntityNode>, int, int);  // 0x007899A0
+	void RingScale(SePtr<SeInstanceEntityNode> model, int racerIndex, int ahead);  // 0x007899A0
 	void ResetActual();  // 0x00789CA0
 	void SetupRings();  // 0x0078AA50
 

@@ -79,27 +79,27 @@ public:
 		kSpline_Looped = 1
 	};
 
-	float GetSplineFrame(float, SlSimdMath::SlMatrix4&, const Se_TDataArray<float>*) const;  // 0x00570930
+	float GetSplineFrame(float t, SlSimdMath::SlMatrix4& frame, const Se_TDataArray<float>* lengths) const;  // 0x00570930
 	SE_RTTI* GetSE_RTTI() const;  // 0x00570830
 	SeManagerBase* GetManager() const;  // 0x00570840
 	int GetManagerListVisible();  // 0x00570860
 	unsigned int GetMetaFileSerialise() const;  // 0x00570870
-	void SetMetaFileSerialise(unsigned int);  // 0x00570880
-	float GetArcLength(int, const Se_TDataArray<float>&) const;  // 0x00570690
-	void ReCachePointFrames(const Se_TPointerArray<SeInstanceSplinePoint>&);  // 0x00572600
-	float CacheArcLengths(Se_TDataArray<float>&) const;  // 0x005716B0
-	float CatmullRomSplineParameterFromArcLength(float, float, Se_TDataArray<float>&) const;  // 0x00570100
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x00570880
+	float GetArcLength(int index, const Se_TDataArray<float>& lengths) const;  // 0x00570690
+	void ReCachePointFrames(const Se_TPointerArray<SeInstanceSplinePoint>& points);  // 0x00572600
+	float CacheArcLengths(Se_TDataArray<float>& lengths) const;  // 0x005716B0
+	float CatmullRomSplineParameterFromArcLength(float t, float distance, Se_TDataArray<float>& lengths) const;  // 0x00570100
 	int GetSegmentCount() const;  // 0x0056FC90
 	float GetSplineLength() const;  // 0x0056FF30
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA2250
 	int OnCreatedObjectFromFile();  // 0x0056F1F0
-	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x0056F670
-	void OnMessage(SeMessageBase*);  // 0x0056FB20
-	SlSimdMath::SlVector4 GetSplinePos(float, SlSimdMath::SlVector4*) const;  // 0x0056FCB0
+	void OnRegisterAttributes(SeAttribute* attributes, SeMenu*);  // 0x0056F670
+	void OnMessage(SeMessageBase* message);  // 0x0056FB20
+	SlSimdMath::SlVector4 GetSplinePos(float t, SlSimdMath::SlVector4* tangent) const;  // 0x0056FCB0
 	SeInstanceSplineNode();  // 0x005707D0
-	void NotifySplinePointDirty(SeInstanceSplinePoint*);  // 0x00572740
-	void OnChildRemoveFromGraph(const SePtr<SeNodeBase>&);  // 0x00572C40
+	void NotifySplinePointDirty(SeInstanceSplinePoint* point);  // 0x00572740
+	void OnChildRemoveFromGraph(const SePtr<SeNodeBase>& child);  // 0x00572C40
 
 	Se_TDataArray<SlSimdMath::SlMatrix4> m_frames; // +0x160
 	char m_unknown178[0x8];

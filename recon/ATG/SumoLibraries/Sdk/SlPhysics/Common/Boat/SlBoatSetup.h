@@ -8,7 +8,7 @@ class BoatDriftSetup
 {
 public:
 	BoatDriftSetup();  // 0x004B9110
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BAAA0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BAAA0
 
 	unsigned int m_mBAllowDrifting; // +0x0
 	float m_mFRotationMaxAngleDegsPs; // +0x4
@@ -42,7 +42,7 @@ class BoatGeneralSetup
 {
 public:
 	BoatGeneralSetup();  // 0x004B9AB0
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BC150
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BC150
 
 	SlSimdMath::SlVector4 m_mVCollisionMin; // +0x0
 	SlSimdMath::SlVector4 m_mVCollisionMax; // +0x10
@@ -72,7 +72,7 @@ class BoatInAirSetup
 {
 public:
 	BoatInAirSetup();  // 0x004B93B0
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BB2E0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BB2E0
 
 	float m_mFDampAccelRate; // +0x0
 	float m_mFYawAngAccelRate; // +0x4
@@ -101,7 +101,7 @@ class BoatOutboardMotorSetup
 {
 public:
 	BoatOutboardMotorSetup();  // 0x004B9200
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BAEE0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BAEE0
 
 	float m_mFEngineInertia; // +0x0
 	float m_mFEngineGearRatio; // +0x4
@@ -140,7 +140,7 @@ public:
 		float m_maxRadius;
 	};
 	BoatPokeSetup();  // 0x004B9A40
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BBDB0
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BBDB0
 
 	float m_mFMotorRadius; // +0x0
 	float m_mFMotorSlipScale; // +0x4
@@ -159,7 +159,7 @@ public:
 	typedef int (*GetWaterPropertiesFn)(const SlSimdMath::SlVector4&, const SlSimdMath::SlSimdFloat&, WaterSurfaceProperties&);
 	typedef void (*GetWaterPropertiesBatchFn)(const SlSimdMath::SlVector4*, const SlSimdMath::SlSimdFloat*, WaterSurfaceProperties**, unsigned int);
 	BoatWaterTestSetup();  // 0x004B9B60
-	void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x004BC440
+	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags);  // 0x004BC440
 
 	GetWaterPropertiesFn m_pGetWaterProperties; // +0x0
 	GetWaterPropertiesBatchFn m_pGetWaterPropertiesBatch; // +0x4

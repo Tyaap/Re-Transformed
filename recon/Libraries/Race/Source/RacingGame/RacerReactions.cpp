@@ -41,7 +41,7 @@ namespace
 	};
 }
 
-int g_NumReactionDefinitions = 30;  // 0x00B8E544
+int RacerReactionService::s_uReactionDictionarySize = 30;  // 0x00B8E544
 
 ReactionDefinition RacerReactionService::s_aReactionDictionary[30] = {
 	{ HASH_React_FailedStunt, 0, 0, 0.8f, 2.5f, 1.0f },
@@ -214,7 +214,7 @@ void RacerReactionService::Reset()
 bool RacerReactionService::RequestReaction(GenHashTable_AnimationHashes animation, Racer* other, float delay, unsigned int force)
 {
 	const ReactionDefinition* definition = 0;
-	for (int i = 0; i < g_NumReactionDefinitions; ++i)
+	for (int i = 0; i < s_uReactionDictionarySize; ++i)
 	{
 		if (s_aReactionDictionary[i].m_hash == animation)
 		{

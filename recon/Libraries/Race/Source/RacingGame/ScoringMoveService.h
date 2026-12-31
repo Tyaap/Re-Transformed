@@ -15,40 +15,40 @@ public:
 	virtual ~ScoringMoveService(); // 0x007C7AA0
 	virtual void OnMsg(Message*) override; // 0x007CC970
 	virtual void InitialiseService(); // 0x007C7660
-	virtual void SetServiceObject(void*); // 0x00609E50
-	virtual void UpdateService(float); // 0x007D1F40
+	virtual void SetServiceObject(void* object); // 0x00609E50
+	virtual void UpdateService(float dt); // 0x007D1F40
 	virtual void SynchronisedUpdateService(); // 0x0075B850
 	virtual void Render(); // 0x0075B850
 
 	void AddScoringMove(ScoringMove::Move move, float scale, unsigned int eventTypes, int value);  // 0x007C7DE0
 
-	void SetPositionOfLastBee(float, int);  // 0x007C7410
+	void SetPositionOfLastBee(float distance, int racer);  // 0x007C7410
 	int GetDrivingXPScore() const;  // 0x007C7430
 	int GetWeaponXPScore() const;  // 0x007C7440
 	int GetTotalScore() const;  // 0x007C7450
 	void Reset();  // 0x007C7470
 	void HandleCrash();  // 0x007C7670
-	void OnHitByWeapon(const WeaponObject&, Racer*);  // 0x007C7720
-	void TriggerAudienceReaction(const ScoringMove&);  // 0x007C7800
+	void OnHitByWeapon(const WeaponObject& weapon, Racer* attacker);  // 0x007C7720
+	void TriggerAudienceReaction(const ScoringMove& move);  // 0x007C7800
 	static int GetNumberOfHumanPlayers();  // 0x007C7850
-	void ProcessQueue(float);  // 0x007C7AE0
-	void UpdateCrashMonitor(float);  // 0x007C7BF0
-	void PlayScoringMoveVO(int);  // 0x007C7D20
+	void ProcessQueue(float dt);  // 0x007C7AE0
+	void UpdateCrashMonitor(float dt);  // 0x007C7BF0
+	void PlayScoringMoveVO(int move);  // 0x007C7D20
 	void HandleWeaponPickup(unsigned int);  // 0x007C7F80
-	void HandleOvertake(Racer*);  // 0x007C80F0
-	void OnMyWeaponHit(const WeaponObject&, Racer*);  // 0x007C9440
-	void HandleWeaponHitRacer(const WeaponObject&, const Racer&);  // 0x007CB480
-	void HandleWeaponHitWeapon(const WeaponObject&, const WeaponObject&);  // 0x007CB4C0
-	void HandleStunt(unsigned int, const unsigned int*);  // 0x007CB7D0
-	void HandleWeaponFire(const WeaponLaunchProperties&);  // 0x007CC4F0
-	void HandleWarped(unsigned int);  // 0x007CC650
+	void HandleOvertake(Racer* overtaken);  // 0x007C80F0
+	void OnMyWeaponHit(const WeaponObject& weapon, Racer* victim);  // 0x007C9440
+	void HandleWeaponHitRacer(const WeaponObject& weapon, const Racer& victim);  // 0x007CB480
+	void HandleWeaponHitWeapon(const WeaponObject& mine, const WeaponObject& other);  // 0x007CB4C0
+	void HandleStunt(unsigned int tricks, const unsigned int* counts);  // 0x007CB7D0
+	void HandleWeaponFire(const WeaponLaunchProperties& properties);  // 0x007CC4F0
+	void HandleWarped(unsigned int racer);  // 0x007CC650
 	ScoringMove PopResultsMove();  // 0x007CC880
 	ScoringMoveService();  // 0x007CC8D0
-	void UpdateInFirstPlaceTimer(float);  // 0x007CD6A0
-	void UpdateJumpTimer(float);  // 0x007CDAD0
-	void UpdateBoostTimer(float);  // 0x007CDFA0
+	void UpdateInFirstPlaceTimer(float dt);  // 0x007CD6A0
+	void UpdateJumpTimer(float dt);  // 0x007CDAD0
+	void UpdateBoostTimer(float dt);  // 0x007CDFA0
 	void UpdateChallenges();  // 0x007CE280
-	void HandleMessage(int, const SMS::MsgParam*, unsigned int);  // 0x007CE3E0
+	void HandleMessage(int message, const SMS::MsgParam* params, unsigned int count);  // 0x007CE3E0
 
 	Racer* m_pRacer; // +0x14
 	ScoringMoveQueue m_queues[4]; // +0x18

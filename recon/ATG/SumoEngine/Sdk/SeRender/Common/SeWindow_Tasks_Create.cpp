@@ -40,6 +40,7 @@
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlSceneManager/PcDx9/SlTextureFormat.h"
 #include <new>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 // Guessed: the function names.
 
@@ -634,7 +635,7 @@ void SeWindowNode::OnCreateWindowTask(SlRenderContext& context, void* data)
 	m_slCamera->CalcAABB();
 	m_slCamera->m_aspect = 16.0f / 9.0f;
 	m_slCamera->CalcAABB();
-	m_slCamera->m_fovY = 1.0471976f;
+	m_slCamera->m_fovY = 60.0f * kDegreesToRadians;
 	m_slCamera->CalcAABB();
 
 	const unsigned int renderMask = m_renderMask;

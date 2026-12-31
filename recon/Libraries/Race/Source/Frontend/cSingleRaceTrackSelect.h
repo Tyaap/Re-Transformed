@@ -22,13 +22,13 @@ public:
 
 	cSingleRaceTrackSelect();  // 0x00878390
 	static TrackInfo* GetSelectedTrack();  // 0x008788A0
-	void OverrideTrackTextures(bool);  // 0x00878A00
+	void OverrideTrackTextures(bool gpScene);  // 0x00878A00
 	void HideAllGpStuff();  // 0x008790D0
 	void SetTrackNewToFalse();  // 0x008794B0
-	void AttachIslands(bool);  // 0x00879640
+	void AttachIslands(bool forward);  // 0x00879640
 	void Setup3dScene();  // 0x008796F0
 	void OverrideTrophyTextures();  // 0x00879750
-	void Navigate(unsigned int);  // 0x008798D0
+	void Navigate(unsigned int direction);  // 0x008798D0
 
 	bool m_goBack; // +0x1C
 	float m_idleTime; // +0x20

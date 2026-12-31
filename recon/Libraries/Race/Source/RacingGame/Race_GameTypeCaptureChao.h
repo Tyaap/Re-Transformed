@@ -24,16 +24,16 @@ public:
 	};
 
 	SePtr<SeNodeBase> GetNode() const;  // 0x0076FC50 inline (Libraries/Race/Source/RacingGame/ArenaObject.inl)
-	void ResolveCollision(Racer*);  // 0x0088E560
-	void OverridePhantomMatrix(SlSimdMath::SlMatrix4*);  // 0x0088E600
+	void ResolveCollision(Racer* racer);  // 0x0088E560
+	void OverridePhantomMatrix(SlSimdMath::SlMatrix4* matrix);  // 0x0088E600
 	void CreateCollisionInternal();  // 0x0088E6B0
 	void Update();  // 0x0088E7A0
-	void SetCollisionEnabled(unsigned int);  // 0x0088E850
-	void CreateCollision(float);  // 0x0088EA60
+	void SetCollisionEnabled(unsigned int enabled);  // 0x0088E850
+	void CreateCollision(float radius);  // 0x0088EA60
 	void Destroy();  // 0x0088EED0
 	ArenaObject();  // 0x0088EF20
 	~ArenaObject();  // 0x0088EFC0
-	void Create(Race_GameTypeBase*, SePtr<SeInstanceEntityNode>, SlSimdMath::SlVector4&, int, int, unsigned int);  // 0x0088F0B0
+	void Create(Race_GameTypeBase* mode, SePtr<SeInstanceEntityNode> entity, SlSimdMath::SlVector4& position, int spawn, int type, unsigned int transformBit);  // 0x0088F0B0
 
 	Race_GameTypeBase* m_pMode; // +0x0
 	SePtr<SeInstanceEntityNode> m_entity; // +0x4
@@ -128,29 +128,30 @@ public:
 	static float m_fUFOMarkerOffset;  // 0x00B88CA4
 	static unsigned int m_bCarrierCantFire;  // 0x00C4A320
 
-	void TransferMessage(int, int);  // 0x0076E030
+	void TransferMessage(int from, int to);  // 0x0076E030
 	void Completed(int);  // 0x0076E130
 	void UpdateHud(float);  // 0x0076E1E0
-	static void SerialiseModeXmlSheet(SlXMLAttribute*, unsigned int);  // 0x0076E380
-	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x0076E920
-	int GetNumChaos(int);  // 0x0076E950
-	int InternalRayCast(Racer*, SlSimdMath::SlVector4*, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int, const SlSimdMath::SlVector4&);  // 0x0076EB20
+	static void SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags);  // 0x0076E380
+	static void SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags);  // 0x0076E920
+	int GetNumChaos(int index);  // 0x0076E950
+	int InternalRayCast(Racer* racer, SlSimdMath::SlVector4* hit, const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& dir, unsigned int flags,
+		const SlSimdMath::SlVector4& offset);  // 0x0076EB20
 	void DestroyEntities();  // 0x0076EBE0
-	void SetNewBalloonSpeed(Racer*, unsigned int, unsigned int);  // 0x0076EDF0
+	void SetNewBalloonSpeed(Racer* racer, unsigned int reset, unsigned int sway);  // 0x0076EDF0
 	void SpawnMessage();  // 0x0076F440
-	void CollectMessage(int);  // 0x0076F600
-	void FindGoodDropPosition(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, int, int&);  // 0x0076F7C0
-	void UpdateChaoDestination(float);  // 0x007701B0
-	void DropMessage(int, const SlSimdMath::SlVector4&, unsigned int);  // 0x007704D0
-	void SetChaoOnFloor(const SlSimdMath::SlVector4&, bool);  // 0x00770620
+	void CollectMessage(int racerIndex);  // 0x0076F600
+	void FindGoodDropPosition(SlSimdMath::SlVector4& out, const SlSimdMath::SlVector4& direction, int racerIndex, int& failed);  // 0x0076F7C0
+	void UpdateChaoDestination(float dt);  // 0x007701B0
+	void DropMessage(int racerIndex, const SlSimdMath::SlVector4& direction, unsigned int forced);  // 0x007704D0
+	void SetChaoOnFloor(const SlSimdMath::SlVector4& point, bool dropped);  // 0x00770620
 	void CreateEntities();  // 0x00770F20
-	void UpdateChaoThrownToFloor(float);  // 0x007732B0
-	void Spawn(int);  // 0x007736C0
+	void UpdateChaoThrownToFloor(float dt);  // 0x007732B0
+	void Spawn(int point);  // 0x007736C0
 	Race_GameTypeCaptureChao();  // 0x007756D0
-	void Collect(int, int, unsigned int);  // 0x00775860
-	void Transfer(int, int);  // 0x00775CC0
-	void Drop(float, const SlSimdMath::SlVector4&, int);  // 0x00775D90
-	void Deposit(int, int);  // 0x00776210
+	void Collect(int racerIndex, int deposit, unsigned int stolen);  // 0x00775860
+	void Transfer(int from, int to);  // 0x00775CC0
+	void Drop(float time, const SlSimdMath::SlVector4& point, int racerIndex);  // 0x00775D90
+	void Deposit(int racerIndex, int);  // 0x00776210
 
 	SePtr<SeNodeBase> m_spawnPoints[8]; // +0x124
 	SePtr<SeNodeBase> m_depositPoints[8]; // +0x164

@@ -91,7 +91,7 @@ BoatInAirSetup::BoatInAirSetup()
 	m_mFYawMaxAngVel = 1.25f;
 	m_mBRightRollToUp = 1;
 	m_mFRollMaxAngVel = kPi;
-	m_mFRollMinAngVelForBarrelRoll = 4.712389f;
+	m_mFRollMinAngVelForBarrelRoll = 270.0f * kDegreesToRadians;
 	m_mFPitchMaxAngVel = g_SlSharedFloat_0_75;
 	m_pitchMaxAngleDegs = 5.0f;
 	m_pitchMinAngleDegs = 25.0f;

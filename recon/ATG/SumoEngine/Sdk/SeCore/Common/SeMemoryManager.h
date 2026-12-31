@@ -14,7 +14,7 @@ public:
 	SeManagerBase* GetManager() const;  // 0x0050C800
 	int GetManagerListVisible();  // 0x0050C820
 	unsigned int GetMetaFileSerialise() const;  // 0x0050C830
-	void SetMetaFileSerialise(unsigned int);  // 0x0050C840
+	void SetMetaFileSerialise(unsigned int serialise);  // 0x0050C840
 	virtual ~SeMemoryManager() {}  // scalar deleting destructor
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static int ms_bCreated;  // 0x00BC3E40
@@ -24,13 +24,13 @@ public:
 	static void Report();  // 0x0075B850
 	int OnOpen();  // 0x0052CCC0
 	void OnClose();  // 0x0075B850
-	static void SetCpuMemoryPtr(SlCpuHeap*);  // 0x0050C7E0
+	static void SetCpuMemoryPtr(SlCpuHeap* heap);  // 0x0050C7E0
 	SeMemoryManager();  // 0x0050C850
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x0050C950
 	static bool ValidateHeaps();  // 0x0050C960
 	static void CreateMemoryManager();  // 0x0050C9F0
-	static void* CpuAllocate(unsigned int, unsigned int, int, int);  // 0x00510820
-	static void CpuFree(void*, int);  // 0x005108A0
+	static void* CpuAllocate(unsigned int size, unsigned int alignment, int, int fromHigh);  // 0x00510820
+	static void CpuFree(void* memory, int flags);  // 0x005108A0
 
 	SeMemoryManager_Platform m_tPlatform; // +0xD0
 	static SlCpuHeap* ms_ptCpuMemory;  // 0x00BC3E3C

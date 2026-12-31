@@ -29,8 +29,8 @@ class RacerSteerHistory
 {
 public:
 	void Clear();
-	void Add(float, float);  // 0x006B56E0
-	void GetAverage(float, float*);  // 0x006B5740
+	void Add(float value, float time);  // 0x006B56E0
+	void GetAverage(float window, float* average);  // 0x006B5740
 
 	// (the original's 600 samples, one a 60 Hz tick: one a tick here, for the same 10 s)
 	enum { kSize = 600 * (SeTickRate::kMaxRate / SeTickRate::kBaseRate) };
@@ -162,16 +162,16 @@ public:
 	virtual ~Racer(); // 0x006BFA00
 	virtual void OnMsg(Message*) override; // 0x006C0030
 
-	void AddAnimationCallback(void (*)(void*, GenHashTable_AnimationHashes, GenHashTable_AnimationHashes, unsigned int));  // 0x006B41B0
-	void RemoveAnimationCallback(void (*)(void*, GenHashTable_AnimationHashes, GenHashTable_AnimationHashes, unsigned int));  // 0x006B4210
+	void AddAnimationCallback(void (*callback)(void*, GenHashTable_AnimationHashes, GenHashTable_AnimationHashes, unsigned int));  // 0x006B41B0
+	void RemoveAnimationCallback(void (*callback)(void*, GenHashTable_AnimationHashes, GenHashTable_AnimationHashes, unsigned int));  // 0x006B4210
 	int IsHandlingStatModified();  // 0x008B4E30
 	SlColour<0, 1, 2, 3> GetCharacterColour() const;  // 0x006B8F20
 	int IsDRCPlayer() const;
-	void OnNetMessage_StopAllStar(unsigned int);
+	void OnNetMessage_StopAllStar(unsigned int cancelled);
 	SlGamepad* GetGamepad() const;  // 0x006BC280
 	int ForcesNoviceMarkers() const;  // 0x0045FC10
 	void UpdatePlaneWrongWay();  // empty
-	void UpdateCamerChaseSpeedParams(SlCameraChaseParams*, float);
+	void UpdateCamerChaseSpeedParams(SlCameraChaseParams* params, float scale);
 	int IsRemotePlayer() const  // 0x00451C80
 	{
 		return m_control == EControlType_Remote || m_control == EControlType_RemoteAI;
@@ -192,28 +192,29 @@ public:
 	SePtr<SeInstanceNode> GetShadowNode() const;  // 0x004930B0
 	int IsUsingTiltControls() const;  // 0x006B2190
 	int IsUsingTouchControls() const;  // 0x006B21B0
-	static int GetWaterProperties(const SlSimdMath::SlVector4&, const SlSimdMath::SlSimdFloat&, WaterSurfaceProperties&);  // 0x006B2390
-	static void GetWaterProperties2(const SlSimdMath::SlVector4*, const SlSimdMath::SlSimdFloat*, WaterSurfaceProperties**, unsigned int);  // 0x006B2480
+	static int GetWaterProperties(const SlSimdMath::SlVector4& point, const SlSimdMath::SlSimdFloat& height, WaterSurfaceProperties& properties);  // 0x006B2390
+	static void GetWaterProperties2(const SlSimdMath::SlVector4* points, const SlSimdMath::SlSimdFloat* heights, WaterSurfaceProperties** properties,
+		unsigned int count);  // 0x006B2480
 	int GetVehicleClass() const;  // 0x006B2580
 	void ApplyFMStatPerks();  // 0x006B2C30
 	void SetDefaultAnimations();  // 0x006B2D70
-	void PreUpdate(float);  // 0x006B2DB0
+	void PreUpdate(float deltaTime);  // 0x006B2DB0
 	void resetSkidMarks();  // 0x006B2DD0
-	void PostUpdate(float);  // 0x006B2DE0
-	void InitialiseTransformPrompt(unsigned int);  // 0x006B2E00
+	void PostUpdate(float deltaTime);  // 0x006B2DE0
+	void InitialiseTransformPrompt(unsigned int prompt);  // 0x006B2E00
 	void ResetHandOfGod();  // 0x006B2E20
-	int TestBoatGrounded(float);  // 0x006B2E40
+	int TestBoatGrounded(float distance);  // 0x006B2E40
 	SlSimdMath::SlVector4* GetTrackUp() const;  // 0x006B2E70
 	SlBody* GetPhysicsBody();  // 0x006B2EB0
-	void StartRacerSlowDown(SlowdownSeverity, unsigned int, SlowdownOriginator);  // 0x006B2ED0
+	void StartRacerSlowDown(SlowdownSeverity severity, unsigned int, SlowdownOriginator originator);  // 0x006B2ED0
 	void Render();  // 0x006B2F00
-	void SetTrack(Track*);  // 0x006B2F10
-	void SetLinVelocity(const SlSimdMath::SlVector4&);  // 0x006B2F20
+	void SetTrack(Track* track);  // 0x006B2F10
+	void SetLinVelocity(const SlSimdMath::SlVector4& velocity);  // 0x006B2F20
 	int GetSurfaceType();  // 0x006B2F40
 	unsigned int GetSurfaceFlags();  // 0x006B2FB0
 	int IsDrifting() const;  // 0x006B3010
 	void TriggerBoostFailEffect();  // 0x006B3080
-	void TriggerWaterSplashEffect(float, const SlSimdMath::SlVector4&);  // 0x006B30B0
+	void TriggerWaterSplashEffect(float strength, const SlSimdMath::SlVector4& position);  // 0x006B30B0
 	int GetCurrentDriftLevel() const;  // 0x006B30E0
 	void ForceEndDrift();  // 0x006B3100
 	void ResetDriftCounterSteer();  // 0x006B3150
@@ -222,35 +223,36 @@ public:
 	float GetDriftDirection() const;  // 0x006B3280
 	float GetLastDriftCountersteerRatio() const;  // 0x006B3350
 	void UpdateInventory();  // 0x006B33C0
-	void SetAIControl(eDriveMode, bool);  // 0x006B3440
+	void SetAIControl(eDriveMode mode, bool force);  // 0x006B3440
 	void SwitchToAIControl();  // 0x006B35B0
 	void SwitchToRemoteControl();  // 0x006B35C0
 	void SwitchToHumanControl();  // 0x006B35D0
 	void SwitchToDefaultControl();  // 0x006B3600
 	void SwitchToRollingStart();  // 0x006B3670
-	bool CanBeAffectedBy(status_type);  // 0x006B36D0
-	void GetInputFlightStick(float&, float&);  // 0x006B3710
-	void HandleInputGear(int);  // 0x006B3750
-	void HandleInputStunt(int);  // 0x006B3790
-	VehicleModel* GetVehicleModel(eVehicleTypes);  // 0x006B3800
+	bool CanBeAffectedBy(status_type status);  // 0x006B36D0
+	void GetInputFlightStick(float& x, float& y);  // 0x006B3710
+	void HandleInputGear(int gear);  // 0x006B3750
+	void HandleInputStunt(int direction);  // 0x006B3790
+	VehicleModel* GetVehicleModel(eVehicleTypes type);  // 0x006B3800
 	RacerNetworkService* GetNetworkService();  // 0x006B3820
-	void SendNetMessage_RacerEvent(int, int);  // 0x006B3830
-	void OnNetMessage_RacerEvent(int, int);  // 0x006B38A0
-	void SendNetMessage_Score(Racer*, int);  // 0x006B3B00
+	void SendNetMessage_RacerEvent(int event, int value);  // 0x006B3830
+	void OnNetMessage_RacerEvent(int event, int param);  // 0x006B38A0
+	void SendNetMessage_Score(Racer* scorer, int score);  // 0x006B3B00
 	void OnNetMessage_NextWeapon();  // 0x006B3B70
 	void SendNetMessage_EnableAllStar();  // 0x006B3B90
-	void SendNetMessage_StopAllStar(unsigned int);  // 0x006B3BF0
+	void SendNetMessage_StopAllStar(unsigned int cancelled);  // 0x006B3BF0
 	void SendNetMessage_CameoHitRacer();  // 0x006B3C60
-	void SendNetMessage_Respot(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float, bool, unsigned int, int, unsigned int);  // 0x006B3CC0
+	void SendNetMessage_Respot(const SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& forward, const SlSimdMath::SlVector4& up, float speed,
+		bool snap, unsigned int type, int line, unsigned int reason);  // 0x006B3CC0
 	void SetKeepMinimalImmunity();  // 0x006B3D60
-	void SendNetMessage_PerformStunt(int);  // 0x006B3DC0
-	void SendStartBoostLevel(int);  // 0x006B3E30
-	void OnNetMessage_StartBoostLevel(int);  // 0x006B3EA0
+	void SendNetMessage_PerformStunt(int direction);  // 0x006B3DC0
+	void SendStartBoostLevel(int level);  // 0x006B3E30
+	void OnNetMessage_StartBoostLevel(int level);  // 0x006B3EA0
 	unsigned int IsBoosting() const;  // 0x006B3EF0
 	int GetLastKnownSlowdown() const;  // 0x006B3F20
 	float GetTimeSinceLastKnownSlowdown() const;  // 0x006B3F40
 	float GetCarClassSpeedMul() const;  // 0x006B3F70
-	int HasCurrentBoostType(BoostType) const;  // 0x006B3FE0
+	int HasCurrentBoostType(BoostType type) const;  // 0x006B3FE0
 	int GetCurrentBoostLevel() const;  // 0x006B4020
 	float GetBoostTimeRemaining() const;  // 0x006B4040
 	float GetBoostTimeElapsedSinceLastBoostStart() const;  // 0x006B4070
@@ -260,12 +262,12 @@ public:
 	int GetNextVehicle();  // 0x006B4100
 	int IsArmed() const;  // 0x006B4120
 	float GetTimeInAir() const;  // 0x006B4150
-	void RequestRacerReaction(GenHashTable_AnimationHashes, float, unsigned int);  // 0x006B4270
+	void RequestRacerReaction(GenHashTable_AnimationHashes reaction, float delay, unsigned int flags);  // 0x006B4270
 	unsigned int GetIsReversing() const;  // 0x006B42B0
 	int GetIsBraking() const;  // 0x006B4320
 	void ClearNetRacingLine();  // 0x006B4400
 	void ClearFixedRacingLine();  // 0x006B4410
-	void TriggerStunt(unsigned int, float, float);  // 0x006B4430
+	void TriggerStunt(unsigned int direction, float time, float strength);  // 0x006B4430
 	int GetCurrentNumberOfStunts() const;  // 0x006B44D0
 	unsigned int* GetStuntsCompletedArray() const;  // 0x006B4510
 	void ResetNumberOfStunts();  // 0x006B4550
@@ -273,16 +275,16 @@ public:
 	int GetNumStuntsThisJump() const;  // 0x006B45E0
 	int GetCanTriggerStunt() const;  // 0x006B4620
 	int GetAttemptedStunts() const;  // 0x006B4690
-	void GetStuntMatrix(SlSimdMath::SlMatrix4&);  // 0x006B46D0
+	void GetStuntMatrix(SlSimdMath::SlMatrix4& matrix);  // 0x006B46D0
 	void SendNetMessage_StartAllStar();  // 0x006B4CF0
-	void StopAllStarPower(unsigned int);  // 0x006B4D50
+	void StopAllStarPower(unsigned int cancelled);  // 0x006B4D50
 	void OnStopGame();  // 0x006B4D70
 	int GetEnabled();  // 0x006B4DA0
-	void SetEnabled(unsigned int);  // 0x006B4DB0
+	void SetEnabled(unsigned int enabled);  // 0x006B4DB0
 	unsigned int GetEnableWeapons();  // 0x006B4DD0
-	void SetEnableDrift(unsigned int);  // 0x006B4DE0
-	void SetReverseSteering(unsigned int);  // 0x006B4E00
-	void SetEnableWeapons(unsigned int);  // 0x006B4E20
+	void SetEnableDrift(unsigned int enabled);  // 0x006B4DE0
+	void SetReverseSteering(unsigned int enabled);  // 0x006B4E00
+	void SetEnableWeapons(unsigned int enabled);  // 0x006B4E20
 	unsigned char GetForcePilotAidOn();  // 0x006B4E40
 	unsigned char IsSpeedStatModified() const;  // 0x006B4E80
 	unsigned char IsAllstarStatModified() const;  // 0x006B4EC0
@@ -290,111 +292,115 @@ public:
 	unsigned char IsBoostStatModified() const;  // 0x006B4F40
 	int IsInRollingStart() const;  // 0x006B4F80
 	int IsInPreRaceState() const;  // 0x006B4FB0
-	void SetOverrideWeaponLaunchDirection(unsigned int, const SlSimdMath::SlVector4&);  // 0x006B5020
-	int GetOverrideWeaponLaunchDirection(SlSimdMath::SlVector4&);  // 0x006B5040
-	void SetRacerCoolDown(float);  // 0x006B5060
+	void SetOverrideWeaponLaunchDirection(unsigned int enabled, const SlSimdMath::SlVector4& direction);  // 0x006B5020
+	int GetOverrideWeaponLaunchDirection(SlSimdMath::SlVector4& direction);  // 0x006B5040
+	void SetRacerCoolDown(float time);  // 0x006B5060
 	int IsRacerCoolDownActive();  // 0x006B5070
-	void SetRespotPosition(const SlSimdMath::SlMatrix4&, unsigned int);  // 0x006B5090
-	float WrapAngle(float);  // 0x006B5200
-	void SetFlippyRotation(const SlSimdMath::SlVector4&);  // 0x006B5260
+	void SetRespotPosition(const SlSimdMath::SlMatrix4& transform, unsigned int snap);  // 0x006B5090
+	float WrapAngle(float angle);  // 0x006B5200
+	void SetFlippyRotation(const SlSimdMath::SlVector4& rotation);  // 0x006B5260
 	float GetStuntDistanceRoll() const;  // 0x006B52A0
 	float GetStuntTimeRemaining() const;  // 0x006B52E0
-	void BlendVisualMatrix(const SlSimdMath::SlMatrix4&, float);  // 0x006B5320
-	float GetApproxTimeToCoverDistance(float, float);  // 0x006B55C0
-	void RemoveAttachedWeapons(unsigned int);  // 0x006B5640
-	int IsInTeleportState(unsigned int) const;  // 0x006B5670
+	void BlendVisualMatrix(const SlSimdMath::SlMatrix4& matrix, float time);  // 0x006B5320
+	float GetApproxTimeToCoverDistance(float distance, float speed);  // 0x006B55C0
+	void RemoveAttachedWeapons(unsigned int kill);  // 0x006B5640
+	int IsInTeleportState(unsigned int check) const;  // 0x006B5670
 	int GetBigIconHash();  // 0x006B56B0
 	const RacerHoverSetup::ControlSchemeSetup* GetHandlingParams() const;  // 0x006B58F0
-	static int GetWaterProperties3(const SlSimdMath::SlVector4&, WaterSurfaceProperties&);  // 0x006B5920
-	int SetIsAlternateVersion(unsigned int, unsigned int);  // 0x006B5960
-	void SetMyDriver(Driver*);  // 0x006B5DD0
-	void UpdateVehiclePositions(const SlSimdMath::SlMatrix4&);  // 0x006B5E10
-	void ResetAtTransform(const SlSimdMath::SlVector4&, const SlSimdMath::SlMatrix4&, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006B6D50
-	void OnPreIntegrate(float);  // 0x006B7050
-	void InitialiseTransform(int);  // 0x006B70B0
-	void DoRespot(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float, bool, unsigned int, int, unsigned int);  // 0x006B7230
+	static int GetWaterProperties3(const SlSimdMath::SlVector4& point, WaterSurfaceProperties& properties);  // 0x006B5920
+	int SetIsAlternateVersion(unsigned int alternate, unsigned int showEffect);  // 0x006B5960
+	void SetMyDriver(Driver* driver);  // 0x006B5DD0
+	void UpdateVehiclePositions(const SlSimdMath::SlMatrix4& transform);  // 0x006B5E10
+	void ResetAtTransform(const SlSimdMath::SlVector4& position, const SlSimdMath::SlMatrix4& matrix, unsigned int flags, unsigned int validate,
+		unsigned int keepBarrelRoll, unsigned int keepBoost);  // 0x006B6D50
+	void OnPreIntegrate(float deltaTime);  // 0x006B7050
+	void InitialiseTransform(int transformHash);  // 0x006B70B0
+	void DoRespot(const SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& forward, const SlSimdMath::SlVector4& up, float speed, bool snap,
+		unsigned int type, int line, unsigned int reason);  // 0x006B7230
 	int GetTransformState();  // 0x006B72A0
 	int GetTransformVehicleType();  // 0x006B72D0
 	void HandleTransformEvents();  // 0x006B7300
-	void ForceVehicleTransform(eDriveMode, unsigned int);  // 0x006B7370
-	void AnimViewerSwitchVehicle(eVehicleTypes);  // 0x006B73A0
+	void ForceVehicleTransform(eDriveMode mode, unsigned int flags);  // 0x006B7370
+	void AnimViewerSwitchVehicle(eVehicleTypes type);  // 0x006B73A0
 	const SlSimdMath::SlVector4& GetPhysPosition() const;  // 0x006B73E0
 	const SlSimdMath::SlVector4* GetPhysHeading() const;  // 0x006B7410
-	SeInstanceTransformNode* GetEntity(eVehicleTypes);  // 0x006B7440
-	SeInstanceTransformNode* GetVehicleBodyLocator(eVehicleTypes);  // 0x006B74A0
-	SeInstanceTransformNode* GetAttachNode(eVehicleTypes);  // 0x006B7500
+	SeInstanceTransformNode* GetEntity(eVehicleTypes type);  // 0x006B7440
+	SeInstanceTransformNode* GetVehicleBodyLocator(eVehicleTypes type);  // 0x006B74A0
+	SeInstanceTransformNode* GetAttachNode(eVehicleTypes type);  // 0x006B7500
 	Animator* GetVehicleAnimator();  // 0x006B7560
 	SlSimdMath::SlVector4 GetLinVelocity();  // 0x006B75A0
-	void RequestBoost(BoostType, unsigned int, float, unsigned int, float);  // 0x006B7640
+	void RequestBoost(BoostType type, unsigned int level, float duration, unsigned int flags, float scale);  // 0x006B7640
 	int IsHoldingDrift() const;  // 0x006B7680
 	float GetVehicleSpeedMps() const;  // 0x006B76F0
-	void HandleInputAccel(float);  // 0x006B7750
-	void HandleInputBrake(float);  // 0x006B7940
-	void HandleInputPitch(float);  // 0x006B7AA0
-	void HandleInputSteer(float, unsigned int);  // 0x006B7B90
-	void HandleInputReverse(float);  // 0x006B7CA0
-	void HandleInputDrift(float);  // 0x006B7D80
-	void HandleInputHandBrake(float);  // 0x006B7EF0
-	void HandleInputClutch(float);  // 0x006B7FA0
-	void OnNetMessage_Score(int, int);  // 0x006B8050
-	void OnNetMessage_WeaponEffect(NetMessage_WeaponEffect*);  // 0x006B80C0
+	void HandleInputAccel(float accel);  // 0x006B7750
+	void HandleInputBrake(float brake);  // 0x006B7940
+	void HandleInputPitch(float pitch);  // 0x006B7AA0
+	void HandleInputSteer(float steer, unsigned int steerMode);  // 0x006B7B90
+	void HandleInputReverse(float reverse);  // 0x006B7CA0
+	void HandleInputDrift(float drift);  // 0x006B7D80
+	void HandleInputHandBrake(float handBrake);  // 0x006B7EF0
+	void HandleInputClutch(float clutch);  // 0x006B7FA0
+	void OnNetMessage_Score(int racerIndex, int amount);  // 0x006B8050
+	void OnNetMessage_WeaponEffect(NetMessage_WeaponEffect* message);  // 0x006B80C0
 	void OnNetMessage_EnableAllStar();  // 0x006B8110
 	void OnNetMessage_StartAllStar();  // 0x006B8130
 	void OnNetMessage_CameoHitRacer();  // 0x006B8170
-	void RequestRespot(int, unsigned int, unsigned int);  // 0x006B81D0
-	void SendNetMessage_ChangeNavLine(Siff::NavData::NavRacingLine*, int);  // 0x006B8250
-	void OnNetMessage_ChangeNavLine(NetMessage_ChangeNavLine*);  // 0x006B82E0
-	void OnNetMessage_PerformStunt(unsigned int);  // 0x006B8350
+	void RequestRespot(int reason, unsigned int a, unsigned int b);  // 0x006B81D0
+	void SendNetMessage_ChangeNavLine(Siff::NavData::NavRacingLine* line, int value);  // 0x006B8250
+	void OnNetMessage_ChangeNavLine(NetMessage_ChangeNavLine* message);  // 0x006B82E0
+	void OnNetMessage_PerformStunt(unsigned int direction);  // 0x006B8350
 	float GetSlowdownStatMul() const;  // 0x006B83C0
 	void EstimateTimeToLanding(float);  // 0x006B8510
-	void PostRumbleEvent(kRumbleType, int);  // 0x006B8590
-	void HandleScoringMessage(int, const SMS::MsgParam*, unsigned int);  // 0x006B85D0
-	static void ForwardScoringMessage(int, const SMS::MsgParam*, unsigned int);  // 0x006B85F0
-	void HandleShunt(uAnimFlags::eShuntDirection, uAnimFlags::eShuntSeverity);  // 0x006B8660
-	void InvalidateCurrentStunt(unsigned int);  // 0x006B8720
+	void PostRumbleEvent(kRumbleType type, int strength);  // 0x006B8590
+	void HandleScoringMessage(int message, const SMS::MsgParam* params, unsigned int count);  // 0x006B85D0
+	static void ForwardScoringMessage(int message, const SMS::MsgParam* params, unsigned int count);  // 0x006B85F0
+	void HandleShunt(uAnimFlags::eShuntDirection direction, uAnimFlags::eShuntSeverity severity);  // 0x006B8660
+	void InvalidateCurrentStunt(unsigned int reason);  // 0x006B8720
 	int GetAllStarDriveMode() const;  // 0x006B8790
-	void SetAllStarDriveMode(eDriveMode);  // 0x006B87B0
+	void SetAllStarDriveMode(eDriveMode driveMode);  // 0x006B87B0
 	unsigned int IsInAllStarIntro() const;  // 0x006B87D0
 	int GetHandlingStat() const;  // 0x006B8800
-	int TurnToTargetPoint(const SlSimdMath::SlVector4&, float&, unsigned int, unsigned int);  // 0x006B8890
-	int GetDriveMode(unsigned int) const;  // 0x006B8D30
-	void UpdateAccelerationHistory(float);  // 0x006B8D70
+	int TurnToTargetPoint(const SlSimdMath::SlVector4& target, float& angle, unsigned int vertical, unsigned int project);  // 0x006B8890
+	int GetDriveMode(unsigned int allStarAware) const;  // 0x006B8D30
+	void UpdateAccelerationHistory(float dt);  // 0x006B8D70
 	float CalcTransformationPerc();  // 0x006B8E20
 	void ClearRecordedInputs();  // 0x006B8F40
-	void UpdateCarSetupNoRollingRoad(unsigned int);  // 0x006B91F0
+	void UpdateCarSetupNoRollingRoad(unsigned int apply);  // 0x006B91F0
 	void UpdateBoatSetup();  // 0x006B9510
 	void UpdatePlaneSetup();  // 0x006B9BC0
 	void UpdateCameras();  // 0x006BA390
 	void SynchronisedUpdate();  // 0x006BA8B0
-	void CalculateTeleportParameters(TriggerPhantomInstanceNode*, SeInstanceTransformNode*, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x006BA900
-	int FindRandomStartLocationNearNoRacers(SlSimdMath::SlMatrix4&);  // 0x006BB160
-	void PickRandomSafeRacingLineForDriveMode(eDriveMode, unsigned int, unsigned int, SlSimdMath::SlVector4*, unsigned int, unsigned int);  // 0x006BB3E0
-	void PickRandomSafeRacingLineForDriveMode(unsigned int, unsigned int, SlSimdMath::SlVector4*, unsigned int);  // 0x006BB860
-	void SetDefaultGameCamera(float);  // 0x006BB8C0
+	void CalculateTeleportParameters(TriggerPhantomInstanceNode* entry, SeInstanceTransformNode* exit, SlSimdMath::SlVector4& position,
+		SlSimdMath::SlVector4& forward, SlSimdMath::SlVector4& up);  // 0x006BA900
+	int FindRandomStartLocationNearNoRacers(SlSimdMath::SlMatrix4& start);  // 0x006BB160
+	void PickRandomSafeRacingLineForDriveMode(eDriveMode driveMode, unsigned int force, unsigned int strict, SlSimdMath::SlVector4* near,
+		unsigned int acceptDisabled, unsigned int localOnly);  // 0x006BB3E0
+	void PickRandomSafeRacingLineForDriveMode(unsigned int a, unsigned int b, SlSimdMath::SlVector4* position, unsigned int c);  // 0x006BB860
+	void SetDefaultGameCamera(float blendTime);  // 0x006BB8C0
 	int GetIsChargingDrift() const;  // 0x006BB940
 	void Audio_TriggerAudienceChant();  // 0x006BBA00
-	void HandleInputFlightStick(float, float);  // 0x006BBA60
-	void OnNetMessage_Respot(NetMessage_RespotRacer*);  // 0x006BBC50
-	void UpdateAirborneStatus(float);  // 0x006BC1A0
+	void HandleInputFlightStick(float roll, float pitch);  // 0x006BBA60
+	void OnNetMessage_Respot(NetMessage_RespotRacer* message);  // 0x006BBC50
+	void UpdateAirborneStatus(float dt);  // 0x006BC1A0
 	SePtr<SeInstanceNode> GetNode() const;  // 0x006BC2E0
 	void UpdateCarSetup();  // 0x006BC650
-	void AddToWorld(SeInstanceNode*);  // 0x006BCB10
-	void SetAlphaMul(float);  // 0x006BCC70
-	int OnTestInsideTransformTrigger(TriggerPhantomInstanceNode*, unsigned int);  // 0x006BCDF0
-	void PlayAudioFromTrigger(unsigned int, SePtr<SeNodeBase>*, unsigned int*);  // 0x006BD130
-	void HandleRespotEvent(int, unsigned int, unsigned int);  // 0x006BD220
-	void CheckIfOnDisabledRacingLine(unsigned int);  // 0x006BD550
-	void InitialiseRacerServices(bool);  // 0x006BD6A0
-	void UpdateRacerServices(float);  // 0x006BDDA0
+	void AddToWorld(SeInstanceNode* world);  // 0x006BCB10
+	void SetAlphaMul(float alpha);  // 0x006BCC70
+	int OnTestInsideTransformTrigger(TriggerPhantomInstanceNode* gate, unsigned int eventIndex);  // 0x006BCDF0
+	void PlayAudioFromTrigger(unsigned int event, SePtr<SeNodeBase>* node, unsigned int* played);  // 0x006BD130
+	void HandleRespotEvent(int reason, unsigned int kind, unsigned int extra);  // 0x006BD220
+	void CheckIfOnDisabledRacingLine(unsigned int force);  // 0x006BD550
+	void InitialiseRacerServices(bool replay);  // 0x006BD6A0
+	void UpdateRacerServices(float dt);  // 0x006BDDA0
 	void UpdateVehicleSetups();  // 0x006BE190
 	ControlScheme* GetControlScheme() const;  // 0x006BE970
 	void UpdatePlaneCrosshair(float);  // 0x006BEA00
-	void UpdateMotionSteering(float);  // 0x006BEE20
-	Racer(CarCreation&, unsigned int, RacerInfo*);  // 0x006BEFB0
-	void OnUpdateNodeTransform(float);  // 0x006BFA40
-	void Update(float);  // 0x006BFC30
-	void SetDriveMode(eDriveMode);  // 0x006C1DB0
-	void OnPostIntegrate(float);  // 0x006C1E80
+	void UpdateMotionSteering(float dt);  // 0x006BEE20
+	Racer(CarCreation& creation, unsigned int index, RacerInfo* info);  // 0x006BEFB0
+	void OnUpdateNodeTransform(float dt);  // 0x006BFA40
+	void Update(float dt);  // 0x006BFC30
+	void SetDriveMode(eDriveMode mode);  // 0x006C1DB0
+	void OnPostIntegrate(float deltaTime);  // 0x006C1E80
 
 	int m_unknown14; // +0x14
 	unsigned int m_replayGhost : 1; // +0x18  Guessed: the name.
@@ -537,7 +543,7 @@ class SeGraphNode;
 class RacerHelpers
 {
 public:
-	static void REC_DisableOnWindows(const SePtr<SeGraphNode>&, const Racer*, unsigned int);  // 0x006B8E90
+	static void REC_DisableOnWindows(const SePtr<SeGraphNode>& node, const Racer* racer, unsigned int invert);  // 0x006B8E90
 };
 
 class SlAeroplane;

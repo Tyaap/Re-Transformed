@@ -87,7 +87,8 @@ void SlCollisionRayBase::RayTestAllPairs(unsigned int collisionType)
 
 // The ray-cast triangle: the ray taken into the shape's local space (or the object's, for a shape
 // that is not given; or left alone without an object)
-void SlRayCastTriangle::SetupForProcess(SlCollisionObject* object, const SlCollShape* shape, const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction, unsigned int doubleSided, unsigned short sapHandle, SlRayCastTriangleListener* listener, unsigned int collisionMask)
+void SlRayCastTriangle::SetupForProcess(SlCollisionObject* object, const SlCollShape* shape, const SlSimdMath::SlVector4& start,
+	const SlSimdMath::SlVector4& direction, unsigned int doubleSided, unsigned short sapHandle, SlRayCastTriangleListener* listener, unsigned int collisionMask)
 {
 	using namespace SlSimdMath;
 	m_pObject = object;
@@ -117,7 +118,8 @@ void SlRayCastTriangle::SetupForProcess(SlCollisionObject* object, const SlCollS
 
 // the ray (origin, direction) against the triangle (v0 and the edges e1 = v1 - v0, e2 = v2 - v0): the
 // fraction along the ray comes back when it crosses the triangle within the segment
-int SlRayCastTriangle_SegmentTriangleIntersection(float& fraction, const SlSimdMath::SlVector4& origin, const SlSimdMath::SlVector4& edge1, const SlSimdMath::SlVector4& vertex0, const SlSimdMath::SlVector4& edge2, const SlSimdMath::SlVector4& direction)
+int SlRayCastTriangle_SegmentTriangleIntersection(float& fraction, const SlSimdMath::SlVector4& origin, const SlSimdMath::SlVector4& edge1,
+	const SlSimdMath::SlVector4& vertex0, const SlSimdMath::SlVector4& edge2, const SlSimdMath::SlVector4& direction)
 {
 	typedef SlSimdMath::SlVec V;
 	const V zero = _mm_set_ss(0.0f);

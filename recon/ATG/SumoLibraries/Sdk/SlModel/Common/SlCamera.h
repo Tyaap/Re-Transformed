@@ -10,9 +10,9 @@ namespace SlSimdMath { class SlVector4; }
 class SlCamera : public SlResourceHeader
 {
 public:
-	static void BuildProjectionMatrix(SlSimdMath::SlMatrix4&, float, float, float, float, int, int);  // 0x00425E10
+	static void BuildProjectionMatrix(SlSimdMath::SlMatrix4& out, float fovY, float aspect, float nearPlane, float farPlane, int type, int handedness);  // 0x00425E10
 	static SlResPtr<SlCamera> Create();  // 0x0055AC50 inline (SlModel/Common/SlCamera.inl)
-	void Set(SlRenderContext&);  // 0x00425F40
+	void Set(SlRenderContext& context);  // 0x00425F40
 	void CalcAABB();  // 0x00425FA0
 	SlCamera();  // 0x005592F0
 	float GetFovY() const;  // 0x00638A50

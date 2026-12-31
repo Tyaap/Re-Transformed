@@ -16,6 +16,7 @@
 #include "SlTiltSensorClasses.h"
 #include "SlTiltSensor_Platform.h"
 #include "SlInputDevices.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 
 struct IPortableDeviceValues;
 struct ISensor;

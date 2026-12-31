@@ -33,9 +33,9 @@ namespace
 	const unsigned int kContactAlignment = 16;
 	const unsigned int kInitialCapacity = 8;
 
-	const float kNoneChosen = 3.4028235e+37f;
+	const float kNoneChosen = SL_F32_MAX;
 
-	const float kOpen = 3.4028235e+37f;
+	const float kOpen = SL_F32_MAX;
 
 	const unsigned int kColour_Away = 0xC8C8C8C8;
 	const unsigned int kColour_NotChosen = 0x64C8C8C8;
@@ -139,7 +139,8 @@ void RacerCollisionResponseSlideWall::Update(float dt)
 // degrees of the best so far competes on its depth weighted by how close the angles are. Touching a wall restarts the hold
 // time and, coming from none, the wall timer. Contacts on both sides of the vehicle (or above and below it) make a corner; a
 // contact behind the chosen wall's plane sets the behind flag.
-void RacerCollisionResponseSlideWall::ChooseBest(const RacerCollisionResponseSlideWall::Input& input, RacerCollisionResponseSlideWall::Output& output, const RacerParamsCollision::WallParams&)
+void RacerCollisionResponseSlideWall::ChooseBest(const RacerCollisionResponseSlideWall::Input& input, RacerCollisionResponseSlideWall::Output& output,
+	const RacerParamsCollision::WallParams&)
 {
 	using namespace SlSimdMath;
 	float bestDepth = 0.0f;
@@ -778,7 +779,8 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 	}
 }
 
-void RacerCollisionResponseSlideWall::PostSolve(const RacerCollisionResponseSlideWall::Input* input, RacerCollisionResponseSlideWall::Output* output, const RacerParamsCollision::WallParams* params,
+void RacerCollisionResponseSlideWall::PostSolve(const RacerCollisionResponseSlideWall::Input* input, RacerCollisionResponseSlideWall::Output* output,
+	const RacerParamsCollision::WallParams* params,
 	const SlBodyTimeStep& step)
 {
 	using namespace SlSimdMath;

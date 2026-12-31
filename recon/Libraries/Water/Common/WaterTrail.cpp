@@ -41,6 +41,7 @@
 #include <malloc.h>
 #include <math.h>
 #include <new>
+#include "SlMaths/Common/SlMathsConstants.h"
 
 void WaterTrail_Free(WaterTrailSegment* segment);  // 0x004625E0
 WaterTrailSegment* WaterTrail_Get(Water13Simulation* simulation); // 0x004625B0
@@ -199,16 +200,16 @@ WaterTrail::~WaterTrail()
 
 WaterTrailSegment::WaterTrailSegment()
 {
-	m_boundsMin = SlSimdMath::SlVec(10000000.0f, 10000000.0f, 10000000.0f, 10000000.0f);
-	m_boundsMax = SlSimdMath::SlVec(-10000000.0f, -10000000.0f, -10000000.0f, -10000000.0f);
+	m_boundsMin = SlSimdMath::SlVec(SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX, SL_F32_AABB_MAX);
+	m_boundsMax = SlSimdMath::SlVec(-SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX, -SL_F32_AABB_MAX);
 	Reset(0);
 }
 
 // the segment emptied and laid on a simulation
 void WaterTrailSegment::Reset(const Water13Simulation* simulation)
 {
-	SlSimdMath::SlVec::Splat(10000000.0f).Store(m_boundsMin);
-	SlSimdMath::SlVec::Splat(-10000000.0f).Store(m_boundsMax);
+	SlSimdMath::SlVec::Splat(SL_F32_AABB_MAX).Store(m_boundsMin);
+	SlSimdMath::SlVec::Splat(-SL_F32_AABB_MAX).Store(m_boundsMax);
 	m_job.m_count = 0;
 	m_pSimulation = simulation;
 	m_pNext = 0;
@@ -520,7 +521,8 @@ void WaterTrail::OnUpdate(void*)
 }
 
 // a segment's ribbon written out: indices for its quads, then a vertex for each point
-void WaterTrailSegment_BuildMesh(WaterTrailVertex* vertices, WaterTrailSegment* segment, unsigned int* vertexCursor, unsigned int* baseVertex, unsigned int* indexCursor, unsigned short* indices)
+void WaterTrailSegment_BuildMesh(WaterTrailVertex* vertices, WaterTrailSegment* segment, unsigned int* vertexCursor, unsigned int* baseVertex,
+	unsigned int* indexCursor, unsigned short* indices)
 {
 	using namespace SlSimdMath;
 	if (indices == 0 || vertices == 0)
@@ -679,9 +681,9 @@ void WaterTrail_BuildMesh(WaterTrail* trail, unsigned int* vertexCursor, unsigne
 	{
 		return;
 	}
-	__m128 low = _mm_set_ss(10000000.0f);
+	__m128 low = _mm_set_ss(SL_F32_AABB_MAX);
 	low = _mm_shuffle_ps(low, low, 0);
-	__m128 high = _mm_set_ss(-10000000.0f);
+	__m128 high = _mm_set_ss(-SL_F32_AABB_MAX);
 	high = _mm_shuffle_ps(high, high, 0);
 	unsigned int baseVertex = 0;
 	// Not from the original game: uncapped, the newest cross-section (laid at each tick that emits while the boat

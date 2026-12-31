@@ -2,6 +2,8 @@
 // The resource files' format (.cpu.spc, and the materials built into the executable): what SlResourceDatabase_RegisterData reads.
 #include <stddef.h>
 
+struct SlResourceHeader;
+
 // one pointer in a chunk's data: in the low two bits how it is fixed up (0 an offset into the
 // data, or with a type set into the second buffer; 1 cleared; 2 a resource's name hash; 3 the
 // same, and a further offset into the resource), the type above the next two
@@ -36,6 +38,18 @@ struct SlResourceChunk
 	unsigned int m_secondSize; // +0x14
 	unsigned int m_unknown18; // +0x18
 	unsigned int m_isResource; // +0x1C its data starts with a resource header
-	unsigned int m_data[1]; // +0x20 (a relocations chunk: the count, then the entries)
+	union
+	{
+		char m_data[1]; // +0x20
+		unsigned int m_nameHash; // +0x20 a resource's, the first field of its header
+		struct
+		{
+			unsigned int m_relocationCount; // +0x20
+			SlResourceReloc m_relocations[1]; // +0x24
+		};
+	};
+
+	SlResourceChunk* Next() { return reinterpret_cast<SlResourceChunk*>(reinterpret_cast<char*>(this) + m_size); }
+	SlResourceHeader* GetResource() { return reinterpret_cast<SlResourceHeader*>(m_data); }
 };
-static_assert(sizeof(SlResourceChunk) == 0x24 && offsetof(SlResourceChunk, m_data) == 0x20, "resource file chunk");
+static_assert(offsetof(SlResourceChunk, m_data) == 0x20 && offsetof(SlResourceChunk, m_relocations) == 0x24, "resource file chunk");
