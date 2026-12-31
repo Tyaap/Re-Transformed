@@ -1143,9 +1143,9 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
     nearer the light: the shadow on the lower left lane there was missing in the distance and grew in. It now starts at
     the top of the track's casters (`SlScenePSSMTask::m_reach`), the biases kept the same in world units. No measurable cost.
 - `reflections` (`SART_REFLECTIONS`, `WaterReflections.cpp`): the water is drawn again over itself, and a ray
-  reflected by its ripples is followed over the screen (24 steps, then 5 halvings). Where it finds nothing the original's
+  reflected by its ripples is followed over the screen (32 steps, then 5 halvings). Where it finds nothing the original's
   cube map stays. The ripples are read 3 mip levels smoother than the water's, or fast water turns the picture to specks,
-  and a ray that ends well behind an edge shows nothing. What is found is kept soft, to suit the painted look of the
+  and a ray that only went behind an edge goes on past it (ended there, it left holes in plants, piers and ships). What is found is kept soft, to suit the painted look of the
   original's water: 12 points along the ray averaged, the colours a little greyer, at most 0.4 of the water's
   colour, fading with the ray's length over the screen. The `seawatersimple` water has no reflections.
 - The final picture is dithered by less than one step of its 8 bits, and the bloom's textures have 16 bits a colour

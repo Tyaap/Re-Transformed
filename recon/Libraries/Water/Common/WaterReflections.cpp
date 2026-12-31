@@ -25,9 +25,9 @@ namespace
 
 	// The ripples as the water shaders work them out (two of them from a flow map), then the search over the screen: steps
 	// that grow, between which a ray has to pass from in front of what is there to behind it, but not far behind (it would
-	// have gone past the back of something near), then five halvings between the last two. A ray that went behind
-	// the edge of something ends there, still well behind it, and shows nothing. (No break: the compiler makes it
-	// break_ne -c.w, -c.w here, which never does.)
+	// have gone past the back of something near), then five halvings between the last two. A ray that only went behind
+	// the edge of something is still well behind it there, and the search goes on past it: ended there, it left holes in
+	// the reflections of plants, piers and ships. (No break: the compiler makes it break_ne -c.w, -c.w here, which never does.)
 	// What it found is shown soft, as the painted look of the game's water has it, not as a mirror: twelve points along the
 	// way to it (and a little to each side) averaged, without those far nearer or further than it, its colours and brightness
 	// held back, never more than 0.4 of the water's colour, and fading out with the length of the way over the screen.
@@ -101,7 +101,7 @@ namespace
 		"{\n"
 		"	return depths.y / (tex2Dlod(depth, float4(uv, 0, 0)).r - depths.x);\n"
 		"}\n"
-		"#define STEPS 24\n"
+		"#define STEPS 32\n"
 		"float4 main(In i) : COLOR\n"
 		"{\n"
 		"	float3 local = Ripple(i);\n"
@@ -132,7 +132,8 @@ namespace
 		"	float before = 0;\n"
 		"	float beforeDepth = from.z;\n"
 		"	float found = 0;\n"
-		"	float stride = 0;\n"
+		"	float hit = 0;\n"
+		"	float close = 0;\n"
 		"	[loop] for (int n = 1; n <= STEPS; ++n)\n"
 		"	{\n"
 		"		[branch] if (found == 0)\n"
@@ -141,33 +142,31 @@ namespace
 		"			t *= 0.3 + 0.7 * t;\n"
 		"			float3 at = start + travel * t;\n"
 		"			float rayDepth = 1 / at.z;\n"
+		"			float stride = abs(rayDepth - beforeDepth);\n"
 		"			float behind = rayDepth - SceneDepth(at.xy + texel.xy);\n"
-		"			if (behind > 0 && behind < 1 + 1.5 * abs(rayDepth - beforeDepth))\n"
+		"			[branch] if (behind > 0 && behind < 1 + 1.5 * stride)\n"
 		"			{\n"
-		"				found = t;\n"
-		"				stride = abs(rayDepth - beforeDepth);\n"
+		"				float last = t;\n"
+		"				[unroll] for (int r = 0; r < 5; ++r)\n"
+		"				{\n"
+		"					float middle = (before + last) * 0.5;\n"
+		"					float3 there = start + travel * middle;\n"
+		"					if (1 / there.z > SceneDepth(there.xy + texel.xy)) last = middle; else before = middle;\n"
+		"				}\n"
+		"				float3 end = start + travel * last;\n"
+		"				hit = 1 / end.z;\n"
+		"				close = saturate(2 - (hit - SceneDepth(end.xy + texel.xy)) / (0.25 + stride * 0.0625 + hit * 0.01));\n"
+		"				found = close > 0 ? last : 0;\n"
 		"			}\n"
-		"			else\n"
-		"			{\n"
-		"				before = t;\n"
-		"				beforeDepth = rayDepth;\n"
-		"			}\n"
+		"			before = t;\n"
+		"			beforeDepth = rayDepth;\n"
 		"		}\n"
 		"	}\n"
-		"	float last = found;\n"
-		"	[unroll] for (int r = 0; r < 5; ++r)\n"
-		"	{\n"
-		"		float middle = (before + last) * 0.5;\n"
-		"		float3 at = start + travel * middle;\n"
-		"		if (1 / at.z > SceneDepth(at.xy + texel.xy)) last = middle; else before = middle;\n"
-		"	}\n"
-		"	float2 uv = start.xy + travel.xy * last;\n"
-		"	float hit = 1 / (start.z + travel.z * last);\n"
-		"	float past = hit - SceneDepth(uv + texel.xy);\n"
+		"	float2 uv = start.xy + travel.xy * found;\n"
 		"	float2 across = uv - start.xy;\n"
 		"	float run = length(across);\n"
 		"	float2 edge = saturate((1 - abs(uv * 2 - 1)) * float2(4, 3));\n"
-		"	float strength = found > 0 ? min(share, 0.4) * saturate(1 - run) * edge.x * edge.y * saturate(2 - past / (0.25 + stride * 0.0625)) : 0;\n"
+		"	float strength = found > 0 ? min(share, 0.4) * saturate(1 - run) * edge.x * edge.y * close : 0;\n"
 		"	float4 sum = 0;\n"
 		"	[branch] if (strength > 0.002)\n"
 		"	{\n"
