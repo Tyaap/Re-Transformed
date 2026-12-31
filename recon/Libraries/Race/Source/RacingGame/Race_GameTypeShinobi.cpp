@@ -120,7 +120,7 @@ namespace
 
 	// The final positions are sorted by score, highest first. The comparator takes two
 	// finishers (8 bytes, the racer index first).
-	int __cdecl CompareFinisherScores(const void* a, const void* b)
+	int __cdecl ShinobiSortFunc(const void* a, const void* b)
 	{
 		const Racer* const first = RaceHandler::GetCar(*static_cast<const int*>(a));
 		const Racer* const second = RaceHandler::GetCar(*static_cast<const int*>(b));
@@ -156,18 +156,18 @@ namespace
 	}
 }
 
-ShinobiEventRow g_Shinobi_EventTable[4];  // 0x00C4B1B8 (the scores at +0x10: 0x00C4B1C8)
+ShinobiEventRow m_ShinobiTuningInfo[4];  // 0x00C4B1B8 (the scores at +0x10: 0x00C4B1C8)
 
 static const char* SetupSpreadsheet = "GameData\\Shinobi_Tuning.dat";  // 0x00B8A214  "GameData\\Shinobi_Tuning.dat"
-extern const char* g_Shinobi_SoundBank = "Shinobi.bnk";  // 0x00B8A218  "Shinobi.bnk"
-unsigned int g_ShinobiUI_Objects[12] = {
+const char* ShinobiSounds = "Shinobi.bnk";  // 0x00B8A218  "Shinobi.bnk"
+unsigned int head_icons[12] = {
 	HASH_JUMBOMAP_PLAYER_HEAD_0, HASH_JUMBOMAP_PLAYER_HEAD_1, HASH_JUMBOMAP_PLAYER_HEAD_2, HASH_JUMBOMAP_PLAYER_HEAD_3,
 		HASH_JUMBOMAP_PLAYER_HEAD_4, HASH_JUMBOMAP_PLAYER_HEAD_5, HASH_JUMBOMAP_PLAYER_HEAD_6, HASH_JUMBOMAP_PLAYER_HEAD_7,
 	HASH_JUMBOMAP_PLAYER_HEAD_8, HASH_JUMBOMAP_PLAYER_HEAD_9, HASH_JUMBOMAP_PLAYER_HEAD_10, HASH_JUMBOMAP_PLAYER_HEAD_11
 };  // 0x00B8A21C
-unsigned int g_ShinobiUI_CaughtIcon = DESC_Icon_Shinobi_Caught;  // 0x00B8A24C
-unsigned int g_ShinobiUI_TargetIcon = DESC_Red_Disc;  // 0x00B8A250
-unsigned int g_ShinobiUI_PlayerObjects[22] = {
+unsigned int shinobi_texture = DESC_Icon_Shinobi_Caught;  // 0x00B8A24C
+unsigned int targeted_texture = DESC_Red_Disc;  // 0x00B8A250
+unsigned int weapon_icons[22] = {
 	HASH_JUMBOMAP_WEAPON_ICON_0, HASH_JUMBOMAP_WEAPON_ICON_1, HASH_JUMBOMAP_WEAPON_ICON_2, HASH_JUMBOMAP_WEAPON_ICON_3,
 	HASH_JUMBOMAP_WEAPON_ICON_4, HASH_JUMBOMAP_WEAPON_ICON_5, HASH_JUMBOMAP_WEAPON_ICON_6, HASH_JUMBOMAP_WEAPON_ICON_7,
 	HASH_JUMBOMAP_WEAPON_ICON_8, HASH_JUMBOMAP_WEAPON_ICON_9, HASH_JUMBOMAP_WEAPON_ICON_10,
@@ -179,7 +179,7 @@ unsigned int g_ShinobiUI_PlayerObjects[22] = {
 
 static int oponentId = -1;  // 0x00B8A210
 
-unsigned int g_ShinobiUI_Icons[5] =
+unsigned int uMapRacerHashes[5] =
 {
 	Hash("JUMBOMAP\\PLAYER_HEAD_0"),
 	Hash("JUMBOMAP\\PLAYER_HEAD_1"),
@@ -188,7 +188,7 @@ unsigned int g_ShinobiUI_Icons[5] =
 	Hash("JUMBOMAP\\PLAYER_HEAD_4")
 };  // 0x00C4B324
 
-unsigned int g_ShinobiUI_Background = Hash("JUMBOMAP\\PLAYER_HEAD_5");  // 0x00C4B2BC
+unsigned int targeted_object = Hash("JUMBOMAP\\PLAYER_HEAD_5");  // 0x00C4B2BC
 
 void Race_GameTypeShinobi::UpdateCurrentPositions(RacePosition* positions)
 {
@@ -226,19 +226,19 @@ void Race_GameTypeShinobi::AddCapturePoints(unsigned int racerIndex)
 	int points = 0;
 	if (freeRacers == 1)
 	{
-		points = g_Shinobi_EventTable[g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty].m_scores.m_capture[3];
+		points = m_ShinobiTuningInfo[GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty].m_scores.m_capture[3];
 	}
 	else if (freeRacers == 2)
 	{
-		points = g_Shinobi_EventTable[g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty].m_scores.m_capture[2];
+		points = m_ShinobiTuningInfo[GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty].m_scores.m_capture[2];
 	}
 	else if (freeRacers == 3)
 	{
-		points = g_Shinobi_EventTable[g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty].m_scores.m_capture[1];
+		points = m_ShinobiTuningInfo[GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty].m_scores.m_capture[1];
 	}
 	else if (freeRacers == 4)
 	{
-		points = g_Shinobi_EventTable[g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty].m_scores.m_capture[0];
+		points = m_ShinobiTuningInfo[GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty].m_scores.m_capture[0];
 	}
 	RaceHandler::GetCar(static_cast<int>(racerIndex))->m_pRacerStats->m_score += points;
 }
@@ -259,19 +259,19 @@ void Race_GameTypeShinobi::AddSurvivePoints()
 	int points = 0;
 	if (capturedRacers == 1)
 	{
-		points = g_Shinobi_EventTable[g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty].m_scores.m_survive[0];
+		points = m_ShinobiTuningInfo[GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty].m_scores.m_survive[0];
 	}
 	else if (capturedRacers == 2)
 	{
-		points = g_Shinobi_EventTable[g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty].m_scores.m_survive[1];
+		points = m_ShinobiTuningInfo[GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty].m_scores.m_survive[1];
 	}
 	else if (capturedRacers == 3)
 	{
-		points = g_Shinobi_EventTable[g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty].m_scores.m_survive[2];
+		points = m_ShinobiTuningInfo[GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty].m_scores.m_survive[2];
 	}
 	else if (capturedRacers == 4)
 	{
-		points = g_Shinobi_EventTable[g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty].m_scores.m_survive[3];
+		points = m_ShinobiTuningInfo[GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty].m_scores.m_survive[3];
 	}
 
 	for (int i = 0; i < numRacers; ++i)
@@ -358,7 +358,7 @@ void Race_GameTypeShinobi::UpdateGameOverCheck()
 
 void Race_GameTypeShinobi::SortFinalPositions(Finisher* finishers, int count)
 {
-	qsort(finishers, count, 8, CompareFinisherScores);
+	qsort(finishers, count, 8, ShinobiSortFunc);
 }
 
 unsigned int Race_GameTypeShinobi::UpdateMiniMapIcons(HUD::Minimap_Item* items, unsigned int maxItems, unsigned int view)
@@ -409,9 +409,9 @@ void Race_GameTypeShinobi::HUDUpdate(float dt)
 		}
 		if (m_clockOn != 0)
 		{
-			const int level = g_GameConfig.m_aiDifficulty & ((g_GameConfig.m_aiDifficulty >= 3) - 1);
+			const int level = GameManager::m_GameConfig.m_aiDifficulty & ((GameManager::m_GameConfig.m_aiDifficulty >= 3) - 1);
 			const HUD::MsgParam clock[4] = { HUD::MsgParam(m_time),
-				HUD::MsgParam(static_cast<float>(g_Shinobi_EventTable[level].m_timeLimit)), HUD::MsgParam(0),
+				HUD::MsgParam(static_cast<float>(m_ShinobiTuningInfo[level].m_timeLimit)), HUD::MsgParam(0),
 				HUD::MsgParam(HUD::TimerFormat_Floor | HUD::TimerFormat_HideOver30) };
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SET_SIZE, racer->m_view, clock, 4);
 		}
@@ -675,7 +675,7 @@ void ShinobiUI::Reset()
 	}
 	for (int i = 0; i < 12; ++i)
 	{
-		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_Objects[i]);
+		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(head_icons[i]);
 		if (object != 0)
 		{
 			object->HideObject();
@@ -683,7 +683,7 @@ void ShinobiUI::Reset()
 	}
 	for (int i = 0; i < 22; ++i)
 	{
-		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_PlayerObjects[i]);
+		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(weapon_icons[i]);
 		if (object != 0)
 		{
 			object->HideObject();
@@ -700,7 +700,7 @@ void ShinobiUI::InitDRC()
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowScene(HASH_JUMBOMAP);
 	for (unsigned int i = 0; i < 5; ++i)
 	{
-		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddTouchObject(g_ShinobiUI_Icons[i], this);
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RegisterTouchObject(uMapRacerHashes[i], this);
 	}
 	CObjectEntry* const object =
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(HASH_JUMBOMAP_PLACINGS);
@@ -710,7 +710,7 @@ void ShinobiUI::InitDRC()
 	}
 	for (int i = 0; i < 12; ++i)
 	{
-		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_Objects[i]);
+		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(head_icons[i]);
 		if (object != 0)
 		{
 			object->HideObject();
@@ -718,7 +718,7 @@ void ShinobiUI::InitDRC()
 	}
 	for (int i = 0; i < 22; ++i)
 	{
-		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_PlayerObjects[i]);
+		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(weapon_icons[i]);
 		if (object != 0)
 		{
 			object->HideObject();
@@ -731,7 +731,7 @@ ShinobiUI::~ShinobiUI()
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->StopSumoToolScene(HASH_JUMBOMAP);
 	for (unsigned int i = 0; i < 5; ++i)
 	{
-		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->RemoveTouchObjects(g_ShinobiUI_Icons[i]);
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->UnRegisterTouchObject(uMapRacerHashes[i]);
 	}
 }
 
@@ -748,7 +748,7 @@ void ShinobiUI::UpdateDRC()
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash("HUD_4PLAYER_P3\\MINI_MAP_GROUP"), true);
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash("HUD_4PLAYER_P3\\MINI_MAP_GROUP"), true);
 	float y = 140.0f;
-	CObjectEntry* background = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_Background);
+	CObjectEntry* background = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(targeted_object);
 	if (background != 0)
 	{
 		background->HideObject();
@@ -756,7 +756,7 @@ void ShinobiUI::UpdateDRC()
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		Racer* const racer = RaceHandler::GetCar(i);
-		CObjectEntry* const icon = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_Icons[i]);
+		CObjectEntry* const icon = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(uMapRacerHashes[i]);
 		if (i == 0 || icon == 0)
 		{
 			continue;
@@ -773,12 +773,12 @@ void ShinobiUI::UpdateDRC()
 			state->m_scaleX = 1.0f;
 			state->m_scaleY = 1.0f;
 			state->m_z = 0.1f;
-			static_cast<CTextureObject*>(icon)->SetNewTexture((m_pMode->m_capturedMask & (1u << i)) != 0 ? g_ShinobiUI_CaughtIcon
+			static_cast<CTextureObject*>(icon)->SetNewTexture((m_pMode->m_capturedMask & (1u << i)) != 0 ? shinobi_texture
 				: static_cast<unsigned int>(racer->GetBigIconHash()));
 		}
 		if (m_pMode->m_targetRacer == i)
 		{
-			CObjectEntry* const target = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_Background);
+			CObjectEntry* const target = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(targeted_object);
 			target->SetOverrideType(OverrideType_Position);
 			target->SetOverrideType(OverrideType_Scale);
 			target->SetOverrideType(OverrideType_Depth);
@@ -791,7 +791,7 @@ void ShinobiUI::UpdateDRC()
 				targetState->m_scaleX = 1.1f;
 				targetState->m_scaleY = 1.1f;
 				targetState->m_z = 0.2f;
-				static_cast<CTextureObject*>(target)->SetNewTexture(g_ShinobiUI_TargetIcon);
+				static_cast<CTextureObject*>(target)->SetNewTexture(targeted_texture);
 			}
 		}
 		y += 65.0f;
@@ -807,7 +807,7 @@ void ShinobiUI::OnTouch(unsigned int id, float, float, int event)
 	}
 	for (unsigned int i = 0; i < 5; ++i)
 	{
-		if (g_ShinobiUI_Icons[i] == id)
+		if (uMapRacerHashes[i] == id)
 		{
 			oponentId = i;
 			return;
@@ -870,9 +870,9 @@ void Race_GameTypeShinobi::StartSetupLoad()
 	}
 	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>("ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"),
 		eResourceType_SumoTool, false);
-	if (ResourceManager::FileExists(SlStringT<char>(g_Shinobi_SoundBank)))
+	if (ResourceManager::FileExists(SlStringT<char>(ShinobiSounds)))
 	{
-		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_Shinobi_SoundBank),
+		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(ShinobiSounds),
 			eResourceType_SoundBank, false);
 	}
 }
@@ -898,7 +898,7 @@ void Race_GameTypeShinobi::SetupLoadInit()
 		{
 			continue;
 		}
-		ShinobiEventRow& row = g_Shinobi_EventTable[event];
+		ShinobiEventRow& row = m_ShinobiTuningInfo[event];
 		row.m_lastManTimer = column->GetInt("Last_man_timer", 0);
 		row.m_shinobiSpeed = column->GetInt("Shinobi_speed", 0);
 		row.m_timeLimit = column->GetInt("Time_limit", 0);
@@ -973,7 +973,7 @@ void Race_GameTypeShinobi::StartGame()
 	m_roundTimer = 0.0f;
 	m_capturedMask = 1;
 	m_started = 1;
-	const float time = static_cast<float>(g_Shinobi_EventTable[g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty].m_timeLimit);
+	const float time = static_cast<float>(m_ShinobiTuningInfo[GameManager::m_GameConfig.m_aiDifficulty >= 3 ? 0 : GameManager::m_GameConfig.m_aiDifficulty].m_timeLimit);
 	m_lastCaptor = -1;
 	InitialiseTimer(time, 0.0f, 1, 1, 10.0f);
 	m_startTime = time;
@@ -1252,7 +1252,7 @@ void Race_GameTypeShinobi::ModeUpdate(float dt)
 		oponentId = -1;
 	}
 	const float elapsed = m_startTime - m_time;
-	if (static_cast<float>(g_Shinobi_EventTable[g_GameConfig.m_aiDifficulty > 2 ? 0 : g_GameConfig.m_aiDifficulty].m_scoreTimer) <= elapsed)
+	if (static_cast<float>(m_ShinobiTuningInfo[GameManager::m_GameConfig.m_aiDifficulty > 2 ? 0 : GameManager::m_GameConfig.m_aiDifficulty].m_scoreTimer) <= elapsed)
 	{
 		AddSurvivePoints();
 		m_startTime = m_time;

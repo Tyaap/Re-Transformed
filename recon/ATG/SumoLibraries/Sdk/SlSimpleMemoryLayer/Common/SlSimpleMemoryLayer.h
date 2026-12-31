@@ -19,7 +19,8 @@ public:
 	static SlMutex* ms_pMutex;  // 0x00BC6AD0
 	static SlInterlockedS32 ms_bCreated;  // 0x00BC6AD8
 	static void DoInitialise();
-	static void ResetAllocationCount();  // 0x0064ECD0
 	static void SetSlGlobalMalloc(SlGlobalMallocFn);  // 0x0064ECE0
 	static void SetSlGlobalFree(SlGlobalFreeFn);  // 0x0064ED50
 };
+
+void SlGlobalMallocStatTick();  // 0x0064ECD0

@@ -192,7 +192,7 @@ void CarPhysics::TriggerBarrelRoll(int type, float duration, float amount)
 	{
 		duration = m_pSetup->m_inAir.m_barrelRollTime;
 	}
-	m_barrelRoll.StartStunt(type, duration, amount, &m_trackUp, 0.0f);
+	m_barrelRoll.Trigger(type, duration, amount, &m_trackUp, 0.0f);
 }
 
 // the top speed: the gearbox's (its top gear's top rotations over its final ratio, effectively
@@ -421,7 +421,7 @@ void CarPhysics::SetDriveLineToMatchSpeed()
 	m_pDriveLine->LockSystemToWheels();
 }
 
-void CarPhysics_AddUserContactPoint(SlCollisionObject* object, SlCollisionPointContact* contact, SlCollisionResult* result, void* tag, unsigned int surface)
+void AddNewPoint(SlCollisionObject* object, SlCollisionPointContact* contact, SlCollisionResult* result, void* tag, unsigned int surface)
 {
 	SlCollisionPoint* const point = result->AddNewPoint(object, *contact);
 	if (point != 0)
@@ -1109,7 +1109,7 @@ void CarPhysics::ApplyAllExternalForces(const SlBodyTimeStep& step)
 		UpdateLowLOD();
 	}
 	PostApplyForces();
-	m_pArcadeDrift->PostCalcForces();
+	m_pArcadeDrift->RevertCOMTransformAdjust();
 	const unsigned int stuntJump = !(0.0f < m_pInAir->m_groundTimer) && 0.0f < m_pInAir->m_airTime;
 	m_barrelRoll.Update(step.m_timeStep, stuntJump);
 	const SlMatrix4* const local = &m_boxTransform;

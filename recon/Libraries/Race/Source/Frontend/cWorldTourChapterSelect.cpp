@@ -101,19 +101,19 @@ namespace
 	const char* gCameraEntityNode = 0;  // 0x00C55F18  (no writer found)
 }
 
-unsigned int g_cWorldTourChapterSelect_UnlockChapter;  // 0x00C55F20  the chapter PlayUnlockAnimations played
-bool g_cWorldTourChapterSelect_UnlockFlag;  // 0x00C55F24  PlayUnlockAnimations' second argument
-SlStringT<char> g_cWorldTourChapterSelect_GlassStates[6];  // 0x00C55F68  the trophy's idle animation
-c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyStreams[6]; // 0x00C56028
-c3dManager::ObjectAnimation g_cWorldTourChapterSelect_UpgradeAnimation; // 0x00C56040
-c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyToAnimation; // 0x00C56044
-c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyIdleAnimation; // 0x00C56048
+unsigned int cWorldTourChapterSelect::m_UnlockedChapter;  // 0x00C55F20  the chapter PlayUnlockAnimations played
+bool cWorldTourChapterSelect::m_bPlayGalaxyUnlockAnimation;  // 0x00C55F24  PlayUnlockAnimations' second argument
+SlStringT<char> cWorldTourChapterSelect::m_CoinIdleNames[6];  // 0x00C55F68  the trophy's idle animation
+c3dManager::ObjectAnimation cWorldTourChapterSelect::m_CoinIdles[6]; // 0x00C56028
+c3dManager::ObjectAnimation cWorldTourChapterSelect::m_UpgradeAnimation; // 0x00C56040
+c3dManager::ObjectAnimation cWorldTourChapterSelect::m_CoinAnimationFrom; // 0x00C56044
+c3dManager::ObjectAnimation cWorldTourChapterSelect::m_CoinAnimationTo; // 0x00C56048
 
-int g_TrophyCoinForcedTypes[6] = { -1, -1, -1, -1, -1, -1 };  // 0x00BB1528 (-1 until set)
+int cWorldTourChapterSelect::m_CachedCoins[6] = { -1, -1, -1, -1, -1, -1 };  // 0x00BB1528 (-1 until set)
 
 // The chapter trophy's upgrade, polled by the unlock pop-ups (cUnlockPopupHelper) until it says it has finished. It
 // follows PlayUnlockAnimations.
-c3dManager::ObjectAnimation g_cWorldTourChapterSelect_GalaxyAnimation; // 0x00C5604C
+c3dManager::ObjectAnimation cWorldTourChapterSelect::m_GalaxyUnlockAnimation; // 0x00C5604C
 
 unsigned int cWorldTourChapterSelect::m_uiSelectedChapter;  // 0x00C55F1C
 
@@ -201,7 +201,7 @@ void cWorldTourChapterSelect::Finish()
 	cWorldTourSelectEvent::m_bResetAssets = true;
 	for (int chapter = 0; chapter < static_cast<int>(kChapters); ++chapter)
 	{
-		g_TrophyCoinForcedTypes[chapter] = ::cProgressUnlockHelpers::GetTrophyCoinType(static_cast<unsigned int>(chapter));
+		m_CachedCoins[chapter] = ::cProgressUnlockHelpers::GetTrophyCoinType(static_cast<unsigned int>(chapter));
 	}
 }
 
@@ -288,7 +288,7 @@ void cWorldTourChapterSelect::SetupTrophyCoins(int first, int second, bool force
 	second = static_cast<int>(m_uiSelectedChapter) + second;
 	if (first >= 0 && first < static_cast<int>(GameDatabase::m_uNumWTChapters))
 	{
-		const int type = forced ? g_TrophyCoinForcedTypes[first] : ::cProgressUnlockHelpers::GetTrophyCoinType(static_cast<unsigned int>(first));
+		const int type = forced ? m_CachedCoins[first] : ::cProgressUnlockHelpers::GetTrophyCoinType(static_cast<unsigned int>(first));
 		const unsigned int slot = c3dManager::GetMaterialSlot(gTrophyCoinMaterials[first][0]);
 		if (type == 3 || type == 0)
 		{
@@ -548,21 +548,21 @@ void cWorldTourChapterSelect::MoveCamera(unsigned int, bool forward)
 }
 
 // the chapter trophy's idle for its coin, remembered as its glass state
-void cWorldTourChapterSelect_PlayTrophyIdle(unsigned int chapter)
+void cWorldTourChapterSelect_SetupTrophyIdle(unsigned int chapter)
 {
 	const char* const idle = gTrophyIdles[cWorldTourChapterSelect::GetCoin(chapter)];
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourChapterSelect_TrophyStreams[chapter], gTrophyLocators[chapter], idle, true, true);
-	g_cWorldTourChapterSelect_GlassStates[chapter] = idle;
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(cWorldTourChapterSelect::m_CoinIdles[chapter], gTrophyLocators[chapter], idle, true, true);
+	cWorldTourChapterSelect::m_CoinIdleNames[chapter] = idle;
 }
 
 // the chapter trophy's upgrade: the island's upgrade animation, the trophy's change from its
 // glass state (the matching "...to" animation, "glassto" without one) and the chapter camera
 void cWorldTourChapterSelect::PlayUnlockAnimations(unsigned int chapter, bool flag)
 {
-	const SlStringT<char>& state = g_cWorldTourChapterSelect_GlassStates[chapter];
-	g_cWorldTourChapterSelect_UpgradeAnimation.m_pStream = 0;
-	g_cWorldTourChapterSelect_TrophyToAnimation.m_pStream = 0;
-	g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream = 0;
+	const SlStringT<char>& state = m_CoinIdleNames[chapter];
+	m_UpgradeAnimation.m_pStream = 0;
+	m_CoinAnimationFrom.m_pStream = 0;
+	m_CoinAnimationTo.m_pStream = 0;
 	const char* glass = gTrophyIdles[0];
 	if (state.m_pData != 0 && state.m_pData[0] != 0)
 	{
@@ -577,8 +577,8 @@ void cWorldTourChapterSelect::PlayUnlockAnimations(unsigned int chapter, bool fl
 			break;
 		}
 	}
-	g_cWorldTourChapterSelect_UnlockFlag = flag;
-	SeInstanceAnimationStreamNode*& stream = g_cWorldTourChapterSelect_TrophyStreams[chapter].m_pStream;
+	m_bPlayGalaxyUnlockAnimation = flag;
+	SeInstanceAnimationStreamNode*& stream = m_CoinIdles[chapter].m_pStream;
 	if (stream != 0)
 	{
 		stream->Stop();
@@ -587,59 +587,59 @@ void cWorldTourChapterSelect::PlayUnlockAnimations(unsigned int chapter, bool fl
 	}
 	char animator[64];
 	sprintf_s(animator, sizeof(animator), "se_animator_island%02d", chapter + 1);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourChapterSelect_UpgradeAnimation, animator, gTrophyUpgrades[chapter], true, false);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourChapterSelect_TrophyToAnimation, gTrophyLocators[chapter], change, true, false);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(m_UpgradeAnimation, animator, gTrophyUpgrades[chapter], true, false);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(m_CoinAnimationFrom, gTrophyLocators[chapter], change, true, false);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayCameraAnimation("se_entity_camerachapter01", "se_animator_camerachapter01", "se_camera_maincamerachapter01",
 		gTrophyUpgrades[chapter], true);
-	g_cWorldTourChapterSelect_UnlockChapter = chapter;
+	m_UnlockedChapter = chapter;
 }
 
 // the trophy's change (from the coin's "to..." animation, none for "dummy") then its idle; with
 // the flag set (the last chapter) the galaxy island's unlock follows: its trophy shown, the
 // unlock and its camera, the sixth join opened, and the shot camera moves back to the chapter
-bool cWorldTourChapterSelect_UpdateTrophyUnlock()
+bool cWorldTourChapterSelect_UpdateUnlockAnimations()
 {
-	if ((g_cWorldTourChapterSelect_TrophyToAnimation.m_pStream != 0 &&
-		g_cWorldTourChapterSelect_TrophyToAnimation.m_pStream->m_playing == 0) &&
-		g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream == 0)
+	if ((cWorldTourChapterSelect::m_CoinAnimationFrom.m_pStream != 0 &&
+		cWorldTourChapterSelect::m_CoinAnimationFrom.m_pStream->m_playing == 0) &&
+		cWorldTourChapterSelect::m_CoinAnimationTo.m_pStream == 0)
 	{
-		const char* const change = gCoinTos[cWorldTourChapterSelect::GetCoin(g_cWorldTourChapterSelect_UnlockChapter)];
+		const char* const change = gCoinTos[cWorldTourChapterSelect::GetCoin(cWorldTourChapterSelect::m_UnlockedChapter)];
 		if (strcmp(change, gCoinTos[0]) == 0)
 		{
-			cWorldTourChapterSelect_PlayTrophyIdle(g_cWorldTourChapterSelect_UnlockChapter);
+			cWorldTourChapterSelect_SetupTrophyIdle(cWorldTourChapterSelect::m_UnlockedChapter);
 			return true;
 		}
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourChapterSelect_TrophyIdleAnimation,
-			gTrophyLocators[g_cWorldTourChapterSelect_UnlockChapter],
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(cWorldTourChapterSelect::m_CoinAnimationTo,
+			gTrophyLocators[cWorldTourChapterSelect::m_UnlockedChapter],
 			change, true, false);
 	}
-	if (!g_cWorldTourChapterSelect_UnlockFlag)
+	if (!cWorldTourChapterSelect::m_bPlayGalaxyUnlockAnimation)
 	{
-		if (g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream != 0 && g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream->m_playing == 0)
+		if (cWorldTourChapterSelect::m_CoinAnimationTo.m_pStream != 0 && cWorldTourChapterSelect::m_CoinAnimationTo.m_pStream->m_playing == 0)
 		{
-			cWorldTourChapterSelect_PlayTrophyIdle(g_cWorldTourChapterSelect_UnlockChapter);
+			cWorldTourChapterSelect_SetupTrophyIdle(cWorldTourChapterSelect::m_UnlockedChapter);
 			return true;
 		}
 		return false;
 	}
-	if ((g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream != 0 &&
-		g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream->m_playing == 0) &&
-		g_cWorldTourChapterSelect_GalaxyAnimation.m_pStream == 0)
+	if ((cWorldTourChapterSelect::m_CoinAnimationTo.m_pStream != 0 &&
+		cWorldTourChapterSelect::m_CoinAnimationTo.m_pStream->m_playing == 0) &&
+		cWorldTourChapterSelect::m_GalaxyUnlockAnimation.m_pStream == 0)
 	{
-		SeGraphNode* const trophy = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->FindSceneNode(gGalaxyTrophyModelNode);
+		SeGraphNode* const trophy = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->GetNode(gGalaxyTrophyModelNode);
 		if (trophy != 0)
 		{
 			trophy->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 		}
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourChapterSelect_GalaxyAnimation, gGalaxyUnlockNode,
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(cWorldTourChapterSelect::m_GalaxyUnlockAnimation, gGalaxyUnlockNode,
 			gGalaxyUnlockAnimation, true, false);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayCameraAnimation("se_entity_camerachapter01", "se_animator_camerachapter01", "se_camera_maincamerachapter01",
 			gGalaxyUnlockAnimation, true);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->UnlockJoin(5, true);
 	}
-	if (g_cWorldTourChapterSelect_GalaxyAnimation.m_pStream != 0 && g_cWorldTourChapterSelect_GalaxyAnimation.m_pStream->m_playing == 0)
+	if (cWorldTourChapterSelect::m_GalaxyUnlockAnimation.m_pStream != 0 && cWorldTourChapterSelect::m_GalaxyUnlockAnimation.m_pStream->m_playing == 0)
 	{
-		cWorldTourChapterSelect_PlayTrophyIdle(g_cWorldTourChapterSelect_UnlockChapter);
+		cWorldTourChapterSelect_SetupTrophyIdle(cWorldTourChapterSelect::m_UnlockedChapter);
 		char animation[16];
 		sprintf_s(animation, sizeof(animation), gCameraAnimation, cWorldTourChapterSelect::m_uiSelectedChapter);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayCameraAnimationLooped(gCameraEntityNode, gCameraAnimatorNode, gCameraNode,
@@ -722,9 +722,9 @@ void cWorldTourChapterSelect::PreUpdate()
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		for (int chapter = 0; chapter < static_cast<int>(kChapters); ++chapter)
 		{
-			if (g_TrophyCoinForcedTypes[chapter] == -1)
+			if (m_CachedCoins[chapter] == -1)
 			{
-				g_TrophyCoinForcedTypes[chapter] = ::cProgressUnlockHelpers::GetTrophyCoinType(static_cast<unsigned int>(chapter));
+				m_CachedCoins[chapter] = ::cProgressUnlockHelpers::GetTrophyCoinType(static_cast<unsigned int>(chapter));
 			}
 		}
 		m_preUpdateStep = kStep_Open;
@@ -843,7 +843,7 @@ void cWorldTourChapterSelect::PreUpdate()
 		SeGraphNode* const root = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->GetAssetRootNode(kCoinEffectAsset);
 		if (root != 0)
 		{
-			const SePtr<SeGraphNode > effect(root->FindNodeByName("Coin_switch_effect_PS").Get());
+			const SePtr<SeGraphNode > effect(root->FindFirstDecendantByPartialName("Coin_switch_effect_PS").Get());
 			if (effect.Get() != 0)
 			{
 				effect->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);

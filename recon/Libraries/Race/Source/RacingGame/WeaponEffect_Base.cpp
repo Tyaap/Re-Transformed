@@ -36,16 +36,16 @@
 #include <new>
 
 WeaponEffectSetup WeaponEffect_Base::m_setup; // 0x00C550C0
-int g_WeaponEffect_Base_m_setupLoaded;  // 0x00C55078
+int WeaponEffect_Base::m_VariablesExposed;  // 0x00C55078
 
 void WeaponEffect_Base::InitialiseService()
 {
 	// the setup shared by all effects is loaded once
-	if (g_WeaponEffect_Base_m_setupLoaded == 0)
+	if (m_VariablesExposed == 0)
 	{
 		m_setup.Serialise();
 	}
-	g_WeaponEffect_Base_m_setupLoaded = 1;
+	m_VariablesExposed = 1;
 	InitialiseSetupParams(&WeaponEffect_Base::m_setup);
 }
 
@@ -317,11 +317,11 @@ int WeaponEffect_Base::GetCollisionDir(const SlSimdMath::SlVector4& delta)
 // takes the shared setup's exposed variables down once it is loaded, and marks the setup unloaded
 WeaponEffect_Base::~WeaponEffect_Base()
 {
-	if (g_WeaponEffect_Base_m_setupLoaded != 0)
+	if (WeaponEffect_Base::m_VariablesExposed != 0)
 	{
 		WeaponEffect_Base::m_setup.DestroyExposedVars();
 	}
-	g_WeaponEffect_Base_m_setupLoaded = 0;
+	WeaponEffect_Base::m_VariablesExposed = 0;
 }
 
 void WeaponEffect_Base::ApplyPhysicsForce()

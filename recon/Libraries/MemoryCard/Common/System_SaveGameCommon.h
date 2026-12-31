@@ -61,7 +61,7 @@ public:
 	virtual bool SaveGame_SaveData() = 0;
 	virtual void SaveGame_LoadData() = 0;
 	virtual void SaveGame_CheckFreeSpace() {} // 0x0075B850
-	virtual void DeleteSaveFile() = 0;
+	virtual void SaveGame_DeleteData() = 0;
 	virtual void SaveGame_DeleteFreeSpace() = 0;
 	virtual void SaveGame_StateWaitForDeviceSelect(int) = 0;
 	virtual int SaveGame_StateCheckSignin(); // 0x0046F730
@@ -84,7 +84,7 @@ public:
 	virtual void Command_VerifyProfileTime(); // 0x0046FB60
 	virtual void Command_RecheckUserSignIn() {} // 0x0075B850
 	virtual void Command_AsyncCheckFreeSpace(); // 0x0046FAF0
-	virtual void Command_ExitGame() {} // 0x0075B850
+	virtual void Command_WiiExitGame() {} // 0x0075B850
 	virtual int GetTotalSaveSize() { return 0; } // 0x0045FC10
 	virtual const char * GetCardSlotName() { return 0; } // 0x0045FC10
 	virtual bool HaveSeenCard() { return true; } // 0x005FE060
@@ -96,11 +96,11 @@ public:
 	void ChangeState(unsigned int);
 	void ChangeState(unsigned int, unsigned int, unsigned int);
 	void Command_Repair();  // 0x0046F9C0
-	void Command_CheckFreeSpace();  // 0x0046F7A0
+	void Command_OnBootCheckFreeSpace();  // 0x0046F7A0
 	SaveGameFileSystemCommon() : m_idle(1), m_haveSave(1), m_enabled(1), m_profileOk(0), m_userSignedIn(1), m_errorShown(0), m_unknownB(0), m_started(1), m_refreshSave(false), m_pendingOperation(0), m_lastError(0), m_unknown18(0), m_saveChecksum(-1), m_softResetPadChecks(0), m_result(kResult_None), m_command(0), m_previousCommand(0), m_operation(0), m_operationStep(0), m_pSaveBuffer(0) {}
-	void SetSave(SeMemoryCardSave* save);  // 0x0046F210
+	void Initialise(SeMemoryCardSave* save);  // 0x0046F210
 
-	void FreeSaveBuffer();  // 0x0046F2B0
+	void DestroySaveData();  // 0x0046F2B0
 	void SetCmd(unsigned int);  // 0x0046F550
 
 	char m_idle; // +0x4

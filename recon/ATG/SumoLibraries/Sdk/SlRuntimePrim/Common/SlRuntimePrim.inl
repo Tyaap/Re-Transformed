@@ -81,7 +81,7 @@ inline void SlPrimitivePool::Render(SlRenderContext& context, unsigned int view,
 		SlRtPrimitive* const params = (*m_pPrimitives)[i];
 		if ((params->m_sortKey == 0 && includeUnkeyed != 0) || params->m_sortKey == view)
 		{
-			SlPrimitive* const primitive = SlThreadScratch_New<SlPrimitive>(1);
+			SlPrimitive* const primitive = SlGraphicsAllocator_Platform_TempNew<SlPrimitive>(1);
 			if (params->m_callback != 0)
 			{
 				params->m_callback(params, context, false);
@@ -94,7 +94,7 @@ inline void SlPrimitivePool::Render(SlRenderContext& context, unsigned int view,
 				primitive->Create(context, params);
 				primitive->Draw(context);
 			}
-			SlThreadScratch_Delete(primitive, 1);
+			SlGraphicsAllocator_Platform_TempDelete(primitive, 1);
 		}
 	}
 }

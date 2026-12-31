@@ -55,7 +55,7 @@ void HoverPlaneParams::Serialise(SlXMLAttribute* parent, unsigned int flags)
 }
 
 // the hover plane parameters shared by the All-Star setups serialised
-void HoverPlaneParams_SerialiseShared(SlXMLAttribute* attribute, unsigned int flags)
+void HoverPlaneParams_SerialiseSetup(SlXMLAttribute* attribute, unsigned int flags)
 {
 	g_HoverPlaneParams.Serialise(attribute, flags);
 }

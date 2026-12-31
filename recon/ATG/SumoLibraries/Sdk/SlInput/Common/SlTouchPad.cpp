@@ -48,7 +48,7 @@ void SlTouchPad::Transform(float* out, float x, float y)
 	out[1] = m_maxY < mappedY ? m_maxY : mappedY;
 }
 
-void SlTouchPad::ProcessState()
+void SlTouchPad::Update()
 {
 	m_frame += 2;
 	UpdateTouchDatabase();
@@ -126,16 +126,16 @@ int SlTouchPad::OutDragRange(float dx, float dy) const
 
 // the transform from three rectangles (the source, its active part, the destination) and a
 // rotation (0 .. 3 quarter turns): the active part maps onto the destination
-void SlTouchPad::SetTransformHelper(const float* rects, unsigned int rotation)
+void SlTouchPad::SetTransformHelper(const SlTouchPadXFormConfig& config, unsigned int rotation)
 {
-	const float sourceX = rects[0];
-	const float sourceY = rects[1];
-	const float scaleX = 1.0f / (rects[2] - rects[0]);
-	const float scaleY = 1.0f / (rects[3] - rects[1]);
-	float left = scaleX * (rects[4] - sourceX);
-	float top = scaleY * (rects[5] - sourceY);
-	float right = (rects[6] - sourceX) * scaleX;
-	float bottom = (rects[7] - sourceY) * scaleY;
+	const float sourceX = config.m_sourceLeft;
+	const float sourceY = config.m_sourceTop;
+	const float scaleX = 1.0f / (config.m_sourceRight - config.m_sourceLeft);
+	const float scaleY = 1.0f / (config.m_sourceBottom - config.m_sourceTop);
+	float left = scaleX * (config.m_activeLeft - sourceX);
+	float top = scaleY * (config.m_activeTop - sourceY);
+	float right = (config.m_activeRight - sourceX) * scaleX;
+	float bottom = (config.m_activeBottom - sourceY) * scaleY;
 	if (left < 0.0f)
 	{
 		left = 0.0f;
@@ -213,10 +213,10 @@ void SlTouchPad::SetTransformHelper(const float* rects, unsigned int rotation)
 		v1 = bottom;
 		break;
 	}
-	const float destinationX = rects[8];
-	const float destinationY = rects[9];
-	const float width = rects[10] - rects[8];
-	const float height = rects[11] - rects[9];
+	const float destinationX = config.m_left;
+	const float destinationY = config.m_top;
+	const float width = config.m_right - config.m_left;
+	const float height = config.m_bottom - config.m_top;
 	float minX = destinationX + width * u0;
 	float maxX = width * u1 + destinationX;
 	if (minX > maxX)
@@ -253,13 +253,13 @@ void SlTouchPad::SetTransformHelper(const float* rects, unsigned int rotation)
 // the pad mapped onto a screen area (the source rectangle from the pad)
 void SlTouchPad::SetTransform(float x, float y, float width, float height, unsigned int rotation)
 {
-	float rects[12];
-	FillInXFormConfig(rects);
-	rects[8] = x;
-	rects[9] = y;
-	rects[10] = width;
-	rects[11] = height;
-	SetTransformHelper(rects, rotation);
+	SlTouchPadXFormConfig config;
+	FillInXFormConfig(config);
+	config.m_left = x;
+	config.m_top = y;
+	config.m_right = width;
+	config.m_bottom = height;
+	SetTransformHelper(config, rotation);
 	m_hasTransform = 1;
 }
 
@@ -287,16 +287,16 @@ SlTouchPad::SlTouchPad()
 	m_pickupSeconds = 0.15f;
 }
 
-void SlMouseTouchPad::FillInXFormConfig(float* rects) const
+void SlMouseTouchPad::FillInXFormConfig(SlTouchPadXFormConfig& config) const
 {
-	rects[0] = 0.0f;
-	rects[4] = 0.0f;
-	rects[1] = 0.0f;
-	rects[5] = 0.0f;
-	rects[2] = g_SlInput_screenWidth;
-	rects[6] = g_SlInput_screenWidth;
-	rects[3] = g_SlInput_screenHeight;
-	rects[7] = g_SlInput_screenHeight;
+	config.m_sourceLeft = 0.0f;
+	config.m_activeLeft = 0.0f;
+	config.m_sourceTop = 0.0f;
+	config.m_activeTop = 0.0f;
+	config.m_sourceRight = g_SlInput_screenWidth;
+	config.m_activeRight = g_SlInput_screenWidth;
+	config.m_sourceBottom = g_SlInput_screenHeight;
+	config.m_activeBottom = g_SlInput_screenHeight;
 }
 
 // The mouse button is one touch: last frame's states move on (began becomes held, ending ends),

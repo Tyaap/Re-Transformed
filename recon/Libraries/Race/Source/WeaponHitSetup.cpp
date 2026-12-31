@@ -33,7 +33,7 @@ void WeaponHitResult::SerialiseNumCoinsToDrop(SlXMLAttribute* attribute, const c
 
 WeaponHitSetup::WeaponHitSetup()
 {
-	WeaponHitEntry* const entries = m_entries;  // the results zeroed by their constructors
+	WeaponHitType* const entries = m_entries;  // the results zeroed by their constructors
 
 	entries[0].m_pName = "Ice_Level1";
 	entries[0].m_result.m_slowdownSeverity = WeaponHitResult::kSlowdown_Medium;
@@ -90,7 +90,7 @@ WeaponHitSetup::WeaponHitSetup()
 
 void WeaponHitSetup::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
-	WeaponHitEntry* const entries = m_entries;
+	WeaponHitType* const entries = m_entries;
 
 	SlXMLAttribute* const hits = SlXML::AccessAttribute(parent, "WeaponHits", flags, 1);
 

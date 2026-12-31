@@ -117,7 +117,7 @@ void SlRayCastTriangle::SetupForProcess(SlCollisionObject* object, const SlCollS
 
 // the ray (origin, direction) against the triangle (v0 and the edges e1 = v1 - v0, e2 = v2 - v0): the
 // fraction along the ray comes back when it crosses the triangle within the segment
-int SlRayIntersectTriangle(float& fraction, const SlSimdMath::SlVector4& origin, const SlSimdMath::SlVector4& edge1, const SlSimdMath::SlVector4& vertex0, const SlSimdMath::SlVector4& edge2, const SlSimdMath::SlVector4& direction)
+int SlRayCastTriangle_SegmentTriangleIntersection(float& fraction, const SlSimdMath::SlVector4& origin, const SlSimdMath::SlVector4& edge1, const SlSimdMath::SlVector4& vertex0, const SlSimdMath::SlVector4& edge2, const SlSimdMath::SlVector4& direction)
 {
 	typedef SlSimdMath::SlVec V;
 	const V zero = _mm_set_ss(0.0f);

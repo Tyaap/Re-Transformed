@@ -33,8 +33,8 @@ SlResPtr<SlVertexStream> Water13Renderable_Platform::sm_pVertexStream;  // 0x00E
 SlResPtr<SlIndexStream> Water13Renderable_Platform::sm_pIndexStream;  // 0x00EC056C
 // the block each quad fill is set up in (its patch's cull sphere and vertex count)
 Water13Renderable_Platform::SimulationJobData Water13Renderable_Platform::sm_tSimulationJobData;  // 0x00EC0570
-SlResPtr<SlVertexStream> g_WaterScene_RenderVertices;  // 0x00EC0590
-SlResPtr<SlIndexStream> g_WaterScene_RenderIndices;  // 0x00EC0594
+SlResPtr<SlVertexStream> WaterTrail_Platform::sm_pVertexStream;  // 0x00EC0590
+SlResPtr<SlIndexStream> WaterTrail_Platform::sm_pIndexStream;  // 0x00EC0594
 
 // The renderables share two quad buffers (0x30 bytes and 4 bytes a quad), grown to the largest
 // renderable's quad count and freed when the last renderable goes.
@@ -50,16 +50,16 @@ void Water13Renderable_Platform::OnCreateStaticData(SlRenderContext& context, vo
 	sm_tSimulationJobData.m_pBulges = sm_tSimulationJobData.m_pPositions + kWorkAreaSize / 2 / sizeof(__m128);
 
 	sm_pVertexDeclaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = sm_pVertexDeclaration->SetNumElements(context, 4);
+	SlVertexAttribute* const elements = sm_pVertexDeclaration->Open(context, 4);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 4, SlVertexElementUsage_Position);
 	elements[1].Set(0, 16, SlVertexElementType_Float, 4, SlVertexElementUsage_Normal);
 	elements[2].Set(0, 32, SlVertexElementType_Float, 4, SlVertexElementUsage_TexCoord);
 	elements[3].Set(0, 48, SlVertexElementType_Float, 4, SlVertexElementUsage_TexCoord, 1);
-	sm_pVertexDeclaration->Create(context);
+	sm_pVertexDeclaration->Close(context);
 
 	SlVertexStreamCreationParams vertexParams;
 	vertexParams.vertexCount = 32768;
-	vertexParams.stride = sm_pVertexDeclaration->GetStreamStride(0);
+	vertexParams.stride = sm_pVertexDeclaration->GetStride(0);
 	SlIndexStreamCreationParams indexParams;
 	indexParams.indexCount = 0x20000;
 	sm_pVertexStream = SlVertexStream_Create();
@@ -120,7 +120,7 @@ void Water13Renderable_OnUnregisterData()
 	}
 }
 
-void WaterScene_DrawSimulation(WaterSimulationBatch* batch, unsigned int* indexCursor, void* vertices, const SlSimdMath::SlMatrix4& worldView, const SlSimdMath::SlMatrix4& frustum,
+void Water13Renderable_Platform_BuildMesh(WaterSimulationBatch* batch, unsigned int* indexCursor, void* vertices, const SlSimdMath::SlMatrix4& worldView, const SlSimdMath::SlMatrix4& frustum,
 	float depthRatio, unsigned int* vertexCursor, unsigned short* indices)
 {
 	batch->m_firstVertex = *vertexCursor;
@@ -128,7 +128,7 @@ void WaterScene_DrawSimulation(WaterSimulationBatch* batch, unsigned int* indexC
 	if (vertices != 0)
 	{
 		int lod = Water13Renderable_Platform::sm_iCurrentMaxLod;
-		if (g_WaterSceneTask_ActiveCount >= 2)
+		if (WaterSceneTask::sm_uiActiveWindowCount >= 2)
 		{
 			--lod;
 		}
@@ -138,17 +138,17 @@ void WaterScene_DrawSimulation(WaterSimulationBatch* batch, unsigned int* indexC
 	batch->m_indexCount = *indexCursor - batch->m_firstIndex;
 }
 
-void WaterScene_LockSimulationStreams(SlRenderContext& context, void** vertices, unsigned short** indices)
+void Water13Renderable_Platform_LockBuffers(SlRenderContext& context, void** vertices, unsigned short** indices)
 {
-	SlVertexStreamLockResult vertexLock;
+	SlVertexLock vertexLock;
 	Water13Renderable_Platform::sm_pVertexStream.Get()->m_platform.Lock(context, 0, 32768, &vertexLock);
-	SlIndexStreamLockResult indexLock;
+	SlIndexLock indexLock;
 	Water13Renderable_Platform::sm_pIndexStream.Get()->m_platform.Lock(context, 0, 0x20000, &indexLock);
 	*vertices = vertexLock.data;
 	*indices = static_cast<unsigned short*>(indexLock.data);
 }
 
-void WaterScene_UnlockSimulationStreams()
+void Water13Renderable_Platform_UnlockBuffers()
 {
 	SlVertexStream_Platform& vertexPlatform = Water13Renderable_Platform::sm_pVertexStream.Get()->m_platform;
 	if (vertexPlatform.m_pVertexBuffer != 0 && vertexPlatform.m_pVertexBuffer->Unlock() != 0)
@@ -163,7 +163,7 @@ void WaterScene_UnlockSimulationStreams()
 }
 
 // the simulation's batch drawn from the shared simulation streams
-void WaterScene_DrawSimulationBatch(SlRenderContext& context, const WaterSimulationBatch* batch)
+void Water13Renderable_Platform_Render(SlRenderContext& context, const WaterSimulationBatch* batch)
 {
 	if (batch->m_indexCount == 0)
 	{
@@ -184,43 +184,43 @@ void WaterScene_DrawSimulationBatch(SlRenderContext& context, const WaterSimulat
 }
 
 // the streams every trail's ribbon is written into
-void WaterScene_CreateTrailStreams(SlRenderContext& context)
+void WaterTrail_Platform_OnCreateStaticData(SlRenderContext& context)
 {
 	SlVertexStreamCreationParams vertexParams;
 	vertexParams.vertexCount = 3072;
-	vertexParams.stride = g_WaterTrail_VertexDeclaration->GetStreamStride(0);
+	vertexParams.stride = WaterTrail::sm_pVertexDeclaration->GetStride(0);
 	SlIndexStreamCreationParams indexParams;
 	indexParams.indexCount = 12276;
-	g_WaterScene_RenderVertices = SlVertexStream_Create();
-	g_WaterScene_RenderVertices->Create(context, &vertexParams);
-	g_WaterScene_RenderIndices = SlIndexStream_Create();
-	g_WaterScene_RenderIndices->Create(context, &indexParams);
+	WaterTrail_Platform::sm_pVertexStream = SlVertexStream_Create();
+	WaterTrail_Platform::sm_pVertexStream->Create(context, &vertexParams);
+	WaterTrail_Platform::sm_pIndexStream = SlIndexStream_Create();
+	WaterTrail_Platform::sm_pIndexStream->Create(context, &indexParams);
 }
 
-void WaterScene_DestroyTrailStreams()
+void WaterTrail_Platform_OnDestroyStaticData()
 {
-	g_WaterScene_RenderVertices = SlResPtr<SlVertexStream>();
-	g_WaterScene_RenderIndices = SlResPtr<SlIndexStream>();
+	WaterTrail_Platform::sm_pVertexStream = SlResPtr<SlVertexStream>();
+	WaterTrail_Platform::sm_pIndexStream = SlResPtr<SlIndexStream>();
 }
 
-void WaterScene_LockRenderStreams(SlRenderContext& context, void** vertices, unsigned short** indices)
+void WaterTrail_Platform_LockBuffers(SlRenderContext& context, void** vertices, unsigned short** indices)
 {
-	SlVertexStreamLockResult vertexLock;
-	g_WaterScene_RenderVertices.Get()->m_platform.Lock(context, 0, 0, &vertexLock);
-	SlIndexStreamLockResult indexLock;
-	g_WaterScene_RenderIndices.Get()->m_platform.Lock(context, 0, 0, &indexLock);
+	SlVertexLock vertexLock;
+	WaterTrail_Platform::sm_pVertexStream.Get()->m_platform.Lock(context, 0, 0, &vertexLock);
+	SlIndexLock indexLock;
+	WaterTrail_Platform::sm_pIndexStream.Get()->m_platform.Lock(context, 0, 0, &indexLock);
 	*vertices = vertexLock.data;
 	*indices = static_cast<unsigned short*>(indexLock.data);
 }
 
-void WaterScene_UnlockRenderStreams()
+void WaterTrail_Platform_UnlockBuffers()
 {
-	SlVertexStream_Platform& vertexPlatform = g_WaterScene_RenderVertices.Get()->m_platform;
+	SlVertexStream_Platform& vertexPlatform = WaterTrail_Platform::sm_pVertexStream.Get()->m_platform;
 	if (vertexPlatform.m_pVertexBuffer != 0 && vertexPlatform.m_pVertexBuffer->Unlock() != 0)
 	{
 		SlDebugPrintf(SlDebugLevel_Info, "Vertex Stream %08x Failed To Unlock", vertexPlatform.m_pVertexBuffer);
 	}
-	SlIndexStream_Platform& indexPlatform = g_WaterScene_RenderIndices.Get()->m_platform;
+	SlIndexStream_Platform& indexPlatform = WaterTrail_Platform::sm_pIndexStream.Get()->m_platform;
 	if (indexPlatform.m_pIndexBuffer != 0 && indexPlatform.m_pIndexBuffer->Unlock() != 0)
 	{
 		SlDebugPrintf(SlDebugLevel_Info, "Index Buffer %08x Failed To Unlock", indexPlatform.m_pIndexBuffer);

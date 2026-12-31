@@ -125,7 +125,7 @@ void SlSceneDeferredGIShadingTask::SetGiTexture(TexturePtr first, TexturePtr sec
 }
 
 // the task's targets and material are dropped
-void SlSceneDeferredGIShadingTask::ReleaseTargets()
+void SlSceneDeferredGIShadingTask::ReleaseRenderTargetsForResize()
 {
 	m_renderTarget.m_colour[0].m_texture.Reset();
 	m_renderTarget.m_depth.Reset();
@@ -141,7 +141,7 @@ void SlSceneDeferredGIShadingTask::RenderGiLight(SlRenderContext& context, SlSce
 	m_material.Get()->SetTexture(context, 1, &m_giTexture0);
 	m_material.Get()->SetTexture(context, 2, &m_giTexture1);
 	m_material.Get()->SetTexture(context, 3, &m_giTexture2);
-	SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
+	SlModelLibrary::SetWorldMatrix(context, sSlMatrix4Identity);
 	// 1 / the box's size (w 1)
 	const SlSimdMath::SlVector4 boxScale = SlSimdMath::Recip(SlSimdMath::SetW(SlSimdMath::SlVec(m_box.m_max) - SlSimdMath::SlVec(m_box.m_min), SlSimdMath::SlVec::Splat(1.0f)));
 	const SlSimdMath::SlMat viewInverse = SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_viewProjection));

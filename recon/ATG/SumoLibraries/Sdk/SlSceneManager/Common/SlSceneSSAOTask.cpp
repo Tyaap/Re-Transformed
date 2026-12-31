@@ -45,11 +45,11 @@ namespace
 
 int SlSceneSSAOTask::s_bMultiViewportLowQualityEnabled;  // 0x00BC6A78
 
-float g_SlSceneSSAOTask_Cos45;  // 0x00BC6A84 (a function's static)
+float cos45;  // 0x00BC6A84 (a function's static)
 unsigned int g_SlSceneSSAOTask_Cos45Guard;  // 0x00BC6A88
 
 // the nine samples of a 3x3 box filter around a texel (offsets and equal weights of 0.1111, not quite 1 / 9)
-void SlSceneSSAOTask::GetSampleOffsetsBox3x3(unsigned int width, unsigned int height, float* out)
+void SlSceneSSAOTask::SSAOBlurWeightAndOffsets(unsigned int width, unsigned int height, float* out)
 {
 	const float tu = 1.0f / static_cast<float>(width);
 	const float tv = 1.0f / static_cast<float>(height);
@@ -93,7 +93,7 @@ void SlSceneSSAOTask::ReleaseRenderTargetsForResize()
 }
 
 // the work targets at half the source's size
-void SlSceneSSAOTask::CreateWorkTargets(SlRenderContext& context, const TexturePtr& source)
+void SlSceneSSAOTask::CreateRenderTargets(SlRenderContext& context, const TexturePtr& source)
 {
 	const unsigned int width = source.Get()->m_width >> 1;
 	const unsigned int height = source.Get()->m_height >> 1;
@@ -130,7 +130,7 @@ void SlSceneSSAOTask::SetTargets(SlRenderContext& context, const TexturePtr& sou
 	m_normals = third;
 	m_extra = fourth;
 	m_output = fifth;
-	CreateWorkTargets(context, source);
+	CreateRenderTargets(context, source);
 }
 
 // a random number between two bounds
@@ -260,7 +260,7 @@ void SlSceneSSAOTask::DrawFullScreenQuad(SlRenderContext& context, const Texture
 // The occlusion composited onto the scene: the source, the blurred occlusion, the colour and
 // the depth read; the depth reconstruction constants and the final parameters, and for height
 // fog the inverse view-projection; the pass (8, or 6 / 7 with the final flag).
-void SlSceneSSAOTask::Composite(SlRenderContext& context, const TexturePtr& occlusion, const TexturePtr& source, const TexturePtr& target, unsigned int final)
+void SlSceneSSAOTask::SSAOMultiply(SlRenderContext& context, const TexturePtr& occlusion, const TexturePtr& source, const TexturePtr& target, unsigned int final)
 {
 	SlDisplay::BeginScene(context, 0);
 	SlRenderTarget renderTarget;
@@ -361,7 +361,7 @@ void SlSceneSSAOTask::Composite(SlRenderContext& context, const TexturePtr& occl
 // The occlusion at half size: the depth, the noise and the linear depth read; the projection
 // and its inverse, the noise tiling and the eight sample vectors (four at the near radius and
 // strength, four at the far), each strength scaled by the mean length of the eight vectors.
-void SlSceneSSAOTask::RenderOcclusion(SlRenderContext& context, const TexturePtr& depth, const TexturePtr& linearDepth, const TexturePtr&, const TexturePtr& target)
+void SlSceneSSAOTask::SSAO2(SlRenderContext& context, const TexturePtr& depth, const TexturePtr& linearDepth, const TexturePtr&, const TexturePtr& target)
 {
 	SlRenderTarget renderTarget;
 	renderTarget.m_colour[0].m_texture = target;
@@ -403,9 +403,9 @@ void SlSceneSSAOTask::RenderOcclusion(SlRenderContext& context, const TexturePtr
 	if ((g_SlSceneSSAOTask_Cos45Guard & 1) == 0)
 	{
 		g_SlSceneSSAOTask_Cos45Guard |= 1;
-		g_SlSceneSSAOTask_Cos45 = cosf(kQuarterPi);
+		cos45 = cosf(kQuarterPi);
 	}
-	const float c = g_SlSceneSSAOTask_Cos45;
+	const float c = cos45;
 	const float nearA = m_settings.m_radius1 * c;
 	const float nearB = -c * m_settings.m_radius1;
 	const float nearW = m_settings.m_falloffMul1;
@@ -481,7 +481,7 @@ void SlSceneSSAOTask::RenderOcclusion(SlRenderContext& context, const TexturePtr
 }
 
 // The depth as linear view depth at half size (the inverse projection in the constants).
-void SlSceneSSAOTask::RenderLinearDepth(SlRenderContext& context, const TexturePtr&, const TexturePtr& target)
+void SlSceneSSAOTask::LinearDepth(SlRenderContext& context, const TexturePtr&, const TexturePtr& target)
 {
 	SlRenderTarget renderTarget;
 	renderTarget.m_colour[0].m_texture = target;
@@ -529,7 +529,7 @@ void SlSceneSSAOTask::RenderLinearDepth(SlRenderContext& context, const TextureP
 }
 
 // a 3x3 box blur of the occlusion into the other target (the post material, pass 0xC)
-void SlSceneSSAOTask::Blur(SlRenderContext& context, const TexturePtr& source, const TexturePtr& target)
+void SlSceneSSAOTask::SSAOBlur(SlRenderContext& context, const TexturePtr& source, const TexturePtr& target)
 {
 	SlRenderTarget renderTarget;
 	renderTarget.m_colour[0].m_texture = target;
@@ -549,7 +549,7 @@ void SlSceneSSAOTask::Blur(SlRenderContext& context, const TexturePtr& source, c
 		material->SetSamplerState(context, 0, sampler);
 	}
 	float* constants = material->LockConstants(context, 0);
-	GetSampleOffsetsBox3x3(source.Get()->m_width, source.Get()->m_height, constants + 16);
+	SSAOBlurWeightAndOffsets(source.Get()->m_width, source.Get()->m_height, constants + 16);
 	material->UnlockConstants(0);
 	SlRenderState state;
 	state.m_bits.m_depthEnable = 0;
@@ -574,7 +574,7 @@ void SlSceneSSAOTask::Blur(SlRenderContext& context, const TexturePtr& source, c
 
 void SlSceneSSAOTask::Finalise(SlRenderContext& context, unsigned int final)
 {
-	Composite(context, m_result, m_source, m_output, final);
+	SSAOMultiply(context, m_result, m_source, m_output, final);
 }
 
 // the linear depth, the occlusion, its blur when enabled, and the result kept for Finalise
@@ -585,14 +585,14 @@ void SlSceneSSAOTask::Process(SlRenderContext& context, SlSceneManager*)
 		return;
 	}
 	SlDisplay::BeginScene(context, 0);
-	RenderLinearDepth(context, m_depth, m_linearDepth);
-	RenderOcclusion(context, m_depth, m_linearDepth, m_normals, m_occlusion);
+	LinearDepth(context, m_depth, m_linearDepth);
+	SSAO2(context, m_depth, m_linearDepth, m_normals, m_occlusion);
 	{
 		TexturePtr occlusion = m_occlusion;
 		TexturePtr spare = m_occlusionSpare;
 		if (m_blurEnabled != 0)
 		{
-			Blur(context, occlusion, spare);
+			SSAOBlur(context, occlusion, spare);
 			AssignBoth(occlusion, spare);
 		}
 		m_result = occlusion;
@@ -632,12 +632,12 @@ void SlSceneSSAOTask::Init(SlRenderContext& context, const TexturePtr& source, c
 	m_depth = depth;
 	m_normals = normals;
 	m_extra = extra;
-	CreateWorkTargets(context, source);
+	CreateRenderTargets(context, source);
 	m_declaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = m_declaration->SetNumElements(context, 2);
+	SlVertexAttribute* const elements = m_declaration->Open(context, 2);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 2, SlVertexElementUsage_Position);
 	elements[1].Set(0, 8, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);
-	m_declaration->Create(context);
+	m_declaration->Close(context);
 	{
 		m_downscaleMaterial = SlMaterial2_Allocate();
 		SlMaterial2* const material = m_downscaleMaterial.Get();

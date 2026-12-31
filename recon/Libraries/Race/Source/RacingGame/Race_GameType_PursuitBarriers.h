@@ -1,2 +1,2 @@
 #pragma once
-extern int g_Race_GameTypePursuit_BarrierWeaponType;  // 0x00B896B0
+extern int WEAPON_ID_BARRIER;  // 0x00B896B0

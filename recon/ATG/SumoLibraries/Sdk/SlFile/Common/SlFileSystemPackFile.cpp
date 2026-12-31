@@ -18,7 +18,7 @@
 
 char SlPackFile_NormalisePathChar(char c);
 bool SlPackFile_PathCharsEqual(char a, char b);
-void SlPackFile_UnmungeData(unsigned char* data, unsigned int size);
+void SlPackFileUnmunge(unsigned char* data, unsigned int size);
 
 namespace
 {
@@ -161,7 +161,7 @@ void SlFileSystemPackFile::MaybeUnmungeTOCData(void* data, unsigned int size)
 	{
 		return;
 	}
-	SlPackFile_UnmungeData(static_cast<unsigned char*>(data), size);
+	SlPackFileUnmunge(static_cast<unsigned char*>(data), size);
 }
 
 // the packs are closed and deleted when they are this file system's
@@ -218,14 +218,14 @@ bool SlFileSystemPackFile::IsReady()
 		m_state = kState_WaitTOCRead;
 		break;
 	case kState_WaitTOCRead:
-		if (m_pTOCHandle->GetNumJobs() == 0)
+		if (m_pTOCHandle->GetJobCount() == 0)
 		{
 			m_pTOCHandle->Close(0, 0);
 			m_state = kState_WaitTOCClose;
 		}
 		break;
 	case kState_WaitTOCClose:
-		if (m_pTOCHandle->GetNumJobs() == 0)
+		if (m_pTOCHandle->GetJobCount() == 0)
 		{
 			SlFile::DeleteHandle(m_pTOCHandle);
 			m_pTOCHandle = 0;
@@ -456,7 +456,7 @@ bool SlPackFile_PathCharsEqual(char a, char b)
 }
 
 // munged data restored: each byte XORed with the key byte, its nibbles swapped
-void SlPackFile_UnmungeData(unsigned char* data, unsigned int size)
+void SlPackFileUnmunge(unsigned char* data, unsigned int size)
 {
 	for (unsigned int i = 0; i < size; ++i)
 	{

@@ -9,7 +9,7 @@ class BoatInAir
 {
 public:
 	// Guessed: the names (behaviour). The boat against the water, in m_state / m_previousState.
-	enum
+	enum eState
 	{
 		kState_Submerged = 0,
 		kState_OnWater = 1,

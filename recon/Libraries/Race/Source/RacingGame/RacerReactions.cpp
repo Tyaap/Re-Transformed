@@ -43,7 +43,7 @@ namespace
 
 int g_NumReactionDefinitions = 30;  // 0x00B8E544
 
-ReactionDefinition g_ReactionDefinitions[30] = {
+ReactionDefinition RacerReactionService::s_aReactionDictionary[30] = {
 	{ HASH_React_FailedStunt, 0, 0, 0.8f, 2.5f, 1.0f },
 	{ HASH_React_SuccessfulStunt_Lvl_2, 1, 0, 0.8f, 2.5f, 1.0f },
 	{ HASH_React_SuccessfulStunt_Lvl_3, 2, 0, 0.8f, 2.5f, 1.0f },
@@ -92,7 +92,7 @@ bool RacerReactionService::PlayNextReaction()
 	unsigned int index = 0;
 	for (; index < count; ++index)
 	{
-		if ((m_stack[index].m_flags & RacerPendingReaction::kPending_Ready) != 0)
+		if ((m_stack[index].m_flags & ReactionAnim::kPending_Ready) != 0)
 		{
 			break;
 		}
@@ -102,7 +102,7 @@ bool RacerReactionService::PlayNextReaction()
 		return 0;
 	}
 
-	const RacerPendingReaction reaction = m_stack[index];
+	const ReactionAnim reaction = m_stack[index];
 	m_nextParam = 0;
 	switch (reaction.m_pDefinition->m_type)
 	{
@@ -120,7 +120,7 @@ bool RacerReactionService::PlayNextReaction()
 		m_nextParam = reaction.m_pDefinition->m_type;
 		break;
 	}
-	memmove(m_stack, m_stack + 1, (kMaxReactions - 1) * sizeof(RacerPendingReaction));
+	memmove(m_stack, m_stack + 1, (kMaxReactions - 1) * sizeof(ReactionAnim));
 	--m_count;
 	return 1;
 }
@@ -150,14 +150,14 @@ void RacerReactionService::UpdateReactionStack(float deltaTime)
 	unsigned int index = 0;
 	while (index < m_count)
 	{
-		RacerPendingReaction& reaction = m_stack[index];
+		ReactionAnim& reaction = m_stack[index];
 		reaction.m_timer -= deltaTime;
 		if (reaction.m_timer <= 0.0f)
 		{
-			if ((reaction.m_flags & RacerPendingReaction::kPending_Delayed) != 0)
+			if ((reaction.m_flags & ReactionAnim::kPending_Delayed) != 0)
 			{
 				// the delay is over: ready to play, for the time its definition gives
-				reaction.m_flags |= RacerPendingReaction::kPending_Ready;
+				reaction.m_flags |= ReactionAnim::kPending_Ready;
 				reaction.m_timer = reaction.m_pDefinition->m_playTime;
 			}
 			else
@@ -165,7 +165,7 @@ void RacerReactionService::UpdateReactionStack(float deltaTime)
 				// timed out: remove it
 				if (index != kMaxReactions - 1)
 				{
-					memmove(&m_stack[index], &m_stack[index + 1], (kMaxReactions - 1 - index) * sizeof(RacerPendingReaction));
+					memmove(&m_stack[index], &m_stack[index + 1], (kMaxReactions - 1 - index) * sizeof(ReactionAnim));
 				}
 				--m_count;
 			}
@@ -216,9 +216,9 @@ bool RacerReactionService::RequestReaction(GenHashTable_AnimationHashes animatio
 	const ReactionDefinition* definition = 0;
 	for (int i = 0; i < g_NumReactionDefinitions; ++i)
 	{
-		if (g_ReactionDefinitions[i].m_hash == animation)
+		if (s_aReactionDictionary[i].m_hash == animation)
 		{
-			definition = &g_ReactionDefinitions[i];
+			definition = &s_aReactionDictionary[i];
 			break;
 		}
 	}
@@ -274,17 +274,17 @@ bool RacerReactionService::RequestReaction(GenHashTable_AnimationHashes animatio
 	}
 	if (slot != kMaxReactions - 1)
 	{
-		memmove(&m_stack[slot + 1], &m_stack[slot], (kMaxReactions - 1 - slot) * sizeof(RacerPendingReaction));
+		memmove(&m_stack[slot + 1], &m_stack[slot], (kMaxReactions - 1 - slot) * sizeof(ReactionAnim));
 	}
-	RacerPendingReaction& entry = m_stack[slot];
+	ReactionAnim& entry = m_stack[slot];
 	entry.m_pOther = other;
 	entry.m_pDefinition = definition;
 	entry.m_timer = definition->m_playTime;
-	entry.m_flags = RacerPendingReaction::kPending_Ready;
+	entry.m_flags = ReactionAnim::kPending_Ready;
 	if (delay > 0.0f)
 	{
 		entry.m_timer = delay;
-		entry.m_flags = (entry.m_flags & 0xFFFFFFFE) | RacerPendingReaction::kPending_Delayed;
+		entry.m_flags = (entry.m_flags & 0xFFFFFFFE) | ReactionAnim::kPending_Delayed;
 	}
 	++m_count;
 	return 1;
@@ -348,11 +348,11 @@ void RacerReactionService::MonitorReactionTriggers(float dt)
 }
 
 // Nothing to set up or release for a pending reaction.
-RacerPendingReaction::RacerPendingReaction()
+ReactionAnim::ReactionAnim()
 {
 }
 
-RacerPendingReaction::~RacerPendingReaction()
+ReactionAnim::~ReactionAnim()
 {
 }
 
@@ -412,7 +412,7 @@ SeInstanceTransformNode* RacerReactionService::FindHeadTrackTarget(SePtr<SeInsta
 		}
 		const SlSimdMath::SlVector4 there = SlSimdMath::SlVec(entity->m_world.row[3]);
 		const float distSq = SlSimdMath::LengthSq3(SlSimdMath::SlVec(there) - SlSimdMath::SlVec(here)).X();
-		if (distSq < maxRacerDistanceSq && head->IsTargetInView(there) && distSq < bestSq)
+		if (distSq < maxRacerDistanceSq && head->IsTargetInRange(there) && distSq < bestSq)
 		{
 			bestSq = distSq;
 			best = entity;
@@ -464,14 +464,14 @@ void RacerReactionService::UpdateHeadTracking(float dt)
 		{
 			m_headTrackTimer = 1.0f;
 		}
-		head->SetHasTarget();
+		head->SetNewTarget();
 		m_lastHeadTarget = m_headTarget;
 		m_headTarget = found;
 	}
 	if (m_headTarget.Get() != 0)
 	{
 		SlSimdMath::SlVector4 target = m_headTarget->m_world.row[3];
-		if (head->IsTargetInView(target))
+		if (head->IsTargetInRange(target))
 		{
 			head->SetTarget(target);
 		}

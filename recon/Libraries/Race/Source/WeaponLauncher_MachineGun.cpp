@@ -22,13 +22,13 @@ void WeaponLauncher_MachineGun::Update(float dt)
 		if (m_fireTimer <= 0.0f)
 		{
 			m_wantsLaunch = 1;
-			m_fireTimer = g_WeaponObject_MachineGun_params.m_fFireRate;
+			m_fireTimer = WeaponObject_MachineGun::ms_setup.m_fFireRate;
 		}
 	}
 	else
 	{
 		m_wantsLaunch = 0;
-		m_fireTimer = g_WeaponObject_MachineGun_params.m_fFireRate;
+		m_fireTimer = WeaponObject_MachineGun::ms_setup.m_fFireRate;
 	}
 }
 

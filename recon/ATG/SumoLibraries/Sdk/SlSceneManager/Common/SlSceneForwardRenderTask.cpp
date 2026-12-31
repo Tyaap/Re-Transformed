@@ -114,7 +114,7 @@ void SlSceneForwardRenderTask::Process(SlRenderContext& context, SlSceneManager*
 			state.SetMagFilter(SlTextureFilter_Linear);
 			state.SetMipFilter(SlTextureFilter_Linear);
 			state.SetDepthCompare(1);
-			SlRenderer_SetSamplerTexture(context, 6, &state, &m_sampler6Texture);
+			SlRenderer_SetSampler(context, 6, &state, &m_sampler6Texture);
 		}
 		for (unsigned int i = 0; i < list->m_count; ++i)
 		{
@@ -126,7 +126,7 @@ void SlSceneForwardRenderTask::Process(SlRenderContext& context, SlSceneManager*
 			SlSamplerState state;
 			state.SetDepthCompare(0);
 			SlResPtr<SlTexture> none;
-			SlRenderer_SetSamplerTexture(context, 6, &state, &none);
+			SlRenderer_SetSampler(context, 6, &state, &none);
 		}
 	}
 	SlRenderStateManager::PopState(context, 1);
@@ -161,7 +161,7 @@ void SlSceneForwardRenderTask::SetTargets(SlRenderContext&, const SlResPtr<SlTex
 // draws into the given colour target (flags 3) and depth target with the models of the mask
 // 0x1C, gather flags 1, blending off and the colour, depth and stencil state bits as the forward
 // render-all task sets them, nothing cleared, and the viewport and scissor over the colour texture.
-void SlSceneForwardRenderTask::Init(SlRenderContext&, const SlResPtr<SlTexture>& colour, const SlResPtr<SlTexture>& depth)
+void SlSceneForwardRenderTask::InitForDeferredShading(SlRenderContext&, const SlResPtr<SlTexture>& colour, const SlResPtr<SlTexture>& depth)
 {
 	m_modelMask = SlScenePass_Translucent | SlScenePass_Light | SlScenePass_ForceForward;
 	m_renderTarget.m_colour[0].m_texture = colour;

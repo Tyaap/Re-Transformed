@@ -173,7 +173,7 @@ void GameState_ManageRaceEnd::Show(unsigned int viewport)
 // 13 / 14 leave for the next state of the game mode.
 void GameState_ManageRaceEnd::OnUpdate()
 {
-	static int framesAfterFade = 0;  // 0x00C504D4
+	static int nValue = 0;  // 0x00C504D4
 	WaitForFinishersOnUpdate();
 	m_timer = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime + m_timer;
 	if (GetSceneManager() == 0 && m_step != kStep_CreateScene)
@@ -277,10 +277,10 @@ void GameState_ManageRaceEnd::OnUpdate()
 				}
 				else
 				{
-					play->SendSyncResults();
+					play->SyncResults();
 				}
 			}
-			if (!play->AreResultsSynced())
+			if (!play->AreResultsSynchronised())
 			{
 				break;
 			}
@@ -306,15 +306,15 @@ void GameState_ManageRaceEnd::OnUpdate()
 				Racer* const racer = RaceHandler::GetCar(RaceHandler::m_FinalPositions[i].m_racer);
 				if (racer != 0 && racer->m_pRacerStats != 0 && racer->m_pRacerInfo != 0 && racer->IsHumanControlled())
 				{
-					gRewardProcess.AwardRacerStickers(racer, i);
-					gRewardProcess.RecordFinish(racer, i);
+					gRewardProcess.ProcessStickers(racer, i);
+					gRewardProcess.UpdatePerformance(racer, i);
 				}
 			}
 		}
 		m_step = kStep_Progress;
 		return;
 	case kStep_Progress:
-		Progress_UpdateAfterRace();
+		cProgressUnlockHelpers::UpdateAllProgression();
 		gRewardProcess.FindInterestingStuff(RaceHandler::m_iNumActiveRacers);
 		for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 		{
@@ -376,7 +376,7 @@ void GameState_ManageRaceEnd::OnUpdate()
 	case kStep_WaitForFade:
 		if (EmSumoToolNode::IsFadeActive() == 0)
 		{
-			if (framesAfterFade == 0)
+			if (nValue == 0)
 			{
 				if (RaceHandler::GetNumHumanRacers() > 1)
 				{
@@ -388,9 +388,9 @@ void GameState_ManageRaceEnd::OnUpdate()
 					m_step = kStep_Leave;
 				}
 			}
-			if (GetGameMode() != eGameMode_TimeAttack && GetGameMode() != eGameMode_WorldTour && ++framesAfterFade > 3)
+			if (GetGameMode() != eGameMode_TimeAttack && GetGameMode() != eGameMode_WorldTour && ++nValue > 3)
 			{
-				framesAfterFade = 0;
+				nValue = 0;
 				EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.2f, eFaderOptions_OverEverything);
 				m_step = kStep_FadeBackIn;
 				return;
@@ -412,7 +412,7 @@ void GameState_ManageRaceEnd::OnUpdate()
 		{
 		case eGameMode_WorldTour:
 			StopGameMusic();
-			StateBase::Goto(StateID_ShowRewardEarned);
+			StateBase::GotoState(StateID_ShowRewardEarned);
 			return;
 		case eGameMode_Online:
 			StopGameMusic();
@@ -423,27 +423,27 @@ void GameState_ManageRaceEnd::OnUpdate()
 			next = 18;
 			break;
 		case eGameMode_SingleRace:
-			StateBase::Goto(StateID_ShowResultsSingleRace);
+			StateBase::GotoState(StateID_ShowResultsSingleRace);
 			return;
 		case eGameMode_TimeAttack:
 			StopGameMusic();
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Results, OutputRouting_Main);
-			StateBase::Goto(StateID_PostResults);
+			StateBase::GotoState(StateID_PostResults);
 			return;
 		case eGameMode_GrandPrix:
 			if (IsFinalRoundComplete())
 			{
-				StateBase::Goto(StateID_PostResultsGrandPrix);
+				StateBase::GotoState(StateID_PostResultsGrandPrix);
 				return;
 			}
-			StateBase::Goto(StateID_ShowResultsGrandPrix);
+			StateBase::GotoState(StateID_ShowResultsGrandPrix);
 			return;
 		default:
 			StopGameMusic();
 			GameManager::ms_pSE_RTTI_SINGLETON->QuitGame();
 			return;
 		}
-		StateBase::Goto(static_cast<StateID>(next));
+		StateBase::GotoState(static_cast<StateID>(next));
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Results, OutputRouting_Main);
 		return;
 	}

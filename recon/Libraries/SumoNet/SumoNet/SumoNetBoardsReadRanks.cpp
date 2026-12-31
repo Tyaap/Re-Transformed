@@ -33,9 +33,9 @@ namespace SumoNet
 		return m_uRecordNum;
 	}
 
-	NetBoardsRecord* NetBoardsReadRanks::GetRecord(int index) const
+	NetBoardRecord* NetBoardsReadRanks::GetRecord(int index) const
 	{
-		return const_cast<NetBoardsRecord*>(&m_records[index]);
+		return const_cast<NetBoardRecord*>(&m_records[index]);
 	}
 
 	bool NetBoardsReadRanks::CanReadPrevious() const
@@ -58,7 +58,7 @@ namespace SumoNet
 		{
 			m_iFirstRank = 0;
 		}
-		StartRead();
+		RequestRead();
 	}
 
 	bool NetBoardsReadRanks::CanReadNext() const
@@ -78,7 +78,7 @@ namespace SumoNet
 		}
 
 		m_iFirstRank += m_uPageSize;
-		StartRead();
+		RequestRead();
 	}
 
 	void NetBoardsReadRanks::Update()
@@ -102,7 +102,7 @@ namespace SumoNet
 		return false;
 	}
 
-	NetBoardsReadRanks::NetBoardsReadRanks(NetBoardsRankingsData* rankings)
+	NetBoardsReadRanks::NetBoardsReadRanks(NetBoardsLocalStore* rankings)
 		: m_pRankings(rankings)
 	{
 		Reset();
@@ -118,7 +118,7 @@ namespace SumoNet
 	{
 		if (!IsBusy() && locals.GetNumLocals() != 0 && !locals.IsGuest(0) && SteamUserStats() != 0)
 		{
-			if (HasFailed())
+			if (IsError())
 			{
 				return;
 			}
@@ -149,7 +149,7 @@ namespace SumoNet
 	{
 		if (!IsBusy() && locals.GetNumLocals() != 0 && !locals.IsGuest(0) && SteamUserStats() != 0)
 		{
-			if (HasFailed())
+			if (IsError())
 			{
 				return;
 			}
@@ -185,12 +185,12 @@ namespace SumoNet
 		return m_eState != kState_Failed && (m_eState == kState_Finding || m_eState == kState_Reading);
 	}
 
-	bool NetBoardsReadRanks::HasFailed() const
+	bool NetBoardsReadRanks::IsError() const
 	{
 		return m_eState == kState_Failed;
 	}
 
-	void NetBoardsReadRanks::StartRead()
+	void NetBoardsReadRanks::RequestRead()
 	{
 		if (SteamUserStats() != 0 && RequestEntries() && m_leaderboard != 0)
 		{
@@ -241,7 +241,7 @@ namespace SumoNet
 	{
 		if (!ioFailure && SteamUserStats() != 0)
 		{
-			NetBoardsRecord* const record = &m_userRecord;
+			NetBoardRecord* const record = &m_userRecord;
 			memset(record, 0, sizeof(*record));
 			for (unsigned int i = 0; i < static_cast<unsigned int>(result->m_cEntryCount); ++i)
 			{
@@ -259,7 +259,7 @@ namespace SumoNet
 					m_iFirstRank = first < 0 ? 0 : first;
 				}
 			}
-			StartRead();
+			RequestRead();
 			return;
 		}
 		m_eState = kState_Failed;

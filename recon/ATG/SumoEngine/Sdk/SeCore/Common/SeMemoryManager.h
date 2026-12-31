@@ -33,6 +33,5 @@ public:
 	static void CpuFree(void*, int);  // 0x005108A0
 
 	SeMemoryManager_Platform m_tPlatform; // +0xD0
+	static SlCpuHeap* ms_ptCpuMemory;  // 0x00BC3E3C
 };
-
-extern SlCpuHeap* g_SeMemoryManager_cpuHeap;  // 0x00BC3E3C

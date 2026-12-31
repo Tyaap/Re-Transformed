@@ -3,8 +3,9 @@
 // by SlGamePad); a keyboard's channel records are laid out differently (0x413 words), so the device keeps both views.
 // The button words are bit masks of the pad buttons. Guessed: the field meanings from their uses in the menus (held /
 // pressed / released, the sticks). The bits of the button words (m_rawButtons .. m_repeating) once mapped to the pad
-// layout. Guessed type name; the enumerator names are the texts of g_SlGamepadXbox_ButtonNames, indexed by bit number;
-// the XInput pair table (g_SlGamepadXbox_ButtonPairs) maps the shoulders to the "Trigger" bits.
+// layout. Guessed type name; the enumerator names are the texts of g_SlGamepadXbox_ButtonNames, indexed by bit number,
+// but for the last four: the XInput pair table (g_SlGamepadXbox_ButtonPairs) maps the shoulders to the bits the texts call
+// "Trigger", and the menus read the two "Unknown" bits as the triggers.
 enum SlGamepadButton
 {
 	SlGamepadButton_DPadUp = 0x1,          // "DPad Up"
@@ -19,10 +20,10 @@ enum SlGamepadButton
 	SlGamepadButton_RightThumb = 0x200,    // "Right Thumb"
 	SlGamepadButton_Start = 0x400,         // "Start"
 	SlGamepadButton_Back = 0x800,          // "Back"
-	SlGamepadButton_LeftTrigger = 0x1000,  // "Left Trigger"
-	SlGamepadButton_Unknown13 = 0x2000,    // "Unknown"
-	SlGamepadButton_RightTrigger = 0x4000, // "Right Trigger"
-	SlGamepadButton_Unknown15 = 0x8000     // "Unknown"
+	SlGamepadButton_LeftShoulder = 0x1000, // "Left Trigger"
+	SlGamepadButton_LeftTrigger = 0x2000,  // "Unknown"
+	SlGamepadButton_RightShoulder = 0x4000, // "Right Trigger"
+	SlGamepadButton_RightTrigger = 0x8000  // "Unknown"
 };
 
 struct SlPadChannelState

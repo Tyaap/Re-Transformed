@@ -1,6 +1,7 @@
 #include "SeRender/Common/SeEntity.h"
 #include "ShieldManager.h"
 #include "ShieldRenderInfo.h"
+#include "Libraries/Race/Source/WeaponManager.h"
 #include "SeRender/Common/SeWindowCallbackData.h"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlSimd.h"
@@ -29,20 +30,20 @@ namespace
 }
 
 // The one shield manager.
-ShieldManager g_ShieldManager;  // 0x00BCF98C
+ShieldManager WeaponManager::m_ShieldManager;  // 0x00BCF98C
 
 SlSimdMath::SlMatrix4A ShieldRenderInfo::GetRenderMatrix(unsigned int window)
 {
 	using namespace SlSimdMath;
 	SlMatrix4A result;
-	CopyMatrix(result.AsMatrix4(), g_SlMatrix4_Identity);
+	CopyMatrix(result.AsMatrix4(), sSlMatrix4Identity);
 	const SlMatrix4& v = m_windowMatrices[window];
 	SlMatN(Transform(SlVec(v.row[0]), m_savedMatrix), Transform(SlVec(v.row[1]), m_savedMatrix), Transform(SlVec(v.row[2]), m_savedMatrix),
 		Transform(SlVec(v.row[3]), m_savedMatrix)).Store(result.Floats());
 	return result;
 }
 
-void ShieldManager::UnregisterWindowCallbacks(SlRenderContext& context, void*)
+void ShieldManager::RemoveCallback_Task(SlRenderContext& context, void*)
 {
 	if (m_windowCallbacks != 0)
 	{
@@ -54,7 +55,7 @@ void ShieldManager::UnregisterWindowCallbacks(SlRenderContext& context, void*)
 
 // the render-thread half of the shield's submit (which queues 0x120 bytes): the entry of the
 // data's entity takes the four window matrices (one block) and the four windows.
-void ShieldManager::UpdateWindowsTask(SlRenderContext&, void* data)
+void ShieldManager::OnUpdateRenderTransforms_Task(SlRenderContext&, void* data)
 {
 	const ::ShieldWindowUpdate* const update = static_cast<const ::ShieldWindowUpdate*>(data);
 	if (update == 0)
@@ -120,13 +121,13 @@ void ShieldManager::OnSeCallback(SeCallback callback, void* data)
 }
 
 // the window callbacks taken off on the render thread
-// (UnregisterWindowCallbacks queued with no data).
-void ShieldManager::QueueReset()
+// (RemoveCallback_Task queued with no data).
+void ShieldManager::RemoveCallback()
 {
-	SlRenderer::AddRenderTask(this, &ShieldManager::UnregisterWindowCallbacks, 0, 0);
+	SlRenderer::AddRenderTask(this, &ShieldManager::RemoveCallback_Task, 0, 0);
 }
 
-void ShieldManager::AddEntryTask(SlRenderContext& context, void* data)
+void ShieldManager::RegisterGlove_Task(SlRenderContext& context, void* data)
 {
 	if (g_pGlobalAllocator == 0)
 	{
@@ -148,16 +149,16 @@ void ShieldManager::AddEntryTask(SlRenderContext& context, void* data)
 	}
 }
 
-void ShieldManager::AddEntry(SeInstanceEntityNode* entity)
+void ShieldManager::RegisterGlove(SeInstanceEntityNode* entity)
 {
 	ShieldRenderInfo entry;
 	entry.m_entity = entity;
-	SlRenderer::AddRenderTask(this, &ShieldManager::AddEntryTask, &entry, sizeof(entry));
+	SlRenderer::AddRenderTask(this, &ShieldManager::RegisterGlove_Task, &entry, sizeof(entry));
 }
 
 // A shield's entity gone: its entry leaves the list (the last moved into its place) and is freed.
 // The last one out takes the window callbacks with it.
-void ShieldManager::RemoveEntryTask(SlRenderContext& context, void* entity)
+void ShieldManager::UnregisterGlove_Task(SlRenderContext& context, void* entity)
 {
 	const unsigned int count = m_entries.GetSize();
 	if (count == 0)
@@ -198,12 +199,12 @@ void ShieldManager::RemoveEntryTask(SlRenderContext& context, void* entity)
 	g_pGlobalAllocator->Free(entry, 0);
 	if (m_entries.GetSize() == 0 && m_windowCallbacks != 0)
 	{
-		UnregisterWindowCallbacks(context, 0);
+		RemoveCallback_Task(context, 0);
 	}
 }
 
 // the game-thread half: a copy of the entity's window state for the render thread
-void ShieldManager::SubmitWindows(SeInstanceEntityNode* entity, const SlSimdMath::SlMatrix4* matrices, SeWindowNode** windows)
+void ShieldManager::UpdateGloveTransforms(SeInstanceEntityNode* entity, const SlSimdMath::SlMatrix4* matrices, SeWindowNode** windows)
 {
 	if (entity != 0 && matrices != 0 && windows != 0)
 	{
@@ -214,7 +215,7 @@ void ShieldManager::SubmitWindows(SeInstanceEntityNode* entity, const SlSimdMath
 		update.m_pWindows[2] = windows[2];
 		update.m_pWindows[3] = windows[3];
 		memcpy(update.m_windowMatrices, matrices, sizeof(update.m_windowMatrices));
-		SlRenderer::AddRenderTask(this, &ShieldManager::UpdateWindowsTask, &update, sizeof(update));
+		SlRenderer::AddRenderTask(this, &ShieldManager::OnUpdateRenderTransforms_Task, &update, sizeof(update));
 	}
 }
 
@@ -229,7 +230,7 @@ ShieldManager::~ShieldManager()
 }
 
 // the entity's entry taken out on the render thread
-void ShieldManager::RemoveEntry(SeInstanceEntityNode* entity)
+void ShieldManager::UnregisterGlove(SeInstanceEntityNode* entity)
 {
-	SlRenderer::AddRenderTask(this, &ShieldManager::RemoveEntryTask, entity, 0);
+	SlRenderer::AddRenderTask(this, &ShieldManager::UnregisterGlove_Task, entity, 0);
 }

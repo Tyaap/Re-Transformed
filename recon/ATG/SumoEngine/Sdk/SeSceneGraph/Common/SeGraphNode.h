@@ -72,14 +72,14 @@ public:
 	const SePtr<SeGraphNode>& GetParent() const { return m_nodeBits.m_parentUnresolved ? ms_EmptyParent : m_pParent; }
 	static SE_RTTI m_SE_RTTI;  // 0x00EAC3D8
 
-	SeGraphNode* FindNodeContaining(const char*);  // 0x00451850
-	SePtr<SeGraphNode> FindNodeByName(const char*);  // 0x004518A0
+	SeGraphNode* FindFirstDecendantByPartialNameInternal(const char*);  // 0x00451850
+	SePtr<SeGraphNode> FindFirstDecendantByPartialName(const char*);  // 0x004518A0
 	SeGraphNode* FindAncestorThatDerivesFrom(const SE_RTTI&);  // 0x00451DF0
-	SeGraphNode* FindNodeWithTag(const char*);  // 0x00451FA0
+	SeGraphNode* FindFirstDecendantInternalByTag(const char*);  // 0x00451FA0
 	SePtr<SeGraphNode> GetFirstChild();  // 0x00451FF0
-	SePtr<SeGraphNode> FindChildWithTag(const char*);  // 0x00452010
-	SeGraphNode* FindNodeThatDerivesFrom(const SE_RTTI&);  // 0x004524F0
-	SePtr<SeGraphNode> FindFirstDecendantInternalThatDeriveFrom(const SE_RTTI&);  // 0x00452540
+	SePtr<SeGraphNode> FindFirstDecendantByTag(const char*);  // 0x00452010
+	SeGraphNode* FindFirstDecendantInternalThatDeriveFrom(const SE_RTTI&);  // 0x004524F0
+	SePtr<SeGraphNode> FindFirstDecendantThatDeriveFrom(const SE_RTTI&);  // 0x00452540
 	SePtr<SeGraphNode> GetPrevSibling() const;  // 0x0054FC00
 	void ResetUnResolvedParent();  // 0x005668C0
 	void ResolveParent(SePtr<SeGraphNode>);  // 0x00566940

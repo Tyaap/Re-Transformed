@@ -32,10 +32,10 @@ public:
 
 namespace SlSimdMath { class SlVector4; }
 
-class VapourTrailPoints
+class TrailNodeType
 {
 public:
-	VapourTrailPoints()
+	TrailNodeType()
 	{
 		for (int i = 0; i < 20; ++i)
 		{
@@ -104,10 +104,10 @@ public:
 
 	void IncNodes();  // 0x0069E160
 	float GetTextureUAt(float);  // 0x0069E1A0
-	void AddSpiral(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x0069E440
+	void RotatePosition(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x0069E440
 	bool GetLocatorPos(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0069E820
 	void Decay(float);  // 0x0069E8D0
-	void CopyPointsToBuffer();  // 0x0069EAE0
+	void CollectNodes();  // 0x0069EAE0
 	void InsertVerts(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float, float, float);  // 0x0069EE90
 	bool SubdivideSegmentNearPlane(int, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0069F080
 	bool SubdivideSegmentStart(int, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x0069F3F0
@@ -151,8 +151,8 @@ public:
 	float m_textureLength; // +0x1D4
 	float m_textureScale; // +0x1D8
 	float m_widthScale; // +0x1DC
-	VapourTrailPoints m_points; // +0x1E0
-	VapourTrailPoints m_pointBuffers[2]; // +0x3C0
+	TrailNodeType m_points; // +0x1E0
+	TrailNodeType m_pointBuffers[2]; // +0x3C0
 	unsigned int m_writeBuffer; // +0x780
 	unsigned int m_buffer; // +0x784
 	unsigned int m_colour; // +0x788

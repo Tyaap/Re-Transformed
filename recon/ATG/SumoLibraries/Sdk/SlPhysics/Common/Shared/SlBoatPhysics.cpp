@@ -52,13 +52,13 @@ void BoatPhysics::SetupCollisionBox(const SlSimdMath::SlVector4& minimum, const 
 	(SlVec(maximum) - centre).Store(halfExtents);
 	m_pShapeGroup = SlPhysicsAllocator::Construct<SlCollShapeGroup>();
 	SlCollShapeBox* const box = SlCollShapeBox::CreateBox(halfExtents);
-	box->m_collisionType = m_pSetup->m_general.m_rayCollisionFlags;
-	box->m_collisionFlags = m_pSetup->m_general.m_shapeCollisionFlags;
+	box->m_collisionType = m_pSetup->m_general.m_collisionType;
+	box->m_collisionFlags = m_pSetup->m_general.m_collisionFlags;
 	StoreIdentity(m_boxTransform);
 	SetW(centre, SlVec(m_boxTransform.row[3])).Store(m_boxTransform.row[3]);
 	m_pShapeGroup->AddShape(m_boxTransform, box);
-	m_pShapeGroup->m_collisionType = m_pSetup->m_general.m_rayCollisionFlags;
-	m_pShapeGroup->m_collisionFlags = m_pSetup->m_general.m_shapeCollisionFlags;
+	m_pShapeGroup->m_collisionType = m_pSetup->m_general.m_collisionType;
+	m_pShapeGroup->m_collisionFlags = m_pSetup->m_general.m_collisionFlags;
 	m_shapeOffset = m_pSetup->m_general.m_mVCenterOfMass;
 	m_pShapeGroup->SetAllShapesMaterialProperties(m_pSetup->m_general.m_mFRestitution, m_pSetup->m_general.m_mFFriction);
 	SetShape(m_pShapeGroup);
@@ -123,7 +123,7 @@ void BoatPhysics::UpdatePosition(float dt)
 	SlBody::UpdatePosition(dt);
 }
 
-void BoatPhysics::OnContact(const SlCollisionPoint& point)
+void BoatPhysics::OnCollision(const SlCollisionPoint& point)
 {
 	if (!point.HasNoImpulse())
 	{
@@ -133,12 +133,12 @@ void BoatPhysics::OnContact(const SlCollisionPoint& point)
 
 void BoatPhysics::UserCollisionDetect()
 {
-	m_bulletCollision.UserCollisionDetect(m_pSetup->m_general.m_bulletCollisionFilter);
+	m_bulletCollision.UserCollisionDetect(m_pSetup->m_general.m_bulletCollisionMask);
 }
 
 // The slip keeps some of the boat's speed: the setup's curve of the slip angle in degrees, less
 // below the setup's speed, none while drifting. The greatest since the last force is kept.
-void BoatPhysics::UpdateForwardPreserve()
+void BoatPhysics::UpdateForwardForcePreserve()
 {
 	float preserve = 0.0f;
 	if (preserve < m_speed)
@@ -163,7 +163,7 @@ void BoatPhysics::UpdateForwardPreserve()
 
 // the boat's velocity relative to the water's flow, in the water's plane; the plain velocity away
 // from water
-void BoatPhysics::UpdateVelocityOnWater()
+void BoatPhysics::CalcVelOnSurface()
 {
 	using namespace SlSimdMath;
 	if (m_waterSurface.m_found != 0)
@@ -180,7 +180,7 @@ void BoatPhysics::UpdateVelocityOnWater()
 }
 
 // the force against the boat's way over the water pushes it forward instead, by the preserved share
-void BoatPhysics::ApplyForwardPreserve()
+void BoatPhysics::ApplyForwardForcePreserve()
 {
 	using namespace SlSimdMath;
 	float least = 0.0f;
@@ -188,7 +188,7 @@ void BoatPhysics::ApplyForwardPreserve()
 	{
 		return;
 	}
-	UpdateVelocityOnWater();
+	CalcVelOnSurface();
 	const float along = Dot3(Normalise3(SlVec(m_velocityOnWater)), SlVec(m_force)).X();
 	float against = -along;
 	if (least > against)
@@ -205,13 +205,13 @@ void BoatPhysics::ApplyForwardPreserve()
 // The slip angle: between the direction over the water and the water's forward, its sign from the side
 // the boat moves to, no more than a quarter turn; none away from water. The water test gets it in
 // degrees.
-void BoatPhysics::UpdateSlipAngle()
+void BoatPhysics::CalcSlideAngle()
 {
 	using namespace SlSimdMath;
 	m_previousSlipAngle = m_slipAngle;
 	if (m_waterSurface.m_found != 0)
 	{
-		UpdateVelocityOnWater();
+		CalcVelOnSurface();
 		const SlVec velocity(m_velocityOnWater);
 		const float along = Dot3(Normalise3(velocity), SlVec(m_waterForward)).X();
 		m_slipAngle = along;
@@ -274,7 +274,7 @@ void BoatPhysicsParts_Destroy(BoatPhysicsParts* parts)
 
 // The speed over the water plane (signed by the boat's heading) and the controls of this frame for the
 // motor: braking only counts while drifting or when asked for this frame.
-void BoatPhysics::UpdateControls(float dt)
+void BoatPhysics::ApplyControls(float dt)
 {
 	using namespace SlSimdMath;
 	const SlVector4* up = &m_waterSurface.m_surfaceNormal;
@@ -318,18 +318,18 @@ void BoatPhysics::UpdateControls(float dt)
 }
 
 // A stunt about the water's normal, or straight up away from water; time 0 is the boat's default.
-void BoatPhysics::StartStunt(int type, float duration, float amount)
+void BoatPhysics::TriggerBarrelRoll(int type, float duration, float amount)
 {
 	if (duration == 0.0f)
 	{
 		duration = m_pSetup->m_general.m_barrelRollTime;
 	}
-	m_barrelRoll.StartStunt(type, duration, amount, m_waterSurface.m_found != 0 ? &m_waterSurface.m_usedNormal : &g_SlVector4_YAxis, 0.0f);
+	m_barrelRoll.Trigger(type, duration, amount, m_waterSurface.m_found != 0 ? &m_waterSurface.m_usedNormal : &g_SlVector4_YAxis, 0.0f);
 }
 
 // Upside down and not in the air's last state: the spin around the boat's forward over the water is
 // driven to half a turn a second, whichever way it already goes, so the boat rolls back upright.
-void BoatPhysics::UpdateUpsideDownRoll(float dt)
+void BoatPhysics::UpdateSelfRight(float dt)
 {
 	using namespace SlSimdMath;
 	if (m_upsideDown == 0 || m_pInAir->m_state == BoatInAir::kState_Airborne)
@@ -393,8 +393,8 @@ void BoatPhysics::UpdateVelocity(float dt)
 	SlBody::UpdateVelocity(dt);
 	m_pInAir->UpdateVelocity(dt);
 	m_pDrift->UpdateVelocity(dt);
-	UpdateUpsideDownRoll(dt);
-	UpdateSlipAngle();
+	UpdateSelfRight(dt);
+	CalcSlideAngle();
 }
 
 // The setups own nothing but the curves they hold.
@@ -626,7 +626,7 @@ void BoatPhysics::Reset()
 	m_upsideDown = 0;
 	m_brakeThisFrame = 0;
 	m_bulletCollision.Reset();
-	UpdateVelocityOnWater();
+	CalcVelOnSurface();
 }
 
 // the water is sampled under the shape's centre, the motor's force point and the buoyancy points (only the first in
@@ -660,7 +660,7 @@ void BoatPhysics::ApplyAllExternalForces(const SlBodyTimeStep& step)
 	m_waterTest.Update(step.m_timeStep);
 	m_forwardPreserve = 0.0f;
 	UpdateWaterFrame();
-	UpdateControls(step.m_timeStep);
+	ApplyControls(step.m_timeStep);
 	BoatBuoyancy* const buoyancy = m_pBuoyancy;
 	buoyancy->FindWaterIntersections();
 	buoyancy->FindSubmergedVolume();
@@ -702,8 +702,8 @@ void BoatPhysics::ApplyAllExternalForces(const SlBodyTimeStep& step)
 		m_pMotor->m_fullAntiPitch = 1;
 	}
 	m_pMotor->CalcForces(step.m_timeStep, m_waterSurface);
-	UpdateForwardPreserve();
-	ApplyForwardPreserve();
+	UpdateForwardForcePreserve();
+	ApplyForwardForcePreserve();
 	const bool onWater = m_pInAir->m_state == BoatInAir::kState_OnWater || m_pInAir->m_state == BoatInAir::kState_Submerged;
 	m_barrelRoll.Update(step.m_timeStep, !onWater);
 	UpdateExtraRoll(step.m_timeStep);

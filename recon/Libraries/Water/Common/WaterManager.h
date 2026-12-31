@@ -61,8 +61,8 @@ public:
 	void FillAllWater(bool);  // 0x00455AC0
 	void EmptyAllWater(bool);  // 0x00455B80
 	void ToggleAllWater();  // 0x00455C40
-	void ClearWaterNodeFlags(unsigned int);  // 0x00455C60
-	void SetWaterNodeFlags(unsigned int);  // 0x00455D30
+	void ResetNodeBaseFlagOnAllWater(unsigned int);  // 0x00455C60
+	void SetNodeBaseFlagOnAllWater(unsigned int);  // 0x00455D30
 
 	SlSimdMath::SlVector4 m_time; // +0xD0
 	std::vector< Water13Simulation*> m_simulations; // +0xE0

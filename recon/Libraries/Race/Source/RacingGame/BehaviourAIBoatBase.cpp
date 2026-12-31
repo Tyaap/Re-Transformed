@@ -14,10 +14,10 @@
 #include <math.h>
 #include <float.h>
 
-float g_BoatAI_SlideAngleMin = 3.0f;  // 0x00BA02D4 (3)
-float g_BoatAI_SlideAngleMax = 20.0f;  // 0x00BA0394 (20)
-float g_BoatAI_HighSpeedLock = 0.65f;  // 0x00BA0400 (0.65)
-float g_BoatAI_SlideAngleClamp = 20.0f;  // 0x00BA0404 (20)
+float k_MINANGLE_TO_KICKINEXTRATURN = 3.0f;  // 0x00BA02D4 (3)
+float k_MAXANGLE_TO_KICKINEXTRATURN = 20.0f;  // 0x00BA0394 (20)
+float k_BOAT_EXTRA_STEERMUL = 0.65f;  // 0x00BA0400 (0.65)
+float k_BOAT_MAX_ANGLE_DIFF = 20.0f;  // 0x00BA0404 (20)
 
 float BehaviourAIBoatBase::GetBrake()
 {
@@ -103,20 +103,20 @@ void BehaviourAIBoatBase::UpdateSteering()
 	const float cosine = Dot3(SlVec(forward), SlVec(velocity)).X();
 	float slide = static_cast<float>(acos(cosine < -1.0f ? -1.0f : (cosine > 1.0f ? 1.0f : cosine)) * static_cast<double>(kRadiansToDegrees));
 	const float speed = m_pRacer->GetVehicleSpeedMps();
-	if (slide > g_BoatAI_SlideAngleMin && speed > 20.0f)
+	if (slide > k_MINANGLE_TO_KICKINEXTRATURN && speed > 20.0f)
 	{
 		SlVec d = SlVec(forward) - SlVec(velocity);
-		if (g_BoatAI_SlideAngleClamp < slide)
+		if (k_BOAT_MAX_ANGLE_DIFF < slide)
 		{
-			const float scale = g_BoatAI_SlideAngleClamp / slide;
+			const float scale = k_BOAT_MAX_ANGLE_DIFF / slide;
 			d = d * SplatX(SlVec(_mm_load_ss(&scale)));
 		}
-		slide = slide - g_BoatAI_SlideAngleMin;
+		slide = slide - k_MINANGLE_TO_KICKINEXTRATURN;
 		if (0.0 > slide)
 		{
 			slide = 0.0f;
 		}
-		slide = slide / (g_BoatAI_SlideAngleMax - g_BoatAI_SlideAngleMin);
+		slide = slide / (k_MAXANGLE_TO_KICKINEXTRATURN - k_MINANGLE_TO_KICKINEXTRATURN);
 		if (!(slide < 0.5f))
 		{
 			slide = 0.5f;
@@ -134,7 +134,7 @@ void BehaviourAIBoatBase::UpdateSteering()
 		* body->m_pControls->m_steerReduction);
 	if (speed > 40.0f)
 	{
-		lock = g_BoatAI_HighSpeedLock * lock;
+		lock = k_BOAT_EXTRA_STEERMUL * lock;
 	}
 	m_steerAngle = angle;
 	float steer;

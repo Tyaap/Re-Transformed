@@ -43,7 +43,7 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EB5730
 
 	WeaponPodManager();  // 0x0048E4B0
-	void ClearParticleClones();  // 0x0048E7E0
+	void FlushParticles();  // 0x0048E7E0
 	static void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x0048E7F0
 	void Restart();  // 0x0048EA30
 

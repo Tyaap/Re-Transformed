@@ -27,7 +27,7 @@ public:
 	CarWheel(SlBody&);
 	void UpdateEffectiveInertia();  // 0x004D2B00
 	static float SignedAngle(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);  // 0x004D2BA0
-	static void CalcTyreAxes(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x004D2C80
+	static void InternalCalcTyreDirection(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x004D2C80
 	void Reset();  // 0x004D2FC0
 	float SetContact(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, SlBody*, unsigned int, unsigned int, float);  // 0x004D31B0
 	void CalcTyreVelocity();  // 0x004D3350

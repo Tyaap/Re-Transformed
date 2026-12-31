@@ -42,10 +42,10 @@ namespace
 
 int g_RacerCollisionResponseSlideWall_PenetrationIterations = 5;  // 0x00BB4ED4 (5)
 
-float g_RacerCollisionResponseSlideWall_HoldTime = 0.5f;  // 0x00BB4D8C (0.5)
+float k_SLIDE_WALL_VALID_TIMER = 0.5f;  // 0x00BB4D8C (0.5)
 
 // Makes room for at least `capacity` contact records, keeping the ones there are.
-void RacerCollisionResponseSlideWall::Reset(unsigned int capacity)
+void RacerCollisionResponseSlideWall::Reserve(unsigned int capacity)
 {
 	if (capacity <= m_capacity)
 	{
@@ -231,7 +231,7 @@ void RacerCollisionResponseSlideWall::ChooseBest(const RacerCollisionResponseSli
 			m_triangle[2] = contact->m_triangle[2];
 			best = approach;
 		}
-		m_holdTime = g_RacerCollisionResponseSlideWall_HoldTime;
+		m_holdTime = k_SLIDE_WALL_VALID_TIMER;
 		if (holdBefore == 0.0f)
 		{
 			m_elapsed = 0.0f;
@@ -293,7 +293,7 @@ void RacerCollisionResponseSlideWall::UpdatePenetration(SlBody*, SlSimdMath::SlV
 	{
 		for (unsigned int i = 0; i < m_planeCount; ++i)
 		{
-			const RacerSlideWallPlane& plane = m_planes[i];
+			const PenetrationSolver& plane = m_planes[i];
 			const SlVec normal(plane.m_normal);
 			const SlVec push(m_push);
 			const float error = plane.m_distance - Dot3(normal, push).X();
@@ -441,7 +441,7 @@ unsigned int RacerCollisionResponseSlideWall::GetDirectionSlide(SlBody* body, Sl
 	return kSlideWall_Right | kSlideWall_Left;
 }
 
-void RacerCollisionResponseSlideWall::ResetAll()
+void RacerCollisionResponseSlideWall::Reset()
 {
 	m_holdTime = 0.0f;
 	m_elapsed = 0.0f;
@@ -452,7 +452,7 @@ void RacerCollisionResponseSlideWall::ResetAll()
 	m_directions = 0;
 	m_flaggedPoint = 0;
 	m_numContacts = 0;
-	Reset(kInitialCapacity);
+	Reserve(kInitialCapacity);
 	m_push[0] = 0.0f;
 	m_push[1] = 0.0f;
 	m_push[2] = 0.0f;
@@ -760,7 +760,7 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 				const unsigned int planes = m_planeCount;
 				if (planes < 10)
 				{
-					RacerSlideWallPlane& plane = m_planes[planes];
+					PenetrationSolver& plane = m_planes[planes];
 					plane.m_distance = target;
 					normal.Store(plane.m_normal);
 					++m_planeCount;
@@ -827,7 +827,7 @@ RacerCollisionResponseSlideWall::RacerCollisionResponseSlideWall(unsigned int fl
 	m_flaggedPoint = 0;
 	m_numContacts = 0;
 
-	Reset(kInitialCapacity);
+	Reserve(kInitialCapacity);
 
 	m_push.X() = 0.0f;
 	m_push.Y() = 0.0f;
@@ -886,11 +886,11 @@ void RacerCollisionResponseSlideWall::SolverIterate(SlCollisionResult* result, S
 			{
 				if (m_capacity == 0)
 				{
-					Reset(0x20);
+					Reserve(0x20);
 				}
 				else if (m_numContacts >= m_capacity)
 				{
-					Reset(m_capacity * 2);
+					Reserve(m_capacity * 2);
 				}
 				++m_numContacts;
 				m_pContacts[m_numContacts - 1] = *point;

@@ -38,7 +38,7 @@ namespace MiniMap
 		SlSimdMath::SlVec(kEmptyMax.f).Store(m_boundsMax);
 	}
 
-	RacingLineMesh::~RacingLineMesh()
+	RacingLine::~RacingLine()
 	{
 	}
 }

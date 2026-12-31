@@ -40,4 +40,5 @@ public:
 	SeTextureManager();  // 0x00536EB0
 	static void OnCreateObjects_RT_Task(SlRenderContext&, void*);  // 0x0054CD50
 	void OnDeleteObjects_RT_Task(SlRenderContext&, void*);  // 0x0054CF10
+	static SePtr<SeDefinitionTextureNode> m_pDefaultColourGrade;  // 0x00BC4068
 };

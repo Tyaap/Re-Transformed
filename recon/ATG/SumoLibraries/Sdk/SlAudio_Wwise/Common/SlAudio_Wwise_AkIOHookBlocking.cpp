@@ -101,7 +101,7 @@ AKRESULT SlAudio_Wwise_AkIOHookBlocking::Open(const AkOSChar* fileName, AkOpenMo
 	syncOpen = true;
 	SlStringT<char> name;
 	SlStringT<char> path;
-	SlAudio_Wwise_OSCharToString(fileName, name);
+	SlAudio_Wwise_AkIOHook_Platform_ConvertAkOCharToSlString8(fileName, name);
 	m_location.GetFullFilePath(name, path, flags, openMode);
 	return OpenBinary(fileDesc, openMode, path) ? AK_Success : AK_Fail;
 }

@@ -22,7 +22,7 @@ struct StackDlg
 	union
 	{
 		PopUpDialogDef* m_dialog; // +0x00 the definition
-		const void* m_pDialogRecord; // +0x00 the same, as PopUpManager::FindDialog returns it
+		const void* m_pDialogRecord; // +0x00 the same, as PopUpManager::FindPopup returns it
 	};
 	void (*m_onClose)(void*, int); // +0x04
 	void (*m_onCancel)(void*); // +0x08

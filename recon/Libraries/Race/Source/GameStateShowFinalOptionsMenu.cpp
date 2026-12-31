@@ -38,29 +38,29 @@
 namespace
 {
 	// m_selected in each menu: the index of the item picked. Guessed: the type names and the enumerator spelling.
-	enum eWorldTourOption  // g_FinalOptions_worldTour / worldTourSkip
+	enum eWorldTourOption  // g_pOptionsWorldTourFailed / worldTourSkip
 	{
 		WorldTourOption_Retry = 0,
 		WorldTourOption_Quit = 1,
 		WorldTourOption_Skip = 2
 	};
-	enum eWorldTourPassedOption  // g_FinalOptions_worldTourPassed
+	enum eWorldTourPassedOption  // g_pOptionsWorldTourPassed
 	{
 		WorldTourPassedOption_Continue = 0,
 		WorldTourPassedOption_PlayAgain = 1
 	};
-	enum eSingleRaceOption  // g_FinalOptions_singleRace
+	enum eSingleRaceOption  // g_pOptionsSingleRaceEnd
 	{
 		SingleRaceOption_ReplayRace = 0,
 		SingleRaceOption_Quit = 1
 	};
-	enum eGrandPrixOption  // g_FinalOptions_grandPrix
+	enum eGrandPrixOption  // g_pOptionsGrandPrixNextRace
 	{
 		GrandPrixOption_NextRace = 0,
 		GrandPrixOption_RestartGP = 1,
 		GrandPrixOption_Quit = 2
 	};
-	enum eGrandPrixOverOption  // g_FinalOptions_grandPrixOver
+	enum eGrandPrixOverOption  // g_pOptionsGrandPrixEnd
 	{
 		GrandPrixOverOption_Continue = 0,
 		GrandPrixOverOption_RestartGP = 1
@@ -87,15 +87,15 @@ namespace
 	};
 }
 
-CSceneHelper g_FinalOptions_stringsScene;  // 0x00C50110  "POST_RACE_STRINGS"
+static CSceneHelper g_PostRaceStrings;  // 0x00C50110  "POST_RACE_STRINGS"
 CSceneHelper g_NextRaceGP;  // 0x00C50170  "GP_NEXT_RACE"
 // the menus' items, each list ended by 0
-const char* g_FinalOptions_worldTourPassed[3] = { "CONTINUE", "PLAY_AGAIN", 0 };  // 0x00B9C250  CONTINUE, PLAY_AGAIN
-extern const char* g_FinalOptions_worldTour[3] = { "RETRY", "QUIT", 0 };  // 0x00B9C25C  RETRY, QUIT
-extern const char* g_FinalOptions_worldTourSkip[4] = { "RETRY", "QUIT", "SKIP", 0 };  // 0x00B9C268  RETRY, QUIT, SKIP
-const char* g_FinalOptions_singleRace[3] = { "REPLAY_RACE", "QUIT", 0 };  // 0x00B9C278  REPLAY_RACE, QUIT
-const char* g_FinalOptions_grandPrix[4] = { "NEXT_RACE", "RESTART_GP", "QUIT", 0 };  // 0x00B9C284  NEXT_RACE, RESTART_GP, QUIT
-const char* g_FinalOptions_grandPrixOver[3] = { "CONTINUE", "RESTART_GP", 0 };  // 0x00B9C294  CONTINUE, RESTART_GP
+const char* g_pOptionsWorldTourPassed[3] = { "CONTINUE", "PLAY_AGAIN", 0 };  // 0x00B9C250  CONTINUE, PLAY_AGAIN
+const char* g_pOptionsWorldTourFailed[3] = { "RETRY", "QUIT", 0 };  // 0x00B9C25C  RETRY, QUIT
+const char* g_pOptionsWorldTourFailedBad[4] = { "RETRY", "QUIT", "SKIP", 0 };  // 0x00B9C268  RETRY, QUIT, SKIP
+const char* g_pOptionsSingleRaceEnd[3] = { "REPLAY_RACE", "QUIT", 0 };  // 0x00B9C278  REPLAY_RACE, QUIT
+const char* g_pOptionsGrandPrixNextRace[4] = { "NEXT_RACE", "RESTART_GP", "QUIT", 0 };  // 0x00B9C284  NEXT_RACE, RESTART_GP, QUIT
+const char* g_pOptionsGrandPrixEnd[3] = { "CONTINUE", "RESTART_GP", 0 };  // 0x00B9C294  CONTINUE, RESTART_GP
 
 void GameState_ShowFinalOptionsMenu_PopupCallBack(void* data, int button)
 {
@@ -326,11 +326,11 @@ void GameState_ShowFinalOptionsMenu::OnUpdate()
 				case WorldTourOption_Retry:
 					if (RaceHandler::m_pTrack->m_pInfo->m_arena != 0)
 					{
-						Goto(StateID_RestartRace);
+						GotoState(StateID_RestartRace);
 					}
 					else
 					{
-						Goto(StateID_ShowSelectDifficulty);
+						GotoState(StateID_ShowSelectDifficulty);
 					}
 					return;
 				case WorldTourOption_Quit:
@@ -386,11 +386,11 @@ void GameState_ShowFinalOptionsMenu::OnUpdate()
 			case WorldTourPassedOption_PlayAgain:
 				if (RaceHandler::m_pTrack->m_pInfo->m_arena != 0)
 				{
-					Goto(StateID_RestartRace);
+					GotoState(StateID_RestartRace);
 				}
 				else
 				{
-					Goto(StateID_ShowSelectDifficulty);
+					GotoState(StateID_ShowSelectDifficulty);
 				}
 				return;
 			}
@@ -402,11 +402,11 @@ void GameState_ShowFinalOptionsMenu::OnUpdate()
 			{
 				if (RaceHandler::m_pTrack->m_pInfo->m_arena != 0)
 				{
-					Goto(StateID_RestartRace);
+					GotoState(StateID_RestartRace);
 				}
 				else
 				{
-					Goto(StateID_ShowSelectDifficulty);
+					GotoState(StateID_ShowSelectDifficulty);
 				}
 			}
 			else if (m_selected == SingleRaceOption_Quit)
@@ -428,7 +428,7 @@ void GameState_ShowFinalOptionsMenu::OnUpdate()
 				GameManager::ms_pSE_RTTI_SINGLETON->TournamentProgressRound();
 				return;
 			case GrandPrixOption_RestartGP:
-				Goto(StateID_ShowSelectDifficulty);
+				GotoState(StateID_ShowSelectDifficulty);
 				return;
 			case GrandPrixOption_Quit:
 				GameManager::ms_pSE_RTTI_SINGLETON->QuitGame();
@@ -442,7 +442,7 @@ void GameState_ShowFinalOptionsMenu::OnUpdate()
 		}
 		else if (m_selected == GrandPrixOverOption_RestartGP)
 		{
-			Goto(StateID_ShowSelectDifficulty);
+			GotoState(StateID_ShowSelectDifficulty);
 		}
 		return;
 	}
@@ -456,7 +456,7 @@ void GameState_ShowFinalOptionsMenu::OnExit()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->Kill();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->Kill();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
-	g_FinalOptions_stringsScene.Release();
+	g_PostRaceStrings.Release();
 	g_NextRaceGP.Release();
 	m_resources.UnloadResources();
 	for (unsigned int i = 0; i < kNumTexts; ++i)
@@ -498,7 +498,7 @@ void GameState_ShowFinalOptionsMenu::OnEnter()
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseCursor->Show();
 	m_step = kStep_Failed;
-	if (!g_FinalOptions_stringsScene.CreateScene("POST_RACE_STRINGS", true, 0))
+	if (!g_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
 		return;
 	}
@@ -508,7 +508,7 @@ void GameState_ShowFinalOptionsMenu::OnEnter()
 	{
 	case eGameMode_WorldTour:
 	{
-		items = g_FinalOptions_worldTour;
+		items = g_pOptionsWorldTourFailed;
 		const Racer* const racer =
 			RaceHandler::GetRacerOfControlType(static_cast<EControlTypes>(cFrontEndManager::m_MasterPlayerDevice));
 		if (racer != 0 && racer->m_pUser != 0)
@@ -525,12 +525,12 @@ void GameState_ShowFinalOptionsMenu::OnEnter()
 				// after three failures of the same event it may be skipped
 				if (static_cast<unsigned int>(user->m_retryEvent) == event && ++user->m_retryCount >= kSkipOnRetry)
 				{
-					items = g_FinalOptions_worldTourSkip;
+					items = g_pOptionsWorldTourFailedBad;
 				}
 			}
 			else
 			{
-				items = g_FinalOptions_worldTourPassed;
+				items = g_pOptionsWorldTourPassed;
 				user->m_retryCount = 0;
 				user->m_retryEvent = -1;
 			}
@@ -545,14 +545,14 @@ void GameState_ShowFinalOptionsMenu::OnEnter()
 	}
 	case eGameMode_SingleRace:
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->SetDetails(Hash("POST_RACE_STRINGS"), Hash("SR_OPTIONS"), 0, 1, 0);
-		items = g_FinalOptions_singleRace;
+		items = g_pOptionsSingleRaceEnd;
 		break;
 	case eGameMode_GrandPrix:
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->SetDetails(Hash("POST_RACE_STRINGS"), Hash("GP_OPTIONS"), 0, 1, 0);
 		m_step = kStep_LoadNextRace;
 		if (!IsFinalRoundComplete())
 		{
-			items = g_FinalOptions_grandPrix;
+			items = g_pOptionsGrandPrixNextRace;
 			int round = kNumGrandPrixRounds;
 			while (round != 0)
 			{
@@ -567,7 +567,7 @@ void GameState_ShowFinalOptionsMenu::OnEnter()
 		}
 		else
 		{
-			items = g_FinalOptions_grandPrixOver;
+			items = g_pOptionsGrandPrixEnd;
 		}
 		break;
 	default:

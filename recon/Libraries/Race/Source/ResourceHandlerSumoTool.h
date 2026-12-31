@@ -16,10 +16,10 @@ public:
 	virtual ~SumoToolResourceLoadEvent(); // 0x006FE6E0
 	virtual void OnEvent(SlAsyncFileJob*) override; // 0x00817220
 
-	void FreeBufferTask(SlRenderContext& context, void* data);  // 0x00816BA0
-	void SetEntry(ResourceDataBaseEntry* entry);  // 0x00816B50
+	void UnlinkSumoToolFileGPUData(SlRenderContext& context, void* data);  // 0x00816BA0
+	void Reset(ResourceDataBaseEntry* entry);  // 0x00816B50
 	SumoToolResourceLoadEvent();
-	bool StartLoad(bool async);  // 0x00817290
+	bool LoadNextFile(bool async);  // 0x00817290
 	const char* GetSumoToolLanguageExtension();
 
 	void MarkFileAsLoaded(SlRenderContext&, void*);  // 0x00816AE0

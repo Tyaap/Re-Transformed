@@ -48,7 +48,7 @@ void SlInput_Platform::Update()
 {
 	if (g_SlInput_Platform_touchPad != 0)
 	{
-		g_SlInput_Platform_touchPad->ProcessState();
+		g_SlInput_Platform_touchPad->Update();
 	}
 	for (unsigned int i = 0; i < 4; ++i)
 	{

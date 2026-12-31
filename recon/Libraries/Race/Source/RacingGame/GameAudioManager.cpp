@@ -115,21 +115,21 @@ namespace
 	const int kAllStarWeapon2 = kWPN_MINE_ALLSTAR * kWeaponEvents;
 	const int kAllStarWeapon3 = kWPN_BLAST_ALLSTAR * kWeaponEvents;
 
-	struct RacerDistance
+	struct Distances
 	{
 		float m_squared;
 		int m_racer;
 	};
 
 	// kept: the animation callback, its address passed to Add / RemoveAnimationCallback
-	void RacerAnimationCallback(void* owner, GenHashTable_AnimationHashes state, GenHashTable_AnimationHashes event, unsigned int starting)  // 0x006F5210
+	void AudioAnimationCallback(void* owner, GenHashTable_AnimationHashes state, GenHashTable_AnimationHashes event, unsigned int starting)  // 0x006F5210
 	{
 		RaceHandler::m_pWorld->m_pAudioManager->AnimationCallback(static_cast<RacerAnimParams*>(owner)->m_pRacer, state, event, starting);
 	}
 }
 
 // the swoosh sounds (side, overhang, tunnel)
-unsigned int g_GameAudioManager_SwooshSounds[8] =
+unsigned int uSwooshSounds[8] =
 {
 	SlAudio_Wwise::GetIDFromString("Play_Swoosh_Side"),
 	SlAudio_Wwise::GetIDFromString("Play_Swoosh_Side"),
@@ -149,16 +149,16 @@ unsigned int g_GameAudioManager_EnvironmentEffects[] = {
 	SlAudio_Wwise::GetIDFromString("Monkey_Ball_UnderRoad"),
 	SlAudio_Wwise::GetIDFromString("Space_Garage")
 };  // 0x00BD0AD4
-unsigned int g_GameAudioManager_VoiceKindCharacterA = Hash("teamfortress");  // 0x00BD0A34
-unsigned int g_GameAudioManager_VoiceKindCharacterB = Hash("segabot");  // 0x00BD0A38
-unsigned int g_MiiHash = Hash("mii");  // 0x00BD0A3C
-unsigned int g_AvatarHash = Hash("avatar");  // 0x00BD0A40
-unsigned int g_GameAudioManager_AudioFolderName = FnvHashString("Asteroids");  // 0x00BD0A44
-unsigned int g_DopplerHash = FnvHashString("Doppler");  // 0x00BD0A48
+unsigned int uTeamFortressCar = Hash("teamfortress");  // 0x00BD0A34
+unsigned int uSegaBotCar = Hash("segabot");  // 0x00BD0A38
+unsigned int uMii = Hash("mii");  // 0x00BD0A3C
+unsigned int uAvatar = Hash("avatar");  // 0x00BD0A40
+unsigned int uAsteroidsHash = FnvHashString("Asteroids");  // 0x00BD0A44
+unsigned int uDopplerTag = FnvHashString("Doppler");  // 0x00BD0A48
 
-unsigned int g_GameAudioManager_VolumeTestIds[4];  // 0x00BD09E0
+unsigned int uPlayingIds[4];  // 0x00BD09E0
 
-extern const char* g_GameAudioManager_AudienceEventNames[31] = {
+const char* GAMAE_TEXT[31] = {
 	"Play_Aud_PlNewLapLast", "Play_Aud_PlNewLapLead", "Play_Aud_PlNewLapOther", "Play_Aud_PlPosOvertake",
 	"Play_Aud_PlPosOvertaken", "Play_Aud_PlPosFallsLast", "Play_Aud_PlPosTakesLead", "Play_Aud_PlPosLoseFirstPlace",
 	"Play_Aud_PlTargetted", "Play_Aud_PlIncomingAvoided", "Play_Aud_PlWeaponPlayerHit", "Play_Aud_PlWeaponHitOtherPlayer",
@@ -171,8 +171,8 @@ extern const char* g_GameAudioManager_AudienceEventNames[31] = {
 
 unsigned int g_GameAudioManager_EnvironmentEffectCount = sizeof(g_GameAudioManager_EnvironmentEffects) / sizeof(g_GameAudioManager_EnvironmentEffects[0]);  // 0x00B6ACC0
 float GameAudioManager::sfMaxIntroTime = 13.0f;  // 0x00B6ACC4
-int g_GameAudio_AmbienceFadeTime = 200;  // 0x00B6ACC8
-int g_GameAudioManager_WeaponAudioPoolCount = 100;  // 0x00B6ACCC
+int sAmbienceFadeTime = 200;  // 0x00B6ACC8
+int GameAudioManager::m_AudioId = 100;  // 0x00B6ACCC
 
 // after the physics step: the Doppler calculator brought up to date (the step time is not used)
 void GameAudioManager::OnPostIntegrate(float)
@@ -233,7 +233,7 @@ void GameAudioManager::FadeAllAmbience()
 	{
 		if (*id != 0)
 		{
-			SlAudio_Wwise::StopPlayingID(*id, g_GameAudio_AmbienceFadeTime);
+			SlAudio_Wwise::StopPlayingID(*id, sAmbienceFadeTime);
 			*id = 0;
 		}
 	}
@@ -283,12 +283,11 @@ void GameAudioManager::SetMixingState(AudioStates state)
 	SlAudio_Wwise::SetState(group, value);
 }
 
-// qsort order of records starting with a float distance, nearest first (shared with the ring
-// race's checkpoint sort)
-int __cdecl CompareDistance(const void* a, const void* b)  // 0x006EFEB0
+// qsort order of the racers' distances, nearest first
+static int __cdecl SortDistances(const void* a, const void* b)  // 0x006EFEB0
 {
-	const RacerDistance* const first = static_cast<const RacerDistance*>(a);
-	const RacerDistance* const second = static_cast<const RacerDistance*>(b);
+	const Distances* const first = static_cast<const Distances*>(a);
+	const Distances* const second = static_cast<const Distances*>(b);
 	if (first->m_squared > second->m_squared)
 	{
 		return 1;
@@ -304,7 +303,7 @@ int __cdecl CompareDistance(const void* a, const void* b)  // 0x006EFEB0
 // as many as the manager allows (sorted by squared distance with qsort).
 void GameAudioManager::SetKillSwitchesActive(Racer* racer)
 {
-	RacerDistance distances[RaceHandler::kMaxRacers];
+	Distances distances[RaceHandler::kMaxRacers];
 	for (int i = 0; i <RaceHandler::kMaxRacers; ++i)
 	{
 		distances[i].m_squared = FLT_MAX;
@@ -328,7 +327,7 @@ void GameAudioManager::SetKillSwitchesActive(Racer* racer)
 			m_pKillSwitches[i].m_active = 1;
 		}
 	}
-	qsort(distances, RaceHandler::kMaxRacers, sizeof(RacerDistance), CompareDistance);
+	qsort(distances, RaceHandler::kMaxRacers, sizeof(Distances), SortDistances);
 	for (int i = 0; i < m_numNearKillSwitches; ++i)
 	{
 		m_pKillSwitches[distances[i].m_racer].m_active = 1;
@@ -423,9 +422,9 @@ void GameAudioManager::AddAnnouncerEvent(unsigned int event, unsigned int argume
 int GameAudioManager::GetLiquidSwitch()
 {
 	// the splash sound set of the track's liquid
-	if (g_GameConfig.m_pTrack != 0)
+	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
-		switch (Hash(g_GameConfig.m_pTrack->m_pLiquid))
+		switch (Hash(GameManager::m_GameConfig.m_pTrack->m_pLiquid))
 		{
 		case HASH_ASN_Liquid_Cheese:
 			return static_cast<int>(AudioGameSyncs::GetGameSync(AudioSwitch_Chili_and_Chilli));
@@ -457,7 +456,7 @@ int GameAudioManager::GetEventId(int baseEvent, int weaponType, unsigned int rac
 	return baseEvent;
 }
 
-int GameAudioManager::SwooshKindFromHash(unsigned int hash)
+int GameAudioManager::GetSwooshEvent(unsigned int hash)
 {
 	int kind = kSwoosh_SmallObjectCenter;
 	switch (hash)
@@ -509,7 +508,7 @@ void GameAudioManager::PlayVolumeTestSound(unsigned int channel, bool rising)
 		SlAudio_Wwise::GetPlayingIDsFromGameObject(kAudioOptionsObject, count, ids);
 		for (unsigned int i = 0; i < count; ++i)
 		{
-			if (g_GameAudioManager_VolumeTestIds[channel] == ids[i])
+			if (uPlayingIds[channel] == ids[i])
 			{
 				playing = 1;
 			}
@@ -523,7 +522,7 @@ void GameAudioManager::PlayVolumeTestSound(unsigned int channel, bool rising)
 	switch (channel)
 	{
 	case kVolumeTest_Effects:
-		g_GameAudioManager_VolumeTestIds[kVolumeTest_Effects] = SlAudio_Wwise::PostEvent("Play_FE_NAV_ticker", kAudioOptionsObject, 0, 0);
+		uPlayingIds[kVolumeTest_Effects] = SlAudio_Wwise::PostEvent("Play_FE_NAV_ticker", kAudioOptionsObject, 0, 0);
 		break;
 	case kVolumeTest_Voice:
 	{
@@ -546,17 +545,17 @@ void GameAudioManager::PlayVolumeTestSound(unsigned int channel, bool rising)
 		SlAudio_Wwise::DynamicPlayListEnqueue(sequence, node);
 		SlAudio_Wwise::PlayDynamicSequence(sequence);
 		SlAudio_Wwise::CloseDynamicSequence(sequence);
-		g_GameAudioManager_VolumeTestIds[kVolumeTest_Voice] = sequence;
+		uPlayingIds[kVolumeTest_Voice] = sequence;
 		break;
 	}
 	case kVolumeTest_Crowd:
 		if (!rising)
 		{
-			g_GameAudioManager_VolumeTestIds[kVolumeTest_Crowd] = SlAudio_Wwise::PostEvent("Play_pausemenu_neg", kAudioOptionsObject, 0, 0);
+			uPlayingIds[kVolumeTest_Crowd] = SlAudio_Wwise::PostEvent("Play_pausemenu_neg", kAudioOptionsObject, 0, 0);
 		}
 		else
 		{
-			g_GameAudioManager_VolumeTestIds[kVolumeTest_Crowd] = SlAudio_Wwise::PostEvent("Play_pausemenu_pos", kAudioOptionsObject, 0, 0);
+			uPlayingIds[kVolumeTest_Crowd] = SlAudio_Wwise::PostEvent("Play_pausemenu_pos", kAudioOptionsObject, 0, 0);
 		}
 		break;
 	}
@@ -688,7 +687,7 @@ void GameAudioManager::TriggerSwooshSoundOnRacer(Racer* racer, unsigned int trig
 		const float share = (ratio - gRatioThreshold) / (1.0f - gRatioThreshold);
 		intensity = (share < 0.0f ? 0.0f : (share > 1.0f ? 1.0f : share)) * 100.0f;
 	}
-	const int kind = SwooshKindFromHash(triggerHash);
+	const int kind = GetSwooshEvent(triggerHash);
 	if (kind == kSwoosh_SmallObjectPan || kind == kSwoosh_MediumObjectPan || kind == kSwoosh_LargeObjectPan)
 	{
 		using namespace SlSimdMath;
@@ -755,7 +754,7 @@ void GameAudioManager::TriggerSwooshSoundOnRacer(Racer* racer, unsigned int trig
 		const unsigned int stateId = AudioGameSyncs::GetGameSync(state);
 		SlAudio_Wwise::SetSwitch(AudioGameSyncs::GetGameSync(group), stateId, object);
 	}
-	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(g_GameAudioManager_SwooshSounds[kind], 0, 0);
+	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(uSwooshSounds[kind], 0, 0);
 	SlAudio_Wwise::SetRTPCValue(AudioGameSyncs::GetRTCP(AudioRTCP_Swoosh_Speed), intensity, SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->m_2DObjects[0]);
 	if (0.0f < rightDistance && 0.0f < leftDistance)
 	{
@@ -786,21 +785,21 @@ void GameAudioManager::PlayMusic()
 		SlAudio_Wwise::SetRTPCValue(SlStringT<char>("Slider_Announcer").AsChar(), 100.0f, 0xFFFFFFFF);
 		SlAudio_Wwise::SetRTPCValue(SlStringT<char>("Slider_Audience").AsChar(), 100.0f, 0xFFFFFFFF);
 	}
-	if (GameManager::ms_pSE_RTTI_SINGLETON->m_noMusic == 0 && m_musicPlaying == 0 && g_GameConfig.m_pTrack != 0 &&
-		g_GameConfig.m_pTrack->m_pMusic != 0)
+	if (GameManager::ms_pSE_RTTI_SINGLETON->m_noMusic == 0 && m_musicPlaying == 0 && GameManager::m_GameConfig.m_pTrack != 0 &&
+		GameManager::m_GameConfig.m_pTrack->m_pMusic != 0)
 	{
-		const SlStringT<char> music(g_GameConfig.m_pTrack->m_pMusic);
+		const SlStringT<char> music(GameManager::m_GameConfig.m_pTrack->m_pMusic);
 		m_musicPlaying = Play2DSound(music, 1, 0);
 	}
 }
 
 void GameAudioManager::StopMusic()
 {
-	if (g_GameConfig.m_pTrack == 0 || g_GameConfig.m_pTrack->m_pMusicStop == 0)
+	if (GameManager::m_GameConfig.m_pTrack == 0 || GameManager::m_GameConfig.m_pTrack->m_pMusicStop == 0)
 	{
 		return;
 	}
-	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(SlStringT<char>(g_GameConfig.m_pTrack->m_pMusicStop).AsChar(), 0, 0);
+	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(SlStringT<char>(GameManager::m_GameConfig.m_pTrack->m_pMusicStop).AsChar(), 0, 0);
 	m_musicPlaying = 0;
 }
 
@@ -808,7 +807,7 @@ void GameAudioManager::StopMusic()
 // at a random point
 void GameAudioManager::ChangeLevelAmbience(AudioStates state)
 {
-	const TrackInfo* const track = g_GameConfig.m_pTrack;
+	const TrackInfo* const track = GameManager::m_GameConfig.m_pTrack;
 	if (track == 0)
 	{
 		return;
@@ -817,7 +816,7 @@ void GameAudioManager::ChangeLevelAmbience(AudioStates state)
 	const unsigned int old = m_ambienceState;
 	if (ids[old] != 0)
 	{
-		SlAudio_Wwise::StopPlayingID(ids[old], g_GameAudio_AmbienceFadeTime);
+		SlAudio_Wwise::StopPlayingID(ids[old], sAmbienceFadeTime);
 		ids[old] = 0;
 	}
 	m_ambienceState = static_cast<unsigned int>(state);
@@ -840,11 +839,11 @@ void GameAudioManager::ChangeLevelAmbience(AudioStates state)
 
 void GameAudioManager::StartLevelAmbience()
 {
-	if (g_GameConfig.m_pTrack == 0)
+	if (GameManager::m_GameConfig.m_pTrack == 0)
 	{
 		return;
 	}
-	const SlStringT<char> event(g_GameConfig.m_pTrack->m_pAmbience);
+	const SlStringT<char> event(GameManager::m_GameConfig.m_pTrack->m_pAmbience);
 	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(event.AsChar(), 0, 0);
 }
 
@@ -937,7 +936,7 @@ void GameAudioManager_ReleaseCharacterVoices(GameAudioManager* manager)
 
 // The audio goes down at the end of a race: every racer's emitters leave the occlusion and distance
 // mixing and are let go, and the weapon audio pool's objects are destroyed.
-void GameAudioManager::ReleaseRacerSounds()
+void GameAudioManager::CleanWeaponAudioPool()
 {
 	m_weaponAudioDefinition = 0;
 	for (int slot = 0; slot < RaceHandler::kMaxRacers; ++slot)
@@ -1124,8 +1123,8 @@ void GameAudioManager::SetUpListeners(int numViews, SePtr<SeWindowNode>* windows
 		const SePtr<SeAudio_Wwise_Listener_InstanceNode> listener(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(i));
 		if (listener.Get() != 0)
 		{
-			listener->SetAttachedNode(windows[i].Get());
-			listener->SetAudioEnabled(1);
+			listener->SetWindow(windows[i].Get());
+			listener->SetActiveSound(1);
 			listener->SetSpatialized(1);
 		}
 	}
@@ -1134,8 +1133,8 @@ void GameAudioManager::SetUpListeners(int numViews, SePtr<SeWindowNode>* windows
 		const SePtr<SeAudio_Wwise_Listener_InstanceNode> listener(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(numViews));
 		if (listener.Get() != 0)
 		{
-			listener->SetAttachedNode(windows[numViews].Get());
-			listener->SetAudioEnabled(1);
+			listener->SetWindow(windows[numViews].Get());
+			listener->SetActiveSound(1);
 			listener->SetSpatialized(1);
 		}
 	}
@@ -1256,7 +1255,7 @@ int GameAudioManager::ShouldCreateNode(AutoGenType kind, SePtr<SeInstanceNode> n
 		{
 			const SePtr<SeGraphNode> parent(n->GetParent());
 			const SeGraphNode* const p = parent.Get();
-			if (p != 0 && p->GetSE_RTTIPtr()->IsA(SeInstanceFolderNode::m_SE_RTTI) && p->m_uid == g_GameAudioManager_AudioFolderName)
+			if (p != 0 && p->GetSE_RTTIPtr()->IsA(SeInstanceFolderNode::m_SE_RTTI) && p->m_uid == uAsteroidsHash)
 			{
 				return 1;
 			}
@@ -1395,7 +1394,7 @@ void GameAudioManager::AddCharacterVoiceEvent(Racer* racer, int voice, unsigned 
 		const unsigned int gameObject = m_voiceSounds[i]->m_gameObject;
 		SlAudio_Wwise::SetGameObjControllerMask(gameObject, 1);
 		eDriveMode driveMode = eDriveMode_Any;
-		if (character->m_hash == g_GameAudioManager_VoiceKindCharacterA || character->m_hash == g_GameAudioManager_VoiceKindCharacterB)
+		if (character->m_hash == uTeamFortressCar || character->m_hash == uSegaBotCar)
 		{
 			driveMode = racer->m_driveMode;
 		}
@@ -1456,7 +1455,7 @@ void GameAudioManager::CreateAudioDef()
 		}
 		++weapon;
 	}
-	for (int i = 0; i < GameDatabase_GetNumAllStarWeaponAudio(); ++i)
+	for (int i = 0; i < GameDatabase_GetAllStarWeaponCount(); ++i)
 	{
 		const AllStarWeaponAudioInfo* const info = GameDatabase_GetAllStarWeaponAudio(i);
 		if (info == 0)
@@ -1484,7 +1483,7 @@ SePtr<SeNodeBase> GameAudioManager::CreateAudioInstPtr()
 	if (definition != 0)
 	{
 		char name[128];
-		sprintf_s(name, sizeof(name), "WeaponAudio_Pool_Node_%i", g_GameAudioManager_WeaponAudioPoolCount++);
+		sprintf_s(name, sizeof(name), "WeaponAudio_Pool_Node_%i", m_AudioId++);
 		const SePtr<SeInstanceNode> created = definition->Instance(name, 0, 1);
 		const SePtr<SeNodeBase> node(created.Get());
 		return SePtr<SeNodeBase>(node.Get());
@@ -1499,7 +1498,7 @@ void GameAudioManager::AddAudienceEvent(GAMAE event, unsigned char priority, uns
 	{
 		return;
 	}
-	const SlStringT<char> name(g_GameAudioManager_AudienceEventNames[event]);
+	const SlStringT<char> name(GAMAE_TEXT[event]);
 	AddAudienceEvent(name, priority, time, force);
 }
 
@@ -1661,7 +1660,7 @@ void GameAudioManager::Update(float dt)
 				{
 					continue;
 				}
-				const TrackInfo* const track = g_GameConfig.m_pTrack;
+				const TrackInfo* const track = GameManager::m_GameConfig.m_pTrack;
 				switch (track->m_musicKind)
 				{
 				case TrackInfo::kMusicType_BasicLoop:
@@ -1799,7 +1798,7 @@ unsigned int GameAudioManager::GetAudioCtrlrMaskFromControllerTypeAndSoundCat(EC
 	return 1;
 }
 
-int GameAudioManager::IsInListenerView(const SlSimdMath::SlVector4& point)
+int GameAudioManager::InsideFrustum(const SlSimdMath::SlVector4& point)
 {
 	SeAudio_WwiseManager* const audio = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON;
 	if (audio->m_pListenerDefinition.Get() == 0 || audio->m_pListenerDefinition.Get()->GetInstances()->GetSize() == 0 ||
@@ -1809,13 +1808,13 @@ int GameAudioManager::IsInListenerView(const SlSimdMath::SlVector4& point)
 	}
 	const SeAudio_Wwise_Listener_InstanceNode* const listener =
 		static_cast<const SeAudio_Wwise_Listener_InstanceNode*>(audio->m_pListenerDefinition.Get()->GetInstance(0).Get());
-	if (listener->GetAttachedCamera() == 0)
+	if (listener->GetSourceCamera() == 0)
 	{
 		return 0;
 	}
 	for (int i = 0; i < 6; ++i)
 	{
-		if (listener->GetAttachedCamera()->m_frustumPlanes[i].DistanceTo(point) < 0.0f)
+		if (listener->GetSourceCamera()->m_frustumPlanes[i].DistanceTo(point) < 0.0f)
 		{
 			return 0;
 		}
@@ -1844,7 +1843,7 @@ void GameAudioManager::AddTaggedSoundsToDoppler()
 			{
 				hash = hash * kFnvPrime ^ static_cast<int>(*tag);
 			}
-			if (hash == g_DopplerHash)
+			if (hash == uDopplerTag)
 			{
 				const SePtr<SeNodeBase> sound(node);
 				if (m_pDoppler != 0)
@@ -1928,7 +1927,7 @@ void GameAudioManager::AnimationCallback(Racer* racer, GenHashTable_AnimationHas
 // The instances of the audio definitions: 32 items for the weapons' pool, and two sounds for each
 // of the ten racer slots. The sounds of a racer are heard through the occlusion manager; the first
 // of a racer a player drives (not the AI's or a remote's) also goes through the distance mixer.
-void GameAudioManager::CreateAudioInstances()
+void GameAudioManager::CreateWeaponAudioPool()
 {
 	const int kPoolItems = 32;
 
@@ -2066,7 +2065,7 @@ void GameAudioManager::GatherResources()
 			{
 				const SlResourceMesh* const mesh = static_cast<const SlResourceMesh*>(collision->m_pShapeData);
 				unsigned int count = mesh->m_materialCount;
-				const SlResourceMeshMaterial* const* material = mesh->m_ppMaterials;
+				const SlCollisionMaterial* const* material = mesh->m_ppMaterials;
 				for (; count != 0; --count, ++material)
 				{
 					const unsigned int type = (*material)->m_surfaceType;
@@ -2148,7 +2147,7 @@ float GetEntityRadiusWithChildren(SeInstanceEntityNode* entity)
 
 // A transform gate's sound is turned to face through the gate; an asteroid's is heard out to
 // beyond the asteroid (and whatever hangs off it). Both go to the first controller.
-int GameAudioManager::SetupAutoAudioNode(AutoGenType type, SePtr<SeInstanceNode> source, SeAudio_Wwise_Event_InstanceNode* node)
+int GameAudioManager::AudioNodeCreationHelper(AutoGenType type, SePtr<SeInstanceNode> source, SeAudio_Wwise_Event_InstanceNode* node)
 {
 	if (source.Get() == 0 || node == 0)
 	{
@@ -2195,13 +2194,13 @@ void GameAudioManager::RegisterHumanRacerCallbacks()
 		const int control = racer->m_control;
 		if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
 		{
-			racer->AddAnimationCallback(RacerAnimationCallback);
+			racer->AddAnimationCallback(AudioAnimationCallback);
 		}
 	}
 	m_callbacksRegistered = 1;
 }
 
-void GameAudioManager::UnregisterHumanRacerCallbacks()
+void GameAudioManager::UnRegisterHumanRacerCallbacks()
 {
 	if (m_callbacksRegistered == 0)
 	{
@@ -2217,7 +2216,7 @@ void GameAudioManager::UnregisterHumanRacerCallbacks()
 		const int control = racer->m_control;
 		if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
 		{
-			racer->RemoveAnimationCallback(RacerAnimationCallback);
+			racer->RemoveAnimationCallback(AudioAnimationCallback);
 		}
 	}
 	m_callbacksRegistered = 0;
@@ -2242,7 +2241,7 @@ GameAudioManager::~GameAudioManager()
 			static_cast<SeAudio_Wwise_Listener_InstanceNode*>(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(view).Get()));
 		if (listener.Get() != 0)
 		{
-			listener->SetAttachedNode(0);
+			listener->SetWindow(0);
 		}
 	}
 	StopMusic();
@@ -2265,8 +2264,8 @@ GameAudioManager::~GameAudioManager()
 	m_pDebugEvents = 0;
 	delete m_pOcclusion;
 	m_pOcclusion = 0;
-	ReleaseRacerSounds();
-	UnregisterHumanRacerCallbacks();
+	CleanWeaponAudioPool();
+	UnRegisterHumanRacerCallbacks();
 	delete m_pDistanceMixer;
 	m_pDistanceMixer = 0;
 	delete m_pAllStarMusic;
@@ -2274,7 +2273,7 @@ GameAudioManager::~GameAudioManager()
 	delete m_pAllStarSoundBanks;
 	m_pAllStarSoundBanks = 0;
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_swooshRay);
-	g_SlAudio_Wwise_LeftHanded = 0;
+	SlAudio_Wwise::ms_bMirrorAudio = 0;
 }
 
 void GameAudioManager::SetUpGameWorld(bool keep)
@@ -2286,8 +2285,8 @@ void GameAudioManager::SetUpGameWorld(bool keep)
 	MoveSwooshTriggers(0.25f);
 	RegisterHumanRacerCallbacks();
 	InitCharacterVoices();
-	CreateAudioInstances();
-	g_SlAudio_Wwise_LeftHanded = g_GameConfig.m_mirrored != 0;
+	CreateWeaponAudioPool();
+	SlAudio_Wwise::ms_bMirrorAudio = GameManager::m_GameConfig.m_mirrored != 0;
 	SetAllObjectsToAllListeners();
 	AddTaggedSoundsToDoppler();
 }
@@ -2387,7 +2386,7 @@ void GameAudioManager::AutoCreateAudioNodes(const char* definitionName, const ch
 				created->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 			}
 			const SePtr<SeInstanceNode> sound(created->Instance(0, instance.Get(), 1).Get());
-			SetupAutoAudioNode(autoGen, instance, static_cast<SeAudio_Wwise_Event_InstanceNode*>(sound.Get()));
+			AudioNodeCreationHelper(autoGen, instance, static_cast<SeAudio_Wwise_Event_InstanceNode*>(sound.Get()));
 		}
 	}
 	--manager->m_definitionWalks;

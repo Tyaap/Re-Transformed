@@ -32,7 +32,7 @@ public:
 	void PlayAnimationInternal(unsigned int);
 
 	void StopAllAnimation();  // 0x007D8280
-	SeInstanceAnimationStreamNode* FindAnimationStream(unsigned int);  // 0x007D82C0
+	SeInstanceAnimationStreamNode* FindAnimation(unsigned int);  // 0x007D82C0
 	void StopAnimation();  // 0x007D8320
 	void PlayAnimation(unsigned int, bool);  // 0x007D8340
 	int PlayNextAnimation();  // 0x007D83D0
@@ -40,7 +40,7 @@ public:
 	void SetLocalTransform(const SlSimdMath::SlVector4&);  // 0x007D8B20
 	bool AddAnimation(unsigned int, int);  // 0x007D8B90
 	SePtr<SeNodeBase> GetAnimInstanceForStreamID(int);  // 0x007D8D40
-	void SetParent(SeGraphNode*);  // 0x007D8D90
+	void ChangeParent(SeGraphNode*);  // 0x007D8D90
 	void Instance(unsigned int, SeGraphNode*);  // 0x007D8E90
 
 	char m_unknown54[0xC];

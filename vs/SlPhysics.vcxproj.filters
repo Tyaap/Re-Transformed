@@ -309,7 +309,7 @@
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarArcadeDrift.h">
       <Filter>Common\Shared</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarDamageWheel.h">
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarDamageBentAxle.h">
       <Filter>Common\Shared</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarPhysics.h">

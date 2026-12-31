@@ -254,7 +254,7 @@ int SlParticlePlane::RayIntersect(float* t, const SlSimdMath::SlVector4& origin,
 }
 
 // the basic affector's task (data: the container, the affector): 1 when the buffer has no particles
-unsigned int SlParticle_AffectorTask_Basic(void* data)
+unsigned int SLP::AffectorUpdate_Basic_ThreadFunc_Platform(void* data)
 {
 	using namespace SlSimdMath;
 	const SlParticleContainer* const container = static_cast<const AffectorTaskData*>(data)->m_pContainer;
@@ -263,7 +263,7 @@ unsigned int SlParticle_AffectorTask_Basic(void* data)
 	const SlDefinitionParticleAffector_Basic* const definition = static_cast<const SlDefinitionParticleAffector_Basic*>(affector->m_pDefinition.Get());
 	const SlVec step(dt, dt, dt, 0.0f);
 	const SlVec strength = SlVec::Splat(affector->m_strength);
-	const SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get()];
+	const SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()];
 	if (buffer.m_streams[kStream_Age] == 0)
 	{
 		return 1;
@@ -453,13 +453,13 @@ unsigned int SlParticle_AffectorTask_Basic(void* data)
 }
 
 // the collision affector's task (data: the container, the affector)
-unsigned int SlParticle_AffectorTask_Collision(void* data)
+unsigned int SLP::AffectorUpdate_Collision_ThreadFunc_Platform(void* data)
 {
 	using namespace SlSimdMath;
 	const SlParticleContainer* const container = static_cast<const AffectorTaskData*>(data)->m_pContainer;
 	const SlInstanceParticleAffector* const affector = static_cast<const AffectorTaskData*>(data)->m_pAffector;
 	const SlDefinitionParticleAffector_Collision* const definition = static_cast<const SlDefinitionParticleAffector_Collision*>(affector->m_pDefinition.Get());
-	const SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get()];
+	const SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()];
 	const unsigned int count = buffer.m_count;
 	if (count == 0 || buffer.m_streams[kStream_Age] == 0)
 	{
@@ -652,14 +652,14 @@ unsigned int SlParticle_AffectorTask_Collision(void* data)
 	}
 }
 
-unsigned int SlParticle_AffectorTask_Turbulance(void* data)
+unsigned int SLP::AffectorUpdate_Turbulance_ThreadFunc_Platform(void* data)
 {
 	using namespace SlSimdMath;
 	const SlParticleContainer* const container = static_cast<const AffectorTaskData*>(data)->m_pContainer;
 	const SlInstanceParticleAffector_Turbulance* const affector =
 		static_cast<const SlInstanceParticleAffector_Turbulance*>(static_cast<const AffectorTaskData*>(data)->m_pAffector);
 	const SlDefinitionParticleAffector_Turbulance* const definition = static_cast<const SlDefinitionParticleAffector_Turbulance*>(affector->m_pDefinition.Get());
-	const SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get()];
+	const SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()];
 	const unsigned int count = buffer.m_count;
 	if (count == 0 || buffer.m_streams[kStream_Age] == 0)
 	{

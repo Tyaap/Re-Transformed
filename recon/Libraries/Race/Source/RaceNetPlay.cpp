@@ -17,7 +17,7 @@
 #include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 
-void RaceNetPlay_OnPacket(int channel, SumoNet::NetInPacket& packet, void* sender, void* context);  // 0x0070ED00
+void RaceNetPlay_RecvResultCallback(int channel, SumoNet::NetInPacket& packet, void* sender, void* context);  // 0x0070ED00
 
 namespace
 {
@@ -119,7 +119,7 @@ void RaceNetPlay::ReadTurnPacket(SumoNet::NetInPacket& packet, int peerIndex)
 	}
 }
 
-void RaceNetPlay::SetRaceTime(int racer, float time)
+void RaceNetPlay::OnHostReceivedResult(int racer, float time)
 {
 	if (m_raceTimes[racer] < 0.0f)
 	{
@@ -141,7 +141,7 @@ bool RaceNetPlay::AllResultsReceived()
 }
 
 // Small accessors and the forwarding overrides.
-unsigned char RaceNetPlay::AreResultsSynced() const
+unsigned char RaceNetPlay::AreResultsSynchronised() const
 {
 	return m_turnFlags.m_resultsSynced;
 }
@@ -168,12 +168,12 @@ unsigned char RaceNetPlay::IsTurnOutCome() const
 	return m_turnFlags.m_outcomeKnown;
 }
 
-void RaceNetPlay::SetNetworkMethod(int method)
+void RaceNetPlay::SetNetMethodType(int method)
 {
 	m_networkMethod = method;
 }
 
-int RaceNetPlay::GetNetworkMethod() const
+int RaceNetPlay::GetNetMethodType() const
 {
 	return m_networkMethod;
 }
@@ -222,7 +222,7 @@ void RaceNetPlay::SendHostMyResults()
 	}
 }
 
-void RaceNetPlay_OnPacket(int, SumoNet::NetInPacket& packet, void*, void* context)
+void RaceNetPlay_RecvResultCallback(int, SumoNet::NetInPacket& packet, void*, void* context)
 {
 	RaceNetPlay* const play = static_cast<RaceNetPlay*>(context);
 	SumoNet::NetMatch* const match = play->GetMatch();
@@ -244,7 +244,7 @@ void RaceNetPlay_OnPacket(int, SumoNet::NetInPacket& packet, void*, void* contex
 			{
 				float time = 0.0f;
 				packet.ReadBytes(reinterpret_cast<unsigned char*>(&time), 4);
-				play->SetRaceTime(i, time);
+				play->OnHostReceivedResult(i, time);
 			}
 		}
 		return;
@@ -283,7 +283,7 @@ void RaceNetPlay::RequestResults()
 }
 
 // The host tells every connected peer the race times it has decided on; the results are then synced.
-void RaceNetPlay::SendSyncResults()
+void RaceNetPlay::SyncResults()
 {
 	SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
 	if (match == 0 || !match->IsInitialised() || !match->IsHost())
@@ -324,7 +324,7 @@ void RaceNetPlay::Init(SumoNet::NetMatch* match)
 	{
 		match->InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, m_localIndex, true, false);
 	}
-	match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, m_localIndex, RaceNetPlay_OnPacket, this);
+	match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, m_localIndex, RaceNetPlay_RecvResultCallback, this);
 	float* time = m_raceTimes;
 	for (unsigned int i = 0; i < RaceHandler::kMaxRacers; ++i)
 	{
@@ -339,7 +339,7 @@ void RaceNetPlay::Init(SumoNet::NetMatch* match)
 // The grid: the first places (one per human player) go to the humans in a random order, the rest
 // stay in order. The generator is the shared xorshift, seeded from the match options so that every
 // peer shuffles alike.
-void RaceNetPlay::RandomiseGridPositions()
+void RaceNetPlay::GenerateGridPositions()
 {
 	unsigned int used = 0;
 	unsigned int index = 0;

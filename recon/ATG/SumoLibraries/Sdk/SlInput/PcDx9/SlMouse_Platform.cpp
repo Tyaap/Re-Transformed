@@ -23,17 +23,17 @@ float g_SlInput_screenHeight = 1000.0f;  // 0x00B15454
 int g_SlMouse_Platform_exclusive;  // 0x00BC5EF4
 int g_SlMouse_Platform_foreground = 1;  // 0x00B14B88
 int g_SlMouse_Platform_clipCursor = 1;  // 0x00B14B8C the cursor is held within the window
-unsigned int g_SlMouse_Platform_ButtonPairs[16] = { 1, 0x10, 2, 0x20, 4, 0x40, 8, 0x80, 0x10, 0x100, 0x20, 0x200, 0x40, 0x400, 0x80, 0x800 }; // 0x00B14B90
-unsigned int g_SlMouse_Platform_AnalogPairs[14] = { 0, 0, 1, 1, 2, 25, 3, 26, 4, 27, 6, 10, 7, 11 }; // 0x00B14BD0
-unsigned int g_SlMouse_Platform_AnalogMappings[28] =
+SlInputRemap g_SlMouse_Platform_ButtonPairs[8] = { 1, 0x10, 2, 0x20, 4, 0x40, 8, 0x80, 0x10, 0x100, 0x20, 0x200, 0x40, 0x400, 0x80, 0x800 }; // 0x00B14B90
+SlInputRemap g_SlMouse_Platform_AnalogPairs[7] = { 0, 0, 1, 1, 2, 25, 3, 26, 4, 27, 6, 10, 7, 11 }; // 0x00B14BD0
+SlInputAnalogConfig g_SlMouse_Platform_AnalogConfigs[7] =
 {
-	0, SlInputAnalogMapping::kShape_Round, 0x3C23D70A, 1,
-	1, SlInputAnalogMapping::kShape_RoundNegate, 0x3C23D70A, 0,
-	0x19, SlInputAnalogMapping::kShape_Direct, 0, 0xFFFFFFFF,
-	0x1A, SlInputAnalogMapping::kShape_Direct, 0, 0xFFFFFFFF,
-	0x1B, SlInputAnalogMapping::kShape_Direct, 0, 0xFFFFFFFF,
-	0xA, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xB, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0, SlInputAnalogConfig::kShape_Round, 0.01f, 1,
+	1, SlInputAnalogConfig::kShape_RoundNegate, 0.01f, 0,
+	0x19, SlInputAnalogConfig::kShape_Direct, 0.0f, 0xFFFFFFFF,
+	0x1A, SlInputAnalogConfig::kShape_Direct, 0.0f, 0xFFFFFFFF,
+	0x1B, SlInputAnalogConfig::kShape_Direct, 0.0f, 0xFFFFFFFF,
+	0xA, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xB, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
 }; // 0x00B14C08
 int g_SlMouse_Platform_clipToWindow;  // 0x00BC5EF8
 SlStringT<char> g_SlMouse_Platform_lostEvent(" Mouse device lost focus, attempting acquire. ");  // 0x00BC5EFC
@@ -69,8 +69,8 @@ void SlMouse_Platform::Close()
 
 void SlMouse_Platform::SetDefaultRemapTable()
 {
-	SlInputDevice::SetChannelMappings(8, g_SlMouse_Platform_ButtonPairs, 7, g_SlMouse_Platform_AnalogPairs);
-	SlInputDevice::SetButtonMappings(7, g_SlMouse_Platform_AnalogMappings);
+	SlInputDevice::SetRemapTable(8, g_SlMouse_Platform_ButtonPairs, 7, g_SlMouse_Platform_AnalogPairs);
+	SlInputDevice::SetAnalogConfig(7, g_SlMouse_Platform_AnalogConfigs);
 }
 
 const char* SlMouse_Platform::GetClassName() const
@@ -152,7 +152,7 @@ void SlMouse_Platform::ProcessState()
 		axes[6] = (buttons & 1) != 0 ? 1.0f : 0.0f;
 		axes[7] = (buttons & 2) != 0 ? 1.0f : 0.0f;
 	}
-	UpdateState(buttons, axes);
+	SetState(buttons, axes);
 }
 
 int SlMouse_Platform::Init(const void* instanceIn)
@@ -222,8 +222,8 @@ void SlMouse_Platform::GetPosition(unsigned int channel, float* x, float* y) con
 
 void SlMouse::SetChannelPosition(unsigned int channel, float x, float y)
 {
-	m_pMousePositions[GetCleanedFocusChannel(channel)].m_x = x;
-	m_pMousePositions[GetCleanedFocusChannel(channel)].m_y = y;
+	m_pMousePositions[GetCleanedFocusChannelWrite(channel)].m_x = x;
+	m_pMousePositions[GetCleanedFocusChannelWrite(channel)].m_y = y;
 }
 
 void SlMouse_Platform::Update()
@@ -284,7 +284,7 @@ void SlMouse_Platform::Update()
 		pad->m_cursorX = x;
 		pad->m_cursorY = y;
 		pad->m_buttonDown = (held & SlGamepadButton_A) != 0;
-		pad->ProcessState();
+		pad->Update();
 	}
 }
 
@@ -292,8 +292,8 @@ void SlMouse_Platform::Update()
 void SlMouse_Platform::SetPosition(float x, float y)
 {
 	const unsigned int focus = m_focusChannel;
-	m_pMousePositions[GetCleanedFocusChannel(focus)].m_x = x;
-	m_pMousePositions[GetCleanedFocusChannel(focus)].m_y = y;
+	m_pMousePositions[GetCleanedFocusChannelWrite(focus)].m_x = x;
+	m_pMousePositions[GetCleanedFocusChannelWrite(focus)].m_y = y;
 	RECT client;
 	GetClientRect(g_SlInput_Platform_window, &client);
 	const int screenY = client.top + static_cast<int>(static_cast<float>(client.bottom - client.top) * (y / g_SlInput_screenHeight));
@@ -318,10 +318,10 @@ SlMouse::~SlMouse()
 void SlMouse::SetFocusChannel(unsigned int channel)
 {
 	const SlMousePosition& from = m_pMousePositions[SlInputDevice::GetCleanedFocusChannelRead(m_focusChannel)];
-	SlMousePosition& to = m_pMousePositions[GetCleanedFocusChannel(channel)];
+	SlMousePosition& to = m_pMousePositions[GetCleanedFocusChannelWrite(channel)];
 	to.m_x = from.m_x;
 	to.m_y = from.m_y;
-	SlMousePosition& position = m_pMousePositions[GetCleanedFocusChannel(m_focusChannel)];
+	SlMousePosition& position = m_pMousePositions[GetCleanedFocusChannelWrite(m_focusChannel)];
 	position.m_x = g_SlInput_screenWidth * 0.5f;
 	position.m_y = g_SlInput_screenHeight * 0.5f;
 	SlGamepad::SetFocusChannel(channel);
@@ -331,7 +331,7 @@ void SlMouse::ResetStates()
 {
 	for (unsigned int channel = 0; channel < m_numChannels; ++channel)
 	{
-		SlMousePosition& position = m_pMousePositions[GetCleanedFocusChannel(channel)];
+		SlMousePosition& position = m_pMousePositions[GetCleanedFocusChannelWrite(channel)];
 		position.m_x = g_SlInput_screenWidth * 0.5f;
 		position.m_y = g_SlInput_screenHeight * 0.5f;
 	}
@@ -346,7 +346,7 @@ SlMouse::SlMouse()
 
 void SlMouse::Remove(bool all)
 {
-	SlInputDeviceVector& mice = *g_pMouseDevices;
+	SlInputDeviceVector& mice = *SlInput::m_Mouse;
 	for (SlInputDeviceVector::iterator it = mice.begin(); it != mice.end(); ++it)
 	{
 		if (*it == this)
@@ -364,7 +364,7 @@ void SlMouse::Remove(bool all)
 void SlMouse::Add()
 {
 	SetDefaultRemapTable();
-	m_typeIndex = static_cast<unsigned int>(g_pMouseDevices->size());
-	g_pMouseDevices->push_back(this);
+	m_typeIndex = static_cast<unsigned int>(SlInput::m_Mouse->size());
+	SlInput::m_Mouse->push_back(this);
 	SlInputDevice::Add();
 }

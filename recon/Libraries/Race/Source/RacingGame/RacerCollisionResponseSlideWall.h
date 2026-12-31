@@ -51,12 +51,12 @@ public:
 	void Process(const Input& input, Output& output, const SlBodyTimeStep& step, const RacerParamsCollision::WallParams& params);  // 0x008D7050
 	void PostSolve(const Input* input, Output* output, const RacerParamsCollision::WallParams* params, const SlBodyTimeStep& step);  // 0x008D8260
 	unsigned int GetFlagsForSideways(SlBody* body) const;  // in line in GetDirectionSlide, no copy
-	void Reset(unsigned int);  // 0x00439A90
+	void Reserve(unsigned int);  // 0x00439A90
 	int GetAllowUpDown() const;  // 0x008D5D30
 	void Update(float);  // 0x008D5F60
 	void UpdatePenetration(SlBody*, SlSimdMath::SlVector4*);  // 0x008D66A0
 	unsigned int GetDirectionSlide(SlBody*, SlCollisionPoint*, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x008D6730
-	void ResetAll();  // 0x008D7010
+	void Reset();  // 0x008D7010
 	RacerCollisionResponseSlideWall(unsigned int, Racer*);  // 0x008D83E0
 	void SolverIterate(SlCollisionResult*, SlBody*);  // 0x008D84A0
 
@@ -77,6 +77,6 @@ public:
 	unsigned int m_behind; // +0x64
 	int m_sliding; // +0x68
 	SlSimdMath::SlVector4 m_push; // +0x70
-	RacerSlideWallPlane m_planes[10]; // +0x80
+	PenetrationSolver m_planes[10]; // +0x80
 	unsigned int m_planeCount; // +0x1C0
 };

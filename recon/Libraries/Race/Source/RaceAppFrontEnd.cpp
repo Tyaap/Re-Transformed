@@ -66,7 +66,7 @@
 class SeMenu;
 namespace SumoNet { class NetOnlineId; }
 
-// g_RaceApp_TestSaveLoadStep: the Test Save/Load row's steps, one a frame. Guessed: the names.
+// TestSave: the Test Save/Load row's steps, one a frame. Guessed: the names.
 enum
 {
 	kTestSaveLoad_StartLoad = 0,
@@ -104,7 +104,7 @@ struct RaceAppPlaytestEvent
 	const char* m_pName;
 };
 
-extern RaceAppMenuItem g_RaceApp_Events[29];
+extern RaceAppMenuItem standaloneDebugMenu[29];
 
 extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount();
 
@@ -222,7 +222,7 @@ namespace
 		kRow_TestAllStarPower = 73,
 	};
 
-	// the game types (g_RaceApp_GameType, the g_RaceApp_GameTypes row)
+	// the game types (m_uSelectedGameType, the g_ModeInfo row)
 	enum
 	{
 		kGameType_FreeDriveNoAI,
@@ -294,40 +294,40 @@ namespace
 	}
 }
 
-unsigned int g_RaceApp_SelectingPad;  // 0x00BC6C7C  pad that pressed select (0 for touch)
+unsigned int m_RequiredGamepad;  // 0x00BC6C7C  pad that pressed select (0 for touch)
 int m_uSelectedGameProfile;  // 0x00BC6CC8
-cASNProfile* g_RaceApp_TestProfile;  // 0x00BC6D24
+cASNProfile* g_pTestProfile;  // 0x00BC6D24
 
-bool g_RaceApp_TestSaveLoadStarted;  // 0x00BC6CE8
-int g_RaceApp_TrackIndex;  // 0x00BC6CA8
+bool m_bSaveLoadRequested;  // 0x00BC6CE8
+int m_uSelectedTrack;  // 0x00BC6CA8
 int m_uSpecificPlayer;  // 0x00BC6CD0
-int g_RaceApp_SavedTrackIndex;  // 0x00BC6D20
-int g_RaceApp_Cars[10];  // 0x00BC6C80
-int g_RaceApp_SavedCars[10];  // 0x00BC6CF8
-int g_RaceApp_NumRacers = 1;  // 0x00B61D58
-int g_RaceApp_PrivateView = -1;  // 0x00B61D5C
-int g_RaceApp_PlayerRacer = -1;  // 0x00B61D60
-int g_RaceApp_NumLaps = -1;  // 0x00B61D64
-int g_RaceApp_NumAI = -1;  // 0x00B61D68
-int g_RaceApp_MenuMode = eFrontEndMode_SingleRace;  // 0x00B61D6C
-int g_RaceApp_Difficulty = 1;  // 0x00B61D70
-int g_RaceApp_UseLan = 1;  // 0x00B61D74
-int g_RaceApp_WorldTourEvent = -1;  // 0x00B61D78  -1: none
+int save_uSelectedTrack;  // 0x00BC6D20
+int m_uSelectedCar[10];  // 0x00BC6C80
+int save_uSelectedCar[10];  // 0x00BC6CF8
+int m_NumPlayers = 1;  // 0x00B61D58
+int m_iSelectedPrivate = -1;  // 0x00B61D5C
+int m_iSelectedNonRacer = -1;  // 0x00B61D60
+int m_iNumLaps = -1;  // 0x00B61D64
+int m_iNumAI = -1;  // 0x00B61D68
+int m_PseudoFrontendMode = eFrontEndMode_SingleRace;  // 0x00B61D6C
+int m_eClass = 1;  // 0x00B61D70
+int m_IsLan = 1;  // 0x00B61D74
+int m_WTEvent = -1;  // 0x00B61D78  -1: none
 
 // the difficulties' names in config.txt (DIFFICULTY=), in the difficulty order
-const char* g_RaceApp_DemoDifficultyNames[4] = { "Easy (Class C)", "Medium (Class B)", "Hard (Class A)",
+const char* k_DIFF[4] = { "Easy (Class C)", "Medium (Class B)", "Hard (Class A)",
 												"VeryHard (Class AllStar)" };  // 0x00B61D94
 
-RaceAppPlaytestEvent g_RaceApp_PlaytestEvents[2] = {
+RaceAppPlaytestEvent gamescom_wt_events[2] = {
 	{ 31, "Ring Race" },
 	{ 37, "Boost Challenge" }
 };  // 0x00B61DA4  Ring Race, Boost Challenge
 
-RaceAppMenuItem* g_RaceApp_EventTable = g_RaceApp_Events;  // 0x00B61DB4 the main menu shown
-int g_RaceApp_EventCount = 29;  // 0x00B61DB8
-int g_RaceApp_DemoEventCount = 6;  // 0x00B61DBC
+RaceAppMenuItem* debug_menu = standaloneDebugMenu;  // 0x00B61DB4 the main menu shown
+int numDebugMenuOptions = 29;  // 0x00B61DB8
+int numPlaytestMenuOptions = 6;  // 0x00B61DBC
 
-RaceAppGameType g_RaceApp_GameTypes[kNumGameTypes] = {
+RaceAppGameType g_ModeInfo[kNumGameTypes] = {
 	{ "FreeDriveNoAI", HASH_FreeDriveNoAI, 0, "", "" },
 	{ "SingleRace", HASH_SingleRace, 0, "", "" },
 	{ "BattleArena", HASH_BattleArena, 1, "", "arena_jetsetradio_ld" },
@@ -360,101 +360,101 @@ RaceAppGameType g_RaceApp_GameTypes[kNumGameTypes] = {
 	{ "BoostRace", HASH_BoostRace, 0, "", "" }
 };  // 0x00B61DC0
 
-int g_RaceApp_SavedNumRacers = -1;  // 0x00B61FA0  -1 = nothing saved
-int g_RaceApp_SavedPrivateView = -1;  // 0x00B61FA4
-unsigned int g_RaceApp_TestSaveLoadStep = 0xFFFFFFFFu;  // 0x00B61FA8
+int save_NumPlayers = -1;  // 0x00B61FA0  -1 = nothing saved
+int save_iSelectedPrivate = -1;  // 0x00B61FA4
+unsigned int TestSave = 0xFFFFFFFFu;  // 0x00B61FA8
 // 0x00B61FB0: the attachment the test writes (a dictionary entry)
-char g_RaceApp_TestAttachment[380] =
+char Attachment[380] =
 "attachment noun 1 a an act or means of fastening; b the state of being fastened.2 liking or affection \225 His attachment for the car was obsessive. 3 an extra partthat can be fitted to a machine, often used for changing its function slightly\225 a diffuser attachment for the hairdryer. 4 a legal seizure of a person or property.5 a temporary period of working with a different group.";
-SlQuickRand32 g_RaceApp_TestRandom;  // 0x00B62148  the leaderboard test's random scores
-unsigned char g_RaceApp_GameTypeFlag;  // 0x00BC6CD4
-int g_RaceApp_GameType;  // 0x00BC6CCC
+SlQuickRand32 FERand;  // 0x00B62148  the leaderboard test's random scores
+unsigned char m_IsArenaMode;  // 0x00BC6CD4
+int m_uSelectedGameType;  // 0x00BC6CCC
 
-int g_RaceApp_Mirrored;  // 0x00BC6CAC
-int g_RaceApp_DemoDifficulty;  // 0x00BC6CC4
-int g_RaceApp_MenuStep;  // 0x00BC6CBC
-int g_RaceApp_SplitScreenFpsTest;  // 0x00BC6CB0
-int g_RaceApp_SplitScreenTracks;  // 0x00BC6CB4
-int g_RaceApp_AllAI;  // 0x00BC6CC0
-int g_RaceApp_DemoMenuLine;  // 0x00BC6CEC
-int g_RaceApp_EventMenuLine;  // 0x00BC6CF0
-int g_RaceApp_QuickMenuLine;  // 0x00BC6CF4
+int m_iMirrorTracks;  // 0x00BC6CAC
+int m_eDiff;  // 0x00BC6CC4
+int m_uSelectedReplay;  // 0x00BC6CBC
+int m_iSplitScreenTest;  // 0x00BC6CB0
+int m_iForceSplitScreenTracks;  // 0x00BC6CB4
+int m_iAllAI;  // 0x00BC6CC0
+int pdmy;  // 0x00BC6CEC
+int dmy;  // 0x00BC6CF0
+int posY;  // 0x00BC6CF4
 
-RaceAppMenuItem g_RaceApp_DemoEvents[6] =            // descriptive name
+RaceAppMenuItem playtestMenu[6] =
 {
-	{ 0.0f, NextMenuRow(g_RaceApp_DemoMenuLine, 1), kRow_StartGame, "", "Start Game", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_DemoMenuLine, 2), kRow_WorldTourEvent, "", "Select Event", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_DemoMenuLine, 1), kRow_Track, "", "Select Track", &g_RaceApp_TrackIndex },
-	{ 0.0f, NextMenuRow(g_RaceApp_DemoMenuLine, 1), kRow_SelectCar, "", "Select Character", &g_RaceApp_Cars[0] },
-	{ 0.0f, NextMenuRow(g_RaceApp_DemoMenuLine, 1), kRow_CarClass, "", "Select Class", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_DemoMenuLine, 0), kRow_Profile, "SetGameProfile", "Select AI Profile", &m_uSelectedGameProfile },
+	{ 0.0f, NextMenuRow(pdmy, 1), kRow_StartGame, "", "Start Game", 0 },
+	{ 0.0f, NextMenuRow(pdmy, 2), kRow_WorldTourEvent, "", "Select Event", 0 },
+	{ 0.0f, NextMenuRow(pdmy, 1), kRow_Track, "", "Select Track", &m_uSelectedTrack },
+	{ 0.0f, NextMenuRow(pdmy, 1), kRow_SelectCar, "", "Select Character", &m_uSelectedCar[0] },
+	{ 0.0f, NextMenuRow(pdmy, 1), kRow_CarClass, "", "Select Class", 0 },
+	{ 0.0f, NextMenuRow(pdmy, 0), kRow_Profile, "SetGameProfile", "Select AI Profile", &m_uSelectedGameProfile },
 };  // 0x00B62150
 
-RaceAppMenuItem g_RaceApp_Events[29] =            // descriptive name
+RaceAppMenuItem standaloneDebugMenu[29] =
 {
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_Race, "FreeDriveNoAI", "Free Drive", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_Race, "SingleRace", "Single Race (Full Intro)", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_NoDemo, "", "FrontEnd (HD)", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_AssetViewer, "", "FrontEnd Asset Viewer", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 2), kRow_StartGame, "", "Start Game", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_GameMode, "", "Select Game Mode", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_WorldTourEvent, "", "Select WT Event", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_Players, "", "Select Players", &g_RaceApp_NumRacers },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_Character, "", "Select Character", &g_RaceApp_Cars[0] },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_Track, "", "Select Track", &g_RaceApp_TrackIndex },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_Mirror, "", "Mirror Tracks", &g_RaceApp_Mirrored },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_SplitScreenTracks, "", "Use SS Tracks", &g_RaceApp_SplitScreenTracks },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 2), kRow_SplitScreenFps, "", "SS FPS Test", &g_RaceApp_SplitScreenFpsTest },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_CarClass, "", "Select Car Class", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_Difficulty, "", "Select Difficulty", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_Profile, "SetGameProfile", "Select AI Profile", &m_uSelectedGameProfile },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 2), kRow_PrivateView, "", "Select Private View", &g_RaceApp_PrivateView },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 2), kRow_SaveLoad, "", "Test Save/Load", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 2), kRow_Lan, "ToggleLan", "Use Lan/Wan", &g_RaceApp_UseLan },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_CreateNetwork, "NetworkRace", "Create Network Game", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_JoinNetwork, "MooMoo", "Join Network Game", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_SendInvite, "SendInvite", "Send Invitation", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_ReadInvites, "ReadInvites", "Read Invitations", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 2), kRow_Leaderboards, "Leaderboards", "Leaderboards...", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_MenuMode, "", "Pseudo Frontend Mode:", &g_RaceApp_MenuMode },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_PlayReplay, "", "Play Replay", &g_RaceApp_MenuStep },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_AnimViewer, "ApprovalsViewer", "Anin Viewer", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_QAHelpers, "", "QA Helpers", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 0), kRow_Race, "SingleRaceNoIntro", "Single Race (Skip Intro)", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_Race, "FreeDriveNoAI", "Free Drive", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_Race, "SingleRace", "Single Race (Full Intro)", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_NoDemo, "", "FrontEnd (HD)", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_AssetViewer, "", "FrontEnd Asset Viewer", 0 },
+	{ 0.0f, NextMenuRow(dmy, 2), kRow_StartGame, "", "Start Game", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_GameMode, "", "Select Game Mode", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_WorldTourEvent, "", "Select WT Event", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_Players, "", "Select Players", &m_NumPlayers },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_Character, "", "Select Character", &m_uSelectedCar[0] },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_Track, "", "Select Track", &m_uSelectedTrack },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_Mirror, "", "Mirror Tracks", &m_iMirrorTracks },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_SplitScreenTracks, "", "Use SS Tracks", &m_iForceSplitScreenTracks },
+	{ 0.0f, NextMenuRow(dmy, 2), kRow_SplitScreenFps, "", "SS FPS Test", &m_iSplitScreenTest },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_CarClass, "", "Select Car Class", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_Difficulty, "", "Select Difficulty", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_Profile, "SetGameProfile", "Select AI Profile", &m_uSelectedGameProfile },
+	{ 0.0f, NextMenuRow(dmy, 2), kRow_PrivateView, "", "Select Private View", &m_iSelectedPrivate },
+	{ 0.0f, NextMenuRow(dmy, 2), kRow_SaveLoad, "", "Test Save/Load", 0 },
+	{ 0.0f, NextMenuRow(dmy, 2), kRow_Lan, "ToggleLan", "Use Lan/Wan", &m_IsLan },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_CreateNetwork, "NetworkRace", "Create Network Game", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_JoinNetwork, "MooMoo", "Join Network Game", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_SendInvite, "SendInvite", "Send Invitation", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_ReadInvites, "ReadInvites", "Read Invitations", 0 },
+	{ 0.0f, NextMenuRow(dmy, 2), kRow_Leaderboards, "Leaderboards", "Leaderboards...", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_MenuMode, "", "Pseudo Frontend Mode:", &m_PseudoFrontendMode },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_PlayReplay, "", "Play Replay", &m_uSelectedReplay },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_AnimViewer, "ApprovalsViewer", "Anin Viewer", 0 },
+	{ 0.0f, NextMenuRow(dmy, 1), kRow_QAHelpers, "", "QA Helpers", 0 },
+	{ 0.0f, NextMenuRow(dmy, 0), kRow_Race, "SingleRaceNoIntro", "Single Race (Skip Intro)", 0 },
 };  // 0x00B621E0
 
-RaceAppMenuItem g_RaceApp_QuickMenu[7] =            // descriptive name
+RaceAppMenuItem editorDebugMenu[7] =
 {
-	{ 0.0f, NextMenuRow(g_RaceApp_QuickMenuLine, 1), kRow_Race, "FreeDriveNoAI", "Free Drive", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_QuickMenuLine, 1), kRow_Race, "SingleRaceNoIntro", "Single Race (Skip Intro)", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_QuickMenuLine, 2), kRow_Race, "SingleRace", "Single Race (Full Intro)", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_QuickMenuLine, 1), kRow_GameMode, "", "Select Game Mode", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_QuickMenuLine, 2), kRow_StartGame, "", "Start Game", 0 },
-	{ 0.0f, NextMenuRow(g_RaceApp_QuickMenuLine, 1), kRow_Players, "", "Select Players", &g_RaceApp_NumRacers },
-	{ 0.0f, NextMenuRow(g_RaceApp_QuickMenuLine, 0), kRow_Character, "", "Select Character", g_RaceApp_Cars },
+	{ 0.0f, NextMenuRow(posY, 1), kRow_Race, "FreeDriveNoAI", "Free Drive", 0 },
+	{ 0.0f, NextMenuRow(posY, 1), kRow_Race, "SingleRaceNoIntro", "Single Race (Skip Intro)", 0 },
+	{ 0.0f, NextMenuRow(posY, 2), kRow_Race, "SingleRace", "Single Race (Full Intro)", 0 },
+	{ 0.0f, NextMenuRow(posY, 1), kRow_GameMode, "", "Select Game Mode", 0 },
+	{ 0.0f, NextMenuRow(posY, 2), kRow_StartGame, "", "Start Game", 0 },
+	{ 0.0f, NextMenuRow(posY, 1), kRow_Players, "", "Select Players", &m_NumPlayers },
+	{ 0.0f, NextMenuRow(posY, 0), kRow_Character, "", "Select Character", m_uSelectedCar },
 };  // 0x00B62498
 
-RaceAppMenuItem g_RaceApp_RaceSetupMenu[4] =            // descriptive name
+RaceAppMenuItem game_options[4] =
 {
 	{ 0.0f, static_cast<float>(kMenuRowHeight * 0), kRow_RaceStart, "", "Start Game" },
-	{ 0.0f, static_cast<float>(kMenuRowHeight * 2), kRow_NumLaps, "", "Num Laps", &g_RaceApp_NumLaps },
-	{ 0.0f, static_cast<float>(kMenuRowHeight * 3), kRow_NumAI, "", "Num AI  ", &g_RaceApp_NumAI },
-	{ 0.0f, static_cast<float>(kMenuRowHeight * 4), kRow_AllAI, "", "All AI  ", &g_RaceApp_AllAI },
+	{ 0.0f, static_cast<float>(kMenuRowHeight * 2), kRow_NumLaps, "", "Num Laps", &m_iNumLaps },
+	{ 0.0f, static_cast<float>(kMenuRowHeight * 3), kRow_NumAI, "", "Num AI  ", &m_iNumAI },
+	{ 0.0f, static_cast<float>(kMenuRowHeight * 4), kRow_AllAI, "", "All AI  ", &m_iAllAI },
 };  // 0x00B62540
 
 // the cheats menu (rows kRow_RaceEndsImmediately .. kRow_TestAllStarPower)
-RaceAppMenuItem g_RaceApp_CheatMenu[5] =                                        // descriptive name
+RaceAppMenuItem qa_options[5] =
 {
-	{ 0.0f, static_cast<float>(kMenuRowHeight * 0), kRow_RaceEndsImmediately, "", "Race Ends Immediately", &g_GameConfig.m_forceRaceComplete },
-	{ 0.0f, static_cast<float>(kMenuRowHeight * 1), kRow_RaceEndsAfterOneLap, "", "Race Ends After 1 Lap", &g_GameConfig.m_debugOneLapRace },
-	{ 0.0f, static_cast<float>(kMenuRowHeight * 2), kRow_FinishingPosition, "", "Finishing Position", &g_GameConfig.m_forcedPlayerPosition },
-	{ 0.0f, static_cast<float>(kMenuRowHeight * 3), kRow_WTPass, "", "WT Pass", &g_GameConfig.m_allEventsSucceed },
-	{ 0.0f, static_cast<float>(kMenuRowHeight * 4), kRow_TestAllStarPower, "", "Test All Star Power", &g_GameConfig.m_testAllStarPower },
+	{ 0.0f, static_cast<float>(kMenuRowHeight * 0), kRow_RaceEndsImmediately, "", "Race Ends Immediately", &GameManager::m_GameConfig.m_forceRaceComplete },
+	{ 0.0f, static_cast<float>(kMenuRowHeight * 1), kRow_RaceEndsAfterOneLap, "", "Race Ends After 1 Lap", &GameManager::m_GameConfig.m_debugOneLapRace },
+	{ 0.0f, static_cast<float>(kMenuRowHeight * 2), kRow_FinishingPosition, "", "Finishing Position", &GameManager::m_GameConfig.m_forcedPlayerPosition },
+	{ 0.0f, static_cast<float>(kMenuRowHeight * 3), kRow_WTPass, "", "WT Pass", &GameManager::m_GameConfig.m_allEventsSucceed },
+	{ 0.0f, static_cast<float>(kMenuRowHeight * 4), kRow_TestAllStarPower, "", "Test All Star Power", &GameManager::m_GameConfig.m_testAllStarPower },
 };  // 0x00B625A0
 
-unsigned char g_RaceApp_FrontEndTriggered;  // 0x00BC6CD7
+unsigned char m_bOldFrontend;  // 0x00BC6CD7
 
-unsigned char g_RaceApp_RaceOption;  // 0x00BC6CD6  toggled on a race row
+unsigned char m_bRecordReplay;  // 0x00BC6CD6  toggled on a race row
 
 RaceApp_FrontEndManager* RaceApp_FrontEndManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A418
 
@@ -482,14 +482,14 @@ void RaceApp_FrontEndManager::OnPostManagersInitialised()
 
 // Into the front end: the state chosen says whether this is the demo or the asset viewer (unless the game
 // manager keeps its own demo setting); then the front end's trigger and our own stop.
-void RaceApp_FrontEndManager::TriggerFrontEnd()
+void RaceApp_FrontEndManager::UpdateMenu_StartFrontEnd()
 {
 	cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
 	if (frontEnd == 0)
 	{
 		return;
 	}
-	g_RaceApp_FrontEndTriggered = 0;
+	m_bOldFrontend = 0;
 	GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
 	if (game == 0)
 	{
@@ -531,35 +531,35 @@ void RaceApp_FrontEndManager::TriggerFrontEnd()
 // loads then saves a test profile through the memory card manager, then leaves the menu
 void RaceApp_FrontEndManager::UpdateMenu_TestSaveLoad()
 {
-	if (g_RaceApp_TestProfile == 0)
+	if (g_pTestProfile == 0)
 	{
-		g_RaceApp_TestProfile = new cASNProfile();
+		g_pTestProfile = new cASNProfile();
 	}
-	if (!g_RaceApp_TestSaveLoadStarted)
+	if (!m_bSaveLoadRequested)
 	{
-		g_RaceApp_TestSaveLoadStep = kTestSaveLoad_StartLoad;
-		g_RaceApp_TestSaveLoadStarted = true;
+		TestSave = kTestSaveLoad_StartLoad;
+		m_bSaveLoadRequested = true;
 	}
-	switch (g_RaceApp_TestSaveLoadStep)
+	switch (TestSave)
 	{
 	case kTestSaveLoad_StartLoad:
 		SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->StartAutoLoad();
-		g_RaceApp_TestSaveLoadStep = kTestSaveLoad_WaitLoad;
+		TestSave = kTestSaveLoad_WaitLoad;
 		break;
 	case kTestSaveLoad_WaitLoad:
 		if (SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->m_state == SeMemoryCardManager::kState_Idle)
 		{
-			g_RaceApp_TestSaveLoadStep = kTestSaveLoad_StartSave;
+			TestSave = kTestSaveLoad_StartSave;
 		}
 		break;
 	case kTestSaveLoad_StartSave:
 		SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->StartAutoSave();
-		g_RaceApp_TestSaveLoadStep = kTestSaveLoad_WaitSave;
+		TestSave = kTestSaveLoad_WaitSave;
 		break;
 	case kTestSaveLoad_WaitSave:
 		if (SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->m_state == SeMemoryCardManager::kState_Idle)
 		{
-			g_RaceApp_TestSaveLoadStep = kTestSaveLoad_Done;
+			TestSave = kTestSaveLoad_Done;
 		}
 		break;
 	case kTestSaveLoad_Done:
@@ -571,23 +571,23 @@ void RaceApp_FrontEndManager::UpdateMenu_TestSaveLoad()
 // puts back the set-up saved by OnRaceMode_Select
 void RaceApp_FrontEndManager::OnRaceMode_Unselect(unsigned int mode)
 {
-	g_RaceApp_TrackIndex = g_RaceApp_SavedTrackIndex;
-	g_RaceApp_NumRacers = g_RaceApp_SavedNumRacers;
-	g_RaceApp_PrivateView = g_RaceApp_SavedPrivateView;
-	if (g_RaceApp_SavedNumRacers != -1)
+	m_uSelectedTrack = save_uSelectedTrack;
+	m_NumPlayers = save_NumPlayers;
+	m_iSelectedPrivate = save_iSelectedPrivate;
+	if (save_NumPlayers != -1)
 	{
 		for (int i = 0; i < 10; ++i)
 		{
-			g_RaceApp_Cars[i] = g_RaceApp_SavedCars[i];
+			m_uSelectedCar[i] = save_uSelectedCar[i];
 		}
-		g_RaceApp_SavedNumRacers = -1;
+		save_NumPlayers = -1;
 	}
 	switch (mode)
 	{
 	case kGameType_SkiesOfArcadia:
 	case kGameType_BillyHatcher:
 	case kGameType_WiiUPursuit:
-		g_RaceApp_PlayerRacer = -1;
+		m_iSelectedNonRacer = -1;
 		break;
 	}
 }
@@ -631,13 +631,13 @@ inline int RaceApp_FrontEndManager::GetIndexForCar(const char* name)
 void RaceApp_FrontEndManager::OnRaceMode_Select(unsigned int mode)
 {
 	m_setupSaved = 1;
-	g_RaceApp_SavedTrackIndex = g_RaceApp_TrackIndex;
-	g_RaceApp_SavedPrivateView = g_RaceApp_PrivateView;
+	save_uSelectedTrack = m_uSelectedTrack;
+	save_iSelectedPrivate = m_iSelectedPrivate;
 	for (int i = 0; i < 10; ++i)
 	{
-		g_RaceApp_SavedCars[i] = g_RaceApp_Cars[i];
+		save_uSelectedCar[i] = m_uSelectedCar[i];
 	}
-	g_RaceApp_SavedNumRacers = g_RaceApp_NumRacers;
+	save_NumPlayers = m_NumPlayers;
 	switch (mode)
 	{
 	case kGameType_GoldenAxe:
@@ -646,63 +646,63 @@ void RaceApp_FrontEndManager::OnRaceMode_Select(unsigned int mode)
 	case kGameType_Shinobi:
 	case kGameType_BillyHatcher:
 	case kGameType_WiiUPursuit:
-		if (g_RaceApp_NumRacers < 2)
+		if (m_NumPlayers < 2)
 		{
-			g_RaceApp_NumRacers = 2;
+			m_NumPlayers = 2;
 		}
 		break;
 	}
-	g_RaceApp_MenuMode = eFrontEndMode_SingleRace;
+	m_PseudoFrontendMode = eFrontEndMode_SingleRace;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_SingleRace;
 	switch (mode)
 	{
 	case kGameType_GoldenAxe:
-		g_RaceApp_Cars[0] = GetIndexForCar("gilius");
-		g_RaceApp_Cars[1] = GetIndexForCar("chickenlegblue");
-		g_RaceApp_Cars[2] = GetIndexForCar("chickenlegblue");
-		g_RaceApp_Cars[3] = GetIndexForCar("chickenlegblue");
-		g_RaceApp_Cars[4] = GetIndexForCar("chickenlegblue");
-		g_RaceApp_TrackIndex = GetIndexForTrack("panzerdragoon");
+		m_uSelectedCar[0] = GetIndexForCar("gilius");
+		m_uSelectedCar[1] = GetIndexForCar("chickenlegblue");
+		m_uSelectedCar[2] = GetIndexForCar("chickenlegblue");
+		m_uSelectedCar[3] = GetIndexForCar("chickenlegblue");
+		m_uSelectedCar[4] = GetIndexForCar("chickenlegblue");
+		m_uSelectedTrack = GetIndexForTrack("panzerdragoon");
 		break;
 	case kGameType_SkiesOfArcadia:
-		g_RaceApp_PlayerRacer = 0;
+		m_iSelectedNonRacer = 0;
 		break;
 	case kGameType_GP1:
-		g_RaceApp_MenuMode = eFrontEndMode_GrandPrix;
+		m_PseudoFrontendMode = eFrontEndMode_GrandPrix;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_GrandPrix;
-		g_RaceApp_TrackIndex = GetIndexForTrack("seasidehill2");
+		m_uSelectedTrack = GetIndexForTrack("seasidehill2");
 		break;
 	case kGameType_GP2:
-		g_RaceApp_MenuMode = eFrontEndMode_GrandPrix;
+		m_PseudoFrontendMode = eFrontEndMode_GrandPrix;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_GrandPrix;
-		g_RaceApp_TrackIndex = GetIndexForTrack("monkeyball");
+		m_uSelectedTrack = GetIndexForTrack("monkeyball");
 		break;
 	case kGameType_GP3:
-		g_RaceApp_MenuMode = eFrontEndMode_GrandPrix;
+		m_PseudoFrontendMode = eFrontEndMode_GrandPrix;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_GrandPrix;
-		g_RaceApp_TrackIndex = GetIndexForTrack("nights");
+		m_uSelectedTrack = GetIndexForTrack("nights");
 		break;
 	case kGameType_GP4:
-		g_RaceApp_MenuMode = eFrontEndMode_GrandPrix;
+		m_PseudoFrontendMode = eFrontEndMode_GrandPrix;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_GrandPrix;
-		g_RaceApp_TrackIndex = GetIndexForTrack("houseofthedead");
+		m_uSelectedTrack = GetIndexForTrack("houseofthedead");
 		break;
 	case kGameType_GP5:
-		g_RaceApp_MenuMode = eFrontEndMode_GrandPrix;
+		m_PseudoFrontendMode = eFrontEndMode_GrandPrix;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_GrandPrix;
-		g_RaceApp_TrackIndex = GetIndexForTrack("classic_d");
+		m_uSelectedTrack = GetIndexForTrack("classic_d");
 		break;
 	case kGameType_JetSetTag:
-		g_RaceApp_Cars[0] = GetIndexForCar("beat");
+		m_uSelectedCar[0] = GetIndexForCar("beat");
 		break;
 	case kGameType_Shinobi:
-		g_RaceApp_Cars[0] = GetIndexForCar("joemusashi");
+		m_uSelectedCar[0] = GetIndexForCar("joemusashi");
 		break;
 	case kGameType_BillyHatcher:
-		g_RaceApp_Cars[0] = GetIndexForCar("aiai");
+		m_uSelectedCar[0] = GetIndexForCar("aiai");
 		break;
 	case kGameType_WiiUPursuit:
-		g_RaceApp_PlayerRacer = g_RaceApp_NumRacers - 1;
+		m_iSelectedNonRacer = m_NumPlayers - 1;
 		m_setupSaved = 0;
 		break;
 	}
@@ -712,7 +712,7 @@ void RaceApp_FrontEndManager::GetGameTypeName(unsigned int type, char* name)
 {
 	static unsigned int oldIDX = 0xFADEu;  // 0x00B62618
 	int track = -1;
-	g_RaceApp_GameTypeFlag = 0;
+	m_IsArenaMode = 0;
 	if (name == 0)
 	{
 		// (writes through the null pointer)
@@ -720,15 +720,15 @@ void RaceApp_FrontEndManager::GetGameTypeName(unsigned int type, char* name)
 	}
 	else if (type < kNumGameTypes)
 	{
-		strcpy(name, g_RaceApp_GameTypes[type].m_name);
-		g_RaceApp_GameTypeFlag = static_cast<unsigned char>(g_RaceApp_GameTypes[type].m_flag);
-		track = GetIndexForTrack(g_RaceApp_GameTypes[type].m_track);
+		strcpy(name, g_ModeInfo[type].m_name);
+		m_IsArenaMode = static_cast<unsigned char>(g_ModeInfo[type].m_flag);
+		track = GetIndexForTrack(g_ModeInfo[type].m_track);
 	}
 	if (oldIDX != type)
 	{
 		if (track != -1)
 		{
-			g_RaceApp_TrackIndex = track;
+			m_uSelectedTrack = track;
 		}
 		oldIDX = type;
 	}
@@ -737,7 +737,7 @@ void RaceApp_FrontEndManager::GetGameTypeName(unsigned int type, char* name)
 void RaceApp_FrontEndManager::ForceArenaTrack(char* gameType)
 {
 	int isArena = 0;
-	const TrackInfo* const track = GameDatabase::GetTrack(m_trackList[g_RaceApp_TrackIndex].GetFilename());
+	const TrackInfo* const track = GameDatabase::GetTrack(m_trackList[m_uSelectedTrack].GetFilename());
 	if (track != 0)
 	{
 		isArena = track->m_arena;
@@ -746,17 +746,17 @@ void RaceApp_FrontEndManager::ForceArenaTrack(char* gameType)
 	{
 		if (strcmp(gameType, "Swag") == 0)
 		{
-			g_RaceApp_TrackIndex = GetIndexForTrack("arena_afterburner_ld");
+			m_uSelectedTrack = GetIndexForTrack("arena_afterburner_ld");
 			return;
 		}
 		if (strcmp(gameType, "SkiesOfArcadia") == 0)
 		{
-			g_RaceApp_TrackIndex = GetIndexForTrack("arena_skiesofarcadia_ld");
+			m_uSelectedTrack = GetIndexForTrack("arena_skiesofarcadia_ld");
 			return;
 		}
 		if (strcmp(gameType, "WiiUPursuit") == 0 || strcmp(gameType, "AllStarsMechanic") == 0)
 		{
-			g_RaceApp_TrackIndex = GetIndexForTrack("panzerdragoon");
+			m_uSelectedTrack = GetIndexForTrack("panzerdragoon");
 			return;
 		}
 		if (strcmp(gameType, "BillyHatcher") == 0 || strcmp(gameType, "Shinobi") == 0)
@@ -765,56 +765,56 @@ void RaceApp_FrontEndManager::ForceArenaTrack(char* gameType)
 		}
 		if (strcmp(gameType, "JetSetTag") == 0)
 		{
-			g_RaceApp_TrackIndex = GetIndexForTrack("arena_jetsetradio_ld");
+			m_uSelectedTrack = GetIndexForTrack("arena_jetsetradio_ld");
 			return;
 		}
 	}
 	if (isArena == 0)
 	{
-		g_RaceApp_TrackIndex = GetIndexForTrack("arena_starlightcarnival_ld");
+		m_uSelectedTrack = GetIndexForTrack("arena_starlightcarnival_ld");
 	}
 }
 
-void RaceApp_FrontEndManager::SetupWorldTourEvent(int event)
+void RaceApp_FrontEndManager::OnWTEventSelect(int event)
 {
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_event = event;
 	int type;
-	if (g_RaceApp_WorldTourEvent == -1)
+	if (m_WTEvent == -1)
 	{
-		g_RaceApp_MenuMode = eFrontEndMode_SingleRace;
+		m_PseudoFrontendMode = eFrontEndMode_SingleRace;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_SingleRace;
 		type = kGameType_SingleRace;
 	}
 	else
 	{
-		g_RaceApp_MenuMode = eFrontEndMode_WorldTour;
+		m_PseudoFrontendMode = eFrontEndMode_WorldTour;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_WorldTour;
-		g_RaceApp_GameType = kGameType_FreeDriveNoAI;
+		m_uSelectedGameType = kGameType_FreeDriveNoAI;
 		type = kGameType_FreeDriveNoAI;
 		for (int i = 0; i < kNumGameTypes; ++i)
 		{
-			if (g_RaceApp_GameTypes[i].m_eventId == GameDatabase::m_pWTEventsInfo[event].m_eventType)
+			if (g_ModeInfo[i].m_eventId == GameDatabase::m_pWTEventsInfo[event].m_eventType)
 			{
 				type = i;
 				break;
 			}
 		}
 	}
-	g_RaceApp_GameType = type;
+	m_uSelectedGameType = type;
 	char name[64];
-	GetGameTypeName(g_RaceApp_GameType, name);
-	if (g_RaceApp_WorldTourEvent == -1)
+	GetGameTypeName(m_uSelectedGameType, name);
+	if (m_WTEvent == -1)
 	{
 		return;
 	}
 	const int wanted = GameDatabase::m_pWTEventsInfo[event].m_location;
-	g_RaceApp_TrackIndex = 0;
+	m_uSelectedTrack = 0;
 	for (int index = 0; index < static_cast<int>(m_trackList.size()); ++index)
 	{
 		const TrackInfo* const track = GameDatabase::GetTrack(m_trackList[index].GetFilename());
 		if (track != 0 && track->m_nameHash == wanted)
 		{
-			g_RaceApp_TrackIndex = index;
+			m_uSelectedTrack = index;
 			return;
 		}
 	}
@@ -882,12 +882,12 @@ int RaceApp_FrontEndManager::HandleCursorMovement(int& cursor, int min, int coun
 	{
 		for (unsigned int i = 0; i <SlInput::GetNumInputDevices(); ++i)
 		{
-			const unsigned int listed = static_cast<unsigned int>(g_pInputDevices->size());
-			if (listed == 0 || i >= listed || (*g_pInputDevices)[i] == 0)
+			const unsigned int listed = static_cast<unsigned int>(SlInput::m_Gamepad->size());
+			if (listed == 0 || i >= listed || (*SlInput::m_Gamepad)[i] == 0)
 			{
 				continue;
 			}
-			SlInputDevice* const device = (*g_pInputDevices)[i];
+			SlInputDevice* const device = (*SlInput::m_Gamepad)[i];
 			if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_released & SlGamepadButton_DPadUp) != 0 ||
 				(held && (device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_held & SlGamepadButton_DPadUp) != 0))
 			{
@@ -902,7 +902,7 @@ int RaceApp_FrontEndManager::HandleCursorMovement(int& cursor, int min, int coun
 				(device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_released & SlGamepadButton_Start) != 0)
 			{
 				select = true;
-				g_RaceApp_SelectingPad = i;
+				m_RequiredGamepad = i;
 			}
 			if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_released & SlGamepadButton_X) != 0)
 			{
@@ -950,7 +950,7 @@ int RaceApp_FrontEndManager::HandleCursorMovement(int& cursor, int min, int coun
 							if (200.0f <= x && x <= 800.0f)
 							{
 								select = true;
-								g_RaceApp_SelectingPad = 0;
+								m_RequiredGamepad = 0;
 							}
 							else if (0.0f <= x && x <= 200.0f)
 							{
@@ -968,11 +968,11 @@ int RaceApp_FrontEndManager::HandleCursorMovement(int& cursor, int min, int coun
 	}
 	else
 	{
-		g_RaceApp_SelectingPad = pad;
-		const unsigned int listed = static_cast<unsigned int>(g_pInputDevices->size());
-		if (listed != 0 && pad < listed && (*g_pInputDevices)[pad] != 0)
+		m_RequiredGamepad = pad;
+		const unsigned int listed = static_cast<unsigned int>(SlInput::m_Gamepad->size());
+		if (listed != 0 && pad < listed && (*SlInput::m_Gamepad)[pad] != 0)
 		{
-			SlInputDevice* const device = (*g_pInputDevices)[pad];
+			SlInputDevice* const device = (*SlInput::m_Gamepad)[pad];
 			if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_released & SlGamepadButton_DPadUp) != 0 ||
 				(held && (device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_held & SlGamepadButton_DPadUp) != 0))
 			{
@@ -1034,7 +1034,7 @@ int RaceApp_FrontEndManager::HandleCursorMovement(int& cursor, int min, int coun
 							if (200.0f <= x && x <= 800.0f)
 							{
 								select = true;
-								g_RaceApp_SelectingPad = 0;
+								m_RequiredGamepad = 0;
 							}
 							else if (0.0f <= x && x <= 100.0f)
 							{
@@ -1123,11 +1123,11 @@ void RaceApp_FrontEndManager::UpdateMenu_SelectSpecificPlayer()
 // otherwise the chosen car goes back to the main menu. The online page leaves when the server confirmed it.
 void RaceApp_FrontEndManager::UpdateMenu_SelectCar()
 {
-	if (HandleCursorMovement(g_RaceApp_Cars[m_uSpecificPlayer], 0, static_cast<int>(m_carList.size()), true, false, m_networkLocalPlayer) != 0)
+	if (HandleCursorMovement(m_uSelectedCar[m_uSpecificPlayer], 0, static_cast<int>(m_carList.size()), true, false, m_networkLocalPlayer) != 0)
 	{
 		if (m_state == kState_NetSelectCar)
 		{
-			const RacerInfo* const racer = GameDatabase::GetRacer(m_carList[g_RaceApp_Cars[0]].GetFilename());
+			const RacerInfo* const racer = GameDatabase::GetRacer(m_carList[m_uSelectedCar[0]].GetFilename());
 			if (racer != 0)
 			{
 				Network_RequestLocalCharacter(m_networkLocalPlayer, static_cast<unsigned int>(racer->m_networkId));
@@ -1138,7 +1138,7 @@ void RaceApp_FrontEndManager::UpdateMenu_SelectCar()
 			m_state = kState_MainMenu;
 		}
 	}
-	if (m_state == kState_NetSelectCar && Network_IsLocalCharacterConfirmed(m_networkLocalPlayer))
+	if (m_state == kState_NetSelectCar && Network_IsLocalCharacterApproved(m_networkLocalPlayer))
 	{
 		m_networkLocalPlayer = 0;
 		m_state = kState_NetLobby;
@@ -1147,13 +1147,13 @@ void RaceApp_FrontEndManager::UpdateMenu_SelectCar()
 
 void RaceApp_FrontEndManager::UpdateMenu_SelectTrack()
 {
-	if (HandleCursorMovement(g_RaceApp_TrackIndex, 0, static_cast<int>(m_trackList.size()), true, false, 0xFFFFFFFFu) == 0)
+	if (HandleCursorMovement(m_uSelectedTrack, 0, static_cast<int>(m_trackList.size()), true, false, 0xFFFFFFFFu) == 0)
 	{
 		return;
 	}
 	if (m_state == kState_NetSelectTrack)
 	{
-		const TrackInfo* const track = GameDatabase::GetTrack(m_trackList[g_RaceApp_TrackIndex].GetFilename());
+		const TrackInfo* const track = GameDatabase::GetTrack(m_trackList[m_uSelectedTrack].GetFilename());
 		if (track != 0)
 		{
 			Network_SetGameTrack(static_cast<unsigned int>(track->m_networkId));
@@ -1177,7 +1177,7 @@ void RaceApp_FrontEndManager::UpdateMenu_SelectGameProfile()
 // from Data\\replays; the music and the voices are muted for it and the front end moves on.
 void RaceApp_FrontEndManager::UpdateMenu_SelectReplay()
 {
-	if (HandleCursorMovement(g_RaceApp_MenuStep, 0, static_cast<int>(m_replayFiles.size()), true, false, 0xFFFFFFFFu) == 0)
+	if (HandleCursorMovement(m_uSelectedReplay, 0, static_cast<int>(m_replayFiles.size()), true, false, 0xFFFFFFFFu) == 0)
 	{
 		return;
 	}
@@ -1188,7 +1188,7 @@ void RaceApp_FrontEndManager::UpdateMenu_SelectReplay()
 		return;
 	}
 	SlStringT<char> path;
-	path.Sprintf("Data\\replays\\%s", m_replayFiles[g_RaceApp_MenuStep].AsChar());
+	path.Sprintf("Data\\replays\\%s", m_replayFiles[m_uSelectedReplay].AsChar());
 	replay->LoadReplay(SlStringT<char>(path));
 	m_state = kState_ReplayStart;
 	SlAudio_Wwise::SetRTPCValue("Music_Volume", 0.0f, 0xFFFFFFFF);
@@ -1196,7 +1196,7 @@ void RaceApp_FrontEndManager::UpdateMenu_SelectReplay()
 }
 
 // The cheats menu: selecting a row changes its setting, and backing out returns to the main menu.
-void RaceApp_FrontEndManager::UpdateMenu_Cheats()
+void RaceApp_FrontEndManager::Update_SelectQAOptions()
 {
 	const int result = HandleCursorMovement(m_menuCursor, 0, 5, true, false, 0xFFFFFFFFu);
 	if (result == 2)
@@ -1208,41 +1208,41 @@ void RaceApp_FrontEndManager::UpdateMenu_Cheats()
 	{
 		return;
 	}
-	switch (g_RaceApp_CheatMenu[m_menuCursor].m_id)
+	switch (qa_options[m_menuCursor].m_id)
 	{
 	case kRow_RaceEndsImmediately:
-		g_GameConfig.m_forceRaceComplete = g_GameConfig.m_forceRaceComplete == 0;
-		if (g_GameConfig.m_forceRaceComplete != 0)
+		GameManager::m_GameConfig.m_forceRaceComplete = GameManager::m_GameConfig.m_forceRaceComplete == 0;
+		if (GameManager::m_GameConfig.m_forceRaceComplete != 0)
 		{
-			g_GameConfig.m_debugOneLapRace = 0;
+			GameManager::m_GameConfig.m_debugOneLapRace = 0;
 		}
 		break;
 	case kRow_RaceEndsAfterOneLap:
-		g_GameConfig.m_debugOneLapRace = g_GameConfig.m_debugOneLapRace == 0;
-		if (g_GameConfig.m_debugOneLapRace != 0)
+		GameManager::m_GameConfig.m_debugOneLapRace = GameManager::m_GameConfig.m_debugOneLapRace == 0;
+		if (GameManager::m_GameConfig.m_debugOneLapRace != 0)
 		{
-			g_GameConfig.m_forceRaceComplete = 0;
+			GameManager::m_GameConfig.m_forceRaceComplete = 0;
 		}
 		break;
 	case kRow_FinishingPosition:
-		++g_GameConfig.m_forcedPlayerPosition;
-		if (g_GameConfig.m_forcedPlayerPosition > 10)
+		++GameManager::m_GameConfig.m_forcedPlayerPosition;
+		if (GameManager::m_GameConfig.m_forcedPlayerPosition > 10)
 		{
-			g_GameConfig.m_forcedPlayerPosition = 0;
+			GameManager::m_GameConfig.m_forcedPlayerPosition = 0;
 		}
 		break;
 	case kRow_WTPass:
-		g_GameConfig.m_allEventsSucceed = g_GameConfig.m_allEventsSucceed == 0;
+		GameManager::m_GameConfig.m_allEventsSucceed = GameManager::m_GameConfig.m_allEventsSucceed == 0;
 		break;
 	case kRow_TestAllStarPower:
-		g_GameConfig.m_testAllStarPower = g_GameConfig.m_testAllStarPower == 0;
+		GameManager::m_GameConfig.m_testAllStarPower = GameManager::m_GameConfig.m_testAllStarPower == 0;
 		break;
 	}
 }
 
 // The race setup menu: "Start Game" goes to the race start states; the rest step their settings,
 // laps through 0..5 and the AI count through -1 (the default) up to what the racers leave free.
-void RaceApp_FrontEndManager::UpdateMenu_RaceSetup()
+void RaceApp_FrontEndManager::Update_SelectGameOptions()
 {
 	const int result = HandleCursorMovement(m_menuCursor, 0, 4, true, false, 0xFFFFFFFFu);
 	if (result == 2)
@@ -1254,7 +1254,7 @@ void RaceApp_FrontEndManager::UpdateMenu_RaceSetup()
 	{
 		return;
 	}
-	switch (g_RaceApp_RaceSetupMenu[m_menuCursor].m_id)
+	switch (game_options[m_menuCursor].m_id)
 	{
 	case kRow_RaceStart:
 		m_state = kState_RaceStart;
@@ -1266,32 +1266,32 @@ void RaceApp_FrontEndManager::UpdateMenu_RaceSetup()
 		m_state = kState_ReplayStart;
 		break;
 	case kRow_NumLaps:
-		if (g_RaceApp_NumLaps < 0)
+		if (m_iNumLaps < 0)
 		{
-			g_RaceApp_NumLaps = 0;
+			m_iNumLaps = 0;
 		}
-		++g_RaceApp_NumLaps;
-		if (g_RaceApp_NumLaps > 5)
+		++m_iNumLaps;
+		if (m_iNumLaps > 5)
 		{
-			g_RaceApp_NumLaps = 0;
+			m_iNumLaps = 0;
 		}
 		break;
 	case kRow_NumAI:
-		if (g_RaceApp_NumAI < 0)
+		if (m_iNumAI < 0)
 		{
-			g_RaceApp_NumAI = 0;
+			m_iNumAI = 0;
 		}
 		else
 		{
-			++g_RaceApp_NumAI;
+			++m_iNumAI;
 		}
-		if (g_RaceApp_NumAI > 10 - g_RaceApp_NumRacers)
+		if (m_iNumAI > 10 - m_NumPlayers)
 		{
-			g_RaceApp_NumAI = -1;
+			m_iNumAI = -1;
 		}
 		break;
 	case kRow_AllAI:
-		g_RaceApp_AllAI = g_RaceApp_AllAI == 0;
+		m_iAllAI = m_iAllAI == 0;
 		break;
 	}
 }
@@ -1311,41 +1311,41 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGameCountdown()
 	}
 }
 
-void RaceApp_FrontEndManager::UpdateMenu_Main()
+void RaceApp_FrontEndManager::UpdateMenu_SelectRaceMode()
 {
-	const int result = HandleCursorMovement(m_mainCursor, 0, g_RaceApp_EventCount, true, false, 0xFFFFFFFFu);
+	const int result = HandleCursorMovement(m_mainCursor, 0, numDebugMenuOptions, true, false, 0xFFFFFFFFu);
 	if (result == kMenuSelect ||
-		(result == kMenuBack && (g_RaceApp_EventTable[m_mainCursor].m_id == kRow_Race ||
-			g_RaceApp_EventTable[m_mainCursor].m_id == kRow_GameMode ||
-			g_RaceApp_EventTable[m_mainCursor].m_id == kRow_WorldTourEvent)))
+		(result == kMenuBack && (debug_menu[m_mainCursor].m_id == kRow_Race ||
+			debug_menu[m_mainCursor].m_id == kRow_GameMode ||
+			debug_menu[m_mainCursor].m_id == kRow_WorldTourEvent)))
 	{
-		const int gameType = g_RaceApp_GameType;
-		switch (g_RaceApp_EventTable[m_mainCursor].m_id)
+		const int gameType = m_uSelectedGameType;
+		switch (debug_menu[m_mainCursor].m_id)
 		{
 		case kRow_Race:
 			m_state = result == kMenuSelect ? kState_RaceStart : kState_RaceSetup;
 			if (m_mainCursor == 1 || m_mainCursor == 2)
 			{
-				g_RaceApp_GameTypeFlag = 0;
+				m_IsArenaMode = 0;
 			}
 			break;
 		case kRow_GameMode:
-			OnRaceMode_Unselect(g_RaceApp_GameType);
+			OnRaceMode_Unselect(m_uSelectedGameType);
 			if (result == kMenuSelect)
 			{
-				g_RaceApp_GameType = gameType + 1;
-				OnRaceMode_Select(g_RaceApp_GameType);
-				if (g_RaceApp_GameType >= kNumGameTypes)
+				m_uSelectedGameType = gameType + 1;
+				OnRaceMode_Select(m_uSelectedGameType);
+				if (m_uSelectedGameType >= kNumGameTypes)
 				{
-					g_RaceApp_GameType = 0;
+					m_uSelectedGameType = 0;
 				}
 				return;
 			}
-			g_RaceApp_GameType = gameType - 1;
-			OnRaceMode_Select(g_RaceApp_GameType);
-			if (g_RaceApp_GameType < 0)
+			m_uSelectedGameType = gameType - 1;
+			OnRaceMode_Select(m_uSelectedGameType);
+			if (m_uSelectedGameType < 0)
 			{
-				g_RaceApp_GameType = kNumGameTypes - 1;
+				m_uSelectedGameType = kNumGameTypes - 1;
 			}
 			break;
 		case kRow_StartGame:
@@ -1394,53 +1394,53 @@ void RaceApp_FrontEndManager::UpdateMenu_Main()
 			m_state = kRow_QAHelpers;
 			break;
 		case kRow_Track:
-			if (m_playtestDemo == 0 || g_RaceApp_WorldTourEvent == -1)
+			if (m_playtestDemo == 0 || m_WTEvent == -1)
 			{
 				m_state = kRow_Track;
 			}
 			break;
 		case kRow_Mirror:
-			g_RaceApp_Mirrored = g_RaceApp_Mirrored == 0;
+			m_iMirrorTracks = m_iMirrorTracks == 0;
 			break;
 		case kRow_SplitScreenTracks:
-			g_RaceApp_SplitScreenTracks = g_RaceApp_SplitScreenTracks == 0;
+			m_iForceSplitScreenTracks = m_iForceSplitScreenTracks == 0;
 			break;
 		case kRow_SplitScreenFps:
-			g_RaceApp_SplitScreenFpsTest = g_RaceApp_SplitScreenFpsTest == 0;
+			m_iSplitScreenTest = m_iSplitScreenTest == 0;
 			break;
 		case kRow_PrivateView:
-			++g_RaceApp_PrivateView;
-			if (g_RaceApp_PrivateView > g_RaceApp_NumRacers - 1)
+			++m_iSelectedPrivate;
+			if (m_iSelectedPrivate > m_NumPlayers - 1)
 			{
-				g_RaceApp_PrivateView = g_RaceApp_NumRacers > 4 ? 0 : -1;
+				m_iSelectedPrivate = m_NumPlayers > 4 ? 0 : -1;
 			}
 			break;
 		case kRow_Players:
-			++g_RaceApp_NumRacers;
-			if (g_RaceApp_NumRacers > 4)
+			++m_NumPlayers;
+			if (m_NumPlayers > 4)
 			{
-				g_RaceApp_NumRacers = 1;
+				m_NumPlayers = 1;
 			}
-			if (g_RaceApp_GameType == kGameType_WiiUPursuit)
+			if (m_uSelectedGameType == kGameType_WiiUPursuit)
 			{
-				g_RaceApp_PrivateView = g_RaceApp_NumRacers - 1;
-				g_RaceApp_PlayerRacer = g_RaceApp_PrivateView;
+				m_iSelectedPrivate = m_NumPlayers - 1;
+				m_iSelectedNonRacer = m_iSelectedPrivate;
 			}
 			break;
 		case kRow_MenuMode:
-			if (g_RaceApp_MenuMode < eFrontEndMode_PartyPlay)
+			if (m_PseudoFrontendMode < eFrontEndMode_PartyPlay)
 			{
-				++g_RaceApp_MenuMode;
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = g_RaceApp_MenuMode;
+				++m_PseudoFrontendMode;
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = m_PseudoFrontendMode;
 			}
 			else
 			{
-				g_RaceApp_MenuMode = eFrontEndMode_None;
+				m_PseudoFrontendMode = eFrontEndMode_None;
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_None;
 			}
 			break;
 		case kRow_Lan:
-			g_RaceApp_UseLan = g_RaceApp_UseLan == 0;
+			m_IsLan = m_IsLan == 0;
 			break;
 		case kRow_CreateNetwork:
 			RaceNetworkManager::ms_pSE_RTTI_SINGLETON->OnTrigger();
@@ -1451,23 +1451,23 @@ void RaceApp_FrontEndManager::UpdateMenu_Main()
 			m_state = kRow_JoinNetwork;
 			break;
 		case kRow_CarClass:
-			if (g_RaceApp_Difficulty == 4)
+			if (m_eClass == 4)
 			{
-				g_RaceApp_Difficulty = 0;
+				m_eClass = 0;
 			}
 			else
 			{
-				++g_RaceApp_Difficulty;
+				++m_eClass;
 			}
 			break;
 		case kRow_Difficulty:
-			if (g_RaceApp_DemoDifficulty == 3)
+			if (m_eDiff == 3)
 			{
-				g_RaceApp_DemoDifficulty = 0;
+				m_eDiff = 0;
 			}
 			else
 			{
-				++g_RaceApp_DemoDifficulty;
+				++m_eDiff;
 			}
 			break;
 		case kRow_WorldTourEvent:
@@ -1477,49 +1477,49 @@ void RaceApp_FrontEndManager::UpdateMenu_Main()
 			{
 				if (result == kMenuSelect)
 				{
-					event = ++g_RaceApp_WorldTourEvent;
+					event = ++m_WTEvent;
 					if (event >= static_cast<int>(GameDatabase::m_uNumWTEvents))
 					{
 						event = -1;
-						g_RaceApp_WorldTourEvent = event;
+						m_WTEvent = event;
 					}
 				}
 				else
 				{
-					event = --g_RaceApp_WorldTourEvent;
+					event = --m_WTEvent;
 					if (event < -1)
 					{
 						event = static_cast<int>(GameDatabase::m_uNumWTEvents) - 1;
-						g_RaceApp_WorldTourEvent = event;
+						m_WTEvent = event;
 					}
 				}
 			}
 			else
 			{
-				++g_RaceApp_WorldTourEvent;
-				if (g_RaceApp_WorldTourEvent < 2)
+				++m_WTEvent;
+				if (m_WTEvent < 2)
 				{
-					event = g_RaceApp_PlaytestEvents[g_RaceApp_WorldTourEvent].m_event;
+					event = gamescom_wt_events[m_WTEvent].m_event;
 				}
 				else
 				{
-					g_RaceApp_WorldTourEvent = -1;
+					m_WTEvent = -1;
 					event = -1;
 				}
 			}
-			SetupWorldTourEvent(event);
+			OnWTEventSelect(event);
 			break;
 		}
 		}
 	}
 	if (result == kMenuOption)
 	{
-		const int id = g_RaceApp_EventTable[m_mainCursor].m_id;
+		const int id = debug_menu[m_mainCursor].m_id;
 		if (id == kRow_Race)
 		{
 			if (m_playtestDemo == 0)
 			{
-				g_RaceApp_RaceOption = g_RaceApp_RaceOption == 0;
+				m_bRecordReplay = m_bRecordReplay == 0;
 				return;
 			}
 		}
@@ -1566,9 +1566,9 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 		Network_Reset(true);
 		return;
 	}
-	if (!PartyManager::IsNetworkAvailableForMaster(g_RaceApp_UseLan != 0))
+	if (!PartyManager::IsNetworkAvailableForMaster(m_IsLan != 0))
 	{
-		PartyManager::SignInFlow(PartyManager::kFlow_Party, g_RaceApp_UseLan != 0, 0);
+		PartyManager::SignInFlow(PartyManager::kFlow_Party, m_IsLan != 0, 0);
 		return;
 	}
 	if (Network_IsError())
@@ -1598,7 +1598,7 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 		{
 			Network_Init();
 			const SumoNet::NetMatchOptionsState options;
-			Network_StartGameSearch(g_RaceApp_UseLan != 0, static_cast<unsigned char>(Network_GetPadMask(g_RaceApp_UseLan != 0)),
+			Network_StartGameSearch(m_IsLan != 0, static_cast<unsigned char>(Network_GetPadMask(m_IsLan != 0)),
 				options, false);
 			m_onlineState = kNet_Searching;
 		}
@@ -1607,10 +1607,10 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 	{
 		if (HandleCursorMovement(m_netOptionCursor, 0, kNumNetOptions, true, false, 0xFFFFFFFFu) != 0)
 		{
-			const TrackInfo* const track = GameDatabase::GetTrack(m_trackList[g_RaceApp_TrackIndex].GetFilename());
+			const TrackInfo* const track = GameDatabase::GetTrack(m_trackList[m_uSelectedTrack].GetFilename());
 			const unsigned int levelId = track != 0 ? static_cast<unsigned int>(track->m_networkId) : 0;
 			Network_Init();
-			Network_CreateGame(g_RaceApp_UseLan != 0, static_cast<unsigned char>(Network_GetPadMask(g_RaceApp_UseLan != 0)),
+			Network_CreateGame(m_IsLan != 0, static_cast<unsigned char>(Network_GetPadMask(m_IsLan != 0)),
 				levelId, m_netGameType, 0, m_netPlayerMax, m_netPrivateMax, m_netComMax, 0, 0);
 			m_onlineState = kNet_Creating;
 		}
@@ -1633,11 +1633,11 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 			case kNetOption_Track:
 				if (right != 0)
 				{
-					++g_RaceApp_TrackIndex;
+					++m_uSelectedTrack;
 				}
 				else
 				{
-					--g_RaceApp_TrackIndex;
+					--m_uSelectedTrack;
 				}
 				break;
 			case kNetOption_Players:
@@ -1673,16 +1673,16 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 			}
 		}
 		m_netGameType = m_netGameType < 0 ? 0 : (m_netGameType > 16 ? 16 : m_netGameType);
-		if (g_RaceApp_TrackIndex < 0)
+		if (m_uSelectedTrack < 0)
 		{
-			g_RaceApp_TrackIndex = 0;
+			m_uSelectedTrack = 0;
 		}
 		else
 		{
 			const int last = static_cast<int>(m_trackList.size()) - 1;
-			if (g_RaceApp_TrackIndex > last)
+			if (m_uSelectedTrack > last)
 			{
-				g_RaceApp_TrackIndex = last;
+				m_uSelectedTrack = last;
 			}
 		}
 		m_netPlayerMax = m_netPlayerMax < 2 ? 2 : (m_netPlayerMax > 10 ? 10 : m_netPlayerMax);
@@ -1707,40 +1707,40 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 		}
 		break;
 	case kNet_Searching:
-		if (!Network_IsNotSearching())
+		if (!Network_IsSearchFinished())
 		{
 			break;
 		}
-		Network_SortMatchesFound();
-		if (m_state != kState_SearchNetwork || Network_GetFoundNum() == 0)
+		Network_SortSearchResults();
+		if (m_state != kState_SearchNetwork || Network_GetNumSearchResults() == 0)
 		{
 			m_netMatchCursor = 0;
 			m_onlineState = kNet_PickMatch;
 			break;
 		}
-		Network_JoinSearchResultGame(g_RaceApp_UseLan != 0, 0, static_cast<unsigned char>(Network_GetPadMask(g_RaceApp_UseLan != 0)), true);
+		Network_JoinSearchResultGame(m_IsLan != 0, 0, static_cast<unsigned char>(Network_GetPadMask(m_IsLan != 0)), true);
 		m_onlineState = kNet_Joining;
 		break;
 	case kNet_PickMatch:
 	{
-		const int picked = HandleCursorMovement(m_netMatchCursor, 0, Network_GetFoundNum(), true, false, 0xFFFFFFFFu);
+		const int picked = HandleCursorMovement(m_netMatchCursor, 0, Network_GetNumSearchResults(), true, false, 0xFFFFFFFFu);
 		if (picked == 0)
 		{
 			break;
 		}
 		if (picked != 2 || m_state == kState_SearchNetwork)
 		{
-			if (Network_GetFoundNum() == 0)
+			if (Network_GetNumSearchResults() == 0)
 			{
 				break;
 			}
-			Network_JoinSearchResultGame(g_RaceApp_UseLan != 0, static_cast<unsigned int>(m_netMatchCursor),
-				static_cast<unsigned char>(Network_GetPadMask(g_RaceApp_UseLan != 0)), false);
+			Network_JoinSearchResultGame(m_IsLan != 0, static_cast<unsigned int>(m_netMatchCursor),
+				static_cast<unsigned char>(Network_GetPadMask(m_IsLan != 0)), false);
 			m_onlineState = kNet_Joining;
 			break;
 		}
 		const SumoNet::NetMatchOptionsState options;
-		Network_StartGameSearch(g_RaceApp_UseLan != 0, static_cast<unsigned char>(Network_GetPadMask(g_RaceApp_UseLan != 0)),
+		Network_StartGameSearch(m_IsLan != 0, static_cast<unsigned char>(Network_GetPadMask(m_IsLan != 0)),
 			options, false);
 		m_onlineState = kNet_Searching;
 		break;
@@ -1764,8 +1764,8 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 			const TrackInfo* const track = GameDatabase::GetTrackFromNetworkID(static_cast<int>(Network_GetGameTrack()));
 			if (track != 0)
 			{
-				g_RaceApp_TrackIndex = GetIndexForTrack(track->m_pTrackDirectory);
-				g_RaceApp_NumRacers = Network_GetNumHumanPlayers();
+				m_uSelectedTrack = GetIndexForTrack(track->m_pTrackDirectory);
+				m_NumPlayers = Network_GetNumHumanPlayers();
 				m_state = kState_NetRaceStart;
 				m_onlineState = kNet_InGame;
 			}
@@ -1783,7 +1783,7 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 			{
 				if (!Network_AmIHost())
 				{
-					Network_ClientMatchNotify();
+					Network_GainHost();
 				}
 				else
 				{
@@ -1806,11 +1806,11 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 		}
 		if (Network_AmIHost() && !Network_IsGameStarted())
 		{
-			if (AnyPadPressed(kMenuChannel, SlGamepadButton_LeftTrigger) != 0)
+			if (AnyPadPressed(kMenuChannel, SlGamepadButton_LeftShoulder) != 0)
 			{
 				Network_LobbyTransferHost(static_cast<unsigned int>(m_netLobbyCursor));
 			}
-			else if (pad->IsChannelPressed(kMenuChannel, SlGamepadButton_RightTrigger))
+			else if (pad->IsChannelPressed(kMenuChannel, SlGamepadButton_RightShoulder))
 			{
 				if (!Network_LobbyIsLocal(static_cast<unsigned int>(m_netLobbyCursor)))
 				{
@@ -1871,7 +1871,7 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 // the score with test user data, 0x20 writes an attachment and 0x40 reads again. Each read, write or attachment is
 // followed until it ends: then the page is read again (an attachment write reads the player's attachment back
 // first); a failure (or a network error) waits for select.
-void RaceApp_FrontEndManager::UpdateMenu_TestLeaderboards()
+void RaceApp_FrontEndManager::UpdateMenu_Boards()
 {
 	const SumoPlatform_Platform* const platform = SumoPlatform::GetInstance()->m_pPlatform;
 	if (platform->m_online == 0 || platform->m_signingIn != 0)
@@ -1913,7 +1913,7 @@ void RaceApp_FrontEndManager::UpdateMenu_TestLeaderboards()
 		return;
 	case kTestBoard_Open:
 		Leaderboards_Init();
-		m_testScore = g_RaceApp_TestRandom.genrand_u32() % 9900 + 100;
+		m_testScore = FERand.genrand_u32() % 9900 + 100;
 		m_testBoardState = Leaderboards_StartRead(LeaderboardMode_Race, m_testBoard, m_testFilter) == -1 ? kTestBoard_Failed : kTestBoard_Reading;
 		return;
 	case kTestBoard_Leave:
@@ -1943,11 +1943,11 @@ void RaceApp_FrontEndManager::UpdateMenu_TestLeaderboards()
 			++m_testBoard;
 			m_testBoardState = Leaderboards_StartRead(kTestBoards, m_testBoard, m_testFilter) == -1 ? kTestBoard_Failed : kTestBoard_Reading;
 		}
-		if (pad->IsChannelPressed(kMenuChannel, SlGamepadButton_LeftTrigger))
+		if (pad->IsChannelPressed(kMenuChannel, SlGamepadButton_LeftShoulder))
 		{
-			m_testScore = g_RaceApp_TestRandom.genrand_u32() % 9900 + 100;
+			m_testScore = FERand.genrand_u32() % 9900 + 100;
 		}
-		if (pad->IsChannelPressed(kMenuChannel, SlGamepadButton_RightTrigger) && ++m_testFilter == kNumFilters)
+		if (pad->IsChannelPressed(kMenuChannel, SlGamepadButton_RightShoulder) && ++m_testFilter == kNumFilters)
 		{
 			m_testFilter = 0;
 		}
@@ -1958,7 +1958,7 @@ void RaceApp_FrontEndManager::UpdateMenu_TestLeaderboards()
 		}
 		if (pad->IsChannelPressed(kMenuChannel, SlGamepadButton_X))
 		{
-			m_testBoardState = Leaderboards_StartWriteAttachment(kTestBoards, m_testBoard, m_testScore, g_RaceApp_TestAttachment, sizeof(g_RaceApp_TestAttachment)) != -1
+			m_testBoardState = Leaderboards_StartWriteAttachment(kTestBoards, m_testBoard, m_testScore, Attachment, sizeof(Attachment)) != -1
 				? kTestBoard_WritingAttachment
 				: kTestBoard_Failed;
 		}
@@ -2020,7 +2020,7 @@ void RaceApp_FrontEndManager::UpdateMenu_TestLeaderboards()
 // force an arena track, the challenge types use the shinobi track).
 void RaceApp_FrontEndManager::GetNetworkTypeName(unsigned int type, char* name, char* display)
 {
-	g_RaceApp_GameTypeFlag = 0;
+	m_IsArenaMode = 0;
 	if (name == 0 || type == NetGameType_None)
 	{
 		return;
@@ -2034,49 +2034,49 @@ void RaceApp_FrontEndManager::GetNetworkTypeName(unsigned int type, char* name, 
 	case NetGameType_CaptureTheChao:
 		strcpy(name, "NetworkCaptureTheChao");
 		strcpy(display, "Capture The Chao (Arena)");
-		g_RaceApp_GameTypeFlag = 1;
+		m_IsArenaMode = 1;
 		ForceArenaTrack(name);
 		break;
 	case NetGameType_BattleArena:
 		strcpy(name, "NetworkBattleArena");
 		strcpy(display, "Battle Arena (Arena)");
-		g_RaceApp_GameTypeFlag = 1;
+		m_IsArenaMode = 1;
 		ForceArenaTrack(name);
 		break;
 	case NetGameType_Swag:
 		strcpy(name, "NetworkSwag");
 		strcpy(display, "Swag (Arena)");
-		g_RaceApp_GameTypeFlag = 1;
+		m_IsArenaMode = 1;
 		ForceArenaTrack(name);
 		break;
 	case NetGameType_CrazyConga:
 		strcpy(name, "NetworkCrazyConga");
 		strcpy(display, "Conga (Arena)");
-		g_RaceApp_GameTypeFlag = 1;
+		m_IsArenaMode = 1;
 		ForceArenaTrack(name);
 		break;
 	case NetGameType_TargetSmash:
-		g_RaceApp_TrackIndex = GetIndexForTrack("shinobi");
+		m_uSelectedTrack = GetIndexForTrack("shinobi");
 		strcpy(name, "TargetSmash1Network");
 		strcpy(display, "TargetSmash1Network (Track)");
-		g_RaceApp_GameTypeFlag = 0;
+		m_IsArenaMode = 0;
 		break;
 	case NetGameType_GateChallenge:
-		g_RaceApp_TrackIndex = GetIndexForTrack("shinobi");
+		m_uSelectedTrack = GetIndexForTrack("shinobi");
 		strcpy(name, "GateChallenge1Network");
 		strcpy(display, "GateChallenge1Network (Track)");
-		g_RaceApp_GameTypeFlag = 0;
+		m_IsArenaMode = 0;
 		break;
 	case NetGameType_Pursuit:
 		strcpy(name, "Pursuit");
 		strcpy(display, "Pursuit (Track)");
-		g_RaceApp_GameTypeFlag = 0;
+		m_IsArenaMode = 0;
 		break;
 	case NetGameType_Barriers:
-		g_RaceApp_TrackIndex = GetIndexForTrack("shinobi");
+		m_uSelectedTrack = GetIndexForTrack("shinobi");
 		strcpy(name, "Barriers1Network");
 		strcpy(display, "Barriers1Network (Track)");
-		g_RaceApp_GameTypeFlag = 0;
+		m_IsArenaMode = 0;
 		break;
 	default:
 		sprintf(name, "unknown - type %d", type);
@@ -2092,7 +2092,7 @@ RaceApp_FrontEndManager::~RaceApp_FrontEndManager()
 // A pad not yet in the party joins it with the buttons 0x4F0 (the menu gamepads never do). While the panel is open
 // (state 1) a member can be picked, then (state 2) back or a yes/no asks to remove that member. Returns whether the
 // panel is closed, so the front end may go on; not on the update someone joined or left.
-bool RaceApp_FrontEndManager::UpdateParty()
+bool RaceApp_FrontEndManager::NetParty_Update()
 {
 	for (unsigned int pad = 0; pad <SlInput::GetNumInputDevices(); ++pad)
 	{
@@ -2100,7 +2100,7 @@ bool RaceApp_FrontEndManager::UpdateParty()
 		if (device != 0 && _stricmp(device->GetClassName(), "SlGamepadMenu_Platform") != 0 &&
 			!PartyManager::IsMemberEnabled(pad) && (device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_pressed & (SlGamepadButton_A | SlGamepadButton_X | SlGamepadButton_Y | SlGamepadButton_B | SlGamepadButton_Start)) != 0)
 		{
-			PartyManager::AddMember(pad);
+			PartyManager::EnableMember(pad);
 			return false;
 		}
 	}
@@ -2122,12 +2122,12 @@ bool RaceApp_FrontEndManager::UpdateParty()
 		}
 		else if (HandleCursorMovement(m_partyConfirm, 0, 2, true, false, m_partyPad) != 0 && m_partyConfirm == 1)
 		{
-			PartyManager::RemoveMember(m_partyPad);
+			PartyManager::DisableMember(m_partyPad);
 			m_partyState = kParty_Idle;
 			return false;
 		}
 	}
-	g_RaceApp_NumRacers = PartyManager::CountMemberNum();
+	m_NumPlayers = PartyManager::CountMemberNum();
 	return m_partyState == kParty_Idle;
 }
 
@@ -2160,19 +2160,19 @@ void RaceApp_FrontEndManager::LoadConfiguredDemo()
 	const char* found = strstr(text, "TRACK=");
 	if (found != 0)
 	{
-		g_RaceApp_TrackIndex = GetIndexForTrack(GetParameterValue(found + 6));
+		m_uSelectedTrack = GetIndexForTrack(GetParameterValue(found + 6));
 	}
-	g_RaceApp_NumAI = -1;
+	m_iNumAI = -1;
 	for (unsigned int car = 0; car < kCars; ++car)
 	{
 		char key[16];
 		sprintf(key, "CAR%d=", car);
 		found = strstr(text, key);
-		g_RaceApp_Cars[car] = -1;
+		m_uSelectedCar[car] = -1;
 		if (found != 0)
 		{
-			++g_RaceApp_NumAI;
-			g_RaceApp_Cars[car] = GetIndexForCar(GetParameterValue(found + strlen(key)));
+			++m_iNumAI;
+			m_uSelectedCar[car] = GetIndexForCar(GetParameterValue(found + strlen(key)));
 		}
 	}
 	found = strstr(text, "MODE=");
@@ -2181,9 +2181,9 @@ void RaceApp_FrontEndManager::LoadConfiguredDemo()
 		const char* const mode = GetParameterValue(found + 5);
 		for (unsigned int i = 0; i < kGameTypes; ++i)
 		{
-			if (strcmp(mode, g_RaceApp_GameTypes[i].m_name) == 0)
+			if (strcmp(mode, g_ModeInfo[i].m_name) == 0)
 			{
-				g_RaceApp_GameType = i;
+				m_uSelectedGameType = i;
 				OnRaceMode_Select(i);
 			}
 		}
@@ -2194,17 +2194,17 @@ void RaceApp_FrontEndManager::LoadConfiguredDemo()
 		const char* const difficulty = GetParameterValue(found + 11);
 		for (unsigned int i = 0; i < kDifficulties; ++i)
 		{
-			if (strcmp(difficulty, g_RaceApp_DemoDifficultyNames[i]) == 0)
+			if (strcmp(difficulty, k_DIFF[i]) == 0)
 			{
-				g_RaceApp_DemoDifficulty = i;
+				m_eDiff = i;
 			}
 		}
 	}
 	found = strstr(text, "WTEVENT=");
 	if (found != 0)
 	{
-		g_RaceApp_WorldTourEvent = atoi(GetParameterValue(found + 8));
-		SetupWorldTourEvent(g_RaceApp_WorldTourEvent);
+		m_WTEvent = atoi(GetParameterValue(found + 8));
+		OnWTEventSelect(m_WTEvent);
 	}
 }
 
@@ -2224,25 +2224,25 @@ void RaceApp_FrontEndManager::OnTrigger()
 		}
 		if (m_playtestDemo == 0)
 		{
-			g_RaceApp_EventTable = g_RaceApp_Events;
-			g_RaceApp_EventCount = 29;
+			debug_menu = standaloneDebugMenu;
+			numDebugMenuOptions = 29;
 		}
 		else
 		{
-			g_RaceApp_EventTable = g_RaceApp_DemoEvents;
-			g_RaceApp_EventCount = g_RaceApp_DemoEventCount;
+			debug_menu = playtestMenu;
+			numDebugMenuOptions = numPlaytestMenuOptions;
 		}
 	}
 	else
 	{
-		if (g_GameConfig.m_pTrack != 0)
+		if (GameManager::m_GameConfig.m_pTrack != 0)
 		{
-			g_RaceApp_TrackIndex = GetIndexForTrack(g_GameConfig.m_pTrack->m_pTrackEntity);
-			if (g_RaceApp_TrackIndex == -1)
+			m_uSelectedTrack = GetIndexForTrack(GameManager::m_GameConfig.m_pTrack->m_pTrackEntity);
+			if (m_uSelectedTrack == -1)
 			{
 				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\RaceAppFrontEnd.cpp", 673);
 				SlDebugPrintf(SlDebugLevel_Warning, "Unknown track name");
-				g_RaceApp_TrackIndex = 0;
+				m_uSelectedTrack = 0;
 			}
 		}
 		m_countdownTime = 3.0f;
@@ -2263,8 +2263,8 @@ void RaceApp_FrontEndManager::OnTrigger()
 				m_state = kState_RaceStart;
 			}
 		}
-		g_RaceApp_EventTable = g_RaceApp_QuickMenu;
-		g_RaceApp_EventCount = 7;
+		debug_menu = editorDebugMenu;
+		numDebugMenuOptions = 7;
 	}
 	if (!cFrontEndManager::m_bGoneThroughFrontEnd)
 	{
@@ -2308,7 +2308,7 @@ RaceApp_FrontEndManager::RaceApp_FrontEndManager()
 	m_setupSaved = 0;
 	m_iPriority = 0xFFFFFF;
 	m_mainCursor = 0;
-	g_RaceApp_TestRandom.Seed(GetTickCount());
+	FERand.Seed(GetTickCount());
 }
 
 SE_RTTI* RaceApp_FrontEndManager::GetSE_RTTI() const
@@ -2475,44 +2475,44 @@ void RaceApp_FrontEndManager::PopulateReplayList()
 // triggered, the front end stopped and the menu moved on (0x2A online, else 7 unless a demo).
 void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 {
-	if (g_RaceApp_GameType == kGameType_BattleArena || g_RaceApp_GameType == kGameType_BattleRace || g_RaceApp_GameType == kGameType_CaptureTheChao)
+	if (m_uSelectedGameType == kGameType_BattleArena || m_uSelectedGameType == kGameType_BattleRace || m_uSelectedGameType == kGameType_CaptureTheChao)
 	{
-		const int mode = g_RaceApp_MenuMode;
+		const int mode = m_PseudoFrontendMode;
 		if (mode == eFrontEndMode_None || mode == eFrontEndMode_SingleRace || mode == eFrontEndMode_GrandPrix || mode == eFrontEndMode_TimeAttack || mode == eFrontEndMode_Unknown7)
 		{
-			g_RaceApp_MenuMode = eFrontEndMode_PartyPlay;
+			m_PseudoFrontendMode = eFrontEndMode_PartyPlay;
 		}
 		else if (mode == eFrontEndMode_WorldTour)
 		{
-			if (g_RaceApp_GameType != kGameType_BattleRace)
+			if (m_uSelectedGameType != kGameType_BattleRace)
 			{
-				g_RaceApp_MenuMode = eFrontEndMode_PartyPlay;
+				m_PseudoFrontendMode = eFrontEndMode_PartyPlay;
 			}
 		}
 		else if (mode == eFrontEndMode_Unknown8 || mode == eFrontEndMode_Unknown9)
 		{
-			g_RaceApp_MenuMode = eFrontEndMode_PartyPlay;
+			m_PseudoFrontendMode = eFrontEndMode_PartyPlay;
 		}
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = g_RaceApp_MenuMode;
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = m_PseudoFrontendMode;
 	SeManagerBase* const gameManager = SeApp::ms_pSingleton->FindManager("GameManager");
 	if (gameManager == 0)
 	{
 		return;
 	}
 	SlStringT<char> eventName("");
-	g_GameConfig.Reset();
+	GameManager::m_GameConfig.Reset();
 	if (m_playtestDemo != 0)
 	{
 		unsigned int random = RandGame.genrand_u32();
 		unsigned int car = random % m_carList.size();
 		for (int i = 1; i < 10; ++i)
 		{
-			if (GetIndexForCar(m_carList[car].AsChar()) == g_RaceApp_Cars[0])
+			if (GetIndexForCar(m_carList[car].AsChar()) == m_uSelectedCar[0])
 			{
 				car = (car + 1) % m_carList.size();
 			}
-			g_RaceApp_Cars[i] = GetIndexForCar(m_carList[car].AsChar());
+			m_uSelectedCar[i] = GetIndexForCar(m_carList[car].AsChar());
 			car = (car + 1) % m_carList.size();
 		}
 	}
@@ -2520,9 +2520,9 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 	char display[64];
 	if (m_state == kState_StartGame)
 	{
-		GetGameTypeName(g_RaceApp_GameType, name);
+		GetGameTypeName(m_uSelectedGameType, name);
 		eventName = name;
-		if (g_RaceApp_GameTypeFlag != 0)
+		if (m_IsArenaMode != 0)
 		{
 			ForceArenaTrack(name);
 		}
@@ -2534,7 +2534,7 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 		{
 			GetNetworkTypeName(type, name, display);
 			eventName = name;
-			if (g_RaceApp_GameTypeFlag != 0)
+			if (m_IsArenaMode != 0)
 			{
 				ForceArenaTrack(name);
 			}
@@ -2549,21 +2549,21 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 			{
 				return;
 			}
-			g_RaceApp_RaceOption = 0;
-			g_GameConfig.SetReplayMode(EReplayMode_Playing);
-			g_GameConfig.SetEventInfo(replay->m_event);
+			m_bRecordReplay = 0;
+			GameManager::m_GameConfig.SetReplayMode(EReplayMode_Playing);
+			GameManager::m_GameConfig.SetEventInfo(replay->m_event);
 		}
 	}
 	else
 	{
-		eventName = g_RaceApp_EventTable[m_mainCursor].m_pPrefix;
+		eventName = debug_menu[m_mainCursor].m_pPrefix;
 	}
 
 	if (m_state != kState_ReplayStart)
 	{
-		g_GameConfig.SetEventInfo(eventName);
+		GameManager::m_GameConfig.SetEventInfo(eventName);
 	}
-	if (g_RaceApp_RaceOption != 0)
+	if (m_bRecordReplay != 0)
 	{
 		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->CreateNetReplay();
 		RaceNetReplay* const replay = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pReplay;
@@ -2572,7 +2572,7 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 			SlStringT<char> path;
 			path.Sprintf("Data\\replays\\netreplay%d.derp", m_replayFiles.size());
 			replay->CreateReplay(SlStringT<char>(path));
-			g_GameConfig.SetReplayMode(EReplayMode_Recording);
+			GameManager::m_GameConfig.SetReplayMode(EReplayMode_Recording);
 		}
 	}
 
@@ -2602,7 +2602,7 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 			const RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(character);
 			if (racer != 0)
 			{
-				g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(control), 0);
+				GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(control), 0);
 			}
 		}
 	}
@@ -2611,14 +2611,14 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 		RaceNetReplay* const replay = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pReplay;
 		if (replay != 0)
 		{
-			g_RaceApp_NumAI = 0;
+			m_iNumAI = 0;
 			for (unsigned int i = 0; i < replay->m_numRacers; ++i)
 			{
-				g_GameConfig.AddCar(replay->m_characters[i], EControlType_Remote, 0);
+				GameManager::m_GameConfig.AddCar(replay->m_characters[i], EControlType_Remote, 0);
 			}
 		}
 	}
-	else if (g_RaceApp_AllAI == 0)
+	else if (m_iAllAI == 0)
 	{
 		int viewport = -1;
 		for (unsigned int i = 0; i <SlInput::GetNumInputDevices(); ++i)
@@ -2628,25 +2628,25 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 				viewport = static_cast<int>(i);
 			}
 		}
-		if (g_RaceApp_SplitScreenFpsTest != 0)
+		if (m_iSplitScreenTest != 0)
 		{
 			viewport = 0;
-			g_RaceApp_PrivateView = 0;
+			m_iSelectedPrivate = 0;
 		}
-		g_GameConfig.m_secondaryScreenUser = g_RaceApp_PrivateView;
-		if (viewport >= 0 && g_RaceApp_PrivateView >= 0)
+		GameManager::m_GameConfig.m_secondaryScreenUser = m_iSelectedPrivate;
+		if (viewport >= 0 && m_iSelectedPrivate >= 0)
 		{
 			int next = 0;
-			for (int i = 0; i < g_RaceApp_NumRacers; ++i)
+			for (int i = 0; i < m_NumPlayers; ++i)
 			{
 				if (next == viewport)
 				{
 					++next;
 				}
-				if (g_RaceApp_Cars[i] < static_cast<int>(m_carList.size()))
+				if (m_uSelectedCar[i] < static_cast<int>(m_carList.size()))
 				{
 					int control;
-					if (i == g_RaceApp_PrivateView)
+					if (i == m_iSelectedPrivate)
 					{
 						control = viewport;
 					}
@@ -2654,28 +2654,28 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 					{
 						control = next++;
 					}
-					const unsigned int isPlayerRacer = i == g_RaceApp_PlayerRacer;
-					g_GameConfig.AddCar(SlStringT<char>(m_carList[g_RaceApp_Cars[i]].GetFilename()),
+					const unsigned int isPlayerRacer = i == m_iSelectedNonRacer;
+					GameManager::m_GameConfig.AddCar(SlStringT<char>(m_carList[m_uSelectedCar[i]].GetFilename()),
 						static_cast<EControlTypes>(control), isPlayerRacer);
 				}
 			}
 		}
 		else
 		{
-			for (int i = 0; i < g_RaceApp_NumRacers; ++i)
+			for (int i = 0; i < m_NumPlayers; ++i)
 			{
-				const int car = g_RaceApp_Cars[i];
+				const int car = m_uSelectedCar[i];
 				if (car >= 0 && static_cast<unsigned int>(car) < m_carList.size())
 				{
-					const unsigned int isPlayerRacer = i == g_RaceApp_PlayerRacer;
-					if (g_RaceApp_NumRacers == 1)
+					const unsigned int isPlayerRacer = i == m_iSelectedNonRacer;
+					if (m_NumPlayers == 1)
 					{
-						g_GameConfig.AddCar(SlStringT<char>(m_carList[car].GetFilename()),
-							static_cast<EControlTypes>(g_RaceApp_SelectingPad), isPlayerRacer);
+						GameManager::m_GameConfig.AddCar(SlStringT<char>(m_carList[car].GetFilename()),
+							static_cast<EControlTypes>(m_RequiredGamepad), isPlayerRacer);
 					}
 					else
 					{
-						g_GameConfig.AddCar(SlStringT<char>(m_carList[car].GetFilename()),
+						GameManager::m_GameConfig.AddCar(SlStringT<char>(m_carList[car].GetFilename()),
 							static_cast<EControlTypes>(i), isPlayerRacer);
 					}
 				}
@@ -2689,63 +2689,63 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 		RaceNetReplay* const replay = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pReplay;
 		if (replay != 0)
 		{
-			g_GameConfig.AddTrack(replay->m_track, false);
+			GameManager::m_GameConfig.AddTrack(replay->m_track, false);
 		}
 	}
 	else if (GameManager::IsGameTournament() != 0)
 	{
-		g_RaceApp_TrackIndex = g_GameConfig.m_pEvent->m_tracks[0];
-		g_GameConfig.AddTrack(static_cast<unsigned int>(g_RaceApp_TrackIndex), false);
+		m_uSelectedTrack = GameManager::m_GameConfig.m_pEvent->m_tracks[0];
+		GameManager::m_GameConfig.AddTrack(static_cast<unsigned int>(m_uSelectedTrack), false);
 	}
-	else if (g_RaceApp_TrackIndex < static_cast<int>(m_trackList.size()))
+	else if (m_uSelectedTrack < static_cast<int>(m_trackList.size()))
 	{
-		g_GameConfig.AddTrack(SlStringT<char>(m_trackList[g_RaceApp_TrackIndex].GetFilename()), false);
+		GameManager::m_GameConfig.AddTrack(SlStringT<char>(m_trackList[m_uSelectedTrack].GetFilename()), false);
 	}
-	g_GameConfig.m_limit = g_RaceApp_NumAI;
-	g_GameConfig.m_difficulty = g_RaceApp_DemoDifficulty;
-	g_GameConfig.m_forceSplitScreenFiles = g_RaceApp_SplitScreenTracks;
-	g_GameConfig.m_mirrored = g_RaceApp_Mirrored;
-	g_GameConfig.m_splitScreenRender = g_RaceApp_SplitScreenFpsTest;
-	g_GameConfig.m_numLapsOverride = g_RaceApp_NumLaps;
-	g_GameConfig.m_aiDifficulty = g_RaceApp_Difficulty;
+	GameManager::m_GameConfig.m_limit = m_iNumAI;
+	GameManager::m_GameConfig.m_difficulty = m_eDiff;
+	GameManager::m_GameConfig.m_forceSplitScreenFiles = m_iForceSplitScreenTracks;
+	GameManager::m_GameConfig.m_mirrored = m_iMirrorTracks;
+	GameManager::m_GameConfig.m_splitScreenRender = m_iSplitScreenTest;
+	GameManager::m_GameConfig.m_numLapsOverride = m_iNumLaps;
+	GameManager::m_GameConfig.m_aiDifficulty = m_eClass;
 	if (m_uSelectedGameProfile == 0)
 	{
-		if (g_RaceApp_Difficulty <= 3)
+		if (m_eClass <= 3)
 		{
-			g_GameConfig.m_difficulty = g_RaceApp_Difficulty;
-			if (g_RaceApp_TrackIndex > 0 && static_cast<unsigned int>(g_RaceApp_TrackIndex) < GameDatabase::m_uNumTracks)
+			GameManager::m_GameConfig.m_difficulty = m_eClass;
+			if (m_uSelectedTrack > 0 && static_cast<unsigned int>(m_uSelectedTrack) < GameDatabase::m_uNumTracks)
 			{
 				if (m_state == kState_StartGame)
 				{
-					if (g_RaceApp_WorldTourEvent != -1)
+					if (m_WTEvent != -1)
 					{
-						const WTEventInfo& event = GameDatabase::m_pWTEventsInfo[g_RaceApp_WorldTourEvent];
-						g_GameConfig.m_games[0] = event.m_aIProfileClassC;
-						g_GameConfig.m_games[1] = event.m_aIProfileClassB;
-						g_GameConfig.m_games[2] = event.m_aIProfileClassA;
-						g_GameConfig.m_games[3] = event.m_aIProfileClassAllStar;
-						g_GameConfig.m_useTrackGames = 0;
+						const WTEventInfo& event = GameDatabase::m_pWTEventsInfo[m_WTEvent];
+						GameManager::m_GameConfig.m_games[0] = event.m_aIProfileClassC;
+						GameManager::m_GameConfig.m_games[1] = event.m_aIProfileClassB;
+						GameManager::m_GameConfig.m_games[2] = event.m_aIProfileClassA;
+						GameManager::m_GameConfig.m_games[3] = event.m_aIProfileClassAllStar;
+						GameManager::m_GameConfig.m_useTrackGames = 0;
 					}
 				}
 				else
 				{
-					const TrackInfo* const track = GameDatabase::GetTrack(m_trackList[g_RaceApp_TrackIndex].GetFilename());
-					const bool mirrored = g_RaceApp_Mirrored != 0;
-					g_GameConfig.m_games[0] = mirrored ? track->m_defaultMirrorClassCProfile : track->m_defaultClassCProfile;
-					g_GameConfig.m_games[1] = mirrored ? track->m_defaultMirrorClassBProfile : track->m_defaultClassBProfile;
-					g_GameConfig.m_games[2] = mirrored ? track->m_defaultMirrorClassAProfile : track->m_defaultClassAProfile;
-					g_GameConfig.m_games[3] = mirrored ? track->m_defaultMirrorClassASProfile : track->m_defaultClassASProfile;
-					g_GameConfig.m_useTrackGames = 1;
+					const TrackInfo* const track = GameDatabase::GetTrack(m_trackList[m_uSelectedTrack].GetFilename());
+					const bool mirrored = m_iMirrorTracks != 0;
+					GameManager::m_GameConfig.m_games[0] = mirrored ? track->m_defaultMirrorClassCProfile : track->m_defaultClassCProfile;
+					GameManager::m_GameConfig.m_games[1] = mirrored ? track->m_defaultMirrorClassBProfile : track->m_defaultClassBProfile;
+					GameManager::m_GameConfig.m_games[2] = mirrored ? track->m_defaultMirrorClassAProfile : track->m_defaultClassAProfile;
+					GameManager::m_GameConfig.m_games[3] = mirrored ? track->m_defaultMirrorClassASProfile : track->m_defaultClassASProfile;
+					GameManager::m_GameConfig.m_useTrackGames = 1;
 				}
 			}
 		}
 	}
 	else
 	{
-		g_GameConfig.m_game = AIProfileManager::FindByIndex(AIProfileManager::ms_pGame, m_uSelectedGameProfile - 1)->m_hash;
-		g_GameConfig.m_useTrackGames = 0;
+		GameManager::m_GameConfig.m_game = AIProfileManager::FindByIndex(AIProfileManager::ms_pGame, m_uSelectedGameProfile - 1)->m_hash;
+		GameManager::m_GameConfig.m_useTrackGames = 0;
 	}
-	if (g_RaceApp_GameTypeFlag == 0 && m_setupSaved != 0)
+	if (m_IsArenaMode == 0 && m_setupSaved != 0)
 	{
 		unsigned int maxPlayers = 10;
 		const SeAppCmdLineArg* const arg = SeApp::ms_pSingleton->FindCommandLineArg("MaxPlayers");
@@ -2753,15 +2753,15 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 		{
 			maxPlayers = SumoPlatform_ParseInt(arg->GetValue(0).AsChar());
 		}
-		for (unsigned int i = g_RaceApp_NumRacers; i < maxPlayers; ++i)
+		for (unsigned int i = m_NumPlayers; i < maxPlayers; ++i)
 		{
-			if (g_RaceApp_Cars[i] < 0 || g_RaceApp_Cars[i] > static_cast<int>(m_carList.size()))
+			if (m_uSelectedCar[i] < 0 || m_uSelectedCar[i] > static_cast<int>(m_carList.size()))
 			{
-				g_RaceApp_Cars[i] = 0;
+				m_uSelectedCar[i] = 0;
 			}
-			grid.push_back(SlStringT<char>(m_carList[g_RaceApp_Cars[i]].GetFilename()));
+			grid.push_back(SlStringT<char>(m_carList[m_uSelectedCar[i]].GetFilename()));
 		}
-		g_GameConfig.CompleteGrid(grid);
+		GameManager::m_GameConfig.CompleteGrid(grid);
 	}
 	SoftResetManager::ms_pSE_RTTI_SINGLETON->EnableSystem();
 	gameManager->OnTrigger();
@@ -2783,59 +2783,59 @@ void RaceApp_FrontEndManager::OnInitialiseCompleted()
 	PopulateCarList();
 	PopulateTrackList();
 	PopulateReplayList();
-	g_RaceApp_TrackIndex = GetIndexForTrack("panzerdragoon");
-	if (g_RaceApp_TrackIndex == -1)
+	m_uSelectedTrack = GetIndexForTrack("panzerdragoon");
+	if (m_uSelectedTrack == -1)
 	{
-		g_RaceApp_TrackIndex = 0;
+		m_uSelectedTrack = 0;
 	}
 	const char* last;
 	if (SeApp::ms_pSingleton->FindCommandLineArg("OneCharacter") == 0)
 	{
-		g_RaceApp_Cars[0] = GetIndexForCar("dragon");
-		g_RaceApp_Cars[1] = GetIndexForCar("knuckles");
-		g_RaceApp_Cars[2] = GetIndexForCar("amy");
-		g_RaceApp_Cars[3] = GetIndexForCar("beat");
-		g_RaceApp_Cars[4] = GetIndexForCar("tails");
-		g_RaceApp_Cars[5] = GetIndexForCar("sonic");
-		g_RaceApp_Cars[6] = GetIndexForCar("aiai");
-		g_RaceApp_Cars[7] = GetIndexForCar("bdjoe");
-		g_RaceApp_Cars[8] = GetIndexForCar("vyse");
+		m_uSelectedCar[0] = GetIndexForCar("dragon");
+		m_uSelectedCar[1] = GetIndexForCar("knuckles");
+		m_uSelectedCar[2] = GetIndexForCar("amy");
+		m_uSelectedCar[3] = GetIndexForCar("beat");
+		m_uSelectedCar[4] = GetIndexForCar("tails");
+		m_uSelectedCar[5] = GetIndexForCar("sonic");
+		m_uSelectedCar[6] = GetIndexForCar("aiai");
+		m_uSelectedCar[7] = GetIndexForCar("bdjoe");
+		m_uSelectedCar[8] = GetIndexForCar("vyse");
 		last = "shadow";
 	}
 	else
 	{
-		g_RaceApp_Cars[0] = GetIndexForCar("tails");
-		g_RaceApp_Cars[1] = GetIndexForCar("tails");
-		g_RaceApp_Cars[2] = GetIndexForCar("tails");
-		g_RaceApp_Cars[3] = GetIndexForCar("tails");
-		g_RaceApp_Cars[4] = GetIndexForCar("tails");
-		g_RaceApp_Cars[5] = GetIndexForCar("tails");
-		g_RaceApp_Cars[6] = GetIndexForCar("tails");
-		g_RaceApp_Cars[7] = GetIndexForCar("tails");
-		g_RaceApp_Cars[8] = GetIndexForCar("tails");
+		m_uSelectedCar[0] = GetIndexForCar("tails");
+		m_uSelectedCar[1] = GetIndexForCar("tails");
+		m_uSelectedCar[2] = GetIndexForCar("tails");
+		m_uSelectedCar[3] = GetIndexForCar("tails");
+		m_uSelectedCar[4] = GetIndexForCar("tails");
+		m_uSelectedCar[5] = GetIndexForCar("tails");
+		m_uSelectedCar[6] = GetIndexForCar("tails");
+		m_uSelectedCar[7] = GetIndexForCar("tails");
+		m_uSelectedCar[8] = GetIndexForCar("tails");
 		last = "tails";
 	}
-	g_RaceApp_Cars[9] = GetIndexForCar(last);
+	m_uSelectedCar[9] = GetIndexForCar(last);
 	if (m_playtestDemo != 0)
 	{
-		g_RaceApp_GameType = kGameType_SingleRace;
+		m_uSelectedGameType = kGameType_SingleRace;
 	}
-	g_RaceApp_MenuStep = 0;
-	OnRaceMode_Select(g_RaceApp_GameType);
+	m_uSelectedReplay = 0;
+	OnRaceMode_Select(m_uSelectedGameType);
 	GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
 	if (game != 0)
 	{
-		g_RaceApp_Difficulty = g_GameConfig.m_aiDifficulty;
-		g_RaceApp_Mirrored = g_GameConfig.m_mirrored != 0;
-		g_RaceApp_DemoDifficulty = g_GameConfig.m_difficulty;
+		m_eClass = GameManager::m_GameConfig.m_aiDifficulty;
+		m_iMirrorTracks = GameManager::m_GameConfig.m_mirrored != 0;
+		m_eDiff = GameManager::m_GameConfig.m_difficulty;
 		const SeAppCmdLineArg* arg = SeApp::ms_pSingleton->FindCommandLineArg("Track");
 		if (arg != 0)
 		{
 			const int track = GetIndexForTrack(arg->GetValue(0).AsChar());
 			if (track != -1)
 			{
-				g_RaceApp_TrackIndex = track;
-				g_RaceApp_SavedTrackIndex = track;
+				m_uSelectedTrack = track;
+				save_uSelectedTrack = track;
 			}
 		}
 		arg = SeApp::ms_pSingleton->FindCommandLineArg("Car");
@@ -2844,8 +2844,8 @@ void RaceApp_FrontEndManager::OnInitialiseCompleted()
 			const int car = GetIndexForCar(arg->GetValue(0).AsChar());
 			if (car != -1)
 			{
-				g_RaceApp_Cars[0] = car;
-				g_RaceApp_SavedCars[0] = car;
+				m_uSelectedCar[0] = car;
+				save_uSelectedCar[0] = car;
 			}
 		}
 		if (SeApp::ms_pSingleton->FindCommandLineArg("AudioMenu") != 0)
@@ -2870,11 +2870,11 @@ void RaceApp_FrontEndManager::OnInitialiseCompleted()
 		}
 		if (SeApp::ms_pSingleton->FindCommandLineArg("SplitScreenFpsTest") != 0)
 		{
-			g_RaceApp_SplitScreenFpsTest = 1;
+			m_iSplitScreenTest = 1;
 		}
 		if (SeApp::ms_pSingleton->FindCommandLineArg("SplitScreenTracks") != 0)
 		{
-			g_RaceApp_SplitScreenTracks = 1;
+			m_iForceSplitScreenTracks = 1;
 		}
 	}
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode == 0)
@@ -2906,13 +2906,13 @@ void RaceApp_FrontEndManager::OnInitialiseCompleted()
 	}
 	if (m_playtestDemo == 0)
 	{
-		g_RaceApp_EventTable = g_RaceApp_Events;
-		g_RaceApp_EventCount = 29;
+		debug_menu = standaloneDebugMenu;
+		numDebugMenuOptions = 29;
 	}
 	else
 	{
-		g_RaceApp_EventTable = g_RaceApp_DemoEvents;
-		g_RaceApp_EventCount = g_RaceApp_DemoEventCount;
+		debug_menu = playtestMenu;
+		numDebugMenuOptions = numPlaytestMenuOptions;
 	}
 	if (m_configuredDemo != 0)
 	{
@@ -2935,7 +2935,7 @@ void RaceApp_FrontEndManager::OnInitialiseCompleted()
 void RaceApp_FrontEndManager::OnUpdate()
 {
 	GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
-	if (PartyManager::IsInitialised() && !UpdateParty())
+	if (PartyManager::IsInitialised() && !NetParty_Update())
 	{
 		return;
 	}
@@ -2954,7 +2954,7 @@ void RaceApp_FrontEndManager::OnUpdate()
 			{
 				ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug, 0);
 			}
-			m_state = g_RaceApp_FrontEndTriggered == 0 ? kState_NoDemo : kState_FrontEnd;
+			m_state = m_bOldFrontend == 0 ? kState_NoDemo : kState_FrontEnd;
 			if (game != 0)
 			{
 				if (game->m_demoByFrontEndState != 0)
@@ -2998,13 +2998,13 @@ void RaceApp_FrontEndManager::OnUpdate()
 		UpdateMenu_StartGameCountdown();
 		break;
 	case kState_MainMenu:
-		UpdateMenu_Main();
+		UpdateMenu_SelectRaceMode();
 		break;
 	case kState_RaceSetup:
-		UpdateMenu_RaceSetup();
+		Update_SelectGameOptions();
 		break;
 	case kState_Cheats:
-		UpdateMenu_Cheats();
+		Update_SelectQAOptions();
 		break;
 	case kState_SelectSpecificPlayer:
 		UpdateMenu_SelectSpecificPlayer();
@@ -3047,12 +3047,12 @@ void RaceApp_FrontEndManager::OnUpdate()
 		UpdateMenu_NetGame();
 		break;
 	case kState_Leaderboards:
-		UpdateMenu_TestLeaderboards();
+		UpdateMenu_Boards();
 		break;
 	case kState_FrontEnd:
 		if (FrontEndManager::ms_pSE_RTTI_SINGLETON != 0)
 		{
-			g_RaceApp_FrontEndTriggered = 1;
+			m_bOldFrontend = 1;
 			FrontEndManager::ms_pSE_RTTI_SINGLETON->OnTrigger();
 			OnStopTrigger();
 		}
@@ -3060,7 +3060,7 @@ void RaceApp_FrontEndManager::OnUpdate()
 	case kState_NoDemo:
 	case kState_Demo:
 	case kState_AssetViewer:
-		TriggerFrontEnd();
+		UpdateMenu_StartFrontEnd();
 		break;
 	}
 }

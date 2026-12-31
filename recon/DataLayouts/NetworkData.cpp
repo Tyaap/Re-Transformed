@@ -66,22 +66,22 @@ static_assert(offsetof(RacerCompressedPosition, m_relativeVector) == 0x10, "layo
 static_assert(offsetof(RacerCompressedPosition, m_worldVector) == 0x4C, "layout of RacerCompressedPosition");
 
 // Libraries/SumoNet/SumoNet/SumoNetBoardsRecord.h
-static_assert(sizeof(NetBoardsRecord) == 0x90, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_globalRank) == 0x0, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_unknown4) == 0x4, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_score) == 0x8, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_scoreLow) == 0x8, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_scoreHigh) == 0xC, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_time) == 0x10, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_name) == 0x18, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_user) == 0x38, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_details) == 0x48, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_detailBytes) == 0x48, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_flags) == 0x70, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_clipSize) == 0x74, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_pClipData) == 0x78, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_unknown7C) == 0x7C, "layout of NetBoardsRecord");
-static_assert(offsetof(NetBoardsRecord, m_attachmentId) == 0x80, "layout of NetBoardsRecord");
+static_assert(sizeof(NetBoardRecord) == 0x90, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_globalRank) == 0x0, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_unknown4) == 0x4, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_score) == 0x8, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_scoreLow) == 0x8, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_scoreHigh) == 0xC, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_time) == 0x10, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_name) == 0x18, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_user) == 0x38, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_details) == 0x48, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_detailBytes) == 0x48, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_flags) == 0x70, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_clipSize) == 0x74, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_pClipData) == 0x78, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_unknown7C) == 0x7C, "layout of NetBoardRecord");
+static_assert(offsetof(NetBoardRecord, m_attachmentId) == 0x80, "layout of NetBoardRecord");
 static_assert(sizeof(NetBoardsUserId) == 0x10, "layout of NetBoardsUserId");
 static_assert(offsetof(NetBoardsUserId, m_bytes) == 0x0, "layout of NetBoardsUserId");
 static_assert(offsetof(NetBoardsUserId, m_steamId) == 0x0, "layout of NetBoardsUserId");

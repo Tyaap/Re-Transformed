@@ -369,7 +369,7 @@ BehaviourHuman::BehaviourHuman()
 	m_filterState[1] = 0.0f;
 	m_filterState[2] = 0.0f;
 	m_filterState[3] = 0.0f;
-	m_stateMachine.SetName("AutoDrive");
+	m_stateMachine.SetDebugName("AutoDrive");
 	m_stateMachine.Flush();
 }
 
@@ -731,7 +731,7 @@ void BehaviourHuman::UpdateControls()
 			{
 				m_pRacer->m_stuntPressed = 0;
 			}
-			const EventInfo* const event = g_GameConfig.m_pEvent;
+			const EventInfo* const event = GameManager::m_GameConfig.m_pEvent;
 			if (event == 0 || event->m_nameHash != HASH_ApprovalsViewer)
 			{
 				if (transforming != 0)
@@ -774,7 +774,7 @@ void BehaviourHuman::UpdateControls()
 			}
 			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->m_flags = 8;
 		}
-		if (g_GameConfig.m_mirrored != 0)
+		if (GameManager::m_GameConfig.m_mirrored != 0)
 		{
 			steer = -steer;
 			flightX = -flightX;

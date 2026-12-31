@@ -32,7 +32,7 @@ enum
 	kSetupStep_Done = 3
 };
 
-int g_GameState_SetupGameData_Step;  // 0x00C4F028
+int g_sSetupGameState;  // 0x00C4F028
 
 void GameState_SetupGameData::OnEnter()
 {
@@ -46,12 +46,12 @@ void GameState_SetupGameData::OnEnter()
 	}
 	static_cast<SeManagerBase*>(CameoObjectManager::ms_pSE_RTTI_SINGLETON)->OnGameStart(0);
 	m_wait = 4;
-	g_GameState_SetupGameData_Step = kSetupStep_ResetRace;
+	g_sSetupGameState = kSetupStep_ResetRace;
 }
 
 void GameState_SetupGameData::OnUpdate()
 {
-	switch (g_GameState_SetupGameData_Step)
+	switch (g_sSetupGameState)
 	{
 	case kSetupStep_ResetRace:
 	{
@@ -62,64 +62,64 @@ void GameState_SetupGameData::OnUpdate()
 		}
 		const int timeLimit = RaceHandler::m_pCurrentGame->m_timeLimit;
 		int numLaps = RaceHandler::m_pCurrentGame->m_numLaps;
-		const int numRacers = g_GameConfig.m_numCars;
-		if (g_GameConfig.m_numLapsOverride >= 0 && numLaps >= 0)
+		const int numRacers = GameManager::m_GameConfig.m_numCars;
+		if (GameManager::m_GameConfig.m_numLapsOverride >= 0 && numLaps >= 0)
 		{
-			numLaps = g_GameConfig.m_numLapsOverride;
+			numLaps = GameManager::m_GameConfig.m_numLapsOverride;
 		}
 		WeaponPodManager::ms_pSE_RTTI_SINGLETON->Restart();
 		RaceHandler::Reset();
 		RaceHandler::SetInitialRaceState(numRacers, numLaps, static_cast<float>(timeLimit));
-		++g_GameState_SetupGameData_Step;
+		++g_sSetupGameState;
 		break;
 	}
 	case kSetupStep_SetupWorld:
 		if (RaceHandler::SetupGameWorld(false) != 0)
 		{
-			++g_GameState_SetupGameData_Step;
+			++g_sSetupGameState;
 		}
 		break;
 	case kSetupStep_ChooseGame:
 	{
 		RaceHandler::InitCarRaceStats();
-		unsigned int game = g_GameConfig.m_game;
-		const int difficulty = g_GameConfig.m_difficulty;
-		if (g_GameConfig.m_useTrackGames != 0 || g_GameConfig.m_games[difficulty] == 0)
+		unsigned int game = GameManager::m_GameConfig.m_game;
+		const int difficulty = GameManager::m_GameConfig.m_difficulty;
+		if (GameManager::m_GameConfig.m_useTrackGames != 0 || GameManager::m_GameConfig.m_games[difficulty] == 0)
 		{
 			if (game == 0)
 			{
-				g_GameConfig.m_games[0] = g_GameConfig.m_mirrored != 0 ?
+				GameManager::m_GameConfig.m_games[0] = GameManager::m_GameConfig.m_mirrored != 0 ?
 					RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassCProfile :
 					RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassCProfile;
-				g_GameConfig.m_games[1] = g_GameConfig.m_mirrored != 0 ?
+				GameManager::m_GameConfig.m_games[1] = GameManager::m_GameConfig.m_mirrored != 0 ?
 					RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassBProfile :
 					RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassBProfile;
-				g_GameConfig.m_games[2] = g_GameConfig.m_mirrored != 0 ?
+				GameManager::m_GameConfig.m_games[2] = GameManager::m_GameConfig.m_mirrored != 0 ?
 					RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassAProfile :
 					RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassAProfile;
-				g_GameConfig.m_games[3] = g_GameConfig.m_mirrored != 0 ?
+				GameManager::m_GameConfig.m_games[3] = GameManager::m_GameConfig.m_mirrored != 0 ?
 					RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultMirrorClassASProfile :
 					RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_defaultClassASProfile;
-				game = g_GameConfig.m_games[g_GameConfig.m_difficulty];
+				game = GameManager::m_GameConfig.m_games[GameManager::m_GameConfig.m_difficulty];
 			}
 		}
 		else if (game == 0)
 		{
-			game = g_GameConfig.m_games[difficulty];
+			game = GameManager::m_GameConfig.m_games[difficulty];
 		}
 		RaceHandler::m_RaceDirector.SetCurrentGame(game);
-		RaceHandler::m_RaceDirector.m_rival = g_GameConfig.m_startValue;
+		RaceHandler::m_RaceDirector.m_rival = GameManager::m_GameConfig.m_startValue;
 		RaceHandler::m_RaceDirector.m_rivalProfile = -1;
-		const EventInfo* const event = g_GameConfig.m_pEvent;
+		const EventInfo* const event = GameManager::m_GameConfig.m_pEvent;
 		if (event != 0 && event->m_nameHash == HASH_ApprovalsViewer)
 		{
-			Goto(StateID_Viewer);
-			++g_GameState_SetupGameData_Step;
+			GotoState(StateID_Viewer);
+			++g_sSetupGameState;
 			break;
 		}
 		PopUpManager::ms_pSE_RTTI_SINGLETON->m_openCounter = 0;
-		Goto(StateID_ShowPreGameSequence);
-		++g_GameState_SetupGameData_Step;
+		GotoState(StateID_ShowPreGameSequence);
+		++g_sSetupGameState;
 		break;
 	}
 	}

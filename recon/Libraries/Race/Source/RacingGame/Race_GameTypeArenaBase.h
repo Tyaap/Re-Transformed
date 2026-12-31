@@ -56,7 +56,7 @@ public:
 	Se_TDataArray<unsigned int> m_path; // +0x0
 	SlCollisionRay m_ray; // +0x20
 	SlSimdMath::SlVector4 m_goal; // +0x270
-	SlSimdMath::SlVector4 m_next; // +0x280
+	SlSimdMath::SlVector4 m_currentDest; // +0x280
 	SlSimdMath::SlVector4 m_lastSeen; // +0x290
 	unsigned int m_index; // +0x2A0
 	Racer* m_pTarget; // +0x2A4

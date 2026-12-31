@@ -125,7 +125,5 @@ public:
 	virtual ~SlAudio_Wwise_AkIOHookBlocking_PackageFile() {}
 };
 
-extern SlAudio_Wwise_AkIOHookBlocking_PackageFile g_SlAudio_Wwise_ms_IOHookBlocking;  // 0x00BC4A78
-
 // the IO hooks' file job priority
 const unsigned int kSlFile_JobPriority = 4;

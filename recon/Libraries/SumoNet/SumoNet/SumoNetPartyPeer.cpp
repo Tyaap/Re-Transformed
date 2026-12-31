@@ -41,7 +41,7 @@ void SumoNet::NetPartyPeer::Reset()
 	m_heartBeatTime = 0;
 	m_visible = false;
 	m_lastPingTime = 0;
-	m_active = kStatus_None;
+	m_status = kStatus_None;
 	m_numPlayers = 0;
 	m_addr.m_valid = 0;
 	m_pDataChangedCallback = 0;
@@ -79,14 +79,14 @@ void SumoNet::NetPartyPeer::FlushPackets()
 
 int SumoNet::NetPartyPeer::GetStatus() const
 {
-	return m_active;
+	return m_status;
 }
 
 // a new status; the listeners hear of it only when it differs from the old one
 void SumoNet::NetPartyPeer::SetStatus(int status)
 {
-	const bool changed = m_active != status;
-	m_active = status;
+	const bool changed = m_status != status;
+	m_status = status;
 	if (changed)
 	{
 		StatusChanged();
@@ -124,7 +124,7 @@ void SumoNet::NetPartyPeer::WritePeerData(EPeerDataType type, SumoNet::NetOutPac
 	packet.Write(type, 2);
 	if (type == kPeerData_Status || type == kPeerData_All)
 	{
-		packet.Write(m_active, 3);
+		packet.Write(m_status, 3);
 	}
 	if (type == kPeerData_NumPlayers || type == kPeerData_All)
 	{
@@ -144,7 +144,7 @@ void SumoNet::NetPartyPeer::ReadPeerData(SumoNet::NetInPacket& packet)
 	const int type = packet.Read(2);
 	if (type == kPeerData_Status || type == kPeerData_All)
 	{
-		m_active = packet.Read(3);
+		m_status = packet.Read(3);
 	}
 	if (type == kPeerData_NumPlayers || type == kPeerData_All)
 	{

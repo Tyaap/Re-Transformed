@@ -79,12 +79,12 @@ namespace
 	}
 }
 
-unsigned int g_SeEntityFirstplaceattackModelHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack.model");  // 0x00C4D29C
-unsigned int g_SeAnimClipFirstplaceattackonAnimHash_2 = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackon.anim");  // 0x00C4D2A0
-unsigned int g_SeAnimClipFirstplaceattackloopAnimHash_2 = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackloop.anim");  // 0x00C4D2A4
-unsigned int g_SeAnimClipFirstplaceattackoffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackoff.anim");  // 0x00C4D2A8
+unsigned int g_ui_se_entity_firstplaceattack_01_Hash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack.model");  // 0x00C4D29C
+static unsigned int g_ui_se_anim_clip_firstplaceattackon_Hash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackon.anim");  // 0x00C4D2A0
+static unsigned int g_ui_se_anim_clip_firstplaceattackloop_Hash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackloop.anim");  // 0x00C4D2A4
+static unsigned int g_ui_se_anim_clip_firstplaceattackoff_Hash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackoff.anim");  // 0x00C4D2A8
 
-DropPatternsArray g_WeaponObject_1stPlaceAttack_DropPatterns;  // 0x00C4D2B0
+DropPatternsArray WeaponObject_1stPlaceAttack::ms_DropPatterns;  // 0x00C4D2B0
 
 void WeaponObject_1stPlaceAttack::Reset()
 {
@@ -117,7 +117,7 @@ void WeaponObject_1stPlaceAttack::Reset()
 	m_flyAwaySounds = 0;
 }
 
-void WeaponObject_1stPlaceAttack::RecheckLines()
+void WeaponObject_1stPlaceAttack::CheckForDisabledRacingLines()
 {
 	m_checkLines = 1;
 }
@@ -377,7 +377,7 @@ void WeaponObject_1stPlaceAttack::GetMineLimits(int type, unsigned int row, floa
 	}
 	*minimum = GetSetup()->m_surfaces[static_cast<unsigned int>(type)].m_rows[m_rowCount - row].m_minDistZ;
 	*maximum = GetSetup()->m_surfaces[static_cast<unsigned int>(type)].m_rows[m_rowCount - row].m_maxDistZ;
-	const int difficulty = g_GameConfig.m_aiDifficulty;
+	const int difficulty = GameManager::m_GameConfig.m_aiDifficulty;
 	if (difficulty == 3)
 	{
 		*scale = GetSetup()->m_surfaces[static_cast<unsigned int>(type)].m_rows[m_rowCount - row].m_timeToHitMineAllStar;
@@ -471,7 +471,7 @@ int WeaponObject_1stPlaceAttack::HitWater(const SlSimdMath::SlVector4& position,
 float WeaponObject_1stPlaceAttack::GetRowDistForClass()
 {
 	float distance = 0.0f;
-	const int difficulty = g_GameConfig.m_aiDifficulty;
+	const int difficulty = GameManager::m_GameConfig.m_aiDifficulty;
 	if (difficulty == 3)
 	{
 		distance = GetSetup()->m_surfaces[m_surfaceType].m_rows[0].m_rowDistAllStar;
@@ -871,7 +871,7 @@ void WeaponObject_1stPlaceAttack::Destroy(unsigned int quiet)
 	}
 	if (m_pPatternGrid != 0)
 	{
-		g_WeaponObject_1stPlaceAttack_DropPatterns.ReturnPatternGrid(m_pPatternGrid);
+		ms_DropPatterns.ReturnPatternGrid(m_pPatternGrid);
 	}
 	if (m_pAnimation != 0)
 	{
@@ -1452,7 +1452,7 @@ void WeaponObject_1stPlaceAttack::Init(WeaponLaunchProperties* props)
 	Reset();
 	m_backwards = props->m_alternate != 0;
 	m_rowCount = props->m_alternate != 0 ? 5 : 10;
-	g_WeaponObject_1stPlaceAttack_DropPatterns.GetPatternGrid(m_pWeapon->m_pOwnerRacer,
+	ms_DropPatterns.GetPatternGrid(m_pWeapon->m_pOwnerRacer,
 		static_cast<unsigned int>(m_pWeapon->m_launchGroup), &m_pPatternGrid);
 	m_location.Clear();
 	m_flyAwaySounds = 0;

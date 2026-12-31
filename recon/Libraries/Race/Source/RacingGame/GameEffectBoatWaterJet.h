@@ -12,7 +12,7 @@ public:
 	virtual void Start(float) override; // 0x008D1D60
 	virtual void Stop() override; // 0x008D1D90
 
-	void SetNode(int, SeInstanceTransformNode*);  // 0x008D1010
+	void SetAttachEmitter(int, SeInstanceTransformNode*);  // 0x008D1010
 	GameEffectBoatWaterJet();  // 0x008D1D20
 
 	SeInstanceTransformNode* m_pNodes[2]; // +0xE0

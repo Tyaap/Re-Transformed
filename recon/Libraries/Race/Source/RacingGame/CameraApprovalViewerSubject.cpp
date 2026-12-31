@@ -27,11 +27,11 @@ namespace
 	};
 }
 
-float g_approvalViewerYaw = -0.13f;  // 0x00BA7894
-float g_approvalViewerPitch = 0.28f;  // 0x00BA7954
-float g_approvalViewerZoom = -7.5f;  // 0x00BA79C0
-float g_approvalViewerPanUp = 0.6f;  // 0x00BA79C4
-float g_approvalViewerPanSide = 1.26f;  // 0x00BA79C8
+float CameraApprovalViewerSubject::m_fYaw = -0.13f;  // 0x00BA7894
+float CameraApprovalViewerSubject::m_fPitch = 0.28f;  // 0x00BA7954
+float CameraApprovalViewerSubject::m_fZoom = -7.5f;  // 0x00BA79C0
+float CameraApprovalViewerSubject::m_fHeight = 0.6f;  // 0x00BA79C4
+float CameraApprovalViewerSubject::m_fWidth = 1.26f;  // 0x00BA79C8
 float CameraApprovalViewerSubject::m_fRoll;  // 0x00C540F8
 
 void SlCameraSubject::ResetFrameVars()
@@ -121,83 +121,83 @@ void CameraApprovalViewerSubject::Update(float dt)
 	const float pan = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[kAnalog_LeftX];
 	const float rightTrigger = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[kAnalog_RightTrigger];
 	const float leftTrigger = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[kAnalog_LeftTrigger];
-	const unsigned int panHeld = (pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_repeating & SlGamepadButton_RightTrigger) != 0;
+	const unsigned int panHeld = (pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_repeating & SlGamepadButton_RightShoulder) != 0;
 
-	if (g_ViewerTurntableTime > 0.0f)
+	if (g_OrbitalCamera > 0.0f)
 	{
-		g_approvalViewerYaw = g_ViewerTurntableTime;
-		if (static_cast<double>(kPi) < g_approvalViewerYaw)
+		m_fYaw = g_OrbitalCamera;
+		if (static_cast<double>(kPi) < m_fYaw)
 		{
-			g_approvalViewerYaw = static_cast<float>(g_approvalViewerYaw - static_cast<double>(kTwoPi));
+			m_fYaw = static_cast<float>(m_fYaw - static_cast<double>(kTwoPi));
 		}
-		if (g_approvalViewerYaw < -static_cast<double>(kPi))
+		if (m_fYaw < -static_cast<double>(kPi))
 		{
-			g_approvalViewerYaw = static_cast<float>(g_approvalViewerYaw + static_cast<double>(kTwoPi));
+			m_fYaw = static_cast<float>(m_fYaw + static_cast<double>(kTwoPi));
 		}
 	}
 	if (turn < -m_deadZone || m_deadZone < turn)
 	{
-		g_approvalViewerYaw = g_approvalViewerYaw + dt * m_turnSpeed * turn;
-		if (static_cast<double>(kPi) < g_approvalViewerYaw)
+		m_fYaw = m_fYaw + dt * m_turnSpeed * turn;
+		if (static_cast<double>(kPi) < m_fYaw)
 		{
-			g_approvalViewerYaw = static_cast<float>(g_approvalViewerYaw - static_cast<double>(kTwoPi));
+			m_fYaw = static_cast<float>(m_fYaw - static_cast<double>(kTwoPi));
 		}
-		if (g_approvalViewerYaw < -static_cast<double>(kPi))
+		if (m_fYaw < -static_cast<double>(kPi))
 		{
-			g_approvalViewerYaw = static_cast<float>(g_approvalViewerYaw + static_cast<double>(kTwoPi));
+			m_fYaw = static_cast<float>(m_fYaw + static_cast<double>(kTwoPi));
 		}
 	}
 	if (tilt < -m_deadZone || m_deadZone < tilt)
 	{
-		g_approvalViewerPitch = tilt * m_turnSpeed * dt + g_approvalViewerPitch;
-		if (m_maxPitch < g_approvalViewerPitch)
+		m_fPitch = tilt * m_turnSpeed * dt + m_fPitch;
+		if (m_maxPitch < m_fPitch)
 		{
-			g_approvalViewerPitch = m_maxPitch;
+			m_fPitch = m_maxPitch;
 		}
-		if (g_approvalViewerPitch < m_minPitch)
+		if (m_fPitch < m_minPitch)
 		{
-			g_approvalViewerPitch = m_minPitch;
+			m_fPitch = m_minPitch;
 		}
 	}
 	if (m_panButtonEnabled != 0 && panHeld != 0)
 	{
 		if (zoom < -m_deadZone || m_deadZone < zoom)
 		{
-			g_approvalViewerPanUp = zoom * m_panSpeed * dt + g_approvalViewerPanUp;
-			if (g_approvalViewerPanUp < m_minPan)
+			m_fHeight = zoom * m_panSpeed * dt + m_fHeight;
+			if (m_fHeight < m_minPan)
 			{
-				g_approvalViewerPanUp = m_minPan;
+				m_fHeight = m_minPan;
 			}
-			else if (m_maxPan < g_approvalViewerPanUp)
+			else if (m_maxPan < m_fHeight)
 			{
-				g_approvalViewerPanUp = m_maxPan;
+				m_fHeight = m_maxPan;
 			}
 		}
 		if (pan < -m_deadZone || m_deadZone < pan)
 		{
-			g_approvalViewerPanSide = g_approvalViewerPanSide - dt * m_panSpeed * pan;
-			if (g_approvalViewerPanSide < m_minPan)
+			m_fWidth = m_fWidth - dt * m_panSpeed * pan;
+			if (m_fWidth < m_minPan)
 			{
-				g_approvalViewerPanSide = m_minPan;
+				m_fWidth = m_minPan;
 			}
-			else if (m_maxPan < g_approvalViewerPanSide)
+			else if (m_maxPan < m_fWidth)
 			{
-				g_approvalViewerPanSide = m_maxPan;
+				m_fWidth = m_maxPan;
 			}
 		}
 	}
 	else if (m_zoomEnabled != 0 && (zoom < -m_deadZone || m_deadZone < zoom))
 	{
-		g_approvalViewerZoom = zoom * m_zoomSpeed * dt + g_approvalViewerZoom;
+		m_fZoom = zoom * m_zoomSpeed * dt + m_fZoom;
 		if (SeApp::ms_pSingleton->FindCommandLineArg("nozoomlimits") == 0)
 		{
-			if (g_approvalViewerZoom < m_minZoom)
+			if (m_fZoom < m_minZoom)
 			{
-				g_approvalViewerZoom = m_minZoom;
+				m_fZoom = m_minZoom;
 			}
-			else if (m_maxZoom < g_approvalViewerZoom)
+			else if (m_maxZoom < m_fZoom)
 			{
-				g_approvalViewerZoom = m_maxZoom;
+				m_fZoom = m_maxZoom;
 			}
 		}
 	}
@@ -237,14 +237,14 @@ void CameraApprovalViewerSubject::Update(float dt)
 	{
 		m_fRoll = roll * m_rollSpeed * dt + m_fRoll;
 	}
-	SlMatrix4_PreRotateY(transform, g_approvalViewerYaw);
-	SlMatrix4_PreRotateX(transform, g_approvalViewerPitch);
+	SlMatrix4_PreRotateY(transform, m_fYaw);
+	SlMatrix4_PreRotateX(transform, m_fPitch);
 	if (m_rollEnabled != 0)
 	{
 		SlMatrix_RotateLocalZ(*transform, m_fRoll);
 	}
 	// the pan and zoom, along the turned axes
-	const SlVec offset(g_approvalViewerPanSide, g_approvalViewerPanUp, g_approvalViewerZoom, 0.0f);
+	const SlVec offset(m_fWidth, m_fHeight, m_fZoom, 0.0f);
 	(SplatY(offset) * SlVec(transform->row[1]) + SplatX(offset) * SlVec(transform->row[0]) + SplatZ(offset) * SlVec(transform->row[2]) + SlVec(m_transform.row[3]))
 		.Store(m_transform.row[3]);
 	SetW(SlVec(m_transform.row[3]), SlVec(cOne)).Store(m_transform.row[3]);

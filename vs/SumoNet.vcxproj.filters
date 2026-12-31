@@ -126,9 +126,6 @@
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPartyPresence.h">
       <Filter>SumoNet</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPeerListEntry.h">
-      <Filter>SumoNet</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPeerListState.h">
       <Filter>SumoNet</Filter>
     </ClInclude>
@@ -178,6 +175,9 @@
       <Filter>SumoNet</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetTestBedCounters.h">
+      <Filter>SumoNet</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\PeerInfo.h">
       <Filter>SumoNet</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\Player.h">

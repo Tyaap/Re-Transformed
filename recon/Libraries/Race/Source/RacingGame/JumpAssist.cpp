@@ -94,7 +94,7 @@ JumpAssist::~JumpAssist()
 // flat speed. A landing that takes more than normal gravity is eased (past a deadzone, up to the
 // maximum); needing no more than normal after that, or less than the minimum, fails the assist and
 // leaves gravity alone. With no speed or no fall, gravity is normal again.
-void JumpAssist::UpdateGravityScale(const SlSimdMath::SlVector4& offset, const SlSimdMath::SlVector4& target, unsigned int* pFailed)
+void JumpAssist::AlterGravity(const SlSimdMath::SlVector4& offset, const SlSimdMath::SlVector4& target, unsigned int* pFailed)
 {
 	using namespace SlSimdMath;
 	const SlVector4 position(SlVec(m_pRacer->GetPhysPosition()));
@@ -148,7 +148,7 @@ void JumpAssist::ProcessJump(float dt)
 	offset.Y() = 0.0f;
 	if (m_assisting == 0)
 	{
-		UpdateGravityScale(offset, target, &failed);
+		AlterGravity(offset, target, &failed);
 	}
 	Normalise3(SlVec(m_pRacer->GetLinVelocity()));   // (its result is not used)
 	Racer* const racer = m_pRacer;

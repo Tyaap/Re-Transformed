@@ -9,20 +9,20 @@ public:
 	static int ZipBuffer(void*, unsigned int*, const void*, unsigned int);  // 0x004A1BC0
 	void RecordDirect(const SlSimdMath::SlMatrix4&, int, float);  // 0x00899250
 	void FinishRecord();  // 0x00899560
-	bool UnzipBuffer(const void*, void*, unsigned int, unsigned int*);  // 0x008995E0
+	bool UnZipBuffer(const void*, void*, unsigned int, unsigned int*);  // 0x008995E0
 	bool Decompress(void*);  // 0x00899640
 	void CopyFrom(const Zeitgeist&);  // 0x00899C00
 	void Reset();  // 0x00899E30
 	void Record(Racer*, float);  // 0x00899EF0
 	int EndRecord();  // 0x00899F60
-	bool LoadPersonalBest(unsigned int, bool);  // 0x00899FF0
+	bool LoadBuffer(unsigned int, bool);  // 0x00899FF0
 	void Playback(float, SlSimdMath::SlMatrix4*, int*);  // 0x0089A060
 	bool Compress(void*, unsigned int, unsigned int*);  // 0x0089A540
 	bool SaveBuffer(unsigned int, float, unsigned int, bool);  // 0x0089AAB0
 	unsigned int ReadCompressedBuffer(void*);  // 0x0089AB40
 
 	Racer* m_pRacer; // +0x0
-	ZeitgeistSample m_samples[600]; // +0x10
+	SpectreLocation m_samples[600]; // +0x10
 	ZeitgeistModeChange m_modeChanges[8]; // +0x4B10
 	float m_length; // +0x4B50
 	int m_lastFrame; // +0x4B54
@@ -73,7 +73,7 @@ public:
 	void StartPlayback();  // 0x00899D60
 	void StartStaffPlayback(int);  // 0x00899D90
 	void EndStaffPlayback(int);  // 0x00899DD0
-	void StartLeaderboardSpectrePlayback(int);  // 0x00899DF0
+	void StartLeaderboardPlayback(int);  // 0x00899DF0
 	void StartRecord(float);  // 0x0089A910
 	int EndRecord();  // 0x0089A940
 	void SwapBuffers();  // 0x0089A950
@@ -84,7 +84,7 @@ public:
 	SpectreService();  // 0x0089AD80
 	void Reset();  // 0x0089AE20
 	void SavePersonalBest(unsigned int, float, unsigned int, bool);  // 0x0089AF80
-	unsigned int GetRecordingData(void*);  // 0x0089AFB0
+	unsigned int ReadCompressedDataBuffer(void*);  // 0x0089AFB0
 
 	Spectre m_ownSpectre; // +0x20
 	Spectre m_staffSpectres[4]; // +0x4C30

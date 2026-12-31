@@ -384,7 +384,7 @@ void Doppelganger::Exorcise()
 	}
 }
 
-void Doppelganger::Reset()
+void Doppelganger::OnGameStop()
 {
 	Exorcise();
 }

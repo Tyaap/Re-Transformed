@@ -12,14 +12,14 @@
 #include "SlParticleAllocator.h"
 #include <windows.h>
 
-SlInterlockedS32 g_SlParticle_BufferIndex;  // 0x00BC661C
+SlInterlockedS32 SlParticle::ms_ContainerWriteBuffer;  // 0x00BC661C
 SlAllocator::HeapAllocator g_SlParticleAllocator;  // 0x00BC6620
 SlParticleStaticInit g_SlParticle_StaticInit;  // 0x00BC6AFC
 
 void SlParticle::EndFrame()
 {
-	const LONG index = g_SlParticle_BufferIndex.Get();
-	g_SlParticle_BufferIndex.Set(index ^ 1);
+	const LONG index = ms_ContainerWriteBuffer.Get();
+	ms_ContainerWriteBuffer.Set(index ^ 1);
 	ms_ParticleThreadsActive.Set(0);
 }
 
@@ -36,7 +36,7 @@ void SlParticle::Init(const SlParticleInitParams& params)
 	g_SlParticle_RenderSystems.Reserve(512);
 	g_SlParticle_RenderSystems.m_uGrowBy = 32;
 	SlParticle_Platform::Init(params);
-	g_SlParticle_BufferIndex.Set(0);
+	ms_ContainerWriteBuffer.Set(0);
 	if (g_SlParticle_StaticInit.m_initialised == 0)
 	{
 		g_SlParticle_StaticInit.Init();

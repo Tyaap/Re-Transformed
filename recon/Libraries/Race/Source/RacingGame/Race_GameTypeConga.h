@@ -165,6 +165,10 @@ public:
 	int m_resetFlag; // +0x105B0
 	int m_showIntro; // +0x105B4
 	int m_showTimer; // +0x105B8
+	static int m_ScoreMultiplier;  // 0x00B89A54
+	static int m_MaxChainLength;  // 0x00B89A48
+	static int m_ScorePerDancer;  // 0x00B89A4C
+	static int m_MultiplierThresh;  // 0x00B89A50
 };
 
 class SlCollisionResultInfo;

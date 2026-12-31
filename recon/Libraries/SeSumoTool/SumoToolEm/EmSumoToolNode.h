@@ -5,6 +5,8 @@
 #include "eFaderOptions.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 
+union FaderColour;
+
 class EmSumoToolNode : public SeInstanceNode
 {
 public:
@@ -30,4 +32,11 @@ public:
 	int m_renders; // +0x9C
 	int m_globalsLoaded; // +0xA0
 	SePtr<SeNodeBase> m_renderTarget; // +0xA4
+	static EmSumoToolNode* s_pSumoToolNode;  // 0x00E9A98C
+	static int m_bFadeActive[2];  // 0x00E9A974
+	static float m_fFadeDuration[2];  // 0x00E9A97C
+	static float m_fCurrentFadeTime[2];  // 0x00E9A984
+	static unsigned int m_StartFadeColour[2];  // 0x00EC1F68
+	static FaderColour m_EndFadeColor[2];  // 0x00EC1F60
+	static FaderColour m_CurrentFadeColour[2];  // 0x00EC1F58
 };

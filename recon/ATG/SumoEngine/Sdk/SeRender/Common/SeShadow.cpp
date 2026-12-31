@@ -153,7 +153,7 @@ SeShadowSettings::SeShadowSettings()
 	m_fFilterScale[3] = 8.0f;
 	m_fBiasOffset = 0.01f;
 	m_fBiasScale = 0.1f;
-	m_fScale58 = 1.0f;
+	m_fSoftness = 1.0f;
 	SlSimdMath::SlMat::Identity().Store(m_fLightMatrix);
 }
 
@@ -186,7 +186,7 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 			task->m_splitDistance[1] = 200.0f;
 			settings->m_fBiasOffset = 0.06f;
 			settings->m_fBiasScale = 0.0f;
-			settings->m_fScale58 = 1.05f;
+			settings->m_fSoftness = 1.05f;
 			break;
 		case 1:
 			task->m_cascadeCount = most > 3 ? 3 : most;
@@ -197,11 +197,11 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 			task->m_splitDistance[2] = 200.0f;
 			settings->m_fBiasOffset = 0.02f;
 			settings->m_fBiasScale = 0.0f;
-			settings->m_fScale58 = 1.1f;
+			settings->m_fSoftness = 1.1f;
 			break;
 		default:
 			task->m_cascadeCount = most > 3 ? 3 : most;
-			settings->m_fScale58 = 1.0f;
+			settings->m_fSoftness = 1.0f;
 			if (settings->m_bAutoSplitDistances == 0)
 			{
 				task.Get()->m_autoSplitDistances = 0;
@@ -228,7 +228,7 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 		mask->m_filterScale[3] = settings->m_fFilterScale[3];
 		mask->m_softNear = settings->m_fBiasOffset;
 		mask->m_softFar = settings->m_fBiasScale;
-		mask->m_softness = settings->m_fScale58;
+		mask->m_softness = settings->m_fSoftness;
 	}
 }
 

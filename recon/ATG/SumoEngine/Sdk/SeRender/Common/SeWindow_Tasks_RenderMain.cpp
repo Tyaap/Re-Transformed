@@ -30,7 +30,7 @@
 #include "SlRender/Common/SlRenderTarget.h"
 #include "SeWindowCallbackData.h"
 #include "SeCore/Common/SeApp.h"
-#include "SeCore/PcDx9/SeAppPlatform.h"
+#include "SeCore/PcDx9/SeApp_Platform.h"
 #include "SeLight.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlRender/Common/SlVertexStream.h"
@@ -51,7 +51,7 @@
 void SeWindowNode::UpdatePvsVolume(SlRenderContext& context, const SlSimdMath::SlVector4& position)
 {
 	using namespace SlSimdMath;
-	const SlPvsData* const pvs = g_SeVisibilityData;
+	const SlPvsData* const pvs = SlModelLibrary::m_pActivePvs;
 	if (m_usePvs != 0 && pvs != 0)
 	{
 		const int volume = pvs->GetPvsVolume(position);
@@ -134,9 +134,9 @@ void SeWindowNode::ReleaseDeferredTaskTargets(SlRenderContext&)
 	m_targets[9] = SlResPtr<SlTexture>();
 	m_targets[8] = SlResPtr<SlTexture>();
 	m_targets[4] = SlResPtr<SlTexture>();
-	m_gBufferTask->ReleaseTargets();
+	m_gBufferTask->ReleaseRenderTargetsForResize();
 	m_deferredShadingTask->ReleaseRenderTargetsForResize();
-	m_deferredGiTask->ReleaseTargets();
+	m_deferredGiTask->ReleaseRenderTargetsForResize();
 	m_copyToColourTask->ReleaseRenderTargetsForResize();
 	m_unlitModelsTask->ReleaseRenderTargetsForResize();
 	m_fogTask->ReleaseRenderTargetsForResize();
@@ -207,8 +207,8 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 	}
 
 	const SlResPtr<SlTexture> target = GetTargetTexture(context);
-	float scaleX = static_cast<float>(target->m_width) / g_MouseRangeX;
-	float scaleY = static_cast<float>(target->m_height) / g_MouseRangeY;
+	float scaleX = static_cast<float>(target->m_width) / SeWindowManager::ms_vcDimensions[0];
+	float scaleY = static_cast<float>(target->m_height) / SeWindowManager::ms_vcDimensions[1];
 	const unsigned int screenX = static_cast<unsigned int>(m_rect.m_left * scaleX);
 	const unsigned int screenY = static_cast<unsigned int>(m_rect.m_top * scaleY);
 	const unsigned int screenW = static_cast<unsigned int>(m_rect.m_width * scaleX);
@@ -239,19 +239,19 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 		}
 		else
 		{
-			m_targets[1] = m_platform.CreateRenderTexture(context, width, height, defaultDepth->m_format, 0);
+			m_targets[1] = m_platform.CreateRenderTarget(context, width, height, defaultDepth->m_format, 0);
 		}
 		const SlResPtr<SlTexture> depth = m_targets[1];
-		m_platform.CreateRenderTextures(context, 1, &descs[0], &m_targets[3], 0);
-		m_platform.CreateRenderTextures(context, 1, &descs[1], &m_targets[4], 0);
+		m_platform.CreateRenderTargets(context, 1, &descs[0], &m_targets[3], 0);
+		m_platform.CreateRenderTargets(context, 1, &descs[1], &m_targets[4], 0);
 		if (SlRenderer_IsDeferredShading() != 0)
 		{
-			m_platform.CreateRenderTextures(context, 4, &descs[2], &m_targets[5], 0);
+			m_platform.CreateRenderTargets(context, 4, &descs[2], &m_targets[5], 0);
 			m_targets[9] = SlResPtr<SlTexture>();
 		}
 		else
 		{
-			m_platform.CreateRenderTextures(context, 5, &descs[2], &m_targets[5], 0);
+			m_platform.CreateRenderTargets(context, 5, &descs[2], &m_targets[5], 0);
 		}
 		const SlResPtr<SlTexture> colour = m_targets[3];
 		const SlResPtr<SlTexture> gBuffer0 = m_targets[5];
@@ -402,16 +402,16 @@ void SeWindowNode::UpdateForwardRenderTasks(SlRenderContext& context)
 	const SlResPtr<SlTexture> depth = m_targets[1];
 	unsigned int width;
 	unsigned int height;
-	m_platform.GetTargetSize(context, &width, &height);
-	const float sizeScaleX = static_cast<float>(width) / g_MouseRangeX;
-	const float sizeScaleY = static_cast<float>(height) / g_MouseRangeY;
+	m_platform.GetForwardRenderTargetDimensions(context, &width, &height);
+	const float sizeScaleX = static_cast<float>(width) / SeWindowManager::ms_vcDimensions[0];
+	const float sizeScaleY = static_cast<float>(height) / SeWindowManager::ms_vcDimensions[1];
 	const unsigned int colourW = static_cast<unsigned int>(m_rect.m_width * sizeScaleX);
 	const unsigned int colourH = static_cast<unsigned int>(m_rect.m_height * sizeScaleY);
 	if (m_lastTask->m_viewport.m_width != colourW || m_lastTask->m_viewport.m_height != colourH)
 	{
-		const SlResPtr<SlTexture> colour = m_platform.CreateRenderTexture(context, colourW, colourH, 13, 1);
+		const SlResPtr<SlTexture> colour = m_platform.CreateRenderTarget(context, colourW, colourH, 13, 1);
 		m_targets[3] = colour;
-		const SlResPtr<SlTexture> colourCopy = m_platform.CreateRenderTexture(context, colourW, colourH, 13, 0);
+		const SlResPtr<SlTexture> colourCopy = m_platform.CreateRenderTarget(context, colourW, colourH, 13, 0);
 		m_targets[4] = colourCopy;
 		m_lastTask->SetTargets(context, colour, depth);
 		m_toneMappingTask->SetTargets(context, colour, depth, SlResPtr<SlTexture>(), previousColour, SlResPtr<SlTexture>());
@@ -429,8 +429,8 @@ void SeWindowNode::UpdateForwardRenderTasks(SlRenderContext& context)
 	m_lastTask->m_viewport.m_scissorWidth = static_cast<unsigned short>(colourW);
 	m_lastTask->m_viewport.m_scissorHeight = static_cast<unsigned short>(colourH);
 
-	const float targetScaleX = static_cast<float>(target->m_width) / g_MouseRangeX;
-	const float targetScaleY = static_cast<float>(target->m_height) / g_MouseRangeY;
+	const float targetScaleX = static_cast<float>(target->m_width) / SeWindowManager::ms_vcDimensions[0];
+	const float targetScaleY = static_cast<float>(target->m_height) / SeWindowManager::ms_vcDimensions[1];
 	const unsigned int targetX = static_cast<unsigned int>(m_rect.m_left * targetScaleX);
 	const unsigned int targetY = static_cast<unsigned int>(m_rect.m_top * targetScaleY);
 	const unsigned int targetW = static_cast<unsigned int>(m_rect.m_width * targetScaleX);
@@ -450,7 +450,7 @@ void SeWindowNode::UpdateForwardRenderTasks(SlRenderContext& context)
 	m_toneMappingTask->m_renderTarget.m_colour[0].m_face = m_renderTargetFaces[0];
 }
 
-void SeWindowNode::UpdateRenderTasks(SlRenderContext& context, void*)
+void SeWindowNode::OnUpdateWindowTask(SlRenderContext& context, void*)
 {
 	using namespace SlSimdMath;
 	if (m_camera.Get() != 0)
@@ -470,15 +470,15 @@ void SeWindowNode::UpdateRenderTasks(SlRenderContext& context, void*)
 		m_sceneCamera->SetWorldMatrix(context, world);
 
 		m_slCamera->m_projectionType = m_cameraProjection;
-		m_slCamera->UpdateBounds();
+		m_slCamera->CalcAABB();
 		m_slCamera->m_aspect = m_cameraAspect;
-		m_slCamera->UpdateBounds();
+		m_slCamera->CalcAABB();
 		m_slCamera->m_fovY = m_cameraFovY;
-		m_slCamera->UpdateBounds();
+		m_slCamera->CalcAABB();
 		m_slCamera->m_far = m_cameraFar;
-		m_slCamera->UpdateBounds();
+		m_slCamera->CalcAABB();
 		m_slCamera->m_near = m_cameraNear;
-		m_slCamera->UpdateBounds();
+		m_slCamera->CalcAABB();
 	}
 
 	if (m_gBufferTask.Get() != 0)
@@ -516,9 +516,9 @@ void SeWindowNode::UpdateRenderTasks(SlRenderContext& context, void*)
 	{
 		m_toneMappingTask->m_enabled = m_bRenderTaskPostProcessing;
 	}
-	if (m_task244.Get() != 0)
+	if (m_shadowMapsTask.Get() != 0)
 	{
-		m_task244->m_enabled = m_bRenderTaskShadowMaps;
+		m_shadowMapsTask->m_enabled = m_bRenderTaskShadowMaps;
 	}
 	if (m_pssmTask.Get() != 0)
 	{
@@ -534,7 +534,7 @@ void SeWindowNode::UpdateRenderTasks(SlRenderContext& context, void*)
 		const SlResPtr<SlTexture> target = GetTargetTexture(context);
 		const SlResPtr<SlTexture> depth = m_targets[1];
 		m_deferredShadingTask->SetTargets(context, SeWindowManager::ms_pSceneManager, gBuffer0, gBuffer1, gBuffer2, gBuffer3, depth, colour,
-			m_bRenderTaskShadowMaps ? shadowMask : m_texture290);
+			m_bRenderTaskShadowMaps ? shadowMask : m_whiteTexture);
 		m_deferredGiTask->SetTargets(context, gBuffer0, gBuffer1, gBuffer2, gBuffer3, depth, colour, shadowMask, SlResPtr<SlTexture>());
 	}
 	if (m_screenLastTask.Get() != 0)
@@ -553,7 +553,7 @@ void SeWindowManager::RenderTaskRenderDisplayLists(SlRenderContext& context, voi
 	SlRuntimePrim::SetReadBuffer(context, *static_cast<SlRuntimePrimRenderBuffer* const*>(data));
 	ms_pSE_RTTI_SINGLETON->m_pFrameTarget = g_SlDefaultColourTarget;
 	ms_pSE_RTTI_SINGLETON->m_pFrameTarget2 = g_SlDefaultDepthTarget;
-	SeApp::ms_pSingleton->m_platform.PumpMessages();
+	SeApp::ms_pSingleton->m_platform.HandleOsMessages();
 	SeWindow_BeginFrame(context);
 	SeEventListeners_NotifyPreRender(context);
 	if (m_bPreClearBackBuffer != 0)
@@ -603,7 +603,7 @@ void SeWindowManager::RenderTaskRenderDisplayLists(SlRenderContext& context, voi
 	SeEventListeners_NotifyPostRender(context);
 	context.m_pWindow = 0;
 	SlRuntimePrim::ms_pReadBuffer = 0;
-	SeWindow_PresentRenderWindow(context);
+	SeWindowManager_Platform_EndRenderTask(context);
 }
 
 void SeWindowNode::OnRenderDisplayList(SlRenderContext& context, void* data)
@@ -615,11 +615,11 @@ void SeWindowNode::OnRenderDisplayList(SlRenderContext& context, void* data)
 	SlModelLibrary::SetTime(context, m_time);
 	if (!m_bUserTasks)
 	{
-		UpdateRenderTasks(context, data);
+		OnUpdateWindowTask(context, data);
 	}
 	if (m_bUseSceneManagerTasks)
 	{
-		SeLightManager::ms_pSE_RTTI_SINGLETON->SetSceneLights(context, this);
+		SeLightManager::ms_pSE_RTTI_SINGLETON->SetViewportsLights(context, this);
 		SeWindowManager::ms_pSceneManager->CountRender(context, data);
 		if (m_screenToneMappingTask.Get() != 0)
 		{
@@ -659,15 +659,15 @@ void SeWindowNode::OnRenderDisplayList(SlRenderContext& context, void* data)
 	SlRenderer::SetRenderTarget(context, target, 0, 0);
 
 	const SlTexture* const texture = target.m_colour[0].m_texture.Get();
-	const float scaleX = static_cast<float>(texture->m_width) / g_MouseRangeX;
-	const float scaleY = static_cast<float>(texture->m_height) / g_MouseRangeY;
+	const float scaleX = static_cast<float>(texture->m_width) / SeWindowManager::ms_vcDimensions[0];
+	const float scaleY = static_cast<float>(texture->m_height) / SeWindowManager::ms_vcDimensions[1];
 	const unsigned short x = static_cast<unsigned short>(static_cast<int>(scaleX * m_rect.m_left));
 	const unsigned short y = static_cast<unsigned short>(static_cast<int>(scaleY * m_rect.m_top));
 	const unsigned short width = static_cast<unsigned short>(static_cast<int>(m_rect.m_width * scaleX));
 	const unsigned short height = static_cast<unsigned short>(static_cast<int>(scaleY * m_rect.m_height));
 	const SlViewport viewport(x, y, width, height, 0.0f, 1.0f, x, y, width, height);
 	SlRenderer::SetViewport(context, viewport);
-	SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
+	SlModelLibrary::SetWorldMatrix(context, sSlMatrix4Identity);
 	SlSceneCamera* const camera = m_camera.Get();
 	SlModelLibrary::SetViewMatrix(context, camera->m_viewMatrix);
 	camera->m_pCamera->Set(context);

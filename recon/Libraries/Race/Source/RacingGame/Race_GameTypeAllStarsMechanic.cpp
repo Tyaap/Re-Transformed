@@ -40,7 +40,7 @@
 #include "Libraries/Race/Source/World.h"
 #include "SlCore/Common/SlColourStatic.h"
 #include "SlInput/Common/SlKeyboard.h"
-#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInput.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeFolder.h"
 #include "Libraries/Race/Source/Race_GameTypeTargetSmash.h"
@@ -103,7 +103,7 @@ namespace
 	const int kNumWaveObjects = 100;
 }
 
-int g_AllStarMechanic_Waves = 4;  // 0x00B8C124
+int spawncount = 4;  // 0x00B8C124
 float g_AllStarMechanic_BulletSpeed = 20.0f;  // 0x00B8C184  (20)
 float g_AllStarMechanic_GhostSpeed = 40.0f;  // 0x00B8C188
 float g_AllStarMechanic_GruntSpeed = 40.0f;  // 0x00B8C18C
@@ -184,7 +184,7 @@ void ASMMechanic::FixFault(int racer, int fault)
 
 void ASMMechanic::ResetAll()
 {
-	m_current = 0;
+	m_mechanicRacerIndex = 0;
 	for (int i = 0; i < RaceHandler::kMaxRacers; ++i)
 	{
 		m_racers[i].m_given = 0;
@@ -201,7 +201,7 @@ void ASMMechanic::ResetAll()
 	m_selectedFault = kFault_Drift;
 }
 
-void Race_GameTypeAllStarsMechanic::ClearCounters()
+void Race_GameTypeAllStarsMechanic::ResetScores()
 {
 	m_counters[0][3] = 0;
 	m_counters[0][0] = 0;
@@ -277,12 +277,12 @@ unsigned int Race_GameTypeAllStarsMechanic::AddPhantomForType(AllStarMechanics_W
 		definition = SlStringIdHash<20>::Calc("PanzaTriggerPhantom", kFnvOffsetBasis);
 		message = HASH_Checkpoint;
 	}
-	waves[index].SetupPhantom(index, definition, message, 0, 0);
+	waves[index].AddCollisionNode(index, definition, message, 0, 0);
 	return definition;
 }
 
 // every fault of every car is gone (fault 5), else the given (or the current racer's chosen) one
-void Race_GameTypeAllStarsMechanic::ClearFaults(int fault)
+void Race_GameTypeAllStarsMechanic::FixDamage(int fault)
 {
 	if (fault == ASMMechanic::kFault_AllRacers)
 	{
@@ -337,7 +337,7 @@ void AllStarMechanics_WaveObject::FaceTarget(SlSimdMath::SlVector4& target, floa
 // there is no track there), moved across the track by the offset swayed by a sine of the race time with the
 // wave's place in the waves (a full turn over all of them) times the sway. The track frame (up, across,
 // along) is applied to the identity turned by the same angle.
-SlSimdMath::SlVector4 AllStarMechanics_WaveObject::GetTargetAhead(float ahead, float offset, float sway)
+SlSimdMath::SlVector4 AllStarMechanics_WaveObject::GetMoveTarget(float ahead, float offset, float sway)
 {
 	using namespace SlSimdMath;
 	Racer* const racer = RaceHandler::m_ppCar == 0 || RaceHandler::m_iNumCarsInRace <= 0 ? 0 : *RaceHandler::m_ppCar;
@@ -358,7 +358,7 @@ SlSimdMath::SlVector4 AllStarMechanics_WaveObject::GetTargetAhead(float ahead, f
 	const SlMat basis(SlVec(up), SlVec(across), SlVec(along), SlVec(0.0f, 0.0f, 0.0f, 1.0f));
 	SlMatrix4 local;
 	SlMat::Identity().Store(local);
-	const float waves = static_cast<float>(static_cast<unsigned int>(g_AllStarMechanic_Waves));
+	const float waves = static_cast<float>(static_cast<unsigned int>(spawncount));
 	const float place = static_cast<float>(m_place);
 	const float angle = place * (6.28f / (waves - 1.0f)) + RaceHandler::m_RaceTime.m_fTime;
 	SlMatrix_RotateLocalZ(local, angle);
@@ -467,9 +467,9 @@ void Race_GameTypeAllStarsMechanic::Reset()
 	m_ready = 0;
 	m_gameOverSent = 0;
 	m_random.Seed(1234);
-	ClearCounters();
+	ResetScores();
 	m_faults.ResetAll();
-	m_faults.m_current = 0;
+	m_faults.m_mechanicRacerIndex = 0;
 	m_unknown236C4 = 0;
 }
 
@@ -620,19 +620,19 @@ void AllStarMechanics_WaveObject::OnCreate()
 	{
 		node->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender, 0);
 	}
-	const AllStarsWaveType type = m_type;
+	const WaveObject_Type type = m_type;
 	m_unknown57C = 0;
 	switch (type)
 	{
-	case AllStarsWaveType_Grunt:
+	case WaveObject_Type_Grunt:
 		m_speed = 1.0f;
 		break;
-	case AllStarsWaveType_Bullet:
+	case WaveObject_Type_Bullet:
 		m_speed = 2.0f;
 		break;
-	case AllStarsWaveType_Ghost:
+	case WaveObject_Type_Ghost:
 		m_speed = 8.0f;
-		m_unknown57C = (g_AllStarMechanic_Waves * 5 + 20) * 2;
+		m_unknown57C = (spawncount * 5 + 20) * 2;
 		break;
 	}
 }
@@ -731,7 +731,7 @@ void AllStarMechanics_WaveObject::FightGrunt(float dt)
 	if (timer > 4.0f)
 	{
 		m_timer = -4.0f;
-		const int index = m_pMode->FindInactiveObject(AllStarsWaveType_Bullet);
+		const int index = m_pMode->FindInactiveObject(WaveObject_Type_Bullet);
 		if (index >= 0)
 		{
 			AllStarMechanics_WaveObject* const bullet = &m_pMode->m_waves[index];
@@ -748,7 +748,7 @@ void AllStarMechanics_WaveObject::FightGhost(float dt)
 	CheckHitByWeapon();
 	const float timer = dt + m_timer;
 	m_timer = timer;
-	float waves = static_cast<float>(static_cast<unsigned int>(g_AllStarMechanic_Waves));
+	float waves = static_cast<float>(static_cast<unsigned int>(spawncount));
 	if (waves > 10.0f)
 	{
 		waves = 10.0f;
@@ -756,7 +756,7 @@ void AllStarMechanics_WaveObject::FightGhost(float dt)
 	if (1.0f - waves * 0.06666666666666667 < timer)
 	{
 		m_timer = 0.0f;
-		const int index = m_pMode->FindInactiveObject(AllStarsWaveType_Bullet);
+		const int index = m_pMode->FindInactiveObject(WaveObject_Type_Bullet);
 		if (index >= 0)
 		{
 			AllStarMechanics_WaveObject* const bullet = &m_pMode->m_waves[index];
@@ -806,10 +806,10 @@ void Race_GameTypeAllStarsMechanic::RaceEventInterface(int racer, int event, int
 	}
 	if (id == HASH_StartRace)
 	{
-		m_faults.m_current = 0;
+		m_faults.m_mechanicRacerIndex = 0;
 		m_time = 0.0f;
 		m_stageIndex = 0;
-		const int difficulty = g_GameConfig.m_aiDifficulty < 3 ? g_GameConfig.m_aiDifficulty : 0;
+		const int difficulty = GameManager::m_GameConfig.m_aiDifficulty < 3 ? GameManager::m_GameConfig.m_aiDifficulty : 0;
 		m_settings = m_events[difficulty].m_stages[0];
 		m_totalBreaks = m_settings.m_driftBreaks + m_settings.m_weaponBreaks + m_settings.m_visionBreaks + m_settings.m_steeringBreaks;
 		return;
@@ -820,7 +820,7 @@ void Race_GameTypeAllStarsMechanic::RaceEventInterface(int racer, int event, int
 	}
 }
 
-void Race_GameTypeAllStarsMechanic::WaveObjectHitByWeapon(int, int index)
+void Race_GameTypeAllStarsMechanic::ObjectHitByWeapon(int, int index)
 {
 	AllStarMechanics_WaveObject* const wave = &m_waves[index];
 	if (wave->m_behaviour != AllStarMechanics_WaveObject::kBehaviour_Hit && (wave->m_hitFlags & AllStarMechanics_WaveObject::kHitFlag_SpedUp) == 0)
@@ -885,7 +885,7 @@ void Race_GameTypeAllStarsMechanic::DebugDrawScores()
 			{
 				colour = SlColourStatic<SlColourRGBA>::RED;
 			}
-			if (slot == m_faults.m_current && fault == m_faults.m_selectedFault)
+			if (slot == m_faults.m_mechanicRacerIndex && fault == m_faults.m_selectedFault)
 			{
 				if (colour.m_packed == SlColourStatic<SlColourRGBA>::RED.m_packed)
 				{
@@ -907,37 +907,37 @@ void Race_GameTypeAllStarsMechanic::DebugDrawScores()
 // to a racer at random, mend the chosen fault, or start the mending of all.
 void Race_GameTypeAllStarsMechanic::UpdateControls()
 {
-	if (g_pKeyboardDevices->empty())
+	if (SlInput::m_Keyboard->empty())
 	{
 		return;
 	}
-	const SlKeyboard* const keyboard = static_cast<const SlKeyboard*>((*g_pKeyboardDevices)[0]);
+	const SlKeyboard* const keyboard = static_cast<const SlKeyboard*>((*SlInput::m_Keyboard)[0]);
 	if (keyboard == 0)
 	{
 		return;
 	}
 	if (keyboard->GetKeyPressed(0, kSlKey_Left) != 0)
 	{
-		--m_faults.m_current;
-		if (m_faults.m_current < 0)
+		--m_faults.m_mechanicRacerIndex;
+		if (m_faults.m_mechanicRacerIndex < 0)
 		{
-			m_faults.m_current = 3;
+			m_faults.m_mechanicRacerIndex = 3;
 		}
-		else if (m_faults.m_current > 3)
+		else if (m_faults.m_mechanicRacerIndex > 3)
 		{
-			m_faults.m_current = 0;
+			m_faults.m_mechanicRacerIndex = 0;
 		}
 	}
 	if (keyboard->GetKeyPressed(0, kSlKey_Right) != 0)
 	{
-		++m_faults.m_current;
-		if (m_faults.m_current < 0)
+		++m_faults.m_mechanicRacerIndex;
+		if (m_faults.m_mechanicRacerIndex < 0)
 		{
-			m_faults.m_current = 3;
+			m_faults.m_mechanicRacerIndex = 3;
 		}
-		else if (m_faults.m_current > 3)
+		else if (m_faults.m_mechanicRacerIndex > 3)
 		{
-			m_faults.m_current = 0;
+			m_faults.m_mechanicRacerIndex = 0;
 		}
 	}
 	if (keyboard->GetKeyPressed(0, kSlKey_Up) != 0)
@@ -956,19 +956,19 @@ void Race_GameTypeAllStarsMechanic::UpdateControls()
 	}
 	if (keyboard->GetKeyPressed(0, kSlKey_H) != 0)
 	{
-		m_faults.m_current = 0;
+		m_faults.m_mechanicRacerIndex = 0;
 	}
 	if (keyboard->GetKeyPressed(0, kSlKey_J) != 0)
 	{
-		m_faults.m_current = 1;
+		m_faults.m_mechanicRacerIndex = 1;
 	}
 	if (keyboard->GetKeyPressed(0, kSlKey_K) != 0)
 	{
-		m_faults.m_current = 2;
+		m_faults.m_mechanicRacerIndex = 2;
 	}
 	if (keyboard->GetKeyPressed(0, kSlKey_L) != 0)
 	{
-		m_faults.m_current = 3;
+		m_faults.m_mechanicRacerIndex = 3;
 	}
 	if (keyboard->GetKeyPressed(0, kSlKey_Z) != 0)
 	{
@@ -996,7 +996,7 @@ void Race_GameTypeAllStarsMechanic::UpdateControls()
 	}
 	if (keyboard->GetKeyPressed(0, kSlKey_Space) != 0)
 	{
-		ClearFaults(ASMMechanic::kFault_AllRacers);
+		FixDamage(ASMMechanic::kFault_AllRacers);
 	}
 }
 
@@ -1008,7 +1008,7 @@ void Race_GameTypeAllStarsMechanic::OnNetMessage_RaceModeEvent(int racer, int ev
 		m_gameOverSent = 1;
 		break;
 	case kModeEvent_WaveObjectShot:
-		WaveObjectHitByWeapon(racer, data);
+		ObjectHitByWeapon(racer, data);
 		break;
 	case kModeEvent_RacerHit:
 		RacerHitCollision(racer, data);
@@ -1045,12 +1045,12 @@ SeDefinitionNode* Race_GameTypeAllStarsMechanic::GetEntityDefinitionForType(cons
 // and the weapons instance shown, and the instance with the hash below hidden.
 int Race_GameTypeAllStarsMechanic::SetupTrackTargetsByFolder(const char* trackName)
 {
-	const SePtr<SeInstanceNode > targets = FindTrackFolder(trackName, "Targets/");
+	const SePtr<SeInstanceNode > targets = GetSubFolderByTag(trackName, "Targets/");
 	if (targets.Get() != 0)
 	{
 		targets.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
-	const SePtr<SeInstanceNode > pickups = FindTrackFolder(trackName, "TargetSmash_Pickups/");
+	const SePtr<SeInstanceNode > pickups = GetSubFolderByTag(trackName, "TargetSmash_Pickups/");
 	if (pickups.Get() != 0)
 	{
 		pickups.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -1101,7 +1101,7 @@ void Race_GameTypeAllStarsMechanic::InitBullets()
 		m_waves[index].m_playState |= AllStarMechanics_WaveObject::kWaveState_Inactive;
 		m_waves[index].m_poolDelay = 0;
 		m_waves[index].m_unknown373 = 1;
-		m_waves[index].m_type = AllStarsWaveType_Bullet;
+		m_waves[index].m_type = WaveObject_Type_Bullet;
 	}
 }
 
@@ -1138,7 +1138,7 @@ void Race_GameTypeAllStarsMechanic::InitGrunts()
 		m_waves[index].m_playState |= AllStarMechanics_WaveObject::kWaveState_Inactive;
 		m_waves[index].m_poolDelay = 0;
 		m_waves[index].m_unknown373 = 1;
-		m_waves[index].m_type = AllStarsWaveType_Grunt;
+		m_waves[index].m_type = WaveObject_Type_Grunt;
 	}
 }
 
@@ -1175,11 +1175,11 @@ void Race_GameTypeAllStarsMechanic::InitGhosts()
 		m_waves[index].m_playState |= AllStarMechanics_WaveObject::kWaveState_Inactive;
 		m_waves[index].m_poolDelay = 0;
 		m_waves[index].m_unknown373 = 1;
-		m_waves[index].m_type = AllStarsWaveType_Ghost;
+		m_waves[index].m_type = WaveObject_Type_Ghost;
 	}
 }
 
-bool AllStarMechanics_WaveSpawner::SpawnWave(unsigned int place)
+bool AllStarMechanics_WaveSpawner::SpawnObject(unsigned int place)
 {
 	Race_GameTypeAllStarsMechanic* const mode = m_pMode;
 	int index = -1;
@@ -1216,7 +1216,7 @@ void AllStarMechanics_WaveSpawner::Update(float dt)
 	case State_Spawning:
 		if (m_spawned >= m_total)
 		{
-			++g_AllStarMechanic_Waves;
+			++spawncount;
 			m_state = State_Done;
 			break;
 		}
@@ -1224,7 +1224,7 @@ void AllStarMechanics_WaveSpawner::Update(float dt)
 		if (m_interval <= m_timer)
 		{
 			m_timer = 0.0f;
-			SpawnWave(m_spawned);
+			SpawnObject(m_spawned);
 			++m_spawned;
 		}
 		break;
@@ -1233,7 +1233,7 @@ void AllStarMechanics_WaveSpawner::Update(float dt)
 
 int Race_GameTypeAllStarsMechanic::GetClass()
 {
-	return g_GameConfig.m_aiDifficulty < 3 ? g_GameConfig.m_aiDifficulty : 0;
+	return GameManager::m_GameConfig.m_aiDifficulty < 3 ? GameManager::m_GameConfig.m_aiDifficulty : 0;
 }
 
 void Race_GameTypeAllStarsMechanic::SetupTrackObjects()
@@ -1295,26 +1295,26 @@ void AllStarMechanics_WaveObject::MoveBullet(float dt)
 
 void AllStarMechanics_WaveObject::MoveGhost(float dt)
 {
-	float offset = static_cast<float>(static_cast<unsigned int>(g_AllStarMechanic_Waves)) + static_cast<float>(static_cast<unsigned int>(g_AllStarMechanic_Waves));
+	float offset = static_cast<float>(static_cast<unsigned int>(spawncount)) + static_cast<float>(static_cast<unsigned int>(spawncount));
 	if (offset > 40.0f)
 	{
 		offset = 40.0f;
 	}
-	SlSimdMath::SlVector4 target = GetTargetAhead(100.0f, offset + 10.0f, offset + 10.0f);
+	SlSimdMath::SlVector4 target = GetMoveTarget(100.0f, offset + 10.0f, offset + 10.0f);
 	MoveToTarget(target, g_AllStarMechanic_GhostSpeed * dt);
 	SlSimdMath::SlVector4 racerPosition = RaceHandler::GetCar(0)->GetPhysPosition();
 	FaceTarget(racerPosition, 0.1f, false);
 }
 
-void AllStarMechanics_WaveObject::MoveGrunt(float dt)
+void AllStarMechanics_WaveObject::MoveDaisyFormation(float dt)
 {
-	SlSimdMath::SlVector4 target = GetTargetAhead(100.0f, 20.0f, 30.0f);
+	SlSimdMath::SlVector4 target = GetMoveTarget(100.0f, 20.0f, 30.0f);
 	MoveToTarget(target, g_AllStarMechanic_GruntSpeed * dt);
 	SlSimdMath::SlVector4 racerPosition = RaceHandler::GetCar(0)->GetPhysPosition();
 	FaceTarget(racerPosition, 0.1f, false);
 }
 
-void AllStarMechanics_WaveObject::WaitToAttack(float dt)
+void AllStarMechanics_WaveObject::Update_Introduce(float dt)
 {
 	const float timer = dt + m_timer;
 	m_timer = timer;
@@ -1345,14 +1345,14 @@ void Race_GameTypeAllStarsMechanic::TriggerObjectUpdate(float dt)
 			object->m_behaviour = AllStarMechanics_WaveObject::kBehaviour_Wait;
 			break;
 		case AllStarMechanics_WaveObject::kBehaviour_Wait:
-			object->WaitToAttack(dt);
+			object->Update_Introduce(dt);
 			break;
 		case AllStarMechanics_WaveObject::kBehaviour_Attack:
-			if (object->m_type == AllStarsWaveType_Grunt)
+			if (object->m_type == WaveObject_Type_Grunt)
 			{
 				object->FightGrunt(dt);
 			}
-			else if (object->m_type == AllStarsWaveType_Ghost)
+			else if (object->m_type == WaveObject_Type_Ghost)
 			{
 				object->FightGhost(dt);
 			}
@@ -1367,13 +1367,13 @@ void Race_GameTypeAllStarsMechanic::TriggerObjectUpdate(float dt)
 		}
 		switch (object->m_type)
 		{
-		case AllStarsWaveType_Grunt:
-			object->MoveGrunt(dt);
+		case WaveObject_Type_Grunt:
+			object->MoveDaisyFormation(dt);
 			break;
-		case AllStarsWaveType_Bullet:
+		case WaveObject_Type_Bullet:
 			object->MoveBullet(dt);
 			break;
-		case AllStarsWaveType_Ghost:
+		case WaveObject_Type_Ghost:
 			object->MoveGhost(dt);
 			break;
 		}
@@ -1391,9 +1391,9 @@ Race_GameTypeAllStarsMechanic::~Race_GameTypeAllStarsMechanic()
 	m_ready = 0;
 	m_gameOverSent = 0;
 	m_random.Seed(1234);
-	ClearCounters();
+	ResetScores();
 	m_faults.ASMMechanic::ResetAll();
-	m_faults.m_current = 0;
+	m_faults.m_mechanicRacerIndex = 0;
 	m_unknown236C4 = 0;
 }
 
@@ -1449,10 +1449,10 @@ void Race_GameTypeAllStarsMechanic::UpdatePopupScores(float deltaTime)
 
 void Race_GameTypeAllStarsMechanic::AddPopupScore(SlSimdMath::SlVector4& position, unsigned int score)
 {
-	PopupScore* const popups = m_popups;
+	ASMPopupScore* const popups = m_popups;
 	for (unsigned int i = 0; i < kNumPopups; ++i)
 	{
-		PopupScore& popup = popups[i];
+		ASMPopupScore& popup = popups[i];
 		if (popup.m_time <= 0.0f)
 		{
 			popup.m_score = score;

@@ -3,7 +3,7 @@
 #include "MiniMapRacingLineMesh.h"
 
 class Racer;
-namespace MiniMap { struct RacingLineMesh; }
+namespace MiniMap { struct RacingLine; }
 namespace SlSimdMath { class SlVector4; }
 
 namespace MiniMap
@@ -28,6 +28,6 @@ public:
 	unsigned int m_unknown4C; // +0x4C
 	unsigned int m_lineCount; // +0x50
 	int m_playerLine; // +0x54
-	MiniMap::RacingLineMesh* m_pMeshes; // +0x58
+	MiniMap::RacingLine* m_pMeshes; // +0x58
 };
 }

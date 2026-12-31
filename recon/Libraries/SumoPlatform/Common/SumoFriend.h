@@ -3,11 +3,11 @@
 // class name and the names of everything in it (from the string capacities only).
 #include "SlCore/Common/SlStringT.h"
 
-class SumoFriendRecord
+class SumoFriend
 {
 public:
-	SumoFriendRecord();  // 0x0048E090
-	~SumoFriendRecord();  // 0x0048E1C0
+	SumoFriend();  // 0x0048E090
+	~SumoFriend();  // 0x0048E1C0
 
 	SlStringT<char> m_id; // +0x00 "NOT_SET", capacity 0x80
 	SlStringT<char> m_name; // +0x20 "NOT_SET", capacity 0x200

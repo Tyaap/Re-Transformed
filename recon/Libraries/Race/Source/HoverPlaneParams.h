@@ -38,4 +38,4 @@ public:
 	float m_distOffTrackForRespot; // +0x70
 };
 
-void HoverPlaneParams_SerialiseShared(SlXMLAttribute* attribute, unsigned int flags);  // 0x007FC4D0
+void HoverPlaneParams_SerialiseSetup(SlXMLAttribute* attribute, unsigned int flags);  // 0x007FC4D0

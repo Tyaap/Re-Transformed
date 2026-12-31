@@ -19,7 +19,7 @@ public:
 	virtual int GetType() const override; // 0x00593390
 
 	RacerCollisionResponseBoat(Racer*);  // 0x008A5980
-	void LimitJumpReaction(SlCollisionPoint*, SlBody*, const SlBodyTimeStep&);  // 0x008A5D00
+	void UpdateOnLand(SlCollisionPoint*, SlBody*, const SlBodyTimeStep&);  // 0x008A5D00
 
 	RacerCollisionResponseSlideWall m_slideWall; // +0x10
 	RacerCollisionResponseVehicleVehicle m_vehicleVehicle; // +0x1E0

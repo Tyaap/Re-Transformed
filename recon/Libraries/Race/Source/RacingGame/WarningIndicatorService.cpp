@@ -36,7 +36,7 @@
 // GetFreeMarker reuses the marker of the same weapon (or, without one, of the same racer), else takes the first dead one.
 // UpdateBlockingTutorial teaches the air evasion tutorial first and then, while a blockable weapon is in the first slot,
 // the blocking tutorial (human players only, not in arena races).
-// InitialiseService takes the warning setup from the HUD setup once and resets. SetShinobiWarning and SetBlockingWarning
+// InitialiseService takes the warning setup from the HUD setup once and resets. SetShinobiWarning and SetMonkeyBallWarning
 // set the shinobi warning positions and modes; the constructor looks up the incoming warning sound.
 // One marker's place on the screen and its look: the angle from the view's centre, the signed distance, the stepped scale
 // between the setup's limits, its fade and flash.
@@ -62,14 +62,14 @@ namespace
 	const unsigned int kShinobiIcon = DESC_Ball_Red_White;
 }
 
-extern const int g_WarningIndicator_IconIndex[40] = {
+static const int WeaponIconTable[40] = {
 	4, -1, 4, 7, 4, -1, 4, -1,
 	-1, 0, -1, 0, 0, -1, 0, -1,
 	15, 12, 12, -1, -1, 14, 3, 2,
 	5, 5, 10, -1, -1, -1, 6, 6,
 	8, 1, -1, -1, 4, 9, 11, 13
 };  // 0x00A34F88 (by weapon type, -1: none)
-extern const unsigned int g_WarningIndicator_IconHashes[16] = {
+static const unsigned int k_WEAPON_TEXTURES[16] = {
 	HASH_HUD_Weapon_Ice_tga, HASH_HUD_Weapon_Charge_tga, HASH_HUD_Weapon_Shield_tga, HASH_HUD_Weapon_Boost_tga,
 	HASH_HUD_Weapon_Homing_tga, HASH_HUD_Weapon_Mine_tga, DESC_Weapon_Drone, DESC_Weapon_Hornet,
 	HASH_HUD_Weapon_UFO_tga, HASH_HUD_Weapon_Arrow_tga, HASH_HUD_Weapon_Firework_tga, DESC_Weapon_Glove_Faded,
@@ -151,7 +151,7 @@ HUD::WarningIndicatorParams* WarningIndicatorService::GetFreeMarker(WeaponObject
 	return marker;
 }
 
-void WarningIndicatorService::SetBlockingWarning(int on, const SlSimdMath::SlVector4& position)
+void WarningIndicatorService::SetMonkeyBallWarning(int on, const SlSimdMath::SlVector4& position)
 {
 	m_shinobiModes[0] = on != 0 ? kShinobiMode_Blocking : 0u;
 	m_shinobiPositions[0] = position;
@@ -364,7 +364,7 @@ void WarningIndicatorService::UpdateService(float dt)
 		UpdateScreenPos(dt, *marker, viewport->m_pCamera.Get(), position, m_pOwner, centreX, centreY);
 		const float flash = m_incoming[i]->GetIsInBlockingDistance() != 0 ? m_pSetup->m_mFFlashSpeed : 0.0f;
 		marker->m_flashPeriod = flash;
-		marker->m_icon = g_WarningIndicator_IconHashes[g_WarningIndicator_IconIndex[m_incoming[i]->m_type]];
+		marker->m_icon = k_WEAPON_TEXTURES[WeaponIconTable[m_incoming[i]->m_type]];
 		marker->m_pWeapon = m_incoming[i];
 		if ((static_cast<double>(closest) == static_cast<double>(kNoMarker) || fabsf(marker->m_depth) < closest) && marker->m_targetAlpha > 0.0f)
 		{

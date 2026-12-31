@@ -41,7 +41,7 @@ namespace HUD
 		m_delta = new CSizedStringGen(kTextSize);
 		m_text4 = new CSizedStringGen(kTextSize);
 		m_splitTimer = 0.0f;
-		ClearText();
+		InternalReset();
 	}
 
 	HUDObject_GMTimeAttack::~HUDObject_GMTimeAttack()
@@ -53,7 +53,7 @@ namespace HUD
 		delete m_text4;
 	}
 
-	void HUDObject_GMTimeAttack::ClearText()
+	void HUDObject_GMTimeAttack::InternalReset()
 	{
 		sprintf_s(m_time->m_pBuffer, m_time->m_uSize, "");
 		sprintf_s(m_text1->m_pBuffer, m_text1->m_uSize, "");
@@ -66,7 +66,7 @@ namespace HUD
 	void HUDObject_GMTimeAttack::Reset()
 	{
 		Hide(1);
-		ClearText();
+		InternalReset();
 	}
 
 	// the current time (white, red while it is under the target) and the target time

@@ -50,8 +50,8 @@ SlDecompBatch_MuxFile::SlDecompBatch_MuxFile()
 	InterlockedExchange(&m_blocksWaiting, 0);
 	m_busyDecompressors = 0;
 	m_reading = 0;
-	m_installCallback = true;
-	m_performInstall = false;
+	m_performInstall = true;
+	m_temporary = false;
 	m_started = false;
 	m_device = SlFileDevice_Disk;
 	m_priority = 2;
@@ -141,7 +141,7 @@ void SlDecompBatch_MuxFile::Wait()
 // Starting: the buffer set to fill is kept (counted), the results cleared, the file named. Started
 // straight away (immediately) the batch opens its stream now and is queued only if that worked;
 // otherwise it is queued and opens when a thread first warms it up (Batch_WarmUpInput).
-int SlDecompBatch_MuxFile::Start(bool immediately, SlDecompBufferSet* set, const SlStringT<char>& name, bool performInstall, SlFileDevice device, unsigned int priority)
+int SlDecompBatch_MuxFile::Start(bool immediately, SlDecompBufferSet* set, const SlStringT<char>& name, bool temporary, SlFileDevice device, unsigned int priority)
 {
 	m_pBufferSet = set;
 	InterlockedIncrement(&set->m_refCount);
@@ -153,7 +153,7 @@ int SlDecompBatch_MuxFile::Start(bool immediately, SlDecompBufferSet* set, const
 	{
 		SlStringT<char>::IntAssign(m_name, name.m_pData, name.m_uLength);
 	}
-	m_performInstall = performInstall;
+	m_temporary = temporary;
 	m_device = device;
 	m_priority = priority;
 	if (immediately)
@@ -188,7 +188,7 @@ int SlDecompBatch_MuxFile::InternalStart(int bits)
 {
 	// the demux: constructed and reset onto the buffer set
 	m_pDemux = new SlDemux();
-	m_pDemux->Reset(m_pBufferSet, m_performInstall, m_ringSize);
+	m_pDemux->Reset(m_pBufferSet, m_temporary, m_ringSize);
 
 	void* const streamMemory = g_SlDecompressAllocator.m_pAllocHigh(sizeof(SlDecompressStream), 4);
 	m_pStream = new (streamMemory) SlDecompressStream();
@@ -281,7 +281,7 @@ void __stdcall SlDecompBatch_MuxFile::InstallProcessCompleted(SlDecompBatch_MuxF
 	}
 	else
 	{
-		if (batch->m_pBufferSet != 0 && batch->m_pBufferSet->m_pTypes != 0 && batch->m_installCallback)
+		if (batch->m_pBufferSet != 0 && batch->m_pBufferSet->m_pTypes != 0 && batch->m_performInstall)
 		{
 			const SlMuxFileTypeGroup::InstallFn install = batch->m_pBufferSet->m_pTypes->m_pInstall;
 			if (install != 0)
@@ -548,32 +548,32 @@ void SlDecompBatch_MuxFile::Batch_RemovedFromQueue(unsigned int reason)
 }
 
 // nothing tracked here
-void SlDecompBatch_MuxFile::SetProgress(SlJobProgress*)
+void SlDecompBatch_MuxFile::SetStats(SlDecompressStats*)
 {
 }
 
-void SlDecompBatch_MuxFile::SetInstallCallback(bool run)
+void SlDecompBatch_MuxFile::SetPerformInstall(bool run)
 {
-	m_installCallback = run;
+	m_performInstall = run;
 }
 
 // every step's bit is set (and the one for leaving the queue, when asked)
-bool SlDecompBatch_MuxFile::IsDone(bool dequeued) const
+bool SlDecompBatch_MuxFile::HasFinished(bool dequeued) const
 {
 	const unsigned int mask = (dequeued ? 0x20u : 0u) + 0x1F;
 	return (static_cast<unsigned int>(InterlockedExchangeAdd(const_cast<long volatile*>(&m_flags), 0)) & mask) == mask;
 }
 
-unsigned __int64 SlJobProgress::GetCompleted() const
+unsigned __int64 SlDecompressStats::GetCompDone() const
 {
-	const long upper = InterlockedExchangeAdd(&m_completed[1].m_value, 0);
-	const long lower = InterlockedExchangeAdd(&m_completed[0].m_value, 0);
+	const long upper = InterlockedExchangeAdd(&m_compDone[1].m_value, 0);
+	const long lower = InterlockedExchangeAdd(&m_compDone[0].m_value, 0);
 	return static_cast<unsigned __int64>(static_cast<__int64>(upper) * 0x400 + (lower & 0x3FF));
 }
 
-unsigned __int64 SlJobProgress::GetQueued() const
+unsigned __int64 SlDecompressStats::GetCompTarget() const
 {
-	const long upper = InterlockedExchangeAdd(&m_queued[1].m_value, 0);
-	const long lower = InterlockedExchangeAdd(&m_queued[0].m_value, 0);
+	const long upper = InterlockedExchangeAdd(&m_compTarget[1].m_value, 0);
+	const long lower = InterlockedExchangeAdd(&m_compTarget[0].m_value, 0);
 	return static_cast<unsigned __int64>(static_cast<__int64>(upper) * 0x400 + (lower & 0x3FF));
 }

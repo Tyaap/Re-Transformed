@@ -212,7 +212,7 @@ void SlRampVector4::EnsureKeySpacing()
 	}
 }
 
-int SlRampVector4::SetKeyTime(unsigned int index, const SlSimdMath::SlSimdFloat& time)
+int SlRampVector4::SetElementPosition(unsigned int index, const SlSimdMath::SlSimdFloat& time)
 {
 	if (index < m_count)
 	{

@@ -53,12 +53,12 @@ void SlFileHandle::SetPositionInFile(unsigned int position)
 	}
 }
 
-SlFileEventHandler* SlFileHandle::GetEventHandler()
+SlFileEventHandler* SlFileHandle::GetEventHandlerPtr()
 {
 	return m_pEventHandler;
 }
 
-unsigned int SlFileHandle::GetNumJobs()
+unsigned int SlFileHandle::GetJobCount()
 {
 	m_lock.Lock();
 	const unsigned int count = m_pJobs->size();

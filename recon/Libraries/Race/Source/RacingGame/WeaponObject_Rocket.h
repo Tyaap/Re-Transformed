@@ -51,8 +51,8 @@ public:
 	void AddEffects_Rocket_Muzzle(const WeaponLaunchProperties&);  // 0x007DBE70
 	float GetDistanceToTarget() const;  // 0x007DBFE0
 	void OnRacerEvade(Racer*, unsigned int, unsigned int);  // 0x007DC030
-	int GetDriverStatusDuration();  // 0x007DC0D0
-	float GetDriverStatusAnim();  // 0x007DC0E0
+	int GetDriverStatusAnim();  // 0x007DC0D0
+	float GetDriverStatusDuration();  // 0x007DC0E0
 	int GetIsInBlockingDistance() const;  // 0x007DC0F0
 	void AddIgnoreRacer(Racer*);  // 0x007DC170
 	void RemoveIgnoreRacer(Racer*);  // 0x007DC1B0

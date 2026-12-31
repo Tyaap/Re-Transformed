@@ -13,7 +13,7 @@ public:
 	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
 	HUDObject_GMChickenLegHealth(unsigned int);  // 0x0071A860
-	void SetValue(float);  // 0x0071AB40
+	void SetBarSize(float);  // 0x0071AB40
 
 	int m_count; // +0x2C
 	unsigned int m_unknown30; // +0x30

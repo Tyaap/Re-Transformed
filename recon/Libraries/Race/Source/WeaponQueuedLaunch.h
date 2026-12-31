@@ -1,7 +1,7 @@
 #pragma once
 #include "Libraries/Race/Source/RacingGame/WeaponLaunchProperties.h"
 
-class WeaponQueuedLaunch
+class WeaponPattern
 {
 public:
 	float m_timer; // +0x0

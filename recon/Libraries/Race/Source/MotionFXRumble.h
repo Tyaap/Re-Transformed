@@ -16,7 +16,7 @@ public:
 	virtual void SetServiceObject(void* value) { m_pRacer = static_cast<Racer*>(value); } // 0x00609E60
 	virtual void UpdateService(float); // 0x0068CB30
 
-	void Setup();  // 0x007AF7C0
+	void SetupForGame();  // 0x007AF7C0
 	void StopParamControl();  // 0x007AF5A0
 
 	static int GetEventId(int, int);  // 0x007AF550

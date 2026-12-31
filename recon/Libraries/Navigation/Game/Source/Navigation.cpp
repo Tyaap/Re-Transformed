@@ -26,8 +26,8 @@
 Siff::NavData::Navigation* Siff::NavData::Navigation::s_pNavigation;  // 0x00E9A9D8  Siff::NavData::Navigation::s_pNavigation
 
 // the current grid name (16 bytes); FixupPointers clears it
-char g_Navigation_GridName[16];  // 0x00E9A304
-char* g_Navigation_pBaseAddress;  // 0x00E9A9D4  g_pBaseAddress
+char Siff::NavData::NavTrackMarker::ms_szSeachText[16];  // 0x00E9A304
+char* g_pBaseAddress;  // 0x00E9A9D4  g_pBaseAddress
 char g_Navigation_ExposedName[64];  // 0x00E9A318
 
 namespace
@@ -59,7 +59,7 @@ namespace
 	{
 		if (pointer != 0)
 		{
-			pointer = reinterpret_cast<T*>(reinterpret_cast<unsigned int>(pointer) + g_Navigation_pBaseAddress);
+			pointer = reinterpret_cast<T*>(reinterpret_cast<unsigned int>(pointer) + g_pBaseAddress);
 		}
 	}
 
@@ -255,7 +255,7 @@ namespace Siff
 				{
 					found = marker;
 				}
-				else if (type == Siff::NavData::NavTrackMarker::eType_NamedGrid && g_Navigation_GridName[0] != '\0' && strcmp(marker->m_name, g_Navigation_GridName) == 0)
+				else if (type == Siff::NavData::NavTrackMarker::eType_NamedGrid && NavTrackMarker::ms_szSeachText[0] != '\0' && strcmp(marker->m_name, NavTrackMarker::ms_szSeachText) == 0)
 				{
 					return &m_pMarkers[i];
 				}
@@ -410,7 +410,7 @@ namespace Siff
 
 		void NavWaypointLink::FixupPointers()
 		{
-			char* const base = g_Navigation_pBaseAddress;
+			char* const base = g_pBaseAddress;
 			FixupPointer(m_pFrom, base);
 			FixupPointer(m_pTo, base);
 			FixupPointer(m_pCrossSectionPoints, base);
@@ -435,7 +435,7 @@ namespace Siff
 				return;
 			}
 			m_fixedUp = 1;
-			g_Navigation_pBaseAddress = reinterpret_cast<char*>(this);
+			g_pBaseAddress = reinterpret_cast<char*>(this);
 			NavRandom_Seed(GetTickCount());
 			if (m_version != kNavigationVersion)
 			{
@@ -477,7 +477,7 @@ namespace Siff
 				Siff::NavData::NavTrackMarker& marker = m_pMarkers[i];
 				FixupPointer(marker.m_pWaypoint);
 				FixupPointer(marker.m_pLinkedMarker);
-				g_Navigation_GridName[0] = '\0';
+				NavTrackMarker::ms_szSeachText[0] = '\0';
 			}
 			for (unsigned int i = 0; i < m_trafficRouteCount; ++i)
 			{

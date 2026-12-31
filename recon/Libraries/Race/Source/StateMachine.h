@@ -21,7 +21,7 @@ public:
 	virtual void OnMsg(Message*); // 0x00705500
 
 	StateMachine();  // 0x00704B80
-	void SetName(const char*);  // 0x00704BC0
+	void SetDebugName(const char*);  // 0x00704BC0
 	StateBase* FindState(StateID) const;  // 0x00704C20
 	void FlushXLevels(unsigned int);  // 0x00704C50
 	void FlushToDepth(unsigned int);  // 0x00704CC0
@@ -41,6 +41,7 @@ public:
 	unsigned int m_flushLevels; // +0x40
 	unsigned int m_updateTime; // +0x44
 	StateMachine* m_pNext; // +0x48
+	static StateMachine* ms_pStateMachines;  // 0x00BD13F0
 };
 
 class CameoBehaviourStaticFidgetFacePlayer : public CameoBehaviourStaticFidget

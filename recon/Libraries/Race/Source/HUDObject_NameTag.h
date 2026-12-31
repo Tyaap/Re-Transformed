@@ -24,8 +24,8 @@ public:
 	virtual void Show(unsigned int) override; // 0x00852FA0
 
 	float GetGamerTagBGSizeRatio(const HUD::NameTagParams&);  // 0x00852EA0
-	void Refresh();  // 0x00852F70
-	void ResetState();  // 0x00853010
+	void ResetNameTags();  // 0x00852F70
+	void InternalReset();  // 0x00853010
 	void SetName(const char*);  // 0x008530E0
 	void UpdateAllstar(unsigned int);  // 0x00853260
 	void UpdateLockOn(const HUD::NameTagParams&);  // 0x00853420

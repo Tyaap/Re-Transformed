@@ -112,28 +112,29 @@ namespace
 }
 
 unsigned int gPursuitDisableAttacks;  // 0x00C4AEB8
-unsigned int g_Race_GameTypePursuit_weaponSlowdownLevel[3];  // 0x00C4AEBC  Slowdown_Mine, _Barrier, _Impulse
+unsigned int Race_GameTypePursuit::m_WeaponSlowdownLevels[4];  // 0x00C4AEBC  Slowdown_Mine, _Barrier, _Impulse
 
-extern const char* g_Pursuit_SoundBank = "TankPursuit.bnk";  // 0x00B896A8  "TankPursuit.bnk"
-int g_Pursuit_MineWeaponType = 48;  // 0x00B896AC
-int g_Race_GameTypePursuit_BarrierWeaponType = 50;  // 0x00B896B0  (0x32)
-int g_Race_GameTypePursuit_ImpulseWeaponType = 51;  // 0x00B896B4
+const char* PursuitSounds = "TankPursuit.bnk";  // 0x00B896A8  "TankPursuit.bnk"
+int WEAPON_ID_MINE = 48;  // 0x00B896AC
+int WEAPON_ID_BARRIER = 50;  // 0x00B896B0  (0x32)
+int WEAPON_ID_IMPULSE = 51;  // 0x00B896B4
 
-int g_Race_GameTypePursuit_playerHealth = 100;  // 0x00B896C0  Player_Health
-int g_Race_GameTypePursuit_pickupHealth = 1;  // 0x00B896C4  Pickup_Health
+int sPlayerHealth = 100;  // 0x00B896C0  Player_Health
+int sPickupHealth = 1;  // 0x00B896C4  Pickup_Health
 int sDamage_Mine = 1;  // 0x00B896C8  Damage_Mine
 int sDamage_Barrier = 1;  // 0x00B896CC  Damage_Barrier
 int sDamage_Impulse = 1;  // 0x00B896D0  Damage_Impulse
 float g_Race_GameTypePursuit_classMinSpeed = 20.0f;  // 0x00B896D4  Class_Min_Speed
 float g_Race_GameTypePursuit_classMaxSpeed = 85.0f;  // 0x00B896E4  Class_Max_Speed
 float PursuitVehicle::maxAcceleration = 10.0f;  // 0x00B896F4
-extern const char* g_Pursuit_VariantTuningFile = "GameData\\WiiUPursuit_Tuning.dat"; // 0x00B896F8  "GameData\\WiiUPursuit_Tuning.dat"
-extern const char* g_Pursuit_TuningFile = "GameData\\Pursuit_Tuning.dat";  // 0x00B896FC  "GameData\\Pursuit_Tuning.dat"
+const char* SetupSpreadsheetWiiU = "GameData\\WiiUPursuit_Tuning.dat"; // 0x00B896F8  "GameData\\WiiUPursuit_Tuning.dat"
+static const char* SetupSpreadsheet = "GameData\\Pursuit_Tuning.dat";  // 0x00B896FC  "GameData\\Pursuit_Tuning.dat"
 
 // The tuning colours (Pursuit XML "Colour_Hit", "Colour_Level0".."Colour_Level9" by the badnik's
 // health level, "Colour_Mine", "Colour_Barrier", "Colour_Impulse").
-SlSimdMath::SlVector4 g_Pursuit_HitColour(10.0f, 0.0f, 0.0f, 1.0f);  // 0x00B89720
-SlSimdMath::SlVector4 g_Pursuit_LevelColours[10] = {  // 0x00B89730
+// the hit colour, then the colour of each level
+SlSimdMath::SlVector4 BAdnikColours[11] = {  // 0x00B89720
+	SlSimdMath::SlVector4(10.0f, 0.0f, 0.0f, 1.0f),
 	SlSimdMath::SlVector4(3.0f, 0.2f, 0.0f, 1.0f),
 	SlSimdMath::SlVector4(3.0f, 2.0f, 0.0f, 1.0f),
 	SlSimdMath::SlVector4(0.5f, 5.0f, 10.0f, 1.0f),
@@ -157,15 +158,15 @@ float g_Race_GameTypePursuit_pickupBurstHeight = 0.3f;  // 0x00B89800
 // a timer), a flag for the game played with the tablet GamePad, the time limit and the time left, 32 used time pickups
 // with the time each stays away and a flag for the pursuit having succeeded.
 
-int g_Race_GameTypePursuit_endCamera;  // 0x00C4AECC  endCamera
+int endCamera;  // 0x00C4AECC
 
 PursuitClassTuning g_Race_GameTypePursuit_ClassTables[4][3];  // 0x00C4A648
 
-unsigned int g_WeaponOnAnimHash = FnvHashString("assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|se_anim_stream_bossnikwithguns|weapon_on.anim");  // 0x00C4AF14
-unsigned int g_WeaponIdleAnimHash = FnvHashString("assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|se_anim_stream_bossnikwithguns|weapon_idle.anim");  // 0x00C4AF18
-unsigned int g_WeaponIdle02AnimHash = FnvHashString("assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|se_anim_stream_bossnikwithguns|weapon_idle02.anim");  // 0x00C4AF1C
-unsigned int g_WeaponiconOffAnimHash = FnvHashString("assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|se_anim_stream_bossnikwithguns|weaponicon_off.anim");  // 0x00C4AF20
-unsigned int g_DieAnimHash = FnvHashString("assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|se_anim_stream_bossnikwithguns|die.anim");  // 0x00C4AF24
+static unsigned int on_Hash = FnvHashString("assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|se_anim_stream_bossnikwithguns|weapon_on.anim");  // 0x00C4AF14
+unsigned int idle1_Hash = FnvHashString("assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|se_anim_stream_bossnikwithguns|weapon_idle.anim");  // 0x00C4AF18
+unsigned int idle2_Hash = FnvHashString("assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|se_anim_stream_bossnikwithguns|weapon_idle02.anim");  // 0x00C4AF1C
+static unsigned int off_Hash = FnvHashString("assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|se_anim_stream_bossnikwithguns|weaponicon_off.anim");  // 0x00C4AF20
+unsigned int die_Hash = FnvHashString("assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|se_anim_stream_bossnikwithguns|die.anim");  // 0x00C4AF24
 
 void Race_GameTypePursuit::SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags)
 {
@@ -173,20 +174,20 @@ void Race_GameTypePursuit::SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigne
 	{
 		SlXML::AccessF32(parent, "maxAcceleration", &PursuitVehicle::maxAcceleration, flags, 0.01f, 1000.0f, 0.01f);
 		SlXML::AccessBool(parent, "DisableAttacks", &gPursuitDisableAttacks, flags);
-		SlXML::AccessU32(parent, "Slowdown_Mine", &g_Race_GameTypePursuit_weaponSlowdownLevel[0], flags, 0, 2);
-		SlXML::AccessU32(parent, "Slowdown_Barrier", &g_Race_GameTypePursuit_weaponSlowdownLevel[1], flags, 0, 2);
-		SlXML::AccessU32(parent, "Slowdown_Impulse", &g_Race_GameTypePursuit_weaponSlowdownLevel[2], flags, 0, 2);
-		SlXML::AccessVector(parent, "Colour_Hit", &g_Pursuit_HitColour, flags, 0.0f, 50.0f, 0.01f);
-		SlXML::AccessVector(parent, "Colour_Level0", &g_Pursuit_LevelColours[0], flags, 0.0f, 50.0f, 0.01f);
-		SlXML::AccessVector(parent, "Colour_Level1", &g_Pursuit_LevelColours[1], flags, 0.0f, 50.0f, 0.01f);
-		SlXML::AccessVector(parent, "Colour_Level2", &g_Pursuit_LevelColours[2], flags, 0.0f, 50.0f, 0.01f);
-		SlXML::AccessVector(parent, "Colour_Level3", &g_Pursuit_LevelColours[3], flags, 0.0f, 50.0f, 0.01f);
-		SlXML::AccessVector(parent, "Colour_Level4", &g_Pursuit_LevelColours[4], flags, 0.0f, 50.0f, 0.01f);
-		SlXML::AccessVector(parent, "Colour_Level5", &g_Pursuit_LevelColours[5], flags, 0.0f, 50.0f, 0.01f);
-		SlXML::AccessVector(parent, "Colour_Level6", &g_Pursuit_LevelColours[6], flags, 0.0f, 50.0f, 0.01f);
-		SlXML::AccessVector(parent, "Colour_Level7", &g_Pursuit_LevelColours[7], flags, 0.0f, 50.0f, 0.01f);
-		SlXML::AccessVector(parent, "Colour_Level8", &g_Pursuit_LevelColours[8], flags, 0.0f, 50.0f, 0.01f);
-		SlXML::AccessVector(parent, "Colour_Level9", &g_Pursuit_LevelColours[9], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessU32(parent, "Slowdown_Mine", &m_WeaponSlowdownLevels[0], flags, 0, 2);
+		SlXML::AccessU32(parent, "Slowdown_Barrier", &m_WeaponSlowdownLevels[1], flags, 0, 2);
+		SlXML::AccessU32(parent, "Slowdown_Impulse", &m_WeaponSlowdownLevels[2], flags, 0, 2);
+		SlXML::AccessVector(parent, "Colour_Hit", &BAdnikColours[0], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessVector(parent, "Colour_Level0", &BAdnikColours[1], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessVector(parent, "Colour_Level1", &BAdnikColours[2], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessVector(parent, "Colour_Level2", &BAdnikColours[3], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessVector(parent, "Colour_Level3", &BAdnikColours[4], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessVector(parent, "Colour_Level4", &BAdnikColours[5], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessVector(parent, "Colour_Level5", &BAdnikColours[6], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessVector(parent, "Colour_Level6", &BAdnikColours[7], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessVector(parent, "Colour_Level7", &BAdnikColours[8], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessVector(parent, "Colour_Level8", &BAdnikColours[9], flags, 0.0f, 50.0f, 0.01f);
+		SlXML::AccessVector(parent, "Colour_Level9", &BAdnikColours[10], flags, 0.0f, 50.0f, 0.01f);
 		SlXML::AccessVector(parent, "Colour_Mine", &g_Pursuit_MineColour, flags, 0.0f, 50.0f, 0.01f);
 		SlXML::AccessVector(parent, "Colour_Barrier", &g_Pursuit_BarrierColour, flags, 0.0f, 50.0f, 0.01f);
 		SlXML::AccessVector(parent, "Colour_Impulse", &g_Pursuit_ImpulseColour, flags, 0.0f, 50.0f, 0.01f);
@@ -209,7 +210,7 @@ void Race_GameTypePursuit::SerialiseModeXmlData(SlXMLAttribute* parent, unsigned
 
 int Race_GameTypePursuit::GetWeaponSlowdownLevel(RoundInfo::pursuitAttacks attack)
 {
-	return static_cast<int>(g_Race_GameTypePursuit_weaponSlowdownLevel[attack]);
+	return static_cast<int>(m_WeaponSlowdownLevels[attack]);
 }
 
 void Race_GameTypePursuit::SetupGameModeUI(unsigned int)
@@ -427,7 +428,7 @@ void Race_GameTypePursuit::UpdateGameOverCheck()
 // gives every racer its own game camera back and shows the HUD again
 void Race_GameTypePursuit::ResetEndCamera()
 {
-	if (g_Race_GameTypePursuit_endCamera != 1)
+	if (endCamera != 1)
 	{
 		return;
 	}
@@ -450,7 +451,7 @@ void Race_GameTypePursuit::ResetEndCamera()
 		}
 	}
 	RaceHandler::m_pWorld->m_pHUDManager->ShowHudElements(kAllHudElements);
-	g_Race_GameTypePursuit_endCamera = 0;
+	endCamera = 0;
 }
 
 // the tank is destroyed: every racer still in reacts
@@ -476,7 +477,7 @@ void Race_GameTypePursuit::OnPostIntegrate(float dt)
 // -1 asks about the pursuit as a whole, otherwise whether the racer was not eliminated
 unsigned int Race_GameTypePursuit::Succeeded(int racer)
 {
-	if (g_GameConfig.m_allEventsSucceed != 0)
+	if (GameManager::m_GameConfig.m_allEventsSucceed != 0)
 	{
 		return 1;
 	}
@@ -550,7 +551,7 @@ void Race_GameTypePursuit::WeaponNetMessage(WeaponLaunchProperties* launch)
 		return;
 	}
 	const int type = launch->m_type;
-	if (type == g_Pursuit_MineWeaponType)
+	if (type == WEAPON_ID_MINE)
 	{
 		const SlSimdMath::SlVec start(launch->m_position);
 		const SlSimdMath::SlVec direction(launch->m_direction);
@@ -565,12 +566,12 @@ void Race_GameTypePursuit::WeaponNetMessage(WeaponLaunchProperties* launch)
 		TriggerMine(0, matrix, position);
 		return;
 	}
-	if (type == g_Race_GameTypePursuit_BarrierWeaponType)
+	if (type == WEAPON_ID_BARRIER)
 	{
 		TriggerBarrier(launch);
 		return;
 	}
-	if (type == g_Race_GameTypePursuit_ImpulseWeaponType)
+	if (type == WEAPON_ID_IMPULSE)
 	{
 		SlSimdMath::SlVector4 position = launch->m_position;
 		TriggerImpulse(position, static_cast<int>(launch->m_flags) * (1.0f / 256.0f));
@@ -609,7 +610,7 @@ void Race_GameTypePursuit::EliminatePlayer(unsigned int racer)
 // the difficulty (classes above 2 count as 0)
 unsigned int Race_GameTypePursuit::GetClass()
 {
-	const int difficulty = g_GameConfig.m_aiDifficulty;
+	const int difficulty = GameManager::m_GameConfig.m_aiDifficulty;
 	return difficulty >= 3 ? 0 : static_cast<unsigned int>(difficulty);
 }
 
@@ -676,8 +677,8 @@ void Race_GameTypePursuit::PopulateSetup(ExcelData* data, const char* sheet, uns
 		m_vehicle.m_damagePerHitExposed = column->GetInt("Damage_Weak", 0);
 		m_vehicle.m_hitScrubSpeedTime = column->GetFloat("hitScrubSpeedTime", 0.0f);
 		m_vehicle.m_hitScrubSpeedVal = column->GetFloat("hitScrubSpeedVal", 0.0f);
-		g_Race_GameTypePursuit_playerHealth = column->GetInt("Player_Health", 0);
-		g_Race_GameTypePursuit_pickupHealth = column->GetInt("Pickup_Health", 0);
+		sPlayerHealth = column->GetInt("Player_Health", 0);
+		sPickupHealth = column->GetInt("Pickup_Health", 0);
 	}
 	column = worksheet->GetColumnByIndex(index);
 	if (column != 0)
@@ -790,7 +791,7 @@ void Race_GameTypePursuit::ResetState()
 	m_tankStarted = 0;
 	for (unsigned int i = 0; i < kNumRacerSlots; ++i)
 	{
-		m_racerHealth[i] = g_Race_GameTypePursuit_playerHealth;
+		m_racerHealth[i] = sPlayerHealth;
 		PursuitRacerRecord* const record = (&m_racerRecords[i]);
 		record->m_outOfRangeTime = 0.0f;
 		record->m_timer = 0.0f;
@@ -873,7 +874,7 @@ void Race_GameTypePursuit::StartGame()
 	}
 	SetPursuitVariables();
 	const unsigned int numRacers = RaceHandler::m_iNumActiveRacers;
-	g_Race_GameTypePursuit_weaponSlowdownLevel[0] = 2;
+	m_WeaponSlowdownLevels[0] = 2;
 	for (unsigned int i = 0; i < numRacers; ++i)
 	{
 		Racer* const racer = RaceHandler::GetCar(static_cast<int>(i));
@@ -922,7 +923,7 @@ void Race_GameTypePursuit::PursuitCollisionRacer(int racer, int)
 		car->GetPhysPosition(), 0, 0);
 	// ApplyRacerSlowdown with the barrier's level
 	SlowdownSeverity slowdown;
-	slowdown.m_value = g_Race_GameTypePursuit_weaponSlowdownLevel[1];
+	slowdown.m_value = m_WeaponSlowdownLevels[1];
 	ApplyRacerSlowdown(static_cast<unsigned int>(racer), slowdown);
 	m_racerHealth[static_cast<unsigned int>(racer)] -= sDamage_Barrier;
 }
@@ -968,7 +969,7 @@ void Race_GameTypePursuit::Completed(int)
 // every viewport watches the tank through the first racer still in's camera, the HUD hidden
 void Race_GameTypePursuit::SetEndCamera()
 {
-	if (g_Race_GameTypePursuit_endCamera != 0)
+	if (endCamera != 0)
 	{
 		return;
 	}
@@ -1000,7 +1001,7 @@ void Race_GameTypePursuit::SetEndCamera()
 		cameras->SetDefaultGameCameraForViewport(static_cast<int>(viewport), camera);
 		cameras->ResetViewportToDefaultCamera(static_cast<int>(viewport));
 	}
-	g_Race_GameTypePursuit_endCamera = 1;
+	endCamera = 1;
 }
 
 // for every racer with a viewport, the first time after a reset the boss panel is set up (one player:
@@ -1053,7 +1054,7 @@ void Race_GameTypePursuit::UpdateHud(float)
 		{
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_BADNIK_HEALTH_SET_SIZE, racer->m_view, &tank, 1);
 		}
-		float own = static_cast<float>(m_racerHealth[i]) / static_cast<float>(static_cast<unsigned int>(g_Race_GameTypePursuit_playerHealth));
+		float own = static_cast<float>(m_racerHealth[i]) / static_cast<float>(static_cast<unsigned int>(sPlayerHealth));
 		if (own > 1.0f)
 		{
 			own = 1.0f;
@@ -1155,7 +1156,7 @@ unsigned int Race_GameTypePursuit::AddPhantomForType(GameTypeRace_Trigger* trigg
 		message = HASH_Checkpoint;
 		definition = phantom;
 	}
-	triggers[index].SetupPhantom(index, definition, message, 0, triggerIndex);
+	triggers[index].AddCollisionNode(index, definition, message, 0, triggerIndex);
 	return definition;
 }
 
@@ -1174,13 +1175,13 @@ void Race_GameTypePursuit::Init()
 
 void Race_GameTypePursuit::StartSetupLoad()
 {
-	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(g_Pursuit_TuningFile));
+	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheet));
 	if (m_vehicle.m_dRCMode != 0 &&
-		ResourceManager::FileExists(SlStringT<char>(g_Pursuit_VariantTuningFile)))
+		ResourceManager::FileExists(SlStringT<char>(SetupSpreadsheetWiiU)))
 	{
-		Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(g_Pursuit_VariantTuningFile));
+		Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheetWiiU));
 	}
-	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_Pursuit_SoundBank), eResourceType_SoundBank, false);
+	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(PursuitSounds), eResourceType_SoundBank, false);
 }
 
 // The mode's tuning sheet (the event's own in the world tour) and, for the tablet mode, every class and round's
@@ -1188,7 +1189,7 @@ void Race_GameTypePursuit::StartSetupLoad()
 void Race_GameTypePursuit::SetupLoadInit()
 {
 	ExcelData excel;
-	void* const data = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(g_Pursuit_TuningFile));
+	void* const data = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(SetupSpreadsheet));
 	if (data != 0)
 	{
 		const char* sheet = "Pursuit_1_Tuning";
@@ -1207,7 +1208,7 @@ void Race_GameTypePursuit::SetupLoadInit()
 		return;
 	}
 	ExcelData tablet;
-	void* const tabletData = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(g_Pursuit_VariantTuningFile));
+	void* const tabletData = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(SetupSpreadsheetWiiU));
 	if (tabletData == 0)
 	{
 		return;
@@ -1286,7 +1287,7 @@ void Race_GameTypePursuit::Reset()
 // slot, to come back five seconds later (UpdatePickups).
 void Race_GameTypePursuit::LocalTimePickupUsed(Racer* racer, TriggerPhantomInstanceNode* pickup)
 {
-	m_racerHealth[racer->m_index] += g_Race_GameTypePursuit_pickupHealth;
+	m_racerHealth[racer->m_index] += sPickupHealth;
 	GameEffectParticleSystem* const burst = static_cast<GameEffectParticleSystem*>(
 		RaceHandler::m_pWorld->m_pEffectsManager->GetFreeFromPool(GameEffectHash_PICKUP_01));
 	if (burst != 0 && racer->GetEntity(eVehicleType_Current) != 0)
@@ -1501,15 +1502,15 @@ void Race_GameTypePursuit::InitPursuitEntities()
 	SeGraphNode* const track = RaceHandler::m_pTrack->m_pRoot.Get();
 	m_vehicle.m_trigger.m_animation.Instance(hash, track);
 	m_vehicle.m_trigger.m_node = m_vehicle.m_trigger.m_animation.m_pRoot.Get();
-	m_vehicle.m_trigger.m_animation.AddAnimation(g_DieAnimHash, 0);
-	m_vehicle.m_trigger.m_animation.AddAnimation(g_WeaponIdleAnimHash, 0);
-	m_vehicle.m_trigger.m_animation.AddAnimation(g_WeaponOnAnimHash, 0);
-	m_vehicle.m_trigger.m_animation.AddAnimation(g_WeaponIdle02AnimHash, 0);
-	m_vehicle.m_trigger.m_animation.AddAnimation(g_WeaponiconOffAnimHash, 0);
+	m_vehicle.m_trigger.m_animation.AddAnimation(die_Hash, 0);
+	m_vehicle.m_trigger.m_animation.AddAnimation(idle1_Hash, 0);
+	m_vehicle.m_trigger.m_animation.AddAnimation(on_Hash, 0);
+	m_vehicle.m_trigger.m_animation.AddAnimation(idle2_Hash, 0);
+	m_vehicle.m_trigger.m_animation.AddAnimation(off_Hash, 0);
 	m_vehicle.m_trigger.m_animation.m_options = GameEffectAnimation::kOption_KeepAlive;
 	if (m_vehicle.m_trigger.m_node.Get() != 0)
 	{
-		m_vehicle.m_ownedNode = SePtr<SeInstanceTransformNode>(m_vehicle.m_trigger.m_node->FindNodeByName(
+		m_vehicle.m_ownedNode = SePtr<SeInstanceTransformNode>(m_vehicle.m_trigger.m_node->FindFirstDecendantByPartialName(
 			"assets/default/gamemodes/scenes/bossnikwithguns_entity.mb:se_entity_root_bossnikwithguns|se_animator_bossnikwithguns|"
 			"se_entity_root_bossnikwithguns|se_entity_tank_turret_rot.model"));
 		SeNodeBase* const node = m_vehicle.m_trigger.m_node.Get();
@@ -1519,7 +1520,7 @@ void Race_GameTypePursuit::InitPursuitEntities()
 	{
 		return;
 	}
-	m_vehicle.m_trigger.SetupPhantom(0, FnvHashString("pursuitghostphantom"), HASH_Checkpoint, 0, 6);
+	m_vehicle.m_trigger.AddCollisionNode(0, FnvHashString("pursuitghostphantom"), HASH_Checkpoint, 0, 6);
 	if (m_vehicle.m_dRCMode == 0)
 	{
 		TriggerPhantomInstanceNode* const phantom = m_vehicle.m_trigger.m_phantom.Get();
@@ -1531,7 +1532,7 @@ void Race_GameTypePursuit::InitPursuitEntities()
 			m_vehicle.m_trigger.m_phantom->m_flags |= TriggerPhantomInstanceNode::kFlag_Weapon;
 		}
 	}
-	m_vehicle.CreatePhysicsBody();
+	m_vehicle.SetupPhysics();
 }
 
 void Race_GameTypePursuit::CheckAttackHitByWeapon(TriggerPhantomInstanceNode* phantom)
@@ -1589,7 +1590,7 @@ void Race_GameTypePursuit::InitStarlight()
 // The gates give up their effect nodes and the mode resets before the pools go.
 Race_GameTypePursuit::~Race_GameTypePursuit()
 {
-	ReleaseGateEffectNodes();
+	DestroyBarriers();
 	ResetState();
 }
 

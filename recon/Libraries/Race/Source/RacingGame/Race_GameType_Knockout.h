@@ -12,7 +12,7 @@ class BackMarkerChaser
 {
 public:
 	BackMarkerChaser();
-	void StopEffects(float);  // 0x00796BA0
+	void UpdateEnd(float);  // 0x00796BA0
 	void StartEffects();  // 0x00797F30
 	void UpdateRacerChaseOffset(float);  // 0x00796020
 	void MoveToTarget(SlSimdMath::SlVector4&, float, float);  // 0x007960D0

@@ -82,7 +82,7 @@ void DriverManager::OnPostIntegrate(float /*deltaTime*/)
 }
 
 // A driver in the first free slot; its file is the named resource, when there is one.
-Driver* DriverManager::AddDriver(RacerInfo* info, const SlStringT<char>& name)
+Driver* DriverManager::CreateDriver(RacerInfo* info, const SlStringT<char>& name)
 {
 	for (unsigned int i = 0; i < kMaxDrivers; ++i)
 	{

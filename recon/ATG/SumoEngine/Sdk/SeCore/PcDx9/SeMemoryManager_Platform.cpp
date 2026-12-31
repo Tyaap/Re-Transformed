@@ -9,8 +9,6 @@
 
 SlHeap_SeperateList* SeMemoryManager_Platform::ms_ptGpuMemory;  // 0x00BC3EFC
 
-unsigned int g_SeMemoryManager_CpuMemorySize = 0x40000000u;  // 0x00BC18C0
-
 // the small block pools: block size, blocks, the most bytes a block may waste
 extern const SlMemoryManager_SmallBlockSize g_SeMemoryManager_SmallBlockSizeTable[8] = {
 	{ 4, 4096, 4 },
@@ -23,10 +21,19 @@ extern const SlMemoryManager_SmallBlockSize g_SeMemoryManager_SmallBlockSizeTabl
 	{ 512, 3072, 512 },
 };  // 0x00AA3260
 
-int g_SeMemoryManager_UseSystemAllocator = 0;  // 0x00BC18CC (leaves SlGlobalMalloc / SlGlobalFree alone)
-const SlMemoryManager_SmallBlockSize* g_SeMemoryManager_SmallBlockSizes = g_SeMemoryManager_SmallBlockSizeTable;  // 0x00BC18D0
-int g_SeMemoryManager_SmallBlockSizeCount = 8;  // 0x00BC18D4
-int g_SeMemoryManager_NoHighTracking = 0;  // 0x00BC18E8
+SeMemorySetup g_SeMemorySetup = {
+	0x40000000u,
+	0,
+	0x2000000u,
+	0,
+	g_SeMemoryManager_SmallBlockSizeTable,
+	8,
+	1000000u,
+	1000000u,
+	{ 1u, 128u },
+	0,
+	0
+};  // 0x00BC18C0
 
 // nothing to release (SeMemoryManager's destructor calls it for its m_tPlatform)
 SeMemoryManager_Platform::~SeMemoryManager_Platform()
@@ -123,18 +130,18 @@ void SlCpuHeap::Bind(void* memory, unsigned int size, const SlMemoryManager_Smal
 
 void SeMemoryManager_Platform::CreateCpuMemory()
 {
-	static SlCpuHeap s_tCpuMemory("CpuMemory", false, g_SeMemoryManager_NoHighTracking == 0);  // 0x00BC3F00
-	SeMemoryManager::SetCpuMemoryPtr(&s_tCpuMemory);
-	s_tCpuMemory.SetDebugHeap(SeMemoryManager::ms_ptDebugMemory);
+	static SlCpuHeap ls_tCpuMemory("CpuMemory", false, g_SeMemorySetup.m_noHighTracking == 0);  // 0x00BC3F00
+	SeMemoryManager::SetCpuMemoryPtr(&ls_tCpuMemory);
+	ls_tCpuMemory.SetDebugHeap(SeMemoryManager::ms_ptDebugMemory);
 	unsigned int shortfall = 0;
-	void* memory = VirtualAlloc(0, g_SeMemoryManager_CpuMemorySize, MEM_COMMIT, PAGE_READWRITE);
+	void* memory = VirtualAlloc(0, g_SeMemorySetup.m_cpuMemorySize, MEM_COMMIT, PAGE_READWRITE);
 	while (memory == 0)
 	{
 		shortfall += 0x4000000;
-		memory = VirtualAlloc(0, g_SeMemoryManager_CpuMemorySize - shortfall, MEM_COMMIT, PAGE_READWRITE);
+		memory = VirtualAlloc(0, g_SeMemorySetup.m_cpuMemorySize - shortfall, MEM_COMMIT, PAGE_READWRITE);
 	}
-	s_tCpuMemory.Bind(memory, g_SeMemoryManager_CpuMemorySize - shortfall, g_SeMemoryManager_SmallBlockSizes,
-		g_SeMemoryManager_SmallBlockSizeCount);
+	ls_tCpuMemory.Bind(memory, g_SeMemorySetup.m_cpuMemorySize - shortfall, g_SeMemorySetup.m_smallBlockSizes,
+		g_SeMemorySetup.m_smallBlockSizeCount);
 }
 
 void SeMemoryManager_Platform::CreateDebugMemory()

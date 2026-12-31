@@ -1,6 +1,6 @@
 #pragma once
 // The states the race state machine creates (StateBase::Create): the game flow states (GameState_*), the racers'
-// behaviours and the weapons' behaviours. Each enumerator is named after the state StateBase::GetStateName returns for
+// behaviours and the weapons' behaviours. Each enumerator is named after the state StateBase::GetName returns for
 // it ("GameState_" dropped); 0 is no state. Guessed: the enumerator spelling.
 enum StateID
 {

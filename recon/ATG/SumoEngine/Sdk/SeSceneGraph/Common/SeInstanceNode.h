@@ -63,10 +63,10 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EAD218
 	SeDefinitionNode* GetDefinitionPtr() const { return m_nodeBits.m_definitionUnresolved ? 0 : m_pDefinition.Get(); }
 	template <class T> T GetDefinitionPtr() const { return m_nodeBits.m_definitionUnresolved ? 0 : static_cast<T>(m_pDefinition.Get()); }
-	static SeWeakPtr<SeDefinitionNode> ms_pNullDefinition;  // 0x00BC42A8 (guessed name; zeroed data in the SeGraphNode TU, what a flag 0x2000000 instance reads: GetDefinition returns either reference)
+	static SeWeakPtr<SeDefinitionNode> ms_EmptyFilePtr;  // 0x00BC42A8 (what a flag 0x2000000 instance reads: GetDefinition returns either reference)
 	const SeWeakPtr<SeDefinitionNode>& GetDefinition() const
 	{
-		return m_nodeBits.m_definitionUnresolved ? ms_pNullDefinition : m_pDefinition;
+		return m_nodeBits.m_definitionUnresolved ? ms_EmptyFilePtr : m_pDefinition;
 	}
 
 	SeInstanceNode();  // 0x00568C60
@@ -81,4 +81,5 @@ public:
 	float m_time; // +0x74
 	unsigned int m_sgFlags; // +0x78
 	unsigned int m_graphFlags; // +0x7C
+	static const char* m_pTimeCatNames[6];  // 0x00B0AED0
 };

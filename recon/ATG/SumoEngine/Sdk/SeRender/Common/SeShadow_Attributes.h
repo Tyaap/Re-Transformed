@@ -21,6 +21,6 @@ public:
 	float m_fBiasScale; // +0x4C
 	SeWindowNode* m_pWindow; // +0x50
 	unsigned int m_unknown54; // +0x54
-	float m_fScale58; // +0x58
+	float m_fSoftness; // +0x58
 	SlSimdMath::SlMatrix4 m_fLightMatrix; // +0x60
 };

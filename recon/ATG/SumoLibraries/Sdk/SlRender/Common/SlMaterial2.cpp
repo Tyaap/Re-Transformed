@@ -74,7 +74,7 @@ void SlMaterial2::SetTexture(SlRenderContext& context, unsigned int slot, const 
 }
 
 // every sampler showing the texture lets it go
-void SlMaterial2::RemoveTexture(SlRenderContext& context, const SlResPtr<SlTexture>& texture)
+void SlMaterial2::ClearTexture(SlRenderContext& context, const SlResPtr<SlTexture>& texture)
 {
 	for (unsigned int i = 0; i < kNumSamplers; ++i)
 	{
@@ -227,7 +227,7 @@ SlResPtr<SlTexture> SlMaterial2::GetTexture(SlRenderContext&, unsigned int index
 
 // a material instance's record from the one it was made from: the description is shared, the
 // data is its own copy
-void SlConstantBuffer::CopyFrom(const SlResPtr<SlConstantBuffer>& source)
+void SlConstantBuffer::Instance(const SlResPtr<SlConstantBuffer>& source)
 {
 	m_nameHash = source->m_nameHash;
 	m_desc = source->m_desc;
@@ -300,7 +300,7 @@ SlMaterial2::~SlMaterial2()
 	}
 }
 
-void SlMaterial2_PlatformRegister(SlMaterial2* material, SlRenderContext* context)
+void SlMaterial2_Register(SlMaterial2* material, SlRenderContext* context)
 {
 	for (int i = 0; i < 8; ++i)
 	{
@@ -387,7 +387,7 @@ void SlMaterial2::Instance(SlRenderContext&, const SlResPtr<SlMaterial2>& source
 	{
 		SlConstantBuffer& buffer = m_pBuffers[i];
 		SlResPtr<SlConstantBuffer>::AddRef(&buffer);
-		buffer.CopyFrom(SlResPtr<SlConstantBuffer>(&source->m_pBuffers[i]));
+		buffer.Instance(SlResPtr<SlConstantBuffer>(&source->m_pBuffers[i]));
 		m_pConstantBuffers[buffer.m_slot] = &buffer;
 	}
 }

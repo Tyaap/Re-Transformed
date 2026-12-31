@@ -569,7 +569,7 @@ void BehaviourAICarTrack::UpdateSteeringTarget()
 		{
 			m_rollDelay = RandGame.genrand_f32(10.0f, 20.0f);
 			m_nextB = RandGame.genrand_f32(-3.0f, 3.0f);
-			if (RandGame.genrand_f32(0.0f, 1.0f) < 0.5f && m_pTracker->GetTrackDistToRouteMerge() > 100.0)
+			if (RandGame.genrand_f32(0.0f, 1.0f) < 0.5f && m_pTracker->GetTrackDistanceToNextJunction() > 100.0)
 			{
 				m_pTracker->PickRandomRacingLineFromCurrentWaypoint(0xFFFFFFFF, 0x280);
 			}

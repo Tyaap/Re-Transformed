@@ -16,9 +16,9 @@ public:
 	void SetTargets(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0063CFC0
 	void Init(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0063DC60
 	int Id() const;  // 0x0063D7B0
-	void ReleaseTargets();  // 0x0063CD50
+	void ReleaseRenderTargetsForResize();  // 0x0063CD50
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
-	void ClearTargets(SlRenderContext&, const float*, unsigned int);  // 0x0063CBD0
+	void ClearGBuffer(SlRenderContext&, const float*, unsigned int);  // 0x0063CBD0
 	void Process(SlRenderContext&, SlSceneManager*);  // 0x0063D2A0
 	void ThreadProcess(SlRenderContext&, SlSceneSortList*, unsigned int);  // 0x0063D440
 	SlSceneGBufferTask();  // 0x0063D6D0

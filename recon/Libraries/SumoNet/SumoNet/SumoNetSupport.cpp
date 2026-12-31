@@ -48,8 +48,8 @@ struct LobbyDataUpdate_t;
 struct LobbyMatchList_t;
 namespace SumoNet { class NetPlay; }
 
-NetBoardsRankingsData g_SumoNet_RankingsData;  // 0x00EC0778
-SumoPlatform* g_SumoPlatform_Instance;  // 0x00E9A968
+NetBoardsLocalStore s_BoardsLocalStore;  // 0x00EC0778
+SumoPlatform* SumoPlatform::ms_pSingletonObj;  // 0x00E9A968
 char g_SumoNet_Base64Alphabet[64] =
 {
 	65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80,
@@ -107,11 +107,11 @@ void SumoNetMatch_OnNetError(SumoNet::NetMatch* match, const char* message)
 // the rankings started for a ranked match in match mode 0
 namespace SumoNet
 {
-	void NetMatch::InitRankings()
+	void NetMatch::StartRankingsCheck()
 	{
 		if (m_optionsState.m_options.m_matchMode == 0 && m_optionsState.m_options.m_ranked != 0)
 		{
-			SumoNet::g_NetManager.m_pRankings->Init(this, &g_SumoNet_RankingsData);
+			SumoNet::g_NetManager.m_pRankings->Init(this, &s_BoardsLocalStore);
 		}
 	}
 
@@ -220,9 +220,9 @@ namespace SumoNet
 		g_uNetStartTime = GetNetUtcTime();
 	}
 
-	NetBoardsRankingsData* NetManager::GetRankingsData()
+	NetBoardsLocalStore* NetManager::GetBoardsLocalStore()
 	{
-		return &g_SumoNet_RankingsData;
+		return &s_BoardsLocalStore;
 	}
 }
 
@@ -312,13 +312,13 @@ bool SumoNet::NetInCoalescePacket::RemovePacket(int& type, SumoNet::NetInPacket&
 }
 
 // whether the platform reports the user online, the platform made on first use
-void SumoNet_UpdatePlatformOnline(SumoNet::NetManager* manager)
+void NetManager_PlatformInit(SumoNet::NetManager* manager)
 {
-	if (g_SumoPlatform_Instance == 0)
+	if (SumoPlatform::ms_pSingletonObj == 0)
 	{
-		g_SumoPlatform_Instance = new SumoPlatform();
+		SumoPlatform::ms_pSingletonObj = new SumoPlatform();
 	}
-	manager->m_platformOnline = g_SumoPlatform_Instance->m_pPlatform->m_online == 1;
+	manager->m_platformOnline = SumoPlatform::ms_pSingletonObj->m_pPlatform->m_online == 1;
 }
 
 // the data as base64 text, in memory from MemAlloc
@@ -453,14 +453,14 @@ namespace SumoNet
 	}
 }
 
-void SumoNetStats_RecordReceived(int type, SumoNet::NetInPacket& packet, void*, void*)
+void reliable_recv(int type, SumoNet::NetInPacket& packet, void*, void*)
 {
-	RecordStatistic(g_NetTestBed_Reliable[type], packet);
+	RecordStatistic(reliableChannels[type], packet);
 }
 
-void SumoNetStats_RecordSent(int type, SumoNet::NetInPacket& packet, void*, void*)
+void unreliable_recv(int type, SumoNet::NetInPacket& packet, void*, void*)
 {
-	RecordStatistic(g_NetTestBed_Unreliable[type - 1], packet);
+	RecordStatistic(unreliableChannels[type - 1], packet);
 }
 
 // the search stopped: the sockets closed, the lobby list freed and the matches found forgotten
@@ -557,7 +557,7 @@ namespace SumoNet
 	}
 
 	// searching: past the idle state and before the lobbies are read
-	bool NetMatchSearch::IsSearching() const
+	bool NetMatchSearch::IsBusy() const
 	{
 		return m_state > State_Idle && m_state < State_Reading;
 	}
@@ -861,7 +861,7 @@ namespace SumoNet
 }
 
 // the rankings' record written longest ago
-int NetBoardsRankings_FindOldestRecord(const NetBoardsRankingsData* rankings)
+int NetBoardsLocalStore_GetOldest(const NetBoardsLocalStore* rankings)
 {
 	if (rankings->m_count <= 1)
 	{
@@ -882,12 +882,12 @@ int NetBoardsRankings_FindOldestRecord(const NetBoardsRankingsData* rankings)
 }
 
 // the rankings' record for a board (table and column) and user, its index left in INDEX
-bool NetBoardsRankings_FindRecord(int* index, int table, int column, const NetBoardsUserId* user, const NetBoardsRankingsData* rankings)
+bool NetBoardsLocalStore_Find(int* index, int table, int column, const NetBoardsUserId* user, const NetBoardsLocalStore* rankings)
 {
 	const int count = rankings->m_count;
 	for (*index = 0; *index < count; ++*index)
 	{
-		const NetBoardsRankingsData::Entry& entry = rankings->m_entries[*index];
+		const NetBoardsLocalStore::Entry& entry = rankings->m_entries[*index];
 		if (entry.m_table == table && entry.m_column == column &&
 			user->m_steamIdLow == entry.m_record.m_user.m_steamIdLow && user->m_steamIdHigh == entry.m_record.m_user.m_steamIdHigh)
 		{
@@ -926,10 +926,10 @@ namespace SumoNet
 
 // A user's record for a board replaces the one the rankings hold; a new one is added, over the
 // oldest when they are full.
-void NetBoardsRankings_StoreRecord(NetBoardsRankingsData* rankings, int table, int column, const NetBoardsRecord* record)
+void NetBoardsLocalStore_SyncOut(NetBoardsLocalStore* rankings, int table, int column, const NetBoardRecord* record)
 {
 	int index;
-	if (NetBoardsRankings_FindRecord(&index, table, column, &record->m_user, rankings))
+	if (NetBoardsLocalStore_Find(&index, table, column, &record->m_user, rankings))
 	{
 		rankings->m_entries[index].m_record = *record;
 		return;
@@ -938,14 +938,14 @@ void NetBoardsRankings_StoreRecord(NetBoardsRankingsData* rankings, int table, i
 	int slot;
 	if (count == 32)
 	{
-		slot = NetBoardsRankings_FindOldestRecord(rankings);
+		slot = NetBoardsLocalStore_GetOldest(rankings);
 	}
 	else
 	{
 		slot = static_cast<int>(count);
 		rankings->m_count = static_cast<unsigned char>(count + 1);
 	}
-	NetBoardsRankingsData::Entry& entry = rankings->m_entries[slot];
+	NetBoardsLocalStore::Entry& entry = rankings->m_entries[slot];
 	entry.m_record = *record;
 	entry.m_table = table;
 	entry.m_column = column;
@@ -953,7 +953,7 @@ void NetBoardsRankings_StoreRecord(NetBoardsRankingsData* rankings, int table, i
 
 namespace SumoNet
 {
-	void NetVoicePeer::WriteParts(SumoNet::NetOutPacket& packet)
+	void NetVoicePeer::WriteVoice(SumoNet::NetOutPacket& packet)
 	{
 		struct PartHeader
 		{
@@ -1027,7 +1027,7 @@ namespace SumoNet
 		m_numUsers = static_cast<unsigned char>(count);
 	}
 
-	void NetVoicePeer::SendFlags()
+	void NetVoicePeer::UpdateLocalVoiceFlagsPacket()
 	{
 		SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
 		if (match != 0 && match->IsInitialised() && m_flagsChanged != 0)

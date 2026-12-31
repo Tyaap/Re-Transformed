@@ -82,7 +82,7 @@ void SumoUser::SetAllowedCommunication(int allowed)
 	m_pImpl->m_isAllowedCommunication = allowed;
 }
 
-void SumoUser::ClearAchievements()
+void SumoUser::CleanUpAchievementData()
 {
 	if (m_ppAchievements != 0)
 	{
@@ -112,7 +112,7 @@ int SumoUser::Init(int index)
 	m_pImpl = new SumoUser_Platform(index);
 	if (SumoPlatform::GetInstance()->m_initData.m_friendsEnabled != 0)
 	{
-		SumoFriendRecord_AllocateArray(&m_friendList.m_pRecords);
+		SumoFriend_AllocateArray(&m_friendList.m_pRecords);
 		m_friendList.m_friends.reserve(100);
 	}
 	return 0;

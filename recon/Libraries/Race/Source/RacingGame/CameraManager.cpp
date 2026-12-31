@@ -85,10 +85,9 @@ SeWindowRect g_CameraManager_viewportRects[4][4] = {
 	 { g_CameraManager_splitRight, g_CameraManager_splitLower, g_CameraManager_splitWidth, g_CameraManager_splitHeight } }
 };  // 0x00B68D70 [views - 1][view]
 
-// Whether the camera manager runs is the post process viewports word.
 int CameraManager::IsRunning()
 {
-	return static_cast<int>(m_postProcessViewports);
+	return static_cast<int>(m_running);
 }
 
 void CameraManager::InternalUpdate(float dt)
@@ -203,7 +202,7 @@ Racer* CameraManager::GetRacerForViewport(const SeWindowNode* window)
 	return 0;
 }
 
-void CameraManager::ShowViewportCamera(unsigned int view)
+void CameraManager::EnableViewport(unsigned int view)
 {
 	if (view >= kNumViews)
 	{
@@ -258,7 +257,7 @@ int CameraManager::IsAttachedToViewport(const SeInstanceCameraNode* camera)
 void CameraManager::OnPostIntegrate(float dt)
 {
 	InternalUpdate(dt);
-	if (!(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
+	if (!(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 	{
 		UpdatePostProcessNodes();
 	}
@@ -288,7 +287,7 @@ CameraManager::CameraManager()
 	}
 	m_renderScene = static_cast<SeInstanceSceneNode*>(0);
 	m_savedWindowFlags = 0;
-	m_postProcessViewports = 0;
+	m_running = 0;
 	m_isFullScreen = 1;
 }
 
@@ -306,7 +305,7 @@ SePtr<SeWindowNode> CameraManager::GetViewportForRacer(const Racer* racer)
 }
 
 // Whether the window renders the scene.
-bool CameraManager::WindowHasScene(SePtr<SeWindowNode> window, SePtr<SeInstanceSceneNode> scene)
+bool CameraManager::IsSceneMemberOfWindow(SePtr<SeWindowNode> window, SePtr<SeInstanceSceneNode> scene)
 {
 	bool found = false;
 	for (SeSceneGraphCache_v25::SceneList::const_iterator it =
@@ -467,15 +466,15 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 {
 	static const char* const szCameraNames[4] = { "viewport0", "viewport1", "viewport2", "viewport3" };  // 0x00A030C0
 	m_numViewsInUse = numViews;
-	const unsigned int mirrored = g_GameConfig.m_mirrored != 0;
+	const unsigned int mirrored = GameManager::m_GameConfig.m_mirrored != 0;
 	m_pDefaultCamera = SeWindowManager::GetDefaultWindow().Get()->m_pCamera.Get();
 	m_viewportWindows[kFullScreenView] = SeWindowManager::GetDefaultWindow();
-	int clearAll = (g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer);
+	int clearAll = (GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer);
 	if (numViews == 1 && secondScreen == 0)
 	{
 		m_viewportWindows[0] = SeWindowManager::GetDefaultWindow();
 		m_viewportWindows[0]->m_bFlip3DWindingEnabled = mirrored;
-		m_viewportWindows[0]->m_bClearColourRGBA = g_GameConfig.m_pEvent != 0 ? g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer : false;
+		m_viewportWindows[0]->m_bClearColourRGBA = GameManager::m_GameConfig.m_pEvent != 0 ? GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer : false;
 	}
 	else
 	{
@@ -496,7 +495,7 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 			params.m_hasShadowQuality = 1;
 			params.m_shadowQuality = numViews <= 2;
 			params.m_shadowSize = numViews <= 2 ? 1024 : 512;
-			params.m_unknown5C = 1;
+			params.m_renderSumoTool = 1;
 			params.m_clearDepth = 1;
 			params.m_clearStencil = 1;
 			params.m_notWidescreen = g_SlDisplay_isWidescreen != 1;
@@ -548,7 +547,7 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 		params.m_pName = "Private Viewport";
 		params.m_clearDepth = 1;
 		params.m_clearStencil = 1;
-		params.m_unknown5C = 1;
+		params.m_renderSumoTool = 1;
 		params.m_platform0C = 1;
 		params.m_hasShadowQuality = 1;
 		m_viewportWindows[m_numViewsInUse] = SeWindowNode::Create(params);
@@ -562,7 +561,7 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 	CreatePostProcessNodes(m_numViewsInUse);
 }
 
-void CameraManager::SetPostProcessFullScreen()
+void CameraManager::RestoreDefaultWindow()
 {
 	if (m_renderScene.Get() == 0)
 	{
@@ -572,8 +571,8 @@ void CameraManager::SetPostProcessFullScreen()
 	const SePtr<SeNodeBase> rootNode(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
 	SeWindowNode* const window = mainNode.Get();
 	SeInstanceSceneNode* const root = static_cast<SeInstanceSceneNode*>(rootNode.Get());
-	const bool hasRenderScene = WindowHasScene(SePtr<SeWindowNode>(window), m_renderScene);
-	const bool hasRoot = WindowHasScene(SePtr<SeWindowNode>(window), SePtr<SeInstanceSceneNode>(root));
+	const bool hasRenderScene = IsSceneMemberOfWindow(SePtr<SeWindowNode>(window), m_renderScene);
+	const bool hasRoot = IsSceneMemberOfWindow(SePtr<SeWindowNode>(window), SePtr<SeInstanceSceneNode>(root));
 	if (hasRenderScene)
 	{
 		window->m_scenes.remove(SePtr<SeInstanceSceneNode>(m_renderScene.Get()));
@@ -585,18 +584,18 @@ void CameraManager::SetPostProcessFullScreen()
 	window->m_flags |= kFullScreenFlagsSet;
 	window->m_flags &= ~kFullScreenFlagsClear;
 	SlRenderer::AddRenderTask(window, &SeWindowNode::SetUseSceneManagerTasks, reinterpret_cast<const void*>(1), 0);
-	m_postProcessViewports = 0;
+	m_running = 0;
 }
 
-void CameraManager::SetPostProcessViewports()
+void CameraManager::SetupDefaultWindowAsOverlayScreen()
 {
-	m_postProcessViewports = 1;
+	m_running = 1;
 	const SePtr<SeWindowNode> mainNode(SeWindowManager::GetDefaultWindow().Get());
 	const SePtr<SeNodeBase> rootNode(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
 	SeWindowNode* const window = mainNode.Get();
 	SeInstanceSceneNode* const root = static_cast<SeInstanceSceneNode*>(rootNode.Get());
-	const bool hasRenderScene = WindowHasScene(SePtr<SeWindowNode>(window), m_renderScene);
-	const bool hasRoot = WindowHasScene(SePtr<SeWindowNode>(window), SePtr<SeInstanceSceneNode>(root));
+	const bool hasRenderScene = IsSceneMemberOfWindow(SePtr<SeWindowNode>(window), m_renderScene);
+	const bool hasRoot = IsSceneMemberOfWindow(SePtr<SeWindowNode>(window), SePtr<SeInstanceSceneNode>(root));
 	if (hasRoot)
 	{
 		window->m_scenes.remove(SePtr<SeInstanceSceneNode>(root));
@@ -615,7 +614,7 @@ void CameraManager::SetFullScreen()
 {
 	if (m_numViewsInUse != 1 && m_isFullScreen == 0)
 	{
-		SetPostProcessFullScreen();
+		RestoreDefaultWindow();
 	}
 	m_isFullScreen = 1;
 	for (int view = 0; view < kNumViews; ++view)
@@ -633,18 +632,18 @@ void CameraManager::SetGameViewports()
 	}
 	else
 	{
-		SetPostProcessViewports();
+		SetupDefaultWindowAsOverlayScreen();
 		m_isFullScreen = 0;
 	}
 	for (int view = 0; view < kNumViews; ++view)
 	{
 		if (m_viewportWindows[view].Get() != 0)
 		{
-			ShowViewportCamera(static_cast<unsigned int>(view));
+			EnableViewport(static_cast<unsigned int>(view));
 			ResetViewportToDefaultCamera(view);
 		}
 	}
-	PopUpManager::ms_pSE_RTTI_SINGLETON->UpdateRenderLists();
+	PopUpManager::ms_pSE_RTTI_SINGLETON->SwitchedToViewports();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->CreateVoiceScene();
 }
 
@@ -664,7 +663,7 @@ CameraManager::~CameraManager()
 				const SePtr<SeAudio_Wwise_Listener_InstanceNode> listener(static_cast<SeAudio_Wwise_Listener_InstanceNode*>(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(view).Get()));
 				if (listener.Get() != 0)
 				{
-					listener->SetAttachedNode(0);
+					listener->SetWindow(0);
 				}
 			}
 			WaterSceneTask::RemoveWindow(m_viewportWindows[view]);
@@ -682,7 +681,7 @@ CameraManager::~CameraManager()
 	if (listener.Get() != 0)
 	{
 		const SePtr<SeWindowNode> main(SeWindowManager::GetDefaultWindow().Get());
-		listener->SetAttachedNode(main.Get());
+		listener->SetWindow(main.Get());
 	}
 	if (m_renderScene.Get() != 0)
 	{

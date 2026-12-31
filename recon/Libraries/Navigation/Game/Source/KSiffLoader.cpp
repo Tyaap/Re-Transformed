@@ -40,7 +40,7 @@ namespace
 std::map<unsigned int, KSiffChunkHandler*> g_KSiffLoader_ChunkHandlers;  // 0x00EEC450
 
 // Each chunk with a handler is relocated and linked.
-void __stdcall KSiffLoader_LinkFile(NavFileHandle file)
+void __stdcall KSiffLoader_LinkFile(KSiffFileHandle file)
 {
 	KSiffChunk* chunk = static_cast<KSiffChunk*>(file.m_data);
 	KSiffChunk* relocations = chunk->Next();
@@ -58,7 +58,7 @@ void __stdcall KSiffLoader_LinkFile(NavFileHandle file)
 }
 
 // Each chunk with a handler is unlinked; every chunk is walked, relocation chunks included.
-void __stdcall KSiffLoader_UnlinkFile(NavFileHandle file)
+void __stdcall KSiffLoader_UnlinkFile(KSiffFileHandle file)
 {
 	for (KSiffChunk* chunk = static_cast<KSiffChunk*>(file.m_data); chunk != reinterpret_cast<KSiffChunk*>(static_cast<char*>(file.m_data) + file.m_size); chunk = chunk->Next())
 	{

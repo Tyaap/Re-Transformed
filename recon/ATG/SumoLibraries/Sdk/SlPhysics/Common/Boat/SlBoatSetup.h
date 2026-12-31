@@ -59,11 +59,11 @@ public:
 	float m_extraRollMaxSpeedMph; // +0x6C
 	float m_mFRestitution; // +0x70
 	float m_mFFriction; // +0x74
-	unsigned int m_rayCollisionFlags; // +0x78
-	int m_shapeCollisionFlags; // +0x7C
+	unsigned int m_collisionType; // +0x78
+	int m_collisionFlags; // +0x7C
 	unsigned int m_keepFlowFlags; // +0x80
-	unsigned int m_collisionFlags; // +0x84
-	int m_bulletCollisionFilter; // +0x88
+	unsigned int m_wallMaterial; // +0x84 never read  Guessed: the name.
+	int m_bulletCollisionMask; // +0x88
 };
 
 class BoatControlsSetup;

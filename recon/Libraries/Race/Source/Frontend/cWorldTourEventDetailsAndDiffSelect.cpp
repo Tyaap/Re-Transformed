@@ -58,14 +58,14 @@ namespace
 	};
 }
 
-unsigned int g_WTDiffSelect_HelpTexts[4] =
+unsigned int WTDiffMenuHelpHashes[4] =
 {
 	Hash("HIGHLIGHT_GP_CCLASS"),
 	Hash("HIGHLIGHT_GP_BCLASS"),
 	Hash("HIGHLIGHT_GP_ACLASS"),
 	Hash("HIGHLIGHT_GP_ASCLASS")
 };  // 0x00C5620C
-unsigned int g_WTDiffSelect_HelpTextsNoAI[4] = {
+unsigned int WTDiffMenuNoAIHelpHashes[4] = {
 	Hash("HIGHLIGHT_WT_CCLASS_NO_AI"),
 	Hash("HIGHLIGHT_WT_BCLASS_NO_AI"),
 	Hash("HIGHLIGHT_WT_ACLASS_NO_AI"),
@@ -355,11 +355,11 @@ void cWorldTourEventDetailsAndDiffSelect::PreUpdate()
 			event->m_nameHash == Hash("RingRace") || event->m_nameHash == Hash("Pursuit"))
 		{
 			m_noAI = 1;
-			help = g_WTDiffSelect_HelpTextsNoAI[m_selected];
+			help = WTDiffMenuNoAIHelpHashes[m_selected];
 		}
 		else
 		{
-			help = g_WTDiffSelect_HelpTexts[m_selected];
+			help = WTDiffMenuHelpHashes[m_selected];
 		}
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), help, true, 3, false, "{A}", Hash("SELECT"),
 			"{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), 0);
@@ -455,8 +455,8 @@ void cWorldTourEventDetailsAndDiffSelect::Update()
 		}
 		return;
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(m_noAI == 0 ? g_WTDiffSelect_HelpTexts[m_selected]
-		: g_WTDiffSelect_HelpTextsNoAI[m_selected], Hash("MENUSCENE"));
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(m_noAI == 0 ? WTDiffMenuHelpHashes[m_selected]
+		: WTDiffMenuNoAIHelpHashes[m_selected], Hash("MENUSCENE"));
 	SetDifficulty(move, false);
 	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 }
@@ -476,7 +476,7 @@ void cWorldTourEventDetailsAndDiffSelect::TouchMenu_AreaPressed(unsigned int are
 		return;
 	}
 	m_selected = area;
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_WTDiffSelect_HelpTexts[m_selected], Hash("MENUSCENE"));
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(WTDiffMenuHelpHashes[m_selected], Hash("MENUSCENE"));
 	SetDifficulty(old < area ? cFrontEndManager::Button_Right : cFrontEndManager::Button_Left, false);
 	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 }

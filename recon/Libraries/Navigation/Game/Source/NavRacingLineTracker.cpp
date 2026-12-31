@@ -701,7 +701,7 @@ void NavRacingLineTracker::UpdateSpatialGroupAssociation()
 	m_pSpatialGroup = group;
 }
 
-float NavRacingLineTracker::GetTrackDistToRouteMerge() const
+float NavRacingLineTracker::GetTrackDistanceToNextJunction() const
 {
 	float distance = 0.0f;
 	if (m_location.m_pLine != 0 && m_location.m_pLink != 0)

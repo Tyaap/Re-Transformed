@@ -26,8 +26,8 @@ namespace
 }
 
 ScoreBoards* ScoreBoards::s_pInstance;  // 0x00C4EE18
-ScoreBoards* g_ScoreBoards_Owned;  // 0x00BD0F48  the instance Leaderboards_Init created
-unsigned int g_LeaderboardDifficultyFlags[4] = { 0x30000000u, 0x20000000u, 0x10000000u, 0u };  // 0x00B72C08
+ScoreBoards* s_pBoards;  // 0x00BD0F48  the instance Leaderboards_Init created
+unsigned int DifficultyMultiplier[4] = { 0x30000000u, 0x20000000u, 0x10000000u, 0u };  // 0x00B72C08
 
 extern const unsigned int* const g_ScoreBoards_BoardsByKind[3] = {
 	kBoards_Kind0, kBoards_Kind1, kBoards_Kind2
@@ -41,7 +41,7 @@ ScoreBoards::~ScoreBoards()
 // creates the score boards singleton and initialises it
 void Leaderboards_Init()
 {
-	g_ScoreBoards_Owned = new ScoreBoards();
+	s_pBoards = new ScoreBoards();
 	ScoreBoards::s_pInstance->Init();
 }
 
@@ -51,11 +51,11 @@ void Leaderboards_Release()
 	{
 		ScoreBoards::s_pInstance->Release();
 	}
-	if (g_ScoreBoards_Owned != 0)
+	if (s_pBoards != 0)
 	{
-		delete g_ScoreBoards_Owned;
+		delete s_pBoards;
 	}
-	g_ScoreBoards_Owned = 0;
+	s_pBoards = 0;
 }
 
 int Leaderboards_StartRead(int mode, int board, int filter)
@@ -113,7 +113,7 @@ int Leaderboards_StartWrite(int board, int track, unsigned int score, SumoNet::N
 		{
 			difficulty = 3;
 		}
-		score |= g_LeaderboardDifficultyFlags[difficulty];
+		score |= DifficultyMultiplier[difficulty];
 	}
 	return ScoreBoards::s_pInstance->UploadScore(board, track, score, data, 0.0);
 }

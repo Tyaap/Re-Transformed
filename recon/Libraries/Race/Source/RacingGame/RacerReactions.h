@@ -1,5 +1,5 @@
 #pragma once
-#include "RacerPendingReaction.h"
+#include "ReactionAnim.h"
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/ServiceBase.h"
@@ -38,7 +38,7 @@ public:
 	unsigned int m_flags; // +0x18
 	int m_unknown1C; // +0x1C
 	float m_randomTime; // +0x20
-	RacerPendingReaction m_stack[8]; // +0x24
+	ReactionAnim m_stack[8]; // +0x24
 	Racer* m_pRacer; // +0xA4
 	int m_nextParam; // +0xA8
 	unsigned int m_nextState; // +0xAC
@@ -57,4 +57,5 @@ public:
 	float m_headTrackTimer; // +0xDC
 	SePtr<SeInstanceTransformNode> m_headTarget; // +0xE0
 	SePtr<SeInstanceTransformNode> m_lastHeadTarget; // +0xE8
+	static ReactionDefinition s_aReactionDictionary[30];  // ?
 };

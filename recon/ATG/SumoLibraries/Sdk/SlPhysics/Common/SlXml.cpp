@@ -441,7 +441,7 @@ SlXMLAttribute* SlXMLAttribute::FindChildRecurse(const SlStringT<char>& name)
 
 // Walks the children: those with children of their own are walked in turn, a leaf of an unknown
 // type is reported.
-void SlXMLAttribute::ExposeChildren(SlRcListener* listener, void*, void (*callback)(void*), void* context)
+void SlXMLAttribute::RecurseExposeVariabes(SlRcListener* listener, void*, void (*callback)(void*), void* context)
 {
 	for (int i = 0; i < static_cast<int>(m_children.m_count); ++i)
 	{
@@ -465,7 +465,7 @@ void SlXMLAttribute::ExposeChildren(SlRcListener* listener, void*, void (*callba
 		}
 		else
 		{
-			child->ExposeChildren(listener, 0, callback, context);
+			child->RecurseExposeVariabes(listener, 0, callback, context);
 		}
 	}
 }
@@ -474,7 +474,7 @@ int SlXMLAttribute::ExposeVariabes(SlRcListener* listener, void*, void (*callbac
 {
 	if (listener != 0)
 	{
-		ExposeChildren(listener, 0, callback, context);
+		RecurseExposeVariabes(listener, 0, callback, context);
 	}
 	return 0;
 }
@@ -595,7 +595,7 @@ bool SlXMLFileLoader::ReadAttributeName()
 }
 
 // the text before the next tag (leading blanks skipped); the position stays on the '<'
-bool SlXMLFileLoader::ReadValue()
+bool SlXMLFileLoader::ReadAttribute()
 {
 	bool found;
 	for (;;)
@@ -645,7 +645,7 @@ bool SlXMLFileLoader::ReadValue()
 bool SlXMLFileLoader::Parse(SlXMLAttribute* attribute, unsigned int depth)
 {
 	attribute->m_name = m_tag;
-	if (ReadValue())
+	if (ReadAttribute())
 	{
 		attribute->m_value = m_value;
 		ReadAttributeName();

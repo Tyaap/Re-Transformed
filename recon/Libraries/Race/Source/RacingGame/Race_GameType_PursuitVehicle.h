@@ -120,7 +120,7 @@ public:
 	void Init(Race_GameTypePursuit*);  // 0x00891C80
 	void Reset();  // 0x00891CD0
 	void UpdateBadNik(float);  // 0x00891ED0
-	bool CreatePhysicsBody();  // 0x00892140
+	bool SetupPhysics();  // 0x00892140
 	void SetPhysicsVel(SlSimdMath::SlVector4&);  // 0x008923D0
 	PursuitVehicle();  // 0x00892960
 	~PursuitVehicle();  // 0x00892AA0

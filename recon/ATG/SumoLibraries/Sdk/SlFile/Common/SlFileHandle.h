@@ -64,8 +64,8 @@ public:
 	void CancelJobs(bool);  // 0x00609480
 	unsigned int GetPositionInFile();  // 0x006094A0
 	void SetPositionInFile(unsigned int);  // 0x006094B0
-	SlFileEventHandler* GetEventHandler();  // 0x006094D0
-	unsigned int GetNumJobs();  // 0x006094E0
+	SlFileEventHandler* GetEventHandlerPtr();  // 0x006094D0
+	unsigned int GetJobCount();  // 0x006094E0
 	SlFileHandle();  // 0x00609540
 	void WaitForJobs();  // 0x00609660
 	void RetireJob(SlAsyncFileJob*);  // 0x006098F0

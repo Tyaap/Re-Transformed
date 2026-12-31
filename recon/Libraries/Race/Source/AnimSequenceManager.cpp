@@ -61,13 +61,13 @@ namespace
 	const char* kPodiumLocators[5] = { "Land_First", "Land_Second", "Land_Third", 0, 0 };
 	const char* kPodiumLocatorsWorldTour[5] = { "Land_FirstWT", "Land_SecondWT", "Land_ThirdWT", "Land_FourthWT", "Land_FifthWT" };
 
-	const char* kCarCameraAssets[3] =  // 0x00B791AC
+	const char* szCameraStringsCar[3] =  // 0x00B791AC
 	{
 		"assets/default/characters/%s/scenes/%s.mb:se_entity_%s_camera.model",
 		"assets/default/characters/%s/scenes/%s_car_anims.mb:%s_car_anims|se_anim_stream_%s_camera|raceendanim.anim",
 		"assets/default/characters/%s/scenes/%s_car_anims.mb:%s_car_anims|se_anim_stream_%s_camera|raceendidle.anim"
 	};
-	const char* kRealCameraAssets[3] =  // 0x00B79274
+	const char* szCameraStringsNightsReala[3] =  // 0x00B79274
 	{
 		"assets/default/characters/%s/scenes/real%s.mb:se_entity_real%s_camera.model",
 		"assets/default/characters/%s/scenes/real%s_anims.mb:real%s_anims|se_anim_stream_real%s_camera|raceendanim.anim",
@@ -82,14 +82,14 @@ char g_WinnerCameraModel[256];  // 0x00BDEBF0
 char g_WinnerCameraEndAnim[256];  // 0x00BDECF0
 char g_WinnerCameraIdleAnim[256];  // 0x00BDEDF0
 
-float g_AnimSequence_StartDelay = 15.0f;  // 0x00B79310
+float Wait_TotalTime = 15.0f;  // 0x00B79310
 
 // the one sequence manager the race-end game states drive
 AnimSequenceManager g_AnimSequence;  // 0x00B79340
 
 // the losers' animations play (the condition SetupWinnerAnimations tests): in the world tour with no
 // winner from the game type's slot 63, or the ApprovalsViewer event (0x1D31179F).
-bool AnimSequenceManager::NoWinnerToShow()
+bool AnimSequenceManager::IsWorldTourLoss()
 {
 	if (GetGameMode() == eGameMode_WorldTour && RaceHandler::m_pGameType->Succeeded(-1) == 0)
 	{
@@ -100,7 +100,7 @@ bool AnimSequenceManager::NoWinnerToShow()
 
 // The racers the sequence shows. Outside the world tour, the first three finishers; in the world tour
 // up to five racers people drive, the one who finished highest first.
-void AnimSequenceManager::ChooseShownRacers()
+void AnimSequenceManager::SetupWinners()
 {
 	const int kMaxRacers = 5;
 	const int kShownFinishers = 3;
@@ -172,7 +172,7 @@ void AnimSequenceManager::SetupWinnerVehicles()
 		{
 			if (racer->GetRacerTransformService() != 0)
 			{
-				racer->GetRacerTransformService()->ClearQueuedTransforms();
+				racer->GetRacerTransformService()->FlushCommandQueue();
 			}
 			racer->ForceVehicleTransform(static_cast<eDriveMode>(mode), 0);
 			racer->SetIsAlternateVersion(1, 0);
@@ -235,7 +235,7 @@ void AnimSequenceManager::SetupWinnerCameraAnims()
 	const Racer* const racer = RaceHandler::GetCar(m_racers[0]);
 	const bool hasRealAnims = strcmp(racer->m_pRacerInfo->m_pRealAnimationFilePrefix, "(none)") != 0;
 	const char* const name = racer->m_characterName.AsChar();
-	const char* const* const assets = hasRealAnims ? kRealCameraAssets : kCarCameraAssets;
+	const char* const* const assets = hasRealAnims ? szCameraStringsNightsReala : szCameraStringsCar;
 	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\AnimSequenceManager.cpp", 76);
 	SlDebugPrintf(SlDebugLevel_Info, "AnimSequenceManager::SetupWinnerCameraAnims - %s", name);
 	const char* last;
@@ -255,7 +255,7 @@ void AnimSequenceManager::SetupWinnerCameraAnims()
 }
 
 // one of the sequence's streams stops, resets and loses its weight.
-void AnimSequenceManager::ResetSequenceNode(int index)
+void AnimSequenceManager::StopCameraAnim(int index)
 {
 	if (m_streams[index] != 0)
 	{
@@ -266,7 +266,7 @@ void AnimSequenceManager::ResetSequenceNode(int index)
 }
 
 // The given stream takes over from the current one, at full weight.
-void AnimSequenceManager::SwitchToStream(int index)
+void AnimSequenceManager::PlayCameraAnim(int index)
 {
 	if (m_streams[index] != 0)
 	{
@@ -331,7 +331,7 @@ void AnimSequenceManager::SetupLoserAnimations()
 void AnimSequenceManager::SetupWinnerAnimations()
 {
 	if ((GetGameMode() == eGameMode_WorldTour && RaceHandler::m_pGameType->Succeeded(-1) == 0) ||
-		(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
+		(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 	{
 		SetupLoserAnimations();
 		return;
@@ -467,7 +467,7 @@ void AnimSequenceManager::Reset()
 	m_needsUpdate = 1;
 }
 
-bool AnimSequenceManager::SetPodiumTransforms()
+bool AnimSequenceManager::SetupPositionLocators()
 {
 	const char* const* const names = GetGameMode() != eGameMode_WorldTour ? kPodiumLocators : kPodiumLocatorsWorldTour;
 	SeManagerBase* const manager = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
@@ -505,7 +505,7 @@ AnimSequenceManager::AnimSequenceManager()
 
 void AnimSequenceManager::OnEnter()
 {
-	m_timer = g_AnimSequence_StartDelay;
+	m_timer = Wait_TotalTime;
 	Reset();
 	m_state = StateType_Start;
 	m_entered = 1;
@@ -573,7 +573,7 @@ int AnimSequenceManager::CreateCameraAnim(unsigned int)
 	Se_TPointerArray<SeGraphNode> cameras;
 	SeGraphNodeFindVisitor visitor = { &cameras };
 	camera->VisitDecendantsThatDeriveFrom(SeInstanceCameraNode::m_SE_RTTI, visitor, 0);
-	const SePtr<SeInstanceAnimatorNode> animator(camera->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
+	const SePtr<SeInstanceAnimatorNode> animator(camera->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 	if (animator.Get() == 0)
 	{
 		return 0;
@@ -620,13 +620,13 @@ int AnimSequenceManager::StartCameraAnim(unsigned int, unsigned int viewport)
 		SeInstanceCameraNode* const camera = static_cast<SeInstanceCameraNode*>(cameras[0]);
 		if (camera != 0)
 		{
-			ResetSequenceNode(0);
-			ResetSequenceNode(1);
-			m_streamIndex = NoWinnerToShow();
+			StopCameraAnim(0);
+			StopCameraAnim(1);
+			m_streamIndex = IsWorldTourLoss();
 			SeNodeBase* const model = m_camera.Get();
 			model->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableUpdate, 0);
 			camera->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableUpdate, 0);
-			SwitchToStream(m_streamIndex);
+			PlayCameraAnim(m_streamIndex);
 			RaceHandler::m_pWorld->m_pCameraManager->SetMayaCameraForViewport(viewport, camera, -1.0f, 0, 0);
 		}
 	}
@@ -676,9 +676,9 @@ void AnimSequenceManager::UpdateStart()
 			}
 		}
 	}
-	ChooseShownRacers();
+	SetupWinners();
 	m_mode = 0;
-	if (!SetPodiumTransforms())
+	if (!SetupPositionLocators())
 	{
 		m_state = StateType_Exit;
 		return;
@@ -702,7 +702,7 @@ void AnimSequenceManager::OnUpdate()
 {
 	if (GetGameMode() != eGameMode_WorldTour && GetGameMode() != eGameMode_TimeAttack)
 	{
-		const bool viewer = g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer;
+		const bool viewer = GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer;
 		if (viewer != true)
 		{
 			return;
@@ -717,7 +717,7 @@ void AnimSequenceManager::OnUpdate()
 		UpdateRacerAnimations();
 		if (m_pCurrentStream != 0 && m_pCurrentStream->m_playing == 0 && m_streamIndex == 0)
 		{
-			SwitchToStream(1);
+			PlayCameraAnim(1);
 			m_streamIndex = 1;
 		}
 		break;

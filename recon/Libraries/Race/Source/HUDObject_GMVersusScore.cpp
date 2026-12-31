@@ -39,8 +39,8 @@ namespace
 	const unsigned int kKeyframe_Shown = HUDHash_ON;
 }
 
-int g_HUDVersusBarFaces[5] = { 405, 410, 411, 412, 413 };  // 0x00B75EBC
-int g_HUDVersusBarMarkers[5] = { 404, 406, 407, 408, 409 };  // 0x00B75F8C
+int Bar_faceHashes[5] = { 405, 410, 411, 412, 413 };  // 0x00B75EBC
+int Bar_groupHashes[5] = { 404, 406, 407, 408, 409 };  // 0x00B75F8C
 
 // a racer's big icon, or 0 when there is no such racer
 unsigned int VersusGetFaceHash(unsigned int racer)
@@ -264,7 +264,7 @@ namespace HUD
 		{
 			if (m_active[i] == 0)
 			{
-				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[g_HUDVersusBarMarkers[i]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[Bar_groupHashes[i]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
 			}
 		}
 		Racer* const racer = RaceHandler::GetCarForViewport(m_viewColumn);
@@ -273,7 +273,7 @@ namespace HUD
 		{
 			if (m_baseX != 0.0f || m_baseY != 0.0f)
 			{
-				SetObjectOverride2(m_eObjectID, m_baseX, m_baseY);
+				SetPosition(m_eObjectID, m_baseX, m_baseY);
 			}
 			return;
 		}
@@ -307,7 +307,7 @@ namespace HUD
 			GameDatabase::m_HUDSetup->m_tablet.GetVersusOffset(&x, &y);
 			const float offsetY = m_baseY + y;
 			const float offsetX = m_baseX + x;
-			SetObjectOverride2(m_eObjectID, offsetX, offsetY);
+			SetPosition(m_eObjectID, offsetX, offsetY);
 		}
 	}
 
@@ -325,7 +325,7 @@ namespace HUD
 			const int face = car->GetBigIconHash();
 			if (face != 0)
 			{
-				const unsigned int hash = g_HUDObjectNames[g_HUDVersusBarFaces[slot]].m_hashes[m_viewColumn];
+				const unsigned int hash = g_HUDObjectNames[Bar_faceHashes[slot]].m_hashes[m_viewColumn];
 				ToolSceneManager()->SetNewTexture(hash, static_cast<unsigned int>(face));
 			}
 		}
@@ -335,7 +335,7 @@ namespace HUD
 			const float distance = fabsf(value);
 			if (100.0 <= distance)
 			{
-				const unsigned int marker = g_HUDObjectNames[g_HUDVersusBarMarkers[slot]].m_hashes[m_viewColumn];
+				const unsigned int marker = g_HUDObjectNames[Bar_groupHashes[slot]].m_hashes[m_viewColumn];
 				ToolSceneManager()->HideObject(marker, true);
 			}
 			if (distance >= 1.0f)
@@ -353,12 +353,12 @@ namespace HUD
 			{
 				value = -1.0f;
 			}
-			const unsigned int marker = g_HUDObjectNames[g_HUDVersusBarMarkers[slot]].m_hashes[m_viewColumn];
+			const unsigned int marker = g_HUDObjectNames[Bar_groupHashes[slot]].m_hashes[m_viewColumn];
 			ToolSceneManager()->SetObjectKeyframeByHash(marker, HUDHash_KEYFRAME_1, DESC_KEYFRAME_RATIO_END,
 				((value + 1.0f) * 0.5f), true);
 			if (m_blink[slot] != 0 && static_cast<float>(fmod(static_cast<double>(m_timer), 0.25)) > 0.125f)
 			{
-				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[g_HUDVersusBarMarkers[slot]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[Bar_groupHashes[slot]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
 			}
 		}
 		m_active[slot] = 1;

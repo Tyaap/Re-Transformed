@@ -76,12 +76,12 @@ public:
 	static void PopViewport(SlRenderContext&);  // 0x004424A0
 	static void SetViewport(SlRenderContext&, const SlViewport&);  // 0x004424D0
 	static SlViewport* GetCurrentViewport(SlRenderContext&);  // 0x00442520
+	static int ms_bInternal_Initialised;  // 0x00E9A8C8
+	static int ms_bExternal_Running;  // 0x00E9A8CC
+	static int ms_bShuttingDown;  // 0x00E9A8D0
 };
 
 void RenderCommand_Submit(void*);  // 0x00440D50
 void __stdcall SlRenderTarget_Assign(SlRenderTarget& destination, const SlRenderTarget& source);  // 0x00442290
-void SlRenderer_SetSamplerTexture(SlRenderContext& context, int stage, const SlSamplerState* state, const SlResPtr<SlTexture>* texture);  // 0x00442820
+void SlRenderer_SetSampler(SlRenderContext& context, int stage, const SlSamplerState* state, const SlResPtr<SlTexture>* texture);  // 0x00442820
 int SlRenderer_IsDeferredShading();  // 0x004428C0
-
-extern unsigned int g_AppliedState[4];  // 0x00E990E8
-extern int g_SlRenderer_Initialised;  // 0x00E9A8CC

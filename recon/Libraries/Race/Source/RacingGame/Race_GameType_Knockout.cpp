@@ -83,7 +83,7 @@
 // an extra pulsing face icon (the face, shown, the position and the scale; items are 0x40 bytes); the pulse phase
 // runs at 4 / s of the clock.
 
-int __cdecl KnockoutPositionCompare(const void* a, const void* b);  // 0x00795880
+static int __cdecl Sort_Temp_Positions(const void* a, const void* b);  // 0x00795880
 
 namespace
 {
@@ -112,7 +112,7 @@ namespace
 
 	// the back marker chaser's state (m_state, BackMarkerChaser::UpdateState): idle until it has a target, then placed and
 	// its effects started, waiting, executing; a new target or the end of an execution stops the effects (guessed names)
-	enum ChaserState
+	enum chaserState
 	{
 		kChaserState_Idle = 0,
 		kChaserState_Stop = 1,
@@ -141,16 +141,16 @@ namespace
 static float BackMarkerSpeedAffect = 1.1f;  // 0x00B8A7A0  BackMarkerSpeedAffect
 static float LeaderSpeedAffect = 0.9f;  // 0x00B8A7A4  LeaderSpeedAffect
 static float AI_SpeedMul = 0.9f;  // 0x00B8A7B4  AI_SpeedMul
-float g_Race_GameTypeKnockout_roundTimeLimit[9] = {
+float RoundTimes[12] = {
 	10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f,
-	10.0f
+	10.0f, 10.0f, 10.0f, 10.0f
 };  // 0x00B8A73C
-float g_Race_GameTypeKnockout_lastPlaceSwapTime[9] = {
+float BackMarkerChangeTime[12] = {
 	10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f,
-	10.0f
+	10.0f, 10.0f
 };  // 0x00B8A76C
 int Race_GameTypeKnockout::m_BackMarkerTarget = -1;  // 0x00B8A79C
-float g_Race_GameTypeKnockout_warmupTime = 10.0f;  // 0x00B8A7A8
+float WarmupTimeEx = 10.0f;  // 0x00B8A7A8
 float g_BackMarker_Height = 1.5f;  // 0x00B8A7D4
 float g_BackMarker_Distance = -1.6f;  // 0x00B8A7D8
 float g_BackMarker_WeaveY = 0.5f;  // 0x00B8A7DC
@@ -161,12 +161,12 @@ float g_BackMarkerChaser_executeSpeed = 80.0f;  // 0x00B8A7EC (80; descriptive n
 float g_BackMarkerChaser_ResetHeight = 10.0f;  // 0x00B8A7F0  (10)
 float g_BackMarkerChaser_ResetDistance = -50.0f;  // 0x00B8A7F4  (-50)
 static float Victim_SpeedMul = 1.1f;  // 0x00B8A7B0
-float g_Race_GameTypeKnockout_roundStartDelay[9];  // 0x00C4B384
-int g_Race_GameTypeKnockout_roundAIProfile[9];  // 0x00C4B3B4
+float RoundStartDelay[12];  // 0x00C4B384
+int RoundAiProfile[12];  // 0x00C4B3B4
 static int SuccessPosition;  // 0x00C4B3E4
-int g_BOMB_TAG_MODE;  // 0x00C4B380
+int BOMB_TAG_MODE;  // 0x00C4B380
 
-static float WarmupTime = 10.0f;  // 0x00B8A7AC (the warm-up time copied by ResetState; descriptive name)
+static float WarmupTime = 10.0f;  // 0x00B8A7AC (the warm-up time copied by ResetState)
 
 // The tuning sheet the setup is loaded from.
 static const char* SetupSpreadsheet = "GameData\\Knockout_Tuning.dat"; // 0x00B8A738  "GameData\\Knockout_Tuning.dat"
@@ -237,44 +237,44 @@ void Race_GameTypeKnockout::PopulateSetup(ExcelData* data, const char* sheet, un
 	{
 		return;
 	}
-	g_Race_GameTypeKnockout_warmupTime = column->GetFloat("Warmup_time", 0.0f);
+	WarmupTimeEx = column->GetFloat("Warmup_time", 0.0f);
 	Victim_SpeedMul = column->GetFloat("BackMarker_SpeedMul", 0.0f);
-	g_Race_GameTypeKnockout_roundStartDelay[0] = 0.0f;
-	g_Race_GameTypeKnockout_roundTimeLimit[0] = column->GetFloat("Round_1_Time_limit", 0.0f);
-	g_Race_GameTypeKnockout_roundAIProfile[0] = column->GetInt("Round_1_AIProfile", 0);
-	g_Race_GameTypeKnockout_lastPlaceSwapTime[0] = column->GetFloat("last_place_swap_time_1", 0.0f);
-	g_Race_GameTypeKnockout_roundStartDelay[1] = column->GetFloat("Round_2_Start_delay", 0.0f);
-	g_Race_GameTypeKnockout_roundTimeLimit[1] = column->GetFloat("Round_2_Time_limit", 0.0f);
-	g_Race_GameTypeKnockout_roundAIProfile[1] = column->GetInt("Round_2_AIProfile", 0);
-	g_Race_GameTypeKnockout_lastPlaceSwapTime[1] = column->GetFloat("last_place_swap_time_2", 0.0f);
-	g_Race_GameTypeKnockout_roundStartDelay[2] = column->GetFloat("Round_3_Start_delay", 0.0f);
-	g_Race_GameTypeKnockout_roundTimeLimit[2] = column->GetFloat("Round_3_Time_limit", 0.0f);
-	g_Race_GameTypeKnockout_roundAIProfile[2] = column->GetInt("Round_3_AIProfile", 0);
-	g_Race_GameTypeKnockout_lastPlaceSwapTime[2] = column->GetFloat("last_place_swap_time_3", 0.0f);
-	g_Race_GameTypeKnockout_roundStartDelay[3] = column->GetFloat("Round_4_Start_delay", 0.0f);
-	g_Race_GameTypeKnockout_roundTimeLimit[3] = column->GetFloat("Round_4_Time_limit", 0.0f);
-	g_Race_GameTypeKnockout_roundAIProfile[3] = column->GetInt("Round_4_AIProfile", 0);
-	g_Race_GameTypeKnockout_lastPlaceSwapTime[3] = column->GetFloat("last_place_swap_time_4", 0.0f);
-	g_Race_GameTypeKnockout_roundStartDelay[4] = column->GetFloat("Round_5_Start_delay", 0.0f);
-	g_Race_GameTypeKnockout_roundTimeLimit[4] = column->GetFloat("Round_5_Time_limit", 0.0f);
-	g_Race_GameTypeKnockout_roundAIProfile[4] = column->GetInt("Round_5_AIProfile", 0);
-	g_Race_GameTypeKnockout_lastPlaceSwapTime[4] = column->GetFloat("last_place_swap_time_5", 0.0f);
-	g_Race_GameTypeKnockout_roundStartDelay[5] = column->GetFloat("Round_6_Start_delay", 0.0f);
-	g_Race_GameTypeKnockout_roundTimeLimit[5] = column->GetFloat("Round_6_Time_limit", 0.0f);
-	g_Race_GameTypeKnockout_roundAIProfile[5] = column->GetInt("Round_6_AIProfile", 0);
-	g_Race_GameTypeKnockout_lastPlaceSwapTime[5] = column->GetFloat("last_place_swap_time_6", 0.0f);
-	g_Race_GameTypeKnockout_roundStartDelay[6] = column->GetFloat("Round_7_Start_delay", 0.0f);
-	g_Race_GameTypeKnockout_roundTimeLimit[6] = column->GetFloat("Round_7_Time_limit", 0.0f);
-	g_Race_GameTypeKnockout_roundAIProfile[6] = column->GetInt("Round_7_AIProfile", 0);
-	g_Race_GameTypeKnockout_lastPlaceSwapTime[6] = column->GetFloat("last_place_swap_time_7", 0.0f);
-	g_Race_GameTypeKnockout_roundStartDelay[7] = column->GetFloat("Round_8_Start_delay", 0.0f);
-	g_Race_GameTypeKnockout_roundTimeLimit[7] = column->GetFloat("Round_8_Time_limit", 0.0f);
-	g_Race_GameTypeKnockout_roundAIProfile[7] = column->GetInt("Round_8_AIProfile", 0);
-	g_Race_GameTypeKnockout_lastPlaceSwapTime[7] = column->GetFloat("last_place_swap_time_8", 0.0f);
-	g_Race_GameTypeKnockout_roundStartDelay[8] = column->GetFloat("Round_9_Start_delay", 0.0f);
-	g_Race_GameTypeKnockout_roundTimeLimit[8] = column->GetFloat("Round_9_Time_limit", 0.0f);
-	g_Race_GameTypeKnockout_roundAIProfile[8] = column->GetInt("Round_9_AIProfile", 0);
-	g_Race_GameTypeKnockout_lastPlaceSwapTime[8] = column->GetFloat("last_place_swap_time_9", 0.0f);
+	RoundStartDelay[0] = 0.0f;
+	RoundTimes[0] = column->GetFloat("Round_1_Time_limit", 0.0f);
+	RoundAiProfile[0] = column->GetInt("Round_1_AIProfile", 0);
+	BackMarkerChangeTime[0] = column->GetFloat("last_place_swap_time_1", 0.0f);
+	RoundStartDelay[1] = column->GetFloat("Round_2_Start_delay", 0.0f);
+	RoundTimes[1] = column->GetFloat("Round_2_Time_limit", 0.0f);
+	RoundAiProfile[1] = column->GetInt("Round_2_AIProfile", 0);
+	BackMarkerChangeTime[1] = column->GetFloat("last_place_swap_time_2", 0.0f);
+	RoundStartDelay[2] = column->GetFloat("Round_3_Start_delay", 0.0f);
+	RoundTimes[2] = column->GetFloat("Round_3_Time_limit", 0.0f);
+	RoundAiProfile[2] = column->GetInt("Round_3_AIProfile", 0);
+	BackMarkerChangeTime[2] = column->GetFloat("last_place_swap_time_3", 0.0f);
+	RoundStartDelay[3] = column->GetFloat("Round_4_Start_delay", 0.0f);
+	RoundTimes[3] = column->GetFloat("Round_4_Time_limit", 0.0f);
+	RoundAiProfile[3] = column->GetInt("Round_4_AIProfile", 0);
+	BackMarkerChangeTime[3] = column->GetFloat("last_place_swap_time_4", 0.0f);
+	RoundStartDelay[4] = column->GetFloat("Round_5_Start_delay", 0.0f);
+	RoundTimes[4] = column->GetFloat("Round_5_Time_limit", 0.0f);
+	RoundAiProfile[4] = column->GetInt("Round_5_AIProfile", 0);
+	BackMarkerChangeTime[4] = column->GetFloat("last_place_swap_time_5", 0.0f);
+	RoundStartDelay[5] = column->GetFloat("Round_6_Start_delay", 0.0f);
+	RoundTimes[5] = column->GetFloat("Round_6_Time_limit", 0.0f);
+	RoundAiProfile[5] = column->GetInt("Round_6_AIProfile", 0);
+	BackMarkerChangeTime[5] = column->GetFloat("last_place_swap_time_6", 0.0f);
+	RoundStartDelay[6] = column->GetFloat("Round_7_Start_delay", 0.0f);
+	RoundTimes[6] = column->GetFloat("Round_7_Time_limit", 0.0f);
+	RoundAiProfile[6] = column->GetInt("Round_7_AIProfile", 0);
+	BackMarkerChangeTime[6] = column->GetFloat("last_place_swap_time_7", 0.0f);
+	RoundStartDelay[7] = column->GetFloat("Round_8_Start_delay", 0.0f);
+	RoundTimes[7] = column->GetFloat("Round_8_Time_limit", 0.0f);
+	RoundAiProfile[7] = column->GetInt("Round_8_AIProfile", 0);
+	BackMarkerChangeTime[7] = column->GetFloat("last_place_swap_time_8", 0.0f);
+	RoundStartDelay[8] = column->GetFloat("Round_9_Start_delay", 0.0f);
+	RoundTimes[8] = column->GetFloat("Round_9_Time_limit", 0.0f);
+	RoundAiProfile[8] = column->GetInt("Round_9_AIProfile", 0);
+	BackMarkerChangeTime[8] = column->GetFloat("last_place_swap_time_9", 0.0f);
 	SuccessPosition = column->GetInt("SuccessPosition", 0);
 }
 
@@ -283,7 +283,7 @@ void Race_GameTypeKnockout::PopulateSetup(ExcelData* data, const char* sheet, un
 
 // racers still in first, furthest along first; eliminated racers after them, the latest
 // eliminated (the higher slot) first, then by distance
-int __cdecl KnockoutPositionCompare(const void* a, const void* b)
+static int __cdecl Sort_Temp_Positions(const void* a, const void* b)
 {
 	const KnockoutSortRecord* const ra = static_cast<const KnockoutSortRecord*>(a);
 	const KnockoutSortRecord* const rb = static_cast<const KnockoutSortRecord*>(b);
@@ -319,7 +319,7 @@ int __cdecl KnockoutPositionCompare(const void* a, const void* b)
 
 unsigned int Race_GameTypeKnockout::Succeeded(int)
 {
-	if (g_GameConfig.m_allEventsSucceed != 0)
+	if (GameManager::m_GameConfig.m_allEventsSucceed != 0)
 	{
 		return 1;
 	}
@@ -328,7 +328,7 @@ unsigned int Race_GameTypeKnockout::Succeeded(int)
 
 float Race_GameTypeKnockout::GetRoundTimeRemaining()
 {
-	return g_Race_GameTypeKnockout_roundTimeLimit[m_round] + m_roundStartTime -
+	return RoundTimes[m_round] + m_roundStartTime -
 		RaceHandler::m_RaceTime.m_fTime;
 }
 
@@ -398,7 +398,7 @@ int Race_GameTypeKnockout::GetLeadingLacer()
 // bomb tag: the race ends once the leader has completed three laps
 void Race_GameTypeKnockout::UpdateLaps()
 {
-	if (g_BOMB_TAG_MODE == 0)
+	if (BOMB_TAG_MODE == 0)
 	{
 		return;
 	}
@@ -506,7 +506,7 @@ void Race_GameTypeKnockout::UpdateRoundTimer()
 		{
 			continue;
 		}
-		float remaining = g_Race_GameTypeKnockout_roundTimeLimit[m_round] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
+		float remaining = RoundTimes[m_round] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
 		if (remaining < 0.0f)
 		{
 			remaining = 0.0f;
@@ -614,7 +614,7 @@ void Race_GameTypeKnockout::SortCurrentPositions(RacePosition* positions)
 		records[i].eliminated = IsEliminated(i);
 		records[i].slot = GetEliminatedRound(i);
 	}
-	qsort(records, static_cast<size_t>(count), sizeof(KnockoutSortRecord), KnockoutPositionCompare);
+	qsort(records, static_cast<size_t>(count), sizeof(KnockoutSortRecord), Sort_Temp_Positions);
 	for (int i = 0; i < count; ++i)
 	{
 		positions[i].m_racer = records[i].racer;
@@ -657,7 +657,7 @@ void Race_GameTypeKnockout::HideMarkerIcon()
 
 void Race_GameTypeKnockout::ProcessVehicleTovehicleCollision(Racer* first, Racer* second)
 {
-	if (g_BOMB_TAG_MODE == 0)
+	if (BOMB_TAG_MODE == 0)
 	{
 		return;
 	}
@@ -701,16 +701,16 @@ void Race_GameTypeKnockout::ProcessVehicleTovehicleCollision(Racer* first, Racer
 // time) and the chaser goes after the new target
 void Race_GameTypeKnockout::ResetTimer(unsigned int target)
 {
-	if (g_BOMB_TAG_MODE != 0)
+	if (BOMB_TAG_MODE != 0)
 	{
 		m_roundStartTime = RaceHandler::m_RaceTime.m_fTime;
 	}
 	else
 	{
-		const float remaining = g_Race_GameTypeKnockout_roundTimeLimit[m_round] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
-		if (remaining < g_Race_GameTypeKnockout_lastPlaceSwapTime[m_round])
+		const float remaining = RoundTimes[m_round] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
+		if (remaining < BackMarkerChangeTime[m_round])
 		{
-			float spent = g_Race_GameTypeKnockout_roundTimeLimit[m_round] - g_Race_GameTypeKnockout_lastPlaceSwapTime[m_round];
+			float spent = RoundTimes[m_round] - BackMarkerChangeTime[m_round];
 			if (spent < 0.0f)
 			{
 				spent = 0.0f;
@@ -808,8 +808,8 @@ int Race_GameTypeKnockout::GetNextVictimId()
 
 void Race_GameTypeKnockout::UpdateRace(float)
 {
-	const float remaining = g_Race_GameTypeKnockout_roundTimeLimit[m_round] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
-	const int id = (g_BOMB_TAG_MODE != 0 ? GetNextVictimId() : GetBackMarkerId()) - 1;
+	const float remaining = RoundTimes[m_round] + m_roundStartTime - RaceHandler::m_RaceTime.m_fTime;
+	const int id = (BOMB_TAG_MODE != 0 ? GetNextVictimId() : GetBackMarkerId()) - 1;
 	if (id >= 0)
 	{
 		const int last = m_lastBackMarker;
@@ -869,7 +869,7 @@ void Race_GameTypeKnockout::UpdateRace(float)
 }
 
 // The particle effect stops and the icon hides, and the chaser goes back to its first state.
-void BackMarkerChaser::StopEffects(float)
+void BackMarkerChaser::UpdateEnd(float)
 {
 	if (m_pEffect != 0 && m_pEffect->GetSystem()->Get() != 0)
 	{
@@ -929,7 +929,7 @@ void Race_GameTypeKnockout::RemoveBackMarker(unsigned int id)
 	SePtr<SeGraphNode> entity(racer->GetEntity(eVehicleType_Current));
 	const SlColourfRGBA fade(1.0f, 1.0f, 1.0f, 0.5f);
 	SeInstanceEntityNode::SetColourMul(entity, fade, 1, 1);
-	if (g_BOMB_TAG_MODE != 0)
+	if (BOMB_TAG_MODE != 0)
 	{
 		m_BackMarkerTarget = -1;
 	}
@@ -957,8 +957,8 @@ void Race_GameTypeKnockout::EliminateBackMarker(unsigned int id)
 	m_chaser.m_state = kChaserState_Executing;
 	RemoveBackMarker(id);
 	const int next = m_round;
-	m_roundDelay = g_Race_GameTypeKnockout_roundStartDelay[next];
-	m_roundAIProfile = g_Race_GameTypeKnockout_roundAIProfile[next];
+	m_roundDelay = RoundStartDelay[next];
+	m_roundAIProfile = RoundAiProfile[next];
 	WarmupTime = m_roundDelay;
 	m_modeState = KnockoutModeState_Start;
 	HideRoundTimer();
@@ -1192,7 +1192,7 @@ void Race_GameTypeKnockout::ResetState()
 {
 	m_roundStartTime = RaceHandler::m_RaceTime.m_fTime;
 	m_round = 0;
-	WarmupTime = g_Race_GameTypeKnockout_warmupTime;
+	WarmupTime = WarmupTimeEx;
 	for (unsigned int i = 0; i < kNumEliminatedSlots; ++i)
 	{
 		m_eliminated[i] = 0;
@@ -1288,7 +1288,7 @@ void BackMarkerChaser::UpdateState(int, float dt)
 		}
 		break;
 	case kChaserState_Stop:
-		StopEffects(dt);
+		UpdateEnd(dt);
 		break;
 	case kChaserState_Start:
 		m_state = kChaserState_Waiting;

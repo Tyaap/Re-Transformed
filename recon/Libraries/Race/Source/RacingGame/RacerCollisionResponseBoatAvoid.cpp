@@ -33,9 +33,9 @@ namespace
 	const double kMinimumSpeed = 6.706136f;
 }
 
-unsigned int g_RacerCollisionResponseBoatAvoid_Mask = 0x80000u;  // 0x00BB4FAC
-float g_BoatAvoid_RayStep = 20.0f;  // 0x00BB506C (20)
-float g_BoatAvoid_Cooldown = 0.05f;  // 0x00BB50D8 (0.05)
+unsigned int k_FLAGS_FOR_BOAT_TO_COLLIDE_WITH = 0x80000u;  // 0x00BB4FAC
+static float k_RAY_SPLIT = 20.0f;  // 0x00BB506C (20)
+static float k_TIME_BEFORE_ALLOWING_DIRECTION_CHANGE = 0.05f;  // 0x00BB50D8 (0.05)
 
 void RacerCollisionResponseBoatAvoid::Reset()
 {
@@ -71,7 +71,7 @@ void RacerCollisionResponseBoatAvoid::Update(float dt, BoatPhysics* boat)
 	if (params->m_collision.m_boatAvoid.m_enable != 0)
 	{
 		m_pBody = body;
-		if ((RacerCollisionListener::GetVehicleInterestedCollisionMaterials(racer) & g_RacerCollisionResponseBoatAvoid_Mask) != 0)
+		if ((RacerCollisionListener::GetVehicleInterestedCollisionMaterials(racer) & k_FLAGS_FOR_BOAT_TO_COLLIDE_WITH) != 0)
 		{
 			const float left = m_cooldown - dt;
 			m_cooldown = left;
@@ -92,7 +92,7 @@ void RacerCollisionResponseBoatAvoid::Update(float dt, BoatPhysics* boat)
 			SlSimdMath::SlVector4 ray;
 			(heading * (speed * params->m_collision.m_boatAvoid.m_lookaheadTimeToAvoid)).Store(ray);
 			float steerTarget = 0.0f;
-			if (m_ray.RayCast(transform.row[3], ray, CollisionTypes_World, body, 0, g_BoatAvoid_RayStep, g_RacerCollisionResponseBoatAvoid_Mask) != 0)
+			if (m_ray.RayCast(transform.row[3], ray, CollisionTypes_World, body, 0, k_RAY_SPLIT, k_FLAGS_FOR_BOAT_TO_COLLIDE_WITH) != 0)
 			{
 				const SlVec normal(m_ray.m_pResults[0].m_normal);
 				m_avoidSteer = SlSimdMath::Dot3(SlVec(transform.row[0]), normal).X() < 0.0f ? -1.0f : 1.0f;
@@ -111,7 +111,7 @@ void RacerCollisionResponseBoatAvoid::Update(float dt, BoatPhysics* boat)
 				const float square = 1.0f - quarter;
 				const float strength = (1.0f - powf(square, params->m_collision.m_boatAvoid.m_steerPowerForAngle)) * params->m_collision.m_boatAvoid.m_maxSteerAmount;
 				steerTarget = strength * m_avoidSteer;
-				m_cooldown = g_BoatAvoid_Cooldown;
+				m_cooldown = k_TIME_BEFORE_ALLOWING_DIRECTION_CHANGE;
 			}
 			m_pSphere->m_radius = params->m_collision.m_boatAvoid.m_maxSphereSize;
 			m_phantom.SetWorldTransform(m_pBody->m_shapeTransform);
@@ -129,7 +129,7 @@ void RacerCollisionResponseBoatAvoid::Update(float dt, BoatPhysics* boat)
 
 void RacerCollisionResponseBoatAvoid::OnAddPoint(SlCollisionPoint* point)
 {
-	if ((point->m_material[0] & g_RacerCollisionResponseBoatAvoid_Mask) == 0)
+	if ((point->m_material[0] & k_FLAGS_FOR_BOAT_TO_COLLIDE_WITH) == 0)
 	{
 		return;
 	}

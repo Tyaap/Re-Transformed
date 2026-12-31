@@ -1,6 +1,6 @@
 // The idle animations at the start line: a selector with its own table of four animation hashes;
 // when the playing stream ends it picks the next one by GetProbabilityStreamIndex unless the byte asks for the state to end.
-// g_StartLineAnimHashes is descriptive (four hashes).
+// g_StartlineIdleAnims is descriptive (four hashes).
 #include "AnimationControllerStream.h"
 #include "AnimationStatePreRace.h"
 #include "AnimationStateStartLine.h"
@@ -13,7 +13,7 @@ namespace
 	const int kAnimTableCount = 4;
 }
 
-GenHashTable_AnimationHashes g_StartLineAnimHashes[4] = {
+GenHashTable_AnimationHashes g_StartlineIdleAnims[4] = {
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_01),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_02),
@@ -24,7 +24,7 @@ AnimationStateStartLine::AnimationStateStartLine(GenHashTable_AnimationHashes st
 	: AnimationStateSelector(stateHash, name, kSelectMode_Probability)
 {
 	m_queueExit = 2;
-	SetAnimTable(g_StartLineAnimHashes, kAnimTableCount);
+	SetAnimTable(g_StartlineIdleAnims, kAnimTableCount);
 }
 
 bool AnimationStateStartLine::UpdateAnimWeights(float deltaTime)

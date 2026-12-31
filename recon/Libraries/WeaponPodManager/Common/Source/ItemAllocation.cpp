@@ -40,7 +40,7 @@ namespace
 	};
 }
 
-extern const ItemAllocWeaponName g_ItemAllocation_weaponNames[50] = {
+static const ItemAllocWeaponName WeaponAllocTypes[50] = {
 	{ "Empty", HASH_WeaponPod_Empty, -1, 1 },
 	{ "DefaultRandom", HASH_WeaponPod_DefaultRandom, -1, 1 },
 	{ "Homing_Land", HASH_WeaponPod_Rocket, 0, 1 },
@@ -92,13 +92,13 @@ extern const ItemAllocWeaponName g_ItemAllocation_weaponNames[50] = {
 	{ "Pursuit", HASH_WeaponPod_Pursuit, 39, 2 },
 	{ "Time", HASH_WeaponPod_Time, 37, 1 }
 };  // 0x00A610D0
-extern const char* g_ItemAllocation_columnNames[15] = {
+const char* PodAllocTypeNames[15] = {
 	"Homing", "Boost", "Boost_x2", "Blast",
 	"Cannon", "Mine", "Mine_x2", "Shield",
 	"Warp", "Flippy", "RCVehicle", "RCVehicle_x2",
 	"FirstPlace", "SuperGlove", "Firework"
 };  // 0x00BBFAF4 ("Homing", "Boost", ...)
-extern const char* g_ItemAllocation_recordSuffixes[3] = { "_Land", "_Water", "_Air" };  // 0x00BBFC54
+const char* PodAllocSurfaceNames[3] = { "_Land", "_Water", "_Air" };  // 0x00BBFC54
 
 // the world tour event's name hash, else the current game's mode
 unsigned int ItemAllocation::GetGameModeHash()
@@ -179,7 +179,7 @@ int ItemAllocation::GetNumActiveWeapons(int weaponType)
 
 // The cooldown of a weapon type in a record: over once the time since its last allocation passed
 // its cooldown time, or (never allocated) once the time passed the initial cooldown.
-int ItemAllocation::HasCooldownExpired(const ItemAllocTable* tables, unsigned int index, WeaponType weaponType) const
+int ItemAllocation::HasCooldownExpired(const AllocTable* tables, unsigned int index, WeaponType weaponType) const
 {
 	if (tables != 0)
 	{
@@ -205,7 +205,7 @@ void ItemAllocation::RefreshCooldownTime(Racer* racer)
 		unsigned int tableId = 0;
 		unsigned int index = 0;
 		GetTableIDandIndex(racer, tableId, index);
-		ItemAllocTable* const tables = m_pTables[tableId];
+		AllocTable* const tables = m_pTables[tableId];
 		if (tables != 0)
 		{
 			tables[index].m_lastAllocTime[kCooldownWeapon] = m_time;
@@ -218,7 +218,7 @@ int ItemAllocation::GetMaxCount(Racer* racer) const
 	unsigned int tableId = 0;
 	unsigned int index = 0;
 	GetTableIDandIndex(racer, tableId, index);
-	const ItemAllocTable* const tables = m_pTables[tableId];
+	const AllocTable* const tables = m_pTables[tableId];
 	if (tables != 0)
 	{
 		return tables[index].m_maxCount[kCooldownWeapon];
@@ -281,7 +281,7 @@ void ItemAllocation::Reset()
 {
 	for (int i = 0; i < 128; ++i)
 	{
-		ItemAllocTable* const tables = m_pTables[i];
+		AllocTable* const tables = m_pTables[i];
 		for (unsigned int index = 0; index < m_numTables; ++index)
 		{
 			if (tables == 0)
@@ -299,7 +299,7 @@ void ItemAllocation::Reset()
 }
 
 // the racer's place in the race scaled to the eight bands of the item tables; 7 without stats
-unsigned int ItemAllocation_GetPositionBand(Racer* racer)
+unsigned int ItemAllocation_GetPackPosition(Racer* racer)
 {
 	const RacerStats* const stats = racer->m_pRacerStats;
 	if (stats != 0)
@@ -324,7 +324,7 @@ unsigned int ItemAllocation_GetPositionBand(Racer* racer)
 // not over wins, unused ones are 0); kNoItem without a table.
 int ItemAllocation::GetItem(float roll, unsigned int tableIndex, unsigned int band, unsigned int& count)
 {
-	const ItemAllocTable* const tables = m_pTables[FindAllocTableByModeHash(GetGameModeHash())];
+	const AllocTable* const tables = m_pTables[FindAllocTableByModeHash(GetGameModeHash())];
 	if (tables != 0 && tables[tableIndex].m_active != 0)
 	{
 		const ItemAllocElement* const row = tables[tableIndex].m_elements[band];
@@ -365,10 +365,10 @@ int ItemAllocation::GetRandomItem(unsigned int tableIndex, unsigned int band, in
 				racer.m_pRacerStats->GetRacePercentage() < static_cast<double>(0.95f)) &&
 				weapon != static_cast<int>(kCooldownWeapon))
 			{
-				ItemAllocTable* const tables = m_pTables[mode != 0 ? mode->m_tableIndex : 0];
+				AllocTable* const tables = m_pTables[mode != 0 ? mode->m_tableIndex : 0];
 				if (tables != 0)
 				{
-					ItemAllocTable& record = tables[tableIndex];
+					AllocTable& record = tables[tableIndex];
 					float& lastAlloc = record.m_lastAllocTime[weapon];
 					float elapsed = m_time;
 					float cooldown;
@@ -427,7 +427,7 @@ int ItemAllocation::GetWeaponForPlayer(Racer* racer, unsigned int& count)
 	{
 		return kNoItem;
 	}
-	const unsigned int band = ItemAllocation_GetPositionBand(racer);
+	const unsigned int band = ItemAllocation_GetPackPosition(racer);
 	count = 0;
 	int lastWeapon = -1;
 	const Inventory* const inventory = static_cast<const Inventory*>(racer->m_services.GetService(ServiceHash_INVENTORY));
@@ -470,10 +470,10 @@ int ItemAllocation::GetWeaponType(char* name, unsigned int& value)
 	value = 0;
 	for (unsigned int i = 0; i < 50; ++i)
 	{
-		if (_stricmp(g_ItemAllocation_weaponNames[i].m_name, name) == 0)
+		if (_stricmp(WeaponAllocTypes[i].m_name, name) == 0)
 		{
-			value = g_ItemAllocation_weaponNames[i].m_value;
-			return g_ItemAllocation_weaponNames[i].m_weaponType;
+			value = WeaponAllocTypes[i].m_value;
+			return WeaponAllocTypes[i].m_weaponType;
 		}
 	}
 	return -1;
@@ -482,7 +482,7 @@ int ItemAllocation::GetWeaponType(char* name, unsigned int& value)
 // One record of a table from the sheet: eight columns of the bands (each weapon's weight, then sorted
 // and made into running chances from 0 to 1) and the columns of each weapon's maximum in play, its
 // cooldown and its initial cooldown.
-void ItemAllocation::Initialise(ItemAllocTable& table, Worksheet* sheet, int record)
+void ItemAllocation::Initialise(AllocTable& table, Worksheet* sheet, int record)
 {
 	char name[256];
 	if (sheet->m_columnCount < 8)
@@ -496,8 +496,8 @@ void ItemAllocation::Initialise(ItemAllocTable& table, Worksheet* sheet, int rec
 		{
 			for (unsigned int i = 0; i < 15; ++i)
 			{
-				strcpy(name, g_ItemAllocation_columnNames[i]);
-				strcat(name, g_ItemAllocation_recordSuffixes[record]);
+				strcpy(name, PodAllocTypeNames[i]);
+				strcat(name, PodAllocSurfaceNames[record]);
 				ItemAllocElement& element = table.m_elements[band][i];
 				element.m_chance = static_cast<float>(column->GetInt(name, 0));
 				unsigned int value;
@@ -513,8 +513,8 @@ void ItemAllocation::Initialise(ItemAllocTable& table, Worksheet* sheet, int rec
 	{
 		for (unsigned int i = 0; i < 15; ++i)
 		{
-			strcpy(name, g_ItemAllocation_columnNames[i]);
-			strcat(name, g_ItemAllocation_recordSuffixes[record]);
+			strcpy(name, PodAllocTypeNames[i]);
+			strcat(name, PodAllocSurfaceNames[record]);
 			unsigned int value;
 			const int weaponType = GetWeaponType(name, value);
 			if (weaponType != -1)
@@ -533,8 +533,8 @@ void ItemAllocation::Initialise(ItemAllocTable& table, Worksheet* sheet, int rec
 	{
 		for (unsigned int i = 0; i < 15; ++i)
 		{
-			strcpy(name, g_ItemAllocation_columnNames[i]);
-			strcat(name, g_ItemAllocation_recordSuffixes[record]);
+			strcpy(name, PodAllocTypeNames[i]);
+			strcat(name, PodAllocSurfaceNames[record]);
 			unsigned int value;
 			const int weaponType = GetWeaponType(name, value);
 			if (weaponType != -1)
@@ -549,8 +549,8 @@ void ItemAllocation::Initialise(ItemAllocTable& table, Worksheet* sheet, int rec
 	{
 		for (unsigned int i = 0; i < 15; ++i)
 		{
-			strcpy(name, g_ItemAllocation_columnNames[i]);
-			strcat(name, g_ItemAllocation_recordSuffixes[record]);
+			strcpy(name, PodAllocTypeNames[i]);
+			strcat(name, PodAllocSurfaceNames[record]);
 			unsigned int value;
 			const int weaponType = GetWeaponType(name, value);
 			if (weaponType != -1)
@@ -603,8 +603,8 @@ int ItemAllocation::ProcessWorksheet(Worksheet* sheet, unsigned int sheetHash, u
 	{
 		return 0;
 	}
-	m_pTables[tableIndex] = new ItemAllocTable[m_numTables];
-	memset(m_pTables[tableIndex], 0, m_numTables * sizeof(ItemAllocTable));
+	m_pTables[tableIndex] = new AllocTable[m_numTables];
+	memset(m_pTables[tableIndex], 0, m_numTables * sizeof(AllocTable));
 	for (unsigned int i = 0; i < m_numTables; ++i)
 	{
 		Initialise(m_pTables[tableIndex][i], sheet, i);

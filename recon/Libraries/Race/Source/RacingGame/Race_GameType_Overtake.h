@@ -59,7 +59,7 @@ public:
 	int m_crashFlags[10]; // +0x4C4
 	int m_numWaveDefs; // +0x4EC
 	OvertakeWaveData* m_pWaveDefs; // +0x4F0
-	WaveSequenceEntry m_sequence[32]; // +0x4F4
+	WaveInfo m_sequence[32]; // +0x4F4
 	int m_numSequence; // +0x6F4
 	int m_wave; // +0x6F8
 	unsigned int m_introShown; // +0x6FC  Guessed: the name.

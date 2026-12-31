@@ -29,7 +29,7 @@ namespace SumoNet
 
 		NetVoiceManager();  // 0x0047B840
 		void Reset();  // 0x0047B8F0
-		void SetMatchLocals(const SumoNet::NetLocals& locals);  // 0x0047B970
+		void AddContext(const SumoNet::NetLocals& locals);  // 0x0047B970
 		bool IsLocalPadIndex(int padIndex) const;  // 0x0047C060
 		void AddPeer(const SumoNet::NetOnlineId* const* ids, int count, SumoNet::NetVoicePeer* peer);  // 0x0047B9E0
 		void RemovePeer(SumoNet::NetVoicePeer* peer);  // 0x0047BAF0
@@ -41,7 +41,7 @@ namespace SumoNet
 		void MuteOnlineId(const SumoNet::NetOnlineId& id);  // 0x0047C320
 		void UnmuteOnlineId(const SumoNet::NetOnlineId& id);  // 0x0047C4E0
 		bool IsOnlineIdMuted(const SumoNet::NetOnlineId& id) const;  // 0x0047C680
-		void AddLocalVoice();  // 0x0047BC10
+		void UpdateLocalVoice();  // 0x0047BC10
 		// a context's local player: a headset (none known to the Steam voice: false) and talking; a remote
 		// user talking (the Steam voice does not tell: false)
 		bool IsMicrophone(int, int) const

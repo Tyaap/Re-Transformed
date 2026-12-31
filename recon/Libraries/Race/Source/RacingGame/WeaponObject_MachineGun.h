@@ -33,6 +33,5 @@ public:
 	unsigned int m_liveTracers; // +0x18
 	int m_needsFirstUpdate; // +0x1C
 	MachineGunPSystem m_impacts; // +0x20
+	static WeaponObject_MachineGun::Params ms_setup;  // 0x00B6B874
 };
-
-extern WeaponObject_MachineGun::Params g_WeaponObject_MachineGun_params;  // 0x00B6B874

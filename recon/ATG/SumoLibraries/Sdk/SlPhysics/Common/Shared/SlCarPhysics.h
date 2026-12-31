@@ -46,4 +46,4 @@ public:
 	SlowDown m_slowDown; // +0x1924
 	CarInAir m_inAir; // +0x1950
 };
-void CarPhysics_AddUserContactPoint(SlCollisionObject* object, SlCollisionPointContact* contact, SlCollisionResult* result, void* tag, unsigned int surface);
+void AddNewPoint(SlCollisionObject* object, SlCollisionPointContact* contact, SlCollisionResult* result, void* tag, unsigned int surface);

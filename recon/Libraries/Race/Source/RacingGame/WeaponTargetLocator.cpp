@@ -15,7 +15,7 @@
 #include <emmintrin.h>
 
 // The defaults of an auto aim setup; the XML overrides them.
-WeaponAutoAimSetup::WeaponAutoAimSetup()
+WeaponTargetLocatorSetup::WeaponTargetLocatorSetup()
 {
 	m_fov = kQuarterPi;
 	m_fovTop = kQuarterPi;
@@ -42,7 +42,7 @@ WeaponAutoAimSetup::WeaponAutoAimSetup()
 bool WeaponTargetLocator::IsPointInFOV(const SlSimdMath::SlVector4& point)
 {
 	using namespace SlSimdMath;
-	const WeaponAutoAimSetup* const setup = m_pSetup;
+	const WeaponTargetLocatorSetup* const setup = m_pSetup;
 	const SlVec p(point);
 	if (AllLess(SlVec::Zero(), Dot3Splat(Normalise3(SlVec(-setup->m_fovStartOffsetX, 0.0f, 0.0f, 0.0f) + p), SlVec(&m_planes[0].X()))))
 	{
@@ -239,7 +239,7 @@ WeaponTarget* WeaponTargetLocator::UpdatePotentialTargets()
 
 void WeaponTargetLocator::UpdateTargetLocator(float)
 {
-	const WeaponAutoAimSetup* const setup = m_pSetup;
+	const WeaponTargetLocatorSetup* const setup = m_pSetup;
 	if (m_pRacer == 0 || setup == 0)
 	{
 		return;

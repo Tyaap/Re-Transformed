@@ -41,4 +41,11 @@ public:
 	int m_cameraStage[10]; // +0x38
 	int m_flagManMoved; // +0x60
 	int m_revRequest; // +0x64
+	static float ms_fFreeCamTwist[4];  // 0x00B96B68
+	static float ms_fHeightDelta[4];  // 0x00B96B78
+	static float ms_fLatDelta[4];  // 0x00B96B88
+	static float ms_fLongDelta[4];  // 0x00B96B98
+	static float ms_fDistDelta[4];  // 0x00B96BA8
+	static float ms_fElevDelta[4];  // 0x00B96BB8
+	static float ms_fFOVDelta[4];  // 0x00B96BC8
 };

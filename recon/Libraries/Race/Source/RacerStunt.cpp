@@ -121,22 +121,22 @@ void RacerStunt::OnSuccessfulStunt()
 		unsigned int level;
 		if (stunts <= 1)
 		{
-			level = g_pBoostSystemSetup->m_stunts.m_single;
+			level = GameDatabase::m_boostSetup->m_stunts.m_single;
 		}
 		else if (stunts == 2)
 		{
-			level = g_pBoostSystemSetup->m_stunts.m_double;
+			level = GameDatabase::m_boostSetup->m_stunts.m_double;
 		}
 		else
 		{
-			level = g_pBoostSystemSetup->m_stunts.m_triple;
+			level = GameDatabase::m_boostSetup->m_stunts.m_triple;
 		}
 		if (stunts >= 3)
 		{
 			const unsigned int used = (directions[3] != 0) + (directions[2] != 0) + (directions[1] != 0) + (directions[0] != 0);
 			if (used >= 3)
 			{
-				level = g_pBoostSystemSetup->m_stunts.m_tripleUnique;
+				level = GameDatabase::m_boostSetup->m_stunts.m_tripleUnique;
 			}
 		}
 		m_pRacer->RequestBoost(BoostType_Stunt, level, -1.0f, 1, 1.0f);
@@ -185,7 +185,7 @@ void RacerStunt::InvalidateStunt(unsigned int landed, unsigned int quiet)
 // the configuration's event
 static const EventInfo* CurrentEvent()
 {
-	return g_GameConfig.m_pEvent;
+	return GameManager::m_GameConfig.m_pEvent;
 }
 
 void RacerStunt::UpdateService(float)
@@ -240,7 +240,7 @@ void RacerStunt::UpdateService(float)
 				m_pending = 1;
 				if (performer->IsLocallyControlled() != 0)
 				{
-					performer->SendPerformStuntMessage(m_direction);
+					performer->SendNetMessage_PerformStunt(m_direction);
 				}
 				m_stickReleased = 0;
 				m_transformedStunt = m_pRacer->GetTransformState() == 3;

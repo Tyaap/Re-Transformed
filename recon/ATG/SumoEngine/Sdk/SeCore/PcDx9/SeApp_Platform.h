@@ -9,7 +9,7 @@
 class SeApp;
 class SlRenderContext;
 
-// the render task data of SeAppPlatform::QueueWindowTitle: the window and its new title
+// the render task data of SeApp_Platform::SetApplicationName: the window and its new title
 struct SeAppWindowTitle
 {
 	void* m_hWnd; // +0x0
@@ -43,7 +43,7 @@ public:
 	SlColourf<0, 1, 2, 3> m_defaultWindowColour; // +0x84 the default window's background
 };
 
-// The settings with the display wanted (descriptive name; SeApp and SeAppPlatform each hold one,
+// The settings with the display wanted (descriptive name; SeApp and SeApp_Platform each hold one,
 // set up in the same order right after the settings' constructor): a 1280 x 720 window, 32 bit
 // colour, display setting 1, windowed and not desktop full screen.
 class SeAppDisplaySettings : public SeAppSettings
@@ -73,25 +73,25 @@ struct SeAppAccelerator
 	void* m_hAccel; // +0x8
 };
 
-class SeAppPlatform
+class SeApp_Platform
 {
 public:
-	explicit SeAppPlatform(SeApp* app);  // 0x005032D0
-	// ~SeAppPlatform() is implicit: the settings, the accelerator array (called from ~SeApp).
+	explicit SeApp_Platform(SeApp* app);  // 0x005032D0
+	// ~SeApp_Platform() is implicit: the settings, the accelerator array (called from ~SeApp).
 
 	virtual void EmptySlot0() {}                                            // empty function
 	virtual void EmptySlot1() {}                                            // empty function
 	virtual void* GetIcon() { return m_hIcon; }
 	virtual void ShowAlreadyRunning();  // 0x00502BF0
 
-	int Open();  // 0x00502850
-	int Exit();  // 0x005028A0
+	int OnOpen();  // 0x00502850
+	int OnExit();  // 0x005028A0
 	void* GetWindow() const;  // 0x005028C0
 	void* GetRenderWindow() const;  // 0x0060C9F0 (folded with SlFileSystemEntry::GetDevice)
-	int Close();  // 0x005028F0
-	void PumpMessages();  // 0x00502E40
+	int OnClose();  // 0x005028F0
+	void HandleOsMessages();  // 0x00502E40
 	int InitWindow();  // 0x00503F00
-	void QueueWindowTitle();  // 0x00503510
+	void SetApplicationName();  // 0x00503510
 	void ProcessCommandLineArgs();  // 0x005033E0 (unused)
 	void SetWindowTitle_RT_Task(SlRenderContext& context, void* data);  // 0x005028D0 (render task)
 	int GetPollWithoutWait() const;  // 0x007FB5C0 (folded with SumoNet::NetManager::GetMatchSearch)

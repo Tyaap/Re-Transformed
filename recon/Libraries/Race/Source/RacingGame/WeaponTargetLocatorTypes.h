@@ -2,7 +2,7 @@
 // The types WeaponTargetLocator uses: its auto aim setup and the candidate target record.
 // The names are assumed.
 #include "SlMaths/Common/SlVector4.h"
-#include "WeaponAutoAimSetup.h"
+#include "WeaponTargetLocatorSetup.h"
 
 namespace SlSimdMath { class SlVector4; }
 

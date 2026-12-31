@@ -16,7 +16,7 @@ public:
 	void SetSmoothing(float);  // 0x0080D330
 	void SetFrameSkip(int);  // 0x0080D340
 	void GetListenerPos(SlSimdMath::SlVector4*);  // 0x0080D350
-	void Refresh();  // 0x0080D3E0
+	void ResetRTPCAll();  // 0x0080D3E0
 	void CalcDoppler();  // 0x0080D420
 	void SetActive(int);  // 0x0080D570
 	void Update();  // 0x0080D580
@@ -41,4 +41,5 @@ public:
 	float m_fastChangeThreshold; // +0x58
 	float m_fastRiseRate; // +0x5C
 	float m_fastFallRate; // +0x60
+	static unsigned int m_uDopplerRTCP;  // 0x00C4E7E8
 };

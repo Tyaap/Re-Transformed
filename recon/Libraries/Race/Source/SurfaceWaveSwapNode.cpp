@@ -86,7 +86,7 @@ void SurfaceWaveSwapInstanceNode::OnUpdate()
 		const SeNodeBase* const definition = water->GetDefinition();
 		if (definition != 0 && m_surfaceWaves.Get() != 0)
 		{
-			water->BlendToWaves(static_cast<Water13SurfaceWavesDefNode*>(m_surfaceWaves.Get())->m_waves, m_fBlendTime);
+			water->SetSurfaceWaves(static_cast<Water13SurfaceWavesDefNode*>(m_surfaceWaves.Get())->m_waves, m_fBlendTime);
 		}
 	}
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);

@@ -132,6 +132,6 @@ void SlSkeletonPose::Init(const SlSkeleton* skeleton)
 	m_current ^= 1;
 }
 
-SlSkeletonLibInitParams::SlSkeletonLibInitParams() : m_pAllocator(0), m_pAllocator04(0)
+SlSkeletonLibInitParams::SlSkeletonLibInitParams() : m_pAllocator(0), m_pCacheAllocator(0)
 {
 }

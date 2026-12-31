@@ -29,7 +29,7 @@ struct PartyManager::MemberData
 	int m_offlineScore;
 };
 
-void PartyManager_OnUserEvent(SumoUserEvent* event);  // 0x00703A60
+void PartyManager_UserCallbackFunc(SumoUserCallbackData* event);  // 0x00703A60
 
 bool PartyManager::ms_bInitialised;  // 0x00BD0F38
 int PartyManager::ms_masterMember;  // 0x00BD0F3C
@@ -317,7 +317,7 @@ bool PartyManager::IsNetworkAvailableForMaster(bool platformCheck)
 	return IsNetworkAvailableForUser(platformCheck, SumoPlatform::GetInstance()->m_userManager.GetMasterUser());
 }
 
-bool PartyManager::RemoveMember(unsigned int pad)
+bool PartyManager::DisableMember(unsigned int pad)
 {
 	if (!ms_bInitialised || pad >= 4 || ms_padEnabled[pad] == 0)
 	{
@@ -336,7 +336,7 @@ bool PartyManager::RemoveMember(unsigned int pad)
 // The name a member shows: the platform's name of a signed-in user, else their online name, else
 // the default for the pad. Everyone but the master gets their pad number after it, in the 0x10
 // characters that leaves.
-void PartyManager::UpdateMemberName(unsigned int pad)
+void PartyManager::PopulateMemberName(unsigned int pad)
 {
 	SumoUser* const user = SumoPlatform::GetInstance()->m_userManager.GetUser(pad);
 	const char* const defaultName = DEFAULT_NAME[pad];
@@ -349,7 +349,7 @@ void PartyManager::UpdateMemberName(unsigned int pad)
 		}
 		else
 		{
-			user->GetPlatformName(name);
+			user->GetProfileName(name);
 			if (name.m_pData == 0 || *name.m_pData == 0)
 			{
 				user->GetOnlineName(name);
@@ -384,7 +384,7 @@ void PartyManager::UpdateMemberName(unsigned int pad)
 
 char* PartyManager::GetMemberName(unsigned int pad)
 {
-	UpdateMemberName(pad);
+	PopulateMemberName(pad);
 	MemberData* const member = GetEnabledMemberData(pad);
 	return member != 0 ? member->m_name : const_cast<char*>("");
 }
@@ -580,14 +580,14 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 	return SignInErrorReport(result, callback);
 }
 
-bool PartyManager::AddMember(unsigned int pad)
+bool PartyManager::EnableMember(unsigned int pad)
 {
 	if (!ms_bInitialised || pad >= 4 || ms_padEnabled[pad] != 0)
 	{
 		return false;
 	}
 	ms_padEnabled[pad] = 1;
-	UpdateMemberName(pad);
+	PopulateMemberName(pad);
 	UpdateMemberPadType(pad);
 	if (static_cast<SlGamepad*>(g_InputDevicesByPad[pad]) != 0)
 	{
@@ -597,14 +597,14 @@ bool PartyManager::AddMember(unsigned int pad)
 }
 
 // The user callback Initialise registers: a user's change of kind 0 or 1 renews the name of its pad.
-void PartyManager_OnUserEvent(SumoUserEvent* event)
+void PartyManager_UserCallbackFunc(SumoUserCallbackData* event)
 {
 	if (event->m_kind == 1 || event->m_kind == 0)
 	{
 		const unsigned int pad = event->m_user->m_pImpl->m_pad;
 		if (pad < 4)
 		{
-			PartyManager::UpdateMemberName(pad);
+			PartyManager::PopulateMemberName(pad);
 		}
 	}
 }
@@ -620,7 +620,7 @@ void PartyManager::Initialise(unsigned int pad, unsigned int mask)
 	if (!ms_bInitialised)
 	{
 		Reset();
-		SumoPlatform::GetInstance()->m_userManager.AddUserCallbackFunc(PartyManager_OnUserEvent);
+		SumoPlatform::GetInstance()->m_userManager.AddUserCallbackFunc(PartyManager_UserCallbackFunc);
 		ms_masterMember = pad;
 		ms_bInitialised = true;
 	}
@@ -633,7 +633,7 @@ void PartyManager::Initialise(unsigned int pad, unsigned int mask)
 	{
 		if ((mask & (1u << i)) != 0)
 		{
-			AddMember(i);
+			EnableMember(i);
 		}
 	}
 }
@@ -641,7 +641,7 @@ void PartyManager::Initialise(unsigned int pad, unsigned int mask)
 // Back to no members and no callback.
 void PartyManager::Shutdown()
 {
-	SumoPlatform::GetInstance()->m_userManager.RemoveUserCallbackFunc(PartyManager_OnUserEvent);
+	SumoPlatform::GetInstance()->m_userManager.RemoveUserCallbackFunc(PartyManager_UserCallbackFunc);
 	ms_bInitialised = false;
 	ms_masterMember = 0;
 	memset(ms_padEnabled, 0, sizeof(ms_padEnabled));

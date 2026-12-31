@@ -1,5 +1,5 @@
 #pragma once
-#include "WeaponAutoAimSetup.h"
+#include "WeaponTargetLocatorSetup.h"
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "WeaponTargetLocator.h"
 #include "Libraries/Race/Source/ServiceBase.h"
@@ -19,14 +19,14 @@ public:
 	virtual void SetServiceObject(void*); // 0x008B7AB0
 	virtual void UpdateService(float); // 0x008B8250
 
-	int IsBlockedBetween(const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& to, float* distance);  // 0x008B7BB0
-	bool ProjectBoxToWindow(SeWindowNode* window, const SlAABB_CE& box, SlSimdMath::SlVector4* minOut, SlSimdMath::SlVector4* maxOut);  // 0x008B7CC0
-	int GetTargetBox(SeWindowNode* window, Racer* racer, SlSimdMath::SlVector4* minOut, SlSimdMath::SlVector4* maxOut, float* distance);  // 0x008B8050
+	int CheckTargetOccluded(const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& to, float* distance);  // 0x008B7BB0
+	bool CalcScreenSpaceCoords(SeWindowNode* window, const SlAABB_CE& box, SlSimdMath::SlVector4* minOut, SlSimdMath::SlVector4* maxOut);  // 0x008B7CC0
+	int CalcCenterTLBR(SeWindowNode* window, Racer* racer, SlSimdMath::SlVector4* minOut, SlSimdMath::SlVector4* maxOut, float* distance);  // 0x008B8050
 	void UpdateRenderData(ViewportOverlayNodeRenderTaskData* data);  // 0x008B8400 (the override)
 
 	TargetingSystem();  // 0x008B7AC0
 
-	WeaponAutoAimSetup m_autoAimSetup; // +0x1C
+	WeaponTargetLocatorSetup m_autoAimSetup; // +0x1C
 	Racer* m_pRacer; // +0x74
 	Racer* m_pTargetRacer; // +0x78
 	Inventory* m_pInventory; // +0x7C

@@ -121,7 +121,7 @@ extern const unsigned int g_ModelViewer_TooltipObjects[6][3] = {
 	{ HASH_SCREEN_2_TIP_6_GROUP, HASH_SCREEN_2_BUTTON_IMG_6, HASH_SCREEN_2_TIP_TEXT_6 }
 }; // 0x009FBFE0
 
-ModelViewerTooltip g_ModelViewer_Tooltips[6] = {
+ModelViewerTooltip ViewButtonTable[6] = {
 	{ 0,{ 0, 0, 0 }, HASH_Btn_360A_tga, HASH_TOOLTIP_PLAYANIM },
 	{ 0,{ 0, 0, 0 }, HASH_Btn_360_leftright_tga, HASH_TOOLTIP_CHARACTER },
 	{ 0,{ 0, 0, 0 }, HASH_Btn_360_left_bumper_tga, HASH_TOOLTIP_CHARANIMS },
@@ -131,14 +131,14 @@ ModelViewerTooltip g_ModelViewer_Tooltips[6] = {
 };  // 0x00B65958
 
 // the character menus' lines and the environment menu's (object, text object, text)
-ModelViewerMenuItem g_ModelViewer_CharacterItems[5] = {
+ModelViewerMenuItem characterSubMenu[5] = {
 	{ HASH_SCREEN_1_SUB_CHAR_1, HASH_SCREEN_1_SUB_CHAR_TEXT_1, 0 },
 	{ HASH_SCREEN_1_SUB_CHAR_2, HASH_SCREEN_1_SUB_CHAR_TEXT_2, 0 },
 	{ HASH_SCREEN_1_SUB_CHAR_3_SELECTED, HASH_SCREEN_1_SUB_CHAR_3_TEXT, 0 },
 	{ HASH_SCREEN_1_SUB_CHAR_4, HASH_SCREEN_1_SUB_CHAR_TEXT_4, 0 },
 	{ HASH_SCREEN_1_SUB_CHAR_5, HASH_SCREEN_1_SUB_CHAR_TEXT_5, 0 },
 };  // 0x00B65730
-ModelViewerMenuItem g_ModelViewer_EnvironmentItems[5] = {
+ModelViewerMenuItem enviromentSubMenu[5] = {
 	{ HASH_SCREEN_1_SUB_ENVIRO_1, HASH_SCREEN_1_SUB_ENVIRO_TEXT_1, 0 },
 	{ HASH_SCREEN_1_SUB_ENVIRO_2, HASH_SCREEN_1_SUB_ENVIRO_TEXT_2, 0 },
 	{ HASH_SCREEN_1_SUB_ENVIRO_3_SELECTED, HASH_SCREEN_1_SUB_ENVIRO_3_TEXT, 0 },
@@ -146,16 +146,16 @@ ModelViewerMenuItem g_ModelViewer_EnvironmentItems[5] = {
 	{ HASH_SCREEN_1_SUB_ENVIRO_5, HASH_SCREEN_1_SUB_ENVIRO_TEXT_5, 0 },
 };  // 0x00B6576C
 // the ten menus: eight character slots, the environment and the start menu
-ModelViewerMenu g_ModelViewer_Menus[10] = {
-	{ ModelViewerMenu::kType_Character, 0, HASH_SCREEN_1_CHAR_BAR_1_GROUP, HASH_SCREEN_1_CHAR_TEXT_1, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS1, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 1, HASH_SCREEN_1_CHAR_BAR_2_GROUP, HASH_SCREEN_1_CHAR_TEXT_2, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS2, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 2, HASH_SCREEN_1_CHAR_BAR_3_GROUP, HASH_SCREEN_1_CHAR_TEXT_3, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS3, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 3, HASH_SCREEN_1_CHAR_BAR_4_GROUP, HASH_SCREEN_1_CHAR_TEXT_4, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS4, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 4, HASH_SCREEN_1_CHAR_BAR_5_GROUP, HASH_SCREEN_1_CHAR_TEXT_5, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS5, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 5, HASH_SCREEN_1_CHAR_BAR_6_GROUP, HASH_SCREEN_1_CHAR_TEXT_6, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS6, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 6, HASH_SCREEN_1_CHAR_BAR_7_GROUP, HASH_SCREEN_1_CHAR_TEXT_7, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS7, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Character, 7, HASH_SCREEN_1_CHAR_BAR_8_GROUP, HASH_SCREEN_1_CHAR_TEXT_8, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS8, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
-	{ ModelViewerMenu::kType_Environment, 0, HASH_SCREEN_1_ENVIRO_BAR_1_GROUP, HASH_SCREEN_1_ENVIRO_TEXT_1, 5, g_ModelViewer_EnvironmentItems, 0, 0, HASH_SCREEN_1_SUB_MENU_ENVIRO_GROUP, 0 },
+ModelViewerMenu viewerMainMenu[10] = {
+	{ ModelViewerMenu::kType_Character, 0, HASH_SCREEN_1_CHAR_BAR_1_GROUP, HASH_SCREEN_1_CHAR_TEXT_1, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS1, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 1, HASH_SCREEN_1_CHAR_BAR_2_GROUP, HASH_SCREEN_1_CHAR_TEXT_2, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS2, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 2, HASH_SCREEN_1_CHAR_BAR_3_GROUP, HASH_SCREEN_1_CHAR_TEXT_3, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS3, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 3, HASH_SCREEN_1_CHAR_BAR_4_GROUP, HASH_SCREEN_1_CHAR_TEXT_4, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS4, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 4, HASH_SCREEN_1_CHAR_BAR_5_GROUP, HASH_SCREEN_1_CHAR_TEXT_5, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS5, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 5, HASH_SCREEN_1_CHAR_BAR_6_GROUP, HASH_SCREEN_1_CHAR_TEXT_6, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS6, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 6, HASH_SCREEN_1_CHAR_BAR_7_GROUP, HASH_SCREEN_1_CHAR_TEXT_7, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS7, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 7, HASH_SCREEN_1_CHAR_BAR_8_GROUP, HASH_SCREEN_1_CHAR_TEXT_8, 5, characterSubMenu, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS8, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Environment, 0, HASH_SCREEN_1_ENVIRO_BAR_1_GROUP, HASH_SCREEN_1_ENVIRO_TEXT_1, 5, enviromentSubMenu, 0, 0, HASH_SCREEN_1_SUB_MENU_ENVIRO_GROUP, 0 },
 	{ ModelViewerMenu::kType_Start, 0, HASH_SCREEN_1_START_GROUP, 0, 0, 0, 0, 0, 0, 0 },
 };  // 0x00B657A8
 
@@ -205,13 +205,13 @@ void ModelViewer_FrontEndManager::SetupTooltips()
 {
 	for (int i = 0; i < 6; ++i)
 	{
-		if (g_ModelViewer_Tooltips[i].m_shown != 0)
+		if (ViewButtonTable[i].m_shown != 0)
 		{
 			EmSumoToolManager* const tool = EmSumoToolManager::ms_pSE_RTTI_SINGLETON;
 			tool->GetSceneManager()->MoveObjectToKeyFrame(Hash("SCREEN_2\\TOOL_TIPS_GROUP"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(g_ModelViewer_TooltipObjects[i][0], true);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(g_ModelViewer_TooltipObjects[i][1], g_ModelViewer_Tooltips[i].m_texture);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(g_ModelViewer_TooltipObjects[i][2], g_ModelViewer_Tooltips[i].m_text);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(g_ModelViewer_TooltipObjects[i][1], ViewButtonTable[i].m_texture);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(g_ModelViewer_TooltipObjects[i][2], ViewButtonTable[i].m_text);
 		}
 		else
 		{
@@ -234,32 +234,32 @@ int ModelViewer_FrontEndManager::FindInList(const std::vector<SlStringT<char> >&
 
 void ModelViewer_FrontEndManager::UpdateMenu_CharacterSubItemList()
 {
-	for (int i = 0; i < g_ModelViewer_Menus[m_currentMenu].m_itemCount; ++i)
+	for (int i = 0; i < viewerMainMenu[m_currentMenu].m_itemCount; ++i)
 	{
-		const unsigned int line = m_selections[g_ModelViewer_Menus[m_currentMenu].m_selection] - 2 + i;
+		const unsigned int line = m_selections[viewerMainMenu[m_currentMenu].m_selection] - 2 + i;
 		if (line < m_carList.size())
 		{
 			const RacerInfo* const info = GameDatabase::GetRacer(m_carList[line].GetFilename());
 			if (info != 0)
 			{
-				sprintf(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_pText->m_pBuffer, "%s", info->m_pDisplayName);
+				sprintf(viewerMainMenu[m_currentMenu].m_pItems[i].m_pText->m_pBuffer, "%s", info->m_pDisplayName);
 			}
 			else
 			{
-				sprintf(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_pText->m_pBuffer, "*![%s]!*", m_carList[line].GetFilename());
+				sprintf(viewerMainMenu[m_currentMenu].m_pItems[i].m_pText->m_pBuffer, "*![%s]!*", m_carList[line].GetFilename());
 			}
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(viewerMainMenu[m_currentMenu].m_pItems[i].m_object, true);
 		}
 		else
 		{
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(viewerMainMenu[m_currentMenu].m_pItems[i].m_object, true);
 		}
 	}
 }
 
 void ModelViewer_FrontEndManager::UpdateMenu_EnvironmentSubItemList()
 {
-	for (int i = 0; i < g_ModelViewer_Menus[m_currentMenu].m_itemCount; ++i)
+	for (int i = 0; i < viewerMainMenu[m_currentMenu].m_itemCount; ++i)
 	{
 		const unsigned int line = m_selections[8] - 2 + i;
 		if (line < m_trackList.size())
@@ -267,17 +267,17 @@ void ModelViewer_FrontEndManager::UpdateMenu_EnvironmentSubItemList()
 			const TrackInfo* const info = GameDatabase::GetTrack(m_trackList[line].GetFilename());
 			if (info != 0)
 			{
-				sprintf(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_pText->m_pBuffer, "%s", info->m_pDisplayName);
+				sprintf(viewerMainMenu[m_currentMenu].m_pItems[i].m_pText->m_pBuffer, "%s", info->m_pDisplayName);
 			}
 			else
 			{
-				sprintf(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_pText->m_pBuffer, "*![%s]!*", m_trackList[line].GetFilename());
+				sprintf(viewerMainMenu[m_currentMenu].m_pItems[i].m_pText->m_pBuffer, "*![%s]!*", m_trackList[line].GetFilename());
 			}
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(viewerMainMenu[m_currentMenu].m_pItems[i].m_object, true);
 		}
 		else
 		{
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(viewerMainMenu[m_currentMenu].m_pItems[i].m_object, true);
 		}
 	}
 }
@@ -288,7 +288,7 @@ void ModelViewer_FrontEndManager::PopulateTrackList()
 	PopulateAFileList(&m_trackList, directory);
 }
 
-void ModelViewer_FrontEndManager::PopulateCharacterList()
+void ModelViewer_FrontEndManager::PopulateDriverList()
 {
 	const SlStringT<char> directory("Data/Characters");
 	PopulateAFileList(&m_characterList, directory);
@@ -303,7 +303,7 @@ int ModelViewer_FrontEndManager::OnCreate()
 
 // A menu's selection moved by the first pad: the buttons (held too if repeat is set), and the stick
 // at most every half second. Returns which button was pressed: 1 accept, 2, 3, 4 others, or 0.
-int ModelViewer_FrontEndManager::MoveSelection(int* selection, int first, int count, char wrap, char repeat)
+int ModelViewer_FrontEndManager::HandleCursorMovement(int* selection, int first, int count, char wrap, char repeat)
 {
 	static float stickTimer;  // 0x00BC7B24
 	SlInputDevice* const device = SlInput::GetInputDevice(0);
@@ -450,7 +450,7 @@ void ModelViewer_FrontEndManager::OnUpdate()
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(Hash("SCREEN_2"), true, 0);
 			for (int m = 0; m < 10; ++m)
 			{
-				ModelViewerMenu* const menu = &g_ModelViewer_Menus[m];
+				ModelViewerMenu* const menu = &viewerMainMenu[m];
 				if (menu->m_pText == 0 && menu->m_textObject != 0)
 				{
 					menu->m_pText = new CSizedStringGen(64);
@@ -523,20 +523,20 @@ void ModelViewer_FrontEndManager::OnUpdate()
 		}
 		for (int m = 0; m < 10; ++m)
 		{
-			ModelViewerMenu* const menu = &g_ModelViewer_Menus[m];
+			ModelViewerMenu* const menu = &viewerMainMenu[m];
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(menu->m_object, Hash("SELECTED_ON_START"),
 				Hash("SELECTED_ON_START"), PLAYBACK_LINEAR, true);
 		}
 		m_currentMenu = 0;
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->MoveObjectToKeyFrame(g_ModelViewer_Menus[m_currentMenu].m_object,
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->MoveObjectToKeyFrame(viewerMainMenu[m_currentMenu].m_object,
 			Hash("SELECTED_ON_END"), PLAYBACK_LINEAR, true);
 		SlStringT<char> eventName;
 		eventName = "ApprovalsViewer";
 		const EventInfo* const event = GameDatabase::GetEvent(eventName);
 		if (event != 0)
 		{
-			m_pRacerGroup = GameDatabase_GetGroupData(event->m_humanRacer1);
-			m_pTrackGroup = GameDatabase_GetGroupData(event->m_tracks[0]);
+			m_pRacerGroup = GameDatabase_GetGroup(event->m_humanRacer1);
+			m_pTrackGroup = GameDatabase_GetGroup(event->m_tracks[0]);
 		}
 		SetupTooltips();
 		m_state = kState_Menu;
@@ -544,52 +544,52 @@ void ModelViewer_FrontEndManager::OnUpdate()
 	}
 	case kState_CharacterItems:
 		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(g_ModelViewer_Menus[m_currentMenu].m_listObject) == 0)
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(viewerMainMenu[m_currentMenu].m_listObject) == 0)
 		{
 			break;
 		}
 		m_editingMenu = m_currentMenu;
-		if (MoveSelection(&m_selections[m_currentMenu], 0, static_cast<int>(m_carList.size()), 1, 0) != 0)
+		if (HandleCursorMovement(&m_selections[m_currentMenu], 0, static_cast<int>(m_carList.size()), 1, 0) != 0)
 		{
-			if (m_selections[m_editingMenu] != -1 && m_selections[g_ModelViewer_Menus[m_currentMenu].m_selection] >= 0)
+			if (m_selections[m_editingMenu] != -1 && m_selections[viewerMainMenu[m_currentMenu].m_selection] >= 0)
 			{
-				const RacerInfo* const racer = GameDatabase::GetRacer(m_carList[m_selections[g_ModelViewer_Menus[m_currentMenu].m_selection]].GetFilename());
+				const RacerInfo* const racer = GameDatabase::GetRacer(m_carList[m_selections[viewerMainMenu[m_currentMenu].m_selection]].GetFilename());
 				if (racer != 0)
 				{
-					sprintf(g_ModelViewer_Menus[m_currentMenu].m_pText->m_pBuffer, "%s", racer->m_pDisplayName);
+					sprintf(viewerMainMenu[m_currentMenu].m_pText->m_pBuffer, "%s", racer->m_pDisplayName);
 				}
 				else
 				{
-					sprintf(g_ModelViewer_Menus[m_currentMenu].m_pText->m_pBuffer, "*![%s]!*",
-						m_carList[m_selections[g_ModelViewer_Menus[m_currentMenu].m_selection]].GetFilename());
+					sprintf(viewerMainMenu[m_currentMenu].m_pText->m_pBuffer, "*![%s]!*",
+						m_carList[m_selections[viewerMainMenu[m_currentMenu].m_selection]].GetFilename());
 				}
 			}
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject, Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
 			m_state = kState_Menu;
 		}
 		UpdateMenu_CharacterSubItemList();
 		break;
 	case kState_EnvironmentItems:
 		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(g_ModelViewer_Menus[m_currentMenu].m_listObject) == 0)
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(viewerMainMenu[m_currentMenu].m_listObject) == 0)
 		{
 			break;
 		}
-		if (MoveSelection(&m_selections[8], 0, static_cast<int>(m_trackList.size()), 1, 0) != 0)
+		if (HandleCursorMovement(&m_selections[8], 0, static_cast<int>(m_trackList.size()), 1, 0) != 0)
 		{
 			if (m_selections[8] != -1)
 			{
 				const TrackInfo* const track = GameDatabase::GetTrack(m_trackList[m_selections[8]].GetFilename());
 				if (track != 0)
 				{
-					sprintf(g_ModelViewer_Menus[m_currentMenu].m_pText->m_pBuffer, "%s", track->m_pDisplayName);
+					sprintf(viewerMainMenu[m_currentMenu].m_pText->m_pBuffer, "%s", track->m_pDisplayName);
 				}
 				else
 				{
-					sprintf(g_ModelViewer_Menus[m_currentMenu].m_pText->m_pBuffer, "*![%s]!*", m_trackList[m_selections[8]].GetFilename());
+					sprintf(viewerMainMenu[m_currentMenu].m_pText->m_pBuffer, "*![%s]!*", m_trackList[m_selections[8]].GetFilename());
 				}
 			}
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject, Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
 			m_state = kState_Menu;
 		}
 		UpdateMenu_EnvironmentSubItemList();
@@ -597,20 +597,20 @@ void ModelViewer_FrontEndManager::OnUpdate()
 	case kState_Menu:
 	{
 		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(g_ModelViewer_Menus[m_currentMenu].m_listObject) == 0)
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(viewerMainMenu[m_currentMenu].m_listObject) == 0)
 		{
 			break;
 		}
 		const int previous = m_currentMenu;
-		const int pressed = MoveSelection(&m_currentMenu, 0, 10, 1, 0);
+		const int pressed = HandleCursorMovement(&m_currentMenu, 0, 10, 1, 0);
 		if (pressed != 0)
 		{
-			const ModelViewerMenu& menu = g_ModelViewer_Menus[m_currentMenu];
+			const ModelViewerMenu& menu = viewerMainMenu[m_currentMenu];
 			switch (menu.m_type)
 			{
 			case ModelViewerMenu::kType_Environment:
 				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(menu.m_openObject, menu.m_openAnim, menu.m_openAnim, PLAYBACK_LINEAR, false);
-				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject, Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
 				UpdateMenu_EnvironmentSubItemList();
 				m_state = kState_EnvironmentItems;
 				break;
@@ -618,13 +618,13 @@ void ModelViewer_FrontEndManager::OnUpdate()
 				if (pressed == 4)
 				{
 					m_selections[m_currentMenu] = -1;
-					sprintf(g_ModelViewer_Menus[m_currentMenu].m_pText->m_pBuffer, "- None -");
+					sprintf(viewerMainMenu[m_currentMenu].m_pText->m_pBuffer, "- None -");
 					UpdateMenu_CharacterSubItemList();
 				}
 				else
 				{
 					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(menu.m_openObject, menu.m_openAnim, menu.m_openAnim, PLAYBACK_LINEAR, false);
-					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(viewerMainMenu[m_currentMenu].m_listObject, Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
 					if (m_selections[m_currentMenu] < 0)
 					{
 						m_selections[m_currentMenu] = m_selectedCar;
@@ -640,16 +640,16 @@ void ModelViewer_FrontEndManager::OnUpdate()
 				if (game != 0)
 				{
 					const SlStringT<char> eventName("ApprovalsViewer");
-					g_GameConfig.Reset();
-					g_GameConfig.SetEventInfo(eventName);
+					GameManager::m_GameConfig.Reset();
+					GameManager::m_GameConfig.SetEventInfo(eventName);
 					for (int i = 0; i < 8; ++i)
 					{
 						if (m_selections[i] >= 0)
 						{
-							g_GameConfig.AddCar(SlStringT<char>(m_carList[m_selections[i]].GetFilename()), EControlType_AI, 0);
+							GameManager::m_GameConfig.AddCar(SlStringT<char>(m_carList[m_selections[i]].GetFilename()), EControlType_AI, 0);
 						}
 					}
-					g_GameConfig.AddTrack(SlStringT<char>(m_trackList[m_selections[8]].GetFilename()), false);
+					GameManager::m_GameConfig.AddTrack(SlStringT<char>(m_trackList[m_selections[8]].GetFilename()), false);
 					game->OnTrigger();
 					OnStopTrigger();
 				}
@@ -658,9 +658,9 @@ void ModelViewer_FrontEndManager::OnUpdate()
 		}
 		if (previous != m_currentMenu)
 		{
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->MoveObjectToKeyFrame(g_ModelViewer_Menus[previous].m_object,
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->MoveObjectToKeyFrame(viewerMainMenu[previous].m_object,
 				Hash("SELECTED_ON_START"), PLAYBACK_LINEAR, true);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->MoveObjectToKeyFrame(g_ModelViewer_Menus[m_currentMenu].m_object,
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->MoveObjectToKeyFrame(viewerMainMenu[m_currentMenu].m_object,
 				Hash("SELECTED_ON_END"), PLAYBACK_LINEAR, true);
 		}
 		break;
@@ -749,7 +749,7 @@ void ModelViewer_FrontEndManager::OnInitialiseCompleted()
 {
 	PopulateCarList();
 	PopulateTrackList();
-	PopulateCharacterList();
+	PopulateDriverList();
 	int found = FindInList(m_trackList, "animationviewer");
 	m_selections[8] = found;
 	if (found == -1)

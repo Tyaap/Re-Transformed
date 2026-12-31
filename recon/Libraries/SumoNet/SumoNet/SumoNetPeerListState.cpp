@@ -23,11 +23,11 @@ namespace SumoNet
 	}
 
 	// an empty entry: no address, peer id 0
-	NetPeerListEntry::NetPeerListEntry()
+	PeerInfo::PeerInfo()
 	{
 	}
 
-	NetPeerListEntry::~NetPeerListEntry()
+	PeerInfo::~PeerInfo()
 	{
 	}
 

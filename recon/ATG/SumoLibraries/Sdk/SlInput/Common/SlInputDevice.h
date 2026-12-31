@@ -35,10 +35,10 @@ public:
 	virtual void SetFocusChannel(unsigned int);  // 0x0060F900
 	int IsChannelDown(unsigned int, unsigned int) const;  // 0x00402620
 	int IsChannelPressed(unsigned int, unsigned int) const;  // 0x00402650
-	void SetChannelMappings(unsigned int, const unsigned int*, unsigned int, const unsigned int*);  // 0x0060F7B0
+	void SetRemapTable(unsigned int, const SlInputRemap*, unsigned int, const SlInputRemap*);  // 0x0060F7B0
 	unsigned int GetCleanedFocusChannelRead(unsigned int) const;  // 0x0060F830
-	unsigned int GetCleanedFocusChannel(unsigned int) const;  // 0x0060F860
-	void SetButtonMappings(unsigned int, const unsigned int*);  // 0x0060F910
+	unsigned int GetCleanedFocusChannelWrite(unsigned int) const;  // 0x0060F860
+	void SetAnalogConfig(unsigned int, const SlInputAnalogConfig*);  // 0x0060F910
 	SlInputDevice();  // 0x0060F9C0
 	int IsChannelRepeating(unsigned int, unsigned int) const;  // 0x0065C230
 	bool IsChannelReleased(unsigned int, unsigned int) const;  // 0x0065C260
@@ -57,11 +57,11 @@ public:
 	unsigned int m_numChannels; // +0x1C8
 	unsigned int m_focusChannel; // +0x1CC
 	unsigned int m_numButtonPairs; // +0x1D0
-	SlInputChannelPair m_buttonPairs[18]; // +0x1D4
+	SlInputRemap m_buttonPairs[18]; // +0x1D4
 	unsigned int m_numAnalogPairs; // +0x264
-	SlInputChannelPair m_analogPairs[32]; // +0x268
-	unsigned int m_numButtonMappings; // +0x368
-	SlInputAnalogMapping m_buttonMappings[32]; // +0x36C
+	SlInputRemap m_analogPairs[32]; // +0x268
+	unsigned int m_numAnalogConfigs; // +0x368
+	SlInputAnalogConfig m_analogConfigs[32]; // +0x36C
 	SlGuid m_instanceGuid; // +0x56C
 	union
 	{

@@ -12,9 +12,9 @@
 #include "VehicleAudioTweaks.h"
 #include <stdio.h>
 
-unsigned int g_CameoStatic_IdleTimeline = Hash("Idle");  // 0x00C50C6C (a hash made at start-up)
-unsigned int g_CameoStatic_IntroTimeline = Hash("Spawn");  // 0x00C50C70 (a hash made at start-up)
-unsigned int g_HitHash = Hash("Hit");  // 0x00C50C74
+static unsigned int k_HASH_IDLE = Hash("Idle");  // 0x00C50C6C (a hash made at start-up)
+unsigned int k_HASH_SPAWN = Hash("Spawn");  // 0x00C50C70 (a hash made at start-up)
+static unsigned int k_HASH_HIT = Hash("Hit");  // 0x00C50C74
 
 // an animated hazard that has not attacked yet
 CameoBehaviourAttackerStatic::CameoBehaviourAttackerStatic()
@@ -79,13 +79,13 @@ void CameoBehaviourAttackerStatic::OnUpdate()
 			SeNodeBase* const node = m_triggers[i];
 			node->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
 		}
-		PlayTimeLine(g_CameoStatic_IntroTimeline, 0, -1.0f);
+		PlayTimeLine(k_HASH_SPAWN, 0, -1.0f);
 		m_hazardState = kState_Intro;
 		return;
 	case kState_Intro:
 		if (m_animation->m_playing == 0)
 		{
-			PlayTimeLine(g_CameoStatic_IdleTimeline, 0, -1.0f);
+			PlayTimeLine(k_HASH_IDLE, 0, -1.0f);
 			m_hazardState = kState_Idle;
 			return;
 		}

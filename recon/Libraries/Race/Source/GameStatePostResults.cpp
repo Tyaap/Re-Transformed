@@ -144,7 +144,7 @@ void GameState_PostResults::OnEnter()
 		const unsigned int score = static_cast<unsigned int>(best * 1000.0f);
 		const int trackNumber = RaceHandler::m_pTrack->m_pInfo->m_networkId;
 		int board = trackNumber - 1;
-		if (g_GameConfig.m_mirrored != 0)
+		if (GameManager::m_GameConfig.m_mirrored != 0)
 		{
 			board = trackNumber + 20;
 		}
@@ -193,7 +193,7 @@ void GameState_PostResults::OnUpdate()
 	{
 		if (g_ASNProfile != 0)
 		{
-			const bool mirrored = g_GameConfig.m_mirrored != 0;
+			const bool mirrored = GameManager::m_GameConfig.m_mirrored != 0;
 			const unsigned int track = RaceHandler::m_pTrack->m_pInfo->m_nameHash;
 			unsigned int rank = mirrored;
 			g_ASNProfile->ReadGhostLeaderboardRank(track, rank, mirrored);
@@ -223,7 +223,7 @@ void GameState_PostResults::OnUpdate()
 			return;
 		}
 		int board = RaceHandler::m_pTrack->m_pInfo->m_networkId - 1;
-		if (g_GameConfig.m_mirrored != 0)
+		if (GameManager::m_GameConfig.m_mirrored != 0)
 		{
 			board += 21;
 		}
@@ -232,7 +232,7 @@ void GameState_PostResults::OnUpdate()
 			g_pGlobalAllocator = GetGlobalAllocator();
 		}
 		m_pRecording = g_pGlobalAllocator->Alloc(kRecordingSize, 4, 1, 0);
-		const unsigned int size = spectre->GetRecordingData(m_pRecording);
+		const unsigned int size = spectre->ReadCompressedDataBuffer(m_pRecording);
 		if (size == 0)
 		{
 			m_stage = kStage_Done;
@@ -276,7 +276,7 @@ void GameState_PostResults::OnUpdate()
 			m_pRecording = 0;
 		}
 		PopupHelper::PlayOffLoadSaveIcon();
-		Goto(StateID_ShowResultsTimeAttack);
+		GotoState(StateID_ShowResultsTimeAttack);
 		return;
 	}
 }
@@ -284,7 +284,7 @@ void GameState_PostResults::OnUpdate()
 // 0x00818520
 void GameState_PostResults::OnExit()
 {
-	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 	if (user != 0)
 	{
 		user->ClearMatchmakingPlayedFlags();

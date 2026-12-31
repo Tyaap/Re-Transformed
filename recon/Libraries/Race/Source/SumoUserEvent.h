@@ -1,8 +1,8 @@
 #pragma once
-// SumoUserEvent: what the platform passes to the user callbacks.
+// SumoUserCallbackData: what the platform passes to the user callbacks.
 class SumoUser;
 
-struct SumoUserEvent
+struct SumoUserCallbackData
 {
 	SumoUser* m_user;
 	int m_kind;

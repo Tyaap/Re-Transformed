@@ -14,7 +14,7 @@ public:
 	int GetManagerListVisible();  // 0x00456040
 	unsigned int GetMetaFileSerialise() const;  // 0x00456050
 	void SetMetaFileSerialise(unsigned int);  // 0x00456060
-	void UpdateWaveSet();  // 0x004573C0
+	void UpdateDefintion();  // 0x004573C0
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EBC488
 	Water13SurfaceWavesDefNode();  // 0x00456070

@@ -223,7 +223,7 @@ void MiniMap::InstanceNode::OnActivateRender()
 	}
 }
 
-void MiniMap::SceneTask::SetMapConstants(float* constants)
+void MiniMap::SceneTask::GetDefaultShaderParams(float* constants)
 {
 	static const SlSimdConst::Vec4 kWhite = { { 1.0f, 1.0f, 1.0f, 1.0f } };
 	static const SlSimdConst::Vec4 kGreen = { { 0.0f, 1.0f, 0.0f, 1.0f } };
@@ -251,12 +251,12 @@ void MiniMap::SceneTask::SetMapConstants(float* constants)
 	constants[19] = setup->m_trackEdgeOpacityR;
 }
 
-void MiniMap::SceneTask::DrawTrack(SlRenderContext& context)
+void MiniMap::SceneTask::DrawInactiveTrack(SlRenderContext& context)
 {
 	SlModelLibrary::SetViewMatrix(context, m_view);
 	SlModelLibrary::SetProjectionMatrix(context, m_projection);
 	float* const constants = m_material->LockConstants(context, kConstants_Buffer);
-	SetMapConstants(constants);
+	GetDefaultShaderParams(constants);
 	const float alpha = m_pSetup->m_inactiveRacingLineAlpha;
 	constants[4] = 0.0f;
 	constants[5] = 0.0f;
@@ -267,8 +267,8 @@ void MiniMap::SceneTask::DrawTrack(SlRenderContext& context)
 	{
 		for (unsigned int i = 0; i < m_numPrimitives; ++i)
 		{
-			const MiniMap::RacingLineMesh* const mesh = &m_pTrackGen->m_pMeshes[i];
-			if (mesh != 0 && (mesh->m_fadeFlags & RacingLineMesh::kFade_Shown) == 0)
+			const MiniMap::RacingLine* const mesh = &m_pTrackGen->m_pMeshes[i];
+			if (mesh != 0 && (mesh->m_fadeFlags & RacingLine::kFade_Shown) == 0)
 			{
 				m_pPrimitives[i]->Draw(context);
 			}
@@ -276,7 +276,7 @@ void MiniMap::SceneTask::DrawTrack(SlRenderContext& context)
 	}
 }
 
-void MiniMap::SceneTask::DrawHighlightedTrack(SlRenderContext& context)
+void MiniMap::SceneTask::DrawActiveTrack(SlRenderContext& context)
 {
 	SlModelLibrary::SetViewMatrix(context, m_view);
 	SlModelLibrary::SetProjectionMatrix(context, m_projection);
@@ -284,8 +284,8 @@ void MiniMap::SceneTask::DrawHighlightedTrack(SlRenderContext& context)
 	{
 		for (unsigned int i = 0; i < m_numPrimitives; ++i)
 		{
-			const MiniMap::RacingLineMesh* const mesh = &m_pTrackGen->m_pMeshes[i];
-			if (mesh != 0 && (mesh->m_fadeFlags & RacingLineMesh::kFade_Shown) != 0)
+			const MiniMap::RacingLine* const mesh = &m_pTrackGen->m_pMeshes[i];
+			if (mesh != 0 && (mesh->m_fadeFlags & RacingLine::kFade_Shown) != 0)
 			{
 				float* const constants = m_material->LockConstants(context, kConstants_Buffer);
 				constants[0] = m_pSetup->m_trackRadiusMin;
@@ -303,8 +303,8 @@ void MiniMap::SceneTask::DrawHighlightedTrack(SlRenderContext& context)
 
 void MiniMap::SceneTask::DrawBackground(SlRenderContext& context)
 {
-	SlModelLibrary::SetViewMatrix(context, g_SlMatrix4_Identity);
-	SlModelLibrary::SetProjectionMatrix(context, g_SlMatrix4_Identity);
+	SlModelLibrary::SetViewMatrix(context, sSlMatrix4Identity);
+	SlModelLibrary::SetProjectionMatrix(context, sSlMatrix4Identity);
 	float* const constants = m_material->LockConstants(context, kConstants_Buffer);
 	const MiniMapSetupRecord* const setup = m_pSetup;
 	constants[0] = setup->m_backgroundRadiusMin;
@@ -321,7 +321,7 @@ void MiniMap::SceneTask::DrawBackground(SlRenderContext& context)
 	m_material->Unset(context);
 }
 
-void MiniMap::SceneTask::DrawOverlay(SlRenderContext& context)
+void MiniMap::SceneTask::DrawBorder(SlRenderContext& context)
 {
 	if (m_pSetup->m_showBorder == 0)
 	{
@@ -339,7 +339,7 @@ void MiniMap::SceneTask::DrawOverlay(SlRenderContext& context)
 	constants[7] = colour.W();
 	m_material->UnlockConstants(kConstants_Buffer);
 	const MiniMapSetupRecord* const setup = m_pSetup;
-	DrawMarkers(context, setup->m_borderRadius, setup->m_borderWidth, setup->m_borderNumSegments);
+	DrawCircularBorder(context, setup->m_borderRadius, setup->m_borderWidth, setup->m_borderNumSegments);
 }
 
 SePtr<SeWindowNode> MiniMap::MiniMapManager::GetWindow() const
@@ -393,8 +393,8 @@ MiniMap::SceneTask::SceneTask()
 	: m_pPrimitives(0),
 	m_numPrimitives(0)
 {
-	m_view = g_SlMatrix4_Identity;
-	m_projection = g_SlMatrix4_Identity;
+	m_view = sSlMatrix4Identity;
+	m_projection = sSlMatrix4Identity;
 	m_pTrackGen = 0;
 	m_pSetup = 0;
 	m_drawNoise = 0;
@@ -439,7 +439,7 @@ void MiniMap::InstanceNode::RenderTask_Create(SlRenderContext& context, void* da
 
 // A ring on the map: each of its segments is a quad between the inner and outer circle, the last one
 // closing on the first. The fourth value of a vertex tells inner (0) from outer (1).
-void MiniMap::SceneTask::DrawMarkers(SlRenderContext& context, float radius, float thickness, unsigned int segments)
+void MiniMap::SceneTask::DrawCircularBorder(SlRenderContext& context, float radius, float thickness, unsigned int segments)
 {
 	struct Vertex
 	{
@@ -535,7 +535,7 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 	SlRenderer::PushViewport(context, m_viewport);
 	SlRenderer_Platform::ClearRenderTarget(context, m_clear);
 	SlRenderStateManager::PushState(context, m_renderState, 1);
-	SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
+	SlModelLibrary::SetWorldMatrix(context, sSlMatrix4Identity);
 	SlRenderState state;
 	state.m_bits.m_depthEnable = 1;
 	state.m_bits2.m_depthEnable = 0;
@@ -547,19 +547,19 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 	SlRenderStateManager::PushState(context, state, 1);
 	if (m_pTrackGen != 0)
 	{
-		DrawTrack(context);
+		DrawInactiveTrack(context);
 	}
 	else
 	{
 		float* const constants = m_material->LockConstants(context, kConstants_Buffer);
-		SetMapConstants(constants);
+		GetDefaultShaderParams(constants);
 		m_material->UnlockConstants(kConstants_Buffer);
 	}
 	DrawBackground(context);
 	SlRenderStateManager::PopState(context, 1);
 	if (m_pTrackGen != 0)
 	{
-		DrawHighlightedTrack(context);
+		DrawActiveTrack(context);
 	}
 	else
 	{
@@ -614,7 +614,7 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 		indices[5] = 3;
 		primitive.m_platform.End(context);
 	}
-	DrawOverlay(context);
+	DrawBorder(context);
 	SlRenderStateManager::PopState(context, 1);
 	SlRenderer::PopViewport(context);
 	SlDisplay::EndScene(context, 0);
@@ -670,10 +670,10 @@ void MiniMap::SceneTask::Create(SlRenderContext& context)
 	m_material = SlMaterial2_Allocate();
 	m_material->Instance(context, shader);
 	m_declaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = m_declaration->SetNumElements(context, 2);
+	SlVertexAttribute* const elements = m_declaration->Open(context, 2);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
 	elements[1].Set(0, 12, SlVertexElementType_Float, 1, SlVertexElementUsage_TexCoord);
-	m_declaration->Create(context);
+	m_declaration->Close(context);
 
 	MiniMap::MiniMapTrackGen_Full* const generator = m_pTrackGen;
 	if (generator != 0)
@@ -681,11 +681,11 @@ void MiniMap::SceneTask::Create(SlRenderContext& context)
 		const SlSimdMath::SlVector4* const source = generator->m_pVertices;
 		SlVertexStreamCreationParams vertexParams;
 		vertexParams.vertexCount = static_cast<unsigned short>(generator->m_vertexCount);
-		vertexParams.stride = m_declaration->GetStreamStride(0);
+		vertexParams.stride = m_declaration->GetStride(0);
 		vertexParams.dynamic = 0;
 		m_vertexStream = SlVertexStream_Create();
 		m_vertexStream->Create(context, &vertexParams);
-		SlVertexStreamLockResult vertexLock;
+		SlVertexLock vertexLock;
 		vertexLock.stride = m_vertexStream->m_stride;
 		m_vertexStream->m_platform.Lock(context, 0, 0, &vertexLock);
 		memcpy(vertexLock.data, source, vertexParams.vertexCount * sizeof(SlSimdMath::SlVector4));
@@ -698,7 +698,7 @@ void MiniMap::SceneTask::Create(SlRenderContext& context)
 		{
 			for (unsigned int i = 0; i < m_numPrimitives; ++i)
 			{
-				const MiniMap::RacingLineMesh* const mesh = &m_pTrackGen->m_pMeshes[i];
+				const MiniMap::RacingLine* const mesh = &m_pTrackGen->m_pMeshes[i];
 				if (mesh == 0)
 				{
 					continue;
@@ -710,7 +710,7 @@ void MiniMap::SceneTask::Create(SlRenderContext& context)
 				indexParams.dynamic = 0;
 				SlResPtr<SlIndexStream> indices = SlIndexStream_Create();
 				indices->Create(context, &indexParams);
-				SlIndexStreamLockResult indexLock;
+				SlIndexLock indexLock;
 				indexLock.indexSize = indices->m_indexSize;
 				indices->m_platform.Lock(context, 0, 0, &indexLock);
 				memcpy(indexLock.data, indexSource, indexCount * sizeof(short));

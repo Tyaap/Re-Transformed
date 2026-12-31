@@ -88,7 +88,7 @@ void cOptions::PreUpdate()
 }
 
 // the "restore the defaults?" pop-up's close
-void Options_ResetDefaultsCallback(void* data, int answer)
+void Options_PopupCallBack(void* data, int answer)
 {
 	cOptions* const options = static_cast<cOptions*>(data);
 	if (options != 0 && options->m_updateStep == cFrontEndScene::kStep_PopUp)
@@ -116,7 +116,7 @@ void cOptions::Update()
 			PlaySound(kSound_Select, OutputRouting_Main);
 			if (m_uiSelectedPos == kRow_ResetDefaults)
 			{
-				PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kRESETDEFAULTS"), Options_ResetDefaultsCallback, this, -1, 0, 0, -1, 0);
+				PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kRESETDEFAULTS"), Options_PopupCallBack, this, -1, 0, 0, -1, 0);
 				m_updateStep = cFrontEndScene::kStep_PopUp;
 			}
 			else

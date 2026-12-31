@@ -5,7 +5,7 @@ namespace SumoNet { class NetOnlineId; }
 
 namespace SumoNet { namespace NetBoards { class UserData; } }
 
-// Guessed: the names (after g_LeaderboardNames, which it indexes). The leaderboard a front end menu shows;
+// Guessed: the names (after cFriendsMenu::m_FilterTitleHash, which it indexes). The leaderboard a front end menu shows;
 // Leaderboards_StartRead reads GrandPrix / TimeAttack / Matchmaking.
 enum LeaderboardMode
 {

@@ -55,4 +55,5 @@ public:
 	Racer* m_pRacer; // +0x84
 	int m_icon; // +0x88
 	float m_angle; // +0x8C
+	static const char* ModelNames[16];  // 0x00A28320
 };

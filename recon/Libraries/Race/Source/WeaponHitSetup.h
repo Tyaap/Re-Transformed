@@ -1,5 +1,5 @@
 #pragma once
-#include "WeaponHitEntry.h"
+#include "WeaponHitType.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 
 class SlXMLAttribute;
@@ -13,5 +13,5 @@ public:
 	void Serialise(SlXMLAttribute*, unsigned int);  // 0x007F4130
 	void GetWeaponHitSetup(WeaponType, unsigned int, SlowdownSeverity&, unsigned int&) const;  // 0x007F41F0
 
-	WeaponHitEntry m_entries[17]; // +0x0
+	WeaponHitType m_entries[17]; // +0x0
 };

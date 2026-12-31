@@ -34,7 +34,7 @@ public:
 	void StoreLeaderboardStats();  // 0x0085F920
 	void UpdateScreenRank();  // 0x0085FA10
 	void Navigate(unsigned int);  // 0x0085FB10
-	void RefreshRank();  // 0x0085FF60
+	void GetLeaderboard();  // 0x0085FF60
 	void LeaderboardUpdate();  // 0x0085FF80
 
 	bool m_back; // +0x1C

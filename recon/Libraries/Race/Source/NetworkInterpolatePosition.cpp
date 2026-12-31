@@ -45,7 +45,7 @@ namespace SumoNet
 
 // The position smoother uses the two newest samples per axis, and keeps the error between where it said the racer was
 // and where the next sample put it, working it off a tenth at a time.
-SlSimdMath::SlVector4* InterpolatePosition::ConvergeError(SlSimdMath::SlVector4* step, int time)
+SlSimdMath::SlVector4* InterpolatePosition::ConvergePositionError(SlSimdMath::SlVector4* step, int time)
 {
 	// (the time is not used)
 	if (SlSimdMath::LengthSq3(SlSimdMath::SlVec(m_error)).X() < 10.0f)
@@ -77,7 +77,7 @@ InterpolatePosition::~InterpolatePosition()
 {
 }
 
-SlSimdMath::SlVector4* InterpolatePosition::GetPosition(SlSimdMath::SlVector4* out, int time, bool converge)
+SlSimdMath::SlVector4* InterpolatePosition::EvaluatePosition(SlSimdMath::SlVector4* out, int time, bool converge)
 {
 	const float x = m_axes[0].Linear(time);
 	const float y = m_axes[1].Linear(time);
@@ -86,7 +86,7 @@ SlSimdMath::SlVector4* InterpolatePosition::GetPosition(SlSimdMath::SlVector4* o
 	if (converge)
 	{
 		SlSimdMath::SlVector4 step;
-		position = position + SlSimdMath::SlVec(*ConvergeError(&step, time));
+		position = position + SlSimdMath::SlVec(*ConvergePositionError(&step, time));
 	}
 	m_lastTime = time;
 	position.Store(m_lastOutput);
@@ -104,6 +104,6 @@ void InterpolatePosition::PushBackPosition(unsigned int time, SlSimdMath::SlVect
 	m_axes[2].PushBack(static_cast<int>(time), m_lastSample.Z());
 	const SlSimdMath::SlVector4 before = SlSimdMath::SlVec(m_lastOutput);
 	SlSimdMath::SlVector4 now;
-	GetPosition(&now, m_lastTime, false);
+	EvaluatePosition(&now, m_lastTime, false);
 	(SlSimdMath::SlVec(now) - SlSimdMath::SlVec(before) + SlSimdMath::SlVec(m_error)).Store(m_error);
 }

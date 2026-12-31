@@ -1,9 +1,9 @@
 #pragma once
 #include "SlCore/Common/SlMutex.h"
 #include "vector"
-#include "SumoFriendRecord.h"
+#include "SumoFriend.h"
 
-class SumoFriendRecord;
+class SumoFriend;
 
 class SumoUser;
 
@@ -20,8 +20,8 @@ public:
 	SlMutex m_updateLock; // +0x8
 	SlMutex m_lock; // +0x24
 	std::vector<void*> m_friends; // +0x40
-	SumoFriendRecord* m_pRecords; // +0x50
+	SumoFriend* m_pRecords; // +0x50
 	unsigned int m_refreshing; // +0x54
 };
 
-int SumoFriendRecord_AllocateArray(SumoFriendRecord** records);  // 0x0048E120
+int SumoFriend_AllocateArray(SumoFriend** records);  // 0x0048E120

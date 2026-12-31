@@ -1,5 +1,5 @@
 #pragma once
-#include "NetPeerListEntry.h"
+#include "PeerInfo.h"
 #include "string.h"
 #include "HostState.h"
 
@@ -49,7 +49,7 @@ public:
 	}
 
 	unsigned int m_uPeerCount; // +0x8
-	SumoNet::NetPeerListEntry m_peers[13]; // +0x10
+	SumoNet::PeerInfo m_peers[13]; // +0x10
 	PeerAddedFn m_pfnPeerAdded; // +0x148
 	void* m_pPeerAddedContext; // +0x14C
 	PeerRemovedFn m_pfnPeerRemoved; // +0x150

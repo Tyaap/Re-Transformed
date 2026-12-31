@@ -18,8 +18,8 @@ public:
 	void ShowTouchFeedback(int);  // 0x00712820
 	void ApplyPosition();  // 0x007129B0
 
-	int m_object2C; // +0x2C
-	int m_object30; // +0x30
+	int m_baseObject; // +0x2C
+	int m_stickObject; // +0x30
 	int m_buttonObject; // +0x34
 	int m_pressed; // +0x38
 	float m_x; // +0x3C

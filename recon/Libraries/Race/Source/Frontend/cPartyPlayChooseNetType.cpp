@@ -53,7 +53,7 @@ namespace
 bool cPartyPlayChooseNetType::m_bIsLAN;  // 0x00BD143C
 
 unsigned int cPartyPlayChooseNetType::m_uiSelectedPos;  // 0x00BD1438
-unsigned int g_cPartyPlayChooseNetType_helpText[2] =
+unsigned int PartyPlayHelpHashes[2] =
 {
 	Hash("HIGHLIGHT_PARTYLOCAL"),
 	Hash("HIGHLIGHT_PARTYPRIVATE")
@@ -99,7 +99,7 @@ void cPartyPlayChooseNetType::PreUpdate()
 		const unsigned int licence = Hash("LICENCE");
 		const unsigned int back = Hash("BACK");
 		const unsigned int select = Hash("SELECT");
-		const unsigned int help = g_cPartyPlayChooseNetType_helpText[m_uiSelectedPos];
+		const unsigned int help = PartyPlayHelpHashes[m_uiSelectedPos];
 		bar->SetText(Hash("MENUSCENE"), help, true, 3, false, "{A}", select, "{B}", back, "{Y}", licence, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
@@ -117,7 +117,7 @@ void cPartyPlayChooseNetType::PreUpdate()
 }
 
 // a pop-up's close: the scene's update step goes back to 0
-void FrontEnd_ClosePopupCallback(void* data, int)
+void PartyPlayMenuNetWarning_PopupCallBack(void* data, int)
 {
 	cFrontEndScene* const scene = static_cast<cFrontEndScene*>(data);
 	if (scene != 0)
@@ -168,7 +168,7 @@ void cPartyPlayChooseNetType::Update()
 			}
 			PlaySound(kSound_Error, OutputRouting_Main);
 			m_updateStep = cFrontEndScene::kStep_PopUp;
-			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kPARTYPLAYWARNING"), FrontEnd_ClosePopupCallback, this, -1, 0, 0, -1, 0);
+			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kPARTYPLAYWARNING"), PartyPlayMenuNetWarning_PopupCallBack, this, -1, 0, 0, -1, 0);
 			return;
 		}
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_PartyPlay;
@@ -182,7 +182,7 @@ void cPartyPlayChooseNetType::Update()
 		if (m_uiSelectedPos == kNetType_Local)
 		{
 			m_uiSelectedPos = kNetType_Online;
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_cPartyPlayChooseNetType_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(PartyPlayHelpHashes[m_uiSelectedPos], Hash("MENUSCENE"));
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->SetHighlighter(m_uiSelectedPos, false, true, false);
 			PlaySound(kSound_Navigate, OutputRouting_Main);
 		}
@@ -192,7 +192,7 @@ void cPartyPlayChooseNetType::Update()
 		if (m_uiSelectedPos != kNetType_Local)
 		{
 			--m_uiSelectedPos;
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_cPartyPlayChooseNetType_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(PartyPlayHelpHashes[m_uiSelectedPos], Hash("MENUSCENE"));
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->SetHighlighter(m_uiSelectedPos, false, false, false);
 			PlaySound(kSound_Navigate, OutputRouting_Main);
 		}
@@ -228,7 +228,7 @@ void cPartyPlayChooseNetType::TouchMenu_SelectionChanged(unsigned int position)
 		m_uiSelectedPos = position;
 		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		const unsigned int scene = Hash("MENUSCENE");
-		bar->SetHelpText(g_cPartyPlayChooseNetType_helpText[m_uiSelectedPos], scene);
+		bar->SetHelpText(PartyPlayHelpHashes[m_uiSelectedPos], scene);
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 	}
 }

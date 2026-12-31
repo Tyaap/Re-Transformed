@@ -48,7 +48,7 @@ void SeInstanceAnimatorNode::OnRegisterAttributes(SeAttribute*, SeMenu*)  // 0x0
 
 int SeInstanceAnimatorNode::OnCreatedObjectFromFile()
 {
-	CreateAnimator();
+	CreateEvaluationFrames();
 	InterlockedExchange(&m_animCompletion.m_state, 1);
 	return 1;
 }

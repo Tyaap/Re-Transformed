@@ -26,7 +26,7 @@ namespace
 }
 
 // the weapon one context turns into in another: [weapon * 4 + context], -1 for none
-int g_Inventory_ContextWeaponMap[160] = {
+int WeaponTransformTable[160] = {
 	0, 0, 4, 0, -1, -1, -1, 0,
 	2, 2, 6, 0, 3, 3, 3, 0,
 	0, 0, 4, 0, -1, -1, -1, 0,
@@ -134,7 +134,7 @@ void Inventory::OnTransform(inventory_context from, inventory_context to)
 			continue;
 		}
 
-		const int mapped = g_Inventory_ContextWeaponMap[weapon * kContextCount + toContext];
+		const int mapped = WeaponTransformTable[weapon * kContextCount + toContext];
 		if (mapped == kWeaponNone)
 		{
 			continue;
@@ -343,7 +343,7 @@ int Inventory::AllowPickup()
 	return m_slots[m_context][m_selectedSlot[m_context]].m_weapon == kWPN_PURSUIT || GetCurrentWeaponLauncher() == 0;
 }
 
-void Inventory::SendWeaponToHUD(int weapon, int shots, unsigned int flag)
+void Inventory::ChangeHUDPrimaryWeapon(int weapon, int shots, unsigned int flag)
 {
 	const Racer* const racer = m_pOwner;
 	if ((racer->m_statusController.m_activeStatusMask & status_AutoPilot) != 0)
@@ -391,7 +391,7 @@ void Inventory::UpdateHUD(unsigned int flag) const
 			static_cast<int>(racer->m_view) >= 0)
 	{
 		const InventorySlot& slot = m_slots[m_context][m_selectedSlot[m_context]];
-		const_cast<Inventory*>(this)->SendWeaponToHUD(slot.m_weapon, static_cast<int>(slot.m_shots), flag);
+		const_cast<Inventory*>(this)->ChangeHUDPrimaryWeapon(slot.m_weapon, static_cast<int>(slot.m_shots), flag);
 	}
 }
 
@@ -496,7 +496,7 @@ void Inventory::SetActiveContext(inventory_context context)
 			static_cast<int>(racer->m_view) >= 0)
 	{
 		const InventorySlot& slot = m_slots[static_cast<int>(context)][m_selectedSlot[static_cast<int>(context)]];
-		SendWeaponToHUD(slot.m_weapon, static_cast<int>(slot.m_shots), 0);
+		ChangeHUDPrimaryWeapon(slot.m_weapon, static_cast<int>(slot.m_shots), 0);
 	}
 }
 

@@ -23,7 +23,7 @@ SumoNet::NetBoardsReadLocals::~NetBoardsReadLocals()
 }
 
 // the user's own row of a board (by table and column): the board is found first
-void SumoNet::NetBoardsReadLocals::Read(const SumoNet::NetLocals& locals, NetBoardsRankingsData* rankings, int table, int column)
+void SumoNet::NetBoardsReadLocals::Init(const SumoNet::NetLocals& locals, NetBoardsLocalStore* rankings, int table, int column)
 {
 	const int state = m_state;
 	if ((state == StateType_Failed || (state != StateType_Finding && state != StateType_Reading)) &&
@@ -85,7 +85,7 @@ void SumoNet::NetBoardsReadLocals::OnEntryDownloaded(LeaderboardScoresDownloaded
 	if (!ioFailure && SteamUserStats() != 0)
 	{
 		m_state = StateType_Done;
-		NetBoardsRecord* const record = &m_record;
+		NetBoardRecord* const record = &m_record;
 		memset(record, 0, sizeof(*record));
 		if (result->m_cEntryCount != 1)
 		{

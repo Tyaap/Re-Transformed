@@ -37,26 +37,12 @@
 #include <math.h>
 
 // fire rate, speed, distance, plane angular velocity scale, gun offset (x, y, z), random offset
-WeaponObject_MachineGun::Params g_WeaponObject_MachineGun_params = {
+WeaponObject_MachineGun::Params WeaponObject_MachineGun::ms_setup = {
 	0.1f, 1000.0f, 2000.0f, 0.08f, 0.9f, 0.15f, -0.8f, 0.1f };  // 0x00B6B874
-extern const char* g_WeaponObject_MachineGun_NetNames[47] = {
-	"kWPN_ROCKET", "kWPN_ROCKET_ALT", "kWPN_ARENA_ROCKET", "kWPN_1ST_PLACE_ATTACK_PROJECTILE",
-	"kWPN_TORPEDO", "kWPN_TORPEDO_ALT", "kWPN_ARENA_TORPEDO", "kWPN_AIR_MACHINEGUN",
-	"kWPN_AIR_HOMINGBOLT", "kWPN_NON_HOMING_ROCKET", "kWPN_NON_HOMING_ROCKET_ALT", "kWPN_ARENA_NON_HOMING_ROCKET",
-	"kWPN_WATER_ICE_CANNON", "kWPN_WATER_ICE_CANNON_ALT", "kWPN_AIR_ICE_CANNON", "kWPN_ENEMY_LASER",
-	"kWPN_ROCKET_ALLSTAR", "kWPN_FLIPPY", "kWPN_FLIPPY_ALT", "kWPN_AIR_ICE_CANNON_ALT",
-	"KWPN_MAX_ROCKET_VARIENTS", "kWPN_ALLSTAR", "kWPN_BOOST", "kWPN_SHIELD",
-	"kWPN_MINE", "kWPN_MINE_ALLSTAR", "kWPN_FIREWORK", "kWPN_WATER_WAVEPUSH",
-	"kWPN_STARPOWERBOOST", "kWPN_SHOWBOAT", "kWPN_BLAST", "kWPN_BLAST_ALLSTAR",
-	"kWPN_WARP", "kWPN_CHARGELASER", "KWPN_1ST_PLACE_ATTACK", "kWPN_NON_HOMING_STICKY",
-	"KWPN_RC_HOMING_MISSILE", "kWPN_TIME", "kWPN_SUPER_GLOVE", "kWPN_PURSUIT",
-	"kWPN_MAX_TYPES", "kWPN_EXPLOSION_BOMB", "kWPN_EXPLOSION_ROCKET", "kWPN_EXPLOSION_NON_HOMING_ROCKET",
-	"kWPN_EXPLOSION_PUFFERFISH", "kWPN_EXPLOSION_ALL_STAR_ROCKET", "kWPN_EXPLOSION_ALL_STAR_MINE"
-};  // 0x00B6B658  ("kWPN_ROCKET", ... by type)
-const char* g_WeaponObject_MachineGun_tracerSystem = "MachineGun_muzzle_tracer_PS";  // 0x00B6B714
-const char* g_WeaponObject_MachineGun_flashSystem = "MachineGun_muzzle_flash_PS";  // 0x00B6B7D4
-const char* g_WeaponObject_MachineGun_explosionSystem = "MachineGun_explosion_PS";  // 0x00B6B850
-const char* g_WeaponObject_MachineGun_shrapnelSystem = "MachineGun_shrapnel_PS";  // 0x00B6B854
+const char* k_TRACER_DEF = "MachineGun_muzzle_tracer_PS";  // 0x00B6B714
+const char* k_MUZZLE_DEF = "MachineGun_muzzle_flash_PS";  // 0x00B6B7D4
+const char* k_EXPLOSION_DEF = "MachineGun_explosion_PS";  // 0x00B6B850
+const char* k_SHRAPNEL_DEF = "MachineGun_shrapnel_PS";  // 0x00B6B854
 
 void WeaponObject_MachineGun::Params::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
@@ -76,7 +62,7 @@ namespace
 	// the particles of a container in the buffer not being written this frame
 	inline int LiveParticles(const SlParticleContainer* container)
 	{
-		return container->m_buffers[g_SlParticle_BufferIndex.Get() ^ 1].m_count;
+		return container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1].m_count;
 	}
 }
 
@@ -106,7 +92,7 @@ void WeaponObject_MachineGun::TestCollision(const SlSimdMath::SlVector4& from, c
 				{
 					RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.SendNetMessage_PhantomRacerCollision(
 						NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON, &m_pWeapon->m_collision, racer,
-						g_WeaponObject_MachineGun_NetNames[m_pWeapon->m_type]);
+						g_sUniqueWeaponNames[m_pWeapon->m_type]);
 				}
 				*hit = 1;
 			}
@@ -179,7 +165,7 @@ void WeaponObject_MachineGun::LoopThroughTracers(void (WeaponObject_MachineGun::
 	for (unsigned int i = 0; i < system->m_containers.m_uCount; ++i)
 	{
 		const SlParticleContainer* const container = static_cast<const SlParticleContainer*>(system->m_containers.m_ppData[i]);
-		const SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get() ^ 1];
+		const SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get() ^ 1];
 		if (buffer.m_streams[0] == 0)
 		{
 			continue;
@@ -210,7 +196,7 @@ void WeaponObject_MachineGun::TestCollisions(float dt)
 // The gun mount in racer space (the tuning's offset; the racer is not read).
 void WeaponObject_MachineGun::GetWeaponLauncherPosition(Racer* racer, SlSimdMath::SlVector4& position)
 {
-	const Params& params = g_WeaponObject_MachineGun_params;
+	const Params& params = ms_setup;
 	position = SlSimdMath::SlVec(params.m_fXGunOffset, params.m_fYGunOffset, params.m_fZGunOffset, 0.0f);
 }
 
@@ -275,7 +261,7 @@ void WeaponObject_MachineGun::SpawnBullet(float dt)
 	{
 		return;
 	}
-	const WeaponObject_MachineGun::Params& params = g_WeaponObject_MachineGun_params;
+	const WeaponObject_MachineGun::Params& params = ms_setup;
 	SlVector4 mount;
 	GetWeaponLauncherPosition(m_pWeapon->m_pOwnerRacer, mount);
 	if ((m_side & 1) == 0)
@@ -441,12 +427,12 @@ void WeaponObject_MachineGun::OnWorldUpdate(float dt)
 
 void WeaponObject_MachineGun::Params::OnChangeParams()
 {
-	SeGraphNode* const system = SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_MachineGun_tracerSystem).Get();
+	SeGraphNode* const system = SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_TRACER_DEF).Get();
 	if (system == 0)
 	{
 		return;
 	}
-	const int count = static_cast<int>(ceil(g_WeaponObject_MachineGun_params.m_fFireDistance / g_WeaponObject_MachineGun_params.m_fFireSpeed / g_WeaponObject_MachineGun_params.m_fFireRate)) * 4;
+	const int count = static_cast<int>(ceil(WeaponObject_MachineGun::ms_setup.m_fFireDistance / WeaponObject_MachineGun::ms_setup.m_fFireSpeed / WeaponObject_MachineGun::ms_setup.m_fFireRate)) * 4;
 	SePtr<SeGraphNode> child(system->m_pFirstChild);
 	while (child.Get() != 0)
 	{
@@ -492,11 +478,11 @@ void WeaponObject_MachineGun::CreateEffects(Racer* racer)
 {
 	if (m_pTracer.Get() == 0)
 	{
-		g_WeaponObject_MachineGun_params.OnChangeParams();
-		SeDefinitionParticleSystemNode* const tracer = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_MachineGun_tracerSystem).Get());
-		SeDefinitionParticleSystemNode* const flash = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_MachineGun_flashSystem).Get());
-		SeDefinitionParticleSystemNode* const spare = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_MachineGun_shrapnelSystem).Get());
-		SeDefinitionParticleSystemNode* const impact = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_MachineGun_explosionSystem).Get());
+		ms_setup.OnChangeParams();
+		SeDefinitionParticleSystemNode* const tracer = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_TRACER_DEF).Get());
+		SeDefinitionParticleSystemNode* const flash = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_MUZZLE_DEF).Get());
+		SeDefinitionParticleSystemNode* const spare = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_SHRAPNEL_DEF).Get());
+		SeDefinitionParticleSystemNode* const impact = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(k_EXPLOSION_DEF).Get());
 		m_pTracer = SePtr<SeInstanceParticleSystemNode>(static_cast<SeInstanceParticleSystemNode*>(
 			tracer != 0 ? tracer->Instance(0, 0, 1).Get() : 0));
 		m_pFlash = SePtr<SeInstanceParticleSystemNode>(static_cast<SeInstanceParticleSystemNode*>(

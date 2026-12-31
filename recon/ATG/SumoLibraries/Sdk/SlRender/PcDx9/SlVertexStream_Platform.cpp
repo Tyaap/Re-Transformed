@@ -57,7 +57,7 @@ void SlVertexStream_Platform::CreateFromInitialData(SlRenderContext& context)
 
 void SlVertexStream_Platform::Lock(SlRenderContext& context, unsigned int offset, unsigned int size, void* lockResult)
 {
-	SlVertexStreamLockResult* const result = static_cast<SlVertexStreamLockResult*>(lockResult);
+	SlVertexLock* const result = static_cast<SlVertexLock*>(lockResult);
 	unsigned int tries = 0;
 	result->data = 0;
 	if (context.m_deviceLost != 0)

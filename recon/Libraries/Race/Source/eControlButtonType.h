@@ -1,5 +1,5 @@
 #pragma once
-// Which button state a control function reads (ControlScheme::GetInputAmount, ControlMapping_ReadInput): a gamepad
+// Which button state a control function reads (ControlScheme::GetInputAmount, ControlInputChannel_ReadInput): a gamepad
 // channel / keyboard key / touch is read as just pressed (IsChannelPressed, GetKeyPressed, the drag range), held down
 // (IsChannelDown, GetKeyWord, the moved range) or just released (IsChannelReleased, GetKeyReleased, the ended range).
 // Guessed: the enumerator names.

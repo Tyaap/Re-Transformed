@@ -61,7 +61,7 @@ public:
 
 extern "C"
 {
-	extern _criheap_struct* g_criSmpMv_Heap;  // 0x00E99918
+	extern _criheap_struct* g_sHeap;  // 0x00E99918
 }
 int criSmpMvSoundPc_Initialize();  // 0x004DDD90
 CriSmpMvSoundPc* criSmpMvSoundPc_Create();  // 0x004DDE30

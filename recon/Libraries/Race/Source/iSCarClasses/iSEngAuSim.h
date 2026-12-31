@@ -5,19 +5,19 @@ class iSEngAuSim
 {
 public:
 	typedef iSEngAuSimConfig Config;
-	void UpdateStartStop(unsigned int);  // 0x008CF8B0
-	unsigned int GetCurveSegment(float) const;  // 0x008CF9A0
+	void UpdateEngine(unsigned int);  // 0x008CF8B0
+	unsigned int computeGear(float) const;  // 0x008CF9A0
 	void computeRpmRanges();  // 0x008CFA10
 	void TriggerEvent(int, float, float, float, float);  // 0x008CFDE0
 	float getRpm();  // 0x008CFE40
 	iSEngAuSim(const iSEngAuSimConfig*);  // 0x008CFE60
-	void UpdateBlat(unsigned int);  // 0x008CFF20
-	void UpdateGearChange(unsigned int);  // 0x008D01F0
+	void UpdateExhaust(unsigned int);  // 0x008CFF20
+	void UpdateGearbox(unsigned int);  // 0x008D01F0
 	static void UpdateGearChange_Case3();  // 0x008D071F
-	void UpdateLoad(unsigned int);  // 0x008D0990
-	float GetAcceleration(float, float, float, float) const;  // 0x008D0BB0
+	void UpdateTurboCharger(unsigned int);  // 0x008D0990
+	float computeAcceleration(float, float, float, float) const;  // 0x008D0BB0
 	float EvaluateCurve(float) const;  // 0x008D0C20
-	float PositionToRpm(float) const;  // 0x008D0D40
+	float computeBaseRpm(float) const;  // 0x008D0D40
 	void Update(unsigned int, float, float, float);  // 0x008D0DC0
 
 	const iSEngAuSimConfig* m_pConfig; // +0x0

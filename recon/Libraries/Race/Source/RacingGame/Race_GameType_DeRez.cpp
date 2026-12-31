@@ -53,7 +53,7 @@ static float minSpeed = 0.5f;  // 0x00B8B084
 static float maxSpeed = 1.5f;  // 0x00B8B088
 static float accelerationTime = 3600.0f;  // 0x00B8B08C
 static float mineTime = 5.0f;  // 0x00B8B090
-float g_Race_GameTypeDeRez_MinesDistance = 80.0f;  // 0x00B8B094
+float DerezMineSpawnDist = 80.0f;  // 0x00B8B094
 float g_Race_GameTypeDeRez_SwayStep = 1.0f;  // 0x00B8B0E0  the sway phase step
 float g_Race_GameTypeDeRez_MineSpacing = 4.0f;  // 0x00B8B0E4  the mine spacing
 unsigned int g_Race_GameTypeDeRez_folderLaps = 3;  // 0x00B8B0E8 the laps with a folder of objects
@@ -76,7 +76,7 @@ void Race_GameTypeDeRez::SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned 
 		SlXML::AccessF32(parent, "maxSpeed", &maxSpeed, flags, 0.01f, 10.0f, 0.01f);
 		SlXML::AccessF32(parent, "accelerationTime", &accelerationTime, flags, 1.0f, 1000.0f, 1.0f);
 		SlXML::AccessU32(parent, "DerezTotalMines", &DerezTotalMines, flags, 1, 100);
-		SlXML::AccessF32(parent, "MinesDistance", &g_Race_GameTypeDeRez_MinesDistance, flags, 10.0f, 600.0f, 1.0f);
+		SlXML::AccessF32(parent, "MinesDistance", &DerezMineSpawnDist, flags, 10.0f, 600.0f, 1.0f);
 		SlXML::AccessF32(parent, "mineTime", &mineTime, flags, 1.0f, 600.0f, 1.0f);
 		SlXML::AccessF32(parent, "mineTimeInterval", &mineTimeInterval, flags, 1.0f, 600.0f, 1.0f);
 	}
@@ -210,7 +210,7 @@ unsigned int Race_GameTypeDeRez::AddPhantomForType(GameTypeRace_Trigger* trigger
 		definition = SlStringIdHash<21>::Calc("Derez_Collision_Mine", kFnvOffsetBasis);
 		message = HASH_Checkpoint;
 	}
-	triggers[index].SetupPhantom(index, definition, message, 0, 0);
+	triggers[index].AddCollisionNode(index, definition, message, 0, 0);
 	return definition;
 }
 
@@ -398,7 +398,7 @@ void Race_GameTypeDeRez::TriggerMineWave(float dt)
 	{
 		SlSimdMath::SlVector4 position = SlSimdMath::SlVec(racer->GetPhysPosition());
 		NavRacingLineLocation location;
-		if (!Race_GameTypeTrackBase::GetTrackBeyondRacer(leader, g_Race_GameTypeDeRez_MinesDistance + ahead, location, position))
+		if (!Race_GameTypeTrackBase::GetTrackBeyondRacer(leader, DerezMineSpawnDist + ahead, location, position))
 		{
 			continue;
 		}
@@ -421,7 +421,7 @@ void Race_GameTypeDeRez::TriggerMineWave(float dt)
 
 // Walls and mines are both the same cube's definition. Only the pointer is returned: the entity
 // manager keeps its own reference.
-SeDefinitionNode* Race_GameTypeDeRez::FindObjectDefinition(const char* name)
+SeDefinitionNode* Race_GameTypeDeRez::GetEntityDefinitionForType(const char* name)
 {
 	const char* path = 0;
 	if (_stricmp(name, "Derez_Wall") == 0)
@@ -455,7 +455,7 @@ int Race_GameTypeDeRez::SetupTrackObjectsByLap(SePtr<SeInstanceNode> folder, uns
 			SeInstanceTransformNode* const locator = static_cast<SeInstanceTransformNode*>(child.Get());
 			SeInstanceNode* const root = RaceHandler::m_pTrack->m_pRoot.Get();
 			m_objects[m_numObjects].m_node = SePtr<SeInstanceTransformNode>(
-				static_cast<SeInstanceTransformNode*>(FindObjectDefinition(child->GetTag())->Instance(0, root, 0).Get()));
+				static_cast<SeInstanceTransformNode*>(GetEntityDefinitionForType(child->GetTag())->Instance(0, root, 0).Get()));
 			if (m_objects[m_numObjects].m_node.Get() != 0)
 			{
 				AddPhantomForType(m_objects, m_numObjects, child->GetTag());
@@ -485,7 +485,7 @@ int Race_GameTypeDeRez::SetupTrackObjectsByFolder(char* name)
 	{
 		char subFolder[1024];
 		sprintf(subFolder, "Lap%d/", lap + 1);
-		SetupTrackObjectsByLap(FindTrackFolder(name, subFolder), lap);
+		SetupTrackObjectsByLap(GetSubFolderByTag(name, subFolder), lap);
 	}
 	return static_cast<int>(m_numObjects);
 }
@@ -557,9 +557,9 @@ void Race_GameTypeDeRez::UpdateTrackObstacles(float dt)
 }
 
 // Each mine gets its instance under the track's root (hidden, at the origin) and its collision phantom.
-void Race_GameTypeDeRez::SetupMines()
+void Race_GameTypeDeRez::InitMines()
 {
-	SeDefinitionNode* const definition = FindObjectDefinition("Derez_Mine");
+	SeDefinitionNode* const definition = GetEntityDefinitionForType("Derez_Mine");
 	if (definition == 0)
 	{
 		return;
@@ -613,7 +613,7 @@ void Race_GameTypeDeRez::ModeUpdate(float dt)
 		m_numObjects = 0;
 		if (SetupTrackObjectsByFolder(const_cast<char*>("DeRez1")) != 0)
 		{
-			SetupMines();
+			InitMines();
 			m_objectsReady = 1;
 		}
 	}

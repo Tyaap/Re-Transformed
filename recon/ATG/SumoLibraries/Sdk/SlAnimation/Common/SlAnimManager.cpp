@@ -100,9 +100,9 @@ void SlAnimManager::EvaluateImmediate(SlSkeletonPose* pose, unsigned int count, 
 	_InterlockedOr(&SlAnimManager::ms_State.m_freeEvaluators.m_value, 1 << evaluator);
 }
 
-// The frame's sync: every job of the frame finished, the temporary heap emptied, and the ring
+// The frame's jobs end: every job of the frame finished, the temporary heap emptied, and the ring
 // opened for the next frame's jobs.
-void SlAnimManager::Sync()
+void SlAnimManager::EndSync()
 {
 	while (ms_State.m_busy.Get() > 0)
 	{
@@ -251,7 +251,7 @@ void SlAnimManager::Shutdown()
 {
 	if (ms_State.m_syncState.CompareExchange(kSync_Closing, kSync_Open) == kSync_Open)
 	{
-		Sync();
+		EndSync();
 	}
 	ms_State.m_semaphore.Wait();
 	ms_State.m_exiting = 1;
@@ -276,13 +276,13 @@ void SlAnimManager::Shutdown()
 	SlAnimAllocator::TempAllocShutdown();
 }
 
-// The frame's jobs end: the ring closes (syncing first if it was open), the frame's own busy
+// The frame's sync: the ring closes (its jobs ended first if it was open), the frame's own busy
 // count is dropped and the ring opens again; with auto sync the next frame's sync follows.
-void SlAnimManager::EndSync()
+void SlAnimManager::Sync()
 {
 	if (ms_State.m_syncState.CompareExchange(kSync_Closing, kSync_Open) == kSync_Open)
 	{
-		Sync();
+		EndSync();
 	}
 	ms_State.m_semaphore.Wait();
 	if (ms_State.m_busy.Decrement() == 0)
@@ -292,7 +292,7 @@ void SlAnimManager::EndSync()
 	ms_State.m_syncState.Set(kSync_Open);
 	if (ms_State.m_autoSync)
 	{
-		Sync();
+		EndSync();
 	}
 }
 
@@ -380,7 +380,7 @@ void* SlAnimManager::AllocJobs(unsigned int count, unsigned int alignment)
 	long state = ms_State.m_syncState.CompareExchange(kSync_Closing, kSync_Open);
 	if (state == kSync_Open)
 	{
-		Sync();
+		EndSync();
 	}
 	else
 	{
@@ -408,7 +408,7 @@ void SlAnimManager::Evaluate2(SlSkeletonPose* pose, unsigned int count, SlAnimBl
 	InterlockedExchange(word, 0);
 	if (ms_State.m_syncState.CompareExchange(kSync_Closing, kSync_Open) == kSync_Open)
 	{
-		Sync();
+		EndSync();
 	}
 	ms_State.m_semaphore.Wait();
 	long queued;

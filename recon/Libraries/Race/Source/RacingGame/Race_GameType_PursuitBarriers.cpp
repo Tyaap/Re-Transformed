@@ -54,13 +54,13 @@ static unsigned int RandBarrierOffset;  // 0x00C5468C
 static unsigned int BarrierHits;  // 0x00C54690
 static float BarrierWidth = 4.0f;  // 0x00BA95B4
 
-float g_Pursuit_BarrierHeight = 4.0f;  // 0x00BA9674
+float BarrierHeight = 4.0f;  // 0x00BA9674
 float g_Pursuit_BarrierLife = 15.0f;  // 0x00BA96F0
 float g_Pursuit_BarrierDistance = -2.0f;  // 0x00BA9710
 
-unsigned int g_WeaponOnAnimHash_5 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_on.anim");  // 0x00C546D8
-unsigned int g_WeaponIdleAnimHash_5 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_idle.anim");  // 0x00C546DC
-unsigned int g_WeaponOffAnimHash_4 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_off.anim");  // 0x00C546E0
+static unsigned int on_Hash = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_on.anim");  // 0x00C546D8
+static unsigned int idle_Hash = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_idle.anim");  // 0x00C546DC
+static unsigned int off_Hash = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_off.anim");  // 0x00C546E0
 
 void Race_GameTypePursuit::SetRandomOffsetBarrier(unsigned int offset)
 {
@@ -77,7 +77,7 @@ void Race_GameTypePursuit::TriggerBarrierEX(SlSimdMath::SlVector4& point)
 {
 	WeaponLaunchProperties props;
 	props.m_position = point;
-	props.m_type = static_cast<WeaponType>(g_Race_GameTypePursuit_BarrierWeaponType);
+	props.m_type = static_cast<WeaponType>(WEAPON_ID_BARRIER);
 	props.m_pRacer = 0;
 	RaceNetworkManager* const network = RaceNetworkManager::ms_pSE_RTTI_SINGLETON;
 	SumoNet::NetMessageManager* const sender = network->m_pMessageManager;
@@ -141,7 +141,7 @@ void Race_GameTypePursuit::InitBarriers()
 }
 
 // Every gate's effect node leaves its graph and is let go.
-void Race_GameTypePursuit::ReleaseGateEffectNodes()
+void Race_GameTypePursuit::DestroyBarriers()
 {
 	for (int i = 0; i < 64; ++i)
 	{
@@ -342,9 +342,9 @@ bool Race_GameTypePursuit::CreateBarrierObjects()
 		static const unsigned int hash = SlStringIdHash<79>::Calc("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier.model", kFnvOffsetBasis);
 		gate.m_animation.Instance(hash, root);
 		gate.m_pEffectNode = gate.m_animation.m_pRoot.Get();
-		gate.m_animation.AddAnimation(g_WeaponOnAnimHash_5, 0);
-		gate.m_animation.AddAnimation(g_WeaponIdleAnimHash_5, 0);
-		gate.m_animation.AddAnimation(g_WeaponOffAnimHash_4, 0);
+		gate.m_animation.AddAnimation(on_Hash, 0);
+		gate.m_animation.AddAnimation(idle_Hash, 0);
+		gate.m_animation.AddAnimation(off_Hash, 0);
 		gate.m_animation.m_options = GameEffectAnimation::kOption_KeepAlive;
 		if (gate.m_pEffectNode.Get() != 0 && gate.m_pAudio.Get() == 0)
 		{
@@ -367,11 +367,11 @@ bool Race_GameTypePursuit::CreateBarrierObjects()
 			phantom = static_cast<TriggerPhantomDefinitionNode*>(found.Get());
 		}
 		BarrierWidth = phantom->m_widthRadius * 2.0f;
-		g_Pursuit_BarrierHeight = phantom->m_height * 2.0f;
+		BarrierHeight = phantom->m_height * 2.0f;
 		{
 			SePtr<SeInstanceNode> instance(phantom->Instance(0, static_cast<SeInstanceNode*>(gate.m_pEffectNode.Get()), 0));
 			const SePtr<TriggerPhantomInstanceNode> held(static_cast<TriggerPhantomInstanceNode*>(instance.Get()));
-			gate.m_node218 = held;
+			gate.m_pTriggerNode = held;
 		}
 		SeNodeBase* const shown = gate.m_pEffectNode.Get();
 		if (shown != 0)
@@ -556,10 +556,10 @@ void Race_GameTypePursuit::InstanceBarrier(SlSimdMath::SlVector4& position, SlSi
 				node->m_local.row[3] = transform.row[3];
 			}
 			m_gates[index].m_inUse = 1;
-			m_gates[index].AddCollisionNode(static_cast<SeInstanceTransformNode*>(m_gates[index].m_node218.Get()), static_cast<unsigned int>(index),
+			m_gates[index].AddCollisionNode(static_cast<SeInstanceTransformNode*>(m_gates[index].m_pTriggerNode.Get()), static_cast<unsigned int>(index),
 				SlStringIdHash<22>::Calc("barriertriggerphantom", kFnvOffsetBasis), ::kRaceEvent_BarrierHit, 0);
-			m_gates[index].m_pCollisionNode = m_gates[index].m_node218;
-			const float height = g_Pursuit_BarrierHeight * 0.5f;
+			m_gates[index].m_pCollisionNode = m_gates[index].m_pTriggerNode;
+			const float height = BarrierHeight * 0.5f;
 			const SlVec raised(0.0f, height, 0.0f, 1.0f);
 			TriggerPhantomInstanceNode* const phantom = m_gates[index].m_pCollisionNode.Get();
 			phantom->SignalDirty();

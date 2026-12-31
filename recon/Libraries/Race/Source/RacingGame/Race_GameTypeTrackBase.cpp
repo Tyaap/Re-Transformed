@@ -70,7 +70,7 @@ int Race_GameTypeTrackBase::GetRacerLaunchedWeapon(TriggerPhantomInstanceNode* t
 	{
 		return -1;
 	}
-	return trigger->GetFirstRacerIndexInHitMask();
+	return trigger->GetWeaponHitOwner();
 }
 
 // whether the racer of an index is boosting (IsBoosting() is 1).
@@ -136,7 +136,7 @@ Race_GameTypeTrackBase::Race_GameTypeTrackBase()
 
 // The trigger phantom under the object's node, from the phantom definition with this hash, and every
 // phantom directly under that: the owner's id, the message it sends and its index; Trigger_Weapon on each.
-void GameTypeRace_Trigger::SetupPhantom(int id, unsigned int definition, unsigned int message, int numActivations, unsigned int link)
+void GameTypeRace_Trigger::AddCollisionNode(int id, unsigned int definition, unsigned int message, int numActivations, unsigned int link)
 {
 	SeDefinitionNode* const found = TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->FindDefinition(definition).Get();
 	if (found == 0)
@@ -174,7 +174,7 @@ void GameTypeRace_Trigger::SetupPhantom(int id, unsigned int definition, unsigne
 PoolObjectEntry::PoolObjectEntry()
 {
 	m_pEffectNode = 0;
-	m_node218 = 0;
+	m_pTriggerNode = 0;
 	m_pAudio = 0;
 	m_state = PoolObjectState_None;
 	m_unknown224 = 0;
@@ -184,7 +184,7 @@ PoolObjectEntry::PoolObjectEntry()
 PoolObjectEntry::~PoolObjectEntry()
 {
 	m_pEffectNode = static_cast<SeInstanceTransformNode*>(0);
-	m_node218 = static_cast<TriggerPhantomInstanceNode*>(0);
+	m_pTriggerNode = static_cast<TriggerPhantomInstanceNode*>(0);
 }
 
 // A trigger starts with no object or phantom node, no time left, hidden and not pooled, and no audio.
@@ -229,6 +229,6 @@ GameTypeRace_Trigger::~GameTypeRace_Trigger()
 	m_node = static_cast<SeInstanceTransformNode*>(0);
 	m_phantom = static_cast<TriggerPhantomInstanceNode*>(0);
 	m_pEffectNode = static_cast<SeInstanceTransformNode*>(0);
-	m_node218 = static_cast<TriggerPhantomInstanceNode*>(0);
+	m_pTriggerNode = static_cast<TriggerPhantomInstanceNode*>(0);
 	m_pAudio = static_cast<SeAudio_Wwise_Event_InstanceNode*>(0);
 }

@@ -309,7 +309,7 @@ void WeaponHomingChaseMode::Reset()
 	m_turnBraking = 0;
 	m_steeringSettled = 0;
 	m_pLostTarget = 0;
-	m_matrix = g_SlMatrix4_Identity;
+	m_matrix = sSlMatrix4Identity;
 	m_pLastTarget = 0;
 	m_timeOutOfFOV = 0.0f;
 	m_targetDistance = SlSimdMath::SlSimdFloat(0.0f);

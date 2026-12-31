@@ -2,7 +2,7 @@
 #include "NetBandwidthStats.h"
 
 class NetBoardsRankings;
-struct NetBoardsRankingsData;
+struct NetBoardsLocalStore;
 namespace SumoNet { class NetEvents; }
 namespace SumoNet { class NetMatch; }
 namespace SumoNet { class NetMatchInviteJoin; }
@@ -35,11 +35,11 @@ public:
 	SumoNet::NetEvents* GetEvents();  // 0x008FF170
 	~NetManager() { Release(); }
 	NetManager();  // 0x0047E480
-	void Initialise(int);  // 0x0047E4E0
-	void ClearSession();  // 0x0047E670
+	void Init(int);  // 0x0047E4E0
+	void Reset();  // 0x0047E670
 	void SoftReset(bool);  // 0x0047E6B0
 	void Update();  // 0x0047E7D0
-	NetBoardsRankingsData* GetRankingsData();  // 0x0047E930
+	NetBoardsLocalStore* GetBoardsLocalStore();  // 0x0047E930
 	void RegisterPlay(SumoNet::NetPlay*);  // 0x0047E940
 	void DestoryQuickMatch();  // 0x0047E9C0
 	void CreateMatchInviteJoin();  // 0x0047EA50

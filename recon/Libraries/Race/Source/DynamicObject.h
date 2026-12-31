@@ -34,7 +34,7 @@ class SeManagerBase;
 class DynamicObjectInstanceNode : public SeInstanceTransformNode
 {
 public:
-	// m_controlType values; enumerator names from s_DynamicObjectControlTypeNames (the ControlType attribute enum),
+	// m_controlType values; enumerator names from DynamicObjectInstanceNode::m_TypeNames (the ControlType attribute enum),
 	// type name guessed
 	enum EControlType
 	{
@@ -103,4 +103,5 @@ public:
 	unsigned int m_hash; // +0x1C4
 	float m_speed; // +0x1C8
 	float m_along; // +0x1CC
+	static const char* const m_TypeNames[4];  // 0x00B645C8
 };

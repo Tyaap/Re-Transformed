@@ -16,10 +16,11 @@ public:
 	static bool m_bQuitPartyMenu;  // 0x00C5291B
 
 	cPartyMenu();  // 0x008670A0
-	void UpdatePadMask();  // 0x008670E0
+	void UpdateControllerChanges();  // 0x008670E0
 
 	unsigned char m_noFriendsButton; // +0x1C
 	unsigned char m_unknown1D; // +0x1D
 	unsigned int m_padMask; // +0x20
 	int m_signingIn; // +0x24
+	static bool m_bDoingPadChangedPopup;  // 0x00C5291C
 };

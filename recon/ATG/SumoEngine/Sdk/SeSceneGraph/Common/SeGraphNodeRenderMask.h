@@ -34,5 +34,5 @@ struct SeGraphNodeRenderMaskCommand
 };
 
 // the render thread tasks: the node alone, the node and its subtree
-void SeGraphNode_ModifyRenderMaskTask(SlRenderContext& context, SeGraphNodeRenderMaskVisitor* visitor);
-void SeGraphNode_ModifyRenderMaskRecursiveTask(SlRenderContext& context, SeGraphNodeRenderMaskVisitor* visitor);
+void SeGraphNode_OnModifyRenderMask(SlRenderContext& context, SeGraphNodeRenderMaskVisitor* visitor);
+void SeGraphNode_OnModifyRenderMaskRecursive(SlRenderContext& context, SeGraphNodeRenderMaskVisitor* visitor);

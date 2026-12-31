@@ -61,7 +61,7 @@ float SlCameraPerlinNoise::GetPerlinNoise(float x, float persistence, int octave
 	return total;
 }
 
-void SlCameraShakePerlinNoiseInstance::Update(const SlCameraPerlinNoise& def, float dt, float scale, float& yaw, float& pitch, float& roll)
+void SlCameraShakePerlinNoiseInstance::Update(const SlCameraShakePerlinNoiseDef& def, float dt, float scale, float& yaw, float& pitch, float& roll)
 {
 	const float time = m_time + dt * m_direction;
 	m_time = time;

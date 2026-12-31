@@ -561,12 +561,12 @@ void WeaponObject_Rocket::OnRacerEvade(Racer* racer, unsigned int destroyed, uns
 	}
 }
 
-int WeaponObject_Rocket::GetDriverStatusDuration()
+int WeaponObject_Rocket::GetDriverStatusAnim()
 {
 	return m_pSetup->m_driverStatusEffect;
 }
 
-float WeaponObject_Rocket::GetDriverStatusAnim()
+float WeaponObject_Rocket::GetDriverStatusDuration()
 {
 	return m_pSetup->m_driverStatusDuration;
 }
@@ -1343,7 +1343,7 @@ void WeaponObject_Rocket::Init_Rocket(WeaponLaunchProperties* props, SlSimdMath:
 	m_expireDistFromTrack = setup->m_expireDistFromTrack;
 	m_sideSpeed = 0.0f;
 	m_offsetBlend = 0.0f;
-	CopyMatrix(m_matrix, g_SlMatrix4_Identity);
+	CopyMatrix(m_matrix, sSlMatrix4Identity);
 	m_pWeaponObject->m_hitRadius = m_pSetup->m_hitRadius;
 	m_pWeaponObject->m_modelScale = m_pSetup->m_modelScale;
 	setup = m_pSetup;
@@ -1484,8 +1484,8 @@ void WeaponObject_Rocket::MoveAboveGround(float dt)
 	using namespace SlSimdMath;
 	SlMatrix4A ground;
 	SlMatrix4A water;
-	CopyMatrix(ground, g_SlMatrix4_Identity);
-	CopyMatrix(water, g_SlMatrix4_Identity);
+	CopyMatrix(ground, sSlMatrix4Identity);
+	CopyMatrix(water, sSlMatrix4Identity);
 	SlVector4 point;
 	int onGround = 0;
 	if (HitGround(point, ground.AsMatrix4()) != 0)
@@ -1572,7 +1572,7 @@ Racer* WeaponObject_Rocket::GetHomingTargetCar()
 	}
 	SlSimdMath::SlVec nearest = _mm_set_ss(kNoDistance);           // the distance in the x lane
 	Racer* best = 0;
-	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 	{
 		if (RaceHandler::m_ppCar == 0 || i < 0 || i >= RaceHandler::m_iNumCarsInRace)
 		{
@@ -2334,7 +2334,7 @@ WeaponObject_Rocket::WeaponObject_Rocket()
 	m_retarget = 0;
 	m_detectWaterSurface = 0;
 	m_launchedInStunt = 0;
-	CopyMatrix(m_matrix, g_SlMatrix4_Identity);
+	CopyMatrix(m_matrix, sSlMatrix4Identity);
 	m_targetTrackDist = 0.0f;
 	SlVec(g_SlVector4_Zero).Store(m_launchOffset);
 	m_blockingDistance = 0.0f;

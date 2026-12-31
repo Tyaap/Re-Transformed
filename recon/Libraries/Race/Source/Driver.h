@@ -15,8 +15,8 @@ public:
 	void Init(SePtr<SeInstanceTransformNode>, SePtr<SeInstanceAnimatorNode>, const char*);
 	void SetTarget(SlSimdMath::SlVector4&);  // 0x0046A6D0
 	void SetActive(bool);  // 0x007611F0
-	void SetHasTarget();  // 0x00761200
-	bool IsTargetInView(const SlSimdMath::SlVector4&);  // 0x00761210
+	void SetNewTarget();  // 0x00761200
+	bool IsTargetInRange(const SlSimdMath::SlVector4&);  // 0x00761210
 	unsigned char IsCapable();  // 0x00761880
 	HeadTrackingProcNode();  // 0x007621B0
 

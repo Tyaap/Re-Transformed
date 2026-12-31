@@ -18,16 +18,16 @@ public:
 	SlSimdMath::SlVector4 m_collisionBodyMax; // +0x40
 	SlSimdMath::SlVector4 m_collisionWingMin; // +0x50
 	SlSimdMath::SlVector4 m_collisionWingMax; // +0x60
-	int m_collisionFilter70; // +0x70
-	int m_collisionFilter74; // +0x74
-	int m_collisionFilter78; // +0x78
+	int m_collisionFlags; // +0x70
+	int m_collisionType; // +0x74
+	int m_bulletCollisionMask; // +0x78
 	float m_restitution; // +0x7C
 	float m_friction; // +0x80
 	float m_waterCollisionDistance; // +0x84
 	float m_waterPokeAmount; // +0x88
 	float m_waterPokeRadius; // +0x8C
-	int m_collisionFilter90; // +0x90
-	int m_collisionFilter94; // +0x94
+	int m_waterMaterial; // +0x90 the collision material of a contact with the water
+	int m_wallMaterial; // +0x94 never read  Guessed: the name.
 };
 
 #include "SlPhysics/Common/SlCoreDataCurve.h"

@@ -37,7 +37,7 @@ void GameState_PostResultsGrandPrix::OnUpdate()
 	}
 	else if (static_cast<unsigned int>(m_writeState - GrandPrixWriteState_Done) <= 1)
 	{
-		Goto(StateID_ShowResultsGrandPrix);
+		GotoState(StateID_ShowResultsGrandPrix);
 		PopupHelper::PlayOffLoadSaveIcon();
 	}
 }
@@ -73,7 +73,7 @@ void GameState_PostResultsGrandPrix::OnEnter()
 
 			SumoNet::NetBoards::UserData userData;
 			userData.m_values[0] = static_cast<unsigned int>(user->m_networkId + 1);
-			userData.m_values[1] = g_GameConfig.m_difficulty;
+			userData.m_values[1] = GameManager::m_GameConfig.m_difficulty;
 			for (int i = 0; i < 8; ++i)
 			{
 				userData.m_values[2 + i] = 0;

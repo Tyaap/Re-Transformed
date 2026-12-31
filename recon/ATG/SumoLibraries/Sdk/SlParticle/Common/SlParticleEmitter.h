@@ -19,7 +19,7 @@ public:
 	SlDefinitionParticleEmitter();  // 0x0051E540
 	void AddToSystem(SePointerArray*);  // 0x0051F530
 	void Init();  // 0x0061D7B0
-	SlInstanceParticleEmitter* CreateInstance(SlInstanceParticleSystem*);  // 0x0061E1C0
+	SlInstanceParticleEmitter* Instance(SlInstanceParticleSystem*);  // 0x0061E1C0
 
 	SlSimdMath::SlMatrix4 m_transform; // +0x0
 	SlParticleEmitterSpawnParams m_spawnParams; // +0x40
@@ -57,7 +57,7 @@ public:
 	void SendSpawnEvent(float);  // 0x0061D9C0
 	void Init(SlDefinitionParticleEmitter*, SlInstanceParticleSystem*);  // 0x0061DBC0
 	void Update(float);  // 0x0061DC50
-	void RemoveFromSystem();  // 0x0061E200
+	void RemoveFromOwnerSystem();  // 0x0061E200
 
 	SlSimdMath::SlMatrix4 m_world; // +0x10
 	SlSimdMath::SlMatrix4 m_previousWorld; // +0x50

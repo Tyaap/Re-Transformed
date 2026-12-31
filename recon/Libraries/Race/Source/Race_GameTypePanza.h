@@ -25,13 +25,13 @@ public:
 	virtual void OnNetMessage_RaceModeEvent(int, int, int, int) override; // 0x007A91D0
 	virtual void ModeUpdate(float) override; // 0x007A9AB0
 
-	SeDefinitionNode* FindEnemyDefinition(const char* name);  // 0x007A9250
+	SeDefinitionNode* GetEntityDefinitionForType(const char* name);  // 0x007A9250
 	bool CreateSpawnersFromPhantom(const TriggerPhantomInstanceNode* phantom, char* sheet);  // 0x0089B600
-	void CreateSpawnersFromFolder(SePtr<SeGraphNode> folder);  // 0x0089B6E0
+	void SetupSpawners(SePtr<SeGraphNode> folder);  // 0x0089B6E0
 	int FindFreeObject();  // 0x007A8E70
 
 	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x007A8B30
-	void ResetPanzas();  // 0x007A8C30
+	void ResetScores();  // 0x007A8C30
 	unsigned int FindInactiveObject(unsigned int);  // 0x007A8E30
 	unsigned int AddPhantomForType(Panza_WaveObject*, int, const char*);  // 0x007A8E90
 	void AddPopupScore(SlSimdMath::SlVector4&, unsigned int);  // 0x007A8EF0

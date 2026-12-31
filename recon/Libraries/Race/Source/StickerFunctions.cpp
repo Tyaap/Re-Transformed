@@ -71,7 +71,7 @@ void RewardProcessing::AwardEndOfRaceStickers(Racer* racer, int place)
 	if (allRounds)
 	{
 		racer->HandleScoringMessage(HASH_Score_EndingGpSeriesleader, 0, 1);
-		if (g_GameConfig.m_difficulty == kDifficulty_Hardest && racer->m_pUser != 0)
+		if (GameManager::m_GameConfig.m_difficulty == kDifficulty_Hardest && racer->m_pUser != 0)
 		{
 			GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(racer->m_pUser, "Four in a row", 1, 0);
 		}
@@ -187,7 +187,7 @@ void RewardProcessing::AwardEndOfRaceStickers(Racer* racer, int place)
 	}
 }
 
-void __stdcall RewardProcessing::RecordFinish(Racer* racer, int position)
+void __stdcall RewardProcessing::UpdatePerformance(Racer* racer, int position)
 {
 	if (racer == 0)
 	{
@@ -198,11 +198,11 @@ void __stdcall RewardProcessing::RecordFinish(Racer* racer, int position)
 	{
 		return;
 	}
-	user->RecordFinishPosition(position, static_cast<unsigned char>(RaceHandler::m_iNumActiveRacers));
+	user->AddFinishPosition(position, static_cast<unsigned char>(RaceHandler::m_iNumActiveRacers));
 	racer->m_pRacerStats->GetFruitMachineChallengeSuccess();
 }
 
-void RewardProcessing::AwardRaceStickers(Racer* racer)
+void RewardProcessing::AwardWinningStickers(Racer* racer)
 {
 	if (racer == 0)
 	{
@@ -344,7 +344,7 @@ void RewardProcessing::AwardRaceStickers(Racer* racer)
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(racer->m_pUser, "Scud Racer", 1, 0);
 	}
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_WorldTour && g_GameConfig.m_difficulty == kDifficulty_Hardest && racer->m_pUser != 0)
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_WorldTour && GameManager::m_GameConfig.m_difficulty == kDifficulty_Hardest && racer->m_pUser != 0)
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(racer->m_pUser, "Hardcore", 1, 0);
 	}
@@ -484,7 +484,7 @@ void RewardProcessing::FindInterestingStuff(int numRacers)
 
 // The end of a racer's race: a winner who finished properly also gets the race stickers; in a
 // network game anyone else loses the "Triple A!" count.
-void RewardProcessing::AwardRacerStickers(Racer* racer, int place)
+void RewardProcessing::ProcessStickers(Racer* racer, int place)
 {
 	if (GetGameMode() == eGameMode_TimeAttack || racer == 0)
 	{
@@ -492,7 +492,7 @@ void RewardProcessing::AwardRacerStickers(Racer* racer, int place)
 	}
 	if (place == 0 && RaceHandler::GetFinishReason(racer->m_index) == 1)
 	{
-		AwardRaceStickers(racer);
+		AwardWinningStickers(racer);
 		AwardEndOfRaceStickers(racer, place);
 		return;
 	}

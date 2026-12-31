@@ -15,7 +15,7 @@
 char g_RacerModService_EmptyTable = 0;  // 0x00BAF4F4
 
 // whether any of the racer's stats differs from its setup
-int Racer::IsAnyStatModified()
+int Racer::IsHandlingStatModified()
 {
 	if (GetForcePilotAidOn() || IsSpeedStatModified() || IsAllstarStatModified() || IsAccelStatModified() ||
 		IsBoostStatModified())
@@ -54,15 +54,15 @@ void RacerModService::UpdateService(float)
 		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_MODS_ENABLE_GROUP, m_pRacer->m_view, &hide, 1);
 		return;
 	}
-	m_pRacer->IsAnyStatModified();
+	m_pRacer->IsHandlingStatModified();
 	if (m_started != 0)
 	{
 		return;
 	}
 	m_started = 1;
 	m_shown = 1;
-	const int modified = m_pRacer->IsAnyStatModified();
-	const unsigned int selected = cCharacterSelectMulti::m_uiSelectedMod[g_GameConfig.m_driverTypes[m_pRacer->m_index]];
+	const int modified = m_pRacer->IsHandlingStatModified();
+	const unsigned int selected = cCharacterSelectMulti::m_uiSelectedMod[GameManager::m_GameConfig.m_driverTypes[m_pRacer->m_index]];
 	if (selected == 0)
 	{
 		return;

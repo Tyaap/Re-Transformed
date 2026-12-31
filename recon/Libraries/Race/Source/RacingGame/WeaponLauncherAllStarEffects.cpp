@@ -132,10 +132,10 @@ namespace
 		{
 			for (unsigned int i = 0; i < effect.m_numAssets && found != maxNodes; ++i)
 			{
-				const GenericWeaponEffectSlot& slot = effect.m_slots[i];
-				if (slot.m_pSetup != 0 && slot.m_pSetup->m_type == WeaponFx::AssetType_Model && slot.GetSceneNode() != 0)
+				const GameEffectWrapper& slot = effect.m_slots[i];
+				if (slot.m_pSetup != 0 && slot.m_pSetup->m_type == WeaponFx::AssetType_Model && slot.GetInstanceNode() != 0)
 				{
-					nodes[found] = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(slot.GetSceneNode().Get()));
+					nodes[found] = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(slot.GetInstanceNode().Get()));
 					++found;
 				}
 			}
@@ -311,7 +311,7 @@ void WeaponLauncherAllStarEffects::UpdateModels(float dt, SlSimdMath::SlMatrix4&
 		m_modelRoll);
 	using namespace SlSimdMath;
 	SlMatrix4A matrix;
-	CopyMatrix(matrix.AsMatrix4(), g_SlMatrix4_Identity);
+	CopyMatrix(matrix.AsMatrix4(), sSlMatrix4Identity);
 	SlMatrix_RotateLocalZ(matrix.AsMatrix4(), m_modelRoll);
 	const SlMatN rows(SlVec(matrix.r0), SlVec(matrix.r1), SlVec(matrix.r2), SlVec(matrix.r3));
 	for (unsigned int i = 0; i < m_numModels && i < 2; ++i)

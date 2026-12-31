@@ -42,20 +42,20 @@
 
 float g_Shield_HoverLift = -0.3f;  // 0x00B9256C
 
-unsigned int g_SeEntityRootGloveModelHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove.model");  // 0x00C4CBCC
-unsigned int g_SeEntityRootSupergloveModelHash = FnvHashString("assets/default/weapons/scenes/superglove_entity.mb:se_entity_root_superglove.model");  // 0x00C4CBD0
-unsigned int g_WeaponOnAnimHash_2 = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_on.anim");  // 0x00C4CBD4
-unsigned int g_WeaponIdleAnimHash_2 = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_idle.anim");  // 0x00C4CBD8
-unsigned int g_WeaponLeftAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_left.anim");  // 0x00C4CBDC
-unsigned int g_WeaponFrontAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_front.anim");  // 0x00C4CBE0
-unsigned int g_WeaponRightAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_right.anim");  // 0x00C4CBE4
-unsigned int g_WeaponRearAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_rear.anim");  // 0x00C4CBE8
-unsigned int g_BlockleftAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockleft.anim");  // 0x00C4CBEC
-unsigned int g_BlockrightAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockright.anim");  // 0x00C4CBF0
-unsigned int g_BlockfrontAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockfront.anim");  // 0x00C4CBF4
-unsigned int g_BlockrearAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockrear.anim");  // 0x00C4CBF8
-unsigned int g_ShieldAnimNearlyoffAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|shield_anim_nearlyoff.anim");  // 0x00C4CBFC
-unsigned int g_WeaponOffAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_off.anim");  // 0x00C4CC00
+unsigned int g_ui_se_entity_glove_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove.model");  // 0x00C4CBCC
+unsigned int g_ui_se_entity_superglove_Hash = FnvHashString("assets/default/weapons/scenes/superglove_entity.mb:se_entity_root_superglove.model");  // 0x00C4CBD0
+unsigned int g_ui_glove_weapon_on_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_on.anim");  // 0x00C4CBD4
+unsigned int g_ui_glove_weapon_idle_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_idle.anim");  // 0x00C4CBD8
+unsigned int g_ui_glove_weapon_left_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_left.anim");  // 0x00C4CBDC
+unsigned int g_ui_glove_weapon_front_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_front.anim");  // 0x00C4CBE0
+unsigned int g_ui_glove_weapon_right_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_right.anim");  // 0x00C4CBE4
+unsigned int g_ui_glove_weapon_rear_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_rear.anim");  // 0x00C4CBE8
+unsigned int g_ui_glove_block_left_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockleft.anim");  // 0x00C4CBEC
+unsigned int g_ui_glove_block_right_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockright.anim");  // 0x00C4CBF0
+unsigned int g_ui_glove_block_front_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockfront.anim");  // 0x00C4CBF4
+unsigned int g_ui_glove_block_rear_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockrear.anim");  // 0x00C4CBF8
+unsigned int g_ui_glove_weapon_nearlyoff_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|shield_anim_nearlyoff.anim");  // 0x00C4CBFC
+unsigned int g_ui_glove_weapon_off_Hash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_off.anim");  // 0x00C4CC00
 
 // the setup's model scale for the racer's drive mode (land, air, sea;
 // 1 without a racer).
@@ -86,7 +86,7 @@ void WeaponObject_Shield::HandleEntityChange()
 	}
 	if (racer->GetEntity(eVehicleType_Current) != m_pVehicleEntity)
 	{
-		m_pWeapon->m_pAnimation->SetParent(racer->GetEntity(eVehicleType_Current));
+		m_pWeapon->m_pAnimation->ChangeParent(racer->GetEntity(eVehicleType_Current));
 	}
 	m_pVehicleEntity = racer->GetEntity(eVehicleType_Current);
 }
@@ -125,7 +125,7 @@ void WeaponObject_Shield::Destroy()
 		}
 	}
 	WeaponHelpers::StopParticleSystem(m_pGloveFx);
-	g_ShieldManager.RemoveEntry(m_pRenderEntry);
+	WeaponManager::m_ShieldManager.UnregisterGlove(m_pRenderEntry);
 }
 
 // the angle from a toward b by the fraction t, both first brought into 0 .. 2 pi and
@@ -177,7 +177,7 @@ namespace
 		const SePtr<SeInstanceCameraNode> camera(window->m_pCamera.Get());
 		if (camera.Get() != 0)
 		{
-			if (g_GameConfig.m_mirrored != 0)
+			if (GameManager::m_GameConfig.m_mirrored != 0)
 			{
 				SlMatrix4R m;
 				const SlVec x(-1.0f, 0.0f, 0.0f, 0.0f);
@@ -223,7 +223,7 @@ void WeaponObject_Shield::OnAbsorbWeapon()
 	const int player = static_cast<int>(racer->m_view);
 	if (player != -1)
 	{
-		if (g_GameConfig.m_numLocal == 1)
+		if (GameManager::m_GameConfig.m_numLocal == 1)
 		{
 			GameEffectParticleSystem*& effect = m_params.m_pAbsorbFx;
 			WeaponHelpers::CreateParticleSystem(effect, GameEffectHash_GloveABSORB_01,
@@ -389,16 +389,16 @@ void WeaponObject_Shield::Update(float)
 				}
 				using namespace SlSimdMath;
 				SlMatrix4 turn;
-				turn.row[0] = SlVec(g_SlMatrix4_Identity.row[0]);
-				turn.row[1] = SlVec(g_SlMatrix4_Identity.row[1]);
-				turn.row[2] = SlVec(g_SlMatrix4_Identity.row[2]);
-				turn.row[3] = SlVec(g_SlMatrix4_Identity.row[3]);
+				turn.row[0] = SlVec(sSlMatrix4Identity.row[0]);
+				turn.row[1] = SlVec(sSlMatrix4Identity.row[1]);
+				turn.row[2] = SlVec(sSlMatrix4Identity.row[2]);
+				turn.row[3] = SlVec(sSlMatrix4Identity.row[3]);
 				SlMatrix_RotateLocalY(current, turn);
 				SlMatrix4 scaled;
-				scaled.row[0] = SlVec(g_SlMatrix4_Identity.row[0]);
-				scaled.row[1] = SlVec(g_SlMatrix4_Identity.row[1]);
-				scaled.row[2] = SlVec(g_SlMatrix4_Identity.row[2]);
-				scaled.row[3] = SlVec(g_SlMatrix4_Identity.row[3]);
+				scaled.row[0] = SlVec(sSlMatrix4Identity.row[0]);
+				scaled.row[1] = SlVec(sSlMatrix4Identity.row[1]);
+				scaled.row[2] = SlVec(sSlMatrix4Identity.row[2]);
+				scaled.row[3] = SlVec(sSlMatrix4Identity.row[3]);
 				const WeaponObject* const sized = m_pWeapon;
 				WeaponObject::CreateScaleModel(&scaled, SimdFloatArg(SlVector4(SlVec(_mm_load_ss(&sized->m_modelScale)))),
 					SimdFloatArg(SlVector4(SlVec(_mm_load_ss(&sized->m_modelScale)))),
@@ -447,7 +447,7 @@ void WeaponObject_Shield::Update(float)
 				frame.row[2] = SlVec(cZAxis);
 				frame.row[3] = SlVec(cWAxis);
 			}
-			g_ShieldManager.SubmitWindows(m_pRenderEntry, m_frames, windows);
+			WeaponManager::m_ShieldManager.UpdateGloveTransforms(m_pRenderEntry, m_frames, windows);
 		}
 	}
 	m_snapAngles = 0;
@@ -599,7 +599,7 @@ int WeaponObject_Shield::Hit(const SlSimdMath::SlVector4& at, unsigned int absor
 	}
 	if (m_params.m_locator.Get() == 0)
 	{
-		const SePtr<SeGraphNode> found = root->FindNodeByName("se_locator_catch_fx_pos");
+		const SePtr<SeGraphNode> found = root->FindFirstDecendantByPartialName("se_locator_catch_fx_pos");
 		const SePtr<SeNodeBase> copy(found.Get());
 		m_params.m_locator = copy;
 		if (m_params.m_locator.Get() == 0)
@@ -628,7 +628,7 @@ void WeaponObject_Shield::AddParticleFX()
 	if (m_params.m_locator.Get() == 0)
 	{
 		SeGraphNode* const root = m_pWeapon->m_pAnimation->m_pRoot;
-		const SePtr<SeGraphNode> found = root->FindNodeByName("se_locator_catch_fx_pos");
+		const SePtr<SeGraphNode> found = root->FindFirstDecendantByPartialName("se_locator_catch_fx_pos");
 		const SePtr<SeNodeBase> copy(found.Get());
 		m_params.m_locator = copy;
 	}
@@ -730,20 +730,20 @@ void WeaponObject_Shield::AddEffects(int type)
 		return;
 	}
 	animation = new (16) GameEffectAnimation();
-	animation->Instance(type == kWPN_SHIELD ? g_SeEntityRootGloveModelHash : g_SeEntityRootSupergloveModelHash,
+	animation->Instance(type == kWPN_SHIELD ? g_ui_se_entity_glove_Hash : g_ui_se_entity_superglove_Hash,
 		racer->GetEntity(eVehicleType_Current));
-	animation->AddAnimation(g_WeaponOnAnimHash_2, 0);
-	animation->AddAnimation(g_WeaponIdleAnimHash_2, 1);
-	animation->AddAnimation(g_WeaponLeftAnimHash, 0);
-	animation->AddAnimation(g_WeaponFrontAnimHash, 0);
-	animation->AddAnimation(g_WeaponRightAnimHash, 0);
-	animation->AddAnimation(g_WeaponRearAnimHash, 0);
-	animation->AddAnimation(g_BlockleftAnimHash, 0);
-	animation->AddAnimation(g_BlockfrontAnimHash, 0);
-	animation->AddAnimation(g_BlockrightAnimHash, 0);
-	animation->AddAnimation(g_BlockrearAnimHash, 0);
-	animation->AddAnimation(g_ShieldAnimNearlyoffAnimHash, 1);
-	animation->AddAnimation(g_WeaponOffAnimHash, 0);
+	animation->AddAnimation(g_ui_glove_weapon_on_Hash, 0);
+	animation->AddAnimation(g_ui_glove_weapon_idle_Hash, 1);
+	animation->AddAnimation(g_ui_glove_weapon_left_Hash, 0);
+	animation->AddAnimation(g_ui_glove_weapon_front_Hash, 0);
+	animation->AddAnimation(g_ui_glove_weapon_right_Hash, 0);
+	animation->AddAnimation(g_ui_glove_weapon_rear_Hash, 0);
+	animation->AddAnimation(g_ui_glove_block_left_Hash, 0);
+	animation->AddAnimation(g_ui_glove_block_front_Hash, 0);
+	animation->AddAnimation(g_ui_glove_block_right_Hash, 0);
+	animation->AddAnimation(g_ui_glove_block_rear_Hash, 0);
+	animation->AddAnimation(g_ui_glove_weapon_nearlyoff_Hash, 1);
+	animation->AddAnimation(g_ui_glove_weapon_off_Hash, 0);
 	RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(animation);
 	animation->Start(0.0f);
 	animation->PlayAnimation(0, false);
@@ -762,5 +762,5 @@ void WeaponObject_Shield::AddEffects(int type)
 		}
 	}
 	AddParticleFX();
-	g_ShieldManager.AddEntry(m_pRenderEntry);
+	WeaponManager::m_ShieldManager.RegisterGlove(m_pRenderEntry);
 }

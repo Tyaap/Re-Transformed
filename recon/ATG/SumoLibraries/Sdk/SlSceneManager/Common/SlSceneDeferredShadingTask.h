@@ -17,9 +17,9 @@ class SlSceneDeferredShadingTask : public SlSceneTask
 public:
 	void SetTargets(SlRenderContext&, SlSceneManager*, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0063BF30
 	int Id() const;  // 0x00639070
-	void CreatePositionDeclaration(SlRenderContext& context, SlResPtr<SlVertexDeclaration>& declaration);  // 0x0063A840
-	void CreateSphere(SlRenderContext& context, const SlResPtr<SlVertexDeclaration>& declaration);  // 0x0063A930
-	void CreateCone(SlRenderContext& context, const SlResPtr<SlVertexDeclaration>& declaration);  // 0x0063AE20
+	void CreatePosOnlyVertexDeclaration(SlRenderContext& context, SlResPtr<SlVertexDeclaration>& declaration);  // 0x0063A840
+	void CreateSpherePrim(SlRenderContext& context, const SlResPtr<SlVertexDeclaration>& declaration);  // 0x0063A930
+	void CreateConePrim(SlRenderContext& context, const SlResPtr<SlVertexDeclaration>& declaration);  // 0x0063AE20
 	void Init(SlRenderContext&, SlSceneManager*, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0063B360
 	void SetLightConstants(SlRenderContext& context, const SlSceneLight* light, const SlSimdMath::SlMatrix4& local, const SlResPtr<SlMaterial2>& material);  // 0x00638AB0
 	void RenderPointLight(SlRenderContext& context, SlSceneManager* scene, const SlSceneLight* light);  // 0x006393D0

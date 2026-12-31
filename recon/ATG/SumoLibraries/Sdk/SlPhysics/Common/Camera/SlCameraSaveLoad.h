@@ -53,7 +53,7 @@ public:
 	float m_fLandingHeightTimeForMinOffset; // +0xA4
 	float m_fLandShakeMaxTime; // +0xA8
 	float m_fLandShakeRate; // +0xAC
-	SlCameraPerlinNoise m_landShake; // +0xB0
+	SlCameraShakePerlinNoiseDef m_landShake; // +0xB0
 };
 
 #include "SlPhysics/Common/SlCoreDataCurve.h"
@@ -153,7 +153,7 @@ public:
 	float m_fGenRateAtMaxSpeed; // +0x4
 	float m_fGenMaxAngleAtMaxShake; // +0x8
 	float m_fGenFocalDistance; // +0xC
-	SlCameraPerlinNoise m_fGenPerlinNoise; // +0x10
+	SlCameraShakePerlinNoiseDef m_fGenPerlinNoise; // +0x10
 };
 
 #include "SlSharedFloats.h"
@@ -197,7 +197,7 @@ public:
 	float m_fSpeedRateAtMaxSpeed; // +0x10
 	float m_fSpeedMaxAngleAtMaxShake; // +0x14
 	float m_fSpeedFocalDistance; // +0x18
-	SlCameraPerlinNoise m_fSpeedPerlinNoise; // +0x1C
+	SlCameraShakePerlinNoiseDef m_fSpeedPerlinNoise; // +0x1C
 	float m_fSpeedMaxAngleAtMaxShakeBoost; // +0x34
 	float m_fSpeedMaxAngleAtMaxShakeUphill; // +0x38
 	float m_fSpeedMaxAngleAtMaxShakeDownhill; // +0x3C
@@ -243,7 +243,7 @@ public:
 	float m_fImpactDampingOut; // +0x10
 	float m_fImpactMaxSpringSpeed; // +0x14
 	float m_fImpactMinSpringSpeed; // +0x18
-	SlCameraPerlinNoise m_shakePerlin; // +0x1C
+	SlCameraShakePerlinNoiseDef m_shakePerlin; // +0x1C
 	float m_fShakeDecayRate; // +0x34
 	float m_fShakeFadeOnDuration; // +0x38
 	float m_fShakeRate; // +0x3C

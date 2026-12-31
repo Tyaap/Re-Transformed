@@ -59,13 +59,13 @@ public:
 	// the particle system instances of a definition made for an Effect, one per locator (under
 	// the locator, or under `parent` with the locator's scale taken out); records for their
 	// emitter and affector nodes
-	void CreateEffect(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode>& locators,
+	void InitialiseBoostLevel(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode>& locators,
 		SeDefinitionNode* definition, Effect& effect, unsigned int underLocators, float delay);  // 0x007F63A0
 
 	void Destroy();  // 0x007F5A00
 	void ResetEffect();  // 0x007F6250
 	void TriggerSmokeFail(float scale);  // 0x007F6AF0
-	void Init(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode>& locators);  // 0x007F6C20
+	void Initialise(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode>& locators);  // 0x007F6C20
 	void Update(unsigned int drift, unsigned int boosting, unsigned int sparks, float dt);  // 0x007F7440
 
 	Effect m_drift[3]; // +0x000

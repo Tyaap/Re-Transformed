@@ -9,7 +9,7 @@
 // handling, abilities, catch-up segments, opponents, opponent containers, games, catch-up zones and
 // zone containers. Shutdown frees the first seven only (the zone lists are leaked).
 // AIProjectileWeaponSetup, AIHomingWeaponSetup, AIMineWeaponSetup, AIVehicleHandlingSetup,
-// AISkillRange and all member names are guesses (members named after the spreadsheet cells they
+// VehicleSkill and all member names are guesses (members named after the spreadsheet cells they
 // are read from).
 #include "SlMemory/Common/SlMemory.h"
 #include "AIProfile.h"

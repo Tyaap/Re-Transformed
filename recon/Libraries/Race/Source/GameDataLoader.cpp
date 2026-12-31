@@ -31,7 +31,7 @@
 #include <stdlib.h>
 
 // the race user interface scenes every race loads
-sGameFile g_GameDataLoader_GameResourceTable[6] =
+sGameFile szHudResoures[6] =
 {
 	{ ::eResourceType_SumoTool, "ui\\frontend\\PostRaceStrings\\PostRaceStrings" },
 	{ ::eResourceType_SumoTool, "ui\\frontend\\countdown_screen\\countdown_screen" },
@@ -41,7 +41,7 @@ sGameFile g_GameDataLoader_GameResourceTable[6] =
 	{ ::eResourceType_None, "" },
 };  // 0x00B78EC0
 // the audio banks every race loads
-sGameFile g_GameDataLoader_AudioResourceTable[5] =
+sGameFile szAudioResources[5] =
 {
 	{ ::eResourceType_SoundBank, "ASN_Track_Common.bnk" },
 	{ ::eResourceType_SoundBank, "ASN_Weapons.bnk" },
@@ -50,7 +50,7 @@ sGameFile g_GameDataLoader_AudioResourceTable[5] =
 	{ ::eResourceType_None, "" },
 };  // 0x00B78FB0
 // the weapon assets (when their folders exist)
-sGameFile g_GameDataLoader_WeaponResourceTable[3] =
+sGameFile szCommonGameResources[3] =
 {
 	{ ::eResourceType_SumoEngine, "weapons\\weapons" },
 	{ ::eResourceType_SumoEngine, "genericfx\\genericfx" },
@@ -171,8 +171,8 @@ void GameDataLoader::LoadVehicleAudio(RacerInfo* racer, int index)
 	const CharacterVOInfo* const voice = GameDatabase::GetCharacterVO(racer->m_hash);
 	const VehicleAudioInfo* const audio = GameDatabase::GetVehicleAudio(racer->m_hash);
 	int local = 1;
-	if (g_GameConfig.m_driverTypes[index] == EControlType_AI || g_GameConfig.m_driverTypes[index] == EControlType_RemoteAI ||
-		g_GameConfig.m_driverTypes[index] == EControlType_Remote)
+	if (GameManager::m_GameConfig.m_driverTypes[index] == EControlType_AI || GameManager::m_GameConfig.m_driverTypes[index] == EControlType_RemoteAI ||
+		GameManager::m_GameConfig.m_driverTypes[index] == EControlType_Remote)
 	{
 		local = 0;
 	}
@@ -196,11 +196,11 @@ void GameDataLoader::LoadVehicleAudio(RacerInfo* racer, int index)
 void GameDataLoader::LoadTrack(TrackInfo* track)
 {
 	int splitScreen = 1;
-	if (g_GameConfig.m_numLocal <= 1 && SeApp::ms_pSingleton->m_settings.m_splitScreen == 0)
+	if (GameManager::m_GameConfig.m_numLocal <= 1 && SeApp::ms_pSingleton->m_settings.m_splitScreen == 0)
 	{
 		splitScreen = 0;
 	}
-	splitScreen |= g_GameConfig.m_forceSplitScreenFiles;
+	splitScreen |= GameManager::m_GameConfig.m_forceSplitScreenFiles;
 
 	// finallevels\<folder>\<file>, or Levels\ when the final version is not there
 	SlStringT<char> folder("finallevels\\");
@@ -269,7 +269,7 @@ void GameDataLoader::LoadTrack(TrackInfo* track)
 
 	// Gamemodes\GameModeData\<mode>\<track>_Data\<track>_Data
 	SlStringT<char> trackName(track->m_pTrackDirectory);
-	SlStringT<char> modeName(g_GameConfig.m_pEvent->m_pName);
+	SlStringT<char> modeName(GameManager::m_GameConfig.m_pEvent->m_pName);
 	modeName.Replace("Network", "");
 	m_GameModePath.Clear();
 	if (track->m_arena == 0)
@@ -358,11 +358,11 @@ void GameDataLoader::LoadTrack(TrackInfo* track)
 
 void GameDataLoader::LoadCharacterFromOneFile(int index, RacerInfo* racer, bool checkAvatar)
 {
-	bool tryLocal = g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0;
+	bool tryLocal = GameManager::m_GameConfig.m_replayMode == EReplayMode_Playing || GameManager::m_GameConfig.IsAllAI() != 0;
 	SlStringT<char> folder("Racers\\");
-	if (g_GameConfig.m_numLocal == 1)
+	if (GameManager::m_GameConfig.m_numLocal == 1)
 	{
-		const int kind = g_GameConfig.m_driverTypes[index];
+		const int kind = GameManager::m_GameConfig.m_driverTypes[index];
 		if (kind != EControlType_AI && kind != EControlType_RemoteAI && kind != EControlType_Remote)
 		{
 			tryLocal = true;
@@ -429,7 +429,7 @@ void GameDataLoader::AddGameResources(sGameFile* table, ResourceList* list)
 
 // RemovePending takes a loader out of the pending list (std::list::remove); AddPending puts a new one
 // at its end
-void GameDataLoader_RemovePending(DynamicGameLoader* loader)
+void GameDataLoader_RemoveDynamicLoaderObj(DynamicGameLoader* loader)
 {
 	GameDataLoader::m_GatherDynamicResourceList.remove(loader);
 }
@@ -437,32 +437,32 @@ void GameDataLoader_RemovePending(DynamicGameLoader* loader)
 void GameDataLoader::LoadGameResources()
 {
 	m_bUsingFinalLevels = 0;
-	LoadTrack(g_GameConfig.m_pTrack);
+	LoadTrack(GameManager::m_GameConfig.m_pTrack);
 
 	// avatars: the character file depends on whether both local and other avatars race
 	bool remoteAvatar = false;
 	bool localAvatar = false;
-	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 	{
-		if (g_GameConfig.m_pRacerInfo[i]->m_hash == Hash("avatar"))
+		if (GameManager::m_GameConfig.m_pRacerInfo[i]->m_hash == Hash("avatar"))
 		{
-			if (!(g_GameConfig.m_driverTypes[i] == EControlType_AI || g_GameConfig.m_driverTypes[i] == EControlType_RemoteAI ||
-				g_GameConfig.m_driverTypes[i] == EControlType_Remote))
+			if (!(GameManager::m_GameConfig.m_driverTypes[i] == EControlType_AI || GameManager::m_GameConfig.m_driverTypes[i] == EControlType_RemoteAI ||
+				GameManager::m_GameConfig.m_driverTypes[i] == EControlType_Remote))
 			{
 				localAvatar = true;
 			}
-			else if (g_GameConfig.m_driverTypes[i] == EControlType_Remote || g_GameConfig.m_driverTypes[i] == EControlType_RemoteAI ||
-				g_GameConfig.m_driverTypes[i] == EControlType_AI)
+			else if (GameManager::m_GameConfig.m_driverTypes[i] == EControlType_Remote || GameManager::m_GameConfig.m_driverTypes[i] == EControlType_RemoteAI ||
+				GameManager::m_GameConfig.m_driverTypes[i] == EControlType_AI)
 			{
 				remoteAvatar = true;
 			}
 		}
 	}
-	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 	{
-		LoadCharacterFromOneFile(i, g_GameConfig.m_pRacerInfo[i], remoteAvatar && localAvatar);
+		LoadCharacterFromOneFile(i, GameManager::m_GameConfig.m_pRacerInfo[i], remoteAvatar && localAvatar);
 	}
-	AddGameResources(g_GameDataLoader_GameResourceTable, &s_GameResources);
+	AddGameResources(szHudResoures, &s_GameResources);
 
 	// the weapon effects only when both data folders exist (the development layout)
 	if (m_bUsingFinalLevels == 0)
@@ -470,10 +470,10 @@ void GameDataLoader::LoadGameResources()
 		if (SlFile::DoesDirectoryExist(SlStringT<char>("data\\weapons")) &&
 			SlFile::DoesDirectoryExist(SlStringT<char>("data\\genericfx")))
 		{
-			AddGameResources(g_GameDataLoader_WeaponResourceTable, &s_GameResources);
+			AddGameResources(szCommonGameResources, &s_GameResources);
 		}
 	}
-	AddGameResources(g_GameDataLoader_AudioResourceTable, &s_AudioResources);
+	AddGameResources(szAudioResources, &s_AudioResources);
 	m_bLoadingDynamicResources = 0;
 	s_NavResources.StartLoadResources();
 	s_TrackResources.StartLoadResources();
@@ -482,7 +482,7 @@ void GameDataLoader::LoadGameResources()
 	s_AudioResources.StartLoadResources();
 }
 
-void GameDataLoader_AddPending(DynamicGameLoader* loader)
+void GameDataLoader_AddDynamicLoaderObj(DynamicGameLoader* loader)
 {
 	GameDataLoader::m_GatherDynamicResourceList.push_back(loader);
 }

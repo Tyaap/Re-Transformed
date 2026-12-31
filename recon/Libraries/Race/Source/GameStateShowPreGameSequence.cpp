@@ -94,7 +94,7 @@ void GameState_ShowPreGameSequence::CreateTrackIntroScene()
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("INLINE3_TRACK_INTRO\\BUTTONS"), Hash("ANIM_ON_START"), Hash("ANIM_ON_END"),
 					PLAYBACK_LINEAR, true);
 			}
-			if (g_GameConfig.m_mirrored != 0)
+			if (GameManager::m_GameConfig.m_mirrored != 0)
 			{
 				m_startMirror = 1;
 				m_mirrorTimer.Start(1.0f);
@@ -158,7 +158,7 @@ void GameState_ShowPreGameSequence::KillLoadingScreen()
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideScene(Hash("LOADING_ANIM_SCENE"));
 		g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\Loading_WorldTour\\Loading_WorldTour"));
 		char resource[100];
-		sprintf_s(resource, sizeof(resource), "ui\\frontend\\Loading_WorldTour\\%s", g_GameConfig.m_pTrack->m_pLoadingScreen);
+		sprintf_s(resource, sizeof(resource), "ui\\frontend\\Loading_WorldTour\\%s", GameManager::m_GameConfig.m_pTrack->m_pLoadingScreen);
 		g_pResourceManager->UnloadResource(SlStringT<char>(resource));
 	}
 	else if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("FRUIT_MACHINE")))
@@ -168,7 +168,7 @@ void GameState_ShowPreGameSequence::KillLoadingScreen()
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("FRUIT_MACHINE_LOADING_ICON"));
 		g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\fruitmachine\\fruitmachine"));
 		char resource[100];
-		sprintf_s(resource, sizeof(resource), "ui\\frontend\\Loading_WorldTour\\%s", g_GameConfig.m_pTrack->m_pLoadingScreen);
+		sprintf_s(resource, sizeof(resource), "ui\\frontend\\Loading_WorldTour\\%s", GameManager::m_GameConfig.m_pTrack->m_pLoadingScreen);
 		g_pResourceManager->UnloadResource(SlStringT<char>(resource));
 	}
 	else if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("SMALLLOADING")))
@@ -228,7 +228,7 @@ void GameState_ShowPreGameSequence::OnEnter()
 	m_flipsLeft = 0;
 	m_endMirror = 0;
 	m_startMirror = 0;
-	if (g_GameConfig.m_mirrored != 0)
+	if (GameManager::m_GameConfig.m_mirrored != 0)
 	{
 		SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 		if (node != 0)
@@ -273,7 +273,7 @@ void GameState_ShowPreGameSequence::OnExit()
 	{
 		SlInput::SetFocusChannel(0);
 	}
-	if (g_GameConfig.m_mirrored != 0)
+	if (GameManager::m_GameConfig.m_mirrored != 0)
 	{
 		SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 		if (node != 0)
@@ -322,7 +322,7 @@ void GameState_ShowPreGameSequence::OnUpdate()
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("INLINE3_TRACK_INTRO\\BUTTONS"), Hash("ANIM_ON_START"), Hash("ANIM_ON_END"),
 					PLAYBACK_LINEAR, true);
 			}
-			if (g_GameConfig.m_mirrored != 0)
+			if (GameManager::m_GameConfig.m_mirrored != 0)
 			{
 				m_startMirror = 1;
 				m_mirrorTimer.Start(1.0f);
@@ -379,7 +379,7 @@ void GameState_ShowPreGameSequence::OnUpdate()
 		}
 		else if (m_timer.m_fLimit <= m_timer.m_fElapsed)
 		{
-			Goto(StateID_SyncNetwork);
+			GotoState(StateID_SyncNetwork);
 		}
 	}
 

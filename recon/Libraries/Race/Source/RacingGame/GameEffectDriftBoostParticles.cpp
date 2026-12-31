@@ -23,13 +23,13 @@ namespace
 	const unsigned int kNumSparks = 6;
 }
 
-extern const char* g_DriftBoostParticles_BoostDefinitions[kNumSparks] = {
+const char* k_BOOST_ACTIVE_DEFS[kNumSparks] = {
 	"SeDefinitionParticleSystem_DriftBoost_01", "SeDefinitionParticleSystem_DriftBoost_02", "SeDefinitionParticleSystem_DriftBoost_03", "SeDefinitionParticleSystem_DriftBoost_04",
 	"SeDefinitionParticleSystem_DriftBoost_05", "SeDefinitionParticleSystem_DriftBoost_06"
 };  // 0x00B94374 ("SeDefinitionParticleSystem_DriftBoost_01".."_06")
-extern const char* g_DriftBoostParticles_ReadyDefinitions[3] = { "SeDefinitionParticleSystem_DriftReady_01", "SeDefinitionParticleSystem_DriftReady_02", "SeDefinitionParticleSystem_DriftReady_03" };  // 0x00B9438C ("SeDefinitionParticleSystem_DriftReady_01".."_03")
-extern const char* g_DriftBoostParticles_BuildDefinitions[3] = { "SeDefinitionParticleSystem_DriftBuild_01", "SeDefinitionParticleSystem_DriftBuild_02", "SeDefinitionParticleSystem_DriftBuild_03" };  // 0x00B94398 ("SeDefinitionParticleSystem_DriftBuild_01".."_03")
-float g_DriftBoostParticles_ReadyDelay = 0.05f;  // 0x00B943A4 (0.05)
+const char* k_DRIFT_READY_DEFS[3] = { "SeDefinitionParticleSystem_DriftReady_01", "SeDefinitionParticleSystem_DriftReady_02", "SeDefinitionParticleSystem_DriftReady_03" };  // 0x00B9438C ("SeDefinitionParticleSystem_DriftReady_01".."_03")
+const char* k_DRIFT_BUILD[3] = { "SeDefinitionParticleSystem_DriftBuild_01", "SeDefinitionParticleSystem_DriftBuild_02", "SeDefinitionParticleSystem_DriftBuild_03" };  // 0x00B94398 ("SeDefinitionParticleSystem_DriftBuild_01".."_03")
+float k_CHARGED_Z_OFFSET = 0.05f;  // 0x00B943A4 (0.05)
 
 // the instances leave the graph; the records and instances are forgotten
 void GameEffectDriftBoostParticles::Effect::Reset()
@@ -133,7 +133,7 @@ void GameEffectDriftBoostParticles::ResetEffect()
 // each affector node likewise, switched off: the children are checked against the definition
 // affector class, which no instance node derives from. The delay is
 // given to every record of an Effect made under `parent`.
-void GameEffectDriftBoostParticles::CreateEffect(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode>& locators,
+void GameEffectDriftBoostParticles::InitialiseBoostLevel(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode>& locators,
 	SeDefinitionNode* definition, Effect& effect, unsigned int underLocators, float delay)
 {
 	using namespace SlSimdMath;
@@ -211,7 +211,7 @@ void GameEffectDriftBoostParticles::CreateEffect(SeInstanceNode* parent, const S
 			const float inverseX = lengthX > 0.0f ? 1.0f / lengthX : 0.0f;
 			const float inverseY = lengthY > 0.0f ? 1.0f / lengthY : 0.0f;
 			const float inverseZ = lengthZ > 0.0f ? 1.0f / lengthZ : 0.0f;
-			const SlMat identity(g_SlMatrix4_Identity);
+			const SlMat identity(sSlMatrix4Identity);
 			SlMatN(SlVec::Splat(inverseX) * identity.r[0], SlVec::Splat(inverseY) * identity.r[1],
 				SlVec::Splat(inverseZ) * identity.r[2], identity.r[3]).Store(instance->m_local);
 			instance->LocalMatrixChanged();
@@ -372,23 +372,23 @@ void GameEffectDriftBoostParticles::Effect::ResetEffect()
 // boost levels and the fail smoke follow the locators. The smoke's emitter and affector records
 // are then turned half a turn about z (the quaternion of a half angle of pi/2): each rest matrix
 // becomes that rotation times it.
-void GameEffectDriftBoostParticles::Init(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode>& locators)
+void GameEffectDriftBoostParticles::Initialise(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode>& locators)
 {
 	using namespace SlSimdMath;
 	for (unsigned int i = 0; i < kNumBoost; ++i)
 	{
-		SeDefinitionNode* const ready = static_cast<SeManagerBase*>(SeParticleManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(g_DriftBoostParticles_ReadyDefinitions[i]).Get();
-		CreateEffect(parent, locators, ready, m_boost[i], 0, g_DriftBoostParticles_ReadyDelay);
-		SeDefinitionNode* const build = static_cast<SeManagerBase*>(SeParticleManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(g_DriftBoostParticles_BuildDefinitions[i]).Get();
-		CreateEffect(parent, locators, build, m_drift[i], 1, 0.0f);
+		SeDefinitionNode* const ready = static_cast<SeManagerBase*>(SeParticleManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(k_DRIFT_READY_DEFS[i]).Get();
+		InitialiseBoostLevel(parent, locators, ready, m_boost[i], 0, k_CHARGED_Z_OFFSET);
+		SeDefinitionNode* const build = static_cast<SeManagerBase*>(SeParticleManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(k_DRIFT_BUILD[i]).Get();
+		InitialiseBoostLevel(parent, locators, build, m_drift[i], 1, 0.0f);
 	}
 	for (unsigned int i = 0; i < kNumSparks; ++i)
 	{
-		SeDefinitionNode* const boost = static_cast<SeManagerBase*>(SeParticleManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(g_DriftBoostParticles_BoostDefinitions[i]).Get();
-		CreateEffect(parent, locators, boost, m_sparks[i], 0, 0.0f);
+		SeDefinitionNode* const boost = static_cast<SeManagerBase*>(SeParticleManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(k_BOOST_ACTIVE_DEFS[i]).Get();
+		InitialiseBoostLevel(parent, locators, boost, m_sparks[i], 0, 0.0f);
 	}
 	SeDefinitionNode* const fail = static_cast<SeManagerBase*>(SeParticleManager::ms_pSE_RTTI_SINGLETON)->FindDefinition("SeDefinitionParticleSystem_DriftFail").Get();
-	CreateEffect(parent, locators, fail, m_smoke, 0, 0.0f);
+	InitialiseBoostLevel(parent, locators, fail, m_smoke, 0, 0.0f);
 
 	SlVector4 quat;
 	QuaternionAxisAngle(SlVec(g_SlVector4_ZAxis), kHalfPi).Store(quat);

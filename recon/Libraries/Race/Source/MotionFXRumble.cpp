@@ -82,7 +82,7 @@ void MotionFXRumble::SetEnabled(unsigned int enabled)
 			static_cast<SeAudio_Wwise_Listener_InstanceNode*>(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(view & 0xFF).Get()));
 		if (listener.Get() != 0)
 		{
-			listener->SetMotionEnabled(0);
+			listener->SetActiveMotion(0);
 		}
 	}
 	else
@@ -93,7 +93,7 @@ void MotionFXRumble::SetEnabled(unsigned int enabled)
 			static_cast<SeAudio_Wwise_Listener_InstanceNode*>(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(view & 0xFF).Get()));
 		if (listener.Get() != 0)
 		{
-			listener->SetMotionEnabled(1);
+			listener->SetActiveMotion(1);
 			if (m_control.Get() != 0)
 			{
 				SlAudio_Wwise_SetMotionPlayerVolume(control, 1.0f);
@@ -104,7 +104,7 @@ void MotionFXRumble::SetEnabled(unsigned int enabled)
 
 // Once the racer is known: "norumble" on the command line turns it all off; a racer with a view gets its own
 // instance of the audio manager's rumble control, listening to that view, and rumble as the user's options say.
-void MotionFXRumble::Setup()
+void MotionFXRumble::SetupForGame()
 {
 	if (SeApp::ms_pSingleton->FindCommandLineArg("norumble") != 0)
 	{
@@ -128,7 +128,7 @@ void MotionFXRumble::Setup()
 	}
 	if (m_control.Get() != 0)
 	{
-		m_control->SetActiveListeners(1u << view);
+		m_control->SetListenerMask(1u << view);
 	}
 	SetEnabled((m_pRacer != 0 && m_pRacer->m_pUser != 0 && m_pRacer->m_pUser->m_controlOptions.m_rumble != 0) ? 1u : 0u);
 }

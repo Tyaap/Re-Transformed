@@ -19,7 +19,7 @@ public:
 	int GetRacerIndex();  // 0x00707470 folded into SeNodeBase::GetFileClassSize on PC
 	void GetEffectParameters(status_type&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, unsigned int&, SlowdownSeverity&);  // 0x007078D0
 
-	int m_racerId; // +0x8
+	int m_racerIndex; // +0x8
 	int m_variant; // +0xC
 	NetCompressedVector m_position; // +0x10
 	NetCompressedVector m_velocity; // +0x4C

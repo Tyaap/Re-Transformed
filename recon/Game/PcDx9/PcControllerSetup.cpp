@@ -34,10 +34,10 @@ void PcControllerSetup::FindPhysicalDevices()
 			m_unmappedDevices.push_back(device);
 		}
 	}
-	for (int i = static_cast<int>(g_pInputDevices != 0 ? g_pInputDevices->size() : 0) - 1; i >= 0; --i)
+	for (int i = static_cast<int>(SlInput::m_Gamepad != 0 ? SlInput::m_Gamepad->size() : 0) - 1; i >= 0; --i)
 	{
-		const unsigned int count = static_cast<unsigned int>(g_pInputDevices->size());
-		SlInputDevice* const pad = static_cast<unsigned int>(i) < count ? (*g_pInputDevices)[i] : 0;
+		const unsigned int count = static_cast<unsigned int>(SlInput::m_Gamepad->size());
+		SlInputDevice* const pad = static_cast<unsigned int>(i) < count ? (*SlInput::m_Gamepad)[i] : 0;
 		pad->Remove(false);
 	}
 	memset(&m_orientationSensor, 0, sizeof(m_orientationSensor));

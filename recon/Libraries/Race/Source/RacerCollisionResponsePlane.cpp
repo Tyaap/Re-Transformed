@@ -32,7 +32,7 @@ void RacerCollisionResponsePlane::Reset()
 {
 	RacerCollisionResponseBase::Reset();
 	m_vehicleVehicle.Reset();
-	m_slideWall.ResetAll();
+	m_slideWall.Reset();
 	m_avoid.Reset();
 	m_hover.Reset();
 }
@@ -66,7 +66,7 @@ void RacerCollisionResponsePlane::OnPostSolve(SlCollisionResult*, SlBody* body, 
 	info.m_scrapeTime = m_threshold;
 	info.m_clearance = halfZ < halfX ? halfZ : halfX;
 	info.m_steerAngle = 0.0f;
-	const PlaneControls& controls = plane->m_controls;
+	const SlAeroplaneControls& controls = plane->m_controls;
 	info.m_holdBack = controls.m_brakeAxis;
 	info.m_stickSide = controls.m_rudderAxis;
 	info.m_throttle = controls.m_throttleAxis > controls.m_throttleAssist ? controls.m_throttleAxis : controls.m_throttleAssist;

@@ -16,6 +16,8 @@
 #include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/Frontend/WTBaseNodeInfo.h"
 
+class BoostSystemSetup;
+
 // The DLC pack a racer or track comes with (the database column "DLCPack"; 0 none). Guessed: the names, after those
 // checks.
 enum DLCPack
@@ -93,8 +95,8 @@ class CharacterVOInfo;
 class CharacterXPInfo;
 class EventInfo;
 class ExcelData;
-class FruitMachineAwardInfo;
-class FruitMachineChallengeInfo;
+class FruitMachineAwardsInfo;
+class FruitMachineChallengesInfo;
 class GPInfo;
 class GameCompleteInfo;
 class GameInfo;
@@ -158,8 +160,8 @@ public:
 	static CharacterAnimationData* m_pCharacterAnimationData;  // 0x00BD0158
 	static CharacterXPInfo* m_pCharacterXPInfo;  // 0x00BD0164
 	static EventInfo* m_pEventData;  // 0x00BD0270
-	static FruitMachineAwardInfo* m_pFruitMachineAwardsInfo;  // 0x00BD01E0
-	static FruitMachineChallengeInfo* m_pFruitMachineChallengesInfo;  // 0x00BD01DC
+	static FruitMachineAwardsInfo* m_pFruitMachineAwardsInfo;  // 0x00BD01E0
+	static FruitMachineChallengesInfo* m_pFruitMachineChallengesInfo;  // 0x00BD01DC
 	static GPInfo* m_pGPInfo[12];  // 0x00BD0218
 	static GameCompleteInfo* m_pGameCompleteInfo;  // 0x00BD0160
 	static PPEventInfo* m_pPPEventsInfo;  // 0x00BD01F0
@@ -335,10 +337,11 @@ public:
 	static void LoadGameDatabases();  // 0x006E3ED0
 	static bool UpdateLoading();  // 0x006E4E80
 	static void CleanUp();  // 0x006E5C20
+	static BoostSystemSetup* m_boostSetup;  // 0x00BD036C
 };
 
 AllStarWeaponAudioInfo* GameDatabase_GetAllStarWeaponAudio(int index);  // 0x006DAD00
-int GameDatabase_GetNumAllStarWeaponAudio();  // 0x006DACE0
+int GameDatabase_GetAllStarWeaponCount();  // 0x006DACE0
 
 class Column;
 
@@ -465,7 +468,7 @@ public:
 	int m_maxPlayersOverride; // +0x20
 };
 
-class FruitMachineAwardInfo
+class FruitMachineAwardsInfo
 {
 public:
 	void Populate(Column*);  // 0x006D55A0
@@ -564,12 +567,12 @@ public:
 	PlaneHandlingMultipliers m_normalPlane; // +0x3C
 };
 
-class RacerBoatStatCurves
+class RacerPhysicsBoatStatMulSetup
 {
 public:
-	RacerBoatStatCurves();  // 0x006D7520
+	RacerPhysicsBoatStatMulSetup();  // 0x006D7520
 	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x006D7870
-	~RacerBoatStatCurves();  // 0x006D8F00
+	~RacerPhysicsBoatStatMulSetup();  // 0x006D8F00
 
 	SlCoreDataCurve m_speedMul; // +0x0
 	SlCoreDataCurve m_dragPowerMul; // +0x28
@@ -645,12 +648,12 @@ public:
 	RacerCameraZoomDelta m_allStarZoom; // +0x1190
 };
 
-class RacerCarStatCurves
+class RacerPhysicsCarStatMulSetup
 {
 public:
-	RacerCarStatCurves();  // 0x006D6EE0
+	RacerPhysicsCarStatMulSetup();  // 0x006D6EE0
 	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x006D7260
-	~RacerCarStatCurves();  // 0x006D8DF0
+	~RacerPhysicsCarStatMulSetup();  // 0x006D8DF0
 
 	SlCoreDataCurve m_speedMul; // +0x0
 	SlCoreDataCurve m_fwdFrictionMul; // +0x28
@@ -682,10 +685,10 @@ public:
 	unsigned int m_textureHash; // +0x1C
 };
 
-class RacerPlaneStatCurves
+class RacerPhysicsPlaneStatMulSetup
 {
 public:
-	RacerPlaneStatCurves();  // 0x006D7B00
+	RacerPhysicsPlaneStatMulSetup();  // 0x006D7B00
 	void Serialise(SlXMLAttribute* parent, unsigned int flags);  // 0x006D7E50
 
 	SlCoreDataCurve m_speedMul; // +0x0
@@ -712,12 +715,12 @@ public:
 	SlAeroplaneSetup m_planeSetup; // +0xB70
 	RacerHoverSetup m_hoverSetup; // +0xD60
 	PlaneHandlingMultipliersPair m_planeMultipliers; // +0x1068
-	RacerCarStatCurves m_carRacingCurves; // +0x10E0
-	RacerCarStatCurves m_carArenaCurves; // +0x12E8
-	RacerBoatStatCurves m_boatRacingCurves; // +0x14F0
-	RacerBoatStatCurves m_boatArenaCurves; // +0x16D0
-	RacerPlaneStatCurves m_planeRacingCurves; // +0x18B0
-	RacerPlaneStatCurves m_planeArenaCurves; // +0x1A90
+	RacerPhysicsCarStatMulSetup m_carRacingCurves; // +0x10E0
+	RacerPhysicsCarStatMulSetup m_carArenaCurves; // +0x12E8
+	RacerPhysicsBoatStatMulSetup m_boatRacingCurves; // +0x14F0
+	RacerPhysicsBoatStatMulSetup m_boatArenaCurves; // +0x16D0
+	RacerPhysicsPlaneStatMulSetup m_planeRacingCurves; // +0x18B0
+	RacerPhysicsPlaneStatMulSetup m_planeArenaCurves; // +0x1A90
 };
 
 class RacerSetupOverrides
@@ -919,7 +922,7 @@ public:
 	unsigned int m_warpGateImageHash; // +0x11E4
 };
 
-class FruitMachineChallengeInfo
+class FruitMachineChallengesInfo
 {
 public:
 	void Populate(Column*);  // 0x006D56F0

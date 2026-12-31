@@ -23,4 +23,5 @@ public:
 
 	int m_phase; // +0x54
 	float m_holdTimeLeft; // +0x58
+	static float ms_fSquashedTime;  // 0x00BAB414
 };

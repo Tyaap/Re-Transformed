@@ -36,16 +36,16 @@ SlAeroplaneGeneralSetup::SlAeroplaneGeneralSetup()
 	SlSimdMath::SlVec(0.85f, 0.5f, 1.0f, 0.0f).Store(m_collisionBodyMax);
 	SlSimdMath::SlVec(-1.2f, -0.3f, -1.45f, 0.0f).Store(m_collisionWingMin);
 	SlSimdMath::SlVec(1.2f, 1.2f, -0.4f, 0.0f).Store(m_collisionWingMax);
-	m_collisionFilter70 = -1;
-	m_collisionFilter74 = -1;
-	m_collisionFilter78 = 0;
+	m_collisionFlags = -1;
+	m_collisionType = -1;
+	m_bulletCollisionMask = 0;
 	m_restitution = 0.0f;
 	m_friction = 0.0f;
 	m_waterCollisionDistance = 1.0f;
 	m_waterPokeAmount = 1.0f;
 	m_waterPokeRadius = 5.0f;
-	m_collisionFilter90 = -1;
-	m_collisionFilter94 = 0;
+	m_waterMaterial = -1;
+	m_wallMaterial = 0;
 }
 
 // the defaults

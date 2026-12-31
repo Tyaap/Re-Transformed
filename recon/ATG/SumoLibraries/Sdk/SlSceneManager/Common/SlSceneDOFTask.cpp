@@ -556,7 +556,7 @@ void SlSceneDOFTask::Init(SlRenderContext& context, const TexturePtr& source, co
 	SetTargets(context, source, depth, sceneTarget);
 	m_vertexDeclaration = SlVertexDeclaration_Create();
 	SlVertexDeclaration* const declaration = m_vertexDeclaration.Get();
-	SlVertexElement* const elements = declaration->SetNumElements(context, 2);
+	SlVertexAttribute* const elements = declaration->Open(context, 2);
 	elements[0].m_stream = 0;                                   // the position: three floats
 	elements[0].m_offset = 0;
 	elements[0].m_words[1] = 0x305;
@@ -565,7 +565,7 @@ void SlSceneDOFTask::Init(SlRenderContext& context, const TexturePtr& source, co
 	elements[1].m_type = 5;
 	elements[1].m_count = 2;
 	elements[1].m_usageAndIndex = 3;                         // usage 3 (texture coordinate), index 0
-	declaration->Create(context);
+	declaration->Close(context);
 	m_material = SlMaterial2_Allocate();
 	SlMaterial2* const material = m_material.Get();
 	{

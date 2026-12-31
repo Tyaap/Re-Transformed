@@ -25,12 +25,12 @@ public:
 	WaterShader3DefinitionNode();  // 0x0045D940
 	~WaterShader3DefinitionNode();  // 0x0045DAD0
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x0045DC40
-	void CreateDepthMaterialTask(SlRenderContext&, void*);  // 0x0045E480
+	void OnCreateTask(SlRenderContext&, void*);  // 0x0045E480
 	int OnCreate();  // 0x0045E560
 	int OnPostLoadResolve();  // 0x0045E580
 	int OnScheduledForDeletion();  // 0x0045E660
 	void OnScheduledForDeletionTask(SlRenderContext&, void*);  // 0x0045E6B0
-	void OnCreateTask(SlRenderContext&, void*);  // 0x0045E740
+	void OnUpdateMaterial(SlRenderContext&, void*);  // 0x0045E740
 	void SetColourShader(SlRenderContext&);  // 0x0045EAA0
 	void SetDepthShader(SlRenderContext&);  // 0x0045EDE0
 	void UnSetDepthShader(SlRenderContext&);  // 0x0045EE00
@@ -65,4 +65,5 @@ public:
 	WaterShaderTextureName m_unknown180; // +0x180
 	WaterShaderTextureName m_unknown1A0; // +0x1A0
 	WaterShaderTextureName m_unknown1C0; // +0x1C0
+	static SlResPtr<SlMaterial2> sm_pMaterial;  // 0x00EC003C
 };

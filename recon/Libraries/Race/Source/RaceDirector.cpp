@@ -49,7 +49,7 @@
 // Per opponent profile slot: the current node of the profile's catchup chain (node a distance, the time /
 // distance to the next node, the next node, the shortcut chance, the weapon setup), the progress at which
 // the next node is taken, the band cool-down and the distance change between the nodes.
-// The bands (GetCatchupBandSkill) keep per racer the band list, the band and the time in it.
+// The bands (UpdateZonal) keep per racer the band list, the band and the time in it.
 // Each racer's skill comes from its opponent profile: the target racer the profile names (best human, the
 // humans' average, the next racer, the racer in front or behind, the leader or the best AI), the distance
 // to it (stored as the racer's aggro), the profile's min / mid / max skill for the drive mode (12 * mode),
@@ -104,7 +104,7 @@ WeaponsBehaviourManager::WeaponsBehaviourManager()
 	m_pInventory = 0;
 	m_pRacer = 0;
 	m_stateMachine.m_pOwnerObject = this;
-	m_stateMachine.SetName("AIWeaponsBehaviour");
+	m_stateMachine.SetDebugName("AIWeaponsBehaviour");
 	m_stateMachine.Flush();
 }
 
@@ -197,7 +197,7 @@ void RaceDirector::OnMsg(Message* message)
 	}
 }
 
-float RaceDirector::GetCatchupBandSkill(const AIProfile_Opponent* profile, int mode, int racer, float dt, float distance)
+float RaceDirector::UpdateZonal(const AIProfile_Opponent* profile, int mode, int racer, float dt, float distance)
 {
 	const AIProfile_CatchupZoneContainer* list = profile->m_pZones[mode];
 	const AIProfile_CatchupZoneContainer* const& own = m_pNodes[racer]->m_pZones[mode];
@@ -238,7 +238,7 @@ float RaceDirector::GetCatchupBandSkill(const AIProfile_Opponent* profile, int m
 	return 0.0f;
 }
 
-float RaceDirector::GetRawAggro(int index)
+float RaceDirector::GetDistanceFromTargetDistance(int index)
 {
 	return m_aggro[index];
 }
@@ -578,7 +578,7 @@ void RaceDirector::UpdateCatchup(float dt)
 				maxSkill = maxSkill - drop;
 			}
 			const float targetDistance = aggro;
-			maxSkill = GetCatchupBandSkill(profile, mode, i, dt, targetDistance) + maxSkill;
+			maxSkill = UpdateZonal(profile, mode, i, dt, targetDistance) + maxSkill;
 			if (ms_bDisableAroundHumanClamp == 0)
 			{
 				for (int j = 0; j < 10; ++j)

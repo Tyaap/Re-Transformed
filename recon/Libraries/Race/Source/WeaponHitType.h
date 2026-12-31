@@ -3,7 +3,7 @@
 // values, and what its hit does. Guessed: the names.
 #include "WeaponHitResult.h"
 
-struct WeaponHitEntry
+struct WeaponHitType
 {
 	const char* m_pName; // +0x0
 	WeaponHitResult m_result; // +0x4

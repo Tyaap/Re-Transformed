@@ -30,7 +30,7 @@ public:
 	virtual void OnMsg(Message*) override; // 0x00766C90
 
 	AIProfile_Opponent* GetOpponentProfileForRacer(int);  // 0x00766C50
-	float GetCatchupBandSkill(const AIProfile_Opponent*, int, int, float, float);  // 0x00766D60
+	float UpdateZonal(const AIProfile_Opponent*, int, int, float, float);  // 0x00766D60
 	static float ms_fMaxSkill;  // 0x00B8803C
 	static float ms_fMinSkill;  // 0x00B87F7C
 	static void* m_ExposedGroupHandle;  // 0x00C49E98
@@ -44,7 +44,7 @@ public:
 
 	RaceDirector();  // 0x00766A60
 	int GetOpponentIndex(int);  // 0x00766B70
-	float GetRawAggro(int);  // 0x00766E80
+	float GetDistanceFromTargetDistance(int);  // 0x00766E80
 	float GetAggroValue(int);  // 0x00766E90
 	void OnStop();  // 0x00767080
 	static void ExposeValues();  // 0x007670E0

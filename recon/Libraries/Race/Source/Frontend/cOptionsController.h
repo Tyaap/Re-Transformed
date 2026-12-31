@@ -28,7 +28,7 @@ public:
 	static unsigned int m_uiSelectedPos;  // 0x00C57760
 
 	cOptionsController();  // 0x008DD040
-	void ShowControllerScreen(unsigned int);  // 0x008DD110
+	void AnimControllerOn(unsigned int);  // 0x008DD110
 	static void SetupHeaderAndButtons();  // 0x008DD250
 	void SetupMenu();  // 0x008DD330
 	void UpdateControlMethod();  // 0x008DD590

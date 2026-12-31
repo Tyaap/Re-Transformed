@@ -6,17 +6,16 @@
 
 // Reserves the per-frame temporary animation heap: `size` bytes aligned to 16 from the game's
 // allocator function pointer; the cursor starts at the base and the end is base + size.
-// g_AnimTempBase / g_AnimTempCursor / g_AnimTempEnd and
-// g_pAnimAllocate are descriptive guesses.
+// g_pAnimAllocate is a descriptive guess.
 
 namespace
 {
 	const unsigned int kAlignment = 16;
 }
 
-char* g_AnimTempBase;  // 0x00BC43BC
-char* g_AnimTempCursor;  // 0x00BC43C0
-char* g_AnimTempEnd;  // 0x00BC43C4
+char* SlAnimAllocator::m_pTempAllocStart;  // 0x00BC43BC
+char* SlAnimAllocator::m_pTempAllocPtr;  // 0x00BC43C0
+char* SlAnimAllocator::m_pTempAllocEnd;  // 0x00BC43C4
 SlMutex g_AnimTempLock;  // 0x00BC43C8 (a critical section)
 
 // the CPU hooks start out on the C runtime heap through this file's own wrappers, so the table is static data
@@ -35,39 +34,39 @@ SlAllocator::HeapAllocator SlAnimAllocator::ms_tCpuAllocator = { InternalAlloc, 
 // the temporary heap emptied (each frame's sync)
 void SlAnimAllocator::TempAllocReset()
 {
-	g_AnimTempCursor = g_AnimTempBase;
+	m_pTempAllocPtr = m_pTempAllocStart;
 }
 
 void SlAnimAllocator::TempAllocInit(unsigned int size)
 {
-	g_AnimTempBase = static_cast<char*>(ms_tCpuAllocator.m_pAllocLow(size, kAlignment));
-	g_AnimTempEnd = g_AnimTempBase + size;
-	g_AnimTempCursor = g_AnimTempBase;
+	m_pTempAllocStart = static_cast<char*>(ms_tCpuAllocator.m_pAllocLow(size, kAlignment));
+	m_pTempAllocEnd = m_pTempAllocStart + size;
+	m_pTempAllocPtr = m_pTempAllocStart;
 }
 
 void SlAnimAllocator::TempAllocShutdown()
 {
-	if (g_AnimTempBase != 0)
+	if (m_pTempAllocStart != 0)
 	{
-		ms_tCpuAllocator.m_pFree(g_AnimTempBase);
+		ms_tCpuAllocator.m_pFree(m_pTempAllocStart);
 	}
-	g_AnimTempBase = 0;
-	g_AnimTempEnd = 0;
-	g_AnimTempCursor = 0;
+	m_pTempAllocStart = 0;
+	m_pTempAllocEnd = 0;
+	m_pTempAllocPtr = 0;
 }
 
 // the next aligned block of the temporary heap, under its lock; null when it is full
 void* SlAnimAllocator::TempAlloc(unsigned int size, unsigned int alignment)
 {
 	g_AnimTempLock.Lock();
-	char* const block = reinterpret_cast<char*>((reinterpret_cast<unsigned int>(g_AnimTempCursor) + alignment - 1) & ~(alignment - 1));
-	g_AnimTempCursor = block + size;
-	if (g_AnimTempCursor <= g_AnimTempEnd)
+	char* const block = reinterpret_cast<char*>((reinterpret_cast<unsigned int>(m_pTempAllocPtr) + alignment - 1) & ~(alignment - 1));
+	m_pTempAllocPtr = block + size;
+	if (m_pTempAllocPtr <= m_pTempAllocEnd)
 	{
 		g_AnimTempLock.Unlock();
 		return block;
 	}
-	g_AnimTempCursor = block;
+	m_pTempAllocPtr = block;
 	SlDebugPrintfNoLevel("SlAnimAllocator::TempAlloc - Out of space\n");
 	g_AnimTempLock.Unlock();
 	return 0;

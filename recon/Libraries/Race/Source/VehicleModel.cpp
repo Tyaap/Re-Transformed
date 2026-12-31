@@ -120,18 +120,18 @@ namespace
 // the wheel's own
 // turn, the turn it heads for); the tyre marks break their strips.
 
-int g_VehicleModel_SkidMarkWheels[10] = {
+int k_WHEEL_MAP[10] = {
 	0, 1, 2, 3, 4, 4, 4, 4,
 	4, 4
 };  // 0x00B8D490
-int g_VehicleModel_WheelPairs[10][2] = { { 0, 4 },{ 1, 4 },{ 2, 4 },{ 3, 4 },{ 0, 1 },{ 2, 3 },{ 2, 0 },{ 3, 1 },{ 2, 0 },{ 3, 1 } }; // 0x00B8D4B8
-unsigned int g_SuspensionType3Hash = DESC_Suspension_Type3;  // 0x00B8D524
+int k_WHEEL_CONSIDERATION[10][2] = { { 0, 4 },{ 1, 4 },{ 2, 4 },{ 3, 4 },{ 0, 1 },{ 2, 3 },{ 2, 0 },{ 3, 1 },{ 2, 0 },{ 3, 1 } }; // 0x00B8D4B8
+unsigned int k_CHOPPER_HASH = DESC_Suspension_Type3;  // 0x00B8D524
 float g_VehicleModel_TurnRate = 5.0f;  // 0x00B8D528
 float g_VehicleModel_YawCounterSteer = 0.17453292f;  // 0x00B8D52C
 
-unsigned int g_WishboneHash = SlStringIdHash<9>::Calc("Wishbone", kFnvOffsetBasis);  // 0x00C4BD40
-unsigned int g_SwingarmHash = SlStringIdHash<9>::Calc("Swingarm", kFnvOffsetBasis);  // 0x00C4BD44
-unsigned int g_DoubleForkBaseHash = SlStringIdHash<15>::Calc("DoubleForkBase", kFnvOffsetBasis);  // 0x00C4BD48
+unsigned int k_WISHBONE_HASH = SlStringIdHash<9>::Calc("Wishbone", kFnvOffsetBasis);  // 0x00C4BD40
+unsigned int k_SWINGARM_HASH = SlStringIdHash<9>::Calc("Swingarm", kFnvOffsetBasis);  // 0x00C4BD44
+unsigned int k_DOUBLE_FORK_HASH = SlStringIdHash<15>::Calc("DoubleForkBase", kFnvOffsetBasis);  // 0x00C4BD48
 
 float CarWheel::GetSkidLeftWidth() const
 {
@@ -215,18 +215,18 @@ void VehicleModel::GetPivotOffset(SlSimdMath::SlVector4& offset)
 
 // every transform node under the model updates its world transform, depth first through the
 // first children and the siblings
-void VehicleModel_VisitTransformNodes(SeInstanceTransformNode* node)
+void UpdateWorldTransforms(SeInstanceTransformNode* node)
 {
 	node->OnUpdateWorldTransform();
 	SeGraphNode* const child = node->m_pFirstChild.Get();
 	if (child != 0 && child->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
 	{
-		VehicleModel_VisitTransformNodes(static_cast<SeInstanceTransformNode*>(node->m_pFirstChild.Get()));
+		UpdateWorldTransforms(static_cast<SeInstanceTransformNode*>(node->m_pFirstChild.Get()));
 	}
 	SeGraphNode* const sibling = node->m_pNextSibling.Get();
 	if (sibling != 0 && sibling->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
 	{
-		VehicleModel_VisitTransformNodes(static_cast<SeInstanceTransformNode*>(node->m_pNextSibling.Get()));
+		UpdateWorldTransforms(static_cast<SeInstanceTransformNode*>(node->m_pNextSibling.Get()));
 	}
 }
 
@@ -331,7 +331,7 @@ void VehicleModel::ResetAtTransform(const SlSimdMath::SlVector4& position, const
 	{
 		for (unsigned int i = 0; i < 10; ++i)
 		{
-			const int wheel = g_VehicleModel_SkidMarkWheels[i];
+			const int wheel = k_WHEEL_MAP[i];
 			m_wheels[i].m_turn = wheel == 4 ? 0.0f : static_cast<CarPhysics*>(m_pBody)->m_pWheels[wheel]->m_angle;
 		}
 	}
@@ -527,7 +527,7 @@ void VehicleModel::Enable(unsigned int physics, unsigned int visual)
 		{
 			root->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 		}
-		VehicleModel_VisitTransformNodes(m_pEntity);
+		UpdateWorldTransforms(m_pEntity);
 		m_shown = 1;
 	}
 	VehicleShadow* const shadow = m_pShadow;
@@ -599,7 +599,7 @@ void VehicleModel::UpdateSkidMarks(float dt)
 		SlVector4 normal = SlVec(g_SlVector4_Zero);
 		CarWheel* wheel;
 		if ((m_pRacer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) == 0 && record.m_pRollNode.Get() != 0 && record.m_ray != -1 &&
-			(wheel = car->m_pWheels[g_VehicleModel_WheelPairs[i][0]]) != 0)
+			(wheel = car->m_pWheels[k_WHEEL_CONSIDERATION[i][0]]) != 0)
 		{
 			unsigned int found = 0xFFFFFFFF;
 			for (unsigned int k = 0; k < m_rayGroup.m_rays[record.m_ray].m_numHits; ++k)
@@ -802,7 +802,7 @@ void VehicleModel::UpdateWheelRoll(float)
 	CarPhysics* const car = static_cast<CarPhysics*>(m_pBody);
 	for (int i = 0; i < 10; ++i)
 	{
-		const CarWheel* const physicsWheel = car->m_pWheels[g_VehicleModel_WheelPairs[i][0]];
+		const CarWheel* const physicsWheel = car->m_pWheels[k_WHEEL_CONSIDERATION[i][0]];
 		if (physicsWheel == 0 || m_wheels[i].m_pRollNode.Get() == 0)
 		{
 			continue;
@@ -843,8 +843,8 @@ void VehicleModel::UpdateWheelTurn(float dt)
 		{
 			continue;
 		}
-		const int first = g_VehicleModel_WheelPairs[w][0];
-		const int second = g_VehicleModel_WheelPairs[w][1];
+		const int first = k_WHEEL_CONSIDERATION[w][0];
+		const int second = k_WHEEL_CONSIDERATION[w][1];
 		const CarWheel* const wheels[2] = { first == 4 ? 0 : physics->m_pWheels[first], second == 4 ? 0 : physics->m_pWheels[second] };
 		if (wheels[0] == 0)
 		{
@@ -974,7 +974,7 @@ void VehicleModel::UpdateWheelPosition(float)
 	for (int i = 0; i < 10; ++i)
 	{
 		sWheel& wheel = m_wheels[i];
-		const CarWheelSetup* const setup = &car->m_pSetup->m_wheels[g_VehicleModel_WheelPairs[i][0]];
+		const CarWheelSetup* const setup = &car->m_pSetup->m_wheels[k_WHEEL_CONSIDERATION[i][0]];
 		if (wheel.m_ray == kNoRay || setup == 0)
 		{
 			continue;
@@ -1012,7 +1012,7 @@ void VehicleModel::UpdateWheelPosition(float)
 	{
 		sWheel& wheel = m_wheels[i];
 		SeInstanceTransformNode* const node = wheel.m_pPositionNode.Get();
-		const CarWheelSetup* const setup = &car->m_pSetup->m_wheels[g_VehicleModel_WheelPairs[i][0]];
+		const CarWheelSetup* const setup = &car->m_pSetup->m_wheels[k_WHEEL_CONSIDERATION[i][0]];
 		if (node == 0 || setup == 0)
 		{
 			continue;
@@ -1430,7 +1430,7 @@ void VehicleModel::UpdatePropPositions(float dt)
 		}
 		idle = info->m_planePropIdleVelocity;
 		full = info->m_planePropMaxVelocity;
-		const PlaneControls& controls = static_cast<const SlAeroplane*>(physics)->m_controls;
+		const SlAeroplaneControls& controls = static_cast<const SlAeroplane*>(physics)->m_controls;
 		const float a = controls.m_throttleAxis;
 		const float b = controls.m_throttleAssist;
 		fraction = a <= b ? b : a;
@@ -1744,7 +1744,7 @@ void VehicleModel::SetupModel(eVehicleTypes type, RacerInfo* info, const char* b
 	}
 	if (bodyName != 0)
 	{
-		m_pBodyNode = SePtr<SeGraphNode>(m_pEntity->FindNodeByName(bodyName).Get());
+		m_pBodyNode = SePtr<SeGraphNode>(m_pEntity->FindFirstDecendantByPartialName(bodyName).Get());
 	}
 	m_pTransformNode = SeCreateNode<SeInstanceTransformNode>();
 	m_pEntity->AddChildTail(SePtr<SeGraphNode>(m_pTransformNode));
@@ -1755,7 +1755,7 @@ void VehicleModel::SetupModel(eVehicleTypes type, RacerInfo* info, const char* b
 		m_hasFrontForks = 0;
 		for (int i = 0; i < 10; ++i)
 		{
-			if (info->m_suspensionTypes[i] == g_DoubleForkBaseHash && (i == 0 || i == 1 || i == 4))
+			if (info->m_suspensionTypes[i] == k_DOUBLE_FORK_HASH && (i == 0 || i == 1 || i == 4))
 			{
 				m_hasFrontForks = 1;
 			}
@@ -1763,30 +1763,30 @@ void VehicleModel::SetupModel(eVehicleTypes type, RacerInfo* info, const char* b
 		for (int i = 0; i < 10; ++i)
 		{
 			sWheel& wheel = m_wheels[i];
-			wheel.m_pPositionNode = m_pEntity->FindChildWithTag(info->m_pSuspensions[i]);
-			wheel.m_pTurnNode = m_pEntity->FindChildWithTag(info->m_pStruts[i]);
-			wheel.m_pRollNode = m_pEntity->FindChildWithTag(info->m_pWheels[i]);
+			wheel.m_pPositionNode = m_pEntity->FindFirstDecendantByTag(info->m_pSuspensions[i]);
+			wheel.m_pTurnNode = m_pEntity->FindFirstDecendantByTag(info->m_pStruts[i]);
+			wheel.m_pRollNode = m_pEntity->FindFirstDecendantByTag(info->m_pWheels[i]);
 			VehicleModel_ResetTransformsToDefinition(SePtr<SeGraphNode>(wheel.m_pPositionNode));
 			VehicleModel_ResetTransformsToDefinition(SePtr<SeGraphNode>(wheel.m_pTurnNode));
 			VehicleModel_ResetTransformsToDefinition(SePtr<SeGraphNode>(wheel.m_pRollNode));
 			const unsigned int suspension = info->m_suspensionTypes[i];
-			if (suspension == g_SuspensionType3Hash)
+			if (suspension == k_CHOPPER_HASH)
 			{
 				wheel.m_mount = WheelMount_Type3;
 			}
-			else if (suspension == g_SwingarmHash)
+			else if (suspension == k_SWINGARM_HASH)
 			{
 				wheel.m_mount = WheelMount_Swingarm;
 			}
-			else if (suspension == g_WishboneHash)
+			else if (suspension == k_WISHBONE_HASH)
 			{
 				wheel.m_mount = WheelMount_Wishbone;
 			}
-			else if (suspension == g_DoubleForkBaseHash)
+			else if (suspension == k_DOUBLE_FORK_HASH)
 			{
 				wheel.m_mount = WheelMount_DoubleForkBase;
-				wheel.m_fork0.m_pNode = m_pEntity->FindChildWithTag("ForkFL");
-				wheel.m_fork1.m_pNode = m_pEntity->FindChildWithTag("ForkFR");
+				wheel.m_fork0.m_pNode = m_pEntity->FindFirstDecendantByTag("ForkFL");
+				wheel.m_fork1.m_pNode = m_pEntity->FindFirstDecendantByTag("ForkFR");
 				VehicleModel_ResetTransformsToDefinition(SePtr<SeGraphNode>(wheel.m_fork0.m_pNode));
 				VehicleModel_ResetTransformsToDefinition(SePtr<SeGraphNode>(wheel.m_fork1.m_pNode));
 			}
@@ -1863,25 +1863,25 @@ void VehicleModel::SetupModel(eVehicleTypes type, RacerInfo* info, const char* b
 		{
 			SlStringT<char> tag;
 			tag.Sprintf("Prop%i", i + 1);
-			m_props[i].m_pNode = m_pEntity->FindChildWithTag(tag.AsChar());
+			m_props[i].m_pNode = m_pEntity->FindFirstDecendantByTag(tag.AsChar());
 		}
 		for (int i = 0; i < 4; ++i)
 		{
 			SlStringT<char> tag;
 			tag.Sprintf("Rudder%i", i + 1);
-			m_rudders[i].m_pNode = m_pEntity->FindChildWithTag(tag.AsChar());
+			m_rudders[i].m_pNode = m_pEntity->FindFirstDecendantByTag(tag.AsChar());
 		}
 		for (int i = 0; i < 4; ++i)
 		{
 			SlStringT<char> tag;
 			tag.Sprintf("Flap%i", i + 1);
-			m_wingFlaps[i].m_pNode = m_pEntity->FindChildWithTag(tag.AsChar());
+			m_wingFlaps[i].m_pNode = m_pEntity->FindFirstDecendantByTag(tag.AsChar());
 		}
 		for (int i = 0; i < 4; ++i)
 		{
 			SlStringT<char> tag;
 			tag.Sprintf("Thrust%i", i + 1);
-			m_thrusters[i].m_pNode = m_pEntity->FindChildWithTag(tag.AsChar());
+			m_thrusters[i].m_pNode = m_pEntity->FindFirstDecendantByTag(tag.AsChar());
 		}
 	}
 	m_pPivot = static_cast<SeInstanceLocatorNode*>(FindLocator(SePtr<SeGraphNode>(m_pEntity), "stuntpivot"));
@@ -1889,7 +1889,7 @@ void VehicleModel::SetupModel(eVehicleTypes type, RacerInfo* info, const char* b
 	{
 		m_pPivot = static_cast<SeInstanceLocatorNode*>(FindLocator(SePtr<SeGraphNode>(m_pEntity), "vehiclebody"));
 	}
-	m_pBodyLocator = m_pEntity->FindNodeByName("se_locator_vehiclebody");
+	m_pBodyLocator = m_pEntity->FindFirstDecendantByPartialName("se_locator_vehiclebody");
 }
 
 // The procedural animation nodes (m_parts).
@@ -1989,14 +1989,14 @@ void VehicleModel::OnSetRegionLogo(SlRenderContext& context, void*)
 		case SumoPlatformRegion_Japan:
 			logo = logos[kLogo_Orange];
 			break;
-		case SumoPlatformRegion_Unknown7:
+		case SumoPlatformRegion_RestOfAsia:
 			logo = logos[kLogo_Orange];
 			break;
 		case SumoPlatformRegion_Europe:
 			logo = logos[kLogo_Blue];
 			break;
 		case SumoPlatformRegion_Oceania:
-		case SumoPlatformRegion_Unknown10:
+		case SumoPlatformRegion_RestOfEurope:
 		case SumoPlatformRegion_RestOfWorld:
 			logo = logos[kLogo_Blue];
 			break;
@@ -2121,7 +2121,7 @@ void VehicleModel::AddProcNode(const char* name, AnimationProcNode::eAxis axis, 
 	{
 		return;
 	}
-	const SePtr<SeGraphNode> animator(root->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
+	const SePtr<SeGraphNode> animator(root->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
 	if (animator.Get() == 0)
 	{
 		return;
@@ -2132,7 +2132,7 @@ void VehicleModel::AddProcNode(const char* name, AnimationProcNode::eAxis axis, 
 		return;
 	}
 	SePtr<SeInstanceTransformNode> transform;
-	const SePtr<SeGraphNode> found(m_pEntity->FindNodeByName(name).Get());
+	const SePtr<SeGraphNode> found(m_pEntity->FindFirstDecendantByPartialName(name).Get());
 	if (found.Get() != 0 && found->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
 	{
 		transform = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(found.Get()));
@@ -2238,7 +2238,7 @@ void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimS
 		if (m_pRacer->m_useCarSkeleton != 0)
 		{
 			SePtr<SeGraphNode> node = m_pRacer->GetNode();
-			m_pEntity = node->FindNodeByName("se_animator_bdjoe_car.skeleton");
+			m_pEntity = node->FindFirstDecendantByPartialName("se_animator_bdjoe_car.skeleton");
 		}
 		else
 		{
@@ -2299,7 +2299,7 @@ void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimS
 				{
 					char linkName[16];
 					sprintf_s(linkName, sizeof(linkName), "chain0%d_link0%d", chain, 1);
-					link = entity->FindNodeByName(linkName);
+					link = entity->FindFirstDecendantByPartialName(linkName);
 					if (link.Get() != 0 && *ball == 0)
 					{
 						*ball = new BallOnChain(this, m_pRacer, entity, chain);
@@ -2310,7 +2310,7 @@ void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimS
 		}
 		case eVehicleType_Plane:
 		{
-			static_cast<SlAeroplane*>(body)->OnCreate();
+			static_cast<SlAeroplane*>(body)->Create();
 			body->m_userFlags = kBodyUser_Plane;
 			SeInstanceTransformNode* const entity = m_pRacer->m_models[eVehicleType_Plane].m_pEntity.Get();
 			if (entity != 0)
@@ -2320,7 +2320,7 @@ void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimS
 				{
 					char linkName[16];
 					sprintf_s(linkName, sizeof(linkName), "chain0%d_link0%d", chain, 1);
-					link = entity->FindNodeByName(linkName);
+					link = entity->FindFirstDecendantByPartialName(linkName);
 					if (link.Get() != 0 && *ball == 0)
 					{
 						*ball = new BallOnChain(this, m_pRacer, entity, chain);
@@ -2341,7 +2341,7 @@ void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimS
 				{
 					char linkName[16];
 					sprintf_s(linkName, sizeof(linkName), "chain0%d_link0%d", chain, 1);
-					link = entity->FindNodeByName(linkName);
+					link = entity->FindFirstDecendantByPartialName(linkName);
 					if (link.Get() != 0 && *ball == 0)
 					{
 						*ball = new BallOnChain(this, m_pRacer, entity, chain);

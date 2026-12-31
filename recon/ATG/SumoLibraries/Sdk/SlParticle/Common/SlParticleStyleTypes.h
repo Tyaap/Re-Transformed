@@ -1,10 +1,10 @@
 #pragma once
 // The blocks a particle style is made of, shared by the library style (SlParticleStyle) and the editor node that fills it
 // (SeDefinitionParticleStyleNode):
-// - SlParticleStyleBasics, the first block of both; the node's UpdateStyle copies it;
+// - SlParticleStyleBasics, the first block of both; the node's ReflectAttributeChanges copies it;
 // - SlParticleStyleParams: the editor attributes name the flag bits (SeParticleStyle_Attributes.cpp), and the emitter
 // reads the tile grid from them;
-// - SeParticleStyleRenderParams (in the node): the texture resource the node resolved, then the render settings; the
+// - SeParticleStyleUserData (in the node): the texture resource the node resolved, then the render settings; the
 // library style points at it;
 // - SeParticleNodeRef (in the node): a node the style uses, its name hash and its name ("NoName" for an unnamed node).
 // Guessed: the names of the four block types and of the unknown members.
@@ -171,10 +171,10 @@ public:
 	float m_rotOffsetY; // +0x6C
 };
 
-class SeParticleStyleRenderParams
+class SeParticleStyleUserData
 {
 public:
-	SeParticleStyleRenderParams();  // 0x00523790
+	SeParticleStyleUserData();  // 0x00523790
 
 	SeWeakPtr<SlTexture> m_texture; // +0x0
 	union  // +0x8 (the bits the editor attributes name)

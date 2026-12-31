@@ -31,7 +31,7 @@
 #include "SlAnimation/Common/SlAnimManager.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlAnimation/Common/SlEngineInitParams.h"
-#include "SlSceneManager/Common/SlSceneManagerSettings.h"
+#include "SlSceneManager/Common/SlSceneManagerInitParams.h"
 #include "SlSkeleton/Common/SlSkeleton.h"
 #include "SlRender/Common/SlRenderAllocator.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
@@ -51,7 +51,7 @@
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeCreateNode.h"
-#include "SeCore/PcDx9/SeAppPlatform.h"
+#include "SeCore/PcDx9/SeApp_Platform.h"
 #include "SlCore/Common/SlColourf.h"
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
 #include "SlGI/Common/SlGIDeferredShadingTask.h"
@@ -90,15 +90,14 @@ namespace
 }
 
 unsigned int* SeWindowManager::ms_pCombinedItemVisData;  // 0x00BC40E0
-unsigned int g_RemoveSceneFromWindowsHash;  // 0x00BC4120
+unsigned int HashRemoveSceneMessage;  // 0x00BC4120
 unsigned int g_RemoveSceneFromWindowsHashGuard;  // 0x00BC4124
 
 SeWindowList* SeWindowManager::ms_pActiveRenderWindows;  // 0x00BC40D0
 SeWindowList* SeWindowManager::ms_pActiveRenderTaskWindows;  // 0x00BC40CC (the render thread's copy)
 
 unsigned int SeWindowManager::m_bPreClearBackBuffer;  // 0x00BC40D8
-float g_MouseRangeX = 1000.0f;  // 0x00B063CC
-float g_MouseRangeY = 1000.0f;  // 0x00B063D0
+float SeWindowManager::ms_vcDimensions[2] = { 1000.0f, 1000.0f };  // 0x00B063CC
 
 // Each update: the combined visibility data, the scene graph cache (dumped when asked; the dirty parts
 // cleaned unless the cache is held, flag 8: a dirty graph cleans everything), the nodes and world transforms
@@ -158,18 +157,18 @@ void SeWindowNode::SetRenderTargetFaceOrSlice(unsigned int target, unsigned int 
 }
 
 // the base task list
-int SeWindowNode::AddBaseRenderTaskAfter(SlRenderContext&, const SlSceneRef<SlSceneTask>& task, const SlSceneRef<SlSceneTask>& after)
+int SeWindowNode::AddForwardRenderTaskAfter(SlRenderContext&, const SlSceneRef<SlSceneTask>& task, const SlSceneRef<SlSceneTask>& after)
 {
 	SlSceneTaskList* const list = m_pBaseTaskList;
 	return list != 0 ? list->InsertAfter(task, after) : 0;
 }
 
-void SeWindowNode::RemoveBaseRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>& task)
+void SeWindowNode::RemoveForwardRenderTask(SlRenderContext&, const SlSceneRef<SlSceneTask>& task)
 {
 	SlSceneTaskList* const list = m_pBaseTaskList;
 	if (list != 0)
 	{
-		list->Remove(task);
+		list->RemoveTask(task);
 	}
 }
 
@@ -190,7 +189,7 @@ void SeWindowNode::RemoveDeferredRenderTask(SlRenderContext&, const SlSceneRef<S
 	SlSceneTaskList* const list = m_pTaskList;
 	if (list != 0)
 	{
-		list->Remove(task);
+		list->RemoveTask(task);
 	}
 }
 
@@ -199,7 +198,7 @@ void SeWindowNode::AddUserRenderTask(SlRenderContext&, const SlSceneRef<SlSceneT
 	SlSceneTaskList* const list = m_pUserTaskList;
 	if (list != 0)
 	{
-		list->Add(task);
+		list->AddTask(task);
 	}
 }
 
@@ -208,7 +207,7 @@ void SeWindowNode::RemoveUserRenderTask(SlRenderContext&, const SlSceneRef<SlSce
 	SlSceneTaskList* const list = m_pUserTaskList;
 	if (list != 0)
 	{
-		list->Remove(task);
+		list->RemoveTask(task);
 	}
 }
 
@@ -228,7 +227,7 @@ SeWindowNodeCreationParams::SeWindowNodeCreationParams()
 	m_rect.m_width = 1000.0f;
 	m_rect.m_height = 1000.0f;
 	m_deferred = 1;
-	m_unknown5C = 1;
+	m_renderSumoTool = 1;
 	m_enableRenderDebug = 1;
 	m_renderUnkeyedPrims = 1;
 	m_clearAll = 1;
@@ -249,14 +248,14 @@ void SeWindowManager::SetPreRenderClearBackBuffer(unsigned int clear)
 }
 
 // a point in -1 .. 1 screen space taken to 0 .. the mouse range
-void SeWindowNode::ToMouseRange(float* x, float* y) const
+void SeWindowNode::ConvertClipToVirtualCoordinates(float* x, float* y) const
 {
 	*x = *x + 1.0f;
 	*y = *y + 1.0f;
 	*x = *x * 0.5f;
 	*y = *y * 0.5f;
-	*x = *x * g_MouseRangeX;
-	*y = *y * g_MouseRangeY;
+	*x = *x * SeWindowManager::ms_vcDimensions[0];
+	*y = *y * SeWindowManager::ms_vcDimensions[1];
 }
 
 // The window is the active one while it renders: unless hidden, its render cache renders the
@@ -301,16 +300,16 @@ int SeWindowManager::OnOpen()
 	SlAnimManagerInitParams anim;
 	SlResourceDatabaseInitParams resources;
 	SlEngineAllocatorParams allocators;
-	SlSceneManagerSettings scene;
+	SlSceneManagerInitParams scene;
 	SlSkeletonLibInitParams skeletons;
 	PcGameSettings_ApplyToEngine(renderer, display, anim, resources, allocators, scene);
 	m_displaySetup.SetDisplayFromApp(&renderer, &display, &anim);
 	SlResourceDatabase::Init(resources);
 	SlAnimManager::Init(&anim);
 	skeletons.m_pAllocator = anim.m_pAllocator;
-	skeletons.m_pAllocator04 = anim.m_pAllocator0C;
+	skeletons.m_pCacheAllocator = anim.m_pCacheAllocator;
 	SlSkeletonLib::Init(skeletons);
-	SlRenderer::Init(renderer, display, SeApp_RenderInitCallback);
+	SlRenderer::Init(renderer, display, SeWindowManager_PreInitRenderThread_Task);
 	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(g_SlRenderAllocator.Alloc(kMatrixStackDepth * sizeof(SlSimdMath::SlMatrix4), 16)),
 		kMatrixStackDepth);
 	SlRenderer_SetAllocators(allocators);
@@ -456,13 +455,13 @@ int SeWindowManager::OnCreateObjects()
 {
 	ms_pActiveRenderWindows = new SeWindowList();
 	ms_pActiveRenderTaskWindows = new SeWindowList();
-	SlRenderer::AddRenderTask(this, &SeWindowManager::CreateObjects_Task, 0, 0);
+	SlRenderer::AddRenderTask(this, &SeWindowManager::RenderTaskOnCreateObjects, 0, 0);
 	return 1;
 }
 
 void SeWindowManager::OnDeleteObjects()
 {
-	SlRenderer::AddRenderTask(this, &SeWindowManager::DestroyActiveWindows_Task, 0, 0);
+	SlRenderer::AddRenderTask(this, &SeWindowManager::RenderTaskOnDeleteObjects, 0, 0);
 }
 
 // The update thread's render pass: a dirty render cache is cleaned; each active window becomes
@@ -510,14 +509,14 @@ void SeWindowManager::OnRender()
 		static_cast<SeManagerBase*>(m_managerLists[1].m_ppItems[i])->OnPostRenderDisplayLists();
 	}
 	SlRenderer::Sync();
-	SlAnimManager::EndSync();
+	SlAnimManager::Sync();
 }
 
 // the visibility bits of every shown window with a camera, ORed together (all set when a
 // window has no visibility slot or the data is being rebuilt)
 void SeWindowManager::UpdateCombinedItemVisData()
 {
-	const SlPvsData* const vis = g_SeVisibilityData;
+	const SlPvsData* const vis = SlModelLibrary::m_pActivePvs;
 	if (vis == 0)
 	{
 		if (ms_pCombinedItemVisData != 0)
@@ -792,9 +791,9 @@ void SeWindowManager::OnMessage(SeMessageBase* message)
 	if ((g_RemoveSceneFromWindowsHashGuard & 1) == 0)
 	{
 		g_RemoveSceneFromWindowsHashGuard |= 1;
-		g_RemoveSceneFromWindowsHash = FnvHashString("RemoveSceneFromWindows");
+		HashRemoveSceneMessage = FnvHashString("RemoveSceneFromWindows");
 	}
-	if (message->m_group != 1 || static_cast<unsigned int>(message->m_value) != g_RemoveSceneFromWindowsHash || message->m_pTarget.Get() == 0)
+	if (message->m_group != 1 || static_cast<unsigned int>(message->m_value) != HashRemoveSceneMessage || message->m_pTarget.Get() == 0)
 	{
 		return;
 	}
@@ -922,7 +921,7 @@ SeWindowNode* SeWindowNode::Create(const SeWindowNodeCreationParams& params)
 	node->m_pCamera = CameraPtr(params.m_pCamera != 0
 		? CameraPtr(CameraPtr(params.m_pCamera))
 		: CameraPtr(SeCameraManager::ms_pSE_RTTI_SINGLETON->GetDebugCamera()));
-	node->m_bUnknownBit11 = params.m_unknown5C;
+	node->m_bRenderSumoTool = params.m_renderSumoTool;
 	node->m_platform0C = params.m_platform0C;
 	if (params.m_addRootScene != 0)
 	{
@@ -950,8 +949,8 @@ SeWindowNode* SeWindowNode::Create(const SeWindowNodeCreationParams& params)
 	else
 	{
 		const SlTexture* const target = SeWindowManager::ms_pSE_RTTI_SINGLETON->m_pFrameTarget.Get();
-		const float x = static_cast<float>(target != 0 ? target->m_width : 1280u) / g_MouseRangeX;
-		const float y = static_cast<float>(target != 0 ? target->m_height : 720u) / g_MouseRangeY;
+		const float x = static_cast<float>(target != 0 ? target->m_width : 1280u) / SeWindowManager::ms_vcDimensions[0];
+		const float y = static_cast<float>(target != 0 ? target->m_height : 720u) / SeWindowManager::ms_vcDimensions[1];
 		float scale = x / y;
 		scale = static_cast<float>(scale / static_cast<double>(16.0f / 9.0f));
 		const float scaled = scale * 1000.0f;
@@ -963,7 +962,7 @@ SeWindowNode* SeWindowNode::Create(const SeWindowNodeCreationParams& params)
 			node->m_pLetterbox = new SeWindowLetterboxWindowTask(params.m_rect.m_top, top, params.m_rect.m_height, height);
 			if (node->m_pLetterbox != 0)
 			{
-				node->m_pLetterbox->QueueCreatePrimitive();
+				node->m_pLetterbox->Init();
 			}
 		}
 		node->m_rect.m_left = params.m_rect.m_left;
@@ -978,7 +977,7 @@ SeWindowNode* SeWindowNode::Create(const SeWindowNodeCreationParams& params)
 	node->OnCommitCurrentStateToInitialState();
 	node->m_bHasDOF = params.m_hasDof;
 	node->m_settings = params;
-	SlRenderer::AddRenderTask(node, &SeWindowNode::UpdateTargets_Task, &params, sizeof(params));
+	SlRenderer::AddRenderTask(node, &SeWindowNode::OnCreateWindowTask, &params, sizeof(params));
 	return node;
 }
 

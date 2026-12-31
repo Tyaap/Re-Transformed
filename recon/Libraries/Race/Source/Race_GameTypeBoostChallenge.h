@@ -66,5 +66,3 @@ public:
 	unsigned int m_aliveMarker; // +0x4C4
 	char m_unknown4C8[0x8]; // up to the class size 0x4D0 (RaceHandler::PreLoadCreateGameWorld allocates 0x4D0)
 };
-
-int __cdecl ChallengePositionCompare(const void* left, const void* right);  // 0x0078B7C0

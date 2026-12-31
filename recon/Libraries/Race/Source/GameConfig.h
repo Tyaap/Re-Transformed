@@ -7,6 +7,7 @@
 #include "WeaponFxDefinitionType.h"
 #include "SlCore/Common/SlColour.h"
 #include "GenHashTable_GameHashes.h"
+#include "Libraries/Race/Source/GameManager.h"
 
 class RacerInfo;
 class TrackInfo;
@@ -60,10 +61,9 @@ public:
 	EReplayMode m_replayMode; // +0x114
 };
 
-extern GameConfig g_GameConfig;  // 0x00BC7430
 inline bool GameConfig_IsApprovalsViewerEvent()  // 0x006A7460, a header inline (SumoHash("ApprovalsViewer"))
 {
-	const EventInfo* const event = g_GameConfig.m_pEvent;
+	const EventInfo* const event = GameManager::m_GameConfig.m_pEvent;
 	bool result = false;
 	if (event != 0)
 	{

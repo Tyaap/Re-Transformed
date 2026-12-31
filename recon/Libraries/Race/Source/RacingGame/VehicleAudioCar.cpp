@@ -374,27 +374,27 @@ void VehicleAudioCar::UpdateEngine(float deltaTime)
 	if (m_engineSim.m_eventFlags[kSimEvent_BOVStart] != 0)
 	{
 		m_engineSim.m_eventFlags[kSimEvent_BOVStart] = 0;
-		PlayEngineEvent(11, true);
+		TriggerEngineEvent(11, true);
 	}
 	if (m_engineSim.m_eventFlags[kSimEvent_BOVStop] != 0)
 	{
 		m_engineSim.m_eventFlags[kSimEvent_BOVStop] = 0;
-		PlayEngineEvent(12, true);
+		TriggerEngineEvent(12, true);
 	}
 	if (m_engineSim.m_eventFlags[kSimEvent_GearDown] != 0)
 	{
 		m_engineSim.m_eventFlags[kSimEvent_GearDown] = 0;
-		PlayEngineEvent(13, true);
+		TriggerEngineEvent(13, true);
 	}
 	if (m_engineSim.m_eventFlags[kSimEvent_GearUp] != 0)
 	{
 		m_engineSim.m_eventFlags[kSimEvent_GearUp] = 0;
-		PlayEngineEvent(14, true);
+		TriggerEngineEvent(14, true);
 	}
 	if (m_engineSim.m_eventFlags[kSimEvent_PlayBlat] != 0)
 	{
 		m_engineSim.m_eventFlags[kSimEvent_PlayBlat] = 0;
-		PlayEngineEvent(15, true);
+		TriggerEngineEvent(15, true);
 	}
 	const RacerAudio* const audio = static_cast<RacerAudio*>(m_pRacer->m_services.GetService(ServiceHash_RACERAUDIO));
 	if (audio != 0 && audio->m_podiumMode != 0)

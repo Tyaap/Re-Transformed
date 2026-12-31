@@ -1,4 +1,4 @@
-// NetBoardsWrite (0x500 bytes) uploads a score for each signed in local player: its state (1 reading
+// NetBoardsHiScoresWrite (0x500 bytes) uploads a score for each signed in local player: its state (1 reading
 // the users' rows, 2 writing, 3 done, 4 failed), the rankings, the table and column, a copy of the
 // locals, a reader of the users' own rows, a record per local (0x90 bytes each, laid out as the
 // readers' records) and the writer. SumoNet::NetBoardsWriteLocals (0xA8 bytes) finds the board, uploads the
@@ -32,7 +32,7 @@ SumoNet::NetBoardsWriteLocals::~NetBoardsWriteLocals()
 }
 
 // the first record's score written to a board (by table and column): its leaderboard is found first
-void SumoNet::NetBoardsWriteLocals::Init(const SumoNet::NetLocals& locals, NetBoardsRankingsData* rankings, int table, int column, NetBoardsRecord** records)
+void SumoNet::NetBoardsWriteLocals::Init(const SumoNet::NetLocals& locals, NetBoardsLocalStore* rankings, int table, int column, NetBoardRecord** records)
 {
 	const int state = m_state;
 	if (!IsBusy() && !locals.IsGuest(0) && records[0] != 0)
@@ -97,10 +97,10 @@ void SumoNet::NetBoardsWriteLocals::OnScoreUploaded(LeaderboardScoreUploaded_t* 
 		if (result->m_bScoreChanged != 0)
 		{
 			m_newRank = result->m_nGlobalRankNew;
-			NetBoardsRankings_StoreRecord(m_pRankings, m_table,
+			NetBoardsLocalStore_SyncOut(m_pRankings, m_table,
 				m_column, m_pRecord);
 		}
-		if ((m_pRecord->m_flags & NetBoardsRecord::kRecordFlag_GameClip) == 0)
+		if ((m_pRecord->m_flags & NetBoardRecord::kRecordFlag_GameClip) == 0)
 		{
 			m_state = StateType_Done;
 			return;
@@ -151,18 +151,18 @@ void SumoNet::NetBoardsWriteLocals::OnFindLeaderboard(LeaderboardFindResult_t* r
 	m_state = StateType_Failed;
 }
 
-NetBoardsWrite::NetBoardsWrite()
+NetBoardsHiScoresWrite::NetBoardsHiScoresWrite()
 {
 	m_state = StateType_Idle;
 }
 
-NetBoardsWrite::~NetBoardsWrite()
+NetBoardsHiScoresWrite::~NetBoardsHiScoresWrite()
 {
 }
 
 // a score for every local player (the locals must not be guests, and every one signed in): the
 // users' own rows are read first; each local's record gets the score and the details
-void NetBoardsWrite::Write(const SumoNet::NetLocals& locals, NetBoardsRankingsData* rankings, int table, int column, unsigned long long score, const SumoNet::NetBoards::UserData* details)
+void NetBoardsHiScoresWrite::Write(const SumoNet::NetLocals& locals, NetBoardsLocalStore* rankings, int table, int column, unsigned long long score, const SumoNet::NetBoards::UserData* details)
 {
 	if (!IsBusy() && !locals.IsGuest(0))
 	{
@@ -183,10 +183,10 @@ void NetBoardsWrite::Write(const SumoNet::NetLocals& locals, NetBoardsRankingsDa
 		m_pRankings = rankings;
 		m_state = StateType_Reading;
 		m_column = column;
-		m_reader.Read(m_locals, rankings, table, column);
+		m_reader.Init(m_locals, rankings, table, column);
 		for (int i = 0; i < m_locals.m_count; ++i)
 		{
-			SetRecord(i, score, details);
+			SetupRecord(i, score, details);
 		}
 		return;
 	}
@@ -194,7 +194,7 @@ void NetBoardsWrite::Write(const SumoNet::NetLocals& locals, NetBoardsRankingsDa
 }
 
 // the users' rows read: the records written
-void NetBoardsWrite::Update()
+void NetBoardsHiScoresWrite::Update()
 {
 	const int state = m_state;
 	if (state == StateType_Failed)
@@ -212,25 +212,25 @@ void NetBoardsWrite::Update()
 			m_reader.m_state != SumoNet::NetBoardsReadLocals::StateType_Reading))
 		{
 			m_state = StateType_Writing;
-			Commit();
+			SetupWrite();
 		}
 	}
 	else if (state == StateType_Writing)
 	{
-		UpdateWriting();
+		UpdateWrite();
 	}
 }
 
-bool NetBoardsWrite::IsBusy() const
+bool NetBoardsHiScoresWrite::IsBusy() const
 {
 	return m_state != StateType_Failed && 0 < m_state && m_state < StateType_Done;
 }
 
 // a local's record: the score and extra word, its name and id from the locals' slot (the active one), and the details
 // (two bytes and eight words)
-void NetBoardsWrite::SetRecord(int index, unsigned long long score, const SumoNet::NetBoards::UserData* details)
+void NetBoardsHiScoresWrite::SetupRecord(int index, unsigned long long score, const SumoNet::NetBoards::UserData* details)
 {
-	NetBoardsRecord* const record = &m_records[index];
+	NetBoardRecord* const record = &m_records[index];
 	memset(record, 0, sizeof(*record));
 	record->m_scoreHigh = static_cast<int>(score >> 32);
 	record->m_scoreLow = static_cast<int>(score);
@@ -245,16 +245,16 @@ void NetBoardsWrite::SetRecord(int index, unsigned long long score, const SumoNe
 }
 
 // the records stamped with the time and handed to the writer
-void NetBoardsWrite::Commit()
+void NetBoardsHiScoresWrite::SetupWrite()
 {
 	FILETIME now;
 	GetSystemTimeAsFileTime(&now);
 	const unsigned long long time = (static_cast<unsigned long long>(now.dwHighDateTime) << 32) + now.dwLowDateTime;
-	NetBoardsRecord* records[4] = { 0, 0, 0, 0 };
+	NetBoardRecord* records[4] = { 0, 0, 0, 0 };
 	bool any = false;
 	for (int i = 0; i < m_locals.m_count; ++i)
 	{
-		NetBoardsRecord* const record = &m_records[i];
+		NetBoardRecord* const record = &m_records[i];
 		records[i] = record;
 		if (record != 0)
 		{
@@ -270,7 +270,7 @@ void NetBoardsWrite::Commit()
 }
 
 // the writer finished or failed
-void NetBoardsWrite::UpdateWriting()
+void NetBoardsHiScoresWrite::UpdateWrite()
 {
 	const int writerState = m_writer.m_state;
 	if (writerState == SumoNet::NetBoardsWriteLocals::StateType_Failed)

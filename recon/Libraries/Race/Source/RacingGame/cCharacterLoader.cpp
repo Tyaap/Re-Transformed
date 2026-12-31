@@ -370,15 +370,15 @@ void cCharacterLoader::SetupBaseWhenLoaded()
 		m_base->ModifyRenderMask(0, mask, 1);
 	}
 	{
-		const SePtr<SeGraphNode> idle = m_base->FindChildWithTag("se_anim_stream_carbase|idle01");
+		const SePtr<SeGraphNode> idle = m_base->FindFirstDecendantByTag("se_anim_stream_carbase|idle01");
 		m_idle = SePtr<SeInstanceAnimationStreamNode>(static_cast<SeInstanceAnimationStreamNode*>(idle.Get()));
 	}
 	{
-		const SePtr<SeGraphNode> outro = m_base->FindChildWithTag("se_anim_stream_carbase|outof_idle01");
+		const SePtr<SeGraphNode> outro = m_base->FindFirstDecendantByTag("se_anim_stream_carbase|outof_idle01");
 		m_outro = SePtr<SeInstanceAnimationStreamNode>(static_cast<SeInstanceAnimationStreamNode*>(outro.Get()));
 	}
 	{
-		const SePtr<SeGraphNode> intro = m_base->FindChildWithTag("se_anim_stream_carbase|into_idle01");
+		const SePtr<SeGraphNode> intro = m_base->FindFirstDecendantByTag("se_anim_stream_carbase|into_idle01");
 		m_intro = SePtr<SeInstanceAnimationStreamNode>(static_cast<SeInstanceAnimationStreamNode*>(intro.Get()));
 	}
 	if (m_idle != 0)
@@ -407,7 +407,7 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 	{
 		return;
 	}
-	const SePtr<SeGraphNode> baseEntity(m_base->FindFirstDecendantInternalThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI).Get());
+	const SePtr<SeGraphNode> baseEntity(m_base->FindFirstDecendantThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI).Get());
 	if (baseEntity.Get() == 0)
 	{
 		return;
@@ -476,7 +476,7 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 				}
 				else
 				{
-					carAnimator = car->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
+					carAnimator = car->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
 				}
 				if (carAnimator.Get() != 0)
 				{
@@ -503,7 +503,7 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 				if (character.Get() != 0)
 				{
 					SePtr<SeInstanceNode> parent;
-					const SePtr<SeGraphNode> attach(car->FindNodeByName(racer->m_pAttachPlayerToCar).Get());
+					const SePtr<SeGraphNode> attach(car->FindFirstDecendantByPartialName(racer->m_pAttachPlayerToCar).Get());
 					if (attach.Get() != 0 && attach->DerivesFrom(SeInstanceNode::m_SE_RTTI))
 					{
 						parent = SePtr<SeInstanceNode>(attach);
@@ -518,7 +518,7 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 					{
 						SlStringT<char> skeletonName;
 						skeletonName.Sprintf("se_entity_%s_skeleton.model", racer->m_pCharacterEntity);
-						const SePtr<SeGraphNode> skeleton(model->FindNodeByName(skeletonName.AsChar()).Get());
+						const SePtr<SeGraphNode> skeleton(model->FindFirstDecendantByPartialName(skeletonName.AsChar()).Get());
 						if (skeleton.Get() != 0)
 						{
 							skeleton->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
@@ -531,7 +531,7 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 						}
 						else
 						{
-							animator = model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
+							animator = model->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
 						}
 						if (animator.Get() != 0)
 						{
@@ -637,7 +637,7 @@ void cCharacterLoader::Update()
 		float angleX;
 		GetViewPositionAndRotation(m_extraA, position, angleY, angleZ, angleX);
 		SlSimdMath::SlMatrix4 local;
-		SlSimdMath::SlMat(g_SlMatrix4_Identity).Store(local);
+		SlSimdMath::SlMat(sSlMatrix4Identity).Store(local);
 		SlMatrix_RotateLocalZ(angleZ * kDegreesToRadians, local);
 		SlMatrix_RotateLocalX(angleX * kDegreesToRadians, local);
 		local.row[3] = position;

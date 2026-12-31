@@ -67,7 +67,7 @@ struct RacerMarkerSafeArea
 
 float RacerMarkers_DistanceScale(float distance);  // 0x00888D40
 
-float g_RacerMarkerService_fadeRate = 2.5f;  // 0x00BA7634 2.5, how fast the markers fade
+float K_FADE_SPEED = 2.5f;  // 0x00BA7634 2.5, how fast the markers fade
 
 RacerMarkerSafeArea g_RacerMarkers_SafeArea = { -0.915f, -0.915f, 1.83f, 1.83f };  // 0x00BA778C
 float g_RacerMarkers_RotateSpeed = kTwoPi;  // 0x00BA779C  2 pi
@@ -500,7 +500,7 @@ static int ConvertWorldPosToScreen(SeInstanceCameraNode* camera, const SlSimdMat
 	{
 		RacerMarkers_PushToViewEdge(screenX, screenY);
 	}
-	if (g_GameConfig.m_mirrored != 0)
+	if (GameManager::m_GameConfig.m_mirrored != 0)
 	{
 		screenX = screenX * -1.0f;
 	}
@@ -824,7 +824,7 @@ void RacerMarkers::RacerMarkerService::UpdateNameTags(float dt, const SePtr<SeIn
 	std::sort(sortedTags, sortedTags + count, MarkerDepthComparer);
 	UpdateDepthBasedTargetOpacities(sortedTags, count);
 
-	UpdateOpacities(dt, sorted, count, g_RacerMarkerService_fadeRate, g_RacerMarkerService_fadeRate);
+	UpdateOpacities(dt, sorted, count, K_FADE_SPEED, K_FADE_SPEED);
 	m_occlusionTick = (m_occlusionTick + 1) % static_cast<unsigned int>(RaceHandler::m_iNumActiveRacers * 2);
 
 	const HUD::MsgParam message[2] = { HUD::MsgParam(m_nameTags), HUD::MsgParam(count) };
@@ -908,7 +908,7 @@ void RacerMarkers::RacerMarkerService::UpdateNavMarkers(float dt, const SePtr<Se
 				}
 				std::sort(markers, markers + count, MarkerDepthComparer);
 				UpdateSumoToolDetph(markers, count);
-				UpdateOpacities(dt, markers, count, g_RacerMarkerService_fadeRate, g_RacerMarkerService_fadeRate);
+				UpdateOpacities(dt, markers, count, K_FADE_SPEED, K_FADE_SPEED);
 				const HUD::MsgParam message[2] = { HUD::MsgParam(m_navTags), HUD::MsgParam(static_cast<int>(count)) };
 				RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_NAV_TAGS_SET_PARAMS, m_pRacer->m_view, message, 0);
 				return;

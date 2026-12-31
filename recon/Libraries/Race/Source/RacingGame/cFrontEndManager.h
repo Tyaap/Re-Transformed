@@ -28,8 +28,8 @@ public:
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 
-class FruitMachineAwardInfo;
-class FruitMachineChallengeInfo;
+class FruitMachineAwardsInfo;
+class FruitMachineChallengesInfo;
 class RacerInfo;
 class SE_RTTI;
 class SeAttribute;
@@ -192,7 +192,7 @@ public:
 	void SetLights(bool);  // 0x0068FC70
 	void RestoreCamera();  // 0x0068FFA0
 	bool DoesSceneExist(const char*);  // 0x00690130
-	cFrontEndScene* FindScene(const char*);  // 0x006901A0
+	cFrontEndScene* GetScene(const char*);  // 0x006901A0
 	void PauseScene(const char*);  // 0x00690210
 	void UnPauseScene(const char*);  // 0x00690260
 	int HandleNetworkFlow(int, bool);  // 0x006902B0
@@ -250,7 +250,7 @@ public:
 	CSizedStringGen* m_pTexts1F44[10]; // +0x1F44
 	CSizedStringGen* m_pTargetTexts[20]; // +0x1F6C
 	CSizedStringGen* m_pGoalText; // +0x1FBC
-	CSizedStringGen* m_pTexts1FC0[5]; // +0x1FC0
+	CSizedStringGen* m_pTipTexts[5]; // +0x1FC0
 	CSizedStringGen* m_pGiftText; // +0x1FD4
 	CSizedStringGen* m_pText1FD8; // +0x1FD8
 	unsigned char m_inTransition; // +0x1FDC
@@ -271,8 +271,8 @@ public:
 	float m_fruitTimer; // +0x233C
 	char m_unknown2340[0x14];
 	int m_fruitGiftValue[5]; // +0x2354
-	FruitMachineAwardInfo* m_pFruitWinItem[5]; // +0x2368
-	FruitMachineChallengeInfo* m_pFruitWinGift[5]; // +0x237C
+	FruitMachineAwardsInfo* m_pFruitWinItem[5]; // +0x2368
+	FruitMachineChallengesInfo* m_pFruitWinGift[5]; // +0x237C
 	unsigned char m_fruitPadFlags[5]; // +0x2390
 	FeFruitReelMotion m_fruitReelMotion[5]; // +0x2398
 	Vector3f m_fruitReelHold[5]; // +0x23C0

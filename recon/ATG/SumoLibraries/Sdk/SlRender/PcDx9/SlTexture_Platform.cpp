@@ -98,7 +98,7 @@ void __fastcall SlTexturePlatform_CreateFromFileInMemory(SlTexture_Platform* pla
 
 // a texture's device side let go when its resource goes: counted down, its listener taken out
 // (a texture outside the managed pool) and its device objects released
-void SlTexture_PlatformUnregister(SlTexture* texture)
+void SlTexture_Platform_UnRegister(SlTexture* texture)
 {
 	InterlockedDecrement(&g_SlTextureCounter.m_count);
 	if (texture->m_platform.m_pool != D3DPOOL_MANAGED)
@@ -137,7 +137,7 @@ void SlTexturePlatform_Construct(SlTexture_Platform* platform, SlTexture* owner)
 
 // a texture's device side made when its resource arrives (managed pool first; the create can
 // move it to another pool, which then needs a listener)
-void __stdcall SlTexture_PlatformRegister(SlTexture* texture, SlRenderContext* context)
+void __stdcall SlTexture_Platform_Register(SlTexture* texture, SlRenderContext* context)
 {
 	InterlockedIncrement(&g_SlTextureCounter.m_count);
 	SlTexture_Platform* const platform = &texture->m_platform;
@@ -154,7 +154,7 @@ void __stdcall SlTexture_PlatformRegister(SlTexture* texture, SlRenderContext* c
 // once on the render thread, queued as a render task otherwise.
 void SlTextureRegistration::RegisterTexture(SlRenderContext& context, void* data)
 {
-	SlTexture_PlatformRegister(static_cast<SlTexture*>(data), &context);
+	SlTexture_Platform_Register(static_cast<SlTexture*>(data), &context);
 	SlResourceDatabase::SetReady(static_cast<SlResourceHeader*>(data), SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4);
 }
 
@@ -173,14 +173,14 @@ unsigned int SlTextureRegistration::RegisterTexture(void* data, unsigned int, vo
 
 void SlTextureRegistration::UnRegisterTexture(SlRenderContext&, void* data)
 {
-	SlTexture_PlatformUnregister(static_cast<SlTexture*>(data));
+	SlTexture_Platform_UnRegister(static_cast<SlTexture*>(data));
 }
 
 unsigned int SlTextureRegistration::UnRegisterTexture(void* data, unsigned int, void*, unsigned int, void* context)
 {
 	if (context != 0)
 	{
-		SlTexture_PlatformUnregister(static_cast<SlTexture*>(data));
+		SlTexture_Platform_UnRegister(static_cast<SlTexture*>(data));
 	}
 	else
 	{
@@ -611,7 +611,7 @@ int SlTexture_Platform::SaveToFile(SlRenderContext& context, const char* name)
 }
 
 // the size of the texture this platform part belongs to
-void SlTexture_Platform::GetSize(int* width, int* height)
+void SlTexture_Platform::GetRenderSize(int* width, int* height)
 {
 	*width = m_pOwner->m_width;
 	*height = m_pOwner->m_height;

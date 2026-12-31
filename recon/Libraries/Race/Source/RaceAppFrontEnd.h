@@ -10,7 +10,7 @@ class SeMenu;
 class RaceApp_FrontEndManager : public SeManagerBase
 {
 public:
-	// Guessed: the names. m_partyState (UpdateParty): idle, choosing a member, confirming its removal.
+	// Guessed: the names. m_partyState (NetParty_Update): idle, choosing a member, confirming its removal.
 	enum
 	{
 		kParty_Idle = 0,
@@ -37,13 +37,13 @@ public:
 	virtual void OnClose() override; // 0x0075B850
 	virtual void OnInitialiseCompleted(); // 0x00661190
 
-	void TriggerFrontEnd();  // 0x0065B7C0
-	void UpdateMenu_RaceSetup();  // 0x0065D2A0
+	void UpdateMenu_StartFrontEnd();  // 0x0065B7C0
+	void Update_SelectGameOptions();  // 0x0065D2A0
 	void PopulateProfileList();  // 0x006602B0
 	void UpdateMenu_SelectCar();  // 0x0065CED0
 	void PopulateReplayList();  // 0x006603F0
-	bool UpdateParty();  // 0x0065EC30
-	void UpdateMenu_Main();  // 0x0065D450
+	bool NetParty_Update();  // 0x0065EC30
+	void UpdateMenu_SelectRaceMode();  // 0x0065D450
 	static RaceApp_FrontEndManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A418
 	static SE_RTTI m_SE_RTTI;  // 0x00E9F8C8
 	int GetIndexForTrack(const char* name);
@@ -54,16 +54,16 @@ public:
 	void OnRaceMode_Select(unsigned int);  // 0x0065BBA0
 	void GetGameTypeName(unsigned int, char*);  // 0x0065BE40
 	void ForceArenaTrack(char*);  // 0x0065BEE0
-	void SetupWorldTourEvent(int);  // 0x0065C0F0
+	void OnWTEventSelect(int);  // 0x0065C0F0
 	int HandleCursorMovement(int&, int, int, bool, bool, unsigned int);  // 0x0065C6D0
 	void UpdateMenu_SelectSpecificPlayer();  // 0x0065CEA0
 	void UpdateMenu_SelectTrack();  // 0x0065CF90
 	void UpdateMenu_SelectGameProfile();  // 0x0065D010
 	void UpdateMenu_SelectReplay();  // 0x0065D050
-	void UpdateMenu_Cheats();  // 0x0065D1B0
+	void Update_SelectQAOptions();  // 0x0065D1B0
 	void UpdateMenu_StartGameCountdown();  // 0x0065D3B0
 	void UpdateMenu_NetGame();  // 0x0065D9D0
-	void UpdateMenu_TestLeaderboards();  // 0x0065E230
+	void UpdateMenu_Boards();  // 0x0065E230
 	void GetNetworkTypeName(unsigned int, char*, char*);  // 0x0065E810
 	void LoadConfiguredDemo();  // 0x0065EDD0
 	RaceApp_FrontEndManager();  // 0x0065F490

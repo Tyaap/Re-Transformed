@@ -30,16 +30,16 @@ public:
 	void SetFlightAssist(unsigned int yes);
 	void SetFlightAssistInfo();
 
-	void WaitForPlane(float);  // 0x008B6E70
-	void Finish(float);  // 0x008B6ED0
+	void UpdateState_Inactive(float);  // 0x008B6E70
+	void UpdateState_Done(float);  // 0x008B6ED0
 	void UpdateState_ChooseInvertY(float);  // 0x008B70B0
 	void UpdateState_ChooseResetY(float);  // 0x008B7240
 	void UpdateState_ChooseFlightAssist(float);  // 0x008B7310
-	int MeasureWindow(float, float, int&, int&);  // 0x008B7520
+	int UpdateInputDetection(float, float, int&, int&);  // 0x008B7520
 	static void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x008B7680
 	NovicePilotDetector();  // 0x008B76A0
-	void DetectInvertY(float);  // 0x008B7710
-	void DetectFlightAssist(float);  // 0x008B7790
+	void UpdateState_DetectingInvertY(float);  // 0x008B7710
+	void UpdateState_DetectingFlightAssist(float);  // 0x008B7790
 
 	const NovicePilotDetectorSetup* m_pSetup; // +0x14
 	Racer* m_pRacer; // +0x18
@@ -58,7 +58,7 @@ public:
 			unsigned int m_resetNo : 1;
 			unsigned int m_assistYes : 1;
 			unsigned int m_assistNo : 1;
-			unsigned int m_hardNoticed : 1;
+			unsigned int m_flightAssistInfo : 1;
 			unsigned int m_invertAsked : 1;
 			unsigned int m_resetAsked : 1;
 			unsigned int m_assistAsked : 1;

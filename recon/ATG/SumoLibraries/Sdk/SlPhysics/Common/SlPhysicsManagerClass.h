@@ -22,8 +22,8 @@ public:
 	void OnUpdate(float dt, unsigned int steps);  // 0x004304D0
 	void DoTimeStep(float dt);  // 0x00430700
 	unsigned int GenerateActiveList();  // 0x004308F0
-	void ExposeVariables();  // 0x0075B850 (empty body; called by SePhysicsManager::OnOpen/ResetWorld)
-	void UnExposeVariables();  // 0x0075B850 (empty body; called by SePhysicsManager::ResetWorld)
+	void ExposeVariables();  // 0x0075B850 (empty body; called by SePhysicsManager::OnOpen/Reset)
+	void UnExposeVariables();  // 0x0075B850 (empty body; called by SePhysicsManager::Reset)
 	static void CreateConnection(int port);  // 0x0075B850 (empty body; called by SePhysicsManager::OnOpen)
 	static void DestroyConnection();  // 0x0075B850 (empty body; called by SePhysicsManager::OnClose)
 	static void UpdateConnection();  // 0x0075B850 (empty body; called by SePhysicsManager::OnPreUpdate)

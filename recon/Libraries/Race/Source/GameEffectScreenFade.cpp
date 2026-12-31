@@ -94,7 +94,7 @@ ASNDefinitionScreenFadeNode::~ASNDefinitionScreenFadeNode()
 // the fade value travels as the task's data word itself
 void ScreenFadeRenderTask::SetFadeValue(SlRenderContext&, void* data)
 {
-	m_alpha = *reinterpret_cast<const float*>(&data);
+	m_fadeValue = *reinterpret_cast<const float*>(&data);
 }
 
 SeManagerBase* ASNDefinitionScreenFadeNode::GetManager() const
@@ -108,7 +108,7 @@ SeManagerBase* ASNDefinitionScreenFadeNode::GetManager() const
 }
 
 // queued by OnRender: the fade only draws in its own viewport, with a visible alpha
-void ASNInstanceScreenFadeNode::SetTasksEnabled(SlRenderContext&, void* enable)
+void ASNInstanceScreenFadeNode::EnableRenderTask(SlRenderContext&, void* enable)
 {
 	m_fadeTask->m_enabled = reinterpret_cast<int>(enable);
 	m_copyTask->m_enabled = reinterpret_cast<int>(enable);
@@ -116,7 +116,7 @@ void ASNInstanceScreenFadeNode::SetTasksEnabled(SlRenderContext&, void* enable)
 
 void ScreenFadeRenderTask::Draw(SlRenderContext& context, ASNInstanceScreenFadeNode* node)
 {
-	if (m_alpha < kMinAlpha || context.m_pWindow == 0)
+	if (m_fadeValue < kMinAlpha || context.m_pWindow == 0)
 	{
 		return;
 	}
@@ -126,7 +126,7 @@ void ScreenFadeRenderTask::Draw(SlRenderContext& context, ASNInstanceScreenFadeN
 	}
 	ScreenSplashManager* const manager = ScreenSplashManager::ms_pSE_RTTI_SINGLETON;
 	float* const colour = manager->m_fadeMaterial.Get()->LockConstants(context, 0);
-	SlSimdMath::SlVec(1.0f, 0.0f, 1.0f, m_alpha).Store(colour);
+	SlSimdMath::SlVec(1.0f, 0.0f, 1.0f, m_fadeValue).Store(colour);
 	manager->m_fadeMaterial.Get()->UnlockConstants(0);
 	manager->m_fadeMaterial.Get()->Set(context, 0, 0);
 	m_quad->Draw(context);
@@ -202,7 +202,7 @@ ASNInstanceScreenFadeNode::~ASNInstanceScreenFadeNode()
 ScreenFadeRenderTask::ScreenFadeRenderTask()
 {
 	m_pNode = 0;
-	m_alpha = 1.0f;
+	m_fadeValue = 1.0f;
 	m_name = "ScreenFadeRender";
 }
 
@@ -270,14 +270,14 @@ void ASNInstanceScreenFadeNode::OnRender()
 		const bool ownViewport = FindViewPortCam(SeWindowManager::ms_pActiveWindow->m_pCamera) == m_viewport;
 		if (!IsMultiViewPort() && ownViewport && m_alpha > kMinFadeAlpha)
 		{
-			SlRenderer::AddRenderTask(this, &ASNInstanceScreenFadeNode::SetTasksEnabled, reinterpret_cast<const void*>(1), 0);
+			SlRenderer::AddRenderTask(this, &ASNInstanceScreenFadeNode::EnableRenderTask, reinterpret_cast<const void*>(1), 0);
 			return;
 		}
 	}
-	SlRenderer::AddRenderTask(this, &ASNInstanceScreenFadeNode::SetTasksEnabled, 0, 0);
+	SlRenderer::AddRenderTask(this, &ASNInstanceScreenFadeNode::EnableRenderTask, 0, 0);
 }
 
-void ScreenFadeRenderTask::Init(SlRenderContext& context, ASNInstanceScreenFadeNode* node)
+void ScreenFadeRenderTask::InitialiseTask(SlRenderContext& context, ASNInstanceScreenFadeNode* node)
 {
 	m_pNode = node;
 	m_quad = CreateScreenQuad(context);
@@ -366,20 +366,20 @@ void ASNInstanceScreenFadeNode::OnUpdate()
 }
 
 // queued by OnCreate
-void ASNInstanceScreenFadeNode::CreateTasks(SlRenderContext& context, void* data)
+void ASNInstanceScreenFadeNode::CreateFadeRenderTask(SlRenderContext& context, void* data)
 {
 	m_fadeTask = ScreenFadeRenderTask_Create();
-	m_fadeTask->Init(context, this);
+	m_fadeTask->InitialiseTask(context, this);
 	m_fadeTask->m_enabled = 0;
 	AddFadeTask(context, data);
 }
 
-// the tasks are made on the render thread (CreateTasks)
+// the tasks are made on the render thread (CreateFadeRenderTask)
 int ASNInstanceScreenFadeNode::OnCreate()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoRenderCallback);
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoUpdateCallback);
-	SlRenderer::AddRenderTask(this, &ASNInstanceScreenFadeNode::CreateTasks, 0, 0);
+	SlRenderer::AddRenderTask(this, &ASNInstanceScreenFadeNode::CreateFadeRenderTask, 0, 0);
 	return SeInstanceNode::OnCreate();
 }
 

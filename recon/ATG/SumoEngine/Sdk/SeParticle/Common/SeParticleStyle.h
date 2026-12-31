@@ -33,14 +33,14 @@ public:
 	int OnScheduledForDeletion();  // 0x00523920
 	void OnDelete();  // 0x005239B0
 	SeDefinitionParticleStyleNode();  // 0x00523A80
-	void UpdateStyle();  // 0x00523CF0
-	int ResolveTextureNames();  // 0x00524020
+	void ReflectAttributeChanges();  // 0x00523CF0
+	int FixupPointers();  // 0x00524020
 	int OnPostLoadResolve();  // 0x00524420
 	void OnAddedToGraph();  // 0x00524440
 
 	SlParticleStyleBasics m_basics; // +0x80
 	SlParticleStyleParams m_params; // +0xD0
-	SeParticleStyleRenderParams m_render; // +0x140
+	SeParticleStyleUserData m_render; // +0x140
 	SlSimdMath::SlVector4 m_cameraOffset; // +0x1A0
 	int m_maxParticlesPerContainer; // +0x1B0
 	unsigned int m_affectorSets; // +0x1B4

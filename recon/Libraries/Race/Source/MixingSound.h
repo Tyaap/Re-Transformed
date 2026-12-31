@@ -5,7 +5,7 @@ class SeInstanceTransformNode;
 // type, a distance (FLT_MAX when added) and the squared distance to the listener.
 // Guessed: the names; the members are copied one by one when the array grows, as a written copy constructor does.
 
-struct MixEntry
+struct MixingSound
 {
 	void* m_owner; // +0x00
 	SeInstanceTransformNode* m_node; // +0x04
@@ -13,12 +13,12 @@ struct MixEntry
 	float m_distance; // +0x0C
 	float m_distanceSq; // +0x10 the squared distance to the listener (Update keeps the nearest per mix type)
 
-	void UpdateDistanceSq();  // 0x0080F890
+	void Update();  // 0x0080F890
 
-	MixEntry()
+	MixingSound()
 	{
 	}
-	MixEntry(const MixEntry& other)
+	MixingSound(const MixingSound& other)
 		: m_owner(other.m_owner), m_node(other.m_node), m_mixType(other.m_mixType), m_distance(other.m_distance),
 		m_distanceSq(other.m_distanceSq)
 	{

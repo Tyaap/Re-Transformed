@@ -13,9 +13,9 @@ public:
 
 	void UpdateFlightDimension(float& size, float& wanted);  // 0x007D4C40
 	void CalculateFlightPathSize(float lateral, float* vertical);  // 0x007D54E0
-	void ProjectOntoSegment(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float&);  // 0x007D4B40
-	void GetRouteMarkers(SlSimdMath::SlVector4* positions, unsigned int* indices, unsigned int count);  // 0x007D4CD0
-	void AddDebugMarker(const SlSimdMath::SlVector4& position, unsigned int segment, unsigned int vertex, SlSimdMath::SlVector4* vertices, unsigned int* colours, unsigned int colour, float length, float width);  // 0x007D5E60
+	void CalculateClosestPos(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, float&);  // 0x007D4B40
+	void GenerateWaypointMarkers(SlSimdMath::SlVector4* positions, unsigned int* indices, unsigned int count);  // 0x007D4CD0
+	void GenerateTriangle(const SlSimdMath::SlVector4& position, unsigned int segment, unsigned int vertex, SlSimdMath::SlVector4* vertices, unsigned int* colours, unsigned int colour, float length, float width);  // 0x007D5E60
 	void Reset();  // 0x007D6120
 	static float ms_fDeadZoneLat;  // 0x00B90C74
 	static float ms_fLiveZoneLat;  // 0x00B90D34

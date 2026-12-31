@@ -67,13 +67,13 @@ namespace
 }
 
 // the countdown camera tuning (one entry per count: 1, 2, 3, "Ready")
-float g_Countdown_FreeCamTwist[4] = { 0.0f, 70.0f, 47.5f, 90.0f };  // 0x00B96B68
-float g_Countdown_HeightDelta[4] = { 0.0f, -0.8f, -0.7f, -1.0f };  // 0x00B96B78
-float g_Countdown_LatDelta[4] = { 0.0f, -0.5f, -0.5f, 0.0f };  // 0x00B96B88
-float g_Countdown_LongDelta[4] = { 0.0f, 0.0f, -0.5f, 0.0f };  // 0x00B96B98
-float g_Countdown_DistDelta[4] = { 0.0f, 2.1f, 1.6f, 2.1f };  // 0x00B96BA8
-float g_Countdown_ElevDelta[4] = { 0.0f, -6.9f, -3.4f, -9.1f };  // 0x00B96BB8
-float g_Countdown_FOVDelta[4] = { 0.0f, 20.0f, 20.0f, 20.0f };  // 0x00B96BC8
+float GameState_ShowCountdown::ms_fFreeCamTwist[4] = { 0.0f, 70.0f, 47.5f, 90.0f };  // 0x00B96B68
+float GameState_ShowCountdown::ms_fHeightDelta[4] = { 0.0f, -0.8f, -0.7f, -1.0f };  // 0x00B96B78
+float GameState_ShowCountdown::ms_fLatDelta[4] = { 0.0f, -0.5f, -0.5f, 0.0f };  // 0x00B96B88
+float GameState_ShowCountdown::ms_fLongDelta[4] = { 0.0f, 0.0f, -0.5f, 0.0f };  // 0x00B96B98
+float GameState_ShowCountdown::ms_fDistDelta[4] = { 0.0f, 2.1f, 1.6f, 2.1f };  // 0x00B96BA8
+float GameState_ShowCountdown::ms_fElevDelta[4] = { 0.0f, -6.9f, -3.4f, -9.1f };  // 0x00B96BB8
+float GameState_ShowCountdown::ms_fFOVDelta[4] = { 0.0f, 20.0f, 20.0f, 20.0f };  // 0x00B96BC8
 float GameState_ShowCountdown::ms_fFadeDownTime = 0.2f;  // 0x00B96BD8
 float GameState_ShowCountdown::ms_fFadeUpTime = 0.05f;  // 0x00B96BDC
 float GameState_ShowCountdown::ms_fBlackTime = 0.1f;  // 0x00B96BE0
@@ -153,13 +153,13 @@ void GameState_ShowCountdown::UpdateGridStartCamera(GameCameraChase* chase, int 
 		chase->m_subjectChanged = 1;
 		chase->m_pSubject->m_twist = -1.0f;
 		chase->m_pSubject->m_twistTan =
-			static_cast<float>(tan(static_cast<float>(g_Countdown_FreeCamTwist[stage] * static_cast<double>(kDegreesToRadians))));
-		chase->m_params.m_vTarget.X() = g_Countdown_LatDelta[stage] + chase->m_params.m_vTarget.X();
-		chase->m_params.m_vTarget.Y() = g_Countdown_HeightDelta[stage] + chase->m_params.m_vTarget.Y();
-		chase->m_params.m_vTarget.Z() = g_Countdown_LongDelta[stage] + chase->m_params.m_vTarget.Z();
-		chase->m_params.m_fDistanceOffset = g_Countdown_DistDelta[stage] + chase->m_params.m_fDistanceOffset;
-		chase->m_params.m_fBaseElevation = g_Countdown_ElevDelta[stage] * kDegreesToRadians + chase->m_params.m_fBaseElevation;
-		chase->m_params.m_fovDef.m_fFovAtMinSpeed = g_Countdown_FOVDelta[stage] + chase->m_params.m_fovDef.m_fFovAtMinSpeed;
+			static_cast<float>(tan(static_cast<float>(ms_fFreeCamTwist[stage] * static_cast<double>(kDegreesToRadians))));
+		chase->m_params.m_vTarget.X() = ms_fLatDelta[stage] + chase->m_params.m_vTarget.X();
+		chase->m_params.m_vTarget.Y() = ms_fHeightDelta[stage] + chase->m_params.m_vTarget.Y();
+		chase->m_params.m_vTarget.Z() = ms_fLongDelta[stage] + chase->m_params.m_vTarget.Z();
+		chase->m_params.m_fDistanceOffset = ms_fDistDelta[stage] + chase->m_params.m_fDistanceOffset;
+		chase->m_params.m_fBaseElevation = ms_fElevDelta[stage] * kDegreesToRadians + chase->m_params.m_fBaseElevation;
+		chase->m_params.m_fovDef.m_fFovAtMinSpeed = ms_fFOVDelta[stage] + chase->m_params.m_fovDef.m_fFovAtMinSpeed;
 		current = stage;
 		return;
 	}
@@ -170,21 +170,21 @@ void GameState_ShowCountdown::UpdateGridStartCamera(GameCameraChase* chase, int 
 		chase->m_subjectChanged = 1;
 		chase->m_pSubject->m_twist = stage > 0 ? -1.0f : 0.0f;
 		chase->m_pSubject->m_twistTan =
-			static_cast<float>(tan(static_cast<float>(g_Countdown_FreeCamTwist[stage] * static_cast<double>(kDegreesToRadians))));
-		chase->m_params.m_vTarget.X() = chase->m_params.m_vTarget.X() - g_Countdown_LatDelta[current];
-		chase->m_params.m_vTarget.Y() = chase->m_params.m_vTarget.Y() - g_Countdown_HeightDelta[current];
-		chase->m_params.m_vTarget.Z() = chase->m_params.m_vTarget.Z() - g_Countdown_LongDelta[current];
-		chase->m_params.m_fDistanceOffset = chase->m_params.m_fDistanceOffset - g_Countdown_DistDelta[current];
-		chase->m_params.m_fBaseElevation = chase->m_params.m_fBaseElevation - g_Countdown_ElevDelta[current] * kDegreesToRadians;
-		chase->m_params.m_fovDef.m_fFovAtMinSpeed = chase->m_params.m_fovDef.m_fFovAtMinSpeed - g_Countdown_FOVDelta[current];
+			static_cast<float>(tan(static_cast<float>(ms_fFreeCamTwist[stage] * static_cast<double>(kDegreesToRadians))));
+		chase->m_params.m_vTarget.X() = chase->m_params.m_vTarget.X() - ms_fLatDelta[current];
+		chase->m_params.m_vTarget.Y() = chase->m_params.m_vTarget.Y() - ms_fHeightDelta[current];
+		chase->m_params.m_vTarget.Z() = chase->m_params.m_vTarget.Z() - ms_fLongDelta[current];
+		chase->m_params.m_fDistanceOffset = chase->m_params.m_fDistanceOffset - ms_fDistDelta[current];
+		chase->m_params.m_fBaseElevation = chase->m_params.m_fBaseElevation - ms_fElevDelta[current] * kDegreesToRadians;
+		chase->m_params.m_fovDef.m_fFovAtMinSpeed = chase->m_params.m_fovDef.m_fFovAtMinSpeed - ms_fFOVDelta[current];
 		if (stage >= 1)
 		{
-			chase->m_params.m_vTarget.X() = g_Countdown_LatDelta[stage] + chase->m_params.m_vTarget.X();
-			chase->m_params.m_vTarget.Y() = g_Countdown_HeightDelta[stage] + chase->m_params.m_vTarget.Y();
-			chase->m_params.m_vTarget.Z() = g_Countdown_LongDelta[stage] + chase->m_params.m_vTarget.Z();
-			chase->m_params.m_fDistanceOffset = g_Countdown_DistDelta[stage] + chase->m_params.m_fDistanceOffset;
-			chase->m_params.m_fBaseElevation = g_Countdown_ElevDelta[stage] * kDegreesToRadians + chase->m_params.m_fBaseElevation;
-			chase->m_params.m_fovDef.m_fFovAtMinSpeed = g_Countdown_FOVDelta[stage] + chase->m_params.m_fovDef.m_fFovAtMinSpeed;
+			chase->m_params.m_vTarget.X() = ms_fLatDelta[stage] + chase->m_params.m_vTarget.X();
+			chase->m_params.m_vTarget.Y() = ms_fHeightDelta[stage] + chase->m_params.m_vTarget.Y();
+			chase->m_params.m_vTarget.Z() = ms_fLongDelta[stage] + chase->m_params.m_vTarget.Z();
+			chase->m_params.m_fDistanceOffset = ms_fDistDelta[stage] + chase->m_params.m_fDistanceOffset;
+			chase->m_params.m_fBaseElevation = ms_fElevDelta[stage] * kDegreesToRadians + chase->m_params.m_fBaseElevation;
+			chase->m_params.m_fovDef.m_fFovAtMinSpeed = ms_fFOVDelta[stage] + chase->m_params.m_fovDef.m_fFovAtMinSpeed;
 		}
 		current = stage;
 		return;
@@ -309,19 +309,19 @@ void GameState_ShowCountdown::Serialise(SlXMLAttribute* parent, unsigned int fla
 		MakeCountName(name, "Countdown_CameraSettings_", counts[i]);
 		SlXML::AccessGap(parent, name, flags);
 		MakeCountName(name, "FreeCamTwist_", counts[i]);
-		SlXML::AccessF32(parent, name, &g_Countdown_FreeCamTwist[i], flags, -90.0f, 90.0f, 1.0f);
+		SlXML::AccessF32(parent, name, &ms_fFreeCamTwist[i], flags, -90.0f, 90.0f, 1.0f);
 		MakeCountName(name, "HeightDelta_", counts[i]);
-		SlXML::AccessF32(parent, name, &g_Countdown_HeightDelta[i], flags, -2.0f, 2.0f, 0.01f);
+		SlXML::AccessF32(parent, name, &ms_fHeightDelta[i], flags, -2.0f, 2.0f, 0.01f);
 		MakeCountName(name, "LatDelta_", counts[i]);
-		SlXML::AccessF32(parent, name, &g_Countdown_LatDelta[i], flags, -3.0f, 3.0f, 0.05f);
+		SlXML::AccessF32(parent, name, &ms_fLatDelta[i], flags, -3.0f, 3.0f, 0.05f);
 		MakeCountName(name, "LongDelta_", counts[i]);
-		SlXML::AccessF32(parent, name, &g_Countdown_LongDelta[i], flags, -3.0f, 3.0f, 0.05f);
+		SlXML::AccessF32(parent, name, &ms_fLongDelta[i], flags, -3.0f, 3.0f, 0.05f);
 		MakeCountName(name, "DistDelta_", counts[i]);
-		SlXML::AccessF32(parent, name, &g_Countdown_DistDelta[i], flags, -3.0f, 3.0f, 0.05f);
+		SlXML::AccessF32(parent, name, &ms_fDistDelta[i], flags, -3.0f, 3.0f, 0.05f);
 		MakeCountName(name, "ElevDelta_", counts[i]);
-		SlXML::AccessF32(parent, name, &g_Countdown_ElevDelta[i], flags, -20.0f, 20.0f, 0.1f);
+		SlXML::AccessF32(parent, name, &ms_fElevDelta[i], flags, -20.0f, 20.0f, 0.1f);
 		MakeCountName(name, "FOVDelta_", counts[i]);
-		SlXML::AccessF32(parent, name, &g_Countdown_FOVDelta[i], flags, -30.0f, 30.0f, 1.0f);
+		SlXML::AccessF32(parent, name, &ms_fFOVDelta[i], flags, -30.0f, 30.0f, 1.0f);
 	}
 	SlXML::AccessGap(parent, "Countdown_CameraSettings_General", flags);
 	SlXML::AccessF32(parent, "FadeDownTime", &GameState_ShowCountdown::ms_fFadeDownTime, flags, 0.01f, 0.5f, 0.01f);
@@ -447,7 +447,7 @@ void GameState_ShowCountdown::OnUpdate()
 		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.3f, eFaderOptions_OverEverything);
 		if (m_count <= 0)
 		{
-			Goto(StateID_PlayGame);
+			GotoState(StateID_PlayGame);
 		}
 		else
 		{
@@ -456,7 +456,7 @@ void GameState_ShowCountdown::OnUpdate()
 				SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->SendAudioEventMessage(SeMessageKind_GameEvent, 39);
 			}
 			const unsigned int renderList = RaceHandler::m_pWorld->m_pCameraManager->m_renderList;
-			if (g_GameConfig.m_secondaryScreenUser >= 0)
+			if (GameManager::m_GameConfig.m_secondaryScreenUser >= 0)
 			{
 				SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetCloneRenderList(1, renderList);
 			}
@@ -505,7 +505,7 @@ void GameState_ShowCountdown::OnUpdate()
 			if (m_count == 0)
 			{
 				UpdateCamera();
-				Goto(StateID_PlayGame);
+				GotoState(StateID_PlayGame);
 			}
 		}
 		return;

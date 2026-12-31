@@ -29,7 +29,7 @@ public:
 };
 
 #include "SlSceneManager/Common/SlSceneRef.h"
-#include "Libraries/Race/Source/RacingGame/DriftZoneVertPair.h"
+#include "Libraries/Race/Source/RacingGame/driftNode.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "SeParticle/Common/SeParticleReference.h"
 #include "SlSceneManager/Common/SlResPtr.h"
@@ -83,7 +83,7 @@ public:
 	// as SeInstanceNodeVapourTrail's: the matched symbol GetTextureUAt uses them the same way
 	float m_textureLength; // +0x168
 	float m_textureScale; // +0x16C
-	DriftZoneVertPair m_pairs[100]; // +0x170
+	driftNode m_pairs[100]; // +0x170
 	unsigned int m_renderBuffer; // +0x1430
 	unsigned int m_renderBuffer1; // +0x1434
 	unsigned int m_vertexColour; // +0x1438

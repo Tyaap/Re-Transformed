@@ -28,7 +28,7 @@ public:
 	static SE_RTTI m_SE_RTTI;  // 0x00EB29F8
 
 	TriggerPhantomManager();  // 0x0044CE90
-	void ClearParticleClones();  // 0x0044D110
+	void FlushParticles();  // 0x0044D110
 	void OnPostIntegrate(float);  // 0x0044D120
 	void TriggerToLap(int);  // 0x0044D2A0
 	void TriggerOnLoads();  // 0x0044D4D0
@@ -37,6 +37,7 @@ public:
 	unsigned int m_enabled; // +0xD4
 	int m_requested; // +0xD8
 	int m_forcedLap; // +0xDC
+	static const char* m_ShapeNames[5];  // 0x00BC0B4C
 };
 
 extern int g_bShowTriggerPhantoms;  // 0x00E9A918 (TriggerPhantomManager.cpp)

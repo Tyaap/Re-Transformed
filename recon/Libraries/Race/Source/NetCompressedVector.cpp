@@ -59,7 +59,7 @@ void NetCompressedVector::Initialise()
 	m_bPackedW = 0;
 }
 
-void NetCompressedVector::Setup(float minX, float maxX, unsigned int bitsX,
+void NetCompressedVector::SetConstraints(float minX, float maxX, unsigned int bitsX,
 	float minY, float maxY, unsigned int bitsY,
 	float minZ, float maxZ, unsigned int bitsZ)
 {

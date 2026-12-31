@@ -41,7 +41,7 @@ namespace
 	const char* const kStickersResource = "ui\\frontend\\Stickers\\Stickers";
 }
 
-CSceneHelper g_ResultsMatchMaking_stringsScene;  // 0x00C4F8A0  "POST_RACE_STRINGS"
+static CSceneHelper g_PostRaceStrings;  // 0x00C4F8A0  "POST_RACE_STRINGS"
 static CSceneHelper g_MatchMaking;  // 0x00C4F900  "RESULTS_GENERIC"
 
 void GameState_ShowResultsMatchMaking::OnEnter()
@@ -58,7 +58,7 @@ void GameState_ShowResultsMatchMaking::OnEnter()
 	}
 	RaceHandler::m_pWorld->m_pHUDManager->HideHud();
 	m_step = kStep_Failed;
-	if (g_ResultsMatchMaking_stringsScene.CreateScene("POST_RACE_STRINGS", true, 0))
+	if (g_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
 		m_step = kStep_WaitResources;
 	}
@@ -109,9 +109,9 @@ void GameState_ShowResultsMatchMaking::OnUpdate()
 		scene.SetRacerNames("GAMERTAG_", m_nameTexts, kTextSize);
 		scene.SetRacerOnlinePoints("POINTS_NUMBER_", m_pointsTexts, kTextSize);
 		scene.SetRacerImage("PLAYER_IMAGE_", false);
-		scene.SetAIPlayerObjectColour("POS_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("GAMERTAG_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("OUTCOME_", g_ResultsColour_AI);
+		scene.SetAIPlayerObjectColour("POS_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("GAMERTAG_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("OUTCOME_", PLAYER_AI_ARGB);
 		scene.SetPlayerObjectColour("PLAYER_ICON_", 0, g_ResultsColour_Player[0], 1, 0);
 		scene.SetPlayerObjectColour("PLAYER_ICON_", 1, g_ResultsColour_Player[1], 1, 0);
 		scene.SetPlayerObjectColour("PLAYER_ICON_", 2, g_ResultsColour_Player[2], 1, 0);
@@ -162,7 +162,7 @@ void GameState_ShowResultsMatchMaking::OnUpdate()
 		break;
 	case kStep_Done:
 	case kStep_Failed:
-		Goto(StateID_ShowRewardEarned);
+		GotoState(StateID_ShowRewardEarned);
 		break;
 	}
 }
@@ -170,7 +170,7 @@ void GameState_ShowResultsMatchMaking::OnUpdate()
 void GameState_ShowResultsMatchMaking::OnExit()
 {
 	g_MatchMaking.Release();
-	g_ResultsMatchMaking_stringsScene.Release();
+	g_PostRaceStrings.Release();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->Kill();
 	CSizedStringGen** text = m_scoreTexts;
 	for (unsigned int list = 0; list < kNumTextLists; ++list)

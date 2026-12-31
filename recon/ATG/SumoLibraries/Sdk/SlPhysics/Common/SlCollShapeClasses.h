@@ -14,8 +14,8 @@ class SlSAPObject;
 namespace SlSimdMath { class SlVector4; }
 
 // a triangle a concave shape hands its callback (0x18 bytes): its three corners, the leaf's material record and data word
-struct SlCollMeshQuery;
-struct SlResourceMeshLeaf;
+struct SlCollShapeMeshProcessEntry;
+struct SlCollisionResourceLeafNode;
 
 struct SlCollTriangleData
 {
@@ -268,8 +268,8 @@ public:
 	void SetResource(SlResourceMesh* resource);  // 0x0042BBC0
 	void ProcessTriMesh(const SlAABB_CE& query, SlTriangleCallBack& callback, const SlResourceMeshSection& section);  // 0x0042BDF0
 	unsigned int FindHandle(const unsigned short& sapHandle) const; // 0x0042C590
-	void ProcessStrippedFloats(const SlCollMeshQuery& query, const SlResourceMeshLeaf& leaf);  // 0x00433250
-	void ProcessStrippedVectors(const SlCollMeshQuery& query, const SlResourceMeshLeaf& leaf);  // 0x004334B0
+	void ProcessStrippedFloats(const SlCollShapeMeshProcessEntry& query, const SlCollisionResourceLeafNode& leaf);  // 0x00433250
+	void ProcessStrippedVectors(const SlCollShapeMeshProcessEntry& query, const SlCollisionResourceLeafNode& leaf);  // 0x004334B0
 
 	SlCoreArray<SlCollShapeMeshSectionBox> m_sectionBoxes; // +0xE0
 	SlCoreArray<SlCollShapeMeshHandle> m_handles; // +0xEC

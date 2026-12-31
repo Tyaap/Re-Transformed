@@ -233,7 +233,7 @@ public:
 	AIProfile_Weapons* m_pWeapons;
 };
 
-struct AISkillRange
+struct VehicleSkill
 {
 	float m_default;
 	float m_min;
@@ -257,7 +257,7 @@ public:
 	AIProfile_CatchupZoneContainer* m_pZones[3]; // +0x4C car, aircraft, boat (by the racer's drive mode)
 	AIProfile_Abilities* m_pAbilities; // +0x58
 	int m_targetPlayer;
-	AISkillRange m_skills[3]; // +0x60 car, aircraft, boat (by the racer's drive mode)
+	VehicleSkill m_skills[3]; // +0x60 car, aircraft, boat (by the racer's drive mode)
 	int m_unknown84;
 	int m_segmentType; // +0x88
 	int m_racePercentageTracker;

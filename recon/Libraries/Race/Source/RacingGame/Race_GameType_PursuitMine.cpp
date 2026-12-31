@@ -54,9 +54,9 @@ namespace
 static unsigned int mineHits;  // 0x00C54630
 
 float g_Pursuit_MineFuse = 5.0f;  // 0x00BA939C (5)
-unsigned int g_PursuitMine_Animation0 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_on.anim");  // 0x00C54678
-unsigned int g_PursuitMine_Animation1 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_idle.anim");  // 0x00C5467C
-unsigned int g_PursuitMine_Animation2 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_off.anim");  // 0x00C54680
+static unsigned int on_Hash = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_on.anim");  // 0x00C54678
+static unsigned int idle_Hash = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_idle.anim");  // 0x00C5467C
+static unsigned int off_Hash = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_off.anim");  // 0x00C54680
 float g_Pursuit_MineDistance = -1.0f;  // 0x00BA94F4
 
 void Race_GameTypePursuit::SetMineHits(unsigned int hits)
@@ -71,7 +71,7 @@ void Race_GameTypePursuit::TriggerMineEX(SlSimdMath::SlVector4& from, SlSimdMath
 	const SlVec start(from);
 	const SlVec along = SlVec(to) - start;
 	const float distance = Sqrt(Dot3(along, along)).X();
-	launch.m_type = static_cast<WeaponType>(g_Pursuit_MineWeaponType);
+	launch.m_type = static_cast<WeaponType>(WEAPON_ID_MINE);
 	launch.m_pRacer = 0;
 	start.Store(launch.m_position);
 	Normalise3(along).Store(launch.m_direction);
@@ -227,7 +227,7 @@ void Race_GameTypePursuit::UpdateMines(float dt)
 			SlMatrix4& world = static_cast<SeInstanceTransformNode*>(mine.m_node.Get())->m_local;
 			SlVector4 position;
 			position = world.row[3];
-			const bool landed = IsBehindOrWithin(landing, position, mine.m_strength, 0.5f);
+			const bool landed = HitTarget(landing, position, mine.m_strength, 0.5f);
 			SlMatrix4 m;
 			m.row[0] = world.row[0];
 			m.row[1] = world.row[1];
@@ -341,9 +341,9 @@ void Race_GameTypePursuit::InitMines()
 		static const unsigned int hash = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb.model");
 		animation->Instance(hash, RaceHandler::m_pTrack->m_pRoot.Get());
 		mine.m_node = mine.m_animation.m_pRoot.Get();
-		animation->AddAnimation(g_PursuitMine_Animation0, 0);
-		animation->AddAnimation(g_PursuitMine_Animation1, 0);
-		animation->AddAnimation(g_PursuitMine_Animation2, 0);
+		animation->AddAnimation(on_Hash, 0);
+		animation->AddAnimation(idle_Hash, 0);
+		animation->AddAnimation(off_Hash, 0);
 		mine.m_animation.m_options = GameEffectAnimation::kOption_KeepAlive;
 		SeNodeBase* const model = mine.m_node.Get();
 		if (model == 0)
@@ -406,7 +406,7 @@ void Race_GameTypePursuit::MineCollisionWeapon(int racerIndex, int mine)
 }
 
 // whether a point is behind a plane (its origin and normal) or near its origin
-bool Race_GameTypePursuit::IsBehindOrWithin(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& origin, const SlSimdMath::SlVector4& normal,
+bool Race_GameTypePursuit::HitTarget(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& origin, const SlSimdMath::SlVector4& normal,
 	float radius)
 {
 	using namespace SlSimdMath;

@@ -41,5 +41,6 @@ public:
 	HUD::HUDInstance* m_instances[5]; // +0x20
 	SePtr<SeInstanceViewportOverlayNode> m_overlayNode; // +0x34
 	HUD::HUDOverlayScene* m_overlayScene; // +0x3C
+	static int EnableTransforms;  // 0x00BD0BA4
 };
 }

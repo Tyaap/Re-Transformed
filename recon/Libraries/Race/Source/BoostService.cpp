@@ -35,7 +35,7 @@ namespace
 	const unsigned int kMaxLevel = 6;
 }
 
-BoostSystemSetup* g_pBoostSystemSetup;  // 0x00BD036C
+BoostSystemSetup* GameDatabase::m_boostSetup;  // 0x00BD036C
 
 void BoatControls::SetBoost(float amount)
 {
@@ -63,7 +63,7 @@ void CarControls::SetBoost(float amount)
 
 // The boost amount UpdateBoostSetup blends for a plane or a boat,
 // kept within 0 .. 1.
-void PlaneControls::SetBoost(float amount)
+void SlAeroplaneControls::SetBoost(float amount)
 {
 	if (amount < 0.0f)
 	{
@@ -159,7 +159,7 @@ BoostService::~BoostService()
 
 void BoostService::RequestBoost(BoostType type, unsigned int level, float time, unsigned int cameraEffects, float scale)
 {
-	BoostSystemSetup* const setup = g_pBoostSystemSetup;
+	BoostSystemSetup* const setup = GameDatabase::m_boostSetup;
 	Racer* const racer = m_pRacer;
 	if ((racer->m_statusController.m_activeStatusMask & status_AllStar) != 0 && AllStar::AllStarSetup::m_defaultSetup.m_useBoost == 0)
 	{
@@ -170,7 +170,7 @@ void BoostService::RequestBoost(BoostType type, unsigned int level, float time, 
 	if (state != EControlType_AI && state != EControlType_RemoteAI && state != EControlType_Remote)
 	{
 		// the character bonus on the boost time of some boost types
-		const FruitMachineAwardInfo* const awards = GameDatabase::m_pFruitMachineAwardsInfo;
+		const FruitMachineAwardsInfo* const awards = GameDatabase::m_pFruitMachineAwardsInfo;
 		switch (racer->m_pRacerStats->m_fruitItem)
 		{
 		case FM_SUPERBOOSTER:
@@ -260,7 +260,7 @@ void BoostService::UpdateBoostSetup()
 	static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->m_boostActive = 0.0f;
 	static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.m_boostActive = 0.0f;
 
-	const BoostSystemSetup* const setup = g_pBoostSystemSetup;
+	const BoostSystemSetup* const setup = GameDatabase::m_boostSetup;
 	const unsigned int count = setup->m_numLevels;
 	float level = static_cast<float>(count);
 	if (m_strength < level)
@@ -380,7 +380,7 @@ void BoostService::PlayBoostEffects()
 
 void BoostService::UpdateService(float dt)
 {
-	const BoostSystemSetup* const setup = g_pBoostSystemSetup;
+	const BoostSystemSetup* const setup = GameDatabase::m_boostSetup;
 	bool started = false;
 	if (m_pRacer == 0)
 	{

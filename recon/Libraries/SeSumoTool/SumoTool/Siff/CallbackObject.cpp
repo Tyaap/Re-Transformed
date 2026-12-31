@@ -15,7 +15,7 @@
 
 namespace
 {
-	unsigned short kCornerColour[4] = { 0, 2, 3, 1 };  // 0x00BC32E8
+	unsigned short idx[4] = { 0, 2, 3, 1 };  // 0x00BC32E8
 
 	struct Corner
 	{
@@ -114,17 +114,17 @@ bool CCallbackObject::Render()
 		corner.m_v = v[i];
 		if (parent == 0)
 		{
-			corner.m_red = static_cast<float>(m_gouraudState.m_cornerColours[kCornerColour[i] * 4 + 0]);
-			corner.m_green = static_cast<float>(m_gouraudState.m_cornerColours[kCornerColour[i] * 4 + 1]);
-			corner.m_blue = static_cast<float>(m_gouraudState.m_cornerColours[kCornerColour[i] * 4 + 2]);
-			corner.m_alpha = static_cast<float>(m_gouraudState.m_cornerColours[kCornerColour[i] * 4 + 3]);
+			corner.m_red = static_cast<float>(m_gouraudState.m_cornerColours[idx[i] * 4 + 0]);
+			corner.m_green = static_cast<float>(m_gouraudState.m_cornerColours[idx[i] * 4 + 1]);
+			corner.m_blue = static_cast<float>(m_gouraudState.m_cornerColours[idx[i] * 4 + 2]);
+			corner.m_alpha = static_cast<float>(m_gouraudState.m_cornerColours[idx[i] * 4 + 3]);
 		}
 		else
 		{
-			corner.m_alpha = static_cast<float>(parent->m_state.m_alpha) * static_cast<float>(m_gouraudState.m_cornerColours[kCornerColour[i] * 4 + 0]) / 255.0f;
-			corner.m_red = static_cast<float>(parent->m_state.m_red) * static_cast<float>(m_gouraudState.m_cornerColours[kCornerColour[i] * 4 + 1]) / 255.0f;
-			corner.m_green = static_cast<float>(parent->m_state.m_green) * static_cast<float>(m_gouraudState.m_cornerColours[kCornerColour[i] * 4 + 2]) / 255.0f;
-			corner.m_blue = static_cast<float>(parent->m_state.m_blue) * static_cast<float>(m_gouraudState.m_cornerColours[kCornerColour[i] * 4 + 3]) / 255.0f;
+			corner.m_alpha = static_cast<float>(parent->m_state.m_alpha) * static_cast<float>(m_gouraudState.m_cornerColours[idx[i] * 4 + 0]) / 255.0f;
+			corner.m_red = static_cast<float>(parent->m_state.m_red) * static_cast<float>(m_gouraudState.m_cornerColours[idx[i] * 4 + 1]) / 255.0f;
+			corner.m_green = static_cast<float>(parent->m_state.m_green) * static_cast<float>(m_gouraudState.m_cornerColours[idx[i] * 4 + 2]) / 255.0f;
+			corner.m_blue = static_cast<float>(parent->m_state.m_blue) * static_cast<float>(m_gouraudState.m_cornerColours[idx[i] * 4 + 3]) / 255.0f;
 		}
 	}
 	if (m_pCallback != 0)

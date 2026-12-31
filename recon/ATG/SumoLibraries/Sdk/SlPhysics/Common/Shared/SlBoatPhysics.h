@@ -28,13 +28,13 @@ namespace SlSimdMath { class SlVector4; }
 class BoatPhysics : public SlBody
 {
 public:
-	void UpdateForwardPreserve();  // 0x004ADF70
-	void ApplyForwardPreserve();  // 0x004AE050
-	void UpdateVelocityOnWater();  // 0x004AE160
+	void UpdateForwardForcePreserve();  // 0x004ADF70
+	void ApplyForwardForcePreserve();  // 0x004AE050
+	void CalcVelOnSurface();  // 0x004AE160
 	void SetDriveLineToMatchSpeed();  // 0x0075B850
-	void UpdateSlipAngle();  // 0x004AE1E0
-	void UpdateControls(float dt);  // 0x004ADD50
-	void UpdateUpsideDownRoll(float dt);  // 0x004AE390
+	void CalcSlideAngle();  // 0x004AE1E0
+	void ApplyControls(float dt);  // 0x004ADD50
+	void UpdateSelfRight(float dt);  // 0x004AE390
 	void UpdateWaterFrame();  // 0x004AD940
 	void UpdateWaterPropertiesForLowLod();  // 0x004AD2E0
 	void OnCreate();  // 0x004AE6B0
@@ -42,7 +42,7 @@ public:
 	~BoatPhysics();  // 0x004AD000
 	void Reset();  // 0x004AD140
 	void UserCollisionDetect();  // 0x004AD290
-	void OnContact(const SlCollisionPoint&);  // 0x004AD2B0
+	void OnCollision(const SlCollisionPoint&);  // 0x004AD2B0
 	void ApplyAllExternalForces(const SlBodyTimeStep&);  // 0x004AD430
 	void UpdatePosition(float);  // 0x004ADC90
 	void UpdateVelocity(float);  // 0x004ADCC0
@@ -51,7 +51,7 @@ public:
 	void InitFromPhysicsBody(SlBody*);  // 0x004AEA10
 	void ValidateResetPosition(unsigned int, unsigned int);  // 0x004AEA40
 	void SetTopSpeedMul(float);  // 0x004AEBD0
-	void StartStunt(int, float, float);  // 0x004AEC80
+	void TriggerBarrelRoll(int, float, float);  // 0x004AEC80
 	void UpdateExtraRoll(float);  // 0x004AECE0
 	void OnAddToWorld();  // 0x004AEEB0
 	void OnRemoveFromWorld();  // 0x004AEED0

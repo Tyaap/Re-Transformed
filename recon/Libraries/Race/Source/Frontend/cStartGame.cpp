@@ -83,10 +83,10 @@ void cStartGame::PostUpdate()
 // the local players' cars get the stats of the mod they chose in the character select
 void cStartGame::PassOnModsToGame()
 {
-	for (unsigned int car = 0; car < static_cast<unsigned int>(g_GameConfig.m_numCars); ++car)
+	for (unsigned int car = 0; car < static_cast<unsigned int>(GameManager::m_GameConfig.m_numCars); ++car)
 	{
-		const int control = g_GameConfig.m_driverTypes[car];
-		RacerInfo* const racer = g_GameConfig.m_pRacerInfo[car];
+		const int control = GameManager::m_GameConfig.m_driverTypes[car];
+		RacerInfo* const racer = GameManager::m_GameConfig.m_pRacerInfo[car];
 		if (control < 0 || control > 6)
 		{
 			continue;
@@ -99,7 +99,7 @@ void cStartGame::PassOnModsToGame()
 		mods[4] = GameDatabase::GetRacerModsInfo(racer->m_levelUpMods[2]);
 		mods[5] = GameDatabase::GetRacerModsInfo(racer->m_levelUpMods[3]);
 		mods[6] = GameDatabase::GetRacerModsInfo(racer->m_superMod);
-		const RacerModsInfo* const mod = mods[cCharacterSelectMulti::m_uiSelectedMod[g_GameConfig.m_driverTypes[car]]];
+		const RacerModsInfo* const mod = mods[cCharacterSelectMulti::m_uiSelectedMod[GameManager::m_GameConfig.m_driverTypes[car]]];
 		racer->m_speedBonus = mod->m_speed;
 		racer->m_accelerationBonus = mod->m_acceleration;
 		racer->m_handlingBonus = mod->m_handling;
@@ -169,20 +169,20 @@ void cStartGame::QuickRaceStart()
 	{
 		return;
 	}
-	g_GameConfig.Reset();
+	GameManager::m_GameConfig.Reset();
 	{
 		const SlStringT<char> event("SingleRace");
-		g_GameConfig.SetEventInfo(event);
+		GameManager::m_GameConfig.SetEventInfo(event);
 	}
-	g_GameConfig.m_limit = 0;
-	g_GameConfig.m_missing = 0;
-	g_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_numLapsOverride = 3;
-	g_GameConfig.m_startValue = -1;
-	g_GameConfig.m_game = 0;
-	g_GameConfig.m_useTrackGames = 1;
-	for (int car = 0; car < g_GameConfig.m_pEvent->m_maxRacers; ++car)
+	GameManager::m_GameConfig.m_limit = 0;
+	GameManager::m_GameConfig.m_missing = 0;
+	GameManager::m_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
+	GameManager::m_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
+	GameManager::m_GameConfig.m_numLapsOverride = 3;
+	GameManager::m_GameConfig.m_startValue = -1;
+	GameManager::m_GameConfig.m_game = 0;
+	GameManager::m_GameConfig.m_useTrackGames = 1;
+	for (int car = 0; car < GameManager::m_GameConfig.m_pEvent->m_maxRacers; ++car)
 	{
 		if (static_cast<unsigned int>(car) < PartyManager::CountMemberNum())
 		{
@@ -198,12 +198,12 @@ void cStartGame::QuickRaceStart()
 				++racer->m_progressValue;
 			}
 			const unsigned int pad = static_cast<unsigned int>(FrontEnd_PassThrough(PartyManager::GetPadIndexByCount(car)));
-			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), 0);
+			GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), 0);
 			continue;
 		}
 		unsigned int random = RandGame.genrand_u32();
 		RacerInfo* const racer = characters[random % characters.size()];
-		g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
+		GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
 		RemoveCharacterFromList(&characters, racer->m_hash);
 	}
 	cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
@@ -216,11 +216,11 @@ void cStartGame::QuickRaceStart()
 		{
 			track = Hash("seasidehill2");
 		}
-		g_GameConfig.AddTrack(track, cup->m_events[cSingleRaceTrackSelect::m_uiSelectedSRTrack].m_mirrored);
+		GameManager::m_GameConfig.AddTrack(track, cup->m_events[cSingleRaceTrackSelect::m_uiSelectedSRTrack].m_mirrored);
 	}
 	else
 	{
-		g_GameConfig.AddTrack(frontEnd->m_pDlcTrack->m_nameHash, frontEnd->m_dlcTrackMirrored);
+		GameManager::m_GameConfig.AddTrack(frontEnd->m_pDlcTrack->m_nameHash, frontEnd->m_dlcTrackMirrored);
 		frontEnd->m_dlcTrackChosen = 0;
 	}
 }
@@ -243,17 +243,17 @@ void cStartGame::MiniGameStart()
 	{
 		return;
 	}
-	g_GameConfig.Reset();
+	GameManager::m_GameConfig.Reset();
 	const PPEventInfo* const event = cLobby::m_PartyPlayEvent;
-	g_GameConfig.SetEventInfo(event->m_eventType);
-	g_GameConfig.m_limit = 0;
-	g_GameConfig.m_missing = 0;
-	g_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_numLapsOverride = static_cast<unsigned int>(event->m_laps);
-	g_GameConfig.m_startValue = -1;
-	g_GameConfig.m_useTrackGames = 1;
-	g_GameConfig.m_game = 0;
+	GameManager::m_GameConfig.SetEventInfo(event->m_eventType);
+	GameManager::m_GameConfig.m_limit = 0;
+	GameManager::m_GameConfig.m_missing = 0;
+	GameManager::m_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
+	GameManager::m_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
+	GameManager::m_GameConfig.m_numLapsOverride = static_cast<unsigned int>(event->m_laps);
+	GameManager::m_GameConfig.m_startValue = -1;
+	GameManager::m_GameConfig.m_useTrackGames = 1;
+	GameManager::m_GameConfig.m_game = 0;
 	const unsigned int gamepadPlayer = SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad;
 	unsigned int special = Hash("beat");
 	unsigned int others = 0;
@@ -311,10 +311,10 @@ void cStartGame::MiniGameStart()
 			++racer->m_progressValue;
 		}
 		const unsigned int pad = static_cast<unsigned int>(FrontEnd_PassThrough(PartyManager::GetPadIndexByCount(member)));
-		g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), member == flagged);
+		GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), member == flagged);
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->SetTuningSheet(event->m_modeSetupSheet);
-	g_GameConfig.AddTrack(GameDatabase::GetTrack(event->m_track)->m_nameHash, event->m_mirrored);
+	GameManager::m_GameConfig.AddTrack(GameDatabase::GetTrack(event->m_track)->m_nameHash, event->m_mirrored);
 }
 
 // the voted matchmaking event with the match's players (local pads, network cars); the user
@@ -326,7 +326,7 @@ void cStartGame::MatchMakingStart()
 	{
 		return;
 	}
-	g_GameConfig.Reset();
+	GameManager::m_GameConfig.Reset();
 	const unsigned int index = Network_GetPlaylistIndex();
 	const PPEventInfo* event;
 	switch (Network_GetGameType())
@@ -341,15 +341,15 @@ void cStartGame::MatchMakingStart()
 		event = FeGameDatabaseHelpers::GetMatchMakingEventByIndex(2, index);
 		break;
 	}
-	g_GameConfig.SetEventInfo(event->m_eventType);
-	g_GameConfig.m_limit = static_cast<unsigned int>(event->m_maxAIOverride);
-	g_GameConfig.m_missing = static_cast<unsigned int>(event->m_maxPlayersOverride);
-	g_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_aiDifficulty = 3;
-	g_GameConfig.m_numLapsOverride = static_cast<unsigned int>(event->m_laps);
-	g_GameConfig.m_startValue = -1;
-	g_GameConfig.m_game = 0;
-	g_GameConfig.m_useTrackGames = 1;
+	GameManager::m_GameConfig.SetEventInfo(event->m_eventType);
+	GameManager::m_GameConfig.m_limit = static_cast<unsigned int>(event->m_maxAIOverride);
+	GameManager::m_GameConfig.m_missing = static_cast<unsigned int>(event->m_maxPlayersOverride);
+	GameManager::m_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
+	GameManager::m_GameConfig.m_aiDifficulty = 3;
+	GameManager::m_GameConfig.m_numLapsOverride = static_cast<unsigned int>(event->m_laps);
+	GameManager::m_GameConfig.m_startValue = -1;
+	GameManager::m_GameConfig.m_game = 0;
+	GameManager::m_GameConfig.m_useTrackGames = 1;
 	for (unsigned int player = 0; player < static_cast<unsigned int>(Network_GetNumPlayers()); ++player)
 	{
 		if (Network_IsPlayerAI(player))
@@ -359,7 +359,7 @@ void cStartGame::MatchMakingStart()
 		if (Network_IsPlayerLocal(player))
 		{
 			RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
-			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(Network_GetLocalPadIndex(player))), 0);
+			GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(Network_GetLocalPadIndex(player))), 0);
 			RemoveCharacterFromList(&characters, racer->m_hash);
 			if (static_cast<int>(cFrontEndManager::m_MasterPlayerDevice) == PartyManager::GetPadIndexByCount(player))
 			{
@@ -369,13 +369,13 @@ void cStartGame::MatchMakingStart()
 		else
 		{
 			RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
-			g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_Remote, 0);
+			GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), EControlType_Remote, 0);
 			RemoveCharacterFromList(&characters, racer->m_hash);
 		}
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->SetTuningSheet(event->m_modeSetupSheet);
-	g_GameConfig.AddTrack(GameDatabase::GetTrack(event->m_track)->m_nameHash, event->m_mirrored);
-	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+	GameManager::m_GameConfig.AddTrack(GameDatabase::GetTrack(event->m_track)->m_nameHash, event->m_mirrored);
+	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 	if (user == 0)
 	{
 		return;
@@ -412,20 +412,20 @@ void cStartGame::TAStart()
 	{
 		return;
 	}
-	g_GameConfig.Reset();
+	GameManager::m_GameConfig.Reset();
 	{
 		const SlStringT<char> event("HotLap");
-		g_GameConfig.SetEventInfo(event);
+		GameManager::m_GameConfig.SetEventInfo(event);
 	}
-	g_GameConfig.m_limit = 0;
-	g_GameConfig.m_missing = 0;
-	g_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_aiDifficulty = 3;
-	g_GameConfig.m_numLapsOverride = 3;
-	g_GameConfig.m_startValue = -1;
-	g_GameConfig.m_game = 0;
-	g_GameConfig.m_useTrackGames = 1;
-	for (int car = 0; car < g_GameConfig.m_pEvent->m_maxRacers; ++car)
+	GameManager::m_GameConfig.m_limit = 0;
+	GameManager::m_GameConfig.m_missing = 0;
+	GameManager::m_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
+	GameManager::m_GameConfig.m_aiDifficulty = 3;
+	GameManager::m_GameConfig.m_numLapsOverride = 3;
+	GameManager::m_GameConfig.m_startValue = -1;
+	GameManager::m_GameConfig.m_game = 0;
+	GameManager::m_GameConfig.m_useTrackGames = 1;
+	for (int car = 0; car < GameManager::m_GameConfig.m_pEvent->m_maxRacers; ++car)
 	{
 		if (static_cast<unsigned int>(car) < PartyManager::CountMemberNum())
 		{
@@ -438,7 +438,7 @@ void cStartGame::TAStart()
 			RemoveCharacterFromList(&characters, character);
 			RacerInfo* const racer = GameDatabase::GetRacer(character);
 			const unsigned int pad = static_cast<unsigned int>(FrontEnd_PassThrough(PartyManager::GetPadIndexByCount(member)));
-			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), 0);
+			GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), 0);
 			if (static_cast<int>(cFrontEndManager::m_MasterPlayerDevice) == PartyManager::GetPadIndexByCount(member))
 			{
 				++racer->m_progressValue;
@@ -455,11 +455,11 @@ void cStartGame::TAStart()
 		{
 			track = Hash("seasidehill2");
 		}
-		g_GameConfig.AddTrack(track, event->m_mirrored);
+		GameManager::m_GameConfig.AddTrack(track, event->m_mirrored);
 	}
 	else
 	{
-		g_GameConfig.AddTrack(frontEnd->m_pDlcTrack->m_nameHash, frontEnd->m_dlcTrackMirrored);
+		GameManager::m_GameConfig.AddTrack(frontEnd->m_pDlcTrack->m_nameHash, frontEnd->m_dlcTrackMirrored);
 		frontEnd->m_dlcTrackChosen = 0;
 	}
 }
@@ -482,24 +482,24 @@ void cStartGame::GPStart()
 	{
 		return;
 	}
-	g_GameConfig.Reset();
+	GameManager::m_GameConfig.Reset();
 	{
 		const SlStringT<char> event("GrandPrix");
-		g_GameConfig.SetEventInfo(event);
+		GameManager::m_GameConfig.SetEventInfo(event);
 	}
 	const unsigned int cup = cGrandPrixSelect::m_uiSelectedGP;
 	const std::vector<GPInfo*> cups = FeGameDatabaseHelpers::GetAllGPs();
 	const GPInfo* const gp = cups[cup];
-	g_GameConfig.m_limit = 0;
-	g_GameConfig.m_missing = 0;
-	g_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_numLapsOverride = 3;
-	g_GameConfig.m_game = 0;
-	g_GameConfig.m_useTrackGames = 1;
-	g_GameConfig.m_startValue = -1;
+	GameManager::m_GameConfig.m_limit = 0;
+	GameManager::m_GameConfig.m_missing = 0;
+	GameManager::m_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
+	GameManager::m_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
+	GameManager::m_GameConfig.m_numLapsOverride = 3;
+	GameManager::m_GameConfig.m_game = 0;
+	GameManager::m_GameConfig.m_useTrackGames = 1;
+	GameManager::m_GameConfig.m_startValue = -1;
 	std::vector<unsigned int> aiCars;
-	for (int car = 0; car < g_GameConfig.m_pEvent->m_maxRacers; ++car)
+	for (int car = 0; car < GameManager::m_GameConfig.m_pEvent->m_maxRacers; ++car)
 	{
 		if (static_cast<unsigned int>(car) < PartyManager::CountMemberNum())
 		{
@@ -515,19 +515,19 @@ void cStartGame::GPStart()
 				++racer->m_progressValue;
 			}
 			const unsigned int pad = static_cast<unsigned int>(FrontEnd_PassThrough(PartyManager::GetPadIndexByCount(car)));
-			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), 0);
+			GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), 0);
 			continue;
 		}
 		unsigned int random = RandGame.genrand_u32();
 		RacerInfo* const racer = characters.at(random % characters.size());
-		g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
+		GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
 		RemoveCharacterFromList(&characters, racer->m_hash);
 		aiCars.push_back(static_cast<unsigned int>(car));
 	}
 	if (!aiCars.empty())
 	{
 		unsigned int random = RandGame.genrand_u32();
-		g_GameConfig.m_startValue = aiCars[random % aiCars.size()];
+		GameManager::m_GameConfig.m_startValue = aiCars[random % aiCars.size()];
 	}
 	unsigned int tracks[4];
 	for (unsigned int race = 0; race < 4; ++race)
@@ -538,8 +538,8 @@ void cStartGame::GPStart()
 			tracks[race] = Hash("seasidehill2");
 		}
 	}
-	g_GameConfig.AddTrack(tracks[0], gp->m_events[0].m_mirrored);
-	EventInfo* const event = g_GameConfig.m_pEvent;
+	GameManager::m_GameConfig.AddTrack(tracks[0], gp->m_events[0].m_mirrored);
+	EventInfo* const event = GameManager::m_GameConfig.m_pEvent;
 	for (unsigned int race = 0; race < 4; ++race)
 	{
 		event->m_tracks[race] = static_cast<int>(tracks[race]);
@@ -580,20 +580,20 @@ void cStartGame::WorldTourStart()
 	{
 		return;
 	}
-	g_GameConfig.Reset();
-	g_GameConfig.SetEventInfo(static_cast<unsigned int>(event->m_eventType));
-	EventInfo* const mode = g_GameConfig.m_pEvent;
-	g_GameConfig.m_limit = event->m_maxAIOverride;
-	g_GameConfig.m_missing = event->m_maxPlayersOverride;
-	g_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_numLapsOverride = 3;
-	g_GameConfig.m_startValue = -1;
-	g_GameConfig.m_games[0] = event->m_aIProfileClassC;
-	g_GameConfig.m_games[1] = event->m_aIProfileClassB;
-	g_GameConfig.m_games[2] = event->m_aIProfileClassA;
-	g_GameConfig.m_games[3] = event->m_aIProfileClassAllStar;
-	g_GameConfig.m_useTrackGames = 0;
+	GameManager::m_GameConfig.Reset();
+	GameManager::m_GameConfig.SetEventInfo(static_cast<unsigned int>(event->m_eventType));
+	EventInfo* const mode = GameManager::m_GameConfig.m_pEvent;
+	GameManager::m_GameConfig.m_limit = event->m_maxAIOverride;
+	GameManager::m_GameConfig.m_missing = event->m_maxPlayersOverride;
+	GameManager::m_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
+	GameManager::m_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
+	GameManager::m_GameConfig.m_numLapsOverride = 3;
+	GameManager::m_GameConfig.m_startValue = -1;
+	GameManager::m_GameConfig.m_games[0] = event->m_aIProfileClassC;
+	GameManager::m_GameConfig.m_games[1] = event->m_aIProfileClassB;
+	GameManager::m_GameConfig.m_games[2] = event->m_aIProfileClassA;
+	GameManager::m_GameConfig.m_games[3] = event->m_aIProfileClassAllStar;
+	GameManager::m_GameConfig.m_useTrackGames = 0;
 	unsigned int maxAI = static_cast<unsigned int>(event->m_maxAIOverride);
 	if (maxAI == 0)
 	{
@@ -621,7 +621,7 @@ void cStartGame::WorldTourStart()
 		{
 			char name[64];
 			sprintf_s(name, sizeof(name), "Round_%d_rival", round + 1);
-			rivals.push_back(GameDatabase::GetRacer(static_cast<unsigned int>(table->m_rivals[g_GameConfig.m_difficulty + round * 4])));
+			rivals.push_back(GameDatabase::GetRacer(static_cast<unsigned int>(table->m_rivals[GameManager::m_GameConfig.m_difficulty + round * 4])));
 		}
 		for (unsigned int round = 0; round < static_cast<unsigned int>(table->m_numberRounds); ++round)
 		{
@@ -661,7 +661,7 @@ void cStartGame::WorldTourStart()
 				++racer->m_progressValue;
 			}
 			const unsigned int pad = static_cast<unsigned int>(FrontEnd_PassThrough(PartyManager::GetPadIndexByCount(car)));
-			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), 0);
+			GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), 0);
 			continue;
 		}
 		if (ai >= maxAI)
@@ -678,17 +678,17 @@ void cStartGame::WorldTourStart()
 			}
 			taken.push_back(rivals.at(ai));
 			RemoveCharacterFromList(&characters, rivals.at(ai)->m_hash);
-			g_GameConfig.AddCar(rivals.at(ai)->m_hash, EControlType_AI, 0);
+			GameManager::m_GameConfig.AddCar(rivals.at(ai)->m_hash, EControlType_AI, 0);
 			++ai;
 			continue;
 		}
 		unsigned int random = RandGame.genrand_u32();
 		RacerInfo* const racer = characters.at(random % characters.size());
-		g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
+		GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
 		RemoveCharacterFromList(&characters, racer->m_hash);
 		++ai;
 	}
-	g_GameConfig.AddTrack(static_cast<unsigned int>(event->m_location), event->m_mirrored);
+	GameManager::m_GameConfig.AddTrack(static_cast<unsigned int>(event->m_location), event->m_mirrored);
 }
 
 cStartGame::~cStartGame()
@@ -722,7 +722,7 @@ void cStartGame::PartyPlayStart()
 	{
 		return;
 	}
-	g_GameConfig.Reset();
+	GameManager::m_GameConfig.Reset();
 	unsigned int index;
 	unsigned int difficulty;
 	unsigned int aiDifficulty;
@@ -740,25 +740,25 @@ void cStartGame::PartyPlayStart()
 		difficulty = aiDifficulty;
 	}
 	const PPEventInfo* const event = FeGameDatabaseHelpers::GetPartyPlayEventByIndex(index);
-	g_GameConfig.SetEventInfo(event->m_eventType);
-	g_GameConfig.m_limit = static_cast<unsigned int>(event->m_maxAIOverride);
-	g_GameConfig.m_missing = static_cast<unsigned int>(event->m_maxPlayersOverride);
-	g_GameConfig.m_numLapsOverride = static_cast<unsigned int>(event->m_laps);
-	g_GameConfig.m_startValue = -1;
-	g_GameConfig.m_game = 0;
-	g_GameConfig.m_useTrackGames = 1;
+	GameManager::m_GameConfig.SetEventInfo(event->m_eventType);
+	GameManager::m_GameConfig.m_limit = static_cast<unsigned int>(event->m_maxAIOverride);
+	GameManager::m_GameConfig.m_missing = static_cast<unsigned int>(event->m_maxPlayersOverride);
+	GameManager::m_GameConfig.m_numLapsOverride = static_cast<unsigned int>(event->m_laps);
+	GameManager::m_GameConfig.m_startValue = -1;
+	GameManager::m_GameConfig.m_game = 0;
+	GameManager::m_GameConfig.m_useTrackGames = 1;
 	unsigned int maxAI = static_cast<unsigned int>(event->m_maxAIOverride);
 	if (maxAI == 0)
 	{
-		maxAI = static_cast<unsigned int>(g_GameConfig.m_pEvent->m_maxAIRacers);
+		maxAI = static_cast<unsigned int>(GameManager::m_GameConfig.m_pEvent->m_maxAIRacers);
 	}
 	unsigned int numCars = static_cast<unsigned int>(event->m_maxPlayersOverride);
 	if (numCars == 0)
 	{
-		numCars = static_cast<unsigned int>(g_GameConfig.m_pEvent->m_maxRacers);
+		numCars = static_cast<unsigned int>(GameManager::m_GameConfig.m_pEvent->m_maxRacers);
 	}
-	g_GameConfig.m_difficulty = difficulty;
-	g_GameConfig.m_aiDifficulty = aiDifficulty;
+	GameManager::m_GameConfig.m_difficulty = difficulty;
+	GameManager::m_GameConfig.m_aiDifficulty = aiDifficulty;
 	unsigned int ai = 0;
 	if (!cPartyPlayChooseNetType::m_bIsLocal)
 	{
@@ -769,7 +769,7 @@ void cStartGame::PartyPlayStart()
 				if (Network_IsPlayerLocal(player))
 				{
 					RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
-					g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(Network_GetLocalPadIndex(player))), 0);
+					GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(Network_GetLocalPadIndex(player))), 0);
 					if (static_cast<int>(cFrontEndManager::m_MasterPlayerDevice) == PartyManager::GetPadIndexByCount(player))
 					{
 						++racer->m_progressValue;
@@ -779,14 +779,14 @@ void cStartGame::PartyPlayStart()
 				else
 				{
 					RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
-					g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_Remote, 0);
+					GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), EControlType_Remote, 0);
 					RemoveCharacterFromList(&characters, racer->m_hash);
 				}
 			}
 			else if (ai < maxAI)
 			{
 				RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(static_cast<int>(Network_GetCharacter(player)));
-				g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
+				GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
 				RemoveCharacterFromList(&characters, racer->m_hash);
 				++ai;
 			}
@@ -817,19 +817,19 @@ void cStartGame::PartyPlayStart()
 					++racer->m_progressValue;
 				}
 				const unsigned int pad = static_cast<unsigned int>(FrontEnd_PassThrough(PartyManager::GetPadIndexByCount(car)));
-				g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), 0);
+				GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(pad), 0);
 			}
 			else if (ai < maxAI)
 			{
 				RacerInfo* const racer = GetRandomAvailableUnlockedCharacter(&characters, 0);
-				g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
+				GameManager::m_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
 				RemoveCharacterFromList(&characters, racer->m_hash);
 				++ai;
 			}
 		}
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->SetTuningSheet(event->m_modeSetupSheet);
-	g_GameConfig.AddTrack(GameDatabase::GetTrack(event->m_track)->m_nameHash, event->m_mirrored);
+	GameManager::m_GameConfig.AddTrack(GameDatabase::GetTrack(event->m_track)->m_nameHash, event->m_mirrored);
 }
 
 // whether a character (by hash) is in the list

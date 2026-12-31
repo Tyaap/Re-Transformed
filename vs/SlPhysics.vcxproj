@@ -195,7 +195,7 @@
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\BoatDrift.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\BoatPhysicsParts.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarArcadeDrift.h" />
-    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarDamageWheel.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarDamageBentAxle.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarPhysics.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarPowerslide.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlPhysics\Common\Shared\CarWeightTransfer.h" />

@@ -32,12 +32,12 @@ public:
 	static unsigned int ms_uNumberOfFocusChannels;  // 0x00BC5E7C
 	static SlInputDevice* GetInputDevice(unsigned int index)  // 0x00402680 (a device by index, none past the end)
 	{
-		const unsigned int count = static_cast<unsigned int>(g_pInputDevices->size());
+		const unsigned int count = static_cast<unsigned int>(SlInput::m_Gamepad->size());
 		if (count == 0 || index >= count)
 		{
 			return 0;
 		}
-		return static_cast<SlInputDevice*>((*g_pInputDevices)[index]);
+		return static_cast<SlInputDevice*>((*SlInput::m_Gamepad)[index]);
 	}
 	static unsigned int GetNumInputDevices();  // 0x00415340
 	static void SetEventHandler(SlInputEventHandler*);  // 0x0060F3C0
@@ -46,6 +46,9 @@ public:
 	static void SetFocusChannel(unsigned int);  // 0x0060F470
 	static void Init();  // 0x0060F4B0
 	static void Shutdown();  // 0x0060F5E0
+	static SlInputDeviceVector* m_Gamepad;  // 0x00BC5E64
+	static SlInputDeviceVector* m_Mouse;  // 0x00BC5E70
+	static SlInputDeviceVector* m_Keyboard;  // 0x00BC5E68
 };
 
 void SlUserDefaultMaterial_QueueRegister();  // 0x0060F380

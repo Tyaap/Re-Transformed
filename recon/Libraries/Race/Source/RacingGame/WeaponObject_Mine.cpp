@@ -58,13 +58,13 @@ namespace
 	};
 }
 
-unsigned int g_Mine_Model = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish.model");  // 0x00BDF424
-unsigned int g_WeaponOnAnimHash_3 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_on.anim");  // 0x00BDF428
+unsigned int g_ui_se_entity_pufferfish_Hash = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish.model");  // 0x00BDF424
+unsigned int g_ui_se_anim_clip_pufferfish_weaponon_Hash = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_on.anim");  // 0x00BDF428
 
-unsigned int g_WeaponIdleAnimHash_3 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_idle.anim");  // 0x00BDF42C
-unsigned int g_IntoIdle01AnimHash = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|into_idle01.anim");  // 0x00BDF430
-unsigned int g_WeaponIdle02AnimHash_2 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_idle02.anim");  // 0x00BDF434
-unsigned int g_WeaponOffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_off.anim");  // 0x00BDF438
+unsigned int g_ui_se_anim_clip_pufferfish_weaponidle_Hash = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_idle.anim");  // 0x00BDF42C
+unsigned int g_ui_se_anim_clip_pufferfish_intoidle01_Hash = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|into_idle01.anim");  // 0x00BDF430
+unsigned int g_ui_se_anim_clip_pufferfish_weaponidle02_Hash = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_idle02.anim");  // 0x00BDF434
+unsigned int g_ui_se_anim_clip_pufferfish_weaponoff_Hash = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_off.anim");  // 0x00BDF438
 
 // Guessed: the k* names.
 
@@ -286,7 +286,7 @@ void WeaponObject_Mine::CalculateScaleTransform(SlSimdMath::SlMatrix4& out, cons
 	MultiplyStored(out, weapon->m_model).Store(out);
 }
 
-SlSimdMath::SlVector4 WeaponObject_Mine::CalcSurfacePoint()
+SlSimdMath::SlVector4 WeaponObject_Mine::CalcSurfaceNormal()
 {
 	SlSimdMath::SlVector4 normal(m_normal);
 	if (m_pWeapon->m_pOwnerRacer == 0 || m_pWeapon->m_pOwnerRacer->m_driveMode != eDriveMode_Car)
@@ -309,7 +309,7 @@ SlSimdMath::SlVector4 WeaponObject_Mine::CalcSurfacePoint()
 	return normal;
 }
 
-SlSimdMath::SlVector4 WeaponObject_Mine::LimitToTrackWidth(const SlSimdMath::SlVector4& position)
+SlSimdMath::SlVector4 WeaponObject_Mine::CalcSurfacePoint(const SlSimdMath::SlVector4& position)
 {
 	const Racer* const owner = m_pWeapon->m_pOwnerRacer;
 	SlSimdMath::SlVec normal;
@@ -358,12 +358,12 @@ SlSimdMath::SlMatrix4 WeaponObject_Mine::GetTransform()
 	return m_pWeapon->m_model;
 }
 
-int WeaponObject_Mine::GetDriverStatusDuration()
+int WeaponObject_Mine::GetDriverStatusAnim()
 {
 	return m_pSetup->m_driverStatusEffect;
 }
 
-float WeaponObject_Mine::GetDriverStatusAnim()
+float WeaponObject_Mine::GetDriverStatusDuration()
 {
 	return m_pSetup->m_driverStatusDuration;
 }
@@ -383,7 +383,7 @@ int WeaponObject_Mine::RepositionOnWater(SlSimdMath::SlVector4* position)
 }
 
 // the point across the track from the position along the track's up axis, one radius each way
-SlSimdMath::SlVector4 WeaponObject_Mine::CalcSurfaceNormal(NavRacingLineLocation* location, const SlSimdMath::SlVector4& position)
+SlSimdMath::SlVector4 WeaponObject_Mine::LimitToTrackWidth(NavRacingLineLocation* location, const SlSimdMath::SlVector4& position)
 {
 	using namespace SlSimdMath;
 	const SlVector4 unchanged = position;
@@ -414,7 +414,7 @@ SlSimdMath::SlVector4 WeaponObject_Mine::CalcSurfaceNormal(NavRacingLineLocation
 
 SlSimdMath::SlVector4 WeaponObject_Mine::CalculateSinMovementOffset(float time, float distance)
 {
-	const SlSimdMath::SlVector4 normal = CalcSurfacePoint();
+	const SlSimdMath::SlVector4 normal = CalcSurfaceNormal();
 	const SlSimdMath::SlVector4 side = m_side;
 	SlSimdMath::SlVector4 offset = m_pWeapon->m_sinMovement.CalculateSinMovementOffset(time, normal, side);
 	offset = SlSimdMath::SlVec::Splat(distance) * normal + offset;
@@ -703,8 +703,8 @@ void WeaponObject_Mine::UpdateTrackTarget(float dt, int mode)
 		{
 			m_pWeapon->m_tracker.UpdatePosition(m_position, 0);
 			NavRacingLineLocation location(m_pWeapon->m_tracker.m_location);
-			const SlVector4 limited = LimitToTrackWidth(m_position);
-			const SlVector4 surface = CalcSurfaceNormal(&location, limited);
+			const SlVector4 limited = CalcSurfacePoint(m_position);
+			const SlVector4 surface = LimitToTrackWidth(&location, limited);
 			m_position = surface;
 		}
 		else
@@ -721,7 +721,7 @@ void WeaponObject_Mine::UpdateTrackTarget(float dt, int mode)
 			SetY(SlVec(m_position), SlVec(water.m_surface)).Store(m_position);
 		}
 	}
-	const SlVector4 normal = CalcSurfacePoint();
+	const SlVector4 normal = CalcSurfaceNormal();
 	if (mode != kMove_Air)
 	{
 		const float ratio = m_hoverAge / m_hoverTime;
@@ -991,14 +991,14 @@ GameEffectAnimation* WeaponObject_Mine::CreateAnimEffect(WeaponObject* weapon)
 	{
 		return 0;
 	}
-	animation->Instance(g_Mine_Model, 0);
+	animation->Instance(g_ui_se_entity_pufferfish_Hash, 0);
 	if (animation->m_pRoot != 0)
 	{
-		animation->AddAnimation(g_WeaponOnAnimHash_3, 0);
-		animation->AddAnimation(g_WeaponIdleAnimHash_3, 1);
-		animation->AddAnimation(g_IntoIdle01AnimHash, 0);
-		animation->AddAnimation(g_WeaponIdle02AnimHash_2, 1);
-		animation->AddAnimation(g_WeaponOffAnimHash_2, 0);
+		animation->AddAnimation(g_ui_se_anim_clip_pufferfish_weaponon_Hash, 0);
+		animation->AddAnimation(g_ui_se_anim_clip_pufferfish_weaponidle_Hash, 1);
+		animation->AddAnimation(g_ui_se_anim_clip_pufferfish_intoidle01_Hash, 0);
+		animation->AddAnimation(g_ui_se_anim_clip_pufferfish_weaponidle02_Hash, 1);
+		animation->AddAnimation(g_ui_se_anim_clip_pufferfish_weaponoff_Hash, 0);
 		{
 			// the model added as a child of the weapon effects parent
 			const SePtr<SeGraphNode> child(animation->m_pRoot.Get());
@@ -1213,8 +1213,8 @@ void WeaponObject_Mine::Update_Mine(float dt)
 					{
 						m_pWeapon->m_tracker.UpdatePosition(p, 0);
 						NavRacingLineLocation location(m_pWeapon->m_tracker.m_location);
-						o = LimitToTrackWidth(p);
-						dir = CalcSurfaceNormal(&location, o);
+						o = CalcSurfacePoint(p);
+						dir = LimitToTrackWidth(&location, o);
 						p = SlVec(dir);
 					}
 					else
@@ -1231,7 +1231,7 @@ void WeaponObject_Mine::Update_Mine(float dt)
 						p = SetY(SlVec(p), SlVec(water.m_surface));
 					}
 				}
-				o = CalcSurfacePoint();
+				o = CalcSurfaceNormal();
 				if (m_pWeapon->m_surfaceType != WeaponSurfaceTypes_Air)
 				{
 					const float ratio = m_hoverAge / m_hoverTime;

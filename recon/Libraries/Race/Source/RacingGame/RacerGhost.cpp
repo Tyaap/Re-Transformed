@@ -194,7 +194,7 @@ void RacerGhost::UpdateTransform()
 	const SlSimdMath::SlVec scale = SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_set_ss(0.6f)));
 	const SlSimdMath::SlMat local(scale * SlSimdMath::SlVec(1.0f, 0.0f, 0.0f, 0.0f), scale * SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 0.0f),
 		scale * SlSimdMath::SlVec(0.0f, 0.0f, 1.0f, 0.0f), SlSimdMath::SlVec(0.0f, -0.3f, -length - 0.2f, 1.0f));
-	SlSimdMath::SlMat frame(g_SlMatrix4_Identity);
+	SlSimdMath::SlMat frame(sSlMatrix4Identity);
 	const SlSimdMath::SlVector4 lift = SlSimdMath::SimdFloat(0.9f);
 	{
 		const SePtr<SeInstanceNode> racerNode = m_pRacer->GetNode();

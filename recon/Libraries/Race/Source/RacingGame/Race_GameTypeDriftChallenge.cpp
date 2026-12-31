@@ -123,10 +123,10 @@ namespace
 
 	struct DriftSortRecord
 	{
-		int a;
-		float b;
-		int c;
-		float d;
+		int eliminated;
+		float eliminatedTime;
+		int finished;
+		float finishedTime;
 		float score;
 		int racer;
 		float distance;
@@ -136,12 +136,12 @@ namespace
 static unsigned int EnableCollision = 1;  // 0x00B89FA8
 static float BackMarkerSpeedAffect = 1.1f;  // 0x00B89FAC  BackMarkerSpeedAffect
 static float LeaderSpeedAffect = 0.9f;  // 0x00B89FB0  LeaderSpeedAffect
-float g_Race_GameTypeDriftChallenge_timeLimit = 180.0f;  // 0x00B89F90  time_limit
+float TimeAllowed = 180.0f;  // 0x00B89F90  time_limit
 static int ZoneTargetCount = 10;  // 0x00B89F94  target_score + 1
-float g_Race_GameTypeDriftChallenge_zoneWidthLand = 10.0f;  // 0x00B89F98  zone_width_land
-float g_Race_GameTypeDriftChallenge_zoneWidthWater = 10.0f;  // 0x00B89F9C  zone_width_water
-float g_Race_GameTypeDriftChallenge_zoneTimeStepSize = 10.0f;  // 0x00B89FA0  ZonetimeStepSize
-float g_Race_GameTypeDriftChallenge_zoneTimePerStep = 1.0f;  // 0x00B89FA4  ZonetimePerStep
+float splineWidth = 10.0f;  // 0x00B89F98  zone_width_land
+float splineWidthWater = 10.0f;  // 0x00B89F9C  zone_width_water
+float ZonetimeStep = 10.0f;  // 0x00B89FA0  ZonetimeStepSize
+float ZonetimePerStep = 1.0f;  // 0x00B89FA4  ZonetimePerStep
 
 unsigned char g_Race_GameTypeDriftChallenge_driftScoreActive[56];  // 0x00C4B100  driftScoreActive, per viewport
 
@@ -175,12 +175,12 @@ void Race_GameTypeDriftChallenge::PopulateSetup(ExcelData* data, const char* she
 	{
 		return;
 	}
-	g_Race_GameTypeDriftChallenge_timeLimit = column->GetFloat("time_limit", 0.0f);
+	TimeAllowed = column->GetFloat("time_limit", 0.0f);
 	ZoneTargetCount = column->GetInt("target_score", 0) + 1;
-	g_Race_GameTypeDriftChallenge_zoneWidthLand = column->GetFloat("zone_width_land", 0.0f);
-	g_Race_GameTypeDriftChallenge_zoneWidthWater = column->GetFloat("zone_width_water", 0.0f);
-	g_Race_GameTypeDriftChallenge_zoneTimeStepSize = column->GetFloat("ZonetimeStepSize", 0.0f);
-	g_Race_GameTypeDriftChallenge_zoneTimePerStep = column->GetFloat("ZonetimePerStep", 0.0f);
+	splineWidth = column->GetFloat("zone_width_land", 0.0f);
+	splineWidthWater = column->GetFloat("zone_width_water", 0.0f);
+	ZonetimeStep = column->GetFloat("ZonetimeStepSize", 0.0f);
+	ZonetimePerStep = column->GetFloat("ZonetimePerStep", 0.0f);
 }
 
 void Race_GameTypeDriftChallenge::SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags)
@@ -193,7 +193,7 @@ void Race_GameTypeDriftChallenge::SerialiseModeXmlData(SlXMLAttribute* parent, u
 
 unsigned int Race_GameTypeDriftChallenge::Succeeded(int racer)
 {
-	if (g_GameConfig.m_allEventsSucceed != 0)
+	if (GameManager::m_GameConfig.m_allEventsSucceed != 0)
 	{
 		return 1;
 	}
@@ -209,6 +209,60 @@ unsigned int Race_GameTypeDriftChallenge::Succeeded(int racer)
 	return (car->m_statusController.m_activeStatusMask & status_Eliminated) == 0;
 }
 
+// the order of two sort records (qsort order: 1 when a goes after b): the eliminated go last, the
+// latest out first; among the rest the finished go after those still playing, the lower time first;
+// otherwise the higher score goes first
+static int __cdecl Sort_Temp_Positions(const void* left, const void* right)  // 0x0078B7C0 folded with the boost challenge's on PC
+{
+	const DriftSortRecord* const a = static_cast<const DriftSortRecord*>(left);
+	const DriftSortRecord* const b = static_cast<const DriftSortRecord*>(right);
+	if (a->eliminated != 0 && b->eliminated == 0)
+	{
+		return 1;
+	}
+	if (a->eliminated != 0 || b->eliminated != 0)
+	{
+		if (a->eliminated == 0)
+		{
+			return -1;
+		}
+		if (a->eliminatedTime < b->eliminatedTime)
+		{
+			return 1;
+		}
+		if (a->eliminatedTime > b->eliminatedTime)
+		{
+			return -1;
+		}
+		return 0;
+	}
+	if (a->finished != 0 && b->finished == 0)
+	{
+		return 1;
+	}
+	if (b->finished != 0 && a->finished == 0)
+	{
+		return -1;
+	}
+	if (b->finished != 0 && a->finished != 0)
+	{
+		if (a->finishedTime < b->finishedTime)
+		{
+			return -1;
+		}
+		return a->finishedTime > b->finishedTime;
+	}
+	if (a->score < b->score)
+	{
+		return 1;
+	}
+	if (a->score > b->score)
+	{
+		return -1;
+	}
+	return 0;
+}
+
 void Race_GameTypeDriftChallenge::UpdateCurrentPositions(RacePosition* positions)
 {
 	const int count = RaceHandler::m_iNumActiveRacers;
@@ -219,18 +273,18 @@ void Race_GameTypeDriftChallenge::UpdateCurrentPositions(RacePosition* positions
 	DriftSortRecord records[kNumRacerSlots];
 	for (int i = 0; i < count; ++i)
 	{
-		const DriftChallengeRacer& entry = m_racers[i];
+		const PlayerScoreDrift& entry = m_racers[i];
 		const int score = entry.m_score;
 		const float distance = RaceHandler::GetCar(i)->m_pRacerStats->GetCurrentTrackDistance(1);
 		records[i].racer = i;
 		records[i].score = static_cast<float>(score);
-		records[i].a = entry.m_eliminated;
-		records[i].c = entry.m_finished;
-		records[i].b = entry.m_eliminatedTime;
-		records[i].d = entry.m_finishedTime;
+		records[i].eliminated = entry.m_eliminated;
+		records[i].finished = entry.m_finished;
+		records[i].eliminatedTime = entry.m_eliminatedTime;
+		records[i].finishedTime = entry.m_finishedTime;
 		records[i].distance = distance;
 	}
-	qsort(records, static_cast<size_t>(count), sizeof(DriftSortRecord), ChallengePositionCompare);
+	qsort(records, static_cast<size_t>(count), sizeof(DriftSortRecord), Sort_Temp_Positions);
 	for (int i = 0; i < count; ++i)
 	{
 		positions[i].m_racer = records[i].racer;
@@ -265,7 +319,7 @@ void Race_GameTypeDriftChallenge::ShowGateCounter(unsigned int racer)
 void Race_GameTypeDriftChallenge::UpdateGateCounter(unsigned int racer)
 {
 	static const unsigned int gateHash = Hash("GATES_LEFT_AMOUNT");
-	const DriftChallengeRacer* const record = &m_racers[racer];
+	const PlayerScoreDrift* const record = &m_racers[racer];
 	if (record->m_countersShown == 0)
 	{
 		return;
@@ -498,8 +552,8 @@ float Race_GameTypeDriftChallenge::GetTimeBonus(unsigned int racer)
 	float bonus = 0.0f;
 	if (m_racers[racer].m_zone >= 0)
 	{
-		const float steps = static_cast<float>(floor(m_racers[racer].m_zoneTime / g_Race_GameTypeDriftChallenge_zoneTimeStepSize));
-		bonus = steps * g_Race_GameTypeDriftChallenge_zoneTimePerStep;
+		const float steps = static_cast<float>(floor(m_racers[racer].m_zoneTime / ZonetimeStep));
+		bonus = steps * ZonetimePerStep;
 	}
 	return bonus;
 }
@@ -590,18 +644,18 @@ float Race_GameTypeDriftChallenge::GetZoneWidth(unsigned int zone)
 {
 	if (m_zones[zone].m_onWater != 0)
 	{
-		return g_Race_GameTypeDriftChallenge_zoneWidthWater * 0.5f;
+		return splineWidthWater * 0.5f;
 	}
-	return g_Race_GameTypeDriftChallenge_zoneWidthLand * 0.5f;
+	return splineWidth * 0.5f;
 }
 
 float Race_GameTypeDriftChallenge::GetZoneWidthMax(unsigned int zone)
 {
 	if (m_zones[zone].m_onWater != 0)
 	{
-		return g_Race_GameTypeDriftChallenge_zoneWidthWater * 0.5f;
+		return splineWidthWater * 0.5f;
 	}
-	return g_Race_GameTypeDriftChallenge_zoneWidthLand * 0.5f;
+	return splineWidth * 0.5f;
 }
 
 // marks the zone as coloured for the racer's viewport
@@ -620,7 +674,7 @@ void Race_GameTypeDriftChallenge::SetColourZone(unsigned int zone, unsigned int 
 
 void Race_GameTypeDriftChallenge::ResetScores()
 {
-	const float limit = g_Race_GameTypeDriftChallenge_timeLimit;
+	const float limit = TimeAllowed;
 	for (unsigned int i = 0; i < kNumRacerSlots; ++i)
 	{
 		m_racers[i].m_score = 0;
@@ -808,7 +862,7 @@ void Race_GameTypeDriftChallenge::PassZoneGate(unsigned int racer, int gate, boo
 				m_passedGates[racer][zone] = 0;
 			}
 		}
-		DriftChallengeRacer* const record = &m_racers[racer];
+		PlayerScoreDrift* const record = &m_racers[racer];
 		record->m_score = record->m_score + 1;
 		m_zones[zone].m_passedMask |= bit;
 		m_zones[zone].m_active = 0;
@@ -913,7 +967,7 @@ void Race_GameTypeDriftChallenge::UpdateGameOverCheck()
 	bool over = true;
 	for (int i = 0; i < count; ++i)
 	{
-		const DriftChallengeRacer* const record = &m_racers[i];
+		const PlayerScoreDrift* const record = &m_racers[i];
 		if (RaceHandler::m_ppCar == 0 || i >= RaceHandler::m_iNumCarsInRace || RaceHandler::m_ppCar[i] == 0)
 		{
 			continue;
@@ -970,7 +1024,7 @@ void Race_GameTypeDriftChallenge::ReleaseSceneNodes()
 {
 	for (unsigned int i = 0; i < m_numGates; ++i)
 	{
-		DriftChallengeZone& zone = m_zones[i];
+		DriftMarker& zone = m_zones[i];
 		if (zone.m_missedGate.Get() != 0)
 		{
 			zone.m_missedGate.Get()->RemoveFromGraph(1);
@@ -1063,7 +1117,7 @@ void Race_GameTypeDriftChallenge::HideZones()
 {
 	for (unsigned int zone = 0; zone < kNumZones; ++zone)
 	{
-		DriftChallengeZone* const record = &m_zones[zone];
+		DriftMarker* const record = &m_zones[zone];
 		SeGraphNode* const graphA = record->m_graphA;
 		SeGraphNode* const graphB = record->m_graphB;
 		SeGraphNode* const graphC = record->m_graphC;
@@ -1101,7 +1155,7 @@ void Race_GameTypeDriftChallenge::HideZones()
 
 // a zone record: no gate id, not active, on land, no par time, nobody passed; its node pointers
 // start empty (and are released by the destructor, last to first)
-DriftChallengeZone::DriftChallengeZone()
+DriftMarker::DriftMarker()
 {
 	m_gateId = 0;
 	m_active = 0;
@@ -1111,7 +1165,7 @@ DriftChallengeZone::DriftChallengeZone()
 	m_passedMask = 0;
 }
 
-DriftChallengeZone::~DriftChallengeZone()
+DriftMarker::~DriftMarker()
 {
 }
 
@@ -1380,7 +1434,7 @@ Race_GameTypeDriftChallenge::~Race_GameTypeDriftChallenge()
 bool Race_GameTypeDriftChallenge::CreateSplinePhantom(SeInstanceSplineNode* spline, unsigned int index)
 {
 	using namespace SlSimdMath;
-	DriftChallengeZone& zone = m_zones[index];
+	DriftMarker& zone = m_zones[index];
 	const unsigned int gateHash = FnvHashString("DriftChallenge_Gate");
 	const unsigned int missedHash = FnvHashString("DriftChallenge_MissedGate");
 	SeDefinitionNode* const gateDefinition = TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->FindDefinition(gateHash).Get();
@@ -1570,17 +1624,17 @@ int Race_GameTypeDriftChallenge::SetupTrackByFolder(char* trackName)
 	{
 		folder.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 	}
-	const SePtr<SeInstanceNode> zones(FindTrackFolder(trackName, "DriftChallenge_Zones/").Get());
+	const SePtr<SeInstanceNode> zones(GetSubFolderByTag(trackName, "DriftChallenge_Zones/").Get());
 	if (zones.Get() != 0)
 	{
 		SetupSplines(zones);
 	}
-	SePtr<SeInstanceNode> trackFolder(FindTrackFolder(trackName, "Targets/").Get());
+	SePtr<SeInstanceNode> trackFolder(GetSubFolderByTag(trackName, "Targets/").Get());
 	if (trackFolder.Get() != 0)
 	{
 		trackFolder.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
-	trackFolder = FindTrackFolder(trackName, "DriftChallenge_Pickups/");
+	trackFolder = GetSubFolderByTag(trackName, "DriftChallenge_Pickups/");
 	if (trackFolder.Get() != 0)
 	{
 		trackFolder.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -1643,7 +1697,7 @@ void Race_GameTypeDriftChallenge::ResetZones()
 {
 	for (unsigned int i = 0; i < kNumZones; ++i)
 	{
-		DriftChallengeZone& zone = m_zones[i];
+		DriftMarker& zone = m_zones[i];
 		SeGraphNode* const graphA = zone.m_graphA;
 		SeGraphNode* const graphB = zone.m_graphB;
 		SeGraphNode* const graphC = zone.m_graphC;

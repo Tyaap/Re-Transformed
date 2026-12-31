@@ -29,7 +29,7 @@ void WeaponLauncher_RCHomingMissile::OnCreate()
 
 // the launch setup of the held variant for the owner's drive mode (the air block for a plane, the water
 // block for a boat, else the land block).
-RCHomingVehicleSetup* WeaponLauncher_RCHomingMissile::GetSetup()
+WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* WeaponLauncher_RCHomingMissile::GetSetup()
 {
 	const RCHomingVarients variant = static_cast<RCHomingVarients>(WeaponObject_RCHomingMissile::DetermineVarient(m_fireHeldAlt));
 	WeaponSurfaceTypes surface = WeaponSurfaceTypes_Land;
@@ -59,7 +59,7 @@ void WeaponLauncher_RCHomingMissile::CheckForLaunch(unsigned int a, unsigned int
 
 void WeaponLauncher_RCHomingMissile::OnLaunch(unsigned int launchData)
 {
-	RCHomingVehicleSetup* const setup = GetSetup();
+	WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* const setup = GetSetup();
 	m_uShotIndex = 0;
 	m_recoilTime = setup->m_reloadTime;
 	WeaponLauncherBase::OnLaunch(launchData);
@@ -70,7 +70,7 @@ void WeaponLauncher_RCHomingMissile::OnLaunch(unsigned int launchData)
 void WeaponLauncher_RCHomingMissile::UpdateMultiShot(WeaponLaunchProperties& properties)
 {
 	using namespace SlSimdMath;
-	const RCHomingVehicleSetup* const setup = GetSetup();
+	const WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* const setup = GetSetup();
 	const int backwards = RaceHandler::m_pWorld->m_pWeaponManager->IsWeaponFiringBackwards(static_cast<int>(m_weaponType),
 		static_cast<unsigned int>(properties.m_alternate), properties.m_pRacer);
 	float yaw = 0.0f;
@@ -83,7 +83,7 @@ void WeaponLauncher_RCHomingMissile::UpdateMultiShot(WeaponLaunchProperties& pro
 	yaw = yaw < -90.0f ? -90.0f : (yaw > 90.0f ? 90.0f : yaw);
 	yaw = -yaw * kDegreesToRadians;
 	SlMatrix4A rotation;
-	CopyMatrix(rotation, g_SlMatrix4_Identity);
+	CopyMatrix(rotation, sSlMatrix4Identity);
 	SlMatrix_RotateLocalY(yaw, rotation.AsMatrix4());
 	SlMatrix_RotateLocalX(pitch, rotation.AsMatrix4());
 	Normalise3(TransformNormal(SlVec(properties.m_direction), rotation)).Store(&properties.m_direction.X());

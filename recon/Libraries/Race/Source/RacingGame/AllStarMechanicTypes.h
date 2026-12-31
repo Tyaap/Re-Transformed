@@ -5,6 +5,8 @@
 // column keys ("Fuel_size", "Stage_<n>_steering_breaks", ...). The fault records are laid out
 // from ASMMechanic::Reset / PickFault and the mode's DamageRacer.
 
+#include "SlMaths/Common/SlVector4.h"
+
 // one stage of an event (0x18 bytes); the breaks are the weights of the four faults
 struct AllStarMechanicStage
 {
@@ -23,6 +25,18 @@ struct AllStarMechanicEvent
 	int m_fuelDrain; // +0x04
 	int m_weaponDropRate; // +0x08
 	AllStarMechanicStage m_stages[4]; // +0x0C
+};
+
+// a score shown where it was won: two seconds (its time runs down to zero)
+class ASMPopupScore
+{
+public:
+	ASMPopupScore() : m_score(0), m_time(0.0f) {}
+
+	unsigned int m_score; // +0x00
+	float m_time; // +0x04 shown while above zero
+	char m_unknown8[0x8]; // +0x08
+	SlSimdMath::SlVector4 m_position; // +0x10
 };
 
 // the order racers are picked in; Reset stores the four bytes as one word

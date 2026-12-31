@@ -38,7 +38,7 @@ namespace
 	const char* const kLicenceSplash = "ui\\frontend\\LicenceSplash\\LicenceSplash";
 
 	const float kMinimumLoadTime = 5.0f;
-	const float kFadeTime = 0.25f;
+	const float g_BlendOutTime = 0.25f;
 
 	// Guessed: the names. The boot sequence, in m_updateStep: the logo movie, the resident and front end
 	// loads under the licence splash, a fade, the attract movie and its fade out.
@@ -55,7 +55,7 @@ namespace
 	};
 }
 
-ResourceList g_StartupResources;  // 0x00BE2528
+ResourceList g_FrontendToolResources;  // 0x00BE2528
 
 cStartup::cStartup()
 {
@@ -160,24 +160,24 @@ void cStartup::Update()
 		{
 			GameManager::ms_pSE_RTTI_SINGLETON->StartLoadResidentData();
 		}
-		g_StartupResources.ClearResourceList();
-		g_StartupResources.AddResource(SlStringT<char>("ui\\frontend\\NewFE\\MainFE"), ::eResourceType_SumoTool, false);
-		g_StartupResources.AddResource(SlStringT<char>("ui\\frontend\\Stickers\\Stickers"), ::eResourceType_SumoTool, false);
-		g_StartupResources.AddResource(SlStringT<char>("ui\\frontend\\Licence\\Licence"), ::eResourceType_SumoTool, false);
-		g_StartupResources.AddResource(SlStringT<char>("ui\\frontend\\fruitmachine\\fruitmachine"), ::eResourceType_SumoTool, true);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->LoadFrontendAssets(&g_StartupResources);
-		g_StartupResources.Sort();
-		g_StartupResources.StartLoadResources();
+		g_FrontendToolResources.ClearResourceList();
+		g_FrontendToolResources.AddResource(SlStringT<char>("ui\\frontend\\NewFE\\MainFE"), ::eResourceType_SumoTool, false);
+		g_FrontendToolResources.AddResource(SlStringT<char>("ui\\frontend\\Stickers\\Stickers"), ::eResourceType_SumoTool, false);
+		g_FrontendToolResources.AddResource(SlStringT<char>("ui\\frontend\\Licence\\Licence"), ::eResourceType_SumoTool, false);
+		g_FrontendToolResources.AddResource(SlStringT<char>("ui\\frontend\\fruitmachine\\fruitmachine"), ::eResourceType_SumoTool, true);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->LoadFrontendAssets(&g_FrontendToolResources);
+		g_FrontendToolResources.SortList();
+		g_FrontendToolResources.StartLoadResources();
 		m_timer = 0.0f;
 		m_updateStep = kStep_Loading;
 		// fall through
 	case kStep_Loading:
-		if (GameManager::ms_pSE_RTTI_SINGLETON->IsResidentDataLoaded() && g_StartupResources.IsLoaded())
+		if (GameManager::ms_pSE_RTTI_SINGLETON->IsResidentDataLoaded() && g_FrontendToolResources.IsLoaded())
 		{
 			if (kMinimumLoadTime < m_timer)
 			{
 				SlDebugPrintfNoLevel("Resident Load Complete after %.2fs", static_cast<double>(m_timer));
-				EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, eFaderOptions_OverEverything);
+				EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, g_BlendOutTime, eFaderOptions_OverEverything);
 				m_timer = 0.0f;
 				m_updateStep = kStep_LoadFade;
 			}
@@ -210,7 +210,7 @@ void cStartup::Update()
 		else if (0.2f < now)
 		{
 			EmSumoToolNode::SetCurrentFadeState(0xFF000000, 0);
-			EmSumoToolNode::FadeScreen(0, 0, 0, 0, kFadeTime, eFaderOptions_OverEverything);
+			EmSumoToolNode::FadeScreen(0, 0, 0, 0, g_BlendOutTime, eFaderOptions_OverEverything);
 			m_updateStep = kStep_Attract;
 		}
 		break;
@@ -227,7 +227,7 @@ void cStartup::Update()
 					m_timer = 0.0f;
 					if (!MoviePlayer2::IsMovieStopped())
 					{
-						EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, eFaderOptions_OverEverything);
+						EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, g_BlendOutTime, eFaderOptions_OverEverything);
 						m_updateStep = kStep_AttractFade;
 					}
 					else

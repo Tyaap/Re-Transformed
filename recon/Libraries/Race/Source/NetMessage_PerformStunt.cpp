@@ -13,30 +13,30 @@ namespace
 NetMessage_PerformStunt::NetMessage_PerformStunt()
 	: NetMessage_GenericRacer(RaceNetMessageFactory::kMessage_PerformStunt)
 {
-	m_stuntPlusOne = 0;
+	m_direction = 0;
 }
 
 void NetMessage_PerformStunt::Write(SumoNet::NetOutPacket& packet) const
 {
 	NetMessage_GenericRacer::Write(packet);
-	packet.Write(static_cast<unsigned int>(m_stuntPlusOne), kStuntBits);
+	packet.Write(static_cast<unsigned int>(m_direction), kStuntBits);
 }
 
 void NetMessage_PerformStunt::Read(SumoNet::NetInPacket& packet)
 {
 	NetMessage_GenericRacer::Read(packet);
-	m_stuntPlusOne = packet.Read(kStuntBits);
+	m_direction = packet.Read(kStuntBits);
 }
 
 // the value is stored one higher than the direction it stands for, so -1 fits the unsigned field
 void NetMessage_PerformStunt::SetDirection(int direction)
 {
-	m_stuntPlusOne = direction + 1;
+	m_direction = direction + 1;
 }
 
 int NetMessage_PerformStunt::GetDirection() const
 {
-	return m_stuntPlusOne - 1;
+	return m_direction - 1;
 }
 
 NetMessage_PerformStunt::~NetMessage_PerformStunt()

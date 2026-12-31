@@ -32,7 +32,7 @@ namespace
 }
 
 // 0x00BAB2B0
-GenHashTable_AnimationHashes g_RaceEndLoseAnimHashes[14] = {
+GenHashTable_AnimationHashes tableMap[14] = {
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_01),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_02),
@@ -71,7 +71,7 @@ AnimationStateRaceEndLose::AnimationStateRaceEndLose(GenHashTable_AnimationHashe
 {
 	m_nextChangeTime = 0.0f;
 	m_queueExit = 1;
-	SetAnimTable(g_RaceEndLoseAnimHashes, kLoseTableCount);
+	SetAnimTable(tableMap, kLoseTableCount);
 }
 
 int AnimationStateRaceEnd::OnEnter()
@@ -131,7 +131,7 @@ bool AnimationStateRaceEnd::UpdateAnimWeights(float deltaTime)
 int AnimationStateRaceEndLose::OnEnter()
 {
 	m_variantProbability = 1.0f;
-	SetAnimTable(&g_RaceEndLoseAnimHashes[kLoseEnterTableFirst], kLoseEnterTableCount);
+	SetAnimTable(&tableMap[kLoseEnterTableFirst], kLoseEnterTableCount);
 	AnimationState::OnEnter();
 	m_variantProbability = kProbabilityStart;
 	m_nextChangeTime = RandDraw.genrand_f32(kFirstChangeMin, kFirstChangeMax);
@@ -142,7 +142,7 @@ bool AnimationStateRaceEndLose::UpdateAnimWeights(float deltaTime)
 {
 	if (m_currentStream >= 0)
 	{
-		SetAnimTable(g_RaceEndLoseAnimHashes, kLoseTableCount);
+		SetAnimTable(tableMap, kLoseTableCount);
 
 		const unsigned int current = static_cast<unsigned int>(m_currentStream);
 		if (!m_streamList[current]->IsPlaying() || current == 0)

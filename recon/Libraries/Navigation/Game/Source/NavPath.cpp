@@ -202,13 +202,13 @@ float NavigablePathInstance::GetNodeRadius(unsigned int node) const
 
 const SlSimdMath::SlVector4& NavigablePathInstance::GetNodePos(unsigned int node) const
 {
-	static const SlSimdMath::SlVector4 s_zero = SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f);  // 0x00EEC9B0, guard 0x00EEC9C0
+	static const SlSimdMath::SlVector4 NoNodePos = SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f);  // 0x00EEC9B0, guard 0x00EEC9C0
 	const NavPathNodeInstanceNode* const pathNode = GetNode(node);
 	if (pathNode != 0)
 	{
 		return pathNode->m_world.row[3];
 	}
-	return s_zero;
+	return NoNodePos;
 }
 
 int NavigablePathInstance::GetNumConnections(unsigned int node) const
@@ -243,7 +243,7 @@ int NavPathInstanceNode::OnPostLoadResolve()
 }
 
 // the visitor GetNumNodes hands to the tree walk
-int CountNodeVisitor(void* node, void* count)
+int VisitNode_CountNavPathNodes(void* node, void* count)
 {
 	if (count != 0)
 	{
@@ -313,7 +313,7 @@ int NavigablePathInstance::GetNumNodes() const
 	{
 		return 0;
 	}
-	TraverseDepthFirst(path->m_pFirstChild, CountNodeVisitor, &count);
+	TraverseDepthFirst(path->m_pFirstChild, VisitNode_CountNavPathNodes, &count);
 	return count;
 }
 
@@ -470,7 +470,7 @@ unsigned int NavigablePathInstance::GetConnection(unsigned int node, unsigned in
 	return kNoNode;
 }
 
-int NavPath_NearestNodeVisitor(void* visited, void* data)
+int VisitNode_FindNearestNavPathNode(void* visited, void* data)
 {
 	NearestNodeSearch* const search = static_cast<NearestNodeSearch*>(data);
 	if (search != 0)
@@ -503,7 +503,7 @@ unsigned int NavigablePathInstance::GetNearestNode(SlSimdMath::SlVector4& positi
 	search.m_bestDistance = -1.0f;
 	search.m_vehicleKinds = vehicleKinds;
 	search.m_pBest = 0;
-	TraverseDepthFirst(path->m_pFirstChild, NavPath_NearestNodeVisitor, &search);
+	TraverseDepthFirst(path->m_pFirstChild, VisitNode_FindNearestNavPathNode, &search);
 	return GetNodeId(search.m_pBest);
 }
 

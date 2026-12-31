@@ -79,7 +79,7 @@ namespace
 	const float kShowTime = 20.0f;
 }
 
-CSceneHelper g_ResultsTimeAttack_stringsScene;  // 0x00C4FCD8  "POST_RACE_STRINGS"
+static CSceneHelper g_PostRaceStrings;  // 0x00C4FCD8  "POST_RACE_STRINGS"
 
 static CSceneHelper g_TimeAttackLeaderBoards;  // 0x00C4FD38  "TIME_ATTACK_MINI_LEADERBOARD"
 #define g_ResultsTimeAttack_scene g_TimeAttackLeaderBoards  // the same object
@@ -97,7 +97,7 @@ void GameState_ShowResultsTimeAttack::OnEnter()
 	CaptureFocus(m_focus);
 	OnLoadResources();
 	m_step = kStep_Leave;
-	if (!g_ResultsTimeAttack_stringsScene.CreateScene("POST_RACE_STRINGS", true, 0))
+	if (!g_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
 		return;
 	}
@@ -162,7 +162,7 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 			m_step = kStep_Show;
 			break;
 		}
-		const int board = RaceHandler::m_pTrack->m_pInfo->m_networkId + (g_GameConfig.m_mirrored != 0 ? kMirroredBoards : -1);
+		const int board = RaceHandler::m_pTrack->m_pInfo->m_networkId + (GameManager::m_GameConfig.m_mirrored != 0 ? kMirroredBoards : -1);
 		m_firstRead = 1;
 		m_board = board;
 		m_step = kStep_StartRead;
@@ -255,7 +255,7 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 			}
 		}
 		const TrackInfo* const info = RaceHandler::m_pTrack->m_pInfo;
-		const int level = g_GameConfig.m_mirrored != 0 ? info->m_staffGhostLevelMirrored : info->m_staffGhostLevel;
+		const int level = GameManager::m_GameConfig.m_mirrored != 0 ? info->m_staffGhostLevelMirrored : info->m_staffGhostLevel;
 		g_ResultsTimeAttack_scene.SetTimeTrialMedalIcon("MEDAL_ICON_0", kMedals - level);
 		g_ResultsTimeAttack_scene.SetTimeTrialMedalIcon("NEXT_MEDAL_ICON", GetPlayerTimeTrialPosition(0));
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("POST_RACE_STRINGS"), 0, false, 1, false, "{A}", Hash("CONTINUE"), 0);
@@ -300,7 +300,7 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 				break;
 			}
 			const TrackInfo* const info = RaceHandler::m_pTrack->m_pInfo;
-			const int level = g_GameConfig.m_mirrored != 0 ? info->m_staffGhostLevelMirrored : info->m_staffGhostLevel;
+			const int level = GameManager::m_GameConfig.m_mirrored != 0 ? info->m_staffGhostLevelMirrored : info->m_staffGhostLevel;
 			if (static_cast<unsigned int>(GetPlayerTimeTrialPosition(0)) < static_cast<unsigned int>(kMedals - level))
 			{
 				g_ResultsTimeAttack_scene.PlayObjectAnim("MEDAL_GROUP", "PASS_START", "PASS_END", PLAYBACK_LINEAR, true);
@@ -314,10 +314,10 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 		{
 			g_ResultsTimeAttack_scene.PlayObjectAnim("BEST_TIME_PANEL", "LOOP_START", "LOOP_START", "LOOP_END", PLAYBACK_LINEAR, -1, true);
 			TrackInfo* const info = RaceHandler::m_pTrack->m_pInfo;
-			const int level = g_GameConfig.m_mirrored != 0 ? info->m_staffGhostLevelMirrored : info->m_staffGhostLevel;
+			const int level = GameManager::m_GameConfig.m_mirrored != 0 ? info->m_staffGhostLevelMirrored : info->m_staffGhostLevel;
 			if (static_cast<unsigned int>(GetPlayerTimeTrialPosition(0)) < static_cast<unsigned int>(kMedals - level))
 			{
-				if (g_GameConfig.m_mirrored != 0)
+				if (GameManager::m_GameConfig.m_mirrored != 0)
 				{
 					info->m_staffGhostLevelMirrored = kMedals - GetPlayerTimeTrialPosition(0);
 				}
@@ -371,7 +371,7 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 	case kStep_StartSequence:
 	case kStep_Leave:
 		g_AnimSequence.OnEnter();
-		Goto(StateID_ShowRewardEarned);
+		GotoState(StateID_ShowRewardEarned);
 		break;
 	}
 }
@@ -385,7 +385,7 @@ void GameState_ShowResultsTimeAttack::OnExit()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Stop(true);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
-	g_ResultsTimeAttack_stringsScene.Release();
+	g_PostRaceStrings.Release();
 	g_ResultsTimeAttack_scene.Release();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	for (unsigned int i = 0; i < 20; ++i)

@@ -1,6 +1,6 @@
 #include "SlInputDevice.h"
 #include "SlKeyboard.h"
-#include "SlInputDevices.h"
+#include "SlInput.h"
 #include "SlKeyboardRecord.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
@@ -247,7 +247,7 @@ SlStringT<char> SlKeyboard::GetKeyFriendlyName(unsigned int key) const
 
 void SlKeyboard::Remove(bool all)
 {
-	SlInputDeviceVector& keyboards = *g_pKeyboardDevices;
+	SlInputDeviceVector& keyboards = *SlInput::m_Keyboard;
 	for (SlInputDeviceVector::iterator it = keyboards.begin(); it != keyboards.end(); ++it)
 	{
 		if (*it == this)
@@ -274,15 +274,15 @@ const char* SlKeyboard::GetClassName() const
 
 void SlKeyboard::Add()
 {
-	m_typeIndex = static_cast<unsigned int>(g_pKeyboardDevices->size());
-	g_pKeyboardDevices->push_back(this);
+	m_typeIndex = static_cast<unsigned int>(SlInput::m_Keyboard->size());
+	SlInput::m_Keyboard->push_back(this);
 	SlInputDevice::Add();
 }
 
 // the focus channel's pressed, released and down keys from its down and last tables
 void SlKeyboard::Update()
 {
-	SlKeyboardRecord& record = m_pKeyboardRecords[GetCleanedFocusChannel(m_focusChannel)];
+	SlKeyboardRecord& record = m_pKeyboardRecords[GetCleanedFocusChannelWrite(m_focusChannel)];
 	record.m_anyDown = 0;
 	record.m_anyPressed = 0;
 	record.m_anyReleased = 0;
@@ -311,7 +311,7 @@ void SlKeyboard::Update()
 
 void SlKeyboard::ResetState(unsigned int channel)
 {
-	SlKeyboardRecord& record = m_pKeyboardRecords[GetCleanedFocusChannel(channel)];
+	SlKeyboardRecord& record = m_pKeyboardRecords[GetCleanedFocusChannelWrite(channel)];
 	record.m_downKeys.clear();
 	record.m_releasedKeys.clear();
 	record.m_pressedKeys.clear();
@@ -329,7 +329,7 @@ void SlKeyboard::ResetState(unsigned int channel)
 void SlKeyboard::SetFocusChannel(unsigned int channel)
 {
 	const SlKeyboardRecord& from = m_pKeyboardRecords[GetCleanedFocusChannelRead(m_focusChannel)];
-	SlKeyboardRecord& to = m_pKeyboardRecords[GetCleanedFocusChannel(channel)];
+	SlKeyboardRecord& to = m_pKeyboardRecords[GetCleanedFocusChannelWrite(channel)];
 	memcpy(to.m_down, from.m_down, sizeof(to.m_down));
 	for (unsigned int key = 0; key < 256; ++key)
 	{

@@ -3,11 +3,11 @@
 
 class RacerInfo;
 
-class AllStarSoundBank
+class AllStarBankSetup
 {
 public:
-	AllStarSoundBank();  // 0x0080FD40
-	~AllStarSoundBank();  // 0x0080FDC0
+	AllStarBankSetup();  // 0x0080FD40
+	~AllStarBankSetup();  // 0x0080FDC0
 
 	DynamicSoundBank m_bank; // +0x0
 	int m_loaded; // +0x2C
@@ -25,7 +25,7 @@ public:
 	void Reset();  // 0x0080FD60
 	Racer* GetLeadingLocal();  // 0x0080FD70
 	void RequestStop(Racer*);  // 0x0080FEC0
-	void RequestMusic(Racer*);  // 0x00810100
+	void SetNewMusicMaster(Racer*);  // 0x00810100
 	void RequestStart(Racer*);  // 0x00810210
 	void Update();  // 0x008103C0
 
@@ -43,5 +43,5 @@ public:
 	AllStarSoundBanks();  // 0x008105A0
 
 	int m_enabled; // +0x0
-	AllStarSoundBank m_banks[10]; // +0x4
+	AllStarBankSetup m_banks[10]; // +0x4
 };

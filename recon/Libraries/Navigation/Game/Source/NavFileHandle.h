@@ -1,9 +1,9 @@
 #pragma once
 
 // A loaded navigation file as the nav loader hands it to KSiffLoader_LinkFile / UnlinkFile.
-struct NavFileHandle
+struct KSiffFileHandle
 {
-	NavFileHandle(void* data, unsigned int size)
+	KSiffFileHandle(void* data, unsigned int size)
 		: m_data(data), m_size(size), m_pLinkData(0), m_readSize(0)
 	{
 	}

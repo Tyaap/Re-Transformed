@@ -63,7 +63,7 @@ public:
 	int SetParameter(const char*, float);  // 0x004FDA40
 	int SetParameter(unsigned int, float);  // 0x004FDA70
 	int SetSwitch(unsigned int, unsigned int);  // 0x004FDAA0
-	void SetActiveListeners(unsigned int);  // 0x004FDAC0
+	void SetListenerMask(unsigned int);  // 0x004FDAC0
 	SeAudio_Wwise_ParamControl_InstanceNode();  // 0x004FDAE0
 	void CleanUp();  // 0x004FDC50
 	int OnScheduledForDeletion();  // 0x004FDD10

@@ -96,7 +96,7 @@ namespace
 
 LightSetInfo g_LightSetInfo;  // 0x00C52868 (descriptive name)
 
-float g_LightSetInfo_DebugDistance;  // 0x00C52824
+float g_LightSetInfo_forceDist;  // 0x00C52824
 
 // the lap a light set's name is for ("lap<n>", n below 15), or 0
 unsigned int GetLapFromName(const char* name)
@@ -167,7 +167,7 @@ void LightSetInfo::FirstTimeInit()
 
 // the transition a track distance is inside (inside, before = -1) or else the last one that ended
 // before it (before); false when there are none
-int LightSetInfo::FindTransitionAt(const LightSetData* pairs, float distance, unsigned int* inside, unsigned int* before)
+int LightSetInfo::GetLightSetPairForRacer(const LightSetData* pairs, float distance, unsigned int* inside, unsigned int* before)
 {
 	if (pairs->m_count == 0)
 	{
@@ -193,11 +193,11 @@ int LightSetInfo::FindTransitionAt(const LightSetData* pairs, float distance, un
 	return 1;
 }
 
-int BlendItem::GetType(SeNodeBase* node, SeNodeBase* from, SeNodeBase* to)
+BlendItem::Type BlendItem::GetType(SeNodeBase* node, SeNodeBase* from, SeNodeBase* to)
 {
 	if (node->GetSE_RTTIPtr() != from->GetSE_RTTIPtr() || node->GetSE_RTTIPtr() != to->GetSE_RTTIPtr())
 	{
-		return 0;
+		return kKind_None;
 	}
 	if (node->IsA(SeInstanceLightNode::m_SE_RTTI) != 0)
 	{
@@ -249,7 +249,7 @@ void BlendItem::Blend_AmbientLight(SlRenderContext& context, float t)
 {
 	SeInstanceLightNode* const shown = static_cast<SeInstanceLightNode*>(m_pShown.Get());
 	LerpColour(static_cast<SeInstanceLightNode*>(m_pFrom.Get())->m_colour, static_cast<SeInstanceLightNode*>(m_pTo.Get())->m_colour, shown->m_colour, t);
-	shown->SetLightParams(context, static_cast<const SeLightData*>(shown));
+	shown->UpdateLightDataInner(context, static_cast<const SeLightData*>(shown));
 }
 
 // the fog: colour scaled by intensity, near / far, density and the ground fog, each mixed by t and
@@ -403,7 +403,7 @@ void BlendItem::ResetLightBlendVisible()
 	(static_cast<SeGraphNode*>(m_pTo.Get())->GetParent().Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
 }
 
-void BlendItem::Init(SeNodeBase* from, SeNodeBase* to, SeNodeBase* shown, int kind)
+void BlendItem::Init(SeNodeBase* from, SeNodeBase* to, SeNodeBase* shown, Type kind)
 {
 	m_pFrom = from;
 	m_pTo = to;
@@ -601,7 +601,7 @@ void BlendItem::Blend_PointLight(SlRenderContext& context, float t)
 		sceneLight->m_matrix = matrix;
 	}
 	sceneLight->UpdateCullSphere();
-	shown->SetLightParams(context, static_cast<const SeLightData*>(shown));
+	shown->UpdateLightDataInner(context, static_cast<const SeLightData*>(shown));
 }
 
 void BlendItem::Blend_SpotLight(SlRenderContext& context, float t)
@@ -618,7 +618,7 @@ void BlendItem::Blend_SpotLight(SlRenderContext& context, float t)
 		(SplatX(SlVec(_mm_load_ss(&t))) * (SlVec(to->m_world.row[3]) - base) + base).Store(matrix.row[3]);
 	}
 	BlendItem_SetLightMatrix(&context, shown, matrix.AsMatrix4());
-	shown->SetLightParams(context, static_cast<const SeLightData*>(shown));
+	shown->UpdateLightDataInner(context, static_cast<const SeLightData*>(shown));
 }
 
 void BlendItem::Blend_DirectionLight(SlRenderContext& context, float t)
@@ -629,7 +629,7 @@ void BlendItem::Blend_DirectionLight(SlRenderContext& context, float t)
 	SlerpRows(this, t, matrix);
 	SlSimdMath::SlVec(SlSimdMath::cWAxis).Store(matrix.row[3]);
 	BlendItem_SetLightMatrix(&context, shown, matrix.AsMatrix4());
-	shown->SetLightParams(context, static_cast<const SeLightData*>(shown));
+	shown->UpdateLightDataInner(context, static_cast<const SeLightData*>(shown));
 }
 
 // the shadow: the renderer's shadow settings with the window, the mixed filter scales, blend
@@ -754,7 +754,7 @@ void LightSetInfo::ResetLightBlendVisible()
 }
 
 // the pair blending into a window, in each of the two window maps
-void LightSetInfo::BlendWindow(SlRenderContext& context, SeWindowNode* window)
+void LightSetInfo::PreDisplay(SlRenderContext& context, SeWindowNode* window)
 {
 	m_lock.Lock();
 	for (int map = 0; map < 2; ++map)
@@ -775,7 +775,7 @@ void LightSetInfo::OnSeCallback(SeCallback callback, void* data)
 		return;
 	}
 	const SeWindowCallbackData* const entry = static_cast<const SeWindowCallbackData*>(data);
-	BlendWindow(*entry->m_pContext, entry->m_pWindow);
+	PreDisplay(*entry->m_pContext, entry->m_pWindow);
 }
 
 // the blend items flushed; the names and the items' array go with the members
@@ -798,7 +798,7 @@ void LightSetData::Flush()
 	m_setCount = 0;
 }
 
-void LightSetInfo::FlushTransitions()
+void LightSetInfo::Flush()
 {
 	for (int type = 0; type < 2; ++type)
 	{
@@ -910,7 +910,7 @@ void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase>& window
 	}
 	unsigned int inside = 0xFFFFFFFF;
 	unsigned int before = 0xFFFFFFFF;
-	if (!FindTransitionAt(list, distance, &inside, &before))
+	if (!GetLightSetPairForRacer(list, distance, &inside, &before))
 	{
 		return;
 	}
@@ -1036,7 +1036,7 @@ void LightSetInfo::BuildBlendInfo(TrackTransitionPair* pair)
 			SlDebugPrintf(SlDebugLevel_Error, "Failed to find affected object called %s, edited from %s and %s", name, node->GetName(), other->GetName());
 			continue;
 		}
-		const int kind = BlendItem::GetType(node, other, affected.Get());
+		const BlendItem::Type kind = BlendItem::GetType(node, other, affected.Get());
 		if (kind == BlendItem::kKind_None)
 		{
 			SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 1081);
@@ -1052,7 +1052,7 @@ void LightSetInfo::BuildBlendInfo(TrackTransitionPair* pair)
 	{
 		BlendItem blank;
 		pair->m_items.Add(blank);
-		pair->m_items.GetItemPtr(pair->m_items.GetSize() - 1)->Init(from.Get(), to.Get(), 0, 8);
+		pair->m_items.GetItemPtr(pair->m_items.GetSize() - 1)->Init(from.Get(), to.Get(), 0, static_cast<BlendItem::Type>(8));
 	}
 }
 
@@ -1255,9 +1255,9 @@ void LightSetInfo::Update(Racer* racer)
 	}
 	const int viewportIndex = static_cast<int>(racer->m_view);
 	float distance = racer->m_pRacerStats->GetCurrentTrackDistance(1);
-	if (g_LightSetInfo_DebugDistance != 0.0f)
+	if (g_LightSetInfo_forceDist != 0.0f)
 	{
-		distance = g_LightSetInfo_DebugDistance;
+		distance = g_LightSetInfo_forceDist;
 	}
 	const Driver* const driver = racer->m_pDriver;
 	if (driver == 0)
@@ -1292,10 +1292,10 @@ LightSetInfo::LightSetInfo() : m_unknown4(0)
 // the transitions flushed; the lock, the window maps and the transition lists go with the members
 LightSetInfo::~LightSetInfo()
 {
-	FlushTransitions();
+	Flush();
 }
 
-TrackHandle2C::~TrackHandle2C()
+TrackCubeEnv::~TrackCubeEnv()
 {
 	if (m_handle != 0)
 	{
@@ -1303,6 +1303,6 @@ TrackHandle2C::~TrackHandle2C()
 	}
 }
 
-TrackObject30::TrackObject30(TrackCreation&)
+TrackSFX::TrackSFX(TrackCreation&)
 {
 }

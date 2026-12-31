@@ -117,7 +117,7 @@ SlSimdMath::SlVector4 RacerCompressedPosition::GetVector() const
 void RacerCompressedPosition::SetAbsoluteConstraints()
 {
 	const SlSimdMath::SlVector4& half = ms_absoluteBox.m_extent;
-	m_worldVector.Setup(-half[0], half[0], ms_absoluteBitsX, -half[1], half[1], ms_absoluteBitsY,
+	m_worldVector.SetConstraints(-half[0], half[0], ms_absoluteBitsX, -half[1], half[1], ms_absoluteBitsY,
 		-half[2], half[2], ms_absoluteBitsZ);
 }
 

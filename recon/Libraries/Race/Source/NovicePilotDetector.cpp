@@ -17,7 +17,7 @@ class SlXMLAttribute;
 NovicePilotDetectorSetup NovicePilotDetectorSetup::m_defaultSetup = { 60.0f, 20.0f, 50.0f, 50.0f };  // 0x00BB047C
 
 // state 0: waits for the racer to fly
-void NovicePilotDetector::WaitForPlane(float)
+void NovicePilotDetector::UpdateState_Inactive(float)
 {
 	if (m_pRacer->GetDriveMode(1) != eDriveMode_Plane)
 	{
@@ -35,7 +35,7 @@ void NovicePilotDetector::WaitForPlane(float)
 }
 
 // state 6: finished
-void NovicePilotDetector::Finish(float)
+void NovicePilotDetector::UpdateState_Done(float)
 {
 	m_pRacer->m_pUser->m_novicePilot = 0;
 	m_pRacer->m_services.DeactivateService(ServiceHash_NOVICEPILOTDETECTOR);
@@ -156,9 +156,9 @@ void NovicePilotDetector::UpdateState_ChooseResetY(float)
 
 void NovicePilotDetector::UpdateState_ChooseFlightAssist(float)
 {
-	if (g_GameConfig.m_difficulty != 0 && g_GameConfig.m_difficulty != 1)
+	if (GameManager::m_GameConfig.m_difficulty != 0 && GameManager::m_GameConfig.m_difficulty != 1)
 	{
-		if (!m_hardNoticed)
+		if (!m_flightAssistInfo)
 		{
 			if (m_assistAsked)
 			{
@@ -225,7 +225,7 @@ void NovicePilotDetector::UpdateState_ChooseFlightAssist(float)
 
 // one measuring window: 0 when it has ended (with whether the stick was past the threshold for
 // the share of it and whether that beat the last window), 1 while it runs
-int NovicePilotDetector::MeasureWindow(float dt, float share, int& exceeded, int& improved)
+int NovicePilotDetector::UpdateInputDetection(float dt, float share, int& exceeded, int& improved)
 {
 	improved = 0;
 	exceeded = 0;
@@ -313,15 +313,15 @@ void NovicePilotDetector::SetFlightAssist(unsigned int yes)
 
 void NovicePilotDetector::SetFlightAssistInfo()
 {
-	m_hardNoticed = 1;
+	m_flightAssistInfo = 1;
 }
 
 // state 1: measures for an inverted pitch
-void NovicePilotDetector::DetectInvertY(float dt)
+void NovicePilotDetector::UpdateState_DetectingInvertY(float dt)
 {
 	int exceeded;
 	int improved;
-	if (MeasureWindow(dt, static_cast<float>(m_pSetup->m_percentThresholdInvertY * 0.01f), exceeded, improved) == 0)
+	if (UpdateInputDetection(dt, static_cast<float>(m_pSetup->m_percentThresholdInvertY * 0.01f), exceeded, improved) == 0)
 	{
 		if (exceeded != 0)
 		{
@@ -335,11 +335,11 @@ void NovicePilotDetector::DetectInvertY(float dt)
 }
 
 // state 3: measures for flight assist
-void NovicePilotDetector::DetectFlightAssist(float dt)
+void NovicePilotDetector::UpdateState_DetectingFlightAssist(float dt)
 {
 	int exceeded;
 	int improved;
-	if (MeasureWindow(dt, static_cast<float>(m_pSetup->m_percentThresholdFlightAssist * 0.01f), exceeded, improved) == 0 && exceeded != 0)
+	if (UpdateInputDetection(dt, static_cast<float>(m_pSetup->m_percentThresholdFlightAssist * 0.01f), exceeded, improved) == 0 && exceeded != 0)
 	{
 		SwitchState(State_ChooseFlightAssist);
 	}
@@ -359,16 +359,16 @@ void NovicePilotDetector::UpdateService(float dt)
 	switch (m_state)
 	{
 	case State_Inactive:
-		WaitForPlane(dt);
+		UpdateState_Inactive(dt);
 		return;
 	case State_DetectingInvertY:
-		DetectInvertY(dt);
+		UpdateState_DetectingInvertY(dt);
 		return;
 	case State_ChooseInvertY:
 		UpdateState_ChooseInvertY(dt);
 		return;
 	case State_DetectingFlightAssist:
-		DetectFlightAssist(dt);
+		UpdateState_DetectingFlightAssist(dt);
 		return;
 	case State_ChooseResetY:
 		UpdateState_ChooseResetY(dt);
@@ -377,7 +377,7 @@ void NovicePilotDetector::UpdateService(float dt)
 		UpdateState_ChooseFlightAssist(dt);
 		return;
 	case State_Done:
-		Finish(dt);
+		UpdateState_Done(dt);
 		return;
 	}
 }

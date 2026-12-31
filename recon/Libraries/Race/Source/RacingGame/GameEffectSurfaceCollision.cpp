@@ -23,16 +23,16 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 
-float g_SurfaceCollision_NormalOffset = -0.1f;  // 0x00BA71BC  -0.1
-float g_SurfaceCollision_MoveThreshold = 0.1f;  // 0x00BA727C  0.1
-float g_SurfaceCollision_VelocityMax = 1.0f;  // 0x00BA72E8  1
-float g_SurfaceCollision_VelocityMin = 0.5f;  // 0x00BA72EC  0.5
-float g_SurfaceCollision_SpawnMax = 1.0f;  // 0x00BA72F0  1
-float g_SurfaceCollision_SpawnMin = 0.5f;  // 0x00BA72F4  0.5
-float g_SurfaceCollision_ScaleMax = 1.0f;  // 0x00BA72F8  1
-float g_SurfaceCollision_ScaleMin = 0.25f;  // 0x00BA72FC  0.25
-float g_SurfaceCollision_SpeedMax = 40.0f;  // 0x00BA7300  40
-float g_SurfaceCollision_SpeedMin = 5.0f;  // 0x00BA7304  5
+static float k_BRING_IN = -0.1f;  // 0x00BA71BC  -0.1
+float k_SAME_POSITION_THRESHOLD = 0.1f;  // 0x00BA727C  0.1
+float k_SCRAPE_MAX_VEL_SCALE = 1.0f;  // 0x00BA72E8  1
+float k_SCRAPE_MIN_VEL_SCALE = 0.5f;  // 0x00BA72EC  0.5
+float k_SCRAPE_MAX_SPAWN_SCALE = 1.0f;  // 0x00BA72F0  1
+float k_SCRAPE_MIN_SPAWN_SCALE = 0.5f;  // 0x00BA72F4  0.5
+float k_SCRAPE_MAX_SIZE_SCALE = 1.0f;  // 0x00BA72F8  1
+float k_SCRAPE_MIN_SIZE_SCALE = 0.25f;  // 0x00BA72FC  0.25
+float k_SCRAPE_VEL_FOR_MAX = 40.0f;  // 0x00BA7300  40
+float k_SCRAPE_VEL_FOR_MIN = 5.0f;  // 0x00BA7304  5
 
 void GameEffectSurfaceCollision::Init()
 {
@@ -74,7 +74,7 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 		const RacerCollisionListener* const listener =
 			racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()))->m_pListener;
 		if (listener != 0 && listener->m_vehicleHit != RacerCollisionListener::kHit_None &&
-			LengthSq3(SlVec(racer->GetPhysicsBody()->m_velocity.m_linear)).X() > g_SurfaceCollision_SpeedMin * g_SurfaceCollision_SpeedMin)
+			LengthSq3(SlVec(racer->GetPhysicsBody()->m_velocity.m_linear)).X() > k_SCRAPE_VEL_FOR_MIN * k_SCRAPE_VEL_FOR_MIN)
 		{
 			unsigned int material = 4;
 			if (racer->m_driveMode == eDriveMode_Plane)
@@ -97,11 +97,11 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 				const SlMatrix4& frame = body->m_shapeTransform;
 				const SlVec p = SlVec(local);
 				const SlVec world = SplatX(p) * SlVec(frame.row[0]) + SplatY(p) * SlVec(frame.row[1]) +
-					(SplatZ(p) * SlVec(frame.row[2]) + SlVec(frame.row[3])) + g_SurfaceCollision_NormalOffset * SlVec(normal);
+					(SplatZ(p) * SlVec(frame.row[2]) + SlVec(frame.row[3])) + k_BRING_IN * SlVec(normal);
 				const SlVector4 contact = InverseTransformPoint(world, frame);
 				const SlVector4 worldPoint = world;
 				const int near = LengthSq3(SlVec(contact) - SlVec(m_contactPosition)).X() <
-					g_SurfaceCollision_MoveThreshold * g_SurfaceCollision_MoveThreshold;
+					k_SAME_POSITION_THRESHOLD * k_SAME_POSITION_THRESHOLD;
 				const int alive = GetSystemHasParticles(m_pParticleInstance.Get());
 				if (near != 0 || alive == 0)
 				{
@@ -111,10 +111,10 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 					}
 					const SlVector4 along = Dot3(SlVec(racer->GetPhysicsBody()->m_velocity.m_linear), SlVec(normal));
 					const SlVec slide = SlVec(racer->GetPhysicsBody()->m_velocity.m_linear) - SplatX(SlVec(along)) * SlVec(normal);
-					const float ratio = SlUnitRatio(Sqrt(LengthSq3(slide)).X(), g_SurfaceCollision_SpeedMin, g_SurfaceCollision_SpeedMax);
-					const float velocity = g_SurfaceCollision_VelocityMax * ratio + g_SurfaceCollision_VelocityMin * (1.0f - ratio);
-					const float scale = g_SurfaceCollision_ScaleMax * ratio + g_SurfaceCollision_ScaleMin * (1.0f - ratio);
-					const float spawn = g_SurfaceCollision_SpawnMax * ratio + (1.0f - ratio) * g_SurfaceCollision_SpawnMin;
+					const float ratio = SlUnitRatio(Sqrt(LengthSq3(slide)).X(), k_SCRAPE_VEL_FOR_MIN, k_SCRAPE_VEL_FOR_MAX);
+					const float velocity = k_SCRAPE_MAX_VEL_SCALE * ratio + k_SCRAPE_MIN_VEL_SCALE * (1.0f - ratio);
+					const float scale = k_SCRAPE_MAX_SIZE_SCALE * ratio + k_SCRAPE_MIN_SIZE_SCALE * (1.0f - ratio);
+					const float spawn = k_SCRAPE_MAX_SPAWN_SCALE * ratio + (1.0f - ratio) * k_SCRAPE_MIN_SPAWN_SCALE;
 					SlMatrix4 transform;
 					SlVec(cXAxis).Store(transform.row[0]);
 					SlVec(cYAxis).Store(transform.row[1]);

@@ -44,15 +44,15 @@ public:
 	int OnCreatedObjectFromFile();  // 0x0052CCC0 (vtable slot 44)
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x004F6520
 	SeAudio_Wwise_Listener_InstanceNode();  // 0x004FBAB0
-	void SetAttachedNode(SeWindowNode*);  // 0x004FBB20
+	void SetWindow(SeWindowNode*);  // 0x004FBB20
 	void SetListenerIndex(unsigned int);  // 0x004FBB30
 	SlSimdMath::SlVector4* GetPosition();  // 0x004FBB50
-	unsigned int GetListenerIndex() const;  // 0x004FBB60
+	unsigned int GetViewportIndex() const;  // 0x004FBB60
 	void SetSpatialized(int);  // 0x004FBB70
 	void SetSpeakerVolumes(const SpeakerVolumes&);  // 0x004FBBA0
-	void SetAudioEnabled(int);  // 0x004FBC00
-	void SetMotionEnabled(int);  // 0x004FBC40
-	SeInstanceCameraNode* GetAttachedCamera() const;  // 0x004FBCE0
+	void SetActiveSound(int);  // 0x004FBC00
+	void SetActiveMotion(int);  // 0x004FBC40
+	SeInstanceCameraNode* GetSourceCamera() const;  // 0x004FBCE0
 	int OnCreate();  // 0x004FBDB0
 	void OnRender();  // 0x004FBE50
 

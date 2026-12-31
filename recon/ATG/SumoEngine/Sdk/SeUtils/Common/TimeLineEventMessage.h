@@ -22,7 +22,7 @@ public:
 		kDestination_NearbyInstance = 4
 	};
 
-	// m_message values; names from the editor combo strings (g_TimeLineEventMessage_MessageNames)
+	// m_message values; names from the editor combo strings (g_pMessageComboStrings)
 	enum
 	{
 		kMessage_Trigger = 0,

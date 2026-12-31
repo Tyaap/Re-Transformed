@@ -52,7 +52,7 @@ unsigned int Water13Simulation::UnRegister(void* data, unsigned int, void*, unsi
 }
 
 // the properties and, with some, their wave height from the scale
-void Water13Simulation::SetProperties(Water13SimulationProperties* properties)
+void Water13Simulation::SetSimulationProperties(Water13SimulationProperties* properties)
 {
 	m_pProperties = properties;
 	if (properties != 0)
@@ -69,7 +69,7 @@ Water13Renderable* Water13Simulation::GetRenderable() const
 // the renderable's splashes go on the render thread
 void Water13Simulation::DeleteRenderableSplashes(Water13Renderable* renderable)
 {
-	SlRenderer::AddRenderTask(renderable, &Water13Renderable::DeleteSplashes, 0, 0);
+	SlRenderer::AddRenderTask(renderable, &Water13Renderable::OnDestroySplashes, 0, 0);
 }
 
 void Water13Simulation::DestroySplashes()
@@ -185,7 +185,7 @@ void Water13Simulation::Splash(Water13Visitors::SimulationCoordinateQuadVisitor&
 
 // The surface waves on the list blend to the new set; without any a new splash is made, as Splash
 // makes the others.
-void Water13Simulation::BlendToWaves(const Water13SurfaceWaves::Definition& waves, float time)
+void Water13Simulation::SetSurfaceWaves(const Water13SurfaceWaves::Definition& waves, float time)
 {
 	for (Water13Splash* splash = m_pSplashes; splash != 0; splash = splash->m_pNext)
 	{

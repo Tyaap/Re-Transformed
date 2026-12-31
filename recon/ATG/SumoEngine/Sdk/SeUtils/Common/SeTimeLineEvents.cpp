@@ -18,8 +18,8 @@
 // (from definition)) and the 8 messages (Trigger, Stop Trigger, Enable, Disable,
 // Enable / Disable Render, Enable / Disable Update), each with its index as the value.
 
-extern const char* g_TimeLineEventMessage_DestinationNames[5] = { "NONE", "SYSTEM", "CHILDREN", "NODE", "NEARBY INSTANCE (from definition)" }; // 0x00B0AEE8
-extern const char* g_TimeLineEventMessage_MessageNames[8] = { "Trigger", "Stop Trigger", "Enable", "Disable", "Enable Render", "Disable Render", "Enable Update", "Disable Update" }; // 0x00B0AEFC
+const char* g_pComboBoxStrings[5] = { "NONE", "SYSTEM", "CHILDREN", "NODE", "NEARBY INSTANCE (from definition)" }; // 0x00B0AEE8
+const char* g_pMessageComboStrings[8] = { "Trigger", "Stop Trigger", "Enable", "Disable", "Enable Render", "Disable Render", "Enable Update", "Disable Update" }; // 0x00B0AEFC
 
 void TimeLineEventMessage::SetUpMessageParams(SeMessageBase* message)
 {
@@ -94,7 +94,7 @@ void TimeLineEventMessage::AddDestinationComboStrings(SeAttribute* attribute)
 {
 	for (unsigned int i = 0; i < 5; ++i)
 	{
-		attribute->AddEnumValue(g_TimeLineEventMessage_DestinationNames[i], static_cast<int>(i));
+		attribute->AddEnumValue(g_pComboBoxStrings[i], static_cast<int>(i));
 	}
 }
 
@@ -102,6 +102,6 @@ void TimeLineEventMessage::AddMessageComboStrings(SeAttribute* attribute)
 {
 	for (unsigned int i = 0; i < 8; ++i)
 	{
-		attribute->AddEnumValue(g_TimeLineEventMessage_MessageNames[i], static_cast<int>(i));
+		attribute->AddEnumValue(g_pMessageComboStrings[i], static_cast<int>(i));
 	}
 }

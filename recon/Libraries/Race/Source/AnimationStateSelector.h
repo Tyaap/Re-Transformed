@@ -6,7 +6,7 @@ class AnimationStateSelector : public AnimationState
 {
 public:
 	// values of m_selectMode (third constructor argument): how OnEnter picks the stream (Guessed: the names)
-	enum SelectMode
+	enum eSelectType
 	{
 		kSelectMode_Random = 0,             // GetRandomStreamIndex()
 		kSelectMode_SelectAnimToPlay = 1,   // GetStreamIndex(SelectAnimToPlay())

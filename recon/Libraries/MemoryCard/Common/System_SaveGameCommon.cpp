@@ -73,7 +73,7 @@ int SaveGameFileSystemCommon::Update()
 			break;
 		case kState_Delete:
 			SaveGame_PowerLock();
-			DeleteSaveFile();
+			SaveGame_DeleteData();
 			break;
 		case kState_SelectDeviceForce:
 			SaveGame_StateWaitForDeviceSelect(1);
@@ -209,7 +209,7 @@ void SaveGameFileSystemCommon::SetErrorState(unsigned int message, bool closeDev
 	}
 }
 
-void SaveGameFileSystemCommon::Command_CheckFreeSpace()
+void SaveGameFileSystemCommon::Command_OnBootCheckFreeSpace()
 {
 	const unsigned int check = static_cast<unsigned int>(CheckFreeSpace());
 	if (check != HASH_ERROR_OK)
@@ -301,7 +301,7 @@ void SaveGameFileSystemCommon::RestoreProfile()
 }
 
 // the save buffer's allocation freed and its pointers cleared
-void SaveGameFileSystemCommon::FreeSaveBuffer()
+void SaveGameFileSystemCommon::DestroySaveData()
 {
 	SeMemoryCardBuffer* const buffer = m_pSaveBuffer;
 	if (buffer->memory != 0)
@@ -332,7 +332,7 @@ unsigned int SaveGameFileSystemCommon::VerifySaveFile(unsigned int size)
 
 // A new save buffer for the save: the file is the data and a header of 16 bytes, its allocation
 // in whole 0x800 byte blocks.
-void SaveGameFileSystemCommon::SetSave(SeMemoryCardSave* save)
+void SaveGameFileSystemCommon::Initialise(SeMemoryCardSave* save)
 {
 	if (m_pSaveBuffer != 0)
 	{
@@ -377,7 +377,7 @@ void SaveGameFileSystemCommon::SetCmd(unsigned int command)
 	case DESC_Command_VerifyProfileTime: Command_VerifyProfileTime(); break;
 	case DESC_Command_Repair: Command_Repair(); break;
 	case DESC_Command_DeleteProfile: Command_DeleteProfile(); break;
-	case DESC_Command_CheckFreeSpace: Command_CheckFreeSpace(); break;
+	case DESC_Command_CheckFreeSpace: Command_OnBootCheckFreeSpace(); break;
 	}
 }
 

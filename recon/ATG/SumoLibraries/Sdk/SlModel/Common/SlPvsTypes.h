@@ -14,4 +14,3 @@ struct SlPvsTreeNode
 class SlPvsData;
 
 // the visibility data loaded (set and cleared by its resource handlers)
-extern SlPvsData* g_SeVisibilityData;  // 0x00E9A468

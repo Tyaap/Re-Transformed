@@ -1,6 +1,6 @@
 // The Steam side shared by the two leaderboard readers (SumoNet::NetBoardsReadFriends and SumoNet::NetBoardsReadRanks),
 // written out the same way in each of their functions: the leaderboard's name and sort order, and one downloaded entry
-// copied into a record. A record (NetBoardsRecord, SumoNetBoardsRecord.h) is 0x90 bytes: the global rank, the score
+// copied into a record. A record (NetBoardRecord, SumoNetBoardsRecord.h) is 0x90 bytes: the global rank, the score
 // widened to 64 bits, 8 zero bytes, the user's persona name (0x20 bytes, the last forced to 0), the user's Steam id,
 // the 10 detail words, a flag byte (bit 0 set when the Steam id is valid) and the attached UGC handle.
 #pragma once
@@ -40,11 +40,11 @@ namespace SumoNetBoardsSteam
 		return FindLeaderboard(name, boardId);
 	}
 
-	// copies the downloaded entry at the index into the record (a NetBoardsRecord). It takes the download
+	// copies the downloaded entry at the index into the record (a NetBoardRecord). It takes the download
 	// result, whose entries handle is read through SteamUserStats().
 	inline void ReadEntry(void* to, const LeaderboardScoresDownloaded_t* result, int index)
 	{
-		NetBoardsRecord* const record = static_cast<NetBoardsRecord*>(to);
+		NetBoardRecord* const record = static_cast<NetBoardRecord*>(to);
 		LeaderboardEntry_t entry;
 		int details[kDownloadDetailCount];
 		SteamUserStats()->GetDownloadedLeaderboardEntry(result->m_hSteamLeaderboardEntries, index, &entry, details, kDownloadDetailCount);
@@ -57,7 +57,7 @@ namespace SumoNetBoardsSteam
 		}
 		else
 		{
-			record->m_flags |= NetBoardsRecord::kRecordFlag_GameClip;
+			record->m_flags |= NetBoardRecord::kRecordFlag_GameClip;
 		}
 		strncpy(record->m_name, SteamFriends()->GetFriendPersonaName(entry.m_steamIDUser), 32);
 		record->m_attachmentId.m_low = static_cast<unsigned int>(entry.m_hUGC);

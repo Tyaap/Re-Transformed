@@ -44,7 +44,7 @@ public:
 // One entry of the animation database (a std::vector of them): the racer hash, the
 // vehicle type ("driver", "car", ...), the animation file prefix, the scene path and the state
 // definitions; GetAnimDefs looks entries up by type and prefix.
-class AnimationDatabaseEntry
+class sAnimDatabaseEntry
 {
 public:
 	unsigned int m_racerHash; // +0x00 the RacerInfo hash

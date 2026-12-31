@@ -13,7 +13,7 @@ public:
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x007FB2B0
 
 	NetMessage_DestroyWeapon();  // 0x007FB250
-	Racer* GetRacer() const;  // 0x007FB300
+	Racer* GetDestroyer() const;  // 0x007FB300
 
 	Racer* m_pRacer; // +0xC
 };

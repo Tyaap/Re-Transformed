@@ -24,21 +24,21 @@ namespace
 	const unsigned int kKeyframe_Done = HUDHash_OFF;
 }
 
-unsigned int g_HUDOverlayText_k_CENTRAL_TEXT_GROUP = Hash("HUD_OVERLAY_SCENE\\CENTRAL_INFO_SCROLL_TEXT");  // 0x00C563C4
-unsigned int g_HUDOverlayText_k_CENTRAL_TEXT = Hash("HUD_OVERLAY_SCENE\\MESSAGE_TEXT");  // 0x00C563C8
-unsigned int g_HUDOverlayText_FadeObject = Hash("HUD_OVERLAY_SCENE\\BGBAR");  // 0x00C563CC
-unsigned int g_HUDOverlayText_FadeKeyframeSet = Hash("KEYFRAME_OFF");  // 0x00C563D0
-unsigned int g_HUDOverlayText_FadeKeyframe = Hash("KEYFRAME_ON");  // 0x00C563D4
+unsigned int k_CENTRAL_TEXT_GROUP = Hash("HUD_OVERLAY_SCENE\\CENTRAL_INFO_SCROLL_TEXT");  // 0x00C563C4
+unsigned int k_CENTRAL_TEXT = Hash("HUD_OVERLAY_SCENE\\MESSAGE_TEXT");  // 0x00C563C8
+unsigned int k_BGBAR = Hash("HUD_OVERLAY_SCENE\\BGBAR");  // 0x00C563CC
+unsigned int k_BGBAR_OFF = Hash("KEYFRAME_OFF");  // 0x00C563D0
+unsigned int k_BGBAR_ON = Hash("KEYFRAME_ON");  // 0x00C563D4
 
 void HUD::HUDOverlay_Text::Show()
 {
-	ToolSceneManager()->ShowObject(g_HUDOverlayText_k_CENTRAL_TEXT_GROUP, true);
+	ToolSceneManager()->ShowObject(k_CENTRAL_TEXT_GROUP, true);
 	m_hidden = 0;
 }
 
 void HUD::HUDOverlay_Text::Hide()
 {
-	ToolSceneManager()->HideObject(g_HUDOverlayText_k_CENTRAL_TEXT_GROUP, true);
+	ToolSceneManager()->HideObject(k_CENTRAL_TEXT_GROUP, true);
 	m_hidden = 1;
 }
 
@@ -84,16 +84,16 @@ void HUD::HUDOverlay_Text::Update(float dt)
 	bool active = true;
 	if (item.m_state == kItem_Queued)
 	{
-		ToolSceneManager()->ChangeTextObjectString(g_HUDOverlayText_k_CENTRAL_TEXT, &item.m_text);
-		const float width = static_cast<float>(static_cast<unsigned int>(ToolSceneManager()->GetStringPixelWidth(g_HUDOverlayText_k_CENTRAL_TEXT)));
+		ToolSceneManager()->ChangeTextObjectString(k_CENTRAL_TEXT, &item.m_text);
+		const float width = static_cast<float>(static_cast<unsigned int>(ToolSceneManager()->GetStringPixelWidth(k_CENTRAL_TEXT)));
 		item.m_x = kStartX;
 		const float endX = kEndX - width;
 		item.m_endX = endX;
 		item.m_speed = 0.0f < item.m_duration ? static_cast<float>(fabs(endX - kStartX)) / item.m_duration : kDefaultSpeed;
 		if (m_hidden == 0)
 		{
-			ToolSceneManager()->SetToKeyframe(g_HUDOverlayText_k_CENTRAL_TEXT_GROUP, kKeyframe_Scrolling, true);
-			OverrideXPosition(g_HUDOverlayText_k_CENTRAL_TEXT, item.m_x);
+			ToolSceneManager()->SetToKeyframe(k_CENTRAL_TEXT_GROUP, kKeyframe_Scrolling, true);
+			OverrideXPosition(k_CENTRAL_TEXT, item.m_x);
 		}
 		item.m_state = kItem_Scrolling;
 	}
@@ -112,14 +112,14 @@ void HUD::HUDOverlay_Text::Update(float dt)
 			}
 			if (m_hidden == 0)
 			{
-				ToolSceneManager()->SetToKeyframe(g_HUDOverlayText_k_CENTRAL_TEXT_GROUP, kKeyframe_Done, true);
+				ToolSceneManager()->SetToKeyframe(k_CENTRAL_TEXT_GROUP, kKeyframe_Done, true);
 			}
 		}
 		if (m_hidden != 0)
 		{
 			return;
 		}
-		OverrideXPosition(g_HUDOverlayText_k_CENTRAL_TEXT, item.m_x);
+		OverrideXPosition(k_CENTRAL_TEXT, item.m_x);
 	}
 	else
 	{
@@ -142,7 +142,7 @@ void HUD::HUDOverlay_Text::Update(float dt)
 		const float next = m_fade - dt * kFadeSpeed;
 		m_fade = !(0.0f > next) ? next : 0.0f;
 	}
-	ToolSceneManager()->SetObjectKeyframeByHash(g_HUDOverlayText_FadeObject, g_HUDOverlayText_FadeKeyframeSet, g_HUDOverlayText_FadeKeyframe, m_fade, true);
+	ToolSceneManager()->SetObjectKeyframeByHash(k_BGBAR, k_BGBAR_OFF, k_BGBAR_ON, m_fade, true);
 }
 
 // every item emptied (no duration, no text), the ring back at its start, no fade, and
@@ -157,7 +157,7 @@ void HUD::HUDOverlay_Text::Reset()
 	m_fade = 0.0f;
 	m_current = 0;
 	m_next = 0;
-	ToolSceneManager()->SetToKeyframe(g_HUDOverlayText_k_CENTRAL_TEXT_GROUP, kKeyframe_Done, true);
+	ToolSceneManager()->SetToKeyframe(k_CENTRAL_TEXT_GROUP, kKeyframe_Done, true);
 }
 
 // Construction and destruction: the eight items each hold a 0x80-byte sized string.

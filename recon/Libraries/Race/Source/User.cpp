@@ -33,7 +33,7 @@
 #include <vector>
 
 // the tutorials' names by index (their icon and screen names)
-extern const char g_User_TutorialNames[32][32] =
+const char User::m_TutorialFileNames[32][32] =
 {
 	"ACCELERATING", "PICK_UPS", "DRIFTING", "DRIFT_BOOST_1", "BOOST", "HOT_ROD", "ICE_CANNON", "RC_CAR",
 	"TWISTER", "SWARM", "GLOVE", "BLOWFISH", "FIREWORK", "BLOCKING", "STUNTS_LAND", "DRIFT_CHALLENGE_101",
@@ -45,7 +45,7 @@ extern const char g_User_TutorialNames[32][32] =
 // A race's finish moves the player's ratings: first to last of the field is -1 .. 1, and that moves it less the more
 // games have been played (down to a minimum after the falloff games). Once settled, the weighted rating moves by the
 // latest game's weight only. Both ratings stay in 0 .. 100.
-void User::RecordFinishPosition(unsigned char position, unsigned char count)
+void User::AddFinishPosition(unsigned char position, unsigned char count)
 {
 	// -1 for first place through 1 for last
 	const float result = count > 1 ? static_cast<float>(position) * (1.0f / static_cast<float>(count - 1)) * 2.0f - 1.0f : -1.0f;
@@ -128,14 +128,14 @@ int User::HasPassedTutorial(unsigned char tutorial)
 unsigned int User::GetTutorialIcon()
 {
 	char name[128];
-	sprintf_s(name, sizeof(name), "TUTORIAL_ICONS_%s\\TUTORIAL_ICONS", g_User_TutorialNames[m_tutorialIndex]);
+	sprintf_s(name, sizeof(name), "TUTORIAL_ICONS_%s\\TUTORIAL_ICONS", m_TutorialFileNames[m_tutorialIndex]);
 	return Hash(name);
 }
 
 unsigned int User::GetTutorialTick()
 {
 	char name[128];
-	sprintf_s(name, sizeof(name), "TUTORIAL_ICONS_%s\\TICK", g_User_TutorialNames[m_tutorialIndex]);
+	sprintf_s(name, sizeof(name), "TUTORIAL_ICONS_%s\\TICK", m_TutorialFileNames[m_tutorialIndex]);
 	return Hash(name);
 }
 
@@ -148,7 +148,7 @@ void User::ShowTutIcon()
 	}
 	scenes->ShowScene(m_tutorialScene);
 	char name[128];
-	sprintf_s(name, sizeof(name), "TUTORIAL_ICONS_%s\\TICK", g_User_TutorialNames[m_tutorialIndex]);
+	sprintf_s(name, sizeof(name), "TUTORIAL_ICONS_%s\\TICK", m_TutorialFileNames[m_tutorialIndex]);
 	scenes->HideObject(Hash(name), true);
 }
 
@@ -187,9 +187,9 @@ void User::DestroyTutIcon()
 	}
 }
 
-void User::SetFruitMachineChallengeSuccess(int success)
+void User::SetCompletedSecondaryGoal(int success)
 {
-	m_challengeSuccess = success;
+	m_completedSecondaryGoal = success;
 }
 
 void User::Initialise(unsigned int stats)
@@ -206,7 +206,7 @@ void User::Initialise(unsigned int stats)
 	m_tutorialPassTime = 0.0f;
 	m_tutorialShown = -1;
 	m_unknownAC4 = 0;
-	m_challengeSuccess = 0;
+	m_completedSecondaryGoal = 0;
 	m_fruitMachineIndex = 0xFF;
 	m_retryEvent = -1;
 	m_retryCount = 0;
@@ -343,14 +343,14 @@ void User::UpdateTutorials()
 				const Racer* const racer = FindMyRacer();
 				if (racer != 0)
 				{
-					gameType->ShowTutorialText(reinterpret_cast<const char*>(buffer), 9999.0f, racer->m_index);
+					gameType->ShowTutorialMessageText(reinterpret_cast<const char*>(buffer), 9999.0f, racer->m_index);
 				}
 			}
 			SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			if (scenes != 0)
 			{
 				char name[64];
-				sprintf_s(name, sizeof(name), "TUTORIAL_ICONS_%s", g_User_TutorialNames[m_tutorialIndex]);
+				sprintf_s(name, sizeof(name), "TUTORIAL_ICONS_%s", m_TutorialFileNames[m_tutorialIndex]);
 				m_tutorialScene = Hash(name);
 				if (!scenes->IsSceneCreated(m_tutorialScene))
 				{
@@ -470,12 +470,12 @@ int User::GetFruitMachineType()
 			m_fruitMachine = fruitChance > draw ? kFruitMachine_Gift : kFruitMachine_Challenge;
 		}
 	}
-	if ((GetGameMode() == eGameMode_Online && m_challengeSuccess != 0) ||
-		(GetGameMode() == eGameMode_PartyPlay && m_challengeSuccess != 0))
+	if ((GetGameMode() == eGameMode_Online && m_completedSecondaryGoal != 0) ||
+		(GetGameMode() == eGameMode_PartyPlay && m_completedSecondaryGoal != 0))
 	{
 		m_fruitMachine = kFruitMachine_Gift;
 	}
-	m_challengeSuccess = 0;
+	m_completedSecondaryGoal = 0;
 	return static_cast<int>(m_fruitMachine);
 }
 
@@ -485,7 +485,7 @@ int User::ActivateTutorial(int tutorial, float time, unsigned int flags)
 	{
 		return 1;
 	}
-	if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.m_replayMode == EReplayMode_Recording || RaceHandler::GetNumLocalHumanRacers() > 1)
+	if (GameManager::m_GameConfig.m_replayMode == EReplayMode_Playing || GameManager::m_GameConfig.m_replayMode == EReplayMode_Recording || RaceHandler::GetNumLocalHumanRacers() > 1)
 	{
 		return 1;
 	}
@@ -514,7 +514,7 @@ int User::ActivateTutorial(int tutorial, float time, unsigned int flags)
 	m_tutorialFlags = flags;
 	m_tutorialState = UserTutorialState_Waiting;
 	char path[256];
-	sprintf_s(path, sizeof(path), "ui\\frontend\\tutorials\\%s", g_User_TutorialNames[tutorial]);
+	sprintf_s(path, sizeof(path), "ui\\frontend\\tutorials\\%s", m_TutorialFileNames[tutorial]);
 	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(m_tutorialSound, 0, 0);
 	GameDataLoader::AddDynamicUIResource(path, eResourceType_SumoTool);
 	GameDataLoader::StartLoadDynamicUIResources();
@@ -614,7 +614,7 @@ void User::UpdateProgressionAwards()
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(this, "Nomad", 1, 0);
 	}
-	if (g_GameConfig.m_numLocal > 3)
+	if (GameManager::m_GameConfig.m_numLocal > 3)
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(this, "House Party Of The Dead", 1, 0);
 	}

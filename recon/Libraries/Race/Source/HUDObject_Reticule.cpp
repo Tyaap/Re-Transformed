@@ -65,7 +65,7 @@ namespace HUD
 		}
 	}
 	// the target's screen position, given in thousandths.
-	void HUDObject_Reticule::SetTargetPosition(float x, float y)
+	void HUDObject_Reticule::SetPosition(float x, float y)
 	{
 		if (m_on != 0)
 		{

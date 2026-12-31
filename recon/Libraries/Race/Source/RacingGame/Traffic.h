@@ -40,7 +40,7 @@ public:
 	void UpdatePhantom(float);  // 0x0073C7C0
 	void Traffic:: Init(unsigned int, unsigned int);  // 0x0073CC00
 	void UpdateSpline(float, unsigned int);  // 0x0073CE80
-	void ResetVisibility();  // 0x0073D160
+	void ResetSplinePos();  // 0x0073D160
 	void Spawn(int, float, float, float, Traffic*, float, int);  // 0x0073D270
 	void Update(float);  // 0x0073D810
 

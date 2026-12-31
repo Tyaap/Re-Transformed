@@ -100,7 +100,7 @@
 #include "Libraries/Race/Source/RacingGame/RacerParamsClasses.h"
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInput.h"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlQuaternionSimd.h"
 #include "SlMaths/Common/SlSimd.h"
@@ -208,7 +208,7 @@ namespace
 
 	const float kInputDeadZone = 0.05f;
 
-	const int kHandlingStat_Alternate = 4;
+	const int kVehicleClass_Arena = 4;
 
 	const float kBlinkPeriod = 0.15f;
 
@@ -221,14 +221,14 @@ namespace
 	// the boost system's current (top) record, or null; looked up again at each use (name guessed)
 	const BoostLevelSetup* TopBoostLevel()
 	{
-		const unsigned int levels = g_pBoostSystemSetup->m_numLevels;
-		return levels != 0 ? &g_pBoostSystemSetup->m_levels[levels - 1] : 0;
+		const unsigned int levels = GameDatabase::m_boostSetup->m_numLevels;
+		return levels != 0 ? &GameDatabase::m_boostSetup->m_levels[levels - 1] : 0;
 	}
 }
 
 float g_BoostFailEffectTime = 1.6f;  // 0x00B687A0
 
-unsigned int g_EMANIMATORWATEREXPAnimMineExpANIM01Hash = FnvHashString("EM_ANIMATOR_WATER_EXP_Anim_Mine_Exp_ANIM_01");  // 0x00BCF68C
+unsigned int g_ui_sAnim_Mine_Exp_Hash = FnvHashString("EM_ANIMATOR_WATER_EXP_Anim_Mine_Exp_ANIM_01");  // 0x00BCF68C
 
 void WaterSurfaceProperties::Reset()
 {
@@ -243,22 +243,22 @@ void WaterSurfaceProperties::Reset()
 	ResetOwn();
 }
 
-void PlaneControls::SetThrottle(float value)
+void SlAeroplaneControls::SetThrottle(float value)
 {
 	m_throttle = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
 }
 
-void PlaneControls::SetRoll(float value)
+void SlAeroplaneControls::SetRoll(float value)
 {
 	m_roll = value < -1.0f ? -1.0f : (value > 1.0f ? 1.0f : value);
 }
 
-void PlaneControls::SetBrake(float value)
+void SlAeroplaneControls::SetBrake(float value)
 {
 	m_brake = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
 }
 
-void PlaneControls::SetDrift(float value)
+void SlAeroplaneControls::SetDrift(float value)
 {
 	m_drift = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
 }
@@ -423,9 +423,9 @@ void Racer::GetWaterProperties2(const SlSimdMath::SlVector4* points, const SlSim
 	}
 }
 
-int Racer::GetHandlingStat() const
+int Racer::GetVehicleClass() const
 {
-	const int forced = m_handlingStatOverride;
+	const int forced = m_vehicleClassOverride;
 	if (forced != -1)
 	{
 		return forced;
@@ -451,7 +451,7 @@ int Racer::GetHandlingStat() const
 		}
 		if (params->m_classSettings.m_forceArena == 0)
 		{
-			return g_GameConfig.m_aiDifficulty;
+			return GameManager::m_GameConfig.m_aiDifficulty;
 		}
 	}
 	return 4;
@@ -465,9 +465,9 @@ void Racer::ApplyFMStatPerks()
 	}
 
 	int award = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetFruitMachineWinItemHash(static_cast<unsigned int>(m_index));
-	if (g_GameConfig.m_debugFruitMachineAward != 0 && g_GameConfig.m_debugFruitMachineAward <= 44)
+	if (GameManager::m_GameConfig.m_debugFruitMachineAward != 0 && GameManager::m_GameConfig.m_debugFruitMachineAward <= 44)
 	{
-		award = GameDatabase::m_pFruitMachineAwardsInfo[g_GameConfig.m_debugFruitMachineAward - 1].m_nameHash;
+		award = GameDatabase::m_pFruitMachineAwardsInfo[GameManager::m_GameConfig.m_debugFruitMachineAward - 1].m_nameHash;
 	}
 
 	// one of the racer record's stat perk words is switched on
@@ -526,11 +526,11 @@ void Racer::PostUpdate(float deltaTime)
 }
 
 // a transform prompt trigger: the transform button shows the prompt for that vehicle
-void Racer::RequestTransformPrompt(unsigned int prompt)
+void Racer::InitialiseTransformPrompt(unsigned int prompt)
 {
 	if (TransformButton* const button = static_cast<TransformButton*>(m_services.GetService(ServiceHash_TRANSFORMBUTTON)))
 	{
-		button->RequestPrompt(prompt);
+		button->Enable(prompt);
 	}
 }
 
@@ -1291,7 +1291,7 @@ void Racer::SetKeepMinimalImmunity()
 	}
 }
 
-void Racer::SendPerformStuntMessage(int direction)
+void Racer::SendNetMessage_PerformStunt(int direction)
 {
 	RaceNetMessageFactory* const factory = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageFactory;
 	SumoNet::NetMessageManager* const sender = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageManager;
@@ -1392,11 +1392,11 @@ float Racer::GetCarClassSpeedMul() const
 	switch (m_driveMode)
 	{
 	case eDriveMode_Car:
-		return GameDatabase::m_pRacerParams->m_classSettings.m_carClass[GetHandlingStat()];
+		return GameDatabase::m_pRacerParams->m_classSettings.m_carClass[GetVehicleClass()];
 	case eDriveMode_Plane:
-		return GameDatabase::m_pRacerParams->m_classSettings.m_planeClass[GetHandlingStat()];
+		return GameDatabase::m_pRacerParams->m_classSettings.m_planeClass[GetVehicleClass()];
 	case eDriveMode_Boat:
-		return GameDatabase::m_pRacerParams->m_classSettings.m_boatClass[GetHandlingStat()];
+		return GameDatabase::m_pRacerParams->m_classSettings.m_boatClass[GetVehicleClass()];
 	}
 	return 1.0f;
 }
@@ -1623,7 +1623,7 @@ void Racer::ClearFixedRacingLine()
 	m_lineTracker.SetFixedRacingLine(0, 0xFFFFFFFF, 0);
 }
 
-void Racer::StartStunt(unsigned int direction, float time, float strength)
+void Racer::TriggerStunt(unsigned int direction, float time, float strength)
 {
 	const int mode = m_driveMode;
 	if (mode == eDriveMode_Car)
@@ -1632,11 +1632,11 @@ void Racer::StartStunt(unsigned int direction, float time, float strength)
 	}
 	else if (mode == eDriveMode_Boat)
 	{
-		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->StartStunt(static_cast<int>(direction), time, strength);
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->TriggerBarrelRoll(static_cast<int>(direction), time, strength);
 	}
 	else if (mode == eDriveMode_Plane)
 	{
-		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->StartStunt(static_cast<int>(direction), time, strength);
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->TriggerBarrelRoll(static_cast<int>(direction), time, strength);
 		m_pNearMissPlane->Check(0);
 	}
 }
@@ -2781,7 +2781,7 @@ void Racer::ForceVehicleTransform(eDriveMode mode, unsigned int flags)
 void Racer::AnimViewerSwitchVehicle(eVehicleTypes type)
 {
 	// only in the animation viewer event
-	if (g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer)
+	if (GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer)
 	{
 		static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->AnimViewerSwitchVehicle(type);
 	}
@@ -2960,7 +2960,7 @@ void Racer::HandleInputAccel(float accel)
 		if (topSpeed > 0.0f)
 		{
 			const float fraction = GetVehicleSpeedMps() / topSpeed;
-			if (fraction < g_pBoostSystemSetup->m_assistCutOff)
+			if (fraction < GameDatabase::m_boostSetup->m_assistCutOff)
 			{
 				assist = 1.0f;
 			}
@@ -3277,7 +3277,7 @@ void Racer::OnNetMessage_PerformStunt(unsigned int direction)
 	{
 		time = GameDatabase::m_pRacerParams->m_stunt.m_stuntLengthPlane;
 	}
-	StartStunt(direction, time, GameDatabase::m_pRacerParams->m_stunt.m_stuntRatioForNext);
+	TriggerStunt(direction, time, GameDatabase::m_pRacerParams->m_stunt.m_stuntRatioForNext);
 }
 
 float Racer::GetSlowdownStatMul() const
@@ -3287,21 +3287,21 @@ float Racer::GetSlowdownStatMul() const
 	const eDriveMode mode = m_driveMode;
 	if (mode == eDriveMode_Car)
 	{
-		const RacerCarStatCurves& curves = GetHandlingStat() == kHandlingStat_Alternate
+		const RacerPhysicsCarStatMulSetup& curves = GetVehicleClass() == kVehicleClass_Arena
 			? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carArenaCurves
 			: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carRacingCurves;
 		mul = curves.m_slowdown.GetValue(static_cast<float>(level));
 	}
 	else if (mode == eDriveMode_Boat)
 	{
-		const RacerBoatStatCurves& curves = GetHandlingStat() == kHandlingStat_Alternate
+		const RacerPhysicsBoatStatMulSetup& curves = GetVehicleClass() == kVehicleClass_Arena
 			? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatArenaCurves
 			: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatRacingCurves;
 		mul = curves.m_slowdown.GetValue(static_cast<float>(level));
 	}
 	else if (mode != eDriveMode_Plane)
 	{
-		const RacerPlaneStatCurves& curves = GetHandlingStat() == kHandlingStat_Alternate
+		const RacerPhysicsPlaneStatMulSetup& curves = GetVehicleClass() == kVehicleClass_Arena
 			? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeArenaCurves
 			: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeRacingCurves;
 		mul = curves.m_slowdown.GetValue(static_cast<float>(level));
@@ -3452,7 +3452,7 @@ unsigned int Racer::IsInAllStarIntro() const
 	return false;
 }
 
-int Racer::GetNumBoostLevels() const
+int Racer::GetHandlingStat() const
 {
 	if (IsUnderAiControl())
 	{
@@ -3658,7 +3658,7 @@ void RacerHelpers::REC_DisableOnWindows(const SePtr<SeGraphNode>& node, const Ra
 	node->ModifyRenderMask(show, hide, 1);
 }
 
-SlColour<0, 1, 2, 3> Racer::GetSlipStreamColour() const
+SlColour<0, 1, 2, 3> Racer::GetCharacterColour() const
 {
 	const RacerInfo* const record = m_pRacerInfo;
 	SlColour<0, 1, 2, 3> colour(SlColourStatic<SlColourRGBA>::BLACK.m_packed);
@@ -3710,11 +3710,11 @@ void Racer::UpdateCarSetupNoRollingRoad(unsigned int apply)
 	static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_playerControlled = IsAIState() ? 0 : 1;
 	if (GameDatabase::m_pRacerParams->m_statOverride.m_noSetupCurves == 0)
 	{
-		const int stat = GetHandlingStat();
+		const int stat = GetVehicleClass();
 		const RacerVehicleSetups* const data = m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups;
 		const CarSetup& base = data->m_carSetup;
-		const RacerCarStatCurves* const set = stat == kHandlingStat_Alternate ? &data->m_carArenaCurves : &data->m_carRacingCurves;
-		const float level = static_cast<float>(static_cast<unsigned int>(GetNumBoostLevels()));
+		const RacerPhysicsCarStatMulSetup* const set = stat == kVehicleClass_Arena ? &data->m_carArenaCurves : &data->m_carRacingCurves;
+		const float level = static_cast<float>(static_cast<unsigned int>(GetHandlingStat()));
 		float curve[7];
 		curve[0] = set->m_sideFrictionMul.GetValue(level);
 		curve[1] = set->m_aftertouchMul.GetValue(level);
@@ -3796,8 +3796,8 @@ void Racer::UpdateBoatSetup()
 		const unsigned int levelA = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_acceleration, m_pRacerInfo,
 			&RacerInfo::m_accelerationBonus, &RacerInfo::m_acceleration);
 		const unsigned int levelB = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_speed, m_pRacerInfo, &RacerInfo::m_speedBonus, &RacerInfo::m_speed);
-		const unsigned int boostLevels = static_cast<unsigned int>(GetNumBoostLevels());
-		const RacerBoatStatCurves* const curves = GetHandlingStat() == kHandlingStat_Alternate
+		const unsigned int boostLevels = static_cast<unsigned int>(GetHandlingStat());
+		const RacerPhysicsBoatStatMulSetup* const curves = GetVehicleClass() == kVehicleClass_Arena
 			? &m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatArenaCurves
 			: &m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatRacingCurves;
 		const float boost = static_cast<float>(boostLevels);
@@ -3830,16 +3830,16 @@ void Racer::UpdateBoatSetup()
 			m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatSetup.m_drift.m_mFRotationAnglePower, setup->m_drift.m_mFRotationMaxAngleDegsPs);
 	}
 	body->m_pSetup->m_nitro.m_mBAllowNitro = 0;
-	body->m_pSetup->m_general.m_rayCollisionFlags = 0x10;
-	body->m_pSetup->m_general.m_collisionFlags = CollisionTypes_Unknown4;
+	body->m_pSetup->m_general.m_collisionType = CollisionTypes_Racer;
+	body->m_pSetup->m_general.m_wallMaterial = CollisionMaterial_Wall;
 	body->m_pSetup->m_general.m_keepFlowFlags = WaterSurfacePropertiesBase::kWaterFlag_KeepFlow;
-	body->m_pSetup->m_general.m_bulletCollisionFilter = 5;
+	body->m_pSetup->m_general.m_bulletCollisionMask = CollisionMaterial_Ground | CollisionMaterial_Wall;
 	body->m_pSetup->m_waterTest.m_viscosityFlags1 = WaterSurfacePropertiesBase::kWaterFlag_Viscosity1;
 	body->m_pSetup->m_waterTest.m_viscosityFlags2 = WaterSurfacePropertiesBase::kWaterFlag_Viscosity2;
 	body->m_pSetup->m_waterTest.m_pGetWaterProperties = &Racer::GetWaterProperties;
 	body->m_pSetup->m_waterTest.m_pGetWaterPropertiesBatch = &Racer::GetWaterProperties2;
 	setup = body->m_pSetup;
-	setup->m_drift.m_mFMinSpeedForDriftMph = GameDatabase::m_pRacerParams->m_classSettings.m_carClass[GetHandlingStat()] * setup->m_drift.m_mFMinSpeedForDriftMph;
+	setup->m_drift.m_mFMinSpeedForDriftMph = GameDatabase::m_pRacerParams->m_classSettings.m_carClass[GetVehicleClass()] * setup->m_drift.m_mFMinSpeedForDriftMph;
 	body->UpdateSetup();
 }
 
@@ -3928,8 +3928,8 @@ void Racer::UpdatePlaneSetup()
 	{
 		const unsigned int levelA = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_acceleration, record, &RacerInfo::m_accelerationBonus, &RacerInfo::m_acceleration);
 		const unsigned int levelB = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_speed, record, &RacerInfo::m_speedBonus, &RacerInfo::m_speed);
-		const unsigned int boostLevels = static_cast<unsigned int>(GetNumBoostLevels());
-		const RacerPlaneStatCurves* const curves = GetHandlingStat() == kHandlingStat_Alternate ? &data->m_planeArenaCurves : &data->m_planeRacingCurves;
+		const unsigned int boostLevels = static_cast<unsigned int>(GetHandlingStat());
+		const RacerPhysicsPlaneStatMulSetup* const curves = GetVehicleClass() == kVehicleClass_Arena ? &data->m_planeArenaCurves : &data->m_planeRacingCurves;
 		const float speed = curves->m_speedMul.GetValue(static_cast<float>(levelB));
 		body->m_setup.m_main.m_maxSpeed = body->m_setup.m_main.m_maxSpeed * speed;
 		body->m_setup.m_main.m_maxSpeedDownHill = speed * body->m_setup.m_main.m_maxSpeedDownHill;
@@ -3958,11 +3958,11 @@ void Racer::UpdatePlaneSetup()
 				body->m_setup.m_drift.m_rudderPower, body->m_setup.m_drift.m_maxRudder);
 		}
 	}
-	body->m_setup.m_general.m_collisionFilter74 = 0x10;
-	body->m_setup.m_general.m_collisionFilter70 = -1;
-	body->m_setup.m_general.m_collisionFilter94 = 4;
-	body->m_setup.m_general.m_collisionFilter90 = 0x208;
-	body->m_setup.m_general.m_collisionFilter78 = 8;
+	body->m_setup.m_general.m_collisionType = CollisionTypes_Racer;
+	body->m_setup.m_general.m_collisionFlags = -1;
+	body->m_setup.m_general.m_wallMaterial = CollisionMaterial_Wall;
+	body->m_setup.m_general.m_waterMaterial = CollisionMaterial_PlaneWall | CollisionMaterial_NoEffects;
+	body->m_setup.m_general.m_bulletCollisionMask = CollisionMaterial_PlaneWall;
 	body->m_setup.m_pGetWaterPropertiesBatch = &Racer::GetWaterProperties2;
 	body->UpdateSetup();
 }
@@ -3986,7 +3986,7 @@ void Racer::UpdateCameras()
 	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Plane])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeChase;
 	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Plane])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeChaseDef;
 
-	const int stat = GetHandlingStat();
+	const int stat = GetVehicleClass();
 	const float carScale = GameDatabase::m_pRacerParams->m_classSettings.m_carClass[stat];
 	const float boatScale = GameDatabase::m_pRacerParams->m_classSettings.m_boatClass[stat];
 	const float planeScale = GameDatabase::m_pRacerParams->m_classSettings.m_planeClass[stat];
@@ -4013,7 +4013,7 @@ void Racer::UpdateCameras()
 		&static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Boat])->m_params,
 		&static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Plane])->m_params,
 										 &static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params };
-	if (GetHandlingStat() == kHandlingStat_Alternate)
+	if (GetVehicleClass() == kVehicleClass_Arena)
 	{
 		const RacerCameraSetup* const fixed[3] = { &m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_carArena,
 			&m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_boatArena,
@@ -4489,7 +4489,7 @@ void Racer::OnNetMessage_Respot(NetMessage_RespotRacer* message)
 	if (kind != RespotReason_Scripted1)
 	{
 		unsigned int keepLine = 1;
-		if (kind == RespotReason_OffTrack && lap == 2 && g_GameConfig.m_pTrack->m_nameHash == HASH_burningrangers)
+		if (kind == RespotReason_OffTrack && lap == 2 && GameManager::m_GameConfig.m_pTrack->m_nameHash == HASH_burningrangers)
 		{
 			keepLine = 0;
 		}
@@ -4533,7 +4533,7 @@ SlGamepad* Racer::GetGamepad() const
 	{
 		return g_pTouchScreenDevice;
 	}
-	const SlInputDeviceVector* const devices = g_pInputDevices;
+	const SlInputDeviceVector* const devices = SlInput::m_Gamepad;
 	if (devices == 0)
 	{
 		return 0;
@@ -4614,7 +4614,7 @@ void Racer::UpdateCarSetup()
 		const unsigned int levelA = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_acceleration, m_pRacerInfo,
 			&RacerInfo::m_accelerationBonus, &RacerInfo::m_acceleration);
 		const unsigned int levelB = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_speed, m_pRacerInfo, &RacerInfo::m_speedBonus, &RacerInfo::m_speed);
-		const RacerCarStatCurves* const curves = GetHandlingStat() == kHandlingStat_Alternate ? &m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carArenaCurves
+		const RacerPhysicsCarStatMulSetup* const curves = GetVehicleClass() == kVehicleClass_Arena ? &m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carArenaCurves
 			: &m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carRacingCurves;
 		const float a = static_cast<float>(levelA);
 		const float fwdFrictionMul = curves->m_fwdFrictionMul.GetValue(a);
@@ -4626,13 +4626,13 @@ void Racer::UpdateCarSetup()
 	}
 
 	const float timeStep = SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_stepLength;
-	setup->m_general.m_collisionGroup = 4;
-	setup->m_general.m_bulletCollisionMask = 5;
+	setup->m_general.m_wallMaterial = CollisionMaterial_Wall;
+	setup->m_general.m_bulletCollisionMask = CollisionMaterial_Ground | CollisionMaterial_Wall;
 	setup->m_nitro.m_mBAllowNitro = 0;
-	setup->m_general.m_groundMaterial = 1;
+	setup->m_general.m_groundMaterial = CollisionMaterial_Ground;
 	setup->m_general.m_collisionType = CollisionTypes_Racer;
 	setup->m_general.m_suspensionFlags = 0x10;
-	setup->m_general.m_rayCollisionFlags = 2;
+	setup->m_general.m_rayCollisionFlags = CollisionTypes_World;
 	setup->m_general.m_trackGravityMaterials = 2;
 	setup->m_general.m_integrationSubSteps = static_cast<unsigned int>(timeStep / 0.016666668f);
 	setup->m_wheels[0].m_suspension.m_groundMaterials = 1;
@@ -4647,7 +4647,7 @@ void Racer::UpdateCarSetup()
 	static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pDriveLine->m_tractionControl = 1;
 	static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pDriveLine->m_drivingAid = 1;
 
-	int difficulty = m_handlingStatOverride;
+	int difficulty = m_vehicleClassOverride;
 	if (difficulty == -1)
 	{
 		difficulty = 4;
@@ -4675,7 +4675,7 @@ void Racer::UpdateCarSetup()
 			}
 			else
 			{
-				difficulty = g_GameConfig.m_aiDifficulty;
+				difficulty = GameManager::m_GameConfig.m_aiDifficulty;
 			}
 		}
 	}
@@ -5123,11 +5123,11 @@ void Racer::InitialiseRacerServices(bool replay)
 	}
 	m_teleportSettings.m_state = Racer::DelayedTeleportSettings::kState_None;
 	m_stateMachine.m_pOwnerObject = this;
-	m_stateMachine.SetName("PlayerBehaviour");
+	m_stateMachine.SetDebugName("PlayerBehaviour");
 	m_stateMachine.Flush();
 	m_stateMachine.ReqGoto(StateID_BehaviourGrid);
 	m_respotStateMachine.m_pOwnerObject = this;
-	m_respotStateMachine.SetName("Respot");
+	m_respotStateMachine.SetDebugName("Respot");
 	m_respotStateMachine.Flush();
 	m_lineTracker.m_lookAhead = 20;
 	m_lineTracker.m_targetWaypoint = 0xFFFFFFF6;
@@ -5135,7 +5135,7 @@ void Racer::InitialiseRacerServices(bool replay)
 
 	if (!replay)
 	{
-		if (!(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
+		if (!(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 		{
 			m_services.CreateService("INVENTORY", this, 0x140);
 			m_services.CreateService("EFFECT_SPINOUT", this, 8);
@@ -5193,7 +5193,7 @@ void Racer::InitialiseRacerServices(bool replay)
 			m_services.CreateService("SPECTRESERVICE", this, 0x10C);
 		}
 		const bool allStars = (RaceHandler::m_pCurrentGame->m_flags & HUD::HUDElementFlag_StarBar) != 0;
-		if (!(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
+		if (!(GameManager::m_GameConfig.m_pEvent != 0 && GameManager::m_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 		{
 			m_services.CreateService("RACER_REACTIONS", this, 0x108);
 			if (GameManager::ms_pSE_RTTI_SINGLETON->m_transformsLocked == 0)
@@ -5366,14 +5366,14 @@ void Racer::UpdateRacerServices(float dt)
 
 void Racer::UpdateVehicleSetups()
 {
-	const int stat = GetHandlingStat();
-	if (m_handlingStatApplied != stat)
+	const int stat = GetVehicleClass();
+	if (m_vehicleClassApplied != stat)
 	{
 		UpdateCarSetup();
 		UpdateBoatSetup();
 		UpdatePlaneSetup();
 		UpdateCameras();
-		m_handlingStatApplied = stat;
+		m_vehicleClassApplied = stat;
 	}
 	float boostOn = 0.0f;
 	float boostOn2 = 0.0f;
@@ -5445,17 +5445,17 @@ void Racer::UpdateVehicleSetups()
 		switch (m_driveMode)
 		{
 		case eDriveMode_Car:
-			curveValue = (GetHandlingStat() == kHandlingStat_Alternate ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carArenaCurves
+			curveValue = (GetVehicleClass() == kVehicleClass_Arena ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carArenaCurves
 				: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carRacingCurves).m_boostMul.GetValue(static_cast<float>(GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_boost, m_pRacerInfo, &RacerInfo::m_boostBonus, &RacerInfo::m_boost)));
 			break;
 		case eDriveMode_Plane:
 		{
-			curveValue = (GetHandlingStat() == kHandlingStat_Alternate ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeArenaCurves
+			curveValue = (GetVehicleClass() == kVehicleClass_Arena ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeArenaCurves
 				: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeRacingCurves).m_boostMul.GetValue(static_cast<float>(GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_boost, m_pRacerInfo, &RacerInfo::m_boostBonus, &RacerInfo::m_boost)));
 			break;
 		}
 		case eDriveMode_Boat:
-			curveValue = (GetHandlingStat() == kHandlingStat_Alternate ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatArenaCurves
+			curveValue = (GetVehicleClass() == kVehicleClass_Arena ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatArenaCurves
 				: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatRacingCurves).m_boostMul.GetValue(static_cast<float>(GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_boost, m_pRacerInfo, &RacerInfo::m_boostBonus, &RacerInfo::m_boost)));
 			break;
 		}
@@ -5583,7 +5583,7 @@ ControlScheme* Racer::GetControlScheme() const
 	}
 	else
 	{
-		const SlInputDeviceVector* const devices = g_pInputDevices;
+		const SlInputDeviceVector* const devices = SlInput::m_Gamepad;
 		const unsigned int index = static_cast<unsigned int>(m_control);
 		if (devices != 0)
 		{
@@ -5766,7 +5766,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	: m_unknown14(-1), m_replayGhost(creation.m_flags & CarCreation::kCreate_ReplayGhost), m_useCarSkeleton(0), m_aiRollingRoad(0), m_unknownBit5(0),
 	m_unknownBit6(0), m_pursuitHit(0), m_weaponDebounce(0), m_index(index), m_pRacerInfo(info), m_pUser(0),
 	m_pDriver(0), m_pendingEvents(0), m_view(-1), m_renderMask(0),
-	m_driveMode(eDriveMode_Car), m_respotDriveMode(3), m_handlingStatApplied(0), m_handlingStatOverride(-1),
+	m_driveMode(eDriveMode_Car), m_respotDriveMode(3), m_vehicleClassApplied(0), m_vehicleClassOverride(-1),
 	m_brakeScale(0.0f), m_pendingAllStarAnim(0), m_pGameCamera(0), m_unknownC1C0(0), m_lastShieldAttacker(0),
 	m_pPlaneUserCollision(0), m_pPlaneUpListener(0), m_pAudio(0),
 	m_characterName(creation.m_characterName), m_name2(creation.m_name2), m_pTrack(0),
@@ -6453,7 +6453,7 @@ void Racer::OnMsg(Message* msg)
 						Siff::NavData::Navigation::s_pNavigation->DisableRacingLinesUsingMarker(linked->GetTag(), 0);
 						CheckIfOnDisabledRacingLine(1);
 					}
-					RaceHandler::m_pWorld->m_pWeaponManager->RecheckFirstPlaceAttackLines();
+					RaceHandler::m_pWorld->m_pWeaponManager->RespondToRacingLinesDisabled();
 				}
 				break;
 			}
@@ -6470,7 +6470,7 @@ void Racer::OnMsg(Message* msg)
 						Siff::NavData::Navigation::s_pNavigation->DisableRacingLinesUsingMarker(linked->GetTag(), 1);
 						CheckIfOnDisabledRacingLine(1);
 					}
-					RaceHandler::m_pWorld->m_pWeaponManager->RecheckFirstPlaceAttackLines();
+					RaceHandler::m_pWorld->m_pWeaponManager->RespondToRacingLinesDisabled();
 				}
 				break;
 			}
@@ -6567,7 +6567,7 @@ void Racer::OnMsg(Message* msg)
 					{
 						RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.AddCollidablePhantom(
 							NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON, &weapon->m_collision, m_index + 1,
-							s_WeaponTypeNames[weapon->m_type], NetCollidable::kInvalidUID, 0);
+							g_sUniqueWeaponNames[weapon->m_type], NetCollidable::kInvalidUID, 0);
 					}
 				}
 				break;
@@ -6650,7 +6650,7 @@ void Racer::OnMsg(Message* msg)
 			case HASH_TransformCarPrompt:
 			case HASH_TransformBoatPrompt:
 			case HASH_TransformPlanePrompt:
-				RequestTransformPrompt(hash);
+				InitialiseTransformPrompt(hash);
 				break;
 			case kTrig_RaceEvent1:
 			case kRaceEvent_BarrierShot:
@@ -6736,7 +6736,7 @@ void Racer::OnMsg(Message* msg)
 				break;
 			case HASH_CameraShake:
 				SlDebugPrintf(SlDebugLevel_NoLevel, " CameraShake");
-				RaceHandler::StartShake();
+				RaceHandler::ApplyEventCameraShake();
 				break;
 			case HASH_ScreenSplash:
 				SlDebugPrintf(SlDebugLevel_NoLevel, " ScreenSplash");
@@ -6746,7 +6746,7 @@ void Racer::OnMsg(Message* msg)
 			{
 				SlDebugPrintf(SlDebugLevel_NoLevel, " MineExplosionFX");
 				GameEffectAnimation* const effect = new (kMemAlloc) GameEffectAnimation();
-				effect->Instance(g_EMANIMATORWATEREXPAnimMineExpANIM01Hash, m_models[eVehicleType_Plane].m_pEntity->GetParent().Get());
+				effect->Instance(g_ui_sAnim_Mine_Exp_Hash, m_models[eVehicleType_Plane].m_pEntity->GetParent().Get());
 				SlSimdMath::SlVector4 position;
 				position = trigger->m_world.row[3];
 				SlSimdMath::SlVector4 rotation;
@@ -6772,7 +6772,7 @@ void Racer::OnMsg(Message* msg)
 				{
 					SlDebugPrintf(SlDebugLevel_NoLevel, "  %s", trigger->m_links[i].Get()->GetShortName());
 					stream = SePtr<SeNodeBase>(trigger->m_links[i]);
-					RaceHandler_TriggerAnimationStream(stream);
+					RaceHandler_PlayLinkedAnimation(stream);
 				}
 				break;
 			}
@@ -6836,7 +6836,7 @@ void Racer::OnMsg(Message* msg)
 			WeaponEffect_Flippy* const flippy = static_cast<WeaponEffect_Flippy*>(m_services.GetService(ServiceHash_EFFECT_FLIPPY));
 			if (flippy != 0 && flippy->m_effectEnabled != 0)
 			{
-				flippy->OnTriggerHash(hashes[i]);
+				flippy->OnTriggerPhantomCollision(hashes[i]);
 			}
 		}
 		if (respotLater != 0)
@@ -6895,17 +6895,17 @@ RacerHoverPlaneUpListener::RacerHoverPlaneUpListener()
 	m_up = SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 0.0f);
 }
 
-void PlaneControls::SetThrottleAxis(float value)
+void SlAeroplaneControls::SetThrottleAxis(float value)
 {
 	m_throttleAxis = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
 }
 
-void PlaneControls::SetSteerAxis(float value)
+void SlAeroplaneControls::SetSteerAxis(float value)
 {
 	m_rudderAxis = value < -1.0f ? -1.0f : (value > 1.0f ? 1.0f : value);
 }
 
-void PlaneControls::SetBrakeAxis(float value)
+void SlAeroplaneControls::SetBrakeAxis(float value)
 {
 	m_brakeAxis = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
 }

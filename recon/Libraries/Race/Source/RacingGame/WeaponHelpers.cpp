@@ -26,7 +26,7 @@
 
 class WeaponSetupManager;
 
-int WeaponHelpers_GetRacerLineIndex(Racer* racer);  // 0x007F3880
+int WeaponHelpers_GetRacingLineIndex(Racer* racer);  // 0x007F3880
 
 void WeaponHelpers::NearestPointToLine(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, SlSimdMath::SlVector4& out)
 {
@@ -87,7 +87,7 @@ SlSimdMath::SlVector4 WeaponHelpers::GetIdealFireDirection(const SlBody& body, f
 }
 
 // the racing line a racer follows, or -1
-int WeaponHelpers_GetRacerLineIndex(Racer* racer)
+int WeaponHelpers_GetRacingLineIndex(Racer* racer)
 {
 	if (racer == 0)
 	{
@@ -155,7 +155,7 @@ int WeaponHelpers::ShareConnectingRacingLine(NavRacingLineTracker* tracker, Race
 	{
 		return 0;
 	}
-	const int line = WeaponHelpers_GetRacerLineIndex(racer);
+	const int line = WeaponHelpers_GetRacingLineIndex(racer);
 	if (tracker->GetNextSeg() == 0)
 	{
 		return 0;

@@ -41,7 +41,7 @@ template void SlCoreArray<SlPhysicsListener*>::Append(SlPhysicsListener*);
 // the cars told the game stopped, then the HUD taken down
 void World::StopGame()
 {
-	m_pCarManager->StopGame();
+	m_pCarManager->OnStopGame();
 	m_pHUDManager->Destroy();
 }
 
@@ -130,8 +130,8 @@ SePtr<SeInstanceViewportOverlayNode> HUD::HUDManager::GetOverlayNode() const
 World::~World()
 {
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->RemoveListener(this);
-	WeaponPodManager::ms_pSE_RTTI_SINGLETON->ClearParticleClones();
-	TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->ClearParticleClones();
+	WeaponPodManager::ms_pSE_RTTI_SINGLETON->FlushParticles();
+	TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->FlushParticles();
 	delete m_pMiniMapManager;
 	delete m_pWeaponManager;
 	delete m_pTrackSideObjectManager;
@@ -171,7 +171,7 @@ SePtr<SeInstanceViewportOverlayNode> World::GetViewportOverlayNodeInstance()
 World::World()
 {
 	unsigned int humans = RaceHandler::GetNumLocalHumanRacers();
-	if (g_GameConfig.m_splitScreenRender != 0)
+	if (GameManager::m_GameConfig.m_splitScreenRender != 0)
 	{
 		humans = 4;
 	}

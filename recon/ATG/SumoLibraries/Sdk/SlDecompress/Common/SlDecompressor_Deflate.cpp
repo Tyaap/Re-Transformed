@@ -11,12 +11,12 @@ namespace
 }
 
 // zlib's allocation hooks: the decompressor's allocator at its alignment
-voidpf SlDecompressor_ZlibAlloc(voidpf opaque, uInt items, uInt size)
+voidpf zlib_alloc(voidpf opaque, uInt items, uInt size)
 {
 	return g_SlDecompressAllocator.m_pAllocHigh(items * size, 1u << static_cast<SlDecompressor_Base*>(opaque)->m_alignmentLog2);
 }
 
-void SlDecompressor_ZlibFree(voidpf, voidpf address)
+void zlib_free(voidpf, voidpf address)
 {
 	g_SlDecompressAllocator.m_pFree(address);
 }
@@ -77,8 +77,8 @@ int SlDecompressor_Deflate::Begin()
 	}
 	m_stream.next_in = 0;
 	m_stream.avail_in = 0;
-	m_stream.zalloc = SlDecompressor_ZlibAlloc;
-	m_stream.zfree = SlDecompressor_ZlibFree;
+	m_stream.zalloc = zlib_alloc;
+	m_stream.zfree = zlib_free;
 	m_stream.opaque = this;
 	if (m_pWriter == 0)
 	{

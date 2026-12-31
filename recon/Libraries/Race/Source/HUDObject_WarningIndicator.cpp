@@ -74,7 +74,7 @@ void HUD::HUDObject_WarningIndicator::Update(float dt)
 }
 
 // one incoming marker takes its parameters.
-void HUD::HUDObject_WarningIndicator::SetMarker(const HUD::WarningIndicatorParams* params, int index)
+void HUD::HUDObject_WarningIndicator::SetParams(const HUD::WarningIndicatorParams* params, int index)
 {
 	if (m_on != 0)
 	{

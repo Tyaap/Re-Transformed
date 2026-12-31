@@ -101,7 +101,7 @@ void NetMessage_HandleCollision::SetObjects(NetCollidable::NetCollidableObject* 
 	m_pCollidableB = objectB;
 }
 
-void NetMessage_HandleCollision::GetParameters(NetCollidable::NetCollidableObject*& a, NetCollidable::NetCollidableObject*& b)
+void NetMessage_HandleCollision::GetObjects(NetCollidable::NetCollidableObject*& a, NetCollidable::NetCollidableObject*& b)
 {
 	a = m_pCollidableA;
 	b = m_pCollidableB;

@@ -154,7 +154,7 @@ void ResourceList::AddResource(const SlStringT<char>& name, eResourceType type, 
 }
 
 // The entries sorted by name, ignoring case.
-void ResourceList::Sort()
+void ResourceList::SortList()
 {
 	EntryVector* const entries = m_pEntries;
 	std::sort(entries->begin(), entries->end(), ResourceEntryNameLess());

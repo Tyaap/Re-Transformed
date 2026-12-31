@@ -72,8 +72,8 @@ namespace
 	};  // 0x00B7DB24
 }
 
-extern const char* g_PodiumScene = "frontend\\podium\\podium";  // 0x00B7DB08  "frontend\\podium\\podium"
-extern const char* g_PodiumCharacterFormat = "fecharacters\\%s_fe\\%s_fe";  // 0x00B7DB0C  "fecharacters\\%s_fe\\%s_fe"
+const char* gPodiumFileName = "frontend\\podium\\podium";  // 0x00B7DB08  "frontend\\podium\\podium"
+const char* gResourceFileName = "fecharacters\\%s_fe\\%s_fe";  // 0x00B7DB0C  "fecharacters\\%s_fe\\%s_fe"
 
 cGrandPrixPodium::Character::Character()
 {
@@ -125,7 +125,7 @@ void cGrandPrixPodium::Finish()
 void cGrandPrixPodium::LoadCharacter(cGrandPrixPodium::Character& character, const char* racer)
 {
 	char name[64];
-	sprintf_s(name, sizeof(name), g_PodiumCharacterFormat, racer, racer);
+	sprintf_s(name, sizeof(name), gResourceFileName, racer, racer);
 	g_pResourceManager->LoadResource(SlStringT<char>(name), eResourceType_SumoEngine, false);
 	character.m_resourceName = name;
 }
@@ -133,8 +133,8 @@ void cGrandPrixPodium::LoadCharacter(cGrandPrixPodium::Character& character, con
 // unloads the podium and the racers' models
 void cGrandPrixPodium::ClearData()
 {
-	g_pResourceManager->UnloadResource(SlStringT<char>(g_PodiumScene));
-	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	g_pResourceManager->UnloadResource(SlStringT<char>(gPodiumFileName));
+	for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 	{
 		Character& character = m_characters[i];
 		if (character.m_node)
@@ -205,7 +205,7 @@ void cGrandPrixPodium::PlayAnimation(SeProject* project, SeInstanceNode* node, c
 	SlStringT<char> skeletonName;
 	SlStringT<char> streamName;
 	skeletonName.Sprintf("se_entity_%s_skeleton.model", character);
-	const SePtr<SeGraphNode> skeleton(node->FindNodeByName(skeletonName.AsChar()).Get());
+	const SePtr<SeGraphNode> skeleton(node->FindFirstDecendantByPartialName(skeletonName.AsChar()).Get());
 	if (skeleton.Get() != 0)
 	{
 		skeleton.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
@@ -218,7 +218,7 @@ void cGrandPrixPodium::PlayAnimation(SeProject* project, SeInstanceNode* node, c
 	}
 	else
 	{
-		animator = node->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
+		animator = node->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
 	}
 	if (animator.Get() == 0)
 	{
@@ -257,7 +257,7 @@ void cGrandPrixPodium::AttachCar(int, int, void*, Character* record, const char*
 		return;
 	}
 	const SePtr<SeNodeBase> root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
-	const SePtr<SeGraphNode> parent(static_cast<SeGraphNode*>(root.Get())->FindNodeByName(locator).Get());
+	const SePtr<SeGraphNode> parent(static_cast<SeGraphNode*>(root.Get())->FindFirstDecendantByPartialName(locator).Get());
 	const SePtr<SeInstanceNode> car(carDefinition->Instance(0, static_cast<SeInstanceNode*>(parent.Get()), 1).Get());
 	record->m_node = SePtr<SeGraphNode>(car.Get());
 	if (car.Get() == 0 || noDriver != 0)
@@ -271,7 +271,7 @@ void cGrandPrixPodium::AttachCar(int, int, void*, Character* record, const char*
 	{
 		return;
 	}
-	const SePtr<SeGraphNode> seat(car->FindNodeByName(driverLocator).Get());
+	const SePtr<SeGraphNode> seat(car->FindFirstDecendantByPartialName(driverLocator).Get());
 	if (seat.Get() == 0)
 	{
 		return;
@@ -300,7 +300,7 @@ void cGrandPrixPodium::AttachCharacter(int, int, void*, Character* record, const
 		return;
 	}
 	const SePtr<SeNodeBase> root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
-	const SePtr<SeGraphNode> parent(static_cast<SeGraphNode*>(root.Get())->FindNodeByName(locator).Get());
+	const SePtr<SeGraphNode> parent(static_cast<SeGraphNode*>(root.Get())->FindFirstDecendantByPartialName(locator).Get());
 	const SePtr<SeInstanceNode> instance(definition->Instance(0, static_cast<SeInstanceNode*>(parent.Get()), 1).Get());
 	record->m_node = SePtr<SeGraphNode>(instance.Get());
 	if (file != 0)
@@ -314,11 +314,11 @@ void cGrandPrixPodium::Setup3dScene()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->ResetAssets();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayCameraAnimation("se_entity_podium_cam", "se_animator_podium_cam", "se_camera_podium_cam", "podiumsequence", true);
 	char unused[16];
-	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 	{
 		const int index = GrandPrixTournament::GetRacerInPosition(i);
-		const int driverType = g_GameConfig.m_driverTypes[index];
-		const RacerInfo* const info = g_GameConfig.m_pRacerInfo[index];
+		const int driverType = GameManager::m_GameConfig.m_driverTypes[index];
+		const RacerInfo* const info = GameManager::m_GameConfig.m_pRacerInfo[index];
 		int isUser = 0;
 		int userValue = 0;
 		if (driverType != EControlType_AI && driverType != EControlType_RemoteAI && driverType != EControlType_Remote)
@@ -372,21 +372,21 @@ void cGrandPrixPodium::PreUpdate()
 	}
 	else if (m_preUpdateStep == kPreStep_Load)
 	{
-		g_pResourceManager->LoadResource(SlStringT<char>(g_PodiumScene), eResourceType_SumoEngine, false);
-		for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+		g_pResourceManager->LoadResource(SlStringT<char>(gPodiumFileName), eResourceType_SumoEngine, false);
+		for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 		{
 			const int index = GrandPrixTournament::GetRacerInPosition(i);
-			LoadCharacter(m_characters[i], g_GameConfig.m_pRacerInfo[index]->m_pName);
+			LoadCharacter(m_characters[i], GameManager::m_GameConfig.m_pRacerInfo[index]->m_pName);
 		}
 		m_preUpdateStep = kPreStep_Loading;
 	}
 	else if (m_preUpdateStep == kPreStep_Loading)
 	{
-		if (g_pResourceManager->IsLoading(SlStringT<char>(g_PodiumScene)) != 0)
+		if (g_pResourceManager->IsLoading(SlStringT<char>(gPodiumFileName)) != 0)
 		{
 			return;
 		}
-		for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+		for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 		{
 			if (g_pResourceManager->IsLoading(m_characters[i].m_resourceName) != 0)
 			{

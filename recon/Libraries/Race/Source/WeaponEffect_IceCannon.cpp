@@ -46,16 +46,16 @@ namespace
 	};
 }
 
-unsigned int g_SeEntityIceCube01ModelHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01.model");  // 0x00C4DCF0
-unsigned int g_IcecubeonAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeon.anim");  // 0x00C4DCF4
-unsigned int g_IcecubeidleAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeidle.anim");  // 0x00C4DCF8
-unsigned int g_IcecubeoffAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeoff.anim");  // 0x00C4DCFC
-unsigned int g_IcecubeexplodeAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeexplode.anim");  // 0x00C4DD00
-unsigned int g_SeEntityRootIceCubeSmallModelHash = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small.model");  // 0x00C4DD04
-unsigned int g_IcecubeonAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeon.anim");  // 0x00C4DD08
-unsigned int g_IcecubeidleAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeidle.anim");  // 0x00C4DD0C
-unsigned int g_IcecubeoffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeoff.anim");  // 0x00C4DD10
-unsigned int g_IcecubeexplodeAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeexplode.anim");  // 0x00C4DD14
+unsigned int g_ui_se_entity_ice_cube_01_Hash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01.model");  // 0x00C4DCF0
+unsigned int g_ui_icecubeon_Hash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeon.anim");  // 0x00C4DCF4
+unsigned int g_ui_icecubeidle_Hash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeidle.anim");  // 0x00C4DCF8
+unsigned int g_ui_icecubeoff_Hash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeoff.anim");  // 0x00C4DCFC
+unsigned int g_ui_icecubeexplode_Hash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeexplode.anim");  // 0x00C4DD00
+unsigned int g_ui_se_entity_ice_cube_small_Hash = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small.model");  // 0x00C4DD04
+unsigned int g_ui_icecubeon_small_Hash = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeon.anim");  // 0x00C4DD08
+unsigned int g_ui_icecubeidle_small_Hash = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeidle.anim");  // 0x00C4DD0C
+unsigned int g_ui_icecubeoff_small_Hash = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeoff.anim");  // 0x00C4DD10
+unsigned int g_ui_icecubeexplode_small_Hash = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeexplode.anim");  // 0x00C4DD14
 
 // the child node leaves its parent (RemoveFromGraph(0)) and, when there is a new parent, is added as its
 // last child (AddChildTail). CheckForParentChange moves an animation effect's node under the racer's current vehicle
@@ -318,11 +318,11 @@ void WeaponEffect_IceCannon::InitEffects()
 			m_pLevel3Anim = new (16) GameEffectAnimation();
 			if (m_pLevel3Anim != 0)
 			{
-				m_pLevel3Anim->Instance(g_SeEntityIceCube01ModelHash, 0);
-				m_pLevel3Anim->AddAnimation(g_IcecubeonAnimHash, 0);
-				m_pLevel3Anim->AddAnimation(g_IcecubeidleAnimHash, 0);
-				m_pLevel3Anim->AddAnimation(g_IcecubeoffAnimHash, 0);
-				m_pLevel3Anim->AddAnimation(g_IcecubeexplodeAnimHash, 0);
+				m_pLevel3Anim->Instance(g_ui_se_entity_ice_cube_01_Hash, 0);
+				m_pLevel3Anim->AddAnimation(g_ui_icecubeon_Hash, 0);
+				m_pLevel3Anim->AddAnimation(g_ui_icecubeidle_Hash, 0);
+				m_pLevel3Anim->AddAnimation(g_ui_icecubeoff_Hash, 0);
+				m_pLevel3Anim->AddAnimation(g_ui_icecubeexplode_Hash, 0);
 				m_pLevel3Anim->m_options = GameEffectAnimation::kOption_KeepAlive;
 				RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(m_pLevel3Anim);
 			}
@@ -339,11 +339,11 @@ void WeaponEffect_IceCannon::InitEffects()
 			m_pLevel2Anim = new (16) GameEffectAnimation();
 			if (m_pLevel2Anim != 0)
 			{
-				m_pLevel2Anim->Instance(g_SeEntityRootIceCubeSmallModelHash, 0);
-				m_pLevel2Anim->AddAnimation(g_IcecubeonAnimHash_2, 0);
-				m_pLevel2Anim->AddAnimation(g_IcecubeidleAnimHash_2, 0);
-				m_pLevel2Anim->AddAnimation(g_IcecubeoffAnimHash_2, 0);
-				m_pLevel2Anim->AddAnimation(g_IcecubeexplodeAnimHash_2, 0);
+				m_pLevel2Anim->Instance(g_ui_se_entity_ice_cube_small_Hash, 0);
+				m_pLevel2Anim->AddAnimation(g_ui_icecubeon_small_Hash, 0);
+				m_pLevel2Anim->AddAnimation(g_ui_icecubeidle_small_Hash, 0);
+				m_pLevel2Anim->AddAnimation(g_ui_icecubeoff_small_Hash, 0);
+				m_pLevel2Anim->AddAnimation(g_ui_icecubeexplode_small_Hash, 0);
 				m_pLevel2Anim->m_options = GameEffectAnimation::kOption_KeepAlive;
 				RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(m_pLevel2Anim);
 			}

@@ -78,7 +78,7 @@ void WeaponEffect_Flippy::Reset()
 	m_pStatusParticles = 0;
 }
 
-float WeaponEffect_Flippy::GetTotalTime() const
+float WeaponEffect_Flippy::GetTransitionInTime() const
 {
 	return m_pSetup->m_flippyTransitionInHoldTime + m_pSetup->m_flippyTransitionInLiftTime + m_pSetup->m_flippyTransitionInDropTime;
 }
@@ -109,7 +109,7 @@ float WeaponEffect_Flippy::GetMinSpeed() const
 
 // A smooth turn over the effect's progress: x, y and z full turns (y from its base), with y and z
 // exchanged when the racer was in drive mode 1 when hit. The first argument is not read.
-void WeaponEffect_Flippy::ApplySpin(float, float progress, float baseY, float x, float y, float z)
+void WeaponEffect_Flippy::UpdateFlippyRotation(float, float progress, float baseY, float x, float y, float z)
 {
 	const float angle = static_cast<float>(progress * static_cast<double>(kPi));
 	const float eased = (cos(angle) - 1.0f) * -0.5f;
@@ -129,7 +129,7 @@ void WeaponEffect_Flippy::ApplySpin(float, float progress, float baseY, float x,
 }
 
 // the flip particles stop and are let go, and the flippy stop sound plays on the racer.
-void WeaponEffect_Flippy::StopFlipEffect()
+void WeaponEffect_Flippy::EndTransitionPFX()
 {
 	if (m_pFlipParticles != 0)
 	{
@@ -139,7 +139,7 @@ void WeaponEffect_Flippy::StopFlipEffect()
 	RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kStop_Extra_1, kWPN_FLIPPY, m_pRacer, 0, 1);
 }
 
-void WeaponEffect_Flippy::ReleaseStatusParticles()
+void WeaponEffect_Flippy::EndStatusPFX()
 {
 	if (m_pStatusParticles != 0)
 	{
@@ -151,7 +151,7 @@ void WeaponEffect_Flippy::ReleaseStatusParticles()
 
 // the hazard triggers that throw the racer about (spin outs, electro shocks, squashes,
 // slowdown shunts) mark the flip target as hit.
-void WeaponEffect_Flippy::OnTriggerHash(unsigned int hash)
+void WeaponEffect_Flippy::OnTriggerPhantomCollision(unsigned int hash)
 {
 	switch (hash)
 	{
@@ -189,7 +189,7 @@ void WeaponEffect_Flippy::InitialiseService()
 }
 
 // A car lifts along the side axis of the track under it, everything else straight up.
-SlSimdMath::SlVector4 WeaponEffect_Flippy::GetLiftAxis()
+SlSimdMath::SlVector4 WeaponEffect_Flippy::CalcSurfaceNormal()
 {
 	SlSimdMath::SlVector4 axis;
 	if (m_driveModeAtHit == eDriveMode_Car)
@@ -208,7 +208,7 @@ SlSimdMath::SlVector4 WeaponEffect_Flippy::GetLiftAxis()
 }
 
 // The racer rises over the lift time, stays for the hold time and comes down over the drop time.
-void WeaponEffect_Flippy::ApplyLift(float time)
+void WeaponEffect_Flippy::UpdateFlippyOffset(float time)
 {
 	float scale = 1.0f;
 	const float lift = m_pSetup->m_flippyTransitionInLiftTime;
@@ -228,7 +228,7 @@ void WeaponEffect_Flippy::ApplyLift(float time)
 		}
 	}
 	scale *= m_pSetup->m_flippyTransitionInOffset;
-	const SlSimdMath::SlVector4 axis = GetLiftAxis();
+	const SlSimdMath::SlVector4 axis = CalcSurfaceNormal();
 	(SlSimdMath::SlVec(axis) * scale).Store(m_pRacer->m_stuntOffset);
 }
 
@@ -377,16 +377,16 @@ void WeaponEffect_Flippy::UpdateEffect(float dt)
 		case kPhase_TransitionIn:
 		{
 			const float total = m_pSetup->m_flippyTransitionInLiftTime + m_pSetup->m_flippyTransitionInHoldTime + m_pSetup->m_flippyTransitionInDropTime;
-			const float progress = time / total < 1.0f ? time / GetTotalTime() : 1.0f;
-			ApplySpin(dt, progress, 0.0f, m_pSetup->m_flippyTransitionInSpinsX, m_pSetup->m_flippyTransitionInSpinsY, m_pSetup->m_flippyTransitionInSpinsZ);
-			ApplyLift(m_phaseTime);
+			const float progress = time / total < 1.0f ? time / GetTransitionInTime() : 1.0f;
+			UpdateFlippyRotation(dt, progress, 0.0f, m_pSetup->m_flippyTransitionInSpinsX, m_pSetup->m_flippyTransitionInSpinsY, m_pSetup->m_flippyTransitionInSpinsZ);
+			UpdateFlippyOffset(m_phaseTime);
 			SetFlipMode(0);
 			if (1.0f <= progress)
 			{
 				m_phaseTime = 0.0f;
 				m_landed = 1;
 				m_phase = kPhase_Flipped;
-				StopFlipEffect();
+				EndTransitionPFX();
 				StartStatusPFX();
 			}
 			break;
@@ -411,7 +411,7 @@ void WeaponEffect_Flippy::UpdateEffect(float dt)
 			}
 			if (maxTime - 1.0 < m_phaseTime)
 			{
-				ReleaseStatusParticles();
+				EndStatusPFX();
 			}
 			if (racer->GetTransformState() != 1)
 			{
@@ -434,7 +434,7 @@ void WeaponEffect_Flippy::UpdateEffect(float dt)
 			}
 			if (racer->IsInTeleportState(0) || stop != 0)
 			{
-				ReleaseStatusParticles();
+				EndStatusPFX();
 				m_phaseTime = 0.0f;
 				m_phase = kPhase_TransitionOut;
 			}
@@ -444,7 +444,7 @@ void WeaponEffect_Flippy::UpdateEffect(float dt)
 		case kPhase_TransitionOut:
 		{
 			const float progress = time / m_pSetup->m_flippyTransitionOutTime < 1.0f ? time / m_pSetup->m_flippyTransitionOutTime : 1.0f;
-			ApplySpin(dt, progress, kPi, 0.0f, m_pSetup->m_flippyTransitionOutSpins, 0.0f);
+			UpdateFlippyRotation(dt, progress, kPi, 0.0f, m_pSetup->m_flippyTransitionOutSpins, 0.0f);
 			m_flipping = progress > 0.25f;
 			if (1.0f <= progress)
 			{
@@ -457,15 +457,15 @@ void WeaponEffect_Flippy::UpdateEffect(float dt)
 		case kPhase_Reflip:
 		{
 			const float total = m_pSetup->m_flippyTransitionInLiftTime + m_pSetup->m_flippyTransitionInHoldTime + m_pSetup->m_flippyTransitionInDropTime;
-			const float progress = time / total < 1.0f ? time / GetTotalTime() : 1.0f;
-			ApplySpin(dt, progress, kPi, m_pSetup->m_flippyTransitionInSpinsX, m_pSetup->m_flippyTransitionInSpinsY, m_pSetup->m_flippyTransitionInSpinsZ);
-			ApplyLift(m_phaseTime);
+			const float progress = time / total < 1.0f ? time / GetTransitionInTime() : 1.0f;
+			UpdateFlippyRotation(dt, progress, kPi, m_pSetup->m_flippyTransitionInSpinsX, m_pSetup->m_flippyTransitionInSpinsY, m_pSetup->m_flippyTransitionInSpinsZ);
+			UpdateFlippyOffset(m_phaseTime);
 			if (1.0f <= progress)
 			{
 				m_phaseTime = 0.0f;
 				m_landed = 1;
 				m_phase = kPhase_Finished;
-				StopFlipEffect();
+				EndTransitionPFX();
 			}
 			SetFlipMode(1);
 			break;

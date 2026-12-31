@@ -13,6 +13,7 @@
 #include "SlParticleEmitterParams.h"
 #include <math.h>
 #include <stdlib.h>
+#include "SlCore/PcDx9/SlClock.h"
 
 extern const __declspec(align(16)) float g_SlParticle_RandomFloats[512] =
 {
@@ -81,7 +82,7 @@ extern const __declspec(align(16)) float g_SlParticle_RandomFloats[512] =
 	0.772992f, 0.968686f, 0.174168f, 0.189824f, 0.35812f, 0.847355f, 0.260273f, 0.209393f,
 	0.776906f, 0.792561f, 0.479451f, 0.804303f, 0.855183f, 0.9726f, 0.017613f, 0.029354f,
 }; // 0x009F0300
-unsigned int g_SlParticle_ColourPalette[256] = {
+unsigned int hsv_table[256] = {
 	0xFF0000FFu, 0xFF0005FFu, 0xFF000BFFu, 0xFF0011FFu, 0xFF0017FFu, 0xFF001DFFu, 0xFF0023FFu, 0xFF0029FFu,
 	0xFF002FFFu, 0xFF0035FFu, 0xFF003BFFu, 0xFF0041FFu, 0xFF0047FFu, 0xFF004DFFu, 0xFF0053FFu, 0xFF0059FFu,
 	0xFF005FFFu, 0xFF0065FFu, 0xFF006BFFu, 0xFF0071FFu, 0xFF0077FFu, 0xFF007DFFu, 0xFF0083FFu, 0xFF0089FFu,
@@ -136,7 +137,7 @@ namespace
 	// The name is a guess
 	void PaletteColour(float* hsv)
 	{
-		const unsigned int rgb = g_SlParticle_ColourPalette[static_cast<int>(hsv[0] * 256.0f) & 0xFF];
+		const unsigned int rgb = hsv_table[static_cast<int>(hsv[0] * 256.0f) & 0xFF];
 		const float saturation = hsv[1];
 		const float brightness = hsv[2];
 		const float grey = 1.0f - saturation;
@@ -147,7 +148,7 @@ namespace
 	}
 }
 
-unsigned int SlParticle_SpawnParticles(void* data)
+unsigned int SLP::EmitterSpawn_Basic_ThreadFunc_Platform(void* data)
 {
 	using namespace SlSimdMath;
 	SlParticleSpawnTaskData& task = *static_cast<SlParticleSpawnTaskData*>(data);
@@ -185,7 +186,7 @@ unsigned int SlParticle_SpawnParticles(void* data)
 		}
 		container = eventContainer;
 	}
-	SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get()];
+	SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()];
 	if (buffer.m_streams[kStream_Age] == 0)
 	{
 		task.m_pEvent = reinterpret_cast<SlParticleSpawnEvent*>(kDoneFill);
@@ -200,7 +201,7 @@ unsigned int SlParticle_SpawnParticles(void* data)
 		const float b = g_SlParticle_RandomFloats[(random + 1) & 0x1FF];
 		random += 2;
 		const float life = (style->m_lifetimeRandom * a + style->m_lifetime) * emitter->m_fLifeMul;
-		const float born = static_cast<float>(g_SlFrameCounter);
+		const float born = static_cast<float>(SlClock::ms_uiLogicTicks);
 		SlVec(0.0f, life, born, b * 256.0f).Store(*age);
 	}
 

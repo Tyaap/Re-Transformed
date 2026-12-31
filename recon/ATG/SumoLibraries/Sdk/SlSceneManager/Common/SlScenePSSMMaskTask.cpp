@@ -55,7 +55,7 @@ namespace
 	typedef SlResPtr<SlMaterial2> MaterialPtr;
 }
 
-SlPrimitive* g_SlScenePSSMMaskTask_HemiSphereShared;  // 0x00BC6AA0
+SlPrimitive* spHemiSpherePrim;  // 0x00BC6AA0
 
 float g_SlScenePSSMMaskTask_ForwardDepthBias;  // 0x00BC6AA4
 
@@ -701,7 +701,7 @@ void SlScenePSSMMaskTask::ReleaseHemiSphere()
 	SlPrimitive* const hemisphere = m_hemiSphere.Get();
 	if (hemisphere != 0 && InterlockedExchangeAdd(&hemisphere->m_refCount, 0) == 1)
 	{
-		g_SlScenePSSMMaskTask_HemiSphereShared = 0;
+		spHemiSpherePrim = 0;
 	}
 	m_hemiSphere.Reset();
 }
@@ -754,32 +754,32 @@ void SlScenePSSMMaskTask::SetTargets(SlRenderContext& context, const TexturePtr&
 
 void SlScenePSSMMaskTask_Platform::Init(SlRenderContext& context)
 {
-	if (g_SlScenePSSMMaskTask_HemiSphereShared != 0)
+	if (spHemiSpherePrim != 0)
 	{
-		m_hemiSphere = SlResPtr<SlPrimitive>(g_SlScenePSSMMaskTask_HemiSphereShared);
+		m_hemiSphere = SlResPtr<SlPrimitive>(spHemiSpherePrim);
 	}
 	if (m_hemiSphere.Get() != 0)
 	{
 		return;
 	}
 	SlResPtr<SlVertexDeclaration> declaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = declaration.Get()->SetNumElements(context, 1);
+	SlVertexAttribute* const elements = declaration.Get()->Open(context, 1);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);  // the position: three floats
-	declaration.Get()->Create(context);
+	declaration.Get()->Close(context);
 	SlVertexStreamCreationParams vertexParams;
 	vertexParams.vertexCount = kSteps * kSteps;
-	vertexParams.stride = declaration.Get()->GetStreamStride(0);
+	vertexParams.stride = declaration.Get()->GetStride(0);
 	vertexParams.dynamic = 0;
 	const SlResPtr<SlVertexStream> vertexStream = SlVertexStream_Create();
 	vertexStream.Get()->Create(context, &vertexParams);
-	SlVertexStreamLockResult vertexLock = { vertexStream.Get()->m_stride, 0 };
+	SlVertexLock vertexLock = { vertexStream.Get()->m_stride, 0 };
 	vertexStream.Get()->m_platform.Lock(context, 0, 0, &vertexLock);
 	SlIndexStreamCreationParams indexParams;
 	indexParams.indexCount = (kSteps - 1) * kSteps * 6;
 	indexParams.dynamic = 0;
 	const SlResPtr<SlIndexStream> indexStream = SlIndexStream_Create();
 	indexStream.Get()->Create(context, &indexParams);
-	SlIndexStreamLockResult indexLock = { indexStream.Get()->m_indexSize, 0 };
+	SlIndexLock indexLock = { indexStream.Get()->m_indexSize, 0 };
 	indexStream.Get()->m_platform.Lock(context, 0, 0, &indexLock);
 	float* vertex = static_cast<float*>(vertexLock.data);
 	unsigned short* index = static_cast<unsigned short*>(indexLock.data);
@@ -824,7 +824,7 @@ void SlScenePSSMMaskTask_Platform::Init(SlRenderContext& context)
 	params.m_streams[0] = vertexStream;
 	m_hemiSphere = SlPrimitive_Create();
 	m_hemiSphere.Get()->Create(context, &params);
-	g_SlScenePSSMMaskTask_HemiSphereShared = m_hemiSphere.Get();
+	spHemiSpherePrim = m_hemiSphere.Get();
 }
 
 void SlScenePSSMMaskTask::SetupViewport(const TexturePtr& texture, SlViewport& viewport)

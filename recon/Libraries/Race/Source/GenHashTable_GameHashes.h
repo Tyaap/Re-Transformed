@@ -179,7 +179,7 @@ enum
 	HASH_Score_VsDominated = 0xD6B7570A,
 	HASH_Score_WiiupursuitEnemyhit = 0x35706DB8,
 
-	// the trigger phantom messages whose strings are not found (Racer::OnMsg, WeaponEffect_Flippy::OnTriggerHash).
+	// the trigger phantom messages whose strings are not found (Racer::OnMsg, WeaponEffect_Flippy::OnTriggerPhantomCollision).
 	// Guessed: the names (the Electrify_* pair from the table's labels, which do not hash to the values).
 	kTrig_SpinOutIfLanded = 0x1686FE19,
 	kTrig_Electrify_LightSlowdown = 0x492E28C6,

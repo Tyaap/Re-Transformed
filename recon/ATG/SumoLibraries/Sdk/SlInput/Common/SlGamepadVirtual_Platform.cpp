@@ -18,31 +18,31 @@ namespace
 	typedef std::vector<SlGamepadMapping> MappingVector;
 }
 
-unsigned int g_SlGamepadMenu_ButtonPairs[24] = { 1, 1, 2, 2, 4, 4, 8, 8, 0x10, 0x10, 0x20, 0x20, 0x40, 0x40, 0x80, 0x80, 0x100, 0x4000, 0x200, 0x400, 0x400, 0x1000, 0x800, 0x100 }; // 0x00B14840
-unsigned int g_SlGamepadMenu_AnalogPairs[20] = { 0, 14, 1, 16, 2, 0, 3, 1, 4, 3, 5, 4, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B148A0
-unsigned int g_SlGamepadMenu_AnalogMappings[40] =
+SlInputRemap g_SlGamepadMenu_ButtonPairs[12] = { 1, 1, 2, 2, 4, 4, 8, 8, 0x10, 0x10, 0x20, 0x20, 0x40, 0x40, 0x80, 0x80, 0x100, 0x4000, 0x200, 0x400, 0x400, 0x1000, 0x800, 0x100 }; // 0x00B14840
+SlInputRemap g_SlGamepadMenu_AnalogPairs[10] = { 0, 14, 1, 16, 2, 0, 3, 1, 4, 3, 5, 4, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B148A0
+SlInputAnalogConfig g_SlGamepadMenu_AnalogConfigs[10] =
 {
-	0xE, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0x10, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	1, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	3, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	4, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xA, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xB, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xC, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xD, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0xE, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0x10, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	1, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	3, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	4, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xA, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xB, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xC, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xD, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
 }; // 0x00B148F0
-unsigned int g_SlGamepadVirtual_ButtonPairs[32] = { 1, 1, 2, 2, 4, 4, 8, 8, 0x10, 0x400, 0x20, 0x800, 0x40, 0x1000, 0x80, 0x2000, 0x100, 0x4000, 0x200, 0x8000, 0x400, 0x100, 0x800, 0x200, 0x1000, 0x10, 0x2000, 0x20, 0x4000, 0x40, 0x8000, 0x80 }; // 0x00B14990
-unsigned int g_SlGamepadVirtual_AnalogPairs[12] = { 0, 14, 1, 16, 2, 0, 3, 1, 4, 3, 5, 4 }; // 0x00B14A10
-unsigned int g_SlGamepadVirtual_AnalogMappings[24] =
+SlInputRemap g_SlGamepadVirtual_ButtonPairs[16] = { 1, 1, 2, 2, 4, 4, 8, 8, 0x10, 0x400, 0x20, 0x800, 0x40, 0x1000, 0x80, 0x2000, 0x100, 0x4000, 0x200, 0x8000, 0x400, 0x100, 0x800, 0x200, 0x1000, 0x10, 0x2000, 0x20, 0x4000, 0x40, 0x8000, 0x80 }; // 0x00B14990
+SlInputRemap g_SlGamepadVirtual_AnalogPairs[6] = { 0, 14, 1, 16, 2, 0, 3, 1, 4, 3, 5, 4 }; // 0x00B14A10
+SlInputAnalogConfig g_SlGamepadVirtual_AnalogConfigs[6] =
 {
-	0xE, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0x10, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	1, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	3, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	4, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0xE, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0x10, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	1, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	3, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	4, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
 }; // 0x00B14A40
 
 // the menu gamepad
@@ -77,8 +77,8 @@ void SlGamepadMenu_Platform::Close()
 
 void SlGamepadMenu_Platform::SetDefaultRemapTable()
 {
-	SlInputDevice::SetChannelMappings(12, g_SlGamepadMenu_ButtonPairs, 10, g_SlGamepadMenu_AnalogPairs);
-	SlInputDevice::SetButtonMappings(10, g_SlGamepadMenu_AnalogMappings);
+	SlInputDevice::SetRemapTable(12, g_SlGamepadMenu_ButtonPairs, 10, g_SlGamepadMenu_AnalogPairs);
+	SlInputDevice::SetAnalogConfig(10, g_SlGamepadMenu_AnalogConfigs);
 }
 
 // the keyboard behind the menus (none: no keyboard pad)
@@ -241,7 +241,7 @@ void SlGamepadMenu_Platform::ProcessState()
 		{
 			menuButtons |= SlGamepadButton_B;
 		}
-		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_RightTrigger) != 0)
+		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_RightShoulder) != 0)
 		{
 			menuButtons |= SlGamepadButton_LeftThumb;
 		}
@@ -253,7 +253,7 @@ void SlGamepadMenu_Platform::ProcessState()
 		{
 			menuButtons |= SlGamepadButton_Y;
 		}
-		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_LeftTrigger) != 0)
+		if ((m_pSubPads[i]->m_pPadChannels[m_pSubPads[i]->GetCleanedFocusChannelRead(10)].m_pressed & SlGamepadButton_LeftShoulder) != 0)
 		{
 			menuButtons |= SlGamepadButton_Start;
 		}
@@ -278,7 +278,7 @@ void SlGamepadMenu_Platform::ProcessState()
 			}
 		}
 	}
-	SlGamepad::UpdateState(menuButtons, analogs);
+	SlGamepad::SetState(menuButtons, analogs);
 }
 
 int SlGamepadVirtual_Platform::Init(int index)
@@ -292,8 +292,8 @@ int SlGamepadVirtual_Platform::Init(int index)
 
 void SlGamepadVirtual_Platform::SetDefaultRemapTable()
 {
-	SlInputDevice::SetChannelMappings(16, g_SlGamepadVirtual_ButtonPairs, 6, g_SlGamepadVirtual_AnalogPairs);
-	SlInputDevice::SetButtonMappings(6, g_SlGamepadVirtual_AnalogMappings);
+	SlInputDevice::SetRemapTable(16, g_SlGamepadVirtual_ButtonPairs, 6, g_SlGamepadVirtual_AnalogPairs);
+	SlInputDevice::SetAnalogConfig(6, g_SlGamepadVirtual_AnalogConfigs);
 }
 
 void SlGamepadVirtual_Platform::Update()
@@ -326,9 +326,9 @@ unsigned int SlKeyboard::GetKeyWord(unsigned int channel, unsigned int key) cons
 // a button mapping down: a key held, a pad button bit, or a pad analog over half way
 int SlGamepadVirtual_Platform::IsMappedButtonDown(int index)
 {
-	const unsigned int kind = m_buttonMappings[index].m_kind;
-	SlInputDevice* const device = m_buttonMappings[index].m_device;
-	const unsigned int source = m_buttonMappings[index].m_source;
+	const unsigned int kind = m_analogConfigs[index].m_kind;
+	SlInputDevice* const device = m_analogConfigs[index].m_device;
+	const unsigned int source = m_analogConfigs[index].m_source;
 	if (device != 0)
 	{
 		switch (device->GetType())
@@ -399,13 +399,13 @@ void SlGamepadVirtual_Platform::ProcessState()
 	float analogs[32];
 	memset(analogs, 0, sizeof(analogs));
 	unsigned int buttons = 0;
-	for (unsigned int i = 0; i < m_buttonMappings.size(); ++i)
+	for (unsigned int i = 0; i < m_analogConfigs.size(); ++i)
 	{
 		if (IsMappedButtonDown(i) != 0)
 		{
-			m_pLastUsed = m_buttonMappings[i].m_device;
+			m_pLastUsed = m_analogConfigs[i].m_device;
 			m_lastUsedIsTouch = 0;
-			buttons |= 1u << (m_buttonMappings[i].m_target & 0x1F);
+			buttons |= 1u << (m_analogConfigs[i].m_target & 0x1F);
 		}
 	}
 	float values[10] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
@@ -439,7 +439,7 @@ void SlGamepadVirtual_Platform::ProcessState()
 	analogs[3] = values[2] - values[3];
 	analogs[4] = values[5] - values[4];
 	analogs[5] = values[6] - values[7];
-	SlGamepad::UpdateState(buttons, analogs);
+	SlGamepad::SetState(buttons, analogs);
 }
 
 int SlGamepadVirtual_Platform::UsesDevice(SlInputDevice* device) const
@@ -451,7 +451,7 @@ int SlGamepadVirtual_Platform::UsesDevice(SlInputDevice* device) const
 			return 1;
 		}
 	}
-	for (MappingVector::const_iterator it = m_buttonMappings.begin(); it != m_buttonMappings.end(); ++it)
+	for (MappingVector::const_iterator it = m_analogConfigs.begin(); it != m_analogConfigs.end(); ++it)
 	{
 		if (it->m_device == device)
 		{
@@ -464,7 +464,7 @@ int SlGamepadVirtual_Platform::UsesDevice(SlInputDevice* device) const
 void SlGamepadVirtual_Platform::ClearMappings()
 {
 	m_analogMappings.clear();
-	m_buttonMappings.clear();
+	m_analogConfigs.clear();
 }
 
 SlGamepadVirtual_Platform::SlGamepadVirtual_Platform()
@@ -472,7 +472,7 @@ SlGamepadVirtual_Platform::SlGamepadVirtual_Platform()
 	m_index = -1;
 	m_lastUsedIsTouch = 0;
 	m_analogMappings.clear();
-	m_buttonMappings.clear();
+	m_analogConfigs.clear();
 }
 
 const char* SlGamepadVirtual_Platform::GetClassName() const
@@ -484,27 +484,27 @@ int SlGamepadVirtual_Platform::MapButton(SlInputDevice* device, unsigned int sou
 {
 	if (device == 0)
 	{
-		for (unsigned int i = 0; i < m_buttonMappings.size(); ++i)
+		for (unsigned int i = 0; i < m_analogConfigs.size(); ++i)
 		{
-			if (m_buttonMappings[i].m_target == target)
+			if (m_analogConfigs[i].m_target == target)
 			{
-				m_buttonMappings.erase(m_buttonMappings.begin() + i);
+				m_analogConfigs.erase(m_analogConfigs.begin() + i);
 				--i;
 			}
 		}
 		return 1;
 	}
-	for (unsigned int i = 0; i < m_buttonMappings.size(); ++i)
+	for (unsigned int i = 0; i < m_analogConfigs.size(); ++i)
 	{
-		const SlGamepadMapping& mapping = m_buttonMappings[i];
+		const SlGamepadMapping& mapping = m_analogConfigs[i];
 		if (mapping.m_device == device && mapping.m_source == source && mapping.m_invert == invert)
 		{
-			m_buttonMappings[i].m_target = target;
+			m_analogConfigs[i].m_target = target;
 			return 1;
 		}
 	}
 	const SlGamepadMapping added = { target, device, source, kind, invert };
-	m_buttonMappings.push_back(added);
+	m_analogConfigs.push_back(added);
 	return 1;
 }
 

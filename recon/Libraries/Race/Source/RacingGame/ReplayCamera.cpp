@@ -17,8 +17,8 @@
 #include <new>
 
 float g_ReplayCamera_Roll;  // 0x00C57340
-float g_ReplayCamera_Back = -7.5f;  // 0x00BB4348  (-7.5)
-float g_ReplayCamera_Up = 0.6f;  // 0x00BB434C  (0.6)
+float CameraReplaySubject::m_fZoom = -7.5f;  // 0x00BB4348  (-7.5)
+float CameraReplaySubject::m_fHeight = 0.6f;  // 0x00BB434C  (0.6)
 
 ReplayCamera::ReplayCamera(Racer* racer)
 	: ::SlCameraBase("Replay_Camera"),
@@ -50,7 +50,7 @@ void ReplayCamera::OnUpdateOld(float dt)
 	const SlMatrix4& body = m_pRacer->GetPhysicsBody()->m_worldTransform;
 	const SlMat rows(body);
 	const SlVec at = rows.r[3];
-	const SlVec offset(g_ReplayCamera_Across, -g_ReplayCamera_Up, g_ReplayCamera_Back, 0.0f);
+	const SlVec offset(CameraReplaySubject::m_fWidth, -CameraReplaySubject::m_fHeight, CameraReplaySubject::m_fZoom, 0.0f);
 	const SlVec d = at - SetW(TransformNormal(offset, m_replaySubject.m_transform) + SlVec(m_replaySubject.m_transform.row[3]), SlVec(cOne));
 	const SlVec position = TransformNormal(d, rows) + at;
 	const SlVec look = TransformNormal(SlVec(m_replaySubject.m_transform.row[2]), rows);
@@ -72,7 +72,7 @@ void ReplayCamera::OnUpdate(float dt)
 	}
 	UpdateSubject(&m_replaySubject, dt);
 	// behind the subject, along its own axes
-	const SlVec back(_mm_setr_ps(0.0f, 0.0f, g_ReplayCamera_Back, 0.0f));
+	const SlVec back(_mm_setr_ps(0.0f, 0.0f, CameraReplaySubject::m_fZoom, 0.0f));
 	const SlVec subjectUp(m_replaySubject.m_transform.row[1]);
 	const SlVec subjectSide(m_replaySubject.m_transform.row[0]);
 	const SlVec subjectForward(m_replaySubject.m_transform.row[2]);
@@ -98,7 +98,7 @@ void ReplayCamera::OnUpdate(float dt)
 	const SlVector4 up = racer->GetPhysicsBody()->m_worldTransform.row[1];
 	const SlVector4 direction = SlVec(target) - SlVec(m_info.m_position);
 	SlMatrix4_FromDirection(&frame.AsMatrix4(), direction, up, m_info.m_position);
-	const SlVec shift(_mm_setr_ps(g_ReplayCamera_Across, g_ReplayCamera_Up, 0.0f, 0.0f));
+	const SlVec shift(_mm_setr_ps(CameraReplaySubject::m_fWidth, CameraReplaySubject::m_fHeight, 0.0f, 0.0f));
 	const SlVec offset = SplatY(shift) * SlVec(frame.r1) + SplatX(shift) * SlVec(frame.r0) + SplatZ(shift) * SlVec(frame.r2);
 	const SlVec moved = SetW(SlVec(frame.r3) + offset, SlVec(ones));
 	(SlVec(m_info.m_position) + offset).Store(m_info.m_position);

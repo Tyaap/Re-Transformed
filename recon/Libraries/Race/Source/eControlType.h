@@ -1,5 +1,5 @@
 #pragma once
-// What a control mapping reads (ControlMapping::m_kind, ControlMapping_ReadInput): a gamepad button or keyboard key (1
+// What a control mapping reads (ControlInputChannel::m_kind, ControlInputChannel_ReadInput): a gamepad button or keyboard key (1
 // or 0), a gamepad analog value, a touch coordinate (or whether there is a touch), or one of the three touch controls
 // of the gamepad screen. Guessed: the enumerator names.
 enum eControlType

@@ -27,6 +27,7 @@
 #include "cPartyPlayDiffSelect.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <stdio.h>
+#include "Libraries/Race/Source/Frontend/cLobby.h"
 
 namespace
 {
@@ -63,16 +64,27 @@ unsigned int g_PartyPlayModeHelpTexts[5] =
 	Hash("HIGHLIGHT_PARTY_CAPTURE"),
 	Hash("HIGHLIGHT_PARTY_BOOST")
 };  // 0x00BE01D4
-extern const char* g_PartyPlayModeNames[5] = {
+static const char* s_kModes[5] = {
 	"SingleRace", "BattleArena", "BattleRace", "CaptureTheChao",
 	"BoostRace"
 };  // 0x00B7C6C8  "SingleRace", "BattleArena", ...
-extern const unsigned int g_PartyPlayModeShouts[5] = { HASH_Mode_Race, HASH_Announcer_BattleArena, HASH_Announcer_BattleRace, HASH_Mode_Chao, HASH_Announcer_BoostRace }; // 0x00A17768  announcer shout per cell
-int g_PartyPlayGameModeSelect_customEventCounter;  // 0x00C51A08  cleared by the constructor  Guessed: the name.
+const unsigned int s_audiop[5] = { HASH_Mode_Race, HASH_Announcer_BattleArena, HASH_Announcer_BattleRace, HASH_Mode_Chao, HASH_Announcer_BoostRace }; // 0x00A17768  announcer shout per cell
+int cLobby::m_playednormalracescount;  // 0x00C51A08  cleared by the constructor  Guessed: the name.
+
+// the lost connection pop-up's callback: leave to the net type selection
+void cPartyPlayGameModeSelect_NotOnlineCallback(void* data, int)  // 0x0086ABD0 folded with cPartyPlayDiffSelect_NotOnlineCallback on PC
+{
+	if (data != 0)
+	{
+		cPartyPlayGameModeSelect* const scene = static_cast<cPartyPlayGameModeSelect*>(data);
+		scene->m_goBack = true;
+		scene->NextState();
+	}
+}
 
 cPartyPlayGameModeSelect::cPartyPlayGameModeSelect()
 {
-	g_PartyPlayGameModeSelect_customEventCounter = 0;
+	cLobby::m_playednormalracescount = 0;
 	m_goBack = 0;
 	for (unsigned int i = 0; i < 8; ++i)
 	{
@@ -81,7 +93,7 @@ cPartyPlayGameModeSelect::cPartyPlayGameModeSelect()
 }
 
 // the answer to "quit the party?": yes leaves the screen, no closes the pop-up
-void cPartyPlayGameModeSelect::QuitPopupCallback(void* data, int answer)
+void PartyPlayGameModeSelect_PopupCallBack(void* data, int answer)
 {
 	cPartyPlayGameModeSelect* const scene = static_cast<cPartyPlayGameModeSelect*>(data);
 	if (scene != 0 && scene->m_updateStep == cFrontEndScene::kStep_PopUp)
@@ -98,7 +110,7 @@ void cPartyPlayGameModeSelect::QuitPopupCallback(void* data, int answer)
 
 void cPartyPlayGameModeSelect::PlayGameModeSelectAudio()
 {
-	Announcer::PlayAnnouncerShout(g_PartyPlayModeShouts[cPartyPlayGameModeSelect::m_uiSelectedPos], 0, 0, 2000);
+	Announcer::PlayAnnouncerShout(s_audiop[cPartyPlayGameModeSelect::m_uiSelectedPos], 0, 0, 2000);
 }
 
 // on to the track selection (the GP style one for single race, battle race and capture the
@@ -456,7 +468,7 @@ void cPartyPlayGameModeSelect::Update()
 	if (!cPartyPlayChooseNetType::m_bIsLocal && !PartyManager::IsNetworkAvailableForAll(false))
 	{
 		PopUpManager* const popups = PopUpManager::ms_pSE_RTTI_SINGLETON;
-		if (popups->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), PartyPlay_LostConnectionPopupCallback, this, -1, 0, 0, -1, 0) != 0)
+		if (popups->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), cPartyPlayGameModeSelect_NotOnlineCallback, this, -1, 0, 0, -1, 0) != 0)
 		{
 			m_updateStep = cFrontEndScene::kStep_PopUp;
 			return;
@@ -466,7 +478,7 @@ void cPartyPlayGameModeSelect::Update()
 	{
 		if (m_unlocked[cPartyPlayGameModeSelect::m_uiSelectedPos] != 0)
 		{
-			m_uiModeSelectedHash = Hash(g_PartyPlayModeNames[cPartyPlayGameModeSelect::m_uiSelectedPos]);
+			m_uiModeSelectedHash = Hash(s_kModes[cPartyPlayGameModeSelect::m_uiSelectedPos]);
 			PlayGameModeSelectAudio();
 			PlaySound(kSound_Select, OutputRouting_Main);
 			NextState();
@@ -490,7 +502,7 @@ void cPartyPlayGameModeSelect::Update()
 			return;
 		}
 		const unsigned int text = Hash(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ? "kMATCHMAKINGPOPUPQUIT" : "kPARTYPOPUPQUIT");
-		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(text, QuitPopupCallback, this, -1, 0, 0, -1, 0);
+		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(text, PartyPlayGameModeSelect_PopupCallBack, this, -1, 0, 0, -1, 0);
 		m_updateStep = cFrontEndScene::kStep_PopUp;
 		return;
 	}

@@ -8,23 +8,23 @@ class GameEffectParticleSystem;
 class WeaponSetup_Rocket;
 namespace SlSimdMath { class SlVector4; }
 
+// Guessed: the names (behaviour; the setup fields each phase reads). The phase, in m_phase: Start until the first
+// update; TransitionIn lifts and spins the racer over (m_flippyTransitionIn*); Flipped runs upside down until
+// m_flippyMaxTime, a stop or a collision; TransitionOut spins it back (m_flippyTransitionOut*); Reflip is a second
+// hit while Flipped (SetStatusEffect), which replays the transition in and ends; Finished clears status_Flippy.
+enum eWeaponEffect_Flippy_State
+{
+	kPhase_Start = 0,
+	kPhase_TransitionIn = 1,
+	kPhase_Flipped = 2,
+	kPhase_TransitionOut = 3,
+	kPhase_Reflip = 4,
+	kPhase_Finished = 5
+};
+
 class WeaponEffect_Flippy : public WeaponEffect_Base
 {
 public:
-	// Guessed: the names (behaviour; the setup fields each phase reads). The phase, in m_phase: Start until the first
-	// update; TransitionIn lifts and spins the racer over (m_flippyTransitionIn*); Flipped runs upside down until
-	// m_flippyMaxTime, a stop or a collision; TransitionOut spins it back (m_flippyTransitionOut*); Reflip is a second
-	// hit while Flipped (SetStatusEffect), which replays the transition in and ends; Finished clears status_Flippy.
-	enum
-	{
-		kPhase_Start = 0,
-		kPhase_TransitionIn = 1,
-		kPhase_Flipped = 2,
-		kPhase_TransitionOut = 3,
-		kPhase_Reflip = 4,
-		kPhase_Finished = 5
-	};
-
 	virtual ~WeaponEffect_Flippy() {} // 0x007F90D0
 	virtual void InitialiseService() override; // 0x007D7580
 	virtual void UpdateService(float) override; // 0x008B64B0
@@ -34,15 +34,15 @@ public:
 	virtual void UpdateEffect(float) override; // 0x007D7D20
 
 	float GetMinSpeed() const;  // 0x007D7380
-	void ApplySpin(float, float progress, float baseY, float x, float y, float z);  // 0x007D73D0
-	float GetTotalTime() const;  // 0x007D7350
-	SlSimdMath::SlVector4 GetLiftAxis();  // 0x007D75D0
+	void UpdateFlippyRotation(float, float progress, float baseY, float x, float y, float z);  // 0x007D73D0
+	float GetTransitionInTime() const;  // 0x007D7350
+	SlSimdMath::SlVector4 CalcSurfaceNormal();  // 0x007D75D0
 	void SetFlipMode(unsigned int flip);
 
-	void StopFlipEffect();  // 0x007D74B0
-	void ReleaseStatusParticles();  // 0x007D74F0
-	void OnTriggerHash(unsigned int);  // 0x007D7520
-	void ApplyLift(float);  // 0x007D7720
+	void EndTransitionPFX();  // 0x007D74B0
+	void EndStatusPFX();  // 0x007D74F0
+	void OnTriggerPhantomCollision(unsigned int);  // 0x007D7520
+	void UpdateFlippyOffset(float);  // 0x007D7720
 	void UpdateParticleEffect();  // 0x007D7830
 	void StartTransitionPFX();  // 0x007D7980
 	void StartStatusPFX();  // 0x007D7B60

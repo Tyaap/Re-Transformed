@@ -40,8 +40,8 @@ public:
 	SlSimdMath::SlVector4 GetPosition();  // 0x007EA9F0
 	float GetTimeRemaining();  // 0x007EAA10
 	void SendDetonateRequest(unsigned int);  // 0x007EAA20
-	int GetDriverStatusDuration();  // 0x007EAA60
-	float GetDriverStatusAnim();  // 0x007EAA70
+	int GetDriverStatusAnim();  // 0x007EAA60
+	float GetDriverStatusDuration();  // 0x007EAA70
 	int GetModelForOwner();  // 0x007EAA80
 	void InitState_Explosion();  // 0x007EAAD0
 	void InitState_Implosion();  // 0x007EACF0

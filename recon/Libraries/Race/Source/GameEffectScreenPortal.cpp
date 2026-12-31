@@ -196,7 +196,7 @@ void ScreenPortalDefNode::StoreOrRestoreHashes(unsigned int store)
 			{
 				return;
 			}
-			attribute = root->FindChildByHash(s_attributeHash, root->m_children[i]);
+			attribute = root->FindAttributeName(s_attributeHash, root->m_children[i]);
 			if (attribute != 0)
 			{
 				break;
@@ -435,7 +435,7 @@ int ScreenPortalRenderTask::Is(unsigned int id)
 	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
-// 0x00655BE0 folded on PC with ScreenSplashRenderTask::Init
+// 0x00655BE0 folded on PC with ScreenSplashRenderTask::Initialise
 void ScreenPortalRenderTask::Init(SlRenderContext& context, ScreenPortalSgNode* owner, const SePtr<SeWindowNode>& window)
 {
 	typedef SlSceneRef<SlSceneTask> SceneTaskRef;
@@ -532,7 +532,7 @@ void ScreenPortalSgNode::OnDeleteTask(SlRenderContext& context, void*)
 
 // render-thread task: the portal render task is made, disabled, and initialised
 // with the node and its definition.
-void ScreenPortalSgNode::CreateTasks(SlRenderContext& context, void*)
+void ScreenPortalSgNode::CreateSplashTask(SlRenderContext& context, void*)
 {
 	m_renderTask = ScreenPortalRenderTask_Create();
 	m_renderTask->m_enabled = 0;
@@ -546,7 +546,7 @@ void ScreenPortalRenderTask::Process(SlRenderContext&, SlSceneManager*)
 	m_renderTarget.m_colour[0].m_flags |= 3;
 	SlViewport& viewport = m_toneMappingTask->m_viewport;
 	m_viewport = viewport;
-	SlViewport_SetFromTexture(&windowTexture, &viewport);
+	SePostFxTask_SetupViewportFromTex(&windowTexture, &viewport);
 	m_toneMappingTask->m_output = windowTexture;
 }
 
@@ -639,6 +639,6 @@ void ScreenPortalSgNode::SetViewPort(unsigned int viewport)
 	m_window = RaceHandler::m_pWorld->m_pCameraManager->GetViewportWindow(viewport);
 	if (m_window.Get() != 0)
 	{
-		SlRenderer::AddRenderTask(this, &ScreenPortalSgNode::CreateTasks, 0, 0);
+		SlRenderer::AddRenderTask(this, &ScreenPortalSgNode::CreateSplashTask, 0, 0);
 	}
 }

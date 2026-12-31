@@ -14,101 +14,99 @@
 #include <windows.h>
 
 int g_SlGamepad_Platform_exclusive = 1;  // 0x00B14D58
-unsigned int g_SlGamepad_Platform_XboxButtonPairs[28] = { 1, 0x10, 2, 0x80, 4, 0x20, 8, 0x40, 0x100, 0x100, 0x200, 0x200, 0x10, 0x1000, 0x20, 0x4000, 0x40, 0x800, 0x80, 0x400, 0x400, 1, 0x800, 8, 0x1000, 2, 0x2000, 4 }; // 0x00B14D60
-unsigned int g_SlGamepad_Platform_XboxAnalogPairs[16] = { 0, 0, 1, 1, 2, 3, 3, 4, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B14DD0
-unsigned int g_SlGamepad_Platform_ButtonPairs[48] =
+SlInputRemap g_SlGamepad_Platform_XboxButtonPairs[14] = { 1, 0x10, 2, 0x80, 4, 0x20, 8, 0x40, 0x100, 0x100, 0x200, 0x200, 0x10, 0x1000, 0x20, 0x4000, 0x40, 0x800, 0x80, 0x400, 0x400, 1, 0x800, 8, 0x1000, 2, 0x2000, 4 }; // 0x00B14D60
+SlInputRemap g_SlGamepad_Platform_XboxAnalogPairs[8] = { 0, 0, 1, 1, 2, 3, 3, 4, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B14DD0
+SlInputRemap g_SlGamepad_Platform_ButtonPairs[24] =
 {
 	1, 0x10, 2, 0x80, 4, 0x20, 8, 0x40, 0x100, 0x100, 0x200, 0x200, 0x10, 0x1000, 0x20, 0x4000,
 	0x40, 0x800, 0x80, 0x400, 0x400, 1, 0x800, 8, 0x1000, 2, 0x2000, 4, 0, 0xE, 1, 0x10,
 	2, 0, 3, 1, 4, 3, 5, 4, 6, 0xA, 7, 0xB, 8, 0xC, 9, 0xD,
 }; // 0x00B14E10
-unsigned int g_SlGamepad_Platform_X360AnalogPairs[20] = { 0, 0, 1, 1, 2, 3, 3, 4, 4, 14, 4, 16, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B14ED0
-unsigned int g_SlGamepad_Platform_AnalogPairs[16] = { 0, 0, 1, 1, 4, 4, 5, 3, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B14F20
-unsigned int g_SlGamepad_Platform_XboxAnalogMappings[32] =
+SlInputRemap g_SlGamepad_Platform_X360AnalogPairs[10] = { 0, 0, 1, 1, 2, 3, 3, 4, 4, 14, 4, 16, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B14ED0
+SlInputRemap g_SlGamepad_Platform_AnalogPairs[8] = { 0, 0, 1, 1, 4, 4, 5, 3, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B14F20
+SlInputAnalogConfig g_SlGamepad_Platform_XboxAnalogConfigs[8] =
 {
-	0, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 1,
-	1, SlInputAnalogMapping::kShape_RoundNegate, 0x3E19999A, 0,
-	3, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 4,
-	4, SlInputAnalogMapping::kShape_RoundNegate, 0x3E19999A, 3,
-	0xA, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xB, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xC, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xD, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0, SlInputAnalogConfig::kShape_Round, 0.15f, 1,
+	1, SlInputAnalogConfig::kShape_RoundNegate, 0.15f, 0,
+	3, SlInputAnalogConfig::kShape_Round, 0.15f, 4,
+	4, SlInputAnalogConfig::kShape_RoundNegate, 0.15f, 3,
+	0xA, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xB, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xC, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xD, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
 }; // 0x00B14F60
-unsigned int g_SlGamepad_Platform_X360AnalogMappings[40] =
+SlInputAnalogConfig g_SlGamepad_Platform_X360AnalogConfigs[10] =
 {
-	0, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 1,
-	1, SlInputAnalogMapping::kShape_RoundNegate, 0x3E19999A, 0,
-	3, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 4,
-	4, SlInputAnalogMapping::kShape_RoundNegate, 0x3E19999A, 3,
-	0xE, SlInputAnalogMapping::kShape_HalfPositive, 0, 0,
-	0x10, SlInputAnalogMapping::kShape_HalfNegative, 0, 0,
-	0xA, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xB, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xC, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xD, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0, SlInputAnalogConfig::kShape_Round, 0.15f, 1,
+	1, SlInputAnalogConfig::kShape_RoundNegate, 0.15f, 0,
+	3, SlInputAnalogConfig::kShape_Round, 0.15f, 4,
+	4, SlInputAnalogConfig::kShape_RoundNegate, 0.15f, 3,
+	0xE, SlInputAnalogConfig::kShape_HalfPositive, 0.0f, 0,
+	0x10, SlInputAnalogConfig::kShape_HalfNegative, 0.0f, 0,
+	0xA, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xB, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xC, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xD, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
 }; // 0x00B14FE0
-unsigned int g_SlGamepad_Platform_X360bAnalogMappings[40] =
+SlInputAnalogConfig g_SlGamepad_Platform_X360bAnalogConfigs[10] =
 {
-	0, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 1,
-	1, SlInputAnalogMapping::kShape_RoundNegate, 0x3E19999A, 0,
-	3, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 4,
-	4, SlInputAnalogMapping::kShape_RoundNegate, 0x3E19999A, 3,
-	0x10, SlInputAnalogMapping::kShape_HalfNegative, 0, 0,
-	0xE, SlInputAnalogMapping::kShape_HalfPositive, 0, 0,
-	0xA, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xB, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xC, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xD, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0, SlInputAnalogConfig::kShape_Round, 0.15f, 1,
+	1, SlInputAnalogConfig::kShape_RoundNegate, 0.15f, 0,
+	3, SlInputAnalogConfig::kShape_Round, 0.15f, 4,
+	4, SlInputAnalogConfig::kShape_RoundNegate, 0.15f, 3,
+	0x10, SlInputAnalogConfig::kShape_HalfNegative, 0.0f, 0,
+	0xE, SlInputAnalogConfig::kShape_HalfPositive, 0.0f, 0,
+	0xA, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xB, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xC, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xD, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
 }; // 0x00B15080
-unsigned int g_SlGamepad_Platform_JoystickAnalogMappings[16] =
+SlInputAnalogConfig g_SlGamepad_Platform_JoystickAnalogConfigs[4] =
 {
-	0, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 0,
-	1, SlInputAnalogMapping::kShape_RoundNegate, 0x3E19999A, 1,
-	3, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 3,
-	4, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 4,
+	0, SlInputAnalogConfig::kShape_Round, 0.15f, 0,
+	1, SlInputAnalogConfig::kShape_RoundNegate, 0.15f, 1,
+	3, SlInputAnalogConfig::kShape_Round, 0.15f, 3,
+	4, SlInputAnalogConfig::kShape_Round, 0.15f, 4,
 }; // 0x00B15120
-unsigned int g_SlGamepad_Platform_PCLAnalogMappings[32] =
+SlInputAnalogConfig g_SlGamepad_Platform_PCLAnalogConfigs[8] =
 {
-	0, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 0,
-	1, SlInputAnalogMapping::kShape_RoundNegate, 0x3E19999A, 1,
-	3, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 3,
-	4, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 4,
-	0xA, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xB, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xC, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xD, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0, SlInputAnalogConfig::kShape_Round, 0.15f, 0,
+	1, SlInputAnalogConfig::kShape_RoundNegate, 0.15f, 1,
+	3, SlInputAnalogConfig::kShape_Round, 0.15f, 3,
+	4, SlInputAnalogConfig::kShape_Round, 0.15f, 4,
+	0xA, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xB, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xC, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xD, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
 }; // 0x00B15160
-unsigned int g_SlGamepad_Platform_AnalogMappings[32] =
+SlInputAnalogConfig g_SlGamepad_Platform_AnalogConfigs[8] =
 {
-	0, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 1,
-	1, SlInputAnalogMapping::kShape_RoundNegate, 0x3E19999A, 0,
-	3, SlInputAnalogMapping::kShape_Round, 0x3E19999A, 4,
-	4, SlInputAnalogMapping::kShape_RoundNegate, 0x3E19999A, 3,
-	0xA, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xB, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xC, SlInputAnalogMapping::kShape_Direct, 0, 0,
-	0xD, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0, SlInputAnalogConfig::kShape_Round, 0.15f, 1,
+	1, SlInputAnalogConfig::kShape_RoundNegate, 0.15f, 0,
+	3, SlInputAnalogConfig::kShape_Round, 0.15f, 4,
+	4, SlInputAnalogConfig::kShape_RoundNegate, 0.15f, 3,
+	0xA, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xB, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xC, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
+	0xD, SlInputAnalogConfig::kShape_Direct, 0.0f, 0,
 }; // 0x00B151E0
 int g_SlGamepad_Platform_foreground;  // 0x00BC6090
 SlStringT<char> g_SlGamepad_Platform_lostEvent(" Controller device lost focus, attempting acquire. ");  // 0x00BC6094
 SlStringT<char> g_SlGamepad_Platform_acquiredEvent(" Controller device had lost focus, focus re-acquired. ");  // 0x00BC60B4
 extern const GUID g_SlGamepad_Platform_JoystickProduct = { 0x06676666, 0x0000, 0x0000,{ 0x00, 0x00, 0x50, 0x49, 0x44, 0x56, 0x49, 0x44 } }; // 0x009EF88C (4 axis 16 button joystick)
 extern const GUID g_SlGamepad_Platform_PCLGP100Product = { 0x10090E8F, 0x0000, 0x0000,{ 0x00, 0x00, 0x50, 0x49, 0x44, 0x56, 0x49, 0x44 } }; // 0x009EF930
-extern const unsigned int g_SlGamepad_Platform_JoystickButtonPairs[28] = { 1, 0x40, 2, 0x80, 4, 0x10, 8, 0x20, 0x10, 0x2000, 0x20, 0x8000, 0x40, 0x1000, 0x80, 0x4000, 0x100, 0x800, 0x800, 0x400, 0x1000, 1, 0x2000, 8, 0x4000, 2, 0x8000, 4 }; // 0x009EF8A0
-extern const unsigned int g_SlGamepad_Platform_JoystickAnalogPairs[8] = { 0, 0, 1, 1, 4, 3, 5, 4 }; // 0x009EF910
-extern const unsigned int g_SlGamepad_Platform_PCLButtonPairs[40] =
+extern const SlInputRemap g_SlGamepad_Platform_JoystickButtonPairs[14] = { 1, 0x40, 2, 0x80, 4, 0x10, 8, 0x20, 0x10, 0x2000, 0x20, 0x8000, 0x40, 0x1000, 0x80, 0x4000, 0x100, 0x800, 0x800, 0x400, 0x1000, 1, 0x2000, 8, 0x4000, 2, 0x8000, 4 }; // 0x009EF8A0
+extern const SlInputRemap g_SlGamepad_Platform_JoystickAnalogPairs[4] = { 0, 0, 1, 1, 4, 3, 5, 4 }; // 0x009EF910
+extern const SlInputRemap g_SlGamepad_Platform_PCLButtonPairs[20] =
 {
 	2, 0x40, 8, 0x80, 4, 0x10, 1, 0x20, 0x40, 0x2000, 0x80, 0x8000, 0x10, 0x1000, 0x20, 0x4000,
 	0x400, 0x800, 0x800, 0x400, 0x100, 0x100, 0x200, 0x200, 0x1000, 1, 0x2000, 8, 0x4000, 2, 0x8000, 4,
 	0x1000, 0, 0x2000, 3, 0x4000, 1, 0x8000, 2,
 }; // 0x009EF940
-extern const unsigned int g_SlGamepad_Platform_PCLAnalogPairs[30] =
+extern const SlInputRemap g_SlGamepad_Platform_PCLAnalogPairs[8] =
 {
 	0, 0, 1, 1, 5, 3, 4, 4,
 	6, 0xA, 7, 0xB, 8, 0xC, 9, 0xD,
-	0x61476C53, 0x6170656D, 0x6C505F64, 0x6F667461, 0x3A3A6D72, 0x6E65704F, 0x705F6D20, 0x69766544,
-	0x3E2D6563, 0x75716341, 0x20657269, 0x6C696146, 0x25286465, 0x297830,
 }; // 0x009EF9E0
 
 void SlGamepad_Platform::Open()
@@ -161,7 +159,7 @@ void SlGamepad_Platform::ProcessState()
 	analogs[7] = (buttons & 4) != 0 ? 1.0f : 0.0f;
 	analogs[8] = (buttons & 8) != 0 ? 1.0f : 0.0f;
 	analogs[9] = (buttons & 2) != 0 ? 1.0f : 0.0f;
-	SlGamepad::UpdateState(buttons, analogs);
+	SlGamepad::SetState(buttons, analogs);
 }
 
 void SlGamepad_Platform::ResetStates()
@@ -248,13 +246,13 @@ void SlGamepad_Platform::SetDefaultRemapTable()
 	const int isXbox = SlStringT<char>("SlGamepadXbox_Platform") == GetClassName();
 	if (isXbox != 0)
 	{
-		SetChannelMappings(14, g_SlGamepad_Platform_XboxButtonPairs, 8, g_SlGamepad_Platform_XboxAnalogPairs);
-		SetButtonMappings(8, g_SlGamepad_Platform_XboxAnalogMappings);
+		SetRemapTable(14, g_SlGamepad_Platform_XboxButtonPairs, 8, g_SlGamepad_Platform_XboxAnalogPairs);
+		SetAnalogConfig(8, g_SlGamepad_Platform_XboxAnalogConfigs);
 	}
 	else
 	{
-		SetChannelMappings(14, g_SlGamepad_Platform_ButtonPairs, 8, g_SlGamepad_Platform_AnalogPairs);
-		SetButtonMappings(8, g_SlGamepad_Platform_AnalogMappings);
+		SetRemapTable(14, g_SlGamepad_Platform_ButtonPairs, 8, g_SlGamepad_Platform_AnalogPairs);
+		SetAnalogConfig(8, g_SlGamepad_Platform_AnalogConfigs);
 	}
 	m_hatUp = 0x400;
 	m_hatRight = 0x800;
@@ -262,23 +260,23 @@ void SlGamepad_Platform::SetDefaultRemapTable()
 	m_hatLeft = 0x2000;
 	if (m_name == "XBOX 360 For Windows (Controller)")
 	{
-		SetChannelMappings(14, g_SlGamepad_Platform_ButtonPairs, 10, g_SlGamepad_Platform_X360AnalogPairs);
-		SetButtonMappings(10, g_SlGamepad_Platform_X360AnalogMappings);
+		SetRemapTable(14, g_SlGamepad_Platform_ButtonPairs, 10, g_SlGamepad_Platform_X360AnalogPairs);
+		SetAnalogConfig(10, g_SlGamepad_Platform_X360AnalogConfigs);
 	}
 	else if (m_name == "Controller (XBOX 360 For Windows)")
 	{
-		SetChannelMappings(14, g_SlGamepad_Platform_ButtonPairs, 10, g_SlGamepad_Platform_X360AnalogPairs);
-		SetButtonMappings(10, g_SlGamepad_Platform_X360bAnalogMappings);
+		SetRemapTable(14, g_SlGamepad_Platform_ButtonPairs, 10, g_SlGamepad_Platform_X360AnalogPairs);
+		SetAnalogConfig(10, g_SlGamepad_Platform_X360bAnalogConfigs);
 	}
 	else if (m_name == "4 axis 16 button joystick" && IsEqualGUID(m_productGuid, g_SlGamepad_Platform_JoystickProduct))
 	{
-		SetChannelMappings(14, g_SlGamepad_Platform_JoystickButtonPairs, 4, g_SlGamepad_Platform_JoystickAnalogPairs);
-		SetButtonMappings(4, g_SlGamepad_Platform_JoystickAnalogMappings);
+		SetRemapTable(14, g_SlGamepad_Platform_JoystickButtonPairs, 4, g_SlGamepad_Platform_JoystickAnalogPairs);
+		SetAnalogConfig(4, g_SlGamepad_Platform_JoystickAnalogConfigs);
 	}
 	else if (m_name == "Model Number PCL-GP100" && IsEqualGUID(m_productGuid, g_SlGamepad_Platform_PCLGP100Product))
 	{
-		SetChannelMappings(16, g_SlGamepad_Platform_PCLButtonPairs, 8, g_SlGamepad_Platform_PCLAnalogPairs);
-		SetButtonMappings(8, g_SlGamepad_Platform_PCLAnalogMappings);
+		SetRemapTable(16, g_SlGamepad_Platform_PCLButtonPairs, 8, g_SlGamepad_Platform_PCLAnalogPairs);
+		SetAnalogConfig(8, g_SlGamepad_Platform_PCLAnalogConfigs);
 		m_hatUp = 0x1000;
 		m_hatRight = 0x2000;
 		m_hatDown = 0x4000;

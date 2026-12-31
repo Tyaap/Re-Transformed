@@ -6,7 +6,7 @@
 
 class SeNodeBase;
 
-void SeNodeBase_CreateStoredExtraData(SeNodeBase* node);  // 0x005109A0
+void SeAttribute_PopulateRuntimeAttributes(SeNodeBase* node);  // 0x005109A0
 
 class SE_RTTI;
 class SeAttribute;

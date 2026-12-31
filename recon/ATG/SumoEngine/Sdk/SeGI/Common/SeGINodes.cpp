@@ -15,7 +15,7 @@
 #include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlMaths/Common/SlAABB_MinMax.h"
-#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInput.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlSoftwareHalf.h"
@@ -369,7 +369,7 @@ void SeDefinitionTextureNode::SetTexture(const SlResPtr<SlTexture>& texture)
 
 // Render thread: the three volume textures (four halfs a texel) made and filled; the first holds
 // each voxel's normalised position, the other two start at zero. Each goes to a texture node.
-void SeGiInstanceCameraVolume::CreateTexturesTask(SlRenderContext& context, void*)
+void SeGiInstanceCameraVolume::CreateObjectsTask(SlRenderContext& context, void*)
 {
 	SlTextureCreationParams params;
 	params.m_width = m_voxelsX;
@@ -438,7 +438,7 @@ unsigned int nextBin2(unsigned int count)
 
 // Render thread: the voxel counts follow the volume's size (the next power of two of the size over
 // the voxel size); when they change, the textures are dropped and made again at the new size.
-void SeGiInstanceCameraVolume::ResizeTexturesTask(SlRenderContext& context, void*)
+void SeGiInstanceCameraVolume::CheckSampleSizes(SlRenderContext& context, void*)
 {
 	const unsigned int voxelsX = nextBin2(static_cast<unsigned int>(m_width) / m_metersPerVoxel);
 	const unsigned int voxelsY = nextBin2(static_cast<unsigned int>(m_height) / m_metersPerVoxel);
@@ -475,7 +475,7 @@ void SeGiInstanceCameraVolume::ResizeTexturesTask(SlRenderContext& context, void
 
 // Render thread: the window's deferred GI shading task takes the lighting settings, half a voxel
 // in texture space and the three volume textures; then the window reference is dropped.
-void SeGiInstanceCameraVolume::UpdateGiShadingTask(SlRenderContext&, void* data)
+void SeGiInstanceCameraVolume::UpdateGiParams_Task(SlRenderContext&, void* data)
 {
 	GiShadingData* const shading = static_cast<GiShadingData*>(data);
 	const SlSceneRef<SlSceneDeferredGIShadingTask> task = shading->m_pWindow->GetDeferredGiTask();
@@ -516,7 +516,7 @@ void SeGiInstanceCameraVolume::OnScheduledForDeletionTask(SlRenderContext&, void
 // Render thread: once the volume has its first texture, the textures follow the volume's size and
 // every voxel takes the GI manager's lighting at its centre-aligned grid point around the snapped
 // position (the three lighting rows into the three textures).
-void SeGiInstanceCameraVolume::UpdateTexturesTask(SlRenderContext& context, void* data)
+void SeGiInstanceCameraVolume::UpdateVolume_Task(SlRenderContext& context, void* data)
 {
 	if (GetTexture(0).Get() == 0)
 	{
@@ -529,7 +529,7 @@ void SeGiInstanceCameraVolume::UpdateTexturesTask(SlRenderContext& context, void
 	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeGINodes.cpp", 1062);
 	const char* name = GetName();
 	SlDebugPrintf(SlDebugLevel_Info, "Updated SeGiInstanceCameraVolume: %s ...", name);
-	ResizeTexturesTask(context, data);
+	CheckSampleSizes(context, data);
 	const SlResPtr<SlTexture> first = m_textures[0]->GetTexture();
 	const SlResPtr<SlTexture> second = m_textures[1]->GetTexture();
 	const SlResPtr<SlTexture> third = m_textures[2]->GetTexture();
@@ -601,7 +601,7 @@ int SeGiInstanceCameraVolume::OnCreateObjects()
 	if (GetTexture(0).Get() == 0)
 	{
 		m_lastVolumeCount = 0;
-		SlRenderer::AddRenderTask(this, &SeGiInstanceCameraVolume::CreateTexturesTask, 0, 0);
+		SlRenderer::AddRenderTask(this, &SeGiInstanceCameraVolume::CreateObjectsTask, 0, 0);
 	}
 	return 1;
 }
@@ -636,7 +636,7 @@ void SeGiInstanceCameraVolume::OnRender()
 				m_giSpecularIntensityMul * m_giSpecularColourMul[0]));
 			data.m_bounds.m_min = m_worldMin;
 			data.m_bounds.m_max = m_worldMax;
-			SlRenderer::AddRenderTask(this, &SeGiInstanceCameraVolume::UpdateGiShadingTask, &data, sizeof(data));
+			SlRenderer::AddRenderTask(this, &SeGiInstanceCameraVolume::UpdateGiParams_Task, &data, sizeof(data));
 		}
 	}
 }
@@ -677,7 +677,7 @@ void SeGiInstanceCameraVolume::OnUpdate()
 	bool refresh = false;
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
 	{
-		const SlInputDeviceVector& keyboards = *g_pKeyboardDevices;
+		const SlInputDeviceVector& keyboards = *SlInput::m_Keyboard;
 		if (keyboards.size() > 0)
 		{
 			const SlKeyboard* const keyboard = static_cast<const SlKeyboard*>(keyboards[0]);
@@ -696,7 +696,7 @@ void SeGiInstanceCameraVolume::OnUpdate()
 	{
 		return;
 	}
-	SlRenderer::AddRenderTask(this, &SeGiInstanceCameraVolume::UpdateTexturesTask, 0, 0);
+	SlRenderer::AddRenderTask(this, &SeGiInstanceCameraVolume::UpdateVolume_Task, 0, 0);
 }
 
 int SeGiInstanceCameraVolume::OnScheduledForDeletion()

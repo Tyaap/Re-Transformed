@@ -110,8 +110,8 @@ int SeDefinitionRampNodeVector4::OnCreateObjects()
 	{
 		ramp.Init(kDefaultKeyCount, 0);
 		// The time is passed as the first float of a 16-byte vector whose other floats are zero.
-		ramp.SetKeyTime(0, SlSimdMath::SlSimdFloat(0.0f));
-		ramp.SetKeyTime(1, SlSimdMath::SlSimdFloat(1.0f));
+		ramp.SetElementPosition(0, SlSimdMath::SlSimdFloat(0.0f));
+		ramp.SetElementPosition(1, SlSimdMath::SlSimdFloat(1.0f));
 		if (0 < ramp.m_count)
 		{
 			SlSimdMath::SlVec(g_SlVector4_WAxis).Store(ramp.m_values.m_pData[0]);

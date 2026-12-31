@@ -114,7 +114,7 @@ const char* SlKeyboard_Platform::GetClassName() const
 // the key bytes into the focus channel's record (the last keys kept)
 void SlKeyboard_Platform::ProcessKeys()
 {
-	SlKeyboardRecord& record = m_pKeyboardRecords[SlInputDevice::GetCleanedFocusChannel(m_focusChannel)];
+	SlKeyboardRecord& record = m_pKeyboardRecords[SlInputDevice::GetCleanedFocusChannelWrite(m_focusChannel)];
 	memcpy(record.m_last, record.m_down, sizeof(record.m_last));
 	memset(record.m_down, 0, sizeof(record.m_down));
 	for (int code = 0; code < 256; ++code)

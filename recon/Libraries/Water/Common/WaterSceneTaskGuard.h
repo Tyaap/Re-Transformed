@@ -32,8 +32,8 @@ public:
 };
 
 // a node of the lists of water entities (next, entity; new nodes at the head)
-struct WaterValueListNode
+struct SceneEntityListNode
 {
-	WaterValueListNode* m_pNext;
+	SceneEntityListNode* m_pNext;
 	SlSceneEntity* m_pEntity;
 };

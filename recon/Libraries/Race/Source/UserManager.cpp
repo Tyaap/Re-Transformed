@@ -45,7 +45,7 @@ void UserManager::Update()
 
 // the user of a pad device; a new device takes the first free slot (as a guest unless it is the
 // master pad)
-::User* UserManager::FindOrAddUser(unsigned int device)
+::User* UserManager::AddUser(unsigned int device)
 {
 	if (device > kMaxDevice)
 	{
@@ -134,10 +134,10 @@ void UserManager::UpdateProgression()
 	return 0;
 }
 
-// the entry point the game calls; the body is FindOrAddUser
-::User* UserManager::GetOrAddUser(unsigned int device)
+// the entry point the game calls; the body is AddUser
+::User* UserManager::GetUser(unsigned int device)
 {
-	return FindOrAddUser(device);
+	return AddUser(device);
 }
 
 // InitStats gives every user one simple stat (starting at 0) per column of the stats workbook's
@@ -175,6 +175,6 @@ void UserManager::PauseStats(unsigned int pause)
 	for (unsigned int u = 0; u < kNumUsers; ++u)
 	{
 		StatManager stats(m_users[u].m_stats);
-		stats.Pause(static_cast<int>(pause));
+		stats.SetPauseState(static_cast<int>(pause));
 	}
 }

@@ -106,7 +106,7 @@ void WeaponAnim_UFO::SetTarget(Racer* racer)
 }
 
 // the UFO goes straight for its target (move state 2) and its trail restarts.
-void WeaponAnim_UFO::MoveDirectToTarget()
+void WeaponAnim_UFO::SetTrackInFront()
 {
 	m_moveState = kMove_Direct;
 	if (m_pTrailSystem != 0 && m_pTrailSystem->IsValid() != 0)
@@ -529,10 +529,10 @@ void WeaponAnim_UFO::Reset()
 	SlVec(0.0f, 3.0f, 0.0f, 0.0f).Store(m_hoverOffset);
 	SlVec(g_SlVector4_Zero).Store(m_velocity);
 	SlVec(g_SlVector4_Zero).Store(m_position);
-	m_transform.row[0] = g_SlMatrix4_Identity.row[0];
-	m_transform.row[1] = g_SlMatrix4_Identity.row[1];
-	m_transform.row[2] = g_SlMatrix4_Identity.row[2];
-	m_transform.row[3] = g_SlMatrix4_Identity.row[3];
+	m_transform.row[0] = sSlMatrix4Identity.row[0];
+	m_transform.row[1] = sSlMatrix4Identity.row[1];
+	m_transform.row[2] = sSlMatrix4Identity.row[2];
+	m_transform.row[3] = sSlMatrix4Identity.row[3];
 	m_forwardSpeed = 0.0f;
 	m_climbRate = 0.0f;
 	m_targetPassed = 0;
@@ -715,7 +715,7 @@ void WeaponAnim_UFO::UpdateModelTransform(GameEffectAnimation* animation, float 
 		return;
 	}
 	SlMatrix4A spin;
-	CopyMatrix(spin, g_SlMatrix4_Identity);
+	CopyMatrix(spin, sSlMatrix4Identity);
 	SlMatrix_RotateLocalY(m_spin, spin.AsMatrix4());
 	SlMatrix4A model;
 	Multiply(SlMat(spin.AsMatrix4()), SlMat(m_transform)).Store(model);
@@ -845,7 +845,7 @@ GameEffectAnimation* WeaponAnim_UFO::CreateAnimEffect(Racer* racer, unsigned int
 	}
 	if (m_pNode == 0)
 	{
-		const SePtr<SeGraphNode > locator(node->FindNodeByName("se_locator_ufo_trail").Get());
+		const SePtr<SeGraphNode > locator(node->FindFirstDecendantByPartialName("se_locator_ufo_trail").Get());
 		SeGraphNode* const found = locator.Get();
 		if (found != 0 && found->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
 		{

@@ -21,7 +21,7 @@ public:
 	cVerticalMenuHelper();  // 0x0074B7F0
 
 	void SetThreeOptionText(unsigned int, unsigned int, unsigned int);  // 0x00749E50
-	void HideRow(unsigned int);  // 0x00749E80
+	void HideOption(unsigned int);  // 0x00749E80
 	void ShowRow(unsigned int);  // 0x00749F70
 	unsigned int GetNextVisibleRow(unsigned int);  // 0x0074A270
 	unsigned int GetPreviousVisibleRow(unsigned int);  // 0x0074A330

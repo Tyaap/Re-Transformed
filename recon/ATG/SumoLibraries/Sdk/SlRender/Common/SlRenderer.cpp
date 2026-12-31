@@ -36,13 +36,13 @@ void* (*g_SlRenderer_gpuAllocLow)(unsigned int size, unsigned int alignment);  /
 void* (*g_SlRenderer_gpuAllocHigh)(unsigned int size, unsigned int alignment);  // 0x00EBEF1C
 void (*g_SlRenderer_gpuFree)(void* memory);  // 0x00EBEF20
 
-long g_SlRenderer_mainThreadSyncCount;  // 0x00E9A8D8
-int g_SlRenderer_displayReady;  // 0x00E9A8C8
-int g_SlRenderer_Initialised;  // 0x00E9A8CC (set by SlRenderer::Init)
-int g_SlRenderer_closing;  // 0x00E9A8D0
+long ms_uiMainThreadCount;  // 0x00E9A8D8
+int SlRenderer::ms_bInternal_Initialised;  // 0x00E9A8C8
+int SlRenderer::ms_bExternal_Running;  // 0x00E9A8CC (set by SlRenderer::Init)
+int SlRenderer::ms_bShuttingDown;  // 0x00E9A8D0
 int g_SlRenderer_initialised;  // 0x00E9A8D4  Guessed: the name.
 DWORD g_SlRenderer_renderThreadId;  // 0x00E9A910 the render thread's id
-unsigned int g_AppliedState[4];  // 0x00E990E8
+unsigned int SlRenderStateManager_Platform::ms_tCurrentState[4];  // 0x00E990E8
 
 int SlRenderer::ms_bExitThread;  // 0x00E98FFC (0 from SlRenderer::Init)
 SlInterlockedS32 SlRenderer::ms_uiRenderTaskWrite;  // 0x00EBEF30
@@ -144,7 +144,7 @@ void SlRenderer::Sync(SlRenderContext& context, void*)
 {
 	ms_tMainThreadSemaphore.Signal();
 	ms_tRenderThreadSemaphore.Wait();
-	SlThreadScratch_Advance();
+	SlGraphicsAllocator_Platform_TempAllocSwitchBuffers();
 	++context.m_syncCount;
 	for (ISlRenderEventCallback* callback = ms_pEventCallbacks[kSlRenderEvent_Sync]; callback != 0; callback = callback->m_pNext)
 	{
@@ -165,7 +165,7 @@ void SlRenderer::Sync()
 	ms_tRenderEvent.Signal();
 	ms_tMainThreadSemaphore.Wait();
 	ms_tRenderThreadSemaphore.Signal();
-	++g_SlRenderer_mainThreadSyncCount;
+	++ms_uiMainThreadCount;
 }
 
 // three handshakes take everything queued through the render thread
@@ -181,7 +181,7 @@ void SlRenderer::FlushQueue(unsigned int flushPrims)
 		ms_tRenderEvent.Signal();
 		ms_tMainThreadSemaphore.Wait();
 		ms_tRenderThreadSemaphore.Signal();
-		++g_SlRenderer_mainThreadSyncCount;
+		++ms_uiMainThreadCount;
 	}
 }
 
@@ -323,11 +323,11 @@ unsigned int SlRenderer::RenderThread(void*)
 // render thread gets its last task and is woken and waited for; then its ring and its handles go.
 void SlRenderer::Shutdown()
 {
-	g_SlRenderer_Initialised = 0;
-	g_SlRenderer_closing = 1;
+	ms_bExternal_Running = 0;
+	ms_bShuttingDown = 1;
 	QueueFunctionTask(&SlRenderer_Platform::PreShutdown, 0, 0);
 	FlushQueue(1);
-	g_SlRenderer_displayReady = 0;
+	ms_bInternal_Initialised = 0;
 	QueueFunctionTask(&SlDisplay::Shutdown, 0, 0);
 	FlushQueue(0);
 	QueueFunctionTask(&SlRenderer::RenderTaskShutdown, 0, 0);
@@ -345,7 +345,7 @@ void SlRenderer::Shutdown()
 	SlRenderer::ms_tRenderEvent.Destroy();
 	ms_tRenderThreadSemaphore.Destroy();
 	ms_tMainThreadSemaphore.Destroy();
-	g_SlRenderer_closing = 0;
+	ms_bShuttingDown = 0;
 	g_SlRenderer_initialised = 0;
 }
 
@@ -366,7 +366,7 @@ SlRenderContext::~SlRenderContext()
 
 // Gives a stage a texture by hand (materials then leave the stage alone) and changes the sampler
 // bits under the masks.
-void SlRenderer_SetSamplerTexture(SlRenderContext& context, int stage, const SlSamplerState* state, const SlResPtr<SlTexture>* texture)
+void SlRenderer_SetSampler(SlRenderContext& context, int stage, const SlSamplerState* state, const SlResPtr<SlTexture>* texture)
 {
 	if (texture->Get() != 0)
 	{
@@ -376,10 +376,10 @@ void SlRenderer_SetSamplerTexture(SlRenderContext& context, int stage, const SlS
 	{
 		context.m_lockedStages &= ~(1u << stage);
 	}
-	SlSamplerWords words;
+	SlSamplerStateBlock words;
 	words.m_values[0] = (context.m_samplerBits[stage].m_values[0] & ~state->m_masks[0]) | (state->m_values[0] & state->m_masks[0]);
 	words.m_values[1] = (context.m_samplerBits[stage].m_values[1] & ~state->m_masks[1]) | (state->m_values[1] & state->m_masks[1]);
-	SlRenderContext_ApplySampler(context, stage, &words, *texture);
+	SlSampler_Platform_Set(context, stage, &words, *texture);
 }
 
 // Binding the empty target makes the next real one rebind whatever it holds.
@@ -406,10 +406,10 @@ void SlRenderer::ClearAssetReferences(SlRenderContext& context)
 void SlRenderer::SetupClearPoly(SlRenderContext& context, void*)
 {
 	ms_pClearVertexDeclaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = ms_pClearVertexDeclaration->SetNumElements(context, 2);
+	SlVertexAttribute* const elements = ms_pClearVertexDeclaration->Open(context, 2);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
 	elements[1].Set(0, 12, SlVertexElementType_Float, 4, SlVertexElementUsage_TexCoord);
-	ms_pClearVertexDeclaration->m_platform.Create(context);
+	ms_pClearVertexDeclaration->m_platform.Commit(context);
 	ms_pClearMaterial = SlMaterial2_Allocate();
 	ms_pClearMaterial->Instance(context, SlStringIdHash<17>::Calc("clearfp.material", kFnvOffsetBasis));
 }
@@ -433,8 +433,8 @@ void SlRenderer::SetRenderTarget(SlRenderContext& context, const SlRenderTarget&
 			}
 			else
 			{
-				const unsigned short width = static_cast<unsigned short>(g_SlRenderer_targetWidth);
-				const unsigned short height = static_cast<unsigned short>(g_SlRenderer_targetHeight);
+				const unsigned short width = static_cast<unsigned short>(SlRenderer_Platform::ms_iRenderTargetSize[0]);
+				const unsigned short height = static_cast<unsigned short>(SlRenderer_Platform::ms_iRenderTargetSize[1]);
 				const SlViewport whole(0, 0, width, height, 0.0f, 1.0f, 0, 0, width, height);
 				SetViewport(context, whole);
 			}
@@ -491,7 +491,7 @@ void SlRenderer_RenderTaskInit(SlRenderContext& context, void* payload)
 	{
 		context.m_samplerBits[stage] = sampler;
 		const SlResPtr<SlTexture> noTexture;
-		SlRenderer_SetSamplerTexture(context, stage, &sampler, &noTexture);
+		SlRenderer_SetSampler(context, stage, &sampler, &noTexture);
 	}
 	context.m_boundMask = 0;
 	context.m_vertexConstantSlots = 0;
@@ -508,7 +508,7 @@ void SlRenderer_RenderTaskInit(SlRenderContext& context, void* payload)
 	context.m_pQueuedFirst[1] = 0;
 	context.m_pQueuedLast[1] = 0;
 	g_SlRenderDevice = new SlRenderDevice(command->m_renderer.m_listenerCount);
-	SlThreadScratch_Init(command->m_renderer.m_scratchCount, command->m_renderer.m_scratchSize);
+	SlGraphicsAllocator_Platform_TempAllocInit(command->m_renderer.m_scratchCount, command->m_renderer.m_scratchSize);
 	context.CreateDevice(command->m_display);
 	const unsigned int kTextureType = SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4;
 	SlResourceDatabase::AddRegisterHandler(kTextureType, &SlTextureRegistration::RegisterTexture);
@@ -527,10 +527,10 @@ void SlRenderer_RenderTaskInit(SlRenderContext& context, void* payload)
 	state.m_masks[2] = 0;
 	state.m_masks[3] = 0;
 	// every bit differs, so that the first block sets all of it
-	g_AppliedState[1] = ~SlRenderStateManager::ms_tDefaultState.m_values[1];
-	g_AppliedState[2] = ~SlRenderStateManager::ms_tDefaultState.m_values[2];
-	g_AppliedState[0] = ~SlRenderStateManager::ms_tDefaultState.m_values[0];
-	g_AppliedState[3] = ~SlRenderStateManager::ms_tDefaultState.m_values[3];
+	SlRenderStateManager_Platform::ms_tCurrentState[1] = ~SlRenderStateManager::ms_tDefaultState.m_values[1];
+	SlRenderStateManager_Platform::ms_tCurrentState[2] = ~SlRenderStateManager::ms_tDefaultState.m_values[2];
+	SlRenderStateManager_Platform::ms_tCurrentState[0] = ~SlRenderStateManager::ms_tDefaultState.m_values[0];
+	SlRenderStateManager_Platform::ms_tCurrentState[3] = ~SlRenderStateManager::ms_tDefaultState.m_values[3];
 	if (context.m_renderStates[D3DRS_SEPARATEALPHABLENDENABLE] != 1)
 	{
 		context.m_renderStates[D3DRS_SEPARATEALPHABLENDENABLE] = 1;
@@ -592,9 +592,9 @@ void SlRenderer::Init(SlRendererInitParams& params, SlDisplayInitParams& display
 	command->m_callback = callback;
 	RenderCommand_Submit(command);
 	QueueFunctionTask(&SlRenderer::Sync, 0, 0);
-	g_SlRenderer_displayReady = 1;
+	ms_bInternal_Initialised = 1;
 	FlushQueue(1);
-	g_SlRenderer_Initialised = 1;
+	ms_bExternal_Running = 1;
 }
 
 // The renderer's default init parameters: a 0x8000 listener map, the default allocators, a 1 MB

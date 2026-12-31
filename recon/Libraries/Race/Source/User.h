@@ -49,7 +49,7 @@ enum UserTutorialState
 	UserTutorialState_RemoveWhenLoaded = 6,  // hidden while they were loading
 };
 
-// Guessed: the type name and the TUTORIAL_ prefix; the rest follows the tutorial's row of g_User_TutorialNames
+// Guessed: the type name and the TUTORIAL_ prefix; the rest follows the tutorial's row of User::m_TutorialFileNames
 // (User.cpp: its icon and screen names; the second HOT_LAP_WT row gets _2).
 enum UserTutorial
 {
@@ -106,7 +106,7 @@ public:
 
 	void ForceFruitMachineGift(Racer*, int);  // 0x006D3090
 	int GetFruitMachineChallenge() const;  // 0x0088D6B0
-	void RecordFinishPosition(unsigned char, unsigned char);  // 0x006D2E00
+	void AddFinishPosition(unsigned char, unsigned char);  // 0x006D2E00
 	Racer* FindMyRacer();  // 0x006D30C0
 	void SetPlayedFlag(unsigned char);  // 0x006D3110
 	void ClearMatchmakingPlayedFlags();  // 0x006D3140
@@ -117,7 +117,7 @@ public:
 	void ShowTutIcon();  // 0x006D32B0
 	void HideTutIcon();  // 0x006D3360
 	void DestroyTutIcon();  // 0x006D33A0
-	void SetFruitMachineChallengeSuccess(int);  // 0x006D3410
+	void SetCompletedSecondaryGoal(int);  // 0x006D3410
 	void Initialise(unsigned int);  // 0x006D3420
 	void SetTutorialState(int, unsigned int);  // 0x006D3620
 	void DeactivateTutorial(int, float);  // 0x006D3700
@@ -147,7 +147,7 @@ public:
 	float m_tutorialPassTime; // +0xA8C
 	float m_tutorialCooldown; // +0xA90
 	unsigned int m_tutorialFlags; // +0xA94
-	int m_challengeSuccess; // +0xA98
+	int m_completedSecondaryGoal; // +0xA98
 	int m_retryEvent; // +0xA9C
 	unsigned int m_retryCount; // +0xAA0
 	int m_tutorialIndex; // +0xAA4
@@ -164,4 +164,5 @@ public:
 	unsigned char m_unknownAC4; // +0xAC4
 	int m_novicePilot; // +0xAC8
 	int m_allStarPoints; // +0xACC
+	static const char m_TutorialFileNames[32][32];  // 0x00A03E30
 };

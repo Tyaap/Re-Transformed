@@ -49,5 +49,3 @@ public:
 	unsigned int m_enabled[9]; // +0x38
 	int m_line; // +0x5C
 };
-
-extern int g_AudioDistanceMixing_DrawOn;  // 0x00C4E838

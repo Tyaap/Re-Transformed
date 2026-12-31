@@ -3,6 +3,8 @@
 #include "SlThreadGate.h"
 #include "SlAudio_Wwise/PcDx9/SlAudio_WwiseInitParams_Platform.h"
 
+class SlAudio_Wwise_AkIOHookBlocking_PackageFile;
+
 class EnvironmentVal;
 struct AkInitSettings;
 class SlAudio_WwiseCallBackObject;
@@ -57,8 +59,8 @@ public:
 	static unsigned long GetIDFromString(const char*);  // 0x0057EB90
 	static unsigned long GetEventIDFromPlayingID(unsigned int);  // 0x0057EBB0
 	static bool GetPlayingIDsFromGameObject(unsigned int, unsigned int&, unsigned int*);  // 0x0057EBD0
-	static void Update();  // 0x0057EC20
-	static void FlushSystem();  // 0x0057EE00
+	static void FlushSystem();  // 0x0057EC20
+	static void Update();  // 0x0057EE00
 	static bool PrepareBank(const char*, unsigned int&, SlAudio_WwiseCallBackObject*);  // 0x0057EE20
 	static bool UnPrepareBank(const char*, unsigned int&, SlAudio_WwiseCallBackObject*);  // 0x0057EE60
 	static bool SetGameObjPosition(unsigned int, const SlSimdMath::SlMatrix4&, unsigned int);  // 0x0057EEA0
@@ -71,6 +73,8 @@ public:
 	static void Shutdown();  // 0x00580530
 	static bool UnloadAllFilePackages();  // 0x00580620
 	static bool LoadFilePackage(const char*, unsigned int&, int);  // 0x005807C0
+	static SlAudio_Wwise_AkIOHookBlocking_PackageFile ms_IOHookBlock;  // 0x00BC4A78
+	static int ms_bMirrorAudio;  // 0x00BC4A08
 };
 
 void SlAudio_Wwise_RegisterPlugins();  // 0x0057E010
@@ -81,8 +85,6 @@ bool SlAudio_Wwise_SetMotionPlayerListener(int controller, int listener);  // 0x
 bool SlAudio_Wwise_SetMotionPlayerVolume(int controller, float volume);  // 0x0057EAF0
 
 void SlAudio_Wwise_InitAkSettings(const SlAudio_WwiseInitParams* params, AkInitSettings* settings);  // 0x0057E2F0
-
-extern int g_SlAudio_Wwise_LeftHanded;  // 0x00BC4A08
 
 class SlAudio_WwiseInitParams : public SlAudio_WwiseInitParams_Platform
 {

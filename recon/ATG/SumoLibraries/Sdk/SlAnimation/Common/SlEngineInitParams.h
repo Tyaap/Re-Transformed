@@ -10,7 +10,7 @@ public:
 	unsigned int m_threadAffinity; // +0x00
 	int m_threadPriority; // +0x04
 	SlAllocator::HeapAllocator* m_pAllocator; // +0x08, null keeps the defaults
-	SlAllocator::HeapAllocator* m_pAllocator0C; // +0x0C
+	SlAllocator::HeapAllocator* m_pCacheAllocator; // +0x0C
 	unsigned int m_jobCount; // +0x10
 	unsigned int m_tempAllocSize; // +0x14
 	unsigned int m_evaluateBufferSize; // +0x18
@@ -25,7 +25,7 @@ public:
 		m_threadAffinity = 0;
 		m_threadPriority = 0;
 		m_pAllocator = 0;
-		m_pAllocator0C = 0;
+		m_pCacheAllocator = 0;
 		m_jobCount = 256;
 		m_tempAllocSize = 0x80000;
 		m_evaluateBufferSize = 0x20000;

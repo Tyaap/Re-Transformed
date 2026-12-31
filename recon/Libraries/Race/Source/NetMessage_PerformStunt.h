@@ -15,5 +15,5 @@ public:
 	int GetDirection() const;  // 0x00707130
 	void SetDirection(int);  // 0x007070B0 folded into NetMessage_StartBoostLevel::SetBoostLevel on PC
 
-	int m_stuntPlusOne; // +0xC
+	int m_direction; // +0xC
 };

@@ -485,7 +485,7 @@ void RacerEffects::DestroyEffects()
 }
 
 // The wake's node is made when first wanted and goes under the world's effects node.
-void RacerEffects::AttachAircraftWake()
+void RacerEffects::CreateAircraftWake()
 {
 	if (m_pAircraftWake.Get() == 0)
 	{
@@ -556,7 +556,7 @@ void RacerEffects::InitEffects()
 		{
 			char name[64];
 			sprintf_s(name, sizeof(name), "%s%02d", "Contrail_", i + 1);
-			const SePtr<SeInstanceTransformNode> locator = mainEntity->FindChildWithTag(name);
+			const SePtr<SeInstanceTransformNode> locator = mainEntity->FindFirstDecendantByTag(name);
 			if (m_contrailDefinition.Get() == 0)
 			{
 				m_contrailDefinition = SeCreateNode<SeDefinitionNodeVapourTrail>();
@@ -582,7 +582,7 @@ void RacerEffects::InitEffects()
 			sprintf_s(name, sizeof(name), "%s%02d", "Jet_", i + 1);
 			SePtr<SeNodeBase> found;
 			found = SeApp::ms_pSingleton->FindNodeByName(name, 1, 1);
-			const SePtr<SeInstanceNode> jet = mainEntity->FindChildWithTag(name);
+			const SePtr<SeInstanceNode> jet = mainEntity->FindFirstDecendantByTag(name);
 			GameEffectAirEngine* const engine = new (16) GameEffectAirEngine();
 			engine->m_pRacer = m_pRacer;
 			engine->OnInstance2(jet.Get(), "EmDefVParticleSystem_AirEngine01", "EmDefVParticleSystem_AirBoost01", "EmDefVParticleSystem_Boost_Local01", 1);
@@ -741,7 +741,7 @@ void RacerEffects::InitEffects()
 		}
 	}
 
-	AttachAircraftWake();
+	CreateAircraftWake();
 
 	if (m_pAllStar == 0)
 	{

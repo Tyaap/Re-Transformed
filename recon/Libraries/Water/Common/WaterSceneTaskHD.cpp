@@ -32,31 +32,31 @@
 #include <new>
 #include <windows.h>
 
-void WaterSceneTaskHD_AddTask(SlRenderContext&, void* data);
-void WaterSceneTaskHD_MoveTask(SlRenderContext&, void* data);
-void WaterSceneTaskHD_RemoveTask(SlRenderContext&, void* data);
+void WaterSceneTask_AddWater(SlRenderContext&, void* data);
+void WaterSceneTask_UpdateWaterMatrix(SlRenderContext&, void* data);
+void WaterSceneTask_RemoveWater(SlRenderContext&, void* data);
 
-WaterValueListNode* g_WaterSceneTask_DrawList;  // 0x00E9A920
-WaterValueListNode* g_WaterSceneTask_LitList;  // 0x00E9A91C
-unsigned int g_WaterSceneTask_QueuedFrame;  // 0x00E9A930
-unsigned int g_WaterSceneTask_AppliedFrame;  // 0x00E9A934
+SceneEntityListNode* WaterSceneTask::sm_pSceneTrailList;  // 0x00E9A920
+SceneEntityListNode* WaterSceneTask::sm_pSceneWaterList;  // 0x00E9A91C
+unsigned int WaterSceneTask::sm_uiBuildTrailsFrameId;  // 0x00E9A930
+unsigned int WaterSceneTask::sm_uiTrailsBuiltFrameId;  // 0x00E9A934
 
 // the water's cached light vector (copied from the first scene light the water's light mask
 // matches), zero until then
-__m128 g_Water13_LightVector = SlSimdMath::SlVec::Splat(0.0f).m;  // 0x00EC0070
+__m128 WaterSceneTask::sm_vShadowLightColour = SlSimdMath::SlVec::Splat(0.0f).m;  // 0x00EC0070
 
-// the settings of the running thread (WaterSceneTask_SetSettings)
-WaterSceneTaskCreationParams g_WaterSceneTask_Settings;  // 0x00EC0044 (initializer 0x0095B990)
-SlSceneRef<WaterSceneTask::GuardSceneObject> g_WaterSceneTask_Guard;  // 0x00EC006C
-SlMutex g_WaterSceneTask_WindowLock;  // 0x00EC0080
-bool g_Water_bLatePass = true;  // 0x00BC0984
-WaterSceneTaskWindow* g_WaterSceneTask_WaitingWindows;  // 0x00E9A924
-WaterSceneTaskWindow* g_WaterSceneTask_ActiveWindows;  // 0x00E9A928
-unsigned int g_WaterSceneTask_ActiveCount;  // 0x00E9A92C
+// the settings of the running thread (WaterSceneTask_InitialiseStatic)
+WaterSceneTaskCreationParams WaterSceneTask::sm_tParams;  // 0x00EC0044 (initializer 0x0095B990)
+SlSceneRef<WaterSceneTask::GuardSceneObject> WaterSceneTask::sm_pGuardSceneObject;  // 0x00EC006C
+SlMutex WaterSceneTask::sm_tWindowAndTaskListMutex;  // 0x00EC0080
+bool WaterSceneTask::sm_bWaterIsTranslucent = true;  // 0x00BC0984
+WaterSceneTaskWindow* WaterSceneTask::sm_pInactiveWindowAndTaskList;  // 0x00E9A924
+WaterSceneTaskWindow* WaterSceneTask::sm_pActiveWindowAndTaskList;  // 0x00E9A928
+unsigned int WaterSceneTask::sm_uiActiveWindowCount;  // 0x00E9A92C
 
-void WaterSceneTaskHD_AddUnique(WaterValueListNode** list, void* value)
+void WaterSceneTask_AddEntity(SceneEntityListNode** list, void* value)
 {
-	for (WaterValueListNode* node = *list; node != 0; node = node->m_pNext)
+	for (SceneEntityListNode* node = *list; node != 0; node = node->m_pNext)
 	{
 		if (node->m_pEntity == value)
 		{
@@ -67,7 +67,7 @@ void WaterSceneTaskHD_AddUnique(WaterValueListNode** list, void* value)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	WaterValueListNode* const node = static_cast<WaterValueListNode*>(g_pGlobalAllocator->Alloc(sizeof(WaterValueListNode), 4, 0, 0));
+	SceneEntityListNode* const node = static_cast<SceneEntityListNode*>(g_pGlobalAllocator->Alloc(sizeof(SceneEntityListNode), 4, 0, 0));
 	node->m_pNext = *list;
 	node->m_pEntity = static_cast<SlSceneEntity*>(value);
 	*list = node;
@@ -76,14 +76,14 @@ void WaterSceneTaskHD_AddUnique(WaterValueListNode** list, void* value)
 // The render tasks QueueBegin / QueueEnd hand a counted entity to (its count raised when queued):
 // beginning makes its wanted layers the current ones, ending clears them; then the reference is
 // let go.
-void WaterSceneTaskHD_BeginTask(SlRenderContext&, void* data)
+void WaterSceneTask_ActivateRenderWater(SlRenderContext&, void* data)
 {
 	SlSceneEntity* const entity = static_cast<SlSceneEntity*>(data);
 	entity->SetLayerMask(entity->m_drawFlags);
 	SlSceneRef<SlSceneEntity>::Release(entity);
 }
 
-void WaterSceneTaskHD_EndTask(SlRenderContext&, void* data)
+void WaterSceneTask_DeactivateRenderWater(SlRenderContext&, void* data)
 {
 	SlSceneEntity* const entity = static_cast<SlSceneEntity*>(data);
 	entity->SetLayerMask(0);
@@ -124,14 +124,14 @@ int WaterSceneTask::GuardSceneObject::Is(unsigned int id)
 }
 
 // the frame queued since the last flush waits for the render thread, then the trail work does
-void WaterSceneTask_FlushPending()
+void WaterSceneTask_WaterRenderStarting()
 {
-	if (g_WaterSceneTask_DrawList != 0 && g_WaterSceneTask_QueuedFrame != g_WaterSceneTask_AppliedFrame)
+	if (WaterSceneTask::sm_pSceneTrailList != 0 && WaterSceneTask::sm_uiBuildTrailsFrameId != WaterSceneTask::sm_uiTrailsBuiltFrameId)
 	{
-		g_WaterSceneTask_AppliedFrame = g_WaterSceneTask_QueuedFrame;
-		WaterSceneTask_WaitRender();
+		WaterSceneTask::sm_uiTrailsBuiltFrameId = WaterSceneTask::sm_uiBuildTrailsFrameId;
+		WaterSceneTask_Platform_WaitForTrails();
 	}
-	WaterSceneTask_WaitTrail();
+	WaterSceneTask_Platform_WaitForWaters();
 }
 
 WaterSceneTask::GuardSceneObject::GuardSceneObject()
@@ -170,7 +170,7 @@ void WaterSceneTask::GuardSceneObject::Process(SlRenderContext&, unsigned int, u
 	{
 		if (pass == 0)
 		{
-			WaterSceneTask_FlushPending();
+			WaterSceneTask_WaterRenderStarting();
 			m_frameFlushed = SlDisplay::ms_uDisplayFrameID;
 		}
 		else
@@ -188,32 +188,32 @@ SlSceneRef<WaterSceneTask::GuardSceneObject> WaterSceneTask_CreateGuard()
 
 void WaterSceneTask_SetGuard(const SlSceneRef<WaterSceneTask::GuardSceneObject>& guard)
 {
-	g_WaterSceneTask_Guard = guard;
+	WaterSceneTask::sm_pGuardSceneObject = guard;
 }
 
 // the water scene task's default creation parameters: the command counts, the draw mask and the light pass mask
 WaterSceneTaskCreationParams::WaterSceneTaskCreationParams()
 {
+	m_waterCommands = 16;
 	m_trailCommands = 16;
-	m_renderCommands = 16;
 	m_drawMask = 0x10000FFF;
 	m_lightPassMask = 8;
 }
 
 // the settings kept, the frame task queued on the renderer
-void WaterSceneTask_SetSettings(const WaterSceneTaskCreationParams* settings)
+void WaterSceneTask_InitialiseStatic(const WaterSceneTaskCreationParams* settings)
 {
-	g_WaterSceneTask_Settings = *settings;
-	SlRenderer::QueueFunctionTask(&WaterSceneTask_FrameTask, 0, 0);
+	WaterSceneTask::sm_tParams = *settings;
+	SlRenderer::QueueFunctionTask(&WaterSceneTask_InitialiseStatic, 0, 0);
 }
 
 // creates the guard entity, adds it to the scene manager and starts the water thread
-void WaterSceneTask_FrameTask(SlRenderContext&, void*)
+void WaterSceneTask_InitialiseStatic(SlRenderContext&, void*)
 {
 	WaterSceneTask_SetGuard(WaterSceneTask_CreateGuard());
-	const SlSceneRef<SlSceneEntity> added(g_WaterSceneTask_Guard);
+	const SlSceneRef<SlSceneEntity> added(WaterSceneTask::sm_pGuardSceneObject);
 	SeWindowManager::ms_pSceneManager->AddEntity(added);
-	WaterSceneTask_StartThread();
+	WaterSceneTask_Platform_InitialiseStatic();
 }
 
 // sets the camera's view and projection on the context
@@ -238,12 +238,12 @@ SlSceneRef<SlSceneCamera> SlSceneTask::GetSceneCamera() const
 
 void WaterSceneTask::Process(SlRenderContext& context, SlSceneManager* manager)
 {
-	if (g_WaterSceneTask_DrawList == 0 && g_WaterSceneTask_LitList == 0)
+	if (sm_pSceneTrailList == 0 && sm_pSceneWaterList == 0)
 	{
-		g_WaterSceneTask_Guard->m_pTask = 0;
+		sm_pGuardSceneObject->m_pTask = 0;
 		return;
 	}
-	g_WaterSceneTask_Guard->m_pTask = this;
+	sm_pGuardSceneObject->m_pTask = this;
 	const SePtr<SeWindowNode> window(context.m_pWindow);
 	if (window->GetLastTask().Get() != 0)
 	{
@@ -267,38 +267,38 @@ void WaterSceneTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	for (unsigned int i = 0; i < manager->GetLightCount(); ++i)
 	{
 		const SlSceneLight* const light = manager->m_lights[i].Get();
-		if (light->m_castShadows != 0 && (light->m_passFlags & g_WaterSceneTask_Settings.m_lightPassMask) != 0
+		if (light->m_castShadows != 0 && (light->m_passFlags & sm_tParams.m_lightPassMask) != 0
 			&& (light->m_layerMask & lights) != 0)
 		{
-			g_Water13_LightVector = SlSimdMath::SlVec(manager->m_lights[i]->m_light->m_colour).m;
+			sm_vShadowLightColour = SlSimdMath::SlVec(manager->m_lights[i]->m_light->m_colour).m;
 			break;
 		}
 	}
-	if (g_WaterSceneTask_QueuedFrame != SlDisplay::ms_uDisplayFrameID)
+	if (sm_uiBuildTrailsFrameId != SlDisplay::ms_uDisplayFrameID)
 	{
-		g_WaterSceneTask_QueuedFrame = SlDisplay::ms_uDisplayFrameID;
-		if (g_WaterSceneTask_DrawList != 0)
+		sm_uiBuildTrailsFrameId = SlDisplay::ms_uDisplayFrameID;
+		if (sm_pSceneTrailList != 0)
 		{
-			WaterSceneTask_AddBeginRender(context);
-			for (const WaterValueListNode* node = g_WaterSceneTask_DrawList; node != 0; node = node->m_pNext)
+			WaterSceneTask_Platform_StartTrails(context);
+			for (const SceneEntityListNode* node = sm_pSceneTrailList; node != 0; node = node->m_pNext)
 			{
-				if ((g_WaterSceneTask_Settings.m_drawMask & node->m_pEntity->m_layerMask) != 0)
+				if ((sm_tParams.m_drawMask & node->m_pEntity->m_layerMask) != 0)
 				{
-					WaterSceneTask_AddDrawRender(context, static_cast<const WaterRenderNode*>(node->m_pEntity));
+					WaterSceneTask_Platform_Build(context, static_cast<const WaterTrailSceneObject*>(node->m_pEntity));
 				}
 			}
-			WaterSceneTask_AddEndRender();
+			WaterSceneTask_Platform_EndTrails();
 		}
 	}
-	WaterSceneTask_AddBegin(context, this);
-	for (const WaterValueListNode* node = g_WaterSceneTask_LitList; node != 0; node = node->m_pNext)
+	WaterSceneTask_Platform_StartWaters(context, this);
+	for (const SceneEntityListNode* node = sm_pSceneWaterList; node != 0; node = node->m_pNext)
 	{
-		if ((g_WaterSceneTask_Settings.m_drawMask & node->m_pEntity->m_layerMask) != 0)
+		if ((sm_tParams.m_drawMask & node->m_pEntity->m_layerMask) != 0)
 		{
-			WaterSceneTask_AddLitDraw(context, static_cast<const WaterSimulationNode*>(node->m_pEntity));
+			WaterSceneTask_Platform_Build(context, static_cast<const Water13SceneObject*>(node->m_pEntity));
 		}
 	}
-	WaterSceneTask_AddEndTrail();
+	WaterSceneTask_Platform_EndWaters();
 }
 
 SlSceneRef<WaterSceneTask> WaterSceneTask_Create()
@@ -315,55 +315,55 @@ void WaterSceneTask::AddWindow(const SePtr<SeWindowNode>& window)
 	task->m_window.m_pWindow = window.Get();
 	task->m_window.m_task = task;
 	task->m_window.m_removed = 0;
-	g_WaterSceneTask_WindowLock.Lock();
-	task->m_window.m_pNext = g_WaterSceneTask_WaitingWindows;
-	g_WaterSceneTask_WaitingWindows = &task->m_window;
-	g_WaterSceneTask_WindowLock.Unlock();
+	sm_tWindowAndTaskListMutex.Lock();
+	task->m_window.m_pNext = sm_pInactiveWindowAndTaskList;
+	sm_pInactiveWindowAndTaskList = &task->m_window;
+	sm_tWindowAndTaskListMutex.Unlock();
 }
 
 void WaterSceneTask::RemoveWindow(const SePtr<SeWindowNode>& window)
 {
 	SeWindowNode* const node = window.Get();
-	g_WaterSceneTask_WindowLock.Lock();
-	for (WaterSceneTaskWindow* entry = g_WaterSceneTask_WaitingWindows; entry != 0; entry = entry->m_pNext)
+	sm_tWindowAndTaskListMutex.Lock();
+	for (WaterSceneTaskWindow* entry = sm_pInactiveWindowAndTaskList; entry != 0; entry = entry->m_pNext)
 	{
 		if (entry->m_pWindow == node)
 		{
 			entry->m_removed = 1;
 		}
 	}
-	for (WaterSceneTaskWindow* entry = g_WaterSceneTask_ActiveWindows; entry != 0; entry = entry->m_pNext)
+	for (WaterSceneTaskWindow* entry = sm_pActiveWindowAndTaskList; entry != 0; entry = entry->m_pNext)
 	{
 		if (entry->m_pWindow == node)
 		{
 			entry->m_removed = 1;
 		}
 	}
-	g_WaterSceneTask_WindowLock.Unlock();
+	sm_tWindowAndTaskListMutex.Unlock();
 }
 
 // runs the queued water tasks, keeps the entities in the pass the water draws in, and brings the
 // windows' tasks up to date
-void WaterManager_Flush(SlRenderContext&, void*)
+void WaterSceneTask_PostUpdateTask(SlRenderContext&, void*)
 {
 	WaterManager::ms_pSE_RTTI_SINGLETON->ExecuteWaterTasks();
-	const bool latePass = g_WaterSceneTask_LitList == 0 || g_WaterSceneTask_LitList->m_pEntity->m_passFlags == 4;
-	if (latePass != g_Water_bLatePass)
+	const bool latePass = WaterSceneTask::sm_pSceneWaterList == 0 || WaterSceneTask::sm_pSceneWaterList->m_pEntity->m_passFlags == 4;
+	if (latePass != WaterSceneTask::sm_bWaterIsTranslucent)
 	{
-		const unsigned int passFlags = g_Water_bLatePass ? 4 : 1;
-		for (WaterValueListNode* node = g_WaterSceneTask_LitList; node != 0; node = node->m_pNext)
+		const unsigned int passFlags = WaterSceneTask::sm_bWaterIsTranslucent ? 4 : 1;
+		for (SceneEntityListNode* node = WaterSceneTask::sm_pSceneWaterList; node != 0; node = node->m_pNext)
 		{
 			node->m_pEntity->m_passFlags = passFlags;
 		}
-		for (WaterValueListNode* node = g_WaterSceneTask_DrawList; node != 0; node = node->m_pNext)
+		for (SceneEntityListNode* node = WaterSceneTask::sm_pSceneTrailList; node != 0; node = node->m_pNext)
 		{
 			node->m_pEntity->m_passFlags = passFlags;
 		}
 	}
-	g_WaterSceneTask_WindowLock.Lock();
+	WaterSceneTask::sm_tWindowAndTaskListMutex.Lock();
 	{
 		WaterSceneTaskWindow* previous = 0;
-		for (WaterSceneTaskWindow* entry = g_WaterSceneTask_ActiveWindows; entry != 0; )
+		for (WaterSceneTaskWindow* entry = WaterSceneTask::sm_pActiveWindowAndTaskList; entry != 0; )
 		{
 			if (entry->m_removed == 0)
 			{
@@ -371,12 +371,12 @@ void WaterManager_Flush(SlRenderContext&, void*)
 				entry = entry->m_pNext;
 				continue;
 			}
-			--g_WaterSceneTask_ActiveCount;
+			--WaterSceneTask::sm_uiActiveWindowCount;
 			WaterSceneTaskWindow* const next = entry->m_pNext;
 			if (entry->m_task->m_enabled != 0)
 			{
 				const SlSceneRef<SlSceneTask> task(entry->m_task);
-				(entry->m_pWindow->m_bRenderDeferred != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->Remove(task);
+				(entry->m_pWindow->m_bRenderDeferred != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->RemoveTask(task);
 			}
 			entry->m_task = SlSceneRef<WaterSceneTask>();
 			if (previous != 0)
@@ -385,14 +385,14 @@ void WaterManager_Flush(SlRenderContext&, void*)
 			}
 			else
 			{
-				g_WaterSceneTask_ActiveWindows = next;
+				WaterSceneTask::sm_pActiveWindowAndTaskList = next;
 			}
 			entry = next;
 		}
 	}
 	{
 		WaterSceneTaskWindow* previous = 0;
-		for (WaterSceneTaskWindow* entry = g_WaterSceneTask_WaitingWindows; entry != 0; )
+		for (WaterSceneTaskWindow* entry = WaterSceneTask::sm_pInactiveWindowAndTaskList; entry != 0; )
 		{
 			if (entry->m_removed == 0)
 			{
@@ -404,7 +404,7 @@ void WaterManager_Flush(SlRenderContext&, void*)
 			if (entry->m_task->m_enabled != 0)
 			{
 				const SlSceneRef<SlSceneTask> task(entry->m_task);
-				(entry->m_pWindow->m_bRenderDeferred != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->Remove(task);
+				(entry->m_pWindow->m_bRenderDeferred != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->RemoveTask(task);
 			}
 			entry->m_task = SlSceneRef<WaterSceneTask>();
 			if (previous != 0)
@@ -413,34 +413,34 @@ void WaterManager_Flush(SlRenderContext&, void*)
 			}
 			else
 			{
-				g_WaterSceneTask_WaitingWindows = next;
+				WaterSceneTask::sm_pInactiveWindowAndTaskList = next;
 			}
 			entry = next;
 		}
 	}
-	if (g_WaterSceneTask_LitList == 0 || latePass != g_Water_bLatePass)
+	if (WaterSceneTask::sm_pSceneWaterList == 0 || latePass != WaterSceneTask::sm_bWaterIsTranslucent)
 	{
-		while (WaterSceneTaskWindow* const entry = g_WaterSceneTask_ActiveWindows)
+		while (WaterSceneTaskWindow* const entry = WaterSceneTask::sm_pActiveWindowAndTaskList)
 		{
-			g_WaterSceneTask_ActiveWindows = entry->m_pNext;
-			--g_WaterSceneTask_ActiveCount;
+			WaterSceneTask::sm_pActiveWindowAndTaskList = entry->m_pNext;
+			--WaterSceneTask::sm_uiActiveWindowCount;
 			if (entry->m_task->m_enabled != 0)
 			{
 				{
 					const SlSceneRef<SlSceneTask> task(entry->m_task);
-					(entry->m_pWindow->m_bRenderDeferred != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->Remove(task);
+					(entry->m_pWindow->m_bRenderDeferred != 0 ? entry->m_pWindow->m_pTaskList : entry->m_pWindow->m_pBaseTaskList)->RemoveTask(task);
 				}
 				entry->m_task->m_enabled = 0;
 			}
-			entry->m_pNext = g_WaterSceneTask_WaitingWindows;
-			g_WaterSceneTask_WaitingWindows = entry;
+			entry->m_pNext = WaterSceneTask::sm_pInactiveWindowAndTaskList;
+			WaterSceneTask::sm_pInactiveWindowAndTaskList = entry;
 		}
-		g_WaterSceneTask_Guard->m_passFlags = 0;
+		WaterSceneTask::sm_pGuardSceneObject->m_passFlags = 0;
 	}
-	if (g_WaterSceneTask_LitList != 0)
+	if (WaterSceneTask::sm_pSceneWaterList != 0)
 	{
 		WaterSceneTaskWindow* previous = 0;
-		for (WaterSceneTaskWindow* entry = g_WaterSceneTask_WaitingWindows; entry != 0; )
+		for (WaterSceneTaskWindow* entry = WaterSceneTask::sm_pInactiveWindowAndTaskList; entry != 0; )
 		{
 			WaterSceneTaskWindow* const current = entry;
 			if (entry->m_removed != 0)
@@ -453,7 +453,7 @@ void WaterManager_Flush(SlRenderContext&, void*)
 				}
 				else
 				{
-					g_WaterSceneTask_WaitingWindows = entry;
+					WaterSceneTask::sm_pInactiveWindowAndTaskList = entry;
 				}
 			}
 			else
@@ -461,13 +461,13 @@ void WaterManager_Flush(SlRenderContext&, void*)
 				SeWindowNode* const window = entry->m_pWindow;
 				if (window->m_bRenderDeferred != 0 && window->m_pTaskList != 0)
 				{
-					++g_WaterSceneTask_ActiveCount;
-					entry->m_pWindow->m_pTaskList->AddFront(SlSceneRef<SlSceneTask>(entry->m_task));
+					++WaterSceneTask::sm_uiActiveWindowCount;
+					entry->m_pWindow->m_pTaskList->AddTaskFront(SlSceneRef<SlSceneTask>(entry->m_task));
 				}
 				else if (window->m_pBaseTaskList != 0)
 				{
-					++g_WaterSceneTask_ActiveCount;
-					entry->m_pWindow->m_pBaseTaskList->AddFront(SlSceneRef<SlSceneTask>(entry->m_task));
+					++WaterSceneTask::sm_uiActiveWindowCount;
+					entry->m_pWindow->m_pBaseTaskList->AddTaskFront(SlSceneRef<SlSceneTask>(entry->m_task));
 				}
 				else
 				{
@@ -476,7 +476,7 @@ void WaterManager_Flush(SlRenderContext&, void*)
 					continue;
 				}
 				entry->m_task->m_enabled = 1;
-				g_WaterSceneTask_Guard->m_passFlags = g_Water_bLatePass ? 4 : 1;
+				WaterSceneTask::sm_pGuardSceneObject->m_passFlags = WaterSceneTask::sm_bWaterIsTranslucent ? 4 : 1;
 				entry = entry->m_pNext;
 				if (previous != 0)
 				{
@@ -484,23 +484,23 @@ void WaterManager_Flush(SlRenderContext&, void*)
 				}
 				else
 				{
-					g_WaterSceneTask_WaitingWindows = entry;
+					WaterSceneTask::sm_pInactiveWindowAndTaskList = entry;
 				}
-				current->m_pNext = g_WaterSceneTask_ActiveWindows;
-				g_WaterSceneTask_ActiveWindows = current;
+				current->m_pNext = WaterSceneTask::sm_pActiveWindowAndTaskList;
+				WaterSceneTask::sm_pActiveWindowAndTaskList = current;
 			}
 		}
 	}
-	g_WaterSceneTask_WindowLock.Unlock();
+	WaterSceneTask::sm_tWindowAndTaskListMutex.Unlock();
 }
 
 // Simulation entities reach the scene manager through render commands
-void WaterSceneTaskHD_QueueAdd(const SlSimdMath::SlMatrix4& matrix, WaterSimulationNode* entity)
+void WaterSceneTask_AddWater(const SlSimdMath::SlMatrix4& matrix, Water13SceneObject* entity)
 {
 	SlRenderer::ms_tTaskMutex.Lock();
 	WaterEntityCommand* const command = static_cast<WaterEntityCommand*>(SlRenderer::TaskQueueAlloc(sizeof(WaterEntityCommand)));
 	command->m_pCall = 0;
-	command->m_pFunction = &WaterSceneTaskHD_AddTask;
+	command->m_pFunction = &WaterSceneTask_AddWater;
 	WaterEntityPlacement* const payload = &command->m_payload;
 	command->m_pPayload = payload;
 	command->m_size = sizeof(WaterEntityCommand);
@@ -509,24 +509,24 @@ void WaterSceneTaskHD_QueueAdd(const SlSimdMath::SlMatrix4& matrix, WaterSimulat
 	RenderCommand_Submit(payload);
 }
 
-void WaterSceneTaskHD_AddTask(SlRenderContext&, void* data)
+void WaterSceneTask_AddWater(SlRenderContext&, void* data)
 {
 	const WaterEntityPlacement* const placement = static_cast<const WaterEntityPlacement*>(data);
-	WaterSimulationNode* const entity = placement->m_pEntity;
+	Water13SceneObject* const entity = placement->m_pEntity;
 	SlSimdMath::CopyMatrix(entity->m_matrix, placement->m_matrix);
 	entity->UpdateCullSphere();
 	SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity>(entity));
-	WaterSceneTaskHD_AddUnique(&g_WaterSceneTask_LitList, entity);
+	WaterSceneTask_AddEntity(&WaterSceneTask::sm_pSceneWaterList, entity);
 }
 
 // the command holds a reference to the entity until it has run
-void WaterSceneTaskHD_QueueMove(const SlSimdMath::SlMatrix4& matrix, WaterSimulationNode* entity)
+void WaterSceneTask_UpdateWaterMatrix(const SlSimdMath::SlMatrix4& matrix, Water13SceneObject* entity)
 {
-	SlSceneRef<WaterSimulationNode>::AddRef(entity);
+	SlSceneRef<Water13SceneObject>::AddRef(entity);
 	SlRenderer::ms_tTaskMutex.Lock();
 	WaterEntityCommand* const command = static_cast<WaterEntityCommand*>(SlRenderer::TaskQueueAlloc(sizeof(WaterEntityCommand)));
 	command->m_pCall = 0;
-	command->m_pFunction = &WaterSceneTaskHD_MoveTask;
+	command->m_pFunction = &WaterSceneTask_UpdateWaterMatrix;
 	WaterEntityPlacement* const payload = &command->m_payload;
 	command->m_pPayload = payload;
 	command->m_size = sizeof(WaterEntityCommand);
@@ -535,19 +535,19 @@ void WaterSceneTaskHD_QueueMove(const SlSimdMath::SlMatrix4& matrix, WaterSimula
 	RenderCommand_Submit(payload);
 }
 
-void WaterSceneTaskHD_MoveTask(SlRenderContext&, void* data)
+void WaterSceneTask_UpdateWaterMatrix(SlRenderContext&, void* data)
 {
 	const WaterEntityPlacement* const placement = static_cast<const WaterEntityPlacement*>(data);
-	WaterSimulationNode* const entity = placement->m_pEntity;
+	Water13SceneObject* const entity = placement->m_pEntity;
 	SlSimdMath::CopyMatrix(entity->m_matrix, placement->m_matrix);
 	entity->UpdateCullSphere();
-	SlSceneRef<WaterSimulationNode>::Release(entity);
+	SlSceneRef<Water13SceneObject>::Release(entity);
 }
 
-void WaterSceneTaskHD_RemoveValue(WaterValueListNode** list, void* value)
+void WaterSceneTask_RemoveEntity(SceneEntityListNode** list, void* value)
 {
-	WaterValueListNode* previous = 0;
-	for (WaterValueListNode* node = *list; node != 0; node = node->m_pNext)
+	SceneEntityListNode* previous = 0;
+	for (SceneEntityListNode* node = *list; node != 0; node = node->m_pNext)
 	{
 		if (node->m_pEntity == value)
 		{
@@ -570,13 +570,13 @@ void WaterSceneTaskHD_RemoveValue(WaterValueListNode** list, void* value)
 	}
 }
 
-void WaterSceneTaskHD_QueueRemove(WaterSimulationNode* entity)
+void WaterSceneTask_RemoveWater(Water13SceneObject* entity)
 {
-	SlSceneRef<WaterSimulationNode>::AddRef(entity);
+	SlSceneRef<Water13SceneObject>::AddRef(entity);
 	SlRenderer::ms_tTaskMutex.Lock();
 	WaterEntityCommand* const command = static_cast<WaterEntityCommand*>(SlRenderer::TaskQueueAlloc(sizeof(WaterEntityCommand)));
 	command->m_pCall = 0;
-	command->m_pFunction = &WaterSceneTaskHD_RemoveTask;
+	command->m_pFunction = &WaterSceneTask_RemoveWater;
 	WaterEntityPlacement* const payload = &command->m_payload;
 	command->m_pPayload = payload;
 	command->m_size = sizeof(WaterEntityCommand);
@@ -585,13 +585,13 @@ void WaterSceneTaskHD_QueueRemove(WaterSimulationNode* entity)
 }
 
 // the removal QueueRemove sends: out of the scene and the list, its simulation let go
-void WaterSceneTaskHD_RemoveTask(SlRenderContext&, void* data)
+void WaterSceneTask_RemoveWater(SlRenderContext&, void* data)
 {
-	WaterSimulationNode* const entity = static_cast<const WaterEntityPlacement*>(data)->m_pEntity;
+	Water13SceneObject* const entity = static_cast<const WaterEntityPlacement*>(data)->m_pEntity;
 	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(entity));
-	WaterSceneTaskHD_RemoveValue(&g_WaterSceneTask_LitList, entity);
+	WaterSceneTask_RemoveEntity(&WaterSceneTask::sm_pSceneWaterList, entity);
 	entity->SetRenderable(SlResPtr<Water13Renderable>());
-	SlSceneRef<WaterSimulationNode>::Release(entity);
+	SlSceneRef<Water13SceneObject>::Release(entity);
 }
 
 int WaterSceneTask::Id() const  // 0x0045FF00
@@ -599,20 +599,20 @@ int WaterSceneTask::Id() const  // 0x0045FF00
 	return WaterSceneTask::ClassId();
 }
 
-void WaterManager_QueueFlush()
+void WaterSceneTask_PostUpdate()
 {
-	SlRenderer::QueueFunctionTask(&WaterManager_Flush, 0, 0);
+	SlRenderer::QueueFunctionTask(&WaterSceneTask_PostUpdateTask, 0, 0);
 }
 
 // the scene object (referenced) queued to begin / end on the render thread
-void WaterSceneTaskHD_QueueBegin(SlSceneObject* object)
+void WaterSceneTask_ActivateRenderWater(SlSceneObject* object)
 {
 	SlSceneRef<SlSceneObject>::AddRef(object);
-	SlRenderer::QueueFunctionTask(&WaterSceneTaskHD_BeginTask, object, 0);
+	SlRenderer::QueueFunctionTask(&WaterSceneTask_ActivateRenderWater, object, 0);
 }
 
-void WaterSceneTaskHD_QueueEnd(SlSceneObject* object)
+void WaterSceneTask_DeactivateRenderWater(SlSceneObject* object)
 {
 	SlSceneRef<SlSceneObject>::AddRef(object);
-	SlRenderer::QueueFunctionTask(&WaterSceneTaskHD_EndTask, object, 0);
+	SlRenderer::QueueFunctionTask(&WaterSceneTask_DeactivateRenderWater, object, 0);
 }

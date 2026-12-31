@@ -5,7 +5,7 @@
 #include "SlInput/Common/SlTouchPad_Platform.h"
 #include "SlInput/Common/SlSingleTouchTracker.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInput.h"
 #include "SlCore/Common/SlMutex.h"
 #include "SlInput_Platform.h"
 #include <windows.h>
@@ -38,20 +38,20 @@ SlMutex g_SlTouchPad_Platform_queueLock;  // 0x00BC5EC8
 std::vector<SlTouchInputBatch*> g_SlTouchPad_Platform_queue;  // 0x00BC5EE4
 
 // the source rectangle: the whole screen, active all over
-void SlTouchPad_Platform::FillInXFormConfig(float* rects) const
+void SlTouchPad_Platform::FillInXFormConfig(SlTouchPadXFormConfig& config) const
 {
-	rects[0] = 0.0f;
-	rects[4] = 0.0f;
-	rects[1] = 0.0f;
-	rects[5] = 0.0f;
-	rects[2] = g_SlTouchPad_screenWidth;
-	rects[6] = g_SlTouchPad_screenWidth;
-	rects[3] = g_SlTouchPad_screenHeight;
-	rects[7] = g_SlTouchPad_screenHeight;
+	config.m_sourceLeft = 0.0f;
+	config.m_activeLeft = 0.0f;
+	config.m_sourceTop = 0.0f;
+	config.m_activeTop = 0.0f;
+	config.m_sourceRight = g_SlTouchPad_screenWidth;
+	config.m_activeRight = g_SlTouchPad_screenWidth;
+	config.m_sourceBottom = g_SlTouchPad_screenHeight;
+	config.m_activeBottom = g_SlTouchPad_screenHeight;
 }
 
 // the index of the first record with no touch, or -1 when all of them are in use
-int SlTouchPad_Platform::FindFreeTouch() const
+int SlTouchPad_Platform::ClaimNewSlot() const
 {
 	for (int i = 0; i < kMaxTouches; ++i)
 	{
@@ -185,10 +185,10 @@ void SlTouchPad_Platform::SetScreenSize(unsigned int width, unsigned int height)
 	{
 		g_SlInput_Platform_touchPad->SetTransform(0.0f, 0.0f, g_SlTouchPad_screenWidth, g_SlTouchPad_screenHeight, 0);
 	}
-	const unsigned int count = g_pInputDevices != 0 ? static_cast<unsigned int>(g_pInputDevices->size()) : 0;
+	const unsigned int count = SlInput::m_Gamepad != 0 ? static_cast<unsigned int>(SlInput::m_Gamepad->size()) : 0;
 	for (unsigned int i = 0; i < count; ++i)
 	{
-		SlInputDevice* const pad = i < g_pInputDevices->size() ? (*g_pInputDevices)[i] : 0;
+		SlInputDevice* const pad = i < SlInput::m_Gamepad->size() ? (*SlInput::m_Gamepad)[i] : 0;
 		if (pad == 0)
 		{
 			continue;
@@ -334,7 +334,7 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 				}
 				continue;
 			}
-			const int freeSlot = FindFreeTouch();
+			const int freeSlot = ClaimNewSlot();
 			if (freeSlot == -1)
 			{
 				continue;

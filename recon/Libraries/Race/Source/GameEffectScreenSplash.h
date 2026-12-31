@@ -151,7 +151,7 @@ public:
 	void Destroy(SlRenderContext&);
 
 	ScreenSplashRenderTask();  // 0x00655980
-	void Init(SlRenderContext&, ScreenSplashSgNode*, const SePtr<SeWindowNode>&);  // 0x00655BE0
+	void Initialise(SlRenderContext&, ScreenSplashSgNode*, const SePtr<SeWindowNode>&);  // 0x00655BE0
 
 	ScreenSplashSgNode* m_pOwner; // +0x108
 	SePtr<SeWindowNode> m_pWindow; // +0x10C
@@ -204,7 +204,7 @@ public:
 	void DisableTask(SlRenderContext&, void*);  // 0x00653310
 	void Trigger(bool);  // 0x006533A0
 	ScreenSplashSgNode();  // 0x00654370
-	void CreateTasks(SlRenderContext&, void*);  // 0x00656AA0
+	void CreateSplashTask(SlRenderContext&, void*);  // 0x00656AA0
 	void SetViewPort(unsigned int);  // 0x00659350
 
 	SlSceneRef<ScreenSplashRenderTask> m_renderTask; // +0x80

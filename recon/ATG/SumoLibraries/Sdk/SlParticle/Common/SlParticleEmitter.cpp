@@ -12,8 +12,9 @@
 #include <math.h>
 #include <float.h>
 #include <new>
+#include "SlParticle/Common/SlParticle.h"
 
-float g_SlParticle_RateScale = 1.0f;  // 0x00B15468
+float SlParticle::ms_fSpawnRateMultiplier = 1.0f;  // 0x00B15468
 
 void SlInstanceParticleEmitter::SetPreviousWorld(const SlSimdMath::SlMatrix4& world)
 {
@@ -195,7 +196,7 @@ void SlInstanceParticleEmitter::Update(float dt)
 		m_startDelay = 0.0f;
 	}
 	const float rate = (flags & kFlag_RateAsIs) != 0 ? m_fSpawnRateModifier : definition->m_timingParams.m_fSpawnRate * m_fSpawnRateModifier;
-	const float perSecond = rate * g_SlParticle_RateScale;
+	const float perSecond = rate * SlParticle::ms_fSpawnRateMultiplier;
 	float spawn = 0.0f;
 	if ((definition->m_timingParams.m_uiFlags & SlParticleEmitterTimingParams::kFlag_ConstantSpawn) == 0)
 	{
@@ -284,7 +285,7 @@ void SlInstanceParticleEmitter::Update(float dt)
 	m_carried = spawn - static_cast<float>(m_spawnCount);
 }
 
-SlInstanceParticleEmitter* SlDefinitionParticleEmitter::CreateInstance(SlInstanceParticleSystem* system)
+SlInstanceParticleEmitter* SlDefinitionParticleEmitter::Instance(SlInstanceParticleSystem* system)
 {
 	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlInstanceParticleEmitter), 16);
 	SlInstanceParticleEmitter* emitter = 0;
@@ -295,7 +296,7 @@ SlInstanceParticleEmitter* SlDefinitionParticleEmitter::CreateInstance(SlInstanc
 	return emitter;
 }
 
-void SlInstanceParticleEmitter::RemoveFromSystem()
+void SlInstanceParticleEmitter::RemoveFromOwnerSystem()
 {
 	if (m_pSystem != 0)
 	{

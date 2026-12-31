@@ -13,8 +13,8 @@ namespace Siff { namespace KeyFrame { class GouraudKeyFrameData; }}
 namespace Siff { namespace KeyFrame { class KeyFrameData; }}
 namespace Siff { namespace Object { struct TextObject; }}
 
-void SiffRendererEm_DrawGouraud(SiffRendererEm* renderer, const Siff::KeyFrame::GouraudKeyFrameData& state, const CObjectEntry* parent, const CGouraudObject& object);  // 0x0049EDC0
-void SiffRendererEm_DrawTexture(SiffRendererEm* renderer, const Siff::KeyFrame::KeyFrameData& state, const CTextureObject& object, const CObjectEntry* parent);  // 0x0049EBB0
+void SiffRendererEm_RenderKeyframeGouraud(SiffRendererEm* renderer, const Siff::KeyFrame::GouraudKeyFrameData& state, const CObjectEntry* parent, const CGouraudObject& object);  // 0x0049EDC0
+void SiffRendererEm_RenderKeyframeQuad(SiffRendererEm* renderer, const Siff::KeyFrame::KeyFrameData& state, const CTextureObject& object, const CObjectEntry* parent);  // 0x0049EBB0
 void SiffRendererEm_Initialise();  // 0x0049E230
 
 class SeDefinitionMaterialNode;

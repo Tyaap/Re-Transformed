@@ -156,7 +156,7 @@ void AnimationState::Create(Animator* animator, SeInstanceTransformNode* node, A
 	}
 	else
 	{
-		m_pAnimatorNode = SePtr<SeInstanceAnimatorNode>(m_pNode->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
+		m_pAnimatorNode = SePtr<SeInstanceAnimatorNode>(m_pNode->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 	}
 	m_pParams = static_cast<RacerAnimParams*>(params);
 	m_priority = priority;

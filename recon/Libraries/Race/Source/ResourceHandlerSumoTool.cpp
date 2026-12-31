@@ -40,7 +40,7 @@ namespace
 		int m_plain;                // allocated without the asynchronous flag
 	};
 
-	// Guessed: the names (the file each stage opens). The file StartLoad opens next, in m_stage: the
+	// Guessed: the names (the file each stage opens). The file LoadNextFile opens next, in m_stage: the
 	// compressed bundle (".stz", which holds them all, so the rest are skipped), else the data, GPU data and
 	// relocations, each plain and with the language suffix.
 	enum
@@ -64,18 +64,18 @@ void SumoToolResourceLoadEvent::MarkFileAsLoaded(SlRenderContext& context, void*
 
 // zlib's allocation hooks for inflating a packed SumoTool file (LinkSumoToolFile): plain arrays
 // from the global allocator.
-voidpf SumoTool_ZlibAlloc(voidpf, uInt items, uInt size)
+voidpf SumoToolResourceLoadEvent_zlAlloc(voidpf, uInt items, uInt size)
 {
 	return new unsigned char[items * size];
 }
 
-void SumoTool_ZlibFree(voidpf, voidpf address)
+void SumoToolResourceLoadEvent_zlFree(voidpf, voidpf address)
 {
 	delete[] static_cast<unsigned char*>(address);
 }
 
 // The event's entry and a copy of the entry's path (empty for no entry).
-void SumoToolResourceLoadEvent::SetEntry(ResourceDataBaseEntry* entry)
+void SumoToolResourceLoadEvent::Reset(ResourceDataBaseEntry* entry)
 {
 	m_pEntry = entry;
 	m_stage = kStage_Bundle;
@@ -90,7 +90,7 @@ void SumoToolResourceLoadEvent::SetEntry(ResourceDataBaseEntry* entry)
 }
 
 // a renderer task: the data is the address of the pointer to a buffer to free
-void SumoToolResourceLoadEvent::FreeBufferTask(SlRenderContext& context, void* data)
+void SumoToolResourceLoadEvent::UnlinkSumoToolFileGPUData(SlRenderContext& context, void* data)
 {
 	m_lock.Lock();
 	if (data != 0)
@@ -154,8 +154,8 @@ void SumoToolResourceLoadEvent::LinkSumoToolFile()
 				z_stream stream;
 				stream.next_in = reinterpret_cast<Bytef*>(m_pBundle + file.m_offset);
 				stream.avail_in = file.m_packedSize;
-				stream.zalloc = SumoTool_ZlibAlloc;
-				stream.zfree = SumoTool_ZlibFree;
+				stream.zalloc = SumoToolResourceLoadEvent_zlAlloc;
+				stream.zfree = SumoToolResourceLoadEvent_zlFree;
 				stream.opaque = 0;
 				stream.avail_out = file.m_size;
 				stream.next_out = reinterpret_cast<Bytef*>(*target.m_pData);
@@ -200,7 +200,7 @@ void SumoToolResourceLoadEvent::LinkSumoToolFile()
 	if (common.m_pGpuData != 0)
 	{
 		char** gpuData = &common.m_pGpuData;
-		SlRenderer::AddRenderTask(this, &SumoToolResourceLoadEvent::FreeBufferTask, &gpuData, sizeof(gpuData));
+		SlRenderer::AddRenderTask(this, &SumoToolResourceLoadEvent::UnlinkSumoToolFileGPUData, &gpuData, sizeof(gpuData));
 	}
 	SiffLoadSetFile& language = loadSet->m_files[1];
 	if (language.m_pGpuData != 0)
@@ -227,7 +227,7 @@ void SumoToolResourceLoadEvent::LinkSumoToolFile()
 	if (language.m_pGpuData != 0)
 	{
 		char** gpuData = &language.m_pGpuData;
-		SlRenderer::AddRenderTask(this, &SumoToolResourceLoadEvent::FreeBufferTask, &gpuData, sizeof(gpuData));
+		SlRenderer::AddRenderTask(this, &SumoToolResourceLoadEvent::UnlinkSumoToolFileGPUData, &gpuData, sizeof(gpuData));
 	}
 	loadSet->m_state.m_linked = 1;
 	m_lock.Unlock();
@@ -236,7 +236,7 @@ void SumoToolResourceLoadEvent::LinkSumoToolFile()
 // The event forgets its entry; the rest goes with its members.
 SumoToolResourceLoadEvent::~SumoToolResourceLoadEvent()
 {
-	SetEntry(0);
+	Reset(0);
 }
 
 const char* SumoToolResourceLoadEvent::GetSumoToolLanguageExtension()
@@ -282,7 +282,7 @@ void SumoToolResourceLoadEvent::OnEvent(SlAsyncFileJob* job)
 // GPU data (.gpu) and the relocations (.rel), each plain and with the language suffix, into the
 // load set. Every file opened is kept for later and read with its buffer aligned to 0x40; true
 // when any file was read.
-bool SumoToolResourceLoadEvent::StartLoad(bool async)
+bool SumoToolResourceLoadEvent::LoadNextFile(bool async)
 {
 	bool loaded = false;
 	unsigned int allocFlags = 0;

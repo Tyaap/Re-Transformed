@@ -11,7 +11,7 @@ namespace
 	const int kAnimTableCount = 4;
 }
 
-GenHashTable_AnimationHashes g_PreRaceAnimHashes[4] = {
+GenHashTable_AnimationHashes g_PreRaceIdleAnims[4] = {
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_PreRace_Idle),
 	HASH_Anim_PreRace_Anim_01,
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_PreRace_Anim_02),
@@ -22,7 +22,7 @@ AnimationStatePreRace::AnimationStatePreRace(GenHashTable_AnimationHashes stateH
 	: AnimationStateSelector(stateHash, name, kSelectMode_Probability)
 {
 	m_queueExit = 1;
-	SetAnimTable(g_PreRaceAnimHashes, kAnimTableCount);
+	SetAnimTable(g_PreRaceIdleAnims, kAnimTableCount);
 }
 
 int AnimationStatePreRace::OnEnter()

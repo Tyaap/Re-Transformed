@@ -47,10 +47,10 @@ void SlRuntimePrimStreamPair::Lock(SlRenderContext& context)
 	{
 		m_indexCount = 0;
 		m_vertexCount = 0;
-		SlIndexStreamLockResult indexLock;
+		SlIndexLock indexLock;
 		indexLock.indexSize = m_indexStream->m_indexSize;
 		m_indexStream->m_platform.Lock(context, 0, 0, &indexLock);
-		SlVertexStreamLockResult vertexLock;
+		SlVertexLock vertexLock;
 		vertexLock.stride = m_vertexStream->m_stride;
 		m_vertexStream->m_platform.Lock(context, 0, 0, &vertexLock);
 		m_pIndices = static_cast<unsigned int*>(indexLock.data);
@@ -221,7 +221,7 @@ void SlRuntimePrimRenderBuffer::cb_Init(SlRenderContext& context, void*)
 
 	SlVertexStreamCreationParams vertexParams;
 	vertexParams.vertexCount = SlRuntimePrim::ms_Prefs.m_maxPosColVertices;
-	vertexParams.stride = SlRuntimePrim::ms_pvtxDeclaration_PosCol->GetStreamStride(0);
+	vertexParams.stride = SlRuntimePrim::ms_pvtxDeclaration_PosCol->GetStride(0);
 	SlResPtr<SlVertexStream> vertices = SlVertexStream_Create();
 	vertices->Create(context, &vertexParams);
 	m_posCol.SetVertexStream(vertices);
@@ -234,7 +234,7 @@ void SlRuntimePrimRenderBuffer::cb_Init(SlRenderContext& context, void*)
 	m_posCol.SetIndexStream(indices);
 
 	vertexParams.vertexCount = SlRuntimePrim::ms_Prefs.m_maxPosColTexVertices;
-	vertexParams.stride = SlRuntimePrim::ms_pvtxDeclaration_PosColTex->GetStreamStride(0);
+	vertexParams.stride = SlRuntimePrim::ms_pvtxDeclaration_PosColTex->GetStride(0);
 	vertexParams.dynamic = 1;
 	vertices = SlVertexStream_Create();
 	vertices->Create(context, &vertexParams);
@@ -272,17 +272,17 @@ SlRuntimePrimRenderBuffer::~SlRuntimePrimRenderBuffer()
 void SlRuntimePrim::Init_RT_Task(SlRenderContext& context, void*)
 {
 	ms_pvtxDeclaration_PosCol = SlVertexDeclaration_Create();
-	SlVertexElement* elements = ms_pvtxDeclaration_PosCol->SetNumElements(context, 2);
+	SlVertexAttribute* elements = ms_pvtxDeclaration_PosCol->Open(context, 2);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position, 0);
 	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour, 0);
-	ms_pvtxDeclaration_PosCol->Create(context);
+	ms_pvtxDeclaration_PosCol->Close(context);
 
 	ms_pvtxDeclaration_PosColTex = SlVertexDeclaration_Create();
-	elements = ms_pvtxDeclaration_PosColTex->SetNumElements(context, 3);
+	elements = ms_pvtxDeclaration_PosColTex->Open(context, 3);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position, 0);
 	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour, 0);
 	elements[2].Set(0, 16, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord, 0);
-	ms_pvtxDeclaration_PosColTex->Create(context);
+	ms_pvtxDeclaration_PosColTex->Close(context);
 
 	ms_BufferChain.Init(context, ms_uiMaxFramesToBuffer, 0, SlThBlockingBitDoler::kMode_Default);
 	ms_bInitialised = 1;

@@ -82,7 +82,7 @@ namespace
 }
 
 // the shape names, indexed by the shape value
-extern const char* g_TriggerPhantom_ShapeNames[5] = { "Sphere", "Box", "CylinderX", "CylinderY", "CylinderZ" };  // 0x00BC0B4C
+const char* TriggerPhantomManager::m_ShapeNames[5] = { "Sphere", "Box", "CylinderX", "CylinderY", "CylinderZ" };  // 0x00BC0B4C
 
 void TriggerPhantomInstanceNode::SetMetaFileSerialise(unsigned int serialise)
 {
@@ -480,7 +480,7 @@ void TriggerPhantomDefinitionNode::OnRegisterAttributes(SeAttribute* attributes,
 	SeAttribute* const shape = attributes->AddChild("Shape", SeDataType(0x505, 0, 0x7FFFFFFF), &m_shape, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 5; ++i)
 	{
-		shape->AddEnumValue(g_TriggerPhantom_ShapeNames[i], i);
+		shape->AddEnumValue(TriggerPhantomManager::m_ShapeNames[i], i);
 	}
 }
 
@@ -489,7 +489,7 @@ struct TriggerPhantomMessageName
 	int m_value;
 	const char* m_name;
 };
-TriggerPhantomMessageName g_TriggerPhantom_MessageNames[77] = {
+TriggerPhantomMessageName TP_HashInfo[77] = {
 	{ 0, "-Empty-" },
 	{ HASH_AirBoost, "AirBoost" },
 	{ HASH_BoostPad, "BoostPad" },
@@ -589,7 +589,7 @@ void TriggerPhantomInstanceNode::OnRegisterAttributes(SeAttribute* attributes, S
 		SeAttribute* const message = attributes->AddChild(name, SeDataType(0x506, 0, 0x7FFFFFFF), &m_messageHashes[i], 1, -1, -1, 0);
 		for (int value = 0; value < 77; ++value)
 		{
-			message->AddEnumValue(g_TriggerPhantom_MessageNames[value].m_name, g_TriggerPhantom_MessageNames[value].m_value);
+			message->AddEnumValue(TP_HashInfo[value].m_name, TP_HashInfo[value].m_value);
 		}
 		if (i == 0)
 		{
@@ -653,7 +653,7 @@ int TriggerPhantomInstanceNode::GetCollidedRacer()
 	return -1;
 }
 
-int TriggerPhantomInstanceNode::GetFirstRacerIndexInHitMask()
+int TriggerPhantomInstanceNode::GetWeaponHitOwner()
 {
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
@@ -687,7 +687,7 @@ unsigned int TriggerPhantom_GetBoostGlowHash()
 template SlCollShapeSphere* SlPhysicsAllocator::Construct<SlCollShapeSphere>();
 template SlCollShapeCylinder* SlPhysicsAllocator::Construct<SlCollShapeCylinder>();
 
-SeGraphNode* SeGraphNode::FindNodeContaining(const char* text)
+SeGraphNode* SeGraphNode::FindFirstDecendantByPartialNameInternal(const char* text)
 {
 	const char* name = GetName();
 	if (strstr(name, text) != 0)
@@ -696,13 +696,13 @@ SeGraphNode* SeGraphNode::FindNodeContaining(const char* text)
 	}
 	if (m_pNextSibling != 0)
 	{
-		SeGraphNode* const found = m_pNextSibling->FindNodeContaining(text);
+		SeGraphNode* const found = m_pNextSibling->FindFirstDecendantByPartialNameInternal(text);
 		if (found != 0)
 		{
 			return found;
 		}
 	}
-	return m_pFirstChild != 0 ? m_pFirstChild->FindNodeContaining(text) : 0;
+	return m_pFirstChild != 0 ? m_pFirstChild->FindFirstDecendantByPartialNameInternal(text) : 0;
 }
 
 SePtr<SeGraphNode> SeGraphNode_FindFirstEntityChild(const SeGraphNode* node)
@@ -1079,7 +1079,7 @@ struct TriggerPhantomNavInfo
 	int m_visibilityTeam;
 	unsigned int m_visibilityFlags;
 };
-TriggerPhantomNavInfo g_TriggerPhantom_NavInfo[17] = {
+TriggerPhantomNavInfo TP_NavObjectTypes[17] = {
 	{ 0, -1, 0x102, 0.0f, 0, 3, 0 },
 	{ HASH_NightsRing, 7, 0x2124, -100.0f, 0, 1, 1 },
 	{ HASH_AirBoost, 7, 0x2124, -100.0f, 1, 1, 1 },
@@ -1104,7 +1104,7 @@ SePtr<SeGraphNode> SeGraphNode::GetFirstChild()
 	return SePtr<SeGraphNode>(m_pFirstChild);
 }
 
-SeGraphNode* SeGraphNode::FindNodeWithTag(const char* tag)
+SeGraphNode* SeGraphNode::FindFirstDecendantInternalByTag(const char* tag)
 {
 	const char* name = m_pTag;
 	if (name == 0)
@@ -1118,7 +1118,7 @@ SeGraphNode* SeGraphNode::FindNodeWithTag(const char* tag)
 	SeGraphNode* found = 0;
 	if (m_pNextSibling != 0)
 	{
-		found = m_pNextSibling->FindNodeWithTag(tag);
+		found = m_pNextSibling->FindFirstDecendantInternalByTag(tag);
 		if (found != 0)
 		{
 			return found;
@@ -1126,25 +1126,25 @@ SeGraphNode* SeGraphNode::FindNodeWithTag(const char* tag)
 	}
 	if (m_pFirstChild != 0)
 	{
-		found = m_pFirstChild->FindNodeWithTag(tag);
+		found = m_pFirstChild->FindFirstDecendantInternalByTag(tag);
 	}
 	return found;
 }
 
-SePtr<SeGraphNode> SeGraphNode::FindChildWithTag(const char* tag)
+SePtr<SeGraphNode> SeGraphNode::FindFirstDecendantByTag(const char* tag)
 {
 	if (tag != 0 && GetFirstChild().Get() != 0)
 	{
-		return SePtr<SeGraphNode>(GetFirstChild().Get()->FindNodeWithTag(tag));
+		return SePtr<SeGraphNode>(GetFirstChild().Get()->FindFirstDecendantInternalByTag(tag));
 	}
 	return SePtr<SeGraphNode>();
 }
 
-SePtr<SeGraphNode> SeGraphNode::FindNodeByName(const char* text)
+SePtr<SeGraphNode> SeGraphNode::FindFirstDecendantByPartialName(const char* text)
 {
 	if (text != 0 && GetFirstChild().Get() != 0)
 	{
-		return SePtr<SeGraphNode>(GetFirstChild().Get()->FindNodeContaining(text));
+		return SePtr<SeGraphNode>(GetFirstChild().Get()->FindFirstDecendantByPartialNameInternal(text));
 	}
 	return SePtr<SeGraphNode>();
 }
@@ -1154,7 +1154,7 @@ void TriggerPhantomInstanceNode::UpdateRacingLineTracker(unsigned int force)
 	if (m_predictionFound == 0 && RaceHandler::m_pTrack != 0)
 	{
 		// the finder's node held as the entity it was asked for (a converting copy)
-		const SePtr<SeInstanceEntityNode> entity = FindFirstDecendantInternalThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI);
+		const SePtr<SeInstanceEntityNode> entity = FindFirstDecendantThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI);
 		if (entity.Get() != 0)
 		{
 			// the table entry for the phantom's messages (0, the empty entry, when none matches)
@@ -1162,7 +1162,7 @@ void TriggerPhantomInstanceNode::UpdateRacingLineTracker(unsigned int force)
 			for (unsigned int i = 0; i != 17; ++i)
 			{
 				unsigned int slot = 0;
-				while (slot != 8 && g_TriggerPhantom_NavInfo[i].m_messageHash != m_messageHashes[slot])
+				while (slot != 8 && TP_NavObjectTypes[i].m_messageHash != m_messageHashes[slot])
 				{
 					++slot;
 				}
@@ -1175,13 +1175,13 @@ void TriggerPhantomInstanceNode::UpdateRacingLineTracker(unsigned int force)
 					}
 				}
 			}
-			const TriggerPhantomNavInfo& info = g_TriggerPhantom_NavInfo[index];
+			const TriggerPhantomNavInfo& info = TP_NavObjectTypes[index];
 			if (info.m_manageVisibility != 0)
 			{
 				EntityVisibilityManager::ms_Singleton.AddEntity(static_cast<SeNodeBase*>(entity.Get()), info.m_visibilityTeam, info.m_visibilityFlags, 0);
 			}
 		}
-		m_pPrediction = SePtr<SeNodeBase >(FindChildWithTag("Prediction"));
+		m_pPrediction = SePtr<SeNodeBase >(FindFirstDecendantByTag("Prediction"));
 		// the member is read again at the test and for the position (after the tracker's allocation)
 		if (m_pPrediction.Get() != 0)
 		{
@@ -1243,7 +1243,7 @@ void TriggerPhantomInstanceNode::SetupNavObject()
 	for (unsigned int i = 0; i != 17; ++i)
 	{
 		unsigned int slot = 0;
-		while (slot != 8 && g_TriggerPhantom_NavInfo[i].m_messageHash != m_messageHashes[slot])
+		while (slot != 8 && TP_NavObjectTypes[i].m_messageHash != m_messageHashes[slot])
 		{
 			++slot;
 		}
@@ -1256,7 +1256,7 @@ void TriggerPhantomInstanceNode::SetupNavObject()
 			}
 		}
 	}
-	const TriggerPhantomNavInfo& info = g_TriggerPhantom_NavInfo[index];
+	const TriggerPhantomNavInfo& info = TP_NavObjectTypes[index];
 	m_pTracker = new (16) NavRacingLineTracker();
 	NavObjectInfo& object = m_pTracker->m_navObjectInfo;
 	object.m_type = info.m_trackerKind;
@@ -1301,7 +1301,7 @@ unsigned int TriggerPhantomInstanceNode::AttachBoostPadParticleSystems()
 		SePtr<SeInstanceTransformNode> glow;
 		if (TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->m_pParticleCloner->Instance(s_boostGlowHash, glow, static_cast<SeInstanceNode*>(this)))
 		{
-			if (FindNodeByName("boostpadlandx3").Get() != 0)
+			if (FindFirstDecendantByPartialName("boostpadlandx3").Get() != 0)
 			{
 				const SlVec s0 = SlVec(kGlowScale[0]);
 				const SlVec s1 = SlVec(kGlowScale[1]);
@@ -1340,7 +1340,7 @@ unsigned int TriggerPhantomInstanceNode::AttachPursuitHeartParticleSystems()
 		{
 			continue;
 		}
-		if (FindNodeByName("se_entity_root_heart").Get() == 0)
+		if (FindFirstDecendantByPartialName("se_entity_root_heart").Get() == 0)
 		{
 			attached = 1;
 			continue;
@@ -1439,7 +1439,7 @@ void TriggerPhantomCollisionListener::OnAddResult(const SlCollisionResultInfo& r
 	}
 }
 
-void TriggerPhantomInstanceNode::HandleWeaponCollision(WeaponObject* weapon)
+void TriggerPhantomInstanceNode::OnCollisionNetMessage(WeaponObject* weapon)
 {
 	if (weapon == 0)
 	{

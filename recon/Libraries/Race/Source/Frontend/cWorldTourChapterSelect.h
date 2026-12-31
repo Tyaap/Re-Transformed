@@ -1,5 +1,6 @@
 #pragma once
 #include "cFrontEndScene.h"
+#include "Libraries/Race/Source/RacingGame/c3dManager.h"
 
 class CSizedStringGen;
 
@@ -36,6 +37,15 @@ public:
 	float m_idleTime; // +0x28
 	bool m_back; // +0x2C
 	unsigned int m_unknown30[7]; // +0x30
+	static int m_CachedCoins[6];  // 0x00BB1528
+	static unsigned int m_UnlockedChapter;  // 0x00C55F20
+	static bool m_bPlayGalaxyUnlockAnimation;  // 0x00C55F24
+	static SlStringT<char> m_CoinIdleNames[6];  // 0x00C55F68
+	static c3dManager::ObjectAnimation m_CoinIdles[6];  // 0x00C56028
+	static c3dManager::ObjectAnimation m_UpgradeAnimation;  // 0x00C56040
+	static c3dManager::ObjectAnimation m_CoinAnimationFrom;  // 0x00C56044
+	static c3dManager::ObjectAnimation m_CoinAnimationTo;  // 0x00C56048
+	static c3dManager::ObjectAnimation m_GalaxyUnlockAnimation;  // 0x00C5604C
 };
 
-bool cWorldTourChapterSelect_UpdateTrophyUnlock();  // 0x008BADD0
+bool cWorldTourChapterSelect_UpdateUnlockAnimations();  // 0x008BADD0

@@ -413,7 +413,7 @@ void cMatchMakingMenu::Navigate(unsigned int move)
 }
 
 // without a cached rank the leaderboard is read again, otherwise the rank is shown
-void cMatchMakingMenu::RefreshRank()
+void cMatchMakingMenu::GetLeaderboard()
 {
 	if (m_cache[cMiniLeaderboard::m_uLeaderboardID][kCache_Rank] == -1)
 	{
@@ -533,13 +533,13 @@ void cMatchMakingMenu::PreUpdate()
 	::cMiniLeaderboard::SetCallingScreen("cMatchMakingMenu");
 	if (cMiniLeaderboard::SetLeaderboard(LeaderboardMode_Matchmaking, m_uiSelectedPos, true))
 	{
-		RefreshRank();
+		GetLeaderboard();
 	}
 	if (!cMiniLeaderboard::m_bOn)
 	{
 		cMiniLeaderboard::m_bShow = true;
 	}
-	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 	if (user != 0 && user->GetMatchmakingPlayedFlag() != 0)
 	{
 		user->ClearMatchmakingPlayedFlags();
@@ -854,6 +854,6 @@ void cMatchMakingMenu::Update()
 	}
 	if (cMiniLeaderboard::SetLeaderboard(LeaderboardMode_Matchmaking, m_uiSelectedPos, true))
 	{
-		RefreshRank();
+		GetLeaderboard();
 	}
 }

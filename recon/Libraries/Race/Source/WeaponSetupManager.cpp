@@ -21,19 +21,6 @@
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "VehicleAudioTweaks.h"
 
-// the weapon setups' XML names by WeaponType ("" for none)
-const char* g_WeaponSetupTypeNames[47] =
-{
-	"Rocket", "RocketAlt", "ArenaRocket", "FirstPlaceAttackProjectile", "Torpedo", "TorpedoAlt",
-	"ArenaTorpedo", "MachineGun", "AirHomingBolt", "IceCannon", "IceCannonAlt", "ArenaNonHomingRocket",
-	"WaterIceCannon", "WaterIceCannonAlt", "AirIceCannon", "EnemyLaser", "AllStarEggmanRocket", "Flippy",
-	"Flippy_Alt", "AirIceCannonAlt", "", "AllStar", "Boost", "Shield",
-	"Mine", "AllStarMine", "Firework", "WaterWavePush", "StarPowerBoost", "ShowBoat",
-	"Blast", "AllStarBlast", "Warp", "ChargeLaser", "FirstPlaceAttack", "NonHomingSticky",
-	"RCHomingMissile", "Time", "SuperGlove", "Pursuit", "", "Bomb_Explosion",
-	"Rocket_Explosion", "Non_Homing_Rocket_Explosion", "Mine_Explosion", "AllStarRocketExplosion", "AllStarMineExplosion"
-};  // 0x00B93A10
-
 // The weapon setups read from the weapons XML, held by value: the boost, shield, rocket, 1st place attack and RC homing missile setups.
 WeaponSetup_Rocket* WeaponSetupManager::GetRocketSetup(WeaponType type) const
 {
@@ -41,9 +28,9 @@ WeaponSetup_Rocket* WeaponSetupManager::GetRocketSetup(WeaponType type) const
 }
 
 // the tuning listener's callback: the machine gun's parameters changed
-void WeaponSetupManager_OnTuningChanged(void*)
+void OnChanged(void*)
 {
-	g_WeaponObject_MachineGun_params.OnChangeParams();
+	WeaponObject_MachineGun::ms_setup.OnChangeParams();
 }
 
 void WeaponSetupManager::Serialise(const char* name)
@@ -57,7 +44,7 @@ void WeaponSetupManager::Serialise(const char* name)
 		SlXMLAttribute attribute((SlStringT<char>(m_pName)));
 		Serialise(&attribute, 0);
 		SerialiseAllStar(root, &attribute);
-		attribute.ExposeVariabes(SlPhysicsManager::ms_pConnectionListener, 0, WeaponSetupManager_OnTuningChanged, 0, 3);
+		attribute.ExposeVariabes(SlPhysicsManager::ms_pConnectionListener, 0, OnChanged, 0, 3);
 	}
 	SetDebugNames();
 }
@@ -276,21 +263,21 @@ void WeaponSetupManager::Create()
 
 void WeaponSetupManager::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
-	m_shields[0].Serialise(parent, g_WeaponSetupTypeNames[kWPN_SHIELD], flags);
-	m_shields[1].Serialise(parent, g_WeaponSetupTypeNames[kWPN_SUPER_GLOVE], flags);
-	m_mineGroups[0].Serialise(parent, g_WeaponSetupTypeNames[kWPN_MINE], flags);
-	m_mineGroups[1].Serialise(parent, g_WeaponSetupTypeNames[kWPN_FIREWORK], flags);
-	m_mineGroups[2].Serialise(parent, g_WeaponSetupTypeNames[kWPN_PURSUIT], flags);
+	m_shields[0].Serialise(parent, g_sDisplayFriendlyWeaponNames[kWPN_SHIELD], flags);
+	m_shields[1].Serialise(parent, g_sDisplayFriendlyWeaponNames[kWPN_SUPER_GLOVE], flags);
+	m_mineGroups[0].Serialise(parent, g_sDisplayFriendlyWeaponNames[kWPN_MINE], flags);
+	m_mineGroups[1].Serialise(parent, g_sDisplayFriendlyWeaponNames[kWPN_FIREWORK], flags);
+	m_mineGroups[2].Serialise(parent, g_sDisplayFriendlyWeaponNames[kWPN_PURSUIT], flags);
 	SerialiseRocketVariants(parent, flags);
 	for (int type = kWPN_EXPLOSION_BOMB; type < kWPN_EXPLOSION_BOMB + 4; ++type)
 	{
-		m_explosions[type - kWPN_EXPLOSION_BOMB].Serialise(parent, g_WeaponSetupTypeNames[type], flags);
+		m_explosions[type - kWPN_EXPLOSION_BOMB].Serialise(parent, g_sDisplayFriendlyWeaponNames[type], flags);
 	}
 	m_boost.Serialise(parent, flags);
 	m_blasts.Serialise(parent, flags);
 	Serialise1stPlaceAttackVariants(parent, flags);
 	SerialiseRCHomingMissileVariants(parent, flags);
-	g_WeaponObject_MachineGun_params.Serialise(parent, flags);
+	WeaponObject_MachineGun::ms_setup.Serialise(parent, flags);
 	SlXMLAttribute* const pushAndHold = SlXML::AccessAttribute(parent, "PushAndHold", flags, 1);
 	SlXML::AccessF32(pushAndHold, "Trigger_Time", &WeaponManager::m_fPushAndHoldTriggerTime, flags, 0.01f, 5.0f, 0.01f);
 	m_weaponHit.Serialise(parent, flags);

@@ -8,7 +8,7 @@
 #include "Libraries/Race/Source/MessageReceiver.h"
 #include "SeCore/Common/SeCallback.h"
 
-class CameoFidgetRecord;
+class CameoAnim;
 class CameoObjectInstanceNode;
 class Message;
 class Racer;
@@ -28,7 +28,7 @@ public:
 	virtual void Reset(); // 0x0075B850
 	virtual void UpdateVisibility(SeInstanceEntityNode*, SlColourf<0, 1, 2, 3>&) {} // 0x0079C370
 
-	void BuildTimeLines();  // 0x0087D970
+	void GenerateCameoTimeLineList();  // 0x0087D970
 	virtual void OnMsg(Message* message) override;
 
 	int IsRacerWithinActivateRadius(unsigned int);  // 0x0087C020
@@ -38,7 +38,7 @@ public:
 	SeInstanceAnimationStreamNode* PlayAnimation(unsigned int, unsigned int, float);  // 0x0087C380
 	void UpdateVisibility(float);  // 0x0087C3B0
 	SeInstanceNode* PlayTimeLine(unsigned int, unsigned int, float);  // 0x0087C480
-	void TurnToClosestRacer();  // 0x0087C5F0
+	void UpdateFacePlayer();  // 0x0087C5F0
 	CameoBehaviourBase();  // 0x0087CE50
 
 	SePtr<CameoObjectInstanceNode> m_object; // +0x24
@@ -54,7 +54,7 @@ public:
 	Se_TPointerArray<SeGraphNode> m_locators; // +0xF4
 	Se_TPointerArray<SeGraphNode> m_animatorLocators; // +0x10C
 	std::vector<CameoTimeLine> m_timeLines; // +0x124
-	const CameoFidgetRecord* m_pCurrent; // +0x134
+	const CameoAnim* m_pCurrent; // +0x134
 	SlSimdMath::SlMatrix4 m_initialLocal; // +0x140
 	SlSimdMath::SlMatrix4 m_initialWorld; // +0x180
 	SePtr<SeInstanceTransformNode> m_positionNode; // +0x1C0

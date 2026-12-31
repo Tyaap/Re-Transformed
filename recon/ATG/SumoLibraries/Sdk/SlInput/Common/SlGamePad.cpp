@@ -1,6 +1,6 @@
 #include "SlGamepad.h"
 #include "SlInputDevice.h"
-#include "SlInputDevices.h"
+#include "SlInput.h"
 #include "SlInputMappings.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPadChannelState.h"
@@ -34,9 +34,9 @@ unsigned int SlGamepad::GetRawAnalogFromChannel(unsigned int channel) const
 	return 0;
 }
 
-void SlGamepad::UpdateState(unsigned int buttons, const float* analogs)
+void SlGamepad::SetState(unsigned int buttons, const float* analogs)
 {
-	SlPadChannelState& state = m_pPadChannels[SlInputDevice::GetCleanedFocusChannel(m_focusChannel)];
+	SlPadChannelState& state = m_pPadChannels[SlInputDevice::GetCleanedFocusChannelWrite(m_focusChannel)];
 	float* const analog = state.m_analogs;
 	float* const previous = state.m_previousAnalogs;
 	state.m_analogChanged = 0;
@@ -70,9 +70,9 @@ void SlGamepad::UpdateState(unsigned int buttons, const float* analogs)
 		}
 		analog[m_analogRemap[to]] = value;
 	}
-	for (unsigned int i = 0; i < m_numButtonMappings; ++i)
+	for (unsigned int i = 0; i < m_numAnalogConfigs; ++i)
 	{
-		const SlInputAnalogMapping& entry = m_buttonMappings[i];
+		const SlInputAnalogConfig& entry = m_analogConfigs[i];
 		const unsigned int channel = entry.m_channel;
 		const unsigned int kind = entry.m_kind;
 		const float dead = entry.m_deadZone;
@@ -80,20 +80,20 @@ void SlGamepad::UpdateState(unsigned int buttons, const float* analogs)
 		float result;
 		switch (kind)
 		{
-		case SlInputAnalogMapping::kShape_Negate:
+		case SlInputAnalogConfig::kShape_Negate:
 			result = -value;
 			break;
-		case SlInputAnalogMapping::kShape_DeadZone:
+		case SlInputAnalogConfig::kShape_DeadZone:
 			result = value > dead ? (value - dead) / (1.0f - dead) : 0.0f;
 			break;
-		case SlInputAnalogMapping::kShape_DeadZoneNegate:
+		case SlInputAnalogConfig::kShape_DeadZoneNegate:
 			result = value > dead ? -((value - dead) / (1.0f - dead)) : 0.0f;
 			break;
-		case SlInputAnalogMapping::kShape_Centre:
+		case SlInputAnalogConfig::kShape_Centre:
 			result = (value - 0.5f) * 2.0f;
 			break;
-		case SlInputAnalogMapping::kShape_CentreDeadZone:
-		case SlInputAnalogMapping::kShape_CentreDeadZoneNegate:
+		case SlInputAnalogConfig::kShape_CentreDeadZone:
+		case SlInputAnalogConfig::kShape_CentreDeadZoneNegate:
 			result = (value - 0.5f) * 2.0f;
 			if (result > dead)
 			{
@@ -107,13 +107,13 @@ void SlGamepad::UpdateState(unsigned int buttons, const float* analogs)
 			{
 				result = 0.0f;
 			}
-			if (kind == SlInputAnalogMapping::kShape_CentreDeadZoneNegate)
+			if (kind == SlInputAnalogConfig::kShape_CentreDeadZoneNegate)
 			{
 				result = -result;
 			}
 			break;
-		case SlInputAnalogMapping::kShape_Round:
-		case SlInputAnalogMapping::kShape_RoundNegate:
+		case SlInputAnalogConfig::kShape_Round:
+		case SlInputAnalogConfig::kShape_RoundNegate:
 		{
 			const unsigned int other = entry.m_otherChannel;
 			float x = (value - 0.5f) * 2.0f;
@@ -153,20 +153,20 @@ void SlGamepad::UpdateState(unsigned int buttons, const float* analogs)
 				y = 0.0f;
 			}
 			analog[other] = y;
-			result = kind == SlInputAnalogMapping::kShape_RoundNegate ? -x : x;
+			result = kind == SlInputAnalogConfig::kShape_RoundNegate ? -x : x;
 			break;
 		}
-		case SlInputAnalogMapping::kShape_CentreNegate:
+		case SlInputAnalogConfig::kShape_CentreNegate:
 			result = -((value - 0.5f) * 2.0f);
 			break;
-		case SlInputAnalogMapping::kShape_HalfPositive:
+		case SlInputAnalogConfig::kShape_HalfPositive:
 			result = value * 2.0f - 1.0f;
 			if (result < 0.0f)
 			{
 				result = 0.0f;
 			}
 			break;
-		case SlInputAnalogMapping::kShape_HalfNegative:
+		case SlInputAnalogConfig::kShape_HalfNegative:
 			result = value * 2.0f - 1.0f;
 			if (result > 0.0f)
 			{
@@ -174,7 +174,7 @@ void SlGamepad::UpdateState(unsigned int buttons, const float* analogs)
 			}
 			result = -result;
 			break;
-		case SlInputAnalogMapping::kShape_Button:
+		case SlInputAnalogConfig::kShape_Button:
 			result = (state.m_held & entry.m_otherChannel) != 0 ? 1.0f : 0.0f;
 			break;
 		default:
@@ -189,7 +189,7 @@ void SlGamepad::UpdateState(unsigned int buttons, const float* analogs)
 
 void SlGamepad::ResetState(unsigned int channel)
 {
-	SlPadChannelState& state = m_pPadChannels[SlInputDevice::GetCleanedFocusChannel(channel)];
+	SlPadChannelState& state = m_pPadChannels[SlInputDevice::GetCleanedFocusChannelWrite(channel)];
 	state.m_rawButtons = 0;
 	state.m_held = 0;
 	state.m_pressed = 0;
@@ -205,7 +205,7 @@ void SlGamepad::ResetState(unsigned int channel)
 void SlGamepad::SetFocusChannel(unsigned int channel)
 {
 	const SlPadChannelState& from = m_pPadChannels[GetCleanedFocusChannelRead(m_focusChannel)];
-	SlPadChannelState& to = m_pPadChannels[GetCleanedFocusChannel(channel)];
+	SlPadChannelState& to = m_pPadChannels[GetCleanedFocusChannelWrite(channel)];
 	memcpy(to.m_analogs, from.m_analogs, sizeof(to.m_analogs));
 	to.m_held = from.m_held;
 	m_pressedSinceFocus = ~from.m_held;
@@ -261,7 +261,7 @@ SlGamepad::SlGamepad()
 {
 	m_numButtonPairs = 0;
 	m_numAnalogPairs = 0;
-	m_numButtonMappings = 0;
+	m_numAnalogConfigs = 0;
 	m_unknown580 = -1;
 	m_unknown584 = 0;
 	m_touchConnected = 0;
@@ -274,7 +274,7 @@ SlGamepad::SlGamepad()
 
 void SlGamepad::Remove(bool all)
 {
-	SlInputDeviceVector& pads = *g_pInputDevices;
+	SlInputDeviceVector& pads = *SlInput::m_Gamepad;
 	for (SlInputDeviceVector::iterator it = pads.begin(); it != pads.end(); ++it)
 	{
 		if (*it == this)
@@ -291,8 +291,8 @@ void SlGamepad::Remove(bool all)
 
 void SlGamepad::Add()
 {
-	m_typeIndex = static_cast<unsigned int>(g_pInputDevices->size());
-	g_pInputDevices->push_back(this);
+	m_typeIndex = static_cast<unsigned int>(SlInput::m_Gamepad->size());
+	SlInput::m_Gamepad->push_back(this);
 	SlInputDevice::Add();
 }
 

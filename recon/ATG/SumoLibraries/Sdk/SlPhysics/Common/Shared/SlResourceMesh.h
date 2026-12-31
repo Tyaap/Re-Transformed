@@ -2,7 +2,7 @@
 // A collision mesh in its resource: sections of box trees whose leaves hold triangles, in one of four forms (the section's kind).
 
 // what a triangle's material says; the first value is its collision mask
-struct SlResourceMeshMaterial
+struct SlCollisionMaterial
 {
 	unsigned int m_collisionMaterial; // +0x00 a collision mask bit
 	unsigned int m_surfaceType; // +0x04
@@ -73,19 +73,19 @@ struct SlResourceMeshStrips
 };
 
 // a leaf's single triangle (kTriangles, kCompactTriangles)
-struct SlResourceMeshTriangle
+struct SlResourceMeshDataSingleTriangleFloat
 {
 	float m_vertices[3][3]; // +0x00
 	unsigned int m_material; // +0x24
 };
 
-struct SlResourceMeshLeaf
+struct SlCollisionResourceLeafNode
 {
 	unsigned int m_triangleCount; // +0x00
 	union
 	{
 		const SlResourceMeshStrips* m_pStrips; // +0x04
-		const SlResourceMeshTriangle* m_pTriangle; // +0x04
+		const SlResourceMeshDataSingleTriangleFloat* m_pTriangle; // +0x04
 	};
 	unsigned int m_leafData; // +0x08 what the callback is given: for strips the address of an
 	//       array of 0x24 byte records by triangle, 0 for none
@@ -111,14 +111,14 @@ public:
 		const SlResourceMeshCompactNode* m_pCompactNodes; // +0x0C
 	};
 	int _unknown10; // +0x10
-	const SlResourceMeshLeaf* m_pLeaves; // +0x14
+	const SlCollisionResourceLeafNode* m_pLeaves; // +0x14
 };
 
 class SlResourceMesh
 {
 public:
 	unsigned int m_materialCount; // +0x00
-	const SlResourceMeshMaterial* const* m_ppMaterials; // +0x04
+	const SlCollisionMaterial* const* m_ppMaterials; // +0x04
 	unsigned int m_sectionCount; // +0x08
 	const SlResourceMeshSection* const* m_ppSections; // +0x0C
 };

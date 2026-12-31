@@ -25,13 +25,13 @@ public:
 
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 
-	void SetMapConstants(float*);  // 0x0067AA50
-	void DrawTrack(SlRenderContext&);  // 0x0067AB30
-	void DrawHighlightedTrack(SlRenderContext&);  // 0x0067AC50
+	void GetDefaultShaderParams(float*);  // 0x0067AA50
+	void DrawInactiveTrack(SlRenderContext&);  // 0x0067AB30
+	void DrawActiveTrack(SlRenderContext&);  // 0x0067AC50
 	void DrawBackground(SlRenderContext&);  // 0x0067AD40
 	SceneTask();  // 0x0067B2E0
-	void DrawMarkers(SlRenderContext&, float, float, unsigned int);  // 0x0067B9B0
-	void DrawOverlay(SlRenderContext&);  // 0x0067BE00
+	void DrawCircularBorder(SlRenderContext&, float, float, unsigned int);  // 0x0067B9B0
+	void DrawBorder(SlRenderContext&);  // 0x0067BE00
 	void Create(SlRenderContext&);  // 0x0067C380
 
 	SlResPtr<SlTexture> m_mapTexture; // +0x108

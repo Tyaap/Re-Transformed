@@ -72,11 +72,11 @@ int TriggerPhantomManager::OnReset()
 }
 
 // drops every particle system the manager's cloner made (the world's destructor calls this)
-void TriggerPhantomManager::ClearParticleClones()
+void TriggerPhantomManager::FlushParticles()
 {
 	if (m_pParticleCloner != 0)
 	{
-		m_pParticleCloner->Clear();
+		m_pParticleCloner->Flush();
 	}
 }
 

@@ -128,7 +128,6 @@
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPartyPeer.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPartyPlayer.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPartyPresence.h" />
-    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPeerListEntry.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPeerListState.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPlay.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetQuickMatch.h" />
@@ -144,6 +143,7 @@
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamServerDetails.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetTestBed.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetTestBedCounters.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\PeerInfo.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\Player.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SoundInput.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SoundInputMgr.h" />

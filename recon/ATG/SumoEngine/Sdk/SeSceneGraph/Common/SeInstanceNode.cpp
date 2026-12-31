@@ -25,7 +25,7 @@ namespace
 	typedef Se_TPointerArray<SeInstanceNode> InstanceList;
 }
 
-extern const char* g_SeInstanceNode_TimeFrameNames[6] = {
+const char* SeInstanceNode::m_pTimeCatNames[6] = {
 	"LOCAL", "GLOBAL", "PARENT", "PARENT_PLUS_LOCAL",
 	"GLOBAL_PLUS_LOCAL", "GLOBAL_PLUS_PARENT_PLUS_LOCAL"
 };  // 0x00B0AED0
@@ -194,7 +194,7 @@ SlSimdMath::SlMatrix4* SeInstanceNode::GetWorldMatrix() const
 		const SePtr<SeGraphNode>& parent = node->GetParent();
 		node = (parent.Get() != 0 && parent->DerivesFrom(m_SE_RTTI) != 0) ? static_cast<const SeInstanceNode*>(parent.Get()) : 0;
 	}
-	return &g_SlMatrix4_Identity;
+	return &sSlMatrix4Identity;
 }
 
 void SeInstanceNode::ResetUnResolvedDefinition()
@@ -392,7 +392,7 @@ void SeInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 	SeAttribute* const timeFrame = attributes->AddChild("TimeFrame", SeDataType(0x10505, 0, 0x7FFFFFFF), &m_sgFlags, 3, 0, 7, 0);
 	for (unsigned int i = 0; i < 6; ++i)
 	{
-		timeFrame->AddEnumValue(g_SeInstanceNode_TimeFrameNames[i], static_cast<int>(i));
+		timeFrame->AddEnumValue(m_pTimeCatNames[i], static_cast<int>(i));
 	}
 	attributes->AddChild("m_uiSgFlags", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_sgFlags, 1, -1, -1, 0);
 }

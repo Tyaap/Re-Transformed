@@ -8,7 +8,7 @@
 #include "cTouchMenuHelper.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInput.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
@@ -404,9 +404,9 @@ void cMenuHelper::TriggerOn()
 		m_selected = current;
 	}
 	// the first connected pad drives the menu
-	if (g_pInputDevices->size() > 0)
+	if (SlInput::m_Gamepad->size() > 0)
 	{
-		SlInputDevice* const device = (*g_pInputDevices)[0];
+		SlInputDevice* const device = (*SlInput::m_Gamepad)[0];
 		if (device != 0 && static_cast<SlGamepad*>(device)->m_touchConnected != 0 && static_cast<SlGamepad*>(device)->m_pTouchPads[0] != 0)
 		{
 			m_pTouchHelper->m_pPad = static_cast<SlGamepad*>(device)->m_pTouchPads[0];

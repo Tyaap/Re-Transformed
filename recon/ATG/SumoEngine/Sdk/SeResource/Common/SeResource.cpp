@@ -127,7 +127,7 @@ SePtr<SeResourceHandle> SeResourceManager::PopJob()
 	return job;
 }
 
-unsigned int SeResourceManager::Thread(void* data)
+static unsigned int ResourceThread(void* data)
 {
 	SeResourceManager* const manager = static_cast<SeResourceManager*>(data);
 	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(SlGlobalMalloc(16 * sizeof(SlSimdMath::SlMatrix4), 16, 0, 0)), 16);
@@ -270,7 +270,7 @@ SePtr<SeResourceHandle> SeResourceManager::LoadResourceFile(const char* name, un
 	{
 		job->m_root = SePtr<SeNodeBase>(existing);
 		job->m_loaded = 1;
-		existing->RegisterWithOwner();
+		existing->RegisterWithOwnerResource();
 	}
 	else if ((flags & kLoadFlag_Blocking) != 0)
 	{
@@ -306,7 +306,7 @@ int SeResourceManager::OnOpen()
 	m_jobsReady.Create(0x7FFFFFFF, 0);
 	m_threadFinished.Create(1, 0);
 	m_quit = 0;
-	SlThreadCreationParams creation = { &SeResourceManager::Thread, this, 0, "SeResourceManager", -99999, 0x80000000 };
+	SlThreadCreationParams creation = { &ResourceThread, this, 0, "SeResourceManager", -99999, 0x80000000 };
 	AdjustThreadParams(creation);
 	m_thread.Start(creation);
 	return 1;

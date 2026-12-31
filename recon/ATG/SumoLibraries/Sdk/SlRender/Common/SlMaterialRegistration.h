@@ -8,7 +8,7 @@ public:
 	static void UnRegisterConstantBuffer(SlRenderContext&, void*);  // the shared empty function (0x0075B850)
 	static void RegisterDefaultMaterials(SlRenderContext&);  // 0x004469A0
 	static void UnRegisterDefaultMaterials(SlRenderContext&);  // 0x00446B50
-	static void UnregisterUserDefaultMaterial(SlRenderContext&, unsigned char*, unsigned int, unsigned char*, unsigned int);  // 0x00446B90
+	static void UnRegisterUserDefaultMaterial(SlRenderContext&, unsigned char*, unsigned int, unsigned char*, unsigned int);  // 0x00446B90
 	static unsigned int RegisterMaterial(void*, unsigned int, void*, unsigned int, void*);  // 0x00446BC0
 	static void RegisterMaterial(SlRenderContext&, void*);  // 0x00446C20
 	static unsigned int UnRegisterMaterial(void*, unsigned int, void*, unsigned int, void*);  // 0x00446C50

@@ -11,7 +11,7 @@ float* SlConstantBuffer_Platform::Lock(SlRenderContext& context)
 	return m_pBuffer->m_pData;
 }
 
-void SlConstantBuffer::Initialise(unsigned int reg, unsigned int size, SlConstantBufferDescRef desc)
+void SlConstantBuffer::Create(unsigned int reg, unsigned int size, SlConstantBufferDescRef desc)
 {
 	m_desc = desc;
 	m_slot = -1;

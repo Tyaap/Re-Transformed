@@ -1,7 +1,7 @@
 #pragma once
-// NetBoardsRecord: one leaderboard row as the readers download it, the writer fills it and the rankings keep it (0x90
-// bytes; see SumoNetBoardsSteam.h). NetBoardsRankingsData is the rankings kept since the start
-// (SumoNet::NetManager::GetRankingsData): up to 32 records with their board, the oldest replaced when full.
+// NetBoardRecord: one leaderboard row as the readers download it, the writer fills it and the rankings keep it (0x90
+// bytes; see SumoNetBoardsSteam.h). NetBoardsLocalStore is the rankings kept since the start
+// (SumoNet::NetManager::GetBoardsLocalStore): up to 32 records with their board, the oldest replaced when full.
 
 #include "Libraries/Race/Source/Frontend/SumoNetOnlineId.h"
 
@@ -20,7 +20,7 @@ struct NetBoardsUserId
 	};
 };
 
-struct NetBoardsRecord
+struct NetBoardRecord
 {
 	// m_flags. Guessed: the name.
 	enum
@@ -54,11 +54,11 @@ struct NetBoardsRecord
 	SumoNet::NetOnlineId m_attachmentId; // +0x80 the clip's id for reading it (its UGC handle first; ScoreBoardsBase::GetRecordOnlineID)
 };
 
-struct NetBoardsRankingsData
+struct NetBoardsLocalStore
 {
 	struct Entry
 	{
-		NetBoardsRecord m_record; // +0x00
+		NetBoardRecord m_record; // +0x00
 		int m_table; // +0x90
 		int m_column; // +0x94
 	};

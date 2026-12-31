@@ -33,7 +33,7 @@ struct CarSkidMarkDelta
 	~CarSkidMarkDelta() {}
 };
 
-struct SkidMaterialSlot
+struct SkidMaterial
 {
 	SlResPtr<SlMaterial2> m_material; // +0x00
 	unsigned int m_decay; // +0x04 the fade last set (-1: none)

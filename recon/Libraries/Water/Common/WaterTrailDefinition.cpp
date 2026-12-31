@@ -28,7 +28,7 @@
 class SeMenu;
 
 // the material every trail's own material instances
-SlResPtr<SlMaterial2> g_WaterTrailDefinition_Material;  // 0x00EC0030
+SlResPtr<SlMaterial2> WaterTrailDefinitionNode::sm_pMaterial;  // 0x00EC0030
 
 void WaterTrailDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
@@ -55,8 +55,8 @@ int WaterTrailDefinitionNode::OnScheduledForDeletion()
 void WaterTrailDefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
 	SlResourceDatabase_RegisterData(g_WaterTrail_StaticData, g_WaterTrail_StaticDataSize, g_WaterTrail_StaticData2, g_WaterTrail_StaticData2Size, &context, 0);
-	g_WaterTrailDefinition_Material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("watertrailshader.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
-	if (g_WaterTrailDefinition_Material.Get() != 0)
+	sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("watertrailshader.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+	if (sm_pMaterial.Get() != 0)
 	{
 		SlRenderState state;
 		SlSamplerState sampler;
@@ -69,22 +69,22 @@ void WaterTrailDefinitionNode::OnCreateStaticData(SlRenderContext& context, void
 		state.m_bits.m_destBlend = SlBlendFactor_InvSrcAlpha;
 		state.m_bits2.m_destBlend = 0;
 		state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend | SlRenderStateMask0_DepthWriteEnable;
-		if (g_WaterTrailDefinition_Material->m_stateCount != 0)
+		if (sm_pMaterial->m_stateCount != 0)
 		{
-			g_WaterTrailDefinition_Material->m_pStates->Set(state);
+			sm_pMaterial->m_pStates->Set(state);
 		}
 		sampler.SetAddressU(SlTextureAddress_Clamp);
 		sampler.SetAddressV(SlTextureAddress_Wrap);
-		g_WaterTrailDefinition_Material->SetSamplerState(context, 0, sampler);
+		sm_pMaterial->SetSamplerState(context, 0, sampler);
 		sampler.SetSrgb(0);
-		g_WaterTrailDefinition_Material->SetSamplerState(context, 1, sampler);
+		sm_pMaterial->SetSamplerState(context, 1, sampler);
 	}
 }
 
 void WaterTrailDefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
 	SlResourceDatabase_UnregisterData(g_WaterTrail_StaticData, g_WaterTrail_StaticDataSize, g_WaterTrail_StaticData2, g_WaterTrail_StaticData2Size, &context, 0);
-	g_WaterTrailDefinition_Material = SlResPtr<SlMaterial2>();
+	sm_pMaterial = SlResPtr<SlMaterial2>();
 }
 
 WaterTrailDefinitionNode::WaterTrailDefinitionNode()
@@ -141,10 +141,10 @@ void WaterTrailDefinition_WriteConstants(const WaterTrailDefinitionNode* definit
 }
 
 //  a new material for a trail, instanced from the shared one
-void __fastcall WaterTrailDefinition_InstanceMaterial(SlResPtr<SlMaterial2>& material, int, const WaterTrailDefinitionNode* definition, SlRenderContext& context)
+void __fastcall WaterTrailDefinitionNode_CreateMaterial(SlResPtr<SlMaterial2>& material, int, const WaterTrailDefinitionNode* definition, SlRenderContext& context)
 {
 	material = SlMaterial2_Allocate();
-	material->Instance(context, g_WaterTrailDefinition_Material);
+	material->Instance(context, WaterTrailDefinitionNode::sm_pMaterial);
 	WaterTrailDefinition_WriteConstants(definition, material, context);
 }
 

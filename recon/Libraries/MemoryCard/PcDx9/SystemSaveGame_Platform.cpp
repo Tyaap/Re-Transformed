@@ -101,7 +101,7 @@ bool SaveGameFileSystem::Command_CheckSaveFileExists()
 }
 
 // The save file removed from the Steam cloud; the device closes and the outcome is shown as a message for 180.
-void SaveGameFileSystem::DeleteSaveFile()
+void SaveGameFileSystem::SaveGame_DeleteData()
 {
 	const bool deleted = SteamRemoteStorage() != 0 && SteamRemoteStorage()->FileDelete(GetSaveDetail(SaveDetail_FileName).AsChar());
 	CloseDevice();

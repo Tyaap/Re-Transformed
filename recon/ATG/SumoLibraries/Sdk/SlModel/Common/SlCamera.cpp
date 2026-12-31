@@ -48,7 +48,7 @@ void SlCamera::BuildProjectionMatrix(SlSimdMath::SlMatrix4& out, float fovY, flo
 // The box round what the camera sees in view space, as a centre and half sizes: the far plane's
 // rectangle (or an orthographic camera's rectangle, whose "field of view" is the half height) and
 // from the eye to the far plane along the view direction of the handedness.
-void SlCamera::UpdateBounds()
+void SlCamera::CalcAABB()
 {
 	using namespace SlSimdMath;
 	SlVec low;
@@ -100,7 +100,7 @@ SlCamera::SlCamera()
 	m_handedness = 0;
 	m_near = 1.0f;
 	m_far = 10000.0f;
-	UpdateBounds();
+	CalcAABB();
 }
 
 float SlCamera::GetFovY() const

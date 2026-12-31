@@ -17,7 +17,7 @@ public:
 	// the entries' arrays freed
 	int FreeData();  // 0x0048CBF0
 	// the achievement set with Steam for a user with the flag, unless it is already held
-	void Issue(SumoUser* user, SumoAchievement* achievement);  // 0x0048CC70
+	void IssueAchievement(SumoUser* user, SumoAchievement* achievement);  // 0x0048CC70
 
 	void OnUserStatsReceived(UserStatsReceived_t* received);  // 0x0048CD60
 	void OnUserStatsStored(UserStatsStored_t* stored);  // 0x0048D060

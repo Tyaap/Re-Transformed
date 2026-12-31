@@ -162,10 +162,10 @@ void cLoadingScreen::ClearData()
 	ToolSceneManager()->KillScene(Hash("WORLD_TOUR_LOADING"));
 	ToolSceneManager()->HideScene(Hash("LOADING_ANIM_SCENE"));
 	g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\fruitmachine\\fruitmachine"));
-	if (g_GameConfig.m_pTrack != 0)
+	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		char path[100];
-		const char* card = g_GameConfig.m_pTrack->m_pLoadingScreen;
+		const char* card = GameManager::m_GameConfig.m_pTrack->m_pLoadingScreen;
 		if (strcmp(card, "(unknown)") == 0)
 		{
 			card = "Loading_Afterburner";
@@ -196,8 +196,8 @@ void cLoadingScreen::DefaultLoadingScreen()
 void cLoadingScreen::FruitMachineLoadingScreen()
 {
 	char path[100];
-	const TrackInfo* const track = g_GameConfig.m_pTrack;
-	const char* const card = g_GameConfig.m_pTrack->m_pLoadingScreen;
+	const TrackInfo* const track = GameManager::m_GameConfig.m_pTrack;
+	const char* const card = GameManager::m_GameConfig.m_pTrack->m_pLoadingScreen;
 	if (strcmp(card, "(unknown)") != 0)
 	{
 		sprintf_s(path, sizeof(path), "ui\\frontend\\Loading_WorldTour\\%s", card);
@@ -595,7 +595,7 @@ void cLoadingScreen::FillOutWorldTourTimeAttackLoadingScreen()
 		const unsigned int start = Hash("LOOP_START");
 		playScenes->PlayObjectAnimByHash(Hash("LOADING_ANIM_SCENE\\LOADING_GROUP"), start, loopStart, end, PLAYBACK_LINEAR, -1, true);
 	}
-	const TrackInfo* const track = g_GameConfig.m_pTrack;
+	const TrackInfo* const track = GameManager::m_GameConfig.m_pTrack;
 	ToolSceneManager()->SetNewTexture(Hash("WORLD_TOUR_LOADING\\BACKGROUND"), track->m_fruitBackground, track->m_loadingScreenScene);
 	if (worldTour)
 	{
@@ -678,9 +678,9 @@ void cLoadingScreen::FillOutWorldTourTimeAttackLoadingScreen()
 		unsigned char* const text = reinterpret_cast<unsigned char*>(ToolSceneManager()->GetTextString(Hash("BUTTON_BAR"), Hash(name)));
 		if (text != 0)
 		{
-			CSizedStringGen* const generator = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTexts1FC0[tip];
+			CSizedStringGen* const generator = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTipTexts[tip];
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->ReplaceTipText(reinterpret_cast<unsigned char*>(generator->m_pBuffer), text);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTexts1FC0[tip]);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTipTexts[tip]);
 		}
 		g_ASNProfile->m_nextTip += 1;
 		if (g_ASNProfile->m_nextTip > cASNProfile::kLastTip)
@@ -695,7 +695,7 @@ void cLoadingScreen::FillOutWorldTourTimeAttackLoadingScreen()
 void cLoadingScreen::WorldTourTimeAttackLoadingScreen()
 {
 	char path[100];
-	const char* card = g_GameConfig.m_pTrack->m_pLoadingScreen;
+	const char* card = GameManager::m_GameConfig.m_pTrack->m_pLoadingScreen;
 	if (strcmp(card, "(unknown)") == 0)
 	{
 		card = "Loading_Afterburner";

@@ -93,7 +93,7 @@ Water13SurfaceWavesDefNode::Water13SurfaceWavesDefNode()
 		speed *= 0.73473245f;
 		direction += 67.345f;
 	}
-	UpdateWaveSet();
+	UpdateDefintion();
 }
 
 int Water13SurfaceWavesDefNode::OnPostLoadResolve()
@@ -102,12 +102,12 @@ int Water13SurfaceWavesDefNode::OnPostLoadResolve()
 	{
 		return 0;
 	}
-	UpdateWaveSet();
+	UpdateDefintion();
 	return 1;
 }
 
 //  the constants of the four waves; a disabled one is flat and counts as the least steep
-void Water13SurfaceWavesDefNode::UpdateWaveSet()
+void Water13SurfaceWavesDefNode::UpdateDefintion()
 {
 	m_waves.m_steepnessMasks[2] = 0;
 	m_waves.m_steepnessMasks[1] = 0;

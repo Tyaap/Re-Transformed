@@ -63,7 +63,7 @@ namespace
 	};
 }
 
-extern const char* g_RacerView_PlacingNames[10] = {
+const char* szPlacingsText[10] = {
 	"RESULTS_1ST", "RESULTS_2ND", "RESULTS_3RD", "RESULTS_4TH",
 	"RESULTS_5TH", "RESULTS_6TH", "RESULTS_7TH", "RESULTS_8TH",
 	"RESULTS_9TH", "RESULTS_10TH"
@@ -108,7 +108,7 @@ bool CRacerView::SequenceComplete()
 
 // The HUD follows two states of the race's end: the message that it waits for other players, and the
 // timer of the time left, which chimes when it starts, counts the last seconds and sounds when it is up.
-void CRacerView::UpdateTimerAndWaiting(int timerOn, int waitingOn)
+void CRacerView::DisplayCoundown(int timerOn, int waitingOn)
 {
 	const int index = m_racerIndex;
 	if (RaceHandler::m_ppCar == 0 || index < 0 || index >= RaceHandler::m_iNumCarsInRace)
@@ -319,7 +319,7 @@ void CRacerView::Update()
 			m_helperA.WaitObjectAnim("MAIN_GROUP");
 			m_step = kStep_FinishedIn;
 		}
-		UpdateTimerAndWaiting(RaceHandler::m_bInPostRaceTimer != 0 && !finished, 0);
+		DisplayCoundown(RaceHandler::m_bInPostRaceTimer != 0 && !finished, 0);
 		break;
 	}
 	case kStep_FinishedIn:
@@ -415,7 +415,7 @@ void CRacerView::Update()
 		default:
 		{
 			const int position = RaceHandler::GetFinalPositionForRacer(m_racerIndex);
-			m_helperB.ChangeObjectString("FINISHING_POS_TEXT", Hash(position >= 0 && position < 10 ? g_RacerView_PlacingNames[position] : "DUMMY"));
+			m_helperB.ChangeObjectString("FINISHING_POS_TEXT", Hash(position >= 0 && position < 10 ? szPlacingsText[position] : "DUMMY"));
 			break;
 		}
 		}
@@ -506,7 +506,7 @@ void CRacerView::Update()
 		}
 		break;
 	case kStep_Complete:
-		UpdateTimerAndWaiting(RaceHandler::m_bInPostRaceTimer != 0 && m_hudVisible != 0, Network_IsNetworkGame() && m_sceneVisible != 0);
+		DisplayCoundown(RaceHandler::m_bInPostRaceTimer != 0 && m_hudVisible != 0, Network_IsNetworkGame() && m_sceneVisible != 0);
 		break;
 	case kStep_NotCreated:
 		GameManager::ms_pSE_RTTI_SINGLETON->QuitGame();

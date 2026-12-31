@@ -1,5 +1,5 @@
 #pragma once
-// The time line records a cameo behaviour keeps (CameoBehaviourBase, a std::vector): BuildTimeLines makes one for every
+// The time line records a cameo behaviour keeps (CameoBehaviourBase, a std::vector): GenerateCameoTimeLineList makes one for every
 // time line node below the cameo object, with the node's tag hashed and the animation stream that is the node's parent,
 // if any. Guessed: the names.
 #include "SeCore/Common/SeTArray.h"

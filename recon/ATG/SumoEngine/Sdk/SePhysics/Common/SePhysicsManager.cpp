@@ -1,7 +1,7 @@
 // The physics manager owns the physics world (an SlPhysicsManager from the global allocator) and a collision
 // ray of its own ("SePhysicsRay") that it adds to the world's collision world. Opening it routes the physics
 // library's memory through the scene graph cache's high allocator, steps the world each frame before the
-// update (by the clock's frame time and step count) and closing it destroys the world. ResetWorld (the game
+// update (by the clock's frame time and step count) and closing it destroys the world. Reset (the game
 // manager's, when a game starts outside the tools) makes a new world in place of the old one.
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
@@ -83,7 +83,7 @@ void SePhysicsManager::OnPreUpdate()
 }
 
 // a new physics world in place of the old one (none while the tools run)
-int SePhysicsManager::ResetWorld()
+int SePhysicsManager::Reset()
 {
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
 	{

@@ -73,7 +73,7 @@ void SumoNet::NetMessageManager::SendMessage(SumoNet::NetMessage* message, int d
 	}
 	else
 	{
-		QueueMessage(message, kLoopbackDelay);
+		DelayMessage(message, kLoopbackDelay);
 	}
 	if (m_onSent != 0)
 	{
@@ -81,7 +81,7 @@ void SumoNet::NetMessageManager::SendMessage(SumoNet::NetMessage* message, int d
 	}
 }
 
-void SumoNet::NetMessageManager::QueueMessage(SumoNet::NetMessage* message, unsigned int delay)
+void SumoNet::NetMessageManager::DelayMessage(SumoNet::NetMessage* message, unsigned int delay)
 {
 	if (m_numPending == kMaxPending)
 	{
@@ -105,7 +105,7 @@ void SumoNet::NetMessageManager::QueueMessage(SumoNet::NetMessage* message, unsi
 	++m_numPending;
 }
 
-void SumoNet::NetMessageManager::DeliverPending(unsigned int elapsed)
+void SumoNet::NetMessageManager::UpdateStoredMessages(unsigned int elapsed)
 {
 	SumoNet::NetPendingMessage* entry = m_pending;
 	for (int i = kMaxPending; i != 0; --i, ++entry)
@@ -134,7 +134,7 @@ void SumoNet::NetMessageManager::DeliverPending(unsigned int elapsed)
 
 void SumoNet::NetMessageManager::Update(unsigned int elapsed)
 {
-	DeliverPending(elapsed);
+	UpdateStoredMessages(elapsed);
 }
 
 // the online manager
@@ -204,7 +204,7 @@ void SumoNet::NetMessageManagerOnline::SendMessage(SumoNet::NetMessage* message,
 	}
 	else
 	{
-		QueueMessage(message, highest);
+		DelayMessage(message, highest);
 	}
 	if (m_onSent != 0)
 	{
@@ -212,7 +212,7 @@ void SumoNet::NetMessageManagerOnline::SendMessage(SumoNet::NetMessage* message,
 	}
 }
 
-void SumoNet::NetMessageManagerOnline::ReceiveMessage(SumoNet::NetInPacket& packet)
+void SumoNet::NetMessageManagerOnline::OnMessageReceived(SumoNet::NetInPacket& packet)
 {
 	unsigned int reliable;
 	SumoNet::BitPacker::UnPackBits(&reliable, 1, packet.m_pData, packet.m_bitPos);
@@ -242,7 +242,7 @@ void SumoNet::NetMessageManagerOnline::ReceiveMessage(SumoNet::NetInPacket& pack
 	message->Read(packet);
 	if (reliable != 0)
 	{
-		QueueMessage(message, static_cast<unsigned int>(delay));
+		DelayMessage(message, static_cast<unsigned int>(delay));
 		return;
 	}
 	Deliver(this, message);
@@ -253,6 +253,6 @@ void SumoNet_NetMessageManagerOnline_OnPacket(int, SumoNet::NetInPacket& packet,
 {
 	if (peer != 0 && data != 0)
 	{
-		static_cast<SumoNet::NetMessageManagerOnline*>(data)->ReceiveMessage(packet);
+		static_cast<SumoNet::NetMessageManagerOnline*>(data)->OnMessageReceived(packet);
 	}
 }

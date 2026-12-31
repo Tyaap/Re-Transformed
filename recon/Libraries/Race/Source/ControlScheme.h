@@ -1,5 +1,5 @@
 #pragma once
-#include "ControlMapping.h"
+#include "ControlInputChannel.h"
 #include "SlInput/Common/SlSingleTouchTracker.h"
 #include "eControlButtonType.h"
 #include "eControlFunction.h"
@@ -28,7 +28,7 @@ class User;
 class ControlSchemeList
 {
 public:
-	void SetDefaultMappings(unsigned int);  // 0x0075A2D0
+	void Init_GamePad(unsigned int);  // 0x0075A2D0
 	void SetAltControl1Mappings();  // 0x0075A7A0
 	void SetAltControl2Mappings();  // 0x0075A820
 	~ControlSchemeList();  // 0x0075BEC0

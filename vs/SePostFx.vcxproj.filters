@@ -27,13 +27,13 @@
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeDOFParameters.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFogInstanceParams.h">
-      <Filter>Common</Filter>
-    </ClInclude>
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFogNode.cpp">
       <Filter>Common</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFogNode.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFogParameters.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAANode.cpp">
@@ -42,7 +42,7 @@
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAANode.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAAParams.h">
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAAParameters.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeLensFlareNode.cpp">

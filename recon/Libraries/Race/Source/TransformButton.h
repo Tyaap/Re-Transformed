@@ -14,7 +14,7 @@ public:
 
 	void DoSlowdown();
 
-	void RequestPrompt(unsigned int);  // 0x007BB760
+	void Enable(unsigned int);  // 0x007BB760
 	bool DoTransform();  // 0x007BB780
 	TransformButton();  // 0x007BB880
 

@@ -53,7 +53,7 @@ class SeInstanceParticleSystemNode;
 
 namespace
 {
-	const int kFadeTime = 100;
+	const int g_BlendOutTime = 100;
 
 	// the models' scale in the Classic B set, and their turns about y
 	const float kClassicScale = 0.5f;
@@ -70,7 +70,7 @@ void Traffic::PlayEngineAudio(unsigned int play)
 	}
 	if (play == 0)
 	{
-		engine->FadeEvent(kFadeTime);
+		engine->FadeEvent(g_BlendOutTime);
 	}
 	else if (m_enginePlaying == 0)
 	{
@@ -393,7 +393,7 @@ void Traffic::UpdatePhantom(float dt)
 		}
 		else if (m_node->m_racerHitMask != 0)
 		{
-			const int hitter = m_node->GetFirstRacerIndexInHitMask();
+			const int hitter = m_node->GetWeaponHitOwner();
 			if (hitter != -1)
 			{
 				RaceHandler::RaceEventInterface(hitter, kRaceEvent_TrafficHit, m_kind, 0);
@@ -532,7 +532,7 @@ void Traffic::UpdateSpline(float dt, unsigned int snapToGround)
 	}
 }
 
-void Traffic::ResetVisibility()
+void Traffic::ResetSplinePos()
 {
 	m_scaleShown = m_scale;
 	float threshold = 0.064f;

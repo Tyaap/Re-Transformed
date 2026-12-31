@@ -46,9 +46,9 @@ public:
 	unsigned int GetMetaFileSerialise() const;  // 0x00516650
 	void SetMetaFileSerialise(unsigned int);  // 0x00516660
 	virtual ~SeInstanceParticleReferenceNode();
-	void UpdateEntity(SlRenderContext&, const SlSimdMath::SlMatrix4* matrix);  // 0x00516740
-	void OnUpdateTask(SlRenderContext&, void* data);  // 0x00516DF0
-	int GetLayer() const;  // 0x005167B0
+	void SetTaskCullSphere(SlRenderContext&, const SlSimdMath::SlMatrix4* matrix);  // 0x00516740
+	void OnUpdateForSceneManagerTask(SlRenderContext&, void* data);  // 0x00516DF0
+	int GetDrawOrderOffset() const;  // 0x005167B0
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA5B58
 	int OnCreatedObjectFromFile();  // 0x0052CCC0

@@ -72,7 +72,7 @@ public:
 	SeWeakPtr<TriggerPhantomInstanceNode> m_pObject; // +0x8
 };
 
-// Guessed: the type name; the shapes are g_TriggerPhantom_ShapeNames. A trigger phantom's shape, in the
+// Guessed: the type name; the shapes are TriggerPhantomManager::m_ShapeNames. A trigger phantom's shape, in the
 // definition's m_shape and the instance's m_kind.
 enum eTriggerPhantomShape
 {
@@ -179,9 +179,9 @@ public:
 	void UdpatePrediction();  // 0x0044FD40
 	void ReallySendMessage(Racer*);  // 0x0044FE40
 	int GetCollidedRacer();  // 0x0044FF80
-	void HandleWeaponCollision(WeaponObject*);  // 0x0044FEC0
+	void OnCollisionNetMessage(WeaponObject*);  // 0x0044FEC0
 	int ContainsMessageHash(unsigned int) const;  // 0x0044FF30
-	int GetFirstRacerIndexInHitMask();  // 0x0044FF50
+	int GetWeaponHitOwner();  // 0x0044FF50
 	void SetupNavObject();  // 0x00450000
 	unsigned int AttachBoostPadParticleSystems();  // 0x00450F30
 	unsigned int AttachPursuitHeartParticleSystems();  // 0x004511E0

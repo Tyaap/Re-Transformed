@@ -19,6 +19,7 @@
 #include "SlParticle/Common/SlParticle.h"
 #include <string.h>
 #include <windows.h>
+#include "SlCore/PcDx9/SlClock.h"
 
 // The frame. The containers to update this frame are listed in the task array; each gets a task on the next thread in
 // turn with eight bytes of task data from the frame's particle memory (the container and a random number from the table
@@ -75,29 +76,29 @@ public:
 	void* m_pTasks; // +0x3C
 };
 
-unsigned int g_SlParticle_NumThreads;  // 0x00BC663C
+unsigned int SlParticle_Platform::ms_numThreads;  // 0x00BC663C
 // The systems whose bounds are gathered for rendering.
 SePointerArray g_SlParticle_RenderSystems;  // 0x00B1546C
-unsigned int g_SlParticle_LastAddedFrame = 0xFFFFFFFF;  // 0x00B154A8
-unsigned int g_SlParticle_LastSignalledFrame = 0xFFFFFFFF;  // 0x00B154AC
+unsigned int SlParticle_Platform::ms_uiFrameEndTaskAdded = 0xFFFFFFFF;  // 0x00B154A8
+unsigned int SlParticle_Platform::ms_uiFrameEndTaskSignaled = 0xFFFFFFFF;  // 0x00B154AC
 SePointerArray SlParticle_Platform::ms_UpdatingContainers;  // 0x00B154B0
-SlThread_Platform g_SlParticle_SyncControllerThread;  // 0x00B154D0
-SlSemaphore g_SlParticle_SyncSemaphore;  // 0x00B154E8 signalled at a frame's end
+SlThread_Platform SlParticle_Platform::ms_TaskSyncControllerThread;  // 0x00B154D0
+SlSemaphore SlParticle_Platform::ms_UpdateRenderPrepareEndSemaphore;  // 0x00B154E8 signalled at a frame's end
 SlParticle_TaskListThread SlParticle_Platform::ms_TaskThread[4];  // 0x00BC6650
 ParticleTaskBuffer s_particleTaskBuffer;  // 0x00BC6850
 SlMutex g_unknown00BC6890;  // 0x00BC6890
-SlSemaphoreSlow g_SlParticle_StartSemaphore;  // 0x00BC68AC  the sync controller waits on it for a frame
-SlSemaphoreSlow g_SlParticle_DoneSemaphore;  // 0x00BC68B8  the sync controller signals it when the frame is done
+SlSemaphoreSlow SlParticle_Platform::ms_PerformThreadSynchronisationSemaphoreBegun;  // 0x00BC68AC  the sync controller waits on it for a frame
+SlSemaphoreSlow SlParticle_Platform::ms_PerformThreadSynchronisationSemaphoreEnded;  // 0x00BC68B8  the sync controller signals it when the frame is done
 SlMutex g_unknown00BC68C4;  // 0x00BC68C4
-void* g_SlParticle_Memory;  // 0x00BC6638
-unsigned int g_SlParticle_MemorySize;  // 0x00BC6630
-unsigned int g_SlParticle_MemoryUsed;  // 0x00BC6634
-unsigned int g_SlParticle_SyncControllerStop;  // 0x00BC6644
+void* SlParticle_Platform::ms_pTaskDataBuffer;  // 0x00BC6638
+unsigned int SlParticle_Platform::ms_uiTaskDataBufferSize;  // 0x00BC6630
+unsigned int SlParticle_Platform::ms_uiTaskDataBufferFilled;  // 0x00BC6634
+unsigned int SlParticle_Platform::ms_bEndTaskSyncControllerThread;  // 0x00BC6644
 
-unsigned int g_SlParticle_NextThread;  // 0x00BC6640
+unsigned int SlParticle_Platform::ms_uiCurrentTaskThread;  // 0x00BC6640
 unsigned int g_unknown00BC6648;  // 0x00BC6648
 unsigned int g_unknown00BC664C;  // 0x00BC664C
-unsigned int g_SlFrameCounter;  // 0x00BC5940
+unsigned int SlClock::ms_uiLogicTicks;  // 0x00BC5940
 extern const unsigned int g_SlParticle_RandomTable[512] =
 {
 	22, 206, 86, 146, 164, 436, 36, 458, 300, 496, 328, 304, 272, 134, 314, 184,
@@ -136,24 +137,24 @@ extern const unsigned int g_SlParticle_RandomTable[512] =
 
 // The task function each container type's update runs on a thread: the sprite update, the render prepare, the spawn
 // tasks and an empty entry. The threads ignore what they return.
-SlParticleTaskFn g_SlParticle_ContainerUpdateThreadFuncs[4] =
+SlParticleTaskFn SlParticle_Platform::ms_ContainerUpdateThreadFuncs[4] =
 {
-	&SlParticle_ContainerUpdate_Sprite,
-	&SlParticle_ContainerRenderPrepare,
-	&SlParticle_SpawnParticles,
+	&SLP::ContainerUpdate_Sprite_ThreadFunc_Platform,
+	&SLP::RenderPrepare_Sprite_ThreadFunc_Platform,
+	&SLP::EmitterSpawn_Basic_ThreadFunc_Platform,
 	0
 };
 // The task function of each affector type.
-SlParticleTaskFn g_SlParticle_AffectorThreadFuncs[3] =
+SlParticleTaskFn SlParticle_Platform::ms_AffectorThreadFuncs[3] =
 {
-	&SlParticle_AffectorTask_Basic,
-	&SlParticle_AffectorTask_Collision,
-	&SlParticle_AffectorTask_Turbulance
+	&SLP::AffectorUpdate_Basic_ThreadFunc_Platform,
+	&SLP::AffectorUpdate_Collision_ThreadFunc_Platform,
+	&SLP::AffectorUpdate_Turbulance_ThreadFunc_Platform
 };
 
 void SlParticle_Platform::StartRenderPrepare()
 {
-	g_SlParticle_NextThread = 0;
+	ms_uiCurrentTaskThread = 0;
 }
 
 // past the sync point: the released semaphore signalled, no longer busy
@@ -192,43 +193,43 @@ void SlParticle_Platform::StartUpdate()
 	ms_UpdatingContainers.m_uCount = 0;
 	g_unknown00BC6648 = 0;
 	g_unknown00BC664C = 0;
-	g_SlParticle_MemoryUsed = 0;
-	memset(g_SlParticle_Memory, 0xB4, g_SlParticle_MemorySize);
-	g_SlParticle_NextThread = 0;
+	ms_uiTaskDataBufferFilled = 0;
+	memset(ms_pTaskDataBuffer, 0xB4, ms_uiTaskDataBufferSize);
+	ms_uiCurrentTaskThread = 0;
 }
 
 void SlParticle_Platform::WaitForUpdateFrameEnd()
 {
-	if (!g_SlParticle_SyncSemaphore.Wait(10000))
+	if (!ms_UpdateRenderPrepareEndSemaphore.Wait(10000))
 	{
 		if (IsDebuggerPresent())
 		{
 			__debugbreak();
 		}
-		SlDebugPrintfNoLevel("SlParticle_Platform::WaitForUpdateFrameEnd() Failed. Last Added %i. Last Signalled %i", g_SlParticle_LastAddedFrame, g_SlParticle_LastSignalledFrame);
-		g_SlParticle_SyncSemaphore.Wait(INFINITE);
+		SlDebugPrintfNoLevel("SlParticle_Platform::WaitForUpdateFrameEnd() Failed. Last Added %i. Last Signalled %i", ms_uiFrameEndTaskAdded, ms_uiFrameEndTaskSignaled);
+		ms_UpdateRenderPrepareEndSemaphore.Wait(INFINITE);
 	}
 }
 
 // the sync controller: the task threads let through together
 unsigned int SlParticle_Platform::TaskSyncController_ThreadFunc(void*)
 {
-	while (g_SlParticle_SyncControllerStop == 0)
+	while (ms_bEndTaskSyncControllerThread == 0)
 	{
-		g_SlParticle_DoneSemaphore.Signal();
-		g_SlParticle_StartSemaphore.Wait();
-		if (g_SlParticle_SyncControllerStop != 0)
+		ms_PerformThreadSynchronisationSemaphoreEnded.Signal();
+		ms_PerformThreadSynchronisationSemaphoreBegun.Wait();
+		if (ms_bEndTaskSyncControllerThread != 0)
 		{
-			g_SlParticle_DoneSemaphore.Signal();
+			ms_PerformThreadSynchronisationSemaphoreEnded.Signal();
 			return 0;
 		}
-		for (unsigned int i = 0; i < g_SlParticle_NumThreads; ++i)
+		for (unsigned int i = 0; i < ms_numThreads; ++i)
 		{
 			SlParticle_TaskListThread* const thread = &ms_TaskThread[i];
 			thread->m_busy = 1;
 			thread->m_reached.Wait();
 		}
-		for (unsigned int i = 0; i < g_SlParticle_NumThreads; ++i)
+		for (unsigned int i = 0; i < ms_numThreads; ++i)
 		{
 			ms_TaskThread[i].ReleaseSync();
 		}
@@ -244,7 +245,7 @@ SlParticle_TaskListThread::~SlParticle_TaskListThread()
 // lists and the frame's memory freed
 void SlParticle_Platform::Shutdown()
 {
-	for (unsigned int i = 0; i < g_SlParticle_NumThreads; ++i)
+	for (unsigned int i = 0; i < ms_numThreads; ++i)
 	{
 		SlParticle_TaskListThread& thread = ms_TaskThread[i];
 		if (thread.m_running != 0)
@@ -254,11 +255,11 @@ void SlParticle_Platform::Shutdown()
 			thread.m_tasks.Shutdown();
 		}
 	}
-	if (g_SlParticle_NumThreads > 1)
+	if (ms_numThreads > 1)
 	{
-		g_SlParticle_SyncControllerStop = 1;
-		g_SlParticle_StartSemaphore.Signal();
-		g_SlParticle_SyncControllerThread.Wait(-1);
+		ms_bEndTaskSyncControllerThread = 1;
+		ms_PerformThreadSynchronisationSemaphoreBegun.Signal();
+		ms_TaskSyncControllerThread.Wait(-1);
 	}
 	if (ms_UpdatingContainers.m_ppData != 0)
 	{
@@ -267,10 +268,10 @@ void SlParticle_Platform::Shutdown()
 	}
 	ms_UpdatingContainers.m_uCount = 0;
 	ms_UpdatingContainers.m_uCapacity = 0;
-	if (g_SlParticle_Memory != 0)
+	if (ms_pTaskDataBuffer != 0)
 	{
-		g_SlParticleAllocator.m_pFree(g_SlParticle_Memory);
-		g_SlParticle_Memory = 0;
+		g_SlParticleAllocator.m_pFree(ms_pTaskDataBuffer);
+		ms_pTaskDataBuffer = 0;
 	}
 }
 
@@ -301,19 +302,19 @@ void SlParticle_Platform::Init(const SlParticleInitParams& params)
 	{
 		numThreads = kMaxThreads;
 	}
-	g_SlParticle_NumThreads = numThreads;
-	for (unsigned int i = 0; i < g_SlParticle_NumThreads; ++i)
+	ms_numThreads = numThreads;
+	for (unsigned int i = 0; i < ms_numThreads; ++i)
 	{
 		SlStringT<char> name;
 		name.Sprintf("SlParticleThread#%i", i);
 		ms_TaskThread[i].Init(name.AsChar(), params.m_taskCapacity);
 	}
-	if (g_SlParticle_Memory == 0)
+	if (ms_pTaskDataBuffer == 0)
 	{
-		g_SlParticle_MemorySize = params.m_memorySize;
-		g_SlParticle_Memory = g_SlParticleAllocator.m_pAllocHigh(g_SlParticle_MemorySize, 16);
-		memset(g_SlParticle_Memory, 0xFA, g_SlParticle_MemorySize);
-		g_SlParticle_MemoryUsed = 0;
+		ms_uiTaskDataBufferSize = params.m_memorySize;
+		ms_pTaskDataBuffer = g_SlParticleAllocator.m_pAllocHigh(ms_uiTaskDataBufferSize, 16);
+		memset(ms_pTaskDataBuffer, 0xFA, ms_uiTaskDataBufferSize);
+		ms_uiTaskDataBufferFilled = 0;
 	}
 	if (ms_UpdatingContainers.m_uCapacity < kTaskCapacity)
 	{
@@ -334,10 +335,10 @@ void SlParticle_Platform::Init(const SlParticleInitParams& params)
 		ms_UpdatingContainers.m_uCount = 0;
 	}
 	ms_UpdatingContainers.m_uGrowBy = 16;
-	g_SlParticle_SyncSemaphore.Create(0, 1);
-	g_SlParticle_StartSemaphore.Create(1, 0);
-	g_SlParticle_DoneSemaphore.Create(1, 0);
-	if (g_SlParticle_NumThreads > 1)
+	ms_UpdateRenderPrepareEndSemaphore.Create(0, 1);
+	ms_PerformThreadSynchronisationSemaphoreBegun.Create(1, 0);
+	ms_PerformThreadSynchronisationSemaphoreEnded.Create(1, 0);
+	if (ms_numThreads > 1)
 	{
 		SlThreadCreationParams creation;
 		creation.m_pData = 0;
@@ -346,38 +347,38 @@ void SlParticle_Platform::Init(const SlParticleInitParams& params)
 		creation.m_affinity = 0x80000000;
 		creation.m_pEntry = &SlParticle_Platform::TaskSyncController_ThreadFunc;
 		creation.m_pName = "SlParticleTaskSyncController";
-		g_SlParticle_SyncControllerStop = 0;
-		g_SlParticle_SyncControllerThread.Start(creation);
+		ms_bEndTaskSyncControllerThread = 0;
+		ms_TaskSyncControllerThread.Start(creation);
 	}
 }
 
 // a container with live particles gets an update task on the next thread; it is listed either way
 void SlParticle_Platform::AddContainerUpdateTask(SlParticleContainer* container)
 {
-	const SlParticleContainerBuffer& buffer = container->m_buffers[g_SlParticle_BufferIndex.Get()];
-	if (buffer.m_count != 0 && ms_TaskThread[g_SlParticle_NextThread].m_running != 0)
+	const SlParticleContainerBuffer& buffer = container->m_buffers[SlParticle::ms_ContainerWriteBuffer.Get()];
+	if (buffer.m_count != 0 && ms_TaskThread[ms_uiCurrentTaskThread].m_running != 0)
 	{
-		const SlParticleTaskFn function = g_SlParticle_ContainerUpdateThreadFuncs[container->m_updateFuncIndex];
-		const unsigned int random = g_SlParticle_RandomTable[(g_SlFrameCounter + reinterpret_cast<unsigned int>(container)) & 0x1FF];
+		const SlParticleTaskFn function = ms_ContainerUpdateThreadFuncs[container->m_updateFuncIndex];
+		const unsigned int random = g_SlParticle_RandomTable[(SlClock::ms_uiLogicTicks + reinterpret_cast<unsigned int>(container)) & 0x1FF];
 		// eight bytes of task data from the frame's particle memory
 		SlParticleContainerTaskData* data = 0;
-		if (g_SlParticle_MemoryUsed + sizeof(SlParticleContainerTaskData) <= g_SlParticle_MemorySize)
+		if (ms_uiTaskDataBufferFilled + sizeof(SlParticleContainerTaskData) <= ms_uiTaskDataBufferSize)
 		{
-			data = reinterpret_cast<SlParticleContainerTaskData*>(static_cast<char*>(g_SlParticle_Memory) + g_SlParticle_MemoryUsed);
+			data = reinterpret_cast<SlParticleContainerTaskData*>(static_cast<char*>(ms_pTaskDataBuffer) + ms_uiTaskDataBufferFilled);
 			data->m_pContainer = container;
 			data->m_random = random;
-			g_SlParticle_MemoryUsed += sizeof(SlParticleContainerTaskData);
+			ms_uiTaskDataBufferFilled += sizeof(SlParticleContainerTaskData);
 		}
 		if (data != 0)
 		{
-			ms_TaskThread[g_SlParticle_NextThread].AddTask(function, data);
-			g_SlParticle_NextThread = (g_SlParticle_NextThread + 1) % g_SlParticle_NumThreads;
+			ms_TaskThread[ms_uiCurrentTaskThread].AddTask(function, data);
+			ms_uiCurrentTaskThread = (ms_uiCurrentTaskThread + 1) % ms_numThreads;
 		}
 		else
 		{
 			SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlParticle_Platform.cpp", 297);
 			SlDebugPrintf(SlDebugLevel_Error, "Out Of Task Data Buffer! %i/%i used. %i Updating containers this frame",
-				g_SlParticle_MemoryUsed, g_SlParticle_MemorySize, ms_UpdatingContainers.m_uCount);
+				ms_uiTaskDataBufferFilled, ms_uiTaskDataBufferSize, ms_UpdatingContainers.m_uCount);
 		}
 	}
 	ms_UpdatingContainers.Add(container);
@@ -397,10 +398,10 @@ unsigned int SlParticle_Platform::UpdateFrameEnd_Task(void*)
 	{
 		for (unsigned int i = 0; i < ms_UpdatingContainers.m_uCount; ++i)
 		{
-			SlParticle_ContainerReserve(static_cast<SlParticleContainer*>(ms_UpdatingContainers.m_ppData[i]));
+			SLP::SpawnEventReserveAll_ThreadFunc(static_cast<SlParticleContainer*>(ms_UpdatingContainers.m_ppData[i]));
 		}
 		count = ms_UpdatingContainers.m_uCount;
-		unsigned int frame = g_SlFrameCounter;
+		unsigned int frame = SlClock::ms_uiLogicTicks;
 		for (unsigned int i = 0; i < count; ++i)
 		{
 			SlParticleContainer* const container = static_cast<SlParticleContainer*>(ms_UpdatingContainers.m_ppData[i]);
@@ -410,10 +411,10 @@ unsigned int SlParticle_Platform::UpdateFrameEnd_Task(void*)
 				task.m_pEvent = &container->m_events.m_pData[event];
 				task.m_random = g_SlParticle_RandomTable[frame & 0x1FF];
 				++frame;
-				SlParticle_SpawnParticles(&task);
+				SLP::EmitterSpawn_Basic_ThreadFunc_Platform(&task);
 				count = ms_UpdatingContainers.m_uCount;
 			}
-			g_SlParticle_NextThread = (g_SlParticle_NextThread + 1) % g_SlParticle_NumThreads;
+			ms_uiCurrentTaskThread = (ms_uiCurrentTaskThread + 1) % ms_numThreads;
 		}
 		for (unsigned int i = 0; i < count; ++i)
 		{
@@ -424,30 +425,30 @@ unsigned int SlParticle_Platform::UpdateFrameEnd_Task(void*)
 				task.m_pContainer = container;
 				task.m_pAffector = static_cast<SlInstanceParticleAffector*>(container->m_affectors.m_ppData[affector]);
 				const int type = task.m_pAffector->m_pDefinition->m_type;
-				g_SlParticle_AffectorThreadFuncs[type](&task);
+				ms_AffectorThreadFuncs[type](&task);
 				count = ms_UpdatingContainers.m_uCount;
 			}
 		}
 		for (unsigned int i = 0; i < ms_UpdatingContainers.m_uCount; ++i)
 		{
-			SlParticle_ContainerUpdateAABB(static_cast<SlParticleContainer*>(ms_UpdatingContainers.m_ppData[i]));
+			SLP::ContainerOnUpdateEnd_ThreadTask(static_cast<SlParticleContainer*>(ms_UpdatingContainers.m_ppData[i]));
 		}
 	}
 	const unsigned int systems = g_SlParticle_RenderSystems.m_uCount;
 	for (unsigned int i = 0; i < systems; ++i)
 	{
 		SlInstanceParticleSystem* const system = static_cast<SlInstanceParticleSystem*>(g_SlParticle_RenderSystems.m_ppData[i]);
-		SlParticle_SystemUpdateAABB(system);
+		SLP::ParticleSystemUpdateAABB(system);
 		const unsigned int systemContainers = system->m_containers.m_uCount;
 		for (unsigned int j = 0; j < systemContainers; ++j)
 		{
-			SlParticle_ContainerRenderPrepare(system->m_containers.m_ppData[j]);
+			SLP::RenderPrepare_Sprite_ThreadFunc_Platform(system->m_containers.m_ppData[j]);
 		}
 	}
-	const unsigned int frame = g_SlFrameCounter;
-	g_SlParticle_LastAddedFrame = frame;
-	g_SlParticle_SyncSemaphore.Signal();
-	g_SlParticle_LastSignalledFrame = frame;
+	const unsigned int frame = SlClock::ms_uiLogicTicks;
+	ms_uiFrameEndTaskAdded = frame;
+	ms_UpdateRenderPrepareEndSemaphore.Signal();
+	ms_uiFrameEndTaskSignaled = frame;
 	return 0;
 }
 

@@ -483,7 +483,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 				{
 					(SlVec(normal) * SlVec(g_SlVector4_NegativeOne)).Store(normal);
 				}
-				roll->DropOffsetAgainst(&normal);
+				roll->OnCollision(&normal);
 			}
 		}
 

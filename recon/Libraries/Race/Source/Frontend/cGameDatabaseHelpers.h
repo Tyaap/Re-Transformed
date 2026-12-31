@@ -5,8 +5,8 @@
 struct FeLicenceInfo;
 
 class EventInfo;
-class FruitMachineAwardInfo;
-class FruitMachineChallengeInfo;
+class FruitMachineAwardsInfo;
+class FruitMachineChallengesInfo;
 class GPEventInfo;
 class GPInfo;
 class PPEventInfo;
@@ -18,13 +18,13 @@ class WTChapterInfo;
 namespace FeGameDatabaseHelpers
 {
 	std::vector<RacerInfo*> GetCharacterGridSortedOrder(std::vector<RacerInfo*> racers);  // 0x00708F10
-	unsigned int GetCharacterModsOwned(unsigned int);  // 0x00707C90
+	unsigned int GetCharacterModsBits(unsigned int);  // 0x00707C90
 	void SetCharacterModsBits(unsigned int, unsigned int);  // 0x00707CB0
 	bool HasCharacterGotMod(unsigned int, unsigned int);  // 0x00707CD0
 	bool HasCharacterGotModIndex(unsigned int, unsigned int);  // 0x00707D00
 	unsigned int GetModTextureHash(RacerInfo*, unsigned int);  // 0x00707DA0
 	unsigned int GetSuperModTextureHash(unsigned int);  // 0x00707EC0
-	unsigned int GetModNameHash(RacerInfo*, unsigned int);  // 0x00707F50
+	unsigned int GetLevelModTextHash(RacerInfo*, unsigned int);  // 0x00707F50
 	bool IsGPUnlockedByIndex(unsigned int);  // 0x00708140
 	bool IsGPNewByIndex(unsigned int);  // 0x00708160
 	int GetGpBestPositionByIndex(unsigned int, unsigned int);  // 0x00708180
@@ -40,11 +40,19 @@ namespace FeGameDatabaseHelpers
 	unsigned int GetPartyPlayEventIndex(PPEventInfo*);  // 0x00708410
 	PPEventInfo* GetPartyPlayEventByIndex(unsigned int);  // 0x00708440
 	void GetTimePlayedString(char*, float);  // 0x00708460
-	unsigned int GetModTitle(RacerInfo*, unsigned int);  // 0x00708520
-	std::vector<RacerInfo*> GetUnlockedCharactersInternal(const unsigned char*);  // 0x007091D0
+	unsigned int GetModNameHash(RacerInfo*, unsigned int);  // 0x00708520
+	// which characters GetUnlockedCharactersInternal lists. Guessed: the member names.
+	struct CharFilter
+	{
+		unsigned char m_sorted; // +0x00 into the select grid's order
+		unsigned char m_playerUseable; // +0x01
+		unsigned char m_aiUseable; // +0x02
+		unsigned char m_noDlc; // +0x03 leave out the DLC characters
+	};
+	std::vector<RacerInfo*> GetUnlockedCharactersInternal(const CharFilter&);  // 0x007091D0
 	std::vector<RacerInfo*> GetPlayedCharacters(bool);  // 0x007093E0
 	std::vector<RacerInfo*> GetLockedCharacters(bool);  // 0x007095E0
-	std::vector<unsigned int> GetModFlags();  // 0x007097E0
+	std::vector<unsigned int> GetAllModsVector();  // 0x007097E0
 	std::vector<TrackInfo*> GetAllTracks();  // 0x00709930
 	std::vector<TrackInfo*> GetAllUnlockedDLCTracks();  // 0x00709A30
 	std::vector<TrackInfo*> GetAllUnlockedNewDLCTracks();  // 0x00709AE0
@@ -83,7 +91,7 @@ namespace FeGameDatabaseHelpers
 	std::vector<PPEventInfo*> GetAllPartyPlayEventsForGameMode(unsigned int);  // 0x0070BE60
 	std::vector<PPEventInfo*> GetAllMatchMakingEvents(unsigned int);  // 0x0070BFD0
 	PPEventInfo* GetMatchMakingEventByIndex(unsigned int, unsigned int);  // 0x0070C1A0
-	std::vector<FruitMachineChallengeInfo*> GetValidWinFruitMachineChallenges(int);  // 0x0070C200
+	std::vector<FruitMachineChallengesInfo*> GetValidWinFruitMachineChallenges(int);  // 0x0070C200
 	int GetGpsWon();  // 0x0070C330
 	int GetMaxGpsWon();  // 0x0070C3B0
 	void GetNumGpsWonString(char*);  // 0x0070C410
@@ -109,6 +117,7 @@ namespace FeGameDatabaseHelpers
 	float GetGameCompletePercentage();  // 0x0070D7C0
 	void GetGameCompletePercentageString(char*, float);  // 0x0070DE30
 	int GetFavouriteCharacterHash();  // 0x0070DEC0
-	std::vector<FruitMachineAwardInfo*> GetValidWinFruitMachineAwards(unsigned int, unsigned int);  // 0x0070E020
+	std::vector<FruitMachineAwardsInfo*> GetValidWinFruitMachineAwards(unsigned int, unsigned int);  // 0x0070E020
 	FeLicenceInfo* GetLicenceInfo();  // 0x0070E560
+	extern FeLicenceInfo g_LicenceData;  // 0x00BD15E8
 }

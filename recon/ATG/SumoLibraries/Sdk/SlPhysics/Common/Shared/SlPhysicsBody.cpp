@@ -21,7 +21,7 @@ namespace
 	const float kCreep = 0.005f;
 }
 
-SlSimdMath::SlMatrix4 g_SlBody_DefaultInertia;  // 0x00E9A470
+SlSimdMath::SlMatrix4 sSlMatrix4Zero;  // 0x00E9A470
 
 void SlBody::AddWorldForce(const SlSimdMath::SlVector4& force)
 {
@@ -228,8 +228,8 @@ void SlBody::SetWorldTransform(const SlSimdMath::SlMatrix4& matrix)
 
 SlBody::SlBody()
 {
-	SlSimdMath::CopyMatrix(m_inertia, g_SlBody_DefaultInertia);
-	SlSimdMath::CopyMatrix(m_inverseInertia, g_SlBody_DefaultInertia);
+	SlSimdMath::CopyMatrix(m_inertia, sSlMatrix4Zero);
+	SlSimdMath::CopyMatrix(m_inverseInertia, sSlMatrix4Zero);
 	m_constraints.m_pData = 0;
 	m_constraints.m_count = 0;
 	m_constraints.m_capacity = 0;
@@ -243,8 +243,8 @@ SlBody::SlBody()
 	m_inverseMassScale = 1.0f;
 	m_localInertia = g_SlVector4_Zero;
 	m_scale = SlSimdMath::SlVec(g_SlVector4_One);
-	SlSimdMath::CopyMatrix(m_bodyTransform, g_SlMatrix4_Identity);
-	SlSimdMath::CopyMatrix(m_previousTransform, g_SlMatrix4_Identity);
+	SlSimdMath::CopyMatrix(m_bodyTransform, sSlMatrix4Identity);
+	SlSimdMath::CopyMatrix(m_previousTransform, sSlMatrix4Identity);
 	m_sleepTimer = 0;
 	m_useGravity = 1;
 	m_hasLocalInertia = 0;
@@ -370,7 +370,7 @@ void SlBody::PredictAngularVelocity(SlPhysTransformRate& rate, float dt, const S
 
 // how hard the body resists an impulse along the normal at the point: 1 / (inverse mass +
 // n . ((I^-1 (r x n)) x r)), r from the centre of mass
-float SlBody::GetImpulseDenominator(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& normal) const
+float SlBody::GetPointInertiaInDir(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& normal) const
 {
 	using namespace SlSimdMath;
 	const SlVec n(normal);
@@ -471,7 +471,7 @@ void ExtractEulerAngles(const SlSimdMath::SlMatrix4& matrix, float& x, float& y,
 
 // The inertia in world space: the local tensor between the body's rotation and its transpose.
 // A body with both of the state flags 4 and 8 keeps what it has.
-void SlBody_UpdateWorldInertia(SlBody* body)
+void SlBody_UpdateInertiaMatrix(SlBody* body)
 {
 	using namespace SlSimdMath;
 	if ((body->m_stateFlags & SlCollisionObjectBase::kState_Frozen) == 0xC)
@@ -496,7 +496,7 @@ void SlBody::UpdateBaseClassTransform(unsigned int force)
 	{
 		return;
 	}
-	SlBody_UpdateWorldInertia(this);
+	SlBody_UpdateInertiaMatrix(this);
 	SlMat scaled;
 	scaled.r[0] = SlVec(m_bodyTransform.row[0]) * SplatX(SlVec(m_scale));
 	scaled.r[1] = SlVec(m_bodyTransform.row[1]) * SplatY(SlVec(m_scale));
@@ -534,7 +534,7 @@ void SlBody_SetInertia(SlBody* body, const float* inertia)
 	inverse.row[0].X() = inertia[0] != 0.0f ? 1.0f / inertia[0] : 0.0f;
 	inverse.row[1].Y() = inertia[1] != 0.0f ? 1.0f / inertia[1] : 0.0f;
 	inverse.row[2].Z() = inertia[2] != 0.0f ? 1.0f / inertia[2] : 0.0f;
-	SlBody_UpdateWorldInertia(body);
+	SlBody_UpdateInertiaMatrix(body);
 }
 
 // the velocity change the solver gathered made the body's velocity
@@ -548,7 +548,7 @@ void SlBody::SolverWriteVelocities()
 
 // the linear rate is the move from previous to current, the angular rate the Euler angles of
 // the turn between them (current's inverse times previous, both made orthonormal first), each times the time scale.
-void SlBody::GetRateFromTransforms(const SlSimdMath::SlMatrix4& current, const SlSimdMath::SlMatrix4& previous,
+void SlBody::CalculateVelocities(const SlSimdMath::SlMatrix4& current, const SlSimdMath::SlMatrix4& previous,
 	const SlSimdMath::SlVector4& timeScale, SlPhysTransformRate& rate)
 {
 	using namespace SlSimdMath;

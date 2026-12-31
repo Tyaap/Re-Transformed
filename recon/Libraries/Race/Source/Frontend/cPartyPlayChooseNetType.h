@@ -28,5 +28,3 @@ public:
 
 	bool m_leavingBackwards; // +0x1C
 };
-
-void FrontEnd_ClosePopupCallback(void* data, int);  // 0x00706980

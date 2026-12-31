@@ -76,7 +76,7 @@ void RacerNetworkService::InitNetworkMethod()
 	{
 		return;
 	}
-	switch (play->GetNetworkMethod())
+	switch (play->GetNetMethodType())
 	{
 	case RaceNetPlay::kMethod_LinearLeastSquares:
 		m_pMethod = new NetworkMethodLinearLeastSquares(m_pRacer, this);

@@ -38,7 +38,7 @@ namespace
 {
 	const unsigned int kStyleAlignment = 16;
 
-	// SeParticleStyleRenderParams::m_userDataFlags: the material mode (4 bits from bit 26) decides
+	// SeParticleStyleUserData::m_userDataFlags: the material mode (4 bits from bit 26) decides
 	// which of the screen-colour and soft particle bits the tools leave set
 	const unsigned int kUserData_BlendAndFaceMask = 0xFF;  // m_blendOp and m_faceMode
 	const unsigned int kUserData_MaterialModeShift = 26;
@@ -191,7 +191,7 @@ SeOnGameResult SeDefinitionParticleStyleNode::OnGameStop(unsigned int type)
 }
 
 // no texture yet; the colour unchanged; near and far clipping off; every multiplier one
-SeParticleStyleRenderParams::SeParticleStyleRenderParams()
+SeParticleStyleUserData::SeParticleStyleUserData()
 {
 	m_texture = 0;
 	m_userDataFlags = 0;
@@ -296,7 +296,7 @@ SeDefinitionParticleStyleNode::SeDefinitionParticleStyleNode()
 // tiles; then the death emitter of the spawn event emitter node and the two ramps. In the tools
 // the texture node's texture and the nodes' names are taken over as well, and the screen colour
 // and soft particle bits follow the material mode.
-void SeDefinitionParticleStyleNode::UpdateStyle()
+void SeDefinitionParticleStyleNode::ReflectAttributeChanges()
 {
 	if (m_pStyle == 0)
 	{
@@ -394,7 +394,7 @@ void SeDefinitionParticleStyleNode::UpdateStyle()
 // or, failing that, the texture itself in the resource database, the ramps with the ramp
 // manager). Answers whether all of them were found. In the tools the names are refreshed from
 // the nodes found.
-int SeDefinitionParticleStyleNode::ResolveTextureNames()
+int SeDefinitionParticleStyleNode::FixupPointers()
 {
 	int resolved = 1;
 	m_texture.UpdateHash();
@@ -465,13 +465,13 @@ int SeDefinitionParticleStyleNode::ResolveTextureNames()
 int SeDefinitionParticleStyleNode::OnPostLoadResolve()
 {
 	int result = SeGraphNode::OnPostLoadResolve();
-	result &= ResolveTextureNames();
-	UpdateStyle();
+	result &= FixupPointers();
+	ReflectAttributeChanges();
 	return result;
 }
 
 void SeDefinitionParticleStyleNode::OnAddedToGraph()
 {
 	SeGraphNode::OnAddedToGraph();
-	UpdateStyle();
+	ReflectAttributeChanges();
 }

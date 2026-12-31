@@ -43,7 +43,7 @@ namespace
 	const char* const kLeaderboardResource = "ui\\frontend\\Leaderboard\\Leaderboard";
 }
 
-CSceneHelper g_StandingsGrandPrix_stringsScene;  // 0x00C4FFA8  "POST_RACE_STRINGS"
+static CSceneHelper g_PostRaceStrings;  // 0x00C4FFA8  "POST_RACE_STRINGS"
 static CSceneHelper g_LeaderBoard;  // 0x00C50008  "LEADERBOARD_RESULTS"
 
 void GameState_ShowStandingsGrandPrix::OnEnter()
@@ -59,7 +59,7 @@ void GameState_ShowStandingsGrandPrix::OnEnter()
 	CaptureFocus(m_focus);
 	OnLoadResources();
 	m_step = kStep_Failed;
-	if (!g_StandingsGrandPrix_stringsScene.CreateScene("POST_RACE_STRINGS", true, 0))
+	if (!g_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
 		return;
 	}
@@ -124,11 +124,11 @@ void GameState_ShowStandingsGrandPrix::OnUpdate()
 		g_LeaderBoard.HideEmptyRows("GP_P_R_RESULT_BAR_");
 		g_LeaderBoard.SetRacerSecondaryGoalOutcomesAllRounds("GP_P_R_SECONDARY_GOAL_ICON_");
 		g_LeaderBoard.HideObject("HI_LIGHT_GROUP", true);
-		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_PLAYER_TIME_", g_ResultsColour_AI);
-		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_GP_POINTS_", g_ResultsColour_AI);
-		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_PLAYER_NAME_", g_ResultsColour_AI);
-		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_PLAYER_ICON_", g_ResultsColour_AI);
-		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_RESULTS_POS_", g_ResultsColour_AI);
+		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_PLAYER_TIME_", PLAYER_AI_ARGB);
+		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_GP_POINTS_", PLAYER_AI_ARGB);
+		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_PLAYER_NAME_", PLAYER_AI_ARGB);
+		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_PLAYER_ICON_", PLAYER_AI_ARGB);
+		g_LeaderBoard.SetAIPlayerObjectColour("GP_P_R_RESULTS_POS_", PLAYER_AI_ARGB);
 		g_LeaderBoard.SetPlayerObjectColour("GP_P_R_PLAYER_NAME_", 0, g_ResultsColour_Player[0], 1, 0);
 		g_LeaderBoard.SetPlayerObjectColour("GP_P_R_PLAYER_NAME_", 1, g_ResultsColour_Player[1], 1, 0);
 		g_LeaderBoard.SetPlayerObjectColour("GP_P_R_PLAYER_NAME_", 2, g_ResultsColour_Player[2], 1, 0);
@@ -179,11 +179,11 @@ void GameState_ShowStandingsGrandPrix::OnUpdate()
 	case kStep_Failed:
 		if (IsFinalRoundComplete() != 0)
 		{
-			Goto(StateID_ShowPodiumSequence);
+			GotoState(StateID_ShowPodiumSequence);
 		}
 		else
 		{
-			Goto(StateID_ShowRewardEarned);
+			GotoState(StateID_ShowRewardEarned);
 		}
 		break;
 	}
@@ -195,7 +195,7 @@ void GameState_ShowStandingsGrandPrix::OnExit()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
 	g_LeaderBoard.Release();
-	g_StandingsGrandPrix_stringsScene.Release();
+	g_PostRaceStrings.Release();
 	g_pResourceManager->UnloadResource(SlStringT<char>(kLeaderboardResource));
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->Kill();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();

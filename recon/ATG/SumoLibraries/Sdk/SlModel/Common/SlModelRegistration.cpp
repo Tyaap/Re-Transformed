@@ -9,6 +9,7 @@
 #include "SlRender/Common/SlRenderer.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlCore/Common/FnvHashLiteral.h"
+#include "SlModel/Common/SlModelLibrary.h"
 
 void SlModelRegistration::Init(SlRenderContext&)
 {
@@ -98,13 +99,13 @@ void SlModelRegistration::UnRegisterModelResource(SlRenderContext&, void* data)
 unsigned int SlModelRegistration::RegisterPvsData(void* data, unsigned int, void*, unsigned int, void*)
 {
 	SlResourceDatabase::SetReady(static_cast<SlResourceHeader*>(data), SlStringIdHash<10>::Calc("SlPvsData", kFnvOffsetBasis) >> 4);
-	g_SeVisibilityData = static_cast<SlPvsData*>(data);
+	SlModelLibrary::m_pActivePvs = static_cast<SlPvsData*>(data);
 	return 1;
 }
 
 // and unloaded: forgotten
 unsigned int SlModelRegistration::UnRegisterPvsData(void*, unsigned int, void*, unsigned int, void*)
 {
-	g_SeVisibilityData = 0;
+	SlModelLibrary::m_pActivePvs = 0;
 	return 1;
 }

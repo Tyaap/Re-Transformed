@@ -15,7 +15,6 @@ public:
 	static unsigned int m_uiSelectedPos;  // 0x00C52BE8
 
 	cPartyPlayMiniGameModeSelect();  // 0x0086DAF0
-	static void QuitPopupCallback(void*, int);  // 0x0086DB30
 	void MarkAsOld();  // 0x0086DCE0
 	void Navigate(unsigned int);  // 0x0086DE60
 	void OverrideInfo();  // 0x0086E290

@@ -97,7 +97,7 @@ unsigned int g_cMainMenuScene_helpText[4] =
 	Hash("HIGHLIGHT_MAINMENU_OPTIONS")
 };  // 0x00C51B7C
 
-bool g_MainMenuFrameFlag = true;  // 0x00BA1F50  cleared every frame of the main menu
+bool cMainMenuScene::m_bFirstTime = true;  // 0x00BA1F50  cleared every frame of the main menu
 
 cMainMenuScene::cMainMenuScene()
 {
@@ -398,7 +398,7 @@ void cMainMenuScene::Update()
 		SeDebugRenderManager* const debug = SeDebugRenderManager::ms_pSE_RTTI_SINGLETON;
 		debug->Text2D(position, info.m_entity, colour, 1, 2.0f, 2.0f);
 	}
-	g_MainMenuFrameFlag = false;
+	m_bFirstTime = false;
 	m_progressRequested = 0;
 }
 

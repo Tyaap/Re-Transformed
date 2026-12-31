@@ -49,7 +49,7 @@ unsigned char* SlMaterialRegistration::RegisterUserDefaultMaterial(SlRenderConte
 }
 
 // a user default material taken off the registry (a material that is not the system default)
-void SlMaterialRegistration::UnregisterUserDefaultMaterial(SlRenderContext& context, unsigned char* name, unsigned int nameLength, unsigned char* data, unsigned int dataLength)
+void SlMaterialRegistration::UnRegisterUserDefaultMaterial(SlRenderContext& context, unsigned char* name, unsigned int nameLength, unsigned char* data, unsigned int dataLength)
 {
 	SlResourceDatabase_UnregisterData(name, nameLength, data, dataLength, &context, 0);
 }
@@ -79,7 +79,7 @@ static SlDefaultMaterialEntry ms_tDefaultMaterials[4] =
 	{ clearfp_material_cpu_size, clearfp_material_cpu_data, clearfp_material_gpu_size, clearfp_material_gpu_data, 0 },
 	{ simpletex2x_material_cpu_size, simpletex2x_material_cpu_data, simpletex2x_material_gpu_size, simpletex2x_material_gpu_data, 0 },
 };  // 0x00BC1D40
-SlRenderResourceSyncHandler g_SlRenderResourceSyncHandler;  // 0x00BC1B80
+SlRenderResourceSyncHandler g_RenderResourceSyncHandler;  // 0x00BC1B80
 
 // without a render context: hold the object and queue its release on the render thread
 void SlRenderResourceSyncHandler::Sync(void* context, SlResourceSyncObject* object)
@@ -103,7 +103,7 @@ void SlRenderResourceSyncHandler::cb_RenderQueue(SlRenderContext&, void* object)
 
 void SlMaterialRegistration::RegisterMaterial(SlRenderContext& context, void* data)
 {
-	SlMaterial2_PlatformRegister(static_cast<SlMaterial2*>(data), &context);
+	SlMaterial2_Register(static_cast<SlMaterial2*>(data), &context);
 	SlResourceDatabase::SetReady(static_cast<SlResourceHeader*>(data), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4);
 }
 
@@ -245,7 +245,7 @@ unsigned int SlMaterialRegistration::UnRegisterMaterialBinding(void* data, unsig
 
 void SlMaterialRegistration::RegisterShader(SlRenderContext& context, void* data)
 {
-	SlShader_PlatformRegister(&context, static_cast<SlShader*>(data));
+	SlShader_Register(&context, static_cast<SlShader*>(data));
 	SlResourceDatabase::SetReady(static_cast<SlResourceHeader*>(data), SlStringIdHash<9>::Calc("SlShader", kFnvOffsetBasis) >> 4);
 }
 
@@ -265,7 +265,7 @@ unsigned int SlMaterialRegistration::RegisterShader(void* data, unsigned int, vo
 
 void SlMaterialRegistration::UnRegisterShader(SlRenderContext&, void* data)
 {
-	SlShader_PlatformUnregister(static_cast<SlShader*>(data));
+	SlShader_UnRegister(static_cast<SlShader*>(data));
 }
 
 unsigned int SlMaterialRegistration::UnRegisterShader(void* data, unsigned int, void*, unsigned int, void* context)
@@ -303,7 +303,7 @@ void SlMaterialRegistration::RegisterDefaultMaterials(SlRenderContext& context)
 		static_cast<ResourceHandlerFn>(&SlMaterialRegistration::UnRegisterMaterialBinding));
 	SlResourceDatabase::AddRegisterHandler(SlStringIdHash<9>::Calc("SlShader", kFnvOffsetBasis) >> 4, static_cast<ResourceHandlerFn>(&SlMaterialRegistration::RegisterShader));
 	SlResourceDatabase::AddUnRegisterHandler(SlStringIdHash<9>::Calc("SlShader", kFnvOffsetBasis) >> 4, static_cast<ResourceHandlerFn>(&SlMaterialRegistration::UnRegisterShader));
-	SlResourceDatabase::AddSyncHandler(g_SlRenderResourceSyncHandler);
+	SlResourceDatabase::AddSyncHandler(g_RenderResourceSyncHandler);
 	for (int i = 0; i < 4; ++i)
 	{
 		SlDefaultMaterialEntry& entry = ms_tDefaultMaterials[i];

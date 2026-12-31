@@ -55,7 +55,7 @@ void SumoUserManager::AddUserCallbackFunc(UserCallbackFunc callback)
 }
 
 // each listener told of a user event
-void SumoUserManager::TriggerUserCallbacks(SumoUserEvent* event)
+void SumoUserManager::TriggerUserCallbacks(SumoUserCallbackData* event)
 {
 	m_lock.Lock();
 	for (std::vector<UserCallbackFunc>::iterator it = m_callbacks.begin(); it != m_callbacks.end(); ++it)
@@ -87,18 +87,18 @@ void SumoUserManager::Update()
 		if (status != user->m_pImpl->m_status)
 		{
 			user->m_friendList.Repopulate();
-			SumoUserEvent event;
+			SumoUserCallbackData event;
 			event.m_user = user;
 			event.m_kind = 0;
 			SumoPlatform::GetInstance()->m_userManager.TriggerUserCallbacks(&event);
 		}
 		if (user->m_pImpl->m_userChanged)
 		{
-			SumoUserEvent event;
+			SumoUserCallbackData event;
 			event.m_user = user;
 			event.m_kind = 1;
 			SumoPlatform::GetInstance()->m_userManager.TriggerUserCallbacks(&event);
-			user->ClearAchievements();
+			user->CleanUpAchievementData();
 			user->m_pImpl->m_userChanged = 0;
 		}
 		user->m_dlc.Update(user);

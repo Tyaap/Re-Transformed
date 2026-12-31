@@ -1,7 +1,7 @@
 #pragma once
 #include "Libraries/Race/Source/ScoreBoardInfo.h"
 
-class NetBoardsWrite;
+class NetBoardsHiScoresWrite;
 class NetClipInFile;
 class NetClipOutFile;
 namespace SumoNet { class NetBoardsReadFriends; }
@@ -49,7 +49,7 @@ public:
 	char m_unknown4[0x4];
 	SumoNet::NetBoardsReadRanks* m_pReadRanks; // +0x8
 	SumoNet::NetBoardsReadFriends* m_pReadFriends; // +0xC
-	NetBoardsWrite* m_pWrite; // +0x10
+	NetBoardsHiScoresWrite* m_pWrite; // +0x10
 	unsigned int m_unknown14; // +0x14
 	NetClipOutFile* m_pClipUpload; // +0x18
 	NetClipInFile* m_pClipDownload; // +0x1C

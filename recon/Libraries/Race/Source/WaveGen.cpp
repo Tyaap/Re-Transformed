@@ -26,7 +26,7 @@ struct WaterSinCos
 };
 
 // the amplitude rate is not a member: the attribute shows this value (read only)
-static float s_amplitudeRate = FLT_MAX;  // 0x00B65F34
+float WaveGenInstanceNode::sm_fOldAmplitudeRate = FLT_MAX;  // 0x00B65F34
 
 WaterSinCos gSinCos[256];  // 0x00E99108
 
@@ -294,7 +294,7 @@ void WaveGenInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 	attributes->AddChild("LifeTime", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_range, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, 0.001f, 2000.0f);
 	attributes->AddChild("DecelerateRate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_damping, 1, -1, -1, 0)->SetSteps(0.01f, 0.1f, 0.0f, 100.0f);
 	attributes->AddChild("Frequency", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_frequency, 1, -1, -1, 0);
-	attributes->AddChild("AmplitudeRate", SeDataType(0xA20007, 0, 0x7FFFFFFF), &s_amplitudeRate, 1, -1, -1, 0);
+	attributes->AddChild("AmplitudeRate", SeDataType(0xA20007, 0, 0x7FFFFFFF), &sm_fOldAmplitudeRate, 1, -1, -1, 0);
 }
 
 void TidalWaveGenInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)

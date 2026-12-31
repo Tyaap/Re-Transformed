@@ -15,7 +15,7 @@
 #include <stdio.h>
 
 // a transform prompt trigger names the vehicle to prompt for, unless one is pending.
-void TransformButton::RequestPrompt(unsigned int prompt)
+void TransformButton::Enable(unsigned int prompt)
 {
 	if (m_pending == 0)
 	{

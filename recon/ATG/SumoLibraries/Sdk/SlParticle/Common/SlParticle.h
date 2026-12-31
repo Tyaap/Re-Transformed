@@ -3,8 +3,6 @@
 
 class SlParticleInitParams;
 
-extern SlInterlockedS32 g_SlParticle_BufferIndex;  // 0x00BC661C
-
 class SlParticle
 {
 public:
@@ -12,6 +10,8 @@ public:
 	static void EndFrame();  // 0x0061B710
 	static void StartUpdate();  // 0x0061B740
 	static void Init(const SlParticleInitParams&);  // 0x0061B760
+	static SlInterlockedS32 ms_ContainerWriteBuffer;  // 0x00BC661C
+	static float ms_fSpawnRateMultiplier;  // 0x00B15468
 };
 
 class SlParticleStaticInit

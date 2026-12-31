@@ -30,7 +30,7 @@ void SeMessageBase::Send()
 	SeMessageManager* const manager = SeMessageManager::ms_pSE_RTTI_SINGLETON;
 	if (manager != 0)
 	{
-		manager->Deliver(this);
+		manager->SendMessage(this);
 	}
 }
 
@@ -303,7 +303,7 @@ void SeTimedQueue::Add(void* value, float time)
 
 // a message handed out: when its target accepts it or it has none, the sender hears it back, then its
 // callback, then every listener in the manager's map under the listener lock.
-void SeMessageManager::Deliver(SeMessageBase* message)
+void SeMessageManager::SendMessage(SeMessageBase* message)
 {
 	SeNodeBase* const target = message->m_pTarget.Get();
 	if (target != 0 && target->OnSendingMessage(message) == 0)
@@ -333,7 +333,7 @@ void SeMessageManager::Deliver(SeMessageBase* message)
 
 // a text message (its value, the text as its name) sent from the node the application finds by the key;
 // false when there is no such node.
-bool SeMessageManager::SendTextToNode(unsigned int key, const SlStringT<char>* text, int value)
+bool SeMessageManager::SendMessageToManager(unsigned int key, const SlStringT<char>* text, int value)
 {
 	SeNodeBase* const node = SeApp::ms_pSingleton->FindManager(key);
 	if (node == 0)
@@ -347,13 +347,13 @@ bool SeMessageManager::SendTextToNode(unsigned int key, const SlStringT<char>* t
 		message.m_name = *text;
 	}
 	message.m_pSender = node;
-	Deliver(&message);
+	SendMessage(&message);
 	return true;
 }
 
 // a message with a callback object and no sender node to the receiver; false (and nothing sent)
 // without a callback
-bool SeMessageManager::SendFromId(int first, int second, int third, const int* value, void* callback, SeNodeBase* receiver)
+bool SeMessageManager::SendMessage(int first, int second, int third, const int* value, void* callback, SeNodeBase* receiver)
 {
 	if (callback == 0)
 	{
@@ -369,12 +369,12 @@ bool SeMessageManager::SendFromId(int first, int second, int third, const int* v
 	message.m_pTarget = receiver;
 	message.m_timeSeconds = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds;
 	message.m_timeFraction = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction;
-	Deliver(&message);
+	SendMessage(&message);
 	return true;
 }
 
 // a message from a sender node to the receiver; false without a sender
-bool SeMessageManager::SendFromNode(int first, int second, int third, const int* value, SeNodeBase* sender, SeNodeBase* receiver)
+bool SeMessageManager::SendMessage(int first, int second, int third, const int* value, SeNodeBase* sender, SeNodeBase* receiver)
 {
 	if (sender == 0)
 	{
@@ -390,12 +390,12 @@ bool SeMessageManager::SendFromNode(int first, int second, int third, const int*
 	message.m_pTarget = receiver;
 	message.m_timeSeconds = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds;
 	message.m_timeFraction = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction;
-	Deliver(&message);
+	SendMessage(&message);
 	return true;
 }
 
 // a message stamped with the clock's time and queued at that time, under the queue lock
-void SeMessageManager::QueueTimed(SeMessageBase* message)
+void SeMessageManager::PostMessageToEngineThread(SeMessageBase* message)
 {
 	if (message == 0)
 	{
@@ -473,7 +473,7 @@ void SeMessageManager::OnUpdate()
 			break;
 		}
 		m_queue.RemoveAt(m_queue.m_entries.GetSize() - 1);
-		Deliver(message);
+		SendMessage(message);
 		message->Reset();
 		if (m_pHeap != 0)
 		{
@@ -490,7 +490,7 @@ void SeMessageManager::OnUpdate()
 // a message posted: sent now, destroyed (not freed) and given back to the heap, unless it is marked to
 // wait (bit 0 of its flag word) or the time it carries has not come, when it is queued for that time;
 // under the queue lock.
-void SeMessageManager::Post(SeMessageBase* message)
+void SeMessageManager::PostMessage(SeMessageBase* message)
 {
 	if (message == 0)
 	{
@@ -507,7 +507,7 @@ void SeMessageManager::Post(SeMessageBase* message)
 	}
 	else
 	{
-		Deliver(message);
+		SendMessage(message);
 		message->Reset();
 		message->~SeMessageBase();
 		SlHeapBasicSingle* const heap = m_pHeap;

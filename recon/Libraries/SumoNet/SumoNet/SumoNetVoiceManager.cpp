@@ -58,7 +58,7 @@ namespace SumoNet
 
 	// the match's local players take the first context; a pad's talking word goes when its player
 	// has gone from the voice's contexts
-	void NetVoiceManager::SetMatchLocals(const SumoNet::NetLocals& locals)
+	void NetVoiceManager::AddContext(const SumoNet::NetLocals& locals)
 	{
 		for (int i = 0; i < locals.GetNumLocals(); ++i)
 		{
@@ -334,7 +334,7 @@ namespace SumoNet
 
 	// The recorded voice of each pad goes to the outgoing parts of every peer of every context whose
 	// local player uses that pad, and into the bandwidth sample's voice category.
-	void NetVoiceManager::AddLocalVoice()
+	void NetVoiceManager::UpdateLocalVoice()
 	{
 		for (int pad = 0; pad < 4; ++pad)
 		{
@@ -462,7 +462,7 @@ namespace SumoNet
 						}
 					}
 				}
-				peer->SendFlags();
+				peer->UpdateLocalVoiceFlagsPacket();
 			}
 		}
 	}

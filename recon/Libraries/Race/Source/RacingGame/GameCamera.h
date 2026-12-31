@@ -28,7 +28,7 @@ class GameCamera : public CameraBase, public SlCameraComponentCollisionCallback
 {
 public:
 	// The index into m_pCameras (m_type, SwitchTo). Guessed: the names.
-	enum CameraType
+	enum eCameraType
 	{
 		kCamera_Chase = 0,
 		kCamera_Plane = 1,
@@ -54,7 +54,7 @@ public:
 	void BlendTo(int cameraType, float time);  // 0x007649A0
 	virtual void OnAddPoint(SlCollisionPoint*);  // 0x007646C0
 	virtual bool OnRayHit(const SlCollisionRayCastResult&);  // 0x00764710
-	void UpdateBlendingIn(float dt);  // 0x007644B0
+	void HandleRespotFreeze(float dt);  // 0x007644B0
 	virtual void OnCustomCollision(SlCameraInfo*, SlCameraComponentCollisionInstance*);  // 0x00764750
 
 	void Reset();  // 0x00764420

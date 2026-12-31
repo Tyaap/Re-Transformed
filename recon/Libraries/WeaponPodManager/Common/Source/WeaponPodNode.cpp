@@ -81,7 +81,7 @@ namespace
 }
 
 // the weapon name table
-extern const ItemAllocWeaponName g_WeaponPodNode_weaponNames[50] = {
+static const ItemAllocWeaponName WeaponAllocTypes[50] = {
 	{ "Empty", HASH_WeaponPod_Empty, -1, 1 },
 	{ "DefaultRandom", HASH_WeaponPod_DefaultRandom, -1, 1 },
 	{ "Homing_Land", HASH_WeaponPod_Rocket, 0, 1 },
@@ -313,7 +313,7 @@ void WeaponPodInstanceNode::OnDeactivateUpdate()
 	}
 }
 
-int WeaponPodInstanceNode::IsAttractable() const
+int WeaponPodInstanceNode::IsMagnetic() const
 {
 	const PickupBehaviour* const pickup = m_pBehaviour;
 	if (pickup != 0)
@@ -419,7 +419,7 @@ void WeaponPodInstanceNode::BeginAttract(Racer* racer)
 	PickupBehaviour* const behaviour = m_pBehaviour;
 	if (behaviour != 0 && behaviour->IsMagnetic() != 0)
 	{
-		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.SendBeginWeaponPodAttract(&m_listener, racer);
+		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.SendNetMessage_BeginWeaponPodAttract(&m_listener, racer);
 	}
 }
 
@@ -439,7 +439,7 @@ void WeaponPodInstanceNode::EndAttract()
 	PickupBehaviour* const behaviour = m_pBehaviour;
 	if (behaviour != 0 && behaviour->IsMagnetic() != 0)
 	{
-		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.SendEndWeaponPodAttract(&m_listener);
+		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.SendNetMessage_EndWeaponPodAttract(&m_listener);
 	}
 }
 
@@ -495,7 +495,7 @@ void WeaponPodInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu
 	SeAttribute* const messageHash = attributes->AddChild("MessageHash", SeDataType(0x506, 0, 0x7FFFFFFF), &m_typeHash, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 50; ++i)
 	{
-		messageHash->AddEnumValue(g_WeaponPodNode_weaponNames[i].m_name, static_cast<int>(g_WeaponPodNode_weaponNames[i].m_hash));
+		messageHash->AddEnumValue(WeaponAllocTypes[i].m_name, static_cast<int>(WeaponAllocTypes[i].m_hash));
 	}
 	attributes->AddChild("AllocationCount", SeDataType(kDataType_Int, 0, 0x7FFFFFFF), &m_superPod, 1, -1, -1, 0);
 }
@@ -630,12 +630,12 @@ void WeaponPodInstanceNode::ResolveCollision(const SlBody* body)
 }
 
 // whether any of the model's animation streams is playing
-int WeaponPodInstanceNode::IsAnimationPlaying()
+int WeaponPodInstanceNode::IsRunningAnimations()
 {
 	SePtr<SeGraphNode> model;
 	if (m_pFirstChild != 0 && m_pFirstChild->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) && (model = m_pFirstChild.Get(), model.Get() != 0))
 	{
-		const SePtr<SeNodeBase> animator = model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
+		const SePtr<SeNodeBase> animator = model->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
 		if (animator.Get() != 0)
 		{
 			for (const SeGraphNode* stream = static_cast<const SeGraphNode*>(animator.Get())->m_pFirstChild; stream != 0; stream = stream->m_pNextSibling)
@@ -650,12 +650,12 @@ int WeaponPodInstanceNode::IsAnimationPlaying()
 	return 0;
 }
 
-void WeaponPodInstanceNode::PlayAnimation(const char* tag, unsigned int value)
+void WeaponPodInstanceNode::PlayAnimationByTag(const char* tag, unsigned int value)
 {
 	SePtr<SeGraphNode> model;
 	if (m_pFirstChild != 0 && m_pFirstChild->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) && (model = m_pFirstChild.Get(), model.Get() != 0))
 	{
-		const SePtr<SeNodeBase> animator = model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
+		const SePtr<SeNodeBase> animator = model->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
 		if (animator.Get() != 0)
 		{
 			for (SeGraphNode* node = static_cast<const SeGraphNode*>(animator.Get())->m_pFirstChild; node != 0;
@@ -686,12 +686,12 @@ void WeaponPodInstanceNode::PlayAnimation(const char* tag, unsigned int value)
 	}
 }
 
-void WeaponPodInstanceNode::StopAnimations()
+void WeaponPodInstanceNode::StopAllAnims()
 {
 	SePtr<SeGraphNode> model;
 	if (m_pFirstChild != 0 && m_pFirstChild->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) && (model = m_pFirstChild.Get(), model.Get() != 0))
 	{
-		const SePtr<SeNodeBase> animator = model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
+		const SePtr<SeNodeBase> animator = model->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
 		if (animator.Get() != 0)
 		{
 			for (SeGraphNode* node = static_cast<const SeGraphNode*>(animator.Get())->m_pFirstChild; node != 0;
@@ -712,7 +712,7 @@ void WeaponPodInstanceNode::StopAnimations()
 // whether the pod has an allocation count) and the pod's pickup callback runs; an
 // All-Star coin stops its animations and disables itself, any other pod plays the behaviour's hit
 // animation; the light column stops rendering and the pod goes to its collected state.
-void WeaponPodInstanceNode::OnPickedUp(Racer* racer, unsigned __int64 time)
+void WeaponPodInstanceNode::OnCollisionNetMessage(Racer* racer, unsigned __int64 time)
 {
 	PickupBehaviour* const behaviour = m_pBehaviour;
 	if (racer != 0 && behaviour != 0)
@@ -729,12 +729,12 @@ void WeaponPodInstanceNode::OnPickedUp(Racer* racer, unsigned __int64 time)
 	{
 		if (m_typeHash == HASH_WeaponPod_AllStarMedal)
 		{
-			StopAnimations();
+			StopAllAnims();
 			Disable();
 		}
 		else
 		{
-			PlayAnimation(pickup->GetHitAnimName(), 0);
+			PlayAnimationByTag(pickup->GetHitAnimName(), 0);
 		}
 	}
 	SeInstanceTransformNode* const column = m_lightColumn.Get();
@@ -1043,7 +1043,7 @@ void WeaponPodInstanceNode::OnUpdate()
 			m_respawnTime = 0.0f;
 			if (m_pBehaviour != 0)
 			{
-				PlayAnimation(m_pBehaviour->GetIdleAnimName(), 1);
+				PlayAnimationByTag(m_pBehaviour->GetIdleAnimName(), 1);
 			}
 			SeInstanceTransformNode* const column = m_lightColumn.Get();
 			if (column != 0)
@@ -1062,10 +1062,10 @@ void WeaponPodInstanceNode::OnUpdate()
 		DoPhantomCheck();
 		break;
 	case WeaponPodState_Collected:
-		if (IsAnimationPlaying() == 0)
+		if (IsRunningAnimations() == 0)
 		{
 			Disable();
-			if (IsAttractable() != 0)
+			if (IsMagnetic() != 0)
 			{
 				m_bInheritTransforms = 1;
 				SlSimdMath::CopyMatrix(m_local, m_initialMatrix);

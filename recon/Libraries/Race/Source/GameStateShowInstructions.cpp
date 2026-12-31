@@ -13,7 +13,7 @@ void GameState_ShowInstructions::OnEnter()
 {
 	if (RaceHandler::m_pCurrentGame->m_showInstructions == 0)
 	{
-		Goto(StateID_ShowGrid);
+		GotoState(StateID_ShowGrid);
 	}
 	m_timer.m_fLimit = kDisplayTime;
 	m_timer.m_fDuration = kDisplayTime;
@@ -31,5 +31,5 @@ void GameState_ShowInstructions::OnUpdate()
 			return;
 		}
 	}
-	Goto(StateID_ShowGrid);
+	GotoState(StateID_ShowGrid);
 }

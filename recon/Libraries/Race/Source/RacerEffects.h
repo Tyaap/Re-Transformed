@@ -43,7 +43,7 @@ public:
 	void DoRespot();  // 0x0075FD20
 	void UpdateEffects(float);  // 0x0075FD60
 	void DestroyEffects();  // 0x0075FF10
-	void AttachAircraftWake();  // 0x00760020
+	void CreateAircraftWake();  // 0x00760020
 	RacerEffects();  // 0x00760110
 	void InitEffects();  // 0x007603C0
 

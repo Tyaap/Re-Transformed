@@ -7,13 +7,13 @@
 // writes without locking or when there is no buffer).
 // Guessed: the names.
 
-struct SlVertexStreamLockResult
+struct SlVertexLock
 {
 	unsigned int stride; // +0x0
 	void* data; // +0x4
 };
 
-struct SlIndexStreamLockResult
+struct SlIndexLock
 {
 	unsigned int indexSize; // +0x0
 	void* data; // +0x4  null if the buffer could not be locked
@@ -21,7 +21,7 @@ struct SlIndexStreamLockResult
 
 // What SlIndexStream::Create and its platform part read from the "void *" creation argument. Both have an inline default
 // constructor: dynamic = 1 is stored before a later dynamic = 0 (SeDecalManager::RenderTaskOnCreateObjects,
-// SeWindowLetterboxWindowTask::CreatePrimitive_Task: lockFlags, stride 0, dynamic 1, noOverwrite stored, then the count,
+// SeWindowLetterboxWindowTask::Init_Task: lockFlags, stride 0, dynamic 1, noOverwrite stored, then the count,
 // the stride and dynamic 0); the index one's 16-bit size is a guessed default (the store comes with the constructor's,
 // before the count).
 struct SlIndexStreamCreationParams

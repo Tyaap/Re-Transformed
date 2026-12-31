@@ -27,13 +27,13 @@
     <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoDLCObject_Platform_Base.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoFriend.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendList.cpp">
       <Filter>Common</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendList.h">
-      <Filter>Common</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendRecord.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatform.cpp">

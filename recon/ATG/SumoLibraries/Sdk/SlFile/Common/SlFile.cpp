@@ -53,32 +53,32 @@ extern "C" __declspec(dllimport) void __stdcall Sleep(unsigned long);
 
 SlMutex g_SlFile_isReadyLock;  // 0x00BC59E4  SlFile::ms_IsReadyClassMutex
 SlMutex SlFile::ms_ClassMutex;  // 0x00BC59C8  the mutex guarding the job lists
-unsigned int g_SlFile_defaultChunkSize;  // 0x00BC5998  SlFile::ms_uiDefaultChunkSize
+unsigned int SlFile::ms_uiDefaultChunkSize;  // 0x00BC5998  SlFile::ms_uiDefaultChunkSize
 unsigned int SlFile::ms_auiNumFileSystems[5];  // 0x00BC5984  SlFile::ms_auiNumFileSystems
 std::set<SlFileHandle*>* SlFile::ms_pLiveFileHandles;  // 0x00BC59B4  SlFile::ms_pLiveFileHandles (a std::set of handles)
 SlFileEventHandler* g_SlFile_eventHandler;  // 0x00BC59B8  SlFile::ms_pEventHandler
 SlAllocator::HeapAllocator g_SlFile_allocator;  // 0x00BC59BC  the library's copy of the heap allocator (SlFile::Init)
 
-SlSemaphoreSlow g_SlFile_wakeSemaphore;  // 0x00BC5DEC  the file thread waits on it for jobs
+SlSemaphoreSlow SlFile::ms_WorkToDoSemaphore;  // 0x00BC5DEC  the file thread waits on it for jobs
 
 SlFileJobList* SlFile::ms_pAsyncJobPool;  // 0x00BC59B0  the list of spare jobs
 
-SlFileJobList* g_SlFile_jobQueues;  // 0x00BC5980  one list per job priority (12-byte entries)
+SlFileJobList* SlFile::ms_pJobsInFlight;  // 0x00BC5980  one list per job priority (12-byte entries)
 SlSemaphoreSlow g_SlFile_doneSemaphore;  // 0x00BC5DF8  the file thread signals it when it ends
 SlInterlockedS32 SlFile::ms_JobsToProcess;  // 0x00BC5DE8
-unsigned long long g_SlFile_bytesRead;  // 0x00BC59A0  SlFile::GetBytesRead
+unsigned long long SlFile::ms_uiBytesRead;  // 0x00BC59A0  SlFile::GetBytesRead
 
 SlFile::FileSystem SlFile::ms_aaFileSystems[5][25];  // 0x00BC5A00
-int g_SlFile_running;  // 0x00BC59A8
+int SlFile::ms_Open;  // 0x00BC59A8
 int g_SlFile_quit;  // 0x00BC59AC
 unsigned int Sl_File_Version = 34u;  // 0x00B12764
-SlThread_Platform g_SlFile_thread;  // 0x00B12780  the file thread
+SlThread_Platform SlFile::ms_Thread;  // 0x00B12780  the file thread
 
-unsigned int g_SlFile_jobsProcessed;  // 0x00BC599C
+unsigned int SlFile::ms_uiJobsProcessed;  // 0x00BC599C
 
 int SlFile::GetDefaultChunkSize()
 {
-	return static_cast<int>(g_SlFile_defaultChunkSize);
+	return static_cast<int>(ms_uiDefaultChunkSize);
 }
 
 // the newest enabled file system of a bank that finds the thing (the member function given)
@@ -216,7 +216,7 @@ void SlFile_CancelJobs(SlFileJobList* jobs, bool wait)
 		{
 			continue;
 		}
-		SlFileEventHandler* const handler = job->GetOwnerPtr()->GetEventHandler();
+		SlFileEventHandler* const handler = job->GetOwnerPtr()->GetEventHandlerPtr();
 		if (handler != 0)
 		{
 			handler->OnEvent(job);
@@ -386,7 +386,7 @@ void SlFile::FileThread_Job_CallEventHandler(SlAsyncFileJob* job)
 {
 	if ((job->GetFlags() & SlFileHandle::kFlag_Silent) == 0)
 	{
-		SlFileEventHandler* const handler = job->GetOwnerPtr()->GetEventHandler();
+		SlFileEventHandler* const handler = job->GetOwnerPtr()->GetEventHandlerPtr();
 		if (handler != 0)
 		{
 			handler->OnEvent(job);
@@ -400,8 +400,8 @@ void SlFile::FileThread_Job_CallEventHandler(SlAsyncFileJob* job)
 
 void SlFile::DispatchJob(SlAsyncFileJob* job)
 {
-	SlFileJobList_PushBack(&g_SlFile_jobQueues[job->GetOwnerPtr()->m_priority], job);
-	g_SlFile_wakeSemaphore.Signal();
+	SlFileJobList_PushBack(&ms_pJobsInFlight[job->GetOwnerPtr()->m_priority], job);
+	ms_WorkToDoSemaphore.Signal();
 }
 
 void SlFile::RetireJob(SlAsyncFileJob* job)
@@ -420,7 +420,7 @@ void SlFile::FileThread_Job_Processing(SlAsyncFileJob* job)
 		step = chunk;
 	}
 	handle->SetPositionInFile(handle->GetPositionInFile() + step);
-	g_SlFile_bytesRead += step;
+	ms_uiBytesRead += step;
 	job->SetDataPtr(static_cast<char*>(job->GetDataPtr()) + step);
 	FileThread_Job_CallEventHandler(job);
 	job->SetSizeOfDataToProcess(job->GetSizeOfDataToProcess() - step);
@@ -448,7 +448,7 @@ void SlFile::FileThread_Job_Postponed(SlAsyncFileJob* job)
 unsigned int SlFile::FileThread(void*)
 {
 	g_tlsThreadLocalStorage.m_threadType = 3;
-	g_SlFile_wakeSemaphore.Wait();
+	ms_WorkToDoSemaphore.Wait();
 	while (g_SlFile_quit == 0)
 	{
 		// the next job, the highest priority first
@@ -457,7 +457,7 @@ unsigned int SlFile::FileThread(void*)
 			const SlMutexLock lock(SlFile::ms_ClassMutex);
 			for (int priority = 4; priority >= 0; --priority)
 			{
-				SlFileJobList& queue = g_SlFile_jobQueues[priority];
+				SlFileJobList& queue = ms_pJobsInFlight[priority];
 				if (queue.size() != 0)
 				{
 					job = queue.front();
@@ -475,7 +475,7 @@ unsigned int SlFile::FileThread(void*)
 			{
 				break;
 			}
-			g_SlFile_wakeSemaphore.Wait();
+			ms_WorkToDoSemaphore.Wait();
 			continue;
 		}
 		if (job->GetJobCancelled() != 0)
@@ -630,7 +630,7 @@ unsigned int SlFile::FileThread(void*)
 			FileThread_Job_Cancelled(job);
 			break;
 		}
-		++g_SlFile_jobsProcessed;
+		++ms_uiJobsProcessed;
 	}
 	g_SlFile_doneSemaphore.Signal();
 	return 0;
@@ -650,22 +650,22 @@ void SlFile::Init(SlAllocator::HeapAllocator& allocator)
 			new (queues + i) SlFileJobList();
 		}
 	}
-	g_SlFile_jobQueues = queues;
+	ms_pJobsInFlight = queues;
 	void* const set = g_SlFile_allocator.m_pAllocLow(sizeof(std::set<SlFileHandle*>), 16);
 	ms_pLiveFileHandles = new (set) std::set<SlFileHandle*>();
-	g_SlFile_wakeSemaphore.Create(0x7FFFFFFF, 0);
+	ms_WorkToDoSemaphore.Create(0x7FFFFFFF, 0);
 	g_SlFile_doneSemaphore.Create(1, 0);
 	SlThreadCreationParams creation = { &SlFile::FileThread, 0, 0, "SlFile", -99999, 0x80000000 };
 	SlFile_Platform::AdjustThreadDefaults(creation);
-	g_SlFile_thread.Start(creation);
-	g_SlFile_running = 1;
+	ms_Thread.Start(creation);
+	ms_Open = 1;
 }
 
 void SlFile::Shutdown()
 {
 	if (g_bExitGameRequestReceived == 0)
 	{
-		while (g_SlFile_running != 0 && !SlFile_IsReady())
+		while (ms_Open != 0 && !SlFile_IsReady())
 		{
 			Sleep(10);
 		}
@@ -674,17 +674,17 @@ void SlFile::Shutdown()
 	{
 		(*it)->CancelJobs(true);
 	}
-	g_SlFile_running = 0;
+	ms_Open = 0;
 	g_SlFile_quit = 1;
-	g_SlFile_wakeSemaphore.Signal();
+	ms_WorkToDoSemaphore.Signal();
 	g_SlFile_doneSemaphore.Wait();
-	g_SlFile_thread.Wait(-1);
+	ms_Thread.Wait(-1);
 	g_SlFile_eventHandler = 0;
 	for (unsigned int i = 0; i < 5; ++i)
 	{
-		while (g_SlFile_jobQueues[i].size() != 0)
+		while (ms_pJobsInFlight[i].size() != 0)
 		{
-			SlAsyncFileJob* const job = SlFileJobList_PopFront(&g_SlFile_jobQueues[i]);
+			SlAsyncFileJob* const job = SlFileJobList_PopFront(&ms_pJobsInFlight[i]);
 			if (job != 0)
 			{
 				g_SlFile_allocator.m_pFree(job);
@@ -716,10 +716,10 @@ void SlFile::Shutdown()
 	ms_pAsyncJobPool = 0;
 	for (int i = 0; i < 5; ++i)
 	{
-		SlFile_DestroyJobList(&g_SlFile_jobQueues[i]);
+		SlFile_DestroyJobList(&ms_pJobsInFlight[i]);
 	}
-	g_SlFile_allocator.DestructArray(g_SlFile_jobQueues, 5);
-	g_SlFile_jobQueues = 0;
+	g_SlFile_allocator.DestructArray(ms_pJobsInFlight, 5);
+	ms_pJobsInFlight = 0;
 	SlFile_Platform::Shutdown();
 	const SlMutexLock lock(ms_ClassMutex);
 	for (int bank = 0; bank < 5; ++bank)

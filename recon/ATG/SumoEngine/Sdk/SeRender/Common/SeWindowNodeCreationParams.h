@@ -19,7 +19,7 @@ struct SeWindowNodeCreationParams : public SeWindowRenderSettings  // +0x00 .. +
 	unsigned int m_platform0C; // +0x44 the node's m_platform +0x0C
 	SeWindowRect m_rect; // +0x48 in 1000ths of the screen
 	int m_deferred; // +0x58 window flag 0x2000
-	int m_unknown5C; // +0x5C window flag 0x800
+	int m_renderSumoTool; // +0x5C window flag 0x800  Guessed: the name.
 	int m_enableRenderDebug; // +0x60 window flag 8 (and node flag 8)  Guessed: the name.
 	int m_renderUnkeyedPrims; // +0x64 window flag 0x100000  Guessed: the name.
 	int m_clearAll; // +0x68 window flag 1  Guessed: the name.

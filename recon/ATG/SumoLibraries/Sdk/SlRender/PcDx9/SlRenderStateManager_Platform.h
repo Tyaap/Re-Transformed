@@ -10,4 +10,5 @@ public:
 	static void SetHighFrequencyStateBlock(SlRenderContext&, SlRenderStateBlock&, SlRenderStateBlock&);  // 0x0044A150
 	static void SetMidFrequencyStateBlock(SlRenderContext&, SlRenderStateBlock&, SlRenderStateBlock&);  // 0x0044A3D0
 	static void SetLowFrequencyStateBlock(SlRenderContext&, SlRenderStateBlock&, SlRenderStateBlock&);  // 0x0044A540
+	static unsigned int ms_tCurrentState[4];  // 0x00E990E8
 };

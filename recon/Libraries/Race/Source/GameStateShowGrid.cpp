@@ -26,7 +26,7 @@ void GameState_ShowGrid::OnEnter()
 
 	if (RaceHandler::m_pCurrentGame->m_showGrid == 0)
 	{
-		Goto(StateID_ShowCountdown);
+		GotoState(StateID_ShowCountdown);
 	}
 	else
 	{
@@ -70,5 +70,5 @@ void GameState_ShowGrid::OnUpdate()
 		}
 	}
 
-	Goto(StateID_ShowCountdown);
+	GotoState(StateID_ShowCountdown);
 }

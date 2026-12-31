@@ -41,7 +41,7 @@ namespace HUD
 		m_delta = new CSizedStringGen(kWT_TextSize);
 		m_text4 = new CSizedStringGen(kWT_TextSize);
 		m_messageTimer = 0.0f;
-		ClearText();
+		InternalReset();
 	}
 
 	HUDObject_GMTimeAttackWT::~HUDObject_GMTimeAttackWT()
@@ -193,8 +193,8 @@ namespace HUD
 		ToolSceneManager()->SetNewTexture(timeAttackWtHead3, kTexture_Blank);
 	}
 
-	// 0x007146E0 folded into HUD::HUDObject_GMTimeAttack::ClearText on PC (identical code)
-	void HUDObject_GMTimeAttackWT::ClearText()
+	// 0x007146E0 folded into HUD::HUDObject_GMTimeAttack::InternalReset on PC (identical code)
+	void HUDObject_GMTimeAttackWT::InternalReset()
 	{
 		sprintf_s(m_text0->m_pBuffer, m_text0->m_uSize, "");
 		sprintf_s(m_time->m_pBuffer, m_time->m_uSize, "");
@@ -208,6 +208,6 @@ namespace HUD
 	void HUDObject_GMTimeAttackWT::Reset()
 	{
 		Hide(1);
-		ClearText();
+		InternalReset();
 	}
 }

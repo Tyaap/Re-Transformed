@@ -46,8 +46,8 @@ class SeMenu;
 // Going away: the rear view window leaves the water task and the window manager, loses its camera
 // and is released; the node pointers and the shared pair are cleared.
 
-void* g_WiiURearViewCamera_Shared;  // 0x00BC8C88
-unsigned char g_WiiURearViewCamera_SharedOn; // 0x00BC8C8C
+WiiURearViewCamera* s_pWiiURearViewCamera;  // 0x00BC8C88
+unsigned char WiiURearViewCamera::alreadyExists; // 0x00BC8C8C
 
 SePtr<SeWindowNode> WiiURearViewCamera::ms_pDRCWindow;  // 0x00BC8CD4  the rear view window node
 
@@ -202,7 +202,7 @@ void WiiURearViewCamera::OnUpdate()
 
 	const bool ownScene = SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_actAsPrimary == 0;
 	Racer* const racer = RaceHandler::GetRacerOfControlType(EControlType_Pad1);
-	if (ownScene && racer != 0 && g_GameConfig.m_secondaryScreenUser < 0 && RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
+	if (ownScene && racer != 0 && GameManager::m_GameConfig.m_secondaryScreenUser < 0 && RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		const float lookBehind = racer->GetControlScheme()->GetInputAmount(eControlFunction_MotionForward, racer->GetGamepad(), eControlButtonType_Down, 0);
 		if (!(lookBehind > kLookBehindThreshold) && SeClockManager::ms_pSE_RTTI_SINGLETON->IsFrameStepping() == 0)
@@ -272,11 +272,11 @@ int WiiURearViewCamera::OnCreatedObjectFromFile()
 int WiiURearViewCamera::OnCreate()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoUpdateCallback);
-	if (g_WiiURearViewCamera_SharedOn != 0)
+	if (alreadyExists != 0)
 	{
 		return SeInstanceNode::OnCreate();
 	}
-	g_WiiURearViewCamera_SharedOn = 1;
+	alreadyExists = 1;
 	const SePtr<SeGraphNode> root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode());
 	root->AddChildTail(SePtr<SeGraphNode>(this));
 
@@ -287,7 +287,7 @@ int WiiURearViewCamera::OnCreate()
 	window.m_enableRenderDebug = 0;
 	window.m_renderMask = SlSceneLayer_View0 << 4;
 	window.m_extraRenderMask = SlSceneLayer_Light0 << 4;
-	window.m_unknown5C = 0;
+	window.m_renderSumoTool = 0;
 	window.m_addRootScene = 1;
 	window.m_useToneMapping = 1;
 	window.m_hasShadowQuality = 1;
@@ -298,7 +298,7 @@ int WiiURearViewCamera::OnCreate()
 	window.m_noSsao = 1;
 	ms_pDRCWindow = SeWindowNode::Create(window);
 	SeWindowNode* const node = ms_pDRCWindow.Get();
-	node->m_bFlip3DWindingEnabled = g_GameConfig.m_mirrored != 0;
+	node->m_bFlip3DWindingEnabled = GameManager::m_GameConfig.m_mirrored != 0;
 	SeWindowManager::AddActiveWindow(ms_pDRCWindow);
 	WaterSceneTask::AddWindow(ms_pDRCWindow);
 	m_windowOn = 1;
@@ -326,7 +326,7 @@ int WiiURearViewCamera::OnCreate()
 	ms_pDRCWindow->SetRenderTarget(0, m_texture);
 	m_material = SeMaterialManager::ms_pSE_RTTI_SINGLETON
 		->CreateRuntimeMaterial(&m_texture, sizeof(m_texture));
-	g_WiiURearViewCamera_Shared = this;
+	s_pWiiURearViewCamera = this;
 	RearViewCamSTCB* const callback = new RearViewCamSTCB;
 	callback->m_pCamera = this;
 	m_pRenderCallback = callback;
@@ -347,10 +347,10 @@ int WiiURearViewCamera::OnScheduledForDeletion()
 	{
 		m_camera = 0;
 	}
-	if (g_WiiURearViewCamera_Shared != 0)
+	if (s_pWiiURearViewCamera != 0)
 	{
-		g_WiiURearViewCamera_Shared = 0;
-		g_WiiURearViewCamera_SharedOn = 0;
+		s_pWiiURearViewCamera = 0;
+		alreadyExists = 0;
 	}
 	m_jumboMapHUD = 0;
 	return 1;

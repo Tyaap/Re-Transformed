@@ -32,7 +32,7 @@ public:
 	enum { kSurface_Land = 0, kSurface_Water = 1, kSurface_Air = 2 };
 	void ChangeToSurfaceType(unsigned int, TriggerPhantomCollisionListener*);  // 0x007F00E0
 	void UpdateSurfaceType(unsigned int, TriggerPhantomCollisionListener*);  // 0x007F0860
-	void RecheckLines();  // 0x007ED7E0
+	void CheckForDisabledRacingLines();  // 0x007ED7E0
 	void Reset();  // 0x007ED730
 	int RacingLinesDisabled();  // 0x007ED7F0
 	int AllowCollision();  // 0x007ED8B0
@@ -109,4 +109,5 @@ public:
 	float m_avoidSize; // +0x1D4
 	int m_checkLines; // +0x1D8
 	int m_flyAwaySounds; // +0x1DC
+	static DropPatternsArray ms_DropPatterns;  // 0x00C4D2B0
 };

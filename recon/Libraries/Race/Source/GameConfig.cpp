@@ -26,10 +26,10 @@ namespace
 	const int kNumSlots = 10;
 }
 
-char g_GameConfig_DefaultTrackText[64];  // 0x00BCC4F0
+char g_szDummyTrackName[64];  // 0x00BCC4F0
 
-RacerInfo g_GameConfig_CarRacerInfo[kNumSlots];  // 0x00BCC578
-char g_GameConfig_RacerPaths[kNumSlots][1280];  // 0x00BC92F0
+RacerInfo g_DummyRacerInfo[kNumSlots];  // 0x00BCC578
+char g_szDummyRacerEntities[kNumSlots][1280];  // 0x00BC92F0
 
 void GameConfig::Reset()
 {
@@ -113,8 +113,8 @@ void GameConfig::AddTrack(unsigned int hash, bool mirrored)
 		track = GameDatabase::GetTrack(name.AsChar());
 		if (track != 0)
 		{
-			track->m_pTrackEntity = g_GameConfig_DefaultTrackText;
-			track->m_pTrackDirectory = g_GameConfig_DefaultTrackText;
+			track->m_pTrackEntity = g_szDummyTrackName;
+			track->m_pTrackDirectory = g_szDummyTrackName;
 		}
 	}
 	m_pTrack = track;
@@ -168,18 +168,18 @@ void GameConfig::AddCar(const SlStringT<char>& name, EControlTypes type, unsigne
 		info = GameDatabase::GetRacer(defaultName.AsChar());
 		if (info != 0)
 		{
-			g_GameConfig_CarRacerInfo[m_numCars] = *info;
-			info = &g_GameConfig_CarRacerInfo[m_numCars];
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0, "Characters\\%s", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 64, "Characters\\%s\\Models", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 128, "Characters\\%s\\Animations", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 192, "%sCar", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 256, "%sBoat", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 320, "%sPlane", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 384, "%sTransform", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 448, "%s", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 512, "%sAnims", name.AsChar());
-			info->m_pName = g_GameConfig_RacerPaths[m_numCars] + 448;
+			g_DummyRacerInfo[m_numCars] = *info;
+			info = &g_DummyRacerInfo[m_numCars];
+			sprintf(g_szDummyRacerEntities[m_numCars] + 0, "Characters\\%s", name.AsChar());
+			sprintf(g_szDummyRacerEntities[m_numCars] + 64, "Characters\\%s\\Models", name.AsChar());
+			sprintf(g_szDummyRacerEntities[m_numCars] + 128, "Characters\\%s\\Animations", name.AsChar());
+			sprintf(g_szDummyRacerEntities[m_numCars] + 192, "%sCar", name.AsChar());
+			sprintf(g_szDummyRacerEntities[m_numCars] + 256, "%sBoat", name.AsChar());
+			sprintf(g_szDummyRacerEntities[m_numCars] + 320, "%sPlane", name.AsChar());
+			sprintf(g_szDummyRacerEntities[m_numCars] + 384, "%sTransform", name.AsChar());
+			sprintf(g_szDummyRacerEntities[m_numCars] + 448, "%s", name.AsChar());
+			sprintf(g_szDummyRacerEntities[m_numCars] + 512, "%sAnims", name.AsChar());
+			info->m_pName = g_szDummyRacerEntities[m_numCars] + 448;
 		}
 	}
 	m_pRacerInfo[m_numCars] = info;
@@ -213,8 +213,8 @@ void GameConfig::AddCar(unsigned int hash, EControlTypes type, unsigned int flag
 		info = GameDatabase::GetRacer(defaultName.AsChar());
 		if (info != 0)
 		{
-			g_GameConfig_CarRacerInfo[m_numCars] = *info;
-			info = &g_GameConfig_CarRacerInfo[m_numCars];
+			g_DummyRacerInfo[m_numCars] = *info;
+			info = &g_DummyRacerInfo[m_numCars];
 		}
 	}
 	m_pRacerInfo[m_numCars] = info;
@@ -281,9 +281,9 @@ void GameConfig::AddTrack(const SlStringT<char>& name, bool mirrored)
 		track = GameDatabase::GetTrack(fallback.AsChar());
 		if (track != 0)
 		{
-			sprintf(g_GameConfig_DefaultTrackText, "%s", name.AsChar());
-			track->m_pTrackEntity = g_GameConfig_DefaultTrackText;
-			track->m_pTrackDirectory = g_GameConfig_DefaultTrackText;
+			sprintf(g_szDummyTrackName, "%s", name.AsChar());
+			track->m_pTrackEntity = g_szDummyTrackName;
+			track->m_pTrackDirectory = g_szDummyTrackName;
 		}
 	}
 	m_pTrack = track;

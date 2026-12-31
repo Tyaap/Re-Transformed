@@ -17,7 +17,7 @@ public:
 	virtual const void* GetRenderData() const;  // 0x0046BB30
 	Splash(const Water13SurfaceWaves::Definition& definition);  // 0x0046C190
 	void OnUpdateDefinition(const Water13SurfaceWaves::Definition& definition, float blendTime);  // 0x0046C210
-	void UpdateWaveConstants();  // 0x0046C380
+	void UpdateConstants();  // 0x0046C380
 	void OnUpdate(void* data);  // 0x0046C790
 
 	SlSimdMath::SlVector4 m_renderData; // +0x10

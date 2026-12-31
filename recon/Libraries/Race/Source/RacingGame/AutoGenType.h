@@ -1,5 +1,5 @@
 #pragma once
-// Which audio nodes GameAudioManager::AutoCreateAudioNodes builds (ShouldCreateNode / SetupAutoAudioNode): 0 weapon
+// Which audio nodes GameAudioManager::AutoCreateAudioNodes builds (ShouldCreateNode / AudioNodeCreationHelper): 0 weapon
 // pods, 1 trigger phantoms sending the transform-gate messages, 2 entities in the audio folder (the "Play_Asteroid"
 // event). Guessed: the names (from the definitions they create).
 enum AutoGenType

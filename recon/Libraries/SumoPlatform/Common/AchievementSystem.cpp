@@ -14,6 +14,6 @@ void AchievementSystem::Issue(SumoUser* user, SumoAchievement* achievement)
 	AchievementSystem_Platform* const platform = m_pPlatform;
 	if (platform != 0)
 	{
-		platform->Issue(user, achievement);
+		platform->IssueAchievement(user, achievement);
 	}
 }

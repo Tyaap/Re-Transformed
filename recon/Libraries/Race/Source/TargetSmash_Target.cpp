@@ -28,7 +28,7 @@ void TargetSmash_Target::CheckHitByWeapon()
 {
 	if ((m_pCollisionNode->m_racerHitMask & TriggerPhantomInstanceNode::kHitMask_Weapons) != 0)
 	{
-		const int racerIndex = m_pCollisionNode->GetFirstRacerIndexInHitMask();
+		const int racerIndex = m_pCollisionNode->GetWeaponHitOwner();
 		Racer* const racer = RaceHandler::GetCar(racerIndex);
 		if (racer != 0)
 		{
@@ -77,7 +77,7 @@ void TargetSmash_Target::Init()
 }
 
 // Takes both nodes out of the scene graph and drops the references to them.
-void TargetSmash_Target::Destroy()
+void TargetSmash_Target::Remove()
 {
 	if (m_pObjectNode != 0)
 	{

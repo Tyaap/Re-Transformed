@@ -10,7 +10,7 @@ SlCollConcaveTriangleCallBack::~SlCollConcaveTriangleCallBack()
 
 // the data's shapes become the convex shape (A) and the triangle (B); the algorithm is the
 // table's for the pair, none when their flags rule it out
-void SlCollConcaveTriangleCallBack::SetupForProcess()
+void SlCollConcaveTriangleCallBack::PrepareForProcess()
 {
 	SlCollShape* const concave = m_data.m_info.m_pShapeB;
 	SlCollShape* const convex = m_data.m_info.m_pShapeA;
@@ -83,6 +83,6 @@ void SlCollisionAlgorithmConvexConcave::ProcessCollision(const SlCollisionAlgori
 	callback.m_data.m_info.m_idB = static_cast<unsigned short>(idB);
 	callback.m_data.m_info.m_pShapeA = convex;
 	callback.m_data.m_info.m_pShapeB = concave;
-	callback.SetupForProcess();
+	callback.PrepareForProcess();
 	static_cast<SlCollShapeConcave*>(concave)->ProcessTriangles(convex->m_aabb, callback, static_cast<unsigned short>(idB));
 }

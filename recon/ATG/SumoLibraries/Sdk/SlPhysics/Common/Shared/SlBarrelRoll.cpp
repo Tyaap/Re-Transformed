@@ -46,7 +46,7 @@ void SlBarrelRoll::ResetNumStunts()
 }
 
 // a contact against the offset (normal . offset below 0) drops the offset and the ramps' values
-void SlBarrelRoll::DropOffsetAgainst(const SlSimdMath::SlVector4* normal)
+void SlBarrelRoll::OnCollision(const SlSimdMath::SlVector4* normal)
 {
 	const float dot = SlSimdMath::Dot3(SlSimdMath::SlVec(*normal), SlSimdMath::SlVec(m_positionOffset)).X();
 	if (dot > 0.0)
@@ -65,7 +65,7 @@ void SlBarrelRoll::DropOffsetAgainst(const SlSimdMath::SlVector4* normal)
 // a stunt of a type (0 / 1 roll, else up) on the next idle ramp from the current axis: its rate covers the stunt
 // distance (the other one when "alternate") in the duration, the roll spins about "spin", and a roll right after the
 // opposite roll keeps the previous ramp's amount at least 0.85.
-void SlBarrelRoll::StartStunt(int type, float duration, float amount, const SlSimdMath::SlVector4* spin, float alternate)
+void SlBarrelRoll::Trigger(int type, float duration, float amount, const SlSimdMath::SlVector4* spin, float alternate)
 {
 	unsigned int axis = m_axis;
 	SlBarrelRollRamp* ramp = 0;
@@ -157,7 +157,7 @@ void SlBarrelRoll::Reset()
 	m_sideAxis = g_SlVector4_Zero;
 	m_upAxis = g_SlVector4_Zero;
 	m_positionOffset = g_SlVector4_Zero;
-	SlSimdMath::SlMat(g_SlMatrix4_Identity).Store(m_rotation);
+	SlSimdMath::SlMat(sSlMatrix4Identity).Store(m_rotation);
 	m_stuntsInARow = 0;
 	m_stuntsCompleted[0] = 0;
 	m_stuntsCompleted[1] = 0;

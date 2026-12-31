@@ -41,7 +41,7 @@ void SeWindowManager::RemoveActiveWindow_Task(SlRenderContext&, void* window)
 	static_cast<SeNodeBase*>(window)->Release();
 }
 
-void SeWindowManager::DestroyActiveWindows_Task(SlRenderContext&, void*)
+void SeWindowManager::RenderTaskOnDeleteObjects(SlRenderContext&, void*)
 {
 	m_pFrameTarget.Reset();
 	m_pFrameTarget2.Reset();

@@ -34,7 +34,7 @@ public:
 	virtual void UpdateSteeringTarget() override; // 0x008352C0
 
 	void AdjustSpeedForTarget(float&, float&);  // 0x00834D70
-	bool SkipPassedNode(float);  // 0x00835050
+	bool AlreadyEnRoute(float);  // 0x00835050
 	BehaviourAIBoatArena();  // 0x00835120
 
 	float m_replanTimer; // +0x1A0

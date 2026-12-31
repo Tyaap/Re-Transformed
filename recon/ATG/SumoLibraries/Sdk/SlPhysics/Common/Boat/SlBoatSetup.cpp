@@ -197,11 +197,11 @@ BoatGeneralSetup::BoatGeneralSetup()
 	m_extraRollMaxSpeedMph = 50.0f;
 	m_mFRestitution = 0.0f;
 	m_mFFriction = 0.25f;
-	m_rayCollisionFlags = 1;
-	m_shapeCollisionFlags = -1;
+	m_collisionType = 1;
+	m_collisionFlags = -1;
 	m_keepFlowFlags = 0;
-	m_collisionFlags = 0;
-	m_bulletCollisionFilter = 0;
+	m_wallMaterial = 0;
+	m_bulletCollisionMask = 0;
 }
 
 BoatViscositySetup::BoatViscositySetup()

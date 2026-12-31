@@ -13,9 +13,9 @@
 #include <stdio.h>
 #include <xmmintrin.h>
 
-extern const char* g_CarTyreSetup_tyreNames[2] = { "FrontTyreSetup", "RearTyreSetup" }; // 0x00BC33DC  "FrontTyreSetup", "RearTyreSetup"
-extern const char* g_CarWheelSetup_wheelNames[4] = { "FLWheel", "FRWheel", "RLWheel", "RRWheel" };  // 0x00BC33E4  "FLWheel", ...
-extern const char* g_CarWheelSetup_suspensionNames[4] = { "FLSusp", "FRSusp", "RLSusp", "RRSusp" }; // 0x00BC33F4  "FLSusp", ...
+const char* k_TYRE_LONG[2] = { "FrontTyreSetup", "RearTyreSetup" }; // 0x00BC33DC  "FrontTyreSetup", "RearTyreSetup"
+const char* k_WHEEL[4] = { "FLWheel", "FRWheel", "RLWheel", "RRWheel" };  // 0x00BC33E4  "FLWheel", ...
+const char* k_SUSP[4] = { "FLSusp", "FRSusp", "RLSusp", "RRSusp" }; // 0x00BC33F4  "FLSusp", ...
 
 void CarInAirSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags)
 {
@@ -184,7 +184,7 @@ void CarArcadeDriftConfig::SerialiseSetup(SlXMLAttribute* parent, unsigned int f
 // One tyre's friction model.
 void CarTyreSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, unsigned int tyre)
 {
-	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, g_CarTyreSetup_tyreNames[tyre], flags, 0);
+	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, k_TYRE_LONG[tyre], flags, 0);
 	SlXML::AccessCurve(group, "m_slipAngleCurve", &m_slipAngleCurve, flags, 0.0f, 1.0f, 1.0f);
 	SlXML::AccessCurve(group, "m_slipRatioCurve", &m_slipRatioCurve, flags, 0.0f, 1.0f, 1.0f);
 	SlXML::AccessU32(group, "m_uTyreFrictionType", &m_mUTyreFrictionType, flags, 0, 2);
@@ -198,7 +198,7 @@ void CarTyreSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, un
 // One wheel and its suspension, each in a group named by the wheel (FL, FR, RL, RR).
 void CarWheelSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, unsigned int wheel)
 {
-	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, g_CarWheelSetup_wheelNames[wheel], flags, 0);
+	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, k_WHEEL[wheel], flags, 0);
 	SlXML::AccessF32(group, "m_fMaxSteerAngle", &m_mFMaxSteerAngle, flags, 0.0f, 90.0f, 1.0f);
 	SlXML::AccessF32(group, "m_fFwdFrictionMul", &m_mFFwdFrictionMul, flags, 0.0f, 10.0f, 0.05f);
 	SlXML::AccessF32(group, "m_fFwdFrictionMulBrake", &m_mFFwdFrictionMulBrake, flags, 0.0f, 10.0f, 0.05f);
@@ -213,7 +213,7 @@ void CarWheelSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, u
 	SlXML::AccessF32(group, "m_fRollingResistanceForce", &m_mFRollingResistanceForce, flags, 0.0f, 10000.0f, 0.1f);
 	SlXML::AccessF32(group, "m_fCamber", &m_mFCamber, flags, -kQuarterPi, kQuarterPi, 0.0017453292f);
 	SlXML::AccessF32(group, "m_fToe", &m_mFToe, flags, -kQuarterPi, kQuarterPi, 0.0017453292f);
-	SlXMLAttribute* const suspensionGroup = SlXML::AccessAttribute(parent, g_CarWheelSetup_suspensionNames[wheel], flags, 0);
+	SlXMLAttribute* const suspensionGroup = SlXML::AccessAttribute(parent, k_SUSP[wheel], flags, 0);
 	SlXML::AccessF32(suspensionGroup, "m_fMaxLength", &m_suspension.m_mFMaxLength, flags, 0.0f, 1.0f, 0.01f);
 	SlXML::AccessF32(suspensionGroup, "m_fExtraGraphicalMoveInY", &m_suspension.m_mFExtraGraphicalMoveInY, flags, 0.0f, 1.0f, 0.01f);
 	SlXML::AccessF32(suspensionGroup, "m_fSpringStrengthAtMax", &m_suspension.m_mFSpringStrengthAtMax, flags, 0.0f, 30000.0f, 100.0f);

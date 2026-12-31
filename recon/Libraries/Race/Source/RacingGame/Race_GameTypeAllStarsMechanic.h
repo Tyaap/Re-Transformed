@@ -42,16 +42,16 @@ public:
 	int GetClass();
 	void SetupTrackObjects();
 
-	void ClearCounters();  // 0x007ABAB0
-	void ClearFaults(int);  // 0x007ABE80
+	void ResetScores();  // 0x007ABAB0
+	void FixDamage(int);  // 0x007ABE80
 	int GetProbableRacer();  // 0x007ACC00
 	int GetProbableFault(int);  // 0x007ACC80
 	void DamageRacer(int, unsigned int);  // 0x007ACD00
-	void WaveObjectHitByWeapon(int, int);  // 0x007AD510
+	void ObjectHitByWeapon(int, int);  // 0x007AD510
 	void RacerHitCollision(int, int);  // 0x007AD5C0
 	void TriggerObjectUpdate(float);  // 0x007AEC30
 
-	PopupScore m_popups[64]; // +0x120
+	ASMPopupScore m_popups[64]; // +0x120
 	AllStarMechanics_WaveSpawner m_spawner; // +0x920
 	AllStarMechanics_WaveObject m_waves[100]; // +0x980
 	unsigned char m_ready; // +0x235C0

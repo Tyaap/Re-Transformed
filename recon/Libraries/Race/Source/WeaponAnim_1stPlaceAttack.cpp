@@ -22,10 +22,10 @@ namespace
 	const float kEndFadeTime = 0.1f;
 }
 
-unsigned int g_SeEntityFirstplaceprojectileModelHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile.model");  // 0x00C55768
-unsigned int g_SeAnimClipFirstplaceattackonAnimHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackon.anim");  // 0x00C5576C
-unsigned int g_SeAnimClipFirstplaceattackloopAnimHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackloop.anim");  // 0x00C55770
-unsigned int g_SeAnimClipFirstplaceattackoffAnimHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackoff.anim");  // 0x00C55774
+static unsigned int g_ui_se_entity_weapon_icons_Hash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile.model");  // 0x00C55768
+static unsigned int g_ui_se_anim_clip_firstplaceattackon_Hash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackon.anim");  // 0x00C5576C
+static unsigned int g_ui_se_anim_clip_firstplaceattackloop_Hash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackloop.anim");  // 0x00C55770
+static unsigned int g_ui_se_anim_clip_firstplaceattackoff_Hash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackoff.anim");  // 0x00C55774
 
 // each running effect follows the weapon, scaled uniformly by the weapon's scale
 // and placed at its position.

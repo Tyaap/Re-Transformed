@@ -74,9 +74,9 @@ namespace
 	const int kNoMoreStars = 99999;
 }
 
-FeUnlock* cProgressUnlockHelpers::m_FeUnlocks[40];  // 0x00C4E090
-FeUnlock* cProgressUnlockHelpers::m_IngameUnlocks[40];  // 0x00C4E130
-FeUnlock cProgressUnlockHelpers::UnlockList[40];  // 0x00C4E1D0
+cProgressUnlockHelpers::UnlockStruct* cProgressUnlockHelpers::m_FeUnlocks[40];  // 0x00C4E090
+cProgressUnlockHelpers::UnlockStruct* cProgressUnlockHelpers::m_IngameUnlocks[40];  // 0x00C4E130
+cProgressUnlockHelpers::UnlockStruct cProgressUnlockHelpers::UnlockList[40];  // 0x00C4E1D0
 unsigned int cProgressUnlockHelpers::UnlockListCount;  // 0x00C4E3B0
 unsigned int cProgressUnlockHelpers::IgGetter;  // 0x00C4E3B4
 unsigned int cProgressUnlockHelpers::FeGetter;  // 0x00C4E3B8
@@ -135,7 +135,7 @@ int cProgressUnlockHelpers::GetOnlineXpPointsEarned(unsigned int racer)
 {
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online)
 	{
-		const int numRacers = g_GameConfig.m_numCars;
+		const int numRacers = GameManager::m_GameConfig.m_numCars;
 		int position = RaceHandler::GetFinalPositionForRacer(racer);
 		position += kOnlinePositionBase - numRacers;
 		char name[10];
@@ -154,19 +154,19 @@ int cProgressUnlockHelpers::GetTimeAttackXpPointsEarned(unsigned int racer)
 		return 0;
 	}
 	float targets[4];
-	if (g_GameConfig.m_mirrored != 0)
+	if (GameManager::m_GameConfig.m_mirrored != 0)
 	{
-		targets[0] = g_GameConfig.m_pTrack->m_staffGhostTimesMirrored[0];
-		targets[1] = g_GameConfig.m_pTrack->m_staffGhostTimesMirrored[1];
-		targets[2] = g_GameConfig.m_pTrack->m_staffGhostTimesMirrored[2];
-		targets[3] = g_GameConfig.m_pTrack->m_staffGhostTimesMirrored[3];
+		targets[0] = GameManager::m_GameConfig.m_pTrack->m_staffGhostTimesMirrored[0];
+		targets[1] = GameManager::m_GameConfig.m_pTrack->m_staffGhostTimesMirrored[1];
+		targets[2] = GameManager::m_GameConfig.m_pTrack->m_staffGhostTimesMirrored[2];
+		targets[3] = GameManager::m_GameConfig.m_pTrack->m_staffGhostTimesMirrored[3];
 	}
 	else
 	{
-		targets[0] = g_GameConfig.m_pTrack->m_staffGhostTimes[0];
-		targets[1] = g_GameConfig.m_pTrack->m_staffGhostTimes[1];
-		targets[2] = g_GameConfig.m_pTrack->m_staffGhostTimes[2];
-		targets[3] = g_GameConfig.m_pTrack->m_staffGhostTimes[3];
+		targets[0] = GameManager::m_GameConfig.m_pTrack->m_staffGhostTimes[0];
+		targets[1] = GameManager::m_GameConfig.m_pTrack->m_staffGhostTimes[1];
+		targets[2] = GameManager::m_GameConfig.m_pTrack->m_staffGhostTimes[2];
+		targets[3] = GameManager::m_GameConfig.m_pTrack->m_staffGhostTimes[3];
 	}
 	const float time = static_cast<Race_GameTypeHotLap*>(RaceHandler::m_pGameType)->m_lapRecords[racer][3];
 	int medal;
@@ -560,9 +560,9 @@ bool cProgressUnlockHelpers::HasAGPChapterBeenUnlocked()
 	return 0;
 }
 
-FeUnlock* cProgressUnlockHelpers::GetNextFeUnlock()
+cProgressUnlockHelpers::UnlockStruct* cProgressUnlockHelpers::GetNextFeUnlock()
 {
-	FeUnlock* const next = m_FeUnlocks[FeGetter];
+	cProgressUnlockHelpers::UnlockStruct* const next = m_FeUnlocks[FeGetter];
 	++FeGetter;
 	return next;
 }
@@ -574,9 +574,9 @@ void cProgressUnlockHelpers::UpdateOnlineStats()
 		return;
 	}
 	const unsigned int list = Network_GetMatchmakingGameIndex();
-	for (unsigned int i = 0; i < static_cast<unsigned int>(g_GameConfig.m_numCars); ++i)
+	for (unsigned int i = 0; i < static_cast<unsigned int>(GameManager::m_GameConfig.m_numCars); ++i)
 	{
-		if (g_GameConfig.m_driverTypes[i] == EControlType_AI || g_GameConfig.m_driverTypes[i] == EControlType_RemoteAI || g_GameConfig.m_driverTypes[i] == EControlType_Remote)
+		if (GameManager::m_GameConfig.m_driverTypes[i] == EControlType_AI || GameManager::m_GameConfig.m_driverTypes[i] == EControlType_RemoteAI || GameManager::m_GameConfig.m_driverTypes[i] == EControlType_Remote)
 		{
 			continue;
 		}
@@ -606,7 +606,7 @@ void cProgressUnlockHelpers::UpdatePartyPlayStats()
 	{
 		return;
 	}
-	const unsigned int racers = static_cast<unsigned int>(g_GameConfig.m_numCars);
+	const unsigned int racers = static_cast<unsigned int>(GameManager::m_GameConfig.m_numCars);
 	if (!cPartyPlayChooseNetType::m_bIsLocal)
 	{
 		if (!Network_IsJoinedGame())
@@ -627,8 +627,8 @@ void cProgressUnlockHelpers::UpdatePartyPlayStats()
 	}
 	for (unsigned int racer = 0; racer < racers; ++racer)
 	{
-		if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
-			g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
+		if (GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_AI || GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
+			GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_Remote)
 		{
 			continue;
 		}
@@ -672,11 +672,11 @@ unsigned int cProgressUnlockHelpers::GetAllXpEarned(unsigned int racer)
 
 void cProgressUnlockHelpers::SetCurrentPlayersPlayed()
 {
-	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	for (int i = 0; i < GameManager::m_GameConfig.m_numCars; ++i)
 	{
-		if (g_GameConfig.m_driverTypes[i] != EControlType_AI && g_GameConfig.m_driverTypes[i] != EControlType_RemoteAI && g_GameConfig.m_driverTypes[i] != EControlType_Remote)
+		if (GameManager::m_GameConfig.m_driverTypes[i] != EControlType_AI && GameManager::m_GameConfig.m_driverTypes[i] != EControlType_RemoteAI && GameManager::m_GameConfig.m_driverTypes[i] != EControlType_Remote)
 		{
-			g_GameConfig.m_pRacerInfo[i]->m_played = true;
+			GameManager::m_GameConfig.m_pRacerInfo[i]->m_played = true;
 		}
 	}
 }
@@ -789,13 +789,13 @@ void cProgressUnlockHelpers::AddXPPointsEarned()
 	{
 		return;
 	}
-	const unsigned int racers = static_cast<unsigned int>(g_GameConfig.m_numCars);
+	const unsigned int racers = static_cast<unsigned int>(GameManager::m_GameConfig.m_numCars);
 	const unsigned int* selectedMod = cCharacterSelectMulti::m_uiSelectedMod;
 	for (unsigned int racer = 0; racer < racers; ++racer)
 	{
-		const RacerInfo* const info = g_GameConfig.m_pRacerInfo[racer];
-		if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
-			g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
+		const RacerInfo* const info = GameManager::m_GameConfig.m_pRacerInfo[racer];
+		if (GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_AI || GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
+			GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_Remote)
 		{
 			continue;
 		}
@@ -822,10 +822,10 @@ void cProgressUnlockHelpers::AddXPPointsEarned()
 	const unsigned int modBits[kModLevels] = { RacerInfo::kMod_Challenge, RacerInfo::kMod_LevelUp1, RacerInfo::kMod_LevelUp2, RacerInfo::kMod_LevelUp3, RacerInfo::kMod_LevelUp4 };
 	for (unsigned int racer = 0; racer < racers; ++racer)
 	{
-		const RacerInfo* const info = g_GameConfig.m_pRacerInfo[racer];
+		const RacerInfo* const info = GameManager::m_GameConfig.m_pRacerInfo[racer];
 		const unsigned int index = GameDatabase::GetRacerIndex(info);
-		if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
-			g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
+		if (GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_AI || GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
+			GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_Remote)
 		{
 			continue;
 		}
@@ -837,7 +837,7 @@ void cProgressUnlockHelpers::AddXPPointsEarned()
 				continue;
 			}
 			const unsigned int name = info->m_hash;
-			const unsigned int owned = FeGameDatabaseHelpers::GetCharacterModsOwned(name);
+			const unsigned int owned = FeGameDatabaseHelpers::GetCharacterModsBits(name);
 			if ((modBits[level] & owned) == 0)
 			{
 				FeGameDatabaseHelpers::SetCharacterModsBits(name, owned | modBits[level]);
@@ -962,16 +962,16 @@ bool cProgressUnlockHelpers::UnlockTrack(unsigned int track, bool mirror, bool q
 void cProgressUnlockHelpers::SetPlayedWhatWeNeedTo()
 {
 	SetCurrentGPPlayed();
-	if (g_GameConfig.m_mirrored != 0)
+	if (GameManager::m_GameConfig.m_mirrored != 0)
 	{
-		g_GameConfig.m_pTrack->m_mirrorPlayed = true;
+		GameManager::m_GameConfig.m_pTrack->m_mirrorPlayed = true;
 	}
 	else
 	{
-		g_GameConfig.m_pTrack->m_played = true;
+		GameManager::m_GameConfig.m_pTrack->m_played = true;
 	}
 	SetCurrentPlayersPlayed();
-	g_GameConfig.m_pEvent->m_played = true;
+	GameManager::m_GameConfig.m_pEvent->m_played = true;
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_WorldTour)
 	{
 		const int chapter = GetSelectedWTChapter();
@@ -985,7 +985,7 @@ void cProgressUnlockHelpers::SetPlayedWhatWeNeedTo()
 // after the last round of a grand prix: the best finish and time, then for a human on the podium
 // the next cup (and after the fifth cup the mii and the avatar), or after the last cup the
 // all-star class and eggman
-void cProgressUnlockHelpers::UnlockNextGPItems()
+void cProgressUnlockHelpers::UnlockNextGPEvent()
 {
 	const unsigned int cup = cGrandPrixSelect::m_uiSelectedGP;
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode != eFrontEndMode_GrandPrix)
@@ -1000,11 +1000,11 @@ void cProgressUnlockHelpers::UnlockNextGPItems()
 	if (cup < GameDatabase::m_uNumGPS - 1)
 	{
 		const int difficulty = g_ASNProfile != 0 ? static_cast<int>(g_ASNProfile->m_difficulty) : 0;
-		for (int position = 0; position < g_GameConfig.m_numCars; ++position)
+		for (int position = 0; position < GameManager::m_GameConfig.m_numCars; ++position)
 		{
 			const unsigned int racer = GrandPrixTournament::GetRacerInPosition(static_cast<unsigned int>(position));
-			if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
-				g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
+			if (GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_AI || GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
+				GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_Remote)
 			{
 				continue;
 			}
@@ -1048,11 +1048,11 @@ void cProgressUnlockHelpers::UnlockNextGPItems()
 	else if (cup == GameDatabase::m_uNumGPS - 1)
 	{
 		const int difficulty = g_ASNProfile != 0 ? static_cast<int>(g_ASNProfile->m_difficulty) : 0;
-		for (int position = 0; position < g_GameConfig.m_numCars; ++position)
+		for (int position = 0; position < GameManager::m_GameConfig.m_numCars; ++position)
 		{
 			const unsigned int racer = GrandPrixTournament::GetRacerInPosition(static_cast<unsigned int>(position));
-			if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
-				g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
+			if (GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_AI || GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
+				GameManager::m_GameConfig.m_driverTypes[racer] == EControlType_Remote)
 			{
 				continue;
 			}
@@ -1238,9 +1238,9 @@ bool cProgressUnlockHelpers::CheckEventsUnlocksHaveBeenUnlocked(unsigned int cha
 
 // The queued unlocks of one kind, in order: the front end's (world tour events, grand prix
 // chapters, characters) or the in-game ones (tracks and mirror tracks, game modes).
-std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedWTEvents()
+std::vector<cProgressUnlockHelpers::UnlockStruct*> cProgressUnlockHelpers::GetWTEventsUnlockedList()
 {
-	std::vector<FeUnlock*> unlocks;
+	std::vector<cProgressUnlockHelpers::UnlockStruct*> unlocks;
 	for (unsigned int i = 0; i < FeSetter; ++i)
 	{
 		if (m_FeUnlocks[i]->m_kind == Hash("WT_EVENT"))
@@ -1251,9 +1251,9 @@ std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedWTEvents()
 	return unlocks;
 }
 
-std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedGPChapters()
+std::vector<cProgressUnlockHelpers::UnlockStruct*> cProgressUnlockHelpers::GetGPUnlockedList()
 {
-	std::vector<FeUnlock*> unlocks;
+	std::vector<cProgressUnlockHelpers::UnlockStruct*> unlocks;
 	for (unsigned int i = 0; i < FeSetter; ++i)
 	{
 		if (m_FeUnlocks[i]->m_kind == Hash("GP_CHAPTER"))
@@ -1264,9 +1264,9 @@ std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedGPChapters()
 	return unlocks;
 }
 
-std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedTracks()
+std::vector<cProgressUnlockHelpers::UnlockStruct*> cProgressUnlockHelpers::GetTrackUnlockedList()
 {
-	std::vector<FeUnlock*> unlocks;
+	std::vector<cProgressUnlockHelpers::UnlockStruct*> unlocks;
 	for (unsigned int i = 0; i < IgSetter; ++i)
 	{
 		if (m_IngameUnlocks[i]->m_kind == Hash("TRACK") || m_IngameUnlocks[i]->m_kind == Hash("MIRROR_TRACK"))
@@ -1277,9 +1277,9 @@ std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedTracks()
 	return unlocks;
 }
 
-std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedGameModes()
+std::vector<cProgressUnlockHelpers::UnlockStruct*> cProgressUnlockHelpers::GetGameModeUnlockedList()
 {
-	std::vector<FeUnlock*> unlocks;
+	std::vector<cProgressUnlockHelpers::UnlockStruct*> unlocks;
 	for (unsigned int i = 0; i < IgSetter; ++i)
 	{
 		if (m_IngameUnlocks[i]->m_kind == Hash("GAME_MODE"))
@@ -1290,9 +1290,9 @@ std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedGameModes()
 	return unlocks;
 }
 
-std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedCharacters()
+std::vector<cProgressUnlockHelpers::UnlockStruct*> cProgressUnlockHelpers::GetCharactersWhichHaveJustBeenUnlocked()
 {
-	std::vector<FeUnlock*> unlocks;
+	std::vector<cProgressUnlockHelpers::UnlockStruct*> unlocks;
 	for (unsigned int i = 0; i < FeSetter; ++i)
 	{
 		if (m_FeUnlocks[i]->m_kind == Hash("CHARACTER"))
@@ -1306,7 +1306,7 @@ std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedCharacters()
 // A race has ended: the unlock lists start over, the XP goes in, and the world tour node keeps
 // its previous stars and its best difficulty; whatever the race unlocked follows, then the
 // stats and the profile's race counters.
-void Progress_UpdateAfterRace()
+void cProgressUnlockHelpers::UpdateAllProgression()
 {
 	cProgressUnlockHelpers::ClearUnlocks();
 	cProgressUnlockHelpers::SetPlayedWhatWeNeedTo();
@@ -1322,12 +1322,12 @@ void Progress_UpdateAfterRace()
 			node.m_stars = node.m_stars > reached ? node.m_stars : reached;
 		}
 	}
-	cProgressUnlockHelpers::UnlockNextGPItems();
+	cProgressUnlockHelpers::UnlockNextGPEvent();
 	cProgressUnlockHelpers::UnlockNextWorldTourItems(false, false, false);
 	cProgressUnlockHelpers::UpdateOnlineStats();
 	cProgressUnlockHelpers::UpdatePartyPlayStats();
 	cProgressUnlockHelpers::UnlockGameMode(RaceHandler::m_pCurrentGame->m_nameHash, true, false);
-	cProgressUnlockHelpers::UnlockTrack(RaceHandler::m_pTrack->m_pInfo->m_nameHash, g_GameConfig.m_mirrored != 0, true, false);
+	cProgressUnlockHelpers::UnlockTrack(RaceHandler::m_pTrack->m_pInfo->m_nameHash, GameManager::m_GameConfig.m_mirrored != 0, true, false);
 	++g_ASNProfile->m_racesFinished;
 	if (RaceHandler::m_pGameType->Succeeded(-1) != 0)
 	{

@@ -223,7 +223,7 @@ namespace AllStar
 		SlXML::AccessF32(group, "cameraEffectMinSpeed", &m_cameraEffectMinSpeed, flags, 0.0f, 200.0f, 0.01f);
 		SlXML::AccessF32(group, "cameraEffectMaxSpeed", &m_cameraEffectMaxSpeed, flags, 0.0f, 200.0f, 0.01f);
 
-		AllStar::AllStarRacerSetup* record = m_racers;
+		AllStar::CharacterOverrides* record = m_racers;
 		for (unsigned int i = 0; i < GameDatabase::m_uNumRacers; ++i)
 		{
 			if (i >= kNumRacerSlots)
@@ -694,7 +694,7 @@ namespace AllStar
 			return;
 		}
 		using namespace SlSimdMath;
-		const SlMatrix4& identity = g_SlMatrix4_Identity;
+		const SlMatrix4& identity = sSlMatrix4Identity;
 		const SlMat translate(SlVec(identity.row[0]), SlVec(identity.row[1]), SlVec(identity.row[2]),
 			SlVec(m_pSetup->m_racers[index].m_modelOffset) + SlVec(identity.row[3]));
 		Multiply(translate, matrix).Store(matrix);
@@ -963,7 +963,7 @@ namespace AllStar
 			RacerTransformService* const transforms = static_cast<RacerTransformService*>(m_pOwner->m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE));
 			if (transforms != 0)
 			{
-				transforms->ClearQueuedTransforms();
+				transforms->FlushCommandQueue();
 			}
 			Animator* const animator = m_pOwner->m_models[3].m_pAnimator;
 			if (animator != 0)
@@ -1060,7 +1060,7 @@ namespace AllStar
 			RacerTransformService* const transforms = static_cast<RacerTransformService*>(m_pOwner->m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE));
 			if (transforms != 0)
 			{
-				transforms->ClearQueuedTransforms();
+				transforms->FlushCommandQueue();
 			}
 			Animator* const animator = m_pOwner->m_models[3].m_pAnimator;
 			if (animator != 0)
@@ -1089,7 +1089,7 @@ namespace AllStar
 			return;
 		}
 		AllStarSetup::m_defaultSetup.Serialise(attribute, flags);
-		HoverPlaneParams_SerialiseShared(attribute, flags);
+		HoverPlaneParams_SerialiseSetup(attribute, flags);
 		AllStarCoinManager::Serialise(attribute, flags);
 	}
 
@@ -1112,7 +1112,7 @@ namespace AllStar
 		m_animScene = model.Get()->Instance("AllStarCamera", m_pOwner->GetNode().Get(), 1);
 		if (m_animScene.Get() != 0)
 		{
-			m_animAnimator = SePtr<SeInstanceAnimatorNode>(m_animScene->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
+			m_animAnimator = SePtr<SeInstanceAnimatorNode>(m_animScene->FindFirstDecendantThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 			if (m_animAnimator.Get() != 0)
 			{
 				const SePtr<SeDefinitionAnimationStreamNode> anim(
@@ -1137,7 +1137,7 @@ namespace AllStar
 						return 0;
 					}
 					m_anim = SePtr<SeInstanceAnimationStreamNode>(
-						m_animScene->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI));
+						m_animScene->FindFirstDecendantThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI));
 					if (m_anim.Get() == 0)
 					{
 						return 0;

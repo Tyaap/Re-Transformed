@@ -4,13 +4,11 @@
 #include "SumoPlatform.h"
 #include "SlMemory/Common/SlMemory.h"
 
-extern SumoPlatform* g_SumoPlatform_Instance;  // 0x00E9A968  (SumoPlatform's instance)
-
 inline SumoPlatform* SumoPlatform::GetInstance()
 {
-	if (g_SumoPlatform_Instance == 0)
+	if (ms_pSingletonObj == 0)
 	{
-		g_SumoPlatform_Instance = new SumoPlatform();
+		ms_pSingletonObj = new SumoPlatform();
 	}
-	return g_SumoPlatform_Instance;
+	return ms_pSingletonObj;
 }

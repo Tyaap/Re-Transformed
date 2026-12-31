@@ -15,41 +15,41 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 
-float g_DriftSpray_History0;  // 0x00C572AC
-float g_DriftSpray_SpawnFromSpeed = 0.75f;  // 0x00BB3D74
-float g_DriftSpray_SpawnFromDrift = 0.25f;  // 0x00BB3E34
-float g_DriftSpray_History1 = 0.75f;  // 0x00BB3EA0
-float g_DriftSpray_ScaleFromSpeed = 0.75f;  // 0x00BB3EA4
-float g_DriftSpray_ScaleFromDrift = 0.5f;  // 0x00BB3EA8
-float g_DriftSpray_History2 = 0.25f;  // 0x00BB3EAC
-float g_DriftSpray_VelocityFromSpeed = 0.6f;  // 0x00BB3EB0
-float g_DriftSpray_VelocityFromDrift = 0.15f;  // 0x00BB3EB4
-float g_DriftSpray_Life = 1.25f;  // 0x00BB3EB8
-float g_DriftSpray_LifeFromSpeed = -0.35f;  // 0x00BB3EBC
-float g_DriftSpray_Yaw = 1.57f;  // 0x00BB3EC0 (1.57)
-float g_DriftSpray_History3 = -0.4f;  // 0x00BB3EC4
+float s_fSprayIntensityMin;  // 0x00C572AC
+float s_fSprayIntensitySpeedMul = 0.75f;  // 0x00BB3D74
+float s_fSprayIntensityAngleMul = 0.25f;  // 0x00BB3E34
+float s_fSprayThicknessMin = 0.75f;  // 0x00BB3EA0
+float s_fSprayThicknessSpeedMul = 0.75f;  // 0x00BB3EA4
+float s_fSprayThicknessAngleMul = 0.5f;  // 0x00BB3EA8
+float s_fSprayRadiusMin = 0.25f;  // 0x00BB3EAC
+float s_fSprayRadiusSpeedMul = 0.6f;  // 0x00BB3EB0
+float s_fSprayRadiusAngleMul = 0.15f;  // 0x00BB3EB4
+float s_fSprayLifeMin = 1.25f;  // 0x00BB3EB8
+float s_fSprayLifeSpeedOffset = -0.35f;  // 0x00BB3EBC
+float s_fSprayOrientY = 1.57f;  // 0x00BB3EC0 (1.57)
+float s_fSprayOrientZMaxOffset = -0.4f;  // 0x00BB3EC4
 
 void GameEffectBoatWaterDriftSpray::ResetHistory()
 {
 	float* const history = m_history;
-	history[0] = g_DriftSpray_History0;
-	history[1] = g_DriftSpray_History1;
-	history[2] = g_DriftSpray_History2;
-	history[3] = g_DriftSpray_History3;
+	history[0] = s_fSprayIntensityMin;
+	history[1] = s_fSprayThicknessMin;
+	history[2] = s_fSprayRadiusMin;
+	history[3] = s_fSprayOrientZMaxOffset;
 }
 
 GameEffectBoatWaterDriftSpray::GameEffectBoatWaterDriftSpray()
 {
 	float* const history = m_history;
-	history[0] = g_DriftSpray_History0;
+	history[0] = s_fSprayIntensityMin;
 	m_isActive = 0;
-	history[1] = g_DriftSpray_History1;
+	history[1] = s_fSprayThicknessMin;
 	m_pAnchors[1] = 0;
 	m_pAnchors[0] = 0;
-	history[2] = g_DriftSpray_History2;
+	history[2] = s_fSprayRadiusMin;
 	m_side = 0;
 	m_boostMask = 0;
-	history[3] = g_DriftSpray_History3;
+	history[3] = s_fSprayOrientZMaxOffset;
 	m_kind = kKind_BoatWaterDriftSpray;
 }
 
@@ -87,25 +87,25 @@ int GameEffectBoatWaterDriftSpray::Update(float)
 	const float drift = SL_CLAMP((fabsf(boat->m_slipAngle) - s_fAngleMin) / (s_fAngleMax - s_fAngleMin), 0.0f, 1.0f);
 
 	// the targets
-	float spawn = g_DriftSpray_History0;
-	float scale = g_DriftSpray_History1;
-	float speedUp = g_DriftSpray_History2;
-	float angle = g_DriftSpray_History3;
-	float life = g_DriftSpray_Life;
+	float spawn = s_fSprayIntensityMin;
+	float scale = s_fSprayThicknessMin;
+	float speedUp = s_fSprayRadiusMin;
+	float angle = s_fSprayOrientZMaxOffset;
+	float life = s_fSprayLifeMin;
 	if (boat->m_pDrift->IsDrifting() && s_fDepthMin < depth && depth <= s_fDepthMax)
 	{
-		spawn = g_DriftSpray_History0 + rate * (drift * g_DriftSpray_SpawnFromDrift + speed * g_DriftSpray_SpawnFromSpeed);
-		scale = (g_DriftSpray_ScaleFromSpeed * speed + g_DriftSpray_ScaleFromDrift * drift) * rate + g_DriftSpray_History1;
-		speedUp = g_DriftSpray_History2 + rate * (g_DriftSpray_VelocityFromSpeed * speed + g_DriftSpray_VelocityFromDrift * drift);
-		angle = (1.0f - speed * rate) * g_DriftSpray_History3;
+		spawn = s_fSprayIntensityMin + rate * (drift * s_fSprayIntensityAngleMul + speed * s_fSprayIntensitySpeedMul);
+		scale = (s_fSprayThicknessSpeedMul * speed + s_fSprayThicknessAngleMul * drift) * rate + s_fSprayThicknessMin;
+		speedUp = s_fSprayRadiusMin + rate * (s_fSprayRadiusSpeedMul * speed + s_fSprayRadiusAngleMul * drift);
+		angle = (1.0f - speed * rate) * s_fSprayOrientZMaxOffset;
 		const unsigned int boost = boat->m_waterSurface.m_found != 0 ? boat->m_waterSurface.m_flags : 0;
 		if ((m_boostMask & boost) == 0)
 		{
-			life = (rate * g_DriftSpray_LifeFromSpeed * speed + g_DriftSpray_Life) * speedUp;
+			life = (rate * s_fSprayLifeSpeedOffset * speed + s_fSprayLifeMin) * speedUp;
 		}
 		else
 		{
-			life = (g_DriftSpray_Life + 0.0f) * speedUp;
+			life = (s_fSprayLifeMin + 0.0f) * speedUp;
 		}
 	}
 
@@ -123,11 +123,11 @@ int GameEffectBoatWaterDriftSpray::Update(float)
 
 	// the spray's turn, the side and the system's inverse (its axes made orthonormal)
 	SlMatrix4A turn;
-	turn.AsMatrix4().row[0] = SlVec(g_SlMatrix4_Identity.row[0]);
-	turn.AsMatrix4().row[1] = SlVec(g_SlMatrix4_Identity.row[1]);
-	turn.AsMatrix4().row[2] = SlVec(g_SlMatrix4_Identity.row[2]);
-	turn.AsMatrix4().row[3] = SlVec(g_SlMatrix4_Identity.row[3]);
-	SlMatrix4_PreRotateY(&turn.AsMatrix4(), g_DriftSpray_Yaw);
+	turn.AsMatrix4().row[0] = SlVec(sSlMatrix4Identity.row[0]);
+	turn.AsMatrix4().row[1] = SlVec(sSlMatrix4Identity.row[1]);
+	turn.AsMatrix4().row[2] = SlVec(sSlMatrix4Identity.row[2]);
+	turn.AsMatrix4().row[3] = SlVec(sSlMatrix4Identity.row[3]);
+	SlMatrix4_PreRotateY(&turn.AsMatrix4(), s_fSprayOrientY);
 	SlMatrix_RotateLocalZ(turn.AsMatrix4(), angle);
 	const unsigned int side = static_cast<unsigned int>(boat->m_pDrift->m_driftDirection + 1.0) >> 1;
 	if (m_side != side)

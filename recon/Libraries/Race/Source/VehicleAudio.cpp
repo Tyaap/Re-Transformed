@@ -31,17 +31,17 @@ namespace
 	const double kThirdStep = 10.0;
 }
 
-extern const char* g_VehicleAudio_DefinitionKinds[3] = { "_Engine", "_SurfaceContact", "_Driver" };  // 0x00B64FA8 (by definition)
-extern const char* g_VehicleAudio_InstanceSuffixes[4] = { "_Car", "_Plane", "_Boat", "_Transformer" };  // 0x00B64FB4 (by vehicle kind)
+const char* g_pVehicleAudioDefNodes[3] = { "_Engine", "_SurfaceContact", "_Driver" };  // 0x00B64FA8 (by definition)
+const char* g_VehicleType[4] = { "_Car", "_Plane", "_Boat", "_Transformer" };  // 0x00B64FB4 (by vehicle kind)
 float g_VehicleAudio_CollisionRetrigger = 0.5f;  // 0x00B64FE0
 float g_VehicleAudio_ContactTimeLimit = 0.5f;  // 0x00B64FE8
 
-unsigned char g_VehicleAudio_UpdateSurfaceContact = 1;  // 0x00B64E7C
-unsigned char g_VehicleAudio_UpdateEngine = 1;  // 0x00B64E7D
-unsigned char g_VehicleAudio_UpdateCollisions = 1;  // 0x00B64E7E
+unsigned char VehicleAudioBase::ms_bUpdateWheels = 1;  // 0x00B64E7C
+unsigned char VehicleAudioBase::ms_bUpdateEngine = 1;  // 0x00B64E7D
+unsigned char VehicleAudioBase::ms_bUpdateCollision = 1;  // 0x00B64E7E
 
 SlStringT<char> g_VehicleAudio_UnusedName;  // 0x00BC7924 (nothing reads it)
-SlStringT<char> g_AirTimeName("AirTime");  // 0x00BC7944
+SlStringT<char> gAirTime("AirTime");  // 0x00BC7944
 
 // the general tuning defaults (the object is set up statically; nothing calls the constructor).
 VehicleAudioGeneral_Tweaks::VehicleAudioGeneral_Tweaks()
@@ -309,7 +309,7 @@ void VehicleAudioBase::UpdateCollisions(float dt)
 	{
 		if (m_timeInAir != 0.0f && timeInAir == 0.0f)
 		{
-			contact->SetParameter(g_AirTimeName.AsChar(), m_timeInAir);
+			contact->SetParameter(gAirTime.AsChar(), m_timeInAir);
 			m_timeInAir = timeInAir;
 			m_landed = 1;
 		}
@@ -380,7 +380,7 @@ void VehicleAudioBase::CreateInstanceNodes(VehicleAudio_InstanceMap* map)
 		const unsigned int seconds = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds;
 		const float now = static_cast<float>(seconds) + SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction;
 		char name[256];
-		sprintf(name, "%s%s_%i_%f", m_definitions[map->m_definition].Get()->GetName(), g_VehicleAudio_InstanceSuffixes[map->m_suffix], i, now);
+		sprintf(name, "%s%s_%i_%f", m_definitions[map->m_definition].Get()->GetName(), g_VehicleType[map->m_suffix], i, now);
 		const SePtr<SeAudio_Wwise_ParamControl_InstanceNode> node = m_definitions[map->m_definition].Get()->Instance(name, map->m_parents[i], 1);
 		if (node == 0)
 		{
@@ -422,7 +422,7 @@ void VehicleAudioBase::CreateInstanceNodes(VehicleAudio_InstanceMap* map)
 }
 
 // The three definitions let go.
-void VehicleAudioBase::ReleaseDefinitions()
+void VehicleAudioBase::DestroyNodes()
 {
 	for (int i = 0; i < 3; ++i)
 	{
@@ -432,7 +432,7 @@ void VehicleAudioBase::ReleaseDefinitions()
 
 VehicleAudioBase::~VehicleAudioBase()
 {
-	ReleaseDefinitions();
+	DestroyNodes();
 }
 
 // The constructor: for the racer and vehicle type, three parameter-control definitions (engine,
@@ -452,8 +452,8 @@ VehicleAudioBase::VehicleAudioBase(Racer* racer, eVehicleTypes type) : m_pRacer(
 			const unsigned int seconds = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds;
 			const float now = static_cast<float>(seconds) + SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction;
 			char name[256];
-			sprintf(name, "%s%s%s_%i_%f", racer->m_characterName.GetFilename(), g_VehicleAudio_DefinitionKinds[i],
-				g_VehicleAudio_InstanceSuffixes[type], i, now);
+			sprintf(name, "%s%s%s_%i_%f", racer->m_characterName.GetFilename(), g_pVehicleAudioDefNodes[i],
+				g_VehicleType[type], i, now);
 			definition->SetUidName(name, 1);
 			definition->m_environmental = 1;
 		}
@@ -521,7 +521,7 @@ void VehicleAudioBase::EngineSwitch(bool on)
 	}
 }
 
-void VehicleAudioBase::PlayEngineEvent(int event, bool flag)
+void VehicleAudioBase::TriggerEngineEvent(int event, bool flag)
 {
 	SeDefinitionNode* const engine = m_definitions[VehicleAudioDefNodes_Engine].Get();
 	if (engine == 0)
@@ -553,7 +553,7 @@ SeAudio_Wwise_ParamControl_InstanceNode* VehicleAudioBase::GetInstance(VehicleAu
 }
 
 // every instance of the definition listens to the listeners in the mask
-void VehicleAudioBase::SetActiveListeners(VehicleAudioDefNodes node, unsigned int listeners)
+void VehicleAudioBase::SetListenersMask(VehicleAudioDefNodes node, unsigned int listeners)
 {
 	const SePtr<SeDefinitionNode> definition = m_definitions[node];
 	if (definition.Get() == 0)
@@ -563,7 +563,7 @@ void VehicleAudioBase::SetActiveListeners(VehicleAudioDefNodes node, unsigned in
 	for (unsigned int i = 0; i < definition.Get()->GetInstances()->GetSize(); ++i)
 	{
 		const SePtr<SeAudio_Wwise_ParamControl_InstanceNode> instance = definition.Get()->GetInstance(i);
-		instance.Get()->SetActiveListeners(listeners);
+		instance.Get()->SetListenerMask(listeners);
 	}
 }
 
@@ -623,7 +623,7 @@ void VehicleAudioBase::KillSwitch(unsigned int kill)
 }
 
 // Every instance of the three definitions gets its update.
-void VehicleAudioBase::UpdateParamControls()
+void VehicleAudioBase::ForceUpdateOfNodes()
 {
 	for (int node = 0; node < 3; ++node)
 	{
@@ -678,7 +678,7 @@ void VehicleAudioBase::Update(float dt)
 	}
 	if (m_pRacer->GetTransformState() == 2 || m_pRacer->GetTransformState() == 3)
 	{
-		UpdateParamControls();
+		ForceUpdateOfNodes();
 	}
 	for (unsigned int i = 0; m_definitions[0].Get() != 0 && i < m_definitions[0]->GetInstances()->GetSize(); ++i)
 	{
@@ -692,13 +692,13 @@ void VehicleAudioBase::Update(float dt)
 			node->SetAudioOutputControllerMask(RaceHandler::m_pWorld->m_pAudioManager->GetAudioCtrlrMaskFromControllerTypeAndSoundCat(static_cast<EControlTypes>(control), channel));
 		}
 	}
-	if (g_VehicleAudio_UpdateEngine != 0)
+	if (ms_bUpdateEngine != 0)
 	{
 		UpdateEngine(dt);
 	}
 	if (m_definitions[1].Get() != 0)
 	{
-		if (g_VehicleAudio_UpdateSurfaceContact != 0)
+		if (ms_bUpdateWheels != 0)
 		{
 			const int control = m_pRacer->m_control;
 			if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
@@ -706,7 +706,7 @@ void VehicleAudioBase::Update(float dt)
 				UpdateSurfaceContact(dt);
 			}
 		}
-		if (g_VehicleAudio_UpdateCollisions != 0)
+		if (ms_bUpdateCollision != 0)
 		{
 			UpdateCollisions(dt);
 		}

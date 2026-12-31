@@ -40,7 +40,7 @@ bool cNetwork::GetIsPartyPlayMode()
 }
 
 // Maps the row selected in the matchmaking menu to the value its caller stores in m_gameMode.
-int MatchMakingSelectionToGameMode()
+int cNetwork_SortOutMatchMakingGameMode()
 {
 	switch (cMatchMakingMenu::m_uiSelectedPos)
 	{
@@ -140,7 +140,7 @@ void cNetwork::Update()
 		else if (mode == eFrontEndMode_Online)
 		{
 			options.SetParty(false);
-			options.SetMatchMode(MatchMakingSelectionToGameMode());
+			options.SetMatchMode(cNetwork_SortOutMatchMakingGameMode());
 		}
 		Network_StartGameSearch(lan, static_cast<unsigned char>(Network_GetPadMask(lan)), options, m_invited);
 		m_networkState = kNetworkState_Searching;
@@ -157,7 +157,7 @@ void cNetwork::Update()
 		{
 		case eFrontEndMode_Online:
 		{
-			m_gameMode = MatchMakingSelectionToGameMode();
+			m_gameMode = cNetwork_SortOutMatchMakingGameMode();
 			const std::vector<PPEventInfo*> events = FeGameDatabaseHelpers::GetAllMatchMakingEvents(cMatchMakingMenu::m_uiSelectedPos);
 			unsigned int count = events.size();
 			switch (cMatchMakingMenu::m_uiSelectedPos)
@@ -237,9 +237,9 @@ void cNetwork::Update()
 			}
 			m_searchShown = true;
 		}
-		if (Network_IsNotSearching())
+		if (Network_IsSearchFinished())
 		{
-			Network_SortMatchesFound();
+			Network_SortSearchResults();
 			m_searchShown = false;
 			m_joinAttempt = 0;
 			m_networkState = kNetworkState_TryJoin;
@@ -247,7 +247,7 @@ void cNetwork::Update()
 		break;
 	case kNetworkState_TryJoin:
 	{
-		const unsigned int found = static_cast<unsigned int>(Network_GetFoundNum());
+		const unsigned int found = static_cast<unsigned int>(Network_GetNumSearchResults());
 		RaceNetDebugPrintf("Got %d search results...\n", found);
 		const unsigned int tries = found <= 3 ? found : 3;
 		if (found != 0 && m_joinAttempt < static_cast<int>(tries))
@@ -282,7 +282,7 @@ void cNetwork::Update()
 	case kNetworkState_Joining:
 		if (!Network_IsJoinedGame())
 		{
-			if (Network_IsMatchIdle())
+			if (Network_IsJoinFailed())
 			{
 				RaceNetDebugPrintf("Match join failed!\n");
 				++m_joinAttempt;

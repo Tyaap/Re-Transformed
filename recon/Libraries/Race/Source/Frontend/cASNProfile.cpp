@@ -728,7 +728,7 @@ void cASNProfile::OnLoad()
 	{
 		rows = sheet->m_columnCount;
 	}
-	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 	if (user != 0)
 	{
 		for (unsigned int i = 0; i < rows; ++i)
@@ -857,7 +857,7 @@ void cASNProfile::InitialiseOptions()
 	SlAudio_Wwise::SetRTPCValue(SlStringT<char>("Slider_Announcer").AsChar(), static_cast<float>(m_announcerVolume), 0xFFFFFFFF);
 	SlAudio_Wwise::SetRTPCValue(SlStringT<char>("Slider_Audience").AsChar(), static_cast<float>(m_audienceVolume), 0xFFFFFFFF);
 	SlGamepad::ms_bDisableRumble = m_userFlags == 0;
-	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 	user->m_controlOptions.m_invertFlight = m_invertFlight;
 	user->m_controlOptions.m_rumble = m_userFlags;
 	user->m_controlOptions.m_invertStunts = m_invertStunts;
@@ -1158,7 +1158,7 @@ void cASNProfile::OnSave()
 	{
 		rows = sheet->m_columnCount;
 	}
-	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 	if (user != 0)
 	{
 		for (unsigned int i = 0; i < rows; ++i)

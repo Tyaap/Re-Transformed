@@ -6,7 +6,7 @@
 
 float iSEngAuSim_Clamp(float value, float low, float high);
 
-extern const iSEngAuSimConfig g_iSEngAuSim_DefaultConfig =
+extern const iSEngAuSimConfig defaultEngineConfig =
 {
 	{ { 0.0f, 0.1f, 0.0f, 12.0f },{ 0.1f, 0.2f, -0.5f, 6.5f },{ 0.2f, 0.3f, -0.4f, 4.25f },{ 0.3f, 0.45f, -0.3f, 3.5f },
 	 { 0.45f, 0.7f, -0.2f, 2.0f },{ 0.7f, 1.0f, -0.1f, 1.1f },{ 0.0f, 0.0f, 0.0f, 1.0f },{ 0.0f, 0.0f, 0.0f, 1.0f } },
@@ -22,7 +22,7 @@ extern const iSEngAuSimConfig g_iSEngAuSim_DefaultConfig =
 	75.0f                                   // m_blatMaxPercent
 };  // 0x00A3AC68
 
-extern const char* g_iSEngAuSim_EventNames[5] = { "iSEngAuSim_Event_PlayBlat", "iSEngAuSim_Event_GearDown", "iSEngAuSim_Event_GearUp", "iSEngAuSim_Event_BOVStart", "iSEngAuSim_Event_BOVStop" }; // 0x00BB3C94  "iSEngAuSim_Event_PlayBlat", ...
+const char* iSEngAuSim_EventTxt[5] = { "iSEngAuSim_Event_PlayBlat", "iSEngAuSim_Event_GearDown", "iSEngAuSim_Event_GearUp", "iSEngAuSim_Event_BOVStart", "iSEngAuSim_Event_BOVStop" }; // 0x00BB3C94  "iSEngAuSim_Event_PlayBlat", ...
 float g_iSEngAuSim_BOVMinLoad = 50000.0f;  // 0x00BB3CA8  (50000)
 float g_iSEngAuSim_LoadDropStep = -20.0f;  // 0x00BB3CAC  (-20)
 float g_iSEngAuSim_LoadRiseStep = 20.0f;  // 0x00BB3CB0  (20)
@@ -88,7 +88,7 @@ float iSEngAuSim_Clamp(float value, float low, float high)
 	return low;
 }
 
-void iSEngAuSim::UpdateStartStop(unsigned int)
+void iSEngAuSim::UpdateEngine(unsigned int)
 {
 	if (m_bStartRequested == 1)
 	{
@@ -142,7 +142,7 @@ void iSEngAuSim::UpdateStartStop(unsigned int)
 	}
 }
 
-unsigned int iSEngAuSim::GetCurveSegment(float position) const
+unsigned int iSEngAuSim::computeGear(float position) const
 {
 	if (!(position > 0.0f))
 	{
@@ -182,7 +182,7 @@ void iSEngAuSim::computeRpmRanges()
 
 void iSEngAuSim::TriggerEvent(int event, float value1, float value2, float value3, float value4)
 {
-	iSEngAuSim_DebugPrintf("TriggerEvent: %s 1.%f 2.%f 3.%f 4.%f\n", g_iSEngAuSim_EventNames[event],
+	iSEngAuSim_DebugPrintf("TriggerEvent: %s 1.%f 2.%f 3.%f 4.%f\n", iSEngAuSim_EventTxt[event],
 		static_cast<double>(value1), static_cast<double>(value2), static_cast<double>(value3),
 		static_cast<double>(value4));
 	m_eventFlags[event] = 1;
@@ -230,7 +230,7 @@ iSEngAuSim::iSEngAuSim(const iSEngAuSimConfig* config)
 	m_fSmoothedRpm = 0.0f;
 	if (config == 0 || config->m_numGears == 0)
 	{
-		m_pConfig = &g_iSEngAuSim_DefaultConfig;
+		m_pConfig = &defaultEngineConfig;
 	}
 	m_fRpm = m_pConfig->m_rPMMin;
 	computeRpmRanges();
@@ -246,7 +246,7 @@ iSEngAuSim::iSEngAuSim(const iSEngAuSimConfig* config)
 }
 
 // after the revs drop sharply, a random blip ("blat") is played now and then
-void iSEngAuSim::UpdateBlat(unsigned int dtMs)
+void iSEngAuSim::UpdateExhaust(unsigned int dtMs)
 {
 	float rpm;
 	if (m_iGearUpState != kShift_None)
@@ -341,9 +341,9 @@ void iSEngAuSim::UpdateBlat(unsigned int dtMs)
 
 // the rpm and throttle dip and recover over a few phases whenever the curve segment ("gear")
 // under the engine position changes
-void iSEngAuSim::UpdateGearChange(unsigned int dtMs)
+void iSEngAuSim::UpdateGearbox(unsigned int dtMs)
 {
-	const float gear = static_cast<float>(static_cast<int>(GetCurveSegment(m_fEnginePos)));
+	const float gear = static_cast<float>(static_cast<int>(computeGear(m_fEnginePos)));
 	m_fGear = gear;
 	if (m_fLastGear != gear)
 	{
@@ -507,7 +507,7 @@ void iSEngAuSim::UpdateGearChange(unsigned int dtMs)
 
 // the load follows the throttle (above three quarters) and the revs; a sudden drop from a high
 // load opens the blow-off valve
-void iSEngAuSim::UpdateLoad(unsigned int dtMs)
+void iSEngAuSim::UpdateTurboCharger(unsigned int dtMs)
 {
 	const float previous = m_fLoad;
 	const float rpm = (m_iGearUpState != kShift_None || m_iGearDownState != kShift_None) ? m_fShiftRpm : m_fRpm;
@@ -567,7 +567,7 @@ void iSEngAuSim::UpdateLoad(unsigned int dtMs)
 	}
 }
 
-float iSEngAuSim::GetAcceleration(float position, float speed, float drive, float) const
+float iSEngAuSim::computeAcceleration(float position, float speed, float drive, float) const
 {
 	const float rate = m_pConfig->m_gameAccelRate * 1024.0f;
 	const float accel = drive / rate;
@@ -591,7 +591,7 @@ float iSEngAuSim::EvaluateCurve(float position) const
 		t = position;
 	}
 	const iSEngAuSimConfig::Gear* segment = m_pConfig->m_gears;
-	const iSEngAuSimConfig::Gear* const current = segment + GetCurveSegment(t);
+	const iSEngAuSimConfig::Gear* const current = segment + computeGear(t);
 	float value = (t - current->m_speedMin) * current->m_slope + current->m_offset;
 	for (; segment < current; ++segment)
 	{
@@ -600,7 +600,7 @@ float iSEngAuSim::EvaluateCurve(float position) const
 	return value;
 }
 
-float iSEngAuSim::PositionToRpm(float position) const
+float iSEngAuSim::computeBaseRpm(float position) const
 {
 	const float value = (EvaluateCurve(position) - m_fCurveMin) / (m_fCurveMax - m_fCurveMin);
 	float t;
@@ -625,9 +625,9 @@ void iSEngAuSim::Update(unsigned int dtMs, float speed, float drive, float unuse
 	{
 		// midpoint integration of the engine position over the step
 		const float dt = static_cast<float>(dtMs);
-		const float half = GetAcceleration(m_fEnginePos, speed, drive, unused) * dt * 0.5f + m_fEnginePos;
-		m_fEnginePos = iSEngAuSim_Clamp(GetAcceleration(half, speed, drive, unused) * dt + m_fEnginePos, 0.0f, 1.0f);
-		m_fRpm = PositionToRpm(m_fEnginePos);
+		const float half = computeAcceleration(m_fEnginePos, speed, drive, unused) * dt * 0.5f + m_fEnginePos;
+		m_fEnginePos = iSEngAuSim_Clamp(computeAcceleration(half, speed, drive, unused) * dt + m_fEnginePos, 0.0f, 1.0f);
+		m_fRpm = computeBaseRpm(m_fEnginePos);
 		m_fRpm = iSEngAuSim_Clamp(m_fRpm, m_pConfig->m_rPMMin, m_pConfig->m_rPMMax);
 		m_fThrottle = iSEngAuSim_Clamp(m_fThrottleScale * drive, 0.0f, 1.0f);
 	}
@@ -635,12 +635,12 @@ void iSEngAuSim::Update(unsigned int dtMs, float speed, float drive, float unuse
 	{
 		iSEngAuSim_DebugPrintf("No Engine Update: Gear change or start/stop seq in progress\n");
 	}
-	UpdateStartStop(dtMs);
-	UpdateBlat(dtMs);
-	UpdateGearChange(dtMs);
+	UpdateEngine(dtMs);
+	UpdateExhaust(dtMs);
+	UpdateGearbox(dtMs);
 	const float rpm = (m_iGearUpState != kShift_None || m_iGearDownState != kShift_None) ? m_fShiftRpm : m_fRpm;
 	m_fPitch = (m_pConfig->m_superChargerMaxRPM / m_pConfig->m_rPMMax) * rpm;
-	UpdateLoad(dtMs);
+	UpdateTurboCharger(dtMs);
 	const float change = m_fRpm - m_fLastRpm;
 	if (change != 0.0f)
 	{

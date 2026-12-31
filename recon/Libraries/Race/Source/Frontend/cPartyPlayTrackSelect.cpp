@@ -81,6 +81,17 @@ namespace
 unsigned int cPartyPlayTrackSelect::m_uiSelectedGP;  // 0x00C529C8
 unsigned int cPartyPlayTrackSelect::m_uiSelectedGPTrack;  // 0x00C529CC
 
+// the lost connection pop-up's callback: leave to the net type selection
+void cPartyPlayTrackSelect_NotOnlineCallback(void* data, int)  // 0x0086ABD0 folded with cPartyPlayDiffSelect_NotOnlineCallback on PC
+{
+	if (data != 0)
+	{
+		cPartyPlayTrackSelect* const scene = static_cast<cPartyPlayTrackSelect*>(data);
+		scene->m_backToNetType = true;
+		scene->NextState();
+	}
+}
+
 cPartyPlayTrackSelect::cPartyPlayTrackSelect()
 {
 	m_idleTime = 0.0f;
@@ -600,7 +611,7 @@ void cPartyPlayTrackSelect::Update()
 			return;
 		}
 		if (!cPartyPlayChooseNetType::m_bIsLocal && !PartyManager::IsNetworkAvailableForAll(false) &&
-			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), PartyPlay_LostConnectionPopupCallback, this, -1, 0,
+			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), cPartyPlayTrackSelect_NotOnlineCallback, this, -1, 0,
 				0, -1, 0) != 0)
 		{
 			m_updateStep = cFrontEndScene::kStep_PopUp;
@@ -736,7 +747,7 @@ void cPartyPlayTrackSelect::Update()
 				SetTrackNewToFalse();
 				const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 				TrackInfo* const track = tracks[m_uiSelectedGPTrack >> 1];
-				g_PartyPlaySelectedTrack = track;
+				cLobby::m_PartyTrack = track;
 				bool mirrored;
 				if ((m_uiSelectedGPTrack & 1) != 0)
 				{
@@ -753,7 +764,7 @@ void cPartyPlayTrackSelect::Update()
 					mirrored = false;
 				}
 				cLobby::m_PartyPlayEvent =
-					FeGameDatabaseHelpers::GetPartyPlayEventForGameModeAndTrack(cPartyPlayGameModeSelect::m_uiModeSelectedHash, g_PartyPlaySelectedTrack->m_nameHash, mirrored);
+					FeGameDatabaseHelpers::GetPartyPlayEventForGameModeAndTrack(cPartyPlayGameModeSelect::m_uiModeSelectedHash, cLobby::m_PartyTrack->m_nameHash, mirrored);
 				PlaySound(kSound_Select, OutputRouting_Main);
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_dlcTrackChosen = 1;
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pDlcTrack = track;
@@ -777,9 +788,9 @@ void cPartyPlayTrackSelect::Update()
 					const unsigned int shout = !slot->m_mirrored ? track->m_announcerNameHash : track->m_announcerNameMirrorHash;
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_introSound = Announcer::PlayAnnouncerShout(shout, 0, 0, 2000);
 				}
-				g_PartyPlaySelectedTrack = GameDatabase::GetTrack(hash);
+				cLobby::m_PartyTrack = GameDatabase::GetTrack(hash);
 				cLobby::m_PartyPlayEvent = FeGameDatabaseHelpers::GetPartyPlayEventForGameModeAndTrack(
-					cPartyPlayGameModeSelect::m_uiModeSelectedHash, g_PartyPlaySelectedTrack->m_nameHash, slot->m_mirrored);
+					cPartyPlayGameModeSelect::m_uiModeSelectedHash, cLobby::m_PartyTrack->m_nameHash, slot->m_mirrored);
 				NextState();
 				m_idleTime = 0.0f;
 			}

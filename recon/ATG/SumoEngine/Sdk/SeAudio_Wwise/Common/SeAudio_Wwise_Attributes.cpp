@@ -22,8 +22,8 @@
 
 class SeMenu;
 
-extern const char* g_SeAudio_GameEventNames[2] = { "kAudioEvent_None", "kSomeGameSpecificEvent" };  // 0x00AF0008
-extern const char* g_SeAudio_TriggerTypeNames[4] = { "kTriggerType_None", "kTriggerType_PlayOnStartUp", "kTriggerType_GameEventTrigger", "kTriggerType_CollisionTrigger" }; // 0x00AF0010
+const char* g_pGameSpecificEvents[2] = { "kAudioEvent_None", "kSomeGameSpecificEvent" };  // 0x00AF0008
+const char* g_pTiggerTypes[4] = { "kTriggerType_None", "kTriggerType_PlayOnStartUp", "kTriggerType_GameEventTrigger", "kTriggerType_CollisionTrigger" }; // 0x00AF0010
 
 // a loaded event definition starts with its flags and previous combo choice cleared
 int SeAudio_Wwise_Event_DefinitionNode::OnCreatedObjectFromFile()
@@ -175,7 +175,7 @@ void SeAudio_Wwise_Event_DefinitionNode::OnRegisterAttributes(SeAttribute* attri
 	{
 		for (int i = 0; i < 4; ++i)
 		{
-			triggerType->AddEnumValue(g_SeAudio_TriggerTypeNames[i], i);
+			triggerType->AddEnumValue(g_pTiggerTypes[i], i);
 		}
 	}
 	SeAttribute* const gameEvent = attributes->AddChild("GameEvent", SeDataType(0x506, 0, 0x7FFFFFFF), &m_gameEvent, 1, -1, -1, 0);
@@ -183,7 +183,7 @@ void SeAudio_Wwise_Event_DefinitionNode::OnRegisterAttributes(SeAttribute* attri
 	{
 		for (int i = 0; i < 2; ++i)
 		{
-			gameEvent->AddEnumValue(g_SeAudio_GameEventNames[i], i);
+			gameEvent->AddEnumValue(g_pGameSpecificEvents[i], i);
 		}
 	}
 	attributes->AddChild("PrevComboIndex", SeDataType(0x30005, 0, 0x7FFFFFFF), &m_prevComboIndex, 1, -1, -1, 0);

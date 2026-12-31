@@ -31,8 +31,8 @@ struct SlThreadLocalStorage
 	unsigned int m_count; // +0x14 the slots
 	SlSimdMath::SlMatrix4* m_pMatrixStackBottom; // +0x18
 	SlSimdMath::SlMatrix4* m_pMatrixStackEnd; // +0x1C
-	SlScratchLanes m_lanes; // +0x20
-	SlScratchLanes m_moveLanes; // +0x40
+	TempAllocMemoryBlock m_lanes; // +0x20
+	TempAllocMemoryBlock m_moveLanes; // +0x40
 	int m_moveState; // +0x60 SlScratchMoveState
 	SeWorkspace* m_pOwnerWorkspace; // +0x64
 	SeNodeBase* m_pOwnerFile; // +0x68 the file being loaded

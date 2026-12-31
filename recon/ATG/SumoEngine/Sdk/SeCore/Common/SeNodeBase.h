@@ -5,6 +5,7 @@
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SeBaseClass.h"
 
+class SlMutex;
 class SE_RTTI;
 class SeAttribute;
 class SeDefinitionNode;
@@ -198,16 +199,18 @@ public:
 	static void SetOwnerFile(SeFile*);  // 0x00500280
 	static void SetOwnerProject(SeProject*);  // 0x005002A0
 	static void SetOwnerWorkspace(SeWorkspace*);  // 0x005002C0
-	void RegisterWithOwner();  // 0x005002E0
+	void RegisterWithOwnerResource();  // 0x005002E0
 	void SetUidName(const char*, unsigned int);  // 0x00500550
 	void SetNameWithTimestampInternal(const char*, unsigned int);  // 0x005006E0
 	void SetTag(const char*);  // 0x00500880
 	SeNodeBase();  // 0x005009B0
 	void SetNameInternal(const char*);  // 0x00500AD0
 	static void AppendTimeStamp(SlStringT<char>&);  // 0x00500BC0
+	static void ClearResolveList();  // 0x00500350
 	static void AddToResolveList(SeNodeBase*);  // 0x00500D40
+	static void RemoveFromResolveList(SeNodeBase*);  // 0x00500E30
 	static void ResolveNodes();  // 0x00500EE0
-	void FinishInstance();  // 0x00501030
+	void Resolve();  // 0x00501030
 	void OnRefCount0();  // 0x005011A0
 	SeExtraData* GetExtraData(unsigned int, int);  // 0x005013F0
 	void AddExtraDataTail(SeExtraData*);  // 0x005027A0
@@ -230,6 +233,7 @@ public:
 	unsigned int m_cacheIndex; // +0x34
 	void* m_pOwner; // +0x38
 	int m_unknown3C; // +0x3C
+	static SlMutex s_NodesRequiringResolvingListMutex;  // 0x00BC3D08
 };
 // SeNodeBase.cpp: its free functions (SeNodeBase.inl calls it)
 void SeNode_OnFlagsChanged(SeNodeBase* node, unsigned int oldFlags, unsigned int newFlags);  // 0x004016D0
@@ -239,5 +243,3 @@ void SeNode_OnFlagsChanged(SeNodeBase* node, unsigned int oldFlags, unsigned int
 #ifdef GetClassName
 #undef GetClassName  // a <windows.h> A/W macro; here a member name
 #endif
-
-void SeNodeBase_ClearUnresolved();  // 0x00500350

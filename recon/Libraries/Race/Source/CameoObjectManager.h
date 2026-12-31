@@ -31,8 +31,8 @@ public:
 	CameoObjectManager();  // 0x00699B60
 	void MoveFlagManToLine(float);  // 0x00699C40
 	void WaveFlagMan();  // 0x00699C70
-	void OnRacerFinalLap(Racer*);  // 0x00699C90
-	void OnRacerFinished();  // 0x00699CB0
+	void SetFlagManForFinish(Racer*);  // 0x00699C90
+	void WaveFinisher();  // 0x00699CB0
 	CameoObjectInstanceNode* FindFlagMan();  // 0x00699D30
 	void SetUpFlagMan();  // 0x00699F40
 

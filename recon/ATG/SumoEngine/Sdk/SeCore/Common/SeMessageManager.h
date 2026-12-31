@@ -9,6 +9,8 @@ class SE_RTTI;
 class SeAttribute;
 class SeMenu;
 
+#undef SendMessage  // <windows.h> A/W macros; here member names
+#undef PostMessage
 class SeMessageManager : public SeManagerBase
 {
 public:
@@ -25,12 +27,13 @@ public:
 	virtual void SetMetaFileSerialise(unsigned int); // 0x0050E380
 	virtual int OnOpen() override; // 0x0050EEC0
 	virtual void OnClose() override; // 0x0050F080
-	virtual bool SendTextToNode(unsigned int, const SlStringT<char>*, int); // 0x0050D5B0
-	virtual bool SendFromNode(int, int, int, const int*, SeNodeBase*, SeNodeBase*); // 0x0050D880
-	virtual bool SendFromId(int, int, int, const int*, void*, SeNodeBase*); // 0x0050D710
-	virtual void Deliver(SeMessageBase*); // 0x0050D4B0
-	virtual void QueueTimed(SeMessageBase*); // 0x0050D9F0
-	virtual void Post(SeMessageBase*); // 0x0050E130
+	virtual bool SendMessageToManager(unsigned int, const SlStringT<char>*, int); // 0x0050D5B0
+	// overloads of one virtual name take their vtable slots in reverse order
+	virtual void SendMessage(SeMessageBase*); // 0x0050D4B0
+	virtual bool SendMessage(int, int, int, const int*, void*, SeNodeBase*); // 0x0050D710
+	virtual bool SendMessage(int, int, int, const int*, SeNodeBase*, SeNodeBase*); // 0x0050D880
+	virtual void PostMessageToEngineThread(SeMessageBase*); // 0x0050D9F0
+	virtual void PostMessage(SeMessageBase*); // 0x0050E130
 
 	static SeMessageManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A360
 	static SE_RTTI m_SE_RTTI;  // 0x00EA6018

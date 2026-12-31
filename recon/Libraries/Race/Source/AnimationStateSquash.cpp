@@ -7,7 +7,7 @@
 #include "VehicleAudioTweaks.h"
 
 // the time stream 1 (the hold) lasts
-float g_squashHoldTime = 0.125f;  // 0x00BAB414
+float AnimationStateSquash::ms_fSquashedTime = 0.125f;  // 0x00BAB414
 
 AnimationStateSquash::AnimationStateSquash(GenHashTable_AnimationHashes stateHash, char* name)
 	: AnimationState(stateHash, name)
@@ -26,7 +26,7 @@ int AnimationStateSquash::OnEnter()
 		m_streamList[kPhase_SquashIn]->Trigger(1.0f, false);
 		m_streamList[kPhase_SquashIn]->SetAnimWeight(1.0f);
 		m_phase = kPhase_SquashIn;
-		m_holdTimeLeft = g_squashHoldTime;
+		m_holdTimeLeft = ms_fSquashedTime;
 	}
 	return 1;
 }

@@ -7,8 +7,7 @@
 #include "RoundInfoPursuitAttacks.h"
 #include "Race_GameTypeTrackBase.h"
 
-extern SlSimdMath::SlVector4 g_Pursuit_HitColour;  // 0x00B89720
-extern SlSimdMath::SlVector4 g_Pursuit_LevelColours[10];  // 0x00B89730
+extern SlSimdMath::SlVector4 BAdnikColours[11];  // 0x00B89720  the hit colour, then the level colours
 extern SlSimdMath::SlVector4 g_Pursuit_MineColour;  // 0x00B897D0 (the effects' colour)
 extern SlSimdMath::SlVector4 g_Pursuit_BarrierColour;  // 0x00B897E0
 extern SlSimdMath::SlVector4 g_Pursuit_ImpulseColour;  // 0x00B897F0 Colour_Impulse
@@ -16,8 +15,8 @@ extern SlSimdMath::SlVector4 g_Pursuit_ImpulseColour;  // 0x00B897F0 Colour_Impu
 extern float g_Race_GameTypePursuit_classMinSpeed;  // 0x00B896D4  Class_Min_Speed
 extern float g_Race_GameTypePursuit_classMaxSpeed;  // 0x00B896E4  Class_Max_Speed
 
-extern int g_Pursuit_MineWeaponType;  // 0x00B896AC (0x30)
-extern int g_Race_GameTypePursuit_ImpulseWeaponType;  // 0x00B896B4
+extern int WEAPON_ID_MINE;  // 0x00B896AC (0x30)
+extern int WEAPON_ID_IMPULSE;  // 0x00B896B4
 
 class ExcelData;
 class PursuitWeaponUI;
@@ -61,8 +60,8 @@ public:
 	bool FullScreenHud(int);  // 0x00494960 (return-false body; called by PursuitVehicle::UpdateAttackColour)
 	static void __stdcall SetSpeedImpulse(float);  // 0x008939F0
 	static void __stdcall SetHitsImpulse(unsigned int);  // 0x00893A00
-	int FindImpulseToFire();  // 0x00893A10
-	void ReleaseGateEffectNodes();  // 0x00895F10
+	int FindFreeImpulse();  // 0x00893A10
+	void DestroyBarriers();  // 0x00895F10
 	int CheckRacerElimination(unsigned int);
 	void WaitEliminateRacer(float, unsigned int);
 	void ResetEliminateRacer(unsigned int);
@@ -133,7 +132,7 @@ public:
 	void InstanceBarrier(SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&, SlSimdMath::SlVector4&);  // 0x00896F40
 	void ResetBarriers();  // 0x00897480
 	void TriggerBarrier(WeaponLaunchProperties*);  // 0x00897660
-	bool IsBehindOrWithin(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);  // 0x008D2670
+	bool HitTarget(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, float);  // 0x008D2670
 
 	PursuitVehicle m_vehicle; // +0x120
 	unsigned char m_tankStarted; // +0x24D0
@@ -166,7 +165,7 @@ public:
 	float m_timeLeft; // +0x2814
 	SlSimdMath::SlMatrix4 m_matrix; // +0x2820
 	char m_unknown2860[0x40];
-	PursuitUsedPickup m_usedPickups[32]; // +0x28A0
+	TimePickup m_usedPickups[32]; // +0x28A0
 	int m_unknown29A0; // +0x29A0
 	int m_hudPending; // +0x29A4
 	int m_succeeded; // +0x29A8
@@ -175,6 +174,7 @@ public:
 	GameTypeRace_Trigger m_impulses[16]; // +0xD5B0
 	Barrier_Gate m_gates[64]; // +0x12BB0
 	PursuitWeaponUI* m_pWeaponUI; // +0x1D3B0
+	static unsigned int m_WeaponSlowdownLevels[4];  // 0x00C4AEBC
 };
 
 extern unsigned int gPursuitDisableAttacks;  // 0x00C4AEB8  DisableAttacks (XML bool)

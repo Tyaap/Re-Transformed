@@ -49,9 +49,9 @@ namespace
 	const char* const kLeaderboardResource = "ui\\frontend\\Leaderboard\\Leaderboard";
 }
 
-CSceneHelper g_ResultsGrandPrix_stringsScene;  // 0x00C4F738  "POST_RACE_STRINGS"
+static CSceneHelper g_PostRaceStrings;  // 0x00C4F738  "POST_RACE_STRINGS"
 static CSceneHelper g_LeaderBoard;  // 0x00C4F798  "LEADERBOARD_RESULTS"
-extern const unsigned char g_ResultsColour_AI[4] = { 255, 255, 255, 255 };  // 0x00A317A4
+const unsigned char PLAYER_AI_ARGB[4] = { 255, 255, 255, 255 };  // 0x00A317A4
 extern const unsigned char g_ResultsColour_Player[5][4] = {    // one per local player (RGBA)
 	{ 0xFF, 0x00, 0xE3, 0xFF },{ 0xFF, 0xFF, 0x00, 0xE3 },{ 0xFF, 0xFF, 0xE3, 0x00 },{ 0xFF, 0x00, 0xFF, 0x00 },{ 0xFF, 0x00, 0x11, 0x88 }
 };  // 0x00A317A8
@@ -72,7 +72,7 @@ void GameState_ShowResultsGrandPrix::OnEnter()
 	RaceHandler::m_pWorld->m_pCameraManager->SetFullscreenCameraToGameCamera(static_cast<int>(best->m_view));
 	Announcer::PlayDynamicAudioEvent(DialogueArg_AN_GenRace, DialogueArg_Race_Results, 1, 0);
 	m_step = kStep_Failed;
-	if (!g_ResultsGrandPrix_stringsScene.CreateScene("POST_RACE_STRINGS", true, 0))
+	if (!g_PostRaceStrings.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
 		return;
 	}
@@ -129,11 +129,11 @@ void GameState_ShowResultsGrandPrix::OnUpdate()
 		scene.SetRacerImage("PLAYER_ICON_", false);
 		scene.HideEmptyRows("RESULT_BAR_");
 		scene.SetRacerSecondaryGoalOutcomes("SECONDARY_GOAL_ICON_");
-		scene.SetAIPlayerObjectColour("PLAYER_TIME_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("GP_POINTS_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("PLAYER_NAME_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("PLAYER_ICON_", g_ResultsColour_AI);
-		scene.SetAIPlayerObjectColour("RESULTS_POS_", g_ResultsColour_AI);
+		scene.SetAIPlayerObjectColour("PLAYER_TIME_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("GP_POINTS_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("PLAYER_NAME_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("PLAYER_ICON_", PLAYER_AI_ARGB);
+		scene.SetAIPlayerObjectColour("RESULTS_POS_", PLAYER_AI_ARGB);
 		scene.SetPlayerObjectColour("PLAYER_NAME_", 0, g_ResultsColour_Player[0], 1, 0);
 		scene.SetPlayerObjectColour("PLAYER_NAME_", 1, g_ResultsColour_Player[1], 1, 0);
 		scene.SetPlayerObjectColour("PLAYER_NAME_", 2, g_ResultsColour_Player[2], 1, 0);
@@ -183,7 +183,7 @@ void GameState_ShowResultsGrandPrix::OnUpdate()
 		break;
 	case kStep_Done:
 	case kStep_Failed:
-		Goto(StateID_ShowStandingsGrandPrix);
+		GotoState(StateID_ShowStandingsGrandPrix);
 		break;
 	}
 }
@@ -194,7 +194,7 @@ void GameState_ShowResultsGrandPrix::OnExit()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
 	g_LeaderBoard.Release();
-	g_ResultsGrandPrix_stringsScene.Release();
+	g_PostRaceStrings.Release();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->Kill();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	CSizedStringGen** text = &m_texts[kTimeTexts];

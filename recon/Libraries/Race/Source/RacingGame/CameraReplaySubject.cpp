@@ -14,9 +14,9 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-float g_ReplayCamera_Yaw = -0.13f;  // 0x00BB421C  (-0.13)
-float g_ReplayCamera_Pitch = 0.28f;  // 0x00BB42DC  (0.28)
-float g_ReplayCamera_Across = 1.26f;  // 0x00BB4350  (1.26)
+float CameraReplaySubject::m_fYaw = -0.13f;  // 0x00BB421C  (-0.13)
+float CameraReplaySubject::m_fPitch = 0.28f;  // 0x00BB42DC  (0.28)
+float CameraReplaySubject::m_fWidth = 1.26f;  // 0x00BB4350  (1.26)
 
 CameraReplaySubject::CameraReplaySubject(Racer* racer)
 {
@@ -66,59 +66,59 @@ void CameraReplaySubject::Update(float dt)
 	const float turnY = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[4];
 	const float moveY = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[1];
 	const float moveX = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[0];
-	const unsigned int raise = (pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_repeating & SlGamepadButton_RightTrigger) != 0;
+	const unsigned int raise = (pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_repeating & SlGamepadButton_RightShoulder) != 0;
 
 	if (turnX < -m_deadZone || m_deadZone < turnX)
 	{
-		g_ReplayCamera_Yaw = g_ReplayCamera_Yaw + dt * m_turnSpeed * turnX;
-		if (g_ReplayCamera_Yaw > static_cast<double>(kPi))
+		m_fYaw = m_fYaw + dt * m_turnSpeed * turnX;
+		if (m_fYaw > static_cast<double>(kPi))
 		{
-			g_ReplayCamera_Yaw = g_ReplayCamera_Yaw - kTwoPi;
+			m_fYaw = m_fYaw - kTwoPi;
 		}
-		if (g_ReplayCamera_Yaw < -static_cast<double>(kPi))
+		if (m_fYaw < -static_cast<double>(kPi))
 		{
-			g_ReplayCamera_Yaw = g_ReplayCamera_Yaw + kTwoPi;
+			m_fYaw = m_fYaw + kTwoPi;
 		}
 	}
 	if (turnY < -m_deadZone || m_deadZone < turnY)
 	{
-		g_ReplayCamera_Pitch = g_ReplayCamera_Pitch - dt * m_turnSpeed * turnY;
-		if (m_pitchMax < g_ReplayCamera_Pitch)
+		m_fPitch = m_fPitch - dt * m_turnSpeed * turnY;
+		if (m_pitchMax < m_fPitch)
 		{
-			g_ReplayCamera_Pitch = m_pitchMax;
+			m_fPitch = m_pitchMax;
 		}
-		if (g_ReplayCamera_Pitch < m_pitchMin)
+		if (m_fPitch < m_pitchMin)
 		{
-			g_ReplayCamera_Pitch = m_pitchMin;
+			m_fPitch = m_pitchMin;
 		}
 	}
 	if (raise != 0 && (moveY < -m_deadZone || m_deadZone < moveY))
 	{
-		g_ReplayCamera_Up = m_moveSpeed * moveY * dt + g_ReplayCamera_Up;
-		if (g_ReplayCamera_Up < m_offsetMin)
+		m_fHeight = m_moveSpeed * moveY * dt + m_fHeight;
+		if (m_fHeight < m_offsetMin)
 		{
-			g_ReplayCamera_Up = m_offsetMin;
+			m_fHeight = m_offsetMin;
 		}
-		else if (m_offsetMax < g_ReplayCamera_Up)
+		else if (m_offsetMax < m_fHeight)
 		{
-			g_ReplayCamera_Up = m_offsetMax;
+			m_fHeight = m_offsetMax;
 		}
 	}
 	if (moveX < -m_deadZone || m_deadZone < moveX)
 	{
-		g_ReplayCamera_Across = g_ReplayCamera_Across - dt * m_moveSpeed * moveX;
-		if (g_ReplayCamera_Across < m_offsetMin)
+		m_fWidth = m_fWidth - dt * m_moveSpeed * moveX;
+		if (m_fWidth < m_offsetMin)
 		{
-			g_ReplayCamera_Across = m_offsetMin;
+			m_fWidth = m_offsetMin;
 		}
-		else if (m_offsetMax < g_ReplayCamera_Across)
+		else if (m_offsetMax < m_fWidth)
 		{
-			g_ReplayCamera_Across = m_offsetMax;
+			m_fWidth = m_offsetMax;
 		}
 	}
 	if (raise == 0 && (moveY < -m_deadZone || m_deadZone < moveY))
 	{
-		g_ReplayCamera_Back = moveY * m_backSpeed * dt + g_ReplayCamera_Back;
+		m_fZoom = moveY * m_backSpeed * dt + m_fZoom;
 	}
 
 	const SlSimdMath::SlMat identity = SlSimdMath::SlMat::Identity();
@@ -146,8 +146,8 @@ void CameraReplaySubject::Update(float dt)
 		roll = roll - m_rollSpeed * dt;
 	}
 	g_ReplayCamera_Roll = g_ReplayCamera_Roll + roll;
-	SlMatrix4_PreRotateY(frame, g_ReplayCamera_Yaw);
-	SlMatrix4_PreRotateX(frame, g_ReplayCamera_Pitch);
+	SlMatrix4_PreRotateY(frame, m_fYaw);
+	SlMatrix4_PreRotateX(frame, m_fPitch);
 	if (m_roll)
 	{
 		SlMatrix_RotateLocalZ(*frame, g_ReplayCamera_Roll);

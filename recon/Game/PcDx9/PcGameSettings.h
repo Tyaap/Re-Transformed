@@ -10,7 +10,7 @@ struct SlDisplayInitParams;
 struct SlEngineAllocatorParams;
 struct SlRendererInitParams;
 struct SlResourceDatabaseInitParams;
-struct SlSceneManagerSettings;
+struct SlSceneManagerInitParams;
 
 class PcGameSettings
 {
@@ -68,4 +68,4 @@ public:
 };
 
 GUID* PcGameSettings_ParseGuid(GUID* out, SlStringT<char> text);  // 0x00416B60
-void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitParams& display, SlAnimManagerInitParams& animation, SlResourceDatabaseInitParams& resources, SlEngineAllocatorParams& allocators, SlSceneManagerSettings& scene);
+void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitParams& display, SlAnimManagerInitParams& animation, SlResourceDatabaseInitParams& resources, SlEngineAllocatorParams& allocators, SlSceneManagerInitParams& scene);

@@ -79,7 +79,7 @@ void SeAttribute_ReplacePlatformSuffix(const SlStringT<char>& name, SlStringT<ch
 	SlStringT<char>::IntConcat(result, suffix, SlStringT<char>::IntGetLength(suffix));
 }
 
-void SeAttribute::Setup(SlStringT<char> name, SeDataType type, void* value, int arraySize)
+void SeAttribute::Set(SlStringT<char> name, SeDataType type, void* value, int arraySize)
 {
 	m_name = name;
 	m_type.m_uType = type.m_uType;
@@ -157,7 +157,7 @@ void SeAttribute::SetAttributePointer(SeNodeBase* node)
 	}
 	else
 	{
-		SeNodeBase_CreateStoredExtraData(node);
+		SeAttribute_PopulateRuntimeAttributes(node);
 		// one store of the value pointer for both forms (after the platform name is freed)
 		const SeExtraData* data;
 		if (SeAttribute_HasPlatformSuffix(m_name) == 0)
@@ -189,7 +189,7 @@ void SeAttribute::SetAttributePointer(SeNodeBase* node)
 	}
 }
 
-SeAttribute* SeAttribute::AddChildInternal(const SlStringT<char>& name, SeDataType type, int offset, int arraySize, int bitIndex, int bitMask, const SeMessageBase* message, SlStringT<char>* extraDataName, void* value)
+SeAttribute* SeAttribute::RawAddChild(const SlStringT<char>& name, SeDataType type, int offset, int arraySize, int bitIndex, int bitMask, const SeMessageBase* message, SlStringT<char>* extraDataName, void* value)
 {
 	SeAttribute* const child = new SeAttribute;
 	child->m_name = name;
@@ -214,9 +214,9 @@ SeAttribute* SeAttribute::AddChildInternal(const SlStringT<char>& name, SeDataTy
 	return child;
 }
 
-SeAttribute* SeAttribute::AddChildValue(const SlStringT<char>& name, SeDataType type, int offset, int arraySize, int bitIndex, int bitMask, const SeMessageBase* message, SlStringT<char>* extraDataName, void* value)
+SeAttribute* SeAttribute::RawNoneExpandAddChild(const SlStringT<char>& name, SeDataType type, int offset, int arraySize, int bitIndex, int bitMask, const SeMessageBase* message, SlStringT<char>* extraDataName, void* value)
 {
-	SeAttribute* const child = AddChildInternal(name, type, offset, arraySize, bitIndex, bitMask, message, extraDataName, value);
+	SeAttribute* const child = RawAddChild(name, type, offset, arraySize, bitIndex, bitMask, message, extraDataName, value);
 	if ((type.m_uType & kAttributeTypeMask) != kAttributeType_Group)
 	{
 		child->m_stateFlags |= kStateFlag_Closed;
@@ -236,7 +236,7 @@ SeAttribute* SeAttribute::AddChild(const SlStringT<char>& name, SeDataType type,
 	{
 		offset = reinterpret_cast<int>(value);
 	}
-	return AddChildValue(name, type, offset, arraySize, bitIndex, bitMask, message, 0, value);
+	return RawNoneExpandAddChild(name, type, offset, arraySize, bitIndex, bitMask, message, 0, value);
 }
 
 SeMessageBase& SeMessageBase::operator=(const SeMessageBase& other)

@@ -25,19 +25,19 @@ struct Track_AnimatedCameraGroup
 };
 
 // One handle held by Track; its destructor clears it.
-class TrackHandle2C
+class TrackCubeEnv
 {
 public:
-	~TrackHandle2C();  // 0x00867080
+	~TrackCubeEnv();  // 0x00867080
 
 	int m_handle; // +0x00
 };
 
 // Track: an empty object (1 byte) made by the constructor from the track creation data; its constructor keeps nothing and its
 // destructor is empty.
-class TrackObject30
+class TrackSFX
 {
 public:
-	explicit TrackObject30(TrackCreation& creation);  // 0x00867090
-	~TrackObject30();
+	explicit TrackSFX(TrackCreation& creation);  // 0x00867090
+	~TrackSFX();
 };

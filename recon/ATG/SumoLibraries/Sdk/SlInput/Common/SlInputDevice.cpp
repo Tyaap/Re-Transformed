@@ -31,7 +31,7 @@ unsigned int SlInputDevice::GetCleanedFocusChannelRead(unsigned int channel) con
 	return channel;
 }
 
-unsigned int SlInputDevice::GetCleanedFocusChannel(unsigned int channel) const
+unsigned int SlInputDevice::GetCleanedFocusChannelWrite(unsigned int channel) const
 {
 	if (channel >= m_numChannels || channel == kChannel_Focus)
 	{
@@ -56,7 +56,7 @@ SlInputDevice::~SlInputDevice()
 
 void SlInputDevice::SetDefaultAnalogConfig()
 {
-	m_numButtonMappings = 0;
+	m_numAnalogConfigs = 0;
 }
 
 void SlInputDevice::SetFocusChannel(unsigned int channel)
@@ -64,31 +64,25 @@ void SlInputDevice::SetFocusChannel(unsigned int channel)
 	m_focusChannel = channel;
 }
 
-void SlInputDevice::SetButtonMappings(unsigned int count, const unsigned int* entries)
+void SlInputDevice::SetAnalogConfig(unsigned int count, const SlInputAnalogConfig* configs)
 {
 	if (count >= 32)
 	{
 		count = 32;
 	}
-	m_numButtonMappings = count;
-	for (unsigned int i = 0; i < m_numButtonMappings; ++i)
+	m_numAnalogConfigs = count;
+	for (unsigned int i = 0; i < m_numAnalogConfigs; ++i)
 	{
-		SlInputAnalogMapping& entry = m_buttonMappings[i];
-		entry.m_channel = entries[i * 4];
-		entry.m_kind = entries[i * 4 + 1];
-		entry.m_deadZoneBits = entries[i * 4 + 2];
-		entry.m_otherChannel = entries[i * 4 + 3];
-		const unsigned int kind = entry.m_kind;
-		if (kind == SlInputAnalogMapping::kShape_Round || kind == SlInputAnalogMapping::kShape_RoundNegate)
+		m_analogConfigs[i] = configs[i];
+		if (m_analogConfigs[i].m_kind == SlInputAnalogConfig::kShape_Round || m_analogConfigs[i].m_kind == SlInputAnalogConfig::kShape_RoundNegate)
 		{
 			for (unsigned int j = 0; j < i; ++j)
 			{
-				const unsigned int earlier = m_buttonMappings[j].m_otherChannel;
-				if (earlier != 0xFFFFFFFF && earlier == entry.m_channel)
+				if (m_analogConfigs[j].m_otherChannel != 0xFFFFFFFF && m_analogConfigs[j].m_otherChannel == m_analogConfigs[i].m_channel)
 				{
-					entry.m_deadZone = 0.0f;
-					entry.m_otherChannel = 0xFFFFFFFF;
-					entry.m_kind = kind != SlInputAnalogMapping::kShape_Round ? SlInputAnalogMapping::kShape_Negate : SlInputAnalogMapping::kShape_Direct;
+					m_analogConfigs[i].m_deadZone = 0.0f;
+					m_analogConfigs[i].m_otherChannel = 0xFFFFFFFF;
+					m_analogConfigs[i].m_kind = m_analogConfigs[i].m_kind != SlInputAnalogConfig::kShape_Round ? SlInputAnalogConfig::kShape_Negate : SlInputAnalogConfig::kShape_Direct;
 					break;
 				}
 			}

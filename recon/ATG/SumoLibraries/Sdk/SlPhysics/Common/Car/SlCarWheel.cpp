@@ -76,7 +76,7 @@ float CarWheel::SignedAngle(const SlSimdMath::SlVector4& a, const SlSimdMath::Sl
 }
 
 // the tyre's forward direction (across the axle and the normal) and side direction in the ground
-void CarWheel::CalcTyreAxes(const SlSimdMath::SlVector4& axis, const SlSimdMath::SlVector4& normal, SlSimdMath::SlVector4& forward, SlSimdMath::SlVector4& side)
+void CarWheel::InternalCalcTyreDirection(const SlSimdMath::SlVector4& axis, const SlSimdMath::SlVector4& normal, SlSimdMath::SlVector4& forward, SlSimdMath::SlVector4& side)
 {
 	SlVec ahead = Cross3(SlVec(axis), SlVec(normal));
 	ahead.Store(forward);
@@ -116,7 +116,7 @@ void CarWheel::UpdateSetup()
 	m_sinCamber = sinf(camber);
 	const float drop = static_cast<float>(wheel->m_suspension.m_mFMaxLength * 0.5 + wheel->m_mFWheelRadiusGraphical);
 	const SlVector4 point = SlVec(wheel->m_suspension.m_mVHardPoint) - SlVec(0.0f, drop, 0.0f, 0.0f) + SlVec(m_pBody->m_worldTransform.row[3]);
-	m_impulseDenominator = m_pBody->GetImpulseDenominator(point, g_SlVector4_XAxis);
+	m_impulseDenominator = m_pBody->GetPointInertiaInDir(point, g_SlVector4_XAxis);
 	CalcTyreDirection();
 	const float range = m_pSetup->m_skidAngleFull - m_pSetup->m_skidAngleStart;
 	m_inverseSkidAngleRange = 0.0f;
@@ -325,7 +325,7 @@ void CarWheel::CalcTyreDirection()
 		camber = asinf(sine);
 	}
 	m_camberAngle = camber;
-	CalcTyreAxes(axis, m_up, m_rollAxis, m_contactSide);
+	InternalCalcTyreDirection(axis, m_up, m_rollAxis, m_contactSide);
 }
 
 void CarWheel::CalcTyreVelContributions()
@@ -434,7 +434,7 @@ void CarWheel::CalcZeroSlipAngle()
 	{
 		SlVector4 side;
 		SlVector4 forward;
-		CalcTyreAxes(m_pBody->m_shapeTransform.row[0], m_up, forward, side);
+		InternalCalcTyreDirection(m_pBody->m_shapeTransform.row[0], m_up, forward, side);
 		const float across = m_contactSpeed * Dot3(SlVec(m_slideDirection), SlVec(side)).X();
 		m_zeroSlipAngle = SignedAngle(forward, m_slideDirection, -across);
 		return;

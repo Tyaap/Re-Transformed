@@ -14,7 +14,7 @@ SlAsyncFileJob::SlAsyncFileJob(SlFileHandle* fileHandle, int op)
 	m_pUserData = 0;
 	m_op = op;
 	m_state = State_Initialising;
-	m_pFileHandle = fileHandle;
+	m_pOwner = fileHandle;
 }
 
 void SlAsyncFileJob::SetJobCancelled()
@@ -136,5 +136,5 @@ void SlAsyncFileJob::SetFlags(unsigned int flags)
 
 SlFileHandle* SlAsyncFileJob::GetOwnerPtr()
 {
-	return m_pFileHandle;
+	return m_pOwner;
 }

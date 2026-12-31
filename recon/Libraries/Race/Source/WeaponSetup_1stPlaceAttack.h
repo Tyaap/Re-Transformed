@@ -12,5 +12,5 @@ public:
 	unsigned int m_renderDebug; // +0x0
 	float m_timer; // +0x4
 	float m_rearFireFollowOwnerTime; // +0x8
-	WeaponSetup1stPlaceAttackSurface m_surfaces[3]; // +0xC
+	TrackTypeMineSetup m_surfaces[3]; // +0xC
 };

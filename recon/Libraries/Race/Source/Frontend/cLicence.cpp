@@ -252,7 +252,7 @@ void cLicence::OverrideData()
 			char texture[kTextSize];
 			GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
 			// the DLC stickers are always awarded
-			if ((sticker < kNumStickers && game->IsStickerAwardedByIndex(game->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), sticker) != 0)
+			if ((sticker < kNumStickers && game->IsStickerAwardedByIndex(game->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice), sticker) != 0)
 				|| sticker - kNumStickers <= kNumDlcStickers - 1)
 			{
 				sprintf_s(object, kTextSize, "LICENCE\\STICKER_PANNEL_%d", i + 1);
@@ -268,7 +268,7 @@ void cLicence::OverrideData()
 	}
 	else
 	{
-		strcpy_s(m_texts[kText_FrontName]->m_pBuffer, kTextSize, Network_LobbyGetName(m_uiIndex));
+		strcpy_s(m_texts[kText_FrontName]->m_pBuffer, kTextSize, Network_LobbyGetPlayerName(m_uiIndex));
 		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GAMERTAG_TEXT"), m_texts[kText_FrontName]);
 		int stickers[3];
 		Network_LobbyGetStickers(m_uiIndex, stickers[0], stickers[1], stickers[2]);
@@ -302,7 +302,7 @@ void cLicence::OverrideData()
 		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STARS_EARNED_INFO"), m_texts[kText_Stars]);
 		FeGameDatabaseHelpers::GetNumCharactersUnlockedString(m_texts[kText_Characters]->m_pBuffer, 99, 0);
 		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\CHARACTER_INFO"), m_texts[kText_Characters]);
-		::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+		::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 		int awarded = GameManager::ms_pSE_RTTI_SINGLETON->CountAwardedStickers(user);
 		int total;
 		if (GameDatabase::m_bMetalSonicAndOutrunDLCAvailable == 0)
@@ -349,7 +349,7 @@ void cLicence::OverrideData()
 		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STARS_EARNED_INFO_P1"), m_texts[kText_Stars]);
 		FeGameDatabaseHelpers::GetNumCharactersUnlockedString(m_texts[kText_Characters]->m_pBuffer, 99, 0);
 		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\CHARACTER_INFO_P1"), m_texts[kText_Characters]);
-		::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+		::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetUser(cFrontEndManager::m_MasterPlayerDevice);
 		int awarded = GameManager::ms_pSE_RTTI_SINGLETON->CountAwardedStickers(user);
 		int total;
 		if (GameDatabase::m_bMetalSonicAndOutrunDLCAvailable == 0)
@@ -382,7 +382,7 @@ void cLicence::OverrideData()
 		{
 			scenes->HideObject(Hash("LICENCE\\FAVEOURITE_CHARACTER_INFO_P1"), true);
 		}
-	strcpy_s(m_texts[kText_OtherName]->m_pBuffer, kTextSize, Network_LobbyGetName(m_uiIndex));
+	strcpy_s(m_texts[kText_OtherName]->m_pBuffer, kTextSize, Network_LobbyGetPlayerName(m_uiIndex));
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GAMER_TAG_REAR_VERSUS_P2"), m_texts[kText_OtherName]);
 	FeGameDatabaseHelpers::GetGameCompletePercentageString(m_texts[kText_OtherCompletion]->m_pBuffer, m_pOpponent->m_complete);
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GAME_COMPLETE_INFO_P2"), m_texts[kText_OtherCompletion]);

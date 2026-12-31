@@ -51,8 +51,8 @@
     <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\AchievementSystemPlatform.h" />
     <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoAchievementData.h" />
     <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoDLCObject_Platform_Base.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoFriend.h" />
     <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendList.h" />
-    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendRecord.h" />
     <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatform.h" />
     <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformLanguage.h" />
     <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformPreInitData.h" />

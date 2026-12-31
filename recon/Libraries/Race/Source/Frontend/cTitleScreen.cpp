@@ -109,7 +109,7 @@ namespace
 bool cTitleScreen::m_bFirstTime = true;  // 0x00B7D4A0  the licence splash is up
 
 // "quit the game?": yes asks PostUpdate to leave (step 5 of Update), no goes back
-void TitleScreen_QuitCallBack(void* data, int answer)  // 0x00753170
+void TitleScene_PopupCallBack(void* data, int answer)  // 0x00753170
 {
 	cFrontEndScene* const scene = static_cast<cFrontEndScene*>(data);
 	if (scene == 0)
@@ -598,7 +598,7 @@ void cTitleScreen::SelectInputDevice(unsigned int pad)
 			}
 		}
 	}
-	device->SetKeyboard(g_pKeyboardDevices->size() != 0 ? (*g_pKeyboardDevices)[0] : 0);
+	device->SetKeyboard(SlInput::m_Keyboard->size() != 0 ? (*SlInput::m_Keyboard)[0] : 0);
 	device->m_subPadActive[1] = 1;
 }
 
@@ -791,7 +791,7 @@ void cTitleScreen::Update()
 				if (_stricmp("SlGamepadMenu_Platform", menu->GetClassName()) == 0 ||
 					strcmp("SlGamepadVirtual_Platform", virtualPad->GetClassName()) == 0)
 				{
-					PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kQUIT_APP"), TitleScreen_QuitCallBack, this, static_cast<int>(device), 0, 0, -1, 0);
+					PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kQUIT_APP"), TitleScene_PopupCallBack, this, static_cast<int>(device), 0, 0, -1, 0);
 					m_updateStep = kStep_QuitPopUp;
 					break;
 				}

@@ -1,6 +1,6 @@
 #pragma once
 // The audience (crowd) events: GameAudioManager::AddAudienceEvent(GAMAE) plays
-// g_GameAudioManager_AudienceEventNames[event] (31 Wwise events "Play_Aud_<name>"); a value of 31 or more is dropped.
+// GAMAE_TEXT[event] (31 Wwise events "Play_Aud_<name>"); a value of 31 or more is dropped.
 // None (32) is a scoring move's "no audience event" (ScoringMove::m_audienceEvent). Guessed: the enumerator names (the
 // event name without "Play_Aud_").
 enum GAMAE

@@ -54,11 +54,11 @@ public:
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x004F1550
 	int OnCreatedObjectFromFile();  // 0x004F1560
 	~SeInstanceAnimatorNode();  // 0x004F2980
-	void CreateAnimator();  // 0x004F2A80
+	void CreateEvaluationFrames();  // 0x004F2A80
 	int SetAnimatorPtr(SeGraphNode*);  // 0x004F2D10
 	SeInstanceAnimatorNode();  // 0x004F2D30
-	int GetJointParent(unsigned int);  // 0x004F2DC0
-	int GetBoneIndex(const char*);  // 0x004F2E10
+	int GetParentIndex(unsigned int);  // 0x004F2DC0
+	int GetJointIndexFromName(const char*);  // 0x004F2E10
 	void OnChildRemoveFromGraph(const SePtr<SeNodeBase>&);  // 0x004F2E40
 	int OnPostLoadResolve();  // 0x004F3190
 	int OnCreate();  // 0x004F31E0

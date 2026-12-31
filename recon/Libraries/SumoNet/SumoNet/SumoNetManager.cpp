@@ -47,7 +47,7 @@ SumoNet::NetManager::NetManager()
 }
 
 // the session forgotten: released, the online flag and the objects cleared and the time stamp reset
-void SumoNet::NetManager::ClearSession()
+void SumoNet::NetManager::Reset()
 {
 	Release();
 	m_flags &= ~kFlag_Online;
@@ -153,7 +153,7 @@ void SumoNet::NetBandwidthStats::NextSample()
 
 // The manager's parts are made (voice, match, party, rankings, events, bandwidth statistics and the blocked matches)
 // and it is marked as initialised. The game id keeps its low 24 bits under a top byte of 0x0C.
-void SumoNet::NetManager::Initialise(int gameId)
+void SumoNet::NetManager::Init(int gameId)
 {
 	m_flags &= ~kFlag_PreUpdated;
 	const unsigned int kGameIdPrefix = 0x0C000000;
@@ -161,7 +161,7 @@ void SumoNet::NetManager::Initialise(int gameId)
 	m_pVoice = new (kMemAlloc) SumoNet::NetVoiceManager();
 	m_pMatch = new (kMemAlloc) SumoNet::NetMatch();
 	m_pParty = new (kMemAlloc) SumoNet::NetParty();
-	SumoNet_UpdatePlatformOnline(this);
+	NetManager_PlatformInit(this);
 	SumoNet::NetMatchesBlocked* blocked = static_cast<SumoNet::NetMatchesBlocked*>(MemAlloc(sizeof(SumoNet::NetMatchesBlocked)));
 	if (blocked != 0)
 	{
@@ -271,7 +271,7 @@ void SumoNet::NetManager::Update()
 		}
 		if (m_pParty != 0)
 		{
-			m_pParty->Update();
+			m_pParty->PreUpdate();
 		}
 	}
 	m_flags &= ~kFlag_PreUpdated;
@@ -298,7 +298,7 @@ void SumoNet::NetManager::Update()
 	}
 	if (active)
 	{
-		voice->AddLocalVoice();
+		voice->UpdateLocalVoice();
 		voice->UpdateRemoteVoice();
 		voice->UpdatePeers();
 	}
@@ -307,7 +307,7 @@ void SumoNet::NetManager::Update()
 		m_pPlay->Update();
 	}
 	m_pMatch->Update();
-	m_pParty->UpdateState();
+	m_pParty->Update();
 	if (m_pMatchSearch != 0)
 	{
 		m_pMatchSearch->Update();
@@ -375,7 +375,7 @@ SumoNet::NetMatchesBlocked* SumoNet::NetManager::GetMatchesBlocked()
 	return m_pMatchesBlocked;
 }
 
-// 0x00609E30 folded into SumoNet::NetMatch::GetErrorCode on PC (identical code)
+// 0x00609E30 folded into SumoNet::NetMatch::GetError on PC (identical code)
 SumoNet::NetVoiceManager* SumoNet::NetManager::GetVoiceManager()
 {
 	return m_pVoice;

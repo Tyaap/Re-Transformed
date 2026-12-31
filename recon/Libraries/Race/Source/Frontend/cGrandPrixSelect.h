@@ -1,5 +1,6 @@
 #pragma once
 #include "cFrontEndScene.h"
+#include "Libraries/Race/Source/RacingGame/c3dManager.h"
 
 class CSizedStringGen;
 
@@ -36,7 +37,15 @@ public:
 	float m_idleTime; // +0x20
 	CSizedStringGen* m_pBestTimeText; // +0x24
 	CSizedStringGen* m_pPageText; // +0x28
+	static unsigned int m_uiCurrentGP;  // 0x00C51D48
+	static unsigned int m_uiCurrentGPRace;  // 0x00C51D4C
+	static unsigned int m_UnlockedGP;  // 0x00C51D50
+	static c3dManager::ObjectAnimation m_UpgradeAnimation;  // 0x00C51D94
+	static SlStringT<char> m_CoinIdleNames[10];  // 0x00C51D98
+	static c3dManager::ObjectAnimation m_CoinIdles[10];  // 0x00C51ED8
+	static c3dManager::ObjectAnimation m_CoinAnimationFrom;  // 0x00C51F00
+	static c3dManager::ObjectAnimation m_CoinAnimationTo;  // 0x00C51F04
 };
 
 void MiniLeaderboard_Hide();  // 0x00856020
-bool cGrandPrixSelect_UpdateTrophyIdle();  // 0x00856B10
+bool cGrandPrixSelect_UpdateUnlockAnimations();  // 0x00856B10

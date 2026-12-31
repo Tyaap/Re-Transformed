@@ -46,7 +46,7 @@
 #include "SlInput/Common/SlInputDevice.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "HUDManager.h"
-#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInput.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Audio_Announcer.h"
 #include "Inventory.h"
@@ -92,7 +92,7 @@ namespace
 
 	// The qsort callback (passed by SortFinalPositions):
 	// finishers by best lap (none counts as 10000 seconds), then by racer index
-	int __cdecl CompareFinishers(const void* a, const void* b)
+	int __cdecl HotLapSortFunc(const void* a, const void* b)
 	{
 		const int first = *static_cast<const int*>(a);
 		const int second = *static_cast<const int*>(b);
@@ -122,7 +122,7 @@ namespace
 extern const char* g_HotLap_GhostNames[4] = { "ghost_class_c.dat", "ghost_class_b.dat", "ghost_class_a.dat", "ghost_class_as.dat" };  // 0x00B8AA08  "ghost_class_c.dat", B, C, D
 extern const char* g_HotLap_GhostNamesWT[4] = { "ghost_wt_class_c.dat", "ghost_wt_class_b.dat", "ghost_wt_class_a.dat", "ghost_wt_class_as.dat" };  // 0x00B8AA18  "ghost_wt_class_c.dat", B, C, D
 float Race_GameTypeHotLap::m_Frequency = 5.0f;  // 0x00B8AA2C
-extern const char* g_HotLapSoundBank = "HotLap.bnk";  // 0x00B8AA30  "HotLap.bnk"
+const char* HotLapSounds = "HotLap.bnk";  // 0x00B8AA30  "HotLap.bnk"
 unsigned int Race_GameTypeHotLap::m_UpdateAlways;  // 0x00C4B498
 
 static const char* SetupSpreadsheet = "GameData\\HotLapWT_Tuning.dat";  // 0x00B8AA28  "GameData\\HotLapWT_Tuning.dat"
@@ -174,7 +174,7 @@ void Race_GameTypeHotLap::PopulateSetup(ExcelData* data, const char* sheetName, 
 
 void Race_GameTypeHotLap::SortFinalPositions(Finisher* finishers, int count)
 {
-	qsort(finishers, count, sizeof(Finisher), CompareFinishers);
+	qsort(finishers, count, sizeof(Finisher), HotLapSortFunc);
 }
 
 // "you beat ..." with the ghost's name
@@ -215,7 +215,7 @@ void Race_GameTypeHotLap::Completed(int racer)
 // a racer succeeds by beating the staff ghost's time
 unsigned int Race_GameTypeHotLap::Succeeded(int racer)
 {
-	if (g_GameConfig.m_allEventsSucceed != 0)
+	if (GameManager::m_GameConfig.m_allEventsSucceed != 0)
 	{
 		return 1;
 	}
@@ -358,7 +358,7 @@ const char* Race_GameTypeHotLap::GetSpectreLeaderboardName(Racer* racer)
 	const unsigned int ghost = m_leaderboardGhost;
 	if (ghost < 1)
 	{
-		return g_HotLapSpectre[ghost].m_name;
+		return g_online_spectre_data[ghost].m_name;
 	}
 	return 0;
 }
@@ -433,10 +433,10 @@ void Race_GameTypeHotLap::OnNetMessage_RaceModeEvent(int racer, int event, int v
 void Race_GameTypeHotLap::ResetLaps()
 {
 	float best = -1.0f;
-	if (g_ASNProfile != 0 && RaceHandler::m_pCurrentGame->m_mode != HASH_HotLapWT && g_GameConfig.m_pTrack != 0)
+	if (g_ASNProfile != 0 && RaceHandler::m_pCurrentGame->m_mode != HASH_HotLapWT && GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		float time = 0.0f;
-		if (g_ASNProfile->GetGhostTime(g_GameConfig.m_pTrack->m_nameHash, time, g_GameConfig.m_mirrored != 0))
+		if (g_ASNProfile->GetGhostTime(GameManager::m_GameConfig.m_pTrack->m_nameHash, time, GameManager::m_GameConfig.m_mirrored != 0))
 		{
 			best = time;
 		}
@@ -665,7 +665,7 @@ int Race_GameTypeHotLap::GetWTCriteria(int racer)
 void Race_GameTypeHotLap::StartSetupLoad()
 {
 	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheet));
-	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_HotLapSoundBank), eResourceType_SoundBank, false);
+	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(HotLapSounds), eResourceType_SoundBank, false);
 }
 
 // Init resets the mode, the best and split times (FLT_MAX for the best times, zero for the split times) and picks the
@@ -692,10 +692,10 @@ void Race_GameTypeHotLap::Init()
 	{
 		m_staffLevel = Race_GameTypeBase::GetWtEventDiff();
 	}
-	else if (g_ASNProfile != 0 && g_GameConfig.m_pTrack != 0)
+	else if (g_ASNProfile != 0 && GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		unsigned int level = 0;
-		if (g_ASNProfile->ReadGhostStaffLevel(g_GameConfig.m_pTrack->m_nameHash, &level, g_GameConfig.m_mirrored != 0) != 0)
+		if (g_ASNProfile->ReadGhostStaffLevel(GameManager::m_GameConfig.m_pTrack->m_nameHash, &level, GameManager::m_GameConfig.m_mirrored != 0) != 0)
 		{
 			m_staffLevel = level;
 		}
@@ -704,18 +704,18 @@ void Race_GameTypeHotLap::Init()
 	m_finalLevels = 0;
 	char path[256];
 	path[0] = '\0';
-	if (g_GameConfig.m_pTrack != 0)
+	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
-		sprintf_s(path, sizeof(path), "levels\\%s\\%s", g_GameConfig.m_pTrack->m_pTrackDirectory,
+		sprintf_s(path, sizeof(path), "levels\\%s\\%s", GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory,
 			(RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0]));
 	}
 	if (!ResourceManager::FileExists(SlStringT<char>(path)))
 	{
 		m_finalLevels = 1;
 		path[0] = '\0';
-		if (g_GameConfig.m_pTrack != 0)
+		if (GameManager::m_GameConfig.m_pTrack != 0)
 		{
-			sprintf_s(path, sizeof(path), "finallevels\\%s\\%s", g_GameConfig.m_pTrack->m_pTrackDirectory,
+			sprintf_s(path, sizeof(path), "finallevels\\%s\\%s", GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory,
 				(RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0]));
 		}
 	}
@@ -725,30 +725,30 @@ void Race_GameTypeHotLap::Init()
 	}
 	// the three other ghosts, one block each
 	path[0] = '\0';
-	if (g_GameConfig.m_pTrack != 0)
+	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
-			g_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[1] : g_HotLap_GhostNames[1]));
+			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[1] : g_HotLap_GhostNames[1]));
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
 	{
 		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(path), eResourceType_Binary, false);
 	}
 	path[0] = '\0';
-	if (g_GameConfig.m_pTrack != 0)
+	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
-			g_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[2] : g_HotLap_GhostNames[2]));
+			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[2] : g_HotLap_GhostNames[2]));
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
 	{
 		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(path), eResourceType_Binary, false);
 	}
 	path[0] = '\0';
-	if (g_GameConfig.m_pTrack != 0)
+	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
-			g_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[3] : g_HotLap_GhostNames[3]));
+			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[3] : g_HotLap_GhostNames[3]));
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
 	{
@@ -766,34 +766,34 @@ void Race_GameTypeHotLap::ConjureGhosts()
 	char path[256];
 	const char* const nameA = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0];
 	path[0] = '\0';
-	if (g_GameConfig.m_pTrack != 0)
+	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
-			g_GameConfig.m_pTrack->m_pTrackDirectory, nameA);
+			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, nameA);
 	}
 	void* const ghostA = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
 	const char* const nameB = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[1] : g_HotLap_GhostNames[1];
 	path[0] = '\0';
-	if (g_GameConfig.m_pTrack != 0)
+	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
-			g_GameConfig.m_pTrack->m_pTrackDirectory, nameB);
+			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, nameB);
 	}
 	void* const ghostB = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
 	const char* const nameC = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[2] : g_HotLap_GhostNames[2];
 	path[0] = '\0';
-	if (g_GameConfig.m_pTrack != 0)
+	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
-			g_GameConfig.m_pTrack->m_pTrackDirectory, nameC);
+			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, nameC);
 	}
 	void* const ghostC = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
 	const char* const nameD = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[3] : g_HotLap_GhostNames[3];
 	path[0] = '\0';
-	if (g_GameConfig.m_pTrack != 0)
+	if (GameManager::m_GameConfig.m_pTrack != 0)
 	{
 		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
-			g_GameConfig.m_pTrack->m_pTrackDirectory, nameD);
+			GameManager::m_GameConfig.m_pTrack->m_pTrackDirectory, nameD);
 	}
 	void* const ghostD = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
@@ -819,11 +819,11 @@ void Race_GameTypeHotLap::ConjureGhosts()
 		}
 		if (RaceHandler::m_pCurrentGame->m_mode != HASH_HotLapWT)
 		{
-			spectre->LoadPersonalBest(RaceHandler::m_pTrack->m_pInfo->m_nameHash, g_GameConfig.m_mirrored != 0);
-			void* const leaderboard = g_HotLapSpectre[0].m_pData;
+			spectre->LoadPersonalBest(RaceHandler::m_pTrack->m_pInfo->m_nameHash, GameManager::m_GameConfig.m_mirrored != 0);
+			void* const leaderboard = g_online_spectre_data[0].m_pData;
 			if (leaderboard == 0)
 			{
-				spectre->m_leaderboardSpectres[0].m_recording.m_length = g_HotLapSpectre[0].m_time;
+				spectre->m_leaderboardSpectres[0].m_recording.m_length = g_online_spectre_data[0].m_time;
 			}
 			else
 			{
@@ -857,11 +857,11 @@ int MakeCharacterFilename(SlStringT<char> folder, RacerInfo* racer, SlStringT<ch
 void GetRacerFilenameFromHash(unsigned int hash, SlStringT<char>& out)
 {
 	RacerInfo* const racer = GameDatabase::GetRacer(hash);
-	bool tryLocal = g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0;
+	bool tryLocal = GameManager::m_GameConfig.m_replayMode == EReplayMode_Playing || GameManager::m_GameConfig.IsAllAI() != 0;
 	SlStringT<char> folder("Racers\\");
-	if (g_GameConfig.m_numLocal == 1)
+	if (GameManager::m_GameConfig.m_numLocal == 1)
 	{
-		const int kind = g_GameConfig.m_driverTypes[0];
+		const int kind = GameManager::m_GameConfig.m_driverTypes[0];
 		if (kind != EControlType_AI && kind != EControlType_RemoteAI && kind != EControlType_Remote)
 		{
 			tryLocal = true;
@@ -1017,7 +1017,7 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 				Announcer::PlayAnnouncerShout(HASH_New_PersonalBest, 1, 0, 2000);
 				if (g_ASNProfile != 0)
 				{
-					const bool mirrored = g_GameConfig.m_mirrored != 0;
+					const bool mirrored = GameManager::m_GameConfig.m_mirrored != 0;
 					const unsigned int track = RaceHandler::m_pTrack->m_pInfo->m_nameHash;
 					float saved = 0.0f;
 					const bool haveSaved = g_ASNProfile->GetGhostTime(track, saved, mirrored) != 0;
@@ -1075,7 +1075,7 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 				if (g_ASNProfile != 0)
 				{
 					const TrackInfo* const trackInfo = RaceHandler::m_pTrack->m_pInfo;
-					const bool mirrored = g_GameConfig.m_mirrored != 0;
+					const bool mirrored = GameManager::m_GameConfig.m_mirrored != 0;
 					while (m_staffLevel < kNumStaff)
 					{
 						const float staffTime = mirrored ? trackInfo->m_staffGhostTimesMirrored[m_staffLevel] : trackInfo->m_staffGhostTimes[m_staffLevel];
@@ -1101,7 +1101,7 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 			if (m_leaderboardGhost < 1 && m_lapRecords[racerIndex][eLapTime_Current] < spectre->GetLeaderboardTime(m_leaderboardGhost))
 			{
 				ShowBeatenMessage(GetSpectreLeaderboardName(racer), racerIndex);
-				const int rank = static_cast<int>(g_HotLapSpectre[m_leaderboardGhost].m_rank);
+				const int rank = static_cast<int>(g_online_spectre_data[m_leaderboardGhost].m_rank);
 				if (rank == 1)
 				{
 					Announcer::PlayAnnouncerShout(HASH_New_WorldRecord, 1, 0, 20000);
@@ -1142,7 +1142,7 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 			if (m_staffLevel == kNumStaff)
 			{
 				TrackInfo* const trackInfo = RaceHandler::m_pTrack->m_pInfo;
-				if (g_GameConfig.m_mirrored != 0)
+				if (GameManager::m_GameConfig.m_mirrored != 0)
 				{
 					trackInfo->m_staffGhostsBeatenMirrored = true;
 				}
@@ -1186,7 +1186,7 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 			}
 			if (m_leaderboardGhost == 0)
 			{
-				spectre->StartLeaderboardSpectrePlayback(0);
+				spectre->StartLeaderboardPlayback(0);
 			}
 			spectre->StartRecord(m_Frequency);
 			spectre->StartPlayback();
@@ -1235,7 +1235,7 @@ void Race_GameTypeHotLap::StartActual(int racerIndex)
 		const unsigned int leaderboard = m_leaderboardGhost;
 		if (leaderboard < 1)
 		{
-			spectre->StartLeaderboardSpectrePlayback(static_cast<int>(leaderboard));
+			spectre->StartLeaderboardPlayback(static_cast<int>(leaderboard));
 		}
 	}
 }
@@ -1345,7 +1345,7 @@ Race_GameTypeHotLap::Race_GameTypeHotLap()
 
 Race_GameTypeHotLap::~Race_GameTypeHotLap()
 {
-	void* const data = g_HotLapSpectre[0].m_pData;
+	void* const data = g_online_spectre_data[0].m_pData;
 	if (data != 0)
 	{
 		if (g_pGlobalAllocator == 0)
@@ -1353,7 +1353,7 @@ Race_GameTypeHotLap::~Race_GameTypeHotLap()
 			g_pGlobalAllocator = GetGlobalAllocator();
 		}
 		g_pGlobalAllocator->Free(data, 1);
-		g_HotLapSpectre[0].m_pData = 0;
+		g_online_spectre_data[0].m_pData = 0;
 	}
 	m_resources.UnloadResources();
 	m_resources.ClearResourceList();
@@ -1384,7 +1384,7 @@ void Race_GameTypeHotLap::LoadedInit()
 	else
 	{
 		m_doppelgangerCharacter =
-			g_GameConfig.m_mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_staffCharsMirrored[0]
+			GameManager::m_GameConfig.m_mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_staffCharsMirrored[0]
 				: RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_staffChars[0];
 		LoadSpectreResource(m_doppelgangerCharacter);
 	}
@@ -1403,12 +1403,12 @@ void Race_GameTypeHotLap::LoadedInit()
 		if (RaceHandler::m_pCurrentGame->m_mode != HASH_HotLapWT)
 		{
 			SpectreService* const spectre = static_cast<SpectreService*>(racer->m_services.GetService(ServiceHash_SPECTRESERVICE));
-			if (spectre != 0 && spectre->LoadPersonalBest(RaceHandler::m_pTrack->m_pInfo->m_nameHash, g_GameConfig.m_mirrored != 0) && i == 0
+			if (spectre != 0 && spectre->LoadPersonalBest(RaceHandler::m_pTrack->m_pInfo->m_nameHash, GameManager::m_GameConfig.m_mirrored != 0) && i == 0
 				&& spectre->m_ownSpectre.m_recording.m_characterHash != 0)
 			{
 				LoadSpectreResource(spectre->m_ownSpectre.m_recording.m_characterHash);
 			}
-			const void* const ghost = g_HotLapSpectre[0].m_pData;
+			const void* const ghost = g_online_spectre_data[0].m_pData;
 			if (ghost != 0)
 			{
 				// the fetched ghost's racer, from its recording's header
@@ -1537,13 +1537,13 @@ void Race_GameTypeHotLap::ModeUpdate(float deltaTime)
 	{
 		return;
 	}
-	const unsigned int devices = static_cast<unsigned int>(g_pInputDevices->size());
+	const unsigned int devices = static_cast<unsigned int>(SlInput::m_Gamepad->size());
 	const unsigned int pad = user->m_device;
 	if (devices == 0 || devices <= pad)
 	{
 		return;
 	}
-	SlInputDevice* const device = (*g_pInputDevices)[pad];
+	SlInputDevice* const device = (*SlInput::m_Gamepad)[pad];
 	if (device == 0)
 	{
 		return;

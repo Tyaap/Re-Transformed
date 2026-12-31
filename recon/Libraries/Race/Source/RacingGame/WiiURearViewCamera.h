@@ -45,6 +45,7 @@ public:
 	SePtr<SeDefinitionMaterialNode> m_material; // +0x94
 	SePtr<SeDefinitionTextureNode> m_texture; // +0x9C
 	unsigned char m_windowOn; // +0xA4
+	static unsigned char alreadyExists;  // 0x00BC8C8C
 };
 
 class CCallbackObject;

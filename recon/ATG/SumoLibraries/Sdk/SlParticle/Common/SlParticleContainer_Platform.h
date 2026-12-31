@@ -1,7 +1,10 @@
 #pragma once
 
-unsigned int SlParticle_ContainerReserve(void* data);  // 0x00622CA0
-unsigned int SlParticle_ContainerUpdateAABB(void* data);  // 0x00624050
-unsigned int SlParticle_SystemUpdateAABB(void* data);  // 0x00624150
-unsigned int SlParticle_ContainerRenderPrepare(void* data);  // 0x00623EC0
-unsigned int SlParticle_ContainerUpdate_Sprite(void* data);  // 0x00622D30
+namespace SLP
+{
+	unsigned int SpawnEventReserveAll_ThreadFunc(void* data);  // 0x00622CA0
+	unsigned int ContainerOnUpdateEnd_ThreadTask(void* data);  // 0x00624050
+	unsigned int ParticleSystemUpdateAABB(void* data);  // 0x00624150
+	unsigned int RenderPrepare_Sprite_ThreadFunc_Platform(void* data);  // 0x00623EC0
+	unsigned int ContainerUpdate_Sprite_ThreadFunc_Platform(void* data);  // 0x00622D30
+}

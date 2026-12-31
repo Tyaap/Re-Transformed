@@ -21,7 +21,7 @@
 #include "SeAudio_WwiseManager.h"
 #include <new>
 
-void SeAudio_Wwise_Listener_InstanceNode::SetAttachedNode(SeWindowNode* window)
+void SeAudio_Wwise_Listener_InstanceNode::SetWindow(SeWindowNode* window)
 {
 	m_pAttached = window;
 }
@@ -40,7 +40,7 @@ SlSimdMath::SlVector4* SeAudio_Wwise_Listener_InstanceNode::GetPosition()
 	return &m_world.row[3];
 }
 
-unsigned int SeAudio_Wwise_Listener_InstanceNode::GetListenerIndex() const
+unsigned int SeAudio_Wwise_Listener_InstanceNode::GetViewportIndex() const
 {
 	return m_listenerIndex;
 }
@@ -66,13 +66,13 @@ void SeAudio_Wwise_Listener_InstanceNode::SetSpeakerVolumes(const SpeakerVolumes
 	SlAudio_Wwise::SetListenerSpatialization(m_listenerIndex, m_spatialized != 0, own);
 }
 
-void SeAudio_Wwise_Listener_InstanceNode::SetAudioEnabled(int enabled)
+void SeAudio_Wwise_Listener_InstanceNode::SetActiveSound(int enabled)
 {
 	m_audioEnabled = enabled;
 	SlAudio_Wwise::SetListenerPipeLine(m_listenerIndex, enabled != 0, m_motionEnabled != 0);
 }
 
-void SeAudio_Wwise_Listener_InstanceNode::SetMotionEnabled(int enabled)
+void SeAudio_Wwise_Listener_InstanceNode::SetActiveMotion(int enabled)
 {
 	m_motionEnabled = enabled;
 	SlAudio_Wwise::SetListenerPipeLine(m_listenerIndex, m_audioEnabled != 0, enabled != 0);
@@ -129,7 +129,7 @@ int SeAudio_Wwise_Listener_InstanceNode::OnCreatedObjectFromFile()
 }
 
 // the followed window's camera, none without a window
-SeInstanceCameraNode* SeAudio_Wwise_Listener_InstanceNode::GetAttachedCamera() const
+SeInstanceCameraNode* SeAudio_Wwise_Listener_InstanceNode::GetSourceCamera() const
 {
 	const SeWindowNode* const window = m_pAttached;
 	if (window != 0)

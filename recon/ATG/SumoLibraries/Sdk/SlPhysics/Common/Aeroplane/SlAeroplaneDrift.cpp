@@ -68,7 +68,7 @@ SlAeroplaneDrift::SlAeroplaneDrift(SlAeroplane* plane)
 // The roll while drifting; the stick seen in the direction of the drift (plus the extra rate of a player)
 // moves the stick rate. Over one the rate counts in full, below it rises by the rudder power, and blends
 // the smallest rudder into the biggest; entering the drift scales both.
-void SlAeroplaneDrift::UpdateDriftRates(float dt)
+void SlAeroplaneDrift::InternalCalcDriftForces(float dt)
 {
 	const SlAeroplaneDriftSetup& setup = m_pSetup->m_drift;
 	if (m_state == AeroplaneDriftState_Entering || m_state == AeroplaneDriftState_Drifting)
@@ -140,14 +140,14 @@ void SlAeroplaneDrift::Reset()
 }
 
 // How far into the entry and the exit the drift is, and what the controls ask for this frame.
-void SlAeroplaneDrift::UpdateInputs()
+void SlAeroplaneDrift::CalculateTelem()
 {
 	const SlAeroplaneDriftSetup& setup = m_pSetup->m_drift;
 	m_rollBlend = m_enterTime / setup.m_enterTime < 0.0f ? 0.0f
 		: (m_enterTime / setup.m_enterTime > 1.0f ? 1.0f : m_enterTime / setup.m_enterTime);
 	m_exitBlend = m_stateTime / setup.m_exitTime < 0.0f ? 0.0f
 		: (m_stateTime / setup.m_exitTime > 1.0f ? 1.0f : m_stateTime / setup.m_exitTime);
-	const PlaneControls& controls = m_pPlane->m_controls;
+	const SlAeroplaneControls& controls = m_pPlane->m_controls;
 	m_driftInput = controls.m_drift;
 	m_throttle = controls.m_throttle;
 	const float stick = controls.m_stickSensitivityX + controls.m_roll;
@@ -158,7 +158,7 @@ void SlAeroplaneDrift::UpdateInputs()
 
 // A drift starts with the button and the throttle held and either the stick over or a direction
 // asked for; holding the button through a whole drift does not start another.
-int SlAeroplaneDrift::CanStartDrift() const
+int SlAeroplaneDrift::GetCanStartDrift() const
 {
 	if (m_state == AeroplaneDriftState_Drifting || m_released == 0 || !(m_driftInput > 0.05f) || !(m_throttle > 0.05f))
 	{
@@ -171,17 +171,17 @@ int SlAeroplaneDrift::CanStartDrift() const
 	return m_driftRequest != 0.0f;
 }
 
-void SlAeroplaneDrift::Update(float dt)
+void SlAeroplaneDrift::CalcForces(float dt)
 {
 	if (m_pSetup->m_drift.m_allow == 0)
 	{
 		return;
 	}
-	UpdateInputs();
+	CalculateTelem();
 	const float request = m_driftRequest;
 	const AeroplaneDriftState previousState = m_state;
 	const int wasReleased = m_released;
-	if (previousState != AeroplaneDriftState_Entering && CanStartDrift() != 0)
+	if (previousState != AeroplaneDriftState_Entering && GetCanStartDrift() != 0)
 	{
 		if (previousState == AeroplaneDriftState_None)
 		{
@@ -243,7 +243,7 @@ void SlAeroplaneDrift::Update(float dt)
 			}
 			break;
 		}
-		UpdateDriftRates(dt);
+		InternalCalcDriftForces(dt);
 		m_enterTime = dt + m_enterTime;
 	}
 	m_drifting = m_state >= AeroplaneDriftState_Entering && m_state <= AeroplaneDriftState_Ending && m_released == 0;

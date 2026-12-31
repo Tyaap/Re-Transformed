@@ -80,7 +80,7 @@ namespace SumoNet
 	}
 
 	// the error code
-	int NetMatch::GetErrorCode() const
+	int NetMatch::GetError() const
 	{
 		return m_errorCode;
 	}
@@ -404,7 +404,7 @@ namespace SumoNet
 	{
 		if (m_hostMine)
 		{
-			m_presence.BecomeHost();
+			m_presence.TransferHost();
 		}
 	}
 }
@@ -544,7 +544,7 @@ namespace SumoNet
 					else if (m_pMyPeer->m_status >= 2)
 					{
 						m_state = StateType_Running;
-						InitRankings();
+						StartRankingsCheck();
 					}
 				}
 				else if (m_hostManager.IsError())
@@ -654,7 +654,7 @@ namespace SumoNet
 			{
 				continue;
 			}
-			peer->Reset();
+			peer->reset();
 			peer->ClearHeartBeatTime();
 			peer->ClearIdleTime();
 			peer->m_startAliveTime = SumoNet::GetNetTime();
@@ -680,7 +680,7 @@ namespace SumoNet
 		{
 			RaceNetDebugPrintf("NetPacketManager::UnregisterPeer warning: peer not found\n");
 		}
-		peer->Reset();
+		peer->reset();
 		if (m_pMyPeer == peer)
 		{
 			m_pMyPeer = 0;
@@ -705,7 +705,7 @@ namespace SumoNet
 }
 
 // a sort comparison of two peer pointers by id, wrapping at 16 bits; an id of 0 sorts last
-int NetMatch_ComparePeerIds(const void* first, const void* second)
+int PeerCompare(const void* first, const void* second)
 {
 	const unsigned short a = (*static_cast<SumoNet::NetMatchPeer* const*>(first))->m_id.m_uData;
 	const unsigned short b = (*static_cast<SumoNet::NetMatchPeer* const*>(second))->m_id.m_uData;
@@ -828,9 +828,9 @@ void NetMatch_CheckConnection(SumoNet::NetMatch* self)
 	}
 	if (!host && self->m_pHostPeer != 0)
 	{
-		self->m_pHostPeer->SendLeave();
+		self->m_pHostPeer->KickMe();
 	}
-	self->m_presence.Close();
+	self->m_presence.Reset();
 	RaceNetDebugPrintf("NetError: (%s)\n", "Bad connection!");
 	if (self->m_presence.m_state == SumoNet::NetMatchPresence::StateType_Refused)
 	{
@@ -1074,11 +1074,11 @@ namespace SumoNet
 		if (m_hostMine)
 		{
 			RaceNetDebugPrintf("net: NetMatch::ReadPacket() .. Error!\n");
-			from->Kick(0);
+			from->KickYou(0);
 		}
 		else if (m_pHostPeer != 0)
 		{
-			m_pHostPeer->SendLeave();
+			m_pHostPeer->KickMe();
 		}
 	}
 }
@@ -1089,7 +1089,7 @@ void SumoNet::NetMatch::read_input()
 	unsigned char buffer[kPacketBufferSize];
 	int size;
 	SumoNet::NetAddr sender;
-	while (m_packetQueue.Receive(buffer, &size, &sender))
+	while (m_packetQueue.Recv(buffer, &size, &sender))
 	{
 		if (sender.m_valid != 0)
 		{
@@ -1120,7 +1120,7 @@ namespace SumoNet
 					SumoNet::NetSizedOutPacket<4> request;
 					RaceNetDebugPrintf("NetMatch warning: received a packet as if we are already joined, telling the host to kick me (Packet was %d)\n", type);
 					host->send_packet(SumoNet::NetPacket::Type_Leave, &request);
-					host->Flush();
+					host->flush_packet();
 				}
 				continue;
 			}
@@ -1128,14 +1128,14 @@ namespace SumoNet
 			{
 				if (peer != 0)
 				{
-					peer->ReceivePing(part);
+					peer->ReadPing(part);
 				}
 			}
 			else if (type == SumoNet::NetPacket::Type_PingReply)
 			{
 				if (peer != 0)
 				{
-					peer->ReceivePingAck(part);
+					peer->ReadPingAck(part);
 				}
 			}
 			else if (type == SumoNet::NetPacket::Type_PacketManager)
@@ -1156,7 +1156,7 @@ namespace SumoNet
 			}
 			else if (peer == 0)
 			{
-				if (type != SumoNet::NetPacket::Type_JoinRequest || !NetMatch_OnJoinRequest(this, &part, sender))
+				if (type != SumoNet::NetPacket::Type_JoinRequest || !NetMatch_host_got_connect(this, &part, sender))
 				{
 					packet->Discard();
 					return false;
@@ -1178,7 +1178,7 @@ namespace SumoNet
 	// machine id) and the connection's links to the roster, match, options and setup states
 	void NetMatch::Init(bool joining)
 	{
-		SumoNet::g_NetManager.m_pVoice->SetMatchLocals(m_locals);
+		SumoNet::g_NetManager.m_pVoice->AddContext(m_locals);
 		SumoNet::NetMatchPeer* const me = SumoNet::g_NetManager.GetMatch()->AddPeer();
 		m_pMyPeer = me;
 		me->m_address.m_id.m_steamId = SteamUser()->GetSteamID().ConvertToUint64();
@@ -1288,7 +1288,7 @@ namespace SumoNet
 			if (peer->m_status != SumoNet::NetMatchPeer::kStatus_Kicked && peer->m_status != SumoNet::NetMatchPeer::kStatus_Gone &&
 				peer->m_status != SumoNet::NetMatchPeer::kStatus_None)
 			{
-				peer->SendPing();
+				peer->UpdatePing();
 			}
 			if (peer->m_status != SumoNet::NetMatchPeer::kStatus_Kicked && peer->m_status != SumoNet::NetMatchPeer::kStatus_Gone &&
 				peer->m_status != SumoNet::NetMatchPeer::kStatus_None
@@ -1321,12 +1321,12 @@ namespace SumoNet
 			{
 				m_packetManager.Send(peer, bits);
 			}
-			peer->flush_packet();
+			peer->send_voice();
 			if (peer->m_status == SumoNet::NetMatchPeer::kStatus_None || peer->m_outPacket.m_payload.m_bitPos != 0)
 			{
 				peer->ClearHeartBeatTime();
 			}
-			peer->Flush();
+			peer->flush_packet();
 		}
 	}
 
@@ -1421,7 +1421,7 @@ namespace SumoNet
 				}
 			}
 		}
-		qsort(m_pPeers, m_numPeers, sizeof(m_pPeers[0]), &NetMatch_ComparePeerIds);
+		qsort(m_pPeers, m_numPeers, sizeof(m_pPeers[0]), &PeerCompare);
 		if (peer != 0 && peer != m_pMyPeer)
 		{
 			SendAllPeerData(peer);
@@ -1461,7 +1461,7 @@ namespace SumoNet
 		if (events->m_resetEvent == 0)
 		{
 			events->m_resetEvent = 1;
-			events->m_inviteMaster = master;
+			events->m_resetPadIndex = master;
 			events->m_inviteMatchId.m_lobbyId = lobby;
 		}
 	}
@@ -1488,7 +1488,7 @@ namespace SumoNet
 		{
 			peer->m_status = SumoNet::NetMatchPeer::kStatus_Joining;
 			peer->PeerDataChanged(SumoNet::NetMatchPeer::kProperty_Status);
-			peer->SetupPlayers(*packet);
+			peer->ReadPlayers(*packet);
 			m_peerListState.AddPeer(peer->m_id, peer->m_address);
 			m_hostManager.SyncStates(peer);
 		}
@@ -1611,7 +1611,7 @@ namespace SumoNet
 		if (SumoNet::g_NetManager.GetMatch()->IsBannedPeer(peer->m_address))
 		{
 			RaceNetDebugPrintf("net: a banned player is trying to join, this cannot be tolerated!\n");
-			peer->Kick(kKick_Banned);
+			peer->KickYou(kKick_Banned);
 			return;
 		}
 		if (peer->m_id.m_uData != 0)
@@ -1642,7 +1642,7 @@ namespace SumoNet
 		if (wanted > freeSlots)
 		{
 			RaceNetDebugPrintf("net: no free slots to join session\n");
-			peer->Kick(kKick_NoFreeSlots);
+			peer->KickYou(kKick_NoFreeSlots);
 			return;
 		}
 		for (;;)
@@ -1700,7 +1700,7 @@ namespace SumoNet
 }
 
 // a request from an address with no peer yet: a new peer for it, joined up if the match has room
-bool NetMatch_OnJoinRequest(SumoNet::NetMatch* match, SumoNet::NetInPacket* part, const SumoNet::NetAddr* sender)
+bool NetMatch_host_got_connect(SumoNet::NetMatch* match, SumoNet::NetInPacket* part, const SumoNet::NetAddr* sender)
 {
 	RaceNetDebugPrintf("net: got connection request\n");
 	SumoNet::NetMatchPeer* const peer = SumoNet::g_NetManager.GetMatch()->AddPeer();
@@ -1712,7 +1712,7 @@ bool NetMatch_OnJoinRequest(SumoNet::NetMatch* match, SumoNet::NetInPacket* part
 	peer->m_address.m_valid = sender->m_valid;
 	peer->m_address.m_id = sender->m_id;
 	match->read_join_request(part, peer);
-	qsort(match->m_pPeers, match->m_numPeers, sizeof(match->m_pPeers[0]), &NetMatch_ComparePeerIds);
+	qsort(match->m_pPeers, match->m_numPeers, sizeof(match->m_pPeers[0]), &PeerCompare);
 	return true;
 }
 
@@ -1782,7 +1782,7 @@ namespace SumoNet
 						RaceNetDebugPrintf("NetMatch: Peer to peer connectivity to %d failed\n", peer->m_id.m_uData);
 						if (m_pHostPeer != 0)
 						{
-							m_pHostPeer->SendLeave();
+							m_pHostPeer->KickMe();
 						}
 					}
 				}
@@ -1882,22 +1882,22 @@ namespace SumoNet
 					{
 						peer->send_packet(SumoNet::NetPacket::Type_HostLeaving, &packet);
 					}
-					peer->Flush();
+					peer->flush_packet();
 				}
 			}
 			else if (m_pHostPeer != 0)
 			{
-				m_pHostPeer->SendLeave();
+				m_pHostPeer->KickMe();
 			}
 		}
 		for (int i = 0; i < m_numPeers; ++i)
 		{
-			m_pPeers[i]->Reset();
+			m_pPeers[i]->reset();
 		}
 		m_rosterGenerator.Reset();
 		m_packetQueue.Clear();
 		SumoNet::g_NetManager.m_pRankings->Reset();
-		m_presence.Close();
+		m_presence.Reset();
 		m_notifications.Clear();
 		m_flowControl.Reset();
 		m_packetManager.Reset();

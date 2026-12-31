@@ -78,7 +78,7 @@ void FreeCamera::OnUpdate(float)
 	float forward = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[1] * moveSpeed * frameTime;
 	const float sideways = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[0] * moveSpeed * frameTime;
 	float up = 0.0f;
-	if ((pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_repeating & SlGamepadButton_RightTrigger) != 0)
+	if ((pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_repeating & SlGamepadButton_RightShoulder) != 0)
 	{
 		up = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[1] * moveSpeed * frameTime;
 		forward = 0.0f;

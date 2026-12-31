@@ -11,7 +11,7 @@ class RaceNetPlay : public SumoNet::NetPlay
 public:
 	// m_networkMethod: how the remote racers are predicted (RacerNetworkService::InitNetworkMethod), named after the
 	// NetworkMethod class each creates. Guessed: None.
-	enum
+	enum ENetMethodType
 	{
 		kMethod_None = -1,
 		kMethod_LinearLeastSquares = 0,
@@ -28,19 +28,19 @@ public:
 	virtual void WriteTurnOutComePacket(SumoNet::NetOutPacket&) const override; // 0x0068CB30
 	virtual void ReadTurnOutComePacket(SumoNet::NetInPacket&) override; // 0x0068CB30
 
-	void RandomiseGridPositions();  // 0x0070F170
+	void GenerateGridPositions();  // 0x0070F170
 	void RequestResults();  // 0x0070EDF0
 
 	RaceNetPlay(int, int, int);  // 0x0070E700
-	void SetRaceTime(int, float);  // 0x0070E9D0
+	void OnHostReceivedResult(int, float);  // 0x0070E9D0
 	bool AllResultsReceived();  // 0x0070EA00
-	unsigned char AreResultsSynced() const;  // 0x0070EA40
+	unsigned char AreResultsSynchronised() const;  // 0x0070EA40
 	void ApplySyncResults();  // 0x0070EA50
 	unsigned char GetGridPosition(unsigned int);  // 0x0070EAA0
-	void SetNetworkMethod(int);  // 0x0070EAC0
-	int GetNetworkMethod() const;  // 0x0070EAD0
+	void SetNetMethodType(int);  // 0x0070EAC0
+	int GetNetMethodType() const;  // 0x0070EAD0
 	void SendHostMyResults();  // 0x0070EB20
-	void SendSyncResults();  // 0x0070EF50
+	void SyncResults();  // 0x0070EF50
 
 	unsigned char m_localIndex; // +0x88
 	float m_raceTimes[10]; // +0x8C

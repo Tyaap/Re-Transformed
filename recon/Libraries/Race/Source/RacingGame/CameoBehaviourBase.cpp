@@ -242,11 +242,11 @@ SeInstanceNode* CameoBehaviourBase::PlayTimeLine(unsigned int hash, unsigned int
 	return line->m_node;
 }
 
-// TurnToClosestRacer turns the object about Y towards the closest racer: the angle from the
+// UpdateFacePlayer turns the object about Y towards the closest racer: the angle from the
 // object's starting forward to the racer, taken the short way round, is approached at half a
 // radian a second from m_yaw, and applied on top of the starting world matrix. The first entity
 // below the object and the object's animator go back to identity local matrices.
-void CameoBehaviourBase::TurnToClosestRacer()
+void CameoBehaviourBase::UpdateFacePlayer()
 {
 	if (m_pClosestRacer == 0)
 	{
@@ -300,7 +300,7 @@ void CameoBehaviourBase::TurnToClosestRacer()
 	SlSimdMath::SlMatrixStack::GetMatrix33on44(&matrix);
 	SlSimdMath::SlMatrixStack::PopMatrix();
 
-	const SePtr<SeInstanceEntityNode> entity(m_object->FindFirstDecendantInternalThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI));
+	const SePtr<SeInstanceEntityNode> entity(m_object->FindFirstDecendantThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI));
 	if (entity.Get() != 0)
 	{
 		entity.Get()->SignalDirty();
@@ -346,9 +346,9 @@ CameoBehaviourBase::~CameoBehaviourBase()
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_ray);
 }
 
-// BuildTimeLines makes the time line records: every time line node, the hash of its tag and its
+// GenerateCameoTimeLineList makes the time line records: every time line node, the hash of its tag and its
 // parent when that is an animation stream.
-void CameoBehaviourBase::BuildTimeLines()
+void CameoBehaviourBase::GenerateCameoTimeLineList()
 {
 	for (unsigned int i = 0; i != m_timeLineNodes.GetSize(); ++i)
 	{
@@ -421,8 +421,8 @@ void CameoBehaviourBase::OnEnter()
 	visitor.m_pArray = &m_animatorLocators;
 	m_object->VisitDecendantsThatDeriveFrom(SeInstanceAnimatorLocatorNode::m_SE_RTTI, visitor, 0);
 
-	m_positionNode = SePtr<SeInstanceTransformNode>(m_object->FindChildWithTag("TrackerLocator"));
-	BuildTimeLines();
+	m_positionNode = SePtr<SeInstanceTransformNode>(m_object->FindFirstDecendantByTag("TrackerLocator"));
+	GenerateCameoTimeLineList();
 	m_yaw = 0.0f;
 	m_pClosestRacer = 0;
 	m_pNextClosestRacer = 0;

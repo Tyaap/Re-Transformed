@@ -1,5 +1,6 @@
 #pragma once
 #include "AnimStateInfo.h"
+#include <vector>
 
 class ExcelData;
 class RacerInfo;
@@ -18,4 +19,6 @@ public:
 
 	int m_state; // +0x0
 	int m_unknown4; // +0x4
+	static std::vector<sAnimDatabaseEntry> m_AnimDatabase;  // 0x00C4C74C
+	static sAnimStateInfo m_AnimStateInfo[9];  // 0x00C4C6C0
 };

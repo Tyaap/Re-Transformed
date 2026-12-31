@@ -120,7 +120,7 @@ void MoviePlayer2::AddSceneTask(SlRenderContext& context, const SlSceneRef<SlSce
 	}
 	else
 	{
-		SeWindowManager::GetDefaultWindow().Get()->AddBaseRenderTaskAfter(context, task,
+		SeWindowManager::GetDefaultWindow().Get()->AddForwardRenderTaskAfter(context, task,
 			SeWindowManager::GetDefaultWindow().Get()->GetToneMappingTask());
 	}
 }
@@ -133,7 +133,7 @@ void MoviePlayer2::RemoveSceneTask(SlRenderContext& context, const SlSceneRef<Sl
 	}
 	else
 	{
-		SeWindowManager::GetDefaultWindow().Get()->RemoveBaseRenderTask(context, SlSceneRef<SlSceneTask>(task));
+		SeWindowManager::GetDefaultWindow().Get()->RemoveForwardRenderTask(context, SlSceneRef<SlSceneTask>(task));
 	}
 	MoviePlayer2::ms_pRenderTask = SlSceneRef<SlScenePostTask>();
 }

@@ -91,7 +91,7 @@ int SeAudio_Wwise_ParamControl_InstanceNode::IsPlaying(int event)
 	return IsPlaying(GetEvent(event));
 }
 
-void SeAudio_Wwise_ParamControl_InstanceNode::SetActiveListeners(unsigned int listeners)
+void SeAudio_Wwise_ParamControl_InstanceNode::SetListenerMask(unsigned int listeners)
 {
 	if (m_registered != 0)
 	{

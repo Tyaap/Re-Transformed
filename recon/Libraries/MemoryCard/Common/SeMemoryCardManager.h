@@ -59,10 +59,10 @@ public:
 	void StartAutoLoad();  // 0x0046D6D0
 	void StartAutoSave();  // 0x0046D750
 	void SetDialogResult(int);  // 0x0046D800
-	void UpdateBusyTimer(float);  // 0x0046D850
-	void ShowDialog(int, int);  // 0x0046D8C0
-	void HideDialog(int);  // 0x0046D920
-	void IssueCommand(unsigned int);  // 0x0046D940
+	void UpdateFlowDelay(float);  // 0x0046D850
+	void CallForOpenDialog(int, int);  // 0x0046D8C0
+	void CallForCloseDialog(int);  // 0x0046D920
+	void SetWaitingForCommand(unsigned int);  // 0x0046D940
 	int GetErrorDialog();  // 0x0046D980
 	static const char* GetSaveDetail();  // 0x0046DAB0
 	static void UpdateSaveFlow();  // 0x0046DC40

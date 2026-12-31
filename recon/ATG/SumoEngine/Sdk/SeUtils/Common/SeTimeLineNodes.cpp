@@ -554,7 +554,7 @@ void SeInstanceTimeLineEventNodeBase::OnAddedToGraph()
 	}
 	message->m_name = "RefreshTimeLine";
 	message->m_pSender = SeApp::ms_pSingleton;
-	SeMessageManager::ms_pSE_RTTI_SINGLETON->QueueTimed(message);
+	SeMessageManager::ms_pSE_RTTI_SINGLETON->PostMessageToEngineThread(message);
 }
 
 // 0x00687920 folded on PC with ScreenSplashSgNode::OnCreate
@@ -600,7 +600,7 @@ void SeInstanceTimeLineEventNodeBase::OnUpdate()
 	{
 		if (length < end && HasEndRecipient())
 		{
-			SetDuration(length - m_activation);
+			SetDurationTime(length - m_activation);
 			end = length;
 		}
 		const float now = m_timeline->GetTime();
@@ -764,5 +764,5 @@ void SeDefinitionTimeLineEventBaseNode::OnAddedToGraph()
 	}
 	message->m_name = "RefreshTimeLine";
 	message->m_pSender = SeApp::ms_pSingleton;
-	SeMessageManager::ms_pSE_RTTI_SINGLETON->QueueTimed(message);
+	SeMessageManager::ms_pSE_RTTI_SINGLETON->PostMessageToEngineThread(message);
 }

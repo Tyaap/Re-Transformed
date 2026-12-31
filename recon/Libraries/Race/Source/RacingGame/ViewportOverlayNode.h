@@ -52,8 +52,8 @@ public:
 	virtual void OnSceneManager_Task(SlRenderContext&, const SlSimdMath::SlMatrix4&, unsigned int) override; // 0x00651480
 
 	void OnUpdateWriteBufferIndexTask(SlRenderContext&, void*);  // 0x00651CE0
-	void SendMachineGunReticle(unsigned int view);  // 0x006524A0
-	void SendHudMessages(unsigned int view);  // 0x00652A70
+	void UpdateAirReticule(unsigned int view);  // 0x006524A0
+	void UpdateReticules(unsigned int view);  // 0x00652A70
 	static SE_RTTI m_SE_RTTI;  // 0x00EB8B80
 
 	bool AddInstance(ViewportOverlayNodeRenderable*, unsigned int);  // 0x00650F50

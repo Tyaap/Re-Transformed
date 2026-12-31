@@ -118,19 +118,19 @@
 
 class SeMenu;
 
-void SeThreadResumeRenderTask(SlRenderContext&, void*);  // 0x00675080
+void RestoreOriginalTempAllocBuffers(SlRenderContext&, void*);  // 0x00675080
 void ResourceManager_FlushGlobalResources();  // 0x0072BB80
 
-const char* g_GameManager_configFile = "config\\config.txt";  // 0x00B63C18
+const char* g_szConfigTextFile = "config\\config.txt";  // 0x00B63C18
 unsigned int GameManager::m_sThreshHit = 0x80000000;  // 0x00B63C1C  GameManager::m_sThreshHit
 unsigned int GameManager::m_sNoRepeat = 0x40000000;  // 0x00B63C20  GameManager::m_sNoRepeat
 unsigned int GameManager::m_sNewAward = 0x20000000;  // 0x00B63C24  GameManager::m_sNewAward
 unsigned int GameManager::m_sAnyAward = 0x10000000;  // 0x00B63C28  GameManager::m_sAnyAward
-extern const char* g_GameManager_soundPackages[7] = {
+extern const char* szPackFiles[7] = {
 	"StreamsMulti.pck", "SoundBanks.pck", "StreamsEng.pck", "StreamsFra.pck",
 	"StreamsIta.pck", "StreamsGer.pck", "StreamsSpa.pck"
 };  // 0x00B63C2C
-SumoPlatformTitleId g_GameManager_titleIds[1] =
+SumoPlatformTitleId PS3_PRODUCT_CODE_MAP[1] =
 {
 	{ 0, 0, 0 }
 };  // 0x00B63C48
@@ -142,26 +142,26 @@ int g_bResetDLC;  // 0x00BC73D0
 int g_bDLCProcessComplete;  // 0x00BC73D4
 ResourceList g_ResourceList_Static;  // 0x00BC7428
 // the dynamic initializer of the game's configuration (no destructor is registered)
-GameConfig g_GameConfig;  // 0x00BC7430
+GameConfig GameManager::m_GameConfig;  // 0x00BC7430
 static ResourceList m_GlobalAudioData;  // 0x00BC742C
 SlStringT<char> g_StatdataTxtName("statdata.txt");  // 0x00BC7548  only constructed and destroyed
 
-char g_GameManager_StickerName[64];  // 0x00BC75D0
+char stickerName[64];  // 0x00BC75D0
 
 // debug toggles
 int g_PresenceDebugDrawEnabled;  // 0x00BC7384
 int g_SignInDebugDrawEnabled;  // 0x00BC7388
 
-int g_GameManager_debugResetNetwork;  // 0x00BC739C
-int g_GameManager_debugShowSignIn;  // 0x00BC7378
-int g_GameManager_debugShowOnlineSignIn;  // 0x00BC737C
-int g_GameManager_debugIssueAchievements;  // 0x00BC7380
-int g_GameManager_gameDatabaseLoaded;  // 0x00BC738C
+int g_bEventReqNetworkReset;  // 0x00BC739C
+int g_ShowSignIn;  // 0x00BC7378
+int g_ShowSignIn_ConvertOffline;  // 0x00BC737C
+int g_AwardTrophies;  // 0x00BC7380
+int g_bIsGameDataBaseLoaded;  // 0x00BC738C
 // the Wwise file packages: StreamsMulti, SoundBanks, then the streams of English, French, Italian,
 // German and Spanish; their ids beside them
-unsigned int g_GameManager_soundPackageIds[7];  // 0x00BC73A0
+unsigned int uPackFileIDs[7];  // 0x00BC73A0
 // OnUpdate's pack_file: the gameassets, frontend and gamedata pack file systems
-SlFileSystemPackFile* g_GameManager_OnUpdate_packFile[3];  // 0x00BC7610
+SlFileSystemPackFile* pack_file[3];  // 0x00BC7610
 
 int GameManager::m_bSoftResetToTitle;  // 0x00BC73C8
 
@@ -249,8 +249,8 @@ int GameManager::OnReset()
 	return SeManagerBase::OnReset();
 }
 
-// the pop-up close callback of OnSumoUserEvent: soft resets to the title screen
-void OnSignInPopUpClosed(void*, int)  // 0x00674B10
+// the pop-up close callback of UserCallbackFunc: soft resets to the title screen
+void SignOutMessageResultCallBack(void*, int)  // 0x00674B10
 {
 	SoftResetManager::ms_pSE_RTTI_SINGLETON->Reset(SoftResetType_SignIn);
 	if (static_cast<unsigned char>(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_listenerOnCamera) != 0)
@@ -259,7 +259,7 @@ void OnSignInPopUpClosed(void*, int)  // 0x00674B10
 	}
 }
 
-void GameManager_OnPlatformEvent(int event, void*, void*)
+void EventCallbackFunc(int event, void*, void*)
 {
 	if (event == 0)
 	{
@@ -375,7 +375,7 @@ int GameManager::OnCreate()
 	SumoPlatformPreInitData data;
 	::MessageManager::Init();
 	RaceHandler::OnCreate();
-	data.m_titleIds = g_GameManager_titleIds;
+	data.m_titleIds = PS3_PRODUCT_CODE_MAP;
 	data.m_useSteam = SeApp::ms_pSingleton->FindCommandLineArg("nosteam") == 0;
 	SumoPlatform::GetInstance()->PreInit(data);
 	return 1;
@@ -388,15 +388,15 @@ void GameManager::OnDelete()
 }
 
 // the render task OnTrigger queues
-void FrontEndRenderTask(SlRenderContext&, void*)
+void RequestDoubleTempAllocBufferSize(SlRenderContext&, void*)
 {
-	SlThreadScratch_BeginMove();
+	SlGraphicsAllocator_Platform_TempAllocRequestDoubleSize();
 }
 
 // the other render task GameManager::OnTrigger can queue
-void SeThreadResumeRenderTask(SlRenderContext&, void*)
+void RestoreOriginalTempAllocBuffers(SlRenderContext&, void*)
 {
-	SeThread_ResumeIfWaiting();
+	SlGraphicsAllocator_Platform_TempAllocRestoreOriginal();
 }
 
 void GameManager::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
@@ -655,7 +655,7 @@ void ResetDLC()
 	GameDatabase::m_bDLC4Available = 0;
 }
 
-void CheckDLC()
+void CheckAndProcessDLC()
 {
 	SumoPlatform* const platform = SumoPlatform::GetInstance();
 	switch (g_tDLCState)
@@ -696,7 +696,7 @@ void GameManager::DLCUpdate()
 			ResetDLC();
 			return;
 		}
-		CheckDLC();
+		CheckAndProcessDLC();
 	}
 	if (m_bPastTitleScreen == 0)
 	{
@@ -766,28 +766,28 @@ void GameManager::ChangeTagString(const char* text)
 
 int GameManager::IsGameTournament()
 {
-	const EventInfo* const event = g_GameConfig.m_pEvent;
+	const EventInfo* const event = m_GameConfig.m_pEvent;
 	return event != 0 && event->m_numRounds > 1;
 }
 
 void GameManager::InitTournamentRound(unsigned int round)
 {
-	const EventInfo* const event = g_GameConfig.m_pEvent;
-	g_GameConfig.AddTrack(event->m_tracks[round], event->m_mirrored[round] != 0);
+	const EventInfo* const event = m_GameConfig.m_pEvent;
+	m_GameConfig.AddTrack(event->m_tracks[round], event->m_mirrored[round] != 0);
 }
 
 void GameManager::InitNextTournamentRound()
 {
-	const EventInfo* const event = g_GameConfig.m_pEvent;
+	const EventInfo* const event = m_GameConfig.m_pEvent;
 	const unsigned int round = GrandPrixTournament::m_CurrentRound;
-	g_GameConfig.AddTrack(event->m_tracks[round], event->m_mirrored[round] != 0);
+	m_GameConfig.AddTrack(event->m_tracks[round], event->m_mirrored[round] != 0);
 }
 
 // the user callback registered in OnPostManagersInitialised (SumoUserManager::AddUserCallbackFunc):
 // a sign-in change of the master user resets the DLC state and, when it matters (profile loaded,
 // online menus or a network game), opens the "signed in user changed" pop-up; a lost connection
 // during an online session opens the "network connection lost" one
-void OnSumoUserEvent(SumoUserEvent* event)  // 0x00675940
+void UserCallbackFunc(SumoUserCallbackData* event)  // 0x00675940
 {
 	if (event == 0)
 	{
@@ -809,7 +809,7 @@ void OnSumoUserEvent(SumoUserEvent* event)  // 0x00675940
 			event->m_user->IsConnectionLost())
 		{
 			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"),
-				OnSignInPopUpClosed, 0, 0xFFFFFFFF, 1, 0, 0xFFFFFFFF, 0);
+				SignOutMessageResultCallBack, 0, 0xFFFFFFFF, 1, 0, 0xFFFFFFFF, 0);
 			PopUpManager::ms_pSE_RTTI_SINGLETON->SetReturnFocus(1);
 		}
 		break;
@@ -839,7 +839,7 @@ void OnSumoUserEvent(SumoUserEvent* event)  // 0x00675940
 		{
 			if (PartyManager::IsMemberEnabled(impl->m_pad))
 			{
-				PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kSIGNIN_CHANGE"), OnSignInPopUpClosed, 0,
+				PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kSIGNIN_CHANGE"), SignOutMessageResultCallBack, 0,
 					0xFFFFFFFF, 1, 0, 0xFFFFFFFF, 0);
 				PopUpManager::ms_pSE_RTTI_SINGLETON->SetReturnFocus(1);
 			}
@@ -1004,9 +1004,9 @@ void GameManager::ModifySticker(::User* user, const char* name, int amount, unsi
 				Racer* const racer = RaceHandler::GetCar(i);
 				if (racer != 0 && racer->m_pUser != 0 && racer->m_pUser == user)
 				{
-					strcpy_s(g_GameManager_StickerName, sizeof(g_GameManager_StickerName), name);
+					strcpy_s(stickerName, sizeof(stickerName), name);
 					SMS::MsgParam param;
-					param.m_string = g_GameManager_StickerName;
+					param.m_string = stickerName;
 					racer->HandleScoringMessage(HASH_Score_SpecialStickerAwarded, &param, 1);
 					break;
 				}
@@ -1088,7 +1088,7 @@ void SumoPlatform_RenderDebugInformation()
 	{
 		return;
 	}
-	const SlInputDeviceVector& keyboards = *g_pKeyboardDevices;
+	const SlInputDeviceVector& keyboards = *SlInput::m_Keyboard;
 	if (keyboards.size() > 0)
 	{
 		const SlKeyboard* const keyboard = static_cast<const SlKeyboard*>(keyboards[0]);
@@ -1120,7 +1120,7 @@ void SumoPlatform_RenderDebugInformation()
 			SlStringT<char> text("INVALID");
 			if (user->IsOnline() != 0)
 			{
-				user->GetPlatformName(text);
+				user->GetProfileName(text);
 			}
 			else
 			{
@@ -1161,7 +1161,7 @@ void SumoPlatform_RenderDebugInformation()
 			SlStringT<char> text("INVALID");
 			if (user->IsOnline() != 0)
 			{
-				user->GetPlatformName(text);
+				user->GetProfileName(text);
 				SlStringT<char> line(static_cast<const char*>(0), 0);
 				line += " presence: ";
 				line += user->m_presence.m_info.m_id;
@@ -1188,7 +1188,7 @@ GameManager::GameManager() : m_pauseHandler()
 	m_soundWaitDuration = 0;
 	SetUidName("GameManager", 1);
 	m_iPriority = 0xFFFFFE;
-	g_GameConfig.Reset();
+	GameManager::m_GameConfig.Reset();
 	GameDatabase::CleanUp();
 	m_hideNetwork = 0;
 	m_startModelViewer = 0;
@@ -1330,7 +1330,7 @@ void GameManager::TournamentSetRound(unsigned int round)
 		g_pResourceManager->LoadResource(SlStringT<char>("ui\\frontend\\fruitmachine\\fruitmachine"),
 			eResourceType_SumoTool, true);
 	}
-	const TrackInfo* const track = GameDatabase::GetTrack(g_GameConfig.m_pEvent->m_tracks[round]);
+	const TrackInfo* const track = GameDatabase::GetTrack(m_GameConfig.m_pEvent->m_tracks[round]);
 	const char* loadingScreen = track->m_pLoadingScreen;
 	if (strcmp(loadingScreen, "(unknown)") == 0)
 	{
@@ -1369,16 +1369,16 @@ void GameManager::OnEvent(const SlInputDevice& device, SlInputEvent::SlEventType
 	}
 	int pad = 0;
 	unsigned int count = 0;
-	if (g_pInputDevices != 0)
+	if (SlInput::m_Gamepad != 0)
 	{
-		count = g_pInputDevices->size();
+		count = SlInput::m_Gamepad->size();
 	}
 	for (unsigned int i = 0; i < count; ++i)
 	{
-		const unsigned int size = g_pInputDevices->size();
+		const unsigned int size = SlInput::m_Gamepad->size();
 		if (size != 0 && i < size)
 		{
-			SlInputDevice* const candidate = (*g_pInputDevices)[i];
+			SlInputDevice* const candidate = (*SlInput::m_Gamepad)[i];
 			if (candidate != 0)
 			{
 				if (candidate->m_deviceIndex == device.m_deviceIndex)
@@ -1564,9 +1564,9 @@ void GameManager::OnPostManagersInitialised()
 	g_ASNProfile = new cASNProfile();
 	init.m_freeSpaceRequiredKB = SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->GetFreeSpaceRequiredKB();
 	platform->Init(init);
-	platform->m_userManager.AddUserCallbackFunc(OnSumoUserEvent);
+	platform->m_userManager.AddUserCallbackFunc(UserCallbackFunc);
 	platform->m_userManager.SetPresenceCallbackFunc(PresenceCallBackFunc);
-	platform->AddEventListener(GameManager_OnPlatformEvent, 0);
+	platform->AddEventCallbackFunc(EventCallbackFunc, 0);
 	RaceNetworkManager::ms_pSE_RTTI_SINGLETON->Init();
 	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->m_enabled = 1;
 
@@ -1700,18 +1700,18 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 			}
 		}
 
-		const unsigned int count = static_cast<unsigned int>(g_pInputDevices->size());
+		const unsigned int count = static_cast<unsigned int>(SlInput::m_Gamepad->size());
 		int pad = 0;
 		for (;;)
 		{
-			SlInputDevice* const device = count != 0 && static_cast<unsigned int>(pad) < count ? (*g_pInputDevices)[pad] : 0;
+			SlInputDevice* const device = count != 0 && static_cast<unsigned int>(pad) < count ? (*SlInput::m_Gamepad)[pad] : 0;
 			if (device == 0 || device->m_enabled != 0 || pad + 1 >= 4)
 			{
 				break;
 			}
 			++pad;
 		}
-		if (count == 0 || static_cast<unsigned int>(pad) >= count || (*g_pInputDevices)[pad] == 0)
+		if (count == 0 || static_cast<unsigned int>(pad) >= count || (*SlInput::m_Gamepad)[pad] == 0)
 		{
 			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 1800);
 			SlDebugPrintf(SlDebugLevel_Error, "No gamepad found. Attach a gamepad and restart.");
@@ -1730,8 +1730,8 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 		if (level != 0)
 		{
 			SlStringT<char> mode("FreeDriveNoAI");
-			g_GameConfig.Reset();
-			if (g_GameConfig.SetEventInfo(mode) == 0)
+			m_GameConfig.Reset();
+			if (m_GameConfig.SetEventInfo(mode) == 0)
 			{
 				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 1820);
 				SlDebugPrintf(SlDebugLevel_Error, "Game was stopped. GameMode data %s not loaded!", mode.AsChar());
@@ -1739,8 +1739,8 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 				stopped.m_flags = SeOnGameResult::Fail;
 				return stopped;
 			}
-			g_GameConfig.AddCar(car, static_cast<EControlTypes>(pad), 0);
-			g_GameConfig.AddTrack(track, false);
+			m_GameConfig.AddCar(car, static_cast<EControlTypes>(pad), 0);
+			m_GameConfig.AddTrack(track, false);
 			m_debug = 1;
 			RaceApp_FrontEndManager::ms_pSE_RTTI_SINGLETON->OnTrigger();
 		}
@@ -1755,14 +1755,14 @@ void GameManager::OnTrigger()
 	if (ms_pSE_RTTI_SINGLETON->m_battleArena != 0)
 	{
 		const SlStringT<char> event("BattleArena");
-		g_GameConfig.SetEventInfo(event);
+		m_GameConfig.SetEventInfo(event);
 	}
-	if (g_GameConfig.m_secondaryScreenUser >= 0)
+	if (m_GameConfig.m_secondaryScreenUser >= 0)
 	{
 		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_returnToFrontEnd = 0;
 	}
-	GrandPrixTournament::Init(&g_GameConfig);
-	if (RaceHandler::StartGame(&g_GameConfig) == 0)
+	GrandPrixTournament::Init(&m_GameConfig);
+	if (RaceHandler::StartGame(&m_GameConfig) == 0)
 	{
 		return;
 	}
@@ -1782,19 +1782,19 @@ void GameManager::OnTrigger()
 	{
 		SeWindowManager::GetDefaultWindow().Get()->GetDeferredGiTask().Get()->m_enabled = m_giEnabled;
 	}
-	if (g_GameConfig.m_numLocal < 2 && g_GameConfig.m_splitScreenRender == 0)
+	if (m_GameConfig.m_numLocal < 2 && m_GameConfig.m_splitScreenRender == 0)
 	{
-		SlRenderer::QueueFunctionTask(&SeThreadResumeRenderTask, 0, 0);
+		SlRenderer::QueueFunctionTask(&RestoreOriginalTempAllocBuffers, 0, 0);
 	}
 	else
 	{
-		SlRenderer::QueueFunctionTask(&FrontEndRenderTask, 0, 0);
+		SlRenderer::QueueFunctionTask(&RequestDoubleTempAllocBufferSize, 0, 0);
 	}
 }
 
 void GameManager::TriggerNextRound()
 {
-	if (RaceHandler::StartGame(&g_GameConfig) == 0)
+	if (RaceHandler::StartGame(&m_GameConfig) == 0)
 	{
 		return;
 	}
@@ -1827,22 +1827,22 @@ void GameManager::OnUpdate()
 	{
 		Network_FindNewHost();
 	}
-	if (g_GameManager_debugResetNetwork != 0)
+	if (g_bEventReqNetworkReset != 0)
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->Reset(true);
-		g_GameManager_debugResetNetwork = 0;
+		g_bEventReqNetworkReset = 0;
 	}
-	if (g_GameManager_debugShowSignIn != 0)
+	if (g_ShowSignIn != 0)
 	{
 		SumoPlatform::GetInstance()->ShowSignInUI(4, 0);
-		g_GameManager_debugShowSignIn = 0;
+		g_ShowSignIn = 0;
 	}
-	if (g_GameManager_debugShowOnlineSignIn != 0)
+	if (g_ShowSignIn_ConvertOffline != 0)
 	{
 		SumoPlatform::GetInstance()->ShowSignInUI(1, 8);
-		g_GameManager_debugShowOnlineSignIn = 0;
+		g_ShowSignIn_ConvertOffline = 0;
 	}
-	if (g_GameManager_debugIssueAchievements != 0)
+	if (g_AwardTrophies != 0)
 	{
 		AchievementSystem* const achievements = &SumoPlatform::GetInstance()->m_achievements;
 		SumoUser* const master = SumoPlatform::GetInstance()->m_userManager.GetMasterUser();
@@ -1852,7 +1852,7 @@ void GameManager::OnUpdate()
 		{
 			achievements->Issue(master, list[i]);
 		}
-		g_GameManager_debugIssueAchievements = 0;
+		g_AwardTrophies = 0;
 	}
 
 	SceneManager* const scenes = ToolSceneManager();
@@ -1905,19 +1905,19 @@ void GameManager::OnUpdate()
 	case kState_DatabaseLoading:
 		if (GameDatabase::UpdateLoading())
 		{
-			g_GameManager_gameDatabaseLoaded = 1;
+			g_bIsGameDataBaseLoaded = 1;
 			g_pResourceManager->UnloadMemoryResidentPackFile("gamedata");
-			if (ResourceManager::FileExists(SlStringT<char>(g_GameManager_configFile)))
+			if (ResourceManager::FileExists(SlStringT<char>(g_szConfigTextFile)))
 			{
-				g_pResourceManager->LoadResource(SlStringT<char>(g_GameManager_configFile), eResourceType_Text, false);
+				g_pResourceManager->LoadResource(SlStringT<char>(g_szConfigTextFile), eResourceType_Text, false);
 			}
 			m_state = kState_ConfigLoading;
 		}
 		break;
 	case kState_ConfigLoading:
 	{
-		const bool ready = !ResourceManager::FileExists(SlStringT<char>(g_GameManager_configFile)) ||
-			g_pResourceManager->GetResource(SlStringT<char>(g_GameManager_configFile)) != 0;
+		const bool ready = !ResourceManager::FileExists(SlStringT<char>(g_szConfigTextFile)) ||
+			g_pResourceManager->GetResource(SlStringT<char>(g_szConfigTextFile)) != 0;
 		if (ready)
 		{
 			ConfigParse();
@@ -1925,21 +1925,21 @@ void GameManager::OnUpdate()
 			SlFileDevice device = SlFileDevice_Disk;
 			if (SlFile::DoesFileExist(SlStringT<char>("data/gameassets.toc"), device))
 			{
-				g_GameManager_OnUpdate_packFile[0] =
+				pack_file[0] =
 					new SlFileSystemPackFile(SlStringT<char>("data/gameassets"), SlStringT<char>("data"), false);
-				SlFile_AddFileSystem(1, g_GameManager_OnUpdate_packFile[0]);
+				SlFile_AddFileSystem(1, pack_file[0]);
 			}
 			if (SlFile::DoesFileExist(SlStringT<char>("data/frontend.toc"), device))
 			{
-				g_GameManager_OnUpdate_packFile[1] =
+				pack_file[1] =
 					new SlFileSystemPackFile(SlStringT<char>("data/frontend"), SlStringT<char>("data"), false);
-				SlFile_AddFileSystem(1, g_GameManager_OnUpdate_packFile[1]);
+				SlFile_AddFileSystem(1, pack_file[1]);
 			}
 			if (SlFile::DoesFileExist(SlStringT<char>("data/gamedata.toc"), device))
 			{
-				g_GameManager_OnUpdate_packFile[2] =
+				pack_file[2] =
 					new SlFileSystemPackFile(SlStringT<char>("data/gamedata"), SlStringT<char>("data"), false);
-				SlFile_AddFileSystem(1, g_GameManager_OnUpdate_packFile[2]);
+				SlFile_AddFileSystem(1, pack_file[2]);
 			}
 			m_state = kState_PackFilesAdded;
 		}
@@ -1959,23 +1959,23 @@ void GameManager::OnUpdate()
 		switch (SumoPlatform::GetInstance()->m_language)
 		{
 		case SumoPlatformLanguage_French:
-			SlAudio_Wwise::LoadFilePackage(g_GameManager_soundPackages[kPackage_French], g_GameManager_soundPackageIds[kPackage_French], -1);
+			SlAudio_Wwise::LoadFilePackage(szPackFiles[kPackage_French], uPackFileIDs[kPackage_French], -1);
 			break;
 		case SumoPlatformLanguage_German:
-			SlAudio_Wwise::LoadFilePackage(g_GameManager_soundPackages[kPackage_German], g_GameManager_soundPackageIds[kPackage_German], -1);
+			SlAudio_Wwise::LoadFilePackage(szPackFiles[kPackage_German], uPackFileIDs[kPackage_German], -1);
 			break;
 		case SumoPlatformLanguage_Italian:
-			SlAudio_Wwise::LoadFilePackage(g_GameManager_soundPackages[kPackage_Italian], g_GameManager_soundPackageIds[kPackage_Italian], -1);
+			SlAudio_Wwise::LoadFilePackage(szPackFiles[kPackage_Italian], uPackFileIDs[kPackage_Italian], -1);
 			break;
 		case SumoPlatformLanguage_Spanish:
-			SlAudio_Wwise::LoadFilePackage(g_GameManager_soundPackages[kPackage_Spanish], g_GameManager_soundPackageIds[kPackage_Spanish], -1);
+			SlAudio_Wwise::LoadFilePackage(szPackFiles[kPackage_Spanish], uPackFileIDs[kPackage_Spanish], -1);
 			break;
 		default:
-			SlAudio_Wwise::LoadFilePackage(g_GameManager_soundPackages[kPackage_English], g_GameManager_soundPackageIds[kPackage_English], -1);
+			SlAudio_Wwise::LoadFilePackage(szPackFiles[kPackage_English], uPackFileIDs[kPackage_English], -1);
 			break;
 		}
-		SlAudio_Wwise::LoadFilePackage(g_GameManager_soundPackages[kPackage_StreamsMulti], g_GameManager_soundPackageIds[kPackage_StreamsMulti], -1);
-		SlAudio_Wwise::LoadFilePackage(g_GameManager_soundPackages[kPackage_SoundBanks], g_GameManager_soundPackageIds[kPackage_SoundBanks], -1);
+		SlAudio_Wwise::LoadFilePackage(szPackFiles[kPackage_StreamsMulti], uPackFileIDs[kPackage_StreamsMulti], -1);
+		SlAudio_Wwise::LoadFilePackage(szPackFiles[kPackage_SoundBanks], uPackFileIDs[kPackage_SoundBanks], -1);
 		m_soundWaitDuration = kSoundWait;
 		m_soundWaitDelay = kSoundWait;
 		m_soundWaitTimer = 0.0f;
@@ -1991,7 +1991,7 @@ void GameManager::OnUpdate()
 		break;
 	case kState_LoadResident:
 		g_ResourceList_Static.ClearResourceList();
-		PopUpManager::ms_pSE_RTTI_SINGLETON->LoadPopupResources(&g_ResourceList_Static);
+		PopUpManager::ms_pSE_RTTI_SINGLETON->LoadResources(&g_ResourceList_Static);
 		g_ResourceList_Static.AddResource(SlStringT<char>("ui\\frontend\\SmallLoading\\SmallLoading"), ::eResourceType_SumoTool, false);
 		g_ResourceList_Static.AddResource(SlStringT<char>("ui\\frontend\\StickersText\\StickersText"), ::eResourceType_SumoTool, false);
 		g_ResourceList_Static.AddResource(SlStringT<char>("ui\\frontend\\Pop_Ups\\Pop_Ups"), ::eResourceType_SumoTool, false);
@@ -1999,12 +1999,12 @@ void GameManager::OnUpdate()
 		g_ResourceList_Static.AddResource(SlStringT<char>("ui\\frontend\\goaltext\\goaltext"), ::eResourceType_SumoTool, false);
 		g_ResourceList_Static.AddResource(SlStringT<char>("ui\\frontend\\worldtoureventstext\\worldtoureventstext"), ::eResourceType_SumoTool, false);
 		g_ResourceList_Static.AddResource(SlStringT<char>("ui\\frontend\\network\\network"), ::eResourceType_SumoTool, false);
-		g_ResourceList_Static.Sort();
+		g_ResourceList_Static.SortList();
 		g_ResourceList_Static.StartLoadResources();
 		m_state = kState_ResidentLoading;
 		break;
 	case kState_ResidentLoading:
-		if (PopUpManager::ms_pSE_RTTI_SINGLETON->CreatePopupScenes() == 0 && g_ResourceList_Static.IsLoaded())
+		if (PopUpManager::ms_pSE_RTTI_SINGLETON->IsLoading() == 0 && g_ResourceList_Static.IsLoaded())
 		{
 			m_residentLoaded = 1;
 			ToolSceneManager()->CreateScene(Hash("SMALLLOADING"), true, 0);
@@ -2035,7 +2035,7 @@ void GameManager::OnUpdate()
 			m_GlobalAudioData.AddResource(SlStringT<char>("ASN_Audience.bnk"));
 			m_GlobalAudioData.AddResource(SlStringT<char>("ASN_Announcer.bnk"));
 			m_GlobalAudioData.AddResource(SlStringT<char>("ASN_UI_Ingame.bnk"));
-			m_GlobalAudioData.Sort();
+			m_GlobalAudioData.SortList();
 			m_GlobalAudioData.StartLoadResources();
 			m_state = kState_BanksLoading;
 		}
@@ -2050,7 +2050,7 @@ void GameManager::OnUpdate()
 	case kState_ResidentLoaded:
 	{
 		const TrackInfo* const track =
-			GameDatabase::GetTrack(g_GameConfig.m_pEvent->m_tracks[GrandPrixTournament::m_CurrentRound]);
+			GameDatabase::GetTrack(m_GameConfig.m_pEvent->m_tracks[GrandPrixTournament::m_CurrentRound]);
 		const char* const screen = track->m_pLoadingScreen;
 		char loading[100];
 		if (strcmp(screen, "(unknown)") != 0)
@@ -2123,10 +2123,10 @@ void GameManager::OnUpdate()
 		}
 		if (app->m_settings.m_toolMode == 0)
 		{
-			SeClockManager::ms_pSE_RTTI_SINGLETON->Resume();
-			SeNodeBase_ClearUnresolved();
-			SeParticleManager::ms_pSE_RTTI_SINGLETON->ClearActiveSystems();
-			SePhysicsManager::ms_pSE_RTTI_SINGLETON->ResetWorld();
+			SeClockManager::ms_pSE_RTTI_SINGLETON->UnPause();
+			SeNodeBase::ClearResolveList();
+			SeParticleManager::ms_pSE_RTTI_SINGLETON->ResetActiveParticleSystem();
+			SePhysicsManager::ms_pSE_RTTI_SINGLETON->Reset();
 			ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableUpdate);
 			ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
 			ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRenderDebug);

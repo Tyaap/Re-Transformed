@@ -7,11 +7,11 @@ class WTChapterInfo;
 
 namespace cProgressUnlockHelpers
 {
-	std::vector<FeUnlock*> GetUnlockedWTEvents();
-	std::vector<FeUnlock*> GetUnlockedGPChapters();
-	std::vector<FeUnlock*> GetUnlockedTracks();
-	std::vector<FeUnlock*> GetUnlockedGameModes();
-	std::vector<FeUnlock*> GetUnlockedCharacters();
+	std::vector<UnlockStruct*> GetWTEventsUnlockedList();
+	std::vector<UnlockStruct*> GetGPUnlockedList();
+	std::vector<UnlockStruct*> GetTrackUnlockedList();
+	std::vector<UnlockStruct*> GetGameModeUnlockedList();
+	std::vector<UnlockStruct*> GetCharactersWhichHaveJustBeenUnlocked();
 	int GetWorldTourXpPointsEarned(unsigned int);  // 0x007FC5C0
 	int GetGrandPrixSingleRacePartyPlayXpPointsEarned(unsigned int);  // 0x007FC640
 	int GetOnlineXpPointsEarned(unsigned int);  // 0x007FC750
@@ -34,7 +34,7 @@ namespace cProgressUnlockHelpers
 	bool HasAGameModeBeenUnlocked();  // 0x007FCFD0
 	bool HasAWTEventBeenUnlocked();  // 0x007FD010
 	bool HasAGPChapterBeenUnlocked();  // 0x007FD050
-	FeUnlock* GetNextFeUnlock();  // 0x007FD090
+	UnlockStruct* GetNextFeUnlock();  // 0x007FD090
 	void UpdateOnlineStats();  // 0x007FD0B0
 	void UpdatePartyPlayStats();  // 0x007FD190
 	int GetInGameXpPointsEarned(unsigned int);  // 0x007FD370
@@ -49,19 +49,18 @@ namespace cProgressUnlockHelpers
 	bool UnlockCharacter(unsigned int, bool, bool);  // 0x007FDC70
 	bool UnlockTrack(unsigned int, bool, bool, bool);  // 0x007FDE30
 	void SetPlayedWhatWeNeedTo();  // 0x007FE0C0
-	void UnlockNextGPItems();  // 0x007FE130
+	void UnlockNextGPEvent();  // 0x007FE130
 	bool CheckWTUnlock(unsigned int, unsigned int, WTChapterInfo*, WTBaseNodeInfo, bool, bool);  // 0x007FE450
 	bool UnlockNextWorldTourItems(bool, bool, bool);  // 0x007FF0E0
 	bool CheckEventsUnlocksHaveBeenUnlocked(unsigned int, unsigned int, bool);  // 0x007FF220
+	void UpdateAllProgression();  // 0x007FFA70
 
-	extern FeUnlock* m_FeUnlocks[40];  // 0x00C4E090
-	extern FeUnlock* m_IngameUnlocks[40];  // 0x00C4E130
-	extern FeUnlock UnlockList[40];  // 0x00C4E1D0
+	extern UnlockStruct* m_FeUnlocks[40];  // 0x00C4E090
+	extern UnlockStruct* m_IngameUnlocks[40];  // 0x00C4E130
+	extern UnlockStruct UnlockList[40];  // 0x00C4E1D0
 	extern unsigned int UnlockListCount;  // 0x00C4E3B0
 	extern unsigned int IgGetter;  // 0x00C4E3B4
 	extern unsigned int FeGetter;  // 0x00C4E3B8
 	extern unsigned int IgSetter;  // 0x00C4E3BC
 	extern unsigned int FeSetter;  // 0x00C4E3C0
 }
-
-void Progress_UpdateAfterRace();  // 0x007FFA70

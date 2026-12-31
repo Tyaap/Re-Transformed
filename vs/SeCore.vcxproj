@@ -91,7 +91,7 @@
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeRttiTypes.h" />
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeTArray.h" />
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeTRefCountedPointerArray.h" />
-    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\PcDx9\SeAppPlatform.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\PcDx9\SeApp_Platform.h" />
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\PcDx9\SeMemoryManager_Platform.h" />
   </ItemGroup>
   <ItemGroup>

@@ -65,7 +65,7 @@ void SeApp_ReadRenderWindow(SlRenderContext&, void*, void** window)
 // without flipping
 void SeWindowNode_Platform::EndWindowTask(SlRenderContext& context)
 {
-	SlDisplayPresentParams params(m_hWnd);
+	SlPresentParams params(m_hWnd);
 	if (params.m_hDestWindow != SeApp::ms_pSingleton->m_platform.GetRenderWindow() && params.m_hDestWindow != reinterpret_cast<void*>(-1))
 	{
 		params.m_flip = 0;
@@ -73,7 +73,7 @@ void SeWindowNode_Platform::EndWindowTask(SlRenderContext& context)
 	}
 }
 
-void SeWindowNode_Platform::CreateRenderTextures(SlRenderContext& context, unsigned int count, const SeWindowRenderTextureDesc* descs, SlResPtr<SlTexture>* textures, unsigned int)
+void SeWindowNode_Platform::CreateRenderTargets(SlRenderContext& context, unsigned int count, const SeWindowRenderTextureDesc* descs, SlResPtr<SlTexture>* textures, unsigned int)
 {
 	SlTextureCreationParams* const params = new (_alloca(count * sizeof(SlTextureCreationParams))) SlTextureCreationParams[count];
 	for (unsigned int i = 0; i < count; ++i)
@@ -106,16 +106,16 @@ void SeWindowNode_Platform::OnUpdateTargets(SlRenderContext&, void*)
 }
 
 // the end of the render task: the frame is flushed before it is shown
-void SeWindow_PresentRenderWindow(SlRenderContext& context)
+void SeWindowManager_Platform_EndRenderTask(SlRenderContext& context)
 {
-	SlDisplayPresentParams params(0);
+	SlPresentParams params(0);
 	params.m_hDestWindow = SeApp::ms_pSingleton->m_platform.GetRenderWindow();
 	SlDisplay_Platform::IssueEventQuery();
 	SlDisplay_Platform::WaitForEventQuery();
 	SlDisplay::Present(context, &params);
 }
 
-SlResPtr<SlTexture> SeWindowNode_Platform::CreateRenderTexture(SlRenderContext& context, unsigned int width, unsigned int height, unsigned int format, unsigned int)
+SlResPtr<SlTexture> SeWindowNode_Platform::CreateRenderTarget(SlRenderContext& context, unsigned int width, unsigned int height, unsigned int format, unsigned int)
 {
 	SlTextureCreationParams params;
 	params.m_width = width;
@@ -127,7 +127,7 @@ SlResPtr<SlTexture> SeWindowNode_Platform::CreateRenderTexture(SlRenderContext& 
 	return texture;
 }
 
-void SeWindowNode_Platform::GetTargetSize(SlRenderContext& context, unsigned int* width, unsigned int* height)
+void SeWindowNode_Platform::GetForwardRenderTargetDimensions(SlRenderContext& context, unsigned int* width, unsigned int* height)
 {
 	const SlResPtr<SlTexture> target = m_pWindow->GetTargetTexture(context);
 	if (target.Get() != 0)
@@ -144,7 +144,7 @@ void SeWindowNode_Platform::GetTargetSize(SlRenderContext& context, unsigned int
 
 // the callback SeWindowManager::OnOpen gives SlRenderer::Init: once the device is up the
 // render thread calls it with the init command, and the display's window is set to the app's
-void SeApp_RenderInitCallback(SlRenderContext& context, void* command)
+void SeWindowManager_PreInitRenderThread_Task(SlRenderContext& context, void* command)
 {
 	SlRendererInitCommand* const init = static_cast<SlRendererInitCommand*>(command);
 	SeApp_ReadRenderWindow(context, init, &init->m_display.m_window);

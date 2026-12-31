@@ -169,7 +169,7 @@ void Zeitgeist::FinishRecord()
 	m_modeChanges[0].m_time = 0.0f;
 }
 
-bool Zeitgeist::UnzipBuffer(const void* source, void* dest, unsigned int sourceLength, unsigned int* destLength)
+bool Zeitgeist::UnZipBuffer(const void* source, void* dest, unsigned int sourceLength, unsigned int* destLength)
 {
 	return uncompress(static_cast<Bytef*>(dest), reinterpret_cast<uLongf*>(destLength), static_cast<const Bytef*>(source), sourceLength) == Z_OK;
 }
@@ -212,7 +212,7 @@ bool Zeitgeist::Decompress(void* data)
 	{
 		return false;
 	}
-	if (UnzipBuffer(header + 1, records, compressedSize, &rawSize) && 0 < numEvents && 0 < static_cast<int>(numSamples))
+	if (UnZipBuffer(header + 1, records, compressedSize, &rawSize) && 0 < numEvents && 0 < static_cast<int>(numSamples))
 	{
 		unsigned int* events = static_cast<unsigned int*>(static_cast<void*>(records + numSamples));
 		for (unsigned int i = 0; i < numSamples; ++i)
@@ -287,12 +287,12 @@ void SpectreService::UpdateDoppelgangerCharacter()
 
 void SpectreService::OnGameStop()
 {
-	m_ownSpectre.m_model.Reset();
+	m_ownSpectre.m_model.OnGameStop();
 	for (int i = 0; i < 4; ++i)
 	{
-		m_staffSpectres[i].m_model.Reset();
+		m_staffSpectres[i].m_model.OnGameStop();
 	}
-	m_leaderboardSpectres[0].m_model.Reset();
+	m_leaderboardSpectres[0].m_model.OnGameStop();
 }
 
 void SpectreService::UpdateService(float)
@@ -372,7 +372,7 @@ void SpectreService::EndStaffPlayback(int staff)
 	m_staffSpectres[staff].Stop();
 }
 
-void SpectreService::StartLeaderboardSpectrePlayback(int index)
+void SpectreService::StartLeaderboardPlayback(int index)
 {
 	m_leaderboardSpectres[index].Start();
 }
@@ -431,7 +431,7 @@ int Zeitgeist::EndRecord()
 	return 1;
 }
 
-bool Zeitgeist::LoadPersonalBest(unsigned int track, bool mirror)
+bool Zeitgeist::LoadBuffer(unsigned int track, bool mirror)
 {
 	if (g_ASNProfile != 0)
 	{
@@ -623,7 +623,7 @@ void SpectreService::SwapBuffers()
 bool SpectreService::LoadPersonalBest(unsigned int track, bool mirror)
 {
 	m_ownSpectre.m_recording.Reset();
-	return m_ownSpectre.m_recording.LoadPersonalBest(track, mirror);
+	return m_ownSpectre.m_recording.LoadBuffer(track, mirror);
 }
 
 bool SpectreService::LoadStaff(void* data, int index)
@@ -779,7 +779,7 @@ void SpectreService::SavePersonalBest(unsigned int trackHash, float time, unsign
 }
 
 // the recording compressed into the buffer; its size
-unsigned int SpectreService::GetRecordingData(void* buffer)
+unsigned int SpectreService::ReadCompressedDataBuffer(void* buffer)
 {
 	return m_ownSpectre.m_recording.ReadCompressedBuffer(buffer);
 }

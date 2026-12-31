@@ -35,7 +35,7 @@ public:
 	void Close();  // 0x0082AA10
 
 	std::vector<SlGamepadMapping> m_analogMappings; // +0x598
-	std::vector<SlGamepadMapping> m_buttonMappings; // +0x5A8
+	std::vector<SlGamepadMapping> m_analogConfigs; // +0x5A8
 	int m_index; // +0x5B8
 	SlInputDevice* m_pLastUsed; // +0x5BC
 	int m_lastUsedIsTouch; // +0x5C0

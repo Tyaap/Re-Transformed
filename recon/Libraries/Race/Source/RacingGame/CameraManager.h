@@ -21,7 +21,7 @@ public:
 	void InternalUpdate(float);  // 0x006C78A0
 	void UpdatePostProcessNodes();  // 0x006C7910
 	Racer* GetRacerForViewport(const SeWindowNode*);  // 0x006C7CA0
-	void ShowViewportCamera(unsigned int);  // 0x006C7DF0
+	void EnableViewport(unsigned int);  // 0x006C7DF0
 	int IsAttachedToViewport(const SeInstanceCameraNode*);  // 0x006C7E50
 	void OnPostIntegrate(float);  // 0x006C7EA0
 	void Update(float);  // 0x006C7EE0
@@ -33,9 +33,9 @@ public:
 	void SetFullscreenCameraToGameCamera(int);  // 0x006C8440
 	void CreatePostProcessNodes(int);  // 0x006C8500
 	void CreateViewports(int, unsigned int);  // 0x006C8730
-	void SetPostProcessFullScreen();  // 0x006C8F10
-	void SetPostProcessViewports();  // 0x006C9120
-	bool WindowHasScene(SePtr<SeWindowNode> window, SePtr<SeInstanceSceneNode> scene);  // 0x006C8150
+	void RestoreDefaultWindow();  // 0x006C8F10
+	void SetupDefaultWindowAsOverlayScreen();  // 0x006C9120
+	bool IsSceneMemberOfWindow(SePtr<SeWindowNode> window, SePtr<SeInstanceSceneNode> scene);  // 0x006C8150
 	void SetFullScreen();  // 0x006C9320
 	void SetGameViewports();  // 0x006C93F0
 	void ResetViewports();  // 0x006C9820
@@ -52,5 +52,5 @@ public:
 	unsigned int m_renderList; // +0x88
 	SePtr<SeInstanceSceneNode> m_renderScene; // +0x8C
 	unsigned int m_savedWindowFlags; // +0x94
-	unsigned int m_postProcessViewports; // +0x98
+	unsigned int m_running; // +0x98
 };

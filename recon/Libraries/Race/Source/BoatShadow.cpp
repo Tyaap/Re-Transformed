@@ -50,43 +50,43 @@ namespace
 }
 
 // The resources every shadow shares.
-int g_BoatShadow_StaticDataCount;  // 0x00C54F10
+int BoatShadowRenderable::sm_refCountStatic;  // 0x00C54F10
 SlResPtr<SlVertexDeclaration> BoatShadowRenderable::sm_pVertexDeclaration;  // 0x00C54F54
 SlResPtr<SlIndexStream> BoatShadowRenderable::sm_pIndexStream;  // 0x00C54F58
-SlResPtr<SlMaterial2> g_BoatShadow_SharedMaterial;  // 0x00C54F5C
+SlResPtr<SlMaterial2> BoatShadowRenderable::sm_pMaterial;  // 0x00C54F5C
 
-void BoatShadowRenderable::UpdateVertices(SlRenderContext& context, const SlSimdMath::SlVector4* corners)
+void BoatShadowRenderable::Update(SlRenderContext& context, const BoatShadowUpdateParams* params)
 {
 	m_buffer = 1 - m_buffer;
 	SlVertexStream* const stream = m_streams[m_buffer].Get();
-	SlVertexStreamLockResult lock;
+	SlVertexLock lock;
 	lock.stride = stream->m_stride;
 	stream->m_platform.Lock(context, 0, 96, &lock);
 	BoatShadowVertex* const vertices = static_cast<BoatShadowVertex*>(lock.data);
 	if (vertices != 0)
 	{
-		vertices[0].m_x = corners[0].X();
-		vertices[0].m_y = corners[0].Y();
-		vertices[0].m_z = corners[0].Z();
-		vertices[0].m_w = corners[0].W();
+		vertices[0].m_x = params->m_corners[0].X();
+		vertices[0].m_y = params->m_corners[0].Y();
+		vertices[0].m_z = params->m_corners[0].Z();
+		vertices[0].m_w = params->m_corners[0].W();
 		vertices[0].m_u = 0.0f;
 		vertices[0].m_v = 1.0f;
-		vertices[1].m_x = corners[1].X();
-		vertices[1].m_y = corners[1].Y();
-		vertices[1].m_z = corners[1].Z();
-		vertices[1].m_w = corners[1].W();
+		vertices[1].m_x = params->m_corners[1].X();
+		vertices[1].m_y = params->m_corners[1].Y();
+		vertices[1].m_z = params->m_corners[1].Z();
+		vertices[1].m_w = params->m_corners[1].W();
 		vertices[1].m_u = 1.0f;
 		vertices[1].m_v = 1.0f;
-		vertices[2].m_x = corners[2].X();
-		vertices[2].m_y = corners[2].Y();
-		vertices[2].m_z = corners[2].Z();
-		vertices[2].m_w = corners[2].W();
+		vertices[2].m_x = params->m_corners[2].X();
+		vertices[2].m_y = params->m_corners[2].Y();
+		vertices[2].m_z = params->m_corners[2].Z();
+		vertices[2].m_w = params->m_corners[2].W();
 		vertices[2].m_u = 0.0f;
 		vertices[2].m_v = 0.0f;
-		vertices[3].m_x = corners[3].X();
-		vertices[3].m_y = corners[3].Y();
-		vertices[3].m_z = corners[3].Z();
-		vertices[3].m_w = corners[3].W();
+		vertices[3].m_x = params->m_corners[3].X();
+		vertices[3].m_y = params->m_corners[3].Y();
+		vertices[3].m_z = params->m_corners[3].Z();
+		vertices[3].m_w = params->m_corners[3].W();
 		vertices[3].m_u = 1.0f;
 		vertices[3].m_v = 0.0f;
 	}
@@ -185,15 +185,15 @@ VehicleShadow::~VehicleShadow()
 }
 
 // The shadow.
-inline BoatShadowUpdate::BoatShadowUpdate()
+inline BoatShadowUpdateParams::BoatShadowUpdateParams()
 {
 	SlSimdMath::SlVec(SlSimdMath::cZero).Store(m_sphere.m_sphere);
 }
 
 void BoatShadow::OnUpdate(SlRenderContext& context, void* payload)
 {
-	const BoatShadowUpdate* const update = static_cast<const BoatShadowUpdate*>(payload);
-	m_pRenderable->UpdateVertices(context, update->m_corners);
+	const BoatShadowUpdateParams* const update = static_cast<const BoatShadowUpdateParams*>(payload);
+	m_pRenderable->Update(context, update);
 	m_pSceneObject->m_boundingSphere = update->m_sphere.m_sphere;
 	m_pSceneObject->UpdateCullSphere();
 }
@@ -220,11 +220,11 @@ void BoatShadow::OnHide(SlRenderContext&, void*)
 
 void BoatShadowRenderable::OnDestroyStaticData(SlRenderContext&, void*)
 {
-	if (--g_BoatShadow_StaticDataCount == 0)
+	if (--sm_refCountStatic == 0)
 	{
 		BoatShadowRenderable::sm_pVertexDeclaration = SlResPtr<SlVertexDeclaration>();
 		BoatShadowRenderable::sm_pIndexStream = SlResPtr<SlIndexStream>();
-		g_BoatShadow_SharedMaterial = SlResPtr<SlMaterial2>();
+		sm_pMaterial = SlResPtr<SlMaterial2>();
 	}
 }
 
@@ -272,7 +272,7 @@ void BoatShadow::Update(const SlSimdMath::SlMatrix4& matrix)
 		object->SetLayerMask(0);
 		return;
 	}
-	BoatShadowUpdate* const update = SeQueueMemberRenderCommand<BoatShadow, BoatShadowUpdate>(this, &BoatShadow::OnUpdate);
+	BoatShadowUpdateParams* const update = SeQueueMemberRenderCommand<BoatShadow, BoatShadowUpdateParams>(this, &BoatShadow::OnUpdate);
 	float strengths[4];
 	for (unsigned int i = 0; i < 4; ++i)
 	{
@@ -327,19 +327,19 @@ void BoatShadow::Hide()
 
 void BoatShadowRenderable::OnCreateStaticData(SlRenderContext& context, void*)
 {
-	if (g_BoatShadow_StaticDataCount == 0)
+	if (sm_refCountStatic == 0)
 	{
 		BoatShadowRenderable::sm_pVertexDeclaration = SlVertexDeclaration_Create();
-		SlVertexElement* const elements = BoatShadowRenderable::sm_pVertexDeclaration->SetNumElements(context, 2);
+		SlVertexAttribute* const elements = BoatShadowRenderable::sm_pVertexDeclaration->Open(context, 2);
 		elements[0].Set(0, 0, SlVertexElementType_Float, 4, SlVertexElementUsage_Position);
 		elements[1].Set(0, 16, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);
-		BoatShadowRenderable::sm_pVertexDeclaration->Create(context);
+		BoatShadowRenderable::sm_pVertexDeclaration->Close(context);
 
 		SlIndexStreamCreationParams params;
 		params.indexCount = 6;
 		BoatShadowRenderable::sm_pIndexStream = SlIndexStream_Create();
 		BoatShadowRenderable::sm_pIndexStream->Create(context, &params);
-		SlIndexStreamLockResult lock;
+		SlIndexLock lock;
 		lock.indexSize = BoatShadowRenderable::sm_pIndexStream->m_indexSize;
 		BoatShadowRenderable::sm_pIndexStream->m_platform.Lock(context, 0, 12, &lock);
 		unsigned short* const indices = static_cast<unsigned short*>(lock.data);
@@ -351,7 +351,7 @@ void BoatShadowRenderable::OnCreateStaticData(SlRenderContext& context, void*)
 		indices[5] = 3;
 		BoatShadowRenderable::sm_pIndexStream->m_platform.Unlock(context);
 	}
-	++g_BoatShadow_StaticDataCount;
+	++sm_refCountStatic;
 }
 
 SlResPtr<BoatShadowRenderable> BoatShadowRenderable::Allocate()
@@ -391,24 +391,24 @@ void BoatShadowRenderable::Create(SlRenderContext& context, const SlResPtr<SlMod
 {
 	SlVertexStreamCreationParams params;
 	params.vertexCount = 4;
-	params.stride = BoatShadowRenderable::sm_pVertexDeclaration->GetStreamStride(0);
+	params.stride = BoatShadowRenderable::sm_pVertexDeclaration->GetStride(0);
 	for (int i = 0; i < 2; ++i)
 	{
 		m_streams[i] = SlVertexStream_Create();
 		m_streams[i]->Create(context, &params);
 	}
-	if (g_BoatShadow_SharedMaterial.Get() == 0)
+	if (sm_pMaterial.Get() == 0)
 	{
-		g_BoatShadow_SharedMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(
+		sm_pMaterial = SlResourceDatabase::FindResourceByHash<SlMaterial2>(
 			SlStringIdHash<26>::Calc("boatshadowshader.material", kFnvOffsetBasis),
 			SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
-		if (g_BoatShadow_SharedMaterial.Get() == 0)
+		if (sm_pMaterial.Get() == 0)
 		{
 			return;
 		}
 	}
 	m_material = SlMaterial2_Allocate();
-	m_material->Instance(context, g_BoatShadow_SharedMaterial);
+	m_material->Instance(context, sm_pMaterial);
 	if (model.Get() != 0)
 	{
 		bool found = false;
@@ -489,10 +489,10 @@ void BoatShadow::OnCreate(SlRenderContext& context, void* payload)
 	}
 	WaterSceneObject<BoatShadowRenderable>* const object = m_pSceneObject.Get();
 	const SlVec noSphere = SlSimdMath::SlVec(g_SlVector4_Zero);
-	object->m_matrix.row[0] = g_SlMatrix4_Identity.row[0];
-	object->m_matrix.row[1] = g_SlMatrix4_Identity.row[1];
-	object->m_matrix.row[2] = g_SlMatrix4_Identity.row[2];
-	object->m_matrix.row[3] = g_SlMatrix4_Identity.row[3];
+	object->m_matrix.row[0] = sSlMatrix4Identity.row[0];
+	object->m_matrix.row[1] = sSlMatrix4Identity.row[1];
+	object->m_matrix.row[2] = sSlMatrix4Identity.row[2];
+	object->m_matrix.row[3] = sSlMatrix4Identity.row[3];
 	object->UpdateCullSphere();
 	noSphere.Store(object->m_boundingSphere);
 	object->UpdateCullSphere();

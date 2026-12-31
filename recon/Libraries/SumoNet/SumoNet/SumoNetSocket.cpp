@@ -45,7 +45,7 @@ namespace SumoNet
 	}
 
 	// The next packet on the channel into the buffer (up to kMaxPacketSize bytes), its size and sender.
-	bool NetSocket::Receive(void* buffer, int* size, SumoNet::NetAddr* from) const
+	bool NetSocket::Recv(void* buffer, int* size, SumoNet::NetAddr* from) const
 	{
 		CSteamID sender;
 		if ((m_pOpen == 0 || (*m_pOpen & 1) != 0) && SteamNetworking() != 0)

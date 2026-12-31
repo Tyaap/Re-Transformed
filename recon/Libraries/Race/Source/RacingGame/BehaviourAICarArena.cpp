@@ -28,7 +28,7 @@ namespace
 
 // The pedals for a speed: flat out below it, full brake above it. In the automatic reverse gear
 // the speed counts as negative.
-void BehaviourAICarArena::SetPedalsForSpeed(float targetSpeed, float& throttle, float& brake)
+void BehaviourAICarArena::AttainSpeed(float targetSpeed, float& throttle, float& brake)
 {
 	float speed = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_speed;
 	if (static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pDriveLine->m_automatic != 0 &&
@@ -140,7 +140,7 @@ void BehaviourAICarArena::AdjustSpeedForTarget(float& throttle, float& brake)
 			}
 		}
 	}
-	SetPedalsForSpeed(speed, throttle, brake);
+	AttainSpeed(speed, throttle, brake);
 }
 
 // the target and the steering are worked out, the speed is adjusted for the target
@@ -163,7 +163,7 @@ void BehaviourAICarArena::UpdateControls()
 }
 
 // Whether the car is further along the path's first leg than the given distance.
-bool BehaviourAICarArena::SkipPassedNode(float fraction)
+bool BehaviourAICarArena::AlreadyEnRoute(float fraction)
 {
 	if (NavigablePathInstance::s_NavPath.m_pPath == 0 || m_pathIndex + 1 >= m_path.GetSize())
 	{
@@ -272,7 +272,7 @@ void BehaviourAICarArena::UpdateSteeringTarget()
 				{
 					m_steerState = kSteer_Direct;
 				}
-				else if (SkipPassedNode(kCarPassFraction))
+				else if (AlreadyEnRoute(kCarPassFraction))
 				{
 					m_pathIndex += 1;
 				}

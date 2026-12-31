@@ -275,7 +275,7 @@ const SlSimdMath::SlMatrix4& SlCollShape::GetInverseWorldTransform()
 }
 
 // the query box as two corners, with whom to tell about the triangles in it
-struct SlCollMeshQuery
+struct SlCollShapeMeshProcessEntry
 {
 	SlSimdMath::SlVec m_min; // +0x00
 	SlSimdMath::SlVec m_max; // +0x10
@@ -317,10 +317,10 @@ void SlCollShapeMesh::ProcessTriMesh(const SlAABB_CE& query, SlTriangleCallBack&
 		}
 		if (leaf != -1)
 		{
-			const SlResourceMeshLeaf& entry = section.m_pLeaves[leaf];
+			const SlCollisionResourceLeafNode& entry = section.m_pLeaves[leaf];
 			const SlVec middle(box);
 			const SlVec half(box + 4);
-			SlCollMeshQuery reach;
+			SlCollShapeMeshProcessEntry reach;
 			reach.m_min = middle - half;
 			reach.m_max = middle + half;
 			reach.m_pCallback = &callback;
@@ -334,7 +334,7 @@ void SlCollShapeMesh::ProcessTriMesh(const SlAABB_CE& query, SlTriangleCallBack&
 			}
 			else if (section.m_kind == SlResourceMeshSection::kTriangles || section.m_kind == SlResourceMeshSection::kCompactTriangles)
 			{
-				const SlResourceMeshTriangle& data = *entry.m_pTriangle;
+				const SlResourceMeshDataSingleTriangleFloat& data = *entry.m_pTriangle;
 				SlVector4 vertices[3];
 				for (int v = 0; v < 3; ++v)
 				{
@@ -343,7 +343,7 @@ void SlCollShapeMesh::ProcessTriMesh(const SlAABB_CE& query, SlTriangleCallBack&
 				SlCollTriangleData triangle;
 				triangle.m_pVertices = vertices;
 				triangle.m_leafData = entry.m_leafData;
-				const SlResourceMeshMaterial& material = *m_pResource->m_ppMaterials[data.m_material];
+				const SlCollisionMaterial& material = *m_pResource->m_ppMaterials[data.m_material];
 				material.CopyTo(triangle.m_material);
 				callback.ProcessTriangle(triangle);
 			}
@@ -360,7 +360,7 @@ void SlCollShapeMesh::ProcessTriMesh(const SlAABB_CE& query, SlTriangleCallBack&
 }
 
 // vertices of 16 bytes
-void SlCollShapeMesh::ProcessStrippedFloats(const SlCollMeshQuery& query, const SlResourceMeshLeaf& leaf)
+void SlCollShapeMesh::ProcessStrippedFloats(const SlCollShapeMeshProcessEntry& query, const SlCollisionResourceLeafNode& leaf)
 {
 	using namespace SlSimdMath;
 	const SlResourceMeshCell* const cells = leaf.m_pStrips->m_pCells;
@@ -423,7 +423,7 @@ void SlCollShapeMesh::ProcessStrippedFloats(const SlCollMeshQuery& query, const 
 		SlVec(&cells[candidate.m_first].m_x).Store(vertices[flip]);
 		SlVec(&cells[candidate.m_first + 1].m_x).Store(vertices[1 - flip]);
 		SlVec(&cells[candidate.m_first + 2].m_x).Store(vertices[2]);
-		const SlResourceMeshMaterial& material = *m_pResource->m_ppMaterials[leaf.m_pStrips->m_pMaterials[candidate.m_triangle]];
+		const SlCollisionMaterial& material = *m_pResource->m_ppMaterials[leaf.m_pStrips->m_pMaterials[candidate.m_triangle]];
 		material.CopyTo(triangleData.m_material);
 		triangleData.m_leafData = leaf.m_leafData != 0 ? leaf.m_leafData + candidate.m_triangle * 36 : 0;
 		query.m_pCallback->ProcessTriangle(triangleData);
@@ -431,7 +431,7 @@ void SlCollShapeMesh::ProcessStrippedFloats(const SlCollMeshQuery& query, const 
 }
 
 // vertices of three floats; a strip's triangle starts one vertex after the one before
-void SlCollShapeMesh::ProcessStrippedVectors(const SlCollMeshQuery& query, const SlResourceMeshLeaf& leaf)
+void SlCollShapeMesh::ProcessStrippedVectors(const SlCollShapeMeshProcessEntry& query, const SlCollisionResourceLeafNode& leaf)
 {
 	using namespace SlSimdMath;
 	const SlResourceMeshWord* const words = leaf.m_pStrips->m_pWords;
@@ -494,7 +494,7 @@ void SlCollShapeMesh::ProcessStrippedVectors(const SlCollMeshQuery& query, const
 		SlVec(words[candidate.m_first].m_value, words[candidate.m_first + 1].m_value, words[candidate.m_first + 2].m_value, 0.0f).Store(vertices[flip]);
 		SlVec(words[candidate.m_first + 3].m_value, words[candidate.m_first + 4].m_value, words[candidate.m_first + 5].m_value, 0.0f).Store(vertices[1 - flip]);
 		SlVec(words[candidate.m_first + 6].m_value, words[candidate.m_first + 7].m_value, words[candidate.m_first + 8].m_value, 0.0f).Store(vertices[2]);
-		const SlResourceMeshMaterial& material = *m_pResource->m_ppMaterials[leaf.m_pStrips->m_pMaterials[candidate.m_triangle]];
+		const SlCollisionMaterial& material = *m_pResource->m_ppMaterials[leaf.m_pStrips->m_pMaterials[candidate.m_triangle]];
 		material.CopyTo(triangleData.m_material);
 		triangleData.m_leafData = leaf.m_leafData != 0 ? leaf.m_leafData + candidate.m_triangle * 36 : 0;
 		query.m_pCallback->ProcessTriangle(triangleData);

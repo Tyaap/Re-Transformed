@@ -19,16 +19,16 @@ public:
 	float CosineInterpolate(float, float, float);  // 0x00758A90
 	void PlayFlagManAnimation(int, unsigned int);  // 0x00758AE0
 	void SetWaveFlag();  // 0x00758B10
-	void PlayFinishAnimation();  // 0x00758B60
+	void WaveFinisher();  // 0x00758B60
 	float GetFloatHeight();  // 0x00758BB0
-	float UpdateMoveProgress();  // 0x00758CE0
-	int IsAnimationPlaying(int);  // 0x00758D40
+	float UpdateStateTime();  // 0x00758CE0
+	int IsAnimPlaying(int);  // 0x00758D40
 	void UpdateFloatyBob();  // 0x00759080
 	void UpdateScailing();  // 0x007592A0
 	void EnsureNoRotationOnModel();  // 0x00759790
 	CameoBehaviourFlagman();  // 0x00759870
 	void SetMoveToStartLine(float);  // 0x00759CE0
-	void PlayFinalLapAnimation(Racer*);  // 0x0075A010
+	void SetFlagManForFinish(Racer*);  // 0x0075A010
 
 	NavRacingLineTracker m_tracker; // +0x430
 	int m_state; // +0x600

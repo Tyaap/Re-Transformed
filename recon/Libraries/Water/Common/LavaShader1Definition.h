@@ -26,11 +26,11 @@ public:
 	~LavaShader1DefinitionNode();  // 0x0045F2F0
 	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x0045F460
 	int OnCreate();  // 0x0045F950
-	void CreateDepthMaterialTask(SlRenderContext&, void*);  // 0x0045F970
+	void OnCreateTask(SlRenderContext&, void*);  // 0x0045F970
 	int OnPostLoadResolve();  // 0x0045FA50
 	int OnScheduledForDeletion();  // 0x0045FB30
 	void OnScheduledForDeletionTask(SlRenderContext&, void*);  // 0x0045FB80
-	void OnCreateTask(SlRenderContext&, void*);  // 0x0045FC20
+	void OnUpdateMaterial(SlRenderContext&, void*);  // 0x0045FC20
 	void SetColourShader(SlRenderContext&);  // 0x0045FDE0
 	void UnSetColourShader(SlRenderContext&);  // 0x0045FEB0
 
@@ -57,4 +57,5 @@ public:
 	WaterShaderTextureName m_unknown120; // +0x120
 	WaterShaderTextureName m_unknown140; // +0x140
 	WaterShaderTextureName m_unknown160; // +0x160
+	static SlResPtr<SlMaterial2> sm_pMaterial;  // 0x00EC0040
 };

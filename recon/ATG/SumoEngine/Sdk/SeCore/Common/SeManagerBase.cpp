@@ -37,10 +37,10 @@ namespace
 // map when it derives from SeInstanceNode, each under its lock with its walk counter raised. Registration returns the
 // node's reference count, or 0 when the node is neither kind. Unregistering erases the node's uid from the map when the
 // manager allows it.
-unsigned int g_SeDefinitionNode_ClassId = FnvHashString("SeDefinitionNode");  // 0x00BC3E2C
-unsigned int g_SeInstanceNode_ClassId = FnvHashString("SeInstanceNode");  // 0x00BC3E30
+unsigned int gs_hDefNode = FnvHashString("SeDefinitionNode");  // 0x00BC3E2C
+unsigned int gs_hInsNode = FnvHashString("SeInstanceNode");  // 0x00BC3E30
 
-unsigned int g_SeManagedNode_OtherClassId = FnvHashString("SeManagerBase");  // 0x00BC3E34
+unsigned int gs_hManNode = FnvHashString("SeManagerBase");  // 0x00BC3E34
 
 SeManagerBase* SeManagerBase::ms_pSE_RTTI_SINGLETON;  // 0x00E9A35C
 
@@ -648,7 +648,7 @@ int SeManagerBase::UnRegisterManagedNode(SeManagedNode* node, SeManagedNodeMap* 
 
 int SeManagerBase::RegisterManagedNode(SeManagedNode* node)
 {
-	if (node->DerivesFrom(g_SeDefinitionNode_ClassId) != 0)
+	if (node->DerivesFrom(gs_hDefNode) != 0)
 	{
 		m_definitionLock.Lock();
 		++m_definitionWalks;
@@ -657,7 +657,7 @@ int SeManagerBase::RegisterManagedNode(SeManagedNode* node)
 		m_definitionLock.Unlock();
 		return result;
 	}
-	if (node->DerivesFrom(g_SeInstanceNode_ClassId) != 0)
+	if (node->DerivesFrom(gs_hInsNode) != 0)
 	{
 		m_instanceLock.Lock();
 		++m_instanceWalks;
@@ -666,13 +666,13 @@ int SeManagerBase::RegisterManagedNode(SeManagedNode* node)
 		m_instanceLock.Unlock();
 		return result;
 	}
-	node->DerivesFrom(g_SeManagedNode_OtherClassId);
+	node->DerivesFrom(gs_hManNode);
 	return 0;
 }
 
 int SeManagerBase::UnRegisterManagedNode(SeManagedNode* node)
 {
-	if (node->DerivesFrom(g_SeDefinitionNode_ClassId) != 0)
+	if (node->DerivesFrom(gs_hDefNode) != 0)
 	{
 		m_definitionLock.Lock();
 		++m_definitionWalks;
@@ -681,7 +681,7 @@ int SeManagerBase::UnRegisterManagedNode(SeManagedNode* node)
 		m_definitionLock.Unlock();
 		return result;
 	}
-	if (node->DerivesFrom(g_SeInstanceNode_ClassId) != 0)
+	if (node->DerivesFrom(gs_hInsNode) != 0)
 	{
 		m_instanceLock.Lock();
 		++m_instanceWalks;
@@ -690,6 +690,6 @@ int SeManagerBase::UnRegisterManagedNode(SeManagedNode* node)
 		m_instanceLock.Unlock();
 		return result;
 	}
-	node->DerivesFrom(g_SeManagedNode_OtherClassId);
+	node->DerivesFrom(gs_hManNode);
 	return 0;
 }

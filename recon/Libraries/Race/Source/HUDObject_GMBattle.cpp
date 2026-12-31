@@ -13,11 +13,11 @@
 #include "GenHashTable_TextHashes.h"
 #include <stdio.h>
 
-int g_HUDBattleLifeRows[3] = { 481, 482, 483 };  // 0x00A0FDB8  object rows of the three life icons
+int k_LIFE_HASHES[3] = { 481, 482, 483 };  // 0x00A0FDB8  object rows of the three life icons
 
-unsigned char g_HUDBattleColourFull[4] = { 0, 250, 42, 255 };  // 0x00B754E8
-unsigned char g_HUDBattleColourHalf[4] = { 252, 200, 0, 255 };  // 0x00B754EC
-unsigned char g_HUDBattleColourEmpty[4] = { 229, 42, 0, 255 };  // 0x00B754F0
+static unsigned char k_GREEN[4] = { 0, 250, 42, 255 };  // 0x00B754E8
+unsigned char k_YELLOW[4] = { 252, 200, 0, 255 };  // 0x00B754EC
+static unsigned char k_RED[4] = { 229, 42, 0, 255 };  // 0x00B754F0
 
 namespace HUD
 {
@@ -141,7 +141,7 @@ namespace HUD
 
 		for (unsigned int i = 0; i < kLifeIcons; ++i)
 		{
-			const unsigned int life = g_HUDObjectNames[g_HUDBattleLifeRows[i]].m_hashes[m_viewColumn];
+			const unsigned int life = g_HUDObjectNames[k_LIFE_HASHES[i]].m_hashes[m_viewColumn];
 			ToolSceneManager()->HideObject(life, true);
 			m_blinkTimers[i] = kBlinkInterval;
 			m_lifeBlinks[i] = 0;
@@ -177,7 +177,7 @@ namespace HUD
 				{
 					count = count - 1;
 					timer = kBlinkInterval;
-					const unsigned int object = g_HUDObjectNames[g_HUDBattleLifeRows[i]].m_hashes[m_viewColumn];
+					const unsigned int object = g_HUDObjectNames[k_LIFE_HASHES[i]].m_hashes[m_viewColumn];
 					if ((count & 1) == 0)
 					{
 						ToolSceneManager()->ShowObject(object, true);
@@ -197,7 +197,7 @@ namespace HUD
 		ToolSceneManager()->HideObject(lifeBar, true);
 	}
 
-	void HUDObject_GMBattle::SetBigIcon(unsigned int texture)
+	void HUDObject_GMBattle::SetRacerIcon(unsigned int texture)
 	{
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_BR_CHAR_HEAD_2].m_hashes[static_cast<unsigned int>(m_viewColumn)];
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(object, texture);
@@ -252,7 +252,7 @@ namespace HUD
 	SlColour<0, 1, 2, 3> HUDObject_GMBattle::GetHealthColourFromRatio(float ratio, unsigned int tinted)
 	{
 		SlColour<0, 1, 2, 3> colour;
-		BlendHealthColour(g_HUDBattleColourEmpty, g_HUDBattleColourHalf, tinted != 0 ? g_HUDBattleColourFull : SlColourStatic<SlColourRGBA>::WHITE.m_v,
+		BlendHealthColour(k_RED, k_YELLOW, tinted != 0 ? k_GREEN : SlColourStatic<SlColourRGBA>::WHITE.m_v,
 			&colour.m_v[0], ratio);
 		return colour;
 	}
@@ -274,11 +274,11 @@ namespace HUD
 					ratio, true);
 				for (unsigned int i = 0; i < kLifeIcons; ++i)
 				{
-					const unsigned int icon = g_HUDObjectNames[g_HUDBattleLifeRows[i]].m_hashes[m_viewColumn];
+					const unsigned int icon = g_HUDObjectNames[k_LIFE_HASHES[i]].m_hashes[m_viewColumn];
 					ToolSceneManager()->HideObject(icon, true);
 				}
 				SlColour<0, 1, 2, 3> colour;
-				BlendHealthColour(g_HUDBattleColourEmpty, g_HUDBattleColourHalf, g_HUDBattleColourFull,
+				BlendHealthColour(k_RED, k_YELLOW, k_GREEN,
 					&colour.m_v[0], ratio);
 				const unsigned int stateHash = g_HUDObjectNames[HUD::HUD_OBJ_BR_LIFE_BAR].m_hashes[m_viewColumn];
 				SceneManager* const stateScenes = ToolSceneManager();
@@ -321,12 +321,12 @@ namespace HUD
 					}
 					const float ratio = maxLives > 1 && lives != 0 ?
 						(static_cast<float>(lives) - 1.0f) / (static_cast<float>(maxLives) - 1.0f) : 0.0f;
-					BlendHealthColour(g_HUDBattleColourEmpty, g_HUDBattleColourHalf, g_HUDBattleColourFull,
+					BlendHealthColour(k_RED, k_YELLOW, k_GREEN,
 						&colour.m_v[0], ratio);
 				}
 				for (unsigned int i = 0; i < kLifeIcons; ++i)
 				{
-					const unsigned int stateHash4 = g_HUDObjectNames[g_HUDBattleLifeRows[i]].m_hashes[m_viewColumn];
+					const unsigned int stateHash4 = g_HUDObjectNames[k_LIFE_HASHES[i]].m_hashes[m_viewColumn];
 					SceneManager* const stateScenes = ToolSceneManager();
 					CurrentKeyFrameState* const iconState = stateScenes->GetObjectState(stateHash4);
 					if (iconState != 0)
@@ -334,7 +334,7 @@ namespace HUD
 						iconState->m_red = colour.m_v[0];
 						iconState->m_green = colour.m_v[1];
 						iconState->m_blue = colour.m_v[2];
-						const unsigned int overrideHash4 = g_HUDObjectNames[g_HUDBattleLifeRows[i]].m_hashes[m_viewColumn];
+						const unsigned int overrideHash4 = g_HUDObjectNames[k_LIFE_HASHES[i]].m_hashes[m_viewColumn];
 						ToolSceneManager()->SetOverrideType(overrideHash4, OverrideType_Colour);
 					}
 				}
@@ -364,7 +364,7 @@ namespace HUD
 				}
 				for (unsigned int i = 1; i <= kLifeIcons; ++i)
 				{
-					const unsigned int object = g_HUDObjectNames[g_HUDBattleLifeRows[i - 1]].m_hashes[m_viewColumn];
+					const unsigned int object = g_HUDObjectNames[k_LIFE_HASHES[i - 1]].m_hashes[m_viewColumn];
 					if (lives < i)
 					{
 						ToolSceneManager()->HideObject(object, true);

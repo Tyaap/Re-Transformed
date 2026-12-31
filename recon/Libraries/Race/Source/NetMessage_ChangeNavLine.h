@@ -21,7 +21,7 @@ public:
 
 	void SetNavLineIndex(int);  // 0x007FB4A0
 
-	int m_racerId; // +0x8
+	int m_racerIndex; // +0x8
 	int m_navLineIndex; // +0xC
 	int m_linePoint; // +0x10
 	NetCollidable::NetCollidableObject* m_pCollidable; // +0x14

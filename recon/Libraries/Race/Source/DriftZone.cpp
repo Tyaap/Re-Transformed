@@ -179,7 +179,7 @@ void SeInstanceNodeDriftZone::GenerateVerts(SlRenderContext&, SlSimdMath::SlVect
 		const unsigned int first = m_firstPair;
 		for (unsigned int pair = first; pair < first + batch; ++pair)
 		{
-			const DriftZoneVertPair& record = m_pairs[pair];
+			const driftNode& record = m_pairs[pair];
 			const float v = record.m_v;
 			for (unsigned int edge = 0; edge < 2; ++edge)
 			{

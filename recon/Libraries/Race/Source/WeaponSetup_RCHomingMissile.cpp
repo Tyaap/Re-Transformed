@@ -47,7 +47,7 @@ void WeaponSetup_RCHomingMissile::Serialise(SlXMLAttribute* parent, unsigned int
 	{
 		char prefix[32];
 		char key[256];
-		RCHomingVehicleSetup* block = 0;
+		WeaponSetup_RCVehicle* block = 0;
 
 		if (index == 0)
 		{

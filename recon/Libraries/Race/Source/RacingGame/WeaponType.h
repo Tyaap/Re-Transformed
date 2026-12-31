@@ -1,8 +1,7 @@
 #pragma once
 // The weapon types: the enumerator names are the game's own, from its name table
-// (s_WeaponTypeNames below: the names are indexed by the value, including
+// (g_sUniqueWeaponNames below: the names are indexed by the value, including
 // the spellings "KWPN_..." and "VARIENTS").
-// The weapon setups' XML names by the same value: WeaponSetupManager g_WeaponSetupTypeNames.
 
 enum WeaponType
 {
@@ -57,12 +56,9 @@ enum WeaponType
 };
 
 // The name tables: statics in this header, so each file that includes it has its own copy.
-// Other files have their own named copies (WeaponManager g_WeaponTypeNames,
-// GameDatabase g_WeaponAudioTypeNames and g_AllStarWeaponAudioEvents, WeaponSetupManager
-// g_WeaponSetupTypeNames, SeAudio_Wwise_Attributes g_SeAudio_TriggerTypeNames). Guessed: the array names.
 
 // the weapon types by WeaponType (the network and debug names)
-static const char* s_WeaponTypeNames[47] =
+static const char* g_sUniqueWeaponNames[47] =
 {
 	"kWPN_ROCKET", "kWPN_ROCKET_ALT", "kWPN_ARENA_ROCKET", "kWPN_1ST_PLACE_ATTACK_PROJECTILE", "kWPN_TORPEDO",
 	"kWPN_TORPEDO_ALT", "kWPN_ARENA_TORPEDO", "kWPN_AIR_MACHINEGUN", "kWPN_AIR_HOMINGBOLT", "kWPN_NON_HOMING_ROCKET",
@@ -77,7 +73,7 @@ static const char* s_WeaponTypeNames[47] =
 };
 
 // the weapon setups' names by WeaponType (the database columns; "" for none)
-static const char* s_WeaponSetupNames[47] =
+static const char* g_sDisplayFriendlyWeaponNames[47] =
 {
 	"Rocket", "RocketAlt", "ArenaRocket", "FirstPlaceAttackProjectile", "Torpedo", "TorpedoAlt",
 	"ArenaTorpedo", "MachineGun", "AirHomingBolt", "IceCannon", "IceCannonAlt", "ArenaNonHomingRocket",
@@ -87,19 +83,4 @@ static const char* s_WeaponSetupNames[47] =
 	"FirstPlaceAttack", "NonHomingSticky", "RCHomingMissile", "Time", "SuperGlove", "Pursuit", "",
 	"Bomb_Explosion", "Rocket_Explosion", "Non_Homing_Rocket_Explosion", "Mine_Explosion", "AllStarRocketExplosion",
 	"AllStarMineExplosion"
-};
-
-// the weapon audio events
-static const char* s_WeaponAudioEventNames[22] =
-{
-	"kPlay_Appear", "kStop_Appear", "kPlay_ActiveLoop", "kStop_ActiveLoop", "kPlay_FadeAway", "kStop_FadeAway",
-	"kPlay_PerformAction", "kStop_PerformAction", "kPlay_Extra_1", "kStop_Extra_1", "kPlay_Extra_2",
-	"kStop_Extra_2", "kPlay_Extra_3", "kStop_Extra_3", "kPlay_Extra_4", "kStop_Extra_4", "kPlay_WiiUWC_1",
-	"kStop_WiiUWC_1", "kPlay_WiiUWC_2", "kStop_WiiUWC_2", "kAudioEvent_None", "kSomeGameSpecificEvent"
-};
-
-// the audio trigger types
-static const char* s_AudioTriggerTypeNames[4] =
-{
-	"kTriggerType_None", "kTriggerType_PlayOnStartUp", "kTriggerType_GameEventTrigger", "kTriggerType_CollisionTrigger"
 };

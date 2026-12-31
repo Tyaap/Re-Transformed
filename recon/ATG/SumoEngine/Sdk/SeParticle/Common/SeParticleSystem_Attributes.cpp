@@ -26,8 +26,8 @@ int SeInstanceParticleSystemNode::OnCreatedObjectFromFile()
 {
 	if (GetDefinitionPtr() != 0)
 	{
-		CreateSystemInstance();
-		SyncSystemFlags();
+		CreateLibraryNode();
+		ReflectAttributeChanges();
 	}
 	if ((m_layer & SlSceneLayer_AllViews) == SlSceneLayer_View0)
 	{

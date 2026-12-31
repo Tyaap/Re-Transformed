@@ -19,98 +19,98 @@
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include <d3d9.h>
 
-unsigned int WaterSceneTask_ThreadMain(void*);
+unsigned int WaterSceneTask_Platform_WorkFunc(void*);
 
-SlThread_Platform g_WaterSceneTask_Thread;  // 0x00BC1BCC
+SlThread_Platform WaterSceneTask_Platform::sm_tThread;  // 0x00BC1BCC
 
-int g_WaterSceneTask_NextCommand;  // 0x00E9A940
-unsigned int g_WaterSceneTask_CommandCapacity;  // 0x00E9A944
-WaterSceneCommand* g_WaterSceneTask_Commands;  // 0x00E9A948
+int WaterSceneTask_Platform::sm_uiJobIndex;  // 0x00E9A940
+unsigned int WaterSceneTask_Platform::sm_uiMaxJobCount;  // 0x00E9A944
+WaterSceneCommand* WaterSceneTask_Platform::sm_pJobs;  // 0x00E9A948
 
-SlSemaphoreSlow g_WaterSceneTask_Submitted;  // 0x00EC053C
-SlSemaphoreSlow g_WaterSceneTask_FreeSlots;  // 0x00EC0548
-SlEventSlow g_WaterSceneTask_RenderDone;  // 0x00EC0554
-SlEventSlow g_WaterSceneTask_TrailDone;  // 0x00EC055C
+SlSemaphoreSlow WaterSceneTask_Platform::sm_tJobsPending;  // 0x00EC053C
+SlSemaphoreSlow WaterSceneTask_Platform::sm_tJobsFree;  // 0x00EC0548
+SlEventSlow WaterSceneTask_Platform::sm_tTrailsBufferLock;  // 0x00EC0554
+SlEventSlow WaterSceneTask_Platform::sm_tWatersBufferLock;  // 0x00EC055C
 
 WaterSceneTaskCreationParams_Platform::WaterSceneTaskCreationParams_Platform()
 {
 	m_pData = 0;
 	m_stackSize = 0;
 	m_priority = -99999;
-	m_pEntry = &WaterSceneTask_ThreadMain;
+	m_pEntry = &WaterSceneTask_Platform_WorkFunc;
 	m_pName = "WaterThread";
 	m_affinity = 2;
 }
 
-void WaterSceneTask_StartThread()
+void WaterSceneTask_Platform_InitialiseStatic()
 {
-	g_WaterSceneTask_CommandCapacity = g_WaterSceneTask_Settings.m_renderCommands + 2 + g_WaterSceneTask_Settings.m_trailCommands;
-	g_WaterSceneTask_Commands = new WaterSceneCommand[g_WaterSceneTask_CommandCapacity];
-	g_WaterSceneTask_Submitted.Create(g_WaterSceneTask_CommandCapacity, 0);
-	g_WaterSceneTask_FreeSlots.Create(g_WaterSceneTask_CommandCapacity, g_WaterSceneTask_CommandCapacity);
-	g_WaterSceneTask_RenderDone.Create();
-	g_WaterSceneTask_TrailDone.Create();
-	g_WaterSceneTask_Thread.m_pEntry = g_WaterSceneTask_Settings.m_pEntry;
-	g_WaterSceneTask_NextCommand = 0;
-	g_WaterSceneTask_Thread.m_pData = g_WaterSceneTask_Settings.m_pData;
-	g_WaterSceneTask_Thread.Run(g_WaterSceneTask_Settings);
+	WaterSceneTask_Platform::sm_uiMaxJobCount = WaterSceneTask::sm_tParams.m_trailCommands + 2 + WaterSceneTask::sm_tParams.m_waterCommands;
+	WaterSceneTask_Platform::sm_pJobs = new WaterSceneCommand[WaterSceneTask_Platform::sm_uiMaxJobCount];
+	WaterSceneTask_Platform::sm_tJobsPending.Create(WaterSceneTask_Platform::sm_uiMaxJobCount, 0);
+	WaterSceneTask_Platform::sm_tJobsFree.Create(WaterSceneTask_Platform::sm_uiMaxJobCount, WaterSceneTask_Platform::sm_uiMaxJobCount);
+	WaterSceneTask_Platform::sm_tTrailsBufferLock.Create();
+	WaterSceneTask_Platform::sm_tWatersBufferLock.Create();
+	WaterSceneTask_Platform::sm_tThread.m_pEntry = WaterSceneTask::sm_tParams.m_pEntry;
+	WaterSceneTask_Platform::sm_uiJobIndex = 0;
+	WaterSceneTask_Platform::sm_tThread.m_pData = WaterSceneTask::sm_tParams.m_pData;
+	WaterSceneTask_Platform::sm_tThread.Run(WaterSceneTask::sm_tParams);
 }
 
-WaterSceneCommand* WaterSceneTask_BeginCommand()
+WaterSceneCommand* WaterSceneTask_Platform_OpenJob()
 {
-	g_WaterSceneTask_FreeSlots.Wait();
-	return &g_WaterSceneTask_Commands[g_WaterSceneTask_NextCommand];
+	WaterSceneTask_Platform::sm_tJobsFree.Wait();
+	return &WaterSceneTask_Platform::sm_pJobs[WaterSceneTask_Platform::sm_uiJobIndex];
 }
 
-void WaterSceneTask_EndCommand()
+void WaterSceneTask_Platform_CloseJob()
 {
-	g_WaterSceneTask_Submitted.Signal();
-	++g_WaterSceneTask_NextCommand;
-	if (static_cast<unsigned int>(g_WaterSceneTask_NextCommand) >= g_WaterSceneTask_CommandCapacity)
+	WaterSceneTask_Platform::sm_tJobsPending.Signal();
+	++WaterSceneTask_Platform::sm_uiJobIndex;
+	if (static_cast<unsigned int>(WaterSceneTask_Platform::sm_uiJobIndex) >= WaterSceneTask_Platform::sm_uiMaxJobCount)
 	{
-		g_WaterSceneTask_NextCommand = 0;
+		WaterSceneTask_Platform::sm_uiJobIndex = 0;
 	}
 }
 
-void WaterSceneTask_AddBeginRender(SlRenderContext& context)
+void WaterSceneTask_Platform_StartTrails(SlRenderContext& context)
 {
-	WaterSceneCommand* const command = WaterSceneTask_BeginCommand();
-	command->m_kind = kWaterCommand_BeginRender;
-	WaterScene_LockRenderStreams(context, &command->m_streams.m_pVertices, &command->m_streams.m_pIndices);
-	WaterSceneTask_EndCommand();
+	WaterSceneCommand* const command = WaterSceneTask_Platform_OpenJob();
+	command->m_kind = kWaterCommand_StartTrails;
+	WaterTrail_Platform_LockBuffers(context, &command->m_streams.m_pVertices, &command->m_streams.m_pIndices);
+	WaterSceneTask_Platform_CloseJob();
 }
 
-void WaterSceneTask_AddDrawRender(SlRenderContext& context, const WaterRenderNode* node)
+void WaterSceneTask_Platform_Build(SlRenderContext& context, const WaterTrailSceneObject* node)
 {
-	WaterSceneCommand* const command = WaterSceneTask_BeginCommand();
-	command->m_kind = kWaterCommand_DrawRender;
+	WaterSceneCommand* const command = WaterSceneTask_Platform_OpenJob();
+	command->m_kind = kWaterCommand_BuildTrail;
 	SlModelLibrary::SetWorldMatrix(context, node->m_matrix);
 	command->m_pTrail = node->m_pTrail;
-	WaterSceneTask_EndCommand();
+	WaterSceneTask_Platform_CloseJob();
 }
 
-void WaterSceneTask_AddEndRender()
+void WaterSceneTask_Platform_EndTrails()
 {
-	WaterSceneTask_BeginCommand()->m_kind = kWaterCommand_EndRender;
-	WaterSceneTask_EndCommand();
+	WaterSceneTask_Platform_OpenJob()->m_kind = kWaterCommand_EndTrails;
+	WaterSceneTask_Platform_CloseJob();
 }
 
-void WaterSceneTask_AddBegin(SlRenderContext& context, WaterSceneTask* task)
+void WaterSceneTask_Platform_StartWaters(SlRenderContext& context, WaterSceneTask* task)
 {
-	WaterSceneCommand* const command = WaterSceneTask_BeginCommand();
-	command->m_kind = kWaterCommand_BeginTrail;
+	WaterSceneCommand* const command = WaterSceneTask_Platform_OpenJob();
+	command->m_kind = kWaterCommand_StartWaters;
 	const SlSceneCamera* const sceneCamera = task->GetSceneCamera().Get();
 	const SlCamera* const camera = sceneCamera->m_pCamera.Get();
 	const float farPlane = camera->m_far;
 	command->m_streams.m_depthRatio = farPlane / (camera->m_near - farPlane);
-	WaterScene_LockSimulationStreams(context, &command->m_streams.m_pVertices, &command->m_streams.m_pIndices);
-	WaterSceneTask_EndCommand();
+	Water13Renderable_Platform_LockBuffers(context, &command->m_streams.m_pVertices, &command->m_streams.m_pIndices);
+	WaterSceneTask_Platform_CloseJob();
 }
 
-void WaterSceneTask_AddLitDraw(SlRenderContext& context, const WaterSimulationNode* node)
+void WaterSceneTask_Platform_Build(SlRenderContext& context, const Water13SceneObject* node)
 {
-	WaterSceneCommand* const command = WaterSceneTask_BeginCommand();
-	command->m_kind = kWaterCommand_DrawTrail;
+	WaterSceneCommand* const command = WaterSceneTask_Platform_OpenJob();
+	command->m_kind = kWaterCommand_BuildWater;
 	SlModelLibrary::SetWorldMatrix(context, node->m_matrix);
 	command->m_trail.m_pBatch = &node->GetRenderable()->m_batch;
 	for (unsigned int i = 0; i < 4; ++i)
@@ -127,28 +127,28 @@ void WaterSceneTask_AddLitDraw(SlRenderContext& context, const WaterSimulationNo
 		command->m_trail.m_frustum.m[i][2] = context.m_wvpFrustum.row[i].Z();
 		command->m_trail.m_frustum.m[i][3] = context.m_wvpFrustum.row[i].W();
 	}
-	WaterSceneTask_EndCommand();
+	WaterSceneTask_Platform_CloseJob();
 }
 
-void WaterSceneTask_AddEndTrail()
+void WaterSceneTask_Platform_EndWaters()
 {
-	WaterSceneTask_BeginCommand()->m_kind = kWaterCommand_EndTrail;
-	WaterSceneTask_EndCommand();
+	WaterSceneTask_Platform_OpenJob()->m_kind = kWaterCommand_EndWaters;
+	WaterSceneTask_Platform_CloseJob();
 }
 
-void WaterSceneTask_WaitRender()
+void WaterSceneTask_Platform_WaitForTrails()
 {
-	g_WaterSceneTask_RenderDone.Wait();
-	WaterScene_UnlockRenderStreams();
+	WaterSceneTask_Platform::sm_tTrailsBufferLock.Wait();
+	WaterTrail_Platform_UnlockBuffers();
 }
 
-void WaterSceneTask_WaitTrail()
+void WaterSceneTask_Platform_WaitForWaters()
 {
-	g_WaterSceneTask_TrailDone.Wait();
-	WaterScene_UnlockSimulationStreams();
+	WaterSceneTask_Platform::sm_tWatersBufferLock.Wait();
+	Water13Renderable_Platform_UnlockBuffers();
 }
 
-unsigned int WaterSceneTask_ThreadMain(void*)
+unsigned int WaterSceneTask_Platform_WorkFunc(void*)
 {
 	void* simulationVertices = 0;
 	unsigned short* simulationIndices = 0;
@@ -163,30 +163,30 @@ unsigned int WaterSceneTask_ThreadMain(void*)
 	bool exit = false;
 	do
 	{
-		g_WaterSceneTask_Submitted.Wait();
-		const WaterSceneCommand* const command = &g_WaterSceneTask_Commands[index];
+		WaterSceneTask_Platform::sm_tJobsPending.Wait();
+		const WaterSceneCommand* const command = &WaterSceneTask_Platform::sm_pJobs[index];
 		switch (command->m_kind)
 		{
-		case kWaterCommand_BeginRender:
+		case kWaterCommand_StartTrails:
 			renderIndices = command->m_streams.m_pIndices;
 			renderVertices = command->m_streams.m_pVertices;
 			renderVertexCursor = 0;
 			renderIndexCursor = 0;
 			break;
-		case kWaterCommand_DrawRender:
+		case kWaterCommand_BuildTrail:
 			command->m_pTrail->m_platform.BuildMesh(renderVertexCursor, renderIndexCursor, static_cast<WaterTrailVertex*>(renderVertices), renderIndices);
 			break;
-		case kWaterCommand_EndRender:
-			g_WaterSceneTask_RenderDone.Signal();
+		case kWaterCommand_EndTrails:
+			WaterSceneTask_Platform::sm_tTrailsBufferLock.Signal();
 			break;
-		case kWaterCommand_BeginTrail:
+		case kWaterCommand_StartWaters:
 			simulationIndices = command->m_streams.m_pIndices;
 			simulationVertices = command->m_streams.m_pVertices;
 			depthRatio = command->m_streams.m_depthRatio;
 			simulationVertexCursor = 0;
 			simulationIndexCursor = 0;
 			break;
-		case kWaterCommand_DrawTrail:
+		case kWaterCommand_BuildWater:
 		{
 			SlSimdMath::SlMatrix4A worldView;
 			SlSimdMath::SlVec(_mm_loadu_ps(command->m_trail.m_worldView.m[0])).Store(worldView.r0);
@@ -198,20 +198,20 @@ unsigned int WaterSceneTask_ThreadMain(void*)
 			SlSimdMath::SlVec(_mm_loadu_ps(command->m_trail.m_frustum.m[1])).Store(frustum.r1);
 			SlSimdMath::SlVec(_mm_loadu_ps(command->m_trail.m_frustum.m[2])).Store(frustum.r2);
 			SlSimdMath::SlVec(_mm_loadu_ps(command->m_trail.m_frustum.m[3])).Store(frustum.r3);
-			WaterScene_DrawSimulation(command->m_trail.m_pBatch, &simulationIndexCursor, simulationVertices, worldView.AsMatrix4(),
+			Water13Renderable_Platform_BuildMesh(command->m_trail.m_pBatch, &simulationIndexCursor, simulationVertices, worldView.AsMatrix4(),
 				frustum.AsMatrix4(), depthRatio, &simulationVertexCursor, simulationIndices);
 			break;
 		}
-		case kWaterCommand_EndTrail:
-			g_WaterSceneTask_TrailDone.Signal();
+		case kWaterCommand_EndWaters:
+			WaterSceneTask_Platform::sm_tWatersBufferLock.Signal();
 			break;
 		case kWaterCommand_Exit:
 			exit = true;
 			break;
 		}
-		g_WaterSceneTask_FreeSlots.Signal();
+		WaterSceneTask_Platform::sm_tJobsFree.Signal();
 		++index;
-		if (index >= g_WaterSceneTask_CommandCapacity)
+		if (index >= WaterSceneTask_Platform::sm_uiMaxJobCount)
 		{
 			index = 0;
 		}

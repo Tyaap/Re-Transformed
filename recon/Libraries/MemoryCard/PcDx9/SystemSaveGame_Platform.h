@@ -17,7 +17,7 @@ public:
 	virtual bool SaveGame_OpenDevice() override; // 0x0046EB70
 	virtual bool SaveGame_SaveData() override; // 0x0046EB90
 	virtual void SaveGame_LoadData() override; // 0x0046ECF0
-	virtual void DeleteSaveFile() override; // 0x0046EEA0
+	virtual void SaveGame_DeleteData() override; // 0x0046EEA0
 	virtual void SaveGame_DeleteFreeSpace() {} // 0x0075B850
 	virtual void SaveGame_StateWaitForDeviceSelect(int) override; // 0x0046F100
 	virtual bool Command_SelectMediaLoad(bool) override; // 0x0046F120

@@ -15,7 +15,7 @@ public:
 	void LoadFile(const unsigned char*, unsigned int);  // 0x0042A330
 	bool ReadAttributeName();  // 0x0042A490
 	bool Parse(SlXMLAttribute*, unsigned int);  // 0x0042A610
-	bool ReadValue();  // 0x0042A740
+	bool ReadAttribute();  // 0x0042A740
 
 	SlStringT<char> m_value; // +0x0
 	SlStringT<char> m_tag; // +0x20

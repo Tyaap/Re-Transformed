@@ -1,4 +1,4 @@
-// The meaning of the state values is inferred only from StartRead (not in this file), which sets 2 when it has asked
+// The meaning of the state values is inferred only from ReadRequest (not in this file), which sets 2 when it has asked
 // Steam for the entries and 4 when it could not. That the two words compared in GetLocalRecord are the local user's id
 // is a guess from the function name.
 #include "SlMemory/Common/SlMemory.h"
@@ -37,9 +37,9 @@ namespace SumoNet
 	}
 
 	// Over the same record array as NetBoardsReadRanks::GetRecord.
-	NetBoardsRecord* NetBoardsReadFriends::GetRecord(int index) const
+	NetBoardRecord* NetBoardsReadFriends::GetRecord(int index) const
 	{
-		return const_cast<NetBoardsRecord*>(&m_records[index]);
+		return const_cast<NetBoardRecord*>(&m_records[index]);
 	}
 
 	bool NetBoardsReadFriends::CanReadPrevious() const
@@ -62,7 +62,7 @@ namespace SumoNet
 		{
 			m_iFirstRank = 0;
 		}
-		StartRead();
+		ReadRequest();
 	}
 
 	bool NetBoardsReadFriends::CanReadNext() const
@@ -82,7 +82,7 @@ namespace SumoNet
 		}
 
 		m_iFirstRank += m_uPageSize;
-		StartRead();
+		ReadRequest();
 	}
 
 	// Finds the local user's row among the records that were read; the row index is left in
@@ -119,7 +119,7 @@ namespace SumoNet
 	{
 		if (!IsBusy() && locals.GetNumLocals() != 0 && !locals.IsGuest(0) && SteamUserStats() != 0)
 		{
-			if (HasFailed())
+			if (IsError())
 			{
 				return;
 			}
@@ -159,12 +159,12 @@ namespace SumoNet
 		return m_eState != kState_Failed && (m_eState == kState_Finding || m_eState == kState_Reading);
 	}
 
-	bool NetBoardsReadFriends::HasFailed() const
+	bool NetBoardsReadFriends::IsError() const
 	{
 		return m_eState == kState_Failed;
 	}
 
-	void NetBoardsReadFriends::StartRead()
+	void NetBoardsReadFriends::ReadRequest()
 	{
 		if (SteamUserStats() != 0 && RequestEntries() && m_leaderboard != 0)
 		{
@@ -197,7 +197,7 @@ namespace SumoNet
 		if (result->m_bLeaderboardFound != 0 && !ioFailure)
 		{
 			m_leaderboard = result->m_hSteamLeaderboard;
-			StartRead();
+			ReadRequest();
 			return;
 		}
 		m_eState = kState_Failed;

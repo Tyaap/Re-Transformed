@@ -5,7 +5,7 @@
 
 namespace SlSimdMath { class SlVector4; }
 
-struct JumboMapWeaponIcon
+struct sWeapon
 {
 	SlSimdMath::SlVector4 m_position; // +0x00 the weapon's world position
 	unsigned int m_texture; // +0x10 icon texture hash

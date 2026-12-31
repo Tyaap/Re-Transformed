@@ -29,10 +29,10 @@ public:
 	void PageUp();  // 0x0074EBF0
 	void PageDown();  // 0x0074EC30
 	void SetNextFilterButton();  // 0x0074EC90
-	int GetGPNameHash(int);  // 0x0074ED40
+	int GetTrackNameHash(int);  // 0x0074ED40
 	static void SetLeaderboard(unsigned int, unsigned int);  // 0x0074ED90
 	cFriendsMenu();  // 0x0074EF60
-	int GetGPHash(int);  // 0x0074F300
+	int GetGPNameHash(int);  // 0x0074F300
 	int GetTrackHash(int);  // 0x0074F360
 	void UpdateProfileRank();  // 0x0074F3D0
 	void SetNextFilter();  // 0x0074F470
@@ -60,4 +60,8 @@ public:
 	cTouchMenuHelper m_touchHelper; // +0x168
 	cTouchAreaList m_areas; // +0x17C
 	SlSingleTouchTracker m_tracker; // +0x1E80
+	static const char* m_FilterSubtitleHash[3];  // 0x00B7CDA8
+	static const char* m_FilterButtonText[3];  // 0x00B7CDC0
+	static const char* m_FilterTitleHash[3];  // 0x00B7CD90
+	static const char* m_FilterSubtitleObjectHash[3];  // 0x00B7CD9C
 };

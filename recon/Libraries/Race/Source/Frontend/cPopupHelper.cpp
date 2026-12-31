@@ -176,7 +176,7 @@ namespace PopupHelper
 	}
 
 	// moves the popup highlighter one option from 'from' towards 'to'
-	void StepHighlighter(unsigned int to, unsigned int from)
+	void PlayHighlighterChange_Touch(unsigned int to, unsigned int from)
 	{
 		if (from == to)
 		{
@@ -196,12 +196,12 @@ namespace PopupHelper
 		const unsigned int deviceCount = SlInput::GetNumInputDevices();
 		for (unsigned int i = 0; i < deviceCount; ++i)
 		{
-			const unsigned int count = static_cast<unsigned int>(g_pInputDevices->size());
+			const unsigned int count = static_cast<unsigned int>(SlInput::m_Gamepad->size());
 			if (count == 0 || i >= count)
 			{
 				continue;
 			}
-			SlInputDevice* const device = (*g_pInputDevices)[i];
+			SlInputDevice* const device = (*SlInput::m_Gamepad)[i];
 			if (device != 0 && static_cast<SlGamepad*>(device)->m_touchConnected != 0)
 			{
 				pad = static_cast<SlGamepad*>(device)->m_pTouchPads[0];

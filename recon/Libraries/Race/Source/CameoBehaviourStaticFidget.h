@@ -1,5 +1,5 @@
 #pragma once
-#include "CameoFidgetRecord.h"
+#include "CameoAnim.h"
 #include "Libraries/Race/Source/RacingGame/CameoBehaviourBase.h"
 
 class Message;
@@ -14,12 +14,12 @@ public:
 	virtual void OnExit() override; // 0x0082C6C0
 	virtual void Reset() { CameoBehaviourBase::Reset(); } // 0x0082AA10
 
-	void PlayIdle();  // 0x0082AAB0
-	void PlayFidget();  // 0x0082AB80
+	void PlayRandomIdle();  // 0x0082AAB0
+	void PlayRandomFidget();  // 0x0082AB80
 	CameoBehaviourStaticFidget();  // 0x0082B070
 
-	std::vector<CameoFidgetRecord> m_idles; // +0x430
-	std::vector<CameoFidgetRecord> m_fidgets; // +0x440
+	std::vector<CameoAnim> m_idles; // +0x430
+	std::vector<CameoAnim> m_fidgets; // +0x440
 	int m_state; // +0x450
 	unsigned int m_loops; // +0x454
 	float m_timer; // +0x458

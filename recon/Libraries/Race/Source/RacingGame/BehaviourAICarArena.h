@@ -24,8 +24,8 @@ public:
 	virtual void UpdateSteering() override; // 0x00837940
 	virtual void UpdateSteeringTarget() override; // 0x00837F50
 
-	void SetPedalsForSpeed(float targetSpeed, float& throttle, float& brake);  // 0x00837870
-	bool SkipPassedNode(float fraction);  // 0x00837CF0
+	void AttainSpeed(float targetSpeed, float& throttle, float& brake);  // 0x00837870
+	bool AlreadyEnRoute(float fraction);  // 0x00837CF0
 
 	void AdjustSpeedForTarget(float&, float&);  // 0x008379D0
 	BehaviourAICarArena();  // 0x00837DB0

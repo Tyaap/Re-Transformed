@@ -7,10 +7,10 @@ namespace SlSimdMath { class SlVector4; }
 // One ring of the ring race (Race_GameTypeRingRace::m_pRings, 0x60 bytes each): where it lies along the track,
 // its matrix (facing back along the track; the position row is the point on the racing line) and whether it is a checkpoint (a
 // "time gate": more time, a bigger radius). Guessed: the names.
-struct RingRaceRing
+struct RingRace_Ring
 {
 	// not placed yet: no distance, the identity, not a checkpoint (SetupRings' new[])
-	RingRaceRing()
+	RingRace_Ring()
 	{
 		m_trackDist = 0.0f;
 		// the identity row by row: four literal rows here (only SetupRings), while SlMat::Identity() is used in its other

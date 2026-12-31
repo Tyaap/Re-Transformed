@@ -469,7 +469,7 @@ void ScreenSplashDefNode::StoreOrRestoreHashes(unsigned int store)
 			attribute = 0;
 			for (unsigned int child = 0; child < root->m_children.GetSize(); ++child)
 			{
-				attribute = root->FindChildByHash(wanted, root->m_children[child]);
+				attribute = root->FindAttributeName(wanted, root->m_children[child]);
 				if (attribute != 0)
 				{
 					break;
@@ -618,9 +618,9 @@ void ScreenSplashManager::DestroyStaticData(SlRenderContext& context, void*)
 	m_splashMaterial = MaterialRef();
 	m_fadeMaterial = MaterialRef();
 	m_fadeDefinition = static_cast<ASNDefinitionScreenFadeNode*>(0);
-	SlMaterialRegistration::UnregisterUserDefaultMaterial(context, g_ScreenSplashMaterial_Data, g_ScreenSplashMaterial_Size,
+	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, g_ScreenSplashMaterial_Data, g_ScreenSplashMaterial_Size,
 		g_ScreenSplashMaterial_Data2, g_ScreenSplashMaterial_Size2);
-	SlMaterialRegistration::UnregisterUserDefaultMaterial(context, g_ScreenFadeMaterial_Data, g_ScreenFadeMaterial_Size,
+	SlMaterialRegistration::UnRegisterUserDefaultMaterial(context, g_ScreenFadeMaterial_Data, g_ScreenFadeMaterial_Size,
 		g_ScreenFadeMaterial_Data2, g_ScreenFadeMaterial_Size2);
 }
 
@@ -970,7 +970,7 @@ int ScreenSplashRenderTask::Is(unsigned int id)
 	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
-void ScreenSplashRenderTask::Init(SlRenderContext& context, ScreenSplashSgNode* owner, const SePtr<SeWindowNode>& window)
+void ScreenSplashRenderTask::Initialise(SlRenderContext& context, ScreenSplashSgNode* owner, const SePtr<SeWindowNode>& window)
 {
 	typedef SlSceneRef<SlSceneTask> SceneTaskRef;
 	m_pOwner = owner;
@@ -1143,11 +1143,11 @@ void ScreenSplashDefNode::InitialiseTextures(unsigned int useDefault)
 
 // render-thread task queued when the node gets its definition: makes the render task (disabled)
 // and initialises it from the definition
-void ScreenSplashSgNode::CreateTasks(SlRenderContext& context, void*)
+void ScreenSplashSgNode::CreateSplashTask(SlRenderContext& context, void*)
 {
 	m_renderTask = ScreenSplashRenderTask_Create();
 	m_renderTask->m_enabled = 0;
-	m_renderTask->Init(context, this, m_window);
+	m_renderTask->Initialise(context, this, m_window);
 }
 
 void ScreenSplashRenderTask::Process(SlRenderContext& context, SlSceneManager*)
@@ -1164,7 +1164,7 @@ void ScreenSplashRenderTask::Process(SlRenderContext& context, SlSceneManager*)
 			return;
 		}
 		m_renderTarget.m_colour[0].m_texture = target;
-		SlViewport_SetFromTexture(&target, &m_viewport);
+		SePostFxTask_SetupViewportFromTex(&target, &m_viewport);
 		Render(context, scene);
 		m_renderTarget.m_colour[0].m_texture = scene;
 		m_pToneMapping->m_scene = target;
@@ -1180,7 +1180,7 @@ void ScreenSplashRenderTask::Process(SlRenderContext& context, SlSceneManager*)
 	}
 	m_renderTarget.m_colour[0].m_texture = output;
 	m_viewport = m_pToneMapping->m_viewport;
-	SlViewport_SetFromTexture(&target, &m_pToneMapping->m_viewport);
+	SePostFxTask_SetupViewportFromTex(&target, &m_pToneMapping->m_viewport);
 	m_pToneMapping->m_output = target;
 }
 
@@ -1330,7 +1330,7 @@ void ScreenSplashSgNode::SetViewPort(unsigned int viewport)
 	m_window = RaceHandler::m_pWorld->m_pCameraManager->GetViewportWindow(viewport);
 	if (m_window.Get() != 0)
 	{
-		SlRenderer::AddRenderTask(this, &ScreenSplashSgNode::CreateTasks, 0, 0);
+		SlRenderer::AddRenderTask(this, &ScreenSplashSgNode::CreateSplashTask, 0, 0);
 	}
 }
 

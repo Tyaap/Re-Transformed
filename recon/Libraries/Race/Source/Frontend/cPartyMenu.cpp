@@ -32,7 +32,7 @@ bool cPartyMenu::m_bCheckPartyMinigamePlayers;  // 0x00C52919
 bool cPartyMenu::m_bDoingPartyMinigamePopup;  // 0x00C5291A
 bool cPartyMenu::m_bQuitPartyMenu;  // 0x00C5291B
 
-bool g_cPartyMenu_Busy;  // 0x00C5291C  cleared by the constructor
+bool cPartyMenu::m_bDoingPadChangedPopup;  // 0x00C5291C  cleared by the constructor
 bool g_cPartyMenu_FriendsPromptFlash;  // 0x00C526CA
 bool g_cPartyMenu_Blocked;  // 0x00C526C8
 
@@ -42,7 +42,7 @@ cPartyMenu::cPartyMenu()
 	m_noFriendsButton = 0;
 	m_unknown1D = 0;
 	cPartyMenu::m_bDoingPartyMinigamePopup = false;
-	g_cPartyMenu_Busy = false;
+	cPartyMenu::m_bDoingPadChangedPopup = false;
 	m_padMask = 0;
 }
 
@@ -57,10 +57,10 @@ void cPartyMenu::PostUpdate()
 }
 
 // the pads present; the button bar's party members are redrawn when that changes
-void cPartyMenu::UpdatePadMask()
+void cPartyMenu::UpdateControllerChanges()
 {
 	unsigned int mask = 0;
-	const SlInputDeviceVector& devices = *g_pInputDevices;
+	const SlInputDeviceVector& devices = *SlInput::m_Gamepad;
 	for (unsigned int pad = 0; pad < kMaxPads; ++pad)
 	{
 		if (pad <SlInput::GetNumInputDevices())
@@ -93,8 +93,8 @@ void cPartyMenu::Update()
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetFriendsPromptFlash(g_cPartyMenu_FriendsPromptFlash);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->UpdateFriendsListFlash();
-	UpdatePadMask();
-	if (g_cPartyMenu_Busy || cUnlockPopupHelper::m_bTriggeredUnlockPopup || cLicence::m_bTriggeredLicence || cFriendsMenu::m_bTriggeredFriends ||
+	UpdateControllerChanges();
+	if (m_bDoingPadChangedPopup || cUnlockPopupHelper::m_bTriggeredUnlockPopup || cLicence::m_bTriggeredLicence || cFriendsMenu::m_bTriggeredFriends ||
 		g_cPartyMenu_Blocked || m_Disabled)
 	{
 		return;
@@ -162,7 +162,7 @@ void cPartyMenu::Update()
 			}
 			if (!PartyManager::IsMemberEnabled(pad))
 			{
-				PartyManager::AddMember(pad);
+				PartyManager::EnableMember(pad);
 				switch (PartyManager::CountMemberNum())
 				{
 				case 2:
@@ -188,7 +188,7 @@ void cPartyMenu::Update()
 					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Error, OutputRouting_Main);
 					return;
 				}
-				PartyManager::RemoveMember(pad);
+				PartyManager::DisableMember(pad);
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->UpdatePartyMemberGfx(false);
 				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			}

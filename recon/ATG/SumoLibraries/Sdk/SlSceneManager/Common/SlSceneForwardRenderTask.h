@@ -9,7 +9,7 @@ class SlSceneForwardRenderTask : public SlSceneTask
 {
 public:
 	int Id() const;  // 0x006372F0
-	void Init(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x00637960
+	void InitForDeferredShading(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x00637960
 	void SetTargets(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x0064D560 folded into SlSceneUnlitModelsTask::SetTargets on PC
 	void ReleaseRenderTargetsForResize();  // 0x0064D490 folded into SlSceneUnlitModelsTask::ReleaseRenderTargetsForResize on PC
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }

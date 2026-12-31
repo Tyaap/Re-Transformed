@@ -11,10 +11,6 @@ class SlGamepadTouchTilt_Platform;
 
 typedef std::vector<SlInputDevice*> SlInputDeviceVector;
 
-extern SlInputDeviceVector* g_pInputDevices;  // 0x00BC5E64  the pads (SlGamePad registers itself)
-extern SlInputDeviceVector* g_pKeyboardDevices;  // 0x00BC5E68
-extern SlInputDeviceVector* g_pMouseDevices;  // 0x00BC5E70
-
 // the PC platform's devices (SlInput_Platform.cpp makes them)
 extern SlTiltSensor_Platform* g_SlInput_Platform_tiltSensor;  // 0x00BC5E98
 extern SlTouchPad_Platform* g_SlInput_Platform_touchPad;  // 0x00BC5E9C

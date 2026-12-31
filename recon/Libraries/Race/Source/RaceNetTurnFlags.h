@@ -1,7 +1,7 @@
 #pragma once
 
 // The flags of the current turn. The constructor and Reset clear the pair as one word, the packet
-// handler sets the received byte, and AreResultsSynced and IsTurnOutCome read single bytes.
+// handler sets the received byte, and AreResultsSynchronised and IsTurnOutCome read single bytes.
 union RaceNetTurnFlags
 {
 	unsigned short m_pair;

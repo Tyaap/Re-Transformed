@@ -22,7 +22,7 @@ public:
 	virtual void SetDuration(float) override; // 0x006EEF50
 	virtual void OnInstance(SeInstanceNode*, const char*, const char*, unsigned int); // 0x006EE150
 
-	void AttachNode(SeInstanceTransformNode* node, SeInstanceTransformNode* parent, SeInstanceTransformNode* relativeTo);  // 0x006EE7A0
+	void SetAttach(SeInstanceTransformNode* node, SeInstanceTransformNode* parent, SeInstanceTransformNode* relativeTo);  // 0x006EE7A0
 	void SetColourModifier(SeInstanceParticleSystemNode* node, float r, float g, float b, float a, int emitter);  // 0x006EE470
 	void SetScaleModifier(SeInstanceParticleSystemNode* node, float scale, int emitter);  // 0x006EE500
 	void SetVelModifier(SeInstanceParticleSystemNode* node, float velocity, int emitter);  // 0x006EE650

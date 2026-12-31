@@ -12,7 +12,7 @@ public:
 	virtual void Update(float) override; // 0x00714A10
 	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
-	void ClearText();  // 0x007146E0
+	void InternalReset();  // 0x007146E0
 
 	HUDObject_GMTimeAttackWT(unsigned int);  // 0x00714770
 	void SetTimes(float, float, float, float);  // 0x00714AB0

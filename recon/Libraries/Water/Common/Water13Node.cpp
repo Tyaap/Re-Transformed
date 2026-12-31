@@ -65,11 +65,11 @@ void Water13InstanceNode::Empty(bool instant)
 	m_properties.Empty(instant);
 }
 
-void Water13InstanceNode::BlendToWaves(const Water13SurfaceWaves::Definition& waves, float time)
+void Water13InstanceNode::SetSurfaceWaves(const Water13SurfaceWaves::Definition& waves, float time)
 {
 	if (GetDefinition() != 0)
 	{
-		GetDefinitionPtr<const Water13DefNode*>()->m_simulation->BlendToWaves(waves, time);
+		GetDefinitionPtr<const Water13DefNode*>()->m_simulation->SetSurfaceWaves(waves, time);
 	}
 }
 
@@ -80,7 +80,7 @@ int Water13DefNode::OnScheduledForDeletion()
 {
 	if (m_renderable.Get() != 0)
 	{
-		m_renderable->ReleaseNode();
+		m_renderable->OnScheduledForDelete();
 	}
 	if (m_simulation.Get() != 0)
 	{
@@ -133,7 +133,7 @@ int Water13InstanceNode::OnReset()
 		Water13SurfaceWavesDefNode* const waves = m_waves.Get();
 		if (waves != 0)
 		{
-			GetDefinitionPtr<Water13DefNode*>()->m_simulation.Get()->BlendToWaves(waves->m_waves, 0.0f);
+			GetDefinitionPtr<Water13DefNode*>()->m_simulation.Get()->SetSurfaceWaves(waves->m_waves, 0.0f);
 		}
 	}
 	return SeInstanceTransformNode::OnReset();
@@ -159,14 +159,14 @@ void Water13InstanceNode::OnRemovedFromGraph()
 {
 	if ((m_flags & kWater_HasEntity) != 0)
 	{
-		WaterSceneTaskHD_QueueRemove(m_sceneEntity.Get());
+		WaterSceneTask_RemoveWater(m_sceneEntity.Get());
 		m_flags &= ~kWater_HasEntity;
 	}
 }
 
 void Water13InstanceNode::OnCleanupTask(SlRenderContext&, void*)
 {
-	m_sceneEntity = SlSceneRef<WaterSimulationNode>();
+	m_sceneEntity = SlSceneRef<Water13SceneObject>();
 }
 
 // The simulation's world matrix and its inverse.
@@ -177,10 +177,10 @@ void Water13Simulation::SetWorldMatrix(const SlSimdMath::SlMatrix4& world)
 }
 
 // a new scene entity, counted
-SlSceneRef<WaterSimulationNode> WaterSimulationNode_Create()
+SlSceneRef<Water13SceneObject> Water13SceneObject_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(WaterSimulationNode), 16);
-	return SlSceneRef<WaterSimulationNode>(new (memory) WaterSimulationNode);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(Water13SceneObject), 16);
+	return SlSceneRef<Water13SceneObject>(new (memory) Water13SceneObject);
 }
 
 Water13DefNode::~Water13DefNode()
@@ -301,7 +301,7 @@ int Water13InstanceNode::OnPostLoadResolve()
 // the first time: the placed matrix becomes relative to the definition's
 int Water13InstanceNode::OnCreateObjects()
 {
-	m_sceneEntity = WaterSimulationNode_Create();
+	m_sceneEntity = Water13SceneObject_Create();
 	m_sceneEntity->SetLayerMask(0);
 	m_sceneEntity->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
 	m_sceneEntity->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
@@ -320,35 +320,35 @@ void Water13InstanceNode::OnUpdatedWorldMatrix()
 {
 	if ((m_flags & kWater_HasEntity) != 0)
 	{
-		GetDefinitionPtr<Water13DefNode*>()->m_renderable->UpdateLighting(m_world);
+		GetDefinitionPtr<Water13DefNode*>()->m_renderable->BakeLights(m_world);
 		GetDefinitionPtr<Water13DefNode*>()->m_simulation.Get()->SetWorldMatrix(m_world);
-		WaterSceneTaskHD_QueueMove(m_world, m_sceneEntity.Get());
+		WaterSceneTask_UpdateWaterMatrix(m_world, m_sceneEntity.Get());
 	}
 	else if ((m_flags & kWater_Resolved) != 0)
 	{
-		CreateSceneEntity();
+		AddToGraph();
 	}
 }
 
 // everything resolved: the properties, the waves and the shader go to the resources, and the
 // entity enters the scene
-void Water13InstanceNode::CreateSceneEntity()
+void Water13InstanceNode::AddToGraph()
 {
 	Water13DefNode* const definition = GetDefinitionPtr<Water13DefNode*>();
 	m_properties.SetRenderable(definition->m_renderable);
-	definition->m_simulation->SetProperties(&m_properties);
+	definition->m_simulation->SetSimulationProperties(&m_properties);
 	if (m_waves.Get() != 0)
 	{
-		definition->m_simulation->BlendToWaves(m_waves->m_waves, 0.0f);
+		definition->m_simulation->SetSurfaceWaves(m_waves->m_waves, 0.0f);
 	}
 	if (m_shader.Get() != 0)
 	{
-		g_Water_bLatePass = m_shader->IsTranslucent() != 0;
+		WaterSceneTask::sm_bWaterIsTranslucent = m_shader->IsTranslucent() != 0;
 		SlRenderer::AddRenderTask(this, &Water13InstanceNode::OnSetShader, 0, 0);
 	}
 	definition->m_simulation->SetWorldMatrix(m_world);
 	m_sceneEntity->SetRenderable(SlResPtr<Water13Renderable>(GetDefinitionPtr<Water13DefNode*>()->m_renderable));
-	WaterSceneTaskHD_QueueAdd(m_world, m_sceneEntity.Get());
+	WaterSceneTask_AddWater(m_world, m_sceneEntity.Get());
 	m_flags |= kWater_HasEntity;
 	if ((m_nodeFlags & SeNodeBaseFlag_RenderActive) != 0)
 	{
@@ -451,7 +451,7 @@ void Water13InstanceNode::OnActivateRender()
 {
 	if ((m_flags & kWater_HasEntity) != 0)
 	{
-		WaterSceneTaskHD_QueueBegin(m_sceneEntity.Get());
+		WaterSceneTask_ActivateRenderWater(m_sceneEntity.Get());
 	}
 }
 
@@ -459,7 +459,7 @@ void Water13InstanceNode::OnDeactivateRender()
 {
 	if ((m_flags & kWater_HasEntity) != 0)
 	{
-		WaterSceneTaskHD_QueueEnd(m_sceneEntity.Get());
+		WaterSceneTask_DeactivateRenderWater(m_sceneEntity.Get());
 	}
 }
 

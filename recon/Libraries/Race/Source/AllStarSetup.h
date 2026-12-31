@@ -1,5 +1,5 @@
 #pragma once
-#include "AllStarRacerSetup.h"
+#include "CharacterOverrides.h"
 #include "SlCore/Common/SlColourf.h"
 
 class SlXMLAttribute;
@@ -46,6 +46,6 @@ public:
 	float m_topSpeedMulLand; // +0x98
 	float m_topSpeedMulWater; // +0x9C
 	float m_topSpeedMulAir; // +0xA0
-	AllStar::AllStarRacerSetup m_racers[35]; // +0xB0
+	AllStar::CharacterOverrides m_racers[35]; // +0xB0
 };
 }

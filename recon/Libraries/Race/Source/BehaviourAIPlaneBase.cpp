@@ -5,8 +5,8 @@
 #include "VehicleAudioTweaks.h"
 #include <float.h>
 
-float g_BehaviourAIPlaneBase_SteeringGain = 5.0f;  // 0x00B9FA2C (5.0)
-float g_BehaviourAIPlaneBase_PitchGain = 5.0f;  // 0x00B9FAEC (5.0)
+float fXDamping = 5.0f;  // 0x00B9FA2C (5.0)
+float fZDamping = 5.0f;  // 0x00B9FAEC (5.0)
 
 // The control values the AI hands the racer (slots 12, 13 and 14).
 float BehaviourAIPlaneBase::GetSteering()
@@ -76,8 +76,8 @@ void BehaviourAIPlaneBase::UpdateControls()
 
 void BehaviourAIPlaneBase::ApplySteeringDamping(float& steering, float& pitch)
 {
-	steering *= g_BehaviourAIPlaneBase_SteeringGain;
-	pitch *= g_BehaviourAIPlaneBase_PitchGain;
+	steering *= fXDamping;
+	pitch *= fZDamping;
 }
 
 void BehaviourAIPlaneBase::UpdateSteeringTarget()

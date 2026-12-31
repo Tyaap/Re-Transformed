@@ -173,7 +173,7 @@ unsigned int ObjectManager::GetObjectSize(unsigned int id, const SiffLoadSet* lo
 }
 
 // What the scene's live objects will take (CreateScene allocates it).
-void CSceneEntry::CalculateObjectsSize()
+void CSceneEntry::CalculateBufferSize()
 {
 	unsigned int total = 0;
 	for (unsigned int i = 0; i < *m_pNumObjects; ++i)

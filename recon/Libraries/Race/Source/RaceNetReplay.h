@@ -20,11 +20,11 @@ namespace SumoNet { class NetMessage; }
 enum RaceNetReplayFileState
 {
 	RaceNetReplayFileState_None = 0,
-	RaceNetReplayFileState_Loading = 1,  // the file read in flight; its close event calls OnLoaded
-	RaceNetReplayFileState_Loaded = 2,  // OnLoaded found a good file
+	RaceNetReplayFileState_Loading = 1,  // the file read in flight; its close event calls ProcessLoadedFile
+	RaceNetReplayFileState_Loaded = 2,  // ProcessLoadedFile found a good file
 	RaceNetReplayFileState_Saving = 3,  // SaveReplay's writes in flight
 	RaceNetReplayFileState_Saved = 4,  // the close event of the save
-	RaceNetReplayFileState_Bad = 5,  // OnLoaded found no end marker / version 5
+	RaceNetReplayFileState_Bad = 5,  // ProcessLoadedFile found no end marker / version 5
 };
 
 // Guessed: the names (behaviour). What the replay does, in m_mode: Stop, StartRecording and StartPlaying set it.
@@ -40,7 +40,7 @@ class RaceNetReplay
 public:
 	virtual ~RaceNetReplay(); // 0x00702C70
 
-	void RecordNetMessage(const SumoNet::NetMessage* message);  // 0x00702670
+	void StoreMessage(const SumoNet::NetMessage* message);  // 0x00702670
 	void LoadReplay(SlStringT<char> path);  // 0x007027A0
 	void Reset();  // 0x00701AD0
 	void CreateReplay(SlStringT<char> path);  // 0x007023E0
@@ -60,7 +60,7 @@ public:
 	void Rewind();  // 0x00701EA0
 	bool ValidRacersData();  // 0x00701FC0
 	void SaveReplay();  // 0x00702020
-	void OnLoaded();  // 0x00702240
+	void ProcessLoadedFile();  // 0x00702240
 	bool IsLoaded();  // 0x007023C0
 	bool IsRecording();  // 0x007023D0
 	void Render();  // 0x00702460

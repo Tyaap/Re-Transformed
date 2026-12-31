@@ -75,7 +75,7 @@ WeaponObject_Firework::~WeaponObject_Firework()
 
 // A vapour trail attached to the entity at no offset: width, colour, fade and material set, mode 2
 // and started. The out pointer is cleared first; no world or no definition leaves it so.
-void WeaponObject_Firework::SetupTrail(SeInstanceTransformNode* entity, const char* material, const char*, SePtr<SeInstanceNodeVapourTrail>& trail, float width)
+void WeaponObject_Firework::SetupVapourTrail(SeInstanceTransformNode* entity, const char* material, const char*, SePtr<SeInstanceNodeVapourTrail>& trail, float width)
 {
 	trail = static_cast<SeInstanceNodeVapourTrail*>(0);
 	if (RaceHandler::m_pWorld == 0)
@@ -123,9 +123,9 @@ void WeaponObject_Firework::AddEffects(const WeaponLaunchProperties&)
 	{
 		if (weapon != 0)
 		{
-			m_pRocketNode.Get()->m_local.row[0] = g_SlMatrix4_Identity.row[0];
-			m_pRocketNode.Get()->m_local.row[1] = g_SlMatrix4_Identity.row[1];
-			m_pRocketNode.Get()->m_local.row[2] = g_SlMatrix4_Identity.row[2];
+			m_pRocketNode.Get()->m_local.row[0] = sSlMatrix4Identity.row[0];
+			m_pRocketNode.Get()->m_local.row[1] = sSlMatrix4Identity.row[1];
+			m_pRocketNode.Get()->m_local.row[2] = sSlMatrix4Identity.row[2];
 			SeInstanceTransformNode* const node = m_pRocketNode.Get();
 			node->m_local.row[3] = weapon->m_position;
 			node->m_bLocalChanged = 1;
@@ -136,7 +136,7 @@ void WeaponObject_Firework::AddEffects(const WeaponLaunchProperties&)
 			}
 			m_pRocketNode->TraverseUpdateWorldTransforms(false);
 		}
-		const SePtr<SeInstanceTransformNode> locator(m_pRocketNode->FindNodeByName("se_locator_firework_loc"));
+		const SePtr<SeInstanceTransformNode> locator(m_pRocketNode->FindFirstDecendantByPartialName("se_locator_firework_loc"));
 		if (locator.Get() != 0 && locator->DerivesFrom(SeInstanceNode::m_SE_RTTI))
 		{
 			m_pRocketNode = SePtr<SeInstanceTransformNode>(locator.Get());
@@ -157,7 +157,7 @@ void WeaponObject_Firework::AddEffects(const WeaponLaunchProperties&)
 	}
 	if (m_pVapourTrail.Get() == 0 && m_pRocketNode.Get() != 0)
 	{
-		SetupTrail(m_pRocketNode.Get(),
+		SetupVapourTrail(m_pRocketNode.Get(),
 			"materials/genericfx/slipstream_constant.dae:slipstream_constant.material",
 			"assets/default/genericfx/sourceimages/homingtrail_a_diff.tga.texture",
 			m_pVapourTrail, weapon->m_modelScale);

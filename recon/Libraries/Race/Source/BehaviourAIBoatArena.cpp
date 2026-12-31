@@ -144,7 +144,7 @@ void BehaviourAIBoatArena::UpdateControls()
 }
 
 // Whether the boat is further along the path's first leg than the given distance.
-bool BehaviourAIBoatArena::SkipPassedNode(float fraction)
+bool BehaviourAIBoatArena::AlreadyEnRoute(float fraction)
 {
 	if (NavigablePathInstance::s_NavPath.m_pPath == 0 || m_pathIndex + 1 >= m_path.GetSize())
 	{
@@ -242,7 +242,7 @@ void BehaviourAIBoatArena::UpdateSteeringTarget()
 				{
 					m_steerState = kSteer_Direct;
 				}
-				else if (SkipPassedNode(kPassFraction))
+				else if (AlreadyEnRoute(kPassFraction))
 				{
 					m_pathIndex += 1;
 				}

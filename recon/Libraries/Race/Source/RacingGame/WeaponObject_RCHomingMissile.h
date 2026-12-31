@@ -1,6 +1,6 @@
 #pragma once
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-#include "Libraries/Race/Source/RCHomingVehicleSetup.h"
+#include "Libraries/Race/Source/WeaponSetup_RCHomingMissile.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlVector4.h"
@@ -35,8 +35,8 @@ enum RCHomingMissileMovement
 class WeaponObject_RCHomingMissile
 {
 public:
-	void TurnToTarget_Rear(float, RCHomingVehicleSetup&);  // 0x007E63B0
-	const RCHomingVehicleSetup* GetVehicleSetupPtr();  // 0x007E6350
+	void TurnToTarget_Rear(float, WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle&);  // 0x007E63B0
+	const WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* GetVehicleSetupPtr();  // 0x007E6350
 	void UpdateTargets(float dt);
 	void UpdateSurfaceOrientation();
 	void StartBoostParticle();
@@ -62,7 +62,7 @@ public:
 	int AllowLockOn(Racer*);  // 0x007E59E0
 	int AllowCollisionWithRacer(Racer*);  // 0x007E5A30
 	int IsChasing() const;  // 0x007E5A70
-	static RCHomingVehicleSetup* GetVehicleSetup(RCHomingVarients, WeaponSurfaceTypes);  // 0x007E5AA0
+	static WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle* GetVehicleSetup(RCHomingVarients, WeaponSurfaceTypes);  // 0x007E5AA0
 	static int DetermineVarient(unsigned int);  // 0x007E5AD0
 	int CheckHitVehicle(Racer*);  // 0x007E5AF0
 	float CalcDistanceToTarget(Racer*);  // 0x007E5C10
@@ -73,10 +73,10 @@ public:
 	void UpdateTravelForward(float);  // 0x007E5FC0
 	void UpdateMovementType(float);  // 0x007E6030
 	void UpdateNavTracker();  // 0x007E62D0
-	float GetTargetPitchCos() const;  // 0x007E6420
+	float CalculateSteeringPitch() const;  // 0x007E6420
 	void UpdateSteeringRollForAir();  // 0x007E64F0
 	void UpdateSteeringRollForWater(float);  // 0x007E6660
-	float GetTargetYawCos() const;  // 0x007E68A0
+	float CalculateSteeringYaw() const;  // 0x007E68A0
 	void UpdateVelocity(float);  // 0x007E6970
 	void HandleTrackWallCollision(const SlCollisionPoint&, const SlCollisionObject&);  // 0x007E6B80
 	void ProcessTransform(TriggerPhantomCollisionListener*);  // 0x007E6E80
@@ -106,7 +106,7 @@ public:
 
 	WeaponObject* m_pWeaponObject; // +0x0
 	SlSimdMath::SlMatrix4 m_matrix; // +0x10
-	RCHomingVehicleSetup m_setup; // +0x50
+	WeaponSetup_RCHomingMissile::WeaponSetup_RCVehicle m_setup; // +0x50
 	SlSimdMath::SlVector4 m_velocity; // +0x120
 	float m_speed; // +0x130
 	float m_pitch; // +0x134

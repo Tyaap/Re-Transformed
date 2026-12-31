@@ -88,7 +88,7 @@ namespace
 // clock sampled at the start of OnUpdate. All machines are chained in a global list (its head is a global). A state's id
 // and the machine that owns it.
 
-StateMachine* g_StateMachineHead;  // 0x00BD13F0
+StateMachine* StateMachine::ms_pStateMachines;  // 0x00BD13F0
 
 StateBase::StateBase()
 {
@@ -97,7 +97,7 @@ StateBase::StateBase()
 	m_machine = 0;
 }
 
-char* StateBase::GetStateName(StateID id)
+char* StateBase::GetName(StateID id)
 {
 	switch (id)
 	{
@@ -294,12 +294,12 @@ StateMachine::StateMachine()
 	m_pPending = 0;
 	m_flushToState = StateID_None;
 	m_flushLevels = 0;
-	m_pNext = g_StateMachineHead;
+	m_pNext = StateMachine::ms_pStateMachines;
 	m_updateTime = 0;
-	g_StateMachineHead = this;
+	StateMachine::ms_pStateMachines = this;
 }
 
-void StateMachine::SetName(const char* name)
+void StateMachine::SetDebugName(const char* name)
 {
 	strncpy(m_name, name, kMachine_NameLength);
 	m_name[kMachine_NameLength] = 0;
@@ -513,10 +513,10 @@ StateMachine::~StateMachine()
 {
 	Flush();
 
-	StateMachine* machine = g_StateMachineHead;
+	StateMachine* machine = StateMachine::ms_pStateMachines;
 	if (machine == this)
 	{
-		g_StateMachineHead = m_pNext;
+		StateMachine::ms_pStateMachines = m_pNext;
 	}
 	else
 	{
@@ -799,12 +799,12 @@ void* StateBase::Create(StateID id, StateMachine* machine)
 		break;
 	default:
 		SlDebugPrintfNoLevel("[t:%u] StateBase::Create() - Unknown state ID %d - %s\n",
-			SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks, static_cast<int>(id), GetStateName(id));
+			SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks, static_cast<int>(id), GetName(id));
 		return 0;
 	}
 	if (state == 0)
 	{
-		SlDebugPrintfNoLevel("[t:%u] StateBase::Create() - Failed to create state %s\n", SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks, GetStateName(id));
+		SlDebugPrintfNoLevel("[t:%u] StateBase::Create() - Failed to create state %s\n", SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks, GetName(id));
 		return 0;
 	}
 	state->m_machine = machine;
@@ -822,7 +822,7 @@ StateBase* StateMachine::ReqGoto(StateID id)
 
 // a change of state: the machine's pending changes done first, then a change marked (flag 4)
 // and the new state made
-void StateBase::Goto(StateID state)
+void StateBase::GotoState(StateID state)
 {
 	SlDebugPrintfNoLevel("GOING TO STATE:%d\n", state);
 	StateMachine* const machine = m_machine;

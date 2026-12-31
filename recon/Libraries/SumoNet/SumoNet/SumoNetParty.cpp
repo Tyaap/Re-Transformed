@@ -101,7 +101,7 @@ namespace SumoNet
 		for (unsigned int i = 0; i < m_numPeers; ++i)
 		{
 			SumoNet::NetPartyPeer& peer = m_peerSlots[i];
-			if (peer.m_active != SumoNet::NetPartyPeer::kStatus_Gone || m_host == 0)
+			if (peer.m_status != SumoNet::NetPartyPeer::kStatus_Gone || m_host == 0)
 			{
 				continue;
 			}
@@ -188,7 +188,7 @@ namespace SumoNet
 				if (m_host != 0)
 				{
 					RaceNetDebugPrintf("NetParty: Got join complete.\n");
-					if (peer != 0 && peer->m_active == SumoNet::NetPartyPeer::kStatus_None)
+					if (peer != 0 && peer->m_status == SumoNet::NetPartyPeer::kStatus_None)
 					{
 						peer->SetStatus(SumoNet::NetPartyPeer::kStatus_Joined);
 						m_partyState.AddPlayer(peer->m_addr, peer->m_id);
@@ -219,7 +219,7 @@ namespace SumoNet
 		unsigned char buffer[1200];
 		int size;
 		SumoNet::NetAddr sender;
-		while (m_socket.Receive(buffer, &size, &sender))
+		while (m_socket.Recv(buffer, &size, &sender))
 		{
 			if (sender.m_valid != 0)
 			{
@@ -232,14 +232,14 @@ namespace SumoNet
 
 	// A live party: while nothing has failed and our peer is in it, the packet callbacks and the socket;
 	// otherwise the party has failed.
-	void NetParty::Update()
+	void NetParty::PreUpdate()
 	{
 		const int state = m_state;
 		if (state == StateType_Offline || state == StateType_Failed || state <= StateType_Starting)
 		{
 			return;
 		}
-		if (!m_packetManager.IsError() && m_pMyPeer != 0 && m_pMyPeer->m_active != SumoNet::NetPartyPeer::kStatus_Gone)
+		if (!m_packetManager.IsError() && m_pMyPeer != 0 && m_pMyPeer->m_status != SumoNet::NetPartyPeer::kStatus_Gone)
 		{
 			m_packetManager.UpdateCallbacks();
 			ReadPackets();
@@ -263,7 +263,7 @@ namespace SumoNet
 					if (events->m_resetEvent == 0)
 					{
 						events->m_resetEvent = 3;
-						events->m_inviteMaster = 0;
+						events->m_resetPadIndex = 0;
 						events->m_inviteMatchId.m_lobbyId = m_partyState.m_matchId.m_lobbyId;
 					}
 				}
@@ -436,7 +436,7 @@ namespace SumoNet
 	// my status 1) a peer not yet visible is pinged and with all of them visible the session starts;
 	// my status 2 is running, and running keeps the match link. Without my peer, or with my peer lost,
 	// the party has failed.
-	void NetParty::UpdateState()
+	void NetParty::Update()
 	{
 		const int state = m_state;
 		if (state == StateType_Idle || state == StateType_Offline || state == StateType_Failed)
@@ -450,13 +450,13 @@ namespace SumoNet
 			m_state = StateType_Joining;
 			return;
 		}
-		if (m_pMyPeer == 0 || m_pMyPeer->m_active == SumoNet::NetPartyPeer::kStatus_Gone)
+		if (m_pMyPeer == 0 || m_pMyPeer->m_status == SumoNet::NetPartyPeer::kStatus_Gone)
 		{
 			m_state = StateType_Failed;
 			return;
 		}
 		PartyUpdate();
-		if (m_state == StateType_Joined && m_pMyPeer->m_active == SumoNet::NetPartyPeer::kStatus_Joined)
+		if (m_state == StateType_Joined && m_pMyPeer->m_status == SumoNet::NetPartyPeer::kStatus_Joined)
 		{
 			bool allVisible = true;
 			for (unsigned int i = 0; i < m_numPeers; ++i)
@@ -472,7 +472,7 @@ namespace SumoNet
 				InParty();
 			}
 		}
-		if (m_pMyPeer->m_active == SumoNet::NetPartyPeer::kStatus_InParty)
+		if (m_pMyPeer->m_status == SumoNet::NetPartyPeer::kStatus_InParty)
 		{
 			m_state = StateType_Running;
 		}

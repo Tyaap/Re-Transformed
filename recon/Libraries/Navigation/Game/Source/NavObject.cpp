@@ -1039,7 +1039,7 @@ void NavObjectRoute::Add(NavObjectRouteNode::eRouteNodeType type, const SlSimdMa
 
 // The point on the route at a track distance (and the direction across the route there): the
 // first node at or beyond it, or a point between the two nodes around it, or the last node.
-void NavObjectRoute::GetSteeringTarget(SlSimdMath::SlVector4& target, const SlSimdMath::SlVector4& position, float trackDist,
+void NavObjectRoute::GetPointAtTrackDist(SlSimdMath::SlVector4& target, const SlSimdMath::SlVector4& position, float trackDist,
 	SlSimdMath::SlVector4* direction) const
 {
 	using namespace SlSimdMath;

@@ -12,7 +12,7 @@ class SeMenu;
 int SeDefinitionParticleStyleNode::OnCreatedObjectFromFile()
 {
 	OnCreate();
-	UpdateStyle();
+	ReflectAttributeChanges();
 	return 1;
 }
 

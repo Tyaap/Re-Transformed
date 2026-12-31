@@ -40,60 +40,60 @@
 #include <math.h>
 #include <new>
 
-void WaterTrailPool_PushFree(WaterTrailSegment* segment);  // 0x004625E0
-WaterTrailSegment* WaterTrailPool_PopFree(Water13Simulation* simulation); // 0x004625B0
+void WaterTrail_Free(WaterTrailSegment* segment);  // 0x004625E0
+WaterTrailSegment* WaterTrail_Get(Water13Simulation* simulation); // 0x004625B0
 
 namespace
 {
 	const unsigned int kWaterTrailPoolSegments = 64;
 }
 
-SlSimdMath::SlVector4 g_Water_RenderTime;  // 0x00EC00A0
-SlResPtr<SlVertexDeclaration> g_WaterTrail_VertexDeclaration;  // 0x00EC009C
-SlSimdMath::SlVec g_WaterTrail_NewRowDistances(9.0f, 9.0f, -0.996f, 0.0f); // 0x00EC00B0 the distances that end a cross-section
-SlSimdMath::SlVec g_WaterTrail_SegmentLife(3.0f, 3.0f, 3.0f, 3.0f);  // 0x00EC00C0 a segment's life
-SlSimdMath::SlVec g_WaterTrail_SpreadRate(1.0f, 1.0f, 1.0f, 1.0f);  // 0x00EC00D0 how fast the ribbon spreads
-SlSimdMath::SlVec g_WaterTrail_SpreadStart(0.2f, 0.2f, 0.2f, 0.2f);  // 0x00EC00E0 and from where
+SlSimdMath::SlVector4 WaterTrail::sm_vTime;  // 0x00EC00A0
+SlResPtr<SlVertexDeclaration> WaterTrail::sm_pVertexDeclaration;  // 0x00EC009C
+SlSimdMath::SlVec km_vLengthLimit2AngleLimit(9.0f, 9.0f, -0.996f, 0.0f); // 0x00EC00B0 the distances that end a cross-section
+SlSimdMath::SlVec kmvLifeSpan(3.0f, 3.0f, 3.0f, 3.0f);  // 0x00EC00C0 a segment's life
+SlSimdMath::SlVec kmvExpandRate(1.0f, 1.0f, 1.0f, 1.0f);  // 0x00EC00D0 how fast the ribbon spreads
+SlSimdMath::SlVec kmvMinSize(0.2f, 0.2f, 0.2f, 0.2f);  // 0x00EC00E0 and from where
 
-WaterTrailSegment* g_WaterTrailPool;  // 0x00E9A938
-WaterTrailSegment* g_WaterTrailPool_FreeList;  // 0x00E9A93C
+WaterTrailSegment* WaterTrail::sm_pSegmentStorage;  // 0x00E9A938
+WaterTrailSegment* WaterTrail::sm_pFreeSegments;  // 0x00E9A93C
 
 // the vertex layout, the pool of segments (all on the free list) and the streams
 void WaterTrail::OnCreateStaticData(SlRenderContext& context, void*)
 {
-	g_WaterTrail_VertexDeclaration = SlVertexDeclaration_Create();
-	SlVertexElement* const elements = g_WaterTrail_VertexDeclaration->SetNumElements(context, 4);
+	sm_pVertexDeclaration = SlVertexDeclaration_Create();
+	SlVertexAttribute* const elements = sm_pVertexDeclaration->Open(context, 4);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 4, SlVertexElementUsage_Position);
 	elements[1].Set(0, 16, SlVertexElementType_Float, 4, SlVertexElementUsage_Normal);
 	elements[2].Set(0, 32, SlVertexElementType_Float, 4, SlVertexElementUsage_TexCoord);
 	elements[3].Set(0, 48, SlVertexElementType_Float, 4, SlVertexElementUsage_TexCoord, 1);
-	g_WaterTrail_VertexDeclaration->Create(context);
+	sm_pVertexDeclaration->Close(context);
 
 	WaterTrailSegment* const pool = new (16) WaterTrailSegment[kWaterTrailPoolSegments];
-	g_WaterTrailPool = pool;
+	sm_pSegmentStorage = pool;
 	pool[0].m_pNext = 0;
 	WaterTrailSegment* segment = pool;
 	for (unsigned int left = kWaterTrailPoolSegments - 1; left != 0; --left)
 	{
-		g_WaterTrailPool_FreeList = segment + 1;
+		sm_pFreeSegments = segment + 1;
 		segment[1].m_pNext = segment;
-		segment = g_WaterTrailPool_FreeList;
+		segment = sm_pFreeSegments;
 	}
-	WaterScene_CreateTrailStreams(context);
-	g_Water_RenderTime = SlSimdMath::SlVec::Zero();
+	WaterTrail_Platform_OnCreateStaticData(context);
+	sm_vTime = SlSimdMath::SlVec::Zero();
 }
 
 void WaterTrail::OnDestroyStaticData(SlRenderContext&, void*)
 {
-	WaterScene_DestroyTrailStreams();
+	WaterTrail_Platform_OnDestroyStaticData();
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	g_pGlobalAllocator->Free(g_WaterTrailPool, 1);
-	g_WaterTrailPool = 0;
-	g_WaterTrailPool_FreeList = 0;
-	g_WaterTrail_VertexDeclaration = SlResPtr<SlVertexDeclaration>();
+	g_pGlobalAllocator->Free(sm_pSegmentStorage, 1);
+	sm_pSegmentStorage = 0;
+	sm_pFreeSegments = 0;
+	sm_pVertexDeclaration = SlResPtr<SlVertexDeclaration>();
 }
 
 // joins the manager's list and takes the trail definition with this tag, else an untagged one
@@ -104,8 +104,8 @@ WaterTrail::WaterTrail(const char* tag)
 	WaterManager* const manager = WaterManager::ms_pSE_RTTI_SINGLETON;
 	manager->AddTrail(this);
 
-	m_node = WaterRenderNode_Create();
-	WaterRenderNode* const node = m_node.Get();
+	m_node = WaterTrailSceneObject_Create();
+	WaterTrailSceneObject* const node = m_node.Get();
 	node->SetLayerMask(SlSceneLayer_Views | SlSceneLayer_Camera);
 	m_node.Get()->m_passFlags = SlScenePass_Translucent;
 	m_node.Get()->m_pTrail = this;
@@ -138,11 +138,11 @@ void WaterTrail::OnCreateTrail(SlRenderContext& context, void*)
 {
 	if (m_pDefinition.Get() != 0)
 	{
-		WaterTrailDefinition_InstanceMaterial(m_pMaterial, 0, m_pDefinition.Get(), context);
+		WaterTrailDefinitionNode_CreateMaterial(m_pMaterial, 0, m_pDefinition.Get(), context);
 	}
 	if (m_pMaterial.Get() != 0)
 	{
-		WaterSceneTaskHD_AddUnique(&g_WaterSceneTask_DrawList, m_node.Get());
+		WaterSceneTask_AddEntity(&WaterSceneTask::sm_pSceneTrailList, m_node.Get());
 		SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity>(m_node.Get()));
 	}
 }
@@ -153,7 +153,7 @@ void WaterTrail::OnDestroyTrail(SlRenderContext&, void*)
 	if (m_pMaterial.Get() != 0)
 	{
 		SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_node.Get()));
-		WaterSceneTaskHD_RemoveValue(&g_WaterSceneTask_DrawList, m_node.Get());
+		WaterSceneTask_RemoveEntity(&WaterSceneTask::sm_pSceneTrailList, m_node.Get());
 	}
 	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(kClassWaterTask_Size));
 	new (header + 1) ClassWaterCallback< WaterTrail>(this, &WaterTrail::DeleteTask);
@@ -163,14 +163,14 @@ void WaterTrail::OnDestroyTrail(SlRenderContext&, void*)
 
 void WaterTrail::DeleteTask(void*)
 {
-	m_node = SlSceneRef<WaterRenderNode>();
+	m_node = SlSceneRef<WaterTrailSceneObject>();
 	m_pMaterial = SlResPtr<SlMaterial2>();
 	m_pDefinition = static_cast<WaterTrailDefinitionNode*>(0);
 	while (m_pFirstSegment != 0)
 	{
 		WaterTrailSegment* const segment = m_pFirstSegment;
 		m_pFirstSegment = segment->m_pNext;
-		WaterTrailPool_PushFree(segment);
+		WaterTrail_Free(segment);
 	}
 	this->~WaterTrail();
 	g_SlRenderAllocator.Free(this);
@@ -178,14 +178,14 @@ void WaterTrail::DeleteTask(void*)
 
 void WaterTrail::Destroy()
 {
-	WaterRenderNode* const node = m_node.Get();
+	WaterTrailSceneObject* const node = m_node.Get();
 	node->SetLayerMask(0);
 	WaterManager::ms_pSE_RTTI_SINGLETON->RemoveTrail(this);
 	SlRenderer::AddRenderTask(this, &WaterTrail::OnDestroyTrail, 0, 0);
 }
 
 // a water task (queued when the boat's trail is switched off): the next update starts a new segment
-void WaterTrail::EndSegment(void*)
+void WaterTrail::OnHide(void*)
 {
 	m_pCurrentSegment = 0;
 }
@@ -281,15 +281,15 @@ void WaterTrail_Render(SlRenderContext& context, WaterTrail* trail, unsigned int
 	}
 	const float scale = trail->m_pDefinition->m_lightScale;
 	__declspec(align(16)) float light[4];
-	_mm_store_ps(light, _mm_mul_ps(_mm_set1_ps(scale), g_Water13_LightVector));
+	_mm_store_ps(light, _mm_mul_ps(_mm_set1_ps(scale), WaterSceneTask::sm_vShadowLightColour));
 	constants[0] = light[0];
 	constants[1] = light[1];
 	constants[2] = light[2];
 	constants[3] = light[3];
-	constants[4] = g_Water_RenderTime[0];
-	constants[5] = g_Water_RenderTime[1];
-	constants[6] = g_Water_RenderTime[2];
-	constants[7] = g_Water_RenderTime[3];
+	constants[4] = WaterTrail::sm_vTime[0];
+	constants[5] = WaterTrail::sm_vTime[1];
+	constants[6] = WaterTrail::sm_vTime[2];
+	constants[7] = WaterTrail::sm_vTime[3];
 	trail->m_pMaterial.Get()->UnlockConstants(0);
 	SlMaterial2_Platform::Set(context, &trail->m_pMaterial.Get()->m_platform, pass, 0, true);
 	const bool wireframe = (trail->m_pDefinition->m_debugFlags & WaterTrailDefinitionNode::kDebug_Wireframe) != 0;
@@ -319,7 +319,7 @@ void WaterQuad_Copy(Water13GridCell* destination, const Water13GridCell* source)
 
 // a boat's update on the render thread: the cross-section under way moves with the hull, and a new
 // one is left behind once it has strayed far enough from the last one
-void WaterTrail::OnEmit(void* taskData)
+void WaterTrail::OnUpdateBoatTrail(void* taskData)
 {
 	using namespace SlSimdMath;
 	const WaterTrailEmitData* const data = static_cast<const WaterTrailEmitData*>(taskData);
@@ -386,7 +386,7 @@ void WaterTrail::OnEmit(void* taskData)
 	SlVec(_mm_set_ss(rightAmount)).Store(blend);
 	WaterTrailPoint_Lerp(&right, &nearPoint, &farPoint, &blend);
 
-	const SlVec time(g_Water_RenderTime);
+	const SlVec time(sm_vTime);
 	SetW(SlVec(right.m_centre), time).Store(right.m_centre);
 	SetW(SlVec(left.m_centre), time).Store(left.m_centre);
 	SetW(SlVec(centre.m_centre), time).Store(centre.m_centre);
@@ -406,7 +406,7 @@ void WaterTrail::OnEmit(void* taskData)
 			const SlVec moved = Make4(SlVec::Scalar(Dot3(rightMoved, rightMoved).X()), SlVec::Scalar(Dot3(leftMoved, leftMoved).X()),
 				SlVec::Scalar(dot), SlVec::Scalar(0.0f));
 			newRow = false;
-			if ((MoveMask(CmpLt(g_WaterTrail_NewRowDistances, moved)) & 7) != 0)
+			if ((MoveMask(CmpLt(km_vLengthLimit2AngleLimit, moved)) & 7) != 0)
 			{
 				newRow = true;
 			}
@@ -428,7 +428,7 @@ void WaterTrail::OnEmit(void* taskData)
 
 	if (m_pCurrentSegment == 0 || (newRow && m_pCurrentSegment->m_job.m_count >= kWaterTrailSegmentRows))
 	{
-		WaterTrailSegment* const segment = WaterTrailPool_PopFree(data->m_pSimulation);
+		WaterTrailSegment* const segment = WaterTrail_Get(data->m_pSimulation);
 		if (segment == 0)
 		{
 			return;
@@ -474,8 +474,8 @@ void WaterTrail::OnUpdate(void*)
 	while (segment != 0)
 	{
 		WaterTrailSegment* const next = segment->m_pNext;
-		const SlSimdMath::SlVec age = SlSimdMath::SlVec(g_Water_RenderTime) - segment->m_positions[segment->m_job.m_count - 1];
-		const int expired = SlSimdMath::MoveMask(SlSimdMath::CmpLe(g_WaterTrail_SegmentLife, age));
+		const SlSimdMath::SlVec age = SlSimdMath::SlVec(sm_vTime) - segment->m_positions[segment->m_job.m_count - 1];
+		const int expired = SlSimdMath::MoveMask(SlSimdMath::CmpLe(kmvLifeSpan, age));
 		if (((~(expired >> 3)) & 1) != 0)
 		{
 			previous = segment;
@@ -494,14 +494,14 @@ void WaterTrail::OnUpdate(void*)
 			{
 				m_pCurrentSegment = 0;
 			}
-			WaterTrailPool_PushFree(segment);
+			WaterTrail_Free(segment);
 		}
 		segment = next;
 	}
 }
 
 // a segment's ribbon written out: indices for its quads, then a vertex for each point
-void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segment, unsigned int* vertexCursor, unsigned int* baseVertex, unsigned int* indexCursor, unsigned short* indices)
+void WaterTrailSegment_BuildMesh(WaterTrailVertex* vertices, WaterTrailSegment* segment, unsigned int* vertexCursor, unsigned int* baseVertex, unsigned int* indexCursor, unsigned short* indices)
 {
 	using namespace SlSimdMath;
 	if (indices == 0 || vertices == 0)
@@ -526,8 +526,8 @@ void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segme
 
 	for (unsigned int row = 0; row < segment->m_job.m_count; row += 3)
 	{
-		const SlVec age = SlVec(g_Water_RenderTime) - SplatW(SlVec(segment->m_positions[row + 1]));
-		const SlVec spread = SplatX(Min(age * g_WaterTrail_SpreadRate + g_WaterTrail_SpreadStart, SlVec(g_SlVector4_One)));
+		const SlVec age = SlVec(WaterTrail::sm_vTime) - SplatW(SlVec(segment->m_positions[row + 1]));
+		const SlVec spread = SplatX(Min(age * kmvExpandRate + kmvMinSize, SlVec(g_SlVector4_One)));
 		segment->m_job.m_pPositions[row] = ((SlVec(segment->m_colours[row]) - segment->m_colours[row + 1]) * spread + segment->m_colours[row + 1]).m;
 		segment->m_job.m_pPositions[row + 1] = SlVec(segment->m_colours[row + 1]).m;
 		segment->m_job.m_pPositions[row + 2] = ((SlVec(segment->m_colours[row + 2]) - segment->m_colours[row + 1]) * spread + segment->m_colours[row + 1]).m;
@@ -592,8 +592,8 @@ void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segme
 	int side = 1;
 	for (unsigned int i = 0; i < segment->m_job.m_count; ++i)
 	{
-		const SlVec age = SlVec(g_Water_RenderTime) - SplatW(SlVec(segment->m_positions[i]));
-		const SlVec spread = SplatX(Min(age * g_WaterTrail_SpreadRate + g_WaterTrail_SpreadStart, SlVec(g_SlVector4_One)));
+		const SlVec age = SlVec(WaterTrail::sm_vTime) - SplatW(SlVec(segment->m_positions[i]));
+		const SlVec spread = SplatX(Min(age * kmvExpandRate + kmvMinSize, SlVec(g_SlVector4_One)));
 		const __m128 place = (spread * (SlVec(segment->m_positions[i]) - segment->m_positions[i + side]) + segment->m_positions[i + side]).m;
 
 		const __m128 bulge = segment->m_job.m_pBulges[i];
@@ -652,7 +652,7 @@ void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segme
 }
 
 // every segment of a trail written out, and its node's sphere made to enclose them
-void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int* indexCursor, WaterTrailVertex* vertices, unsigned short* indices)
+void WaterTrail_BuildMesh(WaterTrail* trail, unsigned int* vertexCursor, unsigned int* indexCursor, WaterTrailVertex* vertices, unsigned short* indices)
 {
 	WaterTrailSegment* segment = trail->m_pFirstSegment;
 	if (segment == 0)
@@ -666,12 +666,12 @@ void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int
 	unsigned int baseVertex = 0;
 	do
 	{
-		WaterTrail_FillSegment(vertices, segment, vertexCursor, &baseVertex, indexCursor, indices);
+		WaterTrailSegment_BuildMesh(vertices, segment, vertexCursor, &baseVertex, indexCursor, indices);
 		low = SlSimdMath::Min(SlSimdMath::SlVec(segment->m_boundsMin), low).m;
 		high = SlSimdMath::Max(SlSimdMath::SlVec(segment->m_boundsMax), high).m;
 		segment = segment->m_pNext;
 	} while (segment != 0);
-	WaterRenderNode* const node = trail->m_node.operator->();
+	WaterTrailSceneObject* const node = trail->m_node.operator->();
 	const __m128 half = _mm_set1_ps(0.5f);
 	const __m128 centre = _mm_mul_ps(_mm_add_ps(low, high), half);
 	const __m128 radius = _mm_sqrt_ss(_mm_set_ss(SlSimdMath::LengthSq3(_mm_mul_ps(_mm_sub_ps(high, low), half)).X()));
@@ -683,7 +683,7 @@ void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int
 WaterTrailEmitData* WaterTrail_AllocEmit(WaterManager* manager, WaterTrail* trail)
 {
 	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(kClassWaterTask_Size + sizeof(WaterTrailEmitData)));
-	ClassWaterCallback< WaterTrail>* const callback = new (header + 1) ClassWaterCallback< WaterTrail>(trail, &WaterTrail::OnEmit);
+	ClassWaterCallback< WaterTrail>* const callback = new (header + 1) ClassWaterCallback< WaterTrail>(trail, &WaterTrail::OnUpdateBoatTrail);
 	header->m_dataOffset = sizeof(ClassWaterCallbackSlot);
 	header->m_size = kClassWaterTask_Size + sizeof(WaterTrailEmitData);
 	return reinterpret_cast<WaterTrailEmitData*>(reinterpret_cast<ClassWaterCallbackSlot*>(callback) + 1);
@@ -764,21 +764,21 @@ void WaterTrail::Update(const BoatPhysics* boat, float)
 }
 
 // a water trail back on the free list
-void WaterTrailPool_PushFree(WaterTrailSegment* segment)
+void WaterTrail_Free(WaterTrailSegment* segment)
 {
-	segment->m_pNext = g_WaterTrailPool_FreeList;
-	g_WaterTrailPool_FreeList = segment;
+	segment->m_pNext = WaterTrail::sm_pFreeSegments;
+	WaterTrail::sm_pFreeSegments = segment;
 }
 
 // a water trail off the free list, its bounds reset; none when it is empty
-WaterTrailSegment* WaterTrailPool_PopFree(Water13Simulation* simulation)
+WaterTrailSegment* WaterTrail_Get(Water13Simulation* simulation)
 {
-	WaterTrailSegment* const segment = g_WaterTrailPool_FreeList;
+	WaterTrailSegment* const segment = WaterTrail::sm_pFreeSegments;
 	if (segment == 0)
 	{
 		return 0;
 	}
-	g_WaterTrailPool_FreeList = segment->m_pNext;
+	WaterTrail::sm_pFreeSegments = segment->m_pNext;
 	segment->Reset(simulation);
 	return segment;
 }

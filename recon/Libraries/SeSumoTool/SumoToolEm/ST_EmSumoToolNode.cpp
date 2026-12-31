@@ -37,12 +37,12 @@ union FaderColour
 
 void RenderRect(float left, float top, float right, float bottom, unsigned int colour);  // 0x0049DB20
 
-FaderColour g_Fader_current[2];  // 0x00EC1F58
-FaderColour g_Fader_target[2];  // 0x00EC1F60
-unsigned int g_Fader_start[2];  // 0x00EC1F68
-int g_Fader_active[2];  // 0x00E9A974
-float g_Fader_length[2];  // 0x00E9A97C
-float g_Fader_elapsed[2];  // 0x00E9A984
+FaderColour EmSumoToolNode::m_CurrentFadeColour[2];  // 0x00EC1F58
+FaderColour EmSumoToolNode::m_EndFadeColor[2];  // 0x00EC1F60
+unsigned int EmSumoToolNode::m_StartFadeColour[2];  // 0x00EC1F68
+int EmSumoToolNode::m_bFadeActive[2];  // 0x00E9A974
+float EmSumoToolNode::m_fFadeDuration[2];  // 0x00E9A97C
+float EmSumoToolNode::m_fCurrentFadeTime[2];  // 0x00E9A984
 bool g_EmSumoToolNode_chunksRegistered;  // 0x00EEC470
 
 int EmSumoToolNode::HaveGlobalsBeenLoaded() const
@@ -53,27 +53,27 @@ int EmSumoToolNode::HaveGlobalsBeenLoaded() const
 void EmSumoToolNode::FadeScreen(unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, float time,
 	eFaderOptions fader)
 {
-	g_Fader_length[fader] = time;
-	g_Fader_start[fader] = g_Fader_current[fader].m_value;
-	g_Fader_elapsed[fader] = 0.0f;
-	g_Fader_target[fader].m_bytes[3] = alpha;
-	g_Fader_target[fader].m_bytes[0] = red;
-	g_Fader_target[fader].m_bytes[1] = green;
-	g_Fader_target[fader].m_bytes[2] = blue;
-	g_Fader_active[fader] = 1;
+	m_fFadeDuration[fader] = time;
+	m_StartFadeColour[fader] = m_CurrentFadeColour[fader].m_value;
+	m_fCurrentFadeTime[fader] = 0.0f;
+	m_EndFadeColor[fader].m_bytes[3] = alpha;
+	m_EndFadeColor[fader].m_bytes[0] = red;
+	m_EndFadeColor[fader].m_bytes[1] = green;
+	m_EndFadeColor[fader].m_bytes[2] = blue;
+	m_bFadeActive[fader] = 1;
 }
 
 void EmSumoToolNode::ResetFade()
 {
-	g_Fader_current[0].m_value = 0;
-	g_Fader_active[0] = 0;
-	g_Fader_current[1].m_value = 0;
-	g_Fader_active[1] = 0;
+	m_CurrentFadeColour[0].m_value = 0;
+	m_bFadeActive[0] = 0;
+	m_CurrentFadeColour[1].m_value = 0;
+	m_bFadeActive[1] = 0;
 }
 
 int EmSumoToolNode::IsFadeActive()
 {
-	if (g_Fader_active[0] == 0 && g_Fader_active[1] == 0)
+	if (m_bFadeActive[0] == 0 && m_bFadeActive[1] == 0)
 	{
 		return 0;
 	}
@@ -83,12 +83,12 @@ int EmSumoToolNode::IsFadeActive()
 // SetCurrentFadeState snaps a fader to a colour: no fade running, current = start = target.
 void EmSumoToolNode::SetCurrentFadeState(unsigned int colour, unsigned int fader)
 {
-	g_Fader_length[fader] = 0.0f;
-	g_Fader_elapsed[fader] = 0.0f;
-	g_Fader_start[fader] = colour;
-	g_Fader_target[fader].m_value = colour;
-	g_Fader_current[fader].m_value = colour;
-	g_Fader_active[fader] = 1;
+	m_fFadeDuration[fader] = 0.0f;
+	m_fCurrentFadeTime[fader] = 0.0f;
+	m_StartFadeColour[fader] = colour;
+	m_EndFadeColor[fader].m_value = colour;
+	m_CurrentFadeColour[fader].m_value = colour;
+	m_bFadeActive[fader] = 1;
 }
 
 template <typename T> void SiffLoader_RegisterChunkHandler(unsigned int id);    // SiffLoader.cpp
@@ -190,24 +190,24 @@ void EmSumoToolNode::UpdateFader(float time)
 {
 	for (int i = 0; i < 2; ++i)
 	{
-		if (g_Fader_active[i] == 0)
+		if (m_bFadeActive[i] == 0)
 		{
 			continue;
 		}
 		float elapsed;
-		if (g_Fader_elapsed[i] > g_Fader_length[i])
+		if (m_fCurrentFadeTime[i] > m_fFadeDuration[i])
 		{
-			elapsed = g_Fader_length[i];
-			g_Fader_active[i] = 0;
+			elapsed = m_fFadeDuration[i];
+			m_bFadeActive[i] = 0;
 		}
 		else
 		{
-			elapsed = g_Fader_elapsed[i] + time;
+			elapsed = m_fCurrentFadeTime[i] + time;
 		}
-		g_Fader_elapsed[i] = elapsed;
-		const float t = g_Fader_elapsed[i] / g_Fader_length[i] < 0.0f ? 0.0f : (g_Fader_elapsed[i] / g_Fader_length[i] > 1.0f ? 1.0f : g_Fader_elapsed[i] / g_Fader_length[i]);
-		g_Fader_current[i].m_value = g_Fader_start[i];
-		SlColour_Lerp(g_Fader_current[i].m_bytes, g_Fader_target[i].m_bytes, t);
+		m_fCurrentFadeTime[i] = elapsed;
+		const float t = m_fCurrentFadeTime[i] / m_fFadeDuration[i] < 0.0f ? 0.0f : (m_fCurrentFadeTime[i] / m_fFadeDuration[i] > 1.0f ? 1.0f : m_fCurrentFadeTime[i] / m_fFadeDuration[i]);
+		m_CurrentFadeColour[i].m_value = m_StartFadeColour[i];
+		SlColour_Lerp(m_CurrentFadeColour[i].m_bytes, m_EndFadeColor[i].m_bytes, t);
 	}
 }
 
@@ -215,7 +215,7 @@ void EmSumoToolNode::UpdateFader(float time)
 void RenderRect(float left, float top, float right, float bottom, unsigned int colour)
 {
 	SlPrimPacket_PosCol packet;
-	if (!SePrimManager::ms_pSE_RTTI_SINGLETON->GetPosColBuffer(g_SeMaterialManager_DebugPosColMaterial.Get(), SlPrimitiveType_TriangleList, 6, 4, packet, 1, 0, 0))
+	if (!SePrimManager::ms_pSE_RTTI_SINGLETON->GetPosColBuffer(SeMaterialManager::m_pDebug_PosColMaterialDef.Get(), SlPrimitiveType_TriangleList, 6, 4, packet, 1, 0, 0))
 	{
 		return;
 	}
@@ -252,28 +252,28 @@ int EmSumoToolNode::OnCreate()
 
 void EmSumoToolNode::RenderFader(eFaderOptions fader)
 {
-	if (g_Fader_current[fader].m_bytes[3] != 0)
+	if (m_CurrentFadeColour[fader].m_bytes[3] != 0)
 	{
-		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[fader].m_value);
+		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, m_CurrentFadeColour[fader].m_value);
 	}
 }
 
 void EmSumoToolNode::OnRender()
 {
-	if (m_renders == 0 || SeWindowManager::ms_pActiveWindow->m_bUnknownBit11 == 0)
+	if (m_renders == 0 || SeWindowManager::ms_pActiveWindow->m_bRenderSumoTool == 0)
 	{
 		return;
 	}
 	g_SceneManager.m_currentListId = 0;
-	if (g_Fader_current[1].m_bytes[3] != 0)
+	if (m_CurrentFadeColour[1].m_bytes[3] != 0)
 	{
-		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[1].m_value);
+		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, m_CurrentFadeColour[1].m_value);
 	}
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderBGScenes();
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderScenes();
-	if (g_Fader_current[0].m_bytes[3] != 0)
+	if (m_CurrentFadeColour[0].m_bytes[3] != 0)
 	{
-		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[0].m_value);
+		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, m_CurrentFadeColour[0].m_value);
 	}
 }
 

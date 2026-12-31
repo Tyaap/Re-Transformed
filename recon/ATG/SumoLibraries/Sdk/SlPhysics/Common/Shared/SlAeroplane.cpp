@@ -35,14 +35,14 @@ namespace
 	const float kTrackUpEpsilon = 0.0001f;
 }
 
-SlSimdMath::SlMatrix4 g_SlMatrix4_Identity = { {
+SlSimdMath::SlMatrix4 sSlMatrix4Identity = { {
 	SlSimdMath::SlVec(1.0f, 0.0f, 0.0f, 0.0f), SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 0.0f),
 	SlSimdMath::SlVec(0.0f, 0.0f, 1.0f, 0.0f), SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 1.0f)
 } };  // 0x00BC13B0
 
 void SlAeroplane::SetTopSpeedMul(float multiplier)
 {
-	m_multiplier = multiplier;
+	m_topSpeedMul = multiplier;
 }
 
 void SlAeroplane::UpdateSetup()
@@ -91,10 +91,10 @@ void SlAeroplane::Reset()
 	m_bulletCollision.Reset();
 	m_worldUp = g_SlVector4_YAxis;
 	m_unknown860 = 0.0f;
-	m_multiplier = 1.0f;
+	m_topSpeedMul = 1.0f;
 	m_speed = 0.0f;
 	m_climbPush = g_SlVector4_Zero;
-	SlSimdMath::SlMat(g_SlMatrix4_Identity).Store(m_trackFrame);
+	SlSimdMath::SlMat(sSlMatrix4Identity).Store(m_trackFrame);
 	UpdateTrackUp(0.0f);
 	m_climbLimit = m_setup.m_main.m_maxSpeed;
 	m_controlType = ePlatformControlType_Default;
@@ -209,7 +209,7 @@ void SlMoveAxisTowards(float* value, float target, float speed, float restoreSpe
 // stick (on the controllers with an octagonal gate, scaled out to fill it) is mapped from its
 // circle to the square, shaped by the controller's power (or the tilt power) unless it is
 // taken raw, and the rudder and elevator axes eased towards the result.
-void PlaneControls::Update(float dt, ePlatformControlType controlType)
+void SlAeroplaneControls::UpdateControls(float dt, ePlatformControlType controlType)
 {
 	m_throttleAxis = m_throttle;
 	SlMoveTowards(&m_brakeAxis, m_brake, m_pSetup->m_brakeSpeed * dt);
@@ -315,7 +315,7 @@ SlSimdMath::SlVector4 SlAeroplane::UpdateYaw(float dt)
 
 // The plane's pitch and roll against the track frame (radians): the pitch from the forward axis
 // against the track's up, the roll from the plane's up seen along the track.
-void SlAeroplane::UpdateTrackAngles()
+void SlAeroplane::CalculatePitchYawRoll()
 {
 	using namespace SlSimdMath;
 	const SlVec trackUp(&m_trackFrame.row[1].X());
@@ -337,7 +337,7 @@ void SlAeroplane::UpdateTrackAngles()
 // The thrust along the forward axis: the throttle (at least the assist) and the boost, cut back to
 // what holds the speed at the climb limit (or the slow down's speed) and raised to what holds the
 // minimum speed; well under the minimum the throttle is full.
-void SlAeroplane::ApplyThrust()
+void SlAeroplane::UpdateThrust()
 {
 	using SlSimdMath::SlVec;
 	float limit = m_climbLimit;
@@ -430,7 +430,7 @@ SlSimdMath::SlVector4 SlAeroplane::UpdateRoll(float dt)
 
 // Where the speed lies between the minimum and the maximum speed (0 to 1; the speed in the setup's
 // units, metres a second to miles an hour).
-void SlAeroplane::UpdateSpeedFraction()
+void SlAeroplane::CalcSpeedMinMaxDistance()
 {
 	using namespace SlSimdMath;
 	m_speedFraction = 0.0f;
@@ -453,23 +453,23 @@ void SlAeroplane::SetupCollisionShape()
 	SlVector4 centre;
 	SlVec::Zero().Store(centre);
 	SlCollShapeBox* box = SlCollShapeBox::CreateBox(m_setup.m_general.m_collisionBodyMax, m_setup.m_general.m_collisionBodyMin, centre);
-	box->m_collisionType = m_setup.m_general.m_collisionFilter74;
-	box->m_collisionFlags = m_setup.m_general.m_collisionFilter70;
+	box->m_collisionType = m_setup.m_general.m_collisionType;
+	box->m_collisionFlags = m_setup.m_general.m_collisionFlags;
 	SlMatrix4A identity;
 	SetIdentityRows(m_shapeTransforms[0], identity);
 	SetW(SlVec(centre), SlVec(m_shapeTransforms[0].row[3])).Store(m_shapeTransforms[0].row[3]);
 	m_pShapeGroup->AddShape(m_shapeTransforms[0], box);
 	box = SlCollShapeBox::CreateBox(m_setup.m_general.m_collisionWingMax, m_setup.m_general.m_collisionWingMin, centre);
-	box->m_collisionType = m_setup.m_general.m_collisionFilter74;
-	box->m_collisionFlags = m_setup.m_general.m_collisionFilter70;
+	box->m_collisionType = m_setup.m_general.m_collisionType;
+	box->m_collisionFlags = m_setup.m_general.m_collisionFlags;
 	m_shapeTransforms[1].row[0] = identity.r0;
 	m_shapeTransforms[1].row[1] = identity.r1;
 	m_shapeTransforms[1].row[2] = identity.r2;
 	m_shapeTransforms[1].row[3] = identity.r3;
 	SetW(SlVec(centre), SlVec(m_shapeTransforms[1].row[3])).Store(m_shapeTransforms[1].row[3]);
 	m_pShapeGroup->AddShape(m_shapeTransforms[1], box);
-	m_pShapeGroup->m_collisionType = m_setup.m_general.m_collisionFilter74;
-	m_pShapeGroup->m_collisionFlags = m_setup.m_general.m_collisionFilter70;
+	m_pShapeGroup->m_collisionType = m_setup.m_general.m_collisionType;
+	m_pShapeGroup->m_collisionFlags = m_setup.m_general.m_collisionFlags;
 	m_pShapeGroup->SetAllShapesMaterialProperties(m_setup.m_general.m_restitution, m_setup.m_general.m_friction);
 	m_shapeOffset = m_setup.m_general.m_centerOfMass;
 	SetShape(m_pShapeGroup);
@@ -557,7 +557,7 @@ void SlAeroplane::ApplyGravity()
 		steepness = ratio < lowest ? lowest : (ratio > highest ? highest : ratio);
 	}
 	m_climbLimit = diving ? (1.0f - fabs(steepness)) * m_setup.m_main.m_maxSpeed + m_setup.m_main.m_maxSpeedDownHill * fabs(steepness) : m_setup.m_main.m_maxSpeed;
-	m_climbLimit = m_multiplier * m_climbLimit;
+	m_climbLimit = m_topSpeedMul * m_climbLimit;
 	const float scale = diving ? 1.0f - (m_drift.m_state == AeroplaneDriftState_None ? m_controls.m_brakeAxis : 0.0f) : m_speedFraction;
 	const SlVec along = SlVec::Splat(Dot3(SlVec(m_velocity.m_linear), forward).X()) * forward;
 	const SlVec lengthSq = LengthSq3(along);
@@ -585,7 +585,7 @@ void SlAeroplane::ApplyGravity()
 
 // A stunt around the track's up; time 0 is the plane's default. While the plane drifts, the stunt's
 // type is turned to suit the drift's direction, with the way it spins to match.
-void SlAeroplane::StartStunt(int type, float duration, float amount)
+void SlAeroplane::TriggerBarrelRoll(int type, float duration, float amount)
 {
 	if (duration == 0.0f)
 	{
@@ -639,7 +639,7 @@ void SlAeroplane::StartStunt(int type, float duration, float amount)
 			}
 		}
 	}
-	m_barrelRoll.StartStunt(type, duration, amount, &m_trackFrame.row[1], direction);
+	m_barrelRoll.Trigger(type, duration, amount, &m_trackFrame.row[1], direction);
 }
 
 // The track's up (from the listener; without one straight up) and the frame on it. Forward in that frame is the
@@ -810,7 +810,7 @@ void SlAeroplane::UserCollisionDetect()
 			contact.m_depth = water->m_depth + m_setup.m_general.m_waterCollisionDistance;
 			const SlVec sample(samples[i]);
 			(SlVec::Splat(contact.m_depth) * SlVec(water->m_normal) + sample).Store(contact.m_pointB);
-			contact.m_material[0] = m_setup.m_general.m_collisionFilter90;
+			contact.m_material[0] = m_setup.m_general.m_waterMaterial;
 			contact.m_material[1] = reinterpret_cast<unsigned int>(info.m_pObjectB);
 			contact.m_material[2] = reinterpret_cast<unsigned int>(info.m_pShapeA);
 			contact.m_material[3] = 0;
@@ -826,7 +826,7 @@ void SlAeroplane::UserCollisionDetect()
 			}
 		}
 	}
-	m_bulletCollision.UserCollisionDetect(m_setup.m_general.m_collisionFilter78);
+	m_bulletCollision.UserCollisionDetect(m_setup.m_general.m_bulletCollisionMask);
 	if (m_pUserCollisionListener != 0)
 	{
 		m_pUserCollisionListener->OnUserCollision(this);
@@ -843,7 +843,7 @@ SlAeroplane::~SlAeroplane()
 
 // The plane controls: the pitch clamped to -1 .. 1, and the throttle the larger of the
 // axis and the assist.
-void PlaneControls::SetPitch(float value)
+void SlAeroplaneControls::SetPitch(float value)
 {
 	if (value < -1.0f)
 	{
@@ -856,7 +856,7 @@ void PlaneControls::SetPitch(float value)
 	m_pitch = value;
 }
 
-float PlaneControls::GetThrottle() const
+float SlAeroplaneControls::GetThrottle() const
 {
 	return m_throttleAxis > m_throttleAssist ? m_throttleAxis : m_throttleAssist;
 }
@@ -887,7 +887,7 @@ SlAeroplane::SlAeroplane()
 }
 
 // the controls read the setup's control part, the drift the whole setup.
-void SlAeroplane::OnCreate()
+void SlAeroplane::Create()
 {
 	m_controls.m_pSetup = &m_setup.m_control;
 	m_drift.m_pSetup = &m_setup;
@@ -909,8 +909,8 @@ void SlAeroplane::ApplyAllExternalForces(const SlBodyTimeStep& step)
 	UpdateTrackUp(step.m_timeStep);
 	SlBody::ApplyAllExternalForces(step);
 	m_speed = Dot3(SlVec(m_velocity.m_linear), SlVec(m_shapeTransform.row[2])).X() * kMetresPerSecondToMph;
-	UpdateTrackAngles();
-	UpdateSpeedFraction();
+	CalculatePitchYawRoll();
+	CalcSpeedMinMaxDistance();
 	if (m_controls.m_pitch < 0.0f && m_setup.m_main.m_pitchLimitDegs * kDegreesToRadians < m_trackPitch)
 	{
 		m_controls.m_pitch = 0.0f;
@@ -921,7 +921,7 @@ void SlAeroplane::ApplyAllExternalForces(const SlBodyTimeStep& step)
 		m_controls.m_pitch = 0.0f;
 		m_controls.m_elevatorAxis = 0.0f;
 	}
-	m_controls.Update(step.m_timeStep, m_controlType);
+	m_controls.UpdateControls(step.m_timeStep, m_controlType);
 	m_rudder = m_controls.m_rudderAxis;
 	m_elevator = m_controls.m_elevatorAxis;
 	m_stickX = m_controls.m_stickSensitivityX;
@@ -930,7 +930,7 @@ void SlAeroplane::ApplyAllExternalForces(const SlBodyTimeStep& step)
 	ApplyGravity();
 	const float climbLimit = m_climbLimit;
 	m_thrustSpeedScale = climbLimit > 0.0f ? m_setup.m_main.m_thrust / pow(climbLimit, m_setup.m_main.m_accelerationRate) : 0.0f;
-	ApplyThrust();
+	UpdateThrust();
 	const SlVector4 roll(UpdateRoll(step.m_timeStep));
 	const SlVector4 turn(SlVec(UpdateYaw(step.m_timeStep)) + SlVec(roll));
 
@@ -957,7 +957,7 @@ void SlAeroplane::ApplyAllExternalForces(const SlBodyTimeStep& step)
 		UpdateWaterPushAway();
 	}
 	m_barrelRoll.Update(step.m_timeStep, 1);
-	m_drift.Update(step.m_timeStep);
+	m_drift.CalcForces(step.m_timeStep);
 	m_drift.UpdateTilt(step.m_timeStep);
 	for (unsigned int i = 0; i < m_pShapeGroup->m_children.m_count; ++i)
 	{

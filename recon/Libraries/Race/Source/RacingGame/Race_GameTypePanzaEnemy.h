@@ -19,7 +19,7 @@ public:
 
 	// the enemy's state (m_state): Update runs the Update_* function of each (guessed names). 4 is asked for on a hit
 	// (SetBehaviour keeps the state then) and only moves; 6 is hidden.
-	enum State
+	enum WaveBehavior_States
 	{
 		kState_Init = 0,
 		kState_Introduce = 1,

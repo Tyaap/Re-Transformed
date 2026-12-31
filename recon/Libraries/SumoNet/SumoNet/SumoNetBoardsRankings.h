@@ -38,7 +38,7 @@ public:
 
 	NetBoardsRankings();  // 0x004791D0
 
-	void Init(SumoNet::NetMatch* match, NetBoardsRankingsData* data);  // 0x00479270
+	void Init(SumoNet::NetMatch* match, NetBoardsLocalStore* data);  // 0x00479270
 	void Update();  // 0x00479380
 	void UpdateRead();  // 0x004793F0
 	void UpdateOrder();  // 0x00479430
@@ -54,7 +54,7 @@ public:
 
 	int m_state; // +0x00
 	SumoNet::NetMatch* m_pMatch; // +0x04
-	NetBoardsRankingsData* m_pData; // +0x08
+	NetBoardsLocalStore* m_pData; // +0x08
 	int m_mode; // +0x0C 1 once started (the only mode)
 	int m_readIndex; // +0x10
 	int m_unknown14; // +0x14

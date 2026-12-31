@@ -76,12 +76,12 @@ namespace
 
 SePtr<SeWindowNode> WeaponCamera::ms_pDRCWindow;  // 0x00BC79B4
 
-WeaponCamera* g_WeaponCamera_Instance;  // 0x00BC7968  set by OnCreate
-char g_WeaponCamera_Initialised;  // 0x00BC796C
+WeaponCamera* s_pWeaponCamera;  // 0x00BC7968  set by OnCreate
+char WeaponCamera::alreadyExists;  // 0x00BC796C
 
 // the camera offsets (back, back noise, up, up noise, look ahead) of the weapon kinds: 0 the RC
 // vehicles and rockets, 2 the mines; 1 is a racer's
-WeaponCamera::CameraOffset g_WeaponCamera_Offsets[3] = { { 2.75f, 1.25f, 1.25f, 0.75f, 4.0f },{ 3.75f, 1.25f, 1.5f, 0.75f, 4.0f },{ 5.75f, 1.25f, 2.25f, 1.0f, 8.0f } }; // 0x00B650CC
+WeaponCamera::CameraOffset WeaponCamera::ms_offsets[3] = { { 2.75f, 1.25f, 1.25f, 0.75f, 4.0f },{ 3.75f, 1.25f, 1.5f, 0.75f, 4.0f },{ 5.75f, 1.25f, 2.25f, 1.0f, 8.0f } }; // 0x00B650CC
 
 static const SlSimdMath::SlMatrix4& BlendMatrices(const SlSimdMath::SlMatrix4& a, const SlSimdMath::SlMatrix4& b, SlSimdMath::SlMatrix4& out, float t)  // 0x00685460
 {
@@ -108,7 +108,7 @@ WeaponCamera::CameraOffset WeaponCamera::CameraOffset::BlendOffsets(const Camera
 	return out;
 }
 
-void WeaponCamera::TrackRacer(Racer* racer)
+void WeaponCamera::ForceTrackRacer(Racer* racer)
 {
 	if (racer != 0)
 	{
@@ -324,7 +324,7 @@ void WeaponCamera::EnsureWindowIsDisabled()
 // sound still playing stops and the new weapon's starts on its owner's output.
 void WeaponCamera::WeaponLaunched(WeaponObject* weapon)
 {
-	if (SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_actAsPrimary != 0 || g_GameConfig.m_secondaryScreenUser >= 0 ||
+	if (SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_actAsPrimary != 0 || GameManager::m_GameConfig.m_secondaryScreenUser >= 0 ||
 		weapon->m_type >= kWPN_MAX_TYPES)
 	{
 		return;
@@ -420,20 +420,20 @@ bool WeaponCamSTCB::RenderObject(unsigned int, const CCallbackObject*, const Pos
 }
 
 // the weapon manager's destroy hook: only when the camera exists
-void WeaponCamera::NotifyWeaponDestroyed(WeaponObject* weapon)
+static void WeaponDestoyedWrapper(WeaponObject* weapon)
 {
-	if (g_WeaponCamera_Instance != 0)
+	if (s_pWeaponCamera != 0)
 	{
-		g_WeaponCamera_Instance->WeaponDestroyed(weapon);
+		s_pWeaponCamera->WeaponDestroyed(weapon);
 	}
 }
 
 // The weapon manager's launch hook: only when the camera exists.
-void WeaponCamera::NotifyWeaponLaunched(WeaponObject* weapon)
+static void WeaponLaunchedWrapper(WeaponObject* weapon)
 {
-	if (g_WeaponCamera_Instance != 0)
+	if (s_pWeaponCamera != 0)
 	{
-		g_WeaponCamera_Instance->WeaponLaunched(weapon);
+		s_pWeaponCamera->WeaponLaunched(weapon);
 	}
 }
 
@@ -558,11 +558,11 @@ void WeaponCamera::TrackObject(const SlSimdMath::SlMatrix4& matrix, const Camera
 int WeaponCamera::OnCreate()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoUpdateCallback);
-	if (g_WeaponCamera_Initialised != 0)
+	if (alreadyExists != 0)
 	{
 		return SeInstanceNode::OnCreate();
 	}
-	g_WeaponCamera_Initialised = 1;
+	alreadyExists = 1;
 	const SePtr<SeGraphNode> root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode());
 	root->AddChildTail(SePtr<SeGraphNode>(this));
 
@@ -573,7 +573,7 @@ int WeaponCamera::OnCreate()
 	window.m_enableRenderDebug = 0;
 	window.m_renderMask = SlSceneLayer_View0 << 3;
 	window.m_extraRenderMask = SlSceneLayer_Light0 << 3;
-	window.m_unknown5C = 0;
+	window.m_renderSumoTool = 0;
 	window.m_addRootScene = 1;
 	window.m_useToneMapping = 1;
 	window.m_hasShadowQuality = 1;
@@ -597,7 +597,7 @@ int WeaponCamera::OnCreate()
 	camera->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 	ms_pDRCWindow->m_pCamera = SePtr<SeInstanceCameraNode>(m_camera.Get());
 	SeWindowNode* const node = ms_pDRCWindow.Get();
-	node->m_bFlip3DWindingEnabled = g_GameConfig.m_mirrored != 0;
+	node->m_bFlip3DWindingEnabled = GameManager::m_GameConfig.m_mirrored != 0;
 
 	SlTextureCreationParams texture;
 	texture.m_format = 1;
@@ -614,7 +614,7 @@ int WeaponCamera::OnCreate()
 		->CreateRuntimeMaterial(&m_texture, sizeof(m_texture));
 	m_weaponSoundPlaying = false;
 	m_weaponSoundType = -1;
-	g_WeaponCamera_Instance = this;
+	s_pWeaponCamera = this;
 	WeaponCamSTCB* const callback = new WeaponCamSTCB;
 	callback->m_pCamera = this;
 	m_pCallback = callback;
@@ -635,10 +635,10 @@ int WeaponCamera::OnScheduledForDeletion()
 	{
 		m_camera = static_cast<SeInstanceCameraNode*>(0);
 	}
-	if (g_WeaponCamera_Instance != 0)
+	if (s_pWeaponCamera != 0)
 	{
-		g_WeaponCamera_Instance = 0;
-		g_WeaponCamera_Initialised = 0;
+		s_pWeaponCamera = 0;
+		alreadyExists = 0;
 	}
 	m_pJumboMapHUD = static_cast<JumboMapHUD*>(0);
 	return 1;
@@ -650,8 +650,8 @@ void WeaponCamera::OnUpdate()
 		(m_pJumboMapHUD.Get() != 0 && !m_pJumboMapHUD->RearViewWindowIsOff());
 	if (!m_callbacksInstalled)
 	{
-		RaceHandler::m_pWorld->m_pWeaponManager->m_pDestroyCallback = &WeaponCamera::NotifyWeaponDestroyed;
-		RaceHandler::m_pWorld->m_pWeaponManager->m_pLaunchCallback = &WeaponCamera::NotifyWeaponLaunched;
+		RaceHandler::m_pWorld->m_pWeaponManager->m_pDestroyCallback = &WeaponDestoyedWrapper;
+		RaceHandler::m_pWorld->m_pWeaponManager->m_pLaunchCallback = &WeaponLaunchedWrapper;
 		m_callbacksInstalled = 1;
 	}
 	if (windowTaken)
@@ -736,7 +736,7 @@ void WeaponCamera::OnUpdate()
 			const WeaponObject* const weapon = m_pObject;
 			const int weaponType = GetRealWeaponType(weapon);
 			const int kind = weaponType == kCameraKind_Firework || weaponType == kCameraKind_Mine ? 2 : 0;
-			const CameraOffset& table = g_WeaponCamera_Offsets[kind];
+			const CameraOffset& table = ms_offsets[kind];
 			CameraOffset offset;
 			offset.m_back = weapon->m_modelScale * table.m_back;
 			offset.m_backNoise = table.m_backNoise;
@@ -772,7 +772,7 @@ void WeaponCamera::OnUpdate()
 		const float t = 1.0f - (wave + 1.0f) * 0.5f;
 		SlSimdMath::SlMatrix4 blended;
 		SlSimdMath::SlMat(BlendMatrices(m_matrix, target, blended, t)).Store(target);
-		TrackObject(target, CameraOffset::BlendOffsets(g_WeaponCamera_Offsets[1], m_offset, t));
+		TrackObject(target, CameraOffset::BlendOffsets(ms_offsets[1], m_offset, t));
 		const float left = m_distance - SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		m_distance = left;
 		if (!(left < 0.0f))

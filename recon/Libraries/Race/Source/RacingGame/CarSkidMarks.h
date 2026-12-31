@@ -54,7 +54,7 @@ public:
 	unsigned int m_drawn[5]; // +0x98
 	int m_currentStream; // +0xAC
 	unsigned int* m_pDrawInfo; // +0xB0
-	SkidMaterialSlot m_materials[5]; // +0xB4
+	SkidMaterial m_materials[5]; // +0xB4
 	int m_ready; // +0x118
 	unsigned int m_hasMarks; // +0x11C
 	CarSkidMarkDelta* m_pDeltas; // +0x120

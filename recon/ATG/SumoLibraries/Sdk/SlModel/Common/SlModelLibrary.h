@@ -1,5 +1,6 @@
 #pragma once
 
+class SlPvsData;
 class SlLight;
 class SlRenderContext;
 namespace SlSimdMath { class SlMatrix4; }
@@ -30,6 +31,7 @@ public:
 	static void SetAmbient(SlRenderContext&, const SlSimdMath::SlVector4&);  // 0x00421330
 	static void SetInverseToneMappingMul(SlRenderContext&, float);  // 0x004213C0
 	static void SetGroundFogParams(SlRenderContext&, float, float, float);  // 0x00421400
+	static SlPvsData* m_pActivePvs;  // 0x00E9A468
 };
 
 void SlMatrix4_StoreTransposed3x4(float* out, const SlSimdMath::SlMatrix4& matrix);  // 0x004214D0

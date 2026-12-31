@@ -33,9 +33,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\AllStarGenericFxSetupParams.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\AllStarRacerSetup.h">
-      <Filter>Source</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\AllStarSetup.h">
       <Filter>Source</Filter>
     </ClInclude>
@@ -420,6 +417,9 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\BoostTypeSetup.h">
       <Filter>Source</Filter>
     </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CameoAnim.h">
+      <Filter>Source</Filter>
+    </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\CameoAttackerFollowTrack.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -445,9 +445,6 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\CameoBehaviourStaticFidget.h">
-      <Filter>Source</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\CameoFidgetRecord.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\CameoObjectManager.cpp">
@@ -477,6 +474,9 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\CharacterAnimationData.h">
       <Filter>Source</Filter>
     </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CharacterOverrides.h">
+      <Filter>Source</Filter>
+    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\CharacterXPInfo.h">
       <Filter>Source</Filter>
     </ClInclude>
@@ -486,7 +486,7 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\cMovingAvg.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\ControlMapping.h">
+    <ClInclude Include="..\recon\Libraries\Race\Source\ControlInputChannel.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\ControlScheme.cpp">
@@ -1623,9 +1623,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\JumboMapTables.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\JumboMapWeaponIcon.h">
-      <Filter>Source</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\kRumbleType.h">
       <Filter>Source</Filter>
     </ClInclude>
@@ -1642,6 +1639,9 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\ManagedParticleSystem.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MapMarker.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\MayaCamera.cpp">
@@ -1680,9 +1680,6 @@
     <None Include="..\recon\Libraries\Race\Source\MiniMapManager.inl">
       <Filter>Source</Filter>
     </None>
-    <ClInclude Include="..\recon\Libraries\Race\Source\MiniMapMarker.h">
-      <Filter>Source</Filter>
-    </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\MiniMapSetup.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -1695,7 +1692,7 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\MiniMapWindowParams.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\MixEntry.h">
+    <ClInclude Include="..\recon\Libraries\Race\Source\MixingSound.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\ModelViewerFrontEnd.cpp">
@@ -2241,9 +2238,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AnimationProcNode.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AnimList.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ArenaCollisionListener.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
@@ -2439,10 +2433,7 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Doppelganger.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\DriftChallengeRacer.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\DriftZoneVertPair.h">
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\driftNode.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <None Include="..\recon\Libraries\Race\Source\RacingGame\DynamicGameLoader.inl">
@@ -2461,6 +2452,9 @@
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\eDriveMode.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\EffectPoolEntry.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\eFinishReason.h">
@@ -2578,9 +2572,6 @@
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectParticleSystem.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectPoolEntry.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectsManager.cpp">
@@ -2716,6 +2707,9 @@
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\PanzaModeTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\PlayerScoreDrift.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\PursuitCamera.cpp">
@@ -2988,9 +2982,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerParamsClasses.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerPendingReaction.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerPlaneUpListener.cpp">
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
@@ -3019,6 +3010,9 @@
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RCHomingVarients.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ReactionAnim.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\ReplayCamera.cpp">
@@ -3195,6 +3189,9 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\VersusCamera.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ViewerAnimInfo.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\ViewportOverlayNode.cpp">
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
@@ -3216,6 +3213,9 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaterAmbience.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaterNoiseParams.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WaterSplashAudio.cpp">
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
@@ -3226,9 +3226,6 @@
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaveDef.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaveSoundParams.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\weapon_locator_positions.h">
@@ -3250,9 +3247,6 @@
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_UFO.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAutoAimSetup.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponCamera.cpp">
@@ -3471,6 +3465,9 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponTargetLocator.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponTargetLocatorSetup.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponTargetLocatorTypes.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
@@ -3490,9 +3487,6 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\RankedMatchSort.h">
-      <Filter>Source</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RCHomingVehicleSetup.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\ResourceData.h">
@@ -3688,6 +3682,9 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\SurfaceWaveSwapNode.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\sWeapon.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\TabletObject.cpp">
@@ -3930,9 +3927,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\WeaponFxDefinitionType.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponHitEntry.h">
-      <Filter>Source</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\WeaponHitResult.h">
       <Filter>Source</Filter>
     </ClInclude>
@@ -3940,6 +3934,9 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\WeaponHitSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponHitType.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\WeaponIconService.cpp">

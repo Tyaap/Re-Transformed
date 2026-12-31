@@ -96,11 +96,11 @@ void __stdcall SlMaterialBinding_PlatformRegister(SlMaterialBinding* binding, Sl
 	{
 		SlVertexDeclaration* const declaration = binding->m_declarations[i].Get();
 		InterlockedIncrement(&g_SlVertexDeclarationCounter.m_count);
-		declaration->m_platform.Create(*context);
+		declaration->m_platform.Commit(*context);
 	}
 }
 
-void SlShader_PlatformRegister(SlRenderContext* context, SlShader* shader)
+void SlShader_Register(SlRenderContext* context, SlShader* shader)
 {
 	for (unsigned int i = 0; i < shader->m_vertexProgramCount; ++i)
 	{
@@ -129,7 +129,7 @@ void SlShader_PlatformRegister(SlRenderContext* context, SlShader* shader)
 }
 
 // the programs' device shaders released
-void SlShader_PlatformUnregister(SlShader* shader)
+void SlShader_UnRegister(SlShader* shader)
 {
 	for (unsigned int i = 0; i < shader->m_vertexProgramCount; ++i)
 	{
@@ -159,7 +159,7 @@ void SlShader_PlatformUnregister(SlShader* shader)
 
 // Sets a stage's texture and those sampler states whose bits changed, through a cache of what the
 // device was last told. The filter tables have a row pair for each kind of texture.
-void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlSamplerWords* words, const SlResPtr<SlTexture>& texture)
+void SlSampler_Platform_Set(SlRenderContext& context, int stage, const SlSamplerStateBlock* words, const SlResPtr<SlTexture>& texture)
 {
 	SlTexture* const current = texture.Get();
 	const bool bound = current != 0;

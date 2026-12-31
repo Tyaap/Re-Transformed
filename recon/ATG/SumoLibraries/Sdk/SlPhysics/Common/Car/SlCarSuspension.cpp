@@ -28,7 +28,7 @@ namespace
 	const float kRayExtraLength = 10.0f;
 }
 
-float g_SlCarSuspension_rayStartOffset = -0.5f;  // 0x00BC1CF0  -0.5: the ray starts this far along the down axis (above the hard point)
+float k_Y_NEG_UPWARDS_EXTENSION = -0.5f;  // 0x00BC1CF0  -0.5: the ray starts this far along the down axis (above the hard point)
 
 // the velocity of a point fixed to a body, less that of the same point on another body (when given)
 SlVector4 GetRelativeVelocity(const SlVector4& point, SlBody* body, SlBody* other)
@@ -95,7 +95,7 @@ void CarSuspension::PreCalcExtension(unsigned int lowDetail)
 		const unsigned int mask = setup->m_suspension.m_groundMaterials;
 		SlCollisionRayGroup* const rays = m_pRayGroup;
 		const SlVec down(m_down);
-		(SlVec::Splat(g_SlCarSuspension_rayStartOffset) * down + hardPoint).Store(rays->m_rays[index].m_start);
+		(SlVec::Splat(k_Y_NEG_UPWARDS_EXTENSION) * down + hardPoint).Store(rays->m_rays[index].m_start);
 		(SlVec::Splat(m_rayLength) * down).Store(rays->m_rays[index].m_direction);
 		rays->m_rays[index].m_needsCast = 1;
 		rays->m_rays[index].m_collisionMask = mask;
@@ -335,7 +335,7 @@ void CarSuspension::UserCollisionDetectFullCompression(unsigned int lowDetail, S
 			point.m_onTriangle = 0;
 			point.m_pointB = contact;
 			normal.Store(point.m_normal);
-			CarPhysics_AddUserContactPoint(m_result.m_pObject, &point, collision, m_pBody, SlColourStatic<SlColourRGBA>::YELLOW.m_packed);
+			AddNewPoint(m_result.m_pObject, &point, collision, m_pBody, SlColourStatic<SlColourRGBA>::YELLOW.m_packed);
 			m_fullCompressionContact = 1;
 		}
 	}
@@ -365,7 +365,7 @@ void CarSuspension::UserCollisionDetectFullCompression(unsigned int lowDetail, S
 			point.m_pointB = contact;
 			point.m_normal = normal;
 			point.m_onTriangle = 0;
-			CarPhysics_AddUserContactPoint(m_result.m_pObject, &point, collision, m_pBody, SlColourStatic<SlColourRGBA>::RED.m_packed);
+			AddNewPoint(m_result.m_pObject, &point, collision, m_pBody, SlColourStatic<SlColourRGBA>::RED.m_packed);
 			m_fullExtensionContact = 1;
 		}
 	}

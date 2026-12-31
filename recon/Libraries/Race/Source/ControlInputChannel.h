@@ -136,10 +136,10 @@ public:
 	float m_minDistance; // +0x18 how far the touch must be dragged
 };
 
-class ControlMapping
+class ControlInputChannel
 {
 public:
-	ControlMapping()
+	ControlInputChannel()
 	{
 		m_input = -1;
 		m_kind = eControlType_Button;
@@ -148,7 +148,7 @@ public:
 		m_clamped = 1;
 	}
 	// the scheme list's reset: the input 0
-	explicit ControlMapping(int input)
+	explicit ControlInputChannel(int input)
 	{
 		m_input = input;
 		m_kind = eControlType_Button;
@@ -158,7 +158,7 @@ public:
 	}
 
 	// a template line's mapping (Libraries/Race/Source/ControlScheme.cpp): the input, its kind and direction
-	ControlMapping(int input, eControlType kind, int inverted)
+	ControlInputChannel(int input, eControlType kind, int inverted)
 	{
 		m_input = input;
 		m_kind = kind;
@@ -168,7 +168,7 @@ public:
 	}
 
 	// a touch control of the gamepad's screen (kinds 3 to 5; a slider can run either way)
-	explicit ControlMapping(const ControlTouchButton& button)
+	explicit ControlInputChannel(const ControlTouchButton& button)
 	{
 		m_input = 0;
 		m_button = button;
@@ -178,7 +178,7 @@ public:
 		m_clamped = 1;
 	}
 
-	ControlMapping(const ControlTouchSlider& slider, int inverted)
+	ControlInputChannel(const ControlTouchSlider& slider, int inverted)
 	{
 		m_input = 0;
 		m_slider = slider;
@@ -188,7 +188,7 @@ public:
 		m_clamped = 1;
 	}
 
-	explicit ControlMapping(const ControlTouchDial& dial)
+	explicit ControlInputChannel(const ControlTouchDial& dial)
 	{
 		m_input = 0;
 		m_dial = dial;
@@ -214,7 +214,7 @@ public:
 	enum { kFunctionCount = 55 };
 	ControlMappingTable();  // 0x0075B3F0
 
-	ControlMapping m_entries[kFunctionCount];
+	ControlInputChannel m_entries[kFunctionCount];
 };
 
 // one line of a mapping template: the function it sets (kFunctionCount ends the list) and what it sets
@@ -222,5 +222,5 @@ public:
 struct ControlMappingTemplate
 {
 	int m_function; // +0x00
-	ControlMapping m_mappings[2]; // +0x04
+	ControlInputChannel m_mappings[2]; // +0x04
 };

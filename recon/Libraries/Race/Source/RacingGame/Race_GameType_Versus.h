@@ -56,7 +56,7 @@ public:
 	void HideRoundTimer(int);  // 0x00768E70
 	void StartAnounceRoundAnim(unsigned int, const int*);  // 0x00768F10
 	void StopAnounceRoundAnim();  // 0x007691D0
-	void AnnounceRound();  // 0x00769220
+	void StartAnounceRound();  // 0x00769220
 	void ShowRoundCount();  // 0x007693F0
 	void HideRoundCount(int);  // 0x00769470
 	void UpdateRoundCount();  // 0x007694F0
@@ -64,7 +64,7 @@ public:
 	SlSimdMath::SlMatrix4 GetRoundStartPos(unsigned int, float, float);  // 0x00769680
 	void InitVersusRacers();  // 0x007698E0
 	void EnableVersusRacerVisible(unsigned int);  // 0x00769B60
-	void SetupRound(unsigned int);  // 0x00769CA0
+	void StartRound(unsigned int);  // 0x00769CA0
 	void SetIntroCamera();  // 0x00769D30
 	void ResetIntroCamera();  // 0x00769E30
 	void EliminateRacer(unsigned int);  // 0x00769F40
@@ -72,12 +72,12 @@ public:
 	void StartNextRound(unsigned int);  // 0x0076A020
 	void ResetState();  // 0x0076A180
 	void Completed(int);  // 0x0076A3B0
-	void UpdateWaitShowRacer(float);  // 0x0076A400
-	void UpdateWaitRevealRacer(float);  // 0x0076A450
-	void UpdateWaitSetupRound(float);  // 0x0076A4A0
+	void UpdatePreAnounceRound(float);  // 0x0076A400
+	void UpdatePostAnounceRound1(float);  // 0x0076A450
+	void UpdatePostAnounceRound2(float);  // 0x0076A4A0
 	void UpdateWaitWarp(float);  // 0x0076A4E0
 	void UpdateStart(float);  // 0x0076A560
-	void StopWinnerAnim(float);  // 0x0076A5D0
+	void UpdateRoundResult(float);  // 0x0076A5D0
 	float GetCurrentTrackDist(Racer*);  // 0x0076A660
 	float GetNormalisedTrackDist(Racer*, float);  // 0x0076A700
 	void UpdateRoundTimer();  // 0x0076AEF0

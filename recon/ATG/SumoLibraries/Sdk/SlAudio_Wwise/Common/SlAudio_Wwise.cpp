@@ -52,13 +52,13 @@ void SlAudio_Wwise_InitAkDeviceSettings(const SlAudio_WwiseInitParams* params, A
 
 int SlAudio_Wwise::ms_DisableAudio;  // 0x00BC4A04  SlAudio_Wwise::ms_DisableAudio
 int SlAudio_Wwise::ms_bExitThread;  // 0x00BC4A00  SlAudio_Wwise::ms_bExitThread
-int g_SlAudio_Wwise_LeftHanded;  // 0x00BC4A08
+int SlAudio_Wwise::ms_bMirrorAudio;  // 0x00BC4A08
 
 // The file package I/O objects: the streamed files' (SlAudio_Wwise::ms_IOHookAsync) and the
 // blocking one, whose location holds the banks' paths.
 SlAudio_Wwise_AkIOHookAysnc_PackageFile SlAudio_Wwise::ms_IOHookAsync;  // 0x00BC4A10
 SlThread_Platform SlAudio_Wwise::ms_AudioUpdateThread;  // 0x00B0AF4C
-SlAudio_Wwise_AkIOHookBlocking_PackageFile g_SlAudio_Wwise_ms_IOHookBlocking;  // 0x00BC4A78
+SlAudio_Wwise_AkIOHookBlocking_PackageFile SlAudio_Wwise::ms_IOHookBlock;  // 0x00BC4A78
 
 SlThreadGate SlAudio_Wwise::ms_AudioUpdateThreadGate;  // 0x00B0AF64  SlAudio_Wwise::ms_AudioUpdateThreadGate
 SlSemaphoreSlow g_SlAudio_Wwise_RenderLock;  // 0x00BC4AD8  the audio thread's render lock
@@ -587,7 +587,7 @@ bool SlAudio_Wwise::GetPlayingIDsFromGameObject(unsigned int gameObject, unsigne
 	return false;
 }
 
-void SlAudio_Wwise::Update()
+void SlAudio_Wwise::FlushSystem()
 {
 	if (SlAudio_Wwise::ms_DisableAudio != 1)
 	{
@@ -600,16 +600,16 @@ static void SlAudio_Wwise_MatrixToListenerPosition(const SlSimdMath::SlMatrix4& 
 {
 	listenerPosition->Position.X = matrix.row[3].X();
 	listenerPosition->Position.Y = matrix.row[3].Y();
-	listenerPosition->Position.Z = g_SlAudio_Wwise_LeftHanded == 0 ? matrix.row[3].Z() * -1.0f : matrix.row[3].Z();
+	listenerPosition->Position.Z = SlAudio_Wwise::ms_bMirrorAudio == 0 ? matrix.row[3].Z() * -1.0f : matrix.row[3].Z();
 	listenerPosition->OrientationFront.X = matrix.row[2].X();
 	listenerPosition->OrientationFront.Y = matrix.row[2].Y();
-	listenerPosition->OrientationFront.Z = g_SlAudio_Wwise_LeftHanded == 0 ? matrix.row[2].Z() * -1.0f : matrix.row[2].Z();
+	listenerPosition->OrientationFront.Z = SlAudio_Wwise::ms_bMirrorAudio == 0 ? matrix.row[2].Z() * -1.0f : matrix.row[2].Z();
 	listenerPosition->OrientationTop.X = matrix.row[1].X();
 	listenerPosition->OrientationTop.Y = matrix.row[1].Y();
-	listenerPosition->OrientationTop.Z = g_SlAudio_Wwise_LeftHanded == 0 ? matrix.row[1].Z() * -1.0f : matrix.row[1].Z();
+	listenerPosition->OrientationTop.Z = SlAudio_Wwise::ms_bMirrorAudio == 0 ? matrix.row[1].Z() * -1.0f : matrix.row[1].Z();
 }
 
-unsigned int SlAudio_Wwise_AudioUpdateThread(void*)
+unsigned int SlAudio_Wwise_AudioUpdateThreadFn(void*)
 {
 	while (SlAudio_Wwise::ms_bExitThread == 0)
 	{
@@ -622,7 +622,7 @@ unsigned int SlAudio_Wwise_AudioUpdateThread(void*)
 }
 
 // wakes the audio thread
-void SlAudio_Wwise::FlushSystem()
+void SlAudio_Wwise::Update()
 {
 	if (SlAudio_Wwise::ms_DisableAudio != 1)
 	{
@@ -662,10 +662,10 @@ bool SlAudio_Wwise::SetGameObjPosition(unsigned int gameObject, const SlSimdMath
 	AkSoundPosition position;
 	position.Position.X = matrix.row[3].X();
 	position.Position.Y = matrix.row[3].Y();
-	position.Position.Z = g_SlAudio_Wwise_LeftHanded == 0 ? matrix.row[3].Z() * -1.0f : matrix.row[3].Z();
+	position.Position.Z = ms_bMirrorAudio == 0 ? matrix.row[3].Z() * -1.0f : matrix.row[3].Z();
 	position.Orientation.X = matrix.row[2].X();
 	position.Orientation.Y = matrix.row[2].Y();
-	position.Orientation.Z = g_SlAudio_Wwise_LeftHanded == 0 ? matrix.row[2].Z() * -1.0f : matrix.row[2].Z();
+	position.Orientation.Z = ms_bMirrorAudio == 0 ? matrix.row[2].Z() * -1.0f : matrix.row[2].Z();
 	return AK::SoundEngine::SetPosition(gameObject, position, listenerMask) == AK_Success;
 }
 
@@ -691,7 +691,7 @@ void SlAudio_Wwise::SetBasePath(const SlStringT<char>& path)
 	if (ms_DisableAudio != 1)
 	{
 		ms_IOHookAsync.m_location.SetBasePath(path.AsChar());
-		g_SlAudio_Wwise_ms_IOHookBlocking.m_location.SetBasePath(path.AsChar());
+		ms_IOHookBlock.m_location.SetBasePath(path.AsChar());
 	}
 }
 
@@ -700,7 +700,7 @@ void SlAudio_Wwise::SetLanuageDirectory(const SlStringT<char>& directory)
 	if (ms_DisableAudio != 1)
 	{
 		ms_IOHookAsync.m_location.SetLanguageDir(directory.AsChar());
-		g_SlAudio_Wwise_ms_IOHookBlocking.m_location.SetLanguageDir(directory.AsChar());
+		ms_IOHookBlock.m_location.SetLanguageDir(directory.AsChar());
 	}
 }
 
@@ -778,7 +778,7 @@ bool SlAudio_Wwise::Init(const SlAudio_WwiseInitParams& params)
 	SlAudio_Wwise_RegisterPlugins();
 	ms_AudioUpdateThreadGate.Create();
 	g_SlAudio_Wwise_RenderLock.Create(1, 0);
-	SlThreadCreationParams creation = { &SlAudio_Wwise_AudioUpdateThread, 0, 0, "AudioUpdateThread", -99999, 0x80000000 };
+	SlThreadCreationParams creation = { &SlAudio_Wwise_AudioUpdateThreadFn, 0, 0, "AudioUpdateThread", -99999, 0x80000000 };
 	if (params.m_audioThreadAffinity != 0x80000000)
 	{
 		creation.m_affinity = params.m_audioThreadAffinity;

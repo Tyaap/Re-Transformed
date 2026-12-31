@@ -142,12 +142,12 @@ void SeInstanceNodeSlipstream::OnRegisterAttributes(SeAttribute* attributes, SeM
 }
 
 // the points older than the delay fade out over a fifth of a second
-void SeInstanceNodeSlipstream::FadeOldPoints(float timeStep)
+void SeInstanceNodeSlipstream::Decay(float timeStep)
 {
 	const float fade = timeStep * 5.0f;
 	for (int i = 0; i < 20; ++i)
 	{
-		SlipstreamPoint& point = m_points[i];
+		slipNode& point = m_points[i];
 		const float age = m_time - point.m_birthTime;
 		if (age > m_fadeDelay)
 		{
@@ -163,7 +163,7 @@ void SeInstanceNodeSlipstream::FadeOldPoints(float timeStep)
 
 // a point of the stream's cross-section (the model's Slip_*NN locators, nine at most); each
 // stream point gets one vertex per profile point
-void SeInstanceNodeSlipstream::AddProfilePoint(const SlSimdMath::SlVector4& point)
+void SeInstanceNodeSlipstream::Addpoint(const SlSimdMath::SlVector4& point)
 {
 	if (m_vertsPerPoint < 9)
 	{
@@ -174,7 +174,7 @@ void SeInstanceNodeSlipstream::AddProfilePoint(const SlSimdMath::SlVector4& poin
 
 // the used points go newest first to the buffer being built; those past the last visible one are
 // not drawn, and the texture coordinates are kept small by taking off the newest one's whole part
-void SeInstanceNodeSlipstream::CopyPointsToDrawBuffer()
+void SeInstanceNodeSlipstream::CollectNodes()
 {
 	float length = 0.0f;
 	unsigned int count = 0;
@@ -292,7 +292,7 @@ SeManagerBase* SeDefinitionNodeSlipstream::GetManager() const
 }
 
 // a point of the stream: its position and vertices start at the origin (w = 1)
-SlipstreamPoint::SlipstreamPoint()
+slipNode::slipNode()
 {
 	m_position = g_SlVector4_Origin;
 	m_vertices[0] = g_SlVector4_Origin;
@@ -331,7 +331,7 @@ void SeInstanceNodeSlipstream::OnUpdatedWorldMatrixTask(SlRenderContext&, void* 
 }
 
 // where the slipstream's racer is: the world translation of its car entity, the origin without one
-SlSimdMath::SlVector4 SeInstanceNodeSlipstream::GetRacerPosition() const
+SlSimdMath::SlVector4 SeInstanceNodeSlipstream::GetRacerPositon() const
 {
 	SlSimdMath::SlVector4 position;
 	SlSimdMath::SlVec(SlSimdMath::cZero).Store(position);
@@ -439,8 +439,8 @@ void SeInstanceNodeSlipstream::AddVertPair(int index, SlSimdMath::SlVector4&, Sl
 	{
 		fade = 1.0f;
 	}
-	const SlipstreamPoint& point = m_drawPoints[m_drawBuffer][index];
-	const SlipstreamPoint& following = m_drawPoints[m_drawBuffer][index + 1];
+	const slipNode& point = m_drawPoints[m_drawBuffer][index];
+	const slipNode& following = m_drawPoints[m_drawBuffer][index + 1];
 	const float v = point.m_textureV;
 	const float nextV = following.m_textureV;
 	float alpha = point.m_fade * fade;
@@ -748,7 +748,7 @@ void SeInstanceNodeSlipstream::OnPostUpdate()
 	{
 		return;
 	}
-	FadeOldPoints(timeStep);
+	Decay(timeStep);
 	const float time = timeStep + m_time;
 	m_time = time;
 	m_fadeDelay = 0.2f;
@@ -776,10 +776,10 @@ void SeInstanceNodeSlipstream::OnPostUpdate()
 				last = 19;
 			}
 			const SlSimdMath::SlVec previous(m_points[last].m_position);
-			step = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(GetRacerPosition()) - previous)).X();
+			step = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(GetRacerPositon()) - previous)).X();
 		}
-		SlipstreamPoint& point = m_points[m_nextPoint];
-		point.m_position = GetRacerPosition();
+		slipNode& point = m_points[m_nextPoint];
+		point.m_position = GetRacerPositon();
 		GeneratePoints(m_nextPoint);
 		m_distance = step + m_distance;
 		point.m_birthTime = time;
@@ -803,7 +803,7 @@ void SeInstanceNodeSlipstream::OnPostUpdate()
 		m_lastPointTime = time;
 	}
 	m_wasStarted = m_started;
-	CopyPointsToDrawBuffer();
+	CollectNodes();
 	SlRenderer::AddRenderTask(this, &SeInstanceNodeSlipstream::SetRenderBuffer, reinterpret_cast<void*>(m_buildBuffer), 0);
 	m_buildBuffer ^= 1;
 }
@@ -827,7 +827,7 @@ void SeInstanceNodeSlipstream::Init()
 // is made on first use (an instance of the hashed one, bound to the effects' vertex declaration).
 // With more than two points, the strip goes out as one temporary primitive: position, colour and
 // texture coordinate per vertex, indices in order.
-void SeInstanceNodeSlipstream::DrawVerts(SlRenderContext& context)
+void SeInstanceNodeSlipstream::RenderTask1(SlRenderContext& context)
 {
 	if (RaceHandler::m_pWorld == 0)
 	{
@@ -933,7 +933,7 @@ void SeInstanceNodeSlipstream::RenderTask(SlRenderContext& context)
 		{
 			while (GenerateVerts(context, m_vertPositions, m_vertColours, m_vertUVs), m_vertCount >= 4)
 			{
-				DrawVerts(context);
+				RenderTask1(context);
 			}
 			return;
 		}
