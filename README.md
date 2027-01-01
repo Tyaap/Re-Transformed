@@ -37,7 +37,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Better shadows.** Smooth instead of grainy, sharper, and reaching twice as far in single player.
 - **Water reflections.** Water reflects the scenery and racers around it, not just a fixed picture of the sky.
 - **Cleaner picture.** [SMAA](https://github.com/iryoku/smaa) anti-aliasing, choose render scale from 33% up to 200%, 16× texture filtering, more accurate ambient occlusion and no colour banding.
-- **Ray tracing.** Shadows of the sun and of lamps, ambient occlusion, reflections and bounced light, each with its own quality setting. Works on AMD and NVIDIA. Off by default. Requires the 64-bit version with the Vulkan renderer enabled.
+- **Ray traced lighting overhaul.** Global illumination, sun & track light shadows, water/track/vehicle reflections and ambient occlusion. Each has its own quality setting. Works on AMD and NVIDIA.
 - **AMD FSR 4 and 3.1, NVIDIA DLSS and Intel XeSS upscaling.** Off by default. Requires the 64-bit version with the Vulkan renderer enabled.
 - **More detail.** Finer water, and the full track and detailed cars in split screen.
 - **Any screen shape.** The HUD, menus and movies fit 4:3, 16:10, ultrawide and other screens without being cut off or stretched, in split screen too.
