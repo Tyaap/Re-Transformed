@@ -80,6 +80,9 @@
   <ItemGroup>
     <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlDxvk.cpp" />
     <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlLatency.cpp" />
+    <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlRayTracing.cpp">
+      <AdditionalIncludeDirectories>$(IntDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlUpscaler.cpp" />
     <ClCompile Include="$(SartRecon)ExternalLibraries\dxvk\SlFsr.cpp">
       <AdditionalIncludeDirectories>$(SartSdk)fidelityfx_sdk_2.4.0;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -278,9 +281,19 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlDxvk.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlRayTracing.h" />
+    <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlRayTracingDevice.h" />
     <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlUpscaler.h" />
     <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlUpscalerDevice.h" />
     <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlUpscalerLibrary.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- SlRayTracing.cpp's shader, with the compiler of DXVK's own -->
+    <CustomBuild Include="$(SartRecon)ExternalLibraries\dxvk\SlRays.comp">
+      <Message>%(Filename)%(Extension)</Message>
+      <Command>"$(SartToolchains)glslang\bin\glslang.exe" --quiet --target-env vulkan1.3 --vn %(Filename)_code "%(FullPath)" -o "$(IntDir)%(Filename).h"</Command>
+      <Outputs>$(IntDir)%(Filename).h</Outputs>
+    </CustomBuild>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
 </Project>

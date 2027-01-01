@@ -19,13 +19,13 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 
 | Area | MSBuild projects | Source files | Headers | Functions | Code lines |
 |---|--:|--:|--:|--:|--:|
-| Engine (`ATG\SumoEngine`) | 13 | 149 | 199 | 3,356 | 54,916 |
-| Engine libraries (`ATG\SumoLibraries`) | 19 | 281 | 428 | 3,707 | 111,946 |
-| Game libraries (`Libraries\`) | 14 | 707 | 1,135 | 12,557 | 331,923 |
-| Game (`Game\`) | 1 | 138 | 4 | 36 | 1,902 |
-| External libraries (`ExternalLibraries\`) | 4 | 87 | 34 | 1,007 | 29,892 |
+| Engine (`ATG\SumoEngine`) | 13 | 149 | 199 | 3,360 | 55,136 |
+| Engine libraries (`ATG\SumoLibraries`) | 19 | 283 | 430 | 3,788 | 113,999 |
+| Game libraries (`Libraries\`) | 14 | 707 | 1,135 | 12,566 | 332,188 |
+| Game (`Game\`) | 1 | 138 | 4 | 37 | 1,951 |
+| External libraries (`ExternalLibraries\`) | 4 | 88 | 36 | 1,065 | 31,418 |
 | Tools (`Tools\`) | 0 | 1 | 5 | 20 | 241 |
-| **Total** | **51** | **1,363** | **1,805** | **20,683** | **530,820** |
+| **Total** | **51** | **1,366** | **1,809** | **20,836** | **534,933** |
 
 ## Enhancements over the original
 
@@ -37,6 +37,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Better shadows.** Smooth instead of grainy, sharper, and reaching twice as far in single player.
 - **Water reflections.** Water reflects the scenery and racers around it, not just a fixed picture of the sky.
 - **Cleaner picture.** [SMAA](https://github.com/iryoku/smaa) anti-aliasing, choose render scale from 33% up to 200%, 16× texture filtering, more accurate ambient occlusion and no colour banding.
+- **Ray tracing.** Shadows of the sun and of lamps, ambient occlusion, reflections and bounced light, each with its own quality setting. Works on AMD and NVIDIA. Off by default. Requires the 64-bit version with the Vulkan renderer enabled.
 - **AMD FSR 4 and 3.1, NVIDIA DLSS and Intel XeSS upscaling.** Off by default. Requires the 64-bit version with the Vulkan renderer enabled.
 - **More detail.** Finer water, and the full track and detailed cars in split screen.
 - **Any screen shape.** The HUD, menus and movies fit 4:3, 16:10, ultrawide and other screens without being cut off or stretched, in split screen too.
@@ -97,3 +98,14 @@ Settings and values marked **new** are not in the original game.
 | `renderscale` | **New.** The scene's resolution as a percentage of the screen's width and height. Can be 33 to 200. The HUD and menus stay at full size.<br>`33` Ultra Performance<br>`50` Performance<br>`59` Balanced (`58` for DLSS)<br>`67` Quality<br>`100` full size<br>`200` four times the pixels (supersampling) | 100 |
 | `motionblur` | Motion blur at speed. It looks the same at any frame rate.<br>`0` off<br>`1` **new:** a third of the original length<br>`2` **new:** two thirds<br>`3` the original's<br>`4` **new:** 1.5 times as long | 0 |
 | `screensplash` | Water splashes on the screen.<br>`0` off<br>`1` on | 1 |
+
+### `<raytracing>`
+
+**New.** Lighting traced as rays on the graphics card's ray tracing hardware. Needs the 64-bit version, `vulkan` enabled and a graphics card with ray tracing. Without them the settings in `<graphics>` are used.
+
+| Setting | Values | Default |
+|---|---|---|
+| `shadows` | The sun's shadows, exact at any distance. Replaces `shadowlevel` and `shadowquality`. Glass and particles keep the shadow maps, at 1024².<br>`0` off<br>`1` sharp edges<br>`2` edges that soften with the distance from what casts them<br>`3` also the shadows of lamps and spotlights, which cast none otherwise | 0 |
+| `ambientocclusion` | Ambient occlusion that no longer misses what is hidden or out of the picture. Replaces `ambientocclusion` in `<graphics>`, even when that is off.<br>`0` off<br>`1` one ray a pixel<br>`2` two rays<br>`3` four rays | 0 |
+| `reflections` | Reflections of what is really there, hidden or out of the picture too. Replaces `reflections` in `<graphics>`, even when that is off.<br>`0` off<br>`1` on water<br>`2` also on cars, metal roads and everything else that shines, in place of their fixed reflection pictures | 0 |
+| `globalillumination` | Light that bounces off the surfaces of the track, in their colours. Replaces the light stored with each track.<br>`0` off<br>`1` worked out for a quarter of the pixels<br>`2` for every pixel | 0 |

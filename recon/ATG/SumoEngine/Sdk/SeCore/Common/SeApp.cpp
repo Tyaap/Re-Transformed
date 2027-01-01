@@ -58,6 +58,8 @@ extern unsigned int g_SlModel_skinMismatched;
 #include "SeInterpolation.h"
 #include "SlCore/Common/SlPreciseWait.h"
 #include "SlSceneManager/Common/SlAntiAliasing.h"
+#include "SlSceneManager/Common/SlRayTracedLighting.h"
+#include "ExternalLibraries/dxvk/SlRayTracing.h"
 #include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlSceneManager/Common/SlScenePSSMTask.h"
 
@@ -1487,6 +1489,7 @@ namespace
 		unsigned int m_checked;
 		FILE* m_pLog;
 		double m_quitAfter;
+		unsigned int m_viewsDone;  // SART_VIEWS: all captured
 		__int64 m_frequency;
 		__int64 m_start;
 		__int64 m_secondStart;
@@ -1754,6 +1757,191 @@ namespace
 		}
 	}
 
+	// SART_VIEWS="<seconds>,<seconds>,...": that long after the race is set up, while the track's intro cameras play, the game
+	// stands still and the picture is drawn twice, without and with <raytracing>, for SART_VIEWSECONDS (1.5) each, and captured
+	// at the end of each (burst_0, burst_1, ...); SART_STILLFRAMES frames of each, a tick apart, if that is set. The frame profile's marks are then below -100000. The game closes after the last
+	void SeSelfTest_StillViews(SeSelfTest& test, __int64 now)
+	{
+		static double s_at[8];
+		static unsigned int s_count = 0;
+		static unsigned int s_picture = 0;
+		static unsigned int s_shadows = 0;
+		static unsigned int s_occlusion = 0;
+		static unsigned int s_reflections = 0;
+		static unsigned int s_bounced = 0;
+		static unsigned int s_setUp = 0;
+		static double s_seconds = -1.0;
+		static __int64 s_until = 0;
+		if (s_seconds < 0.0)
+		{
+			const char* const seconds = getenv("SART_VIEWSECONDS");
+			s_seconds = seconds != 0 ? atof(seconds) : 1.5;
+			s_shadows = SlRayTracedLighting::s_shadows;
+			s_occlusion = SlRayTracedLighting::s_occlusion;
+			s_reflections = SlRayTracedLighting::s_reflections;
+			s_bounced = SlRayTracedLighting::s_bounced;
+			for (const char* text = getenv("SART_VIEWS"); text != 0 && s_count < 8 && test.m_captureDir[0] != 0; text = strchr(text, ','))
+			{
+				text += *text == ',' ? 1 : 0;
+				s_at[s_count++] = atof(text);
+			}
+		}
+		SeTickRate::g_testCreep = getenv("SART_STILLFRAMES") != 0 && SlDisplay_CaptureBusy() != 0;
+		if (s_picture == s_count * 2 || SeTickRate::g_statRace == 0)
+		{
+			return;
+		}
+		if (s_setUp == 0)
+		{
+			s_setUp = SeTickRate::g_simTick;
+		}
+		if (!SeTickRate::g_testStill)
+		{
+			if (SeTickRate::g_simTick - s_setUp < s_at[s_picture / 2] * SeTickRate::g_rate)
+			{
+				return;
+			}
+			SeTickRate::g_testStill = true;
+		}
+		else if (now < s_until || SlDisplay_CaptureBusy() != 0)
+		{
+			return;
+		}
+		else if (s_until != 0)
+		{
+			char folder[MAX_PATH];
+			_snprintf_s(folder, sizeof(folder), _TRUNCATE, "%s\\burst_%u", test.m_captureDir, s_picture);
+			SlDisplay_CaptureBegin(folder, getenv("SART_STILLFRAMES") != 0 ? atoi(getenv("SART_STILLFRAMES")) : 1);
+			s_until = 0;
+			return;
+		}
+		else if (++s_picture % 2 == 0)
+		{
+			SeTickRate::g_testStill = false;
+			test.m_viewsDone = s_picture == s_count * 2 ? 1u : 0u;
+			SlFrameProfile_SetMark(0.0, 0, 0);
+			return;
+		}
+		SlRayTracedLighting::s_shadows = s_picture % 2 != 0 ? s_shadows : 0;
+		SlRayTracedLighting::s_occlusion = s_picture % 2 != 0 ? s_occlusion : 0;
+		SlRayTracedLighting::s_reflections = s_picture % 2 != 0 ? s_reflections : 0;
+		SlRayTracedLighting::s_bounced = s_picture % 2 != 0 ? s_bounced : 0;
+		SlFrameProfile_SetMark(-100001.0 - static_cast<double>(s_picture), 0, 0);
+		s_until = now + static_cast<__int64>(s_seconds * static_cast<double>(test.m_frequency));
+	}
+
+	// SART_ISLANDS=<folder>: a picture (frame_000.bmp) of the title screen's islands, which every run passes on its way to the menus or a
+	// race: the title screen says when they are in full view, and goes on once it is taken
+	void SeSelfTest_Islands(SeSelfTest& test, __int64 now)
+	{
+		static char s_folder[MAX_PATH];
+		static __int64 s_shown = 0;
+		static bool s_asked = false;
+		static bool s_taken = false;
+		if (!s_asked)
+		{
+			s_asked = true;
+			const DWORD length = GetEnvironmentVariableA("SART_ISLANDS", s_folder, sizeof(s_folder));
+			SeTickRate::g_testIslands = length != 0 && length < sizeof(s_folder) ? SeTickRate::kTestIslands_Wanted : SeTickRate::kTestIslands_None;
+		}
+		if (SeTickRate::g_testIslands != SeTickRate::kTestIslands_Shown)
+		{
+			return;
+		}
+		if (s_shown == 0)
+		{
+			s_shown = now;
+		}
+		// (the logo takes a few frames to go)
+		if ((now - s_shown) * 5 < test.m_frequency || SlDisplay_CaptureBusy() != 0)
+		{
+			return;
+		}
+		if (s_taken)
+		{
+			SeTickRate::g_testIslands = SeTickRate::kTestIslands_None;
+			return;
+		}
+		SlDisplay_CaptureBegin(s_folder, 1);
+		fprintf(test.m_pLog, "# islands %.3f\n", static_cast<double>(now - test.m_start) / static_cast<double>(test.m_frequency));
+		s_taken = true;
+	}
+
+	// SART_PATH="<metres>,<metres>,...": 4 s after the race is set up the game stands still, and the camera moves along the
+	// racing line at 83 m/s, the planes' top speed with boosts (a step each frame, as 60 a second), from 120 m before the first of
+	// those to the last without stopping, twice: without and with <raytracing> (SART_PATHRAYS nonzero: only with; SART_PATHOFF=<four digits>: the first time with those shadows, occlusion, reflections and bounced light). From each of them
+	// on SART_PATHFRAMES (40) are captured (burst_0, burst_1, ..., the second time numbered on). While
+	// it captures it moves SART_PATHSTEP metres a frame, if that is set: next to nothing moves, so what flickers stands out.
+	// The game closes after the last
+	void SeSelfTest_Path(SeSelfTest& test)
+	{
+		const float step = 83.0f / 60.0f;
+		static float s_at[16];
+		static unsigned int s_count = 0xFFFFFFFFu;
+		static unsigned int s_next = 0;     // the capture
+		static unsigned int s_setUp = 0;
+		static bool s_rays = false;
+		static unsigned int s_on[4];
+		unsigned int* const effects[4] = { &SlRayTracedLighting::s_shadows, &SlRayTracedLighting::s_occlusion, &SlRayTracedLighting::s_reflections, &SlRayTracedLighting::s_bounced };
+		if (s_count == 0xFFFFFFFFu)
+		{
+			s_count = 0;
+			for (const char* text = getenv("SART_PATH"); text != 0 && s_count < 16 && test.m_captureDir[0] != 0; text = strchr(text, ','))
+			{
+				text += *text == ',' ? 1 : 0;
+				s_at[s_count++] = max(static_cast<float>(atof(text)), 0.0f);
+			}
+			const char* const rays = getenv("SART_PATHRAYS");
+			s_rays = rays != 0 && atoi(rays) != 0;
+			for (unsigned int i = 0; i < 4; ++i)
+			{
+				s_on[i] = *effects[i];
+			}
+		}
+		const unsigned int captures = s_rays ? s_count : s_count * 2;
+		if (s_count == 0 || test.m_viewsDone != 0 || SeTickRate::g_statRace == 0)
+		{
+			return;
+		}
+		s_setUp = s_setUp == 0 ? SeTickRate::g_simTick : s_setUp;
+		if (!SeTickRate::g_testStill && SeTickRate::g_simTick - s_setUp < 4 * SeTickRate::g_rate)
+		{
+			return;  // (it fades in)
+		}
+		if (s_next == captures)
+		{
+			test.m_viewsDone = SlDisplay_CaptureBusy() == 0 ? 1u : 0u;
+		}
+		else if (!SeTickRate::g_testStill || (s_next == s_count && SlDisplay_CaptureBusy() == 0 && SeTickRate::g_testPathAt > s_at[0]))
+		{
+			// from the start, the first or the second time
+			SeTickRate::g_testStill = true;
+			SlRayTracedLighting::s_testStep = 1.0f / 60.0f;
+			SeTickRate::g_testPathAt = s_at[0] > 120.0f ? s_at[0] - 120.0f : 0.0f;
+			for (unsigned int i = 0; i < 4; ++i)
+			{
+				const char* const off = getenv("SART_PATHOFF");
+				*effects[i] = s_rays || s_next != 0 ? s_on[i] : (off != 0 && strlen(off) == 4 ? off[i] - '0' : 0);
+			}
+			return;
+		}
+		const char* const slow = getenv("SART_PATHSTEP");
+		SeTickRate::g_testPathAt += slow != 0 && SlDisplay_CaptureBusy() != 0 ? static_cast<float>(atof(slow)) : step;
+		if (s_next < captures && SeTickRate::g_testPathAt >= s_at[s_next % s_count] && (s_next != s_count || SeTickRate::g_testPathAt < s_at[0] + 2.0f * step))
+		{
+			if (SlDisplay_CaptureBusy() != 0)
+			{
+				fprintf(test.m_pLog, "# path: capture %u late, the last one is still written\n", s_next);
+				return;
+			}
+			const char* const text = getenv("SART_PATHFRAMES");
+			char folder[MAX_PATH];
+			_snprintf_s(folder, sizeof(folder), _TRUNCATE, "%s\\burst_%u", test.m_captureDir, s_next);
+			SlDisplay_CaptureBegin(folder, text != 0 ? atoi(text) : 40);
+			++s_next;
+		}
+	}
+
 	// after each frame of the running loop; updated: the frame ran the update and the clock
 	void SeSelfTest_Frame(unsigned int updated)
 	{
@@ -1791,6 +1979,9 @@ namespace
 				++test.m_captureNext;
 			}
 		}
+		SeSelfTest_Islands(test, now);
+		SeSelfTest_StillViews(test, now);
+		SeSelfTest_Path(test);
 		if (frame > test.m_maxFrame)
 		{
 			test.m_maxFrame = frame;
@@ -1925,6 +2116,14 @@ namespace
 		// tone mapping's measure, bit 2 the anti-aliasing's, bit 3 the dithered final picture's, bit 4 the smooth shadows',
 		// bit 5 the horizon occlusion's, bit 6 the water's reflections'), made and not
 		fprintf(test.m_pLog, "# shaders %.3f %u %u\n", elapsed, g_SlSceneShaders_statMade, g_SlSceneShaders_statBroken);
+		// "# raytracing <time> <available> <views> <instances> <meshes> <triangles> <KB> <built> <left out> <meshes ms> <scene ms> <rays ms> <soft ms> <occlusion ms> <reflections ms> <bounced ms> <shine ms> <lamps ms> <water ms> <lamps>": the views whose
+		// shadows were traced so far, the last one's instances, the meshes on the GPU, those built so far and the last view's
+		// that no ray can hit, and the GPU's time a view for its parts (the reflections: a water)
+		double rayTimes[10];
+		SlRayTracing_TakeTimes(rayTimes);
+		fprintf(test.m_pLog, "# raytracing %.3f %u %u %u %u %u %u %u %u %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %u\n", elapsed, SlRayTracing_IsAvailable() ? 1u : 0u, SlRayTracedLighting::s_statDrawn,
+			g_SlRayTracing_stats.m_instances, g_SlRayTracing_stats.m_meshes, g_SlRayTracing_stats.m_triangles, g_SlRayTracing_stats.m_kilobytes,
+			g_SlRayTracing_stats.m_built, SlRayTracedLighting::s_statLeftOut, rayTimes[0], rayTimes[1], rayTimes[2], rayTimes[3], rayTimes[4], rayTimes[5], rayTimes[6], rayTimes[7], rayTimes[8], rayTimes[9], SlRayTracedLighting::s_statLamps);
 		// "# antialias <time> <asked> <used> <width> <height>": the antialias setting, the mode the last view's picture was
 		// drawn with and the picture's size
 		fprintf(test.m_pLog, "# antialias %.3f %u %u %u %u\n", elapsed, SlAntiAliasing::s_mode, SlAntiAliasing::s_statUsed,
@@ -2020,7 +2219,7 @@ namespace
 		const bool benchDone = SlFrameProfile_BenchDone() != 0;
 		// the scheduler sweep's last load measured (SART_LOAD)
 		const bool sweepDone = SeLoadSweep_Done() != 0;
-		if ((timedDone || gaveUp || benchDone || sweepDone) && test.m_quitting == 0)
+		if ((timedDone || gaveUp || benchDone || sweepDone || test.m_viewsDone != 0) && test.m_quitting == 0)
 		{
 			test.m_quitting = 1;
 			if (gaveUp)
@@ -2443,7 +2642,7 @@ void SeApp::RunTickGroupFrame()
 	const __int64 updateStart = SlFrameProfile_Now();
 	// (then again for the ticks that fell due meanwhile: SeApp_TakeLate)
 	unsigned int ticked = 0;
-	while (pending != 0 || (pending = SeApp_TakeLate(late, restarted)) != 0)
+	while ((!SeTickRate::g_testStill || (SeTickRate::g_testCreep && g_SeApp_updatesSince == 0)) && (pending != 0 || (pending = SeApp_TakeLate(late, restarted)) != 0))
 	{
 		// the ring half full: a frame first (ringFilling below), the ticks left dropped as a stall's are. The ticks of
 		// one slow frame, ten racers' trails in each, filled the ring with the render thread waiting for that frame
@@ -2518,7 +2717,7 @@ void SeApp::RunTickGroupFrame()
 	g_SeApp_unshownUpdate = 0;
 	SlFrameProfile_AddSyncWait(waited);
 	const __int64 buildStart = updateEnd;
-	SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(buildStart);
+	SeTickRate::g_alpha = SeTickRate::g_testStill ? 1.0f : g_SeApp_Scheduler.Alpha(buildStart);
 	SlFrameLatency_BeginFrame(buildStart);
 	SeSelfTest_BeforeRender(buildStart);
 	SeLoadSweep_Spin(g_SeApp_LoadSweep.m_build);

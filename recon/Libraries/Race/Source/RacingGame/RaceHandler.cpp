@@ -308,12 +308,40 @@ void RaceHandler::PreUpdate(float deltaTime)
 	}
 }
 
+// not in the original game: a test run's camera path (SeTickRate::g_testPathPoint)
+static bool RaceHandler_TestPathPoint(float metres, float point[3])
+{
+	const Siff::NavData::Navigation* const navigation = Siff::NavData::Navigation::s_pNavigation;
+	if (navigation == 0 || navigation->m_lineCount == 0 || navigation->m_pRacingLines[0].m_count < 2)
+	{
+		return false;
+	}
+	const Siff::NavData::NavRacingLine& line = navigation->m_pRacingLines[0];
+	for (unsigned int i = 0;; i = (i + 1) % line.m_count)
+	{
+		const SlSimdMath::SlVector4& from = line.m_pSegments[i].m_position;
+		const SlSimdMath::SlVector4& to = line.m_pSegments[(i + 1) % line.m_count].m_position;
+		const float x = to[0] - from[0], y = to[1] - from[1], z = to[2] - from[2];
+		const float length = sqrtf(x * x + y * y + z * z);
+		if (metres <= length || (i == 0 && metres > 1e5f))
+		{
+			const float along = length > 0.0f ? metres / length : 0.0f;
+			point[0] = from[0] + x * along;
+			point[1] = from[1] + y * along;
+			point[2] = from[2] + z * along;
+			return true;
+		}
+		metres -= length > 0.01f ? length : 0.01f;
+	}
+}
+
 void RaceHandler::PostUpdate(float dt)
 {
 	// not in the original game: the self-test log's race state, 1 once a race is set up (GameState_PlayGame sets 2 and 3)
 	if (m_SetupState == kSetupState_Ready && SeTickRate::g_statRace == 0)
 	{
 		SeTickRate::g_statRace = 1;
+		SeTickRate::g_testPathPoint = &RaceHandler_TestPathPoint;
 	}
 	if (m_SetupState != kSetupState_Ready)
 	{

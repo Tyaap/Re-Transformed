@@ -440,6 +440,8 @@ function Install-Dxvk {
 # 5. The <lowlatency> setting: SlLatency.cpp is let into the device and the swap chain to be told when the GPU has
 # finished a frame, and to use the drivers' own modes. It turns AMD's Anti-Lag 2 on where the device is made, and the
 # presents carry the game's frame numbers
+# 6. The <raytracing> setting: SlRayTracing.cpp is let into the device and the command list too, and the memory's buffers
+# can hold what the rays are traced through
 function Update-DxvkSource {
     $edits = @(
         @{ File = 'd3d9\d3d9_device.cpp'; What = '64 MB of discarded buffers per submission'
@@ -476,6 +478,18 @@ function Update-DxvkSource {
         @{ File = 'd3d9\d3d9_device.h'; What = 'the GPU finishing a frame reported'
            Old = "    friend struct SlUpscalerAccess;`n"
            New = "    friend struct SlUpscalerAccess;`n    friend struct SlLatencyAccess;`n" }
+        @{ File = 'd3d9\d3d9_device.h'; What = 'ray tracing on the command thread'
+           Old = "    friend struct SlLatencyAccess;`n"
+           New = "    friend struct SlLatencyAccess;`n    friend struct SlRayTracingAccess;`n" }
+        @{ File = 'dxvk\dxvk_cmdlist.h'; What = 'ray tracing in the command list'
+           Old = "    DxvkCommandList(DxvkDevice* device);`n"
+           New = "    friend struct SlRayTracingAccess;`n    DxvkCommandList(DxvkDevice* device);`n" }
+        @{ File = 'dxvk\dxvk_memory.cpp'; What = 'ray tracing in the memory: the header'
+           Old = "#include `"dxvk_sparse.h`"`n"
+           New = "#include `"dxvk_sparse.h`"`n#include `"SlRayTracingDevice.h`"`n" }
+        @{ File = 'dxvk\dxvk_memory.cpp'; What = 'buffers for ray tracing'
+           Old = "    // Check which individual flags are supported on each memory type. This is a`n"
+           New = "    flags |= SlRayTracing_GetBufferUsage();`n`n    // Check which individual flags are supported on each memory type. This is a`n" }
         @{ File = 'dxvk\dxvk_cmdlist.h'; What = 'upscalers in the command list'
            Old = "  class DxvkCommandList : public RcObject {`n    `n  public:`n"
            New = "  class DxvkCommandList : public RcObject {`n    friend struct SlUpscalerAccess;`n  public:`n"

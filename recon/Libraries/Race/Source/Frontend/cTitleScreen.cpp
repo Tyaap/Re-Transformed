@@ -35,6 +35,7 @@
 #include "cPartyMenu.h"
 #include "cPartyPlayChooseNetType.h"
 #include "cTitleScreen.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/SartTestHooks.h"
 #include "cSingleRaceTrackSelect.h"
 #include "cStartGame.h"
@@ -827,6 +828,17 @@ void cTitleScreen::Update()
 	{
 		chosen = Network_GetInviteAcceptedPad();
 		invitePads = Network_GetAllInvitePads() | 1 << chosen;
+	}
+	if (SartTestHooks::AutoTitle() && SeTickRate::g_testIslands != SeTickRate::kTestIslands_None)
+	{
+		// test run: a picture of the islands first, once the screen has faded in
+		if (SeTickRate::g_testIslands == SeTickRate::kTestIslands_Wanted && EmSumoToolNode::IsFadeActive() == 0)
+		{
+			ToolSceneManager()->HideObject(Hash("TITLE_SCREEN\\MAINGROUP"), true);
+			ToolSceneManager()->HideObject(Hash("TITLE_SCREEN\\LOOP_GROUP"), true);
+			SeTickRate::g_testIslands = SeTickRate::kTestIslands_Shown;
+		}
+		return;
 	}
 	if (chosen < 0 && SartTestHooks::AutoTitle() && m_time >= static_cast<float>(SartTestHooks::TitleWait()))
 	{

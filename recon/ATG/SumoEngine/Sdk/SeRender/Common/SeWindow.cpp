@@ -324,6 +324,7 @@ int SeWindowManager::OnOpen()
 	ms_pSceneManager = new (g_SlRenderAllocator.Alloc(sizeof(SlSceneManager), 16)) SlSceneManager();
 	ms_pSceneManager->Init(scene);
 	SlRenderer::Sync();
+	PcGameSettings_ApplyRayTracing();  // not in the original
 	SeSceneGraphCache_v25::Cache::Initialise(kSceneGraphCacheNodes);
 	for (int i = 0; i < 2; ++i)
 	{
@@ -793,6 +794,33 @@ namespace
 	// the camera of the window for this display frame: the view from the blended world (the engine's own
 	// BuildCameraMatrices, the node's world swapped in and out around it) and the blended projection values,
 	// written as UpdateRenderThreadCamera writes them
+	// a test run's camera: 3 m above the racing line, looking 25 m ahead along it (SeTickRate::g_testPathAt)
+	void SeWindowCamera_SetPath(SlSimdMath::SlMatrix4& world)
+	{
+		float points[2][3] = { };
+		// (the line's corners rounded off: the mean of nine points a metre apart)
+		for (unsigned int i = 0; i < 18; ++i)
+		{
+			float point[3];
+			if (!SeTickRate::g_testPathPoint(SeTickRate::g_testPathAt + static_cast<float>(i % 9) + (i < 9 ? 0.0f : 25.0f), point))
+			{
+				return;
+			}
+			for (unsigned int c = 0; c < 3; ++c)
+			{
+				points[i / 9][c] += point[c] / 9.0f;
+			}
+		}
+		const SlSimdMath::SlVec from(points[0][0], points[0][1] + 3.0f, points[0][2], 1.0f);
+		const SlSimdMath::SlVec to(points[1][0], points[1][1] + 2.0f, points[1][2], 1.0f);
+		const SlSimdMath::SlVec back = SlSimdMath::Normalise3(from - to);
+		const SlSimdMath::SlVec right = SlSimdMath::Normalise3(SlSimdMath::Cross3(SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 0.0f), back));
+		right.Store(world.row[0]);
+		SlSimdMath::Cross3(back, right).Store(world.row[1]);
+		back.Store(world.row[2]);
+		from.Store(world.row[3]);
+	}
+
 	void SeWindowCamera_Send(SeWindowNode* window, SeInstanceCameraNode* camera, const SeWindowCameraBlend& blend, float alpha)
 	{
 		SlSimdMath::SlMatrix4 world;
@@ -803,6 +831,10 @@ namespace
 			// a cut on the same camera (a trackside shot changing): the new shot's lens at once too
 			alpha = 1.0f;
 			++SeTickRate::g_statCamCuts;
+		}
+		if (SeTickRate::g_testPathAt >= 0.0f && SeTickRate::g_testPathPoint != 0)
+		{
+			SeWindowCamera_SetPath(world);
 		}
 		float values[kCameraValueCount];
 		for (unsigned int i = 0; i < kCameraValueCount; ++i)

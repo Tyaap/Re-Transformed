@@ -2,6 +2,7 @@
 
 #include "SlUpscalerDevice.h"
 #include "SlUpscaler.h"
+#include "SlRayTracingDevice.h"
 
 #ifdef _WIN64
 
@@ -113,7 +114,7 @@ VkResult SlUpscaler_CreateDevice(const dxvk::vk::InstanceFn& vk, VkPhysicalDevic
 	g_retry = false;
 	if (!g_usable)
 	{
-		return vk.vkCreateDevice(physical, &info, nullptr, device);
+		return SlRayTracing_CreateDevice(vk, physical, info, device);
 	}
 	const std::lock_guard<std::mutex> lock(SlUpscaler_GetMutex());
 	std::vector<std::string> names;
@@ -122,7 +123,7 @@ VkResult SlUpscaler_CreateDevice(const dxvk::vk::InstanceFn& vk, VkPhysicalDevic
 	if (!g_pLibrary->AddDeviceExtensions(vk, physical, card.vendorID, names))
 	{
 		GiveUp("not this graphics card or driver");
-		return vk.vkCreateDevice(physical, &info, nullptr, device);
+		return SlRayTracing_CreateDevice(vk, physical, info, device);
 	}
 	uint32_t count = 0;
 	vk.vkEnumerateDeviceExtensionProperties(physical, nullptr, &count, nullptr);
@@ -135,7 +136,7 @@ VkResult SlUpscaler_CreateDevice(const dxvk::vk::InstanceFn& vk, VkPhysicalDevic
 		if (supported.find(dxvk::vk::makeExtension(name.c_str())) == supported.end())
 		{
 			GiveUp(name.c_str());
-			return vk.vkCreateDevice(physical, &info, nullptr, device);
+			return SlRayTracing_CreateDevice(vk, physical, info, device);
 		}
 		if (std::none_of(extensions.begin(), extensions.end(), [&name](const char* enabled) { return name == enabled; }))
 		{
@@ -155,7 +156,7 @@ VkResult SlUpscaler_CreateDevice(const dxvk::vk::InstanceFn& vk, VkPhysicalDevic
 		added.pEnabledFeatures = nullptr;
 		added.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
 		added.ppEnabledExtensionNames = extensions.data();
-		result = vk.vkCreateDevice(physical, &added, nullptr, device);
+		result = SlRayTracing_CreateDevice(vk, physical, added, device);
 	}
 	if (result != VK_SUCCESS)
 	{
@@ -352,7 +353,7 @@ void SlUpscaler_AddInstanceExtensions(const SlUpscalerExtensions&, SlUpscalerExt
 
 VkResult SlUpscaler_CreateDevice(const dxvk::vk::InstanceFn& vk, VkPhysicalDevice physical, const VkDeviceCreateInfo& info, VkDevice* device)
 {
-	return vk.vkCreateDevice(physical, &info, nullptr, device);
+	return SlRayTracing_CreateDevice(vk, physical, info, device);
 }
 
 bool SlUpscaler_IsRetry()

@@ -1,6 +1,7 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlSceneSSAOTask.h"
+#include "SlRayTracedLighting.h"
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlResPtr.h"
@@ -50,7 +51,7 @@ namespace
 	// occlusion (SlSceneSSAOTask::RenderHorizons). The stages are past the eight the context caches, so the engine's own
 	// texture and sampler state is left as it was; what else the programs need comes with the corners.
 	enum { kPassFirstStage = 13, kPassStages = 2 };
-	enum { kPass_Blur3, kPass_Blur5, kPass_Horizons, kPass_Count };
+	enum { kPass_Blur3, kPass_Blur5, kPass_BlurTraced, kPass_Horizons, kPass_Count };
 	IDirect3DVertexShader9* g_SlSSAOPass_vertexShader = 0;
 	IDirect3DPixelShader9* g_SlSSAOPass_pixelShaders[kPass_Count] = { 0 };
 	int g_SlSSAOPass_broken = 0;
@@ -81,7 +82,11 @@ namespace
 		"			weights += w;\n"
 		"		}\n"
 		"	}\n"
+		"#if TRACED\n"
+		"	return sqrt(sum / weights);\n"
+		"#else\n"
 		"	return sum / weights;\n"
+		"#endif\n"
 		"}\n";
 
 	// The ground truth ambient occlusion of Jimenez et al. (2016): through each pixel some slices at evenly spread angles
@@ -177,7 +182,7 @@ namespace
 			code->Release();
 			code = 0;
 		}
-		const D3D_SHADER_MACRO macros[] = { { "REACH", pass == kPass_Blur5 ? "2" : "1" }, { 0, 0 } };
+		const D3D_SHADER_MACRO macros[] = { { "REACH", pass == kPass_Blur3 ? "1" : "2" }, { "TRACED", pass == kPass_BlurTraced ? "1" : "0" }, { 0, 0 } };
 		const char* const source = pass == kPass_Horizons ? kHorizonsSource : kBlurSource;
 		const size_t length = pass == kPass_Horizons ? sizeof(kHorizonsSource) - 1 : sizeof(kBlurSource) - 1;
 		if (g_SlSSAOPass_vertexShader == 0 || D3DCompile(source, length, 0, macros, 0, "main", "ps_3_0", 0, 0, &code, &errors) != S_OK ||
@@ -877,10 +882,11 @@ bool SlSceneSSAOTask::DrawPass(SlRenderContext& context, unsigned int pass, cons
 
 // Not in the original game (quality 1 and up): the occlusion blurred into the other target over the square the noise
 // repeats over, each texel weighed by how near its linear depth is to the centre's, so the occlusion does not bleed across
-// edges. False when the programs cannot be made (the box blur is used instead).
-bool SlSceneSSAOTask::BlurDepthAware(SlRenderContext& context, const TexturePtr& source, const TexturePtr& target)
+// edges. The traced one gets its square root here, as the composite squares it. False when the programs cannot be made (the
+// box blur is used instead).
+bool SlSceneSSAOTask::BlurDepthAware(SlRenderContext& context, const TexturePtr& source, const TexturePtr& target, bool traced)
 {
-	return DrawPass(context, s_quality >= 2 ? kPass_Blur5 : kPass_Blur3, source, m_linearDepth, target, 0);
+	return DrawPass(context, traced ? kPass_BlurTraced : (s_quality >= 2 ? kPass_Blur5 : kPass_Blur3), source, m_linearDepth, target, 0);
 }
 
 // Not in the original game (quality 2): the occlusion from the horizons around each pixel. False when its program can't be
@@ -911,7 +917,8 @@ void SlSceneSSAOTask::Process(SlRenderContext& context, SlSceneManager*)
 	}
 	SlDisplay::BeginScene(context, 0);
 	LinearDepth(context, m_depth, m_linearDepth);
-	if (s_quality < 2 || !RenderHorizons(context, m_linearDepth, m_normals, m_occlusion))
+	const bool traced = SlRayTracedLighting::DrawOcclusion(context, *m_normals.Get(), *m_occlusion.Get());  // not in the original
+	if (!traced && (s_quality < 2 || !RenderHorizons(context, m_linearDepth, m_normals, m_occlusion)))
 	{
 		SSAO2(context, m_depth, m_linearDepth, m_normals, m_occlusion);
 	}
@@ -926,14 +933,14 @@ void SlSceneSSAOTask::Process(SlRenderContext& context, SlSceneManager*)
 			SlSSAODump_Save(context, occlusion, dumpFolder, index, "raw");
 			SSAOBlur(context, occlusion, spare);
 			SlSSAODump_Save(context, spare, dumpFolder, index, "box");
-			if (BlurDepthAware(context, occlusion, spare))
+			if (BlurDepthAware(context, occlusion, spare, traced))
 			{
 				SlSSAODump_Save(context, spare, dumpFolder, index, "aware");
 			}
 		}
 		if (m_blurEnabled != 0)
 		{
-			if (s_quality == 0 || !BlurDepthAware(context, occlusion, spare))
+			if (s_quality == 0 || !BlurDepthAware(context, occlusion, spare, traced))
 			{
 				SSAOBlur(context, occlusion, spare);
 			}

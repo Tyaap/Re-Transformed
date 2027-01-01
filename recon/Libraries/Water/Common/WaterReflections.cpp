@@ -3,19 +3,27 @@
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include "WaterSimulationBatch.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
+#include "SlGI/Common/SlGIDeferredShadingTask.h"
+#include "SlSceneManager/Common/SlRayTracedLighting.h"
 #include "SlSceneManager/Common/SlScenePSSMTask.h"
 #include <d3d9.h>
 #include <d3dcompiler.h>
 #include <stdlib.h>
+#include <unordered_map>
+#include <vector>
 
 namespace
 {
 	enum { kStatBit = 64 };          // its bit in g_SlSceneShaders_statMade and _statBroken
+	enum { kShadowStage = 12, kShadowConstant = 220 };  // the game's programs go up to 219
 	enum { kColourStage = 13, kDepthStage = 14 };  // past the eight the context caches
 	enum { kFirstConstant = 10, kConstants = 5 };  // between the water materials' own
 
-	IDirect3DPixelShader9* g_WaterReflections_programs[WaterReflections::kind_Count] = { 0 };
-	unsigned int g_WaterReflections_broken = 0;
+	// what a program is for: following the rays over the screen, giving them to SlRayTracedLighting, and showing what they met
+	enum Part { part_Search, part_Rays, part_Traced, part_Count };
+
+	IDirect3DPixelShader9* g_WaterReflections_programs[part_Count][WaterReflections::kind_Count] = { };
+	unsigned int g_WaterReflections_broken[part_Count] = { };
 	WaterReflections::Kind g_WaterReflections_kind = WaterReflections::kind_None;
 
 	const float kFarthest = 2000.0f;  // how far a ray goes
@@ -31,6 +39,8 @@ namespace
 	// What it found is shown soft, as the painted look of the game's water has it, not as a mirror: twelve points along the
 	// way to it (and a little to each side) averaged, without those far nearer or further than it, its colours and brightness
 	// held back, never more than 0.4 of the water's colour, and fading out with the length of the way over the screen.
+	// Traced rays (PART 1 draws them, PART 2 what they met) are shown as softly: the points are around the pixel itself,
+	// over as much of the picture as the way there is of the whole way to the eye.
 	const char kSource[] =
 		"sampler2D colour : register(s13);\n"
 		"sampler2D depth : register(s14);\n"
@@ -120,8 +130,31 @@ namespace
 		"	share = max(share * 0.8, (0.02 + 0.98 * pow(1 - saturate(dot(-away, face)), 5)) * texel.z);\n"
 		"	float3 ray = reflect(away, face);\n"
 		"	ray.y = max(ray.y, 0.01);\n"
+		"#if PART == 1\n"
+		"	return float4(ray, dot(toClipW, float4(i.at, 1)));\n"
+		"#else\n"
 		"	float4 from4 = float4(i.at, 1);\n"
 		"	float3 from = float3(dot(toClipX, from4), dot(toClipY, from4), dot(toClipW, from4));\n"
+		"#if PART == 2\n"
+		"	float2 here = from.xy / from.z * float2(0.5, -0.5) + 0.5 + texel.xy;\n"
+		"	float4 met = tex2Dlod(colour, float4(here, 0, 0));\n"
+		"	float way = met.a > 0 ? met.a : 50;\n"
+		"	float2 up = normalize(float2(toClipX.y, -toClipY.y) + float2(0, 1e-5)) * 0.02 * way / (way + from.z);\n"
+		"	float2 aside = float2(-up.y, up.x) * 0.35;\n"
+		"	float4 sum = 0;\n"
+		"	float rays = 0;\n"
+		"	[unroll] for (int k = 0; k < 12; ++k)\n"
+		"	{\n"
+		"		float s = (k - 5.5) / 5.5;\n"
+		"		float4 there = tex2Dlod(colour, float4(here + up * s + aside * ((k % 3) - 1), 0, 0));\n"
+		"		float weight = 1.1 - s * s;\n"
+		"		rays += there.a >= 0 ? weight : 0;\n"
+		"		sum += there.a > 0 ? float4(min(there.rgb, 1.5), 1) * weight : 0;\n"
+		"	}\n"
+		"	float3 soft = sum.rgb / max(sum.a, 1e-3);\n"
+		"	soft = lerp(dot(soft, float3(0.3, 0.59, 0.11)), soft, 0.8);\n"
+		"	return float4(soft, min(share, 0.4) * sum.a / max(rays, 1e-3));\n"
+		"#else\n"
 		"	float3 along = float3(dot(toClipX.xyz, ray), dot(toClipY.xyz, ray), dot(toClipW.xyz, ray));\n"
 		"	float reach = along.z < 0 ? min(depths.z, -0.9 * from.z / along.z) : depths.z;\n"
 		"	float3 to = from + along * reach;\n"
@@ -184,25 +217,126 @@ namespace
 		"	float3 soft = sum.rgb / max(sum.a, 1e-3);\n"
 		"	soft = lerp(dot(soft, float3(0.3, 0.59, 0.11)), soft, 0.8);\n"
 		"	return float4(soft, strength * saturate(sum.a * 0.244 - 0.6));\n"
+		"#endif\n"
+		"#endif\n"
 		"}\n";
 
-	IDirect3DPixelShader9* GetProgram(IDirect3DDevice9* device, unsigned int kind)
+	DWORD Register(DWORD type, DWORD number, DWORD more)
 	{
-		IDirect3DPixelShader9*& program = g_WaterReflections_programs[kind];
-		if (program != 0 || (g_WaterReflections_broken & (1 << kind)) != 0)
+		return 0x80000000 | ((type << D3DSP_REGTYPE_SHIFT) & D3DSP_REGTYPE_MASK) | ((type << D3DSP_REGTYPE_SHIFT2) & D3DSP_REGTYPE_MASK2) | number | more;
+	}
+
+	bool IsRegister(DWORD token, DWORD type, DWORD number)
+	{
+		return ((token & D3DSP_REGTYPE_MASK) >> D3DSP_REGTYPE_SHIFT | (token & D3DSP_REGTYPE_MASK2) >> D3DSP_REGTYPE_SHIFT2) == type && (token & D3DSP_REGNUM_MASK) == number;
+	}
+
+	// A program that reads the shadow maps with the shadow taken from kShadowStage instead, at the pixel's own place. It looks in all the splits, then
+	// takes one by the distances to their spheres, the first one's (c190, its radius in w) last: cmp shadow, distance - c190.w, the others', its own.
+	// That becomes what was traced.
+	bool TakeShadow(const std::vector<DWORD>& code, std::vector<DWORD>& out)
+	{
+		const DWORD kSphere = 190, kXyzw = 0xE4 << D3DSP_SWIZZLE_SHIFT, kXyxy = 0x44 << D3DSP_SWIZZLE_SHIFT, kZwzw = 0xEE << D3DSP_SWIZZLE_SHIFT;
+		const DWORD kAll = D3DSP_WRITEMASK_ALL, kXy = D3DSP_WRITEMASK_0 | D3DSP_WRITEMASK_1;
+		const auto length = [&](size_t at) { return (code[at] & D3DSI_OPCODE_MASK) == D3DSIO_COMMENT ? (code[at] & D3DSI_COMMENTSIZE_MASK) >> D3DSI_COMMENTSIZE_SHIFT :
+			(code[at] & D3DSI_INSTLENGTH_MASK) >> D3DSI_INSTLENGTH_SHIFT; };
+		if (code.empty() || code[0] != D3DPS_VERSION(3, 0))
+		{
+			return false;
+		}
+		DWORD temp = 0;  // the first none of it uses
+		for (size_t at = 1; code[at] != D3DSIO_END; at += 1 + length(at))
+		{
+			const DWORD opcode = code[at] & D3DSI_OPCODE_MASK;
+			for (DWORD i = opcode == D3DSIO_DCL ? 2 : 1; opcode != D3DSIO_COMMENT && i <= (opcode == D3DSIO_DEF || opcode == D3DSIO_DEFI ? 1 : length(at)); ++i)
+			{
+				const DWORD number = code[at + i] & D3DSP_REGNUM_MASK;
+				temp = IsRegister(code[at + i], D3DSPR_TEMP, number) && number >= temp ? number + 1 : temp;
+			}
+		}
+		out.assign(1, code[0]);
+		size_t at = 1;
+		for (; (code[at] & D3DSI_OPCODE_MASK) == D3DSIO_COMMENT; at += 1 + length(at))
+		{
+			out.insert(out.end(), code.begin() + at, code.begin() + at + 1 + length(at));
+		}
+		const DWORD place = Register(D3DSPR_MISCTYPE, D3DSMO_POSITION, 0);
+		const DWORD before[] = { D3DSIO_DCL | 2 << D3DSI_INSTLENGTH_SHIFT, 0x80000000, place | kXy,
+			D3DSIO_DCL | 2 << D3DSI_INSTLENGTH_SHIFT, 0x80000000 | D3DSTT_2D, Register(D3DSPR_SAMPLER, kShadowStage, kAll) };
+		out.insert(out.end(), before, before + sizeof(before) / sizeof(before[0]));
+		DWORD from = 0;  // the distance from the first split's edge, as it is written
+		unsigned int found = 0;
+		for (; code[at] != D3DSIO_END; at += 1 + length(at))
+		{
+			const DWORD* const words = &code[at];
+			const DWORD opcode = words[0] & D3DSI_OPCODE_MASK;
+			const DWORD mask = opcode == D3DSIO_ADD || opcode == D3DSIO_CMP ? words[1] & D3DSP_WRITEMASK_ALL : 0;
+			const DWORD part = mask == D3DSP_WRITEMASK_0 ? 0 : mask == D3DSP_WRITEMASK_1 ? 1 : mask == D3DSP_WRITEMASK_2 ? 2 : mask == D3DSP_WRITEMASK_3 ? 3 : 4;
+			const auto taken = [&](DWORD source) { return (source >> (D3DSP_SWIZZLE_SHIFT + part * 2)) & 3; };
+			if (from != 0 && opcode == D3DSIO_CMP && part < 4 && IsRegister(words[2], D3DSPR_TEMP, from & D3DSP_REGNUM_MASK) && (from & (D3DSP_WRITEMASK_0 << taken(words[2]))) != 0)
+			{
+				const DWORD own = Register(D3DSPR_TEMP, temp, 0);
+				const DWORD instead[] = { D3DSIO_MAD | 4 << D3DSI_INSTLENGTH_SHIFT, own | kAll, place | kXyxy, Register(D3DSPR_CONST, kShadowConstant, kXyxy), Register(D3DSPR_CONST, kShadowConstant, kZwzw),
+					D3DSIO_TEX | 3 << D3DSI_INSTLENGTH_SHIFT, own | kAll, own | kXyzw, Register(D3DSPR_SAMPLER, kShadowStage, kXyzw),
+					D3DSIO_MOV | 2 << D3DSI_INSTLENGTH_SHIFT, words[1], own };  // (.xxxx)
+				out.insert(out.end(), instead, instead + sizeof(instead) / sizeof(instead[0]));
+				from = 0;
+				++found;
+				continue;
+			}
+			if (opcode == D3DSIO_ADD && part < 4 && ((IsRegister(words[2], D3DSPR_CONST, kSphere) && taken(words[2]) == 3) || (IsRegister(words[3], D3DSPR_CONST, kSphere) && taken(words[3]) == 3)))
+			{
+				from = words[1];
+			}
+			out.insert(out.end(), words, words + 1 + length(at));
+		}
+		out.push_back(D3DSIO_END);
+		return found == 1 && temp < 32;
+	}
+
+	// the program set now, changed so (kept with it; 0 when it can't be)
+	IDirect3DPixelShader9* GetShadowed(IDirect3DDevice9* device, IDirect3DPixelShader9* own)
+	{
+		static std::unordered_map<IDirect3DPixelShader9*, IDirect3DPixelShader9*> s_programs;
+		const auto known = s_programs.find(own);
+		if (known != s_programs.end())
+		{
+			return known->second;
+		}
+		IDirect3DPixelShader9* program = 0;
+		UINT size = 0;
+		if (own != 0 && own->GetFunction(0, &size) == D3D_OK)
+		{
+			std::vector<DWORD> code(size / sizeof(DWORD));
+			std::vector<DWORD> changed;
+			if (own->GetFunction(code.data(), &size) != D3D_OK || !TakeShadow(code, changed) || device->CreatePixelShader(changed.data(), &program) != D3D_OK)
+			{
+				program = 0;
+			}
+			own->AddRef();  // (so that no other gets its place in memory)
+		}
+		s_programs[own] = program;
+		return program;
+	}
+
+	IDirect3DPixelShader9* GetProgram(IDirect3DDevice9* device, unsigned int kind, Part part)
+	{
+		IDirect3DPixelShader9*& program = g_WaterReflections_programs[part][kind];
+		if (program != 0 || (g_WaterReflections_broken[part] & (1 << kind)) != 0)
 		{
 			return program;
 		}
 		char name[12];
 		_itoa_s(kind, name, 10);
-		const D3D_SHADER_MACRO macros[] = { { "WATER", name }, { 0, 0 } };
+		const char partName[2] = { static_cast<char>('0' + part), 0 };
+		const D3D_SHADER_MACRO macros[] = { { "WATER", name }, { "PART", partName }, { 0, 0 } };
 		ID3DBlob* code = 0;
 		ID3DBlob* errors = 0;
 		if (D3DCompile(kSource, sizeof(kSource) - 1, 0, macros, 0, "main", "ps_3_0", 0, 0, &code, &errors) != S_OK ||
 			device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &program) != D3D_OK)
 		{
 			program = 0;
-			g_WaterReflections_broken |= 1 << kind;
+			g_WaterReflections_broken[part] |= 1 << kind;
 		}
 		(program != 0 ? g_SlSceneShaders_statMade : g_SlSceneShaders_statBroken) |= kStatBit;
 		if (errors != 0)
@@ -221,9 +355,109 @@ namespace
 		D3DRS_ALPHATESTENABLE, D3DRS_COLORWRITEENABLE };
 	const DWORD kValues[] = { TRUE, D3DBLEND_SRCALPHA, D3DBLEND_INVSRCALPHA, D3DBLENDOP_ADD, FALSE, FALSE,
 		D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE };
+
+	// the batch drawn to the texture its rays go in
+	void DrawRays(SlRenderContext& context, const WaterSimulationBatch* batch, IDirect3DTexture9* rays, IDirect3DPixelShader9* program)
+	{
+		IDirect3DDevice9* const device = context.m_pDevice;
+		IDirect3DSurface9* scene = 0;
+		IDirect3DSurface9* target = 0;
+		D3DVIEWPORT9 viewport;
+		if (device->GetRenderTarget(0, &scene) == D3D_OK && device->GetViewport(&viewport) == D3D_OK && rays->GetSurfaceLevel(0, &target) == D3D_OK)
+		{
+			device->SetRenderTarget(0, target);
+			device->Clear(0, 0, D3DCLEAR_TARGET, 0, 1.0f, 0);
+			device->SetViewport(&viewport);
+			device->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+			device->SetRenderState(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE | D3DCOLORWRITEENABLE_ALPHA);
+			device->SetPixelShader(program);
+			Water13Renderable_Platform_Render(context, batch);
+			device->SetRenderTarget(0, scene);
+			device->SetViewport(&viewport);
+			for (unsigned int i = 0; i < sizeof(kStates) / sizeof(kStates[0]); ++i)
+			{
+				device->SetRenderState(kStates[i], kValues[i]);
+			}
+		}
+		if (target != 0)
+		{
+			target->Release();
+		}
+		if (scene != 0)
+		{
+			scene->Release();
+		}
+	}
 }
 
 unsigned int WaterReflections::s_level = 0;
+
+namespace
+{
+	bool g_WaterReflections_raysDrawn = false;  // for the batch
+
+	// what the programs take of the view
+	void SetConstants(SlRenderContext& context, const SeInstanceCameraNode* camera, const SlTexture& colour)
+	{
+		// the screen's x, y and w for a point relative to the camera, as the vertices' are: the view's turn without its move
+		const SlSimdMath::SlMatrix4& turn = context.m_viewProjection;
+		const SlSimdMath::SlMatrix4& projection = context.m_projection;
+		float constants[kConstants][4] = {
+			{ turn.row[0].X(), turn.row[1].X(), turn.row[2].X(), projection.row[3].X() },
+			{ turn.row[0].Y(), turn.row[1].Y(), turn.row[2].Y(), projection.row[3].Y() },
+			{ turn.row[0].W(), turn.row[1].W(), turn.row[2].W(), projection.row[3].W() },
+			{ 0.0f, 0.0f, kFarthest, kRipples },
+			{ 0.5f / static_cast<float>(colour.m_width), 0.5f / static_cast<float>(colour.m_height), kStrength, kSmoother } };
+		WaterUtils_DepthParams(camera, constants[3][0], constants[3][1]);
+		context.m_pDevice->SetPixelShaderConstantF(kFirstConstant, constants[0], kConstants);
+	}
+
+	void PutBackStates(SlRenderContext& context)
+	{
+		for (unsigned int i = 0; i < sizeof(kStates) / sizeof(kStates[0]); ++i)
+		{
+			context.m_pDevice->SetRenderState(kStates[i], context.m_renderStates[kStates[i]]);
+		}
+	}
+}
+
+void WaterReflections::DrawShadows(SlRenderContext& context, const WaterSimulationBatch* batch)
+{
+	g_WaterReflections_raysDrawn = false;
+	SeWindowNode* const view = context.m_pWindow;
+	if (SlRayTracedLighting::s_shadows == 0 || g_WaterReflections_kind == kind_None || view == 0 || view->m_pCamera == 0)
+	{
+		return;
+	}
+	IDirect3DDevice9* const device = context.m_pDevice;
+	const SlResPtr<SlTexture> colour(view->m_targets[4]);
+	IDirect3DTexture9* const rays = colour.Get() != 0 ? SlRayTracedLighting::GetRays(context, *colour.Get()) : 0;
+	IDirect3DPixelShader9* const raysProgram = rays != 0 ? GetProgram(device, g_WaterReflections_kind, part_Rays) : 0;
+	IDirect3DPixelShader9* const program = raysProgram != 0 ? GetShadowed(device, context.m_pPixelShader) : 0;
+	if (program == 0)
+	{
+		return;
+	}
+	SetConstants(context, view->m_pCamera, *colour.Get());
+	DrawRays(context, batch, rays, raysProgram);
+	g_WaterReflections_raysDrawn = true;
+	PutBackStates(context);
+	IDirect3DTexture9* const shadows = SlRayTracedLighting::DrawWater(context, *colour.Get());
+	if (shadows != 0)
+	{
+		const float scale[4] = { 1.0f / static_cast<float>(colour->m_width), 1.0f / static_cast<float>(colour->m_height),
+			0.5f / static_cast<float>(colour->m_width), 0.5f / static_cast<float>(colour->m_height) };
+		device->SetPixelShaderConstantF(kShadowConstant, scale, 1);
+		device->SetTexture(kShadowStage, shadows);
+		device->SetSamplerState(kShadowStage, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+		device->SetSamplerState(kShadowStage, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+		device->SetSamplerState(kShadowStage, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+		device->SetSamplerState(kShadowStage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+		device->SetSamplerState(kShadowStage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+		device->SetSamplerState(kShadowStage, D3DSAMP_SRGBTEXTURE, 0);
+	}
+	device->SetPixelShader(shadows != 0 ? program : context.m_pPixelShader);
+}
 
 void WaterReflections::SetKind(Kind kind)
 {
@@ -234,6 +468,13 @@ void WaterReflections::Draw(SlRenderContext& context, const WaterSimulationBatch
 {
 	const Kind kind = g_WaterReflections_kind;
 	g_WaterReflections_kind = kind_None;
+	const bool raysDrawn = g_WaterReflections_raysDrawn;
+	g_WaterReflections_raysDrawn = false;
+	if (raysDrawn)
+	{
+		context.m_pDevice->SetPixelShader(context.m_pPixelShader);
+		context.m_pDevice->SetTexture(kShadowStage, 0);
+	}
 	SeWindowNode* const view = context.m_pWindow;
 	if (s_level == 0 || kind == kind_None || view == 0 || view->m_pCamera == 0)
 	{
@@ -243,30 +484,39 @@ void WaterReflections::Draw(SlRenderContext& context, const WaterSimulationBatch
 	const SlResPtr<SlTexture> colour(view->m_targets[4]);
 	const SlResPtr<SlTexture> depth(view->m_targets[1]);
 	IDirect3DDevice9* const device = context.m_pDevice;
-	IDirect3DPixelShader9* const program = colour.Get() != 0 && depth.Get() != 0 ? GetProgram(device, kind) : 0;
+	if (colour.Get() == 0 || depth.Get() == 0)
+	{
+		return;
+	}
+	IDirect3DTexture9* const rays = SlRayTracedLighting::s_reflections != 0 ? SlRayTracedLighting::GetRays(context, *colour.Get()) : 0;
+	IDirect3DPixelShader9* const raysProgram = rays != 0 ? GetProgram(device, kind, part_Rays) : 0;
+	IDirect3DPixelShader9* const program = GetProgram(device, kind, raysProgram != 0 ? part_Traced : part_Search);
 	if (program == 0)
 	{
 		return;
 	}
 
-	// the screen's x, y and w for a point relative to the camera, as the vertices' are: the view's turn without its move
-	const SlSimdMath::SlMatrix4& turn = context.m_viewProjection;
-	const SlSimdMath::SlMatrix4& projection = context.m_projection;
-	float constants[kConstants][4] = {
-		{ turn.row[0].X(), turn.row[1].X(), turn.row[2].X(), projection.row[3].X() },
-		{ turn.row[0].Y(), turn.row[1].Y(), turn.row[2].Y(), projection.row[3].Y() },
-		{ turn.row[0].W(), turn.row[1].W(), turn.row[2].W(), projection.row[3].W() },
-		{ 0.0f, 0.0f, kFarthest, kRipples },
-		{ 0.5f / static_cast<float>(colour->m_width), 0.5f / static_cast<float>(colour->m_height), kStrength, kSmoother } };
-	WaterUtils_DepthParams(view->m_pCamera, constants[3][0], constants[3][1]);
-	device->SetPixelShaderConstantF(kFirstConstant, constants[0], kConstants);
-
+	SetConstants(context, view->m_pCamera, *colour.Get());
+	const unsigned int count = sizeof(kStates) / sizeof(kStates[0]);
+	for (unsigned int i = 0; i < count; ++i)
+	{
+		device->SetRenderState(kStates[i], kValues[i]);
+	}
+	IDirect3DBaseTexture9* textures[2] = { colour->m_platform.m_pTexture, depth->m_platform.m_pTexture };
+	if (raysProgram != 0)
+	{
+		if (!raysDrawn)
+		{
+			DrawRays(context, batch, rays, raysProgram);
+		}
+		textures[0] = SlRayTracedLighting::DrawReflections(context, *colour.Get(), view->GetDeferredGiTask().Get());
+	}
 	const DWORD stages[2] = { kColourStage, kDepthStage };
-	const SlTexture* const textures[2] = { colour.Get(), depth.Get() };
 	for (unsigned int i = 0; i < 2; ++i)
 	{
-		const DWORD filter = i == 0 ? D3DTEXF_LINEAR : D3DTEXF_POINT;
-		device->SetTexture(stages[i], textures[i]->m_platform.m_pTexture);
+		// (a ray that met nothing doesn't mix with one that did)
+		const DWORD filter = i == 0 && raysProgram == 0 ? D3DTEXF_LINEAR : D3DTEXF_POINT;
+		device->SetTexture(stages[i], textures[i]);
 		device->SetSamplerState(stages[i], D3DSAMP_MINFILTER, filter);
 		device->SetSamplerState(stages[i], D3DSAMP_MAGFILTER, filter);
 		device->SetSamplerState(stages[i], D3DSAMP_MIPFILTER, D3DTEXF_NONE);
@@ -274,19 +524,14 @@ void WaterReflections::Draw(SlRenderContext& context, const WaterSimulationBatch
 		device->SetSamplerState(stages[i], D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
 		device->SetSamplerState(stages[i], D3DSAMP_SRGBTEXTURE, 0);
 	}
-	const unsigned int count = sizeof(kStates) / sizeof(kStates[0]);
-	for (unsigned int i = 0; i < count; ++i)
+	if (textures[0] != 0)
 	{
-		device->SetRenderState(kStates[i], kValues[i]);
+		device->SetPixelShader(program);
+		Water13Renderable_Platform_Render(context, batch);
 	}
-	device->SetPixelShader(program);
-	Water13Renderable_Platform_Render(context, batch);
 
 	// what the engine had
-	for (unsigned int i = 0; i < count; ++i)
-	{
-		device->SetRenderState(kStates[i], context.m_renderStates[kStates[i]]);
-	}
+	PutBackStates(context);
 	device->SetPixelShader(context.m_pPixelShader);
 	device->SetTexture(kColourStage, 0);
 	device->SetTexture(kDepthStage, 0);

@@ -8,6 +8,7 @@
 #include "SlSceneTonalBloomColourGradingTask.h"
 #include "SlAntiAliasing.h"
 #include "SlMotionVectors.h"
+#include "SlRayTracedLighting.h"
 #include "SlUpscaling.h"
 #include "SlScenePSSMTask.h"
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
@@ -900,6 +901,7 @@ void SlSceneTonalBloomColourGradingTaskDeviceListener::OnDeviceLost(SlRenderCont
 		m_pOwner->ReleaseReadbackSurfaces(context);
 		SlAntiAliasing::ReleaseRenderTargetsForResize();  // not from the original game
 		SlMotionVectors::ReleaseRenderTargetsForResize();
+		SlRayTracedLighting::ReleaseRenderTargetsForResize();
 		SlUpscaling::OnDeviceLost();
 	}
 }
@@ -920,6 +922,7 @@ void SlSceneTonalBloomColourGradingTask::ReleaseRenderTargetsForResize()
 	SlToneMapping_Release();  // not from the original game
 	SlAntiAliasing::ReleaseRenderTargetsForResize();  // not from the original game
 	SlMotionVectors::ReleaseRenderTargetsForResize();
+	SlRayTracedLighting::ReleaseRenderTargetsForResize();
 	SlUpscaling::ReleaseRenderTargetsForResize();
 	m_screenScene.Reset();
 	m_solidScene.Reset();

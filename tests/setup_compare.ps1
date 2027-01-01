@@ -42,6 +42,13 @@ $table = [ordered]@{
     shadowquality1 = @{ SART_SHADOWQUALITY = 1 }
     shadowquality2 = @{ SART_SHADOWQUALITY = 2 }
     shadowquality3 = @{ SART_SHADOWQUALITY = 3 }
+    rayshadows = @{ SART_RAYTRACEDSHADOWS = 2 }
+    raylamps = @{ SART_RAYTRACEDSHADOWS = 3 }
+    rayocclusion = @{ SART_RAYTRACEDOCCLUSION = 2 }
+    rayreflections = @{ SART_RAYTRACEDREFLECTIONS = 2 }
+    raygi = @{ SART_RAYTRACEDGI = 2 }
+    raytracinglow = @{ SART_RAYTRACEDSHADOWS = 1; SART_RAYTRACEDOCCLUSION = 1; SART_RAYTRACEDREFLECTIONS = 1; SART_RAYTRACEDGI = 1 }
+    raytracing = @{ SART_RAYTRACEDSHADOWS = 2; SART_RAYTRACEDOCCLUSION = 2; SART_RAYTRACEDREFLECTIONS = 2; SART_RAYTRACEDGI = 2 }
     dither0 = @{ SART_DITHER = 0 }
     water3 = @{ waterlevel = 3 }
     allfidelity = @{ SART_SHADOWQUALITY = 3; SART_REFLECTIONS = 1; SART_AMBIENTOCCLUSION = 3; SART_WATERLEVEL = 3 }

@@ -4,6 +4,7 @@
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlGIDeferredShadingTask.h"
+#include "SlSceneManager/Common/SlRayTracedLighting.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlSceneManager/Common/SlSceneTask.h"
 #include "SlRender/Common/SlTexture.h"
@@ -242,6 +243,11 @@ void SlSceneDeferredGIShadingTask::RenderLights(SlRenderContext& context, SlScen
 
 void SlSceneDeferredGIShadingTask::Process(SlRenderContext& context, SlSceneManager* scene)
 {
+	if (SlRayTracedLighting::DrawBounced(context, *this))  // not in the original
+	{
+		SlRayTracedLighting::DrawShine(context, *this);
+		return;
+	}
 	SlDisplay::BeginScene(context, 0);
 	SlRenderer::SetRenderTarget(context, m_renderTarget, 0, 0);
 	SlRenderer::PushViewport(context, m_viewport);
@@ -250,6 +256,7 @@ void SlSceneDeferredGIShadingTask::Process(SlRenderContext& context, SlSceneMana
 	SlRenderStateManager::PopState(context, 1);
 	SlRenderer::PopViewport(context);
 	SlDisplay::EndScene(context, 0);
+	SlRayTracedLighting::DrawShine(context, *this);  // not in the original
 	// the material's texture 4 is fetched and dropped.
 	TexturePtr unused = m_material->GetTexture(context, 4);
 }

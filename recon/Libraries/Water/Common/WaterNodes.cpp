@@ -32,6 +32,7 @@ void WaterRenderable_DrawColour(SlRenderContext& context, Water13Renderable* ren
 		SlRenderStateManager::PushState(context, state, 1);
 	}
 	renderable->m_shader->SetColourShader(context);
+	WaterReflections::DrawShadows(context, &renderable->m_batch);  // not in the original
 	Water13Renderable_Platform_Render(context, &renderable->m_batch);
 	WaterReflections::Draw(context, &renderable->m_batch);  // not in the original
 	renderable->m_shader->UnSetColourShader(context);

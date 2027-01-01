@@ -9,6 +9,7 @@
 
 #include "SlDxvk.h"
 #include "SlUpscaler.h"
+#include "SlRayTracing.h"
 
 namespace dxvk {
   Logger Logger::s_instance("d3d9.log");
@@ -56,6 +57,8 @@ namespace
 	//   the GPU's memory where Resizable BAR lets the CPU write to it) unless the <resizablebar> setting is 0
 	// - DXVK binds its resources with VK_EXT_descriptor_heap on NVIDIA's drivers from 595.84 (dxvk.enableDescriptorHeap).
 	//   DLSS then reports success but its picture is black, so with DLSS chosen DXVK binds them as on other drivers
+	// - With that, or VK_EXT_descriptor_buffer (dxvk.enableDescriptorBuffer, on by default for AMD's RX 7000 and later too),
+	//   its image views have no Vulkan handle, by which the traced rays read the textures: both are off for those
 	// - DXVK keeps the driver from giving a full screen window the display to itself (dxvk.allowFse). The game's
 	//   exclusive full screen is meant to have it, and G-SYNC set to full screen only, NVIDIA's default, needs it
 	struct SlDxvkConfig
@@ -67,9 +70,13 @@ namespace
 		{
 			std::string config = "d3d9.dpiAware = False;d3d9.cachedWriteOnlyBuffers = ";
 			config += resizableBar ? "False" : "True";
-			if (SlUpscaler_IsWithoutDescriptorHeap())
+			if (SlUpscaler_IsWithoutDescriptorHeap() || SlRayTracing_IsChosen())
 			{
 				config += ";dxvk.enableDescriptorHeap = False";
+			}
+			if (SlRayTracing_IsChosen())
+			{
+				config += ";dxvk.enableDescriptorBuffer = False";
 			}
 			if (exclusive)
 			{

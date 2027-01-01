@@ -32,4 +32,10 @@
         <motionblur>0</motionblur>
         <screensplash>1</screensplash>
     </graphics>
+    <raytracing>
+        <shadows>0</shadows>
+        <ambientocclusion>0</ambientocclusion>
+        <reflections>0</reflections>
+        <globalillumination>0</globalillumination>
+    </raytracing>
 </config>

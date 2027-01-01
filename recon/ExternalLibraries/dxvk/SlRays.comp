@@ -1,0 +1,1360 @@
+#version 460
+#extension GL_EXT_ray_query : require
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_scalar_block_layout : require
+#extension GL_EXT_nonuniform_qualifier : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+// Not in the original game: the sun's shadows by rays, one from each pixel's surface towards the sun, the light from
+// all around that reaches it, by a few short ones, what is reflected, by one the way the surface reflects, and the light the scene
+// gives itself, by those of a grid of probes around the camera (see SlRayTracing.h).
+// Compiled by the project with glslang.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+// Soft edges take three steps. A shadow's edge is as wide as what casts it is far from the surface (times the sun's size in
+// the sky), and the rays give that distance: so the hard shadows are blurred by just that, on the surface they fall on.
+layout(constant_id = 0) const uint kStep = 0;
+const uint kStep_Distance = 0;  // the rays, to distances: what blocks the sun, 0 where nothing does
+const uint kStep_Blur = 1;      // distances to light
+const uint kStep_Smooth = 2;    // light to the mask, without the grain of the blur's few samples
+const uint kStep_Occlusion = 3; // (on its own) the light from all around, to the mask
+const uint kStep_Reflections = 4; // (on its own) what is reflected, to the mask, half as wide and high
+const uint kStep_Probes = 5;      // the light that comes to some of the probes, one a group
+const uint kStep_Bounced = 6;     // that light added to the picture, the mask
+const uint kStep_Settle = 7;      // the probes' light gone over to what was traced last, 64 of them a group
+const uint kStep_Shine = 8;       // (then ShineShown) what shiny surfaces reflect
+const uint kStep_ShineShown = 9;  // that in the picture, the mask
+const uint kStep_BouncedSome = 10; // (before Bounced, when quality is 1) the light on each second pixel both ways
+const uint kStep_Lamps = 11;      // (then LampsShown) how much of the lamps' light nothing keeps away
+const uint kStep_LampsShown = 12; // so much of it added to the picture, the mask
+const uint kStep_Water = 13;      // (then WaterShown) the sun on the water
+const uint kStep_WaterShown = 14; // that with soft edges, the mask
+
+layout(buffer_reference, scalar) readonly buffer Words { uint at[]; };
+struct Vertex
+{
+	vec2 texCoords;
+	uint normal;
+	uint colour;
+};
+layout(buffer_reference, scalar) readonly buffer Vertices { Vertex at[]; };
+
+// what an instance looks like, by its custom index
+struct Surface
+{
+	Vertices vertices;
+	Words indices;
+	vec3 u;          // the texture coordinates' transform
+	vec3 v;
+	float threshold; // it is a hole where the alpha of the image holes is less
+	uint holes;
+	uint indexSize;
+	uint image;      // its colour, times the one below; kNoImage: only that
+	vec3 colour;
+	uint unlit;      // it is as bright as that, whatever the light
+	uint paint;      // a car's image of its colours by the way it faces, which the other lies over as far as its alpha says
+	uint paintSphere;   // it is of a ball, else from what faces the eye to what is seen from the side
+	float texCoordsPerUnit;  // how far the texture coordinates go over one unit
+};
+layout(buffer_reference, scalar) readonly buffer Surfaces { Surface at[]; };
+const uint kNoImage = 0xFFFFFFFF;
+
+// SlRayLamp
+struct Lamp
+{
+	vec3 position;
+	vec3 direction;
+	vec3 colour;
+	vec3 fade;
+	vec3 cone;
+	uint still;      // light bounces that came from it
+};
+layout(buffer_reference, scalar, buffer_reference_align = 8) readonly buffer Lamps { Lamp at[]; };
+
+layout(buffer_reference, scalar) buffer Pixels { float at[]; };
+layout(buffer_reference, scalar) buffer PixelWords { uint at[]; };
+
+// The light around points on three grids, each coarser and larger than the one before, which go with the camera. A point stays where it is in the
+// world while it is in its grid, at the same place in the buffer: where its cell is, counted around the grid's size.
+const uint kLevels = 3;
+const ivec3 kGrid = ivec3(32, 16, 32);
+const float kSpacing[kLevels] = float[](12.0, 48.0, 192.0);
+struct Probe
+{
+	ivec3 cell;
+	uint used;       // 0: nothing is known there, or it is inside something; kUsed_Alone: nothing is near it
+	vec3 mean;       // of the light from all directions
+	vec3 along[3];   // of that times the direction's x, y and z
+	vec3 shown;      // those two as they are used: they go over to what was traced last a little each frame
+	vec3 shownAlong[3];
+	uint far[64];    // how far it is to what is around it, in the grid's spacing, and the square of that, 8 by 8 directions (halves)
+};
+layout(buffer_reference, scalar) buffer Probes { Probe at[]; };
+const uint kUsed_Alone = 2;
+
+// SlRayProbe
+struct Update
+{
+	uint probe;
+	uint how;        // SlRayProbe::m_how
+};
+layout(buffer_reference, scalar) readonly buffer Updates { Update at[]; };
+const uint kHow_Fresh = 1;
+const uint kHow_IfNear = 2;
+
+layout(buffer_reference, scalar) readonly buffer Frame
+{
+	vec3 eye;
+	vec3 right;
+	vec3 up;
+	vec3 forward;
+	vec3 light;
+	vec2 depthScale;
+	uvec2 size;
+	Surfaces surfaces;
+	Pixels distances;
+	Pixels lights;
+	float softness;  // the sun's radius in the sky (its tangent)
+	float radius;    // how far what keeps the light from all around away may be
+	vec3 sun;        // for what is reflected: the sun's colour, the light from all around, and the light the scene gives itself,
+	vec3 ambient;    // which is in a box of three volumes
+	vec3 bounced;
+	vec3 bouncedFrom;
+	vec3 bouncedScale;
+	uint lampCount;
+	Lamps lamps;
+	uint levels;     // kLevels, 0 without the probes
+	Probes probes;
+	Updates updates;
+	ivec3 corners[kLevels];  // the grids' first cells
+	vec3 sky[4];     // the light from where nothing is, as Probe.mean and along, but for a direction
+	float settle;    // the part of the way the probes' light goes over in this frame
+	vec4 diffuse;    // what the scene's task takes of it, as SlSceneDeferredGIShadingTask
+	vec4 specular;
+	PixelWords tiles;  // for each 8 by 8 pixels what is in them (kTile_)
+	uint quality;    // the setting: of the light from all around how many rays, of the light the scene gives itself 1 for some pixels
+	uint lampShadows; // what is in the way of a lamp's light keeps it away
+};
+
+layout(binding = 0) uniform accelerationStructureEXT scene;
+layout(binding = 1) uniform sampler2D depthMap;
+layout(binding = 2) uniform writeonly image2D mask;
+layout(binding = 2, rgba16f) uniform readonly image2D picture;
+layout(set = 1, binding = 0) uniform sampler2D images[];
+layout(binding = 3) uniform sampler2D normalMap;  // (for what is reflected: the rays, and how far along the view they begin)
+layout(binding = 4) uniform sampler2D colourMap;  // the scene as it is seen
+layout(binding = 5) uniform sampler3D bouncedMaps[3];
+layout(push_constant) uniform Constants { Frame frame; };
+
+const uint kSun = 1;  // what its rays may hit, as SlRayKind
+const float kFarthest = 100000.0;
+
+// (where Direct3D 9 has the pixel: its centre on a whole number)
+vec3 Direction(vec2 pixel)
+{
+	const vec2 at = pixel * 2.0 / vec2(frame.size) - 1.0;
+	return frame.forward + frame.right * at.x - frame.up * at.y;
+}
+
+float Distance(float depth)
+{
+	return frame.depthScale.y / (depth - frame.depthScale.x);
+}
+
+uint Index(Surface surface, uint i)
+{
+	if (surface.indexSize == 4)
+	{
+		return surface.indices.at[i];
+	}
+	return bitfieldExtract(surface.indices.at[i >> 1], int(i & 1) * 16, 16);
+}
+
+vec2 TexCoords(Surface surface, uint triangle, vec2 between)
+{
+	const vec2 a = surface.vertices.at[Index(surface, triangle * 3)].texCoords;
+	const vec2 b = surface.vertices.at[Index(surface, triangle * 3 + 1)].texCoords;
+	const vec2 c = surface.vertices.at[Index(surface, triangle * 3 + 2)].texCoords;
+	const vec3 at = vec3(a + (b - a) * between.x + (c - a) * between.y, 1.0);
+	return vec2(dot(at, surface.u), dot(at, surface.v));
+}
+
+// the ray meets the triangle where its texture isn't a hole
+bool IsSolid(rayQueryEXT query)
+{
+	Surface surface = frame.surfaces.at[rayQueryGetIntersectionInstanceCustomIndexEXT(query, false)];
+	const vec2 at = TexCoords(surface, rayQueryGetIntersectionPrimitiveIndexEXT(query, false), rayQueryGetIntersectionBarycentricsEXT(query, false));
+	// (a few coarse texels are read much faster than many fine ones, and do where a ray is one of many)
+	return textureLod(images[nonuniformEXT(surface.holes)], at, kStep == kStep_Probes ? 3.0 : (kStep == kStep_Occlusion ? 2.0 : 0.0)).w >= surface.threshold;
+}
+
+uint At(ivec2 pixel)
+{
+	return uint(pixel.y) * frame.size.x + uint(pixel.x);
+}
+
+float DistanceAt(ivec2 pixel)
+{
+	return Distance(texelFetch(depthMap, pixel, 0).x);
+}
+
+// where a point is in the picture, in pixels
+vec2 Project(vec3 position)
+{
+	const vec3 ahead = normalize(cross(frame.up, frame.right));
+	const vec3 to = position - frame.eye;
+	const vec3 at = to / dot(to, ahead) * dot(frame.forward, ahead) - frame.forward;
+	return (vec2(dot(at, frame.right) / dot(frame.right, frame.right), -dot(at, frame.up) / dot(frame.up, frame.up)) + 1.0) * 0.5 * vec2(frame.size);
+}
+
+// the distance to the next surface point on either side, whichever is on the same surface (at the picture's edge there is
+// only one)
+vec3 Slope(vec3 position, float away, ivec2 pixel, ivec2 aside)
+{
+	const ivec2 before = max(pixel - aside, ivec2(0));
+	const ivec2 after = min(pixel + aside, ivec2(frame.size) - 1);
+	const float awayBefore = DistanceAt(before);
+	const float awayAfter = DistanceAt(after);
+	return after == pixel || (before != pixel && abs(awayBefore - away) < abs(awayAfter - away)) ? position - (frame.eye + Direction(vec2(before)) * awayBefore) :
+		frame.eye + Direction(vec2(after)) * awayAfter - position;
+}
+
+vec3 Normal(vec3 position, float away, ivec2 pixel)
+{
+	return normalize(cross(Slope(position, away, pixel, ivec2(1, 0)), Slope(position, away, pixel, ivec2(0, 1))));
+}
+
+// what is in the way of the pixel's ray: how far, 0 when nothing is
+float Trace(ivec2 pixel, float away)
+{
+	// off the surface by what the depth can be wrong by, also towards its front: the sun's ray leaves one it only grazes too
+	// slowly, and such a triangle would darken itself in one frame and not in the next. Only triangles facing the light cast
+	// shadows, as in the shadow maps
+	const vec3 direction = Direction(vec2(pixel));
+	const vec3 position = frame.eye + direction * away;
+	const vec3 normal = Normal(position, away, pixel);
+	const vec3 origin = position + (frame.light + normal * (dot(normal, direction) > 0.0 ? -1.0 : 1.0)) * (0.002 + away * 0.0005);
+	rayQueryEXT query;
+	const uint first = frame.softness == 0.0 ? gl_RayFlagsTerminateOnFirstHitEXT : 0;
+	rayQueryInitializeEXT(query, scene, gl_RayFlagsCullFrontFacingTrianglesEXT | first, kSun, origin, 0.0, frame.light, kFarthest);
+	// (it stops only for the meshes with holes)
+	while (rayQueryProceedEXT(query))
+	{
+		if (IsSolid(query))
+		{
+			rayQueryConfirmIntersectionEXT(query);
+		}
+	}
+	return rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionNoneEXT ? 0.0 : max(rayQueryGetIntersectionTEXT(query, true), 0.001);
+}
+
+const float kWidest = 40.0;       // the blur's largest radius, in pixels
+const float kFarthestEdge = 60.0; // what casts from farther away has an edge as if from here
+
+const uint kTile_Lit = 1;
+const uint kTile_Shadowed = 2;
+
+uint TileAt(ivec2 tile)
+{
+	return uint(tile.y) * ((frame.size.x + 7u) / 8u) + uint(tile.x);
+}
+
+float Blur(ivec2 pixel, float away)
+{
+	const vec3 position = frame.eye + Direction(vec2(pixel)) * away;
+	const float pixelSize = away * length(frame.right) * 2.0 / float(frame.size.x);
+	const vec3 normal = Normal(position, away, pixel);
+	const vec3 side = normalize(cross(normal, abs(normal.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+	const vec3 other = cross(normal, side);
+	const float turn = fract(52.9829189 * fract(dot(vec2(pixel), vec2(0.06711056, 0.00583715)))) * 6.2831853;
+
+	// first how far what casts here is, then the shadow over the edge that makes
+	float radius = min(kFarthestEdge * frame.softness, kWidest * pixelSize);
+	float lit = frame.distances.at[At(pixel)] == 0.0 ? 1.0 : 0.0;
+	for (int step = 0; step < 2; ++step)
+	{
+		const int count = step == 0 ? 12 : 16;
+		float distances = 0.0;
+		float blocked = 0.0;
+		float seen = 0.0;
+		for (int i = 0; i < count; ++i)
+		{
+			const float angle = float(i) * 2.3999632 + turn;
+			const float from = sqrt((float(i) + 0.5) / float(count)) * radius;
+			const ivec2 at = ivec2(round(Project(position + (side * cos(angle) + other * sin(angle)) * from)));
+			if (any(lessThan(at, ivec2(0))) || any(greaterThanEqual(at, ivec2(frame.size))))
+			{
+				continue;
+			}
+			const vec3 there = frame.eye + Direction(vec2(at)) * DistanceAt(at) - position;
+			if (abs(dot(there, normal)) > 0.25 * radius + pixelSize * 2.0 || dot(there, there) > 4.0 * radius * radius + pixelSize * pixelSize * 8.0)
+			{
+				continue;  // another surface
+			}
+			const float far = frame.distances.at[At(at)];
+			seen += 1.0;
+			blocked += far != 0.0 ? 1.0 : 0.0;
+			distances += min(far, kFarthestEdge);
+		}
+		if (blocked == 0.0 || blocked == seen)
+		{
+			return seen == 0.0 ? lit : 1.0 - blocked / seen;
+		}
+		if (step == 0)
+		{
+			radius = min(distances / blocked * frame.softness, radius);
+			if (radius < pixelSize * 0.5)
+			{
+				return lit;
+			}
+		}
+		else
+		{
+			lit = 1.0 - blocked / seen;
+		}
+	}
+	return lit;
+}
+
+float Smooth(ivec2 pixel, float away)
+{
+	const float middle = frame.lights.at[At(pixel)];
+	if (middle == 0.0 || middle == 1.0)
+	{
+		return middle;  // (a hard edge stays as it is)
+	}
+	float sum = 0.0;
+	float weights = 0.0;
+	for (int y = -2; y <= 1; ++y)
+	{
+		for (int x = -2; x <= 1; ++x)
+		{
+			const ivec2 at = clamp(pixel + ivec2(x, y), ivec2(0), ivec2(frame.size) - 1);
+			const float weight = abs(DistanceAt(at) - away) < away * 0.02 ? 1.0 : 0.0;
+			sum += frame.lights.at[At(at)] * weight;
+			weights += weight;
+		}
+	}
+	return weights == 0.0 ? middle : sum / weights;
+}
+
+shared uint g_tile;
+shared uint g_around;
+shared uint g_nearest;  // pixel's distance from the eye, in thousandths
+
+// the shadow's rays, and what is in the tile
+void TraceTile(ivec2 pixel, bool inside)
+{
+	if (gl_LocalInvocationIndex == 0)
+	{
+		g_tile = 0;
+	}
+	barrier();
+	if (inside)
+	{
+		const float depth = texelFetch(depthMap, pixel, 0).x;
+		const float far = depth < 1.0 ? Trace(pixel, Distance(depth)) : 0.0;
+		if (frame.softness == 0.0)
+		{
+			imageStore(mask, pixel, vec4(far == 0.0 ? 1.0 : 0.0));  // (no soft edges: done)
+		}
+		else
+		{
+			frame.distances.at[At(pixel)] = far;
+			if (depth < 1.0)
+			{
+				atomicOr(g_tile, far == 0.0 ? kTile_Lit : kTile_Shadowed);
+			}
+		}
+	}
+	barrier();
+	if (gl_LocalInvocationIndex == 0 && frame.softness != 0.0)
+	{
+		frame.tiles.at[TileAt(ivec2(gl_WorkGroupID.xy))] = g_tile;
+	}
+}
+
+// the blur, where there are light and shadow as near to the tile as an edge may be wide
+void BlurTile(ivec2 pixel, bool inside)
+{
+	if (gl_LocalInvocationIndex == 0)
+	{
+		g_around = 0;
+		g_nearest = 0xFFFFFFFF;
+	}
+	barrier();
+	const float depth = inside ? texelFetch(depthMap, pixel, 0).x : 1.0;
+	const float away = Distance(depth);
+	if (depth < 1.0)
+	{
+		atomicMin(g_nearest, uint(away * 1000.0));
+	}
+	barrier();
+	const ivec2 tile = ivec2(gl_WorkGroupID.xy);
+	const float pixelSize = float(g_nearest) * 0.001 * length(frame.right) * 2.0 / float(frame.size.x);
+	const int reach = g_nearest == 0xFFFFFFFF ? -1 : int(ceil(min(kFarthestEdge * frame.softness / pixelSize, kWidest) / 8.0));
+	const int across = reach * 2 + 1;
+	for (int i = int(gl_LocalInvocationIndex); i < across * across; i += 64)
+	{
+		const ivec2 at = tile + ivec2(i % across, i / across) - reach;
+		if (all(greaterThanEqual(at, ivec2(0))) && all(lessThan(at * 8, ivec2(frame.size))))
+		{
+			atomicOr(g_around, frame.tiles.at[TileAt(at)] & (kTile_Lit | kTile_Shadowed));
+		}
+	}
+	barrier();
+	if (inside)
+	{
+		const float lit = depth == 1.0 || frame.distances.at[At(pixel)] == 0.0 ? 1.0 : 0.0;
+		frame.lights.at[At(pixel)] = depth < 1.0 && g_around == (kTile_Lit | kTile_Shadowed) ? Blur(pixel, away) : lit;
+	}
+}
+
+const uint kAround = 2;  // what they may hit, as SlRayKind
+
+float Occlusion(ivec2 pixel, float away)
+{
+	const vec3 position = frame.eye + Direction(vec2(pixel)) * away;
+	const float pixelSize = away * length(frame.right) * 2.0 / float(frame.size.x);
+	if (frame.radius < pixelSize * 1.5)
+	{
+		return 1.0;
+	}
+	vec3 flatNormal = Normal(position, away, pixel);
+	flatNormal *= dot(flatNormal, position - frame.eye) > 0.0 ? -1.0 : 1.0;
+	const vec3 right = normalize(frame.right);
+	const vec3 up = normalize(frame.up);
+	const vec3 mapped = texelFetch(normalMap, pixel, 0).xyz * 2.0 - 1.0;
+	vec3 normal = normalize(right * mapped.x + up * mapped.y + cross(right, up) * mapped.z);
+	normal = dot(normal, flatNormal) > 0.1 ? normal : flatNormal;
+	const vec3 side = normalize(cross(normal, abs(normal.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+	const vec3 other = cross(normal, side);
+	const vec3 origin = position + flatNormal * (0.005 + away * 0.001);
+
+	// (neighbours far apart in the order)
+	const uvec2 cell = uvec2(pixel) & 3u;
+	const uint mixed = cell.x ^ cell.y;
+	const uint rays = 1u << (frame.quality - 1u);  // (the 4 by 4 pixels around it together go all around)
+	const uint order = (mixed & 1u) << 3 | (cell.y & 1u) << 2 | (mixed & 2u) | (cell.y & 2u) >> 1;
+	float reached = 0.0;
+	for (uint i = 0; i < rays; ++i)
+	{
+		// spread evenly over the hemisphere, more along the normal, as the light counts
+		const uint index = order * rays + i;
+		const float outward = (float(index) + 0.5) / float(16u * rays);
+		const float turn = float(bitfieldReverse(index)) * 2.3283064e-10 * 6.2831853;
+		vec3 direction = (side * cos(turn) + other * sin(turn)) * sqrt(outward) + normal * sqrt(1.0 - outward);
+		direction -= flatNormal * min(dot(direction, flatNormal), 0.0) * 2.0;
+		rayQueryEXT query;
+		// what is nearer keeps more away: as many of the rays go far enough to meet it
+		const float reach = frame.radius * (fract(float(index) * 0.618034) + 0.2) / 1.2;
+		rayQueryInitializeEXT(query, scene, gl_RayFlagsTerminateOnFirstHitEXT, kAround, origin, 0.0, direction, reach);
+		while (rayQueryProceedEXT(query))
+		{
+			if (IsSolid(query))
+			{
+				rayQueryConfirmIntersectionEXT(query);
+			}
+		}
+		reached += rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionNoneEXT ? 1.0 : 0.0;
+	}
+	return reached / float(rays);
+}
+
+// how much of a lamp's light comes to a point, without the way the surface there faces
+float Strength(Lamp lamp, vec3 to, float far)
+{
+	if (far >= lamp.fade.x + lamp.fade.y)
+	{
+		return 0.0;
+	}
+	const float near = 1.0 - clamp((far - lamp.fade.x) / lamp.fade.y, 0.0, 1.0);
+	const float inside = clamp(-dot(lamp.direction, to) / far - lamp.cone.x, 0.0, 1.0) * lamp.cone.y;
+	return pow(near, lamp.fade.z) * pow(inside, lamp.cone.z);
+}
+
+const float kDimmest = 0.0005;    // light
+const float kLampSize = 0.3;      // a lamp's radius: how soft its shadows' edges are
+const float kLampFixture = 0.6;   // what is this near to it is what holds it
+
+// nothing is between a point and a lamp. Only triangles facing the lamp are in the way, as for the sun's shadows: from inside its shade it shines out
+bool Reaches(vec3 origin, vec3 lamp, uint kinds)
+{
+	const vec3 to = lamp - origin;
+	const float far = length(to);
+	if (far <= kLampFixture)
+	{
+		return true;
+	}
+	rayQueryEXT query;
+	rayQueryInitializeEXT(query, scene, gl_RayFlagsCullFrontFacingTrianglesEXT | gl_RayFlagsTerminateOnFirstHitEXT, kinds, origin, 0.0, to / far, far - kLampFixture);
+	while (rayQueryProceedEXT(query))
+	{
+		if (IsSolid(query))
+		{
+			rayQueryConfirmIntersectionEXT(query);
+		}
+	}
+	return rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionNoneEXT;
+}
+
+// which of 16 each pixel is among 4 by 4 of them
+uint Order(ivec2 pixel)
+{
+	const uvec2 cell = uvec2(pixel) & 3u;
+	const uint mixed = cell.x ^ cell.y;
+	return (mixed & 1u) << 3 | (cell.y & 1u) << 2 | (mixed & 2u) | (cell.y & 2u) >> 1;
+}
+
+// that point of 16 that fill a circle across a way, from its middle
+vec3 InCircle(vec3 way, uint point)
+{
+	const float turn = float(point) * 2.3999632;
+	const vec3 side = normalize(cross(way, abs(way.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+	return (side * cos(turn) + cross(side, way) * sin(turn)) * sqrt((float(point) + 0.5) / 16.0);
+}
+
+// the sun shines on the water there, which is so far away; each of 4 by 4 pixels looks at another point of it
+bool SunOnWater(ivec2 pixel, float away)
+{
+	const vec3 way = normalize(frame.light + InCircle(frame.light, Order(pixel)) * frame.softness);
+	rayQueryEXT query;
+	rayQueryInitializeEXT(query, scene, gl_RayFlagsCullFrontFacingTrianglesEXT | gl_RayFlagsTerminateOnFirstHitEXT, kSun,
+		frame.eye + Direction(vec2(pixel)) * away + frame.light * (0.02 + away * 0.001), 0.0, way, kFarthest);
+	while (rayQueryProceedEXT(query))
+	{
+		if (IsSolid(query))
+		{
+			rayQueryConfirmIntersectionEXT(query);
+		}
+	}
+	return rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionNoneEXT;
+}
+
+// that over 4 by 4 pixels
+float WaterShown(ivec2 pixel, float away)
+{
+	vec2 sum = vec2(0.0);
+	for (int y = -2; y <= 1; ++y)
+	{
+		for (int x = -2; x <= 1; ++x)
+		{
+			const ivec2 at = clamp(pixel + ivec2(x, y), ivec2(0), ivec2(frame.size) - 1);
+			sum += abs(texelFetch(normalMap, at, 0).w - away) < away * 0.1 ? vec2(frame.lights.at[At(at)], 1.0) : vec2(0.0);
+		}
+	}
+	return sum.x / max(sum.y, 1.0);
+}
+
+const uint kLampRays = 2;         // for each pixel
+const uint kLampWords = 16;       // 512 lamps: any more cast no shadows
+shared int g_from[3];             // what the tile shows, from the eye in 16ths
+shared int g_to[3];
+shared uint g_near[kLampWords];   // a bit for each lamp whose light comes to the tile
+
+// a lamp's light on a surface. (A little also where that faces away: the materials' shine isn't in this)
+vec3 LampLight(Lamp lamp, vec3 position, vec3 normal)
+{
+	const vec3 to = lamp.position - position;
+	const float far = length(to);
+	return lamp.colour * (Strength(lamp, to, far) * (max(dot(normal, to) / far, 0.0) + 0.02));
+}
+
+float Brightest(vec3 colour)
+{
+	return max(max(colour.x, colour.y), colour.z);
+}
+
+// the lamps whose light comes to the tile
+void FindLamps(vec3 fromEye, bool shines)
+{
+	if (gl_LocalInvocationIndex < kLampWords)
+	{
+		g_near[gl_LocalInvocationIndex] = 0;
+	}
+	if (gl_LocalInvocationIndex < 3)
+	{
+		g_from[gl_LocalInvocationIndex] = 0x7FFFFFFF;
+		g_to[gl_LocalInvocationIndex] = -0x7FFFFFFF;
+	}
+	barrier();
+	for (int i = 0; i < 3 && shines; ++i)
+	{
+		atomicMin(g_from[i], int(floor(fromEye[i] * 16.0)));
+		atomicMax(g_to[i], int(ceil(fromEye[i] * 16.0)));
+	}
+	barrier();
+	if (g_from[0] <= g_to[0])
+	{
+		const vec3 from = vec3(g_from[0], g_from[1], g_from[2]) / 16.0;
+		const vec3 to = vec3(g_to[0], g_to[1], g_to[2]) / 16.0;
+		for (uint i = gl_LocalInvocationIndex; i < min(frame.lampCount, kLampWords * 32); i += 64)
+		{
+			const vec3 lamp = frame.lamps.at[i].position - frame.eye;
+			const vec3 fade = frame.lamps.at[i].fade;
+			if (distance(lamp, clamp(lamp, from, to)) < fade.x + fade.y)
+			{
+				atomicOr(g_near[i / 32], 1u << i % 32);
+			}
+		}
+	}
+	barrier();
+}
+
+// the part of the lamps' light on the pixel's surface that nothing keeps away, in each colour. Where it has more lamps than rays they go to
+// some of them, more often to those that give it more light, which 4 by 4 pixels share out; each also goes to another point of its lamp
+vec3 LampsReach(ivec2 pixel, float away)
+{
+	const vec3 direction = Direction(vec2(pixel));
+	const vec3 position = frame.eye + direction * away;
+	vec3 flatNormal = Normal(position, away, pixel);
+	flatNormal *= dot(flatNormal, direction) > 0.0 ? -1.0 : 1.0;
+	const vec3 mapped = texelFetch(normalMap, pixel, 0).xyz * 2.0 - 1.0;
+	const vec3 right = normalize(frame.right);
+	const vec3 up = normalize(frame.up);
+	const vec3 normal = normalize(right * mapped.x + up * mapped.y + cross(right, up) * mapped.z);
+	vec3 all = vec3(0.0);
+	float sum = 0.0;
+	uint count = 0;
+	for (uint word = 0; word < kLampWords; ++word)
+	{
+		for (uint bits = g_near[word]; bits != 0; bits &= bits - 1)
+		{
+			const vec3 light = LampLight(frame.lamps.at[word * 32 + findLSB(bits)], position, normal);
+			const float bright = Brightest(light);
+			if (bright > kDimmest)
+			{
+				all += light;
+				sum += bright;
+				++count;
+			}
+		}
+	}
+	const vec3 origin = position + flatNormal * (0.01 + away * 0.001);
+	const uint order = Order(pixel);
+	const float apart = sum / float(kLampRays);
+	float next = (float(order) + 0.5) / 16.0 * apart;  // the ray to come goes to the lamp whose light makes the sum go over this
+	float before = 0.0;
+	uint rays = 0;
+	vec3 blocked = vec3(0.0);
+	for (uint word = 0; word < kLampWords; ++word)
+	{
+		for (uint bits = g_near[word]; bits != 0 && rays < min(count, kLampRays); bits &= bits - 1)
+		{
+			const Lamp lamp = frame.lamps.at[word * 32 + findLSB(bits)];
+			const vec3 light = LampLight(lamp, position, normal);
+			const float bright = Brightest(light);
+			if (bright <= kDimmest)
+			{
+				continue;
+			}
+			before += bright;
+			float share = 0.0;  // of the light, what one ray stands for
+			if (count <= kLampRays)
+			{
+				share = 1.0;
+			}
+			else if (before > next)
+			{
+				const float times = floor((before - next) / apart) + 1.0;
+				next += times * apart;
+				share = times * apart / bright;
+			}
+			if (share > 0.0)
+			{
+				const vec3 at = lamp.position + InCircle(normalize(lamp.position - position), (order * 7u + rays * 5u) & 15u) * kLampSize;
+				blocked += Reaches(origin, at, kAround) ? vec3(0.0) : light * share;
+				++rays;
+			}
+		}
+	}
+	return 1.0 - blocked / max(all, vec3(1e-6));
+}
+
+// that over 4 by 4 pixels
+vec3 LampsShown(ivec2 pixel, float away)
+{
+	vec4 sum = vec4(0.0);
+	for (int y = -2; y <= 1; ++y)
+	{
+		for (int x = -2; x <= 1; ++x)
+		{
+			const ivec2 at = clamp(pixel + ivec2(x, y), ivec2(0), ivec2(frame.size) - 1);
+			const vec4 there = vec4(unpackHalf2x16(PixelWords(frame.distances).at[At(at)]), unpackHalf2x16(PixelWords(frame.lights).at[At(at)]));  // (w: 0 where no lamp shines)
+			sum += abs(DistanceAt(at) - away) < away * 0.02 ? vec4(there.xyz, 1.0) * there.w : vec4(0.0);
+		}
+	}
+	return sum.w > 0.0 ? clamp(sum.xyz / sum.w, 0.0, 1.0) : vec3(1.0);
+}
+
+const uint kMirror = 4;                // what is reflected, as SlRayKind
+const uint kStill = 8;                 // what the probes see, as SlRayKind, and what casts shadows there
+const uint kStillSun = 16;
+const float kFarthestReflected = 2000.0;
+const float kTexels = 64.0;            // how fine the textures are in a reflection, which is shown soft
+
+// directions on a square
+vec2 ToSquare(vec3 direction)
+{
+	const vec3 at = direction / (abs(direction.x) + abs(direction.y) + abs(direction.z));
+	const vec2 folded = (1.0 - abs(at.yx)) * mix(vec2(-1.0), vec2(1.0), greaterThanEqual(at.xy, vec2(0.0)));
+	return (at.z >= 0.0 ? at.xy : folded) * 0.5 + 0.5;
+}
+
+vec3 FromSquare(vec2 square)
+{
+	const vec2 at = square * 2.0 - 1.0;
+	vec3 direction = vec3(at, 1.0 - abs(at.x) - abs(at.y));
+	if (direction.z < 0.0)
+	{
+		direction.xy = (1.0 - abs(at.yx)) * mix(vec2(-1.0), vec2(1.0), greaterThanEqual(at, vec2(0.0)));
+	}
+	return normalize(direction);
+}
+
+uint ProbeAt(uint level, ivec3 cell)
+{
+	const ivec3 at = ((cell % kGrid) + kGrid) % kGrid;
+	return uint(((int(level) * kGrid.z + at.z) * kGrid.y + at.y) * kGrid.x + at.x);
+}
+
+// how far it is to what is in that direction of a probe, in its grid's spacing, and the square of that
+vec2 FarAt(uint probe, vec3 direction)
+{
+	const vec2 at = ToSquare(direction) * 8.0 - 0.5;
+	const vec2 between = fract(at);
+	vec2 sum = vec2(0.0);
+	for (uint i = 0; i < 4; ++i)
+	{
+		const ivec2 aside = ivec2(i & 1u, i >> 1);
+		const ivec2 texel = clamp(ivec2(floor(at)) + aside, ivec2(0), ivec2(7));
+		const vec2 share = mix(1.0 - between, between, vec2(aside));
+		sum += unpackHalf2x16(frame.probes.at[probe].far[texel.y * 8 + texel.x]) * share.x * share.y;
+	}
+	return sum;
+}
+
+// The light on a surface from what a probe knows of it. (A plain sum of the four goes below nothing opposite a bright place; this is
+// Geomerics' formula, which has the same mean and direction.)
+vec3 LightOn(uint probe, vec3 normal)
+{
+	const vec3 mean = frame.probes.at[probe].shown;
+	const vec3 along[3] = frame.probes.at[probe].shownAlong;
+	vec3 light;
+	for (uint c = 0; c < 3; ++c)
+	{
+		const vec3 way = vec3(along[0][c], along[1][c], along[2][c]);
+		const float far = length(way);
+		const float ratio = min(far / max(mean[c], 1e-6), 1.0);
+		const float towards = clamp(0.5 + 0.5 * dot(normal, way) / max(far, 1e-9), 0.0, 1.0);
+		const float power = 1.0 + 2.0 * ratio;
+		const float even = (1.0 - ratio) / (1.0 + ratio);
+		light[c] = mean[c] * (even + (1.0 - even) * (power + 1.0) * pow(towards, power));
+	}
+	return light;
+}
+
+// the light of the eight probes around a surface that it can be seen from, times their weights, and the sum of those.
+// (the fifth root of the light is what is mixed, as DDGI does: a little of the daylight behind a wall would else outshine
+// a dark room)
+vec4 FromProbes(uint level, vec3 position, vec3 normal)
+{
+	const float spacing = kSpacing[level];
+	const vec3 from = position + normal * 0.25 * spacing;
+	const vec3 at = from / spacing;
+	const vec3 between = fract(at);
+	vec4 sum = vec4(0.0);
+	for (uint i = 0; i < 8; ++i)
+	{
+		const ivec3 aside = ivec3(i & 1u, (i >> 1) & 1u, i >> 2);
+		const ivec3 cell = ivec3(floor(at)) + aside;
+		const uint index = ProbeAt(level, cell);
+		if (frame.probes.at[index].used == 0 || frame.probes.at[index].cell != cell)
+		{
+			continue;
+		}
+		const vec3 share = mix(1.0 - between, between, vec3(aside));
+		const vec3 to = vec3(cell) * spacing - from;
+		const float far = length(to);
+		const float facing = dot(normalize(vec3(cell) * spacing - position), normal) * 0.5 + 0.5;
+		float weight = (share.x * share.y * share.z + 0.001) * (facing * facing + 0.05);
+		const vec2 clear = FarAt(index, far > 0.0 ? -to / far : normal);
+		const float beyond = far / spacing - clear.x - 0.03;
+		if (beyond > 0.0)
+		{
+			const float spread = max(clear.y - clear.x * clear.x, 0.004);
+			const float seen = spread / (spread + beyond * beyond);
+			weight *= seen * seen * seen;
+		}
+		weight *= min(weight * weight * 400.0, 1.0);  // (what is hardly seen not at all)
+		if (weight < 1e-6)
+		{
+			continue;
+		}
+		sum += vec4(pow(LightOn(index, normal), vec3(0.2)), 1.0) * weight;
+	}
+	return sum;
+}
+
+// the light the scene gives a surface: from the probes, and from the track's volumes where there are none
+vec3 Bounced(vec3 position, vec3 normal)
+{
+	vec3 light = vec3(0.0);
+	float left = 1.0;
+	for (uint level = 0; level < frame.levels && left > 0.01; ++level)
+	{
+		// (from the eye, not from the grid's edge, which moves a whole cell at a time)
+		const vec3 away = abs(position - frame.eye) / (kSpacing[level] * (vec3(kGrid) * 0.5 - 1.75));
+		const float share = 1.0 - smoothstep(0.5, 1.0, max(max(away.x, away.y), away.z));
+		if (share > 0.0)
+		{
+			const vec4 found = FromProbes(level, position, normal);
+			const float taken = left * share * clamp(found.w * 50.0, 0.0, 1.0);
+			const vec3 root = found.xyz / max(found.w, 1e-6);
+			light += taken * root * root * root * root * root;
+			left -= taken;
+		}
+	}
+	if (left > 0.01 && frame.bounced != vec3(0.0))
+	{
+		const vec3 at = (position - frame.bouncedFrom) * frame.bouncedScale;
+		const vec4 y = textureLod(bouncedMaps[0], at, 0.0);
+		const vec4 z = textureLod(bouncedMaps[1], at, 0.0);
+		const vec4 x = textureLod(bouncedMaps[2], at, 0.0);
+		light += left * max(vec3(y.w, z.w, x.w) - y.xyz * normal.y - z.xyz * normal.z - x.xyz * normal.x, 0.0) * frame.bounced;
+	}
+	return light;
+}
+
+// how wide what the ray stands for is where it meets something, per unit of its way, and at its start; 0: not known
+float g_spread = 0.0;
+float g_width = 0.0;
+
+// the light the triangle a ray met sends back along it, as SlSceneDeferredShadingTask and SlSceneDeferredGIShadingTask light the scene
+vec3 Light(rayQueryEXT query, vec3 position, vec3 direction)
+{
+	Surface surface = frame.surfaces.at[rayQueryGetIntersectionInstanceCustomIndexEXT(query, true)];
+	const uint triangle = rayQueryGetIntersectionPrimitiveIndexEXT(query, true);
+	const vec2 between = rayQueryGetIntersectionBarycentricsEXT(query, true);
+	const vec3 parts = vec3(1.0 - between.x - between.y, between);
+	vec3 normal = vec3(0.0);
+	vec3 colour = vec3(0.0);
+	for (uint i = 0; i < 3; ++i)
+	{
+		const Vertex vertex = surface.vertices.at[Index(surface, triangle * 3 + i)];
+		normal += unpackSnorm4x8(vertex.normal).xyz * parts[i];
+		colour += unpackUnorm4x8(vertex.colour).xyz * parts[i];
+	}
+	const mat3 toWorld = mat3(rayQueryGetIntersectionObjectToWorldEXT(query, true));
+	normal = toWorld * normal;
+	normal = dot(normal, normal) > 0.0 ? normalize(normal) : -direction;
+	normal *= dot(normal, direction) > 0.0 ? -1.0 : 1.0;
+	colour *= surface.colour;
+	vec4 over = vec4(1.0, 1.0, 1.0, 0.0);
+	if (surface.image != kNoImage)
+	{
+		const vec2 size = vec2(textureSize(images[nonuniformEXT(surface.image)], 0));
+		float smoother = max(log2(max(size.x, size.y) / kTexels), 0.0);
+		if (g_spread > 0.0 && surface.texCoordsPerUnit > 0.0)
+		{
+			const float perUnit = surface.texCoordsPerUnit * sqrt(abs(surface.u.x * surface.v.y - surface.u.y * surface.v.x) * size.x * size.y) / max(length(toWorld[0]), 1e-6);
+			smoother = max(log2(perUnit * (g_width + g_spread * rayQueryGetIntersectionTEXT(query, true))), 0.0);
+		}
+		over = textureLod(images[nonuniformEXT(surface.image)], TexCoords(surface, triangle, between), smoother);
+	}
+	if (surface.paint != kNoImage)
+	{
+		vec2 at = vec2(1.0 - abs(dot(normal, direction)), 0.0);
+		if (surface.paintSphere != 0)
+		{
+			const vec3 side = normalize(cross(direction, abs(direction.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+			at = vec2(dot(normal, side), -dot(normal, cross(side, direction))) * 0.5 + 0.5;
+		}
+		colour *= textureLod(images[nonuniformEXT(surface.paint)], at, 0.0).xyz;
+		over.xyz = mix(vec3(1.0), over.xyz, over.w);
+	}
+	colour *= over.xyz;
+	if (surface.unlit != 0)
+	{
+		return colour;
+	}
+	vec3 light = frame.ambient + Bounced(position, normal);
+	const float facing = dot(normal, frame.light);
+	if (facing > 0.0)
+	{
+		rayQueryEXT shadow;
+		rayQueryInitializeEXT(shadow, scene, gl_RayFlagsCullFrontFacingTrianglesEXT | gl_RayFlagsTerminateOnFirstHitEXT, kStep == kStep_Probes ? kStillSun : kSun, position + frame.light * 0.05, 0.0, frame.light, kFarthest);
+		while (rayQueryProceedEXT(shadow))
+		{
+			if (IsSolid(shadow))
+			{
+				rayQueryConfirmIntersectionEXT(shadow);
+			}
+		}
+		light += rayQueryGetIntersectionTypeEXT(shadow, true) == gl_RayQueryCommittedIntersectionNoneEXT ? frame.sun * facing : vec3(0.0);
+	}
+	for (uint i = 0; i < frame.lampCount; ++i)
+	{
+		const Lamp lamp = frame.lamps.at[i];
+		const vec3 to = lamp.position - position;
+		const float far = length(to);
+		const float strength = lamp.still != 0 || kStep != kStep_Probes ? Strength(lamp, to, far) * max(dot(normal, to) / far, 0.0) : 0.0;
+		if (strength > 0.001 && (frame.lampShadows == 0 || Reaches(position + normal * 0.05, lamp.position, kStep == kStep_Probes ? kStill : kMirror)))
+		{
+			light += lamp.colour * strength;
+		}
+	}
+	return colour * light;
+}
+
+// what a reflected ray meets and how far away, 0 when nothing
+vec4 Meet(vec3 origin, vec3 direction)
+{
+	rayQueryEXT query;
+	rayQueryInitializeEXT(query, scene, 0, kMirror, origin, 0.0, direction, kFarthestReflected);
+	while (rayQueryProceedEXT(query))
+	{
+		if (IsSolid(query))
+		{
+			rayQueryConfirmIntersectionEXT(query);
+		}
+	}
+	if (rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionNoneEXT)
+	{
+		return vec4(0.0);
+	}
+	const float far = max(rayQueryGetIntersectionTEXT(query, true), 0.001);
+	const vec3 position = origin + direction * far;
+
+	// as it is seen, where it is in the picture and nothing is in front of it
+	const vec3 ahead = normalize(cross(frame.up, frame.right));
+	const float away = dot(position - frame.eye, ahead) / dot(frame.forward, ahead);
+	vec3 colour = vec3(0.0);
+	float seen = 0.0;
+	if (away > 0.0)
+	{
+		const vec2 at = Project(position);
+		const vec2 inside = min(at, vec2(frame.size) - 1.0 - at) / vec2(frame.size);
+		seen = clamp(min(inside.x, inside.y) * 25.0, 0.0, 1.0);
+		// (one of its pixels is no measure for many)
+		const float pixels = (g_width + g_spread * far) / (away * length(frame.right) * 2.0 / float(frame.size.x));
+		seen *= clamp(2.0 - pixels * 0.5, 0.0, 1.0);
+		if (seen > 0.0)
+		{
+			seen = abs(DistanceAt(ivec2(at + 0.5)) - away) < 0.1 + away * 0.02 ? seen : 0.0;
+			colour = kStep == kStep_Shine ? imageLoad(picture, ivec2(at + 0.5)).xyz : textureLod(colourMap, (at + 0.5) / vec2(frame.size), 0.0).xyz;
+		}
+	}
+	if (seen < 1.0)
+	{
+		colour = mix(Light(query, position, direction), colour, seen);
+	}
+	return vec4(colour, far);
+}
+
+// what the pixel's ray meets and how far away: 0 when nothing, -1 where nothing is reflected
+vec4 Reflection(ivec2 pixel)
+{
+	const vec4 ray = texelFetch(normalMap, pixel, 0);
+	if (ray.w <= 0.0)
+	{
+		return vec4(0.0, 0.0, 0.0, -1.0);
+	}
+	const vec3 direction = normalize(ray.xyz);
+	return Meet(frame.eye + Direction(vec2(pixel)) * ray.w + direction * (0.01 + ray.w * 0.002), direction);
+}
+
+// the way what shines there reflects (w: how near it is, 0 when nothing shines)
+vec4 ShineAt(ivec2 pixel)
+{
+	const vec4 written = texelFetch(normalMap, clamp(pixel, ivec2(0), ivec2(frame.size) - 1), 0);
+	const uint way = uint(written.x);
+	return vec4(FromSquare(vec2(way >> 12, way & 4095u) / 4095.0), fract(written.w));
+}
+
+// how far the ways of the pixels on either side are from this one's, whichever is less
+float SpreadAlong(ivec2 pixel, ivec2 aside, vec4 here)
+{
+	const vec4 before = ShineAt(pixel - aside);
+	const vec4 after = ShineAt(pixel + aside);
+	const float tolerance = here.w * 0.05;
+	return min(abs(before.w - here.w) < tolerance ? length(before.xyz - here.xyz) : 1.0, abs(after.w - here.w) < tolerance ? length(after.xyz - here.xyz) : 1.0);
+}
+
+vec3 Colour(float packed)
+{
+	const uint colour = uint(packed);
+	return vec3(colour >> 16, (colour >> 8) & 255u, colour & 255u) / 255.0;
+}
+
+// how much the pixel's surface shines, 0 where it doesn't (or something else was drawn over it)
+vec3 Share(ivec2 pixel, float away)
+{
+	const vec4 written = texelFetch(normalMap, pixel, 0);
+	const float share = floor(written.w) / 512.0;
+	const float near = 1.0 / (1.0 + length(Direction(vec2(pixel)) * away));
+	return share < 0.005 || abs(fract(written.w) - near) > 0.0005 + near * 0.01 ? vec3(0.0) : Colour(written.y) * share;
+}
+
+// what is that way from a surface where a ray meets nothing: the sky as it is seen, where it is in the picture, else the light from there
+vec3 Sky(vec3 position, vec3 direction)
+{
+	const vec3 ahead = normalize(cross(frame.up, frame.right));
+	float seen = 0.0;
+	vec3 colour = vec3(0.0);
+	if (dot(direction, ahead) > 0.0)
+	{
+		const vec2 at = Project(frame.eye + direction * kFarthest);
+		const vec2 inside = min(at, vec2(frame.size) - 1.0 - at) / vec2(frame.size);
+		seen = clamp(min(inside.x, inside.y) * 10.0, 0.0, 1.0);
+		seen = seen > 0.0 && texelFetch(depthMap, ivec2(at + 0.5), 0).x == 1.0 ? seen : 0.0;
+		colour = seen > 0.0 ? imageLoad(picture, ivec2(at + 0.5)).xyz : vec3(0.0);
+	}
+	return seen < 1.0 ? mix(frame.ambient + Bounced(position, direction), colour, seen) : colour;
+}
+
+// what the pixel's surface reflects; w: how far what the next pixels show is from that, 0 where it doesn't shine
+vec4 Shine(ivec2 pixel, float away)
+{
+	const vec3 to = Direction(vec2(pixel)) * away;
+	if (Share(pixel, away) == vec3(0.0))
+	{
+		return vec4(0.0);
+	}
+	const vec4 here = ShineAt(pixel);
+	vec3 direction = here.xyz;
+	g_width = away * length(frame.right) * 2.0 / float(frame.size.x);
+	g_spread = max(max(SpreadAlong(pixel, ivec2(1, 0), here), SpreadAlong(pixel, ivec2(0, 1), here)), 0.01);
+	vec3 flatNormal = Normal(frame.eye + to, away, pixel);
+	flatNormal *= dot(flatNormal, to) > 0.0 ? -1.0 : 1.0;
+	direction = normalize(direction - flatNormal * min(dot(direction, flatNormal), 0.0) * 2.0);
+	const vec3 origin = frame.eye + to + flatNormal * (0.005 + away * 0.001);
+	const vec4 met = Meet(origin, direction);
+	return vec4(met.w == 0.0 ? Sky(origin, direction) : met.xyz, g_spread);
+}
+
+vec4 ShineKept(ivec2 pixel)
+{
+	return vec4(unpackHalf2x16(PixelWords(frame.distances).at[At(pixel)]), unpackHalf2x16(PixelWords(frame.lights).at[At(pixel)]));
+}
+
+const float kMostShine = 0.4;  // of what a surface shows, where its material shines in full
+
+// that, without the grain where a few pixels show a lot, in what the pixel showed before: it takes the place of some of the surface's own
+// light, and isn't added to it, which would hide the surface's colours where what is around it is bright. What the material took from
+// a cube map goes (see SlRayTracedShine.h)
+vec3 WithShine(ivec2 pixel, float away, vec3 before)
+{
+	const vec3 share = Share(pixel, away);
+	if (share == vec3(0.0))
+	{
+		return before;
+	}
+	const int wide = ShineKept(pixel).w > 0.03 ? 2 : 1;
+	vec4 sum = vec4(0.0);
+	for (int y = -wide; y <= wide; ++y)
+	{
+		for (int x = -wide; x <= wide; ++x)
+		{
+			const ivec2 at = clamp(pixel + ivec2(x, y), ivec2(0), ivec2(frame.size) - 1);
+			const vec4 there = ShineKept(at);
+			if (there.w > 0.0 && abs(DistanceAt(at) - away) < away * 0.02)
+			{
+				sum += vec4(there.xyz, 1.0) * exp(-float(x * x + y * y) / float(wide * wide));
+			}
+		}
+	}
+	const vec3 own = max(before - Colour(texelFetch(normalMap, pixel, 0).z) * share, 0.0);
+	return mix(own, sum.xyz / max(sum.w, 1e-6), min(share, 1.0) * kMostShine);
+}
+
+// what the 64 rays of a probe's group meet
+shared vec3 g_lights[64];
+shared vec3 g_directions[64];
+shared float g_far[64];
+shared uint g_behind[64];  // the back of something solid
+
+uint Mix(uint number)
+{
+	number = (number ^ 61u) ^ (number >> 16);
+	number *= 9u;
+	number ^= number >> 4;
+	number *= 0x27d4eb2du;
+	return number ^ (number >> 15);
+}
+
+// the light that comes to a probe from evenly spread directions, turned another way for each probe (always the same
+// for one: the light would waver with them)
+void UpdateProbe()
+{
+	const uint ray = gl_LocalInvocationIndex;
+	const Update update = frame.updates.at[gl_WorkGroupID.x];
+	const uint place = update.probe;
+	if (update.how == kHow_IfNear && frame.probes.at[place].used != 1)
+	{
+		return;
+	}
+	const uint cells = uint(kGrid.x * kGrid.y * kGrid.z);
+	const uint level = place / cells;
+	const uint inGrid = place % cells;
+	const ivec3 at = ivec3(inGrid % kGrid.x, inGrid / kGrid.x % kGrid.y, inGrid / (kGrid.x * kGrid.y));
+	const ivec3 corner = frame.corners[level];
+	const ivec3 cell = corner + (((at - corner) % kGrid) + kGrid) % kGrid;
+	const float spacing = kSpacing[level];
+	const vec3 position = vec3(cell) * spacing;
+	const float farthest = spacing * 2.5;
+
+	const uint seed = Mix(place);
+	const vec3 random = vec3(seed & 1023u, (seed >> 10) & 1023u, (seed >> 20) & 1023u) / 1024.0;
+	const vec4 turned = vec4(sqrt(1.0 - random.x) * vec2(sin(6.2831853 * random.y), cos(6.2831853 * random.y)), sqrt(random.x) * vec2(sin(6.2831853 * random.z), cos(6.2831853 * random.z)));
+	const float height = 1.0 - (float(ray) + 0.5) / 32.0;
+	const float angle = float(ray) * 2.3999632;
+	const vec3 even = vec3(vec2(cos(angle), sin(angle)) * sqrt(1.0 - height * height), height);
+	const vec3 direction = even + 2.0 * cross(turned.xyz, cross(turned.xyz, even) + turned.w * even);
+
+	rayQueryEXT query;
+	rayQueryInitializeEXT(query, scene, 0, kStill, position, 0.0, direction, kFarthestReflected);
+	while (rayQueryProceedEXT(query))
+	{
+		if (IsSolid(query))
+		{
+			rayQueryConfirmIntersectionEXT(query);
+		}
+	}
+	vec3 light = max(frame.sky[0] + frame.sky[1] * direction.x + frame.sky[2] * direction.y + frame.sky[3] * direction.z, 0.0);
+	float far = farthest;
+	uint behind = 0;
+	if (rayQueryGetIntersectionTypeEXT(query, true) != gl_RayQueryCommittedIntersectionNoneEXT)
+	{
+		far = rayQueryGetIntersectionTEXT(query, true);
+		const bool solid = frame.surfaces.at[rayQueryGetIntersectionInstanceCustomIndexEXT(query, true)].holes == kNoImage;
+		behind = solid && !rayQueryGetIntersectionFrontFaceEXT(query, true) ? 1 : 0;
+		light = Light(query, position + direction * far, direction);
+		far = behind != 0 ? far * 0.2 : far;
+	}
+	g_lights[ray] = light;
+	g_directions[ray] = direction;
+	g_far[ray] = min(far, farthest);
+	g_behind[ray] = behind;
+	barrier();
+
+	// how far it is, one of the 64 directions each
+	const vec3 middle = FromSquare((vec2(ray & 7u, ray >> 3) + 0.5) / 8.0);
+	vec3 sum = vec3(0.0);
+	for (uint i = 0; i < 64; ++i)
+	{
+		const float near = max(dot(middle, g_directions[i]), 0.0);
+		const float weight = near * near * near * near * near * near * near * near * near * near * near * near * near * near * near * near;
+		const float way = g_far[i] / spacing;
+		sum += vec3(way, way * way, 1.0) * weight;
+	}
+	frame.probes.at[place].far[ray] = packHalf2x16(sum.xy / max(sum.z, 1e-6));
+	if (ray != 0)
+	{
+		return;
+	}
+	vec3 mean = vec3(0.0);
+	vec3 along[3] = vec3[](vec3(0.0), vec3(0.0), vec3(0.0));
+	uint seen = 0;  // the rays that met no back: nothing is known of the light there
+	float nearest = farthest;
+	for (uint i = 0; i < 64; ++i)
+	{
+		nearest = min(nearest, g_far[i]);
+		seen += 1 - g_behind[i];
+	}
+	const uint backs = 64 - seen;
+	seen = max(seen, 1);
+	for (uint i = 0; i < 64; ++i)
+	{
+		const float part = g_behind[i] != 0 ? 0.0 : 1.0 / float(seen);
+		mean += g_lights[i] * part;
+		for (uint axis = 0; axis < 3; ++axis)
+		{
+			along[axis] += g_lights[i] * g_directions[i][axis] * part;
+		}
+	}
+	frame.probes.at[place].mean = mean;
+	frame.probes.at[place].along = along;
+	if (update.how == kHow_Fresh)
+	{
+		frame.probes.at[place].shown = mean;
+		frame.probes.at[place].shownAlong = along;
+	}
+	frame.probes.at[place].cell = cell;
+	// (much of the scenery has no back, and a probe may well see some of that from behind)
+	// (a surface takes its light from the probes at the corners of the cell it is in)
+	frame.probes.at[place].used = backs >= 16 ? 0 : (nearest > spacing * 2.0 ? kUsed_Alone : 1);
+}
+
+void SettleProbe()
+{
+	const uint place = gl_WorkGroupID.x * 64 + gl_LocalInvocationIndex;
+	const Probe probe = frame.probes.at[place];
+	frame.probes.at[place].shown = mix(probe.shown, probe.mean, frame.settle);
+	for (uint axis = 0; axis < 3; ++axis)
+	{
+		frame.probes.at[place].shownAlong[axis] = mix(probe.shownAlong[axis], probe.along[axis], frame.settle);
+	}
+}
+
+vec3 MappedNormal(vec3 mapped)
+{
+	const vec3 right = normalize(frame.right);
+	const vec3 up = normalize(frame.up);
+	const vec3 inView = mapped * 2.0 - 1.0;
+	return normalize(right * inView.x + up * inView.y + cross(right, up) * inView.z);
+}
+
+// the light the scene gives the pixel's surface: what the pixels around it that were lit have, where those are of the same surface
+vec3 BouncedAt(ivec2 pixel, float away, vec3 position, vec3 normal)
+{
+	if (frame.quality == 1)
+	{
+		vec4 sum = vec4(0.0);
+		for (int i = 0; i < 4; ++i)
+		{
+			const ivec2 aside = ivec2(i & 1, i >> 1);
+			const ivec2 at = (pixel / 2 + aside) * 2;
+			const ivec2 from = abs(at - pixel);
+			if (from.x < 2 && from.y < 2 && all(lessThan(at, ivec2(frame.size))) && abs(DistanceAt(at) - away) < away * 0.02)
+			{
+				const float same = max(dot(MappedNormal(texelFetch(normalMap, at, 0).xyz), normal), 0.0);
+				const float weight = same > 0.9 ? same * same * same * same * same * same * same * same : 0.0;
+				sum += vec4(unpackHalf2x16(PixelWords(frame.distances).at[At(at)]), unpackHalf2x16(PixelWords(frame.lights).at[At(at)]).x, 1.0) * weight;
+			}
+		}
+		if (sum.w > 0.0)
+		{
+			return sum.xyz / sum.w;
+		}
+	}
+	return Bounced(position, normal);
+}
+
+// that, as SlSceneDeferredGIShadingTask's program shades it
+vec3 ShadeBounced(ivec2 pixel, float away)
+{
+	const vec3 position = frame.eye + Direction(vec2(pixel)) * away;
+	const vec4 mapped = texelFetch(normalMap, pixel, 0);
+	const vec3 normal = MappedNormal(mapped.xyz);
+	const vec4 albedo = texelFetch(colourMap, pixel, 0);
+	const vec3 halfway = normalize(normalize(frame.eye - position) + normal);
+	const float shine = pow(clamp(dot(normal, halfway), 1e-5, 1.0), mapped.w * frame.specular.w * 64.0) * albedo.w;
+	const vec3 light = BouncedAt(pixel, away, position, normal);
+	const vec3 lit = mix(light, light * albedo.xyz * albedo.xyz, frame.diffuse.w);
+	return lit + lit * shine * frame.specular.xyz;
+}
+
+void main()
+{
+	if (kStep == kStep_Probes)
+	{
+		UpdateProbe();
+		return;
+	}
+	if (kStep == kStep_Settle)
+	{
+		SettleProbe();
+		return;
+	}
+	if (kStep == kStep_Distance || kStep == kStep_Blur)
+	{
+		const ivec2 own = ivec2(gl_GlobalInvocationID.xy);
+		const bool inside = all(lessThan(own, ivec2(frame.size)));
+		if (kStep == kStep_Distance)
+		{
+			TraceTile(own, inside);
+		}
+		else
+		{
+			BlurTile(own, inside);
+		}
+		return;
+	}
+	if (kStep == kStep_Lamps)
+	{
+		const ivec2 own = ivec2(gl_GlobalInvocationID.xy);
+		const bool inside = all(lessThan(own, ivec2(frame.size)));
+		const float depth = inside ? texelFetch(depthMap, own, 0).x : 1.0;
+		const float away = Distance(depth);
+		const bool shines = depth < 1.0 && texelFetch(colourMap, own, 0).xyz != vec3(0.0);
+		FindLamps(Direction(vec2(own)) * away, shines);
+		if (inside)
+		{
+			const vec4 reach = shines ? vec4(max(LampsReach(own, away), -60.0), 1.0) : vec4(0.0);
+			PixelWords(frame.distances).at[At(own)] = packHalf2x16(reach.xy);
+			PixelWords(frame.lights).at[At(own)] = packHalf2x16(reach.zw);
+		}
+		return;
+	}
+	const ivec2 pixel = ivec2(gl_GlobalInvocationID.xy) * (kStep == kStep_Reflections || kStep == kStep_BouncedSome ? 2 : 1);
+	if (any(greaterThanEqual(pixel, ivec2(frame.size))))
+	{
+		return;
+	}
+	if (kStep == kStep_Reflections)
+	{
+		imageStore(mask, pixel / 2, Reflection(pixel));
+		return;
+	}
+	if (kStep == kStep_Water || kStep == kStep_WaterShown)
+	{
+		const float there = texelFetch(normalMap, pixel, 0).w;  // (0 where the water isn't)
+		if (kStep == kStep_Water)
+		{
+			frame.lights.at[At(pixel)] = there <= 0.0 || SunOnWater(pixel, there) ? 1.0 : 0.0;
+		}
+		else
+		{
+			imageStore(mask, pixel, vec4(there <= 0.0 || frame.softness == 0.0 ? frame.lights.at[At(pixel)] : WaterShown(pixel, there)));
+		}
+		return;
+	}
+	const float depth = texelFetch(depthMap, pixel, 0).x;
+	const float away = Distance(depth);
+	const bool surface = depth < 1.0;
+	if (kStep == kStep_Occlusion)
+	{
+		imageStore(mask, pixel, vec4(surface ? Occlusion(pixel, away) : 1.0));
+	}
+	else if (kStep == kStep_Shine)
+	{
+		const vec4 more = surface ? Shine(pixel, away) : vec4(0.0);
+		PixelWords(frame.distances).at[At(pixel)] = packHalf2x16(more.xy);
+		PixelWords(frame.lights).at[At(pixel)] = packHalf2x16(more.zw);
+	}
+	else if (kStep == kStep_ShineShown)
+	{
+		if (surface)
+		{
+			const vec4 before = imageLoad(picture, pixel);
+			imageStore(mask, pixel, vec4(WithShine(pixel, away, before.xyz), before.w));
+		}
+	}
+	else if (kStep == kStep_LampsShown)
+	{
+		const vec4 light = texelFetch(colourMap, pixel, 0);
+		if (light.xyz != vec3(0.0))
+		{
+			imageStore(mask, pixel, imageLoad(picture, pixel) + vec4(light.xyz * LampsShown(pixel, away), light.w));
+		}
+	}
+	else if (kStep == kStep_BouncedSome)
+	{
+		const vec3 light = surface ? Bounced(frame.eye + Direction(vec2(pixel)) * away, MappedNormal(texelFetch(normalMap, pixel, 0).xyz)) : vec3(0.0);
+		PixelWords(frame.distances).at[At(pixel)] = packHalf2x16(light.xy);
+		PixelWords(frame.lights).at[At(pixel)] = packHalf2x16(vec2(light.z, 0.0));
+	}
+	else if (kStep == kStep_Bounced)
+	{
+		if (surface)
+		{
+			const vec4 before = imageLoad(picture, pixel);
+			imageStore(mask, pixel, vec4(before.xyz + ShadeBounced(pixel, away), before.w));
+		}
+	}
+	else
+	{
+		imageStore(mask, pixel, vec4(surface ? Smooth(pixel, away) : 1.0));
+	}
+}

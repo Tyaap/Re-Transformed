@@ -72,6 +72,12 @@ public:
 	// for each step past 2 (2048 for 3, up to 16384 for 6, as far as the device and its memory allow)
 	unsigned int m_shadowLevel; // +0x30
 	static const unsigned int kMostShadowLevel = 6;
+	// not in the original: "shadows", "ambientocclusion", "reflections" and "globalillumination" in <raytracing>, how well they are traced
+	// (SlRayTracedLighting::s_shadows and so on; 0, the default, not), which then take the place of the settings above and below (PcGameSettings_ApplyRayTracing)
+	unsigned int m_rayTracedShadows;
+	unsigned int m_rayTracedOcclusion;
+	unsigned int m_rayTracedReflections;
+	unsigned int m_rayTracedBounced;
 	unsigned int m_shadowQuality; // not in the original: "shadowquality" in <graphics>, 0 to 3 (the default), SlScenePSSMTask::s_quality
 	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 full size, blurred
 	//   by depth, 3 (the default) from the horizons over a wider radius (SlSceneSSAOTask::s_quality)
@@ -114,3 +120,5 @@ public:
 GUID* PcGameSettings_ParseGuid(GUID* out, SlStringT<char> text);  // 0x00416B60
 void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitParams& display, SlAnimManagerInitParams& animation,
 	SlResourceDatabaseInitParams& resources, SlEngineAllocatorParams& allocators, SlSceneManagerInitParams& scene);
+// not in the original: once the device is made, and so known to trace rays or not
+void PcGameSettings_ApplyRayTracing();

@@ -1,6 +1,7 @@
 #include "SlSceneCamera.h"
 #include "SlScenePSSMMaskTask.h"
 #include "SlScenePSSMTask.h"
+#include "SlRayTracedLighting.h"
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/Common/SlConstantBuffer.h"
@@ -1692,8 +1693,12 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 }
 
 // the mask drawn between a scene's begin and end, the second way in mode 1
-void SlScenePSSMMaskTask::Process(SlRenderContext& context, SlSceneManager*)
+void SlScenePSSMMaskTask::Process(SlRenderContext& context, SlSceneManager* manager)
 {
+	if (SlRayTracedLighting::Draw(context, manager, *this))  // not in the original
+	{
+		return;
+	}
 	SlDisplay::BeginScene(context, 0);
 	if (m_mode == 1)
 	{

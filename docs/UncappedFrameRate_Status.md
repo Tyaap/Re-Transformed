@@ -1135,6 +1135,70 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
   - 3 (the default): four splits reaching twice as far as the track's three (the track sets that reach, mostly 320 units), the fourth
     in the grid's empty cell. One view only, and from `shadowlevel` 2. Materials that read the shadows themselves are
     compiled for three splits, so they get the first, third and fourth.
+- `<raytracing>` (`SlRayTracedLighting`; all off by default, 64-bit and Vulkan only). Each setting there takes the place of the ones
+  in `<graphics>` once the device is known to trace rays (`PcGameSettings_ApplyRayTracing`); else those stay.
+  `shadows` (`SART_RAYTRACEDSHADOWS`): the mask of the sun's shadows is traced, one ray a pixel (Vulkan ray query, so AMD, NVIDIA and Intel alike), instead of read from the shadow maps.
+  Every shadow caster of the scene is in it (`SlRayTracedLighting.cpp`), wherever it is; skinned and morphed meshes are refitted
+  each frame, those of models that stand still out of the camera's view less often the farther away they are (after 0.5 ms for each unit past 20).
+  One in view needs it each frame: what is drawn would be behind its own older pose and darken itself. As in the shadow maps only triangles facing the light cast. Textures with holes
+  (leaves, fences) are looked up where a ray meets them: the shadow pass's programs tell which texture, coordinates and
+  threshold. The edges are soft: the rays give how far away what casts is, and the shadow is blurred on its surface by
+  that distance times the sun's size, then smoothed over 4x4 pixels (only in the 8x8 tiles that have light and shadow near enough); no denoiser is needed, as there is no random ray. Cards that a vertex
+  program turns to whoever looks (leaves, rings of balls) are kept as three cards across one another, for every kind of ray. Not yet:
+  the few plants a vertex program moves with the wind cast their still shape. Known, and the same with the shadow maps and the
+  original's filter: the sails of the ships in Samba Studios go dark in patches as they sway, because their lighting doesn't
+  follow the cloth's tilt but the shadow they cast on themselves does.
+  Water reads the shadow maps in its own programs. With rays it is drawn once more before its own draw, for how far away it is (`WaterReflections::DrawShadows`),
+  a ray to the sun is traced from each pixel, each of 4x4 to another point of it, and smoothed over those 4x4. The water's program is changed for one that takes its shadow from there
+  (`TakeShadow`: the last choice between the splits, by c190.w, is replaced). On an RTX 3050 at 1280x720 that is 0.1 to 0.8 ms.
+  Glass, holograms, particles and the boats' trails still read the shadow maps, so those are still drawn, as `shadowlevel` 2 and `shadowquality` 2 would:
+  with the maps all lit the water changed a lot (up to a third of the picture in Shinobi's cave), glass and particles not visibly.
+  At 3 lamps and spotlights cast shadows too (`BeginLamps`, `DrawLamps`; they cast none in the original). The game draws their light as ever, but to a texture of its own, which is added
+  to the scene times the share of their light that nothing keeps away: the lamps that reach each 8x8 tile are sorted out first (up to 175 are in view), then two rays a pixel go to
+  them, more often to those that give more light, each to another point of a lamp 0.3 units wide, smoothed over 4x4 pixels. What is within 0.6 units of a lamp is taken for what holds it and
+  casts nothing. Reflected and bounced light have those shadows too. On an RTX 3050 at 1280x720 it takes up to 3.4 ms (Curien Mansion) where lamps light much of the picture, else 0.2.
+  `ambientocclusion` (`SART_RAYTRACEDOCCLUSION`, `SlRayTracedLighting::DrawOcclusion`), with or without the shadows: one, two or four short
+  rays a pixel, spread over the hemisphere by the 4x4 pattern of the blur that follows depth. A ray's length is drawn so that as many
+  reach a distance as its falloff would count (none beyond 4 units), so the first thing it meets ends it. These rays go through what
+  is drawn, not what casts: walls that never see the sun aren't casters, and some models cast by a simpler one. Meshes whose vertex
+  program waves them (flags, plants) keep no light away, as they would darken themselves where they are drawn behind the still shape.
+  `reflections` (`SART_RAYTRACEDREFLECTIONS`, `SlRayTracedLighting::DrawReflections`): the water's reflected rays (see `reflections` below)
+  are drawn to a texture, and one of each 2x2 pixels is traced through what is drawn. What it meets has the scene's own colour
+  where the picture shows it; else it is lit as the game lights it: the colour texture and colours of its material (found by the names of
+  the program's parameters), the sun with a ray for its shadow, the light from all around, the track's three volumes of
+  bounced light, and the lamps whose light comes within 200 units of the camera. The result is drawn over the water as softly as the
+  screen's reflections are, at most 0.4 of its colour; where a ray meets nothing the cube map stays. Transparent things and particles
+  are only reflected where they cover something the picture shows. On the integrated Radeon 680M at 1280x720 it takes 0.1 to 1.4 ms of GPU time.
+  At 2 everything else that shines reflects too (`DrawShine`). The materials add a picture from a cube map, the same wherever they are, times
+  how much they shine. Their programs are changed as they are registered (`SlRayTracedShine.cpp`) to write down the reflected direction, that
+  strength and the cube map's colour to a fourth target. Once the scene is lit, a ray for each such pixel finds what is there; the cube map's
+  part is taken out, and what the ray met takes the place of up to 0.4 of the surface's own light, as far as the material shines. Added to it instead,
+  bright surroundings hid the cars' paint. Where a ray meets nothing it is the sky where the picture shows it, else the light from that direction.
+  Metal roads at night get darker, as most of their brightness was the cube map's.
+  `globalillumination` (`SART_RAYTRACEDGI`, `SlRayTracedLighting::DrawBounced`) takes the place of the track's three volumes of bounced
+  light (`SlGIDeferredShadingTask`). The light around is kept in probes, as in DDGI: on three grids about the camera of 32x16x32, 12, 48
+  and 192 units apart. 64 rays a probe find the light that comes to it, lit as for the reflections, and how far it can see, so that light doesn't
+  come through walls. The probes are traced again every 0.9, 1.6 and 4 seconds, the nearest
+  grid's the most often, and every 0.5 for the first 1.5 (at most 1500 a frame), one with nothing near it every 15 or so, and always with the same rays; what is shown goes
+  over to what was traced with a time constant of 0.3 seconds. The probes only see what stays where it is: cars, items and lamps that change
+  would make the light around them waver. The fine grid hands over to the coarse one from 90 to 170 units away; nearer, the difference
+  between them shows as a shift of the light in passing. The second hands over to the third from 340 to 680 units, where
+  the track's volumes took over before: those are half to twice as bright, each track's its own way. They are only used beyond 1370 to 2740 units. The sky's light is found from them too.
+  The track's ambient light, the same everywhere, stays: it is next to nothing on most tracks, but all there is in Samba's tunnel, where the
+  exposure is already at the track's limit. (Its lamps are small strips that light a few units each: without the ambient light 70 to 90 % of the picture there is black, also with their bounced light.)
+  The game's bounced light task has its strengths only where a track has baked volumes, else they are not even initialised (the main menu's islands
+  were black in one start in five, 2027-01-01): there they are 1, the volumes' own defaults.
+  At 1 the light is worked out for one of each 2x2 pixels, and for the others where none of those around them is of the same surface.
+  What each entity of the scene gives the rays is kept (`Kept`): it is gone through again when it moves, for a second after anything about it changed,
+  and else every 0.15 seconds or so. That takes the processor about 1.5 ms a view instead of 8 on Samba Studios.
+  The first time after a driver or program change the driver takes some seconds to compile the rays' programs; until then the scene is lit the other way.
+  DXVK binds its resources the ordinary way while rays are traced (`dxvk.enableDescriptorHeap` and `dxvk.enableDescriptorBuffer` off, `SlDxvk.cpp`): with
+  either its image views have no Vulkan handle, and every texture the rays looked up was black on NVIDIA.
+  `"# raytracing"` in the self-test log has the counts and the GPU's time for each part. `SART_VIEWS="1.5,4,..."` stops the game
+  at those moments of the track's intro and captures each picture without and with ray tracing (`SART_STILLFRAMES`: that many, a tick apart).
+  `SART_PATH="100,400,..."` stops it before the race instead and moves the camera along the racing line at 83 units a second, the top
+  speed of a plane; `SART_PATHFRAMES` pictures (40) are captured from each of those distances on, first without ray tracing, then with it
+  (`SART_PATHRAYS=1`: only with it; `SART_PATHSTEP=0.02`: that many units a frame while it captures, to see what flickers).
 - At every `shadowquality`, two faults of the original are fixed:
   - The blend between two splits started part way to the sides of the picture, a circular seam (Graveyard Gig). The part
     of a split drawn unblended is now a sphere about the split's own centre, from where the blend is measured

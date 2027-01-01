@@ -12,7 +12,8 @@
 # Screenshots of the window are saved for a look. -Capture "4,12" also saves bursts of -CaptureFrames consecutive frames
 # from the game itself that many seconds after racing starts ("350m" at a race distance, "17s" at seconds since the
 # game started, "5p" at the -MenuKeys script's fifth step), and checks them with analyse_frames.ps1 (contact sheets,
-# differences and a stutter map in <mode>\capture\burst_N). Results: build\tests\game\report.txt. Exit code 0 when all pass.
+# differences and a stutter map in <mode>\capture\burst_N). Every run pictures the title screen's islands in
+# full view on its way (<mode>\islands\frame_000.bmp). Results: build\tests\game\report.txt. Exit code 0 when all pass.
 # The game's random numbers start from -Seed (SART_SEED: the same AI field and choices every run; by default the one
 # the caller's SART_SEED gives, else 12345, the benchmarks'); -Seed 0 picks a new one, shown in the report to repeat it.
 # Several can run at once (in different modes: each mode has one results folder): every running Vulkan game has a shader
@@ -239,7 +240,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_KEYTAPS", "SART_MACHINEGUN", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_LOWLATENCY", "SART_SEED", "SART_DLC", "SART_STUNTTEST", "SART_PAUSETEST", "DXVK_LOG_PATH", "SteamAppId")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_ISLANDS", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_ALLSTAR", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_KEYTAPS", "SART_MACHINEGUN", "SART_MENUKEYS", "SART_MENULOG", "SART_SAVEFILE", "SART_TEXCHECK", "SART_VULKAN", "SART_RESIZABLEBAR", "SART_LOWLATENCY", "SART_SEED", "SART_DLC", "SART_STUNTTEST", "SART_PAUSETEST", "DXVK_LOG_PATH", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     # Vulkan and <lowlatency> are on by default: a mode that does not ask for them runs without, so its results stay
@@ -338,6 +339,7 @@ foreach ($mode in $Modes.Split(",")) {
             $spotNote = "no random spot captures (capture list has distances or menu steps)"
         }
     }
+    [Environment]::SetEnvironmentVariable("SART_ISLANDS", (Join-Path $dir "islands"), "Process")
     if ($modeCapture -ne "") {
         [Environment]::SetEnvironmentVariable("SART_CAPTURE", $modeCapture, "Process")
         [Environment]::SetEnvironmentVariable("SART_CAPTURE_FRAMES", "$CaptureFrames", "Process")

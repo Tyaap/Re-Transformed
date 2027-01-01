@@ -5,6 +5,7 @@
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlResPtr.h"
 #include "SlMotionVectors.h"
+#include "SlRayTracedLighting.h"
 #include "SlUpscaling.h"
 #include "SlSceneModel.h"
 #include "SlMaths/Common/SlSimd.h"
@@ -128,6 +129,7 @@ void SlSceneGBufferTask::Process(SlRenderContext& context, SlSceneManager* manag
 	m_pSceneManager = manager;
 	SlDisplay::BeginScene(context, 0);
 	SlRenderer::SetRenderTarget(context, m_renderTarget, 0, 0);
+	SlRayTracedLighting::BeginScene(context, *this);  // not in the original
 	SlRenderer::PushViewport(context, m_viewport);
 	SlRenderTargetClear clear = m_clear;
 	clear.m_flags &= ~kClear_ColourMask;
@@ -146,6 +148,7 @@ void SlSceneGBufferTask::Process(SlRenderContext& context, SlSceneManager* manag
 	m_pSceneManager->GatherRenderables(context, m_sceneCamera.Get()->m_gatherMask, m_modelMask, m_gatherFlags, list);
 	SlSceneThreading::GetInstance().ProcessTask(context, this, list, 0);
 	SlMotionVectors::SetScene(this);  // not from the original game
+	SlRayTracedLighting::SetScene(*this);  // not from the original game
 	SlRenderStateManager::PopState(context, 1);
 	SlRenderer::PopViewport(context);
 	SlDisplay::EndScene(context, 0);

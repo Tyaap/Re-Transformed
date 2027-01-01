@@ -23,7 +23,7 @@ shader compiler come from the Windows SDK that Visual Studio installs; the old D
 
 DXVK runs the game's Direct3D 9 on Vulkan when the `vulkan` setting is on (the default), and it is built into the game as a static
 library. Setup keeps only the parts the game uses: Direct3D 9 on Windows. It also downloads glslang 16.7.0 into
-`toolchains\glslang\`, which turns DXVK's own shaders into SPIR-V headers. Setup makes four changes to DXVK's source,
+`toolchains\glslang\`, which turns DXVK's own shaders into SPIR-V headers. Setup makes five changes to DXVK's source,
 on every run (`Update-DxvkSource` in `tools\setup.ps1`):
 
 - In a 32-bit game DXVK lets 64 MB of discarded buffers go to the GPU per submission instead of 10 MB, because the game
@@ -33,6 +33,8 @@ on every run (`Update-DxvkSource` in `tools\setup.ps1`):
 - `recon\ExternalLibraries\dxvk\SlUpscaler.cpp`, which puts the upscalers' commands into DXVK's, may use two of its classes'
   private parts.
 - The same file adds the Vulkan extensions and features that DLSS or XeSS needs, when that one is chosen.
+- `recon\ExternalLibraries\dxvk\SlRayTracing.cpp`, the `<raytracing>` settings, may use those private parts too, and when one is on
+  DXVK's buffers can hold what the rays are traced through.
 
 The Vulkan setting needs a graphics driver with Vulkan 1.3; without one, the game uses Direct3D 9.
 

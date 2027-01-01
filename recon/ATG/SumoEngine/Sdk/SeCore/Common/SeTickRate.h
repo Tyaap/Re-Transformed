@@ -67,6 +67,9 @@ namespace SeTickRate
 	extern float g_statHudJerk;
 	// self test: the menu test script's steps made so far (SART_MENUKEYS), for captures at a press ("5p")
 	extern unsigned int g_testMenuPresses;
+	// self test: SART_ISLANDS' picture of the title screen's islands. The title screen waits for it in full view, without its logo
+	enum { kTestIslands_None, kTestIslands_Wanted, kTestIslands_Shown };
+	extern unsigned int g_testIslands;
 	// self test: water views drawn (render thread)
 	extern unsigned int g_statWaterViews;
 	// self test: the water simulations the level has (WaterManager), so a track with no water is not judged for it
@@ -308,6 +311,14 @@ namespace SeTickRate
 	extern float g_statStuntLatencyMax[2];
 	extern unsigned int g_statStuntExtra;
 	extern int g_statStuntKeys[3];
+	// A test run's still picture (SART_VIEWS, SeApp.cpp: SeSelfTest_StillViews): no ticks, only frames
+	extern bool g_testStill;
+	extern bool g_testCreep;  // but one tick a frame
+	// A test run's camera (SART_PATH, SeApp.cpp: SeSelfTest_Path): so many metres along the track's racing line, negative: the
+	// game's own; and the point that far along it, which the game gives (RaceHandler.cpp)
+	extern float g_testPathAt;
+	extern bool (*g_testPathPoint)(float metres, float point[3]);
+
 	// Counters for the self-test log's "# pause" line (SART_PAUSETEST, GamePause.cpp): the pause key's presses, the
 	// pauses started, the pauses ended, the press-to-pause
 	// times (ms, summed; the longest) and starts while already paused

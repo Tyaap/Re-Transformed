@@ -47,6 +47,13 @@
 //   SART_STUNTTEST   nonzero, with SART_AUTORACE: the first car's stunts come from a keyboard key held by a timed
 //                    pattern and read as a player's stunt stick is (RaceHandler.cpp: RaceHandler_StuntTest), its AI's
 //                    stunt choices dropped; each stunt's start is timed from the press ("# stuntin" in the self-test log)
+//   SART_VIEWS       "seconds,seconds,...", with SART_AUTORACE: the track's intro is not skipped, and that long after the race
+//                    is set up the game stands still and is drawn without and with ray tracing, SART_VIEWSECONDS each, and
+//                    captured (SeApp.cpp: SeSelfTest_StillViews). SART_STILLFRAMES: that many pictures of each, a tick apart
+//   SART_PATH        "metres,metres,...", with SART_AUTORACE: the game stands still in the track's intro and the camera moves
+//                    along the racing line at the planes' top speed, the same way each run, without and with ray tracing; both are
+//                    captured, SART_PATHFRAMES pictures of each distance (SeApp.cpp: SeSelfTest_Path). SART_PATHRAYS 1: only
+//                    with it. SART_PATHSTEP: metres a frame while it captures, next to nothing to see what flickers
 //   SART_PAUSETEST   nonzero, with SART_AUTORACE and SART_AUTOHUD: from 6 s into racing a key is tapped every 2.5 s,
 //                    at a random time within 1/60 s: in turn Escape (the racer pad's Start), pausing, and Space
 //                    (the pause menu's Start), resuming;

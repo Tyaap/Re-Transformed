@@ -12,6 +12,8 @@
 #include "SlRender/Common/SlResourceCounter.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlTexture_Platform.h"
+#include "SlSceneManager/Common/SlRayTracedLighting.h"
+#include "SlSceneManager/Common/SlRayTracedShine.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlCore/Common/SlDebug.h"
@@ -132,7 +134,9 @@ void SlShader_Register(SlRenderContext* context, SlShader* shader)
 		}
 		else
 		{
-			context->m_pDevice->CreatePixelShader(program->m_pProgram->m_pCode, &program->m_pPixelShader);
+			// (not in the original: what shines may write down what its reflection needs, too)
+			std::vector<DWORD> changed;
+			context->m_pDevice->CreatePixelShader(SlRayTracedLighting::s_reflections >= 2 && SlRayTracedShine_Change(program->m_pProgram->m_pCode, changed) ? changed.data() : program->m_pProgram->m_pCode, &program->m_pPixelShader);
 		}
 	}
 }

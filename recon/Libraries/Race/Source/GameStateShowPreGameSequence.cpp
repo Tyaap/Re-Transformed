@@ -340,7 +340,7 @@ void GameState_ShowPreGameSequence::OnUpdate()
 		{
 			if (m_timer.m_fElapsed > 1.0f &&
 				((cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice) & cFrontEndManager::Button_Accept) != 0 ||
-					SartTestHooks::AutoRace() || SartTestHooks::AutoMenu() != 0))  // a test run skips the track intro as if accept were pressed
+					(SartTestHooks::AutoRace() && getenv("SART_VIEWS") == 0 && getenv("SART_PATH") == 0) || SartTestHooks::AutoMenu() != 0))  // a test run skips the track intro as if accept were pressed
 			{
 				m_skip = 1;
 			}

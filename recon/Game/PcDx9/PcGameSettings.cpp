@@ -17,6 +17,8 @@
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlSceneManager/Common/SlAntiAliasing.h"
 #include "ExternalLibraries/dxvk/SlLatency.h"
+#include "SlSceneManager/Common/SlRayTracedLighting.h"
+#include "ExternalLibraries/dxvk/SlRayTracing.h"
 #include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlSceneManager/Common/SlSceneSSAOTask.h"
 #include "SlSceneManager/Common/SlScenePSSMTask.h"
@@ -55,6 +57,10 @@ void PcGameSettings::SetDefaults()
 	m_modelLevel = 2;
 	m_shadowLevel = 3;  // not the original's 2: a shadow map twice as large
 	m_shadowQuality = 3;
+	m_rayTracedShadows = 0;
+	m_rayTracedOcclusion = 0;
+	m_rayTracedReflections = 0;
+	m_rayTracedBounced = 0;
 	m_ambientOcclusion = 3;  // not the original's 1: full size, from the horizons
 	m_reflections = 1;
 	m_antialias = kSlAntiAliasing_SMAA;  // (the original's: 1, FXAA)
@@ -169,6 +175,16 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(graphics, "texturefilter", &m_anisotropy, 0.0f, 4.0f, 1.0f);
 	}
 
+	// not in the original: what is traced as rays instead
+	SlXMLAttribute* const rayTracing = root->FindChildConst("raytracing");
+	if (rayTracing != 0)
+	{
+		Deserialise(rayTracing, "shadows", &m_rayTracedShadows, 0.0f, static_cast<float>(SlRayTracedLighting::kMostShadows), 1.0f);
+		Deserialise(rayTracing, "ambientocclusion", &m_rayTracedOcclusion, 0.0f, static_cast<float>(SlRayTracedLighting::kMostOcclusion), 1.0f);
+		Deserialise(rayTracing, "reflections", &m_rayTracedReflections, 0.0f, static_cast<float>(SlRayTracedLighting::kMostReflections), 1.0f);
+		Deserialise(rayTracing, "globalillumination", &m_rayTracedBounced, 0.0f, static_cast<float>(SlRayTracedLighting::kMostBounced), 1.0f);
+	}
+
 	// the original's place for vsync; not in the original: with the other display settings in <screenmode>, which wins
 	SlXMLAttribute* const options = root->FindChildConst("options");
 	if (options != 0)
@@ -207,8 +223,9 @@ namespace
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL, SART_TEXTURELEVEL, SART_TEXTUREFILTER,
 // SART_MODELLEVEL, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION, SART_REFLECTIONS,
 // SART_ANTIALIAS, SART_UPSCALER, SART_RENDERSCALE, SART_VULKAN, SART_RESIZABLEBAR and SART_LOWLATENCY override the settings of
-// those names. SART_DITHER=0
-// leaves the final picture as the original's, without dithering (for comparisons; there is no setting).
+// those names, SART_RAYTRACEDSHADOWS, SART_RAYTRACEDOCCLUSION, SART_RAYTRACEDREFLECTIONS
+// and SART_RAYTRACEDGI those in <raytracing>. SART_DITHER=0 leaves the final picture as the original's, without dithering (for comparisons; there is
+// no setting).
 void PcGameSettings::ApplyEnvironment()
 {
 	PcGameSettings_EnvUInt("SART_FRAMECAP", m_frameCap);
@@ -223,6 +240,10 @@ void PcGameSettings::ApplyEnvironment()
 	PcGameSettings_EnvUInt("SART_MODELLEVEL", m_modelLevel);
 	PcGameSettings_EnvUInt("SART_SHADOWLEVEL", m_shadowLevel);
 	PcGameSettings_EnvUInt("SART_SHADOWQUALITY", m_shadowQuality);
+	PcGameSettings_EnvUInt("SART_RAYTRACEDSHADOWS", m_rayTracedShadows);
+	PcGameSettings_EnvUInt("SART_RAYTRACEDOCCLUSION", m_rayTracedOcclusion);
+	PcGameSettings_EnvUInt("SART_RAYTRACEDREFLECTIONS", m_rayTracedReflections);
+	PcGameSettings_EnvUInt("SART_RAYTRACEDGI", m_rayTracedBounced);
 	unsigned int dither = 1;
 	PcGameSettings_EnvUInt("SART_DITHER", dither);
 	SlSceneTonalBloomColourGradingTask::s_dither = dither != 0;
@@ -350,6 +371,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	g_SlDisplay_VulkanResizableBar = Settings().m_resizableBar;
 	g_SlDisplay_LowLatency = Settings().m_lowLatency < kSlLatency_Count ? Settings().m_lowLatency : static_cast<unsigned int>(kSlLatency_Game);
 	SlLatency_Choose(g_SlDisplay_LowLatency);
+	SlRayTracing_Choose(g_SlDisplay_Vulkan != 0 && (Settings().m_rayTracedShadows != 0 || Settings().m_rayTracedOcclusion != 0 || Settings().m_rayTracedReflections != 0 || Settings().m_rayTracedBounced != 0));
 	SlUpscaler_Choose(g_SlDisplay_Vulkan != 0 ? Settings().m_upscaler : static_cast<unsigned int>(kSlUpscaler_Off));
 	// not in the original: the physics rate, the multiplier's ticks to each 60 Hz update (SART_SIMRATE may override it
 	// at the loop's first pass)
@@ -448,4 +470,34 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_platform.m_escapeQuits = 0;
 	SeApp::ms_pSingleton->m_platform.m_hIcon = LoadIconW(GetModuleHandleW(0), MAKEINTRESOURCEW(7));
 	SeApp::ms_pSingleton->SetUidName("ASN", 1);
+}
+
+// Not in the original game: the <raytracing> settings, when the device can trace rays; else the ones in <graphics> stay. The
+// shadow maps are still drawn, for what reads them itself (glass, particles), at the original's best: rays for the rest
+// need no finer ones. The occlusion keeps the screen's own best to fall back on. (SART_VIEWS compares with <graphics>' own.)
+void PcGameSettings_ApplyRayTracing()
+{
+	if (!SlRayTracing_IsAvailable())
+	{
+		return;
+	}
+	// (the environment may give any number)
+	SlRayTracedLighting::s_shadows = min(Settings().m_rayTracedShadows, SlRayTracedLighting::kMostShadows + 0);
+	SlRayTracedLighting::s_occlusion = min(Settings().m_rayTracedOcclusion, SlRayTracedLighting::kMostOcclusion + 0);
+	SlRayTracedLighting::s_reflections = min(Settings().m_rayTracedReflections, SlRayTracedLighting::kMostReflections + 0);
+	SlRayTracedLighting::s_bounced = min(Settings().m_rayTracedBounced, SlRayTracedLighting::kMostBounced + 0);
+	if (SlRayTracedLighting::s_shadows != 0 && getenv("SART_VIEWS") == 0 && getenv("SART_PATH") == 0)
+	{
+		SeApp::ms_pSingleton->m_settings.m_shadowLevel = 2;
+		SlScenePSSMTask::s_quality = 2;
+	}
+	if (SlRayTracedLighting::s_occlusion != 0)
+	{
+		SeApp::ms_pSingleton->m_settings.m_ambientOcclusion = 1;
+		SlSceneSSAOTask::s_quality = 2;
+	}
+	if (SlRayTracedLighting::s_reflections != 0)
+	{
+		WaterReflections::s_level = 1;
+	}
 }

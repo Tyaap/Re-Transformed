@@ -38,6 +38,7 @@
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
 #include "SlSceneTask.h"
+#include "SlRayTracedLighting.h"
 #include "SlRender/Common/SlPrimitiveType.h"
 #include "SlSceneManager/PcDx9/SlTextureFormat.h"
 #include <new>
@@ -421,6 +422,7 @@ void SlSceneDeferredShadingTask::RenderDirectionalLights(SlRenderContext& contex
 	}
 	SlModelLibrary::SetAmbient(context, ambient);
 
+	SlVector4 sun = g_SlVector4_Zero;  // not in the original: for SlRayTracedLighting, the first light that casts shadows
 	unsigned int lightsUsed = 0;  // (the limit is not in the original: the lighting buffer has room for eight)
 	for (unsigned int i = 0; i < scene->GetLightCount() && lightsUsed < SlModelLibrary::kMaxLights; ++i)
 	{
@@ -428,6 +430,10 @@ void SlSceneDeferredShadingTask::RenderDirectionalLights(SlRenderContext& contex
 		const unsigned int mask = m_sceneCamera.Get()->m_gatherMask;
 		if ((m_modelMask & light->m_passFlags) != 0 && mask != 0 && (light->m_layerMask & mask) != 0 && light->m_castShadows != 0)
 		{
+			if (lightsUsed == 0)
+			{
+				sun = light->m_light.Get()->m_colour;
+			}
 			SlModelLibrary::SetLight(context, light->m_matrix, lightsUsed, light->m_light.Get());
 			++lightsUsed;
 		}
@@ -442,6 +448,8 @@ void SlSceneDeferredShadingTask::RenderDirectionalLights(SlRenderContext& contex
 			++lightsUsed;
 		}
 	}
+
+	SlRayTracedLighting::SetLights(*this, ambient, sun);
 
 	SlCamera* const camera = m_sceneCamera.Get()->m_pCamera.Get();
 	const float tanHalfFovY = tanf(camera->GetFovY() * 0.5f);
@@ -566,6 +574,7 @@ void SlSceneDeferredShadingTask::RenderLights(SlRenderContext& context, SlSceneM
 	state.m_bits.m_destBlend = SlBlendFactor_One;
 	state.m_masks[0] = SlRenderStateMask0_BlendEnable | SlRenderStateMask0_SrcBlend | SlRenderStateMask0_DestBlend;
 	SlRenderStateManager::PushState(context, state, 1);
+	const bool shadowed = SlRayTracedLighting::BeginLamps(context, *this);  // not in the original
 	for (unsigned int i = 0; i < list->m_count; ++i)
 	{
 		SlSceneEntity* const entity = list->GetEntry(i)->m_pEntity;
@@ -573,6 +582,10 @@ void SlSceneDeferredShadingTask::RenderLights(SlRenderContext& context, SlSceneM
 		{
 			SlSceneLight* const light = static_cast<SlSceneLight*>(entity);
 			const unsigned int type = light->m_light.Get()->m_type;
+			if (shadowed && (type == kLight_Point || type == kLight_Spot))
+			{
+				SlRayTracedLighting::AddLitLamp(*light);
+			}
 			if (type == kLight_Point)
 			{
 				RenderPointLight(context, scene, light);
@@ -582,6 +595,10 @@ void SlSceneDeferredShadingTask::RenderLights(SlRenderContext& context, SlSceneM
 				RenderSpotLight(context, scene, light);
 			}
 		}
+	}
+	if (shadowed)
+	{
+		SlRayTracedLighting::DrawLamps(context, *this);
 	}
 	SlRenderStateManager::PopState(context, 1);
 }

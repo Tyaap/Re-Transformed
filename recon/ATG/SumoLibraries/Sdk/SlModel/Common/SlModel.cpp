@@ -32,6 +32,7 @@
 #include "SlCore/Common/SlDebug.h"
 #include "SlModelLibrary.h"
 #include "SlSceneManager/Common/SlMotionVectors.h"
+#include "SlSceneManager/Common/SlRayTracedLighting.h"
 #include "SlRender/PcDx9/SlRenderState_Platform.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
@@ -1661,7 +1662,8 @@ namespace
 
 void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& state, const SlMeshCullTree& mesh)
 {
-	if (state.m_pMaterial != state.m_pNextMaterial)
+	const bool gathering = SlRayTracedLighting::s_gathering;  // not in the original: only the mesh is wanted, nothing drawn
+	if (!gathering && state.m_pMaterial != state.m_pNextMaterial)
 	{
 		if (state.m_pMaterial != 0)
 		{
@@ -1706,15 +1708,18 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 		}
 		state.m_pMaterial = material;
 	}
-	context.m_pDevice->SetVertexDeclaration(mesh.m_pDeclaration->m_platform.m_pDeclaration);
+	if (!gathering)
+	{
+		context.m_pDevice->SetVertexDeclaration(mesh.m_pDeclaration->m_platform.m_pDeclaration);
+	}
 
 	if (mesh.m_pMorphData == 0 && mesh.m_pSkinWeights == 0)
 	{
-		if (mesh.m_pStream0 != 0)
+		if (mesh.m_pStream0 != 0 && !gathering)
 		{
 			mesh.m_pStream0->m_platform.Set(context, 0, SlResPtr<SlVertexDeclaration>(mesh.m_pDeclaration), mesh.m_firstVertex);
 		}
-		if (mesh.m_pFrameStream != 0)
+		if (mesh.m_pFrameStream != 0 && !gathering)
 		{
 			mesh.m_pFrameStream->m_platform.Set(context, 1, SlResPtr<SlVertexDeclaration>(mesh.m_pDeclaration), mesh.m_firstVertex);
 		}
@@ -1779,6 +1784,12 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 		{
 			state.m_pDynamicBuffers[1]->m_platform.Set(context, 1, SlResPtr<SlVertexDeclaration>(mesh.m_pDeclaration), 0);
 		}
+	}
+	if (gathering)
+	{
+		SlRayTracedLighting::AddMesh(context, state, mesh);
+		state.m_pVolumeRoots = 0;
+		return;
 	}
 	if (mesh.m_pStream2 != 0)
 	{

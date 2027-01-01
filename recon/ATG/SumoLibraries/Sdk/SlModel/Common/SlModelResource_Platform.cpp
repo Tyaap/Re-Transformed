@@ -7,6 +7,7 @@
 #include "SlModelResource.h"
 #include "SlRender/PcDx9/SlRenderDevice.h"
 #include "SlRender/Common/SlResourceCounter.h"
+#include "SlSceneManager/Common/SlRayTracedLighting.h"
 #include <d3d9.h>
 
 SlResourceCounter g_SlVertexDeclarationCounter("SlVertexDeclaration");  // 0x00EBFFA0
@@ -47,6 +48,7 @@ void SlModelResource_Platform::Register(SlRenderContext& context)
 
 void SlModelResource_Platform::UnRegister()
 {
+	SlRayTracedLighting::Forget(m_pResource->m_pMeshes, m_pResource->m_meshCount);  // not in the original
 	for (unsigned int i = 0; i < m_numVertexStreams; ++i)
 	{
 		SlVertexStream_Platform& platform = m_pVertexStreams[i].m_platform;

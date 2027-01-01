@@ -39,7 +39,7 @@ public:
 	static int s_quality;
 	bool DrawPass(SlRenderContext&, unsigned int, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const float*);
 	bool RenderHorizons(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);
-	bool BlurDepthAware(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);
+	bool BlurDepthAware(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, bool traced);
 	void SetupViewport(const SlResPtr<SlTexture>&, SlViewport&);
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 	void SSAOBlurWeightAndOffsets(unsigned int width, unsigned int height, float* out);  // 0x0063E380
