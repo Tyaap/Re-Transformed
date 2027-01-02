@@ -648,7 +648,7 @@ namespace HUD
 		{
 			return;
 		}
-		float scale = (RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse > 2 ? GameDatabase::m_HUDSetup->m_racerMarkers.m_fIconScale4_Player : 1.0f) * params.m_scale;
+		float scale = (RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse > 2 || SiffScreenFit::SideBySide() ? GameDatabase::m_HUDSetup->m_racerMarkers.m_fIconScale4_Player : 1.0f) * params.m_scale;
 		float x = params.m_x;
 		float y = params.m_y;
 		const SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(params.m_pViewRacer).Get());
@@ -757,7 +757,7 @@ namespace HUD
 
 	void HUDObject_NameTag::UpdateMainObject(const HUD::NameTagParams& params, CurrentKeyFrameState* keyframe)
 	{
-		const float split = RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse > 2 ? GameDatabase::m_HUDSetup->m_racerMarkers.m_fIconScale4_Player : 1.0f;
+		const float split = RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse > 2 || SiffScreenFit::SideBySide() ? GameDatabase::m_HUDSetup->m_racerMarkers.m_fIconScale4_Player : 1.0f;
 		const float scale = params.m_scale * split;
 		float x = params.m_x;
 		float y = params.m_y;

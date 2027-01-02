@@ -11,6 +11,7 @@
 // The g_HUD* table names, the k* constants and the state
 // names are descriptive.
 #include "CSizedStringGen.inl"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "CSizedStringGen.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -159,7 +160,7 @@ namespace HUD
 		}
 		HUDObject::Update(deltaTime);
 		const unsigned int viewports = RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse;
-		const bool many = 2 < viewports;
+		const bool many = 2 < viewports || SiffScreenFit::SideBySide();
 		const int left = many ? -200 : 20;
 		const int textLeft = many ? -400 : -125;
 		const int right = many ? -620 : -396;

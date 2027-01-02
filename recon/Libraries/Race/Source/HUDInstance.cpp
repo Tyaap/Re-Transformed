@@ -2163,6 +2163,48 @@ void HUD::HUDInstance::Update(float dt)
 	StartTransition(1);
 }
 
+// Not in the original: where the parts of the HUD go in a view taller than their scene (on a screen narrower than 16:9, or two
+// views side by side, which show the four players' scene, made for views half as tall): those of its upper edge to the top of
+// the view, those of its lower edge to the bottom. The others stay around the middle: messages, results and what follows the 3D
+// view.
+static void PlaceParts(unsigned int viewport)
+{
+	static const struct { unsigned short m_object; unsigned char m_anchor; } kParts[] =
+	{
+		{ HUD::HUD_OBJ_POS_GROUP, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_POS_GROUP_RING, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_LAP_GROUP, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_WEAPON_V2, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_POWERUP_TOP_GROUP_SWITCH, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_STARBAR_V2, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_FLARE_01, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_DRIFT_TIMER, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_TIMER_CENTRAL, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_TIMER_CENTRAL_GOLDEN_AXE, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_TIME_ATTACK, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_TIME_ATTACK_WT, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_VERSES_NUMBERS, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_PLAYER_LIFE_BAR, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_ENEMY_HEALTH, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_ENEMY_HEALTH_02, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_SHINOBI_DRC, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_BATTLE_RACE, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_CAPTURE_THE_CHAO, SiffScreenFit::kAnchor_Top },
+		{ HUD::HUD_OBJ_MINI_MAP_GROUP, SiffScreenFit::kAnchor_Bottom },
+		{ HUD::HUD_OBJ_MAP_STATIC_GROUP, SiffScreenFit::kAnchor_Bottom },
+		{ HUD::HUD_OBJ_VERSUS_GAUGE, SiffScreenFit::kAnchor_Bottom },
+		{ HUD::HUD_OBJ_NEW_WARNING_INDICATOR, SiffScreenFit::kAnchor_Bottom },
+	};
+	for (unsigned int i = 0; i < sizeof(kParts) / sizeof(kParts[0]); ++i)
+	{
+		CObjectEntry* const object = ToolSceneManager()->GetSumoObject(g_HUDObjectNames[kParts[i].m_object].m_hashes[viewport]);
+		if (object != 0)
+		{
+			object->m_anchor = kParts[i].m_anchor;
+		}
+	}
+}
+
 void HUD::HUDInstance::Create(unsigned int enabled, GenHashTable_HUDHashes scene)
 {
 	m_sceneHash = static_cast<unsigned int>(scene);
@@ -2232,6 +2274,7 @@ void HUD::HUDInstance::Create(unsigned int enabled, GenHashTable_HUDHashes scene
 		}
 	}
 	m_elements[HUDElement_SmallAirReticule]->Hide(1);
+	PlaceParts(m_viewport);  // not in the original
 }
 
 int HUD::DisplayListNode::OnCreate()

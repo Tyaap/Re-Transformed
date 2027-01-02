@@ -386,6 +386,24 @@ namespace
 		return false;
 	}
 
+	// (not in the original) where the object, or the nearest group around it that has a place, belongs in a view taller than the
+	// area; what follows the 3D view has its place from the view's middle
+	SiffScreenFit::Anchor AnchorOf(const CObjectEntry* object)
+	{
+		for (; object != 0; object = object->m_pParentObject)
+		{
+			if (object->m_besideArea)
+			{
+				return SiffScreenFit::kAnchor_Middle;
+			}
+			if (object->m_anchor != SiffScreenFit::kAnchor_Middle)
+			{
+				return static_cast<SiffScreenFit::Anchor>(object->m_anchor);
+			}
+		}
+		return SiffScreenFit::kAnchor_Middle;
+	}
+
 	// (not in the original) the colour with its alpha scaled
 	unsigned int ScaleAlpha(unsigned int colour, float scale)
 	{
@@ -394,14 +412,13 @@ namespace
 }
 
 // Not in the original: the fit of what is drawn now: a split screen view's window is drawn with its HUD from its corner
-SiffScreenFit::Fit SiffScreenFit::ForDrawnWindow()
+SiffScreenFit::Fit SiffScreenFit::ForDrawnWindow(const CObjectEntry* object)
 {
 	const SeWindowNode* const window = SeWindowManager::ms_pActiveWindow;
-	if (window == 0 || window->m_rect.m_width <= 0.0f || window->m_rect.m_height <= 0.0f)
-	{
-		return Current();
-	}
-	return ForView(window->m_rect.m_width / 1000.0f, window->m_rect.m_height / 1000.0f);
+	Fit fit = window == 0 || window->m_rect.m_width <= 0.0f || window->m_rect.m_height <= 0.0f ? Current() :
+		ForView(window->m_rect.m_width / 1000.0f, window->m_rect.m_height / 1000.0f);
+	Place(&fit.m_y, AnchorOf(object));
+	return fit;
 }
 
 // Not in the original: a quad's corners from the 16:9 area to the screen (SiffScreenFit.h). A quad that covers the area
@@ -415,7 +432,7 @@ static QuadFade SiffRendererEm_FitQuad(float (&corners)[4][2], const SiffRenderQ
 	fade.m_hidden = false;
 	fade.m_graded = false;
 	fade.m_alpha = 1.0f;
-	const SiffScreenFit::Fit fit = SiffScreenFit::ForDrawnWindow();
+	SiffScreenFit::Fit fit = SiffScreenFit::ForDrawnWindow(&object);
 	if (fit.None())
 	{
 		return fade;
@@ -425,9 +442,11 @@ static QuadFade SiffRendererEm_FitQuad(float (&corners)[4][2], const SiffRenderQ
 		fabsf(corners[0][1] - corners[1][1]) < kEdge && fabsf(corners[2][1] - corners[3][1]) < kEdge;
 	fade.m_upright = upright;
 	// (the quad worked on in parts of the area, 0..1: a split screen view's is half the size)
-	const SiffScreenFit::Axis axes[2] = { { fit.m_x.m_share, 1.0f }, { fit.m_y.m_share, 1.0f } };
 	const float sizes[2] = { fit.m_x.m_size, fit.m_y.m_size };
-	const float smaller = fit.m_x.m_share < fit.m_y.m_share ? fit.m_x.m_share : fit.m_y.m_share;
+	// (the area's share of the view along the axis where it is the smaller one)
+	const float shareX = fit.m_x.m_share * (fit.m_x.m_size / fit.m_x.m_view);
+	const float shareY = fit.m_y.m_share * (fit.m_y.m_size / fit.m_y.m_view);
+	const float smaller = shareX < shareY ? shareX : shareY;
 	float low[2];
 	float high[2];
 	bool across[2];
@@ -450,6 +469,13 @@ static QuadFade SiffRendererEm_FitQuad(float (&corners)[4][2], const SiffRenderQ
 	const bool picture = quad.m_pTexture != 0 && upright && (across[0] || across[1]) &&
 		high[0] - low[0] >= 1.0f - 2.0f * kEdge && high[1] - low[1] >= 1.0f - 2.0f * kEdge;
 	const bool anywhere = ShownBesideArea(&object);
+	if (picture)
+	{
+		SiffScreenFit::Place(&fit.m_y, SiffScreenFit::kAnchor_Middle);
+	}
+	const SiffScreenFit::Axis axes[2] = {
+		{ fit.m_x.m_share, 1.0f, fit.m_x.m_view / sizes[0], fit.m_x.m_shift / sizes[0] },
+		{ fit.m_y.m_share, 1.0f, fit.m_y.m_view / sizes[1], fit.m_y.m_shift / sizes[1] } };
 	for (int axis = 0; axis < 2; ++axis)
 	{
 		const float first = SiffScreenFit::First(axes[axis]);
@@ -468,7 +494,7 @@ static QuadFade SiffRendererEm_FitQuad(float (&corners)[4][2], const SiffRenderQ
 			newLow = newLow < first ? newLow : first;
 			newHigh = newHigh > last ? newHigh : last;
 		}
-		else if (axes[axis].m_share != 1.0f && !anywhere)
+		else if (!axes[axis].None() && !anywhere)
 		{
 			const bool band = quad.m_pTexture == 0 && across[1 - axis] && size > 0.0f;
 			if (high[axis] <= 0.0f || low[axis] >= 1.0f)
@@ -882,10 +908,10 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 		const float scaleX = font->m_scaleX * fit;
 		const float scaleY = font->m_scaleY;
 		// not in the original: to the screen, faded beside the 16:9 area (SiffScreenFit.h)
-		const SiffScreenFit::Fit screenFit = SiffScreenFit::ForDrawnWindow();
+		const SiffScreenFit::Fit screenFit = SiffScreenFit::ForDrawnWindow(object);
 		const bool anywhere = ShownBesideArea(object);
-		const bool fadeX = screenFit.m_x.m_share != 1.0f && !anywhere;
-		const bool fadeY = screenFit.m_y.m_share != 1.0f && !anywhere;
+		const bool fadeX = !screenFit.m_x.None() && !anywhere;
+		const bool fadeY = !screenFit.m_y.None() && !anywhere;
 		while (string != 0)
 		{
 			if (*string == 0)

@@ -40,7 +40,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Ray traced lighting overhaul.** Global illumination, sun & track light shadows, water/track/vehicle reflections and ambient occlusion. Each has its own quality setting. Works on AMD and NVIDIA.
 - **AMD FSR 4 and 3.1, NVIDIA DLSS and Intel XeSS upscaling.**
 - **More detail.** Finer water, and the full track and detailed cars in split screen.
-- **Any screen shape.** The HUD, menus and movies fit 4:3, 16:10, ultrawide and other screens without being cut off or stretched, in split screen too.
+- **Any screen shape.** The HUD, menus and movies fit 4:3, 16:10, ultrawide and other screens without being cut off or stretched, in split screen too. Two players can have their views side by side.
 - **More than 190 bugs fixed.** Crashes, memory corruption, stunt inputs getting stuck, lens flares missing the sun, detail settings that did nothing, and more.
 - **Skip the intro.** Go straight to the game, without the logos and attract movies.
 
@@ -59,6 +59,7 @@ Settings and values marked **new** are not in the original game.
 |---|---|---|
 | `language` | `0` English<br>`1` French<br>`2` German<br>`3` Italian<br>`4` Spanish | the system's language |
 | `skipintro` | **New.**<br>`0` play the logo and attract movies<br>`1` skip them | 0 |
+| `splitscreen` | **New.** The two views of a race for two players on one screen.<br>`0` one above the other<br>`1` side by side | 0 |
 | `physicsrate` | **New.** How often physics, controls, AI and races update. Each step from 1 to 8 adds 60 Hz.<br>`1` 60 Hz<br>`4` 240 Hz<br>`8` 480 Hz | 4 |
 
 ### `<device>`

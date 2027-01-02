@@ -381,7 +381,7 @@ SePtr<SeDefinitionMaterialNode> WeaponCamera::GetMaterial() const
 
 // The camera's picture as the tool's quad, in white, with the render state the quad needs (only
 // the bits of the mask are the callback's).
-bool WeaponCamSTCB::RenderObject(unsigned int, const CCallbackObject*, const PosData* vertices)
+bool WeaponCamSTCB::RenderObject(unsigned int, const CCallbackObject* object, const PosData* vertices)
 {
 	const SePtr<SeDefinitionMaterialNode> material(m_pCamera->GetMaterial().Get());
 	if (material.Get() == 0)
@@ -400,7 +400,7 @@ bool WeaponCamSTCB::RenderObject(unsigned int, const CCallbackObject*, const Pos
 	{
 		return true;
 	}
-	const SiffScreenFit::Fit fit = SiffScreenFit::ForDrawnWindow();  // not in the original
+	const SiffScreenFit::Fit fit = SiffScreenFit::ForDrawnWindow(object);  // not in the original
 	for (unsigned int i = 0; i < 4; ++i)
 	{
 		const PosData& from = vertices[i];

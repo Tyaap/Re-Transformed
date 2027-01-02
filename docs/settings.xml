@@ -3,6 +3,7 @@
     <settings>
         <language>0</language>
         <skipintro>0</skipintro>
+        <splitscreen>0</splitscreen>
         <physicsrate>4</physicsrate>
     </settings>
     <screenmode>

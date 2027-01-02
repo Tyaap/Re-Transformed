@@ -30,6 +30,7 @@
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include "Libraries/Water/Common/WaterReflections.h"
 #include "Libraries/Race/Source/Frontend/cStartup.h"
+#include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/Race/Source/GameDataLoader.h"
 #include "SeCore/Common/SeTickRate.h"
 #include <shlobj.h>
@@ -80,6 +81,7 @@ void PcGameSettings::SetDefaults()
 	m_anisotropy = 4;  // at least 16x
 	m_frameCap = 0;
 	m_skipIntro = 0;
+	m_splitScreen = 0;
 	// not in the original: Direct3D 9 on Vulkan (DXVK) unless <vulkan> says 0
 	m_vulkan = 1;
 	m_resizableBar = 1;
@@ -116,6 +118,8 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(settings, "language", &m_language, 0.0f, 10000.0f, 1.0f);
 		// not in the original: start without the logo and attract movies
 		Deserialise(settings, "skipintro", &m_skipIntro, 0.0f, 1.0f, 1.0f);
+		// not in the original: two players' views side by side
+		Deserialise(settings, "splitscreen", &m_splitScreen, 0.0f, 1.0f, 1.0f);
 		// not in the original: the physics ticks to each 60 Hz update
 		Deserialise(settings, "physicsrate", &m_physicsRate, 1.0f, static_cast<float>(SeTickRate::kMaxRate / SeTickRate::kBaseRate), 1.0f);
 	}
@@ -225,7 +229,7 @@ namespace
 // frame-rate mode and a window without touching the player's file. SART_FRAMECAP (the frame limit, 0 none) and
 // SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides <physicsrate>);
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL, SART_TEXTURELEVEL, SART_TEXTUREFILTER,
-// SART_MODELLEVEL, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_SHADOWBLUR, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION, SART_REFLECTIONS,
+// SART_MODELLEVEL, SART_SPLITSCREEN, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_SHADOWBLUR, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION, SART_REFLECTIONS,
 // SART_ANTIALIAS, SART_UPSCALER, SART_RENDERSCALE, SART_VULKAN, SART_RESIZABLEBAR and SART_LOWLATENCY override the settings of
 // those names, SART_RAYTRACEDSHADOWS, SART_RAYTRACEDOCCLUSION, SART_RAYTRACEDREFLECTIONS
 // and SART_RAYTRACEDGI those in <raytracing>. SART_DITHER=0 leaves the final picture as the original's, without dithering (for comparisons; there is
@@ -242,6 +246,7 @@ void PcGameSettings::ApplyEnvironment()
 	PcGameSettings_EnvUInt("SART_TEXTURELEVEL", m_textureLevel);
 	PcGameSettings_EnvUInt("SART_TEXTUREFILTER", m_anisotropy);
 	PcGameSettings_EnvUInt("SART_MODELLEVEL", m_modelLevel);
+	PcGameSettings_EnvUInt("SART_SPLITSCREEN", m_splitScreen);
 	PcGameSettings_EnvUInt("SART_SHADOWLEVEL", m_shadowLevel);
 	PcGameSettings_EnvUInt("SART_SHADOWQUALITY", m_shadowQuality);
 	PcGameSettings_EnvUInt("SART_SHADOWBLUR", m_shadowBlur);
@@ -434,6 +439,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	g_SlTexture_Platform_skipMips = Settings().m_textureLevel >= 2 ? 0u : 2u - Settings().m_textureLevel;
 	// steps 0 to 4: off (as each material asks), then 2x, 4x, 8x and 16x
 	cStartup::ms_skipIntro = Settings().m_skipIntro != 0;
+	CameraManager::ms_splitScreen = Settings().m_splitScreen;
 	g_SlMaterialRegistration_Platform_anisotropySetting = Settings().m_anisotropy == 0 ? 0u : 1u << (Settings().m_anisotropy < 4 ? Settings().m_anisotropy : 4u);
 	static const float kShadowBlurs[] = { 0.0f, 0.06f, 0.12f, 0.24f, 0.48f };
 	SlScenePSSMMaskTask::s_blur = kShadowBlurs[Settings().m_shadowBlur < 4 ? Settings().m_shadowBlur : 4];

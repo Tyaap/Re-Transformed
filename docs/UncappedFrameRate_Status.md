@@ -1249,6 +1249,22 @@ two 45 s runs, alternated, the other settings at their defaults), `shadowlevel` 
 `tests\setup_compare.ps1` has a variant for each (shadowquality1 and 2, occlusion3, water3, reflections, dither0) and
 `allfidelity` for all of them together.
 
+## Two players side by side, and the HUD on narrow screens
+
+Not in the original. `splitscreen` in `<settings>` (`SART_SPLITSCREEN`, `CameraManager::ms_splitScreen`; 0 the default) set to 1
+gives two players a view each of the screen's full height, side by side (`CameraManager::CreateViewports`), instead of one above
+the other. With one, three or four players, or with a second screen, it does nothing.
+
+- The two-player HUD scene is laid out for a wide, low view. These views are as wide as one of four players' and twice as tall, so
+  they show the four players' scene (`HUDManager::Create`), with its sizes of name tags and texts (`SiffScreenFit::SideBySide`).
+- `HUDInstance.cpp`, `PlaceParts`: the parts of the scene's upper edge (position, lap, item, timers, health) go to the top of the
+  view and those of its lower edge (minimap, versus gauge, weapon warning) to the bottom (`CObjectEntry::m_anchor`,
+  `SiffScreenFit::Place`). The rest stays around the middle: messages, results, and what follows the 3D view, which is placed by
+  the whole view. Pictures that cover a view (fades, flashes) still cover all of it.
+- The same places serve every screen narrower than 16:9 (16:10, 4:3), for any number of players: the HUD is as wide as the screen
+  and its parts are at the screen's edges, no longer at those of a 16:9 area in the middle. The menus stay in that area.
+- The camera's vertical angle is the one of any view, so each of the two views shows less to the sides.
+
 ## Starting up
 
 `skipintro` in `<settings>` (not in the original) set to 1 starts without the logo and attract movies and without the

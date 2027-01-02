@@ -62,8 +62,10 @@ inline void SiffObject_UpdateOnScreen(CObjectEntry* object, float width, float h
 	const float extentX = fabsf(m[0]) * halfWidth;
 	const float extentY = halfHeight * fabsf(m[4]);
 	const SiffScreenFit::Fit fit = SiffScreenFit::Current();
+	// (two views side by side reach further up and down than the quarter of the screen their scene is made for)
+	const float taller = SiffScreenFit::SideBySide() ? 1.0f : 0.0f;
 	if (extentX + centreX < SiffScreenFit::First(fit.m_x) || centreX - extentX > SiffScreenFit::Last(fit.m_x) ||
-		extentY + centreY < SiffScreenFit::First(fit.m_y) || centreY - extentY > SiffScreenFit::Last(fit.m_y))
+		extentY + centreY < SiffScreenFit::First(fit.m_y) - taller || centreY - extentY > SiffScreenFit::Last(fit.m_y) + taller)
 	{
 		object->m_onScreen = 0;
 		return;

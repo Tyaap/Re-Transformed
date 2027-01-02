@@ -150,5 +150,6 @@ static CObjectEntry::ActiveListNode*& GetPrevious(CObjectEntry::ActiveListNode* 
 	char m_locked; // +0x130
 	bool m_paused; // +0x131
 	bool m_besideArea; // +0x132 (padding in the original) shown beside the 16:9 area too (SiffScreenFit.h)
+	unsigned char m_anchor; // +0x133 (padding in the original) SiffScreenFit::Anchor: its place in a view taller than the area
 	CObjectEntry* m_pNextChild; // +0x134
 };

@@ -1,4 +1,5 @@
 #include "CSizedStringGen.inl"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "CSizedStringGen.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -185,7 +186,8 @@ void HUD::HUDObject_PlaceholderText::Update(float dt)
 	int left = 20;
 	int right = -125;
 	int far = -396;
-	const unsigned int players = RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse;
+	// (not in the original: two views side by side show the four players' scene)
+	const unsigned int players = SiffScreenFit::SideBySide() ? 4 : RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse;
 	if (players == 2)
 	{
 		right = -135;

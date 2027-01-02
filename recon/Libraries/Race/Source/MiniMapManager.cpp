@@ -96,7 +96,7 @@ namespace MiniMap
 
 	// The map's quad, in the material the manager holds: the tool's four vertices with their positions
 	// out of 1000 and their colour in bytes.
-	bool SumoToolCallback::RenderObject(unsigned int, const CCallbackObject*, const PosData* vertices)
+	bool SumoToolCallback::RenderObject(unsigned int, const CCallbackObject* object, const PosData* vertices)
 	{
 		if (m_active == 0)
 		{
@@ -112,7 +112,7 @@ namespace MiniMap
 		{
 			return true;
 		}
-		const SiffScreenFit::Fit fit = SiffScreenFit::ForDrawnWindow();  // not in the original
+		const SiffScreenFit::Fit fit = SiffScreenFit::ForDrawnWindow(object);  // not in the original
 		for (int i = 0; i < 4; ++i)
 		{
 			const PosData& from = vertices[i];

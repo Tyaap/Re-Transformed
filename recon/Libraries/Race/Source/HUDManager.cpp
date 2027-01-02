@@ -4,6 +4,7 @@
 // leaves the scenes to OnDestroyCleanup, queued as a render task.
 // The member names, kMsg_* and the local function names are descriptive.
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "Libraries/Race/Source/RacingGame/Message.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
@@ -282,7 +283,8 @@ namespace HUD
 	{
 		m_mask |= MessageReceiver::kGroup_HUD;
 		m_numInstances = players;
-		const char* const layout = SceneNamePrefixes[(secondScreen != 0 ? players - 1 : players) - 1];
+		// (not in the original: two views side by side are as wide as one of four players' and show that scene)
+		const char* const layout = SceneNamePrefixes[SiffScreenFit::SideBySide() ? 3 : (secondScreen != 0 ? players - 1 : players) - 1];
 		const char* names[kMaxInstances];
 		unsigned int numbers[kMaxInstances];
 		if (players != 0)

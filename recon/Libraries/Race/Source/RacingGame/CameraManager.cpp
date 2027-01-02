@@ -38,6 +38,7 @@
 #include "Libraries/Race/Source/Frontend/SumoToolRenderNode.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "Libraries/Race/Source/World.h"
 #include "GameAudioManager.h"
 #include "SlCore/Common/SlColourStatic.h"
@@ -84,6 +85,11 @@ SeWindowRect g_CameraManager_viewportRects[4][4] = {
 	 { s_viewportOrigin, fYViewportMidPos, fXViewportHalfSize, fYViewportHalfSize },
 	 { fXViewportMidPos, fYViewportMidPos, fXViewportHalfSize, fYViewportHalfSize } }
 };  // 0x00B68D70 [views - 1][view]
+
+// Not in the original: two views side by side, each as wide as one of four players'
+static const SeWindowRect s_sideBySideRects[2] = { { 0.0f, 0.0f, 497.5f, 1000.0f },{ 502.5f, 0.0f, 497.5f, 1000.0f } };
+
+unsigned int CameraManager::ms_splitScreen = 0;
 
 int CameraManager::IsRunning()
 {
@@ -466,6 +472,9 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 {
 	static const char* const szCameraNames[4] = { "viewport0", "viewport1", "viewport2", "viewport3" };  // 0x00A030C0
 	m_numViewsInUse = numViews;
+	// not in the original
+	const bool sideBySide = ms_splitScreen == 1 && numViews == 2 && secondScreen == 0;
+	SiffScreenFit::SideBySide() = sideBySide;
 	const unsigned int mirrored = GameManager::m_GameConfig.m_mirrored != 0;
 	m_pDefaultCamera = SeWindowManager::GetDefaultWindow().Get()->m_pCamera.Get();
 	m_viewportWindows[kFullScreenView] = SeWindowManager::GetDefaultWindow();
@@ -486,10 +495,11 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 		for (int i = 0; i < numViews; ++i)
 		{
 			params.m_pName = szCameraNames[i];
-			params.m_rect.m_left = g_CameraManager_viewportRects[numViews - 1][i].m_left;
-			params.m_rect.m_top = g_CameraManager_viewportRects[numViews - 1][i].m_top;
-			params.m_rect.m_width = g_CameraManager_viewportRects[numViews - 1][i].m_width;
-			params.m_rect.m_height = g_CameraManager_viewportRects[numViews - 1][i].m_height;
+			const SeWindowRect& rect = sideBySide ? s_sideBySideRects[i] : g_CameraManager_viewportRects[numViews - 1][i];
+			params.m_rect.m_left = rect.m_left;
+			params.m_rect.m_top = rect.m_top;
+			params.m_rect.m_width = rect.m_width;
+			params.m_rect.m_height = rect.m_height;
 			params.m_renderMask = 1 << (i + 1);
 			params.m_extraRenderMask = 0x1000 << (i + 1);
 			params.m_hasShadowQuality = 1;
@@ -649,6 +659,7 @@ void CameraManager::SetGameViewports()
 
 CameraManager::~CameraManager()
 {
+	SiffScreenFit::SideBySide() = false;  // not in the original
 	SetFullScreen();
 	if (m_viewportWindows[kFullScreenView].Get() != 0)
 	{

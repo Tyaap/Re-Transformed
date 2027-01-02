@@ -861,6 +861,41 @@ namespace
 	}
 
 	// The 2D screens' fit (SiffScreenFit.h): 16:9 and in the middle of the screen, or of a split screen view, on every shape
+	// two views side by side: a quarter's scene as large as fits the view, in its middle, at its top or at its bottom
+	void TestSideBySideFit(float aspect)
+	{
+		const float width = 0.4975f;
+		SiffScreenFit::SideBySide() = true;
+		const SiffScreenFit::Fit fit = SiffScreenFit::ForView(width, 1.0f);
+		const SiffScreenFit::Axis x = fit.m_x;
+		const float left = SiffScreenFit::ToScreen(0.0f, x);
+		const float right = SiffScreenFit::ToScreen(x.m_size, x);
+		CHECK(left >= -1e-5f && right <= width + 1e-5f && Near(left, width - right, 1e-5));
+		for (int anchor = SiffScreenFit::kAnchor_Middle; anchor <= SiffScreenFit::kAnchor_Bottom; ++anchor)
+		{
+			SiffScreenFit::Axis y = fit.m_y;
+			SiffScreenFit::Place(&y, static_cast<SiffScreenFit::Anchor>(anchor));
+			const float top = SiffScreenFit::ToScreen(0.0f, y);
+			const float bottom = SiffScreenFit::ToScreen(y.m_size, y);
+			CHECK(top >= -1e-5f && bottom <= 1.0f + 1e-5f);
+			CHECK(Near((right - left) * aspect / (bottom - top), width / SiffScreenFit::kQuarterHeight * SiffScreenFit::kDesignAspect, 0.005));
+			CHECK(anchor != SiffScreenFit::kAnchor_Middle || Near(top, 1.0f - bottom, 1e-5));
+			CHECK(anchor != SiffScreenFit::kAnchor_Top || Near(top, 0.0, 1e-5));
+			CHECK(anchor != SiffScreenFit::kAnchor_Bottom || Near(bottom, 1.0, 1e-5));
+			CHECK(Near(SiffScreenFit::ToScreen(SiffScreenFit::First(y), y), 0.0, 1e-5));
+			CHECK(Near(SiffScreenFit::ToScreen(SiffScreenFit::Last(y), y), 1.0, 1e-5));
+			for (float value = -0.5f; value <= 1.5f; value += 0.125f)
+			{
+				CHECK(Near(SiffScreenFit::FromScreen(SiffScreenFit::ToScreen(value, y), y), value, 1e-5));
+			}
+		}
+		// the other views as without it
+		const SiffScreenFit::Fit whole = SiffScreenFit::ForView(1.0f, 1.0f);
+		SiffScreenFit::SideBySide() = false;
+		const SiffScreenFit::Fit plain = SiffScreenFit::ForView(1.0f, 1.0f);
+		CHECK(whole.m_x.m_share == plain.m_x.m_share && whole.m_y.m_share == plain.m_y.m_share && whole.m_y.m_shift == 0.0f);
+	}
+
 	void TestScreenFit()
 	{
 		const float aspects[] = { 5.0f / 4.0f, 4.0f / 3.0f, 1.6f, 1366.0f / 768.0f, 16.0f / 9.0f, 7.0f / 3.0f, 32.0f / 9.0f };
@@ -872,6 +907,19 @@ namespace
 			{
 				const SiffScreenFit::Fit fit = SiffScreenFit::ForView(views[v][0], views[v][1]);
 				const SiffScreenFit::Axis axes[2] = { fit.m_x, fit.m_y };
+				// the HUD's upper and lower parts reach the view's edges, in their size; on a wide screen nothing moves
+				for (int anchor = SiffScreenFit::kAnchor_Middle; anchor <= SiffScreenFit::kAnchor_Bottom; ++anchor)
+				{
+					SiffScreenFit::Axis placed = fit.m_y;
+					SiffScreenFit::Place(&placed, static_cast<SiffScreenFit::Anchor>(anchor));
+					const float top = SiffScreenFit::ToScreen(0.0f, placed);
+					const float bottom = SiffScreenFit::ToScreen(placed.m_size, placed);
+					CHECK(Near(bottom - top, placed.m_size * placed.m_share, 1e-5));
+					CHECK(anchor != SiffScreenFit::kAnchor_Middle || placed.m_shift == 0.0f);
+					CHECK(anchor != SiffScreenFit::kAnchor_Top || Near(top, 0.0, 1e-5));
+					CHECK(anchor != SiffScreenFit::kAnchor_Bottom || Near(bottom, placed.m_view, 1e-5));
+					CHECK(placed.m_share != 1.0f || placed.m_shift == 0.0f);
+				}
 				float length[2];
 				for (int axis = 0; axis < 2; ++axis)
 				{
@@ -893,6 +941,7 @@ namespace
 				CHECK(Near(length[0] * aspects[a] / length[1], SiffScreenFit::kDesignAspect, 0.005));
 				CHECK(length[0] == 1.0f || length[1] == 1.0f);
 			}
+			TestSideBySideFit(aspects[a]);
 		}
 		g_testAspect = 16.0f / 9.0f;
 		CHECK(SiffScreenFit::Current().None());

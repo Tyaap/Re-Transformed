@@ -40,6 +40,9 @@ public:
 	void SetGameViewports();  // 0x006C93F0
 	void ResetViewports();  // 0x006C9820
 
+	// not in the original: <splitscreen>, two players' views: 0 one above the other, 1 side by side
+	static unsigned int ms_splitScreen;
+
 	int m_numViewsInUse; // +0x0
 	unsigned int m_secondScreen; // +0x4
 	int m_isFullScreen; // +0x8
