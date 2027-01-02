@@ -59,7 +59,7 @@ Settings and values marked **new** are not in the original game.
 |---|---|---|
 | `language` | `0` English<br>`1` French<br>`2` German<br>`3` Italian<br>`4` Spanish | the system's language |
 | `skipintro` | **New.**<br>`0` play the logo and attract movies. Each press of Start, Accept or a click skips one part: logos, licence screen, attract movie<br>`1` leave them out | 0 |
-| `splitscreen` | **New.** The two views of a race for two players on one screen.<br>`0` one above the other<br>`1` side by side | 0 |
+| `splitscreendirection` | **New.** The two views of a race for two players on one screen.<br>`0` one above the other<br>`1` side by side | 0 |
 | `physicsrate` | **New.** How often physics, controls, AI and races update. Each step from 1 to 8 adds 60 Hz.<br>`1` 60 Hz<br>`4` 240 Hz<br>`8` 480 Hz | 4 |
 | `lowlatency` | **New.** Shortens the delay between the controls and the picture. Each frame waits until the graphics card is nearly ready for it. Needs `vulkan` enabled.<br>When enabled it also keeps the frame rate just under the display's refresh rate (138fps at 144 Hz). This avoids vsync's delay. It needs `vsync` enabled and a variable refresh rate such as G-SYNC or FreeSync.<br>`0` off<br>`1` the game's own method<br>`2` the graphics driver's method: AMD Anti-Lag 2 or NVIDIA Reflex + Boost (64-bit version only). Uses the game's own method if the driver has neither. | 2 |
 | `resizablebar` | **New.** Uses Resizable BAR for data that changes every frame. Needs `vulkan` enabled.<br>`0` off: the data stays in cached system memory<br>`1` on: the CPU writes the data straight to video memory | 1 |

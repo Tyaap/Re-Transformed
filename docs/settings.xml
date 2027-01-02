@@ -3,7 +3,7 @@
     <settings>
         <language>0</language>
         <skipintro>0</skipintro>
-        <splitscreen>0</splitscreen>
+        <splitscreendirection>0</splitscreendirection>
         <physicsrate>4</physicsrate>
         <lowlatency>2</lowlatency>
         <resizablebar>1</resizablebar>

@@ -108,7 +108,7 @@ public:
 	// Not from the original game: "skipintro" in <settings>, nonzero to start without the logo and attract movies
 	// (cStartup::ms_skipIntro); 0, the default, plays them
 	unsigned int m_skipIntro;
-	// not in the original: <splitscreen>, two players' views: 0 one above the other, 1 side by side (CameraManager::ms_splitScreen)
+	// not in the original: <splitscreendirection>, two players' views: 0 one above the other, 1 side by side (CameraManager::ms_splitScreen)
 	unsigned int m_splitScreen;
 	// Not from the original game: "vulkan" in <screenmode>, nonzero for Direct3D 9 on Vulkan (DXVK, linked into the
 	// game; g_SlDisplay_Vulkan), the system's Direct3D 9 when Vulkan can't be used; 0, the default, the system's

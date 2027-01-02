@@ -1262,7 +1262,7 @@ laptop, two runs each, alternated, `shadowlevel` and `shadowquality` 2): 5.42 ms
 
 ## Two players side by side, and the HUD on narrow screens
 
-Not in the original. `splitscreen` in `<settings>` (`SART_SPLITSCREEN`, `CameraManager::ms_splitScreen`; 0 the default) set to 1
+Not in the original. `splitscreendirection` in `<settings>` (`SART_SPLITSCREENDIRECTION`, `CameraManager::ms_splitScreen`; 0 the default) set to 1
 gives two players a view each of the screen's full height, side by side (`CameraManager::CreateViewports`), instead of one above
 the other. With one, three or four players, or with a second screen, it does nothing.
 
