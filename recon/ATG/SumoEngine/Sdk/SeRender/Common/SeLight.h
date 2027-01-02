@@ -98,3 +98,7 @@ public:
 	SlResPtr<SlLight> m_library; // +0x198
 	unsigned short m_group; // +0x19C
 };
+
+// Not in the original: a point light of a thing that only looked as if it shone, at that place in its own space and shining so far. It is
+// a child, and so goes out when the thing is hidden. Only made where rays go by the lamps (SlRayTracedLighting): elsewhere the game looks as it did
+void SeLight_AddGlow(SeInstanceTransformNode& thing, const SlSimdMath::SlVector4& place, float reach, const SlColourf<0, 1, 2, 3>& colour);

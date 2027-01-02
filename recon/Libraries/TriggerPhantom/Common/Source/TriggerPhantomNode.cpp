@@ -24,6 +24,7 @@
 #include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeRender/Common/SeEntity.h"
+#include "SeRender/Common/SeLight.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/Race/Source/NetCollisionManager.h"
@@ -683,6 +684,30 @@ unsigned int TriggerPhantom_GetBoostGlowHash()
 	return hash;
 }
 
+// not in the original: the light of a boost pad or gate, which goes with its model (a gate is hidden from those it isn't for)
+static void TriggerPhantom_AddBoostGlow(TriggerPhantomInstanceNode& trigger)
+{
+	// the middle of the model: high enough over a pad that its raised arrows aren't in the way of the light
+	SlSimdMath::SlVector4 place = g_SlVector4_WAxis;
+	if (trigger.ContainsMessageHash(HASH_BoostPad) != 0)
+	{
+		place = SlSimdMath::SlVector4(0.0f, 2.5f, -0.9f, 1.0f);
+	}
+	else if (trigger.ContainsMessageHash(HASH_BoatBoostGate) != 0)
+	{
+		place = SlSimdMath::SlVector4(0.0f, 5.0f, 2.3f, 1.0f);
+	}
+	else if (trigger.ContainsMessageHash(HASH_AirBoost) == 0)
+	{
+		return;
+	}
+	const SePtr<SeInstanceEntityNode> model = trigger.FindFirstDecendantThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI);
+	if (model.Get() != 0)
+	{
+		SeLight_AddGlow(*model.Get(), place, 14.0f, SlColourf<0, 1, 2, 3>(2.0f, 0.35f, 2.0f, 1.0f));
+	}
+}
+
 // the trigger shapes, made by the physics allocator (a sphere and a cylinder with their defaults)
 template SlCollShapeSphere* SlPhysicsAllocator::Construct<SlCollShapeSphere>();
 template SlCollShapeCylinder* SlPhysicsAllocator::Construct<SlCollShapeCylinder>();
@@ -1061,6 +1086,10 @@ int TriggerPhantomInstanceNode::OnPostLoadResolve()
 		{
 			linked &= AttachBoostPadParticleSystems();
 			m_attachedBits.m_bBoostPad = linked;
+			if (linked != 0)
+			{
+				TriggerPhantom_AddBoostGlow(*this);
+			}
 		}
 		if (!m_attachedBits.m_bPursuitHeart)
 		{

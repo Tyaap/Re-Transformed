@@ -105,7 +105,7 @@ Settings and values marked **new** are not in the original game.
 
 | Setting | Values | Default |
 |---|---|---|
-| `shadows` | The sun's shadows, exact at any distance. Replaces `shadowlevel` and `shadowquality`. Glass and particles keep the shadow maps, at 1024².<br>`0` off<br>`1` sharp edges<br>`2` edges that soften with the distance from what casts them<br>`3` also the shadows of lamps and spotlights, which cast none otherwise | 0 |
+| `shadows` | The sun's shadows, exact at any distance. Replaces `shadowlevel` and `shadowquality`. Glass and particles keep the shadow maps, at 1024².<br>`0` off<br>`1` sharp edges<br>`2` edges that soften with the distance from what casts them<br>`3` also the shadows of lamps and spotlights, which cast none otherwise. Pickups and boost pads are lamps too | 0 |
 | `ambientocclusion` | Ambient occlusion that no longer misses what is hidden or out of the picture. Replaces `ambientocclusion` in `<graphics>`, even when that is off.<br>`0` off<br>`1` one ray a pixel<br>`2` two rays<br>`3` four rays | 0 |
 | `reflections` | Reflections of what is really there, hidden or out of the picture too. Replaces `reflections` in `<graphics>`, even when that is off.<br>`0` off<br>`1` on water<br>`2` also on cars, metal roads and everything else that shines, in place of their fixed reflection pictures | 0 |
-| `globalillumination` | Light that bounces off the surfaces of the track, in their colours. Replaces the light stored with each track.<br>`0` off<br>`1` worked out for a quarter of the pixels<br>`2` for every pixel | 0 |
+| `globalillumination` | Light that bounces off the surfaces of the track, in their colours. Replaces the light stored with each track. Pickups and boost pads give light too.<br>`0` off<br>`1` worked out for a quarter of the pixels<br>`2` for every pixel | 0 |

@@ -9,6 +9,7 @@
 #include "SeCore/Common/SeNodeRelease.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlSceneLight.h"
+#include "SlSceneManager/Common/SlRayTracedLighting.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlRender/Common/SlLight.h"
 #include "SeShadow.h"
@@ -691,6 +692,30 @@ void SeInstanceLightNode::OnUpdatedWorldMatrix()
 		task.m_data = *static_cast<SeLightData*>(this);
 		SlRenderer::AddRenderTask(this, &SeInstanceLightNode::OnUpdateForSceneManagerTask, &task, sizeof(task));
 	}
+}
+
+// not in the original
+void SeLight_AddGlow(SeInstanceTransformNode& thing, const SlSimdMath::SlVector4& place, float reach, const SlColourf<0, 1, 2, 3>& colour)
+{
+	if (SlRayTracedLighting::s_shadows != 3 && SlRayTracedLighting::s_bounced == 0)
+	{
+		return;
+	}
+	const SePtr<SeInstanceLightNode> light(SeCreateNode<SeInstanceLightNode>(0, "Glow"));
+	light->m_lightFlags = kLightFlag_LayerLowMask | kLightType_Point;
+	light->m_colour = colour;
+	light->m_falloff = reach;
+	light->m_attenuation = 2.0f;
+	light->SignalDirty();
+	// (not with the thing's size, which would cut it off before it has faded)
+	const SlSimdMath::SlVector4& side = thing.GetWorldMatrix()->row[0];
+	const float size = sqrtf(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]);
+	light->m_local = sSlMatrix4Identity;
+	light->m_local.row[0].X() = light->m_local.row[1].Y() = light->m_local.row[2].Z() = size > 0.001f ? 1.0f / size : 1.0f;
+	light->m_local.row[3] = place;
+	light->LocalMatrixChanged();
+	light->m_world = *thing.GetWorldMatrix();
+	thing.AddChildTail(SePtr<SeGraphNode>(light.Get()));
 }
 
 // 0x0044C030 folded on PC with NavPathNodeInstanceNode::OnScheduledForDeletion

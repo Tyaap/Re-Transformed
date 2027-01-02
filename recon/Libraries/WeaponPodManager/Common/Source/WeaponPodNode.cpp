@@ -28,6 +28,7 @@
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SeRender/Common/SeEntity.h"
+#include "SeRender/Common/SeLight.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/RacingGame/AllStarCoinManager.h"
@@ -592,7 +593,14 @@ int WeaponPodInstanceNode::CreateLightColumnParticles()
 		return 0;
 	}
 	cloner->Instance(behaviour->GetHighlightParticleHash(), m_lightColumn, static_cast<SeInstanceNode*>(this));
-	return m_lightColumn.Get() != 0;
+	if (m_lightColumn.Get() == 0)
+	{
+		return 0;
+	}
+	// not in the original
+	const bool golden = m_superPod != 0 || m_typeHash == HASH_WeaponPod_AllStarMedal;
+	SeLight_AddGlow(*m_lightColumn.Get(), g_SlVector4_WAxis, 9.0f, golden ? SlColourf<0, 1, 2, 3>(1.5f, 1.0f, 0.2f, 1.0f) : SlColourf<0, 1, 2, 3>(1.5f, 0.15f, 0.2f, 1.0f));
+	return 1;
 }
 
 // A body touched the pod: when it is a racer's that may pick the pod up, a pod that is not
