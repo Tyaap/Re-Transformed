@@ -94,7 +94,7 @@ namespace
 			}
 			WriteTarget();
 			m_out.push_back(D3DSIO_END);
-			return true;
+			return !m_short;
 		}
 
 	private:
@@ -108,8 +108,28 @@ namespace
 				(token & D3DSI_INSTLENGTH_MASK) >> D3DSI_INSTLENGTH_SHIFT;
 		}
 
-		void Write(DWORD opcode, std::initializer_list<DWORD> words)
+		// (Direct3D 9 itself, unlike DXVK, takes no instruction that reads two different constants: all but one go by way of a register)
+		void Write(DWORD opcode, std::initializer_list<DWORD> given)
 		{
+			std::vector<DWORD> words(given);
+			unsigned int moved = 0;
+			for (size_t i = 2; opcode != D3DSIO_DEF && i < words.size(); ++i)
+			{
+				bool other = false;
+				for (size_t j = 1; j < i; ++j)
+				{
+					other = other || (GetType(words[i]) == D3DSPR_CONST && GetType(words[j]) == D3DSPR_CONST && GetNumber(words[i]) != GetNumber(words[j]));
+				}
+				if (!other)
+				{
+					continue;
+				}
+				int& spare = m_spare[moved++ % 2];
+				spare = spare < 0 ? Take() : spare;
+				const DWORD move[] = { D3DSIO_MOV | 2 << D3DSI_INSTLENGTH_SHIFT, To(spare, kXyzw), From(D3DSPR_CONST, GetNumber(words[i])) };
+				m_out.insert(m_out.end(), move, move + 3);
+				words[i] = FromTemp(spare, 0) | (words[i] & (D3DSP_SWIZZLE_MASK | D3DSP_SRCMOD_MASK));
+			}
 			m_out.push_back(opcode | static_cast<DWORD>(words.size()) << D3DSI_INSTLENGTH_SHIFT);
 			m_out.insert(m_out.end(), words.begin(), words.end());
 		}
@@ -408,6 +428,7 @@ namespace
 		int m_way = -1;            // the registers kept to the end
 		int m_colour = -1;
 		int m_share = -1;
+		int m_spare[2] = { -1, -1 };  // for constants
 		bool m_found = false;
 		bool m_short = false;      // of registers
 	};

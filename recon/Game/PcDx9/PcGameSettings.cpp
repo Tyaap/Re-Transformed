@@ -19,6 +19,7 @@
 #include "SlSceneManager/Common/SlAntiAliasing.h"
 #include "ExternalLibraries/dxvk/SlLatency.h"
 #include "SlSceneManager/Common/SlRayTracedLighting.h"
+#include "SlSceneManager/Common/SlScreenShine.h"
 #include "ExternalLibraries/dxvk/SlRayTracing.h"
 #include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlSceneManager/Common/SlSceneSSAOTask.h"
@@ -125,16 +126,6 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(settings, "physicsrate", &m_physicsRate, 1.0f, static_cast<float>(SeTickRate::kMaxRate / SeTickRate::kBaseRate), 1.0f);
 	}
 
-	// not in the original: HDR output (SlHdr.h)
-	SlXMLAttribute* const hdr = root->FindChildConst("hdr");
-	if (hdr != 0)
-	{
-		Deserialise(hdr, "output", &SlHdr::s_output, 0.0f, static_cast<float>(kSlHdr_Count - 1), 1.0f);
-		Deserialise(hdr, "peak", &SlHdr::s_peak, 0.0f, 10000.0f, 1.0f);
-		Deserialise(hdr, "white", &SlHdr::s_white, 80.0f, 1000.0f, 1.0f);
-		Deserialise(hdr, "hudwhite", &SlHdr::s_hudWhite, 80.0f, 1000.0f, 1.0f);
-	}
-
 	SlXMLAttribute* const device = root->FindChildConst("device");
 	if (device != 0)
 	{
@@ -161,8 +152,28 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(screenMode, "fullscreen", &m_fullscreen, 0.0f, 10000.0f, 1.0f);
 		// not in the original: Direct3D 9 on Vulkan (DXVK)
 		Deserialise(screenMode, "vulkan", &m_vulkan, 0.0f, 1.0f, 1.0f);
-		Deserialise(screenMode, "resizablebar", &m_resizableBar, 0.0f, 1.0f, 1.0f);
-		Deserialise(screenMode, "lowlatency", &m_lowLatency, 0.0f, static_cast<float>(kSlLatency_Count - 1), 1.0f);
+
+		// not in the original: HDR output (SlHdr.h)
+		SlXMLAttribute* const hdr = screenMode->FindChildConst("hdr");
+		if (hdr != 0)
+		{
+			Deserialise(hdr, "enabled", &SlHdr::s_output, 0.0f, static_cast<float>(kSlHdr_Auto), 1.0f);
+			SlHdr::s_output = SlHdr::s_output != 0 ? kSlHdr_Auto : kSlHdr_Off;  // (one kind alone: SART_HDROUTPUT)
+			Deserialise(hdr, "peak", &SlHdr::s_peak, 0.0f, 10000.0f, 1.0f);
+			Deserialise(hdr, "white", &SlHdr::s_white, 80.0f, 1000.0f, 1.0f);
+			Deserialise(hdr, "hudwhite", &SlHdr::s_hudWhite, 80.0f, 1000.0f, 1.0f);
+		}
+	}
+
+	// not in the original: in <settings>. Builds up to 330 had them in <screenmode>: they are still read there, and <settings> wins.
+	SlXMLAttribute* const latencyParents[] = { screenMode, settings };
+	for (unsigned int i = 0; i < sizeof(latencyParents) / sizeof(latencyParents[0]); ++i)
+	{
+		if (latencyParents[i] != 0)
+		{
+			Deserialise(latencyParents[i], "lowlatency", &m_lowLatency, 0.0f, static_cast<float>(kSlLatency_Count - 1), 1.0f);
+			Deserialise(latencyParents[i], "resizablebar", &m_resizableBar, 0.0f, 1.0f, 1.0f);
+		}
 	}
 
 	// not in the original (which has them in <setup> and <options>): the graphics settings together in <graphics>. The
@@ -194,14 +205,29 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(graphics, "texturefilter", &m_anisotropy, 0.0f, 4.0f, 1.0f);
 	}
 
-	// not in the original: what is traced as rays instead
-	SlXMLAttribute* const rayTracing = root->FindChildConst("raytracing");
-	if (rayTracing != 0)
+	// not in the original: what is traced as rays instead, in <graphics>. Builds up to 330 had <raytracing> beside <graphics>: it is
+	// still read there, and the one in <graphics> wins.
+	// "enabled" 0 turns all of them off, whatever they are set to (SART_RAYTRACEDSHADOWS and so on still turn them on).
+	unsigned int rayTracingEnabled = 1;
+	SlXMLAttribute* const rayTracingParents[] = { root, root->FindChildConst("graphics") };
+	for (unsigned int i = 0; i < sizeof(rayTracingParents) / sizeof(rayTracingParents[0]); ++i)
 	{
-		Deserialise(rayTracing, "shadows", &m_rayTracedShadows, 0.0f, static_cast<float>(SlRayTracedLighting::kMostShadows), 1.0f);
-		Deserialise(rayTracing, "ambientocclusion", &m_rayTracedOcclusion, 0.0f, static_cast<float>(SlRayTracedLighting::kMostOcclusion), 1.0f);
-		Deserialise(rayTracing, "reflections", &m_rayTracedReflections, 0.0f, static_cast<float>(SlRayTracedLighting::kMostReflections), 1.0f);
-		Deserialise(rayTracing, "globalillumination", &m_rayTracedBounced, 0.0f, static_cast<float>(SlRayTracedLighting::kMostBounced), 1.0f);
+		SlXMLAttribute* const rayTracing = rayTracingParents[i] != 0 ? rayTracingParents[i]->FindChildConst("raytracing") : 0;
+		if (rayTracing != 0)
+		{
+			Deserialise(rayTracing, "enabled", &rayTracingEnabled, 0.0f, 1.0f, 1.0f);
+			Deserialise(rayTracing, "shadows", &m_rayTracedShadows, 0.0f, static_cast<float>(SlRayTracedLighting::kMostShadows), 1.0f);
+			Deserialise(rayTracing, "ambientocclusion", &m_rayTracedOcclusion, 0.0f, static_cast<float>(SlRayTracedLighting::kMostOcclusion), 1.0f);
+			Deserialise(rayTracing, "reflections", &m_rayTracedReflections, 0.0f, static_cast<float>(SlRayTracedLighting::kMostReflections), 1.0f);
+			Deserialise(rayTracing, "globalillumination", &m_rayTracedBounced, 0.0f, static_cast<float>(SlRayTracedLighting::kMostBounced), 1.0f);
+		}
+	}
+	if (rayTracingEnabled == 0)
+	{
+		m_rayTracedShadows = 0;
+		m_rayTracedOcclusion = 0;
+		m_rayTracedReflections = 0;
+		m_rayTracedBounced = 0;
 	}
 
 	// the original's place for vsync; not in the original: with the other display settings in <screenmode>, which wins
@@ -450,6 +476,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_screenSplashes = Settings().m_screenSplash;
 	SlSceneSSAOTask::s_quality = Settings().m_ambientOcclusion >= 2 ? static_cast<int>(Settings().m_ambientOcclusion) - 1 : 0;
 	WaterReflections::s_level = Settings().m_reflections;
+	SlScreenShine::s_enabled = Settings().m_reflections;
 	// not in the original (which reads but does not use them): water and texture detail, and anisotropic filtering
 	Water13Renderable_Platform::s_maxLodDrop = Settings().m_waterLevel >= 3 ? -1 : 2 - static_cast<int>(Settings().m_waterLevel);
 	g_SlTexture_Platform_skipMips = Settings().m_textureLevel >= 2 ? 0u : 2u - Settings().m_textureLevel;

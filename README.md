@@ -61,6 +61,8 @@ Settings and values marked **new** are not in the original game.
 | `skipintro` | **New.**<br>`0` play the logo and attract movies. Each press of Start, Accept or a click skips one part: logos, licence screen, attract movie<br>`1` leave them out | 0 |
 | `splitscreen` | **New.** The two views of a race for two players on one screen.<br>`0` one above the other<br>`1` side by side | 0 |
 | `physicsrate` | **New.** How often physics, controls, AI and races update. Each step from 1 to 8 adds 60 Hz.<br>`1` 60 Hz<br>`4` 240 Hz<br>`8` 480 Hz | 4 |
+| `lowlatency` | **New.** Shortens the delay between the controls and the picture. Each frame waits until the graphics card is nearly ready for it. Needs `vulkan` enabled.<br>When enabled it also keeps the frame rate just under the display's refresh rate (138fps at 144 Hz). This avoids vsync's delay. It needs `vsync` enabled and a variable refresh rate such as G-SYNC or FreeSync.<br>`0` off<br>`1` the game's own method<br>`2` the graphics driver's method: AMD Anti-Lag 2 or NVIDIA Reflex + Boost (64-bit version only). Uses the game's own method if the driver has neither. | 2 |
+| `resizablebar` | **New.** Uses Resizable BAR for data that changes every frame. Needs `vulkan` enabled.<br>`0` off: the data stays in cached system memory<br>`1` on: the CPU writes the data straight to video memory | 1 |
 
 ### `<device>`
 
@@ -79,8 +81,17 @@ Settings and values marked **new** are not in the original game.
 | `maxfps` | **New.** The highest frame rate allowed.<br>`0` no limit except vsync | 0 |
 | `vsync` | `0` off<br>`1` on | 1 |
 | `vulkan` | **New.** The renderer.<br>`0` Direct3D 9<br>`1` Vulkan (DXVK). Uses Direct3D 9 if Vulkan doesn't work. | 1 |
-| `lowlatency` | **New.** Shortens the delay between the controls and the picture. Each frame waits until the graphics card is nearly ready for it. Needs `vulkan` enabled.<br>When enabled it also keeps the frame rate just under the display's refresh rate (138fps at 144 Hz). This avoids vsync's delay. It needs `vsync` enabled and a variable refresh rate such as G-SYNC or FreeSync.<br>`0` off<br>`1` the game's own method<br>`2` the graphics driver's method: AMD Anti-Lag 2 or NVIDIA Reflex + Boost (64-bit version only). Uses the game's own method if the driver has neither. | 2 |
-| `resizablebar` | **New.** Uses Resizable BAR for data that changes every frame. Needs `vulkan` enabled.<br>`0` off: the data stays in cached system memory<br>`1` on: the CPU writes the data straight to video memory | 1 |
+
+#### `<hdr>`
+
+**New.** Goes inside `<screenmode>`. HDR output: on an HDR screen the sun, lamps, flames and glints are brighter than white, where they all stop at white otherwise. Needs `vulkan` enabled and HDR turned on in Windows. Without them the game looks as usual.
+
+| Setting | Values | Default |
+|---|---|---|
+| `enabled` | `0` off<br>`1` on, when the screen and Windows have HDR on | 1 |
+| `peak` | The screen's highest brightness in nits. `0` uses what the screen reports, or 1000 if it reports nothing. | 0 |
+| `white` | The brightness of white in the races and scenery, in nits. Can be 80 to 1000. | 200 |
+| `hudwhite` | The brightness of white in the HUD and menus, in nits. Can be 80 to 1000. | 200 |
 
 ### `<graphics>`
 
@@ -94,31 +105,21 @@ Settings and values marked **new** are not in the original game.
 | `shadowblur` | **New.** How soft the edges of shadows are.<br>`0` no blur<br>`1` sharp<br>`2` normal<br>`3` soft<br>`4` softer | 2 |
 | `texturefilter` | **New.** Anisotropic filtering.<br>`0` each material's own setting<br>`1` at least 2×<br>`2` at least 4×<br>`3` at least 8×<br>`4` at least 16× | 4 |
 | `ambientocclusion` | `0` off<br>`1` on<br>`2` **new:** full size with a blur that follows depth<br>`3` **new:** also more accurate and wider (GTAO) | 3 |
-| `reflections` | **New.** Water reflects scenery and racers.<br>`0` off<br>`1` on | 1 |
+| `reflections` | **New.** Water, cars, metal roads and everything else that shines reflect the scenery and racers the picture shows. What is hidden or out of the picture isn't reflected: the original's fixed reflection pictures stay there.<br>`0` off<br>`1` on | 1 |
 | `antialias` | Anti-aliasing. Higher numbers usually look better. Not used when `upscaler` is enabled.<br>`0` off<br>`1` FXAA<br>`2` **new:** a sharper FXAA<br>`3` **new:** CMAA<br>`4` **new:** SMAA. Also uses the scene's depth and normals to find edges. | 4 |
 | `upscaler` | **New.** Draws the scene at a lower resolution and scales it up to full size. `renderscale` sets the lower resolution. `antialias` is not used when this is enabled. Needs the 64-bit version and `vulkan` enabled.<br>`0` off<br>`1` AMD FSR for any graphics card. Uses FSR 4 if the card and driver support it. Uses FSR 3.1 if not. Needs `amd_fidelityfx_loader_vk.dll` and `amd_fidelityfx_upscaler_vk.dll` next to the executable.<br>`2` NVIDIA DLSS for GeForce RTX cards. Needs `nvngx_dlss.dll` next to the executable.<br>`3` Intel XeSS for any graphics card. Needs `libxess.dll` next to the executable. | 0 |
 | `renderscale` | **New.** The scene's resolution as a percentage of the screen's width and height. Can be 33 to 200. The HUD and menus stay at full size.<br>`33` Ultra Performance<br>`50` Performance<br>`59` Balanced (`58` for DLSS)<br>`67` Quality<br>`100` full size<br>`200` four times the pixels (supersampling) | 100 |
 | `motionblur` | Motion blur at speed. It looks the same at any frame rate.<br>`0` off<br>`1` **new:** a third of the original length<br>`2` **new:** two thirds<br>`3` the original's<br>`4` **new:** 1.5 times as long | 0 |
 | `screensplash` | Water splashes on the screen.<br>`0` off<br>`1` on | 1 |
 
-### `<hdr>`
+#### `<raytracing>`
 
-**New.** HDR output: on an HDR screen the sun, lamps, flames and glints are brighter than white, where they all stop at white otherwise. Needs `vulkan` enabled and HDR turned on in Windows. Without them the game looks as usual.
-
-| Setting | Values | Default |
-|---|---|---|
-| `output` | `0` off<br>`1` automatic<br>`2` HDR10<br>`3` scRGB | 0 |
-| `peak` | The screen's highest brightness in nits. `0` uses what the screen reports, or 1000 if it reports nothing. | 0 |
-| `white` | The brightness of white in the races and scenery, in nits. Can be 80 to 1000. | 203 |
-| `hudwhite` | The brightness of white in the HUD and menus, in nits. Can be 80 to 1000. | 203 |
-
-### `<raytracing>`
-
-**New.** Lighting traced as rays on the graphics card's ray tracing hardware. Needs the 64-bit version, `vulkan` enabled and a graphics card with ray tracing. Without them the settings in `<graphics>` are used.
+**New.** Goes inside `<graphics>`. Lighting traced as rays on the graphics card's ray tracing hardware. Needs the 64-bit version, `vulkan` enabled and a graphics card with ray tracing. Without them the other settings in `<graphics>` are used.
 
 | Setting | Values | Default |
 |---|---|---|
+| `enabled` | Turns all ray tracing on or off, without changing the settings below.<br>`0` off<br>`1` on: each setting below that isn't 0 | 1 |
 | `shadows` | The sun's shadows, exact at any distance. Replaces `shadowlevel`, `shadowquality` and `shadowblur`. Glass and particles keep the shadow maps, at 1024².<br>`0` off<br>`1` sharp edges<br>`2` edges that soften with the distance from what casts them<br>`3` also the shadows of lamps and spotlights, which cast none otherwise. Pickups and boost pads are lamps too | 0 |
 | `ambientocclusion` | Ambient occlusion that no longer misses what is hidden or out of the picture. Replaces `ambientocclusion` in `<graphics>`, even when that is off.<br>`0` off<br>`1` one ray a pixel<br>`2` two rays<br>`3` four rays | 0 |
-| `reflections` | Reflections of what is really there, hidden or out of the picture too. Replaces `reflections` in `<graphics>`, even when that is off.<br>`0` off<br>`1` on water<br>`2` also on cars, metal roads and everything else that shines, in place of their fixed reflection pictures | 0 |
+| `reflections` | Reflections of what is really there, hidden or out of the picture too. Replaces `reflections` in `<graphics>`, even when that is off.<br>`0` off<br>`1` on water. The rest is left to `reflections` in `<graphics>`<br>`2` also on cars, metal roads and everything else that shines, in place of their fixed reflection pictures | 0 |
 | `globalillumination` | Light that bounces off the surfaces of the track, in their colours. Replaces the light stored with each track. Pickups and boost pads give light too.<br>`0` off<br>`1` worked out for a quarter of the pixels<br>`2` for every pixel | 0 |

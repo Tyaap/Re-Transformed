@@ -9,10 +9,10 @@
 #include <d3dcompiler.h>
 #include <stdlib.h>
 
-unsigned int SlHdr::s_output = kSlHdr_Off;
+unsigned int SlHdr::s_output = kSlHdr_Auto;
 unsigned int SlHdr::s_peak = 0;
-unsigned int SlHdr::s_white = 203;
-unsigned int SlHdr::s_hudWhite = 203;
+unsigned int SlHdr::s_white = 200;
+unsigned int SlHdr::s_hudWhite = 200;
 unsigned int SlHdr::s_used = kSlHdr_Off;
 float SlHdr::s_usedPeak = 1000.0f;
 unsigned int SlHdr::s_statFrames = 0;

@@ -1153,8 +1153,8 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
   (`OnUpdateShadowParams`, SeShadow.cpp). One that
   would be as large as the world is left out with those after it, and the world's takes its place
   (`SlScenePSSMTask::UpdateSplits`): the same shadows, no less sharp, with one or two maps fewer to draw.
-- `<raytracing>` (`SlRayTracedLighting`; all off by default, 64-bit and Vulkan only). Each setting there takes the place of the ones
-  in `<graphics>` once the device is known to trace rays (`PcGameSettings_ApplyRayTracing`); else those stay.
+- `<raytracing>` in `<graphics>` (`SlRayTracedLighting`; all off by default, 64-bit and Vulkan only). `enabled` 0 turns them all off, whatever they are set to. Each setting there takes the place of the ones
+  beside it in `<graphics>` once the device is known to trace rays (`PcGameSettings_ApplyRayTracing`); else those stay.
   `shadows` (`SART_RAYTRACEDSHADOWS`): the mask of the sun's shadows is traced, one ray a pixel (Vulkan ray query, so AMD, NVIDIA and Intel alike), instead of read from the shadow maps.
   Every shadow caster of the scene is in it (`SlRayTracedLighting.cpp`), wherever it is; skinned and morphed meshes are refitted
   each frame, those of models that stand still out of the camera's view less often the farther away they are (after 0.5 ms for each unit past 20).
@@ -1232,6 +1232,13 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
   and a ray that only went behind an edge goes on past it (ended there, it left holes in plants, piers and ships). What is found is kept soft, to suit the painted look of the
   original's water: 12 points along the ray averaged, the colours a little greyer, at most 0.4 of the water's
   colour, fading with the ray's length over the screen. The `seawatersimple` water has no reflections.
+  Everything else that shines reflects too, since 2027-01-02 (`SlScreenShine.cpp`): the materials write down what their reflection needs, as for
+  the traced `reflections` 2 (`SlRayTracedShine.cpp`), and once the scene is lit that way is followed over the screen, as the water's. What is found is
+  softened over 5x5 pixels and shown as the traced is: at most 0.4 of the surface's own light, and the cube map's part taken out. Where nothing is found, near the
+  screen's edges and where the ray comes back to the eye, the cube map stays. So metal roads at night get darker here too. Cars show less of it than with rays:
+  most of what the back of one reflects is behind the camera. It works on Direct3D 9 and in 32-bit. Direct3D 9 itself refuses programs in which one
+  instruction reads two different constants (DXVK doesn't), and then nothing was drawn: the changed programs keep to one, and a program that is refused is made unchanged.
+  Cost at 1920x1080 on a GeForce RTX 3050 laptop, switched on and off within one run on Starlight Carnival: 0.5 ms of GPU time a frame, 1.6 ms where the metal road fills the picture.
 - The final picture is dithered by less than one step of its 8 bits, and the bloom's textures have 16 bits a colour
   instead of 8. There is no setting; `SART_DITHER=0` is the original's, for comparisons.
 - `D3DCompile` can turn a `break` inside a `[loop]` into `break_ne -c.w, -c.w`, which never breaks. The programs avoid
@@ -1273,8 +1280,9 @@ the other. With one, three or four players, or with a second screen, it does not
 
 ## HDR output
 
-Since 2027-01-02, not in the original: `<hdr>` in the settings (`output`, `peak`, `white`, `hudwhite`; `SART_HDROUTPUT`,
-`SART_HDRPEAK`, `SART_HDRWHITE`, `SART_HDRHUDWHITE`), off as shipped. It needs the Vulkan renderer and a screen whose HDR is on in
+Since 2027-01-02, not in the original: `<hdr>` in `<screenmode>` (`enabled`, `peak`, `white`, `hudwhite`; `SART_HDROUTPUT`,
+`SART_HDRPEAK`, `SART_HDRWHITE`, `SART_HDRHUDWHITE`), on as shipped. It is HDR10, or scRGB where the screen has only that;
+`SART_HDROUTPUT` 2 asks for HDR10 alone and 3 for scRGB alone. It needs the Vulkan renderer and a screen whose HDR is on in
 Windows; without them, or when the format is refused, the game draws as without the setting. Files: `SlHdr.h/.cpp`, the curves in
 `SlHdrCurve.h` (unit tested), the scene's part in `SlSceneTonalBloomColourGradingTask.cpp`.
 

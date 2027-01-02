@@ -5,6 +5,8 @@
         <skipintro>0</skipintro>
         <splitscreen>0</splitscreen>
         <physicsrate>4</physicsrate>
+        <lowlatency>2</lowlatency>
+        <resizablebar>1</resizablebar>
     </settings>
     <screenmode>
         <width>0</width>
@@ -15,8 +17,12 @@
         <maxfps>0</maxfps>
         <vsync>1</vsync>
         <vulkan>1</vulkan>
-        <resizablebar>1</resizablebar>
-        <lowlatency>2</lowlatency>
+        <hdr>
+            <enabled>1</enabled>
+            <peak>0</peak>
+            <white>200</white>
+            <hudwhite>200</hudwhite>
+        </hdr>
     </screenmode>
     <graphics>
         <waterlevel>3</waterlevel>
@@ -33,17 +39,12 @@
         <renderscale>100</renderscale>
         <motionblur>0</motionblur>
         <screensplash>1</screensplash>
+        <raytracing>
+            <enabled>1</enabled>
+            <shadows>0</shadows>
+            <ambientocclusion>0</ambientocclusion>
+            <reflections>0</reflections>
+            <globalillumination>0</globalillumination>
+        </raytracing>
     </graphics>
-    <hdr>
-        <output>0</output>
-        <peak>0</peak>
-        <white>203</white>
-        <hudwhite>203</hudwhite>
-    </hdr>
-    <raytracing>
-        <shadows>0</shadows>
-        <ambientocclusion>0</ambientocclusion>
-        <reflections>0</reflections>
-        <globalillumination>0</globalillumination>
-    </raytracing>
 </config>

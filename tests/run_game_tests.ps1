@@ -645,11 +645,11 @@ foreach ($mode in $Modes.Split(",")) {
     else { $report.Add("    shadow: $shadowText") }
     # the scene's shaders compiled at run time ("# shaders <time> <made> <broken>", once a second; bit 0 the SSAO
     # depth-aware blur, 1 the tone mapping's measure, 2 the anti-aliasing, 3 the dithered final picture, 4 the smooth
-    # shadows, 5 the horizon occlusion, 6 the water's reflections): none may fail to compile, those not used are only reported
+    # shadows, 5 the horizon occlusion, 6 the water's reflections, 7 those of what shines): none may fail to compile, those not used are only reported
     $shaderMatch = [regex]::Matches($text, "(?m)^# shaders [0-9.]+ ([0-9]+) ([0-9]+)") | Select-Object -Last 1
     if ($shaderMatch) {
         $shaderMade = [int]$shaderMatch.Groups[1].Value; $shaderBroken = [int]$shaderMatch.Groups[2].Value
-        $shaderText = (@(@("SSAO blur", 1), @("tone mapping", 2), @("anti-aliasing", 4), @("dither", 8), @("smooth shadows", 16), @("horizon occlusion", 32), @("reflections", 64)) | ForEach-Object {
+        $shaderText = (@(@("SSAO blur", 1), @("tone mapping", 2), @("anti-aliasing", 4), @("dither", 8), @("smooth shadows", 16), @("horizon occlusion", 32), @("reflections", 64), @("shine", 128)) | ForEach-Object {
             "{0} {1}" -f $_[0], $(if ($shaderBroken -band $_[1]) { "FAILED" } elseif ($shaderMade -band $_[1]) { "made" } else { "not used" }) }) -join ", "
         Result $mode "run-time shaders" ($shaderBroken -eq 0) $shaderText
     }

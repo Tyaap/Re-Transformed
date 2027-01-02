@@ -965,7 +965,7 @@ namespace
 		const SlHdrCurve::Knee knee = SlHdrCurve::FindKnee(film);
 		CHECK(Near(knee.m_value, SlHdrCurve::kKnee, 1e-4) && knee.m_slope > 0.1f);
 		CHECK(Near(SlHdrCurve::Slope(film, 1.0f), (SlHdrCurve::Tone(film, 1.01f) - SlHdrCurve::Tone(film, 0.99f)) / 0.02f, 1e-3));
-		const float peaks[] = { 1.0f, 2.0f, 1000.0f / 203.0f, 20.0f };
+		const float peaks[] = { 1.0f, 2.0f, 1000.0f / 200.0f, 20.0f };
 		for (int p = 0; p < 4; ++p)
 		{
 			float before = -1.0f;

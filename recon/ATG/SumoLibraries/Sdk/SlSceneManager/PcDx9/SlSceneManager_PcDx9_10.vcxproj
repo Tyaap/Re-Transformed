@@ -105,6 +105,7 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlMotionVectors.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlRayTracedLighting.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlRayTracedShine.cpp" />
+    <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScreenShine.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlUpscaling.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOTask.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSortList.cpp" />
@@ -159,6 +160,7 @@
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlMotionVectors.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlRayTracedLighting.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlRayTracedShine.h" />
+    <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScreenShine.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlUpscaling.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOTask.h" />
     <ClInclude Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneTask.h" />

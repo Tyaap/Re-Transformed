@@ -20,7 +20,7 @@ call "%SART_VCVARS:vcvars32=vcvars64%" >nul 2>&1 || exit /b 1
 call :convert x64 || exit /b 1
 endlocal
 call "%SART_VCVARS%" >nul 2>&1 || exit /b 1
-cl /nologo /W4 /WX /EHsc /O2 /arch:SSE2 /fp:precise /I "%SART_ROOT%\recon\ATG\SumoEngine\Sdk" /I "%SART_ROOT%\recon" "%~dp0uncapped\test_uncapped.cpp" /Fo"%OUT%\\" /Fe"%OUT%\test_uncapped.exe" || exit /b 1
+cl /nologo /W4 /WX /EHsc /O2 /arch:SSE2 /fp:precise /I "%SART_ROOT%\recon\ATG\SumoEngine\Sdk" /I "%SART_ROOT%\recon\ATG\SumoLibraries\Sdk" /I "%SART_ROOT%\recon" "%~dp0uncapped\test_uncapped.cpp" /Fo"%OUT%\\" /Fe"%OUT%\test_uncapped.exe" || exit /b 1
 "%OUT%\test_uncapped.exe" || exit /b 1
 call :convert x86
 exit /b %errorlevel%

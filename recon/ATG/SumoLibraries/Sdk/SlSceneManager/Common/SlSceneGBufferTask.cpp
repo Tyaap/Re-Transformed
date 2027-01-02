@@ -6,6 +6,7 @@
 #include "SlResPtr.h"
 #include "SlMotionVectors.h"
 #include "SlRayTracedLighting.h"
+#include "SlScreenShine.h"
 #include "SlUpscaling.h"
 #include "SlSceneModel.h"
 #include "SlMaths/Common/SlSimd.h"
@@ -130,6 +131,7 @@ void SlSceneGBufferTask::Process(SlRenderContext& context, SlSceneManager* manag
 	SlDisplay::BeginScene(context, 0);
 	SlRenderer::SetRenderTarget(context, m_renderTarget, 0, 0);
 	SlRayTracedLighting::BeginScene(context, *this);  // not in the original
+	SlScreenShine::BeginScene(context, *this);
 	SlRenderer::PushViewport(context, m_viewport);
 	SlRenderTargetClear clear = m_clear;
 	clear.m_flags &= ~kClear_ColourMask;
@@ -141,6 +143,7 @@ void SlSceneGBufferTask::Process(SlRenderContext& context, SlSceneManager* manag
 	SlSceneCamera* const view = m_sceneCamera.Get();
 	SlModelLibrary::SetViewMatrix(context, view->m_viewMatrix);
 	view->m_pCamera->Set(context);
+	SlScreenShine::SetView(context, *this);  // not in the original
 	m_pSceneManager->SetCullMatrix(&context.m_vpFrustum);
 	m_pSceneManager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum,
 		this);

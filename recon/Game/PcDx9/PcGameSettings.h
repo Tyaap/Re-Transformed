@@ -73,7 +73,7 @@ public:
 	// for each step past 2 (2048 for 3, up to 16384 for 6, as far as the device and its memory allow)
 	unsigned int m_shadowLevel; // +0x30
 	static const unsigned int kMostShadowLevel = 6;
-	// not in the original: "shadows", "ambientocclusion", "reflections" and "globalillumination" in <raytracing>, how well they are traced
+	// not in the original: "shadows", "ambientocclusion", "reflections" and "globalillumination" in <raytracing> in <graphics>, how well they are traced
 	// (SlRayTracedLighting::s_shadows and so on; 0, the default, not), which then take the place of the settings above and below (PcGameSettings_ApplyRayTracing)
 	unsigned int m_rayTracedShadows;
 	unsigned int m_rayTracedOcclusion;
@@ -89,7 +89,7 @@ public:
 	// which take the anti-aliasing's place), and "renderscale", the scene's width and height in percent of the screen's (100)
 	unsigned int m_upscaler;
 	unsigned int m_renderScale;
-	unsigned int m_reflections; // not in the original: "reflections" in <graphics>, WaterReflections::s_level
+	unsigned int m_reflections; // not in the original: "reflections" in <graphics>, WaterReflections::s_level and SlScreenShine::s_enabled
 	unsigned int m_motionBlur; // +0x3C
 	unsigned int m_screenSplash; // +0x40
 	unsigned int m_vsync; // +0x44 not in the original: read from <screenmode> (then <options>, the original's place)
@@ -113,11 +113,11 @@ public:
 	// Not from the original game: "vulkan" in <screenmode>, nonzero for Direct3D 9 on Vulkan (DXVK, linked into the
 	// game; g_SlDisplay_Vulkan), the system's Direct3D 9 when Vulkan can't be used; 0, the default, the system's
 	unsigned int m_vulkan;
-	// Not from the original game: "resizablebar" in <screenmode>, nonzero, the default, to let the Vulkan renderer's
+	// Not from the original game: "resizablebar" in <settings>, nonzero, the default, to let the Vulkan renderer's
 	// dynamic buffers use Resizable BAR (g_SlDisplay_VulkanResizableBar): write-combined, DXVK's default; 0 keeps them in
 	// cached system memory, as DXVK's profile for this exe does
 	unsigned int m_resizableBar;
-	// Not from the original game: "lowlatency" in <screenmode>, an SlLatencySetting: nonzero to hold each frame until the
+	// Not from the original game: "lowlatency" in <settings>, an SlLatencySetting: nonzero to hold each frame until the
 	// GPU is ready for it (g_SlDisplay_LowLatency), by the driver's method by default; 0 builds frames ahead
 	unsigned int m_lowLatency;
 };

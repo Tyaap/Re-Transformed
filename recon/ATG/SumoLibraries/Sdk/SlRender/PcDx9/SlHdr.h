@@ -11,7 +11,7 @@ struct IDirect3DSurface9;
 class SlRenderContext;
 class SlViewport;
 
-// the <output> setting
+// the <enabled> setting: off or automatic; SART_HDROUTPUT can ask for one kind (tests)
 enum SlHdrOutput
 {
 	kSlHdr_Off,
