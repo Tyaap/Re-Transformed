@@ -1272,6 +1272,11 @@ five second minimum on the loading screen, as test runs do (`SART_SKIPINTRO`); 0
 (`cStartup::ms_skipIntro`). Checked through `SART_SETTINGS`: at 1 the main menu is up 4.6 s after the start; at 0 the
 game is still in the startup movies.
 
+At 0 a press of Start or Accept, or a click, skips one part of the intro, at any moment (`cStartup::LookForPress`): the three
+logos (one movie), the licence screen, which stays until the game has loaded, and the attract movie. So three presses lead to
+the title screen. The original takes a press only in the attract movie, after five seconds of it.
+`SART_INTROPRESS=<seconds>,<seconds>,...` makes the presses in a test run.
+
 ## Review of the branch against master (fixes)
 
 A critical review of `master...uncapped-framerate` found these, now fixed:

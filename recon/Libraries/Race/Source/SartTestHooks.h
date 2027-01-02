@@ -2,6 +2,8 @@
 // Not in the original game: switches for automated test runs (tests\run_game_tests.ps1), read from the
 // environment once. All are off unless set, and then the game behaves as the original.
 //   SART_SKIPINTRO   nonzero: no logo or attract movie and no minimum load time
+//   SART_INTROPRESS  "seconds,seconds,...", from the game's start: Start is pressed once at each, to skip the intro's parts as a
+//                    player does
 //   SART_AUTORACE    nonzero: from the title screen straight into a single race of AI cars, without the
 //                    Steam pop-up, the save warning or loading or saving the profile. "cup,track" picks the
 //                    race (indexes in the single race select, default 0,0).
@@ -66,6 +68,7 @@
 #include "SeCore/Common/SeTickRate.h"
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 namespace SartTestHooks
 {
@@ -167,6 +170,19 @@ namespace SartTestHooks
 	inline bool CutTitle()
 	{
 		return AutoTitle() && TitleWait() == 0;
+	}
+
+	// SART_INTROPRESS: whether Start goes down in this update of the front end, once for each time
+	inline bool IntroPress()
+	{
+		static const char* s_next = getenv("SART_INTROPRESS");
+		if (s_next == 0 || clock() < static_cast<clock_t>(atof(s_next) * CLOCKS_PER_SEC))
+		{
+			return false;
+		}
+		s_next = strchr(s_next, ',');
+		s_next = s_next != 0 ? s_next + 1 : 0;
+		return true;
 	}
 
 	// SART_AUTOHUD=1: the test run's single race has car 0 as a human car with no input (the game's idle takeover

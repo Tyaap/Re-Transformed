@@ -58,7 +58,7 @@ Settings and values marked **new** are not in the original game.
 | Setting | Values | Default |
 |---|---|---|
 | `language` | `0` English<br>`1` French<br>`2` German<br>`3` Italian<br>`4` Spanish | the system's language |
-| `skipintro` | **New.**<br>`0` play the logo and attract movies<br>`1` skip them | 0 |
+| `skipintro` | **New.**<br>`0` play the logo and attract movies. Each press of Start, Accept or a click skips one part: logos, licence screen, attract movie<br>`1` leave them out | 0 |
 | `splitscreen` | **New.** The two views of a race for two players on one screen.<br>`0` one above the other<br>`1` side by side | 0 |
 | `physicsrate` | **New.** How often physics, controls, AI and races update. Each step from 1 to 8 adds 60 Hz.<br>`1` 60 Hz<br>`4` 240 Hz<br>`8` 480 Hz | 4 |
 

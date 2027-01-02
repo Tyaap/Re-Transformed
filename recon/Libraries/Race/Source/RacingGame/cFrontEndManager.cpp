@@ -2270,6 +2270,10 @@ void cFrontEndManager::OnUpdate()
 		const unsigned int press = cFrontEndManager_MenuPress(*this, false);
 		m_controllerState[(m_MasterPlayerDevice + g_menuScript.m_pad) % 4] |= press;
 	}
+	if (SartTestHooks::IntroPress())  // not in the original: a test run's press during the intro (SART_INTROPRESS)
+	{
+		m_controllerState[0] |= Button_Start;
+	}
 	m_mouseHelper.Update(1);
 	m_touchHelper.Update(true);
 	UpdateJingleCheck();

@@ -17,4 +17,12 @@ public:
 	static bool ms_skipIntro;
 
 	float m_timer; // +0x1C
+
+private:
+	// not in the original: Start or Accept (the mouse's click too) at any moment skips the part of the intro that is shown
+	void Listen();
+	void LookForPress();
+	bool Skipping() const;
+	bool m_listening;
+	bool m_skip;
 };
