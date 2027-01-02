@@ -53,8 +53,9 @@ public:
 	// what the same view shows is reflected: GetRays has the texture to draw the reflected rays to (SlRayReflections::m_pRays; 0 when
 	// they can't be traced), DrawReflections the picture of what they meet, by the scene and the light it has
 	static IDirect3DTexture9* GetRays(SlRenderContext& context, const SlTexture& scene);
-	// DrawWater, when shadows are on, how much of the sun shines there
-	static IDirect3DTexture9* DrawWater(SlRenderContext& context, const SlTexture& scene);
+	// DrawWater, when shadows are on, how much of the sun shines there, added to that of the view's other water unless this is its first
+	static IDirect3DTexture9* DrawWater(SlRenderContext& context, const SlTexture& scene, bool first);
+	static IDirect3DTexture9* GetWaterShadows(SlRenderContext& context, const SlTexture& scene);  // as DrawWater last left it for the view
 	static IDirect3DTexture9* DrawReflections(SlRenderContext& context, const SlTexture& scene, const SlSceneDeferredGIShadingTask* bounced);
 	// the light of the sky and what the scene gives back of its light, added to the same view's picture in place of the task's own
 	// (which comes from the track's volumes), false when it can't be drawn this way

@@ -24,6 +24,7 @@
 #include "SlPhysics/Common/Boat/SlBoatInAir.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "Water13Renderable.h"
+#include "WaterReflections.h"
 #include "Water13Simulation.h"
 #include "Water13SimulationProperties.h"
 #include "WaterSceneTaskGuard.h"
@@ -318,7 +319,9 @@ void WaterTrail_Render(SlRenderContext& context, WaterTrail* trail, unsigned int
 		WaterRenderState_SetWireframe(state);
 		SlRenderStateManager::PushState(context, state, 1);
 	}
+	WaterReflections::BeginTrail(context);  // not in the original
 	trail->m_platform.Render(context);
+	WaterReflections::EndTrail(context);  // not in the original
 	if (wireframe)
 	{
 		WaterRenderState_Pop(context);

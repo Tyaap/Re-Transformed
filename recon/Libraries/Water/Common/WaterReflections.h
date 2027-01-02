@@ -23,6 +23,10 @@ namespace WaterReflections
 	// for one that takes them in place of the shadow maps', until Draw
 	void DrawShadows(SlRenderContext& context, const WaterSimulationBatch* batch);
 
+	// around a boat's trail's own draw: it lies on the water, and has the shadows last traced on that in the view
+	void BeginTrail(SlRenderContext& context);
+	void EndTrail(SlRenderContext& context);
+
 	// the batch drawn again with the kind set since the last call, after the water's own draw and with its state still set
 	void Draw(SlRenderContext& context, const WaterSimulationBatch* batch);
 }

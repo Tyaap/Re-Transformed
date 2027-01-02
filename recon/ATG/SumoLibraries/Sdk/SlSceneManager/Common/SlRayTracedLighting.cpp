@@ -1619,7 +1619,7 @@ IDirect3DTexture9* SlRayTracedLighting::GetRays(SlRenderContext& context, const 
 	return targets != 0 ? targets->m_pRays : 0;
 }
 
-IDirect3DTexture9* SlRayTracedLighting::DrawWater(SlRenderContext& context, const SlTexture& scene)
+IDirect3DTexture9* SlRayTracedLighting::DrawWater(SlRenderContext& context, const SlTexture& scene, bool first)
 {
 	Targets* const targets = FindTargets(context.m_pDevice, scene.m_width, scene.m_height);
 	if (s_shadows == 0 || targets == 0 || (targets->m_pWater == 0 && context.m_pDevice->CreateTexture(scene.m_width, scene.m_height, 1, D3DUSAGE_RENDERTARGET, D3DFMT_R16F,
@@ -1627,7 +1627,19 @@ IDirect3DTexture9* SlRayTracedLighting::DrawWater(SlRenderContext& context, cons
 	{
 		return 0;
 	}
+	IDirect3DSurface9* surface = 0;
+	if (first && targets->m_pWater->GetSurfaceLevel(0, &surface) == D3D_OK)
+	{
+		context.m_pDevice->ColorFill(surface, 0, 0xFFFFFFFF);
+		surface->Release();
+	}
 	return SlRayTracing_DrawWater(context.m_pDevice, targets->m_pRays, targets->m_pWater) ? targets->m_pWater : 0;
+}
+
+IDirect3DTexture9* SlRayTracedLighting::GetWaterShadows(SlRenderContext& context, const SlTexture& scene)
+{
+	const Targets* const targets = IsDrawn(context, scene) ? FindTargets(context.m_pDevice, scene.m_width, scene.m_height) : 0;
+	return targets != 0 ? targets->m_pWater : 0;
 }
 
 IDirect3DTexture9* SlRayTracedLighting::DrawReflections(SlRenderContext& context, const SlTexture& scene, const SlSceneDeferredGIShadingTask* bounced)

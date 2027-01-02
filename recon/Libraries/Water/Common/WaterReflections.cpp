@@ -3,6 +3,7 @@
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include "WaterSimulationBatch.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
+#include "SlRender/Common/SlDisplay.h"
 #include "SlGI/Common/SlGIDeferredShadingTask.h"
 #include "SlSceneManager/Common/SlRayTracedLighting.h"
 #include "SlSceneManager/Common/SlScenePSSMTask.h"
@@ -39,8 +40,7 @@ namespace
 	// What it found is shown soft, as the painted look of the game's water has it, not as a mirror: twelve points along the
 	// way to it (and a little to each side) averaged, without those far nearer or further than it, its colours and brightness
 	// held back, never more than 0.4 of the water's colour, and fading out with the length of the way over the screen.
-	// Traced rays (PART 1 draws them, PART 2 what they met) are shown as softly: the points are around the pixel itself,
-	// over as much of the picture as the way there is of the whole way to the eye.
+	// Traced rays (PART 1 draws them, PART 2 what they met) are shown as softly, which SlRayTracing_DrawReflections sees to, at half the size.
 	const char kSource[] =
 		"sampler2D colour : register(s13);\n"
 		"sampler2D depth : register(s14);\n"
@@ -136,24 +136,10 @@ namespace
 		"	float4 from4 = float4(i.at, 1);\n"
 		"	float3 from = float3(dot(toClipX, from4), dot(toClipY, from4), dot(toClipW, from4));\n"
 		"#if PART == 2\n"
-		"	float2 here = from.xy / from.z * float2(0.5, -0.5) + 0.5 + texel.xy;\n"
-		"	float4 met = tex2Dlod(colour, float4(here, 0, 0));\n"
-		"	float way = met.a > 0 ? met.a : 50;\n"
-		"	float2 up = normalize(float2(toClipX.y, -toClipY.y) + float2(0, 1e-5)) * 0.02 * way / (way + from.z);\n"
-		"	float2 aside = float2(-up.y, up.x) * 0.35;\n"
-		"	float4 sum = 0;\n"
-		"	float rays = 0;\n"
-		"	[unroll] for (int k = 0; k < 12; ++k)\n"
-		"	{\n"
-		"		float s = (k - 5.5) / 5.5;\n"
-		"		float4 there = tex2Dlod(colour, float4(here + up * s + aside * ((k % 3) - 1), 0, 0));\n"
-		"		float weight = 1.1 - s * s;\n"
-		"		rays += there.a >= 0 ? weight : 0;\n"
-		"		sum += there.a > 0 ? float4(min(there.rgb, 1.5), 1) * weight : 0;\n"
-		"	}\n"
-		"	float3 soft = sum.rgb / max(sum.a, 1e-3);\n"
+		"	float4 met = tex2Dlod(colour, float4(from.xy / from.z * float2(0.5, -0.5) + 0.5 + texel.xy * 2, 0, 0));\n"  // (each of its texels is the first of 2x2 pixels)
+		"	float3 soft = met.rgb / max(met.a, 1e-3);\n"
 		"	soft = lerp(dot(soft, float3(0.3, 0.59, 0.11)), soft, 0.8);\n"
-		"	return float4(soft, min(share, 0.4) * sum.a / max(rays, 1e-3));\n"
+		"	return float4(soft, min(share, 0.4) * met.a);\n"
 		"#else\n"
 		"	float3 along = float3(dot(toClipX.xyz, ray), dot(toClipY.xyz, ray), dot(toClipW.xyz, ray));\n"
 		"	float reach = along.z < 0 ? min(depths.z, -0.9 * from.z / along.z) : depths.z;\n"
@@ -395,6 +381,8 @@ unsigned int WaterReflections::s_level = 0;
 namespace
 {
 	bool g_WaterReflections_raysDrawn = false;  // for the batch
+	unsigned int g_WaterReflections_shadowFrame = 0;  // when a view's water last had its shadows traced, and that view
+	const SeWindowNode* g_WaterReflections_shadowView = 0;
 
 	// what the programs take of the view
 	void SetConstants(SlRenderContext& context, const SeInstanceCameraNode* camera, const SlTexture& colour)
@@ -421,6 +409,48 @@ namespace
 	}
 }
 
+namespace
+{
+	// that program with the shadows it takes, of a picture so large
+	void SetShadowed(IDirect3DDevice9* device, IDirect3DPixelShader9* program, IDirect3DTexture9* shadows, const SlTexture& picture)
+	{
+		const float width = static_cast<float>(picture.m_width);
+		const float height = static_cast<float>(picture.m_height);
+		const float scale[4] = { 1.0f / width, 1.0f / height, 0.5f / width, 0.5f / height };
+		device->SetPixelShaderConstantF(kShadowConstant, scale, 1);
+		device->SetTexture(kShadowStage, shadows);
+		device->SetSamplerState(kShadowStage, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+		device->SetSamplerState(kShadowStage, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+		device->SetSamplerState(kShadowStage, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+		device->SetSamplerState(kShadowStage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+		device->SetSamplerState(kShadowStage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+		device->SetSamplerState(kShadowStage, D3DSAMP_SRGBTEXTURE, 0);
+		device->SetPixelShader(program);
+	}
+}
+
+void WaterReflections::BeginTrail(SlRenderContext& context)
+{
+	const SeWindowNode* const view = context.m_pWindow;
+	if (view == 0 || g_WaterReflections_shadowFrame != SlDisplay::ms_uDisplayFrameID || g_WaterReflections_shadowView != view)
+	{
+		return;
+	}
+	const SlResPtr<SlTexture> colour(view->m_targets[4]);
+	IDirect3DTexture9* const shadows = colour.Get() != 0 ? SlRayTracedLighting::GetWaterShadows(context, *colour.Get()) : 0;
+	IDirect3DPixelShader9* const program = shadows != 0 ? GetShadowed(context.m_pDevice, context.m_pPixelShader) : 0;
+	if (program != 0)
+	{
+		SetShadowed(context.m_pDevice, program, shadows, *colour.Get());
+	}
+}
+
+void WaterReflections::EndTrail(SlRenderContext& context)
+{
+	context.m_pDevice->SetPixelShader(context.m_pPixelShader);
+	context.m_pDevice->SetTexture(kShadowStage, 0);
+}
+
 void WaterReflections::DrawShadows(SlRenderContext& context, const WaterSimulationBatch* batch)
 {
 	g_WaterReflections_raysDrawn = false;
@@ -442,21 +472,16 @@ void WaterReflections::DrawShadows(SlRenderContext& context, const WaterSimulati
 	DrawRays(context, batch, rays, raysProgram);
 	g_WaterReflections_raysDrawn = true;
 	PutBackStates(context);
-	IDirect3DTexture9* const shadows = SlRayTracedLighting::DrawWater(context, *colour.Get());
-	if (shadows != 0)
+	const bool first = g_WaterReflections_shadowFrame != SlDisplay::ms_uDisplayFrameID || g_WaterReflections_shadowView != view;
+	IDirect3DTexture9* const shadows = SlRayTracedLighting::DrawWater(context, *colour.Get(), first);
+	if (shadows == 0)
 	{
-		const float scale[4] = { 1.0f / static_cast<float>(colour->m_width), 1.0f / static_cast<float>(colour->m_height),
-			0.5f / static_cast<float>(colour->m_width), 0.5f / static_cast<float>(colour->m_height) };
-		device->SetPixelShaderConstantF(kShadowConstant, scale, 1);
-		device->SetTexture(kShadowStage, shadows);
-		device->SetSamplerState(kShadowStage, D3DSAMP_MINFILTER, D3DTEXF_POINT);
-		device->SetSamplerState(kShadowStage, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
-		device->SetSamplerState(kShadowStage, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
-		device->SetSamplerState(kShadowStage, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
-		device->SetSamplerState(kShadowStage, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
-		device->SetSamplerState(kShadowStage, D3DSAMP_SRGBTEXTURE, 0);
+		device->SetPixelShader(context.m_pPixelShader);
+		return;
 	}
-	device->SetPixelShader(shadows != 0 ? program : context.m_pPixelShader);
+	SetShadowed(device, program, shadows, *colour.Get());
+	g_WaterReflections_shadowFrame = SlDisplay::ms_uDisplayFrameID;
+	g_WaterReflections_shadowView = view;
 }
 
 void WaterReflections::SetKind(Kind kind)
@@ -514,8 +539,7 @@ void WaterReflections::Draw(SlRenderContext& context, const WaterSimulationBatch
 	const DWORD stages[2] = { kColourStage, kDepthStage };
 	for (unsigned int i = 0; i < 2; ++i)
 	{
-		// (a ray that met nothing doesn't mix with one that did)
-		const DWORD filter = i == 0 && raysProgram == 0 ? D3DTEXF_LINEAR : D3DTEXF_POINT;
+		const DWORD filter = i == 0 ? D3DTEXF_LINEAR : D3DTEXF_POINT;
 		device->SetTexture(stages[i], textures[i]);
 		device->SetSamplerState(stages[i], D3DSAMP_MINFILTER, filter);
 		device->SetSamplerState(stages[i], D3DSAMP_MAGFILTER, filter);

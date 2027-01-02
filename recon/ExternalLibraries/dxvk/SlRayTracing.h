@@ -133,8 +133,8 @@ struct SlRayLights
 	bool m_lampShadows;             // what is in the way of a lamp's light keeps it away
 };
 
-// What the same view shows is reflected: for each second pixel both ways the colour of what its ray meets and how far away
-// that is, 0 where it meets nothing, -1 where there is no ray. As the scene shows it where it does; else lit as the scene is,
+// What the same view shows is reflected: for each second pixel both ways the colour of what the rays about it meet, times
+// how much of them meet something, and that (w). As the scene shows it where it does; else lit as the scene is,
 // with the light in the probes of SlRayBounced, when they were drawn, instead of the volumes'. Goes by the last SlRayTracing_DrawView.
 struct SlRayReflections
 {

@@ -18,17 +18,18 @@ const uint kStep_Distance = 0;  // the rays, to distances: what blocks the sun, 
 const uint kStep_Blur = 1;      // distances to light
 const uint kStep_Smooth = 2;    // light to the mask, without the grain of the blur's few samples
 const uint kStep_Occlusion = 3; // (on its own) the light from all around, to the mask
-const uint kStep_Reflections = 4; // (on its own) what is reflected, to the mask, half as wide and high
-const uint kStep_Probes = 5;      // the light that comes to some of the probes, one a group
-const uint kStep_Bounced = 6;     // that light added to the picture, the mask
-const uint kStep_Settle = 7;      // the probes' light gone over to what was traced last, 64 of them a group
-const uint kStep_Shine = 8;       // (then ShineShown) what shiny surfaces reflect
-const uint kStep_ShineShown = 9;  // that in the picture, the mask
-const uint kStep_BouncedSome = 10; // (before Bounced, when quality is 1) the light on each second pixel both ways
-const uint kStep_Lamps = 11;      // (then LampsShown) how much of the lamps' light nothing keeps away
-const uint kStep_LampsShown = 12; // so much of it added to the picture, the mask
-const uint kStep_Water = 13;      // (then WaterShown) the sun on the water
-const uint kStep_WaterShown = 14; // that with soft edges, the mask
+const uint kStep_Reflections = 4; // (then ReflectionsShown) what the water reflects, half as wide and high
+const uint kStep_ReflectionsShown = 5; // that as soft as it is shown, the mask
+const uint kStep_Probes = 6;      // the light that comes to some of the probes, one a group
+const uint kStep_Bounced = 7;     // that light added to the picture, the mask
+const uint kStep_Settle = 8;      // the probes' light gone over to what was traced last, 64 of them a group
+const uint kStep_Shine = 9;       // (then ShineShown) what shiny surfaces reflect
+const uint kStep_ShineShown = 10;  // that in the picture, the mask
+const uint kStep_BouncedSome = 11; // (before Bounced, when quality is 1) the light on each second pixel both ways
+const uint kStep_Lamps = 12;      // (then LampsShown) how much of the lamps' light nothing keeps away
+const uint kStep_LampsShown = 13; // so much of it added to the picture, the mask
+const uint kStep_Water = 14;      // (then WaterShown) the sun on the water
+const uint kStep_WaterShown = 15; // that with soft edges, the mask
 
 layout(buffer_reference, scalar) readonly buffer Words { uint at[]; };
 struct Vertex
@@ -991,6 +992,48 @@ vec4 Meet(vec3 origin, vec3 direction)
 	return vec4(colour, far);
 }
 
+// as Reflection left it
+vec4 ReflectionKept(ivec2 at)
+{
+	return vec4(unpackHalf2x16(PixelWords(frame.distances).at[At(at)]), unpackHalf2x16(PixelWords(frame.lights).at[At(at)]));
+}
+
+// That shown soft, as the painted look of the game's water has it: what was met over as much of the picture, up and a little to each side, as the
+// way there is of the whole way to the eye, times how much of it met something (w). Also beside the water, whose edge pixels mix with it.
+vec4 ReflectionShown(ivec2 at)
+{
+	const ivec2 last = (ivec2(frame.size) + 1) / 2 - 1;
+	vec2 way = vec2(0.0);
+	float near = 0.0;
+	for (int i = 0; i < 9; ++i)
+	{
+		const ivec2 beside = clamp(at + ivec2(i % 3, i / 3) - 1, ivec2(0), last);
+		const float met = ReflectionKept(beside).w;
+		way += met > 0.0 ? vec2(met, 1.0) : vec2(0.0);
+		near = max(near, texelFetch(normalMap, beside * 2, 0).w);
+	}
+	if (near <= 0.0)
+	{
+		return vec4(0.0);
+	}
+	const float far = way.y > 0.0 ? way.x / way.y : 50.0;
+	const vec2 up = normalize(vec2(frame.right.y / dot(frame.right, frame.right), -frame.up.y / dot(frame.up, frame.up)) + vec2(0.0, 1e-5)) * (0.02 * far / (far + near));
+	const mat2 over = mat2(up, vec2(-up.y, up.x) * 0.35);
+	vec4 sum = vec4(0.0);
+	float rays = 0.0;
+	for (int i = 0; i < 32; ++i)
+	{
+		const float part = (float(i) + 0.5) / 32.0;
+		const vec2 aside = vec2(cos(float(i) * 2.3999632), sin(float(i) * 2.3999632)) * sqrt(part);
+		// (1.5: else what is near shows the single rays, which the ripples scatter)
+		const vec4 there = ReflectionKept(clamp(at + ivec2(round((over * aside) * vec2(last + 1) + aside * 1.5)), ivec2(0), last));
+		const float weight = 1.1 - part;
+		rays += there.w >= 0.0 ? weight : 0.0;
+		sum += there.w > 0.0 ? vec4(min(there.xyz, 1.5), 1.0) * weight : vec4(0.0);
+	}
+	return sum / max(rays, 0.001);
+}
+
 // what the pixel's ray meets and how far away: 0 when nothing, -1 where nothing is reflected
 vec4 Reflection(ivec2 pixel)
 {
@@ -1338,14 +1381,21 @@ void main()
 		}
 		return;
 	}
-	const ivec2 pixel = ivec2(gl_GlobalInvocationID.xy) * (kStep == kStep_Reflections || kStep == kStep_BouncedSome ? 2 : 1);
+	const ivec2 pixel = ivec2(gl_GlobalInvocationID.xy) * (kStep == kStep_Reflections || kStep == kStep_ReflectionsShown || kStep == kStep_BouncedSome ? 2 : 1);
 	if (any(greaterThanEqual(pixel, ivec2(frame.size))))
 	{
 		return;
 	}
 	if (kStep == kStep_Reflections)
 	{
-		imageStore(mask, pixel / 2, Reflection(pixel));
+		const vec4 met = Reflection(pixel);
+		PixelWords(frame.distances).at[At(pixel / 2)] = packHalf2x16(met.xy);
+		PixelWords(frame.lights).at[At(pixel / 2)] = packHalf2x16(met.zw);
+		return;
+	}
+	if (kStep == kStep_ReflectionsShown)
+	{
+		imageStore(mask, pixel / 2, ReflectionShown(pixel / 2));
 		return;
 	}
 	if (kStep == kStep_Water || kStep == kStep_WaterShown)
@@ -1355,9 +1405,9 @@ void main()
 		{
 			frame.lights.at[At(pixel)] = there <= 0.0 || SunOnWater(pixel, there) ? 1.0 : 0.0;
 		}
-		else
+		else if (there > 0.0)
 		{
-			imageStore(mask, pixel, vec4(there <= 0.0 || frame.softness == 0.0 ? frame.lights.at[At(pixel)] : WaterShown(pixel, there)));
+			imageStore(mask, pixel, vec4(frame.softness == 0.0 ? frame.lights.at[At(pixel)] : WaterShown(pixel, there)));
 		}
 		return;
 	}

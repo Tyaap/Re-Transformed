@@ -74,7 +74,7 @@ namespace
 	};
 	const VkDeviceSize kProbeSize = 368;
 	// SlRays.comp's steps
-	enum { kStep_Distance, kStep_Blur, kStep_Smooth, kStep_Occlusion, kStep_Reflections, kStep_Probes, kStep_Bounced, kStep_Settle, kStep_Shine, kStep_ShineShown, kStep_BouncedSome, kStep_Lamps, kStep_LampsShown, kStep_Water, kStep_WaterShown, kSteps };
+	enum { kStep_Distance, kStep_Blur, kStep_Smooth, kStep_Occlusion, kStep_Reflections, kStep_ReflectionsShown, kStep_Probes, kStep_Bounced, kStep_Settle, kStep_Shine, kStep_ShineShown, kStep_BouncedSome, kStep_Lamps, kStep_LampsShown, kStep_Water, kStep_WaterShown, kSteps };
 	struct Surface
 	{
 		VkDeviceAddress m_vertices;
@@ -212,7 +212,7 @@ namespace
 			Check(m_vk->vkCreateSampler(device, &sampler, nullptr, &m_imageSamplers[0]), "no sampler");
 #define SLRAYS(step) { VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, nullptr, 0, sizeof(SlRays_code##step), SlRays_code##step }
 			const VkShaderModuleCreateInfo codes[] = { SLRAYS(0), SLRAYS(1), SLRAYS(2), SLRAYS(3), SLRAYS(4), SLRAYS(5), SLRAYS(6), SLRAYS(7), SLRAYS(8),
-				SLRAYS(9), SLRAYS(10), SLRAYS(11), SLRAYS(12), SLRAYS(13), SLRAYS(14) };
+				SLRAYS(9), SLRAYS(10), SLRAYS(11), SLRAYS(12), SLRAYS(13), SLRAYS(14), SLRAYS(15) };
 #undef SLRAYS
 			static_assert(std::size(codes) == kSteps, "a program for each step");
 			VkComputePipelineCreateInfo pipeline = { VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO };
@@ -835,7 +835,7 @@ namespace dxvk
 					}
 				}
 				draw(work->m_step);
-				if (work->m_step == kStep_Shine || work->m_step == kStep_Lamps || work->m_step == kStep_Water)
+				if (work->m_step == kStep_Reflections || work->m_step == kStep_Shine || work->m_step == kStep_Lamps || work->m_step == kStep_Water)
 				{
 					Barrier(vk, commands, computing, VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_SHADER_WRITE_BIT, computing, VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_SHADER_WRITE_BIT);
 					draw(work->m_step + 1);

@@ -1150,13 +1150,15 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
   follow the cloth's tilt but the shadow they cast on themselves does.
   Water reads the shadow maps in its own programs. With rays it is drawn once more before its own draw, for how far away it is (`WaterReflections::DrawShadows`),
   a ray to the sun is traced from each pixel, each of 4x4 to another point of it, and smoothed over those 4x4. The water's program is changed for one that takes its shadow from there
-  (`TakeShadow`: the last choice between the splits, by c190.w, is replaced). On an RTX 3050 at 1280x720 that is 0.1 to 0.8 ms.
-  Glass, holograms, particles and the boats' trails still read the shadow maps, so those are still drawn, as `shadowlevel` 2 and `shadowquality` 2 would:
+  (`TakeShadow`: the last choice between the splits, by c190.w, is replaced), and so is that of the boats' trails, which lie on it (`BeginTrail`). On an RTX 3050 at 1280x720 that is 0.1 to 0.8 ms.
+  Glass, holograms and particles still read the shadow maps, so those are still drawn, as `shadowlevel` 2 and `shadowquality` 2 would:
   with the maps all lit the water changed a lot (up to a third of the picture in Shinobi's cave), glass and particles not visibly.
   At 3 lamps and spotlights cast shadows too (`BeginLamps`, `DrawLamps`; they cast none in the original). The game draws their light as ever, but to a texture of its own, which is added
   to the scene times the share of their light that nothing keeps away: the lamps that reach each 8x8 tile are sorted out first (up to 175 are in view), then two rays a pixel go to
   them, more often to those that give more light, each to another point of a lamp 0.3 units wide, smoothed over 4x4 pixels. What is within 0.6 units of a lamp is taken for what holds it and
   casts nothing. Reflected and bounced light have those shadows too. On an RTX 3050 at 1280x720 it takes up to 3.4 ms (Curien Mansion) where lamps light much of the picture, else 0.2.
+  Pickups, All-Star coins and boost pads and gates only looked as if they shone: with lamp shadows or `globalillumination` on each has a point light
+  (`SeLight_AddGlow`: red, gold, magenta), a child of its glow or model, so that it goes out when that is hidden. Without, they have none, as in the original.
   `ambientocclusion` (`SART_RAYTRACEDOCCLUSION`, `SlRayTracedLighting::DrawOcclusion`), with or without the shadows: one, two or four short
   rays a pixel, spread over the hemisphere by the 4x4 pattern of the blur that follows depth. A ray's length is drawn so that as many
   reach a distance as its falloff would count (none beyond 4 units), so the first thing it meets ends it. These rays go through what
@@ -1166,8 +1168,8 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
   are drawn to a texture, and one of each 2x2 pixels is traced through what is drawn. What it meets has the scene's own colour
   where the picture shows it; else it is lit as the game lights it: the colour texture and colours of its material (found by the names of
   the program's parameters), the sun with a ray for its shadow, the light from all around, the track's three volumes of
-  bounced light, and the lamps whose light comes within 200 units of the camera. The result is drawn over the water as softly as the
-  screen's reflections are, at most 0.4 of its colour; where a ray meets nothing the cube map stays. Transparent things and particles
+  bounced light, and the lamps whose light comes within 200 units of the camera. The result is softened at that size (`kStep_ReflectionsShown`: 32 points over
+  as much of the picture as the screen's reflections take; shown as single texels it was a checkerboard) and drawn over the water, at most 0.4 of its colour; where a ray meets nothing the cube map stays. Transparent things and particles
   are only reflected where they cover something the picture shows. On the integrated Radeon 680M at 1280x720 it takes 0.1 to 1.4 ms of GPU time.
   At 2 everything else that shines reflects too (`DrawShine`). The materials add a picture from a cube map, the same wherever they are, times
   how much they shine. Their programs are changed as they are registered (`SlRayTracedShine.cpp`) to write down the reflected direction, that
