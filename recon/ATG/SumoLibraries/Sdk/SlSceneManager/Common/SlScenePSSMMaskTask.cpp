@@ -951,6 +951,7 @@ void SlScenePSSMMaskTask::ReleaseRenderTargetsForResize()
 	m_halfColour = m_altDepth;
 	m_halfDepth = m_halfColour;
 	m_depth = m_halfDepth;
+	m_normals = m_depth;  // not in the original
 	m_renderTarget.m_colour[0].m_texture = TexturePtr();
 	m_renderTarget.m_depth = TexturePtr();
 }

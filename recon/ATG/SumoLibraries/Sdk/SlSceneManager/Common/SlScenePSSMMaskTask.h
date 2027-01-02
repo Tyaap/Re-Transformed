@@ -49,4 +49,5 @@ public:
 	float m_softness; // +0x154
 	unsigned int m_mode; // +0x158
 	void* m_pSelf; // +0x15C
+	SlResPtr<SlTexture> m_normals; // not in the original: for SlRayTracedLighting
 };

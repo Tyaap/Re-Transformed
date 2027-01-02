@@ -80,6 +80,7 @@ struct SlRayMove
 struct SlRayView
 {
 	IDirect3DTexture9* m_pDepth;  // the scene's depth
+	IDirect3DTexture9* m_pNormals;  // the scene's, along the view's axes, from 0 to 1
 	IDirect3DTexture9* m_pMask;   // a render target of the same size; 0: no shadows, only the scene for the occlusion
 	unsigned int m_width;
 	unsigned int m_height;

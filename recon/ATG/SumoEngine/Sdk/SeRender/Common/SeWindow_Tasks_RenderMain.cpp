@@ -180,6 +180,7 @@ void SeWindowNode::SetDeferredTaskTargets(SlRenderContext& context, SlResPtr<SlT
 	if (m_pssmMaskTask.Get() != 0)
 	{
 		m_pssmMaskTask->SetTargets(context, shadowMask, depth, gBuffer3);
+		m_pssmMaskTask->m_normals = gBuffer2;  // not in the original
 	}
 	static_cast<SlScenePassThroughTask*>(m_screenFlareBeforeTask.Get())->SetTargets(context, colour, output);
 	m_screenToneMappingTask->SetTargets(context, colour, depth, SlResPtr<SlTexture>(), output, gBuffer2);

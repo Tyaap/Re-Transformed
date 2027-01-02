@@ -1311,6 +1311,7 @@ bool SlRayTracedLighting::Draw(SlRenderContext& context, SlSceneManager* manager
 
 	SlRayView rays;
 	rays.m_pDepth = task.m_depth->m_platform.m_p2D;
+	rays.m_pNormals = task.m_normals->m_platform.m_p2D;
 	rays.m_pMask = s_shadows != 0 ? task.m_renderTarget.m_colour[0].m_texture->m_platform.m_p2D : 0;
 	rays.m_width = task.m_viewport.m_width;
 	rays.m_height = task.m_viewport.m_height;

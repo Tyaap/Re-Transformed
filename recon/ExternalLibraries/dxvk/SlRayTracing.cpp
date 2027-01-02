@@ -210,35 +210,35 @@ namespace
 			Check(m_vk->vkCreateSampler(device, &sampler, nullptr, &m_imageSamplers[1]), "no sampler");
 			sampler.addressModeU = sampler.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
 			Check(m_vk->vkCreateSampler(device, &sampler, nullptr, &m_imageSamplers[0]), "no sampler");
-			VkShaderModuleCreateInfo code = { VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO };
-			code.codeSize = sizeof(SlRays_code);
-			code.pCode = SlRays_code;
-			VkShaderModule module = VK_NULL_HANDLE;
-			Check(m_vk->vkCreateShaderModule(device, &code, nullptr, &module), "no shader module");
+#define SLRAYS(step) { VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, nullptr, 0, sizeof(SlRays_code##step), SlRays_code##step }
+			const VkShaderModuleCreateInfo codes[] = { SLRAYS(0), SLRAYS(1), SLRAYS(2), SLRAYS(3), SLRAYS(4), SLRAYS(5), SLRAYS(6), SLRAYS(7), SLRAYS(8),
+				SLRAYS(9), SLRAYS(10), SLRAYS(11), SLRAYS(12), SLRAYS(13), SLRAYS(14) };
+#undef SLRAYS
+			static_assert(std::size(codes) == kSteps, "a program for each step");
 			VkComputePipelineCreateInfo pipeline = { VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO };
 			pipeline.stage = { VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO };
 			pipeline.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
-			pipeline.stage.module = module;
 			pipeline.stage.pName = "main";
 			pipeline.layout = m_layout;
-			// (at the same time: the driver takes about a second for each the first time)
+			// (at the same time: the driver takes up to two seconds for each the first time)
 			VkResult results[kSteps];
 			std::vector<std::thread> threads;
 			for (uint32_t step = 0; step < kSteps; ++step)
 			{
 				threads.emplace_back([&, step, pipeline]() mutable
 				{
-					const VkSpecializationMapEntry entry = { 0, 0, sizeof(step) };
-					const VkSpecializationInfo constant = { 1, &entry, sizeof(step), &step };
-					pipeline.stage.pSpecializationInfo = &constant;
-					results[step] = m_vk->vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline, nullptr, &m_steps[step]);
+					results[step] = m_vk->vkCreateShaderModule(device, &codes[step], nullptr, &pipeline.stage.module);
+					if (results[step] == VK_SUCCESS)
+					{
+						results[step] = m_vk->vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline, nullptr, &m_steps[step]);
+						m_vk->vkDestroyShaderModule(device, pipeline.stage.module, nullptr);
+					}
 				});
 			}
 			for (std::thread& thread : threads)
 			{
 				thread.join();
 			}
-			m_vk->vkDestroyShaderModule(device, module, nullptr);
 			for (const VkResult result : results)
 			{
 				Check(result, "no pipeline");
@@ -592,7 +592,7 @@ namespace
 		if (state.m_tracer == nullptr || state.m_tracer->m_vk != device.vkd())
 		{
 			const dxvk::Rc<Tracer> tracer = new Tracer(device.vkd());
-			// (the first time this may take many seconds, until the driver knows them: until then the game lights the scene its own way)
+			// (the first time this may take a few seconds, until the driver knows them: until then the game lights the scene its own way)
 			std::thread([tracer]()
 			{
 				try
@@ -1074,8 +1074,9 @@ bool SlRayTracing_DrawView(IDirect3DDevice9* direct3D, const SlRayView& view)
 		return false;
 	}
 	dxvk::D3D9CommonTexture* const depth = dxvk::GetCommonTexture(view.m_pDepth);
+	dxvk::D3D9CommonTexture* const normals = dxvk::GetCommonTexture(view.m_pNormals);
 	dxvk::D3D9CommonTexture* const mask = view.m_pMask != 0 ? dxvk::GetCommonTexture(view.m_pMask) : 0;
-	if (depth == 0 || depth->GetImage() == nullptr || (mask != 0 && mask->GetImage() == nullptr))
+	if (depth == 0 || normals == 0 || normals->GetImage() == nullptr || depth->GetImage() == nullptr || (mask != 0 && mask->GetImage() == nullptr))
 	{
 		return false;
 	}
@@ -1100,6 +1101,7 @@ bool SlRayTracing_DrawView(IDirect3DDevice9* direct3D, const SlRayView& view)
 		if (mask != 0)
 		{
 			work->m_mask = mask->GetImage();
+			work->m_normals = normals->GetImage();
 		}
 		work->m_width = view.m_width;
 		work->m_height = view.m_height;

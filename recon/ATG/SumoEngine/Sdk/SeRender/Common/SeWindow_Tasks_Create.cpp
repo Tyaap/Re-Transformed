@@ -436,6 +436,7 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 
 	m_pssmMaskTask = SeWindow_CreatePSSMMaskTask();
 	m_pssmMaskTask->Init(context, m_pssmTask, shadowMask, depth, gBuffer3);
+	m_pssmMaskTask->m_normals = gBuffer2;  // not in the original
 	m_pssmMaskTask->SetSceneCamera(m_shadowCamera);
 	m_pTaskList->AddTask(SlSceneRef<SlSceneTask>(m_pssmMaskTask));
 

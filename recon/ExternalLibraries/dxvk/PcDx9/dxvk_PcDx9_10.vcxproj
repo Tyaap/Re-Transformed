@@ -288,10 +288,12 @@
     <ClInclude Include="$(SartRecon)ExternalLibraries\dxvk\SlUpscalerLibrary.h" />
   </ItemGroup>
   <ItemGroup>
-    <!-- SlRayTracing.cpp's shader, with the compiler of DXVK's own -->
+    <!-- SlRayTracing.cpp's shader, with the compiler of DXVK's own: a program for each step, as AMD's driver takes over a
+         gigabyte to make each step out of one with all of them -->
     <CustomBuild Include="$(SartRecon)ExternalLibraries\dxvk\SlRays.comp">
       <Message>%(Filename)%(Extension)</Message>
-      <Command>"$(SartToolchains)glslang\bin\glslang.exe" --quiet --target-env vulkan1.3 --vn %(Filename)_code "%(FullPath)" -o "$(IntDir)%(Filename).h"</Command>
+      <Command>for /L %%s in (0,1,14) do "$(SartToolchains)glslang\bin\glslang.exe" --quiet -Os --target-env vulkan1.3 -DkStep=%%su --vn %(Filename)_code%%s "%(FullPath)" -o "$(IntDir)%(Filename)_%%s.h" || exit /b 1
+copy /b /y "$(IntDir)%(Filename)_*.h" "$(IntDir)%(Filename).h" &gt;nul</Command>
       <Outputs>$(IntDir)%(Filename).h</Outputs>
     </CustomBuild>
   </ItemGroup>

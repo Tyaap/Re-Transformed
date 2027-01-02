@@ -13,7 +13,7 @@ layout(local_size_x = 8, local_size_y = 8) in;
 
 // Soft edges take three steps. A shadow's edge is as wide as what casts it is far from the surface (times the sun's size in
 // the sky), and the rays give that distance: so the hard shadows are blurred by just that, on the surface they fall on.
-layout(constant_id = 0) const uint kStep = 0;
+// kStep comes from the compiler: each step is a program of its own (dxvk_PcDx9_10.vcxproj)
 const uint kStep_Distance = 0;  // the rays, to distances: what blocks the sun, 0 where nothing does
 const uint kStep_Blur = 1;      // distances to light
 const uint kStep_Smooth = 2;    // light to the mask, without the grain of the blur's few samples
@@ -224,6 +224,15 @@ vec3 Normal(vec3 position, float away, ivec2 pixel)
 	return normalize(cross(Slope(position, away, pixel, ivec2(1, 0)), Slope(position, away, pixel, ivec2(0, 1))));
 }
 
+// the normal the surface is lit by, and not its triangle's
+vec3 MappedNormal(ivec2 pixel)
+{
+	const vec3 mapped = texelFetch(normalMap, pixel, 0).xyz * 2.0 - 1.0;
+	const vec3 right = normalize(frame.right);
+	const vec3 up = normalize(frame.up);
+	return normalize(right * mapped.x + up * mapped.y + cross(right, up) * mapped.z);
+}
+
 // what is in the way of the pixel's ray: how far, 0 when nothing is
 float Trace(ivec2 pixel, float away)
 {
@@ -251,6 +260,8 @@ float Trace(ivec2 pixel, float away)
 const float kWidest = 40.0;       // the blur's largest radius, in pixels
 const float kFarthestEdge = 60.0; // what casts from farther away has an edge as if from here
 
+const float kFacingAway = -1.0;   // as the distance, where the sun's light doesn't fall on the surface anyway: no ray, and not in the blur
+
 const uint kTile_Lit = 1;
 const uint kTile_Shadowed = 2;
 
@@ -271,6 +282,10 @@ float Blur(ivec2 pixel, float away)
 	// first how far what casts here is, then the shadow over the edge that makes
 	float radius = min(kFarthestEdge * frame.softness, kWidest * pixelSize);
 	float lit = frame.distances.at[At(pixel)] == 0.0 ? 1.0 : 0.0;
+	if (frame.distances.at[At(pixel)] == kFacingAway)
+	{
+		return lit;
+	}
 	for (int step = 0; step < 2; ++step)
 	{
 		const int count = step == 0 ? 12 : 16;
@@ -292,6 +307,10 @@ float Blur(ivec2 pixel, float away)
 				continue;  // another surface
 			}
 			const float far = frame.distances.at[At(at)];
+			if (far == kFacingAway)
+			{
+				continue;
+			}
 			seen += 1.0;
 			blocked += far != 0.0 ? 1.0 : 0.0;
 			distances += min(far, kFarthestEdge);
@@ -330,7 +349,7 @@ float Smooth(ivec2 pixel, float away)
 		for (int x = -2; x <= 1; ++x)
 		{
 			const ivec2 at = clamp(pixel + ivec2(x, y), ivec2(0), ivec2(frame.size) - 1);
-			const float weight = abs(DistanceAt(at) - away) < away * 0.02 ? 1.0 : 0.0;
+			const float weight = abs(DistanceAt(at) - away) < away * 0.02 && frame.distances.at[At(at)] != kFacingAway ? 1.0 : 0.0;
 			sum += frame.lights.at[At(at)] * weight;
 			weights += weight;
 		}
@@ -353,7 +372,7 @@ void TraceTile(ivec2 pixel, bool inside)
 	if (inside)
 	{
 		const float depth = texelFetch(depthMap, pixel, 0).x;
-		const float far = depth < 1.0 ? Trace(pixel, Distance(depth)) : 0.0;
+		const float far = depth == 1.0 ? 0.0 : (dot(MappedNormal(pixel), frame.light) < -0.05 ? kFacingAway : Trace(pixel, Distance(depth)));
 		if (frame.softness == 0.0)
 		{
 			imageStore(mask, pixel, vec4(far == 0.0 ? 1.0 : 0.0));  // (no soft edges: done)
@@ -361,7 +380,7 @@ void TraceTile(ivec2 pixel, bool inside)
 		else
 		{
 			frame.distances.at[At(pixel)] = far;
-			if (depth < 1.0)
+			if (depth < 1.0 && far != kFacingAway)
 			{
 				atomicOr(g_tile, far == 0.0 ? kTile_Lit : kTile_Shadowed);
 			}
@@ -412,20 +431,22 @@ void BlurTile(ivec2 pixel, bool inside)
 
 const uint kAround = 2;  // what they may hit, as SlRayKind
 
-float Occlusion(ivec2 pixel, float away)
+shared uint g_blocked;   // a first ray in the tile met something
+
+// the share of the pixel's rays that meet nothing. Where no first one in the 8x8 tile does (open road), no more are traced
+float Occlusion(ivec2 pixel, float away, bool surface)
 {
+	if (gl_LocalInvocationIndex == 0)
+	{
+		g_blocked = 0;
+	}
+	barrier();
 	const vec3 position = frame.eye + Direction(vec2(pixel)) * away;
 	const float pixelSize = away * length(frame.right) * 2.0 / float(frame.size.x);
-	if (frame.radius < pixelSize * 1.5)
-	{
-		return 1.0;
-	}
+	surface = surface && frame.radius >= pixelSize * 1.5;
 	vec3 flatNormal = Normal(position, away, pixel);
 	flatNormal *= dot(flatNormal, position - frame.eye) > 0.0 ? -1.0 : 1.0;
-	const vec3 right = normalize(frame.right);
-	const vec3 up = normalize(frame.up);
-	const vec3 mapped = texelFetch(normalMap, pixel, 0).xyz * 2.0 - 1.0;
-	vec3 normal = normalize(right * mapped.x + up * mapped.y + cross(right, up) * mapped.z);
+	vec3 normal = MappedNormal(pixel);
 	normal = dot(normal, flatNormal) > 0.1 ? normal : flatNormal;
 	const vec3 side = normalize(cross(normal, abs(normal.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
 	const vec3 other = cross(normal, side);
@@ -436,11 +457,25 @@ float Occlusion(ivec2 pixel, float away)
 	const uint mixed = cell.x ^ cell.y;
 	const uint rays = 1u << (frame.quality - 1u);  // (the 4 by 4 pixels around it together go all around)
 	const uint order = (mixed & 1u) << 3 | (cell.y & 1u) << 2 | (mixed & 2u) | (cell.y & 2u) >> 1;
+	// (each 4 by 4 pixels of a tile begin with another one, so that the first ones go all around too)
+	const uint first = ((uint(pixel.x) >> 2 & 1u) | (uint(pixel.y) >> 1 & 2u)) & (rays - 1u);
 	float reached = 0.0;
 	for (uint i = 0; i < rays; ++i)
 	{
+		if (i == 1)
+		{
+			barrier();
+			if (g_blocked == 0)
+			{
+				return 1.0;
+			}
+		}
+		if (!surface)
+		{
+			continue;
+		}
 		// spread evenly over the hemisphere, more along the normal, as the light counts
-		const uint index = order * rays + i;
+		const uint index = order * rays + (i ^ first);
 		const float outward = (float(index) + 0.5) / float(16u * rays);
 		const float turn = float(bitfieldReverse(index)) * 2.3283064e-10 * 6.2831853;
 		vec3 direction = (side * cos(turn) + other * sin(turn)) * sqrt(outward) + normal * sqrt(1.0 - outward);
@@ -456,9 +491,16 @@ float Occlusion(ivec2 pixel, float away)
 				rayQueryConfirmIntersectionEXT(query);
 			}
 		}
-		reached += rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionNoneEXT ? 1.0 : 0.0;
+		if (rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionNoneEXT)
+		{
+			reached += 1.0;
+		}
+		else if (i == 0)
+		{
+			atomicOr(g_blocked, 1);
+		}
 	}
-	return reached / float(rays);
+	return surface ? reached / float(rays) : 1.0;
 }
 
 // how much of a lamp's light comes to a point, without the way the surface there faces
@@ -609,10 +651,7 @@ vec3 LampsReach(ivec2 pixel, float away)
 	const vec3 position = frame.eye + direction * away;
 	vec3 flatNormal = Normal(position, away, pixel);
 	flatNormal *= dot(flatNormal, direction) > 0.0 ? -1.0 : 1.0;
-	const vec3 mapped = texelFetch(normalMap, pixel, 0).xyz * 2.0 - 1.0;
-	const vec3 right = normalize(frame.right);
-	const vec3 up = normalize(frame.up);
-	const vec3 normal = normalize(right * mapped.x + up * mapped.y + cross(right, up) * mapped.z);
+	const vec3 normal = MappedNormal(pixel);
 	vec3 all = vec3(0.0);
 	float sum = 0.0;
 	uint count = 0;
@@ -993,7 +1032,7 @@ vec3 Share(ivec2 pixel, float away)
 	const vec4 written = texelFetch(normalMap, pixel, 0);
 	const float share = floor(written.w) / 512.0;
 	const float near = 1.0 / (1.0 + length(Direction(vec2(pixel)) * away));
-	return share < 0.005 || abs(fract(written.w) - near) > 0.0005 + near * 0.01 ? vec3(0.0) : Colour(written.y) * share;
+	return share < 0.02 || abs(fract(written.w) - near) > 0.0005 + near * 0.01 ? vec3(0.0) : Colour(written.y) * share;
 }
 
 // what is that way from a surface where a ray meets nothing: the sky as it is seen, where it is in the picture, else the light from there
@@ -1287,6 +1326,18 @@ void main()
 		}
 		return;
 	}
+	if (kStep == kStep_Occlusion)
+	{
+		const ivec2 own = ivec2(gl_GlobalInvocationID.xy);
+		const bool inside = all(lessThan(own, ivec2(frame.size)));
+		const float depth = inside ? texelFetch(depthMap, own, 0).x : 1.0;
+		const float reached = Occlusion(own, Distance(depth), depth < 1.0);
+		if (inside)
+		{
+			imageStore(mask, own, vec4(reached));
+		}
+		return;
+	}
 	const ivec2 pixel = ivec2(gl_GlobalInvocationID.xy) * (kStep == kStep_Reflections || kStep == kStep_BouncedSome ? 2 : 1);
 	if (any(greaterThanEqual(pixel, ivec2(frame.size))))
 	{
@@ -1313,11 +1364,7 @@ void main()
 	const float depth = texelFetch(depthMap, pixel, 0).x;
 	const float away = Distance(depth);
 	const bool surface = depth < 1.0;
-	if (kStep == kStep_Occlusion)
-	{
-		imageStore(mask, pixel, vec4(surface ? Occlusion(pixel, away) : 1.0));
-	}
-	else if (kStep == kStep_Shine)
+	if (kStep == kStep_Shine)
 	{
 		const vec4 more = surface ? Shine(pixel, away) : vec4(0.0);
 		PixelWords(frame.distances).at[At(pixel)] = packHalf2x16(more.xy);
