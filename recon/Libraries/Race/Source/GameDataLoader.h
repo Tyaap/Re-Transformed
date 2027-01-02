@@ -28,7 +28,7 @@ public:
 	static ResourceName m_animPath[100][4];  // 0x00BDA088
 	static int m_bLoadingDynamicResources;  // 0x00BD6DB0
 	static int m_bUsingFinalLevels;  // 0x00BD6DB4
-	// not in the original: settings.xml's modellevel 2, every car from LocalRacers\ (the lone player's detailed models)
+	// not in the original: settings.xml's modellevel 2 and 3, every car from LocalRacers\ (the lone player's detailed models)
 	// and the full track, split screen too
 	static bool ms_bestModels;
 	static ResourceName m_carPath[100][4];  // 0x00BD6E88

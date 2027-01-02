@@ -9,8 +9,8 @@
 # turns <resizablebar> off (the vulkancached mode). -Mode names another of the harness's modes.
 # -Players (default 4) races that many idle human cars, split screen, which the AI takes over (the harness's -Hud
 # -Players); several views of the field even out how much of it one car's camera sees. -Players 0 is the single
-# camera of an all-AI race (no HUD). Every run is at <modellevel> 2 (SART_MODELLEVEL): the full track and every
-# car's detailed model, whatever the player's settings.xml says.
+# camera of an all-AI race (no HUD). Every run is at <modellevel> -ModelLevel (SART_MODELLEVEL; 2: the full track and
+# every car's detailed model), whatever the player's settings.xml says.
 # -Probe first makes an extra run, not averaged, that writes build\tests\bench\<label>_probe.txt (SlRenderProbe.h)
 # and names it with tests\render_probe.py. Results: build\tests\bench\<label>.txt.
 param(
@@ -22,6 +22,7 @@ param(
     [string]$To = "end",
     [int]$Seconds = 420,
     [int]$Players = 4,
+    [int]$ModelLevel = 2,
     [string]$Exe = "",
     [switch]$Probe,
     [switch]$Vulkan,
@@ -40,7 +41,7 @@ foreach ($c in $columns + "fps") { $all[$c] = @() }
 for ($run = $(if ($Probe) { 0 } else { 1 }); $run -le $Runs; ++$run) {
     $env:SART_SEED = "$Seed"
     $env:SART_BENCH = "$From,$To"
-    $env:SART_MODELLEVEL = "2"
+    $env:SART_MODELLEVEL = "$ModelLevel"
     if ($run -eq 0) { $env:SART_RENDER_PROBE = Join-Path $out "${Label}_probe.txt" }
     $runStart = Get-Date
     try {

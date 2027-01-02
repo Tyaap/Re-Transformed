@@ -87,7 +87,7 @@ Settings and values marked **new** are not in the original game.
 |---|---|---|
 | `waterlevel` | Water mesh detail.<br>`0` **new:** two levels coarser<br>`1` **new:** one level coarser<br>`2` full<br>`3` **new:** one level finer | 3 |
 | `texturelevel` | Texture size.<br>`0` **new:** quarter<br>`1` **new:** half<br>`2` full | 2 |
-| `modellevel` | `0` split screen track models everywhere<br>`1` split screen track models only in split screen<br>`2` **new:** full track models and detailed cars everywhere | 2 |
+| `modellevel` | `0` split screen track models everywhere<br>`1` split screen track models only in split screen<br>`2` **new:** full track models and detailed cars everywhere<br>`3` **new:** also every model in full detail at any distance, so nothing changes shape or vanishes far away | 3 |
 | `shadowlevel` | The size of each shadow map. There are 3 maps (4 with `shadowquality` 3).<br>`0` low<br>`1` medium<br>`2` high (1024²)<br>`3` **new:** 2048²<br>`4` **new:** 4096²<br>`5` **new:** 8192²<br>`6` **new:** 16384² | 3 |
 | `shadowquality` | **New.** Shadow filtering.<br>`0` basic<br>`1` smooth soft shadows without grain<br>`2` also keeps small shadows far from the camera<br>`3` also doubles the shadow distance. This only works in single player with `shadowlevel` 2 or higher. | 3 |
 | `texturefilter` | **New.** Anisotropic filtering.<br>`0` each material's own setting<br>`1` at least 2×<br>`2` at least 4×<br>`3` at least 8×<br>`4` at least 16× | 4 |

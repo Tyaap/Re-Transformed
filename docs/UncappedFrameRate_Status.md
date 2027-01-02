@@ -1108,12 +1108,15 @@ overridden by `SART_WATERLEVEL`, `SART_TEXTURELEVEL` and `SART_TEXTUREFILTER`.
   to what the device can do). Within noise on the benchmark at 4x and 16x.
 - `modellevel`: in the original 0 loads the split screen track files (`_ss`) even for one player and 1
   and 2 are the same (the full track; the lone local player's car from `localcharacters\`, every other car, and every
-  car in split screen, from `characters\`). Here 2 (the default) loads the full track in split screen too and every
+  car in split screen, from `characters\`). Here 2 loads the full track in split screen too and every
   car's `localcharacters\` model (`GameDataLoader::ms_bestModels`); 1 is the original's choice. Samba Studios at
   1280x720, uncapped: the single race 111.3 fps at 1 and 100.9 at 2 (9.5 and 10.5 ms, GPU 6.6 and 7.3 ms, three runs
   each); four player split screen 51.9 and 43.6 fps (19.6 and 23.6 ms, GPU 17.2 and 20.9 ms, two runs each). At the
   240 Hz simulation (default mode): the single race 101.2 and 95.6 fps (GPU 6.8 and 7.3 ms); four player split screen
   (`-Hud -Players 4`) 47.3 and 39.6 fps (GPU 18.2 and 22.2 ms), the update 2.2 and 2.6 ms a frame: the GPU limits it.
+  3 (the default) loads the same and draws every model in its most detailed version at any distance
+  (`SlModel::CmdSelectLod`), so nothing changes shape or vanishes for being small. It costs no more than runs differ:
+  Samba Studios, whole races, Vulkan at 1366x768, GPU 5.5 ms against 5.4 at 2 with one camera and 8.4 against 8.5 in four player split screen.
 - `tests\setup_compare.ps1` has variants for each (water1, water0, texture1, texture0, aniso4, aniso16). Its
   `-Capture` (and `run_game_tests.ps1`'s) takes items ending in `m`, a capture when the first car's race distance
   along the navigation lines reaches that many metres, the same place on the track every run (`1260m`: the coin at

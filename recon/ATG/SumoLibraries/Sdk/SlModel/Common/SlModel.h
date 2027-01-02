@@ -340,6 +340,7 @@ public:
 	void CmdTestVisibilityPvs(SlRenderContext& context, SlRenderCommandWork& work);  // 0x004239B0
 	void CmdTestVisibility(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00421EA0
 	void CmdTestVisibilityPvsSector(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00423F40
+	static bool s_fullDetail;  // not in the original: settings.xml's modellevel 3, always the most detailed version (CmdSelectLod)
 	void CmdSelectLod(SlRenderContext& context, SlRenderCommandWork& work);  // 0x00423500
 	const SlSimdMath::SlMatrix4& GetBone(int bone) const
 	{

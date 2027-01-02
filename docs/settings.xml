@@ -20,7 +20,7 @@
     <graphics>
         <waterlevel>3</waterlevel>
         <texturelevel>2</texturelevel>
-        <modellevel>2</modellevel>
+        <modellevel>3</modellevel>
         <shadowlevel>3</shadowlevel>
         <shadowquality>3</shadowquality>
         <texturefilter>4</texturefilter>

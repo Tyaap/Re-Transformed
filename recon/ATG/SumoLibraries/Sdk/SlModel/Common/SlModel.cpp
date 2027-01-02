@@ -1967,15 +1967,27 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 	state.m_pVolumeRoots = 0;
 }
 
+bool SlModel::s_fullDetail = false;
+
 // The level of detail of each instance in view whose selector byte is still unset (0xFF): the
 // command's cull sphere, on the part's matrix (its bone's, or the instance's own) and seen from
 // the camera, has a size on screen of radius x the projection's y scale / depth (the depth at
 // least 0.0001); the selector becomes the value of the first range [min, max) that holds it, or
-// stays 0xFF when none does.
+// stays 0xFF when none does. Not in the original: with s_fullDetail any size under the end of the largest range gets that
+// range's value, the most detailed version, so nothing changes shape or vanishes for being small.
 void SlModel::CmdSelectLod(SlRenderContext&, SlRenderCommandWork& work)
 {
 	using namespace SlSimdMath;
 	const SlModelCmdSelectLod* const command = static_cast<const SlModelCmdSelectLod*>(work.m_pCommand);
+	const SlModelLodRange* largest = 0;
+	for (unsigned short r = 0; s_fullDetail && r < command->m_rangeCount; ++r)
+	{
+		const SlModelLodRange& range = command->m_ranges[r];
+		if (largest == 0 || range.m_max > largest->m_max || (range.m_max == largest->m_max && range.m_min > largest->m_min))
+		{
+			largest = &range;
+		}
+	}
 	for (unsigned int i = 0; i < work.m_state.m_currentCount; ++i)
 	{
 		SlModelInstanceData& instance = work.m_state.m_pCurrent[i];
@@ -1999,8 +2011,8 @@ void SlModel::CmdSelectLod(SlRenderContext&, SlRenderCommandWork& work)
 			depth = 0.0001f;
 		}
 		const float size = work.m_projectionScaleY * sphere.W() / depth;
-		int value = -1;
-		for (unsigned short r = 0; r < command->m_rangeCount; ++r)
+		int value = largest != 0 && size < largest->m_max ? largest->m_value : -1;
+		for (unsigned short r = 0; largest == 0 && r < command->m_rangeCount; ++r)
 		{
 			if (command->m_ranges[r].m_min <= size && size < command->m_ranges[r].m_max)
 			{

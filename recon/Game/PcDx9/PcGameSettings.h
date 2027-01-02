@@ -66,8 +66,9 @@ public:
 	unsigned int m_textureLevel; // +0x28 unused in the original; here the mip levels textures load (2 all, the original's,
 	//   1 and 0 half and quarter size: g_SlTexture_Platform_skipMips)
 	unsigned int m_modelLevel; // +0x2C 0 the split screen track files, else the full ones (in the original 1 and 2 were
-	//   the same); not in the original: 2 (the default) also the full track in split screen and every car's detailed
-	//   model (GameDataLoader::ms_bestModels), 1 the original's choice
+	//   the same); not in the original: 2 also the full track in split screen and every car's detailed
+	//   model (GameDataLoader::ms_bestModels), 1 the original's choice, 3 (the default) as 2 and every model in its most detailed version
+	//   at any distance (SlModel::s_fullDetail)
 	// 0 to 2 the original's; not in the original: 3 to kMostShadowLevel, level 2's shadows from a texture twice as wide
 	// for each step past 2 (2048 for 3, up to 16384 for 6, as far as the device and its memory allow)
 	unsigned int m_shadowLevel; // +0x30

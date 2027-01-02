@@ -7,6 +7,7 @@
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "SlAnimation/Common/SlEngineInitParams.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "SlModel/Common/SlModel.h"
 #include "SlRender/Common/SlRendererInitCommand.h"
 #include "SlSceneManager/Common/SlSceneManagerInitParams.h"
 #include "SlCore/Common/SlStringT.h"
@@ -54,7 +55,7 @@ void PcGameSettings::SetDefaults()
 	m_deviceGuidWords[3] = 0;
 	m_waterLevel = 3;  // not the original's 2: one level finer
 	m_textureLevel = 2;
-	m_modelLevel = 2;
+	m_modelLevel = 3;
 	m_shadowLevel = 3;  // not the original's 2: a shadow map twice as large
 	m_shadowQuality = 3;
 	m_rayTracedShadows = 0;
@@ -413,6 +414,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SlUpscaling::s_scale = Settings().m_renderScale;
 	SeApp::ms_pSingleton->m_settings.m_splitScreen = Settings().m_modelLevel == 0;
 	GameDataLoader::ms_bestModels = Settings().m_modelLevel >= 2;
+	SlModel::s_fullDetail = Settings().m_modelLevel >= 3;
 	SeApp::ms_pSingleton->m_settings.m_motionBlurEnabled = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_motionBlur = Settings().m_motionBlur;
 	// not in the original: the blur's length by level, 3 the original's
