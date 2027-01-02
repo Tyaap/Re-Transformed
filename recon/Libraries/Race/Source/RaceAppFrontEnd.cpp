@@ -522,7 +522,7 @@ void RaceApp_FrontEndManager::UpdateMenu_StartFrontEnd()
 	}
 	if (game->IsE3Demo() != 0 && GameManager::ms_pSE_RTTI_SINGLETON->m_showTagLine == 0)
 	{
-		game->ChangeTagString("SONIC & ALL*STARS RACING TRANSFORMED PRE-ALPHA BUILD");
+		game->ChangeTagString("RE-TRANSFORMED PRE-ALPHA BUILD");
 	}
 	frontEnd->OnTrigger();
 	OnStopTrigger();

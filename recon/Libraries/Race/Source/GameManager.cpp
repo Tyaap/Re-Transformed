@@ -1966,7 +1966,7 @@ void GameManager::OnUpdate()
 				{
 					ToolSceneManager()->CreateScene(Hash("TAGLINE"), true, 0);
 				}
-				sprintf_s(m_pTagLine->m_pBuffer, kTagLineBufferSize, "SONIC & ALL*STARS RACING TRANSFORMED ALPHA BUILD (%d - %s %s)",
+				sprintf_s(m_pTagLine->m_pBuffer, kTagLineBufferSize, "RE-TRANSFORMED ALPHA BUILD (%d - %s %s)",
 					SE_BUILD_NUMBER, SE_BUILD_DATE("Jan 15 2014"), SE_BUILD_TIME("10:38:10"));
 				ToolSceneManager()->ChangeTextObjectString(Hash("TAGLINE\\TAGLINE"), m_pTagLine);
 			}
