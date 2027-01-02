@@ -424,12 +424,12 @@ struct SeMemoryCardSaveDetail
 	const char* description;
 };
 SeMemoryCardSaveDetail gs_SaveGameDetails[6] = {
-	{ 1, "ast_save.bin", "Sonic & All-Stars Racing Transformed", "Save Data", "Sonic & All-Stars Racing Transformed game progress" },
-	{ 2, "ast_save.bin", "Sonic & All-Stars Racing Transformed", "Save Data", "Sonic & All-Stars Racing Transformed game progress" },
-	{ 3, "ast_save.bin", "Sonic & All-Stars Racing Transformed", "Sauvegarde", "Sonic & All-Stars Racing Transformed - Sauvegarde" },
-	{ 5, "ast_save.bin", "Sonic & All-Stars Racing Transformed", "Dati di salvataggio", "Sonic & All-Stars Racing Transformed Dati di salvataggio" },
-	{ 4, "ast_save.bin", "Sonic & All-Stars Racing Transformed", "Speicherdaten", "Sonic & All-Stars Racing Transformed Speicherdaten" },
-	{ 6, "ast_save.bin", "Sonic & All-Stars Racing Transformed", "Datos guardados", "Sonic & All-Stars Racing Transformed Datos guardados" }
+	{ 1, "ast_save.bin", "Re-Transformed", "Save Data", "Re-Transformed game progress" },
+	{ 2, "ast_save.bin", "Re-Transformed", "Save Data", "Re-Transformed game progress" },
+	{ 3, "ast_save.bin", "Re-Transformed", "Sauvegarde", "Re-Transformed - Sauvegarde" },
+	{ 5, "ast_save.bin", "Re-Transformed", "Dati di salvataggio", "Re-Transformed Dati di salvataggio" },
+	{ 4, "ast_save.bin", "Re-Transformed", "Speicherdaten", "Re-Transformed Speicherdaten" },
+	{ 6, "ast_save.bin", "Re-Transformed", "Datos guardados", "Re-Transformed Datos guardados" }
 };  // 0x00BC09F0
 
 const char* SeMemoryCardManager::GetSaveDetail()

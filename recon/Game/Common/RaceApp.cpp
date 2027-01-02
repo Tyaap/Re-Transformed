@@ -86,7 +86,7 @@ int RaceApp::CloseApplication()
 int RaceApp::OpenApplication()
 {
 	char title[256];
-	sprintf(title, "Sonic & All-Stars Racing Transformed - BUILD (%d - %s %s)", SE_BUILD_NUMBER, SE_BUILD_DATE("Jan 15 2014"),
+	sprintf(title, "Re-Transformed - BUILD (%d - %s %s)", SE_BUILD_NUMBER, SE_BUILD_DATE("Jan 15 2014"),
 		SE_BUILD_TIME("10:38:42"));
 	SetUidName(title, 1);
 	SeClockManager::ms_pSE_RTTI_SINGLETON->m_noSync = 1;
