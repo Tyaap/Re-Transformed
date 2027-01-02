@@ -40,11 +40,11 @@
         <motionblur>0</motionblur>
         <screensplash>1</screensplash>
         <raytracing>
-            <enabled>1</enabled>
-            <shadows>0</shadows>
-            <ambientocclusion>0</ambientocclusion>
-            <reflections>0</reflections>
-            <globalillumination>0</globalillumination>
+            <enabled>0</enabled>
+            <shadows>3</shadows>
+            <ambientocclusion>3</ambientocclusion>
+            <reflections>2</reflections>
+            <globalillumination>2</globalillumination>
         </raytracing>
     </graphics>
 </config>

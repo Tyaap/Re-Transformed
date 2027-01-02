@@ -1153,7 +1153,7 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
   (`OnUpdateShadowParams`, SeShadow.cpp). One that
   would be as large as the world is left out with those after it, and the world's takes its place
   (`SlScenePSSMTask::UpdateSplits`): the same shadows, no less sharp, with one or two maps fewer to draw.
-- `<raytracing>` in `<graphics>` (`SlRayTracedLighting`; all off by default, 64-bit and Vulkan only). `enabled` 0 turns them all off, whatever they are set to. Each setting there takes the place of the ones
+- `<raytracing>` in `<graphics>` (`SlRayTracedLighting`; all off by default, 64-bit and Vulkan only). `enabled` 0, the default, turns them all off, whatever they are set to; each level's own default is its highest. Each setting there takes the place of the ones
   beside it in `<graphics>` once the device is known to trace rays (`PcGameSettings_ApplyRayTracing`); else those stay.
   `shadows` (`SART_RAYTRACEDSHADOWS`): the mask of the sun's shadows is traced, one ray a pixel (Vulkan ray query, so AMD, NVIDIA and Intel alike), instead of read from the shadow maps.
   Every shadow caster of the scene is in it (`SlRayTracedLighting.cpp`), wherever it is; skinned and morphed meshes are refitted

@@ -74,7 +74,7 @@ public:
 	unsigned int m_shadowLevel; // +0x30
 	static const unsigned int kMostShadowLevel = 6;
 	// not in the original: "shadows", "ambientocclusion", "reflections" and "globalillumination" in <raytracing> in <graphics>, how well they are traced
-	// (SlRayTracedLighting::s_shadows and so on; 0, the default, not), which then take the place of the settings above and below (PcGameSettings_ApplyRayTracing)
+	// (SlRayTracedLighting::s_shadows and so on; 0 not, as all are unless "enabled" there is 1), which then take the place of the settings above and below (PcGameSettings_ApplyRayTracing)
 	unsigned int m_rayTracedShadows;
 	unsigned int m_rayTracedOcclusion;
 	unsigned int m_rayTracedReflections;

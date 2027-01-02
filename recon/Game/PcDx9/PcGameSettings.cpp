@@ -205,22 +205,31 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(graphics, "texturefilter", &m_anisotropy, 0.0f, 4.0f, 1.0f);
 	}
 
-	// not in the original: what is traced as rays instead, in <graphics>. Builds up to 330 had <raytracing> beside <graphics>: it is
-	// still read there, and the one in <graphics> wins.
-	// "enabled" 0 turns all of them off, whatever they are set to (SART_RAYTRACEDSHADOWS and so on still turn them on).
-	unsigned int rayTracingEnabled = 1;
-	SlXMLAttribute* const rayTracingParents[] = { root, root->FindChildConst("graphics") };
-	for (unsigned int i = 0; i < sizeof(rayTracingParents) / sizeof(rayTracingParents[0]); ++i)
+	// not in the original: what is traced as rays instead, in <graphics>: nothing unless "enabled" is 1, then each as well as it can
+	// be where its own level is left out. Builds up to 330 had <raytracing> beside <graphics>, without "enabled" and with each off where
+	// it is left out: one there is still read so, when <graphics> has none. (SART_RAYTRACEDSHADOWS and so on need no "enabled".)
+	SlXMLAttribute* const graphicsSection = root->FindChildConst("graphics");
+	SlXMLAttribute* rayTracing = graphicsSection != 0 ? graphicsSection->FindChildConst("raytracing") : 0;
+	unsigned int rayTracingEnabled = 0;
+	if (rayTracing != 0)
 	{
-		SlXMLAttribute* const rayTracing = rayTracingParents[i] != 0 ? rayTracingParents[i]->FindChildConst("raytracing") : 0;
-		if (rayTracing != 0)
-		{
-			Deserialise(rayTracing, "enabled", &rayTracingEnabled, 0.0f, 1.0f, 1.0f);
-			Deserialise(rayTracing, "shadows", &m_rayTracedShadows, 0.0f, static_cast<float>(SlRayTracedLighting::kMostShadows), 1.0f);
-			Deserialise(rayTracing, "ambientocclusion", &m_rayTracedOcclusion, 0.0f, static_cast<float>(SlRayTracedLighting::kMostOcclusion), 1.0f);
-			Deserialise(rayTracing, "reflections", &m_rayTracedReflections, 0.0f, static_cast<float>(SlRayTracedLighting::kMostReflections), 1.0f);
-			Deserialise(rayTracing, "globalillumination", &m_rayTracedBounced, 0.0f, static_cast<float>(SlRayTracedLighting::kMostBounced), 1.0f);
-		}
+		m_rayTracedShadows = SlRayTracedLighting::kMostShadows;
+		m_rayTracedOcclusion = SlRayTracedLighting::kMostOcclusion;
+		m_rayTracedReflections = SlRayTracedLighting::kMostReflections;
+		m_rayTracedBounced = SlRayTracedLighting::kMostBounced;
+	}
+	else
+	{
+		rayTracing = root->FindChildConst("raytracing");
+		rayTracingEnabled = 1;
+	}
+	if (rayTracing != 0)
+	{
+		Deserialise(rayTracing, "enabled", &rayTracingEnabled, 0.0f, 1.0f, 1.0f);
+		Deserialise(rayTracing, "shadows", &m_rayTracedShadows, 0.0f, static_cast<float>(SlRayTracedLighting::kMostShadows), 1.0f);
+		Deserialise(rayTracing, "ambientocclusion", &m_rayTracedOcclusion, 0.0f, static_cast<float>(SlRayTracedLighting::kMostOcclusion), 1.0f);
+		Deserialise(rayTracing, "reflections", &m_rayTracedReflections, 0.0f, static_cast<float>(SlRayTracedLighting::kMostReflections), 1.0f);
+		Deserialise(rayTracing, "globalillumination", &m_rayTracedBounced, 0.0f, static_cast<float>(SlRayTracedLighting::kMostBounced), 1.0f);
 	}
 	if (rayTracingEnabled == 0)
 	{
