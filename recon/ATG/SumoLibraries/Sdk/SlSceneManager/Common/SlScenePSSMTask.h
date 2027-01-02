@@ -64,13 +64,15 @@ public:
 	// Not in the original: how far towards the light a split's view starts from its centre, m_extent or more (UpdateSplits)
 	float m_reach;
 	float m_casterTop;  // the farthest any of the world's casters goes towards the light, along its direction (EstimateWorldSphere)
+	// how deep the view of a fourth split of the whole world is: on past the world's far side, where there can still be ground or
+	// walls in its shadow (UpdateSplits, SlScenePSSMMaskTask::SetWorldBox); 0 without such a split
+	float m_worldDepth;
 	float m_smallestCaster;  // the split being drawn leaves out casters whose sphere is smaller
 	// Not in the original: the <shadowquality> setting, each step with the ones before it. 0 the original's; 1 a soft shadow
 	// filter without grain (SlScenePSSMMaskTask); 2 only casters under two texels left out (the original leaves out those
-	// under 3 and 7 units in the second and third splits); 3 four splits instead of three, reaching twice as far (from
-	// <shadowlevel> 2: SeWindow_Tasks_Create, SeShadow)
+	// under 3 and 7 units in the second and third splits)
 	static unsigned int s_quality;
-	static const unsigned int kMostQuality = 3;
+	static const unsigned int kMostQuality = 2;
 	// the split's cell: its column and row in the grid
 	void GetCell(unsigned int split, unsigned int& column, unsigned int& row) const { column = split % m_columns; row = split / m_columns; }
 };

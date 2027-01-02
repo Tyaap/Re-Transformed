@@ -23,6 +23,7 @@
 #include "SlSceneManager/Common/SlUpscaling.h"
 #include "SlSceneManager/Common/SlSceneSSAOTask.h"
 #include "SlSceneManager/Common/SlScenePSSMTask.h"
+#include "SlSceneManager/Common/SlScenePSSMMaskTask.h"
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
 #include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
@@ -57,7 +58,8 @@ void PcGameSettings::SetDefaults()
 	m_textureLevel = 2;
 	m_modelLevel = 3;
 	m_shadowLevel = 3;  // not the original's 2: a shadow map twice as large
-	m_shadowQuality = 3;
+	m_shadowQuality = 2;
+	m_shadowBlur = 2;
 	m_rayTracedShadows = 0;
 	m_rayTracedOcclusion = 0;
 	m_rayTracedReflections = 0;
@@ -168,6 +170,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(graphics, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
 		// not in the original: how the shadows are drawn, whatever their texture's size, the water's reflections and the
 		// anisotropic filtering of textures
+		Deserialise(graphics, "shadowblur", &m_shadowBlur, 0.0f, 4.0f, 1.0f);
 		Deserialise(graphics, "shadowquality", &m_shadowQuality, 0.0f, static_cast<float>(SlScenePSSMTask::kMostQuality), 1.0f);
 		Deserialise(graphics, "reflections", &m_reflections, 0.0f, 1.0f, 1.0f);
 		// and the scene drawn smaller or larger than the screen
@@ -222,7 +225,7 @@ namespace
 // frame-rate mode and a window without touching the player's file. SART_FRAMECAP (the frame limit, 0 none) and
 // SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by SeApp, overrides <physicsrate>);
 // SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_WATERLEVEL, SART_TEXTURELEVEL, SART_TEXTUREFILTER,
-// SART_MODELLEVEL, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION, SART_REFLECTIONS,
+// SART_MODELLEVEL, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_SHADOWBLUR, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION, SART_REFLECTIONS,
 // SART_ANTIALIAS, SART_UPSCALER, SART_RENDERSCALE, SART_VULKAN, SART_RESIZABLEBAR and SART_LOWLATENCY override the settings of
 // those names, SART_RAYTRACEDSHADOWS, SART_RAYTRACEDOCCLUSION, SART_RAYTRACEDREFLECTIONS
 // and SART_RAYTRACEDGI those in <raytracing>. SART_DITHER=0 leaves the final picture as the original's, without dithering (for comparisons; there is
@@ -241,6 +244,7 @@ void PcGameSettings::ApplyEnvironment()
 	PcGameSettings_EnvUInt("SART_MODELLEVEL", m_modelLevel);
 	PcGameSettings_EnvUInt("SART_SHADOWLEVEL", m_shadowLevel);
 	PcGameSettings_EnvUInt("SART_SHADOWQUALITY", m_shadowQuality);
+	PcGameSettings_EnvUInt("SART_SHADOWBLUR", m_shadowBlur);
 	PcGameSettings_EnvUInt("SART_RAYTRACEDSHADOWS", m_rayTracedShadows);
 	PcGameSettings_EnvUInt("SART_RAYTRACEDOCCLUSION", m_rayTracedOcclusion);
 	PcGameSettings_EnvUInt("SART_RAYTRACEDREFLECTIONS", m_rayTracedReflections);
@@ -431,6 +435,8 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	// steps 0 to 4: off (as each material asks), then 2x, 4x, 8x and 16x
 	cStartup::ms_skipIntro = Settings().m_skipIntro != 0;
 	g_SlMaterialRegistration_Platform_anisotropySetting = Settings().m_anisotropy == 0 ? 0u : 1u << (Settings().m_anisotropy < 4 ? Settings().m_anisotropy : 4u);
+	static const float kShadowBlurs[] = { 0.0f, 0.06f, 0.12f, 0.24f, 0.48f };
+	SlScenePSSMMaskTask::s_blur = kShadowBlurs[Settings().m_shadowBlur < 4 ? Settings().m_shadowBlur : 4];
 	SlScenePSSMTask::s_quality = Settings().m_shadowQuality < SlScenePSSMTask::kMostQuality ? Settings().m_shadowQuality : SlScenePSSMTask::kMostQuality;
 	switch (Settings().m_shadowLevel)
 	{

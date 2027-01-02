@@ -22,7 +22,8 @@
         <texturelevel>2</texturelevel>
         <modellevel>3</modellevel>
         <shadowlevel>3</shadowlevel>
-        <shadowquality>3</shadowquality>
+        <shadowquality>2</shadowquality>
+        <shadowblur>2</shadowblur>
         <texturefilter>4</texturefilter>
         <ambientocclusion>3</ambientocclusion>
         <reflections>1</reflections>

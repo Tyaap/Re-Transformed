@@ -13,6 +13,7 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
+#include <math.h>
 
 SeShadowManager* SeShadowManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3A8
 
@@ -183,9 +184,6 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 	SeShadowSettings* const settings = static_cast<SeShadowSettings*>(data);
 	const SlSceneRef<SlScenePSSMTask> task(settings->m_pWindow->m_pssmTask);
 	const SlSceneRef<SlScenePSSMMaskTask> mask(settings->m_pWindow->m_pssmMaskTask);
-	// not in the original: the filter's reach in texels of a 1024 split (the original's largest), so past that a
-	// split's larger texture keeps the shadows' softness
-	float texels = 1.0f;
 	if (task.Get() != 0)
 	{
 		task->m_autoSplitDistances = settings->m_bAutoSplitDistances;
@@ -216,8 +214,21 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 			settings->m_fSoftness = 1.1f;
 			break;
 		default:
-			// not in the original (three at most): the fourth split, made when the shadow quality asks for it
+			// not in the original (three at most): a fourth split after the track's three, for the whole world as the last
+			// one is at 0 and 1, so shadows have no end. Scenes without a caster of the world's (the menus') have no such
+			// sphere: there it goes on from the third
 			task->m_cascadeCount = most;
+			if (most > 3)
+			{
+				if (task->m_worldSphere.m_sphere.W() > 0.0f)
+				{
+					UseWorldSphere(*task.Get(), 3);
+				}
+				else
+				{
+					task->m_useWorldSphere[3] = 0;
+				}
+			}
 			settings->m_fSoftness = 1.0f;
 			if (settings->m_bAutoSplitDistances == 0)
 			{
@@ -232,28 +243,36 @@ void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 			}
 			break;
 		}
-		if (quality > 2 && task->m_size > 1024)
-		{
-			texels = static_cast<float>(task->m_size) / 1024.0f;
-		}
 		task->m_lambda = settings->m_fAutoSplitLambda;
 		task->m_farthest = settings->m_fAutoSplitMaxDist;
 		task->m_extent = settings->m_fLightDist;
-		// not in the original: four splits reach twice as far, and so does the light's view, whose depth has to hold the
-		// wider last split
-		if (task->m_cascadeCount > 3)
+		// not in the original: four splits fitted to the camera reach twice as far, and so does the light's view, whose depth
+		// has to hold the wider last split
+		if (task->m_cascadeCount > 3 && task->m_useWorldSphere[3] == 0)
 		{
 			task->m_farthest *= 2.0f;
 			task->m_extent *= 2.0f;
+		}
+		else if (quality > 2 && task->m_size > 1024 && task->m_maxCascades > 3)
+		{
+			// not in the original: what a larger map gives is shared evenly: each step of the shadowlevel setting past 2 doubles
+			// the size, for sqrt(2) times the distance and sqrt(2) times the sharpness (UpdateSplits leaves out a split that
+			// then needs no less than the world's)
+			const float reach = sqrtf(static_cast<float>(task->m_size) / 1024.0f);
+			task->m_farthest *= reach;
+			for (unsigned int i = 0; i < 3; ++i)
+			{
+				task->m_splitDistance[i] *= reach;
+			}
 		}
 	}
 	if (mask.Get() != 0)
 	{
 		mask->m_fade = settings->m_fBlendFactor;
-		mask->m_filterScale[0] = settings->m_fFilterScale[0] * texels;
-		mask->m_filterScale[1] = settings->m_fFilterScale[1] * texels;
-		mask->m_filterScale[2] = settings->m_fFilterScale[2] * texels;
-		mask->m_filterScale[3] = settings->m_fFilterScale[3] * texels;
+		mask->m_filterScale[0] = settings->m_fFilterScale[0];  // (not used: SlScenePSSMMaskTask::s_blur)
+		mask->m_filterScale[1] = settings->m_fFilterScale[1];
+		mask->m_filterScale[2] = settings->m_fFilterScale[2];
+		mask->m_filterScale[3] = settings->m_fFilterScale[3];
 		mask->m_softNear = settings->m_fBiasOffset;
 		mask->m_softFar = settings->m_fBiasScale;
 		mask->m_softness = settings->m_fSoftness;

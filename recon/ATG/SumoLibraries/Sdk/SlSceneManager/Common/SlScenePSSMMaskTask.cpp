@@ -222,7 +222,9 @@ namespace
 		for (unsigned int i = 0; i < filters; ++i)
 		{
 			const float wanted = scales[i][0] * width * 1.25f;
-			reach[i] = wanted < 1.5f ? 1.5f : wanted;
+			// (without blur only the nearest texel counts)
+			const float least = SlScenePSSMMaskTask::s_blur == 0.0f ? 0.51f : 1.5f;
+			reach[i] = wanted < least ? least : wanted;
 			if (reach[i] > kSmoothPoints[0] * 0.5f)
 			{
 				wide = 1;
@@ -251,6 +253,8 @@ namespace
 }
 
 SlPrimitive* spHemiSpherePrim;  // 0x00BC6AA0
+float SlScenePSSMMaskTask::s_blur = 0.12f;
+static const float kLeastBlur = 1.6f;  // texels
 
 float g_SlScenePSSMMaskTask_ForwardDepthBias;  // 0x00BC6AA4
 
@@ -273,7 +277,6 @@ void SlScenePSSMMaskTask::SetupShadowConstantsAndMatrices(SlRenderContext& conte
 	const TexturePtr& shadow = SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget : shadowTask->m_shadowTexture;
 	const float texelX = 1.0f / static_cast<float>(shadow->m_width);
 	const float texelY = 1.0f / static_cast<float>(shadow->m_height);
-	const float splitStep = 1.0f / static_cast<float>(splits);
 	SlMaterial2* const material = m_shadowsMaterial.Get();
 	float* constants = material->LockConstants(context, 0);
 	constants[28] = 0.5f;
@@ -321,7 +324,6 @@ void SlScenePSSMMaskTask::SetupShadowConstantsAndMatrices(SlRenderContext& conte
 	for (unsigned int i = 0; i < splits; ++i)
 	{
 		SlSimdMath::SlMatrixStack::PushUnitMatrix();
-		const float band = static_cast<float>(i);
 		unsigned int column;
 		unsigned int row;
 		shadowTask->GetCell(i, column, row);
@@ -334,7 +336,12 @@ void SlScenePSSMMaskTask::SetupShadowConstantsAndMatrices(SlRenderContext& conte
 		SlSimdMath::SlMatrixStack::MultiMatrix(m_sceneCamera->m_worldMatrix);
 		SlSimdMath::SlMatrixStack::GetMatrix(&matrices[i]);
 		SlSimdMath::SlMatrixStack::PopMatrix();
-		const float blur = (1.0f - band * splitStep) * m_filterScale[i];
+		// not in the original (each split's own number of texels, from the track, wider on the ground with each split): every
+		// split's shadows as soft on the ground, so none begins with a step in the blur; no less than it takes to hide the
+		// map's texels
+		const float texel = 2.0f * shadowTask->m_viewSpheres[i].W() / static_cast<float>(shadowTask->m_size);
+		float blur = s_blur / texel;
+		blur = blur > kLeastBlur || s_blur == 0.0f ? blur : kLeastBlur;
 		SlSimdMath::SlVector4& scale = scales[i];
 		scale[0] = blur * texelX;
 		scale[1] = texelY * blur;
@@ -382,6 +389,7 @@ void SlScenePSSMMaskTask::OnRefCount0()
 	m_depth.Reset();
 	m_rotations.Reset();
 	m_hemiSphere.Reset();
+	m_box.Reset();
 	m_screenQuad.Reset();
 	m_halfColour.Reset();
 	m_quarter.Reset();
@@ -415,6 +423,63 @@ static float SlScenePSSMMaskTask_InnerRadius(const SlScenePSSMTask& task, unsign
 	return inner < most ? inner : most;
 }
 
+// Not in the original: the fourth split, of the whole world, is drawn in all of its map, not in the sphere round the casters.
+// Ground and walls reach past that sphere, and were lit there though the shadow of what is in it falls on them. Sets the
+// world matrix to the map's box; false when the split is not the world's, or its box reaches past the camera's far plane.
+bool SlScenePSSMMaskTask::SetWorldBox(SlRenderContext& context, unsigned int split)
+{
+	const SlScenePSSMTask& task = *m_shadowTask.Get();
+	if (task.m_worldDepth == 0.0f || task.m_useWorldSphere[split] == 0 || m_box.Get() == 0)
+	{
+		return false;
+	}
+	const SlSimdMath::SlVector4& sphere = task.m_worldSpheres[split];
+	const float radius = sqrtf(sphere[3]);
+	const SlSimdMath::SlVector4* const light = task.m_lightMatrix.row;
+	const SlSimdMath::SlMatrix4& camera = m_sceneCamera->m_worldMatrix;
+	// (within the filter's reach of the edge it would read the next split's cell)
+	const float side = radius * (1.0f - 16.0f / static_cast<float>(task.m_size));
+	// how far along the camera's view the box's near end and each unit of its depth go
+	float nearEnd = 0.0f;
+	float across = 0.0f;
+	float deeper = 0.0f;
+	float wide[2] = { 0.0f, 0.0f };
+	for (int axis = 0; axis < 3; ++axis)
+	{
+		nearEnd -= (sphere[axis] + light[2][axis] * radius - camera.row[3][axis]) * camera.row[2][axis];
+		deeper += light[2][axis] * camera.row[2][axis];
+		wide[0] += light[0][axis] * camera.row[2][axis];
+		wide[1] += light[1][axis] * camera.row[2][axis];
+	}
+	across = (fabsf(wide[0]) + fabsf(wide[1])) * side;
+	const float most = 0.99f * m_sceneCamera->m_pCamera->m_far - nearEnd - across;
+	float depth = task.m_worldDepth;
+	if (deeper > 0.0f && depth * deeper > most)
+	{
+		depth = most / deeper;
+	}
+	if (most <= 0.0f || depth < 2.0f * radius)
+	{
+		return false;
+	}
+	SlSimdMath::SlMatrix4 world;
+	for (int axis = 0; axis < 3; ++axis)
+	{
+		world.row[0][axis] = light[0][axis] * side;
+		world.row[1][axis] = light[1][axis] * side;
+		world.row[2][axis] = light[2][axis] * depth * 0.5f;
+		world.row[3][axis] = sphere[axis] + light[2][axis] * (radius - depth * 0.5f);
+		world.row[axis][3] = 0.0f;
+	}
+	world.row[3][3] = 1.0f;
+	SlModelLibrary::SetWorldMatrix(context, world);
+	float* constants = m_shadowsMaterial->LockConstants(context, 0);
+	SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
+	SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+	m_shadowsMaterial->UnlockConstants(0);
+	return true;
+}
+
 // The shadow mask, split by split: each split's sphere is marked in the stencil (its faded
 // edge, and the previous split's sphere taken away), then the mask is drawn where marked with
 // that split's shadow matrix; between splits the faded band is drawn again blending both
@@ -444,6 +509,9 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 		const unsigned int first = i == 0;
 		const float radius = sphere[3];
 		const float inner = SlScenePSSMMaskTask_InnerRadius(*shadowTask, i, fade);  // not in the original: see there
+		const bool box = SetWorldBox(context, i);  // not in the original: see there
+		const SlResPtr<SlPrimitive>& shape = box ? m_box : m_hemiSphere;
+		if (!box)
 		{
 			SlSimdMath::SlMatrixStack::PushLoadMatrix(m_sceneCamera->m_worldMatrix);
 			const SlSimdMath::SlVector4 centre = SlSimdMath::SlVec(sphere.X(), sphere.Y(), sphere[2], 1.0f);
@@ -485,7 +553,21 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			SlRenderStateManager::PushState(context, stencil, 1);
 			SlMaterial2* const material = m_shadowsMaterial.Get();
 			material->Set(context, m_altDepth.Get() != 0 ? 0x1B : 0xC, 0);
-			m_hemiSphere->Draw(context);
+			shape->Draw(context);
+			if (box)
+			{
+				// not in the original: what is in front of the box (the camera can be outside it) is taken away again
+				SlRenderState front;
+				front.m_bits.m_cullCounterClockwise = 0;
+				front.m_bits2.m_cullCounterClockwise = 0;
+				front.m_masks[0] = SlRenderStateMask0_CullCounterClockwise;
+				front.m_bits.m_stencilRef = 0;
+				front.m_bits2.m_stencilRef = 0;
+				front.m_masks[2] = SlRenderStateMask2_StencilRef;
+				SlRenderStateManager::PushState(context, front, 1);
+				shape->Draw(context);
+				SlRenderStateManager::PopState(context, 1);
+			}
 			material->Unset(context);
 			SlRenderStateManager::PopState(context, 1);
 		}
@@ -537,6 +619,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				material->Unset(context);
 				SlRenderStateManager::PopState(context, 1);
 			}
+			if (!box || !SetWorldBox(context, i))
 			{
 				SlSimdMath::SlMatrixStack::PushLoadMatrix(m_sceneCamera->m_worldMatrix);
 				const SlSimdMath::SlVector4 centre = SlSimdMath::SlVec(sphere.X(), sphere.Y(), sphere[2], 1.0f);
@@ -602,9 +685,13 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 		SlMaterial2* const material = m_shadowsMaterial.Get();
 		material->Set(context, m_altDepth.Get() != 0 ? first * 2 + 17 : first * 2 + 2, 0);
 		SlShadowSmooth_Set(context, kSmooth_Split, m_altDepth.Get() != 0, shadowMap, &scales[i]);
-		m_hemiSphere->Draw(context);
+		shape->Draw(context);
 		material->Unset(context);
 		SlRenderStateManager::PopState(context, 1);
+		if (box)
+		{
+			continue;  // (drawn to its edges)
+		}
 		// the faded band: the sphere marked, its faded part taken away, then the band drawn
 		if (i < splits - 1)
 		{
@@ -986,8 +1073,68 @@ void SlScenePSSMMaskTask::SetTargets(SlRenderContext& context, const TexturePtr&
 	m_renderTarget.m_depth = depth;
 }
 
+// Not in the original: the box SetWorldBox places
+static void CreateBox(SlRenderContext& context, SlResPtr<SlPrimitive>& box)
+{
+	if (box.Get() != 0)
+	{
+		return;
+	}
+	SlResPtr<SlVertexDeclaration> declaration = SlVertexDeclaration_Create();
+	SlVertexAttribute* const elements = declaration.Get()->Open(context, 1);
+	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
+	declaration.Get()->Close(context);
+	SlVertexStreamCreationParams vertexParams;
+	vertexParams.vertexCount = 8;
+	vertexParams.stride = declaration.Get()->GetStride(0);
+	vertexParams.dynamic = 0;
+	const SlResPtr<SlVertexStream> vertexStream = SlVertexStream_Create();
+	vertexStream.Get()->Create(context, &vertexParams);
+	SlVertexLock vertexLock = { vertexStream.Get()->m_stride, 0 };
+	vertexStream.Get()->m_platform.Lock(context, 0, 0, &vertexLock);
+	float* const vertex = static_cast<float*>(vertexLock.data);
+	for (unsigned int i = 0; i < 8; ++i)
+	{
+		for (unsigned int axis = 0; axis < 3; ++axis)
+		{
+			vertex[i * 3 + axis] = (i >> axis & 1) != 0 ? 1.0f : -1.0f;
+		}
+	}
+	vertexStream.Get()->m_platform.Unlock(context);
+	// each side's corners, anticlockwise from outside like the hemisphere's
+	static const unsigned short kSides[6][4] = { { 1, 3, 7, 5 }, { 0, 4, 6, 2 }, { 2, 6, 7, 3 }, { 0, 1, 5, 4 }, { 4, 5, 7, 6 }, { 0, 2, 3, 1 } };
+	SlIndexStreamCreationParams indexParams;
+	indexParams.indexCount = 36;
+	indexParams.dynamic = 0;
+	const SlResPtr<SlIndexStream> indexStream = SlIndexStream_Create();
+	indexStream.Get()->Create(context, &indexParams);
+	SlIndexLock indexLock = { indexStream.Get()->m_indexSize, 0 };
+	indexStream.Get()->m_platform.Lock(context, 0, 0, &indexLock);
+	unsigned short* index = static_cast<unsigned short*>(indexLock.data);
+	for (unsigned int side = 0; side < 6; ++side)
+	{
+		static const unsigned int kCorners[6] = { 0, 1, 2, 0, 2, 3 };
+		for (unsigned int i = 0; i < 6; ++i)
+		{
+			*index++ = kSides[side][kCorners[i]];
+		}
+	}
+	indexStream.Get()->m_platform.Unlock(context);
+	SlPrimitiveCreationParams params;
+	params.m_type = SlPrimitiveType_TriangleList;
+	params.m_vertexCount = vertexParams.vertexCount;
+	params.m_indexCount = indexParams.indexCount;
+	params.m_material = SlResPtr<SlMaterial2>();
+	params.m_declaration = declaration;
+	params.m_indices = indexStream;
+	params.m_streams[0] = vertexStream;
+	box = SlPrimitive_Create();
+	box.Get()->Create(context, &params);
+}
+
 void SlScenePSSMMaskTask_Platform::Init(SlRenderContext& context)
 {
+	CreateBox(context, m_box);  // not in the original
 	if (spHemiSpherePrim != 0)
 	{
 		m_hemiSphere = SlResPtr<SlPrimitive>(spHemiSpherePrim);

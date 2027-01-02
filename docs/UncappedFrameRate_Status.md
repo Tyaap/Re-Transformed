@@ -1133,11 +1133,26 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
     Each texel is compared with the depth the surface has there, from its slope in the depth buffer. With one depth for all
     of them a lit surface at a slant to the light shaded itself, more in a split with larger texels: a circular seam at each
     split's edge, plain on the carrier's deck.
-  - 2: casters are left out only under two texels of a split. The original leaves out those under 3 and 7 units in its
-    second and third splits.
-  - 3 (the default): four splits reaching twice as far as the track's three (the track sets that reach, mostly 320 units), the fourth
-    in the grid's empty cell. One view only, and from `shadowlevel` 2. Materials that read the shadows themselves are
-    compiled for three splits, so they get the first, third and fourth.
+  - 2 (the default): casters are left out only under two texels of a split. The original leaves out those under 3 and 7 units in
+    its second and third splits.
+- `shadowblur` (`SART_SHADOWBLUR`, `SlScenePSSMMaskTask::s_blur`): 1 to 4 (2 the default) blur a shadow's edge by 0.06, 0.12,
+  0.24 or 0.48 units to each side, the same in every split, so there is no step in the softness where two meet. Never by less
+  than 1.6 texels, which hides the texels: far away that is what decides, and a higher `shadowlevel` makes it sharper. 0
+  doesn't blur at all. (The original blurs by a number of texels for each split, from the track, so the shadows get softer on
+  the ground with each split.)
+- The last split holds the whole world at every `shadowlevel`, so shadows have no end. The original's does at 0 and 1; from 2 on a
+  fourth, in the grid's empty cell, follows the track's three (which reach mostly 320 units). It is one sphere around the
+  track's casters (`SlScenePSSMTask::EstimateWorldSphere`), drawn each frame so that what moves far away is where it is. The menus'
+  scenes have no such sphere: there the fourth goes on from the third to twice its distance. Materials that read the shadows
+  themselves are compiled for three splits, so they get the first, third and fourth.
+  Ground and walls reach past the sphere round the casters, and can lie in the shadow of what is in it (a wall of Samba's dark
+  studio shone in the sun). So that split is drawn in the whole box of its map, which goes on away from the sun, and not only
+  in the sphere (`SlScenePSSMMaskTask::SetWorldBox`). Levels 0 and 1 keep the original's sphere.
+  The three that follow the camera reach sqrt(2) times as far with each `shadowlevel` past 2 (1.41, 2, 2.83 and 4 times the
+  track's distances at 3 to 6), and each level is sqrt(2) times as sharp as the one before
+  (`OnUpdateShadowParams`, SeShadow.cpp). One that
+  would be as large as the world is left out with those after it, and the world's takes its place
+  (`SlScenePSSMTask::UpdateSplits`): the same shadows, no less sharp, with one or two maps fewer to draw.
 - `<raytracing>` (`SlRayTracedLighting`; all off by default, 64-bit and Vulkan only). Each setting there takes the place of the ones
   in `<graphics>` once the device is known to trace rays (`PcGameSettings_ApplyRayTracing`); else those stay.
   `shadows` (`SART_RAYTRACEDSHADOWS`): the mask of the sun's shadows is traced, one ray a pixel (Vulkan ray query, so AMD, NVIDIA and Intel alike), instead of read from the shadow maps.
@@ -1231,7 +1246,7 @@ The defaults are `shadowlevel` 3 (2048² cascades) and `motionblur` 0. On the sa
 two 45 s runs, alternated, the other settings at their defaults), `shadowlevel` 3 takes 8.5 ms of GPU time a frame against
 7.5 ms at level 2 (127 fps down to 112); 4 took 12.8 ms (76 fps).
 
-`tests\setup_compare.ps1` has a variant for each (shadowquality1 to 3, occlusion3, water3, reflections, dither0) and
+`tests\setup_compare.ps1` has a variant for each (shadowquality1 and 2, occlusion3, water3, reflections, dither0) and
 `allfidelity` for all of them together.
 
 ## Starting up

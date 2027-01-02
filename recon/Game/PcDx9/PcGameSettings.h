@@ -79,7 +79,9 @@ public:
 	unsigned int m_rayTracedOcclusion;
 	unsigned int m_rayTracedReflections;
 	unsigned int m_rayTracedBounced;
-	unsigned int m_shadowQuality; // not in the original: "shadowquality" in <graphics>, 0 to 3 (the default), SlScenePSSMTask::s_quality
+	unsigned int m_shadowQuality; // not in the original: "shadowquality" in <graphics>, 0 to 2 (the default), SlScenePSSMTask::s_quality
+	unsigned int m_shadowBlur; // not in the original: "shadowblur" in <graphics>, 0 none, 1 to 4 from sharp to
+	//   soft (2 the default), the same in every split, SlScenePSSMMaskTask::s_blur
 	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 full size, blurred
 	//   by depth, 3 (the default) from the horizons over a wider radius (SlSceneSSAOTask::s_quality)
 	unsigned int m_antialias; // +0x38 0 off, 1 FXAA (the original's); not in the original: 2 to 4, SlAntiAliasingMode

@@ -34,7 +34,7 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 - **Much faster.** In the benchmark race, four-player split screen went from 60 to 85 fps and single player from 117 to 148 fps.
 - **Vulkan renderer.** Built in through [DXVK](https://github.com/doitsujin/dxvk) and tuned for this game: 114 fps against 98 on Direct3D 9 with integrated AMD graphics.
 - **64-bit version.** No 4 GB memory limit, with the same saved games and settings as the 32-bit version.
-- **Better shadows.** Smooth instead of grainy, sharper, and reaching twice as far in single player.
+- **Better shadows.** Smooth instead of grainy, sharper, and reaching over the whole track, with a setting for the blur.
 - **Water reflections.** Water reflects the scenery and racers around it, not just a fixed picture of the sky.
 - **Cleaner picture.** [SMAA](https://github.com/iryoku/smaa) anti-aliasing, choose render scale from 33% up to 200%, 16× texture filtering, more accurate ambient occlusion and no colour banding.
 - **Ray traced lighting overhaul.** Global illumination, sun & track light shadows, water/track/vehicle reflections and ambient occlusion. Each has its own quality setting. Works on AMD and NVIDIA.
@@ -88,8 +88,9 @@ Settings and values marked **new** are not in the original game.
 | `waterlevel` | Water mesh detail.<br>`0` **new:** two levels coarser<br>`1` **new:** one level coarser<br>`2` full<br>`3` **new:** one level finer | 3 |
 | `texturelevel` | Texture size.<br>`0` **new:** quarter<br>`1` **new:** half<br>`2` full | 2 |
 | `modellevel` | `0` split screen track models everywhere<br>`1` split screen track models only in split screen<br>`2` **new:** full track models and detailed cars everywhere<br>`3` **new:** also every model in full detail at any distance, so nothing changes shape or vanishes far away | 3 |
-| `shadowlevel` | The size of each shadow map. There are 3 maps (4 with `shadowquality` 3).<br>`0` low<br>`1` medium<br>`2` high (1024²)<br>`3` **new:** 2048²<br>`4` **new:** 4096²<br>`5` **new:** 8192²<br>`6` **new:** 16384² | 3 |
-| `shadowquality` | **New.** Shadow filtering.<br>`0` basic<br>`1` smooth soft shadows without grain<br>`2` also keeps small shadows far from the camera<br>`3` also doubles the shadow distance. This only works in single player with `shadowlevel` 2 or higher. | 3 |
+| `shadowlevel` | The size of the shadow maps. Each level past 2 is sharper, and its sharp maps reach further. The last map holds the whole track, so shadows have no end.<br>`0` low<br>`1` medium<br>`2` high (1024²)<br>`3` **new:** 2048²<br>`4` **new:** 4096²<br>`5` **new:** 8192²<br>`6` **new:** 16384² | 3 |
+| `shadowquality` | **New.** Shadow filtering.<br>`0` basic<br>`1` smooth soft shadows without grain<br>`2` also keeps small shadows far from the camera | 2 |
+| `shadowblur` | **New.** How soft the edges of shadows are.<br>`0` no blur<br>`1` sharp<br>`2` normal<br>`3` soft<br>`4` softer | 2 |
 | `texturefilter` | **New.** Anisotropic filtering.<br>`0` each material's own setting<br>`1` at least 2×<br>`2` at least 4×<br>`3` at least 8×<br>`4` at least 16× | 4 |
 | `ambientocclusion` | `0` off<br>`1` on<br>`2` **new:** full size with a blur that follows depth<br>`3` **new:** also more accurate and wider (GTAO) | 3 |
 | `reflections` | **New.** Water reflects scenery and racers.<br>`0` off<br>`1` on | 1 |
@@ -105,7 +106,7 @@ Settings and values marked **new** are not in the original game.
 
 | Setting | Values | Default |
 |---|---|---|
-| `shadows` | The sun's shadows, exact at any distance. Replaces `shadowlevel` and `shadowquality`. Glass and particles keep the shadow maps, at 1024².<br>`0` off<br>`1` sharp edges<br>`2` edges that soften with the distance from what casts them<br>`3` also the shadows of lamps and spotlights, which cast none otherwise. Pickups and boost pads are lamps too | 0 |
+| `shadows` | The sun's shadows, exact at any distance. Replaces `shadowlevel`, `shadowquality` and `shadowblur`. Glass and particles keep the shadow maps, at 1024².<br>`0` off<br>`1` sharp edges<br>`2` edges that soften with the distance from what casts them<br>`3` also the shadows of lamps and spotlights, which cast none otherwise. Pickups and boost pads are lamps too | 0 |
 | `ambientocclusion` | Ambient occlusion that no longer misses what is hidden or out of the picture. Replaces `ambientocclusion` in `<graphics>`, even when that is off.<br>`0` off<br>`1` one ray a pixel<br>`2` two rays<br>`3` four rays | 0 |
 | `reflections` | Reflections of what is really there, hidden or out of the picture too. Replaces `reflections` in `<graphics>`, even when that is off.<br>`0` off<br>`1` on water<br>`2` also on cars, metal roads and everything else that shines, in place of their fixed reflection pictures | 0 |
 | `globalillumination` | Light that bounces off the surfaces of the track, in their colours. Replaces the light stored with each track. Pickups and boost pads give light too.<br>`0` off<br>`1` worked out for a quarter of the pixels<br>`2` for every pixel | 0 |

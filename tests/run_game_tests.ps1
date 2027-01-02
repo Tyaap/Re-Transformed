@@ -634,7 +634,7 @@ foreach ($mode in $Modes.Split(",")) {
         else { $report.Add("    stunt input: " + $detail) }
     }
     # the shadow texture ("# shadow <time> <size> <columns> <rows> <splits> <farthest>", once a second): a level past 2 must
-    # make splits larger than the original's 1024 in a 2 by 2 grid of 3 splits (4 at shadow quality 3); otherwise only reported
+    # make splits larger than the original's 1024 in a 2 by 2 grid of 3 or 4 splits; otherwise only reported
     $shadowMatch = [regex]::Matches($text, "(?m)^# shadow [0-9.]+ ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Select-Object -Last 1
     $shadowText = $(if ($shadowMatch) { "{0} square splits, {1} by {2} grid, {3} splits reaching {4}" -f $shadowMatch.Groups[1].Value, $shadowMatch.Groups[2].Value, $shadowMatch.Groups[3].Value, $shadowMatch.Groups[4].Value, $shadowMatch.Groups[5].Value } else { "not logged" })
     if ($modeTable[$mode].SHADOWLEVEL -and [int]$modeTable[$mode].SHADOWLEVEL -gt 2) {

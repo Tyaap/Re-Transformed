@@ -39,7 +39,8 @@ namespace
 	const unsigned int kMaterialSplits = 3;
 	unsigned int GetMaterialSplit(unsigned int slot, unsigned int splits)
 	{
-		return splits > kMaterialSplits && slot != 0 ? slot + splits - kMaterialSplits : slot;
+		const unsigned int split = splits > kMaterialSplits && slot != 0 ? slot + splits - kMaterialSplits : slot;
+		return split < splits ? split : splits - 1;
 	}
 }
 
@@ -111,7 +112,11 @@ void SlScenePSSMTask::EstimateWorldSphere(SlRenderContext&, SlSceneManager* mana
 	const float radius = m_worldSphere.m_sphere.W();
 	if (g_GameModeHash == HASH_goldenaxe)
 	{
-		if (m_splitDirty[1] != 0)
+		if (m_maxCascades > 3)  // not in the original: the fourth split's
+		{
+			scale = 1.17f;
+		}
+		else if (m_splitDirty[1] != 0)
 		{
 			scale = 1.25f;
 		}
@@ -193,10 +198,20 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 		spread = 1.0f;
 	}
 	const float lambda = m_lambda;
+	// not in the original: a fourth split of the whole world isn't one of those the track's distance is shared between
+	const bool worldLast = m_maxCascades > 3 && m_useWorldSphere[m_maxCascades - 1] != 0;
+	const unsigned int fitted = worldLast ? m_maxCascades - 1 : m_maxCascades;
+	// Not in the original: a split as large as the world or larger would hold the same and no sharper. The world's takes its
+	// place as the last one then, so neither it nor those after it are drawn.
+	unsigned int count = m_maxCascades;
+	for (unsigned int i = 0; worldLast && i < fitted; ++i)
+	{
+		m_useWorldSphere[i] = 0;
+	}
 	using namespace SlSimdMath;
 	m_reach = m_extent;
 	SlVector4 centres[kMaxSplits];
-	for (unsigned int i = 0; i < m_maxCascades; ++i)
+	for (unsigned int i = 0; i < count; ++i)
 	{
 		float splitNear;
 		float splitFar;
@@ -207,9 +222,9 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 		}
 		else
 		{
-			const float count = static_cast<float>(m_maxCascades);
-			const float from = static_cast<float>(i) / count;
-			const float to = static_cast<float>(i + 1) / count;
+			const float steps = static_cast<float>(fitted);
+			const float from = static_cast<float>(i) / steps;
+			const float to = static_cast<float>(i + 1) / steps;
 			const float ratio = farthest / nearest;
 			splitNear = (from * (farthest - nearest) + nearest) * (1.0f - lambda) + lambda * powf(ratio, from) * nearest;
 			splitFar = lambda * nearest * powf(ratio, to) + (to * (farthest - nearest) + nearest) * (1.0f - lambda);
@@ -228,11 +243,16 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 		const SlVec farCorner(corner, corner, -splitFar, 0.0f);
 		float radius = Sqrt(LengthSq3(farCorner - middle)).X();
 		SlVector4 centre = TransformPoint(middle, view->m_worldMatrix);
-		if (m_useWorldSphere[i] == 0)
+		if (worldLast && i != 0 && i < fitted && radius >= m_worldSphere.m_sphere.W())
+		{
+			m_useWorldSphere[i] = 1;
+			count = i + 1;
+		}
+		if (m_useWorldSphere[i] == 0 || worldLast)  // (not in the original: a fourth split's world too, for what moves in it)
 		{
 			m_splitDirty[i] = 1;
 		}
-		else
+		if (m_useWorldSphere[i] != 0)
 		{
 			radius = m_worldSphere.m_sphere.W();
 			centre = SlVec(m_worldSphere.m_sphere);
@@ -259,10 +279,17 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 		{
 			const float needed = m_casterTop - Dot3(world, SlVec(m_lightMatrix.row[2])).X();
 			m_reach = needed > m_reach ? needed : m_reach;
+			m_reach = worldLast && radius > m_reach ? radius : m_reach;  // (and the far side of a split that reaches further)
 		}
 		m_splitDistance[i] = splitFar;
 	}
-	for (unsigned int i = 0; i < m_maxCascades; ++i)
+	m_worldDepth = 0.0f;
+	if (worldLast)
+	{
+		m_cascadeCount = count;
+		m_worldDepth = 4.0f * m_worldSphere.m_sphere.W();
+	}
+	for (unsigned int i = 0; i < count; ++i)
 	{
 		const float radius = m_viewSpheres[i].W();
 		const float extent = m_useWorldSphere[i] == 0 ? m_reach : radius;
@@ -270,7 +297,7 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 		const SlVec eye = SlVec(m_lightMatrix.row[2]) * SlVec::Splat(extent) + SlVec(centres[i]);
 		InverseAffine(m_splitViews[i], SlMat(SlVec(m_lightMatrix.row[0]), SlVec(m_lightMatrix.row[1]), SlVec(m_lightMatrix.row[2]), eye));
 		SlMatrixStack::PushUnitMatrix();
-		SlMatrixStack::OrthoRH(-radius, radius, -radius, radius, 0.0f, extent + extent);
+		SlMatrixStack::OrthoRH(-radius, radius, -radius, radius, 0.0f, m_useWorldSphere[i] != 0 && m_worldDepth != 0.0f ? m_worldDepth : extent + extent);
 		SlMatrixStack::GetMatrix(&m_splitProjections[i]);
 		SlMatrixStack::PopMatrix();
 	}
@@ -286,6 +313,7 @@ SlScenePSSMTask::SlScenePSSMTask()
 	m_extent = 800.0f;
 	m_reach = 800.0f;
 	m_casterTop = -FLT_MAX;
+	m_worldDepth = 0.0f;
 	m_platform.m_pTask = this;
 	m_columns = 1;
 	m_rows = 1;
@@ -465,17 +493,18 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	UpdateSplits(context, manager);
 	const unsigned int splits = m_cascadeCount;
 	g_SlScenePSSMTask_statSplits = splits;
-	g_SlScenePSSMTask_statFarthest = m_splitDistance[splits - 1];
+	g_SlScenePSSMTask_statFarthest = m_useWorldSphere[splits - 1] != 0 ? m_worldSphere.m_sphere.W() : m_splitDistance[splits - 1];
 	SlConstantBuffer* const constants = context.m_boundBuffers[kShadowConstants];
 	float* cb = constants->Lock(context);
-	const unsigned int slots = splits < kMaterialSplits ? splits : kMaterialSplits;
+	// (not in the original: with the world's split in the second's place they get it twice)
+	const unsigned int slots = splits < kMaterialSplits && m_maxCascades <= kMaterialSplits ? splits : kMaterialSplits;
 	for (unsigned int i = 0; i < slots; ++i)
 	{
 		memcpy(cb + i * 4, &m_worldSpheres[GetMaterialSplit(i, splits)], sizeof(float) * 4);
 	}
 	// (not in the original: kept the same in world units when the light's view is deeper than the track's setting, which the
-	// fourth split doubles)
-	const float bias = (splits > 3 ? 0.5f : 1.0f) * m_extent / m_reach;
+	// fourth split doubles in the menus)
+	const float bias = (splits > 3 && m_useWorldSphere[splits - 1] == 0 ? 0.5f : 1.0f) * m_extent / m_reach;
 	cb[16] = -1.25e-5f * bias;
 	cb[17] = 6.25e-5f * bias;
 	cb[18] = 0.0f;

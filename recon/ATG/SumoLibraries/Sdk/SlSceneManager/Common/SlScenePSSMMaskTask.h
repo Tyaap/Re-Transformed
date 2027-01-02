@@ -23,6 +23,10 @@ public:
 	SlScenePSSMMaskTask();  // 0x00644ED0
 	int Is(unsigned int id);  // 0x00645040
 	void OnRefCount0();  // 0x00645090
+	// Not in the original: how far in units a shadow's edge is blurred to each side, the same in every split (the <shadowblur>
+	// setting); 0 not at all
+	static float s_blur;
+	bool SetWorldBox(SlRenderContext& context, unsigned int split);  // not in the original
 	void RenderSplits(SlRenderContext& context);  // 0x00645340
 	void ReleaseHemiSphere();  // 0x00646F00
 	~SlScenePSSMMaskTask();  // 0x00646FB0
@@ -48,6 +52,7 @@ public:
 	float m_softFar; // +0x150
 	float m_softness; // +0x154
 	unsigned int m_mode; // +0x158
+	SlResPtr<SlPrimitive> m_box;  // not in the original: a box of 2 x 2 x 2 round the origin, seen from inside
 	void* m_pSelf; // +0x15C
 	SlResPtr<SlTexture> m_normals; // not in the original: for SlRayTracedLighting
 };

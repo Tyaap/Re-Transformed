@@ -41,7 +41,8 @@ $table = [ordered]@{
     shadow0 = @{ shadowlevel = 0 }
     shadowquality1 = @{ SART_SHADOWQUALITY = 1 }
     shadowquality2 = @{ SART_SHADOWQUALITY = 2 }
-    shadowquality3 = @{ SART_SHADOWQUALITY = 3 }
+    shadowblur0 = @{ SART_SHADOWBLUR = 0 }
+    shadowblur4 = @{ SART_SHADOWBLUR = 4 }
     rayshadows = @{ SART_RAYTRACEDSHADOWS = 2 }
     raylamps = @{ SART_RAYTRACEDSHADOWS = 3 }
     rayocclusion = @{ SART_RAYTRACEDOCCLUSION = 2 }
@@ -51,7 +52,7 @@ $table = [ordered]@{
     raytracing = @{ SART_RAYTRACEDSHADOWS = 2; SART_RAYTRACEDOCCLUSION = 2; SART_RAYTRACEDREFLECTIONS = 2; SART_RAYTRACEDGI = 2 }
     dither0 = @{ SART_DITHER = 0 }
     water3 = @{ waterlevel = 3 }
-    allfidelity = @{ SART_SHADOWQUALITY = 3; SART_REFLECTIONS = 1; SART_AMBIENTOCCLUSION = 3; SART_WATERLEVEL = 3 }
+    allfidelity = @{ SART_SHADOWQUALITY = 2; SART_REFLECTIONS = 1; SART_AMBIENTOCCLUSION = 3; SART_WATERLEVEL = 3 }
     reflections = @{ SART_REFLECTIONS = 1 }
     aniso4 = @{ SART_TEXTUREFILTER = 2 }
     aniso16 = @{ SART_TEXTUREFILTER = 4 }
