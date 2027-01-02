@@ -53,7 +53,8 @@
 //   SART_PATH        "metres,metres,...", with SART_AUTORACE: the game stands still in the track's intro and the camera moves
 //                    along the racing line at the planes' top speed, the same way each run, without and with ray tracing; both are
 //                    captured, SART_PATHFRAMES pictures of each distance (SeApp.cpp: SeSelfTest_Path). SART_PATHRAYS 1: only
-//                    with it. SART_PATHSTEP: metres a frame while it captures, next to nothing to see what flickers
+//                    with it. SART_PATHSTEP: metres a frame while it captures, next to nothing to see what flickers.
+//                    SART_PATHHOLD: frames it stands at each distance before the picture, to compare two builds
 //   SART_PAUSETEST   nonzero, with SART_AUTORACE and SART_AUTOHUD: from 6 s into racing a key is tapped every 2.5 s,
 //                    at a random time within 1/60 s: in turn Escape (the racer pad's Start), pausing, and Space
 //                    (the pause menu's Start), resuming;

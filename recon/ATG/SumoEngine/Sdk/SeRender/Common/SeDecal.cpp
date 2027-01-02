@@ -736,11 +736,13 @@ SlSceneRef<SlSceneDecalModel> SlSceneDecalModel::Create()
 }
 
 // the decal model made as the entity's scene object, drawn on the decal layers in every window
-// with no sort bias, and no shadow cast
+// with no sort bias, and no shadow cast. Not in the original: hidden (no layers) until its group is switched on
+// (SeGraphNode::OnActivateRender), as SeInstanceEntityNode's is; the original's showed from the start, so the marks
+// of a track's later laps were there on the first
 int SeInstanceEntityDecalsNode::OnCreateObjects()
 {
 	m_pSceneEntity = SlSceneDecalModel::Create();
-	m_pSceneEntity->SetLayerMask(SlSceneLayer_Views | SlSceneLayer_Camera);
+	m_pSceneEntity->SetLayerMask(0);
 	m_pSceneEntity->SetWindowMask(SlSceneLayer_AllViews | SlSceneLayer_ViewsExtra);
 	m_pSceneEntity->SetDrawFlags(SlSceneLayer_Views | SlSceneLayer_Camera);
 	SlSceneEntity* const scene = m_pSceneEntity.Get();

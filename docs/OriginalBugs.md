@@ -123,6 +123,7 @@ appear in both. Of its 351 notes, 17 turned out not to be bugs of the original a
 | Removing a tracker from the global list puts its successor at the head, which drops every tracker ahead of it. Nothing in the original was found to walk the list for anything else (seen in the source only, not checked against the exe) | `NavRacingLineTracker::RemoveFromToGlobalList` 0x004E1AB0 | source | ed04626 |
 | The render thread deletes the entity visibility's trackers, changing the links', groups' and global lists with no lock while the main thread may change them (seen in the source only, not checked against the exe) | `EntityVisibilityManager::Detach_Task` | source | ed04626 |
 | The time raced (the licence's) counts wrong from some hours on, and then not at all: each update's length is added to a float of the total, which rounds it. The higher tick rate brought it on sooner | `RaceHandler::Update`, `cASNProfile::m_totalPlayTime` | code | 2027-01-02, `PlayTimeCounter.h` |
+| Marks of a later lap are on the track from the start: decal models begin visible, and one whose group is switched off is never told to hide (Rogue's Landing's scorch marks and charred earth, which belong to the second lap) | `SeInstanceEntityDecalsNode::OnCreateObjects` | **seen** | 2027-01-02, `SeDecal.cpp` |
 | Null pointers: 107 places | part 6 | code | 2026-12-24, "clear intent" |
 | Film and sound library: 8 places | part 8 | code | 2026-12-24, "clear intent" |
 

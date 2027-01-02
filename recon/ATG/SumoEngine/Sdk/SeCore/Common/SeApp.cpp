@@ -1872,6 +1872,8 @@ namespace
 	// those to the last without stopping, twice: without and with <raytracing> (SART_PATHRAYS nonzero: only with; SART_PATHOFF=<four digits>: the first time with those shadows, occlusion, reflections and bounced light). From each of them
 	// on SART_PATHFRAMES (40) are captured (burst_0, burst_1, ..., the second time numbered on). While
 	// it captures it moves SART_PATHSTEP metres a frame, if that is set: next to nothing moves, so what flickers stands out.
+	// With SART_PATHHOLD=<frames> it doesn't move: it stands at each distance for that many frames and then captures, so that the
+	// pictures of two builds can be compared.
 	// The game closes after the last
 	void SeSelfTest_Path(SeSelfTest& test)
 	{
@@ -1912,7 +1914,7 @@ namespace
 		{
 			test.m_viewsDone = SlDisplay_CaptureBusy() == 0 ? 1u : 0u;
 		}
-		else if (!SeTickRate::g_testStill || (s_next == s_count && SlDisplay_CaptureBusy() == 0 && SeTickRate::g_testPathAt > s_at[0]))
+		else if (!SeTickRate::g_testStill || (!s_rays && s_next == s_count && SlDisplay_CaptureBusy() == 0 && SeTickRate::g_testPathAt > s_at[0]))
 		{
 			// from the start, the first or the second time
 			SeTickRate::g_testStill = true;
@@ -1922,6 +1924,26 @@ namespace
 			{
 				const char* const off = getenv("SART_PATHOFF");
 				*effects[i] = s_rays || s_next != 0 ? s_on[i] : (off != 0 && strlen(off) == 4 ? off[i] - '0' : 0);
+			}
+			return;
+		}
+		const char* const hold = getenv("SART_PATHHOLD");
+		if (hold != 0 && atoi(hold) > 0 && s_next < captures)
+		{
+			static int s_held = 0;
+			if (SlDisplay_CaptureBusy() != 0)
+			{
+				return;
+			}
+			SeTickRate::g_testPathAt = s_at[s_next % s_count];
+			if (++s_held > atoi(hold))
+			{
+				const char* const frames = getenv("SART_PATHFRAMES");
+				char folder[MAX_PATH];
+				_snprintf_s(folder, sizeof(folder), _TRUNCATE, "%s\\burst_%u", test.m_captureDir, s_next);
+				SlDisplay_CaptureBegin(folder, frames != 0 ? atoi(frames) : 40);
+				++s_next;
+				s_held = 0;
 			}
 			return;
 		}
