@@ -1238,13 +1238,17 @@ log's `# shaders` line says which were made, and one that can't be made leaves t
   `break`.
 
 Cost on the benchmark (`setup_compare.ps1`, the single race at 1366x768 on Vulkan, integrated AMD graphics, mean of two
-runs, GPU time a frame against 6.30 ms with the original's settings and the dithering): `shadowquality` 3 0.7 ms more; everything on
-1.35 ms more (147 fps down to 125). `shadowquality` 1 and 2, `ambientocclusion` 3, `waterlevel` 3, `reflections` and the dithering
+runs, GPU time a frame against 6.30 ms with the original's settings and the dithering): everything on 1.35 ms more (147 fps
+down to 125; with the old `shadowquality` 3, gone since, which took 0.7 ms of it). `shadowquality` 1 and 2, `ambientocclusion` 3, `waterlevel` 3, `reflections` and the dithering
 are each within the 0.4 ms that runs of one configuration differ by.
 
 The defaults are `shadowlevel` 3 (2048² cascades) and `motionblur` 0. On the same benchmark (the race at 1366x768, mean of
 two 45 s runs, alternated, the other settings at their defaults), `shadowlevel` 3 takes 8.5 ms of GPU time a frame against
 7.5 ms at level 2 (127 fps down to 112); 4 took 12.8 ms (76 fps).
+
+The shadows without an end and the same blur in every split (2027-01-02, the whole race at 1366x768 on Vulkan, GeForce RTX 3050
+laptop, two runs each, alternated, `shadowlevel` and `shadowquality` 2): 5.42 ms of GPU time a frame against 4.72 ms before
+(206 fps down to 180).
 
 `tests\setup_compare.ps1` has a variant for each (shadowquality1 and 2, occlusion3, water3, reflections, dither0) and
 `allfidelity` for all of them together.
@@ -1264,6 +1268,8 @@ the other. With one, three or four players, or with a second screen, it does not
 - The same places serve every screen narrower than 16:9 (16:10, 4:3), for any number of players: the HUD is as wide as the screen
   and its parts are at the screen's edges, no longer at those of a 16:9 area in the middle. The menus stay in that area.
 - The camera's vertical angle is the one of any view, so each of the two views shows less to the sides.
+- Showing less makes it cheaper: 5.47 ms of GPU time a frame against 6.71 ms one above the other (177 fps and 145; the whole race
+  at 1366x768 on Vulkan, GeForce RTX 3050 laptop, two runs each).
 
 ## HDR output
 
@@ -1285,6 +1291,7 @@ Windows; without them, or when the format is refused, the game draws as without 
 Tests: `SART_HDRTEST=1` runs it all on an ordinary screen, `2` draws each second frame's scene as without HDR, to compare the two.
 Looked at this way: races, menus, intro, two and four players, motion blur, each anti-aliasing mode, render scales 60, 80 and 150,
 FSR, the teleport, the water splash, resizing, 32-bit. Never seen on an HDR screen yet.
+Its cost is within what runs of one configuration differ by (5.06 and 5.51 ms of GPU time a frame, 5.45 and 5.39 without).
 
 ## Starting up
 
