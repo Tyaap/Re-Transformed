@@ -1,5 +1,6 @@
 #pragma once
 #include "Libraries/Race/Source/RacingGame/ASNProfileSave.h"
+#include "Libraries/Race/Source/PlayTimeCounter.h"
 
 class SeMemoryCardSave
 {
@@ -41,6 +42,9 @@ public:
 		kOnlineStats_Games = 3,
 		kOnlineStats_TopThree = 4
 	};
+
+	// not in the original: the part of a second not in m_totalPlayTime yet; not saved
+	static PlayTimeCounter ms_playTime;
 
 	virtual void* GetSaveDataPtr() override; // 0x004844A0
 	virtual int GetSaveDataSize() override; // 0x006E7670

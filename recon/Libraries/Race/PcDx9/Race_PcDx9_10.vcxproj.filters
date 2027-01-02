@@ -3753,6 +3753,9 @@
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ScreenSplashParams.h">
       <Filter>Source</Filter>
     </ClInclude>
+    <ClInclude Include="$(SartRecon)Libraries\Race\Source\PlayTimeCounter.h">
+      <Filter>Source</Filter>
+    </ClInclude>
     <ClInclude Include="$(SartRecon)Libraries\Race\Source\ScreenSplashWaterStep.h">
       <Filter>Source</Filter>
     </ClInclude>

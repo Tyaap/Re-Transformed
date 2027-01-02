@@ -6,6 +6,7 @@
 #include "SeCore/Common/SeInterpolation.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "Libraries/Race/Source/ScreenSplashWaterStep.h"
+#include "Libraries/Race/Source/PlayTimeCounter.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -980,6 +981,41 @@ namespace
 		}
 		SeTickRate::g_rate = rate;
 	}
+
+	// ---------------------------------------------------------------- PlayTimeCounter
+
+	// an hour raced counts as an hour, whatever the total so far and the tick
+	void TestPlayTime()
+	{
+		const unsigned int rates[] = { 60, 240, 480 };
+		const float hours[] = { 0.0f, 20.0f, 40.0f, 150.0f };
+		for (unsigned int r = 0; r < 3; ++r)
+		{
+			for (unsigned int h = 0; h < 4; ++h)
+			{
+				for (int part = 0; part < 2; ++part)  // a total of whole seconds, and an old save's
+				{
+					const float start = hours[h] * 3600.0f + (part != 0 ? 0.3f : 0.0f);
+					float total = start;
+					PlayTimeCounter counter;
+					counter.Clear();
+					bool small = true;
+					for (unsigned int i = 0; i < 3600 * rates[r]; ++i)
+					{
+						counter.Add(total, 1.0f / rates[r]);
+						small = small && counter.m_rest >= 0.0f && counter.m_rest < 1.0f;
+					}
+					CHECK(small);
+					CHECK(Near(static_cast<double>(total) - start, 3600.0, 1.0));
+				}
+			}
+		}
+		float total = 10.0f;  // a long tick
+		PlayTimeCounter counter;
+		counter.Clear();
+		counter.Add(total, 2.5f);
+		CHECK(total == 12.0f && counter.m_rest == 0.5f);
+	}
 }
 
 int main()
@@ -1010,6 +1046,7 @@ int main()
 	TestScreenFit();
 	TestSprings();
 	TestEngineRevs();
+	TestPlayTime();
 	printf("%d checks, %d failed\n", g_checks, g_failures);
 	return g_failures != 0 ? 1 : 0;
 }

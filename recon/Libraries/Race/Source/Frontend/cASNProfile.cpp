@@ -76,6 +76,8 @@ namespace
 	}
 }
 
+PlayTimeCounter cASNProfile::ms_playTime = { 0.0f };
+
 int cASNProfile::GetSaveDataSize()
 {
 	return kSaveDataSize;
@@ -320,6 +322,7 @@ bool cASNProfile::ReadGhostStaffLevel(unsigned int track, unsigned int* level, b
 // track results are cleared
 void cASNProfile::OnLoad()
 {
+	ms_playTime.Clear();
 	for (unsigned int i = 0; i < kNumSavedCharacters; ++i)
 	{
 		const unsigned int hash = m_unlockedCharacters[i].m_hash;
@@ -890,6 +893,7 @@ void cASNProfile::InitialisePlayerGameOptions(unsigned int keepDatabase)
 	InitialiseOptions();
 
 	m_totalPlayTime = 0.0f;
+	ms_playTime.Clear();
 	m_allStarClass = 0;
 	m_fruitLuck = 1.0f;
 	m_userLuck = 50;

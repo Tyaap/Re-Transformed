@@ -2680,7 +2680,8 @@ void RaceHandler::Update(float dt)
 	{
 		if (g_ASNProfile != 0)
 		{
-			g_ASNProfile->m_totalPlayTime += dt;
+			// not in the original, which added dt to the float itself (PlayTimeCounter.h)
+			cASNProfile::ms_playTime.Add(g_ASNProfile->m_totalPlayTime, dt);
 		}
 		if (m_bPauseAsSoonAsReady == 1)
 		{
