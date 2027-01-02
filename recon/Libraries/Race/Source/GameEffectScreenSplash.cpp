@@ -1180,7 +1180,8 @@ void ScreenSplashRenderTask::Process(SlRenderContext& context, SlSceneManager*)
 		return;
 	}
 	SlResPtr<SlTexture>& output = m_pToneMapping->m_output;
-	const SlResPtr<SlTexture>& target = m_pWindow->m_targets[6];
+	// (not in the original: a floating point one for an HDR screen)
+	const SlResPtr<SlTexture> target = SlSceneTonalBloomColourGradingTask::GetEffectTarget(context, m_pWindow->m_targets[6]);
 	m_unchanged = 0;
 	if (output.Get() == target.Get())
 	{
@@ -1216,6 +1217,7 @@ void ScreenSplashRenderTask::Process2(SlRenderContext& context, SlSceneManager*)
 	m_pToneMapping->m_output = m_renderTarget.m_colour[0].m_texture;
 	m_renderTarget.m_colour[0].m_texture = SlResPtr<SlTexture>();
 	m_pToneMapping->m_viewport = m_viewport;
+	m_pToneMapping->KeepScene(context);  // not in the original
 }
 
 void ScreenSplashDefNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)

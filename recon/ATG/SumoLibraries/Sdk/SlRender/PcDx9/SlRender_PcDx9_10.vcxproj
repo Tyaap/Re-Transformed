@@ -88,6 +88,7 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlDisplayVrr.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlDisplayWatch.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlFrameLatency.cpp" />
+    <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlHdr.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlFrameProfile.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlRenderProbe.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\Common\SlPrimitive.cpp" />

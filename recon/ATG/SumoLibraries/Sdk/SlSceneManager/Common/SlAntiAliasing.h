@@ -26,11 +26,14 @@ public:
 	static unsigned int s_statWidth;     // that picture's size before it
 	static unsigned int s_statHeight;
 
-	// the picture stretched or averaged into the output's viewport; false when it can't be
-	static bool Copy(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& output, const SlViewport& viewport);
-	// CMAA or SMAA over the picture into the output's viewport; false when the mode is neither, or can't be made
+	// the picture stretched or averaged into the output's viewport; false when it can't be (hdr: a floating point
+	// picture, SlHdr.h, its colours averaged as they are)
+	static bool Copy(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& output, const SlViewport& viewport,
+		bool hdr = false);
+	// CMAA or SMAA (or for an HDR screen FXAA) over the picture into the output's viewport; false when the mode is neither, or can't be made
+	// (hdr: the edges of the picture, which has no more than white, blended in this one)
 	static bool Apply(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& depth,
-		const SlResPtr<SlTexture>& normals, const SlResPtr<SlTexture>& output, const SlViewport& viewport);
+		const SlResPtr<SlTexture>& normals, const SlResPtr<SlTexture>& output, const SlViewport& viewport, const SlResPtr<SlTexture>* hdr = 0);
 	// the mode a picture was drawn with, for the test log
 	static void SetUsed(const SlResPtr<SlTexture>& picture, unsigned int mode);
 	// the work targets go (the device lost, or the targets' sizes changing)

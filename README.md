@@ -101,6 +101,17 @@ Settings and values marked **new** are not in the original game.
 | `motionblur` | Motion blur at speed. It looks the same at any frame rate.<br>`0` off<br>`1` **new:** a third of the original length<br>`2` **new:** two thirds<br>`3` the original's<br>`4` **new:** 1.5 times as long | 0 |
 | `screensplash` | Water splashes on the screen.<br>`0` off<br>`1` on | 1 |
 
+### `<hdr>`
+
+**New.** HDR output: on an HDR screen the sun, lamps, flames and glints are brighter than white, where they all stop at white otherwise. Needs `vulkan` enabled and HDR turned on in Windows. Without them the game looks as usual.
+
+| Setting | Values | Default |
+|---|---|---|
+| `output` | `0` off<br>`1` automatic<br>`2` HDR10<br>`3` scRGB | 0 |
+| `peak` | The screen's highest brightness in nits. `0` uses what the screen reports, or 1000 if it reports nothing. | 0 |
+| `white` | The brightness of white in the races and scenery, in nits. Can be 80 to 1000. | 203 |
+| `hudwhite` | The brightness of white in the HUD and menus, in nits. Can be 80 to 1000. | 203 |
+
 ### `<raytracing>`
 
 **New.** Lighting traced as rays on the graphics card's ray tracing hardware. Needs the 64-bit version, `vulkan` enabled and a graphics card with ray tracing. Without them the settings in `<graphics>` are used.

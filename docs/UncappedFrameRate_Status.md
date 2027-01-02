@@ -1265,6 +1265,27 @@ the other. With one, three or four players, or with a second screen, it does not
   and its parts are at the screen's edges, no longer at those of a 16:9 area in the middle. The menus stay in that area.
 - The camera's vertical angle is the one of any view, so each of the two views shows less to the sides.
 
+## HDR output
+
+Since 2027-01-02, not in the original: `<hdr>` in the settings (`output`, `peak`, `white`, `hudwhite`; `SART_HDROUTPUT`,
+`SART_HDRPEAK`, `SART_HDRWHITE`, `SART_HDRHUDWHITE`), off as shipped. It needs the Vulkan renderer and a screen whose HDR is on in
+Windows; without them, or when the format is refused, the game draws as without the setting. Files: `SlHdr.h/.cpp`, the curves in
+`SlHdrCurve.h` (unit tested), the scene's part in `SlSceneTonalBloomColourGradingTask.cpp`.
+
+- The game draws to a 16 bit floating point picture in place of the back buffer: gamma 2.2, 1 the HUD's white. `SlHdr::Present`
+  makes HDR10 or scRGB from it before the present. Screenshots show it with everything above white cut off.
+- The scene's last step writes two pictures: the ordinary one, which the anti-aliasing finds its edges in, and the HDR one, which
+  it blends. The film curve is the original's up to half of white; from there on a straight line goes on, eased into the screen's
+  peak. The colour grading works on the ordinary colour and the gain is put on after it.
+- What the HUD adds over the scene stops at its own white, or at the scene where that is brighter (`SlHdr::KeepScene`).
+- Floating point targets have no sRGB curve of their own: `SlAntiAliasing` leaves the conversion out when either side is one
+  (`IsFloat`), also when HDR is chosen and the screen has none.
+- Windows' HDR switched on or off, or the window moved to another screen, is seen within a second (`SlHdr::HasChanged`).
+
+Tests: `SART_HDRTEST=1` runs it all on an ordinary screen, `2` draws each second frame's scene as without HDR, to compare the two.
+Looked at this way: races, menus, intro, two and four players, motion blur, each anti-aliasing mode, render scales 60, 80 and 150,
+FSR, the teleport, the water splash, resizing, 32-bit. Never seen on an HDR screen yet.
+
 ## Starting up
 
 `skipintro` in `<settings>` (not in the original) set to 1 starts without the logo and attract movies and without the

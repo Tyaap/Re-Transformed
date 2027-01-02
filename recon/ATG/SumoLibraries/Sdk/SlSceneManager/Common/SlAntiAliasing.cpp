@@ -1,6 +1,8 @@
 #include "SlAntiAliasing.h"
 #include "SlScenePSSMTask.h"
 #include "SlRender/Common/SlRenderer.h"
+#include "SlRender/PcDx9/SlHdr.h"
+#include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlRender/Common/SlRenderTarget.h"
 #include "SlSceneManager/PcDx9/SlTextureFormat.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
@@ -37,6 +39,8 @@ namespace
 		kProgram_SmaaEdges,
 		kProgram_SmaaWeights,
 		kProgram_Blend,
+		kProgram_Fxaa,
+		kProgram_FxaaSharp,
 		kProgram_Count
 	};
 
@@ -66,6 +70,30 @@ namespace
 		"sampler2D map0 : register(s13);\n"
 		"sampler2D map1 : register(s14);\n"
 		"sampler2D map2 : register(s15);\n";
+
+#define FXAA_BODY(spread) \
+			"float Light(float2 uv, float x, float y) { return tex2Dlod(map0, float4(uv + float2(x, y) * g_metrics.xy, 0, 0)).a; }\n" \
+			"float4 At(float2 uv) { return tex2Dlod(map1, float4(uv, 0, 0)); }\n" \
+			"float LightAt(float2 uv) { return tex2Dlod(map0, float4(uv, 0, 0)).a; }\n" \
+			"float4 Pixel(float2 uv)\n" \
+			"{\n" \
+			"	float nw = Light(uv, -0.5, -0.5);\n" \
+			"	float ne = Light(uv, 0.5, -0.5) + 1.0 / 384;\n" \
+			"	float sw = Light(uv, -0.5, 0.5);\n" \
+			"	float se = Light(uv, 0.5, 0.5);\n" \
+			"	float m = LightAt(uv);\n" \
+			"	float most = max(max(nw, sw), max(ne, se));\n" \
+			"	float least = min(min(nw, sw), min(ne, se));\n" \
+			"	float2 turn = float2(sw - ne + se - nw, sw - ne - se + nw);\n" \
+			"	float2 along = turn / max(length(turn), 1e-6);\n" \
+			"	float2 close = along * " spread " * g_metrics.xy;\n" \
+			"	float2 away = clamp(along / max(min(abs(along.x), abs(along.y)) * 8, 1e-6), -2, 2) * 2 * g_metrics.xy;\n" \
+			"	float4 a = 0.5 * (At(uv - close) + At(uv + close));\n" \
+			"	float4 b = 0.5 * a + 0.25 * (At(uv - away) + At(uv + away));\n" \
+			"	float light = 0.25 * (LightAt(uv - close) + LightAt(uv + close) + LightAt(uv - away) + LightAt(uv + away));\n" \
+			"	float4 c = light < least || light > most ? a : b;\n" \
+			"	return max(most, m) - min(least, m) < max(0.05, most * 0.125) ? At(uv) : c;\n" \
+			"}\n"
 
 	const ProgramSource kPrograms[kProgram_Count] =
 	{
@@ -201,6 +229,11 @@ namespace
 			"	SMAANeighborhoodBlendingVS(uv, offset);\n"
 			"	return SMAANeighborhoodBlendingPS(uv, offset, map0, map1);\n"
 			"}\n" },
+
+		// The original's FXAA modes for an HDR screen: FXAA 3.11's short program (Timothy Lottes, public domain), with the
+		// original's settings. The brightness in the picture's alpha finds the edge, the colours come from the HDR picture.
+		{ "Fxaa", FXAA_BODY("0.5") },
+		{ "FxaaSharp", FXAA_BODY("0.33") },
 	};
 
 	const char kPixelMain[] =
@@ -428,12 +461,13 @@ namespace
 			Draw(program, m_width, m_height);
 		}
 
-		// into the output, its colours blended as light (the screen's curve undone before and put back after)
-		void DrawToOutput(Program program)
+		// into the output, its colours blended as light (the screen's curve undone before and put back after; not for an HDR
+		// picture: the bright side of an edge would outweigh the other, and leave it as jagged as it was)
+		void DrawToOutput(Program program, bool hdr = false)
 		{
 			SetOutput();
 			SlRenderer::PushViewport(m_context, m_viewport);
-			m_device->SetRenderState(D3DRS_SRGBWRITEENABLE, TRUE);
+			m_device->SetRenderState(D3DRS_SRGBWRITEENABLE, hdr ? FALSE : TRUE);
 			Draw(program, m_viewport.m_width, m_viewport.m_height);
 			m_device->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
 			SlRenderer::PopViewport(m_context);
@@ -491,24 +525,45 @@ void SlAntiAliasing::SetUsed(const SlResPtr<SlTexture>& picture, unsigned int mo
 	s_statHeight = picture.Get()->m_height;
 }
 
+// a floating point target: an HDR screen's picture in place of the back buffer (SlHdr.h), or one of its size before it
+static bool IsFloat(const SlResPtr<SlTexture>& target)
+{
+	return target.Get()->m_format == SlTextureFormat_A16B16G16R16F || (SlHdr::s_used != kSlHdr_Off && target.Get() == g_SlDefaultColourTarget.Get());
+}
+
 bool SlAntiAliasing::Copy(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& output,
-	const SlViewport& viewport)
+	const SlViewport& viewport, bool hdr)
 {
 	if (!MakeProgram(context.m_pDevice, kProgram_Copy))
 	{
 		return false;
 	}
 	Passes passes(context, picture, output, viewport);
-	passes.SetTexture(kStage0, GetTexture(picture), D3DTEXF_LINEAR, 1);
-	passes.DrawToOutput(kProgram_Copy);
+	hdr = hdr || IsFloat(output) || IsFloat(picture);  // (it has no such curve to undo)
+	passes.SetTexture(kStage0, GetTexture(picture), D3DTEXF_LINEAR, hdr ? 0 : 1);
+	passes.DrawToOutput(kProgram_Copy, hdr);
 	return true;
 }
 
 bool SlAntiAliasing::Apply(SlRenderContext& context, const SlResPtr<SlTexture>& picture, const SlResPtr<SlTexture>& depth,
-	const SlResPtr<SlTexture>& normals, const SlResPtr<SlTexture>& output, const SlViewport& viewport)
+	const SlResPtr<SlTexture>& normals, const SlResPtr<SlTexture>& output, const SlViewport& viewport, const SlResPtr<SlTexture>* hdr)
 {
 	IDirect3DDevice9* const device = context.m_pDevice;
 	const bool cmaa = s_mode == kSlAntiAliasing_CMAA;
+	if (hdr != 0 && (s_mode == kSlAntiAliasing_FXAA || s_mode == kSlAntiAliasing_FXAASharp))
+	{
+		const Program program = s_mode == kSlAntiAliasing_FXAASharp ? kProgram_FxaaSharp : kProgram_Fxaa;
+		if (!MakeProgram(device, program))
+		{
+			return false;
+		}
+		Passes passes(context, picture, output, viewport);
+		passes.SetTexture(kStage0, GetTexture(picture), D3DTEXF_LINEAR);
+		passes.SetTexture(kStage1, GetTexture(*hdr), D3DTEXF_LINEAR);
+		passes.DrawToOutput(program, true);
+		SetUsed(picture, s_mode);
+		return true;
+	}
 	if (!cmaa && s_mode != kSlAntiAliasing_SMAA)
 	{
 		return false;
@@ -560,9 +615,10 @@ bool SlAntiAliasing::Apply(SlRenderContext& context, const SlResPtr<SlTexture>& 
 		passes.SetTexture(kStage2, g_searchTexture, D3DTEXF_POINT);
 		passes.DrawToWork(kProgram_SmaaWeights, weights);
 	}
-	passes.SetTexture(kStage0, GetTexture(picture), D3DTEXF_LINEAR, 1);
+	const bool flat = hdr != 0 || IsFloat(output) || IsFloat(picture);  // (as Copy)
+	passes.SetTexture(kStage0, GetTexture(hdr != 0 ? *hdr : picture), D3DTEXF_LINEAR, flat ? 0 : 1);
 	passes.SetTexture(kStage1, weights, D3DTEXF_LINEAR);
-	passes.DrawToOutput(kProgram_Blend);
+	passes.DrawToOutput(kProgram_Blend, flat);
 	SetUsed(picture, s_mode);
 	return true;
 }

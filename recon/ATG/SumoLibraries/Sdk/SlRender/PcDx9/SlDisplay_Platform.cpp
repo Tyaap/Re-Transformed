@@ -4,6 +4,7 @@
 // render context remembers whether the device is still not usable. A resize of the window
 // leaves the new back buffer size for the next present, which resets the device.
 #include "SlDisplay_Platform.h"
+#include "SlHdr.h"
 #include "SlDisplayCapture.h"
 #include "SlDisplayWatch.h"
 #include "SlFrameLatency.h"
@@ -453,6 +454,7 @@ void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 {
 	// (the frame captures' default pool surface would fail the reset: made again at the next capture)
 	SlDisplayCapture_ReleaseSurfaces();
+	SlHdr::Release();
 	SlDebugPrintfNoLevel("SlDisplay_Platform::ResetDevice...");
 	SlFrameProfile_DeviceReset();
 	if (!g_SlRenderer_DeviceSemaphore.Wait(0))
@@ -519,7 +521,13 @@ void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 	}
 	SlRenderDevice_LoseResources(&context);
 	IDirect3DDevice9* const device = g_SlDisplay_D3DDevice;
+	SlHdr::BeforeReset(device, g_SlDisplay_Platform_presentParams);  // not in the original
 	device->Reset(&g_SlDisplay_Platform_presentParams);
+	if (!SlHdr::AfterReset(device))
+	{
+		SlHdr::BeforeReset(device, g_SlDisplay_Platform_presentParams);
+		device->Reset(&g_SlDisplay_Platform_presentParams);
+	}
 	const HRESULT result = g_SlDisplay_D3DDevice->TestCooperativeLevel();
 	context.ResetStateCache();
 	if (g_SlDisplay_Platform_presentParams.EnableAutoDepthStencil == 0)
@@ -530,6 +538,7 @@ void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 	{
 		IDirect3DSurface9* backBuffer;
 		g_SlDisplay_D3DDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer);
+		backBuffer = SlHdr::TakeTarget(g_SlDisplay_D3DDevice, backBuffer);  // not in the original
 		g_SlDefaultColourTarget->m_platform.SetSurface(backBuffer);
 		D3DSURFACE_DESC description;
 		backBuffer->GetDesc(&description);
@@ -723,9 +732,9 @@ namespace
 			return;
 		}
 		IDirect3DDevice9* const device = g_SlDisplay_D3DDevice;
-		IDirect3DSurface9* back = 0;
+		IDirect3DSurface9* back = SlHdr::GetCaptured(device);
 		bool taken = false;
-		if (device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back) == D3D_OK)
+		if (back != 0)
 		{
 			D3DSURFACE_DESC desc;
 			back->GetDesc(&desc);
@@ -842,6 +851,10 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 	{
 		SlDisplay_Platform::ResetLostDevice(context);
 	}
+	else if (SlHdr::HasChanged(g_SlDisplay_D3DDevice))  // not in the original
+	{
+		SlDisplay_Platform::ResetDevice(context);
+	}
 	if (g_SlDisplay_Platform_WindowClosed == 0)
 	{
 		if (g_SlDisplay_Platform_resetting != 0)
@@ -854,6 +867,7 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 			// (no wait here: the original waited 1/60 s since the last present without vsync; the main thread built the
 			// frame on the frame cap's schedule)
 			SlFrameProfile_PresentBegin();
+			SlHdr::Present(context);  // not in the original
 			SlDisplayCapture_Present(g_SlDisplay_Platform_counterNow.QuadPart);
 			SlDisplayWatch_Present(g_SlDisplay_D3DDevice, g_SlDisplay_Platform_counterNow.QuadPart, g_SlDisplayCapture_tag.m_tick,
 				g_SlDisplayCapture_tag.m_alpha, g_SlDisplayCapture_tag.m_renderOnly);
@@ -884,6 +898,7 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 	SlFrameLatency_AfterPresent();
 	IDirect3DSurface9* backBuffer = 0;
 	g_SlDisplay_D3DDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer);
+	backBuffer = SlHdr::TakeTarget(g_SlDisplay_D3DDevice, backBuffer);  // not in the original
 	// only the surface swapped (Present does not call SetSurface): the old one released, the new one referenced
 	// guessed names: the slot and the new surface are held across the old one's Release
 	SlTexture_Platform& target = g_SlDefaultColourTarget->m_platform;
@@ -1036,6 +1051,7 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 		{
 			behaviour |= D3DCREATE_MULTITHREADED;
 		}
+		SlHdr::Prepare(g_SlDisplay_D3D);  // not in the original (the reset below chooses the back buffer's format)
 		g_SlDisplay_D3D->CreateDevice(adapter, D3DDEVTYPE_HAL, static_cast<HWND>(display.m_window), behaviour, &g_SlDisplay_Platform_presentParams, &g_SlDisplay_D3DDevice);
 		// not in the original game: the render probe of a benchmark run (SART_RENDER_PROBE)
 		SlRenderProbe_Attach(g_SlDisplay_D3DDevice);

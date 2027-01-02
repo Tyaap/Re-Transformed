@@ -34,6 +34,12 @@
         <motionblur>0</motionblur>
         <screensplash>1</screensplash>
     </graphics>
+    <hdr>
+        <output>0</output>
+        <peak>0</peak>
+        <white>203</white>
+        <hudwhite>203</hudwhite>
+    </hdr>
     <raytracing>
         <shadows>0</shadows>
         <ambientocclusion>0</ambientocclusion>

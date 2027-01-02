@@ -1,6 +1,7 @@
 // Not from the original game: the recording for the long flicker test (SlDisplayWatch.h).
 #include <windows.h>
 #include "SlDisplayWatch.h"
+#include "SlHdr.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -178,8 +179,8 @@ void SlDisplayWatch_Present(IDirect3DDevice9* device, __int64 presentCounter, un
 	frame.m_alpha = alpha;
 	frame.m_renderOnly = renderOnly;
 	frame.m_exposure = g_exposure;
-	IDirect3DSurface9* back = 0;
-	if (device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back) != D3D_OK)
+	IDirect3DSurface9* const back = SlHdr::GetCaptured(device);
+	if (back == 0)
 	{
 		return;
 	}

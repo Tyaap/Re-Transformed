@@ -129,3 +129,65 @@ IDirect3D9* SlDxvk_Direct3DCreate9(bool resizableBar, bool exclusive)
 		return 0;
 	}
 }
+
+namespace
+{
+	dxvk::Com<ID3D9VkExtSwapchain> SlDxvk_GetSwapchain(IDirect3DDevice9* device)
+	{
+		dxvk::Com<IDirect3DSwapChain9> chain;
+		dxvk::Com<ID3D9VkExtSwapchain> extended;
+		if (device != 0 && SUCCEEDED(device->GetSwapChain(0, &chain)))
+		{
+			chain->QueryInterface(__uuidof(ID3D9VkExtSwapchain), reinterpret_cast<void**>(&extended));
+		}
+		return extended;
+	}
+}
+
+void SlDxvk_UnlockHdrFormats(IDirect3D9* d3d)
+{
+	dxvk::Com<ID3D9VkExtInterface> extended;
+	if (d3d != 0 && SUCCEEDED(d3d->QueryInterface(__uuidof(ID3D9VkExtInterface), reinterpret_cast<void**>(&extended))))
+	{
+		extended->UnlockAdditionalFormats();
+	}
+}
+
+bool SlDxvk_IsHdrSupported(IDirect3DDevice9* device, bool scRgb)
+{
+	const dxvk::Com<ID3D9VkExtSwapchain> chain = SlDxvk_GetSwapchain(device);
+	return chain != nullptr && chain->CheckColorSpaceSupport(scRgb ? VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT : VK_COLOR_SPACE_HDR10_ST2084_EXT);
+}
+
+bool SlDxvk_SetHdr(IDirect3DDevice9* device, bool hdr10, bool scRgb, float peak)
+{
+	const dxvk::Com<ID3D9VkExtSwapchain> chain = SlDxvk_GetSwapchain(device);
+	if (chain == nullptr)
+	{
+		return !hdr10 && !scRgb;
+	}
+	const VkColorSpaceKHR space = hdr10 ? VK_COLOR_SPACE_HDR10_ST2084_EXT : scRgb ? VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT : VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
+	if (FAILED(chain->SetColorSpace(space)))
+	{
+		return false;
+	}
+	if (hdr10)
+	{
+		VkHdrMetadataEXT data = { VK_STRUCTURE_TYPE_HDR_METADATA_EXT };
+		data.displayPrimaryRed = { 0.708f, 0.292f };
+		data.displayPrimaryGreen = { 0.170f, 0.797f };
+		data.displayPrimaryBlue = { 0.131f, 0.046f };
+		data.whitePoint = { 0.3127f, 0.3290f };
+		data.maxLuminance = peak;
+		data.maxContentLightLevel = peak;
+		chain->SetHDRMetaData(&data);
+	}
+	return true;
+}
+
+float SlDxvk_GetHdrPeak(IDirect3DDevice9* device)
+{
+	const dxvk::Com<ID3D9VkExtSwapchain> chain = SlDxvk_GetSwapchain(device);
+	D3D9VkExtOutputMetadata screen = {};
+	return chain != nullptr && SUCCEEDED(chain->GetCurrentOutputDesc(&screen)) ? screen.MaxLuminance : 0.0f;
+}

@@ -62,6 +62,9 @@ public:
 	static int s_dither;
 	static float s_motionBlurLength;  // not in the original: the motion blur's length, 1 the original's
 	void SetupViewport(const SlResPtr<SlTexture>&, SlViewport&);
+	// not in the original: for an HDR screen (SlHdr.h)
+	void KeepScene(SlRenderContext& context) const;
+	static const SlResPtr<SlTexture>& GetEffectTarget(SlRenderContext& context, const SlResPtr<SlTexture>& target);
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 	void GetSampleOffsetsDownScale4x4(unsigned int width, unsigned int height, float* offsets);  // 0x0062DCF0
 	void GetSampleOffsetsDownScale3x3(unsigned int width, unsigned int height, float* offsets);  // 0x0062DDE0
@@ -140,6 +143,7 @@ public:
 	unsigned int m_unknown270; // +0x270
 	char m_unknown274[0x4];
 	void* m_pSelf; // +0x278
+	bool m_hdr;  // not in the original: this frame is for an HDR screen
 	// not in the original: the scene's size and the view's on the screen (SeWindowNode sets them before the targets); the
 	// scene at that size, when it is larger or upscaled
 	SlSceneSize m_sceneSize;

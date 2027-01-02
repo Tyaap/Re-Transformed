@@ -541,9 +541,10 @@ void ScreenPortalSgNode::CreateSplashTask(SlRenderContext& context, void*)
 	m_renderTask->Init(context, this, m_window);
 }
 
-void ScreenPortalRenderTask::Process(SlRenderContext&, SlSceneManager*)
+void ScreenPortalRenderTask::Process(SlRenderContext& context, SlSceneManager*)
 {
-	SlResPtr<SlTexture>& windowTexture = m_pNode->m_targets[6];
+	// (not in the original: a floating point one for an HDR screen)
+	const SlResPtr<SlTexture> windowTexture = SlSceneTonalBloomColourGradingTask::GetEffectTarget(context, m_pNode->m_targets[6]);
 	m_renderTarget.m_colour[0].m_texture = m_toneMappingTask->m_output;
 	m_renderTarget.m_colour[0].m_flags |= 3;
 	SlViewport& viewport = m_toneMappingTask->m_viewport;
@@ -560,6 +561,7 @@ void ScreenPortalRenderTask::Process2(SlRenderContext& context, SlSceneManager*)
 	target = SlResPtr<SlTexture>();
 	const SlViewport* const saved = &m_viewport;
 	m_toneMappingTask->m_viewport = *saved;
+	m_toneMappingTask->KeepScene(context);  // not in the original
 }
 
 void ScreenPortalDefNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)

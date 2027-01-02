@@ -30,6 +30,7 @@
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include "Libraries/Water/Common/WaterReflections.h"
 #include "Libraries/Race/Source/Frontend/cStartup.h"
+#include "SlRender/PcDx9/SlHdr.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/Race/Source/GameDataLoader.h"
 #include "SeCore/Common/SeTickRate.h"
@@ -122,6 +123,16 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(settings, "splitscreen", &m_splitScreen, 0.0f, 1.0f, 1.0f);
 		// not in the original: the physics ticks to each 60 Hz update
 		Deserialise(settings, "physicsrate", &m_physicsRate, 1.0f, static_cast<float>(SeTickRate::kMaxRate / SeTickRate::kBaseRate), 1.0f);
+	}
+
+	// not in the original: HDR output (SlHdr.h)
+	SlXMLAttribute* const hdr = root->FindChildConst("hdr");
+	if (hdr != 0)
+	{
+		Deserialise(hdr, "output", &SlHdr::s_output, 0.0f, static_cast<float>(kSlHdr_Count - 1), 1.0f);
+		Deserialise(hdr, "peak", &SlHdr::s_peak, 0.0f, 10000.0f, 1.0f);
+		Deserialise(hdr, "white", &SlHdr::s_white, 80.0f, 1000.0f, 1.0f);
+		Deserialise(hdr, "hudwhite", &SlHdr::s_hudWhite, 80.0f, 1000.0f, 1.0f);
 	}
 
 	SlXMLAttribute* const device = root->FindChildConst("device");
@@ -232,7 +243,8 @@ namespace
 // SART_MODELLEVEL, SART_SPLITSCREEN, SART_SHADOWLEVEL, SART_SHADOWQUALITY, SART_SHADOWBLUR, SART_MOTIONBLUR, SART_AMBIENTOCCLUSION, SART_REFLECTIONS,
 // SART_ANTIALIAS, SART_UPSCALER, SART_RENDERSCALE, SART_VULKAN, SART_RESIZABLEBAR and SART_LOWLATENCY override the settings of
 // those names, SART_RAYTRACEDSHADOWS, SART_RAYTRACEDOCCLUSION, SART_RAYTRACEDREFLECTIONS
-// and SART_RAYTRACEDGI those in <raytracing>. SART_DITHER=0 leaves the final picture as the original's, without dithering (for comparisons; there is
+// and SART_RAYTRACEDGI those in <raytracing>, SART_HDROUTPUT, SART_HDRPEAK, SART_HDRWHITE
+// and SART_HDRHUDWHITE those in <hdr>. SART_DITHER=0 leaves the final picture as the original's, without dithering (for comparisons; there is
 // no setting).
 void PcGameSettings::ApplyEnvironment()
 {
@@ -260,6 +272,10 @@ void PcGameSettings::ApplyEnvironment()
 	PcGameSettings_EnvUInt("SART_UPSCALER", m_upscaler);
 	PcGameSettings_EnvUInt("SART_RENDERSCALE", m_renderScale);
 	PcGameSettings_EnvUInt("SART_VULKAN", m_vulkan);
+	PcGameSettings_EnvUInt("SART_HDROUTPUT", SlHdr::s_output);
+	PcGameSettings_EnvUInt("SART_HDRPEAK", SlHdr::s_peak);
+	PcGameSettings_EnvUInt("SART_HDRWHITE", SlHdr::s_white);
+	PcGameSettings_EnvUInt("SART_HDRHUDWHITE", SlHdr::s_hudWhite);
 	PcGameSettings_EnvUInt("SART_RESIZABLEBAR", m_resizableBar);
 	PcGameSettings_EnvUInt("SART_LOWLATENCY", m_lowLatency);
 	char text[32];

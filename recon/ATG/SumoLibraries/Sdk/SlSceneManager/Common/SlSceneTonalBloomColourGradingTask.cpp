@@ -1,5 +1,8 @@
 #include "SlRender/PcDx9/SlFrameProfile.h"
 #include "SlRender/PcDx9/SlDisplayWatch.h"
+#include "SlRender/PcDx9/SlDisplay_Platform.h"
+#include "SlRender/PcDx9/SlHdr.h"
+#include "SlRender/PcDx9/SlHdrCurve.h"
 #include <d3dcompiler.h>
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SeCore/Common/SeTickRate.h"
@@ -443,11 +446,16 @@ namespace
 	// frame rate. Here both follow the frame's time (blur.z, in 1/60 s): the distance in proportion, and a share that keeps
 	// the trail's mean age, share / (1 - share) frames, the same time. At 60 frames a second they are the original's. blur.w
 	// multiplies that age (the motionblur setting's level; 0 when the last frame was not blurred and left no history). The history is not dithered: the noise would build up in it.
-	IDirect3DPixelShader9* g_SlComposite_programs[2] = { 0, 0 };
+	// The two after them are for an HDR screen (SlHdr.h). The picture is then a second, floating point target (with motion blur
+	// it is the history itself), and the 8 bit one, with what is above white cut off, only shows the anti-aliasing the edges.
+	// The brightness (that of the brightest colour) goes on as a straight line where the film curve flattens, and eases to the
+	// screen's peak (SlHdrCurve.h). What it is more than the original's is multiplied into the original's colour, after the
+	// grading table, so below the line's start the picture is the original's, and a flame has its yellow and white core.
+	IDirect3DPixelShader9* g_SlComposite_programs[4] = { 0, 0, 0, 0 };
 	int g_SlComposite_broken = 0;
 
-	// the program of pass 6 (0) or 7 (1), or 0 when it can't be made (the material's own is left)
-	IDirect3DPixelShader9* SlComposite_Get(IDirect3DDevice9* device, unsigned int motionBlur)
+	// the program of pass 6 (0) or 7 (1), for an HDR screen 2 more, or 0 when it can't be made (the material's own is left)
+	IDirect3DPixelShader9* SlComposite_Get(IDirect3DDevice9* device, unsigned int program)
 	{
 		static const char kSource[] =
 			"float4 grey : register(c37);\n"
@@ -462,6 +470,37 @@ namespace
 			"sampler2D bloom : register(s1);\n"
 			"sampler3D grading : register(s3);\n"
 			"sampler2D last : register(s4);\n"
+			"#ifdef HDR\n"
+			"float4 knee : register(c220);\n"   // the line's start, its value and slope; the scale of the picture's units
+			"float4 ease : register(c221);\n"   // where the easing begins, its room
+			"float Most(float3 c) { return max(max(c.r, c.g), c.b); }\n"
+			"float3 Film(float3 c)\n"
+			"{\n"
+			"	return ((c * (filmicA.x * c + grey.x) + grey.y) / (c * (filmicA.x * c + filmicA.y) + grey.z) - grey.w) / (filmicB.z + 0.001);\n"
+			"}\n"
+			"float4 Tone(float2 uv)\n"
+			"{\n"
+			"	float3 c = min(max(tex2D(scene, uv).rgb, 0), 65504);\n"
+			"	float4 b = tex2D(bloom, uv);\n"
+			"	c *= b.a;\n"
+			"	float3 from = Most(c);\n"
+			"	float more = max(knee.y + knee.z * (from.x - knee.x) - Film(from).x, 0) * step(knee.x, from.x);\n"
+			"	float kept = 1 - exposure.z;\n"
+			"	c = abs(Film(c) * kept + bloomScale.rgb * b.rgb);\n"
+			"	float most = Most(c);\n"
+			"	float gain = most > 0.0001 ? max((most + more * kept) / min(most, 1), 1) : 1;\n"
+			"	c = exp2(log2(c) / control.w);\n"
+			"	c = saturate(lerp(c, tex3D(grading, c).rgb, gradingMul.w));\n"
+			"	float light = pow(Most(c), control.w) * gain;\n"
+			"	gain *= light > ease.x ? (ease.x + ease.y * (1 - exp((ease.x - light) / ease.y))) / light : 1;\n"
+			"	return float4(c * pow(gain, 1 / control.w) * knee.w, 1);\n"
+			"}\n"
+			"float4 Edges(float4 c)\n"
+			"{\n"
+			"	c.rgb = saturate(c.rgb / knee.w);\n"
+			"	return float4(c.rgb, sqrt(dot(c.rgb, float3(0.299, 0.587, 0.114))));\n"
+			"}\n"
+			"#else\n"
 			"float4 Tone(float2 uv)\n"
 			"{\n"
 			"	float3 c = min(max(tex2D(scene, uv).rgb, 0), 65504);\n"
@@ -475,6 +514,7 @@ namespace
 			"	c = lerp(c, tex3D(grading, c).rgb, gradingMul.w);\n"
 			"	return saturate(float4(c, sqrt(dot(c, float3(0.299, 0.587, 0.114)))));\n"
 			"}\n"
+			"#endif\n"
 			"float4 Dither(float4 c, float2 pixel)\n"
 			"{\n"
 			"	float noise = frac(52.9829189 * frac(dot(floor(pixel), float2(0.06711056, 0.00583715))));\n"
@@ -491,8 +531,19 @@ namespace
 			"	float share = 0.75 * amount;\n"
 			"	share *= blur.w;\n"
 			"	share /= share + blur.z * (1 - 0.75 * amount);\n"
+			"#ifdef HDR\n"
+			"	o1 = share > 0 ? lerp(c, past, share) : c;\n"
+			"	o0 = Edges(o1);\n"
+			"#else\n"
 			"	o1 = share > 0 ? lerp(c, saturate(past), share) : c;\n"
 			"	o0 = Dither(o1, pixel);\n"
+			"#endif\n"
+			"}\n"
+			"#elif defined(HDR)\n"
+			"void main(float2 uv : TEXCOORD0, out float4 o0 : COLOR0, out float4 o1 : COLOR1)\n"
+			"{\n"
+			"	o1 = Tone(uv);\n"
+			"	o0 = Edges(o1);\n"
 			"}\n"
 			"#else\n"
 			"float4 main(float2 uv : TEXCOORD0, float2 pixel : VPOS) : COLOR0\n"
@@ -500,19 +551,20 @@ namespace
 			"	return Dither(Tone(uv), pixel);\n"
 			"}\n"
 			"#endif\n";
-		if (g_SlComposite_broken != 0 || SlSceneTonalBloomColourGradingTask::s_dither == 0)
+		if (g_SlComposite_broken != 0 || (SlSceneTonalBloomColourGradingTask::s_dither == 0 && program < 2))
 		{
 			return 0;
 		}
-		if (g_SlComposite_programs[motionBlur] == 0)
+		if (g_SlComposite_programs[program] == 0)
 		{
-			const D3D_SHADER_MACRO macros[] = { { "MOTION_BLUR", "1" }, { 0, 0 } };
+			const D3D_SHADER_MACRO macros[] = { { "HDR", "1" }, { "MOTION_BLUR", "1" }, { 0, 0 }, { "HDR", "1" }, { 0, 0 } };
+			const D3D_SHADER_MACRO* const chosen = program == 3 ? macros : program == 2 ? macros + 3 : program == 1 ? macros + 1 : 0;
 			ID3DBlob* code = 0;
 			ID3DBlob* errors = 0;
-			if (D3DCompile(kSource, sizeof(kSource) - 1, 0, motionBlur != 0 ? macros : 0, 0, "main", "ps_3_0", 0, 0, &code, &errors) != S_OK ||
-				device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &g_SlComposite_programs[motionBlur]) != D3D_OK)
+			if (D3DCompile(kSource, sizeof(kSource) - 1, 0, chosen, 0, "main", "ps_3_0", 0, 0, &code, &errors) != S_OK ||
+				device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &g_SlComposite_programs[program]) != D3D_OK)
 			{
-				g_SlComposite_programs[motionBlur] = 0;
+				g_SlComposite_programs[program] = 0;
 				g_SlComposite_broken = 1;
 			}
 			if (errors != 0)
@@ -526,7 +578,7 @@ namespace
 			}
 			(g_SlComposite_broken != 0 ? g_SlSceneShaders_statBroken : g_SlSceneShaders_statMade) |= 8;
 		}
-		return g_SlComposite_programs[motionBlur];
+		return g_SlComposite_programs[program];
 	}
 }
 
@@ -968,7 +1020,8 @@ void SlSceneTonalBloomColourGradingTask::SetTargets(SlRenderContext& context, co
 	m_picture.Reset();
 	if (m_sceneSize != kSlSceneSize_Upscaled && m_screenWidth != 0 && (m_scene.Get()->m_width != m_screenWidth || m_scene.Get()->m_height != m_screenHeight))
 	{
-		m_picture = SlSceneTaskHelper_Platform::CreateRenderTarget(context, m_scene.Get()->m_width, m_scene.Get()->m_height, SlTextureFormat_A8R8G8B8, 1, 0);
+		m_picture = SlSceneTaskHelper_Platform::CreateRenderTarget(context, m_scene.Get()->m_width, m_scene.Get()->m_height,
+			SlHdr::IsChosen() ? SlTextureFormat_A16B16G16R16F : SlTextureFormat_A8R8G8B8, 1, 0);
 	}
 	const TexturePtr measured = m_sceneSize != kSlSceneSize_Screen ? m_screenScene : m_scene;
 	unsigned int width = measured.Get()->m_width;
@@ -1005,7 +1058,7 @@ void SlSceneTonalBloomColourGradingTask::SetTargets(SlRenderContext& context, co
 		creation[i].m_format = 1;
 	}
 	// not in the original (8 bits a colour): the small steps to the new picture at a high frame rate are not rounded away
-	creation[0].m_format = s_dither != 0 ? SlTextureFormat_A16B16G16R16F : 1;
+	creation[0].m_format = s_dither != 0 || SlHdr::IsChosen() ? SlTextureFormat_A16B16G16R16F : 1;
 	creation[1].m_format = creation[0].m_format;
 	SlSceneTaskHelper_Platform::CreateRenderTargets(context, 2, creation, made, 0);
 	m_history[0] = made[0];
@@ -1149,10 +1202,20 @@ void SlSceneTonalBloomColourGradingTask::FinalComposite(SlRenderContext& context
 	m_post.Get()->UnlockConstants(0);
 	m_post->Set(context, pass, 0);
 	// not in the original: the same pass with its picture dithered
-	IDirect3DPixelShader9* const dithered = SlComposite_Get(context.m_pDevice, pass == 7 ? 1 : 0);
+	IDirect3DPixelShader9* const dithered = SlComposite_Get(context.m_pDevice, (pass == 7 ? 1 : 0) + (m_hdr ? 2 : 0));
 	if (dithered != 0)
 	{
 		context.m_pDevice->SetPixelShader(dithered);
+	}
+	if (m_hdr)
+	{
+		const SlHdrCurve::Film film = { m_curve[0], m_curve[1], m_curve[1] * m_curve[2], m_curve[3] * m_toe[0], m_toe[1] * m_curve[3], m_toe[0] / m_toe[1],
+			whiteScale + 0.001f };
+		const SlHdrCurve::Knee knee = SlHdrCurve::FindKnee(film);
+		const float peak = SlHdr::GetPeak();
+		const float from = SlHdrCurve::EaseFrom(peak);
+		const float hdr[8] = { knee.m_from, knee.m_value, knee.m_slope, SlHdr::GetSceneScale(), from, peak - from, 0.0f, 0.0f };
+		context.m_pDevice->SetPixelShaderConstantF(220, hdr, 2);
 	}
 	float coords[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
 	if (SlRenderer::ms_bRequestFlipH != 0)
@@ -1174,6 +1237,12 @@ void SlSceneTonalBloomColourGradingTask::FinalComposite(SlRenderContext& context
 		state.m_bits.m_cullCounterClockwise = 1;
 		state.m_bits2.m_cullCounterClockwise = 0;
 		state.m_masks[0] |= SlRenderStateMask0_CullCounterClockwise;
+		if (m_hdr)
+		{
+			state.m_bits.m_colourWriteMask1 = 0xF;
+			state.m_bits2.m_colourWriteMask1 = 0;
+			state.m_masks[1] |= SlRenderStateMask1_ColourWriteMask1;
+		}
 		SlRenderStateManager::PushState(context, state, 1);
 	}
 	DrawFullScreenQuad(context, m_renderTarget.m_colour[0].m_texture, coords);
@@ -1909,6 +1978,10 @@ void SlSceneTonalBloomColourGradingTask::ResolveToTarget(SlRenderContext& contex
 
 void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSceneManager*)
 {
+	// not in the original: the picture for an HDR screen, in the history's targets (SlComposite_Get)
+	const bool motionBlur = m_motionBlur != 0 && s_bMultiViewportLowQualityEnabled == 0;
+	m_hdr = SlHdr::IsOn() && SlComposite_Get(context.m_pDevice, motionBlur ? 3 : 2) != 0;
+	const TexturePtr picture = !m_hdr ? m_composite[0] : m_history[motionBlur ? m_frameParity ^ 1 : 0];
 	const unsigned int lastAdapted = m_adaptIndex;
 	++m_adaptIndex;
 	if (m_adaptIndex >= 3)
@@ -1993,8 +2066,13 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 			viewport.m_scissorY = 0;
 			viewport.m_scissorWidth = static_cast<unsigned short>(width);
 			viewport.m_scissorHeight = static_cast<unsigned short>(height);
+			if (m_hdr)
+			{
+				m_renderTarget.m_colour[1].m_texture = picture;
+			}
 			FinalComposite(context, 6, viewport, scene, m_bloom[1], m_luminance,
 				m_key);
+			m_renderTarget.m_colour[1].m_texture = TexturePtr();
 		}
 	}
 	// not in the original: without an upscaler a scene of another size is made the screen's last, after the anti-aliasing
@@ -2016,10 +2094,13 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 	if (m_sceneSize == kSlSceneSize_Upscaled)
 	{
 		// (upscaling smooths the edges itself)
-		ResolveToTarget(context, m_composite[0], m_output);
+		if (!m_hdr || !SlAntiAliasing::Copy(context, picture, m_output, m_viewport, true))
+		{
+			ResolveToTarget(context, picture, m_output);
+		}
 		SlAntiAliasing::SetUsed(m_composite[0], kSlAntiAliasing_Off);
 	}
-	else if (m_fxaaOn != 0 && SlAntiAliasing::Apply(context, m_composite[0], m_depth, m_gBuffer2, m_output, m_viewport))
+	else if (m_fxaaOn != 0 && SlAntiAliasing::Apply(context, m_composite[0], m_depth, m_gBuffer2, m_output, m_viewport, m_hdr ? &picture : 0))
 	{
 	}
 	else if (m_fxaaOn != 0 && (m_fxaaVersion < 2 || SlAntiAliasing::s_mode > kSlAntiAliasing_FXAA))
@@ -2030,17 +2111,54 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 	}
 	else
 	{
-		ResolveToTarget(context, m_composite[0], m_output);
+		if (!m_hdr || !SlAntiAliasing::Copy(context, picture, m_output, m_viewport, true))
+		{
+			ResolveToTarget(context, picture, m_output);
+		}
 		SlAntiAliasing::SetUsed(m_composite[0], kSlAntiAliasing_Off);
 	}
 	m_viewport = screen;
 	m_output = output;
-	if (m_picture.Get() != 0 && !SlAntiAliasing::Copy(context, m_picture, m_output, m_viewport))
+	if (m_picture.Get() != 0 && !SlAntiAliasing::Copy(context, m_picture, m_output, m_viewport, m_hdr))
 	{
 		ResolveToTarget(context, m_picture, m_output);
 	}
+	KeepScene(context);
 	SlDisplay::EndScene(context, 0);
 	m_frameParity ^= 1;
+}
+
+// Not in the original: the picture is finished in the view, before the HUD (SlHdr::KeepScene)
+void SlSceneTonalBloomColourGradingTask::KeepScene(SlRenderContext& context) const
+{
+	if (m_output.Get() != 0 && m_output.Get() == g_SlDefaultColourTarget.Get())
+	{
+		SlHdr::KeepScene(context, m_output.Get()->m_platform.m_pSurface, m_viewport);
+	}
+}
+
+// Not in the original: what an effect after the last step draws the scene to first, for an HDR screen: a floating point target
+// of the same size in place of an 8 bit one (two sizes are kept)
+const TexturePtr& SlSceneTonalBloomColourGradingTask::GetEffectTarget(SlRenderContext& context, const TexturePtr& target)
+{
+	static TexturePtr s_targets[2];
+	static unsigned int s_next = 0;
+	if (!SlHdr::IsOn() || target.Get() == 0)
+	{
+		return target;
+	}
+	for (unsigned int i = 0; i < 2; ++i)
+	{
+		if (target.Get() == s_targets[i].Get() || (s_targets[i].Get() != 0 && s_targets[i].Get()->m_width == target.Get()->m_width &&
+			s_targets[i].Get()->m_height == target.Get()->m_height))
+		{
+			return s_targets[i];
+		}
+	}
+	TexturePtr& made = s_targets[s_next];
+	s_next ^= 1;
+	made = SlSceneTaskHelper_Platform::CreateRenderTarget(context, target.Get()->m_width, target.Get()->m_height, SlTextureFormat_A16B16G16R16F, 1, 0);
+	return made.Get() != 0 ? made : target;
 }
 
 // the device listener taken out (and destroyed), then the members and the scene task
@@ -2135,6 +2253,7 @@ SlSceneTonalBloomColourGradingTask::SlSceneTonalBloomColourGradingTask()
 	m_colourOffset(0.0f, 0.0f, 0.0f, 0.0f),
 	m_grade(1.0f, 0.2f, 0.0f, 2.2f)
 {
+	m_hdr = false;
 	m_fxaaSubpixel = 0.0f;
 	m_fxaaOn = 1;
 	m_unknown270 = 0;

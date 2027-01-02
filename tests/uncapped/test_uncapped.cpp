@@ -7,6 +7,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffScreenFit.h"
 #include "Libraries/Race/Source/ScreenSplashWaterStep.h"
 #include "Libraries/Race/Source/PlayTimeCounter.h"
+#include "SlRender/PcDx9/SlHdrCurve.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -956,6 +957,51 @@ namespace
 		CHECK(Near(SiffScreenFit::InsideShare(0.9925f, 1.2f), 0.5, 1e-4));
 	}
 
+	// The HDR picture's brightness (SlHdrCurve.h): the film curve's own below the knee, then always rising, without a kink, to
+	// the screen's peak; and the HDR10 signal there and back
+	void TestHdrCurve()
+	{
+		const SlHdrCurve::Film film = { 0.22f, 0.3f, 0.03f, 0.002f, 0.06f, 0.01f / 0.3f, 0.8683f };
+		const SlHdrCurve::Knee knee = SlHdrCurve::FindKnee(film);
+		CHECK(Near(knee.m_value, SlHdrCurve::kKnee, 1e-4) && knee.m_slope > 0.1f);
+		CHECK(Near(SlHdrCurve::Slope(film, 1.0f), (SlHdrCurve::Tone(film, 1.01f) - SlHdrCurve::Tone(film, 0.99f)) / 0.02f, 1e-3));
+		const float peaks[] = { 1.0f, 2.0f, 1000.0f / 203.0f, 20.0f };
+		for (int p = 0; p < 4; ++p)
+		{
+			float before = -1.0f;
+			float slopeBefore = -1.0f;
+			for (int i = 0; i <= 50000; ++i)
+			{
+				const float x = static_cast<float>(i) * 0.001f;
+				const float value = SlHdrCurve::Ease(SlHdrCurve::Extended(film, knee, x), peaks[p]);
+				CHECK(value >= before && value <= peaks[p]);
+				if (x <= knee.m_from)
+				{
+					CHECK(Near(value, SlHdrCurve::Tone(film, x), 1e-4));
+				}
+				else if (x < 11.0f)
+				{
+					CHECK(SlHdrCurve::Extended(film, knee, x) >= SlHdrCurve::Tone(film, x) - 1e-5f);
+				}
+				if (i % 50 == 0)
+				{
+					const float slope = (SlHdrCurve::Ease(SlHdrCurve::Extended(film, knee, x + 0.05f), peaks[p]) - value) / 0.05f;
+					// (the film curve bends this fast itself in its dark end)
+					CHECK(x < 0.2f || fabsf(slope - slopeBefore) < 0.05f);
+					slopeBefore = slope;
+				}
+				before = value;
+			}
+			CHECK(p == 3 || before > 0.97f * peaks[p]);
+		}
+		CHECK(Near(SlHdrCurve::ToPq(100.0f), 0.508078, 1e-4) && Near(SlHdrCurve::ToPq(1000.0f), 0.751827, 1e-4));
+		CHECK(Near(SlHdrCurve::ToPq(10000.0f), 1.0, 1e-5) && SlHdrCurve::ToPq(0.0f) < 1e-5f);
+		for (float nits = 0.1f; nits < 10000.0f; nits *= 1.3f)
+		{
+			CHECK(Near(SlHdrCurve::FromPq(SlHdrCurve::ToPq(nits)) / nits, 1.0, 2e-3));
+		}
+	}
+
 	// a spring steps to the same place at any tick rate, the original's at 60 updates a second: swinging, crawling, critical
 	void TestSprings()
 	{
@@ -1093,6 +1139,7 @@ int main()
 	TestSetOwed();
 	TestSetMany();
 	TestScreenFit();
+	TestHdrCurve();
 	TestSprings();
 	TestEngineRevs();
 	TestPlayTime();
